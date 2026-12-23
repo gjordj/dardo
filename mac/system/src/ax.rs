@@ -10,7 +10,8 @@ use objc2_application_services::{
     AXCopyMultipleAttributeOptions, AXError, AXTextMarkerRange, AXUIElement, AXValue, AXValueType,
 };
 use objc2_core_foundation::{
-    CFArray, CFBoolean, CFDictionary, CFNull, CFNumber, CFRange, CFRetained, CFString, CFType, CGPoint, CGSize, Type,
+    CFArray, CFBoolean, CFDictionary, CFNull, CFNumber, CFRange, CFRetained, CFString, CFType, CFURL, CGPoint, CGSize,
+    Type,
 };
 
 use crate::element::{Answer, Attribute, Element, Handle, Unanswered};
@@ -105,6 +106,10 @@ impl Node {
     fn attribute(&self, value: &CFType) -> Option<Attribute> {
         if let Some(text) = value.downcast_ref::<CFString>() {
             return Some(Attribute::Text(text.to_string()));
+        }
+        // The address of a page has a kind of its own.
+        if let Some(address) = value.downcast_ref::<CFURL>() {
+            return Some(Attribute::Text(address.string().to_string()));
         }
         if let Some(on) = value.downcast_ref::<CFBoolean>() {
             return Some(Attribute::Flag(on.as_bool()));
@@ -364,6 +369,14 @@ mod tests {
         assert!(matches!(said(AXError::APIDisabled), Err(Unanswered::NotAllowed)));
         assert!(matches!(said(AXError::CannotComplete), Err(Unanswered::NoReply)));
         assert!(matches!(said(AXError::InvalidUIElement), Err(Unanswered::Failed)));
+    }
+
+    #[test]
+    fn an_address_is_read_as_its_text() {
+        let text = "https://example.com/a%20b?c=d#e";
+        let address = CFURL::from_string(None, &CFString::from_str(text), None).unwrap();
+        let read = Node::app(0).answer(&address);
+        assert!(matches!(read, Ok(Some(Attribute::Text(read))) if read == text));
     }
 
     /// Measured on macOS 27: a press that opens an alert is answered with this
