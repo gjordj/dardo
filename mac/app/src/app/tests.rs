@@ -4,6 +4,7 @@ mod bringing;
 mod diary;
 mod hearing;
 mod internet;
+mod lights;
 mod orders;
 mod record;
 mod recording;
@@ -12,7 +13,7 @@ mod welcome;
 mod whats_new;
 mod yielding;
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::fs;
 use std::rc::Rc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -86,6 +87,7 @@ impl World {
             diary: Rc::default(),
             settings: Settings {
                 welcomed: true,
+                known_lights: [Light::Hears, Light::Thinks, Light::Muted, Light::Offline].into(),
                 model: Some(CLAUDE.into()),
                 speech: Some(EAR.into()),
                 agreed: Some(agreed.map(String::from).into()),

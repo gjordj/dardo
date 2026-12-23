@@ -175,7 +175,8 @@ impl Look {
         match mood {
             Mood::Asking => brand::WAITS,
             Mood::Error | Mood::Offline | Mood::StillOffline => brand::FAILED,
-            Mood::Paused => brand::OFF,
+            // Nobody hears them.
+            Mood::Idle | Mood::Paused => brand::OFF,
             _ => brand::LIGHT,
         }
         .map(Colour::hex)
@@ -185,8 +186,8 @@ impl Look {
     pub fn halo(self, mood: Mood) -> [Colour; 2] {
         let [_, near, middle, far, end] = self.light(mood);
         match mood {
-            Mood::Paused => [near.faded(0.0), near.faded(0.0)],
-            Mood::Idle | Mood::Waking => [middle.faded(0.30), far.faded(0.22)],
+            Mood::Idle | Mood::Paused => [near.faded(0.0), near.faded(0.0)],
+            Mood::Waking => [middle.faded(0.30), far.faded(0.22)],
             Mood::Asking | Mood::Error | Mood::Offline => [middle.faded(0.60), end.faded(0.40)],
             Mood::StillOffline => [middle.faded(0.30), end.faded(0.20)],
             _ => [near.faded(0.60), far.faded(0.45)],

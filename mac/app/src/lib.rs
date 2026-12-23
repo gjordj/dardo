@@ -6,6 +6,7 @@ mod app;
 mod choice;
 mod claude;
 mod errands;
+mod light;
 mod memory;
 mod microphone;
 mod mind;

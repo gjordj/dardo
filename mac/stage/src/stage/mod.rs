@@ -217,6 +217,12 @@ impl Stage {
         self.change(|scene| scene.hint = hint);
     }
 
+    /// Whether it has said that, and nothing else is there in its place.
+    pub fn says(&self, text: &str, now: Instant) -> bool {
+        let scene = self.scene.borrow();
+        scene.speech(now).is_some_and(|bubble| bubble.text == text)
+    }
+
     /// Whether the user still has something to read: an answer, or what went
     /// wrong.
     pub fn is_read(&self, now: Instant) -> bool {

@@ -13,6 +13,7 @@ use freefall_stage::{Speed, TextSize};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
+use crate::light::Light;
 use crate::shortcut::{Shortcut, TalkKey};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -23,6 +24,8 @@ pub struct Settings {
     pub welcomed: bool,
     /// Of all that was ever new, they know so many, from the oldest.
     pub known_news: usize,
+    /// They were told what these mean.
+    pub known_lights: BTreeSet<Light>,
 
     // What it may do.
     /// With their mouse and keyboard, or behind their windows.
@@ -98,6 +101,7 @@ impl Default for Settings {
         Settings {
             welcomed: false,
             known_news: 0,
+            known_lights: BTreeSet::new(),
             mode: Mode::Drive,
             drive: true,
             ask_first: false,
