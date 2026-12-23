@@ -101,6 +101,16 @@ pub fn a_cleared_field_is_empty(mtm: MainThreadMarker) {
     assert!(field.currentEditor().is_some(), "and one can go on writing");
 }
 
+pub fn a_field_on_the_window_itself_is_as_wide_as_the_plates(mtm: MainThreadMarker) {
+    for (row, less) in [(ask("").loose(), 0.0), (ask(""), 2.0 * FLOOR.pad)] {
+        let shown = Shown::new(Page::from([row, line("Agenda")]), mtm);
+        // SAFETY: nobody takes it away meanwhile.
+        let around = unsafe { shown.named::<NSTextField>("Ask").superview() }.expect("what it is in");
+        let width = around.alignmentRectForFrame(around.frame()).size.width;
+        assert_eq!(width, FLOOR.width - 2.0 * FLOOR.edge - less);
+    }
+}
+
 pub fn what_the_user_does_reaches_the_page(mtm: MainThreadMarker) {
     let speeds = vec![(1, "Slow".to_owned()), (2, "Fast".to_owned())];
     let page = Page::from([

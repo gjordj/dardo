@@ -49,6 +49,7 @@ enum Said {
 
 impl RowView {
     pub fn new(row: Row, room: Room, act: &Act, mtm: MainThreadMarker) -> RowView {
+        let room = room_of(&row, room);
         let line = line(&row, room, mtm);
         let inside = room.width - 2.0 * room.pad;
         let words = said(&row, inside, act, mtm);
@@ -249,6 +250,13 @@ fn is_way_on(row: &Row) -> bool {
         )
     };
     row.ground == Ground::Window && row.words.is_empty() && row.controls.iter().any(is_primary)
+}
+
+/// A field on the window itself is as wide as the plates.
+fn room_of(row: &Row, room: Room) -> Room {
+    let is_field = row.ground == Ground::Window && row.words.is_empty() && row.controls.iter().any(stretches);
+    let pad = if is_field { 0.0 } else { room.pad };
+    Room { pad, ..room }
 }
 
 fn line(row: &Row, room: Room, mtm: MainThreadMarker) -> Retained<NSStackView> {

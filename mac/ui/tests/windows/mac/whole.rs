@@ -32,7 +32,10 @@ fn ours() -> Vec<Case> {
     let settings = settings.map(|view| (Window::Settings, Shown::Settings, view));
     let words = samples::with_words(&["STAGE", "Supabase"]);
     let words = (Window::MyWords, Shown::MyWords, words);
-    settings.into_iter().chain([words]).chain(steps).collect()
+    let shortcuts = samples::with_shortcuts(&[("agenda", "abre Calendar"), ("mail", "open Gmail")]);
+    let shortcuts = (Window::Shortcuts, Shown::Shortcuts, shortcuts);
+    let lists = [words, shortcuts];
+    settings.into_iter().chain(lists).chain(steps).collect()
 }
 
 /// Lays out one after the other, and collects what is wrong with each.

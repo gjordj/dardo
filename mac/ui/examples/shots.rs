@@ -17,7 +17,7 @@ fn main() {
     use freefall_protocol::Label;
     use freefall_protocol::brain::Tokens;
     use freefall_ui::testing::host::Display;
-    use freefall_ui::testing::{Act, OffScreen, Own, Shown, Window, Windows, samples};
+    use freefall_ui::testing::{Act, Draft, OffScreen, Own, Shown, Window, Windows, samples};
     use objc2::MainThreadMarker;
     use objc2_foundation::{NSPoint, NSRect, NSSize};
 
@@ -154,6 +154,30 @@ fn main() {
         &samples::ready(),
         &own,
     );
+    let view = samples::with_shortcuts(&[
+        ("guarda", "pulsa ⌘S"),
+        ("mi dirección", "escribe «Calle Mayor 1, Madrid»"),
+        ("agenda", "abre Calendar"),
+        ("buenos días", "abre Gmail, Calendar y Notas"),
+    ]);
+    let writes = |text: &str| Own {
+        shortcut: Draft {
+            text: text.into(),
+            of: None,
+            is_entered: true,
+        },
+        ..samples::own()
+    };
+    for (name, view, own) in [
+        ("usual", &view, &own),
+        ("none", &samples::ready(), &own),
+        ("there", &view, &writes("Cuando diga agenda, abre Notas")),
+        ("taken", &view, &writes("Cuando diga para, cierra Safari")),
+        ("unclear", &view, &writes("correo")),
+    ] {
+        let name = format!("shortcuts-{name}");
+        shoot(name, Window::Shortcuts, Shown::Shortcuts, view, own);
+    }
     let asks = Own {
         forgets: true,
         ..samples::own()

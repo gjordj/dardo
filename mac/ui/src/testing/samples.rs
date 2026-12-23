@@ -8,6 +8,7 @@ use freefall_app::{
 };
 use freefall_data::Lack;
 use freefall_kernel::Config;
+use freefall_kernel::config::SpokenShortcut;
 use freefall_protocol::brain::{By, End, Order, OrderBegan, OrderLine, Tokens};
 use freefall_protocol::{Label, Mode};
 use freefall_voice::Input;
@@ -266,6 +267,23 @@ pub fn with_words(words: &[&str]) -> View {
     let ready = ready();
     let settings = Settings {
         words: words.iter().map(|word| word.to_string()).collect(),
+        ..Settings::clone(&ready.settings)
+    };
+    View {
+        settings: Arc::new(settings),
+        ..ready
+    }
+}
+
+/// What they say, and what it stands for, the last one at the end.
+pub fn with_shortcuts(shortcuts: &[(&str, &str)]) -> View {
+    let ready = ready();
+    let shortcuts = shortcuts.iter().map(|&(says, means)| SpokenShortcut {
+        says: says.into(),
+        means: means.into(),
+    });
+    let settings = Settings {
+        shortcuts: shortcuts.collect(),
         ..Settings::clone(&ready.settings)
     };
     View {

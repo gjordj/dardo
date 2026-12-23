@@ -4,7 +4,7 @@ use freefall_app::View;
 
 use crate::own::Own;
 use crate::page::Page;
-use crate::pages::{first_steps, history, menu_box, my_words, settings};
+use crate::pages::{first_steps, history, menu_box, my_words, settings, shortcuts};
 
 /// A page that the user looks at.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -12,6 +12,7 @@ pub enum Shown {
     Box,
     Settings,
     MyWords,
+    Shortcuts,
     History,
     FirstSteps,
 }
@@ -34,6 +35,7 @@ pub enum Content {
     Box(Page),
     Settings(Page),
     MyWords(Page),
+    Shortcuts(Page),
     History {
         search: Page,
         /// And which of them they look at.
@@ -50,6 +52,7 @@ impl Shown {
             Shown::Box => Content::Box(menu_box::page(view, own)),
             Shown::Settings => Content::Settings(settings::page(view, own)),
             Shown::MyWords => Content::MyWords(my_words::page(view, own)),
+            Shown::Shortcuts => Content::Shortcuts(shortcuts::page(view, own)),
             Shown::History => Content::History {
                 search: history::search(own),
                 orders: history::orders(view, own),
@@ -65,7 +68,7 @@ impl Shown {
             Shown::Box => &[Need::Keyboard],
             Shown::Settings => &[Need::Login, Need::Microphones, Need::Version],
             Shown::FirstSteps => &[Need::Permissions],
-            Shown::MyWords | Shown::History => &[],
+            Shown::MyWords | Shown::Shortcuts | Shown::History => &[],
         }
     }
 }
