@@ -27,6 +27,7 @@ use freefall_protocol::{Mode, NotDone};
 use freefall_system::{Desk, Handle, OwnWindows, Process};
 
 use crate::brake::Ticket;
+use crate::came_up::CameUp;
 use crate::echo::Echo;
 use crate::field::Selection;
 use crate::order::{Action, Done, Order, Refusal, Scope};
@@ -65,6 +66,7 @@ pub struct Runner {
     echo: Echo,
     /// What a line sent last to a program in a terminal.
     sent: Option<Sent>,
+    came_up: CameUp,
 }
 
 impl Runner {
@@ -82,6 +84,7 @@ impl Runner {
             scrolled: None,
             echo: Echo::default(),
             sent: None,
+            came_up: CameUp::default(),
         }
     }
 

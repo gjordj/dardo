@@ -12,6 +12,7 @@ use freefall_system::{Process, Window};
 
 use super::Runner;
 use super::send::LOOK;
+use crate::address::is_page;
 use crate::brake::Ticket;
 use crate::order::{Done, Refusal, Scope, Target};
 use crate::pages::Page;
@@ -33,18 +34,30 @@ impl Runner {
             Err(refused) if is_unknown(&refused) => return self.open_a_tab_called(name, scope, ticket, refused),
             opening => opening?,
         };
+        match (scope.mode, &opening) {
+            (Mode::DryRun, _) => Ok(Done::since(Instant::now())),
+            (Mode::Drive, Opening::Link { url, .. }) if is_page(url) => self.open_page(&opening, url, scope, ticket),
+            (mode, _) => self
+                .open_new(&opening, mode == Mode::Drive, ticket)
+                .map(|(done, _)| done),
+        }
+    }
+
+    /// And the process that it opened in.
+    pub(super) fn open_new(
+        &mut self,
+        opening: &Opening,
+        is_drive: bool,
+        ticket: &Ticket,
+    ) -> Result<(Done, i32), Refusal> {
         let asked = Instant::now();
         let mut done = Done::since(asked);
-        if scope.mode == Mode::DryRun {
-            return Ok(done);
-        }
-        let is_drive = scope.mode == Mode::Drive;
         let running = self.desk.apps();
-        let opened = answer(&self.workspace.open(&opening, is_drive)?, ticket)?;
+        let opened = answer(&self.workspace.open(opening, is_drive)?, ticket)?;
         let app = self.desk.process(opened.pid);
         let starts = opened.in_dock && !running.iter().any(|app| app.pid == opened.pid);
         let patience = if starts { STARTS_WITHIN } else { SHOWS_WITHIN };
-        let page = match &opening {
+        let page = match opening {
             Opening::Place(Place::Page(page)) => Some(page),
             _ => None,
         };
@@ -66,7 +79,7 @@ impl Runner {
             _ if !is_drive => self.app = app,
             _ => {}
         }
-        Ok(done)
+        Ok((done, opened.pid))
     }
 
     /// The app that a line would open by this name. Nothing opens.

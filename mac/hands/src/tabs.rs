@@ -20,6 +20,14 @@ pub struct AppWindow {
     pub window: Handle,
     pub name: String,
     pub tabs: Vec<Tab>,
+    /// The address of the page that it shows, for whoever asks for that.
+    pub page: Option<String>,
+}
+
+impl AppWindow {
+    pub fn tab_on(&self) -> Option<&Tab> {
+        self.tabs.iter().find(|tab| tab.is_on == Some(true))
+    }
 }
 
 pub struct Tab {
@@ -32,18 +40,24 @@ pub struct Tab {
 
 /// The front window first, as far as the app tells until then.
 pub fn windows_of(app: &Handle, until: Instant) -> Vec<AppWindow> {
+    // All names first: the tabs of many windows take their time.
+    let mut windows = named_windows_of(app, until);
+    for window in &mut windows {
+        window.tabs = tabs_in(&window.window, until);
+    }
+    windows
+}
+
+/// The same without the tabs.
+pub fn named_windows_of(app: &Handle, until: Instant) -> Vec<AppWindow> {
     let windows = app.windows().into_iter();
     let windows = windows.take_while(|_| Instant::now() < until).map(|window| AppWindow {
         name: name(window.text("AXTitle")).unwrap_or_default(),
         window,
         tabs: Vec::new(),
+        page: None,
     });
-    // All names first: the tabs of many windows take their time.
-    let mut windows: Vec<AppWindow> = windows.collect();
-    for window in &mut windows {
-        window.tabs = tabs_in(&window.window, until);
-    }
-    windows
+    windows.collect()
 }
 
 /// The window of an app that has the keys, or would have them if it were in

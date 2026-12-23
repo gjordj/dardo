@@ -27,9 +27,7 @@ const LETTERS: usize = 60;
 
 impl Runner {
     pub(super) fn tab(&mut self, wanted: &Wanted, scope: &Scope, ticket: &Ticket) -> Result<Done, Refusal> {
-        let only = scope.app.as_ref();
-        let only = only.map(|app| self.process_of(app).ok_or_else(no_app)).transpose()?;
-        let mut apps = apps_by_use(&*self.desk, only.map(|app| app.pid));
+        let mut apps = self.apps_in(scope)?;
         if let Wanted::OfTheTerminal(_) = wanted {
             apps.retain(|app| app.bundle.as_deref().is_some_and(is_terminal));
             apps.truncate(1);
@@ -43,18 +41,28 @@ impl Runner {
             Wanted::Named(name) => meant(name, &open).ok_or_else(|| there_is(&open)),
             Wanted::OfTheTerminal(nth) => at_place(*nth, open.first()),
         }?;
+        match scope.mode {
+            Mode::DryRun => Ok(Done::since(Instant::now())),
+            mode => self.go_to(app, &goal, mode == Mode::Drive, ticket),
+        }
+    }
+
+    /// Those that a line may act in, as they were used last.
+    pub(super) fn apps_in(&self, scope: &Scope) -> Result<Vec<App>, Refusal> {
+        let only = scope.app.as_ref();
+        let only = only.map(|app| self.process_of(app).ok_or_else(no_app)).transpose()?;
+        Ok(apps_by_use(&*self.desk, only.map(|app| app.pid)))
+    }
+
+    pub(super) fn go_to(&mut self, app: &App, goal: &Goal, in_front: bool, ticket: &Ticket) -> Result<Done, Refusal> {
         let asked = Instant::now();
         let mut done = Done::since(asked);
-        if scope.mode == Mode::DryRun {
-            return Ok(done);
-        }
         let process = self.desk.process(app.pid).ok_or_else(no_app)?;
-        let in_front = scope.mode == Mode::Drive;
         let is_taken = goal.show(in_front);
         if is_taken && in_front && !self.is_front(process) && ticket.holds() {
             self.call_forward(app).map_err(|refused| refused.since(asked))?;
         }
-        let is_there = is_taken && self.comes_up(&goal, process, in_front, ticket, &mut done.at);
+        let is_there = is_taken && self.comes_up(goal, process, in_front, ticket, &mut done.at);
         if !ticket.holds() || !is_there {
             let refused = match ticket.holds() {
                 true => Refusal::saying(NotDone::TabFailed, NOT_THERE),
