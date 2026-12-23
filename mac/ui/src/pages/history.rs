@@ -4,8 +4,15 @@ use freefall_app::{View, Wish, words};
 use freefall_protocol::brain::Order;
 
 use super::order::{line_of, page_of};
-use crate::own::Own;
+use crate::own::{Own, Window};
 use crate::page::{Page, Row, bare, button, field, label};
+
+/// The window, with this one chosen.
+pub fn open_at(at: f64, own: &mut Own) {
+    own.order = Some(at);
+    own.search.clear();
+    own.open(Window::History);
+}
 
 pub fn search(own: &Own) -> Page {
     let search = field(&own.search, "Search", |text, own| own.search = text, |_| {});
@@ -27,7 +34,8 @@ pub fn orders(view: &View, own: &Own) -> (Page, Option<usize>) {
         if chosen == Some(at) {
             place = Some(rows.len());
         }
-        rows.push(line_of(order, own.clock.time(at)).opens(move |own| own.order = Some(at)));
+        let row = line_of(order, own.clock.time(at)).close();
+        rows.push(row.opens(move |own| own.order = Some(at)));
     }
     if rows.is_empty() {
         let none = if own.search.trim().is_empty() {
@@ -59,7 +67,7 @@ pub fn forget(view: &View, own: &Own) -> Page {
         return Page::default();
     }
     if !own.forgets {
-        return Page::from([label("Delete all").opens(|own| own.forgets = true)]);
+        return Page::from([label("Delete all").loose().opens(|own| own.forgets = true)]);
     }
     let cancel = button("Cancel", |own| own.forgets = false);
     let delete = button("Delete", |own| {
@@ -67,11 +75,7 @@ pub fn forget(view: &View, own: &Own) -> Page {
         own.wish(Wish::Forget);
     });
     let asks = label("Delete the history, its memory and all recordings?").wrapped();
-    let answers = Row {
-        controls: vec![cancel, delete],
-        ..label("")
-    };
-    Page::from([asks, answers])
+    Page::from([asks.loose(), bare(cancel).with(delete).loose()])
 }
 
 pub fn order(view: &View, own: &Own) -> Page {

@@ -61,8 +61,7 @@ define_class!(
         /// It has no border that would lie around it.
         #[unsafe(method(alignmentRectInsets))]
         fn insets(&self) -> NSEdgeInsets {
-            let over = self.face().over();
-            NSEdgeInsets { top: over, left: 0.0, bottom: over, right: 0.0 }
+            self.face().over()
         }
 
         #[unsafe(method(focusRingMaskBounds))]
@@ -151,6 +150,10 @@ impl Menu {
         // None is no place in any list.
         let place = self.indexOfSelectedItem().try_into().unwrap_or(usize::MAX);
         let Item { words, keys } = options.get(place).cloned().unwrap_or_default();
+        let (words, keys) = match keys {
+            Some(press) if !keys::fit(&press) => (press.short, None),
+            keys => (words, keys),
+        };
         On {
             words,
             keys,

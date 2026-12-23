@@ -22,7 +22,6 @@ pub enum Kind {
         look: Look,
         press: Do<()>,
     },
-    /// Without words before it, it says its own name.
     Switch {
         is_on: bool,
         turn: Do<bool>,
@@ -62,8 +61,11 @@ pub struct Item {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ToPress {
     pub keys: Keys,
+    /// As a Mac writes them in its menus, for where there is no room to draw
+    /// them.
+    pub short: String,
     /// It goes out two times from one to press twice, unless that does not
-    /// work: then a line under the row says so, and would touch the light.
+    /// work.
     pub has_light: bool,
 }
 

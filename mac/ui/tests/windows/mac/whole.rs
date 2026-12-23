@@ -1,8 +1,10 @@
 //! Each window with all that can be in it.
 
 use std::rc::Rc;
+use std::sync::Arc;
 
-use freefall_app::View;
+use freefall_app::{Missing, View};
+use freefall_protocol::Label;
 use freefall_protocol::brain::Tokens;
 use freefall_ui::testing::{Own, Shown, Window, Windows, samples};
 use objc2::{ClassType, MainThreadMarker};
@@ -26,14 +28,7 @@ fn ours() -> Vec<Case> {
         samples::ready(),
     ];
     let steps = steps.map(|view| (Window::FirstSteps, Shown::FirstSteps, view));
-    let settings = [
-        samples::used(),
-        samples::recorded(),
-        samples::with_keys("option+space"),
-        // The widest that there can be.
-        samples::with_keys("option+shift+forwarddelete"),
-        samples::with_keys("control+option+shift+cmd+space"),
-    ];
+    let settings = [samples::used(), samples::recorded()];
     let settings = settings.map(|view| (Window::Settings, Shown::Settings, view));
     let words = samples::with_words(&["STAGE", "Supabase"]);
     let words = (Window::MyWords, Shown::MyWords, words);
@@ -59,43 +54,80 @@ fn wrong(cases: Vec<Case>, is_wrong: fn(&NSWindow, &NSView) -> bool, mtm: MainTh
     all
 }
 
-pub fn nothing_is_cut_off(mtm: MainThreadMarker) {
-    let is_cut = |_: &NSWindow, view: &NSView| {
-        // Words that are cut can be read whole under the pointer. A row says
-        // more of itself there.
-        if view.toolTip().is_some() && view.downcast_ref::<NSStackView>().is_none() {
-            return true;
-        }
-        let Some(button) = view.downcast_ref::<NSButton>() else {
-            return false;
-        };
-        // One in a list of many has its own words, of the user or of a Mac.
-        let is_menu = button.downcast_ref::<NSPopUpButton>().is_some();
-        !is_menu && button.intrinsicContentSize().width > button.frame().size.width + 0.5
+fn is_cut(_: &NSWindow, view: &NSView) -> bool {
+    // Words that are cut can be read whole under the pointer. A row says more
+    // of itself there.
+    if view.toolTip().is_some() && view.downcast_ref::<NSStackView>().is_none() {
+        return true;
+    }
+    let Some(button) = view.downcast_ref::<NSButton>() else {
+        return false;
     };
+    // One in a list of many has its own words, of the user or of a Mac.
+    let is_menu = button.downcast_ref::<NSPopUpButton>().is_some();
+    !is_menu && button.intrinsicContentSize().width > button.frame().size.width + 0.5
+}
+
+pub fn nothing_is_cut_off(mtm: MainThreadMarker) {
     let cut = wrong(ours(), is_cut, mtm);
     assert!(cut.is_empty(), "{cut:#?}");
 }
 
-pub fn the_most_that_a_day_can_use_fits_in_the_menu(mtm: MainThreadMarker) {
+/// What they asked for is theirs, and cut when it is long.
+pub fn nothing_of_ours_is_cut_off_in_the_box(mtm: MainThreadMarker) {
+    // As much as a day can take.
     let used = Tokens {
         input: 888_000_000,
         output: 888_000,
         microdollars: 8_888_000_000,
         ..Tokens::default()
     };
-    let view = View {
+    let asks = View {
+        doing: Some(Label::Asking),
         tokens: Some((used, samples::NOW)),
         ..samples::ready()
     };
+    let with_keys = |keys: &str| View {
+        settings: samples::with_keys(keys).settings,
+        ..asks.clone()
+    };
+    let own = samples::own();
+    let mut records = samples::own();
+    records.is_recording = true;
+    let (program, sign_in) = (Some(Missing::Program), Some(Missing::SignIn));
+    let cases = [
+        (asks.clone(), &own),
+        (asks.clone(), &records),
+        (samples::on_a_call(), &own),
+        (samples::loading(), &own),
+        (samples::without_internet(), &own),
+        (samples::recorded(), &own),
+        (samples::broken(), &own),
+        (samples::without_claude(program, false), &own),
+        (samples::without_claude(sign_in, false), &own),
+        (samples::installed(), &own),
+        (samples::allowing(), &own),
+        (samples::refused(), &own),
+        (samples::stale(), &own),
+        (with_keys("cmd+k"), &own),
+        (with_keys("option+space"), &own),
+        (with_keys("control+option+shift+cmd+space"), &own),
+    ];
     let windows = Windows::new(Rc::new(|_| {}), Rc::new(|| {}), mtm);
-    windows.show(Shown::Box.content(&view, &samples::own()), true);
-    let menu = windows.menu_box.open(None, Mac::default().display);
-    let page = menu.contentView().expect("a window has one");
-    page.layoutSubtreeIfNeeded();
-    for words in ["Tokens today", "888M in, 888k out, about $8888"] {
-        let all = look::saying(&page, words).toolTip();
-        assert!(all.is_none(), "{words} is cut");
+    let window = windows.menu_box.open(None, Mac::default().display);
+    for (view, own) in cases {
+        let view = View {
+            orders: Arc::default(),
+            ..view
+        };
+        windows.show(Shown::Box.content(&view, own), true);
+        let page = window.contentView().expect("a window has one");
+        page.layoutSubtreeIfNeeded();
+        look::each(&page, &mut |part| {
+            let is_seen = !part.isHiddenOrHasHiddenAncestor();
+            let why = || (view.status(), &view.settings.talk, part.accessibilityLabel());
+            assert!(!is_seen || !is_cut(window, part), "{part:?} {:?}", why());
+        });
     }
 }
 
@@ -108,6 +140,14 @@ pub fn everything_one_can_use_has_a_name_to_be_spoken(mtm: MainThreadMarker) {
     cases.push((Window::History, Shown::History, samples::used()));
     let nameless = wrong(cases, is_nameless, mtm);
     assert!(nameless.is_empty(), "{nameless:#?}");
+    let windows = Windows::new(Rc::new(|_| {}), Rc::new(|| {}), mtm);
+    let window = windows.menu_box.open(None, Mac::default().display);
+    for view in [samples::recorded(), samples::broken(), samples::new()] {
+        windows.show(Shown::Box.content(&view, &samples::own()), true);
+        look::each(&window.contentView().expect("a window has one"), &mut |part| {
+            assert!(!is_nameless(window, part), "{part:?}");
+        });
+    }
 }
 
 /// The agent takes the words of a dialog for what each of its buttons does.

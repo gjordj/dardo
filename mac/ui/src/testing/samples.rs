@@ -8,7 +8,7 @@ use freefall_app::{
 };
 use freefall_data::Lack;
 use freefall_kernel::Config;
-use freefall_protocol::brain::{By, End, Order, OrderLine, Tokens};
+use freefall_protocol::brain::{By, End, Order, OrderBegan, OrderLine, Tokens};
 use freefall_protocol::{Label, Mode};
 use freefall_voice::Input;
 
@@ -141,7 +141,7 @@ pub fn installed() -> View {
         settings: Arc::default(),
         asks: true,
         lacks: Lack::ALL.into(),
-        ..new()
+        ..blind()
     }
 }
 
@@ -206,6 +206,7 @@ pub fn new() -> View {
         }),
         sharing: Some(sharing()),
         doing: Some(Label::Listening),
+        talk: Talk::LiveStarts,
         ..View::default()
     }
 }
@@ -321,7 +322,6 @@ pub fn on_a_call() -> View {
 /// It cannot hear them before it has what it hears with.
 pub fn loading() -> View {
     View {
-        talk: Talk::LiveStarts,
         download: Some(Download {
             spec: "cohere:transcribe-2-nano".into(),
             share: Ok(0.62),
@@ -331,8 +331,13 @@ pub fn loading() -> View {
 }
 
 pub fn working() -> View {
+    let began = OrderBegan {
+        at: NOW - 4.0,
+        said: "Tell Ana that I am late".into(),
+    };
     View {
         doing: Some(Label::Working),
+        goes_on: Some(began),
         ..ready()
     }
 }

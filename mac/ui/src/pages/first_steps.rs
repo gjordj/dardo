@@ -5,40 +5,110 @@ use freefall_app::{Claude, Missing, View, Way, Wish};
 use freefall_data::Lack;
 use freefall_stage::brand::NAME;
 
-use crate::own::Todo;
+use crate::own::{Own, Todo};
 use crate::page::{Mark, Page, Row, bare, dart, line, primary, sentence, title};
 
 /// In the order macOS asks for it.
-const NEEDS: [(Lack, &str); 3] = [
-    (Lack::Microphone, "Hear you"),
-    (Lack::Accessibility, "Click and type for you"),
-    (Lack::Screen, "See your screen"),
-];
+const NEEDS: [Lack; 3] = [Lack::Microphone, Lack::Accessibility, Lack::Screen];
+const THINKS: &str = "Think with Claude Code";
+
+/// What brings the next thing that is missing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Step {
+    /// It goes on by itself, or they have macOS in front of them.
+    Wait,
+    Bring(Missing),
+    /// They read who gets what, and agree to it. macOS asks them for the rest.
+    Agree,
+    Allow,
+    /// They said no to macOS, which does not ask again.
+    OpenSettings,
+    /// Only a new start sees what they allowed.
+    Restart,
+}
+
+impl Step {
+    /// On its button, beside what it is for.
+    pub fn title(self) -> String {
+        match self {
+            Step::Wait => String::new(),
+            Step::Bring(Missing::Program) => "Install".into(),
+            Step::Bring(Missing::SignIn) => "Sign in".into(),
+            Step::Agree | Step::Allow | Step::OpenSettings => "Allow".into(),
+            Step::Restart => format!("Restart {NAME}"),
+        }
+    }
+
+    pub fn go(self, own: &mut Own) {
+        match self {
+            Step::Wait => {}
+            Step::Bring(_) => own.wish(Wish::Claude),
+            Step::Agree | Step::Allow => {
+                own.wish(Wish::Agree(true));
+                own.wish(Wish::Allow);
+            }
+            Step::OpenSettings => own.wish(Wish::OpenSystemSettings),
+            Step::Restart => own.todo.push(Todo::Restart),
+        }
+    }
+}
 
 /// Nothing can be done before they have been here. Who gets what has to be
 /// known: they agree to it here.
 pub fn is_needed(view: &View) -> bool {
-    view.sharing.is_some() && (missing(view).is_some() || view.asks || !view.lacks.is_empty())
+    view.sharing.is_some() && next(view).is_some()
 }
 
-fn missing(view: &View) -> Option<Missing> {
-    view.claude.as_ref()?.missing
+/// The one thing to do now, and what for. `None`: all of it is done.
+pub fn next(view: &View) -> Option<(&'static str, Step)> {
+    if let Some(Claude {
+        missing: Some(missing),
+        comes,
+        ..
+    }) = view.claude
+    {
+        // Also while they sign in: they may have closed that page.
+        let comes = comes && missing == Missing::Program;
+        return Some((THINKS, if comes { Step::Wait } else { Step::Bring(missing) }));
+    }
+    if let Some((lack, way)) = view.asked {
+        let step = match way {
+            Way::Asks => Step::Wait,
+            Way::Settings => Step::OpenSettings,
+            Way::Restart => Step::Restart,
+        };
+        return Some((what_for(lack), step));
+    }
+    view.sharing.as_ref()?;
+    if view.asks {
+        return Some(("What is sent", Step::Agree));
+    }
+    let lack = NEEDS.into_iter().find(|lack| view.lacks.contains(lack))?;
+    Some((what_for(lack), Step::Allow))
+}
+
+fn what_for(lack: Lack) -> &'static str {
+    match lack {
+        Lack::Microphone => "Hear you",
+        Lack::Accessibility => "Click and type for you",
+        Lack::Screen => "See your screen",
+    }
 }
 
 pub fn page(view: &View) -> Page {
-    let head = [bare(dart()).loose(), title("Tell your Mac what to do")];
+    let head = [bare(dart()).leading().loose(), title("Tell your Mac what to do")];
     let claude = view.claude.as_ref();
     let sharing = view.sharing.as_ref();
     let sent = || Some(sharing?.sentence(&view.settings));
     let text = claude.and_then(Claude::sentence).or_else(sent);
     let text = text.map(|text| sentence(text).loose().close());
-    let needs = NEEDS.map(|(lack, what_for)| need(view, lack, what_for));
+    let needs = NEEDS.map(|lack| need(view, lack));
     let needs = claude.map(thinks).into_iter().chain(needs);
     Page(head.into_iter().chain(text).chain(needs).chain(way_on(view)).collect())
 }
 
 fn thinks(claude: &Claude) -> Row {
-    let row = line("Think with Claude Code");
+    let row = line(THINKS);
     match claude {
         Claude { missing: None, .. } => row.marked(Mark::Done),
         Claude { comes: true, .. } => row.marked(Mark::Runs),
@@ -47,16 +117,8 @@ fn thinks(claude: &Claude) -> Row {
     }
 }
 
-/// On the button that brings it.
-fn bring(missing: Missing) -> &'static str {
-    match missing {
-        Missing::Program => "Install Claude Code",
-        Missing::SignIn => "Sign in",
-    }
-}
-
-fn need(view: &View, lack: Lack, what_for: &str) -> Row {
-    let row = line(what_for);
+fn need(view: &View, lack: Lack) -> Row {
+    let row = line(what_for(lack));
     if !view.lacks.contains(&lack) {
         return row.marked(Mark::Done);
     }
@@ -67,35 +129,22 @@ fn need(view: &View, lack: Lack, what_for: &str) -> Row {
     }
 }
 
-/// The one thing to do. `None`: all of it is done.
 fn way_on(view: &View) -> Option<Row> {
-    let comes = view.claude.as_ref().is_some_and(|claude| claude.comes);
-    let row = match (missing(view), view.asked) {
-        // It takes a while and goes on by itself, or they have macOS in front
-        // of them. The window stays as high as it is.
-        (Some(Missing::Program), _) if comes => line(""),
-        (None, Some((_, Way::Asks))) => line(""),
-        // Also while they sign in: they may have closed that page.
-        (Some(missing), _) => bare(primary(bring(missing), |own| own.wish(Wish::Claude))),
-        (None, Some((_, Way::Settings))) => bare(primary("Open System Settings", |own| {
-            own.wish(Wish::OpenSystemSettings);
-        })),
-        (None, Some((_, Way::Restart))) => bare(primary(format!("Restart {NAME}"), |own| {
-            own.todo.push(Todo::Restart);
-        })),
-        (None, None) if is_needed(view) => bare(primary("Allow", |own| {
-            own.wish(Wish::Agree(true));
-            own.wish(Wish::Allow);
-        })),
-        (None, None) => return None,
+    let (_, step) = next(view)?;
+    let title = match step {
+        // The window stays as high as it is.
+        Step::Wait => return Some(line("").loose()),
+        // It stands alone, and there is room to say it all.
+        Step::Bring(Missing::Program) => "Install Claude Code".into(),
+        Step::OpenSettings => "Open System Settings".into(),
+        _ => step.title(),
     };
-    Some(row.loose())
+    Some(bare(primary(title, move |own| step.go(own))).loose())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::own::Own;
     use crate::testing::samples::{installed, offline, ready, without_claude};
 
     fn asked(lack: Lack, way: Way) -> View {
@@ -108,7 +157,7 @@ mod tests {
 
     fn marks(view: &View) -> [Option<Mark>; 3] {
         let rows = page(view).0;
-        NEEDS.map(|(_, words)| rows.iter().find(|row| row.words == words).unwrap().mark)
+        NEEDS.map(|lack| rows.iter().find(|row| row.words == what_for(lack)).unwrap().mark)
     }
 
     /// The dart is one of them.

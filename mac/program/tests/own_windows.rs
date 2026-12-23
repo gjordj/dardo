@@ -184,20 +184,6 @@ mod own_windows {
             .await;
         println!("a click in the settings counts");
 
-        // While a menu is open the main thread does nothing else.
-        let keys = world.finds(MUTE).await;
-        assert_eq!(world.click(&keys, true).await, Ok(()));
-        let other = world.finds("Other keys…").await;
-        world.look("menu");
-        assert_eq!(world.click(&other, true).await, Ok(()));
-        world.finds("Press the keys").await;
-        world.look("press");
-        assert_eq!(world.run(Order::Cancel { any: false }, Mode::Drive, true).await, Ok(()));
-        world.is_gone("Press the keys").await;
-        let nothing = world.run(Order::Cancel { any: false }, Mode::Drive, true).await;
-        assert_eq!(nothing, Err("nothing_to_cancel".into()));
-        println!("a menu in the settings opens, and cancel takes back what they ask");
-
         let start = Instant::now();
         world.open("the history of Freefall", Mode::Drive).await;
         let window = world.in_front("History").await;
@@ -234,8 +220,21 @@ mod own_windows {
         println!("a word comes to the others");
 
         world.open("the Freefall menu", Mode::Drive).await;
-        let settings = world.finds("Settings, 0.0.0").await;
+        let settings = world.finds("Open the settings").await;
         world.look("box");
+        // While a menu is open the main thread does nothing else.
+        let keys = world.finds(MUTE).await;
+        assert_eq!(world.click(&keys, true).await, Ok(()));
+        let other = world.finds("Other keys…").await;
+        world.look("menu");
+        assert_eq!(world.click(&other, true).await, Ok(()));
+        world.finds("Press the keys").await;
+        world.look("press");
+        assert_eq!(world.run(Order::Cancel { any: false }, Mode::Drive, true).await, Ok(()));
+        world.is_gone("Press the keys").await;
+        let nothing = world.run(Order::Cancel { any: false }, Mode::Drive, true).await;
+        assert_eq!(nothing, Err("nothing_to_cancel".into()));
+        println!("a menu in the box opens, and cancel takes back what they ask");
         assert_eq!(world.click(&settings, true).await, Ok(()));
         world.in_front("Settings").await;
         println!("the box under the icon opens and works");

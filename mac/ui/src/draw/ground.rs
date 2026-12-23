@@ -8,15 +8,6 @@ use crate::page::{Gap, Ground};
 /// From the edge of a plate to its first row, and to its last one.
 pub const EDGE: f64 = 8.0;
 
-/// What the rows of a page lie on.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Lie {
-    /// On plates, but for those that say otherwise.
-    Plates,
-    /// On the window itself, and a line is where something else begins.
-    Menu,
-}
-
 /// Of a page.
 #[derive(Debug, PartialEq, Default)]
 pub struct Laid {
@@ -30,17 +21,8 @@ pub struct Laid {
     pub ends: [f64; 2],
 }
 
-pub fn lay(rows: &[(Ground, Gap)], lie: Lie) -> Laid {
+pub fn lay(rows: &[(Ground, Gap)]) -> Laid {
     let mut laid = Laid::default();
-    if lie == Lie::Menu {
-        for (place, (_, gap)) in rows.iter().enumerate().skip(1) {
-            laid.gaps.push(in_a_menu(*gap));
-            if *gap == Gap::Wide {
-                laid.lined.push(place - 1);
-            }
-        }
-        return laid;
-    }
     let is_on_one = |row: &(Ground, Gap)| row.0 == Ground::Plate;
     for (place, row) in rows.iter().enumerate() {
         let before = place.checked_sub(1).map(|before| &rows[before]);
@@ -63,15 +45,6 @@ pub fn lay(rows: &[(Ground, Gap)], lie: Lie) -> Laid {
     let beyond = |row: Option<&(Ground, Gap)>| if row.is_some_and(is_on_one) { EDGE } else { 0.0 };
     laid.ends = [beyond(rows.first()), beyond(rows.last())];
     laid
-}
-
-/// Its rows are so high that they need nothing between them.
-fn in_a_menu(gap: Gap) -> f64 {
-    match gap {
-        Gap::None => 0.0,
-        Gap::Usual => 2.0,
-        Gap::Wide => 9.0,
-    }
 }
 
 /// `edges`: whether the one above and the one below lie on a plate.
@@ -98,7 +71,7 @@ mod tests {
     #[test]
     fn rows_lie_on_one_plate_until_something_else_begins() {
         let rows = [TITLE, ROW, ROW, CLOSE, APART, TITLE, ROW, CLOSE, CLOSE];
-        let laid = lay(&rows, Lie::Plates);
+        let laid = lay(&rows);
         assert_eq!(laid.plates, [1..4, 4..5, 6..9]);
         assert_eq!(laid.lined, [1], "not over what is about the row above it");
         assert_eq!(laid.gaps.len(), rows.len() - 1);
@@ -108,24 +81,12 @@ mod tests {
     #[test]
     fn what_is_about_the_row_above_is_close_to_it() {
         let about = (Ground::Window, Gap::None);
-        let laid = lay(&[TITLE, about, TITLE], Lie::Plates);
+        let laid = lay(&[TITLE, about, TITLE]);
         assert!(laid.plates.is_empty() && laid.lined.is_empty());
         let [close, usual] = laid.gaps[..] else {
             panic!("two gaps between three rows");
         };
         assert!(close < usual, "{:?}", laid.gaps);
-        assert_eq!(lay(&[], Lie::Plates), Laid::default());
-    }
-
-    #[test]
-    fn in_a_menu_a_line_is_where_something_else_begins() {
-        let laid = lay(&[ROW, APART, CLOSE, APART, CLOSE], Lie::Menu);
-        assert!(laid.plates.is_empty());
-        assert_eq!(laid.lined, [0, 2]);
-        let [wide, close, ..] = laid.gaps[..] else {
-            panic!("four gaps between five rows");
-        };
-        assert!(close == 0.0 && wide > 0.0, "{:?}", laid.gaps);
-        assert_eq!(laid.gaps, [wide, close, wide, close]);
+        assert_eq!(lay(&[]), Laid::default());
     }
 }

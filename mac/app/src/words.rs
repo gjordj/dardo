@@ -34,10 +34,15 @@ pub enum Came {
     NotDone(String),
 }
 
-/// On one line.
+/// What they said, on one line.
+pub fn said(words: &str) -> String {
+    plain(&squash(words))
+}
+
+/// The same of one that is over, also when nobody knows what they said.
 pub fn asked(order: &Order) -> String {
-    match squash(&order.said) {
-        said if !said.is_empty() => plain(&said),
+    match said(&order.said) {
+        said if !said.is_empty() => said,
         _ if order.ended == End::Failed => "Not understood".into(),
         _ => "Without words".into(),
     }

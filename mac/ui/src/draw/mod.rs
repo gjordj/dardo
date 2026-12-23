@@ -28,10 +28,8 @@ mod words;
 
 use freefall_stage::shapes;
 
-pub use button::Button;
 pub use field::editor;
 pub use glass::{Glass, pane, side};
-pub use ground::Lie;
 pub use icon::{Sign, icon};
 pub use list::List;
 pub use sheet::{Floor, Sheet};

@@ -341,6 +341,7 @@ async fn what_happens_by_itself_does_not_keep_it_waiting() {
 async fn it_waits_a_minute_while_a_window_of_its_own_is_open() {
     for (what, layer) in [
         ("the settings", 0),
+        ("the box of the icon", 3),
         ("a menu", 101),
         ("a drawing", 997),
         ("an answer", 999),
@@ -351,9 +352,6 @@ async fn it_waits_a_minute_while_a_window_of_its_own_is_open() {
         assert_eq!(after(&world, 59 - QUIET).await, 0, "{what}");
         assert_eq!(after(&world, 1).await, 1, "{what} was left open");
     }
-    let world = quiet().await;
-    open(&world, 25, 200.0);
-    assert_eq!(tick(&world).await, 1, "the box of the icon says that it comes");
     let world = quiet().await;
     world.mac.desk.open_window(8, EDITOR, SCREEN);
     open(&world, 25, 30.0);

@@ -15,6 +15,7 @@ fn main() {
 
     use freefall_app::{Missing, Settings, Update, View};
     use freefall_protocol::Label;
+    use freefall_protocol::brain::Tokens;
     use freefall_ui::testing::host::Display;
     use freefall_ui::testing::{Act, OffScreen, Own, Shown, Window, Windows, samples};
     use objc2::MainThreadMarker;
@@ -50,34 +51,65 @@ fn main() {
     let own = samples::own();
     let mut taken = samples::own();
     taken.keyboard.dictates = true;
+    let mut records = samples::own();
+    records.is_recording = true;
+    let mut refused = samples::own();
+    refused.is_recording = true;
+    refused.pressed("cmd+space".parse().expect("a shortcut"), &Settings::default());
     let asks = View {
         doing: Some(Label::Asking),
         ..samples::working()
     };
-    let release = samples::release;
-    let news = [
-        ("up-to-date", samples::with_news(Update::UpToDate)),
-        ("updating", samples::with_news(Update::Coming(release()))),
-        ("out", samples::with_news(Update::Out(release()))),
-        ("no-answer", samples::with_news(Update::NoAnswer)),
-    ];
-    for (name, view) in &news {
-        shoot_box(name, view, &own, 0);
-    }
+    // As much as a day can take.
+    let used = Tokens {
+        input: 888_000_000,
+        output: 888_000,
+        microdollars: 8_888_000_000,
+        ..Tokens::default()
+    };
+    let used = View {
+        tokens: Some((used, samples::NOW)),
+        ..samples::behind()
+    };
+    let listening = View {
+        tokens: samples::recorded().tokens,
+        ..samples::ready()
+    };
+    let nothing_yet = View {
+        orders: Arc::default(),
+        ..samples::ready()
+    };
+    let with_keys = |keys: &str| View {
+        settings: samples::with_keys(keys).settings,
+        ..asks.clone()
+    };
+    let (program, sign_in) = (Some(Missing::Program), Some(Missing::SignIn));
     for (name, view, own, lit) in [
-        ("listening", samples::ready(), &own, 0),
-        ("muted", samples::muted(), &own, 1),
+        ("listening", listening, &own, 0),
+        ("nothing-yet", nothing_yet, &own, 0),
+        ("muted", samples::muted(), &own, 0),
         ("on-a-call", samples::on_a_call(), &own, 0),
         ("broken", samples::broken(), &own, 0),
         ("loading", samples::loading(), &own, 0),
         ("no-internet", samples::without_internet(), &own, 0),
-        ("behind", samples::behind(), &own, 2),
-        ("working", samples::working(), &own, 2),
-        ("asks", asks, &own, 0),
-        ("blind", samples::blind(), &own, 1),
-        ("taken", samples::ready(), &taken, 0),
+        ("behind", used, &own, 0),
+        ("working", samples::working(), &own, 3),
+        ("asks", asks.clone(), &own, 0),
         ("starting", View::default(), &own, 0),
         ("records-voice", samples::recorded(), &own, 0),
+        ("keys", samples::ready(), &records, 0),
+        ("keys-refused", samples::ready(), &refused, 0),
+        ("keys-taken", samples::ready(), &taken, 0),
+        ("keys-two", with_keys("cmd+k"), &own, 0),
+        ("keys-three", with_keys("option+cmd+k"), &own, 0),
+        ("keys-most", with_keys("control+option+shift+cmd+space"), &own, 0),
+        ("no-claude", samples::without_claude(program, false), &own, 0),
+        ("signed-out", samples::without_claude(sign_in, false), &own, 0),
+        ("installed", samples::installed(), &own, 0),
+        ("allowing", samples::allowing(), &own, 0),
+        ("refused", samples::refused(), &own, 0),
+        ("blind", samples::blind(), &own, 0),
+        ("stale", samples::stale(), &own, 0),
     ] {
         shoot_box(name, &view, own, lit);
     }
@@ -88,15 +120,16 @@ fn main() {
         windows.show(shown.content(view, own), true);
         save(name, OffScreen::instead_of(&frame.window, mtm));
     };
-    let mut records = samples::own();
-    records.is_recording = true;
-    for (name, own) in [("usual", &own), ("taken", &taken), ("records", &records)] {
+    let release = samples::release;
+    for (name, view) in [
+        ("usual", samples::used()),
+        ("up-to-date", samples::with_news(Update::UpToDate)),
+        ("updating", samples::with_news(Update::Coming(release()))),
+        ("out", samples::with_news(Update::Out(release()))),
+        ("no-answer", samples::with_news(Update::NoAnswer)),
+    ] {
         let name = format!("settings-{name}");
-        shoot(name, Window::Settings, Shown::Settings, &samples::used(), own);
-    }
-    for (name, view) in &news {
-        let name = format!("settings-{name}");
-        shoot(name, Window::Settings, Shown::Settings, view, &own);
+        shoot(name, Window::Settings, Shown::Settings, &view, &own);
     }
     let with = |change: fn(&mut Settings)| {
         let mut view = samples::used();
@@ -110,8 +143,6 @@ fn main() {
         let name = format!("settings-{name}");
         shoot(name, Window::Settings, Shown::Settings, &view, &own);
     }
-    let view = samples::with_keys("option+space");
-    shoot("settings-keys".into(), Window::Settings, Shown::Settings, &view, &own);
     let name = "settings-records-voice".into();
     shoot(name, Window::Settings, Shown::Settings, &samples::recorded(), &own);
     let view = samples::with_words(&["STAGE", "Supabase", "RevenueCat", "Ada Byron"]);
@@ -142,7 +173,6 @@ fn main() {
         shoot(name.into(), Window::History, Shown::History, &view, own);
     }
     let without_claude = samples::without_claude;
-    let (program, sign_in) = (Some(Missing::Program), Some(Missing::SignIn));
     for (name, view) in [
         ("no-claude", without_claude(program, false)),
         ("claude-comes", without_claude(program, true)),

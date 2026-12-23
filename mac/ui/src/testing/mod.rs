@@ -6,10 +6,10 @@ pub mod samples;
 
 use freefall_app::{Settings, Wish};
 
-use crate::page::{Control, Kind, Page, Row, Seconds, ToPress};
+use crate::page::{Control, Kind, Page, Seconds, ToPress};
 
 pub use crate::app::App;
-pub use crate::draw::{Act, Floor, Lie, List, Sheet};
+pub use crate::draw::{Act, Floor, List, Sheet};
 pub use crate::own::{Own, Todo, Window};
 pub use crate::run::run_on;
 pub use crate::shown::{Content, Shown};
@@ -34,7 +34,7 @@ pub mod host {
 impl Page {
     /// All there is to read, in its order.
     pub fn words(&self) -> Vec<&str> {
-        let texts = self.0.iter().flat_map(|row| [said(row), &*row.note, &*row.about]);
+        let texts = self.0.iter().flat_map(|row| [&*row.words, &*row.note]);
         texts.filter(|text| !text.is_empty()).collect()
     }
 
@@ -143,14 +143,6 @@ impl Page {
             }
             _ => panic!("{name:?} is no choice"),
         }
-    }
-}
-
-/// A switch without words before it says its own name.
-fn said(row: &Row) -> &str {
-    match row.controls.first() {
-        Some(turns) if row.words.is_empty() && matches!(turns.kind, Kind::Switch { .. }) => &turns.name,
-        _ => &row.words,
     }
 }
 

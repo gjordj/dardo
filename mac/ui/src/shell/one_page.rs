@@ -4,7 +4,7 @@ use objc2::MainThreadMarker;
 use objc2_foundation::NSSize;
 
 use super::{Frame, Moved};
-use crate::draw::{Act, Floor, Lie, Sheet};
+use crate::draw::{Act, Floor, Sheet};
 use crate::page::Page;
 use crate::place::Display;
 
@@ -15,7 +15,6 @@ const FLOOR: Floor = Floor {
     bottom: 18.0,
     edge: 20.0,
     pad: 16.0,
-    lie: Lie::Plates,
 };
 
 pub struct OnePage {

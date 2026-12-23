@@ -5,14 +5,14 @@ use std::rc::Rc;
 
 use freefall_app::TalkKey;
 use freefall_ui::testing::page::*;
-use freefall_ui::testing::{Act, Floor, Lie, OffScreen, Own, Sheet};
+use freefall_ui::testing::{Act, Floor, OffScreen, Own, Sheet};
 use objc2::rc::Retained;
 use objc2::{DowncastTarget, MainThreadMarker};
 use objc2_app_kit::{
     NSAccessibility, NSButton, NSControl, NSControlStateValueOff, NSControlStateValueOn, NSPopUpButton, NSTextField,
     NSTextInputClient, NSTextView, NSView,
 };
-use objc2_foundation::{NSRange, NSSize, NSString, ns_string};
+use objc2_foundation::{NSPoint, NSRange, NSRect, NSSize, NSString, ns_string};
 
 use super::look;
 
@@ -22,7 +22,6 @@ const FLOOR: Floor = Floor {
     bottom: 10.0,
     edge: 10.0,
     pad: 10.0,
-    lie: Lie::Plates,
 };
 
 /// A sheet in a window, and what its controls changed.
@@ -109,7 +108,7 @@ pub fn what_the_user_does_reaches_the_page(mtm: MainThreadMarker) {
         line("Voice").with(choice(speeds, &1, |speed, own| own.search += &speed.to_string())),
         line("Live").with(switch(false, |on, own| own.search += &on.to_string())),
         line("Send").with(button("Now", |own| own.search += "now")),
-        entry("An old task").opens(|own| own.search += "old"),
+        line("An old task").opens(|own| own.search += "old"),
     ]);
     let shown = Shown::new(page, mtm);
     let did = || std::mem::take(&mut shown.own.borrow_mut().search);
@@ -179,6 +178,7 @@ fn mutes() -> Row {
         words: "Control twice".into(),
         keys: Some(ToPress {
             keys: TalkKey::ControlTwice.keys(),
+            short: TalkKey::ControlTwice.to_string(),
             has_light: true,
         }),
     };
@@ -216,22 +216,34 @@ pub fn a_row_with_keys_is_as_high_as_the_others_and_touches_none(mtm: MainThread
     assert!(above.size.height < high && high < row, "{high} in {row}");
 }
 
-pub fn what_a_switch_is_for_stands_under_it_and_is_spoken_as_its_help(mtm: MainThreadMarker) {
-    let page = |about: &str| Page::from([turns("Background", false, |_, _| {}).explained(about)]);
-    let shown = Shown::new(page(""), mtm);
-    let switch = shown.named::<NSButton>("Background");
-    let help = || switch.accessibilityHelp().map(|help| help.to_string());
-    let small = shown.sheet.height();
-    assert_eq!(help(), None);
-    shown.sheet.show(page("Go on typing.\nIt works behind you."), true);
-    assert!(shown.sheet.height() > small, "it has room of its own");
-    assert_eq!(help().as_deref(), Some("Go on typing. It works behind you."));
-    shown.sheet.show(page(""), true);
-    assert_eq!((shown.sheet.height(), help()), (small, None));
+pub fn a_row_that_is_one_button_has_all_that_others_have(mtm: MainThreadMarker) {
+    let long = "Find the cheapest train to Valencia on Friday morning, before eleven";
+    let row = |words: &str| line(words).noted("15:04").marked(Mark::Failed);
+    let usual = Shown::new(Page::from([row(long), row("Mail")]), mtm);
+    let page = Page::from([row(long).opens(|_| {}), row("Mail").opens(|_| {})]);
+    let shown = Shown::new(page, mtm);
+    assert_eq!(shown.sheet.height(), usual.sheet.height());
+    let [cut, whole] = [long, "Mail"].map(|words| {
+        let button = shown.named::<NSButton>(&format!("{words}, Not done, 15:04"));
+        button.toolTip().map(|tip| tip.to_string())
+    });
+    assert_eq!((cut.as_deref(), whole), (Some(long), None));
+    // Its sign stands between the words and the time.
+    let sign = |name: &str| {
+        let button = shown.named::<NSButton>(name);
+        let NSSize { width, height } = button.bounds().size;
+        let before_the_time = NSRect::new(NSPoint::new(width - 68.0, 0.0), NSSize::new(22.0, height));
+        look::ink(&button, before_the_time)
+    };
+    assert!(sign("Mail, Not done, 15:04") > 0.5);
+    shown
+        .sheet
+        .show(Page::from([line("Mail").noted("15:04").opens(|_| {})]), true);
+    assert_eq!(sign("Mail, 15:04"), 0.0);
 }
 
 pub fn there_is_more_under_the_pointer_and_for_who_hears_it(mtm: MainThreadMarker) {
-    let used = || label("Tokens today").noted("4k in");
+    let used = || line("Tokens today").noted("4k in");
     let more = "3k of them again.".to_owned();
     let shown = Shown::new(Page::from([line("Listening"), used().hinted(&more)]), mtm);
     let told = || {
@@ -273,12 +285,11 @@ pub fn every_control_has_a_name_to_be_spoken(mtm: MainThreadMarker) {
     let page = Page::from([
         ask(""),
         line("Live").with(switch(false, |_, _| {})),
-        turns("Background", false, |_, _| {}),
         line("Settings").opens(|_| {}),
         line("Notes").with(button("Remove", |_| {}).named("Remove the notes for Mail")),
     ]);
     let shown = Shown::new(page, mtm);
-    for name in ["Ask", "Live", "Background", "Settings", "Remove the notes for Mail"] {
+    for name in ["Ask", "Live", "Settings", "Remove the notes for Mail"] {
         shown.named::<NSView>(name);
     }
 }

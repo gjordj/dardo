@@ -52,7 +52,11 @@ impl Shown {
 
 /// The first one is a heading.
 fn page(rows: usize) -> Page {
-    let entry = |n: usize| entry(format!("Task {n}")).opens(move |own| own.search += &format!("{n} "));
+    let entry = |n: usize| {
+        line(format!("Task {n}"))
+            .close()
+            .opens(move |own| own.search += &format!("{n} "))
+    };
     Page([label("Today")].into_iter().chain((1..rows).map(entry)).collect())
 }
 
@@ -88,7 +92,6 @@ pub fn a_list_stays_where_one_scrolled_it(mtm: MainThreadMarker) {
     assert_eq!(shown.table.visibleRect(), before);
 }
 
-/// The box is a little wider than the list in the window.
 pub fn a_line_of_the_history_fits_wherever_it_stands(mtm: MainThreadMarker) {
     let content = freefall_ui::testing::Shown::History.content(&samples::ready(), &samples::own());
     let Content::History { orders: (page, _), .. } = content else {

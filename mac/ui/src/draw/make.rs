@@ -31,7 +31,7 @@ pub fn make(kind: &Kind, room: Option<f64>, target: &Retained<Target>, mtm: Main
             Look::Plain => Face::Plain,
             Look::Primary => Face::Primary,
         }),
-        Kind::Switch { .. } => button(if room.is_some() { Face::Turn } else { Face::Switch }),
+        Kind::Switch { .. } => button(Face::Switch),
         Kind::Field { .. } => {
             let field = field::make(ProtocolObject::from_ref(&**target), mtm);
             let well = Well::new(mtm);

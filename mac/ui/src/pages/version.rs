@@ -1,16 +1,6 @@
-//! Which version runs, and what is known of a newer one.
+//! What is known of a newer version than the one that runs.
 
 use freefall_app::{Update, View};
-
-/// All in one: this version, and that it is the last one, or else the newer
-/// one. That nobody could look is not worth a word here.
-pub fn in_short(view: &View) -> String {
-    match &view.update {
-        None | Some(Update::NoAnswer) => view.version.into(),
-        Some(Update::UpToDate) => format!("{}, {}", view.version, news(view).to_lowercase()),
-        Some(Update::Coming(_) | Update::Out(_)) => news(view),
-    }
-}
 
 /// To go on after the version. Nothing until somebody has looked.
 pub fn news(view: &View) -> String {
@@ -29,16 +19,15 @@ mod tests {
     use crate::testing::samples::{ready, release, with_news};
 
     #[test]
-    fn it_is_this_one_until_there_is_a_newer_one() {
-        let says = |view: &View| [in_short(view), news(view)];
-        assert_eq!(says(&ready()), ["1.2.3", ""], "nobody has looked yet");
-        for (update, short, long) in [
-            (Update::UpToDate, "1.2.3, up to date", "Up to date"),
-            (Update::Coming(release()), "Updating to 9.0.1", "Updating to 9.0.1"),
-            (Update::Out(release()), "9.0.1 is out", "9.0.1 is out"),
-            (Update::NoAnswer, "1.2.3", "Could not check for updates"),
+    fn it_is_the_last_one_until_there_is_a_newer_one() {
+        assert_eq!(news(&ready()), "", "nobody has looked yet");
+        for (update, says) in [
+            (Update::UpToDate, "Up to date"),
+            (Update::Coming(release()), "Updating to 9.0.1"),
+            (Update::Out(release()), "9.0.1 is out"),
+            (Update::NoAnswer, "Could not check for updates"),
         ] {
-            assert_eq!(says(&with_news(update)), [short, long]);
+            assert_eq!(news(&with_news(update)), says);
         }
     }
 }

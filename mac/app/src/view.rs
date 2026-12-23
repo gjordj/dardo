@@ -106,11 +106,10 @@ impl View {
 
     /// The same, whether or not there is internet.
     fn does(&self) -> Status {
-        let hears = self.live_waits.is_none() && matches!(self.talk, Talk::Held | Talk::Live { .. });
         match self.doing {
             Some(Label::Asking) => Status::Asking,
             Some(Label::Working) => Status::Working,
-            _ if hears => Status::Listening,
+            _ if self.hears() => Status::Listening,
             Some(Label::Thinking) => Status::Thinking,
             _ if self.problem.is_some() || self.asks => Status::NeedsYou,
             None => Status::Starting,
@@ -118,6 +117,11 @@ impl View {
             Some(Label::Listening) if self.live_waits.is_some() || self.talk == Talk::LiveStarts => Status::Starting,
             Some(Label::Listening) => Status::Ready,
         }
+    }
+
+    /// Whether what they say now is for it.
+    pub fn hears(&self) -> bool {
+        self.live_waits.is_none() && matches!(self.talk, Talk::Held | Talk::Live { .. })
     }
 }
 

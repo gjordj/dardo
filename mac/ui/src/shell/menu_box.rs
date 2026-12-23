@@ -8,7 +8,7 @@ use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2::{MainThreadMarker, MainThreadOnly, define_class, msg_send};
 use objc2_app_kit::{
-    NSBackingStoreType, NSColor, NSPanel, NSWindow, NSWindowAnimationBehavior, NSWindowCollectionBehavior,
+    NSBackingStoreType, NSButton, NSColor, NSPanel, NSWindow, NSWindowAnimationBehavior, NSWindowCollectionBehavior,
     NSWindowLevel, NSWindowStyleMask,
 };
 use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
@@ -18,24 +18,23 @@ use freefall_system::MENU_BOX;
 
 use super::Moved;
 use super::frame::{Watcher, asks_nothing};
-use crate::draw::{Act, Button, Floor, Glass, Lie, Sheet, pane};
+use crate::draw::{Act, Floor, Glass, Sheet, pane};
 use crate::page::Page;
 use crate::place::Display;
 
-/// What a switch is for has two lines at most next to it.
+/// As that of the settings, without a bar for its title.
 const FLOOR: Floor = Floor {
-    width: 300.0,
-    top: 6.0,
-    bottom: 6.0,
-    edge: 16.0,
-    pad: 0.0,
-    lie: Lie::Menu,
+    width: 380.0,
+    top: 18.0,
+    bottom: 18.0,
+    edge: 20.0,
+    pad: 16.0,
 };
-/// Its corners go around those of what lights up in it.
-const ROUND: f64 = 20.0;
+/// Its corners go around those of the plates in it.
+const ROUND: f64 = 26.0;
 /// To the middle of the dart that its first row begins with: it opens under
 /// the one in the menu bar.
-const DART: f64 = 25.0;
+const DART: f64 = 45.0;
 /// As long as a click takes.
 const CLICK: Duration = Duration::from_millis(500);
 
@@ -143,7 +142,7 @@ impl MenuBox {
     /// Return is for the row that is lit. `false`: none is.
     pub fn press(&self) -> bool {
         let lit = self.panel.firstResponder();
-        let lit = lit.and_then(|lit| lit.downcast::<Button>().ok());
+        let lit = lit.and_then(|lit| lit.downcast::<NSButton>().ok());
         if let Some(lit) = &lit {
             // SAFETY: nobody else is told.
             unsafe { lit.performClick(None) };

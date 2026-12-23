@@ -107,8 +107,7 @@ impl App {
     }
 
     /// Also what the agent drew is in one. The icon and the companion are
-    /// always there, and whoever opens the box of the icon reads in it that a
-    /// newer version comes. The list of what is new can stay for days.
+    /// always there, and the list of what is new can stay for days.
     fn has_open_windows(&self) -> bool {
         let is_open = |window: &Window| {
             i64::from(window.pid) == i64::from(process::id())

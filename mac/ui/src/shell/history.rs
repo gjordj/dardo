@@ -10,7 +10,7 @@ use objc2_app_kit::{
 use objc2_foundation::{NSArray, NSPoint, NSRect, NSSize};
 
 use super::{Frame, Moved};
-use crate::draw::{Act, Floor, Lie, List, Sheet, side};
+use crate::draw::{Act, Floor, List, Sheet, side};
 use crate::page::Page;
 
 const HEIGHT: f64 = 560.0;
@@ -27,13 +27,12 @@ const SEARCH: Floor = Floor {
     bottom: 10.0,
     edge: 10.0,
     pad: 0.0,
-    lie: Lie::Plates,
 };
 /// It is under the list, with its words under those of that one.
 const FORGET: Floor = Floor {
-    bottom: 0.0,
+    top: 4.0,
+    bottom: 4.0,
     edge: 20.0,
-    lie: Lie::Menu,
     ..SEARCH
 };
 const ORDER: Floor = Floor {
@@ -42,7 +41,6 @@ const ORDER: Floor = Floor {
     bottom: 28.0,
     edge: 20.0,
     pad: 16.0,
-    lie: Lie::Plates,
 };
 
 pub struct History {
