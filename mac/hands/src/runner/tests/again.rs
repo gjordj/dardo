@@ -434,6 +434,16 @@ fn who_opens_a_link_twice_at_once_gets_one_tab() {
     assert_eq!(web.pressed(), [0, 0, 0]);
 }
 
+#[test]
+fn a_browser_that_hangs_does_not_keep_the_link() {
+    let (mut world, web) = browsing();
+    let hangs = FakeElement::new("AXApplication").of(BROWSER);
+    let hangs = hangs.meanwhile(|| thread::sleep(Duration::from_secs(20)));
+    world.desk.describe(BROWSER, hangs);
+    assert!(!world.open(INBOX, &drive()).unwrap().was_open);
+    assert_eq!((world.links(), web.pressed()), (vec![INBOX.to_owned()], vec![0, 0, 0]));
+}
+
 /// It may have been too busy to tell, and that tab was there before.
 #[test]
 fn of_a_browser_that_told_of_no_window_no_tab_is_the_new_one() {
