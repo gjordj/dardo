@@ -51,7 +51,7 @@ mod tests {
 
     use super::*;
     use crate::brake::Brake;
-    use crate::order::Order;
+    use crate::order::{Order, Target};
     use crate::testing::{FakePoster, FakeWorkspace};
 
     const EDITOR: i32 = 500;
@@ -92,7 +92,16 @@ mod tests {
     impl World {
         /// Whether the line was done, or else the code: then nothing went out.
         fn does(&mut self, action: &Action, mode: Mode, own: bool) -> Result<(), String> {
-            let scope = Scope { mode, app: None, own };
+            self.does_in(None, action, mode, own)
+        }
+
+        /// The same with one app only.
+        fn does_in(&mut self, app: Option<&str>, action: &Action, mode: Mode, own: bool) -> Result<(), String> {
+            let app = app.map(|name| Target {
+                name: name.into(),
+                shared: None,
+            });
+            let scope = Scope { mode, app, own };
             let order = Order::Act(action.clone());
             let done = self.runner.run(&order, &scope, &Brake::default().ticket());
             assert!(self.sent.sent().is_empty() || done.is_ok(), "{action:?}");
@@ -205,6 +214,17 @@ mod tests {
             Ok(()),
             "it says what it would do"
         );
+    }
+
+    /// A key goes to that app wherever it is, and no place says that it is ours.
+    #[test]
+    fn a_key_is_checked_also_when_freefall_is_the_only_app_to_act_in() {
+        for (own, done) in [(false, stale()), (true, Ok(()))] {
+            let mut world = world(0);
+            world.desk.bring_forward(process::id() as i32);
+            let key = Action::Press(vec!["space"]);
+            assert_eq!(world.does_in(Some("Freefall"), &key, Mode::Drive, own), done);
+        }
     }
 
     /// It goes down where the pointer is.

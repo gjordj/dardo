@@ -60,6 +60,7 @@ impl Runner {
             Some(app) => {
                 let process = self.process_of(app).ok_or_else(no_app)?;
                 aim::check(&*self.desk, &app.name, process.pid, &aim::presses(&events))?;
+                self.check_ours(action, scope, Some(process))?;
                 self.send(&events, only_keys(process), Some(process), ticket)
             }
         }
