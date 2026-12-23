@@ -111,7 +111,8 @@ does not take it.
 Just talk. It listens from the start, your words become text on your Mac, and it
 begins a moment after you stop. What needs no thinking happens at once: "scroll
 down", "a bit further up", "next tab", "go to the budget tab", "type I'll be late
-and send it", "take a screenshot".
+and send it", "take a screenshot". What is open already does not open again: "open
+Figma" goes to the app, or to the tab that has it.
 
 - **Live**, in the menu bar, is that listening. Press **Control twice** to mute it,
   and twice again to unmute it. "Mute" and "deja de escuchar" mute it too. To say
@@ -204,6 +205,9 @@ how you are signed in. Check that the terms of your plan allow it.
   tabs and windows that you have open, at most 40, to find the one you mean. The
   same for an app: when none is called just so, it gets the names of up to five that
   are called nearly so.
+- To open no page twice, Freefall reads which one each window of your browsers
+  shows, before it opens a link. That stays in the memory of your Mac: no model gets
+  those addresses, and no log has them.
 - Your Mac judges which steps are risky, unless you name a model for that
   (`decider`).
 - Your voice stays on your Mac, unless you pick a service to hear you.

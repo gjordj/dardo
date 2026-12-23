@@ -65,6 +65,13 @@ What counts, above all:
   most 40, and also of those that no picture shows, as in a private window behind
   another. No log of Freefall keeps that list, and with one app shared it is that
   app's alone.
+- **The addresses of your pages.** Before it opens a link, Freefall asks your
+  browsers which page each of their windows shows, to go there when it is that one.
+  It may press a tab to see what is in it, and goes back when it is another page.
+  Which tab came up for a link that it opened is in its memory until it ends. Your
+  model hears that a page was open already, and never an address. No log has one,
+  and no file of a browser is read. Links leave the private windows of Chrome
+  alone. Those of other browsers cannot be told from the rest.
 - **What you ask, if you want a record.** "Keep what I ask and what came of it, for
   14 days" in the settings is off until you turn it on. Then
   `~/.freefall/record.jsonl` has your words, as they were understood: that is the
