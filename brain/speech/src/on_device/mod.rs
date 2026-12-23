@@ -14,7 +14,7 @@ mod titles;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use freefall_kernel::config::Words;
+use freefall_kernel::config::{SpokenShortcuts, Words};
 use freefall_kernel::speech::Samples;
 use freefall_kernel::{Config, Recognizer, SpeechError};
 use futures_util::FutureExt;
@@ -31,6 +31,7 @@ pub struct OnDevice {
     store: Store,
     languages: Vec<&'static str>,
     words: Words,
+    shortcuts: SpokenShortcuts,
     apps: Words,
     open: Words,
     asked: Arc<AtomicBool>,
@@ -43,7 +44,8 @@ struct Hints {
     /// Codes of the languages they may be speaking. Empty: the model has to
     /// find out.
     languages: Vec<&'static str>,
-    /// What they may say: their own words, and the names of what is open.
+    /// What they may say: their own words and shortcuts, and the names of what is
+    /// open.
     words: Vec<String>,
     /// The names of the apps on this computer.
     apps: Vec<String>,
@@ -58,6 +60,7 @@ impl OnDevice {
             store: Store::new(&config.env),
             languages: language::choose(model, &config.stt_language, &config.env),
             words: config.words.clone(),
+            shortcuts: config.shortcuts.clone(),
             apps: config.apps.clone(),
             open: config.open.clone(),
             asked: config.asked.clone(),
@@ -66,6 +69,7 @@ impl OnDevice {
 
     fn hints(&self) -> Hints {
         let mut words = self.words.list();
+        words.extend(self.shortcuts.list().into_iter().map(|shortcut| shortcut.says));
         words.extend(said_of(&self.open.list()));
         Hints {
             languages: self.languages.clone(),
@@ -97,7 +101,7 @@ impl Recognizer for OnDevice {
 
 #[cfg(all(test, feature = "engine"))]
 mod tests {
-    use freefall_kernel::config::Env;
+    use freefall_kernel::config::{Env, SpokenShortcut};
 
     use super::*;
     use crate::testing::recorded;
@@ -112,6 +116,12 @@ mod tests {
         assert_eq!(speech.hints().words, ["RevenueCat"]);
         config.open.set(vec!["Invoices – Notes".into()]);
         assert_eq!(speech.hints().words, ["RevenueCat", "Invoices", "Notes"]);
+        let mail = SpokenShortcut {
+            says: "correo".into(),
+            means: "abre Gmail".into(),
+        };
+        config.shortcuts.change(|own| own.push(mail));
+        assert_eq!(speech.hints().words, ["RevenueCat", "correo", "Invoices", "Notes"]);
     }
 
     #[test]
