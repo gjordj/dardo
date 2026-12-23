@@ -1,4 +1,5 @@
-//! The page that a window of a browser shows.
+//! The page that a window of a browser shows, and the field that has its
+//! address.
 
 use std::collections::VecDeque;
 use std::time::Instant;
@@ -9,6 +10,9 @@ use crate::tabs::{AppWindow, named_windows_of, tabs_in};
 
 /// What the page of a window can be in.
 const AROUND_A_PAGE: [&str; 4] = ["AXGroup", "AXSplitGroup", "AXTabGroup", "AXScrollArea"];
+
+/// What the field can be in: it is beside the page.
+const AROUND_THE_FIELD: [&str; 3] = ["AXGroup", "AXSplitGroup", "AXToolbar"];
 
 /// The most elements to look at. In Chrome and in Safari it is one of the first
 /// fifty.
@@ -36,6 +40,15 @@ pub fn address_in(window: &Handle, until: Instant) -> Option<String> {
         page.text("AXURL")
     };
     window.text("AXDocument").or_else(of_the_page)
+}
+
+/// The field that shows this address, which is that of the page. While somebody
+/// writes in it, it shows another.
+pub fn field_with(address: &str, window: &Handle, until: Instant) -> Option<Handle> {
+    first(window, &AROUND_THE_FIELD, until, |element, role| {
+        let is_field = role == "AXTextField" && element.text("AXSubrole").as_deref() != Some("AXSecureTextField");
+        is_field && element.value().as_deref() == Some(address)
+    })
 }
 
 /// The first one that is it, from the outside to the inside. No page is walked:
@@ -107,6 +120,20 @@ mod tests {
         let chrome = chrome.with("AXDocument", text("https://example.com/of-the-window"));
         assert_eq!(address(chrome).as_deref(), Some("https://example.com/of-the-window"));
         assert_eq!(address(around("AXWindow", &[around("AXGroup", &[])])), None);
+    }
+
+    #[test]
+    fn the_field_of_the_address_is_beside_the_page_and_holds_the_address() {
+        let of_the_page = FakeElement::new("AXTextField").holding(PAGE);
+        let (window, field) = safari(std::slice::from_ref(&of_the_page));
+        let window: Handle = window;
+        assert!(field_with(PAGE, &window, soon()).is_some_and(|found| found.is(&*field)));
+        assert_eq!(of_the_page.reads(), 0);
+        // Somebody writes in it.
+        let field = field.holding("river ba");
+        assert!(field_with(PAGE, &window, soon()).is_none());
+        let _ = field.holding(PAGE).with("AXSubrole", text("AXSecureTextField"));
+        assert!(field_with(PAGE, &window, soon()).is_none(), "a password is not read");
     }
 
     #[test]

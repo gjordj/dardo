@@ -32,7 +32,11 @@ pub struct Mac;
 /// How many times somebody clicked since the Mac started, in any app. It needs
 /// no permission.
 pub fn clicks() -> u32 {
-    CGEventSource::counter_for_event_type(CGEventSourceStateID::HIDSystemState, CGEventType::LeftMouseDown)
+    how_often(CGEventType::LeftMouseDown)
+}
+
+fn how_often(event: CGEventType) -> u32 {
+    CGEventSource::counter_for_event_type(CGEventSourceStateID::HIDSystemState, event)
 }
 
 /// Opens an address where the user opens such ones: a page in their browser, or
@@ -128,6 +132,17 @@ impl Desk for Mac {
     fn types_in_secret(&self) -> bool {
         // SAFETY: it takes nothing, and answers from any thread.
         unsafe { IsSecureEventInputEnabled() != 0 }
+    }
+
+    fn touches(&self) -> u32 {
+        let events = [
+            CGEventType::KeyDown,
+            CGEventType::LeftMouseDown,
+            CGEventType::RightMouseDown,
+            CGEventType::OtherMouseDown,
+            CGEventType::ScrollWheel,
+        ];
+        events.into_iter().map(how_often).fold(0, u32::wrapping_add)
     }
 
     fn process(&self, pid: i32) -> Option<Process> {

@@ -40,6 +40,9 @@ pub trait Desk: Send + Sync {
     fn typing(&self) -> Answer<i32>;
     /// What is typed is for nobody else to read, as in a password field.
     fn types_in_secret(&self) -> bool;
+    /// How often the user pressed a key or a button of the mouse, or turned
+    /// its wheel, since the Mac started, in any app. It needs no permission.
+    fn touches(&self) -> u32;
     fn process(&self, pid: i32) -> Option<Process>;
     /// The root of an app's elements.
     fn elements(&self, pid: i32) -> Handle;

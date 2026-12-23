@@ -5,35 +5,48 @@ use std::sync::{Mutex, MutexGuard, Weak};
 use super::*;
 
 /// Runs behind Notes.
-const BROWSER: i32 = 900;
+pub(super) const BROWSER: i32 = 900;
 
 const MAIL: &str = "https://mail.google.com";
-const INBOX: &str = "https://mail.google.com/mail/u/0/#inbox";
-const PLAN: &str = "https://www.figma.com/design/AbCdEf0123456789GhIjKl/Plan?node-id=0-1";
-const ANOTHER_PLAN: &str = "https://www.figma.com/design/ZyXwVu9876543210TsRqPo/Plan";
-const NEWS: &str = "https://news.example.com/today";
+pub(super) const INBOX: &str = "https://mail.google.com/mail/u/0/#inbox";
+pub(super) const PLAN: &str = "https://www.figma.com/design/AbCdEf0123456789GhIjKl/Plan?node-id=0-1";
+pub(super) const ANOTHER_PLAN: &str = "https://www.figma.com/design/ZyXwVu9876543210TsRqPo/Plan";
+pub(super) const NEWS: &str = "https://news.example.com/today";
 
 /// A window of a browser as Chrome has them. The tab that was pressed last is
 /// on, and the window says the address of its page.
-struct Web {
+pub(super) struct Web {
     window: Arc<FakeElement>,
     bar: Arc<FakeElement>,
+    /// Of the address.
+    pub field: Arc<FakeElement>,
     inside: Mutex<Inside>,
 }
 
 #[derive(Default)]
-struct Inside {
+pub(super) struct Inside {
     tabs: Vec<WebTab>,
     on: usize,
     /// Behind the name of the browser in that of the window.
     says: &'static str,
     /// How many looks it takes until the window has the address of another tab.
-    late: usize,
+    pub late: usize,
     coming: usize,
     /// The same of a new tab, and the address of the one that is on its way.
     slow: usize,
     opening: Option<(usize, String)>,
     once_pressed: Option<Box<dyn Fn() + Send>>,
+    /// How much of what was done to the field is seen to, and what is written
+    /// in it that is not the address of the page.
+    seen: usize,
+    written: Option<String>,
+    has_the_keys: bool,
+    pub once_written: Option<Box<dyn Fn() + Send>>,
+    /// What the browser puts behind an address after so many looks.
+    pub completes: Option<(usize, &'static str)>,
+    /// The field never gets the keys, or does not go where its address says.
+    pub is_deaf: bool,
+    pub is_stuck: bool,
 }
 
 struct WebTab {
@@ -46,23 +59,28 @@ struct WebTab {
 
 impl Web {
     /// With these tabs, each a name and an address. The first one is on.
-    fn with(tabs: &[(&str, &str)]) -> Arc<Web> {
+    pub fn with(tabs: &[(&str, &str)]) -> Arc<Web> {
         let bar = FakeElement::new("AXTabGroup");
-        let window = FakeElement::new("AXWindow").around(std::slice::from_ref(&bar));
+        let field = FakeElement::new("AXTextField").of(BROWSER);
+        let field = field.taking(&["AXFocused", "AXValue"]);
+        let tools = FakeElement::new("AXToolbar").around(std::slice::from_ref(&field));
+        let window = FakeElement::new("AXWindow").around(&[bar.clone(), tools]);
         let window = window.taking(&["AXMain", "AXMinimized"]).doing(&["AXRaise"]);
         let web = Arc::new(Web {
             window,
             bar,
+            field,
             inside: Mutex::default(),
         });
         web.settles_when_asked(&web.window);
         web.settles_when_asked(&web.bar);
+        web.settles_when_asked(&web.field);
         tabs.iter().for_each(|(name, address)| web.opens(name, address));
         web.inside().on = 0;
         web
     }
 
-    fn inside(&self) -> MutexGuard<'_, Inside> {
+    pub fn inside(&self) -> MutexGuard<'_, Inside> {
         self.inside.lock().unwrap()
     }
 
@@ -89,6 +107,17 @@ impl Web {
         for (i, tab) in inside.tabs.iter().enumerate() {
             let _ = tab.button.clone().with("AXValue", Attribute::Flag(i == inside.on));
         }
+        let told = self.field.done();
+        for told in told.iter().skip(std::mem::replace(&mut inside.seen, told.len())) {
+            match told.split_once(" = ") {
+                Some(("AXValue", text)) => {
+                    inside.written = Some(text.trim_matches('"').into());
+                    inside.once_written.take().iter().for_each(|happens| happens());
+                }
+                Some(_) => inside.has_the_keys = !inside.is_deaf,
+                None => inside.goes_there(),
+            }
+        }
         let Some(shown) = inside.tabs.get(inside.on) else {
             return;
         };
@@ -99,6 +128,23 @@ impl Web {
         let title = format!("{} - Browser{}", shown.name, inside.says);
         let address = Attribute::Text(shown.address.clone());
         let _ = self.window.clone().titled(&title).with("AXDocument", address);
+        match (&mut inside.written, &mut inside.completes) {
+            (Some(_), Some((looks, _))) if *looks > 0 => *looks -= 1,
+            (Some(written), completes @ Some(_)) => {
+                written.push_str(completes.take().unwrap().1);
+                let _ = self.field.clone().holding(written);
+            }
+            (Some(_), None) => {}
+            (None, _) => {
+                let _ = self.field.clone().holding(&shown.address);
+            }
+        }
+    }
+
+    /// Somebody presses Return.
+    pub fn takes_return(self: &Arc<Self>) {
+        self.settle();
+        self.inside().goes_there();
     }
 
     /// In a tab of its own, which is on then.
@@ -136,7 +182,7 @@ impl Web {
     }
 
     /// The user goes to that tab, or to another page in it.
-    fn goes_to(self: &Arc<Self>, tab: usize, address: &str) {
+    pub fn goes_to(self: &Arc<Self>, tab: usize, address: &str) {
         self.settle();
         let inside = &mut *self.inside();
         inside.on = tab;
@@ -144,29 +190,58 @@ impl Web {
     }
 
     /// The address of the tab that is on.
-    fn shows(self: &Arc<Self>) -> String {
+    pub fn shows(self: &Arc<Self>) -> String {
         self.settle();
         let inside = self.inside();
         inside.tabs[inside.on].address.clone()
     }
 
     /// How often each tab was pressed.
-    fn pressed(self: &Arc<Self>) -> Vec<usize> {
+    pub fn pressed(self: &Arc<Self>) -> Vec<usize> {
         self.settle();
         let inside = self.inside();
         inside.tabs.iter().map(|tab| tab.button.done().len()).collect()
     }
 }
 
+impl Inside {
+    /// The address that is written in the field is that of the tab, which has
+    /// the keys then.
+    fn goes_there(&mut self) {
+        if let Some(written) = self.written.take_if(|_| self.has_the_keys && !self.is_stuck) {
+            (self.has_the_keys, self.coming) = (false, self.late);
+            self.tabs[self.on].address = written;
+        }
+    }
+}
+
 impl World {
     /// A browser runs behind Notes, with these windows, the front one first. A
     /// link opens in that one, under the name of its address.
-    fn browses(&self, windows: &[&Arc<Web>]) {
+    pub(super) fn browses(&self, windows: &[&Arc<Web>]) {
         self.desk.open_app(BROWSER, "Browser", "org.example.browser");
         self.desk.open_window(5, BROWSER, WINDOW);
         self.desk.bring_forward(NOTES);
         let elements: Vec<_> = windows.iter().map(|web| web.window.clone()).collect();
-        super::tab::has(self, BROWSER, &elements);
+        let app = FakeElement::new("AXApplication").of(BROWSER).around(&elements);
+        let listed = elements.into_iter().map(|window| window as Handle).collect();
+        let app = app.with("AXWindows", Attribute::Elements(listed));
+        let me = Arc::downgrade(&app);
+        let webs: Vec<_> = windows.iter().map(|web| Arc::clone(web)).collect();
+        let app = app.meanwhile(move || {
+            let is_main = |web: &&Arc<Web>| web.window.done().contains(&"AXMain = true".into());
+            let main = webs.iter().find(is_main).unwrap_or(&webs[0]);
+            main.settle();
+            let caret = if main.inside().has_the_keys {
+                &main.field
+            } else {
+                &main.window
+            };
+            let app = me.upgrade().unwrap();
+            let app = app.with("AXMainWindow", Attribute::Element(main.window.clone()));
+            let _ = app.with("AXFocusedUIElement", Attribute::Element(caret.clone()));
+        });
+        self.desk.describe(BROWSER, app);
         self.mac.browses_with("/Applications/Browser.app");
         self.mac.opens_in(BROWSER, "Browser");
         let desk = self.desk.clone();
@@ -181,7 +256,7 @@ impl World {
     }
 
     /// A link opens in a new tab, and it is known which one that is.
-    fn opens_anew(&mut self, link: &str) {
+    pub(super) fn opens_anew(&mut self, link: &str) {
         assert!(!self.open(link, &drive()).unwrap().was_open);
         while !self.runner.came_up.is_known() {
             thread::sleep(Duration::from_millis(1));
@@ -189,7 +264,7 @@ impl World {
     }
 
     /// The links that opened since the last time somebody asked.
-    fn links(&self) -> Vec<String> {
+    pub(super) fn links(&self) -> Vec<String> {
         let opened = self.mac.opened().into_iter();
         let link = |(what, _)| match what {
             Opening::Link { url, .. } => Some(url),
@@ -200,14 +275,14 @@ impl World {
 }
 
 /// The browser has one window, with a mail on and a drawing behind it.
-fn browsing() -> (World, Arc<Web>) {
+pub(super) fn browsing() -> (World, Arc<Web>) {
     let world = world();
     let web = Web::with(&[("Inbox (3)", INBOX), ("Plan – Figma", PLAN)]);
     world.browses(&[&web]);
     (world, web)
 }
 
-fn drive() -> Scope {
+pub(super) fn drive() -> Scope {
     everywhere(Mode::Drive)
 }
 
@@ -283,7 +358,7 @@ fn with_one_app_only_its_tabs_have_names() {
     assert_eq!(web.shows(), PLAN);
 }
 
-fn only(app: &str) -> Scope {
+pub(super) fn only(app: &str) -> Scope {
     let mut scope = only_notes(Mode::Drive);
     scope.app.as_mut().unwrap().name = app.into();
     scope

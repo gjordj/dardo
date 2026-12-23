@@ -58,34 +58,37 @@ impl Runner {
         is_so_within(SHOWS_WITHIN, ticket, || self.came_up.is_known());
         let open = self.browsers(link, scope)?;
         let there = self.window_with(link, &open, ticket);
-        let there = there.and_then(|(app, window)| {
-            let goal = Goal {
-                window: &window.window,
-                name: &window.name,
-                tab: None,
-                place: None,
-            };
-            self.go_to(app, &goal, true, ticket).ok()
-        });
+        let there = there.and_then(|(app, window)| self.bring_forward(app, window, ticket));
+        let there = there.map(|done| Done { was_open: true, ..done });
+        let there = there.or_else(|| self.open_in_same_tab(link, &open, scope, ticket));
         if !ticket.holds() {
             return Err(Refusal::new(NotDone::Interrupted).since(asked));
         }
         if let Some(done) = there {
-            return Ok(Done {
-                was_open: true,
-                // The browser is not what the link names.
-                opened: None,
-                ..done
-            });
+            return Ok(done);
         }
+        let touches = self.touches();
         let (done, opener) = self.open_new(opening, true, ticket)?;
         let browser = open.into_iter().find(|open| open.app.pid == opener);
         // One that told of no window may have been too busy for it, and then
         // nobody can say which tab is new.
         if let Some(Open { windows, .. }) = browser.filter(|browser| !browser.windows.is_empty()) {
-            self.came_up.look(self.desk.clone(), opener, link, windows);
+            self.came_up.look(self.desk.clone(), opener, link, windows, touches);
         }
         Ok(done)
+    }
+
+    /// `None`: it does not come.
+    pub(super) fn bring_forward(&mut self, app: &App, window: &AppWindow, ticket: &Ticket) -> Option<Done> {
+        let goal = Goal {
+            window: &window.window,
+            name: &window.name,
+            tab: None,
+            place: None,
+        };
+        let done = self.go_to(app, &goal, true, ticket).ok()?;
+        // The browser is not what a link names.
+        Some(Done { opened: None, ..done })
     }
 
     /// What the browsers show that run. One that has the page is enough.
@@ -120,7 +123,7 @@ impl Runner {
 }
 
 /// Those that a link may go to. In a private window the user is somebody else.
-fn windows(open: &[Open]) -> impl Iterator<Item = (&App, &AppWindow)> {
+pub(super) fn windows(open: &[Open]) -> impl Iterator<Item = (&App, &AppWindow)> {
     let all = open
         .iter()
         .flat_map(|Open { app, windows }| windows.iter().map(move |window| (app, window)));

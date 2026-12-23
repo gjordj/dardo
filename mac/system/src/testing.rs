@@ -364,6 +364,7 @@ struct On {
     front: Option<i32>,
     typing: Answer<i32>,
     types_in_secret: bool,
+    touches: u32,
     elements: HashMap<i32, Handle>,
 }
 
@@ -385,6 +386,7 @@ impl Default for FakeDesk {
                 front: None,
                 typing: Err(Unanswered::NoReply),
                 types_in_secret: false,
+                touches: 0,
                 elements: HashMap::new(),
             }),
         }
@@ -466,6 +468,11 @@ impl FakeDesk {
     /// A password field has the keys, or no longer.
     pub fn type_in_secret(&self, secret: bool) {
         self.on().types_in_secret = secret;
+    }
+
+    /// The user presses a key or a button, wherever that is.
+    pub fn touch(&self) {
+        self.on().touches += 1;
     }
 
     /// Over the others.
@@ -572,6 +579,10 @@ impl Desk for FakeDesk {
 
     fn types_in_secret(&self) -> bool {
         self.on().types_in_secret
+    }
+
+    fn touches(&self) -> u32 {
+        self.on().touches
     }
 
     fn process(&self, pid: i32) -> Option<Process> {

@@ -13,6 +13,7 @@ mod menu;
 mod moves;
 mod open;
 mod ours;
+mod same_tab;
 mod scroll;
 mod send;
 mod shortcut;
@@ -67,6 +68,8 @@ pub struct Runner {
     /// What a line sent last to a program in a terminal.
     sent: Option<Sent>,
     came_up: CameUp,
+    /// How many lines wrote something.
+    written: u32,
 }
 
 impl Runner {
@@ -85,6 +88,7 @@ impl Runner {
             echo: Echo::default(),
             sent: None,
             came_up: CameUp::default(),
+            written: 0,
         }
     }
 
@@ -92,6 +96,9 @@ impl Runner {
         let selection = self.selection.take();
         if !leaves_the_caret(order) {
             self.field = None;
+        }
+        if same_tab::writes(order) {
+            self.written = self.written.wrapping_add(1);
         }
         let menu = self.menu_of(order, scope);
         let (closing, moving) = (self.closing_of(order, scope), self.moving_of(order, scope));

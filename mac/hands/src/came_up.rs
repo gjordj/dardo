@@ -15,6 +15,9 @@ const COMES_WITHIN: Duration = Duration::from_secs(5);
 
 const LOOK: Duration = Duration::from_millis(50);
 
+/// For so long a tab is the one that came up just now.
+const NEW: Duration = Duration::from_secs(120);
+
 /// How many tabs are remembered.
 const MOST: usize = 50;
 
@@ -28,24 +31,47 @@ pub struct CameUp {
 struct CameFor {
     link: String,
     tab: Handle,
+    since: Instant,
+    /// How often somebody had touched the Mac by then.
+    touches: u32,
 }
 
 impl CameUp {
     /// Finds the tab that comes up for this link in a browser that had these
-    /// windows `before`. Nobody waits for it.
-    pub fn look(&mut self, desk: Arc<dyn Desk>, browser: i32, link: &str, before: Vec<AppWindow>) {
+    /// windows `before`. Nobody waits for it. `touches`: from before it opened.
+    pub fn look(&mut self, desk: Arc<dyn Desk>, browser: i32, link: &str, before: Vec<AppWindow>, touches: u32) {
         self.looking = Arc::default();
         let looking = Arc::downgrade(&self.looking);
-        let (tabs, link) = (self.tabs.clone(), link.to_owned());
+        let (tabs, link, since) = (self.tabs.clone(), link.to_owned(), Instant::now());
         thread::spawn(move || {
-            let (browser, until) = (desk.glance(browser), Instant::now() + COMES_WITHIN);
+            let (browser, until) = (desk.glance(browser), since + COMES_WITHIN);
             while looking.strong_count() > 0 && Instant::now() < until {
                 if let Some(tab) = new_tab(&browser, &before, until) {
-                    return remember(&mut all(&tabs), CameFor { link, tab });
+                    let came = CameFor {
+                        link,
+                        tab,
+                        since,
+                        touches,
+                    };
+                    return remember(&mut all(&tabs), came);
                 }
                 thread::sleep(LOOK);
             }
         });
+    }
+
+    /// The page of this link is in that tab now, and no longer the one from
+    /// before.
+    pub fn is_in(&self, tab: Handle, link: &str, touches: u32) {
+        let mut tabs = all(&self.tabs);
+        tabs.retain(|known| !known.tab.is(&*tab));
+        let came = CameFor {
+            link: link.into(),
+            tab,
+            since: Instant::now(),
+            touches,
+        };
+        remember(&mut tabs, came);
     }
 
     /// Whether nobody looks for a tab any more.
@@ -58,6 +84,15 @@ impl CameUp {
         let tabs = all(&self.tabs);
         let came = tabs.iter().rev().find(|came| is_same_page(link, &came.link))?;
         Some(came.tab.clone())
+    }
+
+    /// The last one, when it came up a moment ago and nobody has touched the Mac
+    /// since.
+    pub fn just_now(&self, touches: u32, now: Instant) -> Option<Handle> {
+        let tabs = all(&self.tabs);
+        let last = tabs.last()?;
+        let is_new = now.saturating_duration_since(last.since) < NEW && last.touches == touches;
+        is_new.then(|| last.tab.clone())
     }
 }
 
@@ -160,17 +195,28 @@ mod tests {
         let link = |i: usize| format!("https://example.com/{i}");
         let tabs: Vec<_> = (0..=MOST).map(|i| tab(&link(i))).collect();
         for (i, tab) in tabs.iter().enumerate() {
-            let (link, tab) = (link(i), tab.clone());
-            remember(&mut all(&known.tabs), CameFor { link, tab });
+            known.is_in(tab.clone(), &link(i), 0);
         }
         assert!(known.tab_of(&link(0)).is_none());
         assert!(known.tab_of(&link(1)).is_some_and(|tab| tab.is(&*tabs[1])));
-        let (link, tab) = (link(1), tab("again"));
-        let came = CameFor {
-            link: link.clone(),
-            tab: tab.clone(),
-        };
-        remember(&mut all(&known.tabs), came);
-        assert!(known.tab_of(&link).is_some_and(|found| found.is(&*tab)));
+        let again = tab("again");
+        known.is_in(again.clone(), &link(9), 0);
+        assert!(known.tab_of(&link(9)).is_some_and(|tab| tab.is(&*again)));
+        // It has one page at a time.
+        known.is_in(again, &link(0), 0);
+        assert!(known.tab_of(&link(9)).is_some_and(|tab| tab.is(&*tabs[9])));
+    }
+
+    #[test]
+    fn the_last_tab_came_up_just_now_for_two_minutes_or_until_somebody_touches_the_mac() {
+        let known = CameUp::default();
+        assert!(known.just_now(3, Instant::now()).is_none());
+        let [mail, news] = ["Inbox", "News"].map(tab);
+        known.is_in(mail, "https://mail.google.com", 3);
+        known.is_in(news.clone(), "https://news.example.com", 3);
+        let now = Instant::now();
+        assert!(known.just_now(3, now).is_some_and(|tab| tab.is(&*news)));
+        assert!(known.just_now(4, now).is_none());
+        assert!(known.just_now(3, now + NEW).is_none());
     }
 }

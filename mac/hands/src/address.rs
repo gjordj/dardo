@@ -58,6 +58,17 @@ impl Address {
     fn is_front_door(&self) -> bool {
         self.path.is_empty() && self.asks().next().is_none() && self.inside.is_none()
     }
+
+    /// The ids of the document that it is of.
+    fn ids(&self) -> Vec<&str> {
+        let inside = self.inside.iter().flat_map(|inside| inside.split('/'));
+        self.path
+            .iter()
+            .map(String::as_str)
+            .chain(inside)
+            .filter(|part| has_id(part))
+            .collect()
+    }
 }
 
 pub fn is_page(link: &str) -> bool {
@@ -86,6 +97,15 @@ pub fn leads_to(link: &str, address: &str) -> bool {
             let address = Address::of(address);
             address.is_some_and(|address| address.host == link.host)
         })
+}
+
+/// Whether the page of the link can take the place of the one at that address: they are of one site, and neither is a
+/// document that the other is not. Of two documents the user may want both.
+pub fn can_replace(link: &str, address: &str) -> bool {
+    let (Some(link), Some(address)) = (Address::of(link), Address::of(address)) else {
+        return false;
+    };
+    link.host == address.host && link.ids() == address.ids()
 }
 
 /// Whether a tab of that name may have the page: the name has that of the site, and all words of the end of its path.
@@ -273,6 +293,32 @@ mod tests {
             ("https://mail.google.com", "https://accounts.google.com/"),
         ] {
             assert!(!leads_to(link, address), "{link} {address}");
+        }
+    }
+
+    #[test]
+    fn another_page_of_the_site_takes_the_place_of_one_and_another_document_does_not() {
+        let mail = |rest: &str| format!("{MAIL}{rest}");
+        let another = "https://www.figma.com/design/ZyXwVu9876543210TsRqPo";
+        for (link, address, can) in [
+            (&*mail("#search/ana"), &*mail("#search/bill"), true),
+            ("https://mail.google.com", &mail("#search/bill"), true),
+            (
+                "https://www.google.com/search?q=a",
+                "https://google.com/search?q=b",
+                true,
+            ),
+            (another, FIGMA, false),
+            ("https://www.figma.com/files/recent", FIGMA, false),
+            (
+                &mail("#inbox/FMfcgzQXKWdLZQpVtWbR"),
+                &mail("#inbox/FMfcgzQXKWdLZQpVtWbS"),
+                false,
+            ),
+            ("https://calendar.google.com", &mail("#inbox"), false),
+            ("https://example.com", "about:blank", false),
+        ] {
+            assert_eq!(can_replace(link, address), can, "{link} {address}");
         }
     }
 
