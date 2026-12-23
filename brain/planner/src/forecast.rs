@@ -65,8 +65,8 @@ pub struct Planned {
     /// What has the keys when it types.
     typed_into: Vec<Found>,
     held: BTreeSet<Hold>,
-    /// Where a `hold mouse` line presses the button.
-    pub presses_at: Option<Point>,
+    /// Where it presses, or lets go of the button; of a drag also where it starts.
+    pub places: Vec<Point>,
     /// It uses the keys, and a line on its way moves them.
     is_early: bool,
 }
@@ -190,12 +190,13 @@ impl Forecast {
         let listed = |at| Some(elements?.at(at)?.element);
         let mut keys = self.focused(report);
         let is_early = uses_keys(cmd) && self.report_is_old;
-        let targets = match self.presses(cmd) {
+        let end = self.presses(cmd);
+        let start = cmd.point().filter(|start| end.is_some_and(|end| end != *start));
+        let targets = match end {
             Some(at) => {
                 let on = |at| listed(at).map_or_else(|| ask(Where::Under(at)).shared(), known);
                 // A drag also presses where it starts. That counts in a window of
                 // Freefall, where a switch goes with it.
-                let start = cmd.point().filter(|start| *start != at);
                 let start = start.map(|start| only(&on(start), Element::is_own));
                 iter::once(on(at)).chain(start).collect()
             }
@@ -221,12 +222,11 @@ impl Forecast {
             None => vec![],
         };
         self.advance(cmd, &targets, &keys);
-        let presses_at = cmd.holds_mouse().then_some(self.pointer).flatten();
         Planned {
             targets,
             typed_into: if types_a_text(cmd) { keys } else { vec![] },
             held,
-            presses_at,
+            places: end.into_iter().chain(start).collect(),
             is_early,
         }
     }
@@ -823,7 +823,7 @@ mod tests {
         next("click 10 10", &silent);
         assert_eq!(names(&next("press return", &silent)), ["To"]);
         // The user may have moved the pointer since.
-        assert_eq!(next("hold mouse", &silent).presses_at, None);
+        assert_eq!(next("hold mouse", &silent).places, []);
         next("click 10 10", &silent);
         let reported = focus_on("AXSearchField", "Search");
         assert_eq!(names(&next("press return", &reported)), ["Search"]);
@@ -887,9 +887,12 @@ mod tests {
     #[test]
     fn knows_where_the_button_goes_down() {
         let mut forecast = forecast();
-        let mut presses = |text: &str| forecast.plan(&line(text), None, &Report::default(), nothing).presses_at;
-        assert_eq!(presses("hold mouse"), None);
-        assert_eq!(presses("move 5 6"), None);
-        assert_eq!(presses("hold mouse"), Some((5, 6)));
+        let mut presses = |text: &str| forecast.plan(&line(text), None, &Report::default(), nothing).places;
+        assert_eq!(presses("hold mouse"), []);
+        assert_eq!(presses("move 5 6"), []);
+        assert_eq!(presses("hold mouse"), [(5, 6)]);
+        assert_eq!(presses("click 7 8"), [(7, 8)]);
+        assert_eq!(presses("drag 1 2 3 4"), [(3, 4), (1, 2)]);
+        assert_eq!(presses("press space"), []);
     }
 }

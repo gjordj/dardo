@@ -497,6 +497,42 @@ async fn a_line_in_a_window_of_freefall_says_that_it_was_checked_for_it() {
     }
 }
 
+/// A line is checked while the ones before it still run. A page could have the agent
+/// scroll a check of Freefall under the click.
+#[tokio::test(start_paused = true)]
+async fn in_a_window_of_freefall_counts_what_is_there_in_its_turn() {
+    let own = |role, name| {
+        Arc::new(Element {
+            app: itself::BUNDLE.into(),
+            ..element(role, name)
+        })
+    };
+    let (field, check) = (own("AXTextField", "Search"), own("AXCheckBox", "Ask me first"));
+    for text in ["click 10 55", "press space", "drag 10 55 20 55"] {
+        for (before, after, asks) in [(&field, &check, true), (&check, &field, false)] {
+            let world = World::new(settings());
+            let shows = |what: &Arc<Element>| {
+                world.hands.there.replace(Some(what.clone()));
+                world.hands.keys.replace(Some(what.clone()));
+            };
+            let (runner, frame) = (world.runner(), world.ring.newest().unwrap());
+            let lines = ["scroll 10 55 0 100", text];
+            let work = async {
+                shows(before);
+                let steps = lines.map(|text| runner.plan(line(text), &frame, Marks::at(0.0, 0.0)));
+                shows(after);
+                for step in steps {
+                    runner.run(step, &frame).await;
+                }
+            };
+            LocalSet::new().run_until(work).await;
+            assert_eq!(world.hands.ran(), lines);
+            assert_eq!(!world.user.asked.borrow().is_empty(), asks, "{text}");
+            assert_eq!(*world.hands.own.borrow(), [text]);
+        }
+    }
+}
+
 /// The app closed nothing, or asks something before it does; or another tab has
 /// moved. The model must not say that it is done, and what was to follow does not
 /// run.

@@ -9,9 +9,10 @@ use std::time::Duration;
 use freefall_gate::{Action, Landing, Verdict, reader};
 use freefall_kernel::Frame;
 use freefall_lines::apps::is_terminal;
-use freefall_lines::{Command, Element, Place, Verb};
+use freefall_lines::{Command, Element, Place, Point, Verb};
 use freefall_protocol::brain::Unread;
 use freefall_protocol::{Mode, NotDone};
+use futures_util::future::join_all;
 use tokio::time::sleep;
 
 use super::ended::{came_to_nothing, greyed_out, not_seen};
@@ -76,7 +77,7 @@ impl Runner {
         refusal::by_mode(cmd, &self.parts.settings)
             .or_else(|| self.drawings.refuse(cmd, self.parts.clock.now()))
             .or_else(|| turned.strokes.refuse(cmd, mouse_down))
-            .or_else(|| (cmd.holds_mouse() && step.planned.presses_at.is_none()).then(|| refusal::unplaced_press(cmd)))
+            .or_else(|| (cmd.holds_mouse() && step.planned.places.is_empty()).then(|| refusal::unplaced_press(cmd)))
             .or_else(|| self.repeats.borrow_mut().refuse(cmd))
     }
 
@@ -170,9 +171,9 @@ impl Runner {
         }
     }
 
-    /// When a line was checked, one before it was still to move the keys. In its
-    /// turn the app can say where they are, and it is checked again. A text that
-    /// nothing there takes is refused.
+    /// When a line was checked, the ones before it were still to run. In its turn
+    /// the app can say where the keys are, or what is there in a window of Freefall,
+    /// and it is checked again. A text that nothing there takes is refused.
     async fn checked_now(
         &self,
         cmd: &Command,
@@ -180,23 +181,37 @@ impl Runner {
         planned: &Planned,
         frame: &Rc<Frame>,
     ) -> Result<Verdict, Refusal> {
-        if !self.needs_the_keys(cmd) || !planned.waits_for_the_keys().await {
-            return Ok(checked);
-        }
-        // In a dry run no click gave them to a field.
-        let is_text = types_a_text(cmd) && !self.parts.settings.dry_run();
-        let Some(focused) = self.focused(is_text).await else {
+        let targets = if self.needs_the_keys(cmd) && planned.waits_for_the_keys().await {
+            // In a dry run no click gave them to a field.
+            let is_text = types_a_text(cmd) && !self.parts.settings.dry_run();
+            let Some(focused) = self.focused(is_text).await else {
+                return Ok(checked);
+            };
+            if is_text && takes_no_text(&focused) {
+                return Err(refusal::no_field());
+            }
+            vec![focused]
+        } else if checked.own {
+            self.there(&planned.places, frame).await
+        } else {
             return Ok(checked);
         };
-        if is_text && takes_no_text(&focused) {
-            return Err(refusal::no_field());
-        }
         let landing = Landing {
-            targets: vec![focused],
+            targets,
             ..Landing::default()
         };
         let gate = &self.parts.gate;
         Ok(gate.assess(cmd, Some(frame), &self.context(), &landing, true).await)
+    }
+
+    /// What is at these places now, or has the keys when there are none.
+    async fn there(&self, places: &[Point], frame: &Rc<Frame>) -> Vec<Arc<Element>> {
+        let hands = &self.parts.hands;
+        let asked = match places {
+            [] => vec![hands.keys()],
+            _ => places.iter().map(|at| hands.under(*at, frame)).collect(),
+        };
+        join_all(asked).await.into_iter().flatten().collect()
     }
 
     /// A step that the model took without looking can end in the chat of somebody

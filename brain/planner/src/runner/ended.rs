@@ -123,7 +123,7 @@ impl Runner {
     fn follow_mouse(&self, cmd: &Command, planned: &Planned) {
         let mut down = self.mouse_down.borrow_mut();
         match cmd.verb {
-            Verb::Hold(Hold::Mouse(button)) => down.extend(planned.presses_at.map(|at| (button, at))),
+            Verb::Hold(Hold::Mouse(button)) => down.extend(planned.places.first().map(|at| (button, *at))),
             Verb::Release(Some(Hold::Mouse(button))) => drop(down.remove(&button)),
             Verb::Release(None) => down.clear(),
             _ => {}
