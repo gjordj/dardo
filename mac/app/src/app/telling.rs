@@ -59,6 +59,7 @@ impl App {
                 stage.notice(&about, stops(self.tongue, self.live.is_on()), lasts, now());
             }
             Told::Asks { about, within, .. } => stage.ask(&about, within, now()),
+            Told::Answered => stage.answered_aloud(now()),
             Told::NeverMind => stage.answered(false, now()),
             Told::Plans(at) => stage.preview(at, now()),
             Told::GivesUp(why) => {

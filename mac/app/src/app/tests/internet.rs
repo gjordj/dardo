@@ -10,7 +10,7 @@ fn shows(world: &World) -> (bool, bool) {
 }
 
 /// The microphone gives sound all the time.
-async fn after(world: &World, ms: u64) {
+pub(super) async fn after(world: &World, ms: u64) {
     for _ in 0..ms / 100 {
         sleep(Duration::from_millis(100)).await;
         world.speak(&[1]).await;

@@ -11,20 +11,13 @@ use super::fuse::Fuse;
 use super::lines::Lines;
 use super::outline::Outline;
 use super::place::rect;
+use super::spot::{Button, Spot};
 use super::words::{Style, Words};
 use crate::geometry::Size;
 use crate::layout::{LINE, Row, SIDE};
 use crate::mood::Mood;
 use crate::question::Question;
 use crate::signs::signs;
-
-/// What the user can press by the companion.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Button {
-    Stop,
-    Yes,
-    No,
-}
 
 /// The answers take some of the room.
 const WIDEST: f64 = 340.0;
@@ -39,7 +32,7 @@ pub(crate) struct Asking {
     /// The words and the answers, which end where the glass does.
     inside: Retained<CALayer>,
     pub size: Size,
-    pub buttons: [(Button, Rect); 2],
+    pub buttons: [Spot; 2],
     fuse: Fuse,
 }
 
@@ -66,8 +59,13 @@ impl Asking {
         let face = |area: Rect| Outline::new().rounded(area, HIGH / 2.0);
         inside.addSublayer(&canvas.fill(face(on_no).path(), look.ink().faded(0.12)));
         inside.addSublayer(&canvas.fill(face(on_yes).path(), look.ink()));
-        for (words, area) in [(no, on_no), (yes, on_yes)] {
-            inside.addSublayer(&canvas.line(&words, words.line(WIDEST).around(area.center())));
+        let buttons = [
+            Spot::new(canvas, Button::No, on_no, look.ink()),
+            Spot::new(canvas, Button::Yes, on_yes, look.surface()),
+        ];
+        for (words, spot) in [no, yes].iter().zip(&buttons) {
+            inside.addSublayer(&canvas.line(words, words.line(WIDEST).around(spot.area.center())));
+            inside.addSublayer(&spot.veil);
         }
         let layer = canvas.group();
         let fuse = Fuse::new(canvas, Mood::Asking, is_right);
@@ -77,7 +75,7 @@ impl Asking {
             layer,
             inside,
             size,
-            buttons: [(Button::No, on_no), (Button::Yes, on_yes)],
+            buttons,
             fuse,
         }
     }
@@ -130,7 +128,7 @@ mod tests {
         for about in ["Press Send", "Move 214 messages from last year to the bin", "Go"] {
             let question = Question::new(about, Duration::from_secs(5), Instant::now());
             let asking = Asking::new(canvas, &question, true);
-            let [(_, no), (_, yes)] = asking.buttons;
+            let [no, yes] = asking.buttons.map(|spot| spot.area);
             for (says, area) in [("No", no), ("Yes", yes)] {
                 let wide = Words::new(says, Style::Strong, WHITE).line(WIDEST).w;
                 assert!(area.w - wide >= 24.0, "{says} has room at its sides");

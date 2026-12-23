@@ -20,7 +20,7 @@ pub(crate) enum Target {
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Press {
     does: Touch,
-    /// Which question it answers, by when that came up.
+    /// Which question or notice it answers, by when that came up.
     asked: Option<Instant>,
 }
 
@@ -35,13 +35,13 @@ impl Press {
         let question = scene.question.as_ref();
         let does = match button {
             Button::Stop => return Some(Press::plain(Touch::Stop)),
-            Button::No => Touch::No,
+            Button::No | Button::Cancel => Touch::No,
             Button::Yes => Touch::Yes,
         };
         let counts = does == Touch::No || question.is_some_and(|question| !posting && question.takes_yes(now));
         counts.then(|| Press {
             does,
-            asked: question.map(|question| question.wait.since),
+            asked: scene.wait().map(|wait| wait.since),
         })
     }
 
@@ -75,10 +75,11 @@ mod tests {
     use super::*;
     use crate::choices::Choices;
     use crate::stage::Stage;
-    use crate::testing::drawn;
+    use crate::testing::{SAY_CANCEL, drawn};
 
     const YES: Target = Target::Pill(Some(Button::Yes));
     const NO: Target = Target::Pill(Some(Button::No));
+    const CANCEL: Target = Target::Pill(Some(Button::Cancel));
 
     struct World {
         stage: Stage,
@@ -102,6 +103,11 @@ mod tests {
             self.stage.ask("Press Send", Duration::from_secs(5), now);
         }
 
+        fn notice(&mut self, ms: u64) {
+            let now = self.at(ms);
+            self.stage.notice("Press Send", SAY_CANCEL, Duration::from_secs(3), now);
+        }
+
         /// Pressed at one moment and let go at the other.
         fn press(&self, on: Target, down: u64, up: u64, posting: bool) -> Option<Touch> {
             let scene = self.scene.borrow();
@@ -119,6 +125,18 @@ mod tests {
         assert_eq!(world.press(YES, 499, 700, false), None, "it was on its way before");
         assert_eq!(world.press(YES, 500, 600, false), Some(Touch::Yes));
         assert_eq!(world.press(NO, 0, 0, false), Some(Touch::No), "a no always counts");
+    }
+
+    #[test]
+    fn what_goes_by_itself_is_stopped_at_any_time() {
+        let mut world = World::new();
+        world.notice(0);
+        assert_eq!(world.press(CANCEL, 0, 0, false), Some(Touch::No), "at once");
+        assert_eq!(world.press(CANCEL, 2900, 2999, true), Some(Touch::No));
+        let press = Press::new(CANCEL, &world.scene.borrow(), false, world.at(1000)).unwrap();
+        world.notice(1200);
+        let on_the_next = press.end(Some(CANCEL), &world.scene.borrow(), false, world.at(1300));
+        assert_eq!(on_the_next, None, "that is another one");
     }
 
     #[test]

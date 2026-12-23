@@ -12,6 +12,7 @@ use futures_util::stream::{once, unfold};
 use tokio::time::{Instant, sleep};
 
 use super::{App, Errand, then};
+use crate::light::{Light, MUTED};
 use crate::microphone::Microphone;
 use crate::notice::Notice;
 use crate::show::now;
@@ -190,11 +191,7 @@ impl App {
         self.change(move |settings| settings.live = on);
         self.greets = on;
         if !on {
-            let stage = &mut self.show.stage;
-            return match opens {
-                Some((called, keys)) => stage.say_keys(["Muted. Press ", &called, " to unmute."], keys, now()),
-                None => stage.say("Muted. The menu of Dardo turns Live on again.", now()),
-            };
+            return self.say_muted(opens);
         }
         if !self.can_begin(true) {
             return;
@@ -204,6 +201,18 @@ impl App {
         } else if let Some(why) = self.problem().map(|problem| problem.notice).or(self.live_waits()) {
             self.notify(&why);
         }
+    }
+
+    fn say_muted(&mut self, opens: Option<(String, Keys)>) {
+        let Some((called, keys)) = opens else {
+            let says = "Muted. The menu of Dardo turns Live on again.";
+            return self.show.stage.say(says, now());
+        };
+        let [before, after] = match self.learns(Light::Muted) {
+            true => self.tongue.pick(MUTED),
+            false => ["Muted. Press ", " to unmute."],
+        };
+        self.show.stage.say_keys([before, &called, after], keys, now());
     }
 
     pub(super) fn goes_live(&self) -> bool {

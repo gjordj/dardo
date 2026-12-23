@@ -15,6 +15,8 @@ mod words;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -199,6 +201,10 @@ pub struct Config {
     /// in them, so no model is told and nothing keeps them.
     #[serde(skip)]
     pub open: Words,
+    /// Whether a line waited for the user when they began to talk: a yes is
+    /// listened for then. Whoever asks them says it, and their ears here read it.
+    #[serde(skip)]
+    pub asked: Arc<AtomicBool>,
     /// Whether there is internet. The app that starts a brain says it.
     #[serde(skip)]
     pub online: Online,
@@ -258,6 +264,7 @@ impl Default for Config {
             phrases: Phrases::default(),
             apps: Words::default(),
             open: Words::default(),
+            asked: Arc::default(),
             online: Online::default(),
             env: Env::default(),
             named: BTreeSet::new(),

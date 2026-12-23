@@ -51,25 +51,26 @@ pub struct Measures {
 /// In a row of our windows.
 pub const LARGE: Measures = Measures {
     high: 26.0,
-    wide: 42.0,
+    wide: 48.0,
     long: 68.0,
     round: 5.5,
     pad: 5.0,
     apart: 4.0,
-    name: 9.0,
-    alone: 12.0,
+    name: 11.0,
+    alone: 13.0,
 };
 
-/// In a line of what the companion says. It gets no higher for them.
+/// In a line of what the companion says: as high as that is. It gets no higher
+/// for them.
 pub(crate) const SMALL: Measures = Measures {
-    high: 20.0,
-    wide: 32.0,
-    long: 48.0,
-    round: 4.5,
-    pad: 3.5,
+    high: 24.0,
+    wide: 44.0,
+    long: 60.0,
+    round: 5.5,
+    pad: 4.5,
     apart: 3.0,
-    name: 7.5,
-    alone: 10.5,
+    name: 10.0,
+    alone: 12.0,
 };
 
 impl Keys {
@@ -185,8 +186,8 @@ fn printed(words: &str, points: f64, look: Look) -> Text {
     let letters = letters(points);
     let how = Setting {
         letters,
-        font: &font(letters, Weight::Medium, false),
-        ink: &look.ink().color(),
+        font: &font(letters, Weight::Strong, false),
+        ink: &look.stressed().color(),
         wraps: false,
         is_dark: look.is_dark,
         is_strong: look.is_strong,
@@ -202,6 +203,16 @@ mod tests {
         Cap {
             sign: sign.chars().next(),
             name: name.into(),
+        }
+    }
+
+    #[test]
+    fn in_a_line_they_are_as_high_as_it_and_no_higher() {
+        let [small, large] = [SMALL, LARGE].map(|of| (of.high, of.name));
+        assert!(small.0 <= crate::layout::LINE);
+        assert!(small.1 >= 10.0 && small.1 < large.1, "and what is on them can be read");
+        for (high, name) in [small, large] {
+            assert!(name / high >= 0.4, "from as far as the words beside it");
         }
     }
 

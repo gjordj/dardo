@@ -31,6 +31,8 @@ pub enum Told {
         by_itself: bool,
         within: Duration,
     },
+    /// They gave the answer aloud, and the brain has heard it.
+    Answered,
     /// Nobody waits for the answer any more.
     NeverMind,
     /// The agent would act there, and it is being checked whether it may.

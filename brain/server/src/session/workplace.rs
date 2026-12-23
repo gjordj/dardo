@@ -72,7 +72,7 @@ impl Workplace {
         wire: Rc<Wire>,
         ids: Ids,
     ) -> Workplace {
-        let client = Rc::new(Client::new(wire.clone()));
+        let client = Rc::new(Client::new(wire.clone(), config.asked.clone()));
         let resting = client.clone();
         let elements = match terms.lists_elements() {
             true => ElementStore::expecting(),

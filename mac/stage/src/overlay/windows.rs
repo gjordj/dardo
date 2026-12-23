@@ -200,6 +200,13 @@ impl Windows {
         for sheet in &mut self.drawings {
             sheet.painter.hover(drawing);
         }
+        let button = match on {
+            Some((Target::Pill(button), _)) => button,
+            _ => None,
+        };
+        if let Some(companion) = &self.companion {
+            companion.hover(button);
+        }
         self.catcher.lie(&self.setting, on.map(|(_, area)| area));
         self.plan.catch(pointer);
         let is_on_pill = matches!(on, Some((Target::Pill(_), _)));

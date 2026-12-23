@@ -12,7 +12,7 @@
 
 use std::rc::Rc;
 
-use super::orders::Kind;
+use super::orders::{Kind, OFTEN_A_NOISE};
 use super::own_words::{OwnWords, Place};
 use super::steps::{Decode, Step, Steps};
 use super::surest::{Known, Language};
@@ -24,7 +24,8 @@ const SHORT: usize = 10;
 /// When it is less sure than this of its best text, it was noise or half a word.
 /// What people say alone must be likely by itself then, and not only next to
 /// that: whoever says "no lo envíes" and is cut off does not want anything sent.
-/// But an app that nobody wanted is soon closed again, and music, too.
+/// But an app that nobody wanted is soon closed again, and music, too. And a yes to a
+/// line that waits is none then: a cough and half a word sound like that.
 const LOST: f32 = -1.0;
 
 /// So many tokens are read for all the orders together, and then the best one so
@@ -43,6 +44,8 @@ struct Heard<'a> {
     /// Nobody says that alone, but it may be the name of an app.
     has_their_word: bool,
     words: &'a OwnWords<'a>,
+    /// A line waits for their yes.
+    asked: bool,
 }
 
 /// An order that is being written.
@@ -65,7 +68,8 @@ struct Draft<'a, Past> {
 }
 
 /// In `begun` the decoder has read all but the language. `None`: there is an
-/// order already, or none is worth more than the text.
+/// order already, or none is worth more than the text. It has no tokens when
+/// nobody said anything.
 pub(super) fn an_order_instead_of<D: Decode>(
     text: &[usize],
     sure: f32,
@@ -80,7 +84,7 @@ pub(super) fn an_order_instead_of<D: Decode>(
     let is_right = is_there(|kind, is_all| match kind {
         Kind::Alone => is_all,
         Kind::Unique | Kind::App => true,
-        Kind::Begins | Kind::Unexpected => false,
+        Kind::Begins | Kind::Unexpected | Kind::Yes(_) => false,
     });
     if text.is_empty() || text.len() > SHORT || is_right {
         return Ok(None);
@@ -92,6 +96,7 @@ pub(super) fn an_order_instead_of<D: Decode>(
         has_verb: is_there(|kind, _| kind.only_begins()),
         has_their_word: known.words.is_one_in(text, |_, _| true),
         words: known.words,
+        asked: known.asked,
     };
     let (mut best, mut most) = (None, sure);
     let mut drafts = vec![];
@@ -113,7 +118,8 @@ pub(super) fn an_order_instead_of<D: Decode>(
             }
         }
     }
-    Ok(best)
+    let is_a_noise = heard.asked && sure < LOST && OFTEN_A_NOISE.contains(&&*known.words.written(text));
+    Ok(best.or_else(|| is_a_noise.then(Vec::new)))
 }
 
 /// Which of those goes on that can still be worth more than `most`.
@@ -135,6 +141,7 @@ impl Heard<'_> {
             Kind::Alone => !self.has_alone && !self.has_their_word,
             Kind::Unique | Kind::App => true,
             Kind::Begins | Kind::Unexpected => !self.has_alone && !self.has_verb,
+            Kind::Yes(taken_for) => self.asked && self.sure >= LOST && taken_for.contains(&&*orders.written(self.text)),
         };
         orders.begin(0).filter(counts).map(|order| Draft {
             orders,
@@ -151,7 +158,7 @@ impl Heard<'_> {
     fn worth(&self, orders: &OwnWords, order: Place) -> f32 {
         let worth = orders.worth_instead_of(order, self.text);
         match orders.kind(order) {
-            Kind::Unique | Kind::App | Kind::Unexpected => worth,
+            Kind::Unique | Kind::App | Kind::Unexpected | Kind::Yes(_) => worth,
             Kind::Alone | Kind::Begins => worth - (LOST - self.sure).max(0.0),
         }
     }
@@ -349,6 +356,50 @@ mod tests {
             assert_eq!(heard(4.6).0, [wrong, A_BASE]);
             assert_eq!(heard(-1.0), written(&[], 99, next(-1.0)), "it is there already");
         }
+    }
+
+    /// Whoever stops hard after "sí" says "Stick" for the model.
+    #[test]
+    fn a_yes_takes_the_place_of_what_the_model_takes_it_for() {
+        let next = |wrong: usize, less: f32| {
+            in_spanish(move |after| match after {
+                [] => vec![(wrong, 20.0), (STAGE, 20.0 - less)],
+                _ => vec![(END, 20.0)],
+            })
+        };
+        let heard = |wrong, less| when_asked([&[], &["stage!"]], next(wrong, less));
+        assert_eq!(heard(STAY, 4.2), [STAGE]);
+        assert_eq!(heard(STAY, 4.4), [STAY]);
+        assert_eq!(heard(SUPER, 0.1), [SUPER], "that is nothing like it");
+        let when_nothing_waits = with_orders([&[], &["stage!"]], &[], 99, next(STAY, 0.1));
+        assert_eq!(when_nothing_waits, written(&[], 99, next(STAY, 0.1)));
+    }
+
+    /// "Cancela" may come out as "sí" while a line waits, too.
+    #[test]
+    fn an_order_takes_the_place_of_a_yes_as_of_anything_else() {
+        let next = in_spanish(|after| match after {
+            [] => vec![(STAGE, 20.0), (SUPER, 19.0)],
+            _ => vec![(END, 20.0)],
+        });
+        assert_eq!(when_asked([&[], &["stage!", "super"]], &next), [SUPER]);
+    }
+
+    /// Half a word can sound like it, and a cough is "Okay".
+    #[test]
+    fn where_the_model_is_lost_nobody_said_yes() {
+        let next = |word: usize, sure: f32| {
+            in_spanish(move |after| match after {
+                [] => vec![(word, sure), (STAGE, sure - 0.1)],
+                _ => vec![(END, 20.0)],
+            })
+        };
+        let heard = |word, sure| when_asked([&[], &["stage!"]], next(word, sure));
+        assert_eq!((heard(STAY, 6.0), heard(STAY, 2.0)), (vec![STAGE], vec![STAY]));
+        assert_eq!((heard(OKAY, 6.0), heard(OKAY, 2.0)), (vec![OKAY], vec![]));
+        // It is what they said when it can let nothing go. And so is all else, as a "no" is.
+        assert_eq!(with_orders([&[], &["stage!"]], &[], 99, next(OKAY, 2.0)).0, [OKAY]);
+        assert_eq!(heard(SUPER, 2.0), [SUPER]);
     }
 
     /// "Encierra eso" has "cierra" in it.

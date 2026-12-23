@@ -1,3 +1,4 @@
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use dardo_kernel::testing::{Reply, ScriptedModel};
@@ -252,6 +253,23 @@ async fn a_yes_with_the_keys_held_is_for_what_was_asked_when_they_began() {
         world.session.take(&voice());
     }
     assert!(world.app.heard("error").is_empty());
+}
+
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn their_ears_know_that_a_line_waited_when_they_held_the_keys() {
+    let lines = ScriptedModel::new(["press cmd+q\n"]);
+    let world = World::with(json!({"mode": "background"}), lines, judged_by_words());
+    let hears = || {
+        world.session.take(&voice());
+        world.place.config.asked.load(Ordering::Relaxed)
+    };
+    assert!(!hears());
+    world.say("input.text.append", json!({"text": "tidy up"})).await;
+    sleep(Duration::from_secs(1)).await;
+    assert_eq!(world.app.heard("confirm.request").len(), 1);
+    assert!(!hears(), "they began before it was there");
+    world.say("input.audio.end", json!({})).await;
+    assert!(hears());
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]

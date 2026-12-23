@@ -6,7 +6,6 @@ use dardo_system::{Point, Rect};
 use objc2::rc::Retained;
 use objc2_quartz_core::{CAGradientLayer, CALayer};
 
-use super::asking::Button;
 use super::canvas::{Canvas, cover};
 use super::capsule::Capsule;
 use super::figure::Figure;
@@ -14,6 +13,7 @@ use super::glass::Pane;
 use super::place::{grown, point, posed};
 use super::ribbon::Ribbon;
 use super::round::Round;
+use super::spot::Button;
 use super::swap::Leaving;
 use crate::dart::{MIDDLE, TIP};
 use crate::geometry::Size;
@@ -131,6 +131,11 @@ impl Companion {
     pub fn buttons(&self) -> impl Iterator<Item = (Button, Rect)> {
         let stop = self.stop.area.map(|area| (Button::Stop, area));
         self.capsule.buttons().chain(stop)
+    }
+
+    /// `on`: the button that the pointer is on.
+    pub fn hover(&self, on: Option<Button>) {
+        self.capsule.hover(on);
     }
 }
 

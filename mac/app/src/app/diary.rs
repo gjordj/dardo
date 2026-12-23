@@ -151,6 +151,7 @@ impl Noted {
             }
             Told::Asks { by_itself: false, .. } => "Asks before it goes on".into(),
             Told::Asks { by_itself: true, .. } => "Says what comes, and waits a moment".into(),
+            Told::Answered => "They have answered aloud".into(),
             Told::NeverMind => "Nobody waits for the answer any more".into(),
             Told::Error(ErrorEvent { code, tried, .. }) => match tried {
                 Some(tried) => {

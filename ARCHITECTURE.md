@@ -24,6 +24,8 @@ may run, and checks what came of it.
    `speech` makes text of it. The names in it are known by then: the user's own
    words, their apps, and the tabs and windows that are open, which the app reads
    in the moment they begin to talk. They are in memory only (`Config::open`).
+   So is whether a line waits for their yes (`Config::asked`): a short "sí" can be
+   "Stick" for a model, and only then nobody would say that.
 2. "Next song", "turn it down a bit" and other words that say it all need no
    model, in English or Spanish: `instant` makes lines of them. "Go to Invoices"
    is one of them while something is called so.
@@ -172,6 +174,8 @@ Safe:
 - A question that nobody answers is a no. A program that cannot ask says no, and
   tells the user. Silence is a yes only to what is announced, and any words but a
   yes stop that. Only an app that can count down hears of it.
+- A yes that the speech model is not sure of is none, for a cough sounds like one.
+  A no counts however badly it was heard.
 - Only what the user said or wrote counts as asked for: never the words of a
   page, of a model or of another program.
 - Esc twice stops everything, and whatever the agent held is let go.

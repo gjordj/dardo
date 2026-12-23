@@ -16,7 +16,7 @@ use crate::bubble::{Bubble, Named, Voice};
 use crate::choices::Choices;
 use crate::keys::Keys;
 use crate::mood::{Mood, Moods};
-use crate::notice::Notice;
+use crate::notice::{Notice, Stops};
 use crate::plan::{Plan, ToDo};
 use crate::question::Question;
 use crate::scene::{Does, Hint, Scene, Trip};
@@ -217,6 +217,12 @@ impl Stage {
         self.change(|scene| scene.hint = hint);
     }
 
+    /// Whether it has said that, and nothing else is there in its place.
+    pub fn says(&self, text: &str, now: Instant) -> bool {
+        let scene = self.scene.borrow();
+        scene.speech(now).is_some_and(|bubble| bubble.text == text)
+    }
+
     /// Whether the user still has something to read: an answer, or what went
     /// wrong.
     pub fn is_read(&self, now: Instant) -> bool {
@@ -243,12 +249,11 @@ impl Stage {
     }
 
     /// The agent does that by itself after a while, and nobody has to answer.
-    /// `stops`: how the user says no, in their language. The app does it when
-    /// [`Stage::question_left`] says that nothing is left.
-    pub fn notice(&mut self, about: &str, stops: &str, lasts: Duration, now: Instant) {
+    /// The app does it when [`Stage::question_left`] says that nothing is left.
+    pub fn notice(&mut self, about: &str, stops: Stops, lasts: Duration, now: Instant) {
         let notice = Notice {
             about: about.to_owned(),
-            stops: stops.to_owned(),
+            stops,
             wait: Wait::new(lasts, now),
         };
         self.change(|scene| {
@@ -299,9 +304,23 @@ impl Stage {
     }
 
     /// By the user, or by nobody in time: a no to a question, and a yes to a
-    /// notice. It is a no when nobody needs the answer any more.
+    /// notice. It is a no when nobody needs the answer any more. What would have
+    /// gone by itself is seen to be stopped.
     pub fn answered(&mut self, yes: bool, now: Instant) {
-        if self.scene.borrow().wait().is_none() {
+        let stops = self.scene.borrow().notice.as_ref().map(|notice| notice.stops);
+        self.waits_no_more(yes, now);
+        if let Some(stops) = stops.filter(|_| !yes) {
+            self.say(stops.done, now);
+        }
+    }
+
+    /// The user, aloud. Whoever heard them tells what comes of it.
+    pub fn answered_aloud(&mut self, now: Instant) {
+        self.waits_no_more(false, now);
+    }
+
+    fn waits_no_more(&mut self, yes: bool, now: Instant) {
+        if !self.waits() {
             return;
         }
         if !yes {
@@ -401,7 +420,7 @@ mod tests {
     use crate::list::Part;
     use crate::mood::Mood;
     use crate::scene::Says;
-    use crate::testing::{line, to_do};
+    use crate::testing::{SAY_CANCEL, line, to_do};
 
     const WINDOW: Rect = Rect::new(100.0, 50.0, 500.0, 250.0);
     pub const PICTURE: Mapping = Mapping {
@@ -465,8 +484,7 @@ mod tests {
         fn notice(&mut self, ms: u64) {
             let lasts = Duration::from_secs(3);
             let now = self.at(ms);
-            self.stage
-                .notice("Send “Hi” to Ana", "Say “cancel” to stop", lasts, now);
+            self.stage.notice("Send “Hi” to Ana", SAY_CANCEL, lasts, now);
         }
 
         pub fn mood(&self, ms: u64) -> Mood {
@@ -696,6 +714,28 @@ mod tests {
             assert_eq!((world.scene().notice, world.mood(3000)), (None, mood));
             assert!(!world.scene().shows_companion());
         }
+    }
+
+    /// Else nobody could tell it from what went.
+    #[test]
+    fn what_they_have_stopped_says_so() {
+        let bubble = |world: &World, ms: u64| world.scene().speech(world.at(ms)).map(|bubble| bubble.text.clone());
+        let mut world = World::new();
+        world.notice(0);
+        world.stage.answered(false, world.at(1000));
+        assert_eq!(bubble(&world, 1100).as_deref(), Some("Canceled"));
+        world.stage.answered(false, world.at(9000));
+        assert_eq!(bubble(&world, 9100), None, "once");
+
+        world.notice(10_000);
+        world.stage.answered(true, world.at(13_000));
+        assert_eq!(bubble(&world, 13_100), None, "it went");
+        world.notice(20_000);
+        world.stage.answered_aloud(world.at(21_000));
+        assert_eq!((world.scene().notice, bubble(&world, 21_100)), (None, None));
+        world.stage.ask("Press Send", Duration::from_secs(3), world.at(30_000));
+        world.stage.answered(false, world.at(31_000));
+        assert_eq!(bubble(&world, 31_100), None, "they know what they have answered");
     }
 
     /// What there is to read, by what it is.

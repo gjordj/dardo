@@ -37,8 +37,8 @@ the tag `python-and-swift`.
   `dardo`, `~/.config/dardo/`, `DARDO_*`.
 - **What you ask for is no question.** "Send it" sends it, "delete the draft"
   deletes it. The original asked each time.
-- **What you did not ask for is no question either.** It is shown, 3, 2, 1, and
-  happens unless you say anything but "yes" or press Esc. Only money you never
+- **What you did not ask for is no question either.** It is shown for three seconds,
+  and happens unless you cancel it: aloud, with a click or with Esc. Only money you never
   spoke of and what you said not to do wait for a yes, and everything does once
   you turn that on. In the original no answer was a no.
 - **Fewer questions.** Writing into a field of its own window does not ask because

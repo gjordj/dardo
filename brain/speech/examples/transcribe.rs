@@ -6,9 +6,11 @@
 //! DARDO_STT_LANGUAGE to a code such as `es` for one language alone,
 //! DARDO_WORDS to words of your own and DARDO_APPS to the names of apps,
 //! with a comma between them, and DARDO_OPEN to those of tabs and windows,
-//! one a line.
+//! one a line. DARDO_ASKED=1: a line waits for a yes.
 
 use std::error::Error;
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 use std::time::Instant;
 
 use dardo_http::Http;
@@ -30,6 +32,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         words: listed("DARDO_WORDS", ','),
         apps: listed("DARDO_APPS", ','),
         open: listed("DARDO_OPEN", '\n'),
+        asked: Arc::new(AtomicBool::new(env.get("DARDO_ASKED").is_some())),
         env,
         ..Config::default()
     };

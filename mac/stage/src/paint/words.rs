@@ -22,6 +22,8 @@ use crate::shapes::Ink;
 pub(crate) enum Style {
     /// What the companion says, to read at a glance.
     Large,
+    /// In that, what one can say or press.
+    Said,
     /// Over a part of an answer.
     Heading,
     /// To read.
@@ -34,8 +36,9 @@ pub(crate) enum Style {
 }
 
 impl Style {
-    pub const ALL: [Style; 6] = [
+    pub const ALL: [Style; 7] = [
         Style::Large,
+        Style::Said,
         Style::Heading,
         Style::Body,
         Style::Strong,
@@ -45,7 +48,7 @@ impl Style {
 
     pub fn letters(self) -> Letters {
         match self {
-            Style::Large => LARGE,
+            Style::Large | Style::Said => LARGE,
             Style::Heading => HEADING,
             Style::Body | Style::Strong => BODY,
             Style::Label => SMALL,
@@ -56,7 +59,7 @@ impl Style {
     pub fn font(self, is_italic: bool) -> Retained<NSFont> {
         let weight = match self {
             Style::Large | Style::Body => Weight::Regular,
-            Style::Strong | Style::Label => Weight::Medium,
+            Style::Said | Style::Strong | Style::Label => Weight::Medium,
             Style::Heading => Weight::Strong,
             Style::Code => return lettering::code(),
         };

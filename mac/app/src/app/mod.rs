@@ -7,6 +7,7 @@ mod bringing;
 mod diary;
 mod hearing;
 mod internet;
+mod lights;
 mod live;
 mod patience;
 mod recording;
@@ -36,6 +37,7 @@ use tokio::sync::watch;
 use tokio::time::Instant;
 
 use crate::errands::Errands;
+use crate::light::Light;
 use crate::memory::Memory;
 use crate::microphone::{self, Microphone};
 use crate::mind::{Mind, Thinker};
@@ -179,6 +181,10 @@ enum Errand {
     Permissions,
     /// To show them where it lives.
     Home,
+    /// Until they have seen it for a moment.
+    Light(Light),
+    /// Until they have read what it means.
+    ReadsLight,
     /// What Live lacks.
     Lacks,
     SignIn,
@@ -388,6 +394,7 @@ impl App {
         self.look_for_updates();
         self.look_for_a_gap();
         self.hint();
+        self.look_at_light();
         self.show_whats_new();
         self.deliver();
     }

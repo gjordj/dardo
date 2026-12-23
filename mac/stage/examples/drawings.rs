@@ -23,7 +23,7 @@ mod pictures {
     use dardo_protocol::brain::InkShape;
     use dardo_stage::keys::{Cap, Keys};
     use dardo_stage::testing::{Shot, to_do};
-    use dardo_stage::{Choices, Landing, Scene, Stage, TextSize, WhatsNew};
+    use dardo_stage::{Choices, Landing, Scene, Stage, Stops, TextSize, WhatsNew};
     use dardo_system::testing::FakeDesk;
     use dardo_system::{Mapping, Point, Rect};
     use tokio::sync::watch;
@@ -48,7 +48,10 @@ mod pictures {
 
     impl World {
         fn notice(&mut self, about: &str) {
-            let stops = "Di “cancela” para cancelar";
+            let stops = Stops {
+                how: ["Di", "«cancela»", "para cancelar"],
+                done: "Cancelado",
+            };
             self.stage.notice(about, stops, Duration::from_secs(3), self.start);
         }
 

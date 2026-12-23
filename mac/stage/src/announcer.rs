@@ -203,7 +203,8 @@ fn wants(scene: &Scene) -> Option<(Instant, String)> {
     let asks = asks.map(|question| (question.wait.since, about(question)));
     asks.or_else(|| {
         let notice = scene.notice.as_ref()?;
-        Some((notice.wait.since, format!("{NAME}: {}. {}", notice.about, notice.stops)))
+        let stops = notice.stops.how.join(" ");
+        Some((notice.wait.since, format!("{NAME}: {}. {stops}", notice.about)))
     })
 }
 
@@ -227,8 +228,8 @@ fn in_words(state: &State) -> String {
 
 /// What the buttons by the companion are for.
 pub(crate) fn buttons(scene: &Scene, now: Instant) -> String {
-    match &scene.question {
-        Some(question) => about(question),
+    match wants(scene) {
+        Some((_, wants)) => wants,
         None => format!("{NAME}, {}", scene.moods.at(now).words),
     }
 }
@@ -259,7 +260,7 @@ mod tests {
     use crate::choices::Choices;
     use crate::landing::Landing;
     use crate::stage::Stage;
-    use crate::testing::{line, to_do};
+    use crate::testing::{SAY_CANCEL, line, to_do};
     use crate::touch::Touch;
     use crate::whats_new::WhatsNew;
 
@@ -352,12 +353,13 @@ mod tests {
             assert_eq!(world.said(14_500), None, "their headset is called once more");
         }
 
-        let (about, stops) = ("Send “Hi” to Ana", "Say “cancel” to stop");
+        let lasts = Duration::from_secs(3);
         world
             .stage
-            .notice(about, stops, Duration::from_secs(3), world.at(14_600));
-        let told = at_once("Dardo: Send “Hi” to Ana. Say “cancel” to stop");
-        assert_eq!(world.said(14_600), told, "with how to stop it");
+            .notice("Send “Hi” to Ana", SAY_CANCEL, lasts, world.at(14_600));
+        let told = "Dardo: Send “Hi” to Ana. Say “cancel” to cancel";
+        assert_eq!(world.said(14_600), at_once(told), "with how to stop it");
+        assert_eq!(buttons(&world, 14_600), told);
         assert_eq!(world.said(20_000), None, "once");
     }
 

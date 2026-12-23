@@ -8,11 +8,12 @@ use dardo_system::{Point, Rect};
 use objc2::rc::Retained;
 use objc2_quartz_core::CALayer;
 
-use super::asking::{Asking, Button};
+use super::asking::Asking;
 use super::canvas::Canvas;
 use super::glass::{Glass, Pane};
 use super::place::{grown, rect};
 use super::speech::Speech;
+use super::spot::{Button, Spot};
 use super::swap::{Layered, Leaving};
 use super::telling::Telling;
 use crate::bubble::Bubble;
@@ -68,6 +69,14 @@ impl On {
             On::Speech(speech) => speech.fit(size, round),
             On::Question(asking) => asking.fit(size, round),
             On::Notice(telling) => telling.fit(size, round),
+        }
+    }
+
+    fn spots(&self) -> &[Spot] {
+        match self {
+            On::Speech(_) => &[],
+            On::Question(asking) => &asking.buttons,
+            On::Notice(telling) => &telling.buttons,
         }
     }
 }
@@ -140,7 +149,7 @@ impl Capsule {
         let on = match says {
             Says::Bubble(bubble) => On::Speech(Speech::new(canvas, bubble, before)),
             Says::Question(question) => On::Question(Asking::new(canvas, question, is_left)),
-            Says::Notice(notice) => On::Notice(Telling::new(canvas, notice, is_left)),
+            Says::Notice(notice) => On::Notice(Telling::new(canvas, notice)),
         };
         self.zoomed.addSublayer(on.layer());
         // It has not been there before.
@@ -189,14 +198,13 @@ impl Capsule {
             // No word of the one before hangs in the air beside it.
             self.leaving.all().for_each(|old| old.fit(size, round));
         }
-        let mut counts = None;
         match (&mut shown.on, says) {
             (On::Speech(speech), Says::Bubble(bubble)) => speech.show(bubble, come(bubble), now),
             (On::Question(asking), Says::Question(question)) => asking.show(question, now),
-            (On::Notice(telling), Says::Notice(notice)) => counts = telling.show(notice, now),
+            (On::Notice(telling), Says::Notice(notice)) => telling.show(notice, now),
             _ => return None,
         }
-        earliest([next, counts, (way < 1.0).then_some(now)])
+        earliest([next, (way < 1.0).then_some(now)])
     }
 
     /// Where the screen is seen through it.
@@ -208,20 +216,21 @@ impl Capsule {
         })
     }
 
-    /// The answers to a question, and where they are.
+    /// What can be pressed on it, and where that is.
     pub fn buttons(&self) -> impl Iterator<Item = (Button, Rect)> {
-        let buttons = match &self.shown {
-            Some(Shown {
-                on: On::Question(asking),
-                ..
-            }) => asking.buttons.as_slice(),
-            _ => &[],
-        };
-        let there = |(button, place): &(Button, Rect)| {
-            let place = larger(*place, self.canvas.zoom());
-            (*button, moved(place, self.area.x, self.area.y))
-        };
-        buttons.iter().map(there)
+        self.spots().map(|spot| {
+            let place = larger(spot.area, self.canvas.zoom());
+            (spot.button, moved(place, self.area.x, self.area.y))
+        })
+    }
+
+    /// `on`: the button that the pointer is on.
+    pub fn hover(&self, on: Option<Button>) {
+        self.spots().for_each(|spot| spot.hover(on));
+    }
+
+    fn spots(&self) -> impl Iterator<Item = &Spot> {
+        self.shown.iter().flat_map(|shown| shown.on.spots())
     }
 }
 
@@ -232,6 +241,7 @@ mod tests {
     use crate::layout::LINE;
     use crate::scene::Scene;
     use crate::stage::Stage;
+    use crate::testing::SAY_CANCEL;
     use crate::theme::Look;
 
     struct World {
@@ -314,22 +324,36 @@ mod tests {
     }
 
     #[test]
-    fn what_goes_by_itself_has_nothing_to_press() {
+    fn what_goes_by_itself_has_a_button_that_stops_it() {
         let mut world = World::new(Look::default());
         world.stage.ask("Press Send", Duration::from_secs(5), world.at(0));
         world.show(0);
-        world.stage.notice(
-            "Send “Hi” to Ana",
-            "Say “cancel” to stop",
-            Duration::from_secs(3),
-            world.at(1000),
-        );
+        let lasts = Duration::from_secs(3);
+        world
+            .stage
+            .notice("Send “Hi” to Ana", SAY_CANCEL, lasts, world.at(1000));
         world.show(1000);
         let (size, next) = world.show(1300);
         assert!(size.h > LINE + 24.0, "two lines: {size:?}");
-        assert_eq!(next, Some(2000), "its light runs out by itself, and its seconds do not");
-        assert_eq!(world.capsule.buttons().count(), 0);
-        assert!(world.capsule.pane().is_some());
+        assert_eq!(next, None, "its light runs out by itself");
+        let buttons: Vec<_> = world.capsule.buttons().map(|(button, _)| button).collect();
+        assert_eq!(buttons, [Button::Cancel]);
+    }
+
+    #[test]
+    fn only_the_button_under_the_pointer_shows_it() {
+        let mut world = World::new(Look::default());
+        world.stage.ask("Press Send", Duration::from_secs(5), world.at(0));
+        world.show(0);
+        for (on, shows) in [
+            (Some(Button::No), [true, false]),
+            (Some(Button::Yes), [false, true]),
+            (None, [false; 2]),
+        ] {
+            world.capsule.hover(on);
+            let veils: Vec<_> = world.capsule.spots().map(|spot| !spot.veil.isHidden()).collect();
+            assert_eq!(veils, shows, "{on:?}");
+        }
     }
 
     #[test]
@@ -405,10 +429,8 @@ mod tests {
         let says = |world: &mut World| world.stage.say(&text, world.at(0));
         let asks = |world: &mut World| world.stage.ask("Press Send", Duration::from_secs(5), world.at(0));
         let tells = |world: &mut World| {
-            let stops = "Say “cancel” to stop";
-            world
-                .stage
-                .notice("Send “Hi” to Ana", stops, Duration::from_secs(3), world.at(0));
+            let lasts = Duration::from_secs(3);
+            world.stage.notice("Send “Hi” to Ana", SAY_CANCEL, lasts, world.at(0));
         };
         for tell in [&says as &dyn Fn(&mut World), &asks, &tells] {
             let (usual, buttons) = area(TextSize::Standard, tell);

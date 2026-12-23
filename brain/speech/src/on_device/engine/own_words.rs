@@ -22,6 +22,10 @@ const WORTH_OF_A_UNIQUE_ONE: f32 = 7.0;
 /// And this what the model does not expect at the beginning of one: with more,
 /// "por la tarde" would be "pon la tarde".
 const WORTH_OF_AN_UNEXPECTED_ONE: f32 = 4.5;
+/// And this a yes in the place of what a model takes it for. With 4.1 one of eight
+/// was not heard of a voice that stops hard after it, and with more than this others
+/// who did say "stick" are taken for it.
+const WORTH_OF_A_YES: f32 = 4.3;
 /// And one about an app, until it is known how rare that is: a model writes "close
 /// notes" whenever it sounds like that, and "cierra Ghostty" never. So it is asked
 /// how likely each is where [nobody says a word](super::unheard), and this much of
@@ -130,6 +134,7 @@ impl<'a> OwnWords<'a> {
     pub fn worth_instead_of(&self, place: Place, text: &[usize]) -> f32 {
         let Expected { word, kind, unheard } = &self.words[place.word];
         match kind {
+            Kind::Yes(_) => WORTH_OF_A_YES,
             Kind::Unexpected => WORTH_OF_AN_UNEXPECTED_ONE,
             Kind::Unique | Kind::App if !self.has_one_of(word, text) => {
                 let worth =
@@ -222,7 +227,8 @@ impl<'a> OwnWords<'a> {
         })
     }
 
-    fn written(&self, text: &[usize]) -> String {
+    /// Its letters.
+    pub fn written(&self, text: &[usize]) -> String {
         text.iter().map(|piece| self.pieces.letters(*piece)).collect()
     }
 

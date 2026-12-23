@@ -27,6 +27,8 @@ pub(super) struct Known<'a> {
     /// The ones the user may be speaking.
     pub languages: &'a [Language<'a>],
     pub words: &'a OwnWords<'a>,
+    /// A line waits for their yes.
+    pub asked: bool,
     /// The token that ends a text.
     pub end: usize,
     /// It goes round in circles: so many tokens without that one.

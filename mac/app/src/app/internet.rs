@@ -6,6 +6,7 @@ use futures_util::StreamExt;
 use futures_util::stream::poll_fn;
 
 use super::{App, Errand, then};
+use crate::light::{self, Light};
 use crate::show::now;
 
 impl App {
@@ -33,8 +34,11 @@ impl App {
 
     fn show_offline(&mut self, is_offline: bool) {
         self.view.is_offline = is_offline;
-        self.show
-            .stage
-            .offline(is_offline.then_some(self.tongue.pick(OFFLINE)), now());
+        let says = is_offline.then(|| match self.learns(Light::Offline) {
+            true => light::OFFLINE,
+            false => OFFLINE,
+        });
+        let says = says.map(|says| self.tongue.pick(says));
+        self.show.stage.offline(says, now());
     }
 }

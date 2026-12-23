@@ -561,9 +561,13 @@ async fn a_question_waits_for_the_user() {
         approved: true,
     };
     assert_eq!(world.event().await, ClientEvent::ConfirmReply(expected));
-    // The brain does not wait for ever.
+    // They told the brain, and it goes on.
     world.says(ev::CONFIRM_REQUEST, ask("ask_2"));
     world.label(Label::Working);
+    told!(world, Told::Answered => ());
+    // It does not wait for ever.
+    world.says(ev::CONFIRM_REQUEST, ask("ask_3"));
+    world.label(Label::Listening);
     told!(world, Told::NeverMind => ());
     world.so_far().await;
     world.session.answer(true);
