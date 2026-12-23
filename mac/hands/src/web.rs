@@ -6,6 +6,7 @@ use std::time::Instant;
 
 use freefall_system::{Attribute, Handle};
 
+use crate::address::is_written_so;
 use crate::tabs::{AppWindow, named_windows_of, tabs_in};
 
 /// What the page of a window can be in.
@@ -47,7 +48,7 @@ pub fn address_in(window: &Handle, until: Instant) -> Option<String> {
 pub fn field_with(address: &str, window: &Handle, until: Instant) -> Option<Handle> {
     first(window, &AROUND_THE_FIELD, until, |element, role| {
         let is_field = role == "AXTextField" && element.text("AXSubrole").as_deref() != Some("AXSecureTextField");
-        is_field && element.value().as_deref() == Some(address)
+        is_field && element.value().is_some_and(|written| is_written_so(address, &written))
     })
 }
 
@@ -129,6 +130,9 @@ mod tests {
         let window: Handle = window;
         assert!(field_with(PAGE, &window, soon()).is_some_and(|found| found.is(&*field)));
         assert_eq!(of_the_page.reads(), 0);
+        // As Chrome writes it.
+        let field = field.holding("example.com/plan");
+        assert!(field_with(PAGE, &window, soon()).is_some());
         // Somebody writes in it.
         let field = field.holding("river ba");
         assert!(field_with(PAGE, &window, soon()).is_none());

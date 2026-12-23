@@ -136,7 +136,7 @@ impl Web {
             }
             (Some(_), None) => {}
             (None, _) => {
-                let _ = self.field.clone().holding(&shown.address);
+                let _ = self.field.clone().holding(shortened(&shown.address));
             }
         }
     }
@@ -202,6 +202,12 @@ impl Web {
         let inside = self.inside();
         inside.tabs.iter().map(|tab| tab.button.done().len()).collect()
     }
+}
+
+/// As Chrome writes it in its field.
+fn shortened(address: &str) -> &str {
+    let rest = address.strip_prefix("https://").unwrap_or(address);
+    rest.strip_prefix("www.").unwrap_or(rest)
 }
 
 impl Inside {

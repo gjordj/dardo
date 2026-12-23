@@ -150,6 +150,7 @@ mod tests {
 
     use super::*;
     use crate::testing::NoWindows;
+    use crate::web::field_with;
     use crate::workspace::{MacWorkspace, Workspace};
 
     /// With the apps of this Mac. It prints how many there are and no name:
@@ -173,7 +174,14 @@ mod tests {
             let pages = windows().filter(|window| window.page.is_some()).count();
             let tabs: usize = windows().map(|window| window.tabs.len()).sum();
             println!("{all} apps: {listed:?}, {browsers} browsers: {chosen:?}");
-            println!("{} windows, {pages} pages, {tabs} tabs: {asked:?}", windows().count());
+            // Where the next link of a site can go into the same tab.
+            let has_the_field = |window: &&AppWindow| {
+                let page = window.page.as_deref();
+                page.is_some_and(|page| field_with(page, &window.window, Instant::now() + TELLS_WITHIN).is_some())
+            };
+            let fields = windows().filter(has_the_field).count();
+            let all = windows().count();
+            println!("{all} windows, {pages} pages, {fields} fields with their address, {tabs} tabs: {asked:?}");
         }
     }
 }

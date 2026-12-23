@@ -108,6 +108,20 @@ pub fn can_replace(link: &str, address: &str) -> bool {
     link.host == address.host && link.ids() == address.ids()
 }
 
+/// Whether a browser writes the address so in its field. Chrome leaves out the scheme and the "www.", and has letters in
+/// place of their codes.
+pub fn is_written_so(address: &str, written: &str) -> bool {
+    let short = |text: &str| {
+        let rest = ["https://", "http://"]
+            .iter()
+            .find_map(|scheme| text.strip_prefix(scheme));
+        let rest = rest.unwrap_or(text);
+        let rest = rest.strip_prefix("www.").unwrap_or(rest);
+        plain(rest.strip_suffix('/').unwrap_or(rest))
+    };
+    short(address) == short(written)
+}
+
 /// Whether a tab of that name may have the page: the name has that of the site, and all words of the end of its path.
 pub fn may_be_called(link: &str, name: &str) -> bool {
     let Some(address) = Address::of(link) else { return false };
@@ -320,6 +334,31 @@ mod tests {
         ] {
             assert_eq!(can_replace(link, address), can, "{link} {address}");
         }
+    }
+
+    #[test]
+    fn a_browser_may_write_an_address_shorter() {
+        for (address, written, is_so) in [
+            (FIGMA, "figma.com/design/AbCdEf0123456789GhIjKl", true),
+            (FIGMA, FIGMA, true),
+            ("https://example.com/", "example.com", true),
+            ("http://localhost:3000/a?b=c", "localhost:3000/a?b=c", true),
+            ("https://example.com/caf%C3%A9", "example.com/café", true),
+            ("https://example.com/a", "example.com", false),
+            ("https://example.com/a", "example.com/a#usage", false),
+            (
+                "https://example.com/a",
+                "example.org/?next=https://example.com/a",
+                false,
+            ),
+            ("https://example.com", "river ba", false),
+            ("https://example.com", "", false),
+        ] {
+            assert_eq!(is_written_so(address, written), is_so, "{address} {written}");
+        }
+        let bills = format!("{MAIL}#search/bill");
+        assert!(is_written_so(&bills, "mail.google.com/mail/u/0/#search/bill"));
+        assert!(!is_written_so(&bills, "mail.google.com/mail/u/0/#inbox"));
     }
 
     #[test]

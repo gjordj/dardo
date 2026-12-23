@@ -2,6 +2,7 @@
 
 use super::again::{ANOTHER_PLAN, BROWSER, INBOX, NEWS, PLAN, Web, browsing, drive, only};
 use super::*;
+use crate::address::is_written_so;
 
 const BILLS: &str = "https://mail.google.com/mail/u/0/#search/bill";
 const TRIPS: &str = "https://mail.google.com/mail/u/0/#search/trip";
@@ -30,7 +31,8 @@ impl World {
         assert_eq!((web.pressed().len(), &*web.shows()), (all + 1, link), "{why}");
         web.goes_to(all - 1, &shown);
         let field: Handle = web.field.clone();
-        assert_eq!(field.value(), Some(shown), "{why}");
+        let written = field.value().unwrap();
+        assert!(is_written_so(&shown, &written), "{why}: {written}");
     }
 }
 
