@@ -86,6 +86,8 @@ pub struct FakeHands {
     /// Whether the screen changes after a line that acts.
     pub reacts: Cell<bool>,
     pub stays_behind: Cell<bool>,
+    /// What the next line is to open is open already.
+    pub is_open: Cell<bool>,
     /// What a click anywhere would press.
     pub there: RefCell<Option<Arc<Element>>>,
     /// What has the keys, and how often it was asked.
@@ -164,6 +166,7 @@ impl Hands for FakeHands {
                 },
                 opened: None,
                 stayed_behind: self.stays_behind.take(),
+                was_open: self.is_open.take(),
             })
         })
     }
@@ -236,6 +239,7 @@ impl World {
                 fails: RefCell::default(),
                 reacts: Cell::new(true),
                 stays_behind: Cell::default(),
+                is_open: Cell::default(),
                 there: RefCell::default(),
                 keys: RefCell::default(),
                 asked_keys: Cell::default(),

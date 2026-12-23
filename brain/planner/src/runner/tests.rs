@@ -69,6 +69,21 @@ async fn a_line_says_that_what_it_opened_stays_behind() {
     assert_eq!(log[1].to_string(), "press return (ok)");
 }
 
+/// Else it would wait for the page to load, or open it once more.
+#[tokio::test(start_paused = true)]
+async fn a_line_says_that_what_it_opens_was_open_already() {
+    let world = World::new(settings());
+    world.hands.is_open.set(true);
+    let log = on(&world, &["open \"https://example.com/plan\"", "open \"Notes\""]).await;
+    assert_eq!(
+        log,
+        [
+            "open \"https://example.com/plan\" (ok, it was open already and is in front)",
+            "open \"Notes\" (ok)"
+        ]
+    );
+}
+
 /// The app that lists its elements does it after it sent the picture.
 #[tokio::test(start_paused = true)]
 async fn only_a_line_with_a_place_waits_for_the_elements() {

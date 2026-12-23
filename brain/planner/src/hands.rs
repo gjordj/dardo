@@ -60,6 +60,8 @@ pub struct Ran {
     /// What an `open` or a `tab` is about did not come to the front, since
     /// Background is on.
     pub stayed_behind: bool,
+    /// What an `open` was to open was open already, and is in front now.
+    pub was_open: bool,
 }
 
 pub trait Hands {

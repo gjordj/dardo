@@ -111,6 +111,8 @@ impl Runner {
             How::WouldAsk
         } else if ran.stayed_behind {
             How::StayedBehind
+        } else if ran.was_open {
+            How::WasOpen
         } else {
             How::Ran
         };

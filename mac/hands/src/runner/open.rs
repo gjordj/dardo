@@ -29,7 +29,10 @@ const STARTS_WITHIN: Duration = Duration::from_secs(5);
 
 impl Runner {
     pub(super) fn open(&mut self, name: &str, scope: &Scope, ticket: &Ticket) -> Result<Done, Refusal> {
-        let opening = self.resolve(name, scope.app.as_ref())?;
+        let opening = match self.resolve(name, scope.app.as_ref()) {
+            Err(refused) if is_unknown(&refused) => return self.open_a_tab_called(name, scope, ticket, refused),
+            opening => opening?,
+        };
         let asked = Instant::now();
         let mut done = Done::since(asked);
         if scope.mode == Mode::DryRun {
@@ -194,6 +197,11 @@ impl Runner {
             || is_its_name(places::plain_name(path))
             || self.workspace.bundle_id(path).is_some_and(is_its_name)
     }
+}
+
+/// Nothing that opens is called so, not even nearly.
+fn is_unknown(refused: &Refusal) -> bool {
+    refused.error == NotDone::OpenNotFound.as_str()
 }
 
 /// What the Mac says about it.

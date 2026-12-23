@@ -114,6 +114,10 @@ In `background` nothing comes to the front, also what `open` and `tab` are about
 The app says `stayed_behind` in `observed` then, so that the brain does not open it
 again and the user hears why they do not see it.
 
+In `drive`, `open` goes to the tab or the window that has the page of a link open,
+or a name that no app has. Then the app says `was_open` in `observed`, so that no
+model waits for something to load, or opens it once more.
+
 ## What an app has to keep
 
 - It does nothing in `dry-run` and `guide`, whatever the brain sends.

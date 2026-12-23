@@ -189,8 +189,8 @@ impl Hands for RunHands {
                 },
                 opened: opened(&result)
                     .filter(|_| matches!(cmd.verb, Verb::Open(_) | Verb::Tab(_)) && self.mode == Mode::Drive),
-                stayed_behind: self.mode == Mode::Background
-                    && observed(&result, "stayed_behind").is_some_and(|it| *it == true),
+                stayed_behind: self.mode == Mode::Background && is_observed(&result, "stayed_behind"),
+                was_open: is_observed(&result, "was_open"),
             })
         })
     }
@@ -290,6 +290,10 @@ fn opened(result: &CommandResult) -> Option<String> {
 
 fn observed<'a>(result: &'a CommandResult, what: &str) -> Option<&'a Value> {
     result.observed.as_ref()?.get(what)
+}
+
+fn is_observed(result: &CommandResult, what: &str) -> bool {
+    observed(result, what).is_some_and(|it| *it == true)
 }
 
 #[cfg(test)]
@@ -592,6 +596,19 @@ mod tests {
         ] {
             let ran = World::new(mode).run(&line("open \"Notes\""), observed).unwrap();
             assert_eq!(ran.stayed_behind, stayed_behind, "{mode}");
+        }
+    }
+
+    #[tokio::test]
+    async fn the_app_says_what_was_open_already() {
+        for (observed, was_open) in [
+            (json!({"was_open": true}), true),
+            (json!({"was_open": 1}), false),
+            (json!({"unread": true}), false),
+            (json!(null), false),
+        ] {
+            let ran = World::new("drive").run(&line("open Notes"), observed).unwrap();
+            assert_eq!(ran.was_open, was_open);
         }
     }
 
