@@ -36,6 +36,8 @@ pub enum Command {
     Tasks,
     /// A word is one of the user's own from now on, or not any more.
     Learn { word: String, on: bool },
+    /// The user says that for something longer from now on, or not any more.
+    Shortcut { says: String, means: Option<String> },
     /// The user sees these parts of what they asked for, as a list.
     Plan(Vec<String>),
     /// The next of them is done.
@@ -75,6 +77,12 @@ impl Command {
             "tasks" if rest.is_empty() => Ok(Command::Tasks),
             "learn" => words(|word| Command::Learn { word, on: true }),
             "unlearn" => words(|word| Command::Learn { word, on: false }),
+            "shortcut" if rest.starts_with('"') => {
+                let mut all = all_said(rest).into_iter();
+                let says = all.next().unwrap_or_default();
+                let means = all.next();
+                Ok(Command::Shortcut { says, means })
+            }
             "plan" if rest.starts_with('"') => Ok(Command::Plan(all_said(rest))),
             "tick" if rest.is_empty() => Ok(Command::Tick),
             "stop" if rest.is_empty() => Ok(Command::Stop),
@@ -207,6 +215,7 @@ impl<'a> Doer<'a> {
             Command::Task(title) => Ok(format!("noted as task #{}", self.tools.add_task(title))),
             Command::Tasks => Ok(self.tools.tasks().to_string()),
             Command::Learn { word, on } => self.tools.learn(word, *on).map(|()| "ok".into()),
+            Command::Shortcut { says, means } => self.tools.shortcut(says, means.as_deref()).map(|()| "ok".into()),
             Command::Plan(steps) => {
                 self.tools.plan(steps);
                 return Outcome::quiet();
@@ -273,6 +282,7 @@ impl<'a> Doer<'a> {
 
 #[cfg(test)]
 mod tests {
+    use freefall_kernel::config::SpokenShortcut;
     use freefall_planner::Posted;
     use futures_util::future::join;
     use tokio::sync::mpsc::unbounded_channel;
@@ -305,6 +315,20 @@ mod tests {
             ("learn \"Ada Byron\"", learn("Ada Byron", true)),
             ("unlearn \"STAGE\"", learn("STAGE", false)),
             (
+                "shortcut \"mail\" \"open Gmail\"",
+                Command::Shortcut {
+                    says: "mail".into(),
+                    means: Some("open Gmail".into()),
+                },
+            ),
+            (
+                "shortcut \"mail\"",
+                Command::Shortcut {
+                    says: "mail".into(),
+                    means: None,
+                },
+            ),
+            (
                 "plan \"Find it\" \"Send it\"",
                 Command::Plan(vec!["Find it".into(), "Send it".into()]),
             ),
@@ -319,6 +343,7 @@ mod tests {
             "stop the music first",
             "cancel the order first",
             "plan the trip with her",
+            "shortcut keys are in the menu",
             "tick the box",
             "show me the way",
             "¿Lo abro?",
@@ -486,6 +511,8 @@ mod tests {
                     "tasks",
                     "learn \"STAGE\"",
                     "unlearn \"Figma\"",
+                    "shortcut \"mail\" \"open Gmail\"",
+                    "shortcut \"post\"",
                 ];
                 let came = outcomes(&world, &lines).await;
                 assert_eq!(
@@ -501,9 +528,16 @@ mod tests {
                         (true, "tasks ([\"tidy up\",\"buy milk\"])"),
                         (true, "learn \"STAGE\" (ok)"),
                         (false, "unlearn \"Figma\" (it is none of the user's words)"),
+                        (true, "shortcut \"mail\" \"open Gmail\" (ok)"),
+                        (false, "shortcut \"post\" (they have none)"),
                     ]
                 );
                 assert_eq!(world.desk.words.list(), ["STAGE"]);
+                let mail = SpokenShortcut {
+                    says: "mail".into(),
+                    means: "open Gmail".into(),
+                };
+                assert_eq!(world.desk.shortcuts.list(), [mail]);
                 assert_eq!((world.desk.turns.get(), world.desk.stops.get()), (1, 1));
             })
             .await;

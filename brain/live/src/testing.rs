@@ -7,7 +7,7 @@ use std::rc::{Rc, Weak};
 use std::time::Duration;
 
 use freefall_gate::{Question, Reply};
-use freefall_kernel::config::Words;
+use freefall_kernel::config::{SpokenShortcut, SpokenShortcuts, Words};
 use freefall_kernel::online::Online;
 use freefall_kernel::{Frame, FrameRing, SessionClock};
 use freefall_lines::{Area, Element};
@@ -167,6 +167,8 @@ pub struct FakeDesk {
     /// What comes of the next words, which are orders then.
     pub orders: RefCell<VecDeque<Ordered>>,
     pub is_harmless: Cell<bool>,
+    /// They do nothing on the computer.
+    pub is_lesson: Cell<bool>,
     /// What the requests begin with that a model reads.
     pub first: RefCell<Option<String>>,
     /// The orders that began.
@@ -195,6 +197,7 @@ pub struct FakeDesk {
     pub tasks: RefCell<Vec<String>>,
     /// The user's own.
     pub words: Words,
+    pub shortcuts: SpokenShortcuts,
 }
 
 impl FakeDesk {
@@ -256,6 +259,11 @@ impl Desk for FakeDesk {
         Box::pin(ready(self.elements.borrow().clone()))
     }
 
+    fn means(&self, words: &str) -> Option<String> {
+        let own = self.shortcuts.list();
+        own.into_iter().find(|own| own.says == words).map(|own| own.means)
+    }
+
     fn order(&self, words: &str) -> Option<Order> {
         let (came, ordered, words) = (
             self.orders.borrow_mut().pop_front()?,
@@ -264,6 +272,7 @@ impl Desk for FakeDesk {
         );
         Some(Order {
             is_harmless: self.is_harmless.get(),
+            acts: !self.is_lesson.get(),
             run: Box::pin(async move {
                 ordered.borrow_mut().push(words);
                 came
@@ -321,6 +330,16 @@ impl Desk for FakeDesk {
 
     fn learn(&self, word: &str, on: bool) -> Result<(), String> {
         self.words.learn(word, on)
+    }
+
+    fn shortcut(&self, says: &str, means: Option<&str>) -> Result<(), String> {
+        let means = means.ok_or("they have none")?;
+        let new = SpokenShortcut {
+            says: says.into(),
+            means: means.into(),
+        };
+        self.shortcuts.change(|own| own.push(new));
+        Ok(())
     }
 
     /// Like a session, it waits until whoever acts has let go.

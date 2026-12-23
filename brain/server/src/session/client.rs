@@ -184,16 +184,17 @@ impl Client {
         }
     }
 
-    /// What the user says to a line. `by_itself`: the app says yes for them,
-    /// unless they say something while it counts down.
-    pub async fn confirm(&self, line: LineId, summary: String, by_itself: bool) -> Reply {
+    /// What the user says to a line, or to something else that needs their yes.
+    /// `by_itself`: the app says yes for them, unless they say something while it
+    /// counts down.
+    pub async fn confirm(&self, line: Option<LineId>, summary: String, by_itself: bool) -> Reply {
         let id = self.next_question("ask");
         let answer = self.confirms.listen(&id);
         self.announced.set(by_itself);
         self.wire.show(Label::Asking);
         let request = ConfirmRequest {
             confirm_id: id,
-            cmd_id: Some(name(line)),
+            cmd_id: line.map(name),
             summary,
             countdown_s: CONFIRMS_WITHIN.as_secs_f64(),
             by_itself: by_itself.then_some(true),
@@ -360,7 +361,7 @@ mod tests {
     async fn only_a_yes_is_a_yes() {
         let (client, mut app) = client();
         for approved in [true, false] {
-            let (answer, ()) = join(client.confirm(7, "press cmd+q".into(), false), async {
+            let (answer, ()) = join(client.confirm(Some(7), "press cmd+q".into(), false), async {
                 assert_eq!(next(&mut app).1["label"], "Waiting for you");
                 let (event, request) = next(&mut app);
                 assert_eq!(
@@ -381,7 +382,10 @@ mod tests {
         // Also when it goes by itself: then it is the app that says yes.
         for by_itself in [false, true] {
             let start = Instant::now();
-            assert_eq!(client.confirm(8, "press cmd+q".into(), by_itself).await, Reply::Nothing);
+            assert_eq!(
+                client.confirm(Some(8), "press cmd+q".into(), by_itself).await,
+                Reply::Nothing
+            );
             assert_eq!(start.elapsed(), ANSWERS_WITHIN);
             let asked = event_of(&mut app, "confirm.request");
             assert_eq!(asked.get("by_itself"), by_itself.then_some(&json!(true)));
@@ -393,7 +397,7 @@ mod tests {
         let (client, _app) = client();
         assert_eq!(client.question(), None);
         assert!(!client.hears("yes", None), "nothing waits");
-        let (answer, first) = join(client.confirm(7, "press cmd+q".into(), false), async {
+        let (answer, first) = join(client.confirm(Some(7), "press cmd+q".into(), false), async {
             let question = client.question();
             assert!(client.hears("yes", question.as_ref()));
             assert_eq!(client.question(), None);
@@ -405,7 +409,7 @@ mod tests {
             (false, true, None),
             (true, false, Some(Reply::Else("save it first".into()))),
         ] {
-            let (answer, ()) = join(client.confirm(8, "press cmd+q".into(), by_itself), async {
+            let (answer, ()) = join(client.confirm(Some(8), "press cmd+q".into(), by_itself), async {
                 assert!(
                     client
                         .question()
@@ -430,7 +434,7 @@ mod tests {
         let (client, _app) = client();
         let listens = || (client.begins(), client.asked.load(Ordering::Relaxed));
         assert_eq!(listens(), (None, false));
-        let asks = client.confirm(7, "press cmd+q".into(), false);
+        let asks = client.confirm(Some(7), "press cmd+q".into(), false);
         let (_, question) = join(asks, async {
             assert!(!client.asked.load(Ordering::Relaxed), "they are talking already");
             let question = client.question();

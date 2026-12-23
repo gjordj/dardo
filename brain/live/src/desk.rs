@@ -24,11 +24,13 @@ pub const NOT_UNDERSTOOD: &str = "…";
 pub enum News {
     /// The user began or stopped talking.
     Talking(bool),
-    /// What they said. They may go on while it is not complete. `goes_on`:
-    /// with what they asked for before, which was still under way or which the
-    /// model asked about.
+    /// What they said. They may go on while it is not complete. `means`: what
+    /// they want with it, when that is a shortcut of theirs. `goes_on`: with
+    /// what they asked for before, which was still under way or which the model
+    /// asked about.
     Heard {
         words: String,
+        means: Option<String>,
         complete: bool,
         goes_on: bool,
     },
@@ -106,6 +108,10 @@ pub trait Desk {
     /// say.
     fn elements(&self) -> LocalBoxFuture<'_, Option<Vec<Element>>>;
 
+    /// What they want who say this, when all of it is a shortcut of theirs. From
+    /// then on it is as if they had said that.
+    fn means(&self, words: &str) -> Option<String>;
+
     /// What to do for words that say it all, such as "next song". `None`: a
     /// model has to read them.
     fn order(&self, words: &str) -> Option<Order>;
@@ -144,6 +150,10 @@ pub trait Desk {
     /// error says why it cannot.
     fn learn(&self, word: &str, on: bool) -> Result<(), String>;
 
+    /// The user wants to say `says` for `means` from now on, or for nothing any
+    /// more. The error says why they cannot, for the model.
+    fn shortcut(&self, says: &str, means: Option<&str>) -> Result<(), String>;
+
     /// Stop everything that works for the user.
     fn stop(&self) -> LocalBoxFuture<'_, ()>;
 
@@ -167,6 +177,8 @@ pub trait Desk {
 pub struct Order {
     /// Whether it does no harm when the user had not finished.
     pub is_harmless: bool,
+    /// On the computer: whoever acts there stops for it.
+    pub acts: bool,
     /// It runs while it is awaited.
     pub run: LocalBoxFuture<'static, Ordered>,
 }

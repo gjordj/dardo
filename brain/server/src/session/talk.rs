@@ -414,7 +414,7 @@ mod tests {
         ] {
             let speech = ScriptedRecognizer::new([Err(too_long.clone())]);
             let world = world(&speech, false);
-            let line = world.client.confirm(7, "Send it".into(), by_itself);
+            let line = world.client.confirm(Some(7), "Send it".into(), by_itself);
             let (reply, ()) = join(line, async {
                 for samples in said {
                     samples.chunks(480).for_each(|chunk| world.talk.hear(chunk));

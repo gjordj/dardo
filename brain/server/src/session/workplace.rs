@@ -17,7 +17,7 @@ use freefall_lines::{Command, Effect, Grammar, Verb, quote};
 use freefall_live::Failure;
 use freefall_planner::{ElementStore, Ended, Forecast, Ids, Journal, Parts, Runner, Settings};
 use freefall_protocol::brain::Speaker;
-use freefall_protocol::{ErrorEvent, Label, Mode, WireCommand, ev};
+use freefall_protocol::{ErrorEvent, Label, Mode, Say, WireCommand, ev};
 use tokio::sync::oneshot;
 use tokio::task::spawn_local;
 
@@ -119,6 +119,12 @@ impl Workplace {
 
     pub fn error(&self, code: &str, message: impl Into<String>) {
         self.client.wire.error(code, message);
+    }
+
+    /// A few words for the user.
+    pub fn says(&self, text: String) {
+        self.client.wire.tell(ev::SAY, &Say { text });
+        self.client.did(Last::said(self.clock.now()));
     }
 
     /// What the user asked for did not work, and nobody goes on with it. The app

@@ -14,6 +14,7 @@ mod planning;
 mod refusal;
 mod reported;
 mod screen;
+mod shortcuts;
 mod spoken;
 mod talk;
 mod terms;
@@ -50,6 +51,7 @@ use self::instant::Instant;
 use self::live::LiveMode;
 use self::planning::{Planning, Wanted};
 use self::refusal::Refusal;
+use self::shortcuts::Lesson;
 use self::talk::{About, Talk};
 use self::terms::Terms;
 use self::trace::{Came, Trace, WORDS};
@@ -312,7 +314,11 @@ impl Session {
             Some(true) => (Origin::Model, By::Again),
             _ => (Origin::User, By::Typed),
         };
-        if by == By::Typed && self.goes_to_the_work(&input.text, &self.about(), by, &came).await {
+        let wants = match by {
+            By::Typed => shortcuts::wants(&input.text, &self.place),
+            _ => input.text.clone(),
+        };
+        if by == By::Typed && self.goes_to_the_work(&wants, &self.about(), by, &came).await {
             return Ok(());
         }
         let trace = match by == By::Again && self.place.terms.mode() == Mode::DryRun {
@@ -320,7 +326,11 @@ impl Session {
             true => Trace::default(),
             false => self.place.orders(&input.text, by, came),
         };
-        self.begin(Wanted::new(input.text, origin), trace).await
+        if let (By::Typed, Some(lesson)) = (by, Lesson::read(&input.text)) {
+            lesson.begin(input.text, self.place.clone(), trace);
+            return Ok(());
+        }
+        self.begin(Wanted::new(wants, origin), trace).await
     }
 
     async fn begin(&self, wanted: Wanted, trace: Trace) -> Result<(), Refusal> {
@@ -368,7 +378,8 @@ impl Session {
         let mut came = Came::at(about.ended.map_or(clock.now(), |ended| clock.at(ended)));
         came.marks(WORDS, clock.now());
         let words = clean_transcript(words);
-        let is_answer = !words.is_empty() && self.goes_to_the_work(&words, &about, By::Voice, &came).await;
+        let wants = shortcuts::wants(&words, &self.place);
+        let is_answer = !words.is_empty() && self.goes_to_the_work(&wants, &about, By::Voice, &came).await;
         // What waited has heard it, so the app may count down again.
         self.place.client.wire.talks(Speaker::User, false);
         if words.is_empty() {
@@ -376,14 +387,18 @@ impl Session {
             self.place.error(talk::CODE, NOTHING);
         } else if !is_answer {
             let trace = self.place.orders(&words, By::Voice, came);
+            if let Some(lesson) = Lesson::read(&words) {
+                lesson.begin(words, self.place.clone(), trace);
+                return Ok(());
+            }
             let wanted = Wanted {
                 pointer: about.pointer,
-                ..Wanted::new(words.clone(), Origin::User)
+                ..Wanted::new(wants.clone(), Origin::User)
             };
             match self.begin(wanted, trace).await {
                 Err(Refusal::Bad(why)) => {
                     crate::log(&format!("push to talk: {NOT_STARTED} {why}"));
-                    let text = Instant::read(&words, None, false, &self.place);
+                    let text = Instant::read(&wants, None, false, &self.place);
                     let told = text.map_or(NOT_STARTED.into(), |text| {
                         text.give_back(&self.place, NOT_STARTED.into())
                     });
