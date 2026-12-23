@@ -46,7 +46,11 @@ struct Asks(UnboundedSender<Asked>);
 impl Itself for Asks {
     fn open(&self, part: Part, in_front: bool, tell: Tell) {
         // When nobody is there any more `tell` is gone too, and that says it.
-        let _ = self.0.send(Asked { part, in_front, tell });
+        let _ = self.0.send(Asked::Open { part, in_front, tell });
+    }
+
+    fn cancel(&self, tell: Box<dyn FnOnce(bool) + Send>) {
+        let _ = self.0.send(Asked::Cancel(tell));
     }
 }
 
@@ -200,6 +204,26 @@ mod tests {
     use freefall_lines::itself;
 
     use super::*;
+
+    #[test]
+    fn what_the_hands_want_of_our_windows_goes_to_them() {
+        let (asks, mut asked) = unbounded_channel();
+        let asks = Asks(asks);
+        asks.open(Part::History, false, Box::new(|_| {}));
+        asks.cancel(Box::new(|_| {}));
+        let opens = |asked| {
+            matches!(
+                asked,
+                Asked::Open {
+                    part: Part::History,
+                    in_front: false,
+                    ..
+                }
+            )
+        };
+        assert!(asked.try_recv().is_ok_and(opens));
+        assert!(matches!(asked.try_recv(), Ok(Asked::Cancel(_))));
+    }
 
     #[test]
     fn the_app_does_not_end_before_the_eyes_have_closed() {

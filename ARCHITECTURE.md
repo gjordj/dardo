@@ -188,7 +188,7 @@ Safe:
 - "Cancel" stops everything, too, and then a line of its own says no to what the
   app in front asks. No model is told of that line. It posts an Escape only where
   a question surely takes every key: in a terminal that would stop what runs
-  there.
+  there. What a window of the app itself asks, the app takes away by itself.
 - Locking the computer, logging out and forcing an app to quit are never typed.
 - What the agent posts is marked, and nothing marked can answer its questions.
 

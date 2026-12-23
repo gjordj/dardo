@@ -536,6 +536,64 @@ async fn nothing_in_freefall_changes_unless_they_said_so_or_say_yes() {
     }
 }
 
+/// Its history asks whether to delete it all.
+#[tokio::test(flavor = "local")]
+async fn a_cancel_is_for_what_freefall_itself_asks_while_it_is_in_front() {
+    let us = std::process::id() as i32;
+    for (in_front, goes) in [(us, true), (EDITOR, false)] {
+        let settings = Settings {
+            only_app: None,
+            ..in_editor(Mode::Drive, MODEL)
+        };
+        let world = World::new(settings, "New note", []).await;
+        world.brings(us, "Freefall", "org.example.freefall", "AXWindow");
+        world.mac.workspace.asks();
+        world.mac.desk.bring_forward(in_front);
+        world.ask("cancel");
+        let view = world.ends().await;
+        assert_eq!(world.mac.workspace.is_asking(), !goes, "{:?}", view.orders);
+        assert_eq!(view.orders[0].ended, End::Done, "a stop is all they wanted");
+        assert_eq!(world.mac.sent.sent(), []);
+        assert!(world.model.requests().is_empty() && world.scene.borrow().read(Instant::now()).asks.is_none());
+    }
+}
+
+/// The word was for that alone, and what its history asks stays.
+#[tokio::test(flavor = "local")]
+async fn a_cancel_is_for_the_companion_while_that_asks_or_counts_down() {
+    let us = std::process::id() as i32;
+    for ask_first in [true, false] {
+        let settings = Settings {
+            ask_first,
+            only_app: None,
+            countdown: *Settings::COUNTDOWN.end(),
+            ..in_editor(Mode::Drive, MODEL)
+        };
+        let replies = ["click 40 20\ndone \"It is gone.\"\n"];
+        let world = World::new(settings, "Delete account", replies).await;
+        world.ask("I do not want this any more");
+        match ask_first {
+            true => world.is_asked().await,
+            false => world.is_told().await,
+        }
+        world.brings(us, "Freefall", "org.example.freefall", "AXWindow");
+        world.mac.workspace.asks();
+        world.ask("cancel");
+        world.ends().await;
+        world.ask("undo");
+        let view = world
+            .until(|view| view.orders.iter().any(|order| order.said == "undo"))
+            .await;
+        assert!(
+            view.orders.iter().all(|order| order.said != "cancel"),
+            "{:?}",
+            view.orders
+        );
+        assert!(world.mac.workspace.is_asking());
+        assert_eq!(world.clicks(), []);
+    }
+}
+
 /// The first one worked in the editor. Then the user goes on in a chat.
 #[tokio::test(flavor = "local")]
 async fn the_next_task_begins_in_the_app_in_front() {

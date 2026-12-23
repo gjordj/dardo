@@ -265,6 +265,26 @@ pub fn a_window_behind_takes_nothing_from_the_user(mtm: MainThreadMarker) {
     assert_eq!(stage.app.shown(), [Shown::History]);
 }
 
+pub fn what_a_window_asks_goes_away_when_they_cancel(mtm: MainThreadMarker) {
+    let mut stage = Stage::new(samples::used(), mtm);
+    stage.ask(Part::History, true);
+    assert!(!stage.cancel(), "it asks nothing");
+    stage.press("Delete all");
+    assert!(stage.has("Delete"));
+    assert!(stage.cancel());
+    assert!(stage.has("Delete all") && !stage.has("Delete"));
+
+    stage.ask(Part::Settings, true);
+    let ours = stage.mac.ours.borrow().clone();
+    stage.choose("Mute and unmute", "Other keys…");
+    assert!(stage.has("Cancel") && stage.mac.ours.borrow().is_empty());
+    assert!(stage.cancel());
+    assert_eq!(*stage.mac.ours.borrow(), ours, "the keys are what they were");
+    assert!(!stage.has("Cancel") && !stage.cancel(), "once");
+    let changes = |wish: &Wish| matches!(wish, Wish::Forget | Wish::Change(_));
+    assert!(!stage.wishes().iter().any(changes));
+}
+
 pub fn the_first_row_of_the_menu_opens_them_again(mtm: MainThreadMarker) {
     let stage = Stage::new(samples::blind(), mtm);
     stage.close();

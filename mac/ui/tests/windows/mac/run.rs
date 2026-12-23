@@ -103,7 +103,7 @@ pub fn as_a_child(words: &[String], mtm: MainThreadMarker) {
     if app == OPENS {
         let tell = Box::new(|number: Option<u32>| println!("it opens window {}", number.unwrap_or(0)));
         let (part, in_front) = (Part::Settings, true);
-        let _ = ask.send(Asked { part, in_front, tell });
+        let _ = ask.send(Asked::Open { part, in_front, tell });
     }
     let back = Arc::new(OnceLock::new());
     let is_back = back.clone();

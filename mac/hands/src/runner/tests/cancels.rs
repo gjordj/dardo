@@ -12,6 +12,8 @@ const EVENTS: usize = 2;
 const SOON: Duration = Duration::from_millis(80);
 /// Of what is open on the layer of the menus.
 const OPEN: Rect = Rect::new(120.0, 120.0, 200.0, 200.0);
+/// The window of Freefall itself.
+const HISTORY: u32 = 11;
 
 fn button(name: &str) -> Arc<FakeElement> {
     FakeElement::new("AXButton").titled(name).doing(&["AXPress"])
@@ -65,6 +67,13 @@ impl World {
 
     fn cancels(&mut self) -> Result<Done, &'static str> {
         self.cancel(true, &everywhere(Mode::Drive))
+    }
+
+    /// With a window that asks whether to delete its history.
+    fn is_freefall_in_front(&self) {
+        self.desk.open_app(own(), "Freefall", "org.example.freefall");
+        self.desk.open_window(HISTORY, own(), WINDOW);
+        self.mac.asks();
     }
 }
 
@@ -261,7 +270,7 @@ fn a_menu_goes_before_the_question_that_it_is_in() {
 #[test]
 fn only_what_the_app_in_front_asks_is_cancelled() {
     let mut world = world();
-    let [notes, chats, ours] = ["Cancel"; 3].map(button);
+    let [notes, chats] = ["Cancel"; 2].map(button);
     asks(&world, &sheet(slice::from_ref(&notes)));
     shows(&world, CHAT, &[window("Chat", &[])]);
     world.desk.bring_forward(CHAT);
@@ -269,14 +278,7 @@ fn only_what_the_app_in_front_asks_is_cancelled() {
     // The agent may act in Notes alone, and that is not in front.
     shows(&world, CHAT, &[sheet(slice::from_ref(&chats))]);
     assert_eq!(world.cancel(true, &only_notes(Mode::Drive)), Err("nothing_to_cancel"));
-    world.desk.open_app(own(), "Freefall", "org.example.freefall");
-    shows(&world, own(), &[sheet(slice::from_ref(&ours))]);
-    assert_eq!(
-        world.cancels(),
-        Err("nothing_to_cancel"),
-        "its own windows have their own keys"
-    );
-    assert!([&notes, &chats, &ours].iter().all(|no| no.done().is_empty()));
+    assert!([&notes, &chats].iter().all(|no| no.done().is_empty()));
 
     world.desk.bring_forward(NOTES);
     let question = sheet(slice::from_ref(&notes));
@@ -284,6 +286,73 @@ fn only_what_the_app_in_front_asks_is_cancelled() {
     goes_with(&notes, &question);
     assert!(world.cancel(true, &only_notes(Mode::Background)).is_ok());
     assert_eq!(notes.done(), ["AXPress"]);
+}
+
+/// It stands among all else in the window, and nothing there takes a press of
+/// ours. So the program takes it away.
+#[test]
+fn what_freefall_itself_asks_goes_while_it_is_in_front() {
+    for mode in [Mode::Drive, Mode::Background] {
+        let mut world = world();
+        world.is_freefall_in_front();
+        // The companion has something to show as well, with a button on it.
+        world.show_answer();
+        let went = Arc::new(OnceLock::new());
+        let goes = went.clone();
+        world.mac.then(move || {
+            goes.get_or_init(Instant::now);
+        });
+        let done = world.cancel(false, &everywhere(mode)).unwrap();
+        assert!(done.at >= *went.get().unwrap(), "no picture of before shows it");
+        assert!(!world.mac.is_asking(), "{mode:?}");
+        assert_eq!(world.cancel(true, &everywhere(mode)), Err("nothing_to_cancel"), "once");
+        assert!(world.sent.sent().is_empty(), "no mouse and no keys");
+    }
+}
+
+#[test]
+fn a_menu_of_freefall_itself_goes_first() {
+    let mut world = world();
+    world.is_freefall_in_front();
+    let menu = FakeElement::new("AXMenu").placed(OPEN);
+    shows(&world, own(), &[window("Settings", &[]), menu]);
+    world.desk.float_window(MENU, own(), OPEN);
+    world.later(EVENTS, SOON, |desk| desk.close_window(MENU));
+    assert!(world.cancels().is_ok());
+    assert_eq!(world.keys(), [("escape", To::Process(own()))]);
+    assert!(world.mac.is_asking());
+}
+
+#[test]
+fn what_freefall_itself_asks_stays_while_they_are_elsewhere() {
+    let mut world = world();
+    world.is_freefall_in_front();
+    for scope in [only_notes(Mode::Drive), everywhere(Mode::DryRun)] {
+        assert_eq!(world.cancel(true, &scope), Err("nothing_to_cancel"), "{scope:?}");
+    }
+    world.desk.bring_forward(NOTES);
+    let no = button("Cancel");
+    let question = sheet(slice::from_ref(&no));
+    asks(&world, &question);
+    goes_with(&no, &question);
+    assert!(world.cancels().is_ok(), "that of Notes");
+    assert!(world.mac.is_asking());
+}
+
+#[test]
+fn nobody_waits_long_for_freefall_itself() {
+    for (stops, code) in [(false, "nothing_to_cancel"), (true, "interrupted")] {
+        let mut world = world();
+        world.is_freefall_in_front();
+        world.mac.say_nothing();
+        let brake = world.brake.clone();
+        world.mac.then(move || {
+            if stops {
+                brake.pull();
+            }
+        });
+        assert_eq!(world.cancels(), Err(code));
+    }
 }
 
 #[test]

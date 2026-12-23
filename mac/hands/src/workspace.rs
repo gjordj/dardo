@@ -44,10 +44,14 @@ pub struct Opened {
 /// Who hears the number of a window, once it is open. `None`: it does not open.
 pub type Tell = Box<dyn FnOnce(Option<u32>) + Send>;
 
-/// The windows of Freefall itself. Only the program can open them.
+/// The windows of Freefall itself. Only the program can open them, and knows what
+/// they ask.
 pub trait Itself {
     /// `in_front`: the user has it before them then.
     fn open(&self, part: Part, in_front: bool, tell: Tell);
+    /// What they ask goes away, as if the user had pressed Cancel there. `tell`
+    /// hears whether one of them asked anything.
+    fn cancel(&self, tell: Box<dyn FnOnce(bool) + Send>);
 }
 
 pub trait Workspace {
@@ -60,6 +64,9 @@ pub trait Workspace {
     /// `front`: and brings it forward. What comes out of it is there when the
     /// Mac says so; `None` when it does not open.
     fn open(&self, what: &Opening, front: bool) -> Result<Receiver<Option<Opened>>, Refusal>;
+    /// What the windows of Freefall itself ask goes away. Whether they asked
+    /// anything comes out once it has gone.
+    fn cancel_ours(&self) -> Receiver<bool>;
     /// Whether the clipboard has the picture now.
     fn copy(&self, png: &[u8]) -> bool;
 }
@@ -169,6 +176,16 @@ impl Workspace for MacWorkspace {
         Ok(opened)
     }
 
+    fn cancel_ours(&self) -> Receiver<bool> {
+        let (told, asked) = mpsc::channel();
+        let tell = move |asked| {
+            // Nobody listens any more when it took too long.
+            let _ = told.send(asked);
+        };
+        self.itself.cancel(Box::new(tell));
+        asked
+    }
+
     fn copy(&self, png: &[u8]) -> bool {
         let data = NSData::with_bytes(png);
         if NSImage::initWithData(NSImage::alloc(), &data).is_none() {
@@ -197,7 +214,8 @@ mod tests {
 
     use super::*;
 
-    /// Opens every window as number 12, and notes which.
+    /// Opens every window as number 12, and notes which. One of them asks something
+    /// until any is open.
     #[derive(Clone, Default)]
     struct Windows(Arc<Mutex<Vec<(Part, bool)>>>);
 
@@ -205,6 +223,10 @@ mod tests {
         fn open(&self, part: Part, in_front: bool, tell: Tell) {
             self.0.lock().unwrap().push((part, in_front));
             tell(Some(12));
+        }
+
+        fn cancel(&self, tell: Box<dyn FnOnce(bool) + Send>) {
+            tell(self.0.lock().unwrap().is_empty());
         }
     }
 
@@ -214,6 +236,7 @@ mod tests {
         let pid = std::process::id() as i32;
         desk.open_app(pid, "Freefall", "org.example.freefall");
         let mac = MacWorkspace::new(desk, Box::new(windows.clone()));
+        assert!(mac.cancel_ours().try_recv().unwrap(), "what it asked has gone");
         let history = Opening::Place(Place::Itself(Part::History));
         for front in [true, false] {
             let opened = mac.open(&history, front).unwrap().try_recv().unwrap();
@@ -225,6 +248,7 @@ mod tests {
             };
             assert_eq!(opened, Some(expected));
         }
+        assert!(!mac.cancel_ours().try_recv().unwrap(), "it asked nothing");
         let asked = windows.0.lock().unwrap().clone();
         assert_eq!(asked, [(Part::History, true), (Part::History, false)]);
     }

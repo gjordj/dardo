@@ -2,10 +2,12 @@
 //! Escape is only for a question that is surely there: it stops what runs in a
 //! terminal.
 
+use std::process;
+use std::sync::mpsc::RecvTimeoutError;
 use std::time::{Duration, Instant};
 
 use freefall_protocol::{Mode, NotDone};
-use freefall_system::{Process, Unanswered};
+use freefall_system::{Handle, Process, Unanswered};
 
 use super::Runner;
 use super::menu::Menu;
@@ -31,7 +33,12 @@ struct Asked {
 impl Runner {
     /// `any`: also when there is something to write in it, which is lost then.
     pub(super) fn cancel(&mut self, any: bool, scope: &Scope, ticket: &Ticket) -> Result<Done, Refusal> {
-        let asked = self.asked(scope)?;
+        let app = self.app_in_front(scope).ok_or_else(nothing)?;
+        let menu = self.open_menu(app);
+        if menu.is_none() && app.pid == process::id() as i32 {
+            return self.cancel_ours(scope.mode, ticket);
+        }
+        let asked = self.asked(app, menu)?;
         if !any && asked.menu.is_none() && asked.question.may_hold_a_text() {
             return Err(Refusal::saying(NotDone::NothingToCancel, WRITTEN));
         }
@@ -56,11 +63,30 @@ impl Runner {
         }
     }
 
-    fn asked(&self, scope: &Scope) -> Result<Asked, Refusal> {
-        let nothing = || Refusal::new(NotDone::NothingToCancel);
-        let app = self.app_in_front(scope).ok_or_else(nothing)?;
+    /// What a window of Freefall asks stands among all else in it, and nothing there
+    /// takes a press of ours. Only the program can take it away, and it does so when
+    /// it is asked, so a dry run asks nothing.
+    fn cancel_ours(&self, mode: Mode, ticket: &Ticket) -> Result<Done, Refusal> {
+        if mode == Mode::DryRun {
+            return Err(nothing());
+        }
+        let at = Instant::now();
+        let asked = self.workspace.cancel_ours();
+        loop {
+            match asked.recv_timeout(LOOK) {
+                Ok(true) => return Ok(Done::since(Instant::now())),
+                Err(RecvTimeoutError::Timeout) if !ticket.holds() => {
+                    return Err(Refusal::new(NotDone::Interrupted).since(at));
+                }
+                Err(RecvTimeoutError::Timeout) if at.elapsed() < GOES_WITHIN => {}
+                _ => return Err(nothing()),
+            }
+        }
+    }
+
+    fn asked(&self, app: Process, menu: Option<(Menu, Handle)>) -> Result<Asked, Refusal> {
         // It lies over all else, and takes every key.
-        if let Some((menu, element)) = self.open_menu(app) {
+        if let Some((menu, element)) = menu {
             let question = Question { element, button: None };
             return Ok(Asked {
                 app,
@@ -79,13 +105,9 @@ impl Runner {
         }
     }
 
-    /// `None`: it is another than the only one to act in, or Freefall itself.
+    /// `None`: it is another than the only one to act in.
     fn app_in_front(&self, scope: &Scope) -> Option<Process> {
-        let front = self.desk.front()?.pid;
-        let app = self
-            .desk
-            .process(front)
-            .filter(|_| front != std::process::id() as i32)?;
+        let app = self.desk.process(self.desk.front()?.pid)?;
         let is_it = |only: &Target| self.process_of(only) == Some(app);
         scope.app.as_ref().is_none_or(is_it).then_some(app)
     }
@@ -119,4 +141,8 @@ impl Runner {
             _ => true,
         }
     }
+}
+
+fn nothing() -> Refusal {
+    Refusal::new(NotDone::NothingToCancel)
 }

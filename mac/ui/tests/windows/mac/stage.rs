@@ -199,9 +199,18 @@ impl Stage {
 
     /// The agent opens that one. What it hears.
     pub fn ask(&self, part: Part, in_front: bool) -> Option<u32> {
+        self.answers(|tell| Asked::Open { part, in_front, tell })
+    }
+
+    /// The agent cancels what they ask. Whether they asked anything.
+    pub fn cancel(&self) -> bool {
+        self.answers(Asked::Cancel)
+    }
+
+    fn answers<T: Send + 'static>(&self, asked: impl FnOnce(Box<dyn FnOnce(T) + Send>) -> Asked) -> T {
         let (told, heard) = mpsc::channel();
-        let tell = Box::new(move |number| told.send(number).expect("somebody waits"));
-        self.app.answer(Asked { part, in_front, tell });
+        let tell = Box::new(move |answer| told.send(answer).expect("somebody waits"));
+        self.app.answer(asked(tell));
         heard.try_recv().expect("it says something")
     }
 

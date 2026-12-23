@@ -74,6 +74,7 @@ const TESTS: &[Test] = tests! {
         the_first_steps_open_by_themselves_and_go
         the_agent_opens_a_window_and_hears_its_number
         a_window_behind_takes_nothing_from_the_user
+        what_a_window_asks_goes_away_when_they_cancel
         the_first_row_of_the_menu_opens_them_again
         the_app_hears_that_there_is_no_icon
         the_next_keys_are_the_new_shortcut

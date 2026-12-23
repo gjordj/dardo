@@ -1,8 +1,9 @@
 //! Hands that touch nothing and remember what they were told.
 
+use std::any::Any;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::mpsc::{Receiver, channel};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use freefall_lines::itself::Part;
@@ -88,6 +89,10 @@ impl Itself for NoWindows {
     fn open(&self, _: Part, _: bool, tell: Tell) {
         tell(None);
     }
+
+    fn cancel(&self, tell: Box<dyn FnOnce(bool) + Send>) {
+        tell(false);
+    }
 }
 
 /// Knows the places it was told. All its clones are the same one.
@@ -99,12 +104,14 @@ struct Inside {
     places: HashMap<String, Place>,
     browsers: Vec<PathBuf>,
     opener: Option<Opened>,
-    /// What happens on the desk when something opens.
+    /// What happens on the desk when something opens, or is cancelled.
     then: Option<Box<dyn FnMut() + Send>>,
     is_silent: bool,
     /// Whoever asked still waits for these.
-    unanswered: Vec<Sender<Option<Opened>>>,
+    unanswered: Vec<Box<dyn Any + Send>>,
     opened: Vec<(Opening, bool)>,
+    /// A window of Freefall itself asks the user something.
+    asks: bool,
     copied: Vec<Vec<u8>>,
 }
 
@@ -139,7 +146,7 @@ impl FakeWorkspace {
         self.inside().then = Some(Box::new(then));
     }
 
-    /// The Mac does not say whether anything opens.
+    /// Nobody hears whether anything opens, or is cancelled.
     pub fn say_nothing(&self) {
         self.inside().is_silent = true;
     }
@@ -147,6 +154,15 @@ impl FakeWorkspace {
     /// Since the last time somebody asked, and whether it came to the front.
     pub fn opened(&self) -> Vec<(Opening, bool)> {
         std::mem::take(&mut self.inside().opened)
+    }
+
+    /// A window of Freefall itself asks the user something, until it is cancelled.
+    pub fn asks(&self) {
+        self.inside().asks = true;
+    }
+
+    pub fn is_asking(&self) -> bool {
+        self.inside().asks
     }
 
     pub fn copied(&self) -> Vec<Vec<u8>> {
@@ -186,11 +202,25 @@ impl Workspace for FakeWorkspace {
         }
         let (told, opened) = channel();
         if inside.is_silent {
-            inside.unanswered.push(told);
+            inside.unanswered.push(Box::new(told));
         } else {
             let _ = told.send(inside.opener.clone());
         }
         Ok(opened)
+    }
+
+    fn cancel_ours(&self) -> Receiver<bool> {
+        let mut inside = self.inside();
+        if let Some(then) = &mut inside.then {
+            then();
+        }
+        let (told, asked) = channel();
+        if inside.is_silent {
+            inside.unanswered.push(Box::new(told));
+        } else {
+            let _ = told.send(std::mem::take(&mut inside.asks));
+        }
+        asked
     }
 
     fn copy(&self, png: &[u8]) -> bool {
