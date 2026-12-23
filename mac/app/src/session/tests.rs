@@ -796,19 +796,14 @@ async fn what_was_found_stays_here_when_something_was_hidden_meanwhile() {
 }
 
 #[tokio::test(flavor = "local")]
-async fn the_name_of_another_app_stays_out_of_the_pictures() {
-    for (sees_itself, expected) in [(false, "Blocked by Chat"), (true, "Blocked by another app")] {
-        let mut world = World::new(|settings| {
-            settings.sees_itself = sees_itself;
-            settings.only_app = Some("Editor".into());
-        });
-        world.desk.open_window(2, CHAT, SCREEN);
-        world.seen().await;
-        world.line("c_1", "click 10 10");
-        let why = world.result().await.error.unwrap();
-        assert!(!why.contains("Chat"), "{why}");
-        assert_eq!(told!(world, Told::Blocked(note) => note), expected);
-    }
+async fn only_the_user_hears_the_name_of_another_app() {
+    let mut world = World::new(|settings| settings.only_app = Some("Editor".into()));
+    world.desk.open_window(2, CHAT, SCREEN);
+    world.seen().await;
+    world.line("c_1", "click 10 10");
+    let why = world.result().await.error.unwrap();
+    assert!(!why.contains("Chat"), "{why}");
+    assert_eq!(told!(world, Told::Blocked(note) => note), "Blocked by Chat");
 }
 
 /// Before it begins with that, while a model reads the rest of a request.

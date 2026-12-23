@@ -117,12 +117,7 @@ impl Worker {
         self.answer(line, &done);
         self.last.replace(Some(line.cmd_id.clone()));
         if let Err(Refusal { note: Some(note), .. }) = &done {
-            // The model would read the name of another app in the picture.
-            let note = match self.plan.sees_itself {
-                true => "Blocked by another app",
-                false => note,
-            };
-            self.tell(Told::Blocked(note.into()));
+            self.tell(Told::Blocked(note.clone()));
         }
         if done.is_ok() && !types {
             self.tell(Told::Ran(line.line.clone()));

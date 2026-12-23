@@ -57,7 +57,7 @@ pub struct Choices {
     pub speaks: bool,
     /// The pictures that the model gets have the drawings.
     pub drawings_seen: bool,
-    /// They have the companion too.
+    /// Whoever records the screen has the companion too. Those pictures never do.
     pub companion_seen: bool,
 }
 
