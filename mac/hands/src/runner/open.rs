@@ -76,7 +76,8 @@ impl Runner {
     }
 
     /// Waits until the app can be used: it has a window, that one if there is a
-    /// `window`, shows the page and, where it comes to the front, has the keys.
+    /// `window`, shows the page and, where it comes to the front, has the keys,
+    /// with no other of its windows over that one.
     /// The last moment it could not, so no older picture shows it. `None`: it
     /// always could, or it does not get that far.
     fn shows_up(
@@ -92,7 +93,7 @@ impl Runner {
         let mut not_yet = None;
         loop {
             let now = Instant::now();
-            let is_there = (!in_front || self.is_front(app)) && self.has_window(app, window);
+            let is_there = (!in_front || self.is_front(app)) && self.has_window(app, window, in_front);
             if is_there && page.is_none_or(|page| self.shows(app.pid, page)) {
                 return not_yet;
             }
@@ -103,10 +104,14 @@ impl Runner {
         }
     }
 
-    fn has_window(&self, app: Process, wanted: Option<u32>) -> bool {
-        let is_it = |window: &Window| wanted.map_or(window.is_ordinary(), |wanted| window.id == wanted);
-        let mut windows = self.desk.windows().into_iter();
-        windows.any(|window| window.pid == app.pid && is_it(&window))
+    fn has_window(&self, app: Process, wanted: Option<u32>, on_top: bool) -> bool {
+        let to_work_in = |window: &Window| window.pid == app.pid && !window.is_overlay() && !window.is_icon();
+        let mut windows = self.desk.windows().into_iter().filter(to_work_in);
+        match wanted {
+            Some(wanted) if on_top => windows.next().is_some_and(|window| window.id == wanted),
+            Some(wanted) => windows.any(|window| window.id == wanted),
+            None => windows.any(|window| window.is_ordinary()),
+        }
     }
 
     /// The settings call their window as the page in it.

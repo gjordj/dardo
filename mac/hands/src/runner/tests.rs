@@ -2112,6 +2112,24 @@ fn a_window_of_freefall_has_opened_when_that_one_is_there() {
 }
 
 #[test]
+fn a_window_of_freefall_is_in_front_when_no_other_of_it_lies_over_it() {
+    const HISTORY: u32 = 12;
+    let mut world = world();
+    world.desk.open_window(HISTORY, own(), WINDOW);
+    world.history_opens_in(HISTORY);
+    assert!(world.open("Freefall history", &everywhere(Mode::Background)).is_ok());
+    world.desk.bring_forward(own());
+    let start = Instant::now();
+    let comes = later(&world, |desk| {
+        desk.close_window(HISTORY);
+        desk.open_window(HISTORY, own(), WINDOW);
+    });
+    let done = world.open("Freefall history", &everywhere(Mode::Drive)).unwrap();
+    assert_eq!(world.desk.windows()[0].id, HISTORY, "the next click is for it");
+    assert!(done.at > start && done.at < comes.join().unwrap());
+}
+
+#[test]
 fn a_window_of_freefall_that_does_not_open_is_no_success() {
     let mut world = world();
     world.freefall_runs();
