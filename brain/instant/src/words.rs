@@ -1,11 +1,11 @@
 //! Taking a request apart, word by word.
 
+use freefall_lines::itself::NAME;
 use freefall_text::text::{is_space, lower, lstrip, rstrip, strip};
 use freefall_text::unicode::{is_letter, without_marks};
 
 use crate::pattern::fits;
 
-const NAME: &str = "freefall";
 /// What comes before a request.
 const BEFORE: [&[&str]; 18] = [
     &["please"],

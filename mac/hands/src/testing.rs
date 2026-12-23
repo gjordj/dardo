@@ -5,13 +5,14 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard};
 
+use freefall_lines::itself::Part;
 use freefall_lines::keys::Key;
 
 use crate::order::Refusal;
 use crate::places::Place;
 use crate::plan::{Event, Input, To};
 use crate::poster::Poster;
-use crate::workspace::{Opened, Opening, Workspace};
+use crate::workspace::{Itself, Opened, Opening, Tell, Workspace};
 
 /// What went out. All its clones are the same one.
 #[derive(Clone, Default)]
@@ -80,6 +81,15 @@ impl Poster for FakePoster {
     }
 }
 
+/// A program without a window of its own.
+pub struct NoWindows;
+
+impl Itself for NoWindows {
+    fn open(&self, _: Part, _: bool, tell: Tell) {
+        tell(None);
+    }
+}
+
 /// Knows the places it was told. All its clones are the same one.
 #[derive(Clone, Default)]
 pub struct FakeWorkspace(Arc<Mutex<Inside>>);
@@ -117,6 +127,7 @@ impl FakeWorkspace {
             pid,
             name: name.into(),
             in_dock: true,
+            window: None,
         });
     }
 

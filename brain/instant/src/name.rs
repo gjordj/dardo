@@ -1,7 +1,8 @@
-//! The name of an app, a folder or a page of the settings, in what follows
-//! "open".
+//! The name of an app, a folder, a page of the settings or a window of
+//! Freefall itself, in what follows "open".
 
 use freefall_lines::folders::folder_of;
+use freefall_lines::itself::part_of;
 use freefall_lines::settings::page_of;
 use freefall_text::text::{len, lower, split};
 use freefall_text::unicode::without_marks;
@@ -44,6 +45,9 @@ const NOT_WITH_AN_ARTICLE: [&str; 2] = ["mail", "calendar"];
 pub fn name_to_open(said: &str, overheard: bool) -> Option<String> {
     let whole = without_first(said, &["the", "my", "el", "la", "los", "las", "mi", "mis"]);
     let has_article = whole != said;
+    if part_of(whole).is_some() {
+        return Some(whole.to_owned());
+    }
     let name = without_kind(whole, has_article);
     let says_what = name != whole || page_of(name).is_some();
 

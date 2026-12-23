@@ -28,6 +28,7 @@ mod scroll {
     use std::sync::Arc;
     use std::time::{Duration, Instant};
 
+    use freefall_hands::testing::NoWindows;
     use freefall_hands::{Action, Brake, Done, Layout, MacWorkspace, Order, Quartz, Refusal, Runner, Scope, Target};
     use freefall_lines::Reach;
     use freefall_protocol::Mode;
@@ -124,7 +125,7 @@ mod scroll {
             let browser = quiet.spawn().unwrap();
             let (layout, _following) = Layout::follow(MainThreadMarker::new().unwrap());
             let quartz = Quartz::new(desk.clone(), layout);
-            let workspace = MacWorkspace::new(desk.clone());
+            let workspace = MacWorkspace::new(desk.clone(), Box::new(NoWindows));
             let mut page = Page {
                 runner: Runner::new(
                     desk.clone(),

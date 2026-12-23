@@ -25,6 +25,7 @@ mod hands {
     use std::sync::Arc;
     use std::time::Instant;
 
+    use freefall_hands::testing::NoWindows;
     use freefall_hands::{
         Action, Brake, Done, Layout, MacWorkspace, Order, Quartz, Refusal, Runner, Scope, Takeover, Tap, Target,
     };
@@ -59,7 +60,7 @@ mod hands {
             desk.clone(),
             OwnWindows::default(),
             Box::new(Quartz::new(desk.clone(), layout)),
-            Box::new(MacWorkspace::new(desk.clone())),
+            Box::new(MacWorkspace::new(desk.clone(), Box::new(NoWindows))),
         );
         let mut world = World {
             app: desk.elements(window.pid()),

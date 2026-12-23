@@ -44,6 +44,10 @@ pub trait Host {
     fn status_item(&self) -> Option<Retained<NSStatusItem>>;
     /// The user sees it now, and it has the keyboard.
     fn front(&self, window: &NSWindow);
+    /// It is there, behind what the user has in front.
+    fn behind(&self, window: &NSWindow);
+    /// The one that all of macOS knows it by, once it is there.
+    fn number(&self, window: &NSWindow) -> Option<u32>;
     fn quit(&self);
 
     /// The programs that change what macOS allows us.

@@ -484,6 +484,8 @@ async fn a_page_of_the_settings_opens_without_asking() {
         ("open \"Login Items settings\"", None, Action::Allow),
         ("open \"Ajustes de Touch ID y contraseña\"", None, Action::Allow),
         ("open \"Transfer or Reset settings\"", None, Action::Allow),
+        ("open \"Freefall history\"", None, Action::Allow),
+        ("open \"Freefall\"", None, Action::Allow),
         ("open \"Delete files\"", None, Action::Confirm),
     ];
     offline("Task: turn it off", &lines).await;

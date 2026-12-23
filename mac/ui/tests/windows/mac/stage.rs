@@ -3,8 +3,11 @@
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::mpsc;
 
 use freefall_app::{Shortcut, View, Wish};
+use freefall_lines::itself::Part;
+use freefall_ui::Asked;
 use freefall_ui::testing::host::*;
 use freefall_ui::testing::{App, samples};
 use freefall_voice::Input;
@@ -25,6 +28,8 @@ pub struct Mac {
     pub display: Display,
     /// The windows that came to the front, the last one last.
     pub front: RefCell<Vec<Retained<NSWindow>>>,
+    /// Those that opened behind it.
+    pub behind: RefCell<Vec<Retained<NSWindow>>>,
     /// The shortcuts that are ours, and whom to tell of them.
     pub ours: RefCell<Vec<(Key, Shortcut)>>,
     pub told: RefCell<Option<Told>>,
@@ -50,6 +55,7 @@ impl Default for Mac {
                 notch: None,
             },
             front: RefCell::default(),
+            behind: RefCell::default(),
             ours: RefCell::default(),
             told: RefCell::default(),
             taken: vec![],
@@ -127,6 +133,23 @@ impl Host for Mac {
         self.front.borrow_mut().push(window.into());
     }
 
+    fn behind(&self, window: &NSWindow) {
+        self.behind.borrow_mut().push(window.into());
+    }
+
+    /// In the order in which each came first, from 1.
+    fn number(&self, window: &NSWindow) -> Option<u32> {
+        let (front, behind) = (self.front.borrow(), self.behind.borrow());
+        let mut there: Vec<&NSWindow> = vec![];
+        for one in front.iter().chain(&*behind) {
+            if !there.contains(&&**one) {
+                there.push(one);
+            }
+        }
+        let place = there.iter().position(|one| *one == window)?;
+        u32::try_from(place + 1).ok()
+    }
+
     fn quit(&self) {
         self.has_quit.set(true);
     }
@@ -172,6 +195,14 @@ impl Stage {
     pub fn hot_key(&self, key: Key) {
         let told = self.mac.told.borrow().clone().expect("somebody wants to know");
         told(key, true);
+    }
+
+    /// The agent opens that one. What it hears.
+    pub fn ask(&self, part: Part, in_front: bool) -> Option<u32> {
+        let (told, heard) = mpsc::channel();
+        let tell = Box::new(move |number| told.send(number).expect("somebody waits"));
+        self.app.answer(Asked { part, in_front, tell });
+        heard.try_recv().expect("it says something")
     }
 
     pub fn window(&self) -> Retained<NSWindow> {

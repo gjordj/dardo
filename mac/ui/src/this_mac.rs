@@ -123,6 +123,15 @@ impl Host for ThisMac {
         window.makeKeyAndOrderFront(None);
     }
 
+    fn behind(&self, window: &NSWindow) {
+        window.orderFront(None);
+    }
+
+    fn number(&self, window: &NSWindow) -> Option<u32> {
+        let number = u32::try_from(window.windowNumber()).ok();
+        number.filter(|number| *number > 0)
+    }
+
     fn quit(&self) {
         self.app().terminate(None);
     }

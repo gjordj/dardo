@@ -155,7 +155,8 @@ On the Mac there are more:
 - **Sound**: Core Audio's own threads only pass sound through a ring.
 
 The engine publishes what there is to see as a value and the main thread paints
-it. What the user does goes back as a value. Neither calls the other.
+it. What the user does goes back as a value. Neither calls the other. The hands
+ask for a window of the app in the same way, and hear its number once it is there.
 
 ## What every program keeps
 

@@ -52,6 +52,7 @@ objc2-foundation.workspace = true
 
 [target.'cfg(target_os = "macos")'.dev-dependencies]
 dispatch2.workspace = true
+freefall-hands = { path = ".", features = ["testing"] }
 freefall-lines = { workspace = true, features = ["testing"] }
 freefall-system = { workspace = true, features = ["testing"] }
 tempfile.workspace = true

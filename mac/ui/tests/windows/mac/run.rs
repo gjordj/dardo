@@ -11,6 +11,8 @@ use std::time::{Duration, Instant};
 
 use block2::RcBlock;
 use freefall_app::View;
+use freefall_lines::itself::Part;
+use freefall_ui::Asked;
 use freefall_ui::testing::run_on;
 use objc2::MainThreadMarker;
 use objc2_app_kit::{NSApplication, NSRunningApplication};
@@ -23,6 +25,8 @@ const CHILD: &str = "--child";
 const SLOW: &str = "slow";
 const STUCK: &str = "stuck";
 const GONE: &str = "gone";
+/// The agent opens one of its windows.
+const OPENS: &str = "opens";
 /// Another program quits these. Where the second one runs, that is a page of
 /// System Settings.
 const ASKED: &str = "asked";
@@ -40,6 +44,10 @@ pub fn the_program_does_not_wait_forever_for_the_app(_: MainThreadMarker) {
 
 pub fn the_program_ends_with_the_app(_: MainThreadMarker) {
     assert_eq!(run(GONE).0, "the end\n");
+}
+
+pub fn the_agent_opens_a_window_while_the_program_runs(_: MainThreadMarker) {
+    assert_eq!(run(OPENS).0, "it opens window 1\neverything is back\nthe end\n");
 }
 
 pub fn the_app_opens_again_when_system_settings_quits_it(_: MainThreadMarker) {
@@ -91,6 +99,12 @@ pub fn as_a_child(words: &[String], mtm: MainThreadMarker) {
     let is_asked = app == ASKED || app == ALLOWED;
     let (tell, view) = watch::channel(View::default());
     let (wishes, mut wished) = mpsc::unbounded_channel();
+    let (ask, asked) = mpsc::unbounded_channel();
+    if app == OPENS {
+        let tell = Box::new(|number: Option<u32>| println!("it opens window {}", number.unwrap_or(0)));
+        let (part, in_front) = (Part::Settings, true);
+        let _ = ask.send(Asked { part, in_front, tell });
+    }
     let back = Arc::new(OnceLock::new());
     let is_back = back.clone();
     let stuck = RcBlock::new(|_| process::exit(1));
@@ -127,6 +141,6 @@ pub fn as_a_child(words: &[String], mtm: MainThreadMarker) {
             .is_some_and(|back: &Instant| back.elapsed() > Duration::from_secs(2));
         println!("{}", if is_late { "the end, too late" } else { "the end" });
     };
-    run_on(mac, view, wishes, last, mtm);
+    run_on(mac, view, wishes, asked, last, mtm);
     unreachable!("AppKit ends the program");
 }

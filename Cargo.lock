@@ -828,6 +828,7 @@ version = "0.0.0"
 dependencies = [
  "block2",
  "dispatch2",
+ "freefall-hands",
  "freefall-lines",
  "freefall-protocol",
  "freefall-system",
@@ -939,6 +940,7 @@ dependencies = [
  "freefall-hands",
  "freefall-http",
  "freefall-kernel",
+ "freefall-lines",
  "freefall-models",
  "freefall-picture",
  "freefall-protocol",
@@ -1138,6 +1140,7 @@ dependencies = [
  "freefall-app",
  "freefall-data",
  "freefall-kernel",
+ "freefall-lines",
  "freefall-protocol",
  "freefall-stage",
  "freefall-system",

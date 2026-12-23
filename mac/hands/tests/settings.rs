@@ -18,6 +18,7 @@ mod settings {
     use std::sync::Arc;
     use std::time::{Duration, Instant};
 
+    use freefall_hands::testing::NoWindows;
     use freefall_hands::{Brake, Layout, MacWorkspace, Order, Quartz, Runner, Scope};
     use freefall_protocol::Mode;
     use freefall_system::{Desk, Mac, OwnWindows};
@@ -46,7 +47,7 @@ mod settings {
             desk.clone(),
             OwnWindows::default(),
             Box::new(Quartz::new(desk.clone(), layout)),
-            Box::new(MacWorkspace::new(desk.clone())),
+            Box::new(MacWorkspace::new(desk.clone(), Box::new(NoWindows))),
         );
         let in_front = desk.front();
         let scope = Scope {

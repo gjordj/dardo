@@ -9,13 +9,17 @@ use std::thread::{self, JoinHandle};
 
 use freefall_app::{Guard, Running};
 use freefall_eyes::{Eyes, Options, Seen, Sight};
-use freefall_hands::{Hands, Layout, MacWorkspace, Quartz, Runner, Takeover, Tap, Tolerance, names_open_now};
+use freefall_hands::{
+    Hands, Itself, Layout, MacWorkspace, Quartz, Runner, Takeover, Tap, Tell, Tolerance, names_open_now,
+};
 use freefall_kernel::config::Words;
+use freefall_lines::itself::Part;
 use freefall_system::{Desk, Internet, OwnWindows};
+use freefall_ui::Asked;
 use freefall_voice::{Access, Permission};
 use objc2_app_kit::{NSPasteboard, NSPasteboardTypeString};
 use objc2_foundation::NSString;
-use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
+use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
 pub struct Mac {
     desk: Arc<dyn Desk>,
@@ -26,13 +30,24 @@ pub struct Mac {
     leaving: Leaving,
 }
 
-pub fn hands(layout: Layout, own: OwnWindows) -> io::Result<Hands> {
+/// `asks`: where our own windows open.
+pub fn hands(layout: Layout, own: OwnWindows, asks: UnboundedSender<Asked>) -> io::Result<Hands> {
     Hands::start(move || {
         let desk = desk();
         let poster = Quartz::new(desk.clone(), layout);
-        let workspace = MacWorkspace::new(desk.clone());
+        let workspace = MacWorkspace::new(desk.clone(), Box::new(Asks(asks)));
         Runner::new(desk, own, Box::new(poster), Box::new(workspace))
     })
+}
+
+/// The windows are on the main thread, and the hands on theirs.
+struct Asks(UnboundedSender<Asked>);
+
+impl Itself for Asks {
+    fn open(&self, part: Part, in_front: bool, tell: Tell) {
+        // When nobody is there any more `tell` is gone too, and that says it.
+        let _ = self.0.send(Asked { part, in_front, tell });
+    }
 }
 
 fn desk() -> Arc<dyn Desk> {

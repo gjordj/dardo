@@ -14,6 +14,7 @@ testing = ["freefall-stage/testing"]
 freefall-app.workspace = true
 freefall-data.workspace = true
 freefall-kernel.workspace = true
+freefall-lines.workspace = true
 freefall-protocol.workspace = true
 freefall-stage.workspace = true
 freefall-system.workspace = true

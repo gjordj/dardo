@@ -102,6 +102,9 @@ fn an_app_is_gone_to_by_its_name() {
             ),
             // Only a part of what is open is called so.
             ("open \"Notes\"", &["Vete a Notes.", "Go to Notes."]),
+            // It knows its own windows without being told.
+            ("open \"ajustes de Freefall\"", &["Ve a los ajustes de Freefall."]),
+            ("open \"Freefall's history\"", &["Go to Freefall's history."]),
         ],
     );
     // All of a tab is, and that may be the one they have in front.

@@ -9,6 +9,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 use std::time::Duration;
 
+use freefall_lines::itself::Part;
 use freefall_lines::keys::Key;
 use freefall_lines::{Button, Deed, Reach, Tab};
 use freefall_system::testing::{FakeDesk, FakeElement};
@@ -1942,7 +1943,12 @@ fn an_app_that_starts_has_longer_to_show_one() {
         let name = String::from("Player");
         let pid = NEW;
         world.mac.knows("player", Place::App("/Applications/Player.app".into()));
-        world.mac.opens(Opened { pid, name, in_dock });
+        world.mac.opens(Opened {
+            pid,
+            name,
+            in_dock,
+            window: None,
+        });
         let desk = world.desk.clone();
         world
             .mac
@@ -2053,6 +2059,94 @@ fn a_page_opens_in_the_settings_and_in_no_other_app() {
     let mut only_settings = only_notes(Mode::Drive);
     only_settings.app.as_mut().unwrap().name = "System Settings".into();
     assert!(world.open("Sound settings", &only_settings).is_ok());
+}
+
+impl World {
+    /// Freefall runs, with its settings behind the others, and knows its history.
+    fn freefall_runs(&self) {
+        self.desk.open_app(own(), "Freefall", "org.example.freefall");
+        self.desk.open_window(11, own(), WINDOW);
+        self.desk.bring_forward(NOTES);
+        self.mac.knows("freefall history", Place::Itself(Part::History));
+    }
+
+    /// Its history opens in this window.
+    fn history_opens_in(&self, window: u32) {
+        self.freefall_runs();
+        self.mac.opens(Opened {
+            pid: own(),
+            name: "Freefall".into(),
+            in_dock: false,
+            window: Some(window),
+        });
+    }
+}
+
+#[test]
+fn a_window_of_freefall_has_opened_when_that_one_is_there() {
+    const HISTORY: u32 = 12;
+    for mode in [Mode::Drive, Mode::Background] {
+        let mut world = world();
+        let is_drive = mode == Mode::Drive;
+        world.history_opens_in(HISTORY);
+        let start = Instant::now();
+        let comes = later(&world, move |desk| {
+            // Its menu is on a layer of its own.
+            desk.float_window(HISTORY, own(), WINDOW);
+            if is_drive {
+                desk.bring_forward(own());
+            }
+        });
+        let done = world.open("Freefall history", &everywhere(mode)).unwrap();
+        assert!(world.desk.windows().iter().any(|window| window.id == HISTORY));
+        assert!(done.at > start, "a picture from before does not show it");
+        assert!(done.at < comes.join().unwrap(), "one from after does");
+        assert_eq!(done.opened.as_deref(), is_drive.then_some("Freefall"));
+        let opened = Opening::Place(Place::Itself(Part::History));
+        assert_eq!(world.mac.opened(), [(opened, is_drive)]);
+    }
+}
+
+#[test]
+fn a_window_of_freefall_that_does_not_open_is_no_success() {
+    let mut world = world();
+    world.freefall_runs();
+    for mode in [Mode::Drive, Mode::Background] {
+        assert_eq!(world.open("Freefall history", &everywhere(mode)), Err("open_failed"));
+    }
+}
+
+#[test]
+fn freefall_opens_nothing_of_its_own_where_only_one_app_may_be_used() {
+    let mut world = world();
+    world.freefall_runs();
+    assert_eq!(
+        world.open("Freefall history", &only_notes(Mode::Drive)),
+        Err("off_target_app")
+    );
+    assert!(world.mac.opened().is_empty());
+}
+
+#[test]
+fn what_a_name_opens_is_known_before_it_opens() {
+    let world = world();
+    world.chat_opens();
+    world.freefall_runs();
+    world
+        .mac
+        .knows("downloads", Place::Folder("/Users/me/Downloads".into()));
+    for (name, finds) in [
+        ("Chat", Some("Chat")),
+        ("Freefall history", Some("Freefall history")),
+        ("downloads", None),
+        ("nothing", None),
+    ] {
+        let found = world.runner.finds(name, &everywhere(Mode::Drive));
+        assert_eq!(found.as_deref(), finds, "{name}");
+    }
+    let found = world.runner.finds("Freefall history", &only_notes(Mode::Drive));
+    assert_eq!(found, None, "it would not open there");
+    assert!(world.mac.opened().is_empty());
 }
 
 /// While the Mac starts it, and while it has no window yet.

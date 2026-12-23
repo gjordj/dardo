@@ -5,7 +5,7 @@ use crate::kind::named;
 
 /// The word for them in English, Spanish, French, German, Italian and
 /// Portuguese. Everything here is in small letters without accents.
-const SETTINGS: [&str; 10] = [
+pub(crate) const SETTINGS: [&str; 10] = [
     "settings",
     "preferences",
     "ajustes",

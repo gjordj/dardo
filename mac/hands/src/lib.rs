@@ -48,4 +48,4 @@ pub use tap::{Takeover, Tap};
 pub use twice::Twice;
 pub use unread::Sent;
 pub use worker::{Hands, Work};
-pub use workspace::{MacWorkspace, Opened, Opening, Workspace};
+pub use workspace::{Itself, MacWorkspace, Opened, Opening, Tell, Workspace};

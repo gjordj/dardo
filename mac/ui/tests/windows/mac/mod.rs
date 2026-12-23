@@ -72,6 +72,8 @@ const TESTS: &[Test] = tests! {
         what_takes_a_moment_comes_later
         permissions_are_looked_at_for_as_long_as_they_show
         the_first_steps_open_by_themselves_and_go
+        the_agent_opens_a_window_and_hears_its_number
+        a_window_behind_takes_nothing_from_the_user
         the_first_row_of_the_menu_opens_them_again
         the_app_hears_that_there_is_no_icon
         the_next_keys_are_the_new_shortcut
@@ -89,6 +91,7 @@ const TESTS: &[Test] = tests! {
         the_program_ends_once_the_app_has_put_everything_back
         the_program_does_not_wait_forever_for_the_app
         the_program_ends_with_the_app
+        the_agent_opens_a_window_while_the_program_runs
         the_app_opens_again_when_system_settings_quits_it;
 };
 

@@ -5,6 +5,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver};
 
 use block2::RcBlock;
+use freefall_lines::itself::Part;
 use freefall_protocol::NotDone;
 use freefall_system::Desk;
 use objc2::AnyThread;
@@ -35,6 +36,18 @@ pub struct Opened {
     pub name: String,
     /// It has a place in the Dock.
     pub in_dock: bool,
+    /// The number of the window, of Freefall itself: another one of it may be
+    /// there already.
+    pub window: Option<u32>,
+}
+
+/// Who hears the number of a window, once it is open. `None`: it does not open.
+pub type Tell = Box<dyn FnOnce(Option<u32>) + Send>;
+
+/// The windows of Freefall itself. Only the program can open them.
+pub trait Itself {
+    /// `in_front`: the user has it before them then.
+    fn open(&self, part: Part, in_front: bool, tell: Tell);
 }
 
 pub trait Workspace {
@@ -54,14 +67,36 @@ pub trait Workspace {
 pub struct MacWorkspace {
     places: Places,
     desk: Arc<dyn Desk>,
+    itself: Box<dyn Itself>,
 }
 
 impl MacWorkspace {
-    pub fn new(desk: Arc<dyn Desk>) -> MacWorkspace {
+    pub fn new(desk: Arc<dyn Desk>, itself: Box<dyn Itself>) -> MacWorkspace {
         MacWorkspace {
             places: Places::of_this_mac(),
             desk,
+            itself,
         }
+    }
+
+    fn open_itself(&self, part: Part, in_front: bool) -> Receiver<Option<Opened>> {
+        let (told, opened) = mpsc::channel();
+        let pid = std::process::id() as i32;
+        // As it is called while it is in front.
+        let name = self.desk.apps().into_iter().find(|app| app.pid == pid);
+        let name = name.map(|app| app.name).unwrap_or_default();
+        let tell = move |window: Option<u32>| {
+            let opened = window.map(|window| Opened {
+                pid,
+                name,
+                in_dock: false,
+                window: Some(window),
+            });
+            // Nobody listens any more when it took too long.
+            let _ = told.send(opened);
+        };
+        self.itself.open(part, in_front, Box::new(tell));
+        opened
     }
 }
 
@@ -99,6 +134,7 @@ impl Workspace for MacWorkspace {
                 pid: app.processIdentifier(),
                 name: app.localizedName().map(|name| name.to_string()).unwrap_or_default(),
                 in_dock: app.activationPolicy() == NSApplicationActivationPolicy::Regular,
+                window: None,
             });
             // Nobody listens any more when it took too long.
             let _ = told.send(opened);
@@ -121,6 +157,7 @@ impl Workspace for MacWorkspace {
                 let settings = file(Path::new(places::SETTINGS)).ok_or_else(failed)?;
                 with(link(&page.link()).ok_or_else(failed)?, &settings);
             }
+            Opening::Place(Place::Itself(part)) => return Ok(self.open_itself(*part, front)),
             Opening::Link { url, with: app } => {
                 let url = link(url).ok_or_else(|| Refusal::new(NotDone::OpenInvalidUrl))?;
                 match app {
@@ -150,4 +187,45 @@ fn file(path: &Path) -> Option<Retained<NSURL>> {
 
 fn link(url: &str) -> Option<Retained<NSURL>> {
     NSURL::URLWithString(&NSString::from_str(url))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Mutex;
+
+    use freefall_system::testing::FakeDesk;
+
+    use super::*;
+
+    /// Opens every window as number 12, and notes which.
+    #[derive(Clone, Default)]
+    struct Windows(Arc<Mutex<Vec<(Part, bool)>>>);
+
+    impl Itself for Windows {
+        fn open(&self, part: Part, in_front: bool, tell: Tell) {
+            self.0.lock().unwrap().push((part, in_front));
+            tell(Some(12));
+        }
+    }
+
+    #[test]
+    fn a_window_of_freefall_opens_in_freefall() {
+        let (desk, windows) = (Arc::new(FakeDesk::new()), Windows::default());
+        let pid = std::process::id() as i32;
+        desk.open_app(pid, "Freefall", "org.example.freefall");
+        let mac = MacWorkspace::new(desk, Box::new(windows.clone()));
+        let history = Opening::Place(Place::Itself(Part::History));
+        for front in [true, false] {
+            let opened = mac.open(&history, front).unwrap().try_recv().unwrap();
+            let expected = Opened {
+                pid,
+                name: "Freefall".into(),
+                in_dock: false,
+                window: Some(12),
+            };
+            assert_eq!(opened, Some(expected));
+        }
+        let asked = windows.0.lock().unwrap().clone();
+        assert_eq!(asked, [(Part::History, true), (Part::History, false)]);
+    }
 }

@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use freefall_app::{Settings, Shortcut, View, Wish};
+use freefall_lines::itself::Part;
 use freefall_ui::testing::host::*;
 use freefall_ui::testing::{Shown, samples};
 use objc2::MainThreadMarker;
@@ -226,11 +227,42 @@ pub fn the_first_steps_open_by_themselves_and_go(mtm: MainThreadMarker) {
     assert_eq!(stage.app.shown(), [Shown::FirstSteps]);
     stage.app.hear(samples::ready());
     assert_eq!(stage.app.shown(), [], "they are done");
-    stage.app.open_again();
-    assert_eq!(stage.app.shown(), [Shown::Box]);
-    let opened = stage.mac.front.borrow().len();
-    stage.app.open_again();
-    assert_eq!(stage.mac.front.borrow().len(), opened, "it is there already");
+    for _ in 0..2 {
+        stage.app.open_again();
+        assert_eq!(stage.app.shown(), [Shown::Settings]);
+    }
+}
+
+pub fn the_agent_opens_a_window_and_hears_its_number(mtm: MainThreadMarker) {
+    let mut stage = Stage::new(samples::used(), mtm);
+    let parts = [
+        (Part::Settings, Shown::Settings),
+        (Part::History, Shown::History),
+        (Part::MyWords, Shown::MyWords),
+        (Part::Menu, Shown::Box),
+        // It is there already.
+        (Part::Settings, Shown::Settings),
+    ];
+    for (part, shown) in parts {
+        let number = stage.ask(part, true);
+        assert!(stage.app.shown().contains(&shown), "{part:?}");
+        assert_eq!(number, stage.mac.number(&stage.window()), "{part:?}");
+    }
+    assert_eq!(stage.mac.front.borrow().len(), parts.len());
+    assert!(!stage.app.shown().contains(&Shown::Box), "it goes with the next one");
+    let finds_out = |wish: &Wish| matches!(wish, Wish::SeeVersion);
+    assert!(stage.wishes().iter().any(finds_out), "as when the user opens it");
+}
+
+pub fn a_window_behind_takes_nothing_from_the_user(mtm: MainThreadMarker) {
+    let stage = Stage::new(samples::used(), mtm);
+    stage.hot_key(Key::Open);
+    assert_eq!(stage.ask(Part::History, false), Some(2));
+    assert_eq!(stage.app.shown(), [Shown::Box, Shown::History]);
+    assert_eq!(stage.mac.front.borrow().len(), 1, "theirs");
+    stage.hot_key(Key::Open);
+    assert_eq!(stage.ask(Part::Menu, false), None, "it would be gone at once");
+    assert_eq!(stage.app.shown(), [Shown::History]);
 }
 
 pub fn the_first_row_of_the_menu_opens_them_again(mtm: MainThreadMarker) {

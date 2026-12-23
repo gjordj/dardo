@@ -75,6 +75,22 @@ fn an_app_opens_by_its_name() {
                 &["Abre los ajustes de Bluetooth.", "Abre ajustes de Bluetooth."],
             ),
             ("open \"display settings\"", &["Open the display settings."]),
+            // Its own windows, which no other app has.
+            ("open \"Freefall\"", &["Abre Freefall.", "Open Freefall."]),
+            (
+                "open \"ajustes de Freefall\"",
+                &[
+                    "Abre los ajustes de Freefall.",
+                    "Freefall, ábreme los ajustes de Freefall.",
+                ],
+            ),
+            (
+                "open \"Freefall's settings\"",
+                &["Open Freefall's settings.", "Open Freefall’s settings, please."],
+            ),
+            ("open \"historial de Freefall\"", &["Abre el historial de Freefall."]),
+            ("open \"palabras de Freefall\"", &["Abre mis palabras de Freefall."]),
+            ("open \"Freefall menu\"", &["Open the Freefall menu."]),
             // With the word for it, any name is one.
             (
                 "open \"notas\"",

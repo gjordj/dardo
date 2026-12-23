@@ -11,6 +11,7 @@ pub mod drawing;
 mod element;
 pub mod folders;
 mod grammar;
+pub mod itself;
 pub mod keys;
 mod kind;
 pub mod links;

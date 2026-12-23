@@ -145,6 +145,9 @@ and send it", "take a screenshot".
   hears you, and does what needs no thinking. The rest waits, and it goes on when
   the internet is back. When Claude is slow to answer, it says that it heard you,
   and what you say meanwhile is added.
+- **Its own windows** open by their names, like an app: "open Freefall's settings",
+  "abre el historial de Freefall", "open my words in Freefall", "open the Freefall
+  menu".
 - "**Stop**", or **Esc twice**, stops everything. When nothing runs and you are
   talking, as on a phone call, Esc twice mutes the microphone, and Esc twice again
   unmutes it.
