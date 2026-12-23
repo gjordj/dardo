@@ -44,6 +44,7 @@ impl Fixture {
                 Last::of(&Command::new(Verb::Scroll { at: (0, 0), by }), at)
             }),
             overheard: false,
+            numbers: true,
             open: &[],
             apps: &[],
         };

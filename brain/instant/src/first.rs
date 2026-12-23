@@ -224,6 +224,17 @@ pub fn first_step(text: &str, situation: &Situation) -> Option<Intent> {
     stands(&words[at..]).then_some(step)
 }
 
+/// Whether these words tell somebody to do something: "busca", "búscame", "me
+/// abres". They do not when they say what happens: "buscas", "it opens".
+pub fn is_an_order(words: &[Word]) -> bool {
+    let tells_what_you_do = |verb: &str| {
+        let verb = verb.strip_suffix('s').filter(|verb| verb.ends_with('a'));
+        verb.is_some_and(|verb| listed(verb).is_some())
+    };
+    let (verb, _) = verb_of(words);
+    kind_of(verb).is_some() && !tells_what_you_do(verb)
+}
+
 /// Something new can begin there.
 fn is_next(words: &[Word], at: usize) -> bool {
     at == 0 || words[at - 1].ends != Ends::Nothing || is(&words[at], AND)
@@ -264,8 +275,7 @@ impl<'w, 'a> Step<'w, 'a> {
     /// "Y luego búscame…", "and then find…". `None`: no verb that is known here.
     fn read(words: &'w [Word<'a>]) -> Option<Step<'w, 'a>> {
         let words = &words[words.iter().position(|word| !is(word, THEN))?..];
-        let keys: Vec<&str> = words.iter().take(2).map(|word| word.key.as_str()).collect();
-        let (verb, taken) = as_order(&keys);
+        let (verb, taken) = verb_of(words);
         let (kind, is_with_it) = kind_of(verb)?;
         let is_about_it = is_with_it || words.get(taken).is_some_and(|word| is(word, "it|them"));
         Some(Step {
@@ -326,20 +336,29 @@ fn has_but_after(before: &str, words: &[Word], one_of: &str) -> bool {
     (0..words.len()).any(|at| is(&words[at], one_of) && !is_after(at))
 }
 
+/// As an order says it, and how many words it takes.
+fn verb_of<'w>(words: &'w [Word]) -> (&'w str, usize) {
+    let keys: Vec<&str> = words.iter().take(2).map(|word| word.key.as_str()).collect();
+    as_order(&keys)
+}
+
+fn listed(verb: &str) -> Option<Kind> {
+    let is_in = |verbs: &str| verbs.split('|').any(|one| one == verb);
+    VERBS.iter().find(|(_, verbs)| is_in(verbs)).map(|(kind, _)| *kind)
+}
+
 /// Of a verb with its pronouns, and whether one of them is a thing: "búscame",
 /// "mándaselo", "buscar", "buscas".
 fn kind_of(verb: &str) -> Option<(Kind, bool)> {
     const THING: [&str; 5] = ["", "lo", "la", "los", "las"];
     const WHOM: [&str; 7] = ["", "me", "te", "se", "le", "les", "nos"];
-    let is_one = |verb: &str| VERBS.iter().find(|(_, verbs)| verbs.split('|').any(|one| one == verb));
     let in_any_form = |verb: &str| {
         let to_do = verb.strip_suffix('r').map(|verb| match verb.strip_suffix('i') {
             Some(verb) => format!("{verb}e"),
             None => verb.to_owned(),
         });
         let asked = verb.strip_suffix('s').filter(|verb| verb.ends_with('a'));
-        let found = is_one(verb).or_else(|| is_one(&to_do?)).or_else(|| is_one(asked?));
-        found.map(|(kind, _)| *kind)
+        listed(verb).or_else(|| listed(&to_do?)).or_else(|| listed(asked?))
     };
     THING.iter().find_map(|thing| {
         let verb = verb.strip_suffix(thing)?;

@@ -3,9 +3,10 @@
 
 /// Each word is common, and nobody says it in the other language.
 const SPANISH: &[&str] = &[
-    "abre", "al", "aquí", "cierra", "con", "cuando", "de", "del", "el", "en", "envía", "es", "esa", "ese", "eso",
-    "esta", "este", "esto", "está", "gracias", "la", "las", "le", "lo", "los", "manda", "mi", "mis", "para", "pero",
-    "pon", "por", "que", "qué", "se", "su", "sí", "te", "tu", "un", "una", "vale", "vete", "y", "ya",
+    "abre", "al", "aquí", "busca", "cierra", "con", "cuando", "de", "del", "el", "en", "envía", "es", "esa", "escribe",
+    "ese", "eso", "esta", "este", "esto", "está", "gracias", "la", "las", "le", "lo", "los", "manda", "mi", "mis",
+    "para", "pero", "pon", "por", "pulsa", "que", "qué", "se", "su", "sí", "te", "tu", "un", "una", "vale", "vete",
+    "y", "ya",
 ];
 const ENGLISH: &[&str] = &[
     "and", "are", "at", "can", "close", "do", "for", "from", "in", "is", "it", "my", "of", "on", "open", "please",
@@ -87,6 +88,8 @@ mod tests {
             ("¿Me lo mandas?", Tongue::Spanish),
             ("Yes.", Tongue::English),
             ("Vete a Safari.", Tongue::Spanish),
+            ("Yes.", Tongue::English),
+            ("Escribe Regards", Tongue::Spanish),
             ("Yes.", Tongue::English),
             ("Sí.", Tongue::Spanish),
         ] {

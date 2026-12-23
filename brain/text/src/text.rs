@@ -90,6 +90,13 @@ pub fn on_one_line(s: &str, n: usize) -> String {
     line.chars().filter(|&c| is_printable_char(c)).take(n).collect()
 }
 
+/// As a sentence begins.
+pub fn capital(s: &str) -> String {
+    let mut letters = s.chars();
+    let first = letters.next().into_iter().flat_map(char::to_uppercase);
+    first.chain(letters).collect()
+}
+
 /// All but the first `n` characters.
 pub fn suffix(s: &str, n: usize) -> &str {
     &s[byte_at(s, n)..]

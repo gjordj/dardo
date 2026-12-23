@@ -866,9 +866,11 @@ dependencies = [
 name = "freefall-instant"
 version = "0.0.0"
 dependencies = [
+ "freefall-gate",
  "freefall-kernel",
  "freefall-lines",
  "freefall-protocol",
+ "freefall-speech",
  "freefall-text",
  "serde",
  "serde_json",

@@ -87,6 +87,7 @@ const VERBS: [(&str, &[&str]); 42] = [
 const A_BIT: [&str; 2] = ["[a] little|tiny|wee|bit [bit]", "un poco|poquito|pelin"];
 
 const ARTICLES: [&str; 8] = ["a", "an", "the", "my", "some", "this", "that", "new"];
+pub const QUOTES: [(char, char); 6] = [('"', '"'), ('\'', '\''), ('“', '”'), ('“', '“'), ('‘', '’'), ('«', '»')];
 /// What joins two wishes, or says more about one.
 const JOINING: [&str; 19] = [
     "and", "then", "in", "into", "on", "onto", "to", "with", "for", "from", "at", "about", "after", "before", "until",
@@ -233,10 +234,8 @@ fn is_one_of(word: &str, words: &[&str]) -> bool {
 
 /// What stands in quotation marks, when nothing stands outside them.
 pub fn quoted(text: &str) -> Option<&str> {
-    let within = |(open, close)| strip(text).strip_prefix(open)?.strip_suffix(close);
-    [('"', '"'), ('\'', '\''), ('“', '”'), ('“', '“')]
-        .into_iter()
-        .find_map(within)
+    let within = |&(open, close): &(char, char)| strip(text).strip_prefix(open)?.strip_suffix(close);
+    QUOTES.iter().find_map(within)
 }
 
 /// More than a name or a text to type: "a reply to Anna", "Notes and Mail".

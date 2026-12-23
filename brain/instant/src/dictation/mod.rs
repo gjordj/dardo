@@ -15,11 +15,13 @@ use freefall_text::unicode::without_marks;
 
 use crate::pattern::fits;
 use crate::said::{Ends, Word, words};
+use crate::taught::is_begun;
 use crate::words::{quoted, split_first, without_courtesies_after};
+pub use vocabulary::GOES_ON;
 
 /// Nobody ends so, whatever they ask for: they are looking for the next word.
 pub fn is_unfinished(said: &str) -> bool {
-    signs::is_unfinished(&words(said))
+    signs::is_unfinished(&words(said)) || is_begun(said)
 }
 
 /// "Escribe" asks for a text, or for something to be written.
@@ -104,7 +106,7 @@ impl<'a> Order<'a> {
     /// `is_mail`: the app in front writes mails. `None`: a model has to read
     /// it.
     pub fn text(&self, is_mail: bool) -> Option<Dictation> {
-        let said = match self.said.starts_with(['"', '\'', '“']) {
+        let said = match self.said.starts_with(['"', '\'', '“', '«']) {
             true => without_courtesies_after(self.said),
             false => self.said,
         };

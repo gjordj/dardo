@@ -6,5 +6,6 @@ mod dictated;
 mod first;
 mod going;
 mod recorded;
+mod shortcuts;
 mod spoken;
 mod tabs;

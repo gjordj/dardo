@@ -12,6 +12,9 @@
 //! with opening an app or going to a tab, [`first_step`] says so: that can run
 //! meanwhile.
 //!
+//! The user can say a word of their own for any of it: [`taught`] reads "cuando
+//! diga correo, abre Gmail", and [`meaning`] what "correo" stands for then.
+//!
 //! No clock and no I/O: the caller says what time it is.
 
 mod cards;
@@ -29,7 +32,9 @@ mod pointer;
 mod report;
 mod said;
 mod scroll;
+mod shortcut;
 mod tab;
+mod taught;
 mod words;
 
 pub use dictation::{Dictation, is_unfinished};
@@ -39,3 +44,5 @@ pub use last::Last;
 pub use not_done::{did_not_run, in_words};
 pub use phrase::{Situation, is_dictation, recognize};
 pub use pointer::pixel_at;
+pub use shortcut::{already_means, is_taken, meaning, named, put, why_taken};
+pub use taught::{sentence, shortcut, taught, written};

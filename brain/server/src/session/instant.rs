@@ -282,6 +282,7 @@ fn in_situation<T>(overheard: bool, place: &Workplace, read: impl FnOnce(&Situat
         now: place.clock.now(),
         last: place.client.last.borrow().clone(),
         overheard,
+        numbers: place.config.shortcuts.numbers(),
         open: &open,
         apps: &apps,
     })

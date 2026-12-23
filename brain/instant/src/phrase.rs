@@ -42,6 +42,8 @@ pub struct Situation<'a> {
     pub last: Option<Last>,
     /// The microphone is always open: some words are for somebody else.
     pub overheard: bool,
+    /// "Dos" goes to the second tab of the terminal.
+    pub numbers: bool,
     /// The names of the tabs and windows that are open.
     pub open: &'a [String],
     /// And of the apps on this computer.
@@ -68,7 +70,7 @@ pub fn recognize(text: &str, situation: &Situation) -> Option<Intent> {
     let is_mac = situation.platform == Platform::Macos;
     if let Some(nth) = number_alone(without_stutter(bare.words)) {
         // It may be the rest of a text that waits.
-        let is_a_tab = is_mac && !last.is_some_and(Last::waits);
+        let is_a_tab = is_mac && situation.numbers && !last.is_some_and(Last::waits);
         return is_a_tab.then_some(Intent::Tab(Tab::OfTheTerminal(Nth::At(nth))));
     }
     // "Okay, pause" is, and so is "okay, send it" unless a text waits for that.
