@@ -5,8 +5,9 @@
 //! "Yeah". And the name of an app sounds English, so that the rest becomes
 //! English, too: "every website" for "abre WhatsApp". So these are expected.
 //!
-//! Only those that it hears badly are here: "sí", "no" and "stop" it knows, and
-//! one that is expected is also heard where nobody said it.
+//! Only those that it hears badly are here: "no" and "stop" it knows, and one that
+//! is expected is also heard where nobody said it. "Sí" it hears badly of some
+//! voices, and that only counts while a line waits for it.
 
 use std::collections::BTreeMap;
 
@@ -31,6 +32,9 @@ pub(super) enum Kind {
     /// So does this. But a model learned from what people tell each other, and that
     /// begins with what sounds like it: "con" for "pon", and "has" for "haz".
     Unexpected,
+    /// It lets a line go that waits for them, and may pay for something. So it only
+    /// takes the place of one of these, which nobody would say to that.
+    Yes(&'static [&'static str]),
 }
 
 impl Kind {
@@ -64,12 +68,23 @@ const IN_SPANISH: [&str; 12] = [
     "cancela", "para", "espera",
 ];
 
+/// Some voices stop hard after "sí", and that is English for a model. What they may say
+/// to somebody else is not here, however near it is: "stop", "stay", "speak", "Steve".
+/// Nor is what another English word or a noise is taken for (measured).
+const TAKEN_FOR_YES: [&str; 2] = ["stick", "step"];
+
 /// In the language with this code. `apps`: the names of those that are on this
 /// computer.
 pub(super) fn orders(language: &str, apps: &[String]) -> Vec<Order> {
-    let (alone, one_of_a_kind, unexpected, verbs): (&[&str], &[&str], &[&str], _) = match language {
-        "es" => (&IN_SPANISH, &["pon música"], &["pon", "haz"], ["abre", "cierra"]),
-        "en" => (&["send it"], &[], &[], ["open", "close"]),
+    let (alone, one_of_a_kind, unexpected, verbs, yes): (&[&str], &[&str], &[&str], _, _) = match language {
+        "es" => (
+            &IN_SPANISH,
+            &["pon música"],
+            &["pon", "haz"],
+            ["abre", "cierra"],
+            Some("sí"),
+        ),
+        "en" => (&["send it"], &[], &[], ["open", "close"], None),
         _ => return vec![],
     };
     // Each once, however it is written.
@@ -81,6 +96,7 @@ pub(super) fn orders(language: &str, apps: &[String]) -> Vec<Order> {
     orders.extend(one_of_a_kind.iter().map(|words| Order::new(*words, Kind::Unique)));
     orders.extend(unexpected.iter().map(|verb| Order::new(*verb, Kind::Unexpected)));
     orders.extend(verbs.map(|verb| Order::new(verb, Kind::Begins)));
+    orders.extend(yes.map(|yes| Order::new(yes, Kind::Yes(&TAKEN_FOR_YES))));
     for app in apps.values() {
         orders.extend(verbs.map(|verb| Order::new(format!("{verb} {app}"), Kind::App)));
     }

@@ -2,6 +2,7 @@
 //! that it gets when Live is on.
 
 use std::mem::take;
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use freefall_instant::did_not_run;
@@ -676,7 +677,14 @@ async fn a_question_can_be_answered_by_voice() {
     let turn = desk.take_turn().unwrap();
     let mut pays = turn.act("click 10 10");
     assert_eq!(desk.question(), None);
+    let is_listened_for = |active| {
+        desk.tell(News::Talking(active));
+        world.place.config.asked.load(Ordering::Relaxed)
+    };
+    assert!(!is_listened_for(true));
     assert!(timeout(Duration::from_secs(9), &mut pays).await.is_err(), "it waits");
+    assert!(!is_listened_for(false), "they began before");
+    assert!(is_listened_for(true));
     let answers = |words: &str| {
         desk.answer(words, desk.question().as_ref());
         desk.tell(News::Answered(words.into()));

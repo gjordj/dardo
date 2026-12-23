@@ -11,6 +11,9 @@ mod spelling;
 mod store;
 mod titles;
 
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use freefall_kernel::config::Words;
 use freefall_kernel::speech::Samples;
 use freefall_kernel::{Config, Recognizer, SpeechError};
@@ -30,6 +33,7 @@ pub struct OnDevice {
     words: Words,
     apps: Words,
     open: Words,
+    asked: Arc<AtomicBool>,
 }
 
 /// What is known of the user before they talk.
@@ -43,6 +47,8 @@ struct Hints {
     words: Vec<String>,
     /// The names of the apps on this computer.
     apps: Vec<String>,
+    /// A line waits for their yes.
+    asked: bool,
 }
 
 impl OnDevice {
@@ -54,6 +60,7 @@ impl OnDevice {
             words: config.words.clone(),
             apps: config.apps.clone(),
             open: config.open.clone(),
+            asked: config.asked.clone(),
         }
     }
 
@@ -64,6 +71,7 @@ impl OnDevice {
             languages: self.languages.clone(),
             words,
             apps: self.apps.list(),
+            asked: self.asked.load(Ordering::Relaxed),
         }
     }
 }
@@ -104,6 +112,16 @@ mod tests {
         assert_eq!(speech.hints().words, ["RevenueCat"]);
         config.open.set(vec!["Invoices – Notes".into()]);
         assert_eq!(speech.hints().words, ["RevenueCat", "Invoices", "Notes"]);
+    }
+
+    #[test]
+    fn a_yes_is_listened_for_when_a_line_waited_as_they_began_to_talk() {
+        let config = Config::default();
+        let speech = OnDevice::new(&MODELS[0], &config);
+        for asked in [false, true, false] {
+            config.asked.store(asked, Ordering::Relaxed);
+            assert_eq!(speech.hints().asked, asked);
+        }
     }
 
     /// `cargo test -p freefall-speech -- --ignored`

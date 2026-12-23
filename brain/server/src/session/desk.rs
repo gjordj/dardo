@@ -67,7 +67,12 @@ impl Desk for LiveDesk {
         self.spoken.hears(&news);
         let wire = &self.place.client.wire;
         match news {
-            News::Talking(active) => wire.talks(Speaker::User, active),
+            News::Talking(active) => {
+                if active {
+                    self.place.client.begins();
+                }
+                wire.talks(Speaker::User, active);
+            }
             News::Heard {
                 words,
                 complete,

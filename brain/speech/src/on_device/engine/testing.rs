@@ -94,15 +94,32 @@ pub(super) fn written(
 /// The same for somebody who may also give these orders in English, or those
 /// in Spanish.
 pub(super) fn with_orders(
+    orders: [&[&str]; 2],
+    words: &[&str],
+    longest: usize,
+    next: impl Fn(&[usize]) -> Next,
+) -> (Vec<usize>, Vec<Vec<usize>>) {
+    heard(orders, words, false, longest, next)
+}
+
+/// The same while a line waits for their yes.
+pub(super) fn when_asked(orders: [&[&str]; 2], next: impl Fn(&[usize]) -> Next) -> Vec<usize> {
+    heard(orders, &[], true, 99, next).0
+}
+
+fn heard(
     [english, spanish]: [&[&str]; 2],
     words: &[&str],
+    asked: bool,
     longest: usize,
     next: impl Fn(&[usize]) -> Next,
 ) -> (Vec<usize>, Vec<Vec<usize>>) {
     let pieces = Pieces::new(&Vocabulary::from_lines(&PIECES));
     // Here those of several words are about an app, "stage…" begins one, and so
-    // does "stage…?", which the model hardly expects.
-    let order = |words: &&str| match words.split_once('…') {
+    // does "stage…?", which the model hardly expects. "Stage!" is a yes, which it
+    // takes for "stay".
+    let order = |words: &&str| match words.split_once(['…', '!']) {
+        Some((yes, "")) if words.ends_with('!') => Order::new(yes, Kind::Yes(&["stay"])),
         Some((verb, "")) => Order::new(verb, Kind::Begins),
         Some((verb, _)) => Order::new(verb, Kind::Unexpected),
         None if words.contains(' ') => Order::new(*words, Kind::App),
@@ -115,6 +132,7 @@ pub(super) fn with_orders(
     let known = Known {
         languages: &[language(ENGLISH, english), language(SPANISH, spanish)],
         words: &OwnWords::new(words, &pieces),
+        asked,
         end: END,
         longest,
     };

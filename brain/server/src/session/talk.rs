@@ -104,7 +104,7 @@ impl Talk {
             return;
         }
         if recording.samples.is_empty() {
-            recording.asked = self.client.question();
+            recording.asked = self.client.begins();
             recording.was_busy = !self.client.wire.label().is_rest();
         }
         recording.samples.extend_from_slice(samples);
@@ -236,6 +236,8 @@ fn fit<const N: usize>(lines: [&str; N]) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
     use freefall_gate::Reply;
     use freefall_kernel::SessionClock;
     use freefall_kernel::testing::ScriptedRecognizer;
@@ -262,7 +264,7 @@ mod tests {
     fn world(speech: &Rc<ScriptedRecognizer>, early: bool) -> World {
         let (out, app) = unbounded_channel();
         let wire = Rc::new(Wire::new("s".into(), SessionClock::start(), out));
-        let client = Rc::new(Client::new(wire));
+        let client = Rc::new(Client::new(wire, Arc::default()));
         let [said, unread] = [(); 2].map(|()| Rc::<RefCell<Vec<String>>>::default());
         let (words, whys) = (said.clone(), unread.clone());
         let phrases = Phrases::default();

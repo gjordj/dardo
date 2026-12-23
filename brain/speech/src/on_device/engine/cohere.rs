@@ -206,6 +206,7 @@ impl Engine for Cohere {
             let known = Known {
                 languages: &languages,
                 words: &OwnWords::new(&hints.words, &self.pieces),
+                asked: hints.asked,
                 end: self.format.eos_token_id,
                 longest: self.format.max_length - prompt.beginning.len() - 1,
             };

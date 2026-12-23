@@ -326,7 +326,7 @@ mod tests {
         fn that_can(capabilities: &[&str], mode: &str) -> World {
             let (out, app) = unbounded_channel();
             let clock = SessionClock::start();
-            let client = Rc::new(Client::new(Rc::new(Wire::new("s".into(), clock, out))));
+            let client = Rc::new(Client::new(Rc::new(Wire::new("s".into(), clock, out)), Arc::default()));
             let asked = json!({
                 "mode": mode, "modes": ["dry-run", "background", "drive", "guide"], "drive_consent": true,
                 "capabilities": capabilities,

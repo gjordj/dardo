@@ -24,6 +24,8 @@ may run, and checks what came of it.
    `speech` makes text of it. The names in it are known by then: the user's own
    words, their apps, and the tabs and windows that are open, which the app reads
    in the moment they begin to talk. They are in memory only (`Config::open`).
+   So is whether a line waits for their yes (`Config::asked`): a short "sí" can be
+   "Stick" for a model, and only then nobody would say that.
 2. "Next song", "turn it down a bit" and other words that say it all need no
    model, in English or Spanish: `instant` makes lines of them. "Go to Invoices"
    is one of them while something is called so.

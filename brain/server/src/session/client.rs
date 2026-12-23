@@ -3,6 +3,8 @@
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
 use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use freefall_gate::{Keyboard, Question, Reply, stops_nothing};
@@ -52,6 +54,8 @@ pub struct Client {
     confirms: Waiting<Reply>,
     /// The line that waits for the user goes by itself.
     announced: Cell<bool>,
+    /// For their ears: whether one waited when they began to talk.
+    asked: Arc<AtomicBool>,
     /// A line sent a text to a program in a terminal, and nobody knows yet
     /// whether it was read.
     unread: Cell<bool>,
@@ -59,7 +63,7 @@ pub struct Client {
 }
 
 impl Client {
-    pub fn new(wire: Rc<Wire>) -> Client {
+    pub fn new(wire: Rc<Wire>, asked: Arc<AtomicBool>) -> Client {
         Client {
             wire,
             reported: Reported::default(),
@@ -71,6 +75,7 @@ impl Client {
             results: Waiting::default(),
             confirms: Waiting::default(),
             announced: Cell::default(),
+            asked,
             unread: Cell::default(),
             found: Waiting::default(),
         }
@@ -120,6 +125,14 @@ impl Client {
         let name = self.confirms.open()?;
         let by_itself = self.announced.get();
         Some(Question { name, by_itself })
+    }
+
+    /// The user begins to talk. What they say can be the answer to a line that
+    /// waits for them now, and to no later one.
+    pub fn begins(&self) -> Option<Question> {
+        let question = self.question();
+        self.asked.store(question.is_some(), Ordering::Relaxed);
+        question
     }
 
     /// Whether they said that to a line that waits for them. `seen`: the one
@@ -284,7 +297,7 @@ mod tests {
     fn client() -> (Client, UnboundedReceiver<Message>) {
         let (out, app) = unbounded_channel();
         let wire = Wire::new("s".into(), SessionClock::start(), out);
-        (Client::new(Rc::new(wire)), app)
+        (Client::new(Rc::new(wire), Arc::default()), app)
     }
 
     fn next(app: &mut UnboundedReceiver<Message>) -> (String, Value) {
@@ -410,6 +423,24 @@ mod tests {
             .await;
             assert_eq!(answer, other.unwrap_or(Reply::Nothing));
         }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_yes_is_listened_for_when_a_line_waits_as_they_begin_to_talk() {
+        let (client, _app) = client();
+        let listens = || (client.begins(), client.asked.load(Ordering::Relaxed));
+        assert_eq!(listens(), (None, false));
+        let asks = client.confirm(7, "press cmd+q".into(), false);
+        let (_, question) = join(asks, async {
+            assert!(!client.asked.load(Ordering::Relaxed), "they are talking already");
+            let question = client.question();
+            assert_eq!(listens(), (question.clone(), true));
+            client.hears("no", question.as_ref());
+            question
+        })
+        .await;
+        assert!(question.is_some());
+        assert_eq!(listens(), (None, false));
     }
 
     #[tokio::test(start_paused = true)]

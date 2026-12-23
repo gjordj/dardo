@@ -6,9 +6,11 @@
 //! FREEFALL_STT_LANGUAGE to a code such as `es` for one language alone,
 //! FREEFALL_WORDS to words of your own and FREEFALL_APPS to the names of apps,
 //! with a comma between them, and FREEFALL_OPEN to those of tabs and windows,
-//! one a line.
+//! one a line. FREEFALL_ASKED=1: a line waits for a yes.
 
 use std::error::Error;
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 use std::time::Instant;
 
 use freefall_http::Http;
@@ -30,6 +32,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         words: listed("FREEFALL_WORDS", ','),
         apps: listed("FREEFALL_APPS", ','),
         open: listed("FREEFALL_OPEN", '\n'),
+        asked: Arc::new(AtomicBool::new(env.get("FREEFALL_ASKED").is_some())),
         env,
         ..Config::default()
     };
