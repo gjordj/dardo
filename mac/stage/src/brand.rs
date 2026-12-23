@@ -50,8 +50,9 @@ pub const INK: Pair = [0x14151C, 0xF5F6FA];
 pub const PALE_INK: Pair = [0x555A68, 0xA9AEBD];
 /// What words are on.
 pub const SURFACE: Pair = [0xFFFFFF, 0x14151D];
-/// A key of a keyboard, from its top to its bottom, and its edge.
-pub const KEY: [Tint; 2] = [([0xFFFFFF; 2], [1.0, 0.26]), ([0xF6F7FB, 0xFFFFFF], [1.0, 0.16])];
+/// A key of a keyboard, from its top to its bottom, and its edge. What is
+/// printed on it is to stand out.
+pub const KEY: [Tint; 2] = [([0xFFFFFF; 2], [1.0, 0.22]), ([0xF6F7FB, 0xFFFFFF], [1.0, 0.12])];
 pub const KEY_EDGE: [Tint; 2] = [
     ([0x14151C, 0xFFFFFF], [0.13, 0.46]),
     ([0x14151C, 0xFFFFFF], [0.24, 0.12]),
@@ -140,7 +141,7 @@ mod tests {
                     b: over(key.b, glass.b),
                     a: 1.0,
                 };
-                let contrast = contrast(Colour::hex(INK[look]), key);
+                let contrast = contrast(Colour::hex(STRESSED[look]), key);
                 assert!(contrast >= 4.5, "on {key:?} over {glass:?}: {contrast}");
             }
         }

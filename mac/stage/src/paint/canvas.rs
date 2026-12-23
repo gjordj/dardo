@@ -312,10 +312,10 @@ mod tests {
             sign: Some('⌃'),
             name: "control".into(),
         });
-        let area = Rect::new(20.0, 10.0, SMALL.width(&keys), 24.0);
+        let area = Rect::new(20.0, 10.0, SMALL.width(&keys), SMALL.high + 4.0);
         for scale in [1.0, 2.0] {
             let layer = canvas(scale).keys(&keys, area);
-            assert_eq!(rows(&layer, scale), (12.0, 32.0), "at {scale}");
+            assert_eq!(rows(&layer, scale), (12.0, 12.0 + SMALL.high), "at {scale}");
         }
         // Text can be larger, and then a point has other pixels.
         for scale in [1.0, 1.25, 1.5, 2.0, 2.5, 3.0] {
