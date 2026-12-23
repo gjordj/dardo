@@ -5,7 +5,9 @@ use std::time::Duration;
 use freefall_eyes::Hold;
 use freefall_hands::Refusal;
 use freefall_lines::Command;
-use freefall_protocol::brain::{InkShape, LiveActivity, LiveState, LiveTranscript, Order, PlanUpdated, Tokens};
+use freefall_protocol::brain::{
+    InkShape, LiveActivity, LiveState, LiveTranscript, Order, OrderBegan, PlanUpdated, Tokens,
+};
 use freefall_protocol::{ErrorEvent, Label, TaskUpdated};
 use freefall_system::{Facts, Handle, Mapping, Point, Rect};
 use tokio::sync::oneshot;
@@ -18,7 +20,9 @@ pub enum Told {
     /// This line has run. One that types is not told: it can have a password in
     /// it.
     Ran(String),
-    /// Something they asked for is over, and this came of it.
+    /// Something they asked for goes on, or has other words now.
+    Began(OrderBegan),
+    /// It is over, and this came of it.
     Order(Order),
     Says(String),
     Error(ErrorEvent),

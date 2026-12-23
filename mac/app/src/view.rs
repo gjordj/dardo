@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use freefall_data::Lack;
 use freefall_protocol::Label;
-use freefall_protocol::brain::{Order, Tokens};
+use freefall_protocol::brain::{Order, OrderBegan, Tokens};
 use freefall_update::Update;
 
 use crate::claude::{Claude, Missing};
@@ -40,6 +40,8 @@ pub struct View {
     /// What they asked for lately and what came of it, from the one that they
     /// said last.
     pub orders: Arc<Vec<Order>>,
+    /// What they asked for last and is not over yet. It is in none of `orders`.
+    pub goes_on: Option<OrderBegan>,
     /// What macOS does not let the app do.
     pub lacks: BTreeSet<Lack>,
     /// What they are asked for now, one after another, and how it can come.

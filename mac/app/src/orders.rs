@@ -1,20 +1,24 @@
 //! What the user asked for lately and what came of it, for as long as the app
-//! runs. The brain tells it, and nothing of it is written here: only a record is
-//! on the disk, and they say whether there is one.
+//! runs, and what the brain is still at. The brain tells it, and nothing of it is
+//! written here: only a record is on the disk, and they say whether there is one.
 
 use std::io;
 use std::sync::Arc;
 
 use freefall_data::Record;
-use freefall_protocol::brain::{End, Order};
+use freefall_protocol::brain::{End, Order, OrderBegan};
 
 /// Nobody looks through more of them.
 const KEPT: usize = 200;
 
-/// From the one that they said last. Whoever shows them has the list as it was
-/// when they looked.
 #[derive(Debug, Clone, Default)]
-pub struct Orders(Arc<Vec<Order>>);
+pub struct Orders {
+    /// From the one that they said last. Whoever shows them has the list as it
+    /// was when they looked.
+    over: Arc<Vec<Order>>,
+    /// Those that go on, as they came.
+    open: Vec<OrderBegan>,
+}
 
 impl Orders {
     /// The last ones of a record.
@@ -26,23 +30,41 @@ impl Orders {
     }
 
     pub fn all(&self) -> Arc<Vec<Order>> {
-        self.0.clone()
+        self.over.clone()
+    }
+
+    /// The last one of those that go on. One that takes long goes on beside
+    /// what they say meanwhile.
+    pub fn goes_on(&self) -> Option<OrderBegan> {
+        self.open.last().cloned()
+    }
+
+    /// One more goes on, or has other words now.
+    pub fn begin(&mut self, order: OrderBegan) {
+        self.open.retain(|other| other.at != order.at);
+        self.open.push(order);
+    }
+
+    /// Nobody works for those that went on: their session is over.
+    pub fn end(&mut self) {
+        self.open.clear();
     }
 
     /// One more is over. What they said after it can be over already.
     pub fn add(&mut self, order: Order) {
+        self.open.retain(|open| open.at != order.at);
         // The record may have it, too.
-        if !is_shown(&order) || self.0.contains(&order) {
+        if !is_shown(&order) || self.over.contains(&order) {
             return;
         }
-        let orders = Arc::make_mut(&mut self.0);
+        let orders = Arc::make_mut(&mut self.over);
         let place = orders.partition_point(|other| other.at > order.at);
         orders.insert(place, order);
         orders.truncate(KEPT);
     }
 
     pub fn join(&mut self, others: Orders) {
-        others.0.iter().for_each(|order| self.add(order.clone()));
+        others.over.iter().for_each(|order| self.add(order.clone()));
     }
 }
 
@@ -99,7 +121,22 @@ mod tests {
     }
 
     fn said(orders: &Orders) -> Vec<&str> {
-        orders.0.iter().map(|order| &*order.said).collect()
+        orders.over.iter().map(|order| &*order.said).collect()
+    }
+
+    #[test]
+    fn what_takes_long_goes_on_beside_what_they_say_meanwhile() {
+        let mut orders = Orders::default();
+        let goes_on = |orders: &Orders| orders.goes_on().map(|order| order.said);
+        for (at, said) in [(1.0, "find a train"), (2.0, "next"), (2.0, "next tab")] {
+            orders.begin(OrderBegan { at, said: said.into() });
+            assert_eq!(goes_on(&orders).as_deref(), Some(said));
+        }
+        // Also of one that nobody shows.
+        orders.add(order(2.0, "next tab", End::Silent));
+        assert_eq!(goes_on(&orders).as_deref(), Some("find a train"));
+        orders.add(order(1.0, "find a train", End::Done));
+        assert_eq!((goes_on(&orders), said(&orders)), (None, vec!["find a train"]));
     }
 
     #[test]
@@ -125,7 +162,7 @@ mod tests {
             ("", End::ByEsc, false, true),
             ("", End::Done, false, true),
         ] {
-            let is_there = |order: Order| !all([order]).0.is_empty();
+            let is_there = |order: Order| !all([order]).over.is_empty();
             let order = order(1.0, said, ended);
             assert_eq!(
                 (is_there(order.clone()), is_there(with_a_line(order))),
@@ -152,18 +189,18 @@ mod tests {
         let many = |n: usize| order(n as f64, &n.to_string(), End::Done);
         let mut orders = all((0..250).map(many));
         assert_eq!(
-            (orders.0.len(), said(&orders)[0], said(&orders)[199]),
+            (orders.over.len(), said(&orders)[0], said(&orders)[199]),
             (200, "249", "50")
         );
         orders.add(many(3));
-        assert_eq!((orders.0.len(), said(&orders)[199]), (200, "50"));
+        assert_eq!((orders.over.len(), said(&orders)[199]), (200, "50"));
     }
 
     #[tokio::test(flavor = "local")]
     async fn what_a_record_has_is_there_once() {
         let home = tempfile::tempdir().unwrap();
         let record = Record::in_folder(home.path());
-        assert!(Orders::of(&record).unwrap().0.is_empty(), "there is none yet");
+        assert!(Orders::of(&record).unwrap().over.is_empty(), "there is none yet");
         record.keep(true);
         let entry = |at: &str, said: &str, ended: End| Entry {
             at: at.parse::<Moment>().unwrap(),

@@ -70,7 +70,8 @@
           "live.start", "live.stop", "ax.result", "ax.elements", "memory.set", "record.set", "draw.event",
           "session.created", "computer.label.updated", "computer.commands", "computer.safety.started",
           "computer.safety.finished", "confirm.request", "ink.draw", "say", "task.updated", "plan.updated", "clock.report",
-          "error", "live.state", "live.transcript", "live.activity", "ax.query", "tokens.today", "order.ended"
+          "error", "live.state", "live.transcript", "live.activity", "ax.query", "tokens.today", "order.began",
+          "order.ended"
         ]},
         "id": {"type": "string", "minLength": 1, "maxLength": 128},
         "session": {"type": ["string", "null"], "maxLength": 128},
@@ -110,6 +111,7 @@
         {"if": {"properties": {"type": {"const": "live.activity"}}}, "then": {"$ref": "#/$defs/BrainEnvelope", "properties": {"data": {"$ref": "#/$defs/LiveActivity"}}}},
         {"if": {"properties": {"type": {"const": "ax.query"}}}, "then": {"$ref": "#/$defs/BrainEnvelope", "properties": {"data": {"$ref": "#/$defs/AXQuery"}}}},
         {"if": {"properties": {"type": {"const": "tokens.today"}}}, "then": {"$ref": "#/$defs/BrainEnvelope", "properties": {"data": {"$ref": "#/$defs/Tokens"}}}},
+        {"if": {"properties": {"type": {"const": "order.began"}}}, "then": {"$ref": "#/$defs/BrainEnvelope", "properties": {"data": {"$ref": "#/$defs/OrderBegan"}}}},
         {"if": {"properties": {"type": {"const": "order.ended"}}}, "then": {"$ref": "#/$defs/BrainEnvelope", "properties": {"data": {"$ref": "#/$defs/Order"}}}}
       ]
     },
@@ -527,6 +529,16 @@
         "unpriced": {"type": "integer", "minimum": 0, "description": "The part of input and output that is not in microdollars, because the brain does not know the prices of those models."}
       },
       "examples": [{"input": 1234000, "cached": 1100000, "output": 34000, "microdollars": 986000, "unpriced": 0}]
+    },
+    "OrderBegan": {
+      "x-events": ["order.began"], "x-direction": "brain-to-client",
+      "description": "Only sent to clients whose session.create capabilities include orders: something that the user asked for in this session goes on, from now until its order.ended, which has the same at. It comes again when its words change: they said more, or a password turned out to be in them, and then they are only counted.",
+      "type": "object", "required": ["at", "said"], "additionalProperties": false,
+      "properties": {
+        "at": {"type": "number", "minimum": 0, "description": "As in Order."},
+        "said": {"type": "string", "description": "In their words, as they were understood. Never empty: one without words is told of when it is over."}
+      },
+      "examples": [{"at": 1798000867.123, "said": "tell Ada that I am late"}]
     },
     "Order": {
       "x-events": ["order.ended"], "x-direction": "brain-to-client",

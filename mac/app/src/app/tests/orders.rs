@@ -68,6 +68,23 @@ async fn what_they_asked_for_is_there_once_it_is_over_and_not_on_the_disk() {
 }
 
 #[tokio::test(flavor = "local")]
+async fn what_goes_on_is_there_until_it_is_over_or_its_session_is() {
+    let world = World::ready().await;
+    let goes_on = || world.view().goes_on.map(|order| order.said);
+    world.say("order.began", json!({"at": 20.0, "said": "next tab"})).await;
+    assert_eq!((goes_on().as_deref(), said(&world).len()), (Some("next tab"), 0));
+    world.say("order.ended", over(20.0, "next tab", "done")).await;
+    assert_eq!((goes_on(), said(&world).len()), (None, 1));
+    world
+        .say("order.began", json!({"at": 30.0, "said": "tidy up the desk"}))
+        .await;
+    assert!(goes_on().is_some());
+    world.change(|settings| settings.ask_first = true).await;
+    world.after_sessions(1).await;
+    assert_eq!(goes_on(), None, "nobody works for it");
+}
+
+#[tokio::test(flavor = "local")]
 async fn with_a_record_they_are_there_again_after_a_new_start() {
     let mut world = World::new();
     world.settings.record = true;

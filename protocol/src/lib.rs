@@ -54,7 +54,8 @@ pub mod ev {
     pub const AX_QUERY: &str = "ax.query";
     /// Only to an app with the `tokens` capability.
     pub const TOKENS_TODAY: &str = "tokens.today";
-    /// Only to an app with the `orders` capability.
+    /// Both only to an app with the `orders` capability.
+    pub const ORDER_BEGAN: &str = "order.began";
     pub const ORDER_ENDED: &str = "order.ended";
 }
 
@@ -78,7 +79,7 @@ pub const CLIENT_TO_BRAIN: [&str; 18] = [
     ev::RECORD_SET,
     ev::DRAW_EVENT,
 ];
-pub const BRAIN_TO_CLIENT: [&str; 18] = [
+pub const BRAIN_TO_CLIENT: [&str; 19] = [
     ev::SESSION_CREATED,
     ev::LABEL_UPDATED,
     ev::COMMANDS,
@@ -96,6 +97,7 @@ pub const BRAIN_TO_CLIENT: [&str; 18] = [
     ev::LIVE_ACTIVITY,
     ev::AX_QUERY,
     ev::TOKENS_TODAY,
+    ev::ORDER_BEGAN,
     ev::ORDER_ENDED,
 ];
 
@@ -382,6 +384,7 @@ pub enum BrainEvent {
     LiveTranscript(brain::LiveTranscript),
     LiveActivity(brain::LiveActivity),
     TokensToday(brain::Tokens),
+    OrderBegan(brain::OrderBegan),
     OrderEnded(brain::Order),
 }
 
@@ -409,6 +412,7 @@ impl BrainEvent {
             ev::LIVE_TRANSCRIPT => BrainEvent::LiveTranscript(data(&env)?),
             ev::LIVE_ACTIVITY => BrainEvent::LiveActivity(data(&env)?),
             ev::TOKENS_TODAY => BrainEvent::TokensToday(data(&env)?),
+            ev::ORDER_BEGAN => BrainEvent::OrderBegan(data(&env)?),
             ev::ORDER_ENDED => BrainEvent::OrderEnded(data(&env)?),
             other => return Err(format!("unknown event {other}")),
         })

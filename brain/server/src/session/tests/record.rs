@@ -56,13 +56,14 @@ async fn an_order_is_there_once_it_is_over() {
 
 /// Whether they want a record or not. Then nothing of it is on the disk.
 #[tokio::test(flavor = "local", start_paused = true)]
-async fn an_app_that_shows_the_orders_hears_of_each_one_when_it_is_over() {
+async fn an_app_that_shows_the_orders_hears_of_each_one_when_it_begins_and_when_it_is_over() {
     for (can, hears) in [("orders", 2), ("tokens", 0)] {
         let terms = json!({"mode": "drive", "capabilities": [can]});
         let replies = ["press tab\ntype \"hunter2\"\ndone \"did it\"\n".into(), endless()];
         let world = World::new(terms, ScriptedModel::new(replies));
         world.types("check the box", false).await;
         world.types("tidy up", false).await;
+        assert_eq!(world.app.values("order.began", "said").len(), hears);
         assert_eq!(world.app.heard("order.ended").len(), hears / 2, "the other goes on");
         world.say("computer.input.nack", nack("escape")).await;
         sleep(Duration::from_secs(1)).await;

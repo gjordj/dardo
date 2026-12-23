@@ -31,7 +31,7 @@ impl Event {
             Event::Session(open::News::Told(news)) => match news {
                 Told::Sees(_) | Told::Live(_) | Told::Talks(_) | Told::Ended => false,
                 // What was done for it has told so already.
-                Told::Order(_) => false,
+                Told::Began(_) | Told::Order(_) => false,
                 Told::Heard(words) => words.role == Speaker::Agent && !words.text.is_empty(),
                 _ => true,
             },

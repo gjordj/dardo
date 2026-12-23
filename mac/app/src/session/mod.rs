@@ -344,6 +344,7 @@ impl Session {
                 self.follow_task(&task);
                 Told::Task(task)
             }
+            BrainEvent::OrderBegan(order) => Told::Began(order),
             BrainEvent::OrderEnded(order) => Told::Order(order),
             BrainEvent::LiveState(state) => Told::Live(state),
             BrainEvent::LiveTranscript(words) => Told::Heard(words),

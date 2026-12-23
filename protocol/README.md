@@ -82,13 +82,14 @@ each time it grows, and what that would cost at the prices of the API. While
 prices of every model.
 
 An app that shows what its user asked for says `orders` in its `capabilities`.
-Each time that something they asked for in its session is over, it hears of it in
-`order.ended`: their words, what was done for it line by line, how it ended and
-why. A text that was typed is only counted, and so are words that may have a
-password in them. Two kinds of them are not worth a place on the screen: what was
-said to somebody else (`silent`), and what they said more of before anything was
-done for it (`went on`, with an empty `did`), because the next one has the words of
-both.
+It hears of each thing they ask for in its session when it begins, in
+`order.began`: their words, and since when. It hears of the same `at` again when
+the words change, and in `order.ended` once it is over: their words, what was done
+for it line by line, how it ended and why. A text that was typed is only counted,
+and so are words that may have a password in them. Two kinds of them are not worth
+a place on the screen once they are over: what was said to somebody else
+(`silent`), and what they said more of before anything was done for it (`went on`,
+with an empty `did`), because the next one has the words of both.
 
 A line that `sends` is a Return or a click that sends what is written. An app that
 can read the field looks whether the text has left it, for 0.7 s at most, and

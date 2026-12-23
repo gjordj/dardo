@@ -568,6 +568,16 @@ pub struct Tokens {
     pub unpriced: u64,
 }
 
+/// Something that the user asked for goes on. It comes again when its words
+/// change.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct OrderBegan {
+    /// [`Order::at`]: by that it is known again once it is over.
+    pub at: f64,
+    /// As [`Order::said`], and never empty.
+    pub said: String,
+}
+
 /// Something that the user asked for, once it is over.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct Order {

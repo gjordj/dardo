@@ -74,6 +74,7 @@ impl App {
         self.is_unheard = false;
         self.view.doing = None;
         self.tasks.end();
+        self.orders.end();
         let stage = &mut self.show.stage;
         stage.answered(false, now());
         stage.cancel_preview(now());

@@ -22,7 +22,7 @@ use std::path::Path;
 use freefall_kernel::private::reason;
 
 pub use app_check::{AppCheck, Lack, SOME_APPS_ONLY};
-pub use entry::{Did, Entry, Times};
+pub use entry::{Did, Entry, Times, began};
 pub use folder::report;
 pub use freefall_protocol::brain::{By, End};
 pub use kept::{MAX_SAID, counted, without, without_texts};
