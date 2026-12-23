@@ -38,6 +38,8 @@ const NOT_FROM_WORKING_DIRECTORY: &[&str] = &[
     "risk_threshold",
     "risk_timeout_s",
     "runs_dir",
+    // What they stand for counts as said by the user.
+    "shortcuts",
     "stt",
     "stt_early",
     "updates",

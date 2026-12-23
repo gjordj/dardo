@@ -10,6 +10,7 @@ mod env;
 mod keys;
 mod layers;
 mod load;
+mod shortcuts;
 mod words;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -31,6 +32,7 @@ pub use env::Env;
 use keys::KEY_ENVS;
 pub use keys::{key_vendor, split_spec};
 pub use load::Sources;
+pub use shortcuts::{SpokenShortcut, SpokenShortcuts};
 pub use words::Words;
 
 /// Who thinks and talks when the user names nobody: Claude Code, with the plan
@@ -150,6 +152,9 @@ pub struct Config {
     /// model on this computer also hears them where it would have written
     /// something that is like them. In the app those of its settings count.
     pub words: Words,
+    /// And what they say to have more done. In the app those of its settings
+    /// count.
+    pub shortcuts: SpokenShortcuts,
     /// The speech model on this computer for Live with Claude Code, and for
     /// push to talk when `stt` cannot run. Empty: the first one downloaded.
     pub local_stt: String,
@@ -242,6 +247,7 @@ impl Default for Config {
             stt: "cohere:transcribe-2-nano".into(),
             stt_language: String::new(),
             words: Words::default(),
+            shortcuts: SpokenShortcuts::default(),
             local_stt: String::new(),
             stt_early: EarlySpeech::Auto,
             live_provider: CLAUDE.into(),
