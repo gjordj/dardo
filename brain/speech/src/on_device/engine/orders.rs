@@ -73,6 +73,10 @@ const IN_SPANISH: [&str; 12] = [
 /// Nor is what another English word or a noise is taken for (measured).
 const TAKEN_FOR_YES: [&str; 2] = ["stick", "step"];
 
+/// To a line that waits each of these is a yes. And a cough, a knock or half a word is one
+/// of them for a model, though not one that it is sure of (measured).
+pub(super) const OFTEN_A_NOISE: [&str; 9] = ["si", "yeah", "okay", "claro", "yes", "sure", "right", "yep", "vale"];
+
 /// In the language with this code. `apps`: the names of those that are on this
 /// computer.
 pub(super) fn orders(language: &str, apps: &[String]) -> Vec<Order> {

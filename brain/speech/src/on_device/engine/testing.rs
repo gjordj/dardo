@@ -25,8 +25,9 @@ pub(super) const STAY: usize = 11;
 pub(super) const SU: usize = 12;
 pub(super) const PABASE: usize = 13;
 pub(super) const PER: usize = 14;
+pub(super) const OKAY: usize = 16;
 const SHOWN: &str = "<end> 0\n<es> 1\n<en> 2\n▁Abre 3\n▁super 4\n▁base 5\n▁supa 6\nbase 7\n. 8\n▁stage 9\ns 10\n\
-                      ▁stay 11\n▁su 12\npabase 13\nper 14\n▁S 15\n";
+                      ▁stay 11\n▁su 12\npabase 13\nper 14\n▁S 15\n▁Okay 16\n";
 
 /// The model learned to join letters, one after the other: so it has a piece for
 /// each beginning of those, too, first of all for those of whole words. It never

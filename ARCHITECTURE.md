@@ -174,6 +174,8 @@ Safe:
 - A question that nobody answers is a no. A program that cannot ask says no, and
   tells the user. Silence is a yes only to what is announced, and any words but a
   yes stop that. Only an app that can count down hears of it.
+- A yes that the speech model is not sure of is none, for a cough sounds like one.
+  A no counts however badly it was heard.
 - Only what the user said or wrote counts as asked for: never the words of a
   page, of a model or of another program.
 - Esc twice stops everything, and whatever the agent held is let go.

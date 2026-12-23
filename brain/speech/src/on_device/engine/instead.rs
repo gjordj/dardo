@@ -12,7 +12,7 @@
 
 use std::rc::Rc;
 
-use super::orders::Kind;
+use super::orders::{Kind, OFTEN_A_NOISE};
 use super::own_words::{OwnWords, Place};
 use super::steps::{Decode, Step, Steps};
 use super::surest::{Known, Language};
@@ -24,8 +24,8 @@ const SHORT: usize = 10;
 /// When it is less sure than this of its best text, it was noise or half a word.
 /// What people say alone must be likely by itself then, and not only next to
 /// that: whoever says "no lo envíes" and is cut off does not want anything sent.
-/// But an app that nobody wanted is soon closed again, and music, too. And that they
-/// said yes nobody asks at all: half a word sounds like that.
+/// But an app that nobody wanted is soon closed again, and music, too. And a yes to a
+/// line that waits is none then: a cough and half a word sound like that.
 const LOST: f32 = -1.0;
 
 /// So many tokens are read for all the orders together, and then the best one so
@@ -68,7 +68,8 @@ struct Draft<'a, Past> {
 }
 
 /// In `begun` the decoder has read all but the language. `None`: there is an
-/// order already, or none is worth more than the text.
+/// order already, or none is worth more than the text. It has no tokens when
+/// nobody said anything.
 pub(super) fn an_order_instead_of<D: Decode>(
     text: &[usize],
     sure: f32,
@@ -117,7 +118,8 @@ pub(super) fn an_order_instead_of<D: Decode>(
             }
         }
     }
-    Ok(best)
+    let is_a_noise = heard.asked && sure < LOST && OFTEN_A_NOISE.contains(&&*known.words.written(text));
+    Ok(best.or_else(|| is_a_noise.then(Vec::new)))
 }
 
 /// Which of those goes on that can still be worth more than `most`.
@@ -383,18 +385,21 @@ mod tests {
         assert_eq!(when_asked([&[], &["stage!", "super"]], &next), [SUPER]);
     }
 
-    /// Half a word can sound like it, too.
+    /// Half a word can sound like it, and a cough is "Okay".
     #[test]
     fn where_the_model_is_lost_nobody_said_yes() {
-        let next = |sure: f32| {
+        let next = |word: usize, sure: f32| {
             in_spanish(move |after| match after {
-                [] => vec![(STAY, sure), (STAGE, sure - 0.1)],
+                [] => vec![(word, sure), (STAGE, sure - 0.1)],
                 _ => vec![(END, 20.0)],
             })
         };
-        for (sure, text) in [(6.0, STAGE), (2.0, STAY)] {
-            assert_eq!(when_asked([&[], &["stage!"]], next(sure)), [text], "{sure}");
-        }
+        let heard = |word, sure| when_asked([&[], &["stage!"]], next(word, sure));
+        assert_eq!((heard(STAY, 6.0), heard(STAY, 2.0)), (vec![STAGE], vec![STAY]));
+        assert_eq!((heard(OKAY, 6.0), heard(OKAY, 2.0)), (vec![OKAY], vec![]));
+        // It is what they said when it can let nothing go. And so is all else, as a "no" is.
+        assert_eq!(with_orders([&[], &["stage!"]], &[], 99, next(OKAY, 2.0)).0, [OKAY]);
+        assert_eq!(heard(SUPER, 2.0), [SUPER]);
     }
 
     /// "Encierra eso" has "cierra" in it.
