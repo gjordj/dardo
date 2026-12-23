@@ -9,7 +9,7 @@ use super::panel::{Level, Setting};
 use super::voice_over::{Pill, Press};
 use crate::announcer;
 use crate::motion::Body;
-use crate::paint::Companion;
+use crate::paint::{Button, Companion};
 use crate::press::Target;
 use crate::scene::Scene;
 
@@ -68,6 +68,11 @@ impl OnCompanion {
             self.painter.buttons(),
             setting.main(),
         );
+    }
+
+    /// `on`: the button that the pointer is on.
+    pub fn hover(&self, on: Option<Button>) {
+        self.painter.hover(on);
     }
 
     pub fn has_pill(&self) -> bool {

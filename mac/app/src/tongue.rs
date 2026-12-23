@@ -1,14 +1,18 @@
 //! What they can say to stop something is of no use to them in another
 //! language.
 
+use freefall_stage::Stops;
 use freefall_text::tongue::Tongue;
 
 /// How to stop what is about to happen. `is_heard`: they can say it.
-pub fn stops(tongue: Tongue, is_heard: bool) -> &'static str {
-    tongue.pick(match is_heard {
-        true => ["Say “cancel” to stop", "Di “cancela” para cancelar"],
-        false => ["Press Esc to stop", "Pulsa Esc para cancelar"],
-    })
+pub fn stops(tongue: Tongue, is_heard: bool) -> Stops {
+    Stops {
+        how: tongue.pick(match is_heard {
+            true => [["Say", "“cancel”", "to cancel"], ["Di", "«cancela»", "para cancelar"]],
+            false => [["Press", "Esc", "to cancel"], ["Pulsa", "Esc", "para cancelar"]],
+        }),
+        done: tongue.pick(["Canceled", "Cancelado"]),
+    }
 }
 
 #[cfg(test)]
@@ -17,9 +21,11 @@ mod tests {
 
     #[test]
     fn who_is_not_heard_has_a_key() {
-        assert_eq!(stops(Tongue::Spanish, true), "Di “cancela” para cancelar");
-        assert_eq!(stops(Tongue::Spanish, false), "Pulsa Esc para cancelar");
-        assert_eq!(stops(Tongue::English, true), "Say “cancel” to stop");
-        assert_eq!(stops(Tongue::English, false), "Press Esc to stop");
+        let how = |tongue, is_heard| stops(tongue, is_heard).how.join(" ");
+        assert_eq!(how(Tongue::Spanish, true), "Di «cancela» para cancelar");
+        assert_eq!(how(Tongue::Spanish, false), "Pulsa Esc para cancelar");
+        assert_eq!(how(Tongue::English, true), "Say “cancel” to cancel");
+        assert_eq!(how(Tongue::English, false), "Press Esc to cancel");
+        assert_eq!(stops(Tongue::Spanish, true).done, "Cancelado");
     }
 }

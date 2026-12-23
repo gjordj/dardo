@@ -61,6 +61,7 @@ pub use blur::Blur;
 pub use choices::{Choices, Speed, TextSize};
 pub use following::{Seen, Watch};
 pub use landing::Landing;
+pub use notice::Stops;
 pub use overlay::{COMPANION, LIST, Overlay};
 pub use paint::{Setting, Text, letters_as_they_are, spoken};
 pub use reading::Scroll;

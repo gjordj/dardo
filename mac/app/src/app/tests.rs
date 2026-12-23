@@ -2100,6 +2100,7 @@ async fn what_is_about_to_happen_happens_unless_they_stop_it() {
         world.say("confirm.request", about).await;
     };
     let shown = || world.scene().notice;
+    let says = || world.scene().bubble;
     let wait = async |seconds: f64| {
         pause();
         sleep(Duration::from_secs_f64(seconds)).await;
@@ -2107,19 +2108,22 @@ async fn what_is_about_to_happen_happens_unless_they_stop_it() {
     };
     announce("q1").await;
     assert_eq!(world.scene().asks, None, "nobody has to say yes");
-    assert_eq!(shown(), Some(("Press Send".into(), "Press Esc to stop".into())));
+    assert_eq!(shown(), Some(("Press Send".into(), "Press Esc to cancel".into())));
     wait(3.4).await;
     assert_eq!((answers(&world), shown()), (vec![("q1".into(), true)], None));
+    assert_eq!(says(), None);
 
     announce("q2").await;
     world.mac.touch(Takeover::Escape);
     settle().await;
     assert_eq!((answers(&world), shown()), (vec![("q2".into(), false)], None));
+    assert_eq!(says().as_deref(), Some("Canceled"));
 
-    // The brain says so when their words were a no.
+    // They said something, and the brain goes on with it.
+    wait(9.0).await;
     announce("q3").await;
     world.label("Working").await;
-    assert_eq!((answers(&world), shown()), (vec![], None));
+    assert_eq!((answers(&world), shown(), says()), (vec![], None, None));
 
     // In their language, and not while they talk.
     world.wish(Wish::Ask("envíaselo a Ana".into())).await;
@@ -2132,6 +2136,12 @@ async fn what_is_about_to_happen_happens_unless_they_stop_it() {
     world.say("live.activity", talks(false)).await;
     wait(3.4).await;
     assert_eq!(answers(&world), [("q4".into(), true)]);
+
+    // They said "cancela", and nothing goes on.
+    announce("q5").await;
+    world.label("Listening").await;
+    assert_eq!((answers(&world), shown()), (vec![], None));
+    assert_eq!(says().as_deref(), Some("Cancelado"));
 }
 
 #[tokio::test(flavor = "local")]

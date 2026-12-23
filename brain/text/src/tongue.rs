@@ -43,7 +43,7 @@ impl Tongue {
     }
 
     /// The same thing said in English and in Spanish.
-    pub fn pick(self, [english, spanish]: [&'static str; 2]) -> &'static str {
+    pub fn pick<T>(self, [english, spanish]: [T; 2]) -> T {
         match self {
             Tongue::English => english,
             Tongue::Spanish => spanish,

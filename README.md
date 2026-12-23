@@ -232,10 +232,11 @@ how you are signed in. Check that the terms of your plan allow it.
 - What you ask for is done: say "send it", and it is sent, without a question.
 - It does not ask for permission. When it is about to send, delete, close or sign
   in to something you did not name, it says so in plain words, in English or
-  Spanish as you talk, and counts down: 3, 2, 1. Say anything but "yes", or press
-  Esc, and it does not happen. After "wait, save it first" it saves first. The
-  count stands still while you talk. **Seconds to cancel** in the settings gives you
-  from 1 to 10.
+  Spanish as you talk, with "Say “cancel” to cancel" under it. The word is a button
+  too, and the light in it is the time that is left: three seconds. Say it, click it,
+  press Esc or say anything but "yes", and it does not happen. After "wait, save it
+  first" it saves first. The time stands still while you talk. **Seconds to cancel**
+  in the settings gives you from 1 to 10.
 - Only four things wait for your yes: money you never spoke of, what you said not
   to do, what another program asks for, and a text that hides a command. While
   the screen is locked, nothing goes by itself.

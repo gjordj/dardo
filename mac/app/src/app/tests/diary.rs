@@ -262,7 +262,7 @@ async fn the_talk_keys_and_what_came_of_a_question_stand_in_it() {
             "Says what comes, and waits a moment",
             "It may go on",
             "Says what comes, and waits a moment",
-            "Nobody waits for the answer any more",
+            "They have answered aloud",
             "Works",
         ]
     );

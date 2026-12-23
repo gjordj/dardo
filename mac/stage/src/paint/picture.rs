@@ -58,7 +58,7 @@ pub(crate) fn covered(layer: &CALayer, size: Size, scale: f64) -> (Vec<u8>, usiz
     (pixels.into_iter().map(|[.., covered]| covered).collect(), wide)
 }
 
-/// The same with the colours: red, green and blue, and how much is covered.
+/// The same with the colours: blue, green and red, and how much is covered.
 #[cfg(test)]
 pub(crate) fn coloured(layer: &CALayer, size: Size, scale: f64) -> (Vec<[u8; 4]>, usize) {
     use objc2_core_graphics::{CGBitmapContextGetBytesPerRow, CGBitmapContextGetData, CGBitmapContextGetWidth};

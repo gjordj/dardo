@@ -127,12 +127,12 @@ impl Session {
 
     fn rest(&self) {
         self.worker.stop();
-        self.void_question();
+        self.void_question(Told::NeverMind);
     }
 
-    fn void_question(&self) {
+    fn void_question(&self, why: Told) {
         if self.question.take().is_some() {
-            self.tell(Told::NeverMind);
+            self.tell(why);
         }
     }
 
@@ -291,7 +291,7 @@ impl Session {
                     self.stopping.set(false);
                     self.rest();
                 } else if label != Label::Asking {
-                    self.void_question();
+                    self.void_question(Told::Answered);
                 }
                 Told::Label(label)
             }

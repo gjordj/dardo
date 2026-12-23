@@ -83,6 +83,7 @@ impl Pill {
             element.say(match which {
                 Button::Stop => "Stop",
                 Button::No => "No",
+                Button::Cancel => "Cancel",
                 Button::Yes => "Yes",
             });
             group.accessibilityAddChildElement(&element);

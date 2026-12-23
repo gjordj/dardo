@@ -18,6 +18,7 @@ use crate::keys::Keys;
 use crate::layout::places;
 use crate::list::{List, Part};
 use crate::motion::Motion;
+use crate::notice::Stops;
 use crate::overlay::{Card, Checklist};
 use crate::paint::{self, Canvas, Companion, Drawings, ICON, Rings, at_once, cover, picture, point, rect};
 use crate::scene::Scene;
@@ -36,6 +37,12 @@ pub fn to_do(steps: &[&str], done: usize) -> PlanUpdated {
         done,
     }
 }
+
+/// How one stops what goes by itself.
+pub const SAY_CANCEL: Stops = Stops {
+    how: ["Say", "“cancel”", "to cancel"],
+    done: "Canceled",
+};
 
 /// How well two colours can be told apart, from 1 to 21, as WCAG counts it.
 pub fn contrast(this: u32, that: u32) -> f64 {
@@ -93,7 +100,7 @@ impl Scene {
                 .map(|named| named.keys.clone()),
             hint: self.hint.as_ref().map(|hint| hint.bubble.text.clone()),
             asks: self.question.as_ref().map(|question| question.about.clone()),
-            notice: (self.notice.as_ref()).map(|notice| (notice.about.clone(), notice.stops.clone())),
+            notice: (self.notice.as_ref()).map(|notice| (notice.about.clone(), notice.stops.how.join(" "))),
             left: self.wait().map(|wait| wait.left(now)),
             is_offline: self.offline().is_some(),
             plan: self.plan.as_ref().and_then(|plan| plan.list(now)).map(|list| {
@@ -360,13 +367,8 @@ mod tests {
             (asked.pill.as_str(), asked.asks.as_deref()),
             ("Press Send", Some("Press Send"))
         );
-        stage.notice(
-            "Send “Hi” to Ana",
-            "Say “cancel” to stop",
-            Duration::from_secs(3),
-            at(2),
-        );
-        let told = Some(("Send “Hi” to Ana".to_owned(), "Say “cancel” to stop".to_owned()));
+        stage.notice("Send “Hi” to Ana", SAY_CANCEL, Duration::from_secs(3), at(2));
+        let told = Some(("Send “Hi” to Ana".to_owned(), "Say “cancel” to cancel".to_owned()));
         assert_eq!((read(2).asks, read(2).notice), (None, told));
         assert_eq!(read(4).left, Some(Duration::from_secs(1)));
         stage.answered(true, at(2));

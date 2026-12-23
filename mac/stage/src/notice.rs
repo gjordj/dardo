@@ -2,12 +2,20 @@
 
 use crate::wait::Wait;
 
+/// How the user says no to that, in their language.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Stops {
+    /// "Say", “cancel”, "to cancel". The one in the middle is a button too.
+    pub how: [&'static str; 3],
+    /// What they read when they have: "Canceled".
+    pub done: &'static str,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Notice {
     /// "Send “I’ll be late” to Ana".
     pub about: String,
-    /// How to say no: "Say “cancel” to stop".
-    pub stops: String,
+    pub stops: Stops,
     /// It stands still while somebody talks.
     pub wait: Wait,
 }

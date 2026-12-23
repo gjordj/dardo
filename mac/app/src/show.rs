@@ -164,11 +164,13 @@ mod tests {
     use freefall_lines::testing::line;
     use freefall_protocol::brain::{DrawBy, DrawKind};
     use freefall_system::Mapping;
+    use freefall_text::tongue::Tongue;
     use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
 
     use super::*;
     use crate::session::On;
     use crate::testing::{FakeMac, is_waiting, soon};
+    use crate::tongue::stops;
 
     const WINDOW: Rect = Rect::new(100.0, 50.0, 200.0, 100.0);
 
@@ -286,11 +288,8 @@ mod tests {
     async fn what_goes_by_itself_goes_unless_they_say_no() {
         let mut world = World::new();
         let notice = |world: &mut World| {
-            let lasts = Duration::from_secs(3);
-            world
-                .show
-                .stage
-                .notice("Press Send", "Say “cancel” to stop", lasts, now());
+            let (stops, lasts) = (stops(Tongue::English, true), Duration::from_secs(3));
+            world.show.stage.notice("Press Send", stops, lasts, now());
         };
         notice(&mut world);
         let since = now();
