@@ -41,7 +41,7 @@ use crate::errands::Errands;
 use crate::light::Light;
 use crate::memory::Memory;
 use crate::microphone::{self, Microphone};
-use crate::mind::{Mind, Thinker};
+use crate::mind::{Learned, Mind, Thinker};
 use crate::notice::Notice;
 use crate::open::{self, Open};
 use crate::orders::Orders;
@@ -369,8 +369,8 @@ impl App {
 
     /// Makes what there is what the user wants.
     async fn settle(&mut self) {
-        if let Some(words) = self.mind.learned() {
-            self.change(|settings| settings.words = words);
+        if let Some(Learned { words, shortcuts }) = self.mind.learned() {
+            self.change(|settings| (settings.words, settings.shortcuts) = (words, shortcuts));
         }
         self.mind.choose(&self.view.settings);
         let plan = self.plan();

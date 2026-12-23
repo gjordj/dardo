@@ -5,7 +5,7 @@ use std::future::pending;
 use std::rc::Rc;
 
 use freefall_kernel::Config;
-use freefall_kernel::config::{Env, Words};
+use freefall_kernel::config::{Env, SpokenShortcut, SpokenShortcuts, Words};
 use freefall_kernel::online::Online;
 use freefall_kernel::phrases::Phrases;
 
@@ -27,10 +27,18 @@ pub struct Mind {
     pub online: Online,
     /// Every brain has them, and they change while it runs.
     words: Words,
+    shortcuts: SpokenShortcuts,
     /// What they were in the settings.
-    chosen: Vec<String>,
+    chosen: Learned,
     /// Nothing is left to do for this choice.
     is_done: bool,
+}
+
+/// What the user teaches it.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Learned {
+    pub words: Vec<String>,
+    pub shortcuts: Vec<SpokenShortcut>,
 }
 
 /// What thinks now.
@@ -51,20 +59,28 @@ impl Mind {
             open: Words::default(),
             online: Online::default(),
             words: Words::default(),
-            chosen: vec![],
+            shortcuts: SpokenShortcuts::default(),
+            chosen: Learned::default(),
             is_done: false,
         }
     }
 
-    /// The user's words, when they told the brain of one since the last choice.
-    pub fn learned(&self) -> Option<Vec<String>> {
-        let words = self.words.list();
-        (words != self.chosen).then_some(words)
+    /// All of it, when they taught the brain something since the last choice.
+    pub fn learned(&self) -> Option<Learned> {
+        let now = Learned {
+            words: self.words.list(),
+            shortcuts: self.shortcuts.list(),
+        };
+        (now != self.chosen).then_some(now)
     }
 
     pub fn choose(&mut self, settings: &Settings) {
-        self.chosen.clone_from(&settings.words);
+        self.chosen = Learned {
+            words: settings.words.clone(),
+            shortcuts: settings.shortcuts.clone(),
+        };
         self.words.set(settings.words.clone());
+        self.shortcuts.set(settings.shortcuts.clone(), settings.numbers);
         let choice = &mut self.choice;
         let is_same =
             settings.model == choice.model && settings.speech == choice.speech && settings.language == choice.language;
@@ -90,6 +106,7 @@ impl Mind {
         self.is_done = true;
         let mut config = self.choice.config(&self.env)?;
         config.words = self.words.clone();
+        config.shortcuts = self.shortcuts.clone();
         config.phrases = self.phrases.clone();
         config.apps = self.apps.clone();
         config.open = self.open.clone();
@@ -171,7 +188,30 @@ mod tests {
         assert_eq!(config.words.list(), ["STAGE", "Supabase"]);
         assert_eq!(world.mind.learned(), None);
         config.words.learn("STAGE", false).unwrap();
-        assert_eq!(world.mind.learned().unwrap(), ["Supabase"]);
+        assert_eq!(world.mind.learned().unwrap().words, ["Supabase"]);
+    }
+
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn a_new_shortcut_needs_no_other_brain() {
+        let one = |says: &str| SpokenShortcut {
+            says: says.into(),
+            means: "abre Gmail".into(),
+        };
+        let mut world = World::new();
+        world.choose(Some(CLAUDE));
+        let config = world.thinks().await;
+        assert!(config.shortcuts.numbers());
+        world.settings.shortcuts = vec![one("correo")];
+        world.settings.numbers = false;
+        world.choose(Some(CLAUDE));
+        assert!(is_waiting(world.mind.next()).await, "the same one goes on");
+        assert_eq!(
+            (config.shortcuts.list(), config.shortcuts.numbers()),
+            (vec![one("correo")], false)
+        );
+        assert_eq!(world.mind.learned(), None);
+        config.shortcuts.change(|own| own.push(one("mail")));
+        assert_eq!(world.mind.learned().unwrap().shortcuts, [one("correo"), one("mail")]);
     }
 
     #[tokio::test(flavor = "local", start_paused = true)]

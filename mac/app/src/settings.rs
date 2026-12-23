@@ -7,6 +7,8 @@ use std::ops::RangeInclusive;
 use std::path::Path;
 
 use freefall_hands::Tolerance;
+use freefall_instant::{put, shortcut as spoken_shortcut};
+use freefall_kernel::config::SpokenShortcut;
 use freefall_kernel::private;
 use freefall_protocol::Mode;
 use freefall_stage::{Speed, TextSize};
@@ -80,6 +82,11 @@ pub struct Settings {
     /// Their own words, as they write them, and the newest at the end: names
     /// of people and of what they work with.
     pub words: Vec<String>,
+    /// What they say in place of something longer: "correo" for "abre Gmail".
+    /// The newest is at the end.
+    pub shortcuts: Vec<SpokenShortcut>,
+    /// "Dos" goes to the second tab of the terminal.
+    pub numbers: bool,
     /// All that they say is recorded and kept for some days, so that they can
     /// find out what the speech model made of it.
     pub records_voice: bool,
@@ -126,6 +133,8 @@ impl Default for Settings {
             speech: None,
             language: String::new(),
             words: vec![],
+            shortcuts: vec![],
+            numbers: true,
             records_voice: false,
             speaks: false,
             voice: None,
@@ -205,6 +214,13 @@ impl Settings {
         let words = words.filter(|word| !word.is_empty() && known.insert(word.to_lowercase()));
         let words: Vec<String> = words.collect();
         self.words = words.into_iter().rev().collect();
+        let mut shortcuts = vec![];
+        for SpokenShortcut { says, means } in &self.shortcuts {
+            if let Some(one) = spoken_shortcut(says, means) {
+                put(&mut shortcuts, one);
+            }
+        }
+        self.shortcuts = shortcuts;
         // Earlier ones keep their keys.
         let mut used: Vec<Shortcut> = vec![];
         for shortcut in [&mut self.talk, &mut self.open, &mut self.stop] {
@@ -223,6 +239,13 @@ impl Settings {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn means(says: &str, means: &str) -> SpokenShortcut {
+        SpokenShortcut {
+            says: says.into(),
+            means: means.into(),
+        }
+    }
 
     #[test]
     fn it_is_ready_at_once_and_shares_nothing_before_they_agree() {
@@ -343,6 +366,8 @@ mod tests {
             model: Some("claude-code:claude-opus-5-6".into()),
             live: false,
             words: vec!["STAGE".into(), "Supabase".into()],
+            shortcuts: vec![means("correo", "abre Gmail")],
+            numbers: false,
             talk: Some("option+cmd+k".parse().unwrap()),
             open: None,
             ..Settings::default()
@@ -401,6 +426,27 @@ mod tests {
     fn their_words_are_there_once_and_as_they_wrote_them_last() {
         let settings = Settings::read(br#"{"words": ["stage", " Ada  Byron ", "", "Kontext", "STAGE", " "]}"#);
         assert_eq!(settings.words, ["Ada Byron", "Kontext", "STAGE"]);
+    }
+
+    #[test]
+    fn a_shortcut_has_words_and_means_one_thing() {
+        let settings = Settings::read(
+            br#"{"shortcuts": [{"says": " Agenda ", "means": "abre Calendar"}, {"says": "correo", "means": " "},
+                {"says": "one two three four five", "means": "open Gmail"}, {"says": "", "means": "abre Gmail"},
+                {"says": "mail", "means": "open Gmail"}, {"says": "agenda", "means": "abre Notas"}]}"#,
+        );
+        assert_eq!(
+            settings.shortcuts,
+            [means("agenda", "abre Notas"), means("mail", "open Gmail")]
+        );
+    }
+
+    /// Whoever had the program before there were any.
+    #[test]
+    fn the_numbers_go_to_the_tabs_until_they_turn_that_off() {
+        let settings = Settings::read(br#"{"words": ["STAGE"]}"#);
+        assert_eq!((settings.numbers, settings.shortcuts), (true, vec![]));
+        assert!(!Settings::read(br#"{"numbers": false}"#).numbers);
     }
 
     #[test]

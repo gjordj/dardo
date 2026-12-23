@@ -22,7 +22,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use freefall_data::Notes;
 use freefall_eyes::{Hold, Seen, Shot, Sight};
 use freefall_hands::{Takeover, Tolerance, Twice};
-use freefall_kernel::config::{Env, Sources};
+use freefall_kernel::config::{Env, Sources, SpokenShortcut};
 use freefall_kernel::{Config, Job};
 use freefall_protocol::Mode;
 use freefall_protocol::brain::{ClientEvent, DrawKind};
@@ -2319,6 +2319,14 @@ async fn what_the_agent_learned_and_what_it_forgot_is_saved() {
     assert_eq!(saved(), ["STAGE"]);
     world.change(|settings| settings.words.clear()).await;
     assert_eq!((words.list(), world.brains.started().len()), (vec![], 1));
+    // So is what they want to say for something longer.
+    let mail = SpokenShortcut {
+        says: "correo".into(),
+        means: "abre Gmail".into(),
+    };
+    started[0].shortcuts.change(|own| own.push(mail.clone()));
+    world.say("say", json!({"text": "Got it."})).await;
+    assert_eq!(Settings::load(&settings_file(&world.places())).shortcuts, [mail]);
 }
 
 #[tokio::test(flavor = "local")]
