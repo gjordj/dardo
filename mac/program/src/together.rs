@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 use freefall_app::testing::{FakeMac, FakeSound, LEFT, home};
 use freefall_app::{Places, Ports, Rehearsal, Settings, View, Wish, first_view};
 use freefall_eyes::{Seen, Shot, Sight};
-use freefall_hands::{Input, Takeover, To};
+use freefall_hands::{Input, Place, Takeover, To};
 use freefall_http::testing::{Answer, StubServer};
 use freefall_kernel::Job;
 use freefall_picture::Picture;
@@ -43,7 +43,7 @@ struct World {
     touches: UnboundedSender<Touch>,
     view: watch::Receiver<View>,
     scene: watch::Receiver<Scene>,
-    _model: StubServer,
+    model: StubServer,
     _running: (Job<()>, Job<()>),
     home: TempDir,
 }
@@ -88,7 +88,7 @@ impl World {
             touches,
             view,
             scene,
-            _model: server,
+            model: server,
             _running: (app, screen),
             home,
         };
@@ -128,6 +128,28 @@ impl World {
         let that = |scene: &Scene| that(&scene.read(Instant::now()));
         // Whoever holds the scene that it finds holds up the stage.
         drop(scene.wait_for(that).await.expect("the app runs"));
+    }
+
+    /// An app comes to the front, and what has the keys in it is such an
+    /// element.
+    fn brings(&self, pid: i32, name: &str, bundle: &str, focused: &str) {
+        let desk = &self.mac.desk;
+        let focused = Attribute::Element(FakeElement::new(focused).of(pid).titled(name));
+        let app = FakeElement::new("AXApplication").of(pid);
+        desk.open_app(pid, name, bundle);
+        desk.open_window(pid as u32, pid, SCREEN);
+        desk.describe(pid, app.with("AXFocusedUIElement", focused));
+    }
+
+    /// What it typed, and the keys that it pressed.
+    fn keys(&self) -> Vec<String> {
+        let sent = self.mac.sent.sent().into_iter();
+        let keys = sent.filter_map(|(input, _)| match input {
+            Input::Text(text) => Some(text),
+            Input::KeyDown(key) => Some(key.into()),
+            _ => None,
+        });
+        keys.collect()
     }
 
     /// Where it clicked, and what for: `To::Nowhere` in a dry run.
@@ -439,6 +461,38 @@ async fn who_says_cancel_sees_the_question_of_an_app_go() {
     assert_eq!((order.ended, done(order)), (End::Done, vec!["cancel any"]), "{order:?}");
     assert_eq!(end.done(), [""; 0]);
     assert_eq!(world.mac.sent.sent(), [], "no key and no mouse");
+}
+
+/// It was typed into the settings once, and the agent said that it was sent.
+#[tokio::test(flavor = "local")]
+async fn what_they_dictate_goes_where_they_write_or_a_model_finds_the_place() {
+    let us = std::process::id() as i32;
+    let finds_it = ["open \"Terminal\"\ntype \"hello\"\npress return\ndone \"It is sent.\"\n"];
+    for (focused, needs_a_model) in [("AXWindow", true), ("AXTextField", false)] {
+        let settings = Settings {
+            only_app: None,
+            ..in_editor(Mode::Drive, MODEL)
+        };
+        let world = World::new(settings, "New note", finds_it).await;
+        world.brings(TERMINAL, "Terminal", "com.apple.Terminal", "AXTextArea");
+        world.brings(us, "Freefall", "org.example.freefall", focused);
+        let (desk, sent, workspace) = (world.mac.desk.clone(), world.mac.sent.clone(), &world.mac.workspace);
+        workspace.knows(
+            "terminal",
+            Place::App("/System/Applications/Utilities/Terminal.app".into()),
+        );
+        workspace.opens_in(TERMINAL, "Terminal");
+        workspace.then(move || {
+            assert_eq!(sent.sent(), [], "nothing before it is there");
+            desk.open_window(9, TERMINAL, SCREEN);
+            desk.bring_forward(TERMINAL);
+        });
+        world.ask("Write hello and send it.");
+        world.ends().await;
+        assert_eq!(world.keys(), ["hello", "return"], "{focused}");
+        assert_eq!(!world.mac.workspace.opened().is_empty(), needs_a_model, "{focused}");
+        assert_eq!(!world.model.requests().is_empty(), needs_a_model, "{focused}");
+    }
 }
 
 /// The first one worked in the editor. Then the user goes on in a chat.

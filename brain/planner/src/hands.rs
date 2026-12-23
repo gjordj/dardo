@@ -54,9 +54,6 @@ pub struct Ran {
     pub posted: Posted,
     /// The app an `open` brought, by the name it shows.
     pub opened: Option<String>,
-    /// A window of Freefall itself, which no picture shows, was in the way of the
-    /// line and has gone behind the others.
-    pub stepped_aside: bool,
     /// What an `open` or a `tab` is about did not come to the front, since
     /// Background is on.
     pub stayed_behind: bool,

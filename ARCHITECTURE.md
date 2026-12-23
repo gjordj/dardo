@@ -26,6 +26,9 @@ may run, and checks what came of it.
    in the moment they begin to talk. They are in memory only (`Config::open`).
    So is whether a line waits for their yes (`Config::asked`): a short "sí" can be
    "Stick" for a model, and only then nobody would say that.
+   The settings and the other windows of the app are in its pictures like those of
+   any app. The companion, its questions and its cards are not, and no line can
+   press anything in them.
 2. "Next song", "turn it down a bit" and other words that say it all need no
    model, in English or Spanish: `instant` makes lines of them. "Go to Invoices"
    is one of them while something is called so.
@@ -62,13 +65,12 @@ may run, and checks what came of it.
    sends, deletes or closes is announced, and runs unless they stop it. When a
    field says that its message is for somebody whom nobody named, and Claude has
    not seen that their chat is open, nothing is written there: it looks first.
-6. The app does it and says what came of it. A window of its own that is in the
-   way, such as the settings, steps aside first: no picture shows it. A line is
-   done when the app shows what it was for: a text is in its field, the field is
-   empty after it was sent, the tab is gone after cmd+w, what an app asked is gone
-   after a "cancel", a dragged tab is where it was dropped.
-   Else it has failed and says why (`not_done` in `protocol`), the model looks
-   again, and nobody is told that it is done.
+6. The app does it and says what came of it. A line is done when the app shows
+   what it was for: a text is in its field, the field is empty after it was sent,
+   the tab is gone after cmd+w, what an app asked is gone after a "cancel", a
+   dragged tab is where it was dropped. Else it has failed and says why
+   (`not_done` in `protocol`), the model looks again, and nobody is told that it
+   is done.
 
 ## Crates
 

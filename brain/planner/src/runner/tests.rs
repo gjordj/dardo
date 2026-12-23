@@ -54,21 +54,6 @@ async fn runs_lines_in_order_and_says_how_they_ended() {
     assert_eq!(world.hands.ran(), ["click 10 10", "type \"hello\"", "say \"done\""]);
 }
 
-/// No picture shows it, so the model could not know.
-#[tokio::test(start_paused = true)]
-async fn a_line_says_that_a_window_of_freefall_itself_was_in_the_way() {
-    let world = World::new(settings());
-    world.hands.steps_aside.set(true);
-    let log = on(&world, &["type \"hello\"", "press return"]).await;
-    assert_eq!(
-        log,
-        [
-            "type \"hello\" (ok, a window of Freefall itself was in the way and has stepped aside)",
-            "press return (ok)"
-        ]
-    );
-}
-
 /// It opened the same app twice, and then reached for the app switcher.
 #[tokio::test(start_paused = true)]
 async fn a_line_says_that_what_it_opened_stays_behind() {

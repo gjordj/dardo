@@ -9,9 +9,7 @@ use std::thread::{self, JoinHandle};
 
 use freefall_app::{Guard, Running};
 use freefall_eyes::{Eyes, Options, Seen, Sight};
-use freefall_hands::{
-    Hands, Layout, MacFrames, MacWorkspace, Quartz, Runner, Takeover, Tap, Tolerance, names_open_now,
-};
+use freefall_hands::{Hands, Layout, MacWorkspace, Quartz, Runner, Takeover, Tap, Tolerance, names_open_now};
 use freefall_kernel::config::Words;
 use freefall_system::{Desk, Internet, OwnWindows};
 use freefall_voice::{Access, Permission};
@@ -33,7 +31,7 @@ pub fn hands(layout: Layout, own: OwnWindows) -> io::Result<Hands> {
         let desk = desk();
         let poster = Quartz::new(desk.clone(), layout);
         let workspace = MacWorkspace::new(desk.clone());
-        Runner::new(desk, own, Box::new(poster), Box::new(workspace), Box::new(MacFrames))
+        Runner::new(desk, own, Box::new(poster), Box::new(workspace))
     })
 }
 

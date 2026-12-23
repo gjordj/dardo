@@ -29,6 +29,7 @@ const TESTS: &[Test] = tests! {
         a_hint_is_as_high_as_what_is_written_in_its_place
         a_cleared_field_is_empty
         what_the_user_does_reaches_the_page
+        what_is_written_through_accessibility_reaches_the_page
         a_control_shows_what_the_user_did_until_there_is_news
         two_options_may_have_the_same_name
         keys_to_press_are_seen_as_a_picture_and_heard_as_words
@@ -55,6 +56,7 @@ const TESTS: &[Test] = tests! {
         nothing_is_cut_off
         the_most_that_a_day_can_use_fits_in_the_menu
         everything_one_can_use_has_a_name_to_be_spoken
+        none_of_them_calls_itself_a_question
         a_window_is_as_high_as_its_page;
     corners:
         the_line_around_the_box_follows_its_corners;

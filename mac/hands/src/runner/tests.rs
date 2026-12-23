@@ -1,7 +1,5 @@
-mod aside;
 mod cancels;
 mod closes;
-mod itself;
 mod moves;
 mod tab;
 
@@ -24,7 +22,7 @@ use crate::order::{Action, Target, Use};
 use crate::pages::testing::page;
 use crate::places::Place;
 use crate::plan::Input;
-use crate::testing::{FakeFrames, FakePoster, FakeWorkspace};
+use crate::testing::{FakePoster, FakeWorkspace};
 use crate::workspace::{Opened, Opening};
 
 /// Its window is at 100, 100 and of 400 x 300.
@@ -43,7 +41,6 @@ struct World {
     own: OwnWindows,
     sent: FakePoster,
     mac: FakeWorkspace,
-    frames: FakeFrames,
     runner: Runner,
     brake: Brake,
 }
@@ -55,20 +52,13 @@ fn world() -> World {
     desk.open_app(NOTES, "Notes", "org.example.notes");
     desk.open_window(1, NOTES, Rect::new(100.0, 100.0, 400.0, 300.0));
     let own = OwnWindows::default();
-    let (sent, mac, frames) = (FakePoster::default(), FakeWorkspace::default(), FakeFrames::default());
-    let runner = Runner::new(
-        desk.clone(),
-        own.clone(),
-        Box::new(sent.clone()),
-        Box::new(mac.clone()),
-        Box::new(frames.clone()),
-    );
+    let (sent, mac) = (FakePoster::default(), FakeWorkspace::default());
+    let runner = Runner::new(desk.clone(), own.clone(), Box::new(sent.clone()), Box::new(mac.clone()));
     World {
         desk,
         own,
         sent,
         mac,
-        frames,
         runner,
         brake: Brake::default(),
     }
@@ -179,11 +169,7 @@ fn code(done: Result<Done, Refusal>) -> Result<Done, &'static str> {
 }
 
 fn everywhere(mode: Mode) -> Scope {
-    Scope {
-        mode,
-        app: None,
-        sees_itself: false,
-    }
+    Scope { mode, app: None }
 }
 
 /// Notes, and nothing else.

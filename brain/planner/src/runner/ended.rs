@@ -109,8 +109,6 @@ impl Runner {
         self.follow_mouse(&cmd, &planned);
         let how = if would_ask {
             How::WouldAsk
-        } else if ran.stepped_aside {
-            How::MadeWay
         } else if ran.stayed_behind {
             How::StayedBehind
         } else {

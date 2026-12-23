@@ -7,8 +7,8 @@ use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, NSObject, ProtocolObject};
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
 use objc2_app_kit::{
-    NSBackingStoreType, NSColor, NSTextView, NSToolbar, NSView, NSWindow, NSWindowButton, NSWindowDelegate,
-    NSWindowStyleMask, NSWindowTitleVisibility, NSWindowToolbarStyle,
+    NSAccessibility, NSAccessibilityStandardWindowSubrole, NSBackingStoreType, NSColor, NSTextView, NSToolbar, NSView,
+    NSWindow, NSWindowButton, NSWindowDelegate, NSWindowStyleMask, NSWindowTitleVisibility, NSWindowToolbarStyle,
 };
 use objc2_foundation::{NSNotification, NSObjectProtocol, NSPoint, NSRect, NSString};
 
@@ -92,6 +92,13 @@ impl Watcher {
     }
 }
 
+/// AppKit takes a window that cannot be made small for a dialog, and whoever
+/// hears what is in it would hear each of its buttons as an answer.
+pub fn asks_nothing(window: &NSWindow) {
+    // SAFETY: a constant of AppKit.
+    window.setAccessibilitySubrole(Some(unsafe { NSAccessibilityStandardWindowSubrole }));
+}
+
 pub struct Frame {
     pub window: Retained<NSWindow>,
     watcher: Retained<Watcher>,
@@ -130,6 +137,7 @@ impl Frame {
         window.setOpaque(false);
         window.setBackgroundColor(Some(&NSColor::clearColor()));
         window.setContentView(Some(&pane(Glass::Window, content, mtm)));
+        asks_nothing(&window);
         window.center();
         let watcher = Watcher::new(false, moved, mtm);
         window.setDelegate(Some(ProtocolObject::from_ref(&*watcher)));

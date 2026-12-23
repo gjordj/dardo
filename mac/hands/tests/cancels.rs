@@ -24,7 +24,7 @@ mod ours {
     use std::sync::Arc;
     use std::time::Instant;
 
-    use freefall_hands::{Action, Brake, Layout, MacFrames, MacWorkspace, Order, Quartz, Runner, Scope, Target};
+    use freefall_hands::{Action, Brake, Layout, MacWorkspace, Order, Quartz, Runner, Scope, Target};
     use freefall_protocol::Mode;
     use freefall_system::{Answer, App, Desk, Display, Handle, Mac, OwnWindows, Point, Process, Window};
     use objc2::MainThreadMarker;
@@ -136,14 +136,12 @@ mod ours {
                     name: "the window of the test".into(),
                     shared: desk.process(pid),
                 }),
-                sees_itself: false,
             };
             let mut runner = Runner::new(
                 desk.clone(),
                 OwnWindows::default(),
                 Box::new(Quartz::new(desk.clone(), layout)),
                 Box::new(MacWorkspace::new(desk)),
-                Box::new(MacFrames),
             );
             let brake = Brake::default();
             let mut run = |order| {

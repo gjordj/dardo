@@ -16,7 +16,7 @@ use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
 use freefall_stage::brand::NAME;
 
 use super::Moved;
-use super::frame::Watcher;
+use super::frame::{Watcher, asks_nothing};
 use crate::draw::{Act, Button, Floor, Glass, Lie, Sheet, pane};
 use crate::page::Page;
 use crate::place::Display;
@@ -173,6 +173,7 @@ fn panel(mtm: MainThreadMarker) -> Retained<Panel> {
     panel.setAnimationBehavior(NSWindowAnimationBehavior::UtilityWindow);
     panel.setLevel(NSFloatingWindowLevel);
     panel.setHidesOnDeactivate(false);
+    asks_nothing(&panel);
     panel.setCollectionBehavior(
         NSWindowCollectionBehavior::MoveToActiveSpace | NSWindowCollectionBehavior::FullScreenAuxiliary,
     );

@@ -110,6 +110,18 @@ pub fn everything_one_can_use_has_a_name_to_be_spoken(mtm: MainThreadMarker) {
     assert!(nameless.is_empty(), "{nameless:#?}");
 }
 
+/// The agent takes the words of a dialog for what each of its buttons does.
+pub fn none_of_them_calls_itself_a_question(mtm: MainThreadMarker) {
+    let windows = Windows::new(Rc::new(|_| {}), Rc::new(|| {}), mtm);
+    let all = [Window::Settings, Window::MyWords, Window::History, Window::FirstSteps];
+    let all = all.map(|window| &*windows.frame(window).window);
+    let menu = windows.menu_box.open(None, Mac::default().display);
+    for window in all.into_iter().chain([menu]) {
+        let kind = window.accessibilitySubrole().map(|kind| kind.to_string());
+        assert_eq!(kind.as_deref(), Some("AXStandardWindow"), "{}", window.title());
+    }
+}
+
 pub fn a_window_is_as_high_as_its_page(mtm: MainThreadMarker) {
     let windows = Windows::new(Rc::new(|_| {}), Rc::new(|| {}), mtm);
     let window = &windows.frame(Window::Settings).window;

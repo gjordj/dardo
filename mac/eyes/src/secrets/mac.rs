@@ -2,12 +2,11 @@
 //! thread.
 
 use std::path::{Path, PathBuf};
-use std::process;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use dispatch2::{DispatchQoS, DispatchQueue, GlobalQueueIdentifier};
-use freefall_system::{Answer, Desk, Handle, Node, Process};
+use freefall_system::{Answer, Desk, Handle, Process, root_of};
 use objc2::rc::autoreleasepool;
 use objc2_application_services::AXIsProcessTrusted;
 
@@ -22,8 +21,8 @@ use crate::hold::Hold;
 /// asked with the next picture again, and one that always needs longer than
 /// this would hold them all: on a busy Mac a tenth of a second was too short.
 const WAIT: Duration = Duration::from_millis(500);
-/// How long one answer of an app may take, in seconds.
-const PATIENCE: f32 = 0.4;
+/// How long one answer of an app may take.
+const PATIENCE: Duration = Duration::from_millis(400);
 /// How long an app is looked through for its password fields.
 const LOOK: Duration = Duration::from_millis(300);
 /// How long an answer about the permission holds.
@@ -88,22 +87,14 @@ impl Looker for Accessibility {
     }
 
     fn send(&mut self, errand: Errand) {
-        let is_ours = matches!(errand, Errand::Scan(app) if app == own_pid());
         let priority = match errand {
             // No picture leaves before its answer, and the user waits for one.
             Errand::Check(_) => DispatchQoS::UserInitiated,
             Errand::Scan(_) => DispatchQoS::Utility,
         };
         let (desk, found) = (self.desk.clone(), self.found.clone());
-        let work = move || autoreleasepool(|_| found(run(errand, &*desk)));
-        if is_ours {
-            // Only the main thread can tell of Freefall's own windows: another
-            // one would wait for it with accessibility locked for everybody.
-            DispatchQueue::main().exec_async(work);
-        } else {
-            let queue = GlobalQueueIdentifier::QualityOfService(priority);
-            DispatchQueue::global_queue(queue).exec_async(work);
-        }
+        let queue = DispatchQueue::global_queue(GlobalQueueIdentifier::QualityOfService(priority));
+        queue.exec_async(move || autoreleasepool(|_| found(run(errand, &*desk))));
     }
 }
 
@@ -124,9 +115,7 @@ fn run(errand: Errand, desk: &dyn Desk) -> Found {
     match errand {
         Errand::Scan(app) => {
             let root = quick(app);
-            if app != own_pid() {
-                trees().show(&root, false, desk, Instant::now());
-            }
+            trees().show(&root, false, desk, Instant::now());
             Found::Fields(app, scan::scan(&root, Budget::new(scan::ELEMENTS, &is_late)))
         }
         Errand::Check(page) => {
@@ -138,10 +127,10 @@ fn run(errand: Errand, desk: &dyn Desk) -> Found {
 
 struct MacKeys(Arc<dyn Desk>);
 
-/// The app that gets what is typed, as far as anybody can tell, but never
-/// Freefall. It asks accessibility, which may take a moment.
+/// The app that gets what is typed, as far as anybody can tell. It asks
+/// accessibility, which may take a moment.
 pub fn typing(desk: &Arc<dyn Desk>, scope: Scope) -> Option<i32> {
-    focus::typing(scope, &MacKeys(desk.clone())).filter(|app| *app != own_pid())
+    focus::typing(scope, &MacKeys(desk.clone()))
 }
 
 impl Keys for MacKeys {
@@ -154,7 +143,7 @@ impl Keys for MacKeys {
     }
 
     fn are_with(&self, front: i32) -> bool {
-        front::has_the_keys(front, &self.0.windows(), own_pid(), Process::program)
+        front::has_the_keys(front, &self.0.windows(), Process::program)
     }
 
     fn are_secret(&self) -> bool {
@@ -163,15 +152,11 @@ impl Keys for MacKeys {
 }
 
 fn quick(pid: i32) -> Handle {
-    Arc::new(Node::app(pid).patient_throughout(PATIENCE))
+    root_of(pid, PATIENCE)
 }
 
 fn trees() -> MutexGuard<'static, Trees> {
     TREES.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
-fn own_pid() -> i32 {
-    process::id() as i32
 }
 
 #[cfg(test)]
@@ -193,17 +178,5 @@ mod tests {
         let mut looker = Accessibility::new(Arc::new(FakeDesk::new()), None, found);
         looker.send(Errand::Check(FakeElement::new(WEB_AREA)));
         assert!(told.recv_timeout(Duration::from_secs(20)).unwrap());
-    }
-
-    /// Who asks it off the main thread waits for that one.
-    #[test]
-    fn nobody_asks_freefall_itself_where_the_user_types() {
-        let on_screen = Arc::new(FakeDesk::new());
-        let desk: Arc<dyn Desk> = on_screen.clone();
-        let types = |app| {
-            on_screen.say_who_types(Ok(Some(app)));
-            typing(&desk, Scope::Screen { front: None })
-        };
-        assert_eq!((types(42), types(own_pid())), (Some(42), None));
     }
 }

@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 
 use freefall_picture::Picture;
 use freefall_system::testing::{FakeDesk, FakeElement};
-use freefall_system::{Display, Handle, OwnWindows, Rect};
+use freefall_system::{Display, Handle, OVERLAY, OwnWindows, Rect};
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 
 use super::*;
@@ -187,6 +187,14 @@ impl Stage {
     /// Displays the camera was pointed at.
     fn shown(&mut self) -> Vec<u32> {
         self.camera().shown.iter().map(|view| view.display.id).collect()
+    }
+
+    /// The windows of Freefall that the pictures have.
+    fn shown_of_us(&mut self) -> Vec<u32> {
+        match &self.camera().shown.last().unwrap().of {
+            Subject::Screen { but_show } => but_show.iter().copied().collect(),
+            Subject::App(_) => panic!("a screen"),
+        }
     }
 
     fn told(&mut self) -> Vec<Told> {
@@ -770,14 +778,10 @@ fn a_password_field_that_is_found_later_changes_a_still_picture() {
 #[test]
 fn a_drawing_comes_and_goes_with_whoever_may_see_it() {
     let mut stage = Stage::screen();
-    let but_show = |stage: &mut Stage| match &stage.camera().shown.last().unwrap().of {
-        Subject::Screen { but_show } => but_show.iter().copied().collect::<Vec<_>>(),
-        Subject::App(_) => panic!("a screen"),
-    };
-    assert!(but_show(&mut stage).is_empty());
+    assert!(stage.shown_of_us().is_empty());
     stage.own.draw_on([7]);
     stage.change(1.1, WHITE);
-    assert_eq!(but_show(&mut stage), [7]);
+    assert_eq!(stage.shown_of_us(), [7]);
     assert!(stage.shots().is_empty(), "it is of before");
     stage.change(1.2, WHITE);
     stage.own.draw_on([]);
@@ -785,7 +789,7 @@ fn a_drawing_comes_and_goes_with_whoever_may_see_it() {
     stage.change(2.0, WHITE);
     assert_eq!(stage.shots().len(), 1, "never with a drawing that is not for the agent");
     stage.look(2.1).unwrap();
-    assert!(but_show(&mut stage).is_empty());
+    assert!(stage.shown_of_us().is_empty());
     stage.change(2.2, WHITE);
     assert_eq!(stage.shots().len(), 1);
 }
@@ -800,16 +804,47 @@ fn a_window_of_freefall_that_the_camera_does_not_know_is_not_shown() {
     assert_eq!(stage.shots().len(), 1, "there is none");
     stage.own.draw_on([8]);
     stage.look(1.0).unwrap();
-    stage.desk.show(window_of(us, 8));
+    let over_the_screen = |id| freefall_system::Window {
+        layer: OVERLAY,
+        ..window_of(us, id)
+    };
+    stage.desk.show(over_the_screen(8));
     stage.change(1.1, WHITE);
     assert_eq!(stage.shots().len(), 1, "a drawing may be seen");
-    stage.desk.show(window_of(us, 9));
+    stage.desk.show(over_the_screen(9));
     stage.change(1.2, 0);
     assert!(stage.shots().is_empty());
     stage.camera().hides_us = true;
     stage.look(2.2).unwrap();
     stage.change(2.3, 0);
     assert_eq!((stage.shown().len(), stage.shots().len()), (3, 1));
+}
+
+#[test]
+fn a_window_to_work_in_is_shown_also_when_it_is_one_of_freefall() {
+    let us = process::id() as i32;
+    let mut stage = Stage::screen();
+    stage.change(0.1, WHITE);
+    assert_eq!(stage.shots().len(), 1);
+    let ours = |id, layer| freefall_system::Window {
+        layer,
+        ..window_of(us, id)
+    };
+    // The settings, one of their menus, the box of the icon, and what nobody
+    // works in: the icon itself, and what lies over the screen.
+    for (id, layer) in [(3, 0), (4, 101), (5, 3), (6, 25), (7, OVERLAY)] {
+        stage.desk.show(ours(id, layer));
+    }
+    stage.change(1.2, 0);
+    assert!(stage.shots().is_empty(), "it is of before");
+    assert_eq!(stage.shown_of_us(), [3, 4, 5]);
+    stage.change(1.3, 0);
+    assert_eq!(stage.shots().len(), 1);
+    for id in [3, 4, 5] {
+        stage.desk.close_window(id);
+    }
+    stage.look(2.3).unwrap();
+    assert!(stage.shown_of_us().is_empty());
 }
 
 // Where it looks

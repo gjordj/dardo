@@ -191,6 +191,8 @@ how you are signed in. Check that the terms of your plan allow it.
   before your words are there: Claude takes longer to read it than to read them.
   That is so after an order that was about the screen, while the screen keeps
   still. Mute the microphone, or turn Live off, and none goes.
+- While a window of Freefall is open, such as the settings or the history, it is
+  in the pictures like that of any app. The companion and its questions are not.
 - When you ask for a tab and none has that name, your model gets the names of the
   tabs and windows that you have open, at most 40, to find the one you mean. The
   same for an app: when none is called just so, it gets the names of up to five that

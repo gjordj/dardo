@@ -208,11 +208,10 @@ fn erase(what: &drawing::Erase, picture: Option<Mapping>) -> Erase {
     }
 }
 
-/// The front one there that is not Freefall's. `app`: only one of that app.
+/// The front one there. `app`: only one of that app.
 fn window_under(desk: &dyn Desk, place: Point, app: Option<i32>) -> Option<Window> {
-    let me = std::process::id().cast_signed();
     desk.windows().into_iter().find(|window| {
-        let is_wanted = app.map_or(window.pid != me, |app| window.pid == app);
+        let is_wanted = app.is_none_or(|app| window.pid == app);
         is_wanted && window.layer == 0 && window.alpha > 0.0 && window.area.contains(place)
     })
 }
@@ -268,6 +267,8 @@ mod tests {
         let on = |text: &str| placed(find(&desk, text)).host.window_id();
         assert_eq!(on("box 100 100 200 100"), Some(9));
         assert_eq!(on("box 900 400 50 50"), Some(8), "the front one");
+        desk.open_window(7, std::process::id().cast_signed(), WINDOW);
+        assert_eq!(on("box 100 100 200 100"), Some(7), "also one of Freefall");
         let bare = FakeDesk::new();
         assert_eq!(placed(find(&bare, "box 100 100 200 100")).host.window_id(), None);
     }

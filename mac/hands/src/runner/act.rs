@@ -7,8 +7,8 @@ use freefall_lines::keys::{is_media, is_modifier, is_screenshot};
 use freefall_protocol::Mode;
 use freefall_system::{Facts, Handle, Process};
 
-use super::Runner;
 use super::send::only_keys;
+use super::{Runner, no_app};
 use crate::brake::Ticket;
 use crate::field::{self, Selection};
 use crate::order::{Action, Done, Refusal, Scope, Target};
@@ -41,23 +41,18 @@ impl Runner {
         if scope.mode == Mode::Background && !is_for_the_mac(action) {
             return self.act_behind(action, app, selection, ticket);
         }
-        self.make_way(action, scope, ticket)?;
-        let there = app.and_then(|app| self.process_of(app).ok()).map(|app| app.pid);
+        let there = app.and_then(|app| self.process_of(app)).map(|app| app.pid);
         let fitted = match scope.mode {
             Mode::DryRun => None,
             _ => self.fitted(action, there, ticket)?,
         };
-        if let Some(fitted) = &fitted {
-            // A scroll can turn elsewhere than the line said.
-            self.make_way(fitted, scope, ticket)?;
-        }
         let events = self.plan(fitted.as_ref().unwrap_or(action));
         chords::check(&events, &self.held, app.is_some())?;
         match app {
             _ if scope.mode == Mode::DryRun => self.send(&events, Route::all(To::Nowhere), None, ticket),
             None => self.send(&events, Route::all(To::System), None, ticket),
             Some(app) => {
-                let process = self.process_of(app)?;
+                let process = self.process_of(app).ok_or_else(no_app)?;
                 aim::check(&*self.desk, &app.name, process.pid, &aim::presses(&events))?;
                 self.send(&events, only_keys(process), Some(process), ticket)
             }
@@ -89,7 +84,7 @@ impl Runner {
         {
             return self.act_on(answer, action, ticket);
         }
-        let process = self.app_behind(app, action.place())?;
+        let process = self.app_behind(app, action.place()).ok_or_else(no_app)?;
         self.app = Some(process);
         if let Action::Type(text) = action {
             return self.type_behind(text, process, selection, ticket);

@@ -82,7 +82,7 @@ mod on_top {
         }
 
         fn press(&self, at: Point) {
-            let app = self.desk.app_at(at, 0).expect("the app of the icon");
+            let app = self.desk.app_at(at).expect("the app of the icon");
             let there = self.desk.elements(app).at(at).expect("the icon");
             let mut outwards = there.outwards().map(|(element, _)| element);
             let icon = outwards.find(|element| element.can("AXPress")).expect("the icon");
@@ -133,7 +133,7 @@ mod on_top {
             for switch in &switches {
                 assert_eq!(switch.dialog, None, "it asks nothing");
                 assert!(self.is_pressed_there(switch), "{switch:?}");
-                assert_eq!(self.desk.app_at(self.middle(switch), 0), Some(center));
+                assert_eq!(self.desk.app_at(self.middle(switch)), Some(center));
             }
             drop(open);
             let closing = Instant::now();

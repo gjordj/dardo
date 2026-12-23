@@ -4,8 +4,8 @@ use std::cell::Cell;
 use std::time::Instant;
 
 use freefall_eyes::{Hold, Shot};
-use freefall_hands::testing::{FakeFrames, FakePoster, FakeWorkspace};
-use freefall_hands::{Focus, Input, Place, Refusal, Runner, To};
+use freefall_hands::testing::{FakePoster, FakeWorkspace};
+use freefall_hands::{Input, Place, Refusal, Runner, To};
 use freefall_kernel::connection::Connection;
 use freefall_kernel::job::Job;
 use freefall_lines::Button;
@@ -38,7 +38,6 @@ struct World {
     hands: Rc<Hands>,
     sent: FakePoster,
     workspace: FakeWorkspace,
-    frames: FakeFrames,
     busy: Rc<Cell<bool>>,
     work: Job<()>,
 }
@@ -71,11 +70,9 @@ impl World {
         desk.open_app(EDITOR, "Editor", "org.example.editor");
         desk.open_window(1, EDITOR, SCREEN);
         let (sent, workspace) = (FakePoster::default(), FakeWorkspace::default());
-        let frames = FakeFrames::default();
         let hands = {
             let (desk, sent, workspace) = (desk.clone(), sent.clone(), workspace.clone());
-            let (own, frames) = (OwnWindows::default(), Box::new(frames.clone()));
-            let make = move || Runner::new(desk, own, Box::new(sent), Box::new(workspace), frames);
+            let make = move || Runner::new(desk, OwnWindows::default(), Box::new(sent), Box::new(workspace));
             Rc::new(Hands::start(make).unwrap())
         };
         let (app, brain) = Connection::pair();
@@ -104,7 +101,6 @@ impl World {
             hands,
             sent,
             workspace,
-            frames,
             busy,
             work,
         }
@@ -877,24 +873,22 @@ async fn the_brain_hears_that_an_app_stays_behind_in_background() {
     }
 }
 
-/// No picture shows it, and what the user dictated once went into it.
+/// Its windows are like those of any other app.
 #[tokio::test(flavor = "local")]
-async fn the_brain_hears_that_our_own_window_was_in_the_way() {
-    let own = std::process::id() as i32;
-    for (sees_itself, observed, front) in [(false, Some(json!({"stepped_aside": true})), EDITOR), (true, None, own)] {
-        let mut world = World::new(|settings| settings.sees_itself = sees_itself);
-        world.desk.open_app(own, "Freefall", "org.example.freefall");
-        world.desk.open_window(2, own, SCREEN);
-        world.frames.have(Focus::Window);
-        let desk = world.desk.clone();
-        world.workspace.then(move || desk.bring_forward(EDITOR));
-        world.seen().await;
-        world.line("c_1", "type \"hi\"");
-        let result = world.result().await;
-        assert!(result.ok, "{:?}", result.error);
-        assert_eq!(result.observed.map(Value::Object), observed);
-        assert_eq!(world.desk.front().unwrap().pid, front);
-    }
+async fn the_brain_hears_that_a_window_of_freefall_is_in_front() {
+    let us = std::process::id() as i32;
+    let mut world = World::new(|_| {});
+    world.desk.open_app(us, "Freefall", "org.example.freefall");
+    world.desk.open_window(2, us, SCREEN);
+    let settings = FakeElement::new("AXWindow").of(us).titled("Settings");
+    let root = FakeElement::new("AXApplication").of(us);
+    let root = root.with("AXFocusedUIElement", Attribute::Element(settings));
+    world.desk.describe(us, root);
+    world.seen().await;
+    let state = world.state(|state| state.ax_focus.is_some()).await;
+    assert_eq!(state.frontmost_app.as_deref(), Some("Freefall"));
+    let focus = state.ax_focus.unwrap();
+    assert_eq!((&*focus.title, focus.takes_text), ("Settings", Some(false)));
 }
 
 /// The model chooses among the names that are there when nobody has that one.

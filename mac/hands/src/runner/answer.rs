@@ -18,8 +18,8 @@ const NOT_TAKEN: &str = "an answer card covers that place, and only its X takes 
 const PATIENCE: Duration = Duration::from_millis(500);
 
 impl Runner {
-    /// The answer that the line is for. No picture shows another window of
-    /// Freefall that takes a click: there the agent aims at what is beneath.
+    /// The answer that the line is for. No picture shows what else lies over the
+    /// screen: there the agent aims at what is beneath.
     pub(super) fn answer_for(&self, action: &Action) -> Option<u32> {
         let at_pointer = matches!(action, Action::HoldMouse(_));
         let pointer = self.held.pointer().filter(|_| at_pointer);

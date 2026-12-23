@@ -33,14 +33,12 @@ pub fn under(desk: &dyn Desk, scope: Scope, place: Point, picture: Mapping) -> O
 }
 
 /// The app that takes a click there. Where no window is, the one in front is
-/// asked; and never Freefall, whose drawings clicks go through.
+/// asked.
 fn app_there(desk: &dyn Desk, scope: Scope, place: Point) -> Option<i32> {
-    let front = match scope {
-        Scope::App(app) => return Some(app),
-        Scope::Screen { front } => front,
-    };
-    let own = std::process::id() as i32;
-    desk.app_at(place, own).or(front).filter(|app| *app != own)
+    match scope {
+        Scope::App(app) => Some(app),
+        Scope::Screen { front } => desk.app_at(place).or(front),
+    }
 }
 
 /// Of the nearest group with one. The title of a window says nothing of what
@@ -115,8 +113,7 @@ mod tests {
         assert_eq!(app_there(front(EDITOR), 75.0), Some(CHAT));
         let own = std::process::id() as i32;
         desk.open_window(4, own, area(0.0));
-        assert_eq!(app_there(front(EDITOR), 25.0), Some(EDITOR), "clicks go through ours");
-        assert_eq!(app_there(front(own), 500.0), None);
+        assert_eq!(app_there(front(own), 25.0), Some(own), "also in one of Freefall");
     }
 
     #[test]

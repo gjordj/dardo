@@ -31,9 +31,8 @@ const NEVER_TAKE_KEYS: [(&str, &str); 7] = [
 const WINDOW_SERVER: &str = "/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/Resources/WindowServer";
 const WINDOW_SERVER_LINK: &str = "/System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer";
 
-/// `windows` from the front one back, and `own` the process of Freefall. Not
-/// when the app has no window.
-pub(crate) fn has_the_keys(front: i32, windows: &[Window], own: i32, program: impl Fn(i32) -> Option<PathBuf>) -> bool {
+/// `windows` from the front one back. Not when the app has no window.
+pub(crate) fn has_the_keys(front: i32, windows: &[Window], program: impl Fn(i32) -> Option<PathBuf>) -> bool {
     let is_system = |window: &Window| {
         let is = |(name, path): &(&str, &str)| {
             window.owner == *name && program(window.pid).as_deref() == Some(Path::new(path))
@@ -45,7 +44,7 @@ pub(crate) fn has_the_keys(front: i32, windows: &[Window], own: i32, program: im
         .filter(|window| window.layer == MENU_BAR && is_system(window));
     let menu_bars: Vec<_> = menu_bars.map(|window| window.area).collect();
     let is_there = |window: &&Window| window.alpha > 0.0 && window.area.w > 1.0 && window.area.h > 1.0;
-    let mut others = windows.iter().filter(|window| window.pid != own).filter(is_there);
+    let mut others = windows.iter().filter(|window| !window.is_overlay()).filter(is_there);
     others
         .find(|window| window.pid == front || !(is_system(window) || is_menu_bar_icon(window, &menu_bars)))
         .is_some_and(|window| window.pid == front)
@@ -64,12 +63,11 @@ fn is_menu_bar_icon(window: &Window, menu_bars: &[Rect]) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use freefall_system::Desk;
+    use freefall_system::{Desk, OVERLAY};
 
     use super::*;
 
     const APP: i32 = 42;
-    const FREEFALL: i32 = 1;
 
     fn window(pid: i32, owner: &str, layer: i64, area: Rect) -> Window {
         Window {
@@ -103,7 +101,7 @@ mod tests {
     }
 
     fn keys(windows: &[Window]) -> bool {
-        has_the_keys(APP, windows, FREEFALL, program)
+        has_the_keys(APP, windows, program)
     }
 
     fn under(above: Window) -> bool {
@@ -113,7 +111,12 @@ mod tests {
     #[test]
     fn an_app_has_the_keys_when_its_window_is_the_front_one() {
         assert!(keys(&[of(APP, "App", 0), of(7, "Passwords", 0)]));
-        assert!(under(of(FREEFALL, "Freefall", 101)), "what Freefall shows takes none");
+        let us = std::process::id() as i32;
+        assert!(
+            under(of(us, "Freefall", OVERLAY)),
+            "what Freefall shows over the screen takes none"
+        );
+        assert!(!under(of(us, "Freefall", 3)), "the box of its icon does");
         let invisible = Window {
             alpha: 0.0,
             ..of(9, "Ghost", 0)

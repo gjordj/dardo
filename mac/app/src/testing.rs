@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use freefall_eyes::{Seen, Sight};
-use freefall_hands::testing::{FakeFrames, FakePoster, FakeWorkspace};
+use freefall_hands::testing::{FakePoster, FakeWorkspace};
 use freefall_hands::{Hands, Runner, Takeover, Tolerance, names_open_now};
 use freefall_kernel::Config;
 use freefall_kernel::config::{Env, Words};
@@ -70,6 +70,7 @@ struct Watch {
 pub struct FakeMac {
     pub desk: Arc<FakeDesk>,
     pub sent: FakePoster,
+    pub workspace: FakeWorkspace,
     hands: Rc<Hands>,
     watches: RefCell<Vec<Watch>>,
     /// It does not hear the user's mouse and keyboard.
@@ -116,18 +117,15 @@ impl FakeMac {
             scale: 2.0,
         };
         desk.have_displays(&[display(LEFT, 0.0), display(RIGHT, 400.0)]);
-        let sent = FakePoster::default();
+        let (sent, workspace) = (FakePoster::default(), FakeWorkspace::default());
         let hands = {
-            let (desk, sent) = (desk.clone(), Box::new(sent.clone()));
-            let make = move || {
-                let (workspace, frames) = (FakeWorkspace::default(), FakeFrames::default());
-                Runner::new(desk, OwnWindows::default(), sent, Box::new(workspace), Box::new(frames))
-            };
-            Rc::new(Hands::start(make).unwrap())
+            let (desk, sent, workspace) = (desk.clone(), Box::new(sent.clone()), Box::new(workspace.clone()));
+            Rc::new(Hands::start(move || Runner::new(desk, OwnWindows::default(), sent, workspace)).unwrap())
         };
         FakeMac {
             desk,
             sent,
+            workspace,
             hands,
             watches: RefCell::default(),
             deaf: Cell::default(),

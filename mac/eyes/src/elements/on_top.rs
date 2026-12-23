@@ -15,12 +15,17 @@ const VISIBLE: f64 = 0.1;
 /// How far up from the middle of a menu the menu is.
 const PARENTS: usize = 16;
 
-/// The front one first, each with what is around it. `but`: the app in front,
-/// which lists its own, and Freefall.
-pub(super) fn on_top(desk: &dyn Desk, windows: &[Window], but: &[i32], picture: Mapping) -> Vec<(Handle, Around)> {
+/// The front one first, each with what is around it. `front`: the app in front,
+/// which lists its own.
+pub(super) fn on_top(
+    desk: &dyn Desk,
+    windows: &[Window],
+    front: Option<i32>,
+    picture: Mapping,
+) -> Vec<(Handle, Around)> {
     let over = windows
         .iter()
-        .filter(|window| is_over(window, picture.area) && !but.contains(&window.pid));
+        .filter(|window| is_over(window, picture.area) && Some(window.pid) != front && !window.is_overlay());
     over.flat_map(|window| {
         let Some(shown) = contents(&desk.glance(window.pid), window.area) else {
             return vec![];

@@ -3,14 +3,15 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use freefall_system::{Display, EVENT_TAG, OwnWindows, Point, Rect};
+use freefall_system::{Display, EVENT_TAG, OVERLAY, OVERLAY_ID, OwnWindows, Point, Rect};
 use objc2::rc::Retained;
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
 use objc2_app_kit::{
-    NSBackingStoreType, NSColor, NSEvent, NSEventType, NSPanel, NSView, NSWindowAnimationBehavior,
+    NSAccessibility, NSBackingStoreType, NSColor, NSEvent, NSEventType, NSPanel, NSView, NSWindowAnimationBehavior,
     NSWindowCollectionBehavior, NSWindowLevel, NSWindowSharingType, NSWindowStyleMask,
 };
 use objc2_core_graphics::{CGEvent, CGEventField};
+use objc2_foundation::NSString;
 
 use crate::geometry::{turned_over, whole};
 use crate::paint::{Canvas, rect};
@@ -21,9 +22,9 @@ const ESCAPE: u16 = 53;
 
 /// The level of the companion, which is over the menu bar and full-screen apps:
 /// `NSScreenSaverWindowLevel`.
-pub const COMPANION: i64 = 1000;
+pub const COMPANION: i64 = OVERLAY + Level::Companion as i64;
 /// The level of the list, below it and the answer.
-pub const LIST: i64 = COMPANION - 2;
+pub const LIST: i64 = OVERLAY + Level::List as i64;
 
 /// Which lies over which, from the bottom to the top.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,7 +40,7 @@ pub(super) enum Level {
 
 impl Level {
     fn number(self) -> NSWindowLevel {
-        COMPANION as isize - Level::Companion as isize + self as isize
+        OVERLAY as isize + self as isize
     }
 }
 
@@ -215,6 +216,9 @@ impl Window {
         );
         panel.setSharingType(NSWindowSharingType::None);
         panel.setHasShadow(false);
+        // The agent asks accessibility of Freefall's own windows too, and
+        // hears nothing of the ones with this name.
+        panel.setAccessibilityIdentifier(Some(&NSString::from_str(OVERLAY_ID)));
         let takes_clicks = matches!(level, Level::Answer | Level::Catcher);
         // Also said to the ones that take them: left alone, a window lets
         // clicks through where it paints nothing.

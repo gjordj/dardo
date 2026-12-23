@@ -99,12 +99,11 @@ pub fn search(desk: &dyn Desk, scope: Scope, picture: Mapping) -> Vec<AxElement>
     // The others answer while the app in front does.
     thread::scope(|threads| {
         let over = threads.spawn(|| {
-            let but: Vec<_> = front.into_iter().chain([own]).collect();
-            let open = on_top(desk, &windows, &but, picture);
+            let open = on_top(desk, &windows, front, picture);
             infos(walk_through(open, vec![], picture, FOUND, budget()))
         });
         let icons = threads.spawn(|| icons(desk, &windows, own, picture));
-        let app = front.filter(|front| *front != own).map(of_app);
+        let app = front.map(of_app);
         let [over, icons] = [over, icons].map(|asked| asked.join().unwrap_or_default());
         [over, app.unwrap_or_default(), icons].concat()
     })
@@ -166,7 +165,7 @@ mod tests {
     use std::sync::Arc;
 
     use freefall_system::testing::{FakeDesk, FakeElement};
-    use freefall_system::{Attribute, Display, Window};
+    use freefall_system::{Attribute, Display, OVERLAY, Window};
 
     use super::*;
 
@@ -655,16 +654,37 @@ mod tests {
             area: DISPLAY.area,
             alpha: 1.0,
         });
-        let own = std::process::id() as i32;
-        let ours = app(&[window(&[button("Stop", 0.0, 0.0)])]).of(own);
-        desk.describe(own, ours.clone());
-        desk.float_window(4, own, DISPLAY.area);
         // The app in front lists what it has open itself.
         desk.float_window(5, EDITOR, DISPLAY.area);
         assert_eq!(told(&on_screen(&desk)), [("Save", "")]);
-        let we = Scope::Screen { front: Some(own) };
-        assert_eq!(told(&search(&desk, we, picture())), []);
-        assert_eq!(ours.reads(), 0, "it would wait for itself");
+    }
+
+    #[test]
+    fn a_window_of_freefall_is_read_as_any_other_and_what_it_shows_over_the_screen_is_not() {
+        let us = std::process::id() as i32;
+        let desk = desk();
+        let ours = app(&[window(&[button("My words", 0.0, 0.0)]).placed(PANEL)]).of(us);
+        desk.describe(us, ours.clone());
+        let at_layer = |layer| {
+            desk.close_window(4);
+            desk.show(Window {
+                id: 4,
+                pid: us,
+                owner: "Freefall".into(),
+                layer,
+                area: PANEL,
+                alpha: 1.0,
+            });
+        };
+        at_layer(OVERLAY);
+        assert_eq!(told(&on_screen(&desk)), [("Save", "")]);
+        assert_eq!(ours.reads(), 0, "it says nothing of what lies over the screen");
+        // The box of its icon.
+        at_layer(3);
+        assert_eq!(told(&on_screen(&desk)), [("My words", "popover"), ("Save", "")]);
+        at_layer(0);
+        let in_front = Scope::Screen { front: Some(us) };
+        assert_eq!(told(&search(&desk, in_front, picture())), [("My words", "")]);
     }
 
     #[test]

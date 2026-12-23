@@ -188,7 +188,6 @@ impl Hands for RunHands {
                 },
                 opened: opened(&result)
                     .filter(|_| matches!(cmd.verb, Verb::Open(_) | Verb::Tab(_)) && self.mode == Mode::Drive),
-                stepped_aside: observed(&result, "stepped_aside").is_some_and(|it| *it == true),
                 stayed_behind: self.mode == Mode::Background
                     && observed(&result, "stayed_behind").is_some_and(|it| *it == true),
             })
@@ -561,19 +560,6 @@ mod tests {
         ] {
             let ran = World::new(mode).run(&line(text), observed).unwrap();
             assert_eq!(ran.opened.as_deref(), opened, "{mode} {text}");
-        }
-    }
-
-    #[tokio::test]
-    async fn the_app_says_when_a_window_of_its_own_was_in_the_way() {
-        for (observed, stepped_aside) in [
-            (json!({"stepped_aside": true}), true),
-            (json!({"stepped_aside": "yes"}), false),
-            (json!({"unread": true}), false),
-            (json!(null), false),
-        ] {
-            let ran = World::new("drive").run(&line("press return"), observed).unwrap();
-            assert_eq!(ran.stepped_aside, stepped_aside);
         }
     }
 
