@@ -41,3 +41,8 @@ freefall-update = { workspace = true, features = ["testing"] }
 serde_json.workspace = true
 tempfile.workspace = true
 tokio = { workspace = true, features = ["macros", "test-util"] }
+
+# AppKit has the main thread, which the usual harness keeps for itself.
+[[test]]
+name = "own_windows"
+harness = false
