@@ -205,7 +205,7 @@ impl App {
 
     fn say_muted(&mut self, opens: Option<(String, Keys)>) {
         let Some((called, keys)) = opens else {
-            let says = "Muted. The menu of Freefall turns Live on again.";
+            let says = "Muted. Unmute it in the menu of Freefall.";
             return self.show.stage.say(says, now());
         };
         let [before, after] = match self.learns(Light::Muted) {

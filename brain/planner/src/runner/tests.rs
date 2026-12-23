@@ -65,7 +65,10 @@ async fn a_line_says_that_what_it_opened_stays_behind() {
     assert!(log.iter().all(Ended::ran));
     let told = log[0].to_string();
     assert!(told.starts_with("open \"Notes\" (ok, but it stays behind"), "{told}");
-    assert!(told.contains("turns Background off in the menu"), "{told}");
+    assert!(
+        told.contains("turns \"Work behind my windows\" off in the menu"),
+        "{told}"
+    );
     assert_eq!(log[1].to_string(), "press return (ok)");
 }
 

@@ -407,8 +407,8 @@ mod tests {
     #[tokio::test(flavor = "local", start_paused = true)]
     async fn who_goes_to_an_app_in_background_hears_why_they_do_not_see_it() {
         for (words, told) in [
-            ("Go to Safari.", "turn Background off in the menu"),
-            ("Vete a Safari.", "desactiva Background en el menú"),
+            ("Go to Safari.", "turn “Work behind my windows” off in the menu"),
+            ("Vete a Safari.", "desactiva «Work behind my windows» en el menú"),
         ] {
             let world = world(json!({"mode": "background", "platform": "macos"}));
             world.place.config.apps.set(vec!["Safari".into()]);
