@@ -2,45 +2,95 @@
 //! screen, and the brain asks the user before it presses "Delete".
 
 use dardo_protocol::brain::AxElement;
-use dardo_system::{Desk, Handle, Mapping, Point};
+use dardo_system::{Desk, Facts, Handle, Mapping, Point};
 
-use super::context::{NAME, cut, dialog_around, is_panel, own_name};
+use super::context::{NAME, cut, dialog_around, is_panel, name, own_name};
 use super::walk::{Around, describe};
-use super::{bundle_of, icons};
+use super::{bundle_of, icons, is_ours};
 use crate::secrets::Scope;
 
 /// How far up from the one that takes the click the group that names it is.
 const NAMES: usize = 12;
+/// The buttons that every window has.
+const FRAME: [&str; 4] = [
+    "AXCloseButton",
+    "AXMinimizeButton",
+    "AXZoomButton",
+    "AXFullScreenButton",
+];
 
 /// The control or the field that takes the click, and its app, without what is
 /// written in it. `None`: there is none, or nothing says what it is.
 pub fn under(desk: &dyn Desk, scope: Scope, place: Point, picture: Mapping) -> Option<AxElement> {
     let app = app_there(desk, scope, place)?;
-    let (element, facts) = desk.elements(app).under(place)?.clicked()?;
-    if facts.role == icons::ROLE {
-        return icons::describe(&facts, || icons::name_of(&desk.apps(), app), picture);
+    let there = desk.elements(app).under(place);
+    let clicked = there.clone().and_then(|there| there.clicked());
+    if let Some((_, facts)) = &clicked
+        && facts.role == icons::ROLE
+        && !is_ours(app)
+    {
+        return icons::describe(facts, || icons::name_of(&desk.apps(), app), picture);
     }
-    let around = Around {
-        ancestor: name_around(&element),
-        dialog: dialog_around(&element, is_panel(desk, app)),
-        layer: None,
+    let tell = |element: &Handle, facts: &Facts, written: Option<String>| {
+        let around = Around {
+            ancestor: name_around(element),
+            dialog: dialog_around(element, is_panel(desk, app)),
+            layer: None,
+        };
+        describe(facts, || written, &around, picture)
     };
-    let found = describe(&facts, || None, &around, picture)?;
+    let found = match is_ours(app) {
+        true => in_ours(there, clicked, tell),
+        false => clicked.and_then(|(element, facts)| tell(&element, &facts, None))?,
+    };
     Some(AxElement {
         app: bundle_of(desk, app),
         ..found
     })
 }
 
-/// The app that takes a click there. Where no window is, the one in front is
-/// asked; and never Dardo, whose drawings clicks go through.
-fn app_there(desk: &dyn Desk, scope: Scope, place: Point) -> Option<i32> {
-    let front = match scope {
-        Scope::App(app) => return Some(app),
-        Scope::Screen { front } => front,
+/// Of a window of Dardo there is an answer wherever it is: the brain asks before
+/// a line does something there, unless that only shows something. Of a switch
+/// it says whether it is on.
+fn in_ours(
+    there: Option<Handle>,
+    clicked: Option<(Handle, Facts)>,
+    tell: impl Fn(&Handle, &Facts, Option<String>) -> Option<AxElement>,
+) -> AxElement {
+    let around = || there.clone().into_iter().flat_map(|there| there.outwards());
+    let row = || {
+        around()
+            .take(NAMES)
+            .find(|(_, facts)| matches!(facts.role.as_str(), "AXCell" | "AXRow"))
     };
-    let own = std::process::id() as i32;
-    desk.app_at(place, own).or(front).filter(|app| *app != own)
+    let Some((element, facts)) = clicked.or_else(row).or_else(|| around().next()) else {
+        return with_role("AXUnknown");
+    };
+    // Nothing gets lost with it.
+    if FRAME.contains(&facts.subrole.as_str()) {
+        return with_role("AXWindow");
+    }
+    let written = (facts.role == "AXCheckBox").then(|| element.value()).flatten();
+    tell(&element, &facts, written).unwrap_or_else(|| AxElement {
+        title: Some(name(&facts).to_string()).filter(|name| !name.is_empty()),
+        ..with_role(&facts.role)
+    })
+}
+
+fn with_role(role: &str) -> AxElement {
+    AxElement {
+        role: role.into(),
+        ..AxElement::default()
+    }
+}
+
+/// The app that takes a click there. Where no window is, the one in front is
+/// asked.
+fn app_there(desk: &dyn Desk, scope: Scope, place: Point) -> Option<i32> {
+    match scope {
+        Scope::App(app) => Some(app),
+        Scope::Screen { front } => desk.app_at(place).or(front),
+    }
 }
 
 /// Of the nearest group with one. The title of a window says nothing of what
@@ -58,6 +108,7 @@ fn name_around(element: &Handle) -> String {
 mod tests {
     use std::sync::Arc;
 
+    use dardo_lines::itself;
     use dardo_system::testing::{FakeDesk, FakeElement};
     use dardo_system::{Attribute, Display, Rect};
 
@@ -115,8 +166,7 @@ mod tests {
         assert_eq!(app_there(front(EDITOR), 75.0), Some(CHAT));
         let own = std::process::id() as i32;
         desk.open_window(4, own, area(0.0));
-        assert_eq!(app_there(front(EDITOR), 25.0), Some(EDITOR), "clicks go through ours");
-        assert_eq!(app_there(front(own), 500.0), None);
+        assert_eq!(app_there(front(own), 25.0), Some(own), "also in one of Dardo");
     }
 
     #[test]
@@ -140,6 +190,52 @@ mod tests {
             found.dialog.as_deref(),
             Some("Delete my number"),
             "it may be a question"
+        );
+    }
+
+    /// What the brain hears of a click on this in the settings: the role, the
+    /// name and the value.
+    fn click_in_ours(inside: &[Arc<FakeElement>]) -> (String, Option<String>, Option<String>) {
+        let us = std::process::id() as i32;
+        let window = some("AXWindow", 800.0).titled("Settings").around(inside);
+        let desk = FakeDesk::new();
+        desk.describe(us, some("AXApplication", 900.0).around(&[window]));
+        let found = click_on(&desk, Scope::Screen { front: Some(us) }).unwrap();
+        assert_eq!(found.app.as_deref(), Some(itself::BUNDLE));
+        let name = found.title.or(found.label).or(found.placeholder);
+        (found.role, name, found.value)
+    }
+
+    #[test]
+    fn a_click_in_a_window_of_dardo_always_says_what_it_is_on() {
+        let labelled = |role: &str, label: &str| some(role, 40.0).with("AXDescription", Attribute::Text(label.into()));
+        let told = |role: &str, name: &str, value: &str| {
+            let some = |text: &str| Some(text.to_string()).filter(|text| !text.is_empty());
+            (role.to_string(), some(name), some(value))
+        };
+        let switch = labelled("AXCheckBox", "Live").with("AXValue", Attribute::Number(1.0));
+        let button = labelled("AXButton", "Delete all");
+        let stepper = labelled("AXIncrementor", "Seconds to cancel").with("AXValue", Attribute::Number(3.0));
+        let search = labelled("AXTextField", "Search").holding("a secret");
+        let entry = some("AXRow", 60.0).around(&[some("AXCell", 50.0).around(&[some("AXStaticText", 20.0)])]);
+        let close = some("AXButton", 14.0).with("AXSubrole", Attribute::Text("AXCloseButton".into()));
+        for (inside, expected) in [
+            (vec![switch], told("AXCheckBox", "Live", "1")),
+            (vec![button], told("AXButton", "Delete all", "")),
+            (vec![stepper], told("AXIncrementor", "Seconds to cancel", "")),
+            (vec![search], told("AXTextField", "Search", "")),
+            (vec![entry], told("AXCell", "", "")),
+            (vec![close], told("AXWindow", "", "")),
+            (vec![some(icons::ROLE, 20.0)], told(icons::ROLE, "", "")),
+            (vec![], told("AXWindow", "Settings", "")),
+        ] {
+            assert_eq!(click_in_ours(&inside), expected);
+        }
+        let us = std::process::id() as i32;
+        let silent = click_on(&FakeDesk::new(), Scope::App(us)).unwrap();
+        assert_eq!(
+            (&*silent.role, silent.app.as_deref()),
+            ("AXUnknown", Some(itself::BUNDLE))
         );
     }
 

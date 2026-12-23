@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use dardo_app::{Settings, Shortcut, View, Wish};
+use dardo_lines::itself::Part;
 use dardo_ui::testing::host::*;
 use dardo_ui::testing::{Shown, samples};
 use objc2::MainThreadMarker;
@@ -136,6 +137,26 @@ pub fn the_click_that_closes_the_box_does_not_open_it_again(mtm: MainThreadMarke
     assert_eq!(stage.app.shown(), []);
 }
 
+pub fn the_app_behind_gets_the_keyboard_after_the_last_of_ours(mtm: MainThreadMarker) {
+    let stage = Stage::new(samples::ready(), mtm);
+    let left = || {
+        stage.wait(0.05);
+        stage.mac.left.get()
+    };
+    stage.hot_key(Key::Open);
+    stage.press(SETTINGS);
+    assert_eq!(left(), 0, "the settings open as the box closes");
+    stage.press("Open my words");
+    stage.close();
+    assert_eq!(left(), 0, "the settings are still there");
+    stage.app.open_again();
+    stage.close();
+    assert_eq!(left(), 1);
+    stage.hot_key(Key::Open);
+    stage.hot_key(Key::Open);
+    assert_eq!(left(), 2, "the box, too");
+}
+
 pub fn the_menus_have_the_keys_that_one_expects_in_a_field(mtm: MainThreadMarker) {
     let stage = Stage::new(samples::ready(), mtm);
     let menus = stage.app.menu().itemArray();
@@ -226,11 +247,62 @@ pub fn the_first_steps_open_by_themselves_and_go(mtm: MainThreadMarker) {
     assert_eq!(stage.app.shown(), [Shown::FirstSteps]);
     stage.app.hear(samples::ready());
     assert_eq!(stage.app.shown(), [], "they are done");
-    stage.app.open_again();
-    assert_eq!(stage.app.shown(), [Shown::Box]);
-    let opened = stage.mac.front.borrow().len();
-    stage.app.open_again();
-    assert_eq!(stage.mac.front.borrow().len(), opened, "it is there already");
+    for _ in 0..2 {
+        stage.app.open_again();
+        assert_eq!(stage.app.shown(), [Shown::Settings]);
+    }
+}
+
+pub fn the_agent_opens_a_window_and_hears_its_number(mtm: MainThreadMarker) {
+    let mut stage = Stage::new(samples::used(), mtm);
+    let parts = [
+        (Part::Settings, Shown::Settings),
+        (Part::History, Shown::History),
+        (Part::MyWords, Shown::MyWords),
+        (Part::Menu, Shown::Box),
+        // It is there already.
+        (Part::Settings, Shown::Settings),
+    ];
+    for (part, shown) in parts {
+        let number = stage.ask(part, true);
+        assert!(stage.app.shown().contains(&shown), "{part:?}");
+        assert_eq!(number, stage.mac.number(&stage.window()), "{part:?}");
+    }
+    assert_eq!(stage.mac.front.borrow().len(), parts.len());
+    assert!(!stage.app.shown().contains(&Shown::Box), "it goes with the next one");
+    let finds_out = |wish: &Wish| matches!(wish, Wish::SeeVersion);
+    assert!(stage.wishes().iter().any(finds_out), "as when the user opens it");
+}
+
+pub fn a_window_behind_takes_nothing_from_the_user(mtm: MainThreadMarker) {
+    let stage = Stage::new(samples::used(), mtm);
+    stage.hot_key(Key::Open);
+    assert_eq!(stage.ask(Part::History, false), Some(2));
+    assert_eq!(stage.app.shown(), [Shown::Box, Shown::History]);
+    assert_eq!(stage.mac.front.borrow().len(), 1, "theirs");
+    stage.hot_key(Key::Open);
+    assert_eq!(stage.ask(Part::Menu, false), None, "it would be gone at once");
+    assert_eq!(stage.app.shown(), [Shown::History]);
+}
+
+pub fn what_a_window_asks_goes_away_when_they_cancel(mtm: MainThreadMarker) {
+    let mut stage = Stage::new(samples::used(), mtm);
+    stage.ask(Part::History, true);
+    assert!(!stage.cancel(), "it asks nothing");
+    stage.press("Delete all");
+    assert!(stage.has("Delete"));
+    assert!(stage.cancel());
+    assert!(stage.has("Delete all") && !stage.has("Delete"));
+
+    stage.ask(Part::Settings, true);
+    let ours = stage.mac.ours.borrow().clone();
+    stage.choose("Mute and unmute", "Other keys…");
+    assert!(stage.has("Cancel") && stage.mac.ours.borrow().is_empty());
+    assert!(stage.cancel());
+    assert_eq!(*stage.mac.ours.borrow(), ours, "the keys are what they were");
+    assert!(!stage.has("Cancel") && !stage.cancel(), "once");
+    let changes = |wish: &Wish| matches!(wish, Wish::Forget | Wish::Change(_));
+    assert!(!stage.wishes().iter().any(changes));
 }
 
 pub fn the_first_row_of_the_menu_opens_them_again(mtm: MainThreadMarker) {

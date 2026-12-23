@@ -8,15 +8,16 @@ use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2::{MainThreadMarker, MainThreadOnly, define_class, msg_send};
 use objc2_app_kit::{
-    NSBackingStoreType, NSColor, NSFloatingWindowLevel, NSPanel, NSWindow, NSWindowAnimationBehavior,
-    NSWindowCollectionBehavior, NSWindowStyleMask,
+    NSBackingStoreType, NSColor, NSPanel, NSWindow, NSWindowAnimationBehavior, NSWindowCollectionBehavior,
+    NSWindowLevel, NSWindowStyleMask,
 };
 use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
 
 use dardo_stage::brand::NAME;
+use dardo_system::MENU_BOX;
 
 use super::Moved;
-use super::frame::Watcher;
+use super::frame::{Watcher, asks_nothing};
 use crate::draw::{Act, Button, Floor, Glass, Lie, Sheet, pane};
 use crate::page::Page;
 use crate::place::Display;
@@ -171,8 +172,9 @@ fn panel(mtm: MainThreadMarker) -> Retained<Panel> {
     panel.setBackgroundColor(Some(&NSColor::clearColor()));
     panel.setHasShadow(true);
     panel.setAnimationBehavior(NSWindowAnimationBehavior::UtilityWindow);
-    panel.setLevel(NSFloatingWindowLevel);
+    panel.setLevel(MENU_BOX as NSWindowLevel);
     panel.setHidesOnDeactivate(false);
+    asks_nothing(&panel);
     panel.setCollectionBehavior(
         NSWindowCollectionBehavior::MoveToActiveSpace | NSWindowCollectionBehavior::FullScreenAuxiliary,
     );

@@ -44,8 +44,6 @@ pub struct Settings {
     // What it sees, and who else does.
     /// The only app it sees and works in. `None`: the whole screen.
     pub only_app: Option<String>,
-    /// Its own windows are in the pictures too.
-    pub sees_itself: bool,
     /// The companies they agreed to share with. `None`: nobody asked them yet.
     pub agreed: Option<BTreeSet<String>>,
     /// Remember their last tasks and what they prefer.
@@ -62,6 +60,10 @@ pub struct Settings {
     pub text_size: TextSize,
     /// The model finds its drawings in the pictures.
     pub drawings_seen: bool,
+    /// Whoever records the screen, or shares it, has the companion too. The
+    /// file says it with the word that it always had.
+    #[serde(rename = "sees_itself")]
+    pub companion_seen: bool,
 
     /// `vendor:model`. `None`: as the brain's settings say.
     pub model: Option<String>,
@@ -109,7 +111,6 @@ impl Default for Settings {
             ultra_fast: false,
             tolerance: Tolerance::default(),
             only_app: None,
-            sees_itself: false,
             agreed: None,
             memory: true,
             record: false,
@@ -118,6 +119,7 @@ impl Default for Settings {
             speed: Speed::default(),
             text_size: TextSize::default(),
             drawings_seen: true,
+            companion_seen: false,
             model: None,
             live: true,
             microphone: None,
@@ -320,6 +322,12 @@ mod tests {
         assert_eq!(size(br#"{"welcomed": true}"#), TextSize::Standard);
         assert_eq!(size(br#"{"text_size": "large"}"#), TextSize::Large);
         assert_eq!(size(br#"{"text_size": "huge"}"#), TextSize::Standard);
+    }
+
+    #[test]
+    fn who_let_recordings_have_the_companion_still_does() {
+        assert!(!Settings::default().companion_seen);
+        assert!(Settings::read(br#"{"sees_itself": true}"#).companion_seen);
     }
 
     #[test]

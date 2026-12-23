@@ -260,7 +260,6 @@ impl Session {
             only_app: self.worker.plan.only_app.as_deref(),
             shared: self.screen.shared.get(),
             behind: self.devices.hands.work().app(),
-            sees_itself: self.worker.plan.sees_itself,
         }
     }
 

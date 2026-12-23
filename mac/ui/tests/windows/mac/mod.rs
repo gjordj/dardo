@@ -29,6 +29,7 @@ const TESTS: &[Test] = tests! {
         a_hint_is_as_high_as_what_is_written_in_its_place
         a_cleared_field_is_empty
         what_the_user_does_reaches_the_page
+        what_is_written_through_accessibility_reaches_the_page
         a_control_shows_what_the_user_did_until_there_is_news
         two_options_may_have_the_same_name
         keys_to_press_are_seen_as_a_picture_and_heard_as_words
@@ -55,6 +56,7 @@ const TESTS: &[Test] = tests! {
         nothing_is_cut_off
         the_most_that_a_day_can_use_fits_in_the_menu
         everything_one_can_use_has_a_name_to_be_spoken
+        none_of_them_calls_itself_a_question
         a_window_is_as_high_as_its_page;
     corners:
         the_line_around_the_box_follows_its_corners;
@@ -64,12 +66,16 @@ const TESTS: &[Test] = tests! {
         the_arrows_and_return_do_what_they_do_in_a_menu
         the_box_closes_with_esc_and_when_they_go_elsewhere
         the_click_that_closes_the_box_does_not_open_it_again
+        the_app_behind_gets_the_keyboard_after_the_last_of_ours
         the_menus_have_the_keys_that_one_expects_in_a_field
         a_window_shows_what_is_new_only_while_it_is_open
         the_settings_find_out_what_they_show
         what_takes_a_moment_comes_later
         permissions_are_looked_at_for_as_long_as_they_show
         the_first_steps_open_by_themselves_and_go
+        the_agent_opens_a_window_and_hears_its_number
+        a_window_behind_takes_nothing_from_the_user
+        what_a_window_asks_goes_away_when_they_cancel
         the_first_row_of_the_menu_opens_them_again
         the_app_hears_that_there_is_no_icon
         the_next_keys_are_the_new_shortcut
@@ -87,6 +93,7 @@ const TESTS: &[Test] = tests! {
         the_program_ends_once_the_app_has_put_everything_back
         the_program_does_not_wait_forever_for_the_app
         the_program_ends_with_the_app
+        the_agent_opens_a_window_while_the_program_runs
         the_app_opens_again_when_system_settings_quits_it;
 };
 

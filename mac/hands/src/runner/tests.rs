@@ -1,7 +1,5 @@
-mod aside;
 mod cancels;
 mod closes;
-mod itself;
 mod moves;
 mod tab;
 
@@ -11,6 +9,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 use std::time::Duration;
 
+use dardo_lines::itself::Part;
 use dardo_lines::keys::Key;
 use dardo_lines::{Button, Deed, Reach, Tab};
 use dardo_system::testing::{FakeDesk, FakeElement};
@@ -24,7 +23,7 @@ use crate::order::{Action, Target, Use};
 use crate::pages::testing::page;
 use crate::places::Place;
 use crate::plan::Input;
-use crate::testing::{FakeFrames, FakePoster, FakeWorkspace};
+use crate::testing::{FakePoster, FakeWorkspace};
 use crate::workspace::{Opened, Opening};
 
 /// Its window is at 100, 100 and of 400 x 300.
@@ -43,7 +42,6 @@ struct World {
     own: OwnWindows,
     sent: FakePoster,
     mac: FakeWorkspace,
-    frames: FakeFrames,
     runner: Runner,
     brake: Brake,
 }
@@ -55,20 +53,13 @@ fn world() -> World {
     desk.open_app(NOTES, "Notes", "org.example.notes");
     desk.open_window(1, NOTES, Rect::new(100.0, 100.0, 400.0, 300.0));
     let own = OwnWindows::default();
-    let (sent, mac, frames) = (FakePoster::default(), FakeWorkspace::default(), FakeFrames::default());
-    let runner = Runner::new(
-        desk.clone(),
-        own.clone(),
-        Box::new(sent.clone()),
-        Box::new(mac.clone()),
-        Box::new(frames.clone()),
-    );
+    let (sent, mac) = (FakePoster::default(), FakeWorkspace::default());
+    let runner = Runner::new(desk.clone(), own.clone(), Box::new(sent.clone()), Box::new(mac.clone()));
     World {
         desk,
         own,
         sent,
         mac,
-        frames,
         runner,
         brake: Brake::default(),
     }
@@ -182,7 +173,7 @@ fn everywhere(mode: Mode) -> Scope {
     Scope {
         mode,
         app: None,
-        sees_itself: false,
+        own: false,
     }
 }
 
@@ -1953,7 +1944,12 @@ fn an_app_that_starts_has_longer_to_show_one() {
         let name = String::from("Player");
         let pid = NEW;
         world.mac.knows("player", Place::App("/Applications/Player.app".into()));
-        world.mac.opens(Opened { pid, name, in_dock });
+        world.mac.opens(Opened {
+            pid,
+            name,
+            in_dock,
+            window: None,
+        });
         let desk = world.desk.clone();
         world
             .mac
@@ -2064,6 +2060,112 @@ fn a_page_opens_in_the_settings_and_in_no_other_app() {
     let mut only_settings = only_notes(Mode::Drive);
     only_settings.app.as_mut().unwrap().name = "System Settings".into();
     assert!(world.open("Sound settings", &only_settings).is_ok());
+}
+
+impl World {
+    /// Dardo runs, with its settings behind the others, and knows its history.
+    fn dardo_runs(&self) {
+        self.desk.open_app(own(), "Dardo", "org.example.dardo");
+        self.desk.open_window(11, own(), WINDOW);
+        self.desk.bring_forward(NOTES);
+        self.mac.knows("dardo history", Place::Itself(Part::History));
+    }
+
+    /// Its history opens in this window.
+    fn history_opens_in(&self, window: u32) {
+        self.dardo_runs();
+        self.mac.opens(Opened {
+            pid: own(),
+            name: "Dardo".into(),
+            in_dock: false,
+            window: Some(window),
+        });
+    }
+}
+
+#[test]
+fn a_window_of_dardo_has_opened_when_that_one_is_there() {
+    const HISTORY: u32 = 12;
+    for mode in [Mode::Drive, Mode::Background] {
+        let mut world = world();
+        let is_drive = mode == Mode::Drive;
+        world.history_opens_in(HISTORY);
+        let start = Instant::now();
+        let comes = later(&world, move |desk| {
+            // Its menu is on a layer of its own.
+            desk.float_window(HISTORY, own(), WINDOW);
+            if is_drive {
+                desk.bring_forward(own());
+            }
+        });
+        let done = world.open("Dardo history", &everywhere(mode)).unwrap();
+        assert!(world.desk.windows().iter().any(|window| window.id == HISTORY));
+        assert!(done.at > start, "a picture from before does not show it");
+        assert!(done.at < comes.join().unwrap(), "one from after does");
+        assert_eq!(done.opened.as_deref(), is_drive.then_some("Dardo"));
+        let opened = Opening::Place(Place::Itself(Part::History));
+        assert_eq!(world.mac.opened(), [(opened, is_drive)]);
+    }
+}
+
+#[test]
+fn a_window_of_dardo_is_in_front_when_no_other_of_it_lies_over_it() {
+    const HISTORY: u32 = 12;
+    let mut world = world();
+    world.desk.open_window(HISTORY, own(), WINDOW);
+    world.history_opens_in(HISTORY);
+    assert!(world.open("Dardo history", &everywhere(Mode::Background)).is_ok());
+    world.desk.bring_forward(own());
+    let start = Instant::now();
+    let comes = later(&world, |desk| {
+        desk.close_window(HISTORY);
+        desk.open_window(HISTORY, own(), WINDOW);
+    });
+    let done = world.open("Dardo history", &everywhere(Mode::Drive)).unwrap();
+    assert_eq!(world.desk.windows()[0].id, HISTORY, "the next click is for it");
+    assert!(done.at > start && done.at < comes.join().unwrap());
+}
+
+#[test]
+fn a_window_of_dardo_that_does_not_open_is_no_success() {
+    let mut world = world();
+    world.dardo_runs();
+    for mode in [Mode::Drive, Mode::Background] {
+        assert_eq!(world.open("Dardo history", &everywhere(mode)), Err("open_failed"));
+    }
+}
+
+#[test]
+fn dardo_opens_nothing_of_its_own_where_only_one_app_may_be_used() {
+    let mut world = world();
+    world.dardo_runs();
+    assert_eq!(
+        world.open("Dardo history", &only_notes(Mode::Drive)),
+        Err("off_target_app")
+    );
+    assert!(world.mac.opened().is_empty());
+}
+
+#[test]
+fn what_a_name_opens_is_known_before_it_opens() {
+    let world = world();
+    world.chat_opens();
+    world.dardo_runs();
+    world
+        .mac
+        .knows("downloads", Place::Folder("/Users/me/Downloads".into()));
+    for (name, finds) in [
+        ("Chat", Some("Chat")),
+        ("Dardo history", Some("Dardo history")),
+        ("downloads", None),
+        ("nothing", None),
+    ] {
+        let found = world.runner.finds(name, &everywhere(Mode::Drive));
+        assert_eq!(found.as_deref(), finds, "{name}");
+    }
+    let found = world.runner.finds("Dardo history", &only_notes(Mode::Drive));
+    assert_eq!(found, None, "it would not open there");
+    assert!(world.mac.opened().is_empty());
 }
 
 /// While the Mac starts it, and while it has no window yet.

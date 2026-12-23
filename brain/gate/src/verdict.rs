@@ -44,6 +44,8 @@ pub struct Verdict {
     /// The element the line acts on, if anybody knows, and of two the one
     /// that made it ask.
     pub target: Option<Arc<Element>>,
+    /// It acts in a window of Dardo itself, and that was checked.
+    pub own: bool,
     /// Of one that asks: what the user has to have asked for, so that it runs
     /// without a question. `None`: nothing they said is enough.
     pub does: Option<Effects>,
@@ -75,6 +77,7 @@ impl Verdict {
             decision_ms: None,
             fast: false,
             target: None,
+            own: false,
             does: None,
             needs_yes: false,
             let_go: false,

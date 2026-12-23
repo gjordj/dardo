@@ -75,6 +75,7 @@ impl RunHands {
             }),
             ax_only: line.ax_only.then_some(true),
             sends: line.sends.then_some(true),
+            own: line.own.then_some(true),
             image: line.picture.map(image),
             reach,
         }
@@ -188,7 +189,6 @@ impl Hands for RunHands {
                 },
                 opened: opened(&result)
                     .filter(|_| matches!(cmd.verb, Verb::Open(_) | Verb::Tab(_)) && self.mode == Mode::Drive),
-                stepped_aside: observed(&result, "stepped_aside").is_some_and(|it| *it == true),
                 stayed_behind: self.mode == Mode::Background
                     && observed(&result, "stayed_behind").is_some_and(|it| *it == true),
             })
@@ -353,6 +353,7 @@ mod tests {
                 picture: None,
                 ax_only: false,
                 sends: false,
+                own: false,
             };
             let done = self.hands.run(line);
             let result = json!({"cmd_id": name(id), "ok": true, "at": 4.0, "observed": observed});
@@ -386,6 +387,24 @@ mod tests {
             rows: vec![(3, button.into())],
         };
         line_in(text, &elements)
+    }
+
+    #[test]
+    fn the_app_hears_which_lines_were_checked_for_its_own_windows() {
+        let world = World::new("drive");
+        let cmd = line("click 40 60");
+        for own in [true, false] {
+            let line = Line {
+                id: 1,
+                cmd: &cmd,
+                frame: &world.frame,
+                picture: None,
+                ax_only: false,
+                sends: false,
+                own,
+            };
+            assert_eq!(world.hands.command(line).own, own.then_some(true));
+        }
     }
 
     #[tokio::test(start_paused = true)]
@@ -565,19 +584,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn the_app_says_when_a_window_of_its_own_was_in_the_way() {
-        for (observed, stepped_aside) in [
-            (json!({"stepped_aside": true}), true),
-            (json!({"stepped_aside": "yes"}), false),
-            (json!({"unread": true}), false),
-            (json!(null), false),
-        ] {
-            let ran = World::new("drive").run(&line("press return"), observed).unwrap();
-            assert_eq!(ran.stepped_aside, stepped_aside);
-        }
-    }
-
-    #[tokio::test]
     async fn the_app_says_when_what_it_opened_stays_behind() {
         for (mode, observed, stayed_behind) in [
             ("background", json!({"stayed_behind": true}), true),
@@ -611,6 +617,7 @@ mod tests {
             picture: None,
             ax_only: false,
             sends: false,
+            own: false,
         };
         drop(world.hands.run(line));
         assert!(!focused());

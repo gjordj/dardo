@@ -25,9 +25,9 @@ mod hands {
     use std::sync::Arc;
     use std::time::Instant;
 
+    use dardo_hands::testing::NoWindows;
     use dardo_hands::{
-        Action, Brake, Done, Layout, MacFrames, MacWorkspace, Order, Quartz, Refusal, Runner, Scope, Takeover, Tap,
-        Target,
+        Action, Brake, Done, Layout, MacWorkspace, Order, Quartz, Refusal, Runner, Scope, Takeover, Tap, Target,
     };
     use dardo_lines::Button;
     use dardo_protocol::Mode;
@@ -60,8 +60,7 @@ mod hands {
             desk.clone(),
             OwnWindows::default(),
             Box::new(Quartz::new(desk.clone(), layout)),
-            Box::new(MacWorkspace::new(desk.clone())),
-            Box::new(MacFrames),
+            Box::new(MacWorkspace::new(desk.clone(), Box::new(NoWindows))),
         );
         let mut world = World {
             app: desk.elements(window.pid()),
@@ -95,7 +94,7 @@ mod hands {
             Scope {
                 mode: Mode::Background,
                 app: Some(app),
-                sees_itself: false,
+                own: false,
             }
         }
 

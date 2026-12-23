@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 use dardo_app::testing::{FakeMac, FakeSound, LEFT, home};
 use dardo_app::{Places, Ports, Rehearsal, Settings, View, Wish, first_view};
 use dardo_eyes::{Seen, Shot, Sight};
-use dardo_hands::{Input, Takeover, To};
+use dardo_hands::{Input, Place, Takeover, To};
 use dardo_http::testing::{Answer, StubServer};
 use dardo_kernel::Job;
 use dardo_picture::Picture;
@@ -43,7 +43,7 @@ struct World {
     touches: UnboundedSender<Touch>,
     view: watch::Receiver<View>,
     scene: watch::Receiver<Scene>,
-    _model: StubServer,
+    model: StubServer,
     _running: (Job<()>, Job<()>),
     home: TempDir,
 }
@@ -88,7 +88,7 @@ impl World {
             touches,
             view,
             scene,
-            _model: server,
+            model: server,
             _running: (app, screen),
             home,
         };
@@ -128,6 +128,28 @@ impl World {
         let that = |scene: &Scene| that(&scene.read(Instant::now()));
         // Whoever holds the scene that it finds holds up the stage.
         drop(scene.wait_for(that).await.expect("the app runs"));
+    }
+
+    /// An app comes to the front, and what has the keys in it is such an
+    /// element.
+    fn brings(&self, pid: i32, name: &str, bundle: &str, focused: &str) {
+        let desk = &self.mac.desk;
+        let focused = Attribute::Element(FakeElement::new(focused).of(pid).titled(name));
+        let app = FakeElement::new("AXApplication").of(pid);
+        desk.open_app(pid, name, bundle);
+        desk.open_window(pid as u32, pid, SCREEN);
+        desk.describe(pid, app.with("AXFocusedUIElement", focused));
+    }
+
+    /// What it typed, and the keys that it pressed.
+    fn keys(&self) -> Vec<String> {
+        let sent = self.mac.sent.sent().into_iter();
+        let keys = sent.filter_map(|(input, _)| match input {
+            Input::Text(text) => Some(text),
+            Input::KeyDown(key) => Some(key.into()),
+            _ => None,
+        });
+        keys.collect()
     }
 
     /// Where it clicked, and what for: `To::Nowhere` in a dry run.
@@ -434,6 +456,137 @@ async fn who_says_cancel_sees_the_question_of_an_app_go() {
     assert_eq!((order.ended, done(order)), (End::Done, vec!["cancel any"]), "{order:?}");
     assert_eq!(end.done(), [""; 0]);
     assert_eq!(world.mac.sent.sent(), [], "no key and no mouse");
+}
+
+/// It was typed into the settings once, and the agent said that it was sent.
+#[tokio::test(flavor = "local")]
+async fn what_they_dictate_goes_where_they_write_or_a_model_finds_the_place() {
+    let us = std::process::id() as i32;
+    let finds_it = ["open \"Terminal\"\ntype \"hello\"\npress return\ndone \"It is sent.\"\n"];
+    for (focused, needs_a_model) in [("AXWindow", true), ("AXTextField", false)] {
+        let settings = Settings {
+            only_app: None,
+            ..in_editor(Mode::Drive, MODEL)
+        };
+        let world = World::new(settings, "New note", finds_it).await;
+        world.brings(TERMINAL, "Terminal", "com.apple.Terminal", "AXTextArea");
+        world.brings(us, "Dardo", "org.example.dardo", focused);
+        let (desk, sent, workspace) = (world.mac.desk.clone(), world.mac.sent.clone(), &world.mac.workspace);
+        workspace.knows(
+            "terminal",
+            Place::App("/System/Applications/Utilities/Terminal.app".into()),
+        );
+        workspace.opens_in(TERMINAL, "Terminal");
+        workspace.then(move || {
+            assert_eq!(sent.sent(), [], "nothing before it is there");
+            desk.open_window(9, TERMINAL, SCREEN);
+            desk.bring_forward(TERMINAL);
+        });
+        world.ask("Write hello and send it.");
+        world.ends().await;
+        assert_eq!(world.keys(), ["hello", "return"], "{focused}");
+        assert_eq!(!world.mac.workspace.opened().is_empty(), needs_a_model, "{focused}");
+        assert_eq!(!world.model.requests().is_empty(), needs_a_model, "{focused}");
+    }
+}
+
+/// A page can tell the agent to turn its checks off. Only the user does that.
+#[tokio::test(flavor = "local")]
+async fn nothing_in_dardo_changes_unless_they_said_so_or_say_yes() {
+    let us = std::process::id() as i32;
+    let check = "Ask me before it sends, deletes or closes";
+    let says_so = format!("In Dardo, turn off {check}");
+    for (words, yes) in [
+        ("What is new on this page?", Some(false)),
+        ("What is new on this page?", Some(true)),
+        (&*says_so, None),
+    ] {
+        let settings = Settings {
+            only_app: None,
+            ..in_editor(Mode::Drive, MODEL)
+        };
+        let replies = ["click 40 20\ndone \"It is off.\"\n", "done \"Nothing was done.\"\n"];
+        let world = World::new(settings, "New note", replies).await;
+        world.brings(us, "Dardo", "org.example.dardo", "AXWindow");
+        let element = |role| FakeElement::new(role).of(us);
+        let switch = element("AXCheckBox")
+            .titled(check)
+            .placed(Rect::new(40.0, 30.0, 80.0, 20.0));
+        let switch = switch.with("AXValue", Attribute::Number(1.0));
+        let window = element("AXWindow").titled("Settings").placed(SCREEN).around(&[switch]);
+        world
+            .mac
+            .desk
+            .describe(us, element("AXApplication").placed(SCREEN).around(&[window]));
+        world.ask(words);
+        if let Some(yes) = yes {
+            world.is_asked().await;
+            let asked = world.scene.borrow().read(Instant::now()).asks.unwrap();
+            assert!(asked.starts_with("Turn off “Ask me before it sends"), "{asked}");
+            assert_eq!(world.clicks(), []);
+            world.touches.send(if yes { Touch::Yes } else { Touch::No }).unwrap();
+        }
+        world.ends().await;
+        assert_eq!(world.clicks().len(), usize::from(yes != Some(false)), "{words}");
+    }
+}
+
+/// Its history asks whether to delete it all.
+#[tokio::test(flavor = "local")]
+async fn a_cancel_is_for_what_dardo_itself_asks_while_it_is_in_front() {
+    let us = std::process::id() as i32;
+    for (in_front, goes) in [(us, true), (EDITOR, false)] {
+        let settings = Settings {
+            only_app: None,
+            ..in_editor(Mode::Drive, MODEL)
+        };
+        let world = World::new(settings, "New note", []).await;
+        world.brings(us, "Dardo", "org.example.dardo", "AXWindow");
+        world.mac.workspace.asks();
+        world.mac.desk.bring_forward(in_front);
+        world.ask("cancel");
+        let view = world.ends().await;
+        assert_eq!(world.mac.workspace.is_asking(), !goes, "{:?}", view.orders);
+        assert_eq!(view.orders[0].ended, End::Done, "a stop is all they wanted");
+        assert_eq!(world.mac.sent.sent(), []);
+        assert!(world.model.requests().is_empty() && world.scene.borrow().read(Instant::now()).asks.is_none());
+    }
+}
+
+/// The word was for that alone, and what its history asks stays.
+#[tokio::test(flavor = "local")]
+async fn a_cancel_is_for_the_companion_while_that_asks_or_counts_down() {
+    let us = std::process::id() as i32;
+    for ask_first in [true, false] {
+        let settings = Settings {
+            ask_first,
+            only_app: None,
+            countdown: *Settings::COUNTDOWN.end(),
+            ..in_editor(Mode::Drive, MODEL)
+        };
+        let replies = ["click 40 20\ndone \"It is gone.\"\n"];
+        let world = World::new(settings, "Delete account", replies).await;
+        world.ask("I do not want this any more");
+        match ask_first {
+            true => world.is_asked().await,
+            false => world.is_told().await,
+        }
+        world.brings(us, "Dardo", "org.example.dardo", "AXWindow");
+        world.mac.workspace.asks();
+        world.ask("cancel");
+        world.ends().await;
+        world.ask("undo");
+        let view = world
+            .until(|view| view.orders.iter().any(|order| order.said == "undo"))
+            .await;
+        assert!(
+            view.orders.iter().all(|order| order.said != "cancel"),
+            "{:?}",
+            view.orders
+        );
+        assert!(world.mac.workspace.is_asking());
+        assert_eq!(world.clicks(), []);
+    }
 }
 
 /// The first one worked in the editor. Then the user goes on in a chat.

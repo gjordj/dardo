@@ -117,12 +117,7 @@ impl Worker {
         self.answer(line, &done);
         self.last.replace(Some(line.cmd_id.clone()));
         if let Err(Refusal { note: Some(note), .. }) = &done {
-            // The model would read the name of another app in the picture.
-            let note = match self.plan.sees_itself {
-                true => "Blocked by another app",
-                false => note,
-            };
-            self.tell(Told::Blocked(note.into()));
+            self.tell(Told::Blocked(note.clone()));
         }
         if done.is_ok() && !types {
             self.tell(Told::Ran(line.line.clone()));
@@ -142,7 +137,7 @@ impl Worker {
         Scope {
             mode,
             app: self.plan.only_app.as_ref().map(only),
-            sees_itself: self.plan.sees_itself,
+            own: false,
         }
     }
 
@@ -173,7 +168,10 @@ impl Worker {
                 let types = wanted.line.typed().is_some();
                 let hides = || types && self.screen.hides_typing();
                 let hid = hides();
-                let scope = self.scope(wanted.mode);
+                let scope = Scope {
+                    own: wanted.own,
+                    ..self.scope(wanted.mode)
+                };
                 let done = match wanted.sends {
                     true => self.hands.run_to_send(order, scope).await?,
                     false => self.hands.run(order, scope).await?,
@@ -197,10 +195,8 @@ impl Worker {
         let seen = |done: &Done| {
             let opened = done.opened.as_ref().map(|app| ("opened_app".into(), json!(app)));
             let unread = done.unread.then(|| ("unread".into(), json!(true)));
-            let aside = done.stepped_aside.then(|| ("stepped_aside".into(), json!(true)));
             let behind = done.stayed_behind.then(|| ("stayed_behind".into(), json!(true)));
-            let seen = opened.into_iter().chain(unread).chain(aside).chain(behind);
-            seen.collect::<Map<_, _>>()
+            opened.into_iter().chain(unread).chain(behind).collect::<Map<_, _>>()
         };
         let observed = done.as_ref().ok().map(seen).filter(|seen| !seen.is_empty());
         let result = CommandResult {

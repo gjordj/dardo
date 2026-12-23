@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use dardo_lines::links::{is_link, link_error};
 use dardo_lines::quote;
 use dardo_protocol::{Mode, NotDone};
-use dardo_system::Process;
+use dardo_system::{Process, Window};
 
 use super::Runner;
 use super::send::LOOK;
@@ -45,7 +45,8 @@ impl Runner {
             Opening::Place(Place::Page(page)) => Some(page),
             _ => None,
         };
-        if let Some(not_yet) = app.and_then(|app| self.shows_up(app, page, is_drive, patience, ticket)) {
+        let there = |app| self.shows_up(app, opened.window, page, is_drive, patience, ticket);
+        if let Some(not_yet) = app.and_then(there) {
             done.at = not_yet;
         }
         if ticket.holds() && page.is_some_and(|page| self.shows_another(opened.pid, page)) {
@@ -53,7 +54,9 @@ impl Runner {
         }
         done.stayed_behind = !is_drive && app.is_none_or(|app| !self.is_front(app));
         match opening {
-            Opening::Place(Place::App(_) | Place::Page(_)) if is_drive => done.opened = Some(opened.name),
+            Opening::Place(Place::App(_) | Place::Page(_) | Place::Itself(_)) if is_drive => {
+                done.opened = Some(opened.name);
+            }
             // A folder is shown, and nobody types into it.
             Opening::Place(Place::Folder(_)) => {}
             // It stays behind, so nothing else says where the next keys go.
@@ -67,17 +70,20 @@ impl Runner {
     pub fn finds(&self, name: &str, scope: &Scope) -> Option<String> {
         match self.resolve(name, scope.app.as_ref()).ok()? {
             Opening::Place(Place::App(path)) => Some(places::plain_name(&path)),
+            Opening::Place(Place::Itself(_)) => Some(name.into()),
             _ => None,
         }
     }
 
-    /// Waits until the app can be used: it has a window, shows the page and,
-    /// where it comes to the front, has the keys. The last moment it could not,
-    /// so no older picture shows it. `None`: it always could, or it does not get
-    /// that far.
+    /// Waits until the app can be used: it has a window, that one if there is a
+    /// `window`, shows the page and, where it comes to the front, has the keys,
+    /// with no other of its windows over that one.
+    /// The last moment it could not, so no older picture shows it. `None`: it
+    /// always could, or it does not get that far.
     fn shows_up(
         &self,
         app: Process,
+        window: Option<u32>,
         page: Option<&Page>,
         in_front: bool,
         patience: Duration,
@@ -87,7 +93,7 @@ impl Runner {
         let mut not_yet = None;
         loop {
             let now = Instant::now();
-            let is_there = (!in_front || self.is_front(app)) && self.has_window(app);
+            let is_there = (!in_front || self.is_front(app)) && self.has_window(app, window, in_front);
             if is_there && page.is_none_or(|page| self.shows(app.pid, page)) {
                 return not_yet;
             }
@@ -98,9 +104,14 @@ impl Runner {
         }
     }
 
-    fn has_window(&self, app: Process) -> bool {
-        let mut windows = self.desk.windows().into_iter();
-        windows.any(|window| window.pid == app.pid && window.is_ordinary())
+    fn has_window(&self, app: Process, wanted: Option<u32>, on_top: bool) -> bool {
+        let to_work_in = |window: &Window| window.pid == app.pid && !window.is_overlay() && !window.is_icon();
+        let mut windows = self.desk.windows().into_iter().filter(to_work_in);
+        match wanted {
+            Some(wanted) if on_top => windows.next().is_some_and(|window| window.id == wanted),
+            Some(wanted) => windows.any(|window| window.id == wanted),
+            None => windows.any(|window| window.is_ordinary()),
+        }
     }
 
     /// The settings call their window as the page in it.
@@ -150,7 +161,7 @@ impl Runner {
             (_, None) => true,
             (Place::App(path), Some(app)) => self.is_that(path, app),
             (Place::Page(_), Some(app)) => self.is_that(Path::new(places::SETTINGS), app),
-            (Place::Folder(_), Some(_)) => false,
+            (Place::Folder(_) | Place::Itself(_), Some(_)) => false,
         };
         is_allowed.then_some(Opening::Place(place)).ok_or_else(not_allowed)
     }
@@ -172,7 +183,7 @@ impl Runner {
 
     /// Where the app to act in runs from.
     fn running(&self, app: &Target) -> Option<PathBuf> {
-        let process = self.process_of(app).ok()?;
+        let process = self.process_of(app)?;
         let mut apps = self.desk.apps().into_iter();
         apps.find(|app| app.pid == process.pid)?.path
     }

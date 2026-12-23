@@ -1,6 +1,6 @@
-//! What the user calls by a name: an app, a folder or a page of System
-//! Settings. Only what is there and has that name, never the nearest one. An
-//! app wins: "Music" is both, and "Music folder" says which.
+//! What the user calls by a name: an app, a folder, a page of System Settings
+//! or a window of Dardo itself. Only what is there and has that name, never
+//! the nearest one. An app wins: "Music" is both, and "Music folder" says which.
 
 use std::cell::{Ref, RefCell};
 use std::collections::HashMap;
@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 use dardo_lines::called::{Fit, fit};
 use dardo_lines::folders::folder_of;
+use dardo_lines::itself::{Part, part_of};
 use dardo_lines::settings::page_of;
 use dardo_system::Desk;
 use dardo_text::text::lower;
@@ -26,6 +27,7 @@ pub enum Place {
     App(PathBuf),
     /// In [`SETTINGS`].
     Page(Page),
+    Itself(Part),
 }
 
 /// The app that shows the pages.
@@ -94,6 +96,10 @@ impl Places {
         }
         if name.contains('/') {
             return None;
+        }
+        // It runs, and opening its app says nothing of which window.
+        if let Some(part) = part_of(name) {
+            return Some(Place::Itself(part));
         }
         let running = |in_dock| desk.app(name).filter(|app| app.in_dock == in_dock)?.path;
         let page = |page: Option<&Page>| page.cloned().map(Place::Page);
@@ -535,6 +541,20 @@ mod tests {
         );
         let app = mac.install(0, "Sound Settings.app", Called("org.example.sound", "Sound", None));
         assert_eq!(mac.find("sound settings"), Some(Place::App(app)));
+    }
+
+    #[test]
+    fn a_window_of_dardo_is_no_app() {
+        let mac = mac();
+        let app = mac.install(0, "Dardo.app", Called("org.example.dardo", "Dardo", None));
+        for (name, part) in [
+            ("Dardo", Part::Settings),
+            ("Dardo settings", Part::Settings),
+            ("el historial de Dardo", Part::History),
+        ] {
+            assert_eq!(mac.find(name), Some(Place::Itself(part)), "{name}");
+        }
+        assert_eq!(mac.find("org.example.dardo"), Some(Place::App(app)));
     }
 
     #[test]

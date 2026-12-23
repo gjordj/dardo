@@ -1,7 +1,8 @@
 //! The desk of this Mac.
 
-use std::ptr;
 use std::sync::Arc;
+use std::time::Duration;
+use std::{process, ptr};
 
 use objc2::{ClassType, msg_send};
 use objc2_app_kit::{NSApplicationActivationPolicy, NSRunningApplication, NSWindow, NSWorkspace};
@@ -17,13 +18,14 @@ use objc2_foundation::NSPoint;
 use crate::ax::Node;
 use crate::desk::{App, Desk, Window};
 use crate::element::{Answer, Attribute, Element, Handle, Unanswered};
+use crate::ours::Ours;
 use crate::place::{Display, Point, Rect};
 use crate::process::Process;
 
 /// How long an app may take to answer about one of its elements.
-const PATIENCE: f32 = 1.0;
+const PATIENCE: Duration = Duration::from_secs(1);
 /// And one that is only one of many.
-const GLANCE: f32 = 0.2;
+const GLANCE: Duration = Duration::from_millis(200);
 
 pub struct Mac;
 
@@ -41,6 +43,16 @@ pub fn is_locked() -> bool {
         session.map(|session| unsafe { CFRetained::cast_unchecked::<CFDictionary<CFString, CFType>>(session) });
     let locked = session.and_then(|session| session.get(&CFString::from_static_str("CGSSessionScreenIsLocked")));
     locked.is_some_and(|locked| locked.downcast_ref::<CFBoolean>().is_some_and(CFBoolean::as_bool))
+}
+
+/// The root of an app's elements, for whoever waits at most that long for each of
+/// its answers.
+pub fn root_of(pid: i32, patience: Duration) -> Handle {
+    let root = Arc::new(Node::app(pid).patient_throughout(patience.as_secs_f32()));
+    match pid == process::id() as i32 {
+        true => Arc::new(Ours::new(root, patience)),
+        false => root,
+    }
 }
 
 impl Desk for Mac {
@@ -115,11 +127,11 @@ impl Desk for Mac {
     }
 
     fn elements(&self, pid: i32) -> Handle {
-        Arc::new(Node::app(pid).patient_throughout(PATIENCE))
+        root_of(pid, PATIENCE)
     }
 
     fn glance(&self, pid: i32) -> Handle {
-        Arc::new(Node::app(pid).patient_throughout(GLANCE))
+        root_of(pid, GLANCE)
     }
 }
 

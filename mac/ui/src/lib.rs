@@ -25,4 +25,5 @@ pub mod testing;
 mod this_mac;
 mod windows;
 
+pub use app::Asked;
 pub use run::run;

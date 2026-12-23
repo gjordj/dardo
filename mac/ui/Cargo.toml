@@ -14,6 +14,7 @@ testing = ["dardo-stage/testing"]
 dardo-app.workspace = true
 dardo-data.workspace = true
 dardo-kernel.workspace = true
+dardo-lines.workspace = true
 dardo-protocol.workspace = true
 dardo-stage.workspace = true
 dardo-system.workspace = true

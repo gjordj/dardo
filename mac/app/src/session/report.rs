@@ -6,7 +6,7 @@ use std::sync::Arc;
 use dardo_eyes::{Scope, bundle_of, focus, typing};
 use dardo_protocol::Mode;
 use dardo_protocol::brain::{self, AxElement, AxFocus, ClientState};
-use dardo_system::{App, Desk, Process};
+use dardo_system::{Desk, Process};
 
 /// Its programs tell of every field they have.
 const OF_THE_SYSTEM: &str = "com.apple.";
@@ -32,12 +32,18 @@ pub struct Typing {
 impl Typing {
     /// It asks accessibility, which may take a moment.
     pub fn find(desk: &Arc<dyn Desk>, scope: Scope) -> Option<Typing> {
-        let app = typing(desk, scope)?;
-        let (mut focus, bundle) = (focus(&desk.elements(app))?, bundle_of(&**desk, app));
+        let us = process::id() as i32;
+        let is_ours_in_front = matches!(scope, Scope::Screen { front } if front == Some(us));
+        let app = typing(desk, scope).or(is_ours_in_front.then_some(us))?;
+        // Its last window has closed, and macOS leaves the app in front.
+        let nothing = || (is_ours_in_front && app == us).then(no_window);
+        let (mut focus, bundle) = (focus(&desk.elements(app)).or_else(nothing)?, bundle_of(&**desk, app));
         let is_over_another = matches!(scope, Scope::Screen { front: Some(front) } if front != app);
         let is_of_the_system = bundle.as_deref().is_some_and(|id| id.starts_with(OF_THE_SYSTEM));
-        if is_over_another && is_of_the_system {
-            // An open menu of the menu bar, such as Sound, keeps every key to itself.
+        // An open menu of the menu bar, such as Sound, keeps every key to
+        // itself. And Dardo knows of each field that it has: what is typed
+        // anywhere else in it is lost.
+        if is_over_another && is_of_the_system || app == us {
             focus.takes_text.get_or_insert(false);
         }
         Some(Typing { bundle, focus })
@@ -63,6 +69,16 @@ impl Typing {
     }
 }
 
+fn no_window() -> AxFocus {
+    AxFocus {
+        role: "AXApplication".into(),
+        title: String::new(),
+        context: None,
+        takes_text: None,
+        after_cmd: None,
+    }
+}
+
 /// Where the agent works.
 pub struct Work<'a> {
     pub mode: Mode,
@@ -72,8 +88,6 @@ pub struct Work<'a> {
     pub shared: Option<Process>,
     /// The app behind the others that the last line went to.
     pub behind: Option<Process>,
-    /// The pictures show the windows of Dardo too.
-    pub sees_itself: bool,
 }
 
 impl Work<'_> {
@@ -110,21 +124,10 @@ impl Work<'_> {
         }
     }
 
-    /// Where a line goes that is for what is in front. A window of Dardo that
-    /// no picture shows steps aside for it, and the gate has to judge it by the
-    /// app under that one: a command is one in a terminal only.
-    fn front(&self, desk: &dyn Desk) -> Option<App> {
-        let own = process::id() as i32;
-        match desk.front() {
-            Some(front) if front.pid == own && !self.sees_itself => desk.app_under(own),
-            front => front,
-        }
-    }
-
     pub fn report(&self, desk: &dyn Desk, typing: Option<Typing>, known: Known) -> ClientState {
         // The name of another app is nothing the brain may know.
-        let front = self
-            .front(desk)
+        let front = desk
+            .front()
             .filter(|front| self.only_app.is_none() || self.app(desk) == Some(front.pid));
         let (bundle, focus) = typing.map(|typing| (typing.bundle, typing.focus)).unzip();
         let pointer = desk.pointer();
@@ -145,8 +148,9 @@ impl Work<'_> {
 
 #[cfg(test)]
 mod tests {
+    use dardo_lines::itself;
     use dardo_system::testing::{FakeDesk, FakeElement};
-    use dardo_system::{Attribute, Point, Rect};
+    use dardo_system::{Attribute, Point, Rect, Unanswered};
 
     use super::*;
 
@@ -172,7 +176,6 @@ mod tests {
             only_app: None,
             shared: None,
             behind: None,
-            sees_itself: false,
         }
     }
 
@@ -241,30 +244,6 @@ mod tests {
         assert_eq!(anywhere(Mode::Drive).app(&desk()), Some(EDITOR));
     }
 
-    /// It is in no picture, and a text goes to the app under it.
-    #[test]
-    fn a_window_of_dardo_is_not_what_is_in_front() {
-        let front = |work: Work| {
-            let (desk, own) = (desk(), std::process::id() as i32);
-            desk.open_window(1, EDITOR, Rect::new(0.0, 0.0, 100.0, 100.0));
-            desk.open_app(own, "Dardo", "org.example.dardo");
-            desk.open_window(2, own, Rect::new(0.0, 0.0, 100.0, 100.0));
-            work.report(&desk, None, Known::default()).frontmost_app
-        };
-        let only = |name| Work {
-            only_app: Some(name),
-            ..anywhere(Mode::Drive)
-        };
-        assert_eq!(front(anywhere(Mode::Drive)).as_deref(), Some("Editor"));
-        assert_eq!(front(only("Editor")).as_deref(), Some("Editor"));
-        assert_eq!(front(only("Chat")), None);
-        let sees_all = Work {
-            sees_itself: true,
-            ..anywhere(Mode::Drive)
-        };
-        assert_eq!(front(sees_all).as_deref(), Some("Dardo"));
-    }
-
     #[test]
     fn it_sees_the_whole_screen_or_its_only_app() {
         let sees = |work: Work| work.sees(&desk());
@@ -331,6 +310,56 @@ mod tests {
         // Another app may not say that it has a field.
         assert_eq!(takes_text("org.example.launcher", "AXWindow", EDITOR), None);
         assert_eq!(takes_text("com.apple.finder", "AXOutline", OVER), None);
+    }
+
+    /// A message for the terminal under the settings was typed into them, and
+    /// lost.
+    #[test]
+    fn in_a_window_of_dardo_a_text_goes_into_a_field_or_nowhere() {
+        const OTHER: i32 = 12;
+        let us = process::id() as i32;
+        let takes_text = |typing, focused: Option<&str>| {
+            let desk = desk();
+            desk.open_app(OTHER, "Launcher", "org.example.launcher");
+            desk.open_app(us, "Dardo", "org.example.dardo");
+            desk.say_who_types(typing);
+            let mut root = FakeElement::new("AXApplication").of(us);
+            if let Some(role) = focused {
+                root = root.with("AXFocusedUIElement", Attribute::Element(FakeElement::new(role)));
+            }
+            desk.describe(us, root);
+            let search = Attribute::Element(FakeElement::new("AXTextField"));
+            let other = FakeElement::new("AXApplication").of(OTHER);
+            desk.describe(OTHER, other.with("AXFocusedUIElement", search));
+            let desk: Arc<dyn Desk> = Arc::new(desk);
+            let scope = anywhere(Mode::Drive).scope(&*desk).unwrap();
+            Typing::find(&desk, scope).map(|typing| typing.focus.takes_text)
+        };
+        let ours = Ok(Some(us));
+        assert_eq!(takes_text(ours, Some("AXTextField")), Some(Some(true)));
+        assert_eq!(takes_text(ours, Some("AXWindow")), Some(Some(false)));
+        assert_eq!(takes_text(ours, None), Some(Some(false)), "its last window has closed");
+        let nobody = Err(Unanswered::NoReply);
+        assert_eq!(takes_text(nobody, None), Some(Some(false)), "and the Mac does not say");
+        assert_eq!(
+            takes_text(Ok(Some(OTHER)), None),
+            Some(Some(true)),
+            "it opened over ours"
+        );
+    }
+
+    /// The brain knows it by this name, and the user is asked before it changes
+    /// something there.
+    #[test]
+    fn what_has_the_keys_in_dardo_is_said_to_be_of_it() {
+        let us = process::id() as i32;
+        let desk = desk();
+        desk.open_app(us, "Dardo", "org.example.dardo");
+        let switch = Attribute::Element(FakeElement::new("AXCheckBox"));
+        let root = FakeElement::new("AXApplication").of(us);
+        desk.describe(us, root.with("AXFocusedUIElement", switch));
+        let (bundle, _) = typing(desk, &anywhere(Mode::Drive)).unwrap();
+        assert_eq!(bundle, itself::BUNDLE);
     }
 
     #[test]

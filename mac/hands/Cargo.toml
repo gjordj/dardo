@@ -8,10 +8,6 @@ publish.workspace = true
 
 # These need the main thread, which the usual test programs keep.
 [[test]]
-name = "frames"
-harness = false
-
-[[test]]
 name = "mac"
 harness = false
 
@@ -55,6 +51,7 @@ objc2-core-graphics.workspace = true
 objc2-foundation.workspace = true
 
 [target.'cfg(target_os = "macos")'.dev-dependencies]
+dardo-hands = { path = ".", features = ["testing"] }
 dardo-lines = { workspace = true, features = ["testing"] }
 dardo-system = { workspace = true, features = ["testing"] }
 dispatch2.workspace = true

@@ -1,6 +1,7 @@
 //! Keeps the camera on what the pictures should show, while windows move,
 //! displays change and Dardo's own windows come and go.
 
+use std::collections::BTreeSet;
 use std::process;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -158,7 +159,8 @@ impl<C: Camera> Aim<C> {
             Sight::Screen(id) => {
                 let wanted = |id| displays.iter().find(|display| display.id == id).copied();
                 let display = id.map_or(main, wanted)?;
-                Some((View::of_screen(display, self.own.drawings(), self.longest), None))
+                let but_show = shown_of_us(&self.own, &*self.desk);
+                Some((View::of_screen(display, but_show, self.longest), None))
             }
             Sight::App(name) => {
                 let app = match process_id(name) {
@@ -200,7 +202,8 @@ impl<C: Camera> Aim<C> {
             None => {
                 let same = displays.iter().find(|display| display.id == shown.view.display.id);
                 let display = *same.ok_or(Refused::Gone)?;
-                (View::of_screen(display, self.own.drawings(), self.longest), None)
+                let but_show = shown_of_us(&self.own, &*self.desk);
+                (View::of_screen(display, but_show, self.longest), None)
             }
         };
         let hides_us = shown.live.is_some_and(|live| live.hides_us) || !shows_us(&wanted, &*self.desk);
@@ -247,6 +250,16 @@ impl<C: Camera> Aim<C> {
 
 fn process_id(name: &str) -> Option<i32> {
     name.parse().ok()
+}
+
+/// What a picture of the screen has of Dardo itself: the drawings that the
+/// agent may see, and every window that is one like those of any other app.
+fn shown_of_us(own: &OwnWindows, desk: &dyn Desk) -> BTreeSet<u32> {
+    let us = process::id() as i32;
+    let windows = desk.windows().into_iter().filter(|window| window.pid == us);
+    let like_any_other = windows.filter(|window| !window.is_overlay() && !window.is_icon());
+    let drawings = own.drawings().into_iter();
+    drawings.chain(like_any_other.map(|window| window.id)).collect()
 }
 
 /// Whether a window of Dardo itself is open that this view should not have.

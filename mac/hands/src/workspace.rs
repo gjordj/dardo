@@ -5,6 +5,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver};
 
 use block2::RcBlock;
+use dardo_lines::itself::Part;
 use dardo_protocol::NotDone;
 use dardo_system::Desk;
 use objc2::AnyThread;
@@ -35,6 +36,22 @@ pub struct Opened {
     pub name: String,
     /// It has a place in the Dock.
     pub in_dock: bool,
+    /// The number of the window, of Dardo itself: another one of it may be
+    /// there already.
+    pub window: Option<u32>,
+}
+
+/// Who hears the number of a window, once it is open. `None`: it does not open.
+pub type Tell = Box<dyn FnOnce(Option<u32>) + Send>;
+
+/// The windows of Dardo itself. Only the program can open them, and knows what
+/// they ask.
+pub trait Itself {
+    /// `in_front`: the user has it before them then.
+    fn open(&self, part: Part, in_front: bool, tell: Tell);
+    /// What they ask goes away, as if the user had pressed Cancel there. `tell`
+    /// hears whether one of them asked anything.
+    fn cancel(&self, tell: Box<dyn FnOnce(bool) + Send>);
 }
 
 pub trait Workspace {
@@ -47,6 +64,9 @@ pub trait Workspace {
     /// `front`: and brings it forward. What comes out of it is there when the
     /// Mac says so; `None` when it does not open.
     fn open(&self, what: &Opening, front: bool) -> Result<Receiver<Option<Opened>>, Refusal>;
+    /// What the windows of Dardo itself ask goes away. Whether they asked
+    /// anything comes out once it has gone.
+    fn cancel_ours(&self) -> Receiver<bool>;
     /// Whether the clipboard has the picture now.
     fn copy(&self, png: &[u8]) -> bool;
 }
@@ -54,14 +74,36 @@ pub trait Workspace {
 pub struct MacWorkspace {
     places: Places,
     desk: Arc<dyn Desk>,
+    itself: Box<dyn Itself>,
 }
 
 impl MacWorkspace {
-    pub fn new(desk: Arc<dyn Desk>) -> MacWorkspace {
+    pub fn new(desk: Arc<dyn Desk>, itself: Box<dyn Itself>) -> MacWorkspace {
         MacWorkspace {
             places: Places::of_this_mac(),
             desk,
+            itself,
         }
+    }
+
+    fn open_itself(&self, part: Part, in_front: bool) -> Receiver<Option<Opened>> {
+        let (told, opened) = mpsc::channel();
+        let pid = std::process::id() as i32;
+        // As it is called while it is in front.
+        let name = self.desk.apps().into_iter().find(|app| app.pid == pid);
+        let name = name.map(|app| app.name).unwrap_or_default();
+        let tell = move |window: Option<u32>| {
+            let opened = window.map(|window| Opened {
+                pid,
+                name,
+                in_dock: false,
+                window: Some(window),
+            });
+            // Nobody listens any more when it took too long.
+            let _ = told.send(opened);
+        };
+        self.itself.open(part, in_front, Box::new(tell));
+        opened
     }
 }
 
@@ -99,6 +141,7 @@ impl Workspace for MacWorkspace {
                 pid: app.processIdentifier(),
                 name: app.localizedName().map(|name| name.to_string()).unwrap_or_default(),
                 in_dock: app.activationPolicy() == NSApplicationActivationPolicy::Regular,
+                window: None,
             });
             // Nobody listens any more when it took too long.
             let _ = told.send(opened);
@@ -121,6 +164,7 @@ impl Workspace for MacWorkspace {
                 let settings = file(Path::new(places::SETTINGS)).ok_or_else(failed)?;
                 with(link(&page.link()).ok_or_else(failed)?, &settings);
             }
+            Opening::Place(Place::Itself(part)) => return Ok(self.open_itself(*part, front)),
             Opening::Link { url, with: app } => {
                 let url = link(url).ok_or_else(|| Refusal::new(NotDone::OpenInvalidUrl))?;
                 match app {
@@ -130,6 +174,16 @@ impl Workspace for MacWorkspace {
             }
         }
         Ok(opened)
+    }
+
+    fn cancel_ours(&self) -> Receiver<bool> {
+        let (told, asked) = mpsc::channel();
+        let tell = move |asked| {
+            // Nobody listens any more when it took too long.
+            let _ = told.send(asked);
+        };
+        self.itself.cancel(Box::new(tell));
+        asked
     }
 
     fn copy(&self, png: &[u8]) -> bool {
@@ -150,4 +204,52 @@ fn file(path: &Path) -> Option<Retained<NSURL>> {
 
 fn link(url: &str) -> Option<Retained<NSURL>> {
     NSURL::URLWithString(&NSString::from_str(url))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Mutex;
+
+    use dardo_system::testing::FakeDesk;
+
+    use super::*;
+
+    /// Opens every window as number 12, and notes which. One of them asks something
+    /// until any is open.
+    #[derive(Clone, Default)]
+    struct Windows(Arc<Mutex<Vec<(Part, bool)>>>);
+
+    impl Itself for Windows {
+        fn open(&self, part: Part, in_front: bool, tell: Tell) {
+            self.0.lock().unwrap().push((part, in_front));
+            tell(Some(12));
+        }
+
+        fn cancel(&self, tell: Box<dyn FnOnce(bool) + Send>) {
+            tell(self.0.lock().unwrap().is_empty());
+        }
+    }
+
+    #[test]
+    fn a_window_of_dardo_opens_in_dardo() {
+        let (desk, windows) = (Arc::new(FakeDesk::new()), Windows::default());
+        let pid = std::process::id() as i32;
+        desk.open_app(pid, "Dardo", "org.example.dardo");
+        let mac = MacWorkspace::new(desk, Box::new(windows.clone()));
+        assert!(mac.cancel_ours().try_recv().unwrap(), "what it asked has gone");
+        let history = Opening::Place(Place::Itself(Part::History));
+        for front in [true, false] {
+            let opened = mac.open(&history, front).unwrap().try_recv().unwrap();
+            let expected = Opened {
+                pid,
+                name: "Dardo".into(),
+                in_dock: false,
+                window: Some(12),
+            };
+            assert_eq!(opened, Some(expected));
+        }
+        assert!(!mac.cancel_ours().try_recv().unwrap(), "it asked nothing");
+        let asked = windows.0.lock().unwrap().clone();
+        assert_eq!(asked, [(Part::History, true), (Part::History, false)]);
+    }
 }

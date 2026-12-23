@@ -102,17 +102,13 @@ impl Runner {
     /// middle of the screen, and means the app in front: its window may be
     /// beside that.
     fn meant(&self, at: Point) -> (Point, Option<i32>) {
-        let me = std::process::id() as i32;
-        let there = self.desk.app_at(at, me);
+        let there = self.desk.app_at(at);
         let is_middle = |display: Display| {
             let middle = display.area.center();
             (at.x - middle.x).abs() <= A_DOT && (at.y - middle.y).abs() <= A_DOT
         };
         let in_front = || {
-            let front = self
-                .desk
-                .front()
-                .filter(|app| app.pid != me && Some(app.pid) != there)?;
+            let front = self.desk.front().filter(|app| Some(app.pid) != there)?;
             let mut windows = self.desk.windows().into_iter();
             windows.find(|window| window.pid == front.pid && window.layer == 0)
         };

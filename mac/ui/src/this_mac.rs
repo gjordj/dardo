@@ -2,17 +2,17 @@
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
-use std::thread;
 use std::time::SystemTime;
+use std::{process, thread};
 
 use dardo_app::Shortcut;
-use dardo_system::Reopen;
+use dardo_system::{Desk, Reopen};
 use dardo_voice::{Input, login_item};
 use objc2::MainThreadMarker;
 use objc2::rc::{Retained, autoreleasepool};
 use objc2_app_kit::{
-    NSApplication, NSEvent, NSPasteboard, NSPasteboardTypeString, NSScreen, NSSquareStatusItemLength, NSStatusBar,
-    NSStatusItem, NSWindow, NSWorkspace,
+    NSApplication, NSApplicationActivationOptions, NSEvent, NSPasteboard, NSPasteboardTypeString, NSRunningApplication,
+    NSScreen, NSSquareStatusItemLength, NSStatusBar, NSStatusItem, NSWindow, NSWorkspace,
 };
 use objc2_foundation::{NSBundle, NSDate, NSDateFormatter, NSLocale, NSPoint, NSString, NSTimeZone, NSURL, ns_string};
 use tokio::sync::oneshot;
@@ -121,6 +121,27 @@ impl Host for ThisMac {
         #[allow(deprecated)]
         self.app().activateIgnoringOtherApps(true);
         window.makeKeyAndOrderFront(None);
+    }
+
+    fn behind(&self, window: &NSWindow) {
+        window.orderFront(None);
+    }
+
+    fn leave(&self) {
+        if !self.app().isActive() {
+            return;
+        }
+        let ours = process::id() as i32;
+        let windows = dardo_system::Mac.windows().into_iter();
+        let behind = windows.filter(|window| window.is_ordinary() && window.pid != ours);
+        let mut apps =
+            behind.filter_map(|window| NSRunningApplication::runningApplicationWithProcessIdentifier(window.pid));
+        apps.any(|app| app.activateWithOptions(NSApplicationActivationOptions::empty()));
+    }
+
+    fn number(&self, window: &NSWindow) -> Option<u32> {
+        let number = u32::try_from(window.windowNumber()).ok();
+        number.filter(|number| *number > 0)
     }
 
     fn quit(&self) {

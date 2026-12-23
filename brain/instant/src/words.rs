@@ -1,11 +1,11 @@
 //! Taking a request apart, word by word.
 
+use dardo_lines::itself::NAME;
 use dardo_text::text::{is_space, lower, lstrip, rstrip, strip};
 use dardo_text::unicode::{is_letter, without_marks};
 
 use crate::pattern::fits;
 
-const NAME: &str = "dardo";
 /// What comes before a request.
 const BEFORE: [&[&str]; 18] = [
     &["please"],

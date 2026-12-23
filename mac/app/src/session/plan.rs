@@ -18,8 +18,6 @@ pub struct Plan {
     pub ultra_fast: bool,
     /// The model finds its drawings in the pictures.
     pub drawings_seen: bool,
-    /// Dardo's own windows are in the pictures too.
-    pub sees_itself: bool,
 }
 
 impl Plan {
@@ -32,7 +30,6 @@ impl Plan {
             ultra_fast: settings.ultra_fast,
             // Nothing of Dardo is in the pictures of one app.
             drawings_seen: settings.drawings_seen && settings.only_app.is_none(),
-            sees_itself: settings.sees_itself,
         }
     }
 

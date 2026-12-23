@@ -19,10 +19,10 @@ use objc2_foundation::{
     NSAppleEventDescriptor, NSAppleEventManager, NSNotification, NSObjectProtocol, NSRunLoop, NSRunLoopCommonModes,
     NSTimer,
 };
-use tokio::sync::mpsc::UnboundedSender;
+use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 use tokio::sync::watch;
 
-use crate::app::App;
+use crate::app::{App, Asked};
 use crate::host::Host;
 use crate::this_mac::ThisMac;
 
@@ -32,21 +32,24 @@ const PATIENCE: f64 = 3.0;
 /// What an Apple event calls the id of the process it comes from.
 const SENDER: u32 = u32::from_be_bytes(*b"spid");
 
-/// The app's windows, until the user quits. On the main thread. `last` comes
-/// after everything else, and then AppKit ends the program.
+/// The app's windows, until the user quits. On the main thread. `asked`: those
+/// that the agent opens. `last` comes after everything else, and then AppKit
+/// ends the program.
 pub fn run(
     mtm: MainThreadMarker,
     view: watch::Receiver<View>,
     wishes: UnboundedSender<Wish>,
+    asked: UnboundedReceiver<Asked>,
     last: impl Fn() + 'static,
 ) {
-    run_on(Rc::new(ThisMac::new(mtm)), view, wishes, last, mtm);
+    run_on(Rc::new(ThisMac::new(mtm)), view, wishes, asked, last, mtm);
 }
 
 pub fn run_on(
     host: Rc<dyn Host>,
     mut view: watch::Receiver<View>,
     wishes: UnboundedSender<Wish>,
+    mut asked: UnboundedReceiver<Asked>,
     last: impl Fn() + 'static,
     mtm: MainThreadMarker,
 ) {
@@ -58,6 +61,12 @@ pub fn run_on(
     program.setDelegate(Some(ProtocolObject::from_ref(&*delegate)));
     program.setMainMenu(Some(&app.menu()));
     see_keys(app.clone());
+    let opens = app.clone();
+    spawn_on_main(mtm, async move {
+        while let Some(asked) = asked.recv().await {
+            opens.answer(asked);
+        }
+    });
     let program_ends = delegate.clone();
     spawn_on_main(mtm, async move {
         loop {

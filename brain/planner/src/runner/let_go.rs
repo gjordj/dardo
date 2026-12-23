@@ -51,6 +51,7 @@ impl Runner {
             picture: None,
             ax_only: false,
             sends: false,
+            own: false,
         };
         let ran = hands.run(line).await;
         let worked = ran.is_ok();

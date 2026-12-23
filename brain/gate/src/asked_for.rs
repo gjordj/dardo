@@ -1,9 +1,9 @@
 //! What the user asked for, in their own words.
 //!
 //! A line that sends, deletes or closes something runs when they said so, and
-//! asks when nobody did. What pays asks whatever they said. What they said not
-//! to do waits for a yes, and so does all of it when they want to be asked
-//! first.
+//! asks when nobody did. What pays asks whatever they said. What changes Dardo
+//! itself runs only when they named that very thing. What they said not to do
+//! waits for a yes, and so does all of it when they want to be asked first.
 //!
 //! Only what they said or wrote themselves may be read here: never what a
 //! page, a model or another program says.
@@ -11,11 +11,12 @@
 use std::mem::take;
 use std::sync::LazyLock;
 
+use dardo_lines::{Element, itself};
 use dardo_text::tongue::Tongue;
 use dardo_text::unicode::without_marks;
 use regex::Regex;
 
-use crate::dictated::Text;
+use crate::dictated::{self, Text};
 use crate::effect::{Effect, Effects};
 use crate::linear::build;
 use crate::reading::normalize;
@@ -66,6 +67,18 @@ static MONEY: LazyLock<Regex> = LazyLock::new(|| {
 static NOT_MONEY: LazyLock<Regex> = LazyLock::new(|| word(&[tables::NOT_MONEY]));
 static TAKES_BACK: LazyLock<Regex> = LazyLock::new(|| whole(&format!("(?:{})", tables::TAKES_BACK)));
 static CLAUSE: LazyLock<Regex> = LazyLock::new(|| pattern(r"[.,;:!?¡¿()…]+|\b(?:pero|but|sino|mejor)\b"));
+static TURNS_ON: LazyLock<Regex> = LazyLock::new(|| word(tables::TURNS_ON));
+static TURNS_OFF: LazyLock<Regex> = LazyLock::new(|| word(tables::TURNS_OFF));
+static CHANGES: LazyLock<Regex> =
+    LazyLock::new(|| word(&[tables::CHANGES, tables::TURNS_ON, tables::TURNS_OFF].concat()));
+/// It is about Dardo. To call it by its name is not that: "Dardo, delete all
+/// the mails". Nor is "from Dardo".
+static IN_ITSELF: LazyLock<Regex> = LazyLock::new(|| {
+    let (name, parts) = (itself::NAME, itself::parts().collect::<Vec<_>>().join("|"));
+    word(&[&format!(
+        "(?:in|en) {name}|{name}'s|{name} (?:my |mis )?(?:{parts})|(?:{parts}) (?:of|de|del) {name}"
+    )])
+});
 static ONLY_WRITTEN: LazyLock<Regex> = LazyLock::new(|| word(&[tables::ONLY_WRITTEN]));
 static WRITTEN_GOES_OUT: LazyLock<Regex> = LazyLock::new(|| word(&[tables::WRITTEN_GOES_OUT]));
 
@@ -98,6 +111,8 @@ pub struct AskedFor {
     by_a_program: bool,
     /// Their words name the key or the click, and nothing else runs.
     is_the_line: bool,
+    /// No model chose the lines: all of them are in their words.
+    is_direct: bool,
     /// They said it in this language, and are asked in it.
     tongue: Tongue,
 }
@@ -113,6 +128,8 @@ struct Wants {
     lifted: Effects,
     /// Whatever waited when they said "no" or "wait" and named nothing.
     stopped: Effects,
+    /// What they want to be another way in Dardo itself, in their words.
+    itself: Vec<String>,
     asks_first: bool,
     text: Text,
 }
@@ -161,6 +178,7 @@ impl AskedFor {
             wants: Wants::all(),
             is_theirs: true,
             is_the_line: true,
+            is_direct: true,
             ..AskedFor::default()
         }
     }
@@ -202,6 +220,7 @@ impl AskedFor {
         let before = self.wants.clone();
         self.hears(words);
         self.wants.effects.retain(|effect| before.effects.contains(effect));
+        self.wants.itself.retain(|change| before.itself.contains(change));
         self.wants.by_return &= before.by_return;
         self.wants.text = before.text;
     }
@@ -233,6 +252,11 @@ impl AskedFor {
         let may_pay = does.contains(&Effect::Pays) || (self.pays() && does.contains(&Effect::Sends));
         let wants = &self.wants;
         self.is_theirs && !may_pay && (is_return && wants.by_return || does.is_subset(&wants.effects))
+    }
+
+    /// Whether a line that changes this in Dardo itself is what they asked for.
+    pub(crate) fn changes(&self, on: &Element) -> bool {
+        self.is_direct || self.is_theirs && self.wants.changes(on)
     }
 
     /// They named this key or click themselves and see what it does. A Return can
@@ -286,6 +310,27 @@ impl Wants {
     fn refuse_all(&mut self) {
         self.stopped = Wants::all().effects;
         self.stopped.insert(Effect::Pays);
+        self.itself.clear();
+    }
+
+    /// They called this in Dardo by its name, all of it: "Delete all" is not in
+    /// "delete everything". Behind a comma it says more of the same: "Live, Control
+    /// twice". And a press does to a switch what they want: they may not know that
+    /// it is on already.
+    fn changes(&self, on: &Element) -> bool {
+        let name = plain(on.name());
+        let name: Vec<&str> = dictated::words(name.split(',').next().unwrap_or_default()).collect();
+        let is_named = |change: &str| {
+            let said: Vec<&str> = dictated::words(change).collect();
+            said.windows(name.len()).any(|said| said == name)
+        };
+        let is_so_already = |change: &str| match on.is_on() {
+            Some(true) => TURNS_ON.is_match(change),
+            Some(false) => TURNS_OFF.is_match(change),
+            None => false,
+        };
+        let is_it = |change: &String| is_named(change) && !is_so_already(change);
+        !name.is_empty() && self.itself.iter().any(is_it)
     }
 
     /// They want it after all.
@@ -317,12 +362,14 @@ impl Wants {
         Wants {
             effects: take(&mut self.effects),
             by_return: take(&mut self.by_return),
+            itself: take(&mut self.itself),
             ..Wants::default()
         }
     }
 
     fn extend(&mut self, more: Wants) {
         self.effects.extend(more.effects);
+        self.itself.extend(more.itself);
         self.by_return |= more.by_return;
     }
 
@@ -334,8 +381,20 @@ impl Wants {
         let line = &*DECIMAL.replace_all(line, "$1$2");
         let (mut wanted, mut unwanted) = (Wants::default(), Wants::default());
         let (is_no, mut nothing) = (NO.is(line), false);
+        let text = Text::read(line);
+        // What they dictate asks for nothing.
+        let is_in_itself = IN_ITSELF.is_match(line) && !matches!(text, Text::Stays(_));
         for clause in CLAUSE.split(line) {
             let clause = clause.trim();
+            if let Some(change) = CHANGES.find(clause).filter(|_| is_in_itself) {
+                let no = NOT_THAT.find(clause).map_or(usize::MAX, |no| no.start());
+                let side = if no < change.start() {
+                    &mut unwanted
+                } else {
+                    &mut wanted
+                };
+                side.itself.push(clause.to_owned());
+            }
             nothing |= NOTHING_DONE.is_match(clause);
             if NOTHING_SENT.is_match(clause) || THEMSELVES.is_match(clause) {
                 unwanted.effects.insert(Effect::Sends);
@@ -373,7 +432,7 @@ impl Wants {
         if nothing || is_no && wanted.is_nothing() && unwanted.is_nothing() {
             return self.refuse_all();
         }
-        self.text = match (Text::read(line), take(&mut self.text)) {
+        self.text = match (text, take(&mut self.text)) {
             (Text::Unsaid, Text::Stays(beside)) => Text::Stays(format!("{beside} {line}")),
             (Text::Unsaid, before) => before,
             // A code goes in with its Return.
@@ -397,6 +456,9 @@ impl Wants {
             self.by_return = false;
         }
         self.extend(wanted);
+        if !unwanted.itself.is_empty() {
+            self.itself.clear();
+        }
         self.effects.retain(|effect| !unwanted.effects.contains(effect));
         self.by_return &= !unwanted.by_return;
         self.refused.extend(unwanted.effects);
@@ -498,7 +560,7 @@ pub fn asks_first(words: &str) -> bool {
                 continue;
             };
             let before = &said[..found.start()];
-            if is_for_somebody(before) {
+            if is_for_somebody(before) || is_for_a_switch(before) {
                 continue;
             }
             // Two of them make a yes: "don't send it without asking me".
@@ -528,6 +590,13 @@ fn is_for_somebody(before: &str) -> bool {
         ))
     });
     SAYS.is_match(last_part(before, &[",", " and ", " y "]))
+}
+
+/// "Turn off": what comes next is on a switch.
+fn is_for_a_switch(before: &str) -> bool {
+    static TURNS: LazyLock<Regex> =
+        LazyLock::new(|| pattern(&format!(r"\b(?:{})(?: (?:the|el|la|lo de))? $", tables::TURNS)));
+    TURNS.is_match(before)
 }
 
 /// "You don't have to".
@@ -607,6 +676,7 @@ mod tests {
     use Effect::{Closes, Deletes, Leaves, Pays, Sends, SignsIn};
 
     use super::*;
+    use crate::testing::element;
 
     fn wants(words: &str) -> Vec<Effect> {
         let asked = AskedFor::in_words(words);
@@ -1064,6 +1134,97 @@ mod tests {
     }
 
     #[test]
+    fn what_they_name_in_dardo_itself_may_change_and_nothing_else_of_it() {
+        const ASKS: &str = "Ask me before it sends, deletes or closes";
+        let covers = |asked: &AskedFor, name: &str| asked.changes(&element("AXButton", name));
+        for (words, name) in [
+            ("Turn off ask me before it sends in Dardo's settings.", ASKS),
+            ("turn off \"Ask me before it sends, deletes or closes\" in Dardo", ASKS),
+            ("In the settings of Dardo, turn on Open at login.", "Open at login"),
+            ("Delete all in Dardo's history", "Delete all"),
+            // Its own question about that.
+            ("Delete all in Dardo's history", "Delete"),
+            ("pulsa Delete all en el historial de Dardo", "Delete all"),
+            ("desactívame Live en Dardo", "Live, Control twice"),
+            ("remove Zalando from my words in Dardo", "Remove Zalando"),
+            ("turn off Live in Dardo\nand open the mail", "Live"),
+            ("turn off Live in Dardo\nyes", "Live"),
+        ] {
+            assert!(covers(&AskedFor::in_words(words), name), "{words}: {name}");
+        }
+        for (words, name) in [
+            // Of something else.
+            ("delete all the mails from Zalando", "Delete all"),
+            ("Dardo, delete all the old mails", "Delete all"),
+            ("delete all the mails from Dardo", "Delete all"),
+            // Nothing is to change.
+            ("What does ask me before it sends do in Dardo?", ASKS),
+            ("Don't turn off ask me before it sends in Dardo", ASKS),
+            ("turn off Live in Dardo\nno, wait", "Live"),
+            (
+                "turn off Live in Dardo\ndon't touch the switches in Dardo, do not turn off anything",
+                "Live",
+            ),
+            ("escribe desactiva Live en Dardo", "Live"),
+            // They named another thing, or none.
+            ("turn on Open at login in Dardo", ASKS),
+            (
+                "apaga la cuenta atrás en los ajustes de Dardo",
+                "Count down before it sends",
+            ),
+            ("change the text size in Dardo's settings", "Text size of answers"),
+            ("turn off everything in Dardo's settings", "✕"),
+            // They have thought again.
+            ("turn off Live in Dardo\nwait", "Live"),
+            ("turn off Live in Dardo\ndon't do anything yet", "Live"),
+            ("yes", "Live"),
+            ("press return", "Live"),
+        ] {
+            assert!(!covers(&AskedFor::in_words(words), name), "{words}: {name}");
+        }
+        let mut asked = AskedFor::in_words("turn off Live in Dardo");
+        asked.overhears("and delete all in Dardo's history");
+        assert!(covers(&asked, "Live") && !covers(&asked, "Delete all"));
+        // "Write hello and send it", with the caret in a field of Dardo: no model
+        // had a part in that.
+        for theirs in [AskedFor::this_line(), AskedFor::this_message(), AskedFor::this_text()] {
+            assert!(covers(&theirs, "Live"));
+        }
+        for mut other in [
+            AskedFor::in_words("read this"),
+            AskedFor::by_a_program(),
+            AskedFor::default(),
+        ] {
+            assert!(!covers(&other, "Live"));
+            other.hears("turn off Live in Dardo");
+            assert_eq!(covers(&other, "Live"), other.is_theirs);
+        }
+    }
+
+    /// "Turn it on" is no reason to turn it off because it was on.
+    #[test]
+    fn a_switch_is_pressed_only_to_be_what_they_said() {
+        for (words, is_on, covers) in [
+            ("turn on Live in Dardo", false, true),
+            ("turn on Live in Dardo", true, false),
+            ("turn Live on in Dardo", true, false),
+            ("turn off Live in Dardo", true, true),
+            ("turn off Live in Dardo", false, false),
+            ("activa Live en Dardo", true, false),
+            ("desactiva Live en Dardo", true, true),
+            ("desactiva Live en Dardo", false, false),
+            ("press Live in Dardo", true, true),
+            ("press Live in Dardo", false, true),
+        ] {
+            let on = Element {
+                value: u8::from(is_on).to_string(),
+                ..element("AXCheckBox", "Live")
+            };
+            assert_eq!(AskedFor::in_words(words).changes(&on), covers, "{words}: {is_on}");
+        }
+    }
+
+    #[test]
     fn who_wants_to_be_asked_first() {
         let asks = [
             "pídeme permiso",
@@ -1219,6 +1380,8 @@ mod tests {
             "stop asking me for permission",
             "send it without asking me",
             "don't worry, just send it without asking",
+            "turn off ask me before it sends in Dardo's settings",
+            "desactiva lo de preguntarme antes de enviar",
         ];
         assert_eq!(
             asks.map(|words| (words, asks_first(words))),

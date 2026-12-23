@@ -26,6 +26,9 @@ may run, and checks what came of it.
    in the moment they begin to talk. They are in memory only (`Config::open`).
    So is whether a line waits for their yes (`Config::asked`): a short "sí" can be
    "Stick" for a model, and only then nobody would say that.
+   The settings and the other windows of the app are in its pictures like those of
+   any app. The companion and its questions are not, and no line can press anything
+   in them.
 2. "Next song", "turn it down a bit" and other words that say it all need no
    model, in English or Spanish: `instant` makes lines of them. "Go to Invoices"
    is one of them while something is called so.
@@ -62,13 +65,12 @@ may run, and checks what came of it.
    sends, deletes or closes is announced, and runs unless they stop it. When a
    field says that its message is for somebody whom nobody named, and Claude has
    not seen that their chat is open, nothing is written there: it looks first.
-6. The app does it and says what came of it. A window of its own that is in the
-   way, such as the settings, steps aside first: no picture shows it. A line is
-   done when the app shows what it was for: a text is in its field, the field is
-   empty after it was sent, the tab is gone after cmd+w, what an app asked is gone
-   after a "cancel", a dragged tab is where it was dropped.
-   Else it has failed and says why (`not_done` in `protocol`), the model looks
-   again, and nobody is told that it is done.
+6. The app does it and says what came of it. A line is done when the app shows
+   what it was for: a text is in its field, the field is empty after it was sent,
+   the tab is gone after cmd+w, what an app asked is gone after a "cancel", a
+   dragged tab is where it was dropped. Else it has failed and says why
+   (`not_done` in `protocol`), the model looks again, and nobody is told that it
+   is done.
 
 ## Crates
 
@@ -153,7 +155,8 @@ On the Mac there are more:
 - **Sound**: Core Audio's own threads only pass sound through a ring.
 
 The engine publishes what there is to see as a value and the main thread paints
-it. What the user does goes back as a value. Neither calls the other.
+it. What the user does goes back as a value. Neither calls the other. The hands
+ask for a window of the app in the same way, and hear its number once it is there.
 
 ## What every program keeps
 
@@ -178,11 +181,14 @@ Safe:
   A no counts however badly it was heard.
 - Only what the user said or wrote counts as asked for: never the words of a
   page, of a model or of another program.
+- Nobody else turns its checks off: what changes something in a window of the app
+  itself waits for their yes, unless they named it. The hands refuse a line there
+  that the gate has not checked for it.
 - Esc twice stops everything, and whatever the agent held is let go.
 - "Cancel" stops everything, too, and then a line of its own says no to what the
   app in front asks. No model is told of that line. It posts an Escape only where
   a question surely takes every key: in a terminal that would stop what runs
-  there.
+  there. What a window of the app itself asks, the app takes away by itself.
 - Locking the computer, logging out and forcing an app to quit are never typed.
 - What the agent posts is marked, and nothing marked can answer its questions.
 

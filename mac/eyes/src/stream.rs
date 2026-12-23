@@ -26,6 +26,7 @@ use crate::camera::{Camera, Live, Refused};
 use crate::plan::{Subject, View};
 use crate::watcher::Event;
 pub(crate) use sample::Buffer;
+pub use start::is_unanswered;
 use start::{Starts, Wanted};
 
 /// How long the system may take for what it is told.
@@ -77,11 +78,14 @@ impl Stream {
         added.map_err(|error| refused(&error))?;
         let starting = stream.clone();
         let answered = RcBlock::new(move |error: *mut NSError| {
-            if starts.is_answered(said(error)) {
-                // SAFETY: nobody else has it any more.
-                unsafe { starting.stopCaptureWithCompletionHandler(None) };
+            if !starts.is_answered(said(error)) {
+                return start::is_settled();
             }
+            let ended = RcBlock::new(|_: *mut NSError| start::is_settled());
+            // SAFETY: nobody else has it any more.
+            unsafe { starting.stopCaptureWithCompletionHandler(Some(&ended)) };
         });
+        start::is_asked();
         // SAFETY: the block takes what the call hands to it, on any thread.
         unsafe { stream.startCaptureWithCompletionHandler(Some(&answered)) };
         let runs = wanted.wait(PATIENCE);

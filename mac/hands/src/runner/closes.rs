@@ -51,13 +51,10 @@ impl Runner {
         };
         let is_app = closes(keys)? == Closes::App;
         let app = match scope.mode {
-            Mode::Background => self.app_behind(scope.app.as_ref(), None).ok()?,
+            Mode::Background => self.app_behind(scope.app.as_ref(), None)?,
             Mode::Drive => self.desk.process(self.desk.front()?.pid)?,
             _ => return None,
         };
-        if app.pid == std::process::id() as i32 {
-            return None;
-        }
         let bundle = self.desk.apps().into_iter().find(|one| one.pid == app.pid)?.bundle;
         let is_terminal = bundle.is_some_and(|bundle| is_terminal(&bundle));
         Some(Closing {

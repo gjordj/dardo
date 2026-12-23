@@ -193,10 +193,7 @@
       "x-events": ["computer.command.results"], "x-direction": "client-to-brain",
       "type": "object", "required": ["results"], "additionalProperties": false,
       "properties": {"results": {"type": "array", "items": {"$ref": "#/$defs/CommandResult"}}},
-      "examples": [
-        {"results": [{"cmd_id": "0001", "ok": true, "at": 1.25, "observed": {"opened_app": "Notes"}}]},
-        {"results": [{"cmd_id": "0002", "ok": true, "at": 1.5, "observed": {"stepped_aside": true}}]}
-      ]
+      "examples": [{"results": [{"cmd_id": "0001", "ok": true, "at": 1.25, "observed": {"opened_app": "Notes"}}]}]
     },
     "CommandResult": {
       "x-direction": "client-to-brain",
@@ -206,7 +203,7 @@
         "ok": {"type": "boolean"},
         "at": {"type": "number", "description": "Client clock (the session ts clock) when the OS event was posted."},
         "error": {"type": "string", "description": "Why it did not run, for the model: a short code, and what there is to say after a colon."},
-        "observed": {"type": "object", "description": "opened_app: the name of the app that open or tab brought to the front. unread, and true: the line sent what is in the box of a program in a terminal, or hurried what waits there, and nobody knows yet whether it was read. ax.query can ask. stepped_aside, and true: a window of the app itself, which no picture shows, was in the way of the line, and has gone behind the others. stayed_behind, and true: Background is on, and what open or tab is about is not in front."}
+        "observed": {"type": "object", "description": "opened_app: the name of the app that open or tab brought to the front. unread, and true: the line sent what is in the box of a program in a terminal, or hurried what waits there, and nobody knows yet whether it was read. ax.query can ask. stayed_behind, and true: Background is on, and what open or tab is about is not in front."}
       },
       "examples": [{"cmd_id": "0002", "ok": false, "at": 2.5, "error": "stale_target"}]
     },
@@ -234,12 +231,12 @@
     },
     "ClientState": {
       "x-events": ["client.state"], "x-direction": "client-to-brain",
-      "description": "Sent on change. With a target app, frontmost_app is the target's name or null: another app's name is never sent. A window of the client itself that no picture shows does not count: frontmost_app is the app under it, which gets the keys.",
+      "description": "Sent on change. With a target app, frontmost_app is the target's name or null: another app's name is never sent.",
       "type": "object", "required": ["held", "pointer"], "additionalProperties": false,
       "properties": {
         "held": {"type": "array", "items": {"type": "string"}},
         "frontmost_app": {"type": ["string", "null"]},
-        "frontmost_bundle": {"type": ["string", "null"], "maxLength": 255, "description": "The macOS bundle id of the app that ax_focus is in: the one that key lines go to, which need not be the frontmost one. The safety gate lets Return in a text area run without asking only in a short list of document and editor apps it names. Absent: unknown."},
+        "frontmost_bundle": {"type": ["string", "null"], "maxLength": 255, "description": "The macOS bundle id of the app that ax_focus is in: the one that key lines go to, which need not be the frontmost one. It names the client itself as `app` of an AXElement does. The safety gate lets Return in a text area run without asking only in a short list of document and editor apps it names. Absent: unknown."},
         "pointer": {"$ref": "#/$defs/Point"},
         "drive_consent": {"type": "boolean"},
         "ax_focus": {"type": "object", "required": ["role", "title"], "additionalProperties": false,
@@ -290,7 +287,7 @@
         "ancestor": {"type": "string", "description": "For an element with no name: its nearest named ancestor (not a window)."},
         "dialog": {"type": "string", "description": "The title and text of the sheet, dialog or alert the element sits in."},
         "layer": {"type": "string", "enum": ["menu", "popover", "sheet", "dialog"], "description": "The open menu, popover, sheet or dialog the element sits in, on top of the app. Listed first."},
-        "app": {"type": "string", "description": "The bundle id of the app the element belongs to, when the client knows it: whether Return sends there."},
+        "app": {"type": "string", "description": "The bundle id of the app the element belongs to, when the client knows it: whether Return sends there. The client says `io.github.manurueda.dardo` for its own windows, whatever it is called: there a line acts only for what the user asked for, or after their yes."},
         "takes_text": {"type": "boolean", "description": "Only of what has the keyboard (a query with focus): as in ax_focus."},
         "x": {"type": "integer"}, "y": {"type": "integer"}, "w": {"type": "integer"}, "h": {"type": "integer"}
       },
@@ -369,11 +366,14 @@
         "reach": {"description": "Only with a `scroll X Y DX DY` line that is not about pixels: how far it goes, for a client that can look at what scrolls at X Y. `down` and `up 0.5` are pages: as much as can be seen of it, less a little. `top` and `bottom` are its ends. `next section`, `previous section` and `\"words\"` in quotes bring the heading after or before, or what has these words, to the top. A client that does not know the words, or finds nothing that scrolls, goes by DX DY, which come close.",
                   "type": "string"},
         "sends": {"description": "The line is there to send what is written in a field: a Return in a chat, a click on Send. A client that can read the field looks whether the text has left it, from right after the line until it has, for 0.7 s at most. While the text is there the line has failed with `still_there`, although the key or the click went out: a Return can begin a new line, and a page can be busy. A field that is gone, or does not say what it holds, is no reason to fail.",
-                  "type": "boolean"}
+                  "type": "boolean"},
+        "own": {"description": "The line presses or types something in a window of the client itself, and the safety gate has checked it for that. A client whose own windows are in the pictures does no line in one of them that has not this: it was checked for what was there before. It refuses it with `stale_target`.",
+                "type": "boolean"}
       },
       "examples": [{"cmd_id": "0003", "line": "press #2", "frame_seq": 18, "mode": "background", "element": {"table": "t1", "n": 2}},
                    {"cmd_id": "0004", "line": "scroll 640 360 0 504", "frame_seq": 19, "mode": "drive", "reach": "down"},
-                   {"cmd_id": "0005", "line": "press return", "frame_seq": 20, "mode": "drive", "sends": true}]
+                   {"cmd_id": "0005", "line": "press return", "frame_seq": 20, "mode": "drive", "sends": true},
+                   {"cmd_id": "0006", "line": "click 320 180", "frame_seq": 21, "mode": "drive", "own": true}]
     },
     "SafetyEvent": {
       "x-events": ["computer.safety.started", "computer.safety.finished"], "x-direction": "brain-to-client",

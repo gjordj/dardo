@@ -13,9 +13,6 @@ use crate::reaction::Posted;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum How {
     Ran,
-    /// It ran after a window of Dardo itself had stepped aside for it. No
-    /// picture showed that one.
-    MadeWay,
     /// It opened an app or went to something in one, and that one is not in
     /// front: Background is on.
     StayedBehind,
@@ -36,7 +33,6 @@ impl fmt::Display for How {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             How::Ran => f.write_str("ok"),
-            How::MadeWay => f.write_str("ok, a window of Dardo itself was in the way and has stepped aside"),
             How::StayedBehind => f.write_str(STAYED_BEHIND),
             How::WouldAsk => f.write_str("ok, would ask user"),
             How::Skipped(why) => f.write_str(why),
@@ -64,7 +60,7 @@ pub struct Ended {
 
 impl Ended {
     pub fn ran(&self) -> bool {
-        matches!(self.how, How::Ran | How::MadeWay | How::StayedBehind | How::WouldAsk)
+        matches!(self.how, How::Ran | How::StayedBehind | How::WouldAsk)
     }
 
     pub fn denied(&self) -> bool {
@@ -162,7 +158,7 @@ mod tests {
         for (text, on, how) in [
             ("click 1 2", Some("\"Send\""), How::Ran),
             ("press return", None, How::Failed("no".into())),
-            ("wait 5", None, How::MadeWay),
+            ("wait 5", None, How::Ran),
         ] {
             story.ended(Ended {
                 line: text.into(),
@@ -171,10 +167,7 @@ mod tests {
                 posted: None,
             });
         }
-        assert_eq!(
-            story.recent(2),
-            "press return (error: no); wait 5 (ok, a window of Dardo itself was in the way and has stepped aside)"
-        );
+        assert_eq!(story.recent(2), "press return (error: no); wait 5 (ok)");
         assert!(story.recent(9).starts_with("click 1 2 on \"Send\" (ok); "));
         assert_eq!(
             story.lines().iter().map(Ended::ran).collect::<Vec<_>>(),

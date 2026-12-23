@@ -4,8 +4,8 @@ use std::cell::Cell;
 use std::time::Instant;
 
 use dardo_eyes::{Hold, Shot};
-use dardo_hands::testing::{FakeFrames, FakePoster, FakeWorkspace};
-use dardo_hands::{Focus, Input, Place, Refusal, Runner, To};
+use dardo_hands::testing::{FakePoster, FakeWorkspace};
+use dardo_hands::{Input, Place, Refusal, Runner, To};
 use dardo_kernel::connection::Connection;
 use dardo_kernel::job::Job;
 use dardo_lines::Button;
@@ -38,7 +38,6 @@ struct World {
     hands: Rc<Hands>,
     sent: FakePoster,
     workspace: FakeWorkspace,
-    frames: FakeFrames,
     busy: Rc<Cell<bool>>,
     work: Job<()>,
 }
@@ -71,11 +70,9 @@ impl World {
         desk.open_app(EDITOR, "Editor", "org.example.editor");
         desk.open_window(1, EDITOR, SCREEN);
         let (sent, workspace) = (FakePoster::default(), FakeWorkspace::default());
-        let frames = FakeFrames::default();
         let hands = {
             let (desk, sent, workspace) = (desk.clone(), sent.clone(), workspace.clone());
-            let (own, frames) = (OwnWindows::default(), Box::new(frames.clone()));
-            let make = move || Runner::new(desk, own, Box::new(sent), Box::new(workspace), frames);
+            let make = move || Runner::new(desk, OwnWindows::default(), Box::new(sent), Box::new(workspace));
             Rc::new(Hands::start(make).unwrap())
         };
         let (app, brain) = Connection::pair();
@@ -104,7 +101,6 @@ impl World {
             hands,
             sent,
             workspace,
-            frames,
             busy,
             work,
         }
@@ -800,19 +796,14 @@ async fn what_was_found_stays_here_when_something_was_hidden_meanwhile() {
 }
 
 #[tokio::test(flavor = "local")]
-async fn the_name_of_another_app_stays_out_of_the_pictures() {
-    for (sees_itself, expected) in [(false, "Blocked by Chat"), (true, "Blocked by another app")] {
-        let mut world = World::new(|settings| {
-            settings.sees_itself = sees_itself;
-            settings.only_app = Some("Editor".into());
-        });
-        world.desk.open_window(2, CHAT, SCREEN);
-        world.seen().await;
-        world.line("c_1", "click 10 10");
-        let why = world.result().await.error.unwrap();
-        assert!(!why.contains("Chat"), "{why}");
-        assert_eq!(told!(world, Told::Blocked(note) => note), expected);
-    }
+async fn only_the_user_hears_the_name_of_another_app() {
+    let mut world = World::new(|settings| settings.only_app = Some("Editor".into()));
+    world.desk.open_window(2, CHAT, SCREEN);
+    world.seen().await;
+    world.line("c_1", "click 10 10");
+    let why = world.result().await.error.unwrap();
+    assert!(!why.contains("Chat"), "{why}");
+    assert_eq!(told!(world, Told::Blocked(note) => note), "Blocked by Chat");
 }
 
 /// Before it begins with that, while a model reads the rest of a request.
@@ -877,24 +868,41 @@ async fn the_brain_hears_that_an_app_stays_behind_in_background() {
     }
 }
 
-/// No picture shows it, and what the user dictated once went into it.
+/// Its windows are like those of any other app.
 #[tokio::test(flavor = "local")]
-async fn the_brain_hears_that_our_own_window_was_in_the_way() {
-    let own = std::process::id() as i32;
-    for (sees_itself, observed, front) in [(false, Some(json!({"stepped_aside": true})), EDITOR), (true, None, own)] {
-        let mut world = World::new(|settings| settings.sees_itself = sees_itself);
-        world.desk.open_app(own, "Dardo", "org.example.dardo");
-        world.desk.open_window(2, own, SCREEN);
-        world.frames.have(Focus::Window);
-        let desk = world.desk.clone();
-        world.workspace.then(move || desk.bring_forward(EDITOR));
-        world.seen().await;
-        world.line("c_1", "type \"hi\"");
-        let result = world.result().await;
-        assert!(result.ok, "{:?}", result.error);
-        assert_eq!(result.observed.map(Value::Object), observed);
-        assert_eq!(world.desk.front().unwrap().pid, front);
+async fn the_brain_hears_that_a_window_of_dardo_is_in_front() {
+    let us = std::process::id() as i32;
+    let mut world = World::new(|_| {});
+    world.desk.open_app(us, "Dardo", "org.example.dardo");
+    world.desk.open_window(2, us, SCREEN);
+    let settings = FakeElement::new("AXWindow").of(us).titled("Settings");
+    let root = FakeElement::new("AXApplication").of(us);
+    let root = root.with("AXFocusedUIElement", Attribute::Element(settings));
+    world.desk.describe(us, root);
+    world.seen().await;
+    let state = world.state(|state| state.ax_focus.is_some()).await;
+    assert_eq!(state.frontmost_app.as_deref(), Some("Dardo"));
+    let focus = state.ax_focus.unwrap();
+    assert_eq!((&*focus.title, focus.takes_text), ("Settings", Some(false)));
+}
+
+/// The brain asks the user before it changes something there.
+#[tokio::test(flavor = "local")]
+async fn a_line_acts_in_a_window_of_dardo_only_if_it_was_checked_for_it() {
+    let us = std::process::id() as i32;
+    let mut world = World::new(|_| {});
+    world.desk.open_app(us, "Dardo", "org.example.dardo");
+    world.desk.open_window(2, us, SCREEN);
+    world.seen().await;
+    world.lines(json!([
+        {"cmd_id": "c_1", "line": "click 10 10", "frame_seq": 1},
+        {"cmd_id": "c_2", "line": "click 10 10", "frame_seq": 1, "own": false},
+        {"cmd_id": "c_3", "line": "click 10 10", "frame_seq": 1, "own": true},
+    ]));
+    for error in [Some("stale_target"), Some("stale_target"), None] {
+        assert_eq!(world.result().await.error.as_deref(), error);
     }
+    assert_eq!(world.sent.sent(), click(Point::new(21.0, 21.0)), "once");
 }
 
 /// The model chooses among the names that are there when nobody has that one.

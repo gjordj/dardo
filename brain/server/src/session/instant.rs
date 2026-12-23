@@ -205,7 +205,7 @@ impl Instant {
             Err(why) => return lost(&why),
         };
         let refused = lines.iter().enumerate().find_map(|(n, line)| match &line.how {
-            How::Ran | How::MadeWay | How::StayedBehind | How::WouldAsk => None,
+            How::Ran | How::StayedBehind | How::WouldAsk => None,
             How::Denied(_) => Some(failed("blocked by the safety gate")),
             How::Answered(_) => Some(failed("you said something else")),
             How::Skipped(why) => Some(failed(why)),
@@ -570,6 +570,7 @@ mod tests {
         for (asked, focused, lines) in [
             (&can_tell, Some(named("AXTextArea", "Note")), typed),
             (&can_tell, Some(named("AXButton", "Note")), placed),
+            (&can_tell, Some(named("AXWindow", "Settings")), placed),
             // A mail is written in a page.
             (&can_tell, Some(page), typed),
             // Nobody knows. The user turned to Dardo to say it.

@@ -1,6 +1,7 @@
 //! What the windows know and do. All that the app says comes in here, and all
 //! that the user does.
 
+mod asked;
 mod finding;
 mod keys;
 
@@ -8,9 +9,10 @@ use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
 use dardo_app::{Shortcut, View, Wish};
+use dardo_system::spawn_on_main;
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
-use objc2_app_kit::NSMenu;
+use objc2_app_kit::{NSMenu, NSWindow};
 use objc2_foundation::NSTimer;
 use tokio::sync::mpsc::UnboundedSender;
 
@@ -24,6 +26,8 @@ use crate::shell::{Icon, menu};
 use crate::shortcuts::Key;
 use crate::shown::Shown;
 use crate::windows::Windows;
+
+pub use asked::Asked;
 
 /// AppKit calls back while it shows something: nothing is borrowed then.
 pub struct App {
@@ -105,6 +109,14 @@ impl App {
     /// A window has closed.
     fn moved(&self) {
         self.follow(true);
+        let app = self.me.clone();
+        // In a moment: another one of ours may open in its place, or they went to
+        // another app and macOS has yet to say so.
+        spawn_on_main(self.mtm, async move {
+            if let Some(app) = app.upgrade().filter(|app| app.shown().is_empty()) {
+                app.host.leave();
+            }
+        });
     }
 
     /// Does what comes of it, and shows how things are then.
@@ -125,7 +137,9 @@ impl App {
         match todo {
             Todo::Wish(wish) => self.wish(wish),
             Todo::Toggle => self.clicked(),
-            Todo::Open(window) => self.open(window),
+            Todo::Open(window) => {
+                self.open(window, true);
+            }
             Todo::Copy(text) => self.host.copy(&text),
             Todo::Browse(page) => self.host.browse(&page),
             Todo::OpenAtLogin(on) => self.later(self.host.open_at_login(on), |own, login| own.login = login),
@@ -163,12 +177,9 @@ impl App {
 
     /// The app was opened while it runs.
     pub fn open_again(&self) {
-        if first_steps::is_needed(&self.view.borrow()) {
-            self.open(Window::FirstSteps);
-            self.follow(true);
-        } else if !self.windows.menu_box.is_open() {
-            self.open_box();
-        }
+        let is_new = first_steps::is_needed(&self.view.borrow());
+        self.open(if is_new { Window::FirstSteps } else { Window::Settings }, true);
+        self.follow(true);
     }
 
     fn toggle(&self) {
@@ -186,11 +197,10 @@ impl App {
         }
     }
 
-    fn open_box(&self) {
+    /// `None`: there is no display.
+    fn open_box(&self) -> Option<&NSWindow> {
         let displays = self.host.displays();
-        let Some(under_the_pointer) = Display::at(self.host.pointer(), &displays) else {
-            return;
-        };
+        let under_the_pointer = Display::at(self.host.pointer(), &displays)?;
         let icon = self.icon.as_ref().and_then(|icon| icon.place(&displays));
         let (under, display) = match icon {
             Some((icon, display)) => (Some(icon), display),
@@ -198,17 +208,25 @@ impl App {
         };
         // It has all it shows, and its size, before anybody sees it.
         self.draw(Shown::Box, true);
-        self.host.front(self.windows.menu_box.open(under, display));
+        let window = self.windows.menu_box.open(under, display);
+        self.host.front(window);
         self.follow(true);
+        Some(window)
     }
 
-    fn open(&self, window: Window) {
-        self.windows.menu_box.close();
+    fn open(&self, window: Window, in_front: bool) -> &NSWindow {
         let frame = self.windows.frame(window);
+        if in_front {
+            self.windows.menu_box.close();
+        }
         frame.opens();
         self.show(true);
         self.windows.reveal(window);
-        self.host.front(&frame.window);
+        match in_front {
+            true => self.host.front(&frame.window),
+            false => self.host.behind(&frame.window),
+        }
+        &frame.window
     }
 
     pub fn shown(&self) -> Vec<Shown> {

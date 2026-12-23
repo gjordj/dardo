@@ -206,12 +206,12 @@ mod tests {
     use super::*;
     use crate::order::Action;
     use crate::plan::{Input, To};
-    use crate::testing::{FakeFrames, FakePoster, FakeWorkspace};
+    use crate::testing::{FakePoster, FakeWorkspace};
 
     const DRIVE: Scope = Scope {
         mode: Mode::Drive,
         app: None,
-        sees_itself: false,
+        own: false,
     };
 
     fn hands() -> (Hands, FakePoster) {
@@ -223,7 +223,6 @@ mod tests {
                 OwnWindows::default(),
                 Box::new(poster),
                 Box::new(FakeWorkspace::default()),
-                Box::new(FakeFrames::default()),
             )
         };
         (Hands::start(make).unwrap(), sent)
@@ -296,14 +295,14 @@ mod tests {
                 OwnWindows::default(),
                 Box::new(FakePoster::default()),
                 Box::new(FakeWorkspace::default()),
-                Box::new(FakeFrames::default()),
             )
         };
         let hands = Hands::start(make).unwrap();
         assert_eq!(hands.work().app(), None);
         let behind = Scope {
             mode: Mode::Background,
-            ..DRIVE
+            app: None,
+            own: false,
         };
         let there = Order::Act(Action::Move(Point::new(5.0, 5.0)));
         hands.run(there, behind.clone()).await.unwrap();

@@ -26,4 +26,5 @@ pub use hold::Hold;
 pub use pace::Acted;
 pub use secrets::{Scope, typing};
 pub use seen::{Options, Seen, Shot, Sight};
+pub use stream::is_unanswered;
 pub use watch::{Eyes, undo_a_crash, watch};

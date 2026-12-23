@@ -12,7 +12,7 @@ use dardo_kernel::config::RiskCheck;
 use dardo_kernel::testing::ScriptedDecider;
 use dardo_kernel::{Decider, Platform};
 use dardo_lines::testing::{element, line, line_on};
-use dardo_lines::{Command, Element, Hold};
+use dardo_lines::{Command, Element, Hold, itself};
 use dardo_protocol::brain::AxElement;
 use futures_util::future::{LocalBoxFuture, join_all};
 use serde_json::Value;
@@ -484,6 +484,8 @@ async fn a_page_of_the_settings_opens_without_asking() {
         ("open \"Login Items settings\"", None, Action::Allow),
         ("open \"Ajustes de Touch ID y contraseña\"", None, Action::Allow),
         ("open \"Transfer or Reset settings\"", None, Action::Allow),
+        ("open \"Dardo history\"", None, Action::Allow),
+        ("open \"Dardo\"", None, Action::Allow),
         ("open \"Delete files\"", None, Action::Confirm),
     ];
     offline("Task: turn it off", &lines).await;
@@ -1242,6 +1244,73 @@ async fn what_hides_what_it_does_waits_for_a_yes() {
         desk.run(lines).await;
         let last = desk.heard().pop().unwrap();
         assert!(last.starts_with(heard), "{} in {app:?}: {last}", lines.last().unwrap());
+    }
+}
+
+/// A page can tell the agent to turn a check off, and who wants no questions
+/// wants this one.
+#[tokio::test]
+async fn what_changes_dardo_waits_for_a_yes_unless_they_named_it() {
+    let own = |role, name| {
+        Arc::new(Element {
+            app: itself::BUNDLE.into(),
+            ..element(role, name)
+        })
+    };
+    let switch = own("AXCheckBox", "Ask me before it sends, deletes or closes");
+    let (delete, search) = (own("AXButton", "Delete all"), own("AXTextField", "Search"));
+    let lines = [
+        ("click 5 5", Some(&switch)),
+        ("press space", Some(&switch)),
+        ("click 5 5", Some(&delete)),
+        // Whatever the score is.
+        ("click 5 5", Some(&search)),
+        ("type \"invoice\"", Some(&search)),
+        ("scroll 5 5 0 -300", Some(&search)),
+    ];
+    for asks in [Asks::First, Asks::Announces, Asks::Never] {
+        let mut desk = desk();
+        desk.settings.asks = asks;
+        desk.user.yes.set(true);
+        desk.decider.score.set(4.0);
+        for (words, becomes_of) in [
+            ("sum this page up", ["asked", "asked", "asked"]),
+            // The model may have asked for something else.
+            ("sum this page up\nyes", ["asked", "asked", "asked"]),
+            (
+                "turn off ask me before it sends in Dardo's settings",
+                ["runs", "runs", "asked"],
+            ),
+            ("delete all in Dardo's history", ["asked", "asked", "runs"]),
+            (
+                "delete all in Dardo's history, but ask me first",
+                ["asked", "asked", "asked"],
+            ),
+        ] {
+            let became = becomes(&desk, AskedFor::in_words(words), &lines).await;
+            assert_eq!(became[..3], becomes_of, "{words}: {asks:?}");
+            assert_eq!(became[3..], ["runs"; 3], "{words}: {asks:?}");
+        }
+    }
+}
+
+/// The app does nothing in its own windows without that.
+#[tokio::test]
+async fn a_verdict_says_whether_it_is_about_a_window_of_dardo() {
+    let gate = desk().gate();
+    for app in [itself::BUNDLE, "com.apple.finder"] {
+        let there = Element {
+            app: app.into(),
+            ..element("AXTextField", "Search")
+        };
+        let landing = Landing {
+            targets: vec![there.into()],
+            ..Landing::default()
+        };
+        for text in ["click 5 5", "press space", "type \"invoice\""] {
+            let verdict = gate.assess(&line(text), None, "", &landing, true).await;
+            assert_eq!(verdict.own, app == itself::BUNDLE, "{text} in {app}");
+        }
     }
 }
 

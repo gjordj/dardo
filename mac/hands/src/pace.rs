@@ -29,10 +29,8 @@ impl Pace {
             To::Process(app) => Some(app),
             To::Nowhere => None,
         };
-        // This may be the very thread that would answer for ourselves.
-        let own = std::process::id() as i32;
         Pace {
-            app: app.filter(|app| *app != own),
+            app,
             patience: PATIENCE,
         }
     }
@@ -77,7 +75,6 @@ mod tests {
         assert_eq!(app(To::System), Some(APP));
         assert_eq!(app(To::Process(7)), Some(7));
         assert_eq!(app(To::Nowhere), None);
-        assert_eq!(app(To::Process(std::process::id() as i32)), None);
     }
 
     #[test]

@@ -485,7 +485,7 @@ dependencies = [
 
 [[package]]
 name = "dardo"
-version = "0.4.58"
+version = "0.4.59"
 dependencies = [
  "dardo-data",
  "dardo-decide",
@@ -587,6 +587,7 @@ name = "dardo-eyes"
 version = "0.0.0"
 dependencies = [
  "block2",
+ "dardo-lines",
  "dardo-picture",
  "dardo-protocol",
  "dardo-system",
@@ -629,6 +630,7 @@ name = "dardo-hands"
 version = "0.0.0"
 dependencies = [
  "block2",
+ "dardo-hands",
  "dardo-lines",
  "dardo-protocol",
  "dardo-system",
@@ -699,7 +701,7 @@ dependencies = [
 
 [[package]]
 name = "dardo-linux"
-version = "0.4.58"
+version = "0.4.59"
 dependencies = [
  "dardo-console",
  "dardo-lines",
@@ -733,7 +735,7 @@ dependencies = [
 
 [[package]]
 name = "dardo-mac"
-version = "0.4.58"
+version = "0.4.59"
 dependencies = [
  "dardo",
  "dardo-app",
@@ -741,6 +743,7 @@ dependencies = [
  "dardo-hands",
  "dardo-http",
  "dardo-kernel",
+ "dardo-lines",
  "dardo-models",
  "dardo-picture",
  "dardo-protocol",
@@ -910,6 +913,7 @@ name = "dardo-system"
 version = "0.0.0"
 dependencies = [
  "block2",
+ "dardo-system",
  "dispatch2",
  "libc",
  "objc2",
@@ -939,6 +943,7 @@ dependencies = [
  "dardo-app",
  "dardo-data",
  "dardo-kernel",
+ "dardo-lines",
  "dardo-protocol",
  "dardo-stage",
  "dardo-system",
@@ -1001,7 +1006,7 @@ dependencies = [
 
 [[package]]
 name = "dardo-windows"
-version = "0.4.58"
+version = "0.4.59"
 dependencies = [
  "dardo-console",
  "dardo-lines",

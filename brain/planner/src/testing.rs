@@ -85,8 +85,6 @@ pub struct FakeHands {
     pub fails: RefCell<VecDeque<Option<&'static str>>>,
     /// Whether the screen changes after a line that acts.
     pub reacts: Cell<bool>,
-    /// A window of Dardo itself has to step aside for the next line.
-    pub steps_aside: Cell<bool>,
     pub stays_behind: Cell<bool>,
     /// What a click anywhere would press.
     pub there: RefCell<Option<Arc<Element>>>,
@@ -99,6 +97,8 @@ pub struct FakeHands {
     pub calls: RefCell<Vec<String>>,
     /// The lines that had to empty their field.
     pub sent: RefCell<Vec<String>>,
+    /// Those that were checked for a window of its own.
+    pub own: RefCell<Vec<String>>,
     begun: RefCell<Vec<String>>,
     ring: Rc<FrameRing>,
     clock: SessionClock,
@@ -146,6 +146,7 @@ impl Hands for FakeHands {
     fn run<'a>(&'a self, line: Line<'a>) -> LocalBoxFuture<'a, Result<Ran, String>> {
         self.called(if line.ax_only { "try" } else { "run" }, &line.cmd.to_string());
         self.sent.borrow_mut().extend(line.sends.then(|| line.cmd.to_string()));
+        self.own.borrow_mut().extend(line.own.then(|| line.cmd.to_string()));
         let fails = self.fails.borrow_mut().pop_front().flatten();
         Box::pin(async move {
             sleep(LINE_TAKES).await;
@@ -162,7 +163,6 @@ impl Hands for FakeHands {
                     client_at: None,
                 },
                 opened: None,
-                stepped_aside: self.steps_aside.take(),
                 stayed_behind: self.stays_behind.take(),
             })
         })
@@ -235,7 +235,6 @@ impl World {
                 report: RefCell::default(),
                 fails: RefCell::default(),
                 reacts: Cell::new(true),
-                steps_aside: Cell::default(),
                 stays_behind: Cell::default(),
                 there: RefCell::default(),
                 keys: RefCell::default(),
@@ -243,6 +242,7 @@ impl World {
                 stranger: Cell::default(),
                 calls: RefCell::default(),
                 sent: RefCell::default(),
+                own: RefCell::default(),
                 begun: RefCell::default(),
                 ring: ring.clone(),
                 clock,

@@ -2,6 +2,7 @@
 //! the apps they belong to.
 
 use std::path::PathBuf;
+use std::process;
 
 use crate::element::{Answer, Handle};
 use crate::place::{Display, Point, Rect};
@@ -10,7 +11,12 @@ use crate::process::Process;
 /// `kCGMainMenuWindowLevel` and `kCGStatusWindowLevel`.
 pub(crate) const MENU_BAR: i64 = 24;
 const ICON: i64 = 25;
+/// Where the box under the icon of Dardo is: over the windows of all apps.
+pub const MENU_BOX: i64 = 3;
 pub(crate) const WINDOW_SERVER: &str = "Window Server";
+/// The lowest layer of what Dardo shows over the whole screen: what was drawn,
+/// an answer, the companion.
+pub const OVERLAY: i64 = 997;
 
 /// Everything here is as it is at that moment, from any thread.
 pub trait Desk: Send + Sync {
@@ -67,6 +73,24 @@ impl Window {
         self.layer == ICON
     }
 
+    /// Dardo shows it over the screen, for the user: the companion, what the
+    /// agent drew, a question. No window to work in.
+    pub fn is_overlay(&self) -> bool {
+        self.pid == process::id() as i32 && self.layer >= OVERLAY
+    }
+
+    /// One of Dardo's own to work in like in those of any app: its settings, the
+    /// box under its icon, a menu in one of them.
+    pub fn is_ours(&self) -> bool {
+        self.pid == process::id() as i32 && self.layer < OVERLAY
+    }
+
+    /// The box under the icon of Dardo. It closes as soon as it has lost the
+    /// keys.
+    pub fn is_our_box(&self) -> bool {
+        self.is_ours() && self.layer == MENU_BOX
+    }
+
     /// One that somebody sees and can work in. Many apps keep others of a
     /// single point.
     pub fn is_ordinary(&self) -> bool {
@@ -115,30 +139,19 @@ impl dyn Desk + '_ {
         windows.find(|window| window.pid == app && window.area.contains(at))
     }
 
-    /// The app that takes a click at a place, but not that one: then it is
-    /// the app of the ordinary window there.
-    pub fn app_at(&self, point: Point, but: i32) -> Option<i32> {
-        let is_other = |window: &Window| window.pid != but;
+    /// The app that takes a click at a place. What Dardo shows over the
+    /// screen is for the user: then it is the app of the ordinary window there.
+    pub fn app_at(&self, point: Point) -> Option<i32> {
         let ordinary = || {
             let is_there = |window: &Window| window.layer == 0 && window.area.contains(point);
-            self.windows()
-                .into_iter()
-                .find(|window| is_other(window) && is_there(window))
+            self.windows().into_iter().find(is_there)
         };
-        let window = self.clicked(point).filter(is_other).or_else(ordinary)?;
+        let clicked = self.clicked(point).filter(|window| !window.is_overlay());
+        let window = clicked.or_else(ordinary)?;
         match window.is_menu_bar() || window.is_icon() {
-            true => self.in_menu_bar(point).filter(|app| *app != but),
+            true => self.in_menu_bar(point),
             false => Some(window.pid),
         }
-    }
-
-    /// The app that would be in front without that one: its window is the
-    /// first of all others. What belongs to no app is not asked for.
-    pub fn app_under(&self, top: i32) -> Option<App> {
-        let apps = self.apps();
-        let is_other = |window: &Window| window.pid != top && window.is_ordinary();
-        let mut others = self.windows().into_iter().filter(is_other);
-        others.find_map(|window| apps.iter().find(|app| app.pid == window.pid).cloned())
     }
 }
 
@@ -169,10 +182,9 @@ mod tests {
         desk.open_window(2, 11, Rect::new(100.0, 100.0, 100.0, 100.0));
         let desk: &dyn Desk = &desk;
         let here = Point::new(150.0, 150.0);
-        assert_eq!(desk.app_at(here, 0), Some(11));
-        assert_eq!(desk.app_at(here, 11), Some(10));
+        assert_eq!(desk.app_at(here), Some(11));
         assert_eq!(desk.window_of(10, here).map(|window| window.id), Some(1));
-        assert_eq!(desk.app_at(Point::new(900.0, 900.0), 0), None);
+        assert_eq!(desk.app_at(Point::new(900.0, 900.0)), None);
         assert_eq!(desk.display_at(here).unwrap().id, 1);
         assert_eq!(desk.display_at(Point::new(-1.0, 0.0)), None);
     }
@@ -184,37 +196,43 @@ mod tests {
         desk.open_window(1, 10, area);
         desk.float_window(2, 20, area);
         let here = Point::new(150.0, 150.0);
-        let app_at = |but| (&desk as &dyn Desk).app_at(here, but);
-        assert_eq!(app_at(0), Some(20), "a panel");
-        assert_eq!(app_at(20), Some(10));
+        let app_at = || (&desk as &dyn Desk).app_at(here);
+        assert_eq!(app_at(), Some(20), "a panel");
         desk.let_through(2);
-        assert_eq!(app_at(0), Some(10), "it only draws over the screen");
+        assert_eq!(app_at(), Some(10), "it only draws over the screen");
     }
 
     #[test]
-    fn under_an_app_is_the_one_whose_window_comes_next() {
-        const TOP: i32 = 10;
-        let area = Rect::new(0.0, 0.0, 500.0, 500.0);
+    fn a_window_of_dardo_takes_its_clicks_and_what_it_shows_over_the_screen_does_not() {
+        const A_MENU: i64 = 101;
+        let us = process::id() as i32;
         let desk = FakeDesk::new();
-        let under = || (&desk as &dyn Desk).app_under(TOP).map(|app| app.name);
-        for (pid, name) in [(11, "Chat"), (12, "Notes"), (13, "Helper"), (TOP, "Settings")] {
-            desk.open_app(pid, name, "org.example.app");
+        let area = Rect::new(0.0, 0.0, 500.0, 500.0);
+        let of = |pid, layer| Window {
+            id: 2,
+            pid,
+            owner: String::new(),
+            layer,
+            area,
+            alpha: 1.0,
+        };
+        desk.open_window(1, 10, area);
+        let clicked = |window: Window| {
+            desk.close_window(2);
+            desk.show(window);
+            (&desk as &dyn Desk).app_at(Point::new(150.0, 150.0))
+        };
+        for layer in [0, MENU_BOX, A_MENU, OVERLAY - 1] {
+            assert_eq!(clicked(of(us, layer)), Some(us), "layer {layer}");
+            assert!(of(us, layer).is_ours() && !of(20, layer).is_ours());
+            assert_eq!(of(us, layer).is_our_box(), layer == MENU_BOX);
+            assert!(!of(20, layer).is_our_box());
         }
-        desk.open_window(1, TOP, area);
-        assert_eq!(under(), None);
-        desk.open_window(2, 11, area);
-        desk.open_window(3, 12, area);
-        desk.open_window(4, 13, Rect::new(0.0, 0.0, 1.0, 1.0));
-        desk.open_window(5, 99, area);
-        desk.float_window(6, 13, area);
-        desk.open_window(7, TOP, area);
-        assert_eq!(
-            under().as_deref(),
-            Some("Notes"),
-            "nobody sees or knows the ones before"
-        );
-        desk.send_back(12);
-        assert_eq!(under().as_deref(), Some("Chat"));
+        for layer in [OVERLAY, OVERLAY + 4] {
+            assert_eq!(clicked(of(us, layer)), Some(10), "layer {layer}");
+            assert_eq!(clicked(of(20, layer)), Some(20), "the one of another app");
+            assert!(!of(us, layer).is_ours());
+        }
     }
 
     #[test]
@@ -230,10 +248,9 @@ mod tests {
         };
         desk.describe(FRONT, bar("AXMenuBar", 50.0).of(FRONT));
         desk.describe(CLOCK, bar("AXExtrasMenuBar", 1400.0).of(CLOCK));
-        let app_at = |x, but| (&desk as &dyn Desk).app_at(Point::new(x, 12.0), but);
-        assert_eq!(app_at(1410.0, 0), Some(CLOCK));
-        assert_eq!(app_at(60.0, 0), Some(FRONT));
-        assert_eq!(app_at(700.0, 0), None, "nothing is there");
-        assert_eq!(app_at(1410.0, CLOCK), None);
+        let app_at = |x| (&desk as &dyn Desk).app_at(Point::new(x, 12.0));
+        assert_eq!(app_at(1410.0), Some(CLOCK));
+        assert_eq!(app_at(60.0), Some(FRONT));
+        assert_eq!(app_at(700.0), None, "nothing is there");
     }
 }

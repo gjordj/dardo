@@ -140,6 +140,16 @@ pub fn what_the_user_does_reaches_the_page(mtm: MainThreadMarker) {
     assert_eq!(did(), "hello!");
 }
 
+/// As the agent writes, and an app that one dictates with.
+pub fn what_is_written_through_accessibility_reaches_the_page(mtm: MainThreadMarker) {
+    let shown = Shown::new(Page::from([ask("")]), mtm);
+    let field = shown.named::<NSTextField>("Ask");
+    shown.window.window.makeFirstResponder(Some(&field));
+    let editor = field.currentEditor().expect("it has the keyboard");
+    editor.setAccessibilitySelectedText(Some(ns_string!("hello")));
+    assert_eq!(shown.own.borrow().search, "hello");
+}
+
 pub fn a_control_shows_what_the_user_did_until_there_is_news(mtm: MainThreadMarker) {
     let page = || Page::from([line("Live").with(switch(false, |_, _| {})), ask("")]);
     let shown = Shown::new(page(), mtm);

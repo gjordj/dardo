@@ -47,6 +47,9 @@ pub struct Line<'a> {
     pub ax_only: bool,
     /// It is there to send what is written, and that has to leave its field.
     pub sends: bool,
+    /// It acts in a window of Dardo itself, and the gate has checked it for
+    /// that.
+    pub own: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -54,9 +57,6 @@ pub struct Ran {
     pub posted: Posted,
     /// The app an `open` brought, by the name it shows.
     pub opened: Option<String>,
-    /// A window of Dardo itself, which no picture shows, was in the way of the
-    /// line and has gone behind the others.
-    pub stepped_aside: bool,
     /// What an `open` or a `tab` is about did not come to the front, since
     /// Background is on.
     pub stayed_behind: bool,

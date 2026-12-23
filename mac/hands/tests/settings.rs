@@ -18,7 +18,8 @@ mod settings {
     use std::sync::Arc;
     use std::time::{Duration, Instant};
 
-    use dardo_hands::{Brake, Layout, MacFrames, MacWorkspace, Order, Quartz, Runner, Scope};
+    use dardo_hands::testing::NoWindows;
+    use dardo_hands::{Brake, Layout, MacWorkspace, Order, Quartz, Runner, Scope};
     use dardo_protocol::Mode;
     use dardo_system::{Desk, Mac, OwnWindows};
     use objc2::MainThreadMarker;
@@ -46,14 +47,13 @@ mod settings {
             desk.clone(),
             OwnWindows::default(),
             Box::new(Quartz::new(desk.clone(), layout)),
-            Box::new(MacWorkspace::new(desk.clone())),
-            Box::new(MacFrames),
+            Box::new(MacWorkspace::new(desk.clone(), Box::new(NoWindows))),
         );
         let in_front = desk.front();
         let scope = Scope {
             mode: Mode::Background,
             app: None,
-            sees_itself: false,
+            own: false,
         };
         // The first one starts the app. The names in between are those of the
         // sidebar, of a page inside of another one, and in another language.

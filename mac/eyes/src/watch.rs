@@ -69,7 +69,7 @@ pub fn watch(
 impl Eyes {
     /// Waits until the screen is not recorded any more and the other apps are
     /// as they were. For when the program ends; otherwise it is enough to
-    /// drop it.
+    /// drop it. A recording that [`is_unanswered`](crate::is_unanswered) goes on.
     pub fn close(mut self) {
         self.leave();
         if let Some(thread) = self.thread.take() {

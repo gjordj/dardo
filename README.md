@@ -146,13 +146,17 @@ and send it", "take a screenshot".
   hears you, and does what needs no thinking. The rest waits, and it goes on when
   the internet is back. When Claude is slow to answer, it says that it heard you,
   and what you say meanwhile is added.
+- **Its own windows** open by their names, like an app: "open Dardo's settings",
+  "abre el historial de Dardo", "open my words in Dardo", "open the Dardo
+  menu". It sees them, and changes a setting when you name it: "turn off Live in
+  Dardo".
 - "**Stop**", or **Esc twice**, stops everything. When nothing runs and you are
   talking, as on a phone call, Esc twice mutes the microphone, and Esc twice again
   unmutes it.
 - "**Cancel**" stops everything, too, and then says no to what the app in front of
-  you asks, such as whether a tab may close. When something was running, you may
-  have meant that alone: then a question that you can write in stays until you say
-  it again.
+  you asks, such as whether a tab may close, or whether to delete Dardo's own
+  history. When something was running, you may have meant that alone: then a
+  question that you can write in stays until you say it again.
 
 <p align="center">
   <picture>
@@ -192,6 +196,8 @@ how you are signed in. Check that the terms of your plan allow it.
   before your words are there: Claude takes longer to read it than to read them.
   That is so after an order that was about the screen, while the screen keeps
   still. Mute the microphone, or turn Live off, and none goes.
+- While a window of Dardo is open, such as the settings or the history, it is
+  in the pictures like that of any app. The companion and its questions are not.
 - When you ask for a tab and none has that name, your model gets the names of the
   tabs and windows that you have open, at most 40, to find the one you mean. The
   same for an app: when none is called just so, it gets the names of up to five that
@@ -241,9 +247,10 @@ how you are signed in. Check that the terms of your plan allow it.
   press Esc or say anything but "yes", and it does not happen. After "wait, save it
   first" it saves first. The time stands still while you talk. **Seconds to cancel**
   in the settings gives you from 1 to 10.
-- Only four things wait for your yes: money you never spoke of, what you said not
-  to do, what another program asks for, and a text that hides a command. While
-  the screen is locked, nothing goes by itself.
+- Only five things wait for your yes: money you never spoke of, what you said not
+  to do, what another program asks for, a text that hides a command, and a change
+  in Dardo itself that you did not name. While the screen is locked, nothing
+  goes by itself.
 - If you want to be asked instead, say "ask me first", or turn on **Ask me before
   it sends, deletes or closes** in the settings. If you want neither, turn off
   **Count down before it sends, deletes or closes**: then it does it at once, and

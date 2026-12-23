@@ -19,12 +19,13 @@ fn main() {
     let mtm = MainThreadMarker::new().expect("a program begins on its main thread");
     let (tell, view) = watch::channel(samples::installed());
     let (wishes, mut wished) = mpsc::unbounded_channel();
+    let (_, asked) = mpsc::unbounded_channel();
     thread::spawn(move || {
         while let Some(wish) = wished.blocking_recv() {
             tell.send_modify(|view| play::answer(view, wish));
         }
     });
-    dardo_ui::run(mtm, view, wishes, || {});
+    dardo_ui::run(mtm, view, wishes, asked, || {});
 }
 
 #[cfg(target_os = "macos")]

@@ -24,7 +24,8 @@ mod ours {
     use std::sync::Arc;
     use std::time::Instant;
 
-    use dardo_hands::{Action, Brake, Layout, MacFrames, MacWorkspace, Order, Quartz, Runner, Scope, Target};
+    use dardo_hands::testing::NoWindows;
+    use dardo_hands::{Action, Brake, Layout, MacWorkspace, Order, Quartz, Runner, Scope, Target};
     use dardo_protocol::Mode;
     use dardo_system::{Answer, App, Desk, Display, Handle, Mac, OwnWindows, Point, Process, Window};
     use objc2::MainThreadMarker;
@@ -136,14 +137,13 @@ mod ours {
                     name: "the window of the test".into(),
                     shared: desk.process(pid),
                 }),
-                sees_itself: false,
+                own: false,
             };
             let mut runner = Runner::new(
                 desk.clone(),
                 OwnWindows::default(),
                 Box::new(Quartz::new(desk.clone(), layout)),
-                Box::new(MacWorkspace::new(desk)),
-                Box::new(MacFrames),
+                Box::new(MacWorkspace::new(desk, Box::new(NoWindows))),
             );
             let brake = Brake::default();
             let mut run = |order| {

@@ -2,6 +2,7 @@
 
 use dardo_lines::apps::is_browser;
 use dardo_lines::called::{Fit, fit};
+use dardo_lines::itself::part_of;
 use dardo_lines::{Nth, Tab};
 use dardo_text::text::{len, lower, split, strip};
 use dardo_text::unicode::{is_letter, without_marks};
@@ -163,7 +164,7 @@ pub fn place_to_go_to(words: &[&str], said: &[&str], situation: &Situation) -> O
     let goes_to_a_tab = open == Some(Fit::BEST) || open.is_some() && app.is_none();
     match says_which {
         true if goes_to_a_tab => Some(Intent::Tab(Tab::Named(name))),
-        true if app.is_some() => Some(Intent::Open(name)),
+        true if app.is_some() || part_of(&name).is_some() => Some(Intent::Open(name)),
         _ => None,
     }
 }

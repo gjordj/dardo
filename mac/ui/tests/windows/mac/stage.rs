@@ -3,8 +3,11 @@
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::mpsc;
 
 use dardo_app::{Shortcut, View, Wish};
+use dardo_lines::itself::Part;
+use dardo_ui::Asked;
 use dardo_ui::testing::host::*;
 use dardo_ui::testing::{App, samples};
 use dardo_voice::Input;
@@ -25,6 +28,10 @@ pub struct Mac {
     pub display: Display,
     /// The windows that came to the front, the last one last.
     pub front: RefCell<Vec<Retained<NSWindow>>>,
+    /// Those that opened behind it.
+    pub behind: RefCell<Vec<Retained<NSWindow>>>,
+    /// How many times the app behind them got the keyboard.
+    pub left: Cell<u32>,
     /// The shortcuts that are ours, and whom to tell of them.
     pub ours: RefCell<Vec<(Key, Shortcut)>>,
     pub told: RefCell<Option<Told>>,
@@ -50,6 +57,8 @@ impl Default for Mac {
                 notch: None,
             },
             front: RefCell::default(),
+            behind: RefCell::default(),
+            left: Cell::default(),
             ours: RefCell::default(),
             told: RefCell::default(),
             taken: vec![],
@@ -127,6 +136,27 @@ impl Host for Mac {
         self.front.borrow_mut().push(window.into());
     }
 
+    fn behind(&self, window: &NSWindow) {
+        self.behind.borrow_mut().push(window.into());
+    }
+
+    fn leave(&self) {
+        self.left.update(|left| left + 1);
+    }
+
+    /// In the order in which each came first, from 1.
+    fn number(&self, window: &NSWindow) -> Option<u32> {
+        let (front, behind) = (self.front.borrow(), self.behind.borrow());
+        let mut there: Vec<&NSWindow> = vec![];
+        for one in front.iter().chain(&*behind) {
+            if !there.contains(&&**one) {
+                there.push(one);
+            }
+        }
+        let place = there.iter().position(|one| *one == window)?;
+        u32::try_from(place + 1).ok()
+    }
+
     fn quit(&self) {
         self.has_quit.set(true);
     }
@@ -172,6 +202,23 @@ impl Stage {
     pub fn hot_key(&self, key: Key) {
         let told = self.mac.told.borrow().clone().expect("somebody wants to know");
         told(key, true);
+    }
+
+    /// The agent opens that one. What it hears.
+    pub fn ask(&self, part: Part, in_front: bool) -> Option<u32> {
+        self.answers(|tell| Asked::Open { part, in_front, tell })
+    }
+
+    /// The agent cancels what they ask. Whether they asked anything.
+    pub fn cancel(&self) -> bool {
+        self.answers(Asked::Cancel)
+    }
+
+    fn answers<T: Send + 'static>(&self, asked: impl FnOnce(Box<dyn FnOnce(T) + Send>) -> Asked) -> T {
+        let (told, heard) = mpsc::channel();
+        let tell = Box::new(move |answer| told.send(answer).expect("somebody waits"));
+        self.app.answer(asked(tell));
+        heard.try_recv().expect("it says something")
     }
 
     pub fn window(&self) -> Retained<NSWindow> {

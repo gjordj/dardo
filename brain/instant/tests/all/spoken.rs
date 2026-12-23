@@ -75,6 +75,19 @@ fn an_app_opens_by_its_name() {
                 &["Abre los ajustes de Bluetooth.", "Abre ajustes de Bluetooth."],
             ),
             ("open \"display settings\"", &["Open the display settings."]),
+            // Its own windows, which no other app has.
+            ("open \"Dardo\"", &["Abre Dardo.", "Open Dardo."]),
+            (
+                "open \"ajustes de Dardo\"",
+                &["Abre los ajustes de Dardo.", "Dardo, ábreme los ajustes de Dardo."],
+            ),
+            (
+                "open \"Dardo's settings\"",
+                &["Open Dardo's settings.", "Open Dardo’s settings, please."],
+            ),
+            ("open \"historial de Dardo\"", &["Abre el historial de Dardo."]),
+            ("open \"palabras de Dardo\"", &["Abre mis palabras de Dardo."]),
+            ("open \"Dardo menu\"", &["Open the Dardo menu."]),
             // With the word for it, any name is one.
             (
                 "open \"notas\"",

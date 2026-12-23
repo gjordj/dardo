@@ -39,7 +39,8 @@ fn start() -> io::Result<()> {
     crash::write_down(places.folder.join("crashes.log"));
     let own = OwnWindows::default();
     let (layout, _following) = Layout::follow(main);
-    let hands = mac::hands(layout, own.clone())?;
+    let (asks, asked) = unbounded_channel();
+    let hands = mac::hands(layout, own.clone(), asks)?;
     let (stage, scene) = Stage::new(Choices::default(), Instant::now());
     let (touches, touched) = unbounded_channel();
     let (wishes, wished) = unbounded_channel();
@@ -63,7 +64,7 @@ fn start() -> io::Result<()> {
         drop(tell);
     };
     thread::Builder::new().name("engine".into()).spawn(run)?;
-    dardo_ui::run(main, view, wishes, move || end(&ended));
+    dardo_ui::run(main, view, wishes, asked, move || end(&ended));
     Ok(())
 }
 

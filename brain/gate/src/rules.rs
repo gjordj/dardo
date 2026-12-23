@@ -80,13 +80,16 @@ impl Rules {
     }
 
     /// With confirmations off a line that asks runs, except one that quits or
-    /// closes: the switch is not meant to allow losing unsaved work.
+    /// closes: the switch is not meant to allow losing unsaved work. Nor is it
+    /// for the settings of Dardo, which are the user's.
     pub fn without_confirmations(&self, cmd: &Command, verdict: Verdict, held: &Held) -> Verdict {
         if verdict.action != Action::Confirm {
             return verdict;
         }
+        let is_ours = verdict.does.as_ref().is_some_and(|does| does.contains(&Effect::Itself));
         match self.closes(cmd, held) {
             Some(reason) => Verdict { reason, ..verdict },
+            None if is_ours => verdict,
             None => verdict.let_through(" (confirmations off)"),
         }
     }
@@ -237,6 +240,8 @@ mod tests {
         for other in [Verdict::deny("dangerous shell text"), Verdict::allow("")] {
             assert_eq!(off("press cmd+q", &other), other);
         }
+        let ours = Verdict::confirm("changes something in Dardo itself").doing([Effect::Itself]);
+        assert_eq!(off("press space", &ours), ours);
     }
 
     #[test]
@@ -268,6 +273,9 @@ mod tests {
             (&[], "say \"send it\"", false),
             (&[], "tab \"Send it\"", false),
             (&[], "cancel any", false),
+            (&[], "open \"Notes\"", true),
+            (&[], "open \"Bluetooth settings\"", false),
+            (&[], "open \"Dardo history\"", false),
         ] {
             let held: Held = held.iter().collect();
             let mut rules = rules(MAC);

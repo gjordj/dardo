@@ -67,13 +67,13 @@ nothing where the app says that no text would take it (`takes_text`).
 One that can tell which app a name opens says `ax.app`. The brain asks it when a
 request begins with opening one, and opens it while a model still reads the rest.
 
-One that can say no to what another app asks says `cancel`. When the user says that
+One that can say no to what an app asks says `cancel`. When the user says that
 word, everything stops, and then comes one more line: `cancel` for a question with
 nothing to write in it, `cancel any` for whatever is asked. It is for a sheet, a
 dialog or a menu of the app in front. The app presses the button for it, or Escape
 when there is none, and no Escape where nothing is asked: that stops what runs in a
-terminal. With nothing to cancel the answer is `nothing_to_cancel`, and nobody is
-told of it.
+terminal. In front it can be the app itself, which takes away what it asks. With
+nothing to cancel the answer is `nothing_to_cancel`, and nobody is told of it.
 
 An app that shows how much the models read and write says `tokens` in its
 `capabilities`. It hears the sum of the day in `tokens.today`, at the start and
@@ -95,18 +95,20 @@ can read the field looks whether the text has left it, for 0.7 s at most, and
 answers `still_there` when it has not. Then nobody is told that it was sent, and
 the model looks at the screen.
 
+An app whose own windows are in the pictures says `io.github.manurueda.dardo`
+for the `app` of everything in them, and for `frontmost_bundle` while they have the
+keyboard. A line that changes something there waits for the user's yes, unless they
+asked for it in their own words: a page could tell the agent to turn a check off.
+The brain asks what is there once more when it is the line's turn. What was checked
+for such a window says `own`. The app refuses any other line that would press or
+type something in one, with `stale_target`: the window came up after the check.
+
 A program in a terminal may keep what it is sent until it has time, as Claude Code
 does while it answers or compacts its conversation. An app that sees a line send
 what is in the box of such a program says `unread` in `observed`. The line has
 gone well, and the next one runs. But before anybody is told that it was sent, the
 brain asks with `ax.query` (`unread`) what became of it. While it compacts, no key
 hurries what waits: the app presses none for that, and answers `compacting`.
-
-No picture shows the windows of the app itself, and a model takes what lies under
-them to be in front. In `drive` such a window goes behind the others before a line
-types there or clicks on it, and the app says `stepped_aside` in `observed`. When
-nothing comes to the front in its place, the line has not run, and the answer is
-`target_not_front`. A chord that closes or quits goes to what is really in front.
 
 In `background` nothing comes to the front, also what `open` and `tab` are about.
 The app says `stayed_behind` in `observed` then, so that the brain does not open it

@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use dardo_gate::{AskedFor, Asks};
 use dardo_kernel::job::unless;
-use dardo_lines::Element;
+use dardo_lines::{Element, itself};
 use dardo_protocol::Mode;
 use dardo_protocol::brain::{AxElement, AxElements};
 use tokio::task::LocalSet;
@@ -52,21 +52,6 @@ async fn runs_lines_in_order_and_says_how_they_ended() {
     let log = on(&world, &["click 10 10", "type \"hello\"", "say \"done\""]).await;
     assert_eq!(log, ["click 10 10 (ok)", "type \"hello\" (ok)", "say \"done\" (ok)"]);
     assert_eq!(world.hands.ran(), ["click 10 10", "type \"hello\"", "say \"done\""]);
-}
-
-/// No picture shows it, so the model could not know.
-#[tokio::test(start_paused = true)]
-async fn a_line_says_that_a_window_of_dardo_itself_was_in_the_way() {
-    let world = World::new(settings());
-    world.hands.steps_aside.set(true);
-    let log = on(&world, &["type \"hello\"", "press return"]).await;
-    assert_eq!(
-        log,
-        [
-            "type \"hello\" (ok, a window of Dardo itself was in the way and has stepped aside)",
-            "press return (ok)"
-        ]
-    );
 }
 
 /// It opened the same app twice, and then reached for the app switcher.
@@ -487,6 +472,65 @@ async fn a_text_that_stays_in_its_field_was_not_sent() {
     assert_eq!(*world.hands.sent.borrow(), ["press return", "click 90 55"]);
     assert_eq!(world.hands.ran().last().unwrap(), "say \"Sent.\"");
     assert!(world.user.asked.borrow().is_empty());
+}
+
+/// Its app lets no other line into its windows.
+#[tokio::test(start_paused = true)]
+async fn a_line_in_a_window_of_dardo_says_that_it_was_checked_for_it() {
+    let own = |role, name| Element {
+        app: itself::BUNDLE.into(),
+        ..element(role, name)
+    };
+    for (there, is_own, asks) in [
+        (element("AXTextField", "Search"), false, false),
+        (own("AXTextField", "Search"), true, false),
+        (own("AXCheckBox", "Live"), true, true),
+    ] {
+        let world = World::new(settings());
+        world.hands.there.replace(Some(there.into()));
+        let runner = world.runner();
+        let click = ["click 10 55".to_owned()];
+        LocalSet::new().run_until(runner.act(&click)).await.unwrap();
+        assert_eq!(world.hands.ran(), click);
+        assert_eq!(!world.hands.own.borrow().is_empty(), is_own);
+        assert_eq!(!world.user.asked.borrow().is_empty(), asks);
+    }
+}
+
+/// A line is checked while the ones before it still run. A page could have the agent
+/// scroll a check of Dardo under the click.
+#[tokio::test(start_paused = true)]
+async fn in_a_window_of_dardo_counts_what_is_there_in_its_turn() {
+    let own = |role, name| {
+        Arc::new(Element {
+            app: itself::BUNDLE.into(),
+            ..element(role, name)
+        })
+    };
+    let (field, check) = (own("AXTextField", "Search"), own("AXCheckBox", "Ask me first"));
+    for text in ["click 10 55", "press space", "drag 10 55 20 55"] {
+        for (before, after, asks) in [(&field, &check, true), (&check, &field, false)] {
+            let world = World::new(settings());
+            let shows = |what: &Arc<Element>| {
+                world.hands.there.replace(Some(what.clone()));
+                world.hands.keys.replace(Some(what.clone()));
+            };
+            let (runner, frame) = (world.runner(), world.ring.newest().unwrap());
+            let lines = ["scroll 10 55 0 100", text];
+            let work = async {
+                shows(before);
+                let steps = lines.map(|text| runner.plan(line(text), &frame, Marks::at(0.0, 0.0)));
+                shows(after);
+                for step in steps {
+                    runner.run(step, &frame).await;
+                }
+            };
+            LocalSet::new().run_until(work).await;
+            assert_eq!(world.hands.ran(), lines);
+            assert_eq!(!world.user.asked.borrow().is_empty(), asks, "{text}");
+            assert_eq!(*world.hands.own.borrow(), [text]);
+        }
+    }
 }
 
 /// The app closed nothing, or asks something before it does; or another tab has

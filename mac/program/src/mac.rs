@@ -9,13 +9,17 @@ use std::thread::{self, JoinHandle};
 
 use dardo_app::{Guard, Running};
 use dardo_eyes::{Eyes, Options, Seen, Sight};
-use dardo_hands::{Hands, Layout, MacFrames, MacWorkspace, Quartz, Runner, Takeover, Tap, Tolerance, names_open_now};
+use dardo_hands::{
+    Hands, Itself, Layout, MacWorkspace, Quartz, Runner, Takeover, Tap, Tell, Tolerance, names_open_now,
+};
 use dardo_kernel::config::Words;
+use dardo_lines::itself::Part;
 use dardo_system::{Desk, Internet, OwnWindows};
+use dardo_ui::Asked;
 use dardo_voice::{Access, Permission};
 use objc2_app_kit::{NSPasteboard, NSPasteboardTypeString};
 use objc2_foundation::NSString;
-use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
+use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
 pub struct Mac {
     desk: Arc<dyn Desk>,
@@ -26,13 +30,28 @@ pub struct Mac {
     leaving: Leaving,
 }
 
-pub fn hands(layout: Layout, own: OwnWindows) -> io::Result<Hands> {
+/// `asks`: where our own windows open.
+pub fn hands(layout: Layout, own: OwnWindows, asks: UnboundedSender<Asked>) -> io::Result<Hands> {
     Hands::start(move || {
         let desk = desk();
         let poster = Quartz::new(desk.clone(), layout);
-        let workspace = MacWorkspace::new(desk.clone());
-        Runner::new(desk, own, Box::new(poster), Box::new(workspace), Box::new(MacFrames))
+        let workspace = MacWorkspace::new(desk.clone(), Box::new(Asks(asks)));
+        Runner::new(desk, own, Box::new(poster), Box::new(workspace))
     })
+}
+
+/// The windows are on the main thread, and the hands on theirs.
+struct Asks(UnboundedSender<Asked>);
+
+impl Itself for Asks {
+    fn open(&self, part: Part, in_front: bool, tell: Tell) {
+        // When nobody is there any more `tell` is gone too, and that says it.
+        let _ = self.0.send(Asked::Open { part, in_front, tell });
+    }
+
+    fn cancel(&self, tell: Box<dyn FnOnce(bool) + Send>) {
+        let _ = self.0.send(Asked::Cancel(tell));
+    }
 }
 
 fn desk() -> Arc<dyn Desk> {
@@ -182,7 +201,29 @@ mod tests {
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::time::Duration;
 
+    use dardo_lines::itself;
+
     use super::*;
+
+    #[test]
+    fn what_the_hands_want_of_our_windows_goes_to_them() {
+        let (asks, mut asked) = unbounded_channel();
+        let asks = Asks(asks);
+        asks.open(Part::History, false, Box::new(|_| {}));
+        asks.cancel(Box::new(|_| {}));
+        let opens = |asked| {
+            matches!(
+                asked,
+                Asked::Open {
+                    part: Part::History,
+                    in_front: false,
+                    ..
+                }
+            )
+        };
+        assert!(asked.try_recv().is_ok_and(opens));
+        assert!(matches!(asked.try_recv(), Ok(Asked::Cancel(_))));
+    }
 
     #[test]
     fn the_app_does_not_end_before_the_eyes_have_closed() {
@@ -197,5 +238,16 @@ mod tests {
         assert!(!is_closed.load(Ordering::Relaxed), "somebody else may close some");
         drop(of_the_eyes);
         assert!(is_closed.load(Ordering::Relaxed));
+    }
+
+    /// The brain asks before it changes something in the app of this name.
+    #[test]
+    fn the_brain_and_the_package_have_one_name_for_dardo() {
+        let package = include_str!("../package/Info.plist");
+        let (_, id) = package.split_once("<key>CFBundleIdentifier</key>").unwrap();
+        assert!(
+            id.trim_start()
+                .starts_with(&format!("<string>{}</string>", itself::BUNDLE))
+        );
     }
 }

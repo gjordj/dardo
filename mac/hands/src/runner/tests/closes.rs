@@ -185,11 +185,6 @@ fn nobody_waits_for_other_keys_or_where_nothing_is_open() {
     assert!(world.act(cmd("w"), &everywhere(Mode::DryRun)).is_ok());
     world.desk.close_window(1);
     assert!(world.act(cmd("w"), &drive).is_ok());
-    // Its own windows it closes itself.
-    world.desk.open_app(own(), "Dardo", "org.example.dardo");
-    world.desk.open_window(4, own(), WINDOW);
-    world.frames.have(crate::frames::Focus::Window);
-    assert!(world.act(cmd("w"), &drive).is_ok());
     assert_eq!(shown.reads(), 0);
 }
 

@@ -26,7 +26,7 @@ mod windows {
     use dardo_stage::testing::to_do;
     use dardo_stage::{Choices, Landing, Overlay, Stage, TextSize, Touch, Waits, WhatsNew};
     use dardo_system::testing::FakeDesk;
-    use dardo_system::{Display, EVENT_TAG, OwnWindows, Point, Rect};
+    use dardo_system::{Display, EVENT_TAG, OVERLAY, OVERLAY_ID, OwnWindows, Point, Rect};
     use objc2::rc::{Retained, autoreleasepool};
     use objc2::runtime::AnyObject;
     use objc2::{MainThreadMarker, msg_send};
@@ -79,7 +79,7 @@ mod windows {
 
     type Test = fn(MainThreadMarker);
 
-    const TESTS: [(&str, Test); 38] = [
+    const TESTS: [(&str, Test); 39] = [
         ("each display has its own window", each_display_has_its_own_window),
         (
             "a full-screen window has no picture",
@@ -104,6 +104,7 @@ mod windows {
             a_large_answer_fits_on_a_small_display,
         ),
         ("pictures of the screen", pictures_of_the_screen),
+        ("the agent hears of none of them", the_agent_hears_of_none_of_them),
         ("a yes comes only from the user", a_yes_comes_only_from_the_user),
         ("the agent clicks through", the_agent_clicks_through),
         ("a click takes a drawing away", a_click_takes_a_drawing_away),
@@ -771,6 +772,30 @@ mod windows {
         world.frame(AWAY, 750);
         assert_eq!(seen(&world), [false, false, true]);
         assert_eq!(world.own.drawings(), BTreeSet::new());
+    }
+
+    /// It asks accessibility of the ordinary windows of Dardo, and a press
+    /// that comes that way counts as the user's.
+    fn the_agent_hears_of_none_of_them(marker: MainThreadMarker) {
+        let mut world = World::new(marker);
+        world.draw("box 100 100 200 80", MAIN);
+        world.draw("answer 400 400 \"It is done.\"", MAIN);
+        world.plan(&STEPS, 0, 0);
+        world.stage.ask("Press Send", Duration::from_secs(60), world.start);
+        world.frame(AWAY, 0);
+        world.frame(world.button("Yes"), 10);
+        let windows = windows(marker);
+        let levels: BTreeSet<_> = windows.iter().map(|window| window.level()).collect();
+        assert_eq!(levels, BTreeSet::from([DRAWINGS, LIST, ANSWER, COMPANION, CATCHER]));
+        for window in windows {
+            let level = window.level();
+            assert!(level as i64 >= OVERLAY, "at {level}");
+            assert_eq!(
+                window.accessibilityIdentifier().unwrap().to_string(),
+                OVERLAY_ID,
+                "at {level}"
+            );
+        }
     }
 
     fn a_yes_comes_only_from_the_user(marker: MainThreadMarker) {
