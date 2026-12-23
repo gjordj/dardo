@@ -125,6 +125,7 @@ impl Runner {
                 picture,
                 ax_only: verdict.fast,
                 sends: verdict.sends,
+                own: verdict.own,
             };
             match hands.run(line).await {
                 Ok(ran) => {

@@ -184,6 +184,7 @@ mod tests {
             image: None,
             reach: None,
             sends: None,
+            own: None,
         }
     }
 

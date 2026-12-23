@@ -13,6 +13,7 @@ use futures_util::future::LocalBoxFuture;
 
 use crate::asked_for::AskedFor;
 use crate::draft::may_send;
+use crate::effect::{Effect, Effects};
 use crate::fields::{is_terminal, is_terminal_app};
 use crate::harmless::is_harmless;
 use crate::keyboard::Keyboard;
@@ -21,7 +22,7 @@ use crate::reply::Reply;
 use crate::rules::Rules;
 use crate::verdict::{Action, Verdict};
 use crate::words::names_a_password;
-use crate::{fast_path, floor, question, risk};
+use crate::{fast_path, floor, own, question, risk};
 
 /// Why what they dictated is not sent, for the model.
 const LEAVE_IT: &str = "they asked you to write it, not to send it: leave it in its field, and ask nothing";
@@ -60,7 +61,7 @@ pub enum Asks {
     /// They are told, and it runs a few seconds later unless they say no. Money
     /// that they never spoke of still waits for a yes.
     Announces,
-    /// It runs. Only quit and close shortcuts ask.
+    /// It runs. Only quit and close shortcuts ask, and what changes Freefall.
     Never,
 }
 
@@ -167,6 +168,7 @@ impl Gate {
         let verdict = self.judge(case, &held, landing, fast).await;
         Verdict {
             target: verdict.target.or_else(|| elements.first().cloned()),
+            own: elements.iter().any(|on| on.is_own()),
             ..verdict
         }
     }
@@ -174,6 +176,9 @@ impl Gate {
     async fn judge(&self, case: risk::Case<'_>, held: &Held, landing: &Landing, fast: bool) -> Verdict {
         let cmd = case.cmd;
         if let Some(verdict) = self.rules.rule_check(cmd, held) {
+            return verdict;
+        }
+        if let Some(verdict) = own::judge(cmd, case.elements, held) {
             return verdict;
         }
         if !self.rules.needs_risk_check(cmd, held) {
@@ -315,7 +320,12 @@ impl Gate {
                 let reason = format!("{} ({why})", verdict.reason);
                 return (Verdict { reason, ..verdict }, false);
             }
-            if does.is_some_and(|does| asked.covers(does, cmd.presses_return())) {
+            let on = verdict.target.as_deref();
+            let is_asked_for = |does: &Effects| match does.contains(&Effect::Itself) {
+                true => on.is_some_and(|on| asked.changes(on)),
+                false => asked.covers(does, cmd.presses_return()),
+            };
+            if does.is_some_and(is_asked_for) {
                 return (verdict.let_through(" (asked for)"), true);
             }
         }

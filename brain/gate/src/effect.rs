@@ -14,6 +14,8 @@ pub enum Effect {
     Leaves,
     /// An app, a window or a tab, and what was not saved there is lost.
     Closes,
+    /// It changes something in Freefall itself: a setting, or what it keeps.
+    Itself,
 }
 
 pub type Effects = BTreeSet<Effect>;

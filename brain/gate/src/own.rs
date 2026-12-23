@@ -1,0 +1,162 @@
+//! A line in a window of Freefall itself: there its checks are turned off and
+//! what it has recorded is deleted.
+
+use std::sync::Arc;
+
+use freefall_lines::keys::is_modifier;
+use freefall_lines::{Command, Deed, Element, Hold, Verb};
+
+use crate::effect::Effect;
+use crate::fields::{is_plain_line, takes_text};
+use crate::keys::{Held, is_safe, makes_chords};
+use crate::verdict::Verdict;
+
+/// A click on one of these shows a task of the history, or it is on the window
+/// where nothing is.
+const SHOWS: &[&str] = &["AXCell", "AXRow", "AXTable", "AXWindow"];
+
+/// To look at something and to write in a field is free. All else is for what
+/// they asked for in their own words, or it waits for their yes: a page can tell
+/// the agent to turn a check off. `None`: it is no such line, or not only one.
+pub(crate) fn judge(cmd: &Command, elements: &[Arc<Element>], held: &Held) -> Option<Verdict> {
+    let own: Vec<_> = elements.iter().filter(|element| element.is_own()).collect();
+    let (target, verdict) = match own.iter().find(|on| changes(cmd, on, held)) {
+        Some(on) => {
+            let asks = Verdict::confirm("changes something in Freefall itself");
+            (on, asks.doing([Effect::Itself]).needing_yes())
+        }
+        None => {
+            let on = own.first().filter(|_| own.len() == elements.len())?;
+            (on, Verdict::allow(""))
+        }
+    };
+    Some(Verdict {
+        target: Some(Arc::clone(target)),
+        ..verdict
+    })
+}
+
+fn changes(cmd: &Command, on: &Element, held: &Held) -> bool {
+    let is_field = takes_text(on);
+    let only_shows = is_field || SHOWS.contains(&on.role.as_str());
+    let is_free = match &cmd.verb {
+        Verb::Type(text) | Verb::Use(_, Deed::Type(text)) => is_field && is_plain_line(text),
+        Verb::Press(_) | Verb::Hold(Hold::Key(_)) => {
+            let keys = cmd.keys();
+            let is_shortcut = held.makes_chords() || keys.iter().any(|key| makes_chords(key));
+            keys.iter().all(|&key| match key {
+                "return" => false,
+                // They count up and down, too.
+                "up" | "down" | "left" | "right" => only_shows,
+                _ => is_field || is_shortcut || is_modifier(key) || is_safe(key),
+            })
+        }
+        _ => only_shows,
+    };
+    !is_free
+}
+
+#[cfg(test)]
+mod tests {
+    use freefall_lines::itself;
+
+    use super::*;
+    use crate::testing::{element, line, typed};
+    use crate::verdict::Action;
+
+    fn own(role: &str, name: &str) -> Arc<Element> {
+        Arc::new(Element {
+            app: itself::BUNDLE.into(),
+            ..element(role, name)
+        })
+    }
+
+    fn asks(cmd: &Command, on: Arc<Element>, held: &[&str]) -> bool {
+        let verdict = judge(cmd, std::slice::from_ref(&on), &held.iter().collect()).unwrap();
+        assert_eq!(verdict.target, Some(on));
+        assert_eq!(verdict.needs_yes, verdict.action == Action::Confirm);
+        verdict.needs_yes
+    }
+
+    #[test]
+    fn to_look_and_to_write_in_a_field_is_free_and_nothing_else() {
+        let (search, task) = (("AXTextField", "Search"), ("AXRow", ""));
+        let (switch, stepper) = (
+            ("AXCheckBox", "Ask me before it sends"),
+            ("AXIncrementor", "Seconds to cancel"),
+        );
+        let (ground, unknown) = (("AXWindow", "Settings"), ("AXUnknown", ""));
+        for ((role, name), free, not_free) in [
+            (
+                search,
+                &[
+                    "click 5 5",
+                    "double 5 5",
+                    "drag 1 1 5 5",
+                    "type \"invoice 12\"",
+                    "press delete",
+                    "press left",
+                    "press shift+a",
+                ][..],
+                &["press return", "press shift+return", "type \"invoice\\n\""][..],
+            ),
+            (
+                task,
+                &["click 5 5", "right_click 5 5", "press down"],
+                &["press return", "press space", "press delete"],
+            ),
+            (ground, &["click 5 5", "drag 1 1 5 5", "press down"], &["press space"]),
+            (
+                switch,
+                &[
+                    "press tab",
+                    "press escape",
+                    "press pagedown",
+                    "press cmd+c",
+                    "press cmd+space",
+                ],
+                &[
+                    "click 5 5",
+                    "double 5 5",
+                    "drag 1 1 5 5",
+                    "hold mouse",
+                    "release mouse",
+                    "press space",
+                    "press control+return",
+                    "press d",
+                    "type \"hello\"",
+                ],
+            ),
+            (stepper, &["press home"], &["click 5 5", "press up", "press cmd+down"]),
+            (("AXPopUpButton", "Microphone"), &[], &["click 5 5", "press down"]),
+            (("AXMenuItem", "Large"), &[], &["click 5 5"]),
+            (("AXButton", "Delete all"), &[], &["click 5 5"]),
+            // Nobody knows what is there.
+            (unknown, &[], &["click 5 5", "press down"]),
+        ] {
+            for (lines, want) in [(free, false), (not_free, true)] {
+                for text in lines {
+                    assert_eq!(asks(&line(text), own(role, name), &[]), want, "{text} on {role}");
+                }
+            }
+        }
+        let switch = || own("AXCheckBox", "Live");
+        assert!(!asks(&line("press a"), switch(), &["cmd"]), "a shortcut over two lines");
+        assert!(
+            asks(&typed("a\tb"), own("AXTextField", "Search"), &[]),
+            "it leaves the field"
+        );
+    }
+
+    #[test]
+    fn elsewhere_it_has_nothing_to_say() {
+        let (field, theirs) = (own("AXTextField", "Search"), Arc::new(element("AXButton", "Delete")));
+        let judged = |text: &str, on: &[Arc<Element>]| judge(&line(text), on, &Held::default());
+        assert_eq!(judged("click 5 5", &[]), None);
+        assert_eq!(judged("click 5 5", std::slice::from_ref(&theirs)), None);
+        // They may have gone to another app since.
+        let both = [field, theirs];
+        assert_eq!(judged("press space", &both), None, "the other one says whether it asks");
+        assert!(judged("press return", &both).is_some_and(|verdict| verdict.needs_yes));
+    }
+}

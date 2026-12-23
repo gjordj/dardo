@@ -1,4 +1,5 @@
-//! What `open` calls a window of Freefall itself: "Freefall settings", "el historial de Freefall".
+//! Freefall as one more app: how its elements say whose they are, and what `open` calls a window of it: "Freefall
+//! settings", "el historial de Freefall".
 
 use freefall_text::text::{lower, strip};
 use freefall_text::unicode::without_marks;
@@ -8,6 +9,9 @@ use crate::settings::SETTINGS;
 
 /// What people call it, in small letters.
 pub const NAME: &str = "freefall";
+
+/// How the Mac calls the app. Its elements say so also where it runs without its bundle.
+pub const BUNDLE: &str = "io.github.manurueda.freefall";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Part {
@@ -26,6 +30,11 @@ const PARTS: [(&[&str], Part); 4] = [
     (&["words", "palabras"], Part::MyWords),
     (&["menu"], Part::Menu),
 ];
+
+/// All of those words.
+pub fn parts() -> impl Iterator<Item = &'static str> {
+    PARTS.iter().flat_map(|(words, _)| words.iter().copied())
+}
 
 /// Freefall alone is its settings. `None`: it is the name of something else.
 pub fn part_of(name: &str) -> Option<Part> {

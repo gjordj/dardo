@@ -9,6 +9,7 @@
 
 use std::collections::BTreeSet;
 use std::future::ready;
+use std::iter;
 use std::sync::Arc;
 
 use freefall_gate::keys::{is_delete_key, is_focus_key};
@@ -183,14 +184,21 @@ impl Forecast {
         cmd: &Command,
         elements: Option<&Elements>,
         report: &Report,
-        ask: impl FnOnce(Where) -> Asked,
+        ask: impl Fn(Where) -> Asked,
     ) -> Planned {
         let held = self.held.clone();
         let listed = |at| Some(elements?.at(at)?.element);
         let mut keys = self.focused(report);
         let is_early = uses_keys(cmd) && self.report_is_old;
         let targets = match self.presses(cmd) {
-            Some(at) => vec![listed(at).map_or_else(|| ask(Where::Under(at)).shared(), known)],
+            Some(at) => {
+                let on = |at| listed(at).map_or_else(|| ask(Where::Under(at)).shared(), known);
+                // A drag also presses where it starts. That counts in a window of
+                // Freefall, where a switch goes with it.
+                let start = cmd.point().filter(|start| *start != at);
+                let start = start.map(|start| only(&on(start), Element::is_own));
+                iter::once(on(at)).chain(start).collect()
+            }
             None if uses_keys(cmd) => {
                 // Once a line is on its way that moves them, the app would say
                 // where they were.
@@ -208,6 +216,8 @@ impl Forecast {
                     _ => keys.clone(),
                 }
             }
+            // An arrow turns up a number there.
+            None if !cmd.keys().is_empty() => keys.iter().map(|found| only(found, Element::is_own)).collect(),
             None => vec![],
         };
         self.advance(cmd, &targets, &keys);
@@ -375,7 +385,7 @@ mod tests {
     use std::cell::RefCell;
     use std::rc::Rc;
 
-    use freefall_lines::Area;
+    use freefall_lines::{Area, itself};
 
     use super::*;
     use crate::testing::{element, line, line_in, listed};
@@ -391,6 +401,14 @@ mod tests {
             at("AXButton", "Send", 50, 40, 20),
             at("AXGroup", "Form", 0, 500, 500),
         ])
+    }
+
+    /// The same in a window of Freefall.
+    fn own_one(element: &Element) -> Element {
+        Element {
+            app: itself::BUNDLE.into(),
+            ..element.clone()
+        }
     }
 
     /// The app says that this has the focus.
@@ -451,6 +469,37 @@ mod tests {
         }
     }
 
+    /// In any other app these keys say what they do.
+    #[test]
+    fn every_key_lands_on_what_has_them_in_a_window_of_freefall() {
+        let mut own = focus_on("AXIncrementor", "Seconds to cancel");
+        let focus = own.focus.take().unwrap();
+        own.focus = Some(Arc::new(own_one(&focus)));
+        let theirs = focus_on("AXIncrementor", "Seconds to cancel");
+        for text in ["press up", "press cmd+c", "press d", "hold down", "press escape"] {
+            assert_eq!(last_targets(&[text], &own), ["Seconds to cancel"], "{text}");
+            assert!(last_targets(&[text], &theirs).is_empty(), "{text}");
+        }
+        assert!(
+            last_targets(&["press tab", "press up"], &own).is_empty(),
+            "nobody knows"
+        );
+        assert!(last_targets(&["move 10 55"], &own).is_empty());
+    }
+
+    #[test]
+    fn a_drag_presses_where_it_starts_in_a_window_of_freefall_too() {
+        let mut elements = form();
+        for (is_own, targets) in [(false, &["To"][..]), (true, &["To", "Send"])] {
+            if is_own {
+                elements.rows[1].1 = own_one(&elements.rows[1].1).into();
+            }
+            let drag = line_in("drag 10 55 10 10", &elements);
+            let planned = forecast().plan(&drag, Some(&elements), &Report::default(), nothing);
+            assert_eq!(names(&planned), targets);
+        }
+    }
+
     /// The app says that `there` is everywhere.
     struct World {
         forecast: Forecast,
@@ -471,8 +520,8 @@ mod tests {
 
         /// The targets of a line of the same turn.
         fn plan(&mut self, text: &str) -> Vec<String> {
-            let (asked, there) = (self.asked.clone(), self.there.clone());
             let ask = |place| {
+                let (asked, there) = (self.asked.clone(), self.there.clone());
                 let answer = async move {
                     asked.borrow_mut().push(place);
                     Some(there)
@@ -619,7 +668,7 @@ mod tests {
                 let mut planned = Planned::default();
                 for text in lines {
                     let page = Arc::new(page.clone());
-                    let ask = |_| ready(Some(page)).boxed_local();
+                    let ask = |_| ready(Some(page.clone())).boxed_local();
                     planned = forecast.plan(&line(text), Some(&form), &report, ask);
                 }
                 let waits = planned.waits_for_the_keys().now_or_never().unwrap();

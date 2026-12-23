@@ -53,6 +53,10 @@ pub(crate) const MAY_DELETE: Phrase = ["Press something that may delete", "Pulso
 pub(crate) const MAY_PAY: Phrase = ["Press something that may pay", "Pulso algo que quizá pague"];
 pub(crate) const MAY_SEND: Phrase = ["Press something that may send", "Pulso algo que quizá envíe"];
 
+/// A switch of Freefall itself.
+pub(crate) const TURN_ON: Phrase = ["Turn on {}", "Activo {}"];
+pub(crate) const TURN_OFF: Phrase = ["Turn off {}", "Desactivo {}"];
+
 pub(crate) const OPEN: Phrase = ["Open {}", "Abro {}"];
 pub(crate) const OPEN_MENU: Phrase = ["Open the menu of {}", "Abro el menú de {}"];
 pub(crate) const OPEN_RUN: Phrase = ["Open the Run box", "Abro la ventana Ejecutar"];
@@ -64,6 +68,7 @@ pub(crate) const GO_ON: Phrase = ["Go on", "Sigo adelante"];
 /// After another one.
 pub(crate) const IN: Phrase = [" in {}", " en {}"];
 pub(crate) const AND_SEND: Phrase = [" and send it", " y lo envío"];
+pub(crate) const IN_FREEFALL: Phrase = [" in Freefall", " en Freefall"];
 
 /// A button whose name says what it does and nothing more.
 pub(crate) struct Named {

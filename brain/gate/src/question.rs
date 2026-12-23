@@ -58,6 +58,9 @@ impl Line<'_> {
         if let Some(words) = self.shortcut() {
             return words;
         }
+        if self.may(Effect::Itself) {
+            return self.changes_itself() + &self.say(says::IN_FREEFALL);
+        }
         if let Some(line) = self.runs.map(clean).filter(|line| !line.trim().is_empty()) {
             return self.text(says::RUN, line.trim());
         }
@@ -155,6 +158,22 @@ impl Line<'_> {
             words += &self.say(says::AND_SEND);
         }
         words
+    }
+
+    /// A switch says how it is now.
+    fn changes_itself(&self) -> String {
+        if let Verb::Type(text) = &self.cmd.verb {
+            return self.types(text);
+        }
+        let Some(on) = self.on.filter(|on| !on.name().is_empty()) else {
+            return self.say(says::PRESS_UNNAMED);
+        };
+        let phrase = match on.is_on() {
+            Some(true) => says::TURN_OFF,
+            Some(false) => says::TURN_ON,
+            None => says::PRESS,
+        };
+        self.name(phrase, on.name())
     }
 
     /// It is for whatever has the keys.
@@ -296,6 +315,56 @@ mod tests {
             platform: Platform::Macos,
             app: None,
             tongue: Tongue::default(),
+        }
+    }
+
+    #[test]
+    fn a_change_in_freefall_is_told_as_one() {
+        let own = |role: &str, name: &str, value: &str| Element {
+            value: value.into(),
+            ..element(role, name)
+        };
+        let does = [Effect::Itself].into();
+        for (text, at, english, spanish) in [
+            (
+                "click 5 5",
+                own("AXCheckBox", "Ask me before it sends, deletes or closes", "1"),
+                "Turn off “Ask me before it sends, deletes or close…” in Freefall",
+                "Desactivo «Ask me before it sends, deletes or close…» en Freefall",
+            ),
+            (
+                "press space",
+                own("AXCheckBox", "Record my voice", "0"),
+                "Turn on “Record my voice” in Freefall",
+                "Activo «Record my voice» en Freefall",
+            ),
+            (
+                "click 5 5",
+                own("AXButton", "Delete", ""),
+                "Press “Delete” in Freefall",
+                "Pulso «Delete» en Freefall",
+            ),
+            (
+                "press return",
+                own("AXTextField", "Add a word", "Zalando"),
+                "Press “Add a word” in Freefall",
+                "Pulso «Add a word» en Freefall",
+            ),
+            (
+                "type \"Zalando\\n\"",
+                own("AXTextField", "Add a word", ""),
+                "Type “Zalando” in “Add a word” in Freefall",
+                "Escribo «Zalando» en «Add a word» en Freefall",
+            ),
+            (
+                "click 5 5",
+                own("AXUnknown", "", ""),
+                "Press something without a name in Freefall",
+                "Pulso algo que no tiene nombre en Freefall",
+            ),
+        ] {
+            let (cmd, held) = (line(text), Held::default());
+            assert_eq!(said(on(&cmd, Some(&at), &does, &held)), [english, spanish], "{text}");
         }
     }
 

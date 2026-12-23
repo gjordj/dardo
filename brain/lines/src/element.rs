@@ -6,6 +6,7 @@ use std::sync::Arc;
 use freefall_protocol::brain::AxElement;
 use freefall_text::text::{is_format_char, is_printable_char, lower, prefix, squash};
 
+use crate::itself;
 use crate::place::{Area, Point};
 use crate::quotes::quote;
 
@@ -112,6 +113,20 @@ impl Element {
     /// `None`: nobody said which.
     pub fn app(&self) -> Option<&str> {
         Some(self.app.as_str()).filter(|app| !app.is_empty())
+    }
+
+    /// It is in a window of Freefall itself.
+    pub fn is_own(&self) -> bool {
+        self.app == itself::BUNDLE
+    }
+
+    /// Of a switch, when its app says it.
+    pub fn is_on(&self) -> Option<bool> {
+        match (self.role.as_str(), self.value.as_str()) {
+            ("AXCheckBox", "1") => Some(true),
+            ("AXCheckBox", "0") => Some(false),
+            _ => None,
+        }
     }
 
     /// Its name, no longer than a sentence can take.
@@ -264,6 +279,25 @@ mod tests {
         );
         assert_eq!((element.value.len(), &*element.layer, element.area.x), (200, "", 5));
         assert!(element.is_disabled && element.takes_text == Some(false));
+        assert!(!element.is_own());
+        let own = Element {
+            app: itself::BUNDLE.into(),
+            ..element
+        };
+        assert!(own.is_own());
+        for (role, value, is_on) in [
+            ("AXCheckBox", "1", Some(true)),
+            ("AXCheckBox", "0", Some(false)),
+            ("AXCheckBox", "", None),
+            ("AXTextField", "1", None),
+        ] {
+            let element = Element {
+                role: role.into(),
+                value: value.into(),
+                ..Element::default()
+            };
+            assert_eq!(element.is_on(), is_on, "{role} {value:?}");
+        }
         assert_eq!(Element::read(AxElement::default()), None, "it has no role");
     }
 }

@@ -261,6 +261,10 @@ pub struct WireCommand {
     /// failed (`still_there`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sends: Option<bool>,
+    /// It was checked for a window of the client itself. No other line presses
+    /// or types anything there (`stale_target`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub own: Option<bool>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]

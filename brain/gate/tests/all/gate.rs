@@ -12,7 +12,7 @@ use freefall_kernel::config::RiskCheck;
 use freefall_kernel::testing::ScriptedDecider;
 use freefall_kernel::{Decider, Platform};
 use freefall_lines::testing::{element, line, line_on};
-use freefall_lines::{Command, Element, Hold};
+use freefall_lines::{Command, Element, Hold, itself};
 use freefall_protocol::brain::AxElement;
 use futures_util::future::{LocalBoxFuture, join_all};
 use serde_json::Value;
@@ -1244,6 +1244,53 @@ async fn what_hides_what_it_does_waits_for_a_yes() {
         desk.run(lines).await;
         let last = desk.heard().pop().unwrap();
         assert!(last.starts_with(heard), "{} in {app:?}: {last}", lines.last().unwrap());
+    }
+}
+
+/// A page can tell the agent to turn a check off, and who wants no questions
+/// wants this one.
+#[tokio::test]
+async fn what_changes_freefall_waits_for_a_yes_unless_they_named_it() {
+    let own = |role, name| {
+        Arc::new(Element {
+            app: itself::BUNDLE.into(),
+            ..element(role, name)
+        })
+    };
+    let switch = own("AXCheckBox", "Ask me before it sends, deletes or closes");
+    let (delete, search) = (own("AXButton", "Delete all"), own("AXTextField", "Search"));
+    let lines = [
+        ("click 5 5", Some(&switch)),
+        ("press space", Some(&switch)),
+        ("click 5 5", Some(&delete)),
+        // Whatever the score is.
+        ("click 5 5", Some(&search)),
+        ("type \"invoice\"", Some(&search)),
+        ("scroll 5 5 0 -300", Some(&search)),
+    ];
+    for asks in [Asks::First, Asks::Announces, Asks::Never] {
+        let mut desk = desk();
+        desk.settings.asks = asks;
+        desk.user.yes.set(true);
+        desk.decider.score.set(4.0);
+        for (words, becomes_of) in [
+            ("sum this page up", ["asked", "asked", "asked"]),
+            // The model may have asked for something else.
+            ("sum this page up\nyes", ["asked", "asked", "asked"]),
+            (
+                "turn off ask me before it sends in Freefall's settings",
+                ["runs", "runs", "asked"],
+            ),
+            ("delete all in Freefall's history", ["asked", "asked", "runs"]),
+            (
+                "delete all in Freefall's history, but ask me first",
+                ["asked", "asked", "asked"],
+            ),
+        ] {
+            let became = becomes(&desk, AskedFor::in_words(words), &lines).await;
+            assert_eq!(became[..3], becomes_of, "{words}: {asks:?}");
+            assert_eq!(became[3..], ["runs"; 3], "{words}: {asks:?}");
+        }
     }
 }
 

@@ -47,6 +47,9 @@ pub struct Line<'a> {
     pub ax_only: bool,
     /// It is there to send what is written, and that has to leave its field.
     pub sends: bool,
+    /// It acts in a window of Freefall itself, and the gate has checked it for
+    /// that.
+    pub own: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]

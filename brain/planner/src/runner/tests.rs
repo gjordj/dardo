@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use freefall_gate::{AskedFor, Asks};
 use freefall_kernel::job::unless;
-use freefall_lines::Element;
+use freefall_lines::{Element, itself};
 use freefall_protocol::Mode;
 use freefall_protocol::brain::{AxElement, AxElements};
 use tokio::task::LocalSet;
@@ -472,6 +472,29 @@ async fn a_text_that_stays_in_its_field_was_not_sent() {
     assert_eq!(*world.hands.sent.borrow(), ["press return", "click 90 55"]);
     assert_eq!(world.hands.ran().last().unwrap(), "say \"Sent.\"");
     assert!(world.user.asked.borrow().is_empty());
+}
+
+/// Its app lets no other line into its windows.
+#[tokio::test(start_paused = true)]
+async fn a_line_in_a_window_of_freefall_says_that_it_was_checked_for_it() {
+    let own = |role, name| Element {
+        app: itself::BUNDLE.into(),
+        ..element(role, name)
+    };
+    for (there, is_own, asks) in [
+        (element("AXTextField", "Search"), false, false),
+        (own("AXTextField", "Search"), true, false),
+        (own("AXCheckBox", "Live"), true, true),
+    ] {
+        let world = World::new(settings());
+        world.hands.there.replace(Some(there.into()));
+        let runner = world.runner();
+        let click = ["click 10 55".to_owned()];
+        LocalSet::new().run_until(runner.act(&click)).await.unwrap();
+        assert_eq!(world.hands.ran(), click);
+        assert_eq!(!world.hands.own.borrow().is_empty(), is_own);
+        assert_eq!(!world.user.asked.borrow().is_empty(), asks);
+    }
 }
 
 /// The app closed nothing, or asks something before it does; or another tab has

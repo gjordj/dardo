@@ -75,6 +75,7 @@ impl RunHands {
             }),
             ax_only: line.ax_only.then_some(true),
             sends: line.sends.then_some(true),
+            own: line.own.then_some(true),
             image: line.picture.map(image),
             reach,
         }
@@ -352,6 +353,7 @@ mod tests {
                 picture: None,
                 ax_only: false,
                 sends: false,
+                own: false,
             };
             let done = self.hands.run(line);
             let result = json!({"cmd_id": name(id), "ok": true, "at": 4.0, "observed": observed});
@@ -385,6 +387,24 @@ mod tests {
             rows: vec![(3, button.into())],
         };
         line_in(text, &elements)
+    }
+
+    #[test]
+    fn the_app_hears_which_lines_were_checked_for_its_own_windows() {
+        let world = World::new("drive");
+        let cmd = line("click 40 60");
+        for own in [true, false] {
+            let line = Line {
+                id: 1,
+                cmd: &cmd,
+                frame: &world.frame,
+                picture: None,
+                ax_only: false,
+                sends: false,
+                own,
+            };
+            assert_eq!(world.hands.command(line).own, own.then_some(true));
+        }
     }
 
     #[tokio::test(start_paused = true)]
@@ -597,6 +617,7 @@ mod tests {
             picture: None,
             ax_only: false,
             sends: false,
+            own: false,
         };
         drop(world.hands.run(line));
         assert!(!focused());

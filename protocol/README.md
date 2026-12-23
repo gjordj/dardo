@@ -95,6 +95,14 @@ can read the field looks whether the text has left it, for 0.7 s at most, and
 answers `still_there` when it has not. Then nobody is told that it was sent, and
 the model looks at the screen.
 
+An app whose own windows are in the pictures says `io.github.manurueda.freefall`
+for the `app` of everything in them, and for `frontmost_bundle` while they have the
+keyboard. A line that changes something there waits for the user's yes, unless they
+asked for it in their own words: a page could tell the agent to turn a check off.
+What was checked for such a window says `own`. The app refuses any other line that
+would press or type something in one, with `stale_target`: the window came up after
+the check.
+
 A program in a terminal may keep what it is sent until it has time, as Claude Code
 does while it answers or compacts its conversation. An app that sees a line send
 what is in the box of such a program says `unread` in `observed`. The line has

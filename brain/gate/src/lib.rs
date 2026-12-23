@@ -14,7 +14,8 @@
 //!
 //! The user says what becomes of a question (`Asks`): it waits for a yes, or they
 //! are only told, and the line runs unless they say no. Money that they never
-//! spoke of waits for a yes either way, and so does what they said not to do.
+//! spoke of waits for a yes either way, and so does what they said not to do, and
+//! what changes something in Freefall itself (`own`).
 //! What they only dictated ("escribe llego tarde") is no question: a line that
 //! sends it is refused, and the model leaves it in its field (`dictated`).
 //!
@@ -37,6 +38,7 @@ mod harmless;
 mod keyboard;
 pub mod keys;
 mod linear;
+mod own;
 mod phrases;
 mod question;
 mod reading;

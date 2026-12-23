@@ -450,6 +450,24 @@ pub(crate) const OFFERS: &[(Effect, &str)] = &[
     (Effect::Closes, "cierro|salgo"),
 ];
 
+/// They want something in Freefall itself to be another way, or gone: "turn on
+/// Open at login in Freefall".
+pub(crate) const CHANGES: &[&str] = &[
+    "turn|switch|put|set|change|toggle|make|choose|select|pick|add|press|click|tap|hit|start|record",
+    "delete|remove|erase|clear|quit",
+    "cambi(?:a|ar|es?){it}|eli(?:ge|jas?){it}|elegir{it}|escog(?:e|er){it}|pon(?:er|gas?)?{it}|anad(?:e|ir|as?){it}",
+    "puls(?:a|ar|es?){it}|borr(?:a|ar|es?){it}|elimin(?:a|ar|es?){it}",
+];
+/// The same, and then it is on, or off.
+pub(crate) const TURNS_ON: &[&str] = &[
+    "(?:turn|switch|put|set)(?: [^ ]+)*? on|enable|activate|check|tick",
+    "activ(?:a|ar|es?){it}|enciend(?:e|as?){it}|encender{it}|mar(?:ca|car|que|ques){it}",
+];
+pub(crate) const TURNS_OFF: &[&str] = &[
+    "(?:turn|switch|put|set)(?: [^ ]+)*? off|disable|deactivate|uncheck|untick|stop",
+    "desactiv(?:a|ar|es?){it}|apag(?:a|ar|ues?){it}|desmar(?:ca|car|que|ques){it}|quit(?:a|ar|es?){it}",
+];
+
 /// It is money that goes out when money comes next: "send Marta 20 euros".
 pub(crate) const GIVES: &[&str] = &[
     "send(?:ing)?|giv(?:e|ing)|wire|lend|tip",
@@ -755,6 +773,11 @@ pub(crate) const ASKS_NO_MORE: &str =
 /// Before what somebody else is told.
 pub(crate) const SAYS: &str = "tell|text|remind|message|email|write|reply|answer|ask|warn|dile|diles|escribe|escribele|escribir|\
      responde|respondele|contesta|contestale|mandale|recuerdale|pidele|avisa";
+
+/// What comes right behind one of these is the name of a switch: "turn off ask me
+/// before it sends".
+pub(crate) const TURNS: &str = "turn (?:on|off)|switch (?:on|off)|enable|disable|check|uncheck|click|press|tap|\
+     (?:des)?activa(?:r)?|enciende|encender|apaga(?:r)?|pulsa(?:r)?";
 
 /// Before being asked: they do not want it.
 pub(crate) const NO_NEED: &str = "no|not|never|don't|dont|needn't|stop|quit|without|instead of|nunca|jamas|nada|ni|tampoco|sin|deja de|dejes de|\
