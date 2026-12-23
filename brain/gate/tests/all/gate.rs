@@ -1294,6 +1294,26 @@ async fn what_changes_freefall_waits_for_a_yes_unless_they_named_it() {
     }
 }
 
+/// The app does nothing in its own windows without that.
+#[tokio::test]
+async fn a_verdict_says_whether_it_is_about_a_window_of_freefall() {
+    let gate = desk().gate();
+    for app in [itself::BUNDLE, "com.apple.finder"] {
+        let there = Element {
+            app: app.into(),
+            ..element("AXTextField", "Search")
+        };
+        let landing = Landing {
+            targets: vec![there.into()],
+            ..Landing::default()
+        };
+        for text in ["click 5 5", "press space", "type \"invoice\""] {
+            let verdict = gate.assess(&line(text), None, "", &landing, true).await;
+            assert_eq!(verdict.own, app == itself::BUNDLE, "{text} in {app}");
+        }
+    }
+}
+
 #[tokio::test]
 async fn a_dry_run_says_what_would_ask_and_asks_nobody() {
     let mut desk = desk();

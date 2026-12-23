@@ -1177,6 +1177,9 @@ mod tests {
             ),
             ("change the text size in Freefall's settings", "Text size of answers"),
             ("turn off everything in Freefall's settings", "✕"),
+            // They have thought again.
+            ("turn off Live in Freefall\nwait", "Live"),
+            ("turn off Live in Freefall\ndon't do anything yet", "Live"),
             ("yes", "Live"),
             ("press return", "Live"),
         ] {

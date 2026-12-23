@@ -273,6 +273,9 @@ mod tests {
             (&[], "say \"send it\"", false),
             (&[], "tab \"Send it\"", false),
             (&[], "cancel any", false),
+            (&[], "open \"Notes\"", true),
+            (&[], "open \"Bluetooth settings\"", false),
+            (&[], "open \"Freefall history\"", false),
         ] {
             let held: Held = held.iter().collect();
             let mut rules = rules(MAC);

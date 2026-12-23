@@ -27,8 +27,8 @@ may run, and checks what came of it.
    So is whether a line waits for their yes (`Config::asked`): a short "sí" can be
    "Stick" for a model, and only then nobody would say that.
    The settings and the other windows of the app are in its pictures like those of
-   any app. The companion, its questions and its cards are not, and no line can
-   press anything in them.
+   any app. The companion and its questions are not, and no line can press anything
+   in them.
 2. "Next song", "turn it down a bit" and other words that say it all need no
    model, in English or Spanish: `instant` makes lines of them. "Go to Invoices"
    is one of them while something is called so.
