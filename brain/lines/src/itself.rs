@@ -18,16 +18,19 @@ pub enum Part {
     Settings,
     History,
     MyWords,
+    /// Those that the user says.
+    Shortcuts,
     /// Under its icon in the menu bar.
     Menu,
 }
 
 /// The word for each in English and in Spanish, in small letters without accents.
-const PARTS: [(&[&str], Part); 4] = [
+const PARTS: [(&[&str], Part); 5] = [
     (&SETTINGS, Part::Settings),
     (&["history", "historial"], Part::History),
     // "My" says whose they are.
     (&["words", "palabras"], Part::MyWords),
+    (&["shortcuts", "atajos"], Part::Shortcuts),
     (&["menu"], Part::Menu),
 ];
 
@@ -86,6 +89,14 @@ mod tests {
                 Part::MyWords,
             ),
             (
+                &[
+                    "Freefall shortcuts",
+                    "my shortcuts in Freefall",
+                    "los atajos de Freefall",
+                ],
+                Part::Shortcuts,
+            ),
+            (
                 &["Freefall menu", "the Freefall menu", "el menú de Freefall"],
                 Part::Menu,
             ),
@@ -105,6 +116,8 @@ mod tests {
             "Bluetooth settings",
             "history",
             "my words",
+            // An app of the Mac.
+            "Shortcuts",
             "menu",
             "Freefall Pro",
             "Freefall Pro settings",

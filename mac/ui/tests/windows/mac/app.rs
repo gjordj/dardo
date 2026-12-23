@@ -260,6 +260,7 @@ pub fn the_agent_opens_a_window_and_hears_its_number(mtm: MainThreadMarker) {
         (Part::Settings, Shown::Settings),
         (Part::History, Shown::History),
         (Part::MyWords, Shown::MyWords),
+        (Part::Shortcuts, Shown::Shortcuts),
         (Part::Menu, Shown::Box),
         // It is there already.
         (Part::Settings, Shown::Settings),

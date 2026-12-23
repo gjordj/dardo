@@ -1191,6 +1191,7 @@ mod tests {
             ("pulsa Delete all en el historial de Freefall", "Delete all"),
             ("desactívame Live en Freefall", "Live, Control twice"),
             ("remove Zalando from my words in Freefall", "Remove Zalando"),
+            ("remove agenda from my shortcuts in Freefall", "Remove “Agenda”"),
             ("turn off Live in Freefall\nand open the mail", "Live"),
             ("turn off Live in Freefall\nyes", "Live"),
         ] {

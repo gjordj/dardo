@@ -91,6 +91,7 @@ fn an_app_opens_by_its_name() {
             ),
             ("open \"historial de Freefall\"", &["Abre el historial de Freefall."]),
             ("open \"palabras de Freefall\"", &["Abre mis palabras de Freefall."]),
+            ("open \"atajos de Freefall\"", &["Abre los atajos de Freefall."]),
             ("open \"Freefall menu\"", &["Open the Freefall menu."]),
             // With the word for it, any name is one.
             (

@@ -156,7 +156,13 @@ pub fn everything_one_can_use_has_a_name_to_be_spoken(mtm: MainThreadMarker) {
 /// The agent takes the words of a dialog for what each of its buttons does.
 pub fn none_of_them_calls_itself_a_question(mtm: MainThreadMarker) {
     let windows = Windows::new(Rc::new(|_| {}), Rc::new(|| {}), mtm);
-    let all = [Window::Settings, Window::MyWords, Window::History, Window::FirstSteps];
+    let all = [
+        Window::Settings,
+        Window::MyWords,
+        Window::Shortcuts,
+        Window::History,
+        Window::FirstSteps,
+    ];
     let all = all.map(|window| &*windows.frame(window).window);
     let menu = windows.menu_box.open(None, Mac::default().display);
     for window in all.into_iter().chain([menu]) {
