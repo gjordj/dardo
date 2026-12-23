@@ -66,6 +66,7 @@ const TESTS: &[Test] = tests! {
         the_arrows_and_return_do_what_they_do_in_a_menu
         the_box_closes_with_esc_and_when_they_go_elsewhere
         the_click_that_closes_the_box_does_not_open_it_again
+        the_app_behind_gets_the_keyboard_after_the_last_of_ours
         the_menus_have_the_keys_that_one_expects_in_a_field
         a_window_shows_what_is_new_only_while_it_is_open
         the_settings_find_out_what_they_show

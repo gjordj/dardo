@@ -46,6 +46,9 @@ pub trait Host {
     fn front(&self, window: &NSWindow);
     /// It is there, behind what the user has in front.
     fn behind(&self, window: &NSWindow);
+    /// None of ours is open. If we still have the keyboard, the app whose window
+    /// the user sees now gets it.
+    fn leave(&self);
     /// The one that all of macOS knows it by, once it is there.
     fn number(&self, window: &NSWindow) -> Option<u32>;
     fn quit(&self);

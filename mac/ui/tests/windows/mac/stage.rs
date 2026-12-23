@@ -30,6 +30,8 @@ pub struct Mac {
     pub front: RefCell<Vec<Retained<NSWindow>>>,
     /// Those that opened behind it.
     pub behind: RefCell<Vec<Retained<NSWindow>>>,
+    /// How many times the app behind them got the keyboard.
+    pub left: Cell<u32>,
     /// The shortcuts that are ours, and whom to tell of them.
     pub ours: RefCell<Vec<(Key, Shortcut)>>,
     pub told: RefCell<Option<Told>>,
@@ -56,6 +58,7 @@ impl Default for Mac {
             },
             front: RefCell::default(),
             behind: RefCell::default(),
+            left: Cell::default(),
             ours: RefCell::default(),
             told: RefCell::default(),
             taken: vec![],
@@ -135,6 +138,10 @@ impl Host for Mac {
 
     fn behind(&self, window: &NSWindow) {
         self.behind.borrow_mut().push(window.into());
+    }
+
+    fn leave(&self) {
+        self.left.update(|left| left + 1);
     }
 
     /// In the order in which each came first, from 1.

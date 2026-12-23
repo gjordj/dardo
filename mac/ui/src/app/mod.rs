@@ -9,6 +9,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
 use freefall_app::{Shortcut, View, Wish};
+use freefall_system::spawn_on_main;
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2_app_kit::{NSMenu, NSWindow};
@@ -108,6 +109,14 @@ impl App {
     /// A window has closed.
     fn moved(&self) {
         self.follow(true);
+        let app = self.me.clone();
+        // In a moment: another one of ours may open in its place, or they went to
+        // another app and macOS has yet to say so.
+        spawn_on_main(self.mtm, async move {
+            if let Some(app) = app.upgrade().filter(|app| app.shown().is_empty()) {
+                app.host.leave();
+            }
+        });
     }
 
     /// Does what comes of it, and shows how things are then.

@@ -137,6 +137,26 @@ pub fn the_click_that_closes_the_box_does_not_open_it_again(mtm: MainThreadMarke
     assert_eq!(stage.app.shown(), []);
 }
 
+pub fn the_app_behind_gets_the_keyboard_after_the_last_of_ours(mtm: MainThreadMarker) {
+    let stage = Stage::new(samples::ready(), mtm);
+    let left = || {
+        stage.wait(0.05);
+        stage.mac.left.get()
+    };
+    stage.hot_key(Key::Open);
+    stage.press(SETTINGS);
+    assert_eq!(left(), 0, "the settings open as the box closes");
+    stage.press("Open my words");
+    stage.close();
+    assert_eq!(left(), 0, "the settings are still there");
+    stage.app.open_again();
+    stage.close();
+    assert_eq!(left(), 1);
+    stage.hot_key(Key::Open);
+    stage.hot_key(Key::Open);
+    assert_eq!(left(), 2, "the box, too");
+}
+
 pub fn the_menus_have_the_keys_that_one_expects_in_a_field(mtm: MainThreadMarker) {
     let stage = Stage::new(samples::ready(), mtm);
     let menus = stage.app.menu().itemArray();
