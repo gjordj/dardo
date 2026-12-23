@@ -234,8 +234,12 @@ pub(crate) fn buttons(scene: &Scene, now: Instant) -> String {
     }
 }
 
+/// "Press Send" is what it would do, and "Change it?" a question already.
 fn about(question: &Question) -> String {
-    format!("{NAME} wants to {}", inside(&question.about))
+    match question.about.ends_with('?') {
+        true => format!("{NAME}: {}", question.about),
+        false => format!("{NAME} wants to {}", inside(&question.about)),
+    }
 }
 
 /// As it is written inside of a sentence.
@@ -541,6 +545,14 @@ mod tests {
         assert_eq!(world.next(900), None, "nothing happens until they answer");
         world.stage.answered(true, world.at(1000));
         assert_eq!(world.said(1000), calmly("It is at four."));
+    }
+
+    #[test]
+    fn what_is_a_question_already_is_said_as_it_is() {
+        let mut world = World::new();
+        let asks = "“Agenda” means “abre Calendar”. Change it?";
+        world.stage.ask(asks, Duration::from_secs(60), world.at(0));
+        assert_eq!(world.said(0), at_once(&format!("Dardo: {asks}")));
     }
 
     #[test]
