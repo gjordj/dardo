@@ -11,9 +11,10 @@ use std::time::{Duration, Instant};
 use freefall_app::testing::{FakeMac, FakeSound, LEFT, home};
 use freefall_app::{Places, Ports, Rehearsal, Settings, View, Wish, first_view};
 use freefall_eyes::{Seen, Shot, Sight};
-use freefall_hands::{Input, Place, Takeover, To};
+use freefall_hands::{Input, Opening, Place, Takeover, To};
 use freefall_http::testing::{Answer, StubServer};
 use freefall_kernel::Job;
+use freefall_kernel::config::SpokenShortcut;
 use freefall_picture::Picture;
 use freefall_protocol::Mode;
 use freefall_protocol::brain::{End, Order, OrderLine};
@@ -429,6 +430,39 @@ async fn a_tab_comes_up_by_its_name_and_no_model_is_asked() {
         assert_eq!(tabs[1].done(), ["AXPress"], "{words}");
         assert_eq!(world.mac.sent.sent(), [], "no key and no mouse");
     }
+}
+
+/// The brain hears it, and the app has it in their settings from then on.
+#[tokio::test(flavor = "local")]
+async fn a_word_of_theirs_opens_what_they_said_and_no_model_is_asked() {
+    let settings = Settings {
+        only_app: None,
+        ..in_editor(Mode::Drive, MODEL)
+    };
+    let world = World::new(settings, "New note", []).await;
+    let (desk, workspace) = (world.mac.desk.clone(), &world.mac.workspace);
+    let chat = Place::App("/Applications/Chat.app".into());
+    workspace.knows("chat", chat.clone());
+    workspace.opens_in(CHAT, "Chat");
+    workspace.then(move || desk.open_app(CHAT, "Chat", "org.example.chat"));
+    world.ask("Cuando diga equipo, abre Chat.");
+    world.ends().await;
+    let view = world.until(|view| !view.settings.shortcuts.is_empty()).await;
+    let team = SpokenShortcut {
+        says: "equipo".into(),
+        means: "abre Chat".into(),
+    };
+    assert_eq!((&*view.settings.shortcuts, workspace.opened()), (&[team][..], vec![]));
+    world.ask("Equipo.");
+    let view = world.until(|view| view.orders.len() == 2).await;
+    let order = view.orders.iter().find(|order| order.said == "Equipo.").unwrap();
+    assert_eq!(
+        (order.ended, done(order)),
+        (End::Done, vec!["open \"Chat\""]),
+        "{order:?}"
+    );
+    assert_eq!(workspace.opened(), [(Opening::Place(chat), true)]);
+    assert!(world.model.requests().is_empty());
 }
 
 /// Everything stops, and then the button of the app says no.

@@ -139,6 +139,11 @@ Figma" goes to the app, or to the tab that has it.
   also say "learn Supabase". If it got one wrong, say so, and that one is gone.
   The names of your apps, and of the tabs and windows that are open, it knows by
   itself.
+- **Shortcuts** are words of your own for something longer. Say "when I say mail,
+  open Gmail", and from then on "mail" is enough. One can stand for all that you can
+  ask for, also for several things at once. In the settings you see them, change
+  them and take them away. "One", "two" and "three" go to that tab of the terminal
+  without your help, and you can turn that off there.
 - **A long request** gets a list at the top right of the screen: its parts, crossed
   off one by one. What you add while it works joins the list, and it is not done
   before all of it is. A part that needs your word waits for you.
@@ -323,7 +328,9 @@ There is a terminal program for [Windows](windows/README.md) and one for
 [Linux](linux/README.md), with the same brain and without voice. They act in the
 background, in one app that you name: on Windows with clicks, text and single
 keys, on Linux through what accessibility lists. They compile, and what they
-decide is tested, but **nobody has run them on a real desktop yet**.
+decide is tested, but **nobody has run them on a real desktop yet**. A shortcut
+that you tell them holds until the program ends. One that is to stay goes into
+`config.toml`, as `mail = "open Gmail"` under `[shortcuts]`.
 
 ## Development
 

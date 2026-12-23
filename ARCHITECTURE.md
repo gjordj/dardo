@@ -22,8 +22,9 @@ may run, and checks what came of it.
 
 1. The app sends what the user wrote, or their voice while they hold the key.
    `speech` makes text of it. The names in it are known by then: the user's own
-   words, their apps, and the tabs and windows that are open, which the app reads
-   in the moment they begin to talk. They are in memory only (`Config::open`).
+   words and shortcuts, their apps, and the tabs and windows that are open, which
+   the app reads in the moment they begin to talk. They are in memory only
+   (`Config::open`).
    So is whether a line waits for their yes (`Config::asked`): a short "sí" can be
    "Stick" for a model, and only then nobody would say that.
    The settings and the other windows of the app are in its pictures like those of
@@ -31,7 +32,10 @@ may run, and checks what came of it.
    in them.
 2. "Next song", "turn it down a bit" and other words that say it all need no
    model, in English or Spanish: `instant` makes lines of them. "Go to Invoices"
-   is one of them while something is called so.
+   is one of them while something is called so. Before that, a shortcut of the
+   user's own is what it stands for: they said "when I say mail, open Gmail", and
+   whoever reads "mail" from then on reads "open Gmail". Only the record keeps the
+   word that they said.
 3. In Live, and for what is asked in Drive, `live` lets Claude Code write the
    whole way at once, a line for each step: `open "Notes"`, `press cmd+n`,
    `type "Laura"`. What is not on the screen yet goes by its words, as in
@@ -87,7 +91,7 @@ A crate uses only those below it.
 | `live` | Claude Code, kept running, writes the whole way to what the user wants: in Live, and for one request |
 | `data` | The files of the user: notes about apps, logs, the record of what they asked for and what in it did not work, the tokens of today and what they would cost, their voice if they want it recorded |
 | `planner` | A task, from what the user asked to what happened |
-| `instant` | The phrases that need no model |
+| `instant` | The phrases that need no model, and the shortcuts that the user says for something longer |
 | `models` | Who thinks: Claude Code, Codex, services with a key, servers of the user |
 | `decide` | Who judges besides the words of the gate: a model or a service |
 | `speech` | From sound to words, on this computer or with a service |
