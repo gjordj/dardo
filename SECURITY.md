@@ -86,9 +86,9 @@ What counts, above all:
   that were understood: also a password that you say aloud, and what others say near
   you, so tell them. It is in `~/Library/Application Support/Freefall/voice`. Other
   people with an account on this Mac cannot open it, but every program that runs as
-  you can. Freefall sends nothing of it anywhere, and the menu says that it is on.
-  Each phrase goes after 7 days, and "Delete" takes all of them at once. A backup of
-  your Mac, such as Time Machine, can hold them for longer.
+  you can. Freefall sends nothing of it anywhere, and while it records you, its menu
+  says so. Each phrase goes after 7 days, and "Delete" takes all of them at once. A
+  backup of your Mac, such as Time Machine, can hold them for longer.
 - **The key of the author.** The app updates itself from the releases of this
   repository, and nothing of a newer version runs before macOS found it whole and
   signed by whoever signed the app that is there. That key is not on GitHub:

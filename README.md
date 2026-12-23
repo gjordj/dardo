@@ -114,28 +114,31 @@ down", "a bit further up", "next tab", "go to the budget tab", "type I'll be lat
 and send it", "take a screenshot". What is open already does not open again: "open
 Figma" goes to the app, or to the tab that has it.
 
-- **Live**, in the menu bar, is that listening. Press **Control twice** to mute it,
-  and twice again to unmute it. "Mute" and "deja de escuchar" mute it too. To say
-  one thing while it is muted, keep Control down the second time. While another app
-  uses the microphone, as on a call, it hears nothing and says so, and it listens
-  again by itself afterwards, or at once with Control twice. A MacBook with its lid
-  closed turns its own microphone off: then it needs a headset, and says so.
+- **Live** is that listening. A click on the arrow in the menu bar shows how it is,
+  with the switch that mutes it. **Control twice** does that from anywhere, and
+  twice again unmutes it; beside the switch you can pick other keys. "Mute" and
+  "deja de escuchar" mute it too. To say one thing while it is muted, keep Control
+  down the second time. While another app uses the microphone, as on a call, it
+  hears nothing and says so, and it listens again by itself afterwards, or at once
+  with Control twice. A MacBook with its lid closed turns its own microphone off:
+  then it needs a headset, and says so.
+- **What you asked for last** is under that, and what it does now comes first. A
+  click on one opens the **history** there: the last 200, by day, with what was done
+  for each, how long it took, and why, if it did not work. **Copy** gives you that
+  as text, for a report. It begins empty when the app starts, unless it may keep
+  what you ask.
+- **Work behind my windows**, below, lets you go on with your mouse and keyboard
+  meanwhile. Some apps ignore clicks while they are behind. Without it, it uses your
+  mouse and keyboard, and stops when you touch them. The two switches have nothing
+  to do with each other: you can have both.
 - **Its arrow** is lit while it hears you and gray while it does not, and a light
   runs through it while it thinks. The first time that you see each, it says beside
   it what that means.
-- **Background**, below it, is for working behind your windows while you go on with
-  your mouse and keyboard. Some apps ignore clicks while they are behind. Without
-  it, it uses your mouse and keyboard, and stops when you touch them. The two
-  switches have nothing to do with each other: you can have both.
 - **My words**, in the settings, are the names it should know: your products,
   people, places. It hears them better then, and writes them as you do. You can
   also say "learn Supabase". If it got one wrong, say so, and that one is gone.
   The names of your apps, and of the tabs and windows that are open, it knows by
   itself.
-- **History**, in the settings, has the last 200 things you asked for, by day: what
-  was done for each, how long it took, and why, if it did not work. **Copy** gives
-  you that as text, for a report. It begins empty when the app starts, unless it
-  may keep what you ask.
 - **A long request** gets a list at the top right of the screen: its parts, crossed
   off one by one. What you add while it works joins the list, and it is not done
   before all of it is. A part that needs your word waits for you.
@@ -164,7 +167,7 @@ Figma" goes to the app, or to the tab that has it.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/box-dark.png">
-    <img src="assets/box-light.png" alt="Its menu: Live and Background, each with what it does, the tokens of today, the settings with the version, and Quit" width="380">
+    <img src="assets/box-light.png" alt="Its menu: how it is, with the keys and the switch that mute it, what was asked for last, the switch to work behind the windows, the tokens of today, Settings and Quit" width="460">
   </picture>
 </p>
 
@@ -215,10 +218,10 @@ how you are signed in. Check that the terms of your plan allow it.
   page of GitHub that everybody can read once you send it. It says what was tried
   and what came of it, the app, its version and that of your macOS. What you asked
   for and what was typed is not in it, and names and addresses are left out.
-- The app keeps itself up to date. Every two minutes, and when you open its menu or
-  its settings, it asks GitHub for its latest release, with nothing about you or
-  your Mac in the question, and takes it only with the signature of the one you
-  have. `updates = false` in `~/.config/freefall/config.toml` turns that off.
+- The app keeps itself up to date. Every two minutes, and when you open its
+  settings, it asks GitHub for its latest release, with nothing about you or your
+  Mac in the question, and takes it only with the signature of the one you have.
+  `updates = false` in `~/.config/freefall/config.toml` turns that off.
 - Password fields are black in the pictures and never read. A field that its app
   does not call a password field cannot be known.
 - Settings and memory are files that only you can read, in
@@ -241,10 +244,10 @@ how you are signed in. Check that the terms of your plan allow it.
   is there to find out what the speech model misheard. While it is on, each phrase
   is kept in the folder `voice`, beside the diary: its sound with the second before
   it, the words that were understood, and the name of the microphone. Whoever talks
-  near you is in it, too. Nothing of it leaves your Mac, and the menu says that it is
-  on. Each phrase goes after 7 days, and its sound before that when all of them take
-  more than 1 GB. **Delete**, under the switch, and **Delete all** take them at once.
-  What a model hears by itself in Live, such as Gemini, is not recorded.
+  near you is in it, too. Nothing of it leaves your Mac, and while it records you,
+  its menu says so. Each phrase goes after 7 days, and its sound before that when all
+  of them take more than 1 GB. **Delete**, under the switch, and **Delete all** take
+  them at once. What a model hears by itself in Live, such as Gemini, is not recorded.
 
 ## Safety
 
