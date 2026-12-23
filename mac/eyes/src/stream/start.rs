@@ -1,10 +1,28 @@
 //! Whether a stream runs. macOS can leave everybody who starts one without an
 //! answer for minutes, and brings the pictures all the while.
 
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, SyncSender, TrySendError, sync_channel};
 use std::time::Duration;
 
 use crate::camera::Refused;
+
+/// The streams that the system has yet to answer for, or to stop after that.
+static UNANSWERED: AtomicUsize = AtomicUsize::new(0);
+
+/// Whether macOS has yet to answer for a recording. It refuses to stop one before,
+/// and goes on with it when the program that wanted it is gone.
+pub fn is_unanswered() -> bool {
+    UNANSWERED.load(Ordering::Acquire) > 0
+}
+
+pub(super) fn is_asked() {
+    UNANSWERED.fetch_add(1, Ordering::AcqRel);
+}
+
+pub(super) fn is_settled() {
+    UNANSWERED.fetch_sub(1, Ordering::AcqRel);
+}
 
 /// For whatever comes first: the answer of the system, or a picture.
 #[derive(Clone)]
@@ -56,6 +74,17 @@ mod tests {
         let (starts, wanted) = start();
         assert!(!starts.is_answered(Ok(())), "whoever wants it stops it");
         assert_eq!(wanted.wait(Duration::ZERO), Ok(()));
+    }
+
+    #[test]
+    fn a_program_can_wait_until_the_system_has_answered_for_all_of_them() {
+        assert!(!is_unanswered());
+        is_asked();
+        is_asked();
+        is_settled();
+        assert!(is_unanswered(), "one of two");
+        is_settled();
+        assert!(!is_unanswered());
     }
 
     #[test]

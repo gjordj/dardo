@@ -32,14 +32,15 @@ mod own_windows {
     use std::{fs, process, thread};
 
     use freefall_app::{Mac as _, Places, Running, View, Wish, first_view};
-    use freefall_eyes::{Scope as Whose, Seen, Shot, Sight, search, under};
+    use freefall_eyes::{Scope as Whose, Seen, Shot, Sight, is_unanswered, search, under};
     use freefall_hands::{Action, Hands, Layout, Order, Scope};
     use freefall_lines::Button;
     use freefall_lines::itself::BUNDLE;
     use freefall_protocol::Mode;
     use freefall_protocol::brain::{self, AxElement, By, End};
-    use freefall_system::{Desk, Mapping, OwnWindows, Point, Rect};
+    use freefall_system::{Desk, Mapping, OwnWindows, Point, Rect, ask_on_main};
     use objc2::MainThreadMarker;
+    use objc2_app_kit::NSApplication;
     use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
     use tokio::sync::watch;
     use tokio::time::sleep;
@@ -51,6 +52,8 @@ mod own_windows {
 
     /// Everything here takes less, also on a busy Mac.
     const PATIENCE: Duration = Duration::from_secs(8);
+    /// macOS can take minutes to say that a recording has started.
+    const ANSWERS_WITHIN: Duration = Duration::from_secs(300);
 
     pub fn try_all() {
         let main = MainThreadMarker::new().unwrap();
@@ -77,10 +80,29 @@ mod own_windows {
                 let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build();
                 runtime.unwrap().block_on(try_them(hands, own, note, wished, tell));
             };
+            // Whatever comes of it, the eyes are closed after that.
             let is_well = catch_unwind(AssertUnwindSafe(work)).is_ok();
+            wait_for_macos();
             process::exit(i32::from(!is_well));
         });
         freefall_ui::run(main, view, wishes, asked, || {});
+    }
+
+    /// It stops no recording that it has yet to answer for. Without this program
+    /// nobody would stop it later, and it goes on until the Mac starts again.
+    fn wait_for_macos() {
+        // Nobody works in the windows any more, and this can take minutes.
+        ask_on_main(PATIENCE, |main| NSApplication::sharedApplication(main).hide(None));
+        let start = Instant::now();
+        while is_unanswered() && start.elapsed() < ANSWERS_WITHIN {
+            thread::sleep(Duration::from_millis(100));
+        }
+        let ends = if is_unanswered() {
+            "goes on without us: macOS does not answer"
+        } else {
+            "has ended"
+        };
+        println!("{:>8.2?}  the recording {ends}", start.elapsed());
     }
 
     /// The last one is the first in the list.
