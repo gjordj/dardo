@@ -197,6 +197,8 @@ mod tests {
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::time::Duration;
 
+    use freefall_lines::itself;
+
     use super::*;
 
     #[test]
@@ -212,5 +214,16 @@ mod tests {
         assert!(!is_closed.load(Ordering::Relaxed), "somebody else may close some");
         drop(of_the_eyes);
         assert!(is_closed.load(Ordering::Relaxed));
+    }
+
+    /// The brain asks before it changes something in the app of this name.
+    #[test]
+    fn the_brain_and_the_package_have_one_name_for_freefall() {
+        let package = include_str!("../package/Info.plist");
+        let (_, id) = package.split_once("<key>CFBundleIdentifier</key>").unwrap();
+        assert!(
+            id.trim_start()
+                .starts_with(&format!("<string>{}</string>", itself::BUNDLE))
+        );
     }
 }

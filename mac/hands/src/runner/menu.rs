@@ -130,6 +130,7 @@ mod tests {
         let scope = Scope {
             mode: Mode::Drive,
             app: None,
+            own: false,
         };
         runner.menu_of(&Order::Act(click), &scope).is_some()
     }

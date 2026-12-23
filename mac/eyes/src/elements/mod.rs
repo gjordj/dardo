@@ -10,9 +10,10 @@ mod takes_text;
 mod under;
 mod walk;
 
-use std::thread;
 use std::time::Duration;
+use std::{process, thread};
 
+use freefall_lines::itself;
 use freefall_protocol::brain::{AxElement, AxFocus};
 use freefall_system::{App, Desk, Facts, Handle, Mapping, Rect};
 
@@ -56,13 +57,22 @@ pub struct Row {
 }
 
 /// The bundle id of an app. `None`: it has none, or one that no app would have.
+/// Freefall says its own also where it runs without a bundle: the brain asks before
+/// a line changes something there.
 pub fn bundle_of(desk: &dyn Desk, app: i32) -> Option<String> {
+    if is_ours(app) {
+        return Some(itself::BUNDLE.into());
+    }
     let is_it = |other: &App| other.pid == app;
     let found = desk
         .front()
         .filter(is_it)
         .or_else(|| desk.apps().into_iter().find(is_it));
     found?.bundle.filter(|bundle| bundle.chars().count() <= LONGEST_BUNDLE)
+}
+
+fn is_ours(app: i32) -> bool {
+    app == process::id() as i32
 }
 
 /// At most 150 elements of an app, numbered from 1.
@@ -73,7 +83,7 @@ pub fn table(desk: &dyn Desk, app: i32, picture: Mapping) -> Table {
     let (mut rows, cut) = walk(&desk.elements(app), picture, 3 * ROWS, budget);
     // What Return does in a field depends on the app.
     let bundle = bundle_of(desk, app);
-    for row in rows.iter_mut().filter(|row| row.facts.takes_text()) {
+    for row in rows.iter_mut().filter(|row| is_ours(app) || row.facts.takes_text()) {
         row.info.app = bundle.clone();
     }
     Table {
@@ -94,7 +104,7 @@ pub fn search(desk: &dyn Desk, scope: Scope, picture: Mapping) -> Vec<AxElement>
         Scope::App(app) => return of_app(app),
         Scope::Screen { front } => front,
     };
-    let own = std::process::id() as i32;
+    let own = process::id() as i32;
     let windows = desk.windows();
     // The others answer while the app in front does.
     thread::scope(|threads| {
@@ -243,6 +253,28 @@ mod tests {
         assert!(bundle_of(&desk, CENTER).is_some(), "behind it");
         assert_eq!(bundle_of(&desk, CHAT), None);
         assert_eq!(bundle_of(&desk, 99), None, "nobody");
+        let us = process::id() as i32;
+        assert_eq!(
+            bundle_of(&desk, us).as_deref(),
+            Some(itself::BUNDLE),
+            "without a bundle"
+        );
+    }
+
+    #[test]
+    fn everything_in_a_window_of_freefall_says_whose_it_is() {
+        let us = process::id() as i32;
+        let desk = FakeDesk::new();
+        let shown = [button("Delete all", 0.0, 0.0), text("Today", 40.0)];
+        for app_with in [us, EDITOR] {
+            desk.describe(app_with, app(&[window(&shown)]).of(app_with));
+            let apps = table(&desk, app_with, picture())
+                .rows
+                .into_iter()
+                .map(|row| row.info.app);
+            let whose = (app_with == us).then(|| itself::BUNDLE.to_string());
+            assert_eq!(apps.collect::<Vec<_>>(), [whose.clone(), whose]);
+        }
     }
 
     /// A search in this app alone.
@@ -661,7 +693,7 @@ mod tests {
 
     #[test]
     fn a_window_of_freefall_is_read_as_any_other_and_what_it_shows_over_the_screen_is_not() {
-        let us = std::process::id() as i32;
+        let us = process::id() as i32;
         let desk = desk();
         let ours = app(&[window(&[button("My words", 0.0, 0.0)]).placed(PANEL)]).of(us);
         desk.describe(us, ours.clone());

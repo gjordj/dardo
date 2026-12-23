@@ -111,6 +111,8 @@ pub struct AskedFor {
     by_a_program: bool,
     /// Their words name the key or the click, and nothing else runs.
     is_the_line: bool,
+    /// No model chose the lines: all of them are in their words.
+    is_direct: bool,
     /// They said it in this language, and are asked in it.
     tongue: Tongue,
 }
@@ -176,6 +178,7 @@ impl AskedFor {
             wants: Wants::all(),
             is_theirs: true,
             is_the_line: true,
+            is_direct: true,
             ..AskedFor::default()
         }
     }
@@ -253,7 +256,7 @@ impl AskedFor {
 
     /// Whether a line that changes this in Freefall itself is what they asked for.
     pub(crate) fn changes(&self, on: &Element) -> bool {
-        self.is_the_line || self.is_theirs && self.wants.changes(on)
+        self.is_direct || self.is_theirs && self.wants.changes(on)
     }
 
     /// They named this key or click themselves and see what it does. A Return can
@@ -1182,8 +1185,16 @@ mod tests {
         let mut asked = AskedFor::in_words("turn off Live in Freefall");
         asked.overhears("and delete all in Freefall's history");
         assert!(covers(&asked, "Live") && !covers(&asked, "Delete all"));
-        assert!(covers(&AskedFor::this_line(), "Live"), "the line is what they said");
-        for mut other in [AskedFor::this_message(), AskedFor::by_a_program(), AskedFor::default()] {
+        // "Write hello and send it", with the caret in a field of Freefall: no model
+        // had a part in that.
+        for theirs in [AskedFor::this_line(), AskedFor::this_message(), AskedFor::this_text()] {
+            assert!(covers(&theirs, "Live"));
+        }
+        for mut other in [
+            AskedFor::in_words("read this"),
+            AskedFor::by_a_program(),
+            AskedFor::default(),
+        ] {
             assert!(!covers(&other, "Live"));
             other.hears("turn off Live in Freefall");
             assert_eq!(covers(&other, "Live"), other.is_theirs);

@@ -170,7 +170,11 @@ fn code(done: Result<Done, Refusal>) -> Result<Done, &'static str> {
 }
 
 fn everywhere(mode: Mode) -> Scope {
-    Scope { mode, app: None }
+    Scope {
+        mode,
+        app: None,
+        own: false,
+    }
 }
 
 /// Notes, and nothing else.

@@ -886,6 +886,25 @@ async fn the_brain_hears_that_a_window_of_freefall_is_in_front() {
     assert_eq!((&*focus.title, focus.takes_text), ("Settings", Some(false)));
 }
 
+/// The brain asks the user before it changes something there.
+#[tokio::test(flavor = "local")]
+async fn a_line_acts_in_a_window_of_freefall_only_if_it_was_checked_for_it() {
+    let us = std::process::id() as i32;
+    let mut world = World::new(|_| {});
+    world.desk.open_app(us, "Freefall", "org.example.freefall");
+    world.desk.open_window(2, us, SCREEN);
+    world.seen().await;
+    world.lines(json!([
+        {"cmd_id": "c_1", "line": "click 10 10", "frame_seq": 1},
+        {"cmd_id": "c_2", "line": "click 10 10", "frame_seq": 1, "own": false},
+        {"cmd_id": "c_3", "line": "click 10 10", "frame_seq": 1, "own": true},
+    ]));
+    for error in [Some("stale_target"), Some("stale_target"), None] {
+        assert_eq!(world.result().await.error.as_deref(), error);
+    }
+    assert_eq!(world.sent.sent(), click(Point::new(21.0, 21.0)), "once");
+}
+
 /// The model chooses among the names that are there when nobody has that one.
 #[tokio::test(flavor = "local")]
 async fn the_brain_hears_whose_tab_it_went_to_and_which_there_are() {

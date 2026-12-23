@@ -137,6 +137,7 @@ mod ours {
                     name: "the window of the test".into(),
                     shared: desk.process(pid),
                 }),
+                own: false,
             };
             let mut runner = Runner::new(
                 desk.clone(),

@@ -11,9 +11,9 @@ use crate::fields::{is_plain_line, takes_text};
 use crate::keys::{Held, is_safe, makes_chords};
 use crate::verdict::Verdict;
 
-/// A click on one of these shows a task of the history, or it is on the window
-/// where nothing is.
-const SHOWS: &[&str] = &["AXCell", "AXRow", "AXTable", "AXWindow"];
+/// A click on one of these shows a task of the history or a menu, or it is on the
+/// window where nothing is.
+const SHOWS: &[&str] = &["AXCell", "AXMenuBarItem", "AXRow", "AXTable", "AXWindow"];
 
 /// To look at something and to write in a field is free. All else is for what
 /// they asked for in their own words, or it waits for their yes: a page can tell
@@ -106,6 +106,7 @@ mod tests {
                 &["press return", "press space", "press delete"],
             ),
             (ground, &["click 5 5", "drag 1 1 5 5", "press down"], &["press space"]),
+            (("AXMenuBarItem", ""), &["click 5 5"], &["press space"]),
             (
                 switch,
                 &[

@@ -211,6 +211,7 @@ mod tests {
     const DRIVE: Scope = Scope {
         mode: Mode::Drive,
         app: None,
+        own: false,
     };
 
     fn hands() -> (Hands, FakePoster) {
@@ -301,6 +302,7 @@ mod tests {
         let behind = Scope {
             mode: Mode::Background,
             app: None,
+            own: false,
         };
         let there = Order::Act(Action::Move(Point::new(5.0, 5.0)));
         hands.run(there, behind.clone()).await.unwrap();

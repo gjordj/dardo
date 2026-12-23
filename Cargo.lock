@@ -786,6 +786,7 @@ version = "0.0.0"
 dependencies = [
  "block2",
  "dispatch2",
+ "freefall-lines",
  "freefall-picture",
  "freefall-protocol",
  "freefall-system",

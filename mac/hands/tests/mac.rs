@@ -94,6 +94,7 @@ mod hands {
             Scope {
                 mode: Mode::Background,
                 app: Some(app),
+                own: false,
             }
         }
 

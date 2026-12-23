@@ -137,6 +137,7 @@ impl Worker {
         Scope {
             mode,
             app: self.plan.only_app.as_ref().map(only),
+            own: false,
         }
     }
 
@@ -167,7 +168,10 @@ impl Worker {
                 let types = wanted.line.typed().is_some();
                 let hides = || types && self.screen.hides_typing();
                 let hid = hides();
-                let scope = self.scope(wanted.mode);
+                let scope = Scope {
+                    own: wanted.own,
+                    ..self.scope(wanted.mode)
+                };
                 let done = match wanted.sends {
                     true => self.hands.run_to_send(order, scope).await?,
                     false => self.hands.run(order, scope).await?,

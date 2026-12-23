@@ -148,6 +148,7 @@ impl Work<'_> {
 
 #[cfg(test)]
 mod tests {
+    use freefall_lines::itself;
     use freefall_system::testing::{FakeDesk, FakeElement};
     use freefall_system::{Attribute, Point, Rect, Unanswered};
 
@@ -345,6 +346,20 @@ mod tests {
             Some(Some(true)),
             "it opened over ours"
         );
+    }
+
+    /// The brain knows it by this name, and the user is asked before it changes
+    /// something there.
+    #[test]
+    fn what_has_the_keys_in_freefall_is_said_to_be_of_it() {
+        let us = process::id() as i32;
+        let desk = desk();
+        desk.open_app(us, "Freefall", "org.example.freefall");
+        let switch = Attribute::Element(FakeElement::new("AXCheckBox"));
+        let root = FakeElement::new("AXApplication").of(us);
+        desk.describe(us, root.with("AXFocusedUIElement", switch));
+        let (bundle, _) = typing(desk, &anywhere(Mode::Drive)).unwrap();
+        assert_eq!(bundle, itself::BUNDLE);
     }
 
     #[test]

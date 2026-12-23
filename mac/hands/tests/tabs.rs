@@ -64,6 +64,7 @@ mod ours {
         let scope = Scope {
             mode: Mode::Background,
             app: Some(app),
+            own: false,
         };
         let mut runner = Runner::new(
             desk.clone(),

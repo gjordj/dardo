@@ -227,6 +227,7 @@ mod scroll {
             let scope = Scope {
                 mode: Mode::Background,
                 app: Some(app),
+                own: false,
             };
             self.runner.run(&order, &scope, &Brake::default().ticket())
         }

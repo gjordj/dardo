@@ -75,6 +75,8 @@ pub struct Scope {
     pub mode: Mode,
     /// The only app to act in: the agent sees nothing else. `None`: any.
     pub app: Option<Target>,
+    /// Also in a window of Freefall itself: the brain has checked the line for one.
+    pub own: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]

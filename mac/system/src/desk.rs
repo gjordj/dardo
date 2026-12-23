@@ -11,6 +11,8 @@ use crate::process::Process;
 /// `kCGMainMenuWindowLevel` and `kCGStatusWindowLevel`.
 pub(crate) const MENU_BAR: i64 = 24;
 const ICON: i64 = 25;
+/// `NSFloatingWindowLevel`, where the box under the icon of Freefall is.
+const BOX: i64 = 3;
 pub(crate) const WINDOW_SERVER: &str = "Window Server";
 /// The lowest layer of what Freefall shows over the whole screen: what was drawn,
 /// an answer, the companion.
@@ -75,6 +77,18 @@ impl Window {
     /// agent drew, a question. No window to work in.
     pub fn is_overlay(&self) -> bool {
         self.pid == process::id() as i32 && self.layer >= OVERLAY
+    }
+
+    /// One of Freefall's own to work in like in those of any app: its settings, the
+    /// box under its icon, a menu in one of them.
+    pub fn is_ours(&self) -> bool {
+        self.pid == process::id() as i32 && self.layer < OVERLAY
+    }
+
+    /// The box under the icon of Freefall. It closes as soon as it has lost the
+    /// keys.
+    pub fn is_our_box(&self) -> bool {
+        self.is_ours() && self.layer == BOX
     }
 
     /// One that somebody sees and can work in. Many apps keep others of a
@@ -190,7 +204,6 @@ mod tests {
 
     #[test]
     fn a_window_of_freefall_takes_its_clicks_and_what_it_shows_over_the_screen_does_not() {
-        const FLOATS: i64 = 3;
         const A_MENU: i64 = 101;
         let us = process::id() as i32;
         let desk = FakeDesk::new();
@@ -209,12 +222,16 @@ mod tests {
             desk.show(window);
             (&desk as &dyn Desk).app_at(Point::new(150.0, 150.0))
         };
-        for layer in [0, FLOATS, A_MENU, OVERLAY - 1] {
+        for layer in [0, BOX, A_MENU, OVERLAY - 1] {
             assert_eq!(clicked(of(us, layer)), Some(us), "layer {layer}");
+            assert!(of(us, layer).is_ours() && !of(20, layer).is_ours());
+            assert_eq!(of(us, layer).is_our_box(), layer == BOX);
+            assert!(!of(20, layer).is_our_box());
         }
         for layer in [OVERLAY, OVERLAY + 4] {
             assert_eq!(clicked(of(us, layer)), Some(10), "layer {layer}");
             assert_eq!(clicked(of(20, layer)), Some(20), "the one of another app");
+            assert!(!of(us, layer).is_ours());
         }
     }
 

@@ -181,6 +181,9 @@ Safe:
   A no counts however badly it was heard.
 - Only what the user said or wrote counts as asked for: never the words of a
   page, of a model or of another program.
+- Nobody else turns its checks off: what changes something in a window of the app
+  itself waits for their yes, unless they named it. The hands refuse a line there
+  that the gate has not checked for it.
 - Esc twice stops everything, and whatever the agent held is let go.
 - "Cancel" stops everything, too, and then a line of its own says no to what the
   app in front asks. No model is told of that line. It posts an Escape only where

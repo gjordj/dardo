@@ -11,7 +11,7 @@ use super::send::only_keys;
 use super::{Runner, no_app};
 use crate::brake::Ticket;
 use crate::field::{self, Selection};
-use crate::order::{Action, Done, Refusal, Scope, Target};
+use crate::order::{Action, Done, Refusal, Scope};
 use crate::plan::{Route, To};
 use crate::{aim, chords, find};
 
@@ -38,8 +38,9 @@ impl Runner {
         ticket: &Ticket,
     ) -> Result<Done, Refusal> {
         let app = scope.app.as_ref();
-        if scope.mode == Mode::Background && !is_for_the_mac(action) {
-            return self.act_behind(action, app, selection, ticket);
+        let is_for_the_mac = is_for_the_mac(action);
+        if scope.mode == Mode::Background && !is_for_the_mac {
+            return self.act_behind(action, scope, selection, ticket);
         }
         let there = app.and_then(|app| self.process_of(app)).map(|app| app.pid);
         let fitted = match scope.mode {
@@ -50,7 +51,12 @@ impl Runner {
         chords::check(&events, &self.held, app.is_some())?;
         match app {
             _ if scope.mode == Mode::DryRun => self.send(&events, Route::all(To::Nowhere), None, ticket),
-            None => self.send(&events, Route::all(To::System), None, ticket),
+            None => {
+                if !is_for_the_mac {
+                    self.check_ours(action, scope, None)?;
+                }
+                self.send(&events, Route::all(To::System), None, ticket)
+            }
             Some(app) => {
                 let process = self.process_of(app).ok_or_else(no_app)?;
                 aim::check(&*self.desk, &app.name, process.pid, &aim::presses(&events))?;
@@ -74,10 +80,11 @@ impl Runner {
     fn act_behind(
         &mut self,
         action: &Action,
-        app: Option<&Target>,
+        scope: &Scope,
         selection: Option<Selection>,
         ticket: &Ticket,
     ) -> Result<Done, Refusal> {
+        let app = scope.app.as_ref();
         // With one app only, the picture shows nothing else.
         if app.is_none()
             && let Some(answer) = self.answer_for(action)
@@ -85,6 +92,7 @@ impl Runner {
             return self.act_on(answer, action, ticket);
         }
         let process = self.app_behind(app, action.place()).ok_or_else(no_app)?;
+        self.check_ours(action, scope, Some(process))?;
         self.app = Some(process);
         if let Action::Type(text) = action {
             return self.type_behind(text, process, selection, ticket);

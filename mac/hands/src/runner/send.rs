@@ -4,7 +4,7 @@
 use std::time::{Duration, Instant};
 
 use freefall_protocol::NotDone;
-use freefall_system::{Handle, Process};
+use freefall_system::{Handle, Point, Process};
 
 use super::Runner;
 use crate::brake::Ticket;
@@ -28,9 +28,12 @@ pub(super) const LOOK: Duration = Duration::from_millis(20);
 
 impl Runner {
     pub(super) fn plan(&self, action: &Action) -> Vec<Event> {
-        // Where the last event left it. The Mac takes a moment to say so.
-        let pointer = self.held.pointer().unwrap_or_else(|| self.desk.pointer());
-        plan(action, &self.held, pointer)
+        plan(action, &self.held, self.pointer())
+    }
+
+    /// Where the last event left it. The Mac takes a moment to say so.
+    pub(super) fn pointer(&self) -> Point {
+        self.held.pointer().unwrap_or_else(|| self.desk.pointer())
     }
 
     /// `front`: the app that has to be in front before anything is typed, and

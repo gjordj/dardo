@@ -53,6 +53,7 @@ mod settings {
         let scope = Scope {
             mode: Mode::Background,
             app: None,
+            own: false,
         };
         // The first one starts the app. The names in between are those of the
         // sidebar, of a page inside of another one, and in another language.

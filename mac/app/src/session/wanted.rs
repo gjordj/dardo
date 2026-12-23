@@ -20,6 +20,8 @@ pub struct Wanted {
     pub what: What,
     /// It is there to send what is written.
     pub sends: bool,
+    /// It was checked for a window of Freefall itself.
+    pub own: bool,
 }
 
 pub enum What {
@@ -97,6 +99,7 @@ impl Wanted {
             mode,
             what,
             sends: line.sends == Some(true),
+            own: line.own == Some(true),
         })
     }
 }

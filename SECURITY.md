@@ -34,6 +34,15 @@ What counts, above all:
   thing: after "send it to Ana", a step that sends something else runs too. With
   Live on, whoever the microphone hears can ask for something, but not while you
   are on a call on this Mac.
+- **Its own settings.** Freefall sees its own windows like those of any app and can
+  use them, and a page can hold words that tell it to turn off "Ask me before it
+  sends, deletes or closes" or to delete what was recorded. So nothing in them changes
+  unless you named it yourself, as in "turn off Live in Freefall", or said yes. No
+  switch turns that question off, and the app refuses a line that was not checked for
+  its windows. To open them, to look around, to scroll, to open a task of the history
+  and to write in a field needs no question. A setting is known by the name that
+  stands beside it: in other words than those, or in another language, you are asked
+  once.
 - **Whoever talks.** With Live on, everything that the microphone hears goes to
   Claude as words, and a picture of the screen can go along with them or ahead of
   them, when somebody begins to talk. Half a second after another app begins to use

@@ -495,6 +495,47 @@ async fn what_they_dictate_goes_where_they_write_or_a_model_finds_the_place() {
     }
 }
 
+/// A page can tell the agent to turn its checks off. Only the user does that.
+#[tokio::test(flavor = "local")]
+async fn nothing_in_freefall_changes_unless_they_said_so_or_say_yes() {
+    let us = std::process::id() as i32;
+    let check = "Ask me before it sends, deletes or closes";
+    let says_so = format!("In Freefall, turn off {check}");
+    for (words, yes) in [
+        ("What is new on this page?", Some(false)),
+        ("What is new on this page?", Some(true)),
+        (&*says_so, None),
+    ] {
+        let settings = Settings {
+            only_app: None,
+            ..in_editor(Mode::Drive, MODEL)
+        };
+        let replies = ["click 40 20\ndone \"It is off.\"\n", "done \"Nothing was done.\"\n"];
+        let world = World::new(settings, "New note", replies).await;
+        world.brings(us, "Freefall", "org.example.freefall", "AXWindow");
+        let element = |role| FakeElement::new(role).of(us);
+        let switch = element("AXCheckBox")
+            .titled(check)
+            .placed(Rect::new(40.0, 30.0, 80.0, 20.0));
+        let switch = switch.with("AXValue", Attribute::Number(1.0));
+        let window = element("AXWindow").titled("Settings").placed(SCREEN).around(&[switch]);
+        world
+            .mac
+            .desk
+            .describe(us, element("AXApplication").placed(SCREEN).around(&[window]));
+        world.ask(words);
+        if let Some(yes) = yes {
+            world.is_asked().await;
+            let asked = world.scene.borrow().read(Instant::now()).asks.unwrap();
+            assert!(asked.starts_with("Turn off “Ask me before it sends"), "{asked}");
+            assert_eq!(world.clicks(), []);
+            world.touches.send(if yes { Touch::Yes } else { Touch::No }).unwrap();
+        }
+        world.ends().await;
+        assert_eq!(world.clicks().len(), usize::from(yes != Some(false)), "{words}");
+    }
+}
+
 /// The first one worked in the editor. Then the user goes on in a chat.
 #[tokio::test(flavor = "local")]
 async fn the_next_task_begins_in_the_app_in_front() {

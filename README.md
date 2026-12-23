@@ -147,7 +147,8 @@ and send it", "take a screenshot".
   and what you say meanwhile is added.
 - **Its own windows** open by their names, like an app: "open Freefall's settings",
   "abre el historial de Freefall", "open my words in Freefall", "open the Freefall
-  menu".
+  menu". It sees them, and changes a setting when you name it: "turn off Live in
+  Freefall".
 - "**Stop**", or **Esc twice**, stops everything. When nothing runs and you are
   talking, as on a phone call, Esc twice mutes the microphone, and Esc twice again
   unmutes it.
@@ -245,9 +246,10 @@ how you are signed in. Check that the terms of your plan allow it.
   press Esc or say anything but "yes", and it does not happen. After "wait, save it
   first" it saves first. The time stands still while you talk. **Seconds to cancel**
   in the settings gives you from 1 to 10.
-- Only four things wait for your yes: money you never spoke of, what you said not
-  to do, what another program asks for, and a text that hides a command. While
-  the screen is locked, nothing goes by itself.
+- Only five things wait for your yes: money you never spoke of, what you said not
+  to do, what another program asks for, a text that hides a command, and a change
+  in Freefall itself that you did not name. While the screen is locked, nothing
+  goes by itself.
 - If you want to be asked instead, say "ask me first", or turn on **Ask me before
   it sends, deletes or closes** in the settings. If you want neither, turn off
   **Count down before it sends, deletes or closes**: then it does it at once, and
