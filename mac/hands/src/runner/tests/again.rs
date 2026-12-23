@@ -428,7 +428,7 @@ fn the_tab_that_came_up_for_a_link_is_the_one_for_it_the_next_time() {
 #[test]
 fn who_opens_a_link_twice_at_once_gets_one_tab() {
     let (mut world, web) = browsing();
-    web.inside().slow = 40;
+    web.inside().slow = 30;
     let twice = [(); 2].map(|()| world.open(MAIL, &drive()).unwrap().was_open);
     assert_eq!((twice, world.links()), ([false, true], vec![MAIL.to_owned()]));
     assert_eq!(web.pressed(), [0, 0, 0]);

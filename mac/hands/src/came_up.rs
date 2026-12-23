@@ -13,7 +13,8 @@ use crate::tabs::{AppWindow, Tab, shown_by, tabs_in};
 /// How long a browser may take to show the tab of a link.
 const COMES_WITHIN: Duration = Duration::from_secs(5);
 
-const LOOK: Duration = Duration::from_millis(50);
+/// Seldom: each look asks the browser some fifty questions.
+const LOOK: Duration = Duration::from_millis(100);
 
 /// For so long a tab is the one that came up just now.
 const NEW: Duration = Duration::from_secs(120);
