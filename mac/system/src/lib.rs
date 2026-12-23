@@ -19,7 +19,7 @@ mod reopen;
 pub mod testing;
 mod under;
 
-pub use desk::{App, Desk, OVERLAY, Window};
+pub use desk::{App, Desk, MENU_BOX, OVERLAY, Window};
 pub use element::{Answer, Attribute, Element, Facts, Handle, Unanswered};
 pub use event::{EVENT_TAG, address};
 pub use internet::Internet;

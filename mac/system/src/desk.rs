@@ -11,8 +11,8 @@ use crate::process::Process;
 /// `kCGMainMenuWindowLevel` and `kCGStatusWindowLevel`.
 pub(crate) const MENU_BAR: i64 = 24;
 const ICON: i64 = 25;
-/// `NSFloatingWindowLevel`, where the box under the icon of Freefall is.
-const BOX: i64 = 3;
+/// Where the box under the icon of Freefall is: over the windows of all apps.
+pub const MENU_BOX: i64 = 3;
 pub(crate) const WINDOW_SERVER: &str = "Window Server";
 /// The lowest layer of what Freefall shows over the whole screen: what was drawn,
 /// an answer, the companion.
@@ -88,7 +88,7 @@ impl Window {
     /// The box under the icon of Freefall. It closes as soon as it has lost the
     /// keys.
     pub fn is_our_box(&self) -> bool {
-        self.is_ours() && self.layer == BOX
+        self.is_ours() && self.layer == MENU_BOX
     }
 
     /// One that somebody sees and can work in. Many apps keep others of a
@@ -222,10 +222,10 @@ mod tests {
             desk.show(window);
             (&desk as &dyn Desk).app_at(Point::new(150.0, 150.0))
         };
-        for layer in [0, BOX, A_MENU, OVERLAY - 1] {
+        for layer in [0, MENU_BOX, A_MENU, OVERLAY - 1] {
             assert_eq!(clicked(of(us, layer)), Some(us), "layer {layer}");
             assert!(of(us, layer).is_ours() && !of(20, layer).is_ours());
-            assert_eq!(of(us, layer).is_our_box(), layer == BOX);
+            assert_eq!(of(us, layer).is_our_box(), layer == MENU_BOX);
             assert!(!of(20, layer).is_our_box());
         }
         for layer in [OVERLAY, OVERLAY + 4] {
