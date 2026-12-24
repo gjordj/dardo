@@ -13,7 +13,7 @@ use dardo_kernel::online::Online;
 use dardo_kernel::phrases::Phrases;
 use dardo_kernel::speech::Samples;
 use dardo_kernel::{Conversation, Job, ModelError, Recognizer, SpeechError};
-use dardo_speech::{is_cancel, is_murmur, is_mute, is_stop, may_be_for_dardo};
+use dardo_speech::{ends_with_para_dardo, is_cancel, is_murmur, is_mute, is_stop};
 use dardo_text::tongue::Tongue;
 use tokio::sync::SetOnce;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
@@ -412,7 +412,7 @@ impl Talk {
             self.mind.tools.serves_the_user(true);
             self.mind.tongue.hears(words);
             history.hears(words, self.mind.tongue);
-            if may_be_for_dardo(said) {
+            if ends_with_para_dardo(said) {
                 history.note(FOR_WHOM);
             }
             if let Some((said, means)) = self.user.shortcut() {
