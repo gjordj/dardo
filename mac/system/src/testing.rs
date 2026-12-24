@@ -226,6 +226,11 @@ impl FakeElement {
         state.actions.clear();
     }
 
+    /// What it was in does not have it any more.
+    pub fn leave(&self) {
+        self.state().attributes.remove("AXParent");
+    }
+
     fn think(&self) {
         let meanwhile = self.state().meanwhile.clone();
         if let Some(happens) = meanwhile {
