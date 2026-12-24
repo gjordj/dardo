@@ -21,12 +21,10 @@ may run, and checks what came of it.
 ## What happens with a request
 
 1. The app sends what the user wrote, or their voice while they hold the key.
-   `speech` makes text of it. The names in it are known by then: the user's own
-   words and shortcuts, their apps, and the tabs and windows that are open, which
-   the app reads in the moment they begin to talk. They are in memory only
-   (`Config::open`).
-   So is whether a line waits for their yes (`Config::asked`): a short "sí" can be
-   "Stick" for a model, and only then nobody would say that.
+   `speech` makes text of it. By then it knows the user's own words and shortcuts,
+   and [the names](#the-names-of-tabs-windows-and-apps) of what they have. It
+   knows, too, whether a line waits for their yes (`Config::asked`): a short "sí"
+   can be "Stick" for a model, and only then nobody would say that.
    The settings and the other windows of the app are in its pictures like those of
    any app. The companion and its questions are not, and no line can press anything
    in them.
@@ -41,10 +39,9 @@ may run, and checks what came of it.
    `type "Laura"`. What is not on the screen yet goes by its words, as in
    `click @"New note"`, and is looked for once the screen stands still. What was
    in the picture is taken for it only when it is called so: in a menu that did
-   not open, "Edit" is no chat with that word in it. Claude sees the screen again
-   only where the next step depends on it. The app or the tab that the request
-   begins with ("open Notes and ...", "go to Invoices and ...") comes up while
-   Claude reads the rest.
+   not open, "Edit" is no chat with that word in it. The app or the tab that the
+   request begins with ("open Notes and ...", "go to Invoices and ...") comes up
+   while Claude reads the rest.
    A pause does not end a request. Until something came of it, what the user says
    next is a part of it: Claude is asked again, with all the words as one request.
    A longer one has a list of its parts, which is open until all of them are
@@ -52,8 +49,6 @@ may run, and checks what came of it.
    shows that it waits. Nothing is done while a part is left: Claude hears which,
    once, and goes on or asks the user. A line that waits for their yes goes on
    waiting when the word that was heard is no answer.
-   After an order that was about a screen that kept still, Claude gets the next
-   picture when the user begins to talk, and the words alone when they are there.
    Without internet it is asked once that is back, with all they said until then.
    A reply that does not begin within two seconds is asked for once more, and after
    six seconds the user reads that Claude is slow: what needs no thinking does not
@@ -85,6 +80,110 @@ may run, and checks what came of it.
    If it has said so already, it goes on, once. A background job looks for it, too,
    when its judge has said yes. Nobody waits for that. What Claude has seen, or what
    the user wanted to come up, is no news.
+
+## A spoken order, and where its time goes
+
+Counted from the last sound of what the user says:
+
+| After | |
+|---:|---|
+| 60 ms | The speech model gets what they said, and needs 58 ms for it (`pause.rs` in `brain/speech`) |
+| 120 ms | The words are there and are shown, and Claude is asked (`ears.rs` in `brain/live`) |
+| 200 ms | An order runs that needs no model and does no harm if they go on: "scroll down", "louder", "open Notes" (`SOON` in `live.rs`) |
+| 500 ms | They have finished (`vad.rs`). Any other order without a model runs, and from now on the lines of Claude |
+| 900 ms | Claude's first line: it takes 0.75 s to know what to do |
+
+What the program does itself is small beside that: a line is checked in a
+microsecond and a click takes 2 ms. After it the next line waits for the app: a
+second at most until something changes, and then until nothing has for 150 ms, or
+400 ms at most (`eyes.rs`). The first line runs while Claude still writes the
+others. All numbers are in [BENCHMARKS.md](BENCHMARKS.md).
+
+- Claude is asked before anybody knows whether the user has finished. Nothing that
+  it writes is done or shown until then. When they go on, it is thrown away.
+- "Open the" is no end: such words wait 2 s instead of 500 ms. After 20 s in one
+  go, what was said until then counts.
+- The brain knows only by the sound that time goes by. When none comes any more,
+  because the microphone is gone or muted, the app sends silence, and what they
+  said has an end.
+- Muted, or while another app has the microphone, nobody hears them, and what they
+  asked for goes on (`yielding.rs` in `mac/app`).
+
+## Who goes first
+
+When the user says several things, or something happens meanwhile, `live.rs` in
+`brain/live` decides:
+
+- "Stop" and "cancel" end everything, also the jobs beside the conversation.
+- A line that waits takes a yes or a no, if it was there when they began to say it.
+  A lone word that is neither leaves a question waiting, and stops a countdown.
+  More than that is a new request, and the line does not run.
+- Until something came of a request, what they say is a part of it. A "yes" in that
+  approves nothing: nobody has asked them yet.
+- After that it goes into the same conversation. What ran stays done, the rest of
+  the answer is dropped, and Claude hears of both. After a mere noise Claude says
+  whether it goes on.
+- An order that needs no model runs by itself only while nothing else is open.
+- What came of a job is told when nobody talks.
+
+One task acts at a time, whoever asked for it (`floor.rs` in `brain/server`), and
+one agent on the whole computer (`acting.rs` in `brain/gate`). An app that leaves
+its session ends all of that, also in the middle.
+
+## The names of tabs, windows and apps
+
+A speech model writes the words that it knows, and "in voices" for a tab called
+Invoices. So it gets the names:
+
+- The apps on the computer when a session begins (`Config::apps`), and what is open
+  each time the user begins to talk (`App::looks` in `mac/app`, `Config::open`).
+  All apps are asked at once, and none is waited for longer than 600 ms
+  (`open_now.rs` in `mac/hands`).
+- Whom they write to is in such a name. So it is in memory only, no model that
+  thinks gets the list, and with one app chosen there is none.
+- `titles.rs` in `brain/speech` takes the 40 that were used last, and of each the
+  parts that people say: three words at most, and four letters at least.
+- In the engine a name takes the place of what sounds like it (`own_words.rs`), and
+  an order the place of a text of a word or two (`instead.rs`). What is expected is
+  also heard where nobody said it, so a change there needs the recordings of
+  [BENCHMARKS.md](BENCHMARKS.md).
+
+Which app or tab they mean is another question, and `called.rs` in `brain/lines`
+answers it for the instant orders and for the hands: by whole words, and with one
+wrong letter in a name of six or more.
+
+## When a picture of the screen is taken
+
+macOS brings one with each change of the screen. `pace.rs` in `mac/eyes` says which
+are worth a look: four a second, and every one in the 1.5 s after the hands did
+something. One that comes too early waits until it counts. Nobody asks macOS for
+another one: it draws the screen for that, which is a change, and so on without an
+end. When nothing changes, the last one goes out again each second. None goes out
+while a password could be in it (`hold.rs`).
+
+The brain keeps the newest ones, and Claude gets one
+
+- with the words, if they may be about the screen (`needs_screen` in `request.rs`).
+  If it needs one all the same, it writes `LOOK`;
+- where its next step depends on what came of the last one, once the screen stands
+  still;
+- when the user begins to talk, after an order about a screen that kept still: then
+  only the words are missing;
+- and never one that it has already.
+
+## The history, What's new and the reports
+
+- **History.** The brain tells which order begins and how it ended.
+  `mac/app/src/orders.rs` keeps the last 200 while the app runs. On the disk there
+  are some only if the user wants a record: 14 days of them, in `record.jsonl`
+  (`brain/data`).
+- **What's new** is a card with things to try (`app/whats_new.rs` in `mac/app`). A
+  new one goes to the end of `ALL`, and the first of them is then counted in
+  `OLDER`: the settings know only how many somebody has seen. It waits until
+  nothing goes on and they make a pause, and ticks what they try (`Did`).
+- **"Report this"** makes an issue for GitHub of the last failure (`report.rs` in
+  `mac/app`), without names, addresses or anything that was written. It opens in
+  their browser, and they send it themselves. When nothing failed, there is none.
 
 ## Crates
 
@@ -131,7 +230,10 @@ A crate uses only those below it.
 
 **A part asks for a trait** (`Model`, `Decider`, `Recognizer`, `Hands`, `Desk`)
 and gets it through its constructor. Only `brain/cli` and `mac/program` name the
-real ones. Tests give them stand-ins, which every crate offers in `testing`.
+real ones. Tests give them stand-ins, which every crate offers in `testing`. In
+`mac/program/src/together` the whole program runs with them, from the microphone to
+the hands and back: only the Mac, the ear and Claude are played, and the clock
+stands still while there is anything to do.
 
 **One reason to change.** A module does one thing and says so in its first line.
 If that sentence needs an "and", it is two modules.
@@ -191,8 +293,9 @@ Safe:
 - A question that nobody answers is a no. A program that cannot ask says no, and
   tells the user. Silence is a yes only to what is announced, and any words but a
   yes stop that. Only an app that can count down hears of it.
-- A yes that the speech model is not sure of is none, for a cough sounds like one.
-  A no counts however badly it was heard.
+- A yes that the speech model is not sure of is none, for a cough sounds like one,
+  nor is one that was said before anything was asked. A no counts however badly it
+  was heard.
 - Only what the user said or wrote counts as asked for: never the words of a
   page, of a model or of another program.
 - Nobody else turns its checks off: what changes something in a window of the app
