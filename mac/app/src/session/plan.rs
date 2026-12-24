@@ -28,15 +28,18 @@ pub struct Plan {
 
 impl Plan {
     pub fn of(settings: &Settings) -> Plan {
+        // The settings show no switch to pay or to type passwords then, and money goes
+        // nowhere because of one that they do not see.
+        let asks = settings.ask_first;
         Plan {
             mode: settings.mode,
             drive: settings.drive,
             only_app: settings.only_app.clone(),
-            ask_first: settings.ask_first,
+            ask_first: asks,
             ultra_fast: settings.ultra_fast,
             sends: settings.sends,
-            pays: settings.pays,
-            signs_in: settings.signs_in,
+            pays: settings.pays && !asks,
+            signs_in: settings.signs_in && !asks,
             // Nothing of Dardo is in the pictures of one app.
             drawings_seen: settings.drawings_seen && settings.only_app.is_none(),
         }
@@ -116,7 +119,6 @@ mod tests {
             only_app: Some("Notes".into()),
             ask_first: true,
             ultra_fast: true,
-            pays: true,
             ..Settings::default()
         };
         let greeting = Plan::of(&settings).greeting();
@@ -129,10 +131,6 @@ mod tests {
             (Some(true), Some(true), Some(true))
         );
         assert_eq!(
-            (greeting.sends, greeting.pays, greeting.signs_in),
-            (Some(true), Some(true), Some(false))
-        );
-        assert_eq!(
             (greeting.target_app, greeting.capture),
             (Some("Notes".into()), Some(Capture::App))
         );
@@ -140,6 +138,30 @@ mod tests {
         for what in ["cancel", "orders", "tokens"] {
             assert!(can.contains(&what.to_owned()), "{what}");
         }
+    }
+
+    #[test]
+    fn who_is_asked_before_is_also_asked_for_money_and_passwords() {
+        for (ask_first, alone) in [(false, true), (true, false)] {
+            let settings = Settings {
+                ask_first,
+                sends: false,
+                pays: true,
+                signs_in: true,
+                ..Settings::default()
+            };
+            let greeting = Plan::of(&settings).greeting();
+            assert_eq!(
+                (greeting.sends, greeting.pays, greeting.signs_in),
+                (Some(false), Some(alone), Some(alone))
+            );
+        }
+        let greeting = Plan::of(&Settings::default()).greeting();
+        assert_eq!(
+            (greeting.sends, greeting.pays, greeting.signs_in),
+            (Some(true), Some(false), Some(false)),
+            "as from the start"
+        );
     }
 
     #[test]
