@@ -197,22 +197,6 @@ impl Settings {
         self.ultra_fast = before == Before::AtOnce;
     }
 
-    /// Who is asked needs no countdown.
-    pub fn counts_down(&self) -> bool {
-        !self.ask_first && !self.ultra_fast
-    }
-
-    pub fn count_down(&mut self, on: bool) {
-        self.ultra_fast = !on;
-        self.ask_first &= !on;
-    }
-
-    /// When this is turned off again, it is as it was before: who had a
-    /// countdown is not without one all of a sudden.
-    pub fn ask(&mut self, on: bool) {
-        self.ask_first = on;
-    }
-
     pub fn load(file: &Path) -> Settings {
         Settings::read(&fs::read(file).unwrap_or_default())
     }
@@ -317,34 +301,6 @@ mod tests {
         assert!(Settings::read(br#"{"ask_first": true}"#).ask_first);
     }
 
-    /// Whether it counts down, and whether it asks: the switches that they see.
-    fn before_it_acts(settings: &Settings) -> [bool; 2] {
-        [settings.counts_down(), settings.ask_first]
-    }
-
-    #[test]
-    fn it_counts_down_or_asks_or_does_it_at_once() {
-        let mut settings = Settings::default();
-        assert_eq!(before_it_acts(&settings), [true, false]);
-        settings.ask(true);
-        assert_eq!(before_it_acts(&settings), [false, true], "one turns the other off");
-        settings.count_down(true);
-        assert_eq!(before_it_acts(&settings), [true, false]);
-        settings.count_down(false);
-        assert_eq!(before_it_acts(&settings), [false, false]);
-        assert!(settings.ultra_fast, "the brain hears of it");
-        settings.count_down(true);
-        assert!(!settings.ultra_fast);
-        for on in [true, false] {
-            settings.count_down(on);
-            settings.ask(true);
-            assert_eq!(before_it_acts(&settings), [false, true]);
-            settings.ask(false);
-            assert_eq!(before_it_acts(&settings), [on, false], "as it was before");
-        }
-        assert_eq!(settings.countdown, Settings::default().countdown);
-    }
-
     #[test]
     fn each_of_the_three_ways_is_one_choice() {
         let mut settings = Settings::default();
@@ -381,14 +337,14 @@ mod tests {
             r#"{"ask_first": true, "ultra_fast": true}"#,
         ] {
             let settings = Settings::read(text.as_bytes());
-            assert_eq!(before_it_acts(&settings), [false, true], "{text}");
+            assert_eq!(settings.before(), Before::Asks, "{text}");
         }
     }
 
     #[test]
     fn who_had_it_ultra_fast_has_no_countdown_and_the_rest_as_it_was() {
         let settings = Settings::read(br#"{"ultra_fast": true}"#);
-        assert_eq!(before_it_acts(&settings), [false, false]);
+        assert_eq!(settings.before(), Before::AtOnce);
         assert_eq!(
             settings,
             Settings {
