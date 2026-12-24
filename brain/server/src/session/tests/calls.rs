@@ -267,6 +267,28 @@ async fn what_another_program_wants_waits_for_a_yes() {
     }
 }
 
+/// What the user lets Dardo do without asking is for their own words.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn no_switch_is_for_another_program() {
+    for (request, button, asks) in [
+        ("compra el billete", "Comprar", "¿Lo compro? Di «sí, paga»"),
+        ("envía la nota a Ana", "Enviar", "¿Lo envío?"),
+    ] {
+        let all = json!({"confirmations": false, "ultra_fast": true, "sends": true, "pays": true, "signs_in": true});
+        let world = at_the_till(all, button, &["click 10 10\ndone\n"]);
+        let user = async {
+            after(3).await;
+            assert_eq!(world.asked(), Some(format!("Claude Code: {asks}")));
+            assert!(world.app.heard("confirm.request")[0].get("by_itself").is_none());
+            assert!(world.app.lines().is_empty());
+            world.types("no", false).await;
+            world.types("para", false).await;
+        };
+        join(world.call(wants(request)), user).await;
+        assert!(world.app.lines().is_empty());
+    }
+}
+
 /// The name is what the user reads, and anybody can say any.
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn what_another_program_wants_is_an_order_with_its_name() {

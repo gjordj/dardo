@@ -816,6 +816,78 @@ async fn what_they_let_go_is_not_announced_again_when_its_place_had_changed() {
     }
 }
 
+/// A session with a button in front, and what the model writes.
+fn at_the_till(terms: Value, button: &str, lines: &[&str]) -> World {
+    let mut all = json!({"mode": "background", "capabilities": ["countdown", "cancel", "ax.at"]});
+    all.as_object_mut().unwrap().extend(terms.as_object().unwrap().clone());
+    let model = ScriptedModel::new(lines.iter().copied());
+    let world = World::with(all, model, judged_by_words());
+    world.app.there.replace(Some(named("AXButton", button)));
+    world
+}
+
+/// "Vale" can be for somebody else in the room. They hear once what to say, and it goes
+/// on waiting.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn vale_pays_nothing() {
+    for (terms, spoken) in [
+        (json!({}), true),
+        (json!({}), false),
+        (json!({"confirmations": false, "ultra_fast": true}), true),
+    ] {
+        let world = at_the_till(terms, "Pagar 41,20 €", &["click 10 10\ndone \"pagado\"\n"]);
+        let asked = || world.app.values("confirm.request", "summary");
+        let first = "¿Pago 41,20 €? Di «sí, paga»";
+        world.types("paga la factura", spoken).await;
+        assert_eq!(asked(), [first]);
+        for words in ["vale", "Sí.", "ok"] {
+            world.types(words, spoken).await;
+            let again = "Para pagar, di «sí, paga». ¿Pago 41,20 €?";
+            assert_eq!(asked(), [first, again], "{words}");
+            assert_eq!(world.app.lines(), [""; 0], "{words}");
+        }
+        world.types("Sí, paga.", spoken).await;
+        assert_eq!(world.app.lines(), ["click 10 10", "done \"pagado\""]);
+        assert_eq!(world.states(), [ACTIVE, "done"]);
+    }
+}
+
+/// Whoever lets it pay is told, and a word stops it. "Vale" stops nothing.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn what_it_may_pay_stops_at_cancela() {
+    for says in ["cancela", "no", "para", "no, espera"] {
+        for spoken in [true, false] {
+            let world = at_the_till(json!({"pays": true}), "Comprar", &["click 10 10\ndone\n"]);
+            world.types("compra el billete", spoken).await;
+            let told = Some(("Lo compro".into(), true));
+            assert_eq!(world.waits(), told);
+            world.types("vale", spoken).await;
+            assert_eq!((world.waits(), world.app.lines()), (told, vec![]), "vale");
+            world.types(says, spoken).await;
+            sleep(Duration::from_secs(9)).await;
+            assert_eq!((world.waits(), world.app.lines()), (None, vec![]), "{says}");
+        }
+    }
+}
+
+/// They have just let it go, and it did not run: the app found another button there. Of
+/// money they are told once more.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn money_is_announced_each_time() {
+    let buys = "click 10 10\n";
+    let terms = json!({"confirmations": false, "pays": true});
+    let world = at_the_till(terms, "Comprar", &[buys, buys]);
+    let told = Some(("Lo compro".into(), true));
+    world.types("compra el billete", false).await;
+    assert_eq!(world.waits(), told);
+    world.app.fails.borrow_mut().push_back("stale_target");
+    world.types("sí, paga", false).await;
+    sleep(Duration::from_secs(2)).await;
+    assert_eq!(world.app.lines(), ["click 10 10"]);
+    assert_eq!(world.waits(), told);
+    assert_eq!(world.app.heard("confirm.request").len(), 2);
+}
+
 /// The app counts down, and is gone.
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn nobody_stopped_what_nobody_answered() {
