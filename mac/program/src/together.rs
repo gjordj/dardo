@@ -2,6 +2,7 @@
 //! the tests play.
 
 use std::fs;
+use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::slice;
@@ -37,6 +38,21 @@ const CHAT: i32 = 11;
 const TERMINAL: i32 = 12;
 const SCREEN: Rect = Rect::new(0.0, 0.0, 400.0, 200.0);
 const MODEL: &str = "vllm:editor";
+const CLAUDE_CODE: &str = "claude-code:m";
+/// Claude Code, as somebody has it on their Mac.
+const CLAUDE: &str = r#"#!/bin/sh
+[ "$*" = "auth status" ] && echo '{"loggedIn": true}' && exit
+while IFS= read -r told; do
+  case "$told" in
+    *"an app asks this"*) says='DONE It asks whether to replace the file.' ;;
+    *) says='click 40 20\nDONE It is saved.' ;;
+  esac
+  said='{"type":"content_block_delta","delta":{"type":"text_delta","text":"'"$says"'"}}'
+  printf '%s\n' '{"type":"system","subtype":"init","tools":[],"mcp_servers":[]}' \
+    '{"type":"stream_event","event":'"$said"'}' '{"type":"stream_event","event":{"type":"message_stop"}}' \
+    '{"type":"result","is_error":false,"result":"all"}'
+done
+"#;
 
 struct World {
     mac: Rc<FakeMac>,
@@ -56,7 +72,15 @@ impl World {
         let server = StubServer::start(replies.map(reply));
         let model = server.url("/v1");
         // No test fetches a speech model.
-        let (home, env) = home(&[("FREEFALL_VLLM_BASE_URL", &model), ("FREEFALL_STT", "off")]);
+        let (home, env) = home(&[
+            ("FREEFALL_VLLM_BASE_URL", &model),
+            ("FREEFALL_STT", "off"),
+            // Never the one of whoever runs the tests.
+            ("FREEFALL_CLAUDE_BIN", "~/claude"),
+        ]);
+        if settings.model.as_deref() == Some(CLAUDE_CODE) {
+            install_claude(&home);
+        }
         let mac = Rc::new(FakeMac::with_two_displays());
         mac.desk.open_app(EDITOR, "Editor", "org.example.editor");
         mac.desk.open_window(1, EDITOR, SCREEN);
@@ -170,6 +194,12 @@ fn done(order: &Order) -> Vec<&str> {
     ran.map(|did| &*did.line).collect()
 }
 
+fn install_claude(home: &TempDir) {
+    let path = home.path().join("claude");
+    fs::write(&path, CLAUDE).unwrap();
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+}
+
 fn diary(home: &TempDir) -> PathBuf {
     home.path().join("app/diary.txt")
 }
@@ -264,6 +294,24 @@ async fn it_clicks_where_the_model_says() {
     );
     let no_model_checks_it_here = Some("Not verified: (12 letters)");
     assert_eq!(order.why.as_deref(), no_model_checks_it_here);
+}
+
+/// It comes up with the last line, and Claude Code wrote with that line that it is
+/// done.
+#[tokio::test(flavor = "local")]
+async fn what_an_app_asks_at_the_very_end_is_told() {
+    let world = World::new(in_editor(Mode::Drive, CLAUDE_CODE), "New note", []).await;
+    let desk = world.mac.desk.clone();
+    world.mac.sent.after(2, move || {
+        let element = |role| FakeElement::new(role).of(EDITOR);
+        let sheet = element("AXSheet").around(&[element("AXStaticText").holding("Replace the file?")]);
+        let window = Attribute::Element(element("AXWindow").placed(SCREEN).around(&[sheet]));
+        desk.describe(EDITOR, element("AXApplication").with("AXFocusedWindow", window));
+    });
+    world.ask("I want to write something");
+    let told = |read: &Read| read.bubble.as_deref() == Some("It asks whether to replace the file.");
+    world.sees(told).await;
+    assert_eq!(world.clicks().len(), 1, "it does nothing twice");
 }
 
 /// The app reads no key.
