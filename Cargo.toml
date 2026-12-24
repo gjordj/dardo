@@ -12,6 +12,7 @@ members = [
   "windows",
   "linux",
   "brain/text",
+  "brain/language",
   "brain/lines",
   "brain/instant",
   "brain/data",
@@ -54,6 +55,7 @@ dardo-protocol = { path = "protocol" }
 dardo = { path = "brain/cli", default-features = false }
 dardo-gate = { path = "brain/gate" }
 dardo-text = { path = "brain/text" }
+dardo-language = { path = "brain/language" }
 dardo-lines = { path = "brain/lines" }
 dardo-kernel = { path = "brain/kernel" }
 dardo-http = { path = "brain/http" }

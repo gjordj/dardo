@@ -517,6 +517,7 @@ dependencies = [
  "dardo-hands",
  "dardo-instant",
  "dardo-kernel",
+ "dardo-language",
  "dardo-lines",
  "dardo-protocol",
  "dardo-stage",
@@ -692,6 +693,10 @@ dependencies = [
  "toml",
  "url",
 ]
+
+[[package]]
+name = "dardo-language"
+version = "0.0.0"
 
 [[package]]
 name = "dardo-lines"
@@ -947,6 +952,7 @@ dependencies = [
  "dardo-data",
  "dardo-instant",
  "dardo-kernel",
+ "dardo-language",
  "dardo-lines",
  "dardo-protocol",
  "dardo-stage",

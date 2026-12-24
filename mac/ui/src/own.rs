@@ -22,6 +22,8 @@ pub struct Own {
 
     /// What they look for in the history.
     pub search: String,
+    /// And among all that they can say.
+    pub say: String,
     /// Which of what they asked for they look at there, by when they said it.
     pub order: Option<f64>,
     /// It asks them there whether to delete it all.
@@ -102,6 +104,7 @@ impl Default for Own {
             },
             microphones: vec![],
             search: String::new(),
+            say: String::new(),
             order: None,
             forgets: false,
             new_word: String::new(),

@@ -118,7 +118,7 @@ jobs:
             part: gate
             crates: >-
               -p dardo-gate -p dardo-text -p dardo-lines -p dardo-kernel -p dardo-protocol -p dardo-picture
-              -p dardo-http
+              -p dardo-http -p dardo-language
           - system: Linux
             part: voice
             crates: -p dardo-live -p dardo-realtime -p dardo-speech

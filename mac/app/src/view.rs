@@ -5,6 +5,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use dardo_data::Lack;
+use dardo_language::Language;
 use dardo_protocol::Label;
 use dardo_protocol::brain::{Order, OrderBegan, Tokens};
 use dardo_update::Update;
@@ -20,6 +21,9 @@ pub struct View {
     /// Of the program.
     pub version: &'static str,
     pub settings: Arc<Settings>,
+    /// What the windows and the cards are written in, whatever they speak.
+    /// `None`: nobody has asked their Mac yet.
+    pub shown_in: Option<Language>,
     /// What the user has to put right before anything can be done.
     pub problem: Option<Problem>,
     /// Who gets what. `None` until it is known.
