@@ -39,7 +39,7 @@ pub fn one_switch<'a>(names: &[Name], elements: &'a [Element]) -> Option<&'a Ele
 }
 
 /// The same among the `commands` of the closed menus. They go by their own name, and by that behind those of the menus
-/// they are in: "PDF", "Export PDF", "File Export PDF".
+/// they are in: "PDF", "Export PDF", "File Export PDF". Nobody sees there which are dim, so they may mean one of those.
 pub fn one_command<'a>(names: &[Name], commands: &'a [Element]) -> Option<&'a Element> {
     let is_for_menus = |name: &&Name| matches!(name.kind, None | Some(Kind::Menu));
     let names: Vec<Name> = names.iter().filter(is_for_menus).cloned().collect();
@@ -50,7 +50,7 @@ pub fn one_command<'a>(names: &[Name], commands: &'a [Element]) -> Option<&'a El
         (command, names.collect::<Vec<String>>())
     };
     let (_, found) = first_found(&names, &commands.iter().map(with_menus).collect::<Vec<_>>())?;
-    only(&found)
+    only(&found).filter(|command| !command.is_disabled)
 }
 
 /// Those of a kind that go by all that is written on them. When there is none, those that have the name as the first of
@@ -153,6 +153,8 @@ fn of_kind<'a>(kind: Kind, found: &[&'a Element]) -> Vec<&'a Element> {
 
 #[cfg(test)]
 mod tests {
+    use std::slice;
+
     use dardo_lines::Area;
     use dardo_lines::buttons::Language::{self, English, German, Spanish};
 
@@ -388,18 +390,19 @@ mod tests {
         }
     }
 
+    fn command(way: &str) -> Element {
+        let (menus, title) = way.rsplit_once(" > ").unwrap();
+        Element {
+            role: "AXMenuItem".into(),
+            title: title.into(),
+            ancestor: menus.into(),
+            ..Element::default()
+        }
+    }
+
     /// The way to the one command that they mean.
     fn chooses(names: &[Name], ways: &[&str]) -> Option<String> {
-        let command = |way: &&str| {
-            let (menus, title) = way.rsplit_once(" > ").unwrap();
-            Element {
-                role: "AXMenuItem".into(),
-                title: title.into(),
-                ancestor: menus.into(),
-                ..Element::default()
-            }
-        };
-        let commands: Vec<Element> = ways.iter().map(command).collect();
+        let commands: Vec<Element> = ways.iter().map(|way| command(way)).collect();
         one_command(names, &commands).map(Element::way)
     }
 
@@ -438,6 +441,19 @@ mod tests {
         let both = ["File > Close", "File > Cerrar"];
         let close = [name("cerrar", Spanish, None)];
         assert_eq!(chooses(&close, &both).as_deref(), Some("File > Cerrar"));
+    }
+
+    #[test]
+    fn a_command_that_is_dim_may_be_the_one_they_mean() {
+        let delete = [name("delete", English, None)];
+        let dim = Element {
+            is_disabled: true,
+            ..command("Edit > Delete")
+        };
+        let other = command("Mailbox > Delete");
+        assert!(one_command(&delete, slice::from_ref(&other)).is_some());
+        assert_eq!(one_command(&delete, slice::from_ref(&dim)), None);
+        assert_eq!(one_command(&delete, &[dim, other]), None);
     }
 
     #[test]

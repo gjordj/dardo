@@ -186,6 +186,11 @@ async fn a_command_of_a_closed_menu_is_enough_too() {
 async fn no_command_is_chosen_where_nobody_knows_what_they_mean() {
     let dim = json!({"role": "AXButton", "title": "Save", "enabled": false, "x": 40, "y": 10, "w": 20, "h": 10});
     let save = |menus: &str| command(menus, "Save", "cmd+s");
+    let dim_save = |menus: &str| {
+        let mut save = save(menus);
+        save["enabled"] = json!(false);
+        save
+    };
     for (words, shows, menus) in [
         (
             "click Save",
@@ -198,6 +203,11 @@ async fn no_command_is_chosen_where_nobody_knows_what_they_mean() {
             "click Save",
             vec![button("Cancel", 0)],
             vec![save("File"), save("Edit")],
+        ),
+        (
+            "click Save",
+            vec![button("Cancel", 0)],
+            vec![dim_save("File"), save("Edit")],
         ),
         ("click File", vec![button("Cancel", 0)], vec![save("File")]),
     ] {

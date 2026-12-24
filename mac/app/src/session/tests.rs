@@ -1042,6 +1042,7 @@ async fn the_brain_learns_which_commands_are_in_the_closed_menus() {
             panic!("there is one: {:?}", found.elements)
         };
         assert_eq!((&*command.role, command.enabled), ("AXMenuItem", Some(true)));
+        assert_eq!(found.truncated, None, "that is all of them");
         let told = [&command.ancestor, &command.title, &command.keys].map(|it| it.as_deref().unwrap());
         assert_eq!(told, ["File", "Save", "cmd+s"]);
     }
@@ -1054,7 +1055,8 @@ async fn the_brain_learns_which_commands_are_in_the_closed_menus() {
     assert!(world.eyes.send(Seen::Held(Hold::NoBounds)).is_ok());
     world.state(|state| state.frames_held.is_some()).await;
     world.says(ev::AX_QUERY, json!({"query_id": "ax_3", "menus": true}));
-    assert_eq!(world.found().await.elements, []);
+    let found = world.found().await;
+    assert_eq!((found.elements.len(), found.truncated), (0, Some(true)));
 }
 
 /// Before it begins with that, while a model reads the rest of a request.

@@ -96,9 +96,10 @@ one.
 
 One that reads the menus of an app while they are closed says `ax.menus`. The brain
 asks for their commands when the user names something that is on no button, as in
-"press Export", and sends `choose "File > Export…"` for the only one of that name.
-Before each such line it asks for that command once more, and judges the line by its
-name and its keys. The app presses it and opens no menu.
+"press Export", and sends `choose "File > Export…"` for the only one of that name. One
+that cannot be used now is in the list as well, with `enabled` false: the user may
+mean that one. Before each such line it asks for that command once more, and judges
+the line by its name and its keys. The app presses it and opens no menu.
 
 One that can say no to what an app asks says `cancel`. When the user says that
 word, everything stops, and then comes one more line: `cancel` for a question with
