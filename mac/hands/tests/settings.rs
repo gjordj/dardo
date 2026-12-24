@@ -25,23 +25,31 @@ mod settings {
     use freefall_system::{Desk, Mac, OwnWindows, Process};
     use objc2::MainThreadMarker;
     use objc2_app_kit::NSRunningApplication;
+    use objc2_foundation::ns_string;
 
     const SETTINGS: &str = "com.apple.systempreferences";
 
     /// Quit again, whatever happens.
-    struct Settings(Arc<dyn Desk>);
+    struct Settings;
 
     impl Drop for Settings {
         fn drop(&mut self) {
-            let Some(settings) = self.0.app(SETTINGS).and_then(|app| Process::of(app.pid)) else {
-                return;
-            };
-            let app = NSRunningApplication::runningApplicationWithProcessIdentifier(settings.pid);
-            app.map(|app| app.terminate());
-            // They hear of it only while whoever asks is still there.
-            let start = Instant::now();
-            while settings.is_running() && start.elapsed() < Duration::from_secs(5) {
-                thread::sleep(Duration::from_millis(50));
+            // The list of the desk changes only while the main thread waits for
+            // events, and here it never does.
+            let running = NSRunningApplication::runningApplicationsWithBundleIdentifier(ns_string!(SETTINGS));
+            for app in running {
+                let settings = Process::of(app.processIdentifier());
+                app.terminate();
+                // They hear of it only while whoever asks is still there. A
+                // Mac with a lot to do needs its time for it.
+                let start = Instant::now();
+                while settings.is_some_and(Process::is_running) {
+                    if start.elapsed() > Duration::from_secs(60) {
+                        println!("System Settings are still open");
+                        break;
+                    }
+                    thread::sleep(Duration::from_millis(50));
+                }
             }
         }
     }
@@ -49,7 +57,7 @@ mod settings {
     pub fn try_all() {
         let desk: Arc<dyn Desk> = Arc::new(Mac);
         assert_eq!(desk.app(SETTINGS), None, "somebody uses them");
-        let settings = Settings(desk.clone());
+        let settings = Settings;
         let (layout, _following) = Layout::follow(MainThreadMarker::new().unwrap());
         let mut runner = Runner::new(
             desk.clone(),
