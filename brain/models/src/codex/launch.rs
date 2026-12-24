@@ -9,6 +9,7 @@ use dardo_kernel::ModelError;
 use regex::Regex;
 use serde_json::Value;
 
+use super::problem::not_started;
 use crate::program::Program;
 
 const LIMIT: Duration = Duration::from_secs(15);
@@ -57,7 +58,7 @@ pub struct Launch {
 
 impl Launch {
     pub async fn locked_down(codex: &Program) -> Result<Launch, ModelError> {
-        let known = features(codex).await;
+        let known = features(codex).await?;
         if !known.contains(SHELL) {
             return Err(ModelError::other(
                 "this Codex CLI cannot turn off all its tools, so Dardo will not run it. Update Codex (`codex \
@@ -80,16 +81,18 @@ impl Launch {
     }
 }
 
-async fn features(codex: &Program) -> HashSet<String> {
+/// What this version can turn off: nothing when it does not know `NO_AGENTS`,
+/// since it ends with an error then. One that did not run at all says nothing
+/// about its version.
+async fn features(codex: &Program) -> Result<HashSet<String>, ModelError> {
     let args = [&NO_AGENTS[..], &["features", "list"]].concat();
-    let output = codex.run(&args, LIMIT).await.filter(|o| o.status.success());
-    let text = output
-        .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
-        .unwrap_or_default();
-    text.lines()
-        .filter_map(|l| l.split_whitespace().next())
-        .map(str::to_owned)
-        .collect()
+    let output = codex.run(&args, LIMIT).await.map_err(not_started)?;
+    if !output.status.success() {
+        return Ok(HashSet::new());
+    }
+    let text = String::from_utf8_lossy(&output.stdout);
+    let names = text.lines().filter_map(|l| l.split_whitespace().next());
+    Ok(names.map(str::to_owned).collect())
 }
 
 /// Every server in the user's settings, those that are off too: only our own
@@ -98,7 +101,7 @@ async fn features(codex: &Program) -> HashSet<String> {
 /// then, and Codex does not start with an override for one it does not have.
 async fn mcp_servers(codex: &Program, off: &[&str]) -> Option<Vec<String>> {
     let args = [off, &["mcp", "list", "--json"]].concat();
-    let output = codex.run(&args, LIMIT).await.filter(|o| o.status.success())?;
+    let output = codex.run(&args, LIMIT).await.ok().filter(|o| o.status.success())?;
     names(&output.stdout)
 }
 
@@ -123,7 +126,7 @@ fn turned_off(server: &str) -> Result<String, ModelError> {
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
-    use crate::testing::Stub;
+    use crate::testing::{Stub, env};
 
     async fn launch(settings: &str) -> (Result<Launch, String>, Stub) {
         let stub = Stub::codex("");
@@ -164,6 +167,23 @@ mod tests {
         ] {
             let error = launch(settings).await.0.unwrap_err();
             assert!(error.starts_with(expected), "{settings}: {error}");
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn one_that_does_not_run_is_not_told_that_it_is_old() {
+        let stub = Stub::codex("");
+        stub.set("sleep 60");
+        let bin = stub.env().get("DARDO_CODEX_BIN").unwrap().to_owned();
+        // It runs in the home folder, and this one has none.
+        let homeless = env(&[("HOME", "/nowhere"), ("DARDO_CODEX_BIN", &bin)]);
+        for (env, why) in [
+            (stub.env(), "timed out"),
+            (homeless, "No such file or directory (os error 2)"),
+        ] {
+            let codex = super::super::find(&env, "").unwrap();
+            let error = Launch::locked_down(&codex).await.unwrap_err();
+            assert_eq!(error.to_string(), format!("could not start the Codex CLI ({why})"));
         }
     }
 

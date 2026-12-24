@@ -86,9 +86,9 @@ async fn status(program: Option<&Program>, args: &[&str], read: fn(&str) -> Sign
         return SignIn::NotInstalled;
     };
     match program.run(args, LIMIT).await {
-        Some(output) if output.status.success() => read(&text_of(&output)),
-        Some(_) => SignIn::No,
-        None => SignIn::NoAnswer,
+        Ok(output) if output.status.success() => read(&text_of(&output)),
+        Ok(_) => SignIn::No,
+        Err(_) => SignIn::NoAnswer,
     }
 }
 

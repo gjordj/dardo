@@ -31,7 +31,7 @@ impl ClaudeCode {
             Some(bash) => bash.run(&["-c", &get], LIMIT).await,
             None => return Err("There is no bash here.".into()),
         };
-        let done = done.ok_or("It takes too long.")?;
+        let done = done.map_err(|_| "It takes too long.")?;
         if !done.status.success() {
             return Err(why(&done));
         }
@@ -45,7 +45,7 @@ impl ClaudeCode {
         let claude = self.find().map_err(|why| why.to_string())?;
         let done = claude.run(&["auth", "login"], LIMIT).await;
         // What it says can have their address in it.
-        let is_done = done.is_some_and(|done| done.status.success());
+        let is_done = done.is_ok_and(|done| done.status.success());
         is_done.then_some(()).ok_or("Nobody signed in.".into())
     }
 
@@ -56,7 +56,7 @@ impl ClaudeCode {
         let program = program.to_string_lossy();
         let add = ["mcp", "add", "--scope", "user", "dardo", "--", &program, "mcp"];
         let done = claude.run(&add, ADDS_WITHIN).await;
-        let done = done.ok_or("Claude Code takes too long.")?;
+        let done = done.map_err(|_| "Claude Code takes too long.")?;
         match last_line(&done) {
             _ if done.status.success() => Ok(()),
             Some(line) if line.contains("already exists") => Ok(()),

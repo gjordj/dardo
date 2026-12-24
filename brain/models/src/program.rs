@@ -6,6 +6,7 @@
 //! (`claude_process::setup`).
 
 use std::ffi::OsString;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{Output, Stdio};
 use std::time::Duration;
@@ -222,19 +223,19 @@ impl Program {
         command
     }
 
-    /// What the command printed. `None`: it did not start, or did not end in
+    /// What the command printed. An error: it did not start, or did not end in
     /// time; then what it started is stopped too.
-    pub async fn run(&self, args: &[&str], limit: Duration) -> Option<Output> {
+    pub async fn run(&self, args: &[&str], limit: Duration) -> io::Result<Output> {
         let mut command = self.command();
         command.args(args).stdout(Stdio::piped()).stderr(Stdio::piped());
         command.stdin(Stdio::piped());
         #[cfg(unix)]
         command.process_group(0);
-        let mut child = command.spawn().ok()?;
+        let mut child = command.spawn()?;
         // Nobody writes to it. Its end would be an answer to whoever asks.
         let _input = child.stdin.take();
         let mut group = Group(child.id());
-        let output = tokio::time::timeout(limit, child.wait_with_output()).await.ok()?.ok();
+        let output = tokio::time::timeout(limit, child.wait_with_output()).await?;
         group.0 = None;
         output
     }
@@ -414,7 +415,7 @@ mod tests {
             assert!((&mut run).now_or_never().is_none());
             std::thread::sleep(Duration::from_millis(2));
         }
-        assert!(run.await.is_none());
+        assert_eq!(run.await.unwrap_err().kind(), io::ErrorKind::TimedOut);
         let child = std::fs::read_to_string(pid).unwrap().trim().parse().unwrap();
         let child = rustix::process::Pid::from_raw(child).unwrap();
         for _ in 0..500 {

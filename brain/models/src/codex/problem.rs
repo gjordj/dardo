@@ -1,5 +1,6 @@
 //! What went wrong inside Codex, in plain words.
 
+use std::io;
 use std::sync::LazyLock;
 
 use dardo_kernel::ModelError;
@@ -20,6 +21,11 @@ pub enum Asked<'a> {
     Nothing,
     /// This request has nothing to do with a model.
     Unknown,
+}
+
+/// It did not even start, or a command of it did not end in time.
+pub fn not_started(why: io::Error) -> ModelError {
+    ModelError::other(format!("could not start the Codex CLI ({why})"))
 }
 
 /// Codex often hands on the service's JSON body as its message. The message

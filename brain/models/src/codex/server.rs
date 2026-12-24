@@ -21,7 +21,7 @@ use tokio::time::timeout;
 
 use super::SIGN_IN_HINT;
 use super::launch::Launch;
-use super::problem::{Asked, problem};
+use super::problem::{Asked, not_started, problem};
 use crate::program::Program;
 
 const START_LIMIT: Duration = Duration::from_secs(30);
@@ -91,9 +91,7 @@ impl Server {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
-        let mut child = command
-            .spawn()
-            .map_err(|e| ModelError::other(format!("could not start the Codex CLI ({e})")))?;
+        let mut child = command.spawn().map_err(not_started)?;
         let stdin = child.stdin.take().expect("a pipe");
         let stdout = child.stdout.take().expect("a pipe");
         let stderr = child.stderr.take().expect("a pipe");
