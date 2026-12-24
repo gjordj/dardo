@@ -613,22 +613,22 @@ async fn a_click_on_what_is_greyed_out_did_nothing() {
     }
 }
 
-/// The user says "send it" of a text that waits in Claude Code. The model must
-/// not say that it did.
+/// The user says "send it" of a text that waits in Claude Code, or it has not
+/// reacted to the answer before. The model must not say that it did.
 #[tokio::test(start_paused = true)]
 async fn what_no_key_can_hurry_was_not_sent() {
-    let world = World::new(settings());
-    world.hands.fails.borrow_mut().push_back(Some("compacting"));
-    let runner = world.runner();
-    let lines = ["press ctrl+x", "press ctrl+s", "done \"Sent.\""].map(str::to_owned);
-    let log = LocalSet::new().run_until(runner.act(&lines)).await.unwrap();
-    let [first] = &log[..] else { panic!("{log:?}") };
-    assert!(
-        first.to_string().contains("(error: compacting: Claude Code is"),
-        "{first}"
-    );
-    assert!(runner.story.take_news()[0].contains(why_unread(Unread::Compacting)));
-    assert_eq!((runner.halt.stopped(), runner.story.said().len()), (None, 0));
+    for (code, unread) in [("compacting", Unread::Compacting), ("asking", Unread::Asking)] {
+        let world = World::new(settings());
+        world.hands.fails.borrow_mut().push_back(Some(code));
+        let runner = world.runner();
+        let lines = ["press ctrl+x", "press ctrl+s", "done \"Sent.\""].map(str::to_owned);
+        let log = LocalSet::new().run_until(runner.act(&lines)).await.unwrap();
+        let [first] = &log[..] else { panic!("{log:?}") };
+        let told = first.to_string();
+        assert!(told.contains(&format!("(error: {code}: Claude Code ")), "{told}");
+        assert!(runner.story.take_news()[0].contains(why_unread(unread)));
+        assert_eq!((runner.halt.stopped(), runner.story.said().len()), (None, 0));
+    }
 }
 
 #[tokio::test(start_paused = true)]
