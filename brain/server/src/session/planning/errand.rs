@@ -58,6 +58,9 @@ impl Planning {
         let (title, spec) = (asked.cause().task, model.name().to_owned());
         let Briefing { mut hints, app_notes } = self.briefing(task, turn.trace());
         let is_new = asks.is_none();
+        // Another program sees on its picture what an app asks, and can ask for more.
+        // What went on by itself would be in nobody's name, and wait for no yes.
+        let is_theirs = asked.cause().asked.program().is_none();
         hints.extend(asks.map(|asks| after_the_end(&asks)));
         let about = app_notes().map(|notes| notes.told().join("\n"));
         let desk = LiveDesk {
@@ -90,7 +93,7 @@ impl Planning {
             Err((Cut::Late, _)) => Outcome::OutOfTime,
             Ok(Answer::Given(words)) => {
                 // Once is enough.
-                if is_new {
+                if is_new && is_theirs {
                     self.looks_after(task, format!("{title} {words}"));
                 }
                 Outcome::Done {

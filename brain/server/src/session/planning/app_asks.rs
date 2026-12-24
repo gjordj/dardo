@@ -50,6 +50,7 @@ impl Planning {
 
 #[cfg(test)]
 mod tests {
+    use freefall_gate::AskedFor;
     use freefall_kernel::testing::ScriptedModel;
     use freefall_protocol::Origin;
     use serde_json::json;
@@ -67,8 +68,11 @@ mod tests {
     }
 
     async fn done(words: &str, reply: &str) -> (World, Rc<ScriptedModel>) {
+        does(Wanted::new(words, Origin::User), reply).await
+    }
+
+    async fn does(wanted: Wanted, reply: &str) -> (World, Rc<ScriptedModel>) {
         let (world, model) = world(reply);
-        let wanted = Wanted::new(words, Origin::User);
         world.session.planning.start(wanted).unwrap().work.await.unwrap();
         (world, model)
     }
@@ -134,6 +138,17 @@ mod tests {
         .await;
         is_over("close it", "press tab\nDONE Do you want to save it?", 400, async |_| {}).await;
         is_over("close it", CLOSED, 4000, async |_| {}).await;
+    }
+
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn what_another_program_asked_for_is_over_with_its_last_words() {
+        let wanted = Wanted {
+            asked: Some(AskedFor::by_a_program("Claude Code")),
+            ..Wanted::new("close it", Origin::Model)
+        };
+        let (world, model) = does(wanted, CLOSED).await;
+        asks(&world, 400, "Save the changes?").await;
+        assert_eq!((model.turns(), world.app.lines()), (1, vec!["press tab".into()]));
     }
 
     #[tokio::test(flavor = "local", start_paused = true)]
