@@ -84,6 +84,12 @@ pub trait Hands {
         true
     }
 
+    /// What an app asks that was not there yet on this picture, when the client can
+    /// tell.
+    fn app_asks(&self, _since: &Frame) -> Option<String> {
+        None
+    }
+
     /// Post a line and wait until the client ran it. It is posted before the
     /// first `await`, so nothing can come between the last check and it.
     fn run<'a>(&'a self, line: Line<'a>) -> LocalBoxFuture<'a, Result<Ran, String>>;

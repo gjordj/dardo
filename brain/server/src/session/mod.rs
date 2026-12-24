@@ -258,7 +258,8 @@ impl Session {
             }
         }
         let client = &self.place.client;
-        client.app_questions.update(state.app_asks.take());
+        let newest = self.place.screen.ring.newest();
+        client.app_questions.update(state.app_asks.take(), newest.as_deref());
         client.reported.update(self.place.clock.now(), state);
         Ok(())
     }
