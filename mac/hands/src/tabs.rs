@@ -25,6 +25,20 @@ pub struct AppWindow {
 }
 
 impl AppWindow {
+    /// `None`: it says that it is something else, as a help tag does.
+    fn of(window: Handle) -> Option<AppWindow> {
+        let mut read = window.read(&["AXRole", "AXTitle"]).into_iter();
+        let mut text = || read.next().flatten().and_then(Attribute::text);
+        let is_one = text().is_none_or(|role| role == "AXWindow");
+        let name = name(text()).unwrap_or_default();
+        is_one.then_some(AppWindow {
+            window,
+            name,
+            tabs: Vec::new(),
+            page: None,
+        })
+    }
+
     pub fn tab_on(&self) -> Option<&Tab> {
         self.tabs.iter().find(|tab| tab.is_on == Some(true))
     }
@@ -38,7 +52,8 @@ pub struct Tab {
     pub is_on: Option<bool>,
 }
 
-/// The front window first, as far as the app tells until then.
+/// The main window first, then the others from the front to the back, as far as
+/// the app tells until then.
 pub fn windows_of(app: &Handle, until: Instant) -> Vec<AppWindow> {
     // All names first: the tabs of many windows take their time.
     let mut windows = named_windows_of(app, until);
@@ -50,14 +65,18 @@ pub fn windows_of(app: &Handle, until: Instant) -> Vec<AppWindow> {
 
 /// The same without the tabs.
 pub fn named_windows_of(app: &Handle, until: Instant) -> Vec<AppWindow> {
+    // macOS puts small ones of its own over them, at the pointer and at the text
+    // cursor, and the app counts them as its windows.
+    let main = app.element("AXMainWindow");
     let windows = app.windows().into_iter();
-    let windows = windows.take_while(|_| Instant::now() < until).map(|window| AppWindow {
-        name: name(window.text("AXTitle")).unwrap_or_default(),
-        window,
-        tabs: Vec::new(),
-        page: None,
-    });
-    windows.collect()
+    let windows = windows.take_while(|_| Instant::now() < until);
+    let mut windows: Vec<AppWindow> = windows.filter_map(AppWindow::of).collect();
+    if let Some(main) = main
+        && let Some(at) = windows.iter().position(|window| window.window.is(&*main))
+    {
+        windows[..=at].rotate_right(1);
+    }
+    windows
 }
 
 /// The window of an app that has the keys, or would have them if it were in

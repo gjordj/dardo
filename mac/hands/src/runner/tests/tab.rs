@@ -33,7 +33,8 @@ pub(super) fn window(name: &str, inside: &[Arc<FakeElement>]) -> Arc<FakeElement
     window.taking(&["AXMain", "AXMinimized"]).doing(&["AXRaise"])
 }
 
-/// The app has these windows. The one that was made its main one last is.
+/// The app has these windows. The one that was made its main one last is, and
+/// before that the first that can be.
 pub(super) fn has(world: &World, pid: i32, windows: &[Arc<FakeElement>]) -> Arc<FakeElement> {
     let app = FakeElement::new("AXApplication").of(pid).around(windows);
     let listed = windows.iter().map(|window| window.clone() as Handle).collect();
@@ -41,7 +42,9 @@ pub(super) fn has(world: &World, pid: i32, windows: &[Arc<FakeElement>]) -> Arc<
     let (me, windows) = (Arc::downgrade(&app), windows.to_vec());
     let app = app.meanwhile(move || {
         let is_main = |window: &&Arc<FakeElement>| window.done().contains(&"AXMain = true".into());
-        let main: Handle = windows.iter().find(is_main).unwrap_or(&windows[0]).clone();
+        let can_be = || windows.iter().find(|window| window.can_set("AXMain"));
+        let main = windows.iter().find(is_main).or_else(can_be);
+        let main: Handle = main.unwrap_or(&windows[0]).clone();
         let _ = me.upgrade().unwrap().with("AXMainWindow", Attribute::Element(main));
     });
     world.desk.describe(pid, app.clone());
@@ -406,6 +409,20 @@ fn a_number_goes_to_that_tab_of_the_terminal() {
     assert!(world.counts_to(1).is_ok());
     assert_eq!(world.front(), Some(MUSIC));
     assert!(tabs[0].done().is_empty());
+}
+
+/// macOS says something beside the pointer or at the text cursor in a small
+/// window of the app, and that comes before the others.
+#[test]
+fn what_macos_shows_over_a_window_is_not_the_one_in_front() {
+    // Nobody can make either the main one.
+    for role in ["AXHelpTag", "AXWindow"] {
+        let (mut world, _) = terminal(&[]);
+        let (bar, tabs) = bar(&["zsh", "zsh"], 1);
+        has(&world, MUSIC, &[FakeElement::new(role), window("ana — 120×40", &[bar])]);
+        assert!(world.counts_to(1).is_ok(), "{role}");
+        assert_eq!(tabs[0].done(), ["AXPress"], "{role}");
+    }
 }
 
 #[test]
