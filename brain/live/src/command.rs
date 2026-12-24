@@ -94,6 +94,8 @@ impl Command {
             "show" => Ok(Command::Show(Duration::from_millis(rest.parse().ok()?))),
             // "cancel the order" and "report it to them" are for the user.
             "cancel" | "report" if read(line).is_none() => return None,
+            // So is "choose the one that you like". What is wrong with a way is for the grammar to say.
+            "choose" if Grammar::default().read(line).is_none() => return None,
             verb if is_verb(verb) => Ok(Command::Act(line.to_owned())),
             _ => return None,
         })
@@ -340,6 +342,7 @@ mod tests {
             ("doubleclick @\"Mail\"", Command::Act("doubleclick @\"Mail\"".into())),
             ("circle 640 212 30", Command::Act("circle 640 212 30".into())),
             ("cancel", Command::Act("cancel".into())),
+            ("choose \"Save\"", Command::Act("choose \"Save\"".into())),
             ("wait 800", Command::Wait(Duration::from_millis(800))),
             ("wait a bit", Command::Act("wait a bit".into())),
             ("show 3000", Command::Show(Duration::from_secs(3))),
@@ -389,6 +392,7 @@ mod tests {
             "Stop",
             "stop the music first",
             "cancel the order first",
+            "choose the one that you like",
             "plan the trip with her",
             "shortcut keys are in the menu",
             "tick the box",

@@ -18,7 +18,12 @@ pub fn instructions(platform: Platform, how: Reaches) -> String {
     };
     // Only the Mac app finds apps, tabs and the parts of a page by name.
     let (open_line, open, parts, example) = match platform {
-        Platform::Macos => ("\nopen \"Safari\"\ntab \"Audio\"\nreport", OPEN, PARTS, EXAMPLE),
+        Platform::Macos => (
+            "\nopen \"Safari\"\ntab \"Audio\"\nchoose \"File > Save\"\nreport",
+            OPEN,
+            PARTS,
+            EXAMPLE,
+        ),
         _ => ("", "", "", ""),
     };
     let text = INSTRUCTIONS
@@ -65,6 +70,7 @@ const OPEN: &str = r#"
 - open "https://example.com" to read is for a page that only you need, to look something up. The next one takes its place, and at the end it closes by itself: say what was on it, and point at nothing there. When in doubt, leave "to read" out.
 - open also shows Dardo's own windows: open "Dardo settings", open "Dardo history" (what they asked for, and what came of it), open "Dardo my words", open "Dardo shortcuts", open "Dardo news" (what its newest versions can do). open "Dardo menu" shows what they used today, what that costs, the keys that mute and unmute you ("Mute and unmute"), and the switch "Work behind my windows". When it is on, you always work in the background and they keep their mouse: click it when they want you to work that way from now on, or no longer. When they want one thing done in the background, leave the switch alone and begin.
 - tab goes to a tab or a window by its name. "Tab", "tap" or "pestaña" with a name means one in any app, also when you see none of that name. When there is none, you get the names that are there: write tab with the one they mean.
+- choose picks a command in the menus of the app in front, by the names that it has there, and opens no menu: choose "File > Export as PDF…".
 - Sound, music and brightness, from any app: press volumeup (it also ends mute; volumeup+volumeup is two steps), volumedown, mute, playpause, nexttrack, previoustrack, brightnessup or brightnessdown.
 - When the user wants a screenshot, press cmd+shift+3: that saves it for them and shows it. The pictures that you get are not it.
 - report is for what you did wrong yourself: when the user wants that reported and names nobody else who should get it, write report alone. It opens a page with all of it written, which they read and send."#;
@@ -295,5 +301,15 @@ mod tests {
             assert!(!instructions(Platform::Windows, how).contains("tab \""));
         }
         assert!(matches!(Command::read("tab \"Audio\""), Some(Ok(_))));
+    }
+
+    #[test]
+    fn a_command_of_a_menu_is_chosen_where_the_app_can() {
+        for how in [Reaches::Live, Reaches::AsRequest] {
+            let mac = instructions(Platform::Macos, how);
+            assert!(mac.contains("\nchoose \"File > Save\"\n") && mac.contains("opens no menu"));
+            assert!(!instructions(Platform::Windows, how).contains("choose \""));
+        }
+        assert!(matches!(Command::read("choose \"File > Save\""), Some(Ok(_))));
     }
 }

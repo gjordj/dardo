@@ -33,8 +33,10 @@ may run, and checks what came of it.
    is one of them while something is called so. "Press Save" is one in all the
    languages that Dardo hears, while exactly one control on the screen is called
    that, or has the word for it in another language (`press.rs` in `instant`,
-   `named.rs` in `live`, the words in `names.rs` of `lines`). With none of that
-   name, or with two, it is Claude's. Before all that, a shortcut of the
+   `named.rs` in `live`, the words in `names.rs` of `lines`). With none there it is
+   the one command in the closed menus of the app (`menus.rs` in `mac/hands`), and
+   no menu opens. With no such command, or with two of a name, it is Claude's.
+   Before all that, a shortcut of the
    user's own is what it stands for: they said "when I say mail, open Gmail", and
    whoever reads "mail" from then on reads "open Gmail". Only the record keeps the
    word that they said.

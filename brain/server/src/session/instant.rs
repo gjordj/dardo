@@ -12,12 +12,13 @@ use dardo_lines::apps::how_many_tabs;
 use dardo_lines::buttons::Name;
 use dardo_lines::called::fit;
 use dardo_lines::paths::is_path;
-use dardo_lines::{Element, Tab, quote};
-use dardo_live::{Ordered, is_still, one_named};
+use dardo_lines::{Element, Tab, Verb, quote};
+use dardo_live::{Ordered, is_named, is_still, one_command, one_named};
 use dardo_planner::{Ended, How, WHY_BEHIND, lists_names, told_behind, told_unread, why_unread};
 use dardo_protocol::brain::{Point, Unread};
 use dardo_protocol::{AxPlace, Mode, NotDone};
 use dardo_text::tongue::Tongue;
+use tokio::time::timeout;
 
 use super::asked::{Asked, Cause};
 use super::floor::Turn;
@@ -29,8 +30,8 @@ pub const CODE: &str = "instant";
 /// How long a text waits to hear what has the keys. A model that looks for its
 /// place takes longer than most apps on a busy computer.
 const SAYS_WITHIN: Duration = Duration::from_secs(2);
-/// How long the app may look for a control that they named. A model waits for
-/// that when there is none.
+/// How long the app may look for what they named, on the screen and in its closed
+/// menus together. A model waits for that when there is none.
 const FINDS_WITHIN: Duration = Duration::from_millis(300);
 /// How long a text waits for the screen, if it needs it.
 const COMES_WITHIN: Duration = Duration::from_secs(15);
@@ -66,8 +67,16 @@ pub struct Instant {
     /// Where the user pointed when they said it.
     pointer: Option<Point>,
     overheard: bool,
-    /// The control that they named, when somebody has looked for it.
-    control: Option<Box<Element>>,
+    /// What they named, when somebody has looked for it.
+    named: Option<Named>,
+}
+
+/// What goes by the name that they said.
+#[derive(Clone)]
+enum Named {
+    OnScreen(Box<Element>),
+    /// In a closed menu, by the way to it.
+    InMenu(String),
 }
 
 impl Instant {
@@ -80,7 +89,7 @@ impl Instant {
             intent,
             pointer,
             overheard,
-            control: None,
+            named: None,
         })
     }
 
@@ -94,18 +103,18 @@ impl Instant {
             intent: Intent::Button(names),
             pointer: None,
             overheard,
-            control: None,
+            named: None,
         })
     }
 
-    /// With the control that they named. `None`: a model has to find it.
+    /// With what they named. `None`: a model has to find it.
     pub async fn found(self, place: &Workplace) -> Option<Instant> {
-        let control = match &self.intent {
+        let named = match &self.intent {
             Intent::Button(names) => find(names, place).await?,
             _ => return None,
         };
-        is_there(&control, place).await.then_some(Instant {
-            control: Some(control.into()),
+        named.is_there(place).await.then_some(Instant {
+            named: Some(named),
             ..self
         })
     }
@@ -120,7 +129,7 @@ impl Instant {
             intent: Intent::Cancel { any: !was_busy },
             pointer: None,
             overheard: false,
-            control: None,
+            named: None,
         })
     }
 
@@ -207,9 +216,10 @@ impl Instant {
         let frame = screen.ring.newest();
         let frame = frame.unwrap_or_else(|| Rc::new(Frame::unseen(place.clock.now())));
         let pointer = match &self.intent {
-            Intent::Button(names) => match self.is_still_there(names, place).await {
+            Intent::Button(names) => match self.still_there(names, place).await {
                 None => return Ok(None),
-                there => there,
+                Some(Named::InMenu(way)) => return Ok(Some(vec![Verb::Choose(way).to_string()])),
+                Some(Named::OnScreen(control)) => Some(control.area.center()),
             },
             _ => self.pointer.as_ref().and_then(|point| pixel_at(point, &frame)),
         };
@@ -217,14 +227,13 @@ impl Instant {
         lines.map(Some).map_err(|error| error.told(place.tongue()))
     }
 
-    /// The middle of the control that they named, if a click there would press it now.
-    async fn is_still_there(&self, names: &[Name], place: &Workplace) -> Option<(i64, i64)> {
-        let found = match self.control {
-            Some(_) => None,
-            None => Some(find(names, place).await?),
+    /// What they named, if it can be pressed now.
+    async fn still_there(&self, names: &[Name], place: &Workplace) -> Option<Named> {
+        let named = match &self.named {
+            Some(named) => named.clone(),
+            None => find(names, place).await?,
         };
-        let control = self.control.as_deref().or(found.as_ref())?;
-        is_there(control, place).await.then(|| control.area.center())
+        named.is_there(place).await.then_some(named)
     }
 
     /// Whether what is typed now lands in a text. Nobody has to see the screen
@@ -318,6 +327,12 @@ impl Instant {
                 Some(NotDone::OpenNotFound | NotDone::NoTab) if how_many_tabs(why).is_none() => {
                     unknown(why, Some(self.did(line)))
                 }
+                // It was there when the app told of it, and nothing was pressed.
+                Some(NotDone::NoCommand | NotDone::ElementDisabled | NotDone::StaleTarget)
+                    if self.presses_by_name() =>
+                {
+                    unknown(why, None)
+                }
                 // Somebody has to look at what is there now.
                 Some(NotDone::NotClosed | NotDone::AsksFirst) => unknown(why, Some(self.did(line))),
                 Some(NotDone::Compacting) => waits(Unread::Compacting, tongue),
@@ -341,6 +356,10 @@ impl Instant {
         }
         let ran: Vec<String> = lines.iter().map(|line| self.did(line)).collect();
         Ordered::Done(ran.join(", "))
+    }
+
+    fn presses_by_name(&self) -> bool {
+        matches!(self.intent, Intent::Button(_))
     }
 
     fn opens_a_path(&self) -> bool {
@@ -403,22 +422,36 @@ fn in_situation<T>(overheard: bool, place: &Workplace, read: impl FnOnce(&Situat
     })
 }
 
-/// The one control that is called so.
-async fn find(names: &[Name], place: &Workplace) -> Option<Element> {
-    let elements = place.client.elements(FINDS_WITHIN).await?;
-    one_named(names, &elements).cloned()
+/// The one thing that is called so: a control on the screen, or else a command of
+/// a closed menu, when nothing on the screen has that name.
+async fn find(names: &[Name], place: &Workplace) -> Option<Named> {
+    let found = async {
+        let elements = place.client.elements(FINDS_WITHIN).await?;
+        if let Some(control) = one_named(names, &elements) {
+            return Some(Named::OnScreen(control.clone().into()));
+        }
+        if is_named(names, &elements) || !place.terms.can("ax.menus") {
+            return None;
+        }
+        let commands = place.client.commands(FINDS_WITHIN).await?;
+        one_command(names, &commands).map(|command| Named::InMenu(command.way()))
+    };
+    timeout(FINDS_WITHIN, found).await.ok()?
 }
 
-/// Whether a click in the middle of it presses it, and nothing that is over it or
-/// came in its place.
-async fn is_there(control: &Element, place: &Workplace) -> bool {
-    let (x, y) = control.area.center();
-    let Some(frame) = place.screen.ring.newest() else {
-        return false;
-    };
-    let frame_seq = frame.seq as u32;
-    let there = place.client.under(AxPlace { x, y, frame_seq }).await;
-    there.is_some_and(|there| is_still(control, &there))
+impl Named {
+    /// Whether a click in the middle of it presses it, and nothing that is over it
+    /// or came in its place. A command is looked up again by whoever chooses it.
+    async fn is_there(&self, place: &Workplace) -> bool {
+        let Named::OnScreen(control) = self else { return true };
+        let (x, y) = control.area.center();
+        let Some(frame) = place.screen.ring.newest() else {
+            return false;
+        };
+        let frame_seq = frame.seq as u32;
+        let there = place.client.under(AxPlace { x, y, frame_seq }).await;
+        there.is_some_and(|there| is_still(control, &there))
+    }
 }
 
 /// What has the keys, of an app that can tell.

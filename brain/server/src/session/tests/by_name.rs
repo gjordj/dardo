@@ -1,4 +1,4 @@
-//! "Press Save": a control by its name, from the words to the click.
+//! "Press Save": a control or a command of a menu by its name, from the words to the line.
 
 use dardo_data::By;
 use dardo_live::Ordered;
@@ -13,8 +13,17 @@ fn an_app_that_tells(mode: &str) -> Value {
     json!({"mode": mode, "capabilities": ["ax.query", "ax.at"]})
 }
 
+fn an_app_with_menus() -> Value {
+    json!({"mode": "drive", "capabilities": ["ax.query", "ax.at", "ax.menus"]})
+}
+
 fn button(title: &str, x: i64) -> Value {
     json!({"role": "AXButton", "title": title, "x": x, "y": 10, "w": 20, "h": 10})
+}
+
+/// In a closed menu it is nowhere.
+fn command(menus: &str, title: &str, keys: &str) -> Value {
+    json!({"role": "AXMenuItem", "ancestor": menus, "title": title, "keys": keys, "x": 0, "y": 0, "w": 0, "h": 0})
 }
 
 fn begins(world: &World, words: &str) -> Started {
@@ -73,10 +82,90 @@ async fn what_the_name_does_not_tell_is_for_the_model() {
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]
+async fn a_command_of_a_closed_menu_is_enough_too() {
+    for (words, line) in [
+        ("click Save", "choose \"File > Save…\""),
+        ("Pulsa Guardar.", "choose \"File > Save…\""),
+        ("press export pdf", "choose \"File > Export > PDF…\""),
+        ("Klick auf Zoom In", "choose \"View > Zoom In\""),
+        // What they see goes first.
+        ("click Zoom Out", "click 50 15"),
+    ] {
+        let (world, model) = World::planning(an_app_with_menus(), [""; 0]);
+        world
+            .app
+            .shows
+            .replace(vec![button("Cancel", 0), button("Zoom Out", 40)]);
+        world.app.menus.replace(vec![
+            command("File", "Save…", "cmd+s"),
+            command("File > Export", "PDF…", ""),
+            command("View", "Zoom In", "cmd++"),
+            command("View", "Zoom Out", "cmd+-"),
+        ]);
+        types(&world, words).await;
+        assert_eq!(world.app.lines(), [line], "{words}");
+        assert_eq!(model.turns(), 0);
+        assert!(world.app.heard("error").is_empty());
+        assert_eq!(world.states(), [ACTIVE, "done"]);
+    }
+}
+
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn no_command_is_chosen_where_nobody_knows_what_they_mean() {
+    let dim = json!({"role": "AXButton", "title": "Save", "enabled": false, "x": 40, "y": 10, "w": 20, "h": 10});
+    let save = |menus: &str| command(menus, "Save", "cmd+s");
+    for (words, shows, menus) in [
+        (
+            "click Save",
+            vec![button("Save", 0), button("Save", 40)],
+            vec![save("File")],
+        ),
+        ("click Save", vec![dim], vec![save("File")]),
+        ("click the Save button", vec![button("Cancel", 0)], vec![save("File")]),
+        (
+            "click Save",
+            vec![button("Cancel", 0)],
+            vec![save("File"), save("Edit")],
+        ),
+        ("click File", vec![button("Cancel", 0)], vec![save("File")]),
+    ] {
+        let (world, model) = World::planning(an_app_with_menus(), ["done \"looked\"\n"]);
+        world.app.shows.replace(shows);
+        world.app.menus.replace(menus);
+        types(&world, words).await;
+        assert_eq!(world.app.lines(), ["done \"looked\""], "{words}");
+        assert_eq!(model.turns(), 1, "{words}");
+        assert!(world.app.heard("error").is_empty());
+    }
+}
+
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn a_command_that_is_gone_when_its_turn_comes_is_for_the_model() {
+    let (world, model) = World::planning(an_app_with_menus(), ["done \"looked\"\n"]);
+    world.app.shows.replace(vec![button("Cancel", 0)]);
+    world.app.menus.replace(vec![command("File", "Save", "cmd+s")]);
+    world.app.fails.borrow_mut().push_back("no_command: File: \"Close\"");
+    types(&world, "press Save").await;
+    assert_eq!(world.app.lines(), ["choose \"File > Save\"", "done \"looked\""]);
+    assert_eq!(model.turns(), 1);
+    assert!(world.app.heard("error").is_empty());
+}
+
+#[tokio::test(flavor = "local", start_paused = true)]
 async fn nobody_waits_long_for_an_app_that_does_not_tell() {
     let (world, model) = World::planning(an_app_that_tells("drive"), ["done \"looked\"\n"]);
     world.app.shows.replace(vec![button("Save", 40)]);
     world.app.tells_in.set(Duration::from_millis(900));
+    let task = begins(&world, "press Save");
+    sleep(Duration::from_millis(350)).await;
+    assert_eq!(model.turns(), 1, "it is asked by then");
+    task.work.await.unwrap();
+    assert_eq!(world.app.lines(), ["done \"looked\""]);
+    // The screen and then the menus have no more time than the screen alone.
+    let (world, model) = World::planning(an_app_with_menus(), ["done \"looked\"\n"]);
+    world.app.shows.replace(vec![button("Cancel", 40)]);
+    world.app.menus.replace(vec![command("File", "Save", "cmd+s")]);
+    world.app.tells_in.set(Duration::from_millis(200));
     let task = begins(&world, "press Save");
     sleep(Duration::from_millis(350)).await;
     assert_eq!(model.turns(), 1, "it is asked by then");
@@ -109,6 +198,29 @@ async fn what_cannot_be_taken_back_waits_for_a_yes() {
         world.app.says_yes.set(true);
         types(&world, words).await;
         assert_eq!(world.app.lines(), ["click 50 15"], "{words}");
+        assert_eq!(!world.app.heard("confirm.request").is_empty(), is_asked, "{words}");
+    }
+}
+
+/// The menus may be in another language than their words, and the keys are the same in all.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn a_command_that_cannot_be_taken_back_waits_for_a_yes_too() {
+    for (words, menu, is_asked) in [
+        ("Pulsa Guardar", command("Ablage", "Sichern …", "cmd+s"), false),
+        ("Drück auf Löschen", command("Edit", "Delete", ""), true),
+        (
+            "Pulsa Papierkorb",
+            command("Ablage", "Papierkorb", "cmd+backspace"),
+            true,
+        ),
+    ] {
+        let world = World::with(an_app_with_menus(), ScriptedModel::new([""; 0]), judged_by_words());
+        world.app.shows.replace(vec![button("Cancel", 0)]);
+        world.app.menus.replace(vec![menu]);
+        world.app.says_yes.set(true);
+        types(&world, words).await;
+        let lines = world.app.lines();
+        assert!(lines.len() == 1 && lines[0].starts_with("choose "), "{words} {lines:?}");
         assert_eq!(!world.app.heard("confirm.request").is_empty(), is_asked, "{words}");
     }
 }

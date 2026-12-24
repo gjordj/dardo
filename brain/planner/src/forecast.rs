@@ -583,7 +583,12 @@ mod tests {
             (&["press left"], false, None, &[]),
             // Where they were before the Tab is no answer.
             (&["press tab", "press return"], false, None, &[]),
-            (&["choose \"File > New\"", "type \"ab\""], false, None, &[]),
+            (
+                &["choose \"File > New\"", "type \"ab\""],
+                false,
+                Some(Where::Command("File > New".into())),
+                &[],
+            ),
         ] {
             let (was, names) = asking(lines, is_listed.then(form), &button);
             assert_eq!(was, Vec::from_iter(asked), "{lines:?}");

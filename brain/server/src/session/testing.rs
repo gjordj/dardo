@@ -257,6 +257,8 @@ pub struct App {
     pub there: RefCell<Option<Value>>,
     /// What it lists. Then what is at a place is the last of them there.
     pub shows: RefCell<Vec<Value>>,
+    /// The commands in its closed menus.
+    pub menus: RefCell<Vec<Value>>,
     pub focused: RefCell<Option<Value>>,
     /// What has the keys after the next click, when that is something else.
     pub clicked: RefCell<Option<Value>>,
@@ -318,6 +320,8 @@ impl App {
                         Some(Vec::from_iter(is_there.then(|| named("AXApplication", name))))
                     }
                     None if data["focus"] == true => one(&self.focused),
+                    None if data["menus"] == true => Some(self.menus.borrow().clone()),
+                    None if data["chooses"].is_string() => Some(self.command(&data["chooses"])),
                     None if !self.shows.borrow().is_empty() => Some(self.shown_at(&data["at"])),
                     None => one(&self.there),
                 };
@@ -331,6 +335,16 @@ impl App {
                 self.place.client.confirmed(serde_json::from_value(yes).unwrap());
             }
         }
+    }
+
+    /// The one at the end of this way.
+    fn command(&self, way: &Value) -> Vec<Value> {
+        let menus = self.menus.borrow();
+        let is_it = |one: &&Value| {
+            let title = [&one["ancestor"], &one["title"]].map(|it| it.as_str().unwrap());
+            *way == title.join(" > ")
+        };
+        menus.iter().find(is_it).cloned().into_iter().collect()
     }
 
     /// All that it shows, or the last one of them at a place.
@@ -490,6 +504,7 @@ impl World {
             draws_in: Cell::default(),
             there: RefCell::default(),
             shows: RefCell::default(),
+            menus: RefCell::default(),
             focused: RefCell::default(),
             clicked: RefCell::default(),
             apps: RefCell::default(),
