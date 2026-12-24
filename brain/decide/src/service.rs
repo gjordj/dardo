@@ -108,12 +108,9 @@ fn status(name: &str, code: u16) -> String {
     format!("{name} answered HTTP {code}")
 }
 
-pub fn bearer(key: &str) -> String {
-    format!("Bearer {key}")
-}
-
 #[cfg(test)]
 mod tests {
+    use dardo_http::bearer;
     use dardo_http::testing::{Answer, StubServer};
     use serde_json::json;
 

@@ -86,10 +86,6 @@ impl Endpoint {
     }
 }
 
-pub fn bearer(key: &str) -> String {
-    format!("Bearer {key}")
-}
-
 /// What a service says of an error in the middle of a reply. It is scrubbed
 /// before it is cut, so a key is never left half visible.
 pub fn shown(error: &str) -> String {

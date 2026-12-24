@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use dardo_http::Http;
+use dardo_http::{Http, bearer};
 use dardo_kernel::config::split_spec;
 use dardo_kernel::{Config, egress};
 use dardo_text::text::quoted;
@@ -54,7 +54,7 @@ static VENDORS: [Vendor; 4] = [
         model: "gpt-realtime-2.1",
         account: "openai",
         address: "",
-        key: bearer,
+        key: bearer_key,
         wire: |brief| Box::new(OpenAi::new(brief)),
         url: OpenAi::url,
     },
@@ -66,7 +66,7 @@ static VENDORS: [Vendor; 4] = [
         // the address of a workspace, which goes in `base_urls.dashscope`:
         // https://<workspace>.ap-southeast-1.maas.aliyuncs.com/api-ws/v1
         address: "https://ap-southeast-1.maas.qwencloudapi.com/api-ws/v1",
-        key: bearer,
+        key: bearer_key,
         wire: |brief| Box::new(Qwen::new(brief)),
         url: OpenAi::url,
     },
@@ -166,8 +166,8 @@ fn google_key(key: &str) -> (&'static str, String) {
     ("x-goog-api-key", key.to_owned())
 }
 
-fn bearer(key: &str) -> (&'static str, String) {
-    ("authorization", format!("Bearer {key}"))
+fn bearer_key(key: &str) -> (&'static str, String) {
+    ("authorization", bearer(key))
 }
 
 fn dial(http: &Http, url: String, key: (&'static str, String)) -> Dial {

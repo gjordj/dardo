@@ -42,6 +42,11 @@ impl<P: ?Sized> Clone for Request<'_, P> {
 
 impl<P: ?Sized> Copy for Request<'_, P> {}
 
+/// A key as the header `authorization` takes it.
+pub fn bearer(key: &str) -> String {
+    format!("Bearer {key}")
+}
+
 /// Cheap to clone: clones share the pooled connections.
 #[derive(Debug, Clone)]
 pub struct Http {

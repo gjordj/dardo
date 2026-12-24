@@ -3,15 +3,15 @@
 use std::rc::Rc;
 
 use async_stream::try_stream;
-use dardo_http::Http;
 use dardo_http::image::DataUrl;
+use dardo_http::{Http, bearer};
 use dardo_kernel::config::MissingKey;
 use dardo_kernel::{Frame, Model, ModelError, Role, StreamTiming, Turn};
 use futures_util::stream::LocalBoxStream;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::endpoint::{Endpoint, bearer, count, told};
+use crate::endpoint::{Endpoint, count, told};
 use crate::prompt::with_images;
 
 pub struct OpenAiResponses {

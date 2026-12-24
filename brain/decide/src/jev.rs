@@ -3,8 +3,8 @@
 
 use std::iter;
 
-use dardo_http::Http;
 use dardo_http::image::{Base64, DataUrl};
+use dardo_http::{Http, bearer};
 use dardo_kernel::config::MissingKey;
 use dardo_kernel::decider::{Answer, DecideError, Decider, Judgment, Observation, Question};
 use futures_util::future::LocalBoxFuture;
@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 
 use crate::answers::{Shape, ask, read};
 use crate::questions::{InOrder, Item, by_name};
-use crate::service::{Key, Service, bearer};
+use crate::service::{Key, Service};
 
 /// What a spec without a model asks, and where.
 pub const MODEL: &str = "jev-latest";

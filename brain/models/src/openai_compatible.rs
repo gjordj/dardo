@@ -5,8 +5,8 @@ use std::rc::Rc;
 use std::sync::LazyLock;
 
 use async_stream::try_stream;
-use dardo_http::Http;
 use dardo_http::image::DataUrl;
+use dardo_http::{Http, bearer};
 use dardo_kernel::config::{MissingKey, is_loopback_url};
 use dardo_kernel::model::Space;
 use dardo_kernel::{Frame, Model, ModelError, Role, Turn};
@@ -17,7 +17,7 @@ use serde::Serialize;
 use serde_json::{Map, Value, json};
 use url::Url;
 
-use crate::endpoint::{Endpoint, bearer, count, shown, told};
+use crate::endpoint::{Endpoint, count, shown, told};
 use crate::prompt::with_images;
 
 const OLLAMA_PORT: u16 = 11434;

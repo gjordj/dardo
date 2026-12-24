@@ -1,7 +1,7 @@
 //! OpenAI's Decisions API: all questions about one observation in one request.
 
-use dardo_http::Http;
 use dardo_http::image::DataUrl;
+use dardo_http::{Http, bearer};
 use dardo_kernel::config::MissingKey;
 use dardo_kernel::decider::{Answer, DecideError, Decider, Judgment, Kind, Observation, Question};
 use futures_util::future::LocalBoxFuture;
@@ -10,7 +10,7 @@ use serde_json::{Map, Value};
 
 use crate::answers::{Shape, ask, read};
 use crate::questions::level_names;
-use crate::service::{Key, Service, bearer};
+use crate::service::{Key, Service};
 
 /// The only model that answers there.
 pub const MODEL: &str = "gpt-6-luna";

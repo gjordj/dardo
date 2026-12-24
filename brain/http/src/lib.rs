@@ -10,6 +10,6 @@ pub mod image;
 #[cfg(feature = "testing")]
 pub mod testing;
 
-pub use client::{Http, Request, json_body};
+pub use client::{Http, Request, bearer, json_body};
 pub use error::{HttpError, Problem, error_text};
 pub use events::EventParser;
