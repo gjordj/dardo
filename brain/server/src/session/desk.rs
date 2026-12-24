@@ -124,8 +124,11 @@ impl Desk for LiveDesk {
 
     fn note(&self, note: Note<'_>) {
         match note {
-            Note::Asks(_) => {
+            Note::Asks(shown) => {
                 let client = &self.place.client;
+                if shown.is_some() {
+                    client.app_questions.shown();
+                }
                 let keys = client.reported.report(client.last_line()).focus;
                 self.asked.sees(keys.as_deref());
             }
@@ -283,6 +286,10 @@ impl Desk for LiveDesk {
 
     fn unread(&self) -> LocalBoxFuture<'_, Option<Unread>> {
         Box::pin(self.place.client.unread())
+    }
+
+    fn app_asks(&self) -> LocalBoxFuture<'_, String> {
+        Box::pin(self.place.app_asks())
     }
 
     fn question(&self) -> Option<Question> {

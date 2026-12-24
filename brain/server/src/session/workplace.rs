@@ -177,6 +177,14 @@ impl Workplace {
     /// nobody cut off and that has nothing left to do.
     fn start_afresh(&self) {
         self.client.wire.talks(Speaker::Agent, false);
+        self.client.app_questions.begin();
+    }
+
+    /// What an app asks because of the last line of Live, once there is something
+    /// that its model does not know. A task or a program sees to its own.
+    pub async fn app_asks(&self) -> String {
+        let is_ours = || self.last_by.get() == Some(By::Live);
+        self.client.app_questions.next(is_ours).await
     }
 
     /// The app forgot it, so the next keys go elsewhere: what is known to have
@@ -305,6 +313,7 @@ impl Workplace {
     /// Stop whatever acts, and wait until it has let go of everything.
     pub async fn halt(&self, why: &'static str) {
         self.screen.hold.stopped(self.clock.now());
+        self.client.app_questions.end();
         let stops = self.floor.is_busy();
         self.floor.clear(why).await;
         self.client.rest(if stops { Label::Paused } else { Label::Listening });

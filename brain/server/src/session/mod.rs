@@ -1,5 +1,6 @@
 //! One app's session: what the app says, and what comes of it.
 
+mod app_asks;
 mod asked;
 mod board;
 mod calls;
@@ -246,7 +247,7 @@ impl Session {
         let _ = self.wishes.send(wish);
     }
 
-    fn learn(&self, state: ClientState) -> Result<(), String> {
+    fn learn(&self, mut state: ClientState) -> Result<(), String> {
         let terms = &self.place.terms;
         self.place.screen.held(state.frames_held.clone())?;
         if let Some(given) = state.drive_consent {
@@ -256,7 +257,9 @@ impl Session {
                 self.wish(Wish::Stop(End::Stopped));
             }
         }
-        self.place.client.reported.update(self.place.clock.now(), state);
+        let client = &self.place.client;
+        client.app_questions.update(state.app_asks.take());
+        client.reported.update(self.place.clock.now(), state);
         Ok(())
     }
 

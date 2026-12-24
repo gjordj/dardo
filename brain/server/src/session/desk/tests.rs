@@ -402,6 +402,47 @@ async fn live_and_a_program_go_on_from_their_own_lines_only() {
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]
+async fn what_an_app_asks_is_for_whoever_ran_the_last_line() {
+    let (world, live) = world(json!({}), config());
+    let desk = desk(&world, &live).await;
+    let act = async |line: &str| desk.take_turn().unwrap().act(line).await.unwrap();
+    let the_app_asks = async |what: Option<&str>| {
+        let state = json!({"held": [], "pointer": {"x": 0, "y": 0}, "app_asks": what});
+        world.say("client.state", state).await;
+        desk.app_asks().now_or_never()
+    };
+    let save = || Some("Save it?".to_owned());
+    desk.begins();
+    assert_eq!(the_app_asks(Some("Save it?")).await, None, "it did nothing here");
+    desk.begins();
+    act("press cmd+w").await;
+    assert_eq!(the_app_asks(None).await, None);
+    assert_eq!(the_app_asks(Some("Save it?")).await, save());
+    assert_eq!(the_app_asks(Some("Save it?")).await, None, "it has heard that");
+    let shown = world.place.screen.ring.newest().unwrap();
+    world
+        .say(
+            "client.state",
+            json!({"held": [], "pointer": {"x": 0, "y": 0}, "app_asks": "Replace it?"}),
+        )
+        .await;
+    desk.note(Note::Asks(None));
+    desk.note(Note::Asks(Some(&shown)));
+    assert_eq!(the_app_asks(Some("Replace it?")).await, None, "it has seen that");
+    let lines = vec!["press cmd+w".into()];
+    world.session.call(Asked::Act { lines }).await.unwrap();
+    assert_eq!(the_app_asks(Some("Delete it?")).await, None, "it was a program");
+    desk.begins();
+    act("press cmd+w").await;
+    desk.stop().await;
+    assert_eq!(the_app_asks(Some("Save it?")).await, None, "they said stop");
+    world.app.show_screen();
+    desk.begins();
+    act("press cmd+w").await;
+    assert_eq!(the_app_asks(Some("Save it?")).await, save());
+}
+
+#[tokio::test(flavor = "local", start_paused = true)]
 async fn what_has_the_keys_is_asked_after_the_program_lost_them() {
     let (world, live) = world(json!({"capabilities": ["ax.focus"]}), config());
     let desk = desk(&world, &live).await;

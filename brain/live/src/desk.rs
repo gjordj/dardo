@@ -165,6 +165,10 @@ pub trait Desk {
     /// anybody says that it was sent. It is told once.
     fn unread(&self) -> LocalBoxFuture<'_, Option<Unread>>;
 
+    /// What an app asks because of the last line here, as soon as there is
+    /// something that the model has not seen. It is told once.
+    fn app_asks(&self) -> LocalBoxFuture<'_, String>;
+
     /// A line that waits for the user, until they have answered.
     fn question(&self) -> Option<Question>;
 

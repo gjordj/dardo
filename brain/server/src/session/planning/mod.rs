@@ -262,6 +262,7 @@ impl Planning {
         let turn = Rc::new(turn);
         // The app forgets where it worked when a task begins, and when it ends.
         self.place.board.publish();
+        self.place.client.app_questions.begin();
         self.place.forgot();
         let work = async {
             match way {
