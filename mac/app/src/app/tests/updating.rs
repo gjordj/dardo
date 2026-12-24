@@ -359,3 +359,21 @@ async fn it_waits_a_minute_while_a_window_of_its_own_is_open() {
     open(&world, freefall_stage::LIST, 200.0);
     assert_eq!(tick(&world).await, 1, "these can be there for days");
 }
+
+/// One that ends by itself before that is taken back.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn a_version_has_settled_after_a_minute_or_when_it_ends_as_it_should() {
+    let mut world = World::ready().await;
+    let settles = world.updates.clone();
+    let settles = || settles.settles.get();
+    pass(&world, 55).await;
+    assert_eq!(settles(), 0);
+    pass(&world, 10).await;
+    assert_eq!(settles(), 1);
+    pass(&world, 300).await;
+    assert_eq!(settles(), 1);
+    let Running { wishes, app, .. } = world.running.take().unwrap();
+    drop(wishes);
+    timeout(Duration::from_secs(8), app).await.expect("in time");
+    assert_eq!(settles(), 2, "they quit");
+}

@@ -251,6 +251,7 @@ async fn it_takes_the_place_of_the_old_one_and_opens_when_that_is_gone() {
         Some("1.0.1")
     );
     assert_eq!(newer.arrived(), None, "it says so once");
+    newer.settled();
     let left = fs::read_dir(world.folder()).unwrap().count();
     assert_eq!(left, 0, "nothing of the old one stays");
 }

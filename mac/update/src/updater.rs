@@ -84,13 +84,13 @@ impl Updater {
 impl Updates for Updater {
     fn arrived(&self) -> Option<Version> {
         let Parts { folder, ours, .. } = &*self.0;
-        let is_new = folder.take(*ours);
-        if is_new {
-            // It is the old one by now.
-            folder.drop_other();
-        }
-        folder.tidy();
+        let is_new = folder.begin(*ours);
+        folder.tidy(*ours);
         is_new.then_some(*ours)
+    }
+
+    fn settled(&self) {
+        self.0.folder.settle(self.0.ours);
     }
 
     fn news(&self) -> LocalBoxStream<'static, Update> {

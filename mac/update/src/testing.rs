@@ -24,6 +24,8 @@ pub struct FakeUpdates {
     pub installs: Cell<usize>,
     /// How many times it had to look at once.
     pub looks: Cell<usize>,
+    /// How many times it heard that this version goes well.
+    pub settles: Cell<usize>,
 }
 
 /// One of this app.
@@ -52,6 +54,10 @@ impl FakeUpdates {
 impl Updates for FakeUpdates {
     fn arrived(&self) -> Option<Version> {
         self.arrived.take()
+    }
+
+    fn settled(&self) {
+        self.settles.set(self.settles.get() + 1);
     }
 
     fn news(&self) -> LocalBoxStream<'static, Update> {

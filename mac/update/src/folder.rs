@@ -13,8 +13,11 @@ use tempfile::TempDir;
 use crate::version::Version;
 
 /// With the app that takes the place of this one, and after that with the old
-/// one. `start.rs` has these names too.
+/// one. `start.rs` has all these names too.
 const OTHER: &str = "other";
+/// With the old one, from when the newer one starts until it has gone well for a
+/// while.
+const BEFORE: &str = "before";
 const SKIPPED: &str = "skipped.json";
 
 #[derive(Debug, Clone)]
@@ -67,20 +70,41 @@ impl Folder {
     /// that one starts.
     pub fn leave(&self, version: Version) -> io::Result<PathBuf> {
         let name = left_for(version);
-        self.write(&name, version, "it did not start")?;
+        self.write(&name, version, "it did not start, or ended at once")?;
         Ok(self.0.join(name))
     }
 
-    /// Whether the version before this one left a note. Only one of those who
-    /// ask gets it.
-    pub fn take(&self, version: Version) -> bool {
-        fs::remove_file(self.0.join(left_for(version))).is_ok()
+    /// Whether the version before this one left a note. Only one of those who ask
+    /// gets it. Both stay until this one [has settled](Folder::settle).
+    pub fn begin(&self, version: Version) -> bool {
+        let at = |name: &str| self.0.join(name);
+        let is_new = fs::rename(at(&left_for(version)), at(&begun(version))).is_ok();
+        if is_new {
+            self.drop_before();
+            let _ = fs::rename(self.other(), at(BEFORE));
+        }
+        is_new
     }
 
-    /// Nothing stays that never came to its end.
-    pub fn tidy(&self) {
+    /// This version goes well, and nobody needs the one before it any more.
+    pub fn settle(&self, version: Version) {
+        let _ = fs::remove_file(self.0.join(begun(version)));
+        self.drop_before();
+    }
+
+    fn drop_before(&self) {
+        let _ = fs::remove_dir_all(self.0.join(BEFORE));
+    }
+
+    /// Nothing stays that never came to its end. `version`: the one that runs.
+    pub fn tidy(&self, version: Version) {
+        let begun = begun(version);
+        let mut stays = vec![OTHER, SKIPPED];
+        if self.0.join(&begun).exists() {
+            stays.extend([&*begun, BEFORE]);
+        }
         let there = fs::read_dir(&self.0).into_iter().flatten().flatten();
-        for thing in there.filter(|thing| thing.file_name() != OTHER && thing.file_name() != SKIPPED) {
+        for thing in there.filter(|thing| stays.iter().all(|name| thing.file_name() != *name)) {
             let path = thing.path();
             let _ = fs::remove_dir_all(&path).or_else(|_| fs::remove_file(&path));
         }
@@ -108,6 +132,10 @@ impl Folder {
 
 fn left_for(version: Version) -> String {
     format!("installed-{version}.json")
+}
+
+fn begun(version: Version) -> String {
+    format!("begun-{version}.json")
 }
 
 #[cfg(test)]
@@ -176,11 +204,11 @@ mod tests {
     #[test]
     fn a_note_is_for_one_version_and_is_there_once() {
         let (_home, folder) = made();
-        assert!(!folder.take(version("1.2.3")));
+        assert!(!folder.begin(version("1.2.3")));
         folder.leave(version("1.2.3")).unwrap();
-        assert!(!folder.take(version("1.2.2")), "it is for another");
-        assert!(folder.take(version("1.2.3")));
-        assert!(!folder.take(version("1.2.3")));
+        assert!(!folder.begin(version("1.2.2")), "it is for another");
+        assert!(folder.begin(version("1.2.3")));
+        assert!(!folder.begin(version("1.2.3")));
     }
 
     #[test]
@@ -191,7 +219,32 @@ mod tests {
         folder.leave(version("1.2.3")).unwrap();
         let part = folder.parts().unwrap().keep();
         assert!(part.exists());
-        folder.tidy();
+        folder.tidy(version("1.2.1"));
         assert_eq!(names(folder.path()), ["other", "skipped.json"]);
+    }
+
+    #[test]
+    fn the_one_before_stays_until_this_one_has_settled() {
+        let (_home, folder) = made();
+        comes(&folder, "old");
+        folder.leave(version("1.2.3")).unwrap();
+        assert!(folder.begin(version("1.2.3")));
+        // The next one is here already.
+        comes(&folder, "newer");
+        let there = ["before", "begun-1.2.3.json", "other"];
+        folder.tidy(version("1.2.3"));
+        assert_eq!(names(folder.path()), there);
+        assert_eq!(names(&folder.path().join(BEFORE)), ["old"]);
+        folder.settle(version("1.2.3"));
+        assert_eq!(names(folder.path()), ["other"]);
+        assert_eq!(names(&folder.other()), ["newer"]);
+        // Or it takes the place of one that had not.
+        fs::create_dir(folder.path().join(BEFORE)).unwrap();
+        fs::write(folder.path().join(BEFORE).join("older"), "").unwrap();
+        folder.leave(version("1.2.4")).unwrap();
+        assert!(folder.begin(version("1.2.4")));
+        assert_eq!(names(&folder.path().join(BEFORE)), ["newer"]);
+        folder.tidy(version("1.2.2"));
+        assert_eq!(names(folder.path()), [""; 0], "none of these is about that one");
     }
 }

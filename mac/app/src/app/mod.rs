@@ -202,6 +202,8 @@ enum Errand {
     /// A pause, and then what failed.
     Again,
     Updates,
+    /// Until this version is known to go well.
+    Settles,
     /// To look for a moment for the newer version.
     Gap,
     Install,
@@ -295,6 +297,7 @@ impl App {
         app.watch_others();
         app.show_as_chosen();
         app.say_if_updated();
+        app.settles();
         app.look_at_recordings();
         app
     }
@@ -321,6 +324,7 @@ impl App {
             }
         }
         self.leave().await;
+        self.ports.updates.settled();
         self.end_diary();
     }
 
