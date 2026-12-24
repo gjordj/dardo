@@ -12,6 +12,8 @@ use futures_util::stream::once;
 
 use super::did::Did;
 use super::live::Live;
+use super::session::Broken;
+use super::unseen::advice;
 use super::whats_new::News;
 use super::{App, Errand, some_apps_only, then};
 use crate::notice::Notice;
@@ -19,7 +21,7 @@ use crate::open;
 use crate::session::{Sees, Told};
 use crate::show::{self, now};
 use crate::tongue::stops;
-use crate::view::{Fix, Problem, Rehearsal};
+use crate::view::Rehearsal;
 use crate::words;
 
 impl App {
@@ -42,7 +44,7 @@ impl App {
             Told::Began(order) => {
                 // What they say themselves they see as they say it.
                 if order.who.is_some() {
-                    stage.transcript(&words::asks(&order), now());
+                    stage.transcript(&words::asks(&order, self.view.shown_in), now());
                 }
                 self.orders.begin(order);
             }
@@ -156,7 +158,7 @@ impl App {
                 // Also what the app knows nothing of.
                 self.stop();
                 if self.escaped != [false; 2] {
-                    self.mention(&Notice::line("Stopped"));
+                    self.mention(&Notice::line(self.tongue.pick(["Stopped", "Parado"])));
                 } else if switches {
                     self.switch_with_esc();
                 }
@@ -282,18 +284,18 @@ impl App {
                 self.look_at_permissions();
                 // Nothing is missing then, and yet it cannot read what is there.
                 if self.some_apps_only {
-                    self.notify(&some_apps_only().notice);
+                    self.notify(&some_apps_only(self.shown()).notice);
                 }
             }
             Sees::Hidden(Hold::Unreadable) => self.cannot_read_pictures(),
-            Sees::Hidden(why) => self.notify(&Notice::line(self.tongue.pick(why.advice()))),
+            Sees::Hidden(why) => self.notify(&Notice::line(advice(why, &self.shown().unseen))),
             // It tries again by itself.
             Sees::Lost { again: true, .. } => {}
             Sees::Lost { why, .. } => {
                 self.look_at_permissions();
-                if self.blocked().is_none() {
+                if !self.is_blocked() {
                     self.unseen = Some(why.clone());
-                    self.notify(&Notice::new("Dardo cannot see the screen", why));
+                    self.notify(&Notice::new(self.shown().notices.sees_nothing, why));
                 }
             }
         }
@@ -301,19 +303,11 @@ impl App {
 
     /// Another session opens after a pause, or for the next thing they want.
     async fn lost_brain(&mut self) {
-        let why = self.leave().await;
-        let why = why.map_or_else(String::new, |why| format!(" {why}"));
-        let notice = Notice::new(
-            "Dardo stopped",
-            format!("Dardo stopped.{why} It starts again by itself."),
-        );
+        let broken = Broken::Stopped(self.leave().await);
         if self.brain_failed() == 1 {
-            self.give_up(&notice);
+            self.give_up(&broken.notice(&self.shown().notices));
         }
-        self.broken = Some(Problem {
-            notice,
-            fix: Fix::Again,
-        });
+        self.broken = Some(broken);
     }
 
     /// To who wants to hear it. In Live the model has a voice of its own.

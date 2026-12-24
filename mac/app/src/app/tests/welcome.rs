@@ -128,7 +128,7 @@ async fn what_it_says_there_is_so() {
         (control, false, "I live up here."),
     ] {
         let world = is_through().await;
-        let seen = keys.as_ref().ok().filter(|_| live).map(TalkKey::keys);
+        let seen = keys.as_ref().ok().filter(|_| live).map(|keys| keys.keys(names()));
         world.wish(Wish::TalkKeys(keys)).await;
         world.change(move |settings| settings.live = live).await;
         world.wish(Wish::Icon(Some(ICON))).await;
@@ -149,7 +149,10 @@ async fn what_it_says_there_is_so() {
 async fn who_cannot_see_its_icon_learns_which_keys_open_its_menu() {
     for (language, says_so) in [
         ("en-GB", "My icon does not show in the menu bar. ⇧⌘Space opens my menu."),
-        ("es-ES", "Mi icono no se ve en la barra de menús. ⇧⌘Space abre mi menú."),
+        (
+            "es-ES",
+            "Mi icono no se ve en la barra de menús. ⇧⌘Espacio abre mi menú.",
+        ),
     ] {
         let mut world = World::live();
         world.settings.welcomed = false;
@@ -159,7 +162,8 @@ async fn who_cannot_see_its_icon_learns_which_keys_open_its_menu() {
         pass(&world, 2).await;
         world.wish(Wish::Icon(None)).await;
         assert_eq!(says(&world).as_deref(), Some(says_so));
-        let opens = Keys::Together(Shortcut::open().caps());
+        let names = &texts(world.view().shown_in).keys.names;
+        let opens = Keys::Together(Shortcut::open().caps(names));
         assert_eq!((world.scene().keys, world.scene().goes_to), (Some(opens), None));
         assert!(is_welcome(&world), "that is said once");
     }

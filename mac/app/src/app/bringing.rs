@@ -1,6 +1,7 @@
 //! Nothing can be done without Claude Code. So it comes when they want it, and
 //! then they sign in: both are between them and Anthropic.
 
+use dardo_language::Texts;
 use futures_util::future::LocalBoxFuture;
 use futures_util::stream::once;
 
@@ -69,15 +70,15 @@ impl App {
         })
     }
 
-    pub(super) fn without_claude(&self) -> Option<Problem> {
+    pub(super) fn without_claude(&self, texts: &Texts) -> Option<Problem> {
         let claude = self.claude()?;
         let missing = claude.missing?;
         let short = match missing {
-            Missing::Program => "Claude Code is not here yet",
-            Missing::SignIn => "Sign in to Claude Code",
+            Missing::Program => texts.claude.is_missing,
+            Missing::SignIn => texts.claude.is_signed_out,
         };
         Some(Problem {
-            notice: Notice::new(short, claude.sentence()?),
+            notice: Notice::new(short, claude.sentence(&texts.claude)?),
             fix: Fix::Claude(missing),
         })
     }

@@ -547,7 +547,7 @@ mod tests {
     fn modifiers_alone_are_there_to_talk_and_for_nothing_else() {
         let settings = Settings::read(br#"{"talk": "cmd+shift+option", "open": "shift+cmd", "stop": "option+cmd"}"#);
         assert_eq!((&settings.open, &settings.stop), (&None, &None));
-        assert_eq!(settings.talk_key().to_string(), "⌥⇧⌘");
+        assert_eq!(settings.talk_key(), TalkKey::Keys("option+shift+cmd".parse().unwrap()));
         let written = serde_json::to_vec(&settings).unwrap();
         assert_eq!(Settings::read(&written), settings);
         let written: Value = serde_json::from_slice(&written).unwrap();

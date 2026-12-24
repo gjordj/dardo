@@ -1,18 +1,32 @@
 //! What the user sees of it all.
 
 use dardo_data::AppCheck;
+use dardo_language::{Texts, shown_in, texts};
 
 use super::App;
 use super::live::Live;
 use crate::view::Talk;
 
 impl App {
+    /// The words for all that comes by itself. What answers them is in their
+    /// `tongue`.
+    pub(super) fn shown(&self) -> &'static Texts {
+        texts(self.view.shown_in)
+    }
+
+    /// From the next word on.
+    pub(super) fn follow_language(&mut self) {
+        let chosen = self.view.settings.shown_in.as_deref();
+        self.view.shown_in = Some(shown_in(chosen, &self.ports.mac.languages()));
+    }
+
     /// Fills in what follows from the rest, and shows it if it is new.
     pub(super) fn publish(&mut self) {
-        let problem = self.problem();
+        let shown = self.shown();
+        let problem = self.problem(shown);
         let is_live = self.view.settings.live;
         let (sharing, asks) = (self.sharing(is_live), self.asks(is_live));
-        let (talk, live_waits, claude) = (self.talks(), self.live_waits(), self.claude());
+        let (talk, live_waits, claude) = (self.talks(), self.live_waits(shown), self.claude());
         let view = &mut self.view;
         (view.problem, view.sharing, view.asks) = (problem, sharing, asks);
         (view.talk, view.live_waits, view.claude) = (talk, live_waits, claude);
@@ -31,7 +45,7 @@ impl App {
         let hears = self.microphone.as_ref().filter(|microphone| microphone.is_open());
         match (hears, self.yields(), &self.live) {
             (Some(microphone), ..) if !microphone.is_live() || !self.view.settings.live => Talk::Held,
-            (_, Some(why), _) => Talk::Waits(why),
+            (_, Some(who), _) => Talk::Waits((self.shown().notices.on_a_call)(who)),
             _ if !self.view.settings.live => Talk::Off,
             (_, _, Live::On { with, fps, .. }) => Talk::Live {
                 with: with.clone(),
@@ -49,7 +63,7 @@ impl App {
             app: self.ports.places.app.clone(),
             lacks: self.view.lacks.clone(),
             some_apps_only: self.some_apps_only,
-            no_picture: self.unseen.is_some() && self.blocked().is_none(),
+            no_picture: self.unseen.is_some() && !self.is_blocked(),
             shortcut_problem: self.talk_keys.as_ref().err().cloned(),
             model: config.provider.clone(),
             missing_key: config.missing_key(&config.provider).and_then(|key| key.variable),
