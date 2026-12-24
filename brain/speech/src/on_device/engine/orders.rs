@@ -24,8 +24,9 @@ pub(super) enum Kind {
     Alone,
     /// Nothing else that people say is like it: nobody says "con música" alone.
     Unique,
-    /// Nor "tierra WhatsApp". But there are hundreds of apps, and some are called
-    /// like something else that people open and close: "Notes".
+    /// Nor "tierra WhatsApp", nor "Betal Top 5" for "vete al tab 5". But there are
+    /// hundreds of apps, and some are called like something else that people open and
+    /// close: "Notes".
     App,
     /// It begins one, and what follows can be anything: "cierra la ventana".
     Begins,
@@ -62,11 +63,43 @@ const APPS: [&str; 34] = [
     "YouTube", "Zoom",
 ];
 
+/// What people say in one language.
+struct Said {
+    alone: &'static [&'static str],
+    unique: &'static [&'static str],
+    /// They say these of an app, and also of anything else.
+    of_apps: &'static [&'static str],
+    unexpected: &'static [&'static str],
+    /// They go with this to an app, or to a tab or a window by its name.
+    go_to: &'static [&'static str],
+    /// And with this to a tab by its number.
+    go_to_tab: &'static [&'static str],
+    yes: &'static [&'static str],
+}
+
 #[rustfmt::skip]
-const IN_SPANISH: [&str; 12] = [
-    "envíalo", "envía", "enviar", "mándalo", "dale a enviar", "pulsa enter", "pulsa intro", "intro", "borra eso",
-    "cancela", "para", "espera",
-];
+const SPANISH: Said = Said {
+    alone: &[
+        "envíalo", "envía", "enviar", "mándalo", "dale a enviar", "pulsa enter", "pulsa intro", "intro", "borra eso",
+        "cancela", "para", "espera",
+    ],
+    unique: &["pon música"],
+    of_apps: &["abre", "cierra"],
+    unexpected: &["pon", "haz"],
+    go_to: &["vete a"],
+    go_to_tab: &["vete al tab"],
+    yes: &["sí"],
+};
+
+const ENGLISH: Said = Said {
+    alone: &["send it"],
+    unique: &[],
+    of_apps: &["open", "close"],
+    unexpected: &[],
+    go_to: &[],
+    go_to_tab: &[],
+    yes: &[],
+};
 
 /// Some voices stop hard after "sí", and that is English for a model. What they may say
 /// to somebody else is not here, however near it is: "stop", "stay", "speak", "Steve".
@@ -81,17 +114,11 @@ pub(super) const OFTEN_A_NOISE: [&str; 9] = ["si", "yeah", "okay", "claro", "yes
 pub(super) const SAID_FIRST: [&str; 5] = ["vale", "no", "sí", "oye", "bueno"];
 
 /// In the language with this code. `apps`: the names of those that are on this
-/// computer.
-pub(super) fn orders(language: &str, apps: &[String]) -> Vec<Order> {
-    let (alone, one_of_a_kind, unexpected, verbs, yes): (&[&str], &[&str], &[&str], _, _) = match language {
-        "es" => (
-            &IN_SPANISH,
-            &["pon música"],
-            &["pon", "haz"],
-            ["abre", "cierra"],
-            Some("sí"),
-        ),
-        "en" => (&["send it"], &[], &[], ["open", "close"], None),
+/// computer. `open`: those of the tabs and windows that are open.
+pub(super) fn orders(language: &str, apps: &[String], open: &[String]) -> Vec<Order> {
+    let said = match language {
+        "es" => SPANISH,
+        "en" => ENGLISH,
         _ => return vec![],
     };
     // Each once, however it is written.
@@ -99,13 +126,24 @@ pub(super) fn orders(language: &str, apps: &[String]) -> Vec<Order> {
     let mut apps: BTreeMap<String, &str> = apps.map(|app| (letters(app), app)).collect();
     apps.remove("");
     let mut orders: Vec<Order> = vec![];
-    orders.extend(alone.iter().map(|words| Order::new(*words, Kind::Alone)));
-    orders.extend(one_of_a_kind.iter().map(|words| Order::new(*words, Kind::Unique)));
-    orders.extend(unexpected.iter().map(|verb| Order::new(*verb, Kind::Unexpected)));
-    orders.extend(verbs.map(|verb| Order::new(verb, Kind::Begins)));
-    orders.extend(yes.map(|yes| Order::new(yes, Kind::Yes(&TAKEN_FOR_YES))));
-    for app in apps.values() {
-        orders.extend(verbs.map(|verb| Order::new(format!("{verb} {app}"), Kind::App)));
+    let mut add = |words: &[&str], kind| orders.extend(words.iter().map(|words| Order::new(*words, kind)));
+    add(said.alone, Kind::Alone);
+    add(said.unique, Kind::Unique);
+    add(said.unexpected, Kind::Unexpected);
+    add(said.of_apps, Kind::Begins);
+    add(said.yes, Kind::Yes(&TAKEN_FOR_YES));
+    for verb in said.of_apps.iter().chain(said.go_to) {
+        orders.extend(apps.values().map(|app| Order::new(format!("{verb} {app}"), Kind::App)));
+    }
+    for verb in said.go_to {
+        // How rare an order is, is kept on the disk, and these names are in memory only.
+        orders.extend(
+            open.iter()
+                .map(|name| Order::new(format!("{verb} {name}"), Kind::Unique)),
+        );
+    }
+    for verb in said.go_to_tab {
+        orders.extend((1..=9).map(|number| Order::new(format!("{verb} {number}"), Kind::App)));
     }
     orders
 }
@@ -116,15 +154,16 @@ mod tests {
 
     fn expected(language: &str, apps: &[&str]) -> Vec<String> {
         let apps: Vec<String> = apps.iter().map(|app| (*app).into()).collect();
-        orders(language, &apps).into_iter().map(|order| order.words).collect()
+        let orders = orders(language, &apps, &[]).into_iter();
+        orders.map(|order| order.words).collect()
     }
 
     #[test]
-    fn every_app_of_this_computer_can_be_opened_and_closed() {
-        for (language, open, close) in [("es", "abre", "cierra"), ("en", "open", "close")] {
-            let orders = orders(language, &["Kiosk".into()]);
+    fn one_can_open_and_close_every_app_of_this_computer_and_go_to_it() {
+        for (language, verbs) in [("es", &["abre", "cierra", "vete a"][..]), ("en", &["open", "close"])] {
+            let orders = orders(language, &["Kiosk".into()], &[]);
             for app in ["Kiosk", "WhatsApp"] {
-                for verb in [open, close] {
+                for verb in verbs {
                     let order = format!("{verb} {app}");
                     let is_expected = |other: &Order| other.words == order && other.kind == Kind::App;
                     assert!(orders.iter().any(is_expected), "{order}");
@@ -135,9 +174,22 @@ mod tests {
     }
 
     #[test]
+    fn one_can_go_to_what_is_open_by_its_name_or_number() {
+        let orders = orders("es", &[], &["Invoices".into()]);
+        for (order, kind) in [
+            ("vete a Invoices", Kind::Unique),
+            ("vete al tab 1", Kind::App),
+            ("vete al tab 9", Kind::App),
+        ] {
+            let is_expected = |other: &&Order| other.words == order && other.kind == kind;
+            assert_eq!(orders.iter().filter(is_expected).count(), 1, "{order}");
+        }
+    }
+
+    #[test]
     fn an_app_is_expected_once_however_it_is_written() {
         let known = expected("es", &[]).len();
         assert_eq!(expected("es", &["Whats App", "SLACK", "—"]).len(), known);
-        assert_eq!(expected("es", &["Kiosk", "kiosk"]).len(), known + 2);
+        assert_eq!(expected("es", &["Kiosk", "kiosk"]).len(), known + 3);
     }
 }

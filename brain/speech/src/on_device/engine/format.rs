@@ -44,7 +44,9 @@ impl Prompt<'_> {
     pub fn languages<'a>(&self, hints: &Hints, pieces: &'a Pieces, unheard: &Unheard) -> Vec<Language<'a>> {
         let languages = self.languages.iter().map(|(code, token)| Language {
             token: *token,
-            orders: OwnWords::orders(&orders(code, &hints.apps), pieces, |text| unheard.chance(*token, text)),
+            orders: OwnWords::orders(&orders(code, &hints.apps, &hints.open), pieces, |text| {
+                unheard.chance(*token, text)
+            }),
         });
         languages.collect()
     }
