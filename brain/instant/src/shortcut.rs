@@ -81,10 +81,10 @@ fn key(said: &str) -> Option<String> {
 /// Why they cannot be one, for the user.
 pub fn why_taken(says: &str, tongue: Tongue) -> String {
     let says = tongue.quote(&capital(says));
-    match tongue {
-        Tongue::English => format!("{says} already does something else, so pick another word"),
-        Tongue::Spanish => format!("{says} ya hace otra cosa: elige otra palabra"),
-    }
+    tongue.pick([
+        format!("{says} already does something else, so pick another word"),
+        format!("{says} ya hace otra cosa: elige otra palabra"),
+    ])
 }
 
 /// Why nobody has changed that one, for the user.
