@@ -41,7 +41,7 @@ Tools:
     circle @"target" 30    step 1 @"target" "Type here"    label @"target" "This one"    arrow 40 40 @"target"
     answer "a written answer with details"    clear
   @"target" becomes the target's centre. Drawings fade after a few seconds; clear takes them away, and with them the cards and bubbles of Dardo itself. Never click on those.
-- task(op, text): op "delegate" hands long or multi-app jobs to the planner (it works while you keep talking; you get a note when it ends), "add" notes a task for later, "status" lists tasks, "stop" stops the delegated job.
+- task(op, text): op "delegate" hands long or multi-app jobs to the planner (it works while you keep talking; you get a note when it ends), and "stop" stops that job. "add" puts something on the user's own list of what they have to do, "remove" takes it off, and "list" gives you what is on it.
 
 If a tool fails, fix it or tell the user in a few words. If the user corrects you, follow the correction. Spelled letters ("J E V") mean that exact word."#;
 
@@ -84,8 +84,8 @@ pub fn tools(can_check: bool) -> Vec<ToolSpec> {
         ),
         tool(
             "task",
-            "Task list and delegation. op: delegate (planner runs a long job in the background), add, status, stop.",
-            json!({"op": {"type": "string", "enum": ["delegate", "add", "status", "stop"]}, "text": text}),
+            "Delegation, and the user's own list of what they have to do. op: delegate (planner runs a long job in the background), stop (ends that job), add, remove, list.",
+            json!({"op": {"type": "string", "enum": ["delegate", "stop", "add", "remove", "list"]}, "text": text}),
             &["op"],
         ),
     ];
@@ -124,15 +124,17 @@ mod tests {
     #[test]
     fn describes_the_calls_that_can_be_read() {
         for tool in tools(false) {
-            let example = |kind: &str| match kind {
-                "array" => json!(["press tab"]),
-                _ => json!("status"),
-            };
             let properties = tool.parameters["properties"].as_object().unwrap();
-            let args = properties
-                .iter()
-                .map(|(name, of)| (name.clone(), example(of["type"].as_str().unwrap())));
-            assert!(Call::read(&tool.name, args.collect()).is_ok(), "{}", tool.name);
+            let ways = properties.values().filter_map(|of| of["enum"].as_array()).map(Vec::len);
+            for way in 0..ways.max().unwrap_or(1) {
+                let example = |of: &Value| match of["enum"].get(way) {
+                    Some(one) => one.clone(),
+                    None if of["type"] == "array" => json!(["press tab"]),
+                    None => json!("the search field"),
+                };
+                let args = properties.iter().map(|(name, of)| (name.clone(), example(of)));
+                assert!(Call::read(&tool.name, args.collect()).is_ok(), "{} {way}", tool.name);
+            }
         }
     }
 

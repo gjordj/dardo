@@ -603,7 +603,7 @@ mod tests {
         let (world, _) = World::planning(json!({}), ["say \"which one?\"\n"]);
         let task = ask(&world.session.planning, "delete the file").await;
         assert_eq!(update(&world, "done")["notes"], json!(["which one?"]));
-        assert_eq!(world.place.board.report(task).unwrap()["outcome"], "needs_input");
+        assert_eq!(world.place.board.ending(task), Some(Ending::Asked));
         assert!(world.app.heard("error").is_empty());
     }
 
@@ -618,7 +618,7 @@ mod tests {
         let started = planning.start(Wanted::new("wait", Origin::User)).unwrap();
         sleep(Duration::from_secs(1)).await;
         world.place.floor.clear("the user stopped it").await;
-        assert_eq!(world.place.board.report(started.task).unwrap()["outcome"], "stopped");
+        assert_eq!(world.place.board.ending(started.task), Some(Ending::Stopped));
         assert_eq!(world.place.board.current(), None);
         sleep(Duration::from_millis(1)).await;
         assert_eq!(world.app.labels(), ["Thinking"], "whoever stopped it says so");
@@ -693,7 +693,7 @@ mod tests {
         let refused = |world: &World, title| {
             let wanted = Wanted::new(title, Origin::User);
             let refusal = world.session.planning.start(wanted).err().unwrap();
-            assert!(world.place.board.reports(9).is_empty(), "{title}");
+            assert!(world.place.board.describe(1).is_none(), "{title}");
             refusal
         };
         let ready = world("claude-code:m");

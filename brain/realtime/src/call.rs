@@ -37,9 +37,11 @@ pub enum Call {
 #[serde(rename_all = "lowercase")]
 pub enum Op {
     Delegate,
-    Add,
-    Status,
     Stop,
+    /// On the user's own list of what they have to do.
+    Add,
+    Remove,
+    List,
 }
 
 /// A list, or one text with a command on each line.
@@ -117,6 +119,10 @@ async fn act(tools: &Tools, lines: &[String]) -> Value {
 }
 
 async fn task(tools: &Tools, op: Op, text: &str) -> Value {
+    let told = |came: Result<String, String>| match came {
+        Ok(told) => json!({"ok": true, "note": told}),
+        Err(why) => refused(why),
+    };
     match op {
         Op::Delegate if text.trim().is_empty() => refused("delegate needs text"),
         Op::Delegate => match tools.delegate(text) {
@@ -127,12 +133,14 @@ async fn task(tools: &Tools, op: Op, text: &str) -> Value {
             }),
             Err(why) => refused(why),
         },
-        Op::Add => json!({"ok": true, "task_id": tools.add_task(text)}),
-        Op::Status => json!({"ok": true, "tasks": tools.tasks()}),
         Op::Stop => {
             tools.stop().await;
             json!({"ok": true})
         }
+        Op::Add | Op::Remove if text.trim().is_empty() => refused("it needs text"),
+        Op::Add => told(tools.task(text, true)),
+        Op::Remove => told(tools.task(text, false)),
+        Op::List => told(tools.tasks()),
     }
 }
 
@@ -174,9 +182,9 @@ mod tests {
             act(&["click 1 2", "press enter"])
         );
         assert_eq!(
-            call("task", json!({"op": "status"})),
+            call("task", json!({"op": "list"})),
             Call::Task {
-                op: Op::Status,
+                op: Op::List,
                 text: String::new()
             }
         );
@@ -294,18 +302,18 @@ mod tests {
     }
 
     #[tokio::test(start_paused = true)]
-    async fn keeps_the_list_of_tasks() {
+    async fn hands_jobs_over_and_keeps_their_list() {
         let world = World::new();
         LocalSet::new()
             .run_until(async {
                 let task = |op: &str, text: &str| run(&world, call("task", json!({"op": op, "text": text})));
                 let answer = task("delegate", "tidy the desktop").await;
                 assert_eq!((&answer["ok"], &answer["task_id"]), (&json!(true), &json!(1)));
-                assert_eq!(task("add", "buy milk").await, json!({"ok": true, "task_id": 2}));
-                assert_eq!(
-                    task("status", "").await["tasks"],
-                    json!(["tidy the desktop", "buy milk"])
-                );
+                assert_eq!(task("add", "buy milk").await["ok"], json!(true));
+                assert_eq!(task("list", "").await["note"], json!("buy milk"));
+                assert_eq!(task("remove", "buy milk").await["ok"], json!(true));
+                assert_eq!(task("list", "").await["note"], json!(""));
+                assert_eq!(task("add", " ").await, refused("it needs text"));
                 assert_eq!(task("delegate", " ").await, refused("delegate needs text"));
                 task("stop", "").await;
                 assert_eq!(world.desk.stops.get(), 1);

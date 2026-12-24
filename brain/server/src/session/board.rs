@@ -4,9 +4,8 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use dardo_planner::{Ids, Status, Tasks};
+use dardo_planner::{Ids, Tasks};
 use dardo_protocol::{Origin, TaskUpdated, ev};
-use serde_json::{Value, json};
 
 use super::wire::Wire;
 
@@ -48,13 +47,6 @@ impl Board {
     /// The task that runs now.
     pub fn current(&self) -> Option<u64> {
         self.current.get()
-    }
-
-    /// Note a task for later.
-    pub fn add(&self, title: &str) -> u64 {
-        let id = self.tasks.add(title, false).id;
-        self.publish();
-        id
     }
 
     /// A new task runs from now on.
@@ -123,33 +115,13 @@ impl Board {
         })
     }
 
-    /// For another program: also how it ended, so a question to the user is
-    /// not read as a finished task.
-    pub fn report(&self, id: u64) -> Option<Value> {
-        let finished = self.tasks.get(id)?.status == Status::Done;
-        let outcome = match self.ending(id) {
-            Some(Ending::Stopped | Ending::MadeRoom) => Some("stopped"),
-            Some(Ending::Asked) if finished => Some("needs_input"),
-            _ if finished => Some("completed"),
-            _ => None,
-        };
-        let mut report = json!(self.describe(id)?);
-        report["outcome"] = outcome.into();
-        Some(report)
-    }
-
-    /// The last tasks, oldest first.
-    pub fn reports(&self, n: usize) -> Vec<Value> {
-        let tasks = self.tasks.recent(n);
-        tasks.iter().filter_map(|task| self.report(task.id)).collect()
-    }
-
     /// The user asked for something else when it last ran, and it was not done.
     pub fn made_room(&self, id: u64) -> bool {
         self.endings.borrow().get(&id) == Some(&Ending::MadeRoom)
     }
 
-    fn ending(&self, id: u64) -> Option<Ending> {
+    /// How a task ended. `None`: it runs, or did not begin.
+    pub fn ending(&self, id: u64) -> Option<Ending> {
         let runs = self.current() == Some(id);
         self.endings.borrow().get(&id).copied().filter(|_| !runs)
     }
@@ -213,7 +185,8 @@ mod tests {
     #[tokio::test]
     async fn the_app_hears_of_a_task_only_when_it_changed() {
         let (board, mut app) = board();
-        let later = board.add("water the plants");
+        let later = board.begin("water the plants", Origin::User);
+        board.publish();
         let now = board.begin("write the letter", Origin::User);
         assert_eq!(board.current(), Some(now));
         board.publish();
@@ -258,26 +231,22 @@ mod tests {
         let (user, model) = (board.begin("a", Origin::User), board.begin("b", Origin::Model));
         let origin = |id| board.describe(id).unwrap().origin.unwrap();
         assert_eq!((origin(user), origin(model)), (Origin::User, Origin::Model));
-        let ended = |id| {
-            let report = board.report(id).unwrap();
-            (report["state"].clone(), report["outcome"].clone())
-        };
-        assert_eq!(ended(model), (json!("active"), Value::Null));
-        for (how, state, outcome) in [
-            (Ending::Done, "done", "completed"),
-            (Ending::Asked, "done", "needs_input"),
-            (Ending::Stopped, "stopped", "stopped"),
-            (Ending::MadeRoom, "stopped", "stopped"),
+        let ended = |id| (board.describe(id).unwrap().state, board.ending(id));
+        assert_eq!(ended(model), ("active".into(), None));
+        for (how, state) in [
+            (Ending::Done, "done"),
+            (Ending::Asked, "done"),
+            (Ending::Stopped, "stopped"),
+            (Ending::MadeRoom, "stopped"),
         ] {
             board.resume(model);
             board.end(model, how);
-            assert_eq!(ended(model), (json!(state), json!(outcome)));
+            assert_eq!(ended(model), (state.into(), Some(how)));
             assert_eq!(board.made_room(model), how == Ending::MadeRoom);
         }
         board.resume(model);
-        assert_eq!(ended(model), (json!("active"), Value::Null));
+        assert_eq!(ended(model), ("active".into(), None));
         assert!(board.made_room(model), "whoever does it now has to know");
-        assert_eq!(board.reports(1).len(), 1);
-        assert!(board.report(99).is_none() && board.describe(99).is_none());
+        assert!(board.describe(99).is_none());
     }
 }

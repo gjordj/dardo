@@ -880,13 +880,7 @@ async fn hands_a_job_to_the_planner() {
         "done: did it (they have read that: reply SILENT, unless there is more to do for them)"
     );
     assert_eq!(world.app.heard("task.updated").last().unwrap()["origin"], "model");
-    let later = desk.add_task("call Ana");
-    let tasks = desk.tasks();
-    assert_eq!(
-        (&tasks[0]["outcome"], &tasks[1]["title"]),
-        (&json!("completed"), &json!("call Ana"))
-    );
-    assert_eq!(tasks[1]["task_id"], later);
+    assert_eq!(world.place.board.ending(job.task), Some(Ending::Done));
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]

@@ -87,6 +87,8 @@ pub struct Settings {
     /// What they say in place of something longer: "correo" for "abre Gmail".
     /// The newest is at the end.
     pub shortcuts: Vec<SpokenShortcut>,
+    /// What they have to do, as they told it. The newest is at the end.
+    pub to_do: Vec<String>,
     /// "Dos" goes to the second tab of the terminal.
     pub numbers: bool,
     /// All that they say is recorded and kept for some days, so that they can
@@ -137,6 +139,7 @@ impl Default for Settings {
             language: String::new(),
             words: vec![],
             shortcuts: vec![],
+            to_do: vec![],
             numbers: true,
             records_voice: false,
             speaks: false,
@@ -371,6 +374,7 @@ mod tests {
             live: false,
             words: vec!["STAGE".into(), "Supabase".into()],
             shortcuts: vec![means("correo", "abre Gmail")],
+            to_do: vec!["Comprar leche".into()],
             numbers: false,
             talk: Some("option+cmd+k".parse().unwrap()),
             open: None,

@@ -11,6 +11,7 @@ mod keys;
 mod layers;
 mod load;
 mod shortcuts;
+mod to_do;
 mod words;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -33,6 +34,7 @@ use keys::KEY_ENVS;
 pub use keys::{key_vendor, split_spec};
 pub use load::Sources;
 pub use shortcuts::{SpokenShortcut, SpokenShortcuts};
+pub use to_do::ToDo;
 pub use words::Words;
 
 /// Who thinks and talks when the user names nobody: Claude Code, with the plan
@@ -197,6 +199,9 @@ pub struct Config {
     /// record it, and no file asks for that.
     #[serde(skip)]
     pub phrases: Phrases,
+    /// What the user has to do. The app that starts a brain keeps it.
+    #[serde(skip)]
+    pub to_do: ToDo,
     /// The names of the apps on this computer: what the user opens or closes is
     /// heard as one of them. They, too, come only from the app.
     #[serde(skip)]
@@ -268,6 +273,7 @@ impl Default for Config {
                 .map(|(k, v)| (k.to_string(), v.iter().map(|s| s.to_string()).collect()))
                 .collect(),
             phrases: Phrases::default(),
+            to_do: ToDo::default(),
             apps: Words::default(),
             open: Words::default(),
             asked: Arc::default(),

@@ -30,9 +30,9 @@ pub enum Command {
     Show(Duration),
     /// A job that goes on beside the conversation.
     Delegate(String),
-    /// A task for later.
-    Task(String),
-    /// Which tasks there are.
+    /// The user has to do this, or no longer: it is on a list of their own.
+    Task { what: String, on: bool },
+    /// What is on it.
     Tasks,
     /// A word is one of the user's own from now on, or not any more.
     Learn { word: String, on: bool },
@@ -73,7 +73,8 @@ impl Command {
         };
         Some(match &*verb_of(line)? {
             "delegate" => words(Command::Delegate),
-            "task" => words(Command::Task),
+            "task" => words(|what| Command::Task { what, on: true }),
+            "untask" => words(|what| Command::Task { what, on: false }),
             "tasks" if rest.is_empty() => Ok(Command::Tasks),
             "learn" => words(|word| Command::Learn { word, on: true }),
             "unlearn" => words(|word| Command::Learn { word, on: false }),
@@ -220,8 +221,8 @@ impl<'a> Doer<'a> {
                 let task = self.tools.delegate(job);
                 task.map(|task| format!("it is under way as task #{task}; you get a note when it ends"))
             }
-            Command::Task(title) => Ok(format!("noted as task #{}", self.tools.add_task(title))),
-            Command::Tasks => Ok(self.tools.tasks().to_string()),
+            Command::Task { what, on } => self.tools.task(what, *on),
+            Command::Tasks => self.tools.tasks(),
             Command::Learn { word, on } => self.tools.learn(word, *on).map(|()| "ok".into()),
             Command::Shortcut { says, means } => self.tools.shortcut(says, means.as_deref()).map(|()| "ok".into()),
             Command::Plan(steps) => {
@@ -323,7 +324,20 @@ mod tests {
             ("wait a bit", Command::Act("wait a bit".into())),
             ("show 3000", Command::Show(Duration::from_secs(3))),
             ("delegate \"tidy \\\"up\\\"\"", Command::Delegate("tidy \"up\"".into())),
-            ("task \"buy milk\"", Command::Task("buy milk".into())),
+            (
+                "task \"buy milk\"",
+                Command::Task {
+                    what: "buy milk".into(),
+                    on: true,
+                },
+            ),
+            (
+                "untask \"milk\"",
+                Command::Task {
+                    what: "milk".into(),
+                    on: false,
+                },
+            ),
             ("`tasks`", Command::Tasks),
             ("learn \"Ada Byron\"", learn("Ada Byron", true)),
             ("unlearn \"STAGE\"", learn("STAGE", false)),
@@ -522,6 +536,7 @@ mod tests {
                     "stop",
                     "task \"buy milk\"",
                     "tasks",
+                    "untask \"buy milk\"",
                     "learn \"STAGE\"",
                     "unlearn \"Figma\"",
                     "shortcut \"mail\" \"open Gmail\"",
@@ -537,8 +552,9 @@ mod tests {
                         ),
                         (false, "press tab (busy: another action is running, and stop ends it)"),
                         (true, "stop (ok)"),
-                        (true, "task \"buy milk\" (noted as task #2)"),
-                        (true, "tasks ([\"tidy up\",\"buy milk\"])"),
+                        (true, "task \"buy milk\" (ok)"),
+                        (true, "tasks (buy milk)"),
+                        (true, "untask \"buy milk\" (ok)"),
                         (true, "learn \"STAGE\" (ok)"),
                         (false, "unlearn \"Figma\" (it is none of the user's words)"),
                         (true, "shortcut \"mail\" \"open Gmail\" (ok)"),

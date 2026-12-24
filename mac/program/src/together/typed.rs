@@ -304,6 +304,25 @@ async fn a_word_of_theirs_opens_what_they_said_and_no_model_is_asked() {
     assert_eq!(world.model.turns(), 0);
 }
 
+/// The app has it in their settings, and with those the program begins again.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn what_they_have_to_do_is_there_the_next_day() {
+    let replies = ["task \"Buy milk\"\nDONE It is on your list."];
+    let today = world(in_editor(Mode::Drive, CLAUDE_CODE), "New note", replies).await;
+    today.types("I have to buy milk");
+    let view = today.until(|view| !view.settings.to_do.is_empty()).await;
+    assert_eq!(view.settings.to_do, ["Buy milk"]);
+    let kept = Settings {
+        to_do: view.settings.to_do.clone(),
+        ..in_editor(Mode::Drive, CLAUDE_CODE)
+    };
+    let tomorrow = world(kept, "New note", ["tasks", "untask \"milk\"\nDONE"]).await;
+    tomorrow.types("what do I have to do? I have the milk");
+    let view = tomorrow.until(|view| view.settings.to_do.is_empty()).await;
+    assert!(tomorrow.model.prompt(1).contains("On their list:\n1. Buy milk"));
+    assert_eq!(view.orders.len(), 1);
+}
+
 /// Everything stops, and then the button of the app says no.
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn who_says_cancel_sees_the_question_of_an_app_go() {

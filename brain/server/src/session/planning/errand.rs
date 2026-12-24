@@ -312,11 +312,12 @@ mod tests {
     }
 
     #[tokio::test(flavor = "local", start_paused = true)]
-    async fn another_program_leaves_the_users_words_and_shortcuts_as_they_are() {
-        const CHANGES: &str = "learn \"Grafana\"\nunlearn \"Figma\"\nshortcut \"mail\"";
-        for (asked, words, shortcuts) in [
-            (None, "Grafana", 0),
-            (Some(AskedFor::by_a_program("Claude Code")), "Figma", 1),
+    async fn what_is_the_users_own_is_nothing_for_another_program() {
+        const CHANGES: &str =
+            "learn \"Grafana\"\nunlearn \"Figma\"\nshortcut \"mail\"\ntask \"Buy milk\"\nuntask \"Ana\"\ntasks";
+        for (asked, words, shortcuts, to_do) in [
+            (None, "Grafana", 0, "Buy milk"),
+            (Some(AskedFor::by_a_program("Claude Code")), "Figma", 1, "Call Ana"),
         ] {
             let (world, model) = world("drive", [CHANGES, "DONE"]);
             let is_refused = asked.is_some();
@@ -327,17 +328,19 @@ mod tests {
                 means: "open Gmail".into(),
             };
             config.shortcuts.set(vec![mail], true);
+            config.to_do.set(vec!["Call Ana".into()]);
             let wanted = Wanted {
                 asked,
-                ..typed("forget Figma and the shortcut mail, and learn Grafana")
+                ..typed("forget Figma and the shortcut mail, learn Grafana, and I called Ana")
             };
             ask(&world, wanted).await;
             assert_eq!(
-                (config.words.list(), config.shortcuts.list().len()),
-                (vec![words.into()], shortcuts)
+                (config.words.list(), config.shortcuts.list().len(), config.to_do.list()),
+                (vec![words.into()], shortcuts, vec![to_do.into()])
             );
             let told = model.prompt(1);
             assert_eq!(told.contains("only the user changes"), is_refused, "{told}");
+            assert_eq!(told.contains("Call Ana"), !is_refused, "{told}");
         }
     }
 
@@ -460,8 +463,7 @@ mod tests {
     async fn a_question_and_a_failure_end_the_task_as_such() {
         let (world, _) = world("drive", ["Which Marta?"]);
         ask(&world, typed("text Marta")).await;
-        let reports = world.place.board.reports(1);
-        assert_eq!(reports[0]["outcome"], "needs_input");
+        assert_eq!(world.place.board.ending(1), Some(Ending::Asked));
 
         let (world, _) = self::world("drive", [ModelError::other("no network")]);
         let failed = ask(&world, typed("text Marta")).await;

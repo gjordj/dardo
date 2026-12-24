@@ -12,6 +12,8 @@ pub(super) enum Did<'a> {
     Wrote,
     /// It knows something from them that they can say in fewer words.
     Taught,
+    /// They have something more to do, on their own list.
+    PutOnTheirList,
     /// It hears them again: they had muted it.
     Unmuted,
     /// They wanted what went wrong to be reported.

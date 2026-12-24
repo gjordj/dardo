@@ -348,6 +348,7 @@ mod tests {
     use tokio::time::sleep;
 
     use super::*;
+    use crate::session::board::Ending;
     use crate::session::planning::Wanted;
     use crate::session::testing::{World, judged, judged_by_words, named};
     use crate::session::trace::Came;
@@ -1018,7 +1019,7 @@ mod tests {
             sleep(Duration::from_secs(1)).await;
             world.place.floor.clear("the user stopped it").await;
             assert!(started.work.is_finished());
-            assert_eq!(world.place.board.report(started.task).unwrap()["outcome"], "stopped");
+            assert_eq!(world.place.board.ending(started.task), Some(Ending::Stopped));
             sleep(Duration::from_secs(60)).await;
             assert!(world.app.heard("error").is_empty());
         }

@@ -5,7 +5,7 @@ use std::future::pending;
 use std::rc::Rc;
 
 use dardo_kernel::Config;
-use dardo_kernel::config::{Env, SpokenShortcut, SpokenShortcuts, Words};
+use dardo_kernel::config::{Env, SpokenShortcut, SpokenShortcuts, ToDo, Words};
 use dardo_kernel::online::Online;
 use dardo_kernel::phrases::Phrases;
 
@@ -28,17 +28,19 @@ pub struct Mind {
     /// Every brain has them, and they change while it runs.
     words: Words,
     shortcuts: SpokenShortcuts,
+    to_do: ToDo,
     /// What they were in the settings.
     chosen: Learned,
     /// Nothing is left to do for this choice.
     is_done: bool,
 }
 
-/// What the user teaches it.
+/// What the user tells it to keep.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Learned {
     pub words: Vec<String>,
     pub shortcuts: Vec<SpokenShortcut>,
+    pub to_do: Vec<String>,
 }
 
 /// What thinks now.
@@ -60,16 +62,18 @@ impl Mind {
             online: Online::default(),
             words: Words::default(),
             shortcuts: SpokenShortcuts::default(),
+            to_do: ToDo::default(),
             chosen: Learned::default(),
             is_done: false,
         }
     }
 
-    /// All of it, when they taught the brain something since the last choice.
+    /// All of it, when they told the brain something since the last choice.
     pub fn learned(&self) -> Option<Learned> {
         let now = Learned {
             words: self.words.list(),
             shortcuts: self.shortcuts.list(),
+            to_do: self.to_do.list(),
         };
         (now != self.chosen).then_some(now)
     }
@@ -78,9 +82,11 @@ impl Mind {
         self.chosen = Learned {
             words: settings.words.clone(),
             shortcuts: settings.shortcuts.clone(),
+            to_do: settings.to_do.clone(),
         };
         self.words.set(settings.words.clone());
         self.shortcuts.set(settings.shortcuts.clone(), settings.numbers);
+        self.to_do.set(settings.to_do.clone());
         let choice = &mut self.choice;
         let is_same =
             settings.model == choice.model && settings.speech == choice.speech && settings.language == choice.language;
@@ -107,6 +113,7 @@ impl Mind {
         let mut config = self.choice.config(&self.env)?;
         config.words = self.words.clone();
         config.shortcuts = self.shortcuts.clone();
+        config.to_do = self.to_do.clone();
         config.phrases = self.phrases.clone();
         config.apps = self.apps.clone();
         config.open = self.open.clone();
@@ -212,6 +219,27 @@ mod tests {
         assert_eq!(world.mind.learned(), None);
         config.shortcuts.change(|own| own.push(one("mail")));
         assert_eq!(world.mind.learned().unwrap().shortcuts, [one("correo"), one("mail")]);
+    }
+
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn what_they_have_to_do_needs_no_other_brain() {
+        let mut world = World::new();
+        world.settings.to_do = vec!["Buy milk".into()];
+        world.choose(Some(CLAUDE));
+        let config = world.thinks().await;
+        assert_eq!(
+            (config.to_do.list(), world.mind.learned()),
+            (vec!["Buy milk".into()], None)
+        );
+        config.to_do.change(|all| all.push("Call Ana".into()));
+        assert_eq!(world.mind.learned().unwrap().to_do, ["Buy milk", "Call Ana"]);
+        world.settings.to_do = vec!["Call Ana".into()];
+        world.choose(Some(CLAUDE));
+        assert!(is_waiting(world.mind.next()).await, "the same one goes on");
+        assert_eq!(
+            (config.to_do.list(), world.mind.learned()),
+            (vec!["Call Ana".into()], None)
+        );
     }
 
     #[tokio::test(flavor = "local", start_paused = true)]

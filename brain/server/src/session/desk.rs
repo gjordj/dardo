@@ -14,7 +14,6 @@ use dardo_protocol::brain::{InkDraw, InkShape, LiveActivity, LiveTranscript, Pla
 use dardo_protocol::{Origin, TaskUpdated, ev};
 use dardo_text::text::squash;
 use futures_util::future::LocalBoxFuture;
-use serde_json::{Value, json};
 
 use super::asked::{Asked, end};
 use super::board::Board;
@@ -25,19 +24,18 @@ use super::planning::{Planning, Wanted};
 use super::refusal::BUSY;
 use super::shortcuts::{self, Lesson};
 use super::spoken::Spoken;
+use super::to_do;
 use super::working::Working;
 use super::workplace::{Workplace, needs_an_app};
 
-/// The model reads about this many tasks.
-const TASKS: usize = 8;
 /// The `code` of an error that the model itself told.
 const GAVE_UP: &str = "failed";
 /// What it is told of a job that made room for something else.
 const LEFT_OVER: &str = ". Hand over what is left of it, unless they no longer want it.";
 /// The same, of any other that is over: its last words were for the user.
 const HAS_READ: &str = " (they have read that: reply SILENT, unless there is more to do for them)";
-/// What it is told of a change in what the user says that another program asks for.
-const ONLY_THEY: &str = "another program asks for this, and only the user changes their words and shortcuts";
+/// What it is told when another program asks for a change in what is the user's own.
+const ONLY_THEY: &str = "another program asks for this, and only the user changes their words, shortcuts and list";
 
 pub struct LiveDesk {
     pub place: Rc<Workplace>,
@@ -65,9 +63,9 @@ impl LiveDesk {
         }
     }
 
-    /// Their words and shortcuts change without a question, so no other program may
-    /// do that.
-    fn may_change_their_words(&self) -> Result<(), String> {
+    /// Their words, their shortcuts and their list change without a question, so no
+    /// other program may do that, nor read what they have to do.
+    fn is_for_them(&self) -> Result<(), String> {
         match self.asked.cause().asked.program() {
             Some(_) => Err(ONLY_THEY.into()),
             None => Ok(()),
@@ -265,21 +263,24 @@ impl Desk for LiveDesk {
         })
     }
 
-    fn add_task(&self, title: &str) -> u64 {
-        self.place.board.add(title)
+    fn task(&self, what: &str, on: bool) -> Result<String, String> {
+        self.is_for_them()?;
+        let change = if on { to_do::put } else { to_do::take_off };
+        change(&self.place.config.to_do, what)
     }
 
-    fn tasks(&self) -> Value {
-        json!(self.place.board.reports(TASKS))
+    fn tasks(&self) -> Result<String, String> {
+        self.is_for_them()?;
+        Ok(to_do::told(&self.place.config.to_do.list()))
     }
 
     fn learn(&self, word: &str, on: bool) -> Result<(), String> {
-        self.may_change_their_words()?;
+        self.is_for_them()?;
         self.place.config.words.learn(word, on)
     }
 
     fn shortcut(&self, says: &str, means: Option<&str>) -> Result<(), String> {
-        self.may_change_their_words()?;
+        self.is_for_them()?;
         let own = &self.place.config.shortcuts;
         match means {
             Some(means) => shortcuts::add(own, says, means, &self.asked.cause().asked),

@@ -47,18 +47,14 @@ const LIVE: &str = "The user speaks through an open microphone; their words are 
                     you as text.";
 const LIVE_TOLD: &str = r#"- "[the user said] ..." lines. A small speech model writes them down, so a word can stand for one that sounds like it: "pool center" was "pulsa enter". The microphone is open, so some of it can be background talk or noise that was not meant for you. If the newest words are not a request or a question for you, reply with exactly: SILENT
 - A screenshot, when one is attached; its size in pixels is given. If you need to see the screen and none is attached, reply with exactly: LOOK"#;
-/// What a request does not need: it works until it is done, and the user has
-/// the list of tasks in front of them.
+/// What a request does not need: it works until it is done.
 const LIVE_COMMANDS: &str = r#"
 delegate "what to do, in full"
-task "what to remember"
-tasks
 stop"#;
 const ABOUT_LIVE_COMMANDS: &str = "
-- delegate hands a long job to somebody else, who sees the screen too and works while the user keeps talking. Do \
-                                   everything else yourself: what you can write as commands is no long job, however many \
-                                   seconds it takes.
-- task notes something for later, tasks lists what was noted, and stop ends that job.";
+- delegate hands a long job to somebody else, who sees the screen too and works while the user keeps talking, and \
+                                   stop ends that job. Do everything else yourself: what you can write as commands is no \
+                                   long job, however many seconds it takes.";
 
 const AS_REQUEST: &str = "The user types what they want, or says it while they hold a key.";
 const AS_REQUEST_TOLD: &str = r#"- "[the user asks] ...": what they want now. Do it to its end.
@@ -105,6 +101,9 @@ clear
 learn "word"
 unlearn "word"
 shortcut "mail" "open Gmail"
+task "buy milk"
+untask "buy milk"
+tasks
 failed "what did not work" "what you tried" "what you tried"
 plan "part" "part" "part"
 tick{more}
@@ -117,6 +116,7 @@ tick{more}
 - circle, arrow and label show where on the screen something is and never act; clear takes them away, and with them the cards and bubbles of Dardo itself. Never click on those: when the user wants them gone, write clear.
 - learn is for a word or a name that the user wants you to know from now on ("apréndete Supabase", "add Siobhan to my words"), and unlearn for one that they want out of their words. Write it as it is written: the screen may show it, and what they said may be spelled wrong. Then tell them how you wrote it.
 - shortcut is for a few words that the user wants to say from now on in place of a longer request ("hazme un atajo para abrir Gmail"): those words, then the request as they would say it. Without the request it takes that shortcut away. Then tell them what to say.
+- task puts something on the user's own list of what they have to do, in a few words of theirs ("apunta comprar leche"), and it stays there from one day to the next. untask takes it off once they have done it or want it gone ("tacha la leche"), and tasks gives you what is on it, when they ask what they have to do. What is for an app goes there instead. Something about the work of an agent in the terminal in front of them, such as Claude Code, is for that agent to note, so they are telling it that.
 - failed is your last line when you could not do what they asked, in place of DONE: in one sentence what did not work, then what you tried, at most five things, each in a few words with what came of it, and all of it in the user's language: failed "No he podido abrir la factura de marzo." "Buscarla en Descargas: no está" "Buscarla en el correo de Ana: solo hay la de abril". Before that, try another way as long as there is one. If a part is done, the sentence says so. It is not for a question whose answer is no, and when you need something from the user, ask them.
 - plan shows the user a list of what you are going to do, and tick crosses off the next part of it. It is for a request with three parts or more, such as looking something up, writing it down and sending it, and for what they add while something they asked for is not finished yet: your first command, then the plan, with a few words for each part in the user's language, and a tick after the last command of each part. What waits for a word of theirs is a part, too. When they add something or change their mind, write plan again with all that is left, in the order you do it. Never write DONE before each part has its tick. A shorter request gets none.{more_about}
 

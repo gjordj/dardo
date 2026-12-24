@@ -8,7 +8,6 @@ use dardo_lines::{Element, Point};
 use dardo_planner::Ended;
 use dardo_protocol::brain::Unread;
 use futures_util::future::LocalBoxFuture;
-use serde_json::Value;
 use tokio::time::Instant;
 
 use crate::mind::Answer;
@@ -143,11 +142,13 @@ pub trait Desk {
     /// Hand a job over, to go on beside the conversation.
     fn delegate(&self, job: &str) -> Result<Delegated, String>;
 
-    /// Note a task for later. The answer is its number.
-    fn add_task(&self, title: &str) -> u64;
+    /// The user has to do this, or no longer: it is on a list of their own, which
+    /// stays from one day to the next. The answer is for the model, and so is the
+    /// error, which says why it cannot.
+    fn task(&self, what: &str, on: bool) -> Result<String, String>;
 
-    /// The last tasks, for the model to read.
-    fn tasks(&self) -> Value;
+    /// What is on that list, for the model.
+    fn tasks(&self) -> Result<String, String>;
 
     /// The user wants this to be one of their own words, or none any more. The
     /// error says why it cannot.

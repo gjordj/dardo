@@ -53,7 +53,7 @@ async fn what_they_ask_for_now_does_not_wait_for_a_job() {
                 assert_eq!((lines, ordered), if order.is_some() { (0, 1) } else { (1, 0) });
                 let note = call.model.prompt(replies.len() + 1);
                 assert!(note.contains("Delegated task #1 ended: stopped"), "{note}");
-                assert_eq!(*desk.tasks.borrow(), ["look in the mail", "the rest"]);
+                assert_eq!(*desk.jobs.borrow(), ["look in the mail", "the rest"]);
                 assert!(desk.is_acting(), "the rest of it is at work");
             })
             .await;

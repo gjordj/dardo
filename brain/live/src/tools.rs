@@ -8,7 +8,6 @@ use std::time::Duration;
 use dardo_kernel::{Frame, Job};
 use dardo_planner::{Ended, why_unread};
 use futures_util::FutureExt;
-use serde_json::Value;
 use tokio::sync::mpsc::UnboundedSender;
 use tokio::time::Instant;
 
@@ -202,13 +201,13 @@ impl Tools {
         self.delegated.borrow_mut().clear();
     }
 
-    /// Note a task for later. The answer is its number.
-    pub fn add_task(&self, title: &str) -> u64 {
-        self.desk.add_task(title)
+    /// The user has to do this, or no longer.
+    pub fn task(&self, what: &str, on: bool) -> Result<String, String> {
+        self.desk.task(what, on)
     }
 
-    /// The last tasks, for the model to read.
-    pub fn tasks(&self) -> Value {
+    /// What the user has to do, for the model.
+    pub fn tasks(&self) -> Result<String, String> {
         self.desk.tasks()
     }
 

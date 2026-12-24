@@ -147,6 +147,9 @@ that it saves.
   ask for, also for several things at once. In the settings you see them, change
   them and take them away. "One", "two" and "three" go to that tab of the terminal
   without your help, and you can turn that off there.
+- **What you have to do** can be a list of your own. "Put buying milk on my list"
+  writes it down, "what do I have to do?" tells you all of it, and "I have the milk"
+  takes it off. It stays on your Mac from one day to the next.
 - **A long request** gets a list at the top right of the screen: its parts, crossed
   off one by one. What you add while it works joins the list, and it is not done
   before all of it is. A part that needs your word waits for you.

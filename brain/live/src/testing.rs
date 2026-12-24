@@ -7,7 +7,7 @@ use std::rc::{Rc, Weak};
 use std::time::Duration;
 
 use dardo_gate::{Question, Reply};
-use dardo_kernel::config::{SpokenShortcut, SpokenShortcuts, Words};
+use dardo_kernel::config::{SpokenShortcut, SpokenShortcuts, ToDo, Words};
 use dardo_kernel::job::wait_until;
 use dardo_kernel::online::Online;
 use dardo_kernel::{Frame, FrameRing, SessionClock};
@@ -16,7 +16,6 @@ use dardo_picture::Picture;
 use dardo_planner::{Ended, FrameHold, How, Posted};
 use dardo_protocol::brain::Unread;
 use futures_util::future::{LocalBoxFuture, ready};
-use serde_json::{Value, json};
 use tokio::sync::Notify;
 use tokio::sync::mpsc::UnboundedSender;
 use tokio::time::{sleep, timeout};
@@ -200,10 +199,12 @@ pub struct FakeDesk {
     pub bring_up: RefCell<VecDeque<Option<&'static str>>>,
     app_asks: RefCell<Option<String>>,
     came_up: Notify,
-    pub tasks: RefCell<Vec<String>>,
+    /// What was handed over, by its number.
+    pub jobs: RefCell<Vec<String>>,
     /// The user's own.
     pub words: Words,
     pub shortcuts: SpokenShortcuts,
+    pub to_do: ToDo,
 }
 
 impl FakeDesk {
@@ -328,8 +329,9 @@ impl Desk for FakeDesk {
     fn delegate(&self, job: &str) -> Result<Delegated, String> {
         let acts = Acts::begin(&self.acting).ok_or("busy")?;
         let (takes, stopped, job) = (self.jobs_take.get(), self.stopped.clone(), job.to_owned());
+        self.jobs.borrow_mut().push(job.clone());
         Ok(Delegated {
-            task: self.add_task(&job),
+            task: self.jobs.borrow().len() as u64,
             ended: Box::pin(async move {
                 let ended = timeout(takes, stopped.notified()).await;
                 drop(acts);
@@ -338,13 +340,16 @@ impl Desk for FakeDesk {
         })
     }
 
-    fn add_task(&self, title: &str) -> u64 {
-        self.tasks.borrow_mut().push(title.into());
-        self.tasks.borrow().len() as u64
+    fn task(&self, what: &str, on: bool) -> Result<String, String> {
+        self.to_do.change(|all| match on {
+            true => all.push(what.into()),
+            false => all.retain(|one| one != what),
+        });
+        Ok("ok".into())
     }
 
-    fn tasks(&self) -> Value {
-        json!(*self.tasks.borrow())
+    fn tasks(&self) -> Result<String, String> {
+        Ok(self.to_do.list().join("\n"))
     }
 
     fn learn(&self, word: &str, on: bool) -> Result<(), String> {

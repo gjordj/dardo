@@ -8,11 +8,12 @@ use super::updating::{pass, words};
 use super::*;
 use crate::app::whats_new::ALL_OF_IT;
 
-const SAYS: [&str; 4] = [
+const SAYS: [&str; 5] = [
     "Say “when I say mail, open Gmail”, and then just “mail”",
     "If something fails, say “report this”",
     "Say “what’s new?” to see this again",
     "Let Claude Code use Dardo: say “open Dardo’s settings”",
+    "Say “put milk on my list”, and later “what’s on my list?”",
 ];
 
 type Tries = Option<Vec<(String, bool)>>;
@@ -22,7 +23,7 @@ fn tries(world: &World) -> Tries {
     world.scene().whats_new
 }
 
-fn all(tried: [bool; 4]) -> Tries {
+fn all(tried: [bool; 5]) -> Tries {
     Some(SAYS.map(String::from).into_iter().zip(tried).collect())
 }
 
@@ -44,7 +45,7 @@ async fn pauses(world: &World) {
 async fn there() -> World {
     let world = World::hearing().await;
     pauses(&world).await;
-    assert_eq!(tries(&world), all([false; 4]));
+    assert_eq!(tries(&world), all([false; 5]));
     world
 }
 
@@ -68,9 +69,9 @@ async fn it_comes_when_they_pause_and_stays_for_as_long_as_it_takes_to_read_it()
         assert_eq!(tries(&world), None, "they type");
     }
     pass(&world, 2).await;
-    assert_eq!((tries(&world), known(&world)), (all([false; 4]), 0));
+    assert_eq!((tries(&world), known(&world)), (all([false; 5]), 0));
     pass(&world, 50).await;
-    assert_eq!((tries(&world), known(&world)), (all([false; 4]), 0));
+    assert_eq!((tries(&world), known(&world)), (all([false; 5]), 0));
     pass(&world, 15).await;
     assert_eq!((tries(&world), known(&world)), (None, ALL_OF_IT));
 }
@@ -79,13 +80,16 @@ async fn it_comes_when_they_pause_and_stays_for_as_long_as_it_takes_to_read_it()
 async fn what_they_try_is_crossed_off_and_with_all_of_it_the_card_goes() {
     let world = there().await;
     teaches(&world).await;
-    assert_eq!(tries(&world), all([true, false, false, false]));
+    assert_eq!(tries(&world), all([true, false, false, false, false]));
     assert!(world.line("report").await);
-    assert_eq!(tries(&world), all([true, true, false, false]));
+    assert_eq!(tries(&world), all([true, true, false, false, false]));
     assert!(world.line("open \"Dardo news\"").await);
-    assert_eq!(tries(&world), all([true, true, true, false]));
+    assert_eq!(tries(&world), all([true, true, true, false, false]));
     world.change(|settings| settings.programs_ask = true).await;
-    assert_eq!((tries(&world), known(&world)), (all([true; 4]), 0));
+    assert_eq!(tries(&world), all([true, true, true, true, false]));
+    world.brains.started()[0].to_do.change(|all| all.push("Milk".into()));
+    world.say("say", json!({"text": "It is on your list."})).await;
+    assert_eq!((tries(&world), known(&world)), (all([true; 5]), 0));
     pass(&world, 6).await;
     assert_eq!((tries(&world), known(&world)), (None, ALL_OF_IT));
 }
@@ -96,15 +100,15 @@ async fn what_they_knew_before_it_came_is_not_on_it() {
     assert!(world.line("report").await);
     pass(&world, 20).await;
     pauses(&world).await;
-    let [one, _, three, four] = SAYS.map(|says| (says.to_owned(), false));
-    assert_eq!(tries(&world), Some(vec![one, three, four]));
+    let [one, _, three, four, five] = SAYS.map(|says| (says.to_owned(), false));
+    assert_eq!(tries(&world), Some(vec![one, three, four, five]));
 
     // They have seen all but the last one.
     let mut world = World::live();
     world.settings.known_news = ALL_OF_IT - 1;
     let world = world.hears().await;
     pauses(&world).await;
-    assert_eq!(tries(&world), Some(vec![(SAYS[3].to_owned(), false)]));
+    assert_eq!(tries(&world), Some(vec![(SAYS[4].to_owned(), false)]));
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]
@@ -148,7 +152,7 @@ async fn it_breaks_into_nothing() {
         ends(&world);
         settle().await;
         pauses(&world).await;
-        assert_eq!(tries(&world), all([false; 4]), "{why}: it is over");
+        assert_eq!(tries(&world), all([false; 5]), "{why}: it is over");
     }
 }
 
@@ -175,7 +179,7 @@ async fn who_has_muted_it_sees_which_keys_they_need() {
     world.wish(Wish::Live(true)).await;
     world.speak(&[1]).await;
     lives(&world).await;
-    assert_eq!((world.scene().talk, tries(&world)), (None, all([false; 4])));
+    assert_eq!((world.scene().talk, tries(&world)), (None, all([false; 5])));
 
     let mut world = World::new();
     world.start();
@@ -193,15 +197,23 @@ async fn they_can_ask_for_it() {
     world.settings.known_news = ALL_OF_IT;
     let world = world.hears().await;
     assert!(world.line("open \"Dardo news\"").await);
-    assert_eq!(tries(&world), all([false, false, true, false]), "it waits for nothing");
+    assert_eq!(
+        tries(&world),
+        all([false, false, true, false, false]),
+        "it waits for nothing"
+    );
     pass(&world, 30).await;
     assert!(world.line("open \"Dardo news\"").await);
-    assert_eq!(tries(&world), all([false, false, true, false]), "it is the same one");
+    assert_eq!(
+        tries(&world),
+        all([false, false, true, false, false]),
+        "it is the same one"
+    );
     world.touch(Touch::DismissWhatsNew).await;
     assert!(world.line("open \"Dardo news\"").await);
     assert_eq!(
         tries(&world),
-        all([false, false, true, false]),
+        all([false, false, true, false, false]),
         "they want to see it once more"
     );
 }

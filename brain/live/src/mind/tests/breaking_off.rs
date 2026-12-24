@@ -19,7 +19,7 @@ async fn remembers_what_was_broken_off() {
     assert_eq!(
         model.prompt(1),
         format!(
-            "[what came of your commands]\ntask \"buy milk\" (noted as task #1)\npress tab (broken off: it may be \
+            "[what came of your commands]\ntask \"buy milk\" (ok)\npress tab (broken off: it may be \
              done, or a part of it)\npress enter (not run: the user stopped it)\n\n{NO_LOOK}"
         )
     );

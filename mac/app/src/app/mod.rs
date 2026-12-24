@@ -382,11 +382,19 @@ impl App {
 
     /// Makes what there is what the user wants.
     async fn settle(&mut self) {
-        if let Some(Learned { words, shortcuts }) = self.mind.learned() {
+        if let Some(Learned {
+            words,
+            shortcuts,
+            to_do,
+        }) = self.mind.learned()
+        {
             if shortcuts.len() > self.view.settings.shortcuts.len() {
                 self.did(Did::Taught);
             }
-            self.change(|settings| (settings.words, settings.shortcuts) = (words, shortcuts));
+            if to_do.len() > self.view.settings.to_do.len() {
+                self.did(Did::PutOnTheirList);
+            }
+            self.change(|settings| (settings.words, settings.shortcuts, settings.to_do) = (words, shortcuts, to_do));
         }
         self.mind.choose(&self.view.settings);
         let plan = self.plan();
