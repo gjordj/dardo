@@ -50,8 +50,8 @@ impl Fake {
             name: format!("fake:{}", if model.is_empty() { "scripted" } else { model }),
             script,
             calls: Cell::new(0),
-            before_first: wait(env, FIRST_TOKEN_MS)?,
-            between: wait(env, PIECE_MS)?,
+            before_first: env.milliseconds(FIRST_TOKEN_MS)?,
+            between: env.milliseconds(PIECE_MS)?,
         })
     }
 
@@ -92,15 +92,6 @@ fn read_replies(path: &str) -> Result<Vec<String>, ConfigError> {
         .split("\n---\n")
         .map(|reply| format!("{}\n", reply.trim_matches('\n')))
         .collect())
-}
-
-fn wait(env: &Env, variable: &str) -> Result<Duration, ConfigError> {
-    let Some(raw) = env.get(variable) else {
-        return Ok(Duration::ZERO);
-    };
-    let ms = raw.trim().parse::<f64>().ok();
-    ms.and_then(|ms| Duration::try_from_secs_f64(ms / 1000.0).ok())
-        .ok_or_else(|| ConfigError::new(format!("{variable} must be a number of milliseconds, got {raw:?}")))
 }
 
 async fn pause(time: Duration) {

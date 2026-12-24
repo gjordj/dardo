@@ -27,11 +27,7 @@ impl Fake {
     pub fn new(env: &Env) -> Result<Fake, ConfigError> {
         let script = serde_json::from_str(env.get(ANSWERS).unwrap_or("{}"))
             .map_err(|_| ConfigError::new(format!("{ANSWERS} must be a JSON object of answers by question name")))?;
-        let ms = env.get(WAIT_MS).unwrap_or("0");
-        let wait = ms.trim().parse().ok();
-        let wait = wait.and_then(|ms: f64| Duration::try_from_secs_f64(ms / 1000.0).ok());
-        let wait =
-            wait.ok_or_else(|| ConfigError::new(format!("{WAIT_MS} must be a number of milliseconds, got {ms:?}")))?;
+        let wait = env.milliseconds(WAIT_MS)?;
         Ok(Fake { script, wait })
     }
 

@@ -4,6 +4,9 @@ use std::collections::HashMap;
 use std::fmt;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Duration;
+
+use super::ConfigError;
 
 /// The environment as the brain found it at start.
 #[derive(Clone, Default)]
@@ -17,6 +20,17 @@ impl Env {
     /// The value of a variable that is set and not empty.
     pub fn get(&self, name: &str) -> Option<&str> {
         self.0.get(name).map(String::as_str).filter(|v| !v.is_empty())
+    }
+
+    /// How long something takes, by a variable with a number of milliseconds.
+    /// No time at all when it is not set.
+    pub fn milliseconds(&self, name: &str) -> Result<Duration, ConfigError> {
+        let Some(raw) = self.get(name) else {
+            return Ok(Duration::ZERO);
+        };
+        let ms = raw.trim().parse::<f64>().ok();
+        ms.and_then(|ms| Duration::try_from_secs_f64(ms / 1000.0).ok())
+            .ok_or_else(|| ConfigError::new(format!("{name} must be a number of milliseconds, got {raw:?}")))
     }
 
     pub fn iter(&self) -> impl Iterator<Item = (&str, &str)> {
@@ -44,5 +58,27 @@ impl FromIterator<(String, String)> for Env {
 impl fmt::Debug for Env {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "Env({} variables)", self.0.len())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_variable_may_say_how_long_something_takes() {
+        let env: Env = [("A", " 250 "), ("B", "0.5"), ("C", ""), ("D", "soon"), ("E", "-5")]
+            .into_iter()
+            .map(|(name, value)| (name.to_owned(), value.to_owned()))
+            .collect();
+        assert_eq!(env.milliseconds("A"), Ok(Duration::from_millis(250)));
+        assert_eq!(env.milliseconds("B"), Ok(Duration::from_micros(500)));
+        for not_set in ["C", "F"] {
+            assert_eq!(env.milliseconds(not_set), Ok(Duration::ZERO));
+        }
+        for (name, value) in [("D", "soon"), ("E", "-5")] {
+            let why = format!("{name} must be a number of milliseconds, got {value:?}");
+            assert_eq!(env.milliseconds(name), Err(ConfigError::new(why)));
+        }
     }
 }
