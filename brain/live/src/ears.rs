@@ -422,6 +422,21 @@ mod tests {
         assert_eq!(model.heard.borrow().len(), 2);
     }
 
+    /// A fan that begins where they stop is too loud for a pause, and no voice.
+    #[tokio::test(start_paused = true)]
+    async fn without_a_pause_the_words_come_once_they_have_finished() {
+        let model = ScriptedRecognizer::saying(["open the mail"]);
+        let fan = speech(800).iter().map(|sample| sample / 40).collect();
+        assert_eq!(
+            heard(&mut ears(&model), &[speech(600), fan]).await,
+            [
+                (Heard::Talking, 160),
+                (paused("open the mail"), 1100),
+                (Heard::Done, 1100)
+            ]
+        );
+    }
+
     #[tokio::test(start_paused = true)]
     async fn the_model_wakes_when_they_begin_to_talk_and_the_words_go_first() {
         for (wakes_in, warmed) in [(300, 1), (900, 0)] {

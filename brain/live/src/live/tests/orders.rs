@@ -34,11 +34,21 @@ async fn an_order_is_done_as_soon_as_the_user_has_finished() {
 async fn an_order_that_says_it_all_needs_no_model() {
     LocalSet::new()
         .run_until(async {
-            let said = ok(&["next song", "louder", "louder", "and what plays now"]);
+            let said = ok(&[
+                "next song",
+                "louder",
+                "louder",
+                "open the calendar",
+                "and what plays now",
+            ]);
             let call = Call::start(said, ["A song."]).await;
             let done = |line: &str| Ordered::Done(format!("{line} (ok)"));
             let no = Ordered::Failed("Another app has the keys.".into());
-            let orders = [done("press nexttrack"), done("press volumeup"), no.clone()];
+            let behind = Ordered::Waits {
+                why: "It is open behind their windows.",
+                told: "It is open behind your windows.",
+            };
+            let orders = [done("press nexttrack"), done("press volumeup"), no.clone(), behind];
             call.world.desk.orders.borrow_mut().extend(orders);
             call.hear(speech(600)).await;
             call.hear(quiet(400)).await;
@@ -48,12 +58,15 @@ async fn an_order_that_says_it_all_needs_no_model() {
             call.say().await;
             call.say().await;
             assert_eq!(call.news().last(), Some(&says("Another app has the keys.")));
+            call.say().await;
+            assert_eq!(call.news().last(), Some(&says("It is open behind your windows.")));
             assert_eq!(call.model.turns(), 0);
             call.say().await;
             let told = call.model.prompt(0);
             for note in [
                 "[the user said] next song\n\n[user]\n[Dardo note] That is done: press nexttrack (ok).",
                 "[Dardo note] That did not work: Another app has the keys.",
+                "[Dardo note] It is open behind their windows. They have read that.",
             ] {
                 assert!(told.contains(note), "{told}");
             }

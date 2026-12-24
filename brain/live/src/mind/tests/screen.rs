@@ -208,6 +208,21 @@ async fn it_sees_the_screen_while_they_talk() {
     assert_eq!(pictures(), [1, 0, 1, 0, 1, 1, 1]);
 }
 
+/// The connection broke off while the model got it.
+#[tokio::test(start_paused = true)]
+async fn a_screenshot_that_got_lost_is_sent_again() {
+    let world = World::new();
+    world.push_screen(0.0, None);
+    let lost = ModelError::network("the connection was lost");
+    let model = ScriptedModel::new([Script::from("DONE"), lost.into(), "DONE".into()]);
+    let mut mind = mind(&world, &model);
+    talks(&mut mind, "what is this?", true, || {}).await;
+    world.push_screen(1.0, Some((30, 90)));
+    talks(&mut mind, "and that?", true, || {}).await;
+    let pictures: Vec<_> = model.sent.borrow().iter().map(|sent| sent.images).collect();
+    assert_eq!(pictures, [1, 1, 1]);
+}
+
 /// A program shows that it works, all the time and in one place.
 #[tokio::test(start_paused = true)]
 async fn it_has_the_screen_also_where_something_never_rests() {

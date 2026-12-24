@@ -575,6 +575,20 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn what_had_come_when_the_network_broke_off_is_not_fetched_again() {
+        // The size of a piece, the piece, and then no size of another one.
+        let begun = [&b"7d0\r\n"[..], &GRAPH[..2000], &b"\r\nzz\r\n"[..]].concat();
+        let begun = Answer::ok(begun).header("transfer-encoding", "chunked");
+        let t = setup([begun, Answer::status(206, &GRAPH[2000..]), Answer::ok(WORDS)]);
+        assert_eq!(
+            t.install().await.unwrap_err(),
+            "Download failed (network error). Check your connection and try again."
+        );
+        t.install().await.unwrap();
+        assert_eq!(t.ranges(), [None, Some("bytes=2000-".to_owned()), None]);
+    }
+
+    #[tokio::test]
     async fn nothing_goes_on_from_what_was_wrong() {
         let page = "<html>Welcome to our hotel</html>";
         let t = setup([Answer::ok(page), Answer::ok(GRAPH), Answer::ok(WORDS)]);
