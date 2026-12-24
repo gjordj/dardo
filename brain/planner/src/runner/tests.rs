@@ -5,13 +5,14 @@ use dardo_gate::{AskedFor, Asks};
 use dardo_kernel::job::unless;
 use dardo_lines::{Element, itself};
 use dardo_protocol::Mode;
-use dardo_protocol::brain::{AxElement, AxElements};
+use dardo_protocol::brain::{AxElement, AxElements, Unread};
 use tokio::task::LocalSet;
 use tokio::time::{Instant, sleep};
 
 use super::*;
 use crate::repeats::Repeat;
 use crate::testing::{LINE_TAKES, World, element, frame_at, line, screen, settings};
+use crate::unread::why_unread;
 
 async fn on(world: &World, lines: &[&str]) -> Vec<String> {
     LocalSet::new().run_until(world.act(lines)).await
@@ -626,7 +627,7 @@ async fn what_no_key_can_hurry_was_not_sent() {
         first.to_string().contains("(error: compacting: Claude Code is"),
         "{first}"
     );
-    assert!(runner.story.take_news()[0].contains("never that it was sent"));
+    assert!(runner.story.take_news()[0].contains(why_unread(Unread::Compacting)));
     assert_eq!((runner.halt.stopped(), runner.story.said().len()), (None, 0));
 }
 

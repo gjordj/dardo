@@ -137,8 +137,8 @@ impl dyn Desk + '_ {
         }
         let apps = self.apps();
         let its_app = |window: &Window| apps.iter().find(|app| app.in_dock && app.pid == window.pid).cloned();
-        let ordinary = windows.iter().filter(|window| window.is_ordinary());
-        ordinary.filter_map(its_app).next().or(Some(active))
+        let mut ordinary = windows.iter().filter(|window| window.is_ordinary());
+        ordinary.find_map(its_app).or(Some(active))
     }
 
     pub fn display_at(&self, point: Point) -> Option<Display> {

@@ -303,7 +303,9 @@ impl App {
                 self.show_screen();
             }
             if kind == "ax.query" && data["unread"] == true {
-                let told = json!({"query_id": data["query_id"], "elements": [], "unread": self.unread.get()});
+                let unread = self.unread.get();
+                let read = unread.is_none().then_some(true);
+                let told = json!({"query_id": data["query_id"], "elements": [], "unread": unread, "read": read});
                 self.place.client.listed(serde_json::from_value(told).unwrap());
             } else if kind == "ax.query" {
                 sleep(self.tells_in.get()).await;

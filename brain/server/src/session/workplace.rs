@@ -15,7 +15,7 @@ use dardo_kernel::{Config, Decider, SessionClock};
 use dardo_lines::keys::{is_media, is_screenshot};
 use dardo_lines::{Command, Effect, Grammar, Verb, quote};
 use dardo_live::Failure;
-use dardo_planner::{ElementStore, Ended, Forecast, Ids, Journal, Parts, Runner, Settings};
+use dardo_planner::{ElementStore, Ended, Forecast, Ids, Journal, Parts, Runner, Settings, told_read};
 use dardo_protocol::brain::Speaker;
 use dardo_protocol::{ErrorEvent, Label, Mode, Say, WireCommand, ev};
 use dardo_text::tongue::Tongue;
@@ -139,6 +139,15 @@ impl Workplace {
     pub fn says(&self, text: String) {
         self.client.wire.tell(ev::SAY, &Say { text });
         self.client.did(Last::said(self.clock.now()));
+    }
+
+    /// What they sent can wait in the queue of a program for minutes. They were told
+    /// so, and now that it is through.
+    pub async fn tells_what_was_read(&self) {
+        loop {
+            self.client.is_read_at_last().await;
+            self.says(told_read(self.tongue()).into());
+        }
     }
 
     /// What the user asked for did not work, and nobody goes on with it. The app

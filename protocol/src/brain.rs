@@ -297,6 +297,9 @@ pub struct AxResult {
     pub elements: Vec<AxElement>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unread: Option<Unread>,
+    /// The app sees that it was read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub read: Option<bool>,
 }
 
 /// Why a program in a terminal has not read what was sent to it.

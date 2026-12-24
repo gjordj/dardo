@@ -489,15 +489,19 @@ async fn the_brain_can_ask_whether_a_program_has_read_what_was_sent() {
     world.line("c_2", "press return");
     let observed = world.result().await.observed.unwrap();
     assert_eq!(Value::Object(observed), json!({"unread": true}));
-    for (above, boxed, unread) in [
-        ("⏺ 1", "hi", Some(Unread::Sending)),
-        ("⏺ 1\n❯ hi\n  ⎿  Queued · ctrl+x", "", Some(Unread::Queued)),
-        ("⏺ 1\n❯ hi\n⏺ Hello!", "", None),
+    for (above, boxed, unread, read) in [
+        ("⏺ 1", "hi", Some(Unread::Sending), None),
+        ("⏺ 1\n❯ hi\n  ⎿  Queued · ctrl+x", "", Some(Unread::Queued), None),
+        ("⏺ 1\n❯ hi\n⏺ Hello!", "", None, Some(true)),
     ] {
         field.set("AXValue", shows(above, boxed));
         world.says(ev::AX_QUERY, json!({"query_id": "ax_1", "unread": true}));
         let found = world.found().await;
-        assert_eq!((found.unread, found.elements), (unread, vec![]), "{above}");
+        assert_eq!(
+            (found.unread, found.read, found.elements),
+            (unread, read, vec![]),
+            "{above}"
+        );
     }
 }
 

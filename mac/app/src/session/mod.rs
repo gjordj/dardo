@@ -208,7 +208,7 @@ impl Session {
                 ..AxResult::default()
             };
             match (query.unread, query.focus, query.at, query.opens) {
-                (Some(true), ..) => found.unread = self.unread().await,
+                (Some(true), ..) => (found.unread, found.read) = self.unread().await.unwrap_or_default(),
                 (_, Some(true), ..) => found.elements.extend(self.focused().await.map(Typing::element)),
                 (_, _, Some(at), _) => found.elements.extend(self.under(at).await),
                 (.., Some(name)) => found.elements.extend(self.worker.finds(name).await.map(app)),
@@ -237,10 +237,11 @@ impl Session {
         off_thread(move || Typing::find(&desk, scope)).await
     }
 
-    /// What became of the text that a line sent last to a program in a terminal.
-    async fn unread(&self) -> Option<Unread> {
+    /// What became of the text that a line sent last to a program in a terminal,
+    /// and whether it is sure to have been read.
+    async fn unread(&self) -> Option<(Option<Unread>, Option<bool>)> {
         let sent = self.devices.hands.work().sent()?;
-        off_thread(move || sent.now()).await
+        off_thread(move || Some((sent.now(), sent.is_read().then_some(true)))).await
     }
 
     async fn report(&self) -> Infallible {

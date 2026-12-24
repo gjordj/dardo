@@ -18,6 +18,7 @@ use dardo_protocol::brain::{
 };
 use dardo_protocol::{AxPlace, AxQuery, Commands, ConfirmRequest, Label, WireCommand, ev};
 use serde_json::Value;
+use tokio::sync::Notify;
 use tokio::time::{Instant, sleep};
 
 use super::app_asks::AppQuestions;
@@ -41,6 +42,11 @@ const READS_WITHIN: Duration = Duration::from_millis(700);
 /// hangs, and the user wants to know.
 const GOES_WITHIN: Duration = Duration::from_secs(2);
 const LOOK: Duration = Duration::from_millis(10);
+/// How long a text may wait in the queue of such a program until nobody follows it
+/// any more, and how often somebody looks. A terminal gives all that it has to show
+/// for that.
+const FOLLOWS_FOR: Duration = Duration::from_secs(15 * 60);
+const NOW_AND_THEN: Duration = Duration::from_secs(3);
 
 pub struct Client {
     pub wire: Rc<Wire>,
@@ -64,6 +70,11 @@ pub struct Client {
     /// A line sent a text to a program in a terminal, and nobody knows yet
     /// whether it was read.
     unread: Cell<bool>,
+    /// How many of them there were so far.
+    sent: Cell<u64>,
+    /// Which of them waits in a queue there, and somebody follows it.
+    waiting: Cell<u64>,
+    waits: Notify,
     found: Waiting<AxResult>,
 }
 
@@ -83,6 +94,9 @@ impl Client {
             announced: Cell::default(),
             asked,
             unread: Cell::default(),
+            sent: Cell::default(),
+            waiting: Cell::default(),
+            waits: Notify::new(),
             found: Waiting::default(),
         }
     }
@@ -117,6 +131,7 @@ impl Client {
             let observed = result.observed.as_ref().and_then(|seen| seen.get("unread"));
             if observed.and_then(Value::as_bool) == Some(true) {
                 self.unread.set(true);
+                self.sent.set(self.sent.get() + 1);
             }
             self.results.answer(&result.cmd_id.clone(), result);
         }
@@ -256,12 +271,7 @@ impl Client {
         }
         let start = Instant::now();
         let unread = loop {
-            let query = AxQuery {
-                unread: Some(true),
-                ..AxQuery::default()
-            };
-            let found = self.ask(query, TELLS_WITHIN).await;
-            let unread = found.and_then(|found| found.unread);
+            let unread = self.what_was_sent().await.and_then(|found| found.unread);
             let patience = match unread {
                 Some(Unread::Sending) => READS_WITHIN,
                 Some(Unread::Asking) => GOES_WITHIN,
@@ -273,7 +283,35 @@ impl Client {
             sleep(LOOK).await;
         };
         self.unread.set(false);
+        if matches!(unread, Some(Unread::Queued | Unread::Compacting)) {
+            self.waiting.set(self.sent.get());
+            self.waits.notify_one();
+        }
         unread
+    }
+
+    /// Waits until a text that was in the queue of such a program has been read. The
+    /// ones that another came after are followed no more: that one says it all again.
+    pub async fn is_read_at_last(&self) {
+        loop {
+            self.waits.notified().await;
+            let (waiting, start) = (self.waiting.get(), Instant::now());
+            while start.elapsed() < FOLLOWS_FOR && self.sent.get() == waiting {
+                sleep(NOW_AND_THEN).await;
+                let found = self.what_was_sent().await;
+                if self.sent.get() == waiting && found.is_some_and(|found| found.read == Some(true)) {
+                    return;
+                }
+            }
+        }
+    }
+
+    async fn what_was_sent(&self) -> Option<AxResult> {
+        let query = AxQuery {
+            unread: Some(true),
+            ..AxQuery::default()
+        };
+        self.ask(query, TELLS_WITHIN).await
     }
 
     async fn list(&self, query: AxQuery, limit: Duration) -> Option<Vec<Element>> {
@@ -513,6 +551,59 @@ mod tests {
             };
             assert_eq!(told, unread);
             assert_eq!(client.unread().now_or_never(), Some(None), "it is told once");
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn what_waits_in_a_queue_is_followed_until_the_app_sees_that_it_was_read() {
+        let queued = || json!({"unread": "queued"});
+        let nobody_can_say = || json!({});
+        let read = || json!({"read": true});
+        let (client, mut app) = client();
+        let sends = |n| {
+            let line = json!([{"cmd_id": name(n), "ok": true, "at": 1.0, "observed": {"unread": true}}]);
+            client.ran(results(line));
+        };
+        let said = RefCell::<Vec<u64>>::default();
+        let start = Instant::now();
+        let work = async {
+            let follows = async {
+                loop {
+                    client.is_read_at_last().await;
+                    said.borrow_mut().push(start.elapsed().as_secs());
+                }
+            };
+            let asks = async {
+                sends(1);
+                assert_eq!(client.unread().await, Some(Unread::Queued));
+                sleep(Duration::from_secs(60)).await;
+                assert_eq!(*said.borrow(), [9], "once");
+                // Another one goes out while the first still waits.
+                sends(2);
+                assert_eq!(client.unread().await, Some(Unread::Queued));
+                sends(3);
+                assert_eq!(client.unread().await, None, "it was read at once");
+                sleep(Duration::from_secs(60)).await;
+                assert_eq!(*said.borrow(), [9], "it has said so");
+            };
+            tokio::select! {
+                () = asks => {}
+                () = follows => {}
+            }
+        };
+        let answers = async {
+            let mut answers = [queued(), queued(), nobody_can_say(), read(), queued(), read()].into_iter();
+            loop {
+                let query = event(app.recv().await.unwrap()).1;
+                let mut found = answers.next().unwrap_or_else(read);
+                found["query_id"] = query["query_id"].clone();
+                found["elements"] = json!([]);
+                client.listed(serde_json::from_value(found).unwrap());
+            }
+        };
+        tokio::select! {
+            () = work => {}
+            () = answers => unreachable!(),
         }
     }
 

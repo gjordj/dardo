@@ -7,8 +7,10 @@ use dardo_text::tongue::Tongue;
 const QUEUED: &str = "Claude Code is busy: what was sent waits in its queue and goes by itself when it is through. Tell \
                       them that, never that it was sent. If they ask for it while it waits there, ctrl+x and then \
                       ctrl+s send it now and break off its answer.";
-const COMPACTING: &str = "Claude Code is compacting its conversation: what was sent waits in its queue and goes by \
-                          itself when that is done. Tell them that, never that it was sent. No key makes it faster.";
+const COMPACTING: &str = "Claude Code is summarizing its conversation, which it calls compacting. It reads nothing until \
+                          that is done, and that can take some minutes. What was sent waits in its queue and goes by \
+                          itself then. Tell them that in plain words, and that they hear of it once it has gone. Never \
+                          say that it was sent. No key sends it before that, so press none.";
 const SENDING: &str = "Claude Code has not taken it: it is still in the box or in the queue. Do not say that it was \
                        sent. Look first.";
 
@@ -24,8 +26,10 @@ pub fn told_unread(unread: Unread, tongue: Tongue) -> &'static str {
             "Claude Code está ocupado: está en la cola y saldrá solo.",
         ],
         Unread::Compacting => [
-            "Claude Code is compacting: it is in the queue and goes by itself after that.",
-            "Claude Code está compactando: está en la cola y saldrá solo cuando acabe.",
+            "Claude Code is summarizing the conversation and reads nothing until that is done. Your message goes by \
+             itself then, and I tell you.",
+            "Claude Code está resumiendo la conversación y no lee nada hasta que acabe. Tu mensaje saldrá solo \
+             entonces, y te aviso.",
         ],
         Unread::Sending => [
             "It has not gone yet: Claude Code still has it in the box.",
@@ -36,6 +40,11 @@ pub fn told_unread(unread: Unread, tongue: Tongue) -> &'static str {
             "He contestado, pero Claude Code todavía no reacciona.",
         ],
     })
+}
+
+/// For the user, once it is no longer so.
+pub fn told_read(tongue: Tongue) -> &'static str {
+    tongue.pick(["Claude Code has your message now.", "Claude Code ya tiene tu mensaje."])
 }
 
 /// For a model.

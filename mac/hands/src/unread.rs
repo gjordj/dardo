@@ -86,10 +86,21 @@ impl Sent {
 
     /// `None`: it was read, or nobody can say.
     pub fn now(&self) -> Option<Unread> {
-        let shown = shown(&self.field)?;
-        match (&self.was, waits(&shown)) {
-            (Was::Asked(question), _) => (asked(&shown) == Some(question)).then_some(Unread::Asking),
-            (Was::Written(text), _) if boxed(&shown) == Some(text) => Some(Unread::Sending),
+        self.waits_in(&shown(&self.field)?)
+    }
+
+    /// Whether the program is there to see, and has read it.
+    pub fn is_read(&self) -> bool {
+        shown(&self.field).is_some_and(|shown| {
+            let is_there = boxed(&shown).is_some() || asked(&shown).is_some();
+            is_there && self.waits_in(&shown).is_none()
+        })
+    }
+
+    fn waits_in(&self, shown: &str) -> Option<Unread> {
+        match (&self.was, waits(shown)) {
+            (Was::Asked(question), _) => (asked(shown) == Some(question)).then_some(Unread::Asking),
+            (Was::Written(text), _) if boxed(shown) == Some(text) => Some(Unread::Sending),
             (Was::Hurried, Some(Unread::Queued)) => Some(Unread::Sending),
             (_, waits) => waits,
         }
@@ -330,6 +341,34 @@ mod tests {
                 let came = sent(&press(None, name), before, after);
                 assert_eq!(came, Ok(Some([Some(Unread::Sending), then])), "{after}");
             }
+        }
+    }
+
+    /// The user hears that it was, minutes later, so nobody may guess.
+    #[test]
+    fn it_was_read_when_the_program_is_there_and_no_longer_has_it() {
+        let field = FakeElement::new("AXTextArea").holding(AT_REST).writing();
+        let root = FakeElement::new("AXApplication").of(TERMINAL);
+        let desk = FakeDesk::new();
+        let caret = Attribute::Element(field.clone());
+        desk.describe(TERMINAL, root.with("AXFocusedUIElement", caret));
+        let sent = Sent::by(&press(None, "return"), &desk, TERMINAL, None)
+            .unwrap()
+            .unwrap();
+        for (shown, is_read) in [
+            (AT_REST, false),
+            (WAITS, false),
+            (COMPACTS, false),
+            (READ, true),
+            (READ_LATER, true),
+            // It waits for the answer, and has read all that came before.
+            (ASKS, true),
+            // Another tab, or the program has ended.
+            (SHELL, false),
+            ("", false),
+        ] {
+            field.set("AXValue", Attribute::Text(shown.into()));
+            assert_eq!(sent.is_read(), is_read, "{shown}");
         }
     }
 

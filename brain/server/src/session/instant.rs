@@ -343,6 +343,7 @@ mod tests {
     use dardo_kernel::Config;
     use dardo_kernel::testing::ScriptedModel;
     use dardo_lines::testing::line;
+    use dardo_planner::told_read;
     use dardo_protocol::Origin;
     use serde_json::{Value, json};
     use tokio::task::JoinHandle;
@@ -761,6 +762,28 @@ mod tests {
             let said: Vec<&str> = told.into_iter().collect();
             assert_eq!(world.app.values("say", "text"), said, "{says}");
             assert!(world.app.heard("error").is_empty(), "{says}");
+        }
+    }
+
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn they_hear_of_what_waited_once_it_was_read() {
+        for (says, unread, tongue) in [
+            ("Envíalo.", Unread::Queued, Tongue::Spanish),
+            ("Send it.", Unread::Compacting, Tongue::English),
+        ] {
+            let asked = json!({"mode": "drive", "capabilities": ["ax.focus"]});
+            let world = World::with(asked, ScriptedModel::new([""; 0]), judged_by_words());
+            world.app.focused.replace(Some(named("AXTextArea", "Message")));
+            world.app.unread.set(Some(unread));
+            let wrote = Last::of(&line("type \"llego tarde\""), world.place.clock.now());
+            world.place.client.last.replace(wrote);
+            say(&world, says).await;
+            sleep(Duration::from_secs(240)).await;
+            let waits = told_unread(unread, tongue);
+            assert_eq!(world.app.values("say", "text"), [waits], "{says}");
+            world.app.unread.set(None);
+            sleep(Duration::from_secs(240)).await;
+            assert_eq!(world.app.values("say", "text"), [waits, told_read(tongue)], "{says}");
         }
     }
 

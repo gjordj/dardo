@@ -444,7 +444,7 @@ mod tests {
             assert_eq!(world.app.heard("say"), [json!({"text": "Está en la cola."})], "{words}");
             assert_eq!(done["notes"], json!(["Está en la cola."]), "{words}");
             let told = model.prompt(1);
-            assert!(told.contains("goes by itself when that is done"), "{told}");
+            assert!(told.contains(why_unread(Unread::Compacting)), "{told}");
         }
     }
 

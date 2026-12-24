@@ -114,7 +114,9 @@ A program in a terminal may keep what it is sent until it has time, as Claude Co
 does while it answers or compacts its conversation. An app that sees a line send
 what is in the box of such a program says `unread` in `observed`. The line has
 gone well, and the next one runs. But before anybody is told that it was sent, the
-brain asks with `ax.query` (`unread`) what became of it. While it compacts, no key
+brain asks with `ax.query` (`unread`) what became of it. As long as it waits there,
+the brain goes on asking now and then, and tells the user once the app answers
+`read`. While it compacts, no key
 hurries what waits: the app presses none for that, and answers `compacting`. An
 answer to a question of the program is followed in the same way. While that has not
 read it, the app presses no second one, and answers `asking`: the program would take

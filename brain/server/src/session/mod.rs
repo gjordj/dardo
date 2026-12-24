@@ -48,7 +48,7 @@ use dardo_protocol::brain::{
 use dardo_protocol::media::{self, MediaKind};
 use dardo_protocol::{Mode, NackScope, Origin, SessionCreated, ev};
 use dardo_speech::{clean_transcript, early_enabled, is_cancel, is_stop};
-use futures_util::future::join4;
+use futures_util::future::join5;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
 use self::board::Ending;
@@ -168,7 +168,8 @@ impl Session {
                 tokens::tell(place.services.tokens(), &place.client.wire).await;
             }
         };
-        join4(fulfil, place.board.follow(), self.planning.get_ready(), count).await;
+        let ready = self.planning.get_ready();
+        join5(fulfil, place.board.follow(), ready, count, place.tells_what_was_read()).await;
         pending().await
     }
 
