@@ -57,12 +57,14 @@ fn what_they_can_try_is_an_order_or_one_that_a_model_knows() {
                 "Enséñame dónde está el reloj",
                 "¿Cuánto has gastado hoy?",
                 "¿Qué hay en mi pantalla?",
+                "¿Qué recuerdas de mí?",
             ],
             _ => &[
                 "How much have you used today?",
                 "Put milk on my list",
                 "Show me where the clock is",
                 "Turn on Night Shift",
+                "What do you remember about me?",
                 "What’s on my screen?",
             ],
         };
