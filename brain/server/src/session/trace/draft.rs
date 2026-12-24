@@ -1,0 +1,182 @@
+//! What is known of an order while somebody works for it.
+
+use std::mem::{replace, take};
+use std::rc::Rc;
+
+use dardo_data::{By, Did, End, Entry, MAX_SAID, Moment, Record, began, counted, without_texts};
+use dardo_lines::drawing::Shape;
+use dardo_lines::{Command, Verb};
+use dardo_planner::Ended;
+use dardo_protocol::brain::Order;
+use dardo_protocol::ev;
+use dardo_text::text::len;
+
+use super::came::{ACTION, Came, WORDS};
+use crate::session::asker::Asker;
+use crate::session::wire::Wire;
+
+/// What is known of it so far. The app and the record get it when this goes:
+/// somebody may still look whether its last line changed something.
+pub struct Draft {
+    /// `None`: it was off when they gave the order. Nothing of it is kept then,
+    /// also when it is on by the end.
+    pub record: Option<Rc<Record>>,
+    pub wire: Option<Rc<Wire>>,
+    pub at: Moment,
+    pub came: Came,
+    pub said: String,
+    /// They may have said a password.
+    pub is_secret: bool,
+    pub by: By,
+    /// The other program that asked. `None`: they did.
+    pub asker: Option<Asker>,
+    pub app: Option<String>,
+    pub did: Vec<Did>,
+    /// The lines as they were written, for no longer than the order takes.
+    pub written: Vec<String>,
+    /// The next one, when it names something by its words.
+    pub names: Option<String>,
+    /// The last of them that the app did.
+    pub last: Option<usize>,
+    /// `None`: nobody said it yet.
+    pub ended: Option<End>,
+    pub why: Option<String>,
+}
+
+/// One order in the words of both, unless they are so many that somebody only
+/// talks in the room.
+pub fn both(before: &str, more: &str) -> String {
+    let all = format!("{before} {more}");
+    if len(&all) <= MAX_SAID { all } else { more.into() }
+}
+
+/// Its words are.
+fn is_for_the_user(cmd: &Command) -> bool {
+    match &cmd.verb {
+        Verb::Say(_) | Verb::Done(_) => true,
+        Verb::Draw(drawing) => drawing.shape == Shape::Answer,
+        _ => false,
+    }
+}
+
+impl Draft {
+    pub fn says(&mut self, words: &str, now: f64) {
+        self.said = words.into();
+        self.came.marks(WORDS, now);
+        self.goes_on();
+    }
+
+    pub fn takes_along(&mut self, before: &str) {
+        self.said = both(before, &self.said);
+        self.goes_on();
+    }
+
+    pub fn hides_words(&mut self) {
+        if !replace(&mut self.is_secret, true) {
+            self.goes_on();
+        }
+    }
+
+    /// Tells the app, unless nobody knows yet what they said.
+    pub fn goes_on(&self) {
+        if let Some(wire) = self.wire.as_ref().filter(|_| !self.said.is_empty()) {
+            wire.tell(ev::ORDER_BEGAN, &began(&self.at, &self.words(), self.who()));
+        }
+    }
+
+    fn who(&self) -> Option<&str> {
+        self.asker.as_ref().map(|asker| &*asker.name)
+    }
+
+    pub fn tells(&self, words: &str) {
+        if let Some(asker) = &self.asker {
+            asker.says(words);
+        }
+    }
+
+    /// Theirs, for whoever shows or keeps them.
+    fn words(&self) -> String {
+        if self.is_secret {
+            counted(&self.said)
+        } else {
+            self.said.clone()
+        }
+    }
+
+    /// A line had its turn.
+    pub fn does(&mut self, cmd: &Command, line: &Ended, now: f64) {
+        let at = line.posted.map_or(now, |posted| posted.at);
+        let ms = self.came.until(at);
+        if line.posted.is_some() {
+            self.last = Some(self.did.len());
+            if cmd.acts() {
+                self.came.marks(ACTION, at);
+            }
+        }
+        let did = match line.ran() {
+            true => Did::ran(&line.line, line.on.as_deref(), ms),
+            false => Did::did_not_run(&line.line, &line.how.to_string(), ms),
+        };
+        let names = self.names.take();
+        self.adds(&line.line, did.written_as(names.as_deref()));
+        if line.ran() && is_for_the_user(cmd) {
+            self.tells(cmd.text());
+        }
+    }
+
+    pub fn adds(&mut self, written: &str, did: Did) {
+        if let Some(asker) = &self.asker {
+            asker.did(&did);
+        }
+        self.written.push(written.into());
+        self.did.push(did);
+    }
+
+    /// The last one to say it is right, but a stop stays one, and a failure is
+    /// none that went well. The answer is whether this one counts.
+    pub fn ends(&mut self, how: End) -> bool {
+        let weight = |end: End| (end.is_stop(), end == End::Failed);
+        let counts = self
+            .ended
+            .is_none_or(|before| !before.is_stop() && weight(how) >= weight(before));
+        if counts {
+            self.ended = Some(how);
+        }
+        counts
+    }
+
+    /// Who says only the start of the reason that is there adds nothing to it.
+    pub fn fails(&mut self, why: &str) {
+        let is_known = self.why.as_ref().is_some_and(|known| known.starts_with(why));
+        if self.ends(End::Failed) && !is_known {
+            self.why = Some(why.into());
+        }
+    }
+}
+
+impl Drop for Draft {
+    fn drop(&mut self) {
+        let entry = Entry {
+            at: self.at.clone(),
+            said: self.words(),
+            by: self.by,
+            who: self.who().map(str::to_owned),
+            app: self.app.take(),
+            did: take(&mut self.did),
+            ended: self.ended.unwrap_or(End::Stopped),
+            why: self.why.take().map(|why| without_texts(&why, &self.written)),
+            ms: self.came.ms,
+            talk_ms: self.came.talk.as_ref().and_then(|talk| talk.ms),
+            changed: self.came.talk.as_ref().and_then(|talk| talk.changed),
+        };
+        if let Some(wire) = &self.wire {
+            wire.tell(ev::ORDER_ENDED, &Order::from(entry.clone()));
+        }
+        if let Some(asker) = &self.asker {
+            asker.over(&entry);
+        }
+        if let Some(record) = &self.record {
+            record.add(entry);
+        }
+    }
+}

@@ -3,26 +3,25 @@
 //! hears of it and the record gets a line. That it goes on the app hears as soon
 //! as there are words for it. Nothing here changes what is done.
 
+mod came;
+mod draft;
+
 use std::cell::RefCell;
-use std::mem::{replace, take};
 use std::rc::{Rc, Weak};
 use std::time::{Duration, SystemTime};
 
-use dardo_data::{By, Did, End, Entry, MAX_SAID, Moment, Record, Times, began, counted, without_texts};
+use dardo_data::{By, Did, End, Record};
 use dardo_kernel::clock::seconds;
-use dardo_kernel::job::off_thread;
-use dardo_kernel::{Frame, FrameRing, Look, SessionClock};
-use dardo_lines::drawing::Shape;
-use dardo_lines::{Command, Verb};
-use dardo_picture::{Gray, VISIBLY};
+use dardo_kernel::{FrameRing, Look, SessionClock};
+use dardo_lines::Command;
 use dardo_planner::{Ended, Journal, Posted};
-use dardo_protocol::brain::Order;
-use dardo_protocol::ev;
-use dardo_text::text::len;
 use serde_json::Value;
 use tokio::sync::watch;
 use tokio::task::spawn_local;
 
+use self::came::changed;
+pub use self::came::{Came, LETTERS, Part, REQUEST, Talk, WORDS};
+use self::draft::{Draft, both};
 use super::asker::{Asker, Heard};
 use super::refusal::Refusal;
 use super::wire::Wire;
@@ -46,164 +45,10 @@ pub struct Traces {
 #[derive(Clone, Default)]
 pub struct Trace(Option<Rc<Worker>>);
 
-/// When something was said or typed, and how long each part took from then on.
-#[derive(Debug, Clone)]
-pub struct Came {
-    /// On the clock of the session.
-    at: f64,
-    ms: Times,
-    talk: Option<Talk>,
-}
-
-/// From when they began to talk until a model got their words.
-#[derive(Debug, Clone)]
-pub struct Talk {
-    /// On the clock of the session.
-    began: f64,
-    ms: Option<i64>,
-    /// What a model could see when they began, and what it saw with their
-    /// words, until somebody compares the two.
-    before: Option<Rc<Frame>>,
-    after: Option<Rc<Frame>>,
-    /// In millionths of the screen.
-    changed: Option<i64>,
-}
-
-/// One of the [`Times`]. The first time counts.
-pub type Part = fn(&mut Times) -> &mut Option<i64>;
-pub const WORDS: Part = |ms| &mut ms.words;
-pub const REQUEST: Part = |ms| &mut ms.request;
-pub const LETTERS: Part = |ms| &mut ms.letters;
-const ACTION: Part = |ms| &mut ms.action;
-
 /// All that work for one order. When this goes, it is over.
 struct Worker {
     traces: Rc<Traces>,
     draft: Rc<RefCell<Draft>>,
-}
-
-/// What is known of it so far. The app and the record get it when this goes:
-/// somebody may still look whether its last line changed something.
-struct Draft {
-    /// `None`: it was off when they gave the order. Nothing of it is kept then,
-    /// also when it is on by the end.
-    record: Option<Rc<Record>>,
-    wire: Option<Rc<Wire>>,
-    at: Moment,
-    came: Came,
-    said: String,
-    /// They may have said a password.
-    is_secret: bool,
-    by: By,
-    /// The other program that asked. `None`: they did.
-    asker: Option<Asker>,
-    app: Option<String>,
-    did: Vec<Did>,
-    /// The lines as they were written, for no longer than the order takes.
-    written: Vec<String>,
-    /// The next one, when it names something by its words.
-    names: Option<String>,
-    /// The last of them that the app did.
-    last: Option<usize>,
-    /// `None`: nobody said it yet.
-    ended: Option<End>,
-    why: Option<String>,
-}
-
-impl Came {
-    pub fn at(at: f64) -> Came {
-        Came {
-            at,
-            ms: Times::default(),
-            talk: None,
-        }
-    }
-
-    pub fn now(clock: SessionClock) -> Came {
-        Came::at(clock.now())
-    }
-
-    /// They talked, and fell silent `at` this time.
-    pub fn said(at: f64, talk: Option<Talk>) -> Came {
-        Came { talk, ..Came::at(at) }
-    }
-
-    pub fn marks(&mut self, part: Part, now: f64) {
-        let ms = self.until(now);
-        part(&mut self.ms).get_or_insert(ms);
-    }
-
-    /// A model gets this now, and sees `shown`.
-    pub fn asks(&mut self, shown: Option<&Rc<Frame>>, now: f64) {
-        if let (Some(talk), None) = (&mut self.talk, self.ms.request) {
-            (talk.ms, talk.after) = (Some(whole(now - talk.began)), shown.cloned());
-        }
-        self.marks(REQUEST, now);
-    }
-
-    /// To be compared, but not before the model replies: until then its request
-    /// may not be out.
-    fn screens(&mut self) -> Option<(Rc<Frame>, Rc<Frame>)> {
-        self.ms.letters?;
-        let talk = self.talk.as_mut()?;
-        talk.before.take().zip(talk.after.take())
-    }
-
-    fn until(&self, now: f64) -> i64 {
-        whole(now - self.at)
-    }
-}
-
-impl Talk {
-    /// `before`: what a model could see `at` that time.
-    pub fn begins(at: f64, before: Option<Rc<Frame>>) -> Talk {
-        Talk {
-            began: at,
-            ms: None,
-            before,
-            after: None,
-            changed: None,
-        }
-    }
-}
-
-/// One order in the words of both, unless they are so many that somebody only
-/// talks in the room.
-fn both(before: &str, more: &str) -> String {
-    let all = format!("{before} {more}");
-    if len(&all) <= MAX_SAID { all } else { more.into() }
-}
-
-/// Its words are.
-fn is_for_the_user(cmd: &Command) -> bool {
-    match &cmd.verb {
-        Verb::Say(_) | Verb::Done(_) => true,
-        Verb::Draw(drawing) => drawing.shape == Shape::Answer,
-        _ => false,
-    }
-}
-
-/// In milliseconds.
-fn whole(seconds: f64) -> i64 {
-    (seconds * 1000.0).round().max(0.0) as i64
-}
-
-/// How much of the screen is another one, in millionths.
-async fn changed(before: &Frame, after: &Frame) -> Option<i64> {
-    if !before.same_size(after) {
-        return None;
-    }
-    let (before, after) = (before.jpeg.clone(), after.jpeg.clone());
-    off_thread(move || {
-        // The app says so when nothing changed.
-        if before == after {
-            return Some(0);
-        }
-        let (before, after) = (Gray::from_jpeg(&before).ok()?, Gray::from_jpeg(&after).ok()?);
-        let share = before.changed(&after, before.whole(), VISIBLY);
-        Some((share * 1e6).round() as i64)
-    })
-    .await
 }
 
 impl Traces {
@@ -302,11 +147,7 @@ impl Trace {
 
     /// That is what they had said.
     pub fn says(&self, words: &str) {
-        self.with(|draft, now| {
-            draft.said = words.into();
-            draft.came.marks(WORDS, now);
-            draft.goes_on();
-        });
+        self.with(|draft, now| draft.says(words, now));
     }
 
     /// How the next order is said when they say more before this one is over.
@@ -318,10 +159,7 @@ impl Trace {
 
     /// What they had said `before` it is done with it.
     pub fn takes_along(&self, before: &str) {
-        self.with(|draft, _| {
-            draft.said = both(before, &draft.said);
-            draft.goes_on();
-        });
+        self.with(|draft, _| draft.takes_along(before));
     }
 
     pub fn marks(&self, part: Part) {
@@ -369,21 +207,12 @@ impl Trace {
 
     /// The user was asked about a line, for so many seconds.
     pub fn waited(&self, time: f64) {
-        self.with(|draft, _| {
-            let ms = &mut draft.came.ms;
-            if ms.action.is_none() {
-                *ms.waited.get_or_insert(0) += (time * 1000.0).round() as i64;
-            }
-        });
+        self.with(|draft, _| draft.came.waited(time));
     }
 
     /// Something of it goes where a password belongs.
     pub fn hides_words(&self) {
-        self.with(|draft, _| {
-            if !replace(&mut draft.is_secret, true) {
-                draft.goes_on();
-            }
-        });
+        self.with(|draft, _| draft.hides_words());
     }
 
     /// The next line, before it has pixels in place of these words.
@@ -393,25 +222,7 @@ impl Trace {
 
     /// A line had its turn.
     pub fn did(&self, cmd: &Command, line: &Ended) {
-        self.with(|draft, now| {
-            let at = line.posted.map_or(now, |posted| posted.at);
-            let ms = draft.came.until(at);
-            if line.posted.is_some() {
-                draft.last = Some(draft.did.len());
-                if cmd.acts() {
-                    draft.came.marks(ACTION, at);
-                }
-            }
-            let did = match line.ran() {
-                true => Did::ran(&line.line, line.on.as_deref(), ms),
-                false => Did::did_not_run(&line.line, &line.how.to_string(), ms),
-            };
-            let names = draft.names.take();
-            draft.adds(&line.line, did.written_as(names.as_deref()));
-            if line.ran() && is_for_the_user(cmd) {
-                draft.tells(cmd.text());
-            }
-        });
+        self.with(|draft, now| draft.does(cmd, line, now));
     }
 
     /// One that was nothing for the app.
@@ -470,14 +281,8 @@ impl Trace {
         });
     }
 
-    /// Who says only the start of the reason that is there adds nothing to it.
     pub fn fails(&self, why: &str) {
-        self.with(|draft, _| {
-            let is_known = draft.why.as_ref().is_some_and(|known| known.starts_with(why));
-            if draft.ends(End::Failed) && !is_known {
-                draft.why = Some(why.into());
-            }
-        });
+        self.with(|draft, _| draft.fails(why));
     }
 
     /// Nobody works for it when it could not begin.
@@ -497,86 +302,10 @@ impl Trace {
     }
 }
 
-impl Draft {
-    /// Tells the app, unless nobody knows yet what they said.
-    fn goes_on(&self) {
-        if let Some(wire) = self.wire.as_ref().filter(|_| !self.said.is_empty()) {
-            wire.tell(ev::ORDER_BEGAN, &began(&self.at, &self.words(), self.who()));
-        }
-    }
-
-    fn who(&self) -> Option<&str> {
-        self.asker.as_ref().map(|asker| &*asker.name)
-    }
-
-    fn tells(&self, words: &str) {
-        if let Some(asker) = &self.asker {
-            asker.says(words);
-        }
-    }
-
-    /// Theirs, for whoever shows or keeps them.
-    fn words(&self) -> String {
-        if self.is_secret {
-            counted(&self.said)
-        } else {
-            self.said.clone()
-        }
-    }
-
-    fn adds(&mut self, written: &str, did: Did) {
-        if let Some(asker) = &self.asker {
-            asker.did(&did);
-        }
-        self.written.push(written.into());
-        self.did.push(did);
-    }
-
-    /// The last one to say it is right, but a stop stays one, and a failure is
-    /// none that went well. The answer is whether this one counts.
-    fn ends(&mut self, how: End) -> bool {
-        let weight = |end: End| (end.is_stop(), end == End::Failed);
-        let counts = self
-            .ended
-            .is_none_or(|before| !before.is_stop() && weight(how) >= weight(before));
-        if counts {
-            self.ended = Some(how);
-        }
-        counts
-    }
-}
-
 impl Drop for Worker {
     fn drop(&mut self) {
         let mut draft = self.draft.borrow_mut();
         draft.came.ms.end = draft.came.until(self.traces.clock.now());
-    }
-}
-
-impl Drop for Draft {
-    fn drop(&mut self) {
-        let entry = Entry {
-            at: self.at.clone(),
-            said: self.words(),
-            by: self.by,
-            who: self.who().map(str::to_owned),
-            app: self.app.take(),
-            did: take(&mut self.did),
-            ended: self.ended.unwrap_or(End::Stopped),
-            why: self.why.take().map(|why| without_texts(&why, &self.written)),
-            ms: self.came.ms,
-            talk_ms: self.came.talk.as_ref().and_then(|talk| talk.ms),
-            changed: self.came.talk.as_ref().and_then(|talk| talk.changed),
-        };
-        if let Some(wire) = &self.wire {
-            wire.tell(ev::ORDER_ENDED, &Order::from(entry.clone()));
-        }
-        if let Some(asker) = &self.asker {
-            asker.over(&entry);
-        }
-        if let Some(record) = &self.record {
-            record.add(entry);
-        }
     }
 }
 
@@ -623,11 +352,12 @@ impl Journal for Traced {
 mod tests {
     use std::iter::from_fn;
 
+    use dardo_data::{Entry, MAX_SAID, Times};
     use dardo_kernel::Frame;
     use dardo_kernel::connection::Message;
     use dardo_lines::Grammar;
     use dardo_planner::How;
-    use dardo_protocol::brain::OrderBegan;
+    use dardo_protocol::brain::{Order, OrderBegan};
     use tempfile::TempDir;
     use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
     use tokio::time::sleep;
