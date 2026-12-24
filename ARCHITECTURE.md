@@ -67,12 +67,15 @@ may run, and checks what came of it.
 6. The app does it and says what came of it. In Drive, nothing opens twice:
    `open "Figma"` goes to the tab of that name when no app is called so, and a link
    to the page that a browser has open. The model hears that it was there. The next
-   link of a site goes into the tab that was opened for it just now. A line is done
-   when the app shows what it was for: a text is in its field, the field is empty
-   after it was sent, the tab is gone after cmd+w, what an app asked is gone after a
-   "cancel", a dragged tab is where it was dropped, a picture of the screen is in the
-   clipboard. Else it has failed and says why (`not_done` in `protocol`), the model
-   looks again, and nobody is told that it is done.
+   link of a site goes into the tab that was opened for it just now. All pages
+   that only the model reads (`open "https://…" to read`) go into one tab, and
+   once nobody works for a request any more it closes. It stays when the user has
+   touched the Mac since, or nobody can say which tab it is. A line is done when
+   the app shows what it was for: a text is in its field, the field is empty after
+   it was sent, the tab is gone after cmd+w, what an app asked is gone after a
+   "cancel", a dragged tab is where it was dropped, a picture of the screen is in
+   the clipboard. Else it has failed and says why (`not_done` in `protocol`), the
+   model looks again, and nobody is told that it is done.
 7. "Do you want to save the changes?" comes up a moment after the line that brought
    it. For two seconds after its last line the app looks whether anybody asks
    something new, beside everything else, and tells it (`app_asks`). If Claude is
