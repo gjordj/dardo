@@ -4,10 +4,15 @@ use std::cell::Cell;
 
 use async_stream::try_stream;
 use dardo_http::{Http, HttpError, Request};
+use dardo_kernel::redact::redact_provider_text;
 use dardo_kernel::{ModelError, StreamTiming};
+use dardo_text::text::prefix;
 use futures_util::Stream;
 use serde::Serialize;
 use serde_json::Value;
+
+/// So much of an error in the middle of a reply is shown.
+pub const MAX_ERROR: usize = 200;
 
 pub struct Endpoint {
     http: Http,
@@ -86,10 +91,28 @@ pub fn bearer(key: &str) -> String {
     format!("Bearer {key}")
 }
 
+/// What a service says of an error in the middle of a reply. It is scrubbed
+/// before it is cut, so a key is never left half visible.
+pub fn shown(error: &str) -> String {
+    prefix(&redact_provider_text(error), MAX_ERROR).to_owned()
+}
+
 /// Keeps a token count when `usage` has one. Some services tell it in parts.
 pub fn count(tokens: &Cell<Option<u64>>, usage: &Value, parts: &[&str]) {
     let parts = parts.iter().filter_map(|part| usage[part].as_u64());
     if let Some(all) = parts.reduce(u64::saturating_add) {
         tokens.set(Some(all));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_key_where_an_error_is_cut_is_not_left_half_visible() {
+        let before = "x ".repeat(95);
+        let error = format!("{before}q8Zr2Lx9Wm4Tb7Vn3Kc6Yd1 is no key");
+        assert_eq!(shown(&error), format!("{before}[redacted]"));
     }
 }

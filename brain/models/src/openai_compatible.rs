@@ -9,9 +9,7 @@ use dardo_http::Http;
 use dardo_http::image::DataUrl;
 use dardo_kernel::config::{is_loopback_url, no_key};
 use dardo_kernel::model::Space;
-use dardo_kernel::redact::redact_provider_text;
 use dardo_kernel::{Frame, Model, ModelError, Role, Turn};
-use dardo_text::text::prefix;
 use futures_util::Stream;
 use futures_util::stream::LocalBoxStream;
 use regex::Regex;
@@ -19,11 +17,10 @@ use serde::Serialize;
 use serde_json::{Map, Value, json};
 use url::Url;
 
-use crate::endpoint::{Endpoint, bearer, count};
+use crate::endpoint::{Endpoint, bearer, count, shown};
 use crate::prompt::with_images;
 
 const OLLAMA_PORT: u16 = 11434;
-const MAX_ERROR: usize = 200;
 
 pub struct OpenAiCompatible {
     vendor: String,
@@ -148,8 +145,7 @@ impl OpenAiCompatible {
             Value::String(text) => text,
             _ => error["message"].as_str().unwrap_or_default(),
         };
-        let message = redact_provider_text(message);
-        ModelError::other(format!("{} error: {}", self.vendor, prefix(&message, MAX_ERROR)))
+        ModelError::other(format!("{} error: {}", self.vendor, shown(message)))
     }
 }
 

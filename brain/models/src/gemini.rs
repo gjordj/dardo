@@ -9,16 +9,14 @@ use dardo_http::Http;
 use dardo_http::image::{Base64, MIME};
 use dardo_kernel::config::no_key;
 use dardo_kernel::model::{Cause, Space};
-use dardo_kernel::redact::redact_provider_text;
 use dardo_kernel::{Frame, Model, ModelError, Role, StreamTiming, Turn};
-use dardo_text::text::prefix;
 use futures_util::Stream;
 use futures_util::stream::LocalBoxStream;
 use regex::Regex;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::endpoint::{Endpoint, count};
+use crate::endpoint::{Endpoint, count, shown};
 use crate::prompt::{said, system, with_images};
 
 /// Room for thinking on top of the turn's own tokens. Gemini counts thinking
@@ -28,7 +26,6 @@ use crate::prompt::{said, system, with_images};
 const THINKING_ROOM: u32 = 2048;
 /// The lowest output limit among the current models.
 const MAX_OUTPUT: u32 = 32768;
-const MAX_ERROR: usize = 200;
 
 /// A Gemini model, for the planner (`Gemini`) and for computer use.
 pub struct Service {
@@ -109,11 +106,11 @@ impl Service {
 fn read<'e>(event: &'e Value, timing: &StreamTiming) -> Result<Vec<Piece>, ModelError> {
     if !event["error"].is_null() {
         let status = event["error"]["status"].as_str().unwrap_or("unknown");
-        let detail = redact_provider_text(event["error"]["message"].as_str().unwrap_or_default());
+        let detail = shown(event["error"]["message"].as_str().unwrap_or_default());
         let detail = if detail.is_empty() {
             detail
         } else {
-            format!(": {}", prefix(&detail, MAX_ERROR))
+            format!(": {detail}")
         };
         return Err(ModelError::other(format!("Gemini error: {status}{detail}")));
     }

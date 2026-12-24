@@ -12,10 +12,8 @@ use futures_util::stream::LocalBoxStream;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::endpoint::{Endpoint, bearer, count};
+use crate::endpoint::{Endpoint, MAX_ERROR, bearer, count};
 use crate::prompt::with_images;
-
-const MAX_ERROR: usize = 200;
 
 pub struct OpenAiResponses {
     model: String,
