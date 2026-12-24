@@ -12,6 +12,9 @@
 //! with opening an app or going to a tab, [`first_step`] says so: that can run
 //! meanwhile.
 //!
+//! [`to_press`] is for one thing more, in all the languages that Dardo hears:
+//! "press Save". Which button that is, and whether there is one, the screen says.
+//!
 //! The user can say a word of their own for any of it: [`taught`] reads "cuando
 //! diga correo, abre Gmail", and [`meaning`] what "correo" stands for then.
 //!
@@ -31,6 +34,7 @@ mod path;
 mod pattern;
 mod phrase;
 mod pointer;
+mod press;
 mod report;
 mod said;
 mod scroll;
@@ -46,5 +50,6 @@ pub use last::Last;
 pub use not_done::{did_not_run, in_words};
 pub use phrase::{Situation, is_dictation, recognize, tab_alone};
 pub use pointer::pixel_at;
+pub use press::to_press;
 pub use shortcut::{already_means, is_taken, meaning, named, put, why_taken};
 pub use taught::{sentence, shortcut, taught, written};

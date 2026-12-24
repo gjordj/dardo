@@ -1,6 +1,7 @@
 //! What a phrase asks for, as command lines.
 
 use dardo_kernel::Frame;
+use dardo_lines::buttons::Name;
 use dardo_lines::itself::{Part, part_of};
 use dardo_lines::keys::{combo, copies_the_screen, is_media, is_screenshot};
 use dardo_lines::links::link_error;
@@ -30,6 +31,8 @@ pub enum Intent {
     Click,
     DoubleClick,
     RightClick,
+    /// A click on the control that is called so, in one of the ways to read its name.
+    Button(Vec<Name>),
     /// What the agent itself shows goes away.
     Clear,
     /// What the agent could not do goes to who makes it.
@@ -82,14 +85,15 @@ impl Intent {
             | Intent::Click
             | Intent::DoubleClick
             | Intent::RightClick
+            | Intent::Button(_)
             | Intent::Report
             | Intent::Cancel { .. } => false,
         }
     }
 
     /// The lines that do it on this frame. `pointer`: the pixel of the frame
-    /// that the user points at, when it is known. A click needs it. Without
-    /// it, a scroll lands in the middle.
+    /// that the user points at, or where the control is that they named, when it
+    /// is known. A click needs it. Without it, a scroll lands in the middle.
     pub fn lines(&self, frame: &Frame, pointer: Option<Point>) -> Result<Vec<String>, InstantError> {
         let (width, height) = (i64::from(frame.width), i64::from(frame.height));
         let pointer = pointer.filter(|(x, y)| (0..width).contains(x) && (0..height).contains(y));
@@ -115,7 +119,7 @@ impl Intent {
                 let (at, by) = (pointer.unwrap_or((width / 2, height / 2)), by.clone());
                 Verb::Scroll { at, by }.to_string()
             }
-            Intent::Click => format!("click {}", at_pointer()?),
+            Intent::Click | Intent::Button(_) => format!("click {}", at_pointer()?),
             Intent::DoubleClick => format!("double {}", at_pointer()?),
             Intent::RightClick => format!("click {} right", at_pointer()?),
             Intent::Clear => "clear".into(),
