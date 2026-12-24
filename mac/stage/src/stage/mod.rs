@@ -22,6 +22,7 @@ use crate::plan::{Plan, ToDo};
 use crate::question::Question;
 use crate::scene::{Does, Scene, Trip};
 use crate::signs::signs;
+use crate::their_list::TheirList;
 use crate::to_try::{FirstSteps, ToTry, WhatsNew};
 use crate::touch::{Touch, Waits};
 use crate::wait::Wait;
@@ -46,6 +47,8 @@ impl Stage {
             bubble: None,
             hint: None,
             plan: None,
+            to_do: None,
+            is_small_hidden: false,
             first_steps: None,
             whats_new: None,
             copied: None,
@@ -91,8 +94,31 @@ impl Stage {
         self.change(|scene| match &mut scene.plan {
             plan if steps.is_empty() => *plan = None,
             Some(plan) if plan.is_same(done) => plan.go_on(steps, done, now),
-            plan => *plan = Some(Plan::new(steps, done, label, now)),
+            plan => {
+                *plan = Some(Plan::new(steps, done, label, now));
+                scene.is_small_hidden = false;
+            }
         });
+    }
+
+    /// What the user has to do, all of it each time. They see it for a moment when
+    /// something on it is another.
+    pub fn to_do(&mut self, all: &[String], now: Instant) {
+        self.change(|scene| match &mut scene.to_do {
+            Some(there) => {
+                if there.go_on(all, now) {
+                    scene.is_small_hidden = false;
+                }
+            }
+            there => *there = Some(TheirList::new(all, now)),
+        });
+    }
+
+    /// They want to see it. Returns whether anything is on it.
+    pub fn show_to_do(&mut self, now: Instant) -> bool {
+        let mut is_shown = false;
+        self.change(|scene| is_shown = scene.to_do.as_mut().is_some_and(|there| there.show(now)));
+        is_shown
     }
 
     /// What somebody does who has never used it. It goes once they have done all
@@ -406,6 +432,22 @@ impl Stage {
             }
             Touch::DismissFirstSteps => {
                 self.change(Scene::close_first_steps);
+                None
+            }
+            Touch::DismissToDo => {
+                self.change(Scene::close_to_do);
+                None
+            }
+            Touch::OpenPlan => {
+                self.change(|scene| scene.open_plan(now));
+                None
+            }
+            Touch::OpenToDo => {
+                self.show_to_do(now);
+                None
+            }
+            Touch::HideSmall => {
+                self.change(|scene| scene.is_small_hidden = true);
                 None
             }
             Touch::Yes | Touch::No => {

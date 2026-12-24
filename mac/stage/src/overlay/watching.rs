@@ -5,21 +5,25 @@ use std::ptr::{NonNull, null_mut};
 use std::rc::Rc;
 
 use block2::RcBlock;
+use dardo_system::{Display, Rect};
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
 use objc2::{AnyThread, MainThreadMarker};
 use objc2_app_kit::{
     NSAppearanceNameAqua, NSAppearanceNameDarkAqua, NSApplication, NSApplicationDidChangeScreenParametersNotification,
-    NSEvent, NSEventMask, NSTrackingArea, NSTrackingAreaOptions, NSView, NSWorkspace,
-    NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification, NSWorkspaceScreensDidWakeNotification,
+    NSEvent, NSEventMask, NSScreen, NSTrackingArea, NSTrackingAreaOptions, NSView, NSWorkspace,
+    NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification, NSWorkspaceActiveSpaceDidChangeNotification,
+    NSWorkspaceScreensDidWakeNotification,
 };
 use objc2_foundation::{
-    NSArray, NSKeyValueObservingOptions, NSNotificationCenter, NSObjectNSKeyValueObserverRegistration, NSString,
-    ns_string,
+    NSArray, NSDistributedNotificationCenter, NSKeyValueObservingOptions, NSNotificationCenter,
+    NSNotificationSuspensionBehavior, NSObjectNSKeyValueObserverRegistration, NSString, ns_string,
 };
 
 use super::call::Call;
+use super::clock::id;
 use super::panel::is_posted;
+use crate::geometry::turned_over;
 use crate::theme::Look;
 
 /// As the user has it now.
@@ -39,8 +43,22 @@ pub(super) fn look(marker: MainThreadMarker) -> Look {
     }
 }
 
+/// The part of a display without the Dock and the menu bar. All of it when nobody
+/// knows that one.
+pub(super) fn free(marker: MainThreadMarker, display: &Display) -> Rect {
+    let screens = NSScreen::screens(marker);
+    let screen = screens.iter().find(|screen| id(screen) == Some(display.id));
+    // AppKit counts from the bottom of the first one.
+    let (Some(first), Some(screen)) = (screens.iter().next(), screen) else {
+        return display.area;
+    };
+    let [main, free] = [first.frame(), screen.visibleFrame()]
+        .map(|area| Rect::new(area.origin.x, area.origin.y, area.size.width, area.size.height));
+    turned_over(free, main)
+}
+
 /// Tells when the displays change or wake up, or how the user wants things to
-/// look.
+/// look, and when an app takes a whole display or the screen is locked.
 pub(super) struct LookWatch {
     marker: MainThreadMarker,
     call: Retained<Call>,
@@ -62,16 +80,29 @@ impl LookWatch {
             let of_the_mac = NSWorkspace::sharedWorkspace().notificationCenter();
             for name in [
                 NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification,
+                NSWorkspaceActiveSpaceDidChangeNotification,
                 NSWorkspaceScreensDidWakeNotification,
             ] {
                 of_the_mac.addObserver_selector_name_object(&call, Call::method(), Some(name), None);
             }
-            NSApplication::sharedApplication(marker).addObserver_forKeyPath_options_context(
-                &call,
-                appearance(),
-                NSKeyValueObservingOptions::empty(),
-                null_mut(),
-            );
+            for name in locks() {
+                // An app that is not in front would hear of it later.
+                NSDistributedNotificationCenter::defaultCenter().addObserver_selector_name_object_suspensionBehavior(
+                    &call,
+                    Call::method(),
+                    Some(name),
+                    None,
+                    NSNotificationSuspensionBehavior::DeliverImmediately,
+                );
+            }
+            for value in values() {
+                NSApplication::sharedApplication(marker).addObserver_forKeyPath_options_context(
+                    &call,
+                    value,
+                    NSKeyValueObservingOptions::empty(),
+                    null_mut(),
+                );
+            }
         }
         LookWatch { marker, call }
     }
@@ -85,13 +116,29 @@ impl Drop for LookWatch {
             NSWorkspace::sharedWorkspace()
                 .notificationCenter()
                 .removeObserver(&self.call);
-            NSApplication::sharedApplication(self.marker).removeObserver_forKeyPath(&self.call, appearance());
+            NSDistributedNotificationCenter::defaultCenter().removeObserver(&self.call);
+            for value in values() {
+                NSApplication::sharedApplication(self.marker).removeObserver_forKeyPath(&self.call, value);
+            }
         }
     }
 }
 
-fn appearance() -> &'static NSString {
-    ns_string!("effectiveAppearance")
+/// Whether it is dark, and whether the app in front hides the Dock and the menu
+/// bar.
+fn values() -> [&'static NSString; 2] {
+    [
+        ns_string!("effectiveAppearance"),
+        ns_string!("currentSystemPresentationOptions"),
+    ]
+}
+
+/// What macOS tells of the lock.
+fn locks() -> [&'static NSString; 2] {
+    [
+        ns_string!("com.apple.screenIsLocked"),
+        ns_string!("com.apple.screenIsUnlocked"),
+    ]
 }
 
 /// The view hears this of the pointer, on all that one sees of it.

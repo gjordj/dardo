@@ -17,10 +17,13 @@ pub(super) const HEIGHT: f64 = 26.0;
 const SIGN: f64 = 11.0 / HEIGHT;
 /// Before a word and after it.
 const SIDE: f64 = 13.0;
+/// So much ink is on it, and so much while the pointer is.
+const SHADES: [f64; 2] = [0.09, 0.18];
 
 pub(super) struct State {
     canvas: Canvas,
     size: Size,
+    shades: [f64; 2],
     press: Box<dyn Fn(&Button)>,
 }
 
@@ -46,12 +49,12 @@ define_class!(
 
         #[unsafe(method(mouseEntered:))]
         fn mouse_entered(&self, _event: &NSEvent) {
-            self.shade(0.18);
+            self.shade(self.ivars().shades[1]);
         }
 
         #[unsafe(method(mouseExited:))]
         fn mouse_exited(&self, _event: &NSEvent) {
-            self.shade(0.09);
+            self.shade(self.ivars().shades[0]);
         }
 
         /// It may lie on a text, over which the pointer is another one.
@@ -71,7 +74,18 @@ impl Button {
         says: &str,
         press: impl Fn(&Button) + 'static,
     ) -> Retained<Button> {
-        Button::of(main, canvas, Size::new(wide, wide), says, press)
+        Button::of(main, canvas, Size::new(wide, wide), SHADES, says, press)
+    }
+
+    /// Over all of something that one can press.
+    pub fn unseen(
+        main: MainThreadMarker,
+        canvas: Canvas,
+        size: Size,
+        does: &str,
+        press: impl Fn(&Button) + 'static,
+    ) -> Retained<Button> {
+        Button::of(main, canvas, size, [0.0; 2], does, press)
     }
 
     /// `does`: to who wonders what comes of it.
@@ -85,7 +99,7 @@ impl Button {
         let words = Words::new(word, Style::Strong, canvas.look.ink());
         let line = words.line(WIDEST);
         let size = Size::new(canvas.whole(line.w) + 2.0 * SIDE, HEIGHT);
-        let button = Button::of(main, canvas, size, does, press);
+        let button = Button::of(main, canvas, size, SHADES, does, press);
         button.setAccessibilityLabel(Some(&NSString::from_str(word)));
         button.put(&canvas.line(&words, line.around(size.at(0.0, 0.0).center())));
         button
@@ -95,12 +109,14 @@ impl Button {
         main: MainThreadMarker,
         canvas: Canvas,
         size: Size,
+        shades: [f64; 2],
         says: &str,
         press: impl Fn(&Button) + 'static,
     ) -> Retained<Button> {
         let state = State {
             canvas,
             size,
+            shades,
             press: Box::new(press),
         };
         let button = Button::alloc(main).set_ivars(state);
@@ -124,7 +140,7 @@ impl Button {
         track(&button, Tells::MouseEnteredAndExited | Tells::ActiveAlways);
         // Only a window with the keyboard asks which pointer it is.
         track(&button, Tells::CursorUpdate | Tells::ActiveInKeyWindow);
-        button.shade(0.09);
+        button.shade(shades[0]);
         button
     }
 

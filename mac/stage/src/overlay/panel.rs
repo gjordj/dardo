@@ -3,6 +3,7 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
+use dardo_language::Language;
 use dardo_system::{Display, EVENT_TAG, OVERLAY, OVERLAY_ID, OwnWindows, Point, Rect, show_to_others};
 use objc2::rc::Retained;
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
@@ -150,6 +151,8 @@ pub(super) struct Setting {
     pub marker: MainThreadMarker,
     pub own: OwnWindows,
     pub look: Look,
+    /// What is around the words of the user and of the agent is in this language.
+    pub shown_in: Option<Language>,
     /// Whoever takes a picture of the screen has them in it.
     pub in_screenshots: bool,
     /// The main one first.

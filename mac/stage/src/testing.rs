@@ -3,6 +3,8 @@
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
+use dardo_language::list::Texts;
+use dardo_language::texts;
 use dardo_protocol::brain::PlanUpdated;
 use dardo_system::{Display, Point, Rect};
 use objc2::MainThreadMarker;
@@ -16,14 +18,15 @@ use crate::choices::TextSize;
 use crate::colour::{self, Colour};
 use crate::geometry::Size;
 use crate::keys::{Cap, Keys};
-use crate::layout::{middle, places};
+use crate::layout::{corner, is_free, middle, places};
 use crate::list::{Kind, List, Part, Step};
 use crate::motion::Motion;
 use crate::notice::Stops;
-use crate::overlay::{Card, Checklist};
-use crate::paint::{self, Canvas, Companion, Drawings, ICON, Rings, at_once, picture, point, rect};
+use crate::overlay::{Card, Checklist, Single};
+use crate::paint::{self, Around, Canvas, Companion, Drawings, ICON, Rings, at_once, picture, point, rect};
 use crate::scene::Scene;
 use crate::shape::Shape;
+use crate::small::Sight;
 use crate::taken::Taken;
 use crate::theme::Look;
 use crate::underline::grown;
@@ -87,6 +90,10 @@ pub struct Read {
     pub is_offline: bool,
     /// The parts of what the agent does, and how many are done.
     pub plan: Option<(Vec<String>, usize)>,
+    /// What the user has to do, on its card, and whether that is done.
+    pub to_do: Option<Vec<(String, bool)>>,
+    /// What is small in the corner while its card is not there.
+    pub small: Option<String>,
     /// What somebody does first, and whether they have.
     pub first_steps: Option<Vec<(String, bool)>>,
     /// What the user can do to try what is new, and whether they have.
@@ -130,6 +137,11 @@ impl Scene {
                 let lines = lines(&list);
                 let done = lines.iter().filter(|(_, is_done)| *is_done).count();
                 (lines.into_iter().map(|(says, _)| says).collect(), done)
+            }),
+            to_do: self.to_do(now).map(|list| lines(&list)),
+            small: self.small(Sight::default(), now).map(|small| {
+                let count = small.count.map(|count| format!(" {count}"));
+                format!("{}{}", small.says, count.unwrap_or_default())
             }),
             first_steps: (self.first_steps.as_ref())
                 .and_then(|first| first.list(now))
@@ -228,21 +240,33 @@ impl Shot {
             let mut drawings = Drawings::new(canvas, display);
             drawings.arrange(scene, None, now);
             let mut taken = drawings.taken();
+            let words = &texts(scene.choices.shown_in).list;
             let place = |size: Size| taken.best(places(size, self.area, None));
-            let list = self.list(canvas, scene.list(now), place, now);
-            let news = self.list(canvas, scene.news(now), |size| Some(middle(size, self.area)), now);
+            let list = self.list(canvas, scene.list(now), words, place, now);
+            let news = |size: Size| Some(middle(size, self.area));
+            let news = self.list(canvas, scene.news(now), words, news, now);
             taken.list = list.as_ref().map(|(area, _)| *area);
+            let place = |size: Size| taken.best(places(size, self.area, taken.list));
+            let to_do = self.list(canvas, scene.to_do(now), words, place, now);
+            if let Some((area, _)) = &to_do {
+                let above = taken.list.replace(*area);
+                taken.words.extend(above);
+            }
             let card = self.card(canvas, scene, &taken, now);
             drawings.show(scene, card.as_ref().map(|(number, area, _)| (*number, *area)), now);
             let hovered = drawings.at(self.pointer, now);
             drawings.hover(hovered.map(|(number, _)| number));
             desk.addSublayer(&drawings.layer);
-            let cards = [&list, &news].map(|list| list.as_ref().map(|(area, _)| *area));
-            let cards: Vec<Rect> = cards.into_iter().flatten().collect();
+            let cards = [&list, &to_do, &news].map(|list| list.as_ref().map(|(area, _)| *area));
+            let cards = cards.into_iter().chain([card.as_ref().map(|(_, area, _)| *area)]);
+            let cards: Vec<Rect> = cards.flatten().collect();
             let copied = scene.copied.as_ref();
             let copied = copied.and_then(|new| paint::copied(canvas, &new.picture, self.area, &cards));
-            let lists = list.into_iter().chain(news).flat_map(|(_, list)| list);
-            for card in lists.chain(card.map(|(_, _, card)| card)).chain(copied) {
+            let small = self.small(canvas, scene, words, &cards, now);
+            let small = small.filter(|_| copied.is_none()).into_iter().flatten();
+            let lists = list.into_iter().chain(to_do).chain(news).flat_map(|(_, list)| list);
+            let cards = small.chain(lists).chain(card.map(|(_, _, card)| card));
+            for card in cards.chain(copied) {
                 desk.addSublayer(&card);
             }
             if self.has_companion {
@@ -283,28 +307,54 @@ impl Shot {
         &self,
         canvas: Canvas,
         list: Option<List>,
+        words: &Texts,
         place: impl FnOnce(Size) -> Option<Rect>,
         now: Instant,
     ) -> Option<(Rect, [Retained<CALayer>; 2])> {
         let list = list?;
         let life = list.life;
         let main = MainThreadMarker::new().expect("AppKit makes a card only on the main thread");
-        let mut card = Checklist::new(main, canvas, &list, self.area, Rc::new(|_| {}));
+        let mut card = Checklist::new(main, canvas, &list, words, self.area, Rc::new(|_| {}));
         card.show(&list, now);
         let area = place(card.plate.size)?;
         if area.contains(self.pointer) {
             card.point();
         }
-        let layer = card.picture(main, canvas);
-        layer.setFrame(self.on_desk(area));
-        let around = card.plate.around(canvas);
+        let layers = self.lay(canvas, &card.plate.around(canvas), card.picture(main, canvas), area);
+        for layer in &layers {
+            layer.setOpacity(life.opacity(now) as f32);
+        }
+        Some((area, layers))
+    }
+
+    /// What is small in the corner. `cards`: it is never under one.
+    fn small(
+        &self,
+        canvas: Canvas,
+        scene: &Scene,
+        words: &Texts,
+        cards: &[Rect],
+        now: Instant,
+    ) -> Option<[Retained<CALayer>; 2]> {
+        let small = scene.small(Sight::default(), now)?;
+        let main = MainThreadMarker::new().expect("AppKit makes a card only on the main thread");
+        let mut single = Single::new(main, canvas, &small, words, Rc::new(|_| {}));
+        single.show(&small, now);
+        let area = corner(single.plate.size, self.area);
+        if area.contains(self.pointer) {
+            single.point();
+        }
+        let layers = self.lay(canvas, &single.plate.around(canvas), single.picture(main, canvas), area);
+        is_free(area, cards).then_some(layers)
+    }
+
+    /// A card there, and under it what is around it.
+    fn lay(&self, canvas: Canvas, around: &Around, card: Retained<CALayer>, area: Rect) -> [Retained<CALayer>; 2] {
+        card.setFrame(self.on_desk(area));
         around.layer.setPosition(point(Point::new(area.x, area.y)));
         let on = canvas.over(self.area);
         on.addSublayer(&around.layer);
-        for layer in [&on, &layer] {
-            layer.setOpacity(life.opacity(now) as f32);
-        }
-        Some((area, [on, layer]))
+        [on, card]
     }
 
     /// The desk counts from its bottom.

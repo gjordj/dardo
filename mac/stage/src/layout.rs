@@ -55,6 +55,8 @@ const BETWEEN: f64 = 12.0;
 const NEAR: f64 = 14.0;
 /// Between anything and the edge of the display.
 const EDGE: f64 = 8.0;
+/// Between a card and that.
+const APART: f64 = 16.0;
 
 impl Row {
     pub fn new(start: f64, height: f64) -> Row {
@@ -141,7 +143,7 @@ pub(crate) fn note(size: Size, about: Rect, room: Rect, taken: &Taken) -> Vec<Re
 
 /// Where a card can be on a display: under the menus.
 pub(crate) fn room(display: Rect) -> Rect {
-    let room = display.grown(-16.0);
+    let room = display.grown(-APART);
     Rect::new(room.x, room.y + 24.0, room.w, room.h - 24.0)
 }
 
@@ -156,6 +158,19 @@ pub(crate) fn places(size: Size, display: Rect, list: Option<Rect>) -> impl Iter
     let places = once(first).chain(below).chain(others);
     // A window is on whole points.
     places.map(move |place| size.at(place.x.round(), place.y.round()))
+}
+
+/// Where something small is that waits all day: at the end of a display, over the
+/// Dock. `free`: the part of the display that this leaves.
+pub(crate) fn corner(size: Size, free: Rect) -> Rect {
+    let [.., place, _] = corners(size, free.grown(-APART));
+    size.at(place.x.round(), place.y.round())
+}
+
+/// Whether nothing of that is there, or right beside it.
+pub(crate) fn is_free(place: Rect, taken: &[Rect]) -> bool {
+    let near = place.grown(EDGE);
+    taken.iter().all(|one| one.common(near).is_none())
 }
 
 /// Where something is that nobody can miss.

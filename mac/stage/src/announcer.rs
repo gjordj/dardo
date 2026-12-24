@@ -1,11 +1,12 @@
 //! What is said to who cannot see the companion.
 
+use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
 use crate::answer::plain;
 use crate::brand::NAME;
 use crate::life::earliest;
-use crate::list::{Kind, List, Part, Talk};
+use crate::list::{Kind, List, Part, Step, Talk};
 use crate::mood::{Mood, State};
 use crate::question::Question;
 use crate::scene::Scene;
@@ -23,9 +24,9 @@ pub(crate) struct Announcer {
     told: Option<Instant>,
     /// Of the answer in the pill, and of the one on a card.
     heard: [Heard; 2],
-    /// The list in the corner, and the one in the middle, each as it was when it
-    /// was said last.
-    listed: [Option<Listed>; 2],
+    /// The list in the corner, the one in the middle, and what the user has to do,
+    /// each as it was when it was said last.
+    listed: [Option<Listed>; 3],
     /// It said that there is no internet since then.
     offline: Option<Instant>,
     said: Option<Instant>,
@@ -34,11 +35,11 @@ pub(crate) struct Announcer {
 /// Of the answer that came up then, so many letters have been said.
 type Heard = Option<(Instant, usize)>;
 
-#[derive(PartialEq)]
 struct Listed {
     since: Instant,
-    /// Each line of it, and whether that was done.
-    steps: Vec<(String, bool)>,
+    /// Each line by its place, and whether that was done. Of a long list those that
+    /// one has seen so far.
+    steps: BTreeMap<usize, (String, bool)>,
 }
 
 /// What the agent says, to read.
@@ -125,11 +126,16 @@ impl Announcer {
 
     /// The first list with something that has not been said, and where it is.
     fn unlisted(&self, scene: &Scene, now: Instant) -> Option<(usize, Listed, String)> {
-        let there = [scene.list(now), scene.news(now)].into_iter().zip(&self.listed);
-        there.enumerate().find_map(|(place, (list, told))| {
+        let there = [scene.list(now), scene.news(now), scene.to_do(now)];
+        let mut there = there.into_iter().zip(&self.listed).enumerate();
+        there.find_map(|(place, (list, told))| {
             let list = list?;
-            let words = unsaid_of(&list, told.as_ref())?;
-            Some((place, Listed::of(&list), words))
+            let told = told.as_ref().filter(|told| told.since == list.since);
+            let words = match list.kind {
+                Kind::Theirs => unsaid_of_theirs(&list, told),
+                _ => unsaid_of(&list, told),
+            }?;
+            Some((place, Listed::with(told, &list), words))
         })
     }
 
@@ -153,41 +159,94 @@ fn unsaid_of(list: &List, told: Option<&Listed>) -> Option<String> {
     if list.steps.iter().any(|step| step.part == Part::Loads) {
         return None;
     }
-    let is_same = |told: &&Listed| {
-        let says = told.steps.iter().map(|(says, _)| says.as_str());
-        told.since == list.since && says.eq(list.says())
-    };
-    let told = told.filter(is_same);
-    let steps = list.steps.iter().enumerate();
-    let new = steps.filter(|(n, step)| match told {
-        Some(told) => step.part == Part::Done && !told.steps[*n].1,
+    let told = told.filter(|told| told.is_of(list));
+    let new = in_lines(list, |step| match told {
+        Some(told) => step.part == Part::Done && !told.is_done(step),
         None => step.part != Part::Done,
-    });
-    let new: Vec<&str> = new.map(|(_, step)| step.says).collect();
-    if new.is_empty() {
-        return None;
-    }
-    let new = new.join("\n");
+    })?;
     Some(match (told, list.kind) {
         (Some(_), _) => format!("Done: {new}"),
         (None, Kind::News { title, talk }) => {
             let talk = talk.map(|Talk { text, .. }| format!("\n{}", text.concat()));
             format!("{title}\n{new}{}", talk.unwrap_or_default())
         }
-        (None, _) => format!("To do: {new}"),
+        (None, _) => format!("To do: {new}{}", and_more(list)),
     })
 }
 
+/// The user knows what was on theirs: only what they put on it or have done, and all
+/// of it when they want to see that.
+fn unsaid_of_theirs(list: &List, told: Option<&Listed>) -> Option<String> {
+    let unsaid = |part: Part| {
+        in_lines(list, |step| {
+            // It is marked only for a moment.
+            let was = step.was.map(|(was, _)| was);
+            let is_so = step.part == part || (was == Some(part) && step.part != Part::Done);
+            is_so && !told.is_some_and(|told| told.has(step))
+        })
+    };
+    match (unsaid(Part::New), unsaid(Part::Done)) {
+        (Some(new), Some(done)) => Some(format!("To do: {new}\nDone: {done}")),
+        (Some(new), None) => Some(format!("To do: {new}")),
+        (None, Some(done)) => Some(format!("Done: {done}")),
+        (None, None) if told.is_some() => None,
+        (None, None) => Some(format!("To do: {}{}", in_lines(list, |_| true)?, and_more(list))),
+    }
+}
+
+/// Of a list, one under the other. `None`: it has none of those.
+fn in_lines(list: &List, counts: impl Fn(&Step) -> bool) -> Option<String> {
+    let lines: Vec<&str> = list
+        .steps
+        .iter()
+        .filter(|step| counts(step))
+        .map(|step| step.says)
+        .collect();
+    (!lines.is_empty()).then(|| lines.join("\n"))
+}
+
+fn and_more(list: &List) -> String {
+    match list.more {
+        0 => String::new(),
+        more => format!("\n{more} more"),
+    }
+}
+
 impl Listed {
-    fn of(list: &List) -> Listed {
-        let step = list
-            .steps
-            .iter()
-            .map(|step| (step.says.to_owned(), step.part == Part::Done));
+    /// What was told of it goes on with that.
+    fn with(told: Option<&Listed>, list: &List) -> Listed {
+        let told = told.filter(|told| told.is_of(list));
+        let mut steps = told.map(|told| told.steps.clone()).unwrap_or_default();
+        steps.extend(list.steps.iter().map(|step| {
+            let is_done = step.part == Part::Done;
+            (step.place, (step.says.to_owned(), is_done))
+        }));
         Listed {
             since: list.since,
-            steps: step.collect(),
+            steps,
         }
+    }
+
+    /// Whether it is still that list. Of a long one one sees other lines then.
+    fn is_of(&self, list: &List) -> bool {
+        let is_long = list.more > 0;
+        let is_same = |step: &Step| match self.steps.get(&step.place) {
+            Some((says, _)) => says == step.says,
+            None => is_long,
+        };
+        (is_long || self.steps.len() == list.steps.len()) && list.steps.iter().all(is_same)
+    }
+
+    fn is_done(&self, step: &Step) -> bool {
+        self.steps.get(&step.place).is_some_and(|(_, is_done)| *is_done)
+    }
+
+    /// The same words, done as that or not, wherever they were.
+    fn has(&self, step: &Step) -> bool {
+        let is_done = step.part == Part::Done;
+        self.steps
+            .values()
+            .any(|told| (&*told.0, told.1) == (step.says, is_done))
     }
 }
 
@@ -225,13 +284,11 @@ fn wants(scene: &Scene) -> Option<(Instant, String)> {
     })
 }
 
-/// A part of what the agent does, and how far it is.
+/// A line of a list, and how far it is.
 pub(crate) fn said(part: Part, step: &str) -> String {
-    match part {
-        Part::Done => format!("{step}, done"),
-        Part::Now | Part::Loads => format!("{step}, in progress"),
-        Part::Added => format!("{step}, waiting"),
-        Part::ToCome | Part::ToTry => step.to_owned(),
+    match part.looks().said {
+        Some(so_far) => format!("{step}, {so_far}"),
+        None => step.to_owned(),
     }
 }
 
@@ -517,6 +574,57 @@ mod tests {
         world.stage.touched(&Touch::DismissPlan, world.at(23_000));
         world.stage.plan(&three(2), world.at(24_000));
         assert_eq!(world.said(24_000), None, "they have closed it");
+    }
+
+    #[test]
+    fn of_a_long_list_it_says_what_is_done_and_not_all_that_comes_up() {
+        let mut world = World::new();
+        let steps: Vec<String> = (1..=17).map(|number| format!("Step {number}")).collect();
+        let steps: Vec<&str> = steps.iter().map(String::as_str).collect();
+        world.stage.label(Label::Working, world.at(0));
+        world.stage.plan(&to_do(&steps, 0), world.at(0));
+        let (said, _) = world.said(0).unwrap();
+        assert!(
+            said.starts_with("To do: Step 1\nStep 2\n") && said.ends_with("\nStep 12\n5 more"),
+            "{said}"
+        );
+        for done in 1..=17_u32 {
+            let ms = u64::from(done) * 5000;
+            world.stage.plan(&to_do(&steps, done as usize), world.at(ms));
+            assert_eq!(world.said(ms), calmly(&format!("Done: Step {done}")));
+            assert_eq!(world.next(ms + 100), None, "nothing of what one sees now is new");
+        }
+    }
+
+    #[test]
+    fn it_says_what_they_put_on_their_list_and_what_they_have_done() {
+        let mut world = World::new();
+        let list = |world: &mut World, all: &[&str], ms: u64| {
+            let all: Vec<String> = all.iter().map(|one| (*one).into()).collect();
+            world.stage.to_do(&all, world.at(ms));
+        };
+        list(&mut world, &["Buy milk"], 0);
+        assert_eq!((world.said(0), world.next(0)), (None, None), "they knew that");
+        list(&mut world, &["Buy milk", "Call Ana"], 5000);
+        assert_eq!(world.said(5000), calmly("To do: Call Ana"));
+        assert_eq!((world.said(9000), world.next(9000)), (None, None), "once");
+        list(&mut world, &["Buy milk", "Call Ana", "Book the court"], 10_000);
+        world.stage.ask("Press Send", Duration::from_secs(9), world.at(10_000));
+        assert_eq!(world.said(10_000), at_once("Dardo wants to press Send"));
+        world.stage.answered(true, world.at(14_000));
+        assert_eq!(
+            world.said(14_000),
+            calmly("To do: Book the court"),
+            "it is marked no more"
+        );
+        list(&mut world, &["Call Ana", "Book the court"], 30_000);
+        assert_eq!(world.said(30_000), calmly("Done: Buy milk"));
+        list(&mut world, &["Call Ana", "Buy bread"], 32_000);
+        assert_eq!(world.said(32_000), calmly("To do: Buy bread\nDone: Book the court"));
+
+        assert!(world.stage.show_to_do(world.at(50_000)));
+        assert_eq!(world.said(50_000), calmly("To do: Call Ana\nBuy bread"), "all of it");
+        assert_eq!((world.said(55_000), world.next(55_000)), (None, None));
     }
 
     #[test]

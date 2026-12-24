@@ -83,6 +83,11 @@ impl OnCompanion {
         self.painter.says().is_some_and(|area| area.contains(place))
     }
 
+    /// Where there is something to read or to press.
+    pub fn areas(&self) -> impl Iterator<Item = Rect> {
+        [self.painter.says(), self.painter.pressed()].into_iter().flatten()
+    }
+
     /// The part of the pill at a place, and all of the pill.
     pub fn at(&self, place: Point) -> Option<(Target, Rect)> {
         let pill = self.painter.pressed()?.grown(2.0);

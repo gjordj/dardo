@@ -5,10 +5,12 @@ use std::cmp::Ordering;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use dardo_language::list::Texts;
 use dardo_protocol::Label;
 
 use crate::life::Life;
-use crate::list::{DONE, Kind, List, Part, Step};
+use crate::list::{DONE, Kind, List, Part, Step, fold};
+use crate::small::Small;
 use crate::touch::Touch;
 
 /// How long it stays when the agent leaves off before all of it is done: it
@@ -16,6 +18,8 @@ use crate::touch::Touch;
 const LEFT_OFF: Duration = Duration::from_secs(60);
 /// Fewer parts than that are no list, unless the agent begins with one.
 const LONG: usize = 3;
+/// So many lines fit well, also where each of them is two.
+const MOST: usize = 12;
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Plan {
@@ -35,6 +39,8 @@ pub(crate) struct Plan {
     life: Option<Life>,
     /// By the user, who does not want to see it again.
     is_closed: bool,
+    /// Something of it did not work, and nobody goes on with it.
+    is_given_up: bool,
 }
 
 /// One of the parts.
@@ -57,6 +63,7 @@ impl Plan {
             has_asked: false,
             life: Some(Life::open(now)),
             is_closed: false,
+            is_given_up: false,
         };
         plan.stay(now);
         plan
@@ -75,7 +82,8 @@ impl Plan {
         }
         // What one has seen of a list stays.
         self.is_short &= is_short(&steps);
-        (self.steps, self.done, self.has_asked) = (steps, done, false);
+        (self.steps, self.done) = (steps, done);
+        (self.has_asked, self.is_given_up) = (false, false);
         if !self.is_closed {
             self.life = self.life(now).or(Some(Life::open(now)));
         }
@@ -107,13 +115,31 @@ impl Plan {
         (self.life, self.is_closed) = (None, true);
     }
 
+    pub fn give_up(&mut self) {
+        self.close();
+        self.is_given_up = true;
+    }
+
+    /// The user wants to see it after all.
+    pub fn open(&mut self, now: Instant) {
+        self.is_closed = false;
+        self.life = self.life(now).or(Some(Life::open(now)));
+        self.stay(now);
+    }
+
     /// `None`: there is nothing to see of it.
     pub fn list(&self, now: Instant) -> Option<List<'_>> {
-        let steps = self.seen().map(|(n, step)| {
+        let seen: Vec<(usize, &ToDo)> = self.seen().collect();
+        // Of a long one those around the one that it is at.
+        let at = seen.iter().take_while(|(n, _)| *n < self.done).count();
+        let (places, more) = fold(seen.len(), MOST, |place| place.abs_diff(at));
+        let steps = places.into_iter().map(|place| {
+            let (n, step) = seen[place];
             let part = step.part(n, self.done);
             let was = self.before.map(|(done, until)| (step.part(n, done), until));
             let was = was.filter(|(was, _)| *was != part);
             Step {
+                place,
                 says: &step.says,
                 part,
                 was,
@@ -123,9 +149,24 @@ impl Plan {
             since: self.since,
             kind: if self.is_short { Kind::Short } else { Kind::Steps },
             steps: steps.collect(),
-            is_going_on: self.is_at_work() && self.label != Label::Asking,
+            more,
+            changes: None,
+            is_going_on: self.is_going_on(),
             life: self.life(now)?,
             closes: Touch::DismissPlan,
+        })
+    }
+
+    /// The step that it is at, while they do not see all of them.
+    pub fn small(&self, words: &Texts, now: Instant) -> Option<Small<'_>> {
+        let is_seen = self.life(now).is_some();
+        let step = self.steps.get(self.done).filter(|_| !is_seen && self.is_at_work())?;
+        Some(Small {
+            says: &step.says,
+            part: Part::Now,
+            count: Some((words.step)(self.done + 1, self.steps.len())),
+            is_going_on: self.is_going_on(),
+            opens: Touch::OpenPlan,
         })
     }
 
@@ -151,7 +192,12 @@ impl Plan {
     }
 
     fn is_at_work(&self) -> bool {
-        !self.is_through() && !self.label.is_rest()
+        !self.is_through() && !self.is_given_up && !self.label.is_rest()
+    }
+
+    /// It does not wait for the user.
+    fn is_going_on(&self) -> bool {
+        self.is_at_work() && self.label != Label::Asking
     }
 
     /// From now on, for as long as it is of use.
@@ -436,6 +482,52 @@ mod tests {
         world.label(Label::Listening, 4.0);
         world.label(Label::Working, 5.0);
         assert_eq!(world.seen(5.5), 0.0);
+    }
+
+    #[test]
+    fn who_wants_to_see_it_again_does() {
+        let mut world = World::new();
+        world.plan.close();
+        world.done(1, 1.0);
+        let small = |world: &World, at: f64| {
+            let small = world.plan.small(&dardo_language::texts(None).list, world.at(at));
+            small.map(|small| (small.says.to_owned(), small.count.unwrap()))
+        };
+        assert_eq!(small(&world, 1.5), Some(("Copy it".into(), "2 of 3".into())));
+        world.plan.open(world.at(2.0));
+        assert_eq!([2.0, 2.15, LATER].map(|at| world.seen(at)), [0.0, 1.0, 1.0]);
+        assert_eq!(small(&world, 2.5), None, "they see all of it");
+        world.done(3, 10.0);
+        assert_eq!([14.0, 14.8].map(|at| world.seen(at)), [1.0, 0.0]);
+        assert_eq!(small(&world, 15.0), None, "all of it is done");
+    }
+
+    #[test]
+    fn of_a_long_one_they_see_what_is_around_the_step_that_it_is_at() {
+        let all: Vec<String> = (1..=17).map(|number| format!("Step {number}")).collect();
+        let all: Vec<&str> = all.iter().map(String::as_str).collect();
+        let mut world = World::of(&all);
+        for (done, first, last) in [
+            (0, "Step 1", "Step 12"),
+            (8, "Step 3", "Step 14"),
+            (17, "Step 6", "Step 17"),
+        ] {
+            world.done(done, 1.0);
+            let list = world.list();
+            let says: Vec<&str> = list.says().collect();
+            assert_eq!(
+                (says.len(), says[0], says[11], list.more),
+                (12, first, last, 5),
+                "{done} are done"
+            );
+        }
+        world.done(6, 2.0);
+        world.plan.close();
+        let small = world.plan.small(&dardo_language::texts(None).list, world.at(3.0));
+        assert_eq!(small.unwrap().count.as_deref(), Some("7 of 17"));
+        // As many as the brain sends at most, as before.
+        let world = World::of(&all[..9]);
+        assert_eq!((world.list().steps.len(), world.list().more), (9, 0));
     }
 
     #[test]
