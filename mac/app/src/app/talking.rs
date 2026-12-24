@@ -216,7 +216,7 @@ impl App {
 
     /// While the agent is at work, they wait for something else.
     fn is_not_heard(&mut self, why: &str) {
-        if !matches!(self.view.doing, Some(Label::Thinking | Label::Working | Label::Asking)) {
+        if self.view.doing.is_none_or(Label::is_rest) {
             self.notify(&Notice::line(why));
         }
     }

@@ -6,7 +6,7 @@ use dardo_eyes::Hold;
 use dardo_hands::{Takeover, Twice};
 use dardo_lines::Verb;
 use dardo_protocol::brain::{LiveTranscript, Speaker};
-use dardo_protocol::{ErrorEvent, Label, NackScope, TaskUpdated};
+use dardo_protocol::{ErrorEvent, NackScope, TaskUpdated};
 use dardo_stage::{Touch, plain};
 use futures_util::stream::once;
 
@@ -164,8 +164,7 @@ impl App {
 
     /// Something goes on that they may want to stop.
     pub(super) fn is_at_work(&self) -> bool {
-        let is_busy = matches!(self.view.doing, Some(Label::Thinking | Label::Working | Label::Asking));
-        is_busy || self.tasks.go_on()
+        self.view.doing.is_some_and(|label| !label.is_rest()) || self.tasks.go_on()
     }
 
     /// What it changes on the screen has changed already.
