@@ -289,7 +289,7 @@ impl Desk for LiveDesk {
     }
 
     fn app_asks(&self) -> LocalBoxFuture<'_, String> {
-        Box::pin(self.place.app_asks())
+        Box::pin(self.place.app_asks(self.turn.is_some()))
     }
 
     fn question(&self) -> Option<Question> {

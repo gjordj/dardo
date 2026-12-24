@@ -180,10 +180,11 @@ impl Workplace {
         self.client.app_questions.begin();
     }
 
-    /// What an app asks because of the last line of Live, once there is something
-    /// that its model does not know. A task or a program sees to its own.
-    pub async fn app_asks(&self) -> String {
-        let is_ours = || self.last_by.get() == Some(By::Live);
+    /// What an app asks because of the last line of Live or of a task, once there is
+    /// something that the model does not know. `is_task`: who wants to know it. As
+    /// long as a task is at work, it is for that, and a program sees to its own.
+    pub async fn app_asks(&self, is_task: bool) -> String {
+        let is_ours = || self.last_by.get() == Some(By::Live) && self.board.current().is_some() == is_task;
         self.client.app_questions.next(is_ours).await
     }
 

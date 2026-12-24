@@ -18,6 +18,7 @@ use serde_json::{Value, json};
 use tokio::time::{sleep, timeout};
 
 use crate::session::asked::MAX_WORDS;
+use crate::session::board::Ending;
 use crate::session::calls::Call as Asked;
 use crate::session::live::testing::{config, desk, world};
 use crate::session::planning::Wanted;
@@ -429,6 +430,10 @@ async fn what_an_app_asks_is_for_whoever_ran_the_last_line() {
     desk.note(Note::Asks(None));
     desk.note(Note::Asks(Some(&shown)));
     assert_eq!(the_app_asks(Some("Replace it?")).await, None, "it has seen that");
+    let task = world.place.board.begin("tidy up", Origin::Model);
+    act("press cmd+w").await;
+    assert_eq!(the_app_asks(Some("Move it?")).await, None, "a job is at work");
+    world.place.board.end(task, Ending::Done);
     let lines = vec!["press cmd+w".into()];
     world.session.call(Asked::Act { lines }).await.unwrap();
     assert_eq!(the_app_asks(Some("Delete it?")).await, None, "it was a program");
