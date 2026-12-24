@@ -90,6 +90,8 @@ pub struct FakeMac {
     /// Who wants to know that, and whether they still do.
     internet: RefCell<Option<(UnboundedSender<bool>, Weak<()>)>>,
     pub copied: RefCell<String>,
+    /// The pages that were opened.
+    pub pages: RefCell<Vec<String>>,
 }
 
 #[derive(Default)]
@@ -140,6 +142,7 @@ impl FakeMac {
             is_online: Cell::new(true),
             internet: RefCell::default(),
             copied: RefCell::default(),
+            pages: RefCell::default(),
         }
     }
 
@@ -259,6 +262,14 @@ impl Mac for FakeMac {
 
     fn copy(&self, text: &str) {
         self.copied.replace(text.into());
+    }
+
+    fn browse(&self, page: &str) {
+        self.pages.borrow_mut().push(page.into());
+    }
+
+    fn macos(&self) -> String {
+        "27.0".into()
     }
 }
 

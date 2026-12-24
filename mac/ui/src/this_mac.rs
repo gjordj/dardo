@@ -12,9 +12,9 @@ use objc2::MainThreadMarker;
 use objc2::rc::{Retained, autoreleasepool};
 use objc2_app_kit::{
     NSApplication, NSApplicationActivationOptions, NSEvent, NSPasteboard, NSPasteboardTypeString, NSRunningApplication,
-    NSScreen, NSSquareStatusItemLength, NSStatusBar, NSStatusItem, NSWindow, NSWorkspace,
+    NSScreen, NSSquareStatusItemLength, NSStatusBar, NSStatusItem, NSWindow,
 };
-use objc2_foundation::{NSBundle, NSDate, NSDateFormatter, NSLocale, NSPoint, NSString, NSTimeZone, NSURL, ns_string};
+use objc2_foundation::{NSBundle, NSDate, NSDateFormatter, NSLocale, NSPoint, NSString, NSTimeZone, ns_string};
 use tokio::sync::oneshot;
 
 use crate::clock::Clock;
@@ -85,9 +85,7 @@ impl Host for ThisMac {
     }
 
     fn browse(&self, page: &str) {
-        if let Some(page) = NSURL::URLWithString(&NSString::from_str(page)) {
-            NSWorkspace::sharedWorkspace().openURL(&page);
-        }
+        freefall_system::browse(page);
     }
 
     fn dictates(&self) -> bool {

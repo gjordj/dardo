@@ -102,6 +102,7 @@ fn a_line_acts() {
         ("tab \"3\"", "tab \"3\""),
         ("cancel", "cancel"),
         ("cancel any", "cancel any"),
+        ("report", "report"),
         ("copy 10 20 300 200", "copy 10 20 300 200"),
         ("wait 0", "wait 0"),
         ("inspect -8 -4 20 14", "inspect -8 -4 20 14"),

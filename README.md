@@ -141,6 +141,9 @@ and send it", "take a screenshot".
 - **What you ask for while it is at something** waits there in a colour of its own,
   also when there is no list, until its turn comes. Hide it, and it is still done;
   say "not the court" and it is not.
+- **What did not work** is on a card with what it tried. **Report this**, on that
+  card or said aloud, opens an issue on GitHub that is written already. You read it
+  there, and send it yourself.
 - **Without internet** its arrow is red, with a small sign beside it. It still
   hears you, and does what needs no thinking. The rest waits, and it goes on when
   the internet is back. When Claude is slow to answer, it says that it heard you,
@@ -204,7 +207,10 @@ how you are signed in. Check that the terms of your plan allow it.
 - Your Mac judges which steps are risky, unless you name a model for that
   (`decider`).
 - Your voice stays on your Mac, unless you pick a service to hear you.
-- There are no statistics and no reports.
+- There are no statistics, and nothing is reported by itself. "Report this" opens a
+  page of GitHub that everybody can read once you send it. It says what was tried
+  and what came of it, the app, its version and that of your macOS. What you asked
+  for and what was typed is not in it, and names and addresses are left out.
 - The app keeps itself up to date. Every two minutes, and when you open its menu or
   its settings, it asks GitHub for its latest release, with nothing about you or
   your Mac in the question, and takes it only with the signature of the one you

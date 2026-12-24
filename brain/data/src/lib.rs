@@ -25,7 +25,7 @@ pub use app_check::{AppCheck, Lack, SOME_APPS_ONLY};
 pub use entry::{Did, Entry, Times};
 pub use folder::report;
 pub use freefall_protocol::brain::{By, End};
-pub use kept::{MAX_SAID, counted, without_texts};
+pub use kept::{MAX_SAID, counted, without, without_texts};
 pub use lately::Lately;
 pub use moment::Moment;
 pub use notes::{Notes, NotesError, same_app};

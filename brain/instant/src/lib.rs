@@ -26,6 +26,7 @@ mod orders;
 mod pattern;
 mod phrase;
 mod pointer;
+mod report;
 mod said;
 mod scroll;
 mod tab;

@@ -1,0 +1,26 @@
+//! What went wrong goes to who makes the app.
+
+use super::App;
+use crate::show::now;
+
+impl App {
+    /// They read all of it on a page of GitHub, and send it there themselves.
+    pub(super) fn report(&mut self) {
+        let Some(report) = self.evidence.report(self.orders.all().iter()) else {
+            let nothing = [
+                "Nothing failed, so I send nothing.",
+                "Nada ha fallado, así que no envío nada.",
+            ];
+            return self.show.stage.say(self.tongue.pick(nothing), now());
+        };
+        let mac = &self.ports.mac;
+        mac.browse(&report.page(self.view.version, &mac.macos()));
+        // The card has said what is on that page.
+        self.show.stage.user_begins();
+        let read_it = [
+            "It’s public. Read it, then press Create.",
+            "Es público. Léelo y pulsa Create.",
+        ];
+        self.show.stage.say(self.tongue.pick(read_it), now());
+    }
+}

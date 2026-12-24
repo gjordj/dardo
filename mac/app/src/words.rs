@@ -119,6 +119,7 @@ pub fn did(OrderLine { line, on, .. }: &OrderLine) -> String {
         "circle" | "ellipse" => at("Circled"),
         "label" | "text" | "card" => "Wrote something on the screen".into(),
         "erase" => "Erased a drawing".into(),
+        "report" => "Wrote a report on GitHub, for you to send".into(),
         "clear" => "Cleared the drawings".into(),
         verb if drawing::draws(verb) => "Drew something on the screen".into(),
         _ => format!("Wrote what is no command: {line}"),
@@ -158,7 +159,7 @@ fn why_not(how: &str) -> Cow<'_, str> {
 }
 
 /// `(7 letters)` is "7 hidden letters".
-fn plain(text: &str) -> String {
+pub(crate) fn plain(text: &str) -> String {
     COUNT.replace(text, |count| format!("{} hidden {}", group(count, 1), group(count, 2)))
 }
 
@@ -229,6 +230,7 @@ mod tests {
             ("answer", None, "Answered"),
             ("erase", None, "Erased a drawing"),
             ("clear", None, "Cleared the drawings"),
+            ("report", None, "Wrote a report on GitHub, for you to send"),
         ] {
             assert_eq!(did(&line(written, on, "ok")), told, "{written}");
         }

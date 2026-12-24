@@ -1,0 +1,322 @@
+//! What went wrong, for who makes the app: an issue on GitHub that is written
+//! already. They read it there, and send it themselves or not. Everybody can see
+//! it, so nothing of theirs is in it: not what they asked for, nor what was
+//! written into an app, nor what the things are called that were clicked.
+
+use std::collections::VecDeque;
+use std::env::consts::ARCH;
+use std::sync::LazyLock;
+
+use freefall_data::without;
+use freefall_kernel::redact::redact;
+use freefall_lines::verb_of;
+use freefall_protocol::brain::{End, Order, OrderLine};
+use freefall_stage::brand::NAME;
+use freefall_text::pattern::Pattern;
+use freefall_text::text::{prefix, squash};
+use freefall_update::REPOSITORY;
+use url::Url;
+
+use crate::words::{Came, came, did, plain};
+
+/// In characters. GitHub takes no title that is much longer.
+const TITLE: usize = 200;
+/// What was done last says the most, and the address has to stay short.
+const MOST: usize = 20;
+/// Of the texts that were written into apps.
+const LAST: usize = 10;
+/// In the place of a name.
+const HIDDEN: &str = "\"…\"";
+
+static QUOTED: LazyLock<Pattern> =
+    LazyLock::new(|| Pattern::plain(r#""(?:[^"\\]|\\.)*(?:"|$)|“[^”]*(?:”|$)|«[^»]*(?:»|$)|`[^`]*(?:`|$)"#));
+/// Of a page, of somebody's mail, or of a file.
+static ADDRESS: LazyLock<Pattern> =
+    LazyLock::new(|| Pattern::plain(r"[^\s]+(?:://|@)[^\s]+|(?<!\w)~?/[^\s:]+|(?:[\w-]+\.)+[A-Za-z]\w+(?:/[^\s]*)?"));
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Report {
+    title: String,
+    heading: &'static str,
+    /// Each thing that was done, with what came of it.
+    steps: Vec<String>,
+    /// The one that had the keys.
+    app: Option<String>,
+}
+
+/// What is known of what went wrong last.
+#[derive(Default)]
+pub struct Evidence {
+    /// In the words that they were told, and what was tried.
+    failure: Option<(String, Vec<String>)>,
+    written: VecDeque<String>,
+}
+
+impl Evidence {
+    /// The agent has written this into an app. Who says why something failed may
+    /// repeat it.
+    pub fn writes(&mut self, text: &str) {
+        self.written.truncate(LAST - 1);
+        self.written.push_front(text.to_owned());
+    }
+
+    /// They were told that this did not work.
+    pub fn fails(&mut self, what: &str, tried: &[String]) {
+        self.failure = Some((self.hide(what), tried.iter().map(|step| self.hide(step)).collect()));
+    }
+
+    /// Something they asked for is over. What failed before that is not what they
+    /// mean by "this" any more.
+    pub fn ends(&mut self, order: &Order) {
+        if acts(order) && order.ended != End::Failed {
+            self.failure = None;
+        }
+    }
+
+    /// `orders`: from the last one. `None`: nothing was done yet.
+    pub fn report<'a>(&self, mut orders: impl Iterator<Item = &'a Order>) -> Option<Report> {
+        let order = orders.find(|order| acts(order) || order.ended == End::Failed);
+        let app = order.and_then(|order| order.app.clone());
+        let done = |order: &Order| order.did.iter().filter_map(step).collect();
+        let (title, heading, steps) = match &self.failure {
+            Some((what, tried)) if !tried.is_empty() => (what.clone(), "What I tried", tried.clone()),
+            Some((what, _)) => (what.clone(), "What I did", order.map(done).unwrap_or_default()),
+            // The words of the user, who saw it.
+            None => {
+                let order = order?;
+                let why = order.why.as_ref().map(|why| self.hide(why));
+                let title = why.unwrap_or_else(|| "It did not do what I asked".into());
+                (title, "What it did", done(order))
+            }
+        };
+        Some(Report {
+            title: prefix(&title, TITLE).to_owned(),
+            heading,
+            steps,
+            app,
+        })
+    }
+
+    fn hide(&self, words: &str) -> String {
+        let words = without(words, self.written.iter().cloned().collect());
+        plain(&hide(&words))
+    }
+}
+
+impl Report {
+    /// The page where it is written, to be read and sent. `version`: of the app.
+    pub fn page(&self, version: &str, macos: &str) -> String {
+        let chip = if ARCH == "aarch64" { "Apple silicon" } else { "Intel" };
+        let first = self.steps.len().saturating_sub(MOST);
+        let steps = self.steps[first..].iter().enumerate();
+        let steps = steps.map(|(n, step)| format!("{}. {step}", n + 1));
+        let mut lines: Vec<String> = match self.steps.is_empty() {
+            true => vec![],
+            false => [self.heading.to_owned()]
+                .into_iter()
+                .chain(steps)
+                .chain([String::new()])
+                .collect(),
+        };
+        lines.extend(self.app.as_ref().map(|app| format!("In {app}")));
+        lines.extend([format!("{NAME} {version}"), format!("macOS {macos}, {chip}")]);
+        let new = [("title", &*self.title), ("body", &lines.join("\n"))];
+        let page = Url::parse_with_params(&format!("{REPOSITORY}/issues/new"), new);
+        page.expect("the address of the repository is one").into()
+    }
+}
+
+/// Whether anything was done besides talking.
+fn acts(order: &Order) -> bool {
+    let talks = |line: &OrderLine| {
+        matches!(
+            verb_of(&line.line).as_deref(),
+            Some("say" | "answer" | "done" | "report")
+        )
+    };
+    !order.did.iter().all(talks)
+}
+
+/// `None`: it was to say what went wrong.
+fn step(line: &OrderLine) -> Option<String> {
+    let verb = verb_of(&line.line)?;
+    let without_names = OrderLine {
+        // What it opened can be a folder or a page of theirs.
+        line: match &*verb {
+            "report" => return None,
+            "open" => format!("open {HIDDEN}"),
+            _ => QUOTED.replace(&line.line, |_| HIDDEN.into()),
+        },
+        on: line.on.as_ref().map(|_| HIDDEN.into()),
+        ..line.clone()
+    };
+    let did = did(&without_names);
+    Some(match came(line) {
+        Came::Done => did,
+        Came::NothingChanged => format!("{did}: nothing changed"),
+        Came::NotDone(why) => format!("{did}: {}", hide(&why)),
+    })
+}
+
+/// Without the names and the addresses in it.
+fn hide(words: &str) -> String {
+    let words = QUOTED.replace(&squash(&redact(words)), |_| HIDDEN.into());
+    ADDRESS.replace(&words, |_| HIDDEN.into())
+}
+
+#[cfg(test)]
+mod tests {
+    use freefall_protocol::brain::By;
+
+    use super::*;
+
+    fn order(ended: End, did: &[(&str, &str)]) -> Order {
+        let line = |(line, how): &(&str, &str)| OrderLine {
+            line: (*line).into(),
+            on: None,
+            how: (*how).into(),
+            after_ms: 400,
+        };
+        Order {
+            at: 0.0,
+            said: "send the invoice to Ana".into(),
+            by: By::Voice,
+            app: Some("Mail".into()),
+            did: did.iter().map(line).collect(),
+            ended,
+            why: None,
+            took_ms: 900,
+        }
+    }
+
+    /// The title and the lines of what is written there.
+    fn written(report: &Report) -> (String, Vec<String>) {
+        let page = Url::parse(&report.page("0.4.59", "27.0")).unwrap();
+        assert!(
+            page.as_str().starts_with(&format!("{REPOSITORY}/issues/new?")),
+            "{page}"
+        );
+        let mut parts = page.query_pairs().map(|(_, part)| part.into_owned());
+        let title = parts.next().unwrap();
+        (title, parts.next().unwrap().lines().map(String::from).collect())
+    }
+
+    fn fails(what: &str, tried: &[&str]) -> Evidence {
+        let mut evidence = Evidence::default();
+        evidence.fails(what, &tried.iter().map(|&tried| tried.into()).collect::<Vec<_>>());
+        evidence
+    }
+
+    #[test]
+    fn it_says_what_was_tried_and_where() {
+        let evidence = fails(
+            "I could not copy the links.",
+            &["Open it: it is gone", "Load it again: the same"],
+        );
+        let last = order(End::Failed, &[("press cmd+r", "ok")]);
+        let report = evidence.report([&last].into_iter()).unwrap();
+        let (title, lines) = written(&report);
+        assert_eq!(title, "I could not copy the links.");
+        let (app, chip) = (format!("{NAME} 0.4.59"), "macOS 27.0, Apple silicon");
+        let [opened, loaded] = ["1. Open it: it is gone", "2. Load it again: the same"];
+        assert_eq!(lines, ["What I tried", opened, loaded, "", "In Mail", &*app, chip]);
+        // Nobody knows more.
+        let (title, lines) = written(&fails("No network.", &[]).report([].into_iter()).unwrap());
+        assert_eq!((&*title, lines), ("No network.", vec![app, chip.into()]));
+    }
+
+    #[test]
+    fn without_a_reason_it_says_what_was_done() {
+        let did = [
+            ("open \"Budget of Ana\"", "ok"),
+            ("click @\"Ana\"", "could not find \"Ana\" on screen"),
+            ("type (9 letters)", "error: no_echo"),
+            ("press cmd+w", "nothing changed"),
+            ("report", "ok"),
+        ];
+        let done = order(End::Done, &did);
+        let (title, lines) = written(&Evidence::default().report([&done].into_iter()).unwrap());
+        assert_eq!(title, "It did not do what I asked");
+        assert_eq!(
+            lines[..5],
+            [
+                "What it did",
+                "1. Opened …",
+                "2. Clicked \"…\": could not find \"…\" on screen",
+                "3. Typed 9 hidden letters: the terminal does not show the text",
+                "4. Pressed cmd+w: nothing changed",
+            ]
+        );
+        let evidence = fails("It took too long.", &[]);
+        let (title, lines) = written(&evidence.report([&done].into_iter()).unwrap());
+        assert_eq!(
+            (&*title, &*lines[0], &*lines[1]),
+            ("It took too long.", "What I did", "1. Opened …")
+        );
+    }
+
+    #[test]
+    fn nothing_of_the_user_is_in_it() {
+        let mut evidence = Evidence::default();
+        evidence.writes("see you at eight");
+        let what = "I wrote see you at eight to \"Ana\" and «Luis», and ana@example.com did not get it.";
+        let tried = "Open https://example.com/a?b=1, notes.example.com/x and /Users/ana/Budget.xlsx: gone";
+        evidence.fails(what, &[tried.into()]);
+        let (title, lines) = written(&evidence.report([].into_iter()).unwrap());
+        assert_eq!(
+            title,
+            "I wrote 16 hidden letters to \"…\" and \"…\", and \"…\" did not get it."
+        );
+        assert_eq!(lines[1], "1. Open \"…\" \"…\" and \"…\": gone");
+        // Also of one that failed before the app started.
+        let failed = Order {
+            why: Some("It is not in \"Budget\"".into()),
+            ..order(End::Failed, &[])
+        };
+        let (title, lines) = written(&Evidence::default().report([&failed].into_iter()).unwrap());
+        assert_eq!((&*title, &*lines[0]), ("It is not in \"…\"", "In Mail"));
+    }
+
+    #[test]
+    fn it_is_about_the_last_thing_that_was_done() {
+        let talked = order(End::Done, &[("say (12 letters)", "ok"), ("done", "ok")]);
+        let (pressed, typed) = (
+            order(End::Done, &[("press cmd+w", "ok")]),
+            order(End::Done, &[("type (3 letters)", "ok")]),
+        );
+        let step = |evidence: &Evidence, orders: &[&Order]| {
+            let report = evidence.report(orders.iter().copied())?;
+            Some(written(&report).1[1].clone())
+        };
+        let nobody = Evidence::default();
+        assert_eq!(
+            step(&nobody, &[&talked, &pressed, &typed]).as_deref(),
+            Some("1. Pressed cmd+w")
+        );
+        assert_eq!(nobody.report([&talked].into_iter()), None, "nothing was done");
+        // What failed is it until something else goes well.
+        let mut evidence = fails("It is gone.", &["Look: no"]);
+        evidence.ends(&order(End::Failed, &[("press cmd+f", "ok")]));
+        evidence.ends(&talked);
+        assert_eq!(step(&evidence, &[&typed]).as_deref(), Some("1. Look: no"));
+        evidence.ends(&pressed);
+        assert_eq!(step(&evidence, &[&pressed]).as_deref(), Some("1. Pressed cmd+w"));
+    }
+
+    #[test]
+    fn it_never_gets_too_long_for_an_address() {
+        let long = "é".repeat(500);
+        let evidence = fails(&long, &[&*long; 5]);
+        let title = written(&evidence.report([].into_iter()).unwrap()).0;
+        assert_eq!(title.chars().count(), TITLE);
+        let lines: Vec<String> = (0..90).map(|n| format!("press f{n}")).collect();
+        let did: Vec<(&str, &str)> = lines.iter().map(|line| (&**line, "ok")).collect();
+        let lines = written(
+            &Evidence::default()
+                .report([&order(End::Done, &did)].into_iter())
+                .unwrap(),
+        )
+        .1;
+        assert_eq!((&*lines[1], &*lines[MOST]), ("1. Pressed f70", "20. Pressed f89"));
+    }
+}

@@ -146,6 +146,9 @@ impl Worker {
         match wanted.what {
             What::Nothing => {}
             What::Rest(time) => sleep(time).await,
+            // To say what it would do opens no page.
+            What::Report if wanted.mode == Mode::DryRun => {}
+            What::Report => self.tell(Told::Reports),
             What::Show(on) => {
                 if let Some((element, as_it_was)) = on.element.clone() {
                     off_thread(move || unchanged(&element, &as_it_was)).await?;

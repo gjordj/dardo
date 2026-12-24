@@ -883,10 +883,14 @@ mod windows {
             (ANSWER, 1, |world| world.failed("No network.", &[])),
             (LIST, 1, |world| world.plan(&STEPS, 0, 0)),
         ];
-        // How well one sees those of a card.
+        // How well one sees those of a card. The one with a word is no way out of
+        // it, and always there.
         let seen = |world: &World, level: isize| -> Vec<f64> {
-            let buttons = buttons(&world.window_at(level).contentView().unwrap());
-            buttons.iter().map(|button| button.alphaValue()).collect()
+            let buttons = buttons(&world.window_at(level).contentView().unwrap()).into_iter();
+            let (words, signs): (Vec<_>, Vec<_>) =
+                buttons.partition(|button| button.accessibilityLabel().unwrap().to_string() == REPORT);
+            assert!(words.iter().all(|button| button.alphaValue() == 1.0));
+            signs.iter().map(|button| button.alphaValue()).collect()
         };
         for (level, count, shows) in cards {
             autoreleasepool(|_| {
@@ -1112,12 +1116,14 @@ mod windows {
         let says: Vec<_> = (buttons.iter())
             .map(|button| button.accessibilityLabel().unwrap().to_string())
             .collect();
-        assert_eq!(says, ["Dismiss it (Esc)"], "there is nothing to copy");
+        assert_eq!(says, [REPORT, "Dismiss it (Esc)"], "there is nothing to copy");
         let text = text_in(&content).unwrap();
         let [first, second] = &tried;
         assert_eq!(text.string().to_string(), format!("{what}\n✕\t{first}\n✕\t{second}"));
-        // No line of it goes under the button, and the first one is beside it.
-        let cross = place(buttons[0].convertRect_toView(buttons[0].bounds(), None));
+        // No line of it goes under a button, and the first one is beside the cross.
+        let [report, cross] = [0, 1].map(|n| place(buttons[n].convertRect_toView(buttons[n].bounds(), None)));
+        let shown = place(text.convertRect_toView(text.visibleRect(), None));
+        assert!(report.y > 0.0 && report.y + report.h <= shown.y, "{report:?} {shown:?}");
         let line = first_line(&text);
         assert!((line.center().y - cross.center().y).abs() <= 0.5, "{line:?} {cross:?}");
         let ends = letters_of(&text).iter().map(|ink| ink.right()).fold(0.0, f64::max);
@@ -1235,7 +1241,12 @@ mod windows {
             ("Dismiss the answer (Esc)", Touch::Dismiss(1)),
         ];
         let list = [("Dismiss the list", Touch::DismissPlan)];
-        for (level, expected) in [(ANSWER, &answer[..]), (LIST, &list)] {
+        let failure = [(REPORT, Touch::Report), ("Dismiss it (Esc)", Touch::Dismiss(2))];
+        for (level, expected) in [(ANSWER, &answer[..]), (LIST, &list), (ANSWER, &failure)] {
+            if expected == failure {
+                world.failed("No network.", &["Load it again"]);
+                world.frame(AWAY, 1400);
+            }
             let mut found = Vec::new();
             autoreleasepool(|_| presses_in(&world.window_at(level).contentView().unwrap(), &mut found));
             assert_eq!(found.len(), expected.len(), "at {level}");
@@ -1250,6 +1261,7 @@ mod windows {
     }
 
     const STEPS: [&str; 3] = ["Find the invoice", "Copy the total", "Write it to Ana"];
+    const REPORT: &str = "Report this";
 
     fn a_list_has_its_corner(marker: MainThreadMarker) {
         let mut world = World::new(marker);

@@ -13,7 +13,7 @@ use objc2_core_graphics::{
     CGSessionCopyCurrentDictionary, CGWindowListCopyWindowInfo, CGWindowListOption, kCGWindowAlpha, kCGWindowBounds,
     kCGWindowLayer, kCGWindowNumber, kCGWindowOwnerName, kCGWindowOwnerPID,
 };
-use objc2_foundation::NSPoint;
+use objc2_foundation::{NSPoint, NSString, NSURL};
 
 use crate::ax::Node;
 use crate::desk::{App, Desk, Window};
@@ -33,6 +33,14 @@ pub struct Mac;
 /// no permission.
 pub fn clicks() -> u32 {
     CGEventSource::counter_for_event_type(CGEventSourceStateID::HIDSystemState, CGEventType::LeftMouseDown)
+}
+
+/// Opens an address where the user opens such ones: a page in their browser, or
+/// a pane of System Settings.
+pub fn browse(address: &str) {
+    if let Some(address) = NSURL::URLWithString(&NSString::from_str(address)) {
+        NSWorkspace::sharedWorkspace().openURL(&address);
+    }
 }
 
 /// Whether the screen is locked: nobody sees what is on it.

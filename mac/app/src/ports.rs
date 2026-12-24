@@ -129,6 +129,12 @@ pub trait Mac {
 
     /// Into the clipboard.
     fn copy(&self, text: &str);
+
+    /// Opens a page in their browser.
+    fn browse(&self, page: &str);
+
+    /// The version of the system, such as "27.0".
+    fn macos(&self) -> String;
 }
 
 pub trait Guard {

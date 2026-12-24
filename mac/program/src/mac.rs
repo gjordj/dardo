@@ -144,6 +144,14 @@ impl freefall_app::Mac for Mac {
         let kind = unsafe { NSPasteboardTypeString };
         clipboard.setString_forType(&NSString::from_str(text), kind);
     }
+
+    fn browse(&self, page: &str) {
+        freefall_system::browse(page);
+    }
+
+    fn macos(&self) -> String {
+        freefall_update::macos().unwrap_or_default()
+    }
 }
 
 struct Watching {

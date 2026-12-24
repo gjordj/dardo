@@ -4,12 +4,11 @@ use std::ffi::CStr;
 
 use block2::RcBlock;
 use objc2::runtime::Bool;
-use objc2_app_kit::NSWorkspace;
 use objc2_application_services::{AXIsProcessTrusted, AXIsProcessTrustedWithOptions, kAXTrustedCheckOptionPrompt};
 use objc2_av_foundation::{AVAuthorizationStatus, AVCaptureDevice, AVMediaTypeAudio};
 use objc2_core_foundation::{CFBoolean, CFDictionary, CFString};
 use objc2_core_graphics::{CGPreflightScreenCaptureAccess, CGRequestScreenCaptureAccess};
-use objc2_foundation::{NSBundle, NSString, NSURL, ns_string};
+use objc2_foundation::{NSBundle, ns_string};
 use objc2_speech::{SFSpeechRecognizer, SFSpeechRecognizerAuthorizationStatus};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -101,9 +100,7 @@ impl Permission {
             Permission::Microphone => "Privacy_Microphone",
             Permission::Speech => "Privacy_SpeechRecognition",
         };
-        if let Some(url) = NSURL::URLWithString(&NSString::from_str(&format!("{PRIVACY}?{pane}"))) {
-            NSWorkspace::sharedWorkspace().openURL(&url);
-        }
+        freefall_system::browse(&format!("{PRIVACY}?{pane}"));
     }
 
     fn can_ask(self, access: Access) -> bool {

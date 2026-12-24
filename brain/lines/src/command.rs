@@ -74,6 +74,9 @@ pub enum Verb {
     Erase(Erase),
     /// Every drawing goes.
     Clear,
+    /// What went wrong is written down for who makes this program. The user
+    /// reads it and sends it.
+    Report,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -120,7 +123,8 @@ pub enum Effect {
     Acts,
     /// It uses the mouse or the keyboard, and by itself changes nothing.
     Prepares,
-    /// It only draws or points over the screen.
+    /// It only shows the user something: it draws or points over the screen, or
+    /// opens a page for them to read.
     Shows,
     /// Nothing: the brain does it by itself.
     None,
@@ -181,7 +185,7 @@ impl Command {
     pub fn is_about_the_screen(&self) -> bool {
         match &self.verb {
             Verb::Open(_) | Verb::Tab(_) | Verb::Cancel { .. } => false,
-            Verb::Release(_) | Verb::Erase(_) | Verb::Clear => false,
+            Verb::Release(_) | Verb::Erase(_) | Verb::Clear | Verb::Report => false,
             Verb::Press(keys) => keys[..] != ["escape"] && !keys.iter().all(|key| is_media(key)),
             Verb::Draw(drawing) => drawing.shape != Shape::Answer,
             _ => self.effect() != Effect::None,
@@ -230,7 +234,7 @@ impl Command {
             Verb::Type(_) | Verb::Press(_) | Verb::Hold(_) | Verb::Use(..) => Effect::Acts,
             Verb::Open(_) | Verb::Tab(_) | Verb::Cancel { .. } | Verb::Copy(_) => Effect::Acts,
             Verb::Move(_) | Verb::Release(_) => Effect::Prepares,
-            Verb::Point(..) | Verb::Draw(_) | Verb::Erase(_) | Verb::Clear => Effect::Shows,
+            Verb::Point(..) | Verb::Draw(_) | Verb::Erase(_) | Verb::Clear | Verb::Report => Effect::Shows,
             Verb::Wait(_) | Verb::Inspect(_) => Effect::None,
             Verb::Say(_) | Verb::Done(_) | Verb::Note(_) | Verb::Task(_) => Effect::None,
         }
@@ -307,6 +311,7 @@ impl Display for Verb {
             Verb::Draw(drawing) => drawing.fmt(f),
             Verb::Erase(what) => write!(f, "erase {what}"),
             Verb::Clear => write!(f, "clear"),
+            Verb::Report => write!(f, "report"),
         }
     }
 }
@@ -376,6 +381,7 @@ mod tests {
             "answer \"Close it\"",
             "say \"Close it\"",
             "clear",
+            "report",
             "release all",
             "wait 100",
         ] {

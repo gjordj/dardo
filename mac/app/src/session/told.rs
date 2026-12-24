@@ -43,6 +43,8 @@ pub enum Told {
     /// It has written this into an app.
     Types(String),
     Shows(Box<Showing>),
+    /// Who makes the app is to know what went wrong.
+    Reports,
     /// Where the brain looked, and for how long to show it.
     Looked(InkShape, Rect, Duration),
     /// What the brain sees, each time that changes.

@@ -48,9 +48,9 @@ const ALIASES: [(&str, &str); 21] = [
 ];
 
 /// All verbs but the ones that draw.
-const VERBS: [&str; 21] = [
+const VERBS: [&str; 22] = [
     "cancel", "click", "copy", "done", "double", "drag", "focus", "hold", "inspect", "move", "note", "open", "point",
-    "press", "release", "say", "scroll", "tab", "task", "type", "wait",
+    "press", "release", "report", "say", "scroll", "tab", "task", "type", "wait",
 ];
 
 /// Bullets, a number or backticks before a line.
@@ -187,6 +187,7 @@ impl Grammar<'_> {
             "press" | "hold" | "release" => self.with_keys(verb, rest),
             "cancel" if rest.is_empty() => Ok(Verb::Cancel { any: false }),
             "cancel" if rest == "any" => Ok(Verb::Cancel { any: true }),
+            "report" if rest.is_empty() => Ok(Verb::Report),
             "wait" => wait(rest),
             "task" => task(rest),
             _ => self.drawn(verb, rest, is_capital),

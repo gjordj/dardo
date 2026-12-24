@@ -73,7 +73,7 @@ fn facts(app: &Path) -> Result<Facts, String> {
 }
 
 /// Of this Mac, such as "27.0".
-fn macos() -> Result<String, String> {
+pub fn macos() -> Result<String, String> {
     run(Command::new("/usr/bin/sw_vers").arg("-productVersion"))
 }
 
