@@ -117,14 +117,14 @@ mod pictures {
         }
 
         /// So much of it they have tried.
-        fn whats_new(&mut self, news: [&str; 5], tried: usize, text_size: TextSize) {
+        fn whats_new(&mut self, news: [&str; 6], tried: usize, text_size: TextSize) {
             self.muted_news(news, tried, None, text_size);
         }
 
         /// `talk`: how they can talk to it, while nobody hears them.
         fn muted_news(
             &mut self,
-            [title, tries @ ..]: [&str; 5],
+            [title, tries @ ..]: [&str; 6],
             tried: usize,
             talk: Option<[&str; 3]>,
             text_size: TextSize,
@@ -662,19 +662,21 @@ mod pictures {
         "Copy the total to the budget",
         "Write it to Ana",
     ];
-    const NEW: [&str; 5] = [
+    const NEW: [&str; 6] = [
         "What’s new",
-        "Say “when I say mail, open Gmail”, and then just “mail”",
-        "If something fails, say “report this”",
-        "Say “what’s new?” to see this again",
-        "Let Claude Code use Dardo: say “open Dardo’s settings”",
+        "Hide the arrow beside your mouse: say “open Dardo’s settings”",
+        "Say “press Save”: the button is pressed at once",
+        "See all of Dardo in one window: say “open Dardo’s settings”",
+        "Say “remember that I like short answers”",
+        "Say “press New Window”: no menu opens",
     ];
-    const NEW_IN_SPANISH: [&str; 5] = [
-        "What’s new",
-        "Di «cuando diga correo, abre Gmail», y luego solo «correo»",
-        "Si algo falla, di «reporta esto»",
-        "Di «¿qué hay de nuevo?» para volver a ver esto",
-        "Deja que Claude Code use Dardo: di «abre los ajustes de Dardo»",
+    const NEW_IN_SPANISH: [&str; 6] = [
+        "Novedades",
+        "Oculta la flecha junto a tu ratón: di «abre los ajustes de Dardo»",
+        "Di «pulsa Guardar»: el botón se pulsa al momento",
+        "Todo Dardo en una ventana: di «abre los ajustes de Dardo»",
+        "Di «recuerda que me gustan las respuestas cortas»",
+        "Di «pulsa Nueva ventana»: no se abre ningún menú",
     ];
     const FIRST: [&str; 4] = [
         "Say “open Notes”",

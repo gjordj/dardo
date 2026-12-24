@@ -65,7 +65,6 @@ use crate::wait::{first_of, there};
 use crate::wish::Wish;
 use allowing::Asked;
 use diary::Noted;
-use did::Did;
 use live::{Live, Setback};
 use patience::Patience;
 use session::Broken;
@@ -411,9 +410,6 @@ impl App {
             remembered,
         }) = self.mind.learned()
         {
-            if to_do.len() > self.view.settings.to_do.len() {
-                self.did(Did::PutOnTheirList);
-            }
             self.change(|settings| (settings.words, settings.shortcuts, settings.to_do) = (words, shortcuts, to_do));
             self.keep(remembered);
         }

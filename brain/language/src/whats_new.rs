@@ -7,11 +7,11 @@ use crate::told::Around;
 pub struct Texts {
     pub title: &'static str,
 
-    pub see_it_again: &'static str,
-    pub let_claude_ask: &'static str,
-    pub their_list: &'static str,
     pub hide_the_arrow: &'static str,
     pub press_a_button: &'static str,
+    pub one_window: &'static str,
+    pub remember: &'static str,
+    pub press_in_a_menu: &'static str,
 
     /// Under them, around the keys, where it does not hear them.
     pub to_talk: Around,

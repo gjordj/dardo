@@ -4,6 +4,8 @@
 use std::time::Duration;
 
 use dardo_language::Texts;
+use dardo_lines::Verb;
+use dardo_lines::itself::{Part, part_of};
 use dardo_stage::{Talk, WhatsNew};
 use dardo_system::Desk;
 
@@ -24,18 +26,6 @@ struct New {
 /// them to [`OLDER`].
 const ALL: [New; 5] = [
     New {
-        says: |texts| texts.whats_new.see_it_again,
-        is_it: |did| did == Did::AskedWhatIsNew,
-    },
-    New {
-        says: |texts| texts.whats_new.let_claude_ask,
-        is_it: |did| did == Did::LetProgramsAsk,
-    },
-    New {
-        says: |texts| texts.whats_new.their_list,
-        is_it: |did| did == Did::PutOnTheirList,
-    },
-    New {
         says: |texts| texts.whats_new.hide_the_arrow,
         is_it: |did| did == Did::HidTheArrow,
     },
@@ -43,10 +33,26 @@ const ALL: [New; 5] = [
         says: |texts| texts.whats_new.press_a_button,
         is_it: |did| did == Did::Pressed,
     },
+    New {
+        says: |texts| texts.whats_new.one_window,
+        is_it: opened_the_settings,
+    },
+    New {
+        says: |texts| texts.whats_new.remember,
+        is_it: |did| did == Did::ToldItMore,
+    },
+    New {
+        says: |texts| texts.whats_new.press_in_a_menu,
+        is_it: |did| did == Did::PressedInAMenu,
+    },
 ];
 
+fn opened_the_settings(did: Did) -> bool {
+    matches!(did, Did::Ran(Verb::Open { name, .. }) if part_of(name) == Some(Part::Settings))
+}
+
 /// So many were new before those.
-const OLDER: usize = 4;
+const OLDER: usize = 7;
 /// Whoever is told how it goes has nothing new to learn.
 pub(super) const ALL_OF_IT: usize = OLDER + ALL.len();
 
@@ -108,7 +114,6 @@ impl App {
             self.news = News::after(0);
             self.bring_news();
         }
-        self.did(Did::AskedWhatIsNew);
     }
 
     /// They have seen it, and it is not new to them the next time.

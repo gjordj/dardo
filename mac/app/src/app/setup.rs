@@ -47,9 +47,6 @@ impl App {
         }
         if settings.programs_ask != before.programs_ask {
             self.let_programs_ask();
-            if settings.programs_ask {
-                self.did(Did::LetProgramsAsk);
-            }
         }
         if before.companion && !settings.companion {
             self.did(Did::HidTheArrow);
@@ -180,6 +177,9 @@ impl App {
     pub(super) fn keep(&mut self, all: Option<Vec<String>>) {
         let all = all.filter(|all| self.view.settings.memory && *all != self.memory.kept());
         if let Some(all) = all {
+            if all.len() > self.memory.kept().len() {
+                self.did(Did::ToldItMore);
+            }
             self.memory.keep(all);
             self.write_memory();
             self.look_at_what_it_knows();
