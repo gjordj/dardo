@@ -27,7 +27,7 @@ pub static PAYS: LazyLock<Rows> = LazyLock::new(|| Rows::of(|row| vec![row.pays]
 pub static THANKS: LazyLock<Rows> = LazyLock::new(|| Rows::of(|row| vec![row.thanks], |_| vec![]));
 pub static NO: LazyLock<Rows> = LazyLock::new(|| Rows::of(|row| vec![STOP, row.stop, row.cancel, row.no], beside_a_no));
 
-/// All that they said is one "ja", with nothing else that says yes: "Ja.", "ja, jetzt". It is
+/// All that they said is one "ja", with nothing else that says yes: "Ja.", "ja, sofort". It is
 /// a yes only where nobody speaks Spanish.
 pub fn says_ja(words: &str) -> bool {
     static JA_ALONE: LazyLock<Regex> = LazyLock::new(|| in_any_row(false, ja, beside_a_no));

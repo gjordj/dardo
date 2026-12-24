@@ -58,11 +58,10 @@ impl Question {
     /// rest is still no yes. Money goes by none that does not say so: "sí" is
     /// nothing to it.
     pub fn reply(&self, words: &str, seen: Option<&Question>) -> Option<Reply> {
-        if words.is_empty() || is_neither(words) {
-            None
-        } else if self.is_yes(words) {
+        // This comes first: "ありがとう、お願いします" is "thank you, please do", and reads as thanks too.
+        if self.is_yes(words) {
             (seen == Some(self)).then_some(Reply::Yes)
-        } else if self.says_too_little(words) {
+        } else if words.is_empty() || is_neither(words) || self.says_too_little(words) {
             None
         } else if is_no(words) {
             Some(Reply::No)
@@ -183,6 +182,7 @@ mod tests {
             ("Weiter!", Some(Reply::Yes), Some(Reply::Yes)),
             ("はい。", Some(Reply::Yes), Some(Reply::Yes)),
             ("お願いします。", Some(Reply::Yes), Some(Reply::Yes)),
+            ("ありがとう、お願いします。", Some(Reply::Yes), Some(Reply::Yes)),
             ("Grazie.", None, None),
             ("Noch nicht.", Some(Reply::No), Some(Reply::No)),
             ("Basta così.", Some(Reply::No), Some(Reply::No)),
@@ -277,7 +277,7 @@ mod tests {
         };
         for (words, for_all, without_spanish) in [
             ("Ja.", None, Some(Reply::Yes)),
-            ("Ja, jetzt.", None, Some(Reply::Yes)),
+            ("Ja, sofort.", None, Some(Reply::Yes)),
             ("Oh ja!", None, Some(Reply::Yes)),
             ("Ja, bitte.", Some(Reply::Yes), Some(Reply::Yes)),
             ("Ja, graag.", Some(Reply::Yes), Some(Reply::Yes)),

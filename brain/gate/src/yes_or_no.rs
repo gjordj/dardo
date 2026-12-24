@@ -411,7 +411,7 @@ mod tests {
             "Tak. | Tak, proszę. | Jasne, że tak. | Dobrze, dzięki.",
             "Ναι. | Ναι, παρακαλώ. | ΒΕΒΑΙΑ | Εντάξει, ευχαριστώ. | Κάν’ το.",
             "نعم | نعم، من فضلك. | أكيد. | طبعًا، شكرًا.",
-            "はい。 | はい、お願いします。 | はいお願いします | もちろんです。 | はい、大丈夫です。",
+            "はい。 | はい、お願いします。 | はいお願いします | もちろんです。 | うん、いいよ。",
             "네. | 네, 부탁해요. | 그래요. | 그렇게해줘. | 네, 지금 해 줘.",
             "好。 | 好的，谢谢。 | 好的谢谢 | 是的。 | 當然可以！ | 可以，請。",
             "Có. | Vâng ạ. | Dạ, được. | Đồng ý. | ĐÚNG RỒI, cảm ơn.",
@@ -457,8 +457,8 @@ mod tests {
     fn a_yes_to_money_says_so_in_every_language() {
         for words in [
             "Oui, paie. | Paie-le. | Vas-y, achète. | Confirme le paiement, s’il te plaît.",
-            "Ja, bezahl. | Bezahl es jetzt. | Kauf das, danke. | Sì, paga. | Conferma l’acquisto.",
-            "Sim, paga. | Pode pagar. | Ja, betaal maar. | Koop het. | Tak, zapłać. | Potwierdź płatność.",
+            "Ja, bezahl. | Jetzt bezahlen. | Kauf das, danke. | Sì, paga. | Conferma l’acquisto.",
+            "Sim, paga. | Pode pagar. | Faz o pagamento. | Ja, betaal maar. | Koop het. | Tak, zapłać. | Potwierdź płatność.",
             "Ναι, πλήρωσέ το. | نعم، ادفع. | はい、払って。 | 購入してください。 | 네, 결제해 줘. | 결제해주세요.",
             "好的，付款。 | 确认支付。 | 買吧。 | Vâng, thanh toán đi. | Trả tiền.",
         ] {
@@ -475,6 +475,8 @@ mod tests {
             "Paie ? | Bezahlen? | Paga? | 付款？ | 付款吗 | 결제해? | 払って？",
             // A number, and "they paid".
             "Ja, Zahl. | Ja, Zahlen. | Πλήρωσε.",
+            // "Can you pay?" is for whoever stands there, and nobody hears its question mark.
+            "Tu peux payer. | Puoi pagare. | Kannst du zahlen. | Kun je betalen.",
         ] {
             for words in words.split(" | ") {
                 assert!(!says_to_pay(words), "{words}");
@@ -490,13 +492,19 @@ mod tests {
             // More of it is to come, in English and in Spanish too.
             "Oui, et | Ja, und | Sì, e | Sim, então | Ja, maar | Tak, ale | Ναι, και | はい、では | 好，那 | Vâng, thì",
             "OK, so… | OK, to… | Ok, este… | Ok, la… | Ok, es… | Ok, el…",
+            "Ok, maintenant… | Ok, tu peux… | Ok, jetzt… | Ok, das… | Ok, het… | Ok, puoi… | Ok, questo…",
+            "Ok, bom… | Ok, você pode… | Ok, możesz… | Οκ, μπορείς… | はい、それを… | 네, 이거… | 好，那个…",
             // Laughs.
             "Ja. | Ja, ja, ja. | Ja, ja, claro. | Ay, ja, ja. | Jajaja.",
             // Their marks are missing, and they are something else.
             "Co. | Dung. | Dừng. | Đừng.",
             // One letter of it is a word.
             "好不好 | 是不是 | 不错 | 对不起",
-            "いいですね。 | いいよ。 | Na ja. | Pas mal. | Nicht schlecht. | Va bene così. | 可以了 | 그럼",
+            "いいですね。 | Na ja. | Pas mal. | Nicht schlecht. | Va bene così. | 可以了 | 그럼",
+            // "Fine", and "no, thanks".
+            "いいよ。 | はい、大丈夫です。 | はい、結構です。 | 네, 괜찮아요.",
+            // They choose one of several.
+            "Quello giusto. | 这个好。 | 이거 좋아.",
         ] {
             for words in words.split(" | ") {
                 assert!(!lets_go(words) && !approves(words) && !says_to_pay(words), "{words}");

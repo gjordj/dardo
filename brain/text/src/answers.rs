@@ -39,10 +39,10 @@ pub struct Answers {
     pub thanks: &'static str,
     /// At both ends of any of these.
     pub please: &'static str,
-    /// In front of them. At the end more of it is to come.
+    /// In front of them. At the end more of it is to come: "OK, jetzt…".
     pub before: &'static str,
-    /// These change nothing of an answer, and are none. After an "ok" they are no beginning of
-    /// an English or a Spanish sentence either: "OK, so…", "Ok, este…".
+    /// These change nothing of an answer, and are none. Nothing is here that a sentence begins
+    /// with behind an "ok", in any language: "Ok, das…", "Ok, tu peux…", "Ok, este…".
     pub fillers: &'static str,
     /// Money goes out by it, and by nothing else in the row. No name of who or what is here.
     pub pays: &'static str,
@@ -73,9 +73,9 @@ pub static ANSWERS: [Answers; 12] = [
              oublie|oublie ça|ne fais pas ça|ne le fais pas|ne fais rien|n'envoie pas|n'envoie rien|ne l'envoie pas",
         thanks: "merci|merci beaucoup|merci bien|super|génial|parfait|très bien|bien|cool|impeccable|formidable|bravo",
         please: "s'il te plaît|s'il vous plaît|stp|svp",
-        before: "euh|bon|ben|bah|alors|eh bien|et|enfin|donc",
+        before: "euh|bon|ben|bah|alors|eh bien|et|enfin|donc|maintenant",
         // "C'est bon" can be "leave it", too.
-        fillers: "maintenant|tout de suite|ça|comme ça|c'est bon|tu peux|vous pouvez",
+        fillers: "tout de suite|c'est bon",
         pays: "paie|paye|payez|payer|paie-le|paye-le|paie ça|paye ça|achète|achète-le|achète ça|fais le paiement|\
                effectue le paiement|confirme le paiement|confirme l'achat|confirme la commande|passe la commande",
     },
@@ -92,10 +92,10 @@ pub static ANSWERS: [Answers; 12] = [
                mach das mikrofon aus|mach das mikro aus|hör nicht zu|hör mir nicht zu|hör nicht mehr zu|\
                nicht zuhören|nicht mehr zuhören|hör auf zuzuhören|hör auf mir zuzuhören",
         // "Na ja" and "ja, gleich" are none.
-        yes: "ja bitte|ja danke|ja gut|ja doch|aber ja|jawohl|jep|klar|na klar|aber klar|klar doch|alles klar|sicher|\
+        yes: "ja bitte|ja danke|ja doch|aber ja|jawohl|jep|klar|na klar|aber klar|klar doch|alles klar|sicher|\
               aber sicher|natürlich|aber natürlich|selbstverständlich|gern|gerne|sehr gern|sehr gerne|in ordnung|\
               einverstanden|genau|richtig|stimmt|korrekt|auf jeden fall|unbedingt|mach das|mach es|mach's|mach mal|\
-              tu es|tu das|nur zu|bestätigt|ich bestätige",
+              tu es|tu das|nur zu|bestätigt|ich bestätige|das stimmt",
         go_on: "weiter|mach weiter|weitermachen|fortfahren|fahr fort",
         no: "nein|aber nein|nee|nö|nicht|noch nicht|jetzt nicht|nicht jetzt|bloß nicht|lieber nicht|besser nicht|\
              natürlich nicht|auf keinen fall|niemals|nie|warte|warte mal|warten|moment|moment mal|einen moment|\
@@ -105,8 +105,8 @@ pub static ANSWERS: [Answers; 12] = [
         thanks: "danke|danke schön|dankeschön|danke sehr|vielen dank|super|toll|perfekt|prima|gut|sehr gut|schön|\
                  sehr schön|klasse|wunderbar|cool|gut gemacht|kein problem",
         please: "bitte|bitte schön|bitteschön|bitte sehr",
-        before: "also|äh|ähm|hm|und|dann|nun",
-        fillers: "jetzt|sofort|das|du kannst|du darfst",
+        before: "also|äh|ähm|hm|und|dann|nun|jetzt",
+        fillers: "sofort",
         // "Zahl" and "Zahlen" are numbers.
         pays: "bezahl|bezahle|bezahlen|zahle|bezahl es|bezahl das|bezahle es|bezahle das|zahl es|zahl das|kauf es|\
                kauf das|kaufe es|kaufe das|bestell es|bestell das|mach die zahlung|bestätige die zahlung|\
@@ -127,17 +127,17 @@ pub static ANSWERS: [Answers; 12] = [
               giusto|corretto|proprio così|confermo|conferma|accetto|accetta|assolutamente sì|naturalmente|\
               vai pure|fai pure|procedi pure|volentieri",
         go_on: "continua|prosegui|procedi|vai|vai avanti|avanti",
-        no: "no|ma no|non ancora|non ora|non adesso|non subito|certo che no|assolutamente no|meglio di no|mai|aspetta|\
+        no: "no|ma no|non ancora|non ora|non adesso|non subito|certo che no|assolutamente no|meglio di no|aspetta|\
              aspetti|aspetta un attimo|aspetta un momento|un attimo|un momento|un secondo|un minuto|dopo|più tardi|\
              non farlo|non lo fare|non fare niente|non inviare|non inviarlo|non mandarlo",
         thanks: "grazie|grazie mille|molte grazie|bene|molto bene|benissimo|ottimo|perfetto|fantastico|bravo|brava|\
                  nessun problema",
         please: "per favore|per piacere|per cortesia|prego",
-        before: "beh|allora|ecco|e|dunque",
+        before: "beh|allora|ecco|e|dunque|ora|adesso",
         // "Va bene così" can be "leave it so".
-        fillers: "ora|adesso|subito|questo|quello|puoi",
-        pays: "paga|pagalo|pagala|paga pure|puoi pagare|compra|compralo|comprala|fai il pagamento|\
-               conferma il pagamento|procedi con il pagamento|conferma l'acquisto|conferma l'ordine",
+        fillers: "subito",
+        pays: "paga|pagalo|pagala|paga pure|compra|compralo|comprala|fai il pagamento|conferma il pagamento|\
+               procedi con il pagamento|conferma l'acquisto|conferma l'ordine",
     },
     Answers {
         language: "pt",
@@ -159,14 +159,14 @@ pub static ANSWERS: [Answers; 12] = [
              de jeito nenhum|nem pensar|espera|espere|espera aí|espera um pouco|espere um pouco|um momento|um minuto|\
              um segundo|um instante|só um momento|só um minuto|só um segundo|depois|mais tarde|deixa|\
              não faças isso|não faça isso|não envies|não envie|não mandes|não mande",
-        thanks: "obrigado|obrigada|muito obrigado|muito obrigada|valeu|ótimo|perfeito|muito bem|bem|bom|muito bom|\
-                 legal|beleza|excelente|sem problema",
+        thanks: "obrigado|obrigada|muito obrigado|muito obrigada|valeu|ótimo|perfeito|muito bem|muito bom|legal|\
+                 beleza|excelente|sem problema",
         please: "por favor|se faz favor|faz favor|por gentileza",
-        before: "bom|bem|então|olha|e",
+        before: "bom|bem|então|olha|e|agora",
         // "Já" would let a Spanish laugh through: "Ja, ja, claro." So would "este": "Ok, este…"
-        fillers: "agora|agora mesmo|isso|isto|tudo bem|você pode|podes",
-        pays: "paga|pague|pagar|pode pagar|compra|compre|pode comprar|faz o pagamento|faça o pagamento|\
-               confirma o pagamento|confirme o pagamento|confirma a compra|confirme a compra",
+        fillers: "agora mesmo|tudo bem",
+        pays: "paga|pague|pagar|compra|compre|faz o pagamento|faça o pagamento|confirma o pagamento|\
+               confirme o pagamento|confirma a compra|confirme a compra",
     },
     Answers {
         language: "nl",
@@ -178,7 +178,7 @@ pub static ANSWERS: [Answers; 12] = [
         cancel: "annuleer|annuleren|annuleer dat|annuleer het",
         mute: "demp de microfoon|microfoon uit|microfoon uitzetten|zet de microfoon uit|zet je microfoon uit|\
                stop met luisteren|niet luisteren|niet meer luisteren|luister niet|luister niet meer",
-        yes: "ja graag|ja alsjeblieft|ja alstublieft|ja bedankt|ja dank je|ja hoor|ja goed|jawel|jazeker|jep|zeker|\
+        yes: "ja graag|ja alsjeblieft|ja alstublieft|ja bedankt|ja dank je|ja hoor|jawel|jazeker|jep|zeker|\
               zeker weten|natuurlijk|tuurlijk|oké|akkoord|is goed|dat is goed|graag|heel graag|doe maar|doe het|\
               doe dat|doe het maar|doe dat maar|ga je gang|klopt|dat klopt|precies|inderdaad|juist|correct|dat mag|\
               ik bevestig",
@@ -190,9 +190,9 @@ pub static ANSWERS: [Answers; 12] = [
         thanks: "bedankt|dank je|dank je wel|dankjewel|dank u|dank u wel|mooi|perfect|geweldig|super|goed|heel goed|\
                  prima|fijn|geen probleem",
         please: "alsjeblieft|alstublieft",
-        before: "nou|en|dus|dan",
+        before: "nou|en|dus|dan|nu",
         // "Is goed zo" can be "leave it so".
-        fillers: "nu|dat|het|meteen|je mag",
+        fillers: "meteen",
         pays: "betaal|betaal het|betaal dat|betaal maar|betalen|koop het|koop dat|koop maar|bevestig de betaling|\
                bevestig de aankoop|plaats de bestelling",
     },
@@ -216,8 +216,8 @@ pub static ANSWERS: [Answers; 12] = [
         thanks: "dzięki|wielkie dzięki|dziękuję|dziękuję bardzo|bardzo dziękuję|świetnie|super|idealnie|doskonale|\
                  fajnie|brawo|bardzo dobrze|nie ma problemu|nie ma sprawy",
         please: "proszę|proszę bardzo|poproszę",
-        before: "więc|i|a",
-        fillers: "teraz|już|od razu|możesz",
+        before: "więc|i|a|teraz|już",
+        fillers: "od razu",
         pays: "zapłać|zapłać to|zapłać za to|kup|kup to|potwierdź płatność|potwierdź zakup|złóż zamówienie",
     },
     Answers {
@@ -238,8 +238,8 @@ pub static ANSWERS: [Answers; 12] = [
         thanks: "ευχαριστώ|σε ευχαριστώ|σας ευχαριστώ|ευχαριστώ πολύ|ωραία|πολύ ωραία|τέλεια|μπράβο|καλά|πολύ καλά|\
                  κανένα πρόβλημα",
         please: "παρακαλώ|σε παρακαλώ|σας παρακαλώ",
-        before: "ε|λοιπόν|και",
-        fillers: "τώρα|αυτό|έτσι|αμέσως|μπορείς",
+        before: "ε|λοιπόν|και|τώρα",
+        fillers: "αμέσως",
         // "Πλήρωσε" alone is "they paid", too.
         pays: "πλήρωσέ το|αγόρασέ το|κάνε την πληρωμή|κάνε την αγορά|επιβεβαίωσε την πληρωμή|επιβεβαίωσε την αγορά",
     },
@@ -258,8 +258,8 @@ pub static ANSWERS: [Answers; 12] = [
              دقيقة واحدة|ثانية|ثانية واحدة|لاحقا|فيما بعد|لا ترسل|لا ترسله|لا ترسلها|اتركه|اتركها",
         thanks: "شكرا|شكرا لك|شكرا جزيلا|ممتاز|رائع|جيد|جيد جدا|أحسنت|تمام|لا مشكلة",
         please: "من فضلك|لو سمحت|رجاء|أرجوك",
-        before: "طيب|إذن|يعني",
-        fillers: "الآن|هذا|ذلك|فورا|حالا|يمكنك",
+        before: "طيب|إذن|يعني|الآن",
+        fillers: "فورا|حالا",
         pays: "ادفع|ادفعه|ادفعها|اشتره|اشترها|أكد الدفع|أكد الشراء|أكد الطلب|قم بالدفع|أتمم الدفع",
     },
     Answers {
@@ -275,20 +275,22 @@ pub static ANSWERS: [Answers; 12] = [
                マイクをミュートして|マイクをミュートにして|聞かないで|聞かないでください|聞くのをやめて",
         yes: "はい|ええ|そうです|そうして|そうしてください|いいですよ|オッケー|オッケーです|オーケー|オーケーです|\
               okです|もちろん|もちろんです|やって|やってください|その通り|その通りです|どうぞ|ぜひ|それでいい|\
-              それでいいです|賛成|賛成です",
+              それでいいです|賛成|賛成です|はい いいよ|うん いいよ",
         // "Please do" is how many say yes to a question. Behind a request it approves nothing.
         go_on: "続けて|続けてください|続行|続行して|続行してください|進めて|進めてください|お願いします",
-        no: "いいえ|いえ|いや|いやだ|いやです|嫌だ|嫌です|だめ|だめだ|だめです|ダメ|ダメです|駄目|駄目です|まだ|まだです|\
-             まだだめ|今はまだ|今はだめ|待って|待ってください|ちょっと待って|ちょっと待ってください|しないで|\
+        no: "いいえ|いえ|いや|いやだ|いやです|嫌だ|嫌です|だめ|だめだ|だめです|ダメ|ダメです|駄目|駄目です|まだ|\
+             まだです|まだだめ|今はまだ|今はだめ|待って|待ってください|ちょっと待って|ちょっと待ってください|しないで|\
              しないでください|やらないで|やらないでください|違う|違います|後で|あとで|後にして|いらない|いりません|\
-             送らないで|送らないでください|送信しないで|送信しないでください",
+             送らないで|送らないでください|送信しないで|送信しないでください|いや いいよ|いや いいです|\
+             いいえ 大丈夫です|いえ 大丈夫です|いいえ 結構です|いえ 結構です|もう結構です",
         // "うん" is how a hum is written down.
         thanks: "ありがとう|ありがとうございます|どうもありがとう|どうもありがとうございます|どうも|いいね|すごい|\
                  最高|完璧|完璧です|素晴らしい|問題ない|問題ありません|うん",
         please: "お願いします|お願い|お願いいたします|ください",
-        before: "ええと|えっと|えーと|あの|じゃあ|では|まあ|あ|あー",
-        // Alone these four are a yes for one and "no, thanks" for another.
-        fillers: "いいよ|いいです|大丈夫です|結構です|今|今すぐ|すぐ|すぐに|それ|これ|それで|これで|それを|これを",
+        before: "ええと|えっと|えーと|あの|じゃあ|では|まあ|あ|あー|今|それで|これで",
+        // "いいよ", "大丈夫です" and "結構です" are a yes for one and "no, thanks" for another, so
+        // they are only there with what tells which.
+        fillers: "いいです|今すぐ",
         pays: "払って|払ってください|支払って|支払ってください|支払いをして|支払いをしてください|購入して|\
                購入してください|買って|買ってください|注文して|注文してください|決済して|決済してください",
     },
@@ -308,13 +310,14 @@ pub static ANSWERS: [Answers; 12] = [
         go_on: "계속|계속해|계속해 줘|계속해 주세요|계속하세요|진행해|진행해 줘|진행해 주세요|진행하세요",
         no: "아니|아니요|아니오|아뇨|아니야|아니에요|아닙니다|안 돼|안 돼요|안 됩니다|하지 마|하지 마세요|아직|\
              아직 아니야|아직 아니에요|아직 안 돼|아직 안 돼요|나중에|이따가|잠깐|잠깐만|잠깐만요|잠시만|잠시만요|\
-             기다려|기다려 줘|기다려 주세요|싫어|싫어요|필요 없어|필요 없어요|보내지 마|보내지 마세요",
+             기다려|기다려 줘|기다려 주세요|싫어|싫어요|필요 없어|필요 없어요|보내지 마|보내지 마세요|아니 괜찮아|\
+             아니 괜찮아요|아니요 괜찮아요|아니요 괜찮습니다",
         thanks: "고마워|고마워요|고맙습니다|감사합니다|감사해요|잘했어|잘했어요|최고|최고야|완벽해|완벽해요|문제없어|\
                  문제없어요|음|흠",
         please: "부탁해|부탁해요|부탁합니다|부탁드려요|부탁드립니다|제발",
-        before: "어|음|자|아|그럼|그러면|저기",
-        // Alone the first three are a yes for one and "no, thanks" for another.
-        fillers: "괜찮아|괜찮아요|괜찮습니다|지금|그거|이거|바로|그대로",
+        before: "어|음|자|아|그럼|그러면|저기|지금",
+        // "괜찮아요" is "fine" for one and "no, thanks" for another, behind a "네" as well.
+        fillers: "바로",
         pays: "결제해|결제해 줘|결제해 주세요|결제하세요|지불해|지불해 줘|지불해 주세요|구매해|구매해 줘|\
                구매해 주세요|주문해|주문해 줘|주문해 주세요",
     },
@@ -338,9 +341,9 @@ pub static ANSWERS: [Answers; 12] = [
         thanks: "谢谢|謝謝|谢谢你|謝謝你|谢谢您|謝謝您|多谢|多謝|感谢|感謝|太好了|很好|非常好|不错|不錯|太棒了|完美|\
                  没问题|沒問題|没事|沒事|嗯|嗯嗯",
         please: "请|請|拜托|拜託|麻烦你|麻煩你",
-        before: "嗯|啊|哦|那|呃",
-        // "就这样" can be "that is all".
-        fillers: "现在|現在|马上|馬上|这个|這個|那个|那個|就这样|就這樣",
+        before: "嗯|啊|哦|那|呃|现在|現在",
+        // "就这样" can be "that is all", and "马上" what they say to somebody who waits for them.
+        fillers: "立刻|立即",
         pays: "付款|付款吧|付钱|付錢|付钱吧|付錢吧|支付|支付吧|购买|購買|买吧|買吧|确认付款|確認付款|确认支付|\
                確認支付|确认购买|確認購買|下单|下單|下单吧|下單吧",
     },
@@ -363,9 +366,9 @@ pub static ANSWERS: [Answers; 12] = [
         thanks: "cảm ơn|cám ơn|cảm ơn bạn|cám ơn bạn|cảm ơn nhiều|cám ơn nhiều|tốt|tốt lắm|rất tốt|tuyệt|tuyệt vời|\
                  hoàn hảo|không sao|không sao đâu|không có gì|ừ|ừm|dạ",
         please: "làm ơn|xin|xin vui lòng|vui lòng|giúp tôi|nhé|nha|ạ",
-        before: "dạ|ừ|ừm|à|thì|vậy|vậy thì|và",
+        before: "dạ|ừ|ừm|à|thì|vậy|vậy thì|và|bây giờ",
         // "Được rồi" can be "that is enough".
-        fillers: "được rồi|ngay|bây giờ|ngay bây giờ|đi|nó|luôn",
+        fillers: "được rồi|ngay|ngay bây giờ|đi|luôn",
         pays: "thanh toán|thanh toán đi|cứ thanh toán đi|trả tiền|trả tiền đi|mua đi|mua nó|mua nó đi|\
                xác nhận thanh toán|đặt hàng|đặt hàng đi",
     },
