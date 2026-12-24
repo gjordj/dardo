@@ -112,8 +112,8 @@ impl Session {
         shared: &Shared,
         out: UnboundedSender<Message>,
     ) -> Result<(Session, UnboundedReceiver<Wish>), String> {
-        let config = shared.config.clone();
-        let terms = Terms::agree(asked, ours, &config)?;
+        let config = &shared.config;
+        let terms = Terms::agree(asked, ours, config)?;
         let clock = SessionClock::start();
         let wire = Rc::new(Wire::new(format!("s_{}", random_hex()?), clock, out));
         let created = SessionCreated {
@@ -122,7 +122,7 @@ impl Session {
             provider: Some(config.provider.clone()),
             decider: Some(config.decider.clone()),
             stt: Some(config.stt.clone()),
-            voice_local: Some(hears_here(&config)),
+            voice_local: Some(hears_here(config)),
         };
         wire.tell(ev::SESSION_CREATED, &created);
         wire.tell_label();
@@ -131,10 +131,9 @@ impl Session {
         let said = Rc::new(move |words| {
             let _ = spoken.send(Wish::Said(words));
         });
-        let (speech, early) = (shared.services.speech(), early_enabled(&config));
+        let (speech, early) = (shared.services.speech(), early_enabled(config));
         let phrases = config.phrases.clone();
-        let place = Workplace::new(config, shared.services.clone(), clock, terms, wire, shared.ids.clone());
-        let place = Rc::new(place);
+        let place = Rc::new(Workplace::new(shared, clock, terms, wire));
         let ordered = place.clone();
         let unread = Rc::new(move |ended, why: &str| {
             let came = Came::at(ordered.clock.at(ended));

@@ -15,13 +15,14 @@ use dardo_kernel::{Config, Decider, SessionClock};
 use dardo_lines::keys::{is_media, is_screenshot};
 use dardo_lines::{Command, Effect, Grammar, Verb, quote};
 use dardo_live::Failure;
-use dardo_planner::{ElementStore, Ended, Forecast, Ids, Journal, Parts, Runner, Settings, told_read};
+use dardo_planner::{ElementStore, Ended, Forecast, Journal, Parts, Runner, Settings, told_read};
 use dardo_protocol::brain::Speaker;
 use dardo_protocol::{ErrorEvent, Label, Mode, WireCommand, ev};
 use dardo_text::tongue::Tongue;
 use tokio::sync::{oneshot, watch};
 use tokio::task::spawn_local;
 
+use super::Shared;
 use super::asked::{Asked, Cause};
 use super::asker::Heard;
 use super::board::Board;
@@ -62,14 +63,8 @@ pub struct Workplace {
 }
 
 impl Workplace {
-    pub fn new(
-        config: Rc<Config>,
-        services: Rc<dyn Services>,
-        clock: SessionClock,
-        terms: Terms,
-        wire: Rc<Wire>,
-        ids: Ids,
-    ) -> Workplace {
+    pub fn new(shared: &Shared, clock: SessionClock, terms: Terms, wire: Rc<Wire>) -> Workplace {
+        let (config, services) = (shared.config.clone(), shared.services.clone());
         let client = Rc::new(Client::new(wire.clone(), config.asked.clone()));
         let resting = client.clone();
         let elements = match terms.lists_elements() {
@@ -90,7 +85,7 @@ impl Workplace {
                 reacts_within,
             ),
             screen,
-            board: Board::new(ids, wire),
+            board: Board::new(shared.ids.clone(), wire),
             floor: Rc::new(Floor::new(move || resting.rest(Label::Listening))),
             knows_behind: Cell::default(),
             forecast: Rc::new(RefCell::new(Forecast::new(terms.platform))),
