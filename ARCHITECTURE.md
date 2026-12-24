@@ -200,7 +200,10 @@ screen, and so is a counter after ten seconds.
 - **History.** The brain tells which order begins and how it ended.
   `mac/app/src/orders.rs` keeps the last 200 while the app runs. On the disk there
   are some only if the user wants a record: 14 days of them, in `record.jsonl`
-  (`brain/data`).
+  (`brain/data`). Beside it are small pictures of what came up for `open` and `tab`.
+  `trace/picture.rs` in `brain/server` takes one when nothing on the screen has moved
+  for half a second, or else the last one from before the next line. Only the path
+  goes to the app.
 - **What's new** is a card with things to try (`app/whats_new.rs` in `mac/app`). A
   new one goes to the end of `ALL`, and the first of them is then counted in
   `OLDER`: the settings know only how many somebody has seen. It waits until

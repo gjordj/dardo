@@ -29,6 +29,7 @@ pub fn report(folder: &Path) -> Vec<String> {
         catalog(folder),
         logs(folder),
         record(folder),
+        pictures(folder),
         tokens(folder),
     ];
     lines.extend(stores.into_iter().flatten().map(|store| {
@@ -94,6 +95,15 @@ fn record(folder: &Path) -> Option<Store> {
         name: "record.jsonl",
         bytes,
         holds,
+    })
+}
+
+fn pictures(folder: &Path) -> Option<Store> {
+    let (pictures, bytes) = files(&folder.join("pictures"), "jpg")?;
+    Some(Store {
+        name: "pictures/",
+        bytes,
+        holds: count(pictures.len(), "small picture"),
     })
 }
 
@@ -208,6 +218,8 @@ mod tests {
         let order =
             r#"{"at":"2026-12-23T00:41:07.123+01:00","said":"hi","by":"typed","did":[],"ended":"done","ms":{"end":7}}"#;
         fs::write(folder.path().join("record.jsonl"), format!("{order}\n{order}\n")).unwrap();
+        fs::create_dir(folder.path().join("pictures")).unwrap();
+        fs::write(folder.path().join("pictures/2026-12-23 00.41.07.123.jpg"), "JPEG").unwrap();
         fs::write(folder.path().join("tokens.json"), "{}").unwrap();
         assert_eq!(
             on(&folder)[1..],
@@ -216,6 +228,7 @@ mod tests {
                 "  catalog/          3.0 MB  1 saved model list",
                 "  runs/               2 KB  2 timing logs",
                 "  record.jsonl       206 B  2 orders",
+                "  pictures/            4 B  1 small picture",
                 "  tokens.json          2 B  how many tokens the models used today",
             ]
         );

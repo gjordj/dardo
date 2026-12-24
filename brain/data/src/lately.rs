@@ -12,7 +12,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use tokio::time::sleep;
 
-use crate::{Moment, complain};
+use crate::Moment;
 
 const DAY: i64 = 24 * 60 * 60 * 1000;
 /// From one look for old lines to the next. A Mac that slept over midnight tells
@@ -30,6 +30,14 @@ pub struct Lately {
 #[derive(Deserialize)]
 struct Dated {
     at: Moment,
+}
+
+/// Now, and again each hour from then on.
+pub(crate) async fn each_hour(tidy: impl Fn()) -> Infallible {
+    loop {
+        tidy();
+        sleep(OFTEN).await;
+    }
 }
 
 impl Lately {
@@ -63,16 +71,6 @@ impl Lately {
 
     pub fn delete(&self) -> io::Result<()> {
         private::delete(&self.file)
-    }
-
-    /// Drops what is too old: now, and again each hour from then on.
-    pub async fn stays_short(&self) -> Infallible {
-        loop {
-            if let Err(e) = self.drop_the_old(&Moment::now()) {
-                complain(&self.file, &e);
-            }
-            sleep(OFTEN).await;
-        }
     }
 
     pub(crate) fn drop_the_old(&self, now: &Moment) -> io::Result<()> {
@@ -214,7 +212,7 @@ mod tests {
         };
         add();
         let file = lately.clone();
-        let _looks = Job::spawn(async move { file.stays_short().await });
+        let _looks = Job::spawn(each_hour(move || file.drop_the_old(&Moment::now()).unwrap()));
         sleep(Duration::from_millis(1)).await;
         assert_eq!(left(&lately), ["new"]);
         lately.delete().unwrap();

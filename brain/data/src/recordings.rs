@@ -2,36 +2,29 @@
 //! it: a sound for each phrase, and a line about it in a list. They are there
 //! for some days, or until the user deletes them.
 
-use std::collections::BTreeMap;
-use std::fs;
 use std::io;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime};
 
 use dardo_kernel::phrases::Phrase;
-use dardo_kernel::{private, wav};
+use dardo_kernel::wav;
 use serde::Serialize;
 
+use crate::dated::Dated;
 use crate::{Lately, Moment};
 
 const DAYS: u32 = 7;
-const A_DAY: Duration = Duration::from_secs(24 * 3600);
 /// Of all sounds together, in bytes: almost six hours.
 const MOST: u64 = 1_000_000_000;
 /// Of a second, as the microphone gives it: 24,000 samples of two bytes.
 const A_SECOND: u64 = 48_000;
 
 const LIST: &str = "voice.jsonl";
-/// The name of a sound: when it began, with any digit for each 0. No colon:
-/// Finder shows it as a slash.
-const NAME: &str = "0000-00-00 00.00.00.000.wav";
-/// Of a file that is not whole yet.
-const PART: &str = ".tmp";
 
 #[derive(Clone)]
 pub struct Recordings {
-    folder: PathBuf,
+    sounds: Dated,
     list: Lately,
     most: u64,
     /// One change after the other, whoever has a copy of this.
@@ -60,7 +53,7 @@ impl Recordings {
     pub fn in_folder(folder: PathBuf) -> Recordings {
         Recordings {
             list: Lately::new(folder.join(LIST), DAYS.into()),
-            folder,
+            sounds: Dated::in_folder(folder, ".wav"),
             most: MOST,
             turn: Arc::default(),
         }
@@ -70,7 +63,9 @@ impl Recordings {
     /// thread that hears the user.
     pub fn keep(&self, phrase: &Phrase, now: SystemTime) -> io::Result<Duration> {
         let _turn = self.turn();
-        let (at, file) = self.free_name(phrase.began);
+        let mut sound = vec![];
+        wav::write(&mut sound, &[&*phrase.before, &*phrase.sound].concat(), phrase.rate);
+        let (at, file) = self.sounds.add(phrase.began, &sound)?;
         let seconds = |samples: usize| (1000 * samples / phrase.rate as usize) as f64 / 1000.0;
         let line = Line {
             at: &at,
@@ -82,9 +77,6 @@ impl Recordings {
             model_from: seconds(phrase.before.len()),
             ms: phrase.took.as_millis() as u64,
         };
-        let mut sound = vec![];
-        wav::write(&mut sound, &[&*phrase.before, &*phrase.sound].concat(), phrase.rate);
-        private::replace(&self.folder.join(&file), &sound)?;
         self.list.add(&line)?;
         self.throw_away(now)
     }
@@ -95,61 +87,24 @@ impl Recordings {
         self.throw_away(now)
     }
 
-    /// All of them. What the user has put beside them stays.
+    /// All of them.
     pub fn delete(&self) -> io::Result<()> {
         let _turn = self.turn();
         self.list.delete()?;
-        for name in self.files()?.into_keys().filter(|name| is_ours(name)) {
-            private::delete(&self.folder.join(name))?;
-        }
-        // It may not be empty.
-        let _ = fs::remove_dir(&self.folder);
-        Ok(())
+        self.sounds.delete_all()
     }
 
     fn turn(&self) -> MutexGuard<'_, ()> {
         self.turn.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Two never begin at the same moment, unless somebody sets the clock.
-    fn free_name(&self, mut began: SystemTime) -> (Moment, String) {
-        loop {
-            let at = Moment::from(began);
-            let file = name(&at);
-            if !self.folder.join(&file).exists() {
-                return (at, file);
-            }
-            began += Duration::from_millis(1);
-        }
-    }
-
-    /// How big each is, by name, which is by age.
-    fn files(&self) -> io::Result<BTreeMap<String, u64>> {
-        let files = match fs::read_dir(&self.folder) {
-            Err(why) if why.kind() == io::ErrorKind::NotFound => return Ok(BTreeMap::new()),
-            files => files?,
-        };
-        let files = files.flatten().filter_map(|file| {
-            let name = file.file_name().into_string().ok()?;
-            Some((name, file.metadata().ok()?.len()))
-        });
-        Ok(files.collect())
-    }
-
     fn throw_away(&self, now: SystemTime) -> io::Result<Duration> {
-        let mut sounds = self.files()?;
-        sounds.retain(|name, _| is_ours(name));
-        // Nobody writes one now: a program ended before it was whole.
-        for part in sounds.keys().filter(|name| name.ends_with(PART)) {
-            private::delete(&self.folder.join(part))?;
-        }
-        sounds.retain(|name, _| !name.ends_with(PART));
+        let mut sounds = self.sounds.of_the_last(DAYS, now)?;
         let mut bytes: u64 = sounds.values().sum();
-        let oldest = name(&now.checked_sub(DAYS * A_DAY).unwrap_or(UNIX_EPOCH).into());
         while let Some(first) = sounds.first_entry()
-            && (*first.key() < oldest || bytes > self.most)
+            && bytes > self.most
         {
-            private::delete(&self.folder.join(first.key()))?;
+            self.sounds.delete(first.key())?;
             bytes -= first.remove();
         }
         match sounds.is_empty() {
@@ -162,25 +117,11 @@ impl Recordings {
     }
 }
 
-/// Of the file for a phrase that began then.
-fn name(at: &Moment) -> String {
-    let at = at.to_string().replace('T', " ").replace(':', ".");
-    format!("{}.wav", &at[..23])
-}
-
-/// A sound, or a part of one. Somebody else may keep a file in the folder, and
-/// that one stays.
-fn is_ours(file: &str) -> bool {
-    let is_like = |(is, like): (u8, u8)| match like {
-        b'0' => is.is_ascii_digit(),
-        _ => is == like,
-    };
-    let is_named = file.len() >= NAME.len() && file.bytes().zip(NAME.bytes()).all(is_like);
-    is_named && (file.len() == NAME.len() || file.ends_with(PART))
-}
-
 #[cfg(test)]
 mod tests {
+    use std::fs;
+    use std::time::UNIX_EPOCH;
+
     use dardo_kernel::SpeechError;
     use serde_json::{Value, json};
     use tempfile::TempDir;
@@ -206,7 +147,10 @@ mod tests {
         }
 
         fn names(&self) -> Vec<String> {
-            self.recordings.files().unwrap().into_keys().collect()
+            let files = fs::read_dir(self.at("")).into_iter().flatten().flatten();
+            let mut names: Vec<_> = files.map(|file| file.file_name().into_string().unwrap()).collect();
+            names.sort();
+            names
         }
 
         fn lines(&self) -> Vec<Value> {
@@ -231,9 +175,14 @@ mod tests {
         UNIX_EPOCH + Duration::from_secs(1_797_951_840 + 3600 * hours) + Duration::from_millis(412)
     }
 
+    fn file(began: SystemTime) -> String {
+        let at = Moment::from(began).to_string();
+        format!("{} {}.wav", &at[..10], at[11..23].replace(':', "."))
+    }
+
     /// What is there of a recording while it is written.
     fn half(began: SystemTime) -> String {
-        format!("{}.x7{PART}", name(&began.into()))
+        format!("{}.x7.tmp", file(began))
     }
 
     /// Two seconds, with one second before them.
@@ -253,13 +202,12 @@ mod tests {
     fn a_phrase_is_a_sound_and_a_line() {
         let home = Home::new();
         assert_eq!(home.keep(&phrase("tierra WhatsApp", after(0))), 3);
-        let at = Moment::from(after(0)).to_string();
-        let file = format!("{} {}.wav", &at[..10], at[11..23].replace(':', "."));
+        let file = file(after(0));
         assert_eq!(home.names(), [&*file, LIST]);
         assert_eq!(
             home.lines(),
             [json!({
-                "at": at,
+                "at": Moment::from(after(0)),
                 "file": file,
                 "heard": "tierra WhatsApp",
                 "microphone": "AirPods",

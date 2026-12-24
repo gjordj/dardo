@@ -5,17 +5,22 @@ use std::cell::RefCell;
 use std::convert::Infallible;
 use std::io;
 use std::path::Path;
+use std::time::SystemTime;
 
 use dardo_kernel::Job;
 
+use crate::dated::Dated;
+use crate::lately::each_hour;
 use crate::{Entry, Lately, complain};
 
-const DAYS: i64 = 14;
+const DAYS: u32 = 14;
 
-/// `record.jsonl`, with a line for each order. While it is off, nothing is
-/// written there.
+/// `record.jsonl`, with a line for each order, and beside it a folder with small
+/// pictures of what was opened for them. While it is off, nothing is written
+/// there.
 pub struct Record {
     file: Lately,
+    pictures: Dated,
     /// Drops what is too old. `None`: it is off.
     tidies: RefCell<Option<Job<Infallible>>>,
 }
@@ -24,7 +29,8 @@ impl Record {
     /// It is off.
     pub fn in_folder(data_dir: &Path) -> Record {
         Record {
-            file: Lately::new(data_dir.join("record.jsonl"), DAYS),
+            file: Lately::new(data_dir.join("record.jsonl"), DAYS.into()),
+            pictures: Dated::in_folder(data_dir.join("pictures"), ".jpg"),
             tidies: RefCell::default(),
         }
     }
@@ -41,8 +47,17 @@ impl Record {
     pub fn keep(&self, on: bool) {
         let mut tidies = self.tidies.borrow_mut();
         if on {
-            let file = self.file.clone();
-            tidies.get_or_insert_with(|| Job::spawn(async move { file.stays_short().await }));
+            let (file, pictures) = (self.file.clone(), self.pictures.clone());
+            let tidy = move || {
+                let now = SystemTime::now();
+                if let Err(e) = file.drop_the_old(&now.into()) {
+                    complain(file.path(), &e);
+                }
+                if let Err(e) = pictures.of_the_last(DAYS, now) {
+                    complain(pictures.folder(), &e);
+                }
+            };
+            tidies.get_or_insert_with(|| Job::spawn(each_hour(tidy)));
             return;
         }
         *tidies = None;
@@ -53,7 +68,18 @@ impl Record {
 
     /// It goes on after that, if it is on.
     pub fn delete(&self) -> io::Result<()> {
-        self.file.delete()
+        self.file.delete().and(self.pictures.delete_all())
+    }
+
+    /// Keeps a picture, which is a JPEG. The answer is the path that its order is to
+    /// have. `None`: it is off, or nobody can write there.
+    pub fn picture(&self, jpeg: &[u8]) -> Option<String> {
+        if !self.is_on() {
+            return None;
+        }
+        let kept = self.pictures.add(SystemTime::now(), jpeg);
+        let (_, name) = kept.inspect_err(|e| complain(self.pictures.folder(), e)).ok()?;
+        self.pictures.folder().join(name).into_os_string().into_string().ok()
     }
 
     /// The one place that writes there. An order that cannot be written is
@@ -147,6 +173,48 @@ mod tests {
         assert_eq!(said(&record), ["it"]);
     }
 
+    /// Whoever turns it off, and whoever deletes it while it is on.
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn its_pictures_come_and_go_with_it() {
+        let (_home, record) = record();
+        let folder = record.path().with_file_name("pictures");
+        assert_eq!(record.picture(b"a mail"), None);
+        assert!(!folder.exists());
+        record.keep(true);
+        let deletes: [fn(&Record); 2] = [
+            |record| record.keep(false),
+            |record| {
+                Record::in_folder(record.path().parent().unwrap()).delete().unwrap();
+            },
+        ];
+        for delete in deletes {
+            record.keep(true);
+            let paths = ["a mail", "a page"].map(|shown| record.picture(shown.as_bytes()).unwrap());
+            for (path, shown) in paths.iter().zip(["a mail", "a page"]) {
+                assert!(Path::new(path).starts_with(&folder) && path.ends_with(".jpg"), "{path}");
+                assert_eq!(fs::read_to_string(path).unwrap(), shown);
+            }
+            delete(&record);
+            assert!(!folder.exists());
+        }
+    }
+
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn a_picture_goes_after_two_weeks() {
+        let (_home, record) = record();
+        record.keep(true);
+        let young = record.picture(b"a mail").unwrap();
+        let folder = record.path().with_file_name("pictures");
+        let [old, theirs] = ["2001-01-01 00.00.00.000.jpg", "holidays.jpg"].map(|name| folder.join(name));
+        for path in [&old, &theirs] {
+            fs::write(path, "a beach").unwrap();
+        }
+        sleep(Duration::from_millis(1)).await;
+        assert!(!old.exists() && Path::new(&young).exists());
+        record.keep(false);
+        assert!(!Path::new(&young).exists() && theirs.exists(), "only ours go");
+    }
+
     /// The disk is full, or somebody else owns the folder.
     #[tokio::test(flavor = "local", start_paused = true)]
     async fn an_order_that_cannot_be_written_stops_nobody() {
@@ -155,6 +223,9 @@ mod tests {
         fs::create_dir_all(record.path()).unwrap();
         record.add(entry(Moment::now(), "one"));
         fs::remove_dir(record.path()).unwrap();
+        let folder = record.path().with_file_name("pictures");
+        fs::write(&folder, "a file in its place").unwrap();
+        assert_eq!(record.picture(b"a mail"), None);
         record.add(entry(Moment::now(), "two"));
         assert_eq!(said(&record), ["two"]);
     }
@@ -166,8 +237,11 @@ mod tests {
         let (_home, record) = record();
         record.keep(true);
         record.add(entry(Moment::now(), "log me in"));
-        let mode = fs::metadata(record.path()).unwrap().permissions().mode();
-        assert_eq!(mode & 0o777, 0o600);
+        let picture = record.picture(b"a mail").unwrap();
+        for path in [record.path(), Path::new(&picture)] {
+            let mode = fs::metadata(path).unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o600);
+        }
         let text = fs::read_to_string(record.path()).unwrap();
         assert!(text.contains("type (7 letters)") && !text.contains("hunter2"), "{text}");
     }

@@ -38,21 +38,21 @@ async fn it_goes_when_they_want_none_and_with_all_the_rest() {
     let world = World::ready().await;
     let folder = world.data();
     let record = Record::in_folder(&folder).path().to_owned();
+    let picture = folder.join("pictures/2026-12-23 00.41.07.123.jpg");
     let write = || {
-        fs::create_dir_all(&folder).unwrap();
+        fs::create_dir_all(picture.parent().unwrap()).unwrap();
         fs::write(&record, "{}\n").unwrap();
+        fs::write(&picture, "JPEG").unwrap();
     };
+    let is_there = || record.exists() || picture.exists();
     world.change(|settings| settings.record = true).await;
     assert!(world.view().keeps_anything());
     write();
     world.wish(Wish::Forget).await;
-    assert!(
-        !record.exists() && world.view().settings.record,
-        "the next order is in it"
-    );
+    assert!(!is_there() && world.view().settings.record, "the next order is in it");
     write();
     world.change(|settings| settings.record = false).await;
-    assert!(!record.exists() && !world.view().keeps_anything());
+    assert!(!is_there() && !world.view().keeps_anything());
     assert_eq!(world.scene().bubble, None);
     // A folder in its place cannot be deleted as a file is.
     fs::create_dir_all(record.join("full")).unwrap();

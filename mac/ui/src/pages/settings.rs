@@ -22,7 +22,9 @@ pub fn page(view: &View, own: &Own) -> Page {
         leads_to(Window::Shortcuts, shortcuts::TITLE, "Open", "Open the shortcuts"),
     ];
     let last = [
-        line("Keep what I ask and what came of it, for 14 days").with(is_kept),
+        line("Keep what I ask, what came of it and pictures, for 14 days")
+            .hinted("Small pictures of the apps and pages that it opened. They stay on this Mac.")
+            .with(is_kept),
         leads_to(Window::FirstSteps, "What is sent", "Read", "Read what is sent"),
         version(view),
     ];
@@ -169,7 +171,7 @@ mod tests {
     const COUNTS: &str = "Count down before it sends, deletes or closes";
     const SECONDS: &str = "Seconds to cancel";
     const ASKS: &str = "Ask me before it sends, deletes or closes";
-    const KEEP: &str = "Keep what I ask and what came of it, for 14 days";
+    const KEEP: &str = "Keep what I ask, what came of it and pictures, for 14 days";
     const RECORD: &str = "Record my voice, for 7 days";
     const ARROW: &str = "Show the arrow beside my mouse";
     const IN_SCREENSHOTS: &str = "Show Dardo in screenshots and recordings";

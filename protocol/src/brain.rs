@@ -684,6 +684,10 @@ pub struct OrderLine {
     pub how: String,
     /// When that was known, after [`Order::at`].
     pub after_ms: i64,
+    /// The path of a small picture, a JPEG, of the screen with what it opened.
+    /// Only while the brain keeps a record, which it goes with.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seen: Option<String>,
 }
 
 impl OrderLine {

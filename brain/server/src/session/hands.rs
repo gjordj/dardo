@@ -21,6 +21,7 @@ use super::client::{Client, TELLS_WITHIN, is_observed, observed};
 use super::reported::name;
 use super::terms::{Terms, is_app_name};
 use super::trace::Trace;
+use super::workplace::acts_on_an_app;
 
 /// How long an app may take to move the keys after a click, a Tab or a
 /// shortcut, in seconds. Until then it says where they were.
@@ -180,6 +181,9 @@ impl Hands for RunHands {
         let (id, cmd) = (line.id, line.cmd);
         self.show(cmd);
         self.client.wire.show(Label::Working);
+        if acts_on_an_app(cmd) {
+            self.trace.goes_out();
+        }
         let done = self.client.run(self.command(line));
         // From now on, in case nobody waits for the answer, and once more when
         // it is here.

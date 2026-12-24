@@ -82,6 +82,7 @@ impl Workplace {
                 shows_orders,
                 clock,
                 screen.ring.clone(),
+                screen.hold.clone(),
                 reacts_within,
             ),
             screen,

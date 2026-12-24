@@ -256,6 +256,7 @@ mod tests {
             on: on.map(String::from),
             how: how.into(),
             after_ms: 400,
+            seen: None,
         }
     }
 

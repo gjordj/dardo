@@ -79,16 +79,20 @@ What counts, above all:
   model hears that a page was open already, and never an address. No log has one,
   and no file of a browser is read. Links leave the private windows of Chrome
   alone. Those of other browsers cannot be told from the rest.
-- **What you ask, if you want a record.** "Keep what I ask and what came of it, for
-  14 days" in the settings is off until you turn it on. Then
+- **What you ask, if you want a record.** "Keep what I ask, what came of it and
+  pictures, for 14 days" in the settings is off until you turn it on. Then
   `~/.dardo/record.jsonl` has your words, as they were understood: that is the
   point of it. It also has what other programs asked for, with their names. It never
-  has what Dardo typed, pictures, what is in your files, or keys. The words of an
-  order are only counted when you speak of a password, a key or a code in it, or when
-  something of it was typed into a password field. A password that you say for
-  anything else, without calling it one, is in it. When a model gives up or asks you
-  something, that is there in its own words, which can be about what was on your
-  screen. Only you can read the file, and so can a program that runs as you.
+  has what Dardo typed, what is in your files, or keys. The words of an order are only
+  counted when you speak of a password, a key or a code in it, or when something of it
+  was typed into a password field. A password that you say for anything else, without
+  calling it one, is in it. When a model gives up or asks you something, that is there
+  in its own words, which can be about what was on your screen.
+  For each app, page or tab that Dardo went to, `~/.dardo/pictures` has a small
+  picture of the screen, with all that was there: also a mail or a chat. They are the
+  pictures that a model can get, only smaller: password fields are black, and there is
+  none while Dardo holds the screen back. No report has one. Only you can read these
+  files, and so can a program that runs as you.
 - **Your recordings.** "Record my voice, for 7 days" in the settings is off until
   you turn it on. Then the sound of what you say lies on your disk, with the words
   that were understood: also a password that you say aloud, and what others say near

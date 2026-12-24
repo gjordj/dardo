@@ -50,6 +50,7 @@ pub fn did(line: &str, on: Option<&str>, how: &str, after_ms: i64) -> OrderLine 
         on: on.map(String::from),
         how: how.into(),
         after_ms,
+        seen: None,
     }
 }
 

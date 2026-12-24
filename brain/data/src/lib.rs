@@ -4,6 +4,7 @@
 //! itself, and what they say, if they want that recorded.
 
 mod app_check;
+mod dated;
 mod entry;
 mod folder;
 mod kept;

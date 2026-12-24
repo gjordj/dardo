@@ -226,6 +226,7 @@ mod tests {
             on: None,
             how: (*how).into(),
             after_ms: 400,
+            seen: Some("/home/ana/.dardo/pictures/2026-12-23 00.41.07.123.jpg".into()),
         };
         Order {
             at: 0.0,
@@ -357,7 +358,9 @@ mod tests {
         };
         let (title, lines) = written(&Evidence::default().report([&asked].into_iter()).unwrap());
         assert_eq!(title, "It did not do what I asked");
-        assert!(!lines.iter().any(|line| line.contains("Ana")), "{lines:?}");
+        // Nor where a picture is of what was opened.
+        let says = |what: &str| lines.iter().any(|line| line.contains(what));
+        assert!(!says("Ana") && !says("pictures"), "{lines:?}");
     }
 
     #[test]

@@ -44,7 +44,7 @@ mod own_windows {
 
     use crate::mac::{self, Mac};
 
-    const KEEP: &str = "Keep what I ask and what came of it, for 14 days";
+    const KEEP: &str = "Keep what I ask, what came of it and pictures, for 14 days";
     const MUTE: &str = "Mute and unmute";
 
     /// Everything here takes less, also on a busy Mac.

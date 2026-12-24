@@ -116,6 +116,7 @@ mod tests {
             on: None,
             how: "ok".into(),
             after_ms: 400,
+            seen: None,
         };
         Order {
             did: vec![line],

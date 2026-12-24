@@ -82,6 +82,9 @@ pub struct Did {
     how: String,
     /// When that was known, in milliseconds after [`Entry::at`].
     ms: i64,
+    /// See [`OrderLine::seen`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    seen: Option<String>,
     /// How the screen took it, each time that somebody waited for that.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     looks: Vec<Look>,
@@ -126,6 +129,7 @@ impl From<Entry> for Order {
             on: did.on,
             how: did.how,
             after_ms: did.ms,
+            seen: did.seen,
         };
         Order {
             at: entry.at.since_1970(),
@@ -150,6 +154,7 @@ impl Did {
             on: on.map(kept::on),
             how: OrderLine::OK.into(),
             ms,
+            seen: None,
             looks: vec![],
         }
     }
@@ -161,6 +166,7 @@ impl Did {
             on: None,
             how: kept::how(line, why),
             ms,
+            seen: None,
             looks: vec![],
         }
     }
@@ -182,6 +188,11 @@ impl Did {
 
     pub fn looked(&mut self, look: Look) {
         self.looks.push(look);
+    }
+
+    /// `picture`: of what it opened, by its path.
+    pub fn shows(&mut self, picture: Option<String>) {
+        self.seen = picture;
     }
 
     /// As far as anybody knows.
@@ -342,6 +353,7 @@ mod tests {
             on: None,
             how: how.into(),
             after_ms,
+            seen: None,
         };
         let click = OrderLine {
             wrote: Some("click @\"Reply\"".into()),

@@ -3,25 +3,21 @@
 use std::mem::{replace, take};
 use std::rc::Rc;
 
-use dardo_data::{By, Did, End, Entry, MAX_SAID, Moment, Record, began, counted, without_texts};
+use dardo_data::{By, Did, End, Entry, MAX_SAID, Moment, began, counted, without_texts};
 use dardo_lines::drawing::Shape;
 use dardo_lines::{Command, Verb};
 use dardo_planner::Ended;
-use dardo_protocol::brain::Order;
 use dardo_protocol::ev;
 use dardo_text::text::len;
 
 use super::came::{ACTION, Came, WORDS};
+use super::told::Told;
 use crate::session::asker::Asker;
-use crate::session::wire::Wire;
 
-/// What is known of it so far. The app and the record get it when this goes:
-/// somebody may still look whether its last line changed something.
+/// What is known of it so far. It is over when this goes: somebody may still look
+/// whether its last line changed something.
 pub struct Draft {
-    /// `None`: it was off when they gave the order. Nothing of it is kept then,
-    /// also when it is on by the end.
-    pub record: Option<Rc<Record>>,
-    pub wire: Option<Rc<Wire>>,
+    pub told: Rc<Told>,
     pub at: Moment,
     pub came: Came,
     pub said: String,
@@ -90,7 +86,7 @@ impl Draft {
 
     /// Tells the app, unless nobody knows yet what they said.
     pub fn goes_on(&self) {
-        if let Some(wire) = self.wire.as_ref().filter(|_| !self.said.is_empty()) {
+        if let Some(wire) = self.told.wire.as_ref().filter(|_| !self.said.is_empty()) {
             wire.tell(ev::ORDER_BEGAN, &began(&self.at, &self.words(), self.who()));
         }
     }
@@ -189,14 +185,10 @@ impl Drop for Draft {
             talk_ms: self.came.talk.as_ref().and_then(|talk| talk.ms),
             changed: self.came.talk.as_ref().and_then(|talk| talk.changed),
         };
-        if let Some(wire) = &self.wire {
-            wire.tell(ev::ORDER_ENDED, &Order::from(entry.clone()));
-        }
+        // Another program does not wait for pictures.
         if let Some(asker) = &self.asker {
             asker.over(&entry);
         }
-        if let Some(record) = &self.record {
-            record.add(entry);
-        }
+        self.told.is_over(entry);
     }
 }

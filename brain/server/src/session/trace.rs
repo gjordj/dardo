@@ -5,16 +5,18 @@
 
 mod came;
 mod draft;
+mod picture;
+mod told;
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::time::{Duration, SystemTime};
 
 use dardo_data::{By, Did, End, Record};
 use dardo_kernel::clock::seconds;
 use dardo_kernel::{FrameRing, Look, SessionClock};
-use dardo_lines::Command;
-use dardo_planner::{Ended, Journal, Posted};
+use dardo_lines::{Command, Verb};
+use dardo_planner::{Ended, FrameHold, How, Journal, Posted};
 use serde_json::Value;
 use tokio::sync::watch;
 use tokio::task::spawn_local;
@@ -22,6 +24,8 @@ use tokio::task::spawn_local;
 use self::came::changed;
 pub use self::came::{Came, LETTERS, Part, REQUEST, Talk, WORDS};
 use self::draft::Draft;
+use self::picture::Out;
+use self::told::Told;
 use super::asker::{Asker, Heard};
 use super::refusal::Refusal;
 use super::wire::Wire;
@@ -34,10 +38,14 @@ pub struct Traces {
     wire: Option<Rc<Wire>>,
     clock: SessionClock,
     ring: Rc<FrameRing>,
+    /// Whether the app keeps the screen back.
+    hold: Rc<FrameHold>,
     /// So long an app may take to show what a line did.
     reacts_within: Duration,
     /// Those that somebody works for.
     open: RefCell<Vec<Weak<Worker>>>,
+    /// For whichever order that was: one thing acts at a time.
+    out: Cell<Out>,
 }
 
 /// One of them. It is empty when nobody wants to hear of it, and for whoever
@@ -59,6 +67,7 @@ impl Traces {
         wire: Option<Rc<Wire>>,
         clock: SessionClock,
         ring: Rc<FrameRing>,
+        hold: Rc<FrameHold>,
         reacts_within: Duration,
     ) -> Rc<Traces> {
         Rc::new(Traces {
@@ -66,8 +75,10 @@ impl Traces {
             wire,
             clock,
             ring,
+            hold,
             reacts_within,
             open: RefCell::default(),
+            out: Cell::default(),
         })
     }
 
@@ -95,8 +106,7 @@ impl Traces {
     fn opens(self: &Rc<Self>, said: &str, by: By, asker: Option<Asker>, app: Option<String>, came: Came) -> Trace {
         let ago = seconds(self.clock.now() - came.at);
         let draft = Draft {
-            record: self.is_on().then(|| self.record.clone()),
-            wire: self.wire.clone(),
+            told: Told::new(self.is_on().then(|| self.record.clone()), self.wire.clone()),
             at: (SystemTime::now() - ago).into(),
             came,
             said: said.into(),
@@ -179,7 +189,9 @@ impl Trace {
 
     /// Whoever works for it, when there is a record of it.
     fn recorded(&self) -> Option<&Rc<Worker>> {
-        self.0.as_ref().filter(|worker| worker.draft.borrow().record.is_some())
+        self.0
+            .as_ref()
+            .filter(|worker| worker.draft.borrow().told.record.is_some())
     }
 
     /// Sees how much of the screen changed while they talked. Nobody waits for
@@ -225,6 +237,13 @@ impl Trace {
     /// The next line, before it has pixels in place of these words.
     pub fn names(&self, line: &str) {
         self.with(|draft, _| draft.names = Some(line.into()));
+    }
+
+    /// A line that does something in an app is on its way now.
+    pub fn goes_out(&self) {
+        if let Some(worker) = &self.0 {
+            worker.traces.goes_out();
+        }
     }
 
     /// A line had its turn.
@@ -278,6 +297,24 @@ impl Trace {
             };
             if changed.is_none() && is_seen() {
                 draft.borrow_mut().did[last].changed_nothing();
+            }
+        });
+    }
+
+    /// Keeps a picture of what the last line opened. The order is over without it,
+    /// and only the app and the record wait.
+    fn pictures(&self, posted: Posted) {
+        let Some(Worker { traces, draft }) = self.0.as_deref() else {
+            return;
+        };
+        let (told, last) = (draft.borrow().told.clone(), draft.borrow().last);
+        let Some(last) = last.filter(|_| told.wants_pictures()) else {
+            return;
+        };
+        let (traces, out) = (traces.clone(), traces.out.get());
+        spawn_local(async move {
+            if let Some(jpeg) = traces.picture(out, posted).await {
+                told.shows(last, jpeg);
             }
         });
     }
@@ -356,20 +393,25 @@ impl Journal for Traced {
         self.trace.did(cmd, line);
         if let Some(posted) = line.posted.filter(|_| self.acts && line.ran() && acts_on_an_app(cmd)) {
             self.trace.watches(posted);
+            let is_in_front = matches!(line.how, How::Ran | How::WasOpen);
+            if is_in_front && matches!(cmd.verb, Verb::Open { .. } | Verb::Tab(_)) {
+                self.trace.pictures(posted);
+            }
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
     use std::iter::from_fn;
 
     use dardo_data::{Entry, MAX_SAID, Times};
     use dardo_kernel::Frame;
     use dardo_kernel::connection::Message;
     use dardo_lines::Grammar;
-    use dardo_planner::How;
-    use dardo_protocol::brain::{Order, OrderBegan};
+    use dardo_picture::Picture;
+    use dardo_protocol::brain::{FrameMeta, Order, OrderBegan, OrderLine};
     use tempfile::TempDir;
     use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
     use tokio::time::sleep;
@@ -394,7 +436,14 @@ mod tests {
             let clock = SessionClock::start();
             let wire = Rc::new(Wire::new("s_1".into(), clock, out));
             World {
-                traces: Traces::new(record.clone(), Some(wire), clock, Rc::new(FrameRing::new(8)), REACTS),
+                traces: Traces::new(
+                    record.clone(),
+                    Some(wire),
+                    clock,
+                    Rc::new(FrameRing::new(8)),
+                    Rc::default(),
+                    REACTS,
+                ),
                 record,
                 app: app.into(),
                 _home: home,
@@ -408,6 +457,10 @@ mod tests {
 
         /// The app did it now.
         fn runs(&self, trace: &Trace, line: &str) {
+            self.ran(trace, line, How::Ran);
+        }
+
+        fn ran(&self, trace: &Trace, line: &str, how: How) {
             let cmd = Grammar::default().read(line).unwrap().unwrap();
             let posted = Some(Posted {
                 at: self.traces.clock.now(),
@@ -416,7 +469,7 @@ mod tests {
             let ended = Ended {
                 line: line.into(),
                 on: None,
-                how: How::Ran,
+                how,
                 posted,
             };
             Traced::new(Rc::new(()), trace.clone(), true).ended(&cmd, &ended);
@@ -425,6 +478,36 @@ mod tests {
         fn shows(&self, changed: bool) {
             let mut frame = Frame::new([0], 100, 100, self.traces.clock.now());
             frame.changed = changed;
+            self.traces.ring.push(frame);
+        }
+
+        /// Something new, all in this shade of gray.
+        fn turns(&self, shade: u8) {
+            self.turned(shade, 0.0);
+        }
+
+        /// It did so many seconds ago, and that comes only now.
+        fn turned(&self, shade: u8, ago: f64) {
+            let (width, height) = (800, 500);
+            let screen = Picture {
+                width,
+                height,
+                rgb: vec![shade; 3 * width * height],
+            };
+            let now = self.traces.clock.now();
+            let mut frame = Frame::new(screen.to_jpeg(80), width as u32, height as u32, now);
+            frame.client_ts = Some(now);
+            frame.describe(FrameMeta {
+                captured: Some(now - ago),
+                ..FrameMeta::default()
+            });
+            self.traces.ring.push(frame);
+        }
+
+        /// It is as it was, which the app says each second.
+        fn stays(&self) {
+            let mut frame = Frame::clone(&self.traces.ring.newest().unwrap());
+            (frame.t, frame.changed) = (self.traces.clock.now(), false);
             self.traces.ring.push(frame);
         }
 
@@ -453,6 +536,18 @@ mod tests {
     }
 
     const REACTS: Duration = Duration::from_millis(1500);
+    const OPENS: &str = "open \"Notes\"";
+
+    /// The shades of the pictures there are, one for each line.
+    fn seen(order: &Order) -> Vec<Option<u8>> {
+        let shade = |did: &OrderLine| {
+            let picture = Picture::from_jpeg(&fs::read(did.seen.as_ref()?).unwrap()).unwrap();
+            assert_eq!((picture.width, picture.height), (640, 400));
+            // Of a JPEG it is only almost the same.
+            Some((picture.rgb[0] + 5) / 10 * 10)
+        };
+        order.did.iter().map(shade).collect()
+    }
 
     fn after(ms: u64) -> impl Future<Output = ()> {
         sleep(Duration::from_millis(ms))
@@ -543,6 +638,178 @@ mod tests {
             assert_eq!(came(&order), [expected], "{changes:?}");
             assert_eq!(order.ms.end, 0, "it was over then");
         }
+    }
+
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn what_was_opened_is_seen_as_it_was_once_nothing_moved_any_more() {
+        let world = World::new();
+        let trace = world.begins("open Notes");
+        world.turns(10);
+        trace.goes_out();
+        // What the line before did.
+        world.turns(20);
+        after(100).await;
+        world.runs(&trace, OPENS);
+        drop(trace);
+        for shade in [30, 40] {
+            after(400).await;
+            world.turns(shade);
+        }
+        after(499).await;
+        assert!(world.told().1.is_empty(), "it can still move");
+        after(2).await;
+        let order = world.told().1.remove(0);
+        assert_eq!(seen(&order), [Some(40)]);
+        assert_eq!(order, Order::from(world.order()), "the record has the same");
+    }
+
+    /// The app only says that it is there once it can be used, and nothing moves
+    /// after that.
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn what_was_there_before_the_app_said_so_is_seen_too() {
+        let world = World::new();
+        let trace = world.begins("open Notes");
+        trace.goes_out();
+        world.turns(10);
+        after(100).await;
+        world.runs(&trace, OPENS);
+        drop(trace);
+        after(900).await;
+        world.stays();
+        sleep(REACTS).await;
+        assert_eq!(seen(&world.told().1[0]), [Some(10)]);
+    }
+
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn what_the_next_line_does_is_not_in_the_picture() {
+        let world = World::new();
+        let trace = world.begins("write to Ana");
+        trace.goes_out();
+        world.runs(&trace, OPENS);
+        after(100).await;
+        world.turns(10);
+        after(100).await;
+        trace.goes_out();
+        after(5).await;
+        world.turns(20);
+        world.runs(&trace, "press cmd+n");
+        drop(trace);
+        after(5).await;
+        world.turns(30);
+        after(1).await;
+        assert_eq!(seen(&world.told().1[0]), [Some(10), None]);
+    }
+
+    /// It goes out as soon as the app can be used, and what shows that app is still
+    /// on its way then.
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn who_does_not_wait_with_the_next_line_gets_a_picture_too() {
+        // When each frame comes after the one before it, and how old it is then.
+        for (frames, expected) in [
+            // From before that line, and from after it.
+            ([(40, 0.06), (20, 0.02)], Some(10)),
+            // So soon after it that it can only show what was there.
+            ([(40, 0.02), (20, 0.0)], Some(10)),
+            // It shows what that line did.
+            ([(100, 0.0), (20, 0.0)], None),
+        ] {
+            let world = World::new();
+            world.turns(90);
+            let trace = world.begins("write to Ana");
+            trace.goes_out();
+            after(100).await;
+            world.runs(&trace, OPENS);
+            trace.goes_out();
+            for ((later, ago), shade) in frames.into_iter().zip([10, 20]) {
+                after(later).await;
+                world.turned(shade, ago);
+            }
+            world.runs(&trace, "press cmd+n");
+            drop(trace);
+            after(2000).await;
+            assert_eq!(seen(&world.told().1[0]), [expected, None], "{frames:?}");
+        }
+    }
+
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn a_film_never_rests_and_is_seen_all_the_same() {
+        let world = World::new();
+        let trace = world.begins("open the film");
+        trace.goes_out();
+        world.runs(&trace, OPENS);
+        drop(trace);
+        for shade in (10..90).step_by(10) {
+            assert!(world.told().1.is_empty());
+            after(400).await;
+            world.turns(shade);
+        }
+        assert_eq!(seen(&world.told().1[0]), [Some(70)], "after three seconds");
+    }
+
+    /// None of the moment before, and none of what nobody may see.
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn there_is_a_picture_only_when_something_came_up() {
+        for (line, how, turns, is_held, is_seen) in [
+            (OPENS, How::Ran, true, false, true),
+            ("tab \"audio\"", How::WasOpen, true, false, true),
+            (OPENS, How::StayedBehind, true, false, false),
+            (OPENS, How::Ran, false, false, false),
+            (OPENS, How::Ran, true, true, false),
+            ("open \"Dardo news\"", How::InNoPicture, true, false, false),
+            ("click 1 2", How::Ran, true, false, false),
+        ] {
+            let world = World::new();
+            world.turns(10);
+            let trace = world.begins("do it");
+            trace.goes_out();
+            world.ran(&trace, line, how.clone());
+            drop(trace);
+            after(100).await;
+            match turns {
+                true => world.turns(20),
+                false => world.stays(),
+            }
+            after(100).await;
+            if is_held {
+                world.traces.hold.report(Some("a password field".into()));
+            }
+            after(3000).await;
+            let expected = is_seen.then_some(20);
+            assert_eq!(seen(&world.told().1[0]), [expected], "{line} {how:?}");
+        }
+    }
+
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn the_last_six_of_an_order_have_a_picture() {
+        let world = World::new();
+        let trace = world.begins("open them all");
+        for shade in (10..90).step_by(10) {
+            trace.goes_out();
+            world.runs(&trace, OPENS);
+            after(100).await;
+            world.turns(shade);
+            after(600).await;
+        }
+        drop(trace);
+        let shades = [None, None, Some(30), Some(40), Some(50), Some(60), Some(70), Some(80)];
+        assert_eq!(seen(&world.told().1[0]), shades);
+        let folder = world.record.path().with_file_name("pictures");
+        assert_eq!(fs::read_dir(folder).unwrap().count(), 6);
+    }
+
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn another_program_does_not_wait_for_a_picture() {
+        let world = World::new();
+        let (trace, heard) = world.traces.asks("Claude Code", "open Notes", None);
+        trace.goes_out();
+        world.runs(&trace, OPENS);
+        drop(trace);
+        after(100).await;
+        world.turns(10);
+        after(1).await;
+        assert!(heard.borrow().over.is_some() && world.told().1.is_empty());
+        after(600).await;
+        assert_eq!(seen(&world.told().1[0]), [Some(10)]);
     }
 
     #[tokio::test(flavor = "local", start_paused = true)]
@@ -677,7 +944,8 @@ mod tests {
         let world = World::new();
         world.record.keep(false);
         let traces = &world.traces;
-        let alone = Traces::new(world.record.clone(), None, traces.clock, traces.ring.clone(), REACTS);
+        let (ring, hold) = (traces.ring.clone(), traces.hold.clone());
+        let alone = Traces::new(world.record.clone(), None, traces.clock, ring, hold, REACTS);
         let trace = alone.begins("do it", By::Typed, None, Came::now(traces.clock));
         assert!(trace.is_empty());
     }

@@ -1,6 +1,7 @@
 //! What the record says of an order that is typed, or said with the keys held.
 
 use std::fs;
+use std::path::Path;
 
 use dardo_data::Entry;
 
@@ -83,6 +84,25 @@ async fn an_app_that_shows_the_orders_hears_of_each_one_when_it_begins_and_when_
         );
         assert!(!world.services.record.path().exists());
     }
+}
+
+/// Of the screen that came after the line, by its path.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn an_app_that_shows_the_orders_gets_a_picture_of_what_was_opened() {
+    let terms = json!({"mode": "drive", "capabilities": ["orders"]});
+    let world = World::new(terms, ScriptedModel::new([""; 0])).recorded();
+    world.app.draws_in.set(Duration::from_millis(1200));
+    world.types("open Notes", false).await;
+    sleep(Duration::from_millis(300)).await;
+    let came_after = json!({"seq": 2, "captured": 1.5});
+    world.place.screen.describe(serde_json::from_value(came_after).unwrap());
+    sleep(Duration::from_secs(1)).await;
+    let told = world.app.heard("order.ended").remove(0);
+    assert_eq!(told["did"][0]["line"], json!("open \"Notes\""));
+    let picture = Path::new(told["did"][0]["seen"].as_str().unwrap());
+    assert!(picture.exists());
+    world.say("record.set", json!({"on": false})).await;
+    assert!(!picture.exists());
 }
 
 /// It would keep what the user says, for who knows whom.
