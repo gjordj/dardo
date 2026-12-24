@@ -35,7 +35,7 @@ mod own_windows {
     use dardo_lines::itself::BUNDLE;
     use dardo_protocol::Mode;
     use dardo_protocol::brain::{self, AxElement, By, End};
-    use dardo_system::{Desk, Mapping, OwnWindows, Point, Rect, ask_on_main};
+    use dardo_system::{App, Desk, Mapping, OwnWindows, Point, Rect, ask_on_main};
     use objc2::MainThreadMarker;
     use objc2_app_kit::NSApplication;
     use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
@@ -124,6 +124,15 @@ mod own_windows {
         Some((shot.captured, Rect::new(from.x, from.y, to.x - from.x, to.y - from.y)))
     }
 
+    /// The app in front, when it has a window.
+    fn with_a_window(world: &mut World) -> Option<App> {
+        let front = world.desk.front()?;
+        let mut windows = world.desk.windows().into_iter();
+        windows
+            .any(|window| window.is_ordinary() && window.pid == front.pid)
+            .then_some(front)
+    }
+
     struct World {
         mac: Mac,
         desk: Arc<dyn Desk>,
@@ -157,8 +166,13 @@ mod own_windows {
             shot: None,
             changes: vec![],
         };
-        let before = world.desk.front();
         world.until("a picture", |world| world.shot.as_ref().map(drop)).await;
+        // The front goes back to an app with a window. On a Mac that nobody works
+        // on there is none.
+        if with_a_window(&mut world).is_none() {
+            let _ = process::Command::new("open").arg("/Applications").status();
+        }
+        let before = Some(world.until("an app with a window", with_a_window).await);
 
         let start = Instant::now();
         world.open("Dardo settings", Mode::Drive).await;
