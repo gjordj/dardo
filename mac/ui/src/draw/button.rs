@@ -7,7 +7,8 @@ use objc2::rc::Retained;
 use objc2::{AnyThread, DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
 use objc2_app_kit::{
     NSAccessibility, NSAccessibilitySwitchSubrole, NSButton, NSButtonType, NSControlStateValueOff,
-    NSControlStateValueOn, NSEvent, NSFocusRingType, NSTrackingArea, NSTrackingAreaOptions, NSView,
+    NSControlStateValueOn, NSEvent, NSFocusRingType, NSTextView, NSTrackingArea, NSTrackingAreaOptions, NSView,
+    NSWindow,
 };
 use objc2_foundation::{NSEdgeInsets, NSRect, NSSize, ns_string};
 
@@ -160,9 +161,9 @@ impl Button {
     }
 
     fn is_lit(&self) -> bool {
-        match self.is_row() {
-            true => has_keyboard(self),
-            false => self.ivars().is_near.get(),
+        match self.menu() {
+            Some(_) => has_keyboard(self),
+            None => self.ivars().is_near.get(),
         }
     }
 
@@ -171,9 +172,18 @@ impl Button {
     fn is_near(&self, is_near: bool) {
         self.ivars().is_near.set(is_near);
         NSView::setNeedsDisplay(self, true);
-        if let Some(window) = self.window().filter(|_| self.is_row()) {
+        if let Some(window) = self.menu() {
             window.makeFirstResponder(is_near.then_some(self));
         }
+    }
+
+    /// The window that it is a row of, unless somebody writes in a field there:
+    /// then the keyboard is theirs.
+    fn menu(&self) -> Option<Retained<NSWindow>> {
+        let window = self.window().filter(|_| self.is_row())?;
+        let writer = window.firstResponder();
+        let is_writing = writer.is_some_and(|writer| writer.downcast_ref::<NSTextView>().is_some());
+        (!is_writing).then_some(window)
     }
 }
 

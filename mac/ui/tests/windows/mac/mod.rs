@@ -28,6 +28,8 @@ const TESTS: &[Test] = tests! {
         a_field_keeps_its_text_its_selection_and_the_keyboard
         a_hint_is_as_high_as_what_is_written_in_its_place
         a_cleared_field_is_empty
+        what_comes_into_a_field_is_there_to_go_on_with
+        who_writes_keeps_the_keyboard_while_the_pointer_is_over_a_row
         a_field_on_the_window_itself_is_as_wide_as_the_plates
         what_the_user_does_reaches_the_page
         what_is_written_through_accessibility_reaches_the_page

@@ -9,8 +9,8 @@ use freefall_ui::testing::{Act, Floor, OffScreen, Own, Sheet};
 use objc2::rc::Retained;
 use objc2::{DowncastTarget, MainThreadMarker};
 use objc2_app_kit::{
-    NSAccessibility, NSButton, NSControl, NSControlStateValueOff, NSControlStateValueOn, NSPopUpButton, NSTextField,
-    NSTextInputClient, NSTextView, NSView,
+    NSAccessibility, NSButton, NSControl, NSControlStateValueOff, NSControlStateValueOn, NSEvent, NSEventModifierFlags,
+    NSEventType, NSPopUpButton, NSResponder, NSTextField, NSTextInputClient, NSTextView, NSView,
 };
 use objc2_foundation::{NSPoint, NSRange, NSRect, NSSize, NSString, ns_string};
 
@@ -99,6 +99,41 @@ pub fn a_cleared_field_is_empty(mtm: MainThreadMarker) {
     shown.sheet.show(Page::from([ask("")]), false);
     assert_eq!(field.stringValue().to_string(), "");
     assert!(field.currentEditor().is_some(), "and one can go on writing");
+}
+
+/// A click on a row puts its words there.
+pub fn what_comes_into_a_field_is_there_to_go_on_with(mtm: MainThreadMarker) {
+    let shown = Shown::new(Page::from([ask("")]), mtm);
+    shown.sheet.show(Page::from([ask("open the mail")]), false);
+    let field = shown.named::<NSTextField>("Ask");
+    let editor = field.currentEditor().expect("it has the keyboard");
+    assert_eq!(editor.string().to_string(), "open the mail");
+    assert_eq!(editor.selectedRange(), NSRange::new(13, 0), "where it ends");
+}
+
+/// In a menu, where nobody writes, the row under the pointer has it.
+pub fn who_writes_keeps_the_keyboard_while_the_pointer_is_over_a_row(mtm: MainThreadMarker) {
+    let agenda = line("Agenda").opens(|_| {}).with(button("Remove", |_| {}));
+    let shown = Shown::new(Page::from([ask(""), agenda]), mtm);
+    let (field, row) = (shown.named::<NSTextField>("Ask"), shown.named::<NSButton>("Agenda"));
+    // Behind its words there is nothing until it is lit.
+    let NSSize { width, height } = row.bounds().size;
+    let behind = NSRect::new(NSPoint::new(width - 30.0, height / 2.0), NSSize::new(2.0, 2.0));
+    let is_lit = || look::ink(&row, behind) > 0.0;
+    let event = NSEvent::mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure(
+        NSEventType::MouseMoved, NSPoint::ZERO, NSEventModifierFlags(0), 0.0, 0, None, 0, 0, 0.0,
+    );
+    let event = event.expect("an event");
+    for writes in [false, true] {
+        let writer: Option<&NSResponder> = writes.then_some(&field);
+        shown.window.window.makeFirstResponder(writer);
+        row.mouseEntered(&event);
+        assert_eq!(field.currentEditor().is_some(), writes);
+        assert!(is_lit(), "{writes}");
+        row.mouseExited(&event);
+        assert_eq!(field.currentEditor().is_some(), writes);
+        assert!(!is_lit(), "{writes}");
+    }
 }
 
 pub fn a_field_on_the_window_itself_is_as_wide_as_the_plates(mtm: MainThreadMarker) {

@@ -5,7 +5,7 @@ use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2::{MainThreadMarker, MainThreadOnly, define_class, msg_send};
 use objc2_app_kit::{NSAccessibility, NSColor, NSFocusRingType, NSTextField, NSTextFieldDelegate, NSTextView, NSView};
-use objc2_foundation::{NSAttributedString, NSNotification, NSPoint, NSRect, NSSize, NSString};
+use objc2_foundation::{NSAttributedString, NSNotification, NSPoint, NSRange, NSRect, NSSize, NSString};
 
 use super::look::{INK, PALE, Theme, lit};
 use super::pictured::pictured;
@@ -115,9 +115,21 @@ pub fn make(tells: &ProtocolObject<dyn NSTextFieldDelegate>, mtm: MainThreadMark
 pub fn show(field: &NSTextField, text: &str, hint: &str) {
     if field.stringValue().to_string() != text {
         field.setStringValue(&NSString::from_str(text));
+        if !text.is_empty() {
+            goes_on(field);
+        }
     }
     field.setPlaceholderAttributedString(Some(&drawn(hint)));
     field.setAccessibilityPlaceholderValue(Some(&NSString::from_str(&spoken(hint))));
+}
+
+/// They did not write what is in it now. They can go on where it ends.
+fn goes_on(field: &NSTextField) {
+    let Some(window) = field.window() else { return };
+    window.makeFirstResponder(Some(field));
+    if let Some(editor) = field.currentEditor() {
+        editor.setSelectedRange(NSRange::new(editor.string().length(), 0));
+    }
 }
 
 /// AppKit puts it where the first letter will be, and knows no caps for keys:
