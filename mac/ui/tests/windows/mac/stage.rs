@@ -16,8 +16,8 @@ use dardo_voice::login_item::State;
 use objc2::rc::Retained;
 use objc2::{DowncastTarget, MainThreadMarker, sel};
 use objc2_app_kit::{
-    NSAccessibility, NSControl, NSPopUpButton, NSStatusItem, NSTextField, NSTextInputClient, NSTextView, NSWindow,
-    NSWindowDelegate, NSWindowWillCloseNotification,
+    NSAccessibility, NSControl, NSPopUpButton, NSStatusItem, NSTextField, NSTextInputClient, NSTextView, NSView,
+    NSWindow, NSWindowDelegate, NSWindowWillCloseNotification,
 };
 use objc2_foundation::{NSDate, NSNotification, NSPoint, NSRect, NSRunLoop, NSSize, NSString};
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
@@ -236,6 +236,11 @@ impl Stage {
 
     pub fn named<T: DowncastTarget>(&self, name: &str) -> Retained<T> {
         look::named(&self.window().contentView().expect("a window has one"), name)
+    }
+
+    /// What has these words, and is not one to press.
+    pub fn saying(&self, words: &str) -> Retained<NSView> {
+        look::saying(&self.window().contentView().expect("a window has one"), words)
     }
 
     pub fn press(&self, name: &str) {

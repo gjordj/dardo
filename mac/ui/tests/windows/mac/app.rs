@@ -377,7 +377,7 @@ pub fn the_next_keys_are_the_new_shortcut(mtm: MainThreadMarker) {
         let held = held | NSEventModifierFlags::CapsLock;
         assert!(!stage.app.key_down(&event(NSEventType::FlagsChanged, 55, held)));
     }
-    assert!(stage.has("Press another key with them, such as Space or a letter."));
+    stage.saying("Press another key with them, such as Space or a letter.");
     assert!(stage.app.key_down(&key(40, modifiers)), "nobody else gets them");
     assert_eq!(*stage.mac.ours.borrow(), ours, "until the app has answered");
     let Some(Wish::Change(change)) = stage.wishes().pop() else {
