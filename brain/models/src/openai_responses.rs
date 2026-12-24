@@ -3,16 +3,15 @@
 use std::rc::Rc;
 
 use async_stream::try_stream;
+use dardo_http::Http;
 use dardo_http::image::DataUrl;
-use dardo_http::{Http, error_text};
 use dardo_kernel::config::no_key;
 use dardo_kernel::{Frame, Model, ModelError, Role, Turn};
-use dardo_text::text::prefix;
 use futures_util::stream::LocalBoxStream;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::endpoint::{Endpoint, MAX_ERROR, bearer, count};
+use crate::endpoint::{Endpoint, bearer, count, told};
 use crate::prompt::with_images;
 
 pub struct OpenAiResponses {
@@ -79,7 +78,7 @@ fn reason(event: &Value) -> String {
         .into_iter()
         .chain(own)
         .find(|e| e.is_object())
-        .map(|e| format!(": {}", prefix(&error_text(e.to_string().as_bytes()), MAX_ERROR)))
+        .map(|e| format!(": {}", told(e)))
         .unwrap_or_default()
 }
 

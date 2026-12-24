@@ -3,7 +3,7 @@
 use std::cell::Cell;
 
 use async_stream::try_stream;
-use dardo_http::{Http, HttpError, Request};
+use dardo_http::{Http, HttpError, Request, error_text};
 use dardo_kernel::redact::redact_provider_text;
 use dardo_kernel::{ModelError, StreamTiming};
 use dardo_text::text::prefix;
@@ -12,7 +12,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 /// So much of an error in the middle of a reply is shown.
-pub const MAX_ERROR: usize = 200;
+const MAX_ERROR: usize = 200;
 
 pub struct Endpoint {
     http: Http,
@@ -95,6 +95,12 @@ pub fn bearer(key: &str) -> String {
 /// before it is cut, so a key is never left half visible.
 pub fn shown(error: &str) -> String {
     prefix(&redact_provider_text(error), MAX_ERROR).to_owned()
+}
+
+/// The same of an error that comes as JSON: its message and its code, or all
+/// there is when it has none.
+pub fn told(error: &Value) -> String {
+    prefix(&error_text(error.to_string().as_bytes()), MAX_ERROR).to_owned()
 }
 
 /// Keeps a token count when `usage` has one. Some services tell it in parts.

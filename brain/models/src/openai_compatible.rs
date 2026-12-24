@@ -17,7 +17,7 @@ use serde::Serialize;
 use serde_json::{Map, Value, json};
 use url::Url;
 
-use crate::endpoint::{Endpoint, bearer, count, shown};
+use crate::endpoint::{Endpoint, bearer, count, shown, told};
 use crate::prompt::with_images;
 
 const OLLAMA_PORT: u16 = 11434;
@@ -139,13 +139,13 @@ impl OpenAiCompatible {
         }
     }
 
-    /// An error in the middle of the reply.
+    /// An error in the middle of the reply. Some have no words, only a number.
     fn refused(&self, error: &Value) -> ModelError {
-        let message = match error {
-            Value::String(text) => text,
-            _ => error["message"].as_str().unwrap_or_default(),
-        };
-        ModelError::other(format!("{} error: {}", self.vendor, shown(message)))
+        let message = error.as_str().or(error["message"].as_str());
+        let said = message
+            .filter(|said| !said.is_empty())
+            .map_or_else(|| told(error), shown);
+        ModelError::other(format!("{} error: {said}", self.vendor))
     }
 }
 
@@ -314,6 +314,11 @@ mod tests {
             (
                 json!("x ".repeat(200)),
                 &format!("lmstudio error: {}", "x ".repeat(100)),
+            ),
+            (json!({"code": 500}), r#"lmstudio error: {"code":500}"#),
+            (
+                json!({"message": "", "type": "overloaded", "code": 529}),
+                "lmstudio error: overloaded (529)",
             ),
         ] {
             let server = StubServer::start([events(&[json!({"error": error})])]);
