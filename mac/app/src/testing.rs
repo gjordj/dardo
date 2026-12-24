@@ -55,7 +55,9 @@ pub async fn is_waiting<T>(what: impl Future<Output = T>) -> bool {
 pub fn home(vars: &[(&str, &str)]) -> (TempDir, Env) {
     let home = tempfile::tempdir().unwrap();
     let place = ("HOME", home.path().to_str().unwrap());
-    let vars = [place].into_iter().chain(vars.iter().copied());
+    // They are looked for outside of it, too, and whoever runs the test may have them there.
+    let nowhere = [("FREEFALL_CLAUDE_BIN", "/nowhere"), ("FREEFALL_CODEX_BIN", "/nowhere")];
+    let vars = [place].into_iter().chain(nowhere).chain(vars.iter().copied());
     let env = vars.map(|(name, value)| (name.into(), value.into())).collect();
     (home, env)
 }

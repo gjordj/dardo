@@ -131,9 +131,7 @@ mod tests {
 
     /// The user, with these variables and nothing on their computer.
     fn brains(vars: &[(&str, &str)]) -> (TempDir, Brains) {
-        // A real one could be anywhere.
-        let nowhere = [("FREEFALL_CLAUDE_BIN", "/nowhere"), ("FREEFALL_CODEX_BIN", "/nowhere")];
-        let (home, env) = home(&[&nowhere, vars].concat());
+        let (home, env) = home(vars);
         (home, Brains::new(env, Rc::new(Installed)))
     }
 
