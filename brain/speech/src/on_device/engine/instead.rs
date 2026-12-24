@@ -34,7 +34,9 @@ const LOST: f32 = -1.0;
 /// An order about an app, and one that is one of a kind, has no more letters than this
 /// for each one of what it takes the place of: the longest had 1.7 (measured). There
 /// are hundreds, and whoever says "sí" waits for none of them.
-const LONGER: usize = 2;
+const LONGER: f32 = 2.0;
+/// Where the model is lost it may write even less: "abre VLC" came out as "WLF".
+const LONGER_WHEN_LOST: f32 = 2.5;
 
 /// A model begins an order with a capital letter or without one. Where one of the two is
 /// less likely than the other by more than this, it only takes time. After "vale," both
@@ -43,7 +45,7 @@ const CLEARLY: f32 = 2.0;
 
 /// So many tokens are read for all the orders together, and then the best one so
 /// far is taken: nearly every right one is found within thirty.
-const TOKENS: usize = 44;
+const TOKENS: usize = 48;
 
 /// A short text, or what comes in one after "vale,".
 struct Heard<'a> {
@@ -159,10 +161,16 @@ impl<'a> Heard<'a> {
         match orders.kind(order) {
             Kind::Alone => !self.has_alone && !self.has_their_word,
             Kind::Near(_) => !self.known.asked && !self.has_their_word,
-            Kind::Unique | Kind::App => orders.letters(order) <= LONGER * self.letters,
+            Kind::Unique | Kind::App => orders.letters(order) as f32 <= self.longest(),
             Kind::Begins | Kind::Unexpected => !self.has_alone && !self.has_verb,
             Kind::Yes(_) => self.known.asked && self.sure >= LOST && orders.is_taken_for(order, self.text),
         }
+    }
+
+    /// So many letters an order about an app may have.
+    fn longest(&self) -> f32 {
+        let longer = if self.sure < LOST { LONGER_WHEN_LOST } else { LONGER };
+        longer * self.letters as f32
     }
 
     /// The orders that somebody may have given, each with its first piece, in every way
@@ -695,14 +703,22 @@ mod tests {
     /// Whoever says "sí" did not say "abre WhatsApp".
     #[test]
     fn an_order_about_an_app_is_not_looked_for_in_much_less() {
-        let next = in_spanish(|after| match after {
-            [] => vec![(STAY, 20.0), (STAGE, 19.0)],
-            [STAGE] => vec![(SU, 20.0), (SUPER, 20.0)],
-            _ => vec![(END, 20.0)],
-        });
-        let heard = |order| with_orders([&[], &[order]], &[], 99, &next);
-        assert_eq!(heard("stage su").0, [STAGE, SU]);
-        assert_eq!(heard("stage super"), written(&[], 99, &next));
+        let next = |others: &'static [(usize, f32)]| {
+            in_spanish(move |after| match after {
+                [] => [&[(STAY, 20.0), (STAGE, 19.0)], others].concat(),
+                [STAGE] => vec![(SU, 20.0), (SUPER, 20.0), (SUPA, 20.0)],
+                [STAGE, SUPA] => vec![(BASE, 20.0)],
+                _ => vec![(END, 20.0)],
+            })
+        };
+        let heard = |order, others| with_orders([&[], &[order]], &[], 99, next(others));
+        let text = |others| written(&[], 99, next(others));
+        assert_eq!(heard("stage su", &[]).0, [STAGE, SU]);
+        assert_eq!(heard("stage super", &[]), text(&[]));
+        // The model is lost: it may be this or that.
+        let lost = &[(SU, 19.9), (SUPER, 19.9)];
+        assert_eq!(heard("stage super", lost).0, [STAGE, SUPER]);
+        assert_eq!(heard("stage supabase", lost), text(lost));
     }
 
     #[test]
