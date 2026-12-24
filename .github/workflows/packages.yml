@@ -1,11 +1,12 @@
 # The app for the Mac, built from exactly the commit it runs for, signed by
-# nobody: for the tag of a release, and by hand for any branch. It is signed, and
-# checked by Apple, on a Mac that has the keys. No key is here.
+# nobody: for each push to release/, before that commit goes to main, and by hand
+# for any branch. It is signed, and checked by Apple, on a Mac that has the keys.
+# No key is here.
 name: Packages
 
 on:
   push:
-    tags: ["v*"]
+    branches: ["release/**"]
   workflow_dispatch:
 
 permissions:
@@ -14,7 +15,9 @@ permissions:
 jobs:
   mac:
     name: Mac
-    runs-on: macos-26
+    # macOS 27, and with it the tools that Dardo was always built with. What an
+    # app looks like depends on them.
+    runs-on: xcode-27
     timeout-minutes: 90
     env:
       # The one of the tests.
@@ -29,7 +32,15 @@ jobs:
           rustup toolchain install "$RUST" --profile minimal --no-self-update
           rustup default "$RUST"
       - name: The app
-        run: mac/program/package/build.sh
+        run: PROFILE=quick mac/program/package/build.sh
+      - name: It starts
+        run: .github/starts.sh target/package/Dardo.app "$RUNNER_TEMP/it-starts.png"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: It-starts
+          path: ${{ runner.temp }}/it-starts.png
+          retention-days: 7
       - name: Its commit and its sum
         run: |
           cd target/package
