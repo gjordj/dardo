@@ -22,11 +22,25 @@ pub fn in_words(why: &str, tongue: Tongue) -> Cow<'_, str> {
     let Some(code) = NotDone::of(why) else {
         return spelled_out(why);
     };
+    if let Some(all) = how_many_tabs(why) {
+        return tongue
+            .pick(match all {
+                1 => ["there is only one tab".into(), "solo hay una pestaña".into()],
+                all => [format!("there are only {all} tabs"), format!("solo hay {all} pestañas")],
+            })
+            .into();
+    }
     let about = why.split_once(':').map_or("", |(_, about)| about.trim());
     if code == NotDone::BadCommand && !about.is_empty() {
         return about.into();
     }
     tongue.pick(said(code)).into()
+}
+
+/// Of a terminal that has no tab with the number that they said.
+pub fn how_many_tabs(why: &str) -> Option<usize> {
+    let has = why.strip_prefix(NotDone::NoTab.as_str())?.strip_suffix(" tabs")?;
+    has.rsplit(' ').next()?.parse().ok()
 }
 
 fn said(code: NotDone) -> [&'static str; 2] {

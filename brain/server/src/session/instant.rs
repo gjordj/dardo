@@ -6,7 +6,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use dardo_gate::{AskedFor, is_password, sends_with_return, takes_text};
-use dardo_instant::{self as phrases, Intent, Situation, did_not_run, pixel_at, recognize};
+use dardo_instant::{self as phrases, Intent, Situation, did_not_run, how_many_tabs, pixel_at, recognize};
 use dardo_kernel::Platform;
 use dardo_lines::called::fit;
 use dardo_lines::{Element, Tab, quote};
@@ -244,8 +244,11 @@ impl Instant {
             How::Failed(why) => Some(match NotDone::of(why) {
                 // "Abre internet": nobody has an app or a folder of that name.
                 Some(NotDone::OpenNotFound) if !lists_names(why) => unknown(why, None),
-                // With the names of those that are there, to find the one they mean.
-                Some(NotDone::OpenNotFound | NotDone::NoTab) => unknown(why, Some(self.did(line))),
+                // With the names of those that are there, to find the one they mean. A
+                // number can mean no other.
+                Some(NotDone::OpenNotFound | NotDone::NoTab) if how_many_tabs(why).is_none() => {
+                    unknown(why, Some(self.did(line)))
+                }
                 // Somebody has to look at what is there now.
                 Some(NotDone::NotClosed | NotDone::AsksFirst) => unknown(why, Some(self.did(line))),
                 Some(NotDone::Compacting) => waits(Unread::Compacting, tongue),
@@ -634,6 +637,19 @@ mod tests {
             let asked = [at_once.turns(), planner.turns()];
             assert_eq!(asked, if is_kept_running { [1, 0] } else { [0, 1] });
         }
+    }
+
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn a_number_that_no_tab_has_is_told_without_a_model() {
+        let (world, planner) = World::planning(json!({"mode": "drive"}), [""; 0]);
+        world.app.fails.borrow_mut().push_back("no_tab: Terminal has 3 tabs");
+        say(&world, "Cuatro").await;
+        assert_eq!(world.app.lines(), ["tab 4"]);
+        assert_eq!(
+            world.app.values("error", "message"),
+            ["“Cuatro” did not run: there are only 3 tabs"]
+        );
+        assert_eq!(planner.turns(), 0);
     }
 
     #[tokio::test(flavor = "local", start_paused = true)]

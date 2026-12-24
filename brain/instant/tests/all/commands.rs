@@ -477,6 +477,8 @@ fn says_why_nothing_happened() {
     for (why, words) in [
         ("open_not_found", "no app or folder by that name"),
         ("no_tab: Mail: \"The divorce\"", "no tab or window by that name"),
+        ("no_tab: Terminal has 3 tabs", "there are only 3 tabs"),
+        ("no_tab: Terminal has 1 tabs", "there is only one tab"),
         ("off_target_app: Notes", "this session only acts in its target app"),
         ("stale_target", "the screen changed; try again"),
         ("no_echo: Return was not pressed", "the terminal does not show the text"),
@@ -499,6 +501,8 @@ fn says_why_nothing_happened() {
         told,
         "«Abre Foo» no ha funcionado: no hay ninguna app ni carpeta con ese nombre"
     );
+    let told = did_not_run("Cuatro", "no_tab: Terminal has 3 tabs", Tongue::Spanish);
+    assert_eq!(told, "«Cuatro» no ha funcionado: solo hay 3 pestañas");
     let long = did_not_run(&"x".repeat(90), &"y".repeat(400), Tongue::English);
     assert_eq!(long.chars().count(), 300);
     assert!(long.starts_with(&format!("“{}” did", "x".repeat(80))));
