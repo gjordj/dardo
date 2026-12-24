@@ -19,6 +19,8 @@ pub struct Answers {
     pub needs_marks: bool,
     /// There is no space between its words, or not everybody writes the same ones.
     pub runs_on: bool,
+    /// Its yes is [`JA`], which is in none of the cells.
+    pub says_ja: bool,
     /// What is done ends, whatever it is.
     pub stop: &'static str,
     /// The same, and it is for a question that an app has open as well.
@@ -46,9 +48,8 @@ pub struct Answers {
     pub pays: &'static str,
 }
 
-/// "Yes" in German and in Dutch, and a laugh in Spanish: "ja, ja, ja". So it is a yes only
-/// where nobody speaks Spanish. Beside another word of a yes it does no harm, and those two
-/// have it among their fillers.
+/// "Yes" in German and in Dutch, and a laugh in Spanish: "ja, ja, ja". Alone it is a yes only
+/// where nobody speaks Spanish. Beside another word of an answer it does no harm.
 pub const JA: &str = "ja";
 
 pub static ANSWERS: [Answers; 12] = [
@@ -56,6 +57,7 @@ pub static ANSWERS: [Answers; 12] = [
         language: "fr",
         needs_marks: false,
         runs_on: false,
+        says_ja: false,
         stop: "arrête|arrêtez|arrêter|arrête-toi|arrête ça|arrête tout|arrêtez tout|on arrête|stoppe|ça suffit|\
                assez|laisse tomber|laissez tomber",
         cancel: "annule|annuler|annulez|annule ça|annule tout",
@@ -81,6 +83,7 @@ pub static ANSWERS: [Answers; 12] = [
         language: "de",
         needs_marks: false,
         runs_on: false,
+        says_ja: true,
         stop: "stopp|halt|halt an|anhalten|aufhören|hör auf|hör auf damit|schluss|schluss jetzt|schluss damit|genug|\
                es reicht|das reicht|vergiss es",
         cancel: "abbrechen|brich ab|brich das ab|abbruch",
@@ -88,7 +91,7 @@ pub static ANSWERS: [Answers; 12] = [
                schalt das mikrofon aus|schalte das mikrofon aus|schalt das mikro aus|schalte das mikro aus|\
                mach das mikrofon aus|mach das mikro aus|hör nicht zu|hör mir nicht zu|hör nicht mehr zu|\
                nicht zuhören|nicht mehr zuhören|hör auf zuzuhören|hör auf mir zuzuhören",
-        // Without another word [`JA`] is not enough. "Na ja" and "gleich" are no yes at all.
+        // "Na ja" and "ja, gleich" are none.
         yes: "ja bitte|ja danke|ja gut|ja doch|aber ja|jawohl|jep|klar|na klar|aber klar|klar doch|alles klar|sicher|\
               aber sicher|natürlich|aber natürlich|selbstverständlich|gern|gerne|sehr gern|sehr gerne|in ordnung|\
               einverstanden|genau|richtig|stimmt|korrekt|auf jeden fall|unbedingt|mach das|mach es|mach's|mach mal|\
@@ -103,7 +106,7 @@ pub static ANSWERS: [Answers; 12] = [
                  sehr schön|klasse|wunderbar|cool|gut gemacht|kein problem",
         please: "bitte|bitte schön|bitteschön|bitte sehr",
         before: "also|äh|ähm|hm|und|dann|nun",
-        fillers: "ja|jetzt|sofort|das|du kannst|du darfst",
+        fillers: "jetzt|sofort|das|du kannst|du darfst",
         // "Zahl" and "Zahlen" are numbers.
         pays: "bezahl|bezahle|bezahlen|zahle|bezahl es|bezahl das|bezahle es|bezahle das|zahl es|zahl das|kauf es|\
                kauf das|kaufe es|kaufe das|bestell es|bestell das|mach die zahlung|bestätige die zahlung|\
@@ -113,6 +116,7 @@ pub static ANSWERS: [Answers; 12] = [
         language: "it",
         needs_marks: false,
         runs_on: false,
+        says_ja: false,
         stop: "ferma|fermati|fermo|fermalo|ferma tutto|smettila|smetti|basta|basta così|lascia perdere|lascia stare|\
                non importa",
         cancel: "annulla|annullare|annulla tutto|annullalo",
@@ -140,6 +144,7 @@ pub static ANSWERS: [Answers; 12] = [
         language: "pt",
         needs_marks: false,
         runs_on: false,
+        says_ja: false,
         stop: "para|pare|parar|para com isso|pare com isso|basta|chega|já chega|deixa pra lá|deixa para lá|\
                deixa estar|esquece|esqueça",
         cancel: "cancela|cancelar|cancele|cancela isso|cancele isso|cancela tudo",
@@ -168,12 +173,12 @@ pub static ANSWERS: [Answers; 12] = [
         language: "nl",
         needs_marks: false,
         runs_on: false,
+        says_ja: true,
         stop: "stop maar|stop ermee|stop daarmee|stoppen|hou op|houd op|hou daarmee op|ophouden|genoeg|halt|laat maar|\
                laat maar zitten|vergeet het|vergeet het maar",
         cancel: "annuleer|annuleren|annuleer dat|annuleer het",
         mute: "demp de microfoon|microfoon uit|microfoon uitzetten|zet de microfoon uit|zet je microfoon uit|\
                stop met luisteren|niet luisteren|niet meer luisteren|luister niet|luister niet meer",
-        // Without another word [`JA`] is not enough.
         yes: "ja graag|ja alsjeblieft|ja alstublieft|ja bedankt|ja dank je|ja hoor|ja goed|jawel|jazeker|jep|zeker|\
               zeker weten|natuurlijk|tuurlijk|oké|akkoord|is goed|dat is goed|graag|heel graag|doe maar|doe het|\
               doe dat|doe het maar|doe dat maar|ga je gang|klopt|dat klopt|precies|inderdaad|juist|correct|dat mag|\
@@ -188,7 +193,7 @@ pub static ANSWERS: [Answers; 12] = [
         please: "alsjeblieft|alstublieft",
         before: "nou|en|dus|dan",
         // "Is goed zo" can be "leave it so".
-        fillers: "ja|nu|dat|het|meteen|je mag",
+        fillers: "nu|dat|het|meteen|je mag",
         pays: "betaal|betaal het|betaal dat|betaal maar|betalen|koop het|koop dat|koop maar|bevestig de betaling|\
                bevestig de aankoop|plaats de bestelling",
     },
@@ -196,6 +201,7 @@ pub static ANSWERS: [Answers; 12] = [
         language: "pl",
         needs_marks: false,
         runs_on: false,
+        says_ja: false,
         stop: "stój|zatrzymaj|zatrzymaj się|zatrzymaj to|przestań|dość|dosyć|wystarczy|starczy|nieważne|daj spokój",
         cancel: "anuluj|anuluj to|anulować",
         mute: "wycisz się|wycisz mikrofon|wyłącz mikrofon|przestań słuchać|przestań mnie słuchać|nie słuchaj|\
@@ -219,6 +225,7 @@ pub static ANSWERS: [Answers; 12] = [
         language: "el",
         needs_marks: false,
         runs_on: false,
+        says_ja: false,
         stop: "σταμάτα|σταμάτα το|σταμάτησε|σταματήστε|στοπ|φτάνει|αρκετά|άστο|άσ' το|άσε το|ξέχνα το|ξέχασέ το|\
                δεν πειράζει",
         cancel: "ακύρωση|ακύρωσε|ακύρωσέ το|άκυρο",
@@ -242,6 +249,7 @@ pub static ANSWERS: [Answers; 12] = [
         language: "ar",
         needs_marks: false,
         runs_on: false,
+        says_ja: false,
         stop: "توقف|توقفي|وقف|قف|أوقف|أوقف ذلك|كفى|يكفي|ستوب|انس الأمر|لا يهم",
         cancel: "إلغاء|ألغ|ألغي|ألغه|ألغ ذلك",
         mute: "اكتم الميكروفون|أغلق الميكروفون|أطفئ الميكروفون|أوقف الميكروفون|توقف عن الاستماع|لا تستمع|لا تستمع إلي",
@@ -260,6 +268,7 @@ pub static ANSWERS: [Answers; 12] = [
         language: "ja",
         needs_marks: true,
         runs_on: true,
+        says_ja: false,
         stop: "止めて|止めてください|とめて|とめてください|やめて|やめてください|もうやめて|止めろ|やめろ|止まって|\
                止まれ|とまれ|ストップ|停止|停止して|停止してください|中止|中止して|中止してください|もういい|\
                もういいです|何でもない|なんでもない",
@@ -288,6 +297,7 @@ pub static ANSWERS: [Answers; 12] = [
         language: "ko",
         needs_marks: false,
         runs_on: true,
+        says_ja: false,
         stop: "멈춰|멈춰 줘|멈춰요|멈춰 주세요|멈추세요|그만|이제 그만|그만해|그만해 줘|그만해 주세요|그만하세요|그만둬|\
                정지|중지|중지해|중지해 줘|중단|중단해|중단해 줘|스톱|스탑",
         cancel: "취소|취소해|취소해 줘|취소해 주세요|취소하세요",
@@ -313,6 +323,7 @@ pub static ANSWERS: [Answers; 12] = [
         language: "zh",
         needs_marks: false,
         runs_on: true,
+        says_ja: false,
         stop: "停|停止|停下|停下来|停下來|停一下|快停|请停止|請停止|别动|別動|住手|够了|夠了|算了|算了吧",
         cancel: "取消|取消吧|请取消|請取消",
         mute: "关闭麦克风|關閉麥克風|关掉麦克风|關掉麥克風|把麦克风关掉|把麥克風關掉|关麦|關麥|麦克风静音|麥克風靜音|\
@@ -328,7 +339,7 @@ pub static ANSWERS: [Answers; 12] = [
         thanks: "谢谢|謝謝|谢谢你|謝謝你|谢谢您|謝謝您|多谢|多謝|感谢|感謝|太好了|很好|非常好|不错|不錯|太棒了|完美|\
                  没问题|沒問題|没事|沒事|嗯|嗯嗯",
         please: "请|請|拜托|拜託|麻烦你|麻煩你",
-        before: "嗯|啊|哦|那|那就|呃",
+        before: "嗯|啊|哦|那|呃",
         // "就这样" can be "that is all".
         fillers: "现在|現在|马上|馬上|这个|這個|那个|那個|就这样|就這樣",
         pays: "付款|付款吧|付钱|付錢|付钱吧|付錢吧|支付|支付吧|购买|購買|买吧|買吧|确认付款|確認付款|确认支付|\
@@ -338,6 +349,7 @@ pub static ANSWERS: [Answers; 12] = [
         language: "vi",
         needs_marks: true,
         runs_on: false,
+        says_ja: false,
         stop: "dừng|dừng lại|dừng lại đi|dừng ngay|ngừng|ngừng lại|ngừng lại đi|thôi|thôi đi|đủ rồi|bỏ đi",
         cancel: "hủy|huỷ|hủy bỏ|huỷ bỏ|hủy đi|huỷ đi",
         mute: "tắt mic|tắt mic đi|tắt micro|tắt micro đi|tắt micrô|tắt micrô đi|đừng nghe|đừng nghe nữa|\
