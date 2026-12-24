@@ -7,7 +7,7 @@ use dardo_system::{Display, Point, Rect};
 use objc2::rc::Retained;
 use objc2_quartz_core::CALayer;
 
-use super::canvas::{Canvas, cover};
+use super::canvas::Canvas;
 use super::drawn::Drawn;
 use super::parts::close;
 use crate::board::Mark;
@@ -47,11 +47,8 @@ struct Close {
 
 impl Drawings {
     pub fn new(canvas: Canvas, display: Display) -> Drawings {
-        let layer = canvas.group();
-        cover(&layer, display.area);
-        layer.setGeometryFlipped(true);
         Drawings {
-            layer,
+            layer: canvas.over(display.area),
             canvas,
             display,
             marks: Vec::new(),

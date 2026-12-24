@@ -7,7 +7,7 @@ use objc2::rc::Retained;
 use objc2_quartz_core::CALayer;
 
 use super::beam::beam;
-use super::canvas::{Canvas, cover, cut};
+use super::canvas::{Canvas, cut};
 use super::outline::Outline;
 use crate::life::earliest;
 use crate::scene::{Ring, Scene};
@@ -23,11 +23,8 @@ pub(crate) struct Rings {
 
 impl Rings {
     pub fn new(canvas: Canvas, display: Display) -> Rings {
-        let layer = canvas.group();
-        cover(&layer, display.area);
-        layer.setGeometryFlipped(true);
         Rings {
-            layer,
+            layer: canvas.over(display.area),
             canvas,
             display,
             shown: Vec::new(),

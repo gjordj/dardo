@@ -6,7 +6,7 @@ use dardo_system::{Point, Rect};
 use objc2::rc::Retained;
 use objc2_quartz_core::{CAGradientLayer, CALayer};
 
-use super::canvas::{Canvas, cover};
+use super::canvas::Canvas;
 use super::capsule::Capsule;
 use super::figure::Figure;
 use super::glass::Pane;
@@ -45,9 +45,7 @@ pub(crate) struct Companion {
 
 impl Companion {
     pub fn new(canvas: Canvas, display: Rect) -> Companion {
-        let layer = canvas.group();
-        cover(&layer, display);
-        layer.setGeometryFlipped(true);
+        let layer = canvas.over(display);
         let ribbon = Ribbon::new(canvas);
         let [ripple, burst] = [RIPPLE, BURST].map(|wide| pulse(canvas, wide));
         let capsule = Capsule::new(canvas);

@@ -21,7 +21,7 @@ use crate::list::{Kind, List, Part, Step};
 use crate::motion::Motion;
 use crate::notice::Stops;
 use crate::overlay::{Card, Checklist};
-use crate::paint::{self, Canvas, Companion, Drawings, ICON, Rings, at_once, cover, picture, point, rect};
+use crate::paint::{self, Canvas, Companion, Drawings, ICON, Rings, at_once, picture, point, rect};
 use crate::scene::Scene;
 use crate::shape::Shape;
 use crate::taken::Taken;
@@ -291,9 +291,7 @@ impl Shot {
         layer.setFrame(self.on_desk(area));
         let around = card.plate.around(canvas);
         around.layer.setPosition(point(Point::new(area.x, area.y)));
-        let on = canvas.group();
-        cover(&on, self.area);
-        on.setGeometryFlipped(true);
+        let on = canvas.over(self.area);
         on.addSublayer(&around.layer);
         for layer in [&on, &layer] {
             layer.setOpacity(life.opacity(now) as f32);

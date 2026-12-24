@@ -9,7 +9,7 @@ use objc2_app_kit::NSBitmapImageRep;
 use objc2_foundation::NSData;
 use objc2_quartz_core::{CALayer, kCAFilterTrilinear};
 
-use super::canvas::{Canvas, colour, cover};
+use super::canvas::{Canvas, colour};
 use super::glass::Around;
 use super::place::rect;
 use crate::geometry::Size;
@@ -47,9 +47,7 @@ pub(crate) fn copied(canvas: Canvas, file: &[u8], display: Rect, taken: &[Rect])
     framed.setFrame(rect(area));
     framed.addSublayer(&around.layer);
     framed.addSublayer(&picture);
-    let layer = canvas.group();
-    cover(&layer, display);
-    layer.setGeometryFlipped(true);
+    let layer = canvas.over(display);
     layer.addSublayer(&framed);
     Some(layer)
 }

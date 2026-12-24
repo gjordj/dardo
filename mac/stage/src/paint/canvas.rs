@@ -78,6 +78,15 @@ impl Canvas {
         layer
     }
 
+    /// The same for what says its places as on that display.
+    pub fn over(self, display: Rect) -> Retained<CALayer> {
+        let layer = self.group();
+        cover(&layer, display);
+        // A layer counts from its bottom.
+        layer.setGeometryFlipped(true);
+        layer
+    }
+
     pub fn fill(self, path: &CGPath, ink: Colour) -> Retained<CAShapeLayer> {
         let layer = CAShapeLayer::layer();
         layer.setContentsScale(self.scale);
