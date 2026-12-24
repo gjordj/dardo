@@ -40,7 +40,7 @@ impl ControlTwice {
             // A hand on its way to the keyboard bumps the mouse.
             Touch::Motion(_) => None,
             Touch::Modifiers(down) => self.modifiers(down & !CAPS_LOCK, at),
-            Touch::Escape | Touch::Key | Touch::Mouse => self.lost(),
+            Touch::Escape | Touch::Key | Touch::Ours | Touch::Mouse => self.lost(),
         }
     }
 
@@ -100,8 +100,8 @@ impl Together {
             Touch::Motion(_) => &[],
             Touch::Modifiers(down) => self.modifiers(down & !CAPS_LOCK),
             // Without a modifier it has nothing to do with them.
-            Touch::Escape | Touch::Key | Touch::Mouse if self.down == 0 => &[],
-            Touch::Escape | Touch::Key | Touch::Mouse => self.lost(),
+            Touch::Escape | Touch::Key | Touch::Ours | Touch::Mouse if self.down == 0 => &[],
+            Touch::Escape | Touch::Key | Touch::Ours | Touch::Mouse => self.lost(),
         }
     }
 
@@ -206,7 +206,7 @@ mod tests {
 
     #[test]
     fn with_anything_else_it_is_a_shortcut() {
-        for other in [Touch::Key, Touch::Mouse, Touch::Escape] {
+        for other in [Touch::Key, Touch::Ours, Touch::Mouse, Touch::Escape] {
             assert_eq!(told(&[DOWN, other, UP, DOWN, UP]), [], "{other:?}");
             assert_eq!(told(&[DOWN, UP, other, DOWN, UP]), [], "{other:?}");
             let lost = [Twice::Down, Twice::Lost];
@@ -289,7 +289,7 @@ mod tests {
 
     #[test]
     fn whoever_uses_a_shortcut_that_begins_like_them_notices_nothing() {
-        for other in [Touch::Key, Touch::Mouse, Touch::Escape] {
+        for other in [Touch::Key, Touch::Ours, Touch::Mouse, Touch::Escape] {
             let other = Other(other);
             for all in [
                 &[Held(COMMAND), Held(TWO), Held(ALL), other, Held(ALL), Held(0)][..],

@@ -8,7 +8,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use dardo_eyes::{Seen, Sight};
-use dardo_hands::{Hands, Takeover, Tolerance};
+use dardo_hands::{Hands, Stroke, Takeover, Tolerance};
 use dardo_kernel::Config;
 use dardo_kernel::config::{Env, Words};
 use dardo_kernel::connection::Connection;
@@ -157,6 +157,10 @@ pub trait Guard {
     /// The modifiers alone that they talk with, as an event says that they are
     /// down. `None`: they talk with other keys.
     fn talk_with(&self, modifiers: Option<u64>);
+
+    /// What they press for Dardo itself, as to mute it: nobody takes over with
+    /// that.
+    fn leave(&self, ours: Vec<Stroke>);
 }
 
 pub trait Sound {

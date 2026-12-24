@@ -39,7 +39,7 @@ mod workspace;
 
 pub use brake::Brake;
 pub use find::unchanged;
-pub use layout::{Following, Layout};
+pub use layout::{Following, Layout, Stroke};
 pub use open_now::names_open_now;
 pub use order::{Action, Done, Order, Refusal, Scope, Target, Use};
 pub use places::{Place, installed_apps};

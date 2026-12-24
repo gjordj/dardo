@@ -9,6 +9,8 @@ pub enum Touch {
     Escape,
     /// Any other key.
     Key,
+    /// One that they set for Dardo itself, with its modifiers.
+    Ours,
     /// The modifier keys that are down now.
     Modifiers(u64),
     /// A click, a drag or the wheel.
@@ -55,7 +57,6 @@ const TWICE: f64 = 1.0;
 #[derive(Default)]
 pub struct Arbiter {
     escaped: Option<f64>,
-    modifiers: u64,
     /// The last moves and when they were.
     moves: Vec<(f64, Point)>,
 }
@@ -72,10 +73,9 @@ impl Arbiter {
                 self.escaped = Some(at);
                 true
             }
-            // Only one that goes down. To let go ends what was before, such as
-            // talking, and keyboard remappers repeat the keys that are down
-            // when another app comes to the front.
-            Touch::Modifiers(down) => down & !std::mem::replace(&mut self.modifiers, down) != 0,
+            // Who mutes it or talks to it goes on wanting what it does. A
+            // modifier alone changes nothing anywhere: what comes with it may.
+            Touch::Ours | Touch::Modifiers(_) => false,
             Touch::Key | Touch::Mouse => true,
             Touch::Motion(to) => busy && self.is_deliberate(to, at, tolerance),
         };
@@ -133,39 +133,27 @@ mod tests {
         assert_eq!(busy(arbiter, Touch::Escape, 4.0), Verdict::StopAll);
     }
 
+    /// Control twice mutes it, and held it is there to talk. The words are
+    /// there at once, so the agent is at work when they let go.
     #[test]
-    fn modifiers_count_when_they_go_down() {
+    fn who_mutes_it_or_talks_to_it_takes_nothing_over() {
         let arbiter = &mut Arbiter::default();
-        assert_eq!(busy(arbiter, Touch::Modifiers(0), 1.0), Verdict::Nothing);
-        for down in [SHIFT, SHIFT | CMD] {
-            assert_eq!(busy(arbiter, Touch::Modifiers(down), 2.0), Verdict::Interrupt);
+        for touch in [
+            Touch::Modifiers(SHIFT),
+            Touch::Modifiers(SHIFT | CMD),
+            Touch::Ours,
+            Touch::Modifiers(0),
+        ] {
+            assert_eq!(busy(arbiter, touch, 1.0), Verdict::Nothing, "{touch:?}");
+        }
+        for touch in [Touch::Key, Touch::Mouse] {
+            busy(arbiter, Touch::Modifiers(CMD), 2.0);
             assert_eq!(
-                busy(arbiter, Touch::Modifiers(down), 3.0),
-                Verdict::Nothing,
-                "told once more"
+                busy(arbiter, touch, 2.1),
+                Verdict::Interrupt,
+                "what comes with one counts"
             );
         }
-        for down in [SHIFT, 0] {
-            assert_eq!(busy(arbiter, Touch::Modifiers(down), 4.0), Verdict::Nothing, "let go");
-        }
-        assert_eq!(busy(arbiter, Touch::Modifiers(SHIFT), 5.0), Verdict::Interrupt, "again");
-        assert_eq!(idle(arbiter, Touch::Modifiers(CMD), 6.0), Verdict::Nothing);
-        assert_eq!(
-            busy(arbiter, Touch::Modifiers(CMD), 7.0),
-            Verdict::Nothing,
-            "held since before"
-        );
-    }
-
-    /// They talk with Control and Space held and let go of Space first. The
-    /// words are there at once, so the agent is at work when Control goes up.
-    #[test]
-    fn letting_go_of_the_keys_to_talk_is_no_takeover() {
-        const CONTROL: u64 = 0x4_0000;
-        let arbiter = &mut Arbiter::default();
-        assert_eq!(idle(arbiter, Touch::Modifiers(CONTROL), 1.0), Verdict::Nothing);
-        assert_eq!(idle(arbiter, Touch::Key, 1.1), Verdict::Nothing);
-        assert_eq!(busy(arbiter, Touch::Modifiers(0), 3.0), Verdict::Nothing);
     }
 
     /// So many moves in so many seconds, over so many points to the right.

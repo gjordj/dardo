@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use dardo_eyes::{Seen, Sight};
 use dardo_hands::testing::{FakePoster, FakeWorkspace};
-use dardo_hands::{Hands, Runner, Takeover, Tolerance, names_open_now};
+use dardo_hands::{Hands, Runner, Stroke, Takeover, Tolerance, names_open_now};
 use dardo_kernel::Config;
 use dardo_kernel::config::{Env, Words};
 use dardo_kernel::connection::{Connection, Message};
@@ -102,6 +102,7 @@ pub struct FakeGuard {
     pub busy: Cell<bool>,
     pub tolerance: Cell<Tolerance>,
     pub talks_with: Cell<Option<u64>>,
+    pub leaves: RefCell<Vec<Stroke>>,
 }
 
 impl Guard for FakeGuard {
@@ -115,6 +116,10 @@ impl Guard for FakeGuard {
 
     fn talk_with(&self, modifiers: Option<u64>) {
         self.talks_with.set(modifiers);
+    }
+
+    fn leave(&self, ours: Vec<Stroke>) {
+        self.leaves.replace(ours);
     }
 }
 

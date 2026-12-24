@@ -1878,6 +1878,23 @@ async fn modifiers_alone_mute_and_unmute_when_they_are_the_keys_to_talk() {
     assert_eq!(heard(), None);
 }
 
+/// To stop it with a key is to take over, and nobody waits for the app then.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn the_keys_that_mute_it_or_open_the_box_stop_nothing() {
+    let world = World::hearing().await;
+    let keys = |text: &str| text.parse::<Shortcut>().unwrap();
+    let [open, talk] = ["shift+cmd+space", "option+m"].map(|text| keys(text).stroke().unwrap());
+    let left = || world.mac.guard().leaves.borrow().clone();
+    assert_eq!(left(), [open]);
+    let (mutes, stops) = (keys("option+m"), keys("option+cmd+k"));
+    let change = move |settings: &mut Settings| (settings.talk, settings.stop) = (Some(mutes), Some(stops));
+    world.change(change).await;
+    assert_eq!(left(), [talk, open]);
+    let none = |settings: &mut Settings| (settings.talk, settings.open) = (None, None);
+    world.change(none).await;
+    assert_eq!(left(), []);
+}
+
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn keys_that_are_held_are_no_tap() {
     let world = World::hearing().await;

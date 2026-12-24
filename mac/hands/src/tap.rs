@@ -21,6 +21,7 @@ use objc2_core_graphics::{
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
 use crate::brake::Brake;
+use crate::layout::Stroke;
 use crate::takeover::{Arbiter, Tolerance, Touch, Verdict};
 use crate::twice::{ControlTwice, Together, Twice};
 
@@ -45,13 +46,14 @@ const HEARD: [CGEventType; 10] = [
     CGEventType::MouseMoved,
 ];
 
-/// Which modifiers are down, and nothing about which side of the keyboard.
-const MODIFIERS: u64 = CGEventFlags::MaskAlphaShift.0
-    | CGEventFlags::MaskShift.0
+/// The modifiers of a shortcut, and nothing about which side of the keyboard.
+const OF_SHORTCUTS: u64 = CGEventFlags::MaskShift.0
     | CGEventFlags::MaskControl.0
     | CGEventFlags::MaskAlternate.0
-    | CGEventFlags::MaskCommand.0
-    | CGEventFlags::MaskSecondaryFn.0;
+    | CGEventFlags::MaskCommand.0;
+
+/// All of them.
+const MODIFIERS: u64 = OF_SHORTCUTS | CGEventFlags::MaskAlphaShift.0 | CGEventFlags::MaskSecondaryFn.0;
 
 /// What the session hears of it. The hands have stopped by then.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -79,6 +81,17 @@ struct Heeded {
     tolerance: Mutex<Tolerance>,
     /// The modifiers alone that they talk with. 0: they talk with other keys.
     talk: AtomicU64,
+    /// What they press for this program itself.
+    ours: Mutex<Vec<Stroke>>,
+}
+
+impl Heeded {
+    fn is_ours(&self, key: &CGEvent) -> bool {
+        let code = CGEvent::integer_value_field(Some(key), CGEventField::KeyboardEventKeycode);
+        let flags = CGEvent::flags(Some(key)).0 & OF_SHORTCUTS;
+        let ours = self.ours.lock().unwrap_or_else(PoisonError::into_inner);
+        ours.iter().any(|one| i64::from(one.code) == code && one.flags == flags)
+    }
 }
 
 struct RunLoop(CFRetained<CFRunLoop>);
@@ -129,6 +142,11 @@ impl Tap {
     /// when they come alone.
     pub fn talk_with(&self, modifiers: Option<u64>) {
         self.heeded.talk.store(modifiers.unwrap_or_default(), Ordering::Relaxed);
+    }
+
+    /// `ours`: what they press for this program itself. It takes nothing over.
+    pub fn leave(&self, ours: Vec<Stroke>) {
+        *self.heeded.ours.lock().unwrap_or_else(PoisonError::into_inner) = ours;
     }
 }
 
@@ -233,7 +251,11 @@ impl Ears {
             }
             return;
         }
-        let Some(touch) = touch(kind, event) else { return };
+        let touch = match touch(kind, event) {
+            None => return,
+            Some(Touch::Key) if self.heeded.is_ours(event) => Touch::Ours,
+            Some(touch) => touch,
+        };
         let at = self.since.elapsed().as_secs_f64();
         let busy = self.heeded.busy.load(Ordering::Relaxed);
         let tolerance = *self.heeded.tolerance.lock().unwrap_or_else(PoisonError::into_inner);
@@ -399,6 +421,41 @@ mod tests {
         }
         assert_eq!(takeovers.try_recv(), Ok(Takeover::Control(Twice::Down)));
         assert!(ticket.holds());
+    }
+
+    /// With their own keys for it, as with Control twice.
+    #[test]
+    fn whoever_mutes_it_while_it_works_stops_nothing() {
+        const M: u16 = 46;
+        let (told, mut takeovers) = unbounded_channel();
+        let brake = Brake::default();
+        let ears = Ears::new(Arc::default(), brake.clone(), told);
+        ears.heeded.busy.store(true, Ordering::Relaxed);
+        let option = CGEventFlags::MaskAlternate;
+        let press = |code: u16, flags: u64| {
+            let pressed = key(code);
+            CGEvent::set_flags(Some(&pressed), CGEventFlags(flags));
+            ears.hear(CGEventType::KeyDown, &pressed);
+        };
+        let ticket = brake.ticket();
+        *ears.heeded.ours.lock().unwrap() = vec![Stroke {
+            code: M,
+            flags: option.0,
+        }];
+        let modifier = key(58);
+        for flags in [option, CGEventFlags(0)] {
+            CGEvent::set_flags(Some(&modifier), flags);
+            ears.hear(CGEventType::FlagsChanged, &modifier);
+        }
+        // As a keyboard sends it: the left one, with Caps Lock on.
+        press(M, option.0 | CGEventFlags::MaskAlphaShift.0 | 0x120);
+        assert!(ticket.holds() && takeovers.try_recv().is_err());
+        for (code, flags) in [(M, 0), (M, option.0 | CGEventFlags::MaskShift.0), (M + 1, option.0)] {
+            let ticket = brake.ticket();
+            press(code, flags);
+            assert!(!ticket.holds(), "{code} with {flags:x} is for the app in front");
+            assert_eq!(takeovers.try_recv(), Ok(Takeover::Interrupt));
+        }
     }
 
     #[test]

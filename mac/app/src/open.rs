@@ -99,12 +99,14 @@ impl Open {
         can
     }
 
-    /// How much of touching the mouse stops the agent, and which keys to talk
-    /// macOS does not tell the windows of.
+    /// How much of touching the mouse stops the agent, which keys do not, and
+    /// which keys to talk macOS does not tell the windows of.
     pub fn heed(&self, settings: &Settings) {
         if let Some(guard) = &self.guard {
             guard.tolerate(settings.tolerance);
             guard.talk_with(settings.talk.as_ref().and_then(Shortcut::alone));
+            let ours = [&settings.talk, &settings.open].into_iter().flatten();
+            guard.leave(ours.filter_map(Shortcut::stroke).collect());
         }
     }
 

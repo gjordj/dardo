@@ -10,7 +10,7 @@ use std::thread::{self, JoinHandle};
 use dardo_app::{Guard, Running};
 use dardo_eyes::{Eyes, Options, Seen, Sight};
 use dardo_hands::{
-    Hands, Itself, Layout, MacWorkspace, Quartz, Runner, Takeover, Tap, Tell, Tolerance, names_open_now,
+    Hands, Itself, Layout, MacWorkspace, Quartz, Runner, Stroke, Takeover, Tap, Tell, Tolerance, names_open_now,
 };
 use dardo_kernel::config::Words;
 use dardo_lines::itself::Part;
@@ -210,6 +210,10 @@ impl Guard for Listening {
 
     fn talk_with(&self, modifiers: Option<u64>) {
         self.0.talk_with(modifiers);
+    }
+
+    fn leave(&self, ours: Vec<Stroke>) {
+        self.0.leave(ours);
     }
 }
 

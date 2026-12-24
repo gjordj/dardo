@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use std::fmt;
 use std::str::FromStr;
 
-use dardo_hands::keys;
+use dardo_hands::{Stroke, keys};
 use dardo_lines::keys::key;
 use dardo_stage::keys::{Cap, Keys};
 use serde::{Deserialize, Serialize};
@@ -135,8 +135,17 @@ impl Shortcut {
 
     /// What an event says while the modifiers are down, when they come alone.
     pub fn alone(&self) -> Option<u64> {
-        let modifiers = self.modifiers.iter().map(|m| m.names().0);
-        self.code.is_none().then(|| keys::flags_of(modifiers))
+        self.code.is_none().then(|| self.flags())
+    }
+
+    /// The same when a key comes with them.
+    pub fn stroke(&self) -> Option<Stroke> {
+        let flags = self.flags();
+        self.code.map(|code| Stroke { code, flags })
+    }
+
+    fn flags(&self) -> u64 {
+        keys::flags_of(self.modifiers.iter().map(|modifier| modifier.names().0))
     }
 
     /// Why the user cannot have it. `others`: what they already use in
@@ -357,17 +366,18 @@ mod tests {
 
     #[test]
     fn two_modifiers_are_keys_like_others_and_one_is_not() {
-        for (text, alone) in [
-            ("option+shift+cmd", Some(0x1A_0000)),
-            ("control+option", Some(0xC_0000)),
-            ("option+cmd+k", None),
+        let k = Stroke {
+            code: 40,
+            flags: 0x18_0000,
+        };
+        for (text, alone, stroke) in [
+            ("option+shift+cmd", Some(0x1A_0000), None),
+            ("control+option", Some(0xC_0000), None),
+            ("option+cmd+k", None, Some(k)),
         ] {
             let keys = Shortcut::of(text);
-            assert_eq!(
-                (keys.alone(), keys.refusal(&[Shortcut::open()])),
-                (alone, None),
-                "{text}"
-            );
+            assert_eq!((keys.alone(), keys.stroke()), (alone, stroke), "{text}");
+            assert_eq!(keys.refusal(&[Shortcut::open()]), None, "{text}");
         }
         for one in Modifier::ALL {
             let alone = Shortcut {
