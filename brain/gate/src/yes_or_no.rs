@@ -8,9 +8,10 @@ use regex::Regex;
 use crate::spoken::{pattern, plain, whole, word};
 use crate::word_tables as tables;
 
-/// All that they said is a yes: "sí", "vale, envíalo", "go ahead".
+/// All that they said is a yes: "sí", "vale, envíalo", "yes, thanks".
 pub fn is_yes(words: &str) -> bool {
-    static YES: LazyLock<Answer> = LazyLock::new(|| Answer::of(tables::YES.iter().chain(requests()), []));
+    static YES: LazyLock<Answer> =
+        LazyLock::new(|| Answer::of(tables::YES.iter().chain(requests()), [&tables::THANKS]));
     YES.is(&plain(words))
 }
 
@@ -38,9 +39,9 @@ pub fn is_neither(words: &str) -> bool {
     NEITHER.is(&plain(words))
 }
 
-/// All that they said is "yes", whatever it is about.
+/// All that they said is "yes" or "yes, thanks", whatever it is about.
 pub fn approves(words: &str) -> bool {
-    static APPROVES: LazyLock<Answer> = LazyLock::new(|| Answer::of(tables::YES, []));
+    static APPROVES: LazyLock<Answer> = LazyLock::new(|| Answer::of(tables::YES, [&tables::THANKS]));
     APPROVES.is(&plain(words))
 }
 
@@ -111,11 +112,14 @@ mod tests {
             "venga, dale",
             "claro que sí",
             "sí, por favor",
+            "sí, gracias",
+            "vale, perfecto, muchas gracias",
             "hazlo",
             "confirma",
             "yes",
             "yeah, go ahead",
             "do it",
+            "yes, thank you",
         ] {
             assert!(is_yes(words), "{words}");
             assert!(
@@ -167,8 +171,10 @@ mod tests {
             "it",
             "sigue",
             "great, thanks",
+            "gracias",
+            "gracias, pero no",
         ] {
-            assert!(!is_yes(words), "{words}");
+            assert!(!is_yes(words) && !approves(words), "{words}");
         }
     }
 
