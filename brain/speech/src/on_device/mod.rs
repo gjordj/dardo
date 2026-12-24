@@ -47,6 +47,10 @@ struct Hints {
     /// What they may say: their own words and shortcuts, and the names of what is
     /// open.
     words: Vec<String>,
+    /// Each of these does something when it is all they say.
+    shortcuts: Vec<String>,
+    /// So does a number.
+    numbers: bool,
     /// The names of the apps on this computer.
     apps: Vec<String>,
     /// And those of the tabs and windows that are open.
@@ -71,12 +75,13 @@ impl OnDevice {
 
     fn hints(&self) -> Hints {
         let open = said_of(&self.open.list());
-        let mut words = self.words.list();
-        words.extend(self.shortcuts.list().into_iter().map(|shortcut| shortcut.says));
-        words.extend(open.iter().cloned());
+        let shortcuts = self.shortcuts.list().into_iter().map(|shortcut| shortcut.says);
+        let shortcuts: Vec<String> = shortcuts.collect();
         Hints {
             languages: self.languages.clone(),
-            words,
+            words: [&self.words.list()[..], &shortcuts, &open].concat(),
+            shortcuts,
+            numbers: self.shortcuts.numbers(),
             apps: self.apps.list(),
             open,
             asked: self.asked.load(Ordering::Relaxed),
@@ -128,6 +133,17 @@ mod tests {
         let hints = speech.hints();
         assert_eq!(hints.words, ["RevenueCat", "correo", "Invoices", "Notes"]);
         assert_eq!(hints.open, ["Invoices", "Notes"], "nobody goes to a word");
+        assert_eq!(hints.shortcuts, ["correo"]);
+    }
+
+    #[test]
+    fn numbers_are_expected_until_they_turn_that_off() {
+        let config = Config::default();
+        let speech = OnDevice::new(&MODELS[0], &config);
+        for numbers in [true, false] {
+            config.shortcuts.set(vec![], numbers);
+            assert_eq!(speech.hints().numbers, numbers);
+        }
     }
 
     #[test]

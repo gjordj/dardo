@@ -40,6 +40,11 @@ const NOT_RARE: f32 = -26.0;
 const WORTH_AT_LEAST: f32 = 2.0;
 /// and no more than this.
 const WORTH_AT_MOST: f32 = 14.0;
+/// One that they made up is worth something from here on, and nothing until it is known
+/// how rare it is. "Mis tareas" came out as "Mr. Reyes". But "buenas noches" is what a
+/// model writes for a mere noise: that has to be as likely by itself. With one more, two of a
+/// hundred everyday words are taken for one of theirs (measured).
+const NOT_RARE_FOR_THEIRS: f32 = -17.0;
 
 pub(super) struct OwnWords<'a> {
     pieces: &'a Pieces,
@@ -132,7 +137,7 @@ impl<'a> OwnWords<'a> {
     pub fn is_taken_for(&self, order: Place, text: &[usize]) -> bool {
         match self.kind(order) {
             Kind::Yes(those) | Kind::Near(those) => those.contains(&&*self.written(text)),
-            Kind::Alone | Kind::Unique | Kind::App | Kind::Begins | Kind::Unexpected => false,
+            Kind::Alone | Kind::Unique | Kind::App | Kind::Theirs | Kind::Begins | Kind::Unexpected => false,
         }
     }
 
@@ -144,15 +149,19 @@ impl<'a> OwnWords<'a> {
     /// What an order is worth in the place of this text.
     pub fn worth_instead_of(&self, place: Place, text: &[usize]) -> f32 {
         let Expected { word, kind, unheard } = &self.words[place.word];
+        let rare_from = |from: f32| move |unheard: f32| WORTH_OF_A_RARE_ONE * (from - unheard);
         match kind {
             Kind::Yes(_) => WORTH_OF_A_KNOWN_ONE,
             Kind::Near(_) if self.is_taken_for(place, text) => WORTH_OF_A_KNOWN_ONE,
             Kind::Unexpected => WORTH_OF_AN_UNEXPECTED_ONE,
             Kind::Near(_) => WORTH_OF_A_NEAR_ONE,
             Kind::Unique | Kind::App if !self.has_one_of(word, text) => {
-                let worth =
-                    |unheard: f32| (WORTH_OF_A_RARE_ONE * (NOT_RARE - unheard)).clamp(WORTH_AT_LEAST, WORTH_AT_MOST);
-                unheard.map_or(WORTH_OF_A_UNIQUE_ONE, worth)
+                let worth = unheard.map_or(WORTH_OF_A_UNIQUE_ONE, rare_from(NOT_RARE));
+                worth.clamp(WORTH_AT_LEAST, WORTH_AT_MOST)
+            }
+            Kind::Theirs => {
+                let worth = unheard.map_or(0.0, rare_from(NOT_RARE_FOR_THEIRS));
+                worth.clamp(0.0, WORTH_AT_MOST)
             }
             Kind::Alone | Kind::Begins | Kind::Unique | Kind::App => {
                 let wrong = WORTH_OF_WHAT_IS_WRONG * self.wrong(word, text) as f32;
@@ -171,6 +180,11 @@ impl<'a> OwnWords<'a> {
     /// How much of the word is written, from 0 to 1.
     pub fn share(&self, place: Place) -> f32 {
         place.letters as f32 / self.letters(place) as f32
+    }
+
+    /// The letters of the word.
+    pub fn spelled(&self, place: Place) -> &str {
+        &self.word(place).letters
     }
 
     /// How long the word is. It has no more pieces than that.
@@ -238,6 +252,13 @@ impl<'a> OwnWords<'a> {
         words.any(|Expected { word, kind, .. }| {
             letters.contains(&word.letters) && counts(*kind, letters == word.letters)
         })
+    }
+
+    /// One of these words is in the text, and not in what would take its place.
+    pub fn is_one_lost(&self, text: &[usize], instead: &str) -> bool {
+        let text = self.written(text);
+        let mut words = self.words.iter().map(|expected| &expected.word.letters);
+        words.any(|word| text.contains(word) && !instead.contains(word))
     }
 
     /// Its letters.
@@ -416,8 +437,25 @@ mod tests {
         }
     }
 
+    /// "Buenas noches" is what a model writes where nobody says a word.
     #[test]
-    fn only_of_an_order_about_an_app_it_counts_how_rare_it_is() {
+    fn one_that_they_made_up_is_worth_what_it_is_rare() {
+        let pieces = pieces();
+        for (unheard, worth) in [
+            (None, 0.0),
+            (Some(NOT_RARE_FOR_THEIRS + 1.0), 0.0),
+            (Some(NOT_RARE_FOR_THEIRS - 10.0), 7.0),
+            (Some(-90.0), WORTH_AT_MOST),
+        ] {
+            let words = OwnWords::orders(&[Order::new("supa BASE", Kind::Theirs)], &pieces, |_| unheard);
+            let (place, stay) = (words.begin(0).next().unwrap(), 13);
+            assert_eq!(words.worth_instead_of(place, &[stay]), worth, "{unheard:?}");
+            assert_eq!(words.unknown().count(), if unheard.is_some() { 0 } else { 2 });
+        }
+    }
+
+    #[test]
+    fn of_no_other_order_it_counts_how_rare_it_is() {
         let pieces = pieces();
         let orders =
             [Kind::Unique, Kind::Alone, Kind::Begins, Kind::Unexpected].map(|kind| Order::new("supa base", kind));

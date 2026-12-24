@@ -11,6 +11,7 @@
 
 use std::collections::BTreeMap;
 
+use super::Hints;
 use crate::on_device::spelling::letters;
 
 pub(super) struct Order {
@@ -33,6 +34,9 @@ pub(super) enum Kind {
     /// likelier, or of one of these, which nobody says and it is known to be taken for.
     /// A number is that tab of the terminal, when it is all they say.
     Near(&'static [&'static str]),
+    /// They made it up, for something else that they want: "correo" for "abre Gmail".
+    /// It can be anything, also what people say all day.
+    Theirs,
     /// It begins one, and what follows can be anything: "cierra la ventana".
     Begins,
     /// So does this. But a model learned from what people tell each other, and that
@@ -72,9 +76,10 @@ const APPS: [&str; 34] = [
 struct Said {
     alone: &'static [&'static str],
     unique: &'static [&'static str],
+    near: &'static [&'static str],
     /// Each with what it is taken for when headphones begin too late and its first
     /// sound is missing. Some of that people do say, and it is not here: "ese", "vete".
-    near: &'static [(&'static str, &'static [&'static str])],
+    numbers: &'static [(&'static str, &'static [&'static str])],
     /// They say these of an app, and also of anything else.
     of_apps: &'static [&'static str],
     unexpected: &'static [&'static str],
@@ -92,10 +97,11 @@ const SPANISH: Said = Said {
         "cancela", "para", "espera",
     ],
     unique: &["pon música"],
-    near: &[
+    near: &["sube un poquito", "baja un poquito"],
+    numbers: &[
         ("uno", &[]), ("dos", &[]), ("tres", &[]), ("cuatro", &[]),
         ("cinco", &["pinco", "enco", "inco", "menco", "minko"]), ("seis", &[]), ("siete", &["tete"]), ("ocho", &[]),
-        ("nueve", &["dueve"]), ("sube un poquito", &[]), ("baja un poquito", &[]),
+        ("nueve", &["dueve"]),
     ],
     of_apps: &["abre", "cierra"],
     unexpected: &["pon", "haz"],
@@ -108,6 +114,7 @@ const ENGLISH: Said = Said {
     alone: &["send it"],
     unique: &[],
     near: &[],
+    numbers: &[],
     of_apps: &["open", "close"],
     unexpected: &[],
     go_to: &[],
@@ -127,37 +134,39 @@ pub(super) const OFTEN_A_NOISE: [&str; 9] = ["si", "yeah", "okay", "claro", "yes
 /// They say one of these to nobody, and then what they want: "vale, abre WhatsApp".
 pub(super) const SAID_FIRST: [&str; 5] = ["vale", "no", "sí", "oye", "bueno"];
 
-/// In the language with this code. `apps`: the names of those that are on this
-/// computer. `open`: those of the tabs and windows that are open.
-pub(super) fn orders(language: &str, apps: &[String], open: &[String]) -> Vec<Order> {
+/// In the language with this code.
+pub(super) fn orders(language: &str, hints: &Hints) -> Vec<Order> {
+    // They have those in their own words, whatever they speak.
+    let theirs = hints.shortcuts.iter().map(|says| Order::new(says, Kind::Theirs));
     let said = match language {
         "es" => SPANISH,
         "en" => ENGLISH,
-        _ => return vec![],
+        _ => return theirs.collect(),
     };
     // Each once, however it is written.
-    let apps = APPS.into_iter().chain(apps.iter().map(|app| &**app));
+    let apps = APPS.into_iter().chain(hints.apps.iter().map(|app| &**app));
     let mut apps: BTreeMap<String, &str> = apps.map(|app| (letters(app), app)).collect();
     apps.remove("");
-    let mut orders: Vec<Order> = vec![];
+    let mut orders: Vec<Order> = theirs.collect();
     let mut add = |words: &[&str], kind| orders.extend(words.iter().map(|words| Order::new(*words, kind)));
     add(said.alone, Kind::Alone);
     add(said.unique, Kind::Unique);
     add(said.unexpected, Kind::Unexpected);
     add(said.of_apps, Kind::Begins);
     add(said.yes, Kind::Yes(&TAKEN_FOR_YES));
-    orders.extend(
-        said.near
-            .iter()
-            .map(|(words, taken_for)| Order::new(*words, Kind::Near(taken_for))),
-    );
+    add(said.near, Kind::Near(&[]));
+    let numbers = said.numbers.iter().filter(|_| hints.numbers);
+    orders.extend(numbers.map(|(words, taken_for)| Order::new(*words, Kind::Near(taken_for))));
     for verb in said.of_apps.iter().chain(said.go_to) {
         orders.extend(apps.values().map(|app| Order::new(format!("{verb} {app}"), Kind::App)));
     }
     for verb in said.go_to {
-        // How rare an order is, is kept on the disk, and these names are in memory only.
+        // How rare an order is, is kept on the disk, as their shortcuts are. These names are
+        // in memory only.
         orders.extend(
-            open.iter()
+            hints
+                .open
+                .iter()
                 .map(|name| Order::new(format!("{verb} {name}"), Kind::Unique)),
         );
     }
@@ -171,16 +180,23 @@ pub(super) fn orders(language: &str, apps: &[String], open: &[String]) -> Vec<Or
 mod tests {
     use super::*;
 
-    fn expected(language: &str, apps: &[&str]) -> Vec<String> {
-        let apps: Vec<String> = apps.iter().map(|app| (*app).into()).collect();
-        let orders = orders(language, &apps, &[]).into_iter();
+    fn hints(apps: &[&str]) -> Hints {
+        Hints {
+            apps: apps.iter().map(|app| (*app).into()).collect(),
+            numbers: true,
+            ..Hints::default()
+        }
+    }
+
+    fn expected(language: &str, hints: &Hints) -> Vec<String> {
+        let orders = orders(language, hints).into_iter();
         orders.map(|order| order.words).collect()
     }
 
     #[test]
     fn one_can_open_and_close_every_app_of_this_computer_and_go_to_it() {
         for (language, verbs) in [("es", &["abre", "cierra", "vete a"][..]), ("en", &["open", "close"])] {
-            let orders = orders(language, &["Kiosk".into()], &[]);
+            let orders = orders(language, &hints(&["Kiosk"]));
             for app in ["Kiosk", "WhatsApp"] {
                 for verb in verbs {
                     let order = format!("{verb} {app}");
@@ -189,12 +205,43 @@ mod tests {
                 }
             }
         }
-        assert!(expected("fr", &["Kiosk"]).is_empty(), "nobody knows what they say");
+        assert!(
+            expected("fr", &hints(&["Kiosk"])).is_empty(),
+            "nobody knows what they say"
+        );
+    }
+
+    #[test]
+    fn their_own_are_expected_in_every_language() {
+        let hints = Hints {
+            shortcuts: vec!["mi día".into()],
+            ..hints(&[])
+        };
+        for language in ["es", "en", "fr"] {
+            assert!(expected(language, &hints).contains(&"mi día".into()), "{language}");
+        }
+    }
+
+    #[test]
+    fn nobody_says_a_number_who_has_turned_that_off() {
+        let off = Hints {
+            numbers: false,
+            ..hints(&[])
+        };
+        let says = |hints: &Hints, order: &str| expected("es", hints).contains(&order.into());
+        assert!(says(&hints(&[]), "dos") && !says(&off, "dos"));
+        for order in ["sube un poquito", "vete al tab 2"] {
+            assert!(says(&off, order), "{order}");
+        }
     }
 
     #[test]
     fn one_can_go_to_what_is_open_by_its_name_or_number() {
-        let orders = orders("es", &[], &["Invoices".into()]);
+        let hints = Hints {
+            open: vec!["Invoices".into()],
+            ..hints(&[])
+        };
+        let orders = orders("es", &hints);
         for (order, kind) in [
             ("vete a Invoices", Kind::Unique),
             ("vete al tab 1", Kind::App),
@@ -208,8 +255,8 @@ mod tests {
 
     #[test]
     fn an_app_is_expected_once_however_it_is_written() {
-        let known = expected("es", &[]).len();
-        assert_eq!(expected("es", &["Whats App", "SLACK", "—"]).len(), known);
-        assert_eq!(expected("es", &["Kiosk", "kiosk"]).len(), known + 3);
+        let known = |apps: &[&str]| expected("es", &hints(apps)).len();
+        assert_eq!(known(&["Whats App", "SLACK", "—"]), known(&[]));
+        assert_eq!(known(&["Kiosk", "kiosk"]), known(&[]) + 3);
     }
 }

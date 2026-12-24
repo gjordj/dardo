@@ -61,8 +61,6 @@ struct Heard<'a> {
     has_alone: bool,
     /// One begins with what is there.
     has_verb: bool,
-    /// Nobody says that alone, but it may be the name of an app.
-    has_their_word: bool,
 }
 
 /// An order that is being written.
@@ -143,14 +141,13 @@ impl<'a> Heard<'a> {
             letters: known.words.written(text).chars().count(),
             has_alone: has(|kind| kind == Kind::Alone),
             has_verb: has(Kind::only_begins),
-            has_their_word: known.words.is_one_in(text, |_, _| true),
         }
     }
 
     /// There is an order.
     fn is_right(&self) -> bool {
         self.known.has_order(self.text, |kind, is_all| match kind {
-            Kind::Alone | Kind::Near(_) => is_all,
+            Kind::Alone | Kind::Near(_) | Kind::Theirs => is_all,
             Kind::Unique | Kind::App => true,
             Kind::Begins | Kind::Unexpected | Kind::Yes(_) => false,
         })
@@ -159,12 +156,18 @@ impl<'a> Heard<'a> {
     /// Somebody may have given this order, as far as the text says it.
     fn may_be(&self, orders: &OwnWords, order: Place) -> bool {
         match orders.kind(order) {
-            Kind::Alone => !self.has_alone && !self.has_their_word,
-            Kind::Near(_) => !self.known.asked && !self.has_their_word,
+            Kind::Alone => !self.has_alone && !self.loses_a_word(orders.spelled(order)),
+            Kind::Near(_) | Kind::Theirs => !self.known.asked && !self.loses_a_word(orders.spelled(order)),
             Kind::Unique | Kind::App => orders.letters(order) as f32 <= self.longest(),
             Kind::Begins | Kind::Unexpected => !self.has_alone && !self.has_verb,
             Kind::Yes(_) => self.known.asked && self.sure >= LOST && orders.is_taken_for(order, self.text),
         }
+    }
+
+    /// A word of theirs is in the text, and not in this. Nobody says that alone, but it
+    /// may be the name of an app.
+    fn loses_a_word(&self, instead: &str) -> bool {
+        self.known.words.is_one_lost(self.text, instead)
     }
 
     /// So many letters an order about an app may have.
@@ -222,7 +225,7 @@ impl<'a> Heard<'a> {
         let worth = orders.worth_instead_of(order, self.text);
         match orders.kind(order) {
             Kind::Near(_) | Kind::Unique | Kind::App | Kind::Unexpected | Kind::Yes(_) => worth,
-            Kind::Alone | Kind::Begins => worth - (LOST - self.sure).max(0.0),
+            Kind::Alone | Kind::Theirs | Kind::Begins => worth - (LOST - self.sure).max(0.0),
         }
     }
 }
@@ -250,16 +253,16 @@ impl<Past> Draft<'_, Past> {
     }
 
     /// What only begins an order is none by itself, and no word of theirs is
-    /// lost for it. And a breath is near to "uno", but nobody said that.
+    /// lost for it. What they made up does something only when it is all they say. And
+    /// a breath is near to "uno", but nobody said that.
     fn can_be(&self) -> bool {
         let (written, known) = (self.written(), self.heard.known);
+        let goes_on = || self.orders.goes_on(self.place, written);
         match self.orders.kind(self.place) {
             Kind::Near(_) => (known.has_a_voice)(),
-            kind => {
-                !kind.only_begins()
-                    || self.orders.goes_on(self.place, written)
-                        && (!self.heard.has_their_word || known.words.is_one_in(written, |_, _| true))
-            }
+            Kind::Theirs => !goes_on() && (known.has_a_voice)(),
+            kind if kind.only_begins() => goes_on() && !self.heard.loses_a_word(&known.words.written(written)),
+            _ => true,
         }
     }
 
@@ -391,6 +394,25 @@ mod tests {
         assert_eq!(heard("stage super", 6.9), [STAGE, SUPER]);
         assert_eq!(heard("stage super", 7.1), [STAY, SUPER]);
         assert_eq!(heard("stage", 3.1), [STAY, SUPER], "one alone");
+    }
+
+    /// It stands for something that they want done.
+    #[test]
+    fn one_that_they_made_up_is_heard_when_it_is_all_they_say() {
+        let next = |less: f32, then: usize| {
+            in_spanish(move |after| match after {
+                [] => vec![(STAY, 20.0), (STAGE, 20.0 - less)],
+                [STAGE] => vec![(then, 20.0)],
+                _ => vec![(END, 20.0)],
+            })
+        };
+        let theirs: [&[&str]; 2] = [&[], &["stage="]];
+        let heard = |less, then| with_orders(theirs, &[], 99, next(less, then)).0;
+        assert_eq!(heard(13.2, END), [STAGE]);
+        assert_eq!(heard(13.4, END), [STAY]);
+        assert_eq!(heard(2.0, SUPER), [STAY], "they said more");
+        assert_eq!(when_asked(theirs, next(2.0, END)), [STAY], "a line waits for an answer");
+        assert_eq!(in_a_breath(theirs, next(2.0, END)), [STAY]);
     }
 
     /// Nobody can expect "stage super", but "stage" begins what they want.
@@ -593,6 +615,7 @@ mod tests {
         let heard = |order| with_orders([&[], &[order]], &["Supabase"], 99, &next).0;
         assert_eq!(heard("stage supabase"), [STAGE, SUPA, BASE]);
         assert_eq!(heard("stage…"), [STAGE, SUPA, BASE]);
+        assert_eq!(heard("stage supabase="), [STAGE, SUPA, BASE]);
         assert_eq!(heard("stage"), [STAY, SUPA, BASE], "it was not said alone");
     }
 

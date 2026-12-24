@@ -4,9 +4,10 @@
 //! One line per file: milliseconds, path, text, with a tab between them. A
 //! model on this computer is loaded and warm before the first one. Set
 //! DARDO_STT_LANGUAGE to a code such as `es` for one language alone,
-//! DARDO_WORDS to words of your own and DARDO_APPS to the names of apps,
-//! with a comma between them, and DARDO_OPEN to those of tabs and windows,
-//! one a line. DARDO_ASKED=1: a line waits for a yes.
+//! DARDO_WORDS to words of your own, DARDO_SHORTCUTS to what you say for
+//! something else and DARDO_APPS to the names of apps, with a comma between
+//! them, and DARDO_OPEN to those of tabs and windows, one a line.
+//! DARDO_ASKED=1: a line waits for a yes.
 
 use std::error::Error;
 use std::sync::Arc;
@@ -15,7 +16,7 @@ use std::time::Instant;
 
 use dardo_http::Http;
 use dardo_kernel::Config;
-use dardo_kernel::config::{Env, Words};
+use dardo_kernel::config::{Env, SpokenShortcut, SpokenShortcuts, Words};
 use dardo_speech::make;
 use tokio::runtime;
 
@@ -27,11 +28,19 @@ fn main() -> Result<(), Box<dyn Error>> {
         let all = env.get(name).unwrap_or("").split(between);
         Words::from(all.map(str::to_owned).collect::<Vec<_>>())
     };
+    let shortcuts = SpokenShortcuts::default();
+    let own = listed("DARDO_SHORTCUTS", ',').list().into_iter();
+    let own = own.map(|says| SpokenShortcut {
+        says,
+        means: "home".into(),
+    });
+    shortcuts.set(own.collect(), shortcuts.numbers());
     let config = Config {
         stt_language: env.get("DARDO_STT_LANGUAGE").unwrap_or("").into(),
         words: listed("DARDO_WORDS", ','),
         apps: listed("DARDO_APPS", ','),
         open: listed("DARDO_OPEN", '\n'),
+        shortcuts,
         asked: Arc::new(AtomicBool::new(env.get("DARDO_ASKED").is_some())),
         env,
         ..Config::default()

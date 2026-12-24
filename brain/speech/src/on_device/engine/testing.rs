@@ -125,18 +125,21 @@ fn heard(
     let pieces = Pieces::new(&Vocabulary::from_lines(&PIECES));
     // Here those of several words are about an app, "stage…" begins one, and so
     // does "stage…?", which the model hardly expects. "Stage!" is a yes, and much is
-    // near to "stage~", and it takes both for "stay".
-    let order = |words: &&str| match words.split_once(['…', '!', '~']) {
+    // near to "stage~", and it takes both for "stay". "Stage=" is one of theirs.
+    let order = |words: &&str| match words.split_once(['…', '!', '~', '=']) {
         Some((yes, "")) if words.ends_with('!') => Order::new(yes, Kind::Yes(&["stay"])),
         Some((near, "")) if words.ends_with('~') => Order::new(near, Kind::Near(&["stay"])),
+        Some((own, "")) if words.ends_with('=') => Order::new(own, Kind::Theirs),
         Some((verb, "")) => Order::new(verb, Kind::Begins),
         Some((verb, _)) => Order::new(verb, Kind::Unexpected),
         None if words.contains(' ') => Order::new(*words, Kind::App),
         None => Order::new(*words, Kind::Alone),
     };
+    // So rare that one about an app is worth 7, and one of theirs 13.3.
+    let unheard = |_: &[usize]| Some(-36.0);
     let language = |token, orders: &[&str]| Language {
         token,
-        orders: OwnWords::orders(&orders.iter().map(order).collect::<Vec<_>>(), &pieces, |_| None),
+        orders: OwnWords::orders(&orders.iter().map(order).collect::<Vec<_>>(), &pieces, unheard),
     };
     let known = Known {
         languages: &[language(ENGLISH, english), language(SPANISH, spanish)],
