@@ -61,7 +61,8 @@ impl Session {
     /// before its end, the program has left, and the job stops.
     pub async fn call(&self, request: Request, news: &dyn Fn(&str)) -> Result<Value, String> {
         let Request { who, within, call } = request;
-        let until = within.map(|within| Instant::now() + Duration::from_secs(within));
+        // No clock goes as far as some numbers do. Then it waits until the end.
+        let until = within.and_then(|within| Instant::now().checked_add(Duration::from_secs(within)));
         match call {
             Call::Do { request } => {
                 let who = name(who.as_deref().unwrap_or_default());

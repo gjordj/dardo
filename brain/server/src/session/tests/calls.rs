@@ -171,6 +171,15 @@ async fn a_job_goes_on_when_the_program_has_waited_long_enough() {
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]
+async fn a_program_may_say_any_number_of_seconds() {
+    let (world, _) = announcing("drive", ["press tab".into(), slow("DONE It is 42.")]);
+    let answer = world
+        .job(json!({"op": "do", "request": "add up the budget", "within": u64::MAX}))
+        .await;
+    assert_eq!(answer["state"], "done");
+}
+
+#[tokio::test(flavor = "local", start_paused = true)]
 async fn a_job_stops_when_the_program_says_so_or_leaves() {
     for op in ["do", "wait", "stop"] {
         let (world, _) = announcing("drive", [endless()]);
