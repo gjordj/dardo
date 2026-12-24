@@ -78,6 +78,13 @@ may run, and checks what came of it.
    "cancel", a dragged tab is where it was dropped, a picture of the screen is in the
    clipboard. Else it has failed and says why (`not_done` in `protocol`), the model
    looks again, and nobody is told that it is done.
+7. "Do you want to save the changes?" comes up a moment after the line that brought
+   it. For two seconds after its last line the app looks whether anybody asks
+   something new, beside everything else, and tells it (`app_asks`). If Claude is
+   about to say that all is done, it gets a new picture instead, with what is asked.
+   If it has said so already, it goes on, once. A background job looks for it, too,
+   when its judge has said yes. Nobody waits for that. What Claude has seen, or what
+   the user wanted to come up, is no news.
 
 ## Crates
 

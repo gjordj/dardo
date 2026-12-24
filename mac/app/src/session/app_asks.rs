@@ -210,11 +210,12 @@ impl Session {
 
 #[cfg(test)]
 mod tests {
+    use std::process::Command;
     use std::rc::Rc;
 
     use freefall_kernel::job::Job;
     use freefall_system::testing::{FakeDesk, FakeElement};
-    use freefall_system::{Attribute, Unanswered};
+    use freefall_system::{Attribute, Mac, Unanswered};
     use tokio::time::sleep_until;
 
     use super::*;
@@ -442,5 +443,30 @@ mod tests {
         world.changes(1300).await;
         world.until(3000).await;
         assert_eq!(world.told(), []);
+    }
+
+    /// With a dialog of this Mac, to measure. Nobody may touch it meanwhile:
+    /// `cargo test -p freefall-app --lib -- --ignored --nocapture a_real_dialog`
+    #[tokio::test(flavor = "local")]
+    #[ignore = "shows a dialog for some seconds, and needs the permission for accessibility"]
+    async fn a_real_dialog_is_known_soon_after_it_came_up() {
+        const ASKS: &str = "Do you want to save the changes?";
+        let script = format!("display dialog \"{ASKS}\" giving up after 3");
+        let mut program = Command::new("/usr/bin/osascript");
+        let mut program = program.args(["-e", "delay 0.7", "-e", &script]).spawn().unwrap();
+        let scope = Scope::App(program.id() as i32);
+        let desk: Arc<dyn Desk> = Arc::new(Mac);
+        let questions = AppQuestions::new(desk.clone());
+        questions.go_on(scope);
+        let (start, told) = (Instant::now(), Notify::new());
+        let known = timeout(COMES_WITHIN, told.notified());
+        let known = unless(questions.watch(|| told.notify_one()), known).await;
+        println!("known {:?} after the last line", start.elapsed());
+        let start = Instant::now();
+        assert!(look(&desk, scope).is_ok_and(|asked| asked.is_some()));
+        println!("a look takes {:?}", start.elapsed());
+        program.wait().unwrap();
+        assert!(known.is_ok_and(|known| known.is_ok()));
+        assert!(questions.now().unwrap().contains(ASKS));
     }
 }
