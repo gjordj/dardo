@@ -2,6 +2,7 @@
 //! does for everybody, and they sign in there in their browser. It can also have
 //! this program among its tools. Only the user asks for any of that.
 
+use std::io;
 use std::path::Path;
 use std::process::Output;
 use std::time::Duration;
@@ -31,7 +32,7 @@ impl ClaudeCode {
             Some(bash) => bash.run(&["-c", &get], LIMIT).await,
             None => return Err("There is no bash here.".into()),
         };
-        let done = done.map_err(|_| "It takes too long.")?;
+        let done = done.map_err(|e| not_done("It", &e))?;
         if !done.status.success() {
             return Err(why(&done));
         }
@@ -56,13 +57,21 @@ impl ClaudeCode {
         let program = program.to_string_lossy();
         let add = ["mcp", "add", "--scope", "user", "dardo", "--", &program, "mcp"];
         let done = claude.run(&add, ADDS_WITHIN).await;
-        let done = done.map_err(|_| "Claude Code takes too long.")?;
+        let done = done.map_err(|e| not_done("Claude Code", &e))?;
         match last_line(&done) {
             _ if done.status.success() => Ok(()),
             Some(line) if line.contains("already exists") => Ok(()),
             Some(line) => Err(format!("Claude Code says: {}", prefix(&line, LINE))),
             None => Err("Claude Code does not say why.".into()),
         }
+    }
+}
+
+/// It did not come to its end. Only one that runs can be slow.
+fn not_done(who: &str, why: &io::Error) -> String {
+    match why.kind() {
+        io::ErrorKind::TimedOut => format!("{who} takes too long."),
+        _ => format!("{who} does not start: {why}."),
     }
 }
 
@@ -192,6 +201,24 @@ mod tests {
         }
         let (_home, claude) = nobody();
         assert!(claude.add(Path::new("/dardo")).await.is_err());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn what_does_not_start_is_not_called_slow() {
+        let (home, slow) = somebody("sleep 60");
+        let installer = installer(home.path(), "sleep 60");
+        // It runs in the home folder, and this one has none.
+        let bin = home.path().join(".local/bin/claude");
+        let env = env(&[("HOME", "/nowhere"), ("DARDO_CLAUDE_BIN", bin.to_str().unwrap())]);
+        let homeless = ClaudeCode::new(&env);
+        for (claude, why) in [
+            (slow, "takes too long."),
+            (homeless, "does not start: No such file or directory (os error 2)."),
+        ] {
+            assert_eq!(claude.install_from(&installer).await, Err(format!("It {why}")));
+            let added = claude.add(Path::new("/dardo")).await;
+            assert_eq!(added, Err(format!("Claude Code {why}")));
+        }
     }
 
     #[tokio::test]
