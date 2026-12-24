@@ -5,8 +5,9 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use freefall_data::By;
-use freefall_kernel::job::{Job, unless};
+use freefall_kernel::job::unless;
 use freefall_live::is_meant;
+use tokio::task::spawn_local;
 use tokio::time::sleep;
 
 use super::{Planning, Wanted};
@@ -20,18 +21,19 @@ impl Planning {
     /// turn until whoever calls this waits for something.
     pub(super) fn looks_after(self: &Rc<Self>, task: u64, about: String) {
         let planning = self.clone();
-        let look = Job::spawn(async move {
+        spawn_local(async move {
             let client = &planning.place.client;
             // Its last words can be one, too: a card.
             let last = client.last_line();
             let next = client.app_questions.next(|| client.last_line() == last);
             if let Ok(asks) = unless(sleep(COMES_WITHIN), next).await
                 && !is_meant(&about)
+                // It is on the picture of whoever works there.
+                && !planning.place.floor.is_busy()
             {
                 planning.goes_on(task, asks);
             }
         });
-        self.after.replace(Some(look));
     }
 
     fn goes_on(self: &Rc<Self>, task: u64, asks: String) {
@@ -41,7 +43,7 @@ impl Planning {
             trace: place.orders(&self.title(task), By::Again, Came::now(place.clock)),
             ..Wanted::again(task)
         };
-        // Somebody else has the turn, and what is asked is on their picture.
+        // Nobody ordered it, so nobody hears why not.
         let _ = self.start(wanted);
     }
 }
@@ -54,13 +56,19 @@ mod tests {
 
     use super::*;
     use crate::session::calls::Call;
-    use crate::session::testing::World;
+    use crate::session::testing::{World, came};
 
-    /// The model has done this errand, and writes one more reply.
-    async fn done(words: &str, reply: &str) -> (World, Rc<ScriptedModel>) {
+    /// Its model writes this reply for an errand, and one more.
+    fn world(reply: &str) -> (World, Rc<ScriptedModel>) {
         let (world, _) = World::planning(json!({"mode": "drive"}), [""; 0]);
         let model = ScriptedModel::new([reply, "press space\nDONE It is saved."]);
         world.services.kept.replace(Some(model.clone()));
+        world.services.record.keep(true);
+        (world, model)
+    }
+
+    async fn done(words: &str, reply: &str) -> (World, Rc<ScriptedModel>) {
+        let (world, model) = world(reply);
         let wanted = Wanted::new(words, Origin::User);
         world.session.planning.start(wanted).unwrap().work.await.unwrap();
         (world, model)
@@ -77,6 +85,18 @@ mod tests {
     const CLOSED: &str = "press tab\nDONE It is closed.";
 
     #[tokio::test(flavor = "local", start_paused = true)]
+    async fn an_errand_does_not_say_that_it_is_done_while_an_app_asks_something() {
+        let (world, model) = world(CLOSED);
+        world.app.takes.set(Duration::from_secs(1));
+        let work = world.session.planning.start(Wanted::new("close it", Origin::User));
+        asks(&world, 500, "Save the changes?").await;
+        work.unwrap().work.await.unwrap();
+        assert_eq!(world.app.values("say", "text"), ["It is saved."]);
+        let told = model.prompt(1);
+        assert!(told.contains("an app asks this: \"Save the changes?\"."), "{told}");
+    }
+
+    #[tokio::test(flavor = "local", start_paused = true)]
     async fn an_errand_goes_on_when_an_app_asks_something_after_its_last_words() {
         let (world, model) = done("close it and save it", CLOSED).await;
         asks(&world, 400, "Save the changes?").await;
@@ -90,39 +110,52 @@ mod tests {
         asks(&world, 400, "Are you sure?").await;
         assert_eq!(model.turns(), 2, "once is enough");
         assert!(!world.place.floor.is_busy());
+        // They see what was done for it.
+        let orders = world.orders();
+        assert_eq!((orders.len(), orders[0].by), (1, By::Again));
+        assert_eq!(came(&orders[0]), ["press space: ok"]);
+    }
+
+    /// Nobody goes on with it. `then`: what happens before the app asks.
+    async fn is_over(words: &str, reply: &str, after: u64, then: impl AsyncFn(&World)) {
+        let (world, model) = done(words, reply).await;
+        then(&world).await;
+        asks(&world, after, "Save the changes?").await;
+        assert_eq!((model.turns(), world.orders().len()), (1, 0), "{words}: {reply}");
     }
 
     #[tokio::test(flavor = "local", start_paused = true)]
-    async fn it_is_over_when_that_was_meant_or_comes_late_or_anything_else_began() {
-        for (words, reply) in [
-            ("print it", "press tab\nDONE The print dialog is open."),
-            ("close it", "press tab\nDONE Do you want to save it?"),
-        ] {
-            let (world, model) = done(words, reply).await;
-            asks(&world, 400, "Save the changes?").await;
-            assert_eq!(model.turns(), 1, "{words}");
-        }
-        let (world, model) = done("close it", CLOSED).await;
-        asks(&world, 4000, "Save the changes?").await;
-        assert_eq!(model.turns(), 1, "that came of something else");
-        let (world, model) = done("close it", CLOSED).await;
-        world
-            .say(
-                "computer.input.nack",
-                json!({"scope": "escape", "cmd_ids": [], "released": []}),
-            )
-            .await;
-        asks(&world, 400, "Save the changes?").await;
-        assert_eq!(model.turns(), 1, "they stopped it");
-        let (world, model) = done("close it", CLOSED).await;
-        let lines = vec!["press cmd+t".into()];
-        world.session.call(Call::Act { lines }).await.unwrap();
-        asks(&world, 400, "Save the changes?").await;
-        assert_eq!(model.turns(), 1, "another program works there");
-        let (world, model) = done("close it", CLOSED).await;
-        let next = Wanted::new("next tab", Origin::User);
-        world.session.planning.start(next).unwrap().work.await.unwrap();
-        asks(&world, 400, "Save the changes?").await;
-        assert_eq!(model.turns(), 1, "they asked for something else");
+    async fn it_is_over_when_that_was_meant_or_comes_late() {
+        is_over(
+            "print it",
+            "press tab\nDONE The print dialog is open.",
+            400,
+            async |_| {},
+        )
+        .await;
+        is_over("close it", "press tab\nDONE Do you want to save it?", 400, async |_| {}).await;
+        is_over("close it", CLOSED, 4000, async |_| {}).await;
+    }
+
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn it_is_over_when_they_stop_it_or_anything_else_begins() {
+        is_over("close it", CLOSED, 400, async |world| {
+            let stop = json!({"scope": "escape", "cmd_ids": [], "released": []});
+            world.say("computer.input.nack", stop).await;
+        })
+        .await;
+        is_over("close it", CLOSED, 400, async |world| {
+            let lines = vec!["press cmd+t".into()];
+            world.session.call(Call::Act { lines }).await.unwrap();
+        })
+        .await;
+        is_over("close it", CLOSED, 400, async |world| {
+            let turn = world.place.floor.take().unwrap();
+            spawn_local(async move {
+                sleep(Duration::from_secs(2)).await;
+                drop(turn);
+            });
+        })
+        .await;
     }
 }

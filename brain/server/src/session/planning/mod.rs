@@ -14,7 +14,7 @@ use std::rc::{Rc, Weak};
 
 use freefall_data::{By, End};
 use freefall_gate::{AskedFor, is_an_answer};
-use freefall_kernel::job::{Job, unless};
+use freefall_kernel::job::unless;
 use freefall_kernel::model::Space;
 use freefall_kernel::online::{OFFLINE, Online};
 use freefall_kernel::{Conversation, Decider, egress};
@@ -80,8 +80,6 @@ pub struct Planning {
     unbegun: RefCell<Vec<u64>>,
     /// Started ahead for the next errand, by its spec.
     next: RefCell<Option<(String, Box<dyn Conversation>)>>,
-    /// Looks whether an app asks something because of the last errand.
-    after: RefCell<Option<Job<()>>>,
 }
 
 impl Planning {
@@ -97,7 +95,6 @@ impl Planning {
             told: RefCell::default(),
             unbegun: RefCell::default(),
             next: RefCell::default(),
-            after: RefCell::default(),
         }
     }
 
@@ -184,7 +181,6 @@ impl Planning {
             (None, asks) => Way::Errand(self.for_an_errand(mode, &wanted.how).ok_or("no model for it")?, asks),
         };
         place.terms.switch(mode)?;
-        self.after.take();
         let task = match wanted.what {
             What::New { title, origin } => place.board.begin(&title, origin),
             What::Again(task) => {
