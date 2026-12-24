@@ -1,0 +1,62 @@
+# Some crates only, in a minute or two, while somebody repairs something. The
+# commit names them, in a line that goes to cargo as it is:
+#   Try on ubuntu-24.04: -p dardo-gate -p dardo-text
+# The Macs with an Intel chip are the ones that are free. Only the program itself
+# needs macos-26: its engine for speech models is not made for Intel any more.
+name: Quick
+
+on:
+  push:
+    branches: ["quick/**"]
+
+permissions:
+  contents: read
+
+# A newer push ends the run of the one before it.
+concurrency:
+  group: quick-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+
+jobs:
+  quick:
+    runs-on: >-
+      ${{ contains(github.event.head_commit.message, 'Try on macos-26:') && 'macos-26'
+      || contains(github.event.head_commit.message, 'Try on macos-15-intel:') && 'macos-15-intel'
+      || contains(github.event.head_commit.message, 'Try on windows-2025:') && 'windows-2025'
+      || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      # Words for cargo and nothing else: they never stand in a line of the shell.
+      - name: What to try
+        id: what
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          sed -n -E 's/^Try on [a-z0-9.-]+: //p' <<< "$MESSAGE" | head -n 1 | tee "$RUNNER_TEMP/what"
+          [ -s "$RUNNER_TEMP/what" ]
+          echo "name=$(git hash-object "$RUNNER_TEMP/what" | cut -c1-8)" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/rust
+        id: rust
+        with:
+          version: ${{ runner.os == 'macOS' && '1.93.1' || '1.96.0' }}
+          cache: quick-${{ steps.what.outputs.name }}
+      - name: Tests
+        id: tests
+        run: |
+          read -r -a what < "$RUNNER_TEMP/what"
+          .github/test.sh "${what[@]}"
+      - uses: ./.github/actions/keep
+        if: ${{ (success() || steps.tests.outcome == 'failure') && steps.rust.outputs.hit != 'true' }}
+        with:
+          key: ${{ steps.rust.outputs.key }}
