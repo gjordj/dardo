@@ -13,9 +13,9 @@ use super::button::Button;
 use super::control::{ControlView, hug, resist, stretches};
 use super::drawn::Drawn;
 use super::faces::{Face, GAP, HEIGHT, On};
-use super::marks;
 use super::target::{Act, Target};
 use super::words::{Label, Setting};
+use super::{keys, marks};
 use crate::page::{Control, Do, Gap, Ground, Kind, Look, Mark, Row, Style};
 
 /// Over and under a sentence, so that one of a single line is as high as any
@@ -35,6 +35,8 @@ pub struct RowView {
     inside: f64,
     view: Retained<NSView>,
     words: Said,
+    /// What goes on after the keys among them.
+    then: Option<Retained<Label>>,
     note: Retained<Label>,
     mark: Option<Retained<Drawn>>,
     controls: Vec<ControlView>,
@@ -74,6 +76,21 @@ impl RowView {
             resist(words.view(), 250.0);
             line.addArrangedSubview(words.view());
         }
+        let then = row.keys.as_ref().map(|keys| {
+            // What is after them has the room that is left, and is cut first.
+            hug(words.view(), 251.0);
+            resist(words.view(), 750.0);
+            let then = Label::new(setting(&row), inside, mtm);
+            hug(&then, 1.0);
+            resist(&then, 250.0);
+            let keys = keys::among(keys, mtm);
+            hug(&keys, 251.0);
+            line.addArrangedSubview(&keys);
+            line.addArrangedSubview(&then);
+            line.setCustomSpacing_afterView(keys::GAP, words.view());
+            line.setCustomSpacing_afterView(keys::GAP, &keys);
+            then
+        });
         marked(MarkPlace::BeforeTheNote);
         line.addArrangedSubview(&note);
         let rest = || {
@@ -106,6 +123,7 @@ impl RowView {
             inside,
             view: line.into_super(),
             words,
+            then,
             note,
             mark,
             controls,
@@ -134,6 +152,9 @@ impl RowView {
         self.note.setAccessibilityHelp(tip.as_deref());
         for control in &self.controls {
             control.view.setAccessibilityHelp(tip.as_deref());
+        }
+        if let Some(then) = &self.then {
+            then.say(&row.then);
         }
         let note = match &self.words {
             Said::Words(words) => {
@@ -186,6 +207,7 @@ impl RowView {
             )
         };
         shape(&self.row) == shape(row)
+            && self.row.keys == row.keys
             && (self.controls.iter().zip(&row.controls)).all(|(view, control)| view.is_like(control))
     }
 

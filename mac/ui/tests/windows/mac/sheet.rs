@@ -261,6 +261,36 @@ pub fn a_row_with_keys_is_as_high_as_the_others_and_touches_none(mtm: MainThread
     assert!(above.size.height < high && high < row, "{high} in {row}");
 }
 
+pub fn keys_among_the_words_of_a_row_are_seen_and_heard_where_they_belong(mtm: MainThreadMarker) {
+    let row = |keys: &str, then: &str| {
+        let keys = TalkKey::Keys(keys.parse().expect("a shortcut")).keys();
+        line("Pressed").keyed(keys, then).noted("0.3 s").marked(Mark::Done)
+    };
+    let usual = Shown::new(Page::from([line("Typed").noted("0.3 s").marked(Mark::Done)]), mtm);
+    let shown = Shown::new(Page::from([row("shift+cmd+t", "in Notes")]), mtm);
+    assert_eq!(shown.sheet.height(), usual.sheet.height());
+    let sides = |view: &NSView| {
+        let place = view.convertRect_toView(view.bounds(), None);
+        [place.min().x, place.max().x]
+    };
+    let heard = |words: &str| sides(&look::saying(shown.sheet.view(), words));
+    let keys = shown.named::<NSView>("shift, command and T");
+    let [before, then] = [heard("Pressed"), heard("in Notes")];
+    let [from, to] = sides(&keys);
+    assert!(before[1] < from && to < then[0], "{before:?} {from} {to} {then:?}");
+    assert!(look::ink(&keys, keys.bounds()) > 0.5, "they are drawn");
+    assert!(then[1] < heard("0.3 s")[0]);
+
+    shown.sheet.show(Page::from([row("cmd+w", "in Mail")]), true);
+    shown.sheet.view().layoutSubtreeIfNeeded();
+    shown.named::<NSView>("command and W");
+    look::saying(shown.sheet.view(), "in Mail");
+    assert!(
+        !look::has(shown.sheet.view(), "shift, command and T"),
+        "others are gone"
+    );
+}
+
 pub fn a_row_that_is_one_button_has_all_that_others_have(mtm: MainThreadMarker) {
     let long = "Find the cheapest train to Valencia on Friday morning, before eleven";
     let row = |words: &str| line(words).noted("15:04").marked(Mark::Failed);

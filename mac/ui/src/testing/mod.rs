@@ -34,7 +34,7 @@ pub mod host {
 impl Page {
     /// All there is to read, in its order.
     pub fn words(&self) -> Vec<&str> {
-        let texts = self.0.iter().flat_map(|row| [&*row.words, &*row.note]);
+        let texts = self.0.iter().flat_map(|row| [&*row.words, &*row.then, &*row.note]);
         texts.filter(|text| !text.is_empty()).collect()
     }
 

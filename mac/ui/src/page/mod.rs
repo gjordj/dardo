@@ -3,6 +3,8 @@
 
 mod control;
 
+use dardo_stage::keys::Keys;
+
 use crate::own::Own;
 pub use control::*;
 
@@ -25,6 +27,9 @@ pub struct Row {
     pub ground: Ground,
     pub mark: Option<Mark>,
     pub words: String,
+    /// After the words, as they are on the keyboard, and what goes on after them.
+    pub keys: Option<Keys>,
+    pub then: String,
     pub style: Style,
     /// A sentence goes on in the next line. Anything else is cut.
     pub wraps: bool,
@@ -129,6 +134,15 @@ impl Row {
         }
         self.controls.push(control);
         self
+    }
+
+    /// On a line that nobody can click.
+    pub fn keyed(self, keys: Keys, then: impl Into<String>) -> Row {
+        Row {
+            keys: Some(keys),
+            then: then.into(),
+            ..self
+        }
     }
 
     pub fn wrapped(self) -> Row {

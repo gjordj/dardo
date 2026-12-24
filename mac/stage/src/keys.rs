@@ -87,6 +87,16 @@ impl Keys {
         }
     }
 
+    /// For who hears them: "shift, command and T".
+    pub fn words(&self) -> String {
+        let names: Vec<&str> = self.caps().iter().map(|cap| &*cap.name).collect();
+        match (self, &names[..]) {
+            (Keys::Twice(cap), _) => format!("{} twice", cap.name),
+            (_, [others @ .., last]) if !others.is_empty() => format!("{} and {last}", others.join(", ")),
+            _ => names.concat(),
+        }
+    }
+
     fn caps(&self) -> &[Cap] {
         match self {
             Keys::Twice(cap) => slice::from_ref(cap),
@@ -298,6 +308,19 @@ mod tests {
                     of.high
                 );
             }
+        }
+    }
+
+    #[test]
+    fn who_hears_them_hears_their_names() {
+        let [shift, command, key] = [cap("⇧", "shift"), cap("⌘", "command"), cap("", "T")];
+        for (keys, words) in [
+            (Keys::Twice(shift.clone()), "shift twice"),
+            (Keys::Together(vec![shift.clone()]), "shift"),
+            (Keys::Together(vec![command.clone(), key.clone()]), "command and T"),
+            (Keys::Together(vec![shift, command, key]), "shift, command and T"),
+        ] {
+            assert_eq!(keys.words(), words);
         }
     }
 

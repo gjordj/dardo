@@ -1,4 +1,5 @@
-//! What the user presses in any app, and which keys they can have for it.
+//! What the user presses in any app, which keys they can have for it, and how
+//! keys look on the keyboard.
 
 use std::borrow::Cow;
 use std::collections::BTreeSet;
@@ -6,7 +7,7 @@ use std::fmt;
 use std::str::FromStr;
 
 use dardo_hands::{Stroke, keys};
-use dardo_lines::keys::key;
+use dardo_lines::keys::{Key, combo, is_modifier, key, unside};
 use dardo_stage::keys::{Cap, Keys};
 use serde::{Deserialize, Serialize};
 
@@ -21,6 +22,12 @@ pub enum Modifier {
 
 impl Modifier {
     pub const ALL: [Modifier; 4] = [Modifier::Control, Modifier::Option, Modifier::Shift, Modifier::Command];
+
+    /// The key of a line, on the left or on the right, if it is one of them.
+    fn of(key: &str) -> Option<Modifier> {
+        let key = unside(key);
+        Modifier::ALL.into_iter().find(|modifier| modifier.names().0 == key)
+    }
 
     /// Its key in a line of the agent, its symbol and its name.
     fn names(self) -> (&'static str, char, &'static str) {
@@ -122,15 +129,8 @@ impl Shortcut {
 
     /// Its keys as they are on the keyboard.
     pub fn caps(&self) -> Vec<Cap> {
-        let key = self.code.map(|code| {
-            let name = shown_key(code);
-            // A letter is a capital there, and a word has none.
-            let is_word = name.chars().count() > 1 && !is_function_key(&key_at(code));
-            let name = if is_word { name.to_lowercase() } else { name };
-            Cap { sign: None, name }
-        });
         let modifiers = self.modifiers.iter().map(|modifier| modifier.cap());
-        modifiers.chain(key).collect()
+        modifiers.chain(self.code.map(|code| cap(&key_at(code)))).collect()
     }
 
     /// What an event says while the modifiers are down, when they come alone.
@@ -183,12 +183,23 @@ fn key_at(code: u16) -> Cow<'static, str> {
 }
 
 fn shown_key(code: u16) -> String {
-    let key = key_at(code);
-    match &*key {
+    shown(&key_at(code))
+}
+
+fn shown(key: &str) -> String {
+    match key {
         "escape" => "Esc".into(),
         "forwarddelete" => "Fwd Delete".into(),
         "pageup" => "Page Up".into(),
         "pagedown" => "Page Down".into(),
+        "capslock" => "Caps Lock".into(),
+        "volumeup" => "Volume Up".into(),
+        "volumedown" => "Volume Down".into(),
+        "brightnessup" => "Brightness Up".into(),
+        "brightnessdown" => "Brightness Down".into(),
+        "playpause" => "Play/Pause".into(),
+        "nexttrack" => "Next Track".into(),
+        "previoustrack" => "Previous Track".into(),
         "left" => "←".into(),
         "right" => "→".into(),
         "down" => "↓".into(),
@@ -198,6 +209,27 @@ fn shown_key(code: u16) -> String {
             None => key[..1].to_uppercase() + &key[1..],
         },
     }
+}
+
+/// What is printed on a key.
+fn cap(key: &str) -> Cap {
+    if let Some(modifier) = Modifier::of(key) {
+        return modifier.cap();
+    }
+    let name = shown(key);
+    // A letter is a capital there, and a word has none.
+    let is_word = name.chars().count() > 1 && !is_function_key(key);
+    let name = if is_word { name.to_lowercase() } else { name };
+    Cap { sign: None, name }
+}
+
+/// Those that a line of the agent names, such as `cmd+shift+t`. `None`: it names
+/// none, as where they are hidden.
+pub(crate) fn caps(line: &str) -> Option<Vec<Cap>> {
+    let mut keys = combo(line, false)?;
+    // First those that change what the others do, as macOS shows them.
+    keys.sort_by_key(|key: &Key| (!is_modifier(key), Modifier::of(key)));
+    Some(keys.into_iter().map(cap).collect())
 }
 
 /// The key that stops things, as it is on the keyboard.
@@ -330,9 +362,16 @@ mod tests {
         }
     }
 
+    /// `⇧shift ⌘command T`.
+    fn printed(caps: Vec<Cap>) -> String {
+        let caps = caps.into_iter();
+        let caps = caps.map(|Cap { sign, name }| sign.map_or(name.clone(), |sign| format!("{sign}{name}")));
+        caps.collect::<Vec<_>>().join(" ")
+    }
+
     #[test]
     fn its_keys_are_named_as_on_the_keyboard() {
-        for (text, printed) in [
+        for (text, expected) in [
             ("option+space", "⌥option space"),
             ("cmd+shift+option+ctrl+k", "⌃control ⌥option ⇧shift ⌘command K"),
             ("cmd+.", "⌘command ."),
@@ -341,11 +380,32 @@ mod tests {
             ("cmd+escape", "⌘command esc"),
             ("cmd+shift+option", "⌥option ⇧shift ⌘command"),
         ] {
-            let caps = Shortcut::of(text).caps().into_iter();
-            let caps = caps.map(|Cap { sign, name }| sign.map_or(name.clone(), |sign| format!("{sign}{name}")));
-            assert_eq!(caps.collect::<Vec<_>>().join(" "), printed);
+            assert_eq!(printed(Shortcut::of(text).caps()), expected);
         }
         assert_eq!(TalkKey::ControlTwice.keys(), Keys::Twice(Modifier::Control.cap()));
+    }
+
+    #[test]
+    fn so_are_those_of_a_line() {
+        for (line, expected) in [
+            ("cmd+shift+t", Some("⇧shift ⌘command T")),
+            ("rightcmd+c", Some("⌘command C")),
+            ("shift+fn+f5", Some("fn ⇧shift F5")),
+            ("return", Some("return")),
+            ("escape", Some("esc")),
+            // What one deletes with backwards.
+            ("backspace", Some("delete")),
+            ("cmd+plus", Some("⌘command +")),
+            ("down+down", Some("↓ ↓")),
+            ("volumeup", Some("volume up")),
+            ("nexttrack", Some("next track")),
+            ("(1 letter)", None),
+            ("#3", None),
+            ("mouse", None),
+            ("all", None),
+        ] {
+            assert_eq!(caps(line).map(printed).as_deref(), expected, "{line}");
+        }
     }
 
     #[test]

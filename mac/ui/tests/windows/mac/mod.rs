@@ -37,6 +37,7 @@ const TESTS: &[Test] = tests! {
         two_options_may_have_the_same_name
         keys_to_press_are_seen_as_a_picture_and_heard_as_words
         a_row_with_keys_is_as_high_as_the_others_and_touches_none
+        keys_among_the_words_of_a_row_are_seen_and_heard_where_they_belong
         a_row_that_is_one_button_has_all_that_others_have
         there_is_more_under_the_pointer_and_for_who_hears_it
         more_of_a_row_is_the_help_of_what_one_uses_in_it

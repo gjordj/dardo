@@ -2,7 +2,7 @@
 //! there is to know of it, and that as a text.
 
 use dardo_app::Wish;
-use dardo_app::words::{self, Came};
+use dardo_app::words::{self, Came, Keyed};
 use dardo_protocol::brain::{By, End, Order, OrderBegan, OrderLine};
 
 use super::{apart, capital, with_a_note};
@@ -91,7 +91,11 @@ fn lines(order: &Order) -> Vec<Row> {
 
 /// Its sign says whether it worked. Why it did not is in what "Copy" gives.
 fn one_of_them(did: &OrderLine, took: String) -> Row {
-    let row = line(words::did(did)).noted(took);
+    let row = match words::keyed(did) {
+        Some(Keyed { did, keys, there }) => line(did).keyed(keys, there),
+        None => line(words::did(did)),
+    };
+    let row = row.noted(took);
     match words::came(did) {
         Came::Done => row.marked(Mark::Done),
         // Nobody knows whether that went wrong.
@@ -136,7 +140,7 @@ mod tests {
 
     const AGAIN: &str = "Show what it would do";
 
-    /// The words of every row, with its note and its sign.
+    /// The words of every row, with its keys, its note and its sign.
     fn read(page: &Page) -> Vec<String> {
         let read = |row: &Row| {
             let sign = match row.mark {
@@ -144,7 +148,9 @@ mod tests {
                 Some(Mark::Failed) => "x",
                 _ => "",
             };
-            let mut read = vec![&*row.words, &*row.note, sign];
+            let keys = row.keys.as_ref().map(|keys| format!("[{}]", keys.words()));
+            let keys = keys.unwrap_or_default();
+            let mut read = vec![&*row.words, &*keys, &*row.then, &*row.note, sign];
             read.retain(|part| !part.is_empty());
             read.join(" ")
         };
@@ -208,6 +214,31 @@ mod tests {
                 "Typed 19 hidden letters 1.5 s x",
             ],
             "each thing that was done is one row"
+        );
+    }
+
+    #[test]
+    fn keys_are_there_as_they_are_on_the_keyboard() {
+        let order = Order {
+            did: vec![
+                did("press cmd+shift+t", None, "ok", 300),
+                did("press return", Some("\"Message\""), "nothing changed", 500),
+                did("hold shift", None, "ok", 600),
+                did("release all", None, "ok", 700),
+                did("press (1 letter)", None, "error: no_echo", 900),
+            ],
+            ..order("send it", NOW, End::Done)
+        };
+        let page = read(&page_of(&order, &own().clock));
+        assert_eq!(
+            page[page.len() - 5..],
+            [
+                "Pressed [shift, command and T] 0.3 s +",
+                "Pressed [return] in \"Message\" 0.2 s",
+                "Held [shift] 0.1 s +",
+                "Let go of everything 0.1 s +",
+                "Pressed 1 hidden letter 0.2 s x",
+            ]
         );
     }
 

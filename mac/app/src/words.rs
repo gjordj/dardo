@@ -7,9 +7,12 @@ use std::sync::LazyLock;
 use dardo_instant::in_words;
 use dardo_lines::{drawing, verb_of};
 use dardo_protocol::brain::{End, Order, OrderBegan, OrderLine};
+use dardo_stage::keys::Keys;
 use dardo_text::pattern::{Pattern, group};
 use dardo_text::text::squash;
 use dardo_text::tongue::Tongue;
+
+use crate::shortcut::caps;
 
 /// What stands after the verb of a line, without what a model puts around it.
 static REST: LazyLock<Pattern> = LazyLock::new(|| Pattern::plain(r"[^A-Za-z_]*[A-Za-z_]*\s*(.*?)`*$"));
@@ -24,6 +27,15 @@ const DENIED: [(&str, &str); 3] = [
     ("(stopped by the user)", "you stopped it"),
     ("(nobody answered)", "you were asked, and did not answer"),
 ];
+
+/// What a line did with keys, for who sees them as they are on the keyboard.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Keyed {
+    pub did: &'static str,
+    pub keys: Keys,
+    /// What it pressed them in, after them. Empty: nobody knows.
+    pub there: String,
+}
 
 /// What came of a line.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -92,9 +104,35 @@ pub fn why(order: &Order) -> Option<String> {
     order.why.as_deref().map(plain)
 }
 
-pub fn did(OrderLine { line, wrote, on, .. }: &OrderLine) -> String {
-    let verb = verb_of(line).unwrap_or_default();
+/// `None`: it used none, or it is hidden which. [`did`] says it then.
+pub fn keyed(OrderLine { line, on, .. }: &OrderLine) -> Option<Keyed> {
+    let (verb, rest) = parts(line);
+    let did = with_keys(&verb)?;
+    let there = on.as_ref().filter(|_| verb == "press");
+    Some(Keyed {
+        did,
+        keys: Keys::Together(caps(rest)?),
+        there: there.map(|on| plain(&format!("in {on}"))).unwrap_or_default(),
+    })
+}
+
+fn with_keys(verb: &str) -> Option<&'static str> {
+    match verb {
+        "press" => Some("Pressed"),
+        "hold" => Some("Held"),
+        "release" => Some("Let go of"),
+        _ => None,
+    }
+}
+
+/// The verb of a line, and the rest of it.
+fn parts(line: &str) -> (String, &str) {
     let rest = REST.at_start(line).map_or("", |found| group(&found, 1));
+    (verb_of(line).unwrap_or_default(), rest)
+}
+
+pub fn did(OrderLine { line, wrote, on, .. }: &OrderLine) -> String {
+    let (verb, rest) = parts(line);
     let to = |did: &str| {
         let it = on.as_deref().or_else(|| looks_for(wrote.as_ref().unwrap_or(line)));
         it.map_or_else(|| did.into(), |it| format!("{did} {it}"))
@@ -108,7 +146,6 @@ pub fn did(OrderLine { line, wrote, on, .. }: &OrderLine) -> String {
         "click" => to("Clicked"),
         "double" => to("Double-clicked"),
         "press" if rest.starts_with(['#', '@']) => to("Clicked"),
-        "press" => into("Pressed"),
         "type" => into("Typed"),
         "focus" => to("Went to"),
         "tab" if rest == "last" => "Went to the last tab of the terminal".into(),
@@ -119,8 +156,6 @@ pub fn did(OrderLine { line, wrote, on, .. }: &OrderLine) -> String {
             None => format!("Opened {}", rest.trim_matches('"')),
         },
         "cancel" => "Cancelled what an app asked".into(),
-        "hold" => format!("Held {}", held(rest)),
-        "release" => format!("Let go of {}", held(rest)),
         "drag" => "Dragged".into(),
         "move" => "Moved the pointer".into(),
         "scroll" => "Scrolled".into(),
@@ -150,7 +185,11 @@ pub fn did(OrderLine { line, wrote, on, .. }: &OrderLine) -> String {
         "report" => "Wrote a report on GitHub, for you to send".into(),
         "clear" => "Cleared the drawings".into(),
         verb if drawing::draws(verb) => "Drew something on the screen".into(),
-        _ => format!("Wrote what is no command: {line}"),
+        verb => match with_keys(verb) {
+            Some(did) if verb == "press" => into(did),
+            Some(did) => format!("{did} {}", held(rest)),
+            None => format!("Wrote what is no command: {line}"),
+        },
     };
     plain(&told)
 }
@@ -284,6 +323,39 @@ mod tests {
             ("report", None, "Wrote a report on GitHub, for you to send"),
         ] {
             assert_eq!(did(&line(written, on, "ok")), told, "{written}");
+        }
+    }
+
+    #[test]
+    fn keys_are_told_as_they_are_on_the_keyboard() {
+        let read = |line: &OrderLine| {
+            let Keyed { did, keys, there } = keyed(line)?;
+            Some((did, keys.words(), there))
+        };
+        for (written, on, told) in [
+            ("press cmd+shift+t", None, Some(("Pressed", "shift, command and T", ""))),
+            (
+                "- `press return`",
+                Some("\"Message\""),
+                Some(("Pressed", "return", "in \"Message\"")),
+            ),
+            (
+                "press return",
+                Some("(1 letter)"),
+                Some(("Pressed", "return", "in 1 hidden letter")),
+            ),
+            ("hold shift", Some("\"Message\""), Some(("Held", "shift", ""))),
+            ("release shift", None, Some(("Let go of", "shift", ""))),
+            // It clicks.
+            ("press #1", Some("\"Save\""), None),
+            ("press @\"Send\"", None, None),
+            ("press (1 letter)", None, None),
+            ("hold mouse right", None, None),
+            ("release all", None, None),
+            ("type (7 letters)", None, None),
+        ] {
+            let told = told.map(|(did, keys, there)| (did, keys.to_owned(), there.to_owned()));
+            assert_eq!(read(&line(written, on, "ok")), told, "{written}");
         }
     }
 

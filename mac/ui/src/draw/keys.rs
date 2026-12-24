@@ -1,10 +1,14 @@
-//! Keys to press: the light around one to press twice, and "×2" after it.
+//! Keys: those to press, with the light around one to press twice and "×2" after
+//! it, and those that were pressed.
 
 use dardo_stage::keys::{Keys, LARGE};
 use dardo_stage::lettering::{BODY, Weight};
+use objc2::MainThreadMarker;
 use objc2::rc::Retained;
-use objc2_foundation::{NSAttributedString, NSRect, NSSize};
+use objc2_app_kit::NSAccessibility;
+use objc2_foundation::{NSAttributedString, NSRect, NSSize, NSString};
 
+use super::drawn::Drawn;
 use super::look::{Theme, lit};
 use super::pictured::pictured;
 use super::shapes::{area, rim, within};
@@ -17,7 +21,7 @@ const PRESS: &str = "Press";
 const TWICE: &str = "\u{200E}×2";
 
 /// Between a word and what is beside it.
-const GAP: f64 = 7.0;
+pub const GAP: f64 = 7.0;
 /// The light goes out from a key two times: how far, and how much of it.
 const WAVES: [(f64, f64); 2] = [(LIGHT, 0.40), (3.0, 0.95)];
 const LIGHT: f64 = 6.0;
@@ -87,6 +91,19 @@ pub fn picture(press: &ToPress) -> Retained<NSAttributedString> {
         let room = area(whole.origin.x + before, whole.origin.y, width, height);
         draw(&press, room, theme);
     })
+}
+
+/// In a row, among its words. One hears their names.
+pub fn among(keys: &Keys, mtm: MainThreadMarker) -> Retained<Drawn> {
+    let view = Drawn::new(NSSize::new(LARGE.width(keys), LARGE.high), SHADOW, mtm);
+    view.setAccessibilityElement(true);
+    view.setAccessibilityLabel(Some(&NSString::from_str(&keys.words())));
+    let keys = keys.clone();
+    view.show(Box::new(move |whole| {
+        let Theme { is_dark, is_strong } = Theme::now();
+        LARGE.draw(&keys, within(whole, SHADOW).origin, is_dark, is_strong);
+    }));
+    view
 }
 
 fn draw_light(key: NSRect) {
