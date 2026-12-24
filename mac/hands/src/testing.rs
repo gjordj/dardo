@@ -118,6 +118,8 @@ struct Inside {
     /// A window of Dardo itself asks the user something.
     asks: bool,
     copied: Vec<Vec<u8>>,
+    /// How many times something went into the clipboard.
+    clipboard: isize,
 }
 
 impl FakeWorkspace {
@@ -177,6 +179,11 @@ impl FakeWorkspace {
 
     pub fn copied(&self) -> Vec<Vec<u8>> {
         std::mem::take(&mut self.inside().copied)
+    }
+
+    /// Something else is in the clipboard now.
+    pub fn copies(&self) {
+        self.inside().clipboard += 1;
     }
 }
 
@@ -238,6 +245,11 @@ impl Workspace for FakeWorkspace {
 
     fn copy(&self, png: &[u8]) -> bool {
         self.inside().copied.push(png.to_vec());
+        self.copies();
         true
+    }
+
+    fn clipboard(&self) -> isize {
+        self.inside().clipboard
     }
 }

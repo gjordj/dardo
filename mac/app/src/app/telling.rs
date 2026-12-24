@@ -80,6 +80,7 @@ impl App {
                 }
                 self.show.draw(*what, only);
             }
+            Told::Copied(picture) => stage.copied(&picture, now()),
             Told::Reports => self.report(),
             Told::ShowsWhatIsNew => self.show_whats_new(),
             Told::Looked(shape, area, lasts) => self.show.look(shape, area, lasts, only),

@@ -9,6 +9,7 @@ use dardo_system::{Display, Point, Rect};
 use crate::board::Mark;
 use crate::bubble::{Bubble, Voice};
 use crate::choices::Choices;
+use crate::copied::Copied;
 use crate::life::Life;
 use crate::list::List;
 use crate::mood::{Mood, Moods};
@@ -40,6 +41,8 @@ pub struct Scene {
     pub(crate) first_steps: Option<ToTry>,
     /// The same.
     pub(crate) whats_new: Option<ToTry>,
+    /// The same.
+    pub(crate) copied: Option<Copied>,
     pub(crate) trip: Option<Trip>,
     /// How loud the user speaks, from 0 to 1.
     pub(crate) voice: f64,

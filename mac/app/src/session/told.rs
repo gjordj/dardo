@@ -47,6 +47,8 @@ pub enum Told {
     /// It has written this into an app.
     Types(String),
     Shows(Box<Showing>),
+    /// This picture of the screen is in the clipboard now: a PNG or a JPEG.
+    Copied(Vec<u8>),
     /// Who makes the app is to know what went wrong.
     Reports,
     /// They want to know what is new.

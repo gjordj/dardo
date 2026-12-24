@@ -115,6 +115,11 @@ pub fn is_screenshot(keys: &[Key]) -> bool {
     keys == ["3", "cmd", "shift"]
 }
 
+/// The same with Control: the picture goes into the clipboard, and macOS shows nobody that it did.
+pub fn copies_the_screen(keys: &[Key]) -> bool {
+    is_screenshot(keys) && keys.iter().any(|key| unside(key) == "control")
+}
+
 /// What is gone after some keys of a Mac.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Closes {
@@ -186,8 +191,15 @@ mod tests {
     #[test]
     fn a_screenshot_is_of_the_whole_screen() {
         let takes_one = |keys| is_screenshot(&combo(keys, false).unwrap());
-        for keys in ["cmd+shift+3", "shift+rightcmd+3", "ctrl+cmd+shift+3"] {
+        let copies = |keys| copies_the_screen(&combo(keys, false).unwrap());
+        for (keys, is_copied) in [
+            ("cmd+shift+3", false),
+            ("shift+rightcmd+3", false),
+            ("ctrl+cmd+shift+3", true),
+            ("rightctrl+cmd+shift+3", true),
+        ] {
             assert!(takes_one(keys), "{keys}");
+            assert_eq!(copies(keys), is_copied, "{keys}");
         }
         for keys in [
             "cmd+shift+4",
@@ -196,8 +208,9 @@ mod tests {
             "shift+3",
             "3",
             "cmd+shift+option+3",
+            "ctrl+cmd+shift+4",
         ] {
-            assert!(!takes_one(keys), "{keys}");
+            assert!(!takes_one(keys) && !copies(keys), "{keys}");
         }
     }
 

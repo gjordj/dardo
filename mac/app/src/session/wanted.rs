@@ -111,7 +111,7 @@ impl Wanted {
 }
 
 /// The hands refuse a copy of nothing.
-fn copied(line: &WireCommand) -> Vec<u8> {
+pub fn copied(line: &WireCommand) -> Vec<u8> {
     let image = line.image.as_ref();
     let png = image.and_then(|image| BASE64_STANDARD.decode(&image.png).ok());
     png.unwrap_or_default()

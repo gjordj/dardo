@@ -69,6 +69,8 @@ pub trait Workspace {
     fn cancel_ours(&self) -> Receiver<bool>;
     /// Whether the clipboard has the picture now.
     fn copy(&self, png: &[u8]) -> bool;
+    /// Another number each time that something else is in it.
+    fn clipboard(&self) -> isize;
 }
 
 pub struct MacWorkspace {
@@ -195,6 +197,10 @@ impl Workspace for MacWorkspace {
         clipboard.clearContents();
         // SAFETY: a name of the system, there for as long as the program runs.
         clipboard.setData_forType(Some(&data), unsafe { NSPasteboardTypePNG })
+    }
+
+    fn clipboard(&self) -> isize {
+        NSPasteboard::generalPasteboard().changeCount()
     }
 }
 

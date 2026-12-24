@@ -53,7 +53,7 @@ const VERBS: [(&str, &[&str]); 42] = [
     ("cierralo", &["cerrarlo"]),
     ("cierralas", &["cerrarlas"]),
     ("cierralos", &["cerrarlos"]),
-    ("copia", &["copiar"]),
+    ("copia", &["copiar", "copiame", "me copias"]),
     ("copialo", &["copiarlo"]),
     ("dale", &["darle"]),
     ("deshaz", &["deshacer", "deshace"]),

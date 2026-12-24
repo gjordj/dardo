@@ -4,7 +4,7 @@ use std::time::Instant;
 
 use dardo_lines::{Button, Deed};
 use dardo_protocol::{Mode, NotDone};
-use dardo_system::{Facts, Process};
+use dardo_system::{Facts, Handle, Process};
 
 use super::send::only_keys;
 use super::{Runner, no_app};
@@ -68,7 +68,7 @@ impl Runner {
                     Deed::Press if !now.takes_text() => {
                         it.element.can("AXPress") && ticket.holds() && it.element.perform("AXPress")
                     }
-                    _ => self.focus(&it.element, ticket),
+                    _ => self.enter(&it.element, now, &root, ticket),
                 };
         if !is_done {
             self.click_on(it, now, scope, ticket)?;
@@ -98,6 +98,17 @@ impl Runner {
         };
         chords::check(&events, &self.held, true)?;
         self.send(&events, route, front, ticket).map(drop)
+    }
+
+    /// Whether it has the keys now. The caret is where somebody would go on.
+    fn enter(&mut self, element: &Handle, now: &Facts, app: &Handle, ticket: &Ticket) -> bool {
+        let is_text = now.takes_text() && !now.is_secret();
+        let is_new = is_text && !app.focused().is_some_and(|field| field.is(&**element));
+        let has_keys = self.focus(element, ticket);
+        if has_keys && is_new {
+            field::go_to_end(element, ticket);
+        }
+        has_keys
     }
 
     /// For an element that does not do it when it is asked to.

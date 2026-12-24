@@ -33,6 +33,8 @@ pub struct Screen {
     pub shared: Cell<Option<Process>>,
     /// Why no picture leaves.
     pub hides: Cell<Option<Hold>>,
+    /// The last picture, as a JPEG.
+    pub last: RefCell<Vec<u8>>,
     newest: watch::Sender<Option<Shown>>,
 }
 
@@ -52,6 +54,7 @@ impl Screen {
             tables: RefCell::default(),
             shared: Cell::default(),
             hides: Cell::default(),
+            last: RefCell::default(),
             newest: watch::Sender::new(None),
         }
     }
@@ -61,8 +64,8 @@ impl Screen {
         self.hides.get().is_some() || self.desk.types_in_secret()
     }
 
-    pub fn show(&self, shot: &Shot) {
-        let (number, details) = self.frames.borrow_mut().add(shot, self.wire.clock);
+    pub fn show(&self, shot: Shot) {
+        let (number, details) = self.frames.borrow_mut().add(&shot, self.wire.clock);
         // The brain finds the picture by its number, so that comes first.
         self.wire.show(number, &shot.jpeg);
         self.wire.tell(ev::FRAME_META, &details);
@@ -71,6 +74,7 @@ impl Screen {
             picture: shot.mapping,
             at: Instant::now(),
         }));
+        self.last.replace(shot.jpeg);
     }
 
     /// Lists the elements of the only app for each picture. Those that a newer
@@ -153,7 +157,7 @@ mod tests {
             pid: EDITOR,
             started: 1,
         }));
-        let shot = Shot {
+        let shot = || Shot {
             jpeg: vec![],
             mapping: Mapping {
                 width: 200,
@@ -169,7 +173,7 @@ mod tests {
         let shows = async {
             for time in times {
                 sleep_until(start + Duration::from_millis(time)).await;
-                screen.show(&shot);
+                screen.show(shot());
             }
         };
         let mut lists = Vec::new();

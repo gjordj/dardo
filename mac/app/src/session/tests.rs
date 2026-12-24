@@ -403,6 +403,38 @@ async fn a_line_that_cannot_be_done_says_why() {
     assert_eq!(ran, ["say \"nothing to do for the app\"", "press tab"]);
 }
 
+/// macOS shows nobody a picture that goes into the clipboard.
+#[tokio::test(flavor = "local")]
+async fn they_see_what_a_line_has_copied_of_the_screen() {
+    const COPY: &str = "press cmd+ctrl+shift+3";
+    let copies = async |world: &mut World, line: &str| {
+        let copied = world.workspace.clone();
+        world.sent.after(8, move || copied.copies());
+        world.line("c_1", line);
+        world.result().await;
+        let told = std::iter::from_fn(|| world.told.try_recv().ok());
+        let mut pictures = told.filter_map(|told| match told {
+            Told::Copied(picture) => Some(picture),
+            _ => None,
+        });
+        pictures.next()
+    };
+    let mut world = World::new(|_| {});
+    assert_eq!(copies(&mut world, COPY).await, None, "nobody has seen it yet");
+    world.seen().await;
+    assert_eq!(copies(&mut world, COPY).await, Some(b"a picture".into()));
+    let saved = copies(&mut world, "press cmd+shift+3").await;
+    assert_eq!(saved, None, "macOS shows that one itself");
+    assert!(world.eyes.send(Seen::Held(Hold::FocusUnknown)).is_ok());
+    while world.session.screen.hides.get().is_none() {
+        yield_now().await;
+    }
+    assert_eq!(copies(&mut world, COPY).await, None, "it would be an older one");
+    let mut world = World::new(|settings| settings.only_app = Some("Editor".into()));
+    world.seen().await;
+    assert_eq!(copies(&mut world, COPY).await, None, "there is more on the screen");
+}
+
 /// The brain says which line is there to send it: a Return can also begin a new
 /// line.
 #[tokio::test(flavor = "local")]

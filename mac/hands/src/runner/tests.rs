@@ -1472,6 +1472,25 @@ fn a_rich_text_box_of_a_page_gets_the_keys() {
     assert_eq!(field.done(), ["AXFocused = true", all, all]);
 }
 
+/// "and more" stood before what somebody had written.
+#[test]
+fn a_box_that_had_no_caret_gets_it_at_the_end_of_its_text() {
+    let end = "AXSelectedTextRange = 0 from 4";
+    for (has_caret, does) in [(false, &["AXFocused = true", end][..]), (true, &["AXFocused = true"])] {
+        let mut world = world();
+        let [field, page] = message("Dear");
+        let field = field.with("AXSelectedTextRange", Attribute::Range(0, 0));
+        world.show(std::slice::from_ref(&page));
+        let app = FakeElement::new("AXApplication").of(NOTES).around(&[page]);
+        let caret = Attribute::Element(if has_caret { field.clone() } else { app.clone() });
+        world.desk.describe(NOTES, app.with("AXFocusedUIElement", caret));
+        let named = using(use_of(&field, Deed::Type(" Ana".into())));
+        world.run(named, &only_notes(Mode::Background)).unwrap();
+        assert_eq!(world.sent.sent(), [(Input::Text(" Ana".into()), To::Process(NOTES))]);
+        assert_eq!(field.done(), does, "{has_caret}");
+    }
+}
+
 /// They would go into whatever has the caret there.
 #[test]
 fn keys_for_a_field_go_to_no_other_window_of_its_app() {
@@ -2273,4 +2292,30 @@ fn a_picture_goes_to_the_clipboard() {
         assert_eq!(code(world.run(Order::Copy(bytes), &drive)), Err("bad_command"));
     }
     assert!(world.mac.copied().is_empty());
+}
+
+/// "and paste it" comes right after it, and pasted what was there before.
+#[test]
+fn a_copy_of_the_screen_is_there_before_the_next_line() {
+    const TAKES: Duration = Duration::from_millis(80);
+    let copy = || Action::Press(vec!["cmd", "control", "shift", "3"]);
+    for mode in [Mode::Drive, Mode::Background] {
+        let mut world = world();
+        let clipboard = world.mac.clone();
+        world.later(8, TAKES, move |_| clipboard.copies());
+        let began = Instant::now();
+        assert!(world.act(copy(), &everywhere(mode)).is_ok());
+        assert!(began.elapsed() >= TAKES, "{mode:?}");
+        // One that is saved shows itself, and leaves the clipboard alone.
+        let saved = Action::Press(vec!["cmd", "shift", "3"]);
+        assert!(world.act(saved, &everywhere(mode)).is_ok());
+    }
+    assert!(world().act(copy(), &everywhere(Mode::DryRun)).is_ok());
+}
+
+/// The keys mean something else there, or nothing.
+#[test]
+fn a_copy_of_the_screen_that_never_comes_has_failed() {
+    let copy = Action::Press(vec!["cmd", "control", "shift", "3"]);
+    assert_eq!(world().act(copy, &everywhere(Mode::Drive)), Err("copy_failed"));
 }

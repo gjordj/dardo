@@ -14,6 +14,7 @@ use crate::answer::plain;
 use crate::board::Board;
 use crate::bubble::{Bubble, Named, Voice};
 use crate::choices::Choices;
+use crate::copied::Copied;
 use crate::keys::Keys;
 use crate::mood::{Mood, Moods};
 use crate::notice::{Notice, Stops};
@@ -47,6 +48,7 @@ impl Stage {
             plan: None,
             first_steps: None,
             whats_new: None,
+            copied: None,
             trip: None,
             voice: 0.0,
             rings: Arc::default(),
@@ -119,6 +121,13 @@ impl Stage {
             .first_steps
             .as_ref()
             .is_some_and(|first| first.list(now).is_some())
+    }
+
+    /// This picture of the screen is in the clipboard now, and they see it for a
+    /// moment. It is a file: a PNG or a JPEG.
+    pub fn copied(&mut self, picture: &[u8], now: Instant) {
+        let copied = Copied::new(picture, now);
+        self.change(|scene| scene.copied = Some(copied));
     }
 
     /// Whether somebody hears the user. In Live it can open while they read.
@@ -442,6 +451,22 @@ mod tests {
     use crate::mood::Mood;
     use crate::scene::Says;
     use crate::testing::{SAY_CANCEL, line, to_do};
+
+    /// macOS shows nobody what it copies.
+    #[test]
+    fn what_was_copied_of_the_screen_is_seen_for_a_moment() {
+        let mut world = World::new();
+        let seen = |world: &World, ms: u64| world.scene.borrow().read(world.at(ms)).copied;
+        world.stage.copied(b"one", world.start);
+        assert_eq!(seen(&world, 5000), Some(b"one".into()));
+        assert_eq!(seen(&world, 5900), None);
+        world.stage.copied(b"one", world.at(6000));
+        assert_eq!(seen(&world, 11_000), Some(b"one".into()), "the same once more");
+        world.stage.copied(b"two", world.at(11_000));
+        assert_eq!(seen(&world, 11_100), Some(b"two".into()));
+        world.stage.clear(world.at(11_200));
+        assert_eq!(seen(&world, 11_300), None, "they pressed Esc");
+    }
 
     const WINDOW: Rect = Rect::new(100.0, 50.0, 500.0, 250.0);
     pub const PICTURE: Mapping = Mapping {
