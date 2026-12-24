@@ -7,7 +7,7 @@ use dardo_stage::{Talk, WhatsNew};
 use dardo_system::Desk;
 use dardo_text::tongue::Tongue;
 
-use super::did::{Did, REPORT_THIS};
+use super::did::Did;
 use super::pause::Pause;
 use super::{App, Errand};
 use crate::show::now;
@@ -27,10 +27,6 @@ struct New {
 /// seen of all that there ever were: a new one goes to the end, and the first of
 /// them to [`OLDER`].
 const ALL: [New; 5] = [
-    New {
-        says: REPORT_THIS,
-        is_it: |did| did == Did::Reported,
-    },
     New {
         says: [
             "Say “what’s new?” to see this again",
@@ -59,10 +55,17 @@ const ALL: [New; 5] = [
         ],
         is_it: |did| did == Did::HidTheArrow,
     },
+    New {
+        says: [
+            "Say “press Save”: the button is pressed at once",
+            "Di «pulsa Guardar»: el botón se pulsa al momento",
+        ],
+        is_it: |did| did == Did::Pressed,
+    },
 ];
 
 /// So many were new before those.
-const OLDER: usize = 3;
+const OLDER: usize = 4;
 /// Whoever is told how it goes has nothing new to learn.
 pub(super) const ALL_OF_IT: usize = OLDER + ALL.len();
 

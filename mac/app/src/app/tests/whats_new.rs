@@ -2,17 +2,17 @@
 
 use dardo_system::Desk;
 
-use super::orders::record;
+use super::orders::{over, record};
 use super::updating::{pass, words};
 use super::*;
 use crate::app::whats_new::ALL_OF_IT;
 
 const SAYS: [&str; 5] = [
-    "If something fails, say “report this”",
     "Say “what’s new?” to see this again",
     "Let Claude Code use Dardo: say “open Dardo’s settings”",
     "Say “put milk on my list”, and later “what’s on my list?”",
     "Hide the arrow beside your mouse: say “open Dardo’s settings”",
+    "Say “press Save”: the button is pressed at once",
 ];
 
 type Tries = Option<Vec<(String, bool)>>;
@@ -29,6 +29,22 @@ fn all(tried: [bool; 5]) -> Tries {
 /// How much of all that was ever new is nothing new to them the next time.
 fn known(world: &World) -> usize {
     Settings::load(&settings_file(&world.places())).known_news
+}
+
+/// They asked for something, and these lines were run for it.
+fn pressed(lines: &[&str], how: &str) -> Value {
+    let did: Vec<Value> = lines
+        .iter()
+        .map(|line| json!({"line": line, "how": how, "after_ms": 400}))
+        .collect();
+    merged(over(20.0, "press Save", "done"), &json!({"did": did}))
+}
+
+fn merged(mut one: Value, more: &Value) -> Value {
+    for (key, value) in more.as_object().unwrap() {
+        one[key] = value.clone();
+    }
+    one
 }
 
 /// They look around, and press nothing for so long that they are not in the
@@ -69,29 +85,48 @@ async fn it_comes_when_they_pause_and_stays_for_as_long_as_it_takes_to_read_it()
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn what_they_try_is_crossed_off_and_with_all_of_it_the_card_goes() {
     let world = there().await;
-    assert!(world.line("report").await);
-    assert_eq!(tries(&world), all([true, false, false, false, false]));
     assert!(world.line("open \"Dardo news\"").await);
-    assert_eq!(tries(&world), all([true, true, false, false, false]));
+    assert_eq!(tries(&world), all([true, false, false, false, false]));
     world.change(|settings| settings.programs_ask = true).await;
-    assert_eq!(tries(&world), all([true, true, true, false, false]));
+    assert_eq!(tries(&world), all([true, true, false, false, false]));
     world.brains.started()[0].to_do.change(|all| all.push("Milk".into()));
     world.say("say", json!({"text": "It is on your list."})).await;
-    assert_eq!(tries(&world), all([true, true, true, true, false]));
+    assert_eq!(tries(&world), all([true, true, true, false, false]));
     world.change(|settings| settings.companion = false).await;
+    assert_eq!(tries(&world), all([true, true, true, true, false]));
+    world.say("order.ended", pressed(&["click 812 440"], "ok")).await;
     assert_eq!((tries(&world), known(&world)), (all([true; 5]), 0));
     pass(&world, 6).await;
     assert_eq!((tries(&world), known(&world)), (None, ALL_OF_IT));
 }
 
+/// A model may click for much else that they ask for.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn only_one_click_that_was_all_of_it_is_a_button_that_they_named() {
+    let world = there().await;
+    let another = json!({"who": "Claude Code"});
+    for (over, why) in [
+        (pressed(&["click 812 440", "answer"], "ok"), "it said something too"),
+        (pressed(&["press cmd+s"], "ok"), "a key is no button"),
+        (pressed(&["click 812 440"], "nothing changed"), "it did nothing"),
+        (
+            merged(pressed(&["click 812 440"], "ok"), &another),
+            "a program wanted it",
+        ),
+    ] {
+        world.say("order.ended", over).await;
+        assert_eq!(tries(&world), all([false; 5]), "{why}");
+    }
+}
+
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn what_they_knew_before_it_came_is_not_on_it() {
     let world = World::hearing().await;
-    assert!(world.line("report").await);
+    world.say("order.ended", pressed(&["click 812 440"], "ok")).await;
     pass(&world, 20).await;
     pauses(&world).await;
-    let [_, two, three, four, five] = SAYS.map(|says| (says.to_owned(), false));
-    assert_eq!(tries(&world), Some(vec![two, three, four, five]));
+    let [one, two, three, four, _] = SAYS.map(|says| (says.to_owned(), false));
+    assert_eq!(tries(&world), Some(vec![one, two, three, four]));
 
     // They have seen all but the last one.
     let mut world = World::live();
@@ -189,21 +224,21 @@ async fn they_can_ask_for_it() {
     assert!(world.line("open \"Dardo news\"").await);
     assert_eq!(
         tries(&world),
-        all([false, true, false, false, false]),
+        all([true, false, false, false, false]),
         "it waits for nothing"
     );
     pass(&world, 30).await;
     assert!(world.line("open \"Dardo news\"").await);
     assert_eq!(
         tries(&world),
-        all([false, true, false, false, false]),
+        all([true, false, false, false, false]),
         "it is the same one"
     );
     world.touch(Touch::DismissWhatsNew).await;
     assert!(world.line("open \"Dardo news\"").await);
     assert_eq!(
         tries(&world),
-        all([false, true, false, false, false]),
+        all([true, false, false, false, false]),
         "they want to see it once more"
     );
 }
@@ -266,7 +301,7 @@ async fn it_is_in_the_language_that_they_usually_talk() {
         lives(&world).await;
         pauses(&world).await;
         let first = tries(&world).unwrap().remove(0);
-        let in_spanish = "Si algo falla, di «reporta esto»";
+        let in_spanish = "Di «¿qué hay de nuevo?» para volver a ver esto";
         assert_eq!(first, (in_spanish.into(), false));
         words(&world, "user", "What is the time in the office?").await;
         assert_eq!(tries(&world).unwrap().remove(0), first, "it is one card to its end");

@@ -10,7 +10,7 @@ use dardo_protocol::{ErrorEvent, NackScope, TaskUpdated};
 use dardo_stage::{Touch, plain};
 use futures_util::stream::once;
 
-use super::did::Did;
+use super::did::{Did, is_a_press};
 use super::live::Live;
 use super::whats_new::News;
 use super::{App, Errand, some_apps_only, then};
@@ -48,6 +48,9 @@ impl App {
             }
             Told::Order(order) => {
                 self.evidence.ends(&order);
+                if is_a_press(&order) {
+                    self.did(Did::Pressed);
+                }
                 let how = order.ended;
                 self.orders.add(order);
                 if self.orders.are_over(how)
