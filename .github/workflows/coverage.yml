@@ -35,7 +35,7 @@ jobs:
             version: 1.96.0
             cache: brain
           - system: Mac
-            machine: macos-26
+            machine: xcode-27
             version: 1.93.1
             cache: program
     steps:
