@@ -291,13 +291,13 @@ mod tests {
     #[tokio::test(flavor = "local", start_paused = true)]
     async fn the_users_own_words_go_along() {
         let (world, model) = world("drive", ["DONE", "DONE"]);
-        ask(&world, typed("look what is new in context")).await;
+        ask(&world, typed("look what is new in graphana")).await;
         assert!(!model.prompt(0).contains("own words"));
-        world.place.config.words.set(vec!["Kontext".into()]);
-        ask(&world, typed("look what is new in context")).await;
+        world.place.config.words.set(vec!["Grafana".into()]);
+        ask(&world, typed("look what is new in graphana")).await;
         let told = model.prompt(1);
         assert!(
-            told.contains("as they write them: Kontext.") && told.contains("new in context"),
+            told.contains("as they write them: Grafana.") && told.contains("new in graphana"),
             "{told}"
         );
     }

@@ -151,10 +151,10 @@ words when it is told one, when it finds out by itself, and with both:
 | 120 short answers in Spanish: "sí", "para", "hazlo" | 17.1 % | 50.0 % | 35.0 % | **27.9 %** |
 | 80 short answers in English | 16.4 % | 0.8 % | 1.6 % | **0.8 %** |
 
-**Words of your own.** In a list like STAGE, Supabase, Vercel or Echegaray, 20 of
-them, each word may take the place of something that is like it. Voices of macOS said
-them in 280 orders, in Spanish, English and both, none of them used to find the
-numbers in the code:
+**Words of your own.** In a list like Supabase, Vercel or Echegaray, 20 of them, each
+word may take the place of something that is like it. Voices of macOS said them in 280
+orders, in Spanish, English and both, none of them used to find the numbers in the
+code:
 
 | | Without the list | With it |
 |---|---:|---:|

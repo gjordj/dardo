@@ -424,8 +424,8 @@ mod tests {
 
     #[test]
     fn their_words_are_there_once_and_as_they_wrote_them_last() {
-        let settings = Settings::read(br#"{"words": ["stage", " Ada  Byron ", "", "Kontext", "STAGE", " "]}"#);
-        assert_eq!(settings.words, ["Ada Byron", "Kontext", "STAGE"]);
+        let settings = Settings::read(br#"{"words": ["stage", " Ada  Byron ", "", "Grafana", "STAGE", " "]}"#);
+        assert_eq!(settings.words, ["Ada Byron", "Grafana", "STAGE"]);
     }
 
     #[test]
