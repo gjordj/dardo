@@ -2,6 +2,7 @@
 
 mod app_asks;
 mod asked;
+mod asker;
 mod board;
 mod calls;
 mod client;
@@ -9,6 +10,7 @@ mod desk;
 mod floor;
 mod hands;
 mod instant;
+mod jobs;
 mod live;
 mod memory;
 mod planning;
@@ -27,6 +29,7 @@ mod tokens;
 mod trace;
 mod waiting;
 mod wire;
+mod working;
 mod workplace;
 
 use std::convert::Infallible;
@@ -49,6 +52,7 @@ use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
 use self::board::Ending;
 use self::instant::Instant;
+use self::jobs::Jobs;
 use self::live::LiveMode;
 use self::planning::{Planning, Wanted};
 use self::refusal::Refusal;
@@ -80,6 +84,8 @@ pub struct Session {
     live: Rc<LiveMode>,
     talk: Talk,
     wishes: UnboundedSender<Wish>,
+    /// Of other programs.
+    jobs: Jobs,
 }
 
 /// Something to do for the user. A stop has to end before the next one
@@ -141,6 +147,7 @@ impl Session {
             place,
             planning,
             wishes,
+            jobs: Jobs::default(),
         };
         Ok((session, inbox))
     }

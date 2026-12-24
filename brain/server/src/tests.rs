@@ -7,14 +7,17 @@ use std::time::Duration;
 
 use freefall_gate::acting;
 use freefall_kernel::connection::{Connection, Message};
+use freefall_kernel::job::unless;
 use freefall_kernel::testing::{Reply, ScriptedModel};
 use freefall_kernel::{Config, Job};
 use freefall_protocol::media::{self, MediaKind};
+use futures_util::future::join;
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use tokio::io::{AsyncReadExt, AsyncWriteExt, duplex};
 use tokio::net::{TcpListener, TcpStream};
+use tokio::sync::mpsc::unbounded_channel;
 use tokio::time::{sleep, timeout};
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::{Error, Message as Frame};
@@ -89,7 +92,15 @@ impl Served {
     }
 
     async fn ask(&self, request: Value) -> Result<Option<Value>, String> {
-        ask(self.home.path(), self.port, request).await
+        ask(self.home.path(), self.port, request, &|_| {}).await
+    }
+}
+
+/// Of a model that takes ten minutes.
+fn endless() -> Reply {
+    Reply {
+        before_first: Duration::from_secs(600),
+        ..Reply::from("done\n")
     }
 }
 
@@ -270,29 +281,21 @@ async fn only_an_app_that_introduces_itself_gets_in() {
 
 #[tokio::test(flavor = "local")]
 async fn what_an_app_was_doing_ends_when_it_leaves() {
-    let endless = Reply {
-        before_first: Duration::from_secs(600),
-        ..Reply::from("done\n")
-    };
-    let brain = Served::with(ScriptedModel::new([endless, "done\n".into()])).await;
+    let brain = Served::with(ScriptedModel::new([endless(), "done\n".into()])).await;
     let mut app = brain.app().await;
     app.show_screen().await;
     app.say("input.text.append", json!({"text": "wait"})).await;
     while app.wait("task.updated").await["state"] != "active" {}
-    assert_eq!(
-        brain.ask(json!({"op": "tasks"})).await.unwrap().unwrap()[0]["state"],
-        "active"
-    );
     drop(app);
-    while brain.ask(json!({"op": "tasks"})).await.unwrap().is_some() {
+    while brain.ask(json!({"op": "see"})).await.unwrap().is_some() {
         tokio::task::yield_now().await;
     }
 }
 
 #[tokio::test(flavor = "local")]
 async fn other_programs_reach_the_session_of_the_app() {
-    let brain = Served::start(["done \"it is open\"\n"]).await;
-    assert_eq!(brain.ask(json!({"op": "observe"})).await, Ok(None));
+    let brain = Served::start(["done \"It is open.\"\n"]).await;
+    assert_eq!(brain.ask(json!({"op": "see"})).await, Ok(None));
     let mut app = brain.app().await;
     let another = brain.home.path().join(".freefall/control-9.sock");
     std::fs::write(another, "").unwrap();
@@ -302,28 +305,40 @@ async fn other_programs_reach_the_session_of_the_app() {
         "the other one is over"
     );
     app.show_screen().await;
-    let screen = brain.ask(json!({"op": "observe"})).await.unwrap().unwrap();
-    assert_eq!((&screen["seq"], &screen["label"]), (&json!(1), &json!("Listening")));
+    let screen = brain.ask(json!({"op": "see"})).await.unwrap().unwrap();
+    assert!(screen["jpeg"].is_string(), "{screen}");
     let unknown = brain.ask(json!({"op": "erase"})).await.unwrap_err();
     assert!(unknown.contains("unknown variant `erase`"), "{unknown}");
-    let started = brain
-        .ask(json!({"op": "run_task", "text": "open it"}))
-        .await
-        .unwrap()
-        .unwrap();
+    let wanted = json!({"op": "do", "request": "tidy up"});
+    let works = async { while app.wait("task.updated").await["state"] != "done" {} };
+    let answer = join(brain.ask(wanted), works).await.0.unwrap().unwrap();
     assert_eq!(
-        (&started["state"], &started["origin"]),
-        (&json!("active"), &json!("model"))
-    );
-    while app.wait("task.updated").await["state"] != "done" {}
-    let status = json!({"op": "task_status", "id": started["task_id"]});
-    assert_eq!(
-        brain.ask(status).await.unwrap().unwrap()["notes"],
-        json!(["it is open"])
+        (&answer["state"], &answer["said"]),
+        (&json!("done"), &json!(["It is open."]))
     );
     let _second = brain.app().await;
-    let refused = brain.ask(json!({"op": "observe"})).await.unwrap_err();
+    let refused = brain.ask(json!({"op": "see"})).await.unwrap_err();
     assert_eq!(refused, "connect only one app for MCP control");
+}
+
+#[tokio::test(flavor = "local")]
+async fn a_program_hears_how_it_goes_and_what_it_asked_for_stops_when_it_leaves() {
+    let brain = Served::with(ScriptedModel::new([endless()])).await;
+    let mut app = brain.app().await;
+    app.show_screen().await;
+    let wanted = json!({"op": "do", "request": "tidy up"});
+    let (home, port, first) = (brain.home.path().to_owned(), brain.port, wanted.clone());
+    let first = Job::spawn(async move { ask(&home, port, first, &|_| {}).await });
+    while app.wait("task.updated").await["state"] != "active" {}
+    let (tell, mut news) = unbounded_channel();
+    let hears = |text: &str| drop(tell.send(text.to_owned()));
+    let second = ask(brain.home.path(), brain.port, wanted, &hears);
+    let Err(Some(told)) = unless(news.recv(), second).await else {
+        panic!("it has to wait")
+    };
+    assert_eq!(told, "waits until Freefall has done something else");
+    drop(first);
+    while app.wait("task.updated").await["state"] != "stopped" {}
 }
 
 #[tokio::test(flavor = "local")]
@@ -336,12 +351,9 @@ async fn a_request_needs_the_token_where_anybody_can_connect() {
     };
     let apps = Apps::new(shared);
     for (request, answer) in [
-        (json!({"op": "tasks"}), json!({"error": "unauthorized"})),
-        (
-            json!({"op": "tasks", "token": "guess"}),
-            json!({"error": "unauthorized"}),
-        ),
-        (json!({"op": "tasks", "token": "secret"}), json!({"offline": true})),
+        (json!({"op": "see"}), json!({"error": "unauthorized"})),
+        (json!({"op": "see", "token": "guess"}), json!({"error": "unauthorized"})),
+        (json!({"op": "see", "token": "secret"}), json!({"offline": true})),
     ] {
         let (mut program, brain) = duplex(1024);
         program.write_all(format!("{request}\n").as_bytes()).await.unwrap();

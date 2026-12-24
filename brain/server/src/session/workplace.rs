@@ -19,10 +19,11 @@ use freefall_planner::{ElementStore, Ended, Forecast, Ids, Journal, Parts, Runne
 use freefall_protocol::brain::Speaker;
 use freefall_protocol::{ErrorEvent, Label, Mode, Say, WireCommand, ev};
 use freefall_text::tongue::Tongue;
-use tokio::sync::oneshot;
+use tokio::sync::{oneshot, watch};
 use tokio::task::spawn_local;
 
 use super::asked::{Asked, Cause};
+use super::asker::Heard;
 use super::board::Board;
 use super::client::Client;
 use super::floor::{Floor, Stop, Turn};
@@ -37,15 +38,6 @@ use crate::services::{Judge, Services};
 
 /// Why a run ended that somebody stopped.
 pub const INTERRUPTED: &str = "interrupted";
-
-/// Whose lines go on from each other: in Background one that says no place goes
-/// where the last one worked. A task goes on from nobody's.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum By {
-    Live,
-    /// Another program, through a call.
-    Program,
-}
 
 pub struct Workplace {
     pub config: Rc<Config>,
@@ -62,8 +54,9 @@ pub struct Workplace {
     /// The user was told why nothing comes to the front in Background.
     pub knows_behind: Cell<bool>,
     forecast: Rc<RefCell<Forecast>>,
-    /// Whose line needed an app last. `None`: the app forgot where it worked.
-    last_by: Cell<Option<By>>,
+    /// The app knows where a line of Live worked. In Background the next one goes
+    /// there when it says no place. A task goes on from nobody's.
+    worked: Cell<bool>,
     /// What the user talks in, as far as they have said something.
     tongue: Cell<Tongue>,
 }
@@ -100,7 +93,7 @@ impl Workplace {
             floor: Rc::new(Floor::new(move || resting.rest(Label::Listening))),
             knows_behind: Cell::default(),
             forecast: Rc::new(RefCell::new(Forecast::new(terms.platform))),
-            last_by: Cell::default(),
+            worked: Cell::default(),
             tongue: Cell::default(),
             terms: Rc::new(terms),
             config,
@@ -124,7 +117,7 @@ impl Workplace {
     }
 
     /// Another program asks for this. `said`: in its words.
-    pub fn asks(&self, who: &str, said: &str) -> Trace {
+    pub fn asks(&self, who: &str, said: &str) -> (Trace, watch::Receiver<Heard>) {
         self.traces.asks(who, said, self.app())
     }
 
@@ -160,44 +153,32 @@ impl Workplace {
         self.client.did(Last::stays(self.clock.now()));
     }
 
-    /// A line that needs an app is next.
-    pub fn next_by(&self, by: By) {
-        if self.last_by.get().is_some_and(|last| last != by) {
-            self.start_afresh();
-            self.forgot();
-        }
-        self.last_by.set(Some(by));
+    /// A line of Live that needs an app is next.
+    pub fn works(&self) {
+        self.worked.set(true);
     }
 
-    /// The user says something new to Live. A program goes on with its lines,
-    /// whatever is said beside it.
+    /// The user says something new to Live. The app forgets where the last line
+    /// worked when it hears of an agent that nobody cut off and that has nothing left
+    /// to do.
     pub fn begins(&self) {
-        if self.last_by.get() != Some(By::Program) {
-            self.last_by.take();
-            self.start_afresh();
-        }
-    }
-
-    /// The app forgets where the last line worked when it hears of an agent that
-    /// nobody cut off and that has nothing left to do.
-    fn start_afresh(&self) {
+        self.worked.set(false);
         self.client.wire.talks(Speaker::Agent, false);
         self.client.app_questions.begin();
     }
 
     /// What an app asks because of the last line of Live or of a task, once there is
     /// something that the model does not know. `is_task`: who wants to know it. As
-    /// long as a task is at work, it is for that, and a program sees to its own.
+    /// long as a task is at work, it is for that.
     pub async fn app_asks(&self, is_task: bool) -> String {
-        let is_ours = || self.last_by.get() == Some(By::Live) && self.board.current().is_some() == is_task;
+        let is_ours = || self.worked.get() && self.board.current().is_some() == is_task;
         self.client.app_questions.next(is_ours).await
     }
 
     /// The app forgot it, so the next keys go elsewhere: what is known to have
     /// them was there. The only app keeps them, and so does the one in front.
     pub fn forgot(&self) {
-        let worked = self.last_by.take().is_some();
-        if worked && self.terms.mode() == Mode::Background && self.terms.target_app.is_none() {
+        if self.worked.take() && self.terms.mode() == Mode::Background && self.terms.target_app.is_none() {
             let client = &self.client;
             client.reported.focus_moved(self.clock.now(), client.last_line());
             self.forecast.replace(Forecast::new(self.terms.platform));
@@ -256,10 +237,9 @@ impl Workplace {
         })
     }
 
-    /// Run lines nobody planned: the user's own, another program's or a voice
-    /// model's. The answer is which ones ran and how they ended. They run by
-    /// themselves: dropping the answer stops them, and then they still let go
-    /// of the mouse.
+    /// Run lines nobody planned: the user's own or a voice model's. The answer is
+    /// which ones ran and how they ended. They run by themselves: dropping the
+    /// answer stops them, and then they still let go of the mouse.
     pub fn act(
         self: &Rc<Self>,
         turn: Rc<Turn>,

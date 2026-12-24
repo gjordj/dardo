@@ -144,10 +144,6 @@ mod tests {
         })
         .await;
         is_over("close it", CLOSED, 400, async |world| {
-            world.acts(&["press cmd+t"]).await.unwrap();
-        })
-        .await;
-        is_over("close it", CLOSED, 400, async |world| {
             let turn = world.place.floor.take().unwrap();
             spawn_local(async move {
                 sleep(Duration::from_secs(2)).await;

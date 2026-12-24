@@ -25,7 +25,8 @@ use super::planning::{Planning, Wanted};
 use super::refusal::BUSY;
 use super::shortcuts::{self, Lesson};
 use super::spoken::Spoken;
-use super::workplace::{By, Workplace, needs_an_app};
+use super::working::Working;
+use super::workplace::{Workplace, needs_an_app};
 
 /// The model reads about this many tasks.
 const TASKS: usize = 8;
@@ -106,6 +107,7 @@ impl Desk for LiveDesk {
             News::Problem(why) => crate::log(&format!("Live: {}", squash(&redact(&why)))),
             News::Says(text) => {
                 self.asked.told(&text);
+                self.spoken.trace().tells(&text);
                 self.place.says(text);
             }
             News::Failed(failure) => {
@@ -175,7 +177,7 @@ impl Desk for LiveDesk {
             asked.begins();
             // Before its lines: a text asks the app what has the keys.
             if order.needs_an_app() {
-                place.next_by(By::Live);
+                place.works();
             }
             order.run(&place, turn).await
         });
@@ -232,16 +234,13 @@ impl Desk for LiveDesk {
         };
         let started = self.planning.start(wanted);
         let started = started.map_err(|refusal| refusal.to_string())?;
-        let mut working = Working {
-            place: self.place.clone(),
-            task: Some(started.task),
-        };
+        let place = self.place.clone();
+        let working = Working::on(started.task, place.clone(), "Live ended");
         Ok(Delegated {
             task: started.task,
             ended: Box::pin(async move {
                 let _ = started.work.await;
-                working.task = None;
-                let place = &working.place;
+                working.leaves_it();
                 if place.board.made_room(started.task) {
                     // Nobody can take it up again before that.
                     place.floor.is_free().await;
@@ -347,20 +346,6 @@ fn circle((x, y): Point) -> InkDraw {
     }
 }
 
-/// A task that Live handed over. It ends when the conversation does.
-struct Working {
-    place: Rc<Workplace>,
-    task: Option<u64>,
-}
-
-impl Drop for Working {
-    fn drop(&mut self) {
-        if self.task.is_some() && self.task == self.place.board.current() {
-            self.place.floor.interrupt("Live ended");
-        }
-    }
-}
-
 struct LiveTurn {
     place: Rc<Workplace>,
     turn: Rc<Turn>,
@@ -370,7 +355,7 @@ struct LiveTurn {
 impl ActingTurn for LiveTurn {
     fn act<'a>(&'a self, line: &'a str) -> LocalBoxFuture<'a, Result<Ended, String>> {
         if needs_an_app(line) {
-            self.place.next_by(By::Live);
+            self.place.works();
         }
         self.asked.writes(line);
         let ended = self.place.act(self.turn.clone(), self.asked.clone(), vec![line.into()]);

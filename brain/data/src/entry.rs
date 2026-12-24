@@ -205,7 +205,8 @@ impl Did {
         self.how == OrderLine::NOTHING_CHANGED
     }
 
-    pub(crate) fn acts(&self) -> bool {
+    /// It is for an app.
+    pub fn acts(&self) -> bool {
         verb_of(&self.line).is_some_and(|verb| ACTS.contains(&&*verb))
     }
 }

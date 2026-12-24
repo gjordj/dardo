@@ -397,15 +397,6 @@ mod tests {
         }
     }
 
-    #[tokio::test(flavor = "local", start_paused = true)]
-    async fn when_it_is_over_the_app_has_forgotten_where_it_worked() {
-        let (world, _) = world("drive", ["press tab\nDONE"]);
-        ask(&world, typed("check the box")).await;
-        world.acts(&["press tab"]).await.unwrap();
-        assert_eq!(world.app.lines(), ["press tab", "press tab"]);
-        assert!(world.app.heard("live.activity").is_empty(), "nobody has to say it");
-    }
-
     /// It waits in Claude Code, which compacts its conversation: the app presses
     /// no key for it.
     #[tokio::test(flavor = "local", start_paused = true)]

@@ -1,170 +1,178 @@
 //! What another program asks of a session (`freefall mcp`), and the answers.
 
-use std::rc::Rc;
+use std::time::Duration;
 
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
-use freefall_data::End;
+use freefall_data::{Did, End};
 use freefall_gate::AskedFor;
-use freefall_kernel::decider::{Answer, Judgment, Kind};
-use freefall_kernel::{Observation, Question, egress};
-use freefall_planner::Ended;
-use freefall_protocol::{Label, Mode, Origin};
+use freefall_protocol::Origin;
 use freefall_text::text::on_one_line;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use tokio::time::{Instant, timeout_at};
 
 use super::Session;
-use super::asked::{Asked, Cause};
-use super::planning::{How, Wanted};
-use super::refusal::BUSY;
-use super::workplace::{By, Workplace, needs_an_app};
+use super::jobs::Job;
+use super::planning::Wanted;
+use super::working::Working;
 
-/// The model behind a judgment sees this many of the last frames.
-const JUDGED_FRAMES: usize = 1;
 /// Who asks, when it says no name.
 const SOMEBODY: &str = "Another program";
 /// Of a name, in characters. The user reads it before each request.
 const MAX_NAME: usize = 40;
-const NO_JUDGE: &str = "nobody can answer questions about the screen: set a decider that asks a model in your config";
+const BUSY: &str = "Freefall still does something else. Try again when that is over.";
+const WAITS: &str = "waits until Freefall has done something else";
+/// Why a job stops.
+const LEFT: &str = "the program that asked for it has left it";
+/// How long the app may take to show what the last line did.
+const SHOWS_WITHIN: Duration = Duration::from_secs(1);
 
 #[derive(Debug, Deserialize)]
 pub struct Request {
     /// The name that the program gives itself.
     who: Option<String>,
+    /// So many seconds it waits for a job. `None`: until it is over.
+    within: Option<u64>,
     #[serde(flatten)]
     call: Call,
 }
 
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
-pub enum Call {
-    /// The screen, the mode and the tasks.
-    Observe,
-    Tasks,
-    TaskStatus {
-        id: u64,
+enum Call {
+    /// What it wants, in words. That is a job.
+    Do {
+        request: String,
     },
-    SetMode {
-        mode: Mode,
+    /// For one that went on.
+    Wait {
+        job: u64,
     },
-    Stop,
-    RunTask {
-        text: String,
-        mode: Option<Mode>,
-        provider: Option<String>,
-        decider: Option<String>,
+    Stop {
+        job: u64,
     },
-    Act {
-        lines: Vec<String>,
-    },
-    /// Questions about the screen.
-    Decide {
-        questions: Vec<Ask>,
-    },
-}
-
-#[derive(Debug, Deserialize)]
-pub struct Ask {
-    name: String,
-    kind: AskKind,
-    instructions: String,
-    options: Option<Vec<String>>,
-    levels: Option<u32>,
-}
-
-#[derive(Debug, Clone, Copy, Deserialize)]
-#[serde(rename_all = "lowercase")]
-enum AskKind {
-    Predicate,
-    Choice,
-    Score,
+    /// The screen.
+    See,
 }
 
 impl Session {
-    pub async fn call(&self, Request { who, call }: Request) -> Result<Value, String> {
-        let place = &self.place;
-        let who = name(who.as_deref().unwrap_or_default());
-        Ok(match call {
-            Call::Observe => {
-                place.screen.fresh().await?;
-                let frame = place.screen.ring.newest().ok_or("no screen frame")?;
-                json!({
-                    "jpeg": BASE64_STANDARD.encode(&frame.jpeg),
-                    "seq": frame.seq,
-                    "label": place.client.wire.label().as_str(),
-                    "mode": place.terms.mode(),
-                    "tasks": tasks(place),
-                })
+    /// `news`: hears how a job goes that the program waits for. When this is dropped
+    /// before its end, the program has left, and the job stops.
+    pub async fn call(&self, request: Request, news: &dyn Fn(&str)) -> Result<Value, String> {
+        let Request { who, within, call } = request;
+        let until = within.map(|within| Instant::now() + Duration::from_secs(within));
+        match call {
+            Call::Do { request } => {
+                let who = name(who.as_deref().unwrap_or_default());
+                let job = self.take_on(&who, request, until, news).await?;
+                Ok(self.follow(job, until, news).await)
             }
-            Call::Tasks => tasks(place),
-            Call::TaskStatus { id } => {
-                // Another session or another run of the brain may have had it.
-                let report = place.board.report(id);
-                report.ok_or("unknown task: not started in this app session")?
+            Call::Wait { job } => Ok(self.follow(self.jobs.find(job)?, until, news).await),
+            Call::Stop { job } => {
+                let job = self.jobs.find(job)?;
+                drop(self.waits_for(&job));
+                Ok(self.follow(job, None, news).await)
             }
-            Call::SetMode { mode } => {
-                if place.floor.is_busy() {
-                    return Err(BUSY.into());
-                }
-                place.terms.switch(mode)?;
-                json!({ "mode": mode })
+            Call::See => {
+                self.place.screen.fresh().await?;
+                Ok(json!({"app": self.place.app(), "jpeg": self.picture()}))
             }
-            Call::Stop => {
-                self.stop(End::Stopped).await;
-                json!({"stopped": true})
-            }
-            Call::RunTask {
-                text,
-                mode,
-                provider,
-                decider,
-            } => {
-                // The caller says where the screen goes only within what the
-                // user allowed.
-                let allowed = |job, spec: Option<String>| {
-                    spec.map(|spec| egress::check(job, &spec, &place.config).map(str::to_owned))
-                        .transpose()
-                };
-                let how = How {
-                    mode,
-                    model: allowed(egress::Job::Planner, provider)?,
-                    decider: allowed(egress::Job::Decider, decider)?,
-                };
-                // It was never begun, so nobody has to read about it.
-                if place.floor.is_busy() {
-                    return Err(BUSY.into());
-                }
-                let trace = place.asks(&who, &text);
-                let wanted = Wanted {
-                    how,
-                    asked: Some(AskedFor::by_a_program(&who).in_the_tongue_of(&text)),
-                    trace: trace.clone(),
-                    ..Wanted::new(text, Origin::Model)
-                };
-                let started = trace.unless_begun(self.planning.start(wanted));
-                let task = started.map_err(|refusal| refusal.to_string())?.task;
-                json!(place.board.report(task))
-            }
-            Call::Act { lines } => {
-                let turn = place.floor.take().ok_or(BUSY)?;
-                if lines.iter().any(|line| needs_an_app(line)) {
-                    place.next_by(By::Program);
-                }
-                let cause = Cause {
-                    asked: AskedFor::by_a_program(&who),
-                    ..Cause::default()
-                };
-                let ended = place.act(Rc::new(turn), Asked::once(cause), lines).await;
-                let ended = ended.map_err(|refusal| refusal.to_string())?;
-                json!(ended.iter().map(Ended::to_string).collect::<Vec<_>>())
-            }
-            Call::Decide { questions } => {
-                let questions = questions.into_iter().map(Ask::read).collect::<Result<Vec<_>, _>>()?;
-                let answers = judge(place, &questions).await?;
-                json!(answers.iter().map(describe).collect::<Vec<_>>())
-            }
+        }
+    }
+
+    async fn take_on(
+        &self,
+        who: &str,
+        request: String,
+        until: Option<Instant>,
+        news: &dyn Fn(&str),
+    ) -> Result<Job, String> {
+        if request.trim().is_empty() {
+            return Err("the request is empty".into());
+        }
+        // Whatever was asked for before goes first, above all what the user wants.
+        while self.place.floor.is_busy() {
+            news(WAITS);
+            before(until, self.place.floor.is_free()).await.ok_or(BUSY)?;
+        }
+        let (trace, heard) = self.place.asks(who, &request);
+        let wanted = Wanted {
+            asked: Some(AskedFor::by_a_program(who).in_the_tongue_of(&request)),
+            trace: trace.clone(),
+            ..Wanted::new(request, Origin::Model)
+        };
+        let started = trace.unless_begun(self.planning.start(wanted));
+        let number = started.map_err(|refusal| refusal.to_string())?.task;
+        let job = Job { number, heard };
+        self.jobs.add(&job);
+        Ok(job)
+    }
+
+    /// What came of it, or how far it is when its time is up.
+    async fn follow(&self, mut job: Job, until: Option<Instant>, news: &dyn Fn(&str)) -> Value {
+        let waits = self.waits_for(&job);
+        let ended = before(until, job.ended(news)).await;
+        waits.leaves_it();
+        let heard = job.heard.borrow().clone();
+        let Some(order) = ended else {
+            return json!({"job": job.number, "state": "goes on", "last": heard.last, "said": heard.said});
+        };
+        let did: Vec<_> = order.did.iter().filter(|did| did.acts()).collect();
+        let picture = match did.is_empty() {
+            true => None,
+            false => self.picture_after().await,
+        };
+        json!({
+            "job": job.number,
+            "state": state(order.ended),
+            "why": order.why,
+            "said": heard.said,
+            "did": did.into_iter().map(Did::to_string).collect::<Vec<_>>(),
+            "jpeg": picture,
         })
+    }
+
+    fn waits_for(&self, job: &Job) -> Working {
+        Working::on(job.number, self.place.clone(), LEFT)
+    }
+
+    /// With what the last line did.
+    async fn picture_after(&self) -> Option<String> {
+        let now = self.place.clock.now();
+        self.place
+            .screen
+            .ring
+            .wait_for(|frame| frame.t > now, SHOWS_WITHIN)
+            .await;
+        self.picture()
+    }
+
+    /// `None`: the app keeps the screen back.
+    fn picture(&self) -> Option<String> {
+        let screen = &self.place.screen;
+        let frame = screen.ring.newest().filter(|frame| screen.hold.trusts(frame));
+        frame.map(|frame| BASE64_STANDARD.encode(&frame.jpeg))
+    }
+}
+
+/// As the other program reads it.
+fn state(ended: End) -> &'static str {
+    match ended {
+        End::Done | End::Silent => "done",
+        End::Asked => "asked",
+        End::Failed => "failed",
+        End::ByEsc | End::ByVoice | End::ByHand => "stopped by the user",
+        End::WentOn => "stopped for something else that the user asked for",
+        End::Stopped => "stopped",
+    }
+}
+
+/// `None`: that took too long.
+async fn before<T>(until: Option<Instant>, work: impl Future<Output = T>) -> Option<T> {
+    match until {
+        Some(until) => timeout_at(until, work).await.ok(),
+        None => Some(work.await),
     }
 }
 
@@ -177,79 +185,4 @@ fn name(said: &str) -> String {
         .map(|letter| if is_of_a_name(letter) { letter } else { ' ' });
     let name = on_one_line(&letters.collect::<String>(), MAX_NAME);
     if name.is_empty() { SOMEBODY.into() } else { name }
-}
-
-fn tasks(place: &Workplace) -> Value {
-    json!(place.board.reports(usize::MAX))
-}
-
-async fn judge(place: &Workplace, questions: &[Question]) -> Result<Vec<Answer>, String> {
-    let judge = place.decider()?.ok_or(NO_JUDGE)?;
-    place.screen.fresh().await?;
-    let images = place.screen.ring.latest(JUDGED_FRAMES);
-    let about = Observation {
-        images: &images,
-        ..Observation::default()
-    };
-    let _thinking = Thinking::about(place);
-    judge.decide(questions, about).await.map_err(|e| e.to_string())
-}
-
-/// The screen goes to a model now, and the user sees that something works.
-struct Thinking<'a>(&'a Workplace);
-
-impl<'a> Thinking<'a> {
-    fn about(place: &'a Workplace) -> Thinking<'a> {
-        let thinking = Thinking(place);
-        thinking.show(Label::Thinking);
-        thinking
-    }
-
-    /// What acts shows its own label.
-    fn show(&self, label: Label) {
-        if !self.0.floor.is_busy() {
-            self.0.show(label);
-        }
-    }
-}
-
-impl Drop for Thinking<'_> {
-    fn drop(&mut self) {
-        self.show(Label::Listening);
-    }
-}
-
-impl Ask {
-    fn read(self) -> Result<Question, String> {
-        let kind = match (self.kind, self.options, self.levels) {
-            (AskKind::Predicate, ..) => Kind::Predicate,
-            (AskKind::Choice, Some(options), _) if !options.is_empty() => Kind::Choice(options),
-            (AskKind::Score, _, Some(levels @ 2..=10)) => Kind::Score { levels },
-            (AskKind::Choice, ..) => return Err(format!("{}: a choice needs options", self.name)),
-            (AskKind::Score, ..) => return Err(format!("{}: a score needs 2 to 10 levels", self.name)),
-        };
-        Ok(Question {
-            name: self.name.into(),
-            kind,
-            instructions: self.instructions.into(),
-        })
-    }
-}
-
-fn describe(answer: &Answer) -> Value {
-    let mut report = match &answer.judgment {
-        Judgment::Probability(p) => json!({"kind": "predicate", "probability": p}),
-        Judgment::Score(score) => json!({"kind": "score", "score": score}),
-        Judgment::Choice {
-            choice,
-            probabilities,
-            confidence,
-        } => {
-            json!({"kind": "choice", "choice": choice, "probabilities": probabilities, "confidence": confidence})
-        }
-    };
-    report["name"] = json!(answer.name);
-    report["latency_ms"] = json!(answer.latency_ms);
-    report["backend"] = json!(answer.backend);
-    report
 }

@@ -346,6 +346,7 @@ impl Planning {
                 }
                 Ordered::Waits { told, .. } => {
                     place.board.note(task, told);
+                    turn.trace().tells(told);
                     place.client.wire.tell(ev::SAY, &Say { text: told.into() });
                     Ending::Done
                 }

@@ -12,15 +12,18 @@ use freefall_data::{By, Did, End, Entry, MAX_SAID, Moment, Record, Times, began,
 use freefall_kernel::clock::seconds;
 use freefall_kernel::job::off_thread;
 use freefall_kernel::{Frame, FrameRing, Look, SessionClock};
-use freefall_lines::Command;
+use freefall_lines::drawing::Shape;
+use freefall_lines::{Command, Verb};
 use freefall_picture::{Gray, VISIBLY};
 use freefall_planner::{Ended, Journal, Posted};
 use freefall_protocol::brain::Order;
 use freefall_protocol::ev;
 use freefall_text::text::len;
 use serde_json::Value;
+use tokio::sync::watch;
 use tokio::task::spawn_local;
 
+use super::asker::{Asker, Heard};
 use super::refusal::Refusal;
 use super::wire::Wire;
 use super::workplace::acts_on_an_app;
@@ -93,7 +96,7 @@ struct Draft {
     is_secret: bool,
     by: By,
     /// The other program that asked. `None`: they did.
-    who: Option<String>,
+    asker: Option<Asker>,
     app: Option<String>,
     did: Vec<Did>,
     /// The lines as they were written, for no longer than the order takes.
@@ -171,6 +174,15 @@ fn both(before: &str, more: &str) -> String {
     if len(&all) <= MAX_SAID { all } else { more.into() }
 }
 
+/// Its words are.
+fn is_for_the_user(cmd: &Command) -> bool {
+    match &cmd.verb {
+        Verb::Say(_) | Verb::Done(_) => true,
+        Verb::Draw(drawing) => drawing.shape == Shape::Answer,
+        _ => false,
+    }
+}
+
 /// In milliseconds.
 fn whole(seconds: f64) -> i64 {
     (seconds * 1000.0).round().max(0.0) as i64
@@ -228,13 +240,14 @@ impl Traces {
         }
     }
 
-    /// Another program wants this now, in its words. That is always noted: it
-    /// hears what came of it.
-    pub fn asks(self: &Rc<Self>, who: &str, said: &str, app: Option<String>) -> Trace {
-        self.opens(said, By::Typed, Some(who.into()), app, Came::now(self.clock))
+    /// Another program wants this now, in its words, and hears what comes of it.
+    pub fn asks(self: &Rc<Self>, who: &str, said: &str, app: Option<String>) -> (Trace, watch::Receiver<Heard>) {
+        let (asker, heard) = Asker::new(who);
+        let came = Came::now(self.clock);
+        (self.opens(said, By::Typed, Some(asker), app, came), heard)
     }
 
-    fn opens(self: &Rc<Self>, said: &str, by: By, who: Option<String>, app: Option<String>, came: Came) -> Trace {
+    fn opens(self: &Rc<Self>, said: &str, by: By, asker: Option<Asker>, app: Option<String>, came: Came) -> Trace {
         let ago = seconds(self.clock.now() - came.at);
         let draft = Draft {
             record: self.is_on().then(|| self.record.clone()),
@@ -244,7 +257,7 @@ impl Traces {
             said: said.into(),
             is_secret: false,
             by,
-            who,
+            asker,
             app,
             did: vec![],
             written: vec![],
@@ -340,6 +353,20 @@ impl Trace {
         });
     }
 
+    /// The user reads this for it now, or hears it.
+    pub fn tells(&self, words: &str) {
+        self.with(|draft, _| draft.tells(words));
+    }
+
+    /// The user has to answer this first.
+    pub fn asks(&self, question: &str) {
+        self.with(|draft, _| {
+            if let Some(asker) = &draft.asker {
+                asker.asks(question);
+            }
+        });
+    }
+
     /// The user was asked about a line, for so many seconds.
     pub fn waited(&self, time: f64) {
         self.with(|draft, _| {
@@ -381,6 +408,9 @@ impl Trace {
             };
             let names = draft.names.take();
             draft.adds(&line.line, did.written_as(names.as_deref()));
+            if line.ran() && is_for_the_user(cmd) {
+                draft.tells(cmd.text());
+            }
         });
     }
 
@@ -471,7 +501,17 @@ impl Draft {
     /// Tells the app, unless nobody knows yet what they said.
     fn goes_on(&self) {
         if let Some(wire) = self.wire.as_ref().filter(|_| !self.said.is_empty()) {
-            wire.tell(ev::ORDER_BEGAN, &began(&self.at, &self.words(), self.who.as_deref()));
+            wire.tell(ev::ORDER_BEGAN, &began(&self.at, &self.words(), self.who()));
+        }
+    }
+
+    fn who(&self) -> Option<&str> {
+        self.asker.as_ref().map(|asker| &*asker.name)
+    }
+
+    fn tells(&self, words: &str) {
+        if let Some(asker) = &self.asker {
+            asker.says(words);
         }
     }
 
@@ -485,6 +525,9 @@ impl Draft {
     }
 
     fn adds(&mut self, written: &str, did: Did) {
+        if let Some(asker) = &self.asker {
+            asker.did(&did);
+        }
         self.written.push(written.into());
         self.did.push(did);
     }
@@ -516,7 +559,7 @@ impl Drop for Draft {
             at: self.at.clone(),
             said: self.words(),
             by: self.by,
-            who: self.who.take(),
+            who: self.who().map(str::to_owned),
             app: self.app.take(),
             did: take(&mut self.did),
             ended: self.ended.unwrap_or(End::Stopped),
@@ -527,6 +570,9 @@ impl Drop for Draft {
         };
         if let Some(wire) = &self.wire {
             wire.tell(ev::ORDER_ENDED, &Order::from(entry.clone()));
+        }
+        if let Some(asker) = &self.asker {
+            asker.over(&entry);
         }
         if let Some(record) = &self.record {
             record.add(entry);

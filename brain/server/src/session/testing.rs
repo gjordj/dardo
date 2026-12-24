@@ -422,12 +422,6 @@ impl World {
         World::build(asked, ScriptedModel::new([""; 0]), judged_by_words(), true)
     }
 
-    /// Another program has these lines done.
-    pub async fn acts(&self, lines: &[&str]) -> Result<Value, String> {
-        let request = serde_json::from_value(json!({"op": "act", "lines": lines}));
-        self.session.call(request.unwrap()).await
-    }
-
     fn shown(self) -> World {
         self.app.show_screen();
         self
