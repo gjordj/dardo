@@ -73,6 +73,8 @@ jobs:
       - name: Tests
         id: tests
         if: ${{ !cancelled() && steps.rust.outcome == 'success' && steps.what.outputs.tests }}
+        # One that hangs still leaves time to keep what was built.
+        timeout-minutes: 20
         run: |
           read -r -a what < "$RUNNER_TEMP/tests"
           # Who names one test program wants to see it act, on the screen too.
