@@ -2116,50 +2116,40 @@ fn answers(world: &World) -> Vec<(String, bool)> {
 #[tokio::test(flavor = "local")]
 async fn what_is_about_to_happen_happens_unless_they_stop_it() {
     let world = World::ready().await;
-    let announce = async |id: &str| {
-        let about = json!({"confirm_id": id, "summary": "Press Send", "countdown_s": 60.0, "by_itself": true});
-        world.say("confirm.request", about).await;
-    };
     let shown = || world.scene().notice;
     let says = || world.scene().bubble;
-    let wait = async |seconds: f64| {
-        pause();
-        sleep(Duration::from_secs_f64(seconds)).await;
-        tokio::time::resume();
-    };
-    announce("q1").await;
+    announce(&world, "q1").await;
     assert_eq!(world.scene().asks, None, "nobody has to say yes");
     assert_eq!(shown(), Some(("Press Send".into(), "Press Esc to cancel".into())));
-    wait(3.4).await;
+    after(3.4).await;
     assert_eq!((answers(&world), shown()), (vec![("q1".into(), true)], None));
     assert_eq!(says(), None);
 
-    announce("q2").await;
+    announce(&world, "q2").await;
     world.mac.touch(Takeover::Escape);
     settle().await;
     assert_eq!((answers(&world), shown()), (vec![("q2".into(), false)], None));
     assert_eq!(says().as_deref(), Some("Canceled"));
 
     // They said something, and the brain goes on with it.
-    wait(9.0).await;
-    announce("q3").await;
+    after(9.0).await;
+    announce(&world, "q3").await;
     world.label("Working").await;
     assert_eq!((answers(&world), shown(), says()), (vec![], None, None));
 
     // In their language, and not while they talk.
     world.wish(Wish::Ask("envíaselo a Ana".into())).await;
-    announce("q4").await;
+    announce(&world, "q4").await;
     assert_eq!(shown().unwrap().1, "Pulsa Esc para cancelar");
-    let talks = |active: bool| json!({"who": "user", "active": active});
     world.say("live.activity", talks(true)).await;
-    wait(20.0).await;
+    after(20.0).await;
     assert_eq!(answers(&world), []);
     world.say("live.activity", talks(false)).await;
-    wait(3.4).await;
+    after(3.4).await;
     assert_eq!(answers(&world), [("q4".into(), true)]);
 
     // They said "cancela", and nothing goes on.
-    announce("q5").await;
+    announce(&world, "q5").await;
     world.label("Listening").await;
     assert_eq!((answers(&world), shown()), (vec![], None));
     assert_eq!(says().as_deref(), Some("Cancelado"));
