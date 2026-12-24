@@ -878,7 +878,8 @@ async fn the_brain_learns_what_a_click_would_press() {
 /// The brain asks for that while the user looks for their card.
 #[tokio::test(flavor = "local")]
 async fn the_brain_hears_when_a_button_is_gone() {
-    let ends: [(fn(&World, &FakeElement), bool); 4] = [
+    type Happens = fn(&World, &FakeElement);
+    let ends: [(Happens, bool); 4] = [
         (|_, _| {}, true),
         // Another app is in front of it.
         (|world, _| world.desk.open_window(2, CHAT, SCREEN), true),
