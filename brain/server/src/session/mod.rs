@@ -61,6 +61,9 @@ use self::workplace::Workplace;
 use crate::secret::random_hex;
 use crate::services::Services;
 
+/// Why a task ends that nobody waits for any more.
+const GONE: &str = "the app is gone";
+
 /// What the sessions of a brain share.
 pub struct Shared {
     pub version: &'static str,
@@ -161,11 +164,17 @@ impl Session {
         pending().await
     }
 
-    /// The app is gone, or the brain ends.
-    pub async fn close(&self) {
+    /// The app is gone, or the brain ends. What goes on for it ends.
+    pub fn hang_up(&self) {
         self.live.stop();
         self.talk.cancel();
-        self.place.floor.clear("the app is gone").await;
+        self.place.floor.interrupt(GONE);
+    }
+
+    /// The same, until all of it has ended.
+    pub async fn close(&self) {
+        self.hang_up();
+        self.place.floor.clear(GONE).await;
     }
 
     /// A text message from the app.

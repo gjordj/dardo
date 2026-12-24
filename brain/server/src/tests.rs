@@ -5,6 +5,7 @@ use std::io;
 use std::rc::Rc;
 use std::time::Duration;
 
+use freefall_gate::acting;
 use freefall_kernel::connection::{Connection, Message};
 use freefall_kernel::testing::{Reply, ScriptedModel};
 use freefall_kernel::{Config, Job};
@@ -14,7 +15,7 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 use tokio::io::{AsyncReadExt, AsyncWriteExt, duplex};
 use tokio::net::{TcpListener, TcpStream};
-use tokio::time::timeout;
+use tokio::time::{sleep, timeout};
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::{Error, Message as Frame};
 use tokio_tungstenite::{WebSocketStream, client_async};
@@ -32,6 +33,10 @@ struct Served {
 }
 
 fn brain(home: &TempDir, model: Rc<ScriptedModel>) -> Brain {
+    brain_with(home, Rc::new(FakeServices::with(model)))
+}
+
+fn brain_with(home: &TempDir, services: Rc<FakeServices>) -> Brain {
     let config = Rc::new(Config {
         provider: "claude-code:m".into(),
         env: [("HOME".to_owned(), home.path().to_str().unwrap().to_owned())]
@@ -39,7 +44,6 @@ fn brain(home: &TempDir, model: Rc<ScriptedModel>) -> Brain {
             .collect(),
         ..Config::default()
     });
-    let services = Rc::new(FakeServices::with(model));
     Brain::new("1.2.3", config, services).unwrap()
 }
 
@@ -183,6 +187,41 @@ async fn an_app_in_the_same_program_needs_no_socket() {
     drop(app.told);
     assert_eq!(served.await, Ok(()));
     assert_eq!(event().await, None);
+}
+
+/// When a setting changes, the app opens another session at once and waits for nobody.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn what_goes_on_for_an_app_ends_with_whoever_attends_to_it() {
+    let home = tempfile::tempdir().unwrap();
+    let never = Reply {
+        before_first: Duration::from_secs(3600),
+        ..Reply::default()
+    };
+    let services = Rc::new(FakeServices::with(ScriptedModel::new([never])));
+    let brain = Rc::new(brain_with(&home, services.clone()));
+    let (app, end) = Connection::pair();
+    let attends = Job::spawn({
+        let brain = brain.clone();
+        async move { brain.attend(end).await }
+    });
+    for (kind, data) in [
+        (
+            "session.create",
+            json!({"modes": ["drive"], "mode": "drive", "drive_consent": true}),
+        ),
+        ("live.start", json!({})),
+        ("input.text.append", json!({"text": "write to Ana that I am late"})),
+    ] {
+        let message = json!({"type": kind, "ts": 1.0, "data": data}).to_string();
+        app.told.send(Message::Text(message)).unwrap();
+    }
+    sleep(Duration::from_secs(1)).await;
+    assert_eq!(services.call.ended.get(), 0);
+    assert!(acting::lock(home.path()).is_err(), "a task is at work");
+    drop(attends);
+    sleep(Duration::from_secs(1)).await;
+    assert_eq!(services.call.ended.get(), 1, "Live is over");
+    assert!(acting::lock(home.path()).is_ok(), "and the next session can act");
 }
 
 #[tokio::test(flavor = "local")]
