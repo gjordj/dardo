@@ -22,7 +22,7 @@ fn main() {
 #[cfg(target_os = "macos")]
 mod ours {
     use std::io::{BufRead, BufReader};
-    use std::process::{Child, Command, Stdio};
+    use std::process::{Command, Stdio};
     use std::sync::Arc;
     use std::time::Instant;
 
@@ -30,18 +30,10 @@ mod ours {
     use dardo_hands::{Action, Brake, Layout, MacWorkspace, Order, Quartz, Runner, Scope, Target};
     use dardo_lines::{Button, Tab};
     use dardo_protocol::Mode;
+    use dardo_system::testing::Closing;
     use dardo_system::{Desk, Mac, OwnWindows, Point};
     use objc2::MainThreadMarker;
     use objc2_app_kit::NSApplication;
-
-    struct Closing(Child);
-
-    impl Drop for Closing {
-        fn drop(&mut self) {
-            let _ = self.0.kill();
-            let _ = self.0.wait();
-        }
-    }
 
     pub fn try_all() {
         let main = MainThreadMarker::new().unwrap();
@@ -131,8 +123,7 @@ mod tabs {
     use std::time::Duration;
 
     use block2::RcBlock;
-    use dardo_system::testing::app_behind;
-    use dispatch2::{DispatchQueue, DispatchTime};
+    use dardo_system::testing::{app_behind, later};
     use objc2::rc::Retained;
     use objc2::{MainThreadMarker, MainThreadOnly};
     use objc2_app_kit::{
@@ -159,12 +150,12 @@ mod tabs {
             pair[0].addTabbedWindow_ordered(&pair[1], NSWindowOrderingMode::Above);
         }
         let first = windows[0].clone();
-        later(move || say(&first));
+        later(main, SETTLES, move || say(&first));
         let first = windows[0].clone();
         let told = RcBlock::new(move |event: NonNull<NSEvent>| {
             std::thread::sleep(BUSY);
             let first = first.clone();
-            later(move || say(&first));
+            later(main, SETTLES, move || say(&first));
             event.as_ptr()
         });
         // SAFETY: the block gives back the event it was given.
@@ -191,18 +182,6 @@ mod tabs {
         window.setTabbingIdentifier(ns_string!("dardo"));
         window.setAlphaValue(0.0);
         window
-    }
-
-    fn later(then: impl FnOnce() + 'static) {
-        struct OnMain<F>(F);
-        // SAFETY: it is made and run on the main thread.
-        unsafe impl<F> Send for OnMain<F> {}
-        let then = OnMain(then);
-        let settled = DispatchTime::try_from(SETTLES).unwrap();
-        let _ = DispatchQueue::main().after(settled, move || {
-            let OnMain(then) = { then };
-            then();
-        });
     }
 
     /// The tabs from left to right, and the middle of each on the screen.

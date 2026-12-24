@@ -3,11 +3,11 @@
 
 use std::cell::Cell;
 use std::io::{BufRead, BufReader, Write};
-use std::process::{Child, ChildStdout, Command, Stdio};
+use std::process::{ChildStdout, Command, Stdio};
 use std::ptr::NonNull;
 
 use block2::RcBlock;
-use dardo_system::testing::app_behind;
+use dardo_system::testing::{Closing, app_behind};
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, NSObject, Sel};
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
@@ -21,7 +21,7 @@ pub const ARGUMENT: &str = "--window";
 
 /// The other program, for the one that looks at it.
 pub struct Window {
-    program: Child,
+    program: Closing,
     says: BufReader<ChildStdout>,
 }
 
@@ -33,24 +33,18 @@ impl Window {
             .spawn()
             .unwrap();
         let says = BufReader::new(program.stdout.take().unwrap());
+        let program = Closing(program);
         Window { program, says }
     }
 
     pub fn pid(&self) -> i32 {
-        self.program.id() as i32
+        self.program.0.id() as i32
     }
 
     pub fn next(&mut self) -> String {
         let mut line = String::new();
         self.says.read_line(&mut line).unwrap();
         line.trim_end_matches('\n').to_owned()
-    }
-}
-
-impl Drop for Window {
-    fn drop(&mut self) {
-        let _ = self.program.kill();
-        let _ = self.program.wait();
     }
 }
 

@@ -24,7 +24,7 @@ fn main() {
 #[cfg(target_os = "macos")]
 mod ours {
     use std::io::{BufRead, BufReader, Lines};
-    use std::process::{Child, ChildStdout, Command, Stdio};
+    use std::process::{ChildStdout, Command, Stdio};
     use std::sync::Arc;
     use std::time::Instant;
 
@@ -32,19 +32,11 @@ mod ours {
     use dardo_hands::{Action, Brake, Following, Layout, MacWorkspace, Order, Quartz, Runner, Scope, Target, asked_by};
     use dardo_lines::Button;
     use dardo_protocol::Mode;
+    use dardo_system::testing::Closing;
     use dardo_system::{Answer, App, Desk, Display, Facts, Handle, Mac, OwnWindows, Point, Process, Window};
     use objc2::MainThreadMarker;
     use objc2_app_kit::NSApplication;
     use tempfile::TempDir;
-
-    struct Closing(Child);
-
-    impl Drop for Closing {
-        fn drop(&mut self) {
-            let _ = self.0.kill();
-            let _ = self.0.wait();
-        }
-    }
 
     /// The Mac as it is, but with that app in front. It never is, for the user
     /// works in another one.

@@ -24,7 +24,7 @@ const PAGE: &str = include_str!("parts.html");
 #[cfg(target_os = "macos")]
 mod scroll {
     use std::path::Path;
-    use std::process::{Child, Command, Stdio};
+    use std::process::{Command, Stdio};
     use std::sync::Arc;
     use std::time::{Duration, Instant};
 
@@ -32,6 +32,7 @@ mod scroll {
     use dardo_hands::{Action, Brake, Done, Layout, MacWorkspace, Order, Quartz, Refusal, Runner, Scope, Target};
     use dardo_lines::Reach;
     use dardo_protocol::Mode;
+    use dardo_system::testing::Closing;
     use dardo_system::{Desk, Handle, Mac, OwnWindows, Point};
     use objc2::MainThreadMarker;
 
@@ -103,26 +104,18 @@ mod scroll {
         wrong
     }
 
-    /// Closed again, whatever happens.
     struct Page {
-        browser: Child,
+        browser: Closing,
         desk: Arc<dyn Desk>,
         runner: Runner,
         middle: Point,
         wrong: usize,
     }
 
-    impl Drop for Page {
-        fn drop(&mut self) {
-            let _ = self.browser.kill();
-            let _ = self.browser.wait();
-        }
-    }
-
     impl Page {
         fn open(browser: &mut Command, desk: Arc<dyn Desk>) -> Page {
             let quiet = browser.stdout(Stdio::null()).stderr(Stdio::null());
-            let browser = quiet.spawn().unwrap();
+            let browser = Closing(quiet.spawn().unwrap());
             let (layout, _following) = Layout::follow(MainThreadMarker::new().unwrap());
             let quartz = Quartz::new(desk.clone(), layout);
             let workspace = MacWorkspace::new(desk.clone(), Box::new(NoWindows));
@@ -151,7 +144,7 @@ mod scroll {
         }
 
         fn app(&self) -> Handle {
-            self.desk.elements(self.browser.id() as i32)
+            self.desk.elements(self.browser.0.id() as i32)
         }
 
         fn window(&self) -> Option<Handle> {
@@ -222,7 +215,7 @@ mod scroll {
             let order = Order::Act(Action::Scroll { at, by, reach });
             let app = Target {
                 name: "the browser of the test".into(),
-                shared: self.desk.process(self.browser.id() as i32),
+                shared: self.desk.process(self.browser.0.id() as i32),
             };
             let scope = Scope {
                 mode: Mode::Background,

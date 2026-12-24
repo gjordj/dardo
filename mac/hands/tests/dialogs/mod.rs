@@ -6,8 +6,7 @@ use std::thread;
 use std::time::Duration;
 
 use block2::RcBlock;
-use dardo_system::testing::app_behind;
-use dispatch2::{DispatchQueue, DispatchTime};
+use dardo_system::testing::{app_behind, later};
 use objc2::rc::Retained;
 use objc2::{MainThreadMarker, MainThreadOnly, class, extern_class, extern_methods, msg_send};
 use objc2_app_kit::{
@@ -92,7 +91,7 @@ pub fn show(scene: &str) {
     match alert.clone() {
         // Its own loop keeps the main queue waiting.
         Some(alert) if scene == "alert" => {
-            later(move || say(&format!("answered {}", alert.run())));
+            later(main, SETTLES, move || say(&format!("answered {}", alert.run())));
             thread::spawn(|| {
                 thread::sleep(2 * SETTLES);
                 say("there");
@@ -101,7 +100,7 @@ pub fn show(scene: &str) {
         alert => {
             let alert = alert.as_deref();
             alert.into_iter().for_each(|alert| hang(alert, &window));
-            later(|| say("there"));
+            later(main, SETTLES, || say("there"));
         }
     }
     app.run();
@@ -201,18 +200,6 @@ fn hide_there(window: &NSWindow) {
     window.setAlphaValue(0.0);
     window.setIgnoresMouseEvents(true);
     window.setAnimationBehavior(NSWindowAnimationBehavior::None);
-}
-
-fn later(then: impl FnOnce() + 'static) {
-    struct OnMain<F>(F);
-    // SAFETY: it is made and run on the main thread.
-    unsafe impl<F> Send for OnMain<F> {}
-    let then = OnMain(then);
-    let settled = DispatchTime::try_from(SETTLES).unwrap();
-    let _ = DispatchQueue::main().after(settled, move || {
-        let OnMain(then) = { then };
-        then();
-    });
 }
 
 fn say(line: &str) {
