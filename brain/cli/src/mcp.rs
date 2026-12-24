@@ -34,6 +34,7 @@ const WAITS: &str = "claude-code";
 /// up would stop.
 const WITHIN: u64 = 50;
 
+/// The user reads a `title` each time that Claude Code asks them whether it may.
 static TOOLS: LazyLock<Value> =
     LazyLock::new(|| serde_json::from_str(include_str!("tools.json")).expect("the file is JSON"));
 
@@ -306,14 +307,17 @@ mod tests {
             panic!("what wants no answer gets none")
         };
         assert_eq!(newest["result"]["protocolVersion"], PROTOCOLS[0]);
-        let names = |tool: &Value| tool["name"].as_str().unwrap().to_owned();
-        let tools: Vec<_> = listed["result"]["tools"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(names)
+        let tools = listed["result"]["tools"].as_array().unwrap().iter();
+        let names: Vec<_> = tools
+            .map(|tool| json!([tool["name"], tool["annotations"]["title"]]))
             .collect();
-        assert_eq!(tools, ["freefall_do", "freefall_wait", "freefall_stop", "freefall_see"]);
+        let expected = [
+            json!(["freefall_do", "Ask Freefall"]),
+            json!(["freefall_wait", "Wait for Freefall"]),
+            json!(["freefall_stop", "Stop Freefall"]),
+            json!(["freefall_see", "See your screen"]),
+        ];
+        assert_eq!(names, expected);
         assert_eq!(pong["result"], json!({}));
     }
 

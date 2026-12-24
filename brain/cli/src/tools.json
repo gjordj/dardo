@@ -1,6 +1,7 @@
 [
   {
     "name": "freefall_do",
+    "annotations": {"title": "Ask Freefall"},
     "description": "Have Freefall do something on the user's Mac, in any app or page, and wait for its end. That can take minutes. The user sees it and can stop it. Before Freefall sends, pays, deletes or closes something it asks them itself, and waits. The answer has the `state`: done, asked (it has a question, the last of `said`: call again, with the answer in the request), failed or stopped, and `why`. `said` is what it told the user, `did` what it did, and the picture is the screen after that.",
     "inputSchema": {
       "type": "object",
@@ -15,16 +16,19 @@
   },
   {
     "name": "freefall_wait",
+    "annotations": {"title": "Wait for Freefall"},
     "description": "Wait for the end of a job of freefall_do that goes on. The answer is the same.",
     "inputSchema": {"type": "object", "properties": {"job": {"type": "integer"}}, "required": ["job"]}
   },
   {
     "name": "freefall_stop",
+    "annotations": {"title": "Stop Freefall"},
     "description": "Stop a job of freefall_do.",
     "inputSchema": {"type": "object", "properties": {"job": {"type": "integer"}}, "required": ["job"]}
   },
   {
     "name": "freefall_see",
+    "annotations": {"title": "See your screen"},
     "description": "See the user's screen as it is now, and which app is in front.",
     "inputSchema": {"type": "object", "properties": {}}
   }
