@@ -8,6 +8,8 @@ use std::time::Duration;
 use std::{fs, io};
 
 use dardo_kernel::private;
+use dardo_language::notices::Texts;
+use dardo_language::{ENGLISH, Told};
 use serde::{Deserialize, Serialize};
 
 const FILE: &str = "Library/Application Support/Dardo/check.json";
@@ -34,33 +36,23 @@ impl Lack {
     }
 
     /// What does not work without it, and where the user changes that.
-    pub fn fix(self) -> &'static str {
+    pub fn told(self, texts: &Texts) -> Told {
         match self {
-            Lack::Screen => {
-                "Dardo cannot see the screen. In System Settings > Privacy & Security > Screen & System Audio \
-                 Recording, turn on Dardo (not your terminal), then quit and reopen Dardo. Already on? Remove it \
-                 there with - and add this copy with +."
-            }
-            Lack::Accessibility => {
-                "Dardo cannot read or use other apps, so no screen is sent and nothing is clicked or typed. In \
-                 System Settings > Privacy & Security > Accessibility (since macOS 27.3: System & App Protection \
-                 Override), turn on Dardo (not your terminal). Already on? Remove it there with - and add this copy \
-                 with +."
-            }
-            Lack::Microphone => {
-                "Dardo cannot hear you. In System Settings > Privacy & Security > Microphone, turn on Dardo, or \
-                 type your request instead."
-            }
+            Lack::Screen => texts.screen,
+            Lack::Accessibility => texts.accessibility,
+            Lack::Microphone => texts.microphone,
         }
+    }
+
+    /// The same in a terminal.
+    pub fn fix(self) -> &'static str {
+        self.told(&ENGLISH.notices).full
     }
 }
 
 /// Since macOS 27.3 the user can allow the app a few apps in place of the whole
 /// Mac: what does not work then, and the two ways out.
-pub const SOME_APPS_ONLY: &str = "macOS lets Dardo use only the apps you chose, and what it types may get lost. \
-                                  Allow it the whole Mac in System Settings > Privacy & Security > System & App \
-                                  Protection Override, or turn on “Work behind my windows” in the menu to work in one \
-                                  of those apps.";
+pub const SOME_APPS_ONLY: &str = ENGLISH.notices.some_apps_only.full;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AppCheck {

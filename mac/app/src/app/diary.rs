@@ -2,7 +2,7 @@
 //! was said, written or shown, only how many letters it had.
 
 use dardo_hands::Takeover;
-use dardo_language::{Language, texts};
+use dardo_language::ENGLISH;
 use dardo_protocol::brain::{LiveActivity, LiveTranscript, Speaker};
 use dardo_protocol::{ErrorEvent, Label};
 use dardo_text::text::len;
@@ -80,7 +80,6 @@ impl App {
     /// is in English, for who makes the app.
     fn lines(&self) -> Lines {
         let view = &self.view;
-        let english = texts(Some(Language::English));
         let keys = if self.wants.talks { "down" } else { "up" };
         let is_open = self.microphone.as_ref().is_some_and(Microphone::is_open);
         let live = match &self.live {
@@ -97,9 +96,9 @@ impl App {
             Some(Label::Paused) => "Paused",
         };
         // What they see of it, and not before they do.
-        let problem = view.problem.as_ref().and_then(|_| self.problem(english));
+        let problem = view.problem.as_ref().and_then(|_| self.problem(ENGLISH));
         let problem = problem.map(|problem| problem.notice.short);
-        let waits = view.live_waits.as_ref().and_then(|_| self.live_waits(english));
+        let waits = view.live_waits.as_ref().and_then(|_| self.live_waits(ENGLISH));
         let waits = waits.map(|notice| notice.short);
         let newer = view.update.as_ref().and_then(Update::release);
         let internet = if self.mind.online.is() {

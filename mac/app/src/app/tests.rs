@@ -29,7 +29,7 @@ use dardo_hands::{Takeover, Tolerance, Twice};
 use dardo_kernel::config::{Env, Sources, SpokenShortcut};
 use dardo_kernel::{Config, Job};
 use dardo_language::keys::Names;
-use dardo_language::{Language, texts};
+use dardo_language::{ENGLISH, Language, texts};
 use dardo_protocol::Mode;
 use dardo_protocol::brain::{ClientEvent, DrawKind};
 use dardo_stage::keys::{Cap, Keys};
@@ -366,14 +366,9 @@ impl World {
     }
 }
 
-/// What they read who chose nothing, on a Mac that says nothing of its language.
-fn english() -> &'static Texts {
-    texts(Some(Language::English))
-}
-
-/// Of the keys.
+/// Of the keys, on a Mac that says nothing of its language.
 fn names() -> &'static Names {
-    &english().keys.names
+    &ENGLISH.keys.names
 }
 
 fn asked(text: &str) -> impl Fn(&ClientEvent) -> bool {
@@ -2394,7 +2389,7 @@ async fn they_know_when_it_cannot_see() {
     world.mac.see(Seen::Held(Hold::PageUnknown));
     settle().await;
     let advice = world.scene().bubble.unwrap();
-    assert_eq!(advice, english().unseen.page_unknown);
+    assert_eq!(advice, ENGLISH.unseen.page_unknown);
     world
         .mac
         .access

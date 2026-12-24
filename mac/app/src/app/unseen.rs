@@ -5,8 +5,8 @@
 use std::time::Duration;
 
 use dardo_eyes::{Hold, Options};
+use dardo_language::ENGLISH;
 use dardo_language::unseen::Texts;
-use dardo_language::{Language, texts};
 use tokio::time::Instant;
 
 use super::{App, Errand};
@@ -105,7 +105,7 @@ impl App {
         let shown = &self.shown().unseen;
         let asked = |texts| asked_for(self.open.as_ref(), came, texts);
         // The diary is for who makes the app.
-        let english = asked(&texts(Some(Language::English)).unseen);
+        let english = asked(&ENGLISH.unseen);
         self.ports.diary.write(&format!("Does not see the screen. {english}"));
         let again = has_failed.then(|| shown.asked_again.to_owned());
         let tried: Vec<String> = [asked(shown)].into_iter().chain(again).collect();
@@ -174,7 +174,7 @@ pub(super) fn advice(hold: Hold, texts: &Texts) -> &'static str {
 mod tests {
     use std::collections::HashSet;
 
-    use dardo_language::WRITTEN;
+    use dardo_language::{Language, WRITTEN, texts};
 
     use super::*;
 
@@ -194,7 +194,7 @@ mod tests {
             let says = ALL.map(|hold| advice(hold, &texts.unseen));
             assert_eq!(HashSet::from(says).len(), ALL.len(), "{says:?}");
         }
-        let [english, spanish] = [Language::English, Language::Spanish].map(|language| &texts(Some(language)).unseen);
+        let (english, spanish) = (&ENGLISH.unseen, &texts(Some(Language::Spanish)).unseen);
         for hold in ALL {
             let is_there = hold == Hold::NoBounds;
             assert_eq!(advice(hold, english).contains("a password field"), is_there);

@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 use dardo_app::{Modifier, Refusal, Settings, Shortcut, TalkKey, View, Wish};
-use dardo_language::{Language, texts};
+use dardo_language::ENGLISH;
 use dardo_voice::{Input, login_item};
 
 use crate::clock::Clock;
@@ -143,9 +143,9 @@ impl Own {
     /// The app says elsewhere too which they are, or why they do not work.
     pub fn look_at_the_talk_keys(&mut self, settings: &Settings) {
         let keys = settings.talk_key();
-        // `dardo doctor` reads it, and speaks English.
-        let english = &texts(Some(Language::English)).keys;
-        let keys = self.keyboard.trouble(&keys, english).map_or(Ok(keys), Err);
+        // The reason is for `dardo doctor`: they read it in the box, in their language.
+        let trouble = self.keyboard.trouble(&keys, &ENGLISH.keys);
+        let keys = trouble.map_or(Ok(keys), Err);
         if self.talk_keys.as_ref() != Some(&keys) {
             self.talk_keys = Some(keys.clone());
             self.wish(Wish::TalkKeys(keys));

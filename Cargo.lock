@@ -557,6 +557,7 @@ version = "0.0.0"
 dependencies = [
  "dardo-gate",
  "dardo-kernel",
+ "dardo-language",
  "dardo-lines",
  "dardo-planner",
  "dardo-protocol",

@@ -58,7 +58,7 @@ async fn the_button_is_about_its_card_and_not_about_what_they_were_told_since() 
     fails(&world).await;
     world.mac.see(Seen::Held(Hold::NoBounds));
     settle().await;
-    assert_eq!(says(&world).as_deref(), Some(english().unseen.in_a_password_field));
+    assert_eq!(says(&world).as_deref(), Some(ENGLISH.unseen.in_a_password_field));
     world.touch(Touch::Report).await;
     assert_eq!(title(&world).as_deref(), Some("It is gone."));
 }

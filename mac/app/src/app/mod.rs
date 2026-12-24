@@ -527,13 +527,8 @@ impl App {
 }
 
 fn missing(lack: Lack, texts: &Texts) -> Problem {
-    let told = match lack {
-        Lack::Screen => texts.notices.screen,
-        Lack::Accessibility => texts.notices.accessibility,
-        Lack::Microphone => texts.notices.microphone,
-    };
     Problem {
-        notice: Notice::told(told),
+        notice: Notice::told(lack.told(&texts.notices)),
         fix: Fix::Allow(lack),
     }
 }

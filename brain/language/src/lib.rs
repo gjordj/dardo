@@ -48,6 +48,10 @@ pub struct Texts {
 /// The languages that there are texts in.
 pub const WRITTEN: [(Language, &Texts); 2] = [(Language::English, &en::TEXTS), (Language::Spanish, &es::TEXTS)];
 
+/// For who makes Dardo and for a terminal, whatever its user reads: the diary, what
+/// is told on GitHub, `dardo doctor`.
+pub const ENGLISH: &Texts = &en::TEXTS;
+
 /// In English where nobody has written them yet.
 pub fn texts(language: Option<Language>) -> &'static Texts {
     let written = WRITTEN.into_iter().find(|(other, _)| Some(*other) == language);
