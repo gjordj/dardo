@@ -128,8 +128,7 @@ impl Client {
 
     pub fn ran(&self, CommandResults { results }: CommandResults) {
         for result in results {
-            let observed = result.observed.as_ref().and_then(|seen| seen.get("unread"));
-            if observed.and_then(Value::as_bool) == Some(true) {
+            if is_observed(&result, "unread") {
                 self.unread.set(true);
                 self.sent.set(self.sent.get() + 1);
             }
@@ -330,6 +329,15 @@ impl Client {
         self.questions.set(self.questions.get() + 1);
         format!("{kind}_{}", self.questions.get())
     }
+}
+
+/// What the app saw while it ran a line.
+pub fn observed<'a>(result: &'a CommandResult, what: &str) -> Option<&'a Value> {
+    result.observed.as_ref()?.get(what)
+}
+
+pub fn is_observed(result: &CommandResult, what: &str) -> bool {
+    observed(result, what).is_some_and(|it| *it == true)
 }
 
 #[cfg(test)]

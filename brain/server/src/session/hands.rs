@@ -15,10 +15,9 @@ use dardo_protocol::brain::{self, CommandResult, InkDraw, InkShape, SafetyEvent,
 use dardo_protocol::{AxPlace, ElementRef, Label, Mode, NotDone, Say, WireCommand, WireImage, ev};
 use dardo_text::tongue::Tongue;
 use futures_util::future::{LocalBoxFuture, ready};
-use serde_json::Value;
 
 use super::asked::Asked;
-use super::client::{Client, TELLS_WITHIN};
+use super::client::{Client, TELLS_WITHIN, is_observed, observed};
 use super::reported::name;
 use super::terms::{Terms, is_app_name};
 use super::trace::Trace;
@@ -302,14 +301,6 @@ fn place(cmd: &Command) -> Option<brain::Point> {
 fn opened(result: &CommandResult) -> Option<String> {
     let name = observed(result, "opened_app")?.as_str()?;
     is_app_name(name).then(|| name.to_owned())
-}
-
-fn observed<'a>(result: &'a CommandResult, what: &str) -> Option<&'a Value> {
-    result.observed.as_ref()?.get(what)
-}
-
-fn is_observed(result: &CommandResult, what: &str) -> bool {
-    observed(result, what).is_some_and(|it| *it == true)
 }
 
 #[cfg(test)]
