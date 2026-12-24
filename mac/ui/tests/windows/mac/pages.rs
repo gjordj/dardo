@@ -2,6 +2,7 @@
 //! from page to page.
 
 use dardo_app::{View, Wish};
+use dardo_lines::itself::ONLY_SHOWS;
 use dardo_ui::testing::host::Key;
 use dardo_ui::testing::{Shown, Window, samples};
 use objc2::rc::Retained;
@@ -157,6 +158,9 @@ pub fn a_click_opens_a_page_and_the_window_stays(mtm: MainThreadMarker) {
             .collect();
         assert_eq!(chosen, [name]);
         assert_eq!(window.title().to_string(), name, "one hears it");
+        let says = stage.named::<NSButton>(name).accessibilityIdentifier();
+        let says = says.map(|says| says.to_string());
+        assert_eq!(says.as_deref(), Some(ONLY_SHOWS), "the agent may go there: {name}");
         assert!(stage.window() == window && window.frame() == frame, "{name}");
     }
 }

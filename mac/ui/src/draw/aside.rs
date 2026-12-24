@@ -2,6 +2,7 @@
 
 use std::cell::RefCell;
 
+use dardo_lines::itself::ONLY_SHOWS;
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2_app_kit::{NSAccessibility, NSAccessibilityRadioGroupRole, NSControlStateValueOn, NSView};
@@ -125,6 +126,8 @@ impl Aside {
             for entry in &group.pages {
                 let target = Target::new(pressed(entry), self.act.clone(), self.mtm);
                 let row = Button::new(Face::Page(pages.len()), &target, self.mtm);
+                // The agent goes from page to page without a question.
+                row.setAccessibilityIdentifier(Some(&NSString::from_str(ONLY_SHOWS)));
                 row.setFrame(area(EDGE + PAGE, down, wide(PAGE), HEIGHT));
                 self.view.addSubview(&row);
                 pages.push(row);
