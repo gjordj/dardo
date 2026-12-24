@@ -47,9 +47,9 @@ static CHANGES: LazyLock<Regex> =
 /// It is about Dardo. To call it by its name is not that: "Dardo, delete all
 /// the mails". Nor is "from Dardo".
 static IN_ITSELF: LazyLock<Regex> = LazyLock::new(|| {
-    let (name, parts) = (itself::NAME, itself::parts().collect::<Vec<_>>().join("|"));
+    let (name, windows) = (itself::NAME, itself::windows().collect::<Vec<_>>().join("|"));
     word(&[&format!(
-        "(?:in|en) {name}|{name}'s|{name} (?:my |mis )?(?:{parts})|(?:{parts}) (?:of|de|del) {name}"
+        "(?:in|en) {name}|{name}'s|{name} (?:my |mis )?(?:{windows})|(?:{windows}) (?:of|de|del) {name}"
     )])
 });
 static ONLY_WRITTEN: LazyLock<Regex> = LazyLock::new(|| word(&[tables::ONLY_WRITTEN]));
@@ -982,6 +982,7 @@ mod tests {
             // Of something else.
             ("delete all the mails from Zalando", "Delete all"),
             ("Dardo, delete all the old mails", "Delete all"),
+            ("Dardo list my mails and delete all the old ones", "Delete all"),
             ("delete all the mails from Dardo", "Delete all"),
             // Nothing is to change.
             ("What does ask me before it sends do in Dardo?", ASKS),
