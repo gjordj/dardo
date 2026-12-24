@@ -77,10 +77,15 @@ mod tests {
         }
     }
 
+    /// Not with the hum of a fan under it either, nor while the table rings.
     #[test]
     fn a_breath_and_a_knock_have_none() {
+        let hum = |time: f32| 0.7 * (TAU * 100.0 * time).sin();
+        let ring = |time: f32| (TAU * 180.0 * time).sin();
         assert!(!has_a_voice(&sound(|_, hiss| 0.05 * hiss)));
+        assert!(!has_a_voice(&sound(|time, hiss| 0.05 * (hiss + hum(time)))));
         assert!(!has_a_voice(&sound(|time, hiss| (-80.0 * time).exp() * hiss)));
+        assert!(!has_a_voice(&sound(|time, _| (-150.0 * time).exp() * ring(time))));
         assert!(!has_a_voice(&sound(|_, _| 0.0)), "nor has silence");
         assert!(!has_a_voice(&[0.5; 10]));
     }
