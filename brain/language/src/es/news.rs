@@ -44,6 +44,7 @@ const VERSIONS: &[Version] = &[
             always("Qué le puedes decir y qué hay de nuevo, cada uno en su página"),
             always("Lo que enseña puede estar en español o en inglés"),
             always("Tu lista se queda en pequeño en la esquina"),
+            always("«Sí», «no» y «para» valen en 14 idiomas"),
             needs("Recuerda que uso Safari", "Desde entonces lo tiene en cuenta", "Con lo que deba saber"),
             needs("Activa el wifi", "Pulsa el interruptor, si está apagado", "Donde lo haya"),
         ],
@@ -61,6 +62,7 @@ const VERSIONS: &[Version] = &[
             needs("Pulsa Guardar", "Un botón por su nombre, al momento", "Donde lo haya"),
         ],
         better: &[
+            "Un clic vale también en una ventana de detrás",
             "«Para Dardo» dicho de un tirón es «para el programa»",
         ],
     },
