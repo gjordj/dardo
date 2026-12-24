@@ -6,7 +6,7 @@ use std::sync::LazyLock;
 use dardo_kernel::model::Space;
 use dardo_kernel::{Frame, Platform, language};
 use dardo_protocol::Mode;
-use dardo_text::pattern::{Flags, Pattern};
+use dardo_text::pattern::{IGNORE_CASE, Pattern};
 use dardo_text::text::squash;
 
 use crate::settings::Settings;
@@ -228,10 +228,7 @@ impl AppNotes {
 static MARKERS: LazyLock<Pattern> = LazyLock::new(|| {
     Pattern::new(
         r"`{3,}|~{3,}|<\|[^|<>]*\|>|</?\s*(?:system|user|assistant|developer|instructions?|tool)\b[^>]*>|\[/?INST\]|<<\s*/?\s*SYS\s*>>|^[#>\s]+|[-=_*]{3,}",
-        Flags {
-            ignore_case: true,
-            ..Flags::default()
-        },
+        IGNORE_CASE,
     )
 });
 

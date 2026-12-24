@@ -42,6 +42,14 @@ pub struct Flags {
     pub dotall: bool,
 }
 
+/// Capitals count as small letters, and no other flag is on.
+pub const IGNORE_CASE: Flags = Flags {
+    ignore_case: true,
+    multiline: false,
+    verbose: false,
+    dotall: false,
+};
+
 /// A compiled pattern. A search that gives up finds nothing: what is not
 /// recognized as a line never runs.
 pub struct Pattern {
@@ -227,13 +235,6 @@ mod tests {
     use super::*;
     use crate::testing::{every_character, recorded};
     use crate::text::{digit_value, is_space};
-
-    const IGNORE_CASE: Flags = Flags {
-        ignore_case: true,
-        multiline: false,
-        verbose: false,
-        dotall: false,
-    };
 
     fn matched(pattern: &Pattern, text: &str) -> String {
         let mut all = String::new();

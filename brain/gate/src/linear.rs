@@ -6,6 +6,7 @@
 
 use std::sync::LazyLock;
 
+pub(crate) use dardo_text::pattern::IGNORE_CASE;
 use dardo_text::pattern::{Flags, translate};
 use regex::Regex;
 
@@ -19,10 +20,6 @@ pub(crate) const EXACT: Flags = Flags {
     multiline: false,
     verbose: false,
     dotall: false,
-};
-pub(crate) const IGNORE_CASE: Flags = Flags {
-    ignore_case: true,
-    ..EXACT
 };
 
 /// `pattern` is a constant of this crate.

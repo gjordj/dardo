@@ -3,7 +3,7 @@
 use std::sync::LazyLock;
 
 use dardo_lines::Command;
-use dardo_text::pattern::{Flags, Pattern, group};
+use dardo_text::pattern::{Flags, IGNORE_CASE, Pattern, group};
 use serde_json::Value;
 
 use crate::story::Ended;
@@ -35,13 +35,7 @@ impl Journal for () {
 /// Words to keep, without the text of a line that types, which can be a
 /// password, and [without the names](without_tabs) of tabs.
 pub fn untyped(words: &str) -> String {
-    static TYPES: LazyLock<Pattern> = LazyLock::new(|| {
-        let flags = Flags {
-            ignore_case: true,
-            ..Flags::default()
-        };
-        Pattern::new(r"\b(?:type|write)\b.*", flags)
-    });
+    static TYPES: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"\b(?:type|write)\b.*", IGNORE_CASE));
     TYPES.replace(&without_tabs(words), |_| "type [redacted]".into())
 }
 

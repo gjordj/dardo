@@ -2,7 +2,7 @@
 
 use std::sync::LazyLock;
 
-use dardo_text::pattern::{Flags, Pattern, group};
+use dardo_text::pattern::{IGNORE_CASE, Pattern, group};
 use dardo_text::text::{is_printable, is_printable_char, len, squash, strip};
 
 use super::Shape;
@@ -16,11 +16,7 @@ static ASKS_FOR_SECRET: LazyLock<Pattern> = LazyLock::new(|| {
     let asks = r"(?:enter|type|give|send|share|tell|provide|paste|input|write|re-?enter|confirm|submit|say|read out|what(?:'s| is))";
     let code = r"(?:verification|security|one[- ]time|2fa|login|sms|authentication) code";
     let secret = format!(r"(?:password|passcode|passphrase|pin|{code})s?");
-    let flags = Flags {
-        ignore_case: true,
-        ..Flags::default()
-    };
-    Pattern::new(&format!(r"\b{asks}\b[^.\n]{{0,30}}?\b{secret}\b"), flags)
+    Pattern::new(&format!(r"\b{asks}\b[^.\n]{{0,30}}?\b{secret}\b"), IGNORE_CASE)
 });
 static LINK: LazyLock<Pattern> = LazyLock::new(|| Pattern::plain(r"\[([^\]\n]*)\]\(([^)\n]*)\)"));
 static BARE_LINK: LazyLock<Pattern> = LazyLock::new(|| Pattern::plain(r"<([a-zA-Z][a-zA-Z0-9+.-]*:[^>\s]*)>"));

@@ -3,7 +3,7 @@
 use std::fmt::{self, Display, Formatter};
 use std::sync::LazyLock;
 
-use dardo_text::pattern::{Flags, Pattern, group};
+use dardo_text::pattern::{IGNORE_CASE, Pattern, group};
 use dardo_text::text::{float, lower, round, squash};
 
 use crate::number::{NUMBER, number};
@@ -48,11 +48,7 @@ static PLACES: LazyLock<Pattern> =
     LazyLock::new(|| in_any_case(r"(?:the\s+)?(top|start|bottom|end|next|previous)(?:\s+(?:section|heading|part))?"));
 
 fn in_any_case(pattern: &str) -> Pattern {
-    let flags = Flags {
-        ignore_case: true,
-        ..Flags::default()
-    };
-    Pattern::new(pattern, flags)
+    Pattern::new(pattern, IGNORE_CASE)
 }
 
 impl Reach {

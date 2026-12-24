@@ -6,16 +6,14 @@
 
 use std::sync::LazyLock;
 
-use dardo_text::pattern::{Flags, compile};
+use dardo_text::pattern::{Flags, IGNORE_CASE, compile};
 use fancy_regex::Regex;
 
 use crate::reading::INVISIBLE;
 
 const FLAGS: Flags = Flags {
-    ignore_case: true,
-    multiline: false,
     verbose: true,
-    dotall: false,
+    ..IGNORE_CASE
 };
 /// `$` ends every line of a shell text.
 const BY_LINE: Flags = Flags {

@@ -8,7 +8,7 @@
 use std::collections::BTreeSet;
 use std::sync::{LazyLock, RwLock};
 
-use dardo_text::pattern::{Flags, Pattern, group};
+use dardo_text::pattern::{IGNORE_CASE, Pattern, group};
 use dardo_text::text;
 use url::Url;
 
@@ -47,7 +47,7 @@ pub fn remember(values: impl IntoIterator<Item = String>) {
 /// Whether somebody who says this speaks of a password, a key or a code. It
 /// says so too often rather than too rarely.
 pub fn names_a_secret(text: &str) -> bool {
-    static NAMES: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(&format!("{PASSWORDS}|{KEYS}"), any_case()));
+    static NAMES: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(&format!("{PASSWORDS}|{KEYS}"), IGNORE_CASE));
     NAMES.is_in(text)
 }
 
@@ -89,16 +89,9 @@ struct Shape {
     space: bool,
 }
 
-fn any_case() -> Flags {
-    Flags {
-        ignore_case: true,
-        ..Flags::default()
-    }
-}
-
 static SHAPES: LazyLock<Vec<Shape>> = LazyLock::new(|| {
     let labelled = |p: String| Shape {
-        pattern: Pattern::new(&p, any_case()),
+        pattern: Pattern::new(&p, IGNORE_CASE),
         keep: true,
         space: false,
     };
@@ -184,22 +177,11 @@ fn scrub_url_credentials(text: &str) -> String {
 static KEYISH: LazyLock<Pattern> =
     LazyLock::new(|| Pattern::plain(r"(?<![A-Za-z0-9_\-*+/=])[A-Za-z0-9_\-*+/=]{12,}(?![A-Za-z0-9_\-*+/=])"));
 /// Request ids a user quotes to a provider's support.
-static SUPPORT_ID: LazyLock<Pattern> = LazyLock::new(|| {
-    Pattern::new(
-        r"(?:req_|gen-)[A-Za-z0-9]",
-        Flags {
-            ignore_case: true,
-            ..Flags::default()
-        },
-    )
-});
+static SUPPORT_ID: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"(?:req_|gen-)[A-Za-z0-9]", IGNORE_CASE));
 static ID_LABEL: LazyLock<Pattern> = LazyLock::new(|| {
     Pattern::new(
         r#"\b(?:request[\s_-]?id|cf[\s_-]?ray|trace[\s_-]?id|trace|correlation[\s_-]?id)["']?\s*(?:[:=]|is)?\s*["'`(]?\s*$"#,
-        Flags {
-            ignore_case: true,
-            ..Flags::default()
-        },
+        IGNORE_CASE,
     )
 });
 
