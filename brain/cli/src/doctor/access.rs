@@ -9,7 +9,7 @@ use dardo_kernel::{Config, egress};
 use dardo_models::accounts::{Plan, Report};
 use dardo_models::first_model;
 use dardo_models::servers::{self, Server};
-use dardo_speech::{HOW_TO_GET_ONE, ServerState, Store, WhisperServer, find};
+use dardo_speech::{HOW_TO_GET_ONE, MODELS, ServerState, Store, WhisperServer, find};
 
 /// For whoever just installed Dardo.
 const NO_OTHER: &str = "No other model is ready either. Pick one (README: Models) and name it with --provider: set \
@@ -22,15 +22,28 @@ const NO_OTHER: &str = "No other model is ready either. Pick one (README: Models
 pub struct Access {
     /// What was found.
     pub state: String,
-    /// What stops it and what to do, to be read after its name. `None`: it can
-    /// run.
+    /// What stops it and what to do, to be read after its name. `None`: there is
+    /// nothing to do.
     pub problem: Option<String>,
+    /// It cannot run yet: somebody fetches its speech model, as the app does by
+    /// itself.
+    pub is_coming: bool,
 }
 
 impl Access {
     pub fn ready(state: impl Into<String>) -> Access {
-        let state = state.into();
-        Access { state, problem: None }
+        Access {
+            state: state.into(),
+            problem: None,
+            is_coming: false,
+        }
+    }
+
+    pub fn coming(state: impl Into<String>) -> Access {
+        Access {
+            is_coming: true,
+            ..Access::ready(state)
+        }
     }
 
     pub fn stopped(state: impl Into<String>, problem: impl Into<String>) -> Access {
@@ -54,8 +67,8 @@ impl Access {
 impl From<&Plan> for Access {
     fn from(plan: &Plan) -> Access {
         Access {
-            state: plan.state.clone(),
             problem: plan.fix.as_ref().map(|fix| format!("cannot run. {fix}")),
+            ..Access::ready(&plan.state)
         }
     }
 }
@@ -101,7 +114,7 @@ impl Computer<'_> {
     pub async fn speech(&self) -> Access {
         let config = self.config;
         let named = self.named_speech().await;
-        let listens = named.problem.is_none() && split_spec(&config.stt).0 != "off";
+        let listens = named.problem.is_none() && !named.is_coming && split_spec(&config.stt).0 != "off";
         match Store::new(&config.env).ready(&[&config.local_stt], &config.stt) {
             Some(model) if !listens => {
                 let (state, model) = (named.state, model.spec);
@@ -117,10 +130,12 @@ impl Computer<'_> {
             return Access::wrong(why);
         }
         let (vendor, model) = split_spec(spec);
+        let store = Store::new(&config.env);
         match (&vendor[..], find(&format!("{vendor}:{model}"))) {
             ("off", _) => Access::ready("typing works and no recording goes anywhere"),
             ("whisper-local", _) => self.whisper_server(model).await,
-            (_, Ok(model)) if Store::new(&config.env).has(model) => Access::ready("downloaded"),
+            (_, Ok(model)) if store.has(model) => Access::ready("downloaded"),
+            (_, Ok(model)) if store.is_coming(model) => Access::coming("on its way"),
             (_, Ok(model)) => {
                 let how = format!("{HOW_TO_GET_ONE} {}", model.spec);
                 Access::stopped("not downloaded", format!("is not downloaded. {how}"))
@@ -137,15 +152,19 @@ impl Computer<'_> {
             return Access::ready("nobody runs it");
         }
         let gets_words = egress::gets_words(spec);
+        let store = Store::new(&config.env);
         let mut access = self.model(spec).await;
         if !gets_words && egress::voice_stays_local(config) {
             let stt = &config.stt;
             access = Access::wrong(format!(
                 "{stt} keeps your voice on this computer, so only claude-code: can run Live"
             ));
-        } else if gets_words && access.problem.is_none() && Store::new(&config.env).ready(&[], "").is_none() {
+        } else if gets_words && access.problem.is_none() && store.ready(&[], "").is_none() {
             let needs = format!("needs a speech model on this computer. {HOW_TO_GET_ONE}");
-            access = Access::stopped("no speech model is on this computer", needs);
+            access = match MODELS.iter().any(|model| store.is_coming(model)) {
+                true => Access::coming("its speech model is on its way"),
+                false => Access::stopped("no speech model is on this computer", needs),
+            };
         }
         // Without one of their own they get the one that plans, which is a
         // problem of its own already.
@@ -260,6 +279,8 @@ pub mod testing {
 
 #[cfg(test)]
 mod tests {
+    use std::fs::{self, File};
+
     use dardo_http::testing::{Answer, StubServer};
 
     use super::testing::{accounts, config};
@@ -426,6 +447,36 @@ mod tests {
             ),
         ] {
             check(&speech(stt, &[("OPENAI_API_KEY", "x"), away]).await, state, problem);
+        }
+    }
+
+    /// The app fetches it while its first page is open, and an agent that
+    /// installs Dardo asks what is missing at that moment.
+    #[tokio::test]
+    async fn a_speech_model_that_somebody_fetches_is_on_its_way() {
+        let models = tempfile::tempdir().unwrap();
+        let begun = models.path().join(".cohere-transcribe-2.0-nano-onnx.part-x1");
+        fs::create_dir(&begun).unwrap();
+        let lock = File::create(begun.join("lock")).unwrap();
+        lock.try_lock().unwrap();
+        let mut config = config(&[("DARDO_MODELS_DIR", models.path().to_str().unwrap())]);
+        (config.stt, config.live_provider) = ("cohere:transcribe-2-nano".into(), "claude-code:".into());
+        config.named.insert("live_provider".into());
+        let both = async || {
+            let (http, accounts) = (Http::new(), accounts(false, true));
+            let computer = Computer {
+                config: &config,
+                http: &http,
+                accounts: &accounts,
+            };
+            [computer.speech().await, computer.live().await]
+        };
+        let on_its_way = ["on its way", "its speech model is on its way"].map(Access::coming);
+        assert_eq!(both().await, on_its_way);
+        // Whoever fetched it ended before the model was here.
+        drop(lock);
+        for access in both().await {
+            assert!(access.problem.is_some() && !access.is_coming, "{access:?}");
         }
     }
 

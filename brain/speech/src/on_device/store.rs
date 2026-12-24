@@ -2,7 +2,7 @@
 //! fetching or deleting one.
 
 use std::fmt;
-use std::fs::{self, File};
+use std::fs::{self, File, TryLockError};
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
@@ -112,6 +112,14 @@ impl Store {
     pub fn has(&self, model: &SpeechModel) -> bool {
         let folder = self.folder(model);
         model.files.iter().all(|f| has_size(&folder.join(f.name), f.bytes))
+    }
+
+    /// Whether somebody fetches it now, this program or another one.
+    pub fn is_coming(&self, model: &SpeechModel) -> bool {
+        self.left(model).any(|folder| {
+            let lock = File::open(folder.join(LOCK));
+            lock.is_ok_and(|lock| matches!(lock.try_lock(), Err(TryLockError::WouldBlock)))
+        })
     }
 
     /// A model that can run now: the first of `wanted` that is one, else the
@@ -527,11 +535,13 @@ mod tests {
             while t.asked().len() < 2 {
                 tokio::task::yield_now().await;
             }
+            t.store.is_coming(&TINY)
         };
         tokio::select! {
             done = t.install() => panic!("{done:?}"),
-            () = half_way => assert!(!t.store.has(&TINY)),
+            is_coming = half_way => assert!(is_coming && !t.store.has(&TINY)),
         }
+        assert!(!t.store.is_coming(&TINY), "nobody goes on with it yet");
         let (shares, http) = (RefCell::new(vec![]), Http::new());
         let install = t.store.install(&TINY, &http, |share| shares.borrow_mut().push(share));
         install.await.unwrap();

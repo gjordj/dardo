@@ -226,8 +226,10 @@ fn to_do(config: &Config, app: Option<&App>, facts: &Facts) -> Vec<String> {
             .chain(numbered)
             .collect();
     }
+    let is_coming = facts.speech.is_coming || facts.live.is_coming;
     let next = match app {
-        Some(app) if app.is_here() => "Try a request in Dardo.app: say it, or hold the talk keys and say it.",
+        Some(app) if app.is_here() && is_coming => "The speech model is on its way: once it is here, say “open Notes”.",
+        Some(app) if app.is_here() => "Open Dardo.app and say “open Notes”.",
         _ if !facts.brains.is_empty() => "The brain is running.",
         _ => "Start the brain with: dardo serve",
     };
@@ -414,7 +416,7 @@ All good. The brain is running.";
     fn the_app_comes_first_and_uses_no_keys() {
         for (lacks, end) in [
             (vec![Lack::Screen], "To fix (1):\n  1. Dardo cannot see the screen. "),
-            (vec![], "All good. Try a request in Dardo.app: say it, "),
+            (vec![], "All good. Open Dardo.app and say “open Notes”."),
         ] {
             let app = app(|check| check.lacks = lacks.into_iter().collect());
             let report = report(&config(&[]), Some(&app), &facts()).join("\n");
@@ -424,6 +426,25 @@ All good. The brain is running.";
                 .unwrap();
             let own = "Dardo.app uses openai:gpt-6-luna, and no keys.\n\n";
             assert!(after.starts_with(&format!("{own}{end}")), "{after}");
+        }
+    }
+
+    #[test]
+    fn a_speech_model_on_its_way_is_nothing_to_fix() {
+        for (speech, live) in [(true, false), (false, true)] {
+            let access = |is_coming| match is_coming {
+                true => Access::coming("on its way"),
+                false => Access::ready("downloaded"),
+            };
+            let facts = Facts {
+                speech: access(speech),
+                live: access(live),
+                ..facts()
+            };
+            let report = report(&config(&[]), Some(&app(|_| {})), &facts).join("\n");
+            assert!(report.contains(", on its way\n"), "{report}");
+            let end = "\n\nAll good. The speech model is on its way: once it is here, say “open Notes”.";
+            assert!(report.ends_with(end), "{report}");
         }
     }
 
