@@ -44,6 +44,8 @@ mod hands {
         area: Rect,
         runner: Runner,
         brake: Brake,
+        /// What cmd and "+" are on this keyboard.
+        plus: &'static str,
     }
 
     pub fn try_all() {
@@ -54,6 +56,11 @@ mod hands {
         let desk: Arc<dyn Desk> = Arc::new(Mac);
         let window = Window::open();
         let area = at_rest(&*desk, window.pid());
+        let plus = match layout.stroke("+") {
+            // An American one has it over the "=".
+            Some(stroke) if stroke.flags != 0 => "key \"=\" cmd+shift",
+            _ => "key \"+\" cmd",
+        };
         let runner = real_runner(desk.clone(), layout);
         let mut world = World {
             app: desk.elements(window.pid()),
@@ -62,6 +69,7 @@ mod hands {
             desk,
             runner,
             brake: Brake::default(),
+            plus,
         };
         let pointer = world.desk.pointer();
         let in_front = world.desk.front();
@@ -170,6 +178,7 @@ mod hands {
                 Point::new(x + 40.0, y + h - 40.0),
                 Point::new(x + w - 40.0, y + h - 40.0),
             );
+            let plus = self.plus;
             let mut expect = |action: Action, events: &[&str]| {
                 self.act(action).unwrap();
                 for event in events {
@@ -200,7 +209,7 @@ mod hands {
             drag.push("up 1");
             expect(Action::Drag { from, to }, &drag);
             expect(Action::Press(vec!["shift", "a"]), &["key \"A\" shift"]);
-            expect(Action::Press(vec!["cmd", "+"]), &["key \"+\" cmd"]);
+            expect(Action::Press(vec!["cmd", "+"]), &[plus]);
             expect(Action::Press(vec!["escape"]), &["key \"\\u{1b}\" "]);
         }
 
