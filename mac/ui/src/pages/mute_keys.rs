@@ -173,6 +173,35 @@ mod tests {
     }
 
     #[test]
+    fn modifiers_alone_are_told_to_come_with_another_key() {
+        let usual = Settings::default();
+        let mut own = Own::default();
+        shown(&usual, &own).choose(MUTE, OTHERS, &mut own);
+        own.modifiers(true);
+        own.modifiers(true);
+        assert_eq!(trouble(&usual, &own), None, "the other key may still come");
+        own.modifiers(false);
+        let says = trouble(&usual, &own).unwrap();
+        assert!(
+            says.starts_with("Press another key with them") && own.is_recording,
+            "{says}"
+        );
+
+        // The last of them goes up after the other key.
+        own.modifiers(true);
+        own.pressed(shortcut("cmd+space"), &usual);
+        own.modifiers(true);
+        own.modifiers(false);
+        assert!(trouble(&usual, &own).unwrap().contains("Spotlight"));
+
+        own.modifiers(true);
+        own.pressed(shortcut("option+cmd+k"), &usual);
+        own.modifiers(false);
+        assert_eq!(own.changed(&usual).talk, Some(shortcut("option+cmd+k")));
+        assert_eq!(trouble(&usual, &own), None);
+    }
+
+    #[test]
     fn it_says_when_somebody_else_has_them() {
         let (usual, mut own) = (Settings::default(), Own::default());
         assert_eq!(trouble(&usual, &own), None);

@@ -221,13 +221,11 @@ mod pictures {
         }),
         ("notice", 1000, &|world| {
             world.stage.label(Label::Working, world.start);
-            let about = "Send \"I'll be late\" to Ana";
-            world.notice(about);
+            world.notice("Envío «Llego tarde» a Ana");
         }),
         ("notice-long", 200, &|world| {
             world.stage.label(Label::Working, world.start);
-            let about = "Send \"I'll be late, the train stands still and nobody knows for how long\" to Ana";
-            world.notice(about);
+            world.notice("Envío «Llego tarde, el tren está parado y nadie sabe hasta cuándo» a Ana");
         }),
         ("notice-unheard", 1000, &|world| {
             let (about, lasts) = ("Send \"I'll be late\" to Ana", Duration::from_secs(3));

@@ -4,6 +4,7 @@ use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::mpsc;
+use std::time::{Duration, Instant};
 
 use dardo_app::{Shortcut, View, Wish};
 use dardo_lines::itself::Part;
@@ -23,6 +24,9 @@ use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 use tokio::sync::oneshot;
 
 use super::look;
+
+/// Everything here takes less, also on a busy Mac.
+const PATIENCE: Duration = Duration::from_secs(10);
 
 /// It notes what the windows want of it.
 pub struct Mac {
@@ -267,6 +271,15 @@ impl Stage {
             .delegate()
             .expect("somebody looks after it")
             .windowWillClose(&news);
+    }
+
+    /// For what another thread answers, however busy the Mac is.
+    pub fn wait_until(&self, is_so: impl Fn() -> bool) {
+        let until = Instant::now() + PATIENCE;
+        while !is_so() {
+            assert!(Instant::now() < until, "it never came");
+            self.wait(0.01);
+        }
     }
 
     /// The main thread has nothing else to do for so long.

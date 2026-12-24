@@ -165,8 +165,8 @@ that it saves.
   menu". It sees them, and changes a setting when you name it: "turn off Live in
   Dardo".
 - **What's new** in a newer version is in the middle of the screen once you pause:
-  up to three things, and what to say to try each. What you have tried is crossed
-  off, and after a minute all of it goes. "What's new?" brings it back.
+  a few things, and what to say to try each. What you have tried is crossed off,
+  and after a minute all of it goes. "What's new?" brings it back.
 - "**Stop**", or **Esc twice**, stops everything. When nothing runs and you are
   talking, as on a phone call, Esc twice mutes the microphone, and Esc twice again
   unmutes it.

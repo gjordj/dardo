@@ -11,7 +11,7 @@ const WORDS: usize = 3;
 const LETTERS: usize = 4;
 const BETWEEN: [&str; 6] = [" – ", " — ", " - ", " | ", " · ", ": "];
 
-/// Of "✳ dardo — zsh" and "Invoices – Notes": "dardo", "Invoices", "Notes".
+/// Of "✳ seabird — zsh" and "Invoices – Notes": "seabird", "Invoices", "Notes".
 pub(super) fn said_of(names: &[String]) -> Vec<String> {
     let mut said: Vec<String> = Vec::new();
     for part in names.iter().take(MOST).flat_map(|name| parts(name)) {
@@ -42,8 +42,8 @@ mod tests {
     fn a_name_is_said_in_parts() {
         let said = |names: &[&str]| said_of(&names.iter().map(|name| (*name).to_owned()).collect::<Vec<_>>());
         assert_eq!(
-            said(&["✳ dardo — zsh", "Invoices – Notes", "Free-fall", "Ana: Q3 | Slack"]),
-            ["✳ dardo", "Invoices", "Notes", "Slack"],
+            said(&["✳ seabird — zsh", "Invoices – Notes", "Sea-bird", "Ana: Q3 | Slack"]),
+            ["✳ seabird", "Invoices", "Notes", "Slack"],
             "each once, and what is too short is left out"
         );
         let nothing: [&str; 0] = [];

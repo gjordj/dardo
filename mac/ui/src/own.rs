@@ -33,6 +33,8 @@ pub struct Own {
     pub is_recording: bool,
     /// Why the last ones cannot be.
     pub refusal: Option<String>,
+    /// Modifiers are down, and nothing else has been pressed with them.
+    pub alone: Option<bool>,
 
     /// The app could do nothing without the first steps when it spoke last.
     pub was_needed: bool,
@@ -112,6 +114,7 @@ impl Default for Own {
             shortcut: Draft::default(),
             is_recording: false,
             refusal: None,
+            alone: None,
             was_needed: false,
             was_waiting: false,
             was_sought: false,
@@ -154,6 +157,7 @@ impl Own {
         if !self.is_recording {
             return;
         }
+        self.alone = self.alone.map(|_| false);
         if keys.code == ESC && keys.modifiers.is_empty() {
             return self.record(false);
         }
@@ -167,9 +171,20 @@ impl Own {
         }
     }
 
+    /// Some modifier is down, or none any more. macOS has no shortcut of them
+    /// alone, and whoever tries one would wait for ever.
+    pub fn modifiers(&mut self, are_down: bool) {
+        if are_down {
+            self.alone.get_or_insert(true);
+        } else if self.alone.take() == Some(true) {
+            self.refusal = Some("Press another key with them, such as Space or a letter.".into());
+        }
+    }
+
     pub fn record(&mut self, on: bool) {
         self.is_recording = on;
         self.refusal = None;
+        self.alone = None;
     }
 
     /// They see something else now, press Esc or say "cancel": what a page waited

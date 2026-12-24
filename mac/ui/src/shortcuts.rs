@@ -64,6 +64,15 @@ const BITS: [(Modifier, u64, u32); 4] = [
     (Modifier::Command, 0x10_0000, 0x100),
 ];
 
+/// Of Cocoa: fn, which is in no shortcut of ours.
+const FN: u64 = 0x80_0000;
+
+/// Whether somebody holds a modifier. Caps Lock is only on or off.
+pub fn are_down(flags: u64) -> bool {
+    let all = BITS.iter().fold(FN, |all, (_, bit, _)| all | bit);
+    flags & all != 0
+}
+
 pub fn from_flags(code: u16, flags: u64) -> Shortcut {
     let held = BITS.iter().filter(|(_, bit, _)| flags & bit != 0);
     let modifiers = held.map(|(modifier, _, _)| *modifier).collect();
@@ -127,5 +136,7 @@ mod tests {
         assert_eq!(from_flags(49, 0x12_0000), Shortcut::open());
         assert_eq!(for_carbon(&shortcut), 0x1B00);
         assert_eq!(for_carbon(&Shortcut::open()), 0x300);
+        assert!([0x12_0000, 0x80_0100].into_iter().all(are_down));
+        assert!(!are_down(0x1_0100));
     }
 }
