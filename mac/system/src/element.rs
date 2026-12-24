@@ -275,10 +275,17 @@ impl dyn Element {
         windows
     }
 
-    /// Of an app: the window that has the keys, or would have them if the app were
-    /// in front.
-    pub fn front_window(&self) -> Option<Handle> {
-        self.element("AXFocusedWindow").or_else(|| self.element("AXMainWindow"))
+    /// Of an app: the main window and those over it, one of which may have the keys.
+    /// It tells of the front one first. All of them when it names none as its main
+    /// one.
+    pub fn front_windows(&self) -> Vec<Handle> {
+        let mut windows = self.windows();
+        let named = ["AXMainWindow", "AXFocusedWindow"].map(|name| self.element(name));
+        let is_named = |window: &Handle| named.iter().flatten().any(|named| named.is(&**window));
+        if let Some(last) = windows.iter().rposition(is_named) {
+            windows.truncate(last + 1);
+        }
+        windows
     }
 
     /// Of a web page.

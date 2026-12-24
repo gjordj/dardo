@@ -101,8 +101,7 @@ pub fn search(desk: &dyn Desk, scope: Scope, picture: Mapping, only_front: bool)
     let infos = |(rows, _): (Vec<Row>, bool)| rows.into_iter().map(|row| row.info).collect::<Vec<_>>();
     let of_app = |app| {
         let app = desk.elements(app);
-        let front = only_front.then(|| app.front_window()).flatten();
-        let windows = front.map_or_else(|| app.windows(), |front| vec![front]);
+        let windows = if only_front { app.front_windows() } else { app.windows() };
         infos(walk(&app, windows, picture, FOUND, budget()))
     };
     let front = match scope {
@@ -453,17 +452,25 @@ mod tests {
 
     #[test]
     fn a_search_in_front_leaves_out_the_windows_behind() {
-        let front = window(&[button("Save", 0.0, 0.0)]);
-        let windows = [window(&[button("Close", 0.0, 50.0)]), front.clone()];
-        let app = app(&windows).with("AXFocusedWindow", Attribute::Element(front));
+        let [panel, main, behind] = ["Bold", "Save", "Send"].map(|name| window(&[button(name, 0.0, 0.0)]));
+        let app = app(&[panel.clone(), main.clone(), behind]);
         let desk = FakeDesk::new();
-        desk.describe(EDITOR, app);
+        desk.describe(EDITOR, app.clone());
         let names = |only_front| {
             let found = search(&desk, Scope::App(EDITOR), picture(), only_front);
             found.into_iter().filter_map(|info| info.title).collect::<Vec<_>>()
         };
-        assert_eq!(names(true), ["Save"]);
-        assert_eq!(names(false), ["Close", "Save"]);
+        assert_eq!(
+            names(true),
+            ["Bold", "Save", "Send"],
+            "it does not say which is the main one"
+        );
+        let app = app.with("AXMainWindow", Attribute::Element(main.clone()));
+        for has_the_keys in [main, panel] {
+            let _ = app.clone().with("AXFocusedWindow", Attribute::Element(has_the_keys));
+            assert_eq!(names(true), ["Bold", "Save"]);
+            assert_eq!(names(false), ["Bold", "Save", "Send"]);
+        }
     }
 
     #[test]
