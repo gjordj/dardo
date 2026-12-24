@@ -36,6 +36,7 @@ pub fn to_do(steps: &[&str], done: usize) -> PlanUpdated {
         added: added.map(|(place, _)| place).collect(),
         steps: steps.iter().map(|step| step.trim_start_matches('+').into()).collect(),
         done,
+        ..PlanUpdated::default()
     }
 }
 

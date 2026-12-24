@@ -50,6 +50,9 @@ for it leaves it out.
 What the user asked for while the agent was at something else is `added`: show that it
 waits. A shorter request has no list until then, so those parts are all there is to
 show of it.
+A written procedure has all of its steps on the list, up to 40, each with its own number
+before its words. Those that nobody does are `skipped` and those that did not work are
+`failed`, each with why: show them as neither done nor open.
 
 When something that the user asked for did not work, the `error` that ends it has
 a list, `tried`: what the agent did for it, each with what came of it. Show its

@@ -528,12 +528,37 @@ pub struct InkDraw {
 /// What the agent is going to do for a longer request, part by part. Each one takes the place of the one before.
 #[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq, Eq)]
 pub struct PlanUpdated {
+    /// A step of a written procedure has its number before its words, which [`numbered`] tells apart.
     pub steps: Vec<String>,
-    /// So many of them are done, from the first one.
+    /// So many of them are over, from the first one. They are done, but for those that the lists below have.
     pub done: usize,
     /// Those that the user asked for while the agent was at something else, by their place, from 0.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub added: Vec<usize>,
+    /// Those that nobody does, and why. It can be one whose turn has not come.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub skipped: Vec<StepWhy>,
+    /// Those that did not work, and what was tried.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub failed: Vec<StepWhy>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq, Eq)]
+pub struct StepWhy {
+    /// Its place, from 0.
+    pub step: usize,
+    /// In a few words for the user.
+    pub why: String,
+}
+
+/// The number of a step and its words: "7. Count the till" is the seventh of its procedure, and "11.3 Lock it" the
+/// third part of the eleventh. `None`: it has no number, as "3 tickets for Ana".
+pub fn numbered(step: &str) -> Option<(&str, &str)> {
+    let (first, words) = step.split_once(char::is_whitespace)?;
+    let number = first.trim_end_matches(['.', ')', ':']);
+    let is_short = |part: &str| (1..=2).contains(&part.len()) && part.bytes().all(|c| c.is_ascii_digit());
+    let is_number = number.split('.').all(is_short) && (number.contains('.') || number.len() < first.len());
+    (is_number && !words.trim().is_empty()).then(|| (number, words.trim()))
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq)]
@@ -723,6 +748,25 @@ mod tests {
             assert_eq!(serde_json::to_value(platform).unwrap(), platform.as_str());
         }
         assert_eq!(Platform::parse("MacOS"), None);
+    }
+
+    #[test]
+    fn a_step_of_a_procedure_has_a_number_before_its_words() {
+        for (step, read) in [
+            ("7. Count the till", Some(("7", "Count the till"))),
+            ("12) Lock it", Some(("12", "Lock it"))),
+            ("11.3 Lock it", Some(("11.3", "Lock it"))),
+            ("11.3.  Lock it ", Some(("11.3", "Lock it"))),
+            ("3 tickets for Ana", None),
+            ("10:30 at the station", None),
+            ("1.000 stamps", None),
+            ("Count the till", None),
+            ("7.", None),
+            ("7. ", None),
+            ("", None),
+        ] {
+            assert_eq!(numbered(step), read, "{step:?}");
+        }
     }
 
     /// Whether a picture is from before a click hangs on it.

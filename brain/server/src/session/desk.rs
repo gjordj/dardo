@@ -362,6 +362,7 @@ fn listed(Plan { steps, done }: Plan) -> PlanUpdated {
         added: places.map(|(place, _)| place).collect(),
         steps: steps.into_iter().map(|step| step.says).collect(),
         done,
+        ..PlanUpdated::default()
     }
 }
 
