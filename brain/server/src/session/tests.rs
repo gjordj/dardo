@@ -13,6 +13,7 @@ use super::asked::{Asked, Cause};
 use super::testing::{World, judged_by_words, named};
 use super::*;
 
+mod by_name;
 mod calls;
 mod record;
 

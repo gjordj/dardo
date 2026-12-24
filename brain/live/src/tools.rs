@@ -11,7 +11,7 @@ use futures_util::FutureExt;
 use tokio::sync::mpsc::UnboundedSender;
 use tokio::time::Instant;
 
-use crate::desk::{ActingTurn, Adds, Delegated, Desk, News, Note};
+use crate::desk::{ActingTurn, Adds, Delegated, Desk, News, Note, Order};
 use crate::failure::Failure;
 use crate::plan::Plan;
 use crate::targets::{Targets, has_to_look};
@@ -78,6 +78,11 @@ impl Tools {
     /// goes on by itself.
     pub fn serves_the_user(&self, yes: bool) {
         self.is_urgent.set(yes);
+    }
+
+    /// The control that a request names, when that is all of it.
+    pub async fn named(&self, request: &str) -> Option<Order> {
+        self.desk.named(request).await
     }
 
     /// What a request begins with, when that needs no model.

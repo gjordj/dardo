@@ -18,6 +18,7 @@ use futures_util::future::LocalBoxFuture;
 
 use super::asked::{Asked, end};
 use super::board::Board;
+use super::client::LISTS_WITHIN;
 use super::floor::Turn;
 use super::instant::{Instant, first_step, tab_alone};
 use super::live::LiveMode;
@@ -61,6 +62,30 @@ impl LiveDesk {
             // One that cannot be made is told with the first line.
             judge: place.decider().unwrap_or_default(),
             pointer,
+        }
+    }
+
+    /// It takes the turn when it runs.
+    fn to_run(&self, order: Instant) -> Order {
+        let (place, spoken, asked) = (self.place.clone(), self.spoken.clone(), self.asked.clone());
+        // "Send it" may go on with "to Ana". Ultra fast it does not wait for
+        // that.
+        let is_harmless = order.is_harmless() || place.terms.is_ultra_fast() && order.sends();
+        let run = Box::pin(async move {
+            let Some(turn) = place.floor.take_for(spoken.trace()) else {
+                return Ordered::Failed(order.give_back(&place, BUSY.into()));
+            };
+            asked.begins();
+            // Before its lines: a text asks the app what has the keys.
+            if order.needs_an_app() {
+                place.works();
+            }
+            order.run(&place, turn).await
+        });
+        Order {
+            is_harmless,
+            acts: true,
+            run,
         }
     }
 
@@ -162,7 +187,7 @@ impl Desk for LiveDesk {
     fn elements(&self) -> LocalBoxFuture<'_, Option<Vec<Element>>> {
         Box::pin(async {
             match self.place.terms.can("ax.query") {
-                true => self.place.client.elements().await,
+                true => self.place.client.elements(LISTS_WITHIN).await,
                 false => None,
             }
         })
@@ -173,33 +198,21 @@ impl Desk for LiveDesk {
     }
 
     fn order(&self, words: &str) -> Option<Order> {
-        let (place, spoken, asked) = (self.place.clone(), self.spoken.clone(), self.asked.clone());
         if let Some(lesson) = Lesson::read(words) {
+            let (place, spoken) = (self.place.clone(), self.spoken.clone());
             return Some(Order {
                 is_harmless: false,
                 acts: false,
                 run: Box::pin(async move { lesson.keep(&place, spoken.trace()).await }),
             });
         }
-        let order = Instant::read(words, None, true, &place)?;
-        // "Send it" may go on with "to Ana". Ultra fast it does not wait for
-        // that.
-        let is_harmless = order.is_harmless() || place.terms.is_ultra_fast() && order.sends();
-        let run = Box::pin(async move {
-            let Some(turn) = place.floor.take_for(spoken.trace()) else {
-                return Ordered::Failed(order.give_back(&place, BUSY.into()));
-            };
-            asked.begins();
-            // Before its lines: a text asks the app what has the keys.
-            if order.needs_an_app() {
-                place.works();
-            }
-            order.run(&place, turn).await
-        });
-        Some(Order {
-            is_harmless,
-            acts: true,
-            run,
+        Some(self.to_run(Instant::read(words, None, true, &self.place)?))
+    }
+
+    fn named<'a>(&'a self, words: &'a str) -> LocalBoxFuture<'a, Option<Order>> {
+        Box::pin(async move {
+            let control = Instant::named(words, true, &self.place)?;
+            Some(self.to_run(control.found(&self.place).await?))
         })
     }
 

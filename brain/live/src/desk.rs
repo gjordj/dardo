@@ -116,6 +116,10 @@ pub trait Desk {
     /// model has to read them.
     fn order(&self, words: &str) -> Option<Order>;
 
+    /// The same, of words that only the screen makes an order: "press Save", with
+    /// one button of that name. `None`: a model has to read them.
+    fn named<'a>(&'a self, words: &'a str) -> LocalBoxFuture<'a, Option<Order>>;
+
     /// The tab of the terminal that these words alone go to: "dos". Said in the
     /// middle of something they may mean something else.
     fn tab_alone(&self, words: &str) -> Option<u8>;

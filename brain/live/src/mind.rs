@@ -219,9 +219,14 @@ impl Mind {
     ) -> Option<News> {
         let asked = request.map_or("", |request| request.words.as_str());
         let begins = order.is_none() && request.is_some_and(|request| !request.goes_on);
-        self.sight.hears(&self.eyes, look && order.is_none());
         self.has_begun = self.history.waits;
         self.done = None;
+        // While a job is at work, that may be one more part of it.
+        let order = match begins && !self.tools.has_a_job() {
+            true => self.tools.named(asked).await,
+            false => order,
+        };
+        self.sight.hears(&self.eyes, look && order.is_none());
         if let Some(order) = order {
             sure.wait().await;
             if order.acts {

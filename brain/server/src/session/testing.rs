@@ -255,6 +255,8 @@ pub struct App {
     /// What it says is at every place, and what has the keys. `None`: it does
     /// not answer.
     pub there: RefCell<Option<Value>>,
+    /// What it lists. Then what is at a place is the last of them there.
+    pub shows: RefCell<Vec<Value>>,
     pub focused: RefCell<Option<Value>>,
     /// What has the keys after the next click, when that is something else.
     pub clicked: RefCell<Option<Value>>,
@@ -316,6 +318,7 @@ impl App {
                         Some(Vec::from_iter(is_there.then(|| named("AXApplication", name))))
                     }
                     None if data["focus"] == true => one(&self.focused),
+                    None if !self.shows.borrow().is_empty() => Some(self.shown_at(&data["at"])),
                     None => one(&self.there),
                 };
                 if let Some(elements) = elements {
@@ -328,6 +331,20 @@ impl App {
                 self.place.client.confirmed(serde_json::from_value(yes).unwrap());
             }
         }
+    }
+
+    /// All that it shows, or the last one of them at a place.
+    fn shown_at(&self, place: &Value) -> Vec<Value> {
+        let shows = self.shows.borrow();
+        let [Some(x), Some(y)] = ["x", "y"].map(|at| place[at].as_i64()) else {
+            return shows.clone();
+        };
+        let holds = |start: &Value, length: &Value, at: i64| {
+            let (start, length) = (start.as_i64().unwrap(), length.as_i64().unwrap());
+            (start..start + length).contains(&at)
+        };
+        let is_there = |one: &&Value| holds(&one["x"], &one["w"], x) && holds(&one["y"], &one["h"], y);
+        shows.iter().rfind(is_there).cloned().into_iter().collect()
     }
 
     /// Every event and its data, in order.
@@ -472,6 +489,7 @@ impl World {
             takes: Cell::new(Duration::from_millis(5)),
             draws_in: Cell::default(),
             there: RefCell::default(),
+            shows: RefCell::default(),
             focused: RefCell::default(),
             clicked: RefCell::default(),
             apps: RefCell::default(),

@@ -185,7 +185,10 @@ impl Planning {
             return Err("empty task".into());
         }
         let instant = match &wanted.what {
-            What::New { title, .. } if wanted.tried.is_none() => Instant::read(title, wanted.pointer, false, place),
+            What::New { title, .. } if wanted.tried.is_none() => {
+                let order = Instant::read(title, wanted.pointer, false, place);
+                order.or_else(|| Instant::named(title, false, place))
+            }
             _ => None,
         };
         let way = match (instant, wanted.asks) {

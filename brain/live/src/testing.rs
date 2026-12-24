@@ -166,6 +166,9 @@ pub struct FakeDesk {
     pub posted: Cell<Option<Posted>>,
     /// What comes of the next words, which are orders then.
     pub orders: RefCell<VecDeque<Ordered>>,
+    /// The same of words that name a control, and how long it takes to find it.
+    pub names: RefCell<VecDeque<Ordered>>,
+    pub finds_in: Cell<Duration>,
     pub is_harmless: Cell<bool>,
     pub is_ultra_fast: Cell<bool>,
     /// They do nothing on the computer.
@@ -222,6 +225,18 @@ impl FakeDesk {
 
     pub fn is_acting(&self) -> bool {
         self.acting.get()
+    }
+
+    fn comes_to(&self, words: &str, came: Ordered) -> Order {
+        let (ordered, words) = (self.ordered.clone(), words.to_owned());
+        Order {
+            is_harmless: self.is_harmless.get(),
+            acts: !self.is_lesson.get(),
+            run: Box::pin(async move {
+                ordered.borrow_mut().push(words);
+                came
+            }),
+        }
     }
 
     /// A job stops. A line of the test has to end by itself.
@@ -293,18 +308,15 @@ impl Desk for FakeDesk {
     }
 
     fn order(&self, words: &str) -> Option<Order> {
-        let (came, ordered, words) = (
-            self.orders.borrow_mut().pop_front()?,
-            self.ordered.clone(),
-            words.to_owned(),
-        );
-        Some(Order {
-            is_harmless: self.is_harmless.get(),
-            acts: !self.is_lesson.get(),
-            run: Box::pin(async move {
-                ordered.borrow_mut().push(words);
-                came
-            }),
+        let came = self.orders.borrow_mut().pop_front()?;
+        Some(self.comes_to(words, came))
+    }
+
+    fn named<'a>(&'a self, words: &'a str) -> LocalBoxFuture<'a, Option<Order>> {
+        Box::pin(async move {
+            let came = self.names.borrow_mut().pop_front()?;
+            sleep(self.finds_in.get()).await;
+            Some(self.comes_to(words, came))
         })
     }
 

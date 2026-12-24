@@ -6,16 +6,17 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use dardo_gate::{AskedFor, is_password, sends_with_return, takes_text};
-use dardo_instant::{self as phrases, Intent, Situation, did_not_run, pixel_at, recognize};
+use dardo_instant::{self as phrases, Intent, Situation, did_not_run, pixel_at, recognize, to_press};
 use dardo_kernel::{Frame, Platform};
 use dardo_lines::apps::how_many_tabs;
+use dardo_lines::buttons::Name;
 use dardo_lines::called::fit;
 use dardo_lines::paths::is_path;
 use dardo_lines::{Element, Tab, quote};
-use dardo_live::Ordered;
+use dardo_live::{Ordered, is_still, one_named};
 use dardo_planner::{Ended, How, WHY_BEHIND, lists_names, told_behind, told_unread, why_unread};
 use dardo_protocol::brain::{Point, Unread};
-use dardo_protocol::{Mode, NotDone};
+use dardo_protocol::{AxPlace, Mode, NotDone};
 use dardo_text::tongue::Tongue;
 
 use super::asked::{Asked, Cause};
@@ -28,6 +29,9 @@ pub const CODE: &str = "instant";
 /// How long a text waits to hear what has the keys. A model that looks for its
 /// place takes longer than most apps on a busy computer.
 const SAYS_WITHIN: Duration = Duration::from_secs(2);
+/// How long the app may look for a control that they named. A model waits for
+/// that when there is none.
+const FINDS_WITHIN: Duration = Duration::from_millis(300);
 /// How long a text waits for the screen, if it needs it.
 const COMES_WITHIN: Duration = Duration::from_secs(15);
 
@@ -48,6 +52,10 @@ const HAS_NO_PLACE: [&str; 2] = [
     "click where the text goes, and say it again",
     "haz clic donde va el texto y dilo otra vez",
 ];
+const HAS_NO_BUTTON: [&str; 2] = [
+    "I see no button of that name, or more than one",
+    "no veo ningún botón que se llame así, o hay más de uno",
+];
 const STOPPED: [&str; 2] = ["stopped", "se ha parado"];
 const DENIED: [&str; 2] = ["blocked by the safety gate", "lo ha parado el filtro de seguridad"];
 const ANSWERED: [&str; 2] = ["you said something else", "has dicho otra cosa"];
@@ -58,6 +66,8 @@ pub struct Instant {
     /// Where the user pointed when they said it.
     pointer: Option<Point>,
     overheard: bool,
+    /// The control that they named, when somebody has looked for it.
+    control: Option<Box<Element>>,
 }
 
 impl Instant {
@@ -70,6 +80,33 @@ impl Instant {
             intent,
             pointer,
             overheard,
+            control: None,
+        })
+    }
+
+    /// "Press Save", when the app can say what is on the screen. Only that tells
+    /// whether there is such a button.
+    pub fn named(title: &str, overheard: bool, place: &Workplace) -> Option<Instant> {
+        let sees = place.terms.can("ax.query") && place.terms.can("ax.at") && place.terms.mode() != Mode::Guide;
+        let names = if sees { to_press(title, overheard) } else { vec![] };
+        (!names.is_empty()).then(|| Instant {
+            title: title.into(),
+            intent: Intent::Button(names),
+            pointer: None,
+            overheard,
+            control: None,
+        })
+    }
+
+    /// With the control that they named. `None`: a model has to find it.
+    pub async fn found(self, place: &Workplace) -> Option<Instant> {
+        let control = match &self.intent {
+            Intent::Button(names) => find(names, place).await?,
+            _ => return None,
+        };
+        is_there(&control, place).await.then_some(Instant {
+            control: Some(control.into()),
+            ..self
         })
     }
 
@@ -83,6 +120,7 @@ impl Instant {
             intent: Intent::Cancel { any: !was_busy },
             pointer: None,
             overheard: false,
+            control: None,
         })
     }
 
@@ -115,6 +153,8 @@ impl Instant {
             (None, Intent::Type(dictation)) if dictation.is_sent => Cause::this_message(),
             (None, Intent::Send { .. }) => Cause::this_message(),
             (None, Intent::Type(_)) => Cause::this_text(),
+            // Their words are not the line: the name may be one in another language.
+            (None, Intent::Button(_)) => Cause::request(self.title.clone()),
             (None, _) => Cause::this_line(),
         };
         Cause {
@@ -145,7 +185,8 @@ impl Instant {
     }
 
     /// Its lines, for the screen as it is now. `None`: a model has to find
-    /// where a text goes, or how it is sent. The error is for the user.
+    /// where a text goes, how it is sent, or what they named. The error is for the
+    /// user.
     pub async fn lines(&self, place: &Workplace) -> Result<Option<Vec<String>>, String> {
         let is_about_itself = matches!(self.intent, Intent::Clear | Intent::Report);
         if place.terms.mode() == Mode::Guide && !is_about_itself {
@@ -165,9 +206,25 @@ impl Instant {
         }
         let frame = screen.ring.newest();
         let frame = frame.unwrap_or_else(|| Rc::new(Frame::unseen(place.clock.now())));
-        let pointer = self.pointer.as_ref().and_then(|point| pixel_at(point, &frame));
+        let pointer = match &self.intent {
+            Intent::Button(names) => match self.is_still_there(names, place).await {
+                None => return Ok(None),
+                there => there,
+            },
+            _ => self.pointer.as_ref().and_then(|point| pixel_at(point, &frame)),
+        };
         let lines = self.intent.lines(&frame, pointer);
         lines.map(Some).map_err(|error| error.told(place.tongue()))
+    }
+
+    /// The middle of the control that they named, if a click there would press it now.
+    async fn is_still_there(&self, names: &[Name], place: &Workplace) -> Option<(i64, i64)> {
+        let found = match self.control {
+            Some(_) => None,
+            None => Some(find(names, place).await?),
+        };
+        let control = self.control.as_deref().or(found.as_ref())?;
+        is_there(control, place).await.then(|| control.area.center())
     }
 
     /// Whether what is typed now lands in a text. Nobody has to see the screen
@@ -216,9 +273,13 @@ impl Instant {
         why
     }
 
-    /// No model could look for the place of the text.
+    /// No model could look for the place of the text, or for what they named.
     pub fn has_no_place(&self, place: &Workplace) -> String {
-        self.did_not_run(place, place.tongue().pick(HAS_NO_PLACE))
+        let why = match self.intent {
+            Intent::Button(_) => HAS_NO_BUTTON,
+            _ => HAS_NO_PLACE,
+        };
+        self.did_not_run(place, place.tongue().pick(why))
     }
 
     fn did_not_run(&self, place: &Workplace, why: &str) -> String {
@@ -340,6 +401,24 @@ fn in_situation<T>(overheard: bool, place: &Workplace, read: impl FnOnce(&Situat
         open: &open,
         apps: &apps,
     })
+}
+
+/// The one control that is called so.
+async fn find(names: &[Name], place: &Workplace) -> Option<Element> {
+    let elements = place.client.elements(FINDS_WITHIN).await?;
+    one_named(names, &elements).cloned()
+}
+
+/// Whether a click in the middle of it presses it, and nothing that is over it or
+/// came in its place.
+async fn is_there(control: &Element, place: &Workplace) -> bool {
+    let (x, y) = control.area.center();
+    let Some(frame) = place.screen.ring.newest() else {
+        return false;
+    };
+    let frame_seq = frame.seq as u32;
+    let there = place.client.under(AxPlace { x, y, frame_seq }).await;
+    there.is_some_and(|there| is_still(control, &there))
 }
 
 /// What has the keys, of an app that can tell.
