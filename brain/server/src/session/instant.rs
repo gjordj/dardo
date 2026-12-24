@@ -30,9 +30,10 @@ const SAYS_WITHIN: Duration = Duration::from_secs(2);
 /// How long a text waits for the screen, if it needs it.
 const COMES_WITHIN: Duration = Duration::from_secs(15);
 
-const LATE: [&str; 2] = [
-    "The Mac is busy: the picture is late.",
-    "El Mac está ocupado: la imagen llega tarde.",
+/// Nobody knows why: a Mac that is busy is only one of the reasons.
+const NO_PICTURE: [&str; 2] = [
+    "No picture of the screen came, so I could not do that.",
+    "No ha llegado ninguna imagen de la pantalla, así que no he podido hacerlo.",
 ];
 const HELD: [&str; 2] = [
     "Nothing was done: the app stopped sending the screen",
@@ -345,7 +346,7 @@ fn unseen(place: &Workplace) -> String {
     let (hold, tongue) = (&place.screen.hold, place.tongue());
     match hold.is_on() {
         true => format!("{} ({}).", tongue.pick(HELD), hold.why()),
-        false => tongue.pick(LATE).into(),
+        false => tongue.pick(NO_PICTURE).into(),
     }
 }
 
@@ -857,7 +858,7 @@ mod tests {
             world.app.values("error", "message"),
             [
                 "Nothing was done: the app stopped sending the screen (a password field).",
-                LATE[0],
+                NO_PICTURE[0],
             ]
         );
         assert!(world.app.lines().is_empty());
@@ -940,7 +941,7 @@ mod tests {
         let world = unseen();
         say(&world, "scroll down").await;
         assert!(world.app.lines().is_empty());
-        assert_eq!(world.app.values("error", "message"), [LATE[0]]);
+        assert_eq!(world.app.values("error", "message"), [NO_PICTURE[0]]);
     }
 
     #[tokio::test(flavor = "local", start_paused = true)]
@@ -1033,7 +1034,7 @@ mod tests {
         }
         let world = World::unseen(json!({"mode": "drive", "capabilities": ["draw"]}));
         say(&world, "Escribe llego tarde.").await;
-        assert_eq!(world.app.values("error", "message"), [LATE[1]]);
+        assert_eq!(world.app.values("error", "message"), [NO_PICTURE[1]]);
         assert_eq!(world.app.lines(), ["answer \"llego tarde\""]);
     }
 

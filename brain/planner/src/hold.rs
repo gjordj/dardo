@@ -72,7 +72,7 @@ impl FrameHold {
         self.reason
             .borrow()
             .clone()
-            .unwrap_or_else(|| "waiting for a fresh frame after capture resumed".into())
+            .unwrap_or_else(|| "no new picture of it has come".into())
     }
 }
 
@@ -97,9 +97,11 @@ mod tests {
         let during = frame(&hold, 2.0);
         assert!(hold.covers(&before) && hold.covers(&during));
         assert!(hold.message().contains("a password field"));
+        assert_eq!(hold.why(), "a password field");
         hold.report(None);
         assert!(hold.covers(&before) && hold.covers(&during));
         assert!(hold.message().contains("fresh frame"));
+        assert_eq!(hold.why(), "no new picture of it has come");
         // The same clock tick, but after the hold.
         assert!(hold.trusts(&frame(&hold, 2.0)));
     }

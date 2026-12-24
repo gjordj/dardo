@@ -35,8 +35,8 @@ const HELD_AT_MOST: Duration = Duration::from_secs(30);
 /// The client just resumed: its next frame is on the way.
 const AFTER_HOLD: Duration = Duration::from_secs(2);
 
-/// An app that lacks a permission says so itself.
-const LATE: &str = "the picture of the screen is late: the computer is busy";
+/// An app that lacks a permission says so itself. Of the rest nobody knows why.
+const NO_PICTURE: &str = "no picture of the screen has come";
 
 /// What the session tells the model besides the task.
 pub struct Briefing {
@@ -162,7 +162,7 @@ impl Planner {
             ring, hold, settings, ..
         } = self.parts();
         if ring.wait_for(|_| true, FIRST_FRAME).await.is_none() && !hold.is_on() {
-            return Err(LATE.into());
+            return Err(NO_PICTURE.into());
         }
         let trusted = |f: &Frame| hold.trusts(f);
         let found = match ring.wait_for(trusted, HELD_AT_MOST).await {

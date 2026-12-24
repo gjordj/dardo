@@ -606,7 +606,7 @@ async fn a_run_waits_while_the_client_holds_the_screen() {
 #[tokio::test(start_paused = true)]
 async fn a_run_says_why_it_never_saw_the_screen() {
     for (kept_back, why) in [
-        (None, LATE),
+        (None, NO_PICTURE),
         (
             Some("a password field"),
             "the app stopped sending the screen: a password field",
