@@ -1,6 +1,7 @@
-//! The languages that Dardo is written in, or can be: those that its ear knows.
+//! The languages that Dardo hears. What it shows and what it knows by itself is written
+//! in some of them, or in all.
 
-/// In the order that a list of them has.
+/// In the order that a list of them has, and the words in all of them, row by row.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Language {
     English,

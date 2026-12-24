@@ -10,7 +10,6 @@ mod es;
 mod every;
 pub mod first_steps;
 pub mod keys;
-mod language;
 pub mod learn;
 pub mod light;
 pub mod list;
@@ -27,7 +26,7 @@ pub mod welcome;
 pub mod whats_new;
 pub mod window;
 
-pub use language::Language;
+pub use dardo_text::Language;
 pub use shown::shown_in;
 pub use told::{Around, Failed, Told};
 

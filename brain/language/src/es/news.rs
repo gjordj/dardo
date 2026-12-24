@@ -37,6 +37,33 @@ fn head(number: &str, when: When) -> String {
 #[rustfmt::skip] // One thing in each line.
 const VERSIONS: &[Version] = &[
     Version {
+        number: "0.4.80",
+        date: on(2026, 12, 25),
+        new: &[
+            always("Todo Dardo está en una ventana, con una lista"),
+            always("Qué le puedes decir y qué hay de nuevo, cada uno en su página"),
+            always("Lo que enseña puede estar en español o en inglés"),
+            always("Tu lista se queda en pequeño en la esquina"),
+            needs("Activa el wifi", "Pulsa el interruptor, si está apagado", "Donde lo haya"),
+        ],
+        better: &[
+            "Antes de pagar pregunta, y solo vale «sí, paga»",
+            "Enviar, pagar y escribir contraseñas: un interruptor cada uno",
+            "Los menús también van por su nombre: «pulsa Exportar»",
+            "Encuentra un botón por la primera línea de lo que dice",
+        ],
+    },
+    Version {
+        number: "0.4.79",
+        date: on(2026, 12, 24),
+        new: &[
+            needs("Pulsa Guardar", "Un botón por su nombre, al momento", "Donde lo haya"),
+        ],
+        better: &[
+            "«Para Dardo» dicho de un tirón es «para el programa»",
+        ],
+    },
+    Version {
         number: "0.4.78",
         date: on(2026, 12, 24),
         new: &[

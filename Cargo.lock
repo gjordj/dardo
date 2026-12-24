@@ -699,6 +699,9 @@ dependencies = [
 [[package]]
 name = "dardo-language"
 version = "0.0.0"
+dependencies = [
+ "dardo-text",
+]
 
 [[package]]
 name = "dardo-lines"

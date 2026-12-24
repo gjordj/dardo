@@ -8,10 +8,12 @@
 //! turns off in Spanish. Nor is one that also does more than its row says: "Transférer" forwards a mail, and money. A
 //! button of that name is still found by who says just that.
 
+use dardo_text::Language;
+
 use crate::buttons::Does::{self, Deletes, Leaves, Nothing, Pays, Quits, Sends, SignsIn};
 
 /// How many languages there are.
-pub(crate) const LANGUAGES: usize = 14;
+const LANGUAGES: usize = Language::ALL.len();
 
 pub(crate) struct Row {
     pub does: Does,

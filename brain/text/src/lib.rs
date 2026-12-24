@@ -6,6 +6,7 @@
 //! safety rule catches.
 
 pub mod courtesies;
+mod language;
 pub mod pattern;
 #[rustfmt::skip]
 mod tables;
@@ -14,3 +15,5 @@ mod testing;
 pub mod text;
 pub mod tongue;
 pub mod unicode;
+
+pub use language::Language;

@@ -7,49 +7,12 @@
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
+pub use dardo_text::Language;
 use dardo_text::text::{rstrip, strip};
 use dardo_text::unicode::{casefold, nfkc, without_marks};
 
 use crate::keys::combo;
-use crate::names::{LANGUAGES, NAMES};
-
-/// The languages that Dardo hears, in the order of the words in `names.rs`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Language {
-    English,
-    Spanish,
-    French,
-    German,
-    Italian,
-    Portuguese,
-    Dutch,
-    Polish,
-    Greek,
-    Arabic,
-    Japanese,
-    Korean,
-    Chinese,
-    Vietnamese,
-}
-
-impl Language {
-    pub const ALL: [Language; LANGUAGES] = [
-        Language::English,
-        Language::Spanish,
-        Language::French,
-        Language::German,
-        Language::Italian,
-        Language::Portuguese,
-        Language::Dutch,
-        Language::Polish,
-        Language::Greek,
-        Language::Arabic,
-        Language::Japanese,
-        Language::Korean,
-        Language::Chinese,
-        Language::Vietnamese,
-    ];
-}
+use crate::names::NAMES;
 
 /// What a button does that nobody takes back.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
