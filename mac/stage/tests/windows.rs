@@ -36,6 +36,7 @@ mod windows {
         NSCursor, NSEvent, NSEventModifierFlags, NSEventType, NSFont, NSFontAttributeName, NSTextView,
         NSTrackingAreaOptions, NSView, NSWindow, NSWindowSharingType,
     };
+    use objc2_core_foundation::CGPoint;
     use objc2_core_graphics::{CGEvent, CGEventField};
     use objc2_foundation::{NSArray, NSPoint, NSRange, NSRect, NSString, ns_string};
     use objc2_quartz_core::{CAGradientLayer, CALayer};
@@ -351,14 +352,30 @@ mod windows {
             code,
         );
         let event = event.unwrap();
-        if is_posted { posted(&event) } else { event }
+        if is_posted {
+            posted(&event.CGEvent().unwrap())
+        } else {
+            event
+        }
     }
 
     /// The same by the agent.
-    fn posted(event: &NSEvent) -> Retained<NSEvent> {
-        let event = event.CGEvent();
-        CGEvent::set_integer_value_field(event.as_deref(), CGEventField::EventSourceUserData, EVENT_TAG);
-        NSEvent::eventWithCGEvent(&event.unwrap()).unwrap()
+    fn posted(event: &CGEvent) -> Retained<NSEvent> {
+        CGEvent::set_integer_value_field(Some(event), CGEventField::EventSourceUserData, EVENT_TAG);
+        NSEvent::eventWithCGEvent(event).unwrap()
+    }
+
+    /// At the same place in the window. When AppKit makes an event of another, a
+    /// window that is new stands in the corner of the screen on macOS 26.
+    fn posted_click(click: &NSEvent) -> Retained<NSEvent> {
+        let event = click.CGEvent().unwrap();
+        let (asked, told) = (click.locationInWindow(), posted(&event).locationInWindow());
+        if told != asked {
+            let at = CGEvent::location(Some(&event));
+            let at = CGPoint::new(at.x + asked.x - told.x, at.y - asked.y + told.y);
+            CGEvent::set_location(Some(&event), at);
+        }
+        posted(&event)
     }
 
     fn frame_of(window: &NSWindow) -> [f64; 4] {
@@ -1147,7 +1164,7 @@ mod windows {
             autoreleasepool(|_| {
                 let card = world.window_at(ANSWER);
                 for kind in [NSEventType::LeftMouseDown, NSEventType::LeftMouseUp] {
-                    card.sendEvent(&posted(&click(&card, kind, button_of(&card, says))));
+                    card.sendEvent(&posted_click(&click(&card, kind, button_of(&card, says))));
                 }
             });
             world.touch()
