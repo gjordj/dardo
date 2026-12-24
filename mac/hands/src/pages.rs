@@ -144,9 +144,12 @@ fn page_in(extension: &Path) -> Option<Page> {
     if bundle::text(&extends, ns_string!("EXExtensionPointIdentifier"))? != SETTINGS {
         return None;
     }
+    // The first is the one on the screen. The other may mean something else: the
+    // page for the languages is "Localización" in its files, and in Spanish that
+    // is where the Mac is.
     let mut names: Vec<String> = once(&info)
         .chain(&bundle::translations(extension, "InfoPlist"))
-        .flat_map(bundle::names)
+        .filter_map(|table| bundle::names(table).next())
         .collect();
     let more = bundle::table(&extends, ns_string!("SettingsExtensionAttributes"));
     let keys = more.as_ref().map(other_names).unwrap_or_default();
@@ -272,6 +275,11 @@ mod tests {
         let mac = Mac(tempfile::tempdir().unwrap());
         mac.install("Bluetooth", PAGE, "", "Bluetooth", &[]);
         mac.install("Wi-Fi", PAGE, "", "WiFiSettings", &["Wi\u{2011}Fi"]);
+        mac.install("Languages", PAGE, "", "Languages", &[]);
+        let seen: &[&str] = &["Language &amp; Region", "Idioma y región"];
+        let in_its_files: &[&str] = &["Localization", "Localización"];
+        let names = [("CFBundleDisplayName", seen), ("CFBundleName", in_its_files)];
+        mac.translate("Languages", "InfoPlist", &names);
         mac.install("Displays", PAGE, "", "DisplaysExt", &["Displays", "Pantallas"]);
         mac.install("DateTime", PAGE, "", "", &["Date &amp; Time", "Fecha y\u{a0}hora"]);
         let in_sidebar = "<key>representations</key><array><dict><key>hidden</key><true/></dict>\
@@ -281,13 +289,14 @@ mod tests {
         let privacy = ["Privacy &amp; Security", "Privacidad y seguridad"];
         mac.install("Privacy", PAGE, "", "Privacy", &privacy);
         mac.lists("Privacy", SERVICES);
-        let named: [(&str, &[&str]); 7] = [
+        let named: [(&str, &[&str]); 8] = [
             // As it is called since macOS 27.
             ("ACCESSIBILITY", &["Device Control and Data Access"]),
             ("BLUETOOTH", &["Bluetooth", "Bluetooth"]),
             ("CAMERA", &["Camera", "Cámara"]),
             ("FILE_ACCESS_COMBINED", &["Files &amp; Folders", "Archivos y carpetas"]),
             ("LISTEN_EVENT", &["Input Monitoring"]),
+            ("LOCATION_SERVICES", &["Location Services", "Localización"]),
             ("SCREENANDAUDIOCAPTURE", &["Screen &amp; System Audio Recording"]),
             ("SCREEN_CAPTURE", &["Screen Recording", "Grabación de pantalla"]),
         ];
@@ -405,6 +414,7 @@ mod tests {
             ("camara", "Camera"),
             ("files and folders", "FilesAndFolders"),
             ("input monitoring", "ListenEvent"),
+            ("localizacion", "LocationServices"),
             ("privacy security screen recording", "ScreenCapture"),
             ("Privacidad y seguridad: Cámara", "Camera"),
             ("camera privacy", "Camera"),
@@ -428,7 +438,7 @@ mod tests {
         }
         assert_eq!(id(pages.about("bluetooth")), Some("org.example.Bluetooth"));
         assert_eq!(id(pages.about("privacy")), Some("org.example.Privacy"));
-        for subject in ["camera", "screen recording"] {
+        for subject in ["camera", "screen recording", "localizacion"] {
             assert_eq!((pages.about(subject), pages.called(subject)), (None, None), "{subject}");
         }
         let camera = pages.inside("camera").unwrap();
