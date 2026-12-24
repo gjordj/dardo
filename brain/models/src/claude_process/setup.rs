@@ -146,7 +146,8 @@ mod tests {
         // It takes a code too, from whoever types one: nobody does.
         let (home, claude) = somebody(
             r#"[ "$*" = "auth login" ] || exit 9
-               (read -r code; touch "$HOME/typed") <&0 &
+               exec 3<&0
+               (read -r code; touch "$HOME/typed") <&3 &
                touch "$HOME/waits"
                while [ ! -e "$HOME/signed-in" ]; do sleep 0.01; done
                kill $!; [ ! -e "$HOME/typed" ]"#,
