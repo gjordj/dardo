@@ -9,6 +9,8 @@ use dardo_lines::{Button, Command, Deed, Hold, Reach, Tab, Verb};
 use dardo_protocol::{Mode, NotDone};
 use dardo_system::{Facts, Handle, Mapping, Point, Process, Rect};
 
+use crate::brake::Ticket;
+
 /// What a person does with a mouse and a keyboard.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Action {
@@ -157,6 +159,15 @@ impl Refusal {
 
     pub(crate) fn since(self, at: Instant) -> Refusal {
         Refusal { at: Some(at), ..self }
+    }
+
+    /// Nobody waits any more after a stop. That is the reason then, and not what
+    /// was still missing.
+    pub(crate) fn unless_stopped(self, ticket: &Ticket) -> Refusal {
+        match ticket.holds() {
+            true => self,
+            false => Refusal::new(NotDone::Interrupted),
+        }
     }
 }
 

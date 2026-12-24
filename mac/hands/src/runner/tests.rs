@@ -730,6 +730,27 @@ fn a_click_may_still_be_bringing_it_forward() {
     click.join().unwrap();
 }
 
+/// Nobody knows then whether it would have come.
+#[test]
+fn a_stop_while_the_app_comes_forward_is_the_reason() {
+    let mut world = world();
+    let drive = only_notes(Mode::Drive);
+    world.desk.bring_forward(CHAT);
+    let brake = world.brake.clone();
+    let stopping = later(&world, move |_| brake.pull());
+    assert_eq!(world.act(text("hi"), &drive), Err("interrupted"));
+    stopping.join().unwrap();
+    assert!(world.sent.sent().is_empty());
+    // It waits for it also after the click into a field.
+    let field = FakeElement::new("AXTextArea").of(NOTES).taking(&["AXFocused"]);
+    let field = field.placed(Rect::new(140.0, 140.0, 100.0, 20.0));
+    let it = use_of(&field, Deed::Type("hi".into()));
+    let brake = world.brake.clone();
+    world.sent.after(3, move || brake.pull());
+    assert_eq!(code(world.run(using(it), &drive)), Err("interrupted"));
+    assert_eq!(world.sent.sent().len(), 3, "only the click");
+}
+
 /// In one piece they are something pasted to the program there, and nothing is sent.
 #[test]
 fn a_return_in_a_terminal_goes_when_the_text_is_there() {

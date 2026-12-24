@@ -84,7 +84,7 @@ impl Runner {
                 self.click_on(it, now, scope, ticket)?;
             }
             if !self.comes_forward(process, ticket) {
-                return Err(Refusal::new(NotDone::OffTargetElement));
+                return Err(Refusal::new(NotDone::OffTargetElement).unless_stopped(ticket));
             }
         }
         let text = Action::Type(text.clone());

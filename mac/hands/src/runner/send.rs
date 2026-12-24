@@ -50,7 +50,7 @@ impl Runner {
         }
         let types = events.iter().any(|event| event.input.is_typed());
         if types && front.is_some_and(|app| !self.comes_forward(app, ticket)) {
-            return Err(Refusal::saying(NotDone::TargetNotFront, NOT_IN_FRONT));
+            return Err(Refusal::saying(NotDone::TargetNotFront, NOT_IN_FRONT).unless_stopped(ticket));
         }
         let terminal = types.then(|| echo::terminal(&*self.desk, route.keys)).flatten();
         let events = match terminal {
