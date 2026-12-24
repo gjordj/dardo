@@ -179,9 +179,14 @@ impl Button {
         }
     }
 
-    /// There is nothing to press in it: it is a text.
+    /// There is nothing to press in it: it is a text. Of a button VoiceOver finds the
+    /// cell, which is always one to press, so here it finds the view.
     pub fn is_only_read(&self) {
         self.setEnabled(false);
+        if let Some(cell) = self.cell() {
+            cell.setAccessibilityElement(false);
+        }
+        self.setAccessibilityElement(true);
         self.setAccessibilityEnabled(true);
         // SAFETY: a constant of AppKit.
         self.setAccessibilityRole(Some(unsafe { NSAccessibilityStaticTextRole }));

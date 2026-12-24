@@ -417,3 +417,17 @@ pub fn every_control_has_a_name_to_be_spoken(mtm: MainThreadMarker) {
         shown.named::<NSView>(name);
     }
 }
+
+pub fn a_line_with_nothing_to_press_is_a_text_for_who_hears_it(mtm: MainThreadMarker) {
+    let read = phrase("“Undo”", "").needing("In a text");
+    let tried = phrase("“Open Notes”", "Goes to it").tried("Try it", |own| own.search = "Notes".into());
+    let shown = Shown::new(Page::from([Row::from(read), Row::from(tried)]), mtm);
+    let read = look::saying(shown.sheet.view(), "“Undo”, In a text");
+    let cell = read.downcast_ref::<NSControl>().and_then(|control| control.cell());
+    let cell = cell.expect("it is a button of AppKit");
+    assert!(read.isAccessibilityElement() && !cell.isAccessibilityElement());
+    let tried = shown.named::<NSButton>("“Open Notes”, Goes to it, Try it");
+    // SAFETY: nobody else is told.
+    unsafe { tried.performClick(None) };
+    assert_eq!(shown.own.borrow().search, "Notes");
+}

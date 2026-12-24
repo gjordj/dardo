@@ -44,7 +44,8 @@ const TESTS: &[Test] = tests! {
         there_is_more_under_the_pointer_and_for_who_hears_it
         more_of_a_row_is_the_help_of_what_one_uses_in_it
         every_note_ends_at_the_edge
-        every_control_has_a_name_to_be_spoken;
+        every_control_has_a_name_to_be_spoken
+        a_line_with_nothing_to_press_is_a_text_for_who_hears_it;
     seconds:
         a_click_on_a_sign_takes_a_second_away_or_adds_one
         the_arrows_set_the_seconds_and_other_keys_go_on
