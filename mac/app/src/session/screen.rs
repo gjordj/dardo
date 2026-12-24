@@ -6,9 +6,10 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use dardo_eyes::{Hold, Scope, Shot, search, table, under};
+use dardo_eyes::{Hold, Row, Scope, Shot, search, table, under};
 use dardo_kernel::job::off_thread;
 use dardo_kernel::wire::Wire;
+use dardo_lines::Tables;
 use dardo_protocol::brain::AxElement;
 use dardo_protocol::ev;
 use dardo_system::{Desk, Mapping, Point, Process};
@@ -16,19 +17,20 @@ use tokio::sync::watch;
 use tokio::time::{Instant, timeout_at};
 
 use super::frames::Frames;
-use super::tables::Tables;
 
 /// From one list to the next while pictures keep coming: an app that moves
 /// has enough to do without being asked for all it shows.
 const PAUSE: Duration = Duration::from_millis(250);
 /// After this without a newer one, a picture shows how things stay.
 const RESTS: Duration = Duration::from_millis(50);
+/// Lists that are kept for the lines about them.
+const TABLES: usize = 32;
 
 pub struct Screen {
     wire: Rc<Wire>,
     desk: Arc<dyn Desk>,
     pub frames: RefCell<Frames>,
-    pub tables: RefCell<Tables>,
+    pub tables: RefCell<Tables<Row>>,
     /// The process of the only app, once its windows are in the pictures.
     pub shared: Cell<Option<Process>>,
     /// Why no picture leaves.
@@ -51,7 +53,7 @@ impl Screen {
             wire,
             desk,
             frames: RefCell::default(),
-            tables: RefCell::default(),
+            tables: RefCell::new(Tables::new('e', TABLES, |row| &row.info)),
             shared: Cell::default(),
             hides: Cell::default(),
             last: RefCell::default(),
@@ -93,7 +95,8 @@ impl Screen {
             let desk = self.desk.clone();
             let table = off_thread(move || table(&*desk, app.pid, picture)).await;
             if self.hides.get().is_none() {
-                let news = self.tables.borrow_mut().add(table, picture, number);
+                let size = [picture.width, picture.height];
+                let news = self.tables.borrow_mut().add(table.rows, table.cut, number, size);
                 self.wire.tell(ev::AX_ELEMENTS, &news);
             }
         }

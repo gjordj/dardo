@@ -3,6 +3,7 @@
 
 use std::collections::VecDeque;
 
+use dardo_lines::Tables;
 use dardo_protocol::ElementRef;
 use dardo_protocol::brain::{AxElement, AxElements};
 
@@ -12,25 +13,28 @@ use crate::plan::Mapping;
 const PICTURES: usize = 16;
 const TABLES: usize = 8;
 
-#[derive(Default)]
 pub struct Shown {
     pictures: VecDeque<(u32, Mapping)>,
-    tables: VecDeque<Table>,
-    /// So many tables, by now.
-    count: u32,
+    tables: Tables<AxElement>,
 }
 
-struct Table {
-    name: String,
-    size: [u32; 2],
-    rows: Vec<AxElement>,
+impl Default for Shown {
+    fn default() -> Shown {
+        Shown {
+            pictures: VecDeque::new(),
+            tables: Tables::new('t', TABLES, |row| row),
+        }
+    }
 }
 
 impl Shown {
     /// The number of a new picture.
     pub fn picture(&mut self, mapping: Mapping) -> u32 {
         let number = self.pictures.back().map_or(1, |(last, _)| last + 1);
-        keep(&mut self.pictures, (number, mapping), PICTURES);
+        self.pictures.push_back((number, mapping));
+        if self.pictures.len() > PICTURES {
+            self.pictures.pop_front();
+        }
         number
     }
 
@@ -45,39 +49,12 @@ impl Shown {
 
     /// What the brain is told of the elements in the last picture.
     pub fn table(&mut self, (rows, cut): (Vec<AxElement>, bool)) -> Option<AxElements> {
-        let (number, Mapping { frame: size, .. }) = *self.pictures.back()?;
-        let mut news = AxElements {
-            table: String::new(),
-            frame_seq: number.into(),
-            frame: size,
-            elements: None,
-            truncated: None,
-            unchanged: None,
-        };
-        if let Some(last) = self.tables.back().filter(|last| last.size == size && last.rows == rows) {
-            news.table.clone_from(&last.name);
-            news.unchanged = Some(true);
-            return Some(news);
-        }
-        self.count += 1;
-        news.table = format!("t{}", self.count);
-        news.elements = Some(rows.clone());
-        news.truncated = cut.then_some(true);
-        let name = news.table.clone();
-        keep(&mut self.tables, Table { name, size, rows }, TABLES);
-        Some(news)
+        let (number, Mapping { frame, .. }) = *self.pictures.back()?;
+        Some(self.tables.add(rows, cut, number, frame))
     }
 
     pub fn row(&self, element: &ElementRef) -> Option<&AxElement> {
-        let table = self.tables.iter().find(|table| table.name == element.table)?;
-        table.rows.iter().find(|row| row.n == Some(element.n))
-    }
-}
-
-fn keep<T>(all: &mut VecDeque<T>, new: T, most: usize) {
-    all.push_back(new);
-    if all.len() > most {
-        all.pop_front();
+        self.tables.find(element)
     }
 }
 
@@ -90,15 +67,6 @@ mod tests {
             region: [0.0, 0.0, 640.0, 400.0],
             frame: [width, 800],
         }
-    }
-
-    fn button(title: &str) -> (Vec<AxElement>, bool) {
-        let row = AxElement {
-            n: Some(1),
-            title: Some(title.into()),
-            ..AxElement::default()
-        };
-        (vec![row], false)
     }
 
     #[test]
@@ -115,35 +83,22 @@ mod tests {
     }
 
     #[test]
-    fn the_same_elements_are_told_once() {
+    fn elements_are_told_for_the_last_picture() {
         let mut shown = Shown::default();
-        assert_eq!(shown.table(button("Save")), None, "elements of no picture");
-        let mut told = |width, elements| {
-            shown.picture(picture(width));
-            let news = shown.table(elements).unwrap();
-            let is_told = news.elements.is_some();
-            assert_ne!(is_told, news.unchanged == Some(true));
-            (news.table, news.frame_seq, is_told)
+        let save = AxElement {
+            n: Some(1),
+            title: Some("Save".into()),
+            ..AxElement::default()
         };
-        assert_eq!(told(9, button("Save")), ("t1".into(), 1, true));
-        assert_eq!(told(9, button("Save")), ("t1".into(), 2, false));
-        assert_eq!(told(9, button("Send")), ("t2".into(), 3, true));
-        // Elsewhere in a picture of another size.
-        assert_eq!(told(8, button("Send")), ("t3".into(), 4, true));
-    }
-
-    #[test]
-    fn a_line_finds_the_element_it_names() {
-        let mut shown = Shown::default();
+        assert_eq!(shown.table((vec![save.clone()], false)), None, "elements of no picture");
+        shown.picture(picture(8));
         shown.picture(picture(9));
-        shown.table(button("Save"));
-        shown.table(button("Send"));
-        let title = |table: &str, n| {
-            let element = ElementRef { table: table.into(), n };
-            shown.row(&element).and_then(|row| row.title.clone())
+        let news = shown.table((vec![save.clone()], false)).unwrap();
+        assert_eq!((&*news.table, news.frame_seq, news.frame), ("t1", 2, [9, 800]));
+        let element = ElementRef {
+            table: news.table,
+            n: 1,
         };
-        assert_eq!(title("t1", 1), Some("Save".into()));
-        assert_eq!(title("t2", 1), Some("Send".into()));
-        assert_eq!((title("t3", 1), title("t1", 2)), (None, None));
+        assert_eq!(shown.row(&element), Some(&save));
     }
 }

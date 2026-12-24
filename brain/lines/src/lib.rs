@@ -23,6 +23,7 @@ mod reach;
 pub mod settings;
 mod stream;
 mod table;
+mod tables;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
 
@@ -36,3 +37,4 @@ pub use quotes::{all_said, quote, said};
 pub use reach::{MIN_SCROLLED, Reach};
 pub use stream::Stream;
 pub use table::{ElementTable, MAX_ELEMENTS};
+pub use tables::Tables;

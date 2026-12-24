@@ -6,7 +6,6 @@ mod frames;
 mod plan;
 mod report;
 mod screen;
-mod tables;
 #[cfg(test)]
 mod tests;
 mod told;

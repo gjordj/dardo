@@ -4,14 +4,14 @@ use std::time::Duration;
 
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
+use dardo_eyes::Row;
 use dardo_hands::{Action, Order, Refusal, Use};
 use dardo_lines::itself::{Part, part_of};
-use dardo_lines::{Command, Verb, received};
+use dardo_lines::{Command, Tables, Verb, received};
 use dardo_protocol::{Mode, NotDone, WireCommand};
 use dardo_system::Point;
 
 use super::frames::Frames;
-use super::tables::Tables;
 use super::told::On;
 
 pub struct Wanted {
@@ -42,7 +42,7 @@ pub enum What {
 
 impl Wanted {
     /// `mode`: the one the user chose.
-    pub fn read(line: &WireCommand, mode: Mode, frames: &Frames, tables: &Tables) -> Result<Wanted, Refusal> {
+    pub fn read(line: &WireCommand, mode: Mode, frames: &Frames, tables: &Tables<Row>) -> Result<Wanted, Refusal> {
         let mode = match (line.mode, mode) {
             // To say what it would do is always fine.
             (Some(Mode::DryRun), _) => Mode::DryRun,
@@ -122,7 +122,7 @@ pub fn copied(line: &WireCommand) -> Vec<u8> {
 
 #[cfg(test)]
 mod tests {
-    use dardo_eyes::{Row, Shot, Table};
+    use dardo_eyes::Shot;
     use dardo_kernel::SessionClock;
     use dardo_lines::{Deed, Reach};
     use dardo_protocol::brain::AxElement;
@@ -136,7 +136,7 @@ mod tests {
     /// Since then came a picture of a smaller part.
     struct Seen {
         frames: Frames,
-        tables: Tables,
+        tables: Tables<Row>,
         save: Handle,
     }
 
@@ -177,9 +177,8 @@ mod tests {
             element: save.clone(),
             facts: save.facts().unwrap(),
         };
-        let mut tables = Tables::default();
-        let rows = vec![row];
-        tables.add(Table { rows, cut: false }, mapping, 1);
+        let mut tables = Tables::new('e', 1, |row: &Row| &row.info);
+        tables.add(vec![row], false, 1, [200, 100]);
         Seen { frames, tables, save }
     }
 
