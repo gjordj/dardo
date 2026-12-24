@@ -345,7 +345,7 @@ mod tests {
     use tokio::time::sleep;
 
     use super::*;
-    use crate::session::planning::{How as Way, Wanted};
+    use crate::session::planning::Wanted;
     use crate::session::testing::{World, judged, judged_by_words, named};
     use crate::session::trace::Came;
 
@@ -990,23 +990,5 @@ mod tests {
             sleep(Duration::from_secs(60)).await;
             assert!(world.app.heard("error").is_empty());
         }
-    }
-
-    #[tokio::test(flavor = "local", start_paused = true)]
-    async fn a_model_that_was_named_gets_the_words() {
-        let (world, model) = World::planning(json!({}), ["done \"done\"\n"]);
-        let how = Way {
-            model: Some("claude-code:other".into()),
-            ..Way::default()
-        };
-        ask(
-            &world,
-            Wanted {
-                how,
-                ..Wanted::new("scroll down", Origin::Model)
-            },
-        )
-        .await;
-        assert_eq!(model.sent.borrow().len(), 1);
     }
 }

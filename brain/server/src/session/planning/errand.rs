@@ -14,7 +14,7 @@ use futures_util::future::{LocalBoxFuture, join};
 use futures_util::stream::LocalBoxStream;
 use tokio::sync::oneshot;
 
-use super::{How, Planning};
+use super::Planning;
 use crate::session::asked::Asked;
 use crate::session::board::Ending;
 use crate::session::desk::LiveDesk;
@@ -25,29 +25,24 @@ use crate::session::workplace::{Cut, cut};
 impl Planning {
     /// Has a model started for what the user asks next.
     pub async fn get_ready(&self) {
-        let spec = self.place.config.provider.clone();
-        if let Some(mut model) = self.for_an_errand(self.place.terms.mode(), &How::default()) {
+        if let Some(mut model) = self.for_an_errand() {
             // Whoever asks it gets the problem.
             let _ = model.ready().await;
-            self.next.replace(Some((spec, model)));
+            self.next.replace(Some(model));
         }
     }
 
     /// `None`: the planner has to do it. Only Drive has all of the screen to
     /// act on.
-    pub(super) fn for_an_errand(&self, mode: Mode, how: &How) -> Option<Box<dyn Conversation>> {
-        if mode != Mode::Drive || how.decider.is_some() {
+    pub(super) fn for_an_errand(&self) -> Option<Box<dyn Conversation>> {
+        let place = &self.place;
+        if place.terms.mode() != Mode::Drive {
             return None;
         }
-        let place = &self.place;
-        let spec = how.model.as_ref().unwrap_or(&place.config.provider);
-        match self.next.take() {
-            Some((ready, model)) if ready == *spec => Some(model),
-            _ => {
-                let system = instructions(place.terms.platform, Reaches::AsRequest);
-                place.services.conversation(spec, &system)
-            }
-        }
+        self.next.take().or_else(|| {
+            let system = instructions(place.terms.platform, Reaches::AsRequest);
+            place.services.conversation(&place.config.provider, &system)
+        })
     }
 
     pub(super) async fn run_errand(
@@ -529,8 +524,7 @@ mod tests {
         let (world, model) = world("drive", ["DONE One.", "DONE Two."]);
         let planning = &world.session.planning;
         ask(&world, typed("tidy up")).await;
-        let (spec, _) = planning.next.take().expect("one is ready");
-        assert_eq!(spec, "claude-code:m");
+        assert!(planning.next.take().is_some(), "one is ready");
         planning.get_ready().await;
         ask(&world, typed("tidy up again")).await;
         assert_eq!(model.turns(), 2);
