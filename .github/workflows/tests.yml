@@ -52,25 +52,12 @@ jobs:
       - name: What check.sh says of the code
         if: ${{ !cancelled() }}
         run: ./check.sh lints
-      # Lints build no program, so what is C in the crates of others needs neither
-      # a compiler for the Mac nor what Apple gives with it.
-      - name: The same of what is only for the Mac
+      - name: The same for the Mac
         if: ${{ !cancelled() }}
-        env:
-          CC_aarch64_apple_darwin: "true"
-          CXX_aarch64_apple_darwin: "true"
-          AR_aarch64_apple_darwin: "true"
-          SDKROOT: /
         run: |
-          rustup target add aarch64-apple-darwin
-          mkdir -p "$RUNNER_TEMP/bin"
-          printf '#!/bin/sh\necho /\n' > "$RUNNER_TEMP/bin/xcrun"
-          chmod +x "$RUNNER_TEMP/bin/xcrun"
-          export PATH="$RUNNER_TEMP/bin:$PATH"
-          lint() { cargo clippy --locked --target aarch64-apple-darwin "$@" -- -D warnings; }
-          lint --all-targets --workspace
+          .github/lint-for-mac.sh --workspace --all-targets
           # And the app without what only its tests ask for.
-          lint -p dardo-mac
+          .github/lint-for-mac.sh -p dardo-mac
       - uses: ./.github/actions/keep
         if: ${{ success() && github.event_name != 'pull_request' && steps.rust.outputs.hit != 'true' }}
         with:

@@ -1,8 +1,11 @@
 # Some crates only, in a minute or two, while somebody repairs something. The
-# commit names them, in a line that goes to cargo as it is:
+# commit names them, in lines that go to cargo as they are:
 #   Try on ubuntu-24.04: -p dardo-gate -p dardo-text
-# The Macs with an Intel chip are the ones that are free. Only the program itself
-# needs macos-26: its engine for speech models is not made for Intel any more.
+#   Lint for the Mac: -p dardo-hands
+# The second is what clippy for a Mac says, from a Linux: Macs are few. Tests of
+# mac/ need one, and those with an Intel chip are the ones that are free. Only
+# the program itself needs macos-26: its engine for speech models is not made for
+# Intel any more.
 name: Quick
 
 on:
@@ -22,6 +25,10 @@ env:
   CARGO_INCREMENTAL: "0"
   CARGO_PROFILE_DEV_DEBUG: "0"
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   quick:
     runs-on: >-
@@ -30,9 +37,6 @@ jobs:
       || contains(github.event.head_commit.message, 'Try on windows-2025:') && 'windows-2025'
       || 'ubuntu-24.04' }}
     timeout-minutes: 30
-    defaults:
-      run:
-        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -43,22 +47,38 @@ jobs:
         env:
           MESSAGE: ${{ github.event.head_commit.message }}
         run: |
-          sed -n -E 's/^Try on [a-z0-9.-]+: //p' <<< "$MESSAGE" | head -n 1 | tee "$RUNNER_TEMP/what"
-          [ -s "$RUNNER_TEMP/what" ]
-          echo "name=$(git hash-object "$RUNNER_TEMP/what" | cut -c1-8)" >> "$GITHUB_OUTPUT"
+          says() { sed -n -E "s/^$1: //p" <<< "$MESSAGE" | head -n 1 | tee "$RUNNER_TEMP/$2"; }
+          says 'Try on [a-z0-9.-]+' tests
+          says 'Lint for the Mac' lints
+          cd "$RUNNER_TEMP"
+          [ -s tests ] || [ -s lints ]
+          {
+            echo "tests=$([ -s tests ] && echo yes)"
+            echo "lints=$([ -s lints ] && echo yes)"
+            echo "name=$(cat tests lints | git hash-object --stdin | cut -c1-8)"
+          } >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/rust
         id: rust
         with:
           version: ${{ runner.os == 'macOS' && '1.93.1' || '1.96.0' }}
           cache: quick-${{ steps.what.outputs.name }}
+          like: ${{ steps.what.outputs.lints && 'lints' || '' }}
+      - name: Lints for the Mac
+        id: lints
+        if: steps.what.outputs.lints
+        run: |
+          read -r -a what < "$RUNNER_TEMP/lints"
+          .github/lint-for-mac.sh --all-targets "${what[@]}"
       - name: Tests
         id: tests
+        if: ${{ !cancelled() && steps.rust.outcome == 'success' && steps.what.outputs.tests }}
         run: |
-          read -r -a what < "$RUNNER_TEMP/what"
+          read -r -a what < "$RUNNER_TEMP/tests"
           # Who names one test program wants to see it act, on the screen too.
           [[ " ${what[*]} " != *" --test "* ]] || export DARDO_MAC=1
           .github/test.sh "${what[@]}"
+      # Red or green: what others wrote is built.
       - uses: ./.github/actions/keep
-        if: ${{ (success() || steps.tests.outcome == 'failure') && steps.rust.outputs.hit != 'true' }}
+        if: ${{ !cancelled() && steps.rust.outcome == 'success' && steps.rust.outputs.hit != 'true' }}
         with:
           key: ${{ steps.rust.outputs.key }}
