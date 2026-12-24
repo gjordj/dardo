@@ -7,6 +7,7 @@ mod words;
 use std::fmt::{self, Display, Formatter};
 
 use crate::element::Target;
+use crate::grammar::verb_of;
 use crate::place::{Area, Place, Point, numbers};
 use crate::quotes::quote;
 
@@ -140,6 +141,11 @@ impl Shape {
 /// Whether a line with this verb draws.
 pub fn draws(verb: &str) -> bool {
     matches!(verb, "erase" | "clear") || Shape::named(verb).is_some()
+}
+
+/// Whether the line draws over the screen, and does nothing on it.
+pub fn only_draws(line: &str) -> bool {
+    verb_of(line).is_some_and(|verb| draws(&verb))
 }
 
 impl Display for Drawing {

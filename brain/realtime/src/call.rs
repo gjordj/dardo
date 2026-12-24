@@ -1,7 +1,7 @@
 //! One thing the model wants done, as it asks for it: a tool and its
 //! arguments, and the answer it reads.
 
-use dardo_lines::{drawing, verb_of};
+use dardo_lines::drawing::only_draws;
 use dardo_live::Tools;
 use serde::{Deserialize, Deserializer};
 use serde_json::{Value, json};
@@ -70,7 +70,7 @@ impl Call {
     pub async fn run(&self, tools: &Tools) -> Value {
         match self {
             Call::Act { lines } => act(tools, lines).await,
-            Call::Draw { lines } => match lines.iter().find(|line| !draws(line)) {
+            Call::Draw { lines } => match lines.iter().find(|line| !only_draws(line)) {
                 Some(other) => refused(format!("{other:?}: not a draw line")),
                 None => act(tools, lines).await,
             },
@@ -95,7 +95,7 @@ async fn act(tools: &Tools, lines: &[String]) -> Value {
     if lines.len() > MAX_LINES {
         return refused(format!("at most {MAX_LINES} lines in one call. No lines ran."));
     }
-    if !lines.iter().all(|line| draws(line)) {
+    if !lines.iter().all(|line| only_draws(line)) {
         tools.make_room().await;
     }
     let turn = match tools.take_turn() {
@@ -142,10 +142,6 @@ async fn task(tools: &Tools, op: Op, text: &str) -> Value {
         Op::Remove => told(tools.task(text, false)),
         Op::List => told(tools.tasks()),
     }
-}
-
-fn draws(line: &str) -> bool {
-    verb_of(line).is_some_and(|verb| drawing::draws(&verb))
 }
 
 pub fn refused(why: impl Into<String>) -> Value {

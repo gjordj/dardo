@@ -1,5 +1,6 @@
 //! The language of the lines, by example.
 
+use dardo_lines::drawing::only_draws;
 use dardo_lines::keys::KEYS;
 use dardo_lines::testing::{element, listed};
 use dardo_lines::{Area, Command, Element, Elements, Grammar, Hold, Scale, Verb, is_verb, verb_of};
@@ -255,6 +256,16 @@ fn a_line_draws() {
         ("point 10 20 \"the menu\"", "point 10 20 \"the menu\""),
         ("point 10 20", "point 10 20"),
     ]);
+}
+
+#[test]
+fn a_line_that_only_draws_does_nothing_on_the_screen() {
+    for line in ["circle 10 20 5", "- rect 10 20 300 40", "erase @a", "`clear`"] {
+        assert!(only_draws(line), "{line}");
+    }
+    for line in ["click 10 20", "type \"circle\"", "Here it is.", ""] {
+        assert!(!only_draws(line), "{line}");
+    }
 }
 
 #[test]

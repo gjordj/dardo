@@ -4,7 +4,8 @@ use std::cell::Cell;
 use std::fmt::Display;
 use std::time::Duration;
 
-use dardo_lines::{self as lines, Grammar, Point, Verb, all_said, drawing, is_verb, said, verb_of};
+use dardo_lines::drawing::only_draws;
+use dardo_lines::{self as lines, Grammar, Point, Verb, all_said, is_verb, said, verb_of};
 use dardo_planner::How;
 use dardo_text::text::prefix;
 use tokio::time::{Instant, sleep};
@@ -98,8 +99,7 @@ impl Command {
 
     /// It does something on the screen, and does not only draw over it.
     pub fn acts(&self) -> bool {
-        let draws = |line| verb_of(line).is_some_and(|verb| drawing::draws(&verb));
-        matches!(self, Command::Act(line) if !draws(line))
+        matches!(self, Command::Act(line) if !only_draws(line))
     }
 
     /// Where it clicks, drags or scrolls, when it says so in pixels.
