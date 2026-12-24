@@ -253,7 +253,10 @@ impl Runner {
         } = &self.parts;
         let needs_it = !settings.blind && cmd.is_about_the_screen();
         let looks_different = sight::changed_under(cmd, frame, ring, clock.now()).await;
-        let changed = looks_different && !self.is_there_still(cmd, frame, verdict).await;
+        // Next to a video it would look different each time. The model has seen the
+        // new picture and means that place, and nobody had to be asked about it.
+        let is_second = cmd.point().is_some() && self.looked_different.take() && !verdict.let_go;
+        let changed = looks_different && !is_second && !self.is_there_still(cmd, frame, verdict).await;
         let copied = match cmd.verb {
             Verb::Copy(area) => Some(sight::copy(area, frame).await),
             _ => None,
@@ -261,6 +264,7 @@ impl Runner {
         if self.halt.is_set() {
             Err(Miss::Stopped)
         } else if changed {
+            self.looked_different.set(true);
             Err(Miss::Outdated(NotDone::StaleTarget.as_str().into()))
         } else if needs_it && hold.covers(frame) {
             Err(Miss::Outdated(hold.message()))
