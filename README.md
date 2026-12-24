@@ -137,7 +137,9 @@ that it saves.
   touch them. The two switches have nothing to do with each other: you can have both.
 - **Its arrow** is lit while it hears you and gray while it does not, and a light
   runs through it while it thinks. The first time that you see each, it says beside
-  it what that means.
+  it what that means. If you do not want it beside your mouse all the time, turn off
+  **Show the arrow beside my mouse** in the settings: then it only comes when it has
+  something to say or to ask, or while it works.
 - **My words**, in the settings, are the names it should know: your products,
   people, places. It hears them better then, and writes them as you do. You can
   also say "learn Supabase". If it got one wrong, say so, and that one is gone.
