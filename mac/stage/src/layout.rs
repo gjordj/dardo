@@ -467,6 +467,48 @@ mod tests {
     }
 
     #[test]
+    fn what_waits_all_day_is_at_the_end_of_the_display_and_over_the_dock() {
+        let size = Size::new(180.0, 33.0);
+        let bar = 33.0;
+        for (dock, free, (x, y)) in [
+            ("hidden", DISPLAY, (1316.0, 933.0)),
+            ("at the bottom", Rect::new(0.0, bar, 1512.0, 875.0), (1316.0, 859.0)),
+            ("at the right", Rect::new(0.0, bar, 1440.0, 949.0), (1244.0, 933.0)),
+        ] {
+            assert_eq!(corner(size, free), size.at(x, y), "the Dock is {dock}");
+        }
+    }
+
+    #[test]
+    fn what_waits_all_day_is_neither_on_something_else_nor_right_beside_it() {
+        let place = Rect::new(1316.0, 933.0, 180.0, 33.0);
+        for (what, one, free) in [
+            (
+                "a card in the other corner",
+                Rect::new(1116.0, 40.0, 380.0, 300.0),
+                true,
+            ),
+            ("a card on it", Rect::new(1116.0, 800.0, 380.0, 166.0), false),
+            (
+                "words that it would hide a little",
+                Rect::new(1400.0, 960.0, 300.0, 22.0),
+                false,
+            ),
+            (
+                "a card that ends close to it",
+                Rect::new(1000.0, 900.0, 310.0, 66.0),
+                false,
+            ),
+            ("one a little farther away", Rect::new(1000.0, 900.0, 306.0, 66.0), true),
+        ] {
+            assert_eq!(is_free(place, &[one]), free, "{what}");
+        }
+        assert!(is_free(place, &[]));
+        let [far, near] = [Rect::new(0.0, 0.0, 50.0, 50.0), place];
+        assert!(!is_free(place, &[far, near]), "any of them");
+    }
+
+    #[test]
     fn a_card_is_tied_to_what_it_is_about() {
         let about = Rect::new(100.0, 100.0, 100.0, 40.0);
         let (from, to) = link(Rect::new(300.0, 100.0, 100.0, 40.0), about).unwrap();

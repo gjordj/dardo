@@ -68,7 +68,7 @@ impl Single {
             row(large, &pale, pale.line(WIDEST).w, is_from_right)
         });
         let after = count.as_ref().map_or(ALONE, |(_, size)| BETWEEN + size.w + AFTER);
-        let size = Size::new(BEFORE + entry.size.w + after, HIGH);
+        let size = Size::new((BEFORE + entry.size.w + after).ceil(), HIGH);
         let on = Sheet::new(main, size);
         let put = |layer: &CALayer, its: Size, x: f64| {
             let sheet = Sheet::new(main, its);
