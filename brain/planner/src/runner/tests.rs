@@ -90,11 +90,13 @@ async fn a_line_says_that_what_it_opens_was_open_already() {
 #[tokio::test(start_paused = true)]
 async fn a_line_says_that_no_picture_has_what_it_shows() {
     let world = World::new(settings());
-    let log = on(&world, &["open \"Dardo news\"", "open \"Dardo history\""]).await;
+    let lines = ["open \"Dardo news\"", "open \"Dardo list\"", "open \"Dardo history\""];
+    let log = on(&world, &lines).await;
     assert_eq!(
         log,
         [
             "open \"Dardo news\" (ok, they have it before them, and the pictures you get leave it out)",
+            "open \"Dardo list\" (ok, they have it before them, and the pictures you get leave it out)",
             "open \"Dardo history\" (ok)"
         ]
     );
