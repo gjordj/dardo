@@ -207,7 +207,7 @@ impl Client {
                 self.leave_the_question();
                 self.write(&words);
             }
-            Some(Reply::No | Reply::Nothing) => self.settle(false)?,
+            Some(Reply::No | Reply::Nothing | Reply::Gone) => self.settle(false)?,
             None => {
                 // Their time begins again, for another try.
                 self.turns(Turn::Answer, lasts);
