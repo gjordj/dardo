@@ -32,7 +32,7 @@ pub fn page(view: &View, own: &Own) -> Page {
         at_login(&own.login),
         voice.into(),
         recordings(view),
-        vec![text_size(settings)],
+        vec![arrow(settings), text_size(settings)],
         before_it_acts(settings),
         vec![programs(view)],
         last.into(),
@@ -130,6 +130,12 @@ fn microphone(settings: &Settings, own: &Own) -> Row {
     line("Microphone").with(choice(options, &settings.microphone, choose))
 }
 
+/// Off, it still comes with all that it has to tell.
+fn arrow(settings: &Settings) -> Row {
+    let stays = switch(settings.companion, sets(|settings, on| settings.companion = on));
+    line("Show the arrow beside my mouse").with(stays)
+}
+
 fn text_size(settings: &Settings) -> Row {
     let sizes = [
         (TextSize::Standard, "Standard"),
@@ -156,6 +162,7 @@ mod tests {
     const ASKS: &str = "Ask me before it sends, deletes or closes";
     const KEEP: &str = "Keep what I ask and what came of it, for 14 days";
     const RECORD: &str = "Record my voice, for 7 days";
+    const ARROW: &str = "Show the arrow beside my mouse";
     const PROGRAMS: &str = "Let other programs use Dardo";
     const ADD: &str = "Add to Claude Code";
 
@@ -181,6 +188,7 @@ mod tests {
                 "My words",
                 "Shortcuts",
                 RECORD,
+                ARROW,
                 "Text size of answers",
                 COUNTS,
                 SECONDS,
@@ -206,6 +214,7 @@ mod tests {
         let page = shown(&own);
         page.turn(KEEP, !usual.record, &mut own);
         page.turn(RECORD, !usual.records_voice, &mut own);
+        page.turn(ARROW, !usual.companion, &mut own);
         page.turn(PROGRAMS, !usual.programs_ask, &mut own);
         page.choose("Microphone", "AirPods", &mut own);
         page.choose("Text size of answers", "Large", &mut own);
@@ -214,13 +223,16 @@ mod tests {
             countdown: 5,
             record: !usual.record,
             records_voice: !usual.records_voice,
+            companion: !usual.companion,
             programs_ask: !usual.programs_ask,
             microphone: Some("2".into()),
             text_size: TextSize::Large,
             ..usual.clone()
         };
         assert_eq!(own.changed(&usual), expected);
-        assert!(!shown(&Own::default()).is_on(KEEP), "until they want it");
+        let usual = shown(&Own::default());
+        assert!(!usual.is_on(KEEP), "until they want it");
+        assert!(usual.is_on(ARROW), "until they do not");
     }
 
     #[test]

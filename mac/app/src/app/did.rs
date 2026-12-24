@@ -10,8 +10,6 @@ pub(super) enum Did<'a> {
     Ran(&'a Verb),
     /// It has written something into an app.
     Wrote,
-    /// It knows something from them that they can say in fewer words.
-    Taught,
     /// They have something more to do, on their own list.
     PutOnTheirList,
     /// It hears them again: they had muted it.
@@ -22,6 +20,8 @@ pub(super) enum Did<'a> {
     AskedWhatIsNew,
     /// Other programs may ask it for something from now on.
     LetProgramsAsk,
+    /// The arrow is not beside their mouse all the time any more.
+    HidTheArrow,
 }
 
 /// To try, in both lists.

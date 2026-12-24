@@ -107,6 +107,17 @@ impl Moods {
         }
     }
 
+    /// Whether nothing goes on and nothing just happened. Its light says no more
+    /// then than whether it hears them.
+    pub fn rests(&self, now: Instant) -> bool {
+        match self.does(now).mood {
+            Mood::Idle | Mood::Paused => true,
+            // Who has muted it is heard only while they hold the keys to talk.
+            Mood::Waking | Mood::Listening => !self.is_muted,
+            _ => false,
+        }
+    }
+
     /// When it changes by itself. `None`: it does not.
     pub fn changes(&self, now: Instant) -> Option<Instant> {
         let ends = [&self.brief, &self.offline].map(|one| one.as_ref().and_then(|(_, stay)| stay.until()));
@@ -231,6 +242,32 @@ mod tests {
             assert_eq!(seen(&moods, now), (mood, words.to_owned()));
             assert_eq!(moods.changes(now), None);
         }
+    }
+
+    #[test]
+    fn it_rests_when_there_is_nothing_to_see() {
+        let now = Instant::now();
+        for (label, microphone, is_muted, rests) in [
+            (Label::Listening, false, false, true),
+            // Live hears them all the time.
+            (Label::Listening, true, false, true),
+            (Label::Listening, false, true, true),
+            // They hold the keys to talk.
+            (Label::Listening, true, true, false),
+            // They have stopped it, and that can be long ago.
+            (Label::Paused, false, true, true),
+            (Label::Thinking, false, false, false),
+            (Label::Working, true, false, false),
+            (Label::Asking, false, true, false),
+        ] {
+            let mut moods = Moods::new(now);
+            moods.mute(is_muted);
+            moods.label(label, microphone, now);
+            assert_eq!(moods.rests(now), rests, "{label:?}, {microphone}, {is_muted}");
+        }
+        let mut moods = Moods::new(now);
+        moods.done(now);
+        assert_eq!([now, now + DONE].map(|then| moods.rests(then)), [false, true]);
     }
 
     /// A headset takes a moment each time that it is called.

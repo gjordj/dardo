@@ -73,9 +73,6 @@ impl Scene {
         if let Some(bubble) = self.speech(now) {
             return Some(Says::Bubble(Cow::Borrowed(bubble)));
         }
-        if !self.shows_companion() {
-            return None;
-        }
         if let Some(state) = self.moods.warns(now) {
             let words = Bubble::new(&state.words, Voice::Warns, None, state.since);
             return Some(Says::Bubble(Cow::Owned(words)));
@@ -85,8 +82,7 @@ impl Scene {
 
     /// `None`: nobody says anything now.
     pub(crate) fn speech(&self, now: Instant) -> Option<&Bubble> {
-        let bubble = self.bubble.as_ref().filter(|bubble| !bubble.is_over(now));
-        bubble.filter(|_| self.shows_companion())
+        self.bubble.as_ref().filter(|bubble| !bubble.is_over(now))
     }
 
     /// The answer that has a window of its own.
@@ -173,19 +169,19 @@ impl Scene {
     /// From when on there is a button that stops the agent. What it wants to
     /// do has its own way to stop it.
     pub(crate) fn stops(&self) -> Option<Instant> {
-        let is_there = !self.wants() && self.shows_companion();
-        self.moods.stops().filter(|_| is_there)
+        self.moods.stops().filter(|_| !self.wants())
     }
 
     /// From when on there is a sign that there is no internet.
     pub(crate) fn offline(&self) -> Option<Instant> {
-        let offline = self.moods.without_internet();
-        offline.filter(|_| self.shows_companion()).map(|state| state.since)
+        self.moods.without_internet().map(|state| state.since)
     }
 
-    /// A hidden one comes out for that: nobody else would tell the user.
-    pub(crate) fn shows_companion(&self) -> bool {
-        self.choices.companion || self.wants()
+    /// Whether the companion has something to tell or to do. Who does not want
+    /// it beside the pointer all the time has it then: nobody else would tell
+    /// them.
+    pub(crate) fn is_called(&self, now: Instant) -> bool {
+        self.says(now).is_some() || !self.moods.rests(now)
     }
 
     /// At work it stays where it acts, a question does not run away from the

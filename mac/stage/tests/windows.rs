@@ -80,13 +80,17 @@ mod windows {
 
     type Test = fn(MainThreadMarker);
 
-    const TESTS: [(&str, Test); 42] = [
+    const TESTS: [(&str, Test); 43] = [
         ("each display has its own window", each_display_has_its_own_window),
         (
             "a full-screen window has no picture",
             a_full_screen_window_has_no_picture,
         ),
         ("nothing to show, no window", nothing_to_show_no_window),
+        (
+            "the companion comes when it is called",
+            the_companion_comes_when_it_is_called,
+        ),
         ("the displays wake up", the_displays_wake_up),
         (
             "an answer stays when its display goes",
@@ -486,6 +490,34 @@ mod windows {
         world.frame(AWAY, 10_000);
         assert_eq!(count(), 0, "it has faded");
         assert_eq!(world.own.drawings(), BTreeSet::new());
+    }
+
+    fn the_companion_comes_when_it_is_called(marker: MainThreadMarker) {
+        let mut world = World::new(marker);
+        let start = world.start;
+        let at = |ms: u64| Some(start + Duration::from_millis(ms));
+        let is_there = |world: &World| !world.windows_at(COMPANION).is_empty();
+        world.frame(AWAY, 0);
+        assert!(is_there(&world));
+        world.stage.choose(Choices {
+            companion: false,
+            ..Choices::default()
+        });
+        assert_eq!(world.frame(AWAY, 1000), at(1180), "it fades");
+        assert_eq!(world.frame(AWAY, 1180), None);
+        assert!(!is_there(&world));
+        assert_eq!(world.frame(Point::new(20.0, 20.0), 1200), None, "the pointer moves");
+
+        world.label(Label::Working, 2000);
+        world.frame(AWAY, 2000);
+        assert!(is_there(&world), "it works");
+        world.label(Label::Listening, 5000);
+        for (ms, next) in [(5000, 5180), (5180, 6000), (6000, 6180)] {
+            assert_eq!(world.frame(AWAY, ms), at(next), "after {ms} ms");
+            assert!(is_there(&world));
+        }
+        assert_eq!(world.frame(AWAY, 6180), None);
+        assert!(!is_there(&world));
     }
 
     fn the_displays_wake_up(marker: MainThreadMarker) {
@@ -932,12 +964,10 @@ mod windows {
         for (level, count, shows) in cards {
             autoreleasepool(|_| {
                 let mut world = World::new(marker);
-                world.stage.choose(Choices {
-                    companion: false,
-                    ..Choices::default()
-                });
                 world.label(Label::Working, 0);
                 shows(&mut world);
+                // By then the companion has its own.
+                world.frame(AWAY, 800);
                 world.frame(AWAY, 1000);
                 let on = area_of(&world.window_at(level), MAIN).center();
                 for (pointer, is_posted, ms, share, goes_on) in [
@@ -1400,13 +1430,10 @@ mod windows {
 
     fn a_list_grows_softly(marker: MainThreadMarker) {
         let mut world = World::new(marker);
-        world.stage.choose(Choices {
-            companion: false,
-            ..Choices::default()
-        });
         world.label(Label::Working, 0);
         world.plan(&STEPS[..2], 0, 0);
         world.draw("answer \"It is **done**.\"", MAIN);
+        world.frame(AWAY, 800);
         world.frame(AWAY, 1000);
         let small = world.card();
         assert_eq!((small, small.h), (world.list(), 76.0));
@@ -1774,24 +1801,23 @@ mod windows {
 
     fn a_list_costs_nothing_at_rest(marker: MainThreadMarker) {
         let mut world = World::new(marker);
-        world.stage.choose(Choices {
-            companion: false,
-            ..Choices::default()
-        });
         world.label(Label::Working, 0);
         world.plan(&STEPS, 0, 0);
         let start = world.start;
         let at = |ms: u64| start + Duration::from_millis(ms);
         assert_eq!(world.frame(AWAY, 100), Some(at(100)), "it fades in");
-        assert_eq!(world.frame(AWAY, 700), None);
+        assert_eq!(world.frame(AWAY, 700), Some(at(800)), "the companion has a button then");
+        world.frame(AWAY, 800);
+        assert_eq!(world.frame(AWAY, 920), None);
         world.plan(&STEPS, 1, 2000);
         for ms in [2000, 2300] {
             assert_eq!(world.frame(AWAY, ms), Some(at(ms)), "one is crossed off");
         }
         assert_eq!(world.frame(AWAY, 2400), None, "the window server moves the sign");
         world.label(Label::Listening, 3000);
+        world.frame(AWAY, 3000);
         assert_eq!(
-            world.frame(AWAY, 3000),
+            world.frame(AWAY, 3180),
             Some(at(63_000)),
             "it waits a minute for a word"
         );

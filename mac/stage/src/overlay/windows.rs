@@ -171,14 +171,17 @@ impl Windows {
     }
 
     fn show_companion(&mut self, scene: &Scene, body: &Body, now: Instant) -> Option<Instant> {
-        // A click is seen where it lands, also when the companion is not.
-        let is_there = scene.shows_companion() || body.ripple.is_some();
-        let display = display_of(body.pose.tip, &self.setting.displays).filter(|_| is_there);
-        if self.companion.as_ref().map(|shown| shown.cover.display) != display {
+        let display = display_of(body.pose.tip, &self.setting.displays);
+        if body.is_shown && self.companion.as_ref().map(|shown| shown.cover.display) != display {
             self.companion = display.map(|display| OnCompanion::new(&self.setting, display));
         }
         let shown = self.companion.as_mut()?;
-        shown.show(scene, body, &self.setting, &self.hears.press, now)
+        let next = shown.show(scene, body, &self.setting, &self.hears.press, now);
+        if !body.is_shown && next.is_none() {
+            // By now it has faded.
+            self.companion = None;
+        }
+        next
     }
 
     fn show_rings(&mut self, scene: &Scene, now: Instant) -> Option<Instant> {
@@ -304,7 +307,7 @@ impl Windows {
     /// Whether it matters where the pointer goes.
     pub fn follows_pointer(&self, scene: &Scene, now: Instant) -> bool {
         let companion = self.companion.as_ref();
-        scene.shows_companion() && scene.follows_pointer(scene.moods.at(now).mood)
+        self.motion.is_shown && scene.follows_pointer(scene.moods.at(now).mood)
             || companion.is_some_and(OnCompanion::has_pill)
             || companion.is_some() && to_read(scene, now).is_some()
             || self.answer.area().is_some()

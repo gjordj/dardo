@@ -43,14 +43,15 @@ impl App {
     }
 
     fn light(&self) -> Option<Light> {
-        let is_seen = self.view.settings.companion && !self.view.is_offline;
         // They read what they say.
-        if !is_seen || self.live.hears_somebody() {
+        if self.view.is_offline || self.live.hears_somebody() {
             return None;
         }
+        // At rest only who wants it all the time sees it.
+        let is_there = self.view.settings.companion;
         match self.view.doing {
             Some(Label::Thinking) => Some(Light::Thinks),
-            _ => (self.live.is_on() && !self.is_at_work()).then_some(Light::Hears),
+            _ => (is_there && self.live.is_on() && !self.is_at_work()).then_some(Light::Hears),
         }
     }
 

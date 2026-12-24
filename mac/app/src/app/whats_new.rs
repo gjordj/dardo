@@ -28,13 +28,6 @@ struct New {
 /// them to [`OLDER`].
 const ALL: [New; 5] = [
     New {
-        says: [
-            "Say “when I say mail, open Gmail”, and then just “mail”",
-            "Di «cuando diga correo, abre Gmail», y luego solo «correo»",
-        ],
-        is_it: |did| did == Did::Taught,
-    },
-    New {
         says: REPORT_THIS,
         is_it: |did| did == Did::Reported,
     },
@@ -59,10 +52,17 @@ const ALL: [New; 5] = [
         ],
         is_it: |did| did == Did::PutOnTheirList,
     },
+    New {
+        says: [
+            "Hide the arrow beside your mouse: say “open Dardo’s settings”",
+            "Oculta la flecha junto a tu ratón: di «abre los ajustes de Dardo»",
+        ],
+        is_it: |did| did == Did::HidTheArrow,
+    },
 ];
 
 /// So many were new before those.
-const OLDER: usize = 2;
+const OLDER: usize = 3;
 /// Whoever is told how it goes has nothing new to learn.
 pub(super) const ALL_OF_IT: usize = OLDER + ALL.len();
 

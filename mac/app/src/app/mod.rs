@@ -388,9 +388,6 @@ impl App {
             to_do,
         }) = self.mind.learned()
         {
-            if shortcuts.len() > self.view.settings.shortcuts.len() {
-                self.did(Did::Taught);
-            }
             if to_do.len() > self.view.settings.to_do.len() {
                 self.did(Did::PutOnTheirList);
             }

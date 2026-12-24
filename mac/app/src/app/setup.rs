@@ -48,6 +48,9 @@ impl App {
                 self.did(Did::LetProgramsAsk);
             }
         }
+        if before.companion && !settings.companion {
+            self.did(Did::HidTheArrow);
+        }
         if settings.speaks != before.speaks {
             self.end_live();
         }

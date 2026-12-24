@@ -10,7 +10,7 @@ use dardo_system::Point;
 use crate::choices::Speed;
 use crate::curve::along;
 use crate::flight::{self, Flight, Pose};
-use crate::life::share;
+use crate::life::{earliest, share};
 use crate::mood::{Mood, State};
 use crate::scene::{BREATH, Does, Scene, Trip};
 
@@ -29,6 +29,9 @@ const SHAKES: Duration = Duration::from_millis(400);
 /// How fast its light follows a voice that gets louder, or quieter.
 const LOUDER: f64 = 0.04;
 const QUIETER: f64 = 0.18;
+/// One that is only there when it is called goes so long after that: often
+/// more comes then, and it would blink.
+const WAITS: Duration = Duration::from_secs(1);
 
 #[derive(Default)]
 pub(crate) struct Motion {
@@ -37,16 +40,30 @@ pub(crate) struct Motion {
     voice: f64,
     /// `None`: it stood still.
     last_step: Option<Instant>,
-    is_shown: bool,
+    called: Called,
+    /// Whether it is there. Its display may not be.
+    pub is_shown: bool,
     /// The last trip it heard of, and that one while it is not over.
     heard: Option<Trip>,
     going: Option<Going>,
     ripple: Option<(Point, Instant)>,
 }
 
+/// Whether it has something to tell or to do.
+#[derive(Clone, Copy, PartialEq, Default)]
+enum Called {
+    #[default]
+    No,
+    Yes,
+    /// Not any more, and it goes then.
+    Until(Instant),
+}
+
 /// The companion at a moment.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Body {
+    /// Whether it is there.
+    pub is_shown: bool,
     pub pose: Pose,
     /// Where it was a moment ago, the newest place first.
     pub trail: Vec<Point>,
@@ -57,8 +74,8 @@ pub(crate) struct Body {
     /// How far the light that says "done" is, from 0 to 1.
     pub burst: Option<f64>,
     pub voice: f64,
-    /// When it is somewhere else next: now while it moves. `None`: it stays
-    /// until the scene or the pointer changes.
+    /// When it is somewhere else next, or gone: now while it moves. `None`: it
+    /// stays until the scene or the pointer changes.
     pub changes: Option<Instant>,
 }
 
@@ -68,15 +85,11 @@ impl Motion {
         let passed = |then: Instant| now.saturating_duration_since(then).as_secs_f64();
         let step = self.last_step.map_or(FIRST_STEP, |then| passed(then).min(LONGEST_STEP));
         let rest = flight::beside(pointer);
-        let is_shown = scene.shows_companion();
-        if is_shown && !self.is_shown {
-            self.going = None;
+        if !self.is_shown {
+            // It comes out beside the pointer.
             self.rest_at(rest);
         }
-        self.is_shown = is_shown;
-        // Nobody sees a hidden one move.
-        let jumps = still || !is_shown;
-        let going = |trip: &Trip| Going::new(trip, self.tip, rest, scene.choices.speed, still, jumps);
+        let going = |trip: &Trip| Going::new(trip, self.tip, rest, scene.choices.speed, still);
         if self.heard != scene.trip {
             self.going = scene.trip.as_ref().map(going);
             self.heard = scene.trip.clone();
@@ -98,6 +111,9 @@ impl Motion {
                 self.going = None;
             }
         }
+        let goes = self.come_or_go(scene, now);
+        // Nobody sees a hidden one move.
+        let jumps = still || !self.is_shown;
         let State { mood, since, .. } = scene.moods.at(now);
         // Without internet it still hears them, and can be stopped.
         let does = scene.moods.does(now).mood;
@@ -128,6 +144,7 @@ impl Motion {
         }
         self.last_step = changes.filter(|next| *next == now);
         Body {
+            is_shown: self.is_shown,
             pose,
             trail,
             ripple,
@@ -135,7 +152,24 @@ impl Motion {
             shake: shakes.map_or(0.0, |share| 6.0 * (3.0 * TAU * share).sin() * (1.0 - share)),
             burst,
             voice: self.voice,
-            changes,
+            changes: earliest([changes, goes]),
+        }
+    }
+
+    /// Who does not want it all the time has it when it is called. Returns when
+    /// it goes.
+    fn come_or_go(&mut self, scene: &Scene, now: Instant) -> Option<Instant> {
+        let is_called = scene.is_called(now) || self.going.is_some();
+        self.called = match self.called {
+            _ if is_called => Called::Yes,
+            Called::Yes => Called::Until(now + WAITS),
+            Called::Until(goes) if now >= goes => Called::No,
+            as_before => as_before,
+        };
+        self.is_shown = scene.choices.companion || self.called != Called::No;
+        match self.called {
+            Called::Until(goes) if !scene.choices.companion => Some(goes),
+            _ => None,
         }
     }
 
@@ -177,9 +211,9 @@ struct Going {
 }
 
 impl Going {
-    fn new(trip: &Trip, from: Point, rest: Point, speed: Speed, still: bool, jumps: bool) -> Going {
+    fn new(trip: &Trip, from: Point, rest: Point, speed: Speed, still: bool) -> Going {
         let to = trip.to.unwrap_or(rest);
-        let flight = |lasts: Duration| Flight::new(from, to, trip.since, if jumps { Duration::ZERO } else { lasts });
+        let flight = |lasts: Duration| Flight::new(from, to, trip.since, if still { Duration::ZERO } else { lasts });
         match &trip.does {
             Does::Act | Does::Wait => {
                 let flight = flight(flight::lasts(from.distance(to), speed));
@@ -192,7 +226,7 @@ impl Going {
             }
             Does::Ink { points, since, lasts } => {
                 // Without motion all of the ink is there already.
-                let ink = if jumps {
+                let ink = if still {
                     (trip.since, Duration::ZERO)
                 } else {
                     (*since, *lasts)
@@ -236,6 +270,7 @@ mod tests {
     use super::*;
     use crate::choices::Choices;
     use crate::stage::Stage;
+    use crate::testing::SAY_CANCEL;
 
     const POINTER: Point = Point::new(100.0, 100.0);
     const REST: Point = Point::new(124.0, 120.0);
@@ -481,28 +516,206 @@ mod tests {
         assert_eq!(world.step(6100).pose.tip, TARGET, "its ink is all there too");
     }
 
-    #[test]
-    fn a_hidden_one_leaves_only_the_ripple() {
-        let mut world = World::new();
-        world.stage.choose(Choices {
+    /// Only when it is called.
+    fn when_called() -> Choices {
+        Choices {
             companion: false,
             ..Choices::default()
-        });
+        }
+    }
+
+    /// They want it only when it is called, and nothing does.
+    fn hidden(still: bool) -> World {
+        let mut world = World { still, ..World::new() };
+        world.stage.choose(when_called());
+        assert_eq!(seen(&world.step(0)), (false, None));
+        world
+    }
+
+    /// Whether it is there, and when it moves or goes.
+    fn seen(body: &Body) -> (bool, Option<Instant>) {
+        (body.is_shown, body.changes)
+    }
+
+    #[test]
+    fn a_hidden_one_comes_for_all_that_it_tells_and_goes_again() {
+        type Does = fn(&mut World);
+        const BY_ITSELF: Does = |_| {};
+        const RESTS: Does = |world| world.stage.label(Label::Listening, world.at(9000));
+        // What calls it after a second, and when and by what that is over.
+        let calls: [(&str, Does, u64, Does); 13] = [
+            (
+                "their words",
+                |world| world.stage.transcript("open Notes", world.at(1000)),
+                7180,
+                BY_ITSELF,
+            ),
+            (
+                "its words",
+                |world| world.stage.say("It is Tuesday.", world.at(1000)),
+                5036,
+                BY_ITSELF,
+            ),
+            (
+                "what it writes",
+                |world| world.stage.typing("Hi Ana,", world.at(1000)),
+                2598,
+                BY_ITSELF,
+            ),
+            (
+                "an error",
+                |world| world.stage.error("No connection", world.at(1000)),
+                4780,
+                BY_ITSELF,
+            ),
+            (
+                "no internet",
+                |world| world.stage.offline(Some("No internet"), world.at(1000)),
+                4660,
+                BY_ITSELF,
+            ),
+            ("it is done", |world| world.stage.done(world.at(1000)), 5000, BY_ITSELF),
+            (
+                "it thinks",
+                |world| world.stage.label(Label::Thinking, world.at(1000)),
+                9000,
+                RESTS,
+            ),
+            (
+                "it works, and has its Stop button",
+                |world| world.stage.label(Label::Working, world.at(1000)),
+                9000,
+                RESTS,
+            ),
+            (
+                "it works, and they stop it",
+                |world| world.stage.label(Label::Working, world.at(1000)),
+                9000,
+                |world| world.stage.label(Label::Paused, world.at(9000)),
+            ),
+            (
+                "a question",
+                |world| world.stage.ask("Press Send", Duration::from_secs(3), world.at(1000)),
+                9000,
+                |world| world.stage.answered(false, world.at(9000)),
+            ),
+            (
+                "a countdown",
+                |world| {
+                    let (about, lasts) = ("Send “Hi” to Ana", Duration::from_secs(3));
+                    world.stage.notice(about, SAY_CANCEL, lasts, world.at(1000));
+                },
+                9000,
+                |world| world.stage.answered_aloud(world.at(9000)),
+            ),
+            (
+                "what they do first",
+                |world| world.stage.hint(Some("Turn on Dardo"), world.at(1000)),
+                9000,
+                |world| world.stage.hint(None, world.at(9000)),
+            ),
+            (
+                "they hold the keys to talk",
+                |world| {
+                    world.stage.mute(true);
+                    world.stage.microphone(true, world.at(1000));
+                },
+                9000,
+                |world| world.stage.microphone(false, world.at(9000)),
+            ),
+        ];
+        for still in [false, true] {
+            for (why, begins, over, ends) in calls {
+                let mut world = hidden(still);
+                world.pointer = Point::new(300.0, 100.0);
+                assert_eq!(seen(&world.step(900)), (false, None), "nothing runs for it");
+                world.pointer = Point::new(200.0, 100.0);
+                begins(&mut world);
+                let body = world.step(1000);
+                assert_eq!(
+                    (body.is_shown, body.pose.tip),
+                    (true, Point::new(224.0, 120.0)),
+                    "{why}: at once, beside the pointer"
+                );
+                assert!(world.step(over - 1).is_shown, "{why}: until it is over");
+                ends(&mut world);
+                let goes = world.at(over + 1000);
+                assert_eq!(seen(&world.step(over)), (true, Some(goes)), "{why}: more may come");
+                assert!(world.step(over + 999).is_shown, "{why}");
+                assert_eq!(seen(&world.step(over + 1000)), (false, None), "{why}: it goes");
+            }
+        }
+    }
+
+    #[test]
+    fn it_goes_at_once_when_they_do_not_want_it_all_the_time() {
+        type Rests = fn(&mut World);
+        let rests: [(&str, Rests); 5] = [
+            ("nobody hears them", |_| {}),
+            ("Live hears them", |world| world.stage.microphone(true, world.start)),
+            ("they have muted it", |world| world.stage.mute(true)),
+            ("they have muted it and stopped what it did", |world| {
+                world.stage.mute(true);
+                world.stage.label(Label::Working, world.start);
+                world.stage.label(Label::Paused, world.at(100));
+            }),
+            ("there is no internet", |world| {
+                world.stage.offline(Some("No internet"), world.start)
+            }),
+        ];
+        for still in [false, true] {
+            for (why, rest) in rests {
+                let mut world = World { still, ..World::new() };
+                rest(&mut world);
+                for ms in [100, 5000, 60_000] {
+                    assert!(world.step(ms).is_shown, "{why}: they want it");
+                }
+                world.stage.choose(when_called());
+                assert_eq!(seen(&world.step(60_000)), (false, None), "{why}");
+                world.stage.choose(Choices::default());
+                assert_eq!(seen(&world.step(60_000)), (true, None), "{why}: it is back");
+            }
+        }
+    }
+
+    #[test]
+    fn it_does_not_blink_between_what_they_say_and_what_it_does() {
+        let mut world = hidden(false);
+        world.stage.transcript("open Notes", world.at(0));
+        world.step(0);
+        world.stage.transcript("", world.at(500));
+        for ms in 500..1400 {
+            assert!(world.step(ms).is_shown, "after {ms} ms");
+        }
+        world.stage.label(Label::Thinking, world.at(1400));
+        assert_eq!(seen(&world.step(1400)), (true, None), "for as long as it takes");
+    }
+
+    #[test]
+    fn a_hidden_one_comes_out_to_act_and_to_point() {
+        let mut world = hidden(false);
         world.stage.fly(TARGET, world.at(0));
-        let body = world.step(150);
-        assert_eq!(
-            (body.trail.len(), body.ripple.unwrap().0),
-            (0, TARGET),
-            "a click is seen when it happens"
+        let body = world.step(100);
+        assert!(body.is_shown && !body.trail.is_empty(), "it flies there");
+        assert_eq!(world.step(343).ripple.unwrap().0, TARGET, "a click is seen");
+        let body = world.run(350..=1340);
+        assert!(
+            body.is_shown && body.pose.tip.distance(REST) < 1.0,
+            "it is back before it goes"
         );
-        assert_eq!(world.step(700).changes, None, "nothing runs for one that is not there");
-        world.pointer = Point::new(300.0, 100.0);
-        world.stage.ask("Press Send", Duration::from_secs(3), world.at(800));
-        assert_eq!(
-            world.step(800).pose.tip,
-            Point::new(324.0, 120.0),
-            "it comes out beside the pointer to ask"
-        );
+        assert!(!world.step(1343).is_shown);
+
+        for still in [false, true] {
+            let mut world = hidden(still);
+            world.stage.point(TARGET, world.at(0));
+            world.step(0);
+            let body = world.step(2000);
+            assert_eq!((body.is_shown, body.pose.tip), (true, TARGET), "they see where that is");
+            // It stays 6 seconds, and takes 238 ms to fly there.
+            assert!(world.run(2010..=6990).is_shown);
+            assert_eq!(world.run(7000..=7230).is_shown, !still);
+            assert_eq!(seen(&world.step(7240)), (false, None));
+        }
     }
 
     #[test]

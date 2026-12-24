@@ -78,7 +78,6 @@ mod pictures {
 
         fn read_in(&mut self, text_size: TextSize) {
             self.stage.choose(Choices {
-                companion: false,
                 text_size,
                 ..Choices::default()
             });
@@ -798,11 +797,7 @@ mod pictures {
     impl Scenes<'_> {
         fn paint(&self, folder: &Path, (name, later, tell): &Story) -> std::io::Result<()> {
             let start = Instant::now();
-            let choices = Choices {
-                companion: self.companion,
-                ..Choices::default()
-            };
-            let (stage, scene) = Stage::new(choices, start);
+            let (stage, scene) = Stage::new(Choices::default(), start);
             let mut world = World {
                 stage,
                 scene,
@@ -826,6 +821,7 @@ mod pictures {
                         scale,
                         scrolled: self.scrolled,
                         has_desk: std::env::args().nth(2).is_none(),
+                        has_companion: self.companion,
                     };
                     let picture = shot.paint(&world.scene.borrow(), start + Duration::from_millis(*later));
                     let ending = self.ending;

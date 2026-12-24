@@ -46,7 +46,8 @@ impl TextSize {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Choices {
-    /// The companion shows. Without it, it still comes out to ask something.
+    /// The companion is there all the time. If not, it comes when it has
+    /// something to tell or to do, and goes again.
     pub companion: bool,
     /// It stays beside the pointer. If not, it stays where it last was.
     pub follows_pointer: bool,

@@ -41,6 +41,8 @@ pub(crate) struct Companion {
     body: Retained<CALayer>,
     figure: Option<(Mood, Figure)>,
     leaving: Leaving,
+    /// The middle of it. One that has gone fades where it was.
+    middle: Point,
 }
 
 impl Companion {
@@ -71,25 +73,29 @@ impl Companion {
             body,
             figure: None,
             leaving: Leaving::default(),
+            middle: Point::default(),
         }
     }
 
     /// Returns when it looks different the next time by itself.
     pub fn show(&mut self, scene: &Scene, body: &Body, now: Instant) -> Option<Instant> {
-        let is_shown = scene.shows_companion();
         let middle = |tip: Point| tip.moved(MIDDLE.x - TIP.x, MIDDLE.y - TIP.y);
         // It turns around its middle: its tip is not where its light would end.
         let trail: Vec<Point> = body.trail.iter().map(|tip| middle(*tip)).collect();
         self.ribbon.show(&trail);
-        let middle = middle(body.pose.tip);
+        if body.is_shown {
+            self.middle = middle(body.pose.tip);
+        }
+        let middle = self.middle;
         show_pulse(&self.ripple, body.ripple);
         show_pulse(&self.burst, body.burst.map(|share| (middle, share)));
-        self.show_figure(is_shown.then(|| scene.moods.at(now).mood), body, middle, now);
+        self.show_figure(body.is_shown.then(|| scene.moods.at(now).mood), body, middle, now);
         let says = self.capsule.show(scene.says(now).as_ref(), middle, self.display, now);
         let stop = layout::stop(middle, self.display, self.canvas.zoom());
-        let stops = self.stop.show(scene.stops(), stop, now);
+        let stops = self.stop.show(scene.stops().filter(|_| body.is_shown), stop, now);
         let offline = layout::offline(middle, self.display, self.canvas.zoom());
-        let offline = self.offline.show(scene.offline(), offline, now);
+        let is_offline = scene.offline().filter(|_| body.is_shown);
+        let offline = self.offline.show(is_offline, offline, now);
         let moods = scene.moods.changes(now);
         earliest([says, stops, offline, moods, self.leaving.sweep(now)])
     }
@@ -180,6 +186,7 @@ mod tests {
         companion: Companion,
         motion: Motion,
         start: Instant,
+        pointer: Point,
     }
 
     impl World {
@@ -197,6 +204,7 @@ mod tests {
                 companion: Companion::new(canvas, Rect::new(0.0, 0.0, 1200.0, 800.0)),
                 motion: Motion::default(),
                 start,
+                pointer: Point::new(300.0, 300.0),
             }
         }
 
@@ -208,14 +216,14 @@ mod tests {
         fn show(&mut self, ms: u64) -> Option<u128> {
             let now = self.at(ms);
             let scene = self.scene.borrow();
-            let body = self.motion.step(&scene, Point::new(300.0, 300.0), false, now);
+            let body = self.motion.step(&scene, self.pointer, false, now);
             let next = self.companion.show(&scene, &body, now);
             next.map(|next| (next - self.start).as_millis())
         }
 
         fn figures(&self) -> usize {
             // SAFETY: nobody else changes them.
-            unsafe { self.companion.body.sublayers() }.unwrap().count()
+            unsafe { self.companion.body.sublayers() }.map_or(0, |all| all.count())
         }
 
         fn buttons(&self) -> Vec<Button> {
@@ -293,6 +301,29 @@ mod tests {
         world.stage.offline(None, world.at(8000));
         world.show(8000);
         assert_eq!(world.companion.panes().count(), 1, "at once");
+    }
+
+    #[test]
+    fn one_that_goes_fades_where_it_was_with_all_that_is_beside_it() {
+        let mut world = World::new();
+        world.stage.choose(Choices {
+            companion: false,
+            ..Choices::default()
+        });
+        world.show(0);
+        assert_eq!((world.figures(), world.companion.panes().count()), (0, 0));
+
+        world.stage.offline(Some("No internet"), world.at(1000));
+        world.show(1000);
+        world.show(4660);
+        assert_eq!((world.show(5000), world.figures()), (None, 1), "it was read");
+        assert_eq!(world.companion.panes().count(), 1, "the sign is there as long as it is");
+        let place = world.companion.body.position();
+        world.pointer = Point::new(900.0, 300.0);
+        assert_eq!((world.show(5660), world.figures()), (Some(5660), 1));
+        assert_eq!(world.companion.panes().count(), 0, "it is not there any more");
+        assert_eq!(world.companion.body.position(), place);
+        assert_eq!((world.show(5840), world.figures()), (None, 0), "nobody sees it");
     }
 
     #[test]

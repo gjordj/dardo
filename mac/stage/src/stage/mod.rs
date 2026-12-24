@@ -746,19 +746,13 @@ mod tests {
     fn what_goes_by_itself_is_told_until_it_went() {
         for (yes, mood) in [(true, Mood::Working), (false, Mood::Idle)] {
             let mut world = World::new();
-            world.stage.choose(Choices {
-                companion: false,
-                ..Choices::default()
-            });
             world.stage.label(Label::Working, world.start);
             world.notice(0);
             let scene = world.scene();
-            assert!(scene.shows_companion(), "a hidden one comes out to tell it");
             assert!(!scene.follows_pointer(Mood::Idle), "it stands still to be read");
             assert_eq!(scene.stops(), None, "it says how to stop it");
             world.stage.answered(yes, world.at(3000));
             assert_eq!((world.scene().notice, world.mood(3000)), (None, mood));
-            assert!(!world.scene().shows_companion());
         }
     }
 
@@ -859,12 +853,6 @@ mod tests {
         world.scene.mark_unchanged();
         world.stage.hint(Some("Turn on Dardo"), world.at(7000));
         assert!(!world.scene.has_changed().unwrap(), "it does not come in again");
-        world.stage.choose(Choices {
-            companion: false,
-            ..Choices::default()
-        });
-        assert!(read(&world, 7000).is_empty(), "a hidden one gives none");
-        world.stage.choose(Choices::default());
         world.stage.hint(None, world.at(7000));
         assert!(read(&world, 7000).is_empty());
     }

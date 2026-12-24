@@ -57,6 +57,8 @@ pub struct Settings {
     pub programs_ask: bool,
 
     // What it shows.
+    /// Its arrow stays beside their mouse. If not, it comes when it has
+    /// something to tell or to do, and goes again.
     pub companion: bool,
     pub follows_pointer: bool,
     pub speed: Speed,
@@ -344,6 +346,12 @@ mod tests {
     fn it_hears_them_until_they_turn_that_off() {
         assert!(Settings::default().live && Settings::read(br#"{"welcomed": true}"#).live);
         assert!(!Settings::read(br#"{"live": false}"#).live);
+    }
+
+    #[test]
+    fn its_arrow_is_beside_their_mouse_until_they_turn_that_off() {
+        assert!(Settings::default().companion && Settings::read(br#"{"welcomed": true}"#).companion);
+        assert!(!Settings::read(br#"{"companion": false}"#).companion);
     }
 
     #[test]

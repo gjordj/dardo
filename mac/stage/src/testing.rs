@@ -66,6 +66,8 @@ pub fn contrast(this: u32, that: u32) -> f64 {
 /// What somebody who looks at the screen can tell, for tests.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Read {
+    /// The user does not want the companion all the time, and nothing calls it.
+    pub is_hidden: bool,
     /// What it is doing, in a word, or what the question is about. Empty:
     /// nothing.
     pub pill: String,
@@ -107,11 +109,13 @@ pub struct Read {
 
 impl Scene {
     pub fn read(&self, now: Instant) -> Read {
+        let is_hidden = !self.choices.companion && !self.is_called(now);
         Read {
+            is_hidden,
             pill: match &self.question {
                 Some(question) => question.about.clone(),
-                None if self.shows_companion() => self.moods.at(now).words,
-                None => String::new(),
+                None if is_hidden => String::new(),
+                None => self.moods.at(now).words,
             },
             bubble: self.speech(now).map(|bubble| bubble.text.clone()),
             keys: (self.speech(now))
@@ -193,6 +197,8 @@ pub struct Shot {
     pub scrolled: f64,
     /// Else it is clear, to lay it on another one.
     pub has_desk: bool,
+    /// Without the companion one sees the rest better.
+    pub has_companion: bool,
 }
 
 impl Shot {
@@ -239,9 +245,11 @@ impl Shot {
             for card in lists.chain(card.map(|(_, _, card)| card)).chain(copied) {
                 desk.addSublayer(&card);
             }
-            let mut companion = Companion::new(canvas, self.area);
-            companion.show(scene, &body, now);
-            desk.addSublayer(&companion.layer);
+            if self.has_companion {
+                let mut companion = Companion::new(canvas, self.area);
+                companion.show(scene, &body, now);
+                desk.addSublayer(&companion.layer);
+            }
             picture(&desk, canvas.scale)
         })
     }
@@ -404,19 +412,25 @@ mod tests {
     }
 
     #[test]
-    fn a_hidden_companion_says_nothing_but_its_question() {
+    fn who_does_not_want_the_companion_all_the_time_misses_nothing() {
         let start = Instant::now();
-        let hidden = Choices {
-            companion: false,
-            ..Choices::default()
+        let read = |companion: bool| {
+            let choices = Choices {
+                companion,
+                ..Choices::default()
+            };
+            let (mut stage, scene) = Stage::new(choices, start);
+            let mut read = vec![scene.borrow().read(start)];
+            stage.label(Label::Working, start);
+            stage.say("Opening it.", start);
+            read.push(scene.borrow().read(start));
+            stage.offline(Some("No internet"), start);
+            stage.ask("Press Send", Duration::from_secs(5), start);
+            read.push(scene.borrow().read(start));
+            read
         };
-        let (mut stage, scene) = Stage::new(hidden, start);
-        stage.label(Label::Working, start);
-        stage.say("Opening it.", start);
-        stage.offline(Some("No internet"), start);
-        assert_eq!(scene.borrow().read(start), Read::default());
-        stage.ask("Press Send", Duration::from_secs(5), start);
-        let asked = scene.borrow().read(start);
-        assert_eq!((asked.pill.as_str(), asked.is_offline), ("Press Send", true));
+        let (with, without) = (read(true), read(false));
+        assert_eq!(with[1..], without[1..]);
+        assert_eq!([&with[0], &without[0]].map(|read| read.is_hidden), [false, true]);
     }
 }

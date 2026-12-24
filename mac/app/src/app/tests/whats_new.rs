@@ -1,6 +1,5 @@
 //! What a newer version brings, for who was here before it.
 
-use dardo_kernel::config::SpokenShortcut;
 use dardo_system::Desk;
 
 use super::orders::record;
@@ -9,11 +8,11 @@ use super::*;
 use crate::app::whats_new::ALL_OF_IT;
 
 const SAYS: [&str; 5] = [
-    "Say “when I say mail, open Gmail”, and then just “mail”",
     "If something fails, say “report this”",
     "Say “what’s new?” to see this again",
     "Let Claude Code use Dardo: say “open Dardo’s settings”",
     "Say “put milk on my list”, and later “what’s on my list?”",
+    "Hide the arrow beside your mouse: say “open Dardo’s settings”",
 ];
 
 type Tries = Option<Vec<(String, bool)>>;
@@ -49,15 +48,6 @@ async fn there() -> World {
     world
 }
 
-async fn teaches(world: &World) {
-    let mail = SpokenShortcut {
-        says: "mail".into(),
-        means: "open Gmail".into(),
-    };
-    world.brains.started()[0].shortcuts.change(|own| own.push(mail));
-    world.say("say", json!({"text": "Got it."})).await;
-}
-
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn it_comes_when_they_pause_and_stays_for_as_long_as_it_takes_to_read_it() {
     let world = World::hearing().await;
@@ -79,16 +69,16 @@ async fn it_comes_when_they_pause_and_stays_for_as_long_as_it_takes_to_read_it()
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn what_they_try_is_crossed_off_and_with_all_of_it_the_card_goes() {
     let world = there().await;
-    teaches(&world).await;
-    assert_eq!(tries(&world), all([true, false, false, false, false]));
     assert!(world.line("report").await);
-    assert_eq!(tries(&world), all([true, true, false, false, false]));
+    assert_eq!(tries(&world), all([true, false, false, false, false]));
     assert!(world.line("open \"Dardo news\"").await);
-    assert_eq!(tries(&world), all([true, true, true, false, false]));
+    assert_eq!(tries(&world), all([true, true, false, false, false]));
     world.change(|settings| settings.programs_ask = true).await;
-    assert_eq!(tries(&world), all([true, true, true, true, false]));
+    assert_eq!(tries(&world), all([true, true, true, false, false]));
     world.brains.started()[0].to_do.change(|all| all.push("Milk".into()));
     world.say("say", json!({"text": "It is on your list."})).await;
+    assert_eq!(tries(&world), all([true, true, true, true, false]));
+    world.change(|settings| settings.companion = false).await;
     assert_eq!((tries(&world), known(&world)), (all([true; 5]), 0));
     pass(&world, 6).await;
     assert_eq!((tries(&world), known(&world)), (None, ALL_OF_IT));
@@ -100,8 +90,8 @@ async fn what_they_knew_before_it_came_is_not_on_it() {
     assert!(world.line("report").await);
     pass(&world, 20).await;
     pauses(&world).await;
-    let [one, _, three, four, five] = SAYS.map(|says| (says.to_owned(), false));
-    assert_eq!(tries(&world), Some(vec![one, three, four, five]));
+    let [_, two, three, four, five] = SAYS.map(|says| (says.to_owned(), false));
+    assert_eq!(tries(&world), Some(vec![two, three, four, five]));
 
     // They have seen all but the last one.
     let mut world = World::live();
@@ -199,21 +189,21 @@ async fn they_can_ask_for_it() {
     assert!(world.line("open \"Dardo news\"").await);
     assert_eq!(
         tries(&world),
-        all([false, false, true, false, false]),
+        all([false, true, false, false, false]),
         "it waits for nothing"
     );
     pass(&world, 30).await;
     assert!(world.line("open \"Dardo news\"").await);
     assert_eq!(
         tries(&world),
-        all([false, false, true, false, false]),
+        all([false, true, false, false, false]),
         "it is the same one"
     );
     world.touch(Touch::DismissWhatsNew).await;
     assert!(world.line("open \"Dardo news\"").await);
     assert_eq!(
         tries(&world),
-        all([false, false, true, false, false]),
+        all([false, true, false, false, false]),
         "they want to see it once more"
     );
 }
@@ -276,7 +266,7 @@ async fn it_is_in_the_language_that_they_usually_talk() {
         lives(&world).await;
         pauses(&world).await;
         let first = tries(&world).unwrap().remove(0);
-        let in_spanish = "Di «cuando diga correo, abre Gmail», y luego solo «correo»";
+        let in_spanish = "Si algo falla, di «reporta esto»";
         assert_eq!(first, (in_spanish.into(), false));
         words(&world, "user", "What is the time in the office?").await;
         assert_eq!(tries(&world).unwrap().remove(0), first, "it is one card to its end");

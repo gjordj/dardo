@@ -95,7 +95,7 @@ impl Stage {
         let Shape::Ink(Tool::Pen | Tool::Marker, points) = &placed.drawing.shape else {
             return None;
         };
-        let start = points.first().filter(|_| scene.choices.companion)?;
+        let start = points.first()?;
         let there = scene.trip.as_ref().and_then(|trip| trip.still_at(now));
         let from = there.unwrap_or_else(|| flight::beside(placed.pointer));
         let flight = flight::lasts(from.distance(*start), scene.choices.speed);
@@ -427,21 +427,25 @@ mod tests {
         assert_eq!(waits, 210, "the shortest flight, though the pointer is far");
     }
 
+    /// Also of who does not want it there all the time.
     #[test]
-    fn only_the_companion_makes_ink_wait() {
-        let mut world = World::new();
-        world.draw("stroke 20 20 900 20").unwrap();
-        assert_eq!(world.scene().trip, None, "points, not a hand");
-        world.stage.choose(Choices {
-            companion: false,
-            ..Choices::default()
-        });
-        world.draw("pen 20 20 700 0").unwrap();
-        let scene = world.scene();
-        assert_eq!(
-            (scene.marks[1].life.changes(world.start), scene.trip),
-            (Some(world.start), None)
-        );
+    fn the_companion_holds_the_pen() {
+        for companion in [true, false] {
+            let mut world = World::new();
+            world.stage.choose(Choices {
+                companion,
+                ..Choices::default()
+            });
+            world.draw("stroke 20 20 900 20").unwrap();
+            assert_eq!(world.scene().trip, None, "points, not a hand");
+            world.draw("pen 20 20 700 0").unwrap();
+            let scene = world.scene();
+            let Does::Ink { since, .. } = scene.trip.unwrap().does else {
+                panic!("it draws nothing")
+            };
+            assert!(since > world.start, "it flies there first");
+            assert_eq!(scene.marks[1].life.changes(world.start), Some(since));
+        }
     }
 
     #[test]

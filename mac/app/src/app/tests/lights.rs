@@ -1,6 +1,7 @@
 //! What its light means, the first time that they see it.
 
 use super::internet::after;
+use super::updating::pass;
 use super::*;
 
 /// Live hears them, and they know of no light but these.
@@ -109,13 +110,13 @@ async fn it_speaks_of_its_light_as_they_talk() {
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]
-async fn who_does_not_see_the_companion_hears_nothing_of_it() {
+async fn who_has_the_arrow_only_when_it_is_called_hears_of_no_light_at_rest() {
     let mut world = World::live();
     (world.settings.companion, world.settings.known_lights) = (false, BTreeSet::new());
     let world = world.hears().await;
-    for label in ["Listening", "Thinking"] {
-        world.label(label).await;
-        assert_eq!(says(&world, 3000).await, None);
-    }
-    assert!(known(&world).is_empty(), "they may want to see it one day");
+    pass(&world, 5).await;
+    assert!(world.scene().is_hidden, "there is nothing to explain");
+    world.label("Thinking").await;
+    assert_eq!(says(&world, 4000).await.as_deref(), Some("This light: I'm thinking"));
+    assert_eq!(known(&world), [Light::Thinks], "they may want to see the other one day");
 }

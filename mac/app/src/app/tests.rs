@@ -2175,9 +2175,42 @@ async fn they_see_where_it_acts_and_what_it_draws() {
     let heard = world.brain().heard();
     let cleared = |event: &ClientEvent| matches!(event, ClientEvent::DrawEvent(news) if news.kind == DrawKind::Cleared);
     assert!(heard.iter().any(cleared), "{heard:?}");
-    world.change(|settings| settings.companion = false).await;
-    world.label("Working").await;
-    assert_eq!(world.scene().pill, "");
+}
+
+/// Whether the app has the arrow only when it has something to tell or to do.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn the_arrow_goes_when_they_do_not_want_it_beside_their_mouse() {
+    let is_hidden = |world: &World| world.scene().is_hidden;
+    for (live, mode) in [
+        (true, Mode::Drive),
+        (true, Mode::Background),
+        (false, Mode::Drive),
+        (false, Mode::Background),
+    ] {
+        let mut world = World::live();
+        world.settings.mode = mode;
+        let world = world.hears().await;
+        world.wish(Wish::Live(live)).await;
+        updating::pass(&world, 20).await;
+        assert!(!is_hidden(&world));
+        world.change(|settings| settings.companion = false).await;
+        assert!(is_hidden(&world), "at once: {live}, {mode:?}");
+
+        world.label("Working").await;
+        assert_eq!((is_hidden(&world), &*world.scene().pill), (false, "Working"));
+        world.label("Paused").await;
+        assert!(is_hidden(&world), "they have stopped it");
+        world.say("say", json!({"text": "It is Tuesday."})).await;
+        let seen = world.scene();
+        assert_eq!(
+            (seen.is_hidden, seen.bubble.as_deref()),
+            (false, Some("It is Tuesday."))
+        );
+        updating::pass(&world, 20).await;
+        assert!(is_hidden(&world), "they have read it");
+        world.change(|settings| settings.companion = true).await;
+        assert!(!is_hidden(&world), "it is back");
+    }
 }
 
 #[tokio::test(flavor = "local")]
