@@ -68,6 +68,29 @@ async fn when_nothing_was_done_there_is_nothing_to_report() {
     assert_eq!((reports(&world), says(&world).as_deref()), (vec![], Some(NOTHING)));
 }
 
+#[tokio::test(flavor = "local")]
+async fn what_they_have_deleted_is_in_no_report() {
+    let world = World::ready().await;
+    world.see().await;
+    world.line("type \"see you at eight\"").await;
+    let record = |on: bool| Wish::Change(Box::new(move |settings| settings.record = on));
+    for deletes in [Wish::Forget, record(false)] {
+        world.wish(record(true)).await;
+        fails(&world).await;
+        world.wish(deletes).await;
+        assert!(world.line("report").await);
+        assert_eq!((reports(&world), says(&world).as_deref()), (vec![], Some(NOTHING)));
+    }
+    // The next failure may still say what it had written before.
+    let error = json!({"code": "failed", "message": "I could not send see you at eight.", "tried": []});
+    world.say("error", error).await;
+    assert!(world.line("report").await);
+    let [(title, _)] = &reports(&world)[..] else {
+        panic!("one page")
+    };
+    assert_eq!(title, "I could not send 16 hidden letters.");
+}
+
 /// Their words were written down wrong, or were none at all.
 #[tokio::test(flavor = "local")]
 async fn the_card_is_in_a_language_of_their_mac() {

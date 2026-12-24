@@ -113,10 +113,11 @@ impl App {
         self.tongue.hears(&said.join(" "));
     }
 
-    /// Those too that are on their way from the record.
+    /// Those too that are on their way from the record, and what failed.
     fn forget_orders(&mut self) {
         self.errands.cancel(&Errand::Orders);
         self.orders = Orders::default();
+        self.evidence.forget();
     }
 
     /// Also when no session is there that could do it.

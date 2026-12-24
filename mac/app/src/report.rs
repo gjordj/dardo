@@ -65,6 +65,12 @@ impl Evidence {
         self.failure = Some((self.hide(what), tried.iter().map(|step| self.hide(step)).collect()));
     }
 
+    /// They have deleted it. What was written until then is still hidden, should
+    /// the next failure repeat it.
+    pub fn forget(&mut self) {
+        self.failure = None;
+    }
+
     /// Something they asked for is over. What failed before that is not what they
     /// mean by "this" any more.
     pub fn ends(&mut self, order: &Order) {
