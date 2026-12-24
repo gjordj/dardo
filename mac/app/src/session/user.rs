@@ -108,7 +108,10 @@ impl Session {
     fn works_in(&self, mode: Mode) {
         self.wanted.set(mode);
         if mode == Mode::Background && self.goes_on() {
-            self.devices.hands.stay();
+            let desk = &self.devices.desk;
+            self.devices
+                .hands
+                .stay(desk.front().and_then(|app| desk.process(app.pid)));
         }
         if mode == Mode::Background || !self.is_behind() {
             self.moves();

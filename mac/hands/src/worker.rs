@@ -82,13 +82,14 @@ impl Hands {
     }
 
     /// The lines from now on go on behind the user's windows in the app that is in
-    /// front now, unless they say where.
-    pub fn stay(&self) {
-        self.next_keys(Runner::stay);
+    /// `front` now, unless they say where.
+    pub fn stay(&self, front: Option<Process>) {
+        let now = Instant::now();
+        self.next_keys(move |runner| runner.stay(front, now));
     }
 
     /// Another app gets them.
-    fn next_keys(&self, go: fn(&mut Runner)) {
+    fn next_keys(&self, go: impl FnOnce(&mut Runner) + Send + 'static) {
         let work = self.work.clone();
         self.give(move |runner| {
             go(runner);
@@ -212,10 +213,11 @@ mod tests {
     use dardo_lines::Button;
     use dardo_protocol::Mode;
     use dardo_system::testing::FakeDesk;
-    use dardo_system::{OwnWindows, Point, Rect};
+    use dardo_system::{Desk as _, OwnWindows, Point, Rect};
 
     use super::*;
     use crate::order::Action;
+    use crate::places::Place;
     use crate::plan::{Input, To};
     use crate::testing::{FakePoster, FakeWorkspace};
 
@@ -237,6 +239,12 @@ mod tests {
             )
         };
         (Hands::start(make).unwrap(), sent)
+    }
+
+    fn hands_on(desk: &Arc<FakeDesk>, workspace: &FakeWorkspace) -> Hands {
+        let (desk, workspace) = (desk.clone(), Box::new(workspace.clone()));
+        let make = move || Runner::new(desk, OwnWindows::default(), Box::new(FakePoster::default()), workspace);
+        Hands::start(make).unwrap()
     }
 
     fn drag() -> Order {
@@ -339,23 +347,43 @@ mod tests {
         desk.open_app(500, "Notes", "org.example.notes");
         desk.open_app(600, "Chat", "org.example.chat");
         desk.open_app(ours, "Dardo", "org.example.dardo");
-        let its = desk.clone();
-        let make = move || {
-            Runner::new(
-                its,
-                OwnWindows::default(),
-                Box::new(FakePoster::default()),
-                Box::new(FakeWorkspace::default()),
-            )
-        };
-        let hands = Hands::start(make).unwrap();
+        let hands = hands_on(&desk, &FakeWorkspace::default());
         for (front, stays_in) in [(500, Some(500)), (ours, None)] {
-            desk.bring_forward(front);
-            hands.stay();
-            hands.finds(String::new(), DRIVE).await;
+            hands.stay(desk.process(front));
+            // They are there before the hands get to it.
             desk.bring_forward(600);
+            hands.finds(String::new(), DRIVE).await;
             assert_eq!(hands.work().app().map(|app| app.pid), stays_in);
         }
+    }
+
+    #[tokio::test]
+    async fn a_line_that_opens_an_app_meanwhile_goes_on_there() {
+        let desk = Arc::new(FakeDesk::new());
+        desk.open_app(500, "Notes", "org.example.notes");
+        desk.open_app(600, "Chat", "org.example.chat");
+        let workspace = FakeWorkspace::default();
+        workspace.knows("chat", Place::App("/Applications/Chat.app".into()));
+        workspace.opens_in(600, "Chat");
+        let (begins, has_begun) = oneshot::channel();
+        let (goes_on, may_go_on) = channel::<()>();
+        let (its, mut begins) = (desk.clone(), Some(begins));
+        workspace.then(move || {
+            let _ = begins.take().map(|begins| begins.send(()));
+            let _ = may_go_on.recv();
+            its.bring_forward(600);
+        });
+        let hands = hands_on(&desk, &workspace);
+        desk.bring_forward(500);
+        let meanwhile = async {
+            has_begun.await.unwrap();
+            hands.stay(desk.process(500));
+            drop(goes_on);
+        };
+        let (opened, ()) = tokio::join!(hands.run(Order::Open("chat".into()), DRIVE), meanwhile);
+        opened.unwrap();
+        hands.finds(String::new(), DRIVE).await;
+        assert_eq!(hands.work().app().map(|app| app.pid), Some(600));
     }
 
     #[tokio::test]

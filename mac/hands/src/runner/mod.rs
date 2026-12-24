@@ -67,6 +67,8 @@ pub struct Runner {
     selection: Option<Selection>,
     /// When a line last moved a page.
     scrolled: Option<Instant>,
+    /// When one last brought an app to the front.
+    brought: Option<Instant>,
     echo: Echo,
     /// What a line sent last to a program in a terminal.
     sent: Option<Sent>,
@@ -88,6 +90,7 @@ impl Runner {
             field: None,
             selection: None,
             scrolled: None,
+            brought: None,
             echo: Echo::default(),
             sent: None,
             came_up: CameUp::default(),
@@ -127,6 +130,9 @@ impl Runner {
             self.scrolled = Some(Instant::now());
         }
         let done = done?;
+        if done.opened.is_some() {
+            self.brought = Some(Instant::now());
+        }
         match (menu, closing, moving, copying) {
             (Some(menu), ..) if self.has_closed(&menu, ticket) => Ok(Done {
                 at: Instant::now(),
@@ -158,10 +164,13 @@ impl Runner {
         self.field = None;
     }
 
-    /// What comes now goes on in the app in front, also once another one is there.
-    /// Nobody works in Dardo itself.
-    pub fn stay(&mut self) {
-        self.app = self.front().filter(|app| app.pid != process::id() as i32);
+    /// What comes now goes on in the app that was in `front` when they `asked` for
+    /// that, also once another one is there. Only a line that went on meanwhile may
+    /// have brought another. Nobody works in Dardo itself.
+    pub fn stay(&mut self, front: Option<Process>, asked: Instant) {
+        let is_another = self.brought.is_some_and(|brought| brought > asked);
+        let app = if is_another { self.front() } else { front };
+        self.app = app.filter(|app| app.pid != process::id() as i32);
     }
 
     /// Everything goes up where it went down. The names of what did.
