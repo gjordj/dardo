@@ -11,7 +11,7 @@ use crate::settings::Settings;
 
 /// Also when nobody gets anything else.
 const UPDATES: &str =
-    " Every two minutes Dardo asks GitHub for a newer version, and takes only one that its author signed.";
+    " About once an hour Dardo asks GitHub for a newer version, and takes only one that its author signed.";
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Sharing {
@@ -235,7 +235,7 @@ mod tests {
         };
         assert_eq!(
             updates.sentence(&agreed),
-            "Your screen and your voice stay on this Mac. Every two minutes Dardo asks GitHub for a newer version, \
+            "Your screen and your voice stay on this Mac. About once an hour Dardo asks GitHub for a newer version, \
              and takes only one that its author signed."
         );
         let sharing = Sharing::of(&claude(), false);

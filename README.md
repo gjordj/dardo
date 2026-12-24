@@ -235,7 +235,7 @@ how you are signed in. Check that the terms of your plan allow it.
   page of GitHub that everybody can read once you send it. It says what was tried
   and what came of it, the app, its version and that of your macOS. What you asked
   for and what was typed is not in it, and names and addresses are left out.
-- The app keeps itself up to date. Every two minutes, and when you open its
+- The app keeps itself up to date. About once an hour, and when you open its
   settings, it asks GitHub for its latest release, with nothing about you or your
   Mac in the question, and takes it only with the signature of the one you have.
   `updates = false` in `~/.config/dardo/config.toml` turns that off.
