@@ -72,10 +72,11 @@ pub(crate) fn asks<'a>(cmd: &'a Command, targets: &'a [Arc<Element>], plain: boo
 /// A target one of whose names is a risky word (button "Delete selected", an
 /// icon button with help "Move to Trash"), or a button in a dialog whose text
 /// is risky (OK under "Delete Report 12?") unless it backs out (Cancel). In a
-/// request that `pays` any button that agrees may be the last one: "Confirm".
+/// request that `pays` any button that agrees may be the last one: "Confirm". The one
+/// that every shop asks first, about its cookies, is not.
 fn risky_target(element: &Arc<Element>, pays: bool) -> Option<Asks<'_>> {
     let mut by_name: Effects = element.names().into_iter().flat_map(effects).collect();
-    if pays && element.names().into_iter().any(agrees) {
+    if pays && element.names().into_iter().any(agrees) && !is_about_cookies(element) {
         by_name.insert(Effect::Pays);
     }
     let agrees = !element.dialog.is_empty() && !backs_out(element.name());
@@ -90,6 +91,12 @@ fn risky_target(element: &Arc<Element>, pays: bool) -> Option<Asks<'_>> {
     }
     let does = &by_name | &by_dialog;
     (!does.is_empty()).then_some(Asks { why, does, on: element })
+}
+
+fn is_about_cookies(element: &Element) -> bool {
+    let around = [&*element.dialog, &*element.ancestor];
+    let mut names = element.names().into_iter().chain(around);
+    names.any(|name| name.to_lowercase().contains("cookie"))
 }
 
 #[cfg(test)]
@@ -217,6 +224,32 @@ mod tests {
             };
             assert_eq!(does_there(false), [does].into(), "{field}");
             assert_eq!(does_there(true), [Sends].into(), "{field}: it may be the money");
+        }
+    }
+
+    /// Whoever wants a coffee is not asked for "yes, pay" to a page's cookies.
+    #[test]
+    fn a_button_that_agrees_may_pay_and_not_the_one_for_the_cookies() {
+        let about = |name: &str, dialog: &str| in_dialog(name, dialog);
+        for (on, pays) in [
+            (button("Confirm"), true),
+            (button("Aceptar"), true),
+            (about("OK", "Your order"), true),
+            (button("Accept all cookies"), false),
+            (about("Aceptar", "Usamos cookies para que la tienda funcione"), false),
+            (
+                Element {
+                    ancestor: "Cookie banner".into(),
+                    ..button("Accept")
+                },
+                false,
+            ),
+            // Its own name says that it pays.
+            (about("Rechazar y pagar 2 €", "Usamos cookies"), true),
+        ] {
+            let found = asks(&line_on("press #1", &on), &[], true, true).map(|asks| asks.does);
+            let expected = pays.then(|| Effects::from([Effect::Pays]));
+            assert_eq!(found, expected, "{on:?}");
         }
     }
 

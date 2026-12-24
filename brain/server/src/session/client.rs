@@ -53,6 +53,10 @@ pub struct Client {
     confirms: Waiting<Reply>,
     /// The line that waits for the user goes by itself.
     announced: Cell<bool>,
+    /// Money goes out by it.
+    pays: Cell<bool>,
+    /// The same question in other words, for who says yes to money and no more. Once.
+    again: RefCell<Option<ConfirmRequest>>,
     /// For their ears: whether one waited when they began to talk.
     asked: Arc<AtomicBool>,
     /// To a program in a terminal.
@@ -74,6 +78,8 @@ impl Client {
             results: Waiting::default(),
             confirms: Waiting::default(),
             announced: Cell::default(),
+            pays: Cell::default(),
+            again: RefCell::default(),
             asked,
             sent: Sent::default(),
             found: Waiting::default(),
@@ -121,8 +127,8 @@ impl Client {
     /// A line that waits for the user, until they have answered.
     pub fn question(&self) -> Option<Question> {
         let name = self.confirms.open()?;
-        let by_itself = self.announced.get();
-        Some(Question { name, by_itself })
+        let (by_itself, pays) = (self.announced.get(), self.pays.get());
+        Some(Question { name, by_itself, pays })
     }
 
     /// The user begins to talk. What they say can be the answer to a line that
@@ -143,8 +149,21 @@ impl Client {
                 self.confirms.answer(&question.name, reply);
                 true
             }
-            // They clicked on it, too, or only say thanks.
-            None => seen.is_some() && stops_nothing(words),
+            // They clicked on it, too, only say thanks, or say too little for money.
+            None => {
+                let is_too_little = seen.is_some_and(|question| question.says_too_little(words));
+                if is_too_little && self.question().as_ref() == seen {
+                    self.asks_again();
+                }
+                seen.is_some() && stops_nothing(words)
+            }
+        }
+    }
+
+    /// Money still waits, and they hear once what to say.
+    fn asks_again(&self) {
+        if let Some(request) = self.again.take() {
+            self.wire.tell(ev::CONFIRM_REQUEST, &request);
         }
     }
 
@@ -186,9 +205,16 @@ impl Client {
     /// `by_itself`: the app says yes for them, unless they say something while it
     /// counts down.
     pub async fn confirm(&self, line: Option<LineId>, summary: String, by_itself: bool) -> Reply {
+        self.asks(line, summary, by_itself, None).await
+    }
+
+    /// The same. `pays`: money goes out by it, and this is what they are asked once they
+    /// said yes and not that it pays.
+    pub async fn asks(&self, line: Option<LineId>, summary: String, by_itself: bool, pays: Option<String>) -> Reply {
         let id = self.next_question("ask");
         let answer = self.confirms.listen(&id);
         self.announced.set(by_itself);
+        self.pays.set(pays.is_some());
         self.wire.show(Label::Asking);
         let request = ConfirmRequest {
             confirm_id: id,
@@ -196,10 +222,17 @@ impl Client {
             summary,
             countdown_s: CONFIRMS_WITHIN.as_secs_f64(),
             by_itself: by_itself.then_some(true),
-            pays: None,
+            pays: pays.is_some().then_some(true),
         };
         self.wire.tell(ev::CONFIRM_REQUEST, &request);
-        let reply = answer.within(ANSWERS_WITHIN).await;
+        let again = pays
+            .filter(|_| !by_itself)
+            .map(|summary| ConfirmRequest { summary, ..request });
+        // The app counts from the beginning when it asks again.
+        let more = again.as_ref().map_or(Duration::ZERO, |_| CONFIRMS_WITHIN);
+        self.again.replace(again);
+        let reply = answer.within(ANSWERS_WITHIN + more).await;
+        self.again.take();
         self.wire.show(Label::Working);
         reply.unwrap_or(Reply::Nothing)
     }
@@ -430,6 +463,57 @@ mod tests {
             })
             .await;
             assert_eq!(answer, other.unwrap_or(Reply::Nothing));
+        }
+    }
+
+    /// "Yes" pays nothing. They hear once what to say, and it goes on waiting.
+    #[tokio::test(start_paused = true)]
+    async fn money_waits_for_a_yes_that_says_so() {
+        let (client, mut app) = client();
+        let pay = |by_itself| {
+            let (first, again) = ("Pay $5? Say “yes, pay”", "To pay, say “yes, pay”. Pay $5?");
+            client.asks(Some(7), first.into(), by_itself, Some(again.into()))
+        };
+        let (answer, ()) = join(pay(false), async {
+            let first = event_of(&mut app, "confirm.request");
+            assert_eq!((&first["pays"], first.get("by_itself")), (&json!(true), None));
+            let question = client.question();
+            let seen = question.as_ref();
+            assert!(!client.hears("yes", None), "they began before it was there");
+            assert!(app.try_recv().is_err());
+            assert!(client.hears("yes", seen));
+            let again = event_of(&mut app, "confirm.request");
+            assert_eq!(again["summary"], "To pay, say “yes, pay”. Pay $5?");
+            assert_eq!(
+                (&again["confirm_id"], &again["pays"]),
+                (&first["confirm_id"], &json!(true))
+            );
+            for words in ["ok", "yes", "send it", "thanks"] {
+                assert!(client.hears(words, seen), "{words}");
+                assert!(app.try_recv().is_err(), "{words}: once is enough");
+                assert_eq!(client.question(), question, "{words}: it still waits");
+            }
+            assert!(client.hears("yes, pay", seen));
+        })
+        .await;
+        assert_eq!(answer, Reply::Yes);
+        // It goes by itself: a yes does not stop it, and nothing is asked again.
+        let (answer, ()) = join(pay(true), async {
+            let told = event_of(&mut app, "confirm.request");
+            assert_eq!((&told["pays"], &told["by_itself"]), (&json!(true), &json!(true)));
+            let question = client.question();
+            assert!(client.hears("ok", question.as_ref()));
+            assert!(app.try_recv().is_err());
+            assert_eq!(client.question(), question);
+            assert!(client.hears("cancel", question.as_ref()));
+        })
+        .await;
+        assert_eq!(answer, Reply::No);
+        // Each question has its time, also the second one.
+        for (by_itself, waits) in [(false, ANSWERS_WITHIN + CONFIRMS_WITHIN), (true, ANSWERS_WITHIN)] {
+            let start = Instant::now();
+            assert_eq!(pay(by_itself).await, Reply::Nothing);
+            assert_eq!(start.elapsed(), waits);
         }
     }
 

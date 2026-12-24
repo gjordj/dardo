@@ -7,7 +7,7 @@ use std::pin::pin;
 use std::rc::Rc;
 use std::time::Duration;
 
-use dardo_gate::stops_nothing;
+use dardo_gate::{Reply, stops_nothing};
 use dardo_kernel::job::unless;
 use dardo_kernel::online::Online;
 use dardo_kernel::phrases::Phrases;
@@ -551,7 +551,12 @@ impl Talk {
                 Event::Heard(Heard::Paused(said)) => {
                     let was_noise = take(&mut holds) && said.as_ref().is_ok_and(|words| is_noise(words));
                     // A no is for the model, too: it may be about the rest of it.
-                    user.answers(said, stops_nothing) || was_noise
+                    let line = user.asked.clone();
+                    let lets_it_go = |words: &str| {
+                        let reply = line.as_ref().and_then(|line| line.reply(words, Some(line)));
+                        stops_nothing(words) || reply == Some(Reply::Yes)
+                    };
+                    user.answers(said, lets_it_go) || was_noise
                 }
                 Event::Stop | Event::Note(_) | Event::AppAsks(_) => false,
             };

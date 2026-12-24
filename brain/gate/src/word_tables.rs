@@ -646,7 +646,8 @@ pub(crate) const YES: &[&str] = &[
     "yes|yeah|yep|yup|sure(?: thing)?|ok|okay|go ahead|go for it|(?:let's )?do (?:it|that)|please do|right|correct",
     "exactly|absolutely|definitely|certainly|of course|(?:sounds|looks) good(?: to me)?|that's (?:right|correct)",
     "all right|alright|(?:i )?confirm(?:ed)?|accept",
-    "si|sip|vale|okey|venga|venga va|dale|adelante|hazlo|claro|por supuesto|desde luego|perfecto|correcto|exacto",
+    "si|sip|vale|okey|venga|venga va|dale|adelante|hazlo|claro(?: que si)?|por supuesto|desde luego|perfecto",
+    "correcto|exacto",
     "exactamente|efectivamente|asi es|eso es|eso mismo|de acuerdo|esta bien",
     "me parece bien|confirm(?:o|a|ado|alo)|acept(?:o|a|alo)|pulsalo|dale a enviar",
 ];
@@ -675,6 +676,25 @@ pub(crate) const FILLERS: &str = "now|right now|then|it|them|(?:this|that)(?: on
      dardo|message|e-?mail|mail|reply|mensaje|correo|respuesta";
 /// The same, before the rest of it. "Sí, y" is not all of it yet.
 pub(crate) const BEFORE_AN_ANSWER: &str = "and|just|actually|the|y|que|pues|entonces|el|la";
+
+/// A yes to money says that it is to be paid or bought, whatever yes comes with it: "sí,
+/// paga", "go ahead and buy it". A "sí" alone is none: it can be for somebody else in the
+/// room. Nor is one that names who or what: "paga Ana" is said to Ana, and "paga la otra" is
+/// about another payment. "Sipaga" is how "sí, paga" may be heard. A line for each language.
+pub(crate) const PAYS: &[&str] = &[
+    "pay|buy|(?:pay(?: for)?|buy|purchase|order|transfer) (?:it|them|(?:this|that)(?: one)?)|pay (?:him|her)|\
+     (?:make|confirm) the (?:payment|purchase|transfer)|(?:place|confirm) the order|(?:send|transfer) the money|\
+     go ahead with the (?:payment|purchase|order)",
+    "(?:puedes )?(?:si)?(?:pag(?:a|ar)(?:les?)?|compr(?:a|ar))(?: est?[aeo]s?)?|\
+     (?:puedes )?(?:si)?(?:pag(?:a|ar|ue)|compr(?:a|ar|e)) ?(?:me|te|se|nos)?l[oa]s?|\
+     (?:haz|realiza|confirma|adelante con) (?:el pago|la compra|el pedido|la transferencia|el bizum)|\
+     (?:envia|manda|transfiere)(?:le)? el dinero|transfierel[oa]",
+];
+/// Words that change nothing of it.
+pub(crate) const WITH_PAYS: &str = "now|right now|then|i do|you (?:can|may)|ya|ahora|ahora mismo|eso(?: mismo)?|dardo";
+/// The same, before the rest of it. "La compra" is no order to buy, and "¿qué paga?" is a
+/// question.
+pub(crate) const BEFORE_PAYS: &str = "and|just|actually|y|pues|entonces";
 
 /// They want to be asked, told or shown it before it is done.
 pub(crate) const ASKS_FIRST: &[&str] = &[

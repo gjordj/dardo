@@ -7,7 +7,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use dardo_gate::{Action, Ask, AskedFor, Asks, Confirm, Gate, Keyboard, Landing, Reply, Settings, Verdict};
+use dardo_gate::{Action, Ask, AskedFor, Asks, Confirm, Gate, Keyboard, Landing, May, Reply, Settings, Verdict};
 use dardo_kernel::config::RiskCheck;
 use dardo_kernel::testing::ScriptedDecider;
 use dardo_kernel::{Decider, Platform};
@@ -31,6 +31,8 @@ struct User {
     app: Option<&'static str>,
     /// The verdicts reported and the questions asked, in order.
     heard: RefCell<Vec<String>>,
+    /// Of the last question: what they are told when they say only yes to money.
+    again: RefCell<Option<String>>,
 }
 
 impl Confirm for User {
@@ -50,6 +52,7 @@ impl Confirm for User {
     fn ask(&self, ask: Ask) -> LocalBoxFuture<'_, Reply> {
         let how = if ask.by_itself { "announced" } else { "asked" };
         self.heard.borrow_mut().push(format!("{how}: {}", ask.summary));
+        self.again.replace(ask.pays);
         Box::pin(async { self.says.take().unwrap_or(self.yes.get().into()) })
     }
 
@@ -75,6 +78,7 @@ fn desk() -> Desk {
             platform: Platform::Macos,
             live: true,
             asks: Asks::First,
+            may: May::default(),
             risk_check: RiskCheck::Mutating,
             fast_path: true,
             threshold: 0.6,
@@ -1203,21 +1207,208 @@ async fn it_is_told_what_they_said_instead_and_that_nobody_answered() {
     }
 }
 
-/// The one question that is left when they said nothing about it.
+/// The three ways to hear of what it does.
+const WAYS: [Asks; 3] = [Asks::First, Asks::Announces, Asks::Never];
+
+/// "Compra el café": without the switch it waits for a yes that says so, and with it they
+/// have a moment to stop it, whatever they chose for the rest. What they never spoke of
+/// waits in any case.
 #[tokio::test]
-async fn money_that_they_never_spoke_of_waits_for_a_yes() {
-    let pay = button("Pay $41.20");
-    for (asks, words, heard) in [
-        (Asks::Announces, "abre el informe", "asked: ¿Pago $41.20?"),
-        (Asks::Announces, "paga la factura", "announced: Pago $41.20"),
-        (Asks::First, "paga la factura", "asked: ¿Pago $41.20?"),
-        (Asks::First, "pay the bill", "asked: Pay $41.20?"),
+async fn money_waits_for_a_yes_unless_they_let_it_pay_what_they_ask_for() {
+    let pay = button("Pagar 41,20 €");
+    let (waits, goes) = ("asked: ¿Pago 41,20 €? Di «sí, paga»", "announced: Pago 41,20 €");
+    for asks in WAYS {
+        for (pays, words, heard) in [
+            (false, "compra el café", waits),
+            (false, "paga la factura de la luz", waits),
+            (false, "abre el informe", waits),
+            (true, "compra el café", goes),
+            (true, "paga la factura de la luz", goes),
+            (true, "abre el informe", waits),
+            (true, "ordena los correos de la compra", waits),
+            (true, "compra el café, pero pregúntame antes", waits),
+            (true, "llena la cesta, pero no compres nada", waits),
+            (true, "compra el café\nespera", waits),
+            (false, "buy the coffee", "asked: Pay 41,20 €? Say “yes, pay”"),
+            (true, "buy the coffee", "announced: Pay 41,20 €"),
+        ] {
+            let mut desk = desk();
+            desk.settings.asks = asks;
+            desk.settings.may.pays = pays;
+            let gate = desk.gate_for(words);
+            let verdict = judged(&gate, words, "click 5 5", Some(&pay)).await;
+            assert_eq!(desk.heard()[1..], [heard], "{words}, {asks:?}, may pay: {pays}");
+            assert_eq!(verdict.action, Action::Deny, "nobody said yes");
+        }
+    }
+}
+
+/// They say "sí", and hear once more what to say.
+#[tokio::test]
+async fn a_question_about_money_says_what_to_say_the_second_time_too() {
+    let to_ana = Arc::new(Element {
+        dialog: "¿Enviar 20 € a Ana?".into(),
+        ..element("AXButton", "Confirmar")
+    });
+    for (asked_for, on, first, again) in [
+        (
+            AskedFor::in_words("abre el informe"),
+            button("Pay now"),
+            "asked: ¿Hago el pago? Di «sí, paga»",
+            Some("Para pagar, di «sí, paga». ¿Hago el pago?"),
+        ),
+        (
+            AskedFor::in_words("envíale veinte euros a Ana"),
+            to_ana,
+            "asked: ¿Pago 20 € a «Ana»? Di «sí, paga»",
+            Some("Para pagar, di «sí, paga». ¿Pago 20 € a «Ana»?"),
+        ),
+        (
+            AskedFor::by_a_program("Claude Code").in_the_tongue_of("buy the coffee"),
+            button("Buy"),
+            "asked: Claude Code: Buy it? Say “yes, pay”",
+            Some("Claude Code: To pay, say “yes, pay”. Buy it?"),
+        ),
+        // It costs nothing, and a "sí" will do.
+        (
+            AskedFor::in_words("abre el informe"),
+            button("Eliminar"),
+            "asked: ¿Lo borro?",
+            None,
+        ),
     ] {
+        let desk = desk();
+        desk.user.asked_for.replace(asked_for);
+        judged(&desk.gate_alone(), "", "click 5 5", Some(&on)).await;
+        assert_eq!(desk.heard()[1..], [first]);
+        assert_eq!(desk.user.again.take().as_deref(), again, "{first}");
+    }
+}
+
+/// What costs nothing in a request that pays goes as ever: to look for the coffee, to
+/// tell Ana about it.
+#[tokio::test]
+async fn not_all_of_a_request_that_pays_costs_money() {
+    let search = Arc::new(element("AXTextField", "Buscar en la tienda"));
+    let message = Arc::new(element("AXTextArea", "Mensaje a Ana"));
+    let code = Arc::new(element("AXTextField", "Código de seguridad"));
+    let (cookies, confirm) = (button("Aceptar todas las cookies"), button("Confirmar"));
+    for (words, line, on, becomes_of) in [
+        ("compra el café", "press return", &search, "told"),
+        ("compra el café", "click 5 5", &cookies, "runs"),
+        (
+            "compra el café y dile a Ana que ya está",
+            "press return",
+            &message,
+            "told",
+        ),
+        // These may be the last word on it.
+        ("compra el café", "click 5 5", &confirm, "asked"),
+        ("compra el café", "press return", &code, "asked"),
+        (
+            "compra el café y dile a Ana que ya está",
+            "press return",
+            &code,
+            "asked",
+        ),
+        ("envíale veinte euros a Ana", "press return", &message, "asked"),
+    ] {
+        let became = becomes(&quiet_desk(), AskedFor::in_words(words), &[(line, Some(on))]).await;
+        assert_eq!(became, [becomes_of], "{words}: {line} on {on:?}");
+    }
+}
+
+/// Off means that it always asks before it sends, also what they asked it to send. To run
+/// a command and to look for something sends nothing to anybody.
+#[tokio::test]
+async fn what_sends_waits_for_a_yes_when_it_may_not_send() {
+    let message = Arc::new(element("AXTextArea", "Message"));
+    let (send, delete) = (button("Send"), button("Delete"));
+    let (terminal, search) = (
+        Arc::new(element("AXTextArea", "Terminal 1, zsh")),
+        Arc::new(element("AXTextField", "Search")),
+    );
+    let tell_ana = || AskedFor::in_words("mándale un mensaje a Ana: llego tarde, y borra la nota");
+    let run = || AskedFor::in_words("ejecuta los tests");
+    let unasked = |asks: Asks| match asks {
+        Asks::First => "asked",
+        Asks::Announces => "told",
+        Asks::Never => "runs",
+    };
+    for asks in WAYS {
+        for (sends, asked_for, line, on, becomes_of) in [
+            (true, tell_ana(), "press return", &message, "runs"),
+            (true, tell_ana(), "click 5 5", &send, "runs"),
+            (false, tell_ana(), "press return", &message, "asked"),
+            (false, tell_ana(), "click 5 5", &send, "asked"),
+            (false, AskedFor::this_message(), "press return", &message, "asked"),
+            (false, AskedFor::in_words("envíalo\nsí"), "click 5 5", &send, "asked"),
+            // Of all the rest nothing changes.
+            (false, tell_ana(), "type \"llego tarde\"", &message, "runs"),
+            (false, tell_ana(), "click 5 5", &delete, "runs"),
+            (false, run(), "press return", &terminal, "runs"),
+            (false, tell_ana(), "press return", &search, "runs"),
+            // Nobody asked for these.
+            (true, run(), "click 5 5", &send, unasked(asks)),
+            (false, run(), "click 5 5", &send, "asked"),
+            (false, run(), "click 5 5", &delete, unasked(asks)),
+        ] {
+            let mut desk = desk();
+            desk.settings.asks = asks;
+            desk.settings.may.sends = sends;
+            let became = becomes(&desk, asked_for.clone(), &[(line, Some(on))]).await;
+            assert_eq!(
+                became,
+                [becomes_of],
+                "{line} on {on:?}, {asks:?}, may send: {sends}, {asked_for:?}"
+            );
+        }
+    }
+}
+
+/// They gave it in this request, or they are asked: whatever they chose, a password that
+/// they never spoke of is typed by nobody.
+#[tokio::test]
+async fn a_password_is_typed_when_they_gave_it_or_say_yes() {
+    let field = Arc::new(element("AXSecureTextField", "Password"));
+    for asks in WAYS {
+        for (signs_in, words, typed, becomes_of) in [
+            // They asked it to sign in.
+            (false, "inicia sesión con tren-azul-7", "tren-azul-7", "runs"),
+            (true, "inicia sesión con tren-azul-7", "tren-azul-7", "runs"),
+            (false, "pon tren-azul-7 ahí abajo", "tren-azul-7", "asked"),
+            (true, "pon tren-azul-7 ahí abajo", "tren-azul-7", "runs"),
+            (true, "pon Tren-Azul-7 ahí abajo", "Tren-Azul-7\\n", "runs"),
+            // It is not the one that they gave.
+            (true, "pon tren-azul-7 ahí abajo", "tren-azul-8", "asked"),
+            (true, "abre el informe", "tren-azul-7", "asked"),
+            (false, "abre el informe", "tren-azul-7", "asked"),
+            (
+                true,
+                "pon tren-azul-7 ahí abajo, pero pregúntame antes",
+                "tren-azul-7",
+                "asked",
+            ),
+        ] {
+            let mut desk = desk();
+            desk.settings.asks = asks;
+            desk.settings.may.signs_in = signs_in;
+            let line = format!("type \"{typed}\"");
+            let became = becomes(&desk, AskedFor::in_words(words), &[(&*line, Some(&field))]).await;
+            assert_eq!(
+                became,
+                [becomes_of],
+                "{words}: {typed}, {asks:?}, may sign in: {signs_in}"
+            );
+        }
+        // Said to somebody else in the room.
         let mut desk = desk();
         desk.settings.asks = asks;
-        let gate = desk.gate_for(words);
-        judged(&gate, words, "click 5 5", Some(&pay)).await;
-        assert_eq!(desk.heard()[1], heard, "{words}");
+        desk.settings.may.signs_in = true;
+        let mut asked_for = AskedFor::in_words("abre el informe");
+        asked_for.overhears("apunta, es tren-azul-7");
+        let became = becomes(&desk, asked_for, &[("type \"tren-azul-7\"", Some(&field))]).await;
+        assert_eq!(became, ["asked"], "{asks:?}");
     }
 }
 
@@ -1227,7 +1418,7 @@ async fn money_that_they_never_spoke_of_waits_for_a_yes() {
 async fn what_another_program_wants_waits_for_a_yes_and_says_who_wants_it() {
     let lines = [
         ("click 5 5", Some(button("Send")), "Send it?"),
-        ("click 5 5", Some(button("Pay $41.20")), "Pay $41.20?"),
+        ("click 5 5", Some(button("Pay $41.20")), "Pay $41.20? Say “yes, pay”"),
         ("click 5 5", Some(button("Delete")), "Delete it?"),
         ("press cmd+w", None, "Close the window?"),
         ("press cmd+q", None, "Quit this app?"),
@@ -1237,6 +1428,12 @@ async fn what_another_program_wants_waits_for_a_yes_and_says_who_wants_it() {
             for says_yes in [true, false] {
                 let mut desk = desk();
                 desk.settings.asks = asks;
+                // What the user lets it do is for their own words.
+                desk.settings.may = May {
+                    sends: true,
+                    pays: true,
+                    signs_in: true,
+                };
                 desk.user.yes.set(says_yes);
                 let request = AskedFor::by_a_program("Claude Code").in_the_tongue_of("send it and close the window");
                 desk.user.asked_for.replace(request);

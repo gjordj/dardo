@@ -7,7 +7,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use dardo_gate::{Ask, AskedFor, Asks, Confirm, Gate, Reply, Verdict};
+use dardo_gate::{Ask, AskedFor, Asks, Confirm, Gate, May, Reply, Verdict};
 use dardo_kernel::config::RiskCheck;
 use dardo_kernel::model::Space;
 use dardo_kernel::online::Online;
@@ -276,6 +276,7 @@ impl World {
             platform: self.settings.platform,
             live: !self.settings.dry_run(),
             asks: self.asks,
+            may: May::default(),
             risk_check: RiskCheck::Mutating,
             fast_path: true,
             threshold: 0.6,

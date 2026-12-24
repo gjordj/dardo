@@ -15,10 +15,11 @@ use futures_util::future::LocalBoxFuture;
 use crate::asked_for::AskedFor;
 use crate::draft::may_send;
 use crate::effect::{Effect, Effects};
-use crate::fields::is_terminal;
+use crate::fields::{is_password, is_search, is_terminal};
 use crate::harmless::is_harmless;
 use crate::keyboard::Keyboard;
 use crate::keys::{Held, MODIFIER_KEYS, reported_name};
+use crate::phrases::{PAY_AGAIN, PAY_FIRST, Phrase};
 use crate::reply::Reply;
 use crate::rules::Rules;
 use crate::verdict::{Action, Verdict};
@@ -44,27 +45,57 @@ pub struct Landing {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Ask {
     /// In the language they talk in: "Close this tab?", and without the mark
-    /// when it goes `by_itself`.
+    /// when it goes `by_itself`. To money that waits it also says what to say.
     pub summary: String,
     pub reason: String,
     pub held: BTreeSet<Hold>,
     /// The user wants no questions: whoever shows them this says yes for them
     /// once they had the time to stop it.
     pub by_itself: bool,
+    /// Money goes out, and that takes more than a "sí" ([`says_to_pay`]). This is
+    /// what they are told when they say no more than that.
+    ///
+    /// [`says_to_pay`]: crate::says_to_pay
+    pub pays: Option<String>,
 }
 
 /// How the user hears of a line that may do what they did not ask for. The deny
-/// rules always apply, and what they said not to do always waits for a yes.
+/// rules always apply, and what they said not to do always waits for a yes. So does
+/// money, unless they may be told of it ([`May::pays`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Asks {
     /// It waits for a yes.
     First,
-    /// They are told, and it runs a few seconds later unless they say no. Money
-    /// that they never spoke of still waits for a yes.
+    /// They are told, and it runs a few seconds later unless they say no.
     Announces,
     /// It runs. Only quit and close shortcuts ask, what changes Dardo, and
     /// whatever another program wants.
     Never,
+}
+
+/// What it does for the user without asking them, whatever they chose in [`Asks`].
+/// Nothing of it is for another program.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct May {
+    /// It sends what they asked it to send. Without this it always asks before.
+    pub sends: bool,
+    /// It pays what they asked it to pay: they are told, and have a moment to stop it.
+    /// Without this, and for money that they never spoke of, it waits for a yes that says
+    /// so.
+    pub pays: bool,
+    /// It types a password that they gave it in this request. Without this it does so only
+    /// when they asked it to sign in.
+    pub signs_in: bool,
+}
+
+impl Default for May {
+    fn default() -> May {
+        May {
+            sends: true,
+            pays: false,
+            signs_in: false,
+        }
+    }
 }
 
 /// The user's side of the gate.
@@ -98,6 +129,7 @@ pub struct Settings {
     /// False in a dry run: nothing is posted, so nobody is asked.
     pub live: bool,
     pub asks: Asks,
+    pub may: May,
     /// Off counts in a dry run only.
     pub risk_check: RiskCheck,
     pub fast_path: bool,
@@ -315,19 +347,29 @@ impl Gate {
             let why = if cmd.typed().is_some() { TYPE_IT } else { LEAVE_IT };
             return (verdict.unasked(why), false);
         }
-        let does = verdict.does.as_ref();
+        let (does, on) = (verdict.does.as_ref(), verdict.target.as_deref());
         if verdict.action == Action::Confirm {
             if let Some(why) = asked.objects(does) {
                 let reason = format!("{} ({why})", verdict.reason);
                 return (Verdict { reason, ..verdict }, false);
             }
-            let on = verdict.target.as_deref();
+            // Of these they always hear.
+            if asked.costs(does, on) || self.asks_to_send(does, on) {
+                return (verdict, false);
+            }
             let is_asked_for = |does: &Effects| match does.contains(&Effect::Itself) {
                 true => on.is_some_and(|on| asked.changes(on)),
                 false => asked.covers(does, cmd.presses_return()),
             };
             if does.is_some_and(is_asked_for) {
                 return (verdict.let_through(" (asked for)"), true);
+            }
+            if let Some(password) = password(cmd, on) {
+                let is_only_that = does.is_some_and(|does| does.iter().eq([&Effect::SignsIn]));
+                return match self.settings.may.signs_in && is_only_that && asked.gave(password) {
+                    true => (verdict.let_through(" (they gave it)"), true),
+                    false => (verdict, false),
+                };
             }
         }
         // What they chose is about their own words.
@@ -349,6 +391,14 @@ impl Gate {
         let is_command = self.is_command(on) == Some(true);
         let asks = self.settings.asks == Asks::First;
         sends && !is_command && !asks && self.keyboard.keeps_draft(cmd, on, held, asked.text())
+    }
+
+    /// They want to be asked before anything goes out. To run a command or to look for
+    /// something sends nothing to anybody.
+    fn asks_to_send(&self, does: Option<&Effects>, on: Option<&Element>) -> bool {
+        let sends = does.is_some_and(|does| does.contains(&Effect::Sends));
+        let is_theirs_alone = || on.is_some_and(is_search) || self.is_command(on) == Some(true);
+        sends && !self.settings.may.sends && !is_theirs_alone()
     }
 
     /// Whether the line is there to send what is written.
@@ -388,12 +438,17 @@ impl Gate {
     }
 
     fn question(&self, cmd: &Command, verdict: &Verdict) -> Ask {
-        let (does, asked) = (verdict.does.as_ref(), self.user.asked_for());
-        let waits = verdict.needs_yes || asked.waits_for(does);
-        let by_itself = self.settings.asks == Asks::Announces && !waits;
+        let (does, on, asked) = (verdict.does.as_ref(), verdict.target.as_deref(), self.user.asked_for());
+        let costs = asked.costs(does, on);
+        let is_told = match costs {
+            // Whatever they chose for the rest.
+            true => self.settings.may.pays && asked.pays(),
+            false => self.settings.asks == Asks::Announces,
+        };
+        let is_kept = self.asks_to_send(does, on) || password(cmd, on).is_some();
+        let by_itself = is_told && !is_kept && !verdict.needs_yes && !asked.waits_for(does);
         let tongue = asked.tongue();
         let (held, app) = (self.down(&BTreeSet::new()), self.user.app());
-        let on = verdict.target.as_deref();
         let is_command = |line: &String| on.is_some_and(is_terminal) || self.rules.text_rules(line).is_some();
         let runs = self.keyboard.run_by(cmd, &held).filter(is_command);
         let line = question::Line {
@@ -407,17 +462,28 @@ impl Gate {
             tongue,
         };
         let words = line.in_words();
-        let summary = if by_itself { words } else { tongue.ask(&words) };
+        let words = if by_itself { words } else { tongue.ask(&words) };
+        let says = |phrase: Phrase| {
+            let words = tongue.pick(phrase).replace("{}", &words);
+            match asked.program() {
+                Some(name) => format!("{name}: {words}"),
+                None => words,
+            }
+        };
+        let waits_for_money = costs && !by_itself;
         Ask {
-            summary: match asked.program() {
-                Some(name) => format!("{name}: {summary}"),
-                None => summary,
-            },
+            summary: says(if waits_for_money { PAY_FIRST } else { ["{}"; 2] }),
             reason: verdict.reason.clone(),
             held: self.keyboard.held(),
             by_itself,
+            pays: costs.then(|| says(PAY_AGAIN)),
         }
     }
+}
+
+/// What the line types where a password goes.
+fn password<'a>(cmd: &'a Command, on: Option<&Element>) -> Option<&'a str> {
+    cmd.typed().filter(|_| on.is_some_and(is_password))
 }
 
 /// A threshold that is not a number is no reason to let anything through.
