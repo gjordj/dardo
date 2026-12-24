@@ -284,6 +284,7 @@ mod tests {
             means: None,
             complete: true,
             goes_on: false,
+            stops: false,
         });
         assert_eq!(desk.shortcut("correo", Some("abre Gmail")), Ok(()));
         for (says, means, why) in [

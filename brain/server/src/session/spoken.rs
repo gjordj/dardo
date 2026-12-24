@@ -6,7 +6,6 @@ use std::rc::Rc;
 
 use dardo_data::{By, End};
 use dardo_live::{Answer, Eyes, News, Note, Ordered};
-use dardo_speech::is_stop;
 
 use super::trace::{Came, LETTERS, Part, Talk, Trace, WORDS};
 use super::workplace::Workplace;
@@ -77,12 +76,7 @@ impl Spoken {
                     .get_or_insert_with(|| Came::now(self.place.clock));
             }
             News::Heard { complete: false, .. } => self.marks(WORDS),
-            News::Heard {
-                words,
-                means,
-                complete: true,
-                ..
-            } => self.wants(words, means.as_ref().unwrap_or(words)),
+            News::Heard { words, stops, .. } => self.wants(words, *stops),
             News::Through => {
                 self.came.take();
                 self.talk.take();
@@ -140,11 +134,11 @@ impl Spoken {
         }
     }
 
-    /// They have finished, and that is what they said. `means`: what they want
-    /// with it.
-    fn wants(&self, words: &str, means: &str) {
+    /// They have finished, and that is what they said. `stops`: they want
+    /// everything stopped.
+    fn wants(&self, words: &str, stops: bool) {
         // What it stops hears of it from the desk.
-        if is_stop(means) {
+        if stops {
             return self.ends(End::ByVoice);
         }
         if self.trace.borrow().is_wordless() {
@@ -208,6 +202,7 @@ mod tests {
     use dardo_kernel::{Config, Frame, Look};
     use dardo_live::{Desk, Failure};
     use dardo_picture::Picture;
+    use dardo_speech::is_stop;
     use serde_json::json;
     use tokio::time::{Instant, sleep};
 
@@ -245,6 +240,7 @@ mod tests {
             means: None,
             complete,
             goes_on: false,
+            stops: is_stop(words),
         }
     }
 
@@ -487,6 +483,29 @@ mod tests {
         );
         let why = |order: usize| world.orders().remove(order).why;
         assert!(why(3).is_some() && why(2).as_deref() == Some("Where?"));
+    }
+
+    /// "Para Dardo" can be both. Who heard it knows whether it was a stop.
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn words_that_can_be_a_stop_end_an_order_only_when_they_are_one() {
+        let (world, desk) = live().await;
+        for stops in [false, true] {
+            desk.tell(heard("Look up the trains", true));
+            desk.tell(News::Heard {
+                words: "Para Dardo.".into(),
+                means: None,
+                complete: true,
+                goes_on: !stops,
+                stops,
+            });
+            desk.note(Note::Answered(&given("At nine.")));
+        }
+        let expected = [
+            ("Look up the trains", End::WentOn),
+            ("Look up the trains Para Dardo.", End::Done),
+            ("Look up the trains", End::ByVoice),
+        ];
+        assert_eq!(ended(&world), over(expected));
     }
 
     /// "Open the mail" waits for the internet, and "louder" does not.

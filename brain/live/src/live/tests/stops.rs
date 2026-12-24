@@ -52,6 +52,56 @@ async fn a_cancel_is_for_what_an_app_asks_too() {
         .await;
 }
 
+/// It is "for Dardo", too, but only where there is nothing to stop.
+#[tokio::test(start_paused = true)]
+async fn para_dardo_stops_whatever_is_under_way() {
+    let (asks, delegates) = ("DONE Which one?", "delegate \"look\"\nDONE Which one?");
+    for (before, replies, takes, is_online) in [
+        // They asked for nothing.
+        (0, vec![], 0, true),
+        (1, vec![PRESS], 9, true),
+        // It works on their answer to its question, and that waits for the internet.
+        (2, vec![asks, PRESS], 9, true),
+        (2, vec![asks, PRESS], 0, false),
+        // It asks something, and a job is at work.
+        (1, vec![delegates], 0, true),
+    ] {
+        LocalSet::new()
+            .run_until(async {
+                let said = ["write to Ana", "the one from work", "Para Dardo."];
+                let said = [&said[..before], &said[2..]].concat();
+                let call = Call::start(ok(&said), replies.clone()).await;
+                let desk = &call.world.desk;
+                desk.takes.set(Duration::from_secs(takes));
+                desk.jobs_take.set(Duration::from_secs(60));
+                for n in 0..before {
+                    if n > 0 && !is_online {
+                        call.loses_internet().await;
+                    }
+                    call.say().await;
+                }
+                let turns = call.model.turns();
+                call.say().await;
+                let case = (before, &replies, is_online);
+                assert_eq!((desk.stops.get(), call.model.turns()), (1, turns), "{case:?}");
+                assert!(!call.live.is_at_work(), "{case:?}");
+            })
+            .await;
+    }
+    // A line waits for them: one that it wrote, and one of something they typed.
+    LocalSet::new()
+        .run_until(async {
+            let call = asked_and_said(&["Para Dardo."], &[speech(600), quiet(700)]).await;
+            assert_eq!((call.world.desk.stops.get(), call.model.turns()), (1, 1));
+            let call = Call::start(ok(&["write to Ana", "Para Dardo."]), [asks]).await;
+            call.say().await;
+            call.world.desk.ask("may I press enter?");
+            call.say().await;
+            assert_eq!((call.world.desk.stops.get(), call.model.turns()), (1, 1));
+        })
+        .await;
+}
+
 /// Then only what loses nothing goes with it.
 #[tokio::test(start_paused = true)]
 async fn a_cancel_may_be_for_the_work_alone() {

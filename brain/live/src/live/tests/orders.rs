@@ -113,6 +113,7 @@ async fn a_shortcut_is_what_it_stands_for_from_the_first_moment() {
                 means: means.clone(),
                 complete,
                 goes_on,
+                stops: false,
             };
             let news = call.news();
             assert!(news.contains(&shown(false, false)), "they see what they said: {news:?}");

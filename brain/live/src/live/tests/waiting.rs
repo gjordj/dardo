@@ -20,6 +20,7 @@ async fn what_they_say_without_internet_is_one_request_once_it_is_back() {
                 means: None,
                 complete: true,
                 goes_on: true,
+                stops: false,
             };
             assert!(news.contains(&more), "{news:?}");
             call.hear(quiet(60_000)).await;

@@ -117,7 +117,9 @@ others. All numbers are in [BENCHMARKS.md](BENCHMARKS.md).
 When the user says several things, or something happens meanwhile, `live.rs` in
 `brain/live` decides:
 
-- "Stop" and "cancel" end everything, also the jobs beside the conversation.
+- "Stop" and "cancel" end everything, also the jobs beside the conversation. In
+  Spanish "para Dardo" is "for Dardo" as well: after a request of which nothing came
+  yet, or a question of Claude, it belongs to that, as long as nothing is at work.
 - A line that waits takes a yes or a no, if it was there when they began to say it.
   A lone word that is neither leaves a question waiting, and stops a countdown.
   More than that is a new request, and the line does not run.

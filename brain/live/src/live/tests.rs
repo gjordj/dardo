@@ -140,6 +140,7 @@ fn heard(words: &str, complete: bool) -> News {
         means: None,
         complete,
         goes_on: false,
+        stops: is_stop(words),
     }
 }
 

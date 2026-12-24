@@ -13,7 +13,7 @@ use dardo_kernel::online::Online;
 use dardo_kernel::phrases::Phrases;
 use dardo_kernel::speech::Samples;
 use dardo_kernel::{Conversation, Job, ModelError, Recognizer, SpeechError};
-use dardo_speech::{is_cancel, is_murmur, is_mute, is_stop};
+use dardo_speech::{is_cancel, is_murmur, is_mute, is_stop, may_be_for_dardo};
 use dardo_text::tongue::Tongue;
 use tokio::sync::SetOnce;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
@@ -44,6 +44,10 @@ const INTERRUPTED: &str = "[Dardo note] Those words interrupted what you were do
 /// And when parts of its list are left. What they are comes before that.
 const MORE: &str =
     "If these words add something, write plan again with all that is left, and a + before each part that they add.";
+
+/// What the model is told of "para Dardo" when that is no order to stop.
+const FOR_WHOM: &str = "\"Para Dardo\" is Spanish for \"for Dardo\": it says who their request is for. It can also \
+                        mean that they want everything stopped. If that is what they want, write stop.";
 
 /// What a conversation is made of.
 pub struct Parts {
@@ -305,8 +309,21 @@ impl Talk {
             return None;
         }
         self.desk.note(Note::Silent(self.sounds.ears.quiet_since));
-        self.user.pauses(said, goes_on);
+        let may_say_for_whom = self.may_say_for_whom();
+        self.user.pauses(said, goes_on, may_say_for_whom);
         self.words()
+    }
+
+    /// "Para Dardo" can belong to a request: nothing came of it yet, or the model
+    /// asked them something, and there is nothing to stop. A stop that nobody takes
+    /// is worse than a request that is lost.
+    fn may_say_for_whom(&self) -> bool {
+        let (user, mind) = (&self.user, &self.mind);
+        let is_open = user.unanswered.is_some() || mind.history.asks;
+        let is_at_work = user.interrupted.is_some() || mind.waits() || mind.tools.has_a_job();
+        // It may have gone on by itself while they talked.
+        let was_asked = user.asked.is_some() || self.desk.question().is_some();
+        is_open && !is_at_work && !was_asked
     }
 
     /// Nothing that they said was for the model, or it would be at work.
@@ -314,7 +331,7 @@ impl Talk {
         let (was_asked, was_busy) = (self.user.asked.is_some(), self.goes_on());
         self.user.finishes(self.mind.tongue);
         let words = self.user.words().to_owned();
-        if is_stop(&words) {
+        if self.user.stops {
             // To a line that waited for them it was a no, and that is all.
             let is_for_an_app = is_cancel(&words) && !was_asked;
             let order = is_for_an_app.then(|| self.desk.cancel(&words, was_busy));
@@ -379,7 +396,7 @@ impl Talk {
         let (said, request) = (self.user.words(), self.user.request());
         let waits = self.mind.waits();
         let is_for_it = !request.words.is_empty() || request.interrupted.is_some() || waits;
-        if is_stop(said) || is_mute(said) || !is_for_it {
+        if self.user.stops || is_mute(said) || !is_for_it {
             return None;
         }
         let Request {
@@ -405,6 +422,9 @@ impl Talk {
             self.mind.tools.serves_the_user(true);
             self.mind.tongue.hears(words);
             history.hears(words, self.mind.tongue);
+            if may_be_for_dardo(said) {
+                history.note(FOR_WHOM);
+            }
             if let Some((said, means)) = self.user.shortcut() {
                 // To a question of the model it may be the answer.
                 history.note(format!(

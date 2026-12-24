@@ -93,6 +93,7 @@ impl Desk for LiveDesk {
                 means,
                 complete,
                 goes_on,
+                ..
             } => {
                 let wants = means.as_deref().unwrap_or(&words);
                 self.asked.hear(wants, complete, goes_on);

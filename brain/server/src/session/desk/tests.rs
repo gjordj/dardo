@@ -35,6 +35,7 @@ async fn the_app_shows_the_conversation() {
         means: None,
         complete: false,
         goes_on: false,
+        stops: false,
     });
     desk.tell(News::Says("Done.".into()));
     desk.tell(News::Failed(Failure {
@@ -491,6 +492,7 @@ fn heard(words: &str, goes_on: bool) -> News {
         means: None,
         complete: true,
         goes_on,
+        stops: false,
     }
 }
 

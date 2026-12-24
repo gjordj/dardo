@@ -166,6 +166,7 @@ async fn who_goes_on_before_anything_came_of_it_asks_for_one_thing() {
                 means: None,
                 complete: true,
                 goes_on: true,
+                stops: false,
             };
             assert!(news.contains(&more), "{news:?}");
             assert_eq!(call.world.desk.begins.get(), 1);
@@ -174,6 +175,42 @@ async fn who_goes_on_before_anything_came_of_it_asks_for_one_thing() {
             let told = call.model.prompt(call.model.turns() - 1);
             assert!(told.contains("[the user said] fine\n\n["), "{told}");
             assert!(!told.contains("trains"), "{told}");
+        })
+        .await;
+}
+
+/// In Spanish it is "stop, Dardo", too, and that would lose all of it.
+#[tokio::test(start_paused = true)]
+async fn para_dardo_after_a_request_says_who_it_is_for() {
+    LocalSet::new()
+        .run_until(async {
+            let said = ok(&["Busca los trenes a Cuenca", "y apúntalos en una nota.", "Para Dardo."]);
+            let call = Call::start(said, [slow(PRESS), slow(PRESS), PRESS.into()]).await;
+            for _ in 0..3 {
+                call.say().await;
+            }
+            let told = call.model.prompt(2);
+            let all = "[the user said] Busca los trenes a Cuenca y apúntalos en una nota. Para Dardo.";
+            assert!(told.contains(all) && told.contains(FOR_WHOM), "{told}");
+            assert_eq!(
+                (call.world.desk.stops.get(), call.lines()),
+                (0, vec!["press tab".into()])
+            );
+            let is_a_stop = |news: &News| matches!(news, News::Heard { stops: true, .. });
+            assert!(!call.news().iter().any(is_a_stop));
+        })
+        .await;
+    // It can be the answer to a question, too.
+    LocalSet::new()
+        .run_until(async {
+            let said = ok(&["write it down", "Para Dardo."]);
+            let call = Call::start(said, ["DONE Who is it for?", PRESS]).await;
+            call.say().await;
+            call.say().await;
+            let told = call.model.prompt(1);
+            let answer = format!("[the user said] Para Dardo.\n\n[Dardo note] {FOR_WHOM}");
+            assert!(told.starts_with(&answer), "{told}");
+            assert_eq!((call.world.desk.stops.get(), call.lines().len()), (0, 1));
         })
         .await;
 }
@@ -299,6 +336,7 @@ async fn says_what_is_about_the_words_before() {
                     means: None,
                     complete: true,
                     goes_on,
+                    stops: false,
                 };
                 assert!(call.news().contains(&told), "{words}");
             }

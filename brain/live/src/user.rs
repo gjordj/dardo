@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use dardo_gate::{Question, is_an_answer};
 use dardo_kernel::SpeechError;
-use dardo_speech::{is_mute, is_stop};
+use dardo_speech::{is_mute, is_stop, may_be_for_dardo};
 use dardo_text::tongue::Tongue;
 
 use crate::desk::{Desk, NOT_UNDERSTOOD, News, Note};
@@ -37,6 +37,8 @@ pub struct User {
     pub interrupted: Option<&'static str>,
     /// What they said is about what was under way, or was asked.
     goes_on: bool,
+    /// All that they said is an order to stop.
+    pub stops: bool,
     /// The line that waited for them when they began to talk.
     pub asked: Option<Question>,
     /// What they said, or only a noise, is for that line and not for the model.
@@ -54,6 +56,7 @@ impl User {
             unanswered: None,
             interrupted: None,
             goes_on: false,
+            stops: false,
             asked: None,
             answer: None,
         }
@@ -64,6 +67,7 @@ impl User {
         if !replace(&mut self.talking, true) {
             self.waits = true;
             (self.said, self.means, self.asked) = (Ok(String::new()), None, self.desk.question());
+            self.stops = false;
             if !goes_on {
                 self.desk.begins();
             }
@@ -72,11 +76,14 @@ impl User {
     }
 
     /// It is for the model, and answers no question about a line. `goes_on`: it is
-    /// about what is under way, or was asked.
-    pub fn pauses(&mut self, said: Result<String, SpeechError>, goes_on: bool) {
+    /// about what is under way, or was asked. `may_say_for_whom`: so "para Dardo" is
+    /// no stop.
+    pub fn pauses(&mut self, said: Result<String, SpeechError>, goes_on: bool, may_say_for_whom: bool) {
         let means = said.as_ref().ok().and_then(|words| self.desk.means(words));
         (self.said, self.means, self.answer) = (said, means, None);
         self.goes_on = goes_on;
+        let words = self.words();
+        self.stops = is_stop(words) && !(may_say_for_whom && may_be_for_dardo(words));
         self.show_words(false);
     }
 
@@ -104,7 +111,7 @@ impl User {
         // What the model hears is no yes to the line of a job, so it does not go
         // by itself any more. A stop ends all.
         let goes = self.desk.question().is_some_and(|line| line.by_itself);
-        if goes && !is_stop(self.words()) {
+        if goes && !self.stops {
             let words = self.said.as_ref().map_or(NOT_UNDERSTOOD, |_| self.words());
             self.desk.answer(words, None);
         }
@@ -113,6 +120,7 @@ impl User {
     /// What they said so far is for nobody.
     pub fn takes_back(&mut self, tongue: Tongue) {
         (self.said, self.means, self.answer) = (Ok(String::new()), None, None);
+        self.stops = false;
         if self.talking {
             self.finishes(tongue);
         }
@@ -159,6 +167,7 @@ impl User {
                 means: self.means.clone(),
                 complete,
                 goes_on: self.goes_on,
+                stops: self.stops,
             });
         }
     }

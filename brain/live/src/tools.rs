@@ -196,6 +196,11 @@ impl Tools {
         }));
     }
 
+    /// A delegated task is at work.
+    pub fn has_a_job(&self) -> bool {
+        self.delegated.borrow().iter().any(|job| !job.is_finished())
+    }
+
     /// Everything was stopped: how the delegated tasks end is no news.
     pub fn let_go(&self) {
         self.delegated.borrow_mut().clear();
@@ -371,11 +376,15 @@ mod tests {
             .run_until(async {
                 let (notes, mut told) = unbounded_channel();
                 let tools = world.tools(notes);
+                assert!(!tools.has_a_job());
                 assert_eq!(tools.delegate("tidy the desktop"), Ok(1));
+                assert!(tools.has_a_job());
                 assert_eq!(
                     told.recv().await.unwrap(),
                     "Delegated task #1 ended: done: tidy the desktop"
                 );
+                sleep(Duration::from_millis(1)).await;
+                assert!(!tools.has_a_job());
                 tools.delegate("tidy it again").unwrap();
                 tools.let_go();
                 sleep(Duration::from_millis(1)).await;

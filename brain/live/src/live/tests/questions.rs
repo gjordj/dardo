@@ -215,6 +215,7 @@ async fn what_they_add_to_a_yes_is_not_lost_once_the_line_has_run() {
                 means: None,
                 complete: true,
                 goes_on: false,
+                stops: false,
             }));
         })
         .await;

@@ -26,12 +26,13 @@ pub enum News {
     /// What they said. They may go on while it is not complete. `means`: what
     /// they want with it, when that is a shortcut of theirs. `goes_on`: with
     /// what they asked for before, which was still under way or which the model
-    /// asked about.
+    /// asked about. `stops`: all of it is an order to stop.
     Heard {
         words: String,
         means: Option<String>,
         complete: bool,
         goes_on: bool,
+        stops: bool,
     },
     /// What they said was only for a line of a job that waits for them.
     Answered(String),

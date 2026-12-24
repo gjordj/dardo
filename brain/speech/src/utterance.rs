@@ -43,7 +43,7 @@ static STOP_WORDS: Words = LazyLock::new(|| {
         // French
         "arrête", "arrêtez", "arrête-toi", "arrête toi", "arrête ça", "stoppe",
         // Spanish, Portuguese
-        "para", "pare", "detente", "alto", "basta", "basta ya", "parar",
+        "para", "para ya", "pare", "detente", "alto", "basta", "basta ya", "parar",
         // German
         "stopp", "aufhören", "hör auf",
         // Arabic, with and without the hamza
@@ -115,6 +115,14 @@ const POLITE: [&str; 11] = [
 /// starting one.
 pub fn is_stop(text: &str) -> bool {
     is_one_of(&STOP_WORDS, text) || is_cancel(text)
+}
+
+/// It stops, but after a request it can belong to that: "para Dardo" is Spanish
+/// for "for Dardo", too. With a comma between the two, or a second "para", it is
+/// a stop and nothing else.
+pub fn may_be_for_dardo(text: &str) -> bool {
+    let said = lower_without_marks(&clean_transcript(text));
+    is_stop(text) && said.matches("para").count() == 1 && said.contains("para dardo")
 }
 
 /// It stops, and is for the question that an app has open as well.
@@ -286,6 +294,34 @@ mod tests {
             "Open the notes fixture",
         ] {
             assert!(!is_stop(request), "{request}");
+        }
+    }
+
+    #[test]
+    fn para_dardo_can_be_for_dardo() {
+        for either in [
+            "Para Dardo.",
+            "¡Para Dardo!",
+            "para dardo",
+            "Vale, para Dardo.",
+            "Para Dardo, por favor.",
+        ] {
+            assert!(may_be_for_dardo(either) && is_stop(either), "{either}");
+        }
+        for stop in [
+            "Para, Dardo.",
+            "Dardo, para.",
+            "Para.",
+            "Para ya.",
+            "Para ya, Dardo.",
+            "Para, para Dardo.",
+            "Stop, Dardo.",
+            "Cancela, Dardo.",
+        ] {
+            assert!(!may_be_for_dardo(stop) && is_stop(stop), "{stop}");
+        }
+        for request in ["Un correo para Dardo.", "Para Dardo es fácil.", "Dardo.", ""] {
+            assert!(!may_be_for_dardo(request) && !is_stop(request), "{request}");
         }
     }
 

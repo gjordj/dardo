@@ -253,6 +253,7 @@ impl Talk {
                 means: None,
                 complete,
                 goes_on: false,
+                stops: is_stop(&self.heard),
             });
         }
         if complete {
@@ -363,6 +364,7 @@ mod tests {
             means: None,
             complete,
             goes_on: false,
+            stops: is_stop(words),
         }
     }
 
