@@ -100,3 +100,18 @@ async fn the_word_itself_and_esc_end_it_at_once() {
         assert_eq!((world.view().talk, world.sound.is_open()), (Talk::Off, false));
     }
 }
+
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn whoever_is_not_heard_is_told_of_a_key() {
+    for is_muted in [false, true] {
+        let world = at_work().await;
+        if is_muted {
+            control_twice(&world).await;
+        }
+        let about = json!({"confirm_id": "q1", "summary": "Press Send", "countdown_s": 60.0, "by_itself": true});
+        world.say("confirm.request", about).await;
+        let (_, how) = world.scene().notice.unwrap();
+        let expected = ["Say “cancel” to cancel", "Press Esc to cancel"][usize::from(is_muted)];
+        assert_eq!(how, expected);
+    }
+}

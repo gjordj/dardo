@@ -225,7 +225,7 @@ impl App {
         self.microphone.as_ref().is_some_and(Microphone::is_shut)
     }
 
-    fn hears(&self) -> bool {
+    pub(super) fn hears(&self) -> bool {
         self.microphone.as_ref().is_some_and(Microphone::hears)
     }
 

@@ -55,7 +55,8 @@ impl App {
                 about, by_itself: true, ..
             } if !self.ports.mac.is_locked() => {
                 let lasts = Duration::from_secs(self.view.settings.countdown.into());
-                stage.notice(&about, stops(self.tongue, self.live.is_on()), lasts, now());
+                let how = stops(self.tongue, self.live.is_on() && self.hears());
+                self.show.stage.notice(&about, how, lasts, now());
             }
             Told::Asks { about, within, .. } => stage.ask(&about, within, now()),
             Told::Answered => stage.answered_aloud(now()),
