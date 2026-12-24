@@ -55,6 +55,8 @@ pub(super) enum Voice {
     Talks,
     Talked {
         until: Instant,
+        /// When the brain last had something to do for it.
+        worked: Instant,
         /// The brain is through with it, whether it was for it or not.
         is_answered: bool,
     },
@@ -95,7 +97,9 @@ impl Live {
             Live::On { voice, .. } => match voice {
                 Voice::Nobody => false,
                 Voice::Talks => true,
-                Voice::Talked { until, is_answered } => !is_answered && until.elapsed() < ANSWERS,
+                Voice::Talked {
+                    worked, is_answered, ..
+                } => !is_answered && worked.elapsed() < ANSWERS,
             },
             Live::Off | Live::Starts => false,
         }
@@ -107,23 +111,21 @@ impl Live {
                 true => Voice::Talks,
                 false => Voice::Talked {
                     until: Instant::now(),
+                    worked: Instant::now(),
                     is_answered: false,
                 },
             };
         }
     }
 
-    /// What they said without internet is answered from now on.
-    pub fn can_answer(&mut self) {
+    /// It does something for them, or can again.
+    pub fn works(&mut self) {
         if let Live::On {
-            voice: Voice::Talked {
-                until,
-                is_answered: false,
-            },
+            voice: Voice::Talked { worked, .. },
             ..
         } = self
         {
-            *until = Instant::now();
+            *worked = Instant::now();
         }
     }
 

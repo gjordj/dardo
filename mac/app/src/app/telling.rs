@@ -32,6 +32,7 @@ impl App {
         let stage = &mut self.show.stage;
         match news {
             Told::Label(label) => {
+                self.live.works();
                 self.view.doing = Some(label);
                 stage.label(label, now());
             }

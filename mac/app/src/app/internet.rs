@@ -26,7 +26,7 @@ impl App {
         let is_online = self.mind.online.is();
         if is_online && self.view.is_offline {
             self.show_offline(false);
-            self.live.can_answer();
+            self.live.works();
         }
         let is_news = !is_online && !self.view.is_offline;
         self.look_while(is_news, Errand::Offline, SURE, |app| app.show_offline(true));

@@ -49,6 +49,23 @@ async fn what_they_said_before_a_mute_is_still_done() {
     }
 }
 
+/// However long that takes, as long as it goes on with it.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn a_long_work_goes_on_unheard_to_its_end() {
+    let world = at_work().await;
+    control_twice(&world).await;
+    for _ in 0..5 {
+        sleep(Duration::from_secs(40)).await;
+        world.label("Listening").await;
+        sleep(Duration::from_secs(5)).await;
+        world.label("Working").await;
+    }
+    world.label("Listening").await;
+    assert!(world.brain().heard().is_empty(), "it thinks of the next step");
+    words(&world, "agent", "").await;
+    assert!(matches!(world.brain().heard()[..], [ClientEvent::LiveStop]));
+}
+
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn who_unmutes_it_meanwhile_can_say_more_of_that() {
     let world = at_work().await;
