@@ -1,5 +1,7 @@
-//! Claude Code keeps what comes while it is busy, and reads it later. The key that sent it has gone out as well as any
-//! other: only the screen tells.
+//! Claude Code keeps what comes while it is busy, and reads it later. So it is with an answer to a question of its own
+//! when the Mac is short of memory. The key has gone out as well as any other: only the screen tells.
+
+use std::time::{Duration, Instant};
 
 use dardo_protocol::NotDone;
 use dardo_protocol::brain::Unread;
@@ -22,12 +24,15 @@ const RETURN_HURRIES: &str = "Entertosendthemnow";
 const QUEUED: &str = "⎿Queued";
 /// Under that, while it does so.
 const COMPACTS: &str = "Compactingconversation";
+/// A question that still stands so long after its answer never got it.
+const LOST_AFTER: Duration = Duration::from_secs(10);
 
 /// A text at the moment when a key sends it.
 #[derive(Clone)]
 pub struct Sent {
     field: Handle,
     was: Was,
+    at: Instant,
 }
 
 #[derive(Clone)]
@@ -38,11 +43,14 @@ enum Was {
     Waiting,
     /// The same, and the key hurries it.
     Hurried,
+    /// This question stood in place of the box, and the key answers it.
+    Asked(String),
 }
 
 impl Sent {
-    /// Before these keys go to that terminal. `None`: they send nothing. The error: they would do nothing now.
-    pub fn by(keys: &[Event], desk: &dyn Desk, terminal: i32) -> Result<Option<Sent>, Refusal> {
+    /// Before these keys go to that terminal. `last`: what keys sent there before. `None`: they send nothing. The error:
+    /// they would do nothing now, or not what they are for.
+    pub fn by(keys: &[Event], desk: &dyn Desk, terminal: i32, last: Option<&Sent>) -> Result<Option<Sent>, Refusal> {
         let control = flags_of(["control"]);
         let has = |key, flags| {
             let mut keys = keys.iter();
@@ -51,33 +59,56 @@ impl Sent {
         let returns = has("return", 0) || has("enter", 0);
         // One shortcut of two.
         let hurries = has("x", control) || has("s", control);
-        let field = (returns || hurries).then(|| desk.elements(terminal).focused());
+        let answers = returns || keys.iter().any(chooses);
+        let field = (answers || hurries).then(|| desk.elements(terminal).focused());
         let shows = |field: Handle| shown(&field).map(|shown| (field, shown));
         let Some((field, shown)) = field.flatten().and_then(shows) else {
             return Ok(None);
         };
         let was = match (boxed(&shown), waits(&shown)) {
             (Some(text), _) if returns && !text.is_empty() => Was::Written(text.into()),
-            // It answers a question there.
-            (None, _) if returns => return Ok(None),
+            (None, _) if answers => match asked(&shown) {
+                // The program would take a second answer for what it shows next.
+                Some(_) if last.is_some_and(Sent::is_on_its_way) => return Err(Refusal::new(NotDone::Asking)),
+                Some(question) => Was::Asked(question.into()),
+                None => return Ok(None),
+            },
             (_, None) => return Ok(None),
+            _ if !returns && !hurries => return Ok(None),
             // Nothing hurries what waits until that is done, so no key is pressed for it.
             (_, Some(Unread::Compacting)) => return Err(Refusal::new(NotDone::Compacting)),
             _ if returns && !shown.contains(RETURN_HURRIES) => Was::Waiting,
             _ => Was::Hurried,
         };
-        Ok(Some(Sent { field, was }))
+        let at = Instant::now();
+        Ok(Some(Sent { field, was, at }))
     }
 
     /// `None`: it was read, or nobody can say.
     pub fn now(&self) -> Option<Unread> {
         let shown = shown(&self.field)?;
         match (&self.was, waits(&shown)) {
+            (Was::Asked(question), _) => (asked(&shown) == Some(question)).then_some(Unread::Asking),
             (Was::Written(text), _) if boxed(&shown) == Some(text) => Some(Unread::Sending),
             (Was::Hurried, Some(Unread::Queued)) => Some(Unread::Sending),
             (_, waits) => waits,
         }
     }
+
+    /// An answer that the program there may read yet.
+    fn is_on_its_way(&self) -> bool {
+        self.at.elapsed() < LOST_AFTER && self.now() == Some(Unread::Asking)
+    }
+}
+
+/// The key of a number, which picks one of the answers to a question.
+pub fn chooses(event: &Event) -> bool {
+    let key = match &event.input {
+        Input::KeyDown(key) => key,
+        Input::Text(text) => text.as_str(),
+        _ => return false,
+    };
+    event.flags == 0 && key.len() == 1 && key.bytes().all(|letter| letter.is_ascii_digit())
 }
 
 /// Without white space: a program breaks its lines where its window ends.
@@ -91,6 +122,15 @@ fn boxed(shown: &str) -> Option<&str> {
     let (_, written) = above.trim_end_matches(LINE).rsplit_once(LINE)?;
     let text = written.strip_prefix(PROMPT)?;
     Some(if text.starts_with(EMPTY) { "" } else { text })
+}
+
+/// The question that stands in place of its box, with the mark at what is chosen in it.
+fn asked(shown: &str) -> Option<&str> {
+    let (before, chosen) = shown.rsplit_once(PROMPT)?;
+    let (number, _) = chosen.split_once('.')?;
+    let is_number = !number.is_empty() && number.bytes().all(|letter| letter.is_ascii_digit());
+    let start = before.rfind(LINE).map_or(0, |line| line + LINE.len_utf8());
+    is_number.then(|| &shown[start..])
 }
 
 /// Whether something waits over its box, and for what.
@@ -116,7 +156,7 @@ mod tests {
 
     const TERMINAL: i32 = 700;
 
-    // As Claude Code 2.1.356 shows them, in a narrow window.
+    // As Claude Code 2.1.356 and 2.1.358 show them, in a narrow window.
     const AT_REST: &str = "
 ✻ Cooked for 0s · done 11:43 PM
 ────────────────────────────────────────
@@ -203,12 +243,25 @@ mod tests {
 ────────────────────────────────────────
   ⏸ manual mode on";
     const ASKS: &str = "
+⏺ Bash(touch hello.txt)
+  ⎿  Waiting…
 ────────────────────────────────────────
+ Bash command
+ Create an empty file
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+ touch hello.txt
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
  Do you want to proceed?
  ❯ 1. Yes
    2. No
+ tab to amend · esc to cancel";
+    const RUNS: &str = "
+⏺ Bash(touch hello.txt)
+  ⎿  Running…
 ────────────────────────────────────────
- Esc to cancel";
+❯\u{a0}
+────────────────────────────────────────
+  ⏸ manual mode on · esc to interrupt";
     const ASKS_WHILE_IT_WAITS: &str = "
 ❯ and now say hello
   ⎿  Queued · ctrl+x ctrl+s to send now
@@ -226,6 +279,11 @@ mod tests {
             flags: flags_of(modifier),
         };
         modifier.into_iter().chain([key]).map(event).collect()
+    }
+
+    fn choose(letter: &str) -> Vec<Event> {
+        let input = Input::Text(letter.into());
+        vec![Event { input, flags: 0 }]
     }
 
     /// Its program has these words, too.
@@ -248,7 +306,7 @@ mod tests {
             TERMINAL,
             root.with("AXFocusedUIElement", Attribute::Element(field.clone())),
         );
-        Ok(Sent::by(keys, &desk, TERMINAL)?.map(|sent| {
+        Ok(Sent::by(keys, &desk, TERMINAL, None)?.map(|sent| {
             let at_once = sent.now();
             field.set("AXValue", Attribute::Text(after.into()));
             [at_once, sent.now()]
@@ -320,12 +378,77 @@ mod tests {
     }
 
     #[test]
+    fn an_answer_is_followed_until_the_question_has_gone() {
+        const ASKING: Option<Unread> = Some(Unread::Asking);
+        let at_no = &ASKS.replace("❯ 1. Yes\n   2. No", "  1. Yes\n ❯ 2. No");
+        let more = &ASKS_WHILE_IT_WAITS.replace("hello", "goodbye");
+        for keys in [
+            press(None, "return"),
+            press(None, "enter"),
+            press(None, "1"),
+            choose("1"),
+        ] {
+            for (before, after, then) in [
+                (ASKS, ASKS, ASKING),
+                (ASKS, RUNS, None),
+                // Another one, or the mark has moved: it has read the key.
+                (ASKS, more, None),
+                (ASKS, at_no, None),
+                (at_no, at_no, ASKING),
+                // What waits is another text.
+                (ASKS_WHILE_IT_WAITS, ASKS_WHILE_IT_WAITS, ASKING),
+                (ASKS_WHILE_IT_WAITS, WAITS, None),
+            ] {
+                let came = sent(&keys, before, after);
+                assert_eq!(came, Ok(Some([ASKING, then])), "{keys:?} {before} {after}");
+            }
+        }
+    }
+
+    /// The second key would be for what the program shows after it.
+    #[test]
+    fn a_question_that_stands_is_not_answered_twice() {
+        let field = FakeElement::new("AXTextArea").holding(ASKS).writing();
+        let root = FakeElement::new("AXApplication").of(TERMINAL);
+        let desk = FakeDesk::new();
+        desk.describe(
+            TERMINAL,
+            root.with("AXFocusedUIElement", Attribute::Element(field.clone())),
+        );
+        let answer =
+            |keys: &[Event], last: &Sent| Sent::by(keys, &desk, TERMINAL, Some(last)).map(|sent| sent.is_some());
+        let mut last = Sent::by(&press(None, "return"), &desk, TERMINAL, None)
+            .unwrap()
+            .unwrap();
+        for keys in [press(None, "return"), choose("1")] {
+            assert_eq!(answer(&keys, &last), Err(Refusal::new(NotDone::Asking)), "{keys:?}");
+        }
+        assert_eq!(answer(&press(None, "escape"), &last), Ok(false), "it gets them out");
+        // It never came to the program.
+        last.at = Instant::now().checked_sub(LOST_AFTER).unwrap();
+        assert_eq!(answer(&press(None, "return"), &last), Ok(true));
+        last.at = Instant::now();
+        field.set("AXValue", Attribute::Text(ASKS.replace("hello", "goodbye")));
+        assert_eq!(
+            answer(&press(None, "return"), &last),
+            Ok(true),
+            "it is another question"
+        );
+    }
+
+    #[test]
     fn other_keys_and_other_programs_send_nothing_that_could_wait() {
         for (keys, before) in [
             (press(None, "return"), SHELL),
             (press(None, "return"), READ),
-            (press(None, "return"), ASKS),
-            (press(None, "return"), ASKS_WHILE_IT_WAITS),
+            (press(None, "down"), ASKS),
+            (press(None, "escape"), ASKS),
+            (choose("y"), ASKS),
+            // A number in the box, and one in another program.
+            (choose("1"), AT_REST),
+            (choose("1"), COMPACTS),
+            (press(None, "1"), READ),
+            (choose("1"), SHELL),
             // A new line in the box.
             (press(Some("shift"), "return"), AT_REST),
             (control("s"), AT_REST),

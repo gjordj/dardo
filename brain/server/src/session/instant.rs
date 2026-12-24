@@ -248,6 +248,7 @@ impl Instant {
                 // Somebody has to look at what is there now.
                 Some(NotDone::NotClosed | NotDone::AsksFirst) => unknown(why, Some(self.did(line))),
                 Some(NotDone::Compacting) => waits(Unread::Compacting, tongue),
+                Some(NotDone::Asking) => waits(Unread::Asking, tongue),
                 // A text is in the first line, and Return may come after it.
                 _ if n == 0 => lost(why),
                 _ => failed(why),
@@ -733,11 +734,14 @@ mod tests {
         let waits = |unread| [Tongue::Spanish, Tongue::English].map(|tongue| told_unread(unread, tongue));
         let [queued, busy] = waits(Unread::Queued);
         let [compacting, _] = waits(Unread::Compacting);
+        let [asking, _] = waits(Unread::Asking);
         for (says, unread, refused, told) in [
             ("Envíalo.", Some(Unread::Queued), None, Some(queued)),
             ("Send it.", Some(Unread::Queued), None, Some(busy)),
             ("Y envía.", Some(Unread::Compacting), None, Some(compacting)),
             ("Y envía.", None, Some("compacting"), Some(compacting)),
+            ("Pulsa intro.", Some(Unread::Asking), None, Some(asking)),
+            ("Pulsa intro.", None, Some("asking"), Some(asking)),
             (
                 "Escribe llego tarde y envíalo.",
                 Some(Unread::Queued),

@@ -309,6 +309,8 @@ pub enum Unread {
     Queued,
     /// The same, and no key hurries it: the program compacts its conversation.
     Compacting,
+    /// It answered a question there, and that still stands.
+    Asking,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]

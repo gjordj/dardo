@@ -37,6 +37,9 @@ pub const TELLS_WITHIN: Duration = Duration::from_millis(300);
 /// How long a program in a terminal may take to read a key, and how often
 /// somebody looks. It mostly takes 15 to 75 ms.
 const READS_WITHIN: Duration = Duration::from_millis(700);
+/// The same for its question to go once it is answered. One that takes longer
+/// hangs, and the user wants to know.
+const GOES_WITHIN: Duration = Duration::from_secs(2);
 const LOOK: Duration = Duration::from_millis(10);
 
 pub struct Client {
@@ -251,7 +254,7 @@ impl Client {
         if !self.unread.get() {
             return None;
         }
-        let until = Instant::now() + READS_WITHIN;
+        let start = Instant::now();
         let unread = loop {
             let query = AxQuery {
                 unread: Some(true),
@@ -259,7 +262,12 @@ impl Client {
             };
             let found = self.ask(query, TELLS_WITHIN).await;
             let unread = found.and_then(|found| found.unread);
-            if unread != Some(Unread::Sending) || Instant::now() >= until {
+            let patience = match unread {
+                Some(Unread::Sending) => READS_WITHIN,
+                Some(Unread::Asking) => GOES_WITHIN,
+                _ => break unread,
+            };
+            if start.elapsed() >= patience {
                 break unread;
             }
             sleep(LOOK).await;
@@ -468,6 +476,7 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn what_was_sent_is_followed_until_it_was_read() {
         const SENDING: Option<Unread> = Some(Unread::Sending);
+        const ASKING: Option<Unread> = Some(Unread::Asking);
         let (queued, compacting) = (Some(Unread::Queued), Some(Unread::Compacting));
         for (answers, unread) in [
             (&[SENDING, SENDING, None][..], None),
@@ -475,6 +484,8 @@ mod tests {
             (&[compacting], compacting),
             // It takes its time, so somebody has to look.
             (&[SENDING; 71], SENDING),
+            (&[ASKING, ASKING, None], None),
+            (&[ASKING; 201], ASKING),
         ] {
             let (client, mut app) = client();
             assert_eq!(client.unread().now_or_never(), Some(None), "no line said so");

@@ -155,9 +155,12 @@ impl Runner {
                         verdict = gate.finalize(cmd, again).await;
                     }
                     Some(NotDone::StaleTarget) => return Err(undone(Miss::Outdated(why))),
-                    Some(code @ NotDone::Compacting) => {
-                        let why = code.saying(why_unread(Unread::Compacting));
-                        return Err(undone(Miss::DidNothing(why)));
+                    Some(code @ (NotDone::Compacting | NotDone::Asking)) => {
+                        let unread = match code {
+                            NotDone::Asking => Unread::Asking,
+                            _ => Unread::Compacting,
+                        };
+                        return Err(undone(Miss::DidNothing(code.saying(why_unread(unread)))));
                     }
                     code => {
                         if code == Some(NotDone::StillThere) {

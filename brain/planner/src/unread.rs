@@ -12,6 +12,10 @@ const COMPACTING: &str = "Claude Code is compacting its conversation: what was s
 const SENDING: &str = "Claude Code has not taken it: it is still in the box or in the queue. Do not say that it was \
                        sent. Look first.";
 
+const ASKING: &str = "Claude Code has not reacted to the answer yet: its question is still there. The key waits for it \
+                      and counts as soon as it reacts. Press no other key for it, and do not say that it is answered: \
+                      tell them that it has not reacted yet.";
+
 /// For the user, where no model says it.
 pub fn told_unread(unread: Unread, tongue: Tongue) -> &'static str {
     tongue.pick(match unread {
@@ -27,6 +31,10 @@ pub fn told_unread(unread: Unread, tongue: Tongue) -> &'static str {
             "It has not gone yet: Claude Code still has it in the box.",
             "Todavía no ha salido: sigue en la caja de Claude Code.",
         ],
+        Unread::Asking => [
+            "I have answered, but Claude Code has not reacted yet.",
+            "He contestado, pero Claude Code todavía no reacciona.",
+        ],
     })
 }
 
@@ -36,5 +44,6 @@ pub fn why_unread(unread: Unread) -> &'static str {
         Unread::Queued => QUEUED,
         Unread::Compacting => COMPACTING,
         Unread::Sending => SENDING,
+        Unread::Asking => ASKING,
     }
 }

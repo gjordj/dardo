@@ -11,7 +11,7 @@ use dardo_picture::{Area, Gray, VISIBLY};
 use dardo_planner::{FrameHold, Posted};
 use tokio::time::{Instant, sleep, timeout};
 
-use crate::still::{self, Seen};
+use crate::still::{self, A_CURSOR, Seen};
 
 /// The screen may stay as it is.
 const A_LONG_TIME: Duration = Duration::from_secs(60 * 60);
@@ -102,9 +102,30 @@ impl Eyes {
     }
 
     /// Whether `act` did nothing, as far as anybody can see. If it did, that is
-    /// known as soon as the first of it shows.
+    /// known as soon as the first of it shows. What moved all the time, such as
+    /// the sign of a program that works, is not it.
     pub async fn did_nothing(&self, act: Act) -> bool {
-        act.has_to_show && self.reaction(act.posted, REACTS_WITHIN).await.is_none()
+        let Act {
+            posted, has_to_show, ..
+        } = act;
+        if !has_to_show {
+            return false;
+        }
+        let frames = self.ring.latest(usize::MAX);
+        let was_there = |frame: &&Rc<Frame>| !frame.shows_after(posted.at, posted.client_at);
+        let before = frames.iter().rfind(was_there).map(|frame| self.trail(frame));
+        let mut changed = self.reaction(posted, REACTS_WITHIN).await;
+        while let Some(now) = changed {
+            if !self
+                .is_same_but_for(0, before.as_deref().unwrap_or_default(), &now)
+                .await
+            {
+                return false;
+            }
+            let left = self.left(posted, REACTS_WITHIN);
+            changed = self.ring.wait_change_after(now.t, left, None).await;
+        }
+        true
     }
 
     /// Wait until the screen shows what `act` did. The answer is how it did.
@@ -185,6 +206,11 @@ impl Eyes {
     ///
     /// [trail]: Eyes::trail
     pub async fn is_same(&self, before: &[Rc<Frame>], after: &Rc<Frame>) -> bool {
+        self.is_same_but_for(A_CURSOR, before, after).await
+    }
+
+    /// `pixels`: so many may be others.
+    async fn is_same_but_for(&self, pixels: usize, before: &[Rc<Frame>], after: &Rc<Frame>) -> bool {
         let Some(then) = before.first() else {
             return false;
         };
@@ -203,7 +229,7 @@ impl Eyes {
                 let gray = Gray::from_jpeg(&jpeg).ok()?;
                 Some(Seen { at, gray })
             });
-            Gray::from_jpeg(&after).is_ok_and(|after| still::is_same(before, &after))
+            Gray::from_jpeg(&after).is_ok_and(|after| still::is_same(before, &after, pixels))
         })
         .await
     }
@@ -273,7 +299,7 @@ fn changed_at(before: &Gray, after: &Gray, points: &[Point]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::screen;
+    use crate::testing::{marked, screen};
     use dardo_protocol::brain::FrameMeta;
     use futures_util::future::join;
     use std::future::pending;
@@ -409,6 +435,41 @@ mod tests {
             };
             eyes.settled(posted.into()).await;
             assert_eq!(start.elapsed().as_millis(), took, "{captured}");
+        }
+    }
+
+    /// Something on the screen never rests, such as the sign of a program that works.
+    #[tokio::test(start_paused = true)]
+    async fn what_never_rests_is_not_what_an_act_did() {
+        const PACE: Duration = Duration::from_millis(250);
+        let area = |x, y, side| lines::Area { x, y, w: side, h: side };
+        // A box that is ticked shows no more than that.
+        let ticked = area(40, 60, 6);
+        for (shows, nothing, after) in [(vec![], true, 1000), (vec![ticked], false, 501)] {
+            let (ring, _, eyes) = eyes();
+            let goes_on = async {
+                for n in 0.. {
+                    let mut there = vec![area(100 + 5 * (n % 3), 200, 10)];
+                    // The act comes right before the seventh.
+                    there.extend(shows.iter().filter(|_| n >= 8));
+                    ring.push(marked(eyes.clock.now(), &there));
+                    sleep(PACE).await;
+                }
+            };
+            let acts = async {
+                sleep(PACE * 6 - Duration::from_millis(1)).await;
+                let start = Instant::now();
+                let act = Act {
+                    has_to_show: true,
+                    ..Act::from(eyes.at(start))
+                };
+                (eyes.did_nothing(act).await, start.elapsed().as_millis())
+            };
+            let (did_nothing, took) = tokio::select! {
+                told = acts => told,
+                () = goes_on => unreachable!(),
+            };
+            assert_eq!((did_nothing, took), (nothing, after), "{shows:?}");
         }
     }
 

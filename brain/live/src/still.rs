@@ -7,7 +7,7 @@ use dardo_picture::{Gray, Squares, VISIBLY};
 /// Of the height. Its clock runs, and an icon there shows that somebody talks.
 const MENU_BAR: f64 = 0.04;
 /// A text cursor, in pixels. A switch that flips is not much larger.
-const A_CURSOR: usize = 60;
+pub const A_CURSOR: usize = 60;
 /// Of the screen. Where more changes a list scrolls or a film plays, and that
 /// is another screen each time.
 const A_LITTLE: f64 = 0.005;
@@ -22,8 +22,8 @@ pub struct Seen {
 }
 
 /// `before`: the screen then, and after it what it was until then, the newest
-/// first.
-pub fn is_same(mut before: impl Iterator<Item = Seen>, now: &Gray) -> bool {
+/// first. `but_for`: so many pixels may be others.
+pub fn is_same(mut before: impl Iterator<Item = Seen>, now: &Gray, but_for: usize) -> bool {
     let Some(mut newer) = before.next() else {
         return false;
     };
@@ -37,7 +37,7 @@ pub fn is_same(mut before: impl Iterator<Item = Seen>, now: &Gray) -> bool {
             .filter(rests)
             .map(|square| news.changed[square])
             .sum();
-        if left <= A_CURSOR {
+        if left <= but_for {
             return true;
         }
         let Some(older) = before.next() else {
@@ -104,7 +104,7 @@ mod tests {
             at: n as f64 * pace,
             gray: gray(marks),
         });
-        is_same(seen.rev(), &gray(now))
+        is_same(seen.rev(), &gray(now), A_CURSOR)
     }
 
     #[test]
@@ -112,13 +112,13 @@ mod tests {
         assert!(stays(&[&[]], 0.25, &[area(200, 100, 2, 16)]));
         assert!(stays(&[&[]], 0.25, &[area(200, 0, 60, 8)]), "the menu bar");
         assert!(!stays(&[&[]], 0.25, &[area(200, 100, 13, 13)]));
-        assert!(!is_same(std::iter::empty(), &gray(&[])), "there was none");
+        assert!(!is_same(std::iter::empty(), &gray(&[]), A_CURSOR), "there was none");
         let larger = Gray::from_jpeg(&view(0.0, 400, 240, 90).jpeg).unwrap();
         let one = Seen {
             at: 0.0,
             gray: gray(&[]),
         };
-        assert!(!is_same([one].into_iter(), &larger));
+        assert!(!is_same([one].into_iter(), &larger, A_CURSOR));
     }
 
     #[test]

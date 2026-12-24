@@ -115,7 +115,10 @@ does while it answers or compacts its conversation. An app that sees a line send
 what is in the box of such a program says `unread` in `observed`. The line has
 gone well, and the next one runs. But before anybody is told that it was sent, the
 brain asks with `ax.query` (`unread`) what became of it. While it compacts, no key
-hurries what waits: the app presses none for that, and answers `compacting`.
+hurries what waits: the app presses none for that, and answers `compacting`. An
+answer to a question of the program is followed in the same way. While that has not
+read it, the app presses no second one, and answers `asking`: the program would take
+it for what it shows next.
 
 In `background` nothing comes to the front, also what `open` and `tab` are about.
 The app says `stayed_behind` in `observed` then, so that the brain does not open it

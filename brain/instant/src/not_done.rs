@@ -32,6 +32,10 @@ pub fn in_words(why: &str, tongue: Tongue) -> Cow<'_, str> {
 fn said(code: NotDone) -> [&'static str; 2] {
     match code {
         NotDone::AxFocusFailed => ["the field does not take the keys", "ese campo no recibe las teclas"],
+        NotDone::Asking => [
+            "Claude Code has not reacted to the last answer yet",
+            "Claude Code todavía no ha reaccionado a la última respuesta",
+        ],
         NotDone::AsksFirst => ["the app asks something first", "la app pregunta algo antes"],
         NotDone::BackgroundFocus => ["it would bring its app to the front", "su app se pondría delante"],
         NotDone::BadCommand => ["this app cannot do that", "esta app no puede hacer eso"],

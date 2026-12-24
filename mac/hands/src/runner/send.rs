@@ -12,7 +12,7 @@ use crate::echo;
 use crate::order::{Action, Done, Refusal};
 use crate::pace::Pace;
 use crate::plan::{Event, Input, Route, To, plan};
-use crate::unread::Sent;
+use crate::unread::{Sent, chooses};
 
 const NOT_IN_FRONT: &str = "the shared app is not in front; keys would reach another app";
 
@@ -70,8 +70,8 @@ impl Runner {
             if let Some(app) = terminal {
                 let heard = self.echo.wait(&event.input, &*self.desk, app, ticket);
                 heard.map_err(since)?;
-                if first_key == Some(n)
-                    && let Some(sent) = Sent::by(&events[n..], &*self.desk, app)?
+                if (first_key == Some(n) || chooses(event))
+                    && let Some(sent) = Sent::by(&events[n..], &*self.desk, app, self.sent.as_ref())?
                 {
                     self.sent = Some(sent);
                     unread = true;

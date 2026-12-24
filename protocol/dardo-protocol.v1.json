@@ -316,7 +316,7 @@
       "properties": {
         "query_id": {"type": "string"},
         "elements": {"type": "array", "items": {"$ref": "#/$defs/AXElement"}},
-        "unread": {"enum": ["sending", "queued", "compacting"], "description": "What was sent has not been read. sending: the key is on its way, so ask again in a moment. queued: it waits until the program is through with what it is at. compacting: the same, while the program compacts its conversation, which no key hurries. Absent: it was read, or nobody can say."}
+        "unread": {"enum": ["sending", "queued", "compacting", "asking"], "description": "What was sent has not been read. sending: the key is on its way, so ask again in a moment. queued: it waits until the program is through with what it is at. compacting: the same, while the program compacts its conversation, which no key hurries. asking: the key answered a question of the program, and that still stands, so ask again in a moment. Absent: it was read, or nobody can say."}
       },
       "examples": [{"query_id": "ax_1", "elements": [{"role": "button", "title": "Search", "x": 700, "y": 130, "w": 68, "h": 28}]}, {"query_id": "ax_4", "elements": [], "unread": "queued"}]
     },

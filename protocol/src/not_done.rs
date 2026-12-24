@@ -28,6 +28,9 @@ codes! {
     /// Of a line with `ax_only`: the element takes no keys. Nothing was clicked
     /// or typed.
     AxFocusFailed = "ax_focus_failed",
+    /// The key was to answer a question of Claude Code, and that has not read the
+    /// answer before it yet. It was not pressed.
+    Asking = "asking",
     /// The keys were to close something, and its app asks something before it
     /// does.
     AsksFirst = "asks_first",
