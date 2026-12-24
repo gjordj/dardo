@@ -71,7 +71,7 @@ pub fn fit(wanted: &str, name: &str) -> Option<Fit> {
     fits.into_iter().min()
 }
 
-/// The same for all ways to write a name: "✳ Free-fall" is "dardo".
+/// The same for all ways to write a name: "✳ River-Bank" is "riverbank".
 pub fn plain(name: &str) -> String {
     words(name).concat()
 }

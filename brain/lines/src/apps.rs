@@ -12,9 +12,25 @@ pub const TERMINALS: [&str; 7] = [
     "net.kovidgoyal.kitty",
     "org.alacritty",
 ];
+/// The same, by the names they show, and Hyper.
+const TERMINAL_NAMES: [&str; 8] = [
+    "alacritty",
+    "ghostty",
+    "hyper",
+    "iterm2",
+    "kitty",
+    "terminal",
+    "warp",
+    "wezterm",
+];
 
 pub fn is_terminal(bundle: &str) -> bool {
     TERMINALS.contains(&lower(bundle).as_str())
+}
+
+/// By the name that the system gives the app.
+pub fn is_terminal_by_name(app: &str) -> bool {
+    TERMINAL_NAMES.contains(&&*lower(strip(app)))
 }
 
 /// By the name that the system gives the app.
@@ -35,4 +51,18 @@ pub fn is_browser(app: &str) -> bool {
             | ["gnome", "web"]
             | ["naver", "whale"]
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_terminal_with_an_id_is_one_by_its_name_too() {
+        for id in TERMINALS {
+            let program = id.rsplit('.').next().unwrap();
+            let name = program.strip_suffix("-stable").unwrap_or(program);
+            assert!(is_terminal(id) && is_terminal_by_name(name), "{id}");
+        }
+    }
 }

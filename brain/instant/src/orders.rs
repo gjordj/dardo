@@ -1,11 +1,10 @@
 //! What some keys do, and the ways to ask for it.
 
 use dardo_kernel::Platform;
-use dardo_lines::apps::is_browser;
+use dardo_lines::apps::{is_browser, is_terminal_by_name};
 
 use crate::Intent;
 use crate::pattern::fits_any;
-use crate::tab::is_a_terminal;
 
 /// One press of a key for the sound is a sixteenth of it. Who asks for more
 /// means more than that, unless they say "a bit".
@@ -369,8 +368,9 @@ impl Order {
     /// `None`: in this app the keys do not do it.
     pub fn press(&self, platform: Platform, app: Option<&str>, little: bool) -> Option<Intent> {
         let is_mac = platform == Platform::Macos;
-        let is_there =
-            |only| app.is_some_and(|app| is_browser(app) || only == Only::WithTabs && is_mac && is_a_terminal(app));
+        let is_there = |only| {
+            app.is_some_and(|app| is_browser(app) || only == Only::WithTabs && is_mac && is_terminal_by_name(app))
+        };
         if !self.only.is_none_or(is_there) {
             return None;
         }

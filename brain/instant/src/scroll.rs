@@ -1,11 +1,10 @@
 //! Scrolling, by as much as was said.
 
 use dardo_lines::Reach;
-use dardo_lines::apps::is_browser;
+use dardo_lines::apps::{is_browser, is_terminal_by_name};
 use dardo_text::text::{int, lower, split, strip};
 
 use crate::pattern::fits_any;
-use crate::tab::is_a_terminal;
 
 /// "A bit", in pages.
 pub const A_BIT: f64 = 0.33;
@@ -166,7 +165,7 @@ fn notches(amount: &[&str]) -> Option<i64> {
 pub fn is_to_read(app: &str) -> bool {
     let name = lower(strip(app));
     is_browser(app)
-        || is_a_terminal(app)
+        || is_terminal_by_name(app)
         || matches!(
             split(&name).as_slice(),
             ["preview"

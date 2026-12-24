@@ -1,10 +1,10 @@
 //! The tab, the window or the app that somebody wants to go to.
 
-use dardo_lines::apps::is_browser;
+use dardo_lines::apps::{is_browser, is_terminal_by_name};
 use dardo_lines::called::{Fit, fit};
 use dardo_lines::itself::part_of;
 use dardo_lines::{Nth, Tab};
-use dardo_text::text::{len, lower, split, strip};
+use dardo_text::text::{len, lower, split};
 use dardo_text::unicode::{is_letter, without_marks};
 
 use crate::Intent;
@@ -85,18 +85,6 @@ const MOST: u8 = 40;
 /// In a browser the key for the ninth goes to the last one.
 const WITH_A_KEY: u8 = 8;
 const LAST: &str = "ultimo|ultima|last";
-
-/// By the names of the apps.
-const TERMINALS: [&str; 8] = [
-    "alacritty",
-    "ghostty",
-    "hyper",
-    "iterm2",
-    "kitty",
-    "terminal",
-    "warp",
-    "wezterm",
-];
 
 /// Most often a part of the page or of the app in front.
 const SELDOM_MEANT: [&str; 8] = [
@@ -203,14 +191,9 @@ pub fn numbered(words: &[&str], app: Option<&str>) -> Option<Intent> {
         _ => None,
     }?;
     match app? {
-        app if is_a_terminal(app) => Some(in_the_terminal(nth)),
+        app if is_terminal_by_name(app) => Some(in_the_terminal(nth)),
         app => in_a_browser(nth).filter(|_| is_browser(app)),
     }
-}
-
-/// By its name.
-pub fn is_a_terminal(app: &str) -> bool {
-    TERMINALS.contains(&&*lower(strip(app)))
 }
 
 /// "A la segunda", right after they went to another one, which was one of the
