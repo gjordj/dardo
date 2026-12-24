@@ -495,6 +495,22 @@ pub(crate) const NOT_THAT: &[&str] = &[
     "nunca|jamas|sin|ni|tampoco|antes de|list[oa]s? para|en vez de|en lugar de|evita(?:r)?",
 ];
 
+/// Unless it is an order in Spanish, in a form that no "no" goes with. People say
+/// it without a pause: "no sé qué ha pasado envíalo".
+pub(crate) const ORDERS: &[&str] = &[
+    "(?:(?:re)?envia|manda|publica|comparte|responde|contesta|di|escribe|pregunta|avisa|pide|recuerda|confirma)\
+     (?:me|nos|se)?l[aoe]s?",
+    "(?:borra|elimina|quita|suprime|descarta|tira|desinstala|cierra|ejecuta|corre|lanza|arranca|instala)\
+     (?:me|nos|se)?l[ao]s?",
+    // Alone, these are also what somebody else does.
+    "(?:(?:re)?envia|manda|publica|responde|contesta|borra|cierra)(?: (?:ya|ahora|otra vez|de nuevo|por favor))*$",
+    "(?:pulsa|presiona|aprieta|teclea|dale)(?: (?:a|al|el|la|tecla))* (?:enter|return|intro)",
+];
+/// Right before one of them: "no lo envía" is what an app does, or a "no lo envíes"
+/// that was heard wrong.
+pub(crate) const NO_ORDER: &str = "no|nunca|jamas|ni|sin|tampoco|siempre|casi|solo|bien|ya|aun|todavia|siquiera|\
+     si|que|quien|como|cuando|donde|me|te|se|nos|os|l[aoe]s?|yo|ella|usted";
+
 /// Nothing goes out, in words that no request has: "no le respondas". `{now}`:
 /// "no le digas que llego tarde" only changes the message.
 pub(crate) const NOTHING_SENT: &[&str] = &[

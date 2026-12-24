@@ -449,10 +449,19 @@ impl Both {
     /// what comes after its "not".
     fn side(&mut self, clause: &str, at: usize) -> &mut Wants {
         match NOT_THAT.find(clause) {
-            Some(no) if no.start() < at => &mut self.unwanted,
+            Some(no) if no.start() < at && !is_an_order(clause, at) => &mut self.unwanted,
             _ => &mut self.wanted,
         }
     }
+}
+
+/// Whether what begins there is an order whatever "no" comes before it: "no sé qué ha pasado
+/// envía".
+fn is_an_order(clause: &str, at: usize) -> bool {
+    static ORDER: LazyLock<Regex> = LazyLock::new(|| pattern(&format!(r"^(?:{})(?: |$)", tables::ORDERS.join("|"))));
+    static NO_ORDER: LazyLock<Regex> = LazyLock::new(|| pattern(&format!(r"(?:^| )(?:{}) $", tables::NO_ORDER)));
+    let (before, order) = clause.split_at(at);
+    ORDER.is_match(order) && !NO_ORDER.is_match(before)
 }
 
 /// Where they say that money has to go out: "send Marta 20 euros", and not
@@ -548,6 +557,12 @@ mod tests {
             ("tengo que decirle a Ana que llego tarde", Sends),
             ("tienes que preguntarle a Marc", Sends),
             ("no lo guardes, envíalo", Sends),
+            ("Antes iba bien, no sé qué ha pasado envía.", Sends),
+            ("no ha llegado envíalo otra vez", Sends),
+            ("no sé qué ha pasado dile que lo mire", Sends),
+            ("no me gusta bórralo", Deletes),
+            ("ya no la necesito ciérrala", Closes),
+            ("no lo envíes bórralo", Deletes),
             ("envía el borrador", Sends),
             ("tell Ana I'm late", Sends),
             ("let Ana know that I'm late", Sends),
@@ -681,6 +696,15 @@ mod tests {
             "send it. Stop.",
             "no borres nada",
             "never delete anything",
+            // Heard wrong, or what an app does.
+            "no envía",
+            "no lo envía",
+            "no envíalo",
+            "no enviarlo",
+            "no sé si envía",
+            "no siempre envía",
+            "no me gusta cómo lo envía",
+            "no quiero que me lo borre",
         ] {
             assert_eq!(wants(words), [], "{words}");
         }
@@ -709,6 +733,7 @@ mod tests {
             "run the tests",
             "haz un commit y push",
             "haz git pull",
+            "no sale pulsa enter",
         ] {
             assert!(return_key(words), "{words}");
         }
