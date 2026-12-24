@@ -260,7 +260,9 @@ mod tests {
     async fn one_that_does_not_begin_its_turn_is_given_up() {
         // One that has answered before takes no time to begin.
         for (turns, limit) in [(0, 60), (1, 2)] {
-            let stub = Stub::claude(&format!("[ \"$n\" -gt {turns} ] && exec cat > /dev/null; {ANSWER}"));
+            // Its output stays open, or it would have ended.
+            let silent = "{ cat > /dev/null; exit; }";
+            let stub = Stub::claude(&format!("[ \"$n\" -gt {turns} ] && {silent}; {ANSWER}"));
             let mut kept = kept(&stub, 9);
             let clock = stand_still();
             kept.ready().await.unwrap();
