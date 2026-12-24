@@ -252,7 +252,7 @@ async fn what_another_program_wants_waits_for_a_yes() {
             world.types("para", false).await;
         };
         let (told, ()) = join(world.call(wants(request)), user).await;
-        let news = format!("the user is asked “{asks}”");
+        let news = format!("waits for the user's yes: “{asks}”");
         assert!(told.news.contains(&news), "{:?}", told.news);
         assert!(world.app.lines().is_empty());
     }

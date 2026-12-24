@@ -48,7 +48,7 @@ impl Asker {
     /// The user has to answer this first.
     pub fn asks(&self, question: &str) {
         self.hears
-            .send_modify(|heard| heard.last = format!("the user is asked “{question}”"));
+            .send_modify(|heard| heard.last = format!("waits for the user's yes: “{question}”"));
     }
 
     /// Nobody works for it any more.
