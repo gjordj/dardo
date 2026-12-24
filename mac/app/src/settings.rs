@@ -68,10 +68,9 @@ pub struct Settings {
     pub text_size: TextSize,
     /// The model finds its drawings in the pictures.
     pub drawings_seen: bool,
-    /// Whoever records the screen, or shares it, has the companion too. The
-    /// file says it with the word that it always had.
-    #[serde(rename = "sees_itself")]
-    pub companion_seen: bool,
+    /// Whoever takes a picture of the screen, records it or shares it, has Dardo
+    /// in it.
+    pub in_screenshots: bool,
 
     /// `vendor:model`. `None`: as the brain's settings say.
     pub model: Option<String>,
@@ -136,7 +135,7 @@ impl Default for Settings {
             speed: Speed::default(),
             text_size: TextSize::default(),
             drawings_seen: true,
-            companion_seen: false,
+            in_screenshots: true,
             model: None,
             live: true,
             microphone: None,
@@ -369,10 +368,13 @@ mod tests {
         assert_eq!(size(br#"{"text_size": "huge"}"#), TextSize::Standard);
     }
 
+    /// `sees_itself` was in every file, and no control had ever changed it: it
+    /// says nothing of what they want.
     #[test]
-    fn who_let_recordings_have_the_companion_still_does() {
-        assert!(!Settings::default().companion_seen);
-        assert!(Settings::read(br#"{"sees_itself": true}"#).companion_seen);
+    fn it_is_in_screenshots_until_they_turn_that_off() {
+        let is_in = |text: &[u8]| Settings::read(text).in_screenshots;
+        assert!(Settings::default().in_screenshots && is_in(br#"{"sees_itself": false}"#));
+        assert!(!is_in(br#"{"in_screenshots": false}"#));
     }
 
     #[test]

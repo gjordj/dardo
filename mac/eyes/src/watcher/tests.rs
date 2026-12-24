@@ -193,7 +193,7 @@ impl Stage {
     fn shown_of_us(&mut self) -> Vec<u32> {
         match &self.camera().shown.last().unwrap().of {
             Subject::Screen { but_show } => but_show.iter().copied().collect(),
-            Subject::App(_) => panic!("a screen"),
+            Subject::App { .. } => panic!("a screen"),
         }
     }
 
@@ -845,6 +845,34 @@ fn a_window_to_work_in_is_shown_also_when_it_is_one_of_dardo() {
     }
     stage.look(2.3).unwrap();
     assert!(stage.shown_of_us().is_empty());
+}
+
+/// For the camera they are windows of the app like its settings.
+#[test]
+fn a_picture_of_dardo_alone_has_nothing_that_it_shows_over_the_screen() {
+    let us = process::id() as i32;
+    let over_the_screen = |id| dardo_system::Window {
+        layer: OVERLAY,
+        ..window_of(us, id)
+    };
+    let mut stage = Stage::of(Sight::App("Dardo".into()));
+    stage.desk.open_app(us, "Dardo", "com.example.dardo");
+    stage.desk.open_window(3, us, ON_FIRST);
+    stage.desk.show(over_the_screen(7));
+    stage.look(0.0).unwrap();
+    let but = |stage: &mut Stage| match &stage.camera().shown.last().unwrap().of {
+        Subject::App { pid, but } if *pid == us => but.iter().copied().collect::<Vec<_>>(),
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(but(&mut stage), [7]);
+    stage.change(0.1, WHITE);
+    assert_eq!(stage.shots().len(), 1);
+    stage.desk.show(over_the_screen(8));
+    stage.change(1.2, 0);
+    assert!(stage.shots().is_empty(), "it is of before");
+    assert_eq!(but(&mut stage), [7, 8]);
+    stage.change(1.3, 0);
+    assert_eq!(stage.shots().len(), 1);
 }
 
 // Where it looks

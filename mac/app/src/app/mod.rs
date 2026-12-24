@@ -549,7 +549,7 @@ fn choices(settings: &Settings) -> Choices {
         text_size: settings.text_size,
         speaks: settings.speaks,
         drawings_seen: settings.drawings_seen,
-        companion_seen: settings.companion_seen,
+        in_screenshots: settings.in_screenshots,
     }
 }
 

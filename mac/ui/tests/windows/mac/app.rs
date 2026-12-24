@@ -11,7 +11,7 @@ use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2_app_kit::{
     NSAccessibility, NSButton, NSControlStateValueOff, NSControlStateValueOn, NSEvent, NSEventModifierFlags,
-    NSEventType, NSPopUpButton, NSTableView, NSTextField,
+    NSEventType, NSPopUpButton, NSTableView, NSTextField, NSWindowSharingType,
 };
 use objc2_foundation::{NSPoint, NSString};
 use tokio::sync::mpsc::error::TryRecvError;
@@ -174,6 +174,23 @@ pub fn a_window_shows_what_is_new_only_while_it_is_open(mtm: MainThreadMarker) {
     assert!(stage.has("Try again"), "nobody sees it");
     stage.hot_key(Key::Open);
     assert!(!stage.has("Try again"));
+}
+
+/// In a screenshot, a recording or a screen that is shared.
+pub fn others_see_all_of_them_until_the_user_turns_that_off(mtm: MainThreadMarker) {
+    let stage = Stage::new(samples::ready(), mtm);
+    stage.hot_key(Key::Open);
+    let menu_box = stage.window();
+    stage.press("Open the settings");
+    let settings = stage.window();
+    let sharing = || [&menu_box, &settings].map(|window| window.sharingType());
+    assert_eq!(sharing(), [NSWindowSharingType::ReadOnly; 2]);
+    stage
+        .app
+        .hear(with(samples::ready(), |settings| settings.in_screenshots = false));
+    assert_eq!(sharing(), [NSWindowSharingType::None; 2]);
+    stage.press("Open my words");
+    assert_eq!(stage.window().sharingType(), NSWindowSharingType::None);
 }
 
 pub fn the_settings_find_out_what_they_show(mtm: MainThreadMarker) {

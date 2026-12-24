@@ -15,6 +15,7 @@ use super::list::{OnList, Site};
 use super::panel::{Level, Setting, Window};
 use super::voice_over::{self, announce};
 use crate::announcer::Announcer;
+use crate::choices::Choices;
 use crate::geometry::display_of;
 use crate::life::earliest;
 use crate::motion::{Body, Motion};
@@ -42,7 +43,7 @@ pub(super) struct Windows {
     /// What the pointer is on.
     over: Option<Waits>,
     hears: Hears,
-    /// The windows with drawings that a screenshot may show.
+    /// Those with drawings that the pictures for the model show.
     seen: Vec<u32>,
 }
 
@@ -68,6 +69,7 @@ impl Windows {
                 marker,
                 own,
                 look: Look::default(),
+                in_screenshots: Choices::default().in_screenshots,
                 displays: Rc::default(),
                 is_unseen,
             },
@@ -114,11 +116,17 @@ impl Windows {
 
     /// Returns when it looks different the next time by itself.
     pub fn show(&mut self, scene: &Scene, pointer: Point, now: Instant) -> Option<Instant> {
+        let Choices {
+            text_size,
+            in_screenshots,
+            ..
+        } = scene.choices;
         let look = Look {
-            text_size: scene.choices.text_size,
+            text_size,
             ..self.setting.look
         };
-        if self.setting.look != look {
+        if (self.setting.look, self.setting.in_screenshots) != (look, in_screenshots) {
+            self.setting.in_screenshots = in_screenshots;
             self.wear(look);
         }
         let body = self.motion.step(scene, pointer, self.setting.look.is_still, now);
@@ -167,7 +175,7 @@ impl Windows {
             let cards: Vec<Rect> = cards.into_iter().flatten().collect();
             self.copied = OnCopied::new(&self.setting, new, home, &cards);
         }
-        self.copied.as_mut()?.show(new.life, scene, self.setting.look, now)
+        self.copied.as_mut()?.show(new.life, self.setting.look, now)
     }
 
     fn show_companion(&mut self, scene: &Scene, body: &Body, now: Instant) -> Option<Instant> {
@@ -195,8 +203,6 @@ impl Windows {
         let mut next = None;
         for Sheet { cover, painter } in &mut self.rings {
             next = earliest([next, painter.show(scene, now)]);
-            // They are for the user: the model knows where it looks.
-            cover.window.let_see(scene.choices.companion_seen);
             cover.window.show();
         }
         next
@@ -220,7 +226,6 @@ impl Windows {
         for Sheet { cover, painter } in &mut self.drawings {
             next = earliest([next, painter.show(scene, self.answer.area(), now)]);
             cover.tell_notes(painter.notes(), &self.setting);
-            cover.window.let_see(scene.choices.drawings_seen);
             cover.window.show();
         }
         next

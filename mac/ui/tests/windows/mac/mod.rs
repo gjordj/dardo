@@ -72,6 +72,7 @@ const TESTS: &[Test] = tests! {
         the_app_behind_gets_the_keyboard_after_the_last_of_ours
         the_menus_have_the_keys_that_one_expects_in_a_field
         a_window_shows_what_is_new_only_while_it_is_open
+        others_see_all_of_them_until_the_user_turns_that_off
         the_settings_find_out_what_they_show
         what_takes_a_moment_comes_later
         permissions_are_looked_at_for_as_long_as_they_show

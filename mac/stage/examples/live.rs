@@ -143,12 +143,7 @@ mod screen {
         let app = NSApplication::sharedApplication(main);
         app.setActivationPolicy(NSApplicationActivationPolicy::Accessory);
         app.finishLaunching();
-        // A recording shows all of it.
-        let choices = Choices {
-            companion_seen: true,
-            ..Choices::default()
-        };
-        let (mut stage, scenes) = Stage::new(choices, Instant::now());
+        let (mut stage, scenes) = Stage::new(Choices::default(), Instant::now());
         let (touch, mut touches) = unbounded_channel();
         let _overlay = Overlay::new(main, scenes, OwnWindows::default(), touch, Arc::new(|| false));
         let steps: &[Step] = match std::env::args().nth(1).as_deref() {

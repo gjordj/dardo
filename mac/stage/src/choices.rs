@@ -58,8 +58,9 @@ pub struct Choices {
     pub speaks: bool,
     /// The pictures that the model gets have the drawings.
     pub drawings_seen: bool,
-    /// Whoever records the screen has the companion too. Those pictures never do.
-    pub companion_seen: bool,
+    /// Those that anybody else takes of the screen, records or shares, have all that
+    /// Dardo shows there.
+    pub in_screenshots: bool,
 }
 
 impl Default for Choices {
@@ -71,7 +72,7 @@ impl Default for Choices {
             text_size: TextSize::Standard,
             speaks: false,
             drawings_seen: true,
-            companion_seen: false,
+            in_screenshots: true,
         }
     }
 }

@@ -79,6 +79,10 @@ impl MenuBox {
         self.watcher.is_open()
     }
 
+    pub fn window(&self) -> &NSWindow {
+        &self.panel
+    }
+
     /// The click that closed it could open it again.
     pub fn has_just_closed(&self) -> bool {
         self.watcher.closed().is_some_and(|then| then.elapsed() < CLICK)

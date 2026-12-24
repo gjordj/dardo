@@ -11,7 +11,6 @@ use super::panel::{Level, Setting};
 use crate::copied::Copied;
 use crate::life::Life;
 use crate::paint::copied;
-use crate::scene::Scene;
 use crate::theme::Look;
 
 pub(super) struct OnCopied {
@@ -34,11 +33,9 @@ impl OnCopied {
     }
 
     /// Returns when it looks different the next time by itself.
-    pub fn show(&mut self, life: Life, scene: &Scene, look: Look, now: Instant) -> Option<Instant> {
+    pub fn show(&mut self, life: Life, look: Look, now: Instant) -> Option<Instant> {
         let life = life.seen_with(look);
         self.cover.window.fade(life.opacity(now));
-        // The next picture of the screen is not one of this.
-        self.cover.window.let_see(scene.choices.companion_seen);
         self.cover.window.show();
         life.changes(now)
     }

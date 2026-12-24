@@ -235,6 +235,7 @@ impl App {
 
     /// Only what is open: nobody sees the rest.
     fn show(&self, is_news: bool) {
+        self.windows.show_to_others(self.view.borrow().settings.in_screenshots);
         for shown in self.shown() {
             self.draw(shown, is_news);
         }

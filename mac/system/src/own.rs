@@ -1,5 +1,5 @@
-//! Which of Dardo's own windows hold what the agent drew: a screenshot may
-//! show those, and none of the others.
+//! Which of Dardo's own windows hold what the agent drew: of those that are over
+//! the screen, the pictures for the model may show these, and none of the others.
 
 use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex, PoisonError};

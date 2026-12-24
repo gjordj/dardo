@@ -838,26 +838,37 @@ mod windows {
         assert!(shows > 300.0 && text.frame().size.height > shows, "the rest scrolls");
     }
 
+    /// Those of others have all of it or nothing. The model's have what it drew,
+    /// whatever the user wants for the others.
     fn pictures_of_the_screen(marker: MainThreadMarker) {
         let mut world = World::new(marker);
         world.draw("box 100 100 200 80", MAIN);
         world.draw("answer 400 400 \"It is done.\"", MAIN);
-        world.frame(AWAY, 700);
-        let seen = |world: &World| {
-            let levels = [DRAWINGS, ANSWER, COMPANION].map(|level| world.window_at(level));
-            levels.map(|window| window.sharingType() == NSWindowSharingType::ReadOnly)
-        };
-        assert_eq!(seen(&world), [true, true, false]);
-        let drawn = [world.window_at(DRAWINGS), world.window_at(ANSWER)];
-        assert_eq!(world.own.drawings(), numbers(&drawn));
-        world.stage.choose(Choices {
-            drawings_seen: false,
-            companion_seen: true,
-            ..Choices::default()
-        });
-        world.frame(AWAY, 750);
-        assert_eq!(seen(&world), [false, false, true]);
-        assert_eq!(world.own.drawings(), BTreeSet::new());
+        world.plan(&STEPS, 0, 0);
+        world.stage.ask("Press Send", Duration::from_secs(60), world.start);
+        for (ms, in_screenshots, drawings_seen) in [(0, true, true), (100, false, true), (200, true, false)] {
+            world.stage.choose(Choices {
+                in_screenshots,
+                drawings_seen,
+                ..Choices::default()
+            });
+            world.frame(AWAY, ms);
+            world.frame(world.button("Yes"), ms + 10);
+            let sharing = match in_screenshots {
+                true => NSWindowSharingType::ReadOnly,
+                false => NSWindowSharingType::None,
+            };
+            for level in [DRAWINGS, LIST, ANSWER, COMPANION, CATCHER] {
+                assert_eq!(world.window_at(level).sharingType(), sharing, "at {level}");
+            }
+            let drawn = [world.window_at(DRAWINGS), world.window_at(ANSWER)];
+            let seen = if drawings_seen {
+                numbers(&drawn)
+            } else {
+                BTreeSet::new()
+            };
+            assert_eq!(world.own.drawings(), seen);
+        }
     }
 
     /// It asks accessibility of the ordinary windows of Dardo, and a press
@@ -1838,12 +1849,6 @@ mod windows {
             Some(at(63_000)),
             "it waits a minute for a word"
         );
-        let card = world.window_at(LIST);
-        assert_eq!(
-            card.sharingType(),
-            NSWindowSharingType::None,
-            "the model knows its list"
-        );
-        assert_eq!(world.own.drawings(), BTreeSet::new());
+        assert_eq!(world.own.drawings(), BTreeSet::new(), "the model knows its list");
     }
 }

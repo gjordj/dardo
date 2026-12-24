@@ -105,8 +105,6 @@ impl OnList {
         let acts = scene.trip.as_ref().and_then(|trip| trip.to);
         taken.shapes.extend(acts.map(|at| Rect::at(at).grown(ACTS)));
         let grows = shown.place(&taken, now);
-        // As all that is about what the agent does. The model knows it.
-        shown.window.let_see(scene.choices.companion_seen);
         shown.window.show();
         earliest([life.changes(now), turns, grows])
     }

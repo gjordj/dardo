@@ -3,6 +3,7 @@
 
 use std::cell::OnceCell;
 
+use dardo_system::show_to_others;
 use objc2::MainThreadMarker;
 
 use crate::draw::Act;
@@ -57,6 +58,16 @@ impl Windows {
                 order,
             } => self.history().show([search, forget, order], orders, is_news),
         }
+    }
+
+    /// Whether anybody else has them in a picture of the screen: all that are
+    /// made, before the next one of them opens.
+    pub fn show_to_others(&self, on: bool) {
+        let plain = self.plain.iter().filter_map(OnceCell::get).map(|one| &one.frame);
+        let history = self.history.get().map(|history| &history.frame);
+        let frames = plain.chain(history).map(|frame| &*frame.window);
+        let all = frames.chain([self.menu_box.window()]);
+        all.for_each(|window| show_to_others(window, on));
     }
 
     /// It comes to the front, with what it shows in its place.

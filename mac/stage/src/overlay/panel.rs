@@ -3,12 +3,12 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use dardo_system::{Display, EVENT_TAG, OVERLAY, OVERLAY_ID, OwnWindows, Point, Rect};
+use dardo_system::{Display, EVENT_TAG, OVERLAY, OVERLAY_ID, OwnWindows, Point, Rect, show_to_others};
 use objc2::rc::Retained;
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
 use objc2_app_kit::{
     NSAccessibility, NSBackingStoreType, NSColor, NSEvent, NSEventType, NSPanel, NSView, NSWindowAnimationBehavior,
-    NSWindowCollectionBehavior, NSWindowLevel, NSWindowSharingType, NSWindowStyleMask,
+    NSWindowCollectionBehavior, NSWindowLevel, NSWindowStyleMask,
 };
 use objc2_core_graphics::{CGEvent, CGEventField};
 use objc2_foundation::NSString;
@@ -150,6 +150,8 @@ pub(super) struct Setting {
     pub marker: MainThreadMarker,
     pub own: OwnWindows,
     pub look: Look,
+    /// Whoever takes a picture of the screen has them in it.
+    pub in_screenshots: bool,
     /// The main one first.
     pub displays: Rc<[Display]>,
     /// For a test: they are made, and never shown.
@@ -178,7 +180,6 @@ pub(super) struct Window {
     /// AppKit puts a window on whole points.
     area: Rect,
     is_shown: bool,
-    is_seen: bool,
 }
 
 impl Window {
@@ -214,7 +215,7 @@ impl Window {
                 | NSWindowCollectionBehavior::FullScreenAuxiliary
                 | NSWindowCollectionBehavior::IgnoresCycle,
         );
-        panel.setSharingType(NSWindowSharingType::None);
+        show_to_others(&panel, setting.in_screenshots);
         panel.setHasShadow(false);
         // The agent asks accessibility of Dardo's own windows too, and
         // hears nothing of the ones with this name.
@@ -229,7 +230,6 @@ impl Window {
             panel,
             area,
             is_shown: false,
-            is_seen: false,
         }
     }
 
@@ -276,18 +276,6 @@ impl Window {
             // AppKit gives it to another window only when this one goes.
             self.panel.orderOut(None);
             self.panel.orderFrontRegardless();
-        }
-    }
-
-    /// Whether it may be in a picture of the screen.
-    pub fn let_see(&mut self, is_seen: bool) {
-        if self.is_seen != is_seen {
-            self.is_seen = is_seen;
-            self.panel.setSharingType(if is_seen {
-                NSWindowSharingType::ReadOnly
-            } else {
-                NSWindowSharingType::None
-            });
         }
     }
 }

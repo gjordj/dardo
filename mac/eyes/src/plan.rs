@@ -24,8 +24,8 @@ pub(crate) struct View {
 pub(crate) enum Subject {
     /// All there is but Dardo's own windows, except these of them.
     Screen { but_show: BTreeSet<u32> },
-    /// The windows of that process, and nothing else.
-    App(i32),
+    /// The windows of that process but these, and nothing else.
+    App { pid: i32, but: BTreeSet<u32> },
 }
 
 impl View {
@@ -41,10 +41,21 @@ impl View {
     pub fn of_app(pid: i32, windows: &[Rect], display: Display, longest: u32) -> Option<View> {
         let area = around(windows, display)?;
         Some(View {
-            of: Subject::App(pid),
+            of: Subject::App {
+                pid,
+                but: BTreeSet::new(),
+            },
             display,
             mapping: capture_mapping(display, area, longest),
         })
+    }
+
+    /// These windows of the app stay out of the picture.
+    pub fn without(mut self, these: BTreeSet<u32>) -> View {
+        if let Subject::App { but, .. } = &mut self.of {
+            *but = these;
+        }
+        self
     }
 
     /// The same app where its windows are now. As it was when none of them is

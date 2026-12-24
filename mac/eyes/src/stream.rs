@@ -3,6 +3,7 @@
 mod sample;
 mod start;
 
+use std::collections::BTreeSet;
 use std::process;
 use std::sync::mpsc::{Sender, sync_channel};
 use std::time::{Duration, Instant};
@@ -190,11 +191,17 @@ impl Filter {
         let display = display.ok_or(Refused::Gone)?;
         // SAFETY: as above.
         let app = |pid| apps.iter().find(|app| unsafe { app.processID() } == pid);
+        let these = |ids: &BTreeSet<u32>| {
+            // SAFETY: as above.
+            let is_one = |window: &SCWindow| ids.contains(&unsafe { window.windowID() });
+            let them: Vec<_> = windows.iter().filter(|window| is_one(window)).collect();
+            NSArray::from_retained_slice(&them)
+        };
         let new = SCContentFilter::alloc();
         match &view.of {
-            Subject::App(pid) => {
+            Subject::App { pid, but } => {
                 let only = NSArray::from_retained_slice(&[app(*pid).ok_or(Refused::Gone)?]);
-                let but = NSArray::new();
+                let but = these(but);
                 // SAFETY: all of it comes from the same list.
                 let filter = unsafe {
                     SCContentFilter::initWithDisplay_includingApplications_exceptingWindows(new, &display, &only, &but)
@@ -203,10 +210,7 @@ impl Filter {
             }
             Subject::Screen { but_show } => {
                 let us: Vec<_> = app(process::id() as i32).into_iter().collect();
-                // SAFETY: as above.
-                let is_shown = |window: &SCWindow| but_show.contains(&unsafe { window.windowID() });
-                let shown: Vec<_> = windows.iter().filter(|window| is_shown(window)).collect();
-                let (all_but, shown) = (NSArray::from_retained_slice(&us), NSArray::from_retained_slice(&shown));
+                let (all_but, shown) = (NSArray::from_retained_slice(&us), these(but_show));
                 // SAFETY: as above.
                 let filter = unsafe {
                     SCContentFilter::initWithDisplay_excludingApplications_exceptingWindows(

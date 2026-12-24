@@ -6,7 +6,7 @@ use std::process;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use dardo_system::{App, Desk, OwnWindows, Process, Rect};
+use dardo_system::{App, Desk, OwnWindows, Process, Rect, Window};
 
 use crate::audience::End;
 use crate::camera::{Camera, Live, Refused};
@@ -168,10 +168,11 @@ impl<C: Camera> Aim<C> {
                     None => self.desk.app(name),
                 }?;
                 let process = self.desk.process(app.pid)?;
-                let windows = windows_of(app.pid, &self.desk.windows());
+                let all = self.desk.windows();
+                let windows = windows_of(app.pid, &all);
                 let display = display_of(&windows, &displays).or(main)?;
                 let view = View::of_app(app.pid, &windows, display, self.longest)?;
-                Some((view, Some((app, process))))
+                Some((view.without(over_the_screen(app.pid, &all)), Some((app, process))))
             }
         }
     }
@@ -195,9 +196,10 @@ impl<C: Camera> Aim<C> {
         }
         let (wanted, windows) = match shown.app {
             Some(app) => {
-                let windows = windows_of(app.pid, &self.desk.windows());
+                let all = self.desk.windows();
+                let windows = windows_of(app.pid, &all);
                 let view = shown.view.follow(app.pid, &windows, &displays, self.longest);
-                (view, Some(windows))
+                (view.without(over_the_screen(app.pid, &all)), Some(windows))
             }
             None => {
                 let same = displays.iter().find(|display| display.id == shown.view.display.id);
@@ -260,6 +262,14 @@ fn shown_of_us(own: &OwnWindows, desk: &dyn Desk) -> BTreeSet<u32> {
     let like_any_other = windows.filter(|window| !window.is_overlay() && !window.is_icon());
     let drawings = own.drawings().into_iter();
     drawings.chain(like_any_other.map(|window| window.id)).collect()
+}
+
+/// What a picture of that app alone does not have: when it is Dardo itself, all
+/// that it shows over the screen.
+fn over_the_screen(pid: i32, windows: &[Window]) -> BTreeSet<u32> {
+    let its_own = windows.iter().filter(|window| window.pid == pid);
+    let over = its_own.filter(|window| window.is_overlay());
+    over.map(|window| window.id).collect()
 }
 
 /// Whether a window of Dardo itself is open that this view should not have.

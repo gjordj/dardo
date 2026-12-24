@@ -64,7 +64,6 @@ impl OnAnswer {
         let lines = grown(life.arrived(), now);
         shown.card.underline(lines);
         shown.place(mark.drawing.shape.bounds(), home.area, &taken(home));
-        shown.window.let_see(scene.choices.drawings_seen);
         shown.window.show();
         if scene.moods.at(now).mood == Mood::Working {
             // The agent is about to type into an app.

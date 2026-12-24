@@ -32,7 +32,7 @@ pub fn page(view: &View, own: &Own) -> Page {
         at_login(&own.login),
         voice.into(),
         recordings(view),
-        vec![arrow(settings), text_size(settings)],
+        vec![arrow(settings), text_size(settings), in_screenshots(settings)],
         before_it_acts(settings),
         vec![programs(view)],
         last.into(),
@@ -147,6 +147,15 @@ fn text_size(settings: &Settings) -> Row {
     line("Text size of answers").with(choice(sizes, &settings.text_size, choose))
 }
 
+/// What the model sees of it does not change with this.
+fn in_screenshots(settings: &Settings) -> Row {
+    let is_there = switch(
+        settings.in_screenshots,
+        sets(|settings, on| settings.in_screenshots = on),
+    );
+    line("Show Dardo in screenshots and recordings").with(is_there)
+}
+
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
@@ -163,6 +172,7 @@ mod tests {
     const KEEP: &str = "Keep what I ask and what came of it, for 14 days";
     const RECORD: &str = "Record my voice, for 7 days";
     const ARROW: &str = "Show the arrow beside my mouse";
+    const IN_SCREENSHOTS: &str = "Show Dardo in screenshots and recordings";
     const PROGRAMS: &str = "Let other programs use Dardo";
     const ADD: &str = "Add to Claude Code";
 
@@ -190,6 +200,7 @@ mod tests {
                 RECORD,
                 ARROW,
                 "Text size of answers",
+                IN_SCREENSHOTS,
                 COUNTS,
                 SECONDS,
                 ASKS,
@@ -215,6 +226,7 @@ mod tests {
         page.turn(KEEP, !usual.record, &mut own);
         page.turn(RECORD, !usual.records_voice, &mut own);
         page.turn(ARROW, !usual.companion, &mut own);
+        page.turn(IN_SCREENSHOTS, !usual.in_screenshots, &mut own);
         page.turn(PROGRAMS, !usual.programs_ask, &mut own);
         page.choose("Microphone", "AirPods", &mut own);
         page.choose("Text size of answers", "Large", &mut own);
@@ -224,6 +236,7 @@ mod tests {
             record: !usual.record,
             records_voice: !usual.records_voice,
             companion: !usual.companion,
+            in_screenshots: !usual.in_screenshots,
             programs_ask: !usual.programs_ask,
             microphone: Some("2".into()),
             text_size: TextSize::Large,
@@ -232,7 +245,7 @@ mod tests {
         assert_eq!(own.changed(&usual), expected);
         let usual = shown(&Own::default());
         assert!(!usual.is_on(KEEP), "until they want it");
-        assert!(usual.is_on(ARROW), "until they do not");
+        assert!(usual.is_on(ARROW) && usual.is_on(IN_SCREENSHOTS), "until they do not");
     }
 
     #[test]
