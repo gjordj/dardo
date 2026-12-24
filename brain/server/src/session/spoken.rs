@@ -117,7 +117,10 @@ impl Spoken {
                 Answer::Given(words) if words.is_empty() && trace.did_nothing() => self.ends(End::Silent),
                 Answer::Given(_) => self.ends(End::Done),
                 Answer::GaveUp(failure) => self.fails(&failure.to_string()),
-                _ => self.fails(&answer.problem().map_or("".into(), |problem| problem.to_string())),
+                _ => {
+                    let problem = answer.problem(self.place.tongue());
+                    self.fails(&problem.map_or("".into(), |problem| problem.to_string()));
+                }
             },
             Note::Ordered(Ordered::Done(_) | Ordered::Waits { .. } | Ordered::Nothing) => self.ends(End::Done),
             Note::Ordered(Ordered::Failed(why)) => self.fails(why),

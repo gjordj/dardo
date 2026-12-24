@@ -1,10 +1,11 @@
 //! What the user can say, and what comes of it.
 
-use freefall_instant::{Dictation, InstantError, Intent, Last, Situation, did_not_run, pixel_at, recognize};
+use freefall_instant::{Dictation, InstantError, Intent, Last, Situation, did_not_run, in_words, pixel_at, recognize};
 use freefall_kernel::{Frame, Platform};
 use freefall_lines::testing::line as command;
 use freefall_protocol::NotDone;
 use freefall_protocol::brain::{FrameMeta, Point};
+use freefall_text::tongue::Tongue;
 
 const MAC: Situation = Situation {
     platform: Platform::Macos,
@@ -30,7 +31,7 @@ fn frame(width: u32, height: u32) -> Frame {
 fn line_in(situation: Situation, text: &str) -> Option<String> {
     let intent = recognize(text, &situation)?;
     let lines = intent.lines(&frame(1280, 800), None);
-    Some(lines.map_or_else(|e| e.to_string(), |lines| lines.join("\n")))
+    Some(lines.map_or_else(|error| error.told(Tongue::English), |lines| lines.join("\n")))
 }
 
 fn line(text: &str) -> Option<String> {
@@ -179,7 +180,9 @@ fn clicks_only_where_the_user_points() {
     for pointer in [None, Some((640, 20)), Some((10, -1))] {
         let refused = Intent::Click.lines(&frame(640, 400), pointer).unwrap_err();
         assert_eq!(refused, InstantError::NoPointer);
-        assert!(refused.to_string().starts_with("Point at what to click"));
+        let starts = ["Point at what to click", "Pon el puntero encima"];
+        let told = |tongue: Tongue| refused.told(tongue).starts_with(tongue.pick(starts));
+        assert!(told(Tongue::English) && told(Tongue::Spanish));
     }
     assert_for_the_model(MAC, &["click the Send button", "left click", "double"]);
 }
@@ -488,9 +491,15 @@ fn says_why_nothing_happened() {
         ("app_not_ready", "app not ready"),
         ("file_locked: a_b.txt is in use", "file locked: a_b.txt is in use"),
     ] {
-        assert_eq!(did_not_run("open Foo", why), format!("“open Foo” did not run: {words}"));
+        let told = did_not_run("open Foo", why, Tongue::English);
+        assert_eq!(told, format!("“open Foo” did not run: {words}"));
     }
-    let long = did_not_run(&"x".repeat(90), &"y".repeat(400));
+    let told = did_not_run("Abre Foo", "open_not_found", Tongue::Spanish);
+    assert_eq!(
+        told,
+        "«Abre Foo» no ha funcionado: no hay ninguna app ni carpeta con ese nombre"
+    );
+    let long = did_not_run(&"x".repeat(90), &"y".repeat(400), Tongue::English);
     assert_eq!(long.chars().count(), 300);
     assert!(long.starts_with(&format!("“{}” did", "x".repeat(80))));
 }
@@ -499,9 +508,11 @@ fn says_why_nothing_happened() {
 fn the_user_reads_no_code_of_an_app() {
     for code in NotDone::ALL {
         for why in [code.as_str().to_owned(), code.saying("look again")] {
-            let told = did_not_run("open Foo", &why);
-            let words = told.strip_prefix("“open Foo” did not run: ").unwrap();
-            assert!(!words.is_empty() && !words.contains('_'), "{why}: {words}");
+            let words = [Tongue::English, Tongue::Spanish].map(|tongue| in_words(&why, tongue));
+            assert!(
+                words.iter().all(|words| !words.is_empty() && !words.contains('_')),
+                "{why}: {words:?}"
+            );
         }
     }
 }

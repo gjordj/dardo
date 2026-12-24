@@ -741,6 +741,7 @@ dependencies = [
  "freefall-lines",
  "freefall-picture",
  "freefall-protocol",
+ "freefall-text",
  "serde",
  "serde_json",
  "tempfile",

@@ -9,6 +9,7 @@ use freefall_lines::{drawing, verb_of};
 use freefall_protocol::brain::{End, Order, OrderLine};
 use freefall_text::pattern::{Pattern, group};
 use freefall_text::text::squash;
+use freefall_text::tongue::Tongue;
 
 /// What stands after the verb of a line, without what a model puts around it.
 static REST: LazyLock<Pattern> = LazyLock::new(|| Pattern::plain(r"[^A-Za-z_]*[A-Za-z_]*\s*(.*?)`*$"));
@@ -153,7 +154,7 @@ pub fn came(line: &OrderLine) -> Came {
 fn why_not(how: &str) -> Cow<'_, str> {
     let (kind, why) = how.split_once(": ").unwrap_or_default();
     match kind {
-        "error" => in_words(why),
+        "error" => in_words(why, Tongue::English),
         "denied" => match DENIED.iter().find(|(end, _)| why.ends_with(end)) {
             Some((_, who)) => (*who).into(),
             None => format!("it may not do that: {why}").into(),

@@ -34,22 +34,40 @@ impl Hold {
         }
     }
 
-    /// For the user, next to the pointer: what it is and what helps.
-    pub fn advice(self) -> &'static str {
+    /// For the user, next to the pointer: what it is and what helps. In English
+    /// and in Spanish.
+    pub fn advice(self) -> [&'static str; 2] {
         match self {
-            Hold::NoAccess => "Allow Accessibility to share the screen",
-            Hold::FocusUnknown => {
-                "Something asks for a password, so Freefall does not look at the screen. Close it to go on, or say “escape”."
-            }
-            Hold::NoBounds => "Screen paused: a password field is focused",
-            Hold::PageUnknown => "Freefall can't check this page for password fields. Click into the page to continue.",
-            Hold::PageTooLarge => {
-                "This page is too large to check for password fields. Click into a field to continue."
-            }
-            Hold::PageHidden => "Freefall can't see this page's content, so it can't check it for password fields.",
-            Hold::CannotFollow => {
-                "Freefall could not follow the app to another place and tries again. Reconnect if it stays blank."
-            }
+            Hold::NoAccess => [
+                "Allow Accessibility to share the screen",
+                "Permite Accesibilidad para compartir la pantalla",
+            ],
+            Hold::FocusUnknown => [
+                "Something asks for a password, so Freefall does not look at the screen. Close it to go on, or say \
+                 “escape”.",
+                "Algo pide una contraseña, así que Freefall no mira la pantalla. Ciérralo para seguir, o di «escape».",
+            ],
+            Hold::NoBounds => [
+                "Screen paused: a password field is focused",
+                "Pantalla en pausa: estás en un campo de contraseña",
+            ],
+            Hold::PageUnknown => [
+                "Freefall can't check this page for password fields. Click into the page to continue.",
+                "Freefall no puede ver si esta página pide una contraseña. Haz clic en la página para seguir.",
+            ],
+            Hold::PageTooLarge => [
+                "This page is too large to check for password fields. Click into a field to continue.",
+                "Esta página es demasiado grande para ver si pide una contraseña. Haz clic en un campo para seguir.",
+            ],
+            Hold::PageHidden => [
+                "Freefall can't see this page's content, so it can't check it for password fields.",
+                "Freefall no ve el contenido de esta página, así que no sabe si pide una contraseña.",
+            ],
+            Hold::CannotFollow => [
+                "Freefall could not follow the app to another place and tries again. Reconnect if it stays blank.",
+                "Freefall no ha podido seguir a la app a otro sitio y lo intenta otra vez. Si no vuelve, conéctalo de \
+                 nuevo.",
+            ],
         }
     }
 
@@ -90,9 +108,14 @@ mod tests {
     fn the_user_hears_of_a_password_field_only_when_there_is_one() {
         assert_eq!(HashSet::from(ALL.map(Hold::advice)).len(), ALL.len());
         for hold in ALL {
-            assert_eq!(hold.advice().contains("a password field"), hold == Hold::NoBounds);
+            let [english, spanish] = hold.advice();
+            assert_eq!(english.contains("a password field"), hold == Hold::NoBounds);
+            assert_eq!(spanish.contains("un campo de contraseña"), hold == Hold::NoBounds);
         }
-        assert!(Hold::PageUnknown.advice().contains("Click into the page"));
-        assert!(!Hold::PageHidden.advice().contains("Click into"), "it would not help");
+        assert!(Hold::PageUnknown.advice()[0].contains("Click into the page"));
+        assert!(
+            !Hold::PageHidden.advice()[0].contains("Click into"),
+            "it would not help"
+        );
     }
 }

@@ -220,7 +220,7 @@ impl App {
             }
             self.misheard();
         }
-        let notice = Notice::of(&error);
+        let notice = Notice::of(&error, self.tongue);
         if self.rehearses() {
             self.view.rehearsal = Some(Rehearsal::Failed(notice.full.clone()));
         }
@@ -249,7 +249,7 @@ impl App {
                 }
                 _ => {
                     app.misheard();
-                    app.notify(&Notice::of(&error));
+                    app.notify(&Notice::of(&error, app.tongue));
                 }
             })
         };
@@ -266,7 +266,7 @@ impl App {
                     self.notify(&some_apps_only().notice);
                 }
             }
-            Sees::Hidden(why) => self.notify(&Notice::line(why.advice())),
+            Sees::Hidden(why) => self.notify(&Notice::line(self.tongue.pick(why.advice()))),
             // It tries again by itself.
             Sees::Lost { again: true, .. } => {}
             Sees::Lost { why, .. } => {

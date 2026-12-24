@@ -17,6 +17,7 @@ freefall-kernel.workspace = true
 freefall-lines.workspace = true
 freefall-picture.workspace = true
 freefall-protocol.workspace = true
+freefall-text.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true

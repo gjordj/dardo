@@ -67,7 +67,10 @@ const DID_NOTHING: &str = "Nothing on the screen changed after your last command
 const UNDONE: &str = "Cross off what is done, go on with what is not, and ask the user where you need a word of \
                       theirs. If nobody wants the rest, say so and end once more.";
 /// What the user is told.
-const STUCK: &str = "I did the same three times and got nowhere, so I stopped.";
+const STUCK: [&str; 2] = [
+    "I did the same three times and got nowhere, so I stopped.",
+    "He hecho lo mismo tres veces y no he llegado a nada, así que lo dejo.",
+];
 
 pub struct Mind {
     pub model: Box<dyn Conversation>,
@@ -114,13 +117,17 @@ pub enum Answer {
 
 impl Answer {
     /// For the user, who has not seen yet that it did not end well.
-    pub fn problem(&self) -> Option<Failure> {
-        match self {
-            Answer::Given(_) | Answer::Asked(_) | Answer::GaveUp(_) => None,
-            Answer::Unfinished(steps) => Some(Failure::because(&format!("Stopped after {steps} steps."))),
-            Answer::Stuck => Some(Failure::because(STUCK)),
-            Answer::Failed(problem) => Some(Failure::because(&problem.to_string())),
-        }
+    pub fn problem(&self, tongue: Tongue) -> Option<Failure> {
+        let why = match self {
+            Answer::Given(_) | Answer::Asked(_) | Answer::GaveUp(_) => return None,
+            Answer::Unfinished(steps) => tongue.pick([
+                format!("Stopped after {steps} steps."),
+                format!("Lo he dejado después de {steps} pasos."),
+            ]),
+            Answer::Stuck => tongue.pick(STUCK).into(),
+            Answer::Failed(problem) => problem.to_string(),
+        };
+        Some(Failure::because(&why))
     }
 }
 
@@ -250,7 +257,7 @@ impl Mind {
                     if let Some(tried) = tried {
                         self.history.tell(format!("[Freefall note] That did not work: {tried}"));
                     }
-                    return self.answer(request, look, sure).await.problem().map(News::Failed);
+                    return self.fails(request, look, sure).await;
                 }
             };
             self.has_begun = true;
@@ -260,7 +267,13 @@ impl Mind {
             }
             told.iter().for_each(|told| self.tools.say(told));
         }
-        self.answer(request, look, sure).await.problem().map(News::Failed)
+        self.fails(request, look, sure).await
+    }
+
+    /// Only when the model did not get there.
+    async fn fails(&mut self, request: Option<&str>, look: bool, sure: &SetOnce<()>) -> Option<News> {
+        let answer = self.answer(request, look, sure).await;
+        answer.problem(self.tongue).map(News::Failed)
     }
 
     /// Answer what the history has for the model, until there is nothing left
@@ -1175,7 +1188,7 @@ mod tests {
             "nothing of it is done, and nothing else is said"
         );
         assert_eq!(*world.desk.lines.borrow(), ["click 1 1", "press escape"]);
-        assert_eq!(ended.problem(), None, "they have read it");
+        assert_eq!(ended.problem(Tongue::English), None, "they have read it");
         assert!(matches!(ended, Answer::GaveUp(ended) if ended == failure));
     }
 
@@ -1418,7 +1431,8 @@ mod tests {
             ..reply
         };
         let model = ScriptedModel::new([lost(written(&["press tab\n", "press sp"])), "press enter\nDONE".into()]);
-        assert!(answer(&world, &model, "fill it in", true).await.problem().is_none());
+        let ended = answer(&world, &model, "fill it in", true).await;
+        assert!(ended.problem(Tongue::English).is_none());
         assert_eq!(*world.desk.lines.borrow(), ["press tab", "press enter"]);
         assert_eq!(
             model.prompt(1),
@@ -1426,7 +1440,8 @@ mod tests {
         );
         // Where nothing came of it, the next one would fail as well.
         let model = ScriptedModel::new([lost(Script::default())]);
-        assert!(answer(&world, &model, "fill it in", true).await.problem().is_some());
+        let ended = answer(&world, &model, "fill it in", true).await;
+        assert!(ended.problem(Tongue::English).is_some());
         assert_eq!(model.turns(), 1);
     }
 
@@ -1601,7 +1616,7 @@ mod tests {
             assert!(timeout(Duration::from_secs(9), work.as_mut()).await.is_err());
             assert!(world.desk.lines.borrow().is_empty() && world.desk.news.borrow().is_empty());
             sure.set(()).unwrap();
-            let problems = usize::from(work.await.problem().is_some());
+            let problems = usize::from(work.await.problem(Tongue::English).is_some());
             let (lines, news) = (world.desk.lines.take(), world.desk.news.take());
             assert_eq!(lines.len() + news.len() + problems, 1, "{lines:?} {news:?}");
         }
@@ -1801,9 +1816,10 @@ mod tests {
         let world = World::new();
         let model = ScriptedModel::new(["SILENT\n(They talk to somebody else.)"]);
         let ended = answer(&world, &model, "and then I told her", false).await;
-        assert!(world.desk.news.borrow().is_empty() && ended.problem().is_none());
+        assert!(world.desk.news.borrow().is_empty() && ended.problem(Tongue::English).is_none());
         let model = ScriptedModel::new([ModelError::other(format!("no\n  credit{}", ".".repeat(400)))]);
-        let problem = answer(&world, &model, "hello", false).await.problem().unwrap();
+        let ended = answer(&world, &model, "hello", false).await;
+        let problem = ended.problem(Tongue::Spanish).unwrap();
         assert!(problem.what.starts_with("no credit..") && problem.what.len() == 300);
     }
 
@@ -1859,7 +1875,8 @@ mod tests {
         mind.most_steps = usize::MAX;
         mind.history.tell("find it");
         let ended = mind.answer(None, true, &SetOnce::new_with(Some(()))).await;
-        assert_eq!(ended.problem(), Some(Failure::because(STUCK)));
+        let told = |tongue| ended.problem(tongue).unwrap().what;
+        assert_eq!([Tongue::English, Tongue::Spanish].map(told), STUCK);
         assert_eq!(world.desk.lines.borrow().len(), 5);
         let warned = |n: usize| model.prompt(n).contains(AGAIN);
         assert_eq!([1, 2, 3, 4].map(warned), [false, false, true, true]);
@@ -1871,7 +1888,9 @@ mod tests {
         let replies: Vec<String> = (1..20).map(|more| "press tab\n".repeat(MAX_COMMANDS + more)).collect();
         let model = ScriptedModel::new(replies.iter().map(String::as_str));
         let ended = answer(&world, &model, "go on", false).await;
-        assert_eq!(ended.problem(), Some(Failure::because("Stopped after 3 steps.")));
+        let told = |tongue| ended.problem(tongue).unwrap().what;
+        let after_three = ["Stopped after 3 steps.", "Lo he dejado después de 3 pasos."];
+        assert_eq!([Tongue::English, Tongue::Spanish].map(told), after_three);
         assert_eq!(model.turns(), STEPS);
         assert!(
             model

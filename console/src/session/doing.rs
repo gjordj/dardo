@@ -6,6 +6,7 @@ use freefall_instant::did_not_run;
 use freefall_lines::{Command, Deed, Effect, Hold, Verb, received};
 use freefall_protocol::brain::{AxElement, Platform};
 use freefall_protocol::{Mode, NotDone, WireCommand};
+use freefall_text::tongue::Tongue;
 
 use super::Client;
 use crate::plan::plan;
@@ -42,7 +43,7 @@ impl Client {
         let line = match self.read(order) {
             Ok(line) => line,
             Err(why) => {
-                self.words.push(did_not_run(&order.line, &why));
+                self.words.push(did_not_run(&order.line, &why, Tongue::English));
                 return Err(why);
             }
         };
@@ -62,9 +63,9 @@ impl Client {
         self.words.push(match done.as_ref().map_err(String::as_str) {
             Ok(()) => in_words(&line),
             Err(why) if why == NotDone::OffTargetWindow.as_str() && !is_about_a_place(&line) => {
-                did_not_run(&in_words(&line), NO_WINDOW)
+                did_not_run(&in_words(&line), NO_WINDOW, Tongue::English)
             }
-            Err(why) => did_not_run(&in_words(&line), why),
+            Err(why) => did_not_run(&in_words(&line), why, Tongue::English),
         });
         done
     }

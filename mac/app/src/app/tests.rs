@@ -2222,7 +2222,7 @@ async fn they_know_when_it_cannot_see() {
     world.mac.see(Seen::Held(Hold::PageUnknown));
     settle().await;
     let advice = world.scene().bubble.unwrap();
-    assert_eq!(advice, Hold::PageUnknown.advice());
+    assert_eq!(advice, Hold::PageUnknown.advice()[0]);
     world
         .mac
         .access

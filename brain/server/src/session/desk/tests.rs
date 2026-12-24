@@ -11,6 +11,7 @@ use freefall_kernel::testing::{Reply, ScriptedModel};
 use freefall_live::{Failure, News, Note, Ordered, Plan, Step};
 use freefall_protocol::Origin;
 use freefall_text::text::len;
+use freefall_text::tongue::Tongue;
 use futures_util::FutureExt;
 use futures_util::future::join;
 use serde_json::{Value, json};
@@ -138,7 +139,7 @@ async fn an_order_that_says_it_all_runs_by_itself() {
     let tab = desk.order("Tap de Audio.").unwrap();
     assert!(tab.is_harmless);
     let unknown = Ordered::Unknown {
-        why: did_not_run("Tap de Audio.", why),
+        why: did_not_run("Tap de Audio.", why, Tongue::English),
         tried: Some(format!("tab \"Audio\" (error: {why})")),
     };
     assert_eq!(tab.run.await, unknown);
@@ -284,7 +285,11 @@ async fn what_it_said_goes_when_they_say_so() {
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn what_somebody_dictates_is_typed_only_where_a_text_has_the_keys() {
     let nowhere = || Ordered::Unknown {
-        why: did_not_run("Escribe hola.", "click where the text goes, and say it again"),
+        why: did_not_run(
+            "Escribe hola.",
+            "click where the text goes, and say it again",
+            Tongue::English,
+        ),
         tried: None,
     };
     for (focused, ended) in [

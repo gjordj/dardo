@@ -4,6 +4,7 @@
 use freefall_instant::{Last, Situation, recognize};
 use freefall_kernel::{Frame, Platform};
 use freefall_lines::{Command, Grammar, Reach, Scale, Verb};
+use freefall_text::tongue::Tongue;
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -52,7 +53,7 @@ impl Fixture {
         let line = match recognize(text, &situation)?.lines(&frame, *pointer) {
             Ok(lines) => lines.concat(),
             Err(error) => {
-                let error = error.to_string();
+                let error = error.told(Tongue::English);
                 return Some(Answer::Refused { error });
             }
         };

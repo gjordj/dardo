@@ -18,6 +18,7 @@ use freefall_live::Failure;
 use freefall_planner::{ElementStore, Ended, Forecast, Ids, Journal, Parts, Runner, Settings};
 use freefall_protocol::brain::Speaker;
 use freefall_protocol::{ErrorEvent, Label, Mode, Say, WireCommand, ev};
+use freefall_text::tongue::Tongue;
 use tokio::sync::oneshot;
 use tokio::task::spawn_local;
 
@@ -61,6 +62,8 @@ pub struct Workplace {
     forecast: Rc<RefCell<Forecast>>,
     /// Whose line needed an app last. `None`: the app forgot where it worked.
     last_by: Cell<Option<By>>,
+    /// What the user talks in, as far as they have said something.
+    tongue: Cell<Tongue>,
 }
 
 impl Workplace {
@@ -95,6 +98,7 @@ impl Workplace {
             floor: Rc::new(Floor::new(move || resting.rest(Label::Listening))),
             forecast: Rc::new(RefCell::new(Forecast::new(terms.platform))),
             last_by: Cell::default(),
+            tongue: Cell::default(),
             terms: Rc::new(terms),
             config,
             services,
@@ -110,7 +114,15 @@ impl Workplace {
 
     /// The user orders this. `said`: in their words, when anybody knows them.
     pub fn orders(&self, said: &str, by: freefall_data::By, came: Came) -> Trace {
+        let mut tongue = self.tongue.get();
+        tongue.hears(said);
+        self.tongue.set(tongue);
         self.traces.begins(said, by, self.app(), came)
+    }
+
+    /// Of what they said last. One word often does not tell.
+    pub fn tongue(&self) -> Tongue {
+        self.tongue.get()
     }
 
     pub fn show(&self, label: Label) {
