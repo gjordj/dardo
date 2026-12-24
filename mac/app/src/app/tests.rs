@@ -1836,7 +1836,7 @@ async fn a_tap_turns_live_off_while_it_waits_too() {
     assert!(matches!(world.brain().heard()[..], [ClientEvent::LiveStop]));
     assert_eq!(
         world.scene().bubble.as_deref(),
-        Some("Muted. The menu of Dardo turns Live on again.")
+        Some("Muted. Unmute it in the menu of Dardo.")
     );
 }
 

@@ -13,7 +13,6 @@ use objc2_app_kit::{
 };
 use objc2_foundation::{NSIndexSet, NSInteger, NSNotification, NSObjectProtocol, NSRect, NSSize, NSString, ns_string};
 
-use super::faces;
 use super::look::{INK, LENS, SHADOW, Theme};
 use super::row::{Room, RowView};
 use super::shapes::{area, capsule, fill, glowing, rim};
@@ -117,7 +116,6 @@ impl Rows {
         let room = Room {
             width: table.bounds().size.width,
             pad: EDGE + PAD,
-            least: faces::HEIGHT,
         };
         let view = RowView::new(row, room, &self.ivars().act, self.mtm());
         Some(view.view().into())

@@ -65,12 +65,15 @@ may run, and checks what came of it.
    sends, deletes or closes is announced, and runs unless they stop it. When a
    field says that its message is for somebody whom nobody named, and Claude has
    not seen that their chat is open, nothing is written there: it looks first.
-6. The app does it and says what came of it. A line is done when the app shows
-   what it was for: a text is in its field, the field is empty after it was sent,
-   the tab is gone after cmd+w, what an app asked is gone after a "cancel", a
-   dragged tab is where it was dropped. Else it has failed and says why
-   (`not_done` in `protocol`), the model looks again, and nobody is told that it
-   is done.
+6. The app does it and says what came of it. In Drive, nothing opens twice:
+   `open "Figma"` goes to the tab of that name when no app is called so, and a link
+   to the page that a browser has open. The model hears that it was there. The next
+   link of a site goes into the tab that was opened for it just now. A line is done
+   when the app shows what it was for: a text is in its field, the field is empty
+   after it was sent, the tab is gone after cmd+w, what an app asked is gone after a
+   "cancel", a dragged tab is where it was dropped. Else it has failed and says why
+   (`not_done` in `protocol`), the model looks again, and nobody is told that it is
+   done.
 
 ## Crates
 

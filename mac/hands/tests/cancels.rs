@@ -88,6 +88,10 @@ mod ours {
             Mac.types_in_secret()
         }
 
+        fn touches(&self) -> u32 {
+            Mac.touches()
+        }
+
         fn process(&self, pid: i32) -> Option<Process> {
             Mac.process(pid)
         }

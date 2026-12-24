@@ -1,13 +1,14 @@
 //! What comes of an order of the user, noted while it is carried out. Whoever
 //! works for it holds its [`Trace`], and when the last one lets go, the app
-//! hears of it and the record gets a line. Nothing here changes what is done.
+//! hears of it and the record gets a line. That it goes on the app hears as soon
+//! as there are words for it. Nothing here changes what is done.
 
 use std::cell::RefCell;
-use std::mem::take;
+use std::mem::{replace, take};
 use std::rc::{Rc, Weak};
 use std::time::{Duration, SystemTime};
 
-use dardo_data::{By, Did, End, Entry, MAX_SAID, Moment, Record, Times, counted, without_texts};
+use dardo_data::{By, Did, End, Entry, MAX_SAID, Moment, Record, Times, began, counted, without_texts};
 use dardo_kernel::clock::seconds;
 use dardo_kernel::job::off_thread;
 use dardo_kernel::{Frame, FrameRing, Look, SessionClock};
@@ -237,6 +238,7 @@ impl Traces {
             ended: None,
             why: None,
         };
+        draft.goes_on();
         let worker = Rc::new(Worker {
             traces: self.clone(),
             draft: Rc::new(draft.into()),
@@ -275,6 +277,7 @@ impl Trace {
         self.with(|draft, now| {
             draft.said = words.into();
             draft.came.marks(WORDS, now);
+            draft.goes_on();
         });
     }
 
@@ -287,7 +290,10 @@ impl Trace {
 
     /// What they had said `before` it is done with it.
     pub fn takes_along(&self, before: &str) {
-        self.with(|draft, _| draft.said = both(before, &draft.said));
+        self.with(|draft, _| {
+            draft.said = both(before, &draft.said);
+            draft.goes_on();
+        });
     }
 
     pub fn marks(&self, part: Part) {
@@ -331,7 +337,11 @@ impl Trace {
 
     /// Something of it goes where a password belongs.
     pub fn hides_words(&self) {
-        self.with(|draft, _| draft.is_secret = true);
+        self.with(|draft, _| {
+            if !replace(&mut draft.is_secret, true) {
+                draft.goes_on();
+            }
+        });
     }
 
     /// A line had its turn.
@@ -434,6 +444,22 @@ impl Trace {
 }
 
 impl Draft {
+    /// Tells the app, unless nobody knows yet what they said.
+    fn goes_on(&self) {
+        if let Some(wire) = self.wire.as_ref().filter(|_| !self.said.is_empty()) {
+            wire.tell(ev::ORDER_BEGAN, &began(&self.at, &self.words()));
+        }
+    }
+
+    /// Theirs, for whoever shows or keeps them.
+    fn words(&self) -> String {
+        if self.is_secret {
+            counted(&self.said)
+        } else {
+            self.said.clone()
+        }
+    }
+
     fn adds(&mut self, written: &str, did: Did) {
         self.written.push(written.into());
         self.did.push(did);
@@ -462,10 +488,9 @@ impl Drop for Worker {
 
 impl Drop for Draft {
     fn drop(&mut self) {
-        let said = take(&mut self.said);
         let entry = Entry {
             at: self.at.clone(),
-            said: if self.is_secret { counted(&said) } else { said },
+            said: self.words(),
             by: self.by,
             app: self.app.take(),
             did: take(&mut self.did),
@@ -531,6 +556,7 @@ mod tests {
     use dardo_kernel::connection::Message;
     use dardo_lines::Grammar;
     use dardo_planner::How;
+    use dardo_protocol::brain::OrderBegan;
     use tempfile::TempDir;
     use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
     use tokio::time::sleep;
@@ -589,15 +615,20 @@ mod tests {
             self.traces.ring.push(frame);
         }
 
-        /// The orders that the app was told of since the last time.
-        fn told(&self) -> Vec<Order> {
+        /// What the app was told since the last time: what goes on, and what
+        /// is over.
+        fn told(&self) -> (Vec<OrderBegan>, Vec<Order>) {
             let mut app = self.app.borrow_mut();
-            let told = from_fn(|| app.try_recv().ok()).map(|message| {
+            let (mut began, mut ended) = (vec![], vec![]);
+            for message in from_fn(|| app.try_recv().ok()) {
                 let (kind, order) = event(message);
-                assert_eq!(kind, "order.ended");
-                serde_json::from_value(order).unwrap()
-            });
-            told.collect()
+                match &*kind {
+                    "order.began" => began.push(serde_json::from_value(order).unwrap()),
+                    "order.ended" => ended.push(serde_json::from_value(order).unwrap()),
+                    other => panic!("{other}"),
+                }
+            }
+            (began, ended)
         }
 
         /// The only order there is.
@@ -650,7 +681,26 @@ mod tests {
         };
         assert_eq!(entry.ms, expected);
         assert_eq!(came(&entry), ["press control+tab: ok"]);
-        assert_eq!(world.told(), [Order::from(entry)], "the app hears the same");
+        assert_eq!(world.told().1, [Order::from(entry)], "the app hears the same");
+    }
+
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn the_app_hears_what_goes_on_and_knows_it_again_when_it_is_over() {
+        let world = World::new();
+        let trace = world.begins("");
+        assert_eq!(world.told(), (vec![], vec![]), "nobody knows yet what they said");
+        after(300).await;
+        trace.says("Open Notes");
+        trace.takes_along("Next tab");
+        trace.hides_words();
+        trace.hides_words();
+        let (began, ended) = world.told();
+        let said: Vec<_> = began.iter().map(|order| &*order.said).collect();
+        assert_eq!(said, ["Open Notes", "Next tab Open Notes", "(19 letters)"]);
+        assert!(ended.is_empty(), "somebody works for it");
+        drop(trace);
+        let (more, ended) = world.told();
+        assert!(more.is_empty() && began.iter().all(|order| order.at == ended[0].at));
     }
 
     /// Nobody waits for that: the order is over, and its last line may still
@@ -773,12 +823,12 @@ mod tests {
         });
         trace.ends(End::Done);
         drop(trace);
-        let told = world.told();
+        let told = world.told().1;
         let [order] = &told[..] else { panic!("{told:?}") };
         assert_eq!((&*order.said, order.ended), ("(22 letters)", End::Done));
         assert_eq!((&*order.did[0].line, &*order.did[0].how), ("type (7 letters)", "ok"));
         after(3000).await;
-        assert!(world.record.all().unwrap().is_empty() && world.told().is_empty());
+        assert!(world.record.all().unwrap().is_empty() && world.told().1.is_empty());
     }
 
     #[tokio::test(flavor = "local", start_paused = true)]

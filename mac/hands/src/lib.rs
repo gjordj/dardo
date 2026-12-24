@@ -3,9 +3,11 @@
 //! between two events.
 #![cfg(target_os = "macos")]
 
+mod address;
 mod aim;
 mod brake;
 mod bundle;
+mod came_up;
 mod chords;
 mod echo;
 mod field;
@@ -31,6 +33,7 @@ pub mod testing;
 mod twice;
 mod unread;
 mod view;
+mod web;
 mod worker;
 mod workspace;
 

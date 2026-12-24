@@ -34,7 +34,7 @@ const TESTS: &[Test] = tests! {
         two_options_may_have_the_same_name
         keys_to_press_are_seen_as_a_picture_and_heard_as_words
         a_row_with_keys_is_as_high_as_the_others_and_touches_none
-        what_a_switch_is_for_stands_under_it_and_is_spoken_as_its_help
+        a_row_that_is_one_button_has_all_that_others_have
         there_is_more_under_the_pointer_and_for_who_hears_it
         more_of_a_row_is_the_help_of_what_one_uses_in_it
         every_note_ends_at_the_edge
@@ -54,7 +54,7 @@ const TESTS: &[Test] = tests! {
         a_line_of_the_history_fits_wherever_it_stands;
     whole:
         nothing_is_cut_off
-        the_most_that_a_day_can_use_fits_in_the_menu
+        nothing_of_ours_is_cut_off_in_the_box
         everything_one_can_use_has_a_name_to_be_spoken
         none_of_them_calls_itself_a_question
         a_window_is_as_high_as_its_page;
@@ -76,14 +76,14 @@ const TESTS: &[Test] = tests! {
         the_agent_opens_a_window_and_hears_its_number
         a_window_behind_takes_nothing_from_the_user
         what_a_window_asks_goes_away_when_they_cancel
-        the_first_row_of_the_menu_opens_them_again
+        what_is_missing_leads_to_them_again
         the_app_hears_that_there_is_no_icon
         the_next_keys_are_the_new_shortcut
         it_does_not_go_on_listening_when_the_keys_they_hold_change
         the_app_hears_that_macos_dictates_with_the_same_keys
         the_app_hears_that_somebody_else_has_our_keys
         what_is_sent_is_there_to_read_again
-        the_history_opens_from_the_settings
+        the_history_opens_at_what_they_click
         the_history_opens_where_the_chosen_one_is
         nobody_wishes_for_anything_after_they_quit;
     hotkeys:

@@ -9,8 +9,8 @@ use dardo_system::{Attribute, Handle};
 const BAR: &str = "AXTabGroup";
 
 /// What a bar with tabs can be in. A page and a list are not among them: they
-/// can have thousands of elements.
-const HOLDERS: [&str; 3] = ["AXGroup", "AXSplitGroup", "AXToolbar"];
+/// can have thousands of elements. The last one is Safari's, on macOS 27.
+const HOLDERS: [&str; 4] = ["AXGroup", "AXSplitGroup", "AXToolbar", "AXOpaqueProviderGroup"];
 
 /// The most elements of a window to look at before its tabs. Chrome has them
 /// behind about fifty.
@@ -20,6 +20,14 @@ pub struct AppWindow {
     pub window: Handle,
     pub name: String,
     pub tabs: Vec<Tab>,
+    /// The address of the page that it shows, for whoever asks for that.
+    pub page: Option<String>,
+}
+
+impl AppWindow {
+    pub fn tab_on(&self) -> Option<&Tab> {
+        self.tabs.iter().find(|tab| tab.is_on == Some(true))
+    }
 }
 
 pub struct Tab {
@@ -32,18 +40,24 @@ pub struct Tab {
 
 /// The front window first, as far as the app tells until then.
 pub fn windows_of(app: &Handle, until: Instant) -> Vec<AppWindow> {
+    // All names first: the tabs of many windows take their time.
+    let mut windows = named_windows_of(app, until);
+    for window in &mut windows {
+        window.tabs = tabs_in(&window.window, until);
+    }
+    windows
+}
+
+/// The same without the tabs.
+pub fn named_windows_of(app: &Handle, until: Instant) -> Vec<AppWindow> {
     let windows = app.windows().into_iter();
     let windows = windows.take_while(|_| Instant::now() < until).map(|window| AppWindow {
         name: name(window.text("AXTitle")).unwrap_or_default(),
         window,
         tabs: Vec::new(),
+        page: None,
     });
-    // All names first: the tabs of many windows take their time.
-    let mut windows: Vec<AppWindow> = windows.collect();
-    for window in &mut windows {
-        window.tabs = tabs_in(&window.window, until);
-    }
-    windows
+    windows.collect()
 }
 
 /// The window of an app that has the keys, or would have them if it were in
@@ -160,6 +174,18 @@ mod tests {
         let window = around("AXWindow", &[around("AXGroup", &[page]), bar]);
         assert_eq!(told(window), [("Inbox (3)".into(), Some(true))]);
         assert_eq!(link.reads(), 0);
+    }
+
+    /// What is called a bar there holds the page.
+    #[test]
+    fn the_tabs_of_safari_are_in_a_group_beside_the_page() {
+        let page = around("AXScrollArea", &[around("AXWebArea", &[])]);
+        let pages = around("AXSplitGroup", &[around(BAR, &[around("AXGroup", &[page])])]);
+        let group = around("AXOpaqueProviderGroup", &[tab("Inbox", false), tab("Map", true)]);
+        assert_eq!(
+            told(around("AXWindow", &[pages, group])),
+            [("Inbox".into(), Some(false)), ("Map".into(), Some(true))]
+        );
     }
 
     #[test]

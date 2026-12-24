@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 use dardo_system::{App, Desk, Handle};
 
 use crate::tabs::{AppWindow, Tab, windows_of};
+use crate::web::browser_windows_of;
 
 /// How long an app may take to tell its windows and tabs.
 const TELLS_WITHIN: Duration = Duration::from_millis(400);
@@ -56,9 +57,29 @@ pub fn apps_by_use(desk: &dyn Desk, only: Option<i32>) -> Vec<App> {
     apps
 }
 
-/// All apps are asked at once. Nobody waits for the others when one has a name
-/// that is `enough`, and none before it has, and an app that hangs has nothing.
+/// Nobody waits for the others when an app has a name that is `enough`.
 pub fn what_is_open(desk: &dyn Desk, apps: Vec<App>, enough: impl Fn(&str) -> bool) -> Vec<Open> {
+    let is_enough = |app: &App, windows: &[AppWindow]| goals(app, windows).any(|goal| enough(goal.name));
+    all_at_once(desk, apps, windows_of, is_enough)
+}
+
+/// The same of browsers, with the page that each window shows. `enough`: by the
+/// address of such a page.
+pub fn what_browsers_show(desk: &dyn Desk, browsers: Vec<App>, enough: impl Fn(&str) -> bool) -> Vec<Open> {
+    let shows = |window: &AppWindow| window.page.as_deref().is_some_and(&enough);
+    all_at_once(desk, browsers, browser_windows_of, |_, windows| {
+        windows.iter().any(shows)
+    })
+}
+
+/// All apps are asked at once. Nobody waits for the others when one has
+/// `enough`, and none before it has, and an app that hangs has nothing.
+fn all_at_once(
+    desk: &dyn Desk,
+    apps: Vec<App>,
+    windows_of: fn(&Handle, Instant) -> Vec<AppWindow>,
+    enough: impl Fn(&App, &[AppWindow]) -> bool,
+) -> Vec<Open> {
     let until = Instant::now() + TELLS_WITHIN;
     let (told, heard) = channel();
     for (i, app) in apps.iter().enumerate() {
@@ -71,11 +92,8 @@ pub fn what_is_open(desk: &dyn Desk, apps: Vec<App>, enough: impl Fn(&str) -> bo
     let left = || (until + LAST_ANSWER).saturating_duration_since(Instant::now());
     while let Ok((i, windows)) = heard.recv_timeout(left()) {
         known[i] = Some(windows);
-        let first = iter::zip(&apps, &known).map_while(|(app, windows)| Some((app, windows.as_ref()?)));
-        let mut names = first
-            .flat_map(|(app, windows)| goals(app, windows))
-            .map(|goal| goal.name);
-        if names.any(&enough) {
+        let mut first = iter::zip(&apps, &known).map_while(|(app, windows)| Some((app, windows.as_ref()?)));
+        if first.any(|(app, windows)| enough(app, windows)) {
             break;
         }
     }
@@ -122,4 +140,48 @@ pub fn names<'a>(windows: impl IntoIterator<Item = &'a AppWindow>) -> Vec<&'a st
         }
     }
     names
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use dardo_system::Mac;
+
+    use super::*;
+    use crate::testing::NoWindows;
+    use crate::web::field_with;
+    use crate::workspace::{MacWorkspace, Workspace};
+
+    /// With the apps of this Mac. It prints how many there are and no name:
+    /// `cargo test --release -p dardo-hands -- --ignored --nocapture browsers`
+    #[test]
+    #[ignore = "reads the browsers of this Mac, to measure"]
+    fn asking_the_browsers_for_their_pages() {
+        let desk = Arc::new(Mac);
+        let mac = MacWorkspace::new(desk.clone(), Box::new(NoWindows));
+        for _ in 0..10 {
+            let start = Instant::now();
+            let mut apps = apps_by_use(&*desk, None);
+            let (all, listed) = (apps.len(), start.elapsed());
+            let start = Instant::now();
+            apps.retain(|app| app.path.as_ref().is_some_and(|path| mac.is_browser(path)));
+            let (browsers, chosen) = (apps.len(), start.elapsed());
+            let start = Instant::now();
+            let open = what_browsers_show(&*desk, apps, |_| false);
+            let asked = start.elapsed();
+            let windows = || open.iter().flat_map(|open| &open.windows);
+            let pages = windows().filter(|window| window.page.is_some()).count();
+            let tabs: usize = windows().map(|window| window.tabs.len()).sum();
+            println!("{all} apps: {listed:?}, {browsers} browsers: {chosen:?}");
+            // Where the next link of a site can go into the same tab.
+            let has_the_field = |window: &&AppWindow| {
+                let page = window.page.as_deref();
+                page.is_some_and(|page| field_with(page, &window.window, Instant::now() + TELLS_WITHIN).is_some())
+            };
+            let fields = windows().filter(has_the_field).count();
+            let all = windows().count();
+            println!("{all} windows, {pages} pages, {fields} fields with their address, {tabs} tabs: {asked:?}");
+        }
+    }
 }

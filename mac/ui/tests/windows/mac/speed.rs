@@ -7,7 +7,6 @@ use dardo_ui::testing::host::Key;
 use dardo_ui::testing::samples;
 use objc2::MainThreadMarker;
 
-use super::app::SETTINGS;
 use super::stage::Stage;
 
 /// The first time, when AppKit makes everything, and one of the usual ones.
@@ -53,8 +52,7 @@ pub fn how_long_a_long_history_takes_to_open(mtm: MainThreadMarker) {
     let stage = Stage::new(samples::busy(200), mtm);
     tell("200 in the history", || {
         stage.hot_key(Key::Open);
-        stage.press(SETTINGS);
-        stage.press("Open the history");
+        stage.press("Book the dentist for Monday at 9:30, 15:03");
         stage.window().layoutIfNeeded();
         stage.close();
     });

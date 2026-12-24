@@ -23,7 +23,7 @@ use dardo_kernel::private::reason;
 
 pub use app_check::{AppCheck, Lack, SOME_APPS_ONLY};
 pub use dardo_protocol::brain::{By, End};
-pub use entry::{Did, Entry, Times};
+pub use entry::{Did, Entry, Times, began};
 pub use folder::report;
 pub use kept::{MAX_SAID, counted, without, without_texts};
 pub use lately::Lately;

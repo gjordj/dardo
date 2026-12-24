@@ -206,7 +206,7 @@ impl Instant {
             Err(why) => return lost(&why),
         };
         let refused = lines.iter().enumerate().find_map(|(n, line)| match &line.how {
-            How::Ran | How::StayedBehind | How::WouldAsk => None,
+            How::Ran | How::StayedBehind | How::WasOpen | How::WouldAsk => None,
             How::Denied(_) => Some(failed("blocked by the safety gate")),
             How::Answered(_) => Some(failed("you said something else")),
             How::Skipped(why) => Some(failed(why)),
@@ -407,8 +407,8 @@ mod tests {
     #[tokio::test(flavor = "local", start_paused = true)]
     async fn who_goes_to_an_app_in_background_hears_why_they_do_not_see_it() {
         for (words, told) in [
-            ("Go to Safari.", "turn Background off in the menu"),
-            ("Vete a Safari.", "desactiva Background en el menú"),
+            ("Go to Safari.", "turn “Work behind my windows” off in the menu"),
+            ("Vete a Safari.", "desactiva «Work behind my windows» en el menú"),
         ] {
             let world = world(json!({"mode": "background", "platform": "macos"}));
             world.place.config.apps.set(vec!["Safari".into()]);

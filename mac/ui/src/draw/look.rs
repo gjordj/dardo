@@ -24,6 +24,7 @@ pub const PALE: Shade = Shade(brand::PALE_INK, [1.0; 2]);
 /// Of words on what is filled with ink.
 pub const ON_INK: Shade = Shade(brand::SURFACE, [1.0; 2]);
 pub const AMBER: Shade = Shade(brand::AMBER, [1.0; 2]);
+pub const WRONG: Shade = Shade(brand::WRONG, [1.0; 2]);
 /// Something to press, with the pointer over it, and while it is pressed.
 pub const PRESSED: [Shade; 3] = [
     Shade(brand::INK, [0.07, 0.10]),
@@ -58,7 +59,7 @@ pub const SOLID: Shade = Shade([0xF0F1F8, 0x17181F], [1.0; 2]);
 pub fn letters(style: Style) -> (Letters, Weight) {
     match style {
         Style::Title => (TITLE, Weight::Strong),
-        Style::Body => (BODY, Weight::Regular),
+        Style::Body | Style::Pale => (BODY, Weight::Regular),
         Style::Label => (SMALL, Weight::Regular),
     }
 }
@@ -66,7 +67,7 @@ pub fn letters(style: Style) -> (Letters, Weight) {
 pub fn ink(style: Style) -> Shade {
     match style {
         Style::Title | Style::Body => INK,
-        Style::Label => PALE,
+        Style::Pale | Style::Label => PALE,
     }
 }
 

@@ -82,13 +82,14 @@ each time it grows, and what that would cost at the prices of the API. While
 prices of every model.
 
 An app that shows what its user asked for says `orders` in its `capabilities`.
-Each time that something they asked for in its session is over, it hears of it in
-`order.ended`: their words, what was done for it line by line, how it ended and
-why. A text that was typed is only counted, and so are words that may have a
-password in them. Two kinds of them are not worth a place on the screen: what was
-said to somebody else (`silent`), and what they said more of before anything was
-done for it (`went on`, with an empty `did`), because the next one has the words of
-both.
+It hears of each thing they ask for in its session when it begins, in
+`order.began`: their words, and since when. It hears of the same `at` again when
+the words change, and in `order.ended` once it is over: their words, what was done
+for it line by line, how it ended and why. A text that was typed is only counted,
+and so are words that may have a password in them. Two kinds of them are not worth
+a place on the screen once they are over: what was said to somebody else
+(`silent`), and what they said more of before anything was done for it (`went on`,
+with an empty `did`), because the next one has the words of both.
 
 A line that `sends` is a Return or a click that sends what is written. An app that
 can read the field looks whether the text has left it, for 0.7 s at most, and
@@ -113,6 +114,10 @@ hurries what waits: the app presses none for that, and answers `compacting`.
 In `background` nothing comes to the front, also what `open` and `tab` are about.
 The app says `stayed_behind` in `observed` then, so that the brain does not open it
 again and the user hears why they do not see it.
+
+In `drive`, `open` goes to the tab or the window that has the page of a link open,
+or a name that no app has. Then the app says `was_open` in `observed`, so that no
+model waits for something to load, or opens it once more.
 
 ## What an app has to keep
 

@@ -47,7 +47,7 @@ impl Setting {
     pub fn font(self) -> Retained<NSFont> {
         let letters = look::letters(self.style).0;
         match self.style {
-            Style::Title | Style::Body => lettering::font(letters, self.weight, false),
+            Style::Title | Style::Body | Style::Pale => lettering::font(letters, self.weight, false),
             // Small numbers stand under each other, and some change.
             Style::Label => lettering::even_digits(letters, self.weight),
         }

@@ -102,6 +102,8 @@ pub struct Done {
     /// What was opened, or gone to, is behind the windows of another app: in
     /// Background nothing comes to the front.
     pub stayed_behind: bool,
+    /// What it was to open was open already, and is in front now.
+    pub was_open: bool,
 }
 
 impl Done {
@@ -112,6 +114,7 @@ impl Done {
             secret: false,
             unread: false,
             stayed_behind: false,
+            was_open: false,
         }
     }
 }

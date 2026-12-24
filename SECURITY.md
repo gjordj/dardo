@@ -65,6 +65,13 @@ What counts, above all:
   most 40, and also of those that no picture shows, as in a private window behind
   another. No log of Dardo keeps that list, and with one app shared it is that
   app's alone.
+- **The addresses of your pages.** Before it opens a link, Dardo asks your
+  browsers which page each of their windows shows, to go there when it is that one.
+  It may press a tab to see what is in it, and goes back when it is another page.
+  Which tab came up for a link that it opened is in its memory until it ends. Your
+  model hears that a page was open already, and never an address. No log has one,
+  and no file of a browser is read. Links leave the private windows of Chrome
+  alone. Those of other browsers cannot be told from the rest.
 - **What you ask, if you want a record.** "Keep what I ask and what came of it, for
   14 days" in the settings is off until you turn it on. Then
   `~/.dardo/record.jsonl` has your words, as they were understood: that is the
@@ -79,9 +86,9 @@ What counts, above all:
   that were understood: also a password that you say aloud, and what others say near
   you, so tell them. It is in `~/Library/Application Support/Dardo/voice`. Other
   people with an account on this Mac cannot open it, but every program that runs as
-  you can. Dardo sends nothing of it anywhere, and the menu says that it is on.
-  Each phrase goes after 7 days, and "Delete" takes all of them at once. A backup of
-  your Mac, such as Time Machine, can hold them for longer.
+  you can. Dardo sends nothing of it anywhere, and while it records you, its menu
+  says so. Each phrase goes after 7 days, and "Delete" takes all of them at once. A
+  backup of your Mac, such as Time Machine, can hold them for longer.
 - **The key of the author.** The app updates itself from the releases of this
   repository, and nothing of a newer version runs before macOS found it whole and
   signed by whoever signed the app that is there. That key is not on GitHub:

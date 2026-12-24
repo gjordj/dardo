@@ -95,6 +95,9 @@ impl Itself for NoWindows {
     }
 }
 
+/// What a browser does with a link.
+type Loads = Box<dyn FnMut(&str) + Send>;
+
 /// Knows the places it was told. All its clones are the same one.
 #[derive(Clone, Default)]
 pub struct FakeWorkspace(Arc<Mutex<Inside>>);
@@ -106,6 +109,8 @@ struct Inside {
     opener: Option<Opened>,
     /// What happens on the desk when something opens, or is cancelled.
     then: Option<Box<dyn FnMut() + Send>>,
+    /// The same of a link.
+    loads: Option<Loads>,
     is_silent: bool,
     /// Whoever asked still waits for these.
     unanswered: Vec<Box<dyn Any + Send>>,
@@ -144,6 +149,11 @@ impl FakeWorkspace {
 
     pub fn then(&self, then: impl FnMut() + Send + 'static) {
         self.inside().then = Some(Box::new(then));
+    }
+
+    /// What happens in a browser when a link opens.
+    pub fn loads(&self, loads: impl FnMut(&str) + Send + 'static) {
+        self.inside().loads = Some(Box::new(loads));
     }
 
     /// Nobody hears whether anything opens, or is cancelled.
@@ -199,6 +209,9 @@ impl Workspace for FakeWorkspace {
         inside.opened.push((what.clone(), front));
         if let Some(then) = &mut inside.then {
             then();
+        }
+        if let (Opening::Link { url, .. }, Some(loads)) = (what, &mut inside.loads) {
+            loads(url);
         }
         let (told, opened) = channel();
         if inside.is_silent {

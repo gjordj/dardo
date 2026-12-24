@@ -16,8 +16,8 @@ impl<const N: usize> From<[Row; N]> for Page {
     }
 }
 
-/// Words at the left and controls at the right edge. Without words, the first
-/// control takes the whole line.
+/// Words at the left and controls at the right edge. Without words, a field
+/// takes the whole line.
 #[derive(Clone, PartialEq, Default)]
 pub struct Row {
     /// The room above it.
@@ -31,13 +31,13 @@ pub struct Row {
     /// Small, at the right, before the controls. On the window itself it goes
     /// on after the words.
     pub note: String,
-    /// Small, under the name of what the row turns on: an example of it.
-    pub about: String,
     /// More of it, for whoever rests the pointer on the row.
     pub tip: String,
     /// The words can be clicked.
     pub press: Option<Do<()>>,
     pub controls: Vec<Control>,
+    /// They stand where words would begin.
+    pub leads: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -60,12 +60,14 @@ pub enum Ground {
     Window,
 }
 
-/// All the sizes of text there are.
+/// How words look. There are three sizes of them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Style {
     Title,
     #[default]
     Body,
+    /// As large as the rest, where there is nothing yet.
+    Pale,
     Label,
 }
 
@@ -75,7 +77,7 @@ pub enum Mark {
     Runs,
     Done,
     Failed,
-    /// Before the words: the dart, in the light of what they say.
+    /// The dart, in the light of what the words say.
     Dart(Light),
 }
 
@@ -99,9 +101,12 @@ pub fn sentence(words: impl Into<String>) -> Row {
     line(words).wrapped()
 }
 
-/// One of a list, close to the one above it.
-pub fn entry(words: impl Into<String>) -> Row {
-    line(words).close()
+/// What one could do, where there is nothing yet.
+pub fn pale(words: impl Into<String>) -> Row {
+    Row {
+        style: Style::Pale,
+        ..line(words)
+    }
 }
 
 /// Small, for what matters less.
@@ -115,11 +120,6 @@ pub fn label(words: impl Into<String>) -> Row {
 /// Controls with no words before them.
 pub fn bare(control: Control) -> Row {
     line("").with(control)
-}
-
-/// All of the row turns something on, and off again.
-pub fn turns(name: &str, is_on: bool, turn: impl Fn(bool, &mut Own) + 'static) -> Row {
-    bare(switch(is_on, turn).named(name))
 }
 
 impl Row {
@@ -151,6 +151,10 @@ impl Row {
         Row { ground, ..self }
     }
 
+    pub fn leading(self) -> Row {
+        Row { leads: true, ..self }
+    }
+
     pub fn marked(self, mark: Mark) -> Row {
         Row {
             mark: Some(mark),
@@ -161,11 +165,6 @@ impl Row {
     pub fn noted(self, note: impl Into<String>) -> Row {
         let note = note.into();
         Row { note, ..self }
-    }
-
-    pub fn explained(self, about: &str) -> Row {
-        let about = about.into();
-        Row { about, ..self }
     }
 
     pub fn hinted(self, tip: impl Into<String>) -> Row {

@@ -1,12 +1,12 @@
 //! How much the models have read and written today, and about what that would
-//! cost, in one quiet line.
+//! cost, in one line.
 
 use dardo_app::{Sharing, View};
 use dardo_protocol::brain::Tokens;
 
 use crate::clock::Day;
 use crate::own::Own;
-use crate::page::{Row, label};
+use crate::page::{Row, line};
 
 /// `None`: nothing yet, or it was yesterday that somebody counted.
 pub fn used_today(view: &View, own: &Own) -> Option<Row> {
@@ -26,7 +26,7 @@ pub fn used_today(view: &View, own: &Own) -> Option<Row> {
             false => "At API prices.".into(),
         });
     }
-    Some(label("Tokens today").noted(says).hinted(more.join("\n")))
+    Some(line("Tokens today").noted(says).hinted(more.join("\n")))
 }
 
 /// `None`: less than a cent, or nobody knows what some of it costs.
@@ -67,7 +67,7 @@ mod tests {
     };
 
     /// What it says, and under the pointer.
-    fn line(tokens: Tokens, at: f64, view: View) -> Option<(String, String)> {
+    fn used(tokens: Tokens, at: f64, view: View) -> Option<(String, String)> {
         let view = View {
             tokens: Some((tokens, at)),
             ..view
@@ -79,7 +79,7 @@ mod tests {
 
     #[test]
     fn it_says_what_went_in_and_out_and_what_that_would_cost() {
-        let (note, tip) = line(USED, NOW, ready()).unwrap();
+        let (note, tip) = used(USED, NOW, ready()).unwrap();
         assert_eq!(note, "1.2M in, 34k out, about $0.99");
         assert_eq!(
             tip,
@@ -91,7 +91,7 @@ mod tests {
             unpriced: 1,
             ..USED
         };
-        let plain = line(plain, NOW, ready());
+        let plain = used(plain, NOW, ready());
         assert_eq!(plain, Some(("1.2M in, 34k out".into(), String::new())));
     }
 
@@ -106,17 +106,17 @@ mod tests {
             ..ready()
         };
         let tokens = Tokens { cached: 0, ..USED };
-        assert_eq!(line(tokens, NOW, view).unwrap().1, "At API prices.");
+        assert_eq!(used(tokens, NOW, view).unwrap().1, "At API prices.");
     }
 
     #[test]
     fn it_is_there_from_the_first_one_until_midnight() {
         assert!(used_today(&ready(), &own()).is_none(), "an older brain never says it");
-        assert_eq!(line(Tokens::default(), NOW, ready()), None);
+        assert_eq!(used(Tokens::default(), NOW, ready()), None);
         // It is four minutes past three in the afternoon.
         let midnight = NOW - 15.0 * 3600.0 - 4.0 * 60.0;
-        assert!(line(USED, midnight, ready()).is_some());
-        assert_eq!(line(USED, midnight - 1.0, ready()), None);
+        assert!(used(USED, midnight, ready()).is_some());
+        assert_eq!(used(USED, midnight - 1.0, ready()), None);
     }
 
     #[test]

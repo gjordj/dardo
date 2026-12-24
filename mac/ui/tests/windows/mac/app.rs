@@ -12,14 +12,14 @@ use objc2_app_kit::{
     NSAccessibility, NSButton, NSControlStateValueOff, NSControlStateValueOn, NSEvent, NSEventModifierFlags,
     NSEventType, NSPopUpButton, NSTableView,
 };
-use objc2_foundation::{NSIndexSet, NSPoint, ns_string};
+use objc2_foundation::{NSPoint, ns_string};
 use tokio::sync::mpsc::error::TryRecvError;
 
 use super::look;
 use super::stage::{Mac, Stage};
 
-/// With the version at its right end.
-pub const SETTINGS: &str = "Settings, 1.2.3";
+/// The last one that is over among the samples, in the box.
+const LAST: &str = "What is on my calendar tomorrow?, 15:01";
 const ESC: u16 = 53;
 const RETURN: u16 = 36;
 const DOWN: u16 = 125;
@@ -46,13 +46,9 @@ pub fn the_shortcut_opens_the_box_under_the_menu_bar_and_closes_it(mtm: MainThre
     assert_eq!(stage.app.shown(), []);
     stage.hot_key(Key::Open);
     assert_eq!(stage.app.shown(), [Shown::Box]);
-    let told = stage.wishes();
-    assert!(
-        matches!(told[..], [Wish::Menu(true), Wish::SeeVersion]),
-        "the app hears of it"
-    );
+    assert!(matches!(stage.wishes()[..], [Wish::Menu(true)]), "the app hears of it");
     let frame = stage.window().frame();
-    assert_eq!((frame.mid().x, frame.max().y, frame.size.width), (960.0, 1047.0, 300.0));
+    assert_eq!((frame.mid().x, frame.max().y, frame.size.width), (960.0, 1047.0, 380.0));
     stage.hot_key(Key::Open);
     assert_eq!(stage.app.shown(), []);
     assert!(matches!(stage.wishes()[..], [Wish::Menu(false)]));
@@ -71,7 +67,12 @@ pub fn the_box_grows_downwards_for_what_is_wrong(mtm: MainThreadMarker) {
 }
 
 pub fn the_arrows_and_return_do_what_they_do_in_a_menu(mtm: MainThreadMarker) {
-    let mut stage = Stage::new(samples::ready(), mtm);
+    let ready = samples::ready();
+    let one = View {
+        orders: Arc::new(ready.orders[..1].to_vec()),
+        ..ready
+    };
+    let mut stage = Stage::new(one, mtm);
     let press = |stage: &Stage, code: u16| stage.app.key_down(&key(code, NSEventModifierFlags(0)));
     assert!(!press(&stage, DOWN), "it is for somebody else");
     stage.hot_key(Key::Open);
@@ -88,19 +89,19 @@ pub fn the_arrows_and_return_do_what_they_do_in_a_menu(mtm: MainThreadMarker) {
     for (code, name) in [
         (UP, "Quit"),
         (DOWN, "Quit"),
-        (UP, SETTINGS),
-        (UP, "Background"),
+        (UP, "Open the settings"),
+        (UP, "Work behind my windows"),
+        (UP, LAST),
         (UP, "Live"),
-        (UP, "Live"),
+        (UP, "Mute and unmute"),
+        (UP, "Mute and unmute"),
+        (DOWN, "Live"),
     ] {
         assert!(press(&stage, code));
         assert_eq!(lit(&stage).as_deref(), Some(name));
     }
     assert!(press(&stage, RETURN));
-    assert!(matches!(
-        stage.wishes()[..],
-        [Wish::Menu(true), Wish::SeeVersion, Wish::Live(false)]
-    ));
+    assert!(matches!(stage.wishes()[..], [Wish::Menu(true), Wish::Live(false)]));
     assert_eq!(stage.app.shown(), [Shown::Box], "one sees that it is off");
     stage.hot_key(Key::Open);
     stage.hot_key(Key::Open);
@@ -144,7 +145,7 @@ pub fn the_app_behind_gets_the_keyboard_after_the_last_of_ours(mtm: MainThreadMa
         stage.mac.left.get()
     };
     stage.hot_key(Key::Open);
-    stage.press(SETTINGS);
+    stage.press("Open the settings");
     assert_eq!(left(), 0, "the settings open as the box closes");
     stage.press("Open my words");
     stage.close();
@@ -182,11 +183,11 @@ pub fn a_window_shows_what_is_new_only_while_it_is_open(mtm: MainThreadMarker) {
 pub fn the_settings_find_out_what_they_show(mtm: MainThreadMarker) {
     let mut stage = Stage::new(samples::used(), mtm);
     stage.hot_key(Key::Open);
-    stage.press(SETTINGS);
+    stage.press("Open the settings");
     assert_eq!(stage.app.shown(), [Shown::Settings]);
     assert!(matches!(
         stage.wishes()[..],
-        [Wish::Menu(true), Wish::SeeVersion, Wish::Menu(false), Wish::SeeVersion]
+        [Wish::Menu(true), Wish::Menu(false), Wish::SeeVersion]
     ));
     let microphone = stage.named::<NSPopUpButton>("Microphone");
     let names = microphone.itemTitles();
@@ -198,7 +199,7 @@ pub fn the_settings_find_out_what_they_show(mtm: MainThreadMarker) {
 pub fn what_takes_a_moment_comes_later(mtm: MainThreadMarker) {
     let stage = Stage::new(samples::used(), mtm);
     stage.hot_key(Key::Open);
-    stage.press(SETTINGS);
+    stage.press("Open the settings");
     let opens = stage.named::<NSButton>("Open at login");
     assert_eq!(opens.state(), NSControlStateValueOff);
     stage.wait(0.05);
@@ -294,7 +295,7 @@ pub fn what_a_window_asks_goes_away_when_they_cancel(mtm: MainThreadMarker) {
     assert!(stage.cancel());
     assert!(stage.has("Delete all") && !stage.has("Delete"));
 
-    stage.ask(Part::Settings, true);
+    stage.ask(Part::Menu, true);
     let ours = stage.mac.ours.borrow().clone();
     stage.choose("Mute and unmute", "Other keys…");
     assert!(stage.has("Cancel") && stage.mac.ours.borrow().is_empty());
@@ -305,18 +306,12 @@ pub fn what_a_window_asks_goes_away_when_they_cancel(mtm: MainThreadMarker) {
     assert!(!stage.wishes().iter().any(changes));
 }
 
-pub fn the_first_row_of_the_menu_opens_them_again(mtm: MainThreadMarker) {
-    let stage = Stage::new(samples::blind(), mtm);
+pub fn what_is_missing_leads_to_them_again(mtm: MainThreadMarker) {
+    let stage = Stage::new(samples::installed(), mtm);
     stage.close();
     stage.hot_key(Key::Open);
-    stage.window().layoutIfNeeded();
-    let edges = |name: &str| {
-        let row = stage.named::<NSButton>(name);
-        let place = row.convertRect_toView(row.bounds(), None);
-        (place.min().x, place.max().x)
-    };
-    assert_eq!(edges("Needs you"), edges(SETTINGS), "the dart lights up with its words");
-    stage.press("Needs you");
+    assert_eq!(stage.app.shown(), [Shown::Box]);
+    stage.press("Read, What is sent");
     assert_eq!(stage.app.shown(), [Shown::FirstSteps]);
 }
 
@@ -335,11 +330,16 @@ pub fn the_next_keys_are_the_new_shortcut(mtm: MainThreadMarker) {
     let mut stage = Stage::new(samples::ready(), mtm);
     let ours = stage.mac.ours.borrow().clone();
     assert_eq!(ours, [(Key::Open, Shortcut::open())]);
-    stage.hot_key(Key::Open);
-    stage.press(SETTINGS);
-    stage.choose("Mute and unmute", "Other keys…");
+    let begin = |stage: &Stage| {
+        stage.hot_key(Key::Open);
+        stage.choose("Mute and unmute", "Other keys…");
+    };
+    begin(&stage);
     assert_eq!(*stage.mac.ours.borrow(), [], "they can press the old ones too");
+    stage.app.clicked();
+    assert_eq!(*stage.mac.ours.borrow(), ours, "they closed the box");
 
+    begin(&stage);
     let modifiers = NSEventModifierFlags::Option | NSEventModifierFlags::Command;
     assert!(stage.app.key_down(&key(40, modifiers)), "nobody else gets them");
     assert_eq!(*stage.mac.ours.borrow(), ours, "until the app has answered");
@@ -394,7 +394,7 @@ pub fn the_app_hears_that_somebody_else_has_our_keys(mtm: MainThreadMarker) {
 pub fn what_is_sent_is_there_to_read_again(mtm: MainThreadMarker) {
     let stage = Stage::new(samples::ready(), mtm);
     stage.hot_key(Key::Open);
-    stage.press(SETTINGS);
+    stage.press("Open the settings");
     stage.press("Read what is sent");
     assert_eq!(stage.app.shown(), [Shown::Settings, Shown::FirstSteps]);
     assert!(!stage.has("Allow"), "they did that");
@@ -407,32 +407,34 @@ pub fn what_is_sent_is_there_to_read_again(mtm: MainThreadMarker) {
     );
 }
 
-pub fn the_history_opens_from_the_settings(mtm: MainThreadMarker) {
-    let stage = Stage::new(samples::ready(), mtm);
+/// The table of the history, once it has opened at this one.
+fn history(stage: &Stage, at: &str) -> Retained<NSTableView> {
     stage.hot_key(Key::Open);
-    stage.press(SETTINGS);
-    stage.press("Open the history");
-    assert!(stage.app.shown().contains(&Shown::History));
+    stage.press(at);
+    look::first(&stage.window().contentView().expect("a window has one"))
+}
+
+pub fn the_history_opens_at_what_they_click(mtm: MainThreadMarker) {
+    let stage = Stage::new(samples::ready(), mtm);
+    let table = history(&stage, "Put the March invoices in one folder, 14:39");
+    assert_eq!(stage.app.shown(), [Shown::History], "the box makes room");
     assert_eq!(stage.window().title().to_string(), "History");
+    // Under the day, and the last one.
+    assert_eq!(table.selectedRow(), 2);
+    history(&stage, LAST);
+    assert_eq!(table.selectedRow(), 1);
 }
 
 pub fn the_history_opens_where_the_chosen_one_is(mtm: MainThreadMarker) {
     let stage = Stage::new(samples::busy(200), mtm);
-    let open = || {
-        stage.hot_key(Key::Open);
-        stage.press(SETTINGS);
-        stage.press("Open the history");
-        look::first::<NSTableView>(&stage.window().contentView().expect("a window has one"))
-    };
-    let table = open();
+    let last = "Book the dentist for Monday at 9:30, 15:03";
+    let table = history(&stage, last);
     let is_seen = |row: isize| table.rowsInRect(table.visibleRect()).contains(row as usize);
     assert!(is_seen(1) && !is_seen(150));
-    table.selectRowIndexes_byExtendingSelection(&NSIndexSet::indexSetWithIndex(150), false);
-    assert_eq!(table.selectedRow(), 150);
-    assert!(!is_seen(150), "they do not look there");
-    stage.close();
-    open();
-    assert!(is_seen(150));
+    table.scrollRowToVisible(150);
+    assert!(is_seen(150) && !is_seen(1), "they look there");
+    history(&stage, last);
+    assert!(is_seen(1));
 }
 
 pub fn nobody_wishes_for_anything_after_they_quit(mtm: MainThreadMarker) {

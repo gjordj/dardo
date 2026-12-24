@@ -62,8 +62,8 @@ impl Shown {
 
     pub fn needs(self) -> &'static [Need] {
         match self {
-            Shown::Box => &[Need::Keyboard, Need::Version],
-            Shown::Settings => &[Need::Login, Need::Keyboard, Need::Microphones, Need::Version],
+            Shown::Box => &[Need::Keyboard],
+            Shown::Settings => &[Need::Login, Need::Microphones, Need::Version],
             Shown::FirstSteps => &[Need::Permissions],
             Shown::MyWords | Shown::History => &[],
         }
@@ -83,9 +83,9 @@ mod tests {
                 .collect::<Vec<_>>()
         };
         assert_eq!(who(Need::Permissions), [Shown::FirstSteps]);
-        assert_eq!(who(Need::Keyboard), [Shown::Box, Shown::Settings]);
+        assert_eq!(who(Need::Keyboard), [Shown::Box]);
         assert_eq!(who(Need::Microphones), [Shown::Settings]);
         assert_eq!(who(Need::Login), [Shown::Settings]);
-        assert_eq!(who(Need::Version), [Shown::Box, Shown::Settings]);
+        assert_eq!(who(Need::Version), [Shown::Settings]);
     }
 }

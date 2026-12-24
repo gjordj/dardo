@@ -10,6 +10,7 @@ use objc2_foundation::NSString;
 use super::button::Button;
 use super::dart;
 use super::drawn::Drawn;
+use super::faces::On;
 use super::field;
 use super::make::{DART, make};
 use super::menu::Menu;
@@ -73,12 +74,11 @@ impl ControlView {
     /// Only what is not so already: setting it again can take the user's place.
     fn set(&self, control: &Control) {
         match &control.kind {
-            Kind::Button { title, .. } => self.made::<Button>().say(title),
-            Kind::Switch { is_on, .. } => {
-                let button: &Button = self.made();
-                button.say(&control.name);
-                button.turn(*is_on);
-            }
+            Kind::Button { title, .. } => self.made::<Button>().show(On {
+                words: title.clone(),
+                ..On::default()
+            }),
+            Kind::Switch { is_on, .. } => self.made::<Button>().turn(*is_on),
             Kind::Field { text, hint, .. } => {
                 if let Some(field) = self.field() {
                     field::show(&field, text, hint);
@@ -109,7 +109,7 @@ fn shape(kind: &Kind) -> (Discriminant<Kind>, Option<Look>) {
 
 /// Whether it takes a line that has no words.
 pub fn stretches(control: &Control) -> bool {
-    matches!(control.kind, Kind::Field { .. } | Kind::Switch { .. })
+    matches!(control.kind, Kind::Field { .. })
 }
 
 pub fn hug(view: &NSView, priority: f32) {

@@ -41,6 +41,7 @@ impl App {
                 }
             }
             Told::Ran(line) => self.has_tried(Outcome::Ran(&line)),
+            Told::Began(order) => self.orders.begin(order),
             Told::Order(order) => {
                 self.evidence.ends(&order);
                 self.orders.add(order);

@@ -5,12 +5,11 @@ use std::cell::RefCell;
 use dardo_stage::Scroll;
 use objc2::rc::Retained;
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
-use objc2_app_kit::{NSLayoutAttribute, NSStackView, NSUserInterfaceLayoutOrientation, NSView};
+use objc2_app_kit::{NSButton, NSLayoutAttribute, NSStackView, NSUserInterfaceLayoutOrientation, NSView};
 use objc2_foundation::{NSEdgeInsets, NSRect};
 
-use super::button::Button;
-use super::faces::{HEIGHT, ROW};
-use super::ground::{EDGE, Laid, Lie, lay};
+use super::button::has_keyboard;
+use super::ground::{EDGE, Laid, lay};
 use super::look::Theme;
 use super::plates::{draw_line, draw_plate};
 use super::row::{Room, RowView};
@@ -28,7 +27,6 @@ pub struct Floor {
     /// From its sides to the plates, and from there to the words.
     pub edge: f64,
     pub pad: f64,
-    pub lie: Lie,
 }
 
 struct Ivars {
@@ -136,7 +134,7 @@ impl Sheet {
         }
         let places: Vec<_> = rows.iter().map(RowView::place).collect();
         let floor = self.floor();
-        let laid = lay(&places, floor.lie);
+        let laid = lay(&places);
         self.column.setEdgeInsets(NSEdgeInsets {
             top: floor.top + laid.ends[0],
             left: floor.edge,
@@ -160,7 +158,6 @@ impl Sheet {
         let room = Room {
             width: floor.width - 2.0 * floor.edge,
             pad: floor.pad,
-            least: if floor.lie == Lie::Menu { ROW } else { HEIGHT },
         };
         let width = room.width;
         let made = RowView::new(row, room, &self.act, self.mtm);
@@ -190,9 +187,9 @@ impl Sheet {
     /// above it. The first time to the first one, or to the last.
     pub fn step(&self, by: isize) {
         let Some(window) = self.scroll.window() else { return };
-        let buttons: Vec<Retained<Button>> = self.rows.borrow().iter().flat_map(RowView::buttons).collect();
+        let buttons: Vec<Retained<NSButton>> = self.rows.borrow().iter().flat_map(RowView::buttons).collect();
         let last = buttons.len() as isize - 1;
-        let place = match buttons.iter().position(|button| button.has_keyboard()) {
+        let place = match buttons.iter().position(|button| has_keyboard(button)) {
             Some(place) => (place as isize + by).clamp(0, last),
             None if by > 0 => 0,
             None => last,

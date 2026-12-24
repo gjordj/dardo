@@ -5,7 +5,7 @@ use std::fmt;
 
 use dardo_kernel::Look;
 use dardo_lines::verb_of;
-use dardo_protocol::brain::{By, End, Order, OrderLine};
+use dardo_protocol::brain::{By, End, Order, OrderBegan, OrderLine};
 use serde::{Deserialize, Serialize};
 
 use crate::{Moment, kept};
@@ -94,6 +94,14 @@ impl Entry {
             app: self.app.map(|app| kept::on(&app)),
             ..self
         }
+    }
+}
+
+/// What the app hears while it goes on. `at` and `said`: as in its [`Entry`].
+pub fn began(at: &Moment, said: &str) -> OrderBegan {
+    OrderBegan {
+        at: at.since_1970(),
+        said: kept::words(said),
     }
 }
 

@@ -851,6 +851,25 @@ async fn the_brain_hears_which_app_it_opened() {
     assert_eq!(result.observed.unwrap()["opened_app"], "Chat");
 }
 
+/// No app is called so. Then the model neither waits for it nor opens it again.
+#[tokio::test(flavor = "local")]
+async fn the_brain_hears_that_it_was_open_already() {
+    let mut world = World::new(|_| {});
+    let window = FakeElement::new("AXWindow").titled("Plan – Figma");
+    let app = FakeElement::new("AXApplication")
+        .of(CHAT)
+        .around(std::slice::from_ref(&window));
+    world
+        .desk
+        .describe(CHAT, app.with("AXMainWindow", Attribute::Element(window)));
+    world.desk.bring_forward(CHAT);
+    world.line("c_1", "open \"Figma\"");
+    let result = world.result().await;
+    assert_eq!((result.ok, result.error), (true, None));
+    let observed = json!({"opened_app": "Chat", "was_open": true});
+    assert_eq!(result.observed.map(Value::Object), Some(observed));
+}
+
 /// Else it opens it again, and the user does not learn why they do not see it.
 #[tokio::test(flavor = "local")]
 async fn the_brain_hears_that_an_app_stays_behind_in_background() {

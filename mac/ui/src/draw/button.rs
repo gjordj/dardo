@@ -9,19 +9,16 @@ use objc2_app_kit::{
     NSAccessibility, NSAccessibilitySwitchSubrole, NSButton, NSButtonType, NSControlStateValueOff,
     NSControlStateValueOn, NSEvent, NSFocusRingType, NSTrackingArea, NSTrackingAreaOptions, NSView,
 };
-use objc2_foundation::{NSEdgeInsets, NSRect, NSSize, NSString, ns_string};
+use objc2_foundation::{NSEdgeInsets, NSRect, NSSize, ns_string};
 
 use super::faces::{Face, On, State};
 use super::look::Theme;
 use super::target::Target;
-use crate::page::Light;
 
 pub struct Ivars {
     face: Face,
     /// AppKit has no words of ours: it would draw them too.
     on: RefCell<On>,
-    /// Than one that has only its words.
-    taller: Cell<f64>,
     is_near: Cell<bool>,
 }
 
@@ -53,15 +50,13 @@ define_class!(
 
         #[unsafe(method(intrinsicContentSize))]
         fn size(&self) -> NSSize {
-            let Ivars { face, on, taller, .. } = self.ivars();
-            let NSSize { width, height } = face.size(&on.borrow());
-            NSSize::new(width, height + taller.get())
+            let Ivars { face, on, .. } = self.ivars();
+            face.size(&on.borrow())
         }
 
         #[unsafe(method(alignmentRectInsets))]
         fn insets(&self) -> NSEdgeInsets {
-            let beyond = self.ivars().face.beyond();
-            NSEdgeInsets { top: 0.0, left: beyond, bottom: 0.0, right: beyond }
+            self.ivars().face.over()
         }
 
         #[unsafe(method(focusRingMaskBounds))]
@@ -111,17 +106,16 @@ impl Button {
         let button = Button::alloc(mtm).set_ivars(Ivars {
             face,
             on: RefCell::default(),
-            taller: Cell::new(0.0),
             is_near: Cell::new(false),
         });
         // SAFETY: `init` of an NSButton.
         let button: Retained<Button> = unsafe { msg_send![super(button), init] };
         // What it does, and what VoiceOver says it is.
         button.setButtonType(match face {
-            Face::Switch | Face::Turn => NSButtonType::Switch,
+            Face::Switch => NSButtonType::Switch,
             _ => NSButtonType::MomentaryPushIn,
         });
-        if matches!(face, Face::Switch | Face::Turn) {
+        if face == Face::Switch {
             // SAFETY: a constant of AppKit.
             button.setAccessibilitySubrole(Some(unsafe { NSAccessibilitySwitchSubrole }));
         }
@@ -144,29 +138,8 @@ impl Button {
         button
     }
 
-    pub fn say(&self, words: &str) {
-        words.clone_into(&mut self.ivars().on.borrow_mut().words);
-        self.invalidateIntrinsicContentSize();
-        NSView::setNeedsDisplay(self, true);
-    }
-
-    pub fn mark(&self, dart: Option<Light>) {
-        self.ivars().on.borrow_mut().dart = dart;
-        NSView::setNeedsDisplay(self, true);
-    }
-
-    pub fn note(&self, note: &str) {
-        note.clone_into(&mut self.ivars().on.borrow_mut().note);
-        NSView::setNeedsDisplay(self, true);
-    }
-
-    /// `inside`: the room of the row, with the switch.
-    pub fn explain(&self, about: &str, inside: f64) {
-        let Ivars { face, on, taller, .. } = self.ivars();
-        about.clone_into(&mut on.borrow_mut().about);
-        taller.set(face.taller(about, inside));
-        let help = (!about.is_empty()).then(|| NSString::from_str(&about.replace('\n', " ")));
-        self.setAccessibilityHelp(help.as_deref());
+    pub fn show(&self, on: On) {
+        self.ivars().on.replace(on);
         self.invalidateIntrinsicContentSize();
         NSView::setNeedsDisplay(self, true);
     }
@@ -182,18 +155,13 @@ impl Button {
     }
 
     /// It is all of a row, as in a menu.
-    pub fn is_row(&self) -> bool {
+    fn is_row(&self) -> bool {
         self.ivars().face.is_row()
-    }
-
-    pub fn has_keyboard(&self) -> bool {
-        let writer = self.window().and_then(|window| window.firstResponder());
-        writer.is_some_and(|writer| ptr::eq(&raw const *writer, (&raw const *self).cast()))
     }
 
     fn is_lit(&self) -> bool {
         match self.is_row() {
-            true => self.has_keyboard(),
+            true => has_keyboard(self),
             false => self.ivars().is_near.get(),
         }
     }
@@ -207,6 +175,11 @@ impl Button {
             window.makeFirstResponder(is_near.then_some(self));
         }
     }
+}
+
+pub fn has_keyboard(view: &NSView) -> bool {
+    let writer = view.window().and_then(|window| window.firstResponder());
+    writer.is_some_and(|writer| ptr::eq(&raw const *writer, (&raw const *view).cast()))
 }
 
 /// It hears when the pointer comes and goes.

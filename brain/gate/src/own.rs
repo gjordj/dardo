@@ -38,7 +38,7 @@ pub(crate) fn judge(cmd: &Command, elements: &[Arc<Element>], held: &Held) -> Op
 
 fn changes(cmd: &Command, on: &Element, held: &Held) -> bool {
     let is_field = takes_text(on);
-    // "Open the history" is a button, and "Open at login" a switch.
+    // "Open my words" is a button, and "Open at login" a switch.
     let opens = on.role == "AXButton" && on.name().starts_with("Open ");
     let only_shows = is_field || opens || SHOWS.contains(&on.role.as_str());
     let is_free = match &cmd.verb {
@@ -134,7 +134,7 @@ mod tests {
             (("AXPopUpButton", "Microphone"), &[], &["click 5 5", "press down"]),
             (("AXMenuItem", "Large"), &[], &["click 5 5"]),
             (("AXButton", "Delete all"), &[], &["click 5 5"]),
-            (("AXButton", "Open the history"), &["click 5 5"], &["press return"]),
+            (("AXButton", "Open my words"), &["click 5 5"], &["press return"]),
             (("AXCheckBox", "Open at login"), &[], &["click 5 5"]),
             // Nobody knows what is there.
             (unknown, &[], &["click 5 5", "press down"]),

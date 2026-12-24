@@ -71,7 +71,7 @@ fn one_app_only(cmd: &Command, settings: &Settings) -> Option<(&'static str, Str
         let how = match platform {
             Platform::Macos => {
                 "To work in another app write open \"App Name\": it stays behind the other windows. Only the user brings \
-                 it to the front, or turns Background off in the menu of Dardo."
+                 it to the front, or turns \"Work behind my windows\" off in the menu of Dardo."
             }
             _ => "Work inside the app you are given, or click inside one of its windows.",
         };

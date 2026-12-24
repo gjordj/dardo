@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use dardo_data::Lack;
 use dardo_protocol::Label;
-use dardo_protocol::brain::{Order, Tokens};
+use dardo_protocol::brain::{Order, OrderBegan, Tokens};
 use dardo_update::Update;
 
 use crate::claude::{Claude, Missing};
@@ -40,6 +40,8 @@ pub struct View {
     /// What they asked for lately and what came of it, from the one that they
     /// said last.
     pub orders: Arc<Vec<Order>>,
+    /// What they asked for last and is not over yet. It is in none of `orders`.
+    pub goes_on: Option<OrderBegan>,
     /// What macOS does not let the app do.
     pub lacks: BTreeSet<Lack>,
     /// What they are asked for now, one after another, and how it can come.
@@ -104,11 +106,10 @@ impl View {
 
     /// The same, whether or not there is internet.
     fn does(&self) -> Status {
-        let hears = self.live_waits.is_none() && matches!(self.talk, Talk::Held | Talk::Live { .. });
         match self.doing {
             Some(Label::Asking) => Status::Asking,
             Some(Label::Working) => Status::Working,
-            _ if hears => Status::Listening,
+            _ if self.hears() => Status::Listening,
             Some(Label::Thinking) => Status::Thinking,
             _ if self.problem.is_some() || self.asks => Status::NeedsYou,
             None => Status::Starting,
@@ -116,6 +117,11 @@ impl View {
             Some(Label::Listening) if self.live_waits.is_some() || self.talk == Talk::LiveStarts => Status::Starting,
             Some(Label::Listening) => Status::Ready,
         }
+    }
+
+    /// Whether what they say now is for it.
+    pub fn hears(&self) -> bool {
+        self.live_waits.is_none() && matches!(self.talk, Talk::Held | Talk::Live { .. })
     }
 }
 

@@ -59,7 +59,8 @@ impl Lack {
 /// Mac: what does not work then, and the two ways out.
 pub const SOME_APPS_ONLY: &str = "macOS lets Dardo use only the apps you chose, and what it types may get lost. \
                                   Allow it the whole Mac in System Settings > Privacy & Security > System & App \
-                                  Protection Override, or turn on Background in the menu to work in one of those apps.";
+                                  Protection Override, or turn on “Work behind my windows” in the menu to work in one \
+                                  of those apps.";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AppCheck {

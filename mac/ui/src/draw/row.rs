@@ -1,19 +1,22 @@
 //! A row on the screen.
 
+use dardo_stage::lettering::Weight;
 use dardo_stage::spoken;
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
-use objc2_app_kit::{NSAccessibility, NSLayoutAttribute, NSStackView, NSUserInterfaceLayoutOrientation, NSView};
+use objc2_app_kit::{
+    NSAccessibility, NSButton, NSLayoutAttribute, NSStackView, NSUserInterfaceLayoutOrientation, NSView,
+};
 use objc2_foundation::{NSEdgeInsets, NSString};
 
 use super::button::Button;
 use super::control::{ControlView, hug, resist, stretches};
 use super::drawn::Drawn;
-use super::faces::{Face, HEIGHT};
+use super::faces::{Face, HEIGHT, On};
 use super::marks;
 use super::target::{Act, Target};
 use super::words::{Label, Setting};
-use crate::page::{Control, Do, Gap, Ground, Kind, Light, Look, Mark, Row, Style};
+use crate::page::{Control, Do, Gap, Ground, Kind, Look, Mark, Row, Style};
 
 const GAP: f64 = 10.0;
 /// Over and under a sentence, so that one of a single line is as high as any
@@ -25,8 +28,6 @@ const LIFT: f64 = 4.0;
 pub struct Room {
     pub width: f64,
     pub pad: f64,
-    /// It is never less high, unless it is about the one above it.
-    pub least: f64,
 }
 
 pub struct RowView {
@@ -52,21 +53,23 @@ impl RowView {
         let inside = room.width - 2.0 * room.pad;
         let words = said(&row, inside, act, mtm);
         let note = Label::note(inside, mtm);
-        let mark = row.mark.filter(|_| dart_on_it(&row).is_none());
-        let mark = mark.map(|mark| marks::make(mark, mtm));
-        let place = row.mark.map(|mark| place_of(mark, &row));
+        let place = place_of(&row);
+        // On a button it is drawn with the words.
+        let mark = row.mark.filter(|_| row.press.is_none());
+        let mark = mark.map(|mark| marks::make(mark, place == MarkPlace::Begins, mtm));
         let marked = |here: MarkPlace| {
-            if let Some(mark) = mark.as_ref().filter(|_| place == Some(here)) {
+            if let Some(mark) = mark.as_ref().filter(|_| place == here) {
                 line.addArrangedSubview(mark);
+                if !matches!(row.mark, Some(Mark::Dart(_))) {
+                    line.setCustomSpacing_afterView(marks::NEAR, mark);
+                }
             }
         };
         marked(MarkPlace::Begins);
-        // Without words the first that can takes the line, and otherwise all
-        // of them stand at its right edge.
+        // Without words a field takes the line, and all others stand at its
+        // right edge.
         let widest = (row.controls.iter().position(stretches)).filter(|_| row.words.is_empty());
-        let stands_alone = row.ground == Ground::Window && row.words.is_empty();
-        let begins_left = stands_alone && widest.is_none() && !is_way_on(&row);
-        if widest.is_none() && !begins_left {
+        if widest.is_none() && !row.leads {
             hug(words.view(), 1.0);
             resist(words.view(), 250.0);
             line.addArrangedSubview(words.view());
@@ -77,8 +80,10 @@ impl RowView {
             let rest = NSView::new(mtm);
             hug(&rest, 1.0);
             line.addArrangedSubview(&rest);
+            // Words that need all of the line have it.
+            line.setCustomSpacing_afterView(0.0, &rest);
         };
-        if row.ground == Ground::Window && !stands_alone && !row.controls.is_empty() {
+        if row.ground == Ground::Window && !row.words.is_empty() && !row.controls.is_empty() {
             hug(words.view(), 251.0);
             rest();
         }
@@ -92,7 +97,7 @@ impl RowView {
             made
         });
         let controls = controls.collect();
-        if begins_left {
+        if row.leads {
             rest();
         }
         marked(MarkPlace::Ends);
@@ -130,22 +135,16 @@ impl RowView {
         for control in &self.controls {
             control.view.setAccessibilityHelp(tip.as_deref());
         }
-        let mut note = &*row.note;
-        match &self.words {
-            Said::Words(words) => words.say(&row.words),
-            Said::Button(button, _) => {
-                button.say(&row.words);
-                button.mark(dart_on_it(row));
-                let all = [&*row.words, note].into_iter().filter(|part| !part.is_empty());
-                let all = spoken(&all.collect::<Vec<_>>().join(", "));
-                button.setAccessibilityLabel(Some(&NSString::from_str(&all)));
+        let note = match &self.words {
+            Said::Words(words) => {
+                words.say(&row.words);
+                &*row.note
             }
-        }
-        if let Some(button) = self.whole() {
-            button.note(note);
-            button.explain(&row.about, self.inside);
-            note = "";
-        }
+            Said::Button(button, _) => {
+                self.put_on(button, row);
+                ""
+            }
+        };
         self.note.say(note);
         self.note.setHidden(note.is_empty());
         if let (Some(view), Some(mark)) = (&self.mark, row.mark) {
@@ -153,14 +152,36 @@ impl RowView {
         }
     }
 
+    /// All that there is to say of a row that is one button.
+    fn put_on(&self, button: &Button, row: &Row) {
+        let Row { words, mark, note, .. } = row;
+        let on = On {
+            words: words.clone(),
+            keys: None,
+            mark: *mark,
+            note: note.clone(),
+        };
+        // What is cut can be read whole under the pointer.
+        let all = face(row.style).cuts(&on, self.inside);
+        let all = all.then(|| NSString::from_str(&spoken(words)));
+        button.setToolTip(all.as_deref());
+        let heard = [words.as_str(), mark.map_or("", marks::spoken), note];
+        let heard = heard.into_iter().filter(|part| !part.is_empty());
+        let heard = spoken(&heard.collect::<Vec<_>>().join(", "));
+        button.setAccessibilityLabel(Some(&NSString::from_str(&heard)));
+        button.show(on);
+    }
+
     /// It can have the same views: a field keeps its text and the keyboard.
     pub fn is_like(&self, row: &Row) -> bool {
         let shape = |row: &Row| {
+            let is_whole = row.press.is_some();
             (
-                (row.ground, row.style, row.wraps, row.gap == Gap::None),
-                row.mark.map(|mark| place_of(mark, row)),
+                (row.ground, row.style, row.wraps, row.gap == Gap::None, row.leads),
+                // Which one it is changes nothing, but for the room of a dart.
+                row.mark.filter(|_| !is_whole).map(|mark| matches!(mark, Mark::Dart(_))),
                 row.words.is_empty(),
-                row.press.is_some(),
+                is_whole,
                 row.controls.len(),
             )
         };
@@ -168,15 +189,10 @@ impl RowView {
             && (self.controls.iter().zip(&row.controls)).all(|(view, control)| view.is_like(control))
     }
 
-    /// The button that is all of the row: its name and its note are on it.
-    fn whole(&self) -> Option<Retained<Button>> {
-        self.buttons().into_iter().find(|button| button.is_row())
-    }
-
     /// What one can press in it.
-    pub fn buttons(&self) -> Vec<Retained<Button>> {
+    pub fn buttons(&self) -> Vec<Retained<NSButton>> {
         let words = match &self.words {
-            Said::Button(button, _) => Some(button.clone()),
+            Said::Button(button, _) => Some(button.clone().into_super()),
             Said::Words(_) => None,
         };
         let controls = self.controls.iter();
@@ -210,21 +226,14 @@ enum MarkPlace {
     Ends,
 }
 
-/// A mark says how what it is at has ended, and the dart begins the row. Not
-/// every line of a list has one, and their notes line up all the same.
-fn place_of(mark: Mark, row: &Row) -> MarkPlace {
-    match mark {
-        Mark::Dart(_) => MarkPlace::Begins,
-        _ if row.gap == Gap::None => MarkPlace::BeforeTheNote,
-        _ => MarkPlace::Ends,
-    }
-}
-
-/// Where all of the row can be pressed, the dart lights up with its words.
-fn dart_on_it(row: &Row) -> Option<Light> {
-    match row.mark {
-        Some(Mark::Dart(light)) if row.press.is_some() => Some(light),
-        _ => None,
+/// It says how what the row is about has ended. On the window itself it goes
+/// with the words. Not every line of a list has one, and their notes line up
+/// all the same.
+fn place_of(row: &Row) -> MarkPlace {
+    match (row.ground, row.gap) {
+        (Ground::Window, _) => MarkPlace::Begins,
+        (Ground::Plate, Gap::None) => MarkPlace::BeforeTheNote,
+        (Ground::Plate, _) => MarkPlace::Ends,
     }
 }
 
@@ -264,7 +273,7 @@ fn line(row: &Row, room: Room, mtm: MainThreadMarker) -> Retained<NSStackView> {
     // What is said of the row above it is only as high as its words.
     let is_small = row.style == Style::Label && row.gap == Gap::None;
     if !row.wraps && !is_small {
-        let height = line.heightAnchor().constraintGreaterThanOrEqualToConstant(room.least);
+        let height = line.heightAnchor().constraintGreaterThanOrEqualToConstant(HEIGHT);
         height.setActive(true);
     }
     line
@@ -273,15 +282,24 @@ fn line(row: &Row, room: Room, mtm: MainThreadMarker) -> Retained<NSStackView> {
 /// `room`: for a sentence, which has it for itself.
 fn said(row: &Row, room: f64, act: &Act, mtm: MainThreadMarker) -> Said {
     let Some(press) = row.press.clone() else {
-        let setting = Setting::of(row.style).wrapped(row.wraps);
-        return Said::Words(Label::new(setting, room, mtm));
+        return Said::Words(Label::new(setting(row), room, mtm));
     };
     let target = Target::new(pressed(press), act.clone(), mtm);
-    let face = match row.style {
-        Style::Label => Face::Quiet,
-        Style::Title | Style::Body => Face::Row,
-    };
-    Said::Button(Button::new(face, &target, mtm), target)
+    Said::Button(Button::new(face(row.style), &target, mtm), target)
+}
+
+/// The words beside the dart say how it is, and weigh more than the rest.
+fn setting(row: &Row) -> Setting {
+    let setting = Setting::of(row.style).wrapped(row.wraps);
+    match row.mark {
+        Some(Mark::Dart(_)) => setting.weighing(Weight::Medium),
+        _ => setting,
+    }
+}
+
+/// Of a row that is one button.
+fn face(style: Style) -> Face {
+    if style == Style::Label { Face::Quiet } else { Face::Row }
 }
 
 fn pressed(press: Do<()>) -> Kind {

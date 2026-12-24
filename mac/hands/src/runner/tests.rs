@@ -1,6 +1,8 @@
+mod again;
 mod cancels;
 mod closes;
 mod moves;
+mod same_tab;
 mod tab;
 
 use std::collections::VecDeque;

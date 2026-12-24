@@ -44,7 +44,7 @@ fn is_plain(link: &str) -> bool {
 }
 
 /// With every `%20` as what it stands for. `None`: one stands for nothing.
-fn decoded(link: &str) -> Option<String> {
+pub fn decoded(link: &str) -> Option<String> {
     let mut parts = link.split('%');
     let mut bytes = parts.next()?.as_bytes().to_vec();
     for part in parts {

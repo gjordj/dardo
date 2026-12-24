@@ -2,6 +2,7 @@
 //! cannot.
 
 mod act;
+mod again;
 mod answer;
 mod apps;
 mod cancels;
@@ -12,6 +13,7 @@ mod menu;
 mod moves;
 mod open;
 mod ours;
+mod same_tab;
 mod scroll;
 mod send;
 mod shortcut;
@@ -26,6 +28,7 @@ use dardo_protocol::{Mode, NotDone};
 use dardo_system::{Desk, Handle, OwnWindows, Process};
 
 use crate::brake::Ticket;
+use crate::came_up::CameUp;
 use crate::echo::Echo;
 use crate::field::Selection;
 use crate::order::{Action, Done, Order, Refusal, Scope};
@@ -64,6 +67,9 @@ pub struct Runner {
     echo: Echo,
     /// What a line sent last to a program in a terminal.
     sent: Option<Sent>,
+    came_up: CameUp,
+    /// How many lines wrote something.
+    written: u32,
 }
 
 impl Runner {
@@ -81,6 +87,8 @@ impl Runner {
             scrolled: None,
             echo: Echo::default(),
             sent: None,
+            came_up: CameUp::default(),
+            written: 0,
         }
     }
 
@@ -88,6 +96,9 @@ impl Runner {
         let selection = self.selection.take();
         if !leaves_the_caret(order) {
             self.field = None;
+        }
+        if same_tab::writes(order) {
+            self.written = self.written.wrapping_add(1);
         }
         let menu = self.menu_of(order, scope);
         let (closing, moving) = (self.closing_of(order, scope), self.moving_of(order, scope));

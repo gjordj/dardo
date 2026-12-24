@@ -5,7 +5,9 @@ use std::time::Duration;
 use dardo_eyes::Hold;
 use dardo_hands::Refusal;
 use dardo_lines::Command;
-use dardo_protocol::brain::{InkShape, LiveActivity, LiveState, LiveTranscript, Order, PlanUpdated, Tokens};
+use dardo_protocol::brain::{
+    InkShape, LiveActivity, LiveState, LiveTranscript, Order, OrderBegan, PlanUpdated, Tokens,
+};
 use dardo_protocol::{ErrorEvent, Label, TaskUpdated};
 use dardo_system::{Facts, Handle, Mapping, Point, Rect};
 use tokio::sync::oneshot;
@@ -18,7 +20,9 @@ pub enum Told {
     /// This line has run. One that types is not told: it can have a password in
     /// it.
     Ran(String),
-    /// Something they asked for is over, and this came of it.
+    /// Something they asked for goes on, or has other words now.
+    Began(OrderBegan),
+    /// It is over, and this came of it.
     Order(Order),
     Says(String),
     Error(ErrorEvent),

@@ -3,21 +3,26 @@
 
 use dardo_app::Wish;
 use dardo_app::words::{self, Came};
-use dardo_protocol::brain::{By, End, Order, OrderLine};
+use dardo_protocol::brain::{By, End, Order, OrderBegan, OrderLine};
 
-use super::{capital, with_a_note};
+use super::{apart, capital, with_a_note};
 use crate::clock::{Clock, took};
-use crate::page::{Mark, Page, Row, button, entry, line, sentence, title};
+use crate::page::{Mark, Page, Row, bare, button, line, sentence, title};
 
 /// So many letters are a title. More of them are there to be read.
 const TITLE: usize = 100;
 
-/// Its line in a list. `when`: what the list does not say of that yet.
+/// Its line among others. `when`: what they do not say of that yet.
 pub fn line_of(order: &Order, when: String) -> Row {
     // Nothing is to be said of what is done.
     let mark = sign(order).filter(|sign| *sign == Mark::Failed);
-    let row = entry(words::asked(order)).noted(when);
+    let row = line(words::asked(order)).noted(when);
     Row { mark, ..row }
+}
+
+/// The same of one that goes on.
+pub fn line_of_open(order: &OrderBegan, when: String) -> Row {
+    line(words::said(&order.said)).noted(when).marked(Mark::Runs)
 }
 
 /// `None`: it is not done, and nothing went wrong.
@@ -44,17 +49,14 @@ pub fn page_of(order: &Order, clock: &Clock) -> Page {
             own.wish(Wish::Rehearse(said.clone()));
         })
     });
-    let buttons = Row {
-        controls: [Some(copy), again].into_iter().flatten().collect(),
-        ..line("").loose()
-    };
+    let buttons = again.into_iter().fold(bare(copy), Row::with);
     let ended = Row {
         mark: sign(order),
         ..line(words::ended(order)).apart()
     };
     let when = format!("{} {}{}", clock.day_name(order.at), clock.time(order.at), app(order));
     let all = [
-        vec![asked, buttons],
+        vec![asked, buttons.leading().loose()],
         with_a_note(ended, words::why(order).as_deref().map(capital)),
         vec![
             line(began(order)).noted(when),
@@ -82,13 +84,8 @@ fn app(order: &Order) -> String {
 fn lines(order: &Order) -> Vec<Row> {
     let before = [0].into_iter().chain(order.did.iter().map(|line| line.after_ms));
     let lines = order.did.iter().zip(before);
-    let mut rows: Vec<Row> = lines
-        .flat_map(|(line, before)| one_of_them(line, took(seconds(line.after_ms - before))))
-        .collect();
-    if let Some(first) = rows.first_mut() {
-        *first = first.clone().apart();
-    }
-    rows
+    let rows = lines.flat_map(|(line, before)| one_of_them(line, took(seconds(line.after_ms - before))));
+    apart(rows.collect())
 }
 
 fn one_of_them(did: &OrderLine, took: String) -> Vec<Row> {
