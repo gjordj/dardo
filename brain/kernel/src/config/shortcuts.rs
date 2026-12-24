@@ -2,9 +2,10 @@
 
 use std::collections::BTreeMap;
 use std::fmt;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use serde::{Deserialize, Serialize};
+
+use crate::shared::Shared;
 
 /// A few words of theirs, and the order that they stand for.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -17,7 +18,7 @@ pub struct SpokenShortcut {
 /// with [`Words`](super::Words). In a file they are a table: `correo = "abre Gmail"`.
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(from = "BTreeMap<String, String>", into = "BTreeMap<String, String>")]
-pub struct SpokenShortcuts(Arc<Mutex<Known>>);
+pub struct SpokenShortcuts(Shared<Known>);
 
 #[derive(Clone)]
 struct Known {
@@ -26,27 +27,23 @@ struct Known {
 }
 
 impl SpokenShortcuts {
-    fn known(&self) -> MutexGuard<'_, Known> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-
     /// `numbers`: whether "dos" goes to the second tab of the terminal. That one
     /// is there without their help.
     pub fn set(&self, own: Vec<SpokenShortcut>, numbers: bool) {
-        *self.known() = Known { own, numbers };
+        *self.0.lock() = Known { own, numbers };
     }
 
     /// Of their own, the newest at the end.
     pub fn list(&self) -> Vec<SpokenShortcut> {
-        self.known().own.clone()
+        self.0.lock().own.clone()
     }
 
     pub fn change<T>(&self, change: impl FnOnce(&mut Vec<SpokenShortcut>) -> T) -> T {
-        change(&mut self.known().own)
+        change(&mut self.0.lock().own)
     }
 
     pub fn numbers(&self) -> bool {
-        self.known().numbers
+        self.0.lock().numbers
     }
 }
 
@@ -62,7 +59,7 @@ impl Default for Known {
 /// An address can be in them, and they are in no log.
 impl fmt::Debug for SpokenShortcuts {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} shortcuts", self.known().own.len())
+        write!(f, "{} shortcuts", self.0.lock().own.len())
     }
 }
 

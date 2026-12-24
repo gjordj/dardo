@@ -28,6 +28,7 @@ pub mod private;
 pub mod recipient;
 pub mod redact;
 pub mod ring;
+pub mod shared;
 pub mod speech;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;

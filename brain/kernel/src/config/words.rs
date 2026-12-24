@@ -1,33 +1,30 @@
 //! The user's own words.
 
 use std::fmt;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use serde::{Deserialize, Serialize};
+
+use crate::shared::Shared;
 
 /// Names of people and of what they work with, as they write them. They can
 /// change while a brain runs, and all who have them see it at once, on
 /// whatever thread the brain is.
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(from = "Vec<String>", into = "Vec<String>")]
-pub struct Words(Arc<Mutex<Vec<String>>>);
+pub struct Words(Shared<Vec<String>>);
 
 /// A longer one is a sentence, and all models would read it from then on.
 const LONGEST: usize = 40;
 
 impl Words {
-    fn known(&self) -> MutexGuard<'_, Vec<String>> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-
     pub fn set(&self, words: Vec<String>) {
-        *self.known() = words;
+        *self.0.lock() = words;
     }
 
     /// The user wants it to know this word, or not any more. The error says
     /// why it cannot.
     pub fn learn(&self, word: &str, on: bool) -> Result<(), String> {
-        let mut words = self.known();
+        let mut words = self.0.lock();
         if word.chars().count() > LONGEST {
             return Err("that is longer than a word or a name".into());
         }
@@ -42,12 +39,12 @@ impl Words {
     }
 
     pub fn list(&self) -> Vec<String> {
-        self.known().clone()
+        self.0.lock().clone()
     }
 
     /// For a model that reads what the user says. `None`: there are none.
     pub fn told(&self) -> Option<String> {
-        let words = self.known().join(", ");
+        let words = self.0.lock().join(", ");
         let told = || {
             format!(
                 "The user's own words, as they write them: {words}. A word that makes no sense where it stands and \
@@ -69,13 +66,13 @@ impl Words {
 /// Whom they know is in no log.
 impl fmt::Debug for Words {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} words", self.known().len())
+        write!(f, "{} words", self.0.lock().len())
     }
 }
 
 impl From<Vec<String>> for Words {
     fn from(words: Vec<String>) -> Words {
-        Words(Arc::new(Mutex::new(words)))
+        Words(words.into())
     }
 }
 
