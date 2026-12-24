@@ -21,6 +21,8 @@ fn main() {
     use dardo_ui::testing::host::Display;
     use dardo_ui::testing::{Act, Draft, OffScreen, Own, Shown, Window, Windows, samples};
     use objc2::MainThreadMarker;
+    use objc2::rc::Retained;
+    use objc2_app_kit::{NSAccessibility, NSView};
     use objc2_foundation::{NSPoint, NSRect, NSSize};
 
     let folder = PathBuf::from(std::env::args().nth(1).expect("the folder for the pictures"));
@@ -116,17 +118,31 @@ fn main() {
         shoot_box(name, &view, own, lit);
     }
 
+    /// The first row that can be tried.
+    fn tried(view: &NSView, title: &str) -> Option<Retained<NSView>> {
+        let name = view.accessibilityLabel();
+        if name.is_some_and(|name| name.to_string().ends_with(title)) {
+            return Some(view.into());
+        }
+        view.subviews().iter().find_map(|view| tried(&view, title))
+    }
     // In every language that there is.
-    let shoot = |name: &str, window: Window, view: &View, own: &Own| {
-        for (language, _) in WRITTEN {
+    let shoot = |name: &str, window: Window, view: &View, mut own: Own| {
+        for (language, texts) in WRITTEN {
             let view = View {
                 shown_in: Some(language),
                 ..view.clone()
             };
+            own.clock.language = view.shown_in;
             let windows = Windows::new(act.clone(), Rc::new(|| {}), mtm);
             let frame = windows.turn_to(window);
-            windows.show(Shown::Window(window).content(&view, own), true);
+            windows.show(Shown::Window(window).content(&view, &own), true);
             let window = OffScreen::instead_of(&frame.window, mtm);
+            let page = window.window.contentView().expect("a window has one");
+            if let Some(row) = tried(&page, texts.learn.try_it) {
+                // It looks as it does under the pointer.
+                window.window.makeFirstResponder(Some(&row));
+            }
             save(format!("{name}-{}", language.code()), window);
         }
     };
@@ -138,14 +154,17 @@ fn main() {
         say: say.into(),
         ..samples::own()
     };
-    shoot("say", Window::Say, &ready, &own);
-    shoot("say-found", Window::Say, &ready, &looks_for("tab"));
-    shoot("say-none", Window::Say, &ready, &looks_for("xyz"));
-    shoot("news", Window::News, &ready, &own);
+    shoot("say", Window::Say, &ready, samples::own());
+    shoot("say-found", Window::Say, &ready, looks_for("tab"));
+    shoot("say-none", Window::Say, &ready, looks_for("xyz"));
+    // Two days later the last versions are there.
+    let mut later = samples::own();
+    later.clock.now += 2.0 * 86_400.0;
+    shoot("news", Window::News, &ready, later);
 
     let words = samples::with_words(&["Siobhan", "Zaragoza", "Kubernetes", "Ada Byron"]);
-    shoot("my-words", Window::MyWords, &words, &own);
-    shoot("my-words-none", Window::MyWords, &ready, &own);
+    shoot("my-words", Window::MyWords, &words, samples::own());
+    shoot("my-words-none", Window::MyWords, &ready, samples::own());
 
     let shortcuts = samples::with_shortcuts(&[
         ("guarda", "pulsa ⌘S"),
@@ -162,15 +181,11 @@ fn main() {
         ..samples::own()
     };
     for (name, view, own) in [
-        ("shortcuts", &shortcuts, &own),
-        ("shortcuts-none", &ready, &own),
-        ("shortcuts-there", &shortcuts, &writes("Cuando diga agenda, abre Notas")),
-        (
-            "shortcuts-taken",
-            &shortcuts,
-            &writes("Cuando diga para, cierra Safari"),
-        ),
-        ("shortcuts-unclear", &shortcuts, &writes("correo")),
+        ("shortcuts", &shortcuts, samples::own()),
+        ("shortcuts-none", &ready, samples::own()),
+        ("shortcuts-there", &shortcuts, writes("Cuando diga agenda, abre Notas")),
+        ("shortcuts-taken", &shortcuts, writes("Cuando diga para, cierra Safari")),
+        ("shortcuts-unclear", &shortcuts, writes("correo")),
     ] {
         shoot(name, Window::Shortcuts, view, own);
     }
@@ -183,7 +198,7 @@ fn main() {
         ("general-out", samples::with_news(Update::Out(release()))),
         ("general-no-answer", samples::with_news(Update::NoAnswer)),
     ] {
-        shoot(name, Window::General, &view, &own);
+        shoot(name, Window::General, &view, samples::own());
     }
     for (name, view) in [
         ("before-counts-down", ready.clone()),
@@ -191,10 +206,15 @@ fn main() {
         ("before-at-once", with(|settings| settings.act(Before::AtOnce))),
         ("before-pays", with(|settings| settings.pays = true)),
     ] {
-        shoot(name, Window::BeforeItActs, &view, &own);
+        shoot(name, Window::BeforeItActs, &view, samples::own());
     }
-    shoot("privacy", Window::Privacy, &ready, &own);
-    shoot("privacy-records-voice", Window::Privacy, &samples::recorded(), &own);
+    shoot("privacy", Window::Privacy, &ready, samples::own());
+    shoot(
+        "privacy-records-voice",
+        Window::Privacy,
+        &samples::recorded(),
+        samples::own(),
+    );
 
     // As if the last one had opened the settings, of which there is a picture by now.
     let mut opened = samples::busy(200);
@@ -209,12 +229,12 @@ fn main() {
         ..samples::own()
     };
     for (name, view, own) in [
-        ("history", &samples::busy(200), &own),
-        ("history-asks", &ready, &asks),
-        ("history-none", &samples::new(), &own),
-        ("history-one", &opened, &looks_at(&opened, 0)),
+        ("history", &samples::busy(200), samples::own()),
+        ("history-asks", &ready, asks),
+        ("history-none", &samples::new(), samples::own()),
+        ("history-one", &opened, looks_at(&opened, 0)),
         // Its words are long.
-        ("history-failed", &ready, &looks_at(&ready, 2)),
+        ("history-failed", &ready, looks_at(&ready, 2)),
     ] {
         shoot(name, Window::History, view, own);
     }
@@ -233,6 +253,6 @@ fn main() {
         ("stale", samples::stale()),
         ("done", samples::ready()),
     ] {
-        shoot(&format!("first-{name}"), Window::FirstSteps, &view, &own);
+        shoot(&format!("first-{name}"), Window::FirstSteps, &view, samples::own());
     }
 }

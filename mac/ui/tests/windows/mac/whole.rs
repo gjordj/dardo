@@ -8,7 +8,7 @@ use dardo_app::{Missing, Update, View};
 use dardo_language::WRITTEN;
 use dardo_protocol::Label;
 use dardo_protocol::brain::Tokens;
-use dardo_ui::testing::{Own, Shown, Window, Windows, samples};
+use dardo_ui::testing::{Shown, Window, Windows, samples};
 use objc2::MainThreadMarker;
 use objc2::runtime::ProtocolObject;
 use objc2_app_kit::{

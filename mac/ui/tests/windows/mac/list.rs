@@ -82,8 +82,9 @@ pub fn the_arrows_go_from_one_to_the_next_that_can_be_pressed(mtm: MainThreadMar
     };
     assert_eq!([1, 1, -1, -1].map(step), ["Task 2", "Task 3", "Task 2", "Task 1"]);
     assert_eq!(step(-1), "Task 1", "a heading is no task");
-    let last = (1..40).map(|_| step(1)).last();
-    assert_eq!(last.as_deref(), Some("Task 40"), "it comes into sight");
+    for task in 2..=40 {
+        assert_eq!(step(1), format!("Task {task}"), "it comes into sight");
+    }
     // SAFETY: a button asks nothing of who presses it.
     unsafe { shown.lit().performClick(None) };
     assert_eq!(shown.own.borrow().search, "40 ");
