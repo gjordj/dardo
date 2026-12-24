@@ -1224,6 +1224,7 @@ async fn money_waits_for_a_yes_unless_they_let_it_pay_what_they_ask_for() {
             (false, "abre el informe", waits),
             (true, "compra el café", goes),
             (true, "paga la factura de la luz", goes),
+            (true, "dale a pagar", goes),
             (true, "abre el informe", waits),
             (true, "ordena los correos de la compra", waits),
             (true, "compra el café, pero pregúntame antes", waits),
@@ -1240,6 +1241,13 @@ async fn money_waits_for_a_yes_unless_they_let_it_pay_what_they_ask_for() {
             assert_eq!(desk.heard()[1..], [heard], "{words}, {asks:?}, may pay: {pays}");
             assert_eq!(verdict.action, Action::Deny, "nobody said yes");
         }
+        // "Click", and they point at it: that says nothing of money.
+        let mut desk = desk();
+        desk.settings.asks = asks;
+        desk.settings.may.pays = true;
+        desk.user.asked_for.replace(AskedFor::this_line());
+        judged(&desk.gate(), "", "click 5 5", Some(&pay)).await;
+        assert_eq!(desk.heard()[1..], ["asked: Pay 41,20 €? Say “yes, pay”"], "{asks:?}");
     }
 }
 
