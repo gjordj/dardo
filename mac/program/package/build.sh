@@ -4,6 +4,8 @@
 #   --dmg   a disk image of it, too
 #   PROFILE how cargo builds it: release, or quick, which takes seconds after a
 #           change and makes a larger app
+#   PROGRAM one that is built already, from these files: the app is made around it
+#           and signed, and cargo builds nothing
 #   SIGN    how macOS knows it. It ties what you allow an app (your screen,
 #           your keyboard, your microphone) to its signature.
 #     adhoc    the default: with each build you have to allow it again
@@ -27,15 +29,18 @@ export MACOSX_DEPLOYMENT_TARGET=14.0
 export CFLAGS="-ffile-prefix-map=$CARGO_HOME=cargo ${CFLAGS:-}"
 export CXXFLAGS="-ffile-prefix-map=$CARGO_HOME=cargo ${CXXFLAGS:-}"
 export RUSTFLAGS="--remap-path-prefix=$CARGO_HOME=cargo --remap-path-prefix=$PWD=dardo ${RUSTFLAGS:-}"
-cargo build --profile "${PROFILE:=release}" --locked -p dardo-mac
+[ -n "${PROGRAM:-}" ] || cargo build --profile "${PROFILE:=release}" --locked -p dardo-mac
 
 rm -rf "${app:?}"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp "target/$PROFILE/dardo-mac" "$app/Contents/MacOS/Dardo"
+cp "${PROGRAM:-target/$PROFILE/dardo-mac}" "$app/Contents/MacOS/Dardo"
 cp "$here/AppIcon.icns" "$app/Contents/Resources/"
 cp "$here/Info.plist" "$app/Contents/Info.plist"
 version="$(cargo pkgid --locked -p dardo-mac | sed 's/.*[#@]//')"
 plutil -replace CFBundleShortVersionString -string "$version" "$app/Contents/Info.plist"
+# Which files it was built from: anybody can look them up.
+commit="$(git describe --always --dirty --abbrev=40 --exclude='*' 2>/dev/null || echo unknown)"
+plutil -insert DardoCommit -string "$commit" "$app/Contents/Info.plist"
 printf 'APPL????' > "$app/Contents/PkgInfo"
 if grep -q -a -F "$HOME" "$app/Contents/MacOS/Dardo"; then
   echo "error: the name of your home folder is in the program" >&2

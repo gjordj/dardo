@@ -1,0 +1,50 @@
+# The app for the Mac, built from exactly the commit it runs for, signed by
+# nobody: for the tag of a release, and by hand for any branch. It is signed, and
+# checked by Apple, on a Mac that has the keys. No key is here.
+name: Packages
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    name: Mac
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      # The one of the tests.
+      RUST: "1.93.1"
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rust
+        run: |
+          rustup toolchain install "$RUST" --profile minimal --no-self-update
+          rustup default "$RUST"
+      - name: The app
+        run: mac/program/package/build.sh
+      - name: Its commit and its sum
+        run: |
+          cd target/package
+          ditto -c -k --keepParent Dardo.app Dardo-unsigned.zip
+          shasum -a 256 Dardo-unsigned.zip | tee Dardo-unsigned.zip.sha256
+          says() { plutil -extract "$1" raw Dardo.app/Contents/Info.plist; }
+          [ "$(says DardoCommit)" = "$GITHUB_SHA" ]
+          {
+            echo "Dardo $(says CFBundleShortVersionString) for the Mac, signed by nobody"
+            echo
+            echo "- commit \`$(says DardoCommit)\`"
+            echo "- SHA-256 of Dardo-unsigned.zip \`$(cut -d ' ' -f 1 Dardo-unsigned.zip.sha256)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: Dardo-for-Mac-unsigned
+          path: target/package/Dardo-unsigned.zip*
+          if-no-files-found: error
