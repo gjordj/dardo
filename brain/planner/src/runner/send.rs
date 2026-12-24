@@ -234,7 +234,10 @@ impl Runner {
     ) -> Result<Option<Verdict>, Miss> {
         let Parts { gate, hands, clock, .. } = &self.parts;
         // One that has a number in a list is compared by the app, which presses no other.
-        let is_ours_to_look = verdict.pays && cmd.target().is_none() && hands.can_tell(&planned.places);
+        // What has neither a place nor goes to the keys is not to be found here either.
+        let is_found_here = !planned.places.is_empty() || !cmd.keys().is_empty() || cmd.typed().is_some();
+        let is_ours_to_look =
+            verdict.pays && cmd.target().is_none() && is_found_here && hands.can_tell(&planned.places);
         let Some(then) = verdict.target.as_ref().filter(|_| is_ours_to_look) else {
             return Ok(None);
         };
