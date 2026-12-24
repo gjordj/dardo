@@ -35,7 +35,7 @@ use dardo_stage::{Scene, Speed, TextSize};
 use dardo_system::testing::FakeElement;
 use dardo_system::{Attribute, Mapping, Point, Rect};
 use dardo_update::testing::FakeUpdates;
-use dardo_voice::{Access, Heard, Permission};
+use dardo_voice::{Access, Heard, NO_MICROPHONE, Permission};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
@@ -1324,6 +1324,47 @@ async fn without_the_microphone_nobody_listens() {
     world.mac.access.borrow_mut().remove(&Permission::Microphone);
     world.wish(Wish::SeePermissions).await;
     assert_eq!(world.view().problem, None);
+}
+
+/// Such as a Mac mini.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn a_mac_without_a_microphone_needs_one() {
+    for (language, short, full) in [
+        (
+            "en-GB",
+            "This Mac has no microphone: connect one",
+            "This Mac has no microphone. Connect one, or a headset that has one.",
+        ),
+        (
+            "es-ES",
+            "Este Mac no tiene micrófono: conecta uno",
+            "Este Mac no tiene micrófono. Conecta uno, o unos auriculares que lo tengan.",
+        ),
+    ] {
+        let world = World::live();
+        world.mac.languages.replace(vec![language.into()]);
+        let world = world.hears().await;
+        let finds_none = async || {
+            world.sound.tell(Heard::Lost(NO_MICROPHONE.into()));
+            settle().await;
+        };
+        for says in ["", short] {
+            finds_none().await;
+            assert_eq!(
+                world.scene().pill,
+                says,
+                "while devices change there is none for a moment"
+            );
+            assert_eq!(world.view().live_waits.unwrap().full, full);
+            sleep(Duration::from_secs(3)).await;
+            settle().await;
+        }
+        world.wish(Wish::Live(false)).await;
+        world.wish(Wish::Talk(true)).await;
+        finds_none().await;
+        let seen = world.scene();
+        assert_eq!((&*seen.pill, seen.bubble.as_deref()), (short, Some(full)));
+    }
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]

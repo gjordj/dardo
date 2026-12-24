@@ -7,7 +7,8 @@ use dardo_kernel::Config;
 use dardo_kernel::egress::{gets_words, is_off, voice_stays_local};
 use dardo_protocol::brain::LiveState;
 use dardo_stage::keys::Keys;
-use dardo_voice::{Access, Permission};
+use dardo_text::tongue::Tongue;
+use dardo_voice::{Access, NO_MICROPHONE, Permission};
 use futures_util::stream::{once, unfold};
 use tokio::time::{Instant, sleep};
 
@@ -162,6 +163,21 @@ pub(super) fn lid_is_closed() -> Notice {
         "I can't hear you: the lid is closed",
         "With the lid closed, this Mac turns its own microphone off. Connect a headset, pick another microphone in Settings, or open the lid.",
     )
+}
+
+/// It does not come back by itself: they have to connect one.
+pub(super) fn no_microphone(tongue: Tongue) -> Notice {
+    let [short, full] = tongue.pick([
+        [
+            "This Mac has no microphone: connect one",
+            "This Mac has no microphone. Connect one, or a headset that has one.",
+        ],
+        [
+            "Este Mac no tiene micrófono: conecta uno",
+            "Este Mac no tiene micrófono. Conecta uno, o unos auriculares que lo tengan.",
+        ],
+    ]);
+    Notice::new(short, full)
 }
 
 impl App {
@@ -352,10 +368,13 @@ impl App {
 
     pub(super) fn lost_live_microphone(&mut self, why: &str) {
         self.end_live();
-        let notice = Notice::new(
-            "Live waits for the microphone",
-            format!("The microphone stopped: {why}. Live goes on when it is back."),
-        );
+        let notice = match why {
+            NO_MICROPHONE => no_microphone(self.tongue),
+            _ => Notice::new(
+                "Live waits for the microphone",
+                format!("The microphone stopped: {why}. Live goes on when it is back."),
+            ),
+        };
         // While devices change it is gone for a moment, which is no news.
         if self.try_later(MICROPHONE) == 2 {
             self.evidence.fails_in_passing(&notice.full);

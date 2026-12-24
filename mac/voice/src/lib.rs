@@ -22,7 +22,7 @@ mod watch;
 mod whom;
 
 pub use chunks::Samples;
-pub use inputs::{Input, inputs};
+pub use inputs::{Input, NO_MICROPHONE, inputs};
 pub use microphone::{Heard, Microphone};
 pub use others::Others;
 pub use permission::{Access, Permission};

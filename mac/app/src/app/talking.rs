@@ -6,10 +6,10 @@ use dardo_data::Lack;
 use dardo_protocol::Label;
 use dardo_protocol::media::RATE;
 use dardo_stage::Touch;
-use dardo_voice::{Access, Permission};
+use dardo_voice::{Access, NO_MICROPHONE, Permission};
 use tokio::time::Instant;
 
-use super::live::{Live, lid_is_closed};
+use super::live::{Live, lid_is_closed, no_microphone};
 use super::{App, missing};
 use crate::microphone::{Microphone, News};
 use crate::notice::Notice;
@@ -190,10 +190,10 @@ impl App {
                     true => self.misheard(),
                     false => self.spoken(said),
                 }
-                self.notify(&Notice::new(
-                    "Microphone stopped",
-                    format!("The microphone stopped: {why}."),
-                ));
+                self.notify(&match &*why {
+                    NO_MICROPHONE => no_microphone(self.tongue),
+                    _ => Notice::new("Microphone stopped", format!("The microphone stopped: {why}.")),
+                });
             }
         }
     }

@@ -21,6 +21,9 @@ use crate::ring::Ring;
 /// is of no use.
 const PIECES: u32 = 25;
 
+/// Why none opens on a Mac that has none, such as a Mac mini.
+pub const NO_MICROPHONE: &str = "there is no microphone";
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Input {
     /// Stays the same when it was unplugged, and after a restart.
@@ -74,7 +77,7 @@ impl Inputs for CoreAudio {
     type Device = Device;
 
     fn open(&self, input: Option<&str>, bell: &Bell) -> Result<Line<Device>, String> {
-        let device = find(input).ok_or("there is no microphone")?;
+        let device = find(input).ok_or(NO_MICROPHONE)?;
         let stream = device
             .list(&INPUT_STREAMS)
             .first()
