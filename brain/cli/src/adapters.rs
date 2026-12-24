@@ -16,10 +16,12 @@ use futures_util::future::LocalBoxFuture;
 use tokio::sync::watch;
 
 use crate::live;
+use crate::outside::Outside;
 
 pub struct Adapters {
     config: Rc<Config>,
     http: Http,
+    outside: Rc<dyn Outside>,
     speech: Rc<dyn Recognizer>,
     /// The next task finds the process that Claude Code started ahead: one
     /// for each job, because it starts with the instructions of that job.
@@ -30,7 +32,7 @@ pub struct Adapters {
 }
 
 impl Adapters {
-    pub fn new(config: Rc<Config>) -> Adapters {
+    pub fn new(config: Rc<Config>, outside: Rc<dyn Outside>) -> Adapters {
         let http = Http::new();
         let tokens = Rc::new(TokensToday::in_folder(&config.data_dir));
         let sum = tokens.clone();
@@ -39,6 +41,7 @@ impl Adapters {
             speech: push_to_talk(&config, &http),
             config,
             http,
+            outside,
             claude_code: RefCell::default(),
             tokens,
             count: Rc::new(move |used| sum.add(used)),
@@ -70,7 +73,7 @@ impl Services for Adapters {
 
     fn conversation(&self, spec: &str, system: &str) -> Option<Box<dyn Conversation>> {
         let system = system.to_owned();
-        live::conversation(spec, move || system.clone(), &self.config, &self.count)
+        live::conversation(spec, move || system.clone(), &self.config, &*self.outside, &self.count)
     }
 
     fn decider(&self, spec: &str) -> Judge {
@@ -84,7 +87,8 @@ impl Services for Adapters {
     }
 
     fn live<'a>(&'a self, spec: &'a str, parts: LiveParts) -> LocalBoxFuture<'a, Result<Box<dyn Call>, String>> {
-        Box::pin(live::call(spec, parts, &self.config, &self.http, &self.count))
+        let outside = &*self.outside;
+        Box::pin(live::call(spec, parts, &self.config, &self.http, outside, &self.count))
     }
 
     fn app_notes(&self, app: &str) -> Option<AppNotes> {
@@ -115,12 +119,17 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+    use crate::outside::Installed;
+
+    fn with(config: Config) -> Adapters {
+        Adapters::new(Rc::new(config), Rc::new(Installed))
+    }
 
     fn adapters(env: &[(&str, &str)]) -> Adapters {
-        Adapters::new(Rc::new(Config {
+        with(Config {
             env: env.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
             ..Config::default()
-        }))
+        })
     }
 
     #[test]
@@ -187,14 +196,14 @@ mod tests {
     #[tokio::test(flavor = "local")]
     async fn whoever_asks_a_model_adds_to_the_tokens_of_today() {
         let home = tempfile::tempdir().unwrap();
-        let config = Rc::new(Config {
+        let config = Config {
             data_dir: home.path().join("data"),
             env: [("FREEFALL_CLAUDE_BIN".into(), claude(home.path()))]
                 .into_iter()
                 .collect(),
             ..Config::default()
-        });
-        let adapters = Adapters::new(config.clone());
+        };
+        let adapters = with(config.clone());
         let (today, timing) = (adapters.tokens(), StreamTiming::start());
         let read = || today.borrow().input;
         assert_eq!(read(), 0);
@@ -230,7 +239,7 @@ mod tests {
         assert_eq!(read(), 3 * 3004);
 
         drop((task, live, judge, adapters));
-        let next = Adapters::new(config);
+        let next = with(config);
         let tokens = *next.tokens().borrow();
         assert_eq!((tokens.input, tokens.microdollars), (3 * 3004, 3 * 398));
     }
@@ -238,21 +247,21 @@ mod tests {
     #[test]
     fn notes_and_logs_are_in_the_folders_of_the_settings() {
         let home = tempfile::tempdir().unwrap();
-        let with = |log_sessions| {
-            Adapters::new(Rc::new(Config {
+        let logs = |log_sessions| {
+            with(Config {
                 data_dir: home.path().join("data"),
                 runs_dir: home.path().join("runs"),
                 log_sessions,
                 ..Config::default()
-            }))
+            })
         };
         Notes::in_folder(&home.path().join("data"))
             .add("Mail", "Be brief")
             .unwrap();
-        assert_eq!(with(false).app_notes("mail.app").unwrap().lines, ["Be brief"]);
+        assert_eq!(logs(false).app_notes("mail.app").unwrap().lines, ["Be brief"]);
         let log = home.path().join("runs/s_1.jsonl");
         for (on, lines) in [(false, 0), (true, 1)] {
-            with(on).journal("s_1").note("turn", json!({}));
+            logs(on).journal("s_1").note("turn", json!({}));
             let written = std::fs::read_to_string(&log).unwrap_or_default();
             assert_eq!(written.lines().count(), lines);
         }

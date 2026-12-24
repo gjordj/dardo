@@ -9,6 +9,7 @@ use std::slice;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use freefall::Installed;
 use freefall_app::testing::{FakeMac, FakeSound, LEFT, home};
 use freefall_app::{Places, Ports, Rehearsal, Settings, View, Wish, first_view};
 use freefall_eyes::{Seen, Shot, Sight};
@@ -86,7 +87,7 @@ impl World {
         mac.desk.open_window(1, EDITOR, SCREEN);
         mac.desk.describe(EDITOR, editor(button));
         let ports = Ports {
-            brains: Rc::new(Brains::new(env.clone())),
+            brains: Rc::new(Brains::new(env.clone(), Rc::new(Installed))),
             mac: mac.clone(),
             sound: Rc::new(FakeSound::default()),
             updates: Rc::new(FakeUpdates::default()),

@@ -9,7 +9,7 @@ use freefall_protocol::SESSION_PATH;
 use tokio::net::TcpListener;
 
 use crate::args::Serve;
-use crate::{Failure, runtime, start, tell};
+use crate::{Failure, Installed, runtime, start, tell};
 
 pub fn run(args: Serve, env: Env) -> Result<(), Failure> {
     let config = args.settings.settle(env)?;
@@ -25,7 +25,7 @@ pub fn run(args: Serve, env: Env) -> Result<(), Failure> {
             config.provider,
             config.decider
         ));
-        start(Rc::new(config))?.serve(door).await
+        start(Rc::new(config), Rc::new(Installed))?.serve(door).await
     })?;
     match served {
         Some(Err(why)) => Err(no_door(&why, args.port)),

@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use freefall::Outside;
 use freefall_app::{Provider, SpeechModel};
 use freefall_http::Http;
 use freefall_kernel::config::Env;
@@ -22,19 +23,20 @@ const NO_PORT: u16 = 0;
 
 pub struct Brains {
     env: Env,
+    outside: Rc<dyn Outside>,
     http: Http,
 }
 
 impl Brains {
-    pub fn new(env: Env) -> Brains {
+    pub fn new(env: Env, outside: Rc<dyn Outside>) -> Brains {
         let http = Http::new();
-        Brains { env, http }
+        Brains { env, outside, http }
     }
 }
 
 impl freefall_app::Brains for Brains {
     fn start(&self, config: Rc<Config>) -> Result<Rc<dyn freefall_app::Brain>, String> {
-        let brain = freefall::start(config).map_err(|why| why.to_string())?;
+        let brain = freefall::start(config, self.outside.clone()).map_err(|why| why.to_string())?;
         let brain = Rc::new(brain);
         let _others = Job::spawn(let_others_in(brain.clone()));
         Ok(Rc::new(Brain { brain, _others }))
@@ -115,6 +117,7 @@ mod tests {
     use std::os::unix::fs::MetadataExt;
     use std::time::Duration;
 
+    use freefall::Installed;
     use freefall_app::testing::home;
     use freefall_app::{Brains as _, Missing};
     use freefall_http::testing::StubServer;
@@ -131,7 +134,7 @@ mod tests {
         // A real one could be anywhere.
         let nowhere = [("FREEFALL_CLAUDE_BIN", "/nowhere"), ("FREEFALL_CODEX_BIN", "/nowhere")];
         let (home, env) = home(&[&nowhere, vars].concat());
-        (home, Brains::new(env))
+        (home, Brains::new(env, Rc::new(Installed)))
     }
 
     /// However long that takes on a busy Mac. Cargo names a test that waits for
