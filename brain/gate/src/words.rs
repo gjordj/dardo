@@ -136,6 +136,16 @@ pub(crate) fn amount(text: &str) -> Option<&str> {
     amounts.all(|other| other == first).then_some(first)
 }
 
+/// The amount of money in a text and who gets it: `$5` and `Ana` in "Pay $5 to Ana". Who it
+/// is begins with a capital letter or an @, as nothing in "Pay $5 to continue" does.
+pub(crate) fn amount_to(text: &str) -> Option<(&str, &str)> {
+    static WHO: LazyLock<Regex> = LazyLock::new(|| build(r"^ (?:to|a|al) ([\p{Lu}@][^.:;?!¿\n]*)"));
+    let amount = amount(text)?;
+    let behind = &text[text.rfind(amount)? + amount.len()..];
+    let who = WHO.captures(behind)?.get(1)?.as_str();
+    Some((amount, who.trim_end()))
+}
+
 /// The words of a button in small letters without accents, and without its
 /// shortcut and an amount: "send" of "Send (⌘Enter)". `None`: its dots say that
 /// more is asked before it does anything.

@@ -769,17 +769,21 @@ async fn a_question_can_be_answered_by_voice() {
 
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn what_they_say_instead_of_a_yes_holds_the_line_back() {
-    let terms = json!({"mode": "drive", "confirmations": false, "capabilities": ["countdown"]});
+    let terms = json!({"mode": "drive", "confirmations": false, "pays": true, "capabilities": ["countdown"]});
     let (world, live) = world(terms, judged_by_words());
     let desk = desk(&world, &live).await;
     let turn = desk.take_turn().unwrap();
     for (says, goes_on, asks) in [
         ("pay the water bill", false, "Press something that may pay"),
-        ("how much is it?", true, "Press something that may pay?"),
+        ("how much is it?", true, "Press something that may pay? Say “yes, pay”"),
         ("yes", true, "Press something that may pay"),
-        ("from which account?", true, "Press something that may pay?"),
+        (
+            "from which account?",
+            true,
+            "Press something that may pay? Say “yes, pay”",
+        ),
         ("pay it", true, "Press something that may pay"),
-        ("¿cuánto es?", true, "¿Pulso algo que quizá pague?"),
+        ("¿cuánto es?", true, "¿Pulso algo que quizá pague? Di «sí, paga»"),
         // It is of any language.
         ("ok", true, "Pulso algo que quizá pague"),
     ] {
@@ -788,9 +792,63 @@ async fn what_they_say_instead_of_a_yes_holds_the_line_back() {
         assert!(timeout(Duration::from_secs(1), pays).await.is_err(), "{says}");
         let asked = world.app.heard("confirm.request").pop().unwrap();
         assert_eq!(asked["summary"], asks, "{says}");
-        assert_eq!(asked.get("by_itself").is_some(), !asks.ends_with('?'), "{says}");
+        assert_eq!(asked.get("by_itself").is_some(), !asks.contains('?'), "{says}");
         // They begin to talk, and it is no yes.
         desk.tell(News::HeldBack);
+    }
+}
+
+/// The switches of the app hold in each of the three ways: "Ask me", "Count down" and
+/// "At once".
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn what_it_may_do_without_asking_is_the_same_in_every_way() {
+    let ways = [
+        json!({}),
+        json!({"confirmations": false}),
+        json!({"confirmations": false, "ultra_fast": true}),
+    ];
+    let first = Some(("Buy it? Say “yes, pay”", false));
+    for way in ways {
+        for (switches, says, button, asks) in [
+            (json!({}), "send it to Ana", "Send", None),
+            (json!({"sends": true}), "send it to Ana", "Send", None),
+            (
+                json!({"sends": false}),
+                "send it to Ana",
+                "Send",
+                Some(("Send it?", false)),
+            ),
+            (json!({}), "buy the ticket to Rome", "Buy", first),
+            (json!({"pays": false}), "buy the ticket to Rome", "Buy", first),
+            (
+                json!({"pays": true}),
+                "buy the ticket to Rome",
+                "Buy",
+                Some(("Buy it", true)),
+            ),
+            // They never spoke of money.
+            (json!({"pays": true}), "find a ticket to Rome", "Buy", first),
+        ] {
+            let what = format!("{says}: {switches}, {way}");
+            let mut terms = json!({"mode": "drive", "capabilities": ["countdown", "ax.at"]});
+            for more in [&way, &switches] {
+                let more = more.as_object().unwrap().clone();
+                terms.as_object_mut().unwrap().extend(more);
+            }
+            let (world, live) = world(terms, judged_by_words());
+            world.app.there.replace(Some(named("AXButton", button)));
+            let desk = desk(&world, &live).await;
+            desk.tell(heard(says, false));
+            let turn = desk.take_turn().unwrap();
+            let runs = timeout(Duration::from_secs(9), turn.act("click 10 10")).await;
+            assert_eq!(runs.is_ok_and(|ran| ran.unwrap().ran()), asks.is_none(), "{what}");
+            let asked = world.app.heard("confirm.request").pop();
+            let asked = asked.as_ref().map(|asked| {
+                let by_itself = asked.get("by_itself").is_some();
+                (asked["summary"].as_str().unwrap(), by_itself)
+            });
+            assert_eq!(asked, asks, "{what}");
+        }
     }
 }
 

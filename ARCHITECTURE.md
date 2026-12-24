@@ -134,7 +134,9 @@ When the user says several things, or something happens meanwhile, `live.rs` in
   yet, or a question of Claude, it belongs to that, as long as nothing is at work.
 - A line that waits takes a yes or a no, if it was there when they began to say it.
   A lone word that is neither leaves a question waiting, and stops a countdown.
-  More than that is a new request, and the line does not run.
+  More than that is a new request, and the line does not run. To money "sí" is
+  nothing: it takes "sí, paga" (`says_to_pay` in `brain/gate`). Whoever says less gets
+  the question once more with what to say in front, under the same number.
 - Until something came of a request, what they say is a part of it. A "yes" in that
   approves nothing: nobody has asked them yet.
 - After that it goes into the same conversation. What ran stays done, the rest of
@@ -149,7 +151,8 @@ its session ends all of that, also in the middle.
 
 Some settings count from the next line on, and what is under way goes on
 (`session.update`, `Plan::can_become` in `mac/app`): where it works, whether it
-asks first, and whether it sends without a countdown. When the user wants their
+asks first, whether it sends without a countdown, and what it may do without asking:
+send, pay and type a password (`May` in `brain/gate`). When the user wants their
 mouse back, it goes on behind their windows at once, in the app where it was. What
 works behind them stays there until it is through: its keys would go to the app
 that they have in front. Any other setting takes another session.
@@ -341,6 +344,8 @@ Safe:
 - A question that nobody answers is a no. A program that cannot ask says no, and
   tells the user. Silence is a yes only to what is announced, and any words but a
   yes stop that. Only an app that can count down hears of it.
+- Money is always told, whatever the settings say: it waits for a yes that names it, or
+  counts down for three seconds at least when the user lets it pay what they asked for.
 - A yes that the speech model is not sure of is none, for a cough sounds like one,
   nor is one that was said before anything was asked. A no counts however badly it
   was heard.

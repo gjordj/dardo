@@ -113,6 +113,23 @@ async fn what_cannot_be_taken_back_waits_for_a_yes() {
     }
 }
 
+/// Whoever names the button has spoken of the money.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn a_button_that_pays_counts_down_when_it_may_pay() {
+    for (pays, asks) in [(false, "¿Hago el pago? Di «sí, paga»"), (true, "Hago el pago")] {
+        let mut terms = an_app_that_tells("drive");
+        terms["pays"] = pays.into();
+        terms["capabilities"].as_array_mut().unwrap().push("countdown".into());
+        let world = World::with(terms, ScriptedModel::new([""; 0]), judged_by_words());
+        world.app.shows.replace(vec![button("Pagar", 40)]);
+        world.types("Pulsa Pagar", false).await;
+        assert_eq!(world.waits(), Some((asks.into(), pays)));
+        assert_eq!(world.app.lines(), [""; 0]);
+        world.types("Sí, paga.", false).await;
+        assert_eq!(world.app.lines(), ["click 50 15"], "{asks}");
+    }
+}
+
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn said_to_live_it_is_found_first_and_pressed_once_they_have_finished() {
     let world = World::with(an_app_that_tells("drive"), ScriptedModel::new([""; 0]), config());

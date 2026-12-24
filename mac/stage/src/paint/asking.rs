@@ -91,10 +91,10 @@ impl Asking {
     }
 }
 
-/// "Press Send" is what it would do.
+/// "Press Send" is what it would do. Behind a question may stand what to say.
 fn asked(about: &str) -> String {
     let about = signs(about.trim_end_matches('.'));
-    let asks = about.ends_with(['?', '!', '？', '！', '؟']);
+    let asks = about.ends_with(['?', '!', '？', '！', '؟']) || about.contains("? ");
     if asks { about } else { format!("{about}?") }
 }
 
@@ -111,6 +111,7 @@ mod tests {
             ("Press Send", "Press Send?"),
             ("Press Send.", "Press Send?"),
             ("¿Lo envío?", "¿Lo envío?"),
+            ("Pay $5? Say “yes, pay”", "Pay $5? Say “yes, pay”"),
             ("Say \"Go!\"", "Say “Go!”?"),
             ("送信しますか？", "送信しますか？"),
         ] {

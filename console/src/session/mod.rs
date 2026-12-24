@@ -282,6 +282,9 @@ impl Terms {
             platform: Some(self.platform),
             app_notes: None,
             ultra_fast: None,
+            sends: None,
+            pays: None,
+            signs_in: None,
         }
     }
 }

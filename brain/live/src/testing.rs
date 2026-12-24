@@ -256,17 +256,19 @@ impl FakeDesk {
     }
 
     pub fn ask(&self, question: &str) {
-        self.asks.replace(Some(Question {
-            name: question.into(),
-            by_itself: false,
-        }));
+        self.asks(question, false, false);
     }
 
     /// The same, but it runs in a moment, unless they say something else.
     pub fn announce(&self, question: &str) {
+        self.asks(question, true, false);
+    }
+
+    pub fn asks(&self, question: &str, by_itself: bool, pays: bool) {
         self.asks.replace(Some(Question {
             name: question.into(),
-            by_itself: true,
+            by_itself,
+            pays,
         }));
     }
 }

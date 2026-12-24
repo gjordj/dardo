@@ -327,6 +327,7 @@ impl Workplace {
             platform: self.terms.platform,
             live: mode != Mode::DryRun,
             asks: self.terms.asks(),
+            may: self.terms.may(),
             risk_check: config.risk_check,
             fast_path: config.risk_fast_path,
             threshold: config.risk_threshold,

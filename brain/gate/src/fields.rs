@@ -291,6 +291,13 @@ pub(crate) fn takes_requests(element: &Element) -> bool {
     element.app().is_some_and(|app| lower(app) == SIRI_APP)
 }
 
+/// What is written there is looked for. Many a page calls its field for that a text field.
+pub(crate) fn is_search(element: &Element) -> bool {
+    static NAMES: LazyLock<Regex> =
+        LazyLock::new(|| any_word("search|find|look for|busca(?:r|dor|s)?|encuentra|b[uú]squeda"));
+    element.role == "AXSearchField" || element.names().into_iter().any(|name| NAMES.is_match(name))
+}
+
 /// Return there searches or loads, it does not send.
 fn is_address_bar(element: &Element) -> bool {
     let is_one_of = |names: &[&str], name| names.contains(&lower(name).as_str());

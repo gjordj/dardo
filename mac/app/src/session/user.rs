@@ -93,6 +93,9 @@ impl Session {
         self.update(SessionUpdate {
             confirmations: Some(plan.ask_first),
             ultra_fast: Some(plan.ultra_fast),
+            sends: Some(plan.sends),
+            pays: Some(plan.pays),
+            signs_in: Some(plan.signs_in),
             ..SessionUpdate::default()
         });
         self.works_in(plan.mode);

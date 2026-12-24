@@ -32,6 +32,17 @@ pub fn lets_go(words: &str) -> bool {
     GOES.is(&plain(words))
 }
 
+/// All that they said is a yes that money may go by: "sí, paga", "págalo", "go ahead and
+/// pay". "Sí" is none, nor "envíalo", nor what says more or asks: "no, paga Ana", "¿paga?".
+pub fn says_to_pay(words: &str) -> bool {
+    static PAYS: LazyLock<Answer> = LazyLock::new(|| {
+        let with_it = [&tables::GOES_ON, &tables::THANKS, &tables::WITH_PAYS];
+        Answer::with(tables::BEFORE_PAYS, tables::PAYS, tables::YES.iter().chain(with_it))
+    });
+    let line = plain(words);
+    !line.contains('?') && PAYS.is(&line)
+}
+
 /// All that they said is thanks or praise, or "mm-hmm", which may be a cough: neither a
 /// yes nor a no.
 pub fn is_neither(words: &str) -> bool {
@@ -63,16 +74,24 @@ struct Answer {
 impl Answer {
     /// One of the `words` makes it one, whichever of the `others` is with it.
     fn of<'a>(words: impl IntoIterator<Item = &'a &'a str>, others: impl IntoIterator<Item = &'a &'a str>) -> Answer {
+        let others = others.into_iter().chain([&tables::FILLERS]);
+        Answer::with(tables::BEFORE_AN_ANSWER, words, others)
+    }
+
+    /// The same, and no words but these and what everybody says around them. `before`:
+    /// what may stand in front of each.
+    fn with<'a>(
+        before: &str,
+        words: impl IntoIterator<Item = &'a &'a str>,
+        others: impl IntoIterator<Item = &'a &'a str>,
+    ) -> Answer {
         // To send it to somebody by name is a request of its own.
         let nobody = r"[^\w\W]";
         let either = |words: Vec<&str>| words.join("|").replace("{first}", "").replace("{someone}", nobody);
         let words = either(words.into_iter().copied().collect());
-        let fillers = [&tables::FILLERS].into_iter().chain(&COURTESIES).chain(&MURMURS);
-        let others = either(others.into_iter().chain(fillers).copied().collect());
-        let before = [&tables::BEFORE_AN_ANSWER]
-            .into_iter()
-            .chain(&OPENINGS)
-            .chain(&HESITATIONS);
+        let others = others.into_iter().chain(&COURTESIES).chain(&MURMURS);
+        let others = either(others.copied().collect());
+        let before = [&before].into_iter().chain(&OPENINGS).chain(&HESITATIONS);
         let before = either(before.copied().collect());
         Answer {
             only: whole(&format!("(?:(?:(?:{before}) )*(?:{words}|{others})(?: |$))+")),
@@ -175,6 +194,95 @@ mod tests {
             "gracias, pero no",
         ] {
             assert!(!is_yes(words) && !approves(words), "{words}");
+        }
+    }
+
+    /// With each of these somebody means the money, and it may be written down as it
+    /// sounds.
+    #[test]
+    fn a_yes_to_money_says_that_it_is_paid() {
+        for words in [
+            "Sí, paga.",
+            "sí, paga",
+            "Vale, paga.",
+            "Págalo.",
+            "Sí, págala ya.",
+            "Cómpralo.",
+            "vale, cómpramelas",
+            "Adelante, paga.",
+            "Adelante con el pago.",
+            "Claro que sí, págalo.",
+            "Perfecto, paga, gracias.",
+            "Sí, sí, paga, por favor.",
+            "Venga, compra eso.",
+            "Sí, págale.",
+            "Puedes pagar.",
+            "Haz el pago.",
+            "Sí, confirma la compra.",
+            "Sí, mándale el dinero.",
+            // As it is heard.
+            "si paga",
+            "Y paga.",
+            "Sipaga.",
+            "Sipágalo.",
+            "Eh, sí, paga lo.",
+            "Yes, pay.",
+            "Yes, please pay it.",
+            "Pay it.",
+            "Buy it.",
+            "Okay, buy that one.",
+            "Go ahead and pay.",
+            "Sure, go ahead and buy it, thanks.",
+            "Yes, you can pay now.",
+            "Yes, pay her.",
+            "Place the order.",
+        ] {
+            assert!(says_to_pay(words), "{words}");
+        }
+        for words in [
+            "",
+            "sí",
+            "Vale.",
+            "ok",
+            "Sí, por favor.",
+            "Adelante.",
+            "Hazlo.",
+            "Sí, envíalo.",
+            "Acepta.",
+            "Confirma.",
+            "Yes.",
+            "Go ahead.",
+            "Do it.",
+            "Send it.",
+            // It says something else, or is said to somebody else.
+            "No, paga Ana.",
+            "no paga",
+            "Paga Ana.",
+            "Sí, paga Ana.",
+            "Paga tú.",
+            "Pago yo.",
+            "Paga la otra.",
+            "Paga la mitad.",
+            "Sí, pero paga con la otra tarjeta.",
+            "No lo pagues.",
+            "Sí, y luego paga la luz.",
+            "La compra.",
+            "La paga.",
+            "Lo paga.",
+            "¿Paga?",
+            "¿Qué paga?",
+            "¿Lo paga ya?",
+            "Que pague.",
+            "Págame.",
+            "Don't pay.",
+            "Pay Ana.",
+            "Pay half of it.",
+            "Yes, but pay it tomorrow.",
+            "Who pays?",
+            "Buy two.",
+            "The payment.",
+        ] {
+            assert!(!says_to_pay(words), "{words}");
         }
     }
 

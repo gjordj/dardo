@@ -78,6 +78,16 @@ pub struct SessionCreate {
     /// What they say is done at once, though they may go on.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ultra_fast: Option<bool>,
+    /// What they asked to send is sent without a question. Absent: it is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sends: Option<bool>,
+    /// What they asked to pay is paid without one. Absent: it is not.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pays: Option<bool>,
+    /// A password that they gave is typed without one. Absent: it is not, unless
+    /// they said that they want to sign in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signs_in: Option<bool>,
 }
 
 /// What the user has changed since. What is under way goes on, and what is not
@@ -90,6 +100,12 @@ pub struct SessionUpdate {
     pub confirmations: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ultra_fast: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sends: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pays: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signs_in: Option<bool>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]

@@ -5,7 +5,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use dardo_decide::make;
-use dardo_gate::{Action, Ask, Asks, Confirm, Gate, Landing, Reply, Settings, Verdict};
+use dardo_gate::{Action, Ask, Asks, Confirm, Gate, Landing, May, Reply, Settings, Verdict};
 use dardo_http::Http;
 use dardo_http::testing::{Answer, StubServer};
 use dardo_kernel::config::{ConfigError, RiskCheck};
@@ -67,6 +67,7 @@ async fn click(decider: Option<Rc<dyn Decider>>, task: &str) -> Verdict {
         platform: Platform::Macos,
         live: true,
         asks: Asks::First,
+        may: May::default(),
         risk_check: RiskCheck::Mutating,
         fast_path: true,
         threshold: 0.6,

@@ -17,6 +17,11 @@ pub struct Plan {
     pub ask_first: bool,
     /// What they say is done at once, though they may go on.
     pub ultra_fast: bool,
+    /// What they asked for it does without a question: to send a message, to pay,
+    /// to type a password that they gave.
+    pub sends: bool,
+    pub pays: bool,
+    pub signs_in: bool,
     /// The model finds its drawings in the pictures.
     pub drawings_seen: bool,
 }
@@ -29,6 +34,9 @@ impl Plan {
             only_app: settings.only_app.clone(),
             ask_first: settings.ask_first,
             ultra_fast: settings.ultra_fast,
+            sends: settings.sends,
+            pays: settings.pays,
+            signs_in: settings.signs_in,
             // Nothing of Dardo is in the pictures of one app.
             drawings_seen: settings.drawings_seen && settings.only_app.is_none(),
         }
@@ -49,6 +57,9 @@ impl Plan {
             mode: other.mode,
             ask_first: other.ask_first,
             ultra_fast: other.ultra_fast,
+            sends: other.sends,
+            pays: other.pays,
+            signs_in: other.signs_in,
             ..self.clone()
         };
         changed == *other && !self.mode.posts_nothing() && !other.mode.posts_nothing()
@@ -86,6 +97,9 @@ impl Plan {
             platform: Some(Platform::Macos),
             app_notes: None,
             ultra_fast: Some(self.ultra_fast),
+            sends: Some(self.sends),
+            pays: Some(self.pays),
+            signs_in: Some(self.signs_in),
         }
     }
 }
@@ -102,6 +116,7 @@ mod tests {
             only_app: Some("Notes".into()),
             ask_first: true,
             ultra_fast: true,
+            pays: true,
             ..Settings::default()
         };
         let greeting = Plan::of(&settings).greeting();
@@ -112,6 +127,10 @@ mod tests {
         assert_eq!(
             (greeting.drive_consent, greeting.confirmations, greeting.ultra_fast),
             (Some(true), Some(true), Some(true))
+        );
+        assert_eq!(
+            (greeting.sends, greeting.pays, greeting.signs_in),
+            (Some(true), Some(true), Some(false))
         );
         assert_eq!(
             (greeting.target_app, greeting.capture),
