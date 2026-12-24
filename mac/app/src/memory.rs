@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 
 const TASKS: usize = 12;
 const MAX_CHARS: usize = 200;
-/// Of all the tasks together.
+/// Of all the tasks and notes together.
 const MAX_CONTEXT: usize = 1500;
 
 /// An older app wrote when, too.
@@ -25,9 +25,14 @@ struct Entry {
 #[serde(default)]
 pub struct Memory {
     tasks: Vec<Entry>,
-    /// What they told it to remember for good. Before that could be said in any words,
-    /// these were what they prefer.
-    #[serde(rename = "preferences")]
+    /// What an older app noted by itself when somebody began with "remember" or "never".
+    /// "To send the invoice to Ana" can be among it, so nobody goes by these: they are
+    /// read as the tasks are, and no new ones come.
+    #[serde(rename = "preferences", skip_serializing_if = "Vec::is_empty")]
+    notes: Vec<Entry>,
+    /// What they told it to remember for good. Under a name that the older app does not
+    /// know: it would put its notes among these.
+    #[serde(rename = "remembered")]
     kept: Vec<Entry>,
 }
 
@@ -54,23 +59,33 @@ impl Memory {
         self.kept.iter().rev().map(|entry| entry.text.clone()).collect()
     }
 
-    /// All of that, as the brain has it now.
+    /// All of that, as the brain has it now. When nothing is left of it, they have
+    /// forgotten what they told the older app as well.
     pub fn keep(&mut self, all: Vec<String>) {
+        if all.is_empty() {
+            self.notes.clear();
+        }
         self.kept = all.into_iter().rev().map(|text| Entry { text }).collect();
     }
 
-    /// What they asked for lately, for the model that plans. Empty when it is nothing.
+    /// What they asked for lately, and the notes, for the model that plans. Empty when it
+    /// is nothing.
     pub fn context(&self) -> String {
-        if self.tasks.is_empty() {
-            return String::new();
-        }
-        let tasks: Vec<&str> = self.tasks.iter().map(|entry| entry.text.as_str()).collect();
-        let all = format!("Recent tasks (newest first): {}", tasks.join(" | "));
+        let kinds = [
+            ("Stated preferences: ", &self.notes),
+            ("Recent tasks (newest first): ", &self.tasks),
+        ];
+        let lines = kinds.into_iter().filter(|(_, entries)| !entries.is_empty());
+        let lines = lines.map(|(title, entries)| {
+            let texts: Vec<&str> = entries.iter().map(|entry| entry.text.as_str()).collect();
+            format!("{title}{}", texts.join(" | "))
+        });
+        let all = lines.collect::<Vec<_>>().join("\n");
         all.chars().take(MAX_CONTEXT).collect()
     }
 
     pub fn is_empty(&self) -> bool {
-        self.tasks.is_empty() && self.kept.is_empty()
+        self.tasks.is_empty() && self.notes.is_empty() && self.kept.is_empty()
     }
 }
 
@@ -167,18 +182,43 @@ mod tests {
     }
 
     #[test]
-    fn comes_back_also_from_an_older_app() {
+    fn comes_back() {
         let home = tempfile::tempdir().unwrap();
         let file = home.path().join("memory.json");
         let mut memory = after(&["open Notes"]);
         memory.keep(vec!["I use Safari".into(), "I use Arc".into()]);
         memory.save(&file).unwrap();
         assert_eq!(Memory::load(&file), memory);
-        let older = r#"{"version": 1, "tasks": [{"text": "open Notes", "at": "2026-12-20T10:00:00Z"}],
-            "preferences": [{"text": "I use Arc", "at": "2026-12-20T10:00:00Z"}, {"text": "I use Safari"}]}"#;
-        fs::write(&file, older).unwrap();
-        assert_eq!(Memory::load(&file), memory);
         fs::write(&file, "{half").unwrap();
         assert_eq!(Memory::load(&file), Memory::default());
+    }
+
+    /// It noted what was to be done as well, and cut off how that began.
+    #[test]
+    fn nobody_goes_by_what_an_older_app_noted() {
+        let home = tempfile::tempdir().unwrap();
+        let file = home.path().join("memory.json");
+        let older = r#"{"version": 1, "tasks": [{"text": "open Notes", "at": "2026-12-20T10:00:00Z"}],
+            "preferences": [{"text": "to send the invoice to Ana", "at": "2026-12-20T10:00:00Z"}, {"text": "I use Arc"}]}"#;
+        fs::write(&file, older).unwrap();
+        let mut memory = Memory::load(&file);
+        assert_eq!(memory.kept(), [""; 0]);
+        let context = "Stated preferences: to send the invoice to Ana | I use Arc\n\
+                       Recent tasks (newest first): open Notes";
+        assert_eq!(memory.context(), context);
+        memory.keep(vec!["I walk".into()]);
+        memory.save(&file).unwrap();
+        assert_eq!(
+            (Memory::load(&file).context().as_str(), &memory),
+            (context, &Memory::load(&file))
+        );
+        // When they go back to it, it does not count this among its notes.
+        let file: serde_json::Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
+        assert!(!file["preferences"].to_string().contains("I walk"), "{file}");
+        // They have all of it forgotten.
+        memory.keep(vec![]);
+        assert_eq!(memory, after(&["open Notes"]));
+        let only_notes: Memory = serde_json::from_str(r#"{"preferences": [{"text": "I use Arc"}]}"#).unwrap();
+        assert!(!only_notes.is_empty() && only_notes.context() == "Stated preferences: I use Arc");
     }
 }

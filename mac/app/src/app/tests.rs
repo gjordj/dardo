@@ -964,6 +964,35 @@ async fn nothing_is_remembered_when_they_do_not_want_it() {
     assert!(!file.contains("open Notes"), "{file}");
 }
 
+/// Whoever goes by "to send the invoice to Ana" would send it.
+#[tokio::test(flavor = "local")]
+async fn what_an_older_app_noted_is_no_order_and_goes_with_the_rest() {
+    let mut world = World::new();
+    let older = r#"{"tasks": [], "preferences": [{"text": "to send the invoice to Ana"}]}"#;
+    fs::write(memory_file(&world.places()), older).unwrap();
+    world.start();
+    world.until(|view| view.doing.is_some()).await;
+    settle().await;
+    let own = world.brains.started()[0].remembered.clone();
+    assert_eq!(own.list(), Some(vec![]));
+    let is_told = |heard: &[ClientEvent], text: &str| {
+        let is_it = |event: &ClientEvent| matches!(event, ClientEvent::MemorySet(memory) if memory.text == text);
+        heard.iter().any(is_it)
+    };
+    let heard = world.brain().heard();
+    let notes = "Stated preferences: to send the invoice to Ana";
+    assert!(is_told(&heard, notes), "{heard:?}");
+    assert!(world.view().knows_them);
+    // They have all of it forgotten.
+    own.change(|all| all.push("I walk".into()));
+    world.say("say", json!({"text": "Noted."})).await;
+    own.change(Vec::clear);
+    world.say("say", json!({"text": "It is gone."})).await;
+    let heard = world.brain().heard();
+    assert!(is_told(&heard, ""), "{heard:?}");
+    assert!(!world.view().knows_them);
+}
+
 #[tokio::test(flavor = "local")]
 async fn what_they_told_the_agent_to_remember_is_there_after_a_new_start() {
     let mut world = World::ready().await;
