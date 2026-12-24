@@ -124,8 +124,14 @@ fn a_click_into_the_window_with_the_keys_asks_no_app() {
     let strip = Rect::new(100.0, 380.0, 200.0, 20.0);
     desk.world.desk.open_window(ANOTHER, NOTES, strip);
     let before = [&desk.app, &desk.mail, &desk.sheet].map(|element| element.reads());
-    for action in [click(IN_THE_MAIL), double(IN_THE_MAIL)] {
-        desk.world.act(action, &everywhere(Mode::Drive)).unwrap();
+    for (action, scope) in [
+        (click(IN_THE_MAIL), everywhere(Mode::Drive)),
+        (double(IN_THE_MAIL), only_notes(Mode::Drive)),
+    ] {
+        let looks = desk.world.desk.looks();
+        desk.world.act(action, &scope).unwrap();
+        let looks = desk.world.desk.looks() - looks;
+        assert_eq!(looks, 2, "one for an open menu, and one for all else: {scope:?}");
     }
     let after = [&desk.app, &desk.mail, &desk.sheet].map(|element| element.reads());
     assert_eq!((after, desk.pressed().0), (before, 3));

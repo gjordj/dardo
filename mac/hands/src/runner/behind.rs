@@ -7,17 +7,17 @@
 use std::process;
 
 use dardo_protocol::NotDone;
-use dardo_system::{Attribute, Handle, Point, Window};
+use dardo_system::{Attribute, Handle, Window};
 
 use super::Runner;
 use super::apps::presses_in_front;
 use super::menu::LAYER;
 use super::send::{FORWARD, is_so_within};
-use crate::aim;
+use crate::aim::{Look, goes_down};
 use crate::brake::Ticket;
 use crate::find::is_near;
 use crate::order::{Order, Refusal, Scope};
-use crate::plan::{Event, Input};
+use crate::plan::Event;
 use crate::tabs::shown_by;
 
 /// In points. What is lower has no field to type in: the address of a link that a
@@ -27,20 +27,17 @@ const LOWEST: f64 = 40.0;
 impl Runner {
     /// Before a button goes down. A window that does not come in time is clicked as
     /// it is.
-    pub(super) fn bring_up(&mut self, events: &[Event], ticket: &Ticket) -> Result<(), Refusal> {
-        if !events.iter().any(|event| matches!(event.input, Input::Down { .. })) {
+    pub(super) fn bring_up(&mut self, events: &[Event], look: &Look, ticket: &Ticket) -> Result<(), Refusal> {
+        if !goes_down(events) {
             return Ok(());
         }
-        let places = aim::presses(events);
-        let there = || places.iter().map(|at| self.desk.hit(*at)).collect::<Vec<_>>();
-        let (before, windows) = (there(), self.desk.windows());
         let front = self.desk.active().map(|app| app.pid);
-        let Some(window) = behind(&windows, &places, &before, front) else {
+        let Some(window) = behind(look, front) else {
             return Ok(());
         };
         let has_the_keys = self.raise(window, front == Some(window.pid), ticket);
         // An app can have a question as soon as it is in front.
-        if there() != before {
+        if !look.holds(&*self.desk) {
             return Err(Refusal::new(NotDone::StaleTarget));
         }
         if !has_the_keys {
@@ -95,16 +92,21 @@ impl Runner {
         let clicked = self.late.take().filter(|_| presses_in_front(order, scope));
         let Some(clicked) = clicked else { return };
         let is_there = || {
-            let front = self.desk.active().map(|app| app.pid);
-            behind(&self.desk.windows(), &[], &[Some(clicked.id)], front).is_none()
+            let look = Look {
+                places: vec![],
+                windows: self.desk.windows(),
+                hits: vec![Some(clicked.id)],
+            };
+            behind(&look, self.desk.active().map(|app| app.pid)).is_none()
         };
         is_so_within(FORWARD, ticket, is_there);
     }
 }
 
 /// The window that a button goes down in, when that one has to come to the front
-/// first. `hits`: the window at each of the places. `front`: the app in front.
-fn behind<'a>(windows: &'a [Window], places: &[Point], hits: &[Option<u32>], front: Option<i32>) -> Option<&'a Window> {
+/// first. `front`: the app that is there.
+fn behind(look: &Look, front: Option<i32>) -> Option<&Window> {
+    let Look { places, windows, hits } = look;
     let hit = windows
         .iter()
         .position(|window| hits.first() == Some(&Some(window.id)))?;
