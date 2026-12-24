@@ -68,6 +68,24 @@ async fn when_nothing_was_done_there_is_nothing_to_report() {
     assert_eq!((reports(&world), says(&world).as_deref()), (vec![], Some(NOTHING)));
 }
 
+/// Nobody understood what they said, not even macOS.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn it_is_about_the_last_failure_that_they_were_told() {
+    let world = World::ready().await;
+    fails(&world).await;
+    world.wish(Wish::Talk(true)).await;
+    world.sound.speak(&[1, 2]);
+    world.let_go().await;
+    let error = json!({"code": "audio", "message": "Speech service timed out.", "speech_fallback": true});
+    world.say("error", error).await;
+    assert_eq!(world.scene().pill, "Speech service timed out.");
+    assert!(world.line("report").await);
+    let [(title, _)] = &reports(&world)[..] else {
+        panic!("one page")
+    };
+    assert_eq!(title, "Speech service timed out.");
+}
+
 #[tokio::test(flavor = "local")]
 async fn what_they_have_deleted_is_in_no_report() {
     let world = World::ready().await;

@@ -227,12 +227,10 @@ impl App {
             }
             self.misheard();
         }
-        let notice = Notice::of(&error, self.tongue);
+        let notice = self.notice_of(&error);
         if self.rehearses() {
             self.view.rehearsal = Some(Rehearsal::Failed(notice.full.clone()));
         }
-        self.evidence
-            .fails(&notice.full, error.tried.as_deref().unwrap_or_default());
         match error.tried {
             Some(tried) => {
                 self.reads(&notice.full);
@@ -240,6 +238,14 @@ impl App {
             }
             None => self.notify(&notice),
         }
+    }
+
+    /// What they are told of it. From now on "report this" is about that.
+    fn notice_of(&mut self, error: &ErrorEvent) -> Notice {
+        let notice = Notice::of(error, self.tongue);
+        let tried = error.tried.as_deref().unwrap_or_default();
+        self.evidence.fails(&notice.full, tried);
+        notice
     }
 
     /// Nobody the brain can ask understood it, and macOS may.
@@ -256,7 +262,8 @@ impl App {
                 }
                 _ => {
                     app.misheard();
-                    app.notify(&Notice::of(&error, app.tongue));
+                    let notice = app.notice_of(&error);
+                    app.notify(&notice);
                 }
             })
         };
