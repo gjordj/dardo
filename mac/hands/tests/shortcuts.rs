@@ -39,9 +39,15 @@ mod shortcuts {
             Duration::from_millis(300).as_secs_f64(),
         ));
         let (layout, _following) = Layout::follow(main);
+        // With a "?" over the "/" they are cmd+?, which macOS keeps for its Help menu.
+        let code = |key| layout.stroke(key).map(|stroke| stroke.code);
+        let for_help = code("?") == code("/");
         let mut dead = vec![];
         for sign in SIGNS {
             for keys in [vec!["cmd", sign], vec!["cmd", "shift", sign]] {
+                if for_help && keys == ["cmd", "shift", "/"] {
+                    continue;
+                }
                 let pressed = layout.in_menus(&keys).unwrap_or_else(|| keys.clone());
                 println!("{:12} {}", joined(&keys), joined(&pressed));
                 if !has(&layout, &pressed, &item(sign, keys.len() == 3, main), main) {
