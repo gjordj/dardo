@@ -199,11 +199,9 @@ pub fn what_takes_a_moment_comes_later(mtm: MainThreadMarker) {
     stage.press("Open the settings");
     let opens = stage.named::<NSButton>("Open at login");
     assert_eq!(opens.state(), NSControlStateValueOff);
-    stage.wait(0.05);
-    assert_eq!(opens.state(), NSControlStateValueOn);
+    stage.wait_until(|| opens.state() == NSControlStateValueOn);
     stage.press("Open at login");
-    stage.wait(0.05);
-    assert_eq!(opens.state(), NSControlStateValueOff);
+    stage.wait_until(|| opens.state() == NSControlStateValueOff);
 }
 
 pub fn permissions_are_looked_at_for_as_long_as_they_show(mtm: MainThreadMarker) {

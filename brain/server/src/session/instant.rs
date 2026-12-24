@@ -435,10 +435,10 @@ mod tests {
             .place
             .config
             .open
-            .set(vec!["✳ Free-fall".into(), "Invoices – Notes".into()]);
+            .set(vec!["✳ Sea-bird".into(), "Invoices – Notes".into()]);
         world.place.config.apps.set(vec!["Safari".into()]);
         let orders = [
-            ("Vete a Freefall.", "tab \"Freefall\""),
+            ("Vete a Seabird.", "tab \"Seabird\""),
             ("Go to Invoices.", "tab \"Invoices\""),
             ("Vete a Safari.", "open \"Safari\""),
         ];
