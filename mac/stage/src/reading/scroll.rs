@@ -2,15 +2,14 @@
 //! start and its end are whole.
 
 use objc2::rc::Retained;
-use objc2::runtime::AnyObject;
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
 use objc2_app_kit::{NSClipView, NSScrollView, NSScrollerStyle, NSView};
 #[cfg(any(test, feature = "testing"))]
 use objc2_foundation::NSPoint;
-use objc2_foundation::{NSArray, NSEdgeInsets, NSRect, NSSize};
+use objc2_foundation::{NSEdgeInsets, NSRect, NSSize};
 use objc2_quartz_core::CAGradientLayer;
 
-use crate::paint::{at_once, colour, cut, locate};
+use crate::paint::{at_once, cut, dye, locate};
 use crate::theme::WHITE;
 
 /// How much of it dissolves, at each edge.
@@ -75,18 +74,23 @@ impl Scroll {
     }
 
     fn dissolve(&self) {
-        let shows = self.documentVisibleRect();
         let NSSize { width, height } = self.bounds().size;
         if height <= 0.0 {
             return;
         }
-        let all = self.documentView().map_or(0.0, |what| what.frame().size.height);
-        let below = all - shows.origin.y - shows.size.height;
+        let places = self.places();
         at_once(|| {
             self.ivars()
                 .setFrame(NSRect::new(NSRect::ZERO.origin, NSSize::new(width, height)));
-            locate(self.ivars(), &places(shows.origin.y, below, height));
+            locate(self.ivars(), &places);
         });
+    }
+
+    fn places(&self) -> [f64; 8] {
+        let shows = self.documentVisibleRect();
+        let all = self.documentView().map_or(0.0, |what| what.frame().size.height);
+        let below = all - shows.origin.y - shows.size.height;
+        places(shows.origin.y, below, self.bounds().size.height)
     }
 
     /// With so much of it above what shows, or as much as there can be.
@@ -107,13 +111,8 @@ impl Scroll {
     /// How well a line of it is seen that is so far down in what shows.
     #[cfg(any(test, feature = "testing"))]
     pub fn seen_at(&self, down: f64) -> f64 {
-        let high = self.bounds().size.height;
-        let shows = self.documentVisibleRect();
-        let all = self.documentView().map_or(0.0, |what| what.frame().size.height);
-        let below = all - shows.origin.y - shows.size.height;
-        let places = places(shows.origin.y, below, high);
-        let seen = SEEN.into_iter().chain(SEEN.into_iter().rev());
-        let (at, stops) = (down / high, places.into_iter().zip(seen).collect::<Vec<_>>());
+        let at = down / self.bounds().size.height;
+        let stops: Vec<_> = self.places().into_iter().zip(shares()).collect();
         let between = stops.windows(2).find(|pair| pair[0].0 < pair[1].0 && at <= pair[1].0);
         between.map_or(1.0, |pair| {
             let [(from, first), (to, second)] = [pair[0], pair[1]];
@@ -123,13 +122,13 @@ impl Scroll {
 }
 
 /// From the upper edge to the lower one.
+fn shares() -> impl Iterator<Item = f64> {
+    SEEN.into_iter().chain(SEEN.into_iter().rev())
+}
+
 fn soft() -> Retained<CAGradientLayer> {
     let soft = CAGradientLayer::layer();
-    let seen = SEEN.into_iter().chain(SEEN.into_iter().rev());
-    let seen: Vec<_> = seen.map(|share| colour(WHITE.faded(share))).collect();
-    let seen: Vec<&AnyObject> = seen.iter().map(|share| (**share).as_ref()).collect();
-    // SAFETY: a gradient takes colours of Core Graphics.
-    unsafe { soft.setColors(Some(&NSArray::from_slice(&seen))) };
+    dye(&soft, &shares().map(|share| WHITE.faded(share)).collect::<Vec<_>>());
     soft
 }
 
