@@ -116,7 +116,7 @@ mod tests {
     fn what_they_told_it_to_remember_is_kept_as_it_is() {
         let mut memory = after(&["open Notes"]);
         assert_eq!(memory.kept(), [""; 0]);
-        let all = ["I take the train", "My station is Atocha"].map(String::from);
+        let all = ["I take the train", "My station is Riverside"].map(String::from);
         memory.keep(all.clone().into());
         assert_eq!(memory.kept(), all);
         assert_eq!(memory.context(), "Recent tasks (newest first): open Notes");

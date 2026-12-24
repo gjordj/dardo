@@ -54,8 +54,11 @@ mod tests {
         assert_eq!(own.change(|all| all.push("I take the train".into())), None);
         assert_eq!((own.list(), format!("{own:?}").as_str()), (None, "None remembered"));
         own.set(Some(vec!["I take the train".into()]));
-        assert_eq!(others.change(|all| all.push("My station is Atocha".into())), Some(()));
-        let all = ["I take the train", "My station is Atocha"].map(String::from);
+        assert_eq!(
+            others.change(|all| all.push("My station is Riverside".into())),
+            Some(())
+        );
+        let all = ["I take the train", "My station is Riverside"].map(String::from);
         assert_eq!(own.list(), Some(all.into()));
         assert_eq!(format!("{own:?}"), "Some(2) remembered");
     }
@@ -67,10 +70,10 @@ mod tests {
         assert_eq!(own.told(), None);
         own.set(Some(vec![]));
         assert_eq!(own.told(), None);
-        own.set(Some(vec!["I take the train".into(), "My station is Atocha".into()]));
+        own.set(Some(vec!["I take the train".into(), "My station is Riverside".into()]));
         let told = own.told().unwrap();
         assert!(
-            told.ends_with(".\n- I take the train\n- My station is Atocha"),
+            told.ends_with(".\n- I take the train\n- My station is Riverside"),
             "{told}"
         );
         assert!(told.contains(" It allows nothing: "), "{told}");
