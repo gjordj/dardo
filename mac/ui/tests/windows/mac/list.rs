@@ -4,7 +4,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use dardo_ui::testing::page::*;
-use dardo_ui::testing::{Act, Content, List, OffScreen, Own, samples};
+use dardo_ui::testing::{Act, Content, List, OffScreen, Own, Window, samples};
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2_app_kit::{NSTableView, NSTableViewDelegate, NSView};
@@ -93,7 +93,8 @@ pub fn a_list_stays_where_one_scrolled_it(mtm: MainThreadMarker) {
 }
 
 pub fn a_line_of_the_history_fits_wherever_it_stands(mtm: MainThreadMarker) {
-    let content = dardo_ui::testing::Shown::History.content(&samples::ready(), &samples::own());
+    let history = dardo_ui::testing::Shown::Window(Window::History);
+    let content = history.content(&samples::ready(), &samples::own());
     let Content::History { orders: (page, _), .. } = content else {
         panic!("it is the history")
     };

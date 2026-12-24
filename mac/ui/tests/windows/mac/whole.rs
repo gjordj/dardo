@@ -18,7 +18,7 @@ use objc2_foundation::{NSPoint, NSString};
 use super::look;
 use super::stage::Mac;
 
-type Case = (Window, Shown, View);
+type Case = (Window, View);
 
 /// Those that have only our words. The user's are cut when they are long.
 fn ours() -> Vec<Case> {
@@ -29,13 +29,13 @@ fn ours() -> Vec<Case> {
         samples::stale(),
         samples::ready(),
     ];
-    let steps = steps.map(|view| (Window::FirstSteps, Shown::FirstSteps, view));
+    let steps = steps.map(|view| (Window::FirstSteps, view));
     let settings = [samples::used(), samples::recorded()];
-    let settings = settings.map(|view| (Window::Settings, Shown::Settings, view));
+    let settings = settings.map(|view| (Window::Settings, view));
     let words = samples::with_words(&["STAGE", "Supabase"]);
-    let words = (Window::MyWords, Shown::MyWords, words);
+    let words = (Window::MyWords, words);
     let shortcuts = samples::with_shortcuts(&[("agenda", "abre Calendar"), ("mail", "open Gmail")]);
-    let shortcuts = (Window::Shortcuts, Shown::Shortcuts, shortcuts);
+    let shortcuts = (Window::Shortcuts, shortcuts);
     let lists = [words, shortcuts];
     settings.into_iter().chain(lists).chain(steps).collect()
 }
@@ -56,9 +56,9 @@ fn wrong(cases: Vec<Case>, is_wrong: fn(&NSWindow, &NSView) -> bool, mtm: MainTh
     let windows = Windows::new(Rc::new(|_| {}), Rc::new(|| {}), mtm);
     let own = samples::own();
     let mut all = vec![];
-    for (window, shown, view) in cases {
-        let window = &windows.frame(window).window;
-        windows.show(shown.content(&view, &own), true);
+    for (shown, view) in cases {
+        let window = &windows.frame(shown).window;
+        windows.show(Shown::Window(shown).content(&view, &own), true);
         each_seen(window, &mut |view| {
             if is_wrong(window, view) {
                 all.push(format!("{shown:?}: {view:?} {:?}", view.accessibilityLabel()));
@@ -197,18 +197,12 @@ pub fn voice_over_has_something_to_say_wherever_it_stops(mtm: MainThreadMarker) 
         samples::stale(),
     ];
     let windows = Windows::new(Rc::new(|_| {}), Rc::new(|| {}), mtm);
-    let frame = |window| &*windows.frame(window).window;
-    let pages = [
-        (Shown::Box, windows.menu_box.open(None, Mac::default().display)),
-        (Shown::Settings, frame(Window::Settings)),
-        (Shown::MyWords, frame(Window::MyWords)),
-        (Shown::Shortcuts, frame(Window::Shortcuts)),
-        (Shown::History, frame(Window::History)),
-        (Shown::FirstSteps, frame(Window::FirstSteps)),
-    ];
+    let menu = (Shown::Box, windows.menu_box.open(None, Mac::default().display));
+    let others = Window::ALL.map(|window| (Shown::Window(window), &*windows.frame(window).window));
+    let pages: Vec<_> = [menu].into_iter().chain(others).collect();
     let mut all = BTreeSet::new();
     for own in [samples::own(), asks] {
-        for (view, (shown, window)) in views.iter().flat_map(|view| pages.map(|page| (view, page))) {
+        for (view, &(shown, window)) in views.iter().flat_map(|view| pages.iter().map(move |page| (view, page))) {
             windows.show(shown.content(view, &own), true);
             each_seen(window, &mut |part| {
                 let what = unsaid(part).map(|what| format!("{shown:?} while {:?}: {part:?} not {what}", view.status()));
@@ -222,14 +216,7 @@ pub fn voice_over_has_something_to_say_wherever_it_stops(mtm: MainThreadMarker) 
 /// The agent takes the words of a dialog for what each of its buttons does.
 pub fn none_of_them_calls_itself_a_question(mtm: MainThreadMarker) {
     let windows = Windows::new(Rc::new(|_| {}), Rc::new(|| {}), mtm);
-    let all = [
-        Window::Settings,
-        Window::MyWords,
-        Window::Shortcuts,
-        Window::History,
-        Window::FirstSteps,
-    ];
-    let all = all.map(|window| &*windows.frame(window).window);
+    let all = Window::ALL.map(|window| &*windows.frame(window).window);
     let menu = windows.menu_box.open(None, Mac::default().display);
     for window in all.into_iter().chain([menu]) {
         let kind = window.accessibilitySubrole().map(|kind| kind.to_string());
@@ -241,7 +228,7 @@ pub fn a_window_is_as_high_as_its_page(mtm: MainThreadMarker) {
     let windows = Windows::new(Rc::new(|_| {}), Rc::new(|| {}), mtm);
     let window = &windows.frame(Window::Settings).window;
     let show = |own: &Own| {
-        windows.show(Shown::Settings.content(&samples::used(), own), true);
+        windows.show(Shown::Window(Window::Settings).content(&samples::used(), own), true);
         window.frame()
     };
     let mut own = samples::own();

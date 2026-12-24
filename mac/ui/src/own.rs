@@ -6,6 +6,7 @@ use dardo_voice::{Input, login_item};
 use crate::clock::Clock;
 use crate::pages::first_steps;
 use crate::shortcuts::{Key, Keyboard};
+use crate::shown::Window;
 
 /// The place of its key, as macOS numbers them.
 pub const ESC: u16 = 53;
@@ -82,15 +83,6 @@ pub enum Todo {
     /// Quit, and come back.
     Restart,
     Quit,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Window {
-    Settings,
-    MyWords,
-    Shortcuts,
-    History,
-    FirstSteps,
 }
 
 impl Default for Own {

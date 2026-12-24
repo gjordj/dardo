@@ -10,9 +10,9 @@ use crate::page::{Control, Kind, Page, Seconds, ToPress};
 
 pub use crate::app::App;
 pub use crate::draw::{Act, Floor, List, Sheet};
-pub use crate::own::{Draft, Own, Todo, Window};
+pub use crate::own::{Draft, Own, Todo};
 pub use crate::run::run_on;
-pub use crate::shown::{Content, Shown};
+pub use crate::shown::{Content, Shown, Window};
 pub use crate::windows::Windows;
 pub use picture::OffScreen;
 

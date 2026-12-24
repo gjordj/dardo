@@ -18,13 +18,13 @@ use tokio::sync::mpsc::UnboundedSender;
 
 use crate::draw::Act;
 use crate::host::Host;
-use crate::own::{Own, Todo, Window};
+use crate::own::{Own, Todo};
 use crate::pages::first_steps;
 use crate::pages::how::how;
 use crate::place::{Display, below};
 use crate::shell::{Icon, menu};
 use crate::shortcuts::Key;
-use crate::shown::Shown;
+use crate::shown::{Shown, Window};
 use crate::windows::Windows;
 
 pub use asked::Asked;

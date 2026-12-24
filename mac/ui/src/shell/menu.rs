@@ -9,8 +9,8 @@ use objc2_app_kit::{NSMenu, NSMenuItem};
 use objc2_foundation::NSString;
 
 use crate::draw::{Act, Target};
-use crate::own::Window;
 use crate::page::button;
+use crate::shown::Window;
 
 pub fn main(act: &Act, mtm: MainThreadMarker) -> Retained<NSMenu> {
     let edit = [

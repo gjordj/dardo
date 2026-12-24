@@ -7,8 +7,9 @@ use dardo_voice::login_item::State;
 
 use super::version::news;
 use super::{capital, with_a_note};
-use crate::own::{Login, Own, Todo, Window};
+use crate::own::{Login, Own, Todo};
 use crate::page::{Page, Row, button, choice, label, line, seconds, switch, title};
+use crate::shown::Window;
 
 pub fn page(view: &View, own: &Own) -> Page {
     let settings = &view.settings;

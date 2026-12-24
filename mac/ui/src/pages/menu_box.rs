@@ -12,8 +12,9 @@ use super::order::{line_of, line_of_open};
 use super::tokens::used_today;
 use super::{apart, history};
 use crate::clock::Day;
-use crate::own::{Own, Todo, Window};
+use crate::own::{Own, Todo};
 use crate::page::{Light, Mark, Page, Row, bare, button, label, line, pale, primary, sentence, switch};
+use crate::shown::Window;
 
 /// So many of what they asked for. The history has all of it.
 const LAST: usize = 5;

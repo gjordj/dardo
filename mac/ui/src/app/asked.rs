@@ -4,7 +4,7 @@ use dardo_lines::itself::Part;
 use objc2_app_kit::NSWindow;
 
 use super::App;
-use crate::own::Window;
+use crate::shown::Window;
 
 pub enum Asked {
     Open {

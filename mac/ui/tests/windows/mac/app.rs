@@ -5,7 +5,7 @@ use std::sync::Arc;
 use dardo_app::{Settings, Shortcut, View, Wish};
 use dardo_lines::itself::Part;
 use dardo_ui::testing::host::*;
-use dardo_ui::testing::{Shown, samples};
+use dardo_ui::testing::{Shown, Window, samples};
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2_app_kit::{
@@ -188,7 +188,7 @@ pub fn the_settings_find_out_what_they_show(mtm: MainThreadMarker) {
     let mut stage = Stage::new(samples::used(), mtm);
     stage.hot_key(Key::Open);
     stage.press("Open the settings");
-    assert_eq!(stage.app.shown(), [Shown::Settings]);
+    assert_eq!(stage.app.shown(), [Shown::Window(Window::Settings)]);
     assert!(matches!(stage.wishes()[..], [Wish::SeeVersion]));
     let microphone = stage.named::<NSPopUpButton>("Microphone");
     let names = microphone.itemTitles();
@@ -214,7 +214,7 @@ pub fn permissions_are_looked_at_for_as_long_as_they_show(mtm: MainThreadMarker)
     stage.app.came_to_the_front();
     assert!(stage.wishes().is_empty(), "nobody looks");
     stage.app.hear(samples::installed());
-    assert_eq!(stage.app.shown(), [Shown::FirstSteps]);
+    assert_eq!(stage.app.shown(), [Shown::Window(Window::FirstSteps)]);
     stage.wishes();
     stage.app.came_to_the_front();
     assert!(matches!(stage.wishes()[..], [Wish::SeePermissions]));
@@ -227,7 +227,7 @@ pub fn permissions_are_looked_at_for_as_long_as_they_show(mtm: MainThreadMarker)
 
 pub fn the_first_steps_open_by_themselves_and_go(mtm: MainThreadMarker) {
     let mut stage = Stage::new(samples::installed(), mtm);
-    assert_eq!(stage.app.shown(), [Shown::FirstSteps]);
+    assert_eq!(stage.app.shown(), [Shown::Window(Window::FirstSteps)]);
     stage.wishes();
     stage.press("Allow");
     assert!(matches!(stage.wishes()[..], [Wish::Agree(true), Wish::Allow]));
@@ -244,25 +244,25 @@ pub fn the_first_steps_open_by_themselves_and_go(mtm: MainThreadMarker) {
     stage.close();
     assert_eq!(stage.app.shown(), []);
     stage.app.open_again();
-    assert_eq!(stage.app.shown(), [Shown::FirstSteps]);
+    assert_eq!(stage.app.shown(), [Shown::Window(Window::FirstSteps)]);
     stage.app.hear(samples::ready());
     assert_eq!(stage.app.shown(), [], "they are done");
     for _ in 0..2 {
         stage.app.open_again();
-        assert_eq!(stage.app.shown(), [Shown::Settings]);
+        assert_eq!(stage.app.shown(), [Shown::Window(Window::Settings)]);
     }
 }
 
 pub fn the_agent_opens_a_window_and_hears_its_number(mtm: MainThreadMarker) {
     let mut stage = Stage::new(samples::used(), mtm);
     let parts = [
-        (Part::Settings, Shown::Settings),
-        (Part::History, Shown::History),
-        (Part::MyWords, Shown::MyWords),
-        (Part::Shortcuts, Shown::Shortcuts),
+        (Part::Settings, Shown::Window(Window::Settings)),
+        (Part::History, Shown::Window(Window::History)),
+        (Part::MyWords, Shown::Window(Window::MyWords)),
+        (Part::Shortcuts, Shown::Window(Window::Shortcuts)),
         (Part::Menu, Shown::Box),
         // It is there already.
-        (Part::Settings, Shown::Settings),
+        (Part::Settings, Shown::Window(Window::Settings)),
     ];
     for (part, shown) in parts {
         let number = stage.ask(part, true);
@@ -279,11 +279,11 @@ pub fn a_window_behind_takes_nothing_from_the_user(mtm: MainThreadMarker) {
     let stage = Stage::new(samples::used(), mtm);
     stage.hot_key(Key::Open);
     assert_eq!(stage.ask(Part::History, false), Some(2));
-    assert_eq!(stage.app.shown(), [Shown::Box, Shown::History]);
+    assert_eq!(stage.app.shown(), [Shown::Box, Shown::Window(Window::History)]);
     assert_eq!(stage.mac.front.borrow().len(), 1, "theirs");
     stage.hot_key(Key::Open);
     assert_eq!(stage.ask(Part::Menu, false), None, "it would be gone at once");
-    assert_eq!(stage.app.shown(), [Shown::History]);
+    assert_eq!(stage.app.shown(), [Shown::Window(Window::History)]);
 }
 
 pub fn what_a_window_asks_goes_away_when_they_cancel(mtm: MainThreadMarker) {
@@ -343,7 +343,7 @@ pub fn what_is_missing_leads_to_them_again(mtm: MainThreadMarker) {
     stage.hot_key(Key::Open);
     assert_eq!(stage.app.shown(), [Shown::Box]);
     stage.press("Read, What is sent");
-    assert_eq!(stage.app.shown(), [Shown::FirstSteps]);
+    assert_eq!(stage.app.shown(), [Shown::Window(Window::FirstSteps)]);
 }
 
 pub fn the_app_hears_that_there_is_no_icon(mtm: MainThreadMarker) {
@@ -433,13 +433,16 @@ pub fn what_is_sent_is_there_to_read_again(mtm: MainThreadMarker) {
     stage.hot_key(Key::Open);
     stage.press("Open the settings");
     stage.press("Read what is sent");
-    assert_eq!(stage.app.shown(), [Shown::Settings, Shown::FirstSteps]);
+    assert_eq!(
+        stage.app.shown(),
+        [Shown::Window(Window::Settings), Shown::Window(Window::FirstSteps)]
+    );
     assert!(!stage.has("Allow"), "they did that");
     stage.app.hear(samples::working());
     stage.close();
     assert_eq!(
         stage.app.shown(),
-        [Shown::Settings],
+        [Shown::Window(Window::Settings)],
         "it stays for as long as they read"
     );
 }
@@ -454,7 +457,11 @@ fn history(stage: &Stage, at: &str) -> Retained<NSTableView> {
 pub fn the_history_opens_at_what_they_click(mtm: MainThreadMarker) {
     let stage = Stage::new(samples::ready(), mtm);
     let table = history(&stage, "Put the March invoices in one folder, 14:39");
-    assert_eq!(stage.app.shown(), [Shown::History], "the box makes room");
+    assert_eq!(
+        stage.app.shown(),
+        [Shown::Window(Window::History)],
+        "the box makes room"
+    );
     assert_eq!(stage.window().title().to_string(), "History");
     // Under the day, and the last one.
     assert_eq!(table.selectedRow(), 2);

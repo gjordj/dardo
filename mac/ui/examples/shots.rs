@@ -114,10 +114,10 @@ fn main() {
         shoot_box(name, &view, own, lit);
     }
 
-    let shoot = |name: String, window: Window, shown: Shown, view: &View, own: &Own| {
+    let shoot = |name: String, window: Window, view: &View, own: &Own| {
         let windows = Windows::new(act.clone(), Rc::new(|| {}), mtm);
         let frame = windows.frame(window);
-        windows.show(shown.content(view, own), true);
+        windows.show(Shown::Window(window).content(view, own), true);
         save(name, OffScreen::instead_of(&frame.window, mtm));
     };
     let release = samples::release;
@@ -129,7 +129,7 @@ fn main() {
         ("no-answer", samples::with_news(Update::NoAnswer)),
     ] {
         let name = format!("settings-{name}");
-        shoot(name, Window::Settings, Shown::Settings, &view, &own);
+        shoot(name, Window::Settings, &view, &own);
     }
     let with = |change: fn(&mut Settings)| {
         let mut view = samples::used();
@@ -142,19 +142,13 @@ fn main() {
         ("programs", with(|settings| settings.programs_ask = true)),
     ] {
         let name = format!("settings-{name}");
-        shoot(name, Window::Settings, Shown::Settings, &view, &own);
+        shoot(name, Window::Settings, &view, &own);
     }
     let name = "settings-records-voice".into();
-    shoot(name, Window::Settings, Shown::Settings, &samples::recorded(), &own);
+    shoot(name, Window::Settings, &samples::recorded(), &own);
     let view = samples::with_words(&["Grafana", "Supabase", "RevenueCat", "Ada Byron"]);
-    shoot("my-words".into(), Window::MyWords, Shown::MyWords, &view, &own);
-    shoot(
-        "my-words-none".into(),
-        Window::MyWords,
-        Shown::MyWords,
-        &samples::ready(),
-        &own,
-    );
+    shoot("my-words".into(), Window::MyWords, &view, &own);
+    shoot("my-words-none".into(), Window::MyWords, &samples::ready(), &own);
     let view = samples::with_shortcuts(&[
         ("guarda", "pulsa ⌘S"),
         ("mi dirección", "escribe «Calle Mayor 1, Madrid»"),
@@ -177,14 +171,14 @@ fn main() {
         ("unclear", &view, &writes("correo")),
     ] {
         let name = format!("shortcuts-{name}");
-        shoot(name, Window::Shortcuts, Shown::Shortcuts, view, own);
+        shoot(name, Window::Shortcuts, view, own);
     }
     let asks = Own {
         forgets: true,
         ..samples::own()
     };
     let name = "history-asks".into();
-    shoot(name, Window::History, Shown::History, &samples::ready(), &asks);
+    shoot(name, Window::History, &samples::ready(), &asks);
     // The third one failed, and its words are long.
     let failed = Own {
         order: samples::ready().orders.get(2).map(|order| order.at),
@@ -195,7 +189,7 @@ fn main() {
         ("history-failed", samples::ready(), &failed),
         ("history-none", samples::new(), &own),
     ] {
-        shoot(name.into(), Window::History, Shown::History, &view, own);
+        shoot(name.into(), Window::History, &view, own);
     }
     let without_claude = samples::without_claude;
     for (name, view) in [
@@ -211,12 +205,6 @@ fn main() {
         ("stale", samples::stale()),
         ("done", samples::ready()),
     ] {
-        shoot(
-            format!("first-{name}"),
-            Window::FirstSteps,
-            Shown::FirstSteps,
-            &view,
-            &own,
-        );
+        shoot(format!("first-{name}"), Window::FirstSteps, &view, &own);
     }
 }

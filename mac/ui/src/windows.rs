@@ -3,35 +3,28 @@
 
 use std::cell::OnceCell;
 
-use dardo_stage::brand::NAME;
 use objc2::MainThreadMarker;
 
 use crate::draw::Act;
-use crate::own::Window;
 use crate::shell::{Frame, History, MenuBox, Moved, OnePage};
-use crate::shown::{Content, Shown};
+use crate::shown::{Content, Plain, Shown, Window};
 
 pub struct Windows {
     act: Act,
     moved: Moved,
     mtm: MainThreadMarker,
     pub menu_box: MenuBox,
-    settings: OnceCell<OnePage>,
-    my_words: OnceCell<OnePage>,
-    shortcuts: OnceCell<OnePage>,
+    /// Each at the number of its window.
+    plain: [OnceCell<OnePage>; Window::ALL.len()],
     history: OnceCell<History>,
-    first_steps: OnceCell<OnePage>,
 }
 
 impl Windows {
     pub fn new(act: Act, moved: Moved, mtm: MainThreadMarker) -> Windows {
         Windows {
             menu_box: MenuBox::new(&act, moved.clone(), mtm),
-            settings: OnceCell::new(),
-            my_words: OnceCell::new(),
-            shortcuts: OnceCell::new(),
+            plain: Default::default(),
             history: OnceCell::new(),
-            first_steps: OnceCell::new(),
             act,
             moved,
             mtm,
@@ -39,35 +32,30 @@ impl Windows {
     }
 
     pub fn shown(&self) -> Vec<Shown> {
-        let settings = self.settings.get().filter(|settings| settings.frame.is_open());
-        let my_words = self.my_words.get().filter(|words| words.frame.is_open());
-        let shortcuts = self.shortcuts.get().filter(|shortcuts| shortcuts.frame.is_open());
-        let history = self.history.get().filter(|history| history.frame.is_open());
-        let steps = self.first_steps.get().filter(|steps| steps.frame.is_open());
-        let all = [
-            self.menu_box.is_open().then_some(Shown::Box),
-            settings.map(|_| Shown::Settings),
-            my_words.map(|_| Shown::MyWords),
-            shortcuts.map(|_| Shown::Shortcuts),
-            history.map(|_| Shown::History),
-            steps.map(|_| Shown::FirstSteps),
-        ];
-        all.into_iter().flatten().collect()
+        let menu_box = self.menu_box.is_open().then_some(Shown::Box);
+        let windows = Window::ALL.into_iter().filter(|window| self.is_open(*window));
+        menu_box.into_iter().chain(windows.map(Shown::Window)).collect()
+    }
+
+    /// One that nobody has opened is not made for this.
+    fn is_open(&self, window: Window) -> bool {
+        let frame = match window.plain() {
+            Some(plain) => self.plain[plain.window as usize].get().map(|one| &one.frame),
+            None => self.history.get().map(|history| &history.frame),
+        };
+        frame.is_some_and(Frame::is_open)
     }
 
     pub fn show(&self, content: Content, is_news: bool) {
         match content {
             Content::Box(page) => self.menu_box.show(page, is_news),
-            Content::Settings(page) => self.settings().show(page, is_news),
-            Content::MyWords(page) => self.my_words().show(page, is_news),
-            Content::Shortcuts(page) => self.shortcuts().show(page, is_news),
+            Content::Plain(plain, page) => self.one_page(plain).show(page, is_news),
             Content::History {
                 search,
                 orders,
                 forget,
                 order,
             } => self.history().show([search, forget, order], orders, is_news),
-            Content::FirstSteps(page) => self.first_steps().show(page, is_news),
         }
     }
 
@@ -79,37 +67,19 @@ impl Windows {
     }
 
     pub fn frame(&self, window: Window) -> &Frame {
-        match window {
-            Window::Settings => &self.settings().frame,
-            Window::MyWords => &self.my_words().frame,
-            Window::Shortcuts => &self.shortcuts().frame,
-            Window::History => &self.history().frame,
-            Window::FirstSteps => &self.first_steps().frame,
+        match window.plain() {
+            Some(plain) => &self.one_page(plain).frame,
+            None => &self.history().frame,
         }
     }
 
-    fn settings(&self) -> &OnePage {
-        self.settings.get_or_init(|| self.one_page("Settings", 500.0))
-    }
-
-    fn my_words(&self) -> &OnePage {
-        self.my_words.get_or_init(|| self.one_page("My words", 380.0))
-    }
-
-    fn shortcuts(&self) -> &OnePage {
-        self.shortcuts.get_or_init(|| self.one_page("Shortcuts", 500.0))
+    fn one_page(&self, plain: Plain) -> &OnePage {
+        let make = || OnePage::new(plain.title, plain.width, &self.act, self.moved.clone(), self.mtm);
+        self.plain[plain.window as usize].get_or_init(make)
     }
 
     fn history(&self) -> &History {
         self.history
             .get_or_init(|| History::new(&self.act, self.moved.clone(), self.mtm))
-    }
-
-    fn first_steps(&self) -> &OnePage {
-        self.first_steps.get_or_init(|| self.one_page(NAME, 548.0))
-    }
-
-    fn one_page(&self, title: &str, width: f64) -> OnePage {
-        OnePage::new(title, width, &self.act, self.moved.clone(), self.mtm)
     }
 }

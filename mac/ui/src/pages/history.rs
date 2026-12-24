@@ -4,8 +4,9 @@ use dardo_app::{View, Wish, words};
 use dardo_protocol::brain::Order;
 
 use super::order::{line_of, page_of};
-use crate::own::{Own, Window};
+use crate::own::Own;
 use crate::page::{Page, Row, bare, button, field, label};
+use crate::shown::Window;
 
 /// The window, with this one chosen.
 pub fn open_at(at: f64, own: &mut Own) {
