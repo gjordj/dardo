@@ -42,8 +42,12 @@ plutil -replace CFBundleShortVersionString -string "$version" "$app/Contents/Inf
 commit="$(git describe --always --dirty --abbrev=40 --exclude='*' 2>/dev/null || echo unknown)"
 plutil -insert DardoCommit -string "$commit" "$app/Contents/Info.plist"
 printf 'APPL????' > "$app/Contents/PkgInfo"
-if grep -q -a -F "$HOME" "$app/Contents/MacOS/Dardo"; then
-  echo "error: the name of your home folder is in the program" >&2
+# Every home at GitHub has the same name, and the engine for speech was built in
+# one of them. It names its own folder there, and that is nobody's.
+named="$(LC_ALL=C grep -a -o -E "$HOME[A-Za-z0-9_./+-]*" "$app/Contents/MacOS/Dardo" |
+  grep -v -F "$HOME/work/ort-artifacts/" | sort -u | head -5 || true)"
+if [ -n "$named" ]; then
+  printf 'error: the name of your home folder is in the program\n%s\n' "$named" >&2
   exit 1
 fi
 
