@@ -1,6 +1,7 @@
 //! The tasks, from the request to what the next task hears about it. A model
 //! does them, but for the few whose words say what to do.
 
+mod app_asks;
 mod errand;
 mod report;
 mod wanted;
@@ -13,7 +14,7 @@ use std::rc::{Rc, Weak};
 
 use freefall_data::{By, End};
 use freefall_gate::{AskedFor, is_an_answer};
-use freefall_kernel::job::unless;
+use freefall_kernel::job::{Job, unless};
 use freefall_kernel::model::Space;
 use freefall_kernel::online::{OFFLINE, Online};
 use freefall_kernel::{Conversation, Decider, egress};
@@ -52,8 +53,9 @@ pub struct Started {
 enum Way {
     /// Its words say it. How a model does it is for when they do not.
     Instant(Instant, Option<Rc<dyn Decider>>, How),
-    /// By a model that writes the whole way at once.
-    Errand(Box<dyn Conversation>),
+    /// By a model that writes the whole way at once. It may only go on with what an
+    /// app asks since it was done.
+    Errand(Box<dyn Conversation>, Option<String>),
     /// Turn by turn, by the model of this name.
     Planned(String, Minds),
 }
@@ -78,6 +80,8 @@ pub struct Planning {
     unbegun: RefCell<Vec<u64>>,
     /// Started ahead for the next errand, by its spec.
     next: RefCell<Option<(String, Box<dyn Conversation>)>>,
+    /// Looks whether an app asks something because of the last errand.
+    after: RefCell<Option<Job<()>>>,
 }
 
 impl Planning {
@@ -93,6 +97,7 @@ impl Planning {
             told: RefCell::default(),
             unbegun: RefCell::default(),
             next: RefCell::default(),
+            after: RefCell::default(),
         }
     }
 
@@ -169,14 +174,17 @@ impl Planning {
             }
             _ => None,
         };
-        let way = match instant {
-            Some(instant) => {
+        let way = match (instant, wanted.asks) {
+            (Some(instant), _) => {
                 let decider = self.decider(wanted.how.decider.clone())?;
                 Way::Instant(instant, decider, wanted.how)
             }
-            None => self.by_a_model(mode, wanted.how)?,
+            (None, None) => self.by_a_model(mode, wanted.how)?,
+            // The planner would do all of it again.
+            (None, asks) => Way::Errand(self.for_an_errand(mode, &wanted.how).ok_or("no model for it")?, asks),
         };
         place.terms.switch(mode)?;
+        self.after.take();
         let task = match wanted.what {
             What::New { title, origin } => place.board.begin(&title, origin),
             What::Again(task) => {
@@ -214,7 +222,7 @@ impl Planning {
 
     fn by_a_model(&self, mode: Mode, how: How) -> Result<Way, Refusal> {
         match self.for_an_errand(mode, &how) {
-            Some(model) => Ok(Way::Errand(model)),
+            Some(model) => Ok(Way::Errand(model, None)),
             None => self.planned(mode, how),
         }
     }
@@ -269,7 +277,7 @@ impl Planning {
                 Way::Instant(instant, decider, how) => {
                     self.run_lines(task, asked, turn.clone(), instant, decider, how).await
                 }
-                Way::Errand(model) => self.run_errand(task, asked, turn.clone(), model).await,
+                Way::Errand(model, asks) => self.run_errand(task, asked, turn.clone(), model, asks).await,
                 Way::Planned(model, minds) => self.carry_out(task, asked, turn.clone(), &model, minds).await,
             }
         };
@@ -359,7 +367,7 @@ impl Planning {
     /// Its words did not say it: a model does it. `None`: there is none.
     async fn hand_on(self: &Rc<Self>, task: u64, asked: Rc<Asked>, turn: Rc<Turn>, how: How) -> Option<Ending> {
         match self.by_a_model(self.place.terms.mode(), how).ok()? {
-            Way::Errand(model) => Some(self.run_errand(task, asked, turn, model).await),
+            Way::Errand(model, asks) => Some(self.run_errand(task, asked, turn, model, asks).await),
             Way::Planned(model, minds) => Some(self.carry_out(task, asked, turn, &model, minds).await),
             Way::Instant(..) => None,
         }

@@ -20,6 +20,8 @@ pub struct Errand {
     pub online: Online,
     /// Replies that it may write.
     pub steps: usize,
+    /// Nothing was done for it yet.
+    pub is_new: bool,
 }
 
 impl Errand {
@@ -33,7 +35,8 @@ impl Errand {
         mind.tongue = Tongue::of(asked);
         about.push(format!("[the user asks] {asked}"));
         mind.history.tell(about.join("\n\n"));
-        let answer = mind.answer(Some(asked), true, &SetOnce::new_with(Some(()))).await;
+        let request = self.is_new.then_some(asked);
+        let answer = mind.answer(request, true, &SetOnce::new_with(Some(()))).await;
         // Whoever goes on with it has a list of their own.
         mind.tools.end_plan();
         answer
@@ -59,6 +62,7 @@ mod tests {
             finder: world.finder(),
             online: world.online.clone(),
             steps: 8,
+            is_new: true,
         };
         let ended = errand
             .run(vec!["The user speaks Spanish.".into()], "ponlo oscuro")

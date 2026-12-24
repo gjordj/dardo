@@ -18,6 +18,8 @@ pub struct Wanted {
     pub trace: Trace,
     /// What was done for it already and did not work, for the model.
     pub tried: Option<String>,
+    /// It was done, and since then an app asks this: a model goes on with that.
+    pub asks: Option<String>,
 }
 
 pub enum What {
@@ -49,6 +51,7 @@ impl Wanted {
             asked: None,
             trace: Trace::default(),
             tried: None,
+            asks: None,
         }
     }
 
@@ -60,6 +63,7 @@ impl Wanted {
             asked: None,
             trace: Trace::default(),
             tried: None,
+            asks: None,
         }
     }
 }
