@@ -108,6 +108,20 @@ async fn they_can_bring_it_by_themselves() {
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]
+async fn why_it_did_not_come_is_not_why_they_have_to_sign_in() {
+    let world = without(Missing::Program).await;
+    world.wish(Wish::Claude).await;
+    world.ends(Err("There is no room.")).await;
+    world.has(Some(Missing::SignIn));
+    sleep(Duration::from_secs(11)).await;
+    assert_eq!(world.claude(), (Some(Missing::SignIn), false, None));
+    world.wish(Wish::Claude).await;
+    world.ends(Err("Nobody signed in.")).await;
+    let why = Some("Nobody signed in.".to_owned());
+    assert_eq!(world.claude(), (Some(Missing::SignIn), false, why));
+}
+
+#[tokio::test(flavor = "local", start_paused = true)]
 async fn nobody_works_for_whoever_is_signed_out() {
     let world = World::hearing().await;
     world.has(Some(Missing::SignIn));

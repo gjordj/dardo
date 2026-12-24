@@ -49,7 +49,7 @@ impl App {
                 app.errands.cancel(&Errand::Claude);
                 match done {
                     Ok(()) => next(app),
-                    Err(why) => app.trouble = Some(why),
+                    Err(why) => app.trouble = app.missing_of_claude().map(|missing| (missing, why)),
                 }
             })
         };
@@ -60,10 +60,12 @@ impl App {
     pub(super) fn claude(&self) -> Option<Claude> {
         let missing = self.missing_of_claude();
         let was_missing = self.view.claude.is_some();
+        // They may have brought it by themselves since: the next step did not fail.
+        let trouble = self.trouble.as_ref().filter(|(what, _)| missing == Some(*what));
         (missing.is_some() || was_missing).then(|| Claude {
             missing,
             comes: missing.is_some() && self.claude_comes(),
-            trouble: self.trouble.clone(),
+            trouble: trouble.map(|(_, why)| why.clone()),
         })
     }
 

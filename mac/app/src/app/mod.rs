@@ -42,6 +42,7 @@ use tokio::sync::mpsc::UnboundedReceiver;
 use tokio::sync::watch;
 use tokio::time::Instant;
 
+use crate::claude::Missing;
 use crate::errands::Errands;
 use crate::light::Light;
 use crate::memory::Memory;
@@ -114,8 +115,9 @@ struct App {
     wants: Wants,
     /// Why nothing goes on until the user wants something again.
     broken: Option<Problem>,
-    /// Why Claude Code did not come when they wanted it.
-    trouble: Option<String>,
+    /// Why Claude Code did not come when they wanted it, and what was missing of
+    /// it then.
+    trouble: Option<(Missing, String)>,
     /// They wanted to speak and macOS does not let the app hear them.
     deaf: bool,
     /// macOS lets it use the apps that the user chose, and no other.
