@@ -92,7 +92,7 @@ impl App {
                 self.thinker = Some(thinker);
                 self.let_programs_ask();
                 self.look_at_models();
-                self.read_notes();
+                self.look_at_what_it_knows();
                 self.read_orders();
             }
             Err(why) => {

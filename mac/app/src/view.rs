@@ -1,6 +1,6 @@
 //! What there is to see in the windows of the app.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -55,10 +55,9 @@ pub struct View {
     pub providers: Vec<Provider>,
     pub speech: Vec<SpeechModel>,
     pub download: Option<Download>,
-    /// What the model knows about the user.
-    pub memory: Vec<String>,
-    /// By app.
-    pub notes: BTreeMap<String, Vec<String>>,
+    /// The model knows something about the user: what they asked for or said
+    /// they prefer, or how they want it in one of their apps.
+    pub knows_them: bool,
     /// How much of what they said is kept as sound.
     pub recorded: Duration,
     /// An older version of the app kept a list of tasks, and it is still there.
@@ -94,7 +93,7 @@ impl View {
     /// something in it from the first order on.
     pub fn keeps_anything(&self) -> bool {
         let is_in_a_file = self.has_old_tasks || self.settings.record || !self.recorded.is_zero();
-        is_in_a_file || !self.orders.is_empty() || !self.memory.is_empty() || !self.notes.is_empty()
+        is_in_a_file || self.knows_them || !self.orders.is_empty()
     }
 
     /// All of it in one word, for the icon in the menu bar and for whoever

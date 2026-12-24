@@ -76,8 +76,12 @@ impl Memory {
         all.chars().take(MAX_CONTEXT).collect()
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.tasks.is_empty() && self.preferences.is_empty()
+    }
+
     /// Each kind on its own.
-    pub fn lines(&self) -> Vec<String> {
+    fn lines(&self) -> Vec<String> {
         let kinds = [
             ("Stated preferences: ", &self.preferences),
             ("Recent tasks (newest first): ", &self.tasks),

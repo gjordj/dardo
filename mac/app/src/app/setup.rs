@@ -76,10 +76,11 @@ impl App {
         self.errands.start(Errand::Providers, once(news));
     }
 
-    /// Without them where they cannot be read, as a task goes on.
-    pub(super) fn read_notes(&mut self) {
+    /// Without its notes where they cannot be read, as a task goes on.
+    pub(super) fn look_at_what_it_knows(&mut self) {
         let notes = self.notes().and_then(|notes| notes.all().ok());
-        self.view.notes = notes.unwrap_or_default();
+        let has_notes = notes.is_some_and(|notes| !notes.is_empty());
+        self.view.knows_them = has_notes || !self.memory.is_empty();
     }
 
     /// `None`: nobody knows yet where they are.
@@ -158,7 +159,7 @@ impl App {
             let why = format!("Dardo {why}.");
             self.notify(&Notice::new("Could not delete all", why));
         }
-        self.read_notes();
+        self.look_at_what_it_knows();
     }
 
     pub(super) fn remember(&mut self, task: &str) {
@@ -174,7 +175,7 @@ impl App {
     }
 
     pub(super) fn tell_memory(&mut self) {
-        self.view.memory = self.memory.lines();
+        self.look_at_what_it_knows();
         let known = match self.view.settings.memory {
             true => self.memory.context(),
             false => String::new(),

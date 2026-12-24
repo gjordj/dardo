@@ -902,7 +902,7 @@ async fn what_they_ask_for_goes_on_and_is_remembered() {
     world.task(1, "active", "open Notes").await;
     let view = world.view();
     assert_eq!((view.status(), &*world.scene().pill), (Status::Working, "Working"));
-    assert!(view.memory[0].contains("open Notes"), "{:?}", view.memory);
+    assert!(view.knows_them);
     let heard = world.brain().heard();
     let remembers =
         |event: &ClientEvent| matches!(event, ClientEvent::MemorySet(memory) if memory.text.contains("open Notes"));
@@ -912,12 +912,10 @@ async fn what_they_ask_for_goes_on_and_is_remembered() {
     assert_eq!((world.view().status(), &*world.scene().pill), (Status::Ready, "Done"));
 
     world.start();
-    let view = world.until(|view| !view.memory.is_empty()).await;
-    assert!(view.memory[0].contains("open Notes"));
+    let view = world.until(|view| view.knows_them).await;
     assert!(view.keeps_anything());
     world.wish(Wish::Forget).await;
-    let view = world.view();
-    assert!(view.memory.is_empty() && !view.keeps_anything());
+    assert!(!world.view().keeps_anything());
 }
 
 /// It is theirs, and nobody asked them yet.
@@ -938,7 +936,7 @@ async fn nothing_is_remembered_when_they_do_not_want_it() {
     let world = World::ready().await;
     world.change(|settings| settings.memory = false).await;
     world.task(1, "active", "open Notes").await;
-    assert_eq!(world.view().memory, Vec::<String>::new());
+    assert!(!world.view().knows_them);
 }
 
 #[tokio::test(flavor = "local")]
@@ -957,7 +955,7 @@ async fn a_rehearsal_only_shows_what_it_would_do() {
     world.say("say", json!({"text": "Two steps."})).await;
     let view = world.view();
     assert_eq!(view.rehearsal, Some(Rehearsal::Runs));
-    assert!(view.memory.is_empty(), "nobody asked to have it done");
+    assert!(!view.knows_them, "nobody asked to have it done");
     world.task(1, "done", "open Notes").await;
     world.until(|view| view.rehearsal == Some(Rehearsal::Done)).await;
     world.after_sessions(2).await;
@@ -2455,11 +2453,9 @@ async fn what_it_was_told_of_their_apps_can_be_forgotten() {
     notes.add("Mail", "Be brief").unwrap();
     world.start();
     let view = world.until(|view| view.doing.is_some()).await;
-    assert_eq!(view.notes["Mail"], ["Be brief"]);
-    assert!(view.keeps_anything());
+    assert!(view.knows_them && view.keeps_anything());
     world.wish(Wish::Forget).await;
-    let view = world.view();
-    assert!(view.notes.is_empty() && !view.keeps_anything());
+    assert!(!world.view().keeps_anything());
     assert!(!notes.path().exists() && world.scene().bubble.is_none());
     // A folder in its place cannot be deleted as a file is.
     fs::create_dir_all(notes.path().join("full")).unwrap();
