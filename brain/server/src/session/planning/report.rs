@@ -1,6 +1,7 @@
 //! How a task ended: for the user, for the task list and for the tasks after it.
 
 use dardo_data::End;
+use dardo_gate::nothing_paid;
 use dardo_kernel::redact::redact;
 use dardo_kernel::{Platform, egress};
 use dardo_live::Failure;
@@ -58,6 +59,13 @@ impl Planning {
         self.remember(task, title, &Outcome::Stopped(failure.to_string()), "");
         self.place.board.note(task, &failure.what);
         Ending::Stopped
+    }
+
+    /// It was to pay, and that is no longer there. They hear just that.
+    pub(super) fn paid_nothing(&self, task: u64, title: &str) -> Ending {
+        let place = &self.place;
+        place.paid_nothing();
+        self.did_not_work(task, title, &Failure::because(nothing_paid(place.tongue())))
     }
 
     /// The same, for the record. `stop`: why it had to stop, if it had to.

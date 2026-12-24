@@ -1,6 +1,7 @@
 //! What the planner and the safety gate ask of the app during one run.
 
 use std::cell::{Cell, RefCell};
+use std::future::pending;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -43,6 +44,8 @@ pub struct RunHands {
     written: RefCell<String>,
     /// The app showed where that line will act.
     previewed: Cell<bool>,
+    /// That place.
+    at: Cell<Option<AxPlace>>,
     /// The user knows that the clipboard is no longer theirs.
     told_clipboard: Cell<bool>,
 }
@@ -68,7 +71,16 @@ impl RunHands {
             line: Cell::default(),
             written: RefCell::default(),
             previewed: Cell::default(),
+            at: Cell::default(),
             told_clipboard: Cell::default(),
+        }
+    }
+
+    /// Ends once that is no longer there, as far as the app can tell.
+    async fn leaves(&self, on: Option<Arc<Element>>) {
+        match on.filter(|_| self.terms.can("ax.kept")) {
+            Some(on) => self.client.leaves(&on, self.at.get()).await,
+            None => pending().await,
         }
     }
 
@@ -164,6 +176,10 @@ impl Hands for RunHands {
         Box::pin(async move { client.focused(clock, TELLS_WITHIN).await.map(Arc::new) })
     }
 
+    fn can_tell(&self, places: &[Point]) -> bool {
+        self.terms.can(if places.is_empty() { "ax.focus" } else { "ax.at" })
+    }
+
     fn knows(&self, reader: &str) -> bool {
         self.asked.knows(reader)
     }
@@ -171,14 +187,18 @@ impl Hands for RunHands {
     fn begin(&self, cmd: &Command, frame: &Frame) -> LineId {
         let id = self.client.begin_line();
         let acts = cmd.acts() && !matches!(cmd.verb, Verb::Copy(_)) && self.mode != Mode::Guide;
-        let target = acts.then(|| place(cmd)).flatten();
+        let (target, frame_seq) = (acts.then(|| place(cmd)).flatten(), frame.seq as u32);
         self.line.set(id);
         self.written.replace(cmd.to_string());
         self.previewed.set(target.is_some());
+        self.at.set(target.map(|(x, y)| AxPlace { x, y, frame_seq }));
         let started = SafetyEvent {
             cmd_id: name(id),
-            frame_seq: target.map(|_| frame.seq as u32),
-            target,
+            frame_seq: target.map(|_| frame_seq),
+            target: target.map(|(x, y)| brain::Point {
+                x: x as f64,
+                y: y as f64,
+            }),
             ..SafetyEvent::default()
         };
         self.client.wire.tell(ev::SAFETY_STARTED, &started);
@@ -276,7 +296,8 @@ impl Confirm for RunHands {
                 false => {
                     let (since, id) = (self.clock.now(), self.line.get());
                     self.trace.asks(&ask.summary);
-                    let reply = self.client.asks(Some(id), ask.summary, ask.by_itself, ask.pays);
+                    let gone = self.leaves(ask.on);
+                    let reply = self.client.asks(Some(id), ask.summary, ask.by_itself, ask.pays, gone);
                     let reply = reply.await;
                     self.trace.waited(self.clock.now() - since);
                     reply
@@ -304,13 +325,9 @@ fn image(copied: Copied) -> WireImage {
 }
 
 /// Where a line acts.
-fn place(cmd: &Command) -> Option<brain::Point> {
+fn place(cmd: &Command) -> Option<Point> {
     let element = cmd.element().map(|element| element.area.center());
-    let (x, y) = element.or(cmd.point())?;
-    Some(brain::Point {
-        x: x as f64,
-        y: y as f64,
-    })
+    element.or(cmd.point())
 }
 
 /// The app that came to the front, by the name it shows.

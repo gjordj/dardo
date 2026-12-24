@@ -6,7 +6,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use dardo_gate::{Action, Landing, Verdict, reader};
+use dardo_gate::{Action, Landing, Verdict, costs_the_same, is_still, reader};
 use dardo_kernel::Frame;
 use dardo_lines::apps::is_terminal;
 use dardo_lines::{Command, Element, Place, Point, Verb};
@@ -29,6 +29,8 @@ use crate::unread::why_unread;
 /// longer.
 const FIELD_COMES_WITHIN: f64 = 1.0;
 const LOOKS_EVERY: Duration = Duration::from_millis(50);
+/// How long an app may take to say that what they pay with is still there, in seconds.
+const TELLS_WITHIN: f64 = 1.0;
 /// How long a page may take to turn a button on after its box was ticked, in
 /// seconds.
 const TURNS_ON_WITHIN: f64 = 0.3;
@@ -94,7 +96,7 @@ impl Runner {
         let held = gate.held();
         // Nothing ran, and it may be written again for what is there now.
         let undone = |miss| {
-            gate.restore_held(held);
+            gate.restore_held(held.clone());
             self.repeats.borrow_mut().forget(cmd);
             miss
         };
@@ -110,8 +112,21 @@ impl Runner {
                 return Err(match verdict.instead {
                     Some(words) => undone(Miss::Answered(words)),
                     None if verdict.unasked => undone(Miss::Refused(refusal::unasked(&cmd.written, &verdict.reason))),
+                    None if verdict.gone => undone(Miss::Gone),
                     None => Miss::Denied(verdict.reason),
                 });
+            }
+            match self.at_another_price(cmd, &step.planned, frame, &verdict).await {
+                Ok(None) => {}
+                Ok(Some(checked)) => {
+                    gate.restore_held(held.clone());
+                    if verdict.sends {
+                        gate.is_still_there();
+                    }
+                    verdict = gate.finalize(cmd, checked).await;
+                    continue;
+                }
+                Err(miss) => return Err(undone(miss)),
             }
             let picture = match self.last_look(cmd, frame, &verdict).await {
                 Ok(picture) => picture,
@@ -205,6 +220,48 @@ impl Runner {
         };
         let gate = &self.parts.gate;
         Ok(gate.assess(cmd, Some(frame), &self.context(), &landing, true).await)
+    }
+
+    /// They may have looked for their card for an hour, and nothing old is pressed after
+    /// that: it has to be the same button still. When it costs something else by now, they
+    /// have to hear of that first, and this is what the gate says about it.
+    async fn at_another_price(
+        &self,
+        cmd: &Command,
+        planned: &Planned,
+        frame: &Rc<Frame>,
+        verdict: &Verdict,
+    ) -> Result<Option<Verdict>, Miss> {
+        let Parts { gate, hands, clock, .. } = &self.parts;
+        // One that has a number in a list is compared by the app, which presses no other.
+        // What has neither a place nor goes to the keys is not to be found here either.
+        let is_found_here = !planned.places.is_empty() || !cmd.keys().is_empty() || cmd.typed().is_some();
+        let is_ours_to_look =
+            verdict.pays && cmd.target().is_none() && is_found_here && hands.can_tell(&planned.places);
+        let Some(then) = verdict.target.as_ref().filter(|_| is_ours_to_look) else {
+            return Ok(None);
+        };
+        let latest = clock.now() + TELLS_WITHIN;
+        let now = loop {
+            let there = self.there(&planned.places, frame).await;
+            if let Some(now) = there.into_iter().find(|now| is_still(then, now)) {
+                break now;
+            }
+            if clock.now() >= latest {
+                return Err(Miss::Outdated(NotDone::StaleTarget.as_str().into()));
+            }
+            sleep(LOOKS_EVERY).await;
+        };
+        if costs_the_same(then, &now) {
+            return Ok(None);
+        }
+        let landing = Landing {
+            targets: vec![now],
+            ..Landing::default()
+        };
+        Ok(Some(
+            gate.assess(cmd, Some(frame), &self.context(), &landing, false).await,
+        ))
     }
 
     /// What is at these places now, or has the keys when there are none.
@@ -324,13 +381,15 @@ impl Runner {
 
     /// They let the line go for this thing, and its app says that it is there
     /// still, as it was. A count takes longer than a place next to a video looks
-    /// the same.
+    /// the same. Of money it may show another time, and no other amount.
     async fn is_there_still(&self, cmd: &Command, frame: &Rc<Frame>, verdict: &Verdict) -> bool {
         let Some(at) = cmd.point().filter(|at| verdict.let_go && cmd.end_point() == Some(*at)) else {
             return false;
         };
         let there = self.parts.hands.under(at, frame).await;
-        there.is_some() && there == verdict.target
+        there.zip(verdict.target.as_ref()).is_some_and(|(now, then)| {
+            now == *then || verdict.pays && is_still(then, &now) && costs_the_same(then, &now)
+        })
     }
 
     /// `point X Y` on a known element points at the element: the client then

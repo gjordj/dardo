@@ -20,7 +20,7 @@ use dardo_kernel::model::Space;
 use dardo_kernel::online::{OFFLINE, Online};
 use dardo_kernel::{Conversation, Decider, egress};
 use dardo_live::Ordered;
-use dardo_planner::{Briefing, Minds, Outcome, Planner, Runner, drawing_news, untyped};
+use dardo_planner::{Briefing, Ended, Minds, Outcome, Planner, Runner, drawing_news, untyped};
 use dardo_protocol::brain::DrawEvent;
 use dardo_protocol::{Label, Mode, Origin};
 use futures_util::FutureExt;
@@ -380,6 +380,7 @@ impl Planning {
         match run.finish(self.too_late(), run.runner.act(&lines)).await {
             (_, Some(Cut::Stopped)) => Ending::Stopped,
             (_, Some(Cut::Late)) => self.report(task, &Outcome::OutOfTime, ""),
+            (Ok(lines), None) if lines.iter().any(Ended::is_gone) => self.paid_nothing(task, &self.title(task)),
             (ended, None) => match instant.came(place, ended).await {
                 Ordered::Done(line) => {
                     place.board.note(task, &format!("instant: {}", untyped(&line)));
@@ -444,6 +445,10 @@ impl Planning {
             (_, Some(Cut::Late)) => Outcome::OutOfTime,
             (outcome, None) => outcome,
         };
+        // What was to follow it did not run either.
+        if run.runner.lines().iter().any(Ended::is_gone) {
+            return self.paid_nothing(task, &title);
+        }
         if place.terms.mode() == Mode::Guide {
             let shown: Vec<_> = run.runner.lines().iter().map(ToString::to_string).collect();
             self.memory.answered(&title, &shown.join("; "));

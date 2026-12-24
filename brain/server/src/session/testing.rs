@@ -255,6 +255,8 @@ pub struct App {
     /// What it says is at every place, and what has the keys. `None`: it does
     /// not answer.
     pub there: RefCell<Option<Value>>,
+    /// What was there at first is no longer, as when its page has closed.
+    pub gone: Cell<bool>,
     /// What it lists. Then what is at a place is the last of them there.
     pub shows: RefCell<Vec<Value>>,
     /// The commands in its closed menus.
@@ -318,6 +320,10 @@ impl App {
                     Some(name) => {
                         let is_there = self.apps.borrow().contains(&name);
                         Some(Vec::from_iter(is_there.then(|| named("AXApplication", name))))
+                    }
+                    None if data["kept"] == true => {
+                        let has_it = !self.gone.get();
+                        Some(Vec::from_iter(has_it.then(|| named("AXButton", "Pay"))))
                     }
                     None if data["focus"] == true => one(&self.focused),
                     None if data["menus"] == true => Some(self.menus.borrow().clone()),
@@ -503,6 +509,7 @@ impl World {
             takes: Cell::new(Duration::from_millis(5)),
             draws_in: Cell::default(),
             there: RefCell::default(),
+            gone: Cell::default(),
             shows: RefCell::default(),
             menus: RefCell::default(),
             focused: RefCell::default(),

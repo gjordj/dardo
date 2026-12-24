@@ -407,9 +407,15 @@ impl ActingTurn for LiveTurn {
         }
         self.asked.writes(line);
         let ended = self.place.act(self.turn.clone(), self.asked.clone(), vec![line.into()]);
-        Box::pin(async {
+        Box::pin(async move {
             let mut lines = ended.await.map_err(|refusal| refusal.to_string())?;
-            lines.pop().ok_or("the line did not run".into())
+            let ended = lines.pop().ok_or("the line did not run")?;
+            if ended.is_gone() {
+                // No model has to find the words for that.
+                self.place.paid_nothing();
+                return Err(format!("{}{HAS_READ}", ended.how));
+            }
+            Ok(ended)
         })
     }
 }

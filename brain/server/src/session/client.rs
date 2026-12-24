@@ -2,14 +2,16 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
+use std::future::pending;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use dardo_gate::{Keyboard, Question, Reply, stops_nothing};
+use dardo_gate::{Keyboard, Question, Reply, is_still, stops_nothing};
 use dardo_instant::Last;
 use dardo_kernel::SessionClock;
+use dardo_kernel::job::unless;
 use dardo_lines::Element;
 use dardo_live::NOT_UNDERSTOOD;
 use dardo_planner::LineId;
@@ -27,7 +29,8 @@ use super::waiting::Waiting;
 use super::wire::Wire;
 
 const RUNS_WITHIN: Duration = Duration::from_secs(30);
-/// How long the user may think about a line. No answer is a no.
+/// How long the user may think about a line. No answer is a no. Money has no such end:
+/// whoever looks for their card needs longer, and comes back to it.
 const CONFIRMS_WITHIN: Duration = Duration::from_secs(60);
 /// The app counts that, and stands still while they talk. When it says nothing by
 /// then it is gone.
@@ -35,6 +38,8 @@ const ANSWERS_WITHIN: Duration = Duration::from_secs(120);
 pub const LISTS_WITHIN: Duration = Duration::from_secs(2);
 /// Of one element only. A line waits for it.
 pub const TELLS_WITHIN: Duration = Duration::from_millis(300);
+/// How often somebody looks whether what they are to pay with is still there.
+const LOOKS_EVERY: Duration = Duration::from_secs(3);
 
 pub struct Client {
     pub wire: Rc<Wire>,
@@ -205,12 +210,20 @@ impl Client {
     /// `by_itself`: the app says yes for them, unless they say something while it
     /// counts down.
     pub async fn confirm(&self, line: Option<LineId>, summary: String, by_itself: bool) -> Reply {
-        self.asks(line, summary, by_itself, None).await
+        self.asks(line, summary, by_itself, None, pending()).await
     }
 
     /// The same. `pays`: money goes out by it, and this is what they are asked once they
-    /// said yes and not that it pays.
-    pub async fn asks(&self, line: Option<LineId>, summary: String, by_itself: bool, pays: Option<String>) -> Reply {
+    /// said yes and not that it pays. Such a question waits until they answer, or until
+    /// what it is about is `gone`.
+    pub async fn asks(
+        &self,
+        line: Option<LineId>,
+        summary: String,
+        by_itself: bool,
+        pays: Option<String>,
+        gone: impl Future<Output = ()>,
+    ) -> Reply {
         let id = self.next_question("ask");
         let answer = self.confirms.listen(&id);
         self.announced.set(by_itself);
@@ -228,10 +241,12 @@ impl Client {
         let again = pays
             .filter(|_| !by_itself)
             .map(|summary| ConfirmRequest { summary, ..request });
-        // The app counts from the beginning when it asks again.
-        let more = again.as_ref().map_or(Duration::ZERO, |_| CONFIRMS_WITHIN);
+        let has_no_end = again.is_some();
         self.again.replace(again);
-        let reply = answer.within(ANSWERS_WITHIN + more).await;
+        let reply = match has_no_end {
+            true => unless(gone, answer.comes()).await.unwrap_or(Some(Reply::Gone)),
+            false => answer.within(ANSWERS_WITHIN).await,
+        };
         self.again.take();
         self.wire.show(Label::Working);
         reply.unwrap_or(Reply::Nothing)
@@ -279,6 +294,45 @@ impl Client {
             ..AxQuery::default()
         };
         self.list(query, TELLS_WITHIN).await?.pop()
+    }
+
+    /// Ends once `on` is no longer there, of an app that can `ax.kept`: `at` that place, or
+    /// where the keys are. What nobody ever found there does not go away either.
+    pub async fn leaves(&self, on: &Element, at: Option<AxPlace>) {
+        let (mut was_there, mut is_there) = (false, false);
+        loop {
+            let before = is_there;
+            is_there = before && self.is_kept().await || self.keeps(on, at).await;
+            // Twice in a row: a page that draws itself anew has it back in a moment.
+            if was_there && !before && !is_there {
+                return;
+            }
+            was_there |= is_there;
+            sleep(LOOKS_EVERY).await;
+        }
+    }
+
+    /// Whether it is there. The app keeps hold of what it found, wherever that goes.
+    async fn keeps(&self, on: &Element, at: Option<AxPlace>) -> bool {
+        let query = AxQuery {
+            at,
+            focus: at.is_none().then_some(true),
+            keeps: Some(true),
+            ..AxQuery::default()
+        };
+        let found = self.list(query, TELLS_WITHIN).await.and_then(|mut found| found.pop());
+        found.is_some_and(|now| is_still(on, &now))
+    }
+
+    /// Whether that still exists, also behind a window or in another tab. An app that is
+    /// busy says nothing, and has it still as far as anybody knows.
+    async fn is_kept(&self) -> bool {
+        let query = AxQuery {
+            kept: Some(true),
+            ..AxQuery::default()
+        };
+        let kept = self.list(query, TELLS_WITHIN).await;
+        kept.is_none_or(|kept| !kept.is_empty())
     }
 
     /// Whether `open` would bring an app by that name, of an app that can
@@ -356,11 +410,12 @@ mod tests {
     use futures_util::future::join;
     use serde_json::{Value, json};
     use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
-    use tokio::time::Instant;
+    use tokio::time::{Instant, timeout};
 
     use super::*;
     use crate::session::testing::event;
     use dardo_kernel::connection::Message;
+    use dardo_lines::testing::element;
 
     fn client() -> (Client, UnboundedReceiver<Message>) {
         let (out, app) = unbounded_channel();
@@ -502,7 +557,7 @@ mod tests {
         let (client, mut app) = client();
         let pay = |by_itself| {
             let (first, again) = ("Pay $5? Say “yes, pay”", "To pay, say “yes, pay”. Pay $5?");
-            client.asks(Some(7), first.into(), by_itself, Some(again.into()))
+            client.asks(Some(7), first.into(), by_itself, Some(again.into()), pending())
         };
         let (answer, ()) = join(pay(false), async {
             let first = event_of(&mut app, "confirm.request");
@@ -539,11 +594,88 @@ mod tests {
         })
         .await;
         assert_eq!(answer, Reply::No);
-        // Each question has its time, also the second one.
-        for (by_itself, waits) in [(false, ANSWERS_WITHIN + CONFIRMS_WITHIN), (true, ANSWERS_WITHIN)] {
+        // They have all the time that they need, and an app that counts down has its own.
+        let day = Duration::from_secs(86_400);
+        assert!(timeout(day, pay(false)).await.is_err());
+        assert_eq!(client.question(), None, "nobody waits for it any more");
+        let start = Instant::now();
+        assert_eq!(pay(true).await, Reply::Nothing);
+        assert_eq!(start.elapsed(), ANSWERS_WITHIN);
+    }
+
+    /// What the app says each time that it is asked whether it is still there: `at` its
+    /// place, or whether it still has it. `None`: it is busy.
+    #[tokio::test(start_paused = true)]
+    async fn a_payment_is_followed_until_it_is_gone() {
+        const PAY: Option<&str> = Some("Pagar 41,20 €");
+        const DEARER: Option<&str> = Some("Pagar 43,20 € (3:10)");
+        const OTHER: Option<&str> = Some("Cancelar");
+        const NOTHING: Option<&str> = Some("");
+        for (says, asked, goes) in [
+            // It is found once, and then the app has it still, or not any more.
+            (&[PAY, PAY, PAY][..], "at kept kept kept", false),
+            (&[PAY, PAY, NOTHING, NOTHING, NOTHING], "at kept kept at at", true),
+            (&[PAY, NOTHING, OTHER, OTHER], "at kept at at", true),
+            // A page that draws itself anew has another one there, a moment later or at once.
+            (&[PAY, NOTHING, PAY, PAY], "at kept at kept kept", false),
+            (&[PAY, NOTHING, NOTHING, DEARER, PAY], "at kept at at kept kept", false),
+            // An app that is busy does not say that it is gone.
+            (&[PAY, None, None, None, PAY], "at kept kept kept kept kept", false),
+            // Something is in front of it, and nobody has found it yet.
+            (&[OTHER, NOTHING, None, OTHER], "at at at at at", false),
+            (&[OTHER, OTHER, PAY, NOTHING, OTHER, OTHER], "at at at kept at at", true),
+        ] {
+            let (client, mut app) = client();
+            let was_asked = RefCell::<Vec<&str>>::default();
+            let answers = async {
+                let mut says = says.iter();
+                loop {
+                    let query = event(app.recv().await.unwrap()).1;
+                    let is_at = query["at"] == json!({"x": 10, "y": 20, "frame_seq": 5});
+                    assert_eq!((is_at, !is_at), (query["keeps"] == true, query["kept"] == true));
+                    was_asked.borrow_mut().push(if is_at { "at" } else { "kept" });
+                    let Some(says) = says.next() else { break };
+                    let Some(title) = says else { continue };
+                    let button = json!({"role": "AXButton", "title": title, "x": 1, "y": 2, "w": 3, "h": 4});
+                    let elements = if title.is_empty() { vec![] } else { vec![button] };
+                    let result = json!({"query_id": query["query_id"], "elements": elements});
+                    client.listed(serde_json::from_value(result).unwrap());
+                }
+            };
+            let button = element("AXButton", "Pagar 41,20 €");
+            let place = AxPlace {
+                x: 10,
+                y: 20,
+                frame_seq: 5,
+            };
+            let is_gone = unless(answers, client.leaves(&button, Some(place))).await.is_ok();
+            assert_eq!(
+                (was_asked.borrow().join(" "), is_gone),
+                (asked.into(), goes),
+                "{says:?}"
+            );
+        }
+    }
+
+    /// It has gone before they came back.
+    #[tokio::test(start_paused = true)]
+    async fn nobody_has_to_answer_what_is_gone() {
+        let (client, mut app) = client();
+        let hour = Duration::from_secs(3600);
+        for (by_itself, pays, reply) in [
+            (false, true, Reply::Gone),
+            (true, true, Reply::Nothing),
+            (false, false, Reply::Nothing),
+        ] {
+            let pays = pays.then(|| "To pay, say “yes, pay”. Pay $5?".into());
             let start = Instant::now();
-            assert_eq!(pay(by_itself).await, Reply::Nothing);
-            assert_eq!(start.elapsed(), waits);
+            let asks = client.asks(Some(7), "Pay $5?".into(), by_itself, pays, sleep(hour));
+            assert_eq!(asks.await, reply);
+            let waited = if reply == Reply::Gone { hour } else { ANSWERS_WITHIN };
+            assert_eq!(start.elapsed(), waited);
+            assert_eq!(client.question(), None);
+            assert_eq!(event_of(&mut app, ev::CONFIRM_REQUEST)["summary"], "Pay $5?");
+            assert_eq!(event_of(&mut app, ev::LABEL_UPDATED)["label"], "Working");
         }
     }
 

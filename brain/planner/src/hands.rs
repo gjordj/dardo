@@ -80,6 +80,13 @@ pub trait Hands {
     /// What has the keys now, when the client can tell.
     fn keys(&self) -> LocalBoxFuture<'static, Option<Arc<Element>>>;
 
+    /// Whether it can tell what is at these places, or what has the keys when there are
+    /// none: that it says nothing then means that nothing is there. Without this, nobody
+    /// knows.
+    fn can_tell(&self, _places: &[Point]) -> bool {
+        false
+    }
+
     /// Whether the model may write to them: it has seen that this is their chat, or
     /// somebody named them. If not, it may once it has looked. Without this,
     /// nobody says.

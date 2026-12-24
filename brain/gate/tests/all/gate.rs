@@ -1226,6 +1226,7 @@ async fn it_is_told_what_they_said_instead_and_that_nobody_answered() {
         for (says, ends, instead) in [
             (Reply::Else("how much?".into()), "something else)", Some("how much?")),
             (Reply::Nothing, "(nobody answered)", None),
+            (Reply::Gone, "(it is no longer there)", None),
         ] {
             desk.user.says.replace(Some(says));
             let said = desk.run(&["press cmd+q"]).await.remove(0);
@@ -1276,6 +1277,23 @@ async fn money_waits_for_a_yes_unless_they_let_it_pay_what_they_ask_for() {
         desk.user.asked_for.replace(AskedFor::this_line());
         judged(&desk.gate(), "", "click 5 5", Some(&pay)).await;
         assert_eq!(desk.heard()[1..], ["asked: Pay 41,20 €? Say “yes, pay”"], "{asks:?}");
+    }
+}
+
+/// Whoever presses it knows that it is money, and that it went away.
+#[tokio::test]
+async fn a_verdict_says_that_it_pays() {
+    let desk = desk();
+    for (name, pays) in [("Pagar 41,20 €", true), ("Eliminar", false)] {
+        for (says, action, gone) in [(Reply::Yes, Action::Allow, false), (Reply::Gone, Action::Deny, true)] {
+            desk.user.says.replace(Some(says));
+            let verdict = judged(&desk.gate_alone(), "", "click 5 5", Some(&button(name))).await;
+            assert_eq!(
+                (verdict.action, verdict.gone, verdict.pays),
+                (action, gone, pays),
+                "{name}"
+            );
+        }
     }
 }
 

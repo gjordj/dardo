@@ -66,16 +66,23 @@ then an order that does no harm runs as soon as its words are there.
 Money is asked about as `pays`. Out loud a yes alone does not pay: the `summary` says
 what does, and when they say only yes the question comes once more in other words,
 with the same `confirm_id`. A `confirm.reply` with `approved` always pays, so send it
-for a click or a key on a button and for nothing less. Who wants it to pay without a
-question what they asked for says `pays` in `session.create`. Then it comes with
-`by_itself` and `pays`: give them three seconds, also when they want no countdown.
-In the same way `sends` as false asks before every message, and `signs_in` types a
-password that they gave.
+for a click or a key on a button and for nothing less. This question has no end: who
+looks for their card needs more than a minute, so leave `countdown_s` alone and
+answer nothing for them. Who wants it to pay without a question what they asked for
+says `pays` in `session.create`. Then it comes with `by_itself` and `pays`: give them
+three seconds, also when they want no countdown. In the same way `sends` as false asks
+before every message, and `signs_in` types a password that they gave.
 
 An app that can tell what is under a point or what has the keyboard says so in
 `capabilities` (`ax.at`, `ax.focus`). The brain asks it with `ax.query` before a
 click, a Return or a text, and judges the line by what it hears. It types
 nothing where the app says that no text would take it (`takes_text`).
+
+One that can keep hold of an element says `ax.kept`. While a payment waits, the brain
+asks once what is there with `keeps`, and then now and then with `kept` whether that
+very element still exists. It is still there behind another window or in another tab,
+and gone when its page has closed or its app has ended. Then nobody has to answer any
+more.
 
 One that can tell which app a name opens says `ax.app`. The brain asks it when a
 request begins with opening one, and opens it while a model still reads the rest.

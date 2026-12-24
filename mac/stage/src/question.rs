@@ -1,4 +1,5 @@
-//! A question that waits for a while. Nobody answering means no.
+//! A question that waits for a while, and then nobody answering means no. One that has
+//! no end waits until they answer.
 
 use std::time::{Duration, Instant};
 
@@ -20,7 +21,7 @@ pub(crate) struct Question {
 }
 
 impl Question {
-    pub fn new(about: &str, lasts: Duration, now: Instant) -> Question {
+    pub fn new(about: &str, lasts: impl Into<Option<Duration>>, now: Instant) -> Question {
         Question {
             about: about.to_owned(),
             wait: Wait::new(lasts, now),

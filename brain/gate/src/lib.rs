@@ -18,9 +18,11 @@
 //! (`own`).
 //!
 //! Three switches of theirs come before that (`May`). Money waits for a yes that
-//! says so, "sí, paga" and not "vale" (`says_to_pay`). With `pays` they are only told
-//! of what they asked to pay, and money that they never spoke of still waits. Without
-//! `sends` it asks before it sends, also what they asked to send. With `signs_in` it
+//! says so, "sí, paga" and not "vale" (`says_to_pay`). That has no end but their
+//! answer, or what it would press going away (`Reply::Gone`), and whoever presses it
+//! looks first whether it is still that, for that much (`still`). With `pays` they are
+//! only told of what they asked to pay, and money that they never spoke of still waits.
+//! Without `sends` it asks before it sends, also what they asked to send. With `signs_in` it
 //! types a password that they gave it in this request; without, one that they did not
 //! ask it to type waits for a yes.
 //! What they only dictated ("escribe llego tarde") is no question: a line that
@@ -55,6 +57,7 @@ mod risk;
 pub mod rules;
 mod scripts;
 mod spoken;
+mod still;
 #[cfg(test)]
 mod testing;
 mod typed_line;
@@ -70,8 +73,9 @@ pub use effect::Effect;
 pub use fields::{is_password, keeps_return, reader, sends_with_return, takes_text};
 pub use gate::{Ask, Asks, Confirm, Gate, Landing, May, Settings};
 pub use keyboard::Keyboard;
-pub use question::to_pay;
+pub use question::{nothing_paid, to_pay};
 pub use reply::{Question, Reply, is_an_answer, is_yes_or_no, stops_nothing};
+pub use still::{costs_the_same, is_still};
 pub use typed_line::leaves_field_at;
 pub use verdict::{Action, Verdict};
 pub use warm::warm;

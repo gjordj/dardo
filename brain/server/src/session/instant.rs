@@ -5,7 +5,7 @@
 use std::rc::Rc;
 use std::time::Duration;
 
-use dardo_gate::{AskedFor, is_password, sends_with_return, takes_text};
+use dardo_gate::{AskedFor, is_password, nothing_paid, sends_with_return, takes_text};
 use dardo_instant::{self as phrases, Intent, Situation, by_name, did_not_run, pixel_at, recognize};
 use dardo_kernel::{Frame, Platform};
 use dardo_lines::apps::how_many_tabs;
@@ -322,6 +322,7 @@ impl Instant {
             How::Ran | How::StayedBehind | How::WasOpen | How::InNoPicture | How::WouldAsk => None,
             How::Denied(_) => Some(failed(tongue.pick(DENIED))),
             How::Answered(_) => Some(failed(tongue.pick(ANSWERED))),
+            How::Gone => Some(Ordered::Failed(nothing_paid(tongue).into())),
             How::Skipped(why) => Some(failed(why)),
             How::Failed(why) => Some(match NotDone::of(why) {
                 // Somebody can look what lies there, or whether it came up after all.
@@ -1212,6 +1213,7 @@ mod tests {
             ran(vec![How::Ran, How::Failed(why())]),
             ran(vec![How::Denied(why())]),
             ran(vec![How::Answered(why())]),
+            ran(vec![How::Gone]),
             ran(vec![]),
             Err(INTERRUPTED.into()),
         ] {

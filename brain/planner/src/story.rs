@@ -29,6 +29,9 @@ pub enum How {
     Denied(String),
     /// The user was asked about it, and said this instead of a yes or a no.
     Answered(String),
+    /// They were asked to pay, and what it would have pressed went away before they
+    /// answered.
+    Gone,
     /// It went out and failed, or could not go out.
     Failed(String),
 }
@@ -48,6 +51,7 @@ impl fmt::Display for How {
                 "not run: the user was asked about it, and said this instead: {}",
                 quote(words)
             ),
+            How::Gone => f.write_str("not run: it was no longer there, so nothing was paid"),
             How::Failed(why) => write!(f, "error: {why}"),
         }
     }
@@ -70,6 +74,11 @@ impl Ended {
             self.how,
             How::Ran | How::StayedBehind | How::WasOpen | How::InNoPicture | How::WouldAsk
         )
+    }
+
+    /// Nothing was paid, and they do not know it yet.
+    pub fn is_gone(&self) -> bool {
+        self.how == How::Gone
     }
 
     pub fn denied(&self) -> bool {

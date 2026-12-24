@@ -42,7 +42,7 @@ pub struct Landing {
 }
 
 /// The question a line needs answered before it runs.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Ask {
     /// In the language they talk in: "Close this tab?", and without the mark
     /// when it goes `by_itself`. To money that waits it also says what to say.
@@ -57,6 +57,9 @@ pub struct Ask {
     ///
     /// [`says_to_pay`]: crate::says_to_pay
     pub pays: Option<String>,
+    /// What it would press, if anybody knows. Money that waits has no other end than their
+    /// answer and this going away.
+    pub on: Option<Arc<Element>>,
 }
 
 /// How the user hears of a line that may do what they did not ask for. The deny
@@ -270,6 +273,7 @@ impl Gate {
         if asks {
             let question = self.question(cmd, &verdict);
             let by_itself = question.by_itself;
+            verdict.pays = question.pays.is_some();
             let (action, answer) = match (self.user.ask(question).await, by_itself) {
                 (Reply::Yes, false) => (Action::Allow, " (confirmed by user)"),
                 (Reply::No, false) => (Action::Deny, " (not confirmed)"),
@@ -280,6 +284,10 @@ impl Gate {
                     (Action::Deny, " (the user said something else)")
                 }
                 (Reply::Nothing, _) => (Action::Deny, " (nobody answered)"),
+                (Reply::Gone, _) => {
+                    verdict.gone = true;
+                    (Action::Deny, " (it is no longer there)")
+                }
             };
             verdict.let_go = action == Action::Allow;
             verdict.action = action;
@@ -480,6 +488,7 @@ impl Gate {
             held: self.keyboard.held(),
             by_itself,
             pays: costs.then(|| says(PAY_AGAIN)),
+            on: verdict.target.clone(),
         }
     }
 }

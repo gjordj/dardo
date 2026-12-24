@@ -628,6 +628,25 @@ async fn a_question_waits_for_the_user() {
     assert!(matches!(next.await, ClientEvent::MemorySet(_)));
 }
 
+/// Whoever looks for their card needs longer. What goes by itself has its count.
+#[tokio::test(flavor = "local")]
+async fn a_question_about_money_has_no_end() {
+    let mut world = World::new(|_| {});
+    world.seen().await;
+    for (more, seconds) in [
+        (json!({}), Some(60)),
+        (json!({"pays": true}), None),
+        (json!({"pays": true, "by_itself": true}), Some(60)),
+    ] {
+        let mut asked = json!({"confirm_id": "ask_1", "summary": "Pay it", "countdown_s": 60.0});
+        let what = more.as_object().unwrap().clone();
+        asked.as_object_mut().unwrap().extend(what);
+        world.says(ev::CONFIRM_REQUEST, asked);
+        let within = told!(world, Told::Asks { within, .. } => within);
+        assert_eq!(within.map(|within| within.as_secs()), seconds, "{more}");
+    }
+}
+
 #[tokio::test(flavor = "local")]
 async fn what_the_agent_shows_is_there_when_the_app_says_so() {
     let mut world = World::new(|_| {});
@@ -854,6 +873,61 @@ async fn the_brain_learns_what_a_click_would_press() {
     assert_eq!((&*save.query_id, save.elements.len()), ("ax_1", 1));
     assert_eq!(save.elements[0].title.as_deref(), Some("Save"));
     assert_eq!((&*nothing.query_id, nothing.elements.len()), ("ax_2", 0));
+}
+
+/// The brain asks for that while the user looks for their card.
+#[tokio::test(flavor = "local")]
+async fn the_brain_hears_when_a_button_is_gone() {
+    type Happens = fn(&World, &FakeElement);
+    let ends: [(Happens, bool); 4] = [
+        (|_, _| {}, true),
+        // Another app is in front of it.
+        (|world, _| world.desk.open_window(2, CHAT, SCREEN), true),
+        // Its page has closed.
+        (|_, button| button.forget(), false),
+        // Its app has ended.
+        (|world, _| world.desk.quit(EDITOR), false),
+    ];
+    for (n, (happens, is_there)) in ends.into_iter().enumerate() {
+        for has_the_keys in [false, true] {
+            let mut world = World::new(|_| {});
+            let button = world.describe_editor();
+            let mut asks = json!({"query_id": "ax_1", "keeps": true, "at": {"x": 20, "y": 15, "frame_seq": 1}});
+            if has_the_keys {
+                let app = FakeElement::new("AXApplication").of(EDITOR);
+                let app = app.with("AXFocusedUIElement", Attribute::Element(button.clone()));
+                world.desk.describe(EDITOR, app);
+                asks = json!({"query_id": "ax_1", "keeps": true, "focus": true});
+            }
+            world.seen().await;
+            world.says(ev::AX_QUERY, asks);
+            let found = world.found().await.elements;
+            assert_eq!(found[0].title.as_deref(), Some("Save"));
+            happens(&world, &button);
+            world.says(ev::AX_QUERY, json!({"query_id": "ax_2", "kept": true}));
+            let kept = world.found().await;
+            assert_eq!(
+                (&*kept.query_id, kept.elements.len()),
+                ("ax_2", usize::from(is_there)),
+                "{n}, {has_the_keys}"
+            );
+        }
+    }
+}
+
+/// It may be back in a moment, and that is no reason to give up a payment.
+#[tokio::test(flavor = "local")]
+async fn an_app_that_is_busy_does_not_say_that_a_button_is_gone() {
+    let mut world = World::new(|_| {});
+    let button = world.describe_editor();
+    world.seen().await;
+    let at = json!({"x": 20, "y": 15, "frame_seq": 1});
+    world.says(ev::AX_QUERY, json!({"query_id": "ax_1", "keeps": true, "at": at}));
+    assert_eq!(world.found().await.elements.len(), 1);
+    let _ = button.silent_on("AXRole", Unanswered::NoReply);
+    world.says(ev::AX_QUERY, json!({"query_id": "ax_2", "kept": true}));
+    world.says(ev::AX_QUERY, json!({"query_id": "ax_3", "opens": "Nothing"}));
+    assert_eq!(world.found().await.query_id, "ax_3");
 }
 
 #[tokio::test(flavor = "local")]

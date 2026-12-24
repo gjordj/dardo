@@ -53,6 +53,11 @@ impl<T> Answer<'_, T> {
     pub async fn within(mut self, limit: Duration) -> Option<T> {
         timeout(limit, &mut self.reply).await.ok()?.ok()
     }
+
+    /// However long it takes.
+    pub async fn comes(mut self) -> Option<T> {
+        (&mut self.reply).await.ok()
+    }
 }
 
 impl<T> Drop for Answer<'_, T> {
@@ -92,6 +97,19 @@ mod tests {
         assert_eq!(waiting.listen("a").within(LIMIT).await, None);
         assert_eq!(start.elapsed(), LIMIT);
         drop(waiting.listen("b"));
+        assert!(waiting.0.borrow().is_empty());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn but_for_an_answer_that_has_all_the_time() {
+        let waiting = Waiting::default();
+        let day = Duration::from_secs(86_400);
+        let answers = async {
+            sleep(day).await;
+            waiting.answer("a", 1);
+        };
+        assert_eq!(join(waiting.listen("a").comes(), answers).await.0, Some(1));
+        assert!(timeout(day, waiting.listen("b").comes()).await.is_err());
         assert!(waiting.0.borrow().is_empty());
     }
 }

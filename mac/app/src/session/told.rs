@@ -30,12 +30,12 @@ pub enum Told {
     Blocked(String),
     /// May the agent do this? The session waits for its answer, and the brain
     /// for so long. `by_itself`: it does, unless the user says no. `pays`: money goes
-    /// out by it.
+    /// out by it. Without `by_itself` that waits until they answer, `within` no time.
     Asks {
         about: String,
         by_itself: bool,
         pays: bool,
-        within: Duration,
+        within: Option<Duration>,
     },
     /// They gave the answer aloud, and the brain has heard it.
     Answered,
