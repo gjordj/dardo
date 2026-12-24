@@ -6,9 +6,9 @@ use std::sync::LazyLock;
 use std::time::Duration;
 
 use dardo_kernel::Frame;
-use dardo_lines::links::is_link;
+use dardo_lines::links::{is_link, link_error};
 use dardo_lines::paths::is_path;
-use dardo_lines::{Grammar, Point, Verb, verb_of};
+use dardo_lines::{Grammar, Point, Verb, quote, verb_of};
 use regex::{Captures, Regex};
 
 use crate::finder::{Finder, Found};
@@ -131,11 +131,22 @@ impl Targets {
             .as_str();
         let shown = self.shown.borrow().clone();
         let found = self.finder.find(words, PATIENCE, enough, shown.as_ref()).await;
-        let found = found.ok_or_else(|| format!("could not find {words:?} on screen"))?;
+        let found = found.ok_or_else(|| not_found(words))?;
         let at = found.at;
         self.remember(found);
         Ok(at)
     }
+}
+
+/// Accessibility gives a terminal as one element, and nobody reads what stands in
+/// it. So a path there is not found, and to open it nobody has to.
+fn not_found(words: &str) -> String {
+    let opens = is_path(words) || is_link(words) && link_error(words).is_none();
+    let way = match opens {
+        true => format!(". To open it, write open {}", quote(words)),
+        false => String::new(),
+    };
+    format!("could not find {words:?} on screen{way}")
 }
 
 /// The targets that a line has in place of pixels.
@@ -333,6 +344,15 @@ mod tests {
             ("click @t9", "unknown ref t9"),
             ("click @t0", "unknown ref t0"),
             ("drag @\"Go\" @\"Trash\"", "could not find \"Trash\" on screen"),
+            (
+                "click @\"~/notes/plan.pdf\"",
+                "could not find \"~/notes/plan.pdf\" on screen. To open it, write open \"~/notes/plan.pdf\"",
+            ),
+            (
+                "double @'https://example.org/a'",
+                "could not find \"https://example.org/a\" on screen. To open it, write open \"https://example.org/a\"",
+            ),
+            ("click @\"Note: a\"", "could not find \"Note: a\" on screen"),
         ] {
             assert_eq!(targets.put_in(line).await, Err(why.into()), "{line}");
         }
