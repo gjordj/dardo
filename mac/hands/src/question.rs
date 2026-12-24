@@ -15,7 +15,7 @@ use crate::bundle;
 
 /// The most elements of a question to look at. An alert has ten of them, and one
 /// that shows what is in a folder has thousands.
-const MOST: usize = 150;
+pub(crate) const MOST: usize = 150;
 
 const APPKIT: &str = "/System/Library/Frameworks/AppKit.framework";
 
@@ -134,7 +134,7 @@ pub(crate) fn button_of(question: &Handle) -> Option<Handle> {
 }
 
 /// Itself and all that is in it, what is further in later.
-fn inside(question: &Handle) -> impl Iterator<Item = (Handle, Facts)> {
+pub(crate) fn inside(question: &Handle) -> impl Iterator<Item = (Handle, Facts)> {
     let mut left = VecDeque::from([question.clone()]);
     from_fn(move || {
         loop {

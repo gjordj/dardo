@@ -21,8 +21,8 @@ fn cancel() -> Arc<FakeElement> {
 }
 
 /// It is in front of a window of Notes, and a sheet hangs on that. `front`: what
-/// has the keys.
-fn shows(world: &World, panel: &Arc<FakeElement>, front: &Arc<FakeElement>) {
+/// has the keys. The answer is the app.
+fn shows(world: &World, panel: &Arc<FakeElement>, front: &Arc<FakeElement>) -> Arc<FakeElement> {
     let below = window("Notes", &[]).placed(Rect::new(100.0, 100.0, 400.0, 300.0));
     let app = FakeElement::new("AXApplication").of(NOTES);
     let role = (panel.clone() as Handle).text("AXRole");
@@ -30,10 +30,9 @@ fn shows(world: &World, panel: &Arc<FakeElement>, front: &Arc<FakeElement>) {
         Some("AXSheet") => app.around(&[below.around(slice::from_ref(panel))]),
         _ => app.around(&[below, panel.clone()]),
     };
-    let front: Handle = front.clone();
-    world
-        .desk
-        .describe(NOTES, app.with("AXFocusedWindow", Attribute::Element(front)));
+    let app = app.with("AXFocusedWindow", Attribute::Element(front.clone()));
+    world.desk.describe(NOTES, app.clone());
+    app
 }
 
 fn has_keys(world: &World, panel: &Arc<FakeElement>) {
@@ -81,6 +80,36 @@ fn an_escape_presses_the_button_that_says_no_until_it_has_gone() {
         Err("not_closed"),
         "it is there still"
     );
+}
+
+/// The field with the name says that it did, and nothing happens.
+#[test]
+fn a_return_presses_the_button_that_goes_on() {
+    let saves = |enabled| {
+        let named = Attribute::Text("OKButton".into());
+        let save = button("Save").with("AXIdentifier", named);
+        save.with("AXEnabled", Attribute::Flag(enabled))
+    };
+    let (mut world, save) = (world(), saves(true));
+    let name = FakeElement::new("AXTextField").of(NOTES).doing(&["AXConfirm"]);
+    let has_the_caret = |world: &World, panel: &Arc<FakeElement>| {
+        let caret: Handle = name.clone();
+        let _ = shows(world, panel, panel).with("AXFocusedUIElement", Attribute::Element(caret));
+    };
+    has_the_caret(
+        &world,
+        &panel("AXWindow", "save-panel", &[name.clone(), cancel(), save.clone()]),
+    );
+    has_keys_then(&world, &save, window("Notes", &[]));
+    let enter = || Action::Press(vec!["return"]);
+    world.act(enter(), &only_notes(Mode::Background)).unwrap();
+    assert_eq!(save.done(), ["AXPress"]);
+
+    let save = saves(false);
+    has_the_caret(&world, &panel("AXWindow", "open-panel", &[name.clone(), save.clone()]));
+    let came = world.act(enter(), &only_notes(Mode::Background));
+    assert_eq!(came, Err("not_in_background"), "nothing is chosen yet");
+    assert!(save.done().is_empty() && name.done().is_empty() && world.sent.sent().is_empty());
 }
 
 /// Whether to write over a file.

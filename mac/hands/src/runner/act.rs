@@ -7,6 +7,7 @@ use freefall_lines::keys::{is_media, is_modifier, is_screenshot};
 use freefall_protocol::Mode;
 use freefall_system::{Facts, Handle, Process};
 
+use super::files::is_in_one;
 use super::send::only_keys;
 use super::{Runner, no_app};
 use crate::brake::Ticket;
@@ -185,8 +186,9 @@ impl Runner {
                     ["escape"] => "AXCancel",
                     _ => return Ok(false),
                 };
-                app.focused()
-                    .is_some_and(|element| element.can(means) && ticket.holds() && element.perform(means))
+                app.focused().is_some_and(|element| {
+                    element.can(means) && !is_in_one(&element) && ticket.holds() && element.perform(means)
+                })
             }
             _ => false,
         })

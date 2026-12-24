@@ -235,21 +235,22 @@ mod ours {
     /// in it. So a key that did get there would be the first thing the program says.
     fn try_files(main: MainThreadMarker) {
         const DEAF: &str = "not_in_background: a window to pick a file in gets no keys and no clicks there; only its buttons can be pressed";
-        for (scene, front, is_click) in [
-            ("open on a window", "AXSheet", true),
-            ("open on a window", "AXSheet", false),
-            ("open", "AXStandardWindow", true),
-            ("save", "AXStandardWindow", false),
+        for (scene, front, key, says) in [
+            ("open on a window", "AXSheet", None, "answered 0"),
+            ("open on a window", "AXSheet", Some("escape"), "answered 0"),
+            ("open", "AXStandardWindow", None, "answered 0"),
+            ("save", "AXStandardWindow", Some("escape"), "answered 0"),
+            ("save", "AXStandardWindow", Some("return"), "answered 1"),
         ] {
             let mut shown = Shown::new(scene, main);
             assert_eq!(shown.kind().as_deref(), Some(front), "{scene}");
-            assert_eq!(shown.run(press("return")), DEAF);
-            let order = match is_click {
-                true => click(called("Cancel", &shown.window()).unwrap().area.unwrap().center()),
-                false => press("escape"),
-            };
+            assert_eq!(shown.run(press("tab")), DEAF);
+            let order = key.map(press).unwrap_or_else(|| {
+                let cancel = called("Cancel", &shown.window()).unwrap();
+                click(cancel.area.unwrap().center())
+            });
             assert_eq!(shown.run(order), "", "{scene}");
-            assert_eq!(shown.says().as_deref(), Some("answered 0"), "{scene}");
+            assert_eq!(shown.says().as_deref(), Some(says), "{scene}");
         }
     }
 

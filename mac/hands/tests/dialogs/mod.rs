@@ -23,6 +23,9 @@ const NOWHERE: NSPoint = NSPoint::new(-30_000.0, -30_000.0);
 const SIZE: NSSize = NSSize::new(600.0, 300.0);
 /// On the screen, for what is clicked.
 const SOMEWHERE: NSPoint = NSPoint::new(200.0, 300.0);
+/// Nobody sees it, and the Mac draws it all the same. In what it does not draw there
+/// is no button to save.
+const FAINT: f64 = 0.02;
 /// Until all that moves stands still.
 const SETTLES: Duration = Duration::from_millis(1200);
 
@@ -184,6 +187,7 @@ fn pick(scene: &str, window: &NSWindow) -> Retained<NSWindow> {
             _ => msg_send![&panel, beginWithCompletionHandler: &*answered],
         };
         hide_there(&panel);
+        panel.setAlphaValue(FAINT);
         panel
     }
 }
