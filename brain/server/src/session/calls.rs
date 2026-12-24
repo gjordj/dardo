@@ -21,6 +21,8 @@ use super::workplace::{By, Workplace, needs_an_app};
 
 /// The model behind a judgment sees this many of the last frames.
 const JUDGED_FRAMES: usize = 1;
+/// Who asks, until it says its name.
+const SOMEBODY: &str = "Another program";
 const NO_JUDGE: &str = "nobody can answer questions about the screen: set a decider that asks a model in your config";
 
 #[derive(Debug, Deserialize)]
@@ -119,7 +121,7 @@ impl Session {
                 };
                 let wanted = Wanted {
                     how,
-                    asked: Some(AskedFor::by_a_program()),
+                    asked: Some(AskedFor::by_a_program(SOMEBODY).in_the_tongue_of(&text)),
                     ..Wanted::new(text, Origin::Model)
                 };
                 let started = self.planning.start(wanted);
@@ -132,7 +134,7 @@ impl Session {
                     place.next_by(By::Program);
                 }
                 let cause = Cause {
-                    asked: AskedFor::by_a_program(),
+                    asked: AskedFor::by_a_program(SOMEBODY),
                     ..Cause::default()
                 };
                 let ended = place.act(Rc::new(turn), Asked::once(cause), lines).await;

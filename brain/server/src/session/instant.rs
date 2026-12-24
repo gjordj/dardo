@@ -5,7 +5,7 @@
 use std::rc::Rc;
 use std::time::Duration;
 
-use freefall_gate::{is_password, sends_with_return, takes_text};
+use freefall_gate::{AskedFor, is_password, sends_with_return, takes_text};
 use freefall_instant::{self as phrases, Intent, Situation, did_not_run, pixel_at, recognize};
 use freefall_lines::called::fit;
 use freefall_lines::{Element, Tab, quote};
@@ -100,14 +100,18 @@ impl Instant {
         self.intent.needs_an_app()
     }
 
-    /// What its lines are for. `by_user`: the words are theirs.
-    pub fn cause(&self, by_user: bool) -> Cause {
-        let cause = match &self.intent {
-            _ if !by_user => Cause::default(),
-            Intent::Type(dictation) if dictation.is_sent => Cause::this_message(),
-            Intent::Send { .. } => Cause::this_message(),
-            Intent::Type(_) => Cause::this_text(),
-            _ => Cause::this_line(),
+    /// What its lines are for. `by_another`: who wants them, when the words are not
+    /// the user's.
+    pub fn cause(&self, by_another: Option<AskedFor>) -> Cause {
+        let cause = match (by_another, &self.intent) {
+            (Some(asked), _) => Cause {
+                asked,
+                ..Cause::default()
+            },
+            (None, Intent::Type(dictation)) if dictation.is_sent => Cause::this_message(),
+            (None, Intent::Send { .. }) => Cause::this_message(),
+            (None, Intent::Type(_)) => Cause::this_text(),
+            (None, _) => Cause::this_line(),
         };
         Cause {
             blind: !self.intent.needs_the_screen(),
@@ -119,7 +123,7 @@ impl Instant {
     pub async fn run(&self, place: &Rc<Workplace>, turn: Turn) -> Ordered {
         let came = match self.lines(place).await {
             Ok(Some(lines)) => {
-                let ended = place.act(Rc::new(turn), Asked::once(self.cause(true)), lines).await;
+                let ended = place.act(Rc::new(turn), Asked::once(self.cause(None)), lines).await;
                 self.came(place, ended.map_err(|refusal| refusal.to_string())).await
             }
             Ok(None) => Ordered::Unknown {

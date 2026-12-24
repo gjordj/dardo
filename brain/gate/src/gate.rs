@@ -61,7 +61,8 @@ pub enum Asks {
     /// They are told, and it runs a few seconds later unless they say no. Money
     /// that they never spoke of still waits for a yes.
     Announces,
-    /// It runs. Only quit and close shortcuts ask, and what changes Freefall.
+    /// It runs. Only quit and close shortcuts ask, what changes Freefall, and
+    /// whatever another program wants.
     Never,
 }
 
@@ -268,9 +269,10 @@ impl Gate {
         self.keyboard.keep_draft();
     }
 
-    /// The user wants to hear of what could go wrong.
+    /// The user hears of what could go wrong: they want to, or it is another
+    /// program that wants it.
     pub fn asks(&self) -> bool {
-        self.settings.asks != Asks::Never
+        self.settings.asks != Asks::Never || self.user.asked_for().program().is_some()
     }
 
     /// The keys and buttons held by the lines that ran.
@@ -329,9 +331,11 @@ impl Gate {
                 return (verdict.let_through(" (asked for)"), true);
             }
         }
+        // What they chose is about their own words.
+        let is_theirs = asked.program().is_none();
         match self.settings.asks {
-            Asks::First | Asks::Announces => (verdict, false),
-            Asks::Never => (self.rules.without_confirmations(cmd, verdict, &held), false),
+            Asks::Never if is_theirs => (self.rules.without_confirmations(cmd, verdict, &held), false),
+            _ => (verdict, false),
         }
     }
 
@@ -404,8 +408,12 @@ impl Gate {
             tongue,
         };
         let words = line.in_words();
+        let summary = if by_itself { words } else { tongue.ask(&words) };
         Ask {
-            summary: if by_itself { words } else { tongue.ask(&words) },
+            summary: match asked.program() {
+                Some(name) => format!("{name}: {summary}"),
+                None => summary,
+            },
             reason: verdict.reason.clone(),
             held: self.keyboard.held(),
             by_itself,

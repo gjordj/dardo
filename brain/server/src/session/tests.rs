@@ -598,18 +598,32 @@ async fn what_an_order_stopped_goes_on_after_it() {
     }
 }
 
+/// By whatever way it is done: its words say it, a model that is kept running
+/// writes it, or one does it turn by turn. No countdown lets it go.
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn what_another_program_wants_waits_for_a_yes() {
-    for (op, asks) in [
-        (json!({"op": "act", "lines": ["press cmd+w"]}), "Close the window?"),
-        (json!({"op": "run_task", "text": "tidy up"}), "Quit this app?"),
+    let task = |text: &str| json!({"op": "run_task", "text": text});
+    for (mode, op, asks) in [
+        (
+            "background",
+            json!({"op": "act", "lines": ["press cmd+w"]}),
+            "Close this tab?",
+        ),
+        ("background", task("close the tab"), "Close this tab?"),
+        ("drive", task("cierra la pestaña"), "¿Cierro esta pestaña?"),
+        ("background", task("tidy up"), "Quit Safari?"),
+        ("drive", task("ordena esto un poco"), "¿Cierro Safari?"),
     ] {
-        let (world, _) = announcing("background", ["press cmd+q\n"]);
+        let (world, _) = announcing(mode, ["press cmd+q\n"]);
+        let browser = json!({"held": [], "pointer": {"x": 0, "y": 0}, "frontmost_app": "Safari"});
+        world.say("client.state", browser).await;
         // One waits for its lines, and the other does not.
         let _ = timeout(Duration::from_secs(1), world.call(op)).await;
         sleep(Duration::from_secs(1)).await;
         let asked = world.app.heard("confirm.request").pop().unwrap();
-        assert_eq!((&asked["summary"], asked.get("by_itself")), (&json!(asks), None));
+        let asks = json!(format!("Another program: {asks}"));
+        assert_eq!((&asked["summary"], asked.get("by_itself")), (&asks, None), "{mode}");
+        assert!(world.app.lines().is_empty());
     }
 }
 
