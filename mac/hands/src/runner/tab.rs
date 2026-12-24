@@ -3,7 +3,7 @@
 
 use std::time::Instant;
 
-use dardo_lines::apps::is_terminal;
+use dardo_lines::apps::{has_tabs, is_terminal};
 use dardo_lines::called::{Fit, fit, plain};
 use dardo_lines::{Nth, Tab as Wanted, quote};
 use dardo_protocol::{Mode, NotDone};
@@ -150,7 +150,7 @@ fn at_place(nth: Nth, terminal: Option<&Open>) -> Result<(&App, Goal<'_>), Refus
     if tab.is_none() && (place > 0 || !front.tabs.is_empty()) {
         return Err(none(match front.tabs.len() {
             0 => format!("{} does not tell its tabs; press cmd+{nth} there may do it", app.name),
-            all => format!("{} has {all} tabs", app.name),
+            all => has_tabs(&app.name, all),
         }));
     }
     let goal = Goal {

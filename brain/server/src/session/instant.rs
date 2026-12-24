@@ -6,8 +6,9 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use dardo_gate::{AskedFor, is_password, sends_with_return, takes_text};
-use dardo_instant::{self as phrases, Intent, Situation, did_not_run, how_many_tabs, pixel_at, recognize};
+use dardo_instant::{self as phrases, Intent, Situation, did_not_run, pixel_at, recognize};
 use dardo_kernel::Platform;
+use dardo_lines::apps::how_many_tabs;
 use dardo_lines::called::fit;
 use dardo_lines::{Element, Tab, quote};
 use dardo_live::Ordered;

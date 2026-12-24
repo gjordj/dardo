@@ -2,6 +2,7 @@
 
 use std::borrow::Cow;
 
+use dardo_lines::apps::how_many_tabs;
 use dardo_protocol::NotDone;
 use dardo_text::text::prefix;
 use dardo_text::tongue::Tongue;
@@ -35,12 +36,6 @@ pub fn in_words(why: &str, tongue: Tongue) -> Cow<'_, str> {
         return about.into();
     }
     tongue.pick(said(code)).into()
-}
-
-/// Of a terminal that has no tab with the number that they said.
-pub fn how_many_tabs(why: &str) -> Option<usize> {
-    let has = why.strip_prefix(NotDone::NoTab.as_str())?.strip_suffix(" tabs")?;
-    has.rsplit(' ').next()?.parse().ok()
 }
 
 fn said(code: NotDone) -> [&'static str; 2] {
