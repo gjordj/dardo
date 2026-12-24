@@ -131,7 +131,8 @@ impl Plan {
     pub fn list(&self, now: Instant) -> Option<List<'_>> {
         let seen: Vec<(usize, &ToDo)> = self.seen().collect();
         // Of a long one those around the one that it is at.
-        let at = seen.iter().take_while(|(n, _)| *n < self.done).count();
+        let (at, _) = self.place();
+        let at = seen.iter().take_while(|(n, _)| *n < at).count();
         let (places, more) = fold(seen.len(), MOST, |place| place.abs_diff(at));
         let steps = places.into_iter().map(|place| {
             let (n, step) = seen[place];
@@ -160,14 +161,22 @@ impl Plan {
     /// The step that it is at, while they do not see all of them.
     pub fn small(&self, words: &Texts, now: Instant) -> Option<Small<'_>> {
         let is_seen = self.life(now).is_some();
-        let step = self.steps.get(self.done).filter(|_| !is_seen && self.is_at_work())?;
+        let (at, all) = self.place();
+        let step = self.steps.get(at).filter(|_| !is_seen && self.is_at_work())?;
         Some(Small {
             says: &step.says,
-            part: Part::Now,
-            count: Some((words.step)(self.done + 1, self.steps.len())),
+            part: step.part(at, self.done),
+            count: Some((words.step)(at + 1, all)),
             is_going_on: self.is_going_on(),
             opens: Touch::OpenPlan,
         })
+    }
+
+    /// At which step it is, from 0, and how many there are. Whoever counts them asks
+    /// here and counts no lines: a card shows only some of a long one. With all of
+    /// them done it is after the last.
+    fn place(&self) -> (usize, usize) {
+        (self.done, self.steps.len())
     }
 
     /// Whether the pointer is on it now.
@@ -524,7 +533,8 @@ mod tests {
         world.done(6, 2.0);
         world.plan.close();
         let small = world.plan.small(&dardo_language::texts(None).list, world.at(3.0));
-        assert_eq!(small.unwrap().count.as_deref(), Some("7 of 17"));
+        let small = small.map(|small| (small.says, small.part, small.count.unwrap()));
+        assert_eq!(small, Some(("Step 7", Part::Now, "7 of 17".into())), "and not of 12");
         // As many as the brain sends at most, as before.
         let world = World::of(&all[..9]);
         assert_eq!((world.list().steps.len(), world.list().more), (9, 0));
