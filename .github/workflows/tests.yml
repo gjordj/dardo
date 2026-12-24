@@ -30,8 +30,46 @@ defaults:
     shell: bash
 
 jobs:
+  # What goes to main was mostly tried before, on a branch try/, and nobody has to
+  # wait for a second Mac to learn the same again. It goes by the files: the
+  # commit is another one there. By hand all of it runs in any case.
+  before:
+    name: Green before
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      run: ${{ steps.look.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: A green run of the same files
+        id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTIONS: repos/${{ github.repository }}/actions
+          FILES: ${{ github.event.head_commit.tree_id }}
+        run: |
+          # Every branch can read the caches of main, and of no other. So main runs
+          # when it has none of these crates yet. That of the Mac is the last one.
+          export OTHERS=$(.github/others.sh)
+          kept=$(gh api "$ACTIONS/caches?ref=refs/heads/main&per_page=100" --jq \
+            '[.actions_caches[].key | select(endswith("-mac") and contains(env.OTHERS))] | length')
+          [ "$kept" -gt 0 ] || { echo "main has no cache of these crates yet"; exit 0; }
+          # Not one of a pull request: that tries other files than its commit has.
+          run=$(gh api "$ACTIONS/workflows/tests.yml/runs?event=push&status=success&per_page=100" --jq \
+            '[.workflow_runs[] | select(.head_commit.tree_id == env.FILES)][0].html_url // empty')
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "${run:-None yet}" | tee -a "$GITHUB_STEP_SUMMARY"
+
   lints:
     name: Lints
+    needs: before
+    if: ${{ !cancelled() && !needs.before.outputs.run }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -66,6 +104,8 @@ jobs:
   # There are many of these machines, and few Macs.
   first:
     name: ${{ matrix.system }}, ${{ matrix.part }}
+    needs: before
+    if: ${{ !cancelled() && !needs.before.outputs.run }}
     runs-on: ${{ matrix.system == 'Windows' && 'windows-2025' || 'ubuntu-24.04' }}
     timeout-minutes: 45
     strategy:
@@ -146,6 +186,7 @@ jobs:
   mac:
     name: Mac
     needs: [lints, first]
+    if: ${{ !cancelled() && needs.lints.result == 'success' && needs.first.result == 'success' }}
     # Not one with an Intel chip: the engine for speech models is not made for it.
     runs-on: macos-26
     timeout-minutes: 60
@@ -190,17 +231,20 @@ jobs:
         with:
           key: ${{ steps.rust.outputs.key }}
 
-  # The one to look at: green only when each of the others is.
+  # The one to look at: green only when each of the others is, or was before with
+  # the same files.
   all:
     name: all
     if: always()
-    needs: [lints, first, mac]
+    needs: [before, lints, first, mac]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Each of them is green
         env:
+          BEFORE: ${{ needs.before.outputs.run }}
           NEEDS: ${{ toJSON(needs) }}
         run: |
+          [ -z "$BEFORE" ] || { echo "The same files were green before: $BEFORE"; exit 0; }
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
-          jq -e 'all(.[]; .result == "success")' <<< "$NEEDS" > /dev/null
+          jq -e 'del(.before) | all(.[]; .result == "success")' <<< "$NEEDS" > /dev/null
