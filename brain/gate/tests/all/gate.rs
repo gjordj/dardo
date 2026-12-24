@@ -1052,6 +1052,9 @@ async fn a_text_in_a_field_that_nobody_knows_stays_there() {
         (Some("Telegram"), "saluda", "runs"),
         (Some("Warp"), "escribe hola", "runs"),
         (Some("iTerm2"), "escribe hola", "runs"),
+        (Some("Hyper"), "escribe hola", "runs"),
+        // No terminal, only the beginning of one.
+        (Some("Ghost"), "escribe hola", "stays"),
     ] {
         let mut desk = quiet_desk();
         Rc::get_mut(&mut desk.user).unwrap().app = app;

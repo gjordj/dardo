@@ -8,13 +8,14 @@ use std::time::Duration;
 
 use dardo_kernel::config::RiskCheck;
 use dardo_kernel::{Decider, Frame, Platform};
+use dardo_lines::apps::is_terminal_by_name;
 use dardo_lines::{Command, Element, Hold};
 use futures_util::future::LocalBoxFuture;
 
 use crate::asked_for::AskedFor;
 use crate::draft::may_send;
 use crate::effect::{Effect, Effects};
-use crate::fields::{is_terminal, is_terminal_app};
+use crate::fields::is_terminal;
 use crate::harmless::is_harmless;
 use crate::keyboard::Keyboard;
 use crate::keys::{Held, MODIFIER_KEYS, reported_name};
@@ -361,7 +362,7 @@ impl Gate {
 
     /// Whether a Return there runs what is written. `None`: nobody knows.
     fn is_command(&self, on: Option<&Element>) -> Option<bool> {
-        let in_front = || self.user.app().map(|app| is_terminal_app(&app));
+        let in_front = || self.user.app().map(|app| is_terminal_by_name(&app));
         on.map(is_terminal).or_else(in_front)
     }
 
