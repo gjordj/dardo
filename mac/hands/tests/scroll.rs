@@ -140,8 +140,10 @@ mod scroll {
             self.desk.elements(self.browser.0.id() as i32)
         }
 
+        /// The one with the page. Chrome can show others, to say what is new in it.
         fn window(&self) -> Option<Handle> {
-            self.app().windows().into_iter().next()
+            let has_it = |window: &Handle| window.text("AXTitle").is_some_and(|title| title.starts_with("at "));
+            self.app().windows().into_iter().find(has_it)
         }
 
         /// How far down it is, and how much of it can be seen.
@@ -152,11 +154,11 @@ mod scroll {
         }
 
         fn at(&self) -> i32 {
-            self.says().unwrap().0
+            self.wait_for("how far down it is", Page::says).0
         }
 
         fn shown(&self) -> i32 {
-            self.says().unwrap().1
+            self.wait_for("how much can be seen", Page::says).1
         }
 
         fn wait_for<T>(&self, what: &str, there: impl Fn(&Page) -> Option<T>) -> T {
