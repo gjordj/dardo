@@ -75,37 +75,32 @@ pub fn is_page(link: &str) -> bool {
     Address::of(link).is_some()
 }
 
+/// Both, when they are of one site.
+fn of_one_site(link: &str, address: &str) -> Option<(Address, Address)> {
+    let (link, address) = (Address::of(link)?, Address::of(address)?);
+    (link.host == address.host).then_some((link, address))
+}
+
 /// Whether the page at that address is the one of the link. What the link says has to be in the address, which may say
 /// more.
 pub fn is_same_page(link: &str, address: &str) -> bool {
-    let (Some(link), Some(address)) = (Address::of(link), Address::of(address)) else {
-        return false;
-    };
-    link.host == address.host
-        && is_same_path(&link.path, &address.path)
-        && link.asks().all(|asked| address.asks.contains(asked))
-        && link
-            .inside
-            .as_ref()
-            .is_none_or(|inside| address.inside.as_ref() == Some(inside))
+    of_one_site(link, address).is_some_and(|(link, address)| {
+        let inside = link.inside.as_ref();
+        is_same_path(&link.path, &address.path)
+            && link.asks().all(|asked| address.asks.contains(asked))
+            && inside.is_none_or(|inside| address.inside.as_ref() == Some(inside))
+    })
 }
 
 /// Whether that is where the link led when it opened. A link to a site leads to a page of it that has a longer address.
 pub fn leads_to(link: &str, address: &str) -> bool {
-    is_same_page(link, address)
-        || Address::of(link).filter(Address::is_front_door).is_some_and(|link| {
-            let address = Address::of(address);
-            address.is_some_and(|address| address.host == link.host)
-        })
+    is_same_page(link, address) || of_one_site(link, address).is_some_and(|(link, _)| link.is_front_door())
 }
 
 /// Whether the page of the link can take the place of the one at that address: they are of one site, and neither is a
 /// document that the other is not. Of two documents the user may want both.
 pub fn can_replace(link: &str, address: &str) -> bool {
-    let (Some(link), Some(address)) = (Address::of(link), Address::of(address)) else {
-        return false;
-    };
-    link.host == address.host && link.ids() == address.ids()
+    of_one_site(link, address).is_some_and(|(link, address)| link.ids() == address.ids())
 }
 
 /// Whether a browser writes the address so in its field. Chrome leaves out the scheme and the "www.", and has letters in
