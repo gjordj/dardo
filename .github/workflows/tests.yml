@@ -171,8 +171,8 @@ jobs:
 
   # Only for what holds everywhere else. One with an Intel chip is there within a
   # minute or two. One of Apple can take half an hour, so it gets only what does
-  # not build for Intel: the engine for speech models, and what has it inside.
-  # The first has macOS 26, the second macOS 27.
+  # not build for Intel: the engine for speech models, and what has it inside, and
+  # comes only once the first is green. That has macOS 26, and this one macOS 27.
   mac:
     name: Mac, ${{ matrix.part }}
     needs: [lints, first]
@@ -180,7 +180,8 @@ jobs:
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 60
     strategy:
-      fail-fast: false
+      fail-fast: true
+      max-parallel: 1
       matrix:
         include:
           - part: app
