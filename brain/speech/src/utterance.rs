@@ -2,6 +2,7 @@
 
 use std::cmp::Reverse;
 use std::collections::HashSet;
+use std::iter::once;
 use std::sync::LazyLock;
 
 use dardo_text::answers::{ANSWERS, Answers};
@@ -113,7 +114,8 @@ fn elsewhere(cell: fn(&Answers) -> &str) -> impl Iterator<Item = String> {
             } else {
                 way.replace('-', " ")
             };
-            [way, also]
+            let also = (also != way).then_some(also);
+            once(way).chain(also)
         })
     })
 }
