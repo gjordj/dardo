@@ -302,6 +302,21 @@ impl Tools {
         self.desk.learn(word, on)
     }
 
+    /// The user wants this kept for good, in place of what has these words.
+    pub fn remember(&self, what: &str, instead: Option<&str>) -> Result<String, String> {
+        self.desk.remember(what, instead)
+    }
+
+    /// Or no longer: what has these words, or all of it.
+    pub async fn forget(&self, what: Option<&str>) -> Result<String, String> {
+        self.desk.forget(what).await
+    }
+
+    /// All of that, for the model.
+    pub fn remembered(&self) -> Option<String> {
+        self.desk.remembered()
+    }
+
     /// The user wants to say `says` for `means` from now on, or for nothing any
     /// more.
     pub fn shortcut(&self, says: &str, means: Option<&str>) -> Result<(), String> {
