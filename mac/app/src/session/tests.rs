@@ -907,6 +907,55 @@ async fn only_the_user_hears_the_name_of_another_app() {
     assert_eq!(told!(world, Told::Blocked(note) => note), "Blocked by Chat");
 }
 
+/// Nobody sees them, so it asks before it chooses one.
+#[tokio::test(flavor = "local")]
+async fn the_brain_learns_which_commands_are_in_the_closed_menus() {
+    let mut world = World::new(|_| {});
+    let item = |title: &str| {
+        let item = FakeElement::new("AXMenuItem").of(EDITOR).titled(title);
+        item.doing(&["AXPress"])
+    };
+    let menu = |title: &str, items: &[Arc<FakeElement>]| {
+        let menu = FakeElement::new("AXMenu").of(EDITOR).around(items);
+        item(title).around(&[menu])
+    };
+    let save = item("Save").with("AXMenuItemCmdChar", Attribute::Text("S".into()));
+    let menus = [
+        menu("Apple", &[]),
+        menu("Editor", &[]),
+        menu("File", std::slice::from_ref(&save)),
+    ];
+    let bar = FakeElement::new("AXMenuBar").of(EDITOR).around(&menus);
+    let app = FakeElement::new("AXApplication").of(EDITOR);
+    world
+        .desk
+        .describe(EDITOR, app.with("AXMenuBar", Attribute::Element(bar)));
+    world.seen().await;
+    for asks in [
+        json!({"query_id": "ax_1", "menus": true}),
+        json!({"query_id": "ax_1", "chooses": "File > Save"}),
+    ] {
+        world.says(ev::AX_QUERY, asks);
+        let found = world.found().await;
+        let [command] = &found.elements[..] else {
+            panic!("there is one: {:?}", found.elements)
+        };
+        assert_eq!((&*command.role, command.enabled), ("AXMenuItem", Some(true)));
+        let told = [&command.ancestor, &command.title, &command.keys].map(|it| it.as_deref().unwrap());
+        assert_eq!(told, ["File", "Save", "cmd+s"]);
+    }
+    world.says(ev::AX_QUERY, json!({"query_id": "ax_2", "chooses": "File > Print"}));
+    assert_eq!(world.found().await.elements, []);
+    world.line("c_1", "choose \"File > Save\"");
+    assert_eq!(world.result().await.error, None);
+    assert_eq!(save.done(), ["AXPress"]);
+    // They may be the names of pages.
+    assert!(world.eyes.send(Seen::Held(Hold::NoBounds)).is_ok());
+    world.state(|state| state.frames_held.is_some()).await;
+    world.says(ev::AX_QUERY, json!({"query_id": "ax_3", "menus": true}));
+    assert_eq!(world.found().await.elements, []);
+}
+
 /// Before it begins with that, while a model reads the rest of a request.
 #[tokio::test(flavor = "local")]
 async fn the_brain_learns_which_app_a_name_would_open() {

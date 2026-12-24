@@ -511,6 +511,7 @@ fn says_why_nothing_happened() {
         ("no_tab: Mail: \"The divorce\"", "no tab or window by that name"),
         ("no_tab: Terminal has 3 tabs", "there are only 3 tabs"),
         ("no_tab: Terminal has 1 tabs", "there is only one tab"),
+        ("no_command: File: \"Save\"", "no menu has that"),
         ("off_target_app: Notes", "this session only acts in its target app"),
         ("stale_target", "the screen changed; try again"),
         ("no_echo: Return was not pressed", "the terminal does not show the text"),

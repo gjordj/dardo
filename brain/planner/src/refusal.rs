@@ -188,6 +188,10 @@ pub fn way_around(error: &str, mode: Mode) -> Option<&'static str> {
             "no tab and no window has that name. If one of those that are there is what the task means, write tab with \
              its name as it stands there. Else open the app or the page."
         }
+        NotDone::NoCommand => {
+            "no menu of the app in front has that. What is in the last menu on the way comes after no_command: if one of \
+             them is what the task means, write choose with it as it stands there. Else go another way."
+        }
         NotDone::OffTargetApp => {
             "this session is limited to one app, so another app or a folder cannot be opened. Do the task inside the \
              shared app, or tell the user with say what you need them to share."
@@ -314,6 +318,7 @@ mod tests {
             "off_target_window: a gap",
             "no_echo: Return was not pressed",
             "no_tab: Mail: \"Inbox\"",
+            "no_command: File: \"Save As…\"",
             // A page says it otherwise, and is all there still.
             "no_such_text: nothing on the page there has these words",
         ] {

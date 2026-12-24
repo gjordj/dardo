@@ -721,6 +721,34 @@ async fn closing_asks_with_confirmations_off_too() {
     }
 }
 
+/// Its name may be in any language.
+#[tokio::test]
+async fn a_command_of_a_menu_asks_like_the_keys_that_do_the_same_or_like_a_button_of_its_name() {
+    let command = |title: &str, keys: &str| {
+        Arc::new(Element {
+            keys: keys.into(),
+            ..element("AXMenuItem", title)
+        })
+    };
+    let quit = command("Safari beenden", "cmd+q");
+    let bin = command("In den Papierkorb legen", "cmd+backspace");
+    let export = command("Exportieren…", "cmd+shift+e");
+    let lines = [
+        ("choose \"Safari > Safari beenden\"", Some(&quit)),
+        ("choose \"Ablage > In den Papierkorb legen\"", Some(&bin)),
+        ("choose \"Ablage > Exportieren…\"", Some(&export)),
+        // Its app has not said what is there.
+        ("choose \"Ablage > Löschen\"", None),
+        ("choose \"Mitteilung > Senden\"", None),
+        ("choose \"Ablage > Exportieren…\"", None),
+    ];
+    let mut desk = desk();
+    assert_eq!(questions(&desk, &lines).await, [true, true, false, true, true, false]);
+    desk.settings.asks = Asks::Never;
+    let only_closing = [true, false, false, false, false, false];
+    assert_eq!(questions(&desk, &lines).await, only_closing);
+}
+
 #[tokio::test]
 async fn confirmations_off_runs_what_would_ask_and_never_what_is_denied() {
     let mut desk = desk();

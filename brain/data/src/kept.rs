@@ -14,9 +14,9 @@ use dardo_text::pattern::{Flags, Pattern, group};
 use dardo_text::text::{len, prefix, squash, strip};
 
 /// They say where they do something or to what, by its place or its name.
-const NAMING: [&str; 16] = [
-    "cancel", "click", "copy", "double", "drag", "focus", "inspect", "move", "open", "scroll", "show", "stop", "tab",
-    "tasks", "tick", "wait",
+const NAMING: [&str; 17] = [
+    "cancel", "choose", "click", "copy", "double", "drag", "focus", "inspect", "move", "open", "scroll", "show",
+    "stop", "tab", "tasks", "tick", "wait",
 ];
 /// Besides those of [`dardo_lines`], in a conversation.
 const SPOKEN: [&str; 5] = ["delegate", "learn", "shortcut", "unlearn", "untask"];
@@ -248,6 +248,7 @@ mod tests {
             ("open Safari", "open \"Safari\""),
             ("open \"the Music folder\"", "open \"the Music folder\""),
             ("tab \"Inbox\"", "tab \"Inbox\""),
+            ("choose \"File > Save\"", "choose \"File > Save\""),
             ("cancel any", "cancel any"),
             ("wait 800", "wait 800"),
             ("tasks", "tasks"),

@@ -168,10 +168,11 @@ impl Gate {
             asked: &asked,
         };
         let verdict = self.judge(case, &held, landing, fast).await;
+        let of_command = self.rules.of_command(cmd, elements.first().map(Arc::as_ref));
         Verdict {
-            target: verdict.target.or_else(|| elements.first().cloned()),
+            target: verdict.target.clone().or_else(|| elements.first().cloned()),
             own: elements.iter().any(|on| on.is_own()),
-            ..verdict
+            ..verdict.or_stricter(of_command)
         }
     }
 

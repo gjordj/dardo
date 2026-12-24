@@ -6,15 +6,17 @@ use std::collections::BTreeSet;
 use dardo_kernel::Platform;
 use dardo_kernel::config::RiskCheck;
 use dardo_lines::keys::{has_line_break, is_modifier};
-use dardo_lines::{Command, Deed, Hold, Verb};
+use dardo_lines::way::titles;
+use dardo_lines::{Command, Deed, Element, Hold, Verb, quote};
 
 use crate::agent::{Launch, join_continuations, launch};
 use crate::combos::Combos;
 use crate::deny::{deny_text, normalize_for_deny, spells_command, windows_asks, windows_deny_text};
 use crate::effect::Effect;
 use crate::harmless::only_shows;
-use crate::keys::{Held, is_focus_key, is_safe};
+use crate::keys::{Held, is_focus_key, is_safe, keys_of};
 use crate::verdict::{Action, Verdict};
+use crate::words::button_does;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Rules {
@@ -71,6 +73,21 @@ impl Rules {
         all.reduce(|first, next| first.or_stricter(Some(next)))
     }
 
+    /// What a command of a menu does is known by its name, which the line has when its app did not say in time what is
+    /// there, and by its keys, however it is called: "Safari beenden" is cmd+q.
+    pub(crate) fn of_command(&self, cmd: &Command, on: Option<&Element>) -> Option<Verdict> {
+        let Verb::Choose(way) = &cmd.verb else { return None };
+        let by_name = titles(way).last().and_then(|title| {
+            let does = button_does(title)?;
+            Some(Verdict::confirm(format!("chooses {}", quote(title))).doing([does]))
+        });
+        let by_keys = on.and_then(|on| self.combos().asks(&keys_of(cmd, on)?));
+        match by_name {
+            Some(verdict) => Some(verdict.or_stricter(by_keys)),
+            None => by_keys,
+        }
+    }
+
     /// Why the line, with the keys held now, quits an app or closes a window
     /// or tab. Checked on its own, not through `rule_check`: an earlier rule
     /// (a delete shortcut, multiline text) names the line first, and
@@ -86,10 +103,13 @@ impl Rules {
         if verdict.action != Action::Confirm {
             return verdict;
         }
-        let is_ours = verdict.does.as_ref().is_some_and(|does| does.contains(&Effect::Itself));
+        let does = |what: Effect| verdict.does.as_ref().is_some_and(|does| does.contains(&what));
+        // As the keys for it would.
+        let closes = matches!(cmd.verb, Verb::Choose(_)) && does(Effect::Closes);
+        let is_ours = does(Effect::Itself);
         match self.closes(cmd, held) {
             Some(reason) => Verdict { reason, ..verdict },
-            None if is_ours => verdict,
+            None if is_ours || closes => verdict,
             None => verdict.let_through(" (confirmations off)"),
         }
     }
@@ -102,7 +122,7 @@ impl Rules {
         match &cmd.verb {
             Verb::Click { .. } | Verb::Double(_) | Verb::Drag { .. } => true,
             Verb::Open { name, .. } => !only_shows(name),
-            Verb::Type(_) | Verb::Use(_, Deed::Press | Deed::Type(_)) => true,
+            Verb::Type(_) | Verb::Use(_, Deed::Press | Deed::Type(_)) | Verb::Choose(_) => true,
             // Same risk as a click: a button fires where it is let go.
             Verb::Hold(Hold::Mouse(_)) | Verb::Release(Some(Hold::Mouse(_))) => true,
             Verb::Release(None) => held.mouse(),
@@ -273,6 +293,7 @@ mod tests {
             (&[], "say \"send it\"", false),
             (&[], "tab \"Send it\"", false),
             (&[], "cancel any", false),
+            (&[], "choose \"File > Save\"", true),
             (&[], "open \"Notes\"", true),
             (&[], "open \"Bluetooth settings\"", false),
             (&[], "open \"Dardo history\"", false),

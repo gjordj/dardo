@@ -71,6 +71,12 @@ nothing where the app says that no text would take it (`takes_text`).
 One that can tell which app a name opens says `ax.app`. The brain asks it when a
 request begins with opening one, and opens it while a model still reads the rest.
 
+One that reads the menus of an app while they are closed says `ax.menus`. The brain
+asks for their commands when the user names something that is on no button, as in
+"press Export", and sends `choose "File > Export…"` for the only one of that name.
+Before each such line it asks for that command once more, and judges the line by its
+name and its keys. The app presses it and opens no menu.
+
 One that can say no to what an app asks says `cancel`. When the user says that
 word, everything stops, and then comes one more line: `cancel` for a question with
 nothing to write in it, `cancel any` for whatever is asked. It is for a sheet, a

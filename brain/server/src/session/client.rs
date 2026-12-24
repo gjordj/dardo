@@ -218,6 +218,25 @@ impl Client {
         self.list(query, TELLS_WITHIN).await?.pop()
     }
 
+    /// What is in the closed menus there, of an app that can `ax.menus`. None when
+    /// there are too many to read them all.
+    pub async fn commands(&self, within: Duration) -> Option<Vec<Element>> {
+        let query = AxQuery {
+            menus: Some(true),
+            ..AxQuery::default()
+        };
+        self.list(query, within).await
+    }
+
+    /// The one of them at the end of this way.
+    pub async fn command(&self, way: String) -> Option<Element> {
+        let query = AxQuery {
+            chooses: Some(way),
+            ..AxQuery::default()
+        };
+        self.list(query, TELLS_WITHIN).await?.pop()
+    }
+
     /// Whether `open` would bring an app by that name, of an app that can
     /// `ax.app`.
     pub async fn has_app(&self, name: &str) -> bool {

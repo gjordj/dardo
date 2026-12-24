@@ -57,6 +57,8 @@ pub enum Verb {
         to_read: bool,
     },
     Tab(Tab),
+    /// A command in the menus of the app in front, which stay closed, by the way to it: `File > Save`.
+    Choose(String),
     /// What an app asks in front of the user goes away. `any`: also when there
     /// is something to write in it, which is lost then.
     Cancel {
@@ -145,7 +147,7 @@ impl Command {
     pub fn text(&self) -> &str {
         match &self.verb {
             Verb::Type(text) | Verb::Use(_, Deed::Type(text)) => text,
-            Verb::Open { name, .. } | Verb::Tab(Tab::Named(name)) => name,
+            Verb::Open { name, .. } | Verb::Tab(Tab::Named(name)) | Verb::Choose(name) => name,
             Verb::Say(text) | Verb::Done(text) | Verb::Note(text) | Verb::Task(Task::Add(text)) => text,
             Verb::Draw(drawing) => &drawing.words,
             _ => "",
@@ -241,7 +243,7 @@ impl Command {
         match self.verb {
             Verb::Click { .. } | Verb::Double(_) | Verb::Drag { .. } | Verb::Scroll { .. } => Effect::Acts,
             Verb::Type(_) | Verb::Press(_) | Verb::Hold(_) | Verb::Use(..) => Effect::Acts,
-            Verb::Open { .. } | Verb::Tab(_) | Verb::Cancel { .. } | Verb::Copy(_) => Effect::Acts,
+            Verb::Open { .. } | Verb::Tab(_) | Verb::Choose(_) | Verb::Cancel { .. } | Verb::Copy(_) => Effect::Acts,
             Verb::Move(_) | Verb::Release(_) => Effect::Prepares,
             Verb::Point(..) | Verb::Draw(_) | Verb::Erase(_) | Verb::Clear | Verb::Report => Effect::Shows,
             Verb::Wait(_) | Verb::Inspect(_) => Effect::None,
@@ -300,6 +302,7 @@ impl Display for Verb {
             Verb::Open { name, to_read: false } => write!(f, "open {}", quote(name)),
             Verb::Open { name, to_read: true } => write!(f, "open {} to read", quote(name)),
             Verb::Tab(tab) => write!(f, "tab {tab}"),
+            Verb::Choose(way) => write!(f, "choose {}", quote(way)),
             Verb::Cancel { any: false } => write!(f, "cancel"),
             Verb::Cancel { any: true } => write!(f, "cancel any"),
             Verb::Copy(area) => write!(f, "copy {area}"),
@@ -404,6 +407,7 @@ mod tests {
             "press return",
             "press cmd+w",
             "press shift+escape",
+            "choose \"File > Close Tab\"",
             "copy 0 0 50 50",
             "circle 5 5 3",
         ] {

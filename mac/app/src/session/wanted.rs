@@ -80,6 +80,10 @@ impl Wanted {
                 order: Order::Tab(tab.clone()),
                 at: None,
             },
+            (Verb::Choose(way), _) => What::Do {
+                order: Order::Choose(way.clone()),
+                at: None,
+            },
             (Verb::Cancel { any }, _) => What::Do {
                 order: Order::Cancel { any: *any },
                 at: None,

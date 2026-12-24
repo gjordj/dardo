@@ -11,6 +11,7 @@ use std::sync::LazyLock;
 use dardo_kernel::Platform;
 use dardo_lines::apps::is_browser;
 use dardo_lines::keys::has_line_break;
+use dardo_lines::way::titles;
 use dardo_lines::{Button, Command, Deed, Element, Hold, Verb, clean};
 use dardo_text::text::prefix;
 use dardo_text::tongue::Tongue;
@@ -19,7 +20,7 @@ use regex::Regex;
 use crate::combos::Combos;
 use crate::effect::{Effect, Effects};
 use crate::fields::{is_mail, is_password, is_row, is_terminal, keeps_return, reader, takes_text};
-use crate::keys::{Held, is_delete_key, is_focus_key};
+use crate::keys::{Held, is_delete_key, is_focus_key, keys_of};
 use crate::linear::build;
 use crate::phrases::{self as says, BUTTONS, Named, Phrase};
 use crate::words::{amount, effects, is_for_a_message, only_words, what_goes};
@@ -73,21 +74,27 @@ impl Line<'_> {
                 button: Button::Right, ..
             } => self.to_it(says::OPEN_MENU),
             Verb::Click { .. } | Verb::Double(_) | Verb::Use(_, Deed::Press) => self.presses(),
+            // Its app may not say what is there, and the line does.
+            Verb::Choose(way) => match self.on {
+                Some(_) => self.presses(),
+                None => self.name(says::PRESS, titles(way).last().copied().unwrap_or(way)),
+            },
             Verb::Hold(Hold::Mouse(_)) | Verb::Release(_) => self.presses(),
             _ => self.say(says::GO_ON),
         }
     }
 
-    /// The ones that ask mean the same in nearly every app.
+    /// The ones that ask mean the same in nearly every app. A command of a menu does what its keys do.
     fn shortcut(&self) -> Option<String> {
         let means = |keys: BTreeSet<String>| {
             let asks = Combos::of(self.platform).asks(&keys)?;
             Some((keys, asks.does.unwrap_or_default()))
         };
-        let (keys, does) = self.held.chords(self.cmd).find_map(means)?;
+        let of_command = self.on.and_then(|on| keys_of(self.cmd, on));
+        let (keys, does) = self.held.chords(self.cmd).chain(of_command).find_map(means)?;
         Some(match () {
             () if does.contains(&Effect::Closes) => self.closes(&keys),
-            () if does.contains(&Effect::Deletes) => self.deletes(),
+            () if does.contains(&Effect::Deletes) => self.deletes(&keys),
             () if does.contains(&Effect::Sends) => self.sends(),
             () if keys.contains("l") => self.say(says::LOCK),
             () => self.say(says::OPEN_RUN),
@@ -108,10 +115,9 @@ impl Line<'_> {
         }
     }
 
-    fn deletes(&self) -> String {
-        let empties = self.app == Some("Finder") && self.held.with_line(self.cmd).contains("shift");
+    fn deletes(&self, keys: &BTreeSet<String>) -> String {
         match self.on {
-            _ if empties => self.say(says::EMPTY_TRASH),
+            _ if self.app == Some("Finder") && keys.contains("shift") => self.say(says::EMPTY_TRASH),
             Some(field) if takes_text(field) => self.say(says::DELETE_TEXT),
             // A list has a name of its own, and what is selected in it another.
             Some(row) if is_row(row) && !row.name().is_empty() => self.name(says::DELETE, row.name()),
@@ -179,7 +185,7 @@ impl Line<'_> {
     /// It is for whatever has the keys.
     fn presses_a_key(&self) -> String {
         match self.on {
-            _ if is_delete_key(self.cmd) => self.deletes(),
+            _ if is_delete_key(self.cmd) => self.deletes(&self.held.with_line(self.cmd)),
             Some(field) if self.cmd.presses_return() && is_written_in(field) => self.sends(),
             _ if is_focus_key(self.cmd) => self.presses(),
             _ => self.say(says::SHORTCUT),
@@ -501,6 +507,55 @@ mod tests {
                 ..on(&cmd, at, &NOTHING, &held)
             };
             assert_eq!(said(line), [english, spanish], "{keys} in {app:?}");
+        }
+    }
+
+    #[test]
+    fn a_command_of_a_menu_is_told_by_its_keys_or_by_its_name() {
+        let command = |title: &str, keys: &str| Element {
+            keys: keys.into(),
+            ..element("AXMenuItem", title)
+        };
+        let quit = command("Safari beenden", "cmd+q");
+        let bin = command("In den Papierkorb legen", "cmd+backspace");
+        let empty = command("Papierkorb leeren…", "cmd+shift+backspace");
+        for (way, app, at, english, spanish) in [
+            (
+                "Safari > Safari beenden",
+                "Safari",
+                Some(quit),
+                "Quit Safari",
+                "Cierro Safari",
+            ),
+            (
+                "Ablage > In den Papierkorb legen",
+                "Finder",
+                Some(bin),
+                "Delete what is selected",
+                "Borro lo seleccionado",
+            ),
+            (
+                "Finder > Papierkorb leeren…",
+                "Finder",
+                Some(empty),
+                "Empty the trash",
+                "Vacío la papelera",
+            ),
+            (
+                "Ablage > Löschen",
+                "Mail",
+                Some(command("Löschen", "")),
+                "Press “Löschen”",
+                "Pulso «Löschen»",
+            ),
+            ("File > Print…", "Mail", None, "Press “Print…”", "Pulso «Print…»"),
+        ] {
+            let (cmd, held) = (line(&format!("choose \"{way}\"")), Held::default());
+            let line = Line {
+                app: Some(app),
+                ..on(&cmd, at.as_ref(), &NOTHING, &held)
+            };
+            assert_eq!(said(line), [english, spanish], "{way}");
         }
     }
 

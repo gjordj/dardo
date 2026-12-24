@@ -148,6 +148,14 @@ impl Hands for RunHands {
         Box::pin(async move { client.under(AxPlace { x, y, frame_seq }).await.map(Arc::new) })
     }
 
+    fn command(&self, way: String) -> LocalBoxFuture<'static, Option<Arc<Element>>> {
+        if !self.terms.can("ax.menus") {
+            return Box::pin(ready(None));
+        }
+        let client = self.client.clone();
+        Box::pin(async move { client.command(way).await.map(Arc::new) })
+    }
+
     fn keys(&self) -> LocalBoxFuture<'static, Option<Arc<Element>>> {
         if !self.terms.can("ax.focus") {
             return Box::pin(ready(None));

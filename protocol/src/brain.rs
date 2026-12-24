@@ -269,6 +269,10 @@ pub struct AxElement {
     /// Only of what has the keys: as in `AxFocus`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub takes_text: Option<bool>,
+    /// Only of a command in a closed menu: the keys that do the same, as `press`
+    /// takes them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keys: Option<String>,
     pub x: i64,
     pub y: i64,
     pub w: i64,

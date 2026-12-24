@@ -104,7 +104,7 @@ impl Case<'_> {
     }
 
     /// The line says what it does: to this element, with this app, by this
-    /// shortcut. The task "send Bob the report" does not make every step
+    /// shortcut or command. The task "send Bob the report" does not make every step
     /// of it ask then. A pixel click says nothing about its target, Return may
     /// send whatever has the keys, and Delete deletes it: there the task's words
     /// count too. Not in a text field, where a Return that may send asks at any
@@ -115,7 +115,7 @@ impl Case<'_> {
             _ if is_focus_key(self.cmd) || self.cmd.presses_return() || is_delete_key(self.cmd) => {
                 is_known && self.elements.iter().all(|el| is_text_input(el) && !takes_requests(el))
             }
-            Verb::Open { .. } | Verb::Press(_) | Verb::Hold(Hold::Key(_)) => true,
+            Verb::Open { .. } | Verb::Choose(_) | Verb::Press(_) | Verb::Hold(Hold::Key(_)) => true,
             _ => is_known,
         }
     }
