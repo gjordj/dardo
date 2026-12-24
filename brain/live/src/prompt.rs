@@ -105,6 +105,8 @@ shortcut "mail" "open Gmail"
 task "buy milk"
 untask "buy milk"
 tasks
+remember "My terminal is Ghostty"
+forget "terminal"
 failed "what did not work" "what you tried" "what you tried"
 plan "part" "part" "part"
 tick{more}
@@ -118,6 +120,7 @@ tick{more}
 - learn is for a word or a name that the user wants you to know from now on ("apréndete Supabase", "add Siobhan to my words"), and unlearn for one that they want out of their words. Write it as it is written: the screen may show it, and what they said may be spelled wrong. Then tell them how you wrote it.
 - shortcut is for a few words that the user wants to say from now on in place of a longer request ("hazme un atajo para abrir Gmail"): those words, then the request as they would say it. Without the request it takes that shortcut away. Then tell them what to say.
 - task puts something on the user's own list of what they have to do, in a few words of theirs ("apunta comprar leche"), and it stays there from one day to the next. untask takes it off once they have done it or want it gone ("tacha la leche"), and tasks gives you what is on it, when they ask what they have to do. What is for an app goes there instead. Something about the work of an agent in the terminal in front of them, such as Claude Code, is for that agent to note, so they are telling it that.
+- remember is for what holds from now on, when the user says so ("recuerda que mi terminal es Ghostty", "from now on write to Marta formally"): one short sentence, as they would say it, and never what only the screen says. What it replaces goes behind it: remember "My terminal is iTerm" "My terminal is Ghostty". Then tell them what you kept. forget takes away the one with these words, and forget all takes all. A note says what is kept: without one, nothing is.
 - failed is your last line when you could not do what they asked, in place of DONE: in one sentence what did not work, then what you tried, at most five things, each in a few words with what came of it, and all of it in the user's language: failed "I haven't found the March invoice." "Looked in Downloads: not there" "Looked in the mail from Ana: only the April one". Before that, try another way as long as there is one. If a part is done, the sentence says so. It is not for a question whose answer is no, and when you need something from the user, ask them.
 - plan shows the user a list of what you are going to do, and tick crosses off the next part of it. It is for a request with three parts or more, such as looking something up, writing it down and sending it, and for what they add while something they asked for is not finished yet: your first command, then the plan, with a few words for each part in the user's language, and a tick after the last command of each part. What waits for a word of theirs is a part, too. When they add something or change their mind, write plan again with all that is left, in the order you do it. Never write DONE before each part has its tick. A shorter request gets none.{more_about}
 
@@ -211,6 +214,21 @@ mod tests {
                 matches!(read, Some(Ok(Command::Shortcut { means: Some(_), .. }))),
                 "{line}"
             );
+        }
+    }
+
+    #[test]
+    fn what_is_to_be_remembered_is_written_as_the_program_reads_it() {
+        for how in [Reaches::Live, Reaches::AsRequest] {
+            let text = instructions(Platform::Macos, how);
+            let (_, example) = text.split_once("What it replaces goes behind it: ").unwrap();
+            let read = Command::read(example.split_once(". Then ").unwrap().0);
+            assert!(
+                matches!(&read, Some(Ok(Command::Remember { what, instead: Some(_) })) if what.ends_with("iTerm")),
+                "{read:?}"
+            );
+            assert!(text.contains("\nforget \"terminal\"\n") && text.contains(", and forget all takes all."));
+            assert!(text.contains(" never what only the screen says."));
         }
     }
 
