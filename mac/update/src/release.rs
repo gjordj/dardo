@@ -131,6 +131,18 @@ mod tests {
         }
     }
 
+    /// Whoever asks for a file that no release has stays at the version they have.
+    #[test]
+    fn a_release_has_what_is_asked_for() {
+        let publishes = include_str!("../../program/package/release.sh");
+        assert!(publishes.lines().any(|line| line == format!("repository={REPOSITORY}")));
+        for file in [CHECKED, LIKE_BEFORE] {
+            let is_packed = |line: &str| line.starts_with(&format!("pack {file} "));
+            assert!(publishes.lines().any(is_packed), "{file}");
+            assert!(publishes.contains(&format!(r#""$out/{file}""#)), "{file}");
+        }
+    }
+
     #[test]
     fn a_repository_can_move_and_can_have_no_release() {
         let moved = "https://github.com/manurueda/other/releases/latest";
