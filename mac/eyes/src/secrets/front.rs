@@ -4,11 +4,8 @@
 
 use std::path::{Path, PathBuf};
 
-use dardo_system::{Rect, Window};
+use dardo_system::{MENU_BAR, Rect, Window};
 
-/// `kCGMainMenuWindowLevel` and `kCGStatusWindowLevel`.
-const MENU_BAR: i64 = 24;
-const MENU_BAR_ICONS: i64 = 25;
 const SLACK: f64 = 0.5;
 
 /// What the system puts over everything and never takes a key: the name it
@@ -43,8 +40,9 @@ pub(crate) fn has_the_keys(front: i32, windows: &[Window], program: impl Fn(i32)
         .iter()
         .filter(|window| window.layer == MENU_BAR && is_system(window));
     let menu_bars: Vec<_> = menu_bars.map(|window| window.area).collect();
-    let is_there = |window: &&Window| window.alpha > 0.0 && window.area.w > 1.0 && window.area.h > 1.0;
-    let mut others = windows.iter().filter(|window| !window.is_overlay()).filter(is_there);
+    let mut others = windows
+        .iter()
+        .filter(|window| window.is_visible() && !window.is_overlay());
     others
         .find(|window| window.pid == front || !(is_system(window) || is_menu_bar_icon(window, &menu_bars)))
         .is_some_and(|window| window.pid == front)
@@ -58,7 +56,7 @@ fn is_menu_bar_icon(window: &Window, menu_bars: &[Rect]) -> bool {
             && window.area.x >= bar.x - SLACK
             && window.area.right() <= bar.right() + SLACK
     };
-    window.layer == MENU_BAR_ICONS && menu_bars.iter().any(within)
+    window.is_icon() && menu_bars.iter().any(within)
 }
 
 #[cfg(test)]
@@ -195,8 +193,7 @@ mod tests {
     #[ignore = "reads where this Mac's menu bars are: it needs a screen that is on and unlocked"]
     fn the_window_list_tells_where_the_menu_bars_are() {
         let desk = dardo_system::Mac;
-        let is_bar = |window: &Window| window.layer == MENU_BAR && window.owner == "Window Server";
-        let bars: Vec<_> = desk.windows().into_iter().filter(is_bar).collect();
+        let bars: Vec<_> = desk.windows().into_iter().filter(Window::is_menu_bar).collect();
         for display in desk.displays() {
             let at_its_top = |bar: &Window| {
                 (bar.area.x, bar.area.y, bar.area.w) == {

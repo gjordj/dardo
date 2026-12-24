@@ -9,7 +9,7 @@ use crate::place::{Display, Point, Rect};
 use crate::process::Process;
 
 /// `kCGMainMenuWindowLevel` and `kCGStatusWindowLevel`.
-pub(crate) const MENU_BAR: i64 = 24;
+pub const MENU_BAR: i64 = 24;
 const ICON: i64 = 25;
 /// Where the box under the icon of Dardo is: over the windows of all apps.
 pub const MENU_BOX: i64 = 3;
@@ -96,7 +96,7 @@ impl Window {
     }
 
     /// Many apps keep others of a single point.
-    fn is_visible(&self) -> bool {
+    pub fn is_visible(&self) -> bool {
         self.alpha > 0.0 && self.area.w > 1.0 && self.area.h > 1.0
     }
 
