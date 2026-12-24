@@ -2,24 +2,17 @@
 //! them at the right, in a paler ink. While the pointer is there, something else can
 //! stand at the right.
 
-use super::{Control, Do, Kind, Row, bare};
+use super::{Control, Do, Kind, Row, Sign, bare};
 use crate::own::Own;
 
 #[derive(Clone, PartialEq, Default)]
 pub struct Phrase {
     /// Before the words, and what one hears of it.
-    pub sign: Option<(Brought, String)>,
+    pub sign: Option<(Sign, String)>,
     /// Empty: what it does stands in their place.
     pub says: String,
     pub does: String,
     pub near: Near,
-}
-
-/// What a version of Dardo brought.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Brought {
-    New,
-    Better,
 }
 
 /// What stands at the right while the pointer is there.
@@ -42,7 +35,7 @@ pub fn phrase(says: impl Into<String>, does: impl Into<String>) -> Phrase {
 }
 
 impl Phrase {
-    pub fn signed(self, sign: Brought, heard: impl Into<String>) -> Phrase {
+    pub fn signed(self, sign: Sign, heard: impl Into<String>) -> Phrase {
         let sign = Some((sign, heard.into()));
         Phrase { sign, ..self }
     }
@@ -94,7 +87,7 @@ mod tests {
     fn one_hears_all_that_one_can_see() {
         let line = || phrase("“Open Notes”", "Goes to it if it is open");
         assert_eq!(line().heard(), "“Open Notes”, Goes to it if it is open");
-        let tried = line().signed(Brought::New, "New").tried("Try it", |_| {});
+        let tried = line().signed(Sign::Spark, "New").tried("Try it", |_| {});
         assert!(line().is_only_read() && !tried.is_only_read());
         assert_eq!(phrase("“Undo”", "").needing("In a text").heard(), "“Undo”, In a text");
         assert_eq!(phrase("", "It listens").heard(), "It listens");

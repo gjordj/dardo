@@ -7,7 +7,7 @@ use dardo_language::texts;
 use super::say::line_of;
 use crate::clock::Clock;
 use crate::own::Own;
-use crate::page::{Brought, Page, Row, heading, label, phrase};
+use crate::page::{Page, Row, Sign, heading, label, phrase};
 
 /// So many versions one sees at first.
 const LAST: usize = 5;
@@ -31,9 +31,9 @@ fn card(version: &'static Version, view: &View, clock: &Clock) -> Vec<Row> {
     let when = version.date.seen_from(clock.today());
     let head = heading((texts.head)(version.number, when));
     let new = version.new.iter().map(|thing| line_of(thing, view));
-    let new = new.map(|line| line.signed(Brought::New, texts.is_new));
+    let new = new.map(|line| line.signed(Sign::Spark, texts.is_new));
     let better = version.better.iter().map(|better| phrase("", *better));
-    let better = better.map(|line| line.signed(Brought::Better, texts.is_better));
+    let better = better.map(|line| line.signed(Sign::Tick, texts.is_better));
     [head].into_iter().chain(new.chain(better).map(Row::from)).collect()
 }
 
@@ -107,13 +107,13 @@ mod tests {
         let page = page(&in_language(Language::English), &own);
         let lines = lines(&page);
         let list = lines.iter().find(|line| line.says == "“Put milk on my list”").unwrap();
-        assert_eq!(list.sign, Some((Brought::New, "New".into())));
+        assert_eq!(list.sign, Some((Sign::Spark, "New".into())));
         let Near::Button(_, press) = &list.near else {
             panic!("it can be tried");
         };
         press.run((), &mut own);
         assert!(matches!(&own.wishes()[..], [Wish::Ask(words)] if words == "Put milk on my list"));
-        let better = Some((Brought::Better, "Better".to_owned()));
+        let better = Some((Sign::Tick, "Better".to_owned()));
         let answers = lines
             .iter()
             .find(|line| line.does == "It answers in your language")

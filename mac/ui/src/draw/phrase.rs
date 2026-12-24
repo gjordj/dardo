@@ -10,7 +10,7 @@ use super::look::{INK, PALE, Theme};
 use super::shapes::{area, fill, plate};
 use super::signs;
 use super::words::Setting;
-use crate::page::{Brought, Near, Phrase, Sign, Style};
+use crate::page::{Near, Phrase, Style};
 
 /// Without what lies under it while the pointer is there.
 pub const HIGH: f64 = 24.0;
@@ -46,7 +46,8 @@ pub fn draw(phrase: &Phrase, whole: NSRect, inside: NSRect, state: State) {
         fill(&plate(whole, ROUND), INK.faded(share));
     }
     if let Some((sign, _)) = &phrase.sign {
-        draw_sign(*sign, inside);
+        let NSRect { origin, size } = inside;
+        signs::draw(*sign, area(origin.x, origin.y, SIGN, size.height), SIGN, PALE);
     }
     let [says, beside] = lay(phrase, inside, state.is_near);
     says.text(theme).paint_in(says.room);
@@ -110,16 +111,6 @@ pub fn button(phrase: &Phrase, whole: NSRect) -> Option<(On, NSRect)> {
     Some((on, place))
 }
 
-/// Where the row begins.
-fn draw_sign(brought: Brought, inside: NSRect) {
-    let sign = match brought {
-        Brought::New => Sign::Spark,
-        Brought::Better => Sign::Tick,
-    };
-    let NSRect { origin, size } = inside;
-    signs::draw(sign, area(origin.x, origin.y, SIGN, size.height), SIGN, PALE);
-}
-
 /// What is left of it.
 fn after(room: NSRect, by: f64) -> NSRect {
     let NSRect { origin, size } = room;
@@ -133,7 +124,7 @@ mod tests {
 
     use super::*;
     use crate::own::Own;
-    use crate::page::{Kind, phrase};
+    use crate::page::{Kind, Sign, phrase};
     use crate::pages::{news, say};
 
     /// A row on a card 460 wide, from where it is lit to where it is not.
@@ -172,7 +163,7 @@ mod tests {
         let line = phrase("", "It listens from the start");
         let left = |line: &Phrase| lay(line, inside(), false)[1].room.origin.x;
         assert_eq!(left(&line), 10.0);
-        assert_eq!(left(&line.signed(Brought::Better, "Better")), 36.0);
+        assert_eq!(left(&line.signed(Sign::Tick, "Better")), 36.0);
     }
 
     /// Whoever writes a line for them does not see it.
