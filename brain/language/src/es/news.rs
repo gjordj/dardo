@@ -57,9 +57,10 @@ const VERSIONS: &[Version] = &[
     },
     Version {
         number: "0.4.79",
-        date: on(2026, 12, 24),
+        date: on(2026, 12, 25),
         new: &[
             needs("Pulsa Guardar", "Un botón por su nombre, al momento", "Donde lo haya"),
+            always("Dardo para Windows y Linux: una primera prueba, sin voz"),
         ],
         better: &[
             "Un clic vale también en una ventana de detrás",

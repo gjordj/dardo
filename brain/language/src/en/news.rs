@@ -57,9 +57,10 @@ const VERSIONS: &[Version] = &[
     },
     Version {
         number: "0.4.79",
-        date: on(2026, 12, 24),
+        date: on(2026, 12, 25),
         new: &[
             needs("Press Save", "A button by its name, at once", "Where there is one"),
+            always("Dardo for Windows and Linux: a first preview, without a voice"),
         ],
         better: &[
             "One click works in a window behind another, too",
