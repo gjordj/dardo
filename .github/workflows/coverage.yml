@@ -1,0 +1,80 @@
+# Which lines of the code no test reaches. By hand only: it says nothing about
+# whether the tests pass. What there is for Windows alone is not in it.
+name: Coverage
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coverage-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  count:
+    name: ${{ matrix.system }}
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: Linux
+            machine: ubuntu-24.04
+            version: 1.96.0
+            cache: brain
+          - system: Mac
+            machine: macos-26
+            version: 1.93.1
+            cache: mac
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: A display, accessibility, GTK for the test windows, PipeWire
+        if: matrix.system == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb openbox x11-xkb-utils at-spi2-core dbus dbus-x11 \
+            python3-gi gir1.2-gtk-3.0 libpipewire-0.3-dev clang
+      - uses: ./.github/actions/rust
+        with:
+          version: ${{ matrix.version }}
+          cache: ${{ matrix.cache }}
+      - run: .github/count.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: reached-${{ matrix.system }}
+          path: target/reached/lcov
+          retention-days: 7
+
+  table:
+    name: Table
+    needs: count
+    # Of one system alone, when the other gave nothing.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: reached-*
+      - run: .github/reached.sh reached-*/lcov | tee reached.md | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: Lines-reached
+          path: reached.md
