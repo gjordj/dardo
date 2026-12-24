@@ -1,5 +1,6 @@
 //! While another app uses the microphone, as on a call, what they say is for
-//! that: Live hears nothing, and goes on by itself afterwards.
+//! that: Live hears nothing, and goes on by itself afterwards. Who mutes it is
+//! not heard either. What they had asked for goes on in both.
 
 use futures_util::StreamExt;
 use futures_util::stream::{iter, once, poll_fn};
@@ -72,11 +73,24 @@ impl App {
     /// What was half heard is for nobody. But what they asked for before goes
     /// on without a microphone: it may be the call itself.
     pub(super) fn yield_microphone(&mut self) {
-        let goes_on = self.is_at_work() || self.live.is_in_talk();
-        match goes_on && !self.live.hears_somebody() {
+        match self.live_goes_on() && !self.live.hears_somebody() {
             true => drop(self.microphone.take_if(|microphone| microphone.is_live())),
             false => self.end_live(),
         }
+    }
+
+    /// They muted it. What they said until then is for it, to the last word.
+    pub(super) fn mute_microphone(&mut self) {
+        if !self.live_goes_on() {
+            self.end_live();
+        } else if self.microphone.take_if(|microphone| microphone.is_live()).is_some() {
+            self.falls_silent();
+        }
+    }
+
+    /// Something of what they said is still to be done.
+    fn live_goes_on(&self) -> bool {
+        self.is_at_work() || self.live.is_in_talk()
     }
 
     /// It does something for them, and hears nothing meanwhile.

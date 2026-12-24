@@ -181,6 +181,8 @@ impl App {
 
     pub(super) fn switch_with_esc(&mut self) {
         self.switched_by_esc = Some(Instant::now());
+        // Esc stops, too: what they were saying is for nobody.
+        self.end_live();
         self.switch(!self.view.settings.live, Some(("Esc twice".into(), Keys::Twice(esc()))));
     }
 
@@ -376,6 +378,8 @@ impl App {
                 voice: Voice::Nobody,
             };
         } else if state.muted == Some(true) {
+            // The brain has ended it already.
+            self.end_live();
             self.go_live(false);
         }
     }

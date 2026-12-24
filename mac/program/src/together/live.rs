@@ -10,7 +10,7 @@ use std::time::Duration;
 use freefall::Outside;
 use freefall_app::testing::{FakeSound, home};
 use freefall_app::{Brain, Mac as _, Provider, Settings, SpeechModel, Talk};
-use freefall_hands::{Hands, Input, Scope};
+use freefall_hands::{Hands, Input, Scope, Takeover, Twice};
 use freefall_kernel::connection::Connection;
 use freefall_kernel::job::unless;
 use freefall_kernel::testing::{Reply, ScriptedModel};
@@ -94,6 +94,12 @@ impl World {
     pub async fn reads_notes(&self) {
         self.brings(NOTES, "Notes", "com.apple.Notes", "AXTextArea");
         self.pass(1.0).await;
+    }
+
+    /// The keys that mute and unmute.
+    pub fn control_twice(&self) {
+        self.mac.touch(Takeover::Control(Twice::Down));
+        self.mac.touch(Takeover::Control(Twice::Up));
     }
 
     pub async fn pass(&self, seconds: f64) {

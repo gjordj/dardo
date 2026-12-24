@@ -87,6 +87,30 @@ async fn a_word_stops_the_hands_in_the_middle_of_a_drag() {
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]
+async fn what_they_said_before_a_mute_is_done_and_afterwards_it_hears_again() {
+    // Before they have said it all, right after it, and while it works.
+    for muted_at in [1.4, 1.52, 3.0] {
+        let writes = lines(0.6, 1.0, ["click 40 20", "press escape", "DONE It is there."]);
+        let world = World::new(Settings::default(), "New note", [writes, next()]).await;
+        world.voice.says(NOTE);
+        world.pass(muted_at).await;
+        world.control_twice();
+        world.ends(1).await;
+        assert_eq!(world.did(), ["click", "escape"], "muted at {muted_at}");
+        assert_eq!(world.orders(), [(NOTE.into(), End::Done)]);
+        world.says("Baja.").await;
+        world.pass(5.0).await;
+        assert!(world.did().is_empty(), "nobody hears them");
+        world.control_twice();
+        world.hears_them().await;
+        world.says(NEXT).await;
+        assert_eq!(world.does().await, ["tab"], "muted at {muted_at}");
+        world.pass(5.0).await;
+        assert!(world.did().is_empty());
+    }
+}
+
+#[tokio::test(flavor = "local", start_paused = true)]
 async fn what_they_said_counts_when_the_microphone_goes_away() {
     let reply = lines(0.6, 0.1, ["click 40 20", "DONE It is there."]);
     let world = World::new(Settings::default(), "New note", [reply]).await;
