@@ -44,7 +44,7 @@ mod own_windows {
 
     use crate::mac::{self, Mac};
 
-    const KEEP: &str = "Keep what I ask, what came of it and pictures, for 14 days";
+    const KEEP: &str = "Keep what I ask, what came of it and small pictures, for 14 days";
     const MUTE: &str = "Mute and unmute";
 
     /// Everything here takes less, also on a busy Mac.
@@ -176,9 +176,13 @@ mod own_windows {
 
         let start = Instant::now();
         world.open("Dardo settings", Mode::Drive).await;
-        let window = world.in_front("Settings").await;
+        let window = world.in_front("General").await;
         world.shows(window, start).await;
         world.look("settings");
+        let page = world.finds("Privacy").await;
+        assert_eq!(world.click(&page, true).await, Ok(()));
+        world.in_front("Privacy").await;
+        println!("a click in the list opens a page");
         let switch = world.finds(KEEP).await;
         assert_eq!(
             world.owner(&switch).as_deref(),
@@ -248,12 +252,12 @@ mod own_windows {
         assert_eq!(nothing, Err("nothing_to_cancel".into()));
         println!("a menu in the box opens, and cancel takes back what they ask");
         assert_eq!(world.click(&settings, true).await, Ok(()));
-        world.in_front("Settings").await;
+        // The page of the settings that they looked at last.
+        world.in_front("Privacy").await;
         println!("the box under the icon opens and works");
 
-        for name in ["Settings", "My words", "History"] {
-            world.close(name).await;
-        }
+        // All of them are one window.
+        world.close("Privacy").await;
         world
             .until(&format!("the app from before, {before:?}"), |world| {
                 (world.desk.front() == before).then_some(())
@@ -408,8 +412,6 @@ mod own_windows {
         }
 
         async fn close(&mut self, title: &str) {
-            self.open(&format!("Dardo {}", title.to_lowercase()), Mode::Drive).await;
-            self.in_front(title).await;
             let red = self
                 .until("its red button", |world| {
                     let us = process::id() as i32;
