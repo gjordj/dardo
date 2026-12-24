@@ -385,9 +385,13 @@ impl App {
         let plan = self.plan();
         let fits = |open: &Open| plan.as_ref() == Some(&open.plan);
         if !self.open.as_ref().is_some_and(fits) {
+            let changes = self.changes_place(plan.as_ref());
             self.leave().await;
             if let Some(plan) = plan {
                 self.enter(plan);
+            }
+            if let Some(works) = changes {
+                self.show.stage.say(self.tongue.pick(works), now());
             }
         }
         if self.wants_anything()

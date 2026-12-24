@@ -91,7 +91,7 @@ fn lines(order: &Order) -> Vec<Row> {
 fn one_of_them(did: &OrderLine, took: String) -> Vec<Row> {
     let row = line(words::did(did)).noted(took);
     match words::came(did) {
-        Came::Done => vec![row.marked(Mark::Done)],
+        Came::Done => with_a_note(row.marked(Mark::Done), words::wanted(did)),
         Came::NothingChanged => with_a_note(row, Some("Nothing changed on the screen".into())),
         Came::NotDone(why) => with_a_note(row.marked(Mark::Failed), Some(capital(&why))),
     }
@@ -109,9 +109,12 @@ fn text(order: &Order, clock: &Clock) -> String {
         format!("Took {}", took(seconds(order.took_ms))),
     ];
     text.extend(order.did.iter().map(|did| {
-        let on = did.on.as_ref().map(|on| format!(" on {on}")).unwrap_or_default();
-        let OrderLine { line, how, .. } = did;
-        format!("{:.2} s  {line}{on} ({how})", seconds(did.after_ms))
+        let OrderLine {
+            line, wrote, on, how, ..
+        } = did;
+        let wrote = wrote.as_ref().map(|wrote| format!(" for {wrote}")).unwrap_or_default();
+        let on = on.as_ref().map(|on| format!(" on {on}")).unwrap_or_default();
+        format!("{:.2} s  {line}{wrote}{on} ({how})", seconds(did.after_ms))
     }));
     text.join("\n")
 }
@@ -149,6 +152,10 @@ mod tests {
             app: Some("Calendar".into()),
             did: vec![
                 did("open \"Calendar\"", None, "ok", 910),
+                OrderLine {
+                    wrote: Some("click @\"Month\"".into()),
+                    ..did("click 80 40", Some("\"Next week\""), "ok", 1200)
+                },
                 did("click 712 116", Some("\"New Event\""), "nothing changed", 1550),
                 did("type (19 letters)", None, "error: no_echo", 3050),
             ],
@@ -192,7 +199,9 @@ mod tests {
                 "Said Today 15:03, in Calendar",
                 "Took 12 s",
                 "Opened Calendar 0.9 s +",
-                "Clicked \"New Event\" 0.6 s",
+                "Clicked \"Next week\" 0.3 s +",
+                "It looked for \"Month\"",
+                "Clicked \"New Event\" 0.3 s",
                 "Nothing changed on the screen",
                 "Typed 19 hidden letters 1.5 s x",
                 "The terminal does not show the text",
@@ -263,6 +272,7 @@ mod tests {
                 "Said on 22 Dec at 15:03, in Calendar",
                 "Took 12 s",
                 "0.91 s  open \"Calendar\" (ok)",
+                "1.20 s  click 80 40 for click @\"Month\" on \"Next week\" (ok)",
                 "1.55 s  click 712 116 on \"New Event\" (nothing changed)",
                 "3.05 s  type (19 letters) (error: no_echo)",
             ]

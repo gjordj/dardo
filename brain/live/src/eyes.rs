@@ -18,6 +18,8 @@ const A_LONG_TIME: Duration = Duration::from_secs(60 * 60);
 const REACTS_WITHIN: Duration = Duration::from_secs(1);
 /// A button first shows that it was pressed, and then what it does.
 const SHOWS_WITHIN: Duration = Duration::from_millis(250);
+/// Why something is not done, for the model that says it is.
+pub const DID_NOTHING: &str = "Nothing on the screen changed after your last command: it may have done nothing.";
 /// Nothing opens or slides any more when nothing changed for so long.
 const STILL: Duration = Duration::from_millis(150);
 /// A video never holds still.

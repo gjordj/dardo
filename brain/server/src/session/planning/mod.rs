@@ -21,7 +21,6 @@ use dardo_live::Ordered;
 use dardo_planner::{Briefing, Minds, Outcome, Planner, Runner, drawing_news, untyped};
 use dardo_protocol::brain::DrawEvent;
 use dardo_protocol::{Label, Mode, Origin, Say, ev};
-use dardo_text::tongue::Tongue;
 use futures_util::FutureExt;
 use tokio::task::{JoinHandle, spawn_local};
 use tokio::time::sleep;
@@ -321,7 +320,7 @@ impl Planning {
             Ok(Ok(Some(lines))) => lines,
             Ok(Ok(None)) => {
                 let ending = self.hand_on(task, asked, turn, how).await;
-                return ending.unwrap_or_else(|| self.gave_up(task, instant::CODE, instant.has_no_place()));
+                return ending.unwrap_or_else(|| self.gave_up(task, instant::CODE, instant.has_no_place(&self.place)));
             }
             Ok(Err(why)) => return self.gave_up(task, instant::CODE, why),
             Err(_) => return Ending::Stopped,
@@ -380,7 +379,7 @@ impl Planning {
         let planner = Planner::new(run.runner.clone(), minds, self.briefing(task, &trace));
         let says_so = async {
             online.goes().await;
-            let text = Tongue::of(&title).pick(OFFLINE).into();
+            let text = place.tongue().pick(OFFLINE).into();
             place.client.wire.tell(ev::SAY, &Say { text });
             pending::<Infallible>().await
         };

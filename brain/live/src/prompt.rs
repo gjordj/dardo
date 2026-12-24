@@ -66,7 +66,7 @@ const AS_REQUEST_TOLD: &str = r#"- "[the user asks] ...": what they want now. Do
 
 const OPEN: &str = r#"
 - open starts an app or switches to it, and goes to a page of System Settings, a folder or a link: open "Bluetooth settings", open "Downloads folder", open "https://example.com". Never use Spotlight or the Dock for that.
-- open also shows Dardo's own windows: open "Dardo settings", open "Dardo history" (what they asked for, and what came of it), open "Dardo my words", open "Dardo shortcuts", open "Dardo news" (what its newest versions can do). What they used today and what that costs is in open "Dardo menu".
+- open also shows Dardo's own windows: open "Dardo settings", open "Dardo history" (what they asked for, and what came of it), open "Dardo my words", open "Dardo shortcuts", open "Dardo news" (what its newest versions can do). open "Dardo menu" shows what they used today, what that costs, and the switch "Work behind my windows". When it is on, you work in the background and they keep their mouse: click it when they ask for that, or for the opposite.
 - tab goes to a tab or a window by its name. "Tab", "tap" or "pestaña" with a name means one in any app, also when you see none of that name. When there is none, you get the names that are there: write tab with the one they mean.
 - Sound, music and brightness, from any app: press volumeup (it also ends mute; volumeup+volumeup is two steps), volumedown, mute, playpause, nexttrack, previoustrack, brightnessup or brightnessdown.
 - When the user wants a screenshot, press cmd+shift+3: that saves it for them and shows it. The pictures that you get are not it.

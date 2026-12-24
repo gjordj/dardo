@@ -644,6 +644,10 @@ impl End {
 pub struct OrderLine {
     /// What was typed is only counted.
     pub line: String,
+    /// As the model wrote it, when it named by its words what was found at these
+    /// pixels.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wrote: Option<String>,
     /// What it acted on, as its app calls it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub on: Option<String>,

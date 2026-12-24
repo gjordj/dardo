@@ -1,14 +1,12 @@
 //! What a phrase asks for, as command lines.
 
-use std::error::Error;
-use std::fmt;
-
 use dardo_kernel::Frame;
 use dardo_lines::itself::{Part, part_of};
 use dardo_lines::keys::{combo, copies_the_screen, is_media, is_screenshot};
 use dardo_lines::links::link_error;
 use dardo_lines::{MAX_OPENED, Point, Reach, Tab, Verb, quote};
 use dardo_text::text::len;
+use dardo_text::tongue::Tongue;
 
 use crate::Dictation;
 use crate::not_done::in_words;
@@ -136,17 +134,26 @@ pub enum InstantError {
     NoPointer,
 }
 
-impl fmt::Display for InstantError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl InstantError {
+    /// `tongue`: the one of the user.
+    pub fn told(&self, tongue: Tongue) -> String {
         match self {
-            InstantError::Address(why) => f.write_str(&in_words(why)),
-            InstantError::LongAddress => write!(f, "open address exceeds {MAX_OPENED} characters"),
-            InstantError::NoPointer => f.write_str(
-                "Point at what to click, then hold the talk keys and say “click”: the pointer is not over the screen \
-                 Dardo sees.",
-            ),
+            InstantError::Address(why) => in_words(why, tongue).into(),
+            InstantError::LongAddress => {
+                let [has_more, letters] = tongue.pick([
+                    ["open address exceeds", "characters"],
+                    ["la dirección tiene más de", "caracteres"],
+                ]);
+                format!("{has_more} {MAX_OPENED} {letters}")
+            }
+            InstantError::NoPointer => tongue
+                .pick([
+                    "Point at what to click, then hold the talk keys and say “click”: the pointer is not over the \
+                     screen Dardo sees.",
+                    "Pon el puntero encima, mantén las teclas de hablar y di «clic»: el puntero no está en la \
+                     pantalla que ve Dardo.",
+                ])
+                .into(),
         }
     }
 }
-
-impl Error for InstantError {}

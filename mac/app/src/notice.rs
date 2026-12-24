@@ -2,6 +2,7 @@
 //! and all of it for whoever wants to read it.
 
 use dardo_protocol::ErrorEvent;
+use dardo_text::tongue::Tongue;
 
 /// Of the companion's line, in characters.
 const LINE: usize = 40;
@@ -27,21 +28,27 @@ impl Notice {
 
     /// What the brain could not do. Of a model that failed it says first what
     /// the user can do about it.
-    pub fn of(error: &ErrorEvent) -> Notice {
+    pub fn of(error: &ErrorEvent, tongue: Tongue) -> Notice {
         let said = error.message.trim();
-        let summary = match error.code.as_str() {
-            "timeout" => "Took too long, so I stopped",
-            "stuck" => "Stuck on the same step, so I stopped",
-            "max_turns" => "Ran out of steps before finishing",
-            "unverified" => "Done, but I could not confirm it",
-            "instant" => "That command did not run",
-            "agent_acting" => "Another agent is acting",
-            "acting_lock" => "Cannot create the acting lock",
-            "audio" | "audio_busy" | "audio_empty" => "I could not hear that",
-            "dry_run_only" => "This model only replays a script",
-            _ if said.is_empty() => "That did not work",
-            _ => said,
-        };
+        let summary = tongue.pick(match error.code.as_str() {
+            "timeout" => ["Took too long, so I stopped", "Tardaba demasiado, así que lo dejo"],
+            "stuck" => [
+                "Stuck on the same step, so I stopped",
+                "No paso de aquí, así que lo dejo",
+            ],
+            "max_turns" => ["Ran out of steps before finishing", "Demasiados pasos, y no he acabado"],
+            "unverified" => [
+                "Done, but I could not confirm it",
+                "Hecho, pero no lo he podido comprobar",
+            ],
+            "instant" => ["That command did not run", "Eso no ha funcionado"],
+            "agent_acting" => ["Another agent is acting", "Hay otro agente trabajando"],
+            "acting_lock" => ["Cannot create the acting lock"; 2],
+            "audio" | "audio_busy" | "audio_empty" => ["I could not hear that", "No te he oído bien"],
+            "dry_run_only" => ["This model only replays a script"; 2],
+            _ if said.is_empty() => ["That did not work", "Eso no ha funcionado"],
+            _ => [said; 2],
+        });
         match said {
             "" => Notice::line(summary),
             _ if said.chars().count() <= LINE => Notice::line(said),
@@ -75,12 +82,13 @@ mod tests {
     use super::*;
 
     fn told(code: &str, message: &str) -> Notice {
-        Notice::of(&ErrorEvent {
+        let error = ErrorEvent {
             code: code.into(),
             message: message.into(),
             speech_fallback: None,
             tried: None,
-        })
+        };
+        Notice::of(&error, Tongue::English)
     }
 
     #[test]

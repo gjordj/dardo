@@ -24,7 +24,7 @@ use tokio::time::sleep;
 
 use crate::command::{Command, Doer, Outcome};
 use crate::desk::{News, Note, Order, Ordered};
-use crate::eyes::{Act, Eyes};
+use crate::eyes::{Act, DID_NOTHING, Eyes};
 use crate::failure::Failure;
 use crate::history::History;
 use crate::plan::still_on_it;
@@ -61,13 +61,15 @@ pub const SLOW: [&str; 2] = ["I heard you. Claude is slow.", "Te he oído. Claud
 /// What it is told of a reply that ended where the connection did.
 const CUT_OFF: &str = "[Dardo note] The connection was lost, and your reply broke off there. What you wrote to the \
                        user in it was not shown to them.";
-/// Why, when it says that it is done.
-const DID_NOTHING: &str = "Nothing on the screen changed after your last command: it may have done nothing.";
-/// Why, when parts of its list are left. What they are comes before that.
+/// Why it is not done, when parts of its list are left. What they are comes
+/// before that.
 const UNDONE: &str = "Cross off what is done, go on with what is not, and ask the user where you need a word of \
                       theirs. If nobody wants the rest, say so and end once more.";
 /// What the user is told.
-const STUCK: &str = "I did the same three times and got nowhere, so I stopped.";
+const STUCK: [&str; 2] = [
+    "I did the same three times and got nowhere, so I stopped.",
+    "He hecho lo mismo tres veces y no he llegado a nada, así que lo dejo.",
+];
 
 pub struct Mind {
     pub model: Box<dyn Conversation>,
@@ -114,13 +116,17 @@ pub enum Answer {
 
 impl Answer {
     /// For the user, who has not seen yet that it did not end well.
-    pub fn problem(&self) -> Option<Failure> {
-        match self {
-            Answer::Given(_) | Answer::Asked(_) | Answer::GaveUp(_) => None,
-            Answer::Unfinished(steps) => Some(Failure::because(&format!("Stopped after {steps} steps."))),
-            Answer::Stuck => Some(Failure::because(STUCK)),
-            Answer::Failed(problem) => Some(Failure::because(&problem.to_string())),
-        }
+    pub fn problem(&self, tongue: Tongue) -> Option<Failure> {
+        let why = match self {
+            Answer::Given(_) | Answer::Asked(_) | Answer::GaveUp(_) => return None,
+            Answer::Unfinished(steps) => tongue.pick([
+                format!("Stopped after {steps} steps."),
+                format!("Lo he dejado después de {steps} pasos."),
+            ]),
+            Answer::Stuck => tongue.pick(STUCK).into(),
+            Answer::Failed(problem) => problem.to_string(),
+        };
+        Some(Failure::because(&why))
     }
 }
 
@@ -250,7 +256,7 @@ impl Mind {
                     if let Some(tried) = tried {
                         self.history.tell(format!("[Dardo note] That did not work: {tried}"));
                     }
-                    return self.answer(request, look, sure).await.problem().map(News::Failed);
+                    return self.fails(request, look, sure).await;
                 }
             };
             self.has_begun = true;
@@ -260,7 +266,13 @@ impl Mind {
             }
             told.iter().for_each(|told| self.tools.say(told));
         }
-        self.answer(request, look, sure).await.problem().map(News::Failed)
+        self.fails(request, look, sure).await
+    }
+
+    /// Only when the model did not get there.
+    async fn fails(&mut self, request: Option<&str>, look: bool, sure: &SetOnce<()>) -> Option<News> {
+        let answer = self.answer(request, look, sure).await;
+        answer.problem(self.tongue).map(News::Failed)
     }
 
     /// Answer what the history has for the model, until there is nothing left
@@ -869,7 +881,8 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn tells_what_a_record_of_it_needs() {
         let world = World::new();
-        let model = ScriptedModel::new(["press tab\nclick @t9\npress enter", "wait 5\nDONE"]);
+        let replies = ["press tab\nclick @t9\npress enter", "plan \"Look\"\nwait 5\ntick\nDONE"];
+        let model = ScriptedModel::new(replies);
         answer(&world, &model, "the next one", true).await;
         let expected = [
             "asks with a picture",
@@ -879,7 +892,9 @@ mod tests {
             "Looked(Look { first: None, last: None, look: 1000, then: None })",
             "asks with a picture",
             "Writes",
+            "Did(\"plan \\\"Look\\\"\")",
             "Did(\"wait 5\")",
+            "Did(\"tick\")",
             "Answered(Given(\"\"))",
         ];
         assert_eq!(world.desk.notes.take(), expected);
@@ -1175,7 +1190,7 @@ mod tests {
             "nothing of it is done, and nothing else is said"
         );
         assert_eq!(*world.desk.lines.borrow(), ["click 1 1", "press escape"]);
-        assert_eq!(ended.problem(), None, "they have read it");
+        assert_eq!(ended.problem(Tongue::English), None, "they have read it");
         assert!(matches!(ended, Answer::GaveUp(ended) if ended == failure));
     }
 
@@ -1418,7 +1433,8 @@ mod tests {
             ..reply
         };
         let model = ScriptedModel::new([lost(written(&["press tab\n", "press sp"])), "press enter\nDONE".into()]);
-        assert!(answer(&world, &model, "fill it in", true).await.problem().is_none());
+        let ended = answer(&world, &model, "fill it in", true).await;
+        assert!(ended.problem(Tongue::English).is_none());
         assert_eq!(*world.desk.lines.borrow(), ["press tab", "press enter"]);
         assert_eq!(
             model.prompt(1),
@@ -1426,7 +1442,8 @@ mod tests {
         );
         // Where nothing came of it, the next one would fail as well.
         let model = ScriptedModel::new([lost(Script::default())]);
-        assert!(answer(&world, &model, "fill it in", true).await.problem().is_some());
+        let ended = answer(&world, &model, "fill it in", true).await;
+        assert!(ended.problem(Tongue::English).is_some());
         assert_eq!(model.turns(), 1);
     }
 
@@ -1601,7 +1618,7 @@ mod tests {
             assert!(timeout(Duration::from_secs(9), work.as_mut()).await.is_err());
             assert!(world.desk.lines.borrow().is_empty() && world.desk.news.borrow().is_empty());
             sure.set(()).unwrap();
-            let problems = usize::from(work.await.problem().is_some());
+            let problems = usize::from(work.await.problem(Tongue::English).is_some());
             let (lines, news) = (world.desk.lines.take(), world.desk.news.take());
             assert_eq!(lines.len() + news.len() + problems, 1, "{lines:?} {news:?}");
         }
@@ -1732,6 +1749,38 @@ mod tests {
         }
     }
 
+    /// Nobody can tell from the reply alone: it is written before that.
+    #[tokio::test(start_paused = true)]
+    async fn a_part_whose_last_command_did_nothing_is_not_crossed_off() {
+        let parts = ["Pay it", "Close it"];
+        for line in ["click 10 20", "press enter", "press cmd+c"] {
+            let reply = format!("plan \"Pay it\" \"Close it\"\n{line}\ntick\npress cmd+x\ntick\nDONE Both.");
+            let (news, told, took) = done(&reply, true).await;
+            let seen = [list(&parts, 0), list(&parts, 1), list(&parts, 2), says("Both.")];
+            assert_eq!((news, told.len()), (seen.into(), 0), "{line}");
+            let shows = if line == "press cmd+c" { 0 } else { 100 };
+            assert_eq!(took, Duration::from_millis(shows), "{line}");
+        }
+        let world = World::new();
+        world.desk.posted.set(Some(Posted {
+            at: 0.0,
+            client_at: None,
+        }));
+        let model = ScriptedModel::new([
+            "plan \"Pay it\" \"Close it\"\nclick 10 20\ntick\npress cmd+x\ntick\nDONE Both.",
+            "tick\npress cmd+x\ntick\nDONE It was paid.",
+        ]);
+        answer(&world, &model, "pay it and close it", true).await;
+        let seen = [list(&parts, 0), list(&parts, 1), list(&parts, 2), says("It was paid.")];
+        assert_eq!(*world.desk.news.borrow(), seen, "it has looked, and says that it was");
+        assert_eq!(*world.desk.lines.borrow(), ["click 10 20", "press cmd+x"]);
+        let told = model.prompt(1);
+        assert!(
+            told.contains(&format!("\ntick ({DID_NOTHING})\npress cmd+x (not run: ")),
+            "{told}"
+        );
+    }
+
     #[tokio::test(start_paused = true)]
     async fn remembers_what_ran_before_it_had_written_anything() {
         let world = World::new();
@@ -1801,9 +1850,10 @@ mod tests {
         let world = World::new();
         let model = ScriptedModel::new(["SILENT\n(They talk to somebody else.)"]);
         let ended = answer(&world, &model, "and then I told her", false).await;
-        assert!(world.desk.news.borrow().is_empty() && ended.problem().is_none());
+        assert!(world.desk.news.borrow().is_empty() && ended.problem(Tongue::English).is_none());
         let model = ScriptedModel::new([ModelError::other(format!("no\n  credit{}", ".".repeat(400)))]);
-        let problem = answer(&world, &model, "hello", false).await.problem().unwrap();
+        let ended = answer(&world, &model, "hello", false).await;
+        let problem = ended.problem(Tongue::Spanish).unwrap();
         assert!(problem.what.starts_with("no credit..") && problem.what.len() == 300);
     }
 
@@ -1859,7 +1909,8 @@ mod tests {
         mind.most_steps = usize::MAX;
         mind.history.tell("find it");
         let ended = mind.answer(None, true, &SetOnce::new_with(Some(()))).await;
-        assert_eq!(ended.problem(), Some(Failure::because(STUCK)));
+        let told = |tongue| ended.problem(tongue).unwrap().what;
+        assert_eq!([Tongue::English, Tongue::Spanish].map(told), STUCK);
         assert_eq!(world.desk.lines.borrow().len(), 5);
         let warned = |n: usize| model.prompt(n).contains(AGAIN);
         assert_eq!([1, 2, 3, 4].map(warned), [false, false, true, true]);
@@ -1871,7 +1922,9 @@ mod tests {
         let replies: Vec<String> = (1..20).map(|more| "press tab\n".repeat(MAX_COMMANDS + more)).collect();
         let model = ScriptedModel::new(replies.iter().map(String::as_str));
         let ended = answer(&world, &model, "go on", false).await;
-        assert_eq!(ended.problem(), Some(Failure::because("Stopped after 3 steps.")));
+        let told = |tongue| ended.problem(tongue).unwrap().what;
+        let after_three = ["Stopped after 3 steps.", "Lo he dejado después de 3 pasos."];
+        assert_eq!([Tongue::English, Tongue::Spanish].map(told), after_three);
         assert_eq!(model.turns(), STEPS);
         assert!(
             model

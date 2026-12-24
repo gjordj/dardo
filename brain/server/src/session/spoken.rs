@@ -107,8 +107,7 @@ impl Spoken {
                 self.marks(LETTERS);
                 self.trace.borrow().compares();
             }
-            // The line itself comes with what it did.
-            Note::Names(_) => {}
+            Note::Names(line) => trace.names(line),
             Note::Did(line) => trace.did_itself(line),
             Note::Refused { line, why } => trace.refused(line, why),
             Note::Looked(look) => trace.looked(look),
@@ -117,7 +116,10 @@ impl Spoken {
                 Answer::Given(words) if words.is_empty() && trace.did_nothing() => self.ends(End::Silent),
                 Answer::Given(_) => self.ends(End::Done),
                 Answer::GaveUp(failure) => self.fails(&failure.to_string()),
-                _ => self.fails(&answer.problem().map_or("".into(), |problem| problem.to_string())),
+                _ => {
+                    let problem = answer.problem(self.place.tongue());
+                    self.fails(&problem.map_or("".into(), |problem| problem.to_string()));
+                }
             },
             Note::Ordered(Ordered::Done(_) | Ordered::Waits { .. } | Ordered::Nothing) => self.ends(End::Done),
             Note::Ordered(Ordered::Failed(why)) => self.fails(why),
@@ -292,6 +294,31 @@ mod tests {
         let ms = &orders[0].ms;
         assert_eq!((ms.words, ms.request, ms.letters), (Some(350), Some(450), Some(1050)));
         assert_eq!((ms.action, ms.end), (Some(1055), 1355));
+    }
+
+    /// Whoever reads it later sees why the wrong one was clicked.
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn a_line_is_kept_with_the_words_that_it_looked_for() {
+        let (world, desk) = live().await;
+        desk.tell(heard("Check the box", true));
+        let turn = desk.take_turn().unwrap();
+        desk.note(Note::Names("click @\"Carla\""));
+        turn.act("click 10 20").await.unwrap();
+        turn.act("press tab").await.unwrap();
+        let (line, why) = ("click @\"Ana\"", "could not find \"Ana\" on screen");
+        desk.note(Note::Names(line));
+        desk.note(Note::Refused { line, why });
+        turn.act("click 30 40").await.unwrap();
+        drop(turn);
+        desk.note(Note::Answered(&given("Checked.")));
+        desk.tell(News::Through);
+        all_is_seen().await;
+        let did = json!(world.orders()[0].did);
+        let wrote = did.as_array().unwrap().iter().map(|line| &line["wrote"]);
+        assert_eq!(
+            json!(wrote.collect::<Vec<_>>()),
+            json!(["click @\"Carla\"", null, null, null])
+        );
     }
 
     /// It ends the one before it, and what it did beside that has its own place.

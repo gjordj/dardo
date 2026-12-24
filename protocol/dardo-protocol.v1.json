@@ -556,7 +556,7 @@
         "took_ms": {"type": "integer", "minimum": 0}
       },
       "examples": [
-        {"at": 1798000867.123, "said": "tell Ada that I am late", "by": "voice", "app": "Mail", "did": [{"line": "click 640 212", "on": "button \"Reply\"", "how": "ok", "after_ms": 1104}, {"line": "type (9 letters)", "how": "error: no_echo", "after_ms": 1420}], "ended": "failed", "why": "The field took no text.", "took_ms": 2410},
+        {"at": 1798000867.123, "said": "tell Ada that I am late", "by": "voice", "app": "Mail", "did": [{"line": "click 640 212", "wrote": "click @\"Reply\"", "on": "button \"Reply\"", "how": "ok", "after_ms": 1104}, {"line": "type (9 letters)", "how": "error: no_echo", "after_ms": 1420}], "ended": "failed", "why": "The field took no text.", "took_ms": 2410},
         {"at": 1798000871.5, "said": "", "by": "voice", "did": [], "ended": "failed", "why": "No speech heard", "took_ms": 300}
       ]
     },
@@ -565,6 +565,7 @@
       "type": "object", "required": ["line", "how", "after_ms"], "additionalProperties": false,
       "properties": {
         "line": {"type": "string"},
+        "wrote": {"type": "string", "description": "The same line as the model wrote it, when it named by its words what was found at these pixels: click @\"Reply\"."},
         "on": {"type": "string", "description": "What it acted on, as its app calls it."},
         "how": {"type": "string", "description": "ok. Or nothing changed: it ran, and the screen was the same after it. Anything else is why it did not run."},
         "after_ms": {"type": "integer", "minimum": 0, "description": "When that was known, after at."}

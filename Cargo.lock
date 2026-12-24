@@ -485,7 +485,7 @@ dependencies = [
 
 [[package]]
 name = "dardo"
-version = "0.4.63"
+version = "0.4.64"
 dependencies = [
  "dardo-data",
  "dardo-decide",
@@ -543,6 +543,7 @@ dependencies = [
  "dardo-lines",
  "dardo-picture",
  "dardo-protocol",
+ "dardo-text",
  "serde",
  "serde_json",
  "tempfile",
@@ -704,7 +705,7 @@ dependencies = [
 
 [[package]]
 name = "dardo-linux"
-version = "0.4.63"
+version = "0.4.64"
 dependencies = [
  "dardo-console",
  "dardo-lines",
@@ -738,7 +739,7 @@ dependencies = [
 
 [[package]]
 name = "dardo-mac"
-version = "0.4.63"
+version = "0.4.64"
 dependencies = [
  "dardo",
  "dardo-app",
@@ -1011,7 +1012,7 @@ dependencies = [
 
 [[package]]
 name = "dardo-windows"
-version = "0.4.63"
+version = "0.4.64"
 dependencies = [
  "dardo-console",
  "dardo-lines",

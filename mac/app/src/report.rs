@@ -131,7 +131,7 @@ fn acts(order: &Order) -> bool {
     let talks = |line: &OrderLine| {
         matches!(
             verb_of(&line.line).as_deref(),
-            Some("say" | "answer" | "done" | "report")
+            Some("say" | "answer" | "done" | "plan" | "report" | "tick")
         )
     };
     !order.did.iter().all(talks)
@@ -147,6 +147,7 @@ fn step(line: &OrderLine) -> Option<String> {
             "open" => format!("open {HIDDEN}"),
             _ => QUOTED.replace(&line.line, |_| HIDDEN.into()),
         },
+        wrote: None,
         on: line.on.as_ref().map(|_| HIDDEN.into()),
         ..line.clone()
     };
@@ -173,6 +174,7 @@ mod tests {
     fn order(ended: End, did: &[(&str, &str)]) -> Order {
         let line = |(line, how): &(&str, &str)| OrderLine {
             line: (*line).into(),
+            wrote: None,
             on: None,
             how: (*how).into(),
             after_ms: 400,
