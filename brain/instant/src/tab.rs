@@ -2,7 +2,7 @@
 
 use dardo_lines::apps::{is_browser, is_terminal_by_name};
 use dardo_lines::called::{Fit, fit};
-use dardo_lines::itself::part_of;
+use dardo_lines::itself::{NAME, part_of};
 use dardo_lines::{Nth, Tab};
 use dardo_text::text::{len, split};
 use dardo_text::unicode::{is_letter, lower_without_marks};
@@ -127,7 +127,8 @@ pub fn tab_to_go_to(words: &[&str], said: &[&str], overheard: bool) -> Option<St
 
 /// "Vete a Dardo": what is there of that name, and nothing else is needed to
 /// know that it is an order. An app opens by its name, whether it runs or not,
-/// unless that is all of the name of a tab: they may have been there last.
+/// unless that is all of the name of a tab: they may have been there last. Dardo
+/// alone has nothing to go to but its settings, so any tab about it comes first.
 pub fn place_to_go_to(words: &[&str], said: &[&str], situation: &Situation) -> Option<Intent> {
     let is_to = |from: &usize| fits_any(&[TO_IN_SPANISH, TO].concat(), &words[..*from]);
     let from = (1..words.len()).find(is_to)?;
@@ -144,7 +145,8 @@ pub fn place_to_go_to(words: &[&str], said: &[&str], situation: &Situation) -> O
         name.contains(is_letter) && !low.iter().all(is_no_name) && !SELDOM_MEANT.contains(&&*low.join(" "));
     let best = |names: &[String]| names.iter().filter_map(|there| fit(&name, there)).min();
     let (open, app) = (best(situation.open), best(situation.apps));
-    let goes_to_a_tab = open == Some(Fit::BEST) || open.is_some() && app.is_none();
+    let is_dardo = low == [NAME];
+    let goes_to_a_tab = open == Some(Fit::BEST) || open.is_some() && (app.is_none() || is_dardo);
     match says_which {
         true if goes_to_a_tab => Some(Intent::Tab(Tab::Named(name))),
         true if app.is_some() || part_of(&name).is_some() => Some(Intent::Open(name)),

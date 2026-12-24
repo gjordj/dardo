@@ -120,6 +120,22 @@ fn an_app_is_gone_to_by_its_name() {
     assert_orders(both.now(), &[("tab \"Slack\"", &["Vete a Slack."])]);
 }
 
+/// Who works on it has tabs that begin with its name.
+#[test]
+fn dardo_is_a_tab_about_it_before_it_is_its_settings() {
+    let works_on_it = There::with(&["✳ Dardo: a list", "Mail"], &["Dardo", "Mail"]);
+    assert_orders(
+        works_on_it.now(),
+        &[
+            ("tab \"dardo\"", &["Vete a dardo."]),
+            ("tab \"Dardo\"", &["Vuelve a Dardo.", "Go back to Dardo."]),
+            ("open \"ajustes de Dardo\"", &["Vete a los ajustes de Dardo."]),
+        ],
+    );
+    let nothing = There::with(&["✳ a list"], &["Dardo"]);
+    assert_orders(nothing.now(), &[("open \"Dardo\"", &["Vete a Dardo."])]);
+}
+
 /// People say it to each other, too.
 #[test]
 fn what_is_not_there_is_for_the_model() {
