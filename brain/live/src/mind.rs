@@ -180,13 +180,13 @@ impl Mind {
         let news = self.history.next_message(remembers_nothing);
         let message = format!("{news}\n\n{BEGINS} {} {WAIT}", attached(&frame));
         // It stays in the conversation also when nobody waits for the answer.
-        self.sight.gets(Some(&frame));
+        self.sight.gets(&self.eyes, Some(&frame));
         let timing = StreamTiming::start();
         let pictures = std::slice::from_ref(&frame);
         let mut answer = self.model.ask(message.trim_start(), pictures, &timing);
         while let Some(piece) = answer.next().await {
             if piece.is_err() {
-                self.sight.gets(None);
+                self.sight.gets(&self.eyes, None);
             }
         }
     }
@@ -470,7 +470,7 @@ impl Mind {
             let is_known = limits.is_known && !remembers_nothing;
             let picture = limits.shown.filter(|_| !is_known);
             if picture.is_some() || remembers_nothing {
-                sight.gets(picture);
+                sight.gets(eyes, picture);
             }
             let screen = about_the_screen(eyes, &limits, is_known);
             let about = [Some(news), waited, Some(screen), given];

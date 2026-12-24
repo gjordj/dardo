@@ -161,12 +161,11 @@ async fn a_screenshot_that_it_has_is_not_sent_again() {
     assert_eq!(images, 1);
 }
 
-/// They talk for a while, and then their words are there.
-async fn talks(world: &World, mind: &mut Mind, words: &str, look: bool, moves: Option<usize>) {
+/// They talk for a while, something happens `meanwhile`, and then their words
+/// are there.
+async fn talks(mind: &mut Mind, words: &str, look: bool, meanwhile: impl FnOnce()) {
     let _ = timeout(Duration::from_millis(1), mind.rest(true)).await;
-    if let Some(x) = moves {
-        world.push_screen(world.clock.now(), Some((x, 90)));
-    }
+    meanwhile();
     mind.history.tell(format!("[the user said] {words}"));
     mind.carry_out(None, None, look, &SetOnce::new_with(Some(()))).await;
 }
@@ -178,18 +177,19 @@ async fn it_sees_the_screen_while_they_talk() {
     let model = ScriptedModel::new(["DONE", "DONE", ".", "DONE", ".", "DONE", "DONE", "DONE"]);
     let mut mind = mind(&world, &model);
     let pictures = || model.sent.borrow().iter().map(|sent| sent.images).collect::<Vec<_>>();
+    let moves = |x| world.push_screen(world.clock.now(), Some((x, 90)));
     // The first time nobody knows whether the screen holds still.
-    talks(&world, &mut mind, "what is this?", true, None).await;
+    talks(&mut mind, "what is this?", true, || {}).await;
     assert_eq!(pictures(), [1]);
     // It has this one.
-    talks(&world, &mut mind, "and that?", true, None).await;
+    talks(&mut mind, "and that?", true, || {}).await;
     assert_eq!(pictures(), [1, 0]);
 
     world.push_screen(1.0, Some((30, 90)));
     let _ = timeout(Duration::from_millis(1), mind.rest(false)).await;
     assert_eq!(pictures(), [1, 0], "nobody talks");
     mind.history.tell("[Dardo note] It is done.");
-    talks(&world, &mut mind, "click it", true, None).await;
+    talks(&mut mind, "click it", true, || {}).await;
     assert_eq!(pictures(), [1, 0, 1, 0]);
     assert_eq!(
         model.prompt(2),
@@ -201,11 +201,49 @@ async fn it_sees_the_screen_while_they_talk() {
 
     // It moves while they talk: that one was for nothing, and the next one would be.
     world.push_screen(2.0, Some((60, 90)));
-    talks(&world, &mut mind, "and this?", true, Some(90)).await;
+    talks(&mut mind, "and this?", true, || moves(90)).await;
     assert_eq!(pictures(), [1, 0, 1, 0, 1, 1]);
     world.push_screen(3.0, Some((120, 90)));
-    talks(&world, &mut mind, "and now?", true, Some(150)).await;
+    talks(&mut mind, "and now?", true, || moves(150)).await;
     assert_eq!(pictures(), [1, 0, 1, 0, 1, 1, 1]);
+}
+
+/// A program shows that it works, all the time and in one place.
+#[tokio::test(start_paused = true)]
+async fn it_has_the_screen_also_where_something_never_rests() {
+    let world = World::new();
+    let area = |x, y, size| Area { x, y, w: size, h: size };
+    let shows = |n: i64, more: &[Area]| {
+        let sign = [area(100 + 5 * (n % 3), 200, 10)];
+        world.ring.push(marked(world.clock.now(), &[&sign[..], more].concat()));
+    };
+    let works = async |from: i64| {
+        for n in from..from + 8 {
+            sleep(Duration::from_millis(250)).await;
+            shows(n, &[]);
+        }
+    };
+    let model = ScriptedModel::new(["DONE"; 5]);
+    let mut mind = mind(&world, &model);
+    let pictures = || model.sent.borrow().iter().map(|sent| sent.images).collect::<Vec<_>>();
+    works(0).await;
+    talks(&mut mind, "what is this?", true, || {}).await;
+    works(8).await;
+    talks(&mut mind, "and that?", true, || shows(16, &[])).await;
+    assert_eq!(pictures(), [1, 0]);
+    assert_eq!(model.prompt(1), format!("[the user said] and that?\n\n{KNOWN}"));
+
+    // A switch flips beside it.
+    talks(&mut mind, "and here?", true, || shows(17, &[area(200, 100, 13)])).await;
+    assert_eq!(pictures(), [1, 0, 1]);
+
+    works(18).await;
+    talks(&mut mind, "and now?", true, || {}).await;
+    assert_eq!(pictures(), [1, 0, 1, 1], "the switch is back");
+    // Its counter has other numbers after a while.
+    sleep(Duration::from_secs(10)).await;
+    talks(&mut mind, "what is this?", true, || shows(27, &[])).await;
+    assert_eq!(pictures(), [1, 0, 1, 1, 1]);
 }
 
 /// Words that need no screen say nothing about the next ones.
@@ -216,7 +254,7 @@ async fn it_sees_nothing_ahead_of_words_that_need_no_screen() {
     let mut mind = mind(&world, &model);
     for (i, (look, turns)) in [(true, 1), (false, 3), (true, 4), (true, 6)].into_iter().enumerate() {
         world.push_screen(i as f64, Some((20 * i, 90)));
-        talks(&world, &mut mind, "go on", look, None).await;
+        talks(&mut mind, "go on", look, || {}).await;
         assert_eq!(model.turns(), turns, "{i}");
     }
     // Nor while the app hides something.
@@ -231,7 +269,7 @@ async fn it_shows_nothing_ahead_without_internet() {
     let world = World::new();
     let model = ScriptedModel::new(["DONE"; 9]);
     let mut mind = mind(&world, &model);
-    talks(&world, &mut mind, "what is this?", true, None).await;
+    talks(&mut mind, "what is this?", true, || {}).await;
     for (is_there, turns) in [(false, 1), (true, 2)] {
         world.online.set(is_there);
         world.push_screen(1.0, Some((30, 90)));

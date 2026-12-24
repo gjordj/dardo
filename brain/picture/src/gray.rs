@@ -9,12 +9,42 @@ use crate::{Area, BadPicture};
 /// By more levels than a JPEG changes a pixel on its own.
 pub const VISIBLY: u8 = 24;
 
+/// Pixels to each side. What changes in one leaves the others of a JPEG as they
+/// were.
+const SQUARE: usize = 16;
+
 /// How bright each pixel is, rows from the top.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Gray {
     pub width: usize,
     pub height: usize,
     levels: Vec<u8>,
+}
+
+/// Two pictures of one size, square by square from the left top corner.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Squares {
+    across: usize,
+    /// How many pixels of each differ.
+    pub changed: Vec<usize>,
+}
+
+impl Squares {
+    /// Of all of them.
+    pub fn total(&self) -> usize {
+        self.changed.iter().sum()
+    }
+
+    /// Where the square and the ones that touch it are in `changed`.
+    pub fn around(&self, square: usize) -> impl Iterator<Item = usize> + use<> {
+        let across = self.across;
+        let near = |at: usize, most: usize| at.saturating_sub(1)..(at + 2).min(most);
+        let (columns, rows) = (
+            near(square % across, across),
+            near(square / across, self.changed.len() / across),
+        );
+        rows.flat_map(move |row| columns.clone().map(move |column| row * across + column))
+    }
 }
 
 impl Gray {
@@ -46,6 +76,24 @@ impl Gray {
             })
             .sum();
         changed as f64 / (area.width() * area.height()) as f64
+    }
+
+    /// Where a picture of the same size differs by more than `by` levels, from
+    /// the row `top` on.
+    pub fn squares(&self, other: &Gray, top: usize, by: u8) -> Squares {
+        let across = self.width.div_ceil(SQUARE);
+        let mut changed = vec![0; across * self.height.div_ceil(SQUARE)];
+        let rows = self
+            .levels
+            .chunks_exact(self.width)
+            .zip(other.levels.chunks_exact(self.width));
+        for (y, (ours, theirs)) in rows.enumerate().skip(top) {
+            let squares = &mut changed[y / SQUARE * across..];
+            for (pixels, (ours, theirs)) in squares.iter_mut().zip(ours.chunks(SQUARE).zip(theirs.chunks(SQUARE))) {
+                *pixels += ours.iter().zip(theirs).filter(|(a, b)| a.abs_diff(**b) > by).count();
+            }
+        }
+        Squares { across, changed }
     }
 
     /// Whether something can be told apart in the area: two of its pixels
@@ -118,6 +166,21 @@ mod tests {
         );
         assert_eq!(before.changed(&before, before.whole(), 0), 0.0);
         assert!(Gray::from_jpeg(b"not a jpeg").is_err());
+    }
+
+    #[test]
+    fn says_in_which_squares_they_differ() {
+        // The last column is only 8 pixels wide.
+        let gray = |area| Gray::from_jpeg(&picture(72, 48, area).to_jpeg(95)).unwrap();
+        let (before, after) = (gray(None), gray(Area::within(56, 8, 16, 16, 72, 48)));
+        let squares = before.squares(&after, 0, 24);
+        let changed = [[0, 0, 0, 64, 64], [0, 0, 0, 64, 64], [0; 5]].concat();
+        assert_eq!((&squares.changed, squares.total()), (&changed, 256));
+        assert_eq!(before.squares(&after, 20, 24).total(), 64, "the rest is above");
+        let around = |square| squares.around(square).collect::<Vec<_>>();
+        assert_eq!(around(0), [0, 1, 5, 6]);
+        assert_eq!(around(9), [3, 4, 8, 9, 13, 14]);
+        assert_eq!(around(6), [0, 1, 2, 5, 6, 7, 10, 11, 12]);
     }
 
     #[test]

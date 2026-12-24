@@ -180,6 +180,12 @@ The brain keeps the newest ones, and Claude gets one
   only the words are missing;
 - and never one that it has already.
 
+That one still counts while the screen shows the same but for what never rests: a
+text cursor, and the sign, the clock and the counter of a program at work.
+`still.rs` finds them in the pictures of the last two seconds, by the places that
+changed and changed again a second later. What is new in any other place is another
+screen, and so is a counter after ten seconds.
+
 ## The history, What's new and the reports
 
 - **History.** The brain tells which order begins and how it ended.

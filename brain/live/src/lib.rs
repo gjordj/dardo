@@ -22,6 +22,7 @@ mod random_talk;
 mod reply;
 mod request;
 mod sight;
+mod still;
 mod targets;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
