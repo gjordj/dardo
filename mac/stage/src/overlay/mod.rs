@@ -9,6 +9,7 @@ mod catcher;
 mod checklist;
 mod clock;
 mod companion;
+mod copied;
 mod cover;
 mod glass;
 mod list;

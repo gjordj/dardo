@@ -160,7 +160,7 @@ impl Session {
                         // The brain believes no picture that comes before.
                         self.tell_state();
                     }
-                    self.screen.show(&shot);
+                    self.screen.show(shot);
                     if self.sees.replace(true) {
                         continue;
                     }

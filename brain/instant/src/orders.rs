@@ -215,6 +215,19 @@ const ORDERS: &[Order] = &[
             "haz|saca|toma una foto de|a la|mi|esta pantalla",
         ],
     ),
+    // To paste it somewhere.
+    on_a_mac(
+        "cmd+control+shift+3",
+        &[
+            "copy the|my|this [whole|entire] screen",
+            "take|make|grab|get a|another screenshot to|into [the|my] clipboard",
+            "screenshot to|into [the|my] clipboard",
+            "copia [toda] la|mi|esta pantalla",
+            "copia la|mi|esta pantalla al|en [el] portapapeles",
+            "haz|saca|toma [una|otra] captura al|en [el] portapapeles",
+            "haz|saca|toma [una|otra] captura de [la] pantalla al|en [el] portapapeles",
+        ],
+    ),
     on_a_mac(
         "playpause",
         &[

@@ -2296,3 +2296,29 @@ fn a_picture_goes_to_the_clipboard() {
     }
     assert!(world.mac.copied().is_empty());
 }
+
+/// "and paste it" comes right after it, and pasted what was there before.
+#[test]
+fn a_copy_of_the_screen_is_there_before_the_next_line() {
+    const TAKES: Duration = Duration::from_millis(80);
+    let copy = || Action::Press(vec!["cmd", "control", "shift", "3"]);
+    for mode in [Mode::Drive, Mode::Background] {
+        let mut world = world();
+        let clipboard = world.mac.clone();
+        world.later(8, TAKES, move |_| clipboard.copies());
+        let began = Instant::now();
+        assert!(world.act(copy(), &everywhere(mode)).is_ok());
+        assert!(began.elapsed() >= TAKES, "{mode:?}");
+        // One that is saved shows itself, and leaves the clipboard alone.
+        let saved = Action::Press(vec!["cmd", "shift", "3"]);
+        assert!(world.act(saved, &everywhere(mode)).is_ok());
+    }
+    assert!(world().act(copy(), &everywhere(Mode::DryRun)).is_ok());
+}
+
+/// The keys mean something else there, or nothing.
+#[test]
+fn a_copy_of_the_screen_that_never_comes_has_failed() {
+    let copy = Action::Press(vec!["cmd", "control", "shift", "3"]);
+    assert_eq!(world().act(copy, &everywhere(Mode::Drive)), Err("copy_failed"));
+}

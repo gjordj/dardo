@@ -46,6 +46,8 @@ const CAPSULE: Size = Size::new(450.0, 172.0);
 pub(crate) const CARD: f64 = 24.0;
 /// How wide both are.
 pub(crate) const WIDE: f64 = 380.0;
+/// The most room for a picture that was taken of the screen.
+const SMALL: Size = Size::new(260.0, 180.0);
 /// Between them when one is under the other.
 const BETWEEN: f64 = 12.0;
 /// Between a note and what it is about. When that is farther away a line goes
@@ -162,6 +164,16 @@ pub(crate) fn middle(size: Size, display: Rect) -> Rect {
     size.at(place.x.round(), place.y.round())
 }
 
+/// A picture that was taken of the screen, no larger than it is. It goes where
+/// macOS shows its own, unless a card is there. `taken`: where those are.
+pub(crate) fn small(picture: Size, display: Rect, taken: &[Rect]) -> Rect {
+    let fits = (SMALL.w / picture.w).min(SMALL.h / picture.h).min(1.0);
+    let [top, top_left, bottom, bottom_left] = corners(picture.times(fits), room(display));
+    let is_free = |place: &Rect| taken.iter().all(|card| card.common(*place).is_none());
+    let places = [bottom, bottom_left, top, top_left];
+    places.into_iter().find(is_free).unwrap_or(bottom)
+}
+
 /// Of a room, the ones at the top first.
 pub(crate) fn corners(size: Size, room: Rect) -> [Rect; 4] {
     let (left, top) = (room.x, room.y);
@@ -265,6 +277,23 @@ mod tests {
         assert_eq!(row.put(Size::new(18.0, 18.0)), Rect::new(23.0, 4.0, 18.0, 18.0));
         row.skip(4.0);
         assert_eq!(row.size(), Size::new(45.0, 26.0));
+    }
+
+    #[test]
+    fn a_picture_of_the_screen_is_where_macos_shows_its_own() {
+        let whole = Size::new(1344.0, 756.0);
+        let alone = small(whole, DISPLAY, &[]);
+        assert_eq!((alone.w, alone.h.round()), (260.0, 146.0));
+        assert_eq!((alone.right(), alone.bottom()), (1496.0, 966.0));
+        let list = Rect::new(1100.0, 800.0, 380.0, 160.0);
+        let beside = small(whole, DISPLAY, &[list]);
+        assert_eq!((beside.x, beside.bottom()), (16.0, 966.0));
+        let high = small(Size::new(400.0, 900.0), DISPLAY, &[]);
+        assert_eq!((high.w, high.h), (80.0, 180.0));
+        let tiny = small(Size::new(60.0, 40.0), DISPLAY, &[]);
+        assert_eq!((tiny.w, tiny.h), (60.0, 40.0), "as large as it is");
+        let everywhere = small(whole, DISPLAY, &[DISPLAY]);
+        assert_eq!(everywhere, alone);
     }
 
     #[test]

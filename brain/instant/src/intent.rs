@@ -5,7 +5,7 @@ use std::fmt;
 
 use freefall_kernel::Frame;
 use freefall_lines::itself::{Part, part_of};
-use freefall_lines::keys::{combo, is_media, is_screenshot};
+use freefall_lines::keys::{combo, copies_the_screen, is_media, is_screenshot};
 use freefall_lines::links::link_error;
 use freefall_lines::{MAX_OPENED, Point, Reach, Tab, Verb, quote};
 use freefall_text::text::len;
@@ -75,6 +75,8 @@ impl Intent {
             // up in the middle of the screen.
             Intent::Open(name) => part_of(name) != Some(Part::News),
             Intent::Tab(_) | Intent::Scroll(_) => true,
+            // What they had in the clipboard would be gone.
+            Intent::Press(keys) if combo(keys, false).is_some_and(|keys| copies_the_screen(&keys)) => false,
             Intent::Press(_) | Intent::Clear => !self.needs_an_app(),
             Intent::Type(_)
             | Intent::Send { .. }

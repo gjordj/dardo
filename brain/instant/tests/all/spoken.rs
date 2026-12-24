@@ -318,6 +318,29 @@ fn a_screenshot_is_one_that_the_user_keeps() {
             ],
         )],
     );
+    let copy = "press cmd+control+shift+3";
+    assert_orders(
+        LIVE,
+        &[(
+            copy,
+            &[
+                "Copia la pantalla.",
+                "Copia toda la pantalla.",
+                "Cópiame la pantalla al portapapeles.",
+                "Haz una captura al portapapeles.",
+                "Hazme una captura de pantalla en el portapapeles.",
+                "Haz una captura de la pantalla al portapapeles.",
+                "Copy the screen.",
+                "Copy the whole screen.",
+                "Take a screenshot to the clipboard.",
+                "Take a screenshot to my clipboard, please.",
+                "Screenshot to clipboard.",
+            ],
+        )],
+    );
+    assert!(recognize("Haz una captura.", &LIVE).unwrap().is_harmless());
+    let copies = recognize("Copia la pantalla.", &LIVE).unwrap();
+    assert!(!copies.is_harmless(), "what was in the clipboard is gone");
     // Of a part, for somebody, or not one at all.
     assert_for_the_model(
         LIVE,
@@ -333,6 +356,9 @@ fn a_screenshot_is_one_that_the_user_keeps() {
             "Take a screenshot of",
             "Did you take a screenshot?",
             "Haz una foto.",
+            "Copia la pantalla de inicio.",
+            "Copia la primera parte de la pantalla.",
+            "Copia lo que hay en el portapapeles.",
         ],
     );
 }

@@ -9,6 +9,8 @@ use std::time::Instant;
 use freefall_hands::{Action, Done, Hands, Order, Refusal, Scope, Target, unchanged};
 use freefall_kernel::job::{off_thread, unless};
 use freefall_kernel::wire::Wire;
+use freefall_lines::keys::copies_the_screen;
+use freefall_lines::{Command, Verb};
 use freefall_protocol::brain::{CommandResult, CommandResults};
 use freefall_protocol::{Mode, NotDone, WireCommand, ev};
 use serde_json::{Map, json};
@@ -19,7 +21,7 @@ use tokio::time::sleep;
 use super::plan::Plan;
 use super::screen::Screen;
 use super::told::{Showing, Told};
-use super::wanted::{Wanted, What};
+use super::wanted::{Wanted, What, copied};
 
 pub struct Worker {
     pub plan: Plan,
@@ -110,8 +112,9 @@ impl Worker {
             Wanted::read(line, self.plan.mode, &frames, &tables)
         };
         // One that types can have a password in it.
-        let told = wanted.as_ref().ok().map(|wanted| &wanted.line);
-        let told = told.filter(|line| line.typed().is_none()).cloned();
+        let told = wanted.as_ref().ok().map(|wanted| (&wanted.line, wanted.mode));
+        let told = told.filter(|(line, _)| line.typed().is_none());
+        let told = told.map(|(line, mode)| (line.clone(), mode));
         let done = match wanted {
             Ok(wanted) => self.carry_out(wanted).await,
             Err(refusal) => Err(refusal),
@@ -121,9 +124,24 @@ impl Worker {
         if let Err(Refusal { note: Some(note), .. }) = &done {
             self.tell(Told::Blocked(note.clone()));
         }
-        if let Some(line) = told.filter(|_| done.is_ok()) {
-            self.tell(Told::Ran(Box::new(line)));
+        if let Some((command, mode)) = told.filter(|_| done.is_ok()) {
+            if let Some(picture) = self.copied(&command, line).filter(|_| mode != Mode::DryRun) {
+                self.tell(Told::Copied(picture));
+            }
+            self.tell(Told::Ran(Box::new(command)));
         }
+    }
+
+    /// The picture of the screen that the line has put into the clipboard.
+    fn copied(&self, command: &Command, line: &WireCommand) -> Option<Vec<u8>> {
+        // Else the pictures show less than there is on the screen.
+        let sees_all = self.plan.only_app.is_none() && self.screen.hides.get().is_none();
+        let picture = match &command.verb {
+            Verb::Press(keys) if sees_all && copies_the_screen(keys) => self.screen.last.borrow().clone(),
+            Verb::Copy(_) => copied(line),
+            _ => return None,
+        };
+        (!picture.is_empty()).then_some(picture)
     }
 
     /// The app of that name, if this session may open it.

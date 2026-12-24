@@ -12,6 +12,7 @@ mod breaking;
 mod bubble;
 mod choices;
 mod colour;
+mod copied;
 mod curve;
 pub mod dart;
 mod drawing;

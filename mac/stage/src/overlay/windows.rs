@@ -9,6 +9,7 @@ use objc2::MainThreadMarker;
 use super::answer::OnAnswer;
 use super::catcher::{Catcher, Clicked};
 use super::companion::OnCompanion;
+use super::copied::OnCopied;
 use super::cover::Cover;
 use super::list::{OnList, Site};
 use super::panel::{Level, Setting, Window};
@@ -35,6 +36,7 @@ pub(super) struct Windows {
     /// In the middle.
     news: OnList,
     answer: OnAnswer,
+    copied: Option<OnCopied>,
     catcher: Catcher,
     announcer: Announcer,
     /// What the pointer is on.
@@ -76,6 +78,7 @@ impl Windows {
             list: OnList::default(),
             news: OnList::default(),
             answer: OnAnswer::default(),
+            copied: None,
             catcher: Catcher::new(hears.click.clone()),
             announcer: Announcer::default(),
             over: None,
@@ -105,6 +108,7 @@ impl Windows {
         self.list.clear();
         self.news.clear();
         self.answer.clear();
+        self.copied = None;
         self.catcher.lie(&self.setting, None);
     }
 
@@ -141,12 +145,29 @@ impl Windows {
             ..taken(display)
         };
         let answer = self.answer.show(scene, setting, touch, taken, now);
+        let copied = self.show_copied(scene, body.pose.tip, now);
         let drawings = self.show_drawings(scene, now);
         if let Some(new) = self.announcer.read(scene, now) {
             announce(self.setting.marker, &new);
         }
         let says = self.announcer.changes(scene, now);
-        earliest([body.changes, companion, changes, answer, rings, drawings, says])
+        earliest([body.changes, companion, changes, answer, copied, rings, drawings, says])
+    }
+
+    /// `near`: where the companion is. It comes up on that display.
+    fn show_copied(&mut self, scene: &Scene, near: Point, now: Instant) -> Option<Instant> {
+        let Some(new) = scene.copied.as_ref().filter(|copied| !copied.life.is_gone(now)) else {
+            self.copied = None;
+            return None;
+        };
+        if !self.copied.as_ref().is_some_and(|shown| shown.is_of(new)) {
+            let home = display_of(near, &self.setting.displays)?;
+            let answer = self.answer.area().map(|(_, area)| area);
+            let cards = [self.list.area(), self.news.area(), answer];
+            let cards: Vec<Rect> = cards.into_iter().flatten().collect();
+            self.copied = OnCopied::new(&self.setting, new, home, &cards);
+        }
+        self.copied.as_mut()?.show(new.life, scene, self.setting.look, now)
     }
 
     fn show_companion(&mut self, scene: &Scene, body: &Body, now: Instant) -> Option<Instant> {

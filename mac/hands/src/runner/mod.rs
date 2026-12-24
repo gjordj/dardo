@@ -7,6 +7,7 @@ mod answer;
 mod apps;
 mod cancels;
 mod closes;
+mod copies;
 mod draft;
 mod element;
 mod menu;
@@ -102,6 +103,7 @@ impl Runner {
         }
         let menu = self.menu_of(order, scope);
         let (closing, moving) = (self.closing_of(order, scope), self.moving_of(order, scope));
+        let copying = self.copying_of(order, scope);
         let done = match order {
             _ if scope.mode == Mode::Guide => Err(Refusal::saying(NotDone::GuideMode, GUIDE)),
             _ if !ticket.holds() => Err(Refusal::new(NotDone::Interrupted)),
@@ -123,13 +125,14 @@ impl Runner {
             self.scrolled = Some(Instant::now());
         }
         let done = done?;
-        match (menu, closing, moving) {
+        match (menu, closing, moving, copying) {
             (Some(menu), ..) if self.has_closed(&menu, ticket) => Ok(Done {
                 at: Instant::now(),
                 ..done
             }),
-            (_, Some(closing), _) => self.sees_it_close(&closing, done, ticket),
-            (_, _, Some(moving)) => self.sees_it_move(&moving, done, ticket),
+            (_, Some(closing), ..) => self.sees_it_close(&closing, done, ticket),
+            (_, _, Some(moving), _) => self.sees_it_move(&moving, done, ticket),
+            (.., Some(copying)) => self.sees_it_copied(copying, done, ticket),
             _ => Ok(done),
         }
     }

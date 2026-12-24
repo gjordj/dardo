@@ -78,6 +78,8 @@ pub struct Read {
     pub whats_new: Option<Vec<(String, bool)>>,
     /// How they can talk to it, as it says there while nobody hears them.
     pub talk: Option<String>,
+    /// The picture of the screen that went into the clipboard.
+    pub copied: Option<Vec<u8>>,
     /// How many drawings there are.
     pub drawings: usize,
     /// What did not work, and what was tried for it, a line for each.
@@ -120,6 +122,9 @@ impl Scene {
                 Kind::News { talk, .. } => talk.map(|talk| talk.text.concat()),
                 _ => None,
             }),
+            copied: (self.copied.as_ref())
+                .filter(|copied| !copied.life.is_gone(now))
+                .map(|copied| copied.picture.to_vec()),
             drawings: self.marks.iter().filter(|mark| !mark.life.is_gone(now)).count(),
             failed: (self.card(now).filter(|mark| mark.drawing.shape == Shape::Failure))
                 .map(|mark| plain(&mark.drawing.words)),
@@ -213,8 +218,12 @@ impl Shot {
             let hovered = drawings.at(self.pointer, now);
             drawings.hover(hovered.map(|(number, _)| number));
             desk.addSublayer(&drawings.layer);
+            let cards = [&list, &news].map(|list| list.as_ref().map(|(area, _)| *area));
+            let cards: Vec<Rect> = cards.into_iter().flatten().collect();
+            let copied = scene.copied.as_ref();
+            let copied = copied.and_then(|new| paint::copied(canvas, &new.picture, self.area, &cards));
             let lists = list.into_iter().chain(news).flat_map(|(_, list)| list);
-            for card in lists.chain(card.map(|(_, _, card)| card)) {
+            for card in lists.chain(card.map(|(_, _, card)| card)).chain(copied) {
                 desk.addSublayer(&card);
             }
             let mut companion = Companion::new(canvas, self.area);

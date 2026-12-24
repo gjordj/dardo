@@ -24,7 +24,7 @@ mod windows {
     use freefall_protocol::Label;
     use freefall_protocol::brain::InkShape;
     use freefall_stage::keys::{Cap, Keys};
-    use freefall_stage::testing::to_do;
+    use freefall_stage::testing::{icon, to_do};
     use freefall_stage::{Choices, FirstSteps, Landing, Overlay, Stage, Talk, TextSize, Touch, Waits, WhatsNew};
     use freefall_system::testing::FakeDesk;
     use freefall_system::{Display, EVENT_TAG, OVERLAY, OVERLAY_ID, OwnWindows, Point, Rect};
@@ -80,7 +80,7 @@ mod windows {
 
     type Test = fn(MainThreadMarker);
 
-    const TESTS: [(&str, Test); 41] = [
+    const TESTS: [(&str, Test); 42] = [
         ("each display has its own window", each_display_has_its_own_window),
         (
             "a full-screen window has no picture",
@@ -123,6 +123,7 @@ mod windows {
         ("what VoiceOver finds on a card", what_voice_over_finds_on_a_card),
         ("a list has its corner", a_list_has_its_corner),
         ("an answer goes below the list", an_answer_goes_below_the_list),
+        ("a copy of the screen is seen", a_copy_of_the_screen_is_seen),
         ("a list makes room for the agent", a_list_makes_room_for_the_agent),
         ("a list grows softly", a_list_grows_softly),
         ("the user closes the list", the_user_closes_the_list),
@@ -403,6 +404,33 @@ mod windows {
             frames[1],
             "it goes with the pointer"
         );
+    }
+
+    /// Clicks fall through it, and it goes by itself.
+    fn a_copy_of_the_screen_is_seen(marker: MainThreadMarker) {
+        let mut world = World::new(marker);
+        // Pictures that are there, and where one sees each.
+        let seen = |world: &World| {
+            let mut pictures = Vec::new();
+            for window in world.windows_at(DRAWINGS) {
+                assert!(window.ignoresMouseEvents() && !window.canBecomeKeyWindow());
+                assert_eq!(window.alphaValue(), 1.0);
+                window.display();
+                pictures_in(&window.contentView().unwrap().layer().unwrap(), &mut pictures);
+            }
+            pictures
+        };
+        world.stage.copied(&icon(512), world.start);
+        world.frame(AWAY, 700);
+        assert_eq!(seen(&world), [[180.0, 180.0]], "of 256 points");
+        world.stage.copied(&icon(128), world.start + Duration::from_millis(800));
+        world.frame(AWAY, 1500);
+        assert_eq!(seen(&world), [[64.0, 64.0]], "the newer one, as large as it is");
+        world.frame(AWAY, 7000);
+        assert_eq!(world.windows_at(DRAWINGS).len(), 0);
+        world.stage.copied(b"no picture", world.start + Duration::from_secs(8));
+        world.frame(AWAY, 9000);
+        assert_eq!(world.windows_at(DRAWINGS).len(), 0, "nobody can read it");
     }
 
     /// One of the size of a display would take tens of megabytes.

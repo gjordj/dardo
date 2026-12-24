@@ -126,6 +126,12 @@ mod pictures {
             self.stage.first_steps(Some(&first), self.start);
         }
 
+        /// A line has put a picture of the screen into the clipboard.
+        fn copied(&mut self) {
+            let screen = include_bytes!("../../../assets/stage-dark.png");
+            self.stage.copied(screen, self.start);
+        }
+
         /// Lines of the agent, whose numbers are points here.
         fn draw(&mut self, lines: &[&str]) {
             self.draw_at(lines, 0);
@@ -508,6 +514,13 @@ mod pictures {
             );
         }),
     ];
+    const COPIED: [Story; 2] = [
+        ("copied", 1000, &|world| world.copied()),
+        ("copied-list", 1000, &|world| {
+            world.copied();
+            world.plan(&LONG_PARTS, 4, TextSize::ExtraLarge);
+        }),
+    ];
     /// What they ask for while the agent is at something else.
     const WAITS: [Story; 10] = [
         ("waits", 1000, &|world| world.plan(&COURT, 0, TextSize::Standard)),
@@ -741,6 +754,7 @@ mod pictures {
             told(&COMPANION),
             told(&WITHOUT),
             whole(&ROW),
+            whole(&COPIED),
             drawn(&DRAWINGS, AREA),
             read(&ABOUT, tall),
             read(&ANSWERS, tall),

@@ -75,9 +75,9 @@ may run, and checks what came of it.
    link of a site goes into the tab that was opened for it just now. A line is done
    when the app shows what it was for: a text is in its field, the field is empty
    after it was sent, the tab is gone after cmd+w, what an app asked is gone after a
-   "cancel", a dragged tab is where it was dropped. Else it has failed and says why
-   (`not_done` in `protocol`), the model looks again, and nobody is told that it is
-   done.
+   "cancel", a dragged tab is where it was dropped, a picture of the screen is in the
+   clipboard. Else it has failed and says why (`not_done` in `protocol`), the model
+   looks again, and nobody is told that it is done.
 
 ## Crates
 
@@ -107,7 +107,7 @@ A crate uses only those below it.
 | `program` | The app for the menu bar, and the only place that knows all the others |
 | `ui` | The menu, the settings, the history, the first steps, the shortcuts |
 | `app` | The session with the brain and the state of the app, without windows |
-| `stage` | The companion, its question, its lists, and what the agent draws over the screen |
+| `stage` | The companion, its question, its lists, what it copied of the screen, and what the agent draws over that |
 | `eyes` | Pictures that may leave the Mac, and the elements in them |
 | `hands` | Does a line: mouse, keys, accessibility, links, the clipboard |
 | `voice` | The microphone and who else uses one, the voice, permissions |
