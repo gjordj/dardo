@@ -29,6 +29,8 @@ pub enum What {
     Nothing,
     Rest(Duration),
     Show(Box<On>),
+    /// What went wrong, to who makes the app.
+    Report,
     /// `at`: where the user sees it happen.
     Do {
         order: Order,
@@ -57,6 +59,7 @@ impl Wanted {
         let what = match (&command.verb, element) {
             (Verb::Say(_) | Verb::Done(_) | Verb::Note(_) | Verb::Task(_) | Verb::Inspect(_), _) => What::Nothing,
             (Verb::Wait(ms), _) => What::Rest(Duration::from_millis(*ms)),
+            (Verb::Report, _) => What::Report,
             (Verb::Point(..) | Verb::Draw(_) | Verb::Erase(_) | Verb::Clear, element) => {
                 What::Show(Box::new(On { picture, element }))
             }
@@ -311,6 +314,7 @@ mod tests {
             );
         }
         assert!(matches!(what(&line("clear")), What::Show(_)));
+        assert!(matches!(what(&line("report")), What::Report));
     }
 
     #[test]

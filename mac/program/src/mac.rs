@@ -144,6 +144,14 @@ impl dardo_app::Mac for Mac {
         let kind = unsafe { NSPasteboardTypeString };
         clipboard.setString_forType(&NSString::from_str(text), kind);
     }
+
+    fn browse(&self, page: &str) {
+        dardo_system::browse(page);
+    }
+
+    fn macos(&self) -> String {
+        dardo_update::macos().unwrap_or_default()
+    }
 }
 
 struct Watching {

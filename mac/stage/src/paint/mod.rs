@@ -75,4 +75,4 @@ pub(crate) use spot::Button;
 pub use text::{Setting, Text, letters_as_they_are, spoken};
 pub(crate) use typeset::Typeset;
 pub(crate) use underlined::underlines;
-pub(crate) use words::Style;
+pub(crate) use words::{Style, Words};

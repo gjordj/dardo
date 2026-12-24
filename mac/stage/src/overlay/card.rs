@@ -78,9 +78,12 @@ impl Card {
             (text, column, height)
         };
         let highest = HIGHEST.min(room(display).h / zoom).floor();
+        // What did not work can be reported, under all of it.
+        let report = is_failure.then(|| report(main, canvas, tell.clone()));
+        let foot = report.as_ref().map_or(0.0, |report| report.size().h + AROUND);
         // What scrolls comes to rest where its letters are sharp: in each size
         // so many points are a whole number of pixels.
-        let most = |column: &Column| ((highest - column.under) / WHOLE).floor() * WHOLE;
+        let most = |column: &Column| ((highest - column.under - foot) / WHOLE).floor() * WHOLE;
         // Its words are beside the sign when all of them fit there. What scrolls
         // would go under the buttons.
         let beside = begins
@@ -93,7 +96,7 @@ impl Card {
         });
         let height = height.min(most(&column));
 
-        let on = Sheet::new(main, Size::new(WIDE, column.under + height));
+        let on = Sheet::new(main, Size::new(WIDE, column.under + height + foot));
         if !is_failure {
             sign_it(&on, canvas, answer, is_from_right);
         }
@@ -107,6 +110,11 @@ impl Card {
             ..area
         });
         on.addSubview(&text.view);
+        if let Some(report) = &report {
+            let place = report.size().at(SIDE, column.under + height);
+            report.setFrame(rect(canvas.sharp(side(place, WIDE, is_from_right))));
+            on.addSubview(report);
+        }
 
         let (what, closes) = match is_failure {
             true => ("What did not work".to_owned(), "Dismiss it (Esc)"),
@@ -279,6 +287,12 @@ fn close(main: MainThreadMarker, canvas: Canvas, says: &str, number: u64, tell: 
     });
     close.show("xmark");
     close
+}
+
+/// The button that tells who makes the app.
+fn report(main: MainThreadMarker, canvas: Canvas, tell: Rc<dyn Fn(Touch)>) -> Retained<Button> {
+    let does = "Opens GitHub with what happened written there, for you to read and send";
+    Button::with_word(main, canvas, "Report this", does, move |_| tell(Touch::Report))
 }
 
 /// The button that copies its text.

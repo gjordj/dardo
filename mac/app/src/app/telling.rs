@@ -41,7 +41,10 @@ impl App {
                 }
             }
             Told::Ran(line) => self.has_tried(Outcome::Ran(&line)),
-            Told::Order(order) => self.orders.add(order),
+            Told::Order(order) => {
+                self.evidence.ends(&order);
+                self.orders.add(order);
+            }
             Told::Says(text) => {
                 stage.say(&text, now());
                 self.reads(&text);
@@ -69,7 +72,10 @@ impl App {
                 }
             }
             Told::Acts(at) => stage.fly(at, now()),
-            Told::Types(text) => stage.typing(&text, now()),
+            Told::Types(text) => {
+                stage.typing(&text, now());
+                self.evidence.writes(&text);
+            }
             Told::Shows(what) => {
                 // With the rest of what is there.
                 if what.line.verb == Verb::Clear {
@@ -77,6 +83,7 @@ impl App {
                 }
                 self.show.draw(*what, only);
             }
+            Told::Reports => self.report(),
             Told::Looked(shape, area, lasts) => self.show.look(shape, area, lasts, only),
             Told::Sees(sees) => self.sees(sees),
             Told::Live(state) => self.follow_live(state),
@@ -170,6 +177,7 @@ impl App {
             Touch::Stop => self.stop(),
             Touch::Yes | Touch::No => self.answers(touch == Touch::Yes),
             Touch::Copy(text) => self.ports.mac.copy(&text),
+            Touch::Report => self.report(),
             Touch::DismissWhatsNew => self.knows_whats_new(),
             Touch::Over(_) | Touch::Dismiss(_) | Touch::DismissWindow(_) | Touch::Clear | Touch::DismissPlan => {}
         }
@@ -217,6 +225,8 @@ impl App {
         if self.rehearses() {
             self.view.rehearsal = Some(Rehearsal::Failed(notice.full.clone()));
         }
+        self.evidence
+            .fails(&notice.full, error.tried.as_deref().unwrap_or_default());
         match error.tried {
             Some(tried) => {
                 self.reads(&notice.full);

@@ -1,6 +1,6 @@
 //! The settings: all there is to set, on one page.
 
-use dardo_app::{Settings, TalkKey, Update, View, Wish};
+use dardo_app::{REPOSITORY, Settings, TalkKey, Update, View, Wish};
 use dardo_stage::TextSize;
 use dardo_stage::brand::NAME;
 use dardo_voice::login_item::State;
@@ -9,9 +9,6 @@ use super::version::news;
 use super::{capital, with_a_note};
 use crate::own::{Login, Own, Todo, Window};
 use crate::page::{Item, Page, Row, ToPress, button, choice, label, line, seconds, switch, title};
-
-/// Where its code is, and where one says that something does not work.
-const HOME: &str = "https://github.com/manurueda/dardo";
 
 pub fn page(view: &View, own: &Own) -> Page {
     let settings = &view.settings;
@@ -85,7 +82,7 @@ fn before_it_acts(settings: &Settings) -> Vec<Row> {
 fn version(view: &View) -> Row {
     let (title, page) = match &view.update {
         Some(Update::Out(release)) => ("Download", release.page.to_string()),
-        _ => ("GitHub", HOME.to_owned()),
+        _ => ("GitHub", REPOSITORY.to_owned()),
     };
     let home = button(title, move |own| own.todo.push(Todo::Browse(page.clone())));
     let version = line(format!("{NAME} {}", view.version));
@@ -373,7 +370,7 @@ mod tests {
         else {
             panic!("four things to do");
         };
-        assert_eq!(home, HOME);
+        assert_eq!(home, REPOSITORY);
     }
 
     #[test]

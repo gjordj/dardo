@@ -6,7 +6,7 @@ use crate::signer::Signer;
 use crate::version::Version;
 
 /// The page of this app, which has its releases.
-pub(crate) const REPOSITORY: &str = "https://github.com/manurueda/dardo";
+pub const REPOSITORY: &str = "https://github.com/manurueda/dardo";
 /// The app, as `mac/program/package/release.sh` puts it there: as Apple has
 /// checked it, and for whoever has one from before that, signed as theirs.
 /// macOS ties what they allowed to the signature.

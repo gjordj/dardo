@@ -128,16 +128,21 @@ fn letters(text: &str) -> String {
 }
 
 /// Without the texts of these lines, which who says why something failed may
-/// repeat. Two letters are in every other word.
+/// repeat.
 pub fn without_texts(why: &str, lines: &[String]) -> String {
     let text = |line: &String| match read(line) {
-        Line::Says { text, .. } if len(&text) > 2 => Some(text),
+        Line::Says { text, .. } => Some(text),
         _ => None,
     };
-    let mut texts: Vec<String> = lines.iter().filter_map(text).collect();
+    without(why, lines.iter().filter_map(text).collect())
+}
+
+/// These texts are only counted in it. Two letters are in every other word.
+pub fn without(words: &str, mut texts: Vec<String>) -> String {
+    texts.retain(|text| len(text) > 2);
     texts.sort_by_key(|text| Reverse(len(text)));
-    let counted = |why: String, text: &String| why.replace(text, &letters(text));
-    texts.iter().fold(why.into(), counted)
+    let counted = |words: String, text: &String| words.replace(text, &letters(text));
+    texts.iter().fold(words.into(), counted)
 }
 
 /// They stand in place of words.

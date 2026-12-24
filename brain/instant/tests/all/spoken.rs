@@ -865,6 +865,42 @@ fn right_after_something_was_shown_little_says_that_it_can_go() {
     }
 }
 
+/// With what did not work in front of them. Else it is about what is on the
+/// screen, or for whoever they write to.
+#[test]
+fn what_did_not_work_can_be_reported_as_long_as_it_is_there() {
+    let ways = &[
+        "Report this.",
+        "Please report it.",
+        "Report the problem.",
+        "Reporta esto.",
+        "Y reporta esto.",
+        "Repórtalo.",
+        "Reporta este fallo.",
+        "Informa de esto.",
+    ];
+    let failed = Situation {
+        last: Some(Last::stays(LIVE.now - 99.0)),
+        ..LIVE
+    };
+    assert_orders(failed.clone(), &[("report", ways)]);
+    let more = &[
+        "Report this to Anna.",
+        "Reporta esto a Ana.",
+        "Reporta que ha fallado.",
+        "Report this post.",
+        "Escribe un informe.",
+    ];
+    assert_for_the_model(failed, more);
+    let said = Situation {
+        last: Some(Last::said(LIVE.now - 3.0)),
+        ..LIVE
+    };
+    for other in [LIVE, said, after("tab \"Ana\""), after("report")] {
+        assert_for_the_model(other, ways);
+    }
+}
+
 /// Asked for while the keys are held, or typed: that is for nobody else.
 #[test]
 fn a_question_is_an_order_when_it_is_for_the_agent() {

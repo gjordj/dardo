@@ -16,6 +16,7 @@ use crate::last::Last;
 use crate::link::link;
 use crate::name::name_to_open;
 use crate::orders;
+use crate::report;
 use crate::scroll::{is_to_read, scroll};
 use crate::tab::{number_alone, numbered, place_to_go_to, tab_to_go_to};
 use crate::words::{
@@ -104,6 +105,9 @@ pub fn recognize(text: &str, situation: &Situation) -> Option<Intent> {
         let (words, little) = without_a_bit(&words);
         if is_mac && cards::are_to_go(&words, last.is_some_and(Last::shows)) {
             return Some(Intent::Clear);
+        }
+        if is_mac && last.is_some_and(Last::is_open) && report::is_wanted(&words) {
+            return Some(Intent::Report);
         }
         if let Some(last) = last {
             let more = last.more(&words, little);

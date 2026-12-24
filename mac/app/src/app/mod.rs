@@ -11,6 +11,7 @@ mod lights;
 mod live;
 mod patience;
 mod recording;
+mod reporting;
 mod seen;
 mod session;
 mod setup;
@@ -46,6 +47,7 @@ use crate::open::{self, Open};
 use crate::orders::Orders;
 use crate::others::Others;
 use crate::ports::{Places, Ports};
+use crate::report::Evidence;
 use crate::settings::Settings;
 use crate::shortcut::TalkKey;
 use crate::show::{self, Show, now};
@@ -96,6 +98,7 @@ struct App {
     errands: Errands<Errand, Then>,
     tasks: Tasks,
     orders: Orders,
+    evidence: Evidence,
     memory: Memory,
     /// Of what they said or wrote last.
     tongue: Tongue,
@@ -243,6 +246,7 @@ impl App {
             show: Show::new(stage, touches, ports.mac.desk()),
             tasks: Tasks::default(),
             orders: Orders::default(),
+            evidence: Evidence::default(),
             memory,
             recordings: Recordings::in_folder(ports.places.folder.join("voice")),
             to_try: known.and_then(ToTry::after),

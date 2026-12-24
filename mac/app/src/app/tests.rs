@@ -8,6 +8,7 @@ mod lights;
 mod orders;
 mod record;
 mod recording;
+mod reporting;
 mod updating;
 mod welcome;
 mod whats_new;

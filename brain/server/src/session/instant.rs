@@ -122,7 +122,8 @@ impl Instant {
     /// Its lines, for the screen as it is now. `None`: a model has to find
     /// where a text goes, or how it is sent. The error is for the user.
     pub async fn lines(&self, place: &Workplace) -> Result<Option<Vec<String>>, String> {
-        if place.terms.mode() == Mode::Guide && self.intent != Intent::Clear {
+        let is_about_itself = matches!(self.intent, Intent::Clear | Intent::Report);
+        if place.terms.mode() == Mode::Guide && !is_about_itself {
             return Err(did_not_run(&self.title, NotDone::GuideMode.as_str()));
         }
         if matches!(self.intent, Intent::Type(_)) && !self.has_a_place(place).await? {

@@ -80,8 +80,8 @@ impl Command {
             "stop" if rest.is_empty() => Ok(Command::Stop),
             "wait" => Ok(wait(line)),
             "show" => Ok(Command::Show(Duration::from_millis(rest.parse().ok()?))),
-            // "cancel the order" is for the user.
-            "cancel" if read(line).is_none() => return None,
+            // "cancel the order" and "report it to them" are for the user.
+            "cancel" | "report" if read(line).is_none() => return None,
             verb if is_verb(verb) => Ok(Command::Act(line.to_owned())),
             _ => return None,
         })

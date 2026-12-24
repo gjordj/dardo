@@ -26,6 +26,8 @@ pub enum Touch {
     DismissWhatsNew,
     /// The answer goes to the pasteboard.
     Copy(String),
+    /// Who makes the app gets to know what did not work.
+    Report,
 }
 
 /// What does not go while the pointer is on it.

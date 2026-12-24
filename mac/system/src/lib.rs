@@ -23,7 +23,7 @@ pub use desk::{App, Desk, MENU_BOX, OVERLAY, Window};
 pub use element::{Answer, Attribute, Element, Facts, Handle, Unanswered};
 pub use event::{EVENT_TAG, address};
 pub use internet::Internet;
-pub use mac::{Mac, clicks, is_locked, root_of};
+pub use mac::{Mac, browse, clicks, is_locked, root_of};
 pub use main_thread::{ask_on_main, spawn_on_main};
 pub use ours::{OVERLAY_ID, Ours};
 pub use own::OwnWindows;
