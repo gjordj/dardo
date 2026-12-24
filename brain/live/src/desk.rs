@@ -174,6 +174,9 @@ pub trait Desk {
     /// anybody says that it was sent. It is told once.
     fn unread(&self) -> LocalBoxFuture<'_, Option<Unread>>;
 
+    /// A terminal is in front, and whatever opens comes in front of it.
+    fn is_in_a_terminal(&self) -> bool;
+
     /// What an app asks because of the last line here, as soon as there is
     /// something that the model has not seen. It is told once.
     fn app_asks(&self) -> LocalBoxFuture<'_, String>;

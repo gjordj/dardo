@@ -7,11 +7,12 @@ use dardo_gate::{Question, Reply};
 use dardo_instant::{is_dictation, is_unfinished};
 use dardo_kernel::Model;
 use dardo_kernel::redact::redact;
+use dardo_lines::apps::is_terminal_by_name;
 use dardo_lines::{Element, Point};
 use dardo_live::{ActingTurn, Adds, Delegated, Desk, Eyes, Finder, News, Note, Order, Ordered, Plan};
 use dardo_planner::Ended;
 use dardo_protocol::brain::{InkDraw, InkShape, LiveActivity, LiveTranscript, PlanUpdated, Speaker, Unread};
-use dardo_protocol::{Origin, TaskUpdated, ev};
+use dardo_protocol::{Mode, Origin, TaskUpdated, ev};
 use dardo_text::text::squash;
 use futures_util::future::LocalBoxFuture;
 
@@ -312,6 +313,13 @@ impl Desk for LiveDesk {
 
     fn unread(&self) -> LocalBoxFuture<'_, Option<Unread>> {
         Box::pin(self.place.client.unread())
+    }
+
+    /// Not in Background, where nothing comes to the front, nor with one app only.
+    fn is_in_a_terminal(&self) -> bool {
+        let Workplace { terms, client, .. } = &*self.place;
+        let others_come = terms.mode() == Mode::Drive && terms.target_app.is_none();
+        others_come && client.reported.front_app().is_some_and(|app| is_terminal_by_name(&app))
     }
 
     fn app_asks(&self) -> LocalBoxFuture<'_, String> {

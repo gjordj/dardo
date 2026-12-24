@@ -5,7 +5,7 @@ use std::fmt::Display;
 use std::time::Duration;
 
 use dardo_lines::drawing::only_draws;
-use dardo_lines::{self as lines, Grammar, Point, Verb, all_said, is_verb, said, verb_of};
+use dardo_lines::{self as lines, Button, Grammar, Point, Verb, all_said, is_verb, said, verb_of};
 use dardo_planner::{How, line_on};
 use dardo_text::text::prefix;
 use tokio::time::{Instant, sleep};
@@ -18,6 +18,8 @@ use crate::tools::{Tools, Turn};
 /// Of a command, when the model is told what came of it, in characters. It
 /// knows what it wrote.
 const MAX_LINE: usize = 160;
+/// What the text of a terminal is called, when it has a name at all.
+const TEXT_OF_A_TERMINAL: &str = "\"Terminal content area\"";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
@@ -121,6 +123,23 @@ fn wait(line: &str) -> Command {
 
 fn read(line: &str) -> Option<lines::Command> {
     Grammar::default().read(line)?.ok()
+}
+
+/// As on a link. The right button brings up a menu.
+fn clicks(line: &lines::Command) -> bool {
+    matches!(
+        line.verb,
+        Verb::Click {
+            button: Button::Left,
+            ..
+        } | Verb::Double(_)
+    )
+}
+
+/// It landed on that, and not on a tab or a button, which have a name.
+/// `on`: as [`dardo_planner::Ended`] says it.
+fn is_text_of_a_terminal(on: Option<&str>) -> bool {
+    on.is_none_or(|on| !on.starts_with('"') || on.starts_with(TEXT_OF_A_TERMINAL))
 }
 
 impl Outcome {
@@ -267,18 +286,21 @@ impl<'a> Doer<'a> {
             self.looks().await;
         }
         let turn = self.turn.as_ref().expect("it was taken");
+        let is_in_a_terminal = self.tools.is_in_a_terminal();
         let ended = turn.act(line).await;
         // The app says when it did something.
-        let done = ended
-            .as_ref()
-            .ok()
-            .and_then(|ended| Some((&*ended.line, ended.posted?)));
+        let done = ended.as_ref().ok().and_then(|ended| Some((ended, ended.posted?)));
         self.acted = Some(match done {
-            Some((line, posted)) => Act {
-                posted,
-                opened: verb_of(line).is_some_and(|verb| matches!(&*verb, "open" | "tab")),
-                has_to_show: read(line).is_some_and(|line| line.has_to_show()),
-            },
+            Some((ended, posted)) => {
+                let line = read(&ended.line);
+                let is = |such: fn(&lines::Command) -> bool| line.as_ref().is_some_and(such);
+                Act {
+                    posted,
+                    opened: is(|line| matches!(line.verb, Verb::Open { .. } | Verb::Tab(_))),
+                    has_to_show: is(lines::Command::has_to_show),
+                    in_a_terminal: is_in_a_terminal && is(clicks) && is_text_of_a_terminal(ended.on.as_deref()),
+                }
+            }
             None => self.eyes.at(Instant::now()).into(),
         });
         match ended {

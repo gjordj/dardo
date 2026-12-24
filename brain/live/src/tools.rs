@@ -135,6 +135,11 @@ impl Tools {
         self.desk.unread().await.map(why_unread)
     }
 
+    /// See [`Desk::is_in_a_terminal`].
+    pub fn is_in_a_terminal(&self) -> bool {
+        self.desk.is_in_a_terminal()
+    }
+
     /// What an app asks by now that the model has not seen. Nobody waits for it.
     pub fn app_asks(&self) -> Option<String> {
         self.desk.app_asks().now_or_never()

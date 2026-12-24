@@ -22,6 +22,8 @@ const REACTS_WITHIN: Duration = Duration::from_secs(1);
 const SHOWS_WITHIN: Duration = Duration::from_millis(250);
 /// Why something is not done, for the model that says it is.
 pub const DID_NOTHING: &str = "Nothing on the screen changed after your last command: it may have done nothing.";
+/// How often it looks whether something is so.
+const A_MOMENT: Duration = Duration::from_millis(100);
 /// Nothing opens or slides any more when nothing changed for so long.
 const STILL: Duration = Duration::from_millis(150);
 /// A video never holds still.
@@ -46,6 +48,8 @@ pub struct Act {
     pub opened: bool,
     /// Something on the screen changes, or it has done nothing.
     pub has_to_show: bool,
+    /// A click on the text of a terminal. What it opens comes in front of it.
+    pub in_a_terminal: bool,
 }
 
 /// It was done then, and nobody knows what it was.
@@ -55,6 +59,7 @@ impl From<Posted> for Act {
             posted,
             opened: false,
             has_to_show: false,
+            in_a_terminal: false,
         }
     }
 }
@@ -124,6 +129,19 @@ impl Eyes {
             }
             let left = self.left(posted, REACTS_WITHIN);
             changed = self.ring.wait_change_after(now.t, left, None).await;
+        }
+        true
+    }
+
+    /// Whether `is_so` holds, now or until so long after `act`. If it does, that
+    /// is known at once.
+    pub async fn is_so_within(&self, act: Act, time: Duration, is_so: impl Fn() -> bool) -> bool {
+        while !is_so() {
+            let left = self.left(act.posted, time);
+            if left.is_zero() {
+                return false;
+            }
+            sleep(left.min(A_MOMENT)).await;
         }
         true
     }

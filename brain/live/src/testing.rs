@@ -197,6 +197,10 @@ pub struct FakeDesk {
     acting: Rc<Cell<bool>>,
     /// What was sent waits, for this reason.
     pub unread: Cell<Option<Unread>>,
+    /// Until something else comes in front of it.
+    pub is_in_a_terminal: Cell<bool>,
+    /// What the lines land on, by its name.
+    pub on: RefCell<Option<String>>,
     /// What an app asks when the next lines have run.
     pub bring_up: RefCell<VecDeque<Option<&'static str>>>,
     app_asks: RefCell<Option<String>>,
@@ -401,6 +405,10 @@ impl Desk for FakeDesk {
         Box::pin(ready(self.unread.take()))
     }
 
+    fn is_in_a_terminal(&self) -> bool {
+        self.is_in_a_terminal.get()
+    }
+
     fn app_asks(&self) -> LocalBoxFuture<'_, String> {
         Box::pin(wait_until(&self.came_up, || self.app_asks.take()))
     }
@@ -454,7 +462,7 @@ impl ActingTurn for FakeTurn {
             let how = self.desk.ends.borrow_mut().pop_front().unwrap_or(Ok(How::Ran));
             how.map(|how| Ended {
                 line: line.into(),
-                on: None,
+                on: self.desk.on.borrow().clone(),
                 how,
                 posted: self.desk.posted.get(),
             })

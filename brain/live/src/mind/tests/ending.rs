@@ -227,6 +227,76 @@ async fn a_click_that_changed_nothing_is_not_done() {
     }
 }
 
+/// They click in a terminal, where something changes all the time. After so many
+/// milliseconds another app is in front of it. What the user hears, what the
+/// model was told before that, and when it is over.
+async fn clicked(words: &str, line: &str, on: Option<&str>, comes: Option<u64>) -> (News, Option<String>, u128) {
+    let world = World::new();
+    world.desk.posted.set(Some(Posted {
+        at: 0.0,
+        client_at: None,
+    }));
+    world.desk.is_in_a_terminal.set(true);
+    world.desk.on.replace(on.map(String::from));
+    let model = ScriptedModel::new([&*format!("{line}\nDONE There it is."), "DONE I cannot."]);
+    let start = Instant::now();
+    let changes = async {
+        loop {
+            sleep(Duration::from_millis(90)).await;
+            world.show_another();
+        }
+    };
+    let opens = async {
+        if let Some(comes) = comes {
+            sleep(Duration::from_millis(comes)).await;
+            world.desk.is_in_a_terminal.set(false);
+        }
+        pending::<()>().await;
+    };
+    tokio::select! {
+        _ = answer(&world, &model, words, true) => {}
+        () = changes => unreachable!(),
+        () = opens => unreachable!(),
+    }
+    let mut news = world.desk.news.take();
+    assert_eq!(news.len(), 1, "{words}: {line}");
+    let told = (model.turns() > 1).then(|| model.prompt(1));
+    (news.remove(0), told, start.elapsed().as_millis())
+}
+
+/// An ordinary click opens no path there, and the program in it may open a page.
+#[tokio::test(start_paused = true)]
+async fn what_they_click_in_a_terminal_is_open_when_something_comes_in_front() {
+    const TEXT: Option<&str> = Some("\"Terminal content area\"");
+    for (words, line, on) in [
+        ("open that file", "click 10 20", None),
+        ("bring it up", "click 10 20", Some("the textarea in \"split view\"")),
+        ("ábreme esa ruta", "click 10 20", TEXT),
+        ("enséñame la página", "press cmd+0\ndouble 10 20", TEXT),
+    ] {
+        let (news, told, took) = clicked(words, line, on, None).await;
+        assert_eq!(news, says("I cannot."), "{words}");
+        let told = told.unwrap();
+        assert!(told.contains(&format!("{STILL_IN_THE_TERMINAL} {NOT_TOLD}")), "{told}");
+        assert!((3_000..3_500).contains(&took), "{took}");
+        // It is as soon as it comes.
+        let (news, told, took) = clicked(words, line, on, Some(1_250)).await;
+        assert_eq!((news, told), (says("There it is."), None), "{words}");
+        assert!((1_250..1_400).contains(&took), "{took}");
+    }
+    // Of these nothing comes.
+    for (words, line, on) in [
+        ("stop it", "click 10 20", TEXT),
+        ("open the other tab", "click 10 20", Some("\"Audio\"")),
+        ("open the menu", "click 10 20 right", TEXT),
+        ("open the last command", "press up", None),
+    ] {
+        let (news, told, took) = clicked(words, line, on, None).await;
+        assert_eq!((news, told), (says("There it is."), None), "{words}");
+        assert!(took <= 100, "{took}");
+    }
+}
+
 #[tokio::test(start_paused = true)]
 async fn silence_is_not_shown_and_a_problem_is_short() {
     let world = World::new();
