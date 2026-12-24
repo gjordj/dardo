@@ -12,9 +12,10 @@ use dardo_protocol::{Label, Mode};
 use futures_util::StreamExt;
 use futures_util::future::{LocalBoxFuture, join};
 use futures_util::stream::LocalBoxStream;
+use tokio::sync::mpsc::unbounded_channel;
 use tokio::sync::oneshot;
 
-use super::{AtWork, Planning};
+use super::{AtWork, More, Planning};
 use crate::session::board::Ending;
 use crate::session::desk::LiveDesk;
 use crate::session::spoken::Spoken;
@@ -69,6 +70,8 @@ impl Planning {
         };
         let (begins, began) = oneshot::channel();
         let begins = Some(begins);
+        let (words, more) = unbounded_channel();
+        self.more.replace(Some(More { words, along: vec![] }));
         let errand = Errand {
             model: Box::new(Watched { model, begins }),
             finder: desk.finder(None),
@@ -76,6 +79,7 @@ impl Planning {
             steps: place.config.most_turns() as usize,
             is_new,
             tongue: place.tongue(),
+            more,
         };
         let work = errand.run(about.into_iter().chain(hints).collect(), &title);
         // A request that interrupts this one must not wait until a model has
@@ -85,7 +89,10 @@ impl Planning {
             self.get_ready().await;
         };
         let work = async { join(work, next).await.0 };
-        let outcome = match unless(cut(&at_work.turn, self.too_late()), work).await {
+        let ended = unless(cut(&at_work.turn, self.too_late()), work).await;
+        // With what they added to it since.
+        let title = at_work.asked.cause().task;
+        let outcome = match ended {
             Err((Cut::Stopped, _)) => return Ending::Stopped,
             Err((Cut::Late, _)) => Outcome::OutOfTime,
             Ok(Answer::Given(words)) => {

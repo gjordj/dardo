@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use dardo_lines::itself::part_of;
 use dardo_lines::links::is_link;
+use dardo_lines::paths::is_path;
 use dardo_lines::settings::page_of;
 use dardo_lines::{Command, Deed, Element, Verb};
 
@@ -11,11 +12,12 @@ use crate::fields::{only_writes, takes_text};
 use crate::words::{self, risky};
 
 /// `open` with that name shows what is there and changes nothing, whatever the
-/// name says: a page of the web, the draft of a mail, a page of the settings, or
-/// a window of Dardo itself. "shop/buy-mac" buys no Mac: that takes a click on
-/// the page.
-pub(crate) fn opens_a_page(name: &str) -> bool {
-    is_link(name) || page_of(name).is_some() || part_of(name).is_some()
+/// name says: a page of the web, the draft of a mail, a page of the settings, a
+/// window of Dardo itself, or a folder or a document by its path. "shop/buy-mac"
+/// buys no Mac: that takes a click on the page. No app opens a file by its path
+/// that would run something.
+pub(crate) fn only_shows(name: &str) -> bool {
+    is_link(name) || is_path(name) || page_of(name).is_some() || part_of(name).is_some()
 }
 
 /// It writes words into a field, or presses a button that opens the place to

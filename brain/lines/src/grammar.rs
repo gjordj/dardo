@@ -9,8 +9,9 @@ use crate::command::{Button, Command, Deed, Hold, Nth, Tab, Task, Verb};
 use crate::drawing;
 use crate::element::{Elements, Target};
 use crate::keys::{combo, key};
-use crate::links::{is_link, link_error};
+use crate::links::{file_in, is_link, link_error};
 use crate::number::{NUMBER, begins_with_number, number};
+use crate::paths::is_path;
 use crate::place::{Area, Place, Point, Scale};
 use crate::quotes::{is_quoted, said, unquote};
 use crate::reach::{self, Reach};
@@ -179,7 +180,9 @@ impl Grammar<'_> {
         }
         if let Some(page) = page_to_read(rest).filter(|_| verb == "open") {
             let name = opened(page)?;
-            return Ok(Verb::Open { name, to_read: true });
+            // Nothing closes a file again.
+            let to_read = !is_path(&name);
+            return Ok(Verb::Open { name, to_read });
         }
         match verb {
             "type" | "say" | "done" | "note" | "open" | "tab" | "focus" if is_capital && !is_quoted(rest) => {
@@ -404,11 +407,11 @@ fn with_words(verb: &str, rest: &str) -> Read<Verb> {
     })
 }
 
-/// The link of `"https://example.org" to read`. Else the words are a part of the name: a note can be called
-/// "How to read".
+/// The link or the path of `"https://example.org" to read`. Else the words are a part of the name: a note can be
+/// called "How to read".
 fn page_to_read(rest: &str) -> Option<String> {
     let page = unquote(after_colon(rest).strip_suffix(" to read")?);
-    is_link(&page).then_some(page)
+    (is_link(&page) || is_path(&page)).then_some(page)
 }
 
 fn typed(text: String) -> Result<String, String> {
@@ -420,9 +423,10 @@ fn typed(text: String) -> Result<String, String> {
 }
 
 fn opened(name: String) -> Result<String, String> {
+    let name = file_in(&name).unwrap_or(name);
     if !is_name(&name) {
         return Err(format!(
-            "open needs an app, folder or link (1-{MAX_OPENED} printable chars)"
+            "open needs an app, a folder, a file or a link (1-{MAX_OPENED} printable chars)"
         ));
     }
     link_error(&name).map_or(Ok(name), Err)

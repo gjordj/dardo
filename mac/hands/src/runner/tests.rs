@@ -2040,6 +2040,80 @@ fn an_app_that_ends_as_it_starts_is_not_waited_for() {
     ends.join().unwrap();
 }
 
+const PDF: &str = "~/notes/plan.pdf";
+
+fn pdf() -> Place {
+    Place::File("/Users/me/notes/plan.pdf".into())
+}
+
+#[test]
+fn a_file_has_opened_when_its_app_has_a_window_and_the_keys() {
+    for mode in [Mode::Drive, Mode::Background] {
+        let mut world = world();
+        let is_drive = mode == Mode::Drive;
+        world.mac.knows(PDF, pdf());
+        world.mac.opens_in(CHAT, "Chat");
+        let start = Instant::now();
+        let comes = later(&world, move |desk| {
+            desk.open_window(CHATS, CHAT, WINDOW);
+            if is_drive {
+                desk.bring_forward(CHAT);
+            }
+        });
+        let done = world.open(PDF, &everywhere(mode)).unwrap();
+        assert!(done.at > start, "a picture from before does not show it");
+        assert!(done.at < comes.join().unwrap(), "one from after does");
+        assert_eq!(done.opened.as_deref(), is_drive.then_some("Chat"));
+        assert_eq!(world.mac.opened(), [(Opening::Place(pdf()), is_drive)]);
+    }
+}
+
+/// Else the model says that it is open, and the user sees nothing.
+#[test]
+fn a_file_or_a_folder_whose_app_shows_nothing_has_not_opened() {
+    let folder = Place::Folder("/Users/me/notes".into());
+    for (place, in_dock, expected) in [
+        (pdf(), true, Err("open_timeout")),
+        (folder, true, Err("open_timeout")),
+        // What works in the background need not show anything.
+        (pdf(), false, Ok(())),
+    ] {
+        let mut world = world();
+        world.mac.knows(PDF, place);
+        world.mac.opens(Opened {
+            pid: CHAT,
+            name: "Chat".into(),
+            in_dock,
+            window: None,
+        });
+        let ends = later(&world, |desk| desk.quit(CHAT));
+        let done = world.run(Order::Open(PDF.into()), &everywhere(Mode::Drive));
+        let since = done.as_ref().map_or_else(|refused| refused.at, |done| Some(done.at));
+        assert!(since.is_some(), "it may come yet");
+        assert_eq!(code(done).map(drop), expected);
+        ends.join().unwrap();
+    }
+}
+
+#[test]
+fn a_path_says_why_nothing_opens_by_it() {
+    let mut world = world();
+    world.chat_opens();
+    let program = Place::Program("/Users/me/tidy.command".into());
+    world.mac.knows("~/tidy.command", program);
+    for (path, why) in [
+        ("~/tidy.command", "open_failed: it can run something"),
+        // Nobody looks for an app or a tab of that name.
+        ("~/chat", "open_not_found: nothing lies at that path"),
+    ] {
+        for mode in [Mode::Drive, Mode::DryRun] {
+            let refused = world.run(Order::Open(path.into()), &everywhere(mode)).unwrap_err();
+            assert!(refused.error.starts_with(why), "{}", refused.error);
+        }
+    }
+    assert!(world.mac.opened().is_empty());
+}
+
 const SETTINGS: i32 = 800;
 
 impl World {
@@ -2254,6 +2328,7 @@ fn a_stop_ends_the_wait_for_an_app() {
 
 #[test]
 fn the_next_keys_go_to_what_opened_behind_the_others() {
+    const FINDER: i32 = 700;
     let mut world = world();
     let behind = everywhere(Mode::Background);
     world
@@ -2262,7 +2337,9 @@ fn the_next_keys_go_to_what_opened_behind_the_others() {
     world.show_chat();
     world.mac.opens_in(CHAT, "Chat");
     assert!(world.open("https://example.com", &behind).is_ok());
-    world.mac.opens_in(700, "Finder");
+    world.desk.open_app(FINDER, "Finder", "com.apple.finder");
+    world.desk.open_window(13, FINDER, WINDOW);
+    world.mac.opens_in(FINDER, "Finder");
     assert!(world.open("downloads", &behind).is_ok(), "nobody types into a folder");
     assert!(world.act(Action::Press(vec!["tab"]), &behind).is_ok());
     assert_eq!(world.keys(), [("tab", To::Process(CHAT))]);
@@ -2279,8 +2356,10 @@ fn with_one_app_only_that_app_opens_and_links_in_it() {
     world
         .mac
         .knows("downloads", Place::Folder("/Users/me/Downloads".into()));
-    assert_eq!(world.open("Chat", &notes), Err("off_target_app"));
-    assert_eq!(world.open("downloads", &notes), Err("off_target_app"));
+    world.mac.knows(PDF, pdf());
+    for other in ["Chat", "downloads", PDF] {
+        assert_eq!(world.open(other, &notes), Err("off_target_app"), "{other}");
+    }
     assert_eq!(
         world.open("https://example.com", &notes),
         Err("off_target_app"),

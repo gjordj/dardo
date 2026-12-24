@@ -20,13 +20,20 @@ const ANSWER: &str = "Answer it there if what they asked for says how. If not, t
 /// "Open the print dialog", and "The options are open": it was to come up, and
 /// nobody has to hear of it. `about`: what they asked for and what they are told.
 pub fn is_meant(about: &str) -> bool {
+    opens(about) && has(about, &DIALOG)
+}
+
+/// "Open the plan", and "Here it is, open": something was to come up. `about`:
+/// the same.
+pub fn opens(about: &str) -> bool {
+    has(about, &OPENS)
+}
+
+/// One of its words begins so.
+fn has(about: &str, stems: &[&str]) -> bool {
     let about = lower_without_marks(about);
-    let words: Vec<_> = about.split(|c: char| !c.is_alphanumeric()).collect();
-    let has = |stems: &[&str]| {
-        let is_one = |word: &&str| stems.iter().any(|stem| word.starts_with(stem));
-        words.iter().any(is_one)
-    };
-    has(&OPENS) && has(&DIALOG)
+    let mut words = about.split(|c: char| !c.is_alphanumeric());
+    words.any(|word| stems.iter().any(|stem| word.starts_with(stem)))
 }
 
 /// In place of its last words.

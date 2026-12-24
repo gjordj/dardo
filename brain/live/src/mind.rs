@@ -21,7 +21,7 @@ use tokio::sync::SetOnce;
 use tokio::sync::mpsc::unbounded_channel;
 use tokio::time::{Instant, sleep};
 
-use crate::app_asks::{before_the_end, is_meant};
+use crate::app_asks::{before_the_end, is_meant, opens};
 use crate::command::{Command, Doer, Outcome};
 use crate::desk::{News, Note, Order, Ordered};
 use crate::eyes::{Act, DID_NOTHING, Eyes};
@@ -40,6 +40,18 @@ const MAX_TOLD: usize = 3200;
 pub const HELD_BACK: &str = "[Dardo note] Your last command was waiting for their yes, and they said that instead. \
                              If they ask something, only answer it, in words and without a command: they say when to \
                              go on. If they change the request, follow them. If it was not for you, carry on.";
+/// What it is told of words that broke off its work.
+pub const INTERRUPTED: &str = "[Dardo note] Those words interrupted what you were doing. What they ask for in them \
+                               comes on top of that, so do both, unless they change it or take it back. When you \
+                               write a plan now, put a + before each part that they just added: plan \"part\" \
+                               \"+part\". If they were not for you, carry on.";
+/// And when parts of its list are left. What they are comes before that.
+pub const MORE: &str =
+    "If these words add something, write plan again with all that is left, and a + before each part that they add.";
+/// The same, when they had been asked about those parts, and nothing is under way.
+pub const ASKED: &str = "They were asked about that. If these words go on with it, write plan again with all that is \
+                         left, and a + before each part that they add. If they are about something else, it is off \
+                         the list: do only what they say now, and do not ask about it again.";
 /// What it is told with the screen, before the words are there.
 const BEGINS: &str = "[Dardo note] The user begins to talk.";
 const WAIT: &str = "What they say comes next. Reply with exactly: .";
@@ -47,6 +59,12 @@ const WAIT: &str = "What they say comes next. Reply with exactly: .";
 const NOT_SHOWN: &str = "[Dardo note] What you wrote to the user after that was not shown to them.";
 /// The same, when what it had sent was not read.
 const NOT_TOLD: &str = "What you wrote to them was not shown.";
+/// Why nothing is open, for the model that says it is.
+const STILL_IN_THE_TERMINAL: &str = "The terminal is still in front after your click. Unless what they want is in it, \
+                                     nothing opened: open a file by its path and a page by its link, as in open \
+                                     \"~/notes/plan.pdf\".";
+/// So long the program in a terminal may take to open what was clicked there.
+const OPENS_WITHIN: Duration = Duration::from_secs(3);
 /// What it is told of what it reads late.
 pub const WAITED: &str = "[Dardo note] You could not be reached until now, so that waited. Do what is still to be \
                           done of all they asked for; if they changed their mind, follow what they said last. The \
@@ -201,9 +219,14 @@ impl Mind {
     ) -> Option<News> {
         let asked = request.map_or("", |request| request.words.as_str());
         let begins = order.is_none() && request.is_some_and(|request| !request.goes_on);
-        self.sight.hears(&self.eyes, look && order.is_none());
         self.has_begun = self.history.waits;
         self.done = None;
+        // While a job is at work, that may be one more part of it.
+        let order = match begins && !self.tools.has_a_job() {
+            true => self.tools.named(asked).await,
+            false => order,
+        };
+        self.sight.hears(&self.eyes, look && order.is_none());
         if let Some(order) = order {
             sure.wait().await;
             if order.acts {
@@ -319,7 +342,7 @@ impl Mind {
             }
             sure.wait().await;
             let left = self.leaves();
-            let not_yet = match self.not_yet(acted).await {
+            let not_yet = match self.not_yet(asked, acted).await {
                 Some(why) => Some(why.into()),
                 // It hears of them again when some of them are done since.
                 None if (1..owed).contains(&left.len()) => {
@@ -413,18 +436,25 @@ impl Mind {
 
     /// Why the user must not hear yet that something is done or was sent. Only
     /// words wait for that: the commands of the reply have run.
-    async fn not_yet(&self, acted: Option<Act>) -> Option<&'static str> {
-        let (speaks, is_done) = {
+    async fn not_yet(&self, asked: &str, acted: Option<Act>) -> Option<&'static str> {
+        let (speaks, is_done, about) = {
             let reply = self.reply.borrow();
-            (reply.speaks(), reply.done.is_some())
+            let about = format!("{asked} {}", reply.says());
+            (reply.speaks(), reply.done.is_some(), about)
         };
         if speaks && let Some(why) = self.tools.unread().await {
             return Some(why);
         }
-        match acted {
-            Some(act) if is_done && self.eyes.did_nothing(act).await => Some(DID_NOTHING),
-            _ => None,
+        let act = acted.filter(|_| is_done)?;
+        if self.eyes.did_nothing(act).await {
+            return Some(DID_NOTHING);
         }
+        if !act.in_a_terminal || !opens(&about) {
+            return None;
+        }
+        let is_up = || !self.tools.is_in_a_terminal();
+        let is_open = self.eyes.is_so_within(act, OPENS_WITHIN, is_up).await;
+        (!is_open).then_some(STILL_IN_THE_TERMINAL)
     }
 
     /// What an app asks that the model knows nothing of, when the reply ends the
@@ -528,6 +558,16 @@ impl Mind {
         let doer = Doer::new(tools, eyes, &self.gives_time);
         let running = run(queue, &limits, reply, eyes, doer);
         try_join(reading, running).await.map(|((), acted)| acted)
+    }
+
+    /// They said something in the middle of it, and it may be one more part of its
+    /// list.
+    pub fn tells_what_is_left(&mut self) {
+        let left = self.tools.left();
+        if !left.is_empty() {
+            let then = if self.tools.list_waits() { ASKED } else { MORE };
+            self.history.note(format!("{} {then}", still_on_it(&left)));
+        }
     }
 
     /// They asked for something, and the model cannot be told, or does not answer.

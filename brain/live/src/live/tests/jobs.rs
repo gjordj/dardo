@@ -60,6 +60,27 @@ async fn what_they_ask_for_now_does_not_wait_for_a_job() {
     }
 }
 
+/// Pressed at once, it would stop the job that it may be a part of.
+#[tokio::test(start_paused = true)]
+async fn the_name_of_a_button_is_for_the_model_while_a_job_is_at_work() {
+    LocalSet::new()
+        .run_until(async {
+            let replies = ["delegate \"write to Ana\"\nDONE", "delegate \"press Save\"\nDONE"];
+            let call = Call::start(ok(&["write to Ana", "press Save"]), replies).await;
+            let desk = &call.world.desk;
+            desk.jobs_take.set(Duration::from_secs(60));
+            desk.jobs_take_more.set(true);
+            call.say().await;
+            desk.names
+                .borrow_mut()
+                .push_back(Ordered::Done("click 10 20 (ok)".into()));
+            call.say().await;
+            assert_eq!((desk.rooms.get(), desk.ordered.take()), (0, vec![]));
+            assert_eq!(*desk.added.borrow(), ["press Save"]);
+        })
+        .await;
+}
+
 /// It would go on changing what the model looks at.
 #[tokio::test(start_paused = true)]
 async fn a_job_has_stopped_when_the_model_looks_again() {

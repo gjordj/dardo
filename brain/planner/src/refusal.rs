@@ -174,8 +174,15 @@ pub fn way_around(error: &str, mode: Mode) -> Option<&'static str> {
              task means, write open with its name as it stands there. Else do the job in an app that is already open."
         }
         NotDone::OpenNotFound => {
-            "no app or folder has that name on this computer. Use the exact app name, or do the job in an app that is \
-             already open."
+            "nothing on this computer has that name or lies at that path. Use the exact app name or the whole path, or \
+             do the job in an app that is already open."
+        }
+        // These say why.
+        NotDone::OpenFailed if error.contains(':') => {
+            "nothing opened. Go another way to it, or tell the user with say why it does not open."
+        }
+        NotDone::OpenTimeout if error.contains(':') => {
+            "it may come up yet. Look for it in the screenshot before you open it once more."
         }
         NotDone::NoTab => {
             "no tab and no window has that name. If one of those that are there is what the task means, write tab with \
@@ -288,6 +295,9 @@ mod tests {
     fn only_a_refusal_that_did_nothing_has_a_way_around() {
         for (error, advice) in [
             ("open_not_found", "exact app name"),
+            ("open_not_found: nothing lies at that path", "the whole path"),
+            ("open_failed: it can run something", "another way"),
+            ("open_timeout: nothing of it has come up yet", "Look for it"),
             (
                 "open_not_found: but this computer has \"Paint 2026\"",
                 "as it stands there",
@@ -311,6 +321,9 @@ mod tests {
         }
         for (error, mode) in [
             ("no acknowledgement", Mode::Background),
+            // An app that does not start.
+            ("open_failed", Mode::Drive),
+            ("open_timeout", Mode::Drive),
             ("target_changed: it left the front while typing", Mode::Drive),
             // There it is the app the user chose, and it is gone.
             ("no_target_app", Mode::Drive),

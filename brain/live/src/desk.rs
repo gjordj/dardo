@@ -116,6 +116,10 @@ pub trait Desk {
     /// model has to read them.
     fn order(&self, words: &str) -> Option<Order>;
 
+    /// The same, of words that only the screen makes an order: "press Save", with
+    /// one button of that name. `None`: a model has to read them.
+    fn named<'a>(&'a self, words: &'a str) -> LocalBoxFuture<'a, Option<Order>>;
+
     /// The tab of the terminal that these words alone go to: "dos". Said in the
     /// middle of something they may mean something else.
     fn tab_alone(&self, words: &str) -> Option<u8>;
@@ -174,6 +178,9 @@ pub trait Desk {
     /// anybody says that it was sent. It is told once.
     fn unread(&self) -> LocalBoxFuture<'_, Option<Unread>>;
 
+    /// A terminal is in front, and whatever opens comes in front of it.
+    fn is_in_a_terminal(&self) -> bool;
+
     /// What an app asks because of the last line here, as soon as there is
     /// something that the model has not seen. It is told once.
     fn app_asks(&self) -> LocalBoxFuture<'_, String>;
@@ -219,9 +226,14 @@ pub trait ActingTurn {
     fn act<'a>(&'a self, line: &'a str) -> LocalBoxFuture<'a, Result<Ended, String>>;
 }
 
+/// Tells whoever does a job what they add to it. False: it is over.
+pub type Adds = Box<dyn Fn(&str) -> bool>;
+
 /// A job that was handed over.
 pub struct Delegated {
     pub task: u64,
+    /// `None`: whoever does it cannot be told of more.
+    pub adds: Option<Adds>,
     /// How it ended, in a few words, once it has.
     pub ended: LocalBoxFuture<'static, String>,
 }

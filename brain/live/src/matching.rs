@@ -17,17 +17,17 @@ const ENOUGH: usize = 50;
 const SAME_LIST: usize = 15;
 
 /// The roles of each kind, on a Mac and then on a PC.
-const TEXT: &[&str] = &TEXT_FIELDS;
+pub const TEXT: &[&str] = &TEXT_FIELDS;
 #[rustfmt::skip]
-const BUTTON: &[&str] = &[
+pub const BUTTON: &[&str] = &[
     "AXButton", "AXMenuButton", "AXPopUpButton", "AXLink", "AXCheckBox", "AXRadioButton", "AXTab", "AXMenuItem",
     "button", "link", "checkbox", "radio", "tab", "menuitem",
 ];
-const LINK: &[&str] = &["AXLink", "link"];
-const CHECKBOX: &[&str] = &["AXCheckBox", "checkbox"];
-const TAB: &[&str] = &["AXTab", "AXRadioButton", "tab"];
+pub const LINK: &[&str] = &["AXLink", "link"];
+pub const CHECKBOX: &[&str] = &["AXCheckBox", "checkbox"];
+pub const TAB: &[&str] = &["AXTab", "AXRadioButton", "tab"];
 #[rustfmt::skip]
-const MENU: &[&str] = &["AXMenuItem", "AXMenuButton", "AXPopUpButton", "AXMenuBarItem", "menuitem"];
+pub const MENU: &[&str] = &["AXMenuItem", "AXMenuButton", "AXPopUpButton", "AXMenuBarItem", "menuitem"];
 const ICON: &[&str] = &["AXMenuBarItem", "AXImage", "AXButton", "image", "button"];
 /// Named like a control, and worth a click too.
 #[rustfmt::skip]

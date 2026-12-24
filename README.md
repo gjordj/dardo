@@ -293,7 +293,9 @@ how you are signed in. Check that the terms of your plan allow it.
   there is no time to say no.
 - It stops when you touch the mouse or the keyboard, unless it works in the
   background.
-- It never locks the Mac, logs you out or forces an app to quit.
+- It never locks the Mac, logs you out or forces an app to quit. A file opens by
+  its path, unless it would run something: a script, an installer or a disk image
+  you open yourself.
 - At the end it looks at the screen again. If it cannot see that it worked, it
   says so.
 

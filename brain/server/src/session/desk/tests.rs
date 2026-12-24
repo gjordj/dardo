@@ -8,7 +8,7 @@ use std::time::Duration;
 use dardo_instant::did_not_run;
 use dardo_kernel::Config;
 use dardo_kernel::testing::{Reply, ScriptedModel};
-use dardo_live::{Failure, News, Note, Ordered, Plan, Step};
+use dardo_live::{Delegated, Failure, News, Note, Ordered, Plan, Step};
 use dardo_protocol::Origin;
 use dardo_text::text::len;
 use dardo_text::tongue::Tongue;
@@ -486,6 +486,26 @@ async fn the_systems_search_opens_an_app_without_a_question() {
     assert_eq!(world.app.values("confirm.request", "summary"), [""; 0]);
 }
 
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn it_is_in_a_terminal_where_another_app_can_come_in_front() {
+    for (asked, others_come) in [
+        (json!({"mode": "drive"}), true),
+        (json!({"mode": "drive", "target_app": "Ghostty"}), false),
+        (json!({"mode": "background"}), false),
+    ] {
+        let (world, live) = world(asked, config());
+        let desk = desk(&world, &live).await;
+        assert!(!desk.is_in_a_terminal(), "nobody knows what is in front");
+        for (app, is_one) in [("Ghostty", true), ("Safari", false), ("Terminal", true)] {
+            let state = json!({
+                "held": [], "pointer": {"x": 0, "y": 0}, "drive_consent": true, "frontmost_app": app,
+            });
+            world.say("client.state", state).await;
+            assert_eq!(desk.is_in_a_terminal(), is_one && others_come, "{app}");
+        }
+    }
+}
+
 fn heard(words: &str, goes_on: bool) -> News {
     News::Heard {
         words: words.into(),
@@ -898,11 +918,69 @@ async fn a_job_in_drive_is_done_as_it_does_things_itself() {
     );
 }
 
+/// It would begin again from nothing if it had to stop for that.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn what_they_add_goes_to_the_job_that_is_at_work() {
+    let (world, live) = world(json!({"mode": "drive"}), config());
+    let slow = |text: &str| Reply {
+        before_first: Duration::from_secs(2),
+        ..text.into()
+    };
+    let kept = ScriptedModel::new([slow("press tab\nDONE Looked."), slow("press space\nDONE Both.")]);
+    world.services.kept.replace(Some(kept.clone()));
+    let desk = desk(&world, &live).await;
+    let Delegated { adds, ended, .. } = desk.delegate("look in the mail").unwrap();
+    let adds = adds.expect("Claude Code can be told of more");
+    sleep(Duration::from_secs(1)).await;
+    assert!(adds("look in the calendar"));
+    assert!(ended.await.starts_with("done: Both."));
+    assert!(!adds("look in the notes"), "it is over");
+    assert_eq!(world.app.lines(), ["press space"]);
+    assert_eq!(kept.turns(), 2);
+    assert!(kept.prompt(1).contains("[the user asks] look in the calendar"));
+    assert_eq!(
+        world.app.values("task.updated", "state"),
+        ["active", "done"],
+        "one task"
+    );
+    // Nor does it go to another one.
+    let next = desk.delegate("tidy up").unwrap();
+    assert!(!adds("look in the notes") && next.adds.is_some());
+}
+
+/// As if they had said it all at once.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn a_job_may_do_what_they_asked_for_since() {
+    for (says, asks) in [
+        ("and delete the old drafts", 0),
+        ("and have a look at the old drafts", 1),
+    ] {
+        let world = World::with(json!({"mode": "drive"}), ScriptedModel::new([""; 0]), judged_by_words());
+        let slow = Reply {
+            before_first: Duration::from_secs(9),
+            ..Reply::from("DONE")
+        };
+        let kept = ScriptedModel::new([slow, "press cmd+delete\nDONE Both.".into()]);
+        world.services.kept.replace(Some(kept));
+        world.app.says_yes.set(true);
+        let live = world.session.live.clone();
+        let desk = desk(&world, &live).await;
+        desk.tell(heard("look in the mail", false));
+        let job = desk.delegate("look in the mail").unwrap();
+        sleep(Duration::from_secs(1)).await;
+        desk.tell(heard(says, false));
+        assert!(job.adds.unwrap()("delete the old drafts"));
+        assert!(job.ended.await.starts_with("done: Both."));
+        assert_eq!(world.app.values("confirm.request", "summary").len(), asks, "{says}");
+    }
+}
+
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn hands_a_job_to_the_planner() {
     let (world, live) = world(json!({}), config());
     let desk = desk(&world, &live).await;
     let job = desk.delegate("tidy up").unwrap();
+    assert!(job.adds.is_none(), "it reads nothing while it works");
     assert_eq!(
         job.ended.await,
         "done: did it (they have read that: reply SILENT, unless there is more to do for them)"

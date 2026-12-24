@@ -7,16 +7,18 @@ use dardo_gate::{Question, Reply};
 use dardo_instant::{is_dictation, is_unfinished};
 use dardo_kernel::Model;
 use dardo_kernel::redact::redact;
+use dardo_lines::apps::is_terminal_by_name;
 use dardo_lines::{Element, Point};
-use dardo_live::{ActingTurn, Delegated, Desk, Eyes, Finder, News, Note, Order, Ordered, Plan};
+use dardo_live::{ActingTurn, Adds, Delegated, Desk, Eyes, Finder, News, Note, Order, Ordered, Plan};
 use dardo_planner::Ended;
 use dardo_protocol::brain::{InkDraw, InkShape, LiveActivity, LiveTranscript, PlanUpdated, Speaker, Unread};
-use dardo_protocol::{Origin, TaskUpdated, ev};
+use dardo_protocol::{Mode, Origin, TaskUpdated, ev};
 use dardo_text::text::squash;
 use futures_util::future::LocalBoxFuture;
 
 use super::asked::{Asked, end};
 use super::board::Board;
+use super::client::LISTS_WITHIN;
 use super::floor::Turn;
 use super::instant::{Instant, first_step, tab_alone};
 use super::live::LiveMode;
@@ -60,6 +62,30 @@ impl LiveDesk {
             // One that cannot be made is told with the first line.
             judge: place.decider().unwrap_or_default(),
             pointer,
+        }
+    }
+
+    /// It takes the turn when it runs.
+    fn to_run(&self, order: Instant) -> Order {
+        let (place, spoken, asked) = (self.place.clone(), self.spoken.clone(), self.asked.clone());
+        // "Send it" may go on with "to Ana". Ultra fast it does not wait for
+        // that.
+        let is_harmless = order.is_harmless() || place.terms.is_ultra_fast() && order.sends();
+        let run = Box::pin(async move {
+            let Some(turn) = place.floor.take_for(spoken.trace()) else {
+                return Ordered::Failed(order.give_back(&place, BUSY.into()));
+            };
+            asked.begins();
+            // Before its lines: a text asks the app what has the keys.
+            if order.needs_an_app() {
+                place.works();
+            }
+            order.run(&place, turn).await
+        });
+        Order {
+            is_harmless,
+            acts: true,
+            run,
         }
     }
 
@@ -161,7 +187,7 @@ impl Desk for LiveDesk {
     fn elements(&self) -> LocalBoxFuture<'_, Option<Vec<Element>>> {
         Box::pin(async {
             match self.place.terms.can("ax.query") {
-                true => self.place.client.elements().await,
+                true => self.place.client.elements(LISTS_WITHIN).await,
                 false => None,
             }
         })
@@ -172,33 +198,21 @@ impl Desk for LiveDesk {
     }
 
     fn order(&self, words: &str) -> Option<Order> {
-        let (place, spoken, asked) = (self.place.clone(), self.spoken.clone(), self.asked.clone());
         if let Some(lesson) = Lesson::read(words) {
+            let (place, spoken) = (self.place.clone(), self.spoken.clone());
             return Some(Order {
                 is_harmless: false,
                 acts: false,
                 run: Box::pin(async move { lesson.keep(&place, spoken.trace()).await }),
             });
         }
-        let order = Instant::read(words, None, true, &place)?;
-        // "Send it" may go on with "to Ana". Ultra fast it does not wait for
-        // that.
-        let is_harmless = order.is_harmless() || place.terms.is_ultra_fast() && order.sends();
-        let run = Box::pin(async move {
-            let Some(turn) = place.floor.take_for(spoken.trace()) else {
-                return Ordered::Failed(order.give_back(&place, BUSY.into()));
-            };
-            asked.begins();
-            // Before its lines: a text asks the app what has the keys.
-            if order.needs_an_app() {
-                place.works();
-            }
-            order.run(&place, turn).await
-        });
-        Some(Order {
-            is_harmless,
-            acts: true,
-            run,
+        Some(self.to_run(Instant::read(words, None, true, &self.place)?))
+    }
+
+    fn named<'a>(&'a self, words: &'a str) -> LocalBoxFuture<'a, Option<Order>> {
+        Box::pin(async move {
+            let control = Instant::named(words, true, &self.place)?;
+            Some(self.to_run(control.found(&self.place).await?))
         })
     }
 
@@ -252,10 +266,13 @@ impl Desk for LiveDesk {
         };
         let started = self.planning.start(wanted);
         let started = started.map_err(|refusal| refusal.to_string())?;
+        let (planning, asked, spoken) = (self.planning.clone(), self.asked.clone(), self.spoken.clone());
+        let adds: Adds = Box::new(move |more| planning.adds(started.task, more, asked.cause().asked, spoken.trace()));
         let place = self.place.clone();
         let working = Working::on(started.task, place.clone(), "Live ended");
         Ok(Delegated {
             task: started.task,
+            adds: started.takes_more.then_some(adds),
             ended: Box::pin(async move {
                 let _ = started.work.await;
                 working.leaves_it();
@@ -309,6 +326,13 @@ impl Desk for LiveDesk {
 
     fn unread(&self) -> LocalBoxFuture<'_, Option<Unread>> {
         Box::pin(self.place.client.unread())
+    }
+
+    /// Not in Background, where nothing comes to the front, nor with one app only.
+    fn is_in_a_terminal(&self) -> bool {
+        let Workplace { terms, client, .. } = &*self.place;
+        let others_come = terms.mode() == Mode::Drive && terms.target_app.is_none();
+        others_come && client.reported.front_app().is_some_and(|app| is_terminal_by_name(&app))
     }
 
     fn app_asks(&self) -> LocalBoxFuture<'_, String> {
