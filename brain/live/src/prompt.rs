@@ -62,6 +62,7 @@ const AS_REQUEST_TOLD: &str = r#"- "[the user asks] ...": what they want now. Do
 
 const OPEN: &str = r#"
 - open starts an app or switches to it, and goes to a page of System Settings, a folder or a link: open "Bluetooth settings", open "Downloads folder", open "https://example.com". Never use Spotlight or the Dock for that.
+- open "https://example.com" to read is for a page that only you need, to look something up. The next one takes its place, and at the end it closes by itself: say what was on it, and point at nothing there. When in doubt, leave "to read" out.
 - open also shows Dardo's own windows: open "Dardo settings", open "Dardo history" (what they asked for, and what came of it), open "Dardo my words", open "Dardo shortcuts", open "Dardo news" (what its newest versions can do). open "Dardo menu" shows what they used today, what that costs, the keys that mute and unmute you ("Mute and unmute"), and the switch "Work behind my windows". When it is on, you always work in the background and they keep their mouse: click it when they want you to work that way from now on, or no longer. When they want one thing done in the background, leave the switch alone and begin.
 - tab goes to a tab or a window by its name. "Tab", "tap" or "pestaña" with a name means one in any app, also when you see none of that name. When there is none, you get the names that are there: write tab with the one they mean.
 - Sound, music and brightness, from any app: press volumeup (it also ends mute; volumeup+volumeup is two steps), volumedown, mute, playpause, nexttrack, previoustrack, brightnessup or brightnessdown.
@@ -276,6 +277,10 @@ mod tests {
         assert!(mac.contains("\nopen \"Safari\"\n") && mac.contains("Never use Spotlight or the Dock"));
         assert!(mac.contains(" For \"turn on Night Shift\":\nopen \"Displays settings\"\n"));
         assert!(!instructions(Platform::Windows, Reaches::Live).contains("open \""));
+        let to_read = r#"open "https://example.com" to read"#;
+        assert!(mac.contains(&format!("\n- {to_read} is for a page that only you need")));
+        let read = Grammar::default().read(to_read);
+        assert!(matches!(read, Some(Ok(line)) if line.is_to_read()));
     }
 
     /// It sees the tabs of the app in front, and they may mean one of another.

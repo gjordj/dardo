@@ -1,4 +1,5 @@
 open "https://example.com" or open "mailto:user@example.com" (draft only, never sends; encode spaces as %20)
+open "https://example.com" to read   (a page that only you need, to look something up; the next one takes its place, and at the end it closes by itself: say what was on it; when in doubt, leave "to read" out)
 open "Name"               (open an app, a folder or a page of System Settings, or switch to an app: open "Safari")
 tab "name"                (go to a tab or a window by its name, whichever app has it: tab "Audio")
 copy X Y W H              (copy that part of the screenshot to the clipboard as a picture; paste it with press cmd+v)

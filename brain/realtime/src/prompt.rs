@@ -11,10 +11,10 @@ const CHECK: &str = "check";
 
 /// `can_check`: somebody answers questions about the screen.
 pub fn instructions(platform: Platform, can_check: bool) -> String {
-    // Only the Mac app finds the parts of a page.
+    // Only the Mac app finds the parts of a page, and closes one when it was read.
     let is_there = |line: &&str| match line {
         line if line.starts_with("- check(") => can_check,
-        line if line.contains("next section") => platform == Platform::Macos,
+        line if line.contains("next section") || line.contains("\" to read") => platform == Platform::Macos,
         _ => true,
     };
     let lines = INSTRUCTIONS.lines().filter(is_there);
@@ -33,6 +33,7 @@ Tools:
   To fill a field: click @"the field", then type "text", then press enter if it should submit.
   scroll @"target" down shows what comes next in the page or the list where the target is, and up what came before. A number is how many times as much as can be seen of it now: down 0.5, down 3. bottom and top go to its end and its beginning.
   scroll @"Installation", with nothing after it, brings the heading or the text with these words to the top, however far from what can be seen it is. scroll next section and scroll previous section go to the heading after or before what is at the top.
+  open "https://example.com" goes to a page, and open "https://example.com" to read to one that only you need, to look something up: the next one takes its place, and at the end it closes by itself. Say what was on it, and when in doubt leave "to read" out.
   In most apps press control+tab goes to the next tab, and press control+shift+tab to the one before. When the user wants time to look at something, wait 3000 gives them three seconds.
 - find(target): check whether an element exists and where; returns a ref like t1.
 - check(question): yes/no question about the current screen, answered by a fast verifier. Use it to confirm an outcome instead of guessing.
@@ -155,6 +156,8 @@ mod tests {
         assert!(windows.contains("press ctrl+a"));
         let names_parts = |text: &str| text.contains("scroll @\"Installation\"");
         assert!(names_parts(&mac) && !names_parts(&windows), "only its app finds them");
+        let to_read = |text: &str| text.contains("open \"https://example.com\" to read to one that only you need");
+        assert!(to_read(&mac) && !to_read(&windows), "only its app closes it");
         assert!(!mac.contains("COM"));
     }
 }
