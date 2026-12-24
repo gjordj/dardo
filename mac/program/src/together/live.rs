@@ -17,6 +17,7 @@ use freefall_kernel::testing::{Reply, ScriptedModel};
 use freefall_kernel::{Config, Conversation, Job, Recognizer};
 use freefall_protocol::Mode;
 use freefall_protocol::brain::End;
+use freefall_stage::testing::Read;
 use futures_util::future::{LocalBoxFuture, ready};
 use tokio::sync::{Notify, oneshot};
 use tokio::task::spawn_blocking;
@@ -108,12 +109,24 @@ impl World {
 
     /// It comes to that.
     pub async fn comes(&self, mut is_so: impl FnMut() -> bool) {
-        let so = async {
+        in_time(async {
             while !is_so() {
                 sleep(MOMENT).await;
             }
-        };
-        timeout(MINUTE, so).await.expect("it comes to that");
+        })
+        .await;
+    }
+
+    pub async fn sees(&self, that: fn(&Read) -> bool) {
+        in_time(self.app.sees(that)).await;
+    }
+
+    pub async fn is_asked(&self) {
+        in_time(self.app.is_asked()).await;
+    }
+
+    pub async fn is_told(&self) {
+        in_time(self.app.is_told()).await;
     }
 
     /// What it did to the screen since the last look: "click", the keys, the text. A wheel turns in many small steps.
@@ -173,10 +186,15 @@ impl World {
             let _ = wait.recv();
         });
         self.says(words).await;
-        timeout(MINUTE, are_there).await.expect("it drags").unwrap();
+        in_time(are_there).await.unwrap();
         self.clock.take();
         go_on
     }
+}
+
+/// What never comes fails the test that waits for it. Without this it would wait for ever, and say nothing.
+async fn in_time<T>(what: impl Future<Output = T>) -> T {
+    timeout(MINUTE, what).await.expect("it comes to that")
 }
 
 /// Claude writes one line after another: the first one so many seconds after it was asked.
