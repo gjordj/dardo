@@ -11,7 +11,7 @@ use super::live::Live;
 use super::{App, Event};
 use crate::microphone::{self, Microphone};
 use crate::open;
-use crate::session::Told;
+use crate::session::{Sees, Told};
 use crate::wish::Wish;
 
 /// What it knows from before.
@@ -24,6 +24,8 @@ pub(super) struct Noted {
     lines: Lines,
     /// The model wrote something since it was through.
     has_written: bool,
+    /// Whether it sees the screen, as it stands there.
+    sight: String,
 }
 
 /// How each of them is. `None`: there is nothing to say about it.
@@ -160,10 +162,22 @@ impl Noted {
                 }
                 None => format!("Error: {code}"),
             },
+            Told::Sees(sees) => return self.sees(sees),
             Told::Ended => "The brain is gone".into(),
             _ => return None,
         };
         Some(line)
+    }
+
+    /// It looks again every second, and hears each time how that went.
+    fn sees(&mut self, sees: &Sees) -> Option<String> {
+        let line = match sees {
+            Sees::Screen => "Sees the screen".into(),
+            Sees::Hidden(why) => format!("Does not see the screen: {}", why.reason()),
+            Sees::Lost { why, .. } => format!("Does not see the screen: {why}"),
+        };
+        let was = std::mem::replace(&mut self.sight, line.clone());
+        (line != was).then_some(line)
     }
 
     fn writes(&mut self, text: &str) -> String {

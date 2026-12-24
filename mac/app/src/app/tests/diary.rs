@@ -204,6 +204,28 @@ async fn a_microphone_that_fails_and_comes_back_can_be_followed() {
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]
+async fn it_says_once_that_the_screen_is_not_seen() {
+    let world = World::ready().await;
+    world.diary.read();
+    world.see().await;
+    for _ in 0..3 {
+        world.mac.see(Seen::Lost {
+            why: "Screen capture failed.".into(),
+            again: true,
+        });
+        sleep(Duration::from_secs(2)).await;
+    }
+    world.see().await;
+    world.mac.see(Seen::Held(Hold::PageUnknown));
+    settle().await;
+    world.see().await;
+    let sees = "Sees the screen".to_owned();
+    let not = |why: &str| format!("Does not see the screen: {why}");
+    let (lost, held) = (not("Screen capture failed."), not(Hold::PageUnknown.reason()));
+    assert_eq!(world.diary.read(), [sees.clone(), lost, sees.clone(), held, sees]);
+}
+
+#[tokio::test(flavor = "local", start_paused = true)]
 async fn it_says_what_is_missing_and_that_it_is_not_any_more() {
     let mut world = World::live();
     world.lack(Permission::Accessibility, Access::Denied);
