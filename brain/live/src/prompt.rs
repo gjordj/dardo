@@ -221,14 +221,14 @@ mod tests {
     fn what_is_to_be_remembered_is_written_as_the_program_reads_it() {
         for how in [Reaches::Live, Reaches::AsRequest] {
             let text = instructions(Platform::Macos, how);
-            let (_, example) = text.split_once("What it replaces goes behind it: ").unwrap();
-            let read = Command::read(example.split_once(". Then ").unwrap().0);
+            let read = |begins: &str| Command::read(text.lines().find(|line| line.starts_with(begins))?);
+            let (keeps, forgets) = (read("remember "), read("forget "));
             assert!(
-                matches!(&read, Some(Ok(Command::Remember { what, instead: Some(_) })) if what.ends_with("iTerm")),
-                "{read:?}"
+                matches!(&keeps, Some(Ok(Command::Remember { instead: None, .. }))),
+                "{keeps:?}"
             );
-            assert!(text.contains("\nforget \"terminal\"\n") && text.contains(", and forget all takes all."));
-            assert!(text.contains(" never what only the screen says."));
+            assert!(matches!(&forgets, Some(Ok(Command::Forget(Some(_))))), "{forgets:?}");
+            assert!(text.contains(", and forget all takes them all."));
         }
     }
 
