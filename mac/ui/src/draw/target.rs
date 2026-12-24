@@ -53,6 +53,7 @@ define_class!(
                     let place = menu.and_then(|menu| menu.indexOfSelectedItem().try_into().ok());
                     self.run(choose, place.unwrap_or(usize::MAX));
                 }
+                Kind::Ways { choose, .. } => self.run(choose, button.tag().try_into().unwrap_or(usize::MAX)),
                 // Its delegate hears of a field, and nobody touches the rest.
                 Kind::Button { .. } | Kind::Seconds { .. } | Kind::Field { .. } | Kind::Dart => {}
             }

@@ -5,7 +5,7 @@ use std::ptr;
 
 use dardo_stage::track;
 use objc2::rc::Retained;
-use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
+use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, Message, define_class, msg_send, sel};
 use objc2_app_kit::{
     NSAccessibility, NSAccessibilitySwitchSubrole, NSButton, NSButtonType, NSControlStateValueOff,
     NSControlStateValueOn, NSEvent, NSFocusRingType, NSTextView, NSTrackingAreaOptions, NSView, NSWindow,
@@ -21,6 +21,8 @@ pub struct Ivars {
     /// AppKit has no words of ours: it would draw them too.
     on: RefCell<On>,
     is_near: Cell<bool>,
+    /// AppKit does not keep whom a button tells.
+    tells: Retained<Target>,
 }
 
 define_class!(
@@ -80,6 +82,15 @@ define_class!(
             self.is_near(false);
         }
 
+        /// Of several of which one holds, Tab stops at that one, and the arrows go to
+        /// the others.
+        #[unsafe(method(canBecomeKeyView))]
+        fn is_on_the_way(&self) -> bool {
+            // SAFETY: with what it was called with.
+            let can: bool = unsafe { msg_send![super(self), canBecomeKeyView] };
+            can && (!self.ivars().face.is_one_of_several() || self.state() == NSControlStateValueOn)
+        }
+
         #[unsafe(method(becomeFirstResponder))]
         fn gets_keyboard(&self) -> bool {
             NSView::setNeedsDisplay(self, true);
@@ -108,12 +119,14 @@ impl Button {
             face,
             on: RefCell::default(),
             is_near: Cell::new(false),
+            tells: target.retain(),
         });
         // SAFETY: `init` of an NSButton.
         let button: Retained<Button> = unsafe { msg_send![super(button), init] };
         // What it does, and what VoiceOver says it is.
         button.setButtonType(match face {
             Face::Switch => NSButtonType::Switch,
+            _ if face.is_one_of_several() => NSButtonType::Radio,
             _ => NSButtonType::MomentaryPushIn,
         });
         if face == Face::Switch {
@@ -123,16 +136,16 @@ impl Button {
         if face == Face::Primary {
             button.setKeyEquivalent(ns_string!("\r"));
         }
-        if face.is_row() {
+        if face.is_row() || matches!(face, Face::Page(_)) {
             // What it lies on then says it.
             button.setFocusRingType(NSFocusRingType::None);
         }
         button.setBordered(false);
         button.setTitle(ns_string!(""));
         // SAFETY: the target has that method, and is there for as long as the
-        // button: whoever has the one has the other.
+        // button.
         unsafe {
-            button.setTarget(Some(target));
+            button.setTarget(Some(&button.ivars().tells));
             button.setAction(Some(sel!(act:)));
         }
         watch(&button);

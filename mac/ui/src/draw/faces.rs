@@ -5,14 +5,13 @@ use objc2::rc::Retained;
 use objc2_app_kit::NSBezierPath;
 use objc2_foundation::{NSEdgeInsets, NSRect, NSSize};
 
-use super::keys;
-use super::look::{DISABLED, INK, KNOB, ON_INK, PALE, PRESSED, SHADOW, Shade, Theme, lit};
-use super::marks;
+use super::look::{CHOSEN, DISABLED, INK, KNOB, LENS, ON_INK, PALE, PRESSED, SHADOW, Shade, Theme, lit};
 use super::plates::edged;
 use super::shapes::{area, blend, capsule, fill, glowing, plate, within};
 use super::symbols::{put, symbol};
 use super::words::Setting;
-use crate::page::{Mark, Style, ToPress};
+use super::{keys, marks, signs, tile};
+use crate::page::{Mark, Sign, Style, ToPress};
 
 pub const HEIGHT: f64 = 28.0;
 /// Of the corners of what lies under a row when it is lit.
@@ -22,6 +21,17 @@ const SWITCH: NSSize = NSSize::new(40.0, 24.0);
 const OTHERS: f64 = 7.0;
 /// Between words and what stands next to them.
 pub const GAP: f64 = 10.0;
+/// Around the lens of a way that holds: at its sides, and over and under it. Its shadow
+/// falls there.
+const AROUND: [f64; 2] = [2.0, 5.0];
+/// The sign of a way, and from there to its words.
+const SIGN: f64 = 16.0;
+const NEAR: f64 = 7.0;
+/// Where the tile of a page is in its row, and where the words begin.
+const TILE: [f64; 2] = [8.0, 5.0];
+const NAMED: f64 = 40.0;
+/// Of the corners of what lies under it.
+const PAGE: f64 = 12.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Face {
@@ -40,12 +50,18 @@ pub enum Face {
     Row,
     /// The same in small words, for what is seldom wanted.
     Quiet,
+    /// A page in the list of them, at this place in it.
+    Page(usize),
+    /// One of a few side by side. The one that holds lies in a lens.
+    Way,
 }
 
 /// What is on it.
 #[derive(Default)]
 pub struct On {
     pub words: String,
+    /// Before the words.
+    pub sign: Option<Sign>,
     /// In place of the words.
     pub keys: Option<ToPress>,
     pub mark: Option<Mark>,
@@ -106,7 +122,8 @@ impl Face {
     fn setting(self) -> Setting {
         let body = Setting::of(Style::Body);
         match self {
-            Face::Plain | Face::Choice | Face::Keys => body.weighing(Weight::Medium),
+            // Of a page only the chosen one is as heavy as that.
+            Face::Plain | Face::Choice | Face::Keys | Face::Way | Face::Page(_) => body.weighing(Weight::Medium),
             Face::Primary => body.weighing(Weight::Medium).inked(ON_INK),
             Face::Row | Face::Switch => body,
             Face::Quiet => small(),
@@ -118,6 +135,7 @@ impl Face {
         match self {
             Face::Plain | Face::Primary | Face::Choice => 14.0,
             Face::Row | Face::Quiet => 10.0,
+            Face::Page(_) | Face::Way => 8.0,
             Face::Keys => 6.0,
             Face::Switch => 0.0,
         }
@@ -145,11 +163,18 @@ impl Face {
         matches!(self, Face::Row | Face::Quiet)
     }
 
+    /// Pressing one is choosing it in place of another.
+    pub fn is_one_of_several(self) -> bool {
+        matches!(self, Face::Page(_) | Face::Way)
+    }
+
     /// Of the room that it counts with.
     pub fn size(self, on: &On) -> NSSize {
         let beside = match self {
             Face::Switch => return SWITCH,
             Face::Choice | Face::Keys => GAP + OTHERS,
+            Face::Page(_) => NAMED - self.pad(),
+            Face::Way => SIGN + NEAR,
             _ => 0.0,
         };
         let inside = match &on.keys {
@@ -172,6 +197,8 @@ impl Face {
     pub fn outline(self, whole: NSRect) -> Retained<NSBezierPath> {
         match self {
             Face::Keys => plate(whole, LIT),
+            Face::Page(_) => plate(whole, PAGE),
+            Face::Way => capsule(lens(whole)),
             _ => capsule(whole),
         }
     }
@@ -233,6 +260,43 @@ impl Face {
                 let ink = if self == Face::Quiet { ink } else { setting.ink };
                 write(&on.words, ink, words);
             }
+            Face::Page(place) => {
+                let (shade, weight) = match state {
+                    State { is_on: true, .. } => (Some(CHOSEN), Weight::Medium),
+                    State { is_down: true, .. } => (Some(CHOSEN), Weight::Regular),
+                    State { is_near: true, .. } => (Some(PRESSED[0]), Weight::Regular),
+                    _ => (None, Weight::Regular),
+                };
+                if let Some(shade) = shade {
+                    fill(&self.outline(whole), shade);
+                }
+                if state.is_on && state.theme.is_strong {
+                    edged(whole, |area| self.outline(area));
+                }
+                if let Some(sign) = on.sign {
+                    tile::draw(sign, place, whole, TILE);
+                }
+                let left = whole.origin.x + NAMED;
+                let room = area(left, whole.origin.y, inside.max().x - left, whole.size.height);
+                setting.weighing(weight).write(&on.words, room, state.theme);
+            }
+            Face::Way => {
+                if state.is_on {
+                    glowing(SHADOW, 3.0, 1.0, || fill(&self.outline(whole), LENS));
+                    if state.theme.is_strong {
+                        edged(lens(whole), capsule);
+                    }
+                }
+                let is_clear = state.is_on || state.is_near || state.is_down;
+                let ink = if is_clear { INK } else { INK.faded(0.78) };
+                let wide = setting.width(&on.words).min(inside.size.width - SIGN - NEAR);
+                let left = inside.mid().x - (SIGN + NEAR + wide) / 2.0;
+                let at = |left: f64, wide: f64| area(left, whole.origin.y, wide, whole.size.height);
+                if let Some(sign) = on.sign {
+                    signs::draw(sign, at(left, SIGN), SIGN, ink);
+                }
+                write(&on.words, ink, at(left + SIGN + NEAR, wide));
+            }
             Face::Switch => switch(whole, state),
         }
     }
@@ -244,6 +308,17 @@ pub fn pill(whole: NSRect, shade: Shade, theme: Theme) {
     if theme.is_strong {
         edged(whole, capsule);
     }
+}
+
+fn lens(whole: NSRect) -> NSRect {
+    let NSRect { origin, size } = whole;
+    let [wide, high] = AROUND;
+    area(
+        origin.x + wide,
+        origin.y + high,
+        size.width - 2.0 * wide,
+        size.height - 2.0 * high,
+    )
 }
 
 /// The sign that there are others, and what is left of the room before it.

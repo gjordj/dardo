@@ -16,6 +16,7 @@ use super::make::{DART, make};
 use super::menu::Menu;
 use super::stepper::Stepper;
 use super::target::{Act, Target};
+use super::ways::Ways;
 use crate::page::{Control, Kind, Light, Look};
 
 pub struct ControlView {
@@ -85,6 +86,7 @@ impl ControlView {
                 }
             }
             Kind::Choice { options, chosen, .. } => self.made::<Menu>().show(options, *chosen),
+            Kind::Ways { ways, chosen, .. } => self.made::<Ways>().show(ways, *chosen),
             Kind::Seconds { seconds, .. } => self.made::<Stepper>().show(*seconds),
             Kind::Dart => self
                 .made::<Drawn>()
@@ -99,17 +101,19 @@ impl ControlView {
 }
 
 /// What asks for another view.
-fn shape(kind: &Kind) -> (Discriminant<Kind>, Option<Look>) {
-    let look = match kind {
-        Kind::Button { look, .. } => Some(*look),
-        _ => None,
+fn shape(kind: &Kind) -> (Discriminant<Kind>, Option<Look>, bool, usize) {
+    let (look, finds, many) = match kind {
+        Kind::Button { look, .. } => (Some(*look), false, 0),
+        Kind::Field { finds, .. } => (None, *finds, 0),
+        Kind::Ways { ways, .. } => (None, false, ways.len()),
+        _ => (None, false, 0),
     };
-    (discriminant(kind), look)
+    (discriminant(kind), look, finds, many)
 }
 
 /// Whether it takes a line that has no words.
 pub fn stretches(control: &Control) -> bool {
-    matches!(control.kind, Kind::Field { .. })
+    matches!(control.kind, Kind::Field { .. } | Kind::Ways { .. })
 }
 
 pub fn hug(view: &NSView, priority: f32) {

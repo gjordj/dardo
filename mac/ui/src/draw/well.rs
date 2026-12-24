@@ -9,17 +9,31 @@ use objc2_app_kit::NSView;
 use objc2_foundation::{NSEdgeInsets, NSRect};
 
 use super::drawn::around;
-use super::look::{INK, LINE, Theme, WELL, lit};
+use super::look::{INK, LINE, PRESSED, Theme, WELL, lit};
 use super::shapes::{capsule, fill, glowing, rim, within};
 
 /// Around the capsule, for its light.
 const GLOW: f64 = 6.0;
 
+/// What one writes on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ground {
+    /// Deeper than what is around it, and with an edge.
+    Well,
+    /// As a button, among which it stands.
+    Button,
+}
+
+pub struct Ivars {
+    ground: Ground,
+    is_lit: Cell<bool>,
+}
+
 define_class!(
     // SAFETY: a view that draws itself under what is in it.
     #[unsafe(super(NSView))]
     #[thread_kind = MainThreadOnly]
-    #[ivars = Cell<bool>]
+    #[ivars = Ivars]
     pub struct Well;
 
     impl Well {
@@ -28,13 +42,20 @@ define_class!(
             let area = within(self.bounds(), GLOW);
             let shape = capsule(area);
             let is_strong = Theme::of(self).is_strong;
-            if !self.ivars().get() {
-                fill(&shape, WELL);
-                let line = if is_strong { INK } else { LINE };
-                return rim(area, capsule, &[line, line], 0.0, 1.0);
+            let Ivars { ground, is_lit } = self.ivars();
+            let (shade, line) = match ground {
+                _ if is_strong => (WELL, Some(INK)),
+                Ground::Well => (WELL, Some(LINE)),
+                Ground::Button => (PRESSED[0], None),
+            };
+            if is_lit.get() {
+                glowing(lit()[1].faded(0.55), GLOW, 0.0, || rim(area, capsule, &lit(), 0.0, 1.5));
+                return fill(&shape, shade);
             }
-            glowing(lit()[1].faded(0.55), GLOW, 0.0, || rim(area, capsule, &lit(), 0.0, 1.5));
-            fill(&shape, WELL);
+            fill(&shape, shade);
+            if let Some(line) = line {
+                rim(area, capsule, &[line, line], 0.0, 1.0);
+            }
         }
 
         #[unsafe(method(alignmentRectInsets))]
@@ -45,8 +66,9 @@ define_class!(
 );
 
 impl Well {
-    pub fn new(mtm: MainThreadMarker) -> Retained<Well> {
-        let well = Well::alloc(mtm).set_ivars(Cell::new(false));
+    pub fn new(ground: Ground, mtm: MainThreadMarker) -> Retained<Well> {
+        let is_lit = Cell::new(false);
+        let well = Well::alloc(mtm).set_ivars(Ivars { ground, is_lit });
         // SAFETY: `init` of an NSView.
         unsafe { msg_send![super(well), init] }
     }
@@ -66,8 +88,19 @@ impl Well {
         constraints.iter().for_each(|constraint| constraint.setActive(true));
     }
 
+    /// And this too, so far from its beginning.
+    pub fn begin_with(&self, view: &NSView, left: f64) {
+        self.addSubview(view);
+        view.setTranslatesAutoresizingMaskIntoConstraints(false);
+        let begins = view.leadingAnchor();
+        let begins = begins.constraintEqualToAnchor_constant(&self.leadingAnchor(), left);
+        begins.setActive(true);
+        let middle = view.centerYAnchor();
+        middle.constraintEqualToAnchor(&self.centerYAnchor()).setActive(true);
+    }
+
     pub fn light(&self, is_lit: bool) {
-        self.ivars().set(is_lit);
+        self.ivars().is_lit.set(is_lit);
         self.setNeedsDisplay(true);
     }
 }

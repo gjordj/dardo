@@ -5,8 +5,10 @@ use std::ops::RangeInclusive;
 use std::rc::Rc;
 
 use dardo_app::Settings;
+use dardo_language::{Language, texts};
 use dardo_stage::keys::Keys;
 
+use super::Sign;
 use crate::own::Own;
 
 #[derive(Clone, PartialEq)]
@@ -31,6 +33,8 @@ pub enum Kind {
         text: String,
         /// There while it is empty.
         hint: String,
+        /// It looks for something, and what it finds is there while they write.
+        finds: bool,
         typed: Do<String>,
         /// Return.
         entered: Do<()>,
@@ -38,6 +42,12 @@ pub enum Kind {
     Choice {
         options: Vec<Item>,
         /// `None`: none of them yet.
+        chosen: Option<usize>,
+        choose: Do<usize>,
+    },
+    /// One of a few, side by side, each with its sign.
+    Ways {
+        ways: Vec<(Sign, String)>,
         chosen: Option<usize>,
         choose: Do<usize>,
     },
@@ -76,6 +86,8 @@ pub struct Seconds {
     pub least: u8,
     pub now: u8,
     pub most: u8,
+    /// Who hears how many they are hears it in this.
+    pub shown_in: Option<Language>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -113,10 +125,7 @@ impl Seconds {
 
     /// As one hears them.
     pub fn spoken(self) -> String {
-        match self.now {
-            1 => "1 second".to_owned(),
-            now => format!("{now} seconds"),
-        }
+        (texts(self.shown_in).window.seconds)(self.now)
     }
 }
 
@@ -173,9 +182,19 @@ pub fn field(
     unnamed(Kind::Field {
         text: text.into(),
         hint: hint.into(),
+        finds: false,
         typed: Do::new(typed),
         entered: Do::new(move |(), own| entered(own)),
     })
+}
+
+/// A field to look for something. Nobody has to press Return in it.
+pub fn search(text: &str, hint: impl Into<String>, typed: impl Fn(String, &mut Own) + 'static) -> Control {
+    let mut control = field(text, hint, typed, |_| {});
+    if let Kind::Field { finds, .. } = &mut control.kind {
+        *finds = true;
+    }
+    control
 }
 
 /// One of many, in a menu.
@@ -188,18 +207,50 @@ pub fn choice<T: PartialEq + Clone + 'static>(
     unnamed(Kind::Choice {
         options: options.into_iter().map(Into::into).collect(),
         chosen: values.iter().position(|value| value == now),
-        choose: Do::new(move |place: usize, own| {
-            if let Some(value) = values.get(place) {
-                choose(value.clone(), own);
-            }
-        }),
+        choose: one_of(values, choose),
+    })
+}
+
+/// One of a few, which one sees all at once.
+pub fn ways<T: PartialEq + Clone + 'static>(
+    ways: Vec<(T, Sign, &str)>,
+    now: &T,
+    choose: impl Fn(T, &mut Own) + 'static,
+) -> Control {
+    let ways = ways
+        .into_iter()
+        .map(|(value, sign, words)| (value, (sign, words.to_owned())));
+    let (values, ways): (Vec<T>, Vec<_>) = ways.unzip();
+    unnamed(Kind::Ways {
+        ways,
+        chosen: values.iter().position(|value| value == now),
+        choose: one_of(values, choose),
+    })
+}
+
+fn one_of<T: Clone + 'static>(values: Vec<T>, choose: impl Fn(T, &mut Own) + 'static) -> Do<usize> {
+    Do::new(move |place: usize, own| {
+        if let Some(value) = values.get(place) {
+            choose(value.clone(), own);
+        }
     })
 }
 
 /// `ends`: how few and how many there can be.
-pub fn seconds(now: u8, ends: RangeInclusive<u8>, set: impl Fn(u8, &mut Own) + 'static) -> Control {
+pub fn seconds(
+    now: u8,
+    ends: RangeInclusive<u8>,
+    shown_in: Option<Language>,
+    set: impl Fn(u8, &mut Own) + 'static,
+) -> Control {
     let (least, most) = ends.into_inner();
-    let (seconds, set) = (Seconds { least, now, most }, Do::new(set));
+    let seconds = Seconds {
+        least,
+        now,
+        most,
+        shown_in,
+    };
+    let set = Do::new(set);
     unnamed(Kind::Seconds { seconds, set })
 }
 
@@ -258,6 +309,7 @@ mod tests {
             least: 1,
             now: 3,
             most: 4,
+            shown_in: None,
         };
         let way = |by: i8| {
             let steps = std::iter::successors(Some(three), move |seconds| seconds.step(by));
@@ -268,5 +320,10 @@ mod tests {
         let said = |short: &str, spoken: &str| (short.to_owned(), spoken.to_owned());
         assert_eq!(way(1), [said("3 s", "3 seconds"), said("4 s", "4 seconds")]);
         assert_eq!(way(-1)[1..], [said("2 s", "2 seconds"), said("1 s", "1 second")]);
+        let spanish = Seconds {
+            shown_in: Some(Language::Spanish),
+            ..three
+        };
+        assert_eq!(spanish.spoken(), "3 segundos");
     }
 }

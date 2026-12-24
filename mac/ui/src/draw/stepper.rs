@@ -9,12 +9,12 @@ use objc2::runtime::AnyObject;
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
 use objc2_app_kit::{
     NSAccessibility, NSAccessibilityIncrementorRole, NSAccessibilityPostNotification,
-    NSAccessibilityValueChangedNotification, NSBezierPath, NSControl, NSDownArrowFunctionKey, NSEvent,
-    NSLeftArrowFunctionKey, NSLineCapStyle, NSRightArrowFunctionKey, NSUpArrowFunctionKey,
+    NSAccessibilityValueChangedNotification, NSBezierPath, NSControl, NSEvent, NSLineCapStyle,
     NSUserInterfaceLayoutDirection, NSView,
 };
 use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
 
+use super::arrows::{Arrow, arrow};
 use super::button::watch_closely;
 use super::faces::{HEIGHT, pill};
 use super::look::{DISABLED, INK, PRESSED, Theme};
@@ -122,19 +122,12 @@ define_class!(
 
         #[unsafe(method(keyDown:))]
         fn key_goes_down(&self, event: &NSEvent) {
-            let arrows = [
-                (NSUpArrowFunctionKey, 1),
-                (NSDownArrowFunctionKey, -1),
-                (NSRightArrowFunctionKey, self.right()),
-                (NSLeftArrowFunctionKey, -self.right()),
-            ];
-            let key = event.charactersIgnoringModifiers().map(|key| key.to_string());
-            let key = key.and_then(|key| key.chars().next()).map(u32::from);
-            let Some((_, by)) = arrows.into_iter().find(|(arrow, _)| key == Some(*arrow)) else {
+            match arrow(event) {
+                Some(Arrow::Down(by)) => self.step(-by),
+                Some(Arrow::Across(by)) => self.step(by * self.right()),
                 // SAFETY: with what it was called with.
-                return unsafe { msg_send![super(self), keyDown: event] };
+                None => return unsafe { msg_send![super(self), keyDown: event] },
             };
-            self.step(by);
         }
 
         #[unsafe(method_id(accessibilityValue))]

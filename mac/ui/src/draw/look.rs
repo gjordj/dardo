@@ -38,7 +38,9 @@ pub const PLATE: Shade = Shade([0xFFFFFF; 2], [0.66, 0.06]);
 /// Where one writes, and where something slides.
 pub const WELL: Shade = Shade([brand::INK[0], 0x000000], [0.06, 0.26]);
 /// What is chosen of several, side by side.
-pub const LENS: Shade = Shade([0xFFFFFF; 2], [1.0, 0.17]);
+pub const LENS: Shade = Shade([0xFFFFFF; 2], [1.0, 0.19]);
+/// Under the page that they look at, in the list of them.
+pub const CHOSEN: Shade = Shade(brand::INK, [0.10, 0.16]);
 /// From one row to the next.
 pub const LINE: Shade = Shade(brand::INK, [0.10, 0.12]);
 /// The light on the upper edge of glass, and on its lower one.
@@ -48,6 +50,21 @@ pub const EDGE: Shade = Shade([0x000000; 2], [0.07, 0.30]);
 pub const SHADOW: Shade = Shade([0x000000; 2], [0.16, 0.30]);
 /// What moves in a switch and on a slider.
 pub const KNOB: Shade = Shade([0xFFFFFF; 2], [1.0; 2]);
+/// The edge of a tile with a sign on it, from its top to its bottom, and its shadow.
+pub const TILE_RIM: [Shade; 2] = [Shade([0xFFFFFF; 2], [0.34; 2]), Shade([0xFFFFFF; 2], [0.06; 2])];
+pub const TILE_SHADOW: Shade = Shade([0x000000; 2], [0.18, 0.35]);
+/// The tiles of the list, from the first one down: the light of the dart goes on from
+/// each to the next. Each from its own top to its bottom.
+pub const DOWN: [[Shade; 2]; 8] = [
+    [both(0x2FB4F2), both(0x1689DC)],
+    [both(0x3A9DF8), both(0x1F74E6)],
+    [both(0x4B8BFF), both(0x2C63F2)],
+    [both(0x5B7BFF), both(0x3A54F0)],
+    [both(0x6F6DFF), both(0x4C45EE)],
+    [both(0x8264FF), both(0x5F3BEC)],
+    [both(0x9A60F6), both(0x7437DC)],
+    [both(0xBC60DE), both(0x953ABE)],
+];
 /// Over the blurred screen, from the top of a window to its bottom.
 pub const GLASS: [Shade; 2] = [
     Shade([0xF7F8FD, 0x20222C], [0.80, 0.80]),
@@ -55,6 +72,11 @@ pub const GLASS: [Shade; 2] = [
 ];
 /// The same for who wants nothing to shine through.
 pub const SOLID: Shade = Shade([0xF0F1F8, 0x17181F], [1.0; 2]);
+
+/// The same on light and on dark.
+const fn both(colour: u32) -> Shade {
+    Shade([colour; 2], [1.0; 2])
+}
 
 pub fn letters(style: Style) -> (Letters, Weight) {
     match style {
@@ -219,6 +241,8 @@ mod tests {
                         ("the name on a key", INK, over(bottom, look, plate), 4.0),
                         ("words on a button", INK, over(PRESSED[0], look, plate), 4.5),
                         ("words in a well", INK, over(WELL, look, plate), 4.5),
+                        ("words in a lens", INK, over(LENS, look, over(WELL, look, plate)), 4.5),
+                        ("the page they look at", INK, over(CHOSEN, look, plate), 4.0),
                         ("words on the first button", ON_INK, over(INK, look, plate), 4.5),
                     ] {
                         let contrast = contrast(over(words, look, ground), ground);
