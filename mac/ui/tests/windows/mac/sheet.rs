@@ -2,6 +2,7 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::{env, fs, iter, process};
 
 use dardo_app::TalkKey;
 use dardo_ui::testing::page::*;
@@ -289,6 +290,50 @@ pub fn keys_among_the_words_of_a_row_are_seen_and_heard_where_they_belong(mtm: M
         !look::has(shown.sheet.view(), "shift, command and T"),
         "others are gone"
     );
+}
+
+/// A picture that AppKit reads, black in its upper half and white in the lower one.
+fn bmp(wide: u32, high: u32) -> Vec<u8> {
+    let row = (3 * wide).next_multiple_of(4);
+    let mut file = b"BM".to_vec();
+    let bits = 1 | (24 << 16);
+    let head = [54 + row * high, 0, 54, 40, wide, high, bits, 0, 0, 0, 0, 0, 0];
+    file.extend(head.into_iter().flat_map(u32::to_le_bytes));
+    // Its lowest line comes first.
+    for line in 0..high {
+        let shade = if line < high / 2 { 0xFF } else { 0x00 };
+        file.extend(iter::repeat_n(shade, row as usize));
+    }
+    file
+}
+
+pub fn a_picture_is_small_and_upright_and_a_lost_one_takes_no_room(mtm: MainThreadMarker) {
+    let file = env::temp_dir().join(format!("dardo-picture-{}.bmp", process::id()));
+    let shown = |between: Option<Row>| {
+        let rows = [Some(line("Opened Notes")), between, Some(line("Typed"))];
+        Shown::new(Page(rows.into_iter().flatten().collect()), mtm)
+    };
+    let with_it = || shown(Some(picture(file.to_string_lossy())));
+    let without = shown(None).sheet.height();
+    assert_eq!(with_it().sheet.height(), without, "there is no such file");
+    for (pixels, points) in [
+        ([640, 400], [320.0, 200.0]),
+        ([400, 640], [150.0, 240.0]),
+        ([200, 100], [100.0, 50.0]),
+    ] {
+        let [wide, high] = pixels;
+        fs::write(&file, bmp(wide, high)).expect("one can write there");
+        let shown = with_it();
+        let view = shown.named::<NSView>("What was on the screen");
+        let NSSize { width, height } = view.bounds().size;
+        assert_eq!([width, height], points);
+        assert_eq!(shown.sheet.height(), without + height);
+        let [above, below] = [0.25, 0.75].map(|down| look::light(&view, [0.5, down]));
+        assert!(above < 0.1 && below > 0.9, "{above} over {below}");
+        let corner = NSRect::new(NSPoint::ZERO, NSSize::new(1.0, 1.0));
+        assert!(look::ink(&view, corner) < 0.5, "it is round");
+    }
+    fs::remove_file(&file).expect("it is there");
 }
 
 pub fn a_row_that_is_one_button_has_all_that_others_have(mtm: MainThreadMarker) {

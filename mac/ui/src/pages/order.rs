@@ -7,7 +7,7 @@ use dardo_protocol::brain::{By, End, Order, OrderBegan, OrderLine};
 
 use super::{apart, capital, with_a_note};
 use crate::clock::{Clock, took};
-use crate::page::{Mark, Page, Row, bare, button, line, sentence, title};
+use crate::page::{Mark, Page, Row, bare, button, line, picture, sentence, title};
 
 /// So many letters are a title. More of them are there to be read.
 const TITLE: usize = 100;
@@ -81,11 +81,15 @@ fn app(order: &Order) -> String {
     order.app.iter().map(|app| format!(", in {app}")).collect()
 }
 
-/// Each with how long it was after the one before it.
+/// Each with how long it was after the one before it, and under one that opened
+/// something a picture of that, if there is one.
 fn lines(order: &Order) -> Vec<Row> {
     let before = [0].into_iter().chain(order.did.iter().map(|line| line.after_ms));
     let lines = order.did.iter().zip(before);
-    let rows = lines.map(|(line, before)| one_of_them(line, took(seconds(line.after_ms - before))));
+    let rows = lines.flat_map(|(line, before)| {
+        let did = one_of_them(line, took(seconds(line.after_ms - before)));
+        [Some(did), line.seen.as_ref().map(picture)].into_iter().flatten()
+    });
     apart(rows.collect())
 }
 
@@ -135,12 +139,14 @@ fn seconds(milliseconds: i64) -> f64 {
 mod tests {
     use super::*;
     use crate::own::Todo;
-    use crate::page::Style;
+    use crate::page::{Gap, Style};
     use crate::testing::samples::{NOW, asked_by, did, order, own};
 
     const AGAIN: &str = "Show what it would do";
+    const PICTURE: &str = "/home/ana/.dardo/pictures/2025-12-22 15.03.02.118.jpg";
 
-    /// The words of every row, with its keys, its note and its sign.
+    /// The words of every row, with its keys, its note and its sign, or the path of
+    /// its picture.
     fn read(page: &Page) -> Vec<String> {
         let read = |row: &Row| {
             let sign = match row.mark {
@@ -150,7 +156,8 @@ mod tests {
             };
             let keys = row.keys.as_ref().map(|keys| format!("[{}]", keys.words()));
             let keys = keys.unwrap_or_default();
-            let mut read = vec![&*row.words, &*keys, &*row.then, &*row.note, sign];
+            let picture = row.picture.as_deref().unwrap_or_default();
+            let mut read = vec![&*row.words, &*keys, &*row.then, &*row.note, sign, picture];
             read.retain(|part| !part.is_empty());
             read.join(" ")
         };
@@ -161,7 +168,10 @@ mod tests {
         Order {
             app: Some("Calendar".into()),
             did: vec![
-                did("open \"Calendar\"", None, "ok", 910),
+                OrderLine {
+                    seen: Some(PICTURE.into()),
+                    ..did("open \"Calendar\"", None, "ok", 910)
+                },
                 OrderLine {
                     wrote: Some("click @\"Month\"".into()),
                     ..did("click 80 40", Some("\"Next week\""), "ok", 1200)
@@ -209,12 +219,15 @@ mod tests {
                 "Said Today 15:03, in Calendar",
                 "Took 12 s",
                 "Opened Calendar 0.9 s +",
+                PICTURE,
                 "Clicked \"Next week\" 0.3 s +",
                 "Clicked \"New Event\" 0.3 s",
                 "Typed 19 hidden letters 1.5 s x",
             ],
             "each thing that was done is one row"
         );
+        let picture = page.0.iter().find(|row| row.picture.is_some()).unwrap();
+        assert_eq!(picture.gap, Gap::None, "it belongs to what is over it");
     }
 
     #[test]

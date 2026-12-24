@@ -69,6 +69,17 @@ pub fn ink(view: &NSView, part: NSRect) -> f64 {
     colors.map(|color| color.alphaComponent()).fold(0.0, f64::max)
 }
 
+/// How light it is at a place, which is a share of its width and one of its
+/// height. All that it shows is gray.
+pub fn light(view: &NSView, [across, down]: [f64; 2]) -> f64 {
+    let area = view.bounds();
+    let picture = view.bitmapImageRepForCachingDisplayInRect(area).expect("it has a size");
+    view.cacheDisplayInRect_toBitmapImageRep(area, &picture);
+    let at = |share: f64, pixels: isize| (share * pixels as f64) as isize;
+    let color = picture.colorAtX_y(at(across, picture.pixelsWide()), at(down, picture.pixelsHigh()));
+    color.expect("a place in it").redComponent()
+}
+
 /// The first one of that kind.
 pub fn first<T: DowncastTarget>(view: &NSView) -> Retained<T> {
     let mut found = all(view).into_iter().filter_map(|view| view.downcast::<T>().ok());

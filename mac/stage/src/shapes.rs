@@ -86,9 +86,14 @@ pub fn blend(path: &NSBezierPath, inks: &[impl Ink], angle: f64) {
 
 /// The path is a part of what the colours go over.
 pub fn blend_over(path: &NSBezierPath, all: NSRect, inks: &[impl Ink], angle: f64) {
+    clipped(path, || light(inks, all, angle));
+}
+
+/// Draws only what is inside of the path.
+pub fn clipped(path: &NSBezierPath, draw: impl FnOnce()) {
     kept(|| {
         path.addClip();
-        light(inks, all, angle);
+        draw();
     });
 }
 

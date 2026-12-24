@@ -13,6 +13,7 @@ use super::button::Button;
 use super::control::{ControlView, hug, resist, stretches};
 use super::drawn::Drawn;
 use super::faces::{Face, GAP, HEIGHT, On};
+use super::photo::photo;
 use super::target::{Act, Target};
 use super::words::{Label, Setting};
 use super::{keys, marks};
@@ -91,6 +92,19 @@ impl RowView {
             line.setCustomSpacing_afterView(keys::GAP, &keys);
             then
         });
+        if let Some(path) = &row.picture {
+            let picture = photo(path, mtm);
+            let height = picture
+                .as_ref()
+                .map_or(0.0, |picture| picture.intrinsicContentSize().height);
+            line.heightAnchor().constraintEqualToConstant(height).setActive(true);
+            if let Some(picture) = picture {
+                hug(&picture, 251.0);
+                line.addArrangedSubview(&picture);
+                // It has all of the line if it needs that.
+                line.setCustomSpacing_afterView(0.0, &picture);
+            }
+        }
         marked(MarkPlace::BeforeTheNote);
         line.addArrangedSubview(&note);
         let rest = || {
@@ -207,7 +221,7 @@ impl RowView {
             )
         };
         shape(&self.row) == shape(row)
-            && self.row.keys == row.keys
+            && (&self.row.keys, &self.row.picture) == (&row.keys, &row.picture)
             && (self.controls.iter().zip(&row.controls)).all(|(view, control)| view.is_like(control))
     }
 
@@ -299,9 +313,10 @@ fn line(row: &Row, room: Room, mtm: MainThreadMarker) -> Retained<NSStackView> {
         bottom: lift,
         right: if is_way_on(row) { 0.0 } else { room.pad },
     });
-    // What is said of the row above it is only as high as its words.
+    // What is said of the row above it is only as high as its words, or its
+    // picture.
     let is_small = row.style == Style::Label && row.gap == Gap::None;
-    if !row.wraps && !is_small {
+    if !row.wraps && !is_small && row.picture.is_none() {
         let height = line.heightAnchor().constraintGreaterThanOrEqualToConstant(HEIGHT);
         height.setActive(true);
     }

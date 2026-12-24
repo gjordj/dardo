@@ -180,8 +180,13 @@ fn main() {
         order: samples::ready().orders.get(2).map(|order| order.at),
         ..samples::own()
     };
+    // As if it had opened the settings, of which there is a picture by now.
+    let mut opened = samples::busy(200);
+    let settings = folder.join("settings-usual-light.png");
+    Arc::make_mut(&mut opened.orders)[0].did[0].seen = settings.to_str().map(String::from);
     for (name, view, own) in [
         ("history", samples::busy(200), &own),
+        ("history-pictures", opened, &own),
         ("history-failed", samples::ready(), &failed),
         ("history-none", samples::new(), &own),
     ] {

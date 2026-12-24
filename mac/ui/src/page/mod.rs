@@ -30,6 +30,8 @@ pub struct Row {
     /// After the words, as they are on the keyboard, and what goes on after them.
     pub keys: Option<Keys>,
     pub then: String,
+    /// The path of a small one. The row is that, and has no words.
+    pub picture: Option<String>,
     pub style: Style,
     /// A sentence goes on in the next line. Anything else is cut.
     pub wraps: bool,
@@ -125,6 +127,15 @@ pub fn label(words: impl Into<String>) -> Row {
 /// Controls with no words before them.
 pub fn bare(control: Control) -> Row {
     line("").with(control)
+}
+
+/// Of what the row above it is about, by its path. When there is no such file any
+/// more, nobody sees that something is missing.
+pub fn picture(path: impl Into<String>) -> Row {
+    Row {
+        picture: Some(path.into()),
+        ..line("").leading().close()
+    }
 }
 
 impl Row {

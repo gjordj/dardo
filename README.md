@@ -130,7 +130,7 @@ that it saves.
   click on one opens the **history** there: the last 200, by day, with what was done
   for each, how long it took, and why it did not work or what it asked you. **Copy**
   gives you that as text, for a report. It begins empty when the app starts, unless
-  it may keep what you ask.
+  it may keep what you ask: then it also has small pictures of what it opened.
 - **Work behind my windows**, below, lets you go on with your mouse and keyboard
   meanwhile, also when you turn it on while it works. Some apps ignore clicks while
   they are behind. Without it, it uses your mouse and keyboard, and stops when you
