@@ -185,8 +185,11 @@ impl Instant {
             let why = unseen(place);
             return Err(if is_secret { why } else { self.give_back(place, why) });
         }
-        // They may have gone on, and it was not meant for where they are now.
-        let stays = (app, field) == (place.app(), keys(place).await);
+        // They may have gone on, and it was not meant for where they are now. What
+        // has the keys names its app, as of this moment. The one in front is known
+        // by a report only, which may be from before they came there.
+        let names_its_app = field.as_ref().is_some_and(|field| !field.app.is_empty());
+        let stays = field == keys(place).await && (names_its_app || app == place.app());
         if takes_it && !stays {
             let text = self.give_back(place, place.tongue().pick(WENT_ON).into());
             place.client.wire.tell(ev::SAY, &Say { text });
@@ -382,6 +385,13 @@ mod tests {
         world.session.planning.start(wants(world, words)).unwrap().work
     }
 
+    /// The app says that this one is.
+    fn in_front(world: &World, app: &str) {
+        let state = json!({"held": [], "pointer": {"x": 0, "y": 0}, "frontmost_app": app});
+        let state = serde_json::from_value(state).unwrap();
+        world.place.client.reported.update(0.0, state);
+    }
+
     async fn point_and_say(world: &World, words: &str, x: f64, y: f64) {
         let pointer = Some(Point { x, y });
         ask(
@@ -516,9 +526,7 @@ mod tests {
             (json!({"target_app": "Safari"}), "Notes", "press cmd+t"),
         ] {
             let world = world(asked);
-            let state = json!({"held": [], "pointer": {"x": 0, "y": 0}, "frontmost_app": front});
-            let state = serde_json::from_value(state).unwrap();
-            world.place.client.reported.update(0.0, state);
+            in_front(&world, front);
             say(&world, "new tab").await;
             assert_eq!(world.app.lines(), [keys], "{front}");
         }
@@ -889,6 +897,30 @@ mod tests {
         world.app.show_screen();
         typed.await.unwrap();
         assert_eq!(world.app.lines(), ["type \"llego tarde\""]);
+    }
+
+    /// The app says when it is asked what has the keys, and twice a second only which app is in front.
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn who_stays_in_their_field_went_nowhere_when_a_report_comes_late() {
+        for (goes_to, first) in [
+            ("org.example.chat", "type \"llego tarde\""),
+            ("org.example.mail", "answer \"llego tarde\""),
+        ] {
+            let world = World::unseen(json!({"mode": "drive", "capabilities": ["ax.focus", "draw"]}));
+            let writes_in = |app: &str| {
+                let mut field = named("AXTextArea", "Message");
+                field["app"] = json!(app);
+                world.app.focused.replace(Some(field));
+            };
+            writes_in("org.example.chat");
+            let typed = begin(&world, "Escribe llego tarde.");
+            sleep(Duration::from_secs(1)).await;
+            in_front(&world, "Chat");
+            writes_in(goes_to);
+            world.app.show_screen();
+            typed.await.unwrap();
+            assert_eq!(world.app.lines()[0], first, "{goes_to}");
+        }
     }
 
     #[tokio::test(flavor = "local", start_paused = true)]
