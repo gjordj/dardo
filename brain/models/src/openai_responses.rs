@@ -6,7 +6,7 @@ use async_stream::try_stream;
 use dardo_http::Http;
 use dardo_http::image::DataUrl;
 use dardo_kernel::config::no_key;
-use dardo_kernel::{Frame, Model, ModelError, Role, Turn};
+use dardo_kernel::{Frame, Model, ModelError, Role, StreamTiming, Turn};
 use futures_util::stream::LocalBoxStream;
 use serde::Serialize;
 use serde_json::Value;
@@ -52,11 +52,15 @@ impl Model for OpenAiResponses {
                         yield event["delta"].as_str().unwrap_or_default().into();
                     }
                     "response.completed" => {
-                        let (usage, timing) = (&event["response"]["usage"], turn.timing);
-                        count(&timing.input_tokens, usage, &["input_tokens"]);
-                        count(&timing.cached_tokens, &usage["input_tokens_details"], &["cached_tokens"]);
-                        count(&timing.output_tokens, usage, &["output_tokens"]);
-                        timing.mark_done();
+                        ended(&event["response"], turn.timing);
+                        return;
+                    }
+                    // As long as it may be. What it wrote until there counts.
+                    "response.incomplete"
+                        if event["response"]["incomplete_details"]["reason"] == "max_output_tokens" =>
+                    {
+                        turn.timing.truncated.set(true);
+                        ended(&event["response"], turn.timing);
                         return;
                     }
                     kind @ ("error" | "response.failed" | "response.incomplete" | "response.refusal.done") => {
@@ -68,6 +72,18 @@ impl Model for OpenAiResponses {
             Err(ModelError::other("Responses stream ended prematurely"))?;
         })
     }
+}
+
+fn ended(response: &Value, timing: &StreamTiming) {
+    let usage = &response["usage"];
+    count(&timing.input_tokens, usage, &["input_tokens"]);
+    count(
+        &timing.cached_tokens,
+        &usage["input_tokens_details"],
+        &["cached_tokens"],
+    );
+    count(&timing.output_tokens, usage, &["output_tokens"]);
+    timing.mark_done();
 }
 
 fn reason(event: &Value) -> String {
@@ -133,7 +149,6 @@ mod tests {
     use super::*;
     use crate::testing::{counted, events, frame, reply_to, sent};
     use dardo_http::testing::{Answer, StubServer};
-    use dardo_kernel::StreamTiming;
     use serde_json::json;
 
     fn at(server: &StubServer) -> OpenAiResponses {
@@ -185,6 +200,21 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_reply_that_is_too_long_keeps_what_it_wrote() {
+        let usage = json!({"input_tokens": 7, "input_tokens_details": {"cached_tokens": 5}, "output_tokens": 800});
+        let details = json!({"reason": "max_output_tokens"});
+        let server = StubServer::start([events(&[
+            json!({"type": "response.output_text.delta", "delta": "click 1 2\nclick 3"}),
+            json!({"type": "response.incomplete", "response": {"incomplete_details": details, "usage": usage}}),
+        ])]);
+        let timing = StreamTiming::start();
+        let pieces = reply_to(&at(&server), "go", &[], &timing).await.unwrap();
+        assert_eq!(pieces, ["click 1 2\nclick 3"]);
+        assert_eq!(counted(&timing), (Some(7), Some(5), Some(800)));
+        assert!(timing.truncated.get() && timing.done().is_some());
+    }
+
+    #[tokio::test]
     async fn a_failed_reply_keeps_its_reason() {
         let failed = json!({"error": {"code": "server_error", "message": "overloaded"}});
         for (event, shown) in [
@@ -201,8 +231,8 @@ mod tests {
                 "OpenAI Responses: error: went wrong (ERR_SOMETHING)",
             ),
             (
-                json!({"type": "response.incomplete", "response": {"incomplete_details": {"reason": "max_output_tokens"}}}),
-                r#"OpenAI Responses: response.incomplete: {"reason":"max_output_tokens"}"#,
+                json!({"type": "response.incomplete", "response": {"incomplete_details": {"reason": "content_filter"}}}),
+                r#"OpenAI Responses: response.incomplete: {"reason":"content_filter"}"#,
             ),
             (
                 json!({"type": "response.refusal.done"}),
