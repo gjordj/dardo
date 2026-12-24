@@ -119,6 +119,19 @@ impl dyn Desk + '_ {
         self.displays().into_iter().find(|display| display.area.contains(point))
     }
 
+    /// An app has the whole display to itself, as a film has. Not even the menu
+    /// bar is there.
+    pub fn is_full_screen(&self, display: &Display) -> bool {
+        let area = display.area;
+        let windows = self.windows();
+        let fills = |window: &Window| {
+            let its = window.area;
+            window.is_ordinary() && (its.x, its.w, its.bottom()) == (area.x, area.w, area.bottom())
+        };
+        let is_bar = |window: &Window| window.is_menu_bar() && window.area.common(area).is_some();
+        windows.iter().any(fills) && !windows.iter().any(is_bar)
+    }
+
     /// By bundle id, by name or by program, in any case.
     pub fn app(&self, wanted: &str) -> Option<App> {
         let wanted = wanted.to_lowercase();
@@ -190,6 +203,33 @@ mod tests {
         assert_eq!(desk.app_at(Point::new(900.0, 900.0)), None);
         assert_eq!(desk.display_at(here).unwrap().id, 1);
         assert_eq!(desk.display_at(Point::new(-1.0, 0.0)), None);
+    }
+
+    /// As macOS lists them. The menu bar of a display goes with the first app
+    /// that has it to itself.
+    #[test]
+    fn an_app_can_have_a_display_to_itself() {
+        let desk = FakeDesk::new();
+        let left = Rect::new(-1920.0, 0.0, 1920.0, 1080.0);
+        let second = Display {
+            id: 2,
+            area: left,
+            scale: 1.0,
+        };
+        let main = desk.displays()[0];
+        desk.add_display(second);
+        let on = |display: &Display| (&desk as &dyn Desk).is_full_screen(display);
+        let bar = |of: Rect| Rect { h: 30.0, ..of };
+        desk.show_menu_bar(1, bar(main.area));
+        desk.show_menu_bar(2, bar(left));
+        let under_the_bar = |of: Rect| Rect::new(of.x, of.y + 30.0, of.w, of.h - 30.0);
+        desk.open_window(3, 10, under_the_bar(left));
+        assert!(!on(&main) && !on(&second), "that window is only as large as it can be");
+        desk.close_window(2);
+        assert!(on(&second) && !on(&main));
+        desk.close_window(3);
+        desk.open_window(4, 10, Rect::new(-1800.0, 100.0, 900.0, 600.0));
+        assert!(!on(&second), "the menu bar only hides");
     }
 
     #[test]

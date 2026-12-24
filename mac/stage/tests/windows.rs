@@ -23,8 +23,9 @@ mod windows {
     use freefall_lines::testing::line;
     use freefall_protocol::Label;
     use freefall_protocol::brain::InkShape;
+    use freefall_stage::keys::{Cap, Keys};
     use freefall_stage::testing::to_do;
-    use freefall_stage::{Choices, Landing, Overlay, Stage, TextSize, Touch, Waits, WhatsNew};
+    use freefall_stage::{Choices, FirstSteps, Landing, Overlay, Stage, Talk, TextSize, Touch, Waits, WhatsNew};
     use freefall_system::testing::FakeDesk;
     use freefall_system::{Display, EVENT_TAG, OVERLAY, OVERLAY_ID, OwnWindows, Point, Rect};
     use objc2::rc::{Retained, autoreleasepool};
@@ -79,7 +80,7 @@ mod windows {
 
     type Test = fn(MainThreadMarker);
 
-    const TESTS: [(&str, Test); 39] = [
+    const TESTS: [(&str, Test); 41] = [
         ("each display has its own window", each_display_has_its_own_window),
         (
             "a full-screen window has no picture",
@@ -127,7 +128,15 @@ mod windows {
         ("the user closes the list", the_user_closes_the_list),
         ("what waits is a line", what_waits_is_a_line),
         ("the user hides what waits", the_user_hides_what_waits),
-        ("what is new is a list to try", what_is_new_is_a_list_to_try),
+        ("what is new is in the middle", what_is_new_is_in_the_middle),
+        (
+            "what somebody does first is a list in the corner",
+            what_somebody_does_first_is_a_list_in_the_corner,
+        ),
+        (
+            "the pointer that lay there does not hold what is new",
+            the_pointer_that_lay_there_does_not_hold_what_is_new,
+        ),
         ("what VoiceOver finds in a list", what_voice_over_finds_in_a_list),
         ("a long list fits on its display", a_long_list_fits_on_its_display),
         ("a list costs nothing at rest", a_list_costs_nothing_at_rest),
@@ -1517,21 +1526,88 @@ mod windows {
         assert_eq!(world.windows_at(LIST).len(), 0, "also when it is its turn");
     }
 
-    fn what_is_new_is_a_list_to_try(marker: MainThreadMarker) {
+    fn what_is_new_is_in_the_middle(marker: MainThreadMarker) {
+        const LAST: f64 = 16.0;
         let mut world = World::new(marker);
-        let new = |tried| WhatsNew {
-            title: "New: tabs have numbers".into(),
+        let new = |tried, talk: Option<Talk>| WhatsNew {
+            title: "What’s new".into(),
             tries: ["Say “one”", "Say “two”"].map(|says| (says.into(), tried)).into(),
+            talk,
+        };
+        let talk = Talk {
+            text: ["Press ", "Control twice", " to talk"].map(String::from),
+            keys: Keys::Twice(Cap {
+                sign: Some('⌃'),
+                name: "control".into(),
+            }),
         };
         let start = world.start;
-        world.stage.whats_new(Some(&new(false)), start);
+        world.stage.whats_new(Some(&new(false, None)), start);
         world.frame(AWAY, 700);
-        let corner = Rect::new(MAIN.area.w - 16.0 - 380.0, 40.0, 380.0, 104.0);
-        assert_eq!(world.list(), corner);
+        // The title, a line for each thing to try, and what is between them.
+        let high = 12.0 + 24.0 + 9.0 + 21.0 + 9.0 + 21.0 + LAST;
+        let middle = |high: f64| {
+            let Point { x, y } = MAIN.area.center();
+            Rect::new(x - 190.0, (y - high / 2.0).round(), 380.0, high)
+        };
+        assert_eq!(world.list(), middle(high));
+
+        // Nobody hears the user now: under the others there is one line more, and
+        // those do not move.
+        let muted = new(false, Some(talk.clone()));
+        world.stage.whats_new(Some(&muted), start + Duration::from_millis(800));
+        world.frame(AWAY, 1600);
+        let line = 13.0 + 24.0;
+        let grown = Rect {
+            h: high + line,
+            ..middle(high)
+        };
+        assert_eq!(world.list(), grown);
         let window = world.window_at(LIST).windowNumber();
         world
             .stage
-            .whats_new(Some(&new(true)), start + Duration::from_millis(800));
+            .whats_new(Some(&new(true, Some(talk))), start + Duration::from_millis(1700));
+        world.frame(AWAY, 2400);
+        assert_eq!((world.list(), world.window_at(LIST).windowNumber()), (grown, window));
+
+        // What the agent does is in its corner all the same.
+        world.label(Label::Working, 2500);
+        world.plan(&STEPS, 1, 2500);
+        world.frame(AWAY, 3300);
+        assert_eq!(world.windows_at(LIST).len(), 2);
+        world.touched(&Touch::DismissPlan, 3400);
+        world.frame(AWAY, 3400);
+
+        autoreleasepool(|_| {
+            let close = buttons(&world.window_at(LIST).contentView().unwrap()).remove(0);
+            // SAFETY: a click on it comes from nobody in particular.
+            unsafe { close.performClick(None) };
+        });
+        assert_eq!(world.touch(), Some(Touch::DismissWhatsNew));
+        world.touched(&Touch::DismissWhatsNew, 3500);
+        world.frame(AWAY, 3500);
+        assert_eq!(world.windows_at(LIST).len(), 0, "at once");
+    }
+
+    fn what_somebody_does_first_is_a_list_in_the_corner(marker: MainThreadMarker) {
+        let mut world = World::new(marker);
+        let first = |waits: Option<&str>, tried| FirstSteps {
+            waits: waits.map(String::from),
+            tries: vec![("Say “open Notes”".into(), tried), ("Mute me".into(), false)],
+        };
+        let at = |ms: u64| world.start + Duration::from_millis(ms);
+        let [now, soon, later] = [0, 300, 800].map(at);
+        world.stage.first_steps(Some(&first(Some("Getting ready"), false)), now);
+        world.frame(AWAY, 200);
+        let corner = |high: f64| Rect::new(MAIN.area.w - 16.0 - 380.0, 40.0, 380.0, high);
+        assert_eq!(world.list(), corner(104.0), "one line more");
+        world.stage.first_steps(Some(&first(None, false)), soon);
+        world.frame(AWAY, 300);
+        world.frame(AWAY, 700);
+        let corner = corner(76.0);
+        assert_eq!(world.list(), corner);
+        let window = world.window_at(LIST).windowNumber();
+        world.stage.first_steps(Some(&first(None, true)), later);
         world.frame(AWAY, 1500);
         assert_eq!((world.list(), world.window_at(LIST).windowNumber()), (corner, window));
         autoreleasepool(|_| {
@@ -1539,10 +1615,33 @@ mod windows {
             // SAFETY: a click on it comes from nobody in particular.
             unsafe { close.performClick(None) };
         });
-        assert_eq!(world.touch(), Some(Touch::DismissWhatsNew));
-        world.touched(&Touch::DismissWhatsNew, 1600);
+        assert_eq!(world.touch(), Some(Touch::DismissFirstSteps));
+        world.touched(&Touch::DismissFirstSteps, 1600);
         world.frame(AWAY, 1600);
-        assert_eq!(world.windows_at(LIST).len(), 0, "at once");
+        assert_eq!(world.windows_at(LIST).len(), 0);
+    }
+
+    fn the_pointer_that_lay_there_does_not_hold_what_is_new(marker: MainThreadMarker) {
+        let new = WhatsNew {
+            title: "What’s new".into(),
+            tries: vec![("Say “one”".into(), false)],
+            talk: None,
+        };
+        let there = MAIN.area.center();
+        let nearby = Point::new(there.x + 5.0, there.y);
+        let mut world = World::new(marker);
+        world.stage.whats_new(Some(&new), world.start);
+        world.frame(there, 700);
+        world.frame(there, 30_000);
+        assert_eq!(world.touch(), None, "nobody has it there");
+        world.frame(nearby, 30_100);
+        assert_eq!(world.touch(), Some(Touch::Over(Some(Waits::News))));
+        world.touched(&Touch::Over(Some(Waits::News)), 30_100);
+        world.frame(nearby, 90_000);
+        assert_eq!(world.windows_at(LIST).len(), 1, "they read it");
+        // `AWAY` is on this card.
+        world.frame(there.moved(-600.0, 0.0), 90_100);
+        assert_eq!(world.touch(), Some(Touch::Over(None)));
     }
 
     fn what_voice_over_finds_in_a_list(marker: MainThreadMarker) {

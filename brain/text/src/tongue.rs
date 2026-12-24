@@ -27,6 +27,17 @@ impl Tongue {
         tongue
     }
 
+    /// Of somebody who has said nothing yet, and reads `languages`, the one that
+    /// they like best first: "es-ES".
+    pub fn first_of(languages: &[String]) -> Tongue {
+        let known = languages.iter().find_map(|language| match language.split('-').next() {
+            Some("en") => Some(Tongue::English),
+            Some("es") => Some(Tongue::Spanish),
+            _ => None,
+        });
+        known.unwrap_or_default()
+    }
+
     /// They said or wrote this. It stays the same where that does not tell.
     pub fn hears(&mut self, words: &str) {
         let words = words.to_lowercase();
@@ -95,6 +106,20 @@ mod tests {
         ] {
             tongue.hears(words);
             assert_eq!(tongue, is, "{words}");
+        }
+    }
+
+    #[test]
+    fn before_that_it_is_the_one_they_read() {
+        for (languages, is) in [
+            (&["es-ES", "en-GB"][..], Tongue::Spanish),
+            (&["en"], Tongue::English),
+            (&["ca-ES", "es-ES", "en-GB"], Tongue::Spanish),
+            (&["fr-FR"], Tongue::English),
+            (&[], Tongue::English),
+        ] {
+            let languages: Vec<String> = languages.iter().map(|language| language.to_string()).collect();
+            assert_eq!(Tongue::first_of(&languages), is, "{languages:?}");
         }
     }
 

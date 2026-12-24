@@ -135,6 +135,9 @@ pub trait Mac {
 
     /// The version of the system, such as "27.0".
     fn macos(&self) -> String;
+
+    /// Those that the user reads, the one they like best first: "es-ES".
+    fn languages(&self) -> Vec<String>;
 }
 
 pub trait Guard {

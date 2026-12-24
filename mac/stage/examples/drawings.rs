@@ -23,7 +23,7 @@ mod pictures {
     use freefall_protocol::brain::InkShape;
     use freefall_stage::keys::{Cap, Keys};
     use freefall_stage::testing::{Shot, to_do};
-    use freefall_stage::{Choices, Landing, Scene, Stage, Stops, TextSize, WhatsNew};
+    use freefall_stage::{Choices, FirstSteps, Landing, Scene, Stage, Stops, Talk, TextSize, WhatsNew};
     use freefall_system::testing::FakeDesk;
     use freefall_system::{Mapping, Point, Rect};
     use tokio::sync::watch;
@@ -92,14 +92,38 @@ mod pictures {
         }
 
         /// So much of it they have tried.
-        fn whats_new(&mut self, [title, tries @ ..]: [&str; 3], tried: usize, text_size: TextSize) {
+        fn whats_new(&mut self, [title, tries @ ..]: [&str; 4], tried: usize, text_size: TextSize) {
+            self.muted_news([title, tries[0], tries[1], tries[2]], tried, None, text_size);
+        }
+
+        /// `talk`: how they can talk to it, while nobody hears them.
+        fn muted_news(
+            &mut self,
+            [title, tries @ ..]: [&str; 4],
+            tried: usize,
+            talk: Option<[&str; 3]>,
+            text_size: TextSize,
+        ) {
             self.read_in(text_size);
-            let tries = tries.iter().enumerate();
             let new = WhatsNew {
                 title: title.into(),
-                tries: tries.map(|(n, &says)| (says.into(), n < tried)).collect(),
+                tries: so_far(&tries, tried),
+                talk: talk.map(|text| Talk {
+                    text: text.map(String::from),
+                    keys: Keys::Twice(control()),
+                }),
             };
             self.stage.whats_new(Some(&new), self.start);
+        }
+
+        /// The same, of what somebody does first. `waits`: for what.
+        fn first_steps(&mut self, waits: Option<&str>, steps: &[&str], done: usize) {
+            self.read_in(TextSize::Standard);
+            let first = FirstSteps {
+                waits: waits.map(String::from),
+                tries: so_far(steps, done),
+            };
+            self.stage.first_steps(Some(&first), self.start);
         }
 
         /// Lines of the agent, whose numbers are points here.
@@ -124,11 +148,17 @@ mod pictures {
         }
     }
 
+    /// The first ones are done.
+    fn so_far(steps: &[&str], done: usize) -> Vec<(String, bool)> {
+        let steps = steps.iter().enumerate();
+        steps.map(|(n, &says)| (says.into(), n < done)).collect()
+    }
+
     /// What happens before the picture, and how many milliseconds later it is.
     type Story<'a> = (&'a str, u64, Tell<'a>);
     type Tell<'a> = &'a dyn Fn(&mut World);
 
-    const COMPANION: [Story; 30] = [
+    const COMPANION: [Story; 27] = [
         ("idle", 0, &|_| {}),
         ("listening", 100, &|world| {
             world.stage.microphone(true, world.start);
@@ -200,21 +230,7 @@ mod pictures {
             world.stage.fly(Point::new(320.0, 60.0), world.start)
         }),
         ("hint", 1000, &|world| {
-            world.stage.hint(Some("Say “open Notes”"), None, world.start)
-        }),
-        ("hint-of-the-switch", 1000, &|world| {
-            world.stage.hint(Some("Turn on Dardo"), None, world.start)
-        }),
-        ("loading", 1000, &|world| {
-            let icon = Some(Point::new(480.0, 24.0));
-            world.stage.hint(Some("Loading, 61%"), icon, world.start);
-            let next = world.start + Duration::from_millis(800);
-            world.stage.hint(Some("Loading, 62%"), icon, next);
-        }),
-        ("no-internet", 1000, &|world| {
-            world.offline();
-            let icon = Some(Point::new(480.0, 24.0));
-            world.stage.hint(Some(OFFLINE), icon, world.start);
+            world.stage.hint(Some("Turn on Dardo"), world.start)
         }),
         ("where-it-lives", 1000, &|world| {
             world.stage.point(Point::new(480.0, 24.0), world.start);
@@ -429,7 +445,7 @@ mod pictures {
     ];
 
     /// What the agent goes through.
-    const LISTS: [Story; 14] = [
+    const LISTS: [Story; 19] = [
         ("list", 1000, &|world| world.plan(&PARTS, 1, TextSize::Standard)),
         ("list-begins", 1000, &|world| world.plan(&PARTS, 0, TextSize::Standard)),
         ("list-done", 1000, &|world| world.plan(&PARTS, 3, TextSize::Standard)),
@@ -464,6 +480,22 @@ mod pictures {
         }),
         ("list-new-largest", 1000, &|world| {
             world.whats_new(NEW_IN_SPANISH, 1, TextSize::ExtraLarge)
+        }),
+        ("list-new-muted", 1000, &|world| {
+            world.muted_news(
+                NEW,
+                0,
+                Some(["Press ", "Control twice", " to talk"]),
+                TextSize::Standard,
+            )
+        }),
+        ("list-first-waits", 1000, &|world| {
+            world.first_steps(Some("Getting ready to hear you, 62%"), &FIRST, 0)
+        }),
+        ("list-first", 1000, &|world| world.first_steps(None, &FIRST, 0)),
+        ("list-first-begun", 1000, &|world| world.first_steps(None, &FIRST, 2)),
+        ("list-first-spanish", 1000, &|world| {
+            world.first_steps(None, &FIRST_IN_SPANISH, 1)
         }),
         ("list-failed", 1000, &|world| {
             world.plan(&PARTS, 1, TextSize::Standard);
@@ -516,15 +548,29 @@ mod pictures {
         "Copy the total to the budget",
         "Write it to Ana",
     ];
-    const NEW: [&str; 3] = [
-        "New: the tabs of your terminal have numbers",
-        "Say “one” in any app to go to the first",
-        "Say “two” to go to the second",
+    const NEW: [&str; 4] = [
+        "What’s new",
+        "Say “when I say mail, open Gmail”, and then just “mail”",
+        "If something fails, say “report this”",
+        "Say “what’s new?” to see this again",
     ];
-    const NEW_IN_SPANISH: [&str; 3] = [
-        "Nuevo: las pestañas de tu terminal tienen número",
-        "Di «uno» en cualquier app y vas a la primera",
-        "Di «dos» y vas a la segunda",
+    const NEW_IN_SPANISH: [&str; 4] = [
+        "What’s new",
+        "Di «cuando diga correo, abre Gmail», y luego solo «correo»",
+        "Si algo falla, di «reporta esto»",
+        "Di «¿qué hay de nuevo?» para volver a ver esto",
+    ];
+    const FIRST: [&str; 4] = [
+        "Say “open Notes”",
+        "Say “write a shopping list”",
+        "Mute me with Control twice, and twice again",
+        "If something fails, say “report this”",
+    ];
+    const FIRST_IN_SPANISH: [&str; 4] = [
+        "Di «abre Notas»",
+        "Di «escribe una lista de la compra»",
+        "Silénciame con Control dos veces, y otras dos para volver",
+        "Si algo falla, di «reporta esto»",
     ];
     const LONG_PARTS: [&str; 9] = [
         "Find the invoice of November",

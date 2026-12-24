@@ -5,6 +5,7 @@ use std::time::Duration;
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
 use freefall_hands::{Action, Order, Refusal, Use};
+use freefall_lines::itself::{Part, part_of};
 use freefall_lines::{Command, Verb, received};
 use freefall_protocol::{Mode, NotDone, WireCommand};
 use freefall_system::Point;
@@ -31,6 +32,7 @@ pub enum What {
     Show(Box<On>),
     /// What went wrong, to who makes the app.
     Report,
+    ShowWhatIsNew,
     /// `at`: where the user sees it happen.
     Do {
         order: Order,
@@ -63,6 +65,7 @@ impl Wanted {
             (Verb::Point(..) | Verb::Draw(_) | Verb::Erase(_) | Verb::Clear, element) => {
                 What::Show(Box::new(On { picture, element }))
             }
+            (Verb::Open(what), _) if part_of(what) == Some(Part::News) => What::ShowWhatIsNew,
             (Verb::Open(what), _) => What::Do {
                 order: Order::Open(what.clone()),
                 at: None,
@@ -315,6 +318,7 @@ mod tests {
         }
         assert!(matches!(what(&line("clear")), What::Show(_)));
         assert!(matches!(what(&line("report")), What::Report));
+        assert!(matches!(what(&line("open \"Freefall news\"")), What::ShowWhatIsNew));
     }
 
     #[test]

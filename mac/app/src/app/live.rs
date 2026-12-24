@@ -11,6 +11,7 @@ use freefall_voice::{Access, Permission};
 use futures_util::stream::{once, unfold};
 use tokio::time::{Instant, sleep};
 
+use super::did::Did;
 use super::{App, Errand, then};
 use crate::light::{Light, MUTED};
 use crate::microphone::Microphone;
@@ -193,6 +194,7 @@ impl App {
         if !on {
             return self.say_muted(opens);
         }
+        self.did(Did::Unmuted);
         if !self.can_begin(true) {
             return;
         }

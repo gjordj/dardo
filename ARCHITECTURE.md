@@ -107,7 +107,7 @@ A crate uses only those below it.
 | `program` | The app for the menu bar, and the only place that knows all the others |
 | `ui` | The menu, the settings, the history, the first steps, the shortcuts |
 | `app` | The session with the brain and the state of the app, without windows |
-| `stage` | The companion, its question, and what the agent draws over the screen |
+| `stage` | The companion, its question, its lists, and what the agent draws over the screen |
 | `eyes` | Pictures that may leave the Mac, and the elements in them |
 | `hands` | Does a line: mouse, keys, accessibility, links, the clipboard |
 | `voice` | The microphone and who else uses one, the voice, permissions |

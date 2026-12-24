@@ -22,16 +22,20 @@ pub enum Part {
     Shortcuts,
     /// Under its icon in the menu bar.
     Menu,
+    /// What its newest versions can do. That is no window: it lies over all of
+    /// them.
+    News,
 }
 
 /// The word for each in English and in Spanish, in small letters without accents.
-const PARTS: [(&[&str], Part); 5] = [
+const PARTS: [(&[&str], Part); 6] = [
     (&SETTINGS, Part::Settings),
     (&["history", "historial"], Part::History),
     // "My" says whose they are.
     (&["words", "palabras"], Part::MyWords),
     (&["shortcuts", "atajos"], Part::Shortcuts),
     (&["menu"], Part::Menu),
+    (&["news", "novedades"], Part::News),
 ];
 
 /// All of those words.
@@ -100,6 +104,10 @@ mod tests {
                 &["Freefall menu", "the Freefall menu", "el menú de Freefall"],
                 Part::Menu,
             ),
+            (
+                &["Freefall news", "Freefall's news", "las novedades de Freefall"],
+                Part::News,
+            ),
         ] {
             for name in names {
                 assert_eq!(part_of(name), Some(part), "{name}");
@@ -119,6 +127,7 @@ mod tests {
             // An app of the Mac.
             "Shortcuts",
             "menu",
+            "news",
             "Freefall Pro",
             "Freefall Pro settings",
             "the Freefall folder",

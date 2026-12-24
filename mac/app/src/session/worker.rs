@@ -109,7 +109,9 @@ impl Worker {
             let (frames, tables) = (self.screen.frames.borrow(), self.screen.tables.borrow());
             Wanted::read(line, self.plan.mode, &frames, &tables)
         };
-        let types = wanted.as_ref().is_ok_and(|wanted| wanted.line.typed().is_some());
+        // One that types can have a password in it.
+        let told = wanted.as_ref().ok().map(|wanted| &wanted.line);
+        let told = told.filter(|line| line.typed().is_none()).cloned();
         let done = match wanted {
             Ok(wanted) => self.carry_out(wanted).await,
             Err(refusal) => Err(refusal),
@@ -119,8 +121,8 @@ impl Worker {
         if let Err(Refusal { note: Some(note), .. }) = &done {
             self.tell(Told::Blocked(note.clone()));
         }
-        if done.is_ok() && !types {
-            self.tell(Told::Ran(line.line.clone()));
+        if let Some(line) = told.filter(|_| done.is_ok()) {
+            self.tell(Told::Ran(Box::new(line)));
         }
     }
 
@@ -146,9 +148,10 @@ impl Worker {
         match wanted.what {
             What::Nothing => {}
             What::Rest(time) => sleep(time).await,
-            // To say what it would do opens no page.
-            What::Report if wanted.mode == Mode::DryRun => {}
+            // To say what it would do shows nothing of it.
+            What::Report | What::ShowWhatIsNew if wanted.mode == Mode::DryRun => {}
             What::Report => self.tell(Told::Reports),
+            What::ShowWhatIsNew => self.tell(Told::ShowsWhatIsNew),
             What::Show(on) => {
                 if let Some((element, as_it_was)) = on.element.clone() {
                     off_thread(move || unchanged(&element, &as_it_was)).await?;

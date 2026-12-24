@@ -43,6 +43,20 @@ pub(crate) fn read(text: &str) -> (String, Vec<Range<usize>>) {
     (words.trim_end().to_owned(), stressed)
 }
 
+/// What is in quotes, with those: what somebody can say.
+pub(crate) fn quoted(text: &str) -> Vec<Range<usize>> {
+    let mut parts = Vec::new();
+    let mut open = None;
+    for (at, sign) in text.chars().enumerate() {
+        match sign {
+            '“' | '«' => open = Some(at),
+            '”' | '»' => parts.extend(open.take().map(|from| from..at + 1)),
+            _ => {}
+        }
+    }
+    parts
+}
+
 /// Whether one star is there for what is beside it. It can also be a product,
 /// or lead to a footnote.
 fn is_mark(before: Option<char>, after: Option<char>, is_open: bool) -> bool {
@@ -178,6 +192,21 @@ mod tests {
             ("", ""),
         ] {
             assert_eq!(seen(text), all, "{text}");
+        }
+    }
+
+    #[test]
+    fn what_somebody_can_say_is_in_quotes() {
+        for (text, said) in [
+            ("Say “one” and then “two”", &["“one”", "“two”"][..]),
+            ("Di «uno» y «dos»", &["«uno»", "«dos»"]),
+            ("Ask me while I’m busy", &[]),
+            ("Say “one", &[]),
+        ] {
+            let letters: Vec<char> = text.chars().collect();
+            let parts = quoted(text).into_iter();
+            let parts: Vec<String> = parts.map(|part| letters[part].iter().collect()).collect();
+            assert_eq!(parts, said, "{text}");
         }
     }
 

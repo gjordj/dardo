@@ -271,7 +271,7 @@ fn sign_it(sheet: &Sheet, canvas: Canvas, answer: &Drawing, is_from_right: bool)
     let mut row = Row::new(SIDE - 1.0, HEIGHT);
     let on_card = |area: Rect| side(moved(area, 0.0, canvas.pixel(TOP)), WIDE, is_from_right);
     let at_sign = on_card(row.put(Size::new(18.0, 18.0)));
-    sheet.show(&sign(canvas, at_sign, answer.colour));
+    sheet.show(&sign(canvas, at_sign, canvas.look.pen(answer.colour)));
     row.skip(7.0);
     if let Some(icon) = &answer.icon {
         let area = on_card(row.put(Size::new(16.0, 16.0)));

@@ -1,0 +1,32 @@
+//! What comes of what they say and press, for the lists of what they can try.
+
+use freefall_lines::Verb;
+
+use super::App;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) enum Did<'a> {
+    /// The agent has run a line, and this is what it does.
+    Ran(&'a Verb),
+    /// It has written something into an app.
+    Wrote,
+    /// It knows something from them that they can say in fewer words.
+    Taught,
+    /// It hears them again: they had muted it.
+    Unmuted,
+    /// They wanted what went wrong to be reported.
+    Reported,
+    /// They wanted to know what is new.
+    AskedWhatIsNew,
+}
+
+impl App {
+    pub(super) fn did(&mut self, did: Did) {
+        if let Some(welcome) = &mut self.welcome {
+            welcome.did(did);
+        }
+        if let Some(news) = &mut self.news {
+            news.did(did);
+        }
+    }
+}

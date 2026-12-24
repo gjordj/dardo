@@ -5,11 +5,13 @@ mod allowing;
 mod asking;
 mod bringing;
 mod diary;
+mod did;
 mod hearing;
 mod internet;
 mod lights;
 mod live;
 mod patience;
+mod pause;
 mod recording;
 mod reporting;
 mod seen;
@@ -57,10 +59,11 @@ use crate::wait::{first_of, there};
 use crate::wish::Wish;
 use allowing::Asked;
 use diary::Noted;
+use did::Did;
 use live::Live;
 use patience::Patience;
-use welcome::Home;
-use whats_new::ToTry;
+use welcome::Welcome;
+use whats_new::News;
 
 /// What there is to see before the app runs.
 pub fn first_view(version: &'static str, places: &Places) -> View {
@@ -134,9 +137,10 @@ struct App {
     talk_keys: Result<TalkKey, String>,
     /// Whether anything went on at the last two Esc.
     escaped: [bool; 2],
-    home: Home,
+    /// `None`: they know how it goes.
+    welcome: Option<Welcome>,
     /// `None`: they know all of it.
-    to_try: Option<ToTry>,
+    news: Option<News>,
     /// What `freefall doctor` knows of the app.
     check: Option<AppCheck>,
     noted: Noted,
@@ -182,8 +186,10 @@ enum Errand {
     Words,
     /// They are about to allow something.
     Permissions,
-    /// To show them where it lives.
-    Home,
+    /// Until they have done what they do first.
+    Welcome,
+    /// Until they have seen what is new.
+    News,
     /// Until they have seen it for a moment.
     Light(Light),
     /// Until they have read what it means.
@@ -239,8 +245,9 @@ impl App {
         let checked = AppCheck::load(&ports.env.home());
         let some_apps_only = checked.is_some_and(|(check, _)| check.some_apps_only);
         let memory = Memory::load(&memory_file(&ports.places));
-        let tongue = Tongue::of(&memory.context());
-        let known = view.settings.welcomed.then_some(view.settings.known_news);
+        let mut tongue = Tongue::first_of(&ports.mac.languages());
+        tongue.hears(&memory.context());
+        let (welcomed, known) = (view.settings.welcomed, view.settings.known_news);
         let mut app = App {
             mind: Mind::new(ports.brains.clone(), ports.env.clone()),
             show: Show::new(stage, touches, ports.mac.desk()),
@@ -249,7 +256,8 @@ impl App {
             evidence: Evidence::default(),
             memory,
             recordings: Recordings::in_folder(ports.places.folder.join("voice")),
-            to_try: known.and_then(ToTry::after),
+            welcome: (!welcomed).then(Welcome::default),
+            news: welcomed.then(|| News::after(known)).flatten(),
             tongue,
             ports,
             wishes,
@@ -276,7 +284,6 @@ impl App {
             is_unheard: false,
             talk_keys: Ok(TalkKey::ControlTwice),
             escaped: [false; 2],
-            home: Home::default(),
             check: None,
             noted: Noted::default(),
             stirred: Instant::now(),
@@ -363,13 +370,15 @@ impl App {
             Wish::DeleteRecordings => self.delete_recordings(),
             Wish::TalkKeys(keys) => self.talk_keys = keys,
             Wish::Icon(icon) => self.found_home(icon),
-            Wish::Menu(is_open) => self.home.is_open = is_open,
         }
     }
 
     /// Makes what there is what the user wants.
     async fn settle(&mut self) {
         if let Some(Learned { words, shortcuts }) = self.mind.learned() {
+            if shortcuts.len() > self.view.settings.shortcuts.len() {
+                self.did(Did::Taught);
+            }
             self.change(|settings| (settings.words, settings.shortcuts) = (words, shortcuts));
         }
         self.mind.choose(&self.view.settings);
@@ -399,7 +408,8 @@ impl App {
         self.look_for_a_gap();
         self.hint();
         self.look_at_light();
-        self.show_whats_new();
+        self.follow_welcome();
+        self.follow_news();
         self.deliver();
     }
 

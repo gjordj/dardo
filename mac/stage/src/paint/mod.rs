@@ -20,6 +20,7 @@ mod fuse;
 mod glass;
 #[cfg(any(test, feature = "testing"))]
 mod icon;
+mod keyed;
 mod lines;
 #[cfg(any(test, feature = "testing"))]
 mod logo;
@@ -40,6 +41,7 @@ mod spot;
 mod swap;
 mod telling;
 mod text;
+mod title;
 mod typeset;
 mod underlined;
 mod words;
@@ -56,6 +58,7 @@ pub(crate) use entry::{Entry, SIGN, WORDS, is_from_right};
 pub(crate) use glass::{Around, Glass, Pane};
 #[cfg(any(test, feature = "testing"))]
 pub(crate) use icon::{ICON, icon};
+pub(crate) use keyed::keyed;
 #[cfg(any(test, feature = "testing"))]
 pub(crate) use logo::logo;
 pub(crate) use outline::Outline;
@@ -73,6 +76,7 @@ pub(crate) use place::{laid, point, rect};
 pub(crate) use rings::Rings;
 pub(crate) use spot::Button;
 pub use text::{Setting, Text, letters_as_they_are, spoken};
+pub(crate) use title::title;
 pub(crate) use typeset::Typeset;
 pub(crate) use underlined::underlines;
 pub(crate) use words::{Style, Words};

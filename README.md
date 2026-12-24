@@ -40,9 +40,9 @@ or more.
    Claude Code yet, the page gets it first, and you sign in to your Claude plan in
    the browser.
 
-Meanwhile its speech model comes, 481 MB: under its icon in the menu bar it says
-how far it is. When it is here, say "open Notes". From here on Freefall keeps
-itself up to date.
+Then a list at the top right of the screen has four things to try, to begin with.
+Above them it says how far its speech model is, 481 MB that come meanwhile. When it
+is here, say "open Notes". From here on Freefall keeps itself up to date.
 
 So far it has run on one Mac (M3 Max, macOS 27). If it does not work on yours,
 open an [issue](https://github.com/manurueda/freefall-rs/issues).
@@ -161,6 +161,9 @@ Figma" goes to the app, or to the tab that has it.
   "abre el historial de Freefall", "open my words in Freefall", "open the Freefall
   menu". It sees them, and changes a setting when you name it: "turn off Live in
   Freefall".
+- **What's new** in a newer version is in the middle of the screen once you pause:
+  up to three things, and what to say to try each. What you have tried is crossed
+  off, and after a minute all of it goes. "What's new?" brings it back.
 - "**Stop**", or **Esc twice**, stops everything. When nothing runs and you are
   talking, as on a phone call, Esc twice mutes the microphone, and Esc twice again
   unmutes it.
