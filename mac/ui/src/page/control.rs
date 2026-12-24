@@ -4,6 +4,7 @@
 use std::ops::RangeInclusive;
 use std::rc::Rc;
 
+use dardo_app::Settings;
 use dardo_stage::keys::Keys;
 
 use crate::own::Own;
@@ -178,10 +179,10 @@ pub fn field(
 }
 
 /// One of many, in a menu.
-pub fn choice<T: PartialEq + 'static>(
+pub fn choice<T: PartialEq + Clone + 'static>(
     options: Vec<(T, impl Into<Item>)>,
     now: &T,
-    choose: impl Fn(&T, &mut Own) + 'static,
+    choose: impl Fn(T, &mut Own) + 'static,
 ) -> Control {
     let (values, options): (Vec<T>, Vec<_>) = options.into_iter().unzip();
     unnamed(Kind::Choice {
@@ -189,7 +190,7 @@ pub fn choice<T: PartialEq + 'static>(
         chosen: values.iter().position(|value| value == now),
         choose: Do::new(move |place: usize, own| {
             if let Some(value) = values.get(place) {
-                choose(value, own);
+                choose(value.clone(), own);
             }
         }),
     })
@@ -204,6 +205,11 @@ pub fn seconds(now: u8, ends: RangeInclusive<u8>, set: impl Fn(u8, &mut Own) + '
 
 pub fn dart() -> Control {
     unnamed(Kind::Dart)
+}
+
+/// For a control of one setting: what they give it goes there.
+pub fn sets<T: Send + 'static>(set: fn(&mut Settings, T)) -> impl Fn(T, &mut Own) {
+    move |given, own: &mut Own| own.change(move |settings| set(settings, given))
 }
 
 fn unnamed(kind: Kind) -> Control {

@@ -8,14 +8,12 @@ use dardo_voice::login_item::State;
 use super::version::news;
 use super::{capital, with_a_note};
 use crate::own::{Login, Own, Todo};
-use crate::page::{Page, Row, button, choice, label, line, seconds, switch, title};
+use crate::page::{Page, Row, button, choice, label, line, seconds, sets, switch, title};
 use crate::shown::Window;
 
 pub fn page(view: &View, own: &Own) -> Page {
     let settings = &view.settings;
-    let is_kept = switch(settings.record, |on, own| {
-        own.change(move |settings| settings.record = on);
-    });
+    let is_kept = switch(settings.record, sets(|settings, on| settings.record = on));
     let words = button("Open", |own| own.open(Window::MyWords)).named("Open my words");
     let sent = button("Read", |own| own.open(Window::FirstSteps)).named("Read what is sent");
     let shortcuts = button("Open", |own| own.open(Window::Shortcuts)).named("Open the shortcuts");
@@ -46,9 +44,8 @@ pub fn page(view: &View, own: &Own) -> Page {
 /// What there is of them is said as long as there is any, also when the switch
 /// is off.
 fn recordings(view: &View) -> Vec<Row> {
-    let records = switch(view.settings.records_voice, |on, own| {
-        own.change(move |settings| settings.records_voice = on);
-    });
+    let settings = &view.settings;
+    let records = switch(settings.records_voice, sets(|settings, on| settings.records_voice = on));
     let records = line("Record my voice, for 7 days").with(records);
     let much = match view.recorded.as_secs() / 60 {
         _ if view.recorded.is_zero() => return vec![records],
@@ -64,15 +61,13 @@ fn recordings(view: &View) -> Vec<Row> {
 /// more brings the countdown back that was there. With both off it does it at
 /// once.
 fn before_it_acts(settings: &Settings) -> Vec<Row> {
-    let counts = switch(settings.counts_down(), |on, own| {
-        own.change(move |settings| settings.count_down(on));
-    });
-    let within = seconds(settings.countdown, Settings::COUNTDOWN, |seconds, own| {
-        own.change(move |settings| settings.countdown = seconds);
-    });
-    let asks = switch(settings.ask_first, |on, own| {
-        own.change(move |settings| settings.ask(on));
-    });
+    let counts = switch(settings.counts_down(), sets(Settings::count_down));
+    let within = seconds(
+        settings.countdown,
+        Settings::COUNTDOWN,
+        sets(|settings, seconds| settings.countdown = seconds),
+    );
+    let asks = switch(settings.ask_first, sets(Settings::ask));
     let mut rows = vec![line("Count down before it sends, deletes or closes").with(counts)];
     if settings.counts_down() {
         rows.push(line("Seconds to cancel").with(within));
@@ -83,11 +78,10 @@ fn before_it_acts(settings: &Settings) -> Vec<Row> {
 
 /// Claude Code is one of them, and hears of Dardo here.
 fn programs(view: &View) -> Row {
-    let may = switch(view.settings.programs_ask, |on, own| {
-        own.change(move |settings| settings.programs_ask = on);
-    });
+    let settings = &view.settings;
+    let may = switch(settings.programs_ask, sets(|settings, on| settings.programs_ask = on));
     let row = line("Let other programs use Dardo");
-    let row = match (view.settings.programs_ask, view.added_to_claude) {
+    let row = match (settings.programs_ask, view.added_to_claude) {
         (false, _) => row,
         (true, true) => row.noted("Added"),
         (true, false) => row.with(button("Add to Claude Code", |own| own.wish(Wish::AddToClaude))),
@@ -128,10 +122,8 @@ fn microphone(settings: &Settings, own: &Own) -> Row {
     if !options.iter().any(|(id, _)| *id == settings.microphone) {
         options.push((settings.microphone.clone(), "One that is not connected".into()));
     }
-    line("Microphone").with(choice(options, &settings.microphone, |id, own| {
-        let id = id.clone();
-        own.change(move |settings| settings.microphone = id);
-    }))
+    let choose = sets(|settings, id| settings.microphone = id);
+    line("Microphone").with(choice(options, &settings.microphone, choose))
 }
 
 fn text_size(settings: &Settings) -> Row {
@@ -141,10 +133,8 @@ fn text_size(settings: &Settings) -> Row {
         (TextSize::ExtraLarge, "Extra large"),
     ];
     let sizes = sizes.map(|(size, name)| (size, name.to_owned())).into();
-    line("Text size of answers").with(choice(sizes, &settings.text_size, |size, own| {
-        let size = *size;
-        own.change(move |settings| settings.text_size = size);
-    }))
+    let choose = sets(|settings, size| settings.text_size = size);
+    line("Text size of answers").with(choice(sizes, &settings.text_size, choose))
 }
 
 #[cfg(test)]

@@ -8,7 +8,7 @@ use dardo_text::tongue::Tongue;
 
 use super::capital;
 use crate::own::{Draft, Own};
-use crate::page::{Mark, Page, Row, bare, button, field, label, line, switch, title};
+use crate::page::{Mark, Page, Row, bare, button, field, label, line, sets, switch, title};
 
 const ADD: &str = "Add a shortcut";
 const EXAMPLE: &str = "When I say “mail”, open Gmail";
@@ -37,9 +37,7 @@ pub fn page(view: &View, own: &Own) -> Page {
     if draft.is_entered {
         rows.extend(read(draft, all).err().map(what_is_wrong));
     }
-    let numbers = switch(view.settings.numbers, |on, own| {
-        own.change(move |settings| settings.numbers = on);
-    });
+    let numbers = switch(view.settings.numbers, sets(|settings, on| settings.numbers = on));
     rows.push(line(NUMBERS).noted("That tab of the terminal").with(numbers));
     // They see the new one come.
     rows.extend(all.iter().rev().map(row));

@@ -16,12 +16,10 @@ pub fn keys(settings: &Settings, own: &Own) -> Control {
     keys.dedup();
     let keys = keys.into_iter().map(|key| (Some(key.clone()), to_press(&key, own)));
     let others = (None, "Other keys…".to_owned().into());
-    let keys = choice(keys.chain([others]).collect(), &Some(now), |key, own| {
-        match key.clone() {
-            Some(TalkKey::ControlTwice) => own.change(|settings| settings.talk = None),
-            Some(TalkKey::Keys(keys)) => own.change(|settings| settings.talk = Some(keys)),
-            None => own.record(true),
-        }
+    let keys = choice(keys.chain([others]).collect(), &Some(now), |key, own| match key {
+        Some(TalkKey::ControlTwice) => own.change(|settings| settings.talk = None),
+        Some(TalkKey::Keys(keys)) => own.change(|settings| settings.talk = Some(keys)),
+        None => own.record(true),
     });
     keys.named("Mute and unmute")
 }

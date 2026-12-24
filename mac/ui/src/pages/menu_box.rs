@@ -2,7 +2,7 @@
 //! are, what is wrong if anything is, what they asked for last, and what one
 //! wants at hand.
 
-use dardo_app::{Fix, Status, Talk, View, Wish};
+use dardo_app::{Fix, Settings, Status, Talk, View, Wish};
 use dardo_protocol::Mode;
 
 use super::first_steps::{self, Step};
@@ -13,7 +13,7 @@ use super::tokens::used_today;
 use super::{apart, history};
 use crate::clock::Day;
 use crate::own::{Own, Todo};
-use crate::page::{Light, Mark, Page, Row, bare, button, label, line, pale, primary, sentence, switch};
+use crate::page::{Light, Mark, Page, Row, bare, button, label, line, pale, primary, sentence, sets, switch};
 use crate::shown::Window;
 
 /// So many of what they asked for. The history has all of it.
@@ -115,15 +115,13 @@ fn when(at: f64, own: &Own) -> String {
 
 fn behind(view: &View) -> Row {
     let is_behind = view.settings.mode == Mode::Background;
-    line("Work behind my windows").with(switch(is_behind, stay_behind))
+    line("Work behind my windows").with(switch(is_behind, sets(stay_behind)))
 }
 
 /// Otherwise it uses their mouse and keyboard, and they have just said so.
-fn stay_behind(on: bool, own: &mut Own) {
-    own.change(move |settings| {
-        settings.mode = if on { Mode::Background } else { Mode::Drive };
-        settings.drive |= !on;
-    });
+fn stay_behind(settings: &mut Settings, on: bool) {
+    settings.mode = if on { Mode::Background } else { Mode::Drive };
+    settings.drive |= !on;
 }
 
 /// Nobody has to look in the settings whether they are recorded: it is their
@@ -142,7 +140,7 @@ fn foot(view: &View) -> Row {
 mod tests {
     use std::sync::Arc;
 
-    use dardo_app::{Missing, Notice, Problem, Settings, Way};
+    use dardo_app::{Missing, Notice, Problem, Way};
     use dardo_data::Lack;
     use dardo_protocol::Label;
     use dardo_protocol::brain::{End, OrderBegan, Tokens};
