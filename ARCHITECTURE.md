@@ -36,8 +36,9 @@ may run, and checks what came of it.
    `named.rs` in `live`, the words in `names.rs` of `lines`). A row that nobody calls
    by all that it says goes by the first text in it. With none there it is the one
    command in the closed menus of the app (`menus.rs` in `mac/hands`), and no menu
-   opens. With no such command, or with two of a name, it is Claude's. "Turn off
-   Bluetooth" presses the switch of that name, and only when it is on.
+   opens. With no such command, with two of a name, or when the app cannot list all
+   that is there in time, it is Claude's. "Turn off Bluetooth" presses the switch of
+   that name, and only when it is on.
    Before all that, a shortcut of the
    user's own is what it stands for: they said "when I say mail, open Gmail", and
    whoever reads "mail" from then on reads "open Gmail". Only the record keeps the

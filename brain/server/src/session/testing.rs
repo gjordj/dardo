@@ -261,6 +261,9 @@ pub struct App {
     pub shows: RefCell<Vec<Value>>,
     /// The commands in its closed menus.
     pub menus: RefCell<Vec<Value>>,
+    /// Which list does not hold all that is there, by the question for it: `front` or
+    /// `menus`.
+    pub cuts: Cell<&'static str>,
     pub focused: RefCell<Option<Value>>,
     /// What has the keys after the next click, when that is something else.
     pub clicked: RefCell<Option<Value>>,
@@ -332,7 +335,8 @@ impl App {
                     None => one(&self.there),
                 };
                 if let Some(elements) = elements {
-                    let told = json!({"query_id": data["query_id"], "elements": elements});
+                    let is_cut = (data[self.cuts.get()] == true).then_some(true);
+                    let told = json!({"query_id": data["query_id"], "elements": elements, "truncated": is_cut});
                     self.place.client.listed(serde_json::from_value(told).unwrap());
                 }
             }
@@ -512,6 +516,7 @@ impl World {
             gone: Cell::default(),
             shows: RefCell::default(),
             menus: RefCell::default(),
+            cuts: Cell::default(),
             focused: RefCell::default(),
             clicked: RefCell::default(),
             apps: RefCell::default(),

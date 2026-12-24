@@ -318,6 +318,9 @@ pub struct AxElements {
 pub struct AxResult {
     pub query_id: String,
     pub elements: Vec<AxElement>,
+    /// There is more than that, so one in it may not be the only one of its name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub truncated: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unread: Option<Unread>,
     /// The app sees that it was read.

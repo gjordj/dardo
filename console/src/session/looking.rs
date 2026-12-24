@@ -213,16 +213,18 @@ impl Client {
 
     /// The app by a name, one element, or all of the app that it is bound to.
     pub(super) fn list(&mut self, query: &AxQuery) -> Result<(), String> {
-        let elements = match (query, self.shown.last()) {
-            (AxQuery { opens: Some(name), .. }, _) => self.app_called(name).into_iter().collect(),
-            (AxQuery { at: Some(at), .. }, _) => self.alone(Some(*at)).into_iter().collect(),
-            (AxQuery { focus: Some(true), .. }, _) => self.alone(None).into_iter().collect(),
-            (_, Some(picture)) => self.elements(picture)?.map(|(rows, _)| rows).unwrap_or_default(),
-            (_, None) => vec![],
+        let one = |found: Option<AxElement>| (Vec::from_iter(found), false);
+        let (elements, more) = match (query, self.shown.last()) {
+            (AxQuery { opens: Some(name), .. }, _) => one(self.app_called(name)),
+            (AxQuery { at: Some(at), .. }, _) => one(self.alone(Some(*at))),
+            (AxQuery { focus: Some(true), .. }, _) => one(self.alone(None)),
+            (_, Some(picture)) => self.elements(picture)?.unwrap_or_default(),
+            (_, None) => (vec![], true),
         };
         let list = AxResult {
             query_id: query.query_id.clone(),
             elements,
+            truncated: more.then_some(true),
             ..AxResult::default()
         };
         self.link.wire.tell(ev::AX_RESULT, &list);

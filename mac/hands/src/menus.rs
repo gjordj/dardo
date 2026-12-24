@@ -10,9 +10,6 @@ use dardo_system::{Attribute, Handle};
 
 use crate::keys;
 
-/// A longer menu has their pages, files or fonts in it, and few commands.
-const LONGEST: usize = 80;
-
 const READ: [&str; 6] = [
     "AXTitle",
     "AXEnabled",
@@ -56,7 +53,8 @@ impl MenuCommand {
     }
 }
 
-/// All that can be chosen now. `None`: there is no time to read them, and one that is missing may have the same name.
+/// All of them, with those that are dim. `None`: there is no time for that, and one that is missing may have the same
+/// name.
 pub fn commands(app: &Handle, until: Instant) -> Option<Vec<MenuCommand>> {
     let mut commands = vec![];
     for (place, Item { command, menu }) in bar(app).into_iter().enumerate() {
@@ -77,22 +75,23 @@ fn read_all(
     until: Instant,
     commands: &mut Vec<MenuCommand>,
 ) -> Option<()> {
-    let items = menu.children();
-    if items.len() > LONGEST {
-        return Some(());
-    }
-    for item in items {
+    for item in menu.children() {
         if Instant::now() >= until {
             return None;
         }
-        let Some(Item { command, menu }) = Item::read(item, menus).filter(|item| !item.command.is_disabled) else {
+        let Some(Item { command, menu }) = Item::read(item, menus) else {
             continue;
         };
         match menu {
             None => commands.push(command),
             Some(menu) if goes_deeper => {
+                let before = commands.len();
                 let menus = [menus, &[command.title]].concat();
                 read_all(&menu, &menus, goes_deeper, until, commands)?;
+                // Nobody gets into a menu that is dim.
+                for inside in &mut commands[before..] {
+                    inside.is_disabled |= command.is_disabled;
+                }
             }
             Some(_) => {}
         }
@@ -240,19 +239,21 @@ mod tests {
     use super::testing::{app_with, dim, item, menu};
     use super::*;
 
-    /// The ways to all commands, with their keys.
+    /// The ways to all commands, with their keys, and which are dim.
     fn read(menus: &[Arc<FakeElement>], within: Duration) -> Option<Vec<String>> {
         let app: Handle = app_with(menus);
         let told = |command: MenuCommand| {
             let way = format!("{} > {}", command.menus.join(" > "), command.title);
-            command.keys.map_or(way.clone(), |keys| format!("{way} ({keys})"))
+            let keys = command.keys.map(|keys| format!(" ({keys})"));
+            let dim = command.is_disabled.then_some(", dim");
+            way + &keys.unwrap_or_default() + dim.unwrap_or_default()
         };
         let commands = commands(&app, Instant::now() + within)?;
         Some(commands.into_iter().map(told).collect())
     }
 
     #[test]
-    fn it_reads_the_commands_that_can_be_chosen_with_their_keys() {
+    fn it_reads_all_commands_with_their_keys_and_says_which_are_dim() {
         let save = item("Save").with("AXMenuItemCmdChar", Attribute::Text("S".into()));
         let line = FakeElement::new("AXMenuItem").titled("");
         let file = [
@@ -260,13 +261,12 @@ mod tests {
             line,
             dim("Revert"),
             menu("Export", &[item("PDF…")]),
+            menu("Share", &[item("Mail")]).with("AXEnabled", Attribute::Flag(false)),
         ];
         let services = menu("Services", &[item("Look Up")]);
-        let fonts: Vec<_> = (0..200).map(|n| item(&format!("Font {n}"))).collect();
         let menus = [
             menu("Notes", &[item("About Notes"), services]),
             menu("File", &file),
-            menu("Fonts", &fonts),
             menu("Window", &[]),
         ];
         assert_eq!(
@@ -274,10 +274,19 @@ mod tests {
             [
                 "Notes > About Notes",
                 "File > Save (cmd+shift+s)",
-                "File > Export > PDF…"
+                "File > Revert, dim",
+                "File > Export > PDF…",
+                "File > Share > Mail, dim",
             ]
         );
-        // One that is missing may have the same name as one that was read.
+    }
+
+    /// One that is missing may have the same name as one that was read.
+    #[test]
+    fn it_reads_all_of_them_or_says_that_there_was_no_time() {
+        let fonts: Vec<_> = (0..200).map(|n| item(&format!("Font {n}"))).collect();
+        let menus = [menu("Notes", &[]), menu("Fonts", &fonts)];
+        assert_eq!(read(&menus, Duration::from_secs(60)).unwrap().len(), 200);
         assert_eq!(read(&menus, Duration::ZERO), None);
         assert_eq!(read(&[], Duration::ZERO).unwrap(), Vec::<String>::new());
     }

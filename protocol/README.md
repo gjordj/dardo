@@ -88,15 +88,18 @@ One that can tell which app a name opens says `ax.app`. The brain asks it when a
 request begins with opening one, and opens it while a model still reads the rest.
 
 When the user names a button, as in "press Save", the brain asks only for the window
-in front (`front`), and it waits no longer than 300 ms. A control whose texts the app
-tells apart says the first of them in `first_text`: a row that nobody calls by all
-that it says goes by that one.
+in front (`front`), and it waits no longer than 300 ms. An answer that does not hold
+all of them says `truncated`: a second one of that name may be missing in it, and then
+nothing is pressed by its name. A control whose texts the app tells apart says the
+first of them in `first_text`: a row that nobody calls by all that it says goes by that
+one.
 
 One that reads the menus of an app while they are closed says `ax.menus`. The brain
 asks for their commands when the user names something that is on no button, as in
-"press Export", and sends `choose "File > Export…"` for the only one of that name.
-Before each such line it asks for that command once more, and judges the line by its
-name and its keys. The app presses it and opens no menu.
+"press Export", and sends `choose "File > Export…"` for the only one of that name. One
+that cannot be used now is in the list as well, with `enabled` false: the user may
+mean that one. Before each such line it asks for that command once more, and judges
+the line by its name and its keys. The app presses it and opens no menu.
 
 One that can say no to what an app asks says `cancel`. When the user says that
 word, everything stops, and then comes one more line: `cancel` for a question with

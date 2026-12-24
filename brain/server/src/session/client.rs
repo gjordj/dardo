@@ -273,7 +273,7 @@ impl Client {
             front: Some(true),
             ..AxQuery::default()
         };
-        self.list(query, within).await
+        self.whole(query, within).await
     }
 
     /// What a click there would press, of an app that can `ax.at`.
@@ -285,14 +285,14 @@ impl Client {
         self.list(query, TELLS_WITHIN).await?.pop()
     }
 
-    /// What is in the closed menus there, of an app that can `ax.menus`. Nothing when
-    /// it cannot read all of them in time.
+    /// What is in the closed menus there, also what is dim, of an app that can
+    /// `ax.menus`.
     pub async fn commands(&self, within: Duration) -> Option<Vec<Element>> {
         let query = AxQuery {
             menus: Some(true),
             ..AxQuery::default()
         };
-        self.list(query, within).await
+        self.whole(query, within).await
     }
 
     /// The one of them at the end of this way.
@@ -385,9 +385,15 @@ impl Client {
         self.ask(query, TELLS_WITHIN).await
     }
 
+    /// `None` also when there is more than the app lists: whoever looks for the only
+    /// one of a name has to know all of them.
+    async fn whole(&self, query: AxQuery, limit: Duration) -> Option<Vec<Element>> {
+        let found = self.ask(query, limit).await;
+        found.filter(|found| found.truncated != Some(true)).map(read)
+    }
+
     async fn list(&self, query: AxQuery, limit: Duration) -> Option<Vec<Element>> {
-        let found = self.ask(query, limit).await?;
-        Some(found.elements.into_iter().filter_map(Element::read).collect())
+        self.ask(query, limit).await.map(read)
     }
 
     async fn ask(&self, query: AxQuery, limit: Duration) -> Option<AxResult> {
@@ -401,6 +407,10 @@ impl Client {
         self.questions.set(self.questions.get() + 1);
         format!("{kind}_{}", self.questions.get())
     }
+}
+
+fn read(found: AxResult) -> Vec<Element> {
+    found.elements.into_iter().filter_map(Element::read).collect()
 }
 
 /// What the app saw while it ran a line.

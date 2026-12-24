@@ -228,12 +228,16 @@ impl Session {
                 (_, _, Some(at), _) => found.elements.extend(self.under(at).await),
                 (.., Some(name)) => found.elements.extend(self.worker.finds(name).await.map(app)),
                 _ if query.menus == Some(true) || query.chooses.is_some() => {
-                    found.elements = self.in_menus(query.chooses).await;
+                    let commands = self.in_menus(query.chooses).await;
+                    found.truncated = commands.is_none().then_some(true);
+                    found.elements = commands.unwrap_or_default();
                 }
                 _ => {
                     if let Some(scope) = self.place().sees(&*self.devices.desk) {
                         let only_front = query.front == Some(true);
-                        found.elements = self.screen.search(scope, only_front).await;
+                        let (elements, is_cut) = self.screen.search(scope, only_front).await;
+                        found.elements = elements;
+                        found.truncated = is_cut.then_some(true);
                     }
                 }
             }
@@ -291,22 +295,23 @@ impl Session {
     }
 
     /// The commands of the app that a line would press them in, or only the one at
-    /// the end of this `way`. The brain hears of none while it may see nothing.
-    async fn in_menus(&self, way: Option<String>) -> Vec<AxElement> {
+    /// the end of this `way`. `None`: there is no time to read them all, or the brain
+    /// may see nothing now.
+    async fn in_menus(&self, way: Option<String>) -> Option<Vec<AxElement>> {
         let app = match self.scope().filter(|_| self.screen.hides.get().is_none()) {
             Some(Scope::App(app) | Scope::Screen { front: Some(app) }) => app,
-            _ => return vec![],
+            _ => return None,
         };
         let desk = self.devices.desk.clone();
         let found = off_thread(move || {
             let app = desk.glance(app);
             match way {
-                Some(way) => command(&app, &way).into_iter().collect(),
-                None => commands(&app, Instant::now() + READS_MENUS_WITHIN).unwrap_or_default(),
+                Some(way) => Some(command(&app, &way).into_iter().collect()),
+                None => commands(&app, Instant::now() + READS_MENUS_WITHIN),
             }
         });
-        let found = timeout(TELLS_MENUS_WITHIN, found).await.unwrap_or_default();
-        found.into_iter().map(in_a_menu).collect()
+        let found = timeout(TELLS_MENUS_WITHIN, found).await.ok()??;
+        Some(found.into_iter().map(in_a_menu).collect())
     }
 
     /// What has the keys now. Of a password field, too, while it keeps back the
