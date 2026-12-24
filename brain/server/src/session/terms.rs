@@ -69,6 +69,9 @@ impl Terms {
             mode: Some(asked.mode),
             confirmations: Some(asked.confirmations.unwrap_or(config.confirmations)),
             ultra_fast: asked.ultra_fast,
+            sends: asked.sends,
+            pays: asked.pays,
+            signs_in: asked.signs_in,
         })?;
         Ok(terms)
     }

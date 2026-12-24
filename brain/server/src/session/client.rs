@@ -196,6 +196,7 @@ impl Client {
             summary,
             countdown_s: CONFIRMS_WITHIN.as_secs_f64(),
             by_itself: by_itself.then_some(true),
+            pays: None,
         };
         self.wire.tell(ev::CONFIRM_REQUEST, &request);
         let reply = answer.within(ANSWERS_WITHIN).await;

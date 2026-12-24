@@ -299,6 +299,10 @@ pub struct ConfirmRequest {
     /// stop it. Only for one that can `countdown`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub by_itself: Option<bool>,
+    /// Money goes out: they always get the time to stop it, however little they
+    /// want of it for the rest.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pays: Option<bool>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
