@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use dardo_gate::Asks;
 use dardo_kernel::{Config, Platform};
 use dardo_protocol::Mode;
-use dardo_protocol::brain::{Capture, SessionCreate};
+use dardo_protocol::brain::{Capture, SessionCreate, SessionUpdate};
 use dardo_text::text::is_printable;
 
 use super::reported::Reported;
@@ -22,12 +22,12 @@ pub struct Terms {
     pub target_app: Option<String>,
     /// The frames show that app's windows and nothing else.
     pub private: bool,
-    /// How the user hears of what they did not ask for.
-    pub asks: Asks,
     /// The user's notes about an app may go to the model.
     pub app_notes: bool,
-    /// What the user says is done at once, though they may go on.
-    pub ultra_fast: bool,
+    asks: Cell<Asks>,
+    /// The settings of the brain want the user to be asked first.
+    confirmations: bool,
+    ultra_fast: Cell<bool>,
     capabilities: HashSet<String>,
     modes: Vec<Mode>,
     drive_allowed: bool,
@@ -49,23 +49,15 @@ impl Terms {
             None => true,
         };
         let capabilities: HashSet<String> = asked.capabilities.into_iter().flatten().collect();
-        let waits = match asked.confirmations {
-            Some(false) if ours => false,
-            Some(true) => true,
-            _ => config.confirmations,
-        };
         let terms = Terms {
             ours,
             platform: asked.platform.unwrap_or_else(Platform::host),
             private: shows_app && target_app.is_some(),
             target_app,
-            asks: match (waits, capabilities.contains("countdown")) {
-                (true, _) => Asks::First,
-                (false, true) => Asks::Announces,
-                (false, false) => Asks::Never,
-            },
             app_notes: config.app_notes && asked.app_notes != Some(false),
-            ultra_fast: asked.ultra_fast == Some(true),
+            asks: Cell::new(Asks::First),
+            confirmations: config.confirmations,
+            ultra_fast: Cell::new(false),
             capabilities,
             modes: asked.modes,
             drive_allowed: ours || config.drive_allowed,
@@ -73,8 +65,39 @@ impl Terms {
             consent: Cell::new(false),
         };
         terms.consent(asked.drive_consent == Some(true));
-        terms.switch(asked.mode)?;
+        terms.update(SessionUpdate {
+            mode: Some(asked.mode),
+            confirmations: Some(asked.confirmations.unwrap_or(config.confirmations)),
+            ultra_fast: asked.ultra_fast,
+        })?;
         Ok(terms)
+    }
+
+    /// The user changed this. What is not there stays as it is.
+    pub fn update(&self, changed: SessionUpdate) -> Result<(), String> {
+        if let Some(waits) = changed.confirmations {
+            // One from outside may want them, and not do without.
+            let waits = waits || !self.ours && self.confirmations;
+            self.asks.set(match (waits, self.can("countdown")) {
+                (true, _) => Asks::First,
+                (false, true) => Asks::Announces,
+                (false, false) => Asks::Never,
+            });
+        }
+        if let Some(ultra_fast) = changed.ultra_fast {
+            self.ultra_fast.set(ultra_fast);
+        }
+        changed.mode.map_or(Ok(()), |mode| self.switch(mode))
+    }
+
+    /// How the user hears of what they did not ask for.
+    pub fn asks(&self) -> Asks {
+        self.asks.get()
+    }
+
+    /// What the user says is done at once, though they may go on.
+    pub fn is_ultra_fast(&self) -> bool {
+        self.ultra_fast.get()
     }
 
     /// The app can do this: `draw`, `ax.query`...
@@ -172,18 +195,18 @@ mod tests {
     fn an_app_from_outside_only_makes_the_settings_stricter() {
         let config = Config::default();
         let off = json!({"confirmations": false});
-        assert_eq!(agree(off.clone(), true, &config).unwrap().asks, Asks::Never);
-        assert_eq!(agree(off, false, &config).unwrap().asks, Asks::First);
+        assert_eq!(agree(off.clone(), true, &config).unwrap().asks(), Asks::Never);
+        assert_eq!(agree(off, false, &config).unwrap().asks(), Asks::First);
         let unasked = Config {
             confirmations: false,
             app_notes: false,
             ..config
         };
-        assert_eq!(agree(json!({}), false, &unasked).unwrap().asks, Asks::Never);
+        assert_eq!(agree(json!({}), false, &unasked).unwrap().asks(), Asks::Never);
         let strict = agree(json!({"confirmations": true, "app_notes": true}), false, &unasked).unwrap();
-        assert!(strict.asks == Asks::First && !strict.app_notes);
+        assert!(strict.asks() == Asks::First && !strict.app_notes);
         assert!(!terms(json!({"app_notes": false})).app_notes);
-        assert!(terms(json!({"ultra_fast": true})).ultra_fast && !terms(json!({})).ultra_fast);
+        assert!(terms(json!({"ultra_fast": true})).is_ultra_fast() && !terms(json!({})).is_ultra_fast());
     }
 
     #[test]
@@ -194,7 +217,7 @@ mod tests {
             (true, json!(["countdown"]), Asks::First),
         ] {
             let asked = json!({"confirmations": confirmations, "capabilities": can});
-            assert_eq!(terms(asked.clone()).asks, asks, "{asked}");
+            assert_eq!(terms(asked.clone()).asks(), asks, "{asked}");
         }
     }
 

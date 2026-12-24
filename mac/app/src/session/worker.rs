@@ -24,7 +24,12 @@ use super::wanted::{Wanted, What, copied};
 use crate::show::now;
 
 pub struct Worker {
-    pub plan: Plan,
+    /// Where it works now.
+    pub mode: Cell<Mode>,
+    /// It may use their mouse and keyboard.
+    pub drive: bool,
+    /// The only app it sees and works in.
+    pub only_app: Option<String>,
     hands: Rc<Hands>,
     screen: Rc<Screen>,
     wire: Rc<Wire>,
@@ -50,7 +55,9 @@ impl Worker {
         told: UnboundedSender<Told>,
     ) -> Worker {
         Worker {
-            plan,
+            mode: Cell::new(plan.mode),
+            drive: plan.drive,
+            only_app: plan.only_app,
             hands,
             screen,
             wire,
@@ -115,7 +122,7 @@ impl Worker {
     async fn run(&self, line: &WireCommand) {
         let wanted = {
             let (frames, tables) = (self.screen.frames.borrow(), self.screen.tables.borrow());
-            Wanted::read(line, self.plan.mode, &frames, &tables)
+            Wanted::read(line, self.mode.get(), &frames, &tables)
         };
         // One that types can have a password in it.
         let told = wanted.as_ref().ok().map(|wanted| (&wanted.line, wanted.mode));
@@ -141,7 +148,7 @@ impl Worker {
     /// The picture of the screen that the line has put into the clipboard.
     fn copied(&self, command: &Command, line: &WireCommand) -> Option<Vec<u8>> {
         // Else the pictures show less than there is on the screen.
-        let sees_all = self.plan.only_app.is_none() && self.screen.hides.get().is_none();
+        let sees_all = self.only_app.is_none() && self.screen.hides.get().is_none();
         let picture = match &command.verb {
             Verb::Press(keys) if sees_all && copies_the_screen(keys) => self.screen.last.borrow().clone(),
             Verb::Copy(_) => copied(line),
@@ -152,7 +159,7 @@ impl Worker {
 
     /// The app of that name, if this session may open it.
     pub async fn finds(&self, name: String) -> Option<String> {
-        self.hands.finds(name, self.scope(self.plan.mode)).await
+        self.hands.finds(name, self.scope(self.mode.get())).await
     }
 
     fn scope(&self, mode: Mode) -> Scope {
@@ -162,7 +169,7 @@ impl Worker {
         };
         Scope {
             mode,
-            app: self.plan.only_app.as_ref().map(only),
+            app: self.only_app.as_ref().map(only),
             own: false,
         }
     }

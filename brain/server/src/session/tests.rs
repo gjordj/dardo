@@ -335,6 +335,20 @@ async fn the_mouse_is_the_users_again_as_soon_as_they_take_it_back() {
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]
+async fn it_works_where_the_user_wants_it_and_what_is_under_way_goes_on() {
+    let world = busy(json!({"mode": "drive", "modes": ["dry-run", "background", "drive"]}));
+    world.say("client.state", state(Some(true))).await;
+    world.say("input.text.append", json!({"text": "wait"})).await;
+    world.say("session.update", json!({"mode": "background"})).await;
+    assert_eq!(world.place.terms.mode(), Mode::Background);
+    world
+        .say("session.update", json!({"mode": "drive", "ultra_fast": true}))
+        .await;
+    assert!(world.place.terms.mode() == Mode::Drive && world.place.terms.is_ultra_fast());
+    assert_eq!(world.states(), [ACTIVE]);
+}
+
+#[tokio::test(flavor = "local", start_paused = true)]
 async fn the_user_manages_the_list() {
     let world = busy(json!({}));
     world.say("input.text.append", json!({"text": "wait"})).await;

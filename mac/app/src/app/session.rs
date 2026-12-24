@@ -15,9 +15,6 @@ use crate::sharing::Sharing;
 use crate::show::now;
 use crate::view::{Fix, Problem, Rehearsal};
 
-const BEHIND: [&str; 2] = ["Now I work behind your windows", "Ahora trabajo detrás de tus ventanas"];
-const IN_FRONT: [&str; 2] = ["Now I use your mouse and keyboard", "Ahora uso tu ratón y tu teclado"];
-
 impl App {
     /// The session there should be. `None`: there can be none now.
     pub(super) fn plan(&self) -> Option<Plan> {
@@ -64,18 +61,6 @@ impl App {
             && let Some(open) = &mut self.open
         {
             open.look();
-        }
-    }
-
-    /// Where it works from now on, when that is what an order of theirs has just
-    /// changed: the answer goes with the session.
-    pub(super) fn changes_place(&self, plan: Option<&Plan>) -> Option<[&'static str; 2]> {
-        let (open, mode) = (self.open.as_ref()?, plan?.mode);
-        self.orders.goes_on().filter(|_| open.plan.mode != mode)?;
-        match mode {
-            Mode::Background => Some(BEHIND),
-            Mode::Drive => Some(IN_FRONT),
-            _ => None,
         }
     }
 

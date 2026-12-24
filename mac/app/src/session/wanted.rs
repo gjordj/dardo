@@ -43,10 +43,13 @@ pub enum What {
 impl Wanted {
     /// `mode`: the one the user chose.
     pub fn read(line: &WireCommand, mode: Mode, frames: &Frames, tables: &Tables) -> Result<Wanted, Refusal> {
-        let mode = match line.mode {
+        let mode = match (line.mode, mode) {
             // To say what it would do is always fine.
-            Some(Mode::DryRun) => Mode::DryRun,
-            Some(other) if other != mode => return Err(Refusal::new(NotDone::ModeUnavailable)),
+            (Some(Mode::DryRun), _) => Mode::DryRun,
+            // They chose another one while the brain wrote it. It takes their
+            // mouse only when both say so.
+            (Some(Mode::Background), Mode::Drive) | (Some(Mode::Drive), Mode::Background) => Mode::Background,
+            (Some(other), _) if other != mode => return Err(Refusal::new(NotDone::ModeUnavailable)),
             _ => mode,
         };
         let row = match &line.element {
@@ -369,11 +372,9 @@ mod tests {
         };
         assert_eq!(mode(Some(Mode::DryRun), Mode::Drive), Ok(Mode::DryRun));
         assert_eq!(mode(None, Mode::Background), Ok(Mode::Background));
-        for (asked, chosen) in [
-            (Mode::Drive, Mode::Background),
-            (Mode::Background, Mode::Guide),
-            (Mode::Drive, Mode::DryRun),
-        ] {
+        assert_eq!(mode(Some(Mode::Drive), Mode::Background), Ok(Mode::Background));
+        assert_eq!(mode(Some(Mode::Background), Mode::Drive), Ok(Mode::Background));
+        for (asked, chosen) in [(Mode::Background, Mode::Guide), (Mode::Drive, Mode::DryRun)] {
             assert_eq!(mode(Some(asked), chosen), Err("mode_unavailable".into()));
         }
     }

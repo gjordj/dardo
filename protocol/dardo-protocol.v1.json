@@ -65,7 +65,7 @@
       "additionalProperties": false,
       "properties": {
         "type": {"enum": [
-          "session.create", "input.text.append", "input.audio.end", "computer.command.results", "computer.input.nack",
+          "session.create", "session.update", "input.text.append", "input.audio.end", "computer.command.results", "computer.input.nack",
           "task.activate", "task.dismiss", "task.finish", "confirm.reply", "client.state", "media.frame.meta",
           "live.start", "live.stop", "ax.result", "ax.elements", "memory.set", "record.set", "draw.event",
           "session.created", "computer.label.updated", "computer.commands", "computer.safety.started",
@@ -80,6 +80,7 @@
       },
       "allOf": [
         {"if": {"properties": {"type": {"const": "session.create"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/SessionCreate"}}}},
+        {"if": {"properties": {"type": {"const": "session.update"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/SessionUpdate"}}}},
         {"if": {"properties": {"type": {"const": "input.text.append"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/InputTextAppend"}}}},
         {"if": {"properties": {"type": {"const": "input.audio.end"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/InputAudioEnd"}}}},
         {"if": {"properties": {"type": {"const": "computer.command.results"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/CommandResults"}}}},
@@ -155,6 +156,17 @@
         "ultra_fast": {"type": "boolean"}
       },
       "examples": [{"client": "Dardo.app/0.3", "modes": ["dry-run"], "mode": "dry-run", "capabilities": ["ax.query", "ax.elements"]}]
+    },
+    "SessionUpdate": {
+      "x-events": ["session.update"], "x-direction": "client-to-brain",
+      "description": "The user changed this after session.create, whose words it uses. The next line heeds it, and what is under way goes on. mode has to be one of the modes of that event, and drive needs drive_consent; a client changes from background to drive only once nothing goes on behind the user's windows, since its keys would go to the app they have in front. What is not here stays as it was.",
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "mode": {"enum": ["dry-run", "background", "drive", "guide"]},
+        "confirmations": {"type": "boolean"},
+        "ultra_fast": {"type": "boolean"}
+      },
+      "examples": [{"mode": "background"}, {"confirmations": true, "ultra_fast": false}]
     },
     "InputTextAppend": {
       "x-events": ["input.text.append"], "x-direction": "client-to-brain",

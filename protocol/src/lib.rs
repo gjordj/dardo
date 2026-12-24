@@ -17,6 +17,7 @@ pub const SESSION_PATH: &str = "/v1/session";
 pub mod ev {
     // client -> brain
     pub const SESSION_CREATE: &str = "session.create";
+    pub const SESSION_UPDATE: &str = "session.update";
     pub const INPUT_TEXT_APPEND: &str = "input.text.append";
     pub const INPUT_AUDIO_END: &str = "input.audio.end";
     pub const COMMAND_RESULTS: &str = "computer.command.results";
@@ -59,8 +60,9 @@ pub mod ev {
     pub const ORDER_ENDED: &str = "order.ended";
 }
 
-pub const CLIENT_TO_BRAIN: [&str; 18] = [
+pub const CLIENT_TO_BRAIN: [&str; 19] = [
     ev::SESSION_CREATE,
+    ev::SESSION_UPDATE,
     ev::INPUT_TEXT_APPEND,
     ev::INPUT_AUDIO_END,
     ev::COMMAND_RESULTS,

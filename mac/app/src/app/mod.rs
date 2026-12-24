@@ -390,15 +390,11 @@ impl App {
         }
         self.mind.choose(&self.view.settings);
         let plan = self.plan();
-        let fits = |open: &Open| plan.as_ref() == Some(&open.plan);
-        if !self.open.as_ref().is_some_and(fits) {
-            let changes = self.changes_place(plan.as_ref());
+        let goes_on = self.open.as_mut().zip(plan.as_ref());
+        if !goes_on.is_some_and(|(open, plan)| open.follow(plan)) {
             self.leave().await;
             if let Some(plan) = plan {
                 self.enter(plan);
-            }
-            if let Some(works) = changes {
-                self.show.stage.say(self.tongue.pick(works), now());
             }
         }
         if self.wants_anything()

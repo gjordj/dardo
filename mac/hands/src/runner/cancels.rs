@@ -94,7 +94,7 @@ impl Runner {
 
     /// `None`: it is another than the only one to act in.
     fn app_in_front(&self, scope: &Scope) -> Option<Process> {
-        let app = self.desk.process(self.desk.front()?.pid)?;
+        let app = self.front()?;
         let is_it = |only: &Target| self.process_of(only) == Some(app);
         scope.app.as_ref().is_none_or(is_it).then_some(app)
     }

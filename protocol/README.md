@@ -26,6 +26,9 @@ from the microphone, kind 3 from the brain).
 | | `computer.commands`: one line to do, such as `click 640 360` |
 | `computer.command.results`: whether it worked, and when. The brain waits 30 s for it | the next line, until `task.updated` says `done` or `stopped` |
 
+What the user changes in between, such as the mode, goes to the brain with
+`session.update`: the next line heeds it, and what is under way goes on.
+
 Every line reaches the app, also those that do nothing, such as `say` and `done`.
 Coordinates are pixels of the picture that `frame_seq` names. A dry run gets the
 same lines, and only shows them.

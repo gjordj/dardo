@@ -124,6 +124,7 @@ async fn converse(seed: u64) {
     let (dice, world) = (Dice(Rc::new(Cell::new(seed))), World::new());
     let (needs_no_model, stops, loses_internet) = (seed % 2 == 1, seed % 4 > 1, seed % 8 > 3);
     world.desk.takes.set(Duration::from_millis(dice.roll(30)));
+    world.desk.is_ultra_fast.set(dice.roll(2) == 0);
     if needs_no_model {
         world.desk.is_harmless.set(true);
         let mut orders = world.desk.orders.borrow_mut();
@@ -135,7 +136,6 @@ async fn converse(seed: u64) {
         speech: Rc::new(Hears(dice.clone())),
         phrases: Phrases::default(),
         silence: Duration::from_millis(500),
-        ultra_fast: dice.roll(2) == 0,
         finder: world.finder(),
     };
     let live = Live::start(parts).await.unwrap();

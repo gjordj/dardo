@@ -22,8 +22,11 @@ impl Runner {
         let there = place.and_then(|place| self.desk.app_at(place));
         let there = there.and_then(|pid| self.desk.process(pid));
         let last = || self.app.filter(|app| self.is_running(*app));
-        let front = || self.desk.process(self.desk.front()?.pid);
-        there.or_else(last).or_else(front)
+        there.or_else(last).or_else(|| self.front())
+    }
+
+    pub(super) fn front(&self) -> Option<Process> {
+        self.desk.process(self.desk.front()?.pid)
     }
 
     /// One that runs comes to the front, as with a click on it in the Dock. That

@@ -1,11 +1,16 @@
 //! What the user says and wants, on its way to the brain.
 
+use std::process;
+
 use dardo_protocol::brain::{
     ConfirmReply, DrawEvent, Empty, InputAudioEnd, InputNack, InputTextAppend, LiveStart, MemorySet, Point, RecordSet,
+    SessionUpdate,
 };
-use dardo_protocol::{NackScope, ev};
+use dardo_protocol::{Mode, NackScope, ev};
+use dardo_system::Process;
 
 use super::Session;
+use super::plan::Plan;
 
 impl Session {
     /// Something the user typed. `replay`: one from the history, which is
@@ -81,6 +86,55 @@ impl Session {
         let Some(confirm_id) = self.question.take() else { return };
         self.wire
             .tell(ev::CONFIRM_REPLY, &ConfirmReply { confirm_id, approved });
+    }
+
+    /// They want it so from now on, see [`Plan::can_become`].
+    pub fn change(&self, plan: &Plan) {
+        self.update(SessionUpdate {
+            confirmations: Some(plan.ask_first),
+            ultra_fast: Some(plan.ultra_fast),
+            ..SessionUpdate::default()
+        });
+        self.works_in(plan.mode);
+    }
+
+    fn update(&self, changed: SessionUpdate) {
+        self.wire.tell(ev::SESSION_UPDATE, &changed);
+    }
+
+    /// What it does with their mouse goes on behind their windows at once, in the
+    /// app where it was. What it does behind them stays there until it is through:
+    /// its keys would go to the app that they have in front.
+    fn works_in(&self, mode: Mode) {
+        self.wanted.set(mode);
+        if mode == Mode::Background && self.goes_on() {
+            self.devices.hands.stay();
+        }
+        if mode == Mode::Background || !self.is_behind() {
+            self.moves();
+        }
+    }
+
+    /// From now on it works where they want it.
+    pub(super) fn moves(&self) {
+        let mode = self.wanted.get();
+        if self.worker.mode.replace(mode) != mode {
+            self.heed();
+            self.update(SessionUpdate {
+                mode: Some(mode),
+                ..SessionUpdate::default()
+            });
+        }
+    }
+
+    fn goes_on(&self) -> bool {
+        !self.label.get().is_rest() || !self.worker.is_idle() || self.task.borrow().is_some()
+    }
+
+    /// It is at something in an app that stays behind their windows.
+    fn is_behind(&self) -> bool {
+        let is_theirs = |app: Process| app.pid != process::id() as i32;
+        self.task.borrow().is_some() || self.devices.hands.work().app().is_some_and(is_theirs)
     }
 
     /// The user takes over from the agent, or, with Esc, stops everything.

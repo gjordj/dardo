@@ -240,6 +240,7 @@ impl Session {
             ClientEvent::AxElements(_) => return Err("element tables need a client with a target app".into()),
             ClientEvent::InputAudioEnd(end) => self.talk.end(end.pointer),
             ClientEvent::SessionCreate(_) => return Err("this is a session already".into()),
+            ClientEvent::SessionUpdate(changed) => place.terms.update(changed)?,
             ClientEvent::InputTextAppend(text) => self.wish(Wish::Text(text)),
             ClientEvent::InputNack(stopped) => self.wish(Wish::Stop(match stopped.scope {
                 NackScope::Escape => End::ByEsc,

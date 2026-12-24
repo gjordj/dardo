@@ -126,6 +126,9 @@ pub trait Desk {
     /// the model writes all of it.
     fn first_step<'a>(&'a self, words: &'a str) -> LocalBoxFuture<'a, Option<String>>;
 
+    /// An order that does no harm runs as soon as its words are understood.
+    fn is_ultra_fast(&self) -> bool;
+
     /// Whether a text to write begins with these words. It may be long.
     fn is_dictation(&self, words: &str) -> bool;
 

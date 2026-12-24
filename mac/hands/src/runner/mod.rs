@@ -23,6 +23,7 @@ mod tab;
 #[cfg(test)]
 mod tests;
 
+use std::process;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -155,6 +156,12 @@ impl Runner {
     pub fn forget(&mut self) {
         self.app = None;
         self.field = None;
+    }
+
+    /// What comes now goes on in the app in front, also once another one is there.
+    /// Nobody works in Dardo itself.
+    pub fn stay(&mut self) {
+        self.app = self.front().filter(|app| app.pid != process::id() as i32);
     }
 
     /// Everything goes up where it went down. The names of what did.

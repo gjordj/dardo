@@ -85,7 +85,6 @@ async fn with_words(
         speech,
         phrases: config.phrases.clone(),
         silence: silence(config),
-        ultra_fast: parts.ultra_fast,
         finder: parts.finder,
     };
     Live::start(parts).await.map_err(|e| e.to_string())

@@ -83,6 +83,18 @@ pub struct SessionCreate {
     pub ultra_fast: Option<bool>,
 }
 
+/// What the user has changed since. What is under way goes on, and what is not
+/// here stays as it was.
+#[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq)]
+pub struct SessionUpdate {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mode: Option<Mode>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub confirmations: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ultra_fast: Option<bool>,
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct InputTextAppend {
     pub text: String,
@@ -337,6 +349,7 @@ pub struct DrawEvent {
 #[derive(Debug, Clone, PartialEq)]
 pub enum ClientEvent {
     SessionCreate(SessionCreate),
+    SessionUpdate(SessionUpdate),
     InputTextAppend(InputTextAppend),
     InputAudioEnd(InputAudioEnd),
     CommandResults(CommandResults),
@@ -374,6 +387,7 @@ impl ClientEvent {
         }
         Ok(match kind {
             ev::SESSION_CREATE => ClientEvent::SessionCreate(d(kind, data)?),
+            ev::SESSION_UPDATE => ClientEvent::SessionUpdate(d(kind, data)?),
             ev::INPUT_TEXT_APPEND => ClientEvent::InputTextAppend(d(kind, data)?),
             ev::INPUT_AUDIO_END => ClientEvent::InputAudioEnd(d(kind, data)?),
             ev::COMMAND_RESULTS => ClientEvent::CommandResults(d(kind, data)?),
@@ -400,6 +414,7 @@ impl ClientEvent {
     pub fn kind(&self) -> &'static str {
         match self {
             ClientEvent::SessionCreate(_) => ev::SESSION_CREATE,
+            ClientEvent::SessionUpdate(_) => ev::SESSION_UPDATE,
             ClientEvent::InputTextAppend(_) => ev::INPUT_TEXT_APPEND,
             ClientEvent::InputAudioEnd(_) => ev::INPUT_AUDIO_END,
             ClientEvent::CommandResults(_) => ev::COMMAND_RESULTS,

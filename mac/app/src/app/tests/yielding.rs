@@ -222,8 +222,7 @@ async fn it_waits_for_all_of_them_and_says_so_once() {
     pass(&world, 60_000).await;
     assert_eq!(waits(&world).as_deref(), Some("Dictation uses the microphone"));
     // Another session begins.
-    world.change(|settings| settings.ask_first = true).await;
-    world.after_sessions(1).await;
+    world.another_session().await;
     assert_eq!((waits(&world).is_some(), says(&world)), (true, None));
     others_are(&world, &[]).await;
     pass(&world, 1000).await;

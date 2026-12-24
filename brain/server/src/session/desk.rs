@@ -76,6 +76,10 @@ impl LiveDesk {
 }
 
 impl Desk for LiveDesk {
+    fn is_ultra_fast(&self) -> bool {
+        self.place.terms.is_ultra_fast()
+    }
+
     fn tell(&self, news: News) {
         self.spoken.hears(&news);
         let wire = &self.place.client.wire;
@@ -180,7 +184,7 @@ impl Desk for LiveDesk {
         let order = Instant::read(words, None, true, &place)?;
         // "Send it" may go on with "to Ana". Ultra fast it does not wait for
         // that.
-        let is_harmless = order.is_harmless() || place.terms.ultra_fast && order.sends();
+        let is_harmless = order.is_harmless() || place.terms.is_ultra_fast() && order.sends();
         let run = Box::pin(async move {
             let Some(turn) = place.floor.take_for(spoken.trace()) else {
                 return Ordered::Failed(order.give_back(&place, BUSY.into()));

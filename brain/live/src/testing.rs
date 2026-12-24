@@ -168,6 +168,7 @@ pub struct FakeDesk {
     /// What comes of the next words, which are orders then.
     pub orders: RefCell<VecDeque<Ordered>>,
     pub is_harmless: Cell<bool>,
+    pub is_ultra_fast: Cell<bool>,
     /// They do nothing on the computer.
     pub is_lesson: Cell<bool>,
     /// What the requests begin with that a model reads.
@@ -276,6 +277,10 @@ impl Desk for FakeDesk {
     fn means(&self, words: &str) -> Option<String> {
         let own = self.shortcuts.list();
         own.into_iter().find(|own| own.says == words).map(|own| own.means)
+    }
+
+    fn is_ultra_fast(&self) -> bool {
+        self.is_ultra_fast.get()
     }
 
     fn order(&self, words: &str) -> Option<Order> {

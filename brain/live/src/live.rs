@@ -30,7 +30,7 @@ use crate::targets::Targets;
 use crate::tools::Tools;
 
 /// An order that does no harm runs when the user is still silent so long after
-/// its words were understood. That is less than it takes to be sure that they
+/// its words were understood, unless they want it at once. That is less than it takes to be sure that they
 /// have finished.
 const SOON: Duration = Duration::from_millis(80);
 
@@ -54,8 +54,6 @@ pub struct Parts {
     pub phrases: Phrases,
     /// The user has finished after this much of it.
     pub silence: Duration,
-    /// An order that does no harm runs as soon as its words are understood.
-    pub ultra_fast: bool,
     pub finder: Finder,
 }
 
@@ -91,7 +89,6 @@ impl Live {
             user: User::new(desk.clone()),
             // As many replies as it takes: the user hears and sees what goes on.
             mind: Mind::new(parts.model, tools, eyes, parts.online, usize::MAX),
-            soon: if parts.ultra_fast { Duration::ZERO } else { SOON },
             is_at_work: is_at_work.clone(),
             desk,
         };
@@ -357,8 +354,6 @@ struct Talk {
     notes: UnboundedReceiver<String>,
     user: User,
     mind: Mind,
-    /// How long they are silent after a harmless order before it runs.
-    soon: Duration,
     /// For whoever types something beside the conversation.
     is_at_work: Rc<Cell<bool>>,
     desk: Rc<dyn Desk>,
@@ -565,7 +560,12 @@ impl Talk {
         let mut holds = false;
         let event = {
             let is_harmless = task.order.as_ref().is_some_and(|order| order.is_harmless);
-            let mut soon = pin!(sleep(self.soon));
+            let soon = if self.desk.is_ultra_fast() {
+                Duration::ZERO
+            } else {
+                SOON
+            };
+            let mut soon = pin!(sleep(soon));
             let begins = |request: &&Request| task.order.is_none() && !request.goes_on;
             let words = task.request.as_ref().filter(begins);
             let words = words.map(|request| request.words.as_str());
@@ -698,14 +698,6 @@ mod tests {
         }
 
         async fn with<R: Into<Reply>>(speech: Rc<ScriptedRecognizer>, replies: impl IntoIterator<Item = R>) -> Call {
-            Call::of(speech, replies, false).await
-        }
-
-        async fn of<R: Into<Reply>>(
-            speech: Rc<ScriptedRecognizer>,
-            replies: impl IntoIterator<Item = R>,
-            ultra_fast: bool,
-        ) -> Call {
             let world = World::new();
             let model = ScriptedModel::new(replies);
             let phrases = Phrases::default();
@@ -715,7 +707,6 @@ mod tests {
                 speech,
                 phrases: phrases.clone(),
                 silence: Duration::from_millis(500),
-                ultra_fast,
                 finder: world.finder(),
             };
             let live = Live::start(parts).await.unwrap();
@@ -961,7 +952,9 @@ mod tests {
 
     /// After how many milliseconds of silence an order is carried out.
     async fn waits_for(ultra_fast: bool, is_harmless: bool) -> u32 {
-        let call = Call::of(ScriptedRecognizer::new(ok(&["louder"])), ["SILENT"; 0], ultra_fast).await;
+        let call = Call::start(ok(&["louder"]), ["SILENT"; 0]).await;
+        // They change it while they talk with it.
+        call.world.desk.is_ultra_fast.set(ultra_fast);
         call.world.desk.is_harmless.set(is_harmless);
         let done = Ordered::Done("press volumeup (ok)".into());
         call.world.desk.orders.borrow_mut().push_back(done);

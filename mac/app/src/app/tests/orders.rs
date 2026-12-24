@@ -59,8 +59,7 @@ async fn what_they_asked_for_is_there_once_it_is_over_and_not_on_the_disk() {
     let as_they_said_them = ["next tab", "tidy up the desk"];
     assert_eq!(said(&world), as_they_said_them);
     // Another session says once more that they want no record.
-    world.change(|settings| settings.ask_first = true).await;
-    world.after_sessions(1).await;
+    world.another_session().await;
     assert_eq!(said(&world), as_they_said_them);
     assert!(!is_on_disk(world.home.path(), "tidy up"));
     assert!(world.view().keeps_anything());
@@ -80,8 +79,7 @@ async fn what_goes_on_is_there_until_it_is_over_or_its_session_is() {
         .say("order.began", json!({"at": 30.0, "said": "tidy up the desk"}))
         .await;
     assert!(goes_on().is_some());
-    world.change(|settings| settings.ask_first = true).await;
-    world.after_sessions(1).await;
+    world.another_session().await;
     assert_eq!(goes_on(), None, "nobody works for it");
 }
 

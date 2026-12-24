@@ -5,6 +5,7 @@ use dardo_app::{Settings, Wish};
 use dardo_hands::Input;
 use dardo_kernel::ModelError;
 use dardo_kernel::testing::Reply;
+use dardo_protocol::Mode;
 use dardo_protocol::brain::End;
 use dardo_update::Update;
 use dardo_update::testing::release;
@@ -186,12 +187,31 @@ async fn when_the_brain_ends_there_is_another_and_nothing_is_done_twice() {
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]
-async fn after_a_change_of_the_settings_it_does_the_next_thing_and_nothing_of_before() {
+async fn what_is_under_way_goes_on_behind_their_windows_once_they_want_that() {
+    let writes = lines(
+        0.6,
+        2.0,
+        ["click 40 20", "press escape", "press tab", "DONE It is there."],
+    );
+    let world = World::new(Settings::default(), "New note", [writes]).await;
+    world.says(NOTE).await;
+    assert_eq!(world.does().await, ["click"]);
+    let change = Wish::Change(Box::new(|settings| settings.mode = Mode::Background));
+    world.wishes.send(change).unwrap();
+    assert_eq!(world.does().await, ["escape"]);
+    assert_eq!(world.does().await, ["tab"]);
+    world.ends(1).await;
+    assert_eq!(world.orders(), [(NOTE.into(), End::Done)]);
+    assert_eq!(world.model.turns(), 1);
+}
+
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn after_a_change_that_takes_another_session_it_does_the_next_thing_and_nothing_of_before() {
     let writes = lines(0.6, 2.0, ["click 40 20", "press escape", "DONE It is there."]);
     let world = World::new(Settings::default(), "New note", [writes, next()]).await;
     world.says(NOTE).await;
     assert_eq!(world.does().await, ["click"]);
-    let change = Wish::Change(Box::new(|settings| settings.ask_first = true));
+    let change = Wish::Change(Box::new(|settings| settings.drawings_seen = false));
     world.wishes.send(change).unwrap();
     world.pass(0.1).await;
     world.hears_them().await;

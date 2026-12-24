@@ -341,6 +341,13 @@ impl World {
         }
     }
 
+    /// They change what a session cannot go on with.
+    async fn another_session(&self) {
+        let before = self.brain().sessions();
+        self.change(|settings| settings.drawings_seen ^= true).await;
+        self.after_sessions(before).await;
+    }
+
     /// Another session than the ones before, which are so many.
     async fn after_sessions(&self, before: usize) {
         while self.brain().sessions() == before {
@@ -400,36 +407,23 @@ async fn it_opens_a_session_as_the_user_chose() {
     assert!(world.mac.looks_at().is_some());
 }
 
+/// What is under way goes on, and so does the answer to who asked for that.
 #[tokio::test(flavor = "local")]
-async fn it_works_behind_their_windows_once_they_say_so() {
+async fn it_works_behind_their_windows_once_they_say_so_and_in_the_same_session() {
     let world = World::ready().await;
-    world.change(|settings| settings.mode = Mode::Background).await;
-    world.after_sessions(1).await;
-    let heard = world.brain().heard();
-    assert!(matches!(&heard[0], ClientEvent::SessionCreate(greeting) if greeting.mode == Mode::Background));
-}
-
-/// The answer would come from the session that ends with that.
-#[tokio::test(flavor = "local")]
-async fn who_asks_for_it_hears_where_it_works_from_now_on() {
-    let world = World::ready().await;
-    let works = async |mode| {
-        let before = world.brain().sessions();
+    world.brain().heard();
+    let modes = [Mode::Background, Mode::Drive, Mode::Background];
+    for mode in modes {
         world.change(move |settings| settings.mode = mode).await;
-        world.after_sessions(before).await;
-        world.scene().bubble
-    };
-    // With the switch, they see it.
-    assert_eq!((works(Mode::Background).await, works(Mode::Drive).await), (None, None));
-    for (mode, says) in [
-        (Mode::Background, "Now I work behind your windows"),
-        (Mode::Drive, "Now I use your mouse and keyboard"),
-    ] {
-        world
-            .say("order.began", json!({"at": 20.0, "said": "change that"}))
-            .await;
-        assert_eq!(works(mode).await.as_deref(), Some(says));
     }
+    let changes = world.brain().heard().into_iter().filter_map(|event| match event {
+        ClientEvent::SessionUpdate(changed) => changed.mode,
+        _ => None,
+    });
+    assert_eq!(
+        (changes.collect::<Vec<_>>(), world.brain().sessions()),
+        (modes.into(), 1)
+    );
 }
 
 #[tokio::test(flavor = "local")]
@@ -1041,8 +1035,7 @@ async fn it_looks_where_they_are_when_they_ask() {
     world.wish(Wish::Ask("and this?".into())).await;
     assert_eq!(world.mac.looks_at(), looks_at(LEFT));
     world.task(2, "active", "and this?").await;
-    world.change(|settings| settings.ask_first = true).await;
-    world.after_sessions(1).await;
+    world.another_session().await;
     is_at(500.0);
     world.let_go().await;
     world.wish(Wish::Talk(true)).await;
@@ -2321,9 +2314,10 @@ async fn what_they_choose_is_saved_and_holds_at_once() {
     let saved = Settings::load(&settings_file(&world.places()));
     assert_eq!((saved.speed, saved.countdown), (Speed::Fast, 10));
     assert_eq!((&saved, world.brain().sessions()), (&*world.view().settings, 1));
+    world.brain().heard();
     world.change(|settings| settings.ask_first = true).await;
-    world.after_sessions(1).await;
-    assert!(matches!(&world.brain().heard()[0], ClientEvent::SessionCreate(new) if new.confirmations == Some(true)));
+    let heard = world.brain().heard();
+    assert!(matches!(&heard[..], [ClientEvent::SessionUpdate(new)] if new.confirmations == Some(true)));
 }
 
 #[tokio::test(flavor = "local")]
@@ -2360,8 +2354,7 @@ async fn the_brain_knows_which_apps_there_are() {
     let apps = &world.brains.started()[0].apps;
     assert_eq!(apps.list(), ["Chat", "Editor"]);
     world.mac.installed.borrow_mut().push("Kiosk".into());
-    world.change(|settings| settings.ask_first = true).await;
-    world.after_sessions(1).await;
+    world.another_session().await;
     assert_eq!(apps.list(), ["Chat", "Editor", "Kiosk"], "a new session looks again");
 }
 
@@ -2535,8 +2528,7 @@ async fn a_notice_waits_for_no_words_from_before() {
         if stops {
             world.wish(Wish::Stop).await;
         } else {
-            world.change(|settings| settings.ask_first = true).await;
-            world.after_sessions(1).await;
+            world.another_session().await;
         }
         announce(&world, "q1").await;
         after(3.4).await;

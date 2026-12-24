@@ -66,6 +66,8 @@ pub struct Session {
     told: UnboundedSender<Told>,
     screen: Rc<Screen>,
     worker: Worker,
+    /// Where the user wants it to work. The worker follows, see [`Session::change`].
+    wanted: Cell<Mode>,
     /// What the brain says it is doing.
     label: Cell<Label>,
     /// It was told to stop, and has not said yet that it did.
@@ -91,6 +93,7 @@ impl Session {
         let screen = Rc::new(Screen::new(wire.clone(), devices.desk.clone()));
         let hands = devices.hands.clone();
         let session = Session {
+            wanted: Cell::new(plan.mode),
             app_questions: AppQuestions::new(devices.desk.clone()),
             worker: Worker::new(plan, hands, screen.clone(), wire.clone(), told.clone()),
             devices,
@@ -123,7 +126,7 @@ impl Session {
         // Whatever happened, the user can interrupt it from now on.
         poll_fn(|cx| {
             let done = all.as_mut().poll(cx);
-            (self.devices.heed)(self.is_busy());
+            self.heed();
             done.map(drop)
         })
         .await;
@@ -145,10 +148,15 @@ impl Session {
         self.devices.hands.work().held()
     }
 
+    /// Whether the user stops it by touching the mouse.
+    fn heed(&self) {
+        (self.devices.heed)(self.is_busy());
+    }
+
     fn is_busy(&self) -> bool {
         // The agent has its own pointer there, so the user goes on with
         // theirs.
-        let beside_user = matches!(self.worker.plan.mode, Mode::Background | Mode::Guide);
+        let beside_user = matches!(self.worker.mode.get(), Mode::Background | Mode::Guide);
         let acts = matches!(self.label.get(), Label::Thinking | Label::Working) || !self.worker.is_idle();
         !beside_user && !self.stopping.get() && (acts || !self.held().is_empty())
     }
@@ -257,7 +265,7 @@ impl Session {
         let known = Known {
             down: self.held(),
             hides: hides.map(|why| why.reason().into()),
-            drive: self.worker.plan.drive,
+            drive: self.worker.drive,
             asks: self.app_questions.now().filter(|_| hides.is_none()),
         };
         let typing = self.typing.borrow().clone();
@@ -267,8 +275,8 @@ impl Session {
 
     fn place(&self) -> Work<'_> {
         Work {
-            mode: self.worker.plan.mode,
-            only_app: self.worker.plan.only_app.as_deref(),
+            mode: self.worker.mode.get(),
+            only_app: self.worker.only_app.as_deref(),
             shared: self.screen.shared.get(),
             behind: self.devices.hands.work().app(),
         }
@@ -380,7 +388,7 @@ impl Session {
         let is_active = task.state == "active";
         if is_active != (at_work.as_ref() == Some(&task.task_id)) {
             *at_work = is_active.then(|| task.task_id.clone());
-            self.devices.hands.forget();
+            self.is_through();
             if is_active {
                 self.begin_afresh();
             }
@@ -393,9 +401,15 @@ impl Session {
         let cut_off = activity.interrupted == Some(true);
         let is_done = activity.who == Speaker::Agent && !activity.active && !cut_off;
         if is_done && self.task.borrow().is_none() {
-            self.devices.hands.forget();
+            self.is_through();
             self.begin_afresh();
         }
+    }
+
+    /// Nothing goes on from the lines until now.
+    fn is_through(&self) {
+        self.devices.hands.forget();
+        self.moves();
     }
 
     fn picture(&self, check: &SafetyEvent) -> Option<Mapping> {

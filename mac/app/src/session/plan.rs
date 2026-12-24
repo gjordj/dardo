@@ -1,4 +1,4 @@
-//! What a session is opened with. A change of any of it needs another one.
+//! What a session is opened with. Some of it can change while the session goes on.
 
 use dardo_protocol::brain::{Capture, Platform, SessionCreate};
 use dardo_protocol::{CAPABILITIES, Mode};
@@ -7,6 +7,7 @@ use crate::settings::Settings;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Plan {
+    /// Where it works: with the user's mouse, or behind their windows.
     pub mode: Mode,
     /// It may use the user's mouse and keyboard.
     pub drive: bool,
@@ -41,9 +42,23 @@ impl Plan {
         }
     }
 
+    /// Whether a session with this one can go on with the other: only where it
+    /// works and what it waits for may be different. Else it takes another session.
+    pub fn can_become(&self, other: &Plan) -> bool {
+        let changed = Plan {
+            mode: other.mode,
+            ask_first: other.ask_first,
+            ultra_fast: other.ultra_fast,
+            ..self.clone()
+        };
+        changed == *other && !self.mode.posts_nothing() && !other.mode.posts_nothing()
+    }
+
     pub fn greeting(&self) -> SessionCreate {
-        let mut modes = vec![Mode::DryRun];
-        modes.extend(Some(self.mode).filter(|mode| *mode != Mode::DryRun));
+        let modes = match self.mode {
+            Mode::DryRun => vec![Mode::DryRun],
+            _ => vec![Mode::DryRun, Mode::Background, Mode::Drive],
+        };
         let mut can = CAPABILITIES.to_vec();
         can.extend([
             "ax.at",
@@ -92,7 +107,7 @@ mod tests {
         let greeting = Plan::of(&settings).greeting();
         assert_eq!(
             (greeting.modes, greeting.mode),
-            (vec![Mode::DryRun, Mode::Drive], Mode::Drive)
+            (vec![Mode::DryRun, Mode::Background, Mode::Drive], Mode::Drive)
         );
         assert_eq!(
             (greeting.drive_consent, greeting.confirmations, greeting.ultra_fast),

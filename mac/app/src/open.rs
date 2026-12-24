@@ -82,6 +82,21 @@ impl Open {
         Ok(open)
     }
 
+    /// Goes on as the user wants it now, with all that is under way. Whether it can.
+    pub fn follow(&mut self, plan: &Plan) -> bool {
+        if *plan == self.plan {
+            return true;
+        }
+        // Else nobody would hear the user take over.
+        let is_heard = self.guard.is_some() || plan.mode != Mode::Drive;
+        let can = self.plan.can_become(plan) && is_heard;
+        if can {
+            self.session.change(plan);
+            self.plan = plan.clone();
+        }
+        can
+    }
+
     /// How much of touching the mouse stops the agent.
     pub fn tolerate(&self, tolerance: Tolerance) {
         if let Some(guard) = &self.guard {
@@ -219,6 +234,47 @@ mod tests {
         let drive = Open::new(plan(Mode::Drive), &brain, mac.clone(), Tolerance::default());
         assert!(drive.is_err());
         assert!(Open::new(plan(Mode::Background), &brain, mac, Tolerance::default()).is_ok());
+    }
+
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn it_goes_on_with_what_can_change_and_all_else_takes_another_session() {
+        let mac = Rc::new(FakeMac::with_two_displays());
+        let drive = plan(Mode::Drive);
+        let (mut open, brain) = open(drive.clone(), &mac);
+        let asks = Plan {
+            ask_first: true,
+            ..plan(Mode::Background)
+        };
+        for plan in [&asks, &asks, &drive] {
+            assert!(open.follow(plan) && open.plan == *plan);
+        }
+        let changes = brain.heard().into_iter().filter_map(|event| match event {
+            ClientEvent::SessionUpdate(changed) => Some((changed.mode, changed.confirmations)),
+            _ => None,
+        });
+        let expected = [
+            (None, Some(true)),
+            (Some(Mode::Background), None),
+            (None, Some(false)),
+            (Some(Mode::Drive), None),
+        ];
+        assert_eq!(changes.collect::<Vec<_>>(), expected);
+        let one_app = Plan {
+            only_app: Some("Notes".into()),
+            ..drive.clone()
+        };
+        for other in [one_app, drive.clone().rehearsed()] {
+            assert!(!open.follow(&other) && open.plan == drive, "{other:?}");
+        }
+    }
+
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn it_does_not_take_the_mouse_when_nobody_would_hear_the_user() {
+        let mac = Rc::new(FakeMac::with_two_displays());
+        mac.deaf.set(true);
+        let (mut open, _brain) = open(plan(Mode::Background), &mac);
+        assert!(!open.follow(&plan(Mode::Drive)));
+        assert_eq!(open.plan.mode, Mode::Background);
     }
 
     #[tokio::test(flavor = "local", start_paused = true)]

@@ -197,7 +197,7 @@ fn look(desk: &Arc<dyn Desk>, scope: Scope) -> Answer<Asked> {
 
 impl Session {
     pub(super) async fn follow_app_questions(&self) -> Infallible {
-        if self.worker.plan.mode.posts_nothing() {
+        if self.worker.mode.get().posts_nothing() {
             return pending().await;
         }
         let lines = async {

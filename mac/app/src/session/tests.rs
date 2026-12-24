@@ -131,6 +131,23 @@ impl World {
         .await
     }
 
+    /// The user does.
+    fn wants(&self, mode: Mode) {
+        self.session.change(&Plan {
+            mode,
+            ..Plan::of(&Settings::default())
+        });
+    }
+
+    /// The brain hears that it does from now on.
+    async fn works_in(&mut self, mode: Mode) {
+        self.until(|message| match event(message) {
+            Some(ClientEvent::SessionUpdate(changed)) => changed.mode.filter(|changed| *changed == mode),
+            _ => None,
+        })
+        .await;
+    }
+
     async fn result(&mut self) -> CommandResult {
         self.until(|message| match event(message) {
             Some(ClientEvent::CommandResults(mut results)) => results.results.pop(),
@@ -1080,6 +1097,52 @@ async fn the_lines_of_a_task_go_on_from_each_other_and_from_no_others() {
     assert_eq!(world.gets_keys().await, To::Process(EDITOR));
     world.task(4, "active");
     assert_eq!(world.gets_keys().await, To::Process(CHAT));
+}
+
+#[tokio::test(flavor = "local")]
+async fn they_get_their_mouse_back_while_it_works() {
+    let mut world = World::new(|_| {});
+    world.describe_editor();
+    world.seen().await;
+    world.reply("click 10 10").await;
+    world.knows(Label::Working).await;
+    assert!(world.busy.get());
+    world.wants(Mode::Background);
+    assert!(!world.busy.get(), "they can touch the mouse at once");
+    world.works_in(Mode::Background).await;
+    world.desk.bring_forward(CHAT);
+    assert_eq!(world.gets_keys().await, To::Process(EDITOR), "it goes on where it was");
+}
+
+#[tokio::test(flavor = "local")]
+async fn what_works_behind_their_windows_stays_there_until_it_is_through() {
+    let mut world = World::new(|settings| settings.mode = Mode::Background);
+    world.describe_editor();
+    world.seen().await;
+    world.desk.bring_forward(CHAT);
+    let through = json!({"who": "agent", "active": false});
+    for is_task in [false, true] {
+        if is_task {
+            world.task(1, "active");
+        }
+        world.reply("click 10 10").await;
+        world.wants(Mode::Drive);
+        assert_eq!(
+            world.gets_keys().await,
+            To::Process(EDITOR),
+            "not in what they have in front"
+        );
+        world.says(ev::LIVE_ACTIVITY, through.clone());
+        if is_task {
+            assert_eq!(world.gets_keys().await, To::Process(EDITOR), "it goes on beside Live");
+            world.task(1, "done");
+        }
+        world.works_in(Mode::Drive).await;
+        assert_eq!(world.gets_keys().await, To::System);
+        world.wants(Mode::Background);
+        world.works_in(Mode::Background).await;
+        world.says(ev::LIVE_ACTIVITY, through.clone());
+    }
 }
 
 #[tokio::test(flavor = "local")]

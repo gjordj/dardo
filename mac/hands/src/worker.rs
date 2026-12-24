@@ -78,9 +78,20 @@ impl Hands {
     /// The lines from now on do not go on from the ones until now: they are for
     /// the app in front, unless they say where. It stops nothing.
     pub fn forget(&self) {
+        self.next_keys(Runner::forget);
+    }
+
+    /// The lines from now on go on behind the user's windows in the app that is in
+    /// front now, unless they say where.
+    pub fn stay(&self) {
+        self.next_keys(Runner::stay);
+    }
+
+    /// Another app gets them.
+    fn next_keys(&self, go: fn(&mut Runner)) {
         let work = self.work.clone();
         self.give(move |runner| {
-            runner.forget();
+            go(runner);
             work.now(|now| now.app = runner.app());
         });
     }
@@ -319,6 +330,32 @@ mod tests {
             }
         };
         tokio::time::timeout(Duration::from_secs(5), forgets).await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn what_goes_on_behind_the_others_stays_in_the_app_that_was_in_front() {
+        let desk = Arc::new(FakeDesk::new());
+        let ours = std::process::id() as i32;
+        desk.open_app(500, "Notes", "org.example.notes");
+        desk.open_app(600, "Chat", "org.example.chat");
+        desk.open_app(ours, "Dardo", "org.example.dardo");
+        let its = desk.clone();
+        let make = move || {
+            Runner::new(
+                its,
+                OwnWindows::default(),
+                Box::new(FakePoster::default()),
+                Box::new(FakeWorkspace::default()),
+            )
+        };
+        let hands = Hands::start(make).unwrap();
+        for (front, stays_in) in [(500, Some(500)), (ours, None)] {
+            desk.bring_forward(front);
+            hands.stay();
+            hands.finds(String::new(), DRIVE).await;
+            desk.bring_forward(600);
+            assert_eq!(hands.work().app().map(|app| app.pid), stays_in);
+        }
     }
 
     #[tokio::test]
