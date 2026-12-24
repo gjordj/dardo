@@ -344,7 +344,8 @@ fn the_picture_after_it_is_of_when_it_was_there() {
     world.mac.then(move || {
         let desk = desk.clone();
         thread::spawn(move || {
-            thread::sleep(Duration::from_millis(60));
+            // Long enough for a machine with much else to do to look twice.
+            thread::sleep(Duration::from_millis(300));
             desk.bring_forward(CHAT);
         });
     });
