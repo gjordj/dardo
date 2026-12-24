@@ -199,7 +199,13 @@ mod main_thread {
             );
         });
         asked.join().unwrap();
-        beside(|| ());
+        let field = all.field.clone();
+        beside(move || {
+            let end = Instant::now() + LONG;
+            while field.done().is_empty() && Instant::now() < end {
+                thread::sleep(SHORT);
+            }
+        });
         assert_eq!(all.field.done(), ["AXValue = \"late\""]);
 
         // The desk of this Mac knows which app it is itself.
