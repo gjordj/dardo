@@ -1,17 +1,21 @@
 //! A newer version takes the place of this one when nobody would notice.
 
+use std::path::Path;
 use std::process;
 use std::time::Duration;
 
 use dardo_protocol::brain::Speaker;
 use dardo_stage::{COMPANION, LIST};
 use dardo_system::Window;
-use dardo_update::Update;
+use dardo_text::tongue::Tongue;
+use dardo_update::{Update, Version};
 use futures_util::stream::once;
 use futures_util::{FutureExt, StreamExt};
 use tokio::time::sleep;
 
+use super::pause::THERE;
 use super::{App, Errand, Event, then};
+use crate::notice::Notice;
 use crate::open;
 use crate::session::Told;
 use crate::show::{self, now};
@@ -25,6 +29,27 @@ const LOOKS: Duration = Duration::from_secs(1);
 /// By then it has seen the screen and heard the user. A version that ends before
 /// that by itself is taken back.
 const GOES_WELL_AFTER: Duration = Duration::from_secs(60);
+
+/// Where they have to take it. An app that was left among the downloads runs
+/// where nobody may write, and a company may keep /Applications closed.
+pub(super) fn elsewhere(newer: Version, app: &Path, tongue: Tongue) -> Notice {
+    let short = tongue.pick(["Dardo cannot update itself here", "Dardo no puede actualizarse aquí"]);
+    let why = tongue.pick([
+        format!("Version {newer} is out, and Dardo cannot update itself where it is."),
+        format!("Ha salido la versión {newer}, y Dardo no puede actualizarse donde está."),
+    ]);
+    let way = tongue.pick(match app.starts_with("/Applications") {
+        true => [
+            "Quit it, copy it to a folder “Applications” in your home folder and open it there.",
+            "Ciérralo, cópialo a una carpeta «Applications» en tu carpeta de inicio y ábrelo ahí.",
+        ],
+        false => [
+            "Quit it, move it to Applications and open it there.",
+            "Ciérralo, llévalo a Aplicaciones y ábrelo ahí.",
+        ],
+    });
+    Notice::new(short, format!("{why} {way}"))
+}
 
 impl Event {
     /// Somebody did something, or it did something for them. That there is talk
@@ -88,7 +113,20 @@ impl App {
     /// It is told every few seconds, and what fails is tried once each time.
     fn follow_update(&mut self, update: Update) {
         self.is_due = matches!(update, Update::Coming(_));
+        if let Update::Out(release) = &update {
+            self.say_that_it_stays(release.version);
+        }
         self.view.update = Some(update);
+    }
+
+    /// Once, and while they are there: it never comes by itself, and only they
+    /// can do something about it.
+    fn say_that_it_stays(&mut self, newer: Version) {
+        let is_there = self.stirred.elapsed() < THERE && !self.is_busy();
+        if is_there && !self.view.settings.told_to_move {
+            self.mention(&elsewhere(newer, &self.ports.places.app, self.tongue));
+            self.change(|settings| settings.told_to_move = true);
+        }
     }
 
     pub(super) fn look_for_a_gap(&mut self) {

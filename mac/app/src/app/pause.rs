@@ -9,7 +9,7 @@ use tokio::time::Instant;
 /// Who has pressed nothing for so long is not in the middle of a word.
 const LASTS: Duration = Duration::from_secs(3);
 /// Who has touched nothing for so long may have gone.
-const THERE: Duration = Duration::from_secs(60);
+pub(super) const THERE: Duration = Duration::from_secs(60);
 
 /// It knows only what it has seen. So somebody has to look all the time.
 #[derive(Default)]

@@ -28,6 +28,8 @@ pub struct Settings {
     pub known_news: usize,
     /// They were told what these mean.
     pub known_lights: BTreeSet<Light>,
+    /// They were told that no newer version can come to where it is.
+    pub told_to_move: bool,
 
     // What it may do.
     /// With their mouse and keyboard, or behind their windows.
@@ -117,6 +119,7 @@ impl Default for Settings {
             welcomed: false,
             known_news: 0,
             known_lights: BTreeSet::new(),
+            told_to_move: false,
             mode: Mode::Drive,
             drive: true,
             ask_first: false,

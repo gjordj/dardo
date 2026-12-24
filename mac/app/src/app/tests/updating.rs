@@ -1,5 +1,6 @@
 //! It keeps itself up to date.
 
+use std::path::Path;
 use std::process;
 
 use dardo_system::Window;
@@ -8,6 +9,7 @@ use dardo_update::{Update, Version};
 
 use super::orders::over;
 use super::*;
+use crate::app::updating::elsewhere;
 use crate::claude::Missing;
 
 const SCREEN: Rect = Rect::new(0.0, 0.0, 400.0, 200.0);
@@ -146,6 +148,55 @@ async fn the_view_has_what_is_known() {
         assert_eq!(world.view().update, Some(update));
     }
     assert_eq!(world.view().problem, None);
+}
+
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn it_says_once_that_no_newer_version_can_come_to_where_it_is() {
+    let world = World::ready().await;
+    let tells = async |version| {
+        world.updates.tell(Update::Out(release(version)));
+        settle().await;
+        world.scene().bubble
+    };
+    pass(&world, 120).await;
+    assert_eq!(tells("1.2.3").await, None, "nobody may be there");
+    world.task(1, "active", "Open Notes").await;
+    assert_eq!(tells("1.2.3").await, None, "they look at something else");
+    world.task(1, "done", "Open Notes").await;
+    pass(&world, 30).await;
+    let says = "Version 1.2.3 is out, and Dardo cannot update itself where it is. Quit it, copy it to a folder \
+                “Applications” in your home folder and open it there.";
+    assert_eq!(tells("1.2.3").await.as_deref(), Some(says));
+    assert_eq!(world.scene().pill, "Dardo cannot update itself here");
+
+    pass(&world, 30).await;
+    world.wish(Wish::SeeVersion).await;
+    assert_eq!(tells("1.2.4").await, None);
+    let settings = Settings::load(&settings_file(&world.places()));
+    assert!(settings.told_to_move, "nor after the next start");
+}
+
+#[test]
+fn who_left_it_among_the_downloads_moves_it() {
+    let app = "/private/var/folders/x/T/AppTranslocation/1-2-3/d/Dardo.app";
+    let newer = Version::read("1.2.3").unwrap();
+    for (tongue, short, full) in [
+        (
+            Tongue::English,
+            "Dardo cannot update itself here",
+            "Version 1.2.3 is out, and Dardo cannot update itself where it is. Quit it, move it to Applications and \
+             open it there.",
+        ),
+        (
+            Tongue::Spanish,
+            "Dardo no puede actualizarse aquí",
+            "Ha salido la versión 1.2.3, y Dardo no puede actualizarse donde está. Ciérralo, llévalo a Aplicaciones y \
+             ábrelo ahí.",
+        ),
+    ] {
+        let notice = elsewhere(newer, Path::new(app), tongue);
+        assert_eq!((&*notice.short, &*notice.full), (short, full));
+    }
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]
