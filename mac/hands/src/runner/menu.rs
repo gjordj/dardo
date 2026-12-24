@@ -15,7 +15,7 @@ use crate::brake::Ticket;
 use crate::order::{Action, Order, Scope};
 
 /// Where the Mac puts menus, over all other windows.
-const LAYER: i64 = 101;
+pub(super) const LAYER: i64 = 101;
 
 /// For a menu that does not close: what was picked is dim, or only a title.
 const PATIENCE: Duration = Duration::from_secs(1);
