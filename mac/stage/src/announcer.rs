@@ -251,9 +251,10 @@ pub(crate) fn buttons(scene: &Scene, now: Instant) -> String {
     }
 }
 
-/// "Press Send" is what it would do, and "Change it?" a question already.
+/// "Press Send" is what it would do, and "Change it?" a question already, also when what
+/// to say stands behind it.
 fn about(question: &Question) -> String {
-    match question.about.ends_with('?') {
+    match question.about.ends_with('?') || question.about.contains("? ") {
         true => format!("{NAME}: {}", question.about),
         false => format!("{NAME} wants to {}", inside(&question.about)),
     }
@@ -610,10 +611,11 @@ mod tests {
 
     #[test]
     fn what_is_a_question_already_is_said_as_it_is() {
-        let mut world = World::new();
-        let asks = "“Agenda” means “abre Calendar”. Change it?";
-        world.stage.ask(asks, Duration::from_secs(60), world.at(0));
-        assert_eq!(world.said(0), at_once(&format!("Dardo: {asks}")));
+        for asks in ["“Agenda” means “abre Calendar”. Change it?", "Pay $5? Say “yes, pay”"] {
+            let mut world = World::new();
+            world.stage.ask(asks, Duration::from_secs(60), world.at(0));
+            assert_eq!(world.said(0), at_once(&format!("Dardo: {asks}")));
+        }
     }
 
     #[test]
