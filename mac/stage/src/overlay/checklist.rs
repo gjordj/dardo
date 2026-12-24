@@ -225,7 +225,7 @@ impl Checklist {
     pub fn show(&mut self, list: &List, now: Instant) -> Option<Instant> {
         let mut turns = false;
         for ((entry, line), step) in self.entries.iter_mut().zip(&list.steps) {
-            let Step { says, part, was } = *step;
+            let Step { says, part, was, .. } = *step;
             if entry.part() != Some(part) {
                 line.setAccessibilityLabel(Some(&NSString::from_str(&said(part, says))));
             }
