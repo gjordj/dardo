@@ -205,9 +205,7 @@ fn parts(words: &str) -> Vec<(&str, bool)> {
 
 #[cfg(test)]
 mod tests {
-    use objc2_core_graphics::{CGBitmapContextGetBytesPerRow, CGBitmapContextGetData};
-
-    use super::super::bitmap::bitmap;
+    use super::super::picture;
     use super::*;
     use crate::geometry::Size;
     use crate::lettering::{BODY, SMALL, TITLE, Weight, font};
@@ -240,25 +238,7 @@ mod tests {
     /// How strong the ink of each pixel is, row by row, when it is painted in
     /// the middle of that room.
     fn painted(text: &Text, room: NSRect, scale: f64) -> Vec<Vec<u8>> {
-        let size = Size::new(400.0, 100.0);
-        let context = bitmap(size, scale);
-        NSGraphicsContext::saveGraphicsState_class();
-        CGContext::translate_ctm(Some(&context), 0.0, size.h);
-        CGContext::scale_ctm(Some(&context), 1.0, -1.0);
-        let here = NSGraphicsContext::graphicsContextWithCGContext_flipped(&context, true);
-        NSGraphicsContext::setCurrentContext(Some(&here));
-        text.paint_in(room);
-        NSGraphicsContext::restoreGraphicsState_class();
-        let row = CGBitmapContextGetBytesPerRow(Some(&context));
-        let high = (size.h * scale) as usize;
-        // SAFETY: the bitmap is as large as it says, and there for as long as
-        // its context.
-        let all = unsafe {
-            let data = CGBitmapContextGetData(Some(&context)).cast::<u8>();
-            std::slice::from_raw_parts(data, row * high)
-        };
-        let ink = |row: &[u8]| row.chunks(4).map(|pixel| pixel[3]).collect();
-        all.chunks(row).map(ink).collect()
+        picture::painted(Size::new(400.0, 100.0), scale, || text.paint_in(room))
     }
 
     /// From the first of them with ink to the last one, in points.

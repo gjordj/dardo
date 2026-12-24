@@ -88,6 +88,32 @@ pub(crate) fn coloured(layer: &CALayer, size: Size, scale: f64) -> (Vec<[u8; 4]>
     (pixels.copied().collect(), wide)
 }
 
+/// How strong the ink of each pixel is, row by row, of what is painted with
+/// AppKit on a sheet of that size, as in a view that counts from its top.
+#[cfg(test)]
+pub(crate) fn painted(size: Size, scale: f64, paint: impl FnOnce()) -> Vec<Vec<u8>> {
+    use objc2_app_kit::NSGraphicsContext;
+    use objc2_core_graphics::{CGBitmapContextGetBytesPerRow, CGBitmapContextGetData, CGContext};
+    let context = bitmap(size, scale);
+    NSGraphicsContext::saveGraphicsState_class();
+    CGContext::translate_ctm(Some(&context), 0.0, size.h);
+    CGContext::scale_ctm(Some(&context), 1.0, -1.0);
+    let here = NSGraphicsContext::graphicsContextWithCGContext_flipped(&context, true);
+    NSGraphicsContext::setCurrentContext(Some(&here));
+    paint();
+    NSGraphicsContext::restoreGraphicsState_class();
+    let row = CGBitmapContextGetBytesPerRow(Some(&context));
+    let high = (size.h * scale) as usize;
+    // SAFETY: the bitmap is as large as it says, and there for as long as its
+    // context.
+    let all = unsafe {
+        let data = CGBitmapContextGetData(Some(&context)).cast::<u8>();
+        std::slice::from_raw_parts(data, row * high)
+    };
+    let ink = |row: &[u8]| row.chunks(4).map(|pixel| pixel[3]).collect();
+    all.chunks(row).map(ink).collect()
+}
+
 /// Core Graphics scales all but the shadows. The screen scales them too.
 fn scale_shadows(layer: &CALayer, scale: f64) {
     let CGSize { width, height } = layer.shadowOffset();

@@ -36,9 +36,13 @@ mod pictures {
     }
 
     fn control() -> Cap {
+        cap(Some('⌃'), "control")
+    }
+
+    fn cap(sign: Option<char>, name: &str) -> Cap {
         Cap {
-            sign: Some('⌃'),
-            name: "control".into(),
+            sign,
+            name: name.into(),
         }
     }
 
@@ -262,11 +266,9 @@ mod pictures {
             world.muted("Control twice", Keys::Twice(control()));
         }),
         ("muted-by-keys", 1000, &|world| {
-            let space = Cap {
-                sign: None,
-                name: "space".into(),
-            };
-            world.muted("⌃Space", Keys::Together(vec![control(), space]));
+            let [option, command] = [cap(Some('⌥'), "option"), cap(Some('⌘'), "command")];
+            let keys = vec![option, command, cap(None, "space")];
+            world.muted("⌥⌘Space", Keys::Together(keys));
         }),
         ("muted-still", 1000, &|world| {
             world.stage.mute(true);
