@@ -1,5 +1,6 @@
 //! Brains inside this program, and what they can think with.
 
+use std::env::current_exe;
 use std::rc::Rc;
 
 use freefall::Outside;
@@ -82,6 +83,15 @@ impl freefall_app::Brains for Brains {
         let claude = ClaudeCode::new(&self.env);
         async move { claude.sign_in().await }.boxed_local()
     }
+
+    fn add_to_claude(&self) -> LocalBoxFuture<'static, Result<(), String>> {
+        let claude = ClaudeCode::new(&self.env);
+        let add = async move {
+            let program = current_exe().map_err(|why| why.to_string())?;
+            claude.add(&program).await
+        };
+        add.boxed_local()
+    }
 }
 
 async fn ollama(config: &Config, http: &Http) -> Found {
@@ -99,6 +109,10 @@ impl freefall_app::Brain for Brain {
         let brain = self.brain.clone();
         let attend = async move { brain.attend(app).await.map_err(str::to_owned) };
         attend.boxed_local()
+    }
+
+    fn let_programs_ask(&self, on: bool) {
+        self.brain.let_programs_ask(on);
     }
 }
 
@@ -122,7 +136,8 @@ mod tests {
     use freefall_app::{Brains as _, Missing};
     use freefall_http::testing::StubServer;
     use freefall_kernel::config::Sources;
-    use freefall_server::answering;
+    use freefall_server::{answering, ask};
+    use serde_json::json;
     use tempfile::TempDir;
     use tokio::task::yield_now;
     use tokio::time::sleep;
@@ -133,6 +148,14 @@ mod tests {
     fn brains(vars: &[(&str, &str)]) -> (TempDir, Brains) {
         let (home, env) = home(vars);
         (home, Brains::new(env, Rc::new(Installed)))
+    }
+
+    fn no_model(brains: &Brains) -> Rc<Config> {
+        Rc::new(Config {
+            provider: "fake:demo".into(),
+            env: brains.env.clone(),
+            ..Config::default()
+        })
     }
 
     /// However long that takes on a busy Mac. Cargo names a test that waits for
@@ -146,11 +169,7 @@ mod tests {
     #[tokio::test(flavor = "local")]
     async fn other_programs_find_the_one_that_thinks_now() {
         let (home, brains) = brains(&[]);
-        let config = Rc::new(Config {
-            provider: "fake:demo".into(),
-            env: brains.env.clone(),
-            ..Config::default()
-        });
+        let config = no_model(&brains);
         let first = brains.start(config.clone()).unwrap();
         until(async || answering(home.path()).await == [NO_PORT]).await;
         let door = || fs::metadata(home.path().join(".freefall/control-0.sock")).map(|it| it.ino());
@@ -163,6 +182,18 @@ mod tests {
         assert_eq!(answering(home.path()).await, [NO_PORT]);
         drop(second);
         until(async || answering(home.path()).await.is_empty()).await;
+    }
+
+    #[tokio::test(flavor = "local")]
+    async fn other_programs_may_ask_the_app_once_the_user_lets_them() {
+        let (home, brains) = brains(&[]);
+        let brain = brains.start(no_model(&brains)).unwrap();
+        until(async || answering(home.path()).await == [NO_PORT]).await;
+        let looks = async || ask(home.path(), NO_PORT, json!({"op": "see"}), &|_| {}).await;
+        let refusal = looks().await.unwrap_err();
+        assert!(refusal.contains("“Let other programs ask”"), "{refusal}");
+        brain.let_programs_ask(true);
+        assert_eq!(looks().await, Ok(None), "no app is connected");
     }
 
     #[test]
@@ -186,5 +217,6 @@ mod tests {
         assert!(providers.iter().all(|one| one.problem.is_some()), "{providers:?}");
         assert_eq!(providers[0].missing, Some(Missing::Program));
         assert!(brains.sign_in_to_claude().await.is_err());
+        assert!(brains.add_to_claude().await.is_err());
     }
 }

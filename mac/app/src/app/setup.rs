@@ -41,6 +41,9 @@ impl App {
             }
             self.tell_record();
         }
+        if settings.programs_ask != before.programs_ask {
+            self.let_programs_ask();
+        }
         if settings.speaks != before.speaks {
             self.end_live();
         }

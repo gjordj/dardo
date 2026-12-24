@@ -32,6 +32,7 @@ struct Served {
     port: u16,
     home: TempDir,
     model: Rc<ScriptedModel>,
+    brain: Rc<Brain>,
     _serving: Job<io::Result<Infallible>>,
 }
 
@@ -59,12 +60,14 @@ impl Served {
         let door = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let port = door.local_addr().unwrap().port();
         let home = tempfile::tempdir().unwrap();
-        let brain = brain(&home, model.clone());
+        let brain = Rc::new(brain(&home, model.clone()));
+        let serves = brain.clone();
         Served {
             port,
             home,
             model,
-            _serving: Job::spawn(async move { brain.serve(door).await }),
+            brain,
+            _serving: Job::spawn(async move { serves.serve(door).await }),
         }
     }
 
@@ -342,6 +345,28 @@ async fn a_program_hears_how_it_goes_and_what_it_asked_for_stops_when_it_leaves(
 }
 
 #[tokio::test(flavor = "local")]
+async fn what_a_program_asked_for_stops_when_the_user_does_not_let_them_any_more() {
+    let brain = Served::with(ScriptedModel::new([endless()])).await;
+    let mut app = brain.app().await;
+    app.show_screen().await;
+    let forbids = async {
+        while app.wait("task.updated").await["state"] != "active" {}
+        brain.brain.let_programs_ask(false);
+        while app.wait("task.updated").await["state"] != "stopped" {}
+    };
+    let wanted = json!({"op": "do", "request": "tidy up"});
+    let (answer, ()) = join(brain.ask(wanted.clone()), forbids).await;
+    let refusal = "The user does not let other programs ask Freefall for anything: they can turn on “Let other \
+                   programs ask” in its Settings.";
+    assert_eq!(answer, Err(refusal.into()));
+    for request in [wanted, json!({"op": "see"})] {
+        assert_eq!(brain.ask(request).await, Err(refusal.into()));
+    }
+    brain.brain.let_programs_ask(true);
+    assert!(brain.ask(json!({"op": "see"})).await.is_ok());
+}
+
+#[tokio::test(flavor = "local")]
 async fn a_request_needs_the_token_where_anybody_can_connect() {
     let shared = Shared {
         version: "1.2.3",
@@ -350,6 +375,8 @@ async fn a_request_needs_the_token_where_anybody_can_connect() {
         ids: Rc::default(),
     };
     let apps = Apps::new(shared);
+    assert!(!*apps.lets_programs_ask.borrow(), "until somebody says so");
+    apps.lets_programs_ask.send_replace(true);
     for (request, answer) in [
         (json!({"op": "see"}), json!({"error": "unauthorized"})),
         (json!({"op": "see", "token": "guess"}), json!({"error": "unauthorized"})),

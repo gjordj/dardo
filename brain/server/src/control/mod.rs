@@ -36,6 +36,8 @@ const REQUEST_WITHIN: Duration = Duration::from_secs(5);
 /// Of a request, in bytes.
 const MAX_REQUEST: u64 = 256 << 10;
 const UNAUTHORIZED: &str = "unauthorized";
+const NOT_LET: &str = "The user does not let other programs ask Freefall for anything: they can turn on “Let other \
+                       programs ask” in its Settings.";
 
 pub use self::system::Door;
 
@@ -148,12 +150,18 @@ async fn answer(apps: &Apps, line: &str, token: Option<&str>, news: &dyn Fn(&str
             return Err(UNAUTHORIZED.into());
         }
     }
-    match &apps.sessions()[..] {
-        [] => Ok(None),
-        [session] => {
-            let request = serde_json::from_value(request).map_err(|e| e.to_string())?;
-            session.call(request, news).await.map(Some)
+    let call = async {
+        match &apps.sessions()[..] {
+            [] => Ok(None),
+            [session] => {
+                let request = serde_json::from_value(request).map_err(|e| e.to_string())?;
+                session.call(request, news).await.map(Some)
+            }
+            _ => Err("connect only one app for MCP control".into()),
         }
-        _ => Err("connect only one app for MCP control".into()),
-    }
+    };
+    // The user can change their mind while it goes on.
+    let mut lets = apps.lets_programs_ask.subscribe();
+    let answer = unless(lets.wait_for(|on| !on), call).await;
+    answer.unwrap_or_else(|_| Err(NOT_LET.into()))
 }

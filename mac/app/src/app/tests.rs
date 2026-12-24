@@ -7,6 +7,7 @@ mod internet;
 mod lights;
 mod muting;
 mod orders;
+mod programs;
 mod record;
 mod recording;
 mod reporting;

@@ -54,6 +54,7 @@ impl Brain {
     /// Serve the apps that connect to `door`, which can make the user's
     /// settings only stricter, and the user's other programs.
     pub async fn serve(&self, door: TcpListener) -> io::Result<Infallible> {
+        self.let_programs_ask(true);
         let others = self.open_control(door.local_addr()?.port()).await?;
         match unless(others, self.apps.clone().welcome(door)).await {
             Ok(never) | Err(never) => match never {},
@@ -70,8 +71,14 @@ impl Brain {
         self.apps.attend(async || app.heard.recv().await, tell, true).await
     }
 
-    /// Let the user's other programs ask the session of the app, by the name
-    /// `port`, while what this gives is awaited.
+    /// Whether the user's other programs may ask the session of the app for
+    /// something. What one asked for stops when they may not any more.
+    pub fn let_programs_ask(&self, on: bool) {
+        self.apps.lets_programs_ask.send_replace(on);
+    }
+
+    /// Answer the user's other programs, by the name `port`, while what this gives
+    /// is awaited.
     pub async fn open_control(&self, port: u16) -> io::Result<impl Future<Output = Infallible> + use<>> {
         let door = Door::open(&self.apps.home(), port).await?;
         Ok(control::serve(self.apps.clone(), door))

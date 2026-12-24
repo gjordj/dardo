@@ -22,8 +22,9 @@ What counts, above all:
   `freefall mcp` comes in through a socket that only you can open. `freefall
   serve` takes whoever connects from this computer, and no page of a browser:
   start it only while you use it.
-- **What asks for something.** Another program says itself what it is called, and
-  that is what you read. What it wants to send, pay, delete or close waits for your
+- **Who asks.** Another program can ask for nothing until you turn on "Let other
+  programs ask" in the settings. Then you read who wants what, by the name that the
+  program gives itself. What it wants to send, pay, delete or close waits for your
   yes, and no setting turns that off. It hears what Freefall did and told you, and
   gets a picture of the screen after that, or when it asks for one. Claude Code sends
   that to Claude like all it works with, and keeps it with its conversations.

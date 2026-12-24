@@ -103,6 +103,7 @@ impl App {
         match news {
             Ok(thinker) => {
                 self.thinker = Some(thinker);
+                self.let_programs_ask();
                 self.look_at_models();
                 self.read_notes();
                 self.read_orders();

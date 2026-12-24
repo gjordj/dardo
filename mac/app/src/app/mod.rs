@@ -12,6 +12,7 @@ mod lights;
 mod live;
 mod patience;
 mod pause;
+mod programs;
 mod recording;
 mod reporting;
 mod seen;
@@ -174,6 +175,7 @@ enum Errand {
     /// What the record has of the days before.
     Orders,
     Claude,
+    AddsToClaude,
     Internet,
     /// Until it is sure that there is none.
     Offline,
@@ -366,6 +368,7 @@ impl App {
             Wish::Agree(yes) => self.agree(yes),
             Wish::Change(change) => self.change(change),
             Wish::Claude => self.bring_claude(),
+            Wish::AddToClaude => self.add_to_claude(),
             Wish::Allow => self.allow(),
             Wish::OpenSystemSettings => self.open_system_settings(),
             Wish::SeePermissions => self.look_at_permissions(),

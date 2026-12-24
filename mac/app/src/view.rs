@@ -28,6 +28,8 @@ pub struct View {
     pub asks: bool,
     /// `None`: it was ready from the start, or somebody else thinks.
     pub claude: Option<Claude>,
+    /// It is among the tools of Claude Code, since they wanted that just now.
+    pub added_to_claude: bool,
     /// What the agent is doing. `None`: nobody is there yet.
     pub doing: Option<Label>,
     pub talk: Talk,

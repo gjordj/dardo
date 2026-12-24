@@ -284,6 +284,8 @@ impl Mac for FakeMac {
 /// It says only what the test has it say.
 #[derive(Default)]
 pub struct FakeBrain {
+    /// Other programs may ask it.
+    pub lets_programs_ask: Cell<bool>,
     sessions: Cell<usize>,
     now: RefCell<Option<Attended>>,
 }
@@ -306,6 +308,10 @@ impl Brain for FakeBrain {
             voice: vec![],
         }));
         Box::pin(async move { refused.await.map_or(Ok(()), Err) })
+    }
+
+    fn let_programs_ask(&self, on: bool) {
+        self.lets_programs_ask.set(on);
     }
 }
 
@@ -375,17 +381,24 @@ pub struct FakeBrains {
     pub claude: FakeClaude,
 }
 
-/// Claude Code comes, and they sign in to it, when the test says so.
+/// Claude Code comes, they sign in to it, and it takes the app among its tools,
+/// when the test says so.
 #[derive(Default)]
 pub struct FakeClaude {
     pub wanted: RefCell<Vec<Missing>>,
+    /// How many times it was to take the app.
+    pub added: Cell<usize>,
     end: RefCell<Option<oneshot::Sender<Result<(), String>>>>,
 }
 
 impl FakeClaude {
     fn want(&self, missing: Missing) -> LocalBoxFuture<'static, Result<(), String>> {
-        let (end, ended) = oneshot::channel();
         self.wanted.borrow_mut().push(missing);
+        self.work()
+    }
+
+    fn work(&self) -> LocalBoxFuture<'static, Result<(), String>> {
+        let (end, ended) = oneshot::channel();
         self.end.replace(Some(end));
         Box::pin(async move { ended.await.unwrap() })
     }
@@ -430,6 +443,7 @@ impl FakeBrains {
 impl Brains for FakeBrains {
     fn start(&self, config: Rc<Config>) -> Result<Rc<dyn Brain>, String> {
         self.started.borrow_mut().push(config);
+        self.brain.lets_programs_ask.set(false);
         match &*self.broken.borrow() {
             Some(why) => Err(why.clone()),
             None => Ok(self.brain.clone()),
@@ -456,6 +470,11 @@ impl Brains for FakeBrains {
 
     fn sign_in_to_claude(&self) -> LocalBoxFuture<'static, Result<(), String>> {
         self.claude.want(Missing::SignIn)
+    }
+
+    fn add_to_claude(&self) -> LocalBoxFuture<'static, Result<(), String>> {
+        self.claude.added.update(|added| added + 1);
+        self.claude.work()
     }
 }
 

@@ -262,6 +262,10 @@ impl freefall_app::Brains for Equipped {
     fn sign_in_to_claude(&self) -> LocalBoxFuture<'static, Result<(), String>> {
         unreachable!("they are")
     }
+
+    fn add_to_claude(&self) -> LocalBoxFuture<'static, Result<(), String>> {
+        unreachable!("no other program asks for anything")
+    }
 }
 
 struct Connected(Rc<dyn Brain>, Rc<Notify>);
@@ -270,6 +274,10 @@ impl Brain for Connected {
     fn attend(&self, app: Connection) -> LocalBoxFuture<'static, Result<(), String>> {
         let (attends, breaks) = (self.0.attend(app), self.1.clone());
         Box::pin(async move { unless(breaks.notified(), attends).await.unwrap_or(Ok(())) })
+    }
+
+    fn let_programs_ask(&self, on: bool) {
+        self.0.let_programs_ask(on);
     }
 }
 
