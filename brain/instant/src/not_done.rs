@@ -100,8 +100,8 @@ fn said(code: NotDone) -> [&'static str; 2] {
             "revisa el enlace o la dirección de correo",
         ],
         NotDone::OpenNotFound => [
-            "no app or folder by that name",
-            "no hay ninguna app ni carpeta con ese nombre",
+            "no app, folder or file by that name",
+            "no hay ninguna app, carpeta ni archivo con ese nombre",
         ],
         NotDone::OpenSchemeRefused => [
             "only HTTP, HTTPS and mailto drafts are supported",

@@ -11,7 +11,7 @@ use futures_util::FutureExt;
 use tokio::sync::mpsc::UnboundedSender;
 use tokio::time::Instant;
 
-use crate::desk::{ActingTurn, Delegated, Desk, News, Note};
+use crate::desk::{ActingTurn, Adds, Delegated, Desk, News, Note, Order};
 use crate::failure::Failure;
 use crate::plan::Plan;
 use crate::targets::{Targets, has_to_look};
@@ -28,13 +28,21 @@ pub const AFTER_A_FAILURE: &str = "not run: the one before it did not finish";
 /// No order to stop it: a model would, and the other action may be what the
 /// user waits for.
 pub const BUSY: &str = "busy: another action is running, and stop ends it";
+/// What the model is told of a job that it handed over.
+pub const UNDER_WAY: &str = "it is under way, and you get a note when it ends";
+/// The same, of one that can be told of more.
+pub const TAKES_MORE: &str = "it is under way, and you get a note when it ends. What they add to it or change about \
+                              it meanwhile, delegate that alone: it goes to the same task";
+/// And of what they added to it.
+pub const GOES_ALONG: &str = "it is at work and has that now, too. You get one note, when all of it has ended";
 
 pub struct Tools {
     desk: Rc<dyn Desk>,
     targets: Targets,
     /// Where the news of a delegated task goes.
     notes: UnboundedSender<String>,
-    delegated: RefCell<Vec<Job<()>>>,
+    /// The last one is the one at work, if there is one.
+    delegated: RefCell<Vec<HandedOver>>,
     /// The user has just asked for what the model does now, and it handed over
     /// no job for that.
     is_urgent: Cell<bool>,
@@ -70,6 +78,11 @@ impl Tools {
     /// goes on by itself.
     pub fn serves_the_user(&self, yes: bool) {
         self.is_urgent.set(yes);
+    }
+
+    /// The control that a request names, when that is all of it.
+    pub async fn named(&self, request: &str) -> Option<Order> {
+        self.desk.named(request).await
     }
 
     /// What a request begins with, when that needs no model.
@@ -125,6 +138,11 @@ impl Tools {
     /// What the model has to know before it says that something was sent.
     pub async fn unread(&self) -> Option<&'static str> {
         self.desk.unread().await.map(why_unread)
+    }
+
+    /// See [`Desk::is_in_a_terminal`].
+    pub fn is_in_a_terminal(&self) -> bool {
+        self.desk.is_in_a_terminal()
     }
 
     /// What an app asks by now that the model has not seen. Nobody waits for it.
@@ -221,30 +239,47 @@ impl Tools {
         self.desk.tell(News::Plan(self.plan.borrow().clone()));
     }
 
-    /// Hand a job over. The answer is the number of its task; how it
-    /// ends comes as a note.
-    pub fn delegate(&self, job: &str) -> Result<u64, String> {
-        let job = self.desk.delegate(job)?;
-        let task = job.task;
-        self.watch(job);
+    /// Hand a job over. When one is at work already, that is something more for
+    /// it. The answer is the number of the task, and what the model is told of
+    /// it; how it ends comes as a note.
+    pub fn delegate(&self, job: &str) -> Result<(u64, &'static str), String> {
+        let handed = match self.adds(job) {
+            Some(task) => (task, GOES_ALONG),
+            None => {
+                let job = self.desk.delegate(job)?;
+                let told = job.adds.as_ref().map_or(UNDER_WAY, |_| TAKES_MORE);
+                let task = job.task;
+                self.watch(job);
+                (task, told)
+            }
+        };
         self.is_urgent.set(false);
-        Ok(task)
+        Ok(handed)
+    }
+
+    /// `None`: none is at work that can be told of more.
+    fn adds(&self, more: &str) -> Option<u64> {
+        let delegated = self.delegated.borrow();
+        let job = delegated.last()?;
+        job.adds.as_ref()?(more).then_some(job.task)
     }
 
     fn watch(&self, job: Delegated) {
+        let Delegated { task, adds, ended } = job;
         let notes = self.notes.clone();
         let mut delegated = self.delegated.borrow_mut();
-        delegated.retain(|job| !job.is_finished());
-        delegated.push(Job::spawn(async move {
-            let note = format!("Delegated task #{} ended: {}", job.task, job.ended.await);
+        delegated.retain(|job| !job.watch.is_finished());
+        let watch = Job::spawn(async move {
+            let note = format!("Delegated task #{task} ended: {}", ended.await);
             // Nobody listens once the conversation is over.
             let _ = notes.send(note.chars().take(MAX_NOTE).collect());
-        }));
+        });
+        delegated.push(HandedOver { task, adds, watch });
     }
 
     /// A delegated task is at work.
     pub fn has_a_job(&self) -> bool {
-        self.delegated.borrow().iter().any(|job| !job.is_finished())
+        self.delegated.borrow().iter().any(|job| !job.watch.is_finished())
     }
 
     /// Everything was stopped: how the delegated tasks end is no news.
@@ -278,6 +313,13 @@ impl Tools {
         self.let_go();
         self.desk.stop().await;
     }
+}
+
+struct HandedOver {
+    task: u64,
+    adds: Option<Adds>,
+    /// Waits for its end, and tells of it.
+    watch: Job<()>,
 }
 
 /// The one turn to act.
@@ -453,7 +495,7 @@ mod tests {
                 let (notes, mut told) = unbounded_channel();
                 let tools = world.tools(notes);
                 assert!(!tools.has_a_job());
-                assert_eq!(tools.delegate("tidy the desktop"), Ok(1));
+                assert_eq!(tools.delegate("tidy the desktop"), Ok((1, UNDER_WAY)));
                 assert!(tools.has_a_job());
                 assert_eq!(
                     told.recv().await.unwrap(),
@@ -474,6 +516,35 @@ mod tests {
                 tools.stop().await;
                 sleep(Duration::from_secs(1)).await;
                 assert!(told.is_empty());
+            })
+            .await;
+    }
+
+    /// It would begin again from nothing if it had to stop for that.
+    #[tokio::test(start_paused = true)]
+    async fn what_they_add_goes_to_the_job_that_is_at_work() {
+        let world = World::new();
+        LocalSet::new()
+            .run_until(async {
+                let (notes, mut told) = unbounded_channel();
+                let tools = world.tools(notes);
+                world.desk.jobs_take.set(Duration::from_secs(60));
+                world.desk.jobs_take_more.set(true);
+                assert_eq!(tools.delegate("look in the mail"), Ok((1, TAKES_MORE)));
+                assert_eq!(tools.delegate("and in the calendar"), Ok((1, GOES_ALONG)));
+                assert_eq!(*world.desk.added.borrow(), ["and in the calendar"]);
+                sleep(Duration::from_secs(61)).await;
+                assert_eq!(
+                    told.recv().await.unwrap(),
+                    "Delegated task #1 ended: done: look in the mail"
+                );
+                assert!(told.is_empty(), "one note for all of it");
+                assert_eq!(
+                    tools.delegate("tidy the desktop"),
+                    Ok((2, TAKES_MORE)),
+                    "that one is over"
+                );
+                assert_eq!(world.desk.added.borrow().len(), 1);
             })
             .await;
     }

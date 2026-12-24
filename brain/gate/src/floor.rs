@@ -13,7 +13,7 @@ use dardo_text::text::prefix;
 use crate::effect::{Effect, Effects};
 use crate::fields::{is_item, is_password, return_may_send, signs_in};
 use crate::keys::is_delete_key;
-use crate::words::{agrees, backs_out, effects};
+use crate::words::{agrees, backs_out, button_does, effects};
 
 /// Why a line asks, and what it would act on.
 #[derive(Debug, PartialEq)]
@@ -74,8 +74,11 @@ pub(crate) fn asks<'a>(cmd: &'a Command, targets: &'a [Arc<Element>], plain: boo
 /// is risky (OK under "Delete Report 12?") unless it backs out (Cancel). In a
 /// request that `pays` any button that agrees may be the last one: "Confirm". The one
 /// that every shop asks first, about its cookies, is not.
+/// What a button does that is called just "Kaufen" or "Quit" is known in more
+/// languages than the words of a sentence.
 fn risky_target(element: &Arc<Element>, pays: bool) -> Option<Asks<'_>> {
-    let mut by_name: Effects = element.names().into_iter().flat_map(effects).collect();
+    let does = |name| effects(name).into_iter().chain(button_does(name));
+    let mut by_name: Effects = element.names().into_iter().flat_map(does).collect();
     if pays && element.names().into_iter().any(agrees) && !is_about_cookies(element) {
         by_name.insert(Effect::Pays);
     }
@@ -156,6 +159,32 @@ mod tests {
                 },
             };
             assert_eq!(asks(&line("click 5 5"), &targets, true, false), Some(expected));
+        }
+    }
+
+    #[test]
+    fn a_whole_name_is_known_in_every_language() {
+        use Effect::{Closes, Deletes, Leaves, Pays, Sends, SignsIn};
+        for (name, does) in [
+            ("Löschen…", Deletes),
+            ("Usuń", Deletes),
+            ("Vaciar la papelera…", Deletes),
+            ("Verstuur", Sends),
+            ("Αποστολή", Sends),
+            ("Jetzt kaufen", Pays),
+            ("Đặt hàng", Pays),
+            ("Zaloguj się", SignsIn),
+            ("Se désabonner", Leaves),
+            ("Beenden", Closes),
+            ("Quit", Closes),
+        ] {
+            let asks = asks(&line("click 5 5"), &[Arc::new(button(name))], true, false)
+                .unwrap()
+                .does;
+            assert!(asks.contains(&does), "{name} {asks:?}");
+        }
+        for name in ["Speichern", "Zapisz", "Quit smoking in ten days"] {
+            assert_eq!(why(&line("click 5 5"), &[button(name)]), None, "{name}");
         }
     }
 

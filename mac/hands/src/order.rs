@@ -45,7 +45,8 @@ pub enum Action {
 pub enum Order {
     Act(Action),
     Use(Box<Use>),
-    /// An app, a folder, a page of System Settings or a link, as the user calls it.
+    /// An app, a folder, a page of System Settings, a path or a link, as the user
+    /// calls it.
     Open(String),
     /// A page that only the agent reads. All of them go into one tab.
     Read(String),

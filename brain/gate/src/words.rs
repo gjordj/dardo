@@ -6,6 +6,7 @@
 
 use std::sync::LazyLock;
 
+use dardo_lines::buttons::{Does, does};
 use dardo_text::pattern::Flags;
 use dardo_text::unicode::without_marks;
 use regex::{Captures, Regex};
@@ -81,6 +82,19 @@ pub(crate) fn effects(text: &str) -> Effects {
         found.insert(Effect::Pays);
     }
     found
+}
+
+/// What a button does that has just this name, in any language that Dardo hears.
+pub(crate) fn button_does(name: &str) -> Option<Effect> {
+    match does(name) {
+        Does::Nothing => None,
+        Does::Sends => Some(Effect::Sends),
+        Does::Deletes => Some(Effect::Deletes),
+        Does::Pays => Some(Effect::Pays),
+        Does::SignsIn => Some(Effect::SignsIn),
+        Does::Leaves => Some(Effect::Leaves),
+        Does::Quits => Some(Effect::Closes),
+    }
 }
 
 /// The name of a button that agrees to what is on the page: Confirm, OK.
@@ -233,11 +247,26 @@ pub(crate) fn backs_out(name: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use dardo_lines::buttons::testing::every_word;
     use dardo_text::text::strip;
     use dardo_text::unicode::is_letter;
 
     use super::*;
     use crate::testing::words as fixture;
+
+    /// Who says "löschen" where the button says "Delete" is judged by that button. So no word of a row may weigh more
+    /// than the row, and nothing weighs more than paying.
+    #[test]
+    fn a_word_does_what_its_row_does() {
+        // "Export" with the word for sending in it, "log out" with the one for logging in, and "unsubscribe" with the one
+        // for a subscription.
+        const MISREAD: [&str; 3] = ["내보내기", "退出登录", "إلغاء الاشتراك"];
+        for (word, does) in every_word() {
+            let is_known = does == Does::Pays || answers(word) || MISREAD.contains(&word);
+            let of_row: Effects = button_does(word).into_iter().collect();
+            assert!(is_known || effects(word).is_subset(&of_row), "{word}");
+        }
+    }
 
     #[test]
     fn no_table_loses_a_word() {

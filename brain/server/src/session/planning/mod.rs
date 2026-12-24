@@ -9,6 +9,7 @@ mod wanted;
 use std::cell::RefCell;
 use std::convert::Infallible;
 use std::future::pending;
+use std::iter::once;
 use std::panic::AssertUnwindSafe;
 use std::rc::{Rc, Weak};
 
@@ -23,6 +24,7 @@ use dardo_planner::{Briefing, Minds, Outcome, Planner, Runner, drawing_news, unt
 use dardo_protocol::brain::DrawEvent;
 use dardo_protocol::{Label, Mode, Origin};
 use futures_util::FutureExt;
+use tokio::sync::mpsc::UnboundedSender;
 use tokio::task::{JoinHandle, spawn_local};
 use tokio::time::sleep;
 
@@ -46,6 +48,8 @@ const NOT_TWICE: &str = "Part of it may be done: look, and do nothing twice.";
 /// A task at work. It goes on when this is dropped.
 pub struct Started {
     pub task: u64,
+    /// Whoever does it can be told of more: [`Planning::adds`].
+    pub takes_more: bool,
     pub work: JoinHandle<()>,
 }
 
@@ -55,6 +59,13 @@ struct AtWork {
     task: u64,
     asked: Rc<Asked>,
     turn: Rc<Turn>,
+}
+
+/// The way to an errand at work.
+struct More {
+    words: UnboundedSender<String>,
+    /// The orders of theirs that came on top of the one that it began with.
+    along: Vec<Trace>,
 }
 
 /// How a task gets done.
@@ -75,6 +86,8 @@ pub struct Planning {
     runner: RefCell<Weak<Runner>>,
     /// And what it is for.
     asked: RefCell<Weak<Asked>>,
+    /// What they add to it goes there. `None`: whoever does it cannot be told of more.
+    more: RefCell<Option<More>>,
     drawing_news: RefCell<Vec<String>>,
     /// The line that a task began with, which says what its words may mean: for
     /// the model that goes on with it.
@@ -97,6 +110,7 @@ impl Planning {
             memory: Memory::default(),
             runner: RefCell::default(),
             asked: RefCell::default(),
+            more: RefCell::default(),
             drawing_news: RefCell::default(),
             tried: RefCell::default(),
             left: RefCell::default(),
@@ -171,7 +185,10 @@ impl Planning {
             return Err("empty task".into());
         }
         let instant = match &wanted.what {
-            What::New { title, .. } if wanted.tried.is_none() => Instant::read(title, wanted.pointer, false, place),
+            What::New { title, .. } if wanted.tried.is_none() => {
+                let order = Instant::read(title, wanted.pointer, false, place);
+                order.or_else(|| Instant::named(title, false, place))
+            }
             _ => None,
         };
         let way = match (instant, wanted.asks) {
@@ -206,8 +223,24 @@ impl Planning {
         self.asked.replace(Rc::downgrade(&asked));
         let turn = Rc::new(turn);
         let at_work = AtWork { task, asked, turn };
+        let takes_more = matches!(way, Way::Errand(..));
         let work = spawn_local(async move { planning.work_on(at_work, way).await });
-        Ok(Started { task, work })
+        Ok(Started { task, takes_more, work })
+    }
+
+    /// They want `more` of this task, too, and `asked` for it. `trace`: the order of
+    /// theirs that says so. False: it is over, or whoever does it cannot be told.
+    pub fn adds(&self, task: u64, more: &str, asked: AskedFor, trace: Trace) -> bool {
+        let mut errand = self.more.borrow_mut();
+        let errand = errand.as_mut().filter(|_| self.place.board.current() == Some(task));
+        let Some(errand) = errand.filter(|errand| errand.words.send(more.into()).is_ok()) else {
+            return false;
+        };
+        if let Some(cause) = self.asked.borrow().upgrade() {
+            cause.adds(more, asked);
+        }
+        errand.along.push(trace);
+        true
     }
 
     fn by_a_model(&self) -> Result<Way, Refusal> {
@@ -277,7 +310,7 @@ impl Planning {
             ending = Ending::MadeRoom;
         }
         self.place.board.end(task, ending);
-        self.record(task, ending, stop, at_work.turn.trace());
+        self.records(&at_work, ending, stop);
         self.place.forgot();
         drop(at_work);
         // This one needed no model that could go on with it.
@@ -294,6 +327,14 @@ impl Planning {
             let _ = self.start(again);
         }
         self.get_ready().await;
+    }
+
+    /// For the record: how it ended, with all that they added to it.
+    fn records(&self, at_work: &AtWork, ending: Ending, stop: Option<Stop>) {
+        let along = self.more.take().map_or(vec![], |more| more.along);
+        for trace in once(at_work.turn.trace()).chain(&along) {
+            self.record(at_work.task, ending, stop, trace);
+        }
     }
 
     pub fn title(&self, task: u64) -> String {

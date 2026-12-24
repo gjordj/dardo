@@ -97,6 +97,9 @@ fn a_line_acts() {
         ("release all", "release all"),
         ("open \"Google Chrome\"", "open \"Google Chrome\""),
         ("open https://example.org/a", "open \"https://example.org/a\""),
+        ("open \"~/my notes/plan.pdf\"", "open \"~/my notes/plan.pdf\""),
+        ("open /notes/a.html", "open \"/notes/a.html\""),
+        ("open \"file:///my%20notes/a.html\"", "open \"/my notes/a.html\""),
         ("tab \"✳ audio | 120×40\"", "tab \"✳ audio | 120×40\""),
         ("Tab \"Audio\"", "tab \"Audio\""),
         ("tab Audio", "tab \"Audio\""),
@@ -152,10 +155,13 @@ fn a_page_can_be_only_to_read() {
         ("tab https://example.org to read", "tab \"https://example.org to read\""),
         ("Open the page to read", "prose"),
         (
-            "open \"file:///etc\" to read",
+            "open \"ftp://example.org\" to read",
             "no: open_scheme_refused: use an HTTP or HTTPS link or a mailto draft",
         ),
         ("open \"https://example.org to read", "no: unterminated quoted string"),
+        // Nothing closes a file again.
+        ("open \"~/notes/plan.pdf\" to read", "open \"~/notes/plan.pdf\""),
+        ("open \"file:///notes/a.html\" to read", "open \"/notes/a.html\""),
     ]);
 }
 
@@ -330,11 +336,15 @@ fn a_wrong_line_says_what_is_wrong() {
         ("hold mouse sideways", "no: unknown mouse button 'sideways'"),
         (
             "open \"\"",
-            "no: open needs an app, folder or link (1-200 printable chars)",
+            "no: open needs an app, a folder, a file or a link (1-200 printable chars)",
         ),
         (
-            "open \"file:///etc\"",
+            "open \"file://server/notes\"",
             "no: open_scheme_refused: use an HTTP or HTTPS link or a mailto draft",
+        ),
+        (
+            "open \"file:///notes%0A\"",
+            "no: open needs an app, a folder, a file or a link (1-200 printable chars)",
         ),
         ("tab", NO_NAME),
         ("tab 0", NO_NUMBER),

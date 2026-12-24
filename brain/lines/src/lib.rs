@@ -4,6 +4,7 @@
 //! reads the same line again. All of them do it with this crate.
 
 pub mod apps;
+pub mod buttons;
 pub mod called;
 mod command;
 mod cutter;
@@ -15,8 +16,10 @@ pub mod itself;
 pub mod keys;
 mod kind;
 pub mod links;
+mod names;
 mod number;
 mod order;
+pub mod paths;
 mod place;
 mod quotes;
 mod reach;

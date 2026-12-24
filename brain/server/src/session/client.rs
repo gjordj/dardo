@@ -32,7 +32,7 @@ const CONFIRMS_WITHIN: Duration = Duration::from_secs(60);
 /// The app counts that, and stands still while they talk. When it says nothing by
 /// then it is gone.
 const ANSWERS_WITHIN: Duration = Duration::from_secs(120);
-const LISTS_WITHIN: Duration = Duration::from_secs(2);
+pub const LISTS_WITHIN: Duration = Duration::from_secs(2);
 /// Of one element only. A line waits for it.
 pub const TELLS_WITHIN: Duration = Duration::from_millis(300);
 
@@ -237,9 +237,10 @@ impl Client {
         reply.unwrap_or(Reply::Nothing)
     }
 
-    /// What accessibility lists now, in frame pixels. `None`: no answer.
-    pub async fn elements(&self) -> Option<Vec<Element>> {
-        self.list(AxQuery::default(), LISTS_WITHIN).await
+    /// What accessibility lists now, in frame pixels. `None`: no answer in that
+    /// time.
+    pub async fn elements(&self, within: Duration) -> Option<Vec<Element>> {
+        self.list(AxQuery::default(), within).await
     }
 
     /// What a click there would press, of an app that can `ax.at`.
@@ -538,7 +539,7 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn asks_accessibility_and_does_not_wait_for_long() {
         let (client, mut app) = client();
-        let (found, ()) = join(client.elements(), async {
+        let (found, ()) = join(client.elements(LISTS_WITHIN), async {
             let (event, query) = next(&mut app);
             assert_eq!(event, "ax.query");
             let button = json!({"role": "AXButton", "x": 1, "y": 2, "w": 3, "h": 4});
@@ -547,7 +548,7 @@ mod tests {
         })
         .await;
         assert_eq!(found.unwrap()[0].role, "AXButton");
-        assert_eq!(client.elements().await, None);
+        assert_eq!(client.elements(LISTS_WITHIN).await, None);
     }
 
     #[tokio::test(start_paused = true)]

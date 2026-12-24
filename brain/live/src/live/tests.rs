@@ -17,7 +17,7 @@ use super::*;
 use crate::desk::{NOT_UNDERSTOOD, Ordered};
 use crate::failure::Failure;
 use crate::history::LATE;
-use crate::mind::{SLOW, WAITED};
+use crate::mind::{ASKED, MORE, SLOW, WAITED};
 use crate::plan::{Plan, plan};
 use crate::testing::{World, quiet, speech};
 

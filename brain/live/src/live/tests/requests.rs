@@ -200,6 +200,17 @@ async fn para_dardo_after_a_request_says_who_it_is_for() {
             assert!(!call.news().iter().any(is_a_stop));
         })
         .await;
+    // In one breath nobody else would tell the model.
+    LocalSet::new()
+        .run_until(async {
+            let said = "Ponme el modo oscuro. Para dardo.";
+            let call = Call::start(ok(&[said]), [PRESS]).await;
+            call.say().await;
+            let told = call.model.prompt(0);
+            assert!(told.contains(said) && told.contains(FOR_WHOM), "{told}");
+            assert_eq!((call.world.desk.stops.get(), call.lines().len()), (0, 1));
+        })
+        .await;
     // It can be the answer to a question, too.
     LocalSet::new()
         .run_until(async {

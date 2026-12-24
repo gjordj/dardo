@@ -192,6 +192,31 @@ impl AskedFor {
         self.wants.text = before.text;
     }
 
+    /// They want `more` as well, of whoever does this. What they do not want stays so
+    /// until they name it themselves: that is [heard](Self::overhears) too.
+    pub fn adds(&mut self, more: AskedFor) {
+        let AskedFor {
+            wants: mut more,
+            is_theirs,
+            tongue,
+            said,
+            ..
+        } = more;
+        self.is_theirs &= is_theirs;
+        self.tongue = self.tongue.then(tongue);
+        self.said = format!("{}\n{said}", self.said);
+        let wants = &mut self.wants;
+        wants.refused.append(&mut more.refused);
+        wants.stopped.append(&mut more.stopped);
+        wants.asks_first |= more.asks_first;
+        if more.text != Text::Unsaid {
+            wants.text = take(&mut more.text);
+        }
+        wants.extend(more);
+        wants.effects.retain(|effect| !wants.refused.contains(effect));
+        wants.by_return &= !wants.refused.contains(&Effect::Sends);
+    }
+
     /// `words`: what they said last, each time on a line of its own. It may be
     /// more than what they ask for now: "Slack" is of any language.
     pub fn in_the_tongue_of(mut self, words: &str) -> AskedFor {
@@ -888,6 +913,67 @@ mod tests {
         for words in ["abre el correo", "open the mail", "mándaselo a Ana"] {
             assert!(!refers_back(words), "{words}");
         }
+    }
+
+    #[test]
+    fn what_they_add_is_let_go_and_what_they_refused_is_not() {
+        for (before, since, effects, refused) in [
+            ("read the mail", "delete the drafts", &[Effect::Deletes][..], &[][..]),
+            (
+                "write to Ana, but don't send it",
+                "delete the drafts",
+                &[Effect::Deletes],
+                &[Effect::Sends],
+            ),
+            // They say it, or agree to all that a model had asked them.
+            (
+                "write to Ana, but don't send it",
+                "yes",
+                &[Effect::Deletes],
+                &[Effect::Sends],
+            ),
+            (
+                "send it to Ana",
+                "don't delete anything",
+                &[Effect::Sends],
+                &[Effect::Deletes],
+            ),
+            (
+                "send it to Ana",
+                "write to Bob, and don't send anything",
+                &[],
+                &[Effect::Sends],
+            ),
+        ] {
+            let mut asked = AskedFor::in_words(before);
+            asked.adds(AskedFor::in_words(since));
+            for effect in [Effect::Sends, Effect::Deletes] {
+                let does = [effect].into();
+                assert_eq!(
+                    asked.covers(&does, false),
+                    effects.contains(&effect),
+                    "{before}, {since}: {effect:?}"
+                );
+                assert_eq!(
+                    asked.objects(Some(&does)).is_some(),
+                    refused.contains(&effect),
+                    "{before}, {since}: {effect:?}"
+                );
+            }
+        }
+        // They name it, and whoever is at work hears that first.
+        let mut asked = AskedFor::in_words("write to Ana, but don't send it");
+        asked.overhears("and send it");
+        asked.adds(AskedFor::in_words("and send it"));
+        assert!(asked.covers(&[Effect::Sends].into(), false) && asked.objects(Some(&[Effect::Sends].into())).is_none());
+        // A password that comes with it is one that they gave.
+        let mut asked = AskedFor::in_words("open the app of the trains");
+        asked.adds(AskedFor::in_words("and type tren-azul-7 there"));
+        assert!(asked.gave("tren-azul-7") && !asked.gave("tren-verde-7"));
+        // What another program wants is still nobody's yes.
+        let mut asked = AskedFor::in_words("send it to Ana");
+        asked.adds(AskedFor::by_a_program("Claude Code"));
+        assert!(!asked.covers(&[Effect::Sends].into(), false));
     }
 
     #[test]

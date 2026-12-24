@@ -125,6 +125,13 @@ pub fn may_be_for_dardo(text: &str) -> bool {
     is_stop(text) && said.matches("para").count() == 1 && said.contains("para dardo")
 }
 
+/// The last sentence of it is that, whatever they said before in the same breath.
+pub fn ends_with_para_dardo(text: &str) -> bool {
+    let mut sentences = text.split(['.', '!', '?', '…', '\n']);
+    let last = sentences.rfind(|sentence| sentence.contains(char::is_alphanumeric));
+    last.is_some_and(may_be_for_dardo)
+}
+
 /// It stops, and is for the question that an app has open as well.
 pub fn is_cancel(text: &str) -> bool {
     is_one_of(&CANCEL_WORDS, text)
@@ -322,6 +329,27 @@ mod tests {
         }
         for request in ["Un correo para Dardo.", "Para Dardo es fácil.", "Dardo.", ""] {
             assert!(!may_be_for_dardo(request) && !is_stop(request), "{request}");
+        }
+    }
+
+    #[test]
+    fn para_dardo_can_end_what_they_say_in_one_breath() {
+        for said in [
+            "Ponme el modo oscuro. Para dardo.",
+            "¿Me buscas un hotel? ¡Para Dardo!",
+            "Baja un poco… Vale, para Dardo",
+            "Para Dardo.",
+        ] {
+            assert!(ends_with_para_dardo(said), "{said}");
+        }
+        for said in [
+            "Ponme el modo oscuro. Para, Dardo.",
+            "Para Dardo. Ponme el modo oscuro.",
+            "Busca un regalo para Dardo.",
+            "Ponme el modo oscuro. Para.",
+            "",
+        ] {
+            assert!(!ends_with_para_dardo(said), "{said}");
         }
     }
 

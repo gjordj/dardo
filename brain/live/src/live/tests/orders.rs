@@ -274,6 +274,34 @@ async fn a_harmless_order_waits_for_less_silence() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn the_name_of_a_button_needs_no_model_where_there_is_one() {
+    LocalSet::new()
+        .run_until(async {
+            let call = Call::start(ok(&["press Save", "press Archive"]), ["DONE"]).await;
+            let desk = &call.world.desk;
+            desk.finds_in.set(Duration::from_millis(100));
+            desk.names
+                .borrow_mut()
+                .push_back(Ordered::Done("click 10 20 (ok)".into()));
+            call.hear(speech(600)).await;
+            call.hear(quiet(400)).await;
+            assert_eq!(desk.ordered.take(), [""; 0], "they may go on");
+            call.hear(quiet(300)).await;
+            assert_eq!(desk.ordered.take(), ["press Save"]);
+            assert_eq!(call.model.turns(), 0);
+            // Nothing on the screen is called so.
+            call.say().await;
+            assert_eq!(call.model.turns(), 1);
+            let told = call.model.prompt(0);
+            assert!(
+                told.contains("That is done: click 10 20 (ok).") && told.contains("press Archive"),
+                "{told}"
+            );
+        })
+        .await;
+}
+
+#[tokio::test(start_paused = true)]
 async fn what_a_request_begins_with_runs_once_they_have_finished() {
     LocalSet::new()
         .run_until(async {

@@ -5,6 +5,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver};
 
 use block2::RcBlock;
+use dardo_lines::apps::is_terminal;
 use dardo_lines::itself::Part;
 use dardo_protocol::NotDone;
 use dardo_system::Desk;
@@ -18,6 +19,7 @@ use objc2_foundation::{NSArray, NSData, NSError, NSString, NSURL, ns_string};
 
 use crate::order::Refusal;
 use crate::places::{self, Place, Places};
+use crate::runs;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Opening {
@@ -161,6 +163,18 @@ impl Workspace for MacWorkspace {
                 let finder = mac.URLForApplicationWithBundleIdentifier(ns_string!("com.apple.finder"));
                 with(file(folder).ok_or_else(failed)?, &*finder.ok_or_else(failed)?);
             }
+            Opening::Place(Place::File(document)) => {
+                let document = file(document).ok_or_else(failed)?;
+                let opener = mac.URLForApplicationToOpenURL(&document);
+                let opener = opener.and_then(|opener| opener.to_file_path());
+                let no_app = || Refusal::saying(NotDone::OpenFailed, "this computer has no app for such a file");
+                // That would run it.
+                if places::bundle_id(&opener.ok_or_else(no_app)?).is_some_and(|id| is_terminal(&id)) {
+                    return Err(runs::refused());
+                }
+                mac.openURL_configuration_completionHandler(&document, &how, Some(&done));
+            }
+            Opening::Place(Place::Program(_)) => return Err(runs::refused()),
             Opening::Place(Place::Page(page)) => {
                 let settings = file(Path::new(places::SETTINGS)).ok_or_else(failed)?;
                 with(link(&page.link()).ok_or_else(failed)?, &settings);
@@ -233,6 +247,18 @@ mod tests {
         fn cancel(&self, tell: Box<dyn FnOnce(bool) + Send>) {
             tell(self.0.lock().unwrap().is_empty());
         }
+    }
+
+    #[test]
+    fn a_program_never_opens_by_its_path() {
+        let mac = MacWorkspace::new(Arc::new(FakeDesk::new()), Box::new(Windows::default()));
+        let program = Opening::Place(Place::Program("/nowhere/tidy.command".into()));
+        let refused = mac.open(&program, true).unwrap_err();
+        assert!(
+            refused.error.starts_with("open_failed: it can run"),
+            "{}",
+            refused.error
+        );
     }
 
     #[test]

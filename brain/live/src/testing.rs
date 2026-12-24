@@ -20,7 +20,7 @@ use tokio::sync::Notify;
 use tokio::sync::mpsc::UnboundedSender;
 use tokio::time::{sleep, timeout};
 
-use crate::desk::{ActingTurn, Delegated, Desk, News, Note, Order, Ordered};
+use crate::desk::{ActingTurn, Adds, Delegated, Desk, News, Note, Order, Ordered};
 use crate::eyes::Eyes;
 use crate::finder::Finder;
 use crate::targets::Targets;
@@ -166,6 +166,9 @@ pub struct FakeDesk {
     pub posted: Cell<Option<Posted>>,
     /// What comes of the next words, which are orders then.
     pub orders: RefCell<VecDeque<Ordered>>,
+    /// The same of words that name a control, and how long it takes to find it.
+    pub names: RefCell<VecDeque<Ordered>>,
+    pub finds_in: Cell<Duration>,
     pub is_harmless: Cell<bool>,
     pub is_ultra_fast: Cell<bool>,
     /// They do nothing on the computer.
@@ -181,6 +184,8 @@ pub struct FakeDesk {
     pub takes: Cell<Duration>,
     /// How long a job takes, unless it is stopped.
     pub jobs_take: Cell<Duration>,
+    /// Whoever does it can be told of more.
+    pub jobs_take_more: Cell<bool>,
     stopped: Rc<Notify>,
     /// Turns taken so far.
     pub turns: Cell<usize>,
@@ -195,12 +200,18 @@ pub struct FakeDesk {
     acting: Rc<Cell<bool>>,
     /// What was sent waits, for this reason.
     pub unread: Cell<Option<Unread>>,
+    /// Until something else comes in front of it.
+    pub is_in_a_terminal: Cell<bool>,
+    /// What the lines land on, by its name.
+    pub on: RefCell<Option<String>>,
     /// What an app asks when the next lines have run.
     pub bring_up: RefCell<VecDeque<Option<&'static str>>>,
     app_asks: RefCell<Option<String>>,
     came_up: Notify,
     /// What was handed over, by its number.
     pub jobs: RefCell<Vec<String>>,
+    /// What the one at work was told of since.
+    pub added: Rc<RefCell<Vec<String>>>,
     /// The user's own.
     pub words: Words,
     pub shortcuts: SpokenShortcuts,
@@ -214,6 +225,18 @@ impl FakeDesk {
 
     pub fn is_acting(&self) -> bool {
         self.acting.get()
+    }
+
+    fn comes_to(&self, words: &str, came: Ordered) -> Order {
+        let (ordered, words) = (self.ordered.clone(), words.to_owned());
+        Order {
+            is_harmless: self.is_harmless.get(),
+            acts: !self.is_lesson.get(),
+            run: Box::pin(async move {
+                ordered.borrow_mut().push(words);
+                came
+            }),
+        }
     }
 
     /// A job stops. A line of the test has to end by itself.
@@ -287,18 +310,15 @@ impl Desk for FakeDesk {
     }
 
     fn order(&self, words: &str) -> Option<Order> {
-        let (came, ordered, words) = (
-            self.orders.borrow_mut().pop_front()?,
-            self.ordered.clone(),
-            words.to_owned(),
-        );
-        Some(Order {
-            is_harmless: self.is_harmless.get(),
-            acts: !self.is_lesson.get(),
-            run: Box::pin(async move {
-                ordered.borrow_mut().push(words);
-                came
-            }),
+        let came = self.orders.borrow_mut().pop_front()?;
+        Some(self.comes_to(words, came))
+    }
+
+    fn named<'a>(&'a self, words: &'a str) -> LocalBoxFuture<'a, Option<Order>> {
+        Box::pin(async move {
+            let came = self.names.borrow_mut().pop_front()?;
+            sleep(self.finds_in.get()).await;
+            Some(self.comes_to(words, came))
         })
     }
 
@@ -336,10 +356,19 @@ impl Desk for FakeDesk {
         let acts = Acts::begin(&self.acting).ok_or("busy")?;
         let (takes, stopped, job) = (self.jobs_take.get(), self.stopped.clone(), job.to_owned());
         self.jobs.borrow_mut().push(job.clone());
+        let (added, is_over) = (self.added.clone(), Rc::<Cell<bool>>::default());
+        let ends = is_over.clone();
+        let adds: Adds = Box::new(move |more| {
+            let is_told = !is_over.get();
+            added.borrow_mut().extend(is_told.then(|| more.to_owned()));
+            is_told
+        });
         Ok(Delegated {
             task: self.jobs.borrow().len() as u64,
+            adds: self.jobs_take_more.get().then_some(adds),
             ended: Box::pin(async move {
                 let ended = timeout(takes, stopped.notified()).await;
+                ends.set(true);
                 drop(acts);
                 format!("{}: {job}", if ended.is_ok() { "stopped" } else { "done" })
             }),
@@ -388,6 +417,10 @@ impl Desk for FakeDesk {
 
     fn unread(&self) -> LocalBoxFuture<'_, Option<Unread>> {
         Box::pin(ready(self.unread.take()))
+    }
+
+    fn is_in_a_terminal(&self) -> bool {
+        self.is_in_a_terminal.get()
     }
 
     fn app_asks(&self) -> LocalBoxFuture<'_, String> {
@@ -443,7 +476,7 @@ impl ActingTurn for FakeTurn {
             let how = self.desk.ends.borrow_mut().pop_front().unwrap_or(Ok(How::Ran));
             how.map(|how| Ended {
                 line: line.into(),
-                on: None,
+                on: self.desk.on.borrow().clone(),
                 how,
                 posted: self.desk.posted.get(),
             })

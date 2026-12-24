@@ -171,6 +171,15 @@ impl Asked {
         }
     }
 
+    /// They want `more` of whoever carries that one request out, and `asked` for it.
+    pub fn adds(&self, more: &str, asked: AskedFor) {
+        if let Some(cause) = &self.once {
+            let mut cause = cause.borrow_mut();
+            cause.task = format!("{}\n{more}", cause.task);
+            cause.asked.adds(asked);
+        }
+    }
+
     pub fn hear(&self, words: &str, complete: bool, goes_on: bool) {
         self.let_go.take();
         if complete && !goes_on {

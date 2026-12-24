@@ -50,8 +50,8 @@ pub enum Verb {
     Release(Option<Hold>),
     /// Something with an element of the list. The app looks it up again.
     Use(Target, Deed),
-    /// An app, a folder or a link. `to_read`: a page that only the model reads, and the app closes it when the request
-    /// has ended.
+    /// An app or a folder by its name, a file by its path, or a link. `to_read`: a page that only the model reads, and the
+    /// app closes it when the request has ended.
     Open {
         name: String,
         to_read: bool,

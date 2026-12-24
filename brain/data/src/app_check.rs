@@ -48,8 +48,7 @@ impl Lack {
                  with +."
             }
             Lack::Microphone => {
-                "Dardo cannot hear you. In System Settings > Privacy & Security > Microphone, turn on Dardo, or \
-                 type your request instead."
+                "Dardo cannot hear you. In System Settings > Privacy & Security > Microphone, turn on Dardo."
             }
         }
     }
