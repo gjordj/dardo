@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use dardo_kernel::Frame;
 use dardo_lines::links::is_link;
+use dardo_lines::paths::is_path;
 use dardo_lines::{Grammar, Point, Verb, verb_of};
 use regex::{Captures, Regex};
 
@@ -162,7 +163,7 @@ pub fn has_to_look(line: &str) -> bool {
 
 fn opens_a_page(line: &str) -> bool {
     let line = Grammar::default().read(line).and_then(Result::ok);
-    line.is_some_and(|line| matches!(line.verb, Verb::Open { name, .. } if is_link(&name)))
+    line.is_some_and(|line| matches!(line.verb, Verb::Open { name, .. } if is_link(&name) || is_path(&name)))
 }
 
 /// Where a line sends the pointer, when it says so in pixels: once, or the two ends of a drag.
@@ -223,6 +224,7 @@ mod tests {
             (link, "Search", "click 120 90", 100),
             // The page may still bring one without other words.
             (link, "Search mail", "click 120 90", 600),
+            ("open \"~/notes/a.html\"", "Search mail", "click 120 90", 600),
             ("press escape", "Search", "click 120 10", 0),
         ] {
             world.desk.shows([bar()]);

@@ -475,7 +475,7 @@ fn the_pointer_is_found_in_what_the_frame_shows() {
 #[test]
 fn says_why_nothing_happened() {
     for (why, words) in [
-        ("open_not_found", "no app or folder by that name"),
+        ("open_not_found", "no app, folder or file by that name"),
         ("no_tab: Mail: \"The divorce\"", "no tab or window by that name"),
         ("no_tab: Terminal has 3 tabs", "there are only 3 tabs"),
         ("no_tab: Terminal has 1 tabs", "there is only one tab"),
@@ -499,7 +499,7 @@ fn says_why_nothing_happened() {
     let told = did_not_run("Abre Foo", "open_not_found", Tongue::Spanish);
     assert_eq!(
         told,
-        "«Abre Foo» no ha funcionado: no hay ninguna app ni carpeta con ese nombre"
+        "«Abre Foo» no ha funcionado: no hay ninguna app, carpeta ni archivo con ese nombre"
     );
     let told = did_not_run("Cuatro", "no_tab: Terminal has 3 tabs", Tongue::Spanish);
     assert_eq!(told, "«Cuatro» no ha funcionado: solo hay 3 pestañas");

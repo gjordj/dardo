@@ -10,6 +10,7 @@ use dardo_instant::{self as phrases, Intent, Situation, did_not_run, pixel_at, r
 use dardo_kernel::{Frame, Platform};
 use dardo_lines::apps::how_many_tabs;
 use dardo_lines::called::fit;
+use dardo_lines::paths::is_path;
 use dardo_lines::{Element, Tab, quote};
 use dardo_live::Ordered;
 use dardo_planner::{Ended, How, WHY_BEHIND, lists_names, told_behind, told_unread, why_unread};
@@ -245,6 +246,10 @@ impl Instant {
             How::Answered(_) => Some(failed(tongue.pick(ANSWERED))),
             How::Skipped(why) => Some(failed(why)),
             How::Failed(why) => Some(match NotDone::of(why) {
+                // Somebody can look what lies there, or whether it came up after all.
+                Some(NotDone::OpenNotFound | NotDone::OpenFailed | NotDone::OpenTimeout) if self.opens_a_path() => {
+                    unknown(why, Some(self.did(line)))
+                }
                 // "Abre internet": nobody has an app or a folder of that name.
                 Some(NotDone::OpenNotFound) if !lists_names(why) => unknown(why, None),
                 // With the names of those that are there, to find the one they mean. A
@@ -275,6 +280,10 @@ impl Instant {
         }
         let ran: Vec<String> = lines.iter().map(|line| self.did(line)).collect();
         Ordered::Done(ran.join(", "))
+    }
+
+    fn opens_a_path(&self) -> bool {
+        matches!(&self.intent, Intent::Open(name) if is_path(name))
     }
 
     /// A line and what came of it, for a model. None knows the one that cancels.
@@ -568,7 +577,7 @@ mod tests {
     #[tokio::test(flavor = "local", start_paused = true)]
     async fn says_why_nothing_happened() {
         for (mode, fails, why) in [
-            ("dry-run", Some("open_not_found"), "no app or folder by that name"),
+            ("dry-run", Some("open_not_found"), "no app, folder or file by that name"),
             (
                 "guide",
                 None,
@@ -611,7 +620,18 @@ mod tests {
             "open_not_found: but this computer has \"Paint 2026\"",
         );
         let tab = ("Tap de Audio.", "tab \"Audio\"", "no_tab: Mail: \"Audios\"");
-        let names = [internet, app, tab].into_iter();
+        let opens = "open \"~/notes/plan.pdf\"";
+        let file = (
+            "Abre ~/notes/plan.pdf",
+            opens,
+            "open_not_found: nothing lies at that path",
+        );
+        let late = (
+            "Abre ~/notes/plan.pdf",
+            opens,
+            "open_timeout: nothing of it has come up yet",
+        );
+        let names = [internet, app, tab, file, late].into_iter();
         for ((said, line, why), is_kept_running) in names.flat_map(|name| [(name, true), (name, false)]) {
             let turn_by_turn = ["open Safari\ndone \"there it is\"\n"];
             let (world, planner) = World::planning(json!({"mode": "drive"}), turn_by_turn);
