@@ -101,7 +101,7 @@ impl Asked {
     /// yes, nothing goes by itself until they ask for it again.
     pub fn answered(&self, reply: &Reply) {
         let words = match reply {
-            Reply::Yes | Reply::Nothing => return,
+            Reply::Yes | Reply::Nothing | Reply::Gone => return,
             Reply::No => "not yet",
             Reply::Else(words) => &format!("not yet\n{words}"),
         };

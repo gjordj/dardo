@@ -1,0 +1,168 @@
+//! Money that waits: until they answer, or until what they would pay with is gone.
+
+use super::*;
+
+const HOUR: Duration = Duration::from_secs(3600);
+const PAYS: &str = "click 10 10\ndone \"pagado\"\n";
+const PAID: [&str; 2] = ["click 10 10", "done \"pagado\""];
+
+/// In front of a button, in an app that can tell whether it is still there.
+fn till<R: Into<Reply>>(terms: Value, button: &str, replies: impl IntoIterator<Item = R>) -> World {
+    let mut all = json!({"mode": "background", "capabilities": ["countdown", "cancel", "ax.at", "ax.kept"]});
+    all.as_object_mut().unwrap().extend(terms.as_object().unwrap().clone());
+    let world = World::with(all, ScriptedModel::new(replies), judged_by_words());
+    shows(&world, button);
+    world
+}
+
+fn shows(world: &World, button: &str) {
+    world.app.there.replace(Some(named("AXButton", button)));
+}
+
+fn asks(amount: &str) -> Option<(String, bool)> {
+    Some((format!("¿Pago {amount}? Di «sí, paga»"), false))
+}
+
+/// They click on it, or the app has counted down.
+async fn clicks_yes(world: &World) {
+    let asked = world.app.heard("confirm.request").pop().unwrap();
+    let yes = json!({"confirm_id": asked["confirm_id"], "approved": true});
+    world.say("confirm.reply", yes).await;
+    sleep(Duration::from_secs(1)).await;
+}
+
+/// They were called to the door, and come back to it.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn it_waits_for_as_long_as_they_need() {
+    for (says, lines) in [(Some("Sí, paga."), &PAID[..]), (None, &PAID), (Some("cancela"), &[])] {
+        let world = till(json!({}), "Pagar 41,20 €", [PAYS]);
+        world.types("paga la factura", false).await;
+        sleep(HOUR).await;
+        assert_eq!((world.waits(), world.app.lines()), (asks("41,20 €"), vec![]));
+        assert_eq!(world.app.heard("confirm.request").len(), 1, "once is enough");
+        match says {
+            Some(says) => world.types(says, false).await,
+            None => clicks_yes(&world).await,
+        }
+        assert_eq!(world.waits(), None);
+        assert_eq!(world.app.lines(), lines, "{says:?}");
+        assert!(world.app.heard("error").is_empty());
+    }
+}
+
+/// Its page has closed, or its app has ended. They read that when they come back.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn what_is_gone_is_paid_by_nobody() {
+    for (words, told) in [
+        (
+            "paga la factura",
+            "No he pagado nada: el pago ya no está en la pantalla.",
+        ),
+        (
+            "pay the bill",
+            "I paid nothing: the payment is no longer on the screen.",
+        ),
+    ] {
+        let world = till(json!({}), "Pagar 41,20 €", [PAYS]);
+        world.types(words, false).await;
+        sleep(HOUR).await;
+        assert!(world.waits().is_some());
+        world.app.gone.set(true);
+        world.app.there.take();
+        sleep(Duration::from_secs(10)).await;
+        assert_eq!((world.waits(), world.app.lines()), (None, vec![]));
+        assert_eq!(world.app.values("error", "message"), [told]);
+        assert_eq!(world.app.heard("error")[0]["tried"], json!([]), "it stays there");
+        assert_eq!(world.states(), [ACTIVE, STOPPED]);
+    }
+}
+
+/// The same when no model was needed.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn a_button_by_its_name_can_go_away_too() {
+    let terms = json!({"mode": "drive", "capabilities": ["ax.query", "ax.at", "ax.kept"]});
+    let world = till(terms, "Pagar", [""; 0]);
+    let button = json!({"role": "AXButton", "title": "Pagar", "x": 40, "y": 10, "w": 20, "h": 10});
+    world.app.shows.replace(vec![button]);
+    world.types("Pulsa Pagar", false).await;
+    sleep(HOUR).await;
+    assert!(world.waits().is_some());
+    world.app.gone.set(true);
+    world.app.shows.take();
+    world.app.there.take();
+    sleep(Duration::from_secs(10)).await;
+    assert_eq!((world.waits(), world.app.lines()), (None, vec![]));
+    let told = "No he pagado nada: el pago ya no está en la pantalla.";
+    assert_eq!(world.app.values("error", "message"), [told]);
+    assert_eq!(world.app.heard("error")[0]["tried"], json!([]));
+}
+
+/// Their bank is in front of it, where they looked for the number. Nothing of that is
+/// pressed, and they are asked once more.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn what_is_behind_something_else_is_still_there() {
+    let looks = Reply {
+        before_first: Duration::from_secs(5),
+        ..Reply::from(PAYS)
+    };
+    let world = till(json!({}), "Pagar 41,20 €", [PAYS.into(), looks]);
+    world.types("paga la factura", false).await;
+    shows(&world, "Saldo");
+    sleep(HOUR).await;
+    assert_eq!(world.waits(), asks("41,20 €"));
+    world.types("sí, paga", false).await;
+    sleep(Duration::from_secs(1)).await;
+    assert_eq!((world.waits(), world.app.lines()), (None, vec![]));
+    shows(&world, "Pagar 41,20 €");
+    sleep(Duration::from_secs(9)).await;
+    assert_eq!((world.waits(), world.app.lines()), (asks("41,20 €"), vec![]));
+    world.types("sí, paga", false).await;
+    assert_eq!(world.app.lines(), PAID);
+    assert!(world.app.heard("error").is_empty());
+}
+
+/// It costs more by now, and nobody said yes to that. Also when it goes by itself.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn another_amount_is_another_question() {
+    for (pays, waits) in [(false, HOUR), (true, Duration::from_secs(3))] {
+        let world = till(json!({ "pays": pays }), "Pagar 41,20 €", [PAYS]);
+        world.types("paga la factura", false).await;
+        shows(&world, "Pagar 43,20 €");
+        sleep(waits).await;
+        clicks_yes(&world).await;
+        assert_eq!(world.app.lines(), [""; 0], "{pays}");
+        let asked = world.app.values("confirm.request", "summary");
+        let (first, second) = match pays {
+            false => ("¿Pago 41,20 €? Di «sí, paga»", "¿Pago 43,20 €? Di «sí, paga»"),
+            true => ("Pago 41,20 €", "Pago 43,20 €"),
+        };
+        assert_eq!(asked, [first, second]);
+        assert!(world.waits().is_some());
+        clicks_yes(&world).await;
+        assert_eq!(world.app.lines(), PAID, "{pays}");
+    }
+}
+
+/// It says how long the seats are kept, and that is no other price.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn a_clock_that_runs_changes_nothing() {
+    let world = till(json!({}), "Pagar 41,20 € (4:59)", [PAYS]);
+    world.types("paga la factura", false).await;
+    shows(&world, "Pagar 41,20 € (0:12)");
+    sleep(HOUR).await;
+    world.types("sí, paga", false).await;
+    assert_eq!(world.app.lines(), PAID);
+    assert_eq!(world.app.heard("confirm.request").len(), 1);
+}
+
+/// What costs nothing is a no by then, and nobody follows it.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn every_other_question_has_its_time() {
+    let world = till(json!({}), "Eliminar", [PAYS]);
+    world.types("ordena los correos", false).await;
+    assert!(world.waits().is_some());
+    sleep(Duration::from_secs(120)).await;
+    assert_eq!((world.waits(), world.app.lines()), (None, vec![]));
+    let asked = world.app.heard("ax.query");
+    assert!(asked.iter().all(|query| query.get("keeps").is_none()), "{asked:?}");
+}

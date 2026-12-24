@@ -881,6 +881,26 @@ async fn a_yes_to_another_question_lifts_no_refusal() {
     }
 }
 
+/// They read it, so the voice says nothing of it.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn a_payment_that_is_gone_is_told_once() {
+    let terms = json!({"mode": "drive", "capabilities": ["countdown", "ax.at", "ax.kept"]});
+    let (world, live) = world(terms, judged_by_words());
+    world.app.there.replace(Some(named("AXButton", "Buy")));
+    let desk = desk(&world, &live).await;
+    desk.tell(heard("buy the ticket to Rome", false));
+    let turn = desk.take_turn().unwrap();
+    let mut buys = turn.act("click 10 10");
+    assert!(timeout(Duration::from_secs(3600), &mut buys).await.is_err(), "it waits");
+    world.app.gone.set(true);
+    world.app.there.take();
+    let why = buys.await.unwrap_err();
+    assert!(why.contains("nothing was paid (they have read that"), "{why}");
+    let told = "I paid nothing: the payment is no longer on the screen.";
+    assert_eq!(world.app.values("error", "message"), [told]);
+    assert_eq!(world.app.lines(), [""; 0]);
+}
+
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn a_no_with_the_button_is_kept() {
     let terms = json!({"mode": "drive", "confirmations": false, "capabilities": ["countdown"]});

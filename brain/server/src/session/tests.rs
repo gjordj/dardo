@@ -15,6 +15,7 @@ use super::*;
 
 mod by_name;
 mod calls;
+mod pays;
 mod record;
 
 const ACTIVE: &str = "active";
