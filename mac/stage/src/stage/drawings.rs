@@ -222,6 +222,19 @@ mod tests {
     }
 
     #[test]
+    fn what_works_after_all_takes_its_own_card_away() {
+        let mut world = World::new();
+        fails(&mut world, 0);
+        world.stage.works_after_all("It is late.");
+        assert_eq!(world.drawn(), ["## It is gone.\n- Look for it"], "that is still so");
+        world.stage.works_after_all("It is gone.");
+        assert!(world.drawn().is_empty());
+        world.draw_at("answer \"It is gone.\"", 100).unwrap();
+        world.stage.works_after_all("It is gone.");
+        assert_eq!(world.drawn(), ["It is gone."], "it is an answer");
+    }
+
+    #[test]
     fn what_did_not_work_takes_the_place_of_the_list() {
         let mut world = World::new();
         world.stage.label(Label::Working, world.start);

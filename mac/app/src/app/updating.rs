@@ -105,12 +105,20 @@ impl App {
     /// Nobody would notice that the app is gone for a moment. That Live is on
     /// is no reason to wait: it goes on by itself.
     fn is_quiet(&self) -> bool {
+        if self.unseen.is_some() {
+            // The card that says so stays, and a newer version may put that right.
+            return !self.waits() && self.stirred.elapsed() >= LEFT_OPEN;
+        }
         let quiet = if self.has_open_windows() { LEFT_OPEN } else { QUIET };
         !self.is_busy() && self.stirred.elapsed() >= quiet
     }
 
     /// They wait for something, or read it.
     pub(super) fn is_busy(&self) -> bool {
+        self.waits() || self.show.stage.is_read(now())
+    }
+
+    fn waits(&self) -> bool {
         // They would have to begin once more with these.
         let mut errands = [Errand::Download, Errand::Words, Errand::Claude, Errand::Permissions].iter();
         self.is_at_work()
@@ -118,7 +126,6 @@ impl App {
             || self.live.is_in_talk()
             // What they said may wait for it.
             || !self.mind.online.is()
-            || self.show.stage.is_read(now())
             || errands.any(|errand| self.errands.is_under_way(errand))
     }
 

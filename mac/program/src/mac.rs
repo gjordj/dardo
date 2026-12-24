@@ -14,7 +14,7 @@ use dardo_hands::{
 };
 use dardo_kernel::config::Words;
 use dardo_lines::itself::Part;
-use dardo_system::{Desk, Internet, OwnWindows};
+use dardo_system::{Desk, Internet, OwnWindows, Window};
 use dardo_ui::Asked;
 use dardo_voice::{Access, Permission};
 use objc2_app_kit::{NSPasteboard, NSPasteboardTypeString};
@@ -127,6 +127,10 @@ impl dardo_app::Mac for Mac {
 
     fn is_locked(&self) -> bool {
         dardo_system::is_locked()
+    }
+
+    fn asks(&self) -> bool {
+        self.desk.windows().iter().any(Window::is_a_question_of_macos)
     }
 
     fn internet(&self) -> (Running, UnboundedReceiver<bool>) {

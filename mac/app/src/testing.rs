@@ -88,6 +88,8 @@ pub struct FakeMac {
     pub installed: RefCell<Vec<String>>,
     pub clicks: Cell<u32>,
     pub locked: Cell<bool>,
+    /// As long as it asks, nobody misses the pictures that most tests do not show.
+    pub asks: Cell<bool>,
     pub languages: RefCell<Vec<String>>,
     is_online: Cell<bool>,
     /// Who wants to know that, and whether they still do.
@@ -152,6 +154,7 @@ impl FakeMac {
             installed: RefCell::new(vec!["Chat".into(), "Editor".into()]),
             clicks: Cell::default(),
             locked: Cell::default(),
+            asks: Cell::new(true),
             languages: RefCell::default(),
             is_online: Cell::new(true),
             internet: RefCell::default(),
@@ -264,6 +267,10 @@ impl Mac for FakeMac {
 
     fn is_locked(&self) -> bool {
         self.locked.get()
+    }
+
+    fn asks(&self) -> bool {
+        self.asks.get()
     }
 
     fn internet(&self) -> (Running, UnboundedReceiver<bool>) {

@@ -274,6 +274,7 @@ impl App {
     }
 
     fn sees(&mut self, sees: Sees) {
+        self.follow_picture(&sees);
         match sees {
             Sees::Screen => {}
             Sees::Hidden(Hold::NoAccess) => {
@@ -289,6 +290,7 @@ impl App {
             Sees::Lost { why, .. } => {
                 self.look_at_permissions();
                 if self.blocked().is_none() {
+                    self.unseen = Some(why.clone());
                     self.notify(&Notice::new("Dardo cannot see the screen", why));
                 }
             }
@@ -313,7 +315,7 @@ impl App {
     }
 
     /// To who wants to hear it. In Live the model has a voice of its own.
-    fn reads(&self, text: &str) {
+    pub(super) fn reads(&self, text: &str) {
         if self.view.settings.speaks && self.live == Live::Off {
             self.read_aloud(&plain(text));
         }

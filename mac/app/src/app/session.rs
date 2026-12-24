@@ -36,6 +36,7 @@ impl App {
         match Open::new(plan, &**brain, self.ports.mac.clone(), &self.view.settings) {
             Ok(open) => {
                 self.open = Some(open);
+                self.await_a_picture();
                 self.view.doing = Some(Label::Listening);
                 self.tell_memory();
                 self.tell_record();
@@ -69,6 +70,7 @@ impl App {
     /// was the brain that ended it.
     pub(super) async fn leave(&mut self) -> Option<String> {
         let open = self.open.take()?;
+        self.awaited = None;
         self.ports.sound.hush();
         self.microphone = None;
         self.live = Live::Off;

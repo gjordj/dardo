@@ -133,6 +133,13 @@ impl Board {
         self.items.retain(|item| !item.mark.drawing.is_answer());
     }
 
+    /// The card says that this did not work, and it does.
+    pub fn drop_failure(&mut self, what: &str) {
+        let says = Drawing::failure(what, &[]).words;
+        let is_it = |drawing: &Drawing| drawing.shape == Shape::Failure && drawing.words.starts_with(&says);
+        self.items.retain(|item| !is_it(&item.mark.drawing));
+    }
+
     /// The pointer is on the answer with that number, or on none.
     pub fn point(&mut self, on: Option<u64>, now: Instant) {
         for item in self.items.iter_mut().filter(|item| item.mark.drawing.is_answer()) {

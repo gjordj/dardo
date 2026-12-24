@@ -11,6 +11,7 @@ mod programs;
 mod record;
 mod recording;
 mod reporting;
+mod unseen;
 mod updating;
 mod welcome;
 mod whats_new;
@@ -450,6 +451,7 @@ async fn the_doctor_knows_what_the_app_lacks() {
         app: "/Applications/Dardo.app".into(),
         lacks: [Lack::Screen].into(),
         some_apps_only: false,
+        no_picture: false,
         shortcut_problem: Some("another app has them".into()),
         model: GEMINI.into(),
         missing_key: Some("GEMINI_API_KEY".into()),
@@ -581,6 +583,7 @@ async fn that_some_apps_are_not_all_is_said_once_and_not_at_each_start() {
         app: "/Applications/Dardo.app".into(),
         lacks: [].into(),
         some_apps_only: true,
+        no_picture: false,
         shortcut_problem: None,
         model: GEMINI.into(),
         missing_key: None,

@@ -403,6 +403,14 @@ All good. The brain is running.";
     }
 
     #[test]
+    fn a_screen_that_never_came_is_not_all_good() {
+        let app = app(|check| check.no_picture = true);
+        let report = report(&config(&[]), Some(&app), &facts()).join("\n");
+        let to_fix = "\n\nTo fix (1):\n  1. macOS lets Dardo see the screen, but no picture came ";
+        assert!(report.contains(to_fix) && !report.contains("All good"), "{report}");
+    }
+
+    #[test]
     fn the_app_comes_first_and_uses_no_keys() {
         for (lacks, end) in [
             (vec![Lack::Screen], "To fix (1):\n  1. Dardo cannot see the screen. "),

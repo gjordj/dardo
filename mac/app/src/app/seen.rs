@@ -49,6 +49,7 @@ impl App {
             app: self.ports.places.app.clone(),
             lacks: self.view.lacks.clone(),
             some_apps_only: self.some_apps_only,
+            no_picture: self.unseen.is_some() && self.blocked().is_none(),
             shortcut_problem: self.talk_keys.as_ref().err().cloned(),
             model: config.provider.clone(),
             missing_key: config.missing_key(&config.provider).and_then(|key| key.variable),

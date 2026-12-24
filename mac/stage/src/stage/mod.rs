@@ -220,6 +220,12 @@ impl Stage {
         self.change(Scene::hush);
     }
 
+    /// What they were told does not work does after all: its card goes.
+    pub fn works_after_all(&mut self, what: &str) {
+        self.board.drop_failure(what);
+        self.show_board();
+    }
+
     /// What the agent writes into an app. The app has it before it is here.
     pub fn typing(&mut self, text: &str, now: Instant) {
         self.speak(text, None, Voice::Typed, now);

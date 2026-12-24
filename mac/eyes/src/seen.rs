@@ -1,11 +1,13 @@
 //! What to look at, and what whoever looks is told.
 
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::time::Instant;
 
-use dardo_system::{App, Mapping, Process};
+use dardo_system::{App, Display, Mapping, Process};
 
 use crate::hold::Hold;
+use crate::plan::View;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Sight {
@@ -39,6 +41,13 @@ impl Default for Options {
             quality: 91,
             note: None,
         }
+    }
+}
+
+impl Options {
+    /// A picture of all that is on that display.
+    pub fn picture_of(&self, display: Display) -> Mapping {
+        View::of_screen(display, BTreeSet::new(), self.longest).mapping
     }
 }
 

@@ -18,6 +18,17 @@ pub(crate) const WINDOW_SERVER: &str = "Window Server";
 /// an answer, the companion.
 pub const OVERLAY: i64 = 997;
 
+/// The programs in whose windows macOS asks: whether an app may see the screen, use a
+/// microphone or read what is on it, for a password or a finger, and whether to
+/// open what was downloaded. Their names are the same in every language.
+const ASKS: [&str; 5] = [
+    "UserNotificationCenter",
+    "universalAccessAuthWarn",
+    "SecurityAgent",
+    "coreautha",
+    "CoreServicesUIAgent",
+];
+
 /// Everything here is as it is at that moment, from any thread.
 pub trait Desk: Send + Sync {
     /// The main one first.
@@ -93,6 +104,11 @@ impl Window {
     /// keys.
     pub fn is_our_box(&self) -> bool {
         self.is_ours() && self.layer == MENU_BOX
+    }
+
+    /// macOS waits there for an answer of the user.
+    pub fn is_a_question_of_macos(&self) -> bool {
+        ASKS.contains(&self.owner.as_str()) && self.is_visible()
     }
 
     /// Many apps keep others of a single point.
@@ -273,6 +289,26 @@ mod tests {
         });
         assert_eq!(front(), Some(NOTES));
         assert_eq!(desk.active().map(|app| app.pid), Some(own));
+    }
+
+    #[test]
+    fn macos_asks_in_a_window_of_its_own() {
+        let area = Rect::new(500.0, 200.0, 260.0, 300.0);
+        let asks = |owner: &str, area| {
+            let window = Window {
+                id: 1,
+                pid: 10,
+                owner: owner.into(),
+                layer: 1000,
+                area,
+                alpha: 1.0,
+            };
+            window.is_a_question_of_macos()
+        };
+        assert!(asks("UserNotificationCenter", area) && asks("SecurityAgent", area));
+        assert!(!asks("Notes", area) && !asks("", area));
+        let point = Rect::new(0.0, 0.0, 1.0, 1.0);
+        assert!(!asks("UserNotificationCenter", point), "nobody sees it");
     }
 
     #[test]

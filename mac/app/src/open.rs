@@ -9,7 +9,7 @@ use dardo_kernel::Job;
 use dardo_kernel::connection::Connection;
 use dardo_kernel::job::unless;
 use dardo_protocol::Mode;
-use dardo_system::Desk;
+use dardo_system::{Desk, Display, Window};
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 use tokio::time::sleep;
 
@@ -117,6 +117,28 @@ impl Open {
             self.eyes = Job::spawn(watch(self.mac.clone(), sight.clone(), self.seen.clone()));
             self.sight = sight;
         }
+    }
+
+    /// The display that the pictures are of. `None`: it is asleep or gone, or they
+    /// are of an app.
+    pub fn display(&self) -> Option<Display> {
+        let Sight::Screen(id) = self.sight else { return None };
+        let displays = self.mac.desk().displays();
+        displays
+            .into_iter()
+            .find(|display| id.is_none_or(|id| id == display.id))
+    }
+
+    /// Whether there is anything that a picture could show: of an app it is one of
+    /// its windows.
+    pub fn has_a_view(&self) -> bool {
+        let Sight::App(name) = &self.sight else {
+            return self.display().is_some();
+        };
+        let desk = self.mac.desk();
+        let app = desk.app(name).map(|app| app.pid);
+        let is_its = |window: &Window| window.is_ordinary() && Some(window.pid) == app;
+        !desk.displays().is_empty() && desk.windows().iter().any(is_its)
     }
 
     pub async fn next(&mut self) -> News {

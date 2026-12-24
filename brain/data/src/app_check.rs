@@ -70,6 +70,9 @@ pub struct AppCheck {
     /// See [`SOME_APPS_ONLY`]. An app from before that says nothing of it.
     #[serde(default)]
     pub some_apps_only: bool,
+    /// macOS lets it see the screen, and no picture came that it can read.
+    #[serde(default)]
+    pub no_picture: bool,
     /// Why the shortcut to talk does not work, if it does not.
     pub shortcut_problem: Option<String>,
     /// `vendor:model`.
@@ -104,6 +107,7 @@ mod tests {
             app: "/Applications/Dardo.app".into(),
             lacks: [Lack::Microphone, Lack::Screen].into(),
             some_apps_only: true,
+            no_picture: true,
             shortcut_problem: None,
             model: "openai:gpt-6-luna".into(),
             missing_key: Some("OPENAI_API_KEY".into()),
@@ -117,7 +121,7 @@ mod tests {
     }
 
     #[test]
-    fn an_older_app_says_nothing_of_some_apps() {
+    fn an_older_app_says_nothing_of_some_apps_or_of_pictures() {
         let home = tempfile::tempdir().unwrap();
         let file = home.path().join(FILE);
         fs::create_dir_all(file.parent().unwrap()).unwrap();
@@ -125,7 +129,7 @@ mod tests {
                       "missing_key": null}"#;
         fs::write(file, old).unwrap();
         let (found, _) = AppCheck::load(home.path()).unwrap();
-        assert!(!found.some_apps_only);
+        assert!(!found.some_apps_only && !found.no_picture);
     }
 
     #[test]

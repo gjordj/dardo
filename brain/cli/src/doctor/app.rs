@@ -9,6 +9,10 @@ use std::time::Duration;
 
 use dardo_data::{AppCheck, Lack, SOME_APPS_ONLY};
 
+/// The permission is there, and it was not enough.
+const NO_PICTURE: &str = "macOS lets Dardo see the screen, but no picture came that Dardo can read. What needs none \
+                          still works. Quit Dardo and open it again. If that does not help, say “report this”.";
+
 #[derive(Debug)]
 pub struct App {
     /// Where it is installed.
@@ -52,6 +56,7 @@ impl App {
         let granted = Lack::ALL.map(|lack| {
             let state = match lack {
                 _ if check.lacks.contains(&lack) => "MISSING",
+                Lack::Screen if check.no_picture => "NO PICTURE",
                 Lack::Accessibility if check.some_apps_only => "ONLY SOME APPS",
                 _ => "ok",
             };
@@ -74,6 +79,7 @@ impl App {
         };
         let lacks = check.lacks.iter().map(|lack| lack.fix().to_owned());
         let some_apps = check.some_apps_only.then(|| SOME_APPS_ONLY.to_owned());
+        let no_picture = check.no_picture.then(|| NO_PICTURE.to_owned());
         let shortcut = check.shortcut_problem.iter().map(|problem| {
             format!("Dardo.app's talk shortcut does not work: {problem} Pick another in the menu of Dardo.")
         });
@@ -84,7 +90,8 @@ impl App {
                  ~/.config/dardo/config.toml."
             )
         });
-        lacks.chain(some_apps).chain(shortcut).chain(key).collect()
+        let access = lacks.chain(some_apps).chain(no_picture);
+        access.chain(shortcut).chain(key).collect()
     }
 }
 
@@ -113,6 +120,7 @@ pub mod testing {
             app: "/Applications/Dardo.app".into(),
             lacks: [].into(),
             some_apps_only: false,
+            no_picture: false,
             shortcut_problem: None,
             model: "openai:gpt-6-luna".into(),
             missing_key: None,
@@ -184,6 +192,13 @@ mod tests {
         let app = app(|check| check.some_apps_only = true);
         assert_eq!(app.lines()[2], "  Accessibility     ONLY SOME APPS");
         assert_eq!(app.fixes(), [SOME_APPS_ONLY]);
+    }
+
+    #[test]
+    fn an_app_that_gets_no_picture_is_not_ok() {
+        let app = app(|check| check.no_picture = true);
+        assert_eq!(app.lines()[1], "  Screen Recording  NO PICTURE");
+        assert_eq!(app.fixes(), [NO_PICTURE]);
     }
 
     #[test]

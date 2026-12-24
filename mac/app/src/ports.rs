@@ -131,6 +131,10 @@ pub trait Mac {
     /// Whether the screen is locked, so that nobody sees what is on it.
     fn is_locked(&self) -> bool;
 
+    /// Whether macOS asks them something, such as whether the app may see the
+    /// screen. It waits for the answer.
+    fn asks(&self) -> bool;
+
     /// Whether it has a way to the internet: at once, and each time that
     /// changes. Nobody there is asked.
     fn internet(&self) -> (Running, UnboundedReceiver<bool>);

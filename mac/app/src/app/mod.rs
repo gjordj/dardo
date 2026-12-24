@@ -22,6 +22,7 @@ mod talking;
 mod telling;
 #[cfg(test)]
 mod tests;
+mod unseen;
 mod updating;
 mod welcome;
 mod whats_new;
@@ -63,6 +64,7 @@ use diary::Noted;
 use did::Did;
 use live::Live;
 use patience::Patience;
+use unseen::Awaited;
 use welcome::Welcome;
 use whats_new::News;
 
@@ -115,6 +117,10 @@ struct App {
     deaf: bool,
     /// macOS lets it use the apps that the user chose, and no other.
     some_apps_only: bool,
+    /// `None`: a picture of the screen has come, or they know why none does.
+    awaited: Option<Awaited>,
+    /// They were told in these words that none comes, and none has come since.
+    unseen: Option<String>,
     asked: Option<Asked>,
     live: Live,
     /// They turned it on, and do not know yet whether it hears them.
@@ -186,6 +192,8 @@ enum Errand {
     Download,
     /// What the user said, as this Mac understands it.
     Words,
+    /// Until the first one of the screen comes.
+    Picture,
     /// They are about to allow something.
     Permissions,
     /// Until they have done what they do first.
@@ -276,6 +284,8 @@ impl App {
             trouble: None,
             deaf: false,
             some_apps_only,
+            awaited: None,
+            unseen: None,
             asked: None,
             live: Live::default(),
             greets: false,
@@ -417,6 +427,7 @@ impl App {
         self.show_internet();
         self.fetch_speech_model();
         self.look_for_needs();
+        self.look_for_a_picture();
         self.look_for_updates();
         self.look_for_a_gap();
         self.hint();
