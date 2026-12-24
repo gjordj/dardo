@@ -226,6 +226,7 @@ fn class(rest: &mut Peekable<Chars>, ignore_case: bool) -> String {
 mod tests {
     use super::*;
     use crate::testing::{every_character, recorded};
+    use crate::text::{digit_value, is_space};
 
     const IGNORE_CASE: Flags = Flags {
         ignore_case: true,
@@ -250,6 +251,15 @@ mod tests {
             assert!(got == recorded(&["classes", name]), "{class}");
         }
         assert!(Pattern::plain(r"-?\d+").is_whole("-٣٤"));
+    }
+
+    /// `tables` holds white space and digits twice: as a class and as ranges.
+    #[test]
+    fn a_pattern_and_a_text_have_the_same_white_space_and_digits() {
+        let every = every_character();
+        let those = |is_one: fn(char) -> bool| every.chars().filter(|&c| is_one(c)).collect::<String>();
+        assert!(matched(&Pattern::plain(r"\s"), &every) == those(is_space));
+        assert!(matched(&Pattern::plain(r"\d"), &every) == those(|c| digit_value(c).is_some()));
     }
 
     #[test]
