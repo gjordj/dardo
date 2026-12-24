@@ -42,8 +42,8 @@ pub(super) enum Kind {
     /// So does this. But a model learned from what people tell each other, and that
     /// begins with what sounds like it: "con" for "pon", and "has" for "haz".
     Unexpected,
-    /// It lets a line go that waits for them, and may pay for something. So it only
-    /// takes the place of one of these, which nobody would say to that.
+    /// It lets a line go that waits for them. So it only takes the place of one of these,
+    /// which nobody would say to that.
     Yes(&'static [&'static str]),
 }
 
