@@ -9,6 +9,7 @@ use dardo_system::Window;
 use dardo_update::Update;
 use futures_util::stream::once;
 use futures_util::{FutureExt, StreamExt};
+use tokio::time::sleep;
 
 use super::{App, Errand, Event, then};
 use crate::open;
@@ -21,6 +22,9 @@ const QUIET: Duration = Duration::from_secs(5);
 /// A window that nobody touched for so long was left open.
 const LEFT_OPEN: Duration = Duration::from_secs(60);
 const LOOKS: Duration = Duration::from_secs(1);
+/// By then it has seen the screen and heard the user. A version that ends before
+/// that by itself is taken back.
+const GOES_WELL_AFTER: Duration = Duration::from_secs(60);
 
 impl Event {
     /// Somebody did something, or it did something for them. That there is talk
@@ -56,6 +60,14 @@ impl App {
         let before = format!("{updated}. Still muted: press ");
         let text = [&*before, &keys.to_string(), " to unmute"];
         self.show.stage.say_keys(text, keys.keys(), now());
+    }
+
+    pub(super) fn settles(&mut self) {
+        let settled = once(async {
+            sleep(GOES_WELL_AFTER).await;
+            then(|app| app.ports.updates.settled())
+        });
+        self.errands.start(Errand::Settles, settled);
     }
 
     /// Looks for newer versions for as long as the user wants that.

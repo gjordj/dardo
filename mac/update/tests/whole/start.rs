@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use dardo_http::testing::StubServer;
 use dardo_system::Reopen;
-use dardo_update::{Updates, start};
+use dardo_update::{Updater, Updates, start};
 
 use crate::world::{World, tiny, version_of};
 
@@ -50,17 +50,38 @@ fn until_opened(world: &World, often: usize) {
     }
 }
 
-#[test]
-fn a_version_that_starts_stays() {
-    let world = opened();
-    until_opened(&world, 1);
+/// It starts, but how it goes on nobody knows yet.
+fn arrives(world: &World) -> Updater {
+    until_opened(world, 1);
     // It takes a moment to start.
     sleep(Duration::from_millis(300));
-    let nobody = StubServer::start([]);
-    assert!(world.updater_of("1.0.1", &nobody).arrived().is_some());
+    let updater = world.updater_of("1.0.1", &StubServer::start([]));
+    assert!(updater.arrived().is_some());
+    updater
+}
+
+/// The old one is, and knows what it does not have to try again.
+fn is_back(world: &World) {
+    until_opened(world, 2);
+    assert_eq!(version_of(&world.app()).as_deref(), Some("1.0.0"));
+    let skipped = fs::read_to_string(world.folder().join("skipped.json")).unwrap();
+    assert!(skipped.contains("1.0.1"), "{skipped}");
+    assert_eq!(world.updater(&StubServer::start([])).arrived(), None);
+    for gone in ["failed", "before", "begun-1.0.1.json", "installed-1.0.1.json"] {
+        assert!(!world.folder().join(gone).exists(), "{gone}");
+    }
+}
+
+#[test]
+fn a_version_that_settles_stays() {
+    let world = opened();
+    let updater = arrives(&world);
     // It has put another one in its place already, which did not start yet.
     let other = world.folder().join("installed-1.0.2.json");
     fs::write(&other, "{}").unwrap();
+    // Longer than it may take to start.
+    sleep(Duration::from_millis(1000));
+    updater.settled();
     sleep(Duration::from_millis(1500));
     assert_eq!(times(&world), 1);
     assert_eq!(version_of(&world.app()).as_deref(), Some("1.0.1"));
@@ -69,20 +90,14 @@ fn a_version_that_starts_stays() {
 
 #[test]
 fn a_version_that_does_not_start_goes_and_is_not_tried_again() {
+    is_back(&opened());
+}
+
+#[test]
+fn neither_does_one_stay_that_ends_at_once() {
     let world = opened();
-    until_opened(&world, 2);
-    assert_eq!(
-        version_of(&world.app()).as_deref(),
-        Some("1.0.0"),
-        "the old one is back"
-    );
-    let skipped = fs::read_to_string(world.folder().join("skipped.json")).unwrap();
-    assert!(
-        skipped.contains("1.0.1") && skipped.contains("it did not start"),
-        "{skipped}"
-    );
-    let nobody = StubServer::start([]);
-    assert_eq!(world.updater(&nobody).arrived(), None);
-    let failed = world.folder().join("failed");
-    assert!(!failed.exists() && !world.other().exists(), "nothing of it stays");
+    drop(arrives(&world));
+    // Not even with a newer one that it has found.
+    tiny("1.0.2").build(world.other().parent().unwrap());
+    is_back(&world);
 }

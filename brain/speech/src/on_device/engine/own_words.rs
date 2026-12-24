@@ -22,10 +22,13 @@ const WORTH_OF_A_UNIQUE_ONE: f32 = 7.0;
 /// And this what the model does not expect at the beginning of one: with more,
 /// "por la tarde" would be "pon la tarde".
 const WORTH_OF_AN_UNEXPECTED_ONE: f32 = 4.5;
-/// And this a yes in the place of what a model takes it for. With 4.1 one of eight
-/// was not heard of a voice that stops hard after it, and with more than this others
-/// who did say "stick" are taken for it.
-const WORTH_OF_A_YES: f32 = 4.3;
+/// And this one that much is near to: with a little more, twice as many other words
+/// are taken for a number (measured).
+const WORTH_OF_A_NEAR_ONE: f32 = 1.5;
+/// And this one in the place of what a model is known to take it for. With 4.1 one yes
+/// of eight was not heard of a voice that stops hard after it, and with more than this
+/// others who did say "stick" are taken for it.
+const WORTH_OF_A_KNOWN_ONE: f32 = 4.3;
 /// And one about an app, until it is known how rare that is: a model writes "close
 /// notes" whenever it sounds like that, and "cierra Ghostty" never. So it is asked
 /// how likely each is where [nobody says a word](super::unheard), and this much of
@@ -125,6 +128,14 @@ impl<'a> OwnWords<'a> {
         self.words[order.word].kind
     }
 
+    /// A model is known to write this text when they give this order.
+    pub fn is_taken_for(&self, order: Place, text: &[usize]) -> bool {
+        match self.kind(order) {
+            Kind::Yes(those) | Kind::Near(those) => those.contains(&&*self.written(text)),
+            Kind::Alone | Kind::Unique | Kind::App | Kind::Begins | Kind::Unexpected => false,
+        }
+    }
+
     /// A text that is written for this order has more than that.
     pub fn goes_on(&self, order: Place, text: &[usize]) -> bool {
         self.written(text).len() > self.word(order).letters.len()
@@ -134,8 +145,10 @@ impl<'a> OwnWords<'a> {
     pub fn worth_instead_of(&self, place: Place, text: &[usize]) -> f32 {
         let Expected { word, kind, unheard } = &self.words[place.word];
         match kind {
-            Kind::Yes(_) => WORTH_OF_A_YES,
+            Kind::Yes(_) => WORTH_OF_A_KNOWN_ONE,
+            Kind::Near(_) if self.is_taken_for(place, text) => WORTH_OF_A_KNOWN_ONE,
             Kind::Unexpected => WORTH_OF_AN_UNEXPECTED_ONE,
+            Kind::Near(_) => WORTH_OF_A_NEAR_ONE,
             Kind::Unique | Kind::App if !self.has_one_of(word, text) => {
                 let worth =
                     |unheard: f32| (WORTH_OF_A_RARE_ONE * (NOT_RARE - unheard)).clamp(WORTH_AT_LEAST, WORTH_AT_MOST);
@@ -240,6 +253,15 @@ impl<'a> OwnWords<'a> {
             .iter()
             .filter_map(|expected| self.tokens(&expected.word, text));
         tokens.max()
+    }
+
+    /// The text begins with one of the words and a sign, as "vale," is: so many tokens
+    /// are both. Without a sign the word belongs to what follows: "no la cierres".
+    pub fn in_front_of(&self, text: &[usize]) -> Option<usize> {
+        let word = self.there(text)?;
+        let is_sign = |piece: &&usize| self.pieces.begins(**piece) == Begins::Neither;
+        let signs = text[word..].iter().take_while(is_sign).count();
+        (signs > 0).then_some(word + signs)
     }
 
     fn tokens(&self, word: &Word, text: &[usize]) -> Option<usize> {

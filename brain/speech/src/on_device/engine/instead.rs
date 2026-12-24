@@ -6,6 +6,9 @@
 //! is not much less than what it wrote. "Every website" is "abre WhatsApp" in the
 //! same way, and "sierra la ventana" begins with "cierra".
 //!
+//! Many say something first, as in "vale, abre WhatsApp". That stays, and what comes
+//! after it is looked at as if they had said it alone.
+//!
 //! There are hundreds of orders. Many begin alike, and that is read once. And
 //! the one that fits best so far goes on first: most others are given up unread
 //! when it ends above all that they can still be.
@@ -28,30 +31,43 @@ const SHORT: usize = 10;
 /// line that waits is none then: a cough and half a word sound like that.
 const LOST: f32 = -1.0;
 
+/// An order about an app, and one that is one of a kind, has no more letters than this
+/// for each one of what it takes the place of: the longest had 1.7 (measured). There
+/// are hundreds, and whoever says "sí" waits for none of them.
+const LONGER: usize = 2;
+
+/// A model begins an order with a capital letter or without one. Where one of the two is
+/// less likely than the other by more than this, it only takes time. After "vale," both
+/// can be near, and what comes next shows which it is.
+const CLEARLY: f32 = 2.0;
+
 /// So many tokens are read for all the orders together, and then the best one so
 /// far is taken: nearly every right one is found within thirty.
 const TOKENS: usize = 44;
 
-/// A short text in which there is no order.
+/// A short text, or what comes in one after "vale,".
 struct Heard<'a> {
+    known: &'a Known<'a>,
+    /// They said it first, and it is for nobody.
+    first: &'a [usize],
     text: &'a [usize],
-    /// The logarithm of its chance.
+    /// The logarithm of the chance of both.
     sure: f32,
+    /// So many the text has.
+    letters: usize,
     /// What people say alone is a part of it: "no la envía", "abre para ellos".
     has_alone: bool,
     /// One begins with what is there.
     has_verb: bool,
     /// Nobody says that alone, but it may be the name of an app.
     has_their_word: bool,
-    words: &'a OwnWords<'a>,
-    /// A line waits for their yes.
-    asked: bool,
 }
 
 /// An order that is being written.
 struct Draft<'a, Past> {
+    heard: &'a Heard<'a>,
     orders: &'a OwnWords<'a>,
-    /// The one of the language comes first.
+    /// The one of the language comes first, and then what they said before the order.
     tokens: Vec<usize>,
     /// Where the decoder stands after them.
     step: Rc<Step<Past>>,
@@ -77,32 +93,17 @@ pub(super) fn an_order_instead_of<D: Decode>(
     begun: &Rc<Step<D::Past>>,
     steps: &mut Steps<D>,
 ) -> ort::Result<Option<Vec<usize>>> {
-    let is_there = |counts: fn(Kind, bool) -> bool| {
-        let mut languages = known.languages.iter();
-        languages.any(|language| language.orders.is_one_in(text, counts))
-    };
-    let is_right = is_there(|kind, is_all| match kind {
-        Kind::Alone => is_all,
-        Kind::Unique | Kind::App => true,
-        Kind::Begins | Kind::Unexpected | Kind::Yes(_) => false,
-    });
-    if text.is_empty() || text.len() > SHORT || is_right {
+    let begins = [Some(0), known.said_first.in_front_of(text)].into_iter().flatten();
+    let heard = begins.map(|at| Heard::new(text.split_at(at), sure, known));
+    let heard: Vec<Heard> = heard.filter(|heard| (1..=SHORT).contains(&heard.text.len())).collect();
+    if heard.iter().any(Heard::is_right) {
         return Ok(None);
     }
-    let heard = Heard {
-        text,
-        sure,
-        has_alone: is_there(|kind, _| kind == Kind::Alone),
-        has_verb: is_there(|kind, _| kind.only_begins()),
-        has_their_word: known.words.is_one_in(text, |_, _| true),
-        words: known.words,
-        asked: known.asked,
-    };
     let (mut best, mut most) = (None, sure);
     let mut drafts = vec![];
-    for language in known.languages {
-        for order in heard.could_be(language, begun) {
-            drafts.extend(order.on(most, steps)?);
+    for heard in &heard {
+        for language in known.languages {
+            drafts.extend(heard.could_be(language, begun, most, steps)?);
         }
     }
     let last = steps.reads + TOKENS;
@@ -110,15 +111,15 @@ pub(super) fn an_order_instead_of<D: Decode>(
         && let Some(next) = the_best_so_far(&drafts, most)
     {
         let longer = drafts.swap_remove(next).on(most, steps)?.into_iter();
-        for draft in longer.filter(|draft| !heard.goes_round(draft)) {
+        for draft in longer.filter(|draft| !draft.goes_round()) {
             if draft.piece != known.end {
                 drafts.push(draft);
-            } else if heard.can_be(&draft) {
-                (best, most) = (Some(draft.written().to_vec()), draft.hope());
+            } else if draft.can_be() {
+                (best, most) = (Some(draft.tokens[1..].to_vec()), draft.hope());
             }
         }
     }
-    let is_a_noise = heard.asked && sure < LOST && OFTEN_A_NOISE.contains(&&*known.words.written(text));
+    let is_a_noise = known.asked && sure < LOST && OFTEN_A_NOISE.contains(&&*known.words.written(text));
     Ok(best.or_else(|| is_a_noise.then(Vec::new)))
 }
 
@@ -129,52 +130,92 @@ fn the_best_so_far<Past>(drafts: &[Draft<Past>], most: f32) -> Option<usize> {
     best.map(|(at, _)| at)
 }
 
-impl Heard<'_> {
-    /// The orders that somebody may have given, before anything is written.
-    fn could_be<'a, Past>(
-        &self,
-        language: &'a Language<'a>,
-        begun: &Rc<Step<Past>>,
-    ) -> impl Iterator<Item = Draft<'a, Past>> {
-        let orders = &language.orders;
-        let counts = |order: &Place| match orders.kind(*order) {
-            Kind::Alone => !self.has_alone && !self.has_their_word,
+impl<'a> Heard<'a> {
+    fn new((first, text): (&'a [usize], &'a [usize]), sure: f32, known: &'a Known<'a>) -> Heard<'a> {
+        let has = |counts: fn(Kind) -> bool| known.has_order(text, |kind, _| counts(kind));
+        Heard {
+            known,
+            first,
+            text,
+            sure,
+            letters: known.words.written(text).chars().count(),
+            has_alone: has(|kind| kind == Kind::Alone),
+            has_verb: has(Kind::only_begins),
+            has_their_word: known.words.is_one_in(text, |_, _| true),
+        }
+    }
+
+    /// There is an order.
+    fn is_right(&self) -> bool {
+        self.known.has_order(self.text, |kind, is_all| match kind {
+            Kind::Alone | Kind::Near(_) => is_all,
             Kind::Unique | Kind::App => true,
-            Kind::Begins | Kind::Unexpected => !self.has_alone && !self.has_verb,
-            Kind::Yes(taken_for) => self.asked && self.sure >= LOST && taken_for.contains(&&*orders.written(self.text)),
-        };
-        orders.begin(0).filter(counts).map(|order| Draft {
-            orders,
-            tokens: vec![],
-            step: begun.clone(),
-            piece: language.token,
-            place: order,
-            is_whole: false,
-            sure: 0.0,
-            worth: self.worth(orders, order),
+            Kind::Begins | Kind::Unexpected | Kind::Yes(_) => false,
         })
+    }
+
+    /// Somebody may have given this order, as far as the text says it.
+    fn may_be(&self, orders: &OwnWords, order: Place) -> bool {
+        match orders.kind(order) {
+            Kind::Alone => !self.has_alone && !self.has_their_word,
+            Kind::Near(_) => !self.known.asked && !self.has_their_word,
+            Kind::Unique | Kind::App => orders.letters(order) <= LONGER * self.letters,
+            Kind::Begins | Kind::Unexpected => !self.has_alone && !self.has_verb,
+            Kind::Yes(_) => self.known.asked && self.sure >= LOST && orders.is_taken_for(order, self.text),
+        }
+    }
+
+    /// The orders that somebody may have given, each with its first piece, in every way
+    /// that can still be worth more than `most`.
+    fn could_be<D: Decode>(
+        &'a self,
+        language: &'a Language<'a>,
+        begun: &Rc<Step<D::Past>>,
+        most: f32,
+        steps: &mut Steps<D>,
+    ) -> ort::Result<Vec<Draft<'a, D::Past>>> {
+        let orders = &language.orders;
+        let places = orders.begin(self.first.len());
+        let places: Vec<Place> = places.filter(|order| self.may_be(orders, *order)).collect();
+        let mut drafts = vec![];
+        if places.is_empty() {
+            return Ok(drafts);
+        }
+        let (mut tokens, mut step, mut piece, mut sure) = (vec![], begun.clone(), language.token, 0.0);
+        for next in self.first {
+            step = steps.after(&tokens, &step, piece)?;
+            sure += step.chance(*next);
+            tokens.push(piece);
+            piece = *next;
+        }
+        for place in places {
+            let order = Draft {
+                heard: self,
+                orders,
+                tokens: tokens.clone(),
+                step: step.clone(),
+                piece,
+                place,
+                is_whole: false,
+                sure,
+                worth: self.worth(orders, place),
+            };
+            let mut ways = order.on(most, steps)?;
+            ways.sort_by(|one, other| one.sure.total_cmp(&other.sure));
+            while let Some(way) = ways.pop() {
+                ways.retain(|other| other.place != way.place || way.sure - other.sure <= CLEARLY);
+                drafts.push(way);
+            }
+        }
+        Ok(drafts)
     }
 
     fn worth(&self, orders: &OwnWords, order: Place) -> f32 {
         let worth = orders.worth_instead_of(order, self.text);
         match orders.kind(order) {
-            Kind::Unique | Kind::App | Kind::Unexpected | Kind::Yes(_) => worth,
+            Kind::Near(_) | Kind::Unique | Kind::App | Kind::Unexpected | Kind::Yes(_) => worth,
             Kind::Alone | Kind::Begins => worth - (LOST - self.sure).max(0.0),
         }
-    }
-
-    /// Nobody said so much more than what was heard.
-    fn goes_round<Past>(&self, draft: &Draft<Past>) -> bool {
-        draft.written().len() >= self.text.len() + draft.orders.letters(draft.place)
-    }
-
-    /// What only begins an order is none by itself, and no word of theirs is
-    /// lost for it.
-    fn can_be<Past>(&self, draft: &Draft<Past>) -> bool {
-        let (orders, written) = (draft.orders, draft.written());
-        !orders.kind(draft.place).only_begins()
-            || orders.goes_on(draft.place, written)
-                && (!self.has_their_word || self.words.is_one_in(written, |_, _| true))
     }
 }
 
@@ -190,9 +231,28 @@ impl<Past> Draft<'_, Past> {
         self.sure + self.worth * self.orders.share(self.place)
     }
 
-    /// Without the language, and what comes next.
+    /// The order and what comes after it, without what comes next.
     fn written(&self) -> &[usize] {
-        &self.tokens[1..]
+        &self.tokens[1 + self.heard.first.len()..]
+    }
+
+    /// Nobody said so much more than what was heard.
+    fn goes_round(&self) -> bool {
+        self.written().len() >= self.heard.text.len() + self.orders.letters(self.place)
+    }
+
+    /// What only begins an order is none by itself, and no word of theirs is
+    /// lost for it. And a breath is near to "uno", but nobody said that.
+    fn can_be(&self) -> bool {
+        let (written, known) = (self.written(), self.heard.known);
+        match self.orders.kind(self.place) {
+            Kind::Near(_) => (known.has_a_voice)(),
+            kind => {
+                !kind.only_begins()
+                    || self.orders.goes_on(self.place, written)
+                        && (!self.heard.has_their_word || known.words.is_one_in(written, |_, _| true))
+            }
+        }
     }
 
     /// With its next piece, in every way to go on from there that can still be
@@ -211,6 +271,7 @@ impl<Past> Draft<'_, Past> {
             .map(|(piece, place)| (piece, place, self.sure + step.chance(piece)));
         let hopeful = ways.filter(|(.., sure)| sure + self.worth > most);
         let draft = |(piece, place, sure)| Draft {
+            heard: self.heard,
             orders: self.orders,
             tokens: tokens.clone(),
             step: step.clone(),
@@ -358,6 +419,80 @@ mod tests {
         }
     }
 
+    /// "Vale, ponlas" is "vale, pon jazz".
+    #[test]
+    fn an_order_is_heard_after_what_they_say_first() {
+        let next = |first: &'static [usize], less: f32| {
+            in_spanish(move |after| match first.get(after.len()) {
+                Some(next) => vec![(*next, 20.0)],
+                None if after.len() == first.len() => vec![(STAY, 20.0), (STAGE, 20.0 - less)],
+                None => vec![(END, 20.0)],
+            })
+        };
+        let heard = |first, less| with_orders([&[], &["stage"]], &[], 99, next(first, less)).0;
+        // Two letters of "stay" are wrong.
+        assert_eq!(heard(&[OKAY, DOT], 2.9), [OKAY, DOT, STAGE]);
+        assert_eq!(heard(&[OKAY, DOT], 3.1), [OKAY, DOT, STAY]);
+        assert_eq!(heard(&[SUPER, DOT], 1.0), [SUPER, DOT, STAY], "that says something");
+        assert_eq!(heard(&[OKAY], 1.0), [OKAY, STAY], "so does \"no\" without a comma");
+    }
+
+    #[test]
+    fn what_they_say_first_costs_nothing_when_the_rest_is_right_or_long() {
+        for rest in [&[STAGE][..], &[SU; SHORT + 1], &[]] {
+            let next = in_spanish(move |after| match after {
+                [] => vec![(OKAY, 20.0)],
+                [_] => vec![(DOT, 20.0)],
+                [_, _, rest_so_far @ ..] => vec![(*rest.get(rest_so_far.len()).unwrap_or(&END), 20.0)],
+            });
+            let without = written(&[], 99, &next);
+            assert_eq!(without.0, [&[OKAY, DOT], rest].concat());
+            assert_eq!(with_orders(IN_SPANISH, &[], 99, &next), without, "{rest:?}");
+        }
+    }
+
+    /// A breath is "Oh." for the model, and that is near to "uno".
+    #[test]
+    fn without_a_voice_nobody_said_a_number() {
+        let next = in_spanish(|after| match after {
+            [] => vec![(SUPER, 20.0), (STAGE, 19.9)],
+            _ => vec![(END, 20.0)],
+        });
+        assert_eq!(in_a_breath([&[], &["stage~"]], &next), [SUPER]);
+        // What nothing else is near to is known without that.
+        assert_eq!(in_a_breath([&[], &["stage"]], &next), [STAGE]);
+    }
+
+    /// "Siete" comes out as "hear this", and "siento" is not "siete".
+    #[test]
+    fn what_much_is_near_to_takes_the_place_of_what_is_hardly_likelier() {
+        let next = |less: f32| {
+            in_spanish(move |after| match after {
+                [] => vec![(SUPER, 20.0), (STAGE, 20.0 - less)],
+                _ => vec![(END, 20.0)],
+            })
+        };
+        let heard = |less| with_orders([&[], &["stage~"]], &[], 99, next(less)).0;
+        assert_eq!(heard(1.4), [STAGE]);
+        assert_eq!(heard(1.6), [SUPER]);
+        let while_a_line_waits = when_asked([&[], &["stage~"]], next(0.1));
+        assert_eq!(while_a_line_waits, [SUPER], "\"sí\" is near to \"seis\"");
+    }
+
+    /// Headphones that begin too late make "pinco" of "cinco".
+    #[test]
+    fn what_a_number_without_its_first_sound_is_taken_for_is_that_number() {
+        let next = |less: f32| {
+            in_spanish(move |after| match after {
+                [] => vec![(STAY, 20.0), (STAGE, 20.0 - less)],
+                _ => vec![(END, 20.0)],
+            })
+        };
+        let heard = |less| with_orders([&[], &["stage~"]], &[], 99, next(less)).0;
+        assert_eq!(heard(4.2), [STAGE]);
+        assert_eq!(heard(4.4), [STAY]);
+    }
+
     /// Whoever stops hard after "sí" says "Stick" for the model.
     #[test]
     fn a_yes_takes_the_place_of_what_the_model_takes_it_for() {
@@ -473,7 +608,8 @@ mod tests {
     #[test]
     fn what_cannot_be_the_best_order_is_not_read() {
         let next = in_spanish(|after| match after {
-            [] => vec![(OPEN, 20.0), (STAGE, 18.0)],
+            [] => vec![(SU, 20.0), (STAGE, 18.0)],
+            [SU] => vec![(PABASE, 20.0)],
             [STAGE] => vec![(SUPER, 20.0), (SUPA, 18.0), (A_BASE, 16.0)],
             _ => vec![(END, 20.0)],
         });
@@ -491,7 +627,8 @@ mod tests {
     #[test]
     fn the_order_that_fits_best_so_far_goes_on_first() {
         let next = in_spanish(|after| match after {
-            [] => vec![(OPEN, 20.0), (STAGE, 19.0), (STAY, 17.5)],
+            [] => vec![(SU, 20.0), (STAGE, 19.0), (STAY, 17.5)],
+            [SU] => vec![(PABASE, 20.0)],
             [STAGE] => vec![(SU, 20.0), (SUPA, 18.0)],
             [STAGE, SUPA] => vec![(BASE, 20.0)],
             _ => vec![(END, 20.0)],
@@ -514,7 +651,8 @@ mod tests {
     fn after_so_many_tokens_the_best_order_so_far_is_taken() {
         let endless = "stay".to_owned() + &" super base".repeat(9);
         let next = in_spanish(|after| match after {
-            [] => vec![(OPEN, 20.0), (STAGE, 19.0), (STAY, 18.0)],
+            [] => vec![(SU, 20.0), (STAGE, 19.0), (STAY, 18.0)],
+            [SU, rest @ ..] if rest.len() < 9 => vec![(PABASE, 20.0)],
             [STAGE] => vec![(SU, 20.0), (SUPER, 18.0)],
             [STAY, rest @ ..] => vec![([SUPER, A_BASE][rest.len() % 2], 20.0)],
             _ => vec![(END, 20.0)],
@@ -529,13 +667,42 @@ mod tests {
     #[test]
     fn an_order_is_found_on_a_way_that_is_less_likely_at_first() {
         let next = in_spanish(|after| match after {
-            [] => vec![(OPEN, 20.0), (STAGE, 18.0)],
+            [] => vec![(SU, 20.0), (STAGE, 18.0)],
+            [SU] => vec![(PABASE, 20.0)],
             [STAGE] => vec![(SU, 20.0), (SUPA, 18.0)],
             [STAGE, SUPA] => vec![(BASE, 20.0)],
             _ => vec![(END, 20.0)],
         });
         let (text, _) = with_orders([&[], &["stage supabase"]], &[], 99, next);
         assert_eq!(text, [STAGE, SUPA, BASE]);
+    }
+
+    /// "Abre" at the beginning, and "abre" after "vale,".
+    #[test]
+    fn an_order_begins_with_a_capital_letter_or_without_one() {
+        let next = |small: f32| {
+            in_spanish(move |after| match after {
+                [] => vec![(STAY, 20.0), (OKAY, 19.0), (SMALL_OKAY, small)],
+                [SMALL_OKAY] => vec![(A_BASE, 20.0)],
+                _ => vec![(END, 20.0)],
+            })
+        };
+        let heard = |small| with_orders([&[], &["okay base"]], &[], 99, next(small)).0;
+        assert_eq!(heard(17.1), [SMALL_OKAY, A_BASE]);
+        assert_eq!(heard(16.9), [STAY], "nobody waits for what is clearly less likely");
+    }
+
+    /// Whoever says "sí" did not say "abre WhatsApp".
+    #[test]
+    fn an_order_about_an_app_is_not_looked_for_in_much_less() {
+        let next = in_spanish(|after| match after {
+            [] => vec![(STAY, 20.0), (STAGE, 19.0)],
+            [STAGE] => vec![(SU, 20.0), (SUPER, 20.0)],
+            _ => vec![(END, 20.0)],
+        });
+        let heard = |order| with_orders([&[], &[order]], &[], 99, &next);
+        assert_eq!(heard("stage su").0, [STAGE, SU]);
+        assert_eq!(heard("stage super"), written(&[], 99, &next));
     }
 
     #[test]
@@ -553,7 +720,8 @@ mod tests {
     #[test]
     fn what_many_orders_begin_with_is_read_once() {
         let next = in_spanish(|after| match after {
-            [] => vec![(OPEN, 20.0), (STAGE, 18.0)],
+            [] => vec![(SU, 20.0), (STAGE, 18.0)],
+            [SU] => vec![(PABASE, 20.0)],
             [STAGE] => vec![(SUPA, 20.0), (SUPER, 19.0), (A_BASE, 18.0)],
             _ => vec![(END, 20.0)],
         });

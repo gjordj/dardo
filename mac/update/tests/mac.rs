@@ -96,6 +96,7 @@ mod app {
         });
         say("starts");
         if updater.arrived().is_some() {
+            updater.settled();
             return say("has the place");
         }
         let mut news = updater.news();

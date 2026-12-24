@@ -36,6 +36,10 @@ pub trait Updates {
     /// once, and what the other one needed goes.
     fn arrived(&self) -> Option<Version>;
 
+    /// It has gone well for a while, or ends as it should. Whatever happens to it
+    /// after that, the one before does not come back.
+    fn settled(&self);
+
     /// It looks for as long as somebody listens, and tells every few seconds
     /// what it knows. It never ends.
     fn news(&self) -> LocalBoxStream<'static, Update>;

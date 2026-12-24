@@ -145,7 +145,7 @@ fn main() {
     }
     let name = "settings-records-voice".into();
     shoot(name, Window::Settings, Shown::Settings, &samples::recorded(), &own);
-    let view = samples::with_words(&["STAGE", "Supabase", "RevenueCat", "Ada Byron"]);
+    let view = samples::with_words(&["Grafana", "Supabase", "RevenueCat", "Ada Byron"]);
     shoot("my-words".into(), Window::MyWords, Shown::MyWords, &view, &own);
     shoot(
         "my-words-none".into(),

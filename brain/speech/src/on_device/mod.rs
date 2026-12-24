@@ -49,6 +49,8 @@ struct Hints {
     words: Vec<String>,
     /// The names of the apps on this computer.
     apps: Vec<String>,
+    /// And those of the tabs and windows that are open.
+    open: Vec<String>,
     /// A line waits for their yes.
     asked: bool,
 }
@@ -68,13 +70,15 @@ impl OnDevice {
     }
 
     fn hints(&self) -> Hints {
+        let open = said_of(&self.open.list());
         let mut words = self.words.list();
         words.extend(self.shortcuts.list().into_iter().map(|shortcut| shortcut.says));
-        words.extend(said_of(&self.open.list()));
+        words.extend(open.iter().cloned());
         Hints {
             languages: self.languages.clone(),
             words,
             apps: self.apps.list(),
+            open,
             asked: self.asked.load(Ordering::Relaxed),
         }
     }
@@ -121,7 +125,9 @@ mod tests {
             means: "abre Gmail".into(),
         };
         config.shortcuts.change(|own| own.push(mail));
-        assert_eq!(speech.hints().words, ["RevenueCat", "correo", "Invoices", "Notes"]);
+        let hints = speech.hints();
+        assert_eq!(hints.words, ["RevenueCat", "correo", "Invoices", "Notes"]);
+        assert_eq!(hints.open, ["Invoices", "Notes"], "nobody goes to a word");
     }
 
     #[test]

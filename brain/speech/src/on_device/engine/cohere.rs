@@ -11,6 +11,7 @@ use ort::value::{DynValue, Tensor, TensorRef, ValueType};
 use super::format::{Format, Prompt};
 use super::mel::{BANDS, Mel, RATE};
 use super::noise::Noise;
+use super::orders::SAID_FIRST;
 use super::own_words::OwnWords;
 use super::pieces::Pieces;
 use super::runtime::{open, open_encoder};
@@ -18,6 +19,7 @@ use super::steps::{Decode, Step};
 use super::surest::Known;
 use super::unheard::Unheard;
 use super::vocabulary::Vocabulary;
+use super::voice::has_a_voice;
 use super::{Engine, Hints, LoadError};
 
 pub(super) struct Cohere {
@@ -206,7 +208,9 @@ impl Engine for Cohere {
             let known = Known {
                 languages: &languages,
                 words: &OwnWords::new(&hints.words, &self.pieces),
+                said_first: &OwnWords::new(&SAID_FIRST, &self.pieces),
                 asked: hints.asked,
+                has_a_voice: &|| has_a_voice(part),
                 end: self.format.eos_token_id,
                 longest: self.format.max_length - prompt.beginning.len() - 1,
             };

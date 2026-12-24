@@ -209,6 +209,9 @@ how you are signed in. Check that the terms of your plan allow it.
 - Your screen and what you ask go to the model you picked, and to nobody with a
   model on your computer. The app names everybody who gets something, and asks
   before the first picture leaves.
+- With a Claude plan, Claude Code by itself adds the e-mail address of your account
+  and the date to each conversation. Dardo never sees that address, and has no way
+  to leave it out.
 - In Live, a picture of the screen can go to Claude as soon as you begin to talk,
   before your words are there: Claude takes longer to read it than to read them.
   That is so after an order that was about the screen, while the screen keeps
