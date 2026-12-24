@@ -156,7 +156,6 @@ impl Label {
         });
         // SAFETY: `init` of an NSView.
         let label: Retained<Label> = unsafe { msg_send![super(label), init] };
-        label.setAccessibilityElement(true);
         // SAFETY: a constant of AppKit.
         label.setAccessibilityRole(Some(unsafe { NSAccessibilityStaticTextRole }));
         label
@@ -167,6 +166,8 @@ impl Label {
         if was == words {
             return;
         }
+        // VoiceOver stops at each, and where there is no word it would say nothing.
+        self.setAccessibilityElement(!words.is_empty());
         // SAFETY: words are what a text has.
         unsafe { self.setAccessibilityValue(Some(&NSString::from_str(&spoken(words)))) };
         self.invalidateIntrinsicContentSize();
