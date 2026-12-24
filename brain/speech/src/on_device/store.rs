@@ -31,7 +31,7 @@ const LOCK: &str = "lock";
 #[derive(Debug)]
 pub enum StoreError {
     Folder(io::Error),
-    /// It needs so many bytes, and there are not as many to spare.
+    /// So many bytes have to be free on the disk, and are not.
     Full(u64),
     Download(SpeechError),
     /// The size or the hash is wrong.
@@ -44,7 +44,13 @@ impl fmt::Display for StoreError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             StoreError::Folder(e) => write!(f, "Cannot create the speech model folder: {}", reason(e)),
-            StoreError::Full(bytes) => write!(f, "The disk is full: the speech model needs {} MB.", bytes / 1_000_000),
+            StoreError::Full(bytes) => {
+                write!(
+                    f,
+                    "The speech model needs {} GB of free space on the disk.",
+                    gigabytes(*bytes)
+                )
+            }
             StoreError::Download(e) => {
                 write!(
                     f,
@@ -68,7 +74,7 @@ impl StoreError {
     pub fn reason(&self) -> String {
         match self {
             StoreError::Folder(e) | StoreError::Save(e) | StoreError::Remove(e) => reason(e),
-            StoreError::Full(bytes) => format!("the disk is full, and it needs {} MB", bytes / 1_000_000),
+            StoreError::Full(bytes) => format!("it needs {} GB of free space on the disk", gigabytes(*bytes)),
             StoreError::Download(e) => e.reason(),
             StoreError::Unexpected(_) => "what came was not the model".into(),
         }
@@ -163,7 +169,7 @@ impl Store {
             .map(|file| size(&parts.join(file.name)).min(file.bytes));
         let missing = model.bytes() - had.sum::<u64>();
         if room(parts).is_some_and(|room| room < missing + SPARE) {
-            return Err(StoreError::Full(model.bytes()));
+            return Err(StoreError::Full(model.bytes() + SPARE));
         }
         let mut done = 0;
         for file in model.files {
@@ -308,6 +314,11 @@ impl Store {
 /// The start of the name of the folder a download is written to.
 fn parts_prefix(model: &SpeechModel) -> String {
     format!(".{}.part-", model.folder)
+}
+
+/// Never less than there have to be.
+fn gigabytes(bytes: u64) -> f64 {
+    (bytes as f64 / 1e8).ceil() / 10.0
 }
 
 fn share(done: u64, model: &SpeechModel) -> f64 {
@@ -655,7 +666,11 @@ mod tests {
     fn a_reason_ends_a_sentence() {
         let refused = io::Error::from(io::ErrorKind::PermissionDenied);
         for (error, reason) in [
-            (StoreError::Full(481_000_000), "the disk is full, and it needs 481 MB"),
+            (StoreError::Full(981_000_000), "it needs 1 GB of free space on the disk"),
+            (
+                StoreError::Full(1_100_000_001),
+                "it needs 1.2 GB of free space on the disk",
+            ),
             (StoreError::Download(SpeechError::Status(503)), "HTTP 503"),
             (StoreError::Unexpected("a.onnx"), "what came was not the model"),
             (StoreError::Save(refused), "permission denied"),
@@ -684,7 +699,7 @@ mod tests {
         let e = t.store.install(&HUGE, &Http::new(), |_| ()).await.unwrap_err();
         assert_eq!(
             e.to_string(),
-            "The disk is full: the speech model needs 1152921504606 MB."
+            "The speech model needs 1152921505.2 GB of free space on the disk."
         );
         assert!(t.asked().is_empty() && t.left().is_empty(), "nothing begins");
 
