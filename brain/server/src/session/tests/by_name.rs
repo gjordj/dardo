@@ -5,6 +5,7 @@ use dardo_live::Ordered;
 use dardo_protocol::Origin;
 
 use super::*;
+use crate::session::instant::Instant;
 use crate::session::live::testing::{config, desk};
 use crate::session::planning::{Started, Wanted};
 use crate::session::trace::Came;
@@ -208,6 +209,20 @@ async fn no_command_is_chosen_where_nobody_knows_what_they_mean() {
         assert_eq!(model.turns(), 1, "{words}");
         assert!(world.app.heard("error").is_empty());
     }
+}
+
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn before_the_first_picture_nobody_knows_what_is_on_the_screen() {
+    let world = World::unseen(an_app_with_menus());
+    world.app.shows.replace(vec![button("Cancel", 0)]);
+    world.app.menus.replace(vec![command("File", "Save", "cmd+s")]);
+    let finds = async || {
+        let save = Instant::named("press Save", false, &world.place).unwrap();
+        save.found(&world.place).await.is_some()
+    };
+    assert!(!finds().await);
+    world.app.show_screen();
+    assert!(finds().await);
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]

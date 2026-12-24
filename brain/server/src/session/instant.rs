@@ -431,6 +431,10 @@ fn in_situation<T>(overheard: bool, place: &Workplace, read: impl FnOnce(&Situat
 /// The one thing that is called so: a control on the screen, or else a command of
 /// a closed menu, when nothing on the screen has that name.
 async fn find(intent: &Intent, place: &Workplace) -> Option<Named> {
+    // Before the first picture the app lists nothing, and yet there may be one.
+    if !place.screen.is_seen() {
+        return None;
+    }
     let on_screen = |control: &Element| Named::OnScreen(control.clone().into());
     let elements = place.client.in_front(FINDS_WITHIN).await?;
     let names = match intent {
