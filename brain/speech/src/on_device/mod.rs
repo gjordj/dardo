@@ -44,8 +44,7 @@ struct Hints {
     /// Codes of the languages they may be speaking. Empty: the model has to
     /// find out.
     languages: Vec<&'static str>,
-    /// What they may say: their own words and shortcuts, and the names of what is
-    /// open.
+    /// What they may say: their own words, and the names of what is open.
     words: Vec<String>,
     /// Each of these does something when it is all they say.
     shortcuts: Vec<String>,
@@ -76,11 +75,10 @@ impl OnDevice {
     fn hints(&self) -> Hints {
         let open = said_of(&self.open.list());
         let shortcuts = self.shortcuts.list().into_iter().map(|shortcut| shortcut.says);
-        let shortcuts: Vec<String> = shortcuts.collect();
         Hints {
             languages: self.languages.clone(),
-            words: [&self.words.list()[..], &shortcuts, &open].concat(),
-            shortcuts,
+            words: [&self.words.list()[..], &open].concat(),
+            shortcuts: shortcuts.collect(),
             numbers: self.shortcuts.numbers(),
             apps: self.apps.list(),
             open,
@@ -131,7 +129,7 @@ mod tests {
         };
         config.shortcuts.change(|own| own.push(mail));
         let hints = speech.hints();
-        assert_eq!(hints.words, ["RevenueCat", "correo", "Invoices", "Notes"]);
+        assert_eq!(hints.words, ["RevenueCat", "Invoices", "Notes"]);
         assert_eq!(hints.open, ["Invoices", "Notes"], "nobody goes to a word");
         assert_eq!(hints.shortcuts, ["correo"]);
     }
