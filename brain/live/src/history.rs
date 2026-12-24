@@ -22,7 +22,7 @@ pub struct History {
     messages: VecDeque<Message>,
     /// So many of the last ones are new to the model.
     new: usize,
-    /// So many of them were when it was asked last.
+    /// Where that begins which it was asked last.
     asked: usize,
     /// So many of the last ones stand only if the user had finished talking.
     supposed: Option<usize>,
@@ -54,6 +54,7 @@ impl History {
         if !self.waits {
             let old = self.messages.len().saturating_sub(KEPT);
             self.messages.drain(..old);
+            self.asked = self.asked.saturating_sub(old);
         }
     }
 
@@ -79,14 +80,21 @@ impl History {
 
     /// The model did not answer to that. It waits until it can be told again.
     pub fn is_late(&mut self) {
-        self.new += take(&mut self.asked);
+        self.new = self.messages.len().saturating_sub(self.asked);
         (self.misled, self.waits) = (Some(LATE), true);
+    }
+
+    /// The model does not answer to that. While it stands in the conversation it
+    /// would answer to nothing else.
+    pub fn forget(&mut self) {
+        self.messages.truncate(self.asked);
+        self.new = 0;
     }
 
     /// What to tell the model now. `all`: it remembers nothing.
     pub fn next_message(&mut self, all: bool) -> String {
         let new = take(&mut self.new);
-        (self.asked, self.waits) = (new, false);
+        (self.asked, self.waits) = (self.messages.len().saturating_sub(new), false);
         if all {
             self.misled = None;
             return self.whole();
@@ -185,6 +193,36 @@ mod tests {
             "{whole}"
         );
         assert_eq!(history.next_message(false), "");
+    }
+
+    /// With that in its conversation the model would refuse what follows, too.
+    #[test]
+    fn what_it_refused_to_answer_is_forgotten() {
+        let mut history = History::default();
+        history.tell("hello");
+        history.next_message(true);
+        history.wrote("Hi");
+        for _ in 0..2 {
+            history.tell("[a note]");
+            history.tell("what nobody should ask");
+            history.next_message(false);
+            history.wrote("It beg");
+            history.tell("[what came of your commands]");
+            history.forget();
+            assert_eq!(history.next_message(false), "");
+        }
+        history.tell("open the mail");
+        assert_eq!(
+            history.next_message(true),
+            "Earlier in this conversation:\n\n[user]\nhello\n\n[assistant]\nHi\n\n[user]\nopen the mail"
+        );
+        // The oldest go meanwhile.
+        for _ in 0..KEPT {
+            history.wrote("Hi");
+        }
+        history.forget();
+        history.tell("louder");
+        assert_eq!(history.next_message(true), "louder");
     }
 
     #[test]

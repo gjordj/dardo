@@ -214,6 +214,8 @@ pub enum Cause {
     Network,
     /// It took the request and did not answer in time.
     TimedOut,
+    /// It does not answer to that, and would not the next time either.
+    Refused,
     /// Anything else: a reply that makes no sense, a missing program.
     Other,
 }
@@ -241,6 +243,12 @@ impl ModelError {
         ModelError::new(Cause::Network, message)
     }
 
+    /// `why`: in its own words, if it has any.
+    pub fn refused(why: Option<&str>) -> ModelError {
+        let why = why.map(|why| format!(": {why}")).unwrap_or_default();
+        ModelError::new(Cause::Refused, format!("The model gave no answer{why}"))
+    }
+
     pub fn status(code: u16, retry_after: Option<f64>, message: impl AsRef<str>) -> ModelError {
         ModelError::new(Cause::Status { code, retry_after }, message)
     }
@@ -264,6 +272,7 @@ impl ModelError {
             Cause::Status { code: 429, .. } => Some("Wait a minute, then try again."),
             Cause::Status { code, .. } if BLIPS.contains(&code) => Some("Try again in a minute."),
             Cause::Network | Cause::TimedOut => Some("Check your connection or proxy, then try again."),
+            Cause::Refused => Some("Try saying it another way."),
             _ => None,
         }
     }
@@ -303,6 +312,7 @@ mod tests {
         for e in [
             ModelError::status(401, None, "bad key"),
             ModelError::status(404, None, "x"),
+            ModelError::refused(Some("x")),
             ModelError::other("x"),
         ] {
             assert_eq!(e.blip_delay(), None, "{e}");
@@ -314,6 +324,7 @@ mod tests {
         assert!(ModelError::status(401, None, "").next_step().unwrap().contains("key"));
         assert!(ModelError::status(429, None, "").next_step().unwrap().contains("Wait"));
         assert!(ModelError::network("").next_step().unwrap().contains("connection"));
+        assert!(ModelError::refused(None).next_step().unwrap().contains("another way"));
         assert_eq!(ModelError::other("").next_step(), None);
     }
 

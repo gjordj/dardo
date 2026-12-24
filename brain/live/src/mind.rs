@@ -67,6 +67,10 @@ const CUT_OFF: &str = "[Dardo note] The connection was lost, and your reply brok
 const UNDONE: &str = "Cross off what is done, go on with what is not, and ask the user where you need a word of \
                       theirs. If nobody wants the rest, say so and end once more.";
 /// What the user is told.
+const NO_ANSWER: [&str; 2] = [
+    "The model gave no answer to that. Try saying it another way.",
+    "El modelo no ha contestado a eso. Prueba a decirlo de otra manera.",
+];
 const STUCK: [&str; 2] = [
     "I did the same three times and got nowhere, so I stopped.",
     "He hecho lo mismo tres veces y no he llegado a nada, así que lo dejo.",
@@ -128,6 +132,7 @@ impl Answer {
                 format!("Lo he dejado después de {steps} pasos."),
             ]),
             Answer::Stuck => tongue.pick(STUCK).into(),
+            Answer::Failed(problem) if problem.cause == Cause::Refused => tongue.pick(NO_ANSWER).into(),
             Answer::Failed(problem) => problem.to_string(),
         };
         Some(Failure::because(&why))
@@ -297,6 +302,9 @@ impl Mind {
             Ok(answer) => answer,
             Err(problem) => {
                 sure.wait().await;
+                if problem.cause == Cause::Refused {
+                    self.history.forget();
+                }
                 Answer::Failed(problem)
             }
         };
@@ -1517,6 +1525,25 @@ mod tests {
         let ended = answer(&world, &model, "fill it in", true).await;
         assert!(ended.problem(Tongue::English).is_some());
         assert_eq!(model.turns(), 1);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn whoever_gets_no_answer_hears_of_it_and_can_go_on() {
+        let world = World::new();
+        let refused = ModelError::refused(Some("a filter")).into();
+        let model = ScriptedModel::new(["DONE Hi.".into(), refused, Script::from("DONE Yes.")]);
+        let mut mind = mind(&world, &model);
+        let mut ends = vec![];
+        for words in ["hello", "what nobody should ask", "open the mail"] {
+            mind.history.tell(words);
+            let answer = mind.answer(Some(words), false, &SetOnce::new_with(Some(()))).await;
+            ends.push(answer.problem(Tongue::Spanish).map(|problem| problem.what));
+        }
+        let says = "El modelo no ha contestado a eso. Prueba a decirlo de otra manera.";
+        assert_eq!(ends, [None, Some(says.into()), None]);
+        assert_eq!(model.prompt(2), format!("open the mail\n\n{NO_LOOK}"));
+        let all = mind.history.next_message(true);
+        assert!(all.contains("hello") && !all.contains("nobody"), "{all}");
     }
 
     /// They talk for a while, and then their words are there.

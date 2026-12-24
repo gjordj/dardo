@@ -162,7 +162,7 @@ impl ClaudeProcess {
     ) -> Result<Piece, ModelError> {
         // Where the way to the model is slow, the next reply is late, too.
         let patience = BEGINS_WITHIN.max(4 * self.began_after);
-        let mut started = None;
+        let (mut started, mut refused) = (None, None);
         let piece = timeout_at(deadline, async {
             loop {
                 let event = match started {
@@ -174,8 +174,12 @@ impl ClaudeProcess {
                 };
                 match event? {
                     Event::Text(text) => return Ok(Piece::Text(text)),
+                    // What another one writes would not go with these words.
+                    Event::Refused(why) if timing.first_token().is_some() => return Err(why),
+                    Event::Refused(why) => refused = Some(why),
+                    Event::Answered if refused.is_some() => {}
                     Event::Answered => return Ok(Piece::End),
-                    Event::Over(how) => return how.map(|()| Piece::End),
+                    Event::Over(how) => return refused.map_or(how, Err).map(|()| Piece::End),
                     Event::Started => {
                         timing.mark_headers();
                         started = may_be_late.then(Instant::now);
@@ -187,6 +191,7 @@ impl ClaudeProcess {
                         return Err(ModelError::network(why));
                     }
                     Event::Begins => {
+                        refused = None;
                         if let Some(at) = started.take() {
                             self.began_after = at.elapsed();
                         }
@@ -448,6 +453,33 @@ mod tests {
         ] {
             assert_eq!(error(turn).await, expected, "{turn}");
         }
+    }
+
+    /// The model does not go on with its reply.
+    const REFUSES: &str = "event '{\"type\":\"stream_event\",\"event\":{\"type\":\"message_delta\",\"delta\":\
+                           {\"stop_reason\":\"refusal\"}}}'; stop";
+
+    #[tokio::test]
+    async fn a_refused_request_is_an_error_and_ends_its_conversation() {
+        for turn in [
+            format!("start; {BEGINS}; {REFUSES}; result"),
+            format!("start; {BEGINS}; {REFUSES}; fail '\"result\":\"API Error\"'"),
+            // Another model would write other commands than those that run already.
+            format!("start; {BEGINS}; say 'press tab\\n'; {REFUSES}; {BEGINS}; say 'press esc'; stop; result"),
+        ] {
+            assert_eq!(error(&turn).await, "The model gave no answer", "{turn}");
+        }
+    }
+
+    #[tokio::test]
+    async fn the_model_that_claude_code_asks_instead_gives_the_answer() {
+        let turn = format!("start; {BEGINS}; {REFUSES}; {BEGINS}; say \"answer $n\"; stop; result");
+        let stub = Stub::claude(&turn);
+        let mut process = started(&stub);
+        for n in 1..=2 {
+            assert_eq!(ask(&mut process, "x").await.unwrap(), format!("answer {n}"));
+        }
+        assert_eq!(stub.seen("pids").len(), 1);
     }
 
     /// The head of a reply.

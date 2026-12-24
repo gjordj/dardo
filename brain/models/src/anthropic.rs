@@ -181,8 +181,11 @@ pub fn read(event: &Value, timing: &StreamTiming) -> Result<Said, ModelError> {
         }
         Some("message_delta") => {
             count(&timing.output_tokens, &event["usage"], &["output_tokens"]);
-            if event["delta"]["stop_reason"] == "max_tokens" {
-                timing.truncated.set(true);
+            let how = &event["delta"];
+            match how["stop_reason"].as_str() {
+                Some("max_tokens") => timing.truncated.set(true),
+                Some("refusal") => return Err(ModelError::refused(how["stop_details"]["explanation"].as_str())),
+                _ => {}
             }
         }
         Some("message_stop") => return Ok(Said::End),
@@ -289,6 +292,26 @@ mod tests {
         let refused = reply_to(&model, "go", &[], &StreamTiming::start()).await;
         assert!(refused.unwrap_err().to_string().contains("too large"));
         assert_eq!(sent(&server).len(), 1);
+    }
+
+    #[tokio::test]
+    async fn a_model_that_refuses_to_answer_gives_an_error() {
+        for (details, says) in [
+            (
+                json!({"type": "refusal", "explanation": "It is about a weapon."}),
+                ": It is about a weapon.",
+            ),
+            (json!({"type": "refusal", "category": null, "explanation": null}), ""),
+            (Value::Null, ""),
+        ] {
+            let (reply, _) = reply(&[
+                text(json!("Fir")),
+                json!({"type": "message_delta", "delta": {"stop_reason": "refusal", "stop_details": details}}),
+                json!({"type": "message_stop"}),
+            ])
+            .await;
+            assert_eq!(reply.unwrap_err(), format!("The model gave no answer{says}"));
+        }
     }
 
     #[tokio::test]

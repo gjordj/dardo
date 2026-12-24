@@ -1,5 +1,6 @@
 //! What a line of Claude Code's output says.
 
+use dardo_kernel::model::Cause;
 use dardo_kernel::{ModelError, StreamTiming};
 use dardo_text::text::prefix;
 use serde_json::Value;
@@ -25,6 +26,8 @@ pub enum Event {
     /// The model's message does.
     Begins,
     Text(String),
+    /// The model does not go on with its message. Claude Code may ask another one.
+    Refused(ModelError),
     /// The model's message is complete. Only bookkeeping follows.
     Answered,
     /// The turn is over, and how it went.
@@ -49,11 +52,14 @@ pub fn read(line: &Value, timing: &StreamTiming) -> Result<Event, ModelError> {
             if event["content_block"]["type"] == "tool_use" {
                 return Err(ModelError::other("Claude Code tried to use a tool; the step stops"));
             }
-            Ok(match anthropic::read(event, timing)? {
-                Said::Text(text) => Event::Text(text),
-                Said::End => Event::Answered,
-                Said::Nothing if event["type"] == "message_start" => Event::Begins,
-                Said::Nothing => Event::Other,
+            Ok(match anthropic::read(event, timing) {
+                Err(why) if why.cause == Cause::Refused => Event::Refused(why),
+                said => match said? {
+                    Said::Text(text) => Event::Text(text),
+                    Said::End => Event::Answered,
+                    Said::Nothing if event["type"] == "message_start" => Event::Begins,
+                    Said::Nothing => Event::Other,
+                },
             })
         }
         Some("result") if line["is_error"] == true => Ok(Event::Over(Err(result_error(line)))),
