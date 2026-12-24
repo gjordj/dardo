@@ -301,7 +301,7 @@ mod tests {
             "My editor is VS Code",
             "Escribe a Marta de usted",
             "The invoices are in Documents, 2024 2025 2026",
-            "My number is +34 600 123 456",
+            "My room is 12 34 56 78",
             "The report is at ~/notes/2026/a-long-name-for-a-plan.pdf",
             "Mi secretaria es Ana",
         ] {
