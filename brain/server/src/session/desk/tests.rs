@@ -896,6 +896,7 @@ async fn a_payment_that_is_gone_is_told_once() {
     world.app.there.take();
     let why = buys.await.unwrap_err();
     assert!(why.contains("nothing was paid (they have read that"), "{why}");
+    sleep(Duration::from_millis(1)).await;
     let told = "I paid nothing: the payment is no longer on the screen.";
     assert_eq!(world.app.values("error", "message"), [told]);
     assert_eq!(world.app.lines(), [""; 0]);

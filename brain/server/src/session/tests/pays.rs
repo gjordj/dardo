@@ -97,6 +97,21 @@ async fn a_button_by_its_name_can_go_away_too() {
     assert_eq!(world.app.heard("error")[0]["tried"], json!([]));
 }
 
+/// What they type is to be done now, and the model hears that the other one is left.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn something_else_that_they_ask_for_ends_it() {
+    let world = till(json!({}), "Pagar 41,20 €", [PAYS, "done \"apagado\"\n"]);
+    world.types("paga la factura", false).await;
+    sleep(HOUR).await;
+    assert!(world.waits().is_some());
+    world.types("apaga el wifi", false).await;
+    assert_eq!(
+        (world.waits(), world.app.lines()),
+        (None, vec!["done \"apagado\"".into()])
+    );
+    assert!(world.app.heard("error").is_empty());
+}
+
 /// Their bank is in front of it, where they looked for the number. Nothing of that is
 /// pressed, and they are asked once more.
 #[tokio::test(flavor = "local", start_paused = true)]

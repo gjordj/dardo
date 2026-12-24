@@ -376,7 +376,7 @@ impl Planning {
         match run.finish(self.too_late(), run.runner.act(&lines)).await {
             (_, Some(Cut::Stopped)) => Ending::Stopped,
             (_, Some(Cut::Late)) => self.report(task, &Outcome::OutOfTime, ""),
-            (Ok(lines), None) if lines.last().is_some_and(Ended::is_gone) => self.paid_nothing(task, &self.title(task)),
+            (Ok(lines), None) if lines.iter().any(Ended::is_gone) => self.paid_nothing(task, &self.title(task)),
             (ended, None) => match instant.came(place, ended).await {
                 Ordered::Done(line) => {
                     place.board.note(task, &format!("instant: {}", untyped(&line)));
@@ -441,7 +441,8 @@ impl Planning {
             (_, Some(Cut::Late)) => Outcome::OutOfTime,
             (outcome, None) => outcome,
         };
-        if run.runner.lines().last().is_some_and(Ended::is_gone) {
+        // What was to follow it did not run either.
+        if run.runner.lines().iter().any(Ended::is_gone) {
             return self.paid_nothing(task, &title);
         }
         if place.terms.mode() == Mode::Guide {
