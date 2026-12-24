@@ -117,8 +117,7 @@ pub static ANSWERS: [Answers; 12] = [
         needs_marks: false,
         runs_on: false,
         says_ja: false,
-        stop: "ferma|fermati|fermo|fermalo|ferma tutto|smettila|smetti|basta|basta così|lascia perdere|lascia stare|\
-               non importa",
+        stop: "ferma|fermati|fermo|fermalo|ferma tutto|smettila|smetti|basta|basta così|lascia perdere|lascia stare",
         cancel: "annulla|annullare|annulla tutto|annullalo",
         mute: "silenzio|silenzia il microfono|disattiva il microfono|spegni il microfono|chiudi il microfono|\
                smetti di ascoltare|smettila di ascoltare|smetti di ascoltarmi|smettila di ascoltarmi|\
@@ -153,7 +152,7 @@ pub static ANSWERS: [Answers; 12] = [
                pare de me ouvir|para de escutar|pare de escutar|não escute|não escutes|não me escute|não ouça|\
                não ouças|não me ouça|não me ouças",
         yes: "sim|claro|claro que sim|com certeza|certamente|está bem|está bom|tá bom|tá bem|certo|isso mesmo|exato|\
-              exatamente|correto|de acordo|combinado|pode|pode ser|pode sim|faz isso|faça isso|confirmo|confirma|\
+              exatamente|correto|de acordo|combinado|pode|pode sim|faz isso|faça isso|confirmo|confirma|\
               confirme|confirmado|aceito|aceita|concordo",
         go_on: "continua|continue|pode continuar|siga|vai em frente|vá em frente|prossiga|avança|avance",
         no: "não|ainda não|agora não|por enquanto não|claro que não|melhor não|é melhor não|nunca|jamais|\
@@ -226,8 +225,7 @@ pub static ANSWERS: [Answers; 12] = [
         needs_marks: false,
         runs_on: false,
         says_ja: false,
-        stop: "σταμάτα|σταμάτα το|σταμάτησε|σταματήστε|στοπ|φτάνει|αρκετά|άστο|άσ' το|άσε το|ξέχνα το|ξέχασέ το|\
-               δεν πειράζει",
+        stop: "σταμάτα|σταμάτα το|σταμάτησε|σταματήστε|στοπ|φτάνει|αρκετά|άστο|άσ' το|άσε το|ξέχνα το|ξέχασέ το",
         cancel: "ακύρωση|ακύρωσε|ακύρωσέ το|άκυρο",
         mute: "κλείσε το μικρόφωνο|απενεργοποίησε το μικρόφωνο|σίγαση μικροφώνου|σταμάτα να ακούς|\
                σταμάτα να με ακούς|μην ακούς|μη με ακούς|μην με ακούς",
@@ -250,11 +248,11 @@ pub static ANSWERS: [Answers; 12] = [
         needs_marks: false,
         runs_on: false,
         says_ja: false,
-        stop: "توقف|توقفي|وقف|قف|أوقف|أوقف ذلك|كفى|يكفي|ستوب|انس الأمر|لا يهم",
+        stop: "توقف|توقفي|وقف|قف|أوقف|أوقف ذلك|كفى|يكفي|ستوب|انس الأمر",
         cancel: "إلغاء|ألغ|ألغي|ألغه|ألغ ذلك",
         mute: "اكتم الميكروفون|أغلق الميكروفون|أطفئ الميكروفون|أوقف الميكروفون|توقف عن الاستماع|لا تستمع|لا تستمع إلي",
-        // "ماشي" is a yes in Egypt and a no in Morocco.
-        yes: "نعم|أجل|أيوه|أيوة|أكيد|طبعا|بالطبع|بالتأكيد|موافق|موافقة|أوافق|حسنا|صحيح|بالضبط|افعل ذلك|تفضل|تفضلي|أوكي",
+        // "ماشي" is a yes in Egypt and a no in Morocco, and "أجل" is also "put it off".
+        yes: "نعم|أيوه|أيوة|أكيد|طبعا|بالطبع|بالتأكيد|موافق|موافقة|أوافق|حسنا|صحيح|بالضبط|افعل ذلك|تفضل|تفضلي|أوكي",
         go_on: "استمر|استمري|أكمل|أكملي|تابع|تابعي|واصل",
         no: "لا|كلا|ليس بعد|ليس الآن|بالطبع لا|طبعا لا|لا تفعل|لا تفعل ذلك|أبدا|انتظر|انتظري|لحظة|لحظة واحدة|دقيقة|\
              دقيقة واحدة|ثانية|ثانية واحدة|لاحقا|فيما بعد|لا ترسل|لا ترسله|لا ترسلها|اتركه|اتركها",
