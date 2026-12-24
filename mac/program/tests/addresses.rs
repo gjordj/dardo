@@ -65,7 +65,10 @@ fn it_has_no_address_that_nobody_knows() {
     let known: Vec<_> = [&CHOSEN[..], &ASKED, &NAMED, &THIS_MAC].concat();
     let is_known = |host: &String| known.iter().any(|known| host.starts_with(known));
     let found = hosts(&program);
-    assert!(found.contains("huggingface.co"), "it reads the program: {found:?}");
+    for asked in ASKED {
+        let is_there = found.iter().any(|host| host.starts_with(asked));
+        assert!(is_there, "it reads the program: {found:?}");
+    }
     let new: Vec<_> = found.iter().filter(|host| !is_known(host)).collect();
     assert_eq!(new, [""; 0], "who asks this, and what does it send?");
 }
