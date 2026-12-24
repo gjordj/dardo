@@ -54,7 +54,7 @@ pub fn make(spec: &str, config: &Config, http: &Http) -> Result<Rc<dyn Model>, C
         let why = format!("provider spec {} needs a model, e.g. {vendor}:<model>", quoted(spec));
         return Err(ConfigError::new(why));
     }
-    let service = |name: &str| Ok::<_, ConfigError>((config.api_key(name), config.base_url(name)?));
+    let service = |name: &str| Ok::<_, ConfigError>((config.key_of(name), config.base_url(name)?));
     Ok(match vendor {
         "fake" => Rc::new(Fake::new(model, &config.env)?),
         "claude-code" => Rc::new(ClaudeCodeModel::new(model, &config.env)),
@@ -189,22 +189,26 @@ mod tests {
         assert!(make("openrouter:m", &config, &Http::new()).is_err());
 
         let server = StubServer::start([Answer::ok("")]);
-        for (vendor, key) in [
-            ("openai", "no OpenAI API key (set OPENAI_API_KEY)"),
-            ("anthropic", "no Anthropic API key (set ANTHROPIC_API_KEY)"),
-            ("gemini", "no Gemini API key (set GEMINI_API_KEY)"),
-            ("openrouter", "no OpenRouter API key (set OPENROUTER_API_KEY)"),
-            ("deepseek", "no DeepSeek API key (set DEEPSEEK_API_KEY)"),
-            ("vercel", "no Vercel AI Gateway key (set AI_GATEWAY_API_KEY)"),
+        for (vendor, whose, usual) in [
+            ("openai", "OpenAI", "OPENAI_API_KEY"),
+            ("anthropic", "Anthropic", "ANTHROPIC_API_KEY"),
+            ("gemini", "Gemini", "GEMINI_API_KEY"),
+            ("openrouter", "OpenRouter", "OPENROUTER_API_KEY"),
+            ("deepseek", "DeepSeek", "DEEPSEEK_API_KEY"),
+            ("vercel", "Vercel AI Gateway", "AI_GATEWAY_API_KEY"),
         ] {
             let base_urls = [(vendor.to_owned(), server.url("/v1"))].into();
-            let config = Config {
+            let mut config = Config {
                 base_urls,
                 ..Config::default()
             };
-            let model = make(&format!("{vendor}:m"), &config, &Http::new()).unwrap();
-            let error = reply_to(&*model, "go", &[], &StreamTiming::start()).await.unwrap_err();
-            assert_eq!(error.to_string(), key);
+            // The second one as `[keys]` in the settings names it.
+            for variable in [usual, "MY_KEY"] {
+                config.key_envs.get_mut(vendor).unwrap().insert(0, variable.into());
+                let model = make(&format!("{vendor}:m"), &config, &Http::new()).unwrap();
+                let error = reply_to(&*model, "go", &[], &StreamTiming::start()).await.unwrap_err();
+                assert_eq!(error.to_string(), format!("no {whose} API key (set {variable})"));
+            }
         }
         assert!(server.requests().is_empty());
     }

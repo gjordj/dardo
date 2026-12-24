@@ -5,7 +5,7 @@ use std::rc::Rc;
 use async_stream::try_stream;
 use dardo_http::Http;
 use dardo_http::image::DataUrl;
-use dardo_kernel::config::no_key;
+use dardo_kernel::config::MissingKey;
 use dardo_kernel::{Frame, Model, ModelError, Role, StreamTiming, Turn};
 use futures_util::stream::LocalBoxStream;
 use serde::Serialize;
@@ -20,9 +20,9 @@ pub struct OpenAiResponses {
 }
 
 impl OpenAiResponses {
-    pub fn new(http: &Http, model: &str, key: Option<&str>, base_url: &str) -> OpenAiResponses {
+    pub fn new(http: &Http, model: &str, key: Result<&str, MissingKey>, base_url: &str) -> OpenAiResponses {
         let endpoint = Endpoint::new(http, format!("openai:{model}"), format!("{base_url}/responses"));
-        let endpoint = endpoint.key("authorization", key.map(bearer), Some(no_key::OPENAI));
+        let endpoint = endpoint.key("authorization", key.map(|key| Some(bearer(key))));
         OpenAiResponses {
             model: model.into(),
             endpoint,
@@ -149,10 +149,11 @@ mod tests {
     use super::*;
     use crate::testing::{counted, events, frame, reply_to, sent};
     use dardo_http::testing::{Answer, StubServer};
+    use dardo_kernel::Config;
     use serde_json::json;
 
     fn at(server: &StubServer) -> OpenAiResponses {
-        OpenAiResponses::new(&Http::new(), "gpt-6-luna", Some("k"), &server.url("/v1"))
+        OpenAiResponses::new(&Http::new(), "gpt-6-luna", Ok("k"), &server.url("/v1"))
     }
 
     async fn error(answer: Answer) -> String {
@@ -277,7 +278,7 @@ mod tests {
     #[tokio::test]
     async fn without_a_key_it_is_not_asked() {
         let server = StubServer::start([Answer::ok("")]);
-        let model = OpenAiResponses::new(&Http::new(), "m", None, &server.url(""));
+        let model = OpenAiResponses::new(&Http::new(), "m", Config::default().key_of("openai"), &server.url(""));
         let e = reply_to(&model, "go", &[], &StreamTiming::start()).await.unwrap_err();
         assert_eq!(e.to_string(), "no OpenAI API key (set OPENAI_API_KEY)");
         assert!(sent(&server).is_empty());

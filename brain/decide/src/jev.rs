@@ -5,7 +5,7 @@ use std::iter;
 
 use dardo_http::Http;
 use dardo_http::image::{Base64, DataUrl};
-use dardo_kernel::config::no_key;
+use dardo_kernel::config::MissingKey;
 use dardo_kernel::decider::{Answer, DecideError, Decider, Judgment, Observation, Question};
 use futures_util::future::LocalBoxFuture;
 use serde::Serialize;
@@ -32,11 +32,10 @@ enum Route {
 }
 
 impl Jev {
-    pub fn direct(http: &Http, model: &str, key: Option<&str>, base_url: &str) -> Jev {
+    pub fn direct(http: &Http, model: &str, key: Result<&str, MissingKey>, base_url: &str) -> Jev {
         let key = Key {
             header: "authorization",
             value: key.map(bearer),
-            missing: no_key::TYPESAFE,
         };
         Jev {
             name: format!("typesafe:{model}"),
@@ -46,11 +45,10 @@ impl Jev {
         }
     }
 
-    pub fn through_openrouter(http: &Http, model: &str, key: Option<&str>, base_url: &str) -> Jev {
+    pub fn through_openrouter(http: &Http, model: &str, key: Result<&str, MissingKey>, base_url: &str) -> Jev {
         let key = Key {
             header: "authorization",
             value: key.map(bearer),
-            missing: no_key::OPENROUTER,
         };
         Jev {
             name: format!("openrouter:{model}"),
@@ -136,15 +134,16 @@ fn uuid() -> Result<String, DecideError> {
 #[cfg(test)]
 mod tests {
     use dardo_http::testing::{Answer as Reply, Received, StubServer};
+    use dardo_kernel::Config;
 
     use super::*;
     use crate::testing::{choice, frame, judgments, predicate, score};
 
     const YES: &str = r#"{"answers": {"done": {"type": "noul", "noul": 0.75}}}"#;
 
-    async fn asked(make: fn(&Http, &str, Option<&str>, &str) -> Jev, about: Observation<'_>) -> Received {
+    async fn asked(make: fn(&Http, &str, Result<&str, MissingKey>, &str) -> Jev, about: Observation<'_>) -> Received {
         let server = StubServer::start([Reply::ok(YES)]);
-        let jev = make(&Http::new(), "typesafe/jev-1.14", Some("k"), &server.url("/v1"));
+        let jev = make(&Http::new(), "typesafe/jev-1.14", Ok("k"), &server.url("/v1"));
         let judged = judgments(&jev, &[predicate("done")], about).await;
         assert_eq!(judged, Ok(vec![Judgment::Probability(0.75)]));
         let sent = server.requests().pop().unwrap();
@@ -234,11 +233,11 @@ mod tests {
         let server = StubServer::start([good, bad].map(|all| Reply::ok(json!({"answers": all}).to_string())));
         for (jev, name) in [
             (
-                Jev::direct(&Http::new(), MODEL, Some("k"), &server.url("")),
+                Jev::direct(&Http::new(), MODEL, Ok("k"), &server.url("")),
                 "typesafe:jev-latest",
             ),
             (
-                Jev::through_openrouter(&Http::new(), "x/jev", Some("k"), &server.url("")),
+                Jev::through_openrouter(&Http::new(), "x/jev", Ok("k"), &server.url("")),
                 "openrouter:x/jev",
             ),
         ] {
@@ -254,14 +253,14 @@ mod tests {
 
     #[tokio::test]
     async fn says_which_key_is_missing() {
-        let http = Http::new();
+        let (http, config) = (Http::new(), Config::default());
         for (jev, key) in [
             (
-                Jev::direct(&http, MODEL, None, URL),
+                Jev::direct(&http, MODEL, config.key_of("typesafe"), URL),
                 "no TypeSafe API key (set TYPESAFE_API_KEY)",
             ),
             (
-                Jev::through_openrouter(&http, "x", None, URL),
+                Jev::through_openrouter(&http, "x", config.key_of("openrouter"), URL),
                 "no OpenRouter API key (set OPENROUTER_API_KEY)",
             ),
         ] {

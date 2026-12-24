@@ -9,7 +9,7 @@ use std::rc::Rc;
 use async_stream::try_stream;
 use dardo_http::Http;
 use dardo_http::image::{Base64, MIME};
-use dardo_kernel::config::no_key;
+use dardo_kernel::config::MissingKey;
 use dardo_kernel::price::{Price, Read};
 use dardo_kernel::{Frame, Model, ModelError, Role, StreamTiming, Turn};
 use futures_util::Stream;
@@ -30,10 +30,10 @@ pub struct Anthropic {
 }
 
 impl Anthropic {
-    pub fn new(http: &Http, model: &str, key: Option<&str>, base_url: &str) -> Anthropic {
+    pub fn new(http: &Http, model: &str, key: Result<&str, MissingKey>, base_url: &str) -> Anthropic {
         let endpoint = Endpoint::new(http, format!("anthropic:{model}"), format!("{base_url}/messages"))
             .header("anthropic-version", API_VERSION)
-            .key("x-api-key", key.map(str::to_owned), Some(no_key::ANTHROPIC));
+            .key("x-api-key", key.map(|key| Some(key.into())));
         Anthropic {
             model: model.into(),
             endpoint,
@@ -218,6 +218,7 @@ mod tests {
     use super::*;
     use crate::testing::{counted, events, frame, reply_to, sent, text_of};
     use dardo_http::testing::{Answer, StubServer};
+    use dardo_kernel::Config;
     use serde_json::json;
 
     fn text(text: Value) -> Value {
@@ -227,7 +228,7 @@ mod tests {
     /// The reply to a server that sends these events, and what it measured.
     async fn reply(sent: &[Value]) -> (Result<String, String>, StreamTiming) {
         let (server, timing) = (StubServer::start([events(sent)]), StreamTiming::start());
-        let model = Anthropic::new(&Http::new(), "m", Some("k"), &server.url(""));
+        let model = Anthropic::new(&Http::new(), "m", Ok("k"), &server.url(""));
         let pieces = reply_to(&model, "go", &[], &timing).await;
         (pieces.map(|p| p.concat()).map_err(|e| e.to_string()), timing)
     }
@@ -235,7 +236,7 @@ mod tests {
     #[tokio::test]
     async fn sends_the_screenshot_before_the_text() {
         let server = StubServer::start([events(&[text(json!("ok")), json!({"type": "message_stop"})])]);
-        let model = Anthropic::new(&Http::new(), "claude-haiku-5-5", Some("k"), &server.url("/v1"));
+        let model = Anthropic::new(&Http::new(), "claude-haiku-5-5", Ok("k"), &server.url("/v1"));
         reply_to(&model, "go", &[frame(4, 2)], &StreamTiming::start())
             .await
             .unwrap();
@@ -272,7 +273,7 @@ mod tests {
             let refusal = Answer::status(400, refusal.to_string());
             let answer = || events(&[text(json!("wait 1")), json!({"type": "message_stop"})]);
             let server = StubServer::start([refusal, answer(), answer()]);
-            let model = Anthropic::new(&Http::new(), "claude-opus-5-6", Some("k"), &server.url("/v1"));
+            let model = Anthropic::new(&Http::new(), "claude-opus-5-6", Ok("k"), &server.url("/v1"));
             for _ in 0..2 {
                 assert_eq!(text_of(&model, &[]).await, "wait 1");
             }
@@ -288,7 +289,7 @@ mod tests {
     async fn any_other_refusal_ends_the_turn() {
         let refusal = r#"{"error": {"type": "invalid_request_error", "message": "max_tokens: too large"}}"#;
         let server = StubServer::start([Answer::status(400, refusal)]);
-        let model = Anthropic::new(&Http::new(), "m", Some("k"), &server.url(""));
+        let model = Anthropic::new(&Http::new(), "m", Ok("k"), &server.url(""));
         let refused = reply_to(&model, "go", &[], &StreamTiming::start()).await;
         assert!(refused.unwrap_err().to_string().contains("too large"));
         assert_eq!(sent(&server).len(), 1);
@@ -409,7 +410,12 @@ mod tests {
     #[tokio::test]
     async fn without_a_key_it_is_not_asked() {
         let server = StubServer::start([Answer::ok("")]);
-        let model = Anthropic::new(&Http::new(), "m", None, &server.url(""));
+        let model = Anthropic::new(
+            &Http::new(),
+            "m",
+            Config::default().key_of("anthropic"),
+            &server.url(""),
+        );
         let e = reply_to(&model, "go", &[], &StreamTiming::start()).await.unwrap_err();
         assert_eq!(e.to_string(), "no Anthropic API key (set ANTHROPIC_API_KEY)");
         assert!(sent(&server).is_empty());

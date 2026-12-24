@@ -1,5 +1,7 @@
 //! Whose key a model needs, and which variable holds it.
 
+use std::fmt;
+
 use super::Config;
 
 /// Which variables hold each vendor's key, tried in order.
@@ -18,18 +20,35 @@ pub(super) const KEY_ENVS: &[(&str, &[&str])] = &[
     ("dashscope", &["DASHSCOPE_API_KEY"]),
 ];
 
-/// What a model or a decider of a vendor says without its key.
-pub mod no_key {
-    pub const OPENAI: &str = "no OpenAI API key (set OPENAI_API_KEY)";
-    pub const ANTHROPIC: &str = "no Anthropic API key (set ANTHROPIC_API_KEY)";
-    pub const GEMINI: &str = "no Gemini API key (set GEMINI_API_KEY)";
-    pub const OPENROUTER: &str = "no OpenRouter API key (set OPENROUTER_API_KEY)";
-    pub const DEEPSEEK: &str = "no DeepSeek API key (set DEEPSEEK_API_KEY)";
-    pub const VERCEL: &str = "no Vercel AI Gateway key (set AI_GATEWAY_API_KEY)";
-    pub const TYPESAFE: &str = "no TypeSafe API key (set TYPESAFE_API_KEY)";
+/// A key that a service needs and nobody set.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MissingKey {
+    /// Whose it is, as people write it.
+    pub of: String,
+    /// The variable that is read first. `None`: the settings name none for it.
+    pub variable: Option<String>,
+}
+
+impl fmt::Display for MissingKey {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "no {} API key", self.of)?;
+        match &self.variable {
+            Some(variable) => write!(f, " (set {variable})"),
+            None => Ok(()),
+        }
+    }
 }
 
 impl Config {
+    /// The key of a vendor, or which one is missing. Nobody else says whose it is
+    /// or where it goes: `[keys]` in the settings can name another variable.
+    pub fn key_of(&self, vendor: &str) -> Result<&str, MissingKey> {
+        self.api_key(vendor).ok_or_else(|| MissingKey {
+            of: owner(vendor).into(),
+            variable: self.key_envs.get(vendor).and_then(|names| names.first()).cloned(),
+        })
+    }
+
     pub fn api_key(&self, vendor: &str) -> Option<&str> {
         self.api_key_source(vendor).and_then(|name| self.env.get(name))
     }
@@ -43,14 +62,31 @@ impl Config {
             .find(|name| self.env.get(name).is_some())
     }
 
-    /// The vendor whose key `spec` needs and nobody set.
-    pub fn missing_key(&self, spec: &str) -> Option<String> {
-        key_vendor(spec).filter(|vendor| self.api_key(vendor).is_none())
+    /// The key that `spec` needs and nobody set.
+    pub fn missing_key(&self, spec: &str) -> Option<MissingKey> {
+        self.key_of(&key_vendor(spec)?).err()
     }
 
     /// Every variable that may hold a key: its value is scrubbed from messages.
     pub fn key_names(&self) -> impl Iterator<Item = &str> {
         self.key_envs.values().flatten().map(String::as_str)
+    }
+}
+
+/// Whose key it is, as people write it. That is not always the company: Google
+/// calls its own a Gemini key.
+fn owner(vendor: &str) -> &str {
+    match vendor {
+        "openai" => "OpenAI",
+        "anthropic" => "Anthropic",
+        "gemini" => "Gemini",
+        "openrouter" => "OpenRouter",
+        "deepseek" => "DeepSeek",
+        "vercel" => "Vercel AI Gateway",
+        "groq" => "Groq",
+        "typesafe" => "TypeSafe",
+        "dashscope" => "Qwen Cloud",
+        other => other,
     }
 }
 
@@ -87,17 +123,34 @@ mod tests {
 
     #[test]
     fn a_missing_key_names_the_variable_that_is_read_first() {
-        for (vendor, sentence) in [
-            ("openai", no_key::OPENAI),
-            ("anthropic", no_key::ANTHROPIC),
-            ("gemini", no_key::GEMINI),
-            ("openrouter", no_key::OPENROUTER),
-            ("deepseek", no_key::DEEPSEEK),
-            ("vercel", no_key::VERCEL),
-            ("typesafe", no_key::TYPESAFE),
+        let mut config = Config::default();
+        for (vendor, usual) in [
+            ("openai", "no OpenAI API key (set OPENAI_API_KEY)"),
+            ("gemini", "no Gemini API key (set GEMINI_API_KEY)"),
+            ("vercel", "no Vercel AI Gateway API key (set AI_GATEWAY_API_KEY)"),
+            ("dashscope", "no Qwen Cloud API key (set DASHSCOPE_API_KEY)"),
+            // The settings name no variable for it, so there is none to set.
+            ("groq", "no Groq API key"),
         ] {
-            let (_, names) = KEY_ENVS.iter().find(|(v, _)| *v == vendor).unwrap();
-            assert!(sentence.ends_with(&format!(" key (set {})", names[0])), "{sentence}");
+            assert_eq!(config.key_of(vendor).unwrap_err().to_string(), usual);
+        }
+        // As `[keys] openai = "MY_KEY"` does.
+        config.key_envs.get_mut("openai").unwrap().insert(0, "MY_KEY".into());
+        let missing = config.missing_key("openai-responses:x").unwrap();
+        assert_eq!(missing.to_string(), "no OpenAI API key (set MY_KEY)");
+        config.env = [("OPENAI_API_KEY".to_owned(), "usual".to_owned())]
+            .into_iter()
+            .collect();
+        assert_eq!(config.key_of("openai"), Ok("usual"), "the other one still counts");
+        assert_eq!(config.missing_key("openai-responses:x"), None);
+    }
+
+    /// Whoever gets a variable of their own here gets a name of their own too.
+    #[test]
+    fn every_key_is_somebodys() {
+        for (vendor, _) in KEY_ENVS {
+            let is_needed = key_vendor(vendor).is_some();
+            assert_eq!(owner(vendor) != *vendor, is_needed, "{vendor}");
         }
     }
 

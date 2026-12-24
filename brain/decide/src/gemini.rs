@@ -3,7 +3,7 @@
 
 use dardo_http::Http;
 use dardo_http::image::{Base64, MIME};
-use dardo_kernel::config::no_key;
+use dardo_kernel::config::MissingKey;
 use dardo_kernel::decider::{Answer, DecideError, Decider, Judgment, Observation, Question};
 use futures_util::future::LocalBoxFuture;
 use serde::Serialize;
@@ -24,11 +24,10 @@ pub struct Gemini {
 }
 
 impl Gemini {
-    pub fn new(http: &Http, model: &str, key: Option<&str>, base_url: &str) -> Gemini {
+    pub fn new(http: &Http, model: &str, key: Result<&str, MissingKey>, base_url: &str) -> Gemini {
         let key = Key {
             header: "x-goog-api-key",
             value: key.map(str::to_owned),
-            missing: no_key::GEMINI,
         };
         Gemini {
             name: format!("gemini-decision:{model}"),
@@ -123,6 +122,7 @@ fn input(about: Observation<'_>) -> Vec<Block<'_>> {
 #[cfg(test)]
 mod tests {
     use dardo_http::testing::{Answer as Reply, StubServer};
+    use dardo_kernel::Config;
     use dardo_kernel::decider::risk;
     use serde_json::json;
 
@@ -138,7 +138,7 @@ mod tests {
         about: Observation<'_>,
     ) -> (Result<Vec<Judgment>, DecideError>, Value) {
         let server = StubServer::start([Reply::ok(reply.to_string())]);
-        let decider = Gemini::new(&Http::new(), MODELS[0], Some(KEY), &server.url("/v1beta"));
+        let decider = Gemini::new(&Http::new(), MODELS[0], Ok(KEY), &server.url("/v1beta"));
         let judged = judgments(&decider, questions, about).await;
         let sent = server.requests();
         assert_eq!((sent.len(), sent[0].path.as_str()), (1, "/v1beta/decisions"));
@@ -247,16 +247,18 @@ mod tests {
     #[tokio::test]
     async fn sends_nothing_it_knows_to_be_wrong() {
         let server = StubServer::start([Reply::ok("{}")]);
+        let config = Config::default();
         let decider = |key| Gemini::new(&Http::new(), MODELS[1], key, &server.url(""));
-        assert_eq!(decider(None).name(), "gemini-decision:gemini-decision-1");
-        let no_key = judgments(&decider(None), &[predicate("done")], Observation::default()).await;
+        let without = decider(config.key_of("gemini"));
+        assert_eq!(without.name(), "gemini-decision:gemini-decision-1");
+        let no_key = judgments(&without, &[predicate("done")], Observation::default()).await;
         let expected = DecideError::Unreachable("no Gemini API key (set GEMINI_API_KEY)".into());
         assert_eq!(no_key, Err(expected));
         let long = "x".repeat(65);
         for name in ["has space", "señal", &long] {
             let mut question = predicate("done");
             question.name = name.to_owned().into();
-            let error = judgments(&decider(Some(KEY)), &[question], Observation::default()).await;
+            let error = judgments(&decider(Ok(KEY)), &[question], Observation::default()).await;
             assert!(
                 error.unwrap_err().to_string().contains("question names of 1 to 64"),
                 "{name}"

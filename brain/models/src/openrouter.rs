@@ -5,7 +5,7 @@
 //! take, and from then on.
 
 use dardo_http::Http;
-use dardo_kernel::config::no_key;
+use dardo_kernel::config::MissingKey;
 use dardo_kernel::model::Space;
 use dardo_kernel::{Model, ModelError, Turn};
 use futures_util::stream::LocalBoxStream;
@@ -20,8 +20,8 @@ pub struct OpenRouter {
 }
 
 impl OpenRouter {
-    pub fn new(http: &Http, model: &str, key: Option<&str>, base_url: &str) -> OpenRouter {
-        let chat = OpenAiCompatible::over(http, "openrouter", model, key, Some(no_key::OPENROUTER), base_url);
+    pub fn new(http: &Http, model: &str, key: Result<&str, MissingKey>, base_url: &str) -> OpenRouter {
+        let chat = OpenAiCompatible::over(http, "openrouter", model, key.map(Some), base_url);
         OpenRouter {
             chat: chat.header("x-openrouter-title", "Dardo"),
             unthinking: Unthinking::unless("reasoning is mandatory"),
@@ -56,18 +56,13 @@ mod tests {
     use super::*;
     use crate::testing::{events, reply_to, sent, text_of};
     use dardo_http::testing::{Answer, StubServer};
-    use dardo_kernel::StreamTiming;
+    use dardo_kernel::{Config, StreamTiming};
 
     const MANDATORY: &str =
         r#"{"error": {"message": "Reasoning is mandatory for this endpoint and cannot be disabled.", "code": 400}}"#;
 
     fn model(server: &StubServer) -> OpenRouter {
-        OpenRouter::new(
-            &Http::new(),
-            "google/gemini-3.8-flash",
-            Some("o"),
-            &server.url("/api/v1"),
-        )
+        OpenRouter::new(&Http::new(), "google/gemini-3.8-flash", Ok("o"), &server.url("/api/v1"))
     }
 
     fn answer() -> Answer {
@@ -89,7 +84,7 @@ mod tests {
             (&json!({"enabled": false}), &json!(800))
         );
         let e = reply_to(
-            &OpenRouter::new(&Http::new(), "m", None, ""),
+            &OpenRouter::new(&Http::new(), "m", Config::default().key_of("openrouter"), ""),
             "go",
             &[],
             &StreamTiming::start(),

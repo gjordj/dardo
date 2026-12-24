@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 use async_stream::try_stream;
 use dardo_http::Http;
 use dardo_http::image::{Base64, MIME};
-use dardo_kernel::config::no_key;
+use dardo_kernel::config::MissingKey;
 use dardo_kernel::model::{Cause, Space};
 use dardo_kernel::{Frame, Model, ModelError, Role, StreamTiming, Turn};
 use futures_util::Stream;
@@ -43,15 +43,12 @@ pub enum Piece {
 
 impl Service {
     /// `vendor`: how the settings name this way of asking.
-    pub fn new(http: &Http, vendor: &str, model: &str, key: Option<&str>, base_url: &str) -> Service {
+    pub fn new(http: &Http, vendor: &str, model: &str, key: Result<&str, MissingKey>, base_url: &str) -> Service {
         let model = model.trim_start_matches("models/");
         let url = format!("{base_url}/models/{model}:streamGenerateContent?alt=sse");
         Service {
-            endpoint: Endpoint::new(http, format!("{vendor}:{model}"), url).key(
-                "x-goog-api-key",
-                key.map(str::to_owned),
-                Some(no_key::GEMINI),
-            ),
+            endpoint: Endpoint::new(http, format!("{vendor}:{model}"), url)
+                .key("x-goog-api-key", key.map(|key| Some(key.into()))),
             thinking: Cell::new(least_thinking(model)),
         }
     }
@@ -254,7 +251,7 @@ impl<'a> Content<'a> {
 pub struct Gemini(Service);
 
 impl Gemini {
-    pub fn new(http: &Http, model: &str, key: Option<&str>, base_url: &str) -> Gemini {
+    pub fn new(http: &Http, model: &str, key: Result<&str, MissingKey>, base_url: &str) -> Gemini {
         Gemini(Service::new(http, "gemini", model, key, base_url))
     }
 }
@@ -286,10 +283,11 @@ mod tests {
     use super::*;
     use crate::testing::{counted, events, frame, reply_to, sent, text_of};
     use dardo_http::testing::{Answer, StubServer};
+    use dardo_kernel::Config;
     use serde_json::json;
 
     fn at(server: &StubServer, model: &str) -> Gemini {
-        Gemini::new(&Http::new(), model, Some("g"), &server.url("/v1beta"))
+        Gemini::new(&Http::new(), model, Ok("g"), &server.url("/v1beta"))
     }
 
     fn text(texts: &[&str]) -> Value {
@@ -407,7 +405,7 @@ mod tests {
     #[tokio::test]
     async fn without_a_key_it_is_not_asked() {
         let server = StubServer::start([Answer::ok("")]);
-        let model = Gemini::new(&Http::new(), "m", None, &server.url(""));
+        let model = Gemini::new(&Http::new(), "m", Config::default().key_of("gemini"), &server.url(""));
         let e = reply_to(&model, "go", &[], &StreamTiming::start()).await.unwrap_err();
         assert_eq!(e.to_string(), "no Gemini API key (set GEMINI_API_KEY)");
         assert!(sent(&server).is_empty());

@@ -42,7 +42,7 @@ pub fn make(
     model: impl FnOnce(&str) -> Result<Rc<dyn Model>, ConfigError>,
 ) -> Result<Option<Rc<dyn Decider>>, ConfigError> {
     let (kind, rest) = split_spec(spec);
-    let service = |vendor| Ok::<_, ConfigError>((config.api_key(vendor), address(config, vendor)?));
+    let service = |vendor| Ok::<_, ConfigError>((config.key_of(vendor), address(config, vendor)?));
     let decider: Rc<dyn Decider> = match kind.as_str() {
         "local" | "heuristic" | "none" => return Ok(None),
         "fake" => Rc::new(Fake::new(&config.env)?),
@@ -107,6 +107,7 @@ fn or<'a>(given: &'a str, default: &'a str) -> &'a str {
 mod tests {
     use dardo_http::testing::{Answer, StubServer};
     use dardo_kernel::Observation;
+    use dardo_kernel::decider::DecideError;
     use dardo_kernel::egress::{Job, is_local};
     use dardo_kernel::testing::ScriptedModel;
 
@@ -234,6 +235,26 @@ mod tests {
             assert!(judgments(&*decider, &[predicate("done")], about).await.is_err());
             let sent = server.requests().pop().expect(spec);
             assert_eq!((sent.path.as_str(), sent.header(header)), (path, key), "{spec}");
+        }
+    }
+
+    /// The second variable is one that `[keys]` in the settings names.
+    #[tokio::test]
+    async fn a_service_without_its_key_names_the_variable_that_is_read() {
+        for (spec, vendor, whose, usual) in [
+            ("openai", "openai", "OpenAI", "OPENAI_API_KEY"),
+            ("gemini", "gemini", "Gemini", "GEMINI_API_KEY"),
+            ("jev", "typesafe", "TypeSafe", "TYPESAFE_API_KEY"),
+            ("jev:openrouter:x", "openrouter", "OpenRouter", "OPENROUTER_API_KEY"),
+        ] {
+            let mut config = Config::default();
+            for variable in [usual, "MY_KEY"] {
+                config.key_envs.get_mut(vendor).unwrap().insert(0, variable.into());
+                let decider = made(spec, &config).unwrap().unwrap();
+                let answer = judgments(&*decider, &[predicate("done")], Observation::default()).await;
+                let why = format!("no {whose} API key (set {variable})");
+                assert_eq!(answer, Err(DecideError::Unreachable(why)), "{spec}");
+            }
         }
     }
 

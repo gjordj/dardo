@@ -21,7 +21,6 @@ struct Vendor {
     model: &'static str,
     /// Whose key and address in the settings it takes.
     account: &'static str,
-    no_key: &'static str,
     /// Where it is when the settings do not say.
     address: &'static str,
     /// The header with the key.
@@ -36,7 +35,6 @@ static VENDORS: [Vendor; 4] = [
         names: &["gemini-live", "gemini"],
         model: "gemini-live-1",
         account: "gemini",
-        no_key: NO_GEMINI_KEY,
         address: "",
         key: google_key,
         wire: |brief| Box::new(Gemini::new(brief)),
@@ -46,7 +44,6 @@ static VENDORS: [Vendor; 4] = [
         names: &["gemini-duplex"],
         model: "gemini-live-duplex-1",
         account: "gemini",
-        no_key: NO_GEMINI_KEY,
         address: "",
         key: google_key,
         wire: |brief| Box::new(Interactions::new(brief)),
@@ -56,7 +53,6 @@ static VENDORS: [Vendor; 4] = [
         names: &["openai-realtime", "openai", "realtime"],
         model: "gpt-realtime-2.1",
         account: "openai",
-        no_key: "no OpenAI API key (set OPENAI_API_KEY)",
         address: "",
         key: bearer,
         wire: |brief| Box::new(OpenAi::new(brief)),
@@ -66,7 +62,6 @@ static VENDORS: [Vendor; 4] = [
         names: &["qwen", "qwen-omni", "dashscope"],
         model: "qwen3.8-omni-flash-realtime",
         account: "dashscope",
-        no_key: "no Qwen Cloud API key (set DASHSCOPE_API_KEY)",
         // Alibaba's Qwen Cloud. Its Model Studio serves this model as well, at
         // the address of a workspace, which goes in `base_urls.dashscope`:
         // https://<workspace>.ap-southeast-1.maas.aliyuncs.com/api-ws/v1
@@ -77,7 +72,6 @@ static VENDORS: [Vendor; 4] = [
     },
 ];
 
-const NO_GEMINI_KEY: &str = "no Gemini API key (set GEMINI_API_KEY)";
 /// Live as well, but it only gets words: `dardo-live` talks to it.
 const CLAUDE_CODE: &str = "claude-code";
 
@@ -144,7 +138,7 @@ impl Choice<'_> {
 
     async fn call(&self, config: &Config, http: &Http, parts: &Parts) -> Result<Link, String> {
         let vendor = self.vendor;
-        let key = config.api_key(vendor.account).ok_or(vendor.no_key)?;
+        let key = config.key_of(vendor.account).map_err(|missing| missing.to_string())?;
         let given = config.base_url(vendor.account).map_err(|e| e.to_string())?;
         let address = if given.is_empty() { vendor.address } else { &given };
         if address.is_empty() {
@@ -201,7 +195,7 @@ mod tests {
 
     #[tokio::test]
     async fn says_what_is_missing_in_the_settings() {
-        let config = Config::default();
+        let mut config = Config::default();
         for (spec, why) in [
             (
                 "nope:x",
@@ -221,6 +215,9 @@ mod tests {
         ] {
             assert_eq!(problem(spec, &config).await, why);
         }
+        // As `[keys] openai = "MY_KEY"` does.
+        config.key_envs.get_mut("openai").unwrap().insert(0, "MY_KEY".into());
+        assert_eq!(problem("openai", &config).await, "no OpenAI API key (set MY_KEY)");
     }
 
     #[test]

@@ -2,7 +2,7 @@
 
 use dardo_http::Http;
 use dardo_http::image::DataUrl;
-use dardo_kernel::config::no_key;
+use dardo_kernel::config::MissingKey;
 use dardo_kernel::decider::{Answer, DecideError, Decider, Judgment, Kind, Observation, Question};
 use futures_util::future::LocalBoxFuture;
 use serde::Serialize;
@@ -21,11 +21,10 @@ pub struct OpenAi {
 }
 
 impl OpenAi {
-    pub fn new(http: &Http, key: Option<&str>, base_url: &str) -> OpenAi {
+    pub fn new(http: &Http, key: Result<&str, MissingKey>, base_url: &str) -> OpenAi {
         let key = Key {
             header: "authorization",
             value: key.map(bearer),
-            missing: no_key::OPENAI,
         };
         OpenAi {
             service: Service::hosted(http, "OpenAI Decisions", format!("{base_url}/decisions"), key),
@@ -144,12 +143,13 @@ impl<'a> From<&'a Question> for Asked<'a> {
 #[cfg(test)]
 mod tests {
     use dardo_http::testing::{Answer as Reply, StubServer};
+    use dardo_kernel::Config;
     use serde_json::json;
 
     use super::*;
     use crate::testing::{choice, chosen, frame, judgments, predicate, score};
 
-    fn decider(server: &StubServer, key: Option<&str>) -> OpenAi {
+    fn decider(server: &StubServer, key: Result<&str, MissingKey>) -> OpenAi {
         OpenAi::new(&Http::new(), key, &server.url("/v1"))
     }
 
@@ -170,7 +170,7 @@ mod tests {
             state: state.as_object(),
         };
         assert_eq!(
-            judgments(&decider(&server, Some("k")), &questions, about).await,
+            judgments(&decider(&server, Ok("k")), &questions, about).await,
             Ok(vec![
                 Judgment::Probability(0.3),
                 chosen("a", &[("a", 0.8), ("b", 0.2)], None),
@@ -211,7 +211,7 @@ mod tests {
             json!({"name": "wrong", "probability": 0.5}),
         ] {
             let server = StubServer::start([Reply::ok(json!({"answers": [row]}).to_string())]);
-            let decider = decider(&server, Some("k"));
+            let decider = decider(&server, Ok("k"));
             let error = judgments(&decider, &[predicate("done")], Observation::default())
                 .await
                 .unwrap_err();
@@ -228,7 +228,9 @@ mod tests {
     #[tokio::test]
     async fn without_a_key_it_is_not_there() {
         let server = StubServer::start([Reply::ok("{}")]);
-        let error = judgments(&decider(&server, None), &[predicate("done")], Observation::default()).await;
+        let config = Config::default();
+        let without = decider(&server, config.key_of("openai"));
+        let error = judgments(&without, &[predicate("done")], Observation::default()).await;
         let expected = DecideError::Unreachable("no OpenAI API key (set OPENAI_API_KEY)".into());
         assert_eq!(error, Err(expected));
         assert!(server.requests().is_empty());

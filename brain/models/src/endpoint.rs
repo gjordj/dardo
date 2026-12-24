@@ -4,6 +4,7 @@ use std::cell::Cell;
 
 use async_stream::try_stream;
 use dardo_http::{Http, HttpError, Request, error_text};
+use dardo_kernel::config::MissingKey;
 use dardo_kernel::redact::redact_provider_text;
 use dardo_kernel::{ModelError, StreamTiming};
 use dardo_text::text::prefix;
@@ -19,8 +20,8 @@ pub struct Endpoint {
     name: String,
     url: String,
     headers: Vec<(&'static str, String)>,
-    /// What the user has to do first: the service needs a key and has none.
-    no_key: Option<&'static str>,
+    /// The service needs it, so it is not asked.
+    no_key: Option<MissingKey>,
 }
 
 impl Endpoint {
@@ -44,16 +45,14 @@ impl Endpoint {
         self
     }
 
-    /// `without`: what to tell the user when there is no key, for a service
-    /// that needs one. It is not asked then.
-    pub fn key(mut self, header: &'static str, key: Option<String>, without: Option<&'static str>) -> Endpoint {
+    /// `Ok(None)`: this server may do without one.
+    pub fn key(mut self, header: &'static str, key: Result<Option<String>, MissingKey>) -> Endpoint {
         match key {
-            Some(key) => self.header(header, key),
-            None => {
-                self.no_key = without;
-                self
-            }
+            Ok(Some(key)) => return self.header(header, key),
+            Ok(None) => {}
+            Err(missing) => self.no_key = Some(missing),
         }
+        self
     }
 
     pub fn events<'a, P: Serialize>(
@@ -62,8 +61,8 @@ impl Endpoint {
         timing: &'a StreamTiming,
     ) -> impl Stream<Item = Result<Value, ModelError>> + 'a {
         try_stream! {
-            if let Some(why) = self.no_key {
-                Err(ModelError::other(why))?;
+            if let Some(missing) = &self.no_key {
+                Err(ModelError::other(missing.to_string()))?;
             }
             let request = Request { url: &self.url, headers: &self.headers, payload, timeout: None };
             for await event in self.http.events(request, timing) {

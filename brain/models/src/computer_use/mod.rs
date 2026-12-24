@@ -6,6 +6,7 @@ mod actions;
 
 use async_stream::try_stream;
 use dardo_http::Http;
+use dardo_kernel::config::MissingKey;
 use dardo_kernel::{Model, ModelError, Turn};
 use futures_util::stream::LocalBoxStream;
 use serde_json::json;
@@ -18,7 +19,7 @@ const SCREEN: (u32, u32) = (1280, 800);
 pub struct ComputerUse(Service);
 
 impl ComputerUse {
-    pub fn new(http: &Http, model: &str, key: Option<&str>, base_url: &str) -> ComputerUse {
+    pub fn new(http: &Http, model: &str, key: Result<&str, MissingKey>, base_url: &str) -> ComputerUse {
         ComputerUse(Service::new(http, "gemini-computer-use", model, key, base_url))
     }
 }
@@ -72,7 +73,7 @@ mod tests {
     use serde_json::Value;
 
     fn at(server: &StubServer) -> ComputerUse {
-        ComputerUse::new(&Http::new(), "models/gemini-4-neon", Some("g"), &server.url("/v1beta"))
+        ComputerUse::new(&Http::new(), "models/gemini-4-neon", Ok("g"), &server.url("/v1beta"))
     }
 
     fn parts(parts: Value) -> Value {

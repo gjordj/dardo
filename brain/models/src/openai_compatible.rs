@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 use async_stream::try_stream;
 use dardo_http::Http;
 use dardo_http::image::DataUrl;
-use dardo_kernel::config::{is_loopback_url, no_key};
+use dardo_kernel::config::{MissingKey, is_loopback_url};
 use dardo_kernel::model::Space;
 use dardo_kernel::{Frame, Model, ModelError, Role, Turn};
 use futures_util::Stream;
@@ -34,16 +34,15 @@ pub struct OpenAiCompatible {
 impl OpenAiCompatible {
     /// A server that may work without a key, as one on this computer does.
     pub fn new(http: &Http, vendor: &str, model: &str, key: Option<&str>, base_url: &str) -> OpenAiCompatible {
-        OpenAiCompatible::over(http, vendor, model, key, None, base_url)
+        OpenAiCompatible::over(http, vendor, model, Ok(key), base_url)
     }
 
-    /// `without`: what to tell the user when there is no key.
+    /// `key`: as `Endpoint::key` takes it.
     pub(crate) fn over(
         http: &Http,
         vendor: &str,
         model: &str,
-        key: Option<&str>,
-        without: Option<&'static str>,
+        key: Result<Option<&str>, MissingKey>,
         base_url: &str,
     ) -> OpenAiCompatible {
         let endpoint = Endpoint::new(
@@ -54,18 +53,18 @@ impl OpenAiCompatible {
         OpenAiCompatible {
             vendor: vendor.into(),
             model: model.into(),
-            endpoint: endpoint.key("authorization", key.map(bearer), without),
+            endpoint: endpoint.key("authorization", key.map(|key| key.map(bearer))),
             space: space_of(model),
             extra: json!({}),
         }
     }
 
     /// Vercel AI Gateway: one key, models from many labs.
-    pub fn vercel(http: &Http, model: &str, key: Option<&str>, base_url: &str) -> OpenAiCompatible {
-        OpenAiCompatible::over(http, "vercel", model, key, Some(no_key::VERCEL), base_url)
+    pub fn vercel(http: &Http, model: &str, key: Result<&str, MissingKey>, base_url: &str) -> OpenAiCompatible {
+        OpenAiCompatible::over(http, "vercel", model, key.map(Some), base_url)
     }
 
-    pub fn deepseek(http: &Http, model: &str, key: Option<&str>, base_url: &str) -> OpenAiCompatible {
+    pub fn deepseek(http: &Http, model: &str, key: Result<&str, MissingKey>, base_url: &str) -> OpenAiCompatible {
         OpenAiCompatible {
             // Asked for pixels it often misses vertically; on the grid it
             // lands on the target.
@@ -73,7 +72,7 @@ impl OpenAiCompatible {
             // On by default, at high effort. It would delay the first command
             // and can use up the reply before any command is written.
             extra: json!({"thinking": {"type": "disabled"}}),
-            ..OpenAiCompatible::over(http, "deepseek", model, key, Some(no_key::DEEPSEEK), base_url)
+            ..OpenAiCompatible::over(http, "deepseek", model, key.map(Some), base_url)
         }
     }
 
@@ -252,7 +251,7 @@ mod tests {
     use super::*;
     use crate::testing::{counted, events, frame, reply_to, sent, text_of};
     use dardo_http::testing::{Answer, StubServer};
-    use dardo_kernel::StreamTiming;
+    use dardo_kernel::{Config, StreamTiming};
 
     fn at(server: &StubServer) -> OpenAiCompatible {
         OpenAiCompatible::new(&Http::new(), "lmstudio", "qwen", None, &server.url("/v1"))
@@ -358,10 +357,10 @@ mod tests {
         let compatible = |vendor| OpenAiCompatible::new(&http, vendor, "m", Some("k"), &url);
         let cases = [
             (
-                OpenAiCompatible::deepseek(&http, "m", Some("k"), &url),
+                OpenAiCompatible::deepseek(&http, "m", Ok("k"), &url),
                 json!({"thinking": {"type": "disabled"}}),
             ),
-            (OpenAiCompatible::vercel(&http, "m", Some("k"), &url), json!({})),
+            (OpenAiCompatible::vercel(&http, "m", Ok("k"), &url), json!({})),
             (
                 compatible("ollama").thinking(&url, false, "high"),
                 json!({"reasoning_effort": "none", "think": false}),
@@ -392,13 +391,14 @@ mod tests {
     #[tokio::test]
     async fn without_its_key_a_service_is_not_asked() {
         let (http, server) = (Http::new(), StubServer::start([Answer::ok("")]));
+        let config = Config::default();
         for (model, name) in [
             (
-                OpenAiCompatible::deepseek(&http, "m", None, &server.url("")),
+                OpenAiCompatible::deepseek(&http, "m", config.key_of("deepseek"), &server.url("")),
                 "DEEPSEEK_API_KEY",
             ),
             (
-                OpenAiCompatible::vercel(&http, "m", None, &server.url("")),
+                OpenAiCompatible::vercel(&http, "m", config.key_of("vercel"), &server.url("")),
                 "AI_GATEWAY_API_KEY",
             ),
         ] {

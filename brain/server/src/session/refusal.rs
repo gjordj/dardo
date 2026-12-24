@@ -3,7 +3,7 @@
 use std::fmt;
 
 use dardo_gate::acting::ActingError;
-use dardo_kernel::config::split_spec;
+use dardo_kernel::config::{MissingKey, split_spec};
 use dardo_kernel::{Config, Platform};
 pub use dardo_live::BUSY;
 
@@ -72,12 +72,12 @@ pub fn is_scripted(spec: &str) -> bool {
 /// `Err`: the model needs a key and there is none. The text starts with whose
 /// key it is, because the Mac overlay shows 40 characters.
 pub fn check_key(spec: &str, config: &Config, terms: &Terms) -> Result<(), Refusal> {
-    let Some(vendor) = config.missing_key(spec) else {
+    let Some(MissingKey { of, variable }) = config.missing_key(spec) else {
         return Ok(());
     };
-    let variable = match config.key_envs.get(&vendor).and_then(|names| names.first()) {
-        Some(name) => name.clone(),
-        None => format!("{}_API_KEY", vendor.to_uppercase()),
+    let Some(variable) = variable else {
+        // Nobody knows who that is, which is said when the model is made.
+        return Ok(());
     };
     let where_to = match terms.platform {
         // The Mac app gives its brain nothing of the user's shell, and has no
@@ -86,21 +86,7 @@ pub fn check_key(spec: &str, config: &Config, terms: &Terms) -> Result<(), Refus
         Platform::Windows => format!("Run setx {variable} <your key> in a terminal, then start Dardo again."),
         _ => format!("Run export {variable}=<your key>, then start Dardo from that terminal."),
     };
-    Err(Refusal::MissingKey(format!("No key for {}. {where_to}", name(&vendor))))
-}
-
-/// A company as the apps write it.
-fn name(vendor: &str) -> &str {
-    match vendor {
-        "openrouter" => "OpenRouter",
-        "openai" => "OpenAI",
-        "anthropic" => "Anthropic",
-        "gemini" => "Gemini",
-        "deepseek" => "DeepSeek",
-        "vercel" => "Vercel AI Gateway",
-        "typesafe" => "Typesafe",
-        other => other,
-    }
+    Err(Refusal::MissingKey(format!("No key for {of}. {where_to}")))
 }
 
 #[cfg(test)]
@@ -141,10 +127,19 @@ mod tests {
             let why = missing(model, platform, ours);
             assert!(why.starts_with(&format!("No key for OpenRouter. {how}")), "{why}");
         }
-        let unknown = missing("acme:x", "linux", true);
+        // As `[keys] openrouter = "MY_KEY"` does.
+        let mut config = config(&[]);
+        config
+            .key_envs
+            .get_mut("openrouter")
+            .unwrap()
+            .insert(0, "MY_KEY".into());
+        let why = check_key(model, &config, &terms("linux", true))
+            .unwrap_err()
+            .to_string();
         assert!(
-            unknown.starts_with("No key for acme. Run export ACME_API_KEY="),
-            "{unknown}"
+            why.starts_with("No key for OpenRouter. Run export MY_KEY=<your key>"),
+            "{why}"
         );
     }
 
@@ -156,6 +151,8 @@ mod tests {
             "claude-code:claude-opus-5-5",
             "fake:demo",
             "ollama:qwen",
+            // No variable would help a vendor that nobody knows.
+            "opnai:gpt-6-luna",
         ] {
             assert_eq!(check_key(spec, &config, &terms("macos", true)), Ok(()), "{spec}");
         }

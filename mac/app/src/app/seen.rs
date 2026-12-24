@@ -45,15 +45,13 @@ impl App {
     fn write_check(&mut self) {
         let Some(thinker) = &self.thinker else { return };
         let config = &thinker.config;
-        let names = config.missing_key(&config.provider);
-        let names = names.and_then(|vendor| config.key_envs.get(&vendor));
         let check = AppCheck {
             app: self.ports.places.app.clone(),
             lacks: self.view.lacks.clone(),
             some_apps_only: self.some_apps_only,
             shortcut_problem: self.talk_keys.as_ref().err().cloned(),
             model: config.provider.clone(),
-            missing_key: names.and_then(|names| names.first()).cloned(),
+            missing_key: config.missing_key(&config.provider).and_then(|key| key.variable),
         };
         if self.check.as_ref() != Some(&check) {
             // It is only for when something else does not work.

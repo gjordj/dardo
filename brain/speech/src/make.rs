@@ -92,25 +92,15 @@ pub fn early_enabled(config: &Config) -> bool {
 }
 
 fn key(vendor: &str, config: &Config) -> Key {
-    match config.api_key(vendor) {
-        Some(key) => Ok(Some(key.into())),
+    match config.key_of(vendor) {
+        Ok(key) => Ok(Some(key.into())),
         // Servers that users run themselves often take none.
-        None if vendor == "openai-compatible" => Ok(None),
-        None => {
-            let service = match vendor {
-                "openai" => "OpenAI",
-                "groq" => "Groq",
-                "gemini" => "Gemini",
-                "deepseek" => "DeepSeek",
-                other => other,
-            };
-            let env = config.key_envs.get(vendor).and_then(|names| names.first());
-            let env = env.cloned().unwrap_or_else(|| format!("key_envs.{vendor}"));
-            Err(SpeechError::MissingKey {
-                service: service.into(),
-                env,
-            })
-        }
+        Err(_) if vendor == "openai-compatible" => Ok(None),
+        Err(missing) => Err(SpeechError::MissingKey {
+            service: missing.of,
+            // Of one like Groq the settings know nothing by themselves.
+            env: missing.variable.unwrap_or_else(|| format!("keys.{vendor}")),
+        }),
     }
 }
 
@@ -248,12 +238,16 @@ mod tests {
 
     #[tokio::test]
     async fn a_service_without_its_key_says_which() {
+        let mut config = config(&[("DARDO_GROQ_BASE_URL", "https://groq.example/v1")]);
+        // As `[keys] deepseek = "MY_KEY"` does.
+        config.key_envs.get_mut("deepseek").unwrap().insert(0, "MY_KEY".into());
         for (spec, service, env) in [
             ("openai:gpt-transcribe", "OpenAI", "OPENAI_API_KEY"),
             ("gemini:", "Gemini", "GEMINI_API_KEY"),
-            ("deepseek:asr", "DeepSeek", "DEEPSEEK_API_KEY"),
+            ("deepseek:asr", "DeepSeek", "MY_KEY"),
+            ("groq:whisper-large", "Groq", "keys.groq"),
         ] {
-            let answer = make(spec, &Config::default(), &Http::new())
+            let answer = make(spec, &config, &Http::new())
                 .unwrap()
                 .transcribe([0; 8].into(), 16_000)
                 .await;
