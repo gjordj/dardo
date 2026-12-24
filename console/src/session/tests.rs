@@ -5,6 +5,7 @@ mod opening;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use dardo_lines::MAX_ELEMENTS;
 use dardo_protocol::brain::AxElement;
 use serde_json::{Value, json};
 
@@ -339,6 +340,20 @@ fn of_an_app_only_its_windows_and_its_elements_are_shown() {
         (&answer["query_id"], &answer["elements"]),
         (&json!("q"), &elements["elements"])
     );
+}
+
+#[test]
+fn a_list_says_when_there_is_more() {
+    let mut world = world(Mode::Drive, Some("Notes")).at_work();
+    for (there, more) in [(MAX_ELEMENTS, Value::Null), (MAX_ELEMENTS + 1, json!(true))] {
+        let note = |n: usize| node("button", &format!("Note {n}"), [300, 100, 80, 30]);
+        *world.fakes.tree.borrow_mut() = (0..there).map(note).collect();
+        world.brain.say("ax.query", json!({"query_id": "q", "front": true}));
+        world.client.pump(Duration::ZERO).unwrap();
+        let told = world.brain.told("ax.result").remove(0);
+        let listed = told["elements"].as_array().unwrap().len();
+        assert_eq!((listed, &told["truncated"]), (MAX_ELEMENTS, &more), "{there}");
+    }
 }
 
 #[test]
