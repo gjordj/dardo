@@ -4,6 +4,7 @@ use std::mem::{replace, take};
 use std::rc::Rc;
 
 use dardo_data::{By, Did, End, Entry, MAX_SAID, Moment, began, counted, without_texts};
+use dardo_kernel::redact::names_a_secret;
 use dardo_lines::drawing::Shape;
 use dardo_lines::{Command, Verb};
 use dardo_planner::Ended;
@@ -172,6 +173,10 @@ impl Draft {
 
 impl Drop for Draft {
     fn drop(&mut self) {
+        // Where somebody signs in is nothing to keep a picture of.
+        if self.is_secret || names_a_secret(&self.said) {
+            self.told.shows_nothing();
+        }
         let entry = Entry {
             at: self.at.clone(),
             said: self.words(),

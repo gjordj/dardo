@@ -25,8 +25,8 @@ pub struct Told {
     /// `None`: somebody works for it.
     entry: RefCell<Option<Entry>>,
     /// Each by the line that opened what it shows. Until then they are nowhere
-    /// else.
-    pictures: RefCell<BTreeMap<usize, Vec<u8>>>,
+    /// else. `None`: nobody may see any of this order.
+    pictures: RefCell<Option<BTreeMap<usize, Vec<u8>>>>,
 }
 
 impl Told {
@@ -35,7 +35,7 @@ impl Told {
             record,
             wire,
             entry: RefCell::default(),
-            pictures: RefCell::default(),
+            pictures: RefCell::new(Some(BTreeMap::new())),
         })
     }
 
@@ -45,11 +45,17 @@ impl Told {
     }
 
     pub fn shows(&self, line: usize, jpeg: Vec<u8>) {
-        let mut pictures = self.pictures.borrow_mut();
-        pictures.insert(line, jpeg);
-        if pictures.len() > PICTURES {
-            pictures.pop_first();
+        if let Some(pictures) = self.pictures.borrow_mut().as_mut() {
+            pictures.insert(line, jpeg);
+            if pictures.len() > PICTURES {
+                pictures.pop_first();
+            }
         }
+    }
+
+    /// Not what was there before, and not what comes from now on.
+    pub fn shows_nothing(&self) {
+        self.pictures.replace(None);
     }
 
     pub fn is_over(&self, entry: Entry) {
@@ -61,7 +67,7 @@ impl Drop for Told {
     fn drop(&mut self) {
         let Some(mut entry) = self.entry.take() else { return };
         if let Some(record) = &self.record {
-            for (line, jpeg) in self.pictures.take() {
+            for (line, jpeg) in self.pictures.take().into_iter().flatten() {
                 entry.did[line].shows(record.picture(&jpeg));
             }
         }

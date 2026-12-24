@@ -91,8 +91,9 @@ What counts, above all:
   For each app, page or tab that Dardo went to, `~/.dardo/pictures` has a small
   picture of the screen, with all that was there: also a mail or a chat. They are the
   pictures that a model can get, only smaller: password fields are black, and there is
-  none while Dardo holds the screen back. No report has one. Only you can read these
-  files, and so can a program that runs as you.
+  none while Dardo holds the screen back, nor of an order whose words are only counted.
+  No report has one. Only you can read these files, and so can a program that runs as
+  you.
 - **Your recordings.** "Record my voice, for 7 days" in the settings is off until
   you turn it on. Then the sound of what you say lies on your disk, with the words
   that were understood: also a password that you say aloud, and what others say near

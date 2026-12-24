@@ -260,9 +260,9 @@ how you are signed in. Check that the terms of your plan allow it.
   folder `pictures` beside it has small pictures of the screen, for the history: one
   for each app, page or tab that Dardo went to, and at most six for an order. None of
   this ever leaves your Mac. Of what Dardo typed, and of what you say about a
-  password, a key or a code, the record only has the number of letters. A password
-  that you say without calling it one is in it, unless it was typed into a password
-  field. Turn the switch off, and the record is deleted, with its pictures.
+  password, a key or a code, the record only has the number of letters, and no
+  picture. A password that you say without calling it one is in it, unless it was
+  typed into a password field. Turn the switch off, and the record is deleted, with its pictures.
 - **Record my voice, for 7 days** in the settings is off until you turn it on. It
   is there to find out what the speech model misheard. While it is on, each phrase
   is kept in the folder `voice`, beside the diary: its sound with the second before

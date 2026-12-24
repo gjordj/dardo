@@ -798,6 +798,34 @@ mod tests {
     }
 
     #[tokio::test(flavor = "local", start_paused = true)]
+    async fn an_order_about_a_password_has_no_picture() {
+        type Then = fn(&Trace);
+        let orders: [(&str, Then); 2] = [
+            ("open the page where I change my password", |_| {}),
+            // Nobody knows it before the text goes into such a field.
+            ("log me in with hunter2", Trace::hides_words),
+        ];
+        for (said, then) in orders {
+            let world = World::new();
+            let trace = world.begins(said);
+            trace.goes_out();
+            world.runs(&trace, OPENS);
+            after(100).await;
+            world.turns(10);
+            after(600).await;
+            then(&trace);
+            // The next one is still on its way when the order is over.
+            trace.goes_out();
+            world.runs(&trace, OPENS);
+            drop(trace);
+            after(100).await;
+            world.turns(20);
+            after(3000).await;
+            assert_eq!(seen(&world.told().1[0]), [None, None], "{said}");
+        }
+    }
+
+    #[tokio::test(flavor = "local", start_paused = true)]
     async fn another_program_does_not_wait_for_a_picture() {
         let world = World::new();
         let (trace, heard) = world.traces.asks("Claude Code", "open Notes", None);
