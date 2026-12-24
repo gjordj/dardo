@@ -19,7 +19,8 @@ const CORRECTION: &str = "[Dardo note] The user was still talking: what you were
 pub const LATE: &str = "[Dardo note] You did not answer to what you were told last, and nothing has run for it. This \
                         is all of it.";
 
-const SAID: &str = "[the user said]";
+/// Before the words of the user.
+pub const SAID: &str = "[the user said]";
 
 /// So that the model says and writes nothing in the other language, not in a
 /// list either. It goes after these words, which are the first that the model

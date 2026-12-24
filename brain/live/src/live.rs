@@ -23,6 +23,7 @@ use crate::app_asks::{after_the_end, is_meant};
 use crate::desk::{Desk, News, Note, Order};
 use crate::ears::{Ears, Heard};
 use crate::finder::Finder;
+use crate::history::SAID;
 use crate::mind::{HELD_BACK, Mind};
 use crate::plan::still_on_it;
 use crate::request::needs_screen;
@@ -291,7 +292,7 @@ impl Talk {
             // To a line that waited for them it was a no, and that is all.
             let is_for_an_app = is_cancel(&words) && !was_asked;
             let order = is_for_an_app.then(|| self.desk.cancel(&words, was_busy));
-            self.stop(&format!("[the user said] {words}\n"));
+            self.stop(&format!("{SAID} {words}\n"));
             self.desk.stop().await;
             let order = order.flatten()?;
             self.mind.tools.serves_the_user(true);
