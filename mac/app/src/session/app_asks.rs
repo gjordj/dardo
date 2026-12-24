@@ -51,6 +51,8 @@ pub struct AppQuestions {
     /// Where lines are about to work, until somebody has looked there.
     begins: Cell<Option<Scope>>,
     began: Notify,
+    /// Some of them have come.
+    runs: Cell<bool>,
     ran: Cell<Option<Ran>>,
     /// The last line has run, or the picture has changed.
     news: Notify,
@@ -65,6 +67,7 @@ impl AppQuestions {
             desk,
             begins: Cell::default(),
             began: Notify::new(),
+            runs: Cell::default(),
             ran: Cell::default(),
             news: Notify::new(),
             before: RefCell::default(),
@@ -73,15 +76,23 @@ impl AppQuestions {
     }
 
     /// Lines come next, for something new. What is asked there by now is nothing
-    /// that they brought up.
-    pub fn begin(&self, scope: Scope) {
+    /// that they brought up. Whether the ones until now had.
+    pub fn begin(&self, scope: Scope) -> bool {
+        self.runs.set(false);
         self.ran.take();
         self.begins.set(Some(scope));
         self.began.notify_waiters();
+        let now = self.now.take();
+        let had = now.is_some();
+        if had {
+            self.before.replace(now);
+        }
+        had
     }
 
     /// More lines run, and may answer what is asked. Whether something was.
     pub fn pause(&self) -> bool {
+        self.runs.set(true);
         self.ran.take();
         self.now.take().is_some()
     }
@@ -110,11 +121,11 @@ impl AppQuestions {
         loop {
             let begins = wait_until(&self.began, || self.begins.take());
             let Err(scope) = unless(begins, self.follow_lines(&tell)).await;
-            if self.pause() {
-                tell();
-            }
             let there = self.look(scope).await;
-            self.before.replace(there.ok().flatten());
+            // An app can be slow to say it, and by then a line may have brought it up.
+            if !self.runs.get() {
+                self.before.replace(there.ok().flatten());
+            }
         }
     }
 
@@ -202,8 +213,8 @@ impl Session {
 
     /// Lines come next that do not go on from the ones until now.
     pub(super) fn begin_afresh(&self) {
-        if let Some(scope) = self.scope() {
-            self.app_questions.begin(scope);
+        if self.scope().is_some_and(|scope| self.app_questions.begin(scope)) {
+            self.tell_state();
         }
     }
 }
@@ -314,6 +325,18 @@ mod tests {
         world.questions.go_on(FRONT);
         world.until(5000).await;
         assert_eq!(world.told(), [at(4300, "Replace the file?")], "they did not answer it");
+    }
+
+    /// The app is slow to say what it asks, and the line was faster.
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn one_that_a_line_brings_up_before_anybody_has_looked_is_told() {
+        let world = World::new(&[]).await;
+        world.questions.begin(FRONT);
+        world.questions.pause();
+        has(&world.desk, EDITOR, &[&sheet("Replace the file?")]);
+        world.questions.go_on(FRONT);
+        world.until(3000).await;
+        assert_eq!(world.told(), [at(100, "Replace the file?")]);
     }
 
     #[tokio::test(flavor = "local", start_paused = true)]
