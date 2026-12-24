@@ -100,8 +100,8 @@ fn put(all: &mut Vec<String>, what: &str, instead: Option<&str>, said: &str) -> 
     let is_another = |one: &str| !is_said_again(one) && are_about_the_same(one, what);
     if let Some(before) = all.iter().find(|one| gone.is_none() && is_another(one)) {
         return Err(format!(
-            "they told you before: {before:?}. Write the new one again with that one behind it, and when both hold, \
-             one sentence that says both"
+            "they told you before: {before:?}. If that holds no more, write: remember {what:?} {before:?}. If both \
+             hold, write one sentence that says both, with that one behind it"
         ));
     }
     let left = all.iter().enumerate().filter(|(at, one)| {
@@ -345,7 +345,7 @@ mod tests {
         let kept = |what: &str, instead: Option<&str>| keep(&own, what, instead, what);
         let why = kept("mi terminal es iTerm", None).unwrap_err();
         assert!(
-            why.starts_with("they told you before: \"Mi terminal es Ghostty\". Write "),
+            why.contains(": remember \"mi terminal es iTerm\" \"Mi terminal es Ghostty\". If both hold, "),
             "{why}"
         );
         assert_eq!(kept("Mi terminal es iTerm", Some("Ghostty")), Ok("ok".into()));
