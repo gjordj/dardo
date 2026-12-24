@@ -1,6 +1,7 @@
 //! The shortcuts that work in every app, and what is wrong with them.
 
 use dardo_app::{Modifier, Settings, Shortcut, TalkKey};
+use dardo_language::keys::Texts;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Key {
@@ -10,9 +11,6 @@ pub enum Key {
     Open,
     Stop,
 }
-
-const DICTATES: &str = "macOS starts its own dictation with Control twice. Pick other keys, or turn that off in System \
-                        Settings > Keyboard.";
 
 /// What this Mac does with the keys.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -38,12 +36,10 @@ impl Key {
 
 impl Keyboard {
     /// Why it does not work, or does something else too.
-    pub fn trouble(&self, key: &TalkKey) -> Option<String> {
+    pub fn trouble(&self, key: &TalkKey, texts: &Texts) -> Option<String> {
         match key {
-            TalkKey::ControlTwice if self.dictates => Some(DICTATES.into()),
-            TalkKey::Keys(keys) if self.taken.contains(keys) => {
-                Some(format!("Another app uses {keys}. Pick other keys."))
-            }
+            TalkKey::ControlTwice if self.dictates => Some(texts.dictates.into()),
+            TalkKey::Keys(keys) if self.taken.contains(keys) => Some((texts.are_taken)(&keys.shown(&texts.names))),
             TalkKey::ControlTwice | TalkKey::Keys(_) => None,
         }
     }
@@ -92,25 +88,31 @@ pub fn for_carbon(shortcut: &Shortcut) -> u32 {
 
 #[cfg(test)]
 mod tests {
+    use dardo_language::{Language, texts};
+
     use super::*;
 
     #[test]
     fn what_is_wrong_with_a_shortcut_is_told() {
+        let english = &texts(None).keys;
         let theirs = TalkKey::Keys(Shortcut::open());
         let nothing = Keyboard::default();
         assert_eq!(
-            nothing.trouble(&TalkKey::ControlTwice).or(nothing.trouble(&theirs)),
+            (nothing.trouble(&TalkKey::ControlTwice, english)).or(nothing.trouble(&theirs, english)),
             None
         );
         let keyboard = Keyboard {
             dictates: true,
             taken: vec![Shortcut::open()],
         };
-        assert_eq!(keyboard.trouble(&TalkKey::ControlTwice).as_deref(), Some(DICTATES));
-        let why = keyboard.trouble(&theirs);
+        let why = keyboard.trouble(&TalkKey::ControlTwice, english);
+        assert_eq!(why.as_deref(), Some(english.dictates));
+        let why = keyboard.trouble(&theirs, english);
         assert_eq!(why.as_deref(), Some("Another app uses ⇧⌘Space. Pick other keys."));
+        let why = keyboard.trouble(&theirs, &texts(Some(Language::Spanish)).keys);
+        assert_eq!(why.as_deref(), Some("Otra app usa ⇧⌘Espacio. Elige otras teclas."));
         let another = TalkKey::Keys("option+cmd+k".parse().unwrap());
-        assert_eq!(keyboard.trouble(&another), None);
+        assert_eq!(keyboard.trouble(&another, english), None);
     }
 
     #[test]

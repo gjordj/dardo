@@ -93,7 +93,7 @@ impl App {
     pub(super) fn look_at_permissions(&mut self) {
         let only_some = self.ports.mac.access(Permission::Accessibility) == Access::SomeApps;
         let did_know = mem::replace(&mut self.some_apps_only, only_some);
-        if let Some(problem) = self.falls_short().filter(|_| !did_know) {
+        if let Some(problem) = self.falls_short(self.shown()).filter(|_| !did_know) {
             self.notify(&problem.notice);
         }
         let mac = &self.ports.mac;

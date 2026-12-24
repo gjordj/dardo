@@ -22,7 +22,7 @@ impl App {
             let added = adds.await;
             then(|app| match added {
                 Ok(()) => app.view.added_to_claude = true,
-                Err(why) => app.notify(&Notice::new("Could not add Dardo to Claude Code", why)),
+                Err(why) => app.notify(&Notice::new(app.shown().claude.was_not_told, why)),
             })
         };
         self.errands.start(Errand::AddsToClaude, once(news));

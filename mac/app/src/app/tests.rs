@@ -4,6 +4,7 @@ mod bringing;
 mod diary;
 mod hearing;
 mod internet;
+mod language;
 mod lights;
 mod muting;
 mod orders;
@@ -22,11 +23,13 @@ use std::fs;
 use std::rc::Rc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use dardo_data::Notes;
+use dardo_data::{Notes, SOME_APPS_ONLY};
 use dardo_eyes::{Hold, Seen, Shot, Sight};
 use dardo_hands::{Takeover, Tolerance, Twice};
 use dardo_kernel::config::{Env, Sources, SpokenShortcut};
 use dardo_kernel::{Config, Job};
+use dardo_language::keys::Names;
+use dardo_language::{ENGLISH, Language, texts};
 use dardo_protocol::Mode;
 use dardo_protocol::brain::{ClientEvent, DrawKind};
 use dardo_stage::keys::{Cap, Keys};
@@ -361,6 +364,11 @@ impl World {
         }
         settle().await;
     }
+}
+
+/// Of the keys, on a Mac that says nothing of its language.
+fn names() -> &'static Names {
+    &ENGLISH.keys.names
 }
 
 fn asked(text: &str) -> impl Fn(&ClientEvent) -> bool {
@@ -1828,7 +1836,7 @@ async fn a_tap_of_the_talk_keys_turns_live_off_and_on() {
     world.tap().await;
     assert_eq!((world.view().talk, world.sound.is_open()), (Talk::Off, false));
     assert_eq!(world.scene().bubble.as_deref(), Some("Muted. Press ⌥⌘K to unmute."));
-    assert_eq!(world.scene().keys, Some(keys.keys()), "one sees them");
+    assert_eq!(world.scene().keys, Some(keys.keys(names())), "one sees them");
     assert!(matches!(world.brain().heard()[..], [ClientEvent::LiveStop]));
     sleep(Duration::from_secs(600)).await;
     let saved = || Settings::load(&settings_file(&world.places())).live;
@@ -1880,7 +1888,7 @@ async fn control_twice_mutes_and_unmutes() {
     assert!(!twice(&world, 0.1, Twice::Up).await.1);
     let says = world.scene();
     assert_eq!(says.bubble.as_deref(), Some("Muted. Press Control twice to unmute."));
-    assert_eq!(says.keys, Some(TalkKey::ControlTwice.keys()));
+    assert_eq!(says.keys, Some(TalkKey::ControlTwice.keys(names())));
     assert_eq!(
         twice(&world, 2.0, Twice::Up).await,
         (Talk::Held, false),
@@ -1912,7 +1920,7 @@ async fn modifiers_alone_mute_and_unmute_when_they_are_the_keys_to_talk() {
     assert!(!world.view().settings.live);
     let says = world.scene();
     assert_eq!(says.bubble.as_deref(), Some("Muted. Press ⌥⇧⌘ to unmute."));
-    assert_eq!(says.keys, Some(keys.keys()));
+    assert_eq!(says.keys, Some(keys.keys(names())));
 
     world.mac.touch(Takeover::Modifiers(Twice::Down));
     settle().await;
@@ -2381,7 +2389,7 @@ async fn they_know_when_it_cannot_see() {
     world.mac.see(Seen::Held(Hold::PageUnknown));
     settle().await;
     let advice = world.scene().bubble.unwrap();
-    assert_eq!(advice, Hold::PageUnknown.advice()[0]);
+    assert_eq!(advice, ENGLISH.unseen.page_unknown);
     world
         .mac
         .access

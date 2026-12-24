@@ -11,7 +11,7 @@ use crate::page::{Page, label};
 /// leads to where all of them come from.
 pub fn foot(view: &View) -> Page {
     let texts = &texts(view.shown_in).window;
-    let version = &*view.version;
+    let version = view.version;
     let says = match &view.update {
         // Nobody has looked yet.
         None => version.to_owned(),

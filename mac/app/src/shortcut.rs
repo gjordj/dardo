@@ -3,10 +3,10 @@
 
 use std::borrow::Cow;
 use std::collections::BTreeSet;
-use std::fmt;
 use std::str::FromStr;
 
 use dardo_hands::{Stroke, keys};
+use dardo_language::keys::{Does, Names, Texts};
 use dardo_lines::keys::{Key, combo, is_modifier, key, unside};
 use dardo_stage::keys::{Cap, Keys};
 use serde::{Deserialize, Serialize};
@@ -26,24 +26,32 @@ impl Modifier {
     /// The key of a line, on the left or on the right, if it is one of them.
     fn of(key: &str) -> Option<Modifier> {
         let key = unside(key);
-        Modifier::ALL.into_iter().find(|modifier| modifier.names().0 == key)
+        Modifier::ALL.into_iter().find(|modifier| modifier.key() == key)
     }
 
-    /// Its key in a line of the agent, its symbol and its name.
-    fn names(self) -> (&'static str, char, &'static str) {
+    /// In a line of the agent.
+    fn key(self) -> &'static str {
         match self {
-            Modifier::Control => ("control", '⌃', "Control"),
-            Modifier::Option => ("option", '⌥', "Option"),
-            Modifier::Shift => ("shift", '⇧', "Shift"),
-            Modifier::Command => ("cmd", '⌘', "Command"),
+            Modifier::Control => "control",
+            Modifier::Option => "option",
+            Modifier::Shift => "shift",
+            Modifier::Command => "cmd",
         }
     }
 
-    pub fn cap(self) -> Cap {
-        let (_, sign, name) = self.names();
+    fn sign(self) -> char {
+        match self {
+            Modifier::Control => '⌃',
+            Modifier::Option => '⌥',
+            Modifier::Shift => '⇧',
+            Modifier::Command => '⌘',
+        }
+    }
+
+    fn cap(self, names: &Names) -> Cap {
         Cap {
-            sign: Some(sign),
-            name: name.to_lowercase(),
+            sign: Some(self.sign()),
+            name: called(self.key(), names).to_lowercase(),
         }
     }
 }
@@ -65,45 +73,59 @@ pub enum TalkKey {
     Keys(Shortcut),
 }
 
+/// Why they cannot have some keys.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Refusal {
+    /// One alone goes down all day long.
+    OneAlone,
+    /// It is the one that stops everything.
+    Esc,
+    /// It opens something of Dardo already.
+    IsOurs(Shortcut),
+    /// They would press it while they write.
+    WouldType,
+    IsOfMacos(Shortcut, Does),
+}
+
 /// What macOS and nearly every app do with them.
-const TAKEN: [(&str, &str); 37] = [
-    ("cmd+space", "Spotlight"),
-    ("control+space", "switching the keyboard"),
-    ("control+option+space", "switching the keyboard"),
-    ("option+cmd+space", "Finder search"),
-    ("control+cmd+space", "Emoji & Symbols"),
-    ("cmd+tab", "the app switcher"),
-    ("shift+cmd+tab", "the app switcher"),
-    ("cmd+`", "switching windows"),
-    ("cmd+q", "Quit"),
-    ("shift+cmd+q", "Log Out"),
-    ("control+cmd+q", "Lock Screen"),
-    ("cmd+w", "Close Window"),
-    ("cmd+h", "Hide"),
-    ("option+cmd+h", "Hide Others"),
-    ("cmd+m", "Minimize"),
-    ("cmd+,", "Settings in every app"),
-    ("control+cmd+f", "Full Screen"),
-    ("cmd+c", "Copy"),
-    ("cmd+v", "Paste"),
-    ("cmd+x", "Cut"),
-    ("cmd+z", "Undo"),
-    ("shift+cmd+z", "Redo"),
-    ("cmd+a", "Select All"),
-    ("cmd+s", "Save"),
-    ("cmd+p", "Print"),
-    ("cmd+n", "New"),
-    ("cmd+o", "Open"),
-    ("cmd+f", "Find"),
-    ("cmd+t", "New Tab"),
-    ("shift+cmd+3", "Screenshot"),
-    ("shift+cmd+4", "Screenshot"),
-    ("shift+cmd+5", "Screenshot"),
-    ("shift+cmd+/", "Help"),
-    ("control+up", "Mission Control"),
-    ("control+down", "App Exposé"),
-    ("control+left", "switching Spaces"),
-    ("control+right", "switching Spaces"),
+const TAKEN: [(&str, Does); 37] = [
+    ("cmd+space", Does::Spotlight),
+    ("control+space", Does::SwitchesTheKeyboard),
+    ("control+option+space", Does::SwitchesTheKeyboard),
+    ("option+cmd+space", Does::SearchesInFinder),
+    ("control+cmd+space", Does::Emoji),
+    ("cmd+tab", Does::SwitchesTheApp),
+    ("shift+cmd+tab", Does::SwitchesTheApp),
+    ("cmd+`", Does::SwitchesTheWindow),
+    ("cmd+q", Does::Quits),
+    ("shift+cmd+q", Does::LogsOut),
+    ("control+cmd+q", Does::LocksTheScreen),
+    ("cmd+w", Does::ClosesTheWindow),
+    ("cmd+h", Does::Hides),
+    ("option+cmd+h", Does::HidesTheOthers),
+    ("cmd+m", Does::Minimizes),
+    ("cmd+,", Does::OpensTheSettings),
+    ("control+cmd+f", Does::FillsTheScreen),
+    ("cmd+c", Does::Copies),
+    ("cmd+v", Does::Pastes),
+    ("cmd+x", Does::Cuts),
+    ("cmd+z", Does::Undoes),
+    ("shift+cmd+z", Does::Redoes),
+    ("cmd+a", Does::SelectsAll),
+    ("cmd+s", Does::Saves),
+    ("cmd+p", Does::Prints),
+    ("cmd+n", Does::MakesANewOne),
+    ("cmd+o", Does::Opens),
+    ("cmd+f", Does::Finds),
+    ("cmd+t", Does::OpensATab),
+    ("shift+cmd+3", Does::TakesAScreenshot),
+    ("shift+cmd+4", Does::TakesAScreenshot),
+    ("shift+cmd+5", Does::TakesAScreenshot),
+    ("shift+cmd+/", Does::Helps),
+    ("control+up", Does::MissionControl),
+    ("control+down", Does::AppExpose),
+    ("control+left", Does::SwitchesTheSpace),
+    ("control+right", Does::SwitchesTheSpace),
 ];
 
 impl Shortcut {
@@ -116,21 +138,27 @@ impl Shortcut {
         text.parse().expect("a test reads them")
     }
 
+    /// As macOS writes it: "⌃⇧Space".
+    pub fn shown(&self, names: &Names) -> String {
+        let modifiers: String = self.modifiers.iter().map(|modifier| modifier.sign()).collect();
+        let key = self.code.map(|code| called(&key_at(code), names));
+        modifiers + &key.unwrap_or_default()
+    }
+
     /// For a screen reader: "Control, Shift and Space".
-    pub fn words(&self) -> String {
-        let modifiers = self.modifiers.iter().map(|m| m.names().2.to_owned());
-        let mut names: Vec<_> = modifiers.chain(self.code.map(shown_key)).collect();
-        let last = names.pop().unwrap_or_default();
-        match names.is_empty() {
-            true => last,
-            false => format!("{} and {last}", names.join(", ")),
-        }
+    pub fn words(&self, texts: &Texts) -> String {
+        let modifiers = self.modifiers.iter().map(|modifier| Cow::from(modifier.key()));
+        let keys = modifiers.chain(self.code.map(key_at));
+        let names: Vec<String> = keys.map(|key| called(&key, &texts.names)).collect();
+        (texts.together)(&names)
     }
 
     /// Its keys as they are on the keyboard.
-    pub fn caps(&self) -> Vec<Cap> {
-        let modifiers = self.modifiers.iter().map(|modifier| modifier.cap());
-        modifiers.chain(self.code.map(|code| cap(&key_at(code)))).collect()
+    pub fn caps(&self, names: &Names) -> Vec<Cap> {
+        let modifiers = self.modifiers.iter().map(|modifier| modifier.cap(names));
+        modifiers
+            .chain(self.code.map(|code| cap(&key_at(code), names)))
+            .collect()
     }
 
     /// What an event says while the modifiers are down, when they come alone.
@@ -145,33 +173,41 @@ impl Shortcut {
     }
 
     fn flags(&self) -> u64 {
-        keys::flags_of(self.modifiers.iter().map(|modifier| modifier.names().0))
+        keys::flags_of(self.modifiers.iter().map(|modifier| modifier.key()))
     }
 
     /// Why the user cannot have it. `others`: what they already use in
     /// Dardo.
-    pub fn refusal(&self, others: &[Shortcut]) -> Option<String> {
+    pub fn refusal(&self, others: &[Shortcut]) -> Option<Refusal> {
         let Some(code) = self.code else {
-            // One alone goes down all day long.
-            let is_one = self.modifiers.len() < 2;
-            return is_one.then(|| "Press another key with them, such as Space or a letter.".into());
+            return (self.modifiers.len() < 2).then_some(Refusal::OneAlone);
         };
         let key = key_at(code);
         if key == "escape" {
-            return Some("Esc is kept for stopping: Esc twice always stops everything.".into());
+            return Some(Refusal::Esc);
         }
         if others.contains(self) {
-            return Some(format!(
-                "{self} is already a Dardo shortcut. Each one needs its own keys."
-            ));
+            return Some(Refusal::IsOurs(self.clone()));
         }
         let types = self.modifiers.iter().all(|m| *m == Modifier::Shift);
         if types && !is_function_key(&key) {
-            return Some("Add ⌃, ⌥ or ⌘ so normal typing never triggers it.".into());
+            return Some(Refusal::WouldType);
         }
         let text = String::from(self.clone());
-        let (_, what) = TAKEN.iter().find(|(taken, _)| *taken == text)?;
-        Some(format!("{self} is used by macOS for {what}."))
+        let (_, does) = TAKEN.iter().find(|(taken, _)| *taken == text)?;
+        Some(Refusal::IsOfMacos(self.clone(), *does))
+    }
+}
+
+impl Refusal {
+    pub fn words(&self, texts: &Texts) -> String {
+        match self {
+            Refusal::OneAlone => texts.one_alone.into(),
+            Refusal::Esc => texts.stops.into(),
+            Refusal::IsOurs(keys) => (texts.are_ours)(&keys.shown(&texts.names)),
+            Refusal::WouldType => texts.would_type.into(),
+            Refusal::IsOfMacos(keys, does) => (texts.are_of_macos)(&keys.shown(&texts.names), *does),
+        }
     }
 }
 
@@ -182,41 +218,53 @@ fn key_at(code: u16) -> Cow<'static, str> {
     }
 }
 
-fn shown_key(code: u16) -> String {
-    shown(&key_at(code))
-}
-
-fn shown(key: &str) -> String {
-    match key {
-        "escape" => "Esc".into(),
-        "forwarddelete" => "Fwd Delete".into(),
-        "pageup" => "Page Up".into(),
-        "pagedown" => "Page Down".into(),
-        "capslock" => "Caps Lock".into(),
-        "volumeup" => "Volume Up".into(),
-        "volumedown" => "Volume Down".into(),
-        "brightnessup" => "Brightness Up".into(),
-        "brightnessdown" => "Brightness Down".into(),
-        "playpause" => "Play/Pause".into(),
-        "nexttrack" => "Next Track".into(),
-        "previoustrack" => "Previous Track".into(),
-        "left" => "←".into(),
-        "right" => "→".into(),
-        "down" => "↓".into(),
-        "up" => "↑".into(),
-        _ => match key.strip_prefix("key") {
-            Some(code) => format!("Key {code}"),
-            None => key[..1].to_uppercase() + &key[1..],
-        },
-    }
+/// Its name, or the letter or the sign that it has.
+fn called(key: &str, names: &Names) -> String {
+    let name = match key {
+        "control" => names.control,
+        "option" => names.option,
+        "shift" => names.shift,
+        "cmd" => names.command,
+        "space" => names.space,
+        "return" => names.returns,
+        "tab" => names.tab,
+        "escape" => names.esc,
+        "delete" => names.delete,
+        "forwarddelete" => names.forward_delete,
+        "home" => names.home,
+        "end" => names.end,
+        "pageup" => names.page_up,
+        "pagedown" => names.page_down,
+        "capslock" => names.caps_lock,
+        "help" => names.help,
+        "mute" => names.mute,
+        "volumeup" => names.volume_up,
+        "volumedown" => names.volume_down,
+        "brightnessup" => names.brightness_up,
+        "brightnessdown" => names.brightness_down,
+        "playpause" => names.play,
+        "nexttrack" => names.next_track,
+        "previoustrack" => names.previous_track,
+        "left" => "←",
+        "right" => "→",
+        "down" => "↓",
+        "up" => "↑",
+        _ => {
+            return match key.strip_prefix("key") {
+                Some(number) => (names.numbered)(number),
+                None => key[..1].to_uppercase() + &key[1..],
+            };
+        }
+    };
+    name.into()
 }
 
 /// What is printed on a key.
-fn cap(key: &str) -> Cap {
+fn cap(key: &str, names: &Names) -> Cap {
     if let Some(modifier) = Modifier::of(key) {
-        return modifier.cap();
+        return modifier.cap(names);
     }
-    let name = shown(key);
+    let name = called(key, names);
     // A letter is a capital there, and a word has none.
     let is_word = name.chars().count() > 1 && !is_function_key(key);
     let name = if is_word { name.to_lowercase() } else { name };
@@ -225,14 +273,14 @@ fn cap(key: &str) -> Cap {
 
 /// Those that a line of the agent names, such as `cmd+shift+t`. `None`: it names
 /// none, as where they are hidden.
-pub(crate) fn caps(line: &str) -> Option<Vec<Cap>> {
+pub(crate) fn caps(line: &str, names: &Names) -> Option<Vec<Cap>> {
     let mut keys = combo(line, false)?;
     // First those that change what the others do, as macOS shows them.
     keys.sort_by_key(|key: &Key| (!is_modifier(key), Modifier::of(key)));
-    Some(keys.into_iter().map(cap).collect())
+    Some(keys.into_iter().map(|key| cap(key, names)).collect())
 }
 
-/// The key that stops things, as it is on the keyboard.
+/// The key that stops things, as it is on every keyboard of a Mac.
 pub(crate) fn esc() -> Cap {
     Cap {
         sign: None,
@@ -241,43 +289,34 @@ pub(crate) fn esc() -> Cap {
 }
 
 impl TalkKey {
-    /// Without signs, as in [`Shortcut::words`].
-    pub fn words(&self) -> String {
+    /// In a sentence.
+    pub fn shown(&self, texts: &Texts) -> String {
         match self {
-            TalkKey::ControlTwice => self.to_string(),
-            TalkKey::Keys(keys) => keys.words(),
+            TalkKey::ControlTwice => texts.control_twice.into(),
+            TalkKey::Keys(keys) => keys.shown(&texts.names),
+        }
+    }
+
+    /// Without signs, as in [`Shortcut::words`].
+    pub fn words(&self, texts: &Texts) -> String {
+        match self {
+            TalkKey::ControlTwice => texts.control_twice.into(),
+            TalkKey::Keys(keys) => keys.words(texts),
         }
     }
 
     /// As they are on the keyboard.
-    pub fn keys(&self) -> Keys {
+    pub fn keys(&self, names: &Names) -> Keys {
         match self {
-            TalkKey::ControlTwice => Keys::Twice(Modifier::Control.cap()),
-            TalkKey::Keys(keys) => Keys::Together(keys.caps()),
+            TalkKey::ControlTwice => Keys::Twice(Modifier::Control.cap(names)),
+            TalkKey::Keys(keys) => Keys::Together(keys.caps(names)),
         }
-    }
-}
-
-impl fmt::Display for TalkKey {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            TalkKey::ControlTwice => f.write_str("Control twice"),
-            TalkKey::Keys(keys) => keys.fmt(f),
-        }
-    }
-}
-
-/// As macOS writes it: "⌃⇧Space".
-impl fmt::Display for Shortcut {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let modifiers: String = self.modifiers.iter().map(|m| m.names().1).collect();
-        write!(f, "{modifiers}{}", self.code.map(shown_key).unwrap_or_default())
     }
 }
 
 impl From<Shortcut> for String {
     fn from(shortcut: Shortcut) -> String {
-        let modifiers = shortcut.modifiers.iter().map(|m| Cow::from(m.names().0));
+        let modifiers = shortcut.modifiers.iter().map(|m| Cow::from(m.key()));
         let names: Vec<_> = modifiers.chain(shortcut.code.map(key_at)).collect();
         names.join("+")
     }
@@ -301,7 +340,7 @@ impl FromStr for Shortcut {
         for part in text.split('+') {
             let part = part.to_lowercase();
             let name = key(&part, false).unwrap_or(&part);
-            match Modifier::ALL.into_iter().find(|m| m.names().0 == name) {
+            match Modifier::ALL.into_iter().find(|m| m.key() == name) {
                 Some(modifier) => drop(modifiers.insert(modifier)),
                 None => codes.push(code(name).ok_or_else(unknown)?),
             }
@@ -326,7 +365,13 @@ fn code(key: &str) -> Option<u16> {
 
 #[cfg(test)]
 mod tests {
+    use dardo_language::{Language, texts};
+
     use super::*;
+
+    fn english() -> &'static Texts {
+        &texts(Some(Language::English)).keys
+    }
 
     #[test]
     fn is_written_and_shown() {
@@ -341,7 +386,8 @@ mod tests {
             ("control+cmd", "⌃⌘", "Control and Command"),
         ] {
             let shortcut = Shortcut::of(text);
-            assert_eq!((&*shortcut.to_string(), &*shortcut.words()), (shown, words));
+            let told = (shortcut.shown(&english().names), shortcut.words(english()));
+            assert_eq!(told, (shown.to_owned(), words.to_owned()));
             let json = serde_json::to_string(&shortcut).unwrap();
             assert_eq!(serde_json::from_str::<Shortcut>(&json).unwrap(), shortcut);
         }
@@ -351,14 +397,36 @@ mod tests {
         };
         assert_eq!(Shortcut::open(), open);
         assert_eq!(serde_json::to_string(&open).unwrap(), "\"shift+cmd+space\"");
-        let keys = TalkKey::Keys(open);
-        assert_eq!(
-            (&*keys.to_string(), &*keys.words()),
-            ("⇧⌘Space", "Shift, Command and Space")
-        );
-        assert_eq!(TalkKey::ControlTwice.words(), "Control twice");
         for bad in ["a+b", "cmd+a+b", "", "cmd+", "cmd+nothing"] {
             assert!(bad.parse::<Shortcut>().is_err(), "{bad}");
+        }
+    }
+
+    /// The signs are the same everywhere, and the names are not.
+    #[test]
+    fn they_are_called_as_their_keyboard_calls_them() {
+        let keys = TalkKey::Keys(Shortcut::open());
+        for (language, shown, words, printed_on_them, twice) in [
+            (
+                Language::English,
+                "⇧⌘Space",
+                "Shift, Command and Space",
+                "⇧shift ⌘command space",
+                "Control twice",
+            ),
+            (
+                Language::Spanish,
+                "⇧⌘Espacio",
+                "Mayúsculas, Comando y Espacio",
+                "⇧mayúsculas ⌘comando espacio",
+                "Control dos veces",
+            ),
+        ] {
+            let texts = &texts(Some(language)).keys;
+            assert_eq!((&*keys.shown(texts), &*keys.words(texts)), (shown, words));
+            assert_eq!(printed(Shortcut::open().caps(&texts.names)), printed_on_them);
+            let control = TalkKey::ControlTwice;
+            assert_eq!((&*control.shown(texts), &*control.words(texts)), (twice, twice));
         }
     }
 
@@ -380,9 +448,8 @@ mod tests {
             ("cmd+escape", "⌘command esc"),
             ("cmd+shift+option", "⌥option ⇧shift ⌘command"),
         ] {
-            assert_eq!(printed(Shortcut::of(text).caps()), expected);
+            assert_eq!(printed(Shortcut::of(text).caps(&english().names)), expected);
         }
-        assert_eq!(TalkKey::ControlTwice.keys(), Keys::Twice(Modifier::Control.cap()));
     }
 
     #[test]
@@ -404,15 +471,19 @@ mod tests {
             ("mouse", None),
             ("all", None),
         ] {
-            assert_eq!(caps(line).map(printed).as_deref(), expected, "{line}");
+            let caps = caps(line, &english().names);
+            assert_eq!(caps.map(printed).as_deref(), expected, "{line}");
         }
     }
 
     #[test]
     fn what_something_else_needs_is_refused() {
-        let why = |text: &str| Shortcut::of(text).refusal(&[Shortcut::open()]).expect(text);
-        for (text, what) in TAKEN {
-            assert!(why(text).ends_with(&format!("is used by macOS for {what}.")), "{text}");
+        let why = |text: &str| {
+            let refusal = Shortcut::of(text).refusal(&[Shortcut::open()]);
+            refusal.expect(text).words(english())
+        };
+        for (text, _) in TAKEN {
+            assert!(why(text).contains(" is used by macOS for "), "{text}");
         }
         assert_eq!(why("cmd+space"), "⌘Space is used by macOS for Spotlight.");
         assert!(why("control+escape").contains("Esc twice"));
@@ -444,8 +515,11 @@ mod tests {
                 code: None,
                 modifiers: [one].into(),
             };
-            let why = alone.refusal(&[]).expect("nobody could press it any more");
-            assert_eq!(why, "Press another key with them, such as Space or a letter.");
+            assert_eq!(
+                alone.refusal(&[]),
+                Some(Refusal::OneAlone),
+                "nobody could press it any more"
+            );
         }
     }
 }

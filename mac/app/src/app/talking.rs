@@ -9,7 +9,7 @@ use dardo_stage::Touch;
 use dardo_voice::{Access, NO_MICROPHONE, Permission};
 use tokio::time::Instant;
 
-use super::live::{Live, lid_is_closed, no_microphone};
+use super::live::Live;
 use super::{App, missing};
 use crate::microphone::{Microphone, News};
 use crate::notice::Notice;
@@ -70,9 +70,9 @@ impl App {
         self.try_again();
         let asks = self.asks(live);
         if asks {
-            self.mention(&Notice::line("First see what is sent"));
+            self.mention(&Notice::line(self.shown().notices.first_see));
         } else if self.open.is_none() {
-            self.mention(&Notice::line("Still starting"));
+            self.mention(&Notice::line(self.shown().notices.still_starting));
         }
         !asks
     }
@@ -81,7 +81,7 @@ impl App {
         let access = self.ports.mac.access(Permission::Microphone);
         self.deaf = matches!(access, Access::Denied | Access::Restricted);
         if self.deaf {
-            self.notify(&missing(Lack::Microphone).notice);
+            self.notify(&missing(Lack::Microphone, self.shown()).notice);
         }
         !self.deaf
     }
@@ -169,12 +169,12 @@ impl App {
             }
             News::Silent => {
                 self.falls_silent();
-                self.is_not_heard("No microphone audio");
+                self.is_not_heard(self.shown().notices.no_sound);
             }
             News::Shut => {
                 self.greets = is_live;
                 self.falls_silent();
-                self.is_not_heard(&lid_is_closed().short);
+                self.is_not_heard(self.shown().notices.lid.short);
             }
             News::Said(said) => {
                 self.microphone = None;
@@ -190,9 +190,10 @@ impl App {
                     true => self.misheard(),
                     false => self.spoken(said),
                 }
+                let notices = &self.shown().notices;
                 self.notify(&match &*why {
-                    NO_MICROPHONE => no_microphone(self.tongue),
-                    _ => Notice::new("Microphone stopped", format!("The microphone stopped: {why}.")),
+                    NO_MICROPHONE => Notice::told(notices.no_microphone),
+                    why => Notice::failed(notices.microphone_stopped, why),
                 });
             }
         }
@@ -210,7 +211,7 @@ impl App {
     fn greet(&mut self) {
         let can_speak = self.live != Live::Off && self.hears();
         if can_speak && std::mem::take(&mut self.greets) {
-            self.show.stage.say("Listening", now());
+            self.show.stage.say(self.shown().notices.listening, now());
         }
     }
 

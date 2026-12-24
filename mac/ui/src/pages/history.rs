@@ -19,7 +19,7 @@ pub fn open_at(at: f64, own: &mut Own) {
 /// All of them, or the one that they have clicked in its place.
 pub fn body(view: &View, own: &Own) -> Body {
     match chosen(view, own) {
-        Some(order) => Body::Page(page_of(order, &own.clock, view.shown_in)),
+        Some(order) => Body::Page(page_of(order, &own.clock)),
         None => Body::Long {
             name: texts(view.shown_in).window.you_asked_for,
             rows: orders(view, own),
@@ -52,7 +52,7 @@ fn orders(view: &View, own: &Own) -> Page {
             rows.push(label(&day));
             last = Some(day);
         }
-        let row = line_of(order, own.clock.time(at)).close();
+        let row = line_of(order, own.clock.time(at), view.shown_in).close();
         rows.push(row.opens(move |own| own.order = Some(at)));
     }
     if rows.is_empty() {
@@ -66,10 +66,10 @@ fn orders(view: &View, own: &Own) -> Page {
 }
 
 fn found<'a>(view: &'a View, own: &Own) -> impl Iterator<Item = &'a Order> {
-    let search = own.search.trim().to_lowercase();
+    let (search, reads) = (own.search.trim().to_lowercase(), view.shown_in);
     view.orders
         .iter()
-        .filter(move |order| words::asked(order).to_lowercase().contains(&search))
+        .filter(move |order| words::asked(order, reads).to_lowercase().contains(&search))
 }
 
 /// Under the list, while anything is kept. It asks once, in its own place.

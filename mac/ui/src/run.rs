@@ -59,7 +59,6 @@ pub fn run_on(
     let app = App::new(host.clone(), wishes, mtm);
     let delegate = Delegate::new(host, app.clone(), Box::new(last), mtm);
     program.setDelegate(Some(ProtocolObject::from_ref(&*delegate)));
-    program.setMainMenu(Some(&app.menu()));
     see_keys(app.clone());
     let opens = app.clone();
     spawn_on_main(mtm, async move {
@@ -67,11 +66,17 @@ pub fn run_on(
             opens.answer(asked);
         }
     });
-    let program_ends = delegate.clone();
+    let (program_ends, with_a_menu) = (delegate.clone(), program.clone());
     spawn_on_main(mtm, async move {
+        let mut menu_is_in = None;
         loop {
             let now = view.borrow_and_update().clone();
+            let shown_in = now.shown_in;
             app.hear(now);
+            if menu_is_in != Some(shown_in) {
+                with_a_menu.setMainMenu(Some(&app.menu()));
+                menu_is_in = Some(shown_in);
+            }
             if view.changed().await.is_err() {
                 break program_ends.app_is_gone();
             }

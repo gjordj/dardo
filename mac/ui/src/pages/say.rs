@@ -25,10 +25,11 @@ pub fn page(view: &View, own: &Own) -> Page {
 
 /// With a button that asks for it, where these words alone do it.
 pub(super) fn line_of(thing: &'static Thing, view: &View) -> Phrase {
-    let texts = &texts(view.shown_in).learn;
+    let all = texts(view.shown_in);
+    let texts = &all.learn;
     let says = match (thing.how, view.settings.talk_key()) {
         (How::Tried | How::Needs(_), _) => (texts.quoted)(thing.says),
-        (How::Mutes, TalkKey::Keys(theirs)) => theirs.to_string(),
+        (How::Mutes, TalkKey::Keys(theirs)) => theirs.shown(&all.keys.names),
         _ => thing.says.to_owned(),
     };
     let line = phrase(says, thing.does);

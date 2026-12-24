@@ -1,10 +1,19 @@
-//! What they can say to stop something is of no use to them in another
-//! language.
+//! What answers them is in the language that they speak: how to stop something is
+//! of no use to them in another one.
 
+use dardo_language::Language;
 use dardo_stage::Stops;
 use dardo_text::tongue::Tongue;
 
 use crate::shortcut::esc;
+
+/// Of who reads this language in the windows, for what has words in two.
+pub fn of_a_reader(language: Option<Language>) -> Tongue {
+    match language {
+        Some(Language::Spanish) => Tongue::Spanish,
+        _ => Tongue::English,
+    }
+}
 
 /// How to stop what is about to happen. `is_heard`: they can say it.
 pub fn stops(tongue: Tongue, is_heard: bool) -> Stops {

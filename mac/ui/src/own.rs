@@ -2,7 +2,8 @@
 
 use std::collections::BTreeSet;
 
-use dardo_app::{Modifier, Settings, Shortcut, TalkKey, View, Wish};
+use dardo_app::{Modifier, Refusal, Settings, Shortcut, TalkKey, View, Wish};
+use dardo_language::ENGLISH;
 use dardo_voice::{Input, login_item};
 
 use crate::clock::Clock;
@@ -40,7 +41,7 @@ pub struct Own {
     /// The next keys they press are the ones to talk.
     pub is_recording: bool,
     /// Why the last ones cannot be.
-    pub refusal: Option<String>,
+    pub refusal: Option<Refusal>,
     /// What they have pressed since no modifier was down. `None`: none is.
     pub held: Option<Shortcut>,
 
@@ -99,6 +100,7 @@ impl Default for Own {
                 now: 0.0,
                 offset: |_| 0.0,
                 is_twelve_hours: false,
+                language: None,
             },
             keyboard: Keyboard::default(),
             login: Login {
@@ -147,7 +149,9 @@ impl Own {
     /// The app says elsewhere too which they are, or why they do not work.
     pub fn look_at_the_talk_keys(&mut self, settings: &Settings) {
         let keys = settings.talk_key();
-        let keys = self.keyboard.trouble(&keys).map_or(Ok(keys), Err);
+        // The reason is for `dardo doctor`: they read it in the box, in their language.
+        let trouble = self.keyboard.trouble(&keys, &ENGLISH.keys);
+        let keys = trouble.map_or(Ok(keys), Err);
         if self.talk_keys.as_ref() != Some(&keys) {
             self.talk_keys = Some(keys.clone());
             self.wish(Wish::TalkKeys(keys));

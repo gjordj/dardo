@@ -5,6 +5,7 @@ use std::rc::Rc;
 use std::{env, fs, iter, process};
 
 use dardo_app::TalkKey;
+use dardo_language::texts;
 use dardo_ui::testing::page::*;
 use dardo_ui::testing::{Act, Floor, OffScreen, Own, Sheet};
 use objc2::rc::Retained;
@@ -221,11 +222,12 @@ pub fn two_options_may_have_the_same_name(mtm: MainThreadMarker) {
 
 /// With what mutes it: a key twice, or others.
 fn mutes() -> Row {
+    let texts = &texts(None).keys;
     let twice = Item {
         words: "Control twice".into(),
         keys: Some(ToPress {
-            keys: TalkKey::ControlTwice.keys(),
-            short: TalkKey::ControlTwice.to_string(),
+            keys: TalkKey::ControlTwice.keys(&texts.names),
+            short: TalkKey::ControlTwice.shown(texts),
             has_light: true,
         }),
     };
@@ -265,7 +267,8 @@ pub fn a_row_with_keys_is_as_high_as_the_others_and_touches_none(mtm: MainThread
 
 pub fn keys_among_the_words_of_a_row_are_seen_and_heard_where_they_belong(mtm: MainThreadMarker) {
     let row = |keys: &str, then: &str| {
-        let keys = TalkKey::Keys(keys.parse().expect("a shortcut")).keys();
+        let keys = TalkKey::Keys(keys.parse().expect("a shortcut"));
+        let keys = keys.keys(&texts(None).keys.names);
         line("Pressed").keyed(keys, then).noted("0.3 s").marked(Mark::Done)
     };
     let usual = Shown::new(Page::from([line("Typed").noted("0.3 s").marked(Mark::Done)]), mtm);

@@ -1,6 +1,7 @@
 //! What the app says when something goes wrong: a line for the companion,
 //! and all of it for whoever wants to read it.
 
+use dardo_language::{Failed, Told};
 use dardo_protocol::ErrorEvent;
 use dardo_text::tongue::Tongue;
 
@@ -19,6 +20,15 @@ impl Notice {
             short: cut(short),
             full: full.into(),
         }
+    }
+
+    pub fn told(told: Told) -> Notice {
+        Notice::new(told.short, told.full)
+    }
+
+    /// `why`: without a full stop.
+    pub fn failed(failed: Failed, why: &str) -> Notice {
+        Notice::new(failed.short, (failed.full)(why))
     }
 
     /// One that says it all in a line.
@@ -43,9 +53,9 @@ impl Notice {
             ],
             "instant" => ["That command did not run", "Eso no ha funcionado"],
             "agent_acting" => ["Another agent is acting", "Hay otro agente trabajando"],
-            "acting_lock" => ["Cannot create the acting lock"; 2],
+            "acting_lock" => ["Cannot create the acting lock", "No he podido ponerme a trabajar"],
             "audio" | "audio_busy" | "audio_empty" => ["I could not hear that", "No te he oído bien"],
-            "dry_run_only" => ["This model only replays a script"; 2],
+            "dry_run_only" => ["This model only replays a script", "Este modelo solo repite un guion"],
             _ if said.is_empty() => ["That did not work", "Eso no ha funcionado"],
             _ => [said; 2],
         });

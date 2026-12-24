@@ -1,6 +1,7 @@
 //! The window with the list of its pages at the left, and what is on them. What one
 //! can say, and what each version brought, is long and has files of its own.
 
+#[derive(Debug)]
 pub struct Texts {
     /// What VoiceOver calls the list.
     pub pages: &'static str,

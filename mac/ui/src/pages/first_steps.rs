@@ -3,14 +3,14 @@
 
 use dardo_app::{Claude, Missing, View, Way, Wish};
 use dardo_data::Lack;
-use dardo_stage::brand::NAME;
+use dardo_language::first_steps::Texts;
+use dardo_language::texts;
 
 use crate::own::{Own, Todo};
 use crate::page::{Mark, Page, Row, bare, dart, line, primary, sentence, title};
 
 /// In the order macOS asks for it.
 const NEEDS: [Lack; 3] = [Lack::Microphone, Lack::Accessibility, Lack::Screen];
-const THINKS: &str = "Think with Claude Code";
 
 /// What brings the next thing that is missing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -29,13 +29,13 @@ pub enum Step {
 
 impl Step {
     /// On its button, beside what it is for.
-    pub fn title(self) -> String {
+    pub fn title(self, texts: &Texts) -> &'static str {
         match self {
-            Step::Wait => String::new(),
-            Step::Bring(Missing::Program) => "Install".into(),
-            Step::Bring(Missing::SignIn) => "Sign in".into(),
-            Step::Agree | Step::Allow | Step::OpenSettings => "Allow".into(),
-            Step::Restart => format!("Restart {NAME}"),
+            Step::Wait => "",
+            Step::Bring(Missing::Program) => texts.install,
+            Step::Bring(Missing::SignIn) => texts.sign_in,
+            Step::Agree | Step::Allow | Step::OpenSettings => texts.allow,
+            Step::Restart => texts.restart,
         }
     }
 
@@ -61,6 +61,7 @@ pub fn is_needed(view: &View) -> bool {
 
 /// The one thing to do now, and what for. `None`: all of it is done.
 pub fn next(view: &View) -> Option<(&'static str, Step)> {
+    let texts = &texts(view.shown_in).first_steps;
     if let Some(Claude {
         missing: Some(missing),
         comes,
@@ -69,7 +70,8 @@ pub fn next(view: &View) -> Option<(&'static str, Step)> {
     {
         // Also while they sign in: they may have closed that page.
         let comes = comes && missing == Missing::Program;
-        return Some((THINKS, if comes { Step::Wait } else { Step::Bring(missing) }));
+        let step = if comes { Step::Wait } else { Step::Bring(missing) };
+        return Some((texts.think, step));
     }
     if let Some((lack, way)) = view.asked {
         let step = match way {
@@ -77,38 +79,41 @@ pub fn next(view: &View) -> Option<(&'static str, Step)> {
             Way::Settings => Step::OpenSettings,
             Way::Restart => Step::Restart,
         };
-        return Some((what_for(lack), step));
+        return Some((what_for(lack, texts), step));
     }
     view.sharing.as_ref()?;
     if view.asks {
-        return Some(("What is sent", Step::Agree));
+        return Some((texts.what_is_sent, Step::Agree));
     }
     let lack = NEEDS.into_iter().find(|lack| view.lacks.contains(lack))?;
-    Some((what_for(lack), Step::Allow))
+    Some((what_for(lack, texts), Step::Allow))
 }
 
-fn what_for(lack: Lack) -> &'static str {
+fn what_for(lack: Lack, texts: &Texts) -> &'static str {
     match lack {
-        Lack::Microphone => "Hear you",
-        Lack::Accessibility => "Click and type for you",
-        Lack::Screen => "See your screen",
+        Lack::Microphone => texts.hear,
+        Lack::Accessibility => texts.act,
+        Lack::Screen => texts.see,
     }
 }
 
 pub fn page(view: &View) -> Page {
-    let head = [bare(dart()).leading().loose(), title("Tell your Mac what to do")];
+    let all = texts(view.shown_in);
+    let texts = &all.first_steps;
+    let head = [bare(dart()).leading().loose(), title(texts.title)];
     let claude = view.claude.as_ref();
     let sharing = view.sharing.as_ref();
-    let sent = || Some(sharing?.sentence(&view.settings));
-    let text = claude.and_then(Claude::sentence).or_else(sent);
+    let sent = || Some(sharing?.sentence(&view.settings, &all.sharing));
+    let text = claude.and_then(|claude| claude.sentence(&all.claude)).or_else(sent);
     let text = text.map(|text| sentence(text).loose().close());
-    let needs = NEEDS.map(|lack| need(view, lack));
-    let needs = claude.map(thinks).into_iter().chain(needs);
-    Page(head.into_iter().chain(text).chain(needs).chain(way_on(view)).collect())
+    let needs = NEEDS.map(|lack| need(view, lack, texts));
+    let needs = claude.map(|claude| thinks(claude, texts)).into_iter().chain(needs);
+    let way_on = way_on(view, texts);
+    Page(head.into_iter().chain(text).chain(needs).chain(way_on).collect())
 }
 
-fn thinks(claude: &Claude) -> Row {
-    let row = line(THINKS);
+fn thinks(claude: &Claude, texts: &Texts) -> Row {
+    let row = line(texts.think);
     match claude {
         Claude { missing: None, .. } => row.marked(Mark::Done),
         Claude { comes: true, .. } => row.marked(Mark::Runs),
@@ -117,8 +122,8 @@ fn thinks(claude: &Claude) -> Row {
     }
 }
 
-fn need(view: &View, lack: Lack) -> Row {
-    let row = line(what_for(lack));
+fn need(view: &View, lack: Lack, texts: &Texts) -> Row {
+    let row = line(what_for(lack, texts));
     if !view.lacks.contains(&lack) {
         return row.marked(Mark::Done);
     }
@@ -129,21 +134,23 @@ fn need(view: &View, lack: Lack) -> Row {
     }
 }
 
-fn way_on(view: &View) -> Option<Row> {
+fn way_on(view: &View, texts: &Texts) -> Option<Row> {
     let (_, step) = next(view)?;
     let title = match step {
         // The window stays as high as it is.
         Step::Wait => return Some(line("").loose()),
         // It stands alone, and there is room to say it all.
-        Step::Bring(Missing::Program) => "Install Claude Code".into(),
-        Step::OpenSettings => "Open System Settings".into(),
-        _ => step.title(),
+        Step::Bring(Missing::Program) => texts.install_claude,
+        Step::OpenSettings => texts.open_system_settings,
+        _ => step.title(texts),
     };
     Some(bare(primary(title, move |own| step.go(own))).loose())
 }
 
 #[cfg(test)]
 mod tests {
+    use dardo_language::Language;
+
     use super::*;
     use crate::testing::samples::{installed, offline, ready, without_claude};
 
@@ -156,8 +163,11 @@ mod tests {
     }
 
     fn marks(view: &View) -> [Option<Mark>; 3] {
-        let rows = page(view).0;
-        NEEDS.map(|lack| rows.iter().find(|row| row.words == what_for(lack)).unwrap().mark)
+        let (rows, texts) = (page(view).0, &texts(view.shown_in).first_steps);
+        NEEDS.map(|lack| {
+            let is_it = |row: &&Row| row.words == what_for(lack, texts);
+            rows.iter().find(is_it).unwrap().mark
+        })
     }
 
     /// The dart is one of them.
@@ -183,6 +193,29 @@ mod tests {
         assert_eq!((marks(&installed()), controls(&installed())), ([None; 3], 2));
         page.press("Allow", &mut own);
         assert!(matches!(own.wishes()[..], [Wish::Agree(true), Wish::Allow]));
+    }
+
+    #[test]
+    fn who_reads_spanish_agrees_to_it_in_spanish() {
+        let view = |view: View| View {
+            shown_in: Some(Language::Spanish),
+            ..view
+        };
+        let first = page(&view(installed()));
+        assert_eq!(
+            first.words(),
+            [
+                "Dile a tu Mac qué hacer",
+                "Dardo te escucha hasta que lo silencies. Envía a Claude, con tu plan, las palabras que oye e \
+                 imágenes de tu pantalla. Tu voz se queda en este Mac.",
+                "Oírte",
+                "Hacer clic y escribir por ti",
+                "Ver tu pantalla",
+            ]
+        );
+        assert!(first.has("Permitir"));
+        let without = page(&view(without_claude(Some(Missing::Program), false)));
+        assert!(without.has("Instalar Claude Code"));
     }
 
     #[test]
@@ -224,7 +257,8 @@ mod tests {
             (without_claude(sign_in, true), Some(Mark::Runs), "Sign in"),
         ] {
             let page = page(&view);
-            let text = view.claude.as_ref().unwrap().sentence().unwrap();
+            let claude = view.claude.as_ref().unwrap();
+            let text = claude.sentence(&texts(None).claude).unwrap();
             assert_eq!(page.words()[1..3], [&*text, "Think with Claude Code"]);
             assert_eq!((page.0[3].mark, marks(&view)), (mark, [None; 3]), "{text}");
             assert_eq!(controls(&view), if button.is_empty() { 1 } else { 2 }, "{text}");

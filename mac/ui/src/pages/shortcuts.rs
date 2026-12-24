@@ -1,12 +1,11 @@
 //! What they say in place of something longer: "correo" for "abre Gmail". They
 //! say so out loud, or write the same sentence here.
 
-use dardo_app::View;
+use dardo_app::{View, of_a_reader};
 use dardo_instant::{already_means, is_taken, named, put, sentence, why_taken, written};
 use dardo_kernel::config::SpokenShortcut;
 use dardo_language::window::Texts;
 use dardo_language::{Language, texts};
-use dardo_text::tongue::Tongue;
 
 use super::capital;
 use crate::own::{Draft, Own};
@@ -86,11 +85,7 @@ fn read(draft: &Draft, all: &[SpokenShortcut]) -> Result<SpokenShortcut, Wrong> 
 
 fn what_is_wrong(wrong: Wrong, shown_in: Option<Language>) -> Row {
     let texts = &texts(shown_in).window;
-    // What is also said out loud has its words in these two.
-    let tongue = match shown_in {
-        Some(Language::Spanish) => Tongue::Spanish,
-        _ => Tongue::English,
-    };
+    let tongue = of_a_reader(shown_in);
     let row = |why: String| label(why).marked(Mark::Failed).loose();
     match wrong {
         Wrong::Unclear => row((texts.write_like)(texts.shortcut_like)),
