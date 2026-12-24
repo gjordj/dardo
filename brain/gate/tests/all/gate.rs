@@ -101,7 +101,12 @@ impl Desk {
         )
     }
 
-    /// The same, for what the user asked for in these words.
+    /// The same with no decider.
+    fn gate_alone(&self) -> Gate {
+        Gate::new(None, self.user.clone(), self.settings.clone(), self.keyboard.clone())
+    }
+
+    /// One for what the user asked for in these words.
     fn gate_for(&self, words: &str) -> Gate {
         self.user.asked_for.replace(AskedFor::in_words(words));
         self.gate()
@@ -142,6 +147,21 @@ async fn assess(gate: &Gate, cmd: &Command) -> Verdict {
     gate.assess(cmd, None, "Task: tidy up", &Landing::default(), true).await
 }
 
+/// What a line finds there.
+fn landing(on: Option<&Arc<Element>>) -> Landing {
+    Landing {
+        targets: on.into_iter().cloned().collect(),
+        ..Landing::default()
+    }
+}
+
+/// A line on its own element, judged and then in its turn.
+async fn judged(gate: &Gate, context: &str, text: &str, on: Option<&Arc<Element>>) -> Verdict {
+    let cmd = line(text);
+    let assessed = gate.assess(&cmd, None, context, &landing(on), true).await;
+    gate.finalize(&cmd, assessed).await
+}
+
 fn actions(verdicts: &[Verdict]) -> Vec<Action> {
     verdicts.iter().map(|v| v.action).collect()
 }
@@ -179,7 +199,7 @@ async fn a_button_that_deletes_asks_at_any_score() {
 #[tokio::test]
 async fn a_reply_is_written_without_asking_and_sent_only_after_it() {
     let desk = desk();
-    let gate = Gate::new(None, desk.user.clone(), desk.settings.clone(), desk.keyboard.clone());
+    let gate = desk.gate_alone();
     let field = element("AXTextArea", "Write a reply");
     let button = element("AXButton", "Reply");
     let password = element("AXTextField", "Password");
@@ -222,16 +242,10 @@ async fn a_reply_is_written_without_asking_and_sent_only_after_it() {
 
 /// One after the other with no decider, each on its own element: which of them asked.
 async fn questions(desk: &Desk, lines: &[(&str, Option<&Arc<Element>>)]) -> Vec<bool> {
-    let gate = Gate::new(None, desk.user.clone(), desk.settings.clone(), desk.keyboard.clone());
+    let gate = desk.gate_alone();
     let mut asked = vec![];
     for (text, target) in lines {
-        let landing = Landing {
-            targets: target.iter().map(|&target| target.clone()).collect(),
-            ..Landing::default()
-        };
-        let cmd = line(text);
-        let assessed = gate.assess(&cmd, None, "Task: tidy up", &landing, true).await;
-        gate.finalize(&cmd, assessed).await;
+        judged(&gate, "Task: tidy up", text, *target).await;
         asked.push(!desk.asked().is_empty());
     }
     asked
@@ -396,13 +410,9 @@ async fn return_asks_nothing_in_an_app_that_sends_nothing() {
 /// What the gate says with no decider, of lines each on its own.
 async fn offline(task: &str, lines: &[(&str, Option<&Arc<Element>>, Action)]) {
     let desk = desk();
-    let gate = Gate::new(None, desk.user.clone(), desk.settings.clone(), desk.keyboard.clone());
+    let gate = desk.gate_alone();
     for (text, target, action) in lines {
-        let landing = Landing {
-            targets: target.iter().map(|&target| target.clone()).collect(),
-            ..Landing::default()
-        };
-        let verdict = gate.assess(&line(text), None, task, &landing, true).await;
+        let verdict = gate.assess(&line(text), None, task, &landing(*target), true).await;
         assert_eq!(verdict.action, *action, "{text} on {target:?}: {}", verdict.reason);
     }
 }
@@ -505,7 +515,7 @@ async fn a_page_of_the_settings_opens_without_asking() {
 #[tokio::test]
 async fn siris_search_asks_only_in_a_task_that_sends() {
     let desk = desk();
-    let gate = Gate::new(None, desk.user.clone(), desk.settings.clone(), desk.keyboard.clone());
+    let gate = desk.gate_alone();
     let search = element("AXSearchField", "Spotlight Search");
     for (app, task, action) in [
         ("com.apple.campo", "Task: open Audio MIDI Setup", Action::Allow),
@@ -836,13 +846,7 @@ async fn becomes(desk: &Desk, asked_for: AskedFor, lines: &[(&str, Option<&Arc<E
     let gate = desk.gate();
     let mut all = vec![];
     for (text, target) in lines {
-        let landing = Landing {
-            targets: target.iter().map(|&target| target.clone()).collect(),
-            ..Landing::default()
-        };
-        let cmd = line(text);
-        let assessed = gate.assess(&cmd, None, "", &landing, true).await;
-        let verdict = gate.finalize(&cmd, assessed).await;
+        let verdict = judged(&gate, "", text, *target).await;
         let heard = desk.heard();
         all.push(match heard.last() {
             None if verdict.unasked && verdict.action == Action::Deny => {
@@ -1083,13 +1087,7 @@ async fn sending(desk: &Desk, asked_for: AskedFor, lines: &[(&str, Option<&Arc<E
     desk.user.asked_for.replace(asked_for);
     let (gate, mut all) = (desk.gate(), vec![]);
     for (text, target) in lines {
-        let landing = Landing {
-            targets: target.iter().map(|&target| target.clone()).collect(),
-            ..Landing::default()
-        };
-        let cmd = line(text);
-        let assessed = gate.assess(&cmd, None, "", &landing, true).await;
-        all.push(gate.finalize(&cmd, assessed).await.sends);
+        all.push(judged(&gate, "", text, *target).await.sends);
     }
     all
 }
@@ -1215,13 +1213,7 @@ async fn money_that_they_never_spoke_of_waits_for_a_yes() {
         let mut desk = desk();
         desk.settings.asks = asks;
         let gate = desk.gate_for(words);
-        let landing = Landing {
-            targets: vec![pay.clone()],
-            ..Landing::default()
-        };
-        let cmd = line("click 5 5");
-        let assessed = gate.assess(&cmd, None, words, &landing, true).await;
-        gate.finalize(&cmd, assessed).await;
+        judged(&gate, words, "click 5 5", Some(&pay)).await;
         assert_eq!(desk.heard()[1], heard, "{words}");
     }
 }
@@ -1245,13 +1237,7 @@ async fn what_another_program_wants_waits_for_a_yes_and_says_who_wants_it() {
                 desk.user.yes.set(says_yes);
                 let request = AskedFor::by_a_program("Claude Code").in_the_tongue_of("send it and close the window");
                 desk.user.asked_for.replace(request);
-                let landing = Landing {
-                    targets: on.iter().cloned().collect(),
-                    ..Landing::default()
-                };
-                let (gate, cmd) = (desk.gate(), line(written));
-                let assessed = gate.assess(&cmd, None, "tidy up", &landing, true).await;
-                let said = gate.finalize(&cmd, assessed).await;
+                let said = judged(&desk.gate(), "tidy up", written, on.as_ref()).await;
                 let action = if says_yes { Action::Allow } else { Action::Deny };
                 assert_eq!(said.action, action, "{written} {asks:?}");
                 assert_eq!(
@@ -1468,16 +1454,10 @@ async fn a_command_is_told_as_it_was_typed() {
     ] {
         let desk = desk();
         desk.user.yes.set(true);
-        let landing = Landing {
-            targets: on.into_iter().cloned().collect(),
-            ..Landing::default()
-        };
         let gate = desk.gate();
         for (i, text) in lines.iter().enumerate() {
             desk.decider.score.set(if i + 1 == lines.len() { 4.0 } else { 0.0 });
-            let cmd = line(text);
-            let assessed = gate.assess(&cmd, None, "", &landing, true).await;
-            gate.finalize(&cmd, assessed).await;
+            judged(&gate, "", text, on).await;
         }
         assert_eq!(desk.asked().last().unwrap(), words, "{lines:?}");
     }
@@ -1546,17 +1526,11 @@ async fn text_for_an_unknown_field_asks_when_a_password_is_what_it_is_about() {
 /// which of them asked. Nobody says yes.
 async fn questions_after(words: &str, desk: &Desk, lines: &[(&str, Option<&Arc<Element>>)]) -> Vec<bool> {
     desk.user.asked_for.replace(AskedFor::in_words(words));
-    let gate = Gate::new(None, desk.user.clone(), desk.settings.clone(), desk.keyboard.clone());
+    let gate = desk.gate_alone();
     let context = format!("Task: {words}");
     let mut asked = vec![];
     for (text, target) in lines {
-        let landing = Landing {
-            targets: target.iter().map(|&target| target.clone()).collect(),
-            ..Landing::default()
-        };
-        let cmd = line(text);
-        let assessed = gate.assess(&cmd, None, &context, &landing, true).await;
-        let ran = gate.finalize(&cmd, assessed).await.action == Action::Allow;
+        let ran = judged(&gate, &context, text, *target).await.action == Action::Allow;
         let questions = desk.asked().len();
         assert_eq!(ran, questions == 0, "{text} in {words:?}");
         asked.push(questions > 0);
@@ -1692,13 +1666,8 @@ async fn what_pays_asks_whatever_they_said() {
         let desk = desk();
         desk.user.yes.set(true);
         desk.user.asked_for.replace(AskedFor::in_words(words));
-        let gate = Gate::new(None, desk.user.clone(), desk.settings.clone(), desk.keyboard.clone());
-        let landing = Landing {
-            targets: target.into_iter().cloned().collect(),
-            ..Landing::default()
-        };
-        let assessed = gate.assess(&line(text), None, words, &landing, true).await;
-        assert_eq!(gate.finalize(&line(text), assessed).await.action, Action::Allow);
+        let gate = desk.gate_alone();
+        assert_eq!(judged(&gate, words, text, target).await.action, Action::Allow);
         assert_eq!(desk.asked().len(), 1);
     }
 }
