@@ -101,18 +101,24 @@ pub(super) fn with_orders(
     longest: usize,
     next: impl Fn(&[usize]) -> Next,
 ) -> (Vec<usize>, Vec<Vec<usize>>) {
-    heard(orders, words, false, longest, next)
+    heard(orders, words, false, true, longest, next)
 }
 
 /// The same while a line waits for their yes.
 pub(super) fn when_asked(orders: [&[&str]; 2], next: impl Fn(&[usize]) -> Next) -> Vec<usize> {
-    heard(orders, &[], true, 99, next).0
+    heard(orders, &[], true, true, 99, next).0
+}
+
+/// The same for a sound with nobody's voice in it.
+pub(super) fn in_a_breath(orders: [&[&str]; 2], next: impl Fn(&[usize]) -> Next) -> Vec<usize> {
+    heard(orders, &[], false, false, 99, next).0
 }
 
 fn heard(
     [english, spanish]: [&[&str]; 2],
     words: &[&str],
     asked: bool,
+    has_a_voice: bool,
     longest: usize,
     next: impl Fn(&[usize]) -> Next,
 ) -> (Vec<usize>, Vec<Vec<usize>>) {
@@ -137,6 +143,7 @@ fn heard(
         words: &OwnWords::new(words, &pieces),
         said_first: &OwnWords::new(&["okay"], &pieces),
         asked,
+        has_a_voice: &|| has_a_voice,
         end: END,
         longest,
     };

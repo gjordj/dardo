@@ -19,6 +19,7 @@ use super::steps::{Decode, Step};
 use super::surest::Known;
 use super::unheard::Unheard;
 use super::vocabulary::Vocabulary;
+use super::voice::has_a_voice;
 use super::{Engine, Hints, LoadError};
 
 pub(super) struct Cohere {
@@ -209,6 +210,7 @@ impl Engine for Cohere {
                 words: &OwnWords::new(&hints.words, &self.pieces),
                 said_first: &OwnWords::new(&SAID_FIRST, &self.pieces),
                 asked: hints.asked,
+                has_a_voice: &|| has_a_voice(part),
                 end: self.format.eos_token_id,
                 longest: self.format.max_length - prompt.beginning.len() - 1,
             };

@@ -32,6 +32,9 @@ pub(super) struct Known<'a> {
     pub said_first: &'a OwnWords<'a>,
     /// A line waits for their yes.
     pub asked: bool,
+    /// Somebody's voice is in the recording. That takes a moment, so it is only asked where
+    /// it decides something.
+    pub has_a_voice: &'a dyn Fn() -> bool,
     /// The token that ends a text.
     pub end: usize,
     /// It goes round in circles: so many tokens without that one.

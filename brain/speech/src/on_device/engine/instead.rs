@@ -242,12 +242,17 @@ impl<Past> Draft<'_, Past> {
     }
 
     /// What only begins an order is none by itself, and no word of theirs is
-    /// lost for it.
+    /// lost for it. And a breath is near to "uno", but nobody said that.
     fn can_be(&self) -> bool {
-        let (written, words) = (self.written(), self.heard.known.words);
-        !self.orders.kind(self.place).only_begins()
-            || self.orders.goes_on(self.place, written)
-                && (!self.heard.has_their_word || words.is_one_in(written, |_, _| true))
+        let (written, known) = (self.written(), self.heard.known);
+        match self.orders.kind(self.place) {
+            Kind::Near(_) => (known.has_a_voice)(),
+            kind => {
+                !kind.only_begins()
+                    || self.orders.goes_on(self.place, written)
+                        && (!self.heard.has_their_word || known.words.is_one_in(written, |_, _| true))
+            }
+        }
     }
 
     /// With its next piece, in every way to go on from there that can still be
@@ -444,6 +449,18 @@ mod tests {
             assert_eq!(without.0, [&[OKAY, DOT], rest].concat());
             assert_eq!(with_orders(IN_SPANISH, &[], 99, &next), without, "{rest:?}");
         }
+    }
+
+    /// A breath is "Oh." for the model, and that is near to "uno".
+    #[test]
+    fn without_a_voice_nobody_said_a_number() {
+        let next = in_spanish(|after| match after {
+            [] => vec![(SUPER, 20.0), (STAGE, 19.9)],
+            _ => vec![(END, 20.0)],
+        });
+        assert_eq!(in_a_breath([&[], &["stage~"]], &next), [SUPER]);
+        // What nothing else is near to is known without that.
+        assert_eq!(in_a_breath([&[], &["stage"]], &next), [STAGE]);
     }
 
     /// "Siete" comes out as "hear this", and "siento" is not "siete".
