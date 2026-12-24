@@ -42,7 +42,7 @@ const WORTH_AT_LEAST: f32 = 2.0;
 const WORTH_AT_MOST: f32 = 14.0;
 /// One that they made up is worth something from here on, and nothing until it is known
 /// how rare it is. "Mis tareas" came out as "Mr. Reyes". But "buenas noches" is what a
-/// model writes for a mere noise, and has to be as likely by itself. With 36 of them, 5 of
+/// model writes for a mere noise, and has to be as likely by itself. With 36 of them, 3 of
 /// 323 everyday phrases were taken for one (measured), and with two more it would be more.
 const NOT_RARE_FOR_THEIRS: f32 = -17.0;
 

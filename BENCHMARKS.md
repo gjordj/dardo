@@ -173,12 +173,12 @@ echoes, or beside a fan or other people:
 
 | | Not known | Known |
 |---|---:|---:|
-| The shortcut is right | 80 | **135** |
+| The shortcut is right | 80 | **133** |
 | Another one of them stands there | 0 | 0 |
-| 323 everyday phrases and words that became one | 0 | 5 |
+| 323 everyday phrases and words that became one | 0 | 3 |
 | 179 coughs, breaths and knocks that became one | 0 | 0 |
 
-In all five the model had written something else that nobody said. "Good night" and
+In all three the model had written something else that nobody said. "Good night" and
 "buenos días" are what it writes for a noise: so a greeting gets no help, and makes a
 poor shortcut.
 

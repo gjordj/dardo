@@ -31,9 +31,9 @@ const SHORT: usize = 10;
 /// line that waits is none then: a cough and half a word sound like that.
 const LOST: f32 = -1.0;
 
-/// An order about an app, and one that is one of a kind, has no more letters than this
-/// for each one of what it takes the place of: the longest had 1.7 (measured). There
-/// are hundreds, and whoever says "sí" waits for none of them.
+/// An order about an app, one of theirs, and one that is one of a kind has no more letters
+/// than this for each one of what it takes the place of: the longest had 1.7 (measured).
+/// There are hundreds, and whoever says "sí" waits for none of them.
 const LONGER: f32 = 2.0;
 /// Where the model is lost it may write even less: "abre VLC" came out as "WLF".
 const LONGER_WHEN_LOST: f32 = 2.5;
@@ -155,10 +155,13 @@ impl<'a> Heard<'a> {
 
     /// Somebody may have given this order, as far as the text says it.
     fn may_be(&self, orders: &OwnWords, order: Place) -> bool {
+        let loses_a_word = || self.loses_a_word(orders.spelled(order));
+        let is_too_long = || orders.letters(order) as f32 > self.longest();
         match orders.kind(order) {
-            Kind::Alone => !self.has_alone && !self.loses_a_word(orders.spelled(order)),
-            Kind::Near(_) | Kind::Theirs => !self.known.asked && !self.loses_a_word(orders.spelled(order)),
-            Kind::Unique | Kind::App => orders.letters(order) as f32 <= self.longest(),
+            Kind::Alone => !self.has_alone && !loses_a_word(),
+            Kind::Near(_) => !self.known.asked && !loses_a_word(),
+            Kind::Theirs => !self.known.asked && !is_too_long() && !loses_a_word(),
+            Kind::Unique | Kind::App => !is_too_long(),
             Kind::Begins | Kind::Unexpected => !self.has_alone && !self.has_verb,
             Kind::Yes(_) => self.known.asked && self.sure >= LOST && orders.is_taken_for(order, self.text),
         }
@@ -170,7 +173,7 @@ impl<'a> Heard<'a> {
         self.known.words.is_one_lost(self.text, instead)
     }
 
-    /// So many letters an order about an app may have.
+    /// So many letters one of the many orders may have.
     fn longest(&self) -> f32 {
         let longer = if self.sure < LOST { LONGER_WHEN_LOST } else { LONGER };
         longer * self.letters as f32
@@ -413,6 +416,17 @@ mod tests {
         assert_eq!(heard(2.0, SUPER), [STAY], "they said more");
         assert_eq!(when_asked(theirs, next(2.0, END)), [STAY], "a line waits for an answer");
         assert_eq!(in_a_breath(theirs, next(2.0, END)), [STAY]);
+    }
+
+    /// The model writes nothing but a point for a knock on the table.
+    #[test]
+    fn none_that_they_made_up_takes_the_place_of_a_silence() {
+        let next = in_spanish(|after| match after {
+            [] => vec![(DOT, 20.0), (STAGE, 19.0)],
+            _ => vec![(END, 20.0)],
+        });
+        let theirs = [&[][..], &["stage="]];
+        assert_eq!(with_orders(theirs, &[], 99, &next), written(&[], 99, &next));
     }
 
     /// Nobody can expect "stage super", but "stage" begins what they want.
