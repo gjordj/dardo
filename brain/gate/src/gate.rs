@@ -300,10 +300,12 @@ impl Gate {
         self.keyboard.keep_draft();
     }
 
-    /// The user hears of what could go wrong: they want to, or it is another
-    /// program that wants it.
+    /// The user hears of what could go wrong: they want to, it is another program
+    /// that wants it, or it is money or a message of which they always hear.
     pub fn asks(&self) -> bool {
-        self.settings.asks != Asks::Never || self.user.asked_for().program().is_some()
+        let asked = self.user.asked_for();
+        let always_hears = !self.settings.may.sends || asked.pays() || asked.program().is_some();
+        self.settings.asks != Asks::Never || always_hears
     }
 
     /// The keys and buttons held by the lines that ran.

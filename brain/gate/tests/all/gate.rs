@@ -1366,6 +1366,24 @@ async fn what_sends_waits_for_a_yes_when_it_may_not_send() {
     }
 }
 
+/// Whoever runs the lines finds out what has the keys only when somebody may hear of it.
+#[test]
+fn they_always_hear_of_money_and_of_messages_when_it_may_not_send() {
+    for (asks, sends, words, hears) in [
+        (Asks::Never, true, "abre el informe", false),
+        (Asks::Never, true, "envíale el informe a Ana", false),
+        (Asks::Never, true, "compra el café", true),
+        (Asks::Never, false, "abre el informe", true),
+        (Asks::Announces, true, "abre el informe", true),
+    ] {
+        let mut desk = desk();
+        desk.settings.asks = asks;
+        desk.settings.may.sends = sends;
+        desk.user.asked_for.replace(AskedFor::in_words(words));
+        assert_eq!(desk.gate().asks(), hears, "{words}, {asks:?}, may send: {sends}");
+    }
+}
+
 /// They gave it in this request, or they are asked: whatever they chose, a password that
 /// they never spoke of is typed by nobody.
 #[tokio::test]
