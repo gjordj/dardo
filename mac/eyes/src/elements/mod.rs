@@ -21,7 +21,7 @@ use self::context::{NAME, cut, dialog_text, is_dialog, name, own_name};
 use self::icons::icons;
 use self::on_top::on_top;
 use self::takes_text::takes_text;
-pub use self::under::under;
+pub use self::under::{clicked, under};
 use self::walk::{reported_role, walk, walk_through};
 use crate::budget::{Budget, after};
 use crate::secrets::{Scope, fields_of};
