@@ -8,7 +8,7 @@ use dardo_lines::{Command, Deed, Element, TEXT_FIELDS, Verb};
 use dardo_text::text::{is_format_char, lower};
 use regex::Regex;
 
-use crate::linear::{AFTER, BEFORE, IGNORE_CASE, compile};
+use crate::linear::{AFTER, BEFORE, IGNORE_CASE, any_word, begins_with, compile};
 use crate::words::{is_for_a_message, sensitive, who_reads};
 
 const PASSWORD_ROLE: &str = "AXSecureTextField";
@@ -99,8 +99,7 @@ const SIRI_APP: &str = "com.apple.campo";
 /// line there and never sends. A page that calls its chat so gets what is typed
 /// there all the same.
 static MAIL_BODY: LazyLock<Regex> = LazyLock::new(|| {
-    let names = "message body|mail body|cuerpo del mensaje|corps du message|nachrichtentext|corpo da mensagem";
-    compile(&format!(r"\A(?:{names}){AFTER}"), IGNORE_CASE)
+    begins_with("message body|mail body|cuerpo del mensaje|corps du message|nachrichtentext|corpo da mensagem")
 });
 /// Who a mail is for, as nothing but a mail calls it: Gmail's "To recipients",
 /// "Cc:". Return takes the address there and never sends.
@@ -115,15 +114,11 @@ static TO: LazyLock<Regex> = LazyLock::new(|| {
 const MAIL_APP: &str = "com.apple.mail";
 /// The title of what opens on a page to write a mail in.
 static NEW_MAIL: LazyLock<Regex> = LazyLock::new(|| {
-    let titles = "new (?:message|mail|email)|compose|nuevo (?:mensaje|correo)|(?:mensaje|correo) nuevo|redactar";
-    compile(&format!(r"\A(?:{titles}){AFTER}"), IGNORE_CASE)
+    begins_with("new (?:message|mail|email)|compose|nuevo (?:mensaje|correo)|(?:mensaje|correo) nuevo|redactar")
 });
 /// How a code editor's text area names itself: Xcode's "Source Editor", VS
 /// Code's and Cursor's "Editor content; ...", JetBrains' "Editor for <file>".
-static EDITOR_AREA: LazyLock<Regex> = LazyLock::new(|| {
-    let pattern = format!(r"\A(?:source editor|editor content|editor for){AFTER}");
-    compile(&pattern, IGNORE_CASE)
-});
+static EDITOR_AREA: LazyLock<Regex> = LazyLock::new(|| begins_with("source editor|editor content|editor for"));
 /// A chat or prompt box, where Return sends, or a terminal, where it runs the
 /// line.
 static CHAT_OR_TERMINAL: LazyLock<Regex> = LazyLock::new(|| {
@@ -141,7 +136,7 @@ static SENT_CODE: LazyLock<Regex> = LazyLock::new(|| {
     let english = "(?:verification|confirmation|one[- ]time|log-?in|sign-?in|access|authentication|sms|2fa) code";
     let spanish = "c[oó]digo de (?:verificaci[oó]n|confirmaci[oó]n|acceso|un solo uso)";
     let others = r"otp|passcode|(?:digit|d[ií]gito) \d+";
-    compile(&format!("{BEFORE}(?:{english}|{spanish}|{others}){AFTER}"), IGNORE_CASE)
+    any_word(&format!("{english}|{spanish}|{others}"))
 });
 
 /// A click or a press leaves the keys in it. A "document" is none, though
@@ -285,7 +280,7 @@ pub(crate) fn is_mail(element: &Element) -> bool {
 
 /// Return runs what is written there.
 pub(crate) fn is_terminal(element: &Element) -> bool {
-    static NAMES: LazyLock<Regex> = LazyLock::new(|| compile(&format!("{BEFORE}(?:{TERMINALS}){AFTER}"), IGNORE_CASE));
+    static NAMES: LazyLock<Regex> = LazyLock::new(|| any_word(TERMINALS));
     let around = [element.name(), &element.ancestor, &element.dialog];
     let is_app = element.app().is_some_and(apps::is_terminal);
     is_app || around.into_iter().any(|name| NAMES.is_match(&name.replace('_', " ")))

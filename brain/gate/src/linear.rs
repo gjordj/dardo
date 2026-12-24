@@ -30,6 +30,16 @@ pub(crate) fn compile(pattern: &str, flags: Flags) -> Regex {
     build(&translate(pattern, flags))
 }
 
+/// Any of these words on its own, in any case.
+pub(crate) fn any_word(words: &str) -> Regex {
+    compile(&format!("{BEFORE}(?:{words}){AFTER}"), IGNORE_CASE)
+}
+
+/// Text that begins with any of these words, in any case.
+pub(crate) fn begins_with(words: &str) -> Regex {
+    compile(&format!(r"\A(?:{words}){AFTER}"), IGNORE_CASE)
+}
+
 /// The same, written as `regex` reads it.
 pub(crate) fn build(pattern: &str) -> Regex {
     #[cfg(test)]

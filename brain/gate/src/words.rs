@@ -11,7 +11,7 @@ use dardo_text::unicode::without_marks;
 use regex::{Captures, Regex};
 
 use crate::effect::{Effect, Effects};
-use crate::linear::{AFTER, BEFORE, EXACT, IGNORE_CASE, build, compile};
+use crate::linear::{AFTER, BEFORE, EXACT, IGNORE_CASE, any_word, begins_with, build, compile};
 use crate::reading::{in_any_reading, normalize};
 use crate::word_tables as tables;
 
@@ -19,10 +19,7 @@ static RISKY: LazyLock<Vec<(Effect, Regex)>> = LazyLock::new(|| {
     let read = |words: &tables::Risky| (words.effect, any_of(words.whole, words.anywhere, IGNORE_CASE));
     tables::RISKY.iter().map(read).collect()
 });
-static MILD: LazyLock<Regex> = LazyLock::new(|| {
-    let words = tables::MILD.join("|");
-    compile(&format!("{BEFORE}(?:{words}){AFTER}"), IGNORE_CASE)
-});
+static MILD: LazyLock<Regex> = LazyLock::new(|| any_word(&tables::MILD.join("|")));
 static IMPERATIVE: LazyLock<Regex> =
     LazyLock::new(|| any_of(tables::IMPERATIVE, tables::IMPERATIVE_ANYWHERE, IGNORE_CASE));
 static SENSITIVE: LazyLock<Regex> = LazyLock::new(|| any_of(tables::SENSITIVE, tables::SENSITIVE_ANYWHERE, EXACT));
@@ -31,10 +28,7 @@ static BACKS_OUT: LazyLock<Regex> = LazyLock::new(|| {
     compile(&format!(r"\A(?:{exact}|(?:{start})(?:[^\w].*)?)\Z"), IGNORE_CASE)
 });
 
-static MOVES_MONEY: LazyLock<Regex> = LazyLock::new(|| {
-    let words = tables::MOVES_MONEY.join("|");
-    compile(&format!("{BEFORE}(?:{words}){AFTER}"), IGNORE_CASE)
-});
+static MOVES_MONEY: LazyLock<Regex> = LazyLock::new(|| any_word(&tables::MOVES_MONEY.join("|")));
 static AMOUNT: LazyLock<Regex> = LazyLock::new(|| {
     let (signs, currencies) = (tables::CURRENCY_SIGNS, tables::CURRENCIES);
     // "1 234,56" is one number.
@@ -49,10 +43,7 @@ static MONEY: LazyLock<Regex> = LazyLock::new(|| {
     let anywhere: Vec<&str> = tables::MONEY_ANYWHERE.iter().copied().chain([&*amount]).collect();
     any_of(tables::MONEY, &anywhere, IGNORE_CASE)
 });
-static AGREES: LazyLock<Regex> = LazyLock::new(|| {
-    let words = tables::AGREES.join("|");
-    compile(&format!(r"\A(?:{words}){AFTER}"), IGNORE_CASE)
-});
+static AGREES: LazyLock<Regex> = LazyLock::new(|| begins_with(&tables::AGREES.join("|")));
 
 static ANSWERS: LazyLock<Regex> = LazyLock::new(|| any_of(tables::ANSWERS, tables::ANSWERS_ANYWHERE, IGNORE_CASE));
 static PASSWORDS: LazyLock<Regex> = LazyLock::new(|| compile(dardo_kernel::redact::PASSWORDS, IGNORE_CASE));
