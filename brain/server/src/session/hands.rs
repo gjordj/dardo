@@ -123,6 +123,10 @@ impl Hands for RunHands {
         self.client.reported.report(self.client.last_line())
     }
 
+    fn app_asks(&self, since: &Frame) -> Option<String> {
+        self.client.app_questions.since(since)
+    }
+
     fn under(&self, (x, y): Point, frame: &Frame) -> LocalBoxFuture<'static, Option<Arc<Element>>> {
         if !self.terms.can("ax.at") {
             return Box::pin(ready(None));

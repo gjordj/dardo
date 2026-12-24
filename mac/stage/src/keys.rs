@@ -42,7 +42,7 @@ pub struct Measures {
     /// How wide one with a sign is at least, and the space bar.
     wide: f64,
     long: f64,
-    round: f64,
+    pub(crate) round: f64,
     /// From the edges of a key to what is printed on it.
     pad: f64,
     /// Between two keys.
@@ -127,11 +127,29 @@ impl Measures {
             is_strong,
             ..Look::default()
         };
+        self.each(keys, at, |cap, key| {
+            self.draw_key(key, look);
+            self.print(cap, key, keys.have_names(), look);
+        });
+    }
+
+    /// The same in the light of the companion, to lie over them.
+    pub(crate) fn draw_lit(&self, keys: &Keys, at: NSPoint, look: Look) {
+        let (light, _) = look.fill(None);
+        self.each(keys, at, |cap, key| {
+            blend(&self.around(key), &light, 0.0);
+            self.draw_edge(key, look);
+            // On light, what is printed on a key is white.
+            let print = Look { is_dark: true, ..look };
+            self.print(cap, key, keys.have_names(), print);
+        });
+    }
+
+    fn each(&self, keys: &Keys, at: NSPoint, draw: impl Fn(&Cap, NSRect)) {
         let mut left = at.x;
         for cap in keys.caps() {
             let key = area(left, at.y, self.width_of(cap, keys.have_names()), self.high);
-            self.draw_key(key, look);
-            self.print(cap, key, keys.have_names(), look);
+            draw(cap, key);
             left = key.max().x + self.apart;
         }
     }
@@ -142,11 +160,15 @@ impl Measures {
         cast(key, around, shadow, 2.6, 2.0);
         cast(key, around, side, 0.0, 1.0);
         blend(&around(key), &KEY.map(|tint| look.tint(tint)), 90.0);
+        self.draw_edge(key, look);
+    }
+
+    fn draw_edge(&self, key: NSRect, look: Look) {
         let edge = match look.is_strong {
             true => [look.ink(); 2],
             false => KEY_EDGE.map(|tint| look.tint(tint)),
         };
-        rim(key, around, &edge, 90.0, 0.5);
+        rim(key, |area| self.around(area), &edge, 90.0, 0.5);
     }
 
     /// As round as a key, however far around it.
@@ -154,11 +176,13 @@ impl Measures {
         plate(area, self.round + (area.size.height - self.high) / 2.0)
     }
 
-    /// The sign is at the top right, and the name at the bottom left.
+    /// The sign is at the top right, and the name at the bottom left: both
+    /// nearer to that edge than to the side, or the sign of "command" would
+    /// touch the "d" under it.
     fn print(&self, cap: &Cap, key: NSRect, has_name: bool, look: Look) {
         let (left, right) = (key.min().x + self.pad, key.max().x - self.pad);
+        let (top, bottom) = (key.min().y + self.pad - 1.5, key.max().y - self.pad + 0.5);
         let stand = |text: &Text, left: f64, down: f64| text.paint(NSPoint::new(left, down - text.base()));
-        let bottom = key.max().y - self.pad;
         let name = || printed(&cap.name, self.name, look);
         let alone = |sign: &str| {
             let text = printed(sign, self.alone, look);
@@ -168,7 +192,6 @@ impl Measures {
         match cap.sign {
             Some(sign) if has_name => {
                 let sign = printed(&sign.to_string(), self.name, look);
-                let top = key.min().y + self.pad - 0.5;
                 stand(&sign, right - sign.size().width, top + letters(self.name).capitals());
                 stand(&name(), left, bottom);
             }
@@ -211,12 +234,39 @@ fn printed(words: &str, points: f64, look: Look) -> Text {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::geometry::Size;
+    use crate::paint::painted;
 
     fn cap(sign: &str, name: &str) -> Cap {
         Cap {
             sign: sign.chars().next(),
             name: name.into(),
         }
+    }
+
+    /// How many points are free between a sign and the letters under it, where
+    /// they are nearest.
+    fn between(of: Measures, key: &Cap, scale: f64) -> Option<f64> {
+        let wide = of.width_of(key, true);
+        let ink = |only: Cap| {
+            let paint = || of.print(&only, area(0.0, 0.0, wide, of.high), true, Look::default());
+            painted(Size::new(wide, of.high), scale, paint)
+        };
+        let sign = ink(Cap {
+            name: String::new(),
+            ..key.clone()
+        });
+        let name = ink(Cap {
+            sign: Some(' '),
+            ..key.clone()
+        });
+        let is_ink = |row: &Vec<u8>, x: usize| row[x] > 90;
+        let free = |x: usize| {
+            let bottom = sign.iter().rposition(|row| is_ink(row, x))?;
+            let top = name.iter().position(|row| is_ink(row, x))?;
+            Some((top as f64 - bottom as f64 - 1.0) / scale)
+        };
+        (0..(wide * scale) as usize).filter_map(free).reduce(f64::min)
     }
 
     #[test]
@@ -226,6 +276,28 @@ mod tests {
         assert!(small.1 >= 10.0 && small.1 < large.1, "and what is on them can be read");
         for (high, name) in [small, large] {
             assert!(name / high >= 0.4, "from as far as the words beside it");
+        }
+    }
+
+    #[test]
+    fn a_sign_touches_no_letter_under_it() {
+        let caps = [
+            cap("⌃", "control"),
+            cap("⌥", "option"),
+            cap("⇧", "shift"),
+            cap("⌘", "command"),
+        ];
+        for (of, scale) in [(LARGE, 1.0), (LARGE, 2.0), (SMALL, 1.0), (SMALL, 2.0)] {
+            for key in &caps {
+                let free = between(of, key, scale);
+                assert_eq!(free.is_none(), key.name == "shift", "that one is beside them");
+                assert!(
+                    free.is_none_or(|free| free >= 2.0),
+                    "{} in {} at {scale}: {free:?}",
+                    key.name,
+                    of.high
+                );
+            }
         }
     }
 

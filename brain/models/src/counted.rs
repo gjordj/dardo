@@ -45,7 +45,7 @@ impl Model for Counted<Rc<dyn Model>> {
     }
 }
 
-impl<C: Conversation> Conversation for Counted<C> {
+impl Conversation for Counted<Box<dyn Conversation>> {
     fn name(&self) -> &str {
         self.model.name()
     }
@@ -137,7 +137,7 @@ mod tests {
     #[tokio::test]
     async fn a_request_that_is_stopped_is_counted_too() {
         let (list, count) = list();
-        let mut model = Counted::new(ScriptedModel::new([reply()]), count);
+        let mut model = Counted::new(Box::new(ScriptedModel::new([reply()])) as Box<dyn Conversation>, count);
         let timing = StreamTiming::start();
         assert_eq!(model.name(), "fake:scripted");
         assert_eq!(model.ready().await, Ok(true));

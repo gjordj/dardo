@@ -5,6 +5,7 @@ mod diary;
 mod hearing;
 mod internet;
 mod lights;
+mod muting;
 mod orders;
 mod record;
 mod recording;

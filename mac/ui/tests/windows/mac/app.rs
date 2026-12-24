@@ -10,9 +10,9 @@ use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2_app_kit::{
     NSAccessibility, NSButton, NSControlStateValueOff, NSControlStateValueOn, NSEvent, NSEventModifierFlags,
-    NSEventType, NSPopUpButton, NSTableView,
+    NSEventType, NSPopUpButton, NSTableView, NSTextField,
 };
-use objc2_foundation::{NSPoint, ns_string};
+use objc2_foundation::{NSPoint, NSString};
 use tokio::sync::mpsc::error::TryRecvError;
 
 use super::look;
@@ -35,8 +35,9 @@ fn with(view: View, change: impl FnOnce(&mut Settings)) -> View {
 }
 
 fn key(code: u16, modifiers: NSEventModifierFlags) -> Retained<NSEvent> {
+    let writes = NSString::from_str(if code == RETURN { "\r" } else { "" });
     let event = NSEvent::keyEventWithType_location_modifierFlags_timestamp_windowNumber_context_characters_charactersIgnoringModifiers_isARepeat_keyCode(
-        NSEventType::KeyDown, NSPoint::ZERO, modifiers, 0.0, 0, None, ns_string!(""), ns_string!(""), false, code,
+        NSEventType::KeyDown, NSPoint::ZERO, modifiers, 0.0, 0, None, &writes, &writes, false, code,
     );
     event.expect("an event")
 }
@@ -299,6 +300,37 @@ pub fn what_a_window_asks_goes_away_when_they_cancel(mtm: MainThreadMarker) {
     assert!(stage.cancel());
     assert_eq!(*stage.mac.ours.borrow(), ours, "the keys are what they were");
     assert!(!stage.has("Cancel") && !stage.cancel(), "once");
+    let changes = |wish: &Wish| matches!(wish, Wish::Forget | Wish::Change(_));
+    assert!(!stage.wishes().iter().any(changes));
+}
+
+/// As in every question of a Mac, and Return says yes to none of them.
+pub fn esc_keeps_what_a_window_asks_about(mtm: MainThreadMarker) {
+    let mut stage = Stage::new(samples::with_shortcuts(&[("agenda", "abre Calendar")]), mtm);
+    let press = |stage: &Stage, code: u16| stage.app.key_down(&key(code, NSEventModifierFlags(0)));
+    // Also through a button that has the key.
+    let does = |stage: &Stage, code: u16| {
+        press(stage, code) || stage.window().performKeyEquivalent(&key(code, NSEventModifierFlags(0)))
+    };
+    stage.ask(Part::History, true);
+    assert!(!press(&stage, ESC), "it asks nothing");
+    stage.press("Delete all");
+    assert!(!does(&stage, RETURN));
+    assert!(!stage.app.key_down(&key(ESC, NSEventModifierFlags::Command)));
+    assert!(stage.has("Delete"));
+    assert!(press(&stage, ESC));
+    assert!(stage.has("Delete all") && !stage.has("Delete"));
+    assert!(!press(&stage, ESC), "it is for somebody else now");
+
+    stage.ask(Part::Shortcuts, true);
+    let new = "Cuando diga agenda, abre Notas";
+    stage.enter("Add a shortcut", new);
+    assert!(stage.has("Change it"));
+    assert!(!does(&stage, RETURN));
+    assert!(press(&stage, ESC));
+    assert!(!stage.has("Change it"));
+    let written = stage.named::<NSTextField>("Add a shortcut").stringValue();
+    assert_eq!(written.to_string(), new, "to write it another way");
     let changes = |wish: &Wish| matches!(wish, Wish::Forget | Wish::Change(_));
     assert!(!stage.wishes().iter().any(changes));
 }

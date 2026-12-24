@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use dardo::Outside;
 use dardo_app::{Provider, SpeechModel};
 use dardo_http::Http;
 use dardo_kernel::config::Env;
@@ -22,19 +23,20 @@ const NO_PORT: u16 = 0;
 
 pub struct Brains {
     env: Env,
+    outside: Rc<dyn Outside>,
     http: Http,
 }
 
 impl Brains {
-    pub fn new(env: Env) -> Brains {
+    pub fn new(env: Env, outside: Rc<dyn Outside>) -> Brains {
         let http = Http::new();
-        Brains { env, http }
+        Brains { env, outside, http }
     }
 }
 
 impl dardo_app::Brains for Brains {
     fn start(&self, config: Rc<Config>) -> Result<Rc<dyn dardo_app::Brain>, String> {
-        let brain = dardo::start(config).map_err(|why| why.to_string())?;
+        let brain = dardo::start(config, self.outside.clone()).map_err(|why| why.to_string())?;
         let brain = Rc::new(brain);
         let _others = Job::spawn(let_others_in(brain.clone()));
         Ok(Rc::new(Brain { brain, _others }))
@@ -115,6 +117,7 @@ mod tests {
     use std::os::unix::fs::MetadataExt;
     use std::time::Duration;
 
+    use dardo::Installed;
     use dardo_app::testing::home;
     use dardo_app::{Brains as _, Missing};
     use dardo_http::testing::StubServer;
@@ -128,10 +131,8 @@ mod tests {
 
     /// The user, with these variables and nothing on their computer.
     fn brains(vars: &[(&str, &str)]) -> (TempDir, Brains) {
-        // A real one could be anywhere.
-        let nowhere = [("DARDO_CLAUDE_BIN", "/nowhere"), ("DARDO_CODEX_BIN", "/nowhere")];
-        let (home, env) = home(&[&nowhere, vars].concat());
-        (home, Brains::new(env))
+        let (home, env) = home(vars);
+        (home, Brains::new(env, Rc::new(Installed)))
     }
 
     /// However long that takes on a busy Mac. Cargo names a test that waits for

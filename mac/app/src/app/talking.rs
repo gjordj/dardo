@@ -39,8 +39,10 @@ impl App {
             // would end what it does.
             return self.listens_all_the_same();
         }
-        // Live hears them anyway.
-        self.wants.talks = self.live == Live::Off && self.can_begin(false) && self.may_hear();
+        // Live hears them anyway, unless they have muted it and it is still at it.
+        let goes_on = self.live != Live::Off;
+        let hears = goes_on && self.view.settings.live;
+        self.wants.talks = !hears && self.can_begin(goes_on) && self.may_hear();
         // Before they agree there is nothing to turn off.
         self.wants.pressed = (!self.asks(false)).then(Instant::now);
     }
@@ -53,7 +55,7 @@ impl App {
 
     /// The talk keys are the switch of Live too.
     fn tapped(&mut self) {
-        if std::mem::take(&mut self.wants.talks) {
+        if std::mem::take(&mut self.wants.talks) && self.live == Live::Off {
             self.microphone.iter_mut().for_each(Microphone::goes_live);
             if let Some(open) = &self.open {
                 // It forgets what it heard: nobody says anything in a tap.
@@ -88,12 +90,15 @@ impl App {
     pub(super) fn follow_voice(&mut self) {
         if self.yields().is_some() {
             self.yield_microphone();
+        } else if !self.view.settings.live && !self.wants.talks {
+            self.mute_microphone();
         }
         // The last of what they said with the keys comes first.
         let is_free = self.microphone.as_ref().is_none_or(Microphone::is_live);
         let wanted = match self.open {
             None => None,
-            Some(_) if self.wants.talks => Some(false),
+            // As long as Live goes on, it is for that.
+            Some(_) if self.wants.talks => Some(self.live != Live::Off),
             Some(_) => (is_free && self.goes_live()).then_some(true),
         };
         let hears = self.microphone.as_ref().filter(|microphone| microphone.is_open());
@@ -195,7 +200,7 @@ impl App {
 
     /// No sound comes any more. The brain would wait for the end of what they were saying: it knows only by the sound
     /// that time goes by.
-    fn falls_silent(&self) {
+    pub(super) fn falls_silent(&self) {
         if let Some(open) = self.open.as_ref().filter(|_| self.live.is_on()) {
             (0..SILENCE).for_each(|_| open.session.hear(&[0; CHUNK]));
         }
@@ -220,7 +225,7 @@ impl App {
         self.microphone.as_ref().is_some_and(Microphone::is_shut)
     }
 
-    fn hears(&self) -> bool {
+    pub(super) fn hears(&self) -> bool {
         self.microphone.as_ref().is_some_and(Microphone::hears)
     }
 

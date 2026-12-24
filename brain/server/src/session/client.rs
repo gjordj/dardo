@@ -20,6 +20,7 @@ use dardo_protocol::{AxPlace, AxQuery, Commands, ConfirmRequest, Label, WireComm
 use serde_json::Value;
 use tokio::time::{Instant, sleep};
 
+use super::app_asks::AppQuestions;
 use super::reported::{Reported, name};
 use super::waiting::Waiting;
 use super::wire::Wire;
@@ -41,6 +42,7 @@ const LOOK: Duration = Duration::from_millis(10);
 pub struct Client {
     pub wire: Rc<Wire>,
     pub reported: Reported,
+    pub app_questions: AppQuestions,
     /// What the lines hold down there.
     pub keyboard: Rc<Keyboard>,
     /// For "again", "a bit more" and "close it", whoever did it.
@@ -67,6 +69,7 @@ impl Client {
         Client {
             wire,
             reported: Reported::default(),
+            app_questions: AppQuestions::default(),
             keyboard: Rc::default(),
             last: RefCell::default(),
             settles: Cell::default(),

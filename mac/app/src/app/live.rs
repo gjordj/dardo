@@ -6,7 +6,7 @@ use std::time::Duration;
 use dardo_kernel::Config;
 use dardo_kernel::egress::{gets_words, is_off, voice_stays_local};
 use dardo_protocol::brain::LiveState;
-use dardo_stage::keys::{Cap, Keys};
+use dardo_stage::keys::Keys;
 use dardo_voice::{Access, Permission};
 use futures_util::stream::{once, unfold};
 use tokio::time::{Instant, sleep};
@@ -16,6 +16,7 @@ use super::{App, Errand, then};
 use crate::light::{Light, MUTED};
 use crate::microphone::Microphone;
 use crate::notice::Notice;
+use crate::shortcut::esc;
 use crate::show::now;
 
 /// How often to look whether macOS allows it now, which does not say so.
@@ -180,11 +181,9 @@ impl App {
 
     pub(super) fn switch_with_esc(&mut self) {
         self.switched_by_esc = Some(Instant::now());
-        let esc = Cap {
-            sign: None,
-            name: "esc".into(),
-        };
-        self.switch(!self.view.settings.live, Some(("Esc twice".into(), Keys::Twice(esc))));
+        // Esc stops, too: what they were saying is for nobody.
+        self.end_live();
+        self.switch(!self.view.settings.live, Some(("Esc twice".into(), Keys::Twice(esc()))));
     }
 
     /// `opens`: what they press to be heard again, and what that is called.
@@ -379,6 +378,8 @@ impl App {
                 voice: Voice::Nobody,
             };
         } else if state.muted == Some(true) {
+            // The brain has ended it already.
+            self.end_live();
             self.go_live(false);
         }
     }

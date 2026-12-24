@@ -2,28 +2,22 @@
 //! and speaks by itself.
 
 use std::io::{Write, stderr};
-use std::rc::Rc;
 use std::time::Duration;
 
 use dardo_http::Http;
 use dardo_kernel::egress::gets_words;
 use dardo_kernel::redact::redact;
 use dardo_kernel::speech::Samples;
-use dardo_kernel::{Config, Conversation, Recognizer, split_spec};
+use dardo_kernel::{Config, Conversation, split_spec};
 use dardo_live::{Live, Parts, Reaches, instructions};
-use dardo_models::claude_process::{ClaudeCode, KeptClaude};
 use dardo_models::counted::{Count, Counted};
 use dardo_realtime::{self as realtime, Realtime};
 use dardo_server::{Call, LiveParts};
-use dardo_speech::{HOW_TO_GET_ONE, OnDevice, SHORTEST_SILENCE, Store};
+use dardo_speech::SHORTEST_SILENCE;
 use futures_util::future::LocalBoxFuture;
 use tokio::task::spawn_local;
 
-/// Turns of one Claude Code process: it keeps every screenshot it was sent.
-const TURNS: u32 = 24;
-/// It does as many goals as with more thought, and begins sooner
-/// (BENCHMARKS.md).
-const EFFORT: &str = "low";
+use crate::outside::Outside;
 
 /// Begin one with the model of `spec`.
 pub async fn call(
@@ -31,12 +25,13 @@ pub async fn call(
     parts: LiveParts,
     config: &Config,
     http: &Http,
+    outside: &dyn Outside,
     count: &Count,
 ) -> Result<Box<dyn Call>, String> {
     let (words, platform) = (config.words.clone(), parts.platform);
     let system = move || words.after(instructions(platform, Reaches::Live));
-    Ok(match conversation(spec, system, config, count) {
-        Some(model) => Box::new(with_words(model, parts, config).await?),
+    Ok(match conversation(spec, system, config, outside, count) {
+        Some(model) => Box::new(with_words(model, parts, config, outside).await?),
         None => Box::new(with_service(spec, parts, config, http).await?),
     })
 }
@@ -46,22 +41,14 @@ pub fn conversation(
     spec: &str,
     system: impl Fn() -> String + 'static,
     config: &Config,
+    outside: &dyn Outside,
     count: &Count,
 ) -> Option<Box<dyn Conversation>> {
     let (vendor, model) = split_spec(spec);
     (vendor == "claude-code").then(|| {
-        let claude = KeptClaude::new(ClaudeCode::new(&config.env), model, Some(EFFORT), system, TURNS);
+        let claude = outside.claude(config, model, Box::new(system));
         Box::new(Counted::new(claude, count.clone())) as Box<dyn Conversation>
     })
-}
-
-/// The voice stays on this computer whatever push to talk uses.
-fn listener(config: &Config) -> Result<OnDevice, String> {
-    let ready = Store::new(&config.env).ready(&[&config.local_stt, &config.stt], "");
-    let model = ready.ok_or_else(|| {
-        format!("Live with Claude Code needs a speech model on this computer. {HOW_TO_GET_ONE}. Then turn Live on.")
-    })?;
-    Ok(OnDevice::new(model, config))
 }
 
 /// As it was set. The ears wait for no less than [`SHORTEST_SILENCE`].
@@ -82,8 +69,13 @@ pub fn longer_silence(config: &Config) -> Option<String> {
 }
 
 /// The model reads what the user says.
-async fn with_words(model: Box<dyn Conversation>, parts: LiveParts, config: &Config) -> Result<Live, String> {
-    let speech = Rc::new(listener(config)?);
+async fn with_words(
+    model: Box<dyn Conversation>,
+    parts: LiveParts,
+    config: &Config,
+    outside: &dyn Outside,
+) -> Result<Live, String> {
+    let speech = outside.ear(config)?;
     let warming = speech.clone();
     // It loads while the user begins to talk.
     spawn_local(async move { warming.warm().await });
@@ -152,6 +144,8 @@ impl Call for Service {
 
 #[cfg(test)]
 mod tests {
+    use std::rc::Rc;
+
     use dardo_kernel::Job;
     use dardo_kernel::connection::{Connection, Message};
     use dardo_protocol::media::{self, MediaKind};
@@ -165,18 +159,7 @@ mod tests {
 
     use super::*;
     use crate::adapters::Adapters;
-
-    #[test]
-    fn claude_code_hears_on_this_computer_or_not_at_all() {
-        let home = tempfile::tempdir().unwrap();
-        let env = [("HOME", home.path().to_str().unwrap()), ("OPENAI_API_KEY", "x")];
-        let config = Config {
-            env: env.map(|(k, v)| (k.to_owned(), v.to_owned())).into_iter().collect(),
-            ..Config::default()
-        };
-        let why = listener(&config).err().unwrap();
-        assert!(why.contains("needs a speech model on this computer"), "{why}");
-    }
+    use crate::outside::Installed;
 
     /// Everything the app gets until an event of a kind: the kind and the data.
     async fn until(app: &mut Connection, last: &str) -> Vec<(String, Value)> {
@@ -215,7 +198,8 @@ mod tests {
                 .collect(),
             ..Config::default()
         });
-        let brain = Brain::new("1.2.3", config.clone(), Rc::new(Adapters::new(config))).unwrap();
+        let adapters = Adapters::new(config.clone(), Rc::new(Installed));
+        let brain = Brain::new("1.2.3", config, Rc::new(adapters)).unwrap();
         let (ours, mut app) = Connection::pair();
         let _serving = Job::spawn(async move { brain.attend(ours).await });
         let told = app.told.clone();

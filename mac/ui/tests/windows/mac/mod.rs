@@ -58,7 +58,7 @@ const TESTS: &[Test] = tests! {
     whole:
         nothing_is_cut_off
         nothing_of_ours_is_cut_off_in_the_box
-        everything_one_can_use_has_a_name_to_be_spoken
+        voice_over_has_something_to_say_wherever_it_stops
         none_of_them_calls_itself_a_question
         a_window_is_as_high_as_its_page;
     corners:
@@ -79,6 +79,7 @@ const TESTS: &[Test] = tests! {
         the_agent_opens_a_window_and_hears_its_number
         a_window_behind_takes_nothing_from_the_user
         what_a_window_asks_goes_away_when_they_cancel
+        esc_keeps_what_a_window_asks_about
         what_is_missing_leads_to_them_again
         the_app_hears_that_there_is_no_icon
         the_next_keys_are_the_new_shortcut

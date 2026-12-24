@@ -7,17 +7,16 @@ use dardo_system::Rect;
 use objc2::rc::Retained;
 use objc2_quartz_core::CALayer;
 
-use super::cancel::Cancel;
+use super::cancel::{Cancel, HIGH};
 use super::canvas::Canvas;
 use super::lines::Lines;
 use super::place::rect;
-use super::spot::{Button, Spot};
+use super::spot::Spot;
 use super::words::{Style, Words};
 use crate::geometry::{Size, moved};
 use crate::layout::{LINE, Row, SIDE, WIDEST};
 use crate::notice::Notice;
 use crate::signs::signs;
-use crate::theme::WHITE;
 
 /// More lines than that end in dots. How to stop it has its own.
 const MOST_LINES: usize = 3;
@@ -41,13 +40,13 @@ impl Telling {
         let ink = canvas.look.ink();
         let about = signs(notice.about.trim_end_matches('.'));
         let about = Lines::new(&about, Style::Large, ink, WIDEST, MOST_LINES);
-        let [before, word, after] = notice.stops.how;
+        let [before, _, after] = notice.stops.how;
         let [before, after] = [before, after].map(|text| Words::new(text, Style::Large, ink));
-        let cancel = Cancel::new(canvas, word);
+        let cancel = Cancel::new(canvas, &notice.stops);
 
         let above = canvas.pixel((LINE - about.pitch) / 2.0);
         let top = above + about.size.h + APART;
-        let mut row = Row::new(SIDE, cancel.size.h);
+        let mut row = Row::new(SIDE, HIGH);
         let [on_before, on_cancel, on_after] = [before.line(WIDEST), cancel.size, after.line(WIDEST)].map(|size| {
             let area = canvas.sharp(moved(row.put(size), 0.0, top));
             row.skip(BESIDE);
@@ -62,11 +61,11 @@ impl Telling {
         layer.addSublayer(&canvas.line(&after, on_after));
         cancel.layer.setFrame(rect(on_cancel));
         layer.addSublayer(&cancel.layer);
-        let spot = Spot::new(canvas, Button::Cancel, on_cancel, WHITE);
+        let spot = cancel.spot(canvas, on_cancel);
         layer.addSublayer(&spot.veil);
         Telling {
             layer,
-            size: Size::new(wide.ceil() + 2.0 * SIDE, on_cancel.bottom() + BELOW),
+            size: Size::new(wide.ceil() + 2.0 * SIDE, top + HIGH + BELOW),
             buttons: [spot],
             cancel,
         }
@@ -87,11 +86,16 @@ mod tests {
     use std::time::Duration;
 
     use super::*;
-    use crate::testing::SAY_CANCEL;
+    use crate::notice::Stops;
+    use crate::testing::{SAY_CANCEL, press_esc};
     use crate::theme::Look;
     use crate::wait::Wait;
 
     fn telling(about: &str) -> Telling {
+        stopped(about, SAY_CANCEL)
+    }
+
+    fn stopped(about: &str, stops: Stops) -> Telling {
         let canvas = Canvas {
             look: Look::default(),
             scale: 2.0,
@@ -99,7 +103,7 @@ mod tests {
         };
         let notice = Notice {
             about: about.into(),
-            stops: SAY_CANCEL,
+            stops,
             wait: Wait::new(Duration::from_secs(3), Instant::now()),
         };
         Telling::new(canvas, &notice)
@@ -115,6 +119,17 @@ mod tests {
         assert!(more.size.w > one.size.w, "else how to stop it is longer");
         let long = telling(&"Send all of it to Ana and to the others. ".repeat(9));
         assert_eq!(long.size, Size::new(WIDEST + 2.0 * SIDE, one.size.h + 2.0 * 24.0));
+    }
+
+    #[test]
+    fn a_key_in_place_of_the_word_changes_no_line() {
+        let about = "Move 214 messages from last year to the bin";
+        let [word, key] = [SAY_CANCEL, press_esc()].map(|stops| stopped(about, stops));
+        assert_eq!(key.size, word.size);
+        let [[word], [key]] = [word, key].map(|telling| telling.buttons.map(|spot| spot.area));
+        assert_eq!(key.center().y, word.center().y);
+        assert!(key.h < word.h, "a key is less high than the button: {key:?} {word:?}");
+        assert_eq!([key.x, key.right(), key.y].map(|at| (at * 2.0).fract()), [0.0; 3]);
     }
 
     #[test]

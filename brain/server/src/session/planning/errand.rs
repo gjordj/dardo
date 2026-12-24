@@ -6,7 +6,7 @@ use std::rc::{Rc, Weak};
 
 use dardo_kernel::job::unless;
 use dardo_kernel::{Conversation, Frame, ModelError, StreamTiming};
-use dardo_live::{Answer, Errand, Reaches, instructions};
+use dardo_live::{Answer, Errand, Reaches, after_the_end, instructions};
 use dardo_planner::{Briefing, Outcome};
 use dardo_protocol::{Label, Mode};
 use futures_util::StreamExt;
@@ -56,11 +56,14 @@ impl Planning {
         asked: Rc<Asked>,
         turn: Rc<Turn>,
         model: Box<dyn Conversation>,
+        asks: Option<String>,
     ) -> Ending {
         let place = &self.place;
         place.show(Label::Thinking);
         let (title, spec) = (asked.cause().task, model.name().to_owned());
-        let Briefing { hints, app_notes } = self.briefing(task, turn.trace());
+        let Briefing { mut hints, app_notes } = self.briefing(task, turn.trace());
+        let is_new = asks.is_none();
+        hints.extend(asks.map(|asks| after_the_end(&asks)));
         let about = app_notes().map(|notes| notes.told().join("\n"));
         let desk = LiveDesk {
             place: place.clone(),
@@ -77,6 +80,7 @@ impl Planning {
             finder: desk.finder(None),
             online: place.config.online.clone(),
             steps: place.config.most_turns() as usize,
+            is_new,
         };
         let work = errand.run(about.into_iter().chain(hints).collect(), &title);
         // A request that interrupts this one must not wait until a model has
@@ -89,9 +93,15 @@ impl Planning {
         let outcome = match unless(cut(&turn, self.too_late()), work).await {
             Err((Cut::Stopped, _)) => return Ending::Stopped,
             Err((Cut::Late, _)) => Outcome::OutOfTime,
-            Ok(Answer::Given(words)) => Outcome::Done {
-                summary: Some(words).filter(|words| !words.is_empty()),
-            },
+            Ok(Answer::Given(words)) => {
+                // Once is enough.
+                if is_new {
+                    self.looks_after(task, format!("{title} {words}"));
+                }
+                Outcome::Done {
+                    summary: Some(words).filter(|words| !words.is_empty()),
+                }
+            }
             Ok(Answer::Asked(question)) => Outcome::Asked { question },
             Ok(Answer::GaveUp(failure)) => return self.did_not_work(task, &title, &failure),
             Ok(Answer::Unfinished(steps)) => Outcome::OutOfTurns(steps as u32),

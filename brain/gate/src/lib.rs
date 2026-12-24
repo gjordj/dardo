@@ -54,7 +54,7 @@ mod warm;
 mod word_tables;
 pub mod words;
 
-pub use asked_for::{AskedFor, asks_first, refers_back};
+pub use asked_for::{AskedFor, approves, asks_first, refers_back};
 pub use effect::Effect;
 pub use fields::{is_password, keeps_return, reader, sends_with_return, takes_text};
 pub use gate::{Ask, Asks, Confirm, Gate, Landing, Settings};

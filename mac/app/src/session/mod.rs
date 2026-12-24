@@ -1,6 +1,7 @@
 //! A session with the brain: it sees the screen, and what it wants done is
 //! done here.
 
+mod app_asks;
 mod frames;
 mod plan;
 mod report;
@@ -22,7 +23,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use dardo_eyes::Seen;
+use dardo_eyes::{Scope, Seen};
 use dardo_hands::Hands;
 use dardo_kernel::connection::Message;
 use dardo_kernel::job::{off_thread, unless};
@@ -33,12 +34,13 @@ use dardo_protocol::brain::{
 use dardo_protocol::media::{self, MediaKind};
 use dardo_protocol::{AxPlace, AxQuery, BrainEvent, Label, Mode, TaskUpdated, ev};
 use dardo_system::{Desk, Mapping, Rect};
-use futures_util::future::join5;
+use futures_util::future::{join, join5};
 use serde_json::Value;
 use tokio::sync::Notify;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 use tokio::time::sleep;
 
+use self::app_asks::AppQuestions;
 pub use self::plan::Plan;
 use self::report::{Known, Typing, Work};
 use self::screen::Screen;
@@ -73,6 +75,7 @@ pub struct Session {
     /// What the user has to say yes or no to.
     question: RefCell<Option<String>>,
     typing: RefCell<Option<Typing>>,
+    app_questions: AppQuestions,
     sees: Cell<bool>,
     /// What it asks of accessibility, the first question first.
     queries: RefCell<VecDeque<AxQuery>>,
@@ -88,6 +91,7 @@ impl Session {
         let screen = Rc::new(Screen::new(wire.clone(), devices.desk.clone()));
         let hands = devices.hands.clone();
         let session = Session {
+            app_questions: AppQuestions::new(devices.desk.clone()),
             worker: Worker::new(plan, hands, screen.clone(), wire.clone(), told.clone()),
             devices,
             wire,
@@ -114,6 +118,7 @@ impl Session {
             self.report(),
             self.worker.work(),
         );
+        let beside = join(beside, self.follow_app_questions());
         let mut all = pin!(unless(self.follow_brain(heard), beside));
         // Whatever happened, the user can interrupt it from now on.
         poll_fn(|cx| {
@@ -160,7 +165,11 @@ impl Session {
                         // The brain believes no picture that comes before.
                         self.tell_state();
                     }
+                    let is_another = shot.changed.is_some();
                     self.screen.show(shot);
+                    if is_another {
+                        self.app_questions.picture_changed();
+                    }
                     if self.sees.replace(true) {
                         continue;
                     }
@@ -216,7 +225,7 @@ impl Session {
     /// pictures.
     async fn focused(&self) -> Option<Typing> {
         let desk = self.devices.desk.clone();
-        let scope = self.place().scope(&*desk)?;
+        let scope = self.scope()?;
         off_thread(move || Typing::find(&desk, scope)).await
     }
 
@@ -244,10 +253,12 @@ impl Session {
     }
 
     fn tell_state(&self) {
+        let hides = self.screen.hides.get();
         let known = Known {
             down: self.held(),
-            hides: self.screen.hides.get().map(|why| why.reason().into()),
+            hides: hides.map(|why| why.reason().into()),
             drive: self.worker.plan.drive,
+            asks: self.app_questions.now().filter(|_| hides.is_none()),
         };
         let typing = self.typing.borrow().clone();
         let state = self.place().report(&*self.devices.desk, typing, known);
@@ -261,6 +272,10 @@ impl Session {
             shared: self.screen.shared.get(),
             behind: self.devices.hands.work().app(),
         }
+    }
+
+    fn scope(&self) -> Option<Scope> {
+        self.place().scope(&*self.devices.desk)
     }
 
     async fn follow_brain(&self, mut heard: UnboundedReceiver<Message>) {
@@ -295,6 +310,9 @@ impl Session {
                 Told::Label(label)
             }
             BrainEvent::Commands(batch) => {
+                if self.app_questions.pause() {
+                    self.tell_state();
+                }
                 for line in batch.cmds {
                     match self.stopping.get() {
                         true => self.worker.refuse(&line),
@@ -363,6 +381,9 @@ impl Session {
         if is_active != (at_work.as_ref() == Some(&task.task_id)) {
             *at_work = is_active.then(|| task.task_id.clone());
             self.devices.hands.forget();
+            if is_active {
+                self.begin_afresh();
+            }
         }
     }
 
@@ -373,6 +394,7 @@ impl Session {
         let is_done = activity.who == Speaker::Agent && !activity.active && !cut_off;
         if is_done && self.task.borrow().is_none() {
             self.devices.hands.forget();
+            self.begin_afresh();
         }
     }
 

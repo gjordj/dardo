@@ -28,12 +28,15 @@ impl App {
                 self.follow(true);
                 tell(window.and_then(|window| self.host.number(window)));
             }
-            Asked::Cancel(tell) => {
-                let asked = self.own.borrow_mut().turn_away();
-                self.follow(false);
-                tell(asked);
-            }
+            Asked::Cancel(tell) => tell(self.cancel()),
         }
+    }
+
+    /// As their button that keeps everything. Whether a window asked anything.
+    pub(super) fn cancel(&self) -> bool {
+        let asked = self.own.borrow_mut().turn_away();
+        self.follow(false);
+        asked
     }
 
     fn open_part(&self, part: Part, in_front: bool) -> Option<&NSWindow> {

@@ -8,11 +8,12 @@ use dardo_server::{Brain, Services};
 use tokio::task::spawn_local;
 
 use crate::adapters::Adapters;
+use crate::outside::Outside;
 use crate::tell;
 
-pub fn start(config: Rc<Config>) -> io::Result<Brain> {
+pub fn start(config: Rc<Config>, outside: Rc<dyn Outside>) -> io::Result<Brain> {
     redact::remember(redact::secrets_in(&config));
-    let adapters = Rc::new(Adapters::new(config.clone()));
+    let adapters = Rc::new(Adapters::new(config.clone(), outside));
     spawn_local(warm(adapters.speech()));
     Brain::new(env!("CARGO_PKG_VERSION"), config, adapters)
 }

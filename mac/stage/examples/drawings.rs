@@ -22,7 +22,7 @@ mod pictures {
     use dardo_protocol::Label;
     use dardo_protocol::brain::InkShape;
     use dardo_stage::keys::{Cap, Keys};
-    use dardo_stage::testing::{Shot, to_do};
+    use dardo_stage::testing::{Shot, press_esc, to_do};
     use dardo_stage::{Choices, FirstSteps, Landing, Scene, Stage, Stops, Talk, TextSize, WhatsNew};
     use dardo_system::testing::FakeDesk;
     use dardo_system::{Mapping, Point, Rect};
@@ -36,9 +36,13 @@ mod pictures {
     }
 
     fn control() -> Cap {
+        cap(Some('⌃'), "control")
+    }
+
+    fn cap(sign: Option<char>, name: &str) -> Cap {
         Cap {
-            sign: Some('⌃'),
-            name: "control".into(),
+            sign,
+            name: name.into(),
         }
     }
 
@@ -50,6 +54,7 @@ mod pictures {
         fn notice(&mut self, about: &str) {
             let stops = Stops {
                 how: ["Di", "«cancela»", "para cancelar"],
+                key: None,
                 done: "Cancelado",
             };
             self.stage.notice(about, stops, Duration::from_secs(3), self.start);
@@ -164,7 +169,7 @@ mod pictures {
     type Story<'a> = (&'a str, u64, Tell<'a>);
     type Tell<'a> = &'a dyn Fn(&mut World);
 
-    const COMPANION: [Story; 27] = [
+    const COMPANION: [Story; 28] = [
         ("idle", 0, &|_| {}),
         ("listening", 100, &|world| {
             world.stage.microphone(true, world.start);
@@ -224,6 +229,10 @@ mod pictures {
             let about = "Send \"I'll be late, the train stands still and nobody knows for how long\" to Ana";
             world.notice(about);
         }),
+        ("notice-unheard", 1000, &|world| {
+            let (about, lasts) = ("Send \"I'll be late\" to Ana", Duration::from_secs(3));
+            world.stage.notice(about, press_esc(), lasts, world.start);
+        }),
         ("paused", 1000, &|world| world.stage.label(Label::Paused, world.start)),
         ("error", 1000, &|world| {
             world.stage.error("No connection to the brain", world.start)
@@ -257,11 +266,9 @@ mod pictures {
             world.muted("Control twice", Keys::Twice(control()));
         }),
         ("muted-by-keys", 1000, &|world| {
-            let space = Cap {
-                sign: None,
-                name: "space".into(),
-            };
-            world.muted("⌃Space", Keys::Together(vec![control(), space]));
+            let [option, command] = [cap(Some('⌥'), "option"), cap(Some('⌘'), "command")];
+            let keys = vec![option, command, cap(None, "space")];
+            world.muted("⌥⌘Space", Keys::Together(keys));
         }),
         ("muted-still", 1000, &|world| {
             world.stage.mute(true);

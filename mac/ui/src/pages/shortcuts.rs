@@ -212,6 +212,17 @@ mod tests {
     }
 
     #[test]
+    fn who_does_not_say_so_keeps_both() {
+        let mut seen = Seen::with(&MINE);
+        let new = "Cuando diga agenda, abre Notas";
+        seen.enters(new);
+        assert!(seen.own.turn_away(), "it waited for them");
+        assert_eq!((&*seen.own.shortcut.text, seen.wrong()), (new, None));
+        assert_eq!(seen.rows()[1], "“Agenda” Abre Calendar");
+        assert!(!seen.own.turn_away(), "once");
+    }
+
+    #[test]
     fn it_says_what_is_wrong_until_they_go_on() {
         let mut seen = Seen::with(&[]);
         for (text, why) in [

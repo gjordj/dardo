@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use dardo_gate::{Question, Reply};
 use dardo_kernel::config::{SpokenShortcut, SpokenShortcuts, Words};
+use dardo_kernel::job::wait_until;
 use dardo_kernel::online::Online;
 use dardo_kernel::{Frame, FrameRing, SessionClock};
 use dardo_lines::{Area, Element};
@@ -194,6 +195,10 @@ pub struct FakeDesk {
     acting: Rc<Cell<bool>>,
     /// What was sent waits, for this reason.
     pub unread: Cell<Option<Unread>>,
+    /// What an app asks when the next lines have run.
+    pub bring_up: RefCell<VecDeque<Option<&'static str>>>,
+    app_asks: RefCell<Option<String>>,
+    came_up: Notify,
     pub tasks: RefCell<Vec<String>>,
     /// The user's own.
     pub words: Words,
@@ -217,6 +222,12 @@ impl FakeDesk {
                 sleep(Duration::from_millis(1)).await;
             }
         })
+    }
+
+    /// An app does.
+    pub fn app_asks(&self, question: &str) {
+        self.app_asks.replace(Some(question.into()));
+        self.came_up.notify_waiters();
     }
 
     pub fn ask(&self, question: &str) {
@@ -244,6 +255,9 @@ impl Desk for FakeDesk {
     }
 
     fn note(&self, note: Note<'_>) {
+        if let Note::Asks(Some(_)) = note {
+            self.app_asks.take();
+        }
         self.notes.borrow_mut().push(match note {
             Note::Silent(since) => format!("silent for {} ms", since.elapsed().as_millis()),
             Note::Asks(shown) => shown.map_or("asks without a picture", |_| "asks with a picture").into(),
@@ -360,6 +374,10 @@ impl Desk for FakeDesk {
         Box::pin(ready(self.unread.take()))
     }
 
+    fn app_asks(&self) -> LocalBoxFuture<'_, String> {
+        Box::pin(wait_until(&self.came_up, || self.app_asks.take()))
+    }
+
     fn question(&self) -> Option<Question> {
         self.asks.borrow().clone()
     }
@@ -403,6 +421,9 @@ impl ActingTurn for FakeTurn {
                 sleep(Duration::from_millis(1)).await;
             }
             drop(asks);
+            if let Some(question) = self.desk.bring_up.borrow_mut().pop_front().flatten() {
+                self.desk.app_asks(question);
+            }
             let how = self.desk.ends.borrow_mut().pop_front().unwrap_or(Ok(How::Ran));
             how.map(|how| Ended {
                 line: line.into(),

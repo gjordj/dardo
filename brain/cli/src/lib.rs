@@ -9,6 +9,7 @@ mod live;
 mod mcp;
 mod models;
 mod notes;
+mod outside;
 pub mod runtime;
 mod serve;
 mod speech_model;
@@ -23,6 +24,7 @@ use dardo_kernel::config::{ConfigError, Env};
 
 use crate::args::Command;
 pub use crate::given::{Given, Settings};
+pub use crate::outside::{Installed, Outside};
 pub use crate::start::start;
 
 /// Why a command did not do what it was asked: a sentence for the user.

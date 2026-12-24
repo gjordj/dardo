@@ -213,6 +213,21 @@ async fn done_is_not_believed_when_the_screen_does_not_show_it() {
     assert!(claim == "now it is" && why.ends_with("no turns left"), "{why}");
 }
 
+#[tokio::test(start_paused = true)]
+async fn what_an_app_asks_since_the_judge_looked_is_a_doubt() {
+    let world = World::new(settings());
+    world.decider.probability.set(0.6);
+    world.hands.app_asks.borrow_mut().push_back("Save the changes?");
+    let replies = [format!("{CLICK}{DONE}"), "press tab\ndone \"saved\"\n".into()];
+    let run = run(world, replies.each_ref().map(String::as_str)).await;
+    let told = run.prompt(2);
+    assert!(
+        told.contains("You wrote done, but an app asks this now: \"Save the changes?\"."),
+        "{told}"
+    );
+    assert_eq!(run.outcome, done("saved"), "it is on the picture by then");
+}
+
 /// Sending a message twice is worse than not being sure.
 #[tokio::test(start_paused = true)]
 async fn nobody_has_to_do_again_what_leaves_no_trace() {
@@ -306,6 +321,17 @@ async fn a_task_the_screen_shows_complete_ends_without_another_turn() {
     let run = run(world, [CLICK, "click 99 99\n"]).await;
     assert_eq!(run.outcome, Outcome::Done { summary: None });
     assert_eq!(run.ran(), ["click 10 10"]);
+}
+
+/// That came up while the judge looked, so the model sees it first.
+#[tokio::test(start_paused = true)]
+async fn a_task_the_screen_shows_complete_goes_on_when_an_app_asks_something() {
+    let world = World::new(settings());
+    world.decider.probability.set(0.9);
+    world.hands.app_asks.borrow_mut().push_back("Save the changes?");
+    let run = run(world, [CLICK, "press tab\n", "click 99 99\n"]).await;
+    assert_eq!(run.outcome, Outcome::Done { summary: None });
+    assert_eq!(run.ran(), ["click 10 10", "press tab"]);
 }
 
 #[tokio::test(start_paused = true)]

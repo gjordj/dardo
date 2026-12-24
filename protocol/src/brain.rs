@@ -190,6 +190,10 @@ pub struct ClientState {
     /// Accessibility access.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub frames_held: Option<String>,
+    /// What an app asks the user now and did not ask before the agent began, in
+    /// its first words. `None`: nothing, or the client cannot tell.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app_asks: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq)]

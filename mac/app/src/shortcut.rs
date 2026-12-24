@@ -174,6 +174,14 @@ impl Shortcut {
     }
 }
 
+/// The key that stops things, as it is on the keyboard.
+pub(crate) fn esc() -> Cap {
+    Cap {
+        sign: None,
+        name: "esc".into(),
+    }
+}
+
 impl TalkKey {
     /// Without signs, as in [`Shortcut::words`].
     pub fn words(&self) -> String {

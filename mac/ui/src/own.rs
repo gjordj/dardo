@@ -172,12 +172,13 @@ impl Own {
         self.refusal = None;
     }
 
-    /// They see something else now, or say "cancel": what a page waited for does not
-    /// come. Whether one waited.
+    /// They see something else now, press Esc or say "cancel": what a page waited
+    /// for does not come. Whether one waited.
     pub fn turn_away(&mut self) -> bool {
-        let waited = self.is_recording || self.forgets;
+        let waited = self.is_recording || self.forgets || self.shortcut.is_entered;
         self.record(false);
         self.forgets = false;
+        self.shortcut.is_entered = false;
         waited
     }
 

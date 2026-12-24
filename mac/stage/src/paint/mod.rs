@@ -71,7 +71,7 @@ pub(crate) use parts::sign;
 #[cfg(any(test, feature = "testing"))]
 pub(crate) use picture::picture;
 #[cfg(test)]
-pub(crate) use picture::{coloured, covered};
+pub(crate) use picture::{coloured, covered, painted};
 #[cfg(any(test, feature = "testing"))]
 pub(crate) use place::grown;
 pub(crate) use place::{laid, point, rect};

@@ -634,6 +634,53 @@ async fn words_on_a_card_need_no_picture() {
     assert!(world.result().await.ok);
 }
 
+/// The keys bring it up, and by then their line is done.
+#[tokio::test(flavor = "local")]
+async fn what_an_app_asks_after_the_last_line_is_told_at_once() {
+    let question = || {
+        let text = FakeElement::new("AXStaticText").holding("Save the changes?");
+        FakeElement::new("AXSheet").around(&[text])
+    };
+    let editor = |on_it: &[Arc<FakeElement>]| {
+        let window = FakeElement::new("AXWindow").around(on_it);
+        FakeElement::new("AXApplication").with("AXFocusedWindow", Attribute::Element(window))
+    };
+    let mut world = World::new(|_| {});
+    world.desk.describe(EDITOR, editor(&[]));
+    world.seen().await;
+    world.task(1, "active");
+    world.state(|state| state.app_asks.is_none()).await;
+    let desk = world.desk.clone();
+    world
+        .sent
+        .after(4, move || desk.describe(EDITOR, editor(&[question()])));
+    world.line("c_1", "press cmd+s");
+    assert!(world.result().await.ok);
+    world.shows(b"with the question");
+    let state = world.state(|state| state.app_asks.is_some()).await;
+    assert_eq!(state.app_asks.unwrap(), "Save the changes?");
+    // Nobody may see what is on the screen.
+    assert!(world.eyes.send(Seen::Held(Hold::FocusUnknown)).is_ok());
+    let hidden = world.state(|state| state.frames_held.is_some()).await;
+    assert_eq!(hidden.app_asks, None);
+    world.shows(b"once more");
+    world.state(|state| state.app_asks.is_some()).await;
+    // It may be the answer.
+    world.line("c_2", "press return");
+    world.state(|state| state.app_asks.is_none()).await;
+    world.state(|state| state.app_asks.is_some()).await;
+    world.task(1, "done");
+    world.task(2, "active");
+    world.state(|state| state.app_asks.is_none()).await;
+    world.line("c_3", "press tab");
+    assert!(world.result().await.ok);
+    world.shows(b"it stands there still");
+    sleep(Duration::from_millis(200)).await;
+    let states = world.so_far().await.into_iter().filter_map(event);
+    let asks = |event| matches!(event, ClientEvent::ClientState(state) if state.app_asks.is_some());
+    assert!(!states.into_iter().any(asks), "it was there before");
+}
+
 #[tokio::test(flavor = "local")]
 async fn while_something_is_hidden_the_brain_knows_why() {
     let mut world = World::new(|_| {});

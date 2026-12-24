@@ -22,6 +22,7 @@ use tokio::sync::SetOnce;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 use tokio::time::sleep;
 
+use crate::app_asks::{before_the_end, is_meant};
 use crate::command::{Command, Doer, Outcome};
 use crate::desk::{News, Note, Order, Ordered};
 use crate::eyes::{Act, DID_NOTHING, Eyes};
@@ -76,6 +77,9 @@ pub struct Mind {
     pub history: History,
     /// Its last words were a question, so what the user says next is for it.
     pub asks: bool,
+    /// What they asked for and its last words, when it is done with that. An app
+    /// may still ask something because of it.
+    pub done: Option<String>,
     /// It does nothing now, for the user to look.
     pub gives_time: Rc<Cell<bool>>,
     pub tools: Tools,
@@ -177,6 +181,7 @@ impl Mind {
             model,
             history: History::default(),
             asks: false,
+            done: None,
             gives_time: Rc::default(),
             tools,
             eyes,
@@ -238,6 +243,7 @@ impl Mind {
     ) -> Option<News> {
         self.sight.hears(&self.eyes, look && order.is_none());
         self.has_begun = self.history.waits;
+        self.done = None;
         if let Some(order) = order {
             sure.wait().await;
             if order.acts {
@@ -286,7 +292,8 @@ impl Mind {
         };
         // The model does the rest on what that opens.
         let look = look || first.is_some();
-        let answer = match self.steps(first, look, sure).await {
+        let request = request.unwrap_or_default();
+        let answer = match self.steps(first, request, look, sure).await {
             Ok(answer) => answer,
             Err(problem) => {
                 sure.wait().await;
@@ -294,6 +301,9 @@ impl Mind {
             }
         };
         self.asks = matches!(answer, Answer::Asked(_));
+        if let Answer::Given(words) = &answer {
+            self.done = Some(format!("{request} {words}"));
+        }
         self.tools.note(Note::Answered(&answer));
         answer
     }
@@ -301,6 +311,7 @@ impl Mind {
     async fn steps(
         &mut self,
         mut first: Option<String>,
+        request: &str,
         mut look: bool,
         sure: &SetOnce<()>,
     ) -> Result<Answer, ModelError> {
@@ -352,7 +363,10 @@ impl Mind {
                     owed = left.len();
                     Some(format!("{} {UNDONE}", still_on_it(&left)))
                 }
-                None => None,
+                None => self.app_asks(request).map(|asks| {
+                    look = true;
+                    before_the_end(&asks)
+                }),
             };
             let mut reply = self.close("");
             if let Some(why) = not_yet {
@@ -430,6 +444,16 @@ impl Mind {
             Some(act) if is_done && self.eyes.did_nothing(act).await => Some(DID_NOTHING),
             _ => None,
         }
+    }
+
+    /// What an app asks that the model knows nothing of, when the reply ends the
+    /// work for them. When it asks them something itself, it looks again anyway.
+    fn app_asks(&self, request: &str) -> Option<String> {
+        let reply = self.reply.borrow();
+        let words = reply.says();
+        let ends = reply.finishes() && !reply.silent && !asks(&words);
+        let about = format!("{request} {words}");
+        self.tools.app_asks().filter(|_| ends && !is_meant(&about))
     }
 
     /// The parts of its list that nobody has done, when the reply ends the work
@@ -534,7 +558,7 @@ impl Mind {
     pub fn let_go(&mut self) {
         self.tools.let_go();
         self.tools.end_plan();
-        self.asks = false;
+        (self.asks, self.done) = (false, None);
         self.history.waits = false;
     }
 
@@ -1006,6 +1030,54 @@ mod tests {
         let model = ScriptedModel::new(["press enter", "SILENT"]);
         answer(&world, &model, "tell it to stop", true).await;
         assert!(world.desk.unread.get().is_some());
+    }
+
+    const SAVE: &str = "Do you want to save the changes?";
+
+    /// The model gets this reply, and one more. Its second prompt, or none when it
+    /// had ended with the first.
+    async fn while_an_app_asks(words: &str, reply: &str) -> Option<String> {
+        let world = World::new();
+        world.desk.bring_up.borrow_mut().push_back(Some(SAVE));
+        let model = ScriptedModel::new([reply, "DONE It wants to know something."]);
+        answer(&world, &model, words, false).await;
+        let went_on = model.turns() > 1;
+        assert_eq!(world.desk.news.take().len(), 1, "{reply}");
+        went_on.then(|| {
+            assert_eq!(model.sent.borrow()[1].images, 1, "{reply}");
+            model.prompt(1)
+        })
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn does_not_say_that_it_is_done_while_an_app_asks_something() {
+        for reply in [
+            "press cmd+w\nDONE It is closed.",
+            "press cmd+w\nDONE",
+            "press cmd+w\nfailed \"It does not close.\" \"Cmd W\"",
+        ] {
+            let told = while_an_app_asks("close the window", reply).await.expect(reply);
+            let note = "[Dardo note] Since your last command an app asks this: \"Do you want to save the changes?\".";
+            assert!(told.contains(note) && told.contains(NOT_TOLD), "{told}");
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn what_an_app_asks_is_no_news_when_it_was_meant_or_seen() {
+        for (words, reply) in [
+            ("open the print dialog", "press cmd+p\nDONE There it is."),
+            ("press cmd p", "press cmd+p\nDONE The options are open."),
+            // The model has seen it.
+            ("close the window", "press cmd+w\nDONE Do you want to save it?"),
+        ] {
+            assert_eq!(while_an_app_asks(words, reply).await, None, "{reply}");
+        }
+        let world = World::new();
+        world.desk.bring_up.borrow_mut().push_back(Some(SAVE));
+        let model = ScriptedModel::new(["press cmd+w", "DONE It asks whether to save it."]);
+        answer(&world, &model, "close the window", false).await;
+        assert_eq!(model.turns(), 2, "it was on the picture");
+        assert!(!model.prompt(1).contains("an app asks"));
     }
 
     #[tokio::test(start_paused = true)]

@@ -19,6 +19,8 @@ pub struct Known {
     /// Why no picture leaves, and since when.
     pub hides: Option<String>,
     pub drive: bool,
+    /// What an app asks since the last lines.
+    pub asks: Option<String>,
 }
 
 /// What gets the keys.
@@ -142,6 +144,7 @@ impl Work<'_> {
             drive_consent: Some(known.drive),
             ax_focus: focus,
             frames_held: known.hides,
+            app_asks: known.asks,
         }
     }
 }
@@ -214,6 +217,7 @@ mod tests {
             down: vec!["shift".into()],
             hides: Some("a password field".into()),
             drive: true,
+            asks: Some("Save it?".into()),
         };
         let typing = Typing {
             bundle: Some("org.example.search".into()),
@@ -226,6 +230,7 @@ mod tests {
         assert_eq!((report.held, report.ax_focus), (vec!["shift".to_string()], Some(focus)));
         assert_eq!(report.frames_held.as_deref(), Some("a password field"));
         assert_eq!(report.drive_consent, Some(true));
+        assert_eq!(report.app_asks.as_deref(), Some("Save it?"));
     }
 
     #[test]

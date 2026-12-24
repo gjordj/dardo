@@ -115,7 +115,7 @@ impl Apps {
         let opened = Session::open(asked, ours, &self.shared, out);
         let (session, wishes) = opened.map_err(|_| INVALID)?;
         let session = Rc::new(session);
-        self.sessions.borrow_mut().push(session.clone());
+        let attended = self.attended(session.clone());
         let listen = async {
             while let Some(message) = hear().await {
                 match message {
@@ -130,9 +130,31 @@ impl Apps {
             }
         };
         let _ = unless(listen, join(speak, session.work(wishes))).await;
-        self.sessions.borrow_mut().retain(|other| !Rc::ptr_eq(other, &session));
+        drop(attended);
         session.close().await;
         Ok(())
+    }
+
+    fn attended(&self, session: Rc<Session>) -> Attended<'_> {
+        self.sessions.borrow_mut().push(session.clone());
+        Attended { apps: self, session }
+    }
+}
+
+/// Somebody attends to this session until it is dropped. The app of this program
+/// does that in the middle: it opens the next session as soon as a setting
+/// changes. A conversation that went on would keep its model, and the right to
+/// act.
+struct Attended<'a> {
+    apps: &'a Apps,
+    session: Rc<Session>,
+}
+
+impl Drop for Attended<'_> {
+    fn drop(&mut self) {
+        let is_other = |other: &Rc<Session>| !Rc::ptr_eq(other, &self.session);
+        self.apps.sessions.borrow_mut().retain(is_other);
+        self.session.hang_up();
     }
 }
 

@@ -59,6 +59,8 @@ pub struct Workplace {
     pub journal: Rc<dyn Journal>,
     /// What the user orders here, for the record and for an app that shows it.
     pub traces: Rc<Traces>,
+    /// The user was told why nothing comes to the front in Background.
+    pub knows_behind: Cell<bool>,
     forecast: Rc<RefCell<Forecast>>,
     /// Whose line needed an app last. `None`: the app forgot where it worked.
     last_by: Cell<Option<By>>,
@@ -96,6 +98,7 @@ impl Workplace {
             screen,
             board: Board::new(ids, wire),
             floor: Rc::new(Floor::new(move || resting.rest(Label::Listening))),
+            knows_behind: Cell::default(),
             forecast: Rc::new(RefCell::new(Forecast::new(terms.platform))),
             last_by: Cell::default(),
             tongue: Cell::default(),
@@ -174,6 +177,15 @@ impl Workplace {
     /// nobody cut off and that has nothing left to do.
     fn start_afresh(&self) {
         self.client.wire.talks(Speaker::Agent, false);
+        self.client.app_questions.begin();
+    }
+
+    /// What an app asks because of the last line of Live or of a task, once there is
+    /// something that the model does not know. `is_task`: who wants to know it. As
+    /// long as a task is at work, it is for that, and a program sees to its own.
+    pub async fn app_asks(&self, is_task: bool) -> String {
+        let is_ours = || self.last_by.get() == Some(By::Live) && self.board.current().is_some() == is_task;
+        self.client.app_questions.next(is_ours).await
     }
 
     /// The app forgot it, so the next keys go elsewhere: what is known to have
@@ -302,6 +314,7 @@ impl Workplace {
     /// Stop whatever acts, and wait until it has let go of everything.
     pub async fn halt(&self, why: &'static str) {
         self.screen.hold.stopped(self.clock.now());
+        self.client.app_questions.end();
         let stops = self.floor.is_busy();
         self.floor.clear(why).await;
         self.client.rest(if stops { Label::Paused } else { Label::Listening });

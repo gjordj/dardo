@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use dardo_kernel::{Frame, Job};
 use dardo_planner::{Ended, why_unread};
+use futures_util::FutureExt;
 use serde_json::Value;
 use tokio::sync::mpsc::UnboundedSender;
 use tokio::time::Instant;
@@ -118,6 +119,11 @@ impl Tools {
     /// What the model has to know before it says that something was sent.
     pub async fn unread(&self) -> Option<&'static str> {
         self.desk.unread().await.map(why_unread)
+    }
+
+    /// What an app asks by now that the model has not seen. Nobody waits for it.
+    pub fn app_asks(&self) -> Option<String> {
+        self.desk.app_asks().now_or_never()
     }
 
     /// The user said something. That may go on with what they asked for before.

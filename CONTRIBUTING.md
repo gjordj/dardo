@@ -51,6 +51,13 @@ things are and which rules the code keeps.
   DARDO_MAC=1 cargo test -p dardo-hands --test cancels
   ```
 
+  One shows a dialog for some seconds, and measures how soon the app knows of it.
+  Nobody may touch the Mac meanwhile:
+
+  ```sh
+  cargo test -p dardo-app --lib -- --ignored --nocapture a_real_dialog
+  ```
+
   One opens a tiny app without a window, which brings itself up to date.
 
   ```sh

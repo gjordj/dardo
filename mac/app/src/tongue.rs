@@ -4,6 +4,8 @@
 use dardo_stage::Stops;
 use dardo_text::tongue::Tongue;
 
+use crate::shortcut::esc;
+
 /// How to stop what is about to happen. `is_heard`: they can say it.
 pub fn stops(tongue: Tongue, is_heard: bool) -> Stops {
     Stops {
@@ -11,6 +13,7 @@ pub fn stops(tongue: Tongue, is_heard: bool) -> Stops {
             true => [["Say", "“cancel”", "to cancel"], ["Di", "«cancela»", "para cancelar"]],
             false => [["Press", "Esc", "to cancel"], ["Pulsa", "Esc", "para cancelar"]],
         }),
+        key: (!is_heard).then(esc),
         done: tongue.pick(["Canceled", "Cancelado"]),
     }
 }
@@ -26,6 +29,10 @@ mod tests {
         assert_eq!(how(Tongue::Spanish, false), "Pulsa Esc para cancelar");
         assert_eq!(how(Tongue::English, true), "Say “cancel” to cancel");
         assert_eq!(how(Tongue::English, false), "Press Esc to cancel");
+        for tongue in [Tongue::English, Tongue::Spanish] {
+            assert_eq!(stops(tongue, true).key, None);
+            assert_eq!(stops(tongue, false).key, Some(esc()), "one sees it");
+        }
         assert_eq!(stops(Tongue::Spanish, true).done, "Cancelado");
     }
 }

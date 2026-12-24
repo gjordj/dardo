@@ -25,7 +25,7 @@ mod ours {
     use std::time::Instant;
 
     use dardo_hands::testing::NoWindows;
-    use dardo_hands::{Action, Brake, Layout, MacWorkspace, Order, Quartz, Runner, Scope, Target};
+    use dardo_hands::{Action, Brake, Layout, MacWorkspace, Order, Quartz, Runner, Scope, Target, asked_by};
     use dardo_protocol::Mode;
     use dardo_system::{Answer, App, Desk, Display, Handle, Mac, OwnWindows, Point, Process, Window};
     use objc2::MainThreadMarker;
@@ -162,6 +162,11 @@ mod ours {
             let window = window.expect(scene);
             let kind = window.text("AXSubrole").or_else(|| window.text("AXRole"));
             assert_eq!(kind.as_deref(), Some(front), "{scene}");
+            // So the app looks for one after its last line.
+            let start = Instant::now();
+            let asks = asked_by(&Mac.glance(pid)).is_ok_and(|question| question.is_some());
+            println!("{:>8.2?} {scene} is looked at", start.elapsed());
+            assert_eq!(asks, came[0] != NO, "{scene}");
             for (any, came) in [false, true].into_iter().zip(came) {
                 assert_eq!(run(Order::Cancel { any }), *came, "{scene}");
             }

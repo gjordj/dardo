@@ -144,7 +144,7 @@ impl AskedFor {
             wants.follow(line);
         }
         // "Yes" says it all, and what it is about is on the screen.
-        if said.lines().last().is_some_and(|line| APPROVES.is(line)) {
+        if said.lines().last().is_some_and(approves) {
             wants.extend(Wants::all());
             wants.lifted = take(&mut wants.refused);
             wants.stopped.clear();
@@ -646,8 +646,12 @@ pub fn refers_back(words: &str) -> bool {
     BACK.is_match(&plain(words))
 }
 
-/// "Yes", whatever it is about.
-static APPROVES: LazyLock<Answer> = LazyLock::new(|| Answer::of(tables::YES, []));
+/// All that they said is "yes", whatever it is about.
+pub fn approves(words: &str) -> bool {
+    static APPROVES: LazyLock<Answer> = LazyLock::new(|| Answer::of(tables::YES, []));
+    APPROVES.is(&plain(words))
+}
+
 /// "No", "not yet", and to what it is said.
 static NO: LazyLock<Answer> = LazyLock::new(|| {
     let also = tables::YES.iter().chain(requests()).chain([&tables::WITH_A_NO]);

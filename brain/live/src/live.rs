@@ -19,6 +19,7 @@ use tokio::sync::SetOnce;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 use tokio::time::sleep;
 
+use crate::app_asks::{after_the_end, is_meant};
 use crate::desk::{Desk, NOT_UNDERSTOOD, News, Note, Order};
 use crate::ears::{Ears, Heard};
 use crate::finder::Finder;
@@ -126,6 +127,8 @@ enum Event {
     Heard(Heard),
     Stop,
     Note(String),
+    /// An app, because of what was done last.
+    AppAsks(String),
 }
 
 struct Sounds {
@@ -325,7 +328,8 @@ fn yes_or_no(words: &str, tongue: Tongue) -> String {
 /// Something for the model to answer, unless it is an `order` that needs none.
 struct Task {
     order: Option<Order>,
-    /// Nobody asked for it when it is about a job that ended.
+    /// Nobody asked for it when it is about a job that ended, or about what an app
+    /// asks.
     request: Option<Request>,
     /// With the screen from the start.
     look: bool,
@@ -378,13 +382,21 @@ impl Talk {
 
     async fn rest(&mut self) -> Event {
         self.user.rests();
+        let is_done = self.mind.done.is_some();
         let note = async {
             if self.user.talking {
                 pending::<()>().await;
             }
-            match self.notes.recv().await {
-                Some(note) => Event::Note(note),
-                None => pending().await,
+            let app_asks = async {
+                match is_done {
+                    true => self.desk.app_asks().await,
+                    false => pending().await,
+                }
+            };
+            match unless(app_asks, self.notes.recv()).await {
+                Err(asks) => Event::AppAsks(asks),
+                Ok(Some(note)) => Event::Note(note),
+                Ok(None) => pending().await,
             }
         };
         match unless(self.sounds.next(), unless(note, self.mind.rest(self.user.talking))).await {
@@ -444,6 +456,19 @@ impl Talk {
                 self.mind.tools.serves_the_user(false);
                 self.mind.history.tell(format!("[Dardo note] {note}"));
                 return Some(Task::at_once(None));
+            }
+            Event::AppAsks(asks) => {
+                // Once is enough.
+                let about = self.mind.done.take()?;
+                if !is_meant(&about) {
+                    self.mind.tools.serves_the_user(false);
+                    let note = after_the_end(&asks);
+                    self.mind.history.tell(format!("[Dardo note] {note}"));
+                    return Some(Task {
+                        look: true,
+                        ..Task::at_once(None)
+                    });
+                }
             }
         }
         None
@@ -588,7 +613,7 @@ impl Talk {
                         // A no is for the model, too: it may be about the rest of it.
                         self.user.answers(said, stops_nothing) || was_noise
                     }
-                    Event::Stop | Event::Note(_) => false,
+                    Event::Stop | Event::Note(_) | Event::AppAsks(_) => false,
                 };
                 if !goes_on {
                     asks = self.desk.question().is_some();
@@ -610,6 +635,8 @@ impl Talk {
         // It can be a job that asks.
         let was_waiting = asks && self.mind.was_acting();
         match event {
+            // What an app asks now does not come from anything they said.
+            None if task.request.is_none() => self.mind.done = None,
             None => {}
             Some(Event::Stop) => self.mind.break_off("not run: the user stopped it", was_waiting),
             Some(_) => {
@@ -2713,6 +2740,59 @@ mod tests {
                         .contains("[Dardo note] Delegated task #1 ended: done: tidy up")
                 );
                 assert_eq!(call.news()[4..], [says("On it."), says("It is tidy now.")]);
+            })
+            .await;
+    }
+
+    /// The model's last words are out when an app asks something. `then`: what
+    /// happens before that. `next`: what they may say there.
+    async fn asked_after(words: &str, next: &str, then: impl AsyncFn(&Call)) -> Call {
+        let replies = ["press cmd+w\nDONE Closed.", "It asks whether to save it.", "DONE"];
+        let call = Call::start(ok(&[words, next]), replies).await;
+        call.say().await;
+        assert_eq!(call.news().last(), Some(&says("Closed.")));
+        then(&call).await;
+        call.hear(quiet(300)).await;
+        call.world.show_another();
+        call.world.desk.app_asks("Save the changes?");
+        call.hear(quiet(200)).await;
+        call
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn goes_on_when_an_app_asks_something_after_the_last_words() {
+        LocalSet::new()
+            .run_until(async {
+                let call = asked_after("close the window", "", async |_| {}).await;
+                let told = call.model.prompt(1);
+                assert!(told.contains("[Dardo note] What they asked for is done, and they were told so"));
+                assert!(told.contains("an app asks this: \"Save the changes?\"."), "{told}");
+                assert_eq!(call.model.sent.borrow()[1].images, 1);
+                assert_eq!(call.news(), [says("It asks whether to save it.")]);
+                call.world.desk.app_asks("Are you sure?");
+                call.hear(quiet(200)).await;
+                assert_eq!(call.model.turns(), 2, "once is enough");
+            })
+            .await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn nobody_goes_on_when_that_was_meant_or_something_else_came_since() {
+        LocalSet::new()
+            .run_until(async {
+                let meant = asked_after("open the print dialog", "", async |_| {}).await;
+                let stopped = asked_after("close the window", "", async |call| call.live.stop()).await;
+                let says_stop = asked_after("close the window", "stop", async |call| call.say().await).await;
+                // That needs no model, and has no last words.
+                let orders = asked_after("close the window", "next tab", async |call| {
+                    let done = Ordered::Done("press control+tab (ok)".into());
+                    call.world.desk.orders.borrow_mut().push_back(done);
+                    call.say().await;
+                })
+                .await;
+                for call in [meant, stopped, says_stop, orders] {
+                    assert_eq!(call.model.turns(), 1, "{}", call.model.prompt(call.model.turns() - 1));
+                }
             })
             .await;
     }

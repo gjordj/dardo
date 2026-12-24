@@ -15,7 +15,7 @@ use crate::board::Mark;
 use crate::choices::TextSize;
 use crate::colour::{self, Colour};
 use crate::geometry::Size;
-use crate::keys::Keys;
+use crate::keys::{Cap, Keys};
 use crate::layout::{middle, places};
 use crate::list::{Kind, List, Part, Step};
 use crate::motion::Motion;
@@ -42,8 +42,21 @@ pub fn to_do(steps: &[&str], done: usize) -> PlanUpdated {
 /// How one stops what goes by itself.
 pub const SAY_CANCEL: Stops = Stops {
     how: ["Say", "“cancel”", "to cancel"],
+    key: None,
     done: "Canceled",
 };
+
+/// The same while nobody hears them.
+pub fn press_esc() -> Stops {
+    Stops {
+        how: ["Press", "Esc", "to cancel"],
+        key: Some(Cap {
+            sign: None,
+            name: "esc".into(),
+        }),
+        ..SAY_CANCEL
+    }
+}
 
 /// How well two colours can be told apart, from 1 to 21, as WCAG counts it.
 pub fn contrast(this: u32, that: u32) -> f64 {

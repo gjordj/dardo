@@ -93,6 +93,9 @@ pub struct FakeHands {
     /// What has the keys, and how often it was asked.
     pub keys: RefCell<Option<Arc<Element>>>,
     pub asked_keys: Cell<usize>,
+    /// What an app asks by the time that the judge has looked, one time after the
+    /// other.
+    pub app_asks: RefCell<VecDeque<&'static str>>,
     /// Whom the model has not seen, and nobody named.
     pub stranger: Cell<Option<&'static str>>,
     /// What it was asked, in order: `run click 1 1`, `withdraw click 1 1`.
@@ -139,6 +142,10 @@ impl Hands for FakeHands {
     fn keys(&self) -> LocalBoxFuture<'static, Option<Arc<Element>>> {
         self.asked_keys.update(|asked| asked + 1);
         Box::pin(ready(self.keys.borrow().clone()))
+    }
+
+    fn app_asks(&self, _: &Frame) -> Option<String> {
+        self.app_asks.borrow_mut().pop_front().map(str::to_owned)
     }
 
     fn knows(&self, reader: &str) -> bool {
@@ -243,6 +250,7 @@ impl World {
                 there: RefCell::default(),
                 keys: RefCell::default(),
                 asked_keys: Cell::default(),
+                app_asks: RefCell::default(),
                 stranger: Cell::default(),
                 calls: RefCell::default(),
                 sent: RefCell::default(),

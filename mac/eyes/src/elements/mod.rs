@@ -145,6 +145,13 @@ pub fn focus(app: &Handle) -> Option<AxFocus> {
     })
 }
 
+/// The title of a dialog and the first words in it, and never what somebody wrote
+/// there. `None`: it has no words, or not yet, or it is gone.
+pub fn words_of(dialog: &Handle) -> Option<String> {
+    let words = dialog_text(dialog, &dialog.facts()?);
+    (!words.is_empty()).then_some(words)
+}
+
 /// Where the password fields of an app are: nothing is drawn over them.
 pub fn secure_fields(app: &Handle) -> Vec<Rect> {
     fields_of(app, &after(TIME))
@@ -175,7 +182,7 @@ mod tests {
     use std::sync::Arc;
 
     use dardo_system::testing::{FakeDesk, FakeElement};
-    use dardo_system::{Attribute, Display, OVERLAY, Window};
+    use dardo_system::{Attribute, Display, OVERLAY, Unanswered, Window};
 
     use super::*;
 
@@ -795,6 +802,23 @@ mod tests {
         let ad = page();
         let _around = page().around(&[FakeElement::new("AXGroup").around(slice::from_ref(&ad))]);
         assert_eq!(told(&ad), None, "it lies in another page");
+    }
+
+    #[test]
+    fn a_dialog_says_its_title_and_its_first_words() {
+        let says = |sheet: Arc<FakeElement>| words_of(&(sheet as Handle));
+        let sheet = |title: &str, inside: &[Arc<FakeElement>]| FakeElement::new("AXSheet").titled(title).around(inside);
+        let question = || text("Save the changes?", 0.0);
+        assert_eq!(says(sheet("", &[question()])).unwrap(), "Save the changes?");
+        assert_eq!(says(sheet("Pages", &[question()])).unwrap(), "Pages Save the changes?");
+        let password = FakeElement::new("AXSecureTextField").holding("hunter2");
+        assert_eq!(
+            says(sheet(" ", &[password, button("OK", 0.0, 0.0)])),
+            None,
+            "it has no words"
+        );
+        let gone = sheet("Pages", &[]).silent_on("AXRole", Unanswered::Failed);
+        assert_eq!(says(gone), None);
     }
 
     #[test]

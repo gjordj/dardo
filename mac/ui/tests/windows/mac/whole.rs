@@ -1,5 +1,6 @@
 //! Each window with all that can be in it.
 
+use std::collections::BTreeSet;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -7,11 +8,12 @@ use dardo_app::{Missing, View};
 use dardo_protocol::Label;
 use dardo_protocol::brain::Tokens;
 use dardo_ui::testing::{Own, Shown, Window, Windows, samples};
-use objc2::{ClassType, MainThreadMarker};
+use objc2::MainThreadMarker;
+use objc2::runtime::ProtocolObject;
 use objc2_app_kit::{
-    NSAccessibility, NSButton, NSControl, NSPopUpButton, NSScreen, NSScroller, NSStackView, NSView, NSWindow,
+    NSAccessibility, NSButton, NSControl, NSPopUpButton, NSScreen, NSStackView, NSTextView, NSView, NSWindow,
 };
-use objc2_foundation::{NSObjectProtocol, NSPoint};
+use objc2_foundation::{NSPoint, NSString};
 
 use super::look;
 use super::stage::Mac;
@@ -38,6 +40,17 @@ fn ours() -> Vec<Case> {
     settings.into_iter().chain(lists).chain(steps).collect()
 }
 
+/// Lays it out, and tells of all that one can see in it.
+fn each_seen(window: &NSWindow, tell: &mut dyn FnMut(&NSView)) {
+    let page = window.contentView().expect("a window has one");
+    page.layoutSubtreeIfNeeded();
+    look::each(&page, &mut |view| {
+        if !view.isHiddenOrHasHiddenAncestor() {
+            tell(view);
+        }
+    });
+}
+
 /// Lays out one after the other, and collects what is wrong with each.
 fn wrong(cases: Vec<Case>, is_wrong: fn(&NSWindow, &NSView) -> bool, mtm: MainThreadMarker) -> Vec<String> {
     let windows = Windows::new(Rc::new(|_| {}), Rc::new(|| {}), mtm);
@@ -46,10 +59,8 @@ fn wrong(cases: Vec<Case>, is_wrong: fn(&NSWindow, &NSView) -> bool, mtm: MainTh
     for (window, shown, view) in cases {
         let window = &windows.frame(window).window;
         windows.show(shown.content(&view, &own), true);
-        let page = window.contentView().expect("a window has one");
-        page.layoutSubtreeIfNeeded();
-        look::each(&page, &mut |view| {
-            if !view.isHiddenOrHasHiddenAncestor() && is_wrong(window, view) {
+        each_seen(window, &mut |view| {
+            if is_wrong(window, view) {
                 all.push(format!("{shown:?}: {view:?} {:?}", view.accessibilityLabel()));
             }
         });
@@ -124,33 +135,88 @@ pub fn nothing_of_ours_is_cut_off_in_the_box(mtm: MainThreadMarker) {
             ..view
         };
         windows.show(Shown::Box.content(&view, own), true);
-        let page = window.contentView().expect("a window has one");
-        page.layoutSubtreeIfNeeded();
-        look::each(&page, &mut |part| {
-            let is_seen = !part.isHiddenOrHasHiddenAncestor();
+        each_seen(window, &mut |part| {
             let why = || (view.status(), &view.settings.talk, part.accessibilityLabel());
-            assert!(!is_seen || !is_cut(window, part), "{part:?} {:?}", why());
+            assert!(!is_cut(window, part), "{part:?} {:?}", why());
         });
     }
 }
 
-pub fn everything_one_can_use_has_a_name_to_be_spoken(mtm: MainThreadMarker) {
-    let is_nameless = |_: &NSWindow, view: &NSView| {
-        let is_control = view.downcast_ref::<NSControl>().is_some() && !view.isKindOfClass(NSScroller::class());
-        is_control && view.accessibilityLabel().is_none_or(|name| name.is_empty())
-    };
-    let mut cases = ours();
-    cases.push((Window::History, Shown::History, samples::used()));
-    let nameless = wrong(cases, is_nameless, mtm);
-    assert!(nameless.is_empty(), "{nameless:#?}");
-    let windows = Windows::new(Rc::new(|_| {}), Rc::new(|| {}), mtm);
-    let window = windows.menu_box.open(None, Mac::default().display);
-    for view in [samples::recorded(), samples::broken(), samples::new()] {
-        windows.show(Shown::Box.content(&view, &samples::own()), true);
-        look::each(&window.contentView().expect("a window has one"), &mut |part| {
-            assert!(!is_nameless(window, part), "{part:?}");
-        });
+/// What VoiceOver does not say of it, if it stops there.
+fn unsaid(view: &NSView) -> Option<&'static str> {
+    // What one writes in lies over the field, and only the field is found.
+    if view.downcast_ref::<NSTextView>().is_some() {
+        return None;
     }
+    // Of AppKit's own controls it finds the cell, and macOS says that it has the
+    // name of the view.
+    let cell = view.downcast_ref::<NSControl>().and_then(|control| control.cell());
+    let cell = cell.as_deref().map(ProtocolObject::<dyn NSAccessibility>::from_ref);
+    let parts = [Some(ProtocolObject::from_ref(view)), cell];
+    let part = parts.into_iter().flatten().find(|part| part.isAccessibilityElement())?;
+    let role = part.accessibilityRole().map(|role| role.to_string());
+    let has_name = view.accessibilityLabel().is_some_and(|name| !name.is_empty());
+    let value = part.accessibilityValue();
+    let words = value.as_ref().and_then(|value| value.downcast_ref::<NSString>());
+    match role.as_deref() {
+        None | Some("" | "AXUnknown") => Some("what it is"),
+        Some("AXStaticText") => words.is_none_or(|words| words.is_empty()).then_some("any words"),
+        // It only holds the others.
+        Some("AXScrollArea") => None,
+        _ if !has_name => Some("its name"),
+        Some("AXCheckBox" | "AXPopUpButton" | "AXTextField" | "AXIncrementor") if value.is_none() => Some("its value"),
+        _ => None,
+    }
+}
+
+/// On every page, however things are and whatever it asks.
+pub fn voice_over_has_something_to_say_wherever_it_stops(mtm: MainThreadMarker) {
+    let mut asks = samples::own();
+    asks.forgets = true;
+    asks.is_recording = true;
+    asks.shortcut.text = "When I say “mail”, open Safari".into();
+    asks.shortcut.is_entered = true;
+    let views = [
+        samples::used(),
+        samples::recorded(),
+        samples::with_words(&["STAGE"]),
+        samples::with_shortcuts(&[("mail", "open Gmail")]),
+        samples::muted(),
+        samples::on_a_call(),
+        samples::loading(),
+        samples::working(),
+        samples::broken(),
+        samples::blind(),
+        samples::without_internet(),
+        samples::new(),
+        samples::without_claude(Some(Missing::Program), true),
+        samples::without_claude(Some(Missing::SignIn), false),
+        samples::installed(),
+        samples::allowing(),
+        samples::refused(),
+        samples::stale(),
+    ];
+    let windows = Windows::new(Rc::new(|_| {}), Rc::new(|| {}), mtm);
+    let frame = |window| &*windows.frame(window).window;
+    let pages = [
+        (Shown::Box, windows.menu_box.open(None, Mac::default().display)),
+        (Shown::Settings, frame(Window::Settings)),
+        (Shown::MyWords, frame(Window::MyWords)),
+        (Shown::Shortcuts, frame(Window::Shortcuts)),
+        (Shown::History, frame(Window::History)),
+        (Shown::FirstSteps, frame(Window::FirstSteps)),
+    ];
+    let mut all = BTreeSet::new();
+    for own in [samples::own(), asks] {
+        for (view, (shown, window)) in views.iter().flat_map(|view| pages.map(|page| (view, page))) {
+            windows.show(shown.content(view, &own), true);
+            each_seen(window, &mut |part| {
+                let what = unsaid(part).map(|what| format!("{shown:?} while {:?}: {part:?} not {what}", view.status()));
+                all.extend(what);
+            });
+        }
+    }
+    assert!(all.is_empty(), "{all:#?}");
 }
 
 /// The agent takes the words of a dialog for what each of its buttons does.

@@ -4,7 +4,6 @@ use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::convert::Infallible;
 use std::rc::Rc;
-use std::time::Instant;
 
 use dardo_hands::{Action, Done, Hands, Order, Refusal, Scope, Target, unchanged};
 use dardo_kernel::job::{off_thread, unless};
@@ -22,6 +21,7 @@ use super::plan::Plan;
 use super::screen::Screen;
 use super::told::{Showing, Told};
 use super::wanted::{Wanted, What, copied};
+use crate::show::now;
 
 pub struct Worker {
     pub plan: Plan,
@@ -35,6 +35,8 @@ pub struct Worker {
     lets_go: Cell<bool>,
     news: Notify,
     stopped: Notify,
+    /// A line has run, and none waits.
+    pub through: Notify,
     /// The last line that has run.
     last: RefCell<Option<String>>,
 }
@@ -57,6 +59,7 @@ impl Worker {
             lets_go: Cell::default(),
             news: Notify::new(),
             stopped: Notify::new(),
+            through: Notify::new(),
             last: RefCell::default(),
         }
     }
@@ -102,6 +105,9 @@ impl Worker {
             };
             if unless(stopped, self.run(&line)).await.is_ok() {
                 self.lines.borrow_mut().pop_front();
+                if self.is_idle() {
+                    self.through.notify_one();
+                }
             }
         }
     }
@@ -162,7 +168,7 @@ impl Worker {
     }
 
     async fn carry_out(&self, wanted: Wanted) -> Result<Done, Refusal> {
-        let at = Instant::now();
+        let at = now();
         match wanted.what {
             What::Nothing => {}
             What::Rest(time) => sleep(time).await,

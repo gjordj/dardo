@@ -18,6 +18,7 @@ use serde_json::{Value, json};
 use tokio::time::{sleep, timeout};
 
 use crate::session::asked::MAX_WORDS;
+use crate::session::board::Ending;
 use crate::session::calls::Call as Asked;
 use crate::session::live::testing::{config, desk, world};
 use crate::session::planning::Wanted;
@@ -402,6 +403,51 @@ async fn live_and_a_program_go_on_from_their_own_lines_only() {
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]
+async fn what_an_app_asks_is_for_whoever_ran_the_last_line() {
+    let (world, live) = world(json!({}), config());
+    let desk = desk(&world, &live).await;
+    let act = async |line: &str| desk.take_turn().unwrap().act(line).await.unwrap();
+    let the_app_asks = async |what: Option<&str>| {
+        let state = json!({"held": [], "pointer": {"x": 0, "y": 0}, "app_asks": what});
+        world.say("client.state", state).await;
+        desk.app_asks().now_or_never()
+    };
+    let save = || Some("Save it?".to_owned());
+    desk.begins();
+    assert_eq!(the_app_asks(Some("Save it?")).await, None, "it did nothing here");
+    desk.begins();
+    act("press cmd+w").await;
+    assert_eq!(the_app_asks(None).await, None);
+    assert_eq!(the_app_asks(Some("Save it?")).await, save());
+    assert_eq!(the_app_asks(Some("Save it?")).await, None, "it has heard that");
+    let shown = world.place.screen.ring.newest().unwrap();
+    world
+        .say(
+            "client.state",
+            json!({"held": [], "pointer": {"x": 0, "y": 0}, "app_asks": "Replace it?"}),
+        )
+        .await;
+    desk.note(Note::Asks(None));
+    desk.note(Note::Asks(Some(&shown)));
+    assert_eq!(the_app_asks(Some("Replace it?")).await, None, "it has seen that");
+    let task = world.place.board.begin("tidy up", Origin::Model);
+    act("press cmd+w").await;
+    assert_eq!(the_app_asks(Some("Move it?")).await, None, "a job is at work");
+    world.place.board.end(task, Ending::Done);
+    let lines = vec!["press cmd+w".into()];
+    world.session.call(Asked::Act { lines }).await.unwrap();
+    assert_eq!(the_app_asks(Some("Delete it?")).await, None, "it was a program");
+    desk.begins();
+    act("press cmd+w").await;
+    desk.stop().await;
+    assert_eq!(the_app_asks(Some("Save it?")).await, None, "they said stop");
+    world.app.show_screen();
+    desk.begins();
+    act("press cmd+w").await;
+    assert_eq!(the_app_asks(Some("Save it?")).await, save());
+}
+
+#[tokio::test(flavor = "local", start_paused = true)]
 async fn what_has_the_keys_is_asked_after_the_program_lost_them() {
     let (world, live) = world(json!({"capabilities": ["ax.focus"]}), config());
     let desk = desk(&world, &live).await;
@@ -530,6 +576,28 @@ async fn a_message_is_sent_without_a_question_when_they_said_to_send_it() {
         }
         assert_eq!(world.app.lines().len(), 3);
         assert_eq!(world.app.values("confirm.request", "summary"), asks, "{says:?}");
+    }
+}
+
+/// "Close the tab", and the page asks whether to leave it.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn a_yes_is_for_what_an_order_without_a_model_brought() {
+    for has_begun in [false, true] {
+        let (world, live) = world(json!({"mode": "drive", "capabilities": ["ax.at"]}), judged_by_words());
+        world.app.there.replace(Some(named("AXButton", "Delete")));
+        world.app.says_yes.set(true);
+        let desk = desk(&world, &live).await;
+        desk.tell(heard("next song", false));
+        if has_begun {
+            desk.order("next song").unwrap().run.await;
+        }
+        desk.tell(heard("yes", true));
+        assert!(desk.take_turn().unwrap().act("click 10 10").await.unwrap().ran());
+        assert_eq!(
+            world.app.heard("confirm.request").len(),
+            usize::from(!has_begun),
+            "{has_begun}"
+        );
     }
 }
 

@@ -30,7 +30,8 @@ pub(crate) enum Look {
 }
 
 impl Planner {
-    /// The probability that the whole task is complete already.
+    /// The probability that the whole task is complete already. `None`: nobody can
+    /// tell, or an app asks something that was not there yet when the judge looked.
     pub(crate) async fn already_done(&self) -> Option<f64> {
         let judge = self.minds.decider.as_deref()?;
         let frame = self.newest_trusted()?;
@@ -38,7 +39,8 @@ impl Planner {
             return None;
         }
         let text = self.expected(&frame, "everything the task asks for is complete.");
-        self.probability(judge, step_done(), &text, &frame).await
+        let probability = self.probability(judge, step_done(), &text, &frame).await;
+        probability.filter(|_| self.parts().hands.app_asks(&frame).is_none())
     }
 
     /// Whether the screen shows what the model claims. `reacted`: it changed
@@ -60,7 +62,11 @@ impl Planner {
         let frame = &frames[frames.len() - 1];
         let answer = self.answer(judge, shown(), &self.expected(frame, claim), frame).await;
         match answer.as_ref().and_then(Answer::choice) {
-            Some(SHOWN) => Look::Shown,
+            // It may have come up while the judge looked.
+            Some(SHOWN) => match self.parts().hands.app_asks(frame) {
+                Some(asks) => Look::Doubt(format!("an app asks this now: {asks:?}")),
+                None => Look::Shown,
+            },
             Some(NOT_SHOWN) => Look::Doubt("the screen does not show it".into()),
             Some(_) => Look::Unknown("and nothing on the screen could show it".into()),
             None => Look::Unknown("and nothing could check it".into()),

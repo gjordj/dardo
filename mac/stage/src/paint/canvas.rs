@@ -165,12 +165,23 @@ impl Canvas {
 
     /// As they are on the keyboard, small.
     pub fn keys(self, keys: &Keys, area: Rect) -> Retained<CALayer> {
+        let Look { is_dark, is_strong, .. } = self.look;
+        self.drawn(keys, area, move |keys, at| SMALL.draw(keys, at, is_dark, is_strong))
+    }
+
+    /// The same in the light, to lie over them.
+    pub fn lit_keys(self, keys: &Keys, area: Rect) -> Retained<CALayer> {
+        let look = self.look;
+        self.drawn(keys, area, move |keys, at| SMALL.draw_lit(keys, at, look))
+    }
+
+    fn drawn(self, keys: &Keys, area: Rect, draw: impl Fn(&Keys, NSPoint) + 'static) -> Retained<CALayer> {
         // Their edges are sharp when the first of them begins on a pixel.
         let around = self.whole(SHADOW);
         let size = NSSize::new(SMALL.width(keys) + 2.0 * around, SMALL.high + 2.0 * around);
-        let (keys, look) = (keys.clone(), self.look);
+        let keys = keys.clone();
         let draw = RcBlock::new(move |_: NSRect| {
-            SMALL.draw(&keys, NSPoint::new(around, around), look.is_dark, look.is_strong);
+            draw(&keys, NSPoint::new(around, around));
             true.into()
         });
         self.image(&NSImage::imageWithSize_flipped_drawingHandler(size, true, &draw), area)

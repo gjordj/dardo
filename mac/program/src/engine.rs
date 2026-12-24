@@ -3,7 +3,7 @@
 use std::io;
 use std::rc::Rc;
 
-use dardo::runtime;
+use dardo::{Installed, runtime};
 use dardo_app::{Places, Ports, View, Wish};
 use dardo_hands::Hands;
 use dardo_kernel::config::Env;
@@ -39,7 +39,7 @@ impl Engine {
             let ours = Version::read(VERSION).expect("a version");
             let updates = Updater::new(ours, self.places.app.clone(), self.places.folder.join("updates"));
             let ports = Ports {
-                brains: Rc::new(Brains::new(env.clone())),
+                brains: Rc::new(Brains::new(env.clone(), Rc::new(Installed))),
                 mac: Rc::new(Mac::new(self.hands, self.own, note)),
                 sound: Rc::new(Sound::default()),
                 updates: Rc::new(updates),
