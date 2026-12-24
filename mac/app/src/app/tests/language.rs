@@ -40,6 +40,13 @@ async fn an_english_mac_shows_english_and_answers_in_the_language_that_it_hears(
     assert_eq!(world.failure().await, "Eso no ha funcionado");
 
     let world = speaks_spanish().await;
+    world.label("Working").await;
+    world.escape(Some(Takeover::Interrupt)).await;
+    world.label("Paused").await;
+    world.escape(Some(Takeover::StopAll)).await;
+    assert_eq!(world.scene().pill, "Parado");
+
+    let world = speaks_spanish().await;
     world.wish(Wish::Live(false)).await;
     let says = world.scene().bubble;
     assert_eq!(says.as_deref(), Some("Muted. Press Control twice to unmute."));
