@@ -9,6 +9,7 @@ use std::process::Stdio;
 use std::rc::Rc;
 use std::time::Duration;
 
+use dardo_kernel::redact::redact_provider_text;
 use dardo_kernel::{Job, ModelError};
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -257,7 +258,8 @@ async fn read(output: ChildStdout, errors: ChildStderr, inbox: Rc<Inbox>, replie
         }
         bytes.clear();
     }
-    let why = timeout(STOP_LIMIT, errors).await.unwrap_or_default();
+    // Before it is cut: nobody recognizes half of a key.
+    let why = redact_provider_text(&timeout(STOP_LIMIT, errors).await.unwrap_or_default());
     let cut = why.chars().count().saturating_sub(MAX_ERROR);
     let _ = inbox.stopped.set(why.chars().skip(cut).collect());
     inbox.answers.take();
@@ -321,5 +323,23 @@ mod tests {
         let error = server.request("thread/start", &json!({})).await.unwrap_err();
         assert_eq!(error.to_string(), "the Codex CLI stopped");
         assert!(!server.is_running(&codex, &launch));
+    }
+
+    #[tokio::test(flavor = "local")]
+    async fn no_half_of_a_key_is_left_where_its_last_words_are_cut() {
+        let (stub, more) = (Stub::codex(""), "and so on ".repeat(38));
+        stub.set(&format!(
+            "echo 'Error: q8Zr2Lx9Wm4Tb7Vn3Kc6Yd1 is no key {more}' >&2; exit 1"
+        ));
+        let codex = super::super::find(&stub.env(), "").unwrap();
+        let launch = Launch {
+            args: vec!["app-server".into()],
+            servers_off: vec![],
+        };
+        let server = Server::start(&codex, &launch, &stub.env().home()).unwrap();
+        until("it stops", || server.inbox.stopped.get().is_some()).await;
+        let why = server.inbox.stopped.get().unwrap();
+        assert_eq!(why.chars().count(), MAX_ERROR);
+        assert!(why.starts_with("[redacted] is no key and so on"), "{why}");
     }
 }
