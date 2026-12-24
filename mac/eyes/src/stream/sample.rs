@@ -136,6 +136,8 @@ mod tests {
     use std::ptr::{self, NonNull};
     use std::sync::mpsc::channel;
 
+    use dardo_picture::Picture;
+    use dardo_system::{Display, Rect};
     use objc2_core_foundation::CFMutableDictionary;
     use objc2_core_media::{CMSampleTimingInfo, CMVideoFormatDescriptionCreateForImageBuffer, kCMTimeInvalid};
     use objc2_core_video::{
@@ -149,21 +151,24 @@ mod tests {
     use super::super::Output;
     use super::super::start::start;
     use super::*;
+    use crate::jpeg;
+    use crate::pixels::{Cover, Painted};
+    use crate::seen::Options;
 
     const SIZE: [usize; 2] = [6, 5];
 
-    fn buffer(format: u32) -> CFRetained<CVPixelBuffer> {
+    fn buffer(format: u32, [width, height]: [usize; 2]) -> CFRetained<CVPixelBuffer> {
         let mut made = ptr::null_mut();
         // SAFETY: `made` outlives the call, which gives away what it makes.
         unsafe {
-            CVPixelBufferCreate(None, SIZE[0], SIZE[1], format, None, NonNull::from(&mut made));
+            CVPixelBufferCreate(None, width, height, format, None, NonNull::from(&mut made));
             CFRetained::from_raw(NonNull::new(made).unwrap())
         }
     }
 
     /// Row y holds y * 10 + x, and y * 10 + 100 + x the bytes of its colours.
     fn painted() -> CFRetained<CVPixelBuffer> {
-        let buffer = buffer(FORMAT);
+        let buffer = buffer(FORMAT, SIZE);
         // SAFETY: it is locked for writing, and has that many rows.
         unsafe {
             CVPixelBufferLockBaseAddress(&buffer, CVPixelBufferLockFlags(0));
@@ -239,8 +244,45 @@ mod tests {
             kCVPixelFormatType_32BGRA,
             kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
         ] {
-            let other = Buffer(buffer(other));
+            let other = Buffer(buffer(other, SIZE));
             assert_eq!(other.read(|_| ()), None, "nothing is taken for what it is not");
+        }
+    }
+
+    /// With the size that each of them has unless somebody changes it. Of an odd
+    /// height macOS leaves out the last row of colours, and then nobody can read it:
+    /// the pictures of four of these would be 801, 829, 831 and 827 pixels high.
+    #[test]
+    fn a_picture_of_every_laptop_of_apple_can_be_read() {
+        for (laptop, [w, h], size) in [
+            ("MacBook Neo", [1408.0, 881.0], [1280, 800]),
+            ("MacBook Air 13 of 2020", [1440.0, 900.0], [1280, 800]),
+            ("MacBook Air 13", [1470.0, 956.0], [1280, 832]),
+            ("MacBook Air 15", [1710.0, 1107.0], [1280, 828]),
+            ("MacBook Pro 14", [1512.0, 982.0], [1280, 830]),
+            ("MacBook Pro 16", [1728.0, 1117.0], [1280, 826]),
+        ] {
+            let mapping = Options::default().picture_of(Display {
+                id: 1,
+                area: Rect::new(0.0, 0.0, w, h),
+                scale: 2.0,
+            });
+            let asked = [mapping.width, mapping.height].map(|side| side as usize);
+            assert_eq!(asked, size, "{laptop}");
+            let buffer = buffer(FORMAT, size);
+            let colours = [
+                CVPixelBufferGetWidthOfPlane(&buffer, 1),
+                CVPixelBufferGetHeightOfPlane(&buffer, 1),
+            ];
+            assert_eq!(
+                colours.map(|side| side * 2),
+                size,
+                "{laptop}: whole blocks of two by two"
+            );
+            let cover = Cover::new(mapping, None, &[]);
+            let jpeg = Buffer(buffer).read(|planes| jpeg::encode(&Painted::new(planes, &cover)?, 91));
+            let picture = Picture::from_jpeg(&jpeg.flatten().expect(laptop)).unwrap();
+            assert_eq!([picture.width, picture.height], size, "{laptop}");
         }
     }
 
