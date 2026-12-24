@@ -30,7 +30,11 @@ may run, and checks what came of it.
    in them.
 2. "Next song", "turn it down a bit" and other words that say it all need no
    model, in English or Spanish: `instant` makes lines of them. "Go to Invoices"
-   is one of them while something is called so. Before that, a shortcut of the
+   is one of them while something is called so. "Press Save" is one in all the
+   languages that Dardo hears, while exactly one control on the screen is called
+   that, or has the word for it in another language (`press.rs` in `instant`,
+   `named.rs` in `live`, the words in `names.rs` of `lines`). With none of that
+   name, or with two, it is Claude's. Before all that, a shortcut of the
    user's own is what it stands for: they said "when I say mail, open Gmail", and
    whoever reads "mail" from then on reads "open Gmail". Only the record keeps the
    word that they said.
@@ -235,14 +239,14 @@ A crate uses only those below it.
 | `live` | Claude Code, kept running, writes the whole way to what the user wants: in Live, and for one request |
 | `data` | The files of the user: notes about apps, logs, the record of what they asked for and what in it did not work, the tokens of today and what they would cost, their voice if they want it recorded |
 | `planner` | A task, from what the user asked to what happened |
-| `instant` | The phrases that need no model, and the shortcuts that the user says for something longer |
+| `instant` | The phrases that need no model, how people ask for a button by its name, and the shortcuts that the user says for something longer |
 | `models` | Who thinks: Claude Code, Codex, services with a key, servers of the user |
 | `decide` | Who judges besides the words of the gate: a model or a service |
 | `speech` | From sound to words, on this computer or with a service |
 | `gate` | Allow, ask or deny a line. One agent acts at a time, and a picture shows only what it may |
 | `http` | The one HTTP client: limits, streams, errors without secrets |
 | `kernel` | What everybody shares: settings, the clock, private files, what must not be shown, what a request costs, and the traits a part asks for |
-| `lines` | The lines a model writes, the names of keys, the list of elements |
+| `lines` | The lines a model writes, the names of keys, what nearly every app writes on its buttons, the list of elements |
 | `picture` | Pictures of a screen: made, cut, compared, encoded |
 | `text` | What is a letter, a space or the same letter, for whatever must be safe, and the language somebody talks in |
 
