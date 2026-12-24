@@ -1224,7 +1224,7 @@ async fn money_waits_for_a_yes_unless_they_let_it_pay_what_they_ask_for() {
             (false, "abre el informe", waits),
             (true, "compra el café", goes),
             (true, "paga la factura de la luz", goes),
-            (true, "dale a pagar", goes),
+            (true, "dale a pagar ya", goes),
             (true, "abre el informe", waits),
             (true, "ordena los correos de la compra", waits),
             (true, "compra el café, pero pregúntame antes", waits),
