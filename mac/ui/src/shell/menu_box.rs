@@ -8,7 +8,7 @@ use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2::{MainThreadMarker, MainThreadOnly, define_class, msg_send};
 use objc2_app_kit::{
-    NSBackingStoreType, NSButton, NSColor, NSPanel, NSWindow, NSWindowAnimationBehavior, NSWindowCollectionBehavior,
+    NSBackingStoreType, NSColor, NSPanel, NSWindow, NSWindowAnimationBehavior, NSWindowCollectionBehavior,
     NSWindowLevel, NSWindowStyleMask,
 };
 use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
@@ -17,7 +17,7 @@ use dardo_stage::brand::NAME;
 use dardo_system::MENU_BOX;
 
 use super::frame::{Watcher, asks_nothing};
-use super::{Moved, one_page};
+use super::{Moved, one_page, press};
 use crate::draw::{Act, Floor, Glass, Sheet, pane};
 use crate::page::Page;
 use crate::place::Display;
@@ -143,13 +143,7 @@ impl MenuBox {
 
     /// Return is for the row that is lit. `false`: none is.
     pub fn press(&self) -> bool {
-        let lit = self.panel.firstResponder();
-        let lit = lit.and_then(|lit| lit.downcast::<NSButton>().ok());
-        if let Some(lit) = &lit {
-            // SAFETY: nobody else is told.
-            unsafe { lit.performClick(None) };
-        }
-        lit.is_some()
+        press(&self.panel)
     }
 }
 

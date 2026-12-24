@@ -4,19 +4,16 @@
 use dardo_app::View;
 use dardo_instant::{already_means, is_taken, named, put, sentence, why_taken, written};
 use dardo_kernel::config::SpokenShortcut;
+use dardo_language::window::Texts;
+use dardo_language::{Language, texts};
 use dardo_text::tongue::Tongue;
 
 use super::capital;
 use crate::own::{Draft, Own};
-use crate::page::{Mark, Page, Row, bare, button, field, label, line, sets, switch, title};
-
-pub const TITLE: &str = "Shortcuts";
-const ADD: &str = "Add a shortcut";
-const EXAMPLE: &str = "When I say “mail”, open Gmail";
-/// Nobody has to teach it these.
-const NUMBERS: &str = "“One”, “two”, “three” …";
+use crate::page::{Mark, Page, Row, bare, button, field, label, line, sets, switch};
 
 pub fn page(view: &View, own: &Own) -> Page {
+    let texts = &texts(view.shown_in).window;
     let (all, draft) = (&view.settings.shortcuts, &own.shortcut);
     let typed = |text: String, own: &mut Own| {
         // Who empties it writes a new one.
@@ -28,31 +25,34 @@ pub fn page(view: &View, own: &Own) -> Page {
         };
     };
     let there = all.clone();
-    let new = field(&draft.text, EXAMPLE, typed, move |own| {
+    let new = field(&draft.text, texts.shortcut_like, typed, move |own| {
         match read(&own.shortcut, &there) {
             Ok(new) => keep(new, own),
             Err(_) => own.shortcut.is_entered = true,
         }
     });
-    let mut rows = vec![title(TITLE), bare(new.named(ADD)).loose()];
+    let mut rows = vec![bare(new.named(texts.add_a_shortcut)).loose()];
     if draft.is_entered {
-        rows.extend(read(draft, all).err().map(what_is_wrong));
+        let wrong = read(draft, all).err();
+        rows.extend(wrong.map(|wrong| what_is_wrong(wrong, view.shown_in)));
     }
+    // Nobody has to teach it these.
     let numbers = switch(view.settings.numbers, sets(|settings, on| settings.numbers = on));
-    rows.push(line(NUMBERS).noted("That tab of the terminal").with(numbers));
+    rows.push(line(texts.numbers).noted(texts.that_tab).with(numbers));
     // They see the new one come.
-    rows.extend(all.iter().rev().map(row));
+    rows.extend(all.iter().rev().map(|one| row(one, texts)));
     Page(rows)
 }
 
 /// A click on it puts its sentence where they can write it another way.
-fn row(one: &SpokenShortcut) -> Row {
-    let (says, before, gone) = (format!("“{}”", capital(&one.says)), one.clone(), one.clone());
+fn row(one: &SpokenShortcut, texts: &Texts) -> Row {
+    let says = (texts.quoted)(&capital(&one.says));
+    let (before, gone) = (one.clone(), one.clone());
     let remove = button("✕", move |own| {
         let gone = gone.clone();
         own.change(move |settings| settings.shortcuts.retain(|one| *one != gone));
     });
-    let remove = remove.named(format!("Remove {says}"));
+    let remove = remove.named((texts.remove)(&says));
     let change = move |own: &mut Own| {
         own.shortcut = Draft {
             text: sentence(&before),
@@ -84,14 +84,20 @@ fn read(draft: &Draft, all: &[SpokenShortcut]) -> Result<SpokenShortcut, Wrong> 
     }
 }
 
-fn what_is_wrong(wrong: Wrong) -> Row {
+fn what_is_wrong(wrong: Wrong, shown_in: Option<Language>) -> Row {
+    let texts = &texts(shown_in).window;
+    // What is also said out loud has its words in these two.
+    let tongue = match shown_in {
+        Some(Language::Spanish) => Tongue::Spanish,
+        _ => Tongue::English,
+    };
     let row = |why: String| label(why).marked(Mark::Failed).loose();
     match wrong {
-        Wrong::Unclear => row(format!("Write it like this: {EXAMPLE}")),
-        Wrong::Taken(says) => row(why_taken(&says, Tongue::English)),
+        Wrong::Unclear => row((texts.write_like)(texts.shortcut_like)),
+        Wrong::Taken(says) => row(why_taken(&says, tongue)),
         Wrong::There(there, new) => {
-            let change = button("Change it", move |own| keep(new.clone(), own));
-            row(already_means(&there, Tongue::English)).with(change)
+            let change = button(texts.change_it, move |own| keep(new.clone(), own));
+            row(already_means(&there, tongue)).with(change)
         }
     }
 }
@@ -113,6 +119,8 @@ mod tests {
     use super::*;
     use crate::testing::samples::with_shortcuts;
 
+    const ADD: &str = "Add a shortcut";
+    const NUMBERS: &str = "“One”, “two”, “three” …";
     const MINE: [(&str, &str); 2] = [("agenda", "abre Calendar"), ("mi dirección", "escribe «Calle Mayor 1»")];
 
     /// The page after each thing that they do.
@@ -159,7 +167,6 @@ mod tests {
         assert_eq!(
             page(&seen.view, &seen.own).words(),
             [
-                "Shortcuts",
                 NUMBERS,
                 "That tab of the terminal",
                 "“Mi dirección”",
@@ -236,6 +243,26 @@ mod tests {
             assert_eq!(seen.rows(), [""; 0]);
             seen.does(|page, own| page.write(ADD, "cuando", own));
             assert_eq!(seen.wrong(), None);
+        }
+    }
+
+    #[test]
+    fn who_reads_spanish_is_told_in_spanish_what_is_wrong() {
+        let mut seen = Seen::with(&MINE);
+        seen.view.shown_in = Some(Language::Spanish);
+        for (text, why) in [
+            ("correo", "Escríbelo así: Cuando diga «correo», abre Gmail"),
+            (
+                "Cuando diga agenda, abre Notas",
+                "«Agenda» ya significa «abre Calendar»",
+            ),
+        ] {
+            seen.own.shortcut = Draft {
+                text: text.into(),
+                of: None,
+                is_entered: true,
+            };
+            assert_eq!(seen.wrong().unwrap(), why);
         }
     }
 

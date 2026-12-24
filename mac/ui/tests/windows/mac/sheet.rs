@@ -23,6 +23,7 @@ const FLOOR: Floor = Floor {
     bottom: 10.0,
     edge: 10.0,
     pad: 10.0,
+    between: 14.0,
 };
 
 /// A sheet in a window, and what its controls changed.

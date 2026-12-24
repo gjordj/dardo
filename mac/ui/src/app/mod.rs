@@ -215,13 +215,12 @@ impl App {
     }
 
     fn open(&self, window: Window, in_front: bool) -> &NSWindow {
-        let frame = self.windows.frame(window);
+        let frame = self.windows.turn_to(window);
         if in_front {
             self.windows.menu_box.close();
         }
         frame.opens();
         self.show(true);
-        self.windows.reveal(window);
         match in_front {
             true => self.host.front(&frame.window),
             false => self.host.behind(&frame.window),

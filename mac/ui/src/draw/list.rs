@@ -7,7 +7,7 @@ use objc2::rc::Retained;
 use objc2::runtime::{NSObject, ProtocolObject};
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
 use objc2_app_kit::{
-    NSAccessibility, NSButton, NSColor, NSControlTextEditingDelegate, NSTableColumn, NSTableView,
+    NSAccessibility, NSButton, NSColor, NSControlTextEditingDelegate, NSEvent, NSTableColumn, NSTableView,
     NSTableViewDataSource, NSTableViewDelegate, NSTableViewSelectionHighlightStyle, NSTableViewStyle, NSView,
 };
 use objc2_foundation::{NSInteger, NSObjectProtocol, NSSize, NSString, ns_string};
@@ -17,6 +17,25 @@ use super::target::Act;
 use crate::page::{Page, Row};
 
 const HEIGHT: f64 = 32.0;
+
+define_class!(
+    /// AppKit's own takes the arrows, to choose a row. Here a row has the keyboard, and
+    /// what this is in goes from one to the next.
+    // SAFETY: nothing else of what NSTableView does is changed.
+    #[unsafe(super(NSTableView))]
+    #[thread_kind = MainThreadOnly]
+    struct Table;
+
+    impl Table {
+        #[unsafe(method(keyDown:))]
+        fn key_goes_down(&self, event: &NSEvent) {
+            // SAFETY: it holds this one, and is there meanwhile.
+            if let Some(next) = unsafe { self.nextResponder() } {
+                next.keyDown(event);
+            }
+        }
+    }
+);
 
 struct Ivars {
     rows: RefCell<Vec<Row>>,
@@ -85,7 +104,9 @@ impl List {
         });
         // SAFETY: `init` of an NSObject.
         let rows: Retained<Rows> = unsafe { msg_send![super(rows), init] };
-        let table = NSTableView::new(mtm);
+        // SAFETY: `init` of an NSTableView.
+        let table: Retained<Table> = unsafe { msg_send![Table::alloc(mtm), init] };
+        let table = table.into_super();
         table.addTableColumn(&NSTableColumn::initWithIdentifier(
             NSTableColumn::alloc(mtm),
             ns_string!("rows"),

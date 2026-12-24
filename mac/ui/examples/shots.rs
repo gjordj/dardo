@@ -1,6 +1,7 @@
 //! Pictures of the windows, without a window on the user's screen, and with
 //! made-up data. What is behind a window shines through its picture. Those
-//! that end in "1x" are as on a display with one pixel for each point.
+//! that end in "1x" are as on a display with one pixel for each point, and what
+//! stands before "light" or "dark" is the language.
 //!
 //! `cargo run -p dardo-ui --example shots -- <folder>`
 
@@ -13,7 +14,8 @@ fn main() {
     use std::rc::Rc;
     use std::sync::Arc;
 
-    use dardo_app::{Missing, Settings, Update, View};
+    use dardo_app::{Before, Missing, Settings, Update, View};
+    use dardo_language::WRITTEN;
     use dardo_protocol::Label;
     use dardo_protocol::brain::Tokens;
     use dardo_ui::testing::host::Display;
@@ -114,38 +116,38 @@ fn main() {
         shoot_box(name, &view, own, lit);
     }
 
-    let shoot = |name: String, window: Window, view: &View, own: &Own| {
-        let windows = Windows::new(act.clone(), Rc::new(|| {}), mtm);
-        let frame = windows.frame(window);
-        windows.show(Shown::Window(window).content(view, own), true);
-        save(name, OffScreen::instead_of(&frame.window, mtm));
+    // In every language that there is.
+    let shoot = |name: &str, window: Window, view: &View, own: &Own| {
+        for (language, _) in WRITTEN {
+            let view = View {
+                shown_in: Some(language),
+                ..view.clone()
+            };
+            let windows = Windows::new(act.clone(), Rc::new(|| {}), mtm);
+            let frame = windows.turn_to(window);
+            windows.show(Shown::Window(window).content(&view, own), true);
+            let window = OffScreen::instead_of(&frame.window, mtm);
+            save(format!("{name}-{}", language.code()), window);
+        }
     };
-    let release = samples::release;
-    for (name, view) in [
-        ("usual", samples::ready()),
-        ("up-to-date", samples::with_news(Update::UpToDate)),
-        ("updating", samples::with_news(Update::Coming(release()))),
-        ("out", samples::with_news(Update::Out(release()))),
-        ("no-answer", samples::with_news(Update::NoAnswer)),
-    ] {
-        let name = format!("settings-{name}");
-        shoot(name, Window::Settings, &view, &own);
-    }
+    let ready = samples::ready();
     let with = |change: fn(&mut Settings)| samples::with(samples::ready(), change);
-    for (name, view) in [
-        ("asks", with(|settings| settings.ask(true))),
-        ("at-once", with(|settings| settings.count_down(false))),
-        ("programs", with(|settings| settings.programs_ask = true)),
-    ] {
-        let name = format!("settings-{name}");
-        shoot(name, Window::Settings, &view, &own);
-    }
-    let name = "settings-records-voice".into();
-    shoot(name, Window::Settings, &samples::recorded(), &own);
-    let view = samples::with_words(&["Grafana", "Supabase", "RevenueCat", "Ada Byron"]);
-    shoot("my-words".into(), Window::MyWords, &view, &own);
-    shoot("my-words-none".into(), Window::MyWords, &samples::ready(), &own);
-    let view = samples::with_shortcuts(&[
+    let release = samples::release;
+
+    let looks_for = |say: &str| Own {
+        say: say.into(),
+        ..samples::own()
+    };
+    shoot("say", Window::Say, &ready, &own);
+    shoot("say-found", Window::Say, &ready, &looks_for("tab"));
+    shoot("say-none", Window::Say, &ready, &looks_for("xyz"));
+    shoot("news", Window::News, &ready, &own);
+
+    let words = samples::with_words(&["Grafana", "Supabase", "RevenueCat", "Ada Byron"]);
+    shoot("my-words", Window::MyWords, &words, &own);
+    shoot("my-words-none", Window::MyWords, &ready, &own);
+
+    let shortcuts = samples::with_shortcuts(&[
         ("guarda", "pulsa ⌘S"),
         ("mi dirección", "escribe «Calle Mayor 1, Madrid»"),
         ("agenda", "abre Calendar"),
@@ -160,38 +162,63 @@ fn main() {
         ..samples::own()
     };
     for (name, view, own) in [
-        ("usual", &view, &own),
-        ("none", &samples::ready(), &own),
-        ("there", &view, &writes("Cuando diga agenda, abre Notas")),
-        ("taken", &view, &writes("Cuando diga para, cierra Safari")),
-        ("unclear", &view, &writes("correo")),
+        ("shortcuts", &shortcuts, &own),
+        ("shortcuts-none", &ready, &own),
+        ("shortcuts-there", &shortcuts, &writes("Cuando diga agenda, abre Notas")),
+        (
+            "shortcuts-taken",
+            &shortcuts,
+            &writes("Cuando diga para, cierra Safari"),
+        ),
+        ("shortcuts-unclear", &shortcuts, &writes("correo")),
     ] {
-        let name = format!("shortcuts-{name}");
         shoot(name, Window::Shortcuts, view, own);
     }
+
+    for (name, view) in [
+        ("general", ready.clone()),
+        ("general-programs", with(|settings| settings.programs_ask = true)),
+        ("general-up-to-date", samples::with_news(Update::UpToDate)),
+        ("general-updating", samples::with_news(Update::Coming(release()))),
+        ("general-out", samples::with_news(Update::Out(release()))),
+        ("general-no-answer", samples::with_news(Update::NoAnswer)),
+    ] {
+        shoot(name, Window::General, &view, &own);
+    }
+    for (name, view) in [
+        ("before-counts-down", ready.clone()),
+        ("before-asks", with(|settings| settings.act(Before::Asks))),
+        ("before-at-once", with(|settings| settings.act(Before::AtOnce))),
+        ("before-pays", with(|settings| settings.pays = true)),
+    ] {
+        shoot(name, Window::BeforeItActs, &view, &own);
+    }
+    shoot("privacy", Window::Privacy, &ready, &own);
+    shoot("privacy-records-voice", Window::Privacy, &samples::recorded(), &own);
+
+    // As if the last one had opened the settings, of which there is a picture by now.
+    let mut opened = samples::busy(200);
+    let settings = folder.join("general-en-light.png");
+    Arc::make_mut(&mut opened.orders)[0].did[0].seen = settings.to_str().map(String::from);
+    let looks_at = |view: &View, place: usize| Own {
+        order: view.orders.get(place).map(|order| order.at),
+        ..samples::own()
+    };
     let asks = Own {
         forgets: true,
         ..samples::own()
     };
-    let name = "history-asks".into();
-    shoot(name, Window::History, &samples::ready(), &asks);
-    // The third one failed, and its words are long.
-    let failed = Own {
-        order: samples::ready().orders.get(2).map(|order| order.at),
-        ..samples::own()
-    };
-    // As if it had opened the settings, of which there is a picture by now.
-    let mut opened = samples::busy(200);
-    let settings = folder.join("settings-usual-light.png");
-    Arc::make_mut(&mut opened.orders)[0].did[0].seen = settings.to_str().map(String::from);
     for (name, view, own) in [
-        ("history", samples::busy(200), &own),
-        ("history-pictures", opened, &own),
-        ("history-failed", samples::ready(), &failed),
-        ("history-none", samples::new(), &own),
+        ("history", &samples::busy(200), &own),
+        ("history-asks", &ready, &asks),
+        ("history-none", &samples::new(), &own),
+        ("history-one", &opened, &looks_at(&opened, 0)),
+        // Its words are long.
+        ("history-failed", &ready, &looks_at(&ready, 2)),
     ] {
-        shoot(name.into(), Window::History, &view, own);
+        shoot(name, Window::History, view, own);
     }
+
     let without_claude = samples::without_claude;
     for (name, view) in [
         ("no-claude", without_claude(program, false)),
@@ -206,6 +233,6 @@ fn main() {
         ("stale", samples::stale()),
         ("done", samples::ready()),
     ] {
-        shoot(format!("first-{name}"), Window::FirstSteps, &view, &own);
+        shoot(&format!("first-{name}"), Window::FirstSteps, &view, &own);
     }
 }

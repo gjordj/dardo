@@ -3,6 +3,7 @@ mod corners;
 mod hotkeys;
 mod list;
 mod look;
+mod pages;
 mod run;
 mod seconds;
 mod sheet;
@@ -54,7 +55,7 @@ const TESTS: &[Test] = tests! {
         the_seconds_stay_as_the_user_set_them_until_there_is_news;
     list:
         a_long_list_makes_only_the_rows_one_sees
-        a_row_that_is_chosen_tells_the_page_and_no_other_does
+        the_arrows_go_from_one_to_the_next_that_can_be_pressed
         a_list_stays_where_one_scrolled_it
         a_line_of_the_history_fits_wherever_it_stands;
     whole:
@@ -63,6 +64,16 @@ const TESTS: &[Test] = tests! {
         voice_over_has_something_to_say_wherever_it_stops
         none_of_them_calls_itself_a_question
         a_window_is_as_high_as_its_page;
+    pages:
+        every_part_is_where_the_drawing_has_it
+        a_click_opens_a_page_and_the_window_stays
+        the_settings_open_where_they_were_the_last_time
+        the_arrows_go_from_page_to_page_and_esc_closes_the_window
+        the_field_to_look_for_something_is_a_key_and_a_click_away
+        what_holds_of_three_is_seen_heard_and_a_key_away
+        the_button_that_closes_it_stays_on_the_plate_of_the_list
+        it_gets_higher_and_no_wider
+        a_page_begins_at_its_top_and_a_long_one_stays_where_it_was;
     corners:
         the_line_around_the_box_follows_its_corners;
     app:
@@ -91,7 +102,6 @@ const TESTS: &[Test] = tests! {
         the_app_hears_that_somebody_else_has_our_keys
         what_is_sent_is_there_to_read_again
         the_history_opens_at_what_they_click
-        the_history_opens_where_the_chosen_one_is
         nobody_wishes_for_anything_after_they_quit;
     hotkeys:
         a_key_of_ours_is_told_when_it_goes_down_and_up

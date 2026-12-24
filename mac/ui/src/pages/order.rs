@@ -3,14 +3,13 @@
 
 use dardo_app::Wish;
 use dardo_app::words::{self, Came, Keyed};
+use dardo_language::window::Texts;
+use dardo_language::{Language, texts};
 use dardo_protocol::brain::{By, End, Order, OrderBegan, OrderLine};
 
 use super::{apart, capital, with_a_note};
 use crate::clock::{Clock, took};
-use crate::page::{Mark, Page, Row, bare, button, line, picture, sentence, title};
-
-/// So many letters are a title. More of them are there to be read.
-const TITLE: usize = 100;
+use crate::page::{Mark, Page, Row, bare, button, line, picture, sentence};
 
 /// Its line among others. `when`: what they do not say of that yet.
 pub fn line_of(order: &Order, when: String) -> Row {
@@ -35,50 +34,44 @@ fn sign(order: &Order) -> Option<Mark> {
     }
 }
 
-pub fn page_of(order: &Order, clock: &Clock) -> Page {
-    let asked = words::asked(order);
-    let asked = match asked.chars().count() {
-        ..=TITLE => title(asked),
-        _ => sentence(asked),
-    };
+pub fn page_of(order: &Order, clock: &Clock, shown_in: Option<Language>) -> Page {
+    let texts = &texts(shown_in).window;
     let text = text(order, clock);
-    let copy = button("Copy", move |own| own.copy(text.clone()));
+    let copy = button(texts.copy, move |own| own.copy(text.clone()));
     let again = words::to_say_again(order).map(|said| {
         let said = said.to_owned();
-        button("Show what it would do", move |own| {
-            own.wish(Wish::Rehearse(said.clone()));
-        })
+        button(texts.rehearse, move |own| own.wish(Wish::Rehearse(said.clone())))
     });
     let buttons = again.into_iter().fold(bare(copy), Row::with);
     let ended = Row {
         mark: sign(order),
-        ..line(words::ended(order)).apart()
+        ..line(words::ended(order))
     };
-    let when = format!("{} {}{}", clock.day_name(order.at), clock.time(order.at), app(order));
     let all = [
-        vec![asked, buttons.leading().loose()],
+        vec![sentence(words::asked(order))],
         with_a_note(ended, words::why(order).as_deref().map(capital)),
         vec![
-            line(began(order)).noted(when),
-            line("Took").noted(took(seconds(order.took_ms))),
+            line(began(order, texts)).noted(when(order, clock, texts)),
+            line(texts.took).noted(took(seconds(order.took_ms))),
+            buttons.leading().loose(),
         ],
         lines(order),
     ];
     Page(all.into_iter().flatten().collect())
 }
 
-fn began(order: &Order) -> &'static str {
+fn began(order: &Order, texts: &Texts) -> &'static str {
     match order.by {
-        _ if order.who.is_some() => "Asked",
-        By::Voice => "Said",
-        By::Typed => "Typed",
-        By::Again => "Started again",
+        _ if order.who.is_some() => texts.was_asked,
+        By::Voice => texts.was_said,
+        By::Typed => texts.was_typed,
+        By::Again => texts.went_on,
     }
 }
 
-/// The one that they had in front of them.
-fn app(order: &Order) -> String {
-    order.app.iter().map(|app| format!(", in {app}")).collect()
+fn when(order: &Order, clock: &Clock, texts: &Texts) -> String {
+    let [day, time] = [clock.day_name(order.at), clock.time(order.at)];
+    (texts.when)(&day, &time, order.app.as_deref())
 }
 
 /// Each with how long it was after the one before it, and under one that opened
@@ -108,15 +101,17 @@ fn one_of_them(did: &OrderLine, took: String) -> Row {
     }
 }
 
-/// For whoever has to find out what went wrong: with every line as it was
+/// For whoever has to find out what went wrong, in English: with every line as it was
 /// written, when it was over, and why it did not work.
 fn text(order: &Order, clock: &Clock) -> String {
+    let began = began(order, &texts(None).window);
+    let app = order.app.as_ref().map(|app| format!(", in {app}")).unwrap_or_default();
     let why = words::why(order).map(|why| format!(": {why}"));
     let [date, time] = [clock.date_name(order.at), clock.time(order.at)];
     let mut text = vec![
         words::asked(order),
         words::ended(order).to_owned() + &why.unwrap_or_default(),
-        format!("{} on {date} at {time}{}", began(order), app(order)),
+        format!("{began} on {date} at {time}{app}"),
         format!("Took {}", took(seconds(order.took_ms))),
     ];
     text.extend(order.did.iter().map(|did| {
@@ -139,7 +134,7 @@ fn seconds(milliseconds: i64) -> f64 {
 mod tests {
     use super::*;
     use crate::own::Todo;
-    use crate::page::{Gap, Style};
+    use crate::page::Gap;
     use crate::testing::samples::{NOW, asked_by, did, order, own};
 
     const AGAIN: &str = "Show what it would do";
@@ -162,6 +157,10 @@ mod tests {
             read.join(" ")
         };
         page.0.iter().map(read).collect()
+    }
+
+    fn shown(order: &Order) -> Page {
+        page_of(order, &own().clock, None)
     }
 
     fn dentist() -> Order {
@@ -208,16 +207,16 @@ mod tests {
 
     #[test]
     fn all_there_is_to_know_of_one() {
-        let page = page_of(&dentist(), &own().clock);
+        let page = shown(&dentist());
         assert_eq!(
             read(&page),
             [
                 "Book the dentist",
-                "",
                 "It did not work x",
                 "No network",
                 "Said Today 15:03, in Calendar",
                 "Took 12 s",
+                "",
                 "Opened Calendar 0.9 s +",
                 PICTURE,
                 "Clicked \"Next week\" 0.3 s +",
@@ -242,7 +241,7 @@ mod tests {
             ],
             ..order("send it", NOW, End::Done)
         };
-        let page = read(&page_of(&order, &own().clock));
+        let page = read(&shown(&order));
         assert_eq!(
             page[page.len() - 5..],
             [
@@ -261,8 +260,8 @@ mod tests {
             why: Some("which Marta?".into()),
             ..order("text Marta", NOW, End::Asked)
         };
-        let page = read(&page_of(&asked, &own().clock));
-        assert_eq!(page[2..4], ["It asked you something", "Which Marta?"]);
+        let page = read(&shown(&asked));
+        assert_eq!(page[1..3], ["It asked you something", "Which Marta?"]);
         assert!(text(&asked, &own().clock).contains("\nIt asked you something: which Marta?\n"));
     }
 
@@ -273,13 +272,13 @@ mod tests {
             ..order("What time is it?", NOW - 90_000.0, End::Done)
         };
         assert_eq!(
-            read(&page_of(&answered, &own().clock)),
+            read(&shown(&answered)),
             [
                 "What time is it?",
-                "",
                 "It answered you +",
                 "Typed Yesterday 14:04",
-                "Took 2.4 s"
+                "Took 2.4 s",
+                "",
             ]
         );
     }
@@ -296,18 +295,17 @@ mod tests {
                 by,
                 ..order("check the box", NOW, End::Done)
             };
-            let own = own();
-            assert!(read(&page_of(&order, &own.clock)).contains(&format!("{began} Today 15:04")));
-            assert!(text(&order, &own.clock).contains(&format!("\n{began} on 22 Dec at 15:04\n")));
+            assert!(read(&shown(&order)).contains(&format!("{began} Today 15:04")));
+            assert!(text(&order, &own().clock).contains(&format!("\n{began} on 22 Dec at 15:04\n")));
         }
     }
 
     #[test]
     fn it_says_which_other_program_asked() {
         let order = asked_by("Claude Code", order("open the budget", NOW, End::Done));
-        let page = read(&page_of(&order, &own().clock));
+        let page = read(&shown(&order));
         assert_eq!(
-            (&*page[0], &*page[3]),
+            (&*page[0], &*page[2]),
             ("Claude Code: open the budget", "Asked Today 15:04")
         );
         assert_eq!(line_of(&order, "15:04".into()).words, "Claude Code: open the budget");
@@ -315,21 +313,17 @@ mod tests {
     }
 
     #[test]
-    fn a_long_one_is_there_to_be_read() {
-        let head = |letters: usize| {
-            page_of(&order(&"a".repeat(letters), NOW, End::Done), &own().clock)
-                .0
-                .remove(0)
-        };
-        assert_eq!(head(100).style, Style::Title);
-        let long = head(101);
-        assert_eq!((long.style, long.wraps), (Style::Body, true));
+    fn what_they_asked_for_is_there_to_be_read_whole() {
+        let long = "Find a train to Valencia, ".repeat(20);
+        let page = shown(&order(long.trim(), NOW, End::Done));
+        assert!(page.0[0].wraps && page.0[0].words == long.trim());
     }
 
     #[test]
     fn it_can_be_copied_into_a_report() {
         let mut own = own();
-        page_of(&dentist(), &own.clock).press("Copy", &mut own);
+        let spanish = page_of(&dentist(), &own.clock, Some(Language::Spanish));
+        spanish.press("Copiar", &mut own);
         let [Todo::Copy(text)] = &own.todo[..] else {
             panic!("it is copied")
         };
@@ -351,7 +345,7 @@ mod tests {
     #[test]
     fn it_can_be_shown_again_when_its_words_are_there() {
         let mut own = own();
-        let page = |said: &str| page_of(&order(said, NOW, End::Done), &own.clock);
+        let page = |said: &str| shown(&order(said, NOW, End::Done));
         assert!(!page("(22 letters)").has(AGAIN), "nobody knows what they said");
         let page = page("Send the invoice");
         page.press(AGAIN, &mut own);

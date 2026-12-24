@@ -24,7 +24,8 @@ pub struct Own {
     pub search: String,
     /// And among all that they can say.
     pub say: String,
-    /// Which of what they asked for they look at there, by when they said it.
+    /// Which of what they asked for they look at there, by when they said it. `None`:
+    /// they see all of them.
     pub order: Option<f64>,
     /// It asks them there whether to delete it all.
     pub forgets: bool,
@@ -130,7 +131,9 @@ impl Own {
         self.wish(Wish::Change(Box::new(change)));
     }
 
+    /// The history opens with all of them, and not with the one that they looked at.
     pub fn open(&mut self, window: Window) {
+        self.order = None;
         self.todo.push(Todo::Open(window));
     }
 

@@ -9,7 +9,7 @@ use objc2_app_kit::{NSAutoresizingMaskOptions, NSEvent, NSEventModifierFlags, NS
 use objc2_foundation::{NSPoint, NSRect, NSSize};
 
 use super::one_page::FLOOR;
-use super::{Frame, LongPage, Moved};
+use super::{Frame, LongPage, Moved, press};
 use crate::draw::{Act, Arrow, Aside, Floor, Sheet, arrow};
 use crate::own::{ESC, Todo};
 use crate::shown::{Body, Looked, Window};
@@ -24,7 +24,7 @@ const LIST: f64 = 216.0;
 const PAGE: f64 = LIST - 10.0;
 /// The name of the page, with room for the light of what stands beside it, and then the
 /// page.
-const NAME: f64 = 26.0;
+const NAME: f64 = 25.0;
 const TOP: f64 = 70.0;
 const HEAD: Floor = Floor {
     width: SIZE.width - PAGE,
@@ -85,9 +85,11 @@ define_class!(
 
         #[unsafe(method(keyDown:))]
         fn key_goes_down(&self, event: &NSEvent) {
-            let is_known = match arrow(event) {
+            let writes = event.charactersIgnoringModifiers().map(|writes| writes.to_string());
+            let is_known = match (arrow(event), writes.as_deref()) {
                 _ if event.keyCode() == ESC => self.close(),
-                Some(Arrow::Down(by)) => self.step(by.into()),
+                (Some(Arrow::Down(by)), _) => self.step(by.into()),
+                (_, Some("\r" | " ")) => self.window().is_some_and(|window| press(&window)),
                 _ => false,
             };
             if !is_known {
@@ -136,15 +138,12 @@ impl Whole {
         let high = NSAutoresizingMaskOptions::ViewHeightSizable;
         // It is flipped: this is what is over a view.
         let low = NSAutoresizingMaskOptions::ViewMinYMargin;
+        let stays = NSAutoresizingMaskOptions::ViewNotSizable;
         let foot_top = SIZE.height - UNDER - FOOT_HEIGHT;
         for (view, place, follows) in [
             (aside.view(), area(0.0, 0.0, LIST, SIZE.height), high),
             (foot.view(), area(10.0, foot_top, FOOT.width, FOOT_HEIGHT), low),
-            (
-                head.view(),
-                area(PAGE, NAME, HEAD.width, TOP - NAME),
-                NSAutoresizingMaskOptions::empty(),
-            ),
+            (head.view(), area(PAGE, NAME, HEAD.width, TOP - NAME), stays),
         ] {
             view.setFrame(place);
             view.setAutoresizingMask(follows);

@@ -181,12 +181,15 @@ impl Button {
     }
 
     /// The keyboard goes on from the row under the pointer, so that no other
-    /// one is lit.
+    /// one is lit. Then it is back where it was at first: at the page in the list that
+    /// they look at, or nowhere.
     fn is_near(&self, is_near: bool) {
         self.ivars().is_near.set(is_near);
         NSView::setNeedsDisplay(self, true);
         if let Some(window) = self.menu() {
-            window.makeFirstResponder(is_near.then_some(self));
+            let first = window.initialFirstResponder();
+            let next: Option<&NSView> = if is_near { Some(self) } else { first.as_deref() };
+            window.makeFirstResponder(next.map(|view| &**view));
         }
     }
 
