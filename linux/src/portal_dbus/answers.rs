@@ -4,13 +4,21 @@ use zbus::zvariant::Value;
 
 use crate::portal::Stream;
 
+/// What is in it, when it says its own type.
+fn bare<'a, 'v>(value: &'a Value<'v>) -> &'a Value<'v> {
+    match value {
+        Value::Value(inner) => inner,
+        value => value,
+    }
+}
+
 pub(super) fn parse_streams(v: &Value) -> Vec<Stream> {
-    let v = if let Value::Value(inner) = v { &**inner } else { v };
-    let Value::Array(items) = v else { return Vec::new() };
+    let Value::Array(items) = bare(v) else {
+        return Vec::new();
+    };
     let mut out = Vec::new();
     for item in items.iter() {
-        let item = if let Value::Value(inner) = item { &**inner } else { item };
-        let Value::Structure(s) = item else { continue };
+        let Value::Structure(s) = bare(item) else { continue };
         let (Some(Value::U32(node)), Some(Value::Dict(props))) = (s.fields().first(), s.fields().get(1)) else {
             continue;
         };
@@ -19,7 +27,6 @@ pub(super) fn parse_streams(v: &Value) -> Vec<Stream> {
             ..Default::default()
         };
         for (k, val) in props.iter() {
-            let val = if let Value::Value(inner) = val { &**inner } else { val };
             let pair = |v: &Value| match v {
                 Value::Structure(p) => match p.fields() {
                     [Value::I32(a), Value::I32(b)] => Some([*a, *b]),
@@ -27,7 +34,7 @@ pub(super) fn parse_streams(v: &Value) -> Vec<Stream> {
                 },
                 _ => None,
             };
-            match (k, val) {
+            match (k, bare(val)) {
                 (Value::Str(k), v) if k.as_str() == "position" => stream.position = pair(v),
                 (Value::Str(k), v) if k.as_str() == "size" => stream.size = pair(v),
                 (Value::Str(k), Value::U32(t)) if k.as_str() == "source_type" => stream.source_type = Some(*t),
@@ -43,19 +50,18 @@ pub(super) fn parse_streams(v: &Value) -> Vec<Stream> {
 /// BindShortcuts results: `shortcuts` is `a(sa{sv})`; each id with its
 /// `trigger_description` (empty when the compositor gives none).
 pub(super) fn parse_shortcuts(v: &Value) -> Vec<(String, String)> {
-    let v = if let Value::Value(inner) = v { &**inner } else { v };
-    let Value::Array(items) = v else { return Vec::new() };
+    let Value::Array(items) = bare(v) else {
+        return Vec::new();
+    };
     let mut out = Vec::new();
     for item in items.iter() {
-        let item = if let Value::Value(inner) = item { &**inner } else { item };
-        let Value::Structure(s) = item else { continue };
+        let Value::Structure(s) = bare(item) else { continue };
         let (Some(Value::Str(id)), Some(Value::Dict(props))) = (s.fields().first(), s.fields().get(1)) else {
             continue;
         };
         let mut trigger = String::new();
         for (k, val) in props.iter() {
-            let val = if let Value::Value(inner) = val { &**inner } else { val };
-            if let (Value::Str(k), Value::Str(t)) = (k, val)
+            if let (Value::Str(k), Value::Str(t)) = (k, bare(val))
                 && k.as_str() == "trigger_description"
             {
                 trigger = t.to_string();

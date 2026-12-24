@@ -12,20 +12,13 @@
 
 use dardo_console::plan::{Button, PlannedEvent};
 
-use crate::hooks::WM_MOUSEMOVE;
+use crate::hooks::{
+    WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEHWHEEL, WM_MOUSEMOVE,
+    WM_MOUSEWHEEL, WM_RBUTTONDOWN, WM_RBUTTONUP,
+};
 use crate::keys::{self, Vk};
 
-pub const WM_KEYDOWN: u32 = 0x0100;
-pub const WM_KEYUP: u32 = 0x0101;
 pub const WM_CHAR: u32 = 0x0102;
-pub const WM_LBUTTONDOWN: u32 = 0x0201;
-pub const WM_LBUTTONUP: u32 = 0x0202;
-pub const WM_RBUTTONDOWN: u32 = 0x0204;
-pub const WM_RBUTTONUP: u32 = 0x0205;
-pub const WM_MBUTTONDOWN: u32 = 0x0207;
-pub const WM_MBUTTONUP: u32 = 0x0208;
-pub const WM_MOUSEWHEEL: u32 = 0x020A;
-pub const WM_MOUSEHWHEEL: u32 = 0x020E;
 pub const MK_LBUTTON: usize = 0x0001;
 pub const MK_RBUTTON: usize = 0x0002;
 pub const MK_MBUTTON: usize = 0x0010;

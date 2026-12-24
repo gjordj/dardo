@@ -303,7 +303,8 @@ mod tests {
         // DX > 0 right. 40 px are a line and 120 px (the
         // brain's NOTCH_PX) one notch of WHEEL_DELTA; the wheel's positive
         // deltas scroll up and right.
-        use crate::background::{Msg, WM_MOUSEHWHEEL, WM_MOUSEWHEEL, messages};
+        use crate::background::{Msg, messages};
+        use crate::hooks::{WM_MOUSEHWHEEL, WM_MOUSEWHEEL};
         use dardo_console::plan::{Mapping, plan};
         use dardo_lines::testing::line;
 

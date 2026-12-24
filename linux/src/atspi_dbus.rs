@@ -93,6 +93,15 @@ impl DbusSource {
         T::try_from(v).map_err(e)
     }
 
+    fn below(&self, bus: &str, path: &str) -> Result<Vec<ObjRef>, String> {
+        let kids: Vec<(String, OwnedObjectPath)> = self.call(bus, path, ACCESSIBLE, "GetChildren", &())?;
+        let kids = kids.into_iter().map(|(bus, path)| ObjRef {
+            bus,
+            path: path.as_str().to_string(),
+        });
+        Ok(kids.collect())
+    }
+
     /// Application names for `--private`, with each application's pid.
     pub fn app_names(&mut self) -> Vec<(u32, String)> {
         let mut out = Vec::new();
@@ -110,14 +119,7 @@ impl DbusSource {
 
 impl Source for DbusSource {
     fn apps(&mut self) -> Result<Vec<ObjRef>, String> {
-        let kids: Vec<(String, OwnedObjectPath)> = self.call(REGISTRY, ROOT, ACCESSIBLE, "GetChildren", &())?;
-        Ok(kids
-            .into_iter()
-            .map(|(bus, path)| ObjRef {
-                bus,
-                path: path.as_str().to_string(),
-            })
-            .collect())
+        self.below(REGISTRY, ROOT)
     }
 
     fn pid(&mut self, bus: &str) -> Option<u32> {
@@ -154,14 +156,7 @@ impl Source for DbusSource {
     }
 
     fn children(&mut self, o: &ObjRef) -> Result<Vec<ObjRef>, String> {
-        let kids: Vec<(String, OwnedObjectPath)> = self.call(&o.bus, &o.path, ACCESSIBLE, "GetChildren", &())?;
-        Ok(kids
-            .into_iter()
-            .map(|(bus, path)| ObjRef {
-                bus,
-                path: path.as_str().to_string(),
-            })
-            .collect())
+        self.below(&o.bus, &o.path)
     }
 
     fn text(&mut self, o: &ObjRef, max: i32) -> Option<String> {
