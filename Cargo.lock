@@ -637,7 +637,6 @@ dependencies = [
  "dardo-protocol",
  "dardo-system",
  "dardo-text",
- "dispatch2",
  "libc",
  "objc2",
  "objc2-app-kit",

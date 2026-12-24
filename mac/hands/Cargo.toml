@@ -54,6 +54,5 @@ objc2-foundation.workspace = true
 dardo-hands = { path = ".", features = ["testing"] }
 dardo-lines = { workspace = true, features = ["testing"] }
 dardo-system = { workspace = true, features = ["testing"] }
-dispatch2.workspace = true
 tempfile.workspace = true
 tokio = { workspace = true, features = ["macros"] }
