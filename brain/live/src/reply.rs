@@ -36,6 +36,9 @@ pub struct Reply {
     pub done: Option<String>,
     /// It goes on with the request no longer.
     pub failed: Option<Failure>,
+    /// It wants to see the screen, and was shown it: something that it waits for
+    /// is not there yet.
+    pub waits: bool,
     /// The connection was lost before its end.
     pub is_cut_off: bool,
 }
@@ -88,10 +91,11 @@ impl Reply {
         }
     }
 
-    /// All of its commands, when it does something with them.
+    /// All of its commands, when it does something with them. To wait is that,
+    /// too.
     pub fn did(&self) -> Option<String> {
         let lines = self.commands.iter().map(|(line, _)| line.as_str());
-        self.acts.then(|| lines.collect::<Vec<_>>().join("\n"))
+        (self.acts || self.waits).then(|| lines.collect::<Vec<_>>().join("\n"))
     }
 
     /// The user hears something, or that it is done.
@@ -106,7 +110,7 @@ impl Reply {
 
     /// Nothing is left to do for the request.
     pub fn finishes(&self) -> bool {
-        self.commands.is_empty() || self.is_last() && self.went_well() == self.commands.len()
+        self.commands.is_empty() && !self.waits || self.is_last() && self.went_well() == self.commands.len()
     }
 
     /// To the user.
@@ -182,7 +186,7 @@ pub async fn read(
                     let _ = commands.send(command);
                 }
                 Line::Look if limits.may_look && reply.commands.is_empty() => return Err(Halt::Look("", None)),
-                Line::Look => {}
+                Line::Look => reply.waits = true,
                 Line::Silent => reply.silent = true,
                 Line::Done(words) => reply.done = Some(words),
                 Line::Failed(failure) => reply.failed = Some(failure),

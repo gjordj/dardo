@@ -21,6 +21,62 @@ async fn gets_the_screen_when_it_asks_or_points_without_one() {
     );
 }
 
+/// Asks it on a screen that shows something new after so many milliseconds,
+/// where it begins to answer after so many. When it was asked again, and how
+/// many pictures it has got by then.
+async fn asked_again(changes: Option<u64>, thinks: u64, reply: &str) -> (u128, usize) {
+    let world = World::new();
+    let first = Script {
+        before_first: Duration::from_millis(thinks),
+        ..Script::from(reply)
+    };
+    let model = ScriptedModel::new([first, "click 100 50\nDONE".into()]);
+    let start = Instant::now();
+    let opens = async {
+        if let Some(ms) = changes {
+            sleep(Duration::from_millis(ms)).await;
+            world.push_screen(world.clock.now(), Some((90, 90)));
+        }
+        let is_asked = async {
+            while model.turns() < 2 {
+                sleep(Duration::from_millis(10)).await;
+            }
+        };
+        let _ = timeout(Duration::from_secs(9), is_asked).await;
+        start.elapsed().as_millis()
+    };
+    let (_, at) = join(answer(&world, &model, "go ahead", true), opens).await;
+    assert_eq!(model.turns(), 2, "its work was over: {reply}");
+    assert!(model.prompt(1).ends_with(LOOK), "{}", model.prompt(1));
+    assert_eq!(*world.desk.lines.borrow(), ["click 100 50"], "{reply}");
+    let images = model.sent.borrow().iter().map(|sent| sent.images).sum();
+    (at, images)
+}
+
+/// What it opened is on its way. That it sees nothing of it yet is no end.
+#[tokio::test(start_paused = true)]
+async fn waits_for_the_screen_when_it_asks_for_the_one_that_it_has() {
+    assert_eq!(asked_again(Some(400), 0, "LOOK").await, (550, 2));
+    assert_eq!(asked_again(Some(400), 0, "It is not there yet.\nLOOK").await, (550, 2));
+    assert_eq!(asked_again(None, 0, "LOOK").await, (1000, 2), "nothing comes");
+    assert_eq!(
+        asked_again(Some(400), 2000, "LOOK").await,
+        (2000, 2),
+        "it came meanwhile"
+    );
+
+    let world = World::new();
+    let model = ScriptedModel::new(["LOOK"; 9]);
+    let mut mind = mind(&world, &model);
+    mind.most_steps = usize::MAX;
+    mind.history.tell("go ahead");
+    let ended = mind.answer(None, true, &SetOnce::new_with(Some(()))).await;
+    assert!(matches!(ended, Answer::Stuck), "it never comes");
+    assert_eq!(model.turns(), 3);
+    let warned = |n: usize| model.prompt(n).contains(AGAIN);
+    assert_eq!([1, 2].map(warned), [false, true]);
+}
+
 #[tokio::test(start_paused = true)]
 async fn says_so_when_there_is_nothing_to_see() {
     let world = World::new();

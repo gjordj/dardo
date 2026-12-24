@@ -19,7 +19,7 @@ use futures_util::StreamExt;
 use futures_util::future::try_join;
 use tokio::sync::SetOnce;
 use tokio::sync::mpsc::unbounded_channel;
-use tokio::time::sleep;
+use tokio::time::{Instant, sleep};
 
 use crate::app_asks::{before_the_end, is_meant};
 use crate::command::{Command, Doer, Outcome};
@@ -285,7 +285,7 @@ impl Mind {
                 look = true;
             }
             self.wait_for_internet(step == 0, sure).await;
-            let frame = self.eyes.look();
+            let (frame, changes) = (self.eyes.look(), self.eyes.changes());
             let is_known = match &frame {
                 Some(frame) if step == 0 => self.sight.has(&self.eyes, frame).await,
                 _ => false,
@@ -337,6 +337,10 @@ impl Mind {
             }
             if reply.finishes() {
                 return Ok(self.ends(reply, &left).await);
+            }
+            if reply.waits && self.eyes.changes() == changes {
+                // The next thing that changes may be what it waits for.
+                acted = acted.or_else(|| Some(self.eyes.at(Instant::now()).into()));
             }
             let words = reply.says();
             if !words.is_empty() {
