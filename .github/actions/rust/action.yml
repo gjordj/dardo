@@ -1,0 +1,41 @@
+name: Rust
+description: The compiler, and the crates of others as an earlier run built them
+
+inputs:
+  version:
+    description: Of Rust
+    required: true
+  cache:
+    description: The name of the cache
+    required: true
+
+outputs:
+  hit:
+    description: true, when all of them were there
+    value: ${{ steps.cache.outputs.cache-hit }}
+  key:
+    description: Where they belong
+    value: ${{ steps.cache.outputs.cache-primary-key }}
+
+runs:
+  using: composite
+  steps:
+    # Our own version is no reason to build the crates of others again.
+    - id: rust
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        rustup toolchain install "$VERSION" --profile minimal --component clippy,rustfmt --no-self-update
+        rustup default "$VERSION"
+        echo "others=$(cat Cargo.toml Cargo.lock | grep -v '^version = ' | git hash-object --stdin)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      id: cache
+      with:
+        # The engine for speech models lies outside of target, and is linked from there.
+        path: |
+          ~/.cargo/registry
+          ~/Library/Caches/ort.pyke.io
+          target
+        key: ${{ runner.os }}-${{ inputs.version }}-${{ steps.rust.outputs.others }}-${{ inputs.cache }}
+        restore-keys: ${{ runner.os }}-${{ inputs.version }}-${{ steps.rust.outputs.others }}-

@@ -1,5 +1,6 @@
 #!/bin/sh
-# Everything that has to hold before a change goes in.
+# Everything that has to hold before a change goes in. With `lints`, all but the
+# tests.
 set -eu
 cd "$(dirname "$0")"
 lint() { cargo clippy --locked --all-targets "$@" -- -D warnings; }
@@ -15,5 +16,6 @@ lint -p dardo -p dardo-speech --no-default-features
 lint -p dardo-linux -p dardo-windows
 # And the app without what only its tests ask for.
 [ "$(uname)" != Darwin ] || cargo clippy --locked -p dardo-mac -- -D warnings
+[ "${1:-}" != lints ] || exit 0
 # Not the examples, which the lints have seen. No comment holds a test.
 cargo test --locked $all --tests --no-fail-fast

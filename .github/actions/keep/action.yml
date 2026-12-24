@@ -1,0 +1,27 @@
+name: Keep
+description: What others wrote, as it was built here, for the next run
+
+inputs:
+  key:
+    description: Where it belongs
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # Not ours: each checkout makes their files new, and cargo builds them again.
+    - shell: bash
+      run: |
+        rm -rf target/package target/release-build target/debug/{incremental,examples}
+        cd target/debug
+        find . -maxdepth 1 -type f -delete
+        find deps -maxdepth 1 -type f \( ! -name '*.*' -o -name '*.exe' -o -name '*.pdb' \) -delete
+        find deps build .fingerprint -maxdepth 1 \( -name 'dardo*' -o -name 'libdardo*' \) -exec rm -rf {} +
+        du -sh .
+    - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      with:
+        path: |
+          ~/.cargo/registry
+          ~/Library/Caches/ort.pyke.io
+          target
+        key: ${{ inputs.key }}

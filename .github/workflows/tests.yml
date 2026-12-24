@@ -1,0 +1,197 @@
+# Every test, on GitHub's computers: for each push to main or to try/, for each
+# pull request, and by hand. No secret and no login: whoever thinks in a test
+# plays a script.
+name: Tests
+
+on:
+  push:
+    branches: [main, "try/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push ends the run of the one before it. Not on main, where each one
+# gets its answer.
+concurrency:
+  group: tests-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: never
+  # A machine that is new each time has no use for these two, and they are most
+  # of what a build takes of the disk.
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  lints:
+    name: Lints
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust
+        id: rust
+        with:
+          version: 1.96.0
+          cache: lints
+      - name: Every crate is in a part of this file
+        run: |
+          for crate in $(cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[].name'); do
+            grep -q -E -- "-p $crate( |\"|$)" .github/workflows/tests.yml || { echo "::error::$crate is not"; missing=1; }
+          done
+          [ -z "${missing:-}" ]
+      - name: What check.sh says of the code
+        if: ${{ !cancelled() }}
+        run: ./check.sh lints
+      # Lints build no program, so what is C in the crates of others needs neither
+      # a compiler for the Mac nor what Apple gives with it.
+      - name: The same of what is only for the Mac
+        if: ${{ !cancelled() }}
+        env:
+          CC_aarch64_apple_darwin: "true"
+          CXX_aarch64_apple_darwin: "true"
+          AR_aarch64_apple_darwin: "true"
+          SDKROOT: /
+        run: |
+          rustup target add aarch64-apple-darwin
+          mkdir -p "$RUNNER_TEMP/bin"
+          printf '#!/bin/sh\necho /\n' > "$RUNNER_TEMP/bin/xcrun"
+          chmod +x "$RUNNER_TEMP/bin/xcrun"
+          export PATH="$RUNNER_TEMP/bin:$PATH"
+          lint() { cargo clippy --locked --target aarch64-apple-darwin "$@" -- -D warnings; }
+          lint --all-targets $(sed -n 's/^name = "\(dardo-.*\)"$/-p \1/p' mac/*/Cargo.toml) -p dardo -p dardo-data -p dardo-speech
+          # And the app without what only its tests ask for.
+          lint -p dardo-mac
+      - uses: ./.github/actions/keep
+        if: ${{ success() && github.event_name != 'pull_request' && steps.rust.outputs.hit != 'true' }}
+        with:
+          key: ${{ steps.rust.outputs.key }}
+
+  # There are many of these machines, and few Macs.
+  first:
+    name: ${{ matrix.system }}, ${{ matrix.part }}
+    runs-on: ${{ matrix.system == 'Windows' && 'windows-2025' || 'ubuntu-24.04' }}
+    timeout-minutes: 45
+    strategy:
+      # One that fails does not end the others.
+      fail-fast: false
+      matrix:
+        include:
+          - system: Linux
+            part: gate
+            crates: >-
+              -p dardo-gate -p dardo-text -p dardo-lines -p dardo-kernel -p dardo-protocol -p dardo-picture
+              -p dardo-http
+          - system: Linux
+            part: voice
+            crates: -p dardo-live -p dardo-realtime -p dardo-speech
+          - system: Linux
+            part: plan
+            crates: -p dardo-planner -p dardo-decide -p dardo-instant -p dardo-models -p dardo-data
+          - system: Linux
+            part: brain
+            crates: -p dardo-server -p dardo
+          - system: Linux
+            part: program
+            crates: -p dardo-linux -p dardo-console --features dardo-linux/pipewire
+          # What has code of its own for Windows.
+          - system: Windows
+            part: brain
+            crates: -p dardo-kernel -p dardo-protocol -p dardo-data -p dardo-models -p dardo-server -p dardo
+          - system: Windows
+            part: program
+            crates: -p dardo-windows -p dardo-console
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: A display, accessibility, GTK for the test windows, PipeWire
+        if: matrix.system == 'Linux' && matrix.part == 'program'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb openbox x11-xkb-utils at-spi2-core dbus dbus-x11 \
+            python3-gi gir1.2-gtk-3.0 libpipewire-0.3-dev clang
+      - uses: ./.github/actions/rust
+        id: rust
+        with:
+          version: 1.96.0
+          cache: ${{ matrix.part }}
+      - name: Tests
+        id: tests
+        run: .github/test.sh ${{ matrix.crates }}
+      - name: Real windows
+        if: ${{ !cancelled() && matrix.system == 'Linux' && matrix.part == 'program' }}
+        run: linux/scripts/e2e.sh
+      - name: The program on the desktop of this machine
+        if: ${{ !cancelled() && matrix.system == 'Windows' && matrix.part == 'program' }}
+        env:
+          DARDO_WINDOWS_E2E: "1"
+        # A process for each, for some of it Windows is told only once.
+        run: |
+          e2e() { cargo test --locked -p dardo-windows --test e2e_windows -- "$@"; }
+          tests=$(e2e --list --format terse | sed -n 's/: test$//p')
+          [ -n "$tests" ] || { echo "no test is listed"; exit 1; }
+          failed=
+          for test in $tests; do
+            e2e --exact "$test" --nocapture || failed="$failed $test"
+          done
+          [ -z "$failed" ] || { echo "failed:$failed"; exit 1; }
+      - uses: ./.github/actions/keep
+        if: >-
+          ${{ (success() || steps.tests.outcome == 'failure') && github.event_name != 'pull_request'
+          && steps.rust.outputs.hit != 'true' }}
+        with:
+          key: ${{ steps.rust.outputs.key }}
+
+  # One, and only for what holds everywhere else: it takes long to get one.
+  mac:
+    name: Mac
+    needs: [lints, first]
+    # Not one with an Intel chip: the engine for speech models is not made for it.
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust
+        id: rust
+        with:
+          # The one that builds what people download.
+          version: 1.93.1
+          cache: mac
+      - name: Tests
+        id: tests
+        run: >-
+          .github/test.sh -p dardo-mac -p dardo-app -p dardo-eyes -p dardo-hands -p dardo-stage -p dardo-system
+          -p dardo-ui -p dardo-update -p dardo-voice -p dardo-speech -p dardo-data -p dardo
+      - uses: ./.github/actions/keep
+        if: >-
+          ${{ (success() || steps.tests.outcome == 'failure') && github.event_name != 'pull_request'
+          && steps.rust.outputs.hit != 'true' }}
+        with:
+          key: ${{ steps.rust.outputs.key }}
+
+  # The one to look at: green only when each of the others is.
+  all:
+    name: all
+    if: always()
+    needs: [lints, first, mac]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Each of them is green
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          jq -e 'all(.[]; .result == "success")' <<< "$NEEDS" > /dev/null
