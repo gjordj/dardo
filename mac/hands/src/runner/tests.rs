@@ -1089,8 +1089,8 @@ fn return_picks_in_a_menu_of_the_app_it_goes_to() {
     let pick = Order::Act(Action::Press(vec!["return"]));
     let waits = |world: &World, scope: &Scope| world.runner.menu_of(&pick, scope).is_some();
     world.desk.bring_forward(CHAT);
-    assert!(waits(&world, &only_notes(Mode::Background)));
     for mode in [Mode::Background, Mode::Drive] {
+        assert!(waits(&world, &only_notes(mode)), "{mode:?}");
         assert!(!waits(&world, &everywhere(mode)), "it goes to Chat");
     }
     let beside = Point::new(400.0, 300.0);

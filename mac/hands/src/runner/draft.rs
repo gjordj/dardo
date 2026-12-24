@@ -7,14 +7,13 @@
 use std::time::{Duration, Instant};
 
 use dardo_lines::Deed;
-use dardo_protocol::{Mode, NotDone};
+use dardo_protocol::NotDone;
 use dardo_system::{Desk, Handle};
 
 use super::Runner;
 use crate::brake::Ticket;
 use crate::echo::{app_of, letters};
 use crate::order::{Action, Done, Order, Refusal, Scope};
-use crate::plan::To;
 
 const LOOK: Duration = Duration::from_millis(10);
 /// An app may take that long to say what was just typed.
@@ -53,16 +52,7 @@ impl Runner {
 
     /// What the field has that gets the keys. `None`: nothing, or nobody may know.
     fn draft(&self, order: &Order, scope: &Scope, ticket: &Ticket) -> Option<Draft> {
-        let only = scope.app.as_ref();
-        let keys = match (scope.mode, order) {
-            (Mode::DryRun | Mode::Guide, _) => To::Nowhere,
-            (_, Order::Use(it)) => To::Process(it.element.pid()),
-            (Mode::Background, Order::Act(action)) => To::Process(self.app_behind(only, action.place())?.pid),
-            _ => match only {
-                Some(app) => To::Process(self.process_of(app)?.pid),
-                None => To::System,
-            },
-        };
+        let keys = self.keys_of(order, scope)?;
         let app = self.desk.elements(app_of(&*self.desk, keys)?);
         let (field, facts) = self.field_of(&app).filter(|(_, facts)| !facts.is_secret())?;
         let window = facts

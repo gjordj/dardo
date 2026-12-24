@@ -11,6 +11,7 @@ use super::{Runner, no_app};
 use crate::brake::Ticket;
 use crate::order::{Action, Order, Refusal, Scope, Target};
 use crate::places::Place;
+use crate::plan::To;
 use crate::workspace::Opening;
 
 /// Some take the front only for a moment, or are about to show a window.
@@ -60,6 +61,30 @@ impl Runner {
         let there = there.and_then(|pid| self.desk.process(pid));
         let last = || self.app.filter(|app| self.is_running(*app));
         there.or_else(last).or_else(|| self.front())
+    }
+
+    /// Where the keys of a line go. `None`: the app that it is for is not there.
+    pub(super) fn keys_of(&self, order: &Order, scope: &Scope) -> Option<To> {
+        let only = scope.app.as_ref();
+        Some(match (scope.mode, order) {
+            (Mode::DryRun | Mode::Guide, _) => To::Nowhere,
+            (_, Order::Use(it)) => To::Process(it.element.pid()),
+            (Mode::Background, Order::Act(action)) => To::Process(self.app_behind(only, action.place())?.pid),
+            _ => match only {
+                Some(app) => To::Process(self.process_of(app)?.pid),
+                None => To::System,
+            },
+        })
+    }
+
+    /// The app that gets them. With one app only it may still be on its way to the
+    /// front.
+    pub(super) fn gets_keys(&self, order: &Order, scope: &Scope) -> Option<Process> {
+        match self.keys_of(order, scope)? {
+            To::System => self.front(),
+            To::Process(app) => self.desk.process(app),
+            To::Nowhere => None,
+        }
     }
 
     pub(super) fn front(&self) -> Option<Process> {

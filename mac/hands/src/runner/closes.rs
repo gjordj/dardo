@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use dardo_lines::apps::is_terminal;
 use dardo_lines::keys::{Closes, closes};
-use dardo_protocol::{Mode, NotDone};
+use dardo_protocol::NotDone;
 use dardo_system::{Handle, Process};
 
 use super::Runner;
@@ -50,11 +50,7 @@ impl Runner {
             return None;
         };
         let is_app = closes(keys)? == Closes::App;
-        let app = match scope.mode {
-            Mode::Background => self.app_behind(scope.app.as_ref(), None)?,
-            Mode::Drive => self.front()?,
-            _ => return None,
-        };
+        let app = self.gets_keys(order, scope)?;
         let bundle = self.desk.running(app.pid)?.bundle;
         let is_terminal = bundle.is_some_and(|bundle| is_terminal(&bundle));
         Some(Closing {

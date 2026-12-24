@@ -175,6 +175,23 @@ fn in_an_app_behind_it_is_the_same() {
     assert_eq!(tabs_of(&shown), 1);
 }
 
+/// A click may still be bringing it there.
+#[test]
+fn it_is_the_app_shared_that_closes_also_when_another_is_in_front() {
+    let mut world = world();
+    let _window = with_tabs(&world, &["Inbox"]);
+    world.show_chat();
+    let desk = world.desk.clone();
+    let click = thread::spawn(move || {
+        thread::sleep(LOOK);
+        desk.bring_forward(NOTES);
+    });
+    then(&world, SOON, |desk| desk.quit(NOTES));
+    assert!(world.act(cmd("q"), &only_notes(Mode::Drive)).is_ok());
+    click.join().unwrap();
+    assert!(world.desk.process(CHAT).is_some());
+}
+
 #[test]
 fn nobody_waits_for_other_keys_or_where_nothing_is_open() {
     let mut world = world();
