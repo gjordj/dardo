@@ -1,39 +1,41 @@
 //! How things are, in a word or two.
 
 use dardo_app::{Status, Talk, View};
-
-const UNHEARD: &str = "Can't hear you";
+use dardo_language::texts;
 
 pub fn how(view: &View) -> String {
+    let texts = &texts(view.shown_in).menu_box;
     let words = match view.status() {
         Status::Starting => return starting(view),
-        Status::NeedsYou => "Needs you",
-        Status::Offline => "No internet",
+        Status::NeedsYou => texts.needs_you,
+        Status::Offline => texts.offline,
         // They want it so, or another app has the microphone.
-        Status::Ready if !matches!(view.talk, Talk::Waits(_)) => "Muted",
-        Status::Ready => UNHEARD,
-        Status::Listening => "Listening",
-        Status::Thinking => "Thinking",
-        Status::Working => "Working",
-        Status::Asking => "Waiting for you",
-        Status::Paused => "Paused",
+        Status::Ready if !matches!(view.talk, Talk::Waits(_)) => texts.muted,
+        Status::Ready => texts.unheard,
+        Status::Listening => texts.listening,
+        Status::Thinking => texts.thinking,
+        Status::Working => texts.working,
+        Status::Asking => texts.waits_for_you,
+        Status::Paused => texts.paused,
     };
     words.into()
 }
 
 /// They want to be heard, and nobody hears them yet.
 fn starting(view: &View) -> String {
+    let texts = &texts(view.shown_in).menu_box;
     let download = view.download.as_ref();
-    match download.and_then(|download| download.words().ok()) {
-        Some(words) => words,
-        None if view.live_waits.is_some() => UNHEARD.into(),
-        None => "Starting".into(),
+    match download.and_then(|download| download.share.as_ref().ok()) {
+        Some(share) => (texts.loading)(100.0 * share),
+        None if view.live_waits.is_some() => texts.unheard.into(),
+        None => texts.starting.into(),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use dardo_app::{Download, Notice};
+    use dardo_language::Language;
     use dardo_protocol::Label;
 
     use super::*;
@@ -54,6 +56,18 @@ mod tests {
         assert_eq!(how(&with(Talk::Held)), "Listening");
         let on_a_call = Talk::Waits("Zoom uses the microphone".into());
         assert_eq!(how(&with(on_a_call)), "Can't hear you");
+    }
+
+    #[test]
+    fn it_is_in_the_language_that_they_read() {
+        let mut view = with(Talk::LiveStarts);
+        view.shown_in = Some(Language::Spanish);
+        assert_eq!(how(&view), "Arrancando");
+        let (spec, share) = (String::new(), Ok(0.624));
+        view.download = Some(Download { spec, share });
+        assert_eq!(how(&view), "Cargando, 62 %");
+        view.talk = Talk::Off;
+        assert_eq!(how(&view), "En silencio");
     }
 
     #[test]
