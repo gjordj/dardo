@@ -148,23 +148,33 @@ impl App {
         }
     }
 
-    /// `None`: there is no icon to see.
+    /// `None`: nobody sees its icon there. The others leave it no room, or the
+    /// whole menu bar is hidden.
     pub(super) fn found_home(&mut self, place: Option<Point>) {
         let Some(welcome) = self.welcome.take_if(|welcome| welcome.at == At::Home) else {
             return;
         };
-        let home = welcome.tongue.pick(match place {
-            Some(_) => ["I live up here.", "Vivo aquí arriba."],
-            None => ["I live in the menu bar.", "Vivo en la barra de menús."],
+        let [home, does] = welcome.tongue.pick(match place {
+            Some(_) => [
+                ["I live up here.", " mutes me."],
+                ["Vivo aquí arriba.", " me silencia."],
+            ],
+            None => [
+                ["My icon does not show in the menu bar.", " opens my menu."],
+                ["Mi icono no se ve en la barra de menús.", " abre mi menú."],
+            ],
         });
+        let is_known = welcome.done.contains(&First::Mute) || self.live == Live::Off;
+        let keys = match place {
+            Some(_) => self.talk_keys.clone().ok().filter(|_| !is_known),
+            None => self.view.settings.open.clone().map(TalkKey::Keys),
+        };
         if let Some(place) = place {
             self.show.stage.point(place, now());
         }
-        let is_known = welcome.done.contains(&First::Mute) || self.live == Live::Off;
-        match self.talk_keys.as_ref().ok().filter(|_| !is_known) {
+        match keys {
             Some(keys) => {
-                let mutes = welcome.tongue.pick([" mutes me.", " me silencia."]);
-                let text = [&*format!("{home} "), &keys.to_string(), mutes];
+                let text = [&*format!("{home} "), &keys.to_string(), does];
                 self.show.stage.say_keys(text, keys.keys(), now());
             }
             None => self.show.stage.say(home, now()),

@@ -100,7 +100,7 @@ const TAKEN: [(&str, &str); 37] = [
 ];
 
 impl Shortcut {
-    /// Opens the box to write in, from any app.
+    /// Opens the box of its icon, from any app, and closes it.
     pub fn open() -> Shortcut {
         Shortcut::of("shift+cmd+space")
     }

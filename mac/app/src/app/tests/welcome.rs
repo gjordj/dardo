@@ -122,24 +122,18 @@ async fn what_it_says_there_is_so() {
     let control = Ok(TalkKey::ControlTwice);
     let theirs = Ok(TalkKey::Keys("option+cmd+k".parse().unwrap()));
     let taken = Err("Another app uses them.".to_owned());
-    for (icon, keys, live, says_so) in [
-        (
-            None,
-            control.clone(),
-            true,
-            "I live in the menu bar. Control twice mutes me.",
-        ),
-        (Some(ICON), theirs, true, "I live up here. ⌥⌘K mutes me."),
-        (Some(ICON), taken, true, "I live up here."),
-        (Some(ICON), control, false, "I live up here."),
+    for (keys, live, says_so) in [
+        (theirs, true, "I live up here. ⌥⌘K mutes me."),
+        (taken, true, "I live up here."),
+        (control, false, "I live up here."),
     ] {
         let world = is_through().await;
         let seen = keys.as_ref().ok().filter(|_| live).map(TalkKey::keys);
         world.wish(Wish::TalkKeys(keys)).await;
         world.change(move |settings| settings.live = live).await;
-        world.wish(Wish::Icon(icon)).await;
+        world.wish(Wish::Icon(Some(ICON))).await;
         assert_eq!(says(&world).as_deref(), Some(says_so));
-        assert_eq!((world.scene().keys, world.scene().goes_to), (seen, icon));
+        assert_eq!((world.scene().keys, world.scene().goes_to), (seen, Some(ICON)));
     }
     // They have done it just now.
     let world = new_here().await;
@@ -148,6 +142,27 @@ async fn what_it_says_there_is_so() {
     pass(&world, 20).await;
     world.wish(Wish::Icon(Some(ICON))).await;
     assert_eq!(says(&world).as_deref(), Some("I live up here."));
+}
+
+/// Beside a notch, a menu bar has room for a few.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn who_cannot_see_its_icon_learns_which_keys_open_its_menu() {
+    for (language, says_so) in [
+        ("en-GB", "My icon does not show in the menu bar. ⇧⌘Space opens my menu."),
+        ("es-ES", "Mi icono no se ve en la barra de menús. ⇧⌘Space abre mi menú."),
+    ] {
+        let mut world = World::live();
+        world.settings.welcomed = false;
+        world.mac.languages.replace(vec![language.into()]);
+        let world = world.hears().await;
+        world.touch(Touch::DismissFirstSteps).await;
+        pass(&world, 2).await;
+        world.wish(Wish::Icon(None)).await;
+        assert_eq!(says(&world).as_deref(), Some(says_so));
+        let opens = Keys::Together(Shortcut::open().caps());
+        assert_eq!((world.scene().keys, world.scene().goes_to), (Some(opens), None));
+        assert!(is_welcome(&world), "that is said once");
+    }
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]
