@@ -75,6 +75,7 @@ impl Workplace {
         let reacts_within = seconds(config.app_response_timeout_s);
         let shows_orders = terms.can("orders").then(|| wire.clone());
         let tongue = *config.tongue.lock();
+        client.tongue.set(tongue);
         Workplace {
             journal: services.journal(wire.session()),
             traces: Traces::new(

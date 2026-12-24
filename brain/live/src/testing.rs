@@ -15,6 +15,7 @@ use dardo_lines::{Area, Element};
 use dardo_picture::Picture;
 use dardo_planner::{Ended, FrameHold, How, Posted};
 use dardo_protocol::brain::Unread;
+use dardo_text::tongue::Tongue;
 use futures_util::future::{LocalBoxFuture, ready};
 use tokio::sync::Notify;
 use tokio::sync::mpsc::UnboundedSender;
@@ -269,6 +270,7 @@ impl FakeDesk {
             name: question.into(),
             by_itself,
             pays,
+            tongue: Tongue::Unknown,
         }));
     }
 }
