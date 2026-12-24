@@ -335,9 +335,14 @@ Private:
 Safe:
 
 - A dry run and Guide post nothing, whatever the brain sends: the hands refuse.
-- A question that nobody answers is a no. A program that cannot ask says no, and
-  tells the user. Silence is a yes only to what is announced, and any words but a
-  yes stop that. Only an app that can count down hears of it.
+- A question that nobody answers within a minute is a no. Only one about money waits
+  for as long as they need. It ends with their answer, with something else that they
+  ask for, or when what it would press is gone, and they are told that nothing was
+  paid. After a yes that is looked at once more: nothing is pressed that is another
+  button by then or costs something else.
+- A program that cannot ask says no, and tells the user. Silence is a yes only to
+  what is announced, and any words but a yes stop that. Only an app that can count
+  down hears of it.
 - Money is always told, whatever the settings say: it waits for a yes that names it, or
   counts down for three seconds at least when the user lets it pay what they asked for.
 - A yes that the speech model is not sure of is none, for a cough sounds like one,

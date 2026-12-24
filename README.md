@@ -280,7 +280,9 @@ how you are signed in. Check that the terms of your plan allow it.
   the button says so, and waits for a yes that says so too: "yes, pay", "pay it", "buy
   it", "go ahead and pay". A "yes" alone pays nothing, for it can be meant for
   somebody else in the room. Then Dardo tells you once what to say, and goes on
-  waiting.
+  waiting. Take your time to find your card: this question does not end by itself.
+  When the button has gone by then, Dardo pays nothing and says so. When it costs
+  something else, it asks again.
 - Three switches in the settings say what it does without asking you:
   - **Send messages** is on. Turn it off, and it asks each time before it sends
     something, also when you told it to.

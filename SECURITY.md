@@ -68,12 +68,15 @@ What counts, above all:
   you leave the agent alone, or with pages you do not trust.
 - **Your money.** It goes out by a yes that says so, "yes, pay" or "buy it", and never
   by "yes" or by silence. Whoever says the whole of it near the microphone is believed,
-  and so is a click on **Yes**. With **Pay** turned on in the settings, what you asked it
-  to pay happens after three seconds, or as many as you chose, unless you say anything
-  but a yes. Dardo knows that something costs money by the words of the button and of
-  the question around it, and by what you asked for: a button that hides that it pays,
-  in a request that never spoke of money, looks like any other. What it costs is read
-  from there too, and not from the rest of the page: look at the total yourself.
+  and so is a click on **Yes**. The question waits until you answer. After your yes
+  Dardo looks at the button once more, and presses nothing when it is another one or
+  costs something else by then. Of an app that says nothing of its buttons it can only
+  compare the picture. With **Pay** turned on in the settings, what you asked it to pay
+  happens after three seconds, or as many as you chose, unless you say anything but a
+  yes. Dardo knows that something costs money by the words of the button and of the
+  question around it, and by what you asked for: a button that hides that it pays, in a
+  request that never spoke of money, looks like any other. What it costs is read from
+  there too, and not from the rest of the page: look at the total yourself.
 - **The names of your tabs.** When you begin to talk, Dardo reads the names of
   the tabs and windows that are open, so that it hears "go to Invoices" right and
   can go there. They stay in the memory of your Mac until the next time. Only when
