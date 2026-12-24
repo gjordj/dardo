@@ -17,6 +17,7 @@ mod by_name;
 mod calls;
 mod pays;
 mod record;
+mod remembered;
 
 const ACTIVE: &str = "active";
 const STOPPED: &str = "stopped";

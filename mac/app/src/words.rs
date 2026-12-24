@@ -180,6 +180,8 @@ pub fn did(OrderLine { line, wrote, on, .. }: &OrderLine, reads: Option<Language
         "note" => (did.noted)(rest),
         "task" => (did.put_on_your_list)(rest),
         "untask" => (did.took_off_your_list)(rest),
+        "remember" => (did.remembered)(rest),
+        "forget" => (did.forgot_it)(rest),
         "delegate" => (did.began_a_task)(rest),
         "learn" => (did.learned)(rest),
         "unlearn" => (did.forgot)(rest),
@@ -402,6 +404,8 @@ mod tests {
                 None,
                 "Began a task in the background: 7 hidden letters",
             ),
+            ("remember (14 letters)", None, "Will remember it: 14 hidden letters"),
+            ("forget (4 letters)", None, "Forgot it: 4 hidden letters"),
             ("(9 letters)", None, "Wrote what is no command: 9 hidden letters"),
         ] {
             assert_eq!(did(&line(written, on, "ok"), ENGLISH), told, "{written}");

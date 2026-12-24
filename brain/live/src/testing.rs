@@ -7,7 +7,7 @@ use std::rc::{Rc, Weak};
 use std::time::Duration;
 
 use dardo_gate::{Question, Reply};
-use dardo_kernel::config::{SpokenShortcut, SpokenShortcuts, ToDo, Words};
+use dardo_kernel::config::{Remembered, SpokenShortcut, SpokenShortcuts, ToDo, Words};
 use dardo_kernel::job::wait_until;
 use dardo_kernel::online::Online;
 use dardo_kernel::{Frame, FrameRing, SessionClock};
@@ -216,6 +216,8 @@ pub struct FakeDesk {
     pub words: Words,
     pub shortcuts: SpokenShortcuts,
     pub to_do: ToDo,
+    /// `None`: they want no memory.
+    pub remembered: Remembered,
 }
 
 impl FakeDesk {
@@ -389,6 +391,31 @@ impl Desk for FakeDesk {
 
     fn learn(&self, word: &str, on: bool) -> Result<(), String> {
         self.words.learn(word, on)
+    }
+
+    fn remember(&self, what: &str, instead: Option<&str>) -> Result<String, String> {
+        let kept = self.remembered.change(|all| {
+            all.retain(|one| Some(one.as_str()) != instead);
+            all.push(what.into());
+        });
+        kept.map(|()| "ok".into()).ok_or("they want no memory".into())
+    }
+
+    /// Like a session, it asks them in a turn of its own.
+    fn forget<'a>(&'a self, what: Option<&'a str>) -> LocalBoxFuture<'a, Result<String, String>> {
+        Box::pin(async move {
+            if what.is_none() && self.is_acting() {
+                return Err("busy".into());
+            }
+            let gone = self
+                .remembered
+                .change(|all| all.retain(|one| what.is_some_and(|what| one != what)));
+            gone.map(|()| "ok".into()).ok_or("they want no memory".into())
+        })
+    }
+
+    fn remembered(&self) -> Option<String> {
+        self.remembered.told()
     }
 
     fn shortcut(&self, says: &str, means: Option<&str>) -> Result<(), String> {

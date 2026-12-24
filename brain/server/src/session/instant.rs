@@ -21,6 +21,7 @@ use tokio::time::timeout;
 
 use super::asked::{Asked, Cause};
 use super::floor::Turn;
+use super::remembered::theirs;
 use super::workplace::{INTERRUPTED, Workplace};
 
 /// Of an error the app shows as one about such a command.
@@ -91,10 +92,10 @@ impl Instant {
     /// `None`: a model has to read it. `overheard`: by a microphone that is
     /// always open.
     pub fn read(title: &str, pointer: Option<Point>, overheard: bool, place: &Workplace) -> Option<Instant> {
-        let intent = in_situation(overheard, place, |situation| recognize(title, situation));
-        intent.map(|intent| Instant {
+        let intent = in_situation(overheard, place, |situation| recognize(title, situation))?;
+        Some(Instant {
             title: title.into(),
-            intent,
+            intent: meant(intent, place)?,
             pointer,
             overheard,
             named: None,
@@ -398,11 +399,21 @@ pub async fn first_step(words: &str, overheard: bool, place: &Workplace) -> Opti
         return None;
     }
     let step = in_situation(overheard, place, |situation| phrases::first_step(words, situation))?;
+    let step = meant(step, place)?;
     let is_open = |name: &str| place.config.open.list().iter().any(|there| fit(name, there).is_some());
     match step {
         Intent::Open(name) if place.client.has_app(&name).await => Some(format!("open {}", quote(&name))),
         Intent::Tab(Tab::Named(name)) if is_open(&name) => Some(format!("tab {}", quote(&name))),
         _ => None,
+    }
+}
+
+/// "The terminal" is the one that they said is theirs. `None`: a model has to read
+/// which that is.
+fn meant(intent: Intent, place: &Workplace) -> Option<Intent> {
+    match intent {
+        Intent::Open(name) => theirs(name, &place.config).map(Intent::Open),
+        intent => Some(intent),
     }
 }
 

@@ -15,6 +15,7 @@ mod live;
 mod memory;
 mod planning;
 mod refusal;
+mod remembered;
 mod reported;
 mod screen;
 mod sent;

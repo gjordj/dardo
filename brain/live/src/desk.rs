@@ -163,6 +163,17 @@ pub trait Desk {
     /// error says why it cannot.
     fn learn(&self, word: &str, on: bool) -> Result<(), String>;
 
+    /// The user wants this kept for good, in place of what has the words `instead`.
+    /// Both answers are for the model.
+    fn remember(&self, what: &str, instead: Option<&str>) -> Result<String, String>;
+
+    /// They want that no longer which has these words. `None`: nothing of it, once
+    /// they have said yes to that.
+    fn forget<'a>(&'a self, what: Option<&'a str>) -> LocalBoxFuture<'a, Result<String, String>>;
+
+    /// All that is kept for good, as the model is told it. `None`: there is nothing.
+    fn remembered(&self) -> Option<String>;
+
     /// The user wants to say `says` for `means` from now on, or for nothing any
     /// more. The error says why they cannot, for the model.
     fn shortcut(&self, says: &str, means: Option<&str>) -> Result<(), String>;

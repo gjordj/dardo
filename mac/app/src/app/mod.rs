@@ -267,6 +267,7 @@ impl App {
         let some_apps_only = checked.is_some_and(|(check, _)| check.some_apps_only);
         let memory = Memory::load(&memory_file(&ports.places));
         let mut tongue = Tongue::first_of(&ports.mac.languages());
+        tongue.hears(&memory.kept().join(" "));
         tongue.hears(&memory.context());
         let (welcomed, known) = (view.settings.welcomed, view.settings.known_news);
         let mut app = App {
@@ -407,15 +408,18 @@ impl App {
             words,
             shortcuts,
             to_do,
+            remembered,
         }) = self.mind.learned()
         {
             if to_do.len() > self.view.settings.to_do.len() {
                 self.did(Did::PutOnTheirList);
             }
             self.change(|settings| (settings.words, settings.shortcuts, settings.to_do) = (words, shortcuts, to_do));
+            self.keep(remembered);
         }
         *self.mind.tongue.lock() = self.tongue;
-        self.mind.choose(&self.view.settings);
+        let remembered = self.view.settings.memory.then(|| self.memory.kept());
+        self.mind.choose(&self.view.settings, remembered);
         let plan = self.plan();
         let goes_on = self.open.as_mut().zip(plan.as_ref());
         if !goes_on.is_some_and(|(open, plan)| open.follow(plan)) {

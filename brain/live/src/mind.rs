@@ -27,6 +27,7 @@ use crate::desk::{News, Note, Order, Ordered};
 use crate::eyes::{Act, DID_NOTHING, Eyes};
 use crate::failure::Failure;
 use crate::history::History;
+use crate::kept::Kept;
 use crate::plan::still_on_it;
 use crate::reply::{BROKEN_OFF, Halt, Limits, Reply, asks, read, run};
 use crate::sight::Sight;
@@ -93,6 +94,7 @@ const STUCK: [&str; 2] = [
 pub struct Mind {
     pub model: Box<dyn Conversation>,
     pub history: History,
+    kept: Kept,
     /// What they asked for and its last words, when it is done with that. An app
     /// may still ask something because of it.
     pub done: Option<String>,
@@ -156,6 +158,7 @@ impl Mind {
         Mind {
             model,
             history: History::default(),
+            kept: Kept::default(),
             done: None,
             gives_time: Rc::default(),
             tools,
@@ -194,6 +197,7 @@ impl Mind {
             return;
         }
         let news = self.history.next_message(remembers_nothing);
+        let news = self.kept.before(news, self.tools.remembered(), remembers_nothing);
         let message = format!("{news}\n\n{BEGINS} {} {WAIT}", attached(&frame));
         // It stays in the conversation also when nobody waits for the answer.
         self.sight.gets(&self.eyes, Some(&frame));
@@ -501,12 +505,13 @@ impl Mind {
             }
         };
         let (model, history, eyes, reply) = (&mut self.model, &mut self.history, &self.eyes, &self.reply);
-        let sight = &mut self.sight;
+        let (sight, kept) = (&mut self.sight, &mut self.kept);
         let tools = &self.tools;
         let reading = async {
             let remembers_nothing = model.ready().await.map_err(Halt::Failed)?;
             let waited = history.waits.then(|| WAITED.into());
             let news = history.next_message(remembers_nothing);
+            let news = kept.before(news, tools.remembered(), remembers_nothing);
             let is_known = limits.is_known && !remembers_nothing;
             let picture = limits.shown.filter(|_| !is_known);
             if picture.is_some() || remembers_nothing {

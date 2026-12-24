@@ -161,6 +161,13 @@ that for a moment, as macOS does only with those that it saves.
   top right of the screen when it changes. The rest of the time its first line is
   small at the bottom right: a click opens the list, and a switch in the settings
   takes that away.
+- **What it should remember** it keeps when you say so: "remember that my terminal is
+  Ghostty", "from now on write to Marta formally". It tells you what it kept, and goes
+  by that from then on, also tomorrow. "What do you remember about me?" tells you all of
+  it, "forget what my terminal is" takes one away, and "forget everything" all of it,
+  after a yes. Only what you say yourself is kept, and never a password, a code or a
+  card. It allows nothing: what pays, sends or deletes goes by your settings and by what
+  you ask for then. Your model reads it with what you say.
 - **A long request** gets a list at the top right of the screen: its parts, crossed
   off one by one. Close it, and the part it is at is small at the bottom right. What
   you add while it works joins the list, and it is not done before all of it is. A

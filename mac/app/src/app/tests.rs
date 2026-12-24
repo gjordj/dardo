@@ -951,9 +951,43 @@ async fn the_tasks_that_an_older_app_kept_are_there_until_they_delete_all() {
 #[tokio::test(flavor = "local")]
 async fn nothing_is_remembered_when_they_do_not_want_it() {
     let world = World::ready().await;
+    let own = world.brains.started()[0].remembered.clone();
+    own.change(|all| all.push("I take the train".into())).unwrap();
+    world.say("say", json!({"text": "Noted."})).await;
+    assert!(world.view().knows_them);
     world.change(|settings| settings.memory = false).await;
+    assert_eq!(own.list(), None, "nobody reads it, and nobody adds to it");
     world.task(1, "active", "open Notes").await;
-    assert!(!world.view().knows_them);
+    world.change(|settings| settings.memory = true).await;
+    assert_eq!(own.list().unwrap(), ["I take the train"], "they did not delete it");
+    let file = fs::read_to_string(memory_file(&world.places())).unwrap();
+    assert!(!file.contains("open Notes"), "{file}");
+}
+
+#[tokio::test(flavor = "local")]
+async fn what_they_told_the_agent_to_remember_is_there_after_a_new_start() {
+    let mut world = World::ready().await;
+    let own = world.brains.started()[0].remembered.clone();
+    assert_eq!(own.list(), Some(vec![]));
+    let brains = world.brains.started().len();
+    own.change(|all| all.extend(["I take the train", "My station is Riverside"].map(String::from)));
+    world.say("say", json!({"text": "Noted."})).await;
+    assert!(world.view().keeps_anything());
+    assert_eq!(world.brains.started().len(), brains, "the same one goes on");
+    world.start();
+    world.until(|view| view.knows_them).await;
+    let started = world.brains.started();
+    let own = &started.last().unwrap().remembered;
+    assert_eq!(own.list().unwrap(), ["I take the train", "My station is Riverside"]);
+    // They have one forgotten, and then all of it.
+    own.change(|all| all.remove(0));
+    world.say("say", json!({"text": "It is gone."})).await;
+    let kept = || Memory::load(&memory_file(&world.places())).kept();
+    assert_eq!(kept(), ["My station is Riverside"]);
+    own.change(|all| all.push("I walk".into()));
+    world.wish(Wish::Forget).await;
+    assert_eq!((kept(), own.list()), (vec![], Some(vec![])));
+    assert!(!world.view().keeps_anything());
 }
 
 #[tokio::test(flavor = "local")]

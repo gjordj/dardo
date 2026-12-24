@@ -81,6 +81,8 @@ pub struct Did {
     pub noted: With,
     pub put_on_your_list: With,
     pub took_off_your_list: With,
+    pub remembered: With,
+    pub forgot_it: With,
     pub began_a_task: With,
     pub learned: With,
     pub forgot: With,

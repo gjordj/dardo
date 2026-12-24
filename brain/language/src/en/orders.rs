@@ -63,6 +63,8 @@ pub const TEXTS: Texts = Texts {
         noted: |what| format!("Took a note: {what}"),
         put_on_your_list: |what| format!("Put it on your list: {what}"),
         took_off_your_list: |what| format!("Took it off your list: {what}"),
+        remembered: |what| format!("Will remember it: {what}"),
+        forgot_it: |what| format!("Forgot it: {what}"),
         began_a_task: |what| format!("Began a task in the background: {what}"),
         learned: |word| format!("Learned a word: {word}"),
         forgot: |word| format!("Forgot a word: {word}"),

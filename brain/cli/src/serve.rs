@@ -16,6 +16,8 @@ pub fn run(args: Serve, env: Env) -> Result<(), Failure> {
     for note in &config.notes {
         tell(format!("note: {note}"));
     }
+    // Nobody here has a setting against it, nor a file for it: it lasts as long as this.
+    config.remembered.set(Some(vec![]));
     let served = runtime::run(async {
         // Nobody outside this computer gets in.
         let door = TcpListener::bind((Ipv4Addr::LOCALHOST, args.port)).await?;

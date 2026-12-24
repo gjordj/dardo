@@ -10,6 +10,7 @@ mod eyes;
 mod failure;
 mod finder;
 mod history;
+mod kept;
 mod line;
 mod live;
 mod matching;

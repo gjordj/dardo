@@ -148,17 +148,26 @@ impl Choice<'_> {
                 vendor.account
             ));
         }
-        let can_check = can_check(&parts.finder);
         let brief = Brief {
             model: self.model,
-            instructions: &config.words.after(prompt::instructions(parts.platform, can_check)),
-            tools: &prompt::tools(can_check),
+            instructions: &told(config, parts),
+            tools: &prompt::tools(can_check(&parts.finder)),
             silence_ms: config.live_silence_ms,
             speak: parts.speak,
         };
         let url = (vendor.url)(address, self.model);
         let host = host(&url);
         Link::open((vendor.wire)(&brief), &host, dial(http, url, (vendor.key)(key))).await
+    }
+}
+
+/// With the words that they taught Dardo, and what they told it to remember.
+fn told(config: &Config, parts: &Parts) -> String {
+    let instructions = prompt::instructions(parts.platform, can_check(&parts.finder));
+    let told = config.words.after(instructions);
+    match config.remembered.told() {
+        Some(remembered) => format!("{told}\n{remembered}"),
+        None => told,
     }
 }
 
@@ -218,6 +227,18 @@ mod tests {
         // As `[keys] openai = "MY_KEY"` does.
         config.key_envs.get_mut("openai").unwrap().insert(0, "MY_KEY".into());
         assert_eq!(problem("openai", &config).await, "no OpenAI API key (set MY_KEY)");
+    }
+
+    #[tokio::test]
+    async fn knows_what_they_told_dardo_to_remember() {
+        let (config, parts) = (Config::default(), parts(World::new().finder(), false));
+        let before = told(&config, &parts);
+        config.remembered.set(Some(vec!["I take the train".into()]));
+        let told = told(&config, &parts);
+        assert!(
+            told.starts_with(&before) && told.ends_with("\n- I take the train"),
+            "{told}"
+        );
     }
 
     #[test]
