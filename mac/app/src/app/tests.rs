@@ -2586,6 +2586,61 @@ async fn ultra_fast_nobody_counts_down() {
     );
 }
 
+/// Whatever they chose for all the rest, they have three seconds to stop it.
+#[tokio::test(flavor = "local")]
+async fn money_always_counts_down() {
+    let world = World::ready().await;
+    let pays = async |id: &str| {
+        let about =
+            json!({"confirm_id": id, "summary": "Pay $5", "countdown_s": 60.0, "by_itself": true, "pays": true});
+        world.say("confirm.request", about).await;
+    };
+    let shown = || world.scene().notice;
+    for (n, ultra_fast) in [true, false].into_iter().enumerate() {
+        world
+            .change(move |settings| (settings.ultra_fast, settings.countdown) = (ultra_fast, 1))
+            .await;
+        let id = format!("goes{n}");
+        pays(&id).await;
+        assert_eq!(shown(), Some(("Pay $5".into(), "Press Esc to cancel".into())));
+        after(2.8).await;
+        assert_eq!(answers(&world), [], "at once: {ultra_fast}");
+        after(0.6).await;
+        assert_eq!((answers(&world), shown()), (vec![(id, true)], None));
+
+        let id = format!("stops{n}");
+        pays(&id).await;
+        after(2.5).await;
+        world.mac.touch(Takeover::Escape);
+        settle().await;
+        assert_eq!((answers(&world), shown()), (vec![(id, false)], None));
+
+        // They said "cancela", and nothing goes on.
+        pays("aloud").await;
+        world.label("Listening").await;
+        after(4.0).await;
+        assert_eq!((answers(&world), shown()), (vec![], None));
+    }
+}
+
+/// The same question in other words, for who said "sí" and no more. It goes on waiting.
+#[tokio::test(flavor = "local")]
+async fn a_question_can_say_what_to_say() {
+    let world = World::ready().await;
+    let ask = async |about: &str| {
+        let question = json!({"confirm_id": "q1", "summary": about, "countdown_s": 60.0, "pays": true});
+        world.say("confirm.request", question).await;
+        assert_eq!(world.scene().asks.as_deref(), Some(about));
+    };
+    ask("¿Pago 41,20 €? Di «sí, paga»").await;
+    after(50.0).await;
+    ask("Para pagar, di «sí, paga». ¿Pago 41,20 €?").await;
+    after(50.0).await;
+    assert_eq!(answers(&world), [], "its time begins again");
+    world.label("Working").await;
+    assert_eq!((answers(&world), world.scene().asks), (vec![], None));
+}
+
 /// Nobody can see it there and stop it.
 #[tokio::test(flavor = "local")]
 async fn nothing_goes_by_itself_behind_a_locked_screen() {
