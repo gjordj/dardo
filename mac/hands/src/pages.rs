@@ -71,16 +71,25 @@ impl Page {
         other.id.split_once('?').is_some_and(|(holder, _)| holder == self.id)
     }
 
-    /// With the name of the page that holds it beside its own: "Privacy: Camera".
-    /// Then the word of its place will do as well. In macOS 27 the page that all
-    /// know as "Accessibility" has another name.
-    fn is_called_in(&self, holder: &Page, name: &str) -> bool {
-        let wanted = halves(name).concat();
+    /// What else a name says that has the one of this page in it, before that or
+    /// behind it: "camera" for "Privacy: Camera".
+    fn beside(&self, name: &str) -> Vec<String> {
+        let whole = halves(name).concat();
+        let own = self.names.iter();
+        let own = own.flat_map(|name| name.iter().cloned().chain([name.concat()]));
+        let rests = own.flat_map(|own| {
+            let rests = [whole.strip_prefix(&*own), whole.strip_suffix(&*own)];
+            rests.map(|rest| rest.map(str::to_owned))
+        });
+        rests.flatten().collect()
+    }
+
+    /// Beside "Privacy", the word of its place is as good as its name: what all know
+    /// as "Accessibility" has another one in macOS 27. The `namesake` outside, a page
+    /// of that name too, has the word in every language.
+    fn is_there(&self, name: &str, namesake: Option<&Page>) -> bool {
         let place = self.id.rsplit('_').next().unwrap_or_default().to_lowercase();
-        let is_it = |rest: Option<&str>| rest.is_some_and(|rest| rest == place || self.is_called(rest));
-        let names = holder.names.iter();
-        let mut beside = names.flat_map(|name| name.iter().cloned().chain([name.concat()]));
-        beside.any(|other| is_it(wanted.strip_prefix(&*other)) || is_it(wanted.strip_suffix(&*other)))
+        self.is_called(name) || name == place || namesake.is_some_and(|page| page.is_called(&place))
     }
 }
 
@@ -117,13 +126,17 @@ impl Pages {
             .or_else(|| self.only(|page| page.is_about(subject)))
     }
 
-    /// The page for that inside of another one. Some are called as a page of their
-    /// own, or as an app: whoever asks looks for these first.
+    /// The page for that inside of another one, whose name may be beside it. Some
+    /// are called as a page of their own, or as an app: whoever asks looks for
+    /// these first.
     pub fn inside(&self, subject: &str) -> Option<&Page> {
-        let is_it = |holder: &Page, page: &Page| page.is_called(subject) || page.is_called_in(holder, subject);
         only(self.0.iter().flat_map(|(holder, inside)| {
-            let inside = inside.iter();
-            inside.filter(move |page| is_it(holder, page))
+            let beside = holder.beside(subject).into_iter();
+            let beside: Vec<_> = beside.map(|name| (self.called(&name), name)).collect();
+            let is_there = move |page: &Page| beside.iter().any(|(namesake, name)| page.is_there(name, *namesake));
+            inside
+                .iter()
+                .filter(move |page| page.is_called(subject) || is_there(page))
         }))
     }
 
@@ -280,6 +293,8 @@ mod tests {
         let in_its_files: &[&str] = &["Localization", "Localización"];
         let names = [("CFBundleDisplayName", seen), ("CFBundleName", in_its_files)];
         mac.translate("Languages", "InfoPlist", &names);
+        let access = ["Accessibility", "Accesibilidad"];
+        mac.install("Access", PAGE, "", "Accessibility", &access);
         mac.install("Displays", PAGE, "", "DisplaysExt", &["Displays", "Pantallas"]);
         mac.install("DateTime", PAGE, "", "", &["Date &amp; Time", "Fecha y\u{a0}hora"]);
         let in_sidebar = "<key>representations</key><array><dict><key>hidden</key><true/></dict>\
@@ -421,6 +436,7 @@ mod tests {
             ("privacy bluetooth", "Bluetooth"),
             ("device control and data access", "Accessibility"),
             ("privacy accessibility", "Accessibility"),
+            ("Privacidad y seguridad: Accesibilidad", "Accessibility"),
         ] {
             let there = format!("org.example.Privacy?Privacy_{place}");
             assert_eq!(id(pages.inside(subject)), Some(&*there), "{subject}");
@@ -436,8 +452,14 @@ mod tests {
         ] {
             assert_eq!(pages.inside(subject), None, "{subject}");
         }
-        assert_eq!(id(pages.about("bluetooth")), Some("org.example.Bluetooth"));
-        assert_eq!(id(pages.about("privacy")), Some("org.example.Privacy"));
+        for (subject, page) in [
+            ("bluetooth", "Bluetooth"),
+            ("privacy", "Privacy"),
+            ("accesibilidad", "Access"),
+        ] {
+            let there = format!("org.example.{page}");
+            assert_eq!(id(pages.about(subject)), Some(&*there), "{subject}");
+        }
         for subject in ["camera", "screen recording", "localizacion"] {
             assert_eq!((pages.about(subject), pages.called(subject)), (None, None), "{subject}");
         }

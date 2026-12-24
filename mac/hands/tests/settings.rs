@@ -80,6 +80,8 @@ mod settings {
             "Full Disk Access settings",
             "Input Monitoring settings",
             "Privacy > Accessibility settings",
+            "Ajustes de Localización",
+            "Ajustes de Privacidad y seguridad > Accesibilidad",
         ];
         let mut patience = Duration::from_secs(5);
         for page in pages {
