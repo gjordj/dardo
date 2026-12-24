@@ -1,13 +1,14 @@
 //! What macOS has to allow, one after another. Each of its questions is a
 //! window of its own, and two at once lie over each other.
 
+use std::future::ready;
 use std::mem;
 use std::time::Duration;
 
 use dardo_data::Lack;
 use dardo_voice::{Access, Permission};
-use futures_util::Stream;
-use futures_util::stream::unfold;
+use futures_util::stream::{once, unfold};
+use futures_util::{Stream, StreamExt};
 use tokio::time::{Instant, sleep};
 
 use super::{App, Errand, Then, then};
@@ -60,10 +61,14 @@ impl App {
         }
     }
 
-    /// Until they click on it. The app that macOS lets look at the screen does
-    /// not see it before it opens again.
-    pub(super) fn is_at_the_switch(&self) -> bool {
-        self.asked.as_ref().is_some_and(|asked| asked.is_at_the_switch)
+    /// Until they click on it, or nobody looks any more. The app that macOS lets
+    /// look at the screen does not see it before it opens again.
+    pub(super) fn is_at_the_switch(&mut self) -> bool {
+        let mut looks = [Errand::Permissions, Errand::Lacks].iter();
+        let is_seen = looks.any(|errand| self.errands.is_under_way(errand));
+        let Some(asked) = &mut self.asked else { return false };
+        asked.is_at_the_switch &= is_seen;
+        asked.is_at_the_switch
     }
 
     /// macOS does not say when the user has done it. `clicks`: so many lead to
@@ -118,12 +123,14 @@ impl App {
 }
 
 /// macOS does not say when they have changed something: each second, for as
-/// long as they may take.
+/// long as they may take. The last one tells that it is over.
 fn looks() -> impl Stream<Item = Then> {
-    unfold(PATIENCE, |left| async move {
+    let looks = unfold(PATIENCE, |left| async move {
         sleep(Duration::from_secs(1)).await;
         (left > 0).then(|| (then(App::look_at_permissions), left - 1))
-    })
+    });
+    let over = then(|app| app.errands.cancel(&Errand::Permissions));
+    looks.chain(once(ready(over)))
 }
 
 fn permission(lack: Lack) -> Permission {

@@ -760,6 +760,28 @@ async fn at_the_switch_it_says_what_to_do_until_they_click_there() {
     assert_eq!(hint().await, None, "our button led them there");
 }
 
+/// They may have turned it on long ago.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn it_does_not_say_what_to_do_at_the_switch_once_nobody_looks() {
+    let world = macos_asks().await;
+    let hint = async |seconds: u64| {
+        sleep(Duration::from_secs(seconds)).await;
+        world.scene().hint.is_some()
+    };
+    open_the_settings_of_macos(&world);
+    assert_eq!([hint(100).await, hint(25).await], [true, false], "they took too long");
+    world.mac.desk.quit(SYSTEM_SETTINGS);
+    assert!(!hint(5).await);
+
+    // Live looks for as long as it lacks something.
+    world.change(|settings| settings.live = true).await;
+    world.wish(Wish::Allow).await;
+    open_the_settings_of_macos(&world);
+    assert_eq!([hint(100).await, hint(100).await], [true, true]);
+    world.wish(Wish::Live(false)).await;
+    assert!(!hint(0).await, "it hears nobody any more");
+}
+
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn nothing_more_is_asked_after_a_no() {
     let world = macos_asks().await;
