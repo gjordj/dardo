@@ -45,6 +45,7 @@ pub use order::{Action, Done, Order, Refusal, Scope, Target, Use};
 pub use places::{Place, installed_apps};
 pub use plan::{Event, Input, To};
 pub use poster::{Poster, Quartz};
+pub use question::{Question, asked_by};
 pub use runner::Runner;
 pub use takeover::Tolerance;
 pub use tap::{Takeover, Tap};

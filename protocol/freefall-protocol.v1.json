@@ -246,9 +246,12 @@
                      "properties": {"role": {"type": "string"}, "title": {"type": "string"}, "context": {"type": "string"},
                                     "takes_text": {"type": "boolean", "description": "Whether text typed now goes into a text there. false only when that is certain, as of a page to read or a button: the brain then types nothing. Absent: the client cannot tell, as of a game."},
                                     "after_cmd": {"type": "string", "description": "cmd_id of the last command the client had run when it read this focus; the brain ignores a focus read that a later focus-moving command may have made stale."}}},
-        "frames_held": {"type": "string", "maxLength": 200, "description": "Present while the client has held every frame for about 2 s because it cannot hide a password field or has no Accessibility access: the reason. The brain starts no turn and Live acts on nothing until it is gone and a newer frame arrives."}
+        "frames_held": {"type": "string", "maxLength": 200, "description": "Present while the client has held every frame for about 2 s because it cannot hide a password field or has no Accessibility access: the reason. The brain starts no turn and Live acts on nothing until it is gone and a newer frame arrives."},
+        "app_asks": {"type": "string", "maxLength": 200, "description": "What an app asks the user now and did not ask before the agent began, in a sheet, an alert or a dialog of a web page: its title and its first words, on one line, and never a value. A question often comes up a moment after the command that brought it, so the client looks for about 2 s after the last one, and no longer once the user pressed something. Never told while frames are held. Absent: there is none, or the client cannot tell."}
       },
-      "examples": [{"held": [], "frontmost_app": null, "pointer": {"x": 600, "y": 400}}]
+      "examples": [{"held": [], "frontmost_app": null, "pointer": {"x": 600, "y": 400}},
+                   {"held": [], "frontmost_app": "Notes", "pointer": {"x": 600, "y": 400},
+                    "app_asks": "Do you want to keep this new document?"}]
     },
     "FrameMeta": {
       "x-events": ["media.frame.meta"], "x-direction": "client-to-brain",

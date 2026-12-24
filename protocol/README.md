@@ -119,6 +119,12 @@ In `drive`, `open` goes to the tab or the window that has the page of a link ope
 or a name that no app has. Then the app says `was_open` in `observed`, so that no
 model waits for something to load, or opens it once more.
 
+"Do you want to save the changes?" comes up some 100 to 500 ms after the line that
+brought it, when its result is long sent and nobody waits for anything any more. An
+app that sees one says so in `app_asks` of `client.state`, right away. The brain then
+does not tell the user that all is done, or goes on when it has: the model looks at
+the screen again. An app that never says it loses only that.
+
 ## What an app has to keep
 
 - It does nothing in `dry-run` and `guide`, whatever the brain sends.

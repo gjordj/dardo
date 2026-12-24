@@ -35,6 +35,8 @@ pub struct Worker {
     lets_go: Cell<bool>,
     news: Notify,
     stopped: Notify,
+    /// A line has run, and none waits.
+    pub through: Notify,
     /// The last line that has run.
     last: RefCell<Option<String>>,
 }
@@ -57,6 +59,7 @@ impl Worker {
             lets_go: Cell::default(),
             news: Notify::new(),
             stopped: Notify::new(),
+            through: Notify::new(),
             last: RefCell::default(),
         }
     }
@@ -102,6 +105,9 @@ impl Worker {
             };
             if unless(stopped, self.run(&line)).await.is_ok() {
                 self.lines.borrow_mut().pop_front();
+                if self.is_idle() {
+                    self.through.notify_one();
+                }
             }
         }
     }
