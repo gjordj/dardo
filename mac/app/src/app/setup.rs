@@ -7,6 +7,7 @@ use freefall_kernel::job::off_thread;
 use freefall_kernel::private::{self, reason};
 use futures_util::stream::once;
 
+use super::did::Did;
 use super::{App, Errand, choices, memory_file, settings_file, tasks_file, then};
 use crate::memory::Memory;
 use crate::notice::Notice;
@@ -43,6 +44,9 @@ impl App {
         }
         if settings.programs_ask != before.programs_ask {
             self.let_programs_ask();
+            if settings.programs_ask {
+                self.did(Did::LetProgramsAsk);
+            }
         }
         if settings.speaks != before.speaks {
             self.end_live();

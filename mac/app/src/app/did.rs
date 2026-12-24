@@ -18,6 +18,8 @@ pub(super) enum Did<'a> {
     Reported,
     /// They wanted to know what is new.
     AskedWhatIsNew,
+    /// Other programs may ask it for something from now on.
+    LetProgramsAsk,
 }
 
 impl App {
