@@ -92,13 +92,13 @@ impl Mind {
         self.words.set(settings.words.clone());
         self.shortcuts.set(settings.shortcuts.clone(), settings.numbers);
         self.to_do.set(settings.to_do.clone());
-        let choice = &mut self.choice;
-        let is_same =
-            settings.model == choice.model && settings.speech == choice.speech && settings.language == choice.language;
-        if !is_same {
-            choice.model.clone_from(&settings.model);
-            choice.speech.clone_from(&settings.speech);
-            choice.language.clone_from(&settings.language);
+        let choice = Choice {
+            model: settings.model.clone(),
+            speech: settings.speech.clone(),
+            language: settings.language.clone(),
+        };
+        if choice != self.choice {
+            self.choice = choice;
             self.again();
         }
     }
@@ -186,6 +186,19 @@ mod tests {
         assert_eq!(world.thinks().await.provider, OLLAMA);
         world.choose(None);
         assert_eq!(world.thinks().await.provider, Config::default().provider);
+    }
+
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn another_speech_model_or_language_needs_another_brain() {
+        let mut world = World::new();
+        world.choose(Some(CLAUDE));
+        world.thinks().await;
+        world.settings.speech = Some("parakeet:v3".into());
+        world.choose(Some(CLAUDE));
+        assert_eq!(world.thinks().await.local_stt, "parakeet:v3");
+        world.settings.language = "es".into();
+        world.choose(Some(CLAUDE));
+        assert_eq!(world.thinks().await.stt_language, "es");
     }
 
     #[tokio::test(flavor = "local", start_paused = true)]
