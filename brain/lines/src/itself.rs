@@ -1,8 +1,8 @@
 //! Dardo as one more app: how its elements say whose they are, and what `open` calls a window of it: "Dardo
 //! settings", "el historial de Dardo".
 
-use dardo_text::text::{lower, strip};
-use dardo_text::unicode::without_marks;
+use dardo_text::text::strip;
+use dardo_text::unicode::lower_without_marks;
 
 use crate::kind::named;
 use crate::settings::SETTINGS;
@@ -49,7 +49,7 @@ pub fn part_of(name: &str) -> Option<Part> {
     let is_dardo = |name: &str| name.strip_suffix(" s").unwrap_or(name) == NAME;
     let is_called = |words: &[&str]| named(name, words).is_some_and(|name| is_dardo(&name));
     let part = PARTS.iter().find(|(words, _)| is_called(words)).map(|(_, part)| *part);
-    part.or_else(|| is_dardo(&without_marks(&lower(strip(name)))).then_some(Part::Settings))
+    part.or_else(|| is_dardo(&lower_without_marks(strip(name))).then_some(Part::Settings))
 }
 
 #[cfg(test)]

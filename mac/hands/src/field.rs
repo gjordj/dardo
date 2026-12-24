@@ -7,8 +7,7 @@ use std::time::Duration;
 use dardo_lines::keys::Key;
 use dardo_protocol::NotDone;
 use dardo_system::{Attribute, Facts, Handle};
-use dardo_text::text::lower;
-use dardo_text::unicode::without_marks;
+use dardo_text::unicode::lower_without_marks;
 
 use crate::brake::Ticket;
 use crate::order::Refusal;
@@ -119,7 +118,7 @@ fn by_signs(text: &str) -> fn(&str) -> String {
 fn by_letters(text: &str) -> fn(&str) -> String {
     match text.contains(char::is_alphanumeric) {
         true => |text| {
-            let bare = without_marks(&lower(text));
+            let bare = lower_without_marks(text);
             bare.chars().filter(|letter| letter.is_alphanumeric()).collect()
         },
         false => by_signs(text),

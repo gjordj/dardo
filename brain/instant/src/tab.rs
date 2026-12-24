@@ -4,8 +4,8 @@ use dardo_lines::apps::{is_browser, is_terminal_by_name};
 use dardo_lines::called::{Fit, fit};
 use dardo_lines::itself::part_of;
 use dardo_lines::{Nth, Tab};
-use dardo_text::text::{len, lower, split};
-use dardo_text::unicode::{is_letter, without_marks};
+use dardo_text::text::{len, split};
+use dardo_text::unicode::{is_letter, lower_without_marks};
 
 use crate::Intent;
 use crate::name::JOINING;
@@ -156,7 +156,7 @@ pub fn place_to_go_to(words: &[&str], said: &[&str], situation: &Situation) -> O
 /// whatever is in front. Said in passing it is heard as a question: "¿Tres?".
 pub fn number_alone(said: &str) -> Option<u8> {
     let said = said.trim_start_matches('¿').trim_end_matches(['.', '!', '?']);
-    let low = without_marks(&lower(said));
+    let low = lower_without_marks(said);
     let words = split(&low);
     let (number, before) = words.split_last()?;
     let ways = ["[el|la|al] [numero]", "a la [numero]", "[the] [number]"];

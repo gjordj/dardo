@@ -2,7 +2,7 @@
 //! done: whether that is news for it, and what it is told then.
 
 use dardo_text::text::prefix;
-use dardo_text::unicode::without_marks;
+use dardo_text::unicode::lower_without_marks;
 
 /// Of what the app says, in characters.
 const MOST: usize = 200;
@@ -20,7 +20,7 @@ const ANSWER: &str = "Answer it there if what they asked for says how. If not, t
 /// "Open the print dialog", and "The options are open": it was to come up, and
 /// nobody has to hear of it. `about`: what they asked for and what they are told.
 pub fn is_meant(about: &str) -> bool {
-    let about = without_marks(&about.to_lowercase());
+    let about = lower_without_marks(about);
     let words: Vec<_> = about.split(|c: char| !c.is_alphanumeric()).collect();
     let has = |stems: &[&str]| {
         let is_one = |word: &&str| stems.iter().any(|stem| word.starts_with(stem));

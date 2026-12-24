@@ -2,8 +2,8 @@
 
 use dardo_lines::Reach;
 use dardo_system::{Facts, Handle, Rect};
-use dardo_text::text::{lower, squash};
-use dardo_text::unicode::without_marks;
+use dardo_text::text::squash;
+use dardo_text::unicode::lower_without_marks;
 
 use crate::view::{DEEP, PAGE, View, is_in_view};
 
@@ -99,7 +99,7 @@ fn text(view: &View, words: &str) -> Option<Handle> {
 /// In small letters and without accents: a page and a model write as they
 /// like.
 fn plain(text: &str) -> String {
-    without_marks(&lower(&squash(text)))
+    lower_without_marks(&squash(text))
 }
 
 /// Whether it is in one of these parts of its page.

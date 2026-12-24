@@ -9,7 +9,7 @@
 use std::cmp::Reverse;
 
 use dardo_lines::{Element, TEXT_FIELDS};
-use dardo_text::unicode::without_marks;
+use dardo_text::unicode::lower_without_marks;
 
 /// Of 100. Below this share of its words a name is not what the user means.
 const ENOUGH: usize = 50;
@@ -418,7 +418,7 @@ fn in_parts(name: &str) -> Option<String> {
 /// Small letters without accents, and without the s of a plural. The fillers
 /// count when there is nothing else: "Press" can be a link.
 fn words(text: &str) -> Vec<String> {
-    let text = without_marks(&text.to_lowercase());
+    let text = lower_without_marks(text);
     let words = || {
         text.split(|c: char| !c.is_alphanumeric())
             .filter(|word| !word.is_empty())

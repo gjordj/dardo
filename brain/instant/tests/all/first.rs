@@ -3,7 +3,7 @@
 
 use dardo_instant::{Intent, Situation, first_step};
 use dardo_kernel::Platform;
-use dardo_text::unicode::without_marks;
+use dardo_text::unicode::lower_without_marks;
 
 const ASKED: Situation = Situation {
     platform: Platform::Macos,
@@ -29,7 +29,7 @@ const APPS: &str = "safari|notas|notes|slack|spotify|calendario|calendar|mail|wh
 
 /// The name of the app that opens at once.
 fn at_once(said: &str, situation: &Situation) -> Option<String> {
-    let is_there = |name: &String| APPS.split('|').any(|app| app == without_marks(&name.to_lowercase()));
+    let is_there = |name: &String| APPS.split('|').any(|app| app == lower_without_marks(name));
     match first_step(said, situation)? {
         Intent::Open(name) => Some(name).filter(is_there),
         _ => None,

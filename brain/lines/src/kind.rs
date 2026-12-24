@@ -1,7 +1,6 @@
 //! A name with the word for what it is: "Bluetooth settings", "the Music folder".
 
-use dardo_text::text::lower;
-use dardo_text::unicode::without_marks;
+use dardo_text::unicode::lower_without_marks;
 
 use crate::links::is_link;
 
@@ -17,7 +16,7 @@ pub(crate) fn named(name: &str, kind: &[&str]) -> Option<String> {
     if is_link(name) {
         return None;
     }
-    let name = without_marks(&lower(name));
+    let name = lower_without_marks(name);
     let words = name
         .split(|c: char| !c.is_alphanumeric())
         .filter(|word| !word.is_empty());

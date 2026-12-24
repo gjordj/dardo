@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 use std::sync::LazyLock;
 
-use dardo_text::unicode::without_marks;
+use dardo_text::unicode::lower_without_marks;
 use regex::Regex;
 
 use crate::audio::{SILENCE_DB, WINDOW, level, samples_in};
@@ -150,7 +150,7 @@ fn is_one_of(all: &HashSet<String>, text: &str) -> bool {
 
 /// Small letters without accents, short vowels or punctuation.
 fn bare(text: &str) -> String {
-    let letters = without_marks(&text.to_lowercase().replace('’', "'"));
+    let letters = lower_without_marks(text).replace('’', "'");
     let kept = |c: char| {
         if c.is_alphanumeric() || "'-".contains(c) {
             c

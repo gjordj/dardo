@@ -4,8 +4,7 @@
 use std::sync::LazyLock;
 
 use dardo_text::pattern::Pattern;
-use dardo_text::text::lower;
-use dardo_text::unicode::without_marks;
+use dardo_text::unicode::lower_without_marks;
 
 use crate::kept;
 
@@ -114,7 +113,7 @@ pub fn wanted(said: &str) -> String {
 /// The words with a comma for each punctuation between them, and one at the end.
 fn in_parts(said: &str) -> String {
     static SIGNS: LazyLock<Pattern> = LazyLock::new(|| Pattern::plain(r"(?:\s*[^\w\s])+\s*"));
-    let words = without_marks(&lower(said)).replace(['\'', '’'], "");
+    let words = lower_without_marks(said).replace(['\'', '’'], "");
     let parts = SIGNS.replace(&words, |_| " , ".into());
     format!("{} ,", parts.trim_matches([' ', ',']))
 }

@@ -6,8 +6,8 @@ use dardo_kernel::Platform;
 use dardo_lines::keys::{combo, joined};
 use dardo_lines::links::link_error;
 use dardo_lines::{MAX_TYPED, Nth, Tab};
-use dardo_text::text::{len, lower, split, strip};
-use dardo_text::unicode::without_marks;
+use dardo_text::text::{len, split, strip};
+use dardo_text::unicode::lower_without_marks;
 
 use crate::Intent;
 use crate::cards;
@@ -95,7 +95,7 @@ pub fn recognize(text: &str, situation: &Situation) -> Option<Intent> {
     let request = whole.replace('’', "'");
     let request = strip(request.trim_end_matches([' ', '.', '!']));
     // Dictation and keyboards leave accents out, or write them apart.
-    let low = without_marks(&lower(request));
+    let low = lower_without_marks(request);
     // No other question is an order.
     if is_mac && news::are_wanted(&split(low.trim_end_matches('?'))) {
         return Some(Intent::Open(news::PLACE.into()));

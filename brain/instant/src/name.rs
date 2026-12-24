@@ -5,7 +5,7 @@ use dardo_lines::folders::folder_of;
 use dardo_lines::itself::part_of;
 use dardo_lines::settings::page_of;
 use dardo_text::text::{len, lower, split};
-use dardo_text::unicode::without_marks;
+use dardo_text::unicode::lower_without_marks;
 
 use crate::words::{is_task, is_word, split_first, without_first, without_last};
 
@@ -53,7 +53,7 @@ pub fn name_to_open(said: &str, overheard: bool) -> Option<String> {
 
     let is_name = name.chars().all(|c| is_word(c) || " .'&+~/-".contains(c));
     let fits = len(name) <= MAX_NAME && split(name).len() <= MAX_WORDS;
-    let low = without_marks(&lower(name));
+    let low = lower_without_marks(name);
     let words = split(&low);
     let is_unclear = !says_what && SELDOM_MEANT.contains(&low.as_str());
     let is_task = is_task(name)
@@ -79,7 +79,7 @@ pub fn name_to_open(said: &str, overheard: bool) -> Option<String> {
 fn without_kind(name: &str, has_article: bool) -> &str {
     let (kind, rest) = split_first(name);
     let of_it = without_first(rest, &["de"]);
-    match without_marks(&lower(kind)).as_str() {
+    match lower_without_marks(kind).as_str() {
         "aplicacion" | "carpeta" if !rest.is_empty() => of_it,
         // "La app Notas", and not "App Cleaner" or "the App Store".
         "app" if of_it != rest || has_article && !rest.is_empty() && lower(rest) != "store" => of_it,

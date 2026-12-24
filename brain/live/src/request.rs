@@ -8,7 +8,7 @@ use std::collections::HashSet;
 use std::sync::LazyLock;
 
 use dardo_gate::words::imperative;
-use dardo_text::unicode::without_marks;
+use dardo_text::unicode::lower_without_marks;
 
 /// In this many words "the one on the right" is all there is to say.
 const SHORT: usize = 6;
@@ -157,7 +157,7 @@ fn without_what_it_tells(said: &str) -> String {
     let mut before = String::new();
     let mut rest = Vec::new();
     for word in said.split_whitespace() {
-        let low = without_marks(&word.to_lowercase());
+        let low = lower_without_marks(word);
         // The comma counts: "no, abre la otra" is an order.
         let low = low.trim_start_matches(['¿', '¡']);
         let verb = low.trim_end_matches(|c: char| !c.is_alphanumeric());
@@ -207,7 +207,8 @@ fn first_word(said: &str) -> Option<String> {
 
 /// Small letters without accents.
 fn words(text: &str) -> Vec<String> {
-    without_marks(&text.to_lowercase().replace(['\'', '’'], ""))
+    lower_without_marks(text)
+        .replace(['\'', '’'], "")
         .split(|c: char| !c.is_alphanumeric())
         .filter(|word| !word.is_empty())
         .map(str::to_owned)

@@ -3,8 +3,7 @@
 
 use std::iter;
 
-use dardo_text::text::lower;
-use dardo_text::unicode::without_marks;
+use dardo_text::unicode::lower_without_marks;
 
 /// The fewest letters with which a name may be a little wrong. A short one is
 /// soon another.
@@ -79,7 +78,7 @@ pub fn plain(name: &str) -> String {
 /// Without case, accents and signs. A number is a word of its own, so that
 /// "goal 216" is "goal216".
 fn words(name: &str) -> Vec<String> {
-    let letters: Vec<char> = without_marks(&lower(name)).chars().collect();
+    let letters: Vec<char> = lower_without_marks(name).chars().collect();
     let kind = |c: &char| (c.is_alphabetic(), c.is_numeric());
     let words = letters.chunk_by(|a, b| kind(a) == kind(b));
     let words = words.filter(|word| word[0].is_alphanumeric());

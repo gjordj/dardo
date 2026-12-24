@@ -11,7 +11,7 @@ mod vocabulary;
 
 use dardo_lines::MAX_TYPED;
 use dardo_text::text::{is_printable, is_space, len, lower, strip};
-use dardo_text::unicode::without_marks;
+use dardo_text::unicode::lower_without_marks;
 
 use crate::pattern::{fits, fits_any};
 use crate::said::{Ends, Word, words};
@@ -147,7 +147,7 @@ impl<'a> Order<'a> {
 /// llaves". The pronoun is of the text when it tells something there.
 fn without_its_pronoun(request: &str) -> Option<(&str, &str)> {
     let (verb, _) = split_first(request);
-    let key = without_marks(&lower(verb));
+    let key = lower_without_marks(verb);
     let bare = WRITES.split('|').find(|bare| key.starts_with(bare))?;
     let (at, _) = verb.char_indices().nth(bare.len()).filter(|(_, c)| c.is_alphabetic())?;
     let (verb, said) = request.split_at(at);

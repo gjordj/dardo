@@ -9,7 +9,7 @@ use std::borrow::Cow;
 use icu_normalizer::{ComposingNormalizerBorrowed, DecomposingNormalizerBorrowed};
 
 use crate::tables::{CASEFOLDED, LETTER_RANGES, LOWERED, MARK_RANGES};
-use crate::text::{in_ranges, is_format_char, is_printable_char, is_space};
+use crate::text::{in_ranges, is_format_char, is_printable_char, is_space, lower};
 
 /// Drawn over or under the letter before it.
 fn is_mark(c: char) -> bool {
@@ -46,6 +46,12 @@ pub fn without_marks(s: &str) -> String {
     }
     let bare: String = nfd(s).chars().filter(|&c| !is_mark(c)).collect();
     nfc(&bare)
+}
+
+/// Small letters without accents. People say and write one name in many ways: `Música`
+/// and `musica` are the same.
+pub fn lower_without_marks(s: &str) -> String {
+    without_marks(&lower(s))
 }
 
 /// The text for a comparison that ignores case: `ß` and `SS` are both `ss`.
@@ -166,6 +172,7 @@ mod tests {
     fn marks_come_off_and_nothing_else_does() {
         assert_eq!(without_marks("submi\u{307}t eliminación"), "submit eliminacion");
         assert_eq!(without_marks("отправь"), "отправь");
+        assert_eq!(lower_without_marks("Música, SUBMİT"), "musica, submit");
     }
 
     #[test]

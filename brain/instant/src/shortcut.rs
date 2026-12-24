@@ -6,9 +6,9 @@ use dardo_kernel::config::SpokenShortcut;
 use dardo_lines::Tab;
 use dardo_lines::itself::NAME;
 use dardo_speech::{is_mute, is_stop};
-use dardo_text::text::{capital, lower, strip};
+use dardo_text::text::{capital, strip};
 use dardo_text::tongue::Tongue;
-use dardo_text::unicode::without_marks;
+use dardo_text::unicode::lower_without_marks;
 
 use crate::phrase::{Situation, recognize};
 use crate::said::words;
@@ -69,7 +69,7 @@ pub fn is_taken(says: &str) -> bool {
 /// `None`: there are none, or more than a shortcut has.
 fn key(said: &str) -> Option<String> {
     let said = without_stutter(without_courtesies(strip(said)).words);
-    let letters = |word: &str| without_marks(&lower(word)).replace(|c: char| !c.is_alphanumeric(), "");
+    let letters = |word: &str| lower_without_marks(word).replace(|c: char| !c.is_alphanumeric(), "");
     let mut keys: Vec<String> = words(said).iter().map(|word| letters(word.bare)).collect();
     // "Buenos días, Dardo."
     if keys.len() > 1 {

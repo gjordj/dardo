@@ -12,8 +12,7 @@ use dardo_lines::folders::folder_of;
 use dardo_lines::itself::{Part, part_of};
 use dardo_lines::settings::page_of;
 use dardo_system::Desk;
-use dardo_text::text::lower;
-use dardo_text::unicode::without_marks;
+use dardo_text::unicode::lower_without_marks;
 use objc2::rc::autoreleasepool;
 use objc2_app_kit::NSWorkspace;
 use objc2_foundation::{NSString, ns_string};
@@ -244,7 +243,7 @@ pub fn bundle_id(app: &Path) -> Option<String> {
 
 /// As names are compared: whoever types or writes down "musica" means Música.
 fn plain(name: &str) -> String {
-    without_marks(&lower(name))
+    lower_without_marks(name)
 }
 
 /// Without the ".app".

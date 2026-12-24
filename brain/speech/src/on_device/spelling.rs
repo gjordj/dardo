@@ -1,12 +1,11 @@
 //! The user's own words, written as they write them.
 
-use dardo_text::text::lower;
-use dardo_text::unicode::without_marks;
+use dardo_text::unicode::lower_without_marks;
 
 /// The letters and digits of a word, small and without accents: what all ways
 /// to write it have in common ("Supa base", "SUPABASE").
 pub(super) fn letters(text: &str) -> String {
-    let plain = without_marks(&lower(text));
+    let plain = lower_without_marks(text);
     plain.chars().filter(|c| c.is_alphanumeric()).collect()
 }
 

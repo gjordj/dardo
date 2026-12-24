@@ -5,7 +5,7 @@ use std::fs;
 use std::iter::once;
 use std::path::Path;
 
-use dardo_text::unicode::without_marks;
+use dardo_text::unicode::lower_without_marks;
 use objc2::rc::autoreleasepool;
 use objc2_foundation::{NSString, ns_string};
 
@@ -123,7 +123,7 @@ fn other_names(page: &Table) -> Vec<String> {
 /// Each in small letters, in one piece and without accents: "Wi-Fi" has one,
 /// "wifi", and "Date & Time" has two.
 fn halves(name: &str) -> Vec<String> {
-    let name = without_marks(&name.to_lowercase()).replace('&', " and ");
+    let name = lower_without_marks(name).replace('&', " and ");
     let words = name
         .split(|c: char| !c.is_alphanumeric())
         .filter(|word| !word.is_empty());

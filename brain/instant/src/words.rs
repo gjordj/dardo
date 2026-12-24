@@ -3,7 +3,7 @@
 use dardo_lines::itself::NAME;
 use dardo_text::courtesies::{COURTESIES, HESITATIONS, MURMURS, OPENINGS};
 use dardo_text::text::{is_space, lower, lstrip, rstrip, strip};
-use dardo_text::unicode::{is_letter, without_marks};
+use dardo_text::unicode::{is_letter, lower_without_marks};
 
 use crate::pattern::fits_any;
 
@@ -146,7 +146,7 @@ fn before<'a>(request: &'a str, said: &str) -> Option<&'a str> {
 
 /// In small letters, without accents and the marks of a sentence.
 fn plain(word: &str) -> String {
-    without_marks(&lower(word.trim_matches(['.', '…', ',', '!', '¡', '?', '¿'])))
+    lower_without_marks(word.trim_matches(['.', '…', ',', '!', '¡', '?', '¿']))
 }
 
 /// "Baja, baja un poco": without the first of two that are the same.
