@@ -69,8 +69,11 @@ impl Wanted {
                 What::Show(Box::new(On { picture, element }))
             }
             (Verb::Open { name, .. }, _) if part_of(name) == Some(Part::News) => What::ShowWhatIsNew,
-            (Verb::Open { name, .. }, _) => What::Do {
-                order: Order::Open(name.clone()),
+            (Verb::Open { name, to_read }, _) => What::Do {
+                order: match to_read {
+                    true => Order::Read(name.clone()),
+                    false => Order::Open(name.clone()),
+                },
                 at: None,
             },
             (Verb::Tab(tab), _) => What::Do {
@@ -336,6 +339,23 @@ mod tests {
             };
             assert_eq!(any, may_be_written_in, "{text}");
         }
+    }
+
+    #[test]
+    fn a_page_that_only_the_agent_reads_is_another_order() {
+        let order = |to_read| {
+            let line = WireCommand {
+                to_read,
+                ..line("open \"https://example.com\"")
+            };
+            match what(&line) {
+                What::Do { order, at: None } => order,
+                _ => panic!("an order without a place"),
+            }
+        };
+        let is_it = |link: &str| link == "https://example.com";
+        assert!(matches!(order(Some(true)), Order::Read(link) if is_it(&link)));
+        assert!(matches!(order(None), Order::Open(link) if is_it(&link)));
     }
 
     #[test]

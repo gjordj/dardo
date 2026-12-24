@@ -63,6 +63,12 @@ impl Orders {
         orders.truncate(KEPT);
     }
 
+    /// Whether nobody works for them any more, now that one of them `ended` so. What
+    /// they went on from goes on, and who stops it by hand has what is there.
+    pub fn are_over(&self, ended: End) -> bool {
+        self.open.is_empty() && !matches!(ended, End::WentOn | End::ByEsc | End::ByHand)
+    }
+
     pub fn join(&mut self, others: Orders) {
         others.over.iter().for_each(|order| self.add(order.clone()));
     }
@@ -144,6 +150,30 @@ mod tests {
         assert_eq!(goes_on(&orders).as_deref(), Some("find a train"));
         orders.add(order(1.0, "find a train", End::Done));
         assert_eq!((goes_on(&orders), said(&orders)), (None, vec!["find a train"]));
+    }
+
+    #[test]
+    fn they_are_over_with_the_last_one_unless_they_say_more_or_take_over() {
+        let mut orders = Orders::default();
+        for (ended, is_so) in [
+            (End::Done, true),
+            (End::Asked, true),
+            (End::Silent, true),
+            (End::Failed, true),
+            (End::ByVoice, true),
+            (End::Stopped, true),
+            (End::WentOn, false),
+            (End::ByEsc, false),
+            (End::ByHand, false),
+        ] {
+            assert_eq!(orders.are_over(ended), is_so, "{ended:?}");
+        }
+        orders.begin(OrderBegan {
+            at: 1.0,
+            said: "find a train".into(),
+            who: None,
+        });
+        assert!(!orders.are_over(End::Done), "that one goes on");
     }
 
     #[test]

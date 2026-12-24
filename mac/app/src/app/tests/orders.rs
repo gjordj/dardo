@@ -1,10 +1,14 @@
 //! What they asked for lately, for whoever looks at it.
 
 use std::path::Path;
+use std::slice;
 
 use dardo_data::{By, Did, End, Entry, Moment, Record, Times};
+use dardo_system::Handle;
 
 use super::*;
+
+const BROWSER: i32 = 40;
 
 /// As the brain tells it.
 pub(super) fn over(at: f64, said: &str, ended: &str) -> Value {
@@ -81,6 +85,64 @@ async fn what_goes_on_is_there_until_it_is_over_or_its_session_is() {
     assert!(goes_on().is_some());
     world.another_session().await;
     assert_eq!(goes_on(), None, "nobody works for it");
+}
+
+/// A bar with these tabs, of which the last one is on.
+fn has(bar: &Arc<FakeElement>, tabs: &[Arc<FakeElement>]) {
+    for (i, tab) in tabs.iter().enumerate() {
+        let is_on = i + 1 == tabs.len();
+        let _ = tab.clone().with("AXValue", Attribute::Flag(is_on));
+    }
+    let _ = bar.clone().around(tabs);
+}
+
+/// They have a mail in a browser. A link opens in a tab beside it, which goes with
+/// cmd+w. The answer is what has its tabs.
+fn browses(mac: &FakeMac) -> Handle {
+    let [mail, page] = ["Inbox", "News"].map(|name| {
+        let tab = FakeElement::new("AXRadioButton").of(BROWSER).titled(name);
+        tab.doing(&["AXPress"])
+    });
+    let bar = FakeElement::new("AXTabGroup");
+    has(&bar, slice::from_ref(&mail));
+    let window = FakeElement::new("AXWindow").of(BROWSER).around(slice::from_ref(&bar));
+    let window = window.taking(&["AXMain"]).doing(&["AXRaise"]);
+    let app = FakeElement::new("AXApplication").of(BROWSER);
+    let app = app.with("AXMainWindow", Attribute::Element(window.clone()));
+    let app = app.with("AXWindows", Attribute::Elements(vec![window]));
+    mac.desk.open_app(BROWSER, "Browser", "org.example.browser");
+    mac.desk.open_window(5, BROWSER, Rect::new(0.0, 0.0, 400.0, 200.0));
+    mac.desk.describe(BROWSER, app);
+    mac.workspace.browses_with("/Applications/Browser.app");
+    mac.workspace.opens_in(BROWSER, "Browser");
+    let (opens, closes, both) = (bar.clone(), bar.clone(), [mail.clone(), page]);
+    mac.workspace.loads(move |_| has(&opens, &both));
+    mac.sent.after(4, move || has(&closes, slice::from_ref(&mail)));
+    bar
+}
+
+#[tokio::test(flavor = "local")]
+async fn what_it_opened_to_read_closes_once_all_that_they_asked_for_is_over() {
+    let world = World::ready().await;
+    let bar = browses(&world.mac);
+    world
+        .say("order.began", json!({"at": 10.0, "said": "find a train"}))
+        .await;
+    let page = "open \"https://news.example.com\"";
+    let line = json!({"cmd_id": "c1", "line": page, "frame_seq": 1, "to_read": true});
+    assert!(world.does(line).await);
+    world.say("order.began", json!({"at": 20.0, "said": "next tab"})).await;
+    world.say("order.ended", over(20.0, "next tab", "done")).await;
+    assert_eq!(bar.children().len(), 2, "the other one goes on");
+    world.brain().say("order.ended", over(10.0, "find a train", "done"));
+    // It comes to rest at the same time, and wants no line any more.
+    world.label("listening").await;
+    let closes = async {
+        while bar.children().len() > 1 {
+            sleep(Duration::from_millis(1)).await;
+        }
+    };
+    timeout(Duration::from_secs(8), closes).await.expect("it closes");
 }
 
 /// Nobody said it, so they read it where their own words would be.

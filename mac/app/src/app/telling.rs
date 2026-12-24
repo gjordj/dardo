@@ -48,7 +48,13 @@ impl App {
             }
             Told::Order(order) => {
                 self.evidence.ends(&order);
+                let how = order.ended;
                 self.orders.add(order);
+                if self.orders.are_over(how)
+                    && let Some(open) = &self.open
+                {
+                    open.session.has_read();
+                }
             }
             Told::Says(text) => {
                 stage.say(&text, now());

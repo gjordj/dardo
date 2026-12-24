@@ -296,7 +296,11 @@ impl World {
 
     /// The brain wants this done. It hears whether it was.
     async fn line(&self, line: &str) -> bool {
-        let line = json!({"cmd_id": "c1", "line": line, "frame_seq": 1});
+        self.does(json!({"cmd_id": "c1", "line": line, "frame_seq": 1})).await
+    }
+
+    /// The same, with all that the brain can say of a line.
+    async fn does(&self, line: Value) -> bool {
         self.say("computer.commands", json!({"cmds": [line]})).await;
         let result = async {
             loop {

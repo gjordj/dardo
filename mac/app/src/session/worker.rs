@@ -38,6 +38,10 @@ pub struct Worker {
     lines: RefCell<VecDeque<WireCommand>>,
     /// Before the next one runs, nothing stays held.
     lets_go: Cell<bool>,
+    /// A line has opened a page that only the agent reads.
+    reads: Cell<bool>,
+    /// Nobody needs those any more.
+    has_read: Cell<bool>,
     news: Notify,
     stopped: Notify,
     /// A line has run, and none waits.
@@ -64,6 +68,8 @@ impl Worker {
             told,
             lines: RefCell::default(),
             lets_go: Cell::default(),
+            reads: Cell::default(),
+            has_read: Cell::default(),
             news: Notify::new(),
             stopped: Notify::new(),
             through: Notify::new(),
@@ -90,6 +96,15 @@ impl Worker {
         self.news.notify_one();
     }
 
+    /// Nobody needs the pages any more that only the agent read. Their tab closes
+    /// once no line waits.
+    pub fn has_read(&self) {
+        if self.reads.take() {
+            self.has_read.set(true);
+            self.news.notify_one();
+        }
+    }
+
     pub fn is_idle(&self) -> bool {
         self.lines.borrow().is_empty()
     }
@@ -106,15 +121,19 @@ impl Worker {
                 continue;
             }
             let line = self.lines.borrow().front().cloned();
-            let Some(line) = line else {
-                self.news.notified().await;
-                continue;
-            };
-            if unless(stopped, self.run(&line)).await.is_ok() {
-                self.lines.borrow_mut().pop_front();
-                if self.is_idle() {
-                    self.through.notify_one();
+            if let Some(line) = line {
+                if unless(stopped, self.run(&line)).await.is_ok() {
+                    self.lines.borrow_mut().pop_front();
+                    if self.is_idle() {
+                        self.through.notify_one();
+                    }
                 }
+            } else if self.has_read.get() {
+                // The brain comes to rest at the same time, which stops it.
+                let closes = self.hands.run(Order::HasRead, self.scope(self.mode.get()));
+                self.has_read.set(unless(stopped, closes).await.is_err());
+            } else {
+                self.news.notified().await;
             }
         }
     }
@@ -197,6 +216,9 @@ impl Worker {
             What::Do { order, at } => {
                 if let Some(place) = at {
                     self.tell(Told::Acts(place));
+                }
+                if let Order::Read(_) = order {
+                    self.reads.set(true);
                 }
                 let text = match &order {
                     Order::Act(Action::Type(text)) => Some(text.clone()),

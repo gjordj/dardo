@@ -400,6 +400,11 @@ impl Session {
         }
     }
 
+    /// Nobody works any more for what they asked for.
+    pub fn has_read(&self) {
+        self.worker.has_read();
+    }
+
     /// Nothing goes on from the lines until now.
     fn is_through(&self) {
         self.devices.hands.forget();
