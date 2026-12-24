@@ -70,8 +70,8 @@ fn what_reaches_its_place_anyway_waits_for_no_app() {
 fn a_helper_may_be_there_for_a_moment_or_about_to_show_a_window() {
     let gives_it_back = |desk: &FakeDesk| desk.bring_forward(NOTES);
     let shows_a_window = |desk: &FakeDesk| desk.open_window(3, HELPER, WINDOW);
-    let cases: [(fn(&FakeDesk), i32); 2] = [(gives_it_back, NOTES), (shows_a_window, HELPER)];
-    for (happens, front) in cases {
+    type Happens = fn(&FakeDesk);
+    for (happens, front) in [(gives_it_back as Happens, NOTES), (shows_a_window, HELPER)] {
         let mut world = with_helper();
         let desk = world.desk.clone();
         let soon = thread::spawn(move || {
