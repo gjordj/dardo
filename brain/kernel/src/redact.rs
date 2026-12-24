@@ -17,11 +17,14 @@ use crate::config::Config;
 /// Parts of the words for a password, anywhere.
 pub const PASSWORDS: &str = "pass|pwd|kennw|wachtw|hasł|hasl|contrase|senha|mot de passe|mdp|parola";
 /// And of the other words for what lets somebody in.
-const KEYS: &str = r"api.?key|secret|token|clave|schlüssel|chiave|c[oóò]d(?:igo|ice)|\bpin\b";
+const KEYS: &str = r"api.?key|secret(?!ar)|token|clave|schlüssel|chiave|c[oóò]d(?:igo|ice)|\bpin\b";
 
 const MARK: &str = "[redacted]";
 /// A shorter value is not a key and would scrub ordinary words.
 const MIN_SECRET: usize = 8;
+/// The fewest digits that a card has. With the code of its country a telephone has
+/// fewer.
+const LONG_NUMBER: usize = 13;
 /// Every caller cuts errors to a few hundred characters; a provider's whole
 /// error body is not worth reading.
 const MAX_SCAN: usize = 64 * 1024;
@@ -49,6 +52,15 @@ pub fn remember(values: impl IntoIterator<Item = String>) {
 pub fn names_a_secret(text: &str) -> bool {
     static NAMES: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(&format!("{PASSWORDS}|{KEYS}"), IGNORE_CASE));
     NAMES.is_in(text)
+}
+
+/// Whether this names or holds what nobody may keep for the user: a password, a code, a
+/// key, or the number of a card or an account.
+pub fn holds_a_secret(text: &str) -> bool {
+    static A_CODE: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"\bcodes?\b.*\d|\d.*\bcodes?\b", IGNORE_CASE));
+    let is_long = |number: &str| number.chars().filter(char::is_ascii_digit).count() >= LONG_NUMBER;
+    let mut numbers = text.split(|c: char| !(c.is_ascii_digit() || " -.".contains(c)));
+    names_a_secret(text) || A_CODE.is_in(text) || numbers.any(is_long) || redact_provider_text(text) != text
 }
 
 /// Every value in the environment that may be a secret: the keys the settings
@@ -268,6 +280,33 @@ mod tests {
             redact("a zq-secret-1-and-more b zq-secret-1 short"),
             "a [redacted] b [redacted] short"
         );
+    }
+
+    #[test]
+    fn a_code_and_a_card_are_no_more_to_be_kept_than_a_password() {
+        for text in [
+            "my password is hunter2",
+            "la clave del wifi es hunter2",
+            "The code of the door is 4711",
+            "4711 is the door code",
+            "my card is 4111 1111 1111 1111",
+            "Mi cuenta es ES91 2100-0418-4502-0005-1332",
+            &["the build needs ", "abcdef", "ghijkl", "0123456789"].concat(),
+            "it goes with Bearer abc.def-123456",
+        ] {
+            assert!(holds_a_secret(text), "{text}");
+        }
+        for text in [
+            "My terminal is Ghostty",
+            "My editor is VS Code",
+            "Escribe a Marta de usted",
+            "The invoices are in Documents, 2024 2025 2026",
+            "My number is +34 600 123 456",
+            "The report is at ~/notes/2026/a-long-name-for-a-plan.pdf",
+            "Mi secretaria es Ana",
+        ] {
+            assert!(!holds_a_secret(text), "{text}");
+        }
     }
 
     /// Each start of the brain in the app tells it the same ones again.
