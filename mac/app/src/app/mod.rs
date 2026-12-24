@@ -35,6 +35,7 @@ use std::sync::Arc;
 use dardo_data::{AppCheck, Lack, Recordings, SOME_APPS_ONLY};
 use dardo_protocol::NackScope;
 use dardo_stage::{Choices, Stage, Touch};
+use dardo_system::Mapping;
 use dardo_text::tongue::Tongue;
 use futures_util::FutureExt;
 use tokio::sync::mpsc::UnboundedReceiver;
@@ -105,6 +106,8 @@ struct App {
     tasks: Tasks,
     orders: Orders,
     evidence: Evidence,
+    /// The last picture of the sessions that are over.
+    pictured: Option<Mapping>,
     memory: Memory,
     /// Of what they said or wrote last.
     tongue: Tongue,
@@ -266,6 +269,7 @@ impl App {
             tasks: Tasks::default(),
             orders: Orders::default(),
             evidence: Evidence::default(),
+            pictured: None,
             memory,
             recordings: Recordings::in_folder(ports.places.folder.join("voice")),
             welcome: (!welcomed).then(Welcome::default),

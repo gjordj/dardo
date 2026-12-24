@@ -349,9 +349,7 @@ impl Session {
                 _ => return,
             },
             BrainEvent::InkDraw(ink) => {
-                let Some(picture) = self.screen.frames.borrow().mapping(None) else {
-                    return;
-                };
+                let Some(picture) = self.last_picture() else { return };
                 Told::Looked(ink.shape, area(&ink, picture), Duration::from_millis(ink.ttl_ms))
             }
             BrainEvent::AxQuery(query) => {
@@ -406,6 +404,11 @@ impl Session {
     fn is_through(&self) {
         self.devices.hands.forget();
         self.moves();
+    }
+
+    /// `None`: the brain has got none yet.
+    pub fn last_picture(&self) -> Option<Mapping> {
+        self.screen.frames.borrow().mapping(None)
     }
 
     fn picture(&self, check: &SafetyEvent) -> Option<Mapping> {

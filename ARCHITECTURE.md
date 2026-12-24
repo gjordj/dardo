@@ -202,8 +202,9 @@ screen, and so is a counter after ten seconds.
   new one goes to the end of `ALL`, and the first of them is then counted in
   `OLDER`: the settings know only how many somebody has seen. It waits until
   nothing goes on and they make a pause, and ticks what they try (`Did`).
-- **"Report this"** makes an issue for GitHub of the last failure (`report.rs` in
-  `mac/app`), without names, addresses or anything that was written. It opens in
+- **"Report this"** makes an issue for GitHub of the last failure that they were
+  told (`report.rs` in `mac/app`), with the size of the screen and of its last
+  picture, and without names, addresses or anything that was written. It opens in
   their browser, and they send it themselves. When nothing failed, there is none.
 
 ## Crates

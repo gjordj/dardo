@@ -122,6 +122,25 @@ async fn what_is_for_them_alone_is_in_no_report() {
     assert_eq!((reports(&world), says(&world).as_deref()), (vec![], Some(NOTHING)));
 }
 
+/// Nobody can tell what is wrong with their pictures without it.
+#[tokio::test(flavor = "local")]
+async fn a_report_says_how_large_the_screen_is_and_whether_a_picture_ever_came() {
+    let world = World::ready().await;
+    let last_line = async || {
+        fails(&world).await;
+        world.touch(Touch::Report).await;
+        let (_, text) = reports(&world).pop().expect("a page");
+        text.lines().last().map(String::from)
+    };
+    let none = "Screen 400 x 200 at 2x, no picture yet";
+    assert_eq!(last_line().await.as_deref(), Some(none));
+    world.see().await;
+    let one = "Screen 400 x 200 at 2x, picture 200 x 100";
+    assert_eq!(last_line().await.as_deref(), Some(one));
+    world.another_session().await;
+    assert_eq!(last_line().await.as_deref(), Some(one), "it came before");
+}
+
 #[tokio::test(flavor = "local")]
 async fn they_can_ask_for_it_when_there_is_no_card() {
     let world = World::ready().await;

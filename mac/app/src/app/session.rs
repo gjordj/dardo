@@ -73,6 +73,7 @@ impl App {
         self.awaited = None;
         self.ports.sound.hush();
         self.microphone = None;
+        self.pictured = open.session.last_picture().or(self.pictured);
         self.live = Live::Off;
         self.is_unheard = false;
         self.view.doing = None;

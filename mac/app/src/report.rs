@@ -12,6 +12,7 @@ use dardo_kernel::redact::redact;
 use dardo_lines::verb_of;
 use dardo_protocol::brain::{End, Order, OrderLine};
 use dardo_stage::brand::NAME;
+use dardo_system::{Display, Mapping};
 use dardo_text::pattern::Pattern;
 use dardo_text::text::{prefix, squash};
 use dardo_update::REPOSITORY;
@@ -132,7 +133,8 @@ impl Evidence {
 
 impl Report {
     /// The page where it is written, to be read and sent. `version`: of the app.
-    pub fn page(&self, version: &str, macos: &str) -> String {
+    /// `seen`: see [`sizes`].
+    pub fn page(&self, version: &str, macos: &str, seen: &str) -> String {
         let chip = if ARCH == "aarch64" { "Apple silicon" } else { "Intel" };
         let first = self.steps.len().saturating_sub(MOST);
         let steps = self.steps[first..].iter().enumerate();
@@ -146,11 +148,27 @@ impl Report {
                 .collect(),
         };
         lines.extend(self.app.as_ref().map(|app| format!("In {app}")));
-        lines.extend([format!("{NAME} {version}"), format!("macOS {macos}, {chip}")]);
+        let on = format!("macOS {macos}, {chip}");
+        lines.extend([format!("{NAME} {version}"), on, seen.to_owned()]);
         let new = [("title", &*self.title), ("body", &lines.join("\n"))];
         let page = Url::parse_with_params(&format!("{REPOSITORY}/issues/new"), new);
         page.expect("the address of the repository is one").into()
     }
+}
+
+/// Of their screen, in points, and of the last picture that came of it, in
+/// pixels: what goes wrong with a picture does so at some sizes only. `picture`:
+/// none has ever come without it.
+pub fn sizes(screen: Option<Display>, picture: Option<Mapping>) -> String {
+    let screen = match screen {
+        Some(Display { area, scale, .. }) => format!("Screen {} x {} at {scale}x", area.w, area.h),
+        None => "No screen".into(),
+    };
+    let picture = match picture {
+        Some(Mapping { width, height, .. }) => format!("picture {width} x {height}"),
+        None => "no picture yet".into(),
+    };
+    format!("{screen}, {picture}")
 }
 
 /// Whether anything was done besides talking.
@@ -195,8 +213,11 @@ fn hide(words: &str) -> String {
 #[cfg(test)]
 mod tests {
     use dardo_protocol::brain::By;
+    use dardo_system::Rect;
 
     use super::*;
+
+    const SEEN: &str = "Screen 1512 x 982 at 2x, picture 1280 x 831";
 
     fn order(ended: End, did: &[(&str, &str)]) -> Order {
         let line = |(line, how): &(&str, &str)| OrderLine {
@@ -221,7 +242,7 @@ mod tests {
 
     /// The title and the lines of what is written there.
     fn written(report: &Report) -> (String, Vec<String>) {
-        let page = Url::parse(&report.page("0.4.59", "27.0")).unwrap();
+        let page = Url::parse(&report.page("0.4.59", "27.0", SEEN)).unwrap();
         assert!(
             page.as_str().starts_with(&format!("{REPOSITORY}/issues/new?")),
             "{page}"
@@ -255,10 +276,29 @@ mod tests {
         };
         let app = format!("{NAME} 0.4.59");
         let [opened, loaded] = ["1. Open it: it is gone", "2. Load it again: the same"];
-        assert_eq!(lines, ["What I tried", opened, loaded, "", "In Mail", &*app, chip]);
+        assert_eq!(
+            lines,
+            ["What I tried", opened, loaded, "", "In Mail", &*app, chip, SEEN]
+        );
         // Nobody knows more.
         let (title, lines) = written(&fails("No network.", &[]).report([].into_iter()).unwrap());
-        assert_eq!((&*title, lines), ("No network.", vec![app, chip.into()]));
+        assert_eq!((&*title, lines), ("No network.", vec![app, chip.into(), SEEN.into()]));
+    }
+
+    #[test]
+    fn it_says_how_large_the_screen_and_its_picture_are() {
+        let area = Rect::new(0.0, 0.0, 1512.0, 982.0);
+        let (id, scale) = (1, 2.0);
+        let screen = Some(Display { id, area, scale });
+        let picture = Mapping {
+            width: 1280,
+            height: 831,
+            display: id,
+            area,
+        };
+        assert_eq!(sizes(screen, Some(picture)), SEEN);
+        assert_eq!(sizes(screen, None), "Screen 1512 x 982 at 2x, no picture yet");
+        assert_eq!(sizes(None, None), "No screen, no picture yet");
     }
 
     #[test]
