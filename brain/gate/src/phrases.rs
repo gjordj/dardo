@@ -73,6 +73,11 @@ pub(crate) const PAY_FIRST: Phrase = ["{} Say “yes, pay”", "{} Di «sí, pag
 pub(crate) const PAY_AGAIN: Phrase = ["To pay, say “yes, pay”. {}", "Para pagar, di «sí, paga». {}"];
 /// The same, when nobody can tell what they said.
 pub(crate) const TO_PAY: Phrase = ["To pay, say “yes, pay”", "Para pagar, di «sí, paga»"];
+/// It went before they answered.
+pub(crate) const NOTHING_PAID: Phrase = [
+    "I paid nothing: the payment is no longer on the screen.",
+    "No he pagado nada: el pago ya no está en la pantalla.",
+];
 
 /// After another one.
 pub(crate) const IN: Phrase = [" in {}", " en {}"];

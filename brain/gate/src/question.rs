@@ -41,6 +41,13 @@ pub fn to_pay(tongue: Tongue) -> &'static str {
     tongue.pick(says::TO_PAY)
 }
 
+/// For whoever comes back to a payment that is gone ([`Reply::Gone`]).
+///
+/// [`Reply::Gone`]: crate::Reply::Gone
+pub fn nothing_paid(tongue: Tongue) -> &'static str {
+    tongue.pick(says::NOTHING_PAID)
+}
+
 /// A line in its turn, and what is known about it.
 pub(crate) struct Line<'a> {
     pub cmd: &'a Command,

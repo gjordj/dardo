@@ -52,6 +52,11 @@ pub struct Verdict {
     pub needs_yes: bool,
     /// They were asked or told what it does, and it may run.
     pub let_go: bool,
+    /// They were asked or told that money goes out by it.
+    pub pays: bool,
+    /// Of one that is denied: what it would have pressed went away while it waited for
+    /// them.
+    pub gone: bool,
     /// It is there to send what is written, and that has to leave its field.
     pub sends: bool,
     /// What they said to the question, when it was neither a yes nor a no.
@@ -79,6 +84,8 @@ impl Verdict {
             does: None,
             needs_yes: false,
             let_go: false,
+            pays: false,
+            gone: false,
             sends: false,
             instead: None,
             unasked: false,

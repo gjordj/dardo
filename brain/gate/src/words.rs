@@ -128,12 +128,17 @@ pub(crate) fn is_page(name: &str) -> bool {
     PAGES.is_match(&normalize(name))
 }
 
-/// The amount of money in a text, as it is written there: "$41.20". `None`:
-/// there is none, or nobody can tell which of several counts.
+/// Every amount of money in a text, as it is written there: "$41.20".
+pub(crate) fn amounts(text: &str) -> impl Iterator<Item = &str> {
+    AMOUNT.find_iter(text).map(|found| found.as_str())
+}
+
+/// The amount of money in a text. `None`: there is none, or nobody can tell which of
+/// several counts.
 pub(crate) fn amount(text: &str) -> Option<&str> {
-    let mut amounts = AMOUNT.find_iter(text).map(|found| found.as_str());
-    let first = amounts.next()?;
-    amounts.all(|other| other == first).then_some(first)
+    let mut found = amounts(text);
+    let first = found.next()?;
+    found.all(|other| other == first).then_some(first)
 }
 
 /// The amount of money in a text and who gets it: `$5` and `Ana` in "Pay $5 to Ana". Who it

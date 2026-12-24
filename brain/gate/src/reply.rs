@@ -21,6 +21,8 @@ pub enum Reply {
     Else(String),
     /// Nothing, for as long as anybody waits.
     Nothing,
+    /// Nothing, and what they were asked about is no longer there.
+    Gone,
 }
 
 impl From<bool> for Reply {
