@@ -64,6 +64,15 @@ mod tests {
     use Role::*;
 
     #[test]
+    fn every_message_of_the_system_is_an_instruction_and_none_was_said() {
+        let messages =
+            [(System, "a"), (User, "b"), (System, ""), (System, "c")].map(|(role, text)| Message::new(role, text));
+        assert_eq!(system(&messages), "a\n\nc");
+        let said: Vec<&str> = said(&messages).map(|m| m.content.as_str()).collect();
+        assert_eq!(said, ["b"]);
+    }
+
+    #[test]
     fn images_go_into_the_last_message_of_the_user() {
         let images = [frame(1, 1), frame(1, 1)];
         let written = |roles: &[(Role, &str)], images: &[Rc<Frame>]| {

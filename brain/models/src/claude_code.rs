@@ -73,7 +73,7 @@ impl Model for ClaudeCodeModel {
 /// Print mode takes user messages only, so what was said before goes in
 /// front of the last one as a transcript.
 fn message(messages: &[Message]) -> String {
-    let said: Vec<&Message> = messages.iter().filter(|m| m.role != Role::System).collect();
+    let said: Vec<&Message> = prompt::said(messages).collect();
     let (last, earlier) = match said.split_last() {
         Some((last, earlier)) if last.role == Role::User => (last.content.as_str(), earlier),
         _ => ("", said.as_slice()),
