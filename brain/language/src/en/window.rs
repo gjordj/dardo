@@ -80,7 +80,6 @@ pub const TEXTS: Texts = Texts {
     write_like: |example| format!("Write it like this: {example}"),
     numbers: "“One”, “two”, “three” …",
     that_tab: "That tab of the terminal",
-    quoted: |words| format!("“{words}”"),
     change_it: "Change it",
     remove: |it| format!("Remove {it}"),
 

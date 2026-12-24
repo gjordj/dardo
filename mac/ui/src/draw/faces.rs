@@ -10,8 +10,8 @@ use super::plates::edged;
 use super::shapes::{area, blend, capsule, fill, glowing, plate, within};
 use super::symbols::{put, symbol};
 use super::words::Setting;
-use super::{keys, marks, signs, tile};
-use crate::page::{Mark, Sign, Style, ToPress};
+use super::{keys, marks, phrase, signs, tile};
+use crate::page::{Mark, Phrase, Sign, Style, ToPress};
 
 pub const HEIGHT: f64 = 28.0;
 /// Of the corners of what lies under a row when it is lit.
@@ -54,6 +54,9 @@ pub enum Face {
     Page(usize),
     /// One of a few side by side. The one that holds lies in a lens.
     Way,
+    /// All of a row about something that one can say. One sees its button only
+    /// while the pointer or the keyboard is there.
+    Phrase,
 }
 
 /// What is on it.
@@ -66,6 +69,8 @@ pub struct On {
     pub keys: Option<ToPress>,
     pub mark: Option<Mark>,
     pub note: String,
+    /// In place of all that.
+    pub phrase: Option<Phrase>,
 }
 
 /// Where all that is on a row stands.
@@ -125,7 +130,7 @@ impl Face {
             // Of a page only the chosen one is as heavy as that.
             Face::Plain | Face::Choice | Face::Keys | Face::Way | Face::Page(_) => body.weighing(Weight::Medium),
             Face::Primary => body.weighing(Weight::Medium).inked(ON_INK),
-            Face::Row | Face::Switch => body,
+            Face::Row | Face::Switch | Face::Phrase => body,
             Face::Quiet => small(),
         }
     }
@@ -134,7 +139,7 @@ impl Face {
     fn pad(self) -> f64 {
         match self {
             Face::Plain | Face::Primary | Face::Choice => 14.0,
-            Face::Row | Face::Quiet => 10.0,
+            Face::Row | Face::Quiet | Face::Phrase => 10.0,
             Face::Page(_) | Face::Way => 8.0,
             Face::Keys => 6.0,
             Face::Switch => 0.0,
@@ -146,6 +151,7 @@ impl Face {
     pub fn over(self) -> NSEdgeInsets {
         let (high, wide) = match self {
             Face::Row | Face::Quiet => (4.0, self.pad()),
+            Face::Phrase => (5.0, self.pad()),
             // The light around a key, and a little air.
             Face::Keys => (6.0, self.pad()),
             _ => (0.0, 0.0),
@@ -172,6 +178,8 @@ impl Face {
     pub fn size(self, on: &On) -> NSSize {
         let beside = match self {
             Face::Switch => return SWITCH,
+            // It has all of the line.
+            Face::Phrase => return NSSize::new(0.0, phrase::HIGH),
             Face::Choice | Face::Keys => GAP + OTHERS,
             Face::Page(_) => NAMED - self.pad(),
             Face::Way => SIGN + NEAR,
@@ -298,6 +306,11 @@ impl Face {
                 write(&on.words, ink, at(left + SIGN + NEAR, wide));
             }
             Face::Switch => switch(whole, state),
+            Face::Phrase => {
+                if let Some(phrase) = &on.phrase {
+                    phrase::draw(phrase, whole, inside, state);
+                }
+            }
         }
     }
 }

@@ -85,8 +85,6 @@ pub struct Texts {
     pub write_like: fn(example: &str) -> String,
     pub numbers: &'static str,
     pub that_tab: &'static str,
-    /// Words that one says.
-    pub quoted: fn(words: &str) -> String,
     pub change_it: &'static str,
     pub remove: fn(it: &str) -> String,
 

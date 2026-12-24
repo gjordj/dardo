@@ -27,11 +27,12 @@ pub enum Sign {
     Record,
 
     Find,
+    Tick,
 }
 
 impl Sign {
     #[cfg(test)]
-    pub const ALL: [Sign; 21] = [
+    pub const ALL: [Sign; 22] = [
         Sign::Spark,
         Sign::Gift,
         Sign::Words,
@@ -53,5 +54,6 @@ impl Sign {
         Sign::Key,
         Sign::Record,
         Sign::Find,
+        Sign::Tick,
     ];
 }

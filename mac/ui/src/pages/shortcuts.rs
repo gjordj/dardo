@@ -13,6 +13,7 @@ use crate::own::{Draft, Own};
 use crate::page::{Mark, Page, Row, bare, button, field, label, line, sets, switch};
 
 pub fn page(view: &View, own: &Own) -> Page {
+    let quoted = texts(view.shown_in).learn.quoted;
     let texts = &texts(view.shown_in).window;
     let (all, draft) = (&view.settings.shortcuts, &own.shortcut);
     let typed = |text: String, own: &mut Own| {
@@ -40,13 +41,12 @@ pub fn page(view: &View, own: &Own) -> Page {
     let numbers = switch(view.settings.numbers, sets(|settings, on| settings.numbers = on));
     rows.push(line(texts.numbers).noted(texts.that_tab).with(numbers));
     // They see the new one come.
-    rows.extend(all.iter().rev().map(|one| row(one, texts)));
+    rows.extend(all.iter().rev().map(|one| row(one, quoted(&capital(&one.says)), texts)));
     Page(rows)
 }
 
 /// A click on it puts its sentence where they can write it another way.
-fn row(one: &SpokenShortcut, texts: &Texts) -> Row {
-    let says = (texts.quoted)(&capital(&one.says));
+fn row(one: &SpokenShortcut, says: String, texts: &Texts) -> Row {
     let (before, gone) = (one.clone(), one.clone());
     let remove = button("✕", move |own| {
         let gone = gone.clone();

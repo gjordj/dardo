@@ -41,6 +41,10 @@ impl ControlView {
         let field = self.field();
         let named = field.as_deref().map_or(&*self.view, |field| field);
         let name = NSString::from_str(&self.control.name);
+        if matches!(&self.control.kind, Kind::Phrase(phrase) if phrase.is_only_read()) {
+            // SAFETY: words are what a text has.
+            return unsafe { named.setAccessibilityValue(Some(&name)) };
+        }
         named.setAccessibilityLabel(Some(&name));
         // Of a picture without a name there is nothing to say.
         if self.control.kind == Kind::Dart {
@@ -91,6 +95,10 @@ impl ControlView {
             Kind::Dart => self
                 .made::<Drawn>()
                 .show(Box::new(|area| dart::draw(area, DART, Light::Usual))),
+            Kind::Phrase(phrase) => self.made::<Button>().show(On {
+                phrase: Some(phrase.clone()),
+                ..On::default()
+            }),
         }
     }
 
@@ -113,7 +121,7 @@ fn shape(kind: &Kind) -> (Discriminant<Kind>, Option<Look>, bool, usize) {
 
 /// Whether it takes a line that has no words.
 pub fn stretches(control: &Control) -> bool {
-    matches!(control.kind, Kind::Field { .. } | Kind::Ways { .. })
+    matches!(control.kind, Kind::Field { .. } | Kind::Ways { .. } | Kind::Phrase(_))
 }
 
 pub fn hug(view: &NSView, priority: f32) {

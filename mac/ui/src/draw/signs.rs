@@ -134,6 +134,7 @@ fn lines(sign: Sign) -> &'static str {
         Sign::Key => "O5.9 12.1 3.3M8.3 9.7L15 3M12.1 5.9L14.1 7.9M10 8L11.4 9.4",
         Sign::Record => "O9 9 6.4",
         Sign::Find => "O8 8 5M11.8 11.8L15.2 15.2",
+        Sign::Tick => "M3.6 9.6L7.2 13.2L14.4 5.4",
     }
 }
 

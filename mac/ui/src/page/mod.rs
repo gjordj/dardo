@@ -3,6 +3,7 @@
 
 mod control;
 mod list;
+mod phrase;
 mod sign;
 
 use dardo_stage::keys::Keys;
@@ -10,6 +11,7 @@ use dardo_stage::keys::Keys;
 use crate::own::Own;
 pub use control::*;
 pub use list::{Entry, Group};
+pub use phrase::*;
 pub use sign::Sign;
 
 /// From top to bottom.

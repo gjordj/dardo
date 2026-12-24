@@ -24,6 +24,8 @@ pub struct Own {
     pub search: String,
     /// And among all that they can say.
     pub say: String,
+    /// They see what the versions before the last ones brought, too.
+    pub older: bool,
     /// Which of what they asked for they look at there, by when they said it. `None`:
     /// they see all of them.
     pub order: Option<f64>,
@@ -106,6 +108,7 @@ impl Default for Own {
             microphones: vec![],
             search: String::new(),
             say: String::new(),
+            older: false,
             order: None,
             forgets: false,
             new_word: String::new(),

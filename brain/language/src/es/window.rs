@@ -80,7 +80,6 @@ pub const TEXTS: Texts = Texts {
     write_like: |example| format!("Escríbelo así: {example}"),
     numbers: "«Uno», «dos», «tres»…",
     that_tab: "Esa pestaña del terminal",
-    quoted: |words| format!("«{words}»"),
     change_it: "Cambiarlo",
     remove: |it| format!("Quitar {it}"),
 
