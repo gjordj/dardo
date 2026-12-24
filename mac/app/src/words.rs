@@ -115,7 +115,10 @@ pub fn did(OrderLine { line, wrote, on, .. }: &OrderLine) -> String {
         "tab" if rest == "last" => "Went to the last tab of the terminal".into(),
         "tab" if rest.parse::<u8>().is_ok() => format!("Went to tab {rest} of the terminal"),
         "tab" => format!("Went to {rest}"),
-        "open" => format!("Opened {}", rest.trim_matches('"')),
+        "open" => match rest.strip_suffix("\" to read") {
+            Some(page) => format!("Looked at {}", page.trim_matches('"')),
+            None => format!("Opened {}", rest.trim_matches('"')),
+        },
         "cancel" => "Cancelled what an app asked".into(),
         "hold" => format!("Held {}", held(rest)),
         "release" => format!("Let go of {}", held(rest)),
@@ -255,6 +258,11 @@ mod tests {
             ("release mouse", None, "Let go of the mouse button"),
             ("release all", None, "Let go of everything"),
             ("open \"Notes\"", None, "Opened Notes"),
+            (
+                "open \"https://example.com\" to read",
+                None,
+                "Looked at https://example.com",
+            ),
             ("tab \"Audio\"", None, "Went to \"Audio\""),
             ("- `tab 3`", None, "Went to tab 3 of the terminal"),
             ("tab last", None, "Went to the last tab of the terminal"),
