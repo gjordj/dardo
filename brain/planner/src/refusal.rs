@@ -205,6 +205,10 @@ pub fn way_around(error: &str, mode: Mode) -> Option<&'static str> {
              (press #N, type #N \"text\"), or tell the user with say what they have to do."
         }
         NotDone::NoEcho => "the text did go out, maybe to something else: look before you type it once more.",
+        NotDone::NoSuchText => {
+            "nothing on the page there has those words, and it did not move. The page may say it in other words: scroll it \
+             down or up and look."
+        }
         _ => return None,
     })
 }
@@ -300,6 +304,8 @@ mod tests {
             "off_target_window: a gap",
             "no_echo: Return was not pressed",
             "no_tab: Mail: \"Inbox\"",
+            // A page says it otherwise, and is all there still.
+            "no_such_text: nothing on the page there has these words",
         ] {
             assert!(way_around(error, Mode::Drive).is_some(), "{error}");
         }

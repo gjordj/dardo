@@ -655,16 +655,17 @@ async fn a_field_that_refuses_focus_is_judged_again() {
 }
 
 /// By the end of the count its place may look different: next to a video, or under
-/// the pointer.
+/// the pointer. That it did for the line before is no reason to press another thing.
 #[tokio::test(start_paused = true)]
 async fn what_they_let_go_runs_where_the_same_thing_is_there_still() {
-    for (line, then, ended) in [
+    let cases = [
         ("click 420 320", Some("Send"), r#"on "Send" (ok)"#),
         ("click 420 320", Some("Delete"), "(error: stale_target)"),
         ("click 420 320", None, "(error: stale_target)"),
         // Of its two ends one may be another by now.
         ("drag 420 320 600 500", Some("Send"), "(error: stale_target)"),
-    ] {
+    ];
+    for ((line, then, ended), is_second) in cases.into_iter().flat_map(|case| [(case, false), (case, true)]) {
         let world = World {
             asks: Asks::Announces,
             ..World::new(settings())
@@ -683,10 +684,13 @@ async fn what_they_let_go_runs_where_the_same_thing_is_there_still() {
                 .there
                 .replace(then.map(|name| element("AXButton", name).into()));
         };
+        let runner = world.runner();
+        runner.looked_different.set(is_second);
+        let lines = [line.to_owned()];
         let (log, ()) = LocalSet::new()
-            .run_until(futures_util::future::join(world.act(&[line]), changes))
+            .run_until(futures_util::future::join(runner.act(&lines), changes))
             .await;
-        assert_eq!(log, [format!("{line} {ended}")]);
+        assert_eq!(log.unwrap()[0].to_string(), format!("{line} {ended}"));
         assert_eq!(world.user.asked.borrow().len(), 1);
     }
 }

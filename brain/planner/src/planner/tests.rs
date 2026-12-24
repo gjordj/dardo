@@ -4,6 +4,7 @@ use dardo_kernel::decider::{NOT_SHOWN, NOTHING_TO_SEE, SHOWN};
 use dardo_kernel::testing::{Reply as Script, ScriptedDecider, ScriptedModel};
 use dardo_kernel::{FrameRing, ModelError, SessionClock};
 use dardo_lines::Command;
+use dardo_picture::Area;
 use dardo_protocol::Mode;
 use futures_util::future::join;
 use tokio::task::LocalSet;
@@ -537,6 +538,39 @@ async fn a_screen_that_changes_by_itself_ends_the_turn() {
     assert_eq!((outcome, model.turns()), (done("it is open"), 2));
     assert_eq!(world.hands.ran(), ["wait 5", "done \"it is open\""]);
     assert!(model.prompt(1).contains("The screen changed unexpectedly"));
+}
+
+/// A video, news that slide by: whatever the model writes for that place, it looks
+/// different by then. It was never clicked, and nothing ended the run.
+#[tokio::test(start_paused = true)]
+async fn a_place_that_never_rests_is_clicked_the_second_time() {
+    let world = World::new(settings());
+    world.hands.reacts.set(false);
+    world.decider.probability.set(0.3);
+    let click = || Script {
+        before_first: Duration::from_secs(2),
+        ..CLICK.into()
+    };
+    let model = ScriptedModel::new([click(), click(), DONE.into()]);
+    let (planner, ring) = (planner(&world, &model), world.ring.clone());
+    let video = async {
+        for n in 2..=9 {
+            sleep(Duration::from_millis(700)).await;
+            let size = 20 + n as i64;
+            ring.push(screen(
+                n,
+                0.7 * n as f64,
+                Area::within(0, 0, size * (n as i64 % 2), size, 1000, 800),
+            ));
+        }
+    };
+    let (_, ()) = LocalSet::new().run_until(join(planner.run(), video)).await;
+    assert!(
+        model.prompt(1).contains("click 10 10 (error: stale_target)"),
+        "{}",
+        model.prompt(1)
+    );
+    assert_eq!(world.hands.ran()[0], "click 10 10");
 }
 
 #[tokio::test(start_paused = true)]
