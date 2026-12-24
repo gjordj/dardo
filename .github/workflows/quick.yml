@@ -33,6 +33,7 @@ jobs:
   quick:
     runs-on: >-
       ${{ contains(github.event.head_commit.message, 'Try on macos-26:') && 'macos-26'
+      || contains(github.event.head_commit.message, 'Try on macos-26-intel:') && 'macos-26-intel'
       || contains(github.event.head_commit.message, 'Try on macos-15-intel:') && 'macos-15-intel'
       || contains(github.event.head_commit.message, 'Try on windows-2025:') && 'windows-2025'
       || 'ubuntu-24.04' }}
