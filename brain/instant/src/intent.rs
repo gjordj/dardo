@@ -13,7 +13,8 @@ use crate::not_done::in_words;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Intent {
-    /// An app or a folder by its name, a web page or a mail draft.
+    /// An app or a folder by its name, what lies at a path, a web page or a mail
+    /// draft.
     Open(String),
     Tab(Tab),
     /// Word for word.

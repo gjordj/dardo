@@ -17,6 +17,7 @@ use crate::link::link;
 use crate::name::name_to_open;
 use crate::news;
 use crate::orders;
+use crate::path::path;
 use crate::report;
 use crate::scroll::{is_to_read, scroll};
 use crate::tab::{number_alone, numbered, place_to_go_to, tab_to_go_to};
@@ -151,11 +152,14 @@ pub fn recognize(text: &str, situation: &Situation) -> Option<Intent> {
     }
 }
 
-/// An address, an app or a folder. `said`: with the end of the sentence, which
-/// may belong to an address.
+/// An address, a path, an app or a folder. `said`: with the end of the sentence,
+/// which may belong to an address.
 fn to_open(said: &str, name: &str, situation: &Situation) -> Option<String> {
     // The programs for the other systems open nothing.
     let opens = situation.platform == Platform::Macos;
+    if let Some(path) = path(said).filter(|_| opens) {
+        return Some(path);
+    }
     match link(said) {
         // The model must not try some other way what nobody may open.
         Some(link) => Some(link).filter(|link| opens || link_error(link).is_some()),

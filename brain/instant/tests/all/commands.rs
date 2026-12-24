@@ -242,6 +242,38 @@ fn opens_apps_and_folders_by_name() {
 }
 
 #[test]
+fn opens_what_lies_at_a_path() {
+    let long = "/Users/me/notes-from-ana/drafts_2026/the-plan-for-june,with-all-the-trains(b).html";
+    assert_eq!(line(&format!("abre {long}")), Some(format!("open \"{long}\"")));
+    assert_lines(
+        MAC,
+        &[
+            ("Ábreme ~/notes/plan.pdf.", "open \"~/notes/plan.pdf\""),
+            (
+                "please open \"~/my notes/the plan for June.pdf\"",
+                "open \"~/my notes/the plan for June.pdf\"",
+            ),
+            // As a browser shows it.
+            ("open file:///my%20notes/a.html", "open \"/my notes/a.html\""),
+            // As the Finder copies it.
+            ("abre /my notes/plan.pdf", "open \"/my notes/plan.pdf\""),
+        ],
+    );
+    assert_for_the_model(
+        MAC,
+        &[
+            "open ~/notes/plan.pdf and tell me what it says",
+            "abre ~/notes/plan.pdf y ~/notes/trenes.pdf",
+            "~/notes/plan.pdf",
+            // Somebody has to look which one.
+            "open that file",
+            "abre esa ruta",
+        ],
+    );
+    assert_for_the_model(WINDOWS, &["open ~/notes/plan.pdf"]);
+}
+
+#[test]
 fn opens_web_pages_and_mail_drafts() {
     assert_lines(
         MAC,
@@ -277,7 +309,7 @@ fn an_address_it_does_not_open_is_refused_at_once() {
         "check the link or mail address",
     );
     for (link, why) in [
-        ("file:///Applications/Calculator.app", scheme),
+        ("file://server/Applications/Calculator.app", scheme),
         ("javascript:alert(1)", scheme),
         ("custom-app:run", scheme),
         ("https://user:secret@example.org", address),
