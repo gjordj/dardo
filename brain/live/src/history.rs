@@ -20,10 +20,11 @@ pub const LATE: &str = "[Dardo note] You did not answer to what you were told la
 
 const SAID: &str = "[the user said]";
 
-/// Of a name alone the model could not tell in which language to answer. It goes
-/// after these words, which are the first that the model reads of theirs.
+/// So that the model says and writes nothing in the other language, not in a
+/// list either. It goes after these words, which are the first that the model
+/// reads of theirs.
 pub fn they_speak(words: &str, tongue: Tongue) -> String {
-    let language = tongue.of_a_name(words);
+    let language = tongue.of_the_first(words);
     language.map_or(String::new(), |language| format!("\n[they speak {language}]"))
 }
 
@@ -143,7 +144,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn with_a_name_alone_it_says_what_they_speak_and_once() {
+    fn after_their_first_words_it_says_what_they_speak_and_once() {
         let mut history = History::default();
         history.tell("[Dardo note] A file is open.");
         history.hears("Slack.", Tongue::Spanish);

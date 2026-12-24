@@ -26,7 +26,7 @@ async fn what_they_say_without_internet_is_one_request_once_it_is_back() {
             assert_eq!((call.model.turns(), call.world.desk.through.get()), (0, 0));
             call.world.online.set(true);
             call.hear(quiet(40)).await;
-            let both = format!("[the user said] open the mail\n\n[user]\n[the user said] and answer Ana\n\n{WAITED}");
+            let both = format!("[the user said] open the mail\n[they speak English]\n\n[user]\n[the user said] and answer Ana\n\n{WAITED}");
             let told = call.model.prompt(0);
             assert!(told.contains(&both), "{told}");
             assert_eq!((call.model.turns(), call.lines()), (1, vec!["press tab".to_owned()]));
@@ -156,8 +156,8 @@ async fn who_waits_long_for_the_model_hears_that_they_were_heard() {
     }
 }
 
-/// Their words were written down wrong. The model reads them as they are, and with a
-/// name alone what they speak.
+/// Their words were written down wrong. The model reads them as they are, and hears what
+/// they speak where the words do not say something else.
 #[tokio::test(start_paused = true)]
 async fn who_has_no_spanish_on_their_computer_is_told_nothing_in_it() {
     for (words, model_reads) in [
@@ -210,7 +210,7 @@ async fn what_they_say_to_a_slow_model_is_one_request_with_the_rest() {
             call.hear(quiet(7000)).await;
             call.say().await;
             let told = call.model.prompt(1);
-            let both = format!("{LATE}\n\n[the user said] open the mail\n\n[the user said] and answer Ana\n\n{WAITED}");
+            let both = format!("{LATE}\n\n[the user said] open the mail\n[they speak English]\n\n[the user said] and answer Ana\n\n{WAITED}");
             assert!(told.contains(&both), "{told}");
             assert_eq!((call.model.turns(), call.lines()), (2, vec!["press tab".to_owned()]));
             assert_eq!(call.world.desk.through.get(), 1, "with both");

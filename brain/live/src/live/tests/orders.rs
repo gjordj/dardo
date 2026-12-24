@@ -24,7 +24,7 @@ async fn an_order_is_done_as_soon_as_the_user_has_finished() {
             assert!(
                 call.model
                     .prompt(0)
-                    .starts_with("[the user said] go to the next one\n\n[A screenshot")
+                    .starts_with("[the user said] go to the next one\n[they speak English]\n\n[A screenshot")
             );
         })
         .await;
@@ -327,7 +327,11 @@ async fn what_only_sounds_like_an_order_is_for_the_model() {
             // It chooses among what there is.
             let tried = "tab \"Ana\" (error: no_tab: Mail: \"Anna\", \"Hannah\")";
             for (n, tried, told) in [
-                (0, None, "[the user said] open the internet\n\n[A screenshot".into()),
+                (
+                    0,
+                    None,
+                    "[the user said] open the internet\n[they speak English]\n\n[A screenshot".into(),
+                ),
                 (
                     1,
                     Some(tried),
@@ -363,7 +367,7 @@ async fn words_after_a_pause_change_the_order() {
             assert!(told.starts_with("[Dardo note] The user was still talking"), "{told}");
             assert!(told.contains("nothing has run for it"), "{told}");
             assert!(
-                told.contains("[the user said] delete no, copy the text\n\n[A screenshot"),
+                told.contains("[the user said] delete no, copy the text\n[they speak English]\n\n[A screenshot"),
                 "{told}"
             );
             assert_eq!(call.news().last(), Some(&says("Copied.")));

@@ -322,7 +322,7 @@ impl Talk {
     /// Nothing comes of what they had asked for. They may come back to it.
     fn gives_up(&mut self) {
         if let Some(Request { words, .. }) = self.user.unanswered.take() {
-            self.mind.history.tell(format!("[the user said] {words}"));
+            self.mind.history.hears(&words, self.mind.tongue);
         }
     }
 

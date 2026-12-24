@@ -79,12 +79,11 @@ mod tests {
         assert!(told.starts_with("The user speaks Spanish.\n\n[the user asks] ponlo oscuro\n\n[A screenshot"));
     }
 
-    /// Of a name alone the model could not tell in which language to answer.
     #[tokio::test(start_paused = true)]
-    async fn a_name_alone_comes_with_what_they_speak() {
+    async fn what_they_ask_comes_with_what_they_speak() {
         for (asked, told) in [
             ("Safari", "[the user asks] Safari\n[they speak Spanish]\n"),
-            ("open the mail", "[the user asks] open the mail\n"),
+            ("open the mail", "[the user asks] open the mail\n[they speak English]\n"),
         ] {
             let (world, model) = (World::new(), ScriptedModel::new(["DONE"]));
             let errand = Errand {

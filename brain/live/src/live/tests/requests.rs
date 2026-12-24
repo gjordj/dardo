@@ -64,7 +64,7 @@ async fn who_looks_for_a_word_in_the_middle_is_not_cut_off() {
             assert!(
                 call.model
                     .prompt(1)
-                    .contains(&format!("[the user said] {all}\n\n[A screenshot"))
+                    .contains(&format!("[the user said] {all}\n[they speak English]\n\n[A screenshot"))
             );
             // They do not find it.
             call.hear(speech(600)).await;
@@ -151,7 +151,10 @@ async fn who_goes_on_before_anything_came_of_it_asks_for_one_thing() {
                 (2, "go to the tab with the trains. And scroll down"),
             ] {
                 let told = call.model.prompt(turn);
-                assert!(told.contains(&format!("[the user said] {words}\n\n[")), "{told}");
+                assert!(
+                    told.contains(&format!("[the user said] {words}\n[they speak English]\n\n[")),
+                    "{told}"
+                );
                 assert_eq!(told.matches("[the user said]").count(), 1, "{told}");
                 assert!(!told.contains("interrupted"), "{told}");
             }
@@ -198,7 +201,10 @@ async fn a_noise_before_anything_came_of_it_changes_nothing() {
             call.say().await;
             call.say().await;
             let told = call.model.prompt(1);
-            assert!(told.contains("[the user said] open the mail\n\n["), "{told}");
+            assert!(
+                told.contains("[the user said] open the mail\n[they speak English]\n\n["),
+                "{told}"
+            );
             assert!(!told.contains("noise"), "{told}");
             assert_eq!(call.lines(), ["press tab"]);
         })
@@ -208,7 +214,10 @@ async fn a_noise_before_anything_came_of_it_changes_nothing() {
 /// They may come back to it.
 #[tokio::test(start_paused = true)]
 async fn what_nothing_came_of_is_known_when_they_give_it_up() {
-    let (first, last) = ("[the user said] open the mail\n\n", "[the user said] do it after all\n");
+    let (first, last) = (
+        "[the user said] open the mail\n[they speak English]\n\n",
+        "[the user said] do it after all\n",
+    );
     for (gives_up, between) in [
         ("stop", "[the user said] stop\n[Dardo note] Everything was stopped.\n\n"),
         ("mute yourself", ""),
