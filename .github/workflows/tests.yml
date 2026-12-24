@@ -159,6 +159,10 @@ jobs:
     # Not one with an Intel chip: the engine for speech models is not made for it.
     runs-on: macos-26
     timeout-minutes: 60
+    env:
+      CRATES: >-
+        -p dardo-mac -p dardo-app -p dardo-eyes -p dardo-hands -p dardo-stage -p dardo-system -p dardo-ui
+        -p dardo-update -p dardo-voice -p dardo-speech -p dardo-data -p dardo
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -171,9 +175,24 @@ jobs:
           cache: mac
       - name: Tests
         id: tests
-        run: >-
-          .github/test.sh -p dardo-mac -p dardo-app -p dardo-eyes -p dardo-hands -p dardo-stage -p dardo-system
-          -p dardo-ui -p dardo-update -p dardo-voice -p dardo-speech -p dardo-data -p dardo
+        run: .github/test.sh $CRATES
+      # These machines let every program see the screen and use the keyboard. What
+      # fails here fails nothing yet: it has to show first how much of it can hold.
+      - name: On its real screen
+        id: screen
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        continue-on-error: true
+        env:
+          DARDO_PICTURES: ${{ runner.temp }}/pictures
+        run: |
+          mkdir -p "$DARDO_PICTURES"
+          .github/screen.sh $CRATES || { screencapture -x "$DARDO_PICTURES/the-screen-afterwards.png"; exit 1; }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: ${{ !cancelled() && steps.screen.outcome != 'skipped' }}
+        with:
+          name: Pictures-of-a-Mac
+          path: ${{ runner.temp }}/pictures
+          retention-days: 7
       - uses: ./.github/actions/keep
         if: >-
           ${{ (success() || steps.tests.outcome == 'failure') && github.event_name != 'pull_request'

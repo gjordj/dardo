@@ -55,6 +55,8 @@ jobs:
         id: tests
         run: |
           read -r -a what < "$RUNNER_TEMP/what"
+          # Who names one test program wants to see it act, on the screen too.
+          [[ " ${what[*]} " != *" --test "* ]] || export DARDO_MAC=1
           .github/test.sh "${what[@]}"
       - uses: ./.github/actions/keep
         if: ${{ (success() || steps.tests.outcome == 'failure') && steps.rust.outputs.hit != 'true' }}
