@@ -170,10 +170,11 @@ another one: it draws the screen for that, which is a change, and so on without 
 end. When nothing changes, the last one goes out again each second. None goes out
 while a password could be in it (`hold.rs`).
 
-If none came in the first ten seconds of a session, the app says so on the card of
-what did not work, and `dardo doctor` says it too (`app/unseen.rs` in `mac/app`). It
-waits longer on a Mac that is busy, and says nothing while the screen is locked, no
-display is awake or macOS asks something: then none could come.
+If none came in the first ten seconds of a session, or none that can be read for two
+(`cannot_read` in `watcher.rs`), the app says so on the card of what did not work,
+and `dardo doctor` says it too (`app/unseen.rs` in `mac/app`). It waits longer on a
+Mac that is busy, and says nothing while the screen is locked, no display is awake or
+macOS asks something: then none could come.
 
 The brain keeps the newest ones, and Claude gets one
 

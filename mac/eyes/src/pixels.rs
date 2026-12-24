@@ -232,6 +232,13 @@ pub(crate) mod testing {
             Drawing::new(width, height, |_, _| 240)
         }
 
+        /// Nobody can read it: the last row of its colours is missing.
+        pub fn torn(mut self) -> Drawing {
+            let stride = self.planes().colours.stride;
+            self.colours.truncate(self.colours.len() - stride);
+            self
+        }
+
         pub fn fill(&mut self, area: Area, light: u8) {
             for y in area.y..area.y + area.h {
                 self.light[y * (self.width + Drawing::GAP) + area.x..][..area.w].fill(light);

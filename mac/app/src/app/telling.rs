@@ -284,6 +284,7 @@ impl App {
                     self.notify(&some_apps_only().notice);
                 }
             }
+            Sees::Hidden(Hold::Unreadable) => self.cannot_read_pictures(),
             Sees::Hidden(why) => self.notify(&Notice::line(self.tongue.pick(why.advice()))),
             // It tries again by itself.
             Sees::Lost { again: true, .. } => {}

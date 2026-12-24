@@ -1,9 +1,10 @@
-//! macOS lets the app see the screen, and no picture of it comes. All that needs one
-//! fails then, and nobody would know why: so they are told, and can report it.
+//! macOS lets the app see the screen, and no picture of it comes, or none that can be
+//! read. All that needs one fails then, and nobody would know why: so they are told,
+//! and can report it.
 
 use std::time::Duration;
 
-use dardo_eyes::Options;
+use dardo_eyes::{Hold, Options};
 use tokio::time::Instant;
 
 use super::{App, Errand};
@@ -89,6 +90,14 @@ impl App {
                 format!("no ha llegado ninguna en {seconds} segundos"),
             ];
             self.tell_unseen(NONE_CAME, &came, has_failed);
+        }
+    }
+
+    /// They come, and are of no use.
+    pub(super) fn cannot_read_pictures(&mut self) {
+        if self.unseen.is_none() {
+            let came = ["what came cannot be read", "la que ha llegado no se puede leer"];
+            self.tell_unseen(Hold::Unreadable.advice(), &came.map(String::from), false);
         }
     }
 

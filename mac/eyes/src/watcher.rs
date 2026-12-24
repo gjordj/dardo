@@ -71,6 +71,8 @@ pub(crate) struct Watcher<C: Camera, L> {
     secrets: Secrets,
     gate: Gate,
     hold: Option<Holding>,
+    /// Since when pictures come and none can be read.
+    unread: Option<Instant>,
     /// When the last picture left.
     sent: Option<Instant>,
     /// What it was, to send it once more while nothing changes.
@@ -111,6 +113,7 @@ impl<C: Camera, L: Looker> Watcher<C, L> {
             secrets: Secrets::default(),
             gate: Gate::default(),
             hold: None,
+            unread: None,
             sent: None,
             last: None,
             waits: None,
@@ -246,8 +249,12 @@ impl<C: Camera, L: Looker> Watcher<C, L> {
 
     /// What a picture taken now shows. `None`: nothing that may leave.
     fn follow(&mut self, now: Instant) -> Result<Option<Target>, End> {
+        let unread = self.unread.take();
         match self.aim.follow(now)? {
-            Aimed::At(target) => return Ok(Some(target)),
+            Aimed::At(target) => {
+                self.unread = unread;
+                return Ok(Some(target));
+            }
             Aimed::Later => return Ok(None),
             Aimed::Soon => self.next = now + SOON,
             Aimed::Refused => self.hold_back(Hold::CannotFollow, now)?,
@@ -285,7 +292,6 @@ impl<C: Camera, L: Looker> Watcher<C, L> {
         let Some(secrets) = self.secrets_in(&target, at, now)? else {
             return Ok(false);
         };
-        self.hold = None;
         let view = target.view;
         let cover = Cover::new(view.mapping, target.windows.as_deref(), &secrets);
         let size = [view.mapping.width, view.mapping.height].map(|side| side as usize);
@@ -304,8 +310,9 @@ impl<C: Camera, L: Looker> Watcher<C, L> {
             Some((jpeg, changed))
         });
         let Some((jpeg, changed)) = encoded.flatten() else {
-            return Ok(false);
+            return self.cannot_read(now).map(|()| false);
         };
+        (self.hold, self.unread) = (None, None);
         let Some(jpeg) = jpeg else {
             return Ok(true);
         };
@@ -321,6 +328,23 @@ impl<C: Camera, L: Looker> Watcher<C, L> {
         self.sent = Some(now);
         self.last = Some((cover, jpeg));
         Ok(true)
+    }
+
+    /// One such picture says nothing: the display has just changed, and the next
+    /// one has the right size.
+    fn cannot_read(&mut self, now: Instant) -> Result<(), End> {
+        const WHY: Hold = Hold::Unreadable;
+        let since = *self.unread.get_or_insert(now);
+        let was_told = self.hold.as_ref().is_some_and(|hold| hold.why == WHY);
+        if was_told || now.duration_since(since) < PATIENCE {
+            return Ok(());
+        }
+        self.hold = Some(Holding {
+            why: WHY,
+            since,
+            is_told: true,
+        });
+        self.audience.tell(Seen::Held(WHY))
     }
 
     fn hold_back(&mut self, why: Hold, now: Instant) -> Result<(), End> {

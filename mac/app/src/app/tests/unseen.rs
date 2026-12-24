@@ -163,6 +163,23 @@ async fn a_picture_that_comes_late_takes_the_card_away() {
     assert_eq!((world.scene().failed, no_picture(&world)), (None, false));
 }
 
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn that_none_can_be_read_is_on_the_same_card() {
+    let world = begun().await;
+    world.mac.see(Seen::Held(Hold::Unreadable));
+    let card = "macOS sends pictures of your screen that Dardo cannot read. What does not need to see it still works, \
+                such as opening an app.\n- I asked for a picture of 800 x 400 of a screen of 400 x 200: what came cannot \
+                be read";
+    assert_eq!((&*world.failure().await, no_picture(&world)), (card, true));
+    world.touch(Touch::Clear).await;
+    world.another_session().await;
+    world.mac.see(Seen::Held(Hold::Unreadable));
+    pass(&world, 60).await;
+    assert_eq!(world.scene().failed, None, "they know it");
+    world.see().await;
+    assert_eq!(world.scene().bubble.as_deref(), Some("I see your screen now."));
+}
+
 /// It may be the version in which a picture comes.
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn the_card_keeps_no_newer_version_away() {

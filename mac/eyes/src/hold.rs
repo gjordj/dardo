@@ -1,6 +1,7 @@
 //! Why no picture leaves the Mac, in the words of the brain and of the user.
 
-/// Dardo cannot rule out that a password would be in the picture.
+/// Dardo cannot rule out that a password would be in the picture, or cannot read
+/// any.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Hold {
     /// Nobody lets Dardo use accessibility, so it sees no password field.
@@ -16,6 +17,8 @@ pub enum Hold {
     PageHidden,
     /// The app or the display changed, and the camera did not go with it.
     CannotFollow,
+    /// macOS sends pictures, and none of them can be read.
+    Unreadable,
 }
 
 impl Hold {
@@ -31,6 +34,7 @@ impl Hold {
             Hold::PageTooLarge => "frame held: the web page is too large to check for password fields",
             Hold::PageHidden => "frame held: the web page shows no content to Accessibility",
             Hold::CannotFollow => "frame held: the capture could not follow the app or the display, trying again",
+            Hold::Unreadable => "frame held: macOS sends pictures of the screen that cannot be read",
         }
     }
 
@@ -68,6 +72,10 @@ impl Hold {
                 "Dardo no ha podido seguir a la app a otro sitio y lo intenta otra vez. Si no vuelve, conéctalo de \
                  nuevo.",
             ],
+            Hold::Unreadable => [
+                "macOS sends pictures of your screen that Dardo cannot read.",
+                "macOS manda imágenes de tu pantalla que Dardo no puede leer.",
+            ],
         }
     }
 
@@ -84,7 +92,7 @@ mod tests {
 
     use super::*;
 
-    const ALL: [Hold; 7] = [
+    const ALL: [Hold; 8] = [
         Hold::NoAccess,
         Hold::FocusUnknown,
         Hold::NoBounds,
@@ -92,6 +100,7 @@ mod tests {
         Hold::PageTooLarge,
         Hold::PageHidden,
         Hold::CannotFollow,
+        Hold::Unreadable,
     ];
 
     #[test]

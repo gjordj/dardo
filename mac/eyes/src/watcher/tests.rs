@@ -865,6 +865,52 @@ fn a_picture_of_something_else_is_dropped() {
     assert_eq!(first.changed, Some([0, 0, 160, 120]), "the others left no trace");
 }
 
+/// So it was with a picture of an odd height: macOS leaves out the last row of its
+/// colours.
+#[test]
+fn that_no_picture_can_be_read_is_told_after_two_seconds() {
+    let mut stage = Stage::screen();
+    for seconds in [0.1, 1.0, 2.0] {
+        stage.picture(seconds, white().torn(), false);
+    }
+    assert!(stage.told().is_empty(), "it may pass");
+    for seconds in [2.1, 2.5, 5.0] {
+        stage.picture(seconds, white().torn(), true);
+    }
+    assert_eq!(stage.holds(), [Hold::Unreadable], "once");
+    stage.change(5.1, WHITE);
+    assert_eq!(stage.shots().len(), 1);
+    // Those that it asks for are no better, and they have two seconds again.
+    for seconds in [6.0, 7.0, 7.9] {
+        stage.look(seconds).unwrap();
+        stage.answer(seconds, Some(white().torn()));
+    }
+    assert!(stage.told().is_empty());
+    stage.look(8.0).unwrap();
+    stage.answer(8.0, Some(white().torn()));
+    assert_eq!(stage.holds(), [Hold::Unreadable]);
+}
+
+/// The display changes, or a password field was there until now.
+#[test]
+fn one_picture_that_cannot_be_read_is_no_alarm() {
+    let mut stage = Stage::screen();
+    stage.picture(0.1, white().torn(), true);
+    stage.desk.have_displays(&[Display { scale: 1.0, ..FIRST }, SECOND]);
+    stage.change(3.0, WHITE);
+    stage.change(3.1, WHITE);
+    assert_eq!(stage.shown(), [1, 1]);
+    assert!(stage.told().is_empty(), "it is of the size from before");
+
+    let mut stage = Stage::screen();
+    stage.focus(Focus::Unsure(Hold::FocusUnknown));
+    stage.change(0.1, WHITE);
+    stage.change(3.0, WHITE);
+    stage.focus(Focus::Harmless);
+    stage.picture(3.1, white().torn(), true);
+    assert_eq!(stage.holds(), [Hold::FocusUnknown]);
+}
+
 #[test]
 fn the_app_is_followed_to_another_display() {
     let mut stage = Stage::app();
