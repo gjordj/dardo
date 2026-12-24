@@ -6,7 +6,7 @@ use freefall_text::tongue::Tongue;
 /// For a model, beside the line that opened it.
 pub const STAYED_BEHIND: &str = "ok, but it stays behind the other windows: Background is on. No line brings it to the \
                                  front. Work in it there. To see it, the user turns \"Work behind my windows\" off in \
-                                 the menu of Freefall: tell them that if they asked to see it";
+                                 the menu of Freefall: tell them that once, if they asked to see it";
 
 /// For the same, when the user was told already.
 pub const WHY_BEHIND: &str = "That is open, but behind the other windows: Background is on, and no line brings it to \
