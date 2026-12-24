@@ -102,7 +102,7 @@ mod tests {
             region: [0.0, 0.0, 1280.0, 800.0],
             frame: [1280, 800],
         };
-        let scroll = |text: &str| ops(&plan(&line(text), Some(&picture)).unwrap()).unwrap()[1..].to_vec();
+        let scroll = |text: &str| ops(&plan(&line(text), Some(&picture), &[]).unwrap()).unwrap()[1..].to_vec();
         let click = |x_button, count| Op::Scroll { x_button, count };
         // In pixels of the picture, down and right; 120 are one click.
         assert_eq!(scroll("scroll 64 48 0 360"), [click(5, 3)]);

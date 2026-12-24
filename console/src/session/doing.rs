@@ -101,7 +101,7 @@ impl Client {
             _ => {}
         }
         let picture = order.frame_seq.and_then(|number| self.shown.find(number));
-        let events = plan(line, picture)?;
+        let events = plan(line, picture, &self.backends.input.held())?;
         if mode == Mode::DryRun {
             return Ok(());
         }

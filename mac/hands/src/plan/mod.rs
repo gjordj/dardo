@@ -173,7 +173,7 @@ pub fn plan(action: &Action, held: &Held, pointer: Point) -> Vec<Event> {
             [Input::Move(at)].into_iter().chain(turns).map(event).collect()
         }
         Action::Type(text) => chunks(text).into_iter().map(Input::Text).map(event).collect(),
-        Action::Press(keys) => press(keys, flags),
+        Action::Press(keys) => press(keys, held),
         Action::HoldMouse(_) if held.button.is_some() => vec![],
         Action::HoldMouse(button) => vec![event(Input::Down {
             button: *button,
@@ -215,9 +215,11 @@ fn turns((right, down): (f64, f64)) -> impl Iterator<Item = (i32, i32)> {
 }
 
 /// The modifiers go down one by one, then the other keys down and up, then
-/// the modifiers up. `held`: the modifiers that earlier lines hold.
-fn press(keys: &[Key], held: u64) -> Vec<Event> {
-    let (modifiers, others): (Vec<Key>, Vec<Key>) = keys.iter().partition(|key| is_modifier(key));
+/// the modifiers up. Those that earlier lines hold are down, and stay so.
+fn press(keys: &[Key], held: &Held) -> Vec<Event> {
+    let (mut modifiers, others): (Vec<Key>, Vec<Key>) = keys.iter().partition(|key| is_modifier(key));
+    modifiers.retain(|key| held.keys().all(|held| held != *key));
+    let held = held.flags();
     let mut flags = held;
     let mut events = Vec::new();
     for key in &modifiers {
@@ -424,6 +426,15 @@ mod tests {
         assert!(plan(&click, &held, HERE).iter().all(|event| event.flags == SHIFT));
         let events = plan(&Action::Press(vec!["rightshift", "a"]), &held, HERE);
         assert_eq!(events.last().unwrap().flags, SHIFT, "the held one is still down");
+        let events = plan(&Action::Press(vec!["shift", "cmd", "a"]), &held, HERE);
+        let both = SHIFT | CMD;
+        let expected = [
+            (Input::KeyDown("cmd"), both),
+            (Input::KeyDown("a"), both),
+            (Input::KeyUp("a"), both),
+            (Input::KeyUp("cmd"), SHIFT),
+        ];
+        assert_eq!(events, expected.map(|(input, flags)| Event { input, flags }));
         assert!(plan(&Action::Hold("shift"), &held, HERE).is_empty());
         assert!(plan(&Action::Release("cmd"), &held, HERE).is_empty());
         let up = plan(&Action::Release("shift"), &held, HERE);

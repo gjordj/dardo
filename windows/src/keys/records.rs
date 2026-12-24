@@ -313,7 +313,7 @@ mod tests {
             frame: [1920, 1080],
         };
         let screen = [0, 0, 1920, 1080];
-        let planned = |text: &str| plan(&line(text), Some(&map)).unwrap();
+        let planned = |text: &str| plan(&line(text), Some(&map), &[]).unwrap();
         let wheel = |line: &str| -> Vec<(u32, i32)> {
             records(&planned(line), screen)
                 .unwrap()

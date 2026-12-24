@@ -87,8 +87,9 @@ fn wheel(pixels: i64) -> i64 {
 }
 
 /// The events of a line that uses the mouse or the keyboard. `picture`: the
-/// one its places are of. Nothing for any other line.
-pub fn plan(line: &Command, picture: Option<&Mapping>) -> Result<Vec<PlannedEvent>, &'static str> {
+/// one its places are of. `held`: the names of what earlier lines hold. Nothing
+/// for any other line.
+pub fn plan(line: &Command, picture: Option<&Mapping>, held: &[String]) -> Result<Vec<PlannedEvent>, &'static str> {
     use PlannedEvent::*;
     let go = |place: Point| {
         let there = picture.map(|picture| picture.to_global(place));
@@ -118,8 +119,10 @@ pub fn plan(line: &Command, picture: Option<&Mapping>) -> Result<Vec<PlannedEven
         }
         Verb::Type(text) => vec![Unicode { text: text.clone() }],
         Verb::Press(keys) => {
-            // The modifiers are down all along. A key that is named twice is pressed twice.
-            let (modifiers, others): (Vec<Key>, Vec<Key>) = keys.iter().partition(|key| is_modifier(key));
+            // The modifiers are down all along, and those that are held stay so.
+            // A key that is named twice is pressed twice.
+            let (mut modifiers, others): (Vec<Key>, Vec<Key>) = keys.iter().partition(|key| is_modifier(key));
+            modifiers.retain(|key| held.iter().all(|held| held != key));
             let down = modifiers.iter().map(|key| KeyDown { key });
             let strokes = others.iter().flat_map(|key| [KeyDown { key }, KeyUp { key }]);
             let up = modifiers.iter().rev().map(|key| KeyUp { key });
@@ -226,7 +229,7 @@ mod tests {
     };
 
     fn planned(text: &str) -> Vec<PlannedEvent> {
-        plan(&line(text), Some(&PICTURE)).unwrap()
+        plan(&line(text), Some(&PICTURE), &[]).unwrap()
     }
 
     fn after(lines: &[&str]) -> Held {
@@ -300,8 +303,17 @@ mod tests {
 
     #[test]
     fn only_a_place_needs_its_picture() {
-        assert_eq!(plan(&line("click 1 1"), None), Err("no_frame_mapping"));
-        assert_eq!(plan(&line("press a"), None), Ok(vec![down("a"), up("a")]));
+        assert_eq!(plan(&line("click 1 1"), None, &[]), Err("no_frame_mapping"));
+        assert_eq!(plan(&line("press a"), None, &[]), Ok(vec![down("a"), up("a")]));
+    }
+
+    #[test]
+    fn a_held_modifier_stays_down_through_a_shortcut_with_it() {
+        let held = after(&["hold control"]).names();
+        let planned = |text: &str| plan(&line(text), None, &held).unwrap();
+        assert_eq!(planned("press control+c"), [down("c"), up("c")]);
+        let other = [down("shift"), down("t"), up("t"), up("shift")];
+        assert_eq!(planned("press control+shift+t"), other);
     }
 
     #[test]

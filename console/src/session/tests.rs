@@ -542,6 +542,13 @@ fn when_the_task_is_over_nothing_more_is_done_and_nothing_stays_held() {
 }
 
 #[test]
+fn a_shortcut_with_a_held_key_in_it_does_not_let_go_of_it() {
+    let mut world = world(Mode::Drive, None).at_work();
+    assert_eq!(world.does(&["hold shift", "press shift+a"]), ["ok"; 2]);
+    assert_eq!(world.fakes.held.borrow().names(), ["shift"]);
+}
+
+#[test]
 fn escape_twice_stops_it_until_it_is_asked_again() {
     for mode in [Mode::DryRun, Mode::Background] {
         let mut world = world(mode, Some("Notes")).at_work();
