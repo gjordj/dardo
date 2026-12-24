@@ -37,7 +37,6 @@ pub struct Verdict {
     pub risk: Option<f64>,
     /// What judged it, for logs. Empty when only a rule did.
     pub backend: String,
-    pub decision_ms: Option<f64>,
     /// Allowed without asking the decider: the client must refuse the line
     /// when the field does not take keyboard focus (`ax_focus_failed`).
     pub fast: bool,
@@ -74,7 +73,6 @@ impl Verdict {
             reason: reason.into(),
             risk: None,
             backend: String::new(),
-            decision_ms: None,
             fast: false,
             target: None,
             own: false,

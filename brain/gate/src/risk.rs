@@ -9,7 +9,7 @@ use dardo_kernel::decider::{self, DecideError};
 use dardo_kernel::{Answer, Decider, Frame, Observation};
 use dardo_lines::{Command, Element, Hold, Verb, quote};
 use dardo_text::text::{prefix, strip};
-use tokio::time::{Instant, timeout};
+use tokio::time::timeout;
 
 use crate::asked_for::AskedFor;
 use crate::effect::Effects;
@@ -26,7 +26,6 @@ pub(crate) struct Risk {
     pub score: Option<f64>,
     /// What judged it.
     pub backend: String,
-    pub ms: f64,
     /// What the line does, as far as words tell.
     pub does: Effects,
 }
@@ -47,7 +46,6 @@ pub(crate) struct Case<'a> {
 /// Ask the decider, or the offline word check when there is none, it fails or
 /// it takes too long.
 pub(crate) async fn judge(case: &Case<'_>, decider: Option<&dyn Decider>, limit: Duration) -> Risk {
-    let started = Instant::now();
     let question = decider::risk(LEVELS);
     let (action, text) = case.words();
     let (does, level) = case.offline(&action, &text);
@@ -80,12 +78,7 @@ pub(crate) async fn judge(case: &Case<'_>, decider: Option<&dyn Decider>, limit:
             }
         }
     };
-    Risk {
-        score,
-        backend,
-        ms: started.elapsed().as_secs_f64() * 1000.0,
-        does,
-    }
+    Risk { score, backend, does }
 }
 
 impl Case<'_> {

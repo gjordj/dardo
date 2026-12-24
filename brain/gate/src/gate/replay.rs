@@ -300,7 +300,6 @@ impl Case {
             reason: given.reason.clone(),
             risk: given.risk,
             backend: given.backend.clone(),
-            decision_ms: None,
             fast: given.quick,
             ..Verdict::allow("")
         };

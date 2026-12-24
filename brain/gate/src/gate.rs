@@ -191,7 +191,6 @@ impl Gate {
         {
             return Verdict {
                 backend: "fast path".into(),
-                decision_ms: Some(0.0),
                 fast: true,
                 ..Verdict::allow(format!("fast path: {why}"))
             };
@@ -221,7 +220,6 @@ impl Gate {
         Verdict {
             risk: risk.score,
             backend: risk.backend,
-            decision_ms: Some(risk.ms),
             target,
             ..verdict
         }
