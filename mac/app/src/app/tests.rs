@@ -407,6 +407,29 @@ async fn it_works_behind_their_windows_once_they_say_so() {
     assert!(matches!(&heard[0], ClientEvent::SessionCreate(greeting) if greeting.mode == Mode::Background));
 }
 
+/// The answer would come from the session that ends with that.
+#[tokio::test(flavor = "local")]
+async fn who_asks_for_it_hears_where_it_works_from_now_on() {
+    let world = World::ready().await;
+    let works = async |mode| {
+        let before = world.brain().sessions();
+        world.change(move |settings| settings.mode = mode).await;
+        world.after_sessions(before).await;
+        world.scene().bubble
+    };
+    // With the switch, they see it.
+    assert_eq!((works(Mode::Background).await, works(Mode::Drive).await), (None, None));
+    for (mode, says) in [
+        (Mode::Background, "Now I work behind your windows"),
+        (Mode::Drive, "Now I use your mouse and keyboard"),
+    ] {
+        world
+            .say("order.began", json!({"at": 20.0, "said": "change that"}))
+            .await;
+        assert_eq!(works(mode).await.as_deref(), Some(says));
+    }
+}
+
 #[tokio::test(flavor = "local")]
 async fn who_chose_nobody_to_listen_is_heard_in_live() {
     let mut world = World::new();
