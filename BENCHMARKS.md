@@ -164,6 +164,24 @@ code:
 | 763 other recordings | | 2 better, 1 worse |
 | Time it adds, on average | | 1 ms, and 5 ms where one is said |
 
+**Your own shortcuts.** "Correo" for "open Gmail": a word or two that is all you say is
+what a speech model knows worst. So Dardo waits for each of yours, the more so the
+rarer it is: the model is asked once how likely it is to write that where nobody says a
+word. 36 likely ones in Spanish and English, all of them known at once, in 168
+recordings of voices of macOS. Three quarters of those are said softly, in a room that
+echoes, or beside a fan or other people:
+
+| | Not known | Known |
+|---|---:|---:|
+| The shortcut is right | 80 | **135** |
+| Another one of them stands there | 0 | 0 |
+| 323 everyday phrases and words that became one | 0 | 5 |
+| 179 coughs, breaths and knocks that became one | 0 | 0 |
+
+In all five the model had written something else that nobody said. "Good night" and
+"buenos días" are what it writes for a noise: so a greeting gets no help, and makes a
+poor shortcut.
+
 To time a recording of yours (WAV):
 
 ```sh

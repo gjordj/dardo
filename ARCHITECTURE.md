@@ -151,9 +151,11 @@ Invoices. So it gets the names:
 - `titles.rs` in `brain/speech` takes the 40 that were used last, and of each the
   parts that people say: three words at most, and four letters at least.
 - In the engine a name takes the place of what sounds like it (`own_words.rs`), and
-  an order the place of a text of a word or two (`instead.rs`). What is expected is
-  also heard where nobody said it, so a change there needs the recordings of
-  [BENCHMARKS.md](BENCHMARKS.md).
+  an order or a shortcut of theirs the place of a text of a word or two
+  (`instead.rs`). An order about an app and a shortcut help the more, the less the
+  model would write them where nobody says a word (`unheard.rs`): it finds that out
+  while the app rests. What is expected is also heard where nobody said it, so a
+  change there needs the recordings of [BENCHMARKS.md](BENCHMARKS.md).
 
 Which app or tab they mean is another question, and `called.rs` in `brain/lines`
 answers it for the instant orders and for the hands: by whole words, and with one
