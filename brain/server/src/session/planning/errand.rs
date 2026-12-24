@@ -14,11 +14,9 @@ use futures_util::future::{LocalBoxFuture, join};
 use futures_util::stream::LocalBoxStream;
 use tokio::sync::oneshot;
 
-use super::Planning;
-use crate::session::asked::Asked;
+use super::{AtWork, Planning};
 use crate::session::board::Ending;
 use crate::session::desk::LiveDesk;
-use crate::session::floor::Turn;
 use crate::session::spoken::Spoken;
 use crate::session::workplace::{Cut, cut};
 
@@ -47,28 +45,26 @@ impl Planning {
 
     pub(super) async fn run_errand(
         self: &Rc<Self>,
-        task: u64,
-        asked: Rc<Asked>,
-        turn: Rc<Turn>,
+        at_work: &AtWork,
         model: Box<dyn Conversation>,
         asks: Option<String>,
     ) -> Ending {
-        let place = &self.place;
+        let (place, task) = (&self.place, at_work.task);
         place.show(Label::Thinking);
-        let (title, spec) = (asked.cause().task, model.name().to_owned());
-        let Briefing { mut hints, app_notes } = self.briefing(task, turn.trace());
+        let (title, spec) = (at_work.asked.cause().task, model.name().to_owned());
+        let Briefing { mut hints, app_notes } = self.briefing(task, at_work.turn.trace());
         let is_new = asks.is_none();
         // Another program sees on its picture what an app asks, and can ask for more.
         // What went on by itself would be in nobody's name, and wait for no yes.
-        let is_theirs = asked.cause().asked.program().is_none();
+        let is_theirs = at_work.asked.cause().asked.program().is_none();
         hints.extend(asks.map(|asks| after_the_end(&asks)));
         let about = app_notes().map(|notes| notes.told().join("\n"));
         let desk = LiveDesk {
             place: place.clone(),
             planning: self.clone(),
-            turn: Some(turn.clone()),
-            asked,
-            spoken: Spoken::new(place.clone(), turn.trace().clone()).into(),
+            turn: Some(at_work.turn.clone()),
+            asked: at_work.asked.clone(),
+            spoken: Spoken::new(place.clone(), at_work.turn.trace().clone()).into(),
             live: Weak::new(),
         };
         let (begins, began) = oneshot::channel();
@@ -89,7 +85,7 @@ impl Planning {
             self.get_ready().await;
         };
         let work = async { join(work, next).await.0 };
-        let outcome = match unless(cut(&turn, self.too_late()), work).await {
+        let outcome = match unless(cut(&at_work.turn, self.too_late()), work).await {
             Err((Cut::Stopped, _)) => return Ending::Stopped,
             Err((Cut::Late, _)) => Outcome::OutOfTime,
             Ok(Answer::Given(words)) => {

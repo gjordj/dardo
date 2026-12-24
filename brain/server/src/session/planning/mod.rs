@@ -49,6 +49,14 @@ pub struct Started {
     pub work: JoinHandle<()>,
 }
 
+/// What everybody needs who does a task: which it is, what it is for, and the
+/// turn that is taken for it.
+struct AtWork {
+    task: u64,
+    asked: Rc<Asked>,
+    turn: Rc<Turn>,
+}
+
 /// How a task gets done.
 enum Way {
     /// Its words say it.
@@ -196,7 +204,9 @@ impl Planning {
         };
         let (planning, asked) = (self.clone(), Asked::once(cause));
         self.asked.replace(Rc::downgrade(&asked));
-        let work = spawn_local(async move { planning.work_on(task, asked, turn, way).await });
+        let turn = Rc::new(turn);
+        let at_work = AtWork { task, asked, turn };
+        let work = spawn_local(async move { planning.work_on(at_work, way).await });
         Ok(Started { task, work })
     }
 
@@ -246,30 +256,30 @@ impl Planning {
         place.services.decider(&format!("structured:{model}"))
     }
 
-    async fn work_on(self: &Rc<Self>, task: u64, asked: Rc<Asked>, turn: Turn, way: Way) {
-        let turn = Rc::new(turn);
+    async fn work_on(self: &Rc<Self>, at_work: AtWork, way: Way) {
+        let task = at_work.task;
         // The app forgets where it worked when a task begins, and when it ends.
         self.place.board.publish();
         self.place.client.app_questions.begin();
         self.place.forgot();
         let work = async {
             match way {
-                Way::Instant(instant, decider) => self.run_lines(task, asked, turn.clone(), instant, decider).await,
-                Way::Errand(model, asks) => self.run_errand(task, asked, turn.clone(), model, asks).await,
-                Way::Planned(model, minds) => self.carry_out(task, asked, turn.clone(), &model, minds).await,
+                Way::Instant(instant, decider) => self.run_lines(&at_work, instant, decider).await,
+                Way::Errand(model, asks) => self.run_errand(&at_work, model, asks).await,
+                Way::Planned(model, minds) => self.carry_out(&at_work, &model, minds).await,
             }
         };
         let ending = AssertUnwindSafe(work).catch_unwind().await;
         let mut ending = ending.unwrap_or_else(|_| self.gave_up(task, "task", "Task failed".into()));
-        let stop = turn.stop();
+        let stop = at_work.turn.stop();
         if ending == Ending::Stopped && stop == Some(Stop::MadeRoom) {
             self.place.board.note(task, Stop::MadeRoom.as_str());
             ending = Ending::MadeRoom;
         }
         self.place.board.end(task, ending);
-        self.record(task, ending, stop, turn.trace());
+        self.record(task, ending, stop, at_work.turn.trace());
         self.place.forgot();
-        drop(turn);
+        drop(at_work);
         // This one needed no model that could go on with it.
         let mut left = self.left.take();
         if let Some(last) = left.pop().filter(|_| stop.is_none()) {
@@ -302,25 +312,23 @@ impl Planning {
     /// The user asked for lines that no model has to write.
     async fn run_lines(
         self: &Rc<Self>,
-        task: u64,
-        asked: Rc<Asked>,
-        turn: Rc<Turn>,
+        at_work: &AtWork,
         instant: Instant,
         decider: Option<Rc<dyn Decider>>,
     ) -> Ending {
-        let place = &self.place;
-        let lines = match unless(turn.stopped(), instant.lines(place)).await {
+        let (place, task) = (&self.place, at_work.task);
+        let lines = match unless(at_work.turn.stopped(), instant.lines(place)).await {
             Ok(Ok(Some(lines))) => lines,
             Ok(Ok(None)) => {
-                let ending = self.hand_on(task, asked, turn).await;
+                let ending = self.hand_on(at_work).await;
                 return ending.unwrap_or_else(|| self.gave_up(task, instant::CODE, instant.has_no_place(&self.place)));
             }
             Ok(Err(why)) => return self.gave_up(task, instant::CODE, why),
             Err(_) => return Ending::Stopped,
         };
-        let by_another = (!place.board.is_by_user(task)).then(|| asked.cause().asked);
+        let by_another = (!place.board.is_by_user(task)).then(|| at_work.asked.cause().asked);
         let this_line = Asked::once(instant.cause(by_another));
-        let run = match place.run(turn.clone(), this_line, Space::Pixels, decider) {
+        let run = match place.run(at_work.turn.clone(), this_line, Space::Pixels, decider) {
             Ok(run) => run,
             Err(refusal) => return self.gave_up(task, refusal.code(), refusal.to_string()),
         };
@@ -334,7 +342,7 @@ impl Planning {
                 }
                 Ordered::Waits { told, .. } => {
                     place.board.note(task, told);
-                    turn.trace().tells(told);
+                    at_work.turn.trace().tells(told);
                     place.client.wire.tell(ev::SAY, &Say { text: told.into() });
                     Ending::Done
                 }
@@ -343,7 +351,7 @@ impl Planning {
                 Ordered::Unknown { why, tried } => {
                     drop(run);
                     self.tried.replace(tried.map(|line| (task, line)));
-                    let ending = self.hand_on(task, asked, turn).await;
+                    let ending = self.hand_on(at_work).await;
                     ending.unwrap_or_else(|| self.gave_up(task, instant::CODE, why))
                 }
             },
@@ -351,27 +359,31 @@ impl Planning {
     }
 
     /// Its words did not say it: a model does it. `None`: there is none.
-    async fn hand_on(self: &Rc<Self>, task: u64, asked: Rc<Asked>, turn: Rc<Turn>) -> Option<Ending> {
+    async fn hand_on(self: &Rc<Self>, at_work: &AtWork) -> Option<Ending> {
         match self.by_a_model().ok()? {
-            Way::Errand(model, asks) => Some(self.run_errand(task, asked, turn, model, asks).await),
-            Way::Planned(model, minds) => Some(self.carry_out(task, asked, turn, &model, minds).await),
+            Way::Errand(model, asks) => Some(self.run_errand(at_work, model, asks).await),
+            Way::Planned(model, minds) => Some(self.carry_out(at_work, &model, minds).await),
             Way::Instant(..) => None,
         }
     }
 
-    async fn carry_out(&self, task: u64, asked: Rc<Asked>, turn: Rc<Turn>, model: &str, minds: Minds) -> Ending {
-        let place = &self.place;
+    async fn carry_out(&self, at_work: &AtWork, model: &str, minds: Minds) -> Ending {
+        let (place, task) = (&self.place, at_work.task);
         place.show(Label::Thinking);
-        let title = asked.cause().task;
-        let trace = turn.trace().clone();
+        let title = at_work.asked.cause().task;
         let space = place.config.coordinate_space.or(minds.model.space());
-        let run = match place.run(turn, asked, space, minds.decider.clone()) {
+        let run = match place.run(
+            at_work.turn.clone(),
+            at_work.asked.clone(),
+            space,
+            minds.decider.clone(),
+        ) {
             Ok(run) => run,
             Err(refusal) => return self.gave_up(task, refusal.code(), refusal.to_string()),
         };
         self.runner.replace(Rc::downgrade(&run.runner));
         let online = minds.online.clone();
-        let planner = Planner::new(run.runner.clone(), minds, self.briefing(task, &trace));
+        let planner = Planner::new(run.runner.clone(), minds, self.briefing(task, at_work.turn.trace()));
         let says_so = async {
             online.goes().await;
             let text = place.tongue().pick(OFFLINE).into();
