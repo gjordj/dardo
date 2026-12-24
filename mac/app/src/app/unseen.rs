@@ -172,7 +172,39 @@ pub(super) fn advice(hold: Hold, texts: &Texts) -> &'static str {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
+    use dardo_language::WRITTEN;
+
     use super::*;
+
+    #[test]
+    fn they_hear_of_a_password_field_only_when_there_is_one() {
+        const ALL: [Hold; 8] = [
+            Hold::NoAccess,
+            Hold::FocusUnknown,
+            Hold::NoBounds,
+            Hold::PageUnknown,
+            Hold::PageTooLarge,
+            Hold::PageHidden,
+            Hold::CannotFollow,
+            Hold::Unreadable,
+        ];
+        for (_, texts) in WRITTEN {
+            let says = ALL.map(|hold| advice(hold, &texts.unseen));
+            assert_eq!(HashSet::from(says).len(), ALL.len(), "{says:?}");
+        }
+        let [english, spanish] = [Language::English, Language::Spanish].map(|language| &texts(Some(language)).unseen);
+        for hold in ALL {
+            let is_there = hold == Hold::NoBounds;
+            assert_eq!(advice(hold, english).contains("a password field"), is_there);
+            assert_eq!(advice(hold, spanish).contains("un campo de contraseña"), is_there);
+        }
+        assert!(advice(Hold::PageUnknown, english).contains("Click into the page"));
+        assert!(advice(Hold::CannotFollow, english).ends_with("quit and open Dardo again."));
+        let hidden = advice(Hold::PageHidden, english);
+        assert!(!hidden.contains("Click into"), "it would not help");
+    }
 
     #[test]
     fn it_has_more_time_on_a_mac_that_is_busy() {
