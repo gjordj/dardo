@@ -131,8 +131,15 @@ fn clean(line: &str) -> String {
     };
     let line: String = strip(line).chars().map(plain).collect();
     let line = LEAD.replace(&line, |_| String::new());
-    let line = strip(line.trim_end_matches('`'));
+    let line = strip(without_ticks(&line));
     CALL.replace(line, |call| format!("{} {}", group(call, 1), group(call, 2)))
+}
+
+/// Without the backticks after it. That of "press cmd+`" is a key.
+fn without_ticks(line: &str) -> &str {
+    let bare = line.trim_end_matches('`');
+    let is_a_key = bare.ends_with('+') && bare.len() < line.len();
+    &line[..bare.len() + usize::from(is_a_key)]
 }
 
 fn first_word(line: &str) -> Option<(&str, &str)> {
@@ -430,9 +437,10 @@ fn named(name: String) -> Result<String, String> {
     }
 }
 
-/// Without quotation marks: a tab can be called "3".
+/// Without quotation marks: a tab can be called "3". Some end the line like a
+/// sentence.
 fn nth_tab(rest: &str) -> Read<Verb> {
-    let nth = rest.parse().ok().filter(|nth| *nth > 0);
+    let nth = rest.trim_end_matches('.').parse().ok().filter(|nth| *nth > 0);
     let nth = nth.ok_or("tab needs a name in quotes, or the number of a tab of the terminal")?;
     Ok(Verb::Tab(Tab::OfTheTerminal(Nth::At(nth))))
 }
