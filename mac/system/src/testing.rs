@@ -374,6 +374,7 @@ struct On {
     types_in_secret: bool,
     touches: u32,
     elements: HashMap<i32, Handle>,
+    looks: usize,
 }
 
 impl Default for FakeDesk {
@@ -396,6 +397,7 @@ impl Default for FakeDesk {
                 types_in_secret: false,
                 touches: 0,
                 elements: HashMap::new(),
+                looks: 0,
             }),
         }
     }
@@ -539,6 +541,11 @@ impl FakeDesk {
     pub fn describe(&self, pid: i32, app: Handle) {
         self.on().elements.insert(pid, app);
     }
+
+    /// How often somebody asked for the windows.
+    pub fn looks(&self) -> usize {
+        self.on().looks
+    }
 }
 
 impl Desk for FakeDesk {
@@ -551,7 +558,9 @@ impl Desk for FakeDesk {
     }
 
     fn windows(&self) -> Vec<Window> {
-        self.on().windows.clone()
+        let mut on = self.on();
+        on.looks += 1;
+        on.windows.clone()
     }
 
     fn hit(&self, at: Point) -> Option<u32> {

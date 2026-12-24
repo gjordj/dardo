@@ -21,8 +21,8 @@ const OTHER_WINDOW: &str =
 
 const LEFT_FRONT: &str = "the shared app left the front while typing; stopped and released held keys";
 
-/// How long the app may take to come forward after a click.
-const FORWARD: Duration = Duration::from_millis(500);
+/// How long the app may take to come forward after a click, or before one.
+pub(super) const FORWARD: Duration = Duration::from_millis(500);
 
 pub(super) const LOOK: Duration = Duration::from_millis(20);
 

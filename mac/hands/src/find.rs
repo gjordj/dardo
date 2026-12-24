@@ -31,7 +31,7 @@ pub fn unchanged(element: &Handle, as_it_was: &Facts) -> Result<Facts, Refusal> 
 }
 
 /// Rounding alone moves it by less.
-fn is_near(one: Rect, other: Rect) -> bool {
+pub fn is_near(one: Rect, other: Rect) -> bool {
     let differences = [one.x - other.x, one.y - other.y, one.w - other.w, one.h - other.h];
     differences.iter().all(|difference| difference.abs() <= 1.0)
 }
