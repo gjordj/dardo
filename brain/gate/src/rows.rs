@@ -55,9 +55,12 @@ impl Rows {
 
     /// `line`: the `words` as they are when they are plain, and without signs.
     pub fn has(&self, line: &str, words: &str) -> bool {
-        let is_one =
-            self.plain.is_match(line) || !words.is_ascii() && self.marked.is_match(&without_signs(&normalize(words)));
-        is_one && !asks(words)
+        // "Khoan" has no mark to lose.
+        let is_marked = || match words.is_ascii() {
+            true => self.marked.is_match(line),
+            false => self.marked.is_match(&without_signs(&normalize(words))),
+        };
+        (self.plain.is_match(line) || is_marked()) && !asks(words)
     }
 }
 

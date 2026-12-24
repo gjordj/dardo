@@ -439,9 +439,9 @@ mod tests {
             for words in words.split(" | ") {
                 assert!(says_no(words) && is_no(words), "{words}");
                 assert!(!lets_go(words) && !approves(words) && !is_neither(words), "{words}");
-                // It takes back what they asked for before.
+                // And what they asked for before has to wait.
                 let asked = AskedFor::in_words(&format!("send it\n{words}"));
-                assert!(!asked.covers(&[Sends].into(), false), "{words}");
+                assert!(asked.objects(Some(&[Sends].into())).is_some(), "{words}");
             }
         }
     }
