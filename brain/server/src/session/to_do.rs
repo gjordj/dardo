@@ -11,6 +11,9 @@ const LONGEST: usize = 200;
 /// They have to do this. The error is for the model.
 pub fn put(own: &ToDo, what: &str) -> Result<String, String> {
     let what = squash(what);
+    if what.is_empty() {
+        return Err("nothing is said of what they have to do: write it in a few words".into());
+    }
     if len(&what) > LONGEST {
         return Err("that is too long for their list: write it in a few words".into());
     }
@@ -60,7 +63,9 @@ mod tests {
         let own = list(&["Comprar leche", "Llamar al dentista"]);
         assert_eq!(put(&own, " comprar\n leche "), Ok("ok".into()));
         assert_eq!(own.list(), ["Llamar al dentista", "comprar leche"]);
-        assert!(put(&own, &"y más ".repeat(LONGEST)).is_err());
+        for no_task in ["", " \n", &"y más ".repeat(LONGEST)] {
+            assert!(put(&own, no_task).is_err(), "{no_task:?}");
+        }
         assert_eq!(own.list().len(), 2);
     }
 
