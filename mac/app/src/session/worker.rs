@@ -203,9 +203,10 @@ impl Worker {
             What::Nothing => {}
             What::Rest(time) => sleep(time).await,
             // To say what it would do shows nothing of it.
-            What::Report | What::ShowWhatIsNew if wanted.mode == Mode::DryRun => {}
+            What::Report | What::ShowWhatIsNew | What::ShowToDo if wanted.mode == Mode::DryRun => {}
             What::Report => self.tell(Told::Reports),
             What::ShowWhatIsNew => self.tell(Told::ShowsWhatIsNew),
+            What::ShowToDo => self.tell(Told::ShowsToDo),
             What::Show(on) => {
                 if let Some((element, as_it_was)) = on.element.clone() {
                     off_thread(move || unchanged(&element, &as_it_was)).await?;

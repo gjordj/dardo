@@ -114,7 +114,7 @@ impl Runner {
             How::StayedBehind
         } else if ran.was_open {
             How::WasOpen
-        } else if matches!(&cmd.verb, Verb::Open { name, .. } if part_of(name) == Some(Part::News)) {
+        } else if matches!(&cmd.verb, Verb::Open { name, .. } if part_of(name).is_some_and(Part::is_no_window)) {
             How::InNoPicture
         } else {
             How::Ran

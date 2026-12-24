@@ -91,6 +91,9 @@ pub struct Settings {
     /// Whoever takes a picture of the screen, records it or shares it, has Dardo
     /// in it.
     pub in_screenshots: bool,
+    /// What they have to do is small in a corner of the screen while its card is
+    /// not there, and so is the step that Dardo is at.
+    pub list_in_corner: bool,
 
     /// `vendor:model`. `None`: as the brain's settings say.
     pub model: Option<String>,
@@ -160,6 +163,7 @@ impl Default for Settings {
             text_size: TextSize::default(),
             drawings_seen: true,
             in_screenshots: true,
+            list_in_corner: true,
             model: None,
             live: true,
             microphone: None,
@@ -381,6 +385,12 @@ mod tests {
     fn its_arrow_is_beside_their_mouse_until_they_turn_that_off() {
         assert!(Settings::default().companion && Settings::read(br#"{"welcomed": true}"#).companion);
         assert!(!Settings::read(br#"{"companion": false}"#).companion);
+    }
+
+    #[test]
+    fn their_list_is_in_the_corner_until_they_turn_that_off() {
+        assert!(Settings::default().list_in_corner && Settings::read(br#"{"welcomed": true}"#).list_in_corner);
+        assert!(!Settings::read(br#"{"list_in_corner": false}"#).list_in_corner);
     }
 
     #[test]

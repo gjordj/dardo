@@ -26,13 +26,21 @@ pub enum Part {
     Shortcuts,
     /// Under its icon in the menu bar.
     Menu,
-    /// What its newest versions can do. That is no window: it lies over all of
-    /// them.
+    /// What its newest versions can do.
     News,
+    /// What the user has to do, as they told it.
+    ToDo,
+}
+
+impl Part {
+    /// It is no window: it lies over all of them, and no picture has it.
+    pub fn is_no_window(self) -> bool {
+        matches!(self, Part::News | Part::ToDo)
+    }
 }
 
 /// The word for each in English and in Spanish, in small letters without accents.
-const PARTS: [(&[&str], Part); 6] = [
+const PARTS: [(&[&str], Part); 7] = [
     (&SETTINGS, Part::Settings),
     (&["history", "historial"], Part::History),
     // "My" says whose they are.
@@ -40,11 +48,13 @@ const PARTS: [(&[&str], Part); 6] = [
     (&["shortcuts", "atajos"], Part::Shortcuts),
     (&["menu"], Part::Menu),
     (&["news", "novedades"], Part::News),
+    (&["list", "lista"], Part::ToDo),
 ];
 
-/// All of those words.
-pub fn parts() -> impl Iterator<Item = &'static str> {
-    PARTS.iter().flat_map(|(words, _)| words.iter().copied())
+/// The words of its windows. In what is none, nothing can be changed.
+pub fn windows() -> impl Iterator<Item = &'static str> {
+    let windows = PARTS.iter().filter(|(_, part)| !part.is_no_window());
+    windows.flat_map(|(words, _)| words.iter().copied())
 }
 
 /// Dardo alone is its settings. `None`: it is the name of something else.
@@ -102,6 +112,15 @@ mod tests {
             ),
             (&["Dardo menu", "the Dardo menu", "el menú de Dardo"], Part::Menu),
             (&["Dardo news", "Dardo's news", "las novedades de Dardo"], Part::News),
+            (
+                &[
+                    "Dardo list",
+                    "my list in Dardo",
+                    "la lista de Dardo",
+                    "mi lista de Dardo",
+                ],
+                Part::ToDo,
+            ),
         ] {
             for name in names {
                 assert_eq!(part_of(name), Some(part), "{name}");
@@ -122,6 +141,8 @@ mod tests {
             "Shortcuts",
             "menu",
             "news",
+            // It may be on the page that they look at.
+            "my list",
             "Dardo Pro",
             "Dardo Pro settings",
             "the Dardo folder",

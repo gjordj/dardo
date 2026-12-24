@@ -114,6 +114,7 @@ impl App {
             Told::Copied(picture) => stage.copied(&picture, now()),
             Told::Reports => self.report(),
             Told::ShowsWhatIsNew => self.show_whats_new(),
+            Told::ShowsToDo => self.show_to_do(),
             Told::Looked(shape, area, lasts) => self.show.look(shape, area, lasts, only),
             Told::Sees(sees) => self.sees(sees),
             Told::Live(state) => self.follow_live(state),
@@ -214,7 +215,8 @@ impl App {
             Touch::DismissWhatsNew => self.knows_whats_new(),
             // The next look at the list sees it.
             Touch::DismissFirstSteps => {}
-            Touch::Over(_) | Touch::Dismiss(_) | Touch::DismissWindow(_) | Touch::Clear | Touch::DismissPlan => {}
+            Touch::Over(_) | Touch::Dismiss(_) | Touch::DismissWindow(_) | Touch::Clear => {}
+            Touch::DismissPlan | Touch::DismissToDo | Touch::OpenPlan | Touch::OpenToDo | Touch::HideSmall => {}
         }
     }
 

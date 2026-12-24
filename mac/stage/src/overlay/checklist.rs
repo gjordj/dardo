@@ -1,11 +1,13 @@
-//! The card of a list: a line for each part of it. What is new has a title, and
-//! what waits for the end of something short is only as wide as its words.
+//! The card of a list: a line for each part of it, and how many do not fit there.
+//! What is new has a title, and so has what the user has to do. What waits for the
+//! end of something short is only as wide as its words.
 
 use std::iter::{once, repeat};
 use std::rc::Rc;
 use std::time::Instant;
 
-use dardo_system::Rect;
+use dardo_language::list::Texts;
+use dardo_system::{Point, Rect};
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2_app_kit::{NSAccessibility, NSAccessibilityStaticTextRole};
@@ -22,10 +24,10 @@ use crate::announcer::said;
 use crate::brand::NAME;
 use crate::geometry::{Size, moved, side};
 use crate::layout::{CARD, WIDE, room};
-use crate::lettering::BODY;
+use crate::lettering::{BODY, HEADING};
 use crate::life::Presence;
 use crate::list::{Kind, List, Step};
-use crate::paint::{Canvas, Entry, SIGN, WORDS, is_from_right, keyed, rect, title};
+use crate::paint::{Canvas, Entry, SIGN, Style, WORDS, Words, is_from_right, keyed, rect, row, title};
 use crate::sheet::Sheet;
 use crate::theme::Look;
 use crate::touch::Touch;
@@ -59,6 +61,8 @@ const NEWS: Form = Form {
     between: 9.0,
     ..LIST
 };
+/// Of what the user has to do. The button that closes it is beside its title.
+const THEIRS: Form = Form { above: 9.5, ..LIST };
 /// Of what waits for the end of something short. One part of it is as high as
 /// its two round ends.
 const SHORT: Form = Form {
@@ -90,11 +94,13 @@ pub(crate) struct Checklist {
 }
 
 impl Checklist {
-    /// For that display. `tell` hears what the user does with it.
+    /// For that display. `words`: what is on it besides its lines. `tell` hears what
+    /// the user does with it.
     pub fn new(
         main: MainThreadMarker,
         canvas: Canvas,
         list: &List,
+        words: &Texts,
         display: Rect,
         tell: Rc<dyn Fn(Touch)>,
     ) -> Checklist {
@@ -103,22 +109,27 @@ impl Checklist {
         let form = match list.kind {
             Kind::Steps => LIST,
             Kind::Short => SHORT,
+            Kind::Theirs => THEIRS,
             Kind::News { .. } => NEWS,
         };
         let right = list.says().filter(|says| is_from_right(says)).count();
         let is_from_right = 2 * right > list.steps.len();
-        let cross = large.sharp(match is_short {
-            true => {
+        let cross = large.sharp(match list.kind {
+            Kind::Short => {
                 let sign = moved(SIGN, form.before, form.above).center();
                 Size::new(SHORT_CROSS, SHORT_CROSS).around(sign)
             }
-            false => Rect::new(WIDE - TOP - HEIGHT, TOP, HEIGHT, HEIGHT),
+            Kind::Theirs => {
+                let middle = Point::new(WIDE - TOP - HEIGHT / 2.0, form.above + HEADING.pitch / 2.0);
+                Size::new(HEIGHT, HEIGHT).around(middle)
+            }
+            Kind::Steps | Kind::News { .. } => Rect::new(WIDE - TOP - HEIGHT, TOP, HEIGHT, HEIGHT),
         });
         let widest = WIDE - form.before - form.after;
         // The first one is beside the button.
         let first = match list.kind {
             Kind::Steps => cross.x - 7.0 - form.before,
-            Kind::Short | Kind::News { .. } => widest,
+            Kind::Short | Kind::Theirs | Kind::News { .. } => widest,
         };
         let set = |lines: usize| -> Vec<Entry> {
             let set = list.says().zip(once(first).chain(repeat(widest)));
@@ -144,8 +155,15 @@ impl Checklist {
             lines: Vec::new(),
             high: form.above,
         };
-        if let Kind::News { title: says, talk } = list.kind {
-            let (layer, size) = title(large, says, widest, is_from_right, talk.is_none());
+        let over = match list.kind {
+            Kind::News { title: says, talk } => Some((says, title(large, says, widest, is_from_right, talk.is_none()))),
+            Kind::Theirs => {
+                let title = Words::new(words.title, Style::Heading, large.look.stressed());
+                Some((words.title, row(large, &title, widest, is_from_right)))
+            }
+            Kind::Steps | Kind::Short => None,
+        };
+        if let Some((says, (layer, size))) = over {
             let line = column.put(&layer, size, form.before);
             line.setAccessibilityLabel(Some(&NSString::from_str(says)));
             column.high += form.between;
@@ -156,6 +174,14 @@ impl Checklist {
             (entry, line)
         });
         let entries: Vec<_> = entries.collect();
+        if list.more > 0 {
+            let says = (words.more)(list.more);
+            let pale = Words::new(&says, Style::Body, large.look.pale());
+            let (layer, size) = row(large, &pale, widest - WORDS, is_from_right);
+            let line = column.put(&layer, size, form.before + WORDS);
+            line.setAccessibilityLabel(Some(&NSString::from_str(&says)));
+            column.high += form.between;
+        }
         column.high -= form.between;
         if let Kind::News { talk: Some(talk), .. } = list.kind {
             let (layer, size) = keyed(large, talk);
@@ -165,17 +191,21 @@ impl Checklist {
         }
         let on = column.sheet(form.under);
         let closes = list.closes.clone();
-        // Nobody is to think that it is not done then.
-        let says = match is_short {
-            true => format!("Hide it ({NAME} still does it)"),
-            false => "Dismiss the list".to_owned(),
+        let says = match list.kind {
+            // Nobody is to think that it is not done then.
+            Kind::Short => format!("Hide it ({NAME} still does it)"),
+            Kind::Theirs => words.close.to_owned(),
+            Kind::Steps | Kind::News { .. } => "Dismiss the list".to_owned(),
         };
         let close = Button::new(main, large, cross.w, &says, move |_| tell(closes.clone()));
         close.show("xmark");
         close.setFrame(rect(side(cross, wide, is_from_right)));
         on.addSubview(&close);
         let plate = Plate::new(main, canvas, &on, form.round);
-        plate.say(&format!("{NAME}'s list"));
+        plate.say(&match list.kind {
+            Kind::Theirs => words.title.to_owned(),
+            _ => format!("{NAME}'s list"),
+        });
         let buttons = Buttons::new(vec![close]);
         let is_news = matches!(list.kind, Kind::News { .. });
         if is_news {
@@ -195,7 +225,7 @@ impl Checklist {
     pub fn show(&mut self, list: &List, now: Instant) -> Option<Instant> {
         let mut turns = false;
         for ((entry, line), step) in self.entries.iter_mut().zip(&list.steps) {
-            let Step { says, part, was } = *step;
+            let Step { says, part, was, .. } = *step;
             if entry.part() != Some(part) {
                 line.setAccessibilityLabel(Some(&NSString::from_str(&said(part, says))));
             }

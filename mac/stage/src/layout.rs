@@ -55,6 +55,8 @@ const BETWEEN: f64 = 12.0;
 const NEAR: f64 = 14.0;
 /// Between anything and the edge of the display.
 const EDGE: f64 = 8.0;
+/// Between a card and that.
+const APART: f64 = 16.0;
 
 impl Row {
     pub fn new(start: f64, height: f64) -> Row {
@@ -141,7 +143,7 @@ pub(crate) fn note(size: Size, about: Rect, room: Rect, taken: &Taken) -> Vec<Re
 
 /// Where a card can be on a display: under the menus.
 pub(crate) fn room(display: Rect) -> Rect {
-    let room = display.grown(-16.0);
+    let room = display.grown(-APART);
     Rect::new(room.x, room.y + 24.0, room.w, room.h - 24.0)
 }
 
@@ -156,6 +158,19 @@ pub(crate) fn places(size: Size, display: Rect, list: Option<Rect>) -> impl Iter
     let places = once(first).chain(below).chain(others);
     // A window is on whole points.
     places.map(move |place| size.at(place.x.round(), place.y.round()))
+}
+
+/// Where something small is that waits all day: at the end of a display, over the
+/// Dock. `free`: the part of the display that this leaves.
+pub(crate) fn corner(size: Size, free: Rect) -> Rect {
+    let [.., place, _] = corners(size, free.grown(-APART));
+    size.at(place.x.round(), place.y.round())
+}
+
+/// Whether nothing of that is there, or right beside it.
+pub(crate) fn is_free(place: Rect, taken: &[Rect]) -> bool {
+    let near = place.grown(EDGE);
+    taken.iter().all(|one| one.common(near).is_none())
 }
 
 /// Where something is that nobody can miss.
@@ -449,6 +464,48 @@ mod tests {
         assert_eq!(places, [(1116.0, 40.0), (16.0, 40.0), (1116.0, 666.0), (16.0, 666.0)]);
         let tall = Size::new(380.0, 2000.0);
         assert_eq!(corners(tall, room)[0].y, 40.0, "its top shows");
+    }
+
+    #[test]
+    fn what_waits_all_day_is_at_the_end_of_the_display_and_over_the_dock() {
+        let size = Size::new(180.0, 33.0);
+        let bar = 33.0;
+        for (dock, free, (x, y)) in [
+            ("hidden", DISPLAY, (1316.0, 933.0)),
+            ("at the bottom", Rect::new(0.0, bar, 1512.0, 875.0), (1316.0, 859.0)),
+            ("at the right", Rect::new(0.0, bar, 1440.0, 949.0), (1244.0, 933.0)),
+        ] {
+            assert_eq!(corner(size, free), size.at(x, y), "the Dock is {dock}");
+        }
+    }
+
+    #[test]
+    fn what_waits_all_day_is_neither_on_something_else_nor_right_beside_it() {
+        let place = Rect::new(1316.0, 933.0, 180.0, 33.0);
+        for (what, one, free) in [
+            (
+                "a card in the other corner",
+                Rect::new(1116.0, 40.0, 380.0, 300.0),
+                true,
+            ),
+            ("a card on it", Rect::new(1116.0, 800.0, 380.0, 166.0), false),
+            (
+                "words that it would hide a little",
+                Rect::new(1400.0, 960.0, 300.0, 22.0),
+                false,
+            ),
+            (
+                "a card that ends close to it",
+                Rect::new(1000.0, 900.0, 310.0, 66.0),
+                false,
+            ),
+            ("one a little farther away", Rect::new(1000.0, 900.0, 306.0, 66.0), true),
+        ] {
+            assert_eq!(is_free(place, &[one]), free, "{what}");
+        }
+        assert!(is_free(place, &[]));
+        let [far, near] = [Rect::new(0.0, 0.0, 50.0, 50.0), place];
+        assert!(!is_free(place, &[far, near]), "any of them");
     }
 
     #[test]

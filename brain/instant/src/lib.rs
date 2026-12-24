@@ -41,6 +41,7 @@ mod scroll;
 mod shortcut;
 mod tab;
 mod taught;
+mod to_do;
 mod words;
 
 pub use dictation::{Dictation, is_unfinished};

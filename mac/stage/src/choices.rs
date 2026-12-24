@@ -1,5 +1,6 @@
 //! What the user chose about what is shown.
 
+use dardo_language::Language;
 use serde::{Deserialize, Serialize};
 
 /// How fast the companion glides to what the agent points at.
@@ -61,6 +62,12 @@ pub struct Choices {
     /// Those that anybody else takes of the screen, records or shares, have all that
     /// Dardo shows there.
     pub in_screenshots: bool,
+    /// What the user has to do is small in a corner while its card is not there, and
+    /// so is the step that the agent is at.
+    pub list_in_corner: bool,
+    /// What is on their list is written there in their words, and all that is around
+    /// it in this language. `None`: nobody knows it, and it is English.
+    pub shown_in: Option<Language>,
 }
 
 impl Default for Choices {
@@ -73,6 +80,8 @@ impl Default for Choices {
             speaks: false,
             drawings_seen: true,
             in_screenshots: true,
+            list_in_corner: true,
+            shown_in: None,
         }
     }
 }

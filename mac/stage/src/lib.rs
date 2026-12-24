@@ -44,6 +44,7 @@ mod shape;
 pub mod shapes;
 mod sheet;
 mod signs;
+mod small;
 mod stage;
 mod standing;
 mod stay;
@@ -51,6 +52,7 @@ mod stress;
 mod taken;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
+mod their_list;
 mod theme;
 mod to_try;
 mod touch;

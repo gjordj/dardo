@@ -16,6 +16,7 @@ pub fn page(view: &View, own: &Own) -> Page {
     let first = vec![microphone(settings, own, texts), text_size(settings, texts)];
     let looks = vec![
         arrow(settings, texts),
+        list_in_corner(view),
         in_screenshots(settings, texts),
         language(settings, texts),
     ];
@@ -84,6 +85,15 @@ fn arrow(settings: &Settings, texts: &Texts) -> Row {
     line(texts.arrow).signed(Sign::Arrow).with(stays)
 }
 
+/// Off, it still comes when something on it changes.
+fn list_in_corner(view: &View) -> Row {
+    let stays = switch(
+        view.settings.list_in_corner,
+        sets(|settings, on| settings.list_in_corner = on),
+    );
+    line(texts(view.shown_in).list.in_corner).signed(Sign::List).with(stays)
+}
+
 /// What the model sees of it does not change with this.
 fn in_screenshots(settings: &Settings, texts: &Texts) -> Row {
     let is_there = switch(
@@ -120,6 +130,7 @@ mod tests {
     const PROGRAMS: &str = "Let other programs use Dardo";
     const ADD: &str = "Add to Claude Code";
     const ARROW: &str = "Show the arrow beside my mouse";
+    const LIST: &str = "Show my list in the corner";
     const IN_SCREENSHOTS: &str = "Show Dardo in screenshots and recordings";
     const LANGUAGE: &str = "Language";
 
@@ -138,7 +149,7 @@ mod tests {
     fn there_is_only_this() {
         assert_eq!(
             shown(&Own::default()).words(),
-            [MICROPHONE, SIZE, LOGIN, PROGRAMS, ARROW, IN_SCREENSHOTS, LANGUAGE]
+            [MICROPHONE, SIZE, LOGIN, PROGRAMS, ARROW, LIST, IN_SCREENSHOTS, LANGUAGE]
         );
     }
 
@@ -154,6 +165,7 @@ mod tests {
         let usual = Settings::default();
         let page = shown(&own);
         page.turn(ARROW, !usual.companion, &mut own);
+        page.turn(LIST, !usual.list_in_corner, &mut own);
         page.turn(IN_SCREENSHOTS, !usual.in_screenshots, &mut own);
         page.turn(PROGRAMS, !usual.programs_ask, &mut own);
         page.choose(MICROPHONE, "AirPods", &mut own);
@@ -161,6 +173,7 @@ mod tests {
         page.choose(LANGUAGE, "Español", &mut own);
         let expected = Settings {
             companion: !usual.companion,
+            list_in_corner: !usual.list_in_corner,
             in_screenshots: !usual.in_screenshots,
             programs_ask: !usual.programs_ask,
             microphone: Some("2".into()),
@@ -170,7 +183,9 @@ mod tests {
         };
         assert_eq!(own.changed(&usual), expected);
         let usual = shown(&Own::default());
-        assert!(usual.is_on(ARROW) && usual.is_on(IN_SCREENSHOTS), "until they do not");
+        for name in [ARROW, LIST, IN_SCREENSHOTS] {
+            assert!(usual.is_on(name), "{name}: until they do not");
+        }
     }
 
     #[test]

@@ -1,10 +1,11 @@
-//! A list in a window of its own: what the agent does is in a corner, and what is
-//! new in the middle. The clicks of the user end there, and those of the agent
-//! are for what lies under it.
+//! A list in a window of its own: what the agent does is in a corner, below that
+//! what the user has to do, and what is new is in the middle. The clicks of the user
+//! end there, and those of the agent are for what lies under it.
 
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
+use dardo_language::texts;
 use dardo_system::{Display, Point, Rect};
 use objc2_foundation::NSPoint;
 
@@ -24,9 +25,9 @@ use crate::theme::Look;
 use crate::touch::Touch;
 
 /// Around where the agent acts, so much is worth to be seen.
-const ACTS: f64 = 24.0;
+pub(super) const ACTS: f64 = 24.0;
 /// Around the card, for its shadow. That of an answer is among the drawings.
-const ROOM: f64 = 60.0;
+pub(super) const ROOM: f64 = 60.0;
 /// How long it takes to be as large as other parts need.
 const GROWS: Duration = Duration::from_millis(200);
 
@@ -76,6 +77,7 @@ struct Looks {
     is_short: bool,
     title: Option<String>,
     has_talk: bool,
+    more: usize,
 }
 
 impl OnList {
@@ -106,7 +108,7 @@ impl OnList {
         taken.shapes.extend(acts.map(|at| Rect::at(at).grown(ACTS)));
         let grows = shown.place(&taken, now);
         shown.window.show();
-        earliest([life.changes(now), turns, grows])
+        earliest([life.changes(now), list.changes, turns, grows])
     }
 
     pub fn clear(&mut self) {
@@ -145,12 +147,13 @@ impl Looks {
     fn of(list: &List) -> Looks {
         let (title, talk) = match list.kind {
             Kind::News { title, talk } => (Some(title.to_owned()), talk),
-            Kind::Steps | Kind::Short => (None, None),
+            Kind::Steps | Kind::Short | Kind::Theirs => (None, None),
         };
         Looks {
             is_short: list.is_short(),
             title,
             has_talk: talk.is_some(),
+            more: list.more,
         }
     }
 }
@@ -160,7 +163,8 @@ impl Shown {
     fn new(site: &Site, home: Display, list: &List, before: Option<&Shown>, now: Instant) -> Shown {
         let setting = site.setting;
         let canvas = setting.canvas(home);
-        let card = Checklist::new(setting.marker, canvas, list, home.area, site.touch.clone());
+        let words = &texts(setting.shown_in).list;
+        let card = Checklist::new(setting.marker, canvas, list, words, home.area, site.touch.clone());
         let plate = &card.plate;
         if setting.look.is_glass() {
             plate.blur(setting.marker);
@@ -180,7 +184,7 @@ impl Shown {
             Kind::News { .. } => Some(plate.size.at(before.x, before.y)),
             _ => {
                 let shared = |place: &Rect| place.common(before).map_or(0.0, Rect::surface);
-                let places = places(plate.size, home.area, None);
+                let places = places(plate.size, home.area, (site.taken)(home).list);
                 places.max_by(|this, that| shared(this).total_cmp(&shared(that)))
             }
         });
@@ -208,7 +212,7 @@ impl Shown {
         let (size, display) = (self.card.plate.size, self.home.area);
         let best = || match self.looks.title {
             Some(_) => Some(middle(size, display)),
-            None => taken.best(places(size, display, None)),
+            None => taken.best(places(size, display, taken.list)),
         };
         let area = self.standing.stand(display, taken, best);
         let way = self.before.map_or(1.0, |(_, since)| share(since, GROWS, now));

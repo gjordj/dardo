@@ -62,7 +62,7 @@ impl Stage {
     fn place(&mut self, placed: Placed, now: Instant) -> Result<(), String> {
         if placed.drawing.shape == Shape::Failure {
             // They have to know that nobody goes on with the list.
-            self.change(Scene::close_plan);
+            self.change(Scene::give_up_plan);
         }
         if placed.over_password {
             return Err(NotDone::DrawSecureField.saying("never drawn over a password field"));
@@ -140,6 +140,7 @@ impl Stage {
             scene.bubble = None;
             scene.moods.forget();
             scene.close_plan();
+            scene.close_to_do();
             scene.close_whats_new();
             scene.copied = None;
             scene.rings = Arc::default();

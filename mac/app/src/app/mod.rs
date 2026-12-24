@@ -22,6 +22,7 @@ mod talking;
 mod telling;
 #[cfg(test)]
 mod tests;
+mod to_do;
 mod unseen;
 mod updating;
 mod welcome;
@@ -444,6 +445,7 @@ impl App {
         self.look_at_light();
         self.follow_welcome();
         self.follow_news();
+        self.show.stage.to_do(&self.view.settings.to_do, now());
         self.deliver();
     }
 
@@ -541,7 +543,8 @@ fn some_apps_only(texts: &Texts) -> Problem {
     }
 }
 
-fn choices(settings: &Settings) -> Choices {
+fn choices(view: &View) -> Choices {
+    let settings = &view.settings;
     Choices {
         companion: settings.companion,
         follows_pointer: settings.follows_pointer,
@@ -550,6 +553,8 @@ fn choices(settings: &Settings) -> Choices {
         speaks: settings.speaks,
         drawings_seen: settings.drawings_seen,
         in_screenshots: settings.in_screenshots,
+        list_in_corner: settings.list_in_corner,
+        shown_in: view.shown_in,
     }
 }
 

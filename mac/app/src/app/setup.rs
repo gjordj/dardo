@@ -63,7 +63,7 @@ impl App {
     }
 
     pub(super) fn show_as_chosen(&mut self) {
-        self.show.stage.choose(choices(&self.view.settings));
+        self.show.stage.choose(choices(&self.view));
         self.show.stage.mute(!self.view.settings.live);
     }
 

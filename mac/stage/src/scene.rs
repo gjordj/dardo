@@ -4,6 +4,7 @@ use std::borrow::Cow;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use dardo_language::texts;
 use dardo_system::{Display, Point, Rect};
 
 use crate::board::Mark;
@@ -16,6 +17,8 @@ use crate::mood::{Mood, Moods};
 use crate::notice::Notice;
 use crate::plan::Plan;
 use crate::question::Question;
+use crate::small::{Sight, Small};
+use crate::their_list::TheirList;
 use crate::to_try::ToTry;
 use crate::touch::Waits;
 use crate::wait::Wait;
@@ -37,7 +40,11 @@ pub struct Scene {
     pub(crate) hint: Option<Bubble>,
     /// The last one, also when nobody sees it any more.
     pub(crate) plan: Option<Plan>,
-    /// The same.
+    /// What the user has to do. `None`: nobody has said it yet.
+    pub(crate) to_do: Option<TheirList>,
+    /// They do not want to see now what is small in the corner.
+    pub(crate) is_small_hidden: bool,
+    /// The last one, also when nobody sees it any more.
     pub(crate) first_steps: Option<ToTry>,
     /// The same.
     pub(crate) whats_new: Option<ToTry>,
@@ -102,6 +109,22 @@ impl Scene {
         self.whats_new.as_ref()?.list(now)
     }
 
+    /// All that the user has to do, while they see the card of it.
+    pub(crate) fn to_do(&self, now: Instant) -> Option<List<'_>> {
+        self.to_do.as_ref()?.list(now)
+    }
+
+    /// What is small in the corner: the step that the agent is at when they do not
+    /// see all of them, or else the first thing that they have to do.
+    pub(crate) fn small(&self, sight: Sight, now: Instant) -> Option<Small<'_>> {
+        if !self.choices.list_in_corner || self.is_small_hidden || !sight.has_room() {
+            return None;
+        }
+        let words = &texts(self.choices.shown_in).list;
+        let step = self.plan.as_ref().and_then(|plan| plan.small(words, now));
+        step.or_else(|| self.to_do.as_ref()?.small(now))
+    }
+
     /// What the pointer is on waits for it.
     pub(crate) fn point(&mut self, on: Option<Waits>, now: Instant) {
         if let Some(question) = &mut self.question {
@@ -126,6 +149,9 @@ impl Scene {
         if let Some(new) = &mut self.whats_new {
             new.point(on == Some(Waits::News), now);
         }
+        if let Some(to_do) = &mut self.to_do {
+            to_do.point(on == Some(Waits::ToDo), now);
+        }
     }
 
     /// Nobody reads any more what the agent said, what went wrong and what it
@@ -141,6 +167,25 @@ impl Scene {
     pub(crate) fn close_plan(&mut self) {
         if let Some(plan) = &mut self.plan {
             plan.close();
+        }
+    }
+
+    /// Something of it did not work.
+    pub(crate) fn give_up_plan(&mut self) {
+        if let Some(plan) = &mut self.plan {
+            plan.give_up();
+        }
+    }
+
+    pub(crate) fn open_plan(&mut self, now: Instant) {
+        if let Some(plan) = &mut self.plan {
+            plan.open(now);
+        }
+    }
+
+    pub(crate) fn close_to_do(&mut self) {
+        if let Some(to_do) = &mut self.to_do {
+            to_do.close();
         }
     }
 

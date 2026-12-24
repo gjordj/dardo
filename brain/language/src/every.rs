@@ -13,12 +13,13 @@ const SAME: [&str; 3] = ["control: \"Control\"", "esc: \"Esc\"", "general: \"Gen
 /// As `name: "text"`, one after another. What has a gap in it is a function, and is
 /// not among them.
 fn all(texts: &Texts) -> Vec<String> {
-    let parts: [&dyn Debug; 14] = [
+    let parts: [&dyn Debug; 15] = [
         &texts.claude,
         &texts.clock,
         &texts.first_steps,
         &texts.keys,
         &texts.light,
+        &texts.list,
         &texts.menu,
         &texts.menu_box,
         &texts.notices,

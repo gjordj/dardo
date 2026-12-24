@@ -12,6 +12,7 @@ mod programs;
 mod record;
 mod recording;
 mod reporting;
+mod to_do;
 mod unseen;
 mod updating;
 mod welcome;
@@ -1175,7 +1176,11 @@ fn an_answer_is_not_said_twice() {
             speaks,
             ..Settings::default()
         };
-        assert_eq!(choices(&settings).speaks, speaks, "VoiceOver leaves it to the app");
+        let view = View {
+            settings: settings.into(),
+            ..View::default()
+        };
+        assert_eq!(choices(&view).speaks, speaks, "VoiceOver leaves it to the app");
     }
 }
 
