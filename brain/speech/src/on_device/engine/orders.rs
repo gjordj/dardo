@@ -28,6 +28,10 @@ pub(super) enum Kind {
     /// hundreds of apps, and some are called like something else that people open and
     /// close: "Notes".
     App,
+    /// Much of what people say all day is near to it: "siento" to "siete", and "pasa un
+    /// poquito" to "baja un poquito". So it takes the place only of what is hardly
+    /// likelier. A number is that tab of the terminal, when it is all they say.
+    Near,
     /// It begins one, and what follows can be anything: "cierra la ventana".
     Begins,
     /// So does this. But a model learned from what people tell each other, and that
@@ -67,6 +71,7 @@ const APPS: [&str; 34] = [
 struct Said {
     alone: &'static [&'static str],
     unique: &'static [&'static str],
+    near: &'static [&'static str],
     /// They say these of an app, and also of anything else.
     of_apps: &'static [&'static str],
     unexpected: &'static [&'static str],
@@ -84,6 +89,9 @@ const SPANISH: Said = Said {
         "cancela", "para", "espera",
     ],
     unique: &["pon música"],
+    near: &[
+        "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "sube un poquito", "baja un poquito",
+    ],
     of_apps: &["abre", "cierra"],
     unexpected: &["pon", "haz"],
     go_to: &["vete a"],
@@ -94,6 +102,7 @@ const SPANISH: Said = Said {
 const ENGLISH: Said = Said {
     alone: &["send it"],
     unique: &[],
+    near: &[],
     of_apps: &["open", "close"],
     unexpected: &[],
     go_to: &[],
@@ -129,6 +138,7 @@ pub(super) fn orders(language: &str, apps: &[String], open: &[String]) -> Vec<Or
     let mut add = |words: &[&str], kind| orders.extend(words.iter().map(|words| Order::new(*words, kind)));
     add(said.alone, Kind::Alone);
     add(said.unique, Kind::Unique);
+    add(said.near, Kind::Near);
     add(said.unexpected, Kind::Unexpected);
     add(said.of_apps, Kind::Begins);
     add(said.yes, Kind::Yes(&TAKEN_FOR_YES));
@@ -180,6 +190,7 @@ mod tests {
             ("vete a Invoices", Kind::Unique),
             ("vete al tab 1", Kind::App),
             ("vete al tab 9", Kind::App),
+            ("nueve", Kind::Near),
         ] {
             let is_expected = |other: &&Order| other.words == order && other.kind == kind;
             assert_eq!(orders.iter().filter(is_expected).count(), 1, "{order}");

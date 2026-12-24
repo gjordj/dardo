@@ -22,6 +22,9 @@ const WORTH_OF_A_UNIQUE_ONE: f32 = 7.0;
 /// And this what the model does not expect at the beginning of one: with more,
 /// "por la tarde" would be "pon la tarde".
 const WORTH_OF_AN_UNEXPECTED_ONE: f32 = 4.5;
+/// And this one that much is near to: with a little more, twice as many other words
+/// are taken for a number (measured).
+const WORTH_OF_A_NEAR_ONE: f32 = 1.5;
 /// And this a yes in the place of what a model takes it for. With 4.1 one of eight
 /// was not heard of a voice that stops hard after it, and with more than this others
 /// who did say "stick" are taken for it.
@@ -136,6 +139,7 @@ impl<'a> OwnWords<'a> {
         match kind {
             Kind::Yes(_) => WORTH_OF_A_YES,
             Kind::Unexpected => WORTH_OF_AN_UNEXPECTED_ONE,
+            Kind::Near => WORTH_OF_A_NEAR_ONE,
             Kind::Unique | Kind::App if !self.has_one_of(word, text) => {
                 let worth =
                     |unheard: f32| (WORTH_OF_A_RARE_ONE * (NOT_RARE - unheard)).clamp(WORTH_AT_LEAST, WORTH_AT_MOST);

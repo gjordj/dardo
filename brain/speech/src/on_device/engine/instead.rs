@@ -135,7 +135,7 @@ impl<'a> Heard<'a> {
     /// There is an order.
     fn is_right(&self) -> bool {
         self.known.has_order(self.text, |kind, is_all| match kind {
-            Kind::Alone => is_all,
+            Kind::Alone | Kind::Near => is_all,
             Kind::Unique | Kind::App => true,
             Kind::Begins | Kind::Unexpected | Kind::Yes(_) => false,
         })
@@ -145,6 +145,7 @@ impl<'a> Heard<'a> {
     fn may_be(&self, orders: &OwnWords, order: Place) -> bool {
         match orders.kind(order) {
             Kind::Alone => !self.has_alone && !self.has_their_word,
+            Kind::Near => !self.known.asked && !self.has_their_word,
             Kind::Unique | Kind::App => true,
             Kind::Begins | Kind::Unexpected => !self.has_alone && !self.has_verb,
             Kind::Yes(taken_for) => {
@@ -196,7 +197,7 @@ impl<'a> Heard<'a> {
     fn worth(&self, orders: &OwnWords, order: Place) -> f32 {
         let worth = orders.worth_instead_of(order, self.text);
         match orders.kind(order) {
-            Kind::Unique | Kind::App | Kind::Unexpected | Kind::Yes(_) => worth,
+            Kind::Near | Kind::Unique | Kind::App | Kind::Unexpected | Kind::Yes(_) => worth,
             Kind::Alone | Kind::Begins => worth - (LOST - self.sure).max(0.0),
         }
     }
@@ -427,6 +428,22 @@ mod tests {
             assert_eq!(without.0, [&[OKAY, DOT], rest].concat());
             assert_eq!(with_orders(IN_SPANISH, &[], 99, &next), without, "{rest:?}");
         }
+    }
+
+    /// "Siete" comes out as "hear this", and "siento" is not "siete".
+    #[test]
+    fn what_much_is_near_to_takes_the_place_of_what_is_hardly_likelier() {
+        let next = |less: f32| {
+            in_spanish(move |after| match after {
+                [] => vec![(SUPER, 20.0), (STAGE, 20.0 - less)],
+                _ => vec![(END, 20.0)],
+            })
+        };
+        let heard = |less| with_orders([&[], &["stage~"]], &[], 99, next(less)).0;
+        assert_eq!(heard(1.4), [STAGE]);
+        assert_eq!(heard(1.6), [SUPER]);
+        let while_a_line_waits = when_asked([&[], &["stage~"]], next(0.1));
+        assert_eq!(while_a_line_waits, [SUPER], "\"sí\" is near to \"seis\"");
     }
 
     /// Whoever stops hard after "sí" says "Stick" for the model.
