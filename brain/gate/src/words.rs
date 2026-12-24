@@ -57,11 +57,21 @@ fn any_of(whole: &[&str], anywhere: &[&str], flags: Flags) -> Regex {
     compile(&format!("{BEFORE}(?:{whole}){AFTER}|{anywhere}"), flags)
 }
 
+/// A name to look for words in. An underscore is a space: `send_button` may be
+/// the only name an icon button has.
+fn as_read(name: &str) -> String {
+    normalize(name).replace('_', " ")
+}
+
+/// One of the words is there, with its accents or without them.
+fn has(words: &Regex, text: &str) -> bool {
+    in_any_reading(text, &without_marks(text), |t| words.is_match(t))
+}
+
 /// What an action by this name does that cannot be taken back. Read without
-/// accents and lookalike letters too (SUBMİT, Cyrillic Ѕ). An underscore is a
-/// space: `send_button` may be the only name an icon button has.
+/// accents and lookalike letters too (SUBMİT, Cyrillic Ѕ).
 pub(crate) fn effects(text: &str) -> Effects {
-    let text = normalize(text).replace('_', " ");
+    let text = as_read(text);
     let bare = without_marks(&without_paid(&text));
     let does = |words: &Regex| in_any_reading(&text, &bare, |t| words.is_match(t));
     let found = RISKY.iter().filter(|(_, words)| does(words));
@@ -75,7 +85,7 @@ pub(crate) fn effects(text: &str) -> Effects {
 
 /// The name of a button that agrees to what is on the page: Confirm, OK.
 pub(crate) fn agrees(name: &str) -> bool {
-    let text = normalize(name).replace('_', " ");
+    let text = as_read(name);
     in_any_reading(&text, &without_marks(&text), |t| AGREES.is_match(t.trim_start()))
 }
 
@@ -87,7 +97,7 @@ pub(crate) fn risky(text: &str) -> bool {
 /// what is written there: Reply, Forward, Comment. Nothing else in it is risky:
 /// "Reply and delete" is another button.
 pub(crate) fn answers(name: &str) -> bool {
-    let name = normalize(name).replace('_', " ");
+    let name = as_read(name);
     let rest = ANSWERS.replace_all(&name, " ");
     rest != name && !risky(&rest)
 }
@@ -95,8 +105,8 @@ pub(crate) fn answers(name: &str) -> bool {
 /// The name of a button that sends what is written: Send, Post, and all that
 /// `answers`.
 pub(crate) fn sends(name: &str) -> bool {
-    let text = normalize(name).replace('_', " ");
-    in_any_reading(&text, &without_marks(&text), |t| SENDS.is_match(t)) || answers(&text)
+    let text = as_read(name);
+    has(&SENDS, &text) || answers(&text)
 }
 
 /// The name of a page of the settings that has a word that asks: "Login Items".
@@ -197,14 +207,12 @@ pub fn imperative(text: &str) -> bool {
 
 /// A field name, or a text, about credentials, payment, identity or recovery.
 pub(crate) fn sensitive(text: &str) -> bool {
-    let text = normalize(text);
-    in_any_reading(&text, &without_marks(&text), |t| SENSITIVE.is_match(t))
+    has(&SENSITIVE, &normalize(text))
 }
 
 /// It speaks of a password.
 pub(crate) fn names_a_password(text: &str) -> bool {
-    let text = normalize(text);
-    in_any_reading(&text, &without_marks(&text), |t| PASSWORDS.is_match(t))
+    has(&PASSWORDS, &normalize(text))
 }
 
 /// The name of a button that leaves a dialog without doing what it asks:
