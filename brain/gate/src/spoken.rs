@@ -1,5 +1,7 @@
 //! What people say, as patterns: whole words, in small letters and without accents.
 
+use std::sync::LazyLock;
+
 use dardo_text::courtesies::{COURTESIES, HESITATIONS, MURMURS, OPENINGS};
 use dardo_text::unicode::without_marks;
 use regex::Regex;
@@ -59,4 +61,10 @@ pub fn whole(text: &str) -> Regex {
 /// Small letters without accents.
 pub fn plain(words: &str) -> String {
     without_marks(&normalize(words)).replace('’', "'")
+}
+
+/// The words of a line, with one space where there were signs.
+pub fn without_signs(line: &str) -> String {
+    static SIGNS: LazyLock<Regex> = LazyLock::new(|| pattern(r"[^\w'-]+"));
+    SIGNS.replace_all(line, " ").trim().to_owned()
 }

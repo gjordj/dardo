@@ -1,6 +1,9 @@
 //! What the user says to a line that waits for them.
 
+use dardo_text::tongue::Tongue;
+
 use crate::asked_for::{is_no, only_refuses};
+use crate::rows::says_ja;
 use crate::yes_or_no::{agrees, is_neither, lets_go, says_to_pay};
 
 /// A line that waits for the user.
@@ -11,6 +14,8 @@ pub struct Question {
     pub by_itself: bool,
     /// Money goes out by it.
     pub pays: bool,
+    /// What is known of the languages that they speak.
+    pub tongue: Tongue,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -55,12 +60,10 @@ impl Question {
     /// rest is still no yes. Money goes by none that does not say so: "sí" is
     /// nothing to it.
     pub fn reply(&self, words: &str, seen: Option<&Question>) -> Option<Reply> {
-        let is_yes = if self.pays { says_to_pay } else { lets_go };
-        if words.is_empty() || is_neither(words) {
-            None
-        } else if is_yes(words) {
+        // This comes first: "ありがとう、お願いします" is "thank you, please do", and reads as thanks too.
+        if self.is_yes(words) {
             (seen == Some(self)).then_some(Reply::Yes)
-        } else if self.says_too_little(words) {
+        } else if words.is_empty() || is_neither(words) || self.says_too_little(words) {
             None
         } else if is_no(words) {
             Some(Reply::No)
@@ -69,9 +72,19 @@ impl Question {
         }
     }
 
+    fn is_yes(&self, words: &str) -> bool {
+        // Who may speak Spanish laughs like that.
+        let is_ja = || matches!(self.tongue, Tongue::OnlyEnglish | Tongue::Neither) && says_ja(words);
+        if self.pays {
+            says_to_pay(words)
+        } else {
+            lets_go(words) || is_ja()
+        }
+    }
+
     /// They said yes to money, and no more than that: "sí", "vale", "envíalo".
     pub fn says_too_little(&self, words: &str) -> bool {
-        self.pays && lets_go(words) && !says_to_pay(words)
+        self.pays && (lets_go(words) || says_ja(words)) && !says_to_pay(words)
     }
 }
 
@@ -137,6 +150,7 @@ mod tests {
             name: name.into(),
             by_itself,
             pays: false,
+            tongue: Tongue::Unknown,
         };
         let reply = |by_itself, words: &str| {
             let question = named("ask_2", by_itself);
@@ -166,6 +180,17 @@ mod tests {
             ("espera, guarda antes", None, other("espera, guarda antes")),
             ("no, a Ana", None, other("no, a Ana")),
             ("how much is it?", None, other("how much is it?")),
+            ("Oui, merci.", Some(Reply::Yes), Some(Reply::Yes)),
+            ("Weiter!", Some(Reply::Yes), Some(Reply::Yes)),
+            ("はい。", Some(Reply::Yes), Some(Reply::Yes)),
+            ("お願いします。", Some(Reply::Yes), Some(Reply::Yes)),
+            ("ありがとう、お願いします。", Some(Reply::Yes), Some(Reply::Yes)),
+            ("Grazie.", None, None),
+            ("Noch nicht.", Some(Reply::No), Some(Reply::No)),
+            ("Basta così.", Some(Reply::No), Some(Reply::No)),
+            ("Không, cảm ơn.", Some(Reply::No), Some(Reply::No)),
+            // "Pardon?"
+            ("はい？", None, other("はい？")),
             ("", None, None),
         ] {
             assert_eq!(reply(false, words), waits, "{words}");
@@ -188,6 +213,7 @@ mod tests {
             name: name.into(),
             by_itself,
             pays: true,
+            tongue: Tongue::Unknown,
         };
         let other = |words: &str| Some(Reply::Else(words.into()));
         for (words, says_too_little, waits, goes) in [
@@ -204,6 +230,14 @@ mod tests {
             ("sigue", true, None, None),
             ("Sí, envíalo.", true, None, None),
             ("Yes, go ahead.", true, None, None),
+            ("Oui, bezahlen.", false, None, other("Oui, bezahlen.")),
+            ("Oui, paie.", false, Some(Reply::Yes), Some(Reply::Yes)),
+            ("Ja, bezahl das bitte.", false, Some(Reply::Yes), Some(Reply::Yes)),
+            ("Oui.", true, None, None),
+            ("Ja.", true, None, None),
+            ("Ja, bitte.", true, None, None),
+            ("はい、お願いします。", true, None, None),
+            ("Nein, danke.", false, Some(Reply::No), Some(Reply::No)),
             ("muchas gracias", false, None, None),
             ("No.", false, Some(Reply::No), Some(Reply::No)),
             ("Cancela.", false, Some(Reply::No), Some(Reply::No)),
@@ -227,6 +261,42 @@ mod tests {
         let (question, before) = (money("ask_2", false), money("ask_1", false));
         for seen in [None, Some(&before)] {
             assert_eq!(question.reply("Sí, paga.", seen), None);
+        }
+    }
+
+    /// "Ja, ja, ja" is a laugh in Spanish, and nobody sends a mail by it.
+    #[test]
+    fn a_ja_alone_is_a_yes_where_nobody_speaks_spanish() {
+        use Tongue::{English, Neither, OnlyEnglish, OnlySpanish, Spanish, Unknown};
+        let reply = |tongue, words: &str| {
+            let question = Question {
+                name: "ask_2".into(),
+                by_itself: false,
+                pays: false,
+                tongue,
+            };
+            question.reply(words, Some(&question))
+        };
+        for (words, for_all, without_spanish) in [
+            ("Ja.", None, Some(Reply::Yes)),
+            ("Ja, sofort.", None, Some(Reply::Yes)),
+            ("Oh ja!", None, Some(Reply::Yes)),
+            ("Ja, bitte.", Some(Reply::Yes), Some(Reply::Yes)),
+            ("Ja, graag.", Some(Reply::Yes), Some(Reply::Yes)),
+            ("Jawohl!", Some(Reply::Yes), Some(Reply::Yes)),
+            ("Ja, nein.", Some(Reply::No), Some(Reply::No)),
+            ("Ja, ja, ja.", None, None),
+            ("¡Ja, ja! ¡Claro!", None, None),
+            ("Ja?", None, None),
+            // "Now" in Portuguese.
+            ("Já.", None, None),
+        ] {
+            for tongue in [Unknown, English, Spanish, OnlySpanish] {
+                assert_eq!(reply(tongue, words), for_all, "{words} {tongue:?}");
+            }
+            for tongue in [OnlyEnglish, Neither] {
+                assert_eq!(reply(tongue, words), without_spanish, "{words} {tongue:?}");
+            }
         }
     }
 }

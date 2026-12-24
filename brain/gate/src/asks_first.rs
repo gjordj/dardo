@@ -18,11 +18,12 @@ pub fn asks_first(words: &str) -> bool {
     static UNASKED: LazyLock<Regex> = LazyLock::new(|| when(tables::WITHOUT_ASKING));
     static NO_MORE: LazyLock<Regex> = LazyLock::new(|| word(&[tables::ASKS_NO_MORE]));
     let mut asks = false;
-    for line in plain(words).lines() {
+    for line in words.lines() {
         if is_yes(line) {
             asks = false;
         }
-        let line = POLITE.replace_all(line, " ");
+        let line = plain(line);
+        let line = POLITE.replace_all(&line, " ");
         for said in ENDS.split(&line) {
             let said = said.trim_start();
             let (unasked, asked) = (UNASKED.find(said), ASKED.find(said));

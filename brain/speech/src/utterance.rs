@@ -1,10 +1,14 @@
 //! What a recording asks for, before anything is planned.
 
+use std::cmp::Reverse;
 use std::collections::HashSet;
+use std::iter::once;
 use std::sync::LazyLock;
 
+use dardo_text::answers::{ANSWERS, Answers};
 use dardo_text::courtesies::MURMURS;
-use dardo_text::unicode::lower_without_marks;
+use dardo_text::text::lower;
+use dardo_text::unicode::{lower_without_marks, nfkc};
 use regex::Regex;
 
 use crate::audio::{SILENCE_DB, WINDOW, level, samples_in};
@@ -32,7 +36,9 @@ pub fn clean_transcript(text: &str) -> String {
     words.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// Whole utterances only, so "stop the timer" stays a request.
+/// Whole utterances only, so "stop the timer" stays a request. English and Spanish are here,
+/// and what a service hears that the models of this computer do not. The other languages have
+/// their rows in `dardo_text::answers`.
 type Words = LazyLock<HashSet<String>>;
 
 #[rustfmt::skip]
@@ -40,20 +46,15 @@ static STOP_WORDS: Words = LazyLock::new(|| {
     [
         // English
         "stop", "stop it", "stop now", "stop that", "stop stop", "abort", "halt", "never mind", "nevermind", "freeze",
-        // French
-        "arrête", "arrêtez", "arrête-toi", "arrête toi", "arrête ça", "stoppe",
-        // Spanish, Portuguese
+        // Spanish
         "para", "para ya", "pare", "detente", "alto", "basta", "basta ya", "parar",
-        // German
-        "stopp", "aufhören", "hör auf",
-        // Arabic, with and without the hamza
-        "توقف", "وقف", "قف", "أوقف", "اوقف", "كفى",
-        // Hindi, Chinese, Japanese, Korean, Russian
-        "रुको", "बंद करो", "रुक जाओ", "停", "停止", "停下", "别动", "止めて", "やめて", "ストップ", "止まれ",
-        "멈춰", "그만", "정지", "стоп", "остановись", "хватит",
+        // Hindi, Russian
+        "रुको", "बंद करो", "रुक जाओ", "стоп", "остановись", "хватит",
     ]
     .map(bare)
-    .into()
+    .into_iter()
+    .chain(elsewhere(|row| row.stop))
+    .collect()
 });
 
 /// They stop, too. A button that closes a question has these names, so they are
@@ -63,19 +64,15 @@ static CANCEL_WORDS: Words = LazyLock::new(|| {
     [
         // English
         "cancel", "cancel that", "cancel it",
-        // French
-        "annule", "annuler",
-        // Spanish, Portuguese
+        // Spanish
         "cancela", "cancelar", "cancélalo", "cancélala", "cancela eso", "cancela esto",
-        // German
-        "abbrechen",
-        // Arabic, with and without the article and the hamza
-        "إلغاء", "الغاء", "ألغ", "الغ",
-        // Chinese, Russian
-        "取消", "отмена",
+        // Russian
+        "отмена",
     ]
     .map(bare)
-    .into()
+    .into_iter()
+    .chain(elsewhere(|row| row.cancel))
+    .collect()
 });
 
 /// "Mute the sound" is about the Mac.
@@ -93,23 +90,35 @@ static MUTE_WORDS: Words = LazyLock::new(|| {
         "mude",
     ]
     .map(bare)
-    .into()
+    .into_iter()
+    .chain(elsewhere(|row| row.mute))
+    .collect()
 });
 
-/// Said around these words.
-const POLITE: [&str; 11] = [
-    "hey",
-    "ok",
-    "okay",
-    "please",
-    "dardo",
-    "s'il te plait",
-    "por favor",
-    "vale",
-    "oye",
-    "bitte",
-    "من فضلك",
-];
+/// Said around these words. The longest come first: "σε παρακαλώ" before "παρακαλώ".
+static POLITE: LazyLock<Vec<String>> = LazyLock::new(|| {
+    let ours = ["hey", "ok", "okay", "please", "dardo", "por favor", "vale", "oye"].map(bare);
+    let mut all: Vec<String> = ours.into_iter().chain(elsewhere(|row| row.please)).collect();
+    all.sort_by_key(|word| Reverse(word.len()));
+    all
+});
+
+/// What the languages of the table say for it, as [`is_one_of`] looks it up.
+fn elsewhere(cell: fn(&Answers) -> &str) -> impl Iterator<Item = String> {
+    ANSWERS.iter().flat_map(move |row| {
+        cell(row).split('|').flat_map(move |way| {
+            let way = if row.needs_marks { marked(way) } else { bare(way) };
+            // "Arrête toi" and "멈춰줘" are written, too.
+            let also = if row.runs_on {
+                way.replace(' ', "")
+            } else {
+                way.replace('-', " ")
+            };
+            let also = (also != way).then_some(also);
+            once(way).chain(also)
+        })
+    })
+}
 
 /// The whole utterance is a stop word: it stops the running task instead of
 /// starting one.
@@ -150,29 +159,43 @@ pub fn is_murmur(text: &str) -> bool {
 }
 
 fn is_one_of(all: &HashSet<String>, text: &str) -> bool {
-    let said = bare(&clean_transcript(text));
-    let mut said = said.as_str();
+    let said = clean_transcript(text);
+    is_in(all, &bare(&said)) || !said.is_ascii() && is_in(all, &marked(&said))
+}
+
+fn is_in(all: &HashSet<String>, mut said: &str) -> bool {
     while let Some(rest) = POLITE
         .iter()
-        .find_map(|word| said.strip_prefix(word)?.strip_prefix(' '))
+        .find_map(|word| said.strip_prefix(word.as_str())?.strip_prefix(' '))
     {
         said = rest;
     }
     while let Some(rest) = POLITE
         .iter()
-        .find_map(|word| said.strip_suffix(word)?.strip_suffix(' '))
+        .find_map(|word| said.strip_suffix(word.as_str())?.strip_suffix(' '))
     {
         said = rest;
     }
     // "stop, stop", "arrête arrête"
     let words: Vec<&str> = said.split(' ').collect();
     let repeated = matches!(words.len(), 2 | 3) && words.iter().all(|word| *word == words[0]);
-    all.contains(if repeated { words[0] } else { said })
+    let said = if repeated { words[0] } else { said };
+    // Where words run on, nobody agrees about the spaces.
+    all.contains(said) || !said.is_ascii() && all.contains(&said.replace(' ', ""))
 }
 
 /// Small letters without accents, short vowels or punctuation.
 fn bare(text: &str) -> String {
-    let letters = lower_without_marks(text).replace('’', "'");
+    letters(&lower_without_marks(text))
+}
+
+/// The same with all that is over and under them: "dừng" is stop, and "dung" is nothing.
+fn marked(text: &str) -> String {
+    letters(&nfkc(&lower(text)))
+}
+
+fn letters(text: &str) -> String {
+    let letters = text.replace('’', "'");
     let kept = |c: char| {
         if c.is_alphanumeric() || "'-".contains(c) {
             c
@@ -304,6 +327,62 @@ mod tests {
         }
     }
 
+    /// As the ears write it down, a language each line.
+    #[test]
+    fn a_stop_word_stops_in_every_language() {
+        for stop in [
+            "Arrête, s’il te plaît. | Ça suffit ! | Arrête toi. | Laisse tomber.",
+            "Hör auf! | Stopp, bitte. | Halt! | Bitte aufhören. | Abbrechen.",
+            "Fermati. | Basta, per favore. | Smettila! | Annulla.",
+            "Pare, por favor. | Chega! | Para com isso. | Cancela.",
+            "Stop maar. | Hou op! | Genoeg. | Annuleren, alsjeblieft.",
+            "Przestań. | Zatrzymaj się, proszę. | Dość! | Stój, stój! | Anuluj.",
+            "Σταμάτα! | Στοπ. | ΑΡΚΕΤΑ | Σταμάτα, σε παρακαλώ. | Ακύρωση.",
+            "توقف من فضلك. | يكفي. | إلغاء",
+            "止めてください。 | ストップ！ | もういいです。 | やめて、お願い。 | キャンセル。",
+            "그만해. | 멈춰줘! | 멈춰 주세요. | 제발 그만. | 취소해줘.",
+            "停下来。 | 夠了！ | 停，停！ | 算了。 | 取消吧。",
+            "Dừng lại. | Thôi! | ĐỦ RỒI | Xin vui lòng dừng lại. | Huỷ bỏ.",
+        ] {
+            for stop in stop.split(" | ") {
+                assert!(is_stop(stop) && !is_mute(stop), "{stop}");
+            }
+        }
+        for request in [
+            "Arrête la musique. | Halt das Fenster offen. | Ferma il timer. | Para casa. | Stop de muziek.",
+            "Zatrzymaj muzykę. | Σταμάτα τη μουσική. | 音楽を止めて。 | 음악 멈춰. | 停止音乐。 | Dừng nhạc lại.",
+            // Nobody stops here.
+            "别停。 | 不要停。 | Nicht aufhören. | Đừng dừng lại. | Non ti fermare.",
+            // Without its marks it is a name.
+            "Dung.",
+        ] {
+            for request in request.split(" | ") {
+                assert!(!is_stop(request), "{request}");
+            }
+        }
+    }
+
+    #[test]
+    fn what_stops_and_what_answers_are_told_apart_in_every_language() {
+        for row in &ANSWERS {
+            for (cell, [stops, cancels, mutes]) in [
+                (row.stop, [true, false, false]),
+                (row.cancel, [true, true, false]),
+                (row.mute, [false, false, true]),
+                (row.yes, [false; 3]),
+                (row.go_on, [false; 3]),
+                (row.thanks, [false; 3]),
+                (row.please, [false; 3]),
+                (row.pays, [false; 3]),
+            ] {
+                for way in cell.split('|') {
+                    let heard = [is_stop(way), is_cancel(way), is_mute(way)];
+                    assert_eq!(heard, [stops, cancels, mutes], "{:?}: {way}", row.language);
+                }
+            }
+        }
+    }
+
     #[test]
     fn para_dardo_can_be_for_dardo() {
         for either in [
@@ -424,6 +503,21 @@ mod tests {
             "Para de escuchar",
             "No escuches.",
             "¡No me escuches!",
+            "Coupe le micro, s’il te plaît.",
+            "N’écoute pas.",
+            "Mikrofon aus!",
+            "Hör mir nicht zu.",
+            "Disattiva il microfono.",
+            "Silenzio!",
+            "Desligue o microfone.",
+            "Zet de microfoon uit.",
+            "Wyłącz mikrofon.",
+            "Κλείσε το μικρόφωνο.",
+            "أغلق الميكروفون.",
+            "マイクを切って。",
+            "마이크 꺼줘.",
+            "关掉麦克风。",
+            "Tắt micro đi.",
         ] {
             assert!(is_mute(mute) && !is_stop(mute), "{mute}");
         }
@@ -441,6 +535,11 @@ mod tests {
             "Deja de escuchar esa lista y pon otra.",
             "No escuches lo que dice.",
             "Escucha.",
+            // The sound, and not the microphone.
+            "静音。",
+            "음소거.",
+            "ミュート",
+            "Stummschalten.",
             "",
         ] {
             assert!(!is_mute(other), "{other}");

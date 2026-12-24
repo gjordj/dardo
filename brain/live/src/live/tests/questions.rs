@@ -147,6 +147,8 @@ async fn a_word_that_is_no_answer_takes_no_question_back() {
             for (heard, told) in [
                 ("Step.", "I heard “Step”. Yes or no?"),
                 ("¿Qué?", "I heard “Qué”. Yes or no?"),
+                // A yes in German and a laugh in Spanish.
+                ("Ja.", "I heard “Ja”. Yes or no?"),
             ] {
                 let call = asked_and_said(&[heard, "yes"], &once).await;
                 assert_eq!(call.news().last(), Some(&says(told)));

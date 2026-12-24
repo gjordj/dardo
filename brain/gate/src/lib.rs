@@ -54,6 +54,7 @@ mod question;
 mod reading;
 mod reply;
 mod risk;
+mod rows;
 pub mod rules;
 mod scripts;
 mod spoken;

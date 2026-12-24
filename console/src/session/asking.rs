@@ -99,6 +99,7 @@ impl Client {
                 name: request.confirm_id.clone(),
                 by_itself,
                 pays,
+                tongue: self.tongue,
             },
             summary: request.summary.clone(),
             behind: self.comes_forward(),

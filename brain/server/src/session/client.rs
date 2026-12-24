@@ -19,6 +19,7 @@ use dardo_protocol::brain::{
     AxResult, CommandResult, CommandResults, ConfirmReply, DrawEvent, DrawKind, Speaker, Unread,
 };
 use dardo_protocol::{AxPlace, AxQuery, Commands, ConfirmRequest, Label, WireCommand, ev};
+use dardo_text::tongue::Tongue;
 use serde_json::Value;
 use tokio::time::sleep;
 
@@ -51,6 +52,8 @@ pub struct Client {
     pub last: RefCell<Option<Last>>,
     /// When the keys are where the last line put them, at the earliest.
     pub settles: Cell<f64>,
+    /// What was known of the languages that they speak when the session began.
+    pub tongue: Cell<Tongue>,
     /// How many lines began so far. The next one has the next number.
     lines: Cell<LineId>,
     questions: Cell<u64>,
@@ -78,6 +81,7 @@ impl Client {
             keyboard: Rc::default(),
             last: RefCell::default(),
             settles: Cell::default(),
+            tongue: Cell::default(),
             lines: Cell::default(),
             questions: Cell::default(),
             results: Waiting::default(),
@@ -132,8 +136,12 @@ impl Client {
     /// A line that waits for the user, until they have answered.
     pub fn question(&self) -> Option<Question> {
         let name = self.confirms.open()?;
-        let (by_itself, pays) = (self.announced.get(), self.pays.get());
-        Some(Question { name, by_itself, pays })
+        Some(Question {
+            name,
+            by_itself: self.announced.get(),
+            pays: self.pays.get(),
+            tongue: self.tongue.get(),
+        })
     }
 
     /// The user begins to talk. What they say can be the answer to a line that
@@ -511,6 +519,24 @@ mod tests {
             assert_eq!(start.elapsed(), ANSWERS_WITHIN);
             let asked = event_of(&mut app, "confirm.request");
             assert_eq!(asked.get("by_itself"), by_itself.then_some(&json!(true)));
+        }
+    }
+
+    /// In Spanish it is a laugh, and somebody may speak that.
+    #[tokio::test(start_paused = true)]
+    async fn a_ja_alone_is_a_yes_where_nobody_speaks_spanish() {
+        for (tongue, is_yes) in [(Tongue::Neither, true), (Tongue::Unknown, false)] {
+            let (client, _app) = client();
+            client.tongue.set(tongue);
+            let (answer, ()) = join(client.confirm(Some(7), "press cmd+q".into(), false), async {
+                let question = client.question();
+                assert_eq!(client.hears("Ja.", question.as_ref()), is_yes, "{tongue:?}");
+                if !is_yes {
+                    assert!(client.hears("Ja, bitte.", question.as_ref()));
+                }
+            })
+            .await;
+            assert_eq!(answer, Reply::Yes);
         }
     }
 

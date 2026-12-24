@@ -5,21 +5,27 @@ use std::sync::LazyLock;
 use dardo_text::courtesies::{COURTESIES, HESITATIONS, MURMURS, OPENINGS};
 use regex::Regex;
 
-use crate::spoken::{pattern, plain, whole, word};
+use crate::rows::{self, Rows};
+use crate::spoken::{plain, whole, without_signs, word};
 use crate::word_tables as tables;
 
 /// All that they said is a yes: "sí", "vale, envíalo", "yes, thanks".
 pub fn is_yes(words: &str) -> bool {
     static YES: LazyLock<Answer> =
-        LazyLock::new(|| Answer::of(tables::YES.iter().chain(requests()), [&tables::THANKS]));
-    YES.is(&plain(words))
+        LazyLock::new(|| Answer::of(tables::YES.iter().chain(requests()), [&tables::THANKS], &rows::YES));
+    YES.is(words)
 }
 
 /// All that they said is a yes, whatever waits: "sí", "sigue", and not "envíalo".
 pub fn agrees(words: &str) -> bool {
-    static AGREES: LazyLock<Answer> =
-        LazyLock::new(|| Answer::of(tables::YES.iter().chain([&tables::GOES_ON]), [&tables::THANKS]));
-    AGREES.is(&plain(words))
+    static AGREES: LazyLock<Answer> = LazyLock::new(|| {
+        Answer::of(
+            tables::YES.iter().chain([&tables::GOES_ON]),
+            [&tables::THANKS],
+            &rows::GOES,
+        )
+    });
+    AGREES.is(words)
 }
 
 /// To something that waits for them all that they said is a yes: "sigue",
@@ -27,9 +33,9 @@ pub fn agrees(words: &str) -> bool {
 pub fn lets_go(words: &str) -> bool {
     static GOES: LazyLock<Answer> = LazyLock::new(|| {
         let words = tables::YES.iter().chain(requests()).chain([&tables::GOES_ON]);
-        Answer::of(words, [&tables::THANKS])
+        Answer::of(words, [&tables::THANKS], &rows::GOES)
     });
-    GOES.is(&plain(words))
+    GOES.is(words)
 }
 
 /// All that they said is a yes that money may go by: "sí, paga", "págalo", "go ahead and
@@ -37,45 +43,52 @@ pub fn lets_go(words: &str) -> bool {
 pub fn says_to_pay(words: &str) -> bool {
     static PAYS: LazyLock<Answer> = LazyLock::new(|| {
         let with_it = [&tables::GOES_ON, &tables::THANKS, &tables::WITH_PAYS];
-        Answer::with(tables::BEFORE_PAYS, tables::PAYS, tables::YES.iter().chain(with_it))
+        let others = tables::YES.iter().chain(with_it);
+        Answer::with(tables::BEFORE_PAYS, tables::PAYS, others, &rows::PAYS)
     });
-    let line = plain(words);
-    !line.contains('?') && PAYS.is(&line)
+    !plain(words).contains('?') && PAYS.is(words)
 }
 
 /// All that they said is thanks or praise, or "mm-hmm", which may be a cough: neither a
 /// yes nor a no.
 pub fn is_neither(words: &str) -> bool {
-    static NEITHER: LazyLock<Answer> = LazyLock::new(|| Answer::of(MURMURS.iter().chain([&tables::THANKS]), []));
-    NEITHER.is(&plain(words))
+    static NEITHER: LazyLock<Answer> =
+        LazyLock::new(|| Answer::of(MURMURS.iter().chain([&tables::THANKS]), [], &rows::THANKS));
+    NEITHER.is(words)
 }
 
 /// All that they said is "yes" or "yes, thanks", whatever it is about.
 pub fn approves(words: &str) -> bool {
-    static APPROVES: LazyLock<Answer> = LazyLock::new(|| Answer::of(tables::YES, [&tables::THANKS]));
-    APPROVES.is(&plain(words))
+    static APPROVES: LazyLock<Answer> = LazyLock::new(|| Answer::of(tables::YES, [&tables::THANKS], &rows::YES));
+    APPROVES.is(words)
 }
 
-/// "No", "not yet", and to what it is said. `line`: it is [`plain`] already.
-pub fn says_no(line: &str) -> bool {
+/// "No", "not yet", and to what it is said.
+pub fn says_no(words: &str) -> bool {
     static NO: LazyLock<Answer> = LazyLock::new(|| {
         let also = tables::YES.iter().chain(requests()).chain([&tables::WITH_A_NO]);
-        Answer::of([&tables::TAKES_BACK, &tables::NO], also)
+        Answer::of([&tables::TAKES_BACK, &tables::NO], also, &rows::NO)
     });
-    NO.is(line)
+    NO.is(words)
 }
 
 /// What answers a question when nothing else is said with it.
 struct Answer {
     only: Regex,
     any: Regex,
+    /// The same in the other languages.
+    rows: &'static LazyLock<Rows>,
 }
 
 impl Answer {
     /// One of the `words` makes it one, whichever of the `others` is with it.
-    fn of<'a>(words: impl IntoIterator<Item = &'a &'a str>, others: impl IntoIterator<Item = &'a &'a str>) -> Answer {
+    fn of<'a>(
+        words: impl IntoIterator<Item = &'a &'a str>,
+        others: impl IntoIterator<Item = &'a &'a str>,
+        rows: &'static LazyLock<Rows>,
+    ) -> Answer {
         let others = others.into_iter().chain([&tables::FILLERS]);
-        Answer::with(tables::BEFORE_AN_ANSWER, words, others)
+        Answer::with(tables::BEFORE_AN_ANSWER, words, others, rows)
     }
 
     /// The same, and no words but these and what everybody says around them. `before`:
@@ -84,6 +97,7 @@ impl Answer {
         before: &str,
         words: impl IntoIterator<Item = &'a &'a str>,
         others: impl IntoIterator<Item = &'a &'a str>,
+        rows: &'static LazyLock<Rows>,
     ) -> Answer {
         // To send it to somebody by name is a request of its own.
         let nobody = r"[^\w\W]";
@@ -96,14 +110,13 @@ impl Answer {
         Answer {
             only: whole(&format!("(?:(?:(?:{before}) )*(?:{words}|{others})(?: |$))+")),
             any: word(&[&words]),
+            rows,
         }
     }
 
-    fn is(&self, line: &str) -> bool {
-        static MARKS: LazyLock<Regex> = LazyLock::new(|| pattern(r"[^\w'-]+"));
-        let line = MARKS.replace_all(line, " ");
-        let line = line.trim();
-        self.only.is_match(line) && self.any.is_match(line)
+    fn is(&self, words: &str) -> bool {
+        let line = without_signs(&plain(words));
+        self.only.is_match(&line) && self.any.is_match(&line) || self.rows.has(&line, words)
     }
 }
 
@@ -115,8 +128,10 @@ fn requests() -> impl Iterator<Item = &'static &'static str> {
 
 #[cfg(test)]
 mod tests {
+    use dardo_text::answers::ANSWERS;
+
     use super::*;
-    use crate::asked_for::AskedFor;
+    use crate::asked_for::{AskedFor, is_no};
     use crate::effect::Effect::{Closes, Deletes, Sends};
 
     #[test]
@@ -338,6 +353,173 @@ mod tests {
             "That's okay.",
         ] {
             assert!(!approves(words) && !lets_go(words) && !is_neither(words), "{words}");
+        }
+    }
+
+    /// Each way of the table, held against English, Spanish and all of the other rows.
+    #[test]
+    fn every_word_is_what_it_means_and_nothing_else() {
+        let is = |words: &str| {
+            [
+                lets_go(words),
+                approves(words),
+                is_neither(words),
+                says_no(words),
+                says_to_pay(words),
+            ]
+        };
+        for row in &ANSWERS {
+            for (cell, means) in [
+                (row.yes, [true, true, false, false, false]),
+                (row.go_on, [true, false, false, false, false]),
+                (row.thanks, [false, false, true, false, false]),
+                (row.no, [false, false, false, true, false]),
+                (row.stop, [false, false, false, true, false]),
+                (row.cancel, [false, false, false, true, false]),
+            ] {
+                for way in cell.split('|') {
+                    assert_eq!(is(way), means, "{:?}: {way}", row.language);
+                }
+            }
+            for way in row.pays.split('|') {
+                // "Paga" alone is a request in Spanish as well, and that lets a line go.
+                assert_eq!(is(way)[1..], [false, false, false, true], "{:?}: {way}", row.language);
+            }
+            for way in row.please.split('|').chain(row.fillers.split('|')) {
+                let [goes, is_yes, _, _, pays] = is(way);
+                // "お願いします" is "please", and "please do".
+                assert_eq!(
+                    goes,
+                    row.go_on.split('|').any(|yes| yes == way),
+                    "{:?}: {way}",
+                    row.language
+                );
+                assert!(!is_yes && !pays, "{:?}: {way}", row.language);
+            }
+        }
+    }
+
+    /// As the ears write it down, a language each line.
+    #[test]
+    fn a_yes_is_one_in_every_language() {
+        for words in [
+            "Oui. | Oui, merci. | Bien sûr ! | Vas-y. | D’accord, s’il te plaît.",
+            "Ja, bitte. | Klar! | Mach das. | Ja, genau, danke. | Ok, gerne.",
+            "Sì. | Sì, grazie. | Certo che sì! | Va bene, per favore.",
+            "Sim. | Sim, por favor. | Claro que sim! | Pode, obrigado.",
+            "Ja, graag. | Doe maar. | Jazeker, dank je. | Oké.",
+            "Tak. | Tak, proszę. | Jasne, że tak. | Dobrze, dzięki.",
+            "Ναι. | Ναι, παρακαλώ. | ΒΕΒΑΙΑ | Εντάξει, ευχαριστώ. | Κάν’ το.",
+            "نعم | نعم، من فضلك. | أكيد. | طبعًا، شكرًا.",
+            "はい。 | はい、お願いします。 | はいお願いします | もちろんです。 | うん、いいよ。",
+            "네. | 네, 부탁해요. | 그래요. | 그렇게해줘. | 네, 지금 해 줘.",
+            "好。 | 好的，谢谢。 | 好的谢谢 | 是的。 | 當然可以！ | 可以，請。",
+            "Có. | Vâng ạ. | Dạ, được. | Đồng ý. | ĐÚNG RỒI, cảm ơn.",
+        ] {
+            for words in words.split(" | ") {
+                assert!(lets_go(words) && approves(words) && is_yes(words), "{words}");
+                assert!(!says_no(words) && !is_neither(words) && !says_to_pay(words), "{words}");
+                assert!(
+                    AskedFor::in_words(words).covers(&[Sends, Deletes].into(), false),
+                    "{words}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_no_is_one_in_every_language() {
+        for words in [
+            "Non. | Non merci. | Pas encore. | Attends un peu. | Non, arrête !",
+            "Nein. | Nein, danke. | Noch nicht. | Moment mal, bitte. | Ja, gleich.",
+            "No, grazie. | Non ancora. | Aspetta un attimo. | Basta!",
+            "Não. | Não, obrigada. | Ainda não. | Espera aí. | Para, por favor.",
+            "Nee. | Nee, dank u wel. | Nog niet. | Wacht even. | Laat maar.",
+            "Nie. | Nie, dziękuję. | Jeszcze nie. | Poczekaj chwilę. | Nieważne.",
+            "Όχι. | Όχι, ευχαριστώ. | Όχι ακόμα. | Μια στιγμή.",
+            "لا | لا، شكرًا. | ليس بعد. | انتظر لحظة.",
+            "いいえ。 | いいえ、結構です。 | まだです。 | ちょっと待って。 | だめ！ | 止めて。",
+            "아니요. | 아니, 괜찮아요. | 아직 아니야. | 잠깐만요.",
+            "不。 | 不用了，谢谢。 | 还没有。 | 等一下。 | 别。",
+            "Không. | Không, cảm ơn. | Chưa. | Đợi một chút. | Đừng!",
+        ] {
+            for words in words.split(" | ") {
+                assert!(says_no(words) && is_no(words), "{words}");
+                assert!(!lets_go(words) && !approves(words) && !is_neither(words), "{words}");
+                // And what they asked for before has to wait.
+                let asked = AskedFor::in_words(&format!("send it\n{words}"));
+                assert!(asked.objects(Some(&[Sends].into())).is_some(), "{words}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_yes_to_money_says_so_in_every_language() {
+        for words in [
+            "Oui, paie. | Paie-le. | Vas-y, achète. | Confirme le paiement, s’il te plaît.",
+            "Ja, bezahl. | Jetzt bezahlen. | Kauf das, danke. | Sì, paga. | Conferma l’acquisto.",
+            "Sim, paga. | Pode pagar. | Faz o pagamento. | Ja, betaal maar. | Koop het. | Tak, zapłać. | Potwierdź płatność.",
+            "Ναι, πλήρωσέ το. | نعم، ادفع. | はい、払って。 | 購入してください。 | 네, 결제해 줘. | 결제해주세요.",
+            "好的，付款。 | 确认支付。 | 買吧。 | Vâng, thanh toán đi. | Trả tiền.",
+        ] {
+            for words in words.split(" | ") {
+                assert!(says_to_pay(words) && !approves(words), "{words}");
+            }
+        }
+        for words in [
+            "Oui. | Ja, bitte. | Sì, certo. | Sim. | Tak. | Ναι. | نعم | はい、お願いします。 | 네. | 好的。 | Vâng.",
+            // It says something else, or is said to somebody else.
+            "Paie Anna. | Non, paie Anna. | Anna bezahlt. | Nein, bezahl das nicht. | Paga Anna. | Não paga.",
+            "Betaal Anna. | Zapłać Annie. | 不付款。 | 払わないで。 | Đừng thanh toán.",
+            // They ask.
+            "Paie ? | Bezahlen? | Paga? | 付款？ | 付款吗 | 결제해? | 払って？",
+            // A number, and "they paid".
+            "Ja, Zahl. | Ja, Zahlen. | Πλήρωσε.",
+            // "Can you pay?" is for whoever stands there, and nobody hears its question mark.
+            "Tu peux payer. | Puoi pagare. | Kannst du zahlen. | Kun je betalen.",
+        ] {
+            for words in words.split(" | ") {
+                assert!(!says_to_pay(words), "{words}");
+            }
+        }
+    }
+
+    #[test]
+    fn what_is_not_sure_is_no_yes() {
+        for words in [
+            // "Pardon?"
+            "はい？ | 네? | Ναι; | نعم؟ | Oui ? | Ja, bitte? | 好？",
+            // More of it is to come, in English and in Spanish too.
+            "Oui, et | Ja, und | Sì, e | Sim, então | Ja, maar | Tak, ale | Ναι, και | はい、では | 好，那 | Vâng, thì",
+            "OK, so… | OK, to… | Ok, este… | Ok, la… | Ok, es… | Ok, el…",
+            "Ok, maintenant… | Ok, tu peux… | Ok, jetzt… | Ok, das… | Ok, het… | Ok, puoi… | Ok, questo…",
+            "Ok, bom… | Ok, você pode… | Ok, możesz… | Οκ, μπορείς… | はい、それを… | 네, 이거… | 好，那个…",
+            // Laughs.
+            "Ja. | Ja, ja, ja. | Ja, ja, claro. | Ay, ja, ja. | Jajaja.",
+            // Their marks are missing, and they are something else.
+            "Co. | Dung. | Dừng. | Đừng.",
+            // One letter of it is a word.
+            "好不好 | 是不是 | 不错 | 对不起",
+            "いいですね。 | Na ja. | Pas mal. | Nicht schlecht. | Va bene così. | 可以了 | 그럼",
+            // "Fine", and "no, thanks".
+            "いいよ。 | はい、大丈夫です。 | はい、結構です。 | 네, 괜찮아요.",
+            // They choose one of several.
+            "Quello giusto. | 这个好。 | 이거 좋아.",
+        ] {
+            for words in words.split(" | ") {
+                assert!(!lets_go(words) && !approves(words) && !says_to_pay(words), "{words}");
+            }
+        }
+        // Nor are these a no.
+        for words in [
+            "好不好",
+            "不错",
+            "いいですね",
+            "Pas mal",
+            "Nicht schlecht",
+            "Kein Problem",
+        ] {
+            assert!(!says_no(words), "{words}");
         }
     }
 }
