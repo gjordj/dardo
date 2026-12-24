@@ -5,6 +5,7 @@
 //! Unicode and stay so: a newer Rust or a newer crate must not change what a
 //! safety rule catches.
 
+pub mod answers;
 pub mod courtesies;
 pub mod pattern;
 #[rustfmt::skip]
