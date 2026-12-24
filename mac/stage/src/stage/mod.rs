@@ -263,8 +263,8 @@ impl Stage {
     }
 
     /// May the agent do that? It waits so long for an answer:
-    /// [`Stage::question_left`] says how long still.
-    pub fn ask(&mut self, about: &str, lasts: Duration, now: Instant) {
+    /// [`Stage::question_left`] says how long still. `None`: until they give one.
+    pub fn ask(&mut self, about: &str, lasts: impl Into<Option<Duration>>, now: Instant) {
         let question = Question::new(about, lasts, now);
         self.change(|scene| {
             scene.question = Some(question);
@@ -301,16 +301,16 @@ impl Stage {
         });
     }
 
-    /// Of a question, or of a notice. `None`: there is neither, or its time
-    /// stands still. That changes with [`Stage::hold`], and for a question with
+    /// Of a question, or of a notice. `None`: there is neither, it has no end, or its
+    /// time stands still. That changes with [`Stage::hold`], and for a question with
     /// [`Touch::Over`], too.
     pub fn question_left(&self, now: Instant) -> Option<Duration> {
         let scene = self.scene.borrow();
         let wait = scene.wait().filter(|wait| !wait.is_held())?;
-        Some(match scene.notice {
+        match scene.notice {
             Some(_) => wait.left_to_talk(now),
             None => wait.left(now),
-        })
+        }
     }
 
     /// What it means when nobody says anything until then: a notice goes, and a
@@ -603,6 +603,19 @@ mod tests {
         assert_eq!(world.mood(5500), Mood::Working, "at once, before the brain says so");
         world.stage.answered(false, world.at(6000));
         assert_eq!(world.mood(6000), Mood::Working, "an answer to nothing changes nothing");
+    }
+
+    #[test]
+    fn a_question_without_an_end_waits_until_they_answer() {
+        let mut world = World::new();
+        let hour = 3_600_000;
+        world.stage.ask("Pay $41.20", None::<Duration>, world.start);
+        assert_eq!(
+            (world.stage.question_left(world.at(hour)), world.stage.waits()),
+            (None, true)
+        );
+        world.stage.touched(&Touch::Yes, world.at(hour));
+        assert!(!world.stage.waits());
     }
 
     #[test]

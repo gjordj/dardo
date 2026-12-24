@@ -1,11 +1,13 @@
-//! A while that runs out, and stands still for as long as somebody holds it.
+//! A while that runs out, and stands still for as long as somebody holds it. It can
+//! also have no end.
 
 use std::time::{Duration, Instant};
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Wait {
     pub since: Instant,
-    pub lasts: Duration,
+    /// `None`: it has no end.
+    pub lasts: Option<Duration>,
     /// How long it was held before.
     held: Duration,
     /// Since when it is held.
@@ -18,11 +20,11 @@ const AFTER_TALK: Duration = Duration::from_secs(1);
 const HEARD_WITHIN: Duration = Duration::from_millis(300);
 
 impl Wait {
-    pub fn new(lasts: Duration, now: Instant) -> Wait {
+    pub fn new(lasts: impl Into<Option<Duration>>, now: Instant) -> Wait {
         Wait {
             since: now,
             // There is always time to read what it is about.
-            lasts: lasts.max(Duration::from_secs(1)),
+            lasts: lasts.into().map(|lasts| lasts.max(Duration::from_secs(1))),
             held: Duration::ZERO,
             holds: None,
         }
@@ -34,7 +36,8 @@ impl Wait {
             Some(since) if !is_held => {
                 self.held += now.saturating_duration_since(since);
                 self.holds = None;
-                self.lasts = self.lasts.max(self.ran(now) + AFTER_TALK);
+                let at_least = self.ran(now) + AFTER_TALK;
+                self.lasts = self.lasts.map(|lasts| lasts.max(at_least));
             }
             _ => {}
         }
@@ -45,13 +48,13 @@ impl Wait {
         ran.saturating_sub(self.held)
     }
 
-    pub fn left(&self, now: Instant) -> Duration {
-        self.lasts.saturating_sub(self.ran(now))
+    pub fn left(&self, now: Instant) -> Option<Duration> {
+        Some(self.lasts?.saturating_sub(self.ran(now)))
     }
 
     /// Until everybody is heard who began to talk before it ran out.
-    pub fn left_to_talk(&self, now: Instant) -> Duration {
-        (self.lasts + HEARD_WITHIN).saturating_sub(self.ran(now))
+    pub fn left_to_talk(&self, now: Instant) -> Option<Duration> {
+        Some((self.lasts? + HEARD_WITHIN).saturating_sub(self.ran(now)))
     }
 
     pub fn is_held(&self) -> bool {
@@ -68,7 +71,7 @@ mod tests {
         let start = Instant::now();
         let at = |ms: u64| start + Duration::from_millis(ms);
         let mut wait = Wait::new(Duration::from_secs(3), start);
-        let left = |wait: &Wait, ms: u64| wait.left(at(ms)).as_millis();
+        let left = |wait: &Wait, ms: u64| wait.left(at(ms)).unwrap().as_millis();
         assert_eq!((left(&wait, 0), left(&wait, 1000)), (3000, 2000));
         wait.hold(true, at(1000));
         wait.hold(true, at(1500));
@@ -88,19 +91,32 @@ mod tests {
         let start = Instant::now();
         let at = |ms: u64| start + Duration::from_millis(ms);
         let mut wait = Wait::new(Duration::from_secs(3), start);
+        let left = |wait: &Wait, ms: u64| wait.left(at(ms)).unwrap().as_millis();
         wait.hold(true, at(2_900));
-        assert_eq!(wait.left(at(10_000)).as_millis(), 100);
+        assert_eq!(left(&wait, 10_000), 100);
         wait.hold(false, at(10_000));
-        assert_eq!(wait.left(at(10_000)).as_millis(), 1000);
-        assert_eq!(wait.left(at(10_600)).as_millis(), 400);
+        assert_eq!(left(&wait, 10_000), 1000);
+        assert_eq!(left(&wait, 10_600), 400);
         // Also when they began after its end.
         wait.hold(true, at(11_200));
         wait.hold(false, at(12_000));
-        assert_eq!(wait.left(at(12_000)).as_millis(), 1000);
+        assert_eq!(left(&wait, 12_000), 1000);
+    }
+
+    #[test]
+    fn one_without_an_end_never_runs_out() {
+        let start = Instant::now();
+        let hour = |n: u64| start + Duration::from_secs(n * 3600);
+        let mut wait = Wait::new(None::<Duration>, start);
+        assert_eq!((wait.left(hour(1)), wait.left_to_talk(hour(1))), (None, None));
+        wait.hold(true, hour(2));
+        wait.hold(false, hour(3));
+        assert_eq!(wait.left(hour(4)), None, "also after somebody has talked");
     }
 
     #[test]
     fn there_is_always_time_to_read_it() {
-        assert_eq!(Wait::new(Duration::ZERO, Instant::now()).lasts, Duration::from_secs(1));
+        let wait = Wait::new(Duration::ZERO, Instant::now());
+        assert_eq!(wait.lasts, Some(Duration::from_secs(1)));
     }
 }
