@@ -100,7 +100,7 @@ fn breaks_a_line(cmd: &Command, held: &Held) -> bool {
 fn writes(cmd: &Command, held: &Held) -> bool {
     match &cmd.verb {
         Verb::Press(keys) => keys.contains(&"v") && (keys.contains(&"cmd") || keys.contains(&"control")),
-        _ => cmd.typed().is_some() && !held.makes_chords(),
+        _ => held.typed(cmd).is_some(),
     }
 }
 

@@ -41,12 +41,12 @@ impl TypedLine {
 
     /// The whole line, with what `cmd` types itself. `None`: it does not run it.
     pub(crate) fn run_by(&self, cmd: &Command, held: &Held) -> Option<String> {
-        runs_line(cmd, held).then(|| format!("{}{}", self.text, typed_by(cmd, held).unwrap_or("")))
+        runs_line(cmd, held).then(|| format!("{}{}", self.text, held.typed(cmd).unwrap_or("")))
     }
 
     /// Follow a line that runs. `held` includes what the line itself holds.
     pub(crate) fn follow(&mut self, cmd: &Command, held: &Held) {
-        if let Some(text) = typed_by(cmd, held) {
+        if let Some(text) = held.typed(cmd) {
             self.text.push_str(text);
             if let Some(rest) = after_last_return(&self.text) {
                 *self = TypedLine {
@@ -68,11 +68,6 @@ impl TypedLine {
             self.overflow = true;
         }
     }
-}
-
-/// The text a line types, unless the keys held make shortcuts of it.
-fn typed_by<'a>(cmd: &'a Command, held: &Held) -> Option<&'a str> {
-    cmd.typed().filter(|_| !held.makes_chords())
 }
 
 /// Return goes down, or Control+M or Control+J (a carriage return and a line

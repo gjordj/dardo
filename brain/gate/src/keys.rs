@@ -94,6 +94,11 @@ impl Held {
         self.keys.iter().any(|key| makes_chords(key))
     }
 
+    /// The text a line types, unless these make shortcuts of it.
+    pub(crate) fn typed<'a>(&self, cmd: &'a Command) -> Option<&'a str> {
+        cmd.typed().filter(|_| !self.makes_chords())
+    }
+
     /// The keys down together once `keys` go down too.
     fn with<'a>(&self, keys: impl IntoIterator<Item = &'a str>) -> BTreeSet<String> {
         let more = keys.into_iter().map(|k| unside(k).to_owned());
@@ -192,5 +197,7 @@ mod tests {
         ] {
             assert_eq!(chords(held, text), want, "{held:?} {text}");
         }
+        let typed = |key: &str| Held::from_iter([key]).typed(&line("type \"d\"")).map(str::to_owned);
+        assert_eq!([typed("cmd"), typed("shift")], [None, Some("d".into())]);
     }
 }
