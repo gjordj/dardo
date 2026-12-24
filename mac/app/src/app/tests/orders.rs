@@ -7,6 +7,7 @@ use dardo_data::{By, Did, End, Entry, Moment, Record, Times};
 use dardo_system::Handle;
 
 use super::*;
+use crate::ports::Mac;
 
 const BROWSER: i32 = 40;
 
@@ -96,9 +97,9 @@ fn has(bar: &Arc<FakeElement>, tabs: &[Arc<FakeElement>]) {
     let _ = bar.clone().around(tabs);
 }
 
-/// They have a mail in a browser. A link opens in a tab beside it, which goes with
-/// cmd+w. The answer is what has its tabs.
-fn browses(mac: &FakeMac) -> Handle {
+/// They have a mail in a browser, and a link opens in a tab beside it. The answer is
+/// what has its tabs, and what closes that one.
+fn browses(mac: &FakeMac) -> (Handle, impl FnMut() + Send + 'static) {
     let [mail, page] = ["Inbox", "News"].map(|name| {
         let tab = FakeElement::new("AXRadioButton").of(BROWSER).titled(name);
         tab.doing(&["AXPress"])
@@ -117,32 +118,62 @@ fn browses(mac: &FakeMac) -> Handle {
     mac.workspace.opens_in(BROWSER, "Browser");
     let (opens, closes, both) = (bar.clone(), bar.clone(), [mail.clone(), page]);
     mac.workspace.loads(move |_| has(&opens, &both));
-    mac.sent.after(4, move || has(&closes, slice::from_ref(&mail)));
-    bar
+    (bar, move || has(&closes, slice::from_ref(&mail)))
 }
 
-#[tokio::test(flavor = "local")]
-async fn what_it_opened_to_read_closes_once_all_that_they_asked_for_is_over() {
-    let world = World::ready().await;
-    let bar = browses(&world.mac);
-    world
-        .say("order.began", json!({"at": 10.0, "said": "find a train"}))
-        .await;
-    let page = "open \"https://news.example.com\"";
-    let line = json!({"cmd_id": "c1", "line": page, "frame_seq": 1, "to_read": true});
-    assert!(world.does(line).await);
-    world.say("order.began", json!({"at": 20.0, "said": "next tab"})).await;
-    world.say("order.ended", over(20.0, "next tab", "done")).await;
-    assert_eq!(bar.children().len(), 2, "the other one goes on");
-    world.brain().say("order.ended", over(10.0, "find a train", "done"));
-    // It comes to rest at the same time, and wants no line any more.
-    world.label("listening").await;
+/// The line that opens it, only to read.
+fn to_read() -> Value {
+    json!({"cmd_id": "c1", "line": "open \"https://news.example.com\"", "frame_seq": 1, "to_read": true})
+}
+
+async fn has_closed(bar: &Handle) {
     let closes = async {
         while bar.children().len() > 1 {
             sleep(Duration::from_millis(1)).await;
         }
     };
     timeout(Duration::from_secs(8), closes).await.expect("it closes");
+}
+
+#[tokio::test(flavor = "local")]
+async fn what_it_opened_to_read_closes_once_all_that_they_asked_for_is_over() {
+    let world = World::ready().await;
+    let (bar, closes) = browses(&world.mac);
+    // The keys of cmd+w, down and up.
+    world.mac.sent.after(4, closes);
+    world
+        .say("order.began", json!({"at": 10.0, "said": "find a train"}))
+        .await;
+    assert!(world.does(to_read()).await);
+    world.say("order.began", json!({"at": 20.0, "said": "next tab"})).await;
+    world.say("order.ended", over(20.0, "next tab", "done")).await;
+    assert_eq!(bar.children().len(), 2, "the other one goes on");
+    world.brain().say("order.ended", over(10.0, "find a train", "done"));
+    // It comes to rest at the same time, and wants no line any more.
+    world.label("listening").await;
+    has_closed(&bar).await;
+}
+
+/// They take the mouse at that very moment, and do nothing with it.
+#[tokio::test(flavor = "local")]
+async fn a_tab_that_they_kept_from_closing_closes_after_what_they_say_next() {
+    let world = World::ready().await;
+    let (bar, closes) = browses(&world.mac);
+    assert!(world.does(to_read()).await);
+    let brake = world.mac.hands().brake();
+    let (pulled, mut is_pulled) = unbounded_channel();
+    world.mac.sent.after(1, move || {
+        brake.pull();
+        pulled.send(()).unwrap();
+    });
+    world.say("order.ended", over(10.0, "find a train", "done")).await;
+    timeout(Duration::from_secs(8), is_pulled.recv())
+        .await
+        .expect("it begins");
+    assert_eq!(bar.children().len(), 2);
+    world.mac.sent.after(4, closes);
+    world.say("order.ended", over(20.0, "next tab", "done")).await;
+    has_closed(&bar).await;
 }
 
 /// Nobody said it, so they read it where their own words would be.

@@ -38,9 +38,9 @@ pub struct Worker {
     lines: RefCell<VecDeque<WireCommand>>,
     /// Before the next one runs, nothing stays held.
     lets_go: Cell<bool>,
-    /// A line has opened a page that only the agent reads.
+    /// A line has opened a page that only the agent reads, and its tab may be there.
     reads: Cell<bool>,
-    /// Nobody needs those any more.
+    /// Nobody needs that any more.
     has_read: Cell<bool>,
     news: Notify,
     stopped: Notify,
@@ -99,7 +99,7 @@ impl Worker {
     /// Nobody needs the pages any more that only the agent read. Their tab closes
     /// once no line waits.
     pub fn has_read(&self) {
-        if self.reads.take() {
+        if self.reads.get() {
             self.has_read.set(true);
             self.news.notify_one();
         }
@@ -128,10 +128,14 @@ impl Worker {
                         self.through.notify_one();
                     }
                 }
-            } else if self.has_read.get() {
-                // The brain comes to rest at the same time, which stops it.
+            } else if self.has_read.take() {
                 let closes = self.hands.run(Order::HasRead, self.scope(self.mode.get()));
-                self.has_read.set(unless(stopped, closes).await.is_err());
+                match unless(stopped, closes).await {
+                    // When the user has stopped it, there is a next time.
+                    Ok(done) => self.reads.set(done.is_err()),
+                    // The brain comes to rest at the same time, and that does, too.
+                    Err(()) => self.has_read.set(true),
+                }
             } else {
                 self.news.notified().await;
             }
