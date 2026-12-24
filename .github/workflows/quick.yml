@@ -4,8 +4,8 @@
 #   Lint for the Mac: -p dardo-hands
 # The second is what clippy for a Mac says, from a Linux: Macs are few. Tests of
 # mac/ need one, and those with an Intel chip are the ones that are free. Only
-# the program itself needs macos-26: its engine for speech models is not made for
-# Intel any more.
+# the program itself needs xcode-27, a Mac of Apple with macOS 27: its engine for
+# speech models is not made for Intel any more.
 name: Quick
 
 on:
@@ -32,7 +32,7 @@ defaults:
 jobs:
   quick:
     runs-on: >-
-      ${{ contains(github.event.head_commit.message, 'Try on macos-26:') && 'macos-26'
+      ${{ contains(github.event.head_commit.message, 'Try on xcode-27:') && 'xcode-27'
       || contains(github.event.head_commit.message, 'Try on macos-26-intel:') && 'macos-26-intel'
       || contains(github.event.head_commit.message, 'Try on macos-15-intel:') && 'macos-15-intel'
       || contains(github.event.head_commit.message, 'Try on windows-2025:') && 'windows-2025'
