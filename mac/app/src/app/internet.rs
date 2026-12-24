@@ -6,8 +6,9 @@ use futures_util::StreamExt;
 use futures_util::stream::poll_fn;
 
 use super::{App, Errand, then};
-use crate::light::{self, Light};
+use crate::light::Light;
 use crate::show::now;
+use crate::tongue::of_a_reader;
 
 impl App {
     /// For as long as the app runs.
@@ -35,10 +36,14 @@ impl App {
     fn show_offline(&mut self, is_offline: bool) {
         self.view.is_offline = is_offline;
         let says = is_offline.then(|| match self.learns(Light::Offline) {
-            true => light::OFFLINE,
-            false => OFFLINE,
+            true => self.shown().light.offline,
+            false => self.offline(),
         });
-        let says = says.map(|says| self.tongue.pick(says));
         self.show.stage.offline(says, now());
+    }
+
+    /// The brain answers them with the same words, in the language that they speak.
+    pub(super) fn offline(&self) -> &'static str {
+        of_a_reader(self.view.shown_in).pick(OFFLINE)
     }
 }

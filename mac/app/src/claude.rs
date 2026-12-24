@@ -1,6 +1,8 @@
 //! What of Claude Code is missing on this Mac, and what the user reads of
 //! that.
 
+use dardo_language::claude::Texts;
+
 /// It can come, but only when the user wants it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Missing {
@@ -23,25 +25,21 @@ pub struct Claude {
 
 impl Claude {
     /// `None`: there is nothing to say of it any more.
-    pub fn sentence(&self) -> Option<String> {
+    pub fn sentence(&self, texts: &Texts) -> Option<String> {
         Some(match (self.missing?, &self.trouble) {
-            (Missing::SignIn, Some(why)) => {
-                format!("{why} Dardo thinks with Claude Code, which needs a paid Claude plan. Sign in again.")
-            }
-            (Missing::SignIn, None) => "Dardo thinks with Claude Code. Sign in with your Claude plan.".into(),
-            (Missing::Program, _) if self.comes => {
-                "Claude Code comes from Anthropic. When it is here, your browser opens so that you can sign in.".into()
-            }
-            (Missing::Program, Some(why)) => format!("Claude Code is not here yet. {why}"),
-            (Missing::Program, None) => "Dardo thinks with Claude Code, which is not on this Mac yet. It needs a \
-                                         paid Claude plan."
-                .into(),
+            (Missing::SignIn, Some(why)) => (texts.did_not_sign_in)(why),
+            (Missing::SignIn, None) => texts.needs_an_account.into(),
+            (Missing::Program, _) if self.comes => texts.comes.into(),
+            (Missing::Program, Some(why)) => (texts.did_not_come)(why),
+            (Missing::Program, None) => texts.needs_it.into(),
         })
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use dardo_language::{Language, texts};
+
     use super::*;
 
     #[test]
@@ -53,7 +51,7 @@ mod tests {
                 comes,
                 trouble,
             }
-            .sentence()
+            .sentence(&texts(Some(Language::English)).claude)
             .unwrap_or_default()
         };
         let (program, sign_in) = (Some(Missing::Program), Some(Missing::SignIn));

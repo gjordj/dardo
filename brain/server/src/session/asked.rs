@@ -256,6 +256,7 @@ mod tests {
         assert_eq!(asked.cause().task, "write to Ana\nand send it", "once");
     }
 
+    /// Nor are the words of that one in it: a password can be among them.
     #[test]
     fn a_new_request_asks_for_nothing_of_the_one_before() {
         let asks_for = |said: &[(&str, bool)], request: &str| {
@@ -274,17 +275,20 @@ mod tests {
         // It was still under way, or the model asked something.
         asks_for(
             &[("send it to Ana", false), ("the one from work", true)],
-            "send it to Ana",
+            "send it to Ana\nthe one from work",
         );
-        asks_for(&[("send it to Ana", false), ("no, wait", true)], "no, wait");
+        asks_for(
+            &[("send it to Ana", false), ("no, wait", true)],
+            "send it to Ana\nno, wait",
+        );
         // The words say so themselves.
         asks_for(
             &[("mándaselo a Ana", false), ("y a Juan también", false)],
-            "mándaselo a Ana",
+            "mándaselo a Ana\ny a Juan también",
         );
         asks_for(
             &[("borra la nota", false), ("abre el correo", false), ("otra vez", false)],
-            "abre el correo",
+            "abre el correo\notra vez",
         );
     }
 

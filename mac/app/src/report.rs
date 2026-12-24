@@ -9,6 +9,7 @@ use std::sync::LazyLock;
 
 use dardo_data::without;
 use dardo_kernel::redact::redact;
+use dardo_language::{Language, texts};
 use dardo_lines::verb_of;
 use dardo_protocol::brain::{End, Order, OrderLine};
 use dardo_stage::brand::NAME;
@@ -19,6 +20,9 @@ use dardo_update::REPOSITORY;
 use url::Url;
 
 use crate::words::{Came, came, did, plain};
+
+/// Who makes the app reads it.
+const ENGLISH: Option<Language> = Some(Language::English);
 
 /// In characters. GitHub takes no title that is much longer.
 const TITLE: usize = 200;
@@ -127,7 +131,7 @@ impl Evidence {
 
     fn hide(&self, words: &str) -> String {
         let words = without(words, self.written.iter().cloned().collect());
-        plain(&hide(&words))
+        plain(&hide(&words), &texts(ENGLISH).orders)
     }
 }
 
@@ -196,8 +200,8 @@ fn step(line: &OrderLine) -> Option<String> {
         on: line.on.as_ref().map(|_| HIDDEN.into()),
         ..line.clone()
     };
-    let did = did(&without_names);
-    Some(match came(line) {
+    let did = did(&without_names, ENGLISH);
+    Some(match came(line, ENGLISH) {
         Came::Done => did,
         Came::NothingChanged => format!("{did}: nothing changed"),
         Came::NotDone(why) => format!("{did}: {}", hide(&why)),

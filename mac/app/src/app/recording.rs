@@ -55,7 +55,7 @@ impl App {
     fn cannot_record(&mut self, why: io::Error) {
         self.errands.cancel(&Errand::Phrases);
         self.change(|settings| settings.records_voice = false);
-        self.saved("what you say", Err(why));
+        self.saved(self.shown().notices.voice_not_saved, Err(why));
     }
 
     /// Those that are too old go.
@@ -77,8 +77,8 @@ impl App {
             then(move |app| match left {
                 Ok(left) => app.view.recorded = left,
                 Err(why) => {
-                    let why = format!("Dardo could not delete what is recorded: {}.", reason(&why));
-                    app.notify(&Notice::new("Could not delete what is recorded", why));
+                    let failed = app.shown().notices.voice_not_deleted;
+                    app.notify(&Notice::failed(failed, &reason(&why)));
                 }
             })
         };

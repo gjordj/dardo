@@ -51,6 +51,8 @@ impl App {
             // The app shows it by itself.
             Part::News => return None,
         };
+        // All of the history, and not the one that they looked at there.
+        self.own.borrow_mut().order = None;
         Some(self.open(window, in_front))
     }
 }

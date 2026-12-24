@@ -3,13 +3,12 @@
 
 use std::time::Duration;
 
+use dardo_language::Texts;
 use dardo_lines::Verb;
 use dardo_stage::FirstSteps;
-use dardo_stage::brand::NAME;
 use dardo_system::Point;
-use dardo_text::tongue::Tongue;
 
-use super::did::{Did, REPORT_THIS};
+use super::did::Did;
 use super::live::Live;
 use super::whats_new::ALL_OF_IT;
 use super::{App, Errand};
@@ -33,8 +32,6 @@ const ALL: [First; 4] = [First::Open, First::Write, First::Mute, First::Report];
 #[derive(Default)]
 pub(super) struct Welcome {
     at: At,
-    /// From its first list to its end.
-    tongue: Tongue,
     /// What they have done of it.
     done: Vec<First>,
 }
@@ -51,25 +48,17 @@ enum At {
 
 impl First {
     /// `keys`: those that mute it. `None`: they cannot do that.
-    fn says(self, tongue: Tongue, keys: Option<&TalkKey>) -> Option<String> {
-        let says = match self {
-            First::Open => ["Say “open Notes”", "Di «abre Notas»"],
-            First::Write => ["Say “write a shopping list”", "Di «escribe una lista de la compra»"],
+    fn says(self, texts: &Texts, keys: Option<&TalkKey>) -> Option<String> {
+        let welcome = &texts.welcome;
+        Some(match self {
+            First::Open => welcome.open.into(),
+            First::Write => welcome.write.into(),
             First::Mute => match keys? {
-                TalkKey::ControlTwice => [
-                    "Mute me with Control twice, and twice again",
-                    "Silénciame con Control dos veces, y otras dos para volver",
-                ],
-                TalkKey::Keys(keys) => {
-                    return Some(tongue.pick([
-                        format!("Mute me with {keys}, and once again"),
-                        format!("Silénciame con {keys}, y otra vez para volver"),
-                    ]));
-                }
+                TalkKey::ControlTwice => welcome.mute_with_control.into(),
+                TalkKey::Keys(keys) => (welcome.mute)(&keys.shown(&texts.keys.names)),
             },
-            First::Report => REPORT_THIS,
-        };
-        Some(tongue.pick(says).to_owned())
+            First::Report => welcome.report.into(),
+        })
     }
 
     /// Whether they have done it, when that came of what they said or pressed.
@@ -90,13 +79,13 @@ impl Welcome {
     }
 
     /// `download`: what they wait for. `keys`: those that mute it.
-    fn steps(&self, download: Option<&Download>, keys: Option<&TalkKey>) -> FirstSteps {
+    fn steps(&self, download: Option<&Download>, keys: Option<&TalkKey>, texts: &Texts) -> FirstSteps {
         let tries = ALL.into_iter().filter_map(|first| {
-            let says = first.says(self.tongue, keys)?;
+            let says = first.says(texts, keys)?;
             Some((says, self.done.contains(&first)))
         });
         FirstSteps {
-            waits: download.map(|download| loads(download, self.tongue)),
+            waits: download.map(|download| loads(download, texts)),
             tries: tries.collect(),
         }
     }
@@ -105,21 +94,23 @@ impl Welcome {
 impl App {
     /// What they have to click on is beside the pointer until they do.
     pub(super) fn hint(&mut self) {
-        let hint = self.is_at_the_switch().then(|| format!("Turn on {NAME}"));
-        self.show.stage.hint(hint.as_deref(), now());
+        let hint = self.is_at_the_switch().then_some(self.shown().welcome.click_here);
+        self.show.stage.hint(hint, now());
     }
 
     pub(super) fn follow_welcome(&mut self) {
         self.view.seeks_icon = self.welcomes(At::Home);
         // Whatever else it lacks, they are told before its speech model comes.
         let is_deaf = self.view.download.is_some();
-        if self.welcomes(At::Waits) && (self.live.is_on() || is_deaf && self.live_waits().is_some()) {
+        let waits = || is_deaf && self.live_waits(self.shown()).is_some();
+        if self.welcomes(At::Waits) && (self.live.is_on() || waits()) {
             self.begin_welcome(is_deaf);
         }
         let is_list = self.welcomes(At::List);
         self.look_while(is_list, Errand::Welcome, LOOKS, App::look_at_welcome);
         if let Some(welcome) = self.welcome.as_ref().filter(|_| is_list) {
-            let steps = welcome.steps(self.view.download.as_ref(), self.talk_keys.as_ref().ok());
+            let keys = self.talk_keys.as_ref().ok();
+            let steps = welcome.steps(self.view.download.as_ref(), keys, self.shown());
             self.show.stage.first_steps(Some(&steps), now());
         }
     }
@@ -130,10 +121,9 @@ impl App {
 
     fn begin_welcome(&mut self, is_deaf: bool) {
         let Some(welcome) = &mut self.welcome else { return };
-        (welcome.at, welcome.tongue) = (At::List, self.tongue);
+        welcome.at = At::List;
         if is_deaf {
-            let not_yet = ["Dim: I can’t hear you yet", "Apagada: aún no te oigo"];
-            self.show.stage.say(self.tongue.pick(not_yet), now());
+            self.show.stage.say(self.shown().welcome.not_yet, now());
         }
     }
 
@@ -154,16 +144,12 @@ impl App {
         let Some(welcome) = self.welcome.take_if(|welcome| welcome.at == At::Home) else {
             return;
         };
-        let [home, does] = welcome.tongue.pick(match place {
-            Some(_) => [
-                ["I live up here.", " mutes me."],
-                ["Vivo aquí arriba.", " me silencia."],
-            ],
-            None => [
-                ["My icon does not show in the menu bar.", " opens my menu."],
-                ["Mi icono no se ve en la barra de menús.", " abre mi menú."],
-            ],
-        });
+        let shown = self.shown();
+        let texts = &shown.welcome;
+        let (home, [before, after]) = match place {
+            Some(_) => (texts.home, texts.home_with_keys),
+            None => (texts.no_home, texts.no_home_with_keys),
+        };
         let is_known = welcome.done.contains(&First::Mute) || self.live == Live::Off;
         let keys = match place {
             Some(_) => self.talk_keys.clone().ok().filter(|_| !is_known),
@@ -174,8 +160,8 @@ impl App {
         }
         match keys {
             Some(keys) => {
-                let text = [&*format!("{home} "), &keys.to_string(), does];
-                self.show.stage.say_keys(text, keys.keys(), now());
+                let text = [before, &keys.shown(&shown.keys), after];
+                self.show.stage.say_keys(text, keys.keys(&shown.keys.names), now());
             }
             None => self.show.stage.say(home, now()),
         }
@@ -187,12 +173,9 @@ impl App {
 }
 
 /// How far its speech model is, or why that does not come.
-fn loads(download: &Download, tongue: Tongue) -> String {
+fn loads(download: &Download, texts: &Texts) -> String {
     match &download.share {
-        Ok(share) => tongue.pick([
-            format!("Getting ready to hear you, {:.0}%", 100.0 * share),
-            format!("Me preparo para oírte, {:.0} %", 100.0 * share),
-        ]),
+        Ok(share) => (texts.welcome.loads)(100.0 * share),
         Err(why) => why.clone(),
     }
 }

@@ -13,6 +13,10 @@ pub const NAME: &str = "dardo";
 /// How the Mac calls the app. Its elements say so also where it runs without its bundle.
 pub const BUNDLE: &str = "io.github.manurueda.dardo";
 
+/// The identifier of a control of ours that only shows something, as a page in the list of the settings does. Its
+/// name is in the language of the user.
+pub const ONLY_SHOWS: &str = "only-shows";
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Part {
     Settings,

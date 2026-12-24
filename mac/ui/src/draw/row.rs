@@ -5,23 +5,29 @@ use dardo_stage::spoken;
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2_app_kit::{
-    NSAccessibility, NSButton, NSLayoutAttribute, NSStackView, NSUserInterfaceLayoutOrientation, NSView,
+    NSAccessibility, NSButton, NSLayoutAttribute, NSStackView, NSTextField, NSUserInterfaceLayoutOrientation, NSView,
 };
-use objc2_foundation::{NSEdgeInsets, NSString};
+use objc2_foundation::{NSEdgeInsets, NSSize, NSString};
 
 use super::button::Button;
 use super::control::{ControlView, hug, resist, stretches};
 use super::drawn::Drawn;
 use super::faces::{Face, GAP, HEIGHT, On};
+use super::ground::Place;
+use super::look::INK;
 use super::photo::photo;
 use super::target::{Act, Target};
 use super::words::{Label, Setting};
-use super::{keys, marks};
-use crate::page::{Control, Do, Gap, Ground, Kind, Look, Mark, Row, Style};
+use super::{keys, marks, signs};
+use crate::page::{Control, Do, Gap, Ground, Kind, Look, Mark, Row, Sign, Style};
 
 /// Over and under a sentence, so that one of a single line is as high as any
 /// other row.
 const LIFT: f64 = 4.0;
+/// Of the sign before the words.
+const SIGN: f64 = 18.0;
+/// So much farther in the words begin that stand after one, or under those.
+pub const IN: f64 = SIGN + 12.0;
 
 /// The room of a row, and what of it stays free at both ends.
 #[derive(Clone, Copy)]
@@ -53,9 +59,23 @@ impl RowView {
     pub fn new(row: Row, room: Room, act: &Act, mtm: MainThreadMarker) -> RowView {
         let room = room_of(&row, room);
         let line = line(&row, room, mtm);
-        let inside = room.width - 2.0 * room.pad;
-        let words = said(&row, inside, act, mtm);
+        let further = if Place::of(&row).is_in { IN } else { 0.0 };
+        let inside = room.width - 2.0 * room.pad - further;
+        // Without words a field takes the line, and all others stand at its right edge.
+        let widest = (row.controls.iter().position(stretches)).filter(|_| row.words.is_empty());
+        let alone = widest.filter(|_| row.controls.len() == 1).map(|_| inside);
+        let controls = row.controls.iter().enumerate().map(|(place, control)| {
+            let room = (widest == Some(place)).then_some(inside - HEIGHT - GAP);
+            ControlView::new(control.clone(), alone.or(room), act, mtm)
+        });
+        let controls: Vec<ControlView> = controls.collect();
+        let words = said(&row, inside - beside(&row, &controls), act, mtm);
         let note = Label::note(inside, mtm);
+        if let Some(sign) = row.sign {
+            let sign = signed(sign, mtm);
+            line.addArrangedSubview(&sign);
+            line.setCustomSpacing_afterView(IN - SIGN, &sign);
+        }
         let place = place_of(&row);
         // On a button it is drawn with the words.
         let mark = row.mark.filter(|_| row.press.is_none());
@@ -69,9 +89,6 @@ impl RowView {
             }
         };
         marked(MarkPlace::Begins);
-        // Without words a field takes the line, and all others stand at its
-        // right edge.
-        let widest = (row.controls.iter().position(stretches)).filter(|_| row.words.is_empty());
         if widest.is_none() && !row.leads {
             hug(words.view(), 1.0);
             resist(words.view(), 250.0);
@@ -118,16 +135,10 @@ impl RowView {
             hug(words.view(), 251.0);
             rest();
         }
-        let alone = widest.filter(|_| row.controls.len() == 1).map(|_| inside);
-        let controls = row.controls.iter().enumerate().map(|(place, control)| {
-            let is_widest = widest == Some(place);
-            let room = alone.or_else(|| is_widest.then_some(inside - HEIGHT - GAP));
-            let made = ControlView::new(control.clone(), room, act, mtm);
-            hug(&made.view, if is_widest { 1.0 } else { 251.0 });
-            line.addArrangedSubview(&made.view);
-            made
-        });
-        let controls = controls.collect();
+        for (place, control) in controls.iter().enumerate() {
+            hug(&control.view, if widest == Some(place) { 1.0 } else { 251.0 });
+            line.addArrangedSubview(&control.view);
+        }
         if row.leads {
             rest();
         }
@@ -177,6 +188,7 @@ impl RowView {
             }
             Said::Button(button, _) => {
                 self.put_on(button, row);
+                button.setAccessibilityHelp(tip.as_deref());
                 ""
             }
         };
@@ -192,9 +204,9 @@ impl RowView {
         let Row { words, mark, note, .. } = row;
         let on = On {
             words: words.clone(),
-            keys: None,
             mark: *mark,
             note: note.clone(),
+            ..On::default()
         };
         // What is cut can be read whole under the pointer.
         let all = face(row.style).cuts(&on, self.inside);
@@ -213,6 +225,7 @@ impl RowView {
             let is_whole = row.press.is_some();
             (
                 (row.ground, row.style, row.wraps, row.gap == Gap::None, row.leads),
+                (row.sign, row.is_under),
                 // Which one it is changes nothing, but for the room of a dart.
                 row.mark.filter(|_| !is_whole).map(|mark| matches!(mark, Mark::Dart(_))),
                 row.words.is_empty(),
@@ -232,13 +245,18 @@ impl RowView {
             Said::Words(_) => None,
         };
         let controls = self.controls.iter();
-        let controls = controls.filter_map(|control| control.view.clone().downcast().ok());
+        let controls = controls.filter_map(|control| control.view.clone().downcast::<NSButton>().ok());
+        let controls = controls.filter(|control| control.isEnabled());
         words.into_iter().chain(controls).collect()
     }
 
-    /// What it lies on, and how far it is from the one above it.
-    pub fn place(&self) -> (Ground, Gap) {
-        (self.row.ground, self.row.gap)
+    /// What one writes in, if there is such a place in it.
+    pub fn field(&self) -> Option<Retained<NSTextField>> {
+        self.controls.iter().find_map(ControlView::field)
+    }
+
+    pub fn place(&self) -> Place {
+        Place::of(&self.row)
     }
 
     pub fn view(&self) -> &NSView {
@@ -267,7 +285,7 @@ enum MarkPlace {
 /// all the same.
 fn place_of(row: &Row) -> MarkPlace {
     match (row.ground, row.gap) {
-        (Ground::Window, _) => MarkPlace::Begins,
+        (Ground::Window | Ground::Head, _) => MarkPlace::Begins,
         (Ground::Plate, Gap::None) => MarkPlace::BeforeTheNote,
         (Ground::Plate, _) => MarkPlace::Ends,
     }
@@ -287,6 +305,27 @@ fn is_way_on(row: &Row) -> bool {
     row.ground == Ground::Window && row.words.is_empty() && row.controls.iter().any(is_primary)
 }
 
+/// The name of a page and what stands at the other end of it, where the plates end.
+fn is_head(row: &Row) -> bool {
+    row.style == Style::Title && !row.controls.is_empty()
+}
+
+/// What the controls of a row take of the room for a sentence. Of anything else they
+/// cut what is too long.
+fn beside(row: &Row, controls: &[ControlView]) -> f64 {
+    let controls = controls.iter().filter(|_| row.wraps && !row.words.is_empty());
+    controls.map(|control| control.view.fittingSize().width + GAP).sum()
+}
+
+fn signed(sign: Sign, mtm: MainThreadMarker) -> Retained<Drawn> {
+    let view = Drawn::new(NSSize::new(SIGN, SIGN), 0.0, mtm);
+    view.show(Box::new(move |area| signs::draw(sign, area, SIGN, INK)));
+    // The words say what it says.
+    view.setAccessibilityElement(false);
+    hug(&view, 251.0);
+    view
+}
+
 /// A field on the window itself is as wide as the plates.
 fn room_of(row: &Row, room: Room) -> Room {
     let is_field = row.ground == Ground::Window && row.words.is_empty() && row.controls.iter().any(stretches);
@@ -298,7 +337,8 @@ fn line(row: &Row, room: Room, mtm: MainThreadMarker) -> Retained<NSStackView> {
     let line = NSStackView::new(mtm);
     line.setOrientation(NSUserInterfaceLayoutOrientation::Horizontal);
     line.setSpacing(GAP);
-    line.setAlignment(match row.wraps {
+    // What stands beside a sentence is in the middle of it.
+    line.setAlignment(match row.wraps && row.controls.is_empty() {
         true => NSLayoutAttribute::Top,
         false => NSLayoutAttribute::CenterY,
     });
@@ -309,14 +349,15 @@ fn line(row: &Row, room: Room, mtm: MainThreadMarker) -> Retained<NSStackView> {
     };
     line.setEdgeInsets(NSEdgeInsets {
         top: lift,
-        left: room.pad,
+        left: room.pad + if row.is_under { IN } else { 0.0 },
         bottom: lift,
-        right: if is_way_on(row) { 0.0 } else { room.pad },
+        right: if is_way_on(row) || is_head(row) { 0.0 } else { room.pad },
     });
-    // What is said of the row above it is only as high as its words, or its
-    // picture.
-    let is_small = row.style == Style::Label && row.gap == Gap::None;
-    if !row.wraps && !is_small && row.picture.is_none() {
+    // What is said of the row above it, or of the plate below, is only as high as its
+    // words, or its picture.
+    let is_small = row.style == Style::Label && (row.gap == Gap::None || row.ground == Ground::Head);
+    let is_phrase = |control: &Control| matches!(control.kind, Kind::Phrase(_));
+    if !row.wraps && !is_small && !row.controls.iter().any(is_phrase) && row.picture.is_none() {
         let height = line.heightAnchor().constraintGreaterThanOrEqualToConstant(HEIGHT);
         height.setActive(true);
     }

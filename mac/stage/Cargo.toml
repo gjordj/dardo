@@ -11,6 +11,7 @@ publish.workspace = true
 testing = []
 
 [target.'cfg(target_os = "macos")'.dependencies]
+dardo-language.workspace = true
 dardo-lines.workspace = true
 dardo-protocol.workspace = true
 dardo-system.workspace = true

@@ -1,4 +1,4 @@
-//! Why no picture leaves the Mac, in the words of the brain and of the user.
+//! Why no picture leaves the Mac, in the words of the brain.
 
 /// Dardo cannot rule out that a password would be in the picture, or cannot read
 /// any.
@@ -38,48 +38,6 @@ impl Hold {
         }
     }
 
-    /// For the user, next to the pointer: what it is and what helps. In English
-    /// and in Spanish.
-    pub fn advice(self) -> [&'static str; 2] {
-        match self {
-            Hold::NoAccess => [
-                "Allow Accessibility to share the screen",
-                "Permite Accesibilidad para compartir la pantalla",
-            ],
-            Hold::FocusUnknown => [
-                "Something asks for a password, so Dardo does not look at the screen. Close it to go on, or say \
-                 “escape”.",
-                "Algo pide una contraseña, así que Dardo no mira la pantalla. Ciérralo para seguir, o di «escape».",
-            ],
-            Hold::NoBounds => [
-                "Screen paused: a password field is focused",
-                "Pantalla en pausa: estás en un campo de contraseña",
-            ],
-            Hold::PageUnknown => [
-                "Dardo can't check this page for password fields. Click into the page to continue.",
-                "Dardo no puede ver si esta página pide una contraseña. Haz clic en la página para seguir.",
-            ],
-            Hold::PageTooLarge => [
-                "This page is too large to check for password fields. Click into a field to continue.",
-                "Esta página es demasiado grande para ver si pide una contraseña. Haz clic en un campo para seguir.",
-            ],
-            Hold::PageHidden => [
-                "Dardo can't see this page's content, so it can't check it for password fields.",
-                "Dardo no ve el contenido de esta página, así que no sabe si pide una contraseña.",
-            ],
-            Hold::CannotFollow => [
-                "Dardo could not follow the app to another place and tries again. If that does not help, quit and open \
-                 Dardo again.",
-                "Dardo no ha podido seguir a la app a otro sitio y lo intenta otra vez. Si no lo consigue, cierra \
-                 Dardo y ábrelo de nuevo.",
-            ],
-            Hold::Unreadable => [
-                "macOS sends pictures of your screen that Dardo cannot read.",
-                "macOS manda imágenes de tu pantalla que Dardo no puede leer.",
-            ],
-        }
-    }
-
     /// It does not pass by itself, so there is no use in waiting before
     /// anybody hears of it.
     pub(crate) fn needs_help(self) -> bool {
@@ -112,21 +70,5 @@ mod tests {
             assert!(reason.starts_with("frame held: ") && reason.len() <= 200, "{reason}");
             assert!(reason.chars().all(|c| c == ' ' || c.is_ascii_graphic()), "{reason}");
         }
-    }
-
-    #[test]
-    fn the_user_hears_of_a_password_field_only_when_there_is_one() {
-        assert_eq!(HashSet::from(ALL.map(Hold::advice)).len(), ALL.len());
-        for hold in ALL {
-            let [english, spanish] = hold.advice();
-            assert_eq!(english.contains("a password field"), hold == Hold::NoBounds);
-            assert_eq!(spanish.contains("un campo de contraseña"), hold == Hold::NoBounds);
-        }
-        assert!(Hold::PageUnknown.advice()[0].contains("Click into the page"));
-        assert!(Hold::CannotFollow.advice()[0].ends_with("quit and open Dardo again."));
-        assert!(
-            !Hold::PageHidden.advice()[0].contains("Click into"),
-            "it would not help"
-        );
     }
 }

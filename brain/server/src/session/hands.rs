@@ -260,19 +260,22 @@ impl Confirm for RunHands {
 
     fn ask(&self, ask: Ask) -> LocalBoxFuture<'_, Reply> {
         Box::pin(async move {
-            let (line, by_itself) = (format!("{}: {}", self.written.borrow(), ask.summary), ask.by_itself);
-            let reply = match self.asked.has_let_go(&line) && by_itself {
+            let line = format!("{}: {}", self.written.borrow(), ask.summary);
+            // Of money they are told each time.
+            let goes_twice = ask.by_itself && ask.pays.is_none();
+            let reply = match self.asked.has_let_go(&line) && goes_twice {
                 true => Reply::Yes,
                 false => {
-                    let since = self.clock.now();
+                    let (since, id) = (self.clock.now(), self.line.get());
                     self.trace.asks(&ask.summary);
-                    let reply = self.client.confirm(Some(self.line.get()), ask.summary, by_itself).await;
+                    let reply = self.client.asks(Some(id), ask.summary, ask.by_itself, ask.pays);
+                    let reply = reply.await;
                     self.trace.waited(self.clock.now() - since);
                     reply
                 }
             };
             self.asked.answered(&reply);
-            if by_itself && reply == Reply::Yes {
+            if goes_twice && reply == Reply::Yes {
                 self.asked.lets_go(line);
             }
             reply

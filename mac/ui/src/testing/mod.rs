@@ -12,7 +12,7 @@ pub use crate::app::App;
 pub use crate::draw::{Act, Floor, List, Sheet};
 pub use crate::own::{Draft, Own, Todo};
 pub use crate::run::run_on;
-pub use crate::shown::{Content, Shown, Window};
+pub use crate::shown::{Body, Content, Looked, Shown, Window};
 pub use crate::windows::Windows;
 pub use picture::OffScreen;
 
@@ -115,16 +115,15 @@ impl Page {
         }
     }
 
-    /// The options, and the one that is chosen.
+    /// The options, or the ways, and the one that is chosen.
     pub fn options(&self, name: &str) -> (Vec<&str>, Option<&str>) {
-        match self.control(name) {
-            Kind::Choice { options, chosen, .. } => {
-                let options: Vec<&str> = options.iter().map(|option| &*option.words).collect();
-                let chosen = chosen.map(|place| options[place]);
-                (options, chosen)
-            }
+        let (options, chosen): (Vec<&str>, _) = match self.control(name) {
+            Kind::Choice { options, chosen, .. } => (options.iter().map(|option| &*option.words).collect(), chosen),
+            Kind::Ways { ways, chosen, .. } => (ways.iter().map(|(_, words)| &**words).collect(), chosen),
             _ => panic!("{name:?} is no choice"),
-        }
+        };
+        let chosen = chosen.map(|place| options[place]);
+        (options, chosen)
     }
 
     /// What each option shows in place of its words.
@@ -136,12 +135,11 @@ impl Page {
     }
 
     pub fn choose(&self, name: &str, option: &str, own: &mut Own) {
-        match self.control(name) {
-            Kind::Choice { options, choose, .. } => {
-                let place = options.iter().position(|one| one.words == option);
-                choose.run(place.unwrap_or_else(|| panic!("no {option:?} in {options:?}")), own);
-            }
-            _ => panic!("{name:?} is no choice"),
+        let (options, _) = self.options(name);
+        let place = options.iter().position(|one| *one == option);
+        let place = place.unwrap_or_else(|| panic!("no {option:?} in {options:?}"));
+        if let Kind::Choice { choose, .. } | Kind::Ways { choose, .. } = self.control(name) {
+            choose.run(place, own);
         }
     }
 }

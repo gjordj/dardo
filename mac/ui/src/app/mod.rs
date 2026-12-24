@@ -9,6 +9,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
 use dardo_app::{Shortcut, View, Wish};
+use dardo_language::texts;
 use dardo_system::spawn_on_main;
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
@@ -16,6 +17,7 @@ use objc2_app_kit::{NSMenu, NSWindow};
 use objc2_foundation::NSTimer;
 use tokio::sync::mpsc::UnboundedSender;
 
+use crate::clock::Clock;
 use crate::draw::Act;
 use crate::host::Host;
 use crate::own::{Own, Todo};
@@ -172,7 +174,8 @@ impl App {
 
     /// Of the program, for the keys of its menus.
     pub fn menu(&self) -> Retained<NSMenu> {
-        menu::main(&self.act, self.mtm)
+        let texts = texts(self.view.borrow().shown_in);
+        menu::main(&self.act, &texts.menu, self.mtm)
     }
 
     /// The app was opened while it runs.
@@ -215,13 +218,12 @@ impl App {
     }
 
     fn open(&self, window: Window, in_front: bool) -> &NSWindow {
-        let frame = self.windows.frame(window);
+        let frame = self.windows.turn_to(window);
         if in_front {
             self.windows.menu_box.close();
         }
         frame.opens();
         self.show(true);
-        self.windows.reveal(window);
         match in_front {
             true => self.host.front(&frame.window),
             false => self.host.behind(&frame.window),
@@ -246,7 +248,11 @@ impl App {
     }
 
     fn draw(&self, shown: Shown, is_news: bool) {
-        self.own.borrow_mut().clock = self.host.clock();
+        let language = self.view.borrow().shown_in;
+        self.own.borrow_mut().clock = Clock {
+            language,
+            ..self.host.clock()
+        };
         let content = shown.content(&self.view.borrow(), &self.own.borrow());
         self.windows.show(content, is_news);
     }

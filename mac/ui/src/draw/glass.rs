@@ -20,8 +20,9 @@ pub enum Glass {
     Window,
     /// A panel with corners that are so round.
     Panel(f64),
-    /// A plate in a window, so far from its edges.
-    Side(f64),
+    /// A plate in a window, so far from the edges of its view, and with corners that
+    /// are so round.
+    Plate { edge: f64, round: f64 },
 }
 
 define_class!(
@@ -52,7 +53,7 @@ define_class!(
                     rim(whole, shape, &[EDGE, EDGE], 0.0, 0.5);
                     rim(within(whole, 0.5), shape, &RIM, 90.0, 0.5);
                 }
-                Glass::Side(edge) => draw_plate(within(whole, edge), is_strong),
+                Glass::Plate { edge, round } => draw_plate(within(whole, edge), round, is_strong),
             }
         }
     }
@@ -87,7 +88,7 @@ pub fn pane(glass: Glass, content: &NSView, mtm: MainThreadMarker) -> Retained<N
             blur.round(round);
             blur.view
         }
-        Glass::Window | Glass::Side(_) => behind(mtm),
+        Glass::Window | Glass::Plate { .. } => behind(mtm),
     };
     for view in [&*blur, &*Pane::new(glass, mtm), content] {
         view.setFrame(all.bounds());
@@ -114,9 +115,9 @@ fn cut(all: &NSView, round: f64) {
     }
 }
 
-/// A plate for what stands at the side of a window.
-pub fn side(edge: f64, mtm: MainThreadMarker) -> Retained<NSView> {
-    Pane::new(Glass::Side(edge), mtm).into_super()
+/// A plate for what stands on one as a whole, and not row by row.
+pub fn plate_of(edge: f64, round: f64, mtm: MainThreadMarker) -> Retained<NSView> {
+    Pane::new(Glass::Plate { edge, round }, mtm).into_super()
 }
 
 fn behind(mtm: MainThreadMarker) -> Retained<NSView> {

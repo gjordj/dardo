@@ -4,7 +4,7 @@
 use std::mem::{replace, take};
 use std::rc::Rc;
 
-use dardo_gate::{Question, is_an_answer};
+use dardo_gate::{Question, is_an_answer, to_pay};
 use dardo_kernel::SpeechError;
 use dardo_speech::{is_mute, is_stop, may_be_for_dardo};
 use dardo_text::tongue::Tongue;
@@ -95,10 +95,12 @@ impl User {
         if let Some(words) = answer {
             self.desk.answer(&words, asked.as_ref());
             if !words.is_empty() {
-                let still_waits = asked.is_some() && self.desk.question() == asked;
-                let again = still_waits.then(|| News::Says(yes_or_no(&words, tongue)));
+                let still_waits = asked.filter(|line| self.desk.question().as_ref() == Some(line));
+                let again = still_waits.and_then(|line| not_that(&line, &words, tongue));
                 self.desk.tell(News::Answered(words));
-                again.into_iter().for_each(|again| self.desk.tell(again));
+                if let Some(again) = again {
+                    self.desk.tell(News::Says(again));
+                }
             }
             return;
         }
@@ -194,9 +196,16 @@ fn is_a_word_for_nobody(words: &str) -> bool {
     is_one && !is_an_answer(words) && !is_stop(words) && !is_mute(words)
 }
 
-/// What is asked still waits after that.
-fn yes_or_no(words: &str, tongue: Tongue) -> String {
+/// What the `line` asks still waits after that. `None`: whoever said yes to money and no
+/// more reads in the question itself what to say, and what goes by itself needs nothing.
+fn not_that(line: &Question, words: &str, tongue: Tongue) -> Option<String> {
+    if line.says_too_little(words) || line.pays && line.by_itself {
+        return None;
+    }
     let heard = tongue.quote(words.trim_matches(|c: char| !c.is_alphanumeric()));
-    let (i_heard, which) = (["I heard", "He oído"], ["Yes or no?", "¿Sí o no?"]);
-    format!("{} {heard}. {}", tongue.pick(i_heard), tongue.pick(which))
+    let which = match line.pays {
+        true => to_pay(tongue),
+        false => tongue.pick(["Yes or no?", "¿Sí o no?"]),
+    };
+    Some(format!("{} {heard}. {which}", tongue.pick(["I heard", "He oído"])))
 }

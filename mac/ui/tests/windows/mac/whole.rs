@@ -4,10 +4,11 @@ use std::collections::BTreeSet;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use dardo_app::{Missing, View};
+use dardo_app::{Missing, Update, View};
+use dardo_language::WRITTEN;
 use dardo_protocol::Label;
 use dardo_protocol::brain::Tokens;
-use dardo_ui::testing::{Own, Shown, Window, Windows, samples};
+use dardo_ui::testing::{Shown, Window, Windows, samples};
 use objc2::MainThreadMarker;
 use objc2::runtime::ProtocolObject;
 use objc2_app_kit::{
@@ -20,6 +21,19 @@ use super::stage::Mac;
 
 type Case = (Window, View);
 
+/// Of the window with the list, and the one with the first steps.
+const ALL: [Window; 9] = [
+    Window::Say,
+    Window::News,
+    Window::MyWords,
+    Window::Shortcuts,
+    Window::History,
+    Window::General,
+    Window::BeforeItActs,
+    Window::Privacy,
+    Window::FirstSteps,
+];
+
 /// Those that have only our words. The user's are cut when they are long.
 fn ours() -> Vec<Case> {
     let steps = [
@@ -30,14 +44,40 @@ fn ours() -> Vec<Case> {
         samples::ready(),
     ];
     let steps = steps.map(|view| (Window::FirstSteps, view));
-    let settings = [samples::ready(), samples::recorded()];
-    let settings = settings.map(|view| (Window::Settings, view));
+    let learn = [Window::Say, Window::News].map(|window| (window, samples::ready()));
     let words = samples::with_words(&["STAGE", "Supabase"]);
     let words = (Window::MyWords, words);
     let shortcuts = samples::with_shortcuts(&[("agenda", "abre Calendar"), ("mail", "open Gmail")]);
     let shortcuts = (Window::Shortcuts, shortcuts);
-    let lists = [words, shortcuts];
-    settings.into_iter().chain(lists).chain(steps).collect()
+    let news = [
+        Update::UpToDate,
+        Update::Coming(samples::release()),
+        Update::Out(samples::release()),
+        Update::NoAnswer,
+    ];
+    let news = news.map(|update| (Window::General, samples::with_news(update)));
+    let programs = samples::with(samples::ready(), |settings| settings.programs_ask = true);
+    let pays = samples::with(samples::ready(), |settings| settings.pays = true);
+    let settings = [
+        (Window::General, programs),
+        (Window::BeforeItActs, pays),
+        (Window::Privacy, samples::ready()),
+        (Window::Privacy, samples::recorded()),
+    ];
+    let lists = learn.into_iter().chain([words, shortcuts]);
+    lists.chain(news).chain(settings).chain(steps).collect()
+}
+
+/// In every language that there is.
+fn in_all_languages(cases: Vec<Case>) -> Vec<Case> {
+    let written = WRITTEN.into_iter().flat_map(|(language, _)| {
+        let shown_in = Some(language);
+        cases.iter().map(move |(window, view)| {
+            let view = view.clone();
+            (*window, View { shown_in, ..view })
+        })
+    });
+    written.collect()
 }
 
 /// Lays it out, and tells of all that one can see in it.
@@ -83,7 +123,7 @@ fn is_cut(_: &NSWindow, view: &NSView) -> bool {
 }
 
 pub fn nothing_is_cut_off(mtm: MainThreadMarker) {
-    let cut = wrong(ours(), is_cut, mtm);
+    let cut = wrong(in_all_languages(ours()), is_cut, mtm);
     assert!(cut.is_empty(), "{cut:#?}");
 }
 
@@ -165,7 +205,9 @@ fn unsaid(view: &NSView) -> Option<&'static str> {
         // is: there is one where somebody uses a mouse.
         Some("AXScrollArea" | "AXScrollBar") => None,
         _ if !has_name => Some("its name"),
-        Some("AXCheckBox" | "AXPopUpButton" | "AXTextField" | "AXIncrementor") if value.is_none() => Some("its value"),
+        Some("AXCheckBox" | "AXPopUpButton" | "AXTextField" | "AXIncrementor" | "AXRadioButton") if value.is_none() => {
+            Some("its value")
+        }
         _ => None,
     }
 }
@@ -199,7 +241,7 @@ pub fn voice_over_has_something_to_say_wherever_it_stops(mtm: MainThreadMarker) 
     ];
     let windows = Windows::new(Rc::new(|_| {}), Rc::new(|| {}), mtm);
     let menu = (Shown::Box, windows.menu_box.open(None, Mac::default().display));
-    let others = Window::ALL.map(|window| (Shown::Window(window), &*windows.frame(window).window));
+    let others = ALL.map(|window| (Shown::Window(window), &*windows.frame(window).window));
     let pages: Vec<_> = [menu].into_iter().chain(others).collect();
     let mut all = BTreeSet::new();
     for own in [samples::own(), asks] {
@@ -217,7 +259,7 @@ pub fn voice_over_has_something_to_say_wherever_it_stops(mtm: MainThreadMarker) 
 /// The agent takes the words of a dialog for what each of its buttons does.
 pub fn none_of_them_calls_itself_a_question(mtm: MainThreadMarker) {
     let windows = Windows::new(Rc::new(|_| {}), Rc::new(|| {}), mtm);
-    let all = Window::ALL.map(|window| &*windows.frame(window).window);
+    let all = ALL.map(|window| &*windows.frame(window).window);
     let menu = windows.menu_box.open(None, Mac::default().display);
     for window in all.into_iter().chain([menu]) {
         let kind = window.accessibilitySubrole().map(|kind| kind.to_string());
@@ -227,28 +269,27 @@ pub fn none_of_them_calls_itself_a_question(mtm: MainThreadMarker) {
 
 pub fn a_window_is_as_high_as_its_page(mtm: MainThreadMarker) {
     let windows = Windows::new(Rc::new(|_| {}), Rc::new(|| {}), mtm);
-    let window = &windows.frame(Window::Settings).window;
-    let show = |own: &Own| {
-        windows.show(Shown::Window(Window::Settings).content(&samples::ready(), own), true);
+    let window = &windows.frame(Window::FirstSteps).window;
+    let show = |view: &View| {
+        let content = Shown::Window(Window::FirstSteps).content(view, &samples::own());
+        windows.show(content, true);
         window.frame()
     };
-    let mut own = samples::own();
-    let usual = show(&own);
-    own.login.trouble = Some("not allowed".into());
-    let taller = show(&own);
+    // One of them has a button more.
+    let (less, more) = (samples::ready(), samples::installed());
+    let usual = show(&less);
+    let taller = show(&more);
     assert!(taller.size.height > usual.size.height);
     assert_eq!(taller.max().y, usual.max().y, "its upper edge stays there");
 
-    own.login.trouble = None;
-    show(&own);
+    show(&less);
     let screen = NSScreen::screens(mtm)
         .firstObject()
         .expect("a Mac with a screen")
         .visibleFrame();
     window.setFrameOrigin(NSPoint::new(100.0, screen.min().y + 5.0));
-    own.login.trouble = Some("not allowed".into());
     assert_eq!(
-        show(&own).min().y,
+        show(&more).min().y,
         screen.min().y,
         "it goes up when there is none below"
     );

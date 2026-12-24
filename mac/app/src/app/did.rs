@@ -27,12 +27,6 @@ pub(super) enum Did<'a> {
     HidTheArrow,
 }
 
-/// To try, in both lists.
-pub(super) const REPORT_THIS: [&str; 2] = [
-    "If something fails, say “report this”",
-    "Si algo falla, di «reporta esto»",
-];
-
 /// One click, and that was all of it.
 pub(super) fn is_a_press(order: &Order) -> bool {
     let is_click = |did: &OrderLine| did.how == OrderLine::OK && did.line.starts_with("click ");

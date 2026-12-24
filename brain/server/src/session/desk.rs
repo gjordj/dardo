@@ -68,9 +68,10 @@ impl LiveDesk {
     /// It takes the turn when it runs.
     fn to_run(&self, order: Instant) -> Order {
         let (place, spoken, asked) = (self.place.clone(), self.spoken.clone(), self.asked.clone());
-        // "Send it" may go on with "to Ana". Ultra fast it does not wait for
-        // that.
-        let is_harmless = order.is_harmless() || place.terms.is_ultra_fast() && order.sends();
+        // "Send it" may go on with "to Ana". Ultra fast it does not wait for that,
+        // unless they want to be asked before anything is sent.
+        let sends_at_once = place.terms.is_ultra_fast() && place.terms.may().sends;
+        let is_harmless = order.is_harmless() || sends_at_once && order.sends();
         let run = Box::pin(async move {
             let Some(turn) = place.floor.take_for(spoken.trace()) else {
                 return Ordered::Failed(order.give_back(&place, BUSY.into()));

@@ -4,10 +4,10 @@ use std::path::Path;
 use std::process;
 use std::time::Duration;
 
+use dardo_language::notices::Texts;
 use dardo_protocol::brain::Speaker;
 use dardo_stage::{COMPANION, LIST};
 use dardo_system::Window;
-use dardo_text::tongue::Tongue;
 use dardo_update::{Update, Version};
 use futures_util::stream::once;
 use futures_util::{FutureExt, StreamExt};
@@ -32,23 +32,12 @@ const GOES_WELL_AFTER: Duration = Duration::from_secs(60);
 
 /// Where they have to take it. An app that was left among the downloads runs
 /// where nobody may write, and a company may keep /Applications closed.
-pub(super) fn elsewhere(newer: Version, app: &Path, tongue: Tongue) -> Notice {
-    let short = tongue.pick(["Dardo cannot update itself here", "Dardo no puede actualizarse aquí"]);
-    let why = tongue.pick([
-        format!("Version {newer} is out, and Dardo cannot update itself where it is."),
-        format!("Ha salido la versión {newer}, y Dardo no puede actualizarse donde está."),
-    ]);
-    let way = tongue.pick(match app.starts_with("/Applications") {
-        true => [
-            "Quit it, copy it to a folder “Applications” in your home folder and open it there.",
-            "Ciérralo, cópialo a una carpeta «Applications» en tu carpeta de inicio y ábrelo ahí.",
-        ],
-        false => [
-            "Quit it, move it to Applications and open it there.",
-            "Ciérralo, llévalo a Aplicaciones y ábrelo ahí.",
-        ],
-    });
-    Notice::new(short, format!("{why} {way}"))
+pub(super) fn elsewhere(newer: Version, app: &Path, texts: &Texts) -> Notice {
+    let how = match app.starts_with("/Applications") {
+        true => texts.move_it_home,
+        false => texts.move_it,
+    };
+    Notice::new(texts.cannot_update, how(&newer.to_string()))
 }
 
 impl Event {
@@ -75,16 +64,17 @@ impl App {
         let Some(version) = self.ports.updates.arrived() else {
             return;
         };
-        let settings = &self.view.settings;
-        let updated = format!("🎉 Updated to {version}");
+        let (settings, shown) = (&self.view.settings, self.shown());
+        let version = version.to_string();
         if settings.live {
+            let updated = (shown.notices.updated)(&version);
             return self.show.stage.say(&updated, now());
         }
         // It comes back as they left it, and they may have forgotten how.
         let keys = settings.talk_key();
-        let before = format!("{updated}. Still muted: press ");
-        let text = [&*before, &keys.to_string(), " to unmute"];
-        self.show.stage.say_keys(text, keys.keys(), now());
+        let before = (shown.notices.updated_and_muted)(&version);
+        let text = [&*before, &keys.shown(&shown.keys), shown.notices.to_unmute];
+        self.show.stage.say_keys(text, keys.keys(&shown.keys.names), now());
     }
 
     pub(super) fn settles(&mut self) {
@@ -124,7 +114,7 @@ impl App {
     fn say_that_it_stays(&mut self, newer: Version) {
         let is_there = self.stirred.elapsed() < THERE && !self.is_busy();
         if is_there && !self.view.settings.told_to_move {
-            self.mention(&elsewhere(newer, &self.ports.places.app, self.tongue));
+            self.mention(&elsewhere(newer, &self.ports.places.app, &self.shown().notices));
             self.change(|settings| settings.told_to_move = true);
         }
     }

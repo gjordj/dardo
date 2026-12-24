@@ -29,10 +29,12 @@ pub enum Told {
     /// Why a line was refused, for the user alone: it may name another app.
     Blocked(String),
     /// May the agent do this? The session waits for its answer, and the brain
-    /// for so long. `by_itself`: it does, unless the user says no.
+    /// for so long. `by_itself`: it does, unless the user says no. `pays`: money goes
+    /// out by it.
     Asks {
         about: String,
         by_itself: bool,
+        pays: bool,
         within: Duration,
     },
     /// They gave the answer aloud, and the brain has heard it.

@@ -23,8 +23,11 @@ impl App {
         if self.view.settings == before {
             return;
         }
+        if self.view.settings.shown_in != before.shown_in {
+            self.follow_language();
+        }
         self.saved(
-            "your settings",
+            self.shown().notices.settings_not_saved,
             self.view.settings.save(&settings_file(&self.ports.places)),
         );
         self.show_as_chosen();
@@ -125,7 +128,7 @@ impl App {
     fn delete_record(&self) -> Result<(), String> {
         let Some(thinker) = &self.thinker else { return Ok(()) };
         let deleted = Record::in_folder(&thinker.config.data_dir).delete();
-        deleted.map_err(|why| format!("cannot delete the record: {}", reason(&why)))
+        deleted.map_err(|why| reason(&why))
     }
 
     pub(super) fn tell_record(&mut self) {
@@ -134,7 +137,7 @@ impl App {
             open.session.record(on);
         }
         if !on && let Err(why) = self.delete_record() {
-            self.notify(&Notice::new("Could not delete the record", format!("Dardo {why}.")));
+            self.notify(&Notice::failed(self.shown().notices.record_not_deleted, &why));
         }
     }
 
@@ -142,7 +145,7 @@ impl App {
     fn delete_old_tasks(&mut self) -> Result<(), String> {
         let deleted = private::delete(&tasks_file(&self.ports.places));
         self.view.has_old_tasks = deleted.is_err();
-        deleted.map_err(|why| format!("cannot delete the old list of tasks: {}", reason(&why)))
+        deleted.map_err(|why| reason(&why))
     }
 
     pub(super) fn forget(&mut self) {
@@ -150,14 +153,17 @@ impl App {
         self.memory = Memory::default();
         self.save_memory();
         self.delete_recordings();
+        let notices = &self.shown().notices;
         let notes = self.notes().map_or(Ok(()), |notes| notes.clear());
+        let notes = notes.map_err(|why| (notices.notes_not_deleted)(&why.to_string()));
         let diary = self.ports.diary.delete();
-        let diary = diary.map_err(|why| format!("cannot delete the diary: {}", reason(&why)));
-        let (record, tasks) = (self.delete_record(), self.delete_old_tasks());
-        let notes = notes.map_err(|why| why.to_string());
+        let diary = diary.map_err(|why| (notices.diary_not_deleted)(&reason(&why)));
+        let record = self
+            .delete_record()
+            .map_err(|why| (notices.record_not_deleted.full)(&why));
+        let tasks = self.delete_old_tasks().map_err(|why| (notices.tasks_not_deleted)(&why));
         if let Err(why) = notes.and(diary).and(record).and(tasks) {
-            let why = format!("Dardo {why}.");
-            self.notify(&Notice::new("Could not delete all", why));
+            self.notify(&Notice::new(notices.not_all_deleted, why));
         }
         self.look_at_what_it_knows();
     }
@@ -170,7 +176,10 @@ impl App {
     }
 
     fn save_memory(&mut self) {
-        self.saved("what it remembers", self.memory.save(&memory_file(&self.ports.places)));
+        self.saved(
+            self.shown().notices.memory_not_saved,
+            self.memory.save(&memory_file(&self.ports.places)),
+        );
         self.tell_memory();
     }
 

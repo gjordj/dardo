@@ -259,6 +259,7 @@ impl Case {
             platform: self.platform,
             live: self.live,
             asks: if self.confirmations { Asks::First } else { Asks::Never },
+            may: May::default(),
             risk_check: if self.off { RiskCheck::Off } else { RiskCheck::Mutating },
             fast_path: self.fast_path,
             threshold: self.threshold,

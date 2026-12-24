@@ -1,9 +1,9 @@
 //! Times in words, for whoever looks at them now.
 
+use dardo_language::clock::Texts;
+use dardo_language::{Language, texts};
+
 const DAY: f64 = 86_400.0;
-const MONTHS: [&str; 12] = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
 
 /// All in seconds since 1970.
 #[derive(Clone, Copy)]
@@ -14,6 +14,8 @@ pub struct Clock {
     pub offset: fn(f64) -> f64,
     /// The user reads 3 in the afternoon as "3:00 PM".
     pub is_twelve_hours: bool,
+    /// And the words around it in this one.
+    pub language: Option<Language>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -24,8 +26,13 @@ pub enum Day {
 }
 
 impl Clock {
+    /// In days since 1970, where the user is.
+    pub fn today(&self) -> i64 {
+        self.date(self.now)
+    }
+
     pub fn day(&self, then: f64) -> Day {
-        match self.date(self.now) - self.date(then) {
+        match self.today() - self.date(then) {
             ..=0 => Day::Today,
             1 => Day::Yesterday,
             _ => Day::Earlier,
@@ -34,27 +41,44 @@ impl Clock {
 
     pub fn day_name(&self, then: f64) -> String {
         match self.day(then) {
-            Day::Today => "Today".into(),
-            Day::Yesterday => "Yesterday".into(),
+            Day::Today => self.texts().today.into(),
+            Day::Yesterday => self.texts().yesterday.into(),
             Day::Earlier => self.date_name(then),
         }
     }
 
     /// For whoever reads it on another day.
     pub fn date_name(&self, then: f64) -> String {
-        day_and_month(self.date(then))
+        let (day, month) = day_and_month(self.date(then));
+        (self.texts().date)(day, month)
     }
 
     pub fn time(&self, then: f64) -> String {
         let minutes = (self.here(then).rem_euclid(DAY) / 60.0) as u32;
         let (hour, minute) = (minutes / 60, minutes % 60);
         match self.is_twelve_hours {
-            true => {
-                let half = if hour < 12 { "AM" } else { "PM" };
-                format!("{}:{minute:02} {half}", (hour + 11) % 12 + 1)
-            }
+            true => (self.texts().twelve_hours)(hour, minute),
             false => format!("{hour}:{minute:02}"),
         }
+    }
+
+    /// How long something was.
+    pub fn took(&self, seconds: f64) -> String {
+        let texts = self.texts();
+        // What rounds up to the next unit is said in it.
+        if seconds < 9.95 {
+            (texts.tenths)(seconds)
+        } else if seconds < 59.5 {
+            (texts.seconds)(seconds)
+        } else if seconds < 3570.0 {
+            (texts.minutes)(seconds / 60.0)
+        } else {
+            (texts.hours)(seconds / 3600.0)
+        }
+    }
+
+    fn texts(&self) -> &'static Texts {
+        &texts(self.language).clock
     }
 
     fn here(&self, then: f64) -> f64 {
@@ -67,29 +91,16 @@ impl Clock {
     }
 }
 
-/// How long something was.
-pub fn took(seconds: f64) -> String {
-    // What rounds up to the next unit is said in it.
-    if seconds < 9.95 {
-        format!("{seconds:.1} s")
-    } else if seconds < 59.5 {
-        format!("{seconds:.0} s")
-    } else if seconds < 3570.0 {
-        format!("{:.0} min", seconds / 60.0)
-    } else {
-        format!("{:.0} h", seconds / 3600.0)
-    }
-}
-
-/// Counted in years that begin in March, so the leap day is the last one.
-fn day_and_month(date: i64) -> String {
+/// The month from 0. Counted in years that begin in March, so the leap day is the
+/// last one.
+fn day_and_month(date: i64) -> (i64, usize) {
     const FOUR_CENTURIES: i64 = 146_097;
     let day = (date + 719_468).rem_euclid(FOUR_CENTURIES);
     let year = (day - day / 1460 + day / 36_524 - day / (FOUR_CENTURIES - 1)) / 365;
     let day = day - (365 * year + year / 4 - year / 100);
     let month = (5 * day + 2) / 153;
     let day = day - (153 * month + 2) / 5 + 1;
-    format!("{day} {}", MONTHS[(month as usize + 2) % 12])
+    (day, (month as usize + 2) % 12)
 }
 
 #[cfg(test)]
@@ -105,6 +116,14 @@ mod tests {
             now: NOW,
             offset: |_| HOUR,
             is_twelve_hours: false,
+            language: None,
+        }
+    }
+
+    fn in_spanish(clock: Clock) -> Clock {
+        Clock {
+            language: Some(Language::Spanish),
+            ..clock
         }
     }
 
@@ -118,6 +137,10 @@ mod tests {
         assert_eq!(clock.day(midnight - DAY - 1.0), Day::Earlier);
         assert_eq!(clock.day_name(midnight - 1.0), "Yesterday");
         assert_eq!(clock.day_name(midnight - DAY - 1.0), "20 Dec");
+        let clock = in_spanish(clock);
+        assert_eq!(clock.day_name(NOW), "Hoy");
+        assert_eq!(clock.day_name(midnight - 1.0), "Ayer");
+        assert_eq!(clock.day_name(midnight - DAY - 1.0), "20 dic");
         // A clock that was put right since then.
         assert_eq!(clock.day(NOW + 5.0), Day::Today);
     }
@@ -134,37 +157,41 @@ mod tests {
                 }
             },
             is_twelve_hours: true,
+            language: None,
         };
         assert_eq!(new_york.time(NOW), "10:04 AM");
+        assert_eq!(in_spanish(new_york).time(NOW), "10:04 a. m.");
         assert_eq!(new_york.time(1_782_057_600.0), "12:00 PM");
         assert_eq!(new_york.day_name(1_782_057_600.0), "21 Jun");
     }
 
     #[test]
     fn how_long_it_was() {
-        for (seconds, words) in [
-            (0.44, "0.4 s"),
-            (9.94, "9.9 s"),
-            (9.96, "10 s"),
-            (59.7, "1 min"),
-            (95.0, "2 min"),
-            (3580.0, "1 h"),
-            (7400.0, "2 h"),
+        for (seconds, english, spanish) in [
+            (0.44, "0.4 s", "0,4 s"),
+            (9.94, "9.9 s", "9,9 s"),
+            (9.96, "10 s", "10 s"),
+            (59.7, "1 min", "1 min"),
+            (95.0, "2 min", "2 min"),
+            (3580.0, "1 h", "1 h"),
+            (7400.0, "2 h", "2 h"),
         ] {
-            assert_eq!(took(seconds), words, "{seconds}");
+            let read = [madrid(), in_spanish(madrid())].map(|clock| clock.took(seconds));
+            assert_eq!(read, [english, spanish], "{seconds}");
         }
     }
 
     #[test]
     fn every_day_has_its_date() {
-        for (date, words) in [
-            (0, "1 Jan"),
-            (59, "1 Mar"),
-            (19_782, "29 Feb"),
-            (19_783, "1 Mar"),
-            (20_088, "31 Dec"),
+        for (date, day, month) in [
+            (0, 1, "Jan"),
+            (59, 1, "Mar"),
+            (19_782, 29, "Feb"),
+            (19_783, 1, "Mar"),
+            (20_088, 31, "Dec"),
         ] {
-            assert_eq!(day_and_month(date), words);
+            let name = madrid().date_name(date as f64 * DAY);
+            assert_eq!(name, format!("{day} {month}"));
         }
     }
 }

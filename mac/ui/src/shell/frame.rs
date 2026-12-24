@@ -10,7 +10,7 @@ use objc2_app_kit::{
     NSAccessibility, NSAccessibilityStandardWindowSubrole, NSBackingStoreType, NSColor, NSTextView, NSToolbar, NSView,
     NSWindow, NSWindowButton, NSWindowDelegate, NSWindowStyleMask, NSWindowTitleVisibility, NSWindowToolbarStyle,
 };
-use objc2_foundation::{NSNotification, NSObjectProtocol, NSPoint, NSRect, NSString};
+use objc2_foundation::{NSNotification, NSObjectProtocol, NSPoint, NSRect, NSSize, NSString};
 
 use super::Moved;
 use crate::draw::{Glass, editor, pane};
@@ -20,6 +20,9 @@ pub struct Ivars {
     closed: Cell<Option<Instant>>,
     /// It is gone as soon as the user is elsewhere.
     is_fleeting: bool,
+    /// How far in the middle of the button is that closes it, from the left and from the
+    /// top. `None`: where macOS has it.
+    button: Cell<Option<f64>>,
     moved: Moved,
     editor: OnceCell<Retained<NSTextView>>,
 }
@@ -38,6 +41,15 @@ define_class!(
         #[unsafe(method(windowWillClose:))]
         fn window_closes(&self, _: &NSNotification) {
             self.closes();
+        }
+
+        /// macOS puts its button back each time.
+        #[unsafe(method(windowDidResize:))]
+        fn has_another_size(&self, news: &NSNotification) {
+            let window = news.object().and_then(|window| window.downcast::<NSWindow>().ok());
+            if let Some(window) = window {
+                self.place_the_button(&window);
+            }
         }
 
         #[unsafe(method(windowDidResignKey:))]
@@ -63,6 +75,7 @@ impl Watcher {
             is_open: Cell::new(false),
             closed: Cell::new(None),
             is_fleeting,
+            button: Cell::new(None),
             moved,
             editor: OnceCell::new(),
         });
@@ -89,6 +102,22 @@ impl Watcher {
     /// The last time. `None`: it never was open.
     pub fn closed(&self) -> Option<Instant> {
         self.ivars().closed.get()
+    }
+
+    fn place_the_button(&self, window: &NSWindow) {
+        let Some(middle) = self.ivars().button.get() else {
+            return;
+        };
+        let Some(button) = window.standardWindowButton(NSWindowButton::CloseButton) else {
+            return;
+        };
+        // SAFETY: nobody takes it away while this looks at it.
+        let Some(bar) = (unsafe { button.superview() }) else {
+            return;
+        };
+        let there = NSPoint::new(middle, window.frame().size.height - middle);
+        let (there, size) = (bar.convertPoint_fromView(there, None), button.frame().size);
+        button.setFrameOrigin(NSPoint::new(there.x - size.width / 2.0, there.y - size.height / 2.0));
     }
 }
 
@@ -142,6 +171,28 @@ impl Frame {
         let watcher = Watcher::new(false, moved, mtm);
         window.setDelegate(Some(ProtocolObject::from_ref(&*watcher)));
         Frame { window, watcher }
+    }
+
+    /// What is in it now. One hears it, and sees it where macOS lists the windows.
+    pub fn name(&self, title: &str) {
+        if self.window.title().to_string() != title {
+            self.window.setTitle(&NSString::from_str(title));
+            self.watcher.place_the_button(&self.window);
+        }
+    }
+
+    /// The middle of the button that closes it is so far from the left and from the top.
+    pub fn put_the_button(&self, middle: f64) {
+        self.watcher.ivars().button.set(Some(middle));
+        self.watcher.place_the_button(&self.window);
+    }
+
+    /// They can make it higher than this, and no wider: every row has its width.
+    pub fn grows_from(&self, size: NSSize) {
+        let window = &self.window;
+        window.setStyleMask(window.styleMask() | NSWindowStyleMask::Resizable);
+        window.setContentMinSize(size);
+        window.setContentMaxSize(NSSize::new(size.width, f64::MAX));
     }
 
     pub fn is_open(&self) -> bool {

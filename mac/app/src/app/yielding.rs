@@ -24,10 +24,9 @@ impl App {
         self.errands.start(Errand::Others, news.map(they_are).chain(end));
     }
 
-    /// Why nobody hears them, if that is all that Live waits for.
-    pub(super) fn yields(&self) -> Option<String> {
-        let who = self.others.first().filter(|_| self.can_go_live())?;
-        Some(format!("{who} uses the microphone"))
+    /// Who has the microphone, if that is all that Live waits for.
+    pub(super) fn yields(&self) -> Option<&str> {
+        self.others.first().filter(|_| self.can_go_live())
     }
 
     /// Who uses it changes with time too. They are told once why nobody hears
@@ -46,11 +45,11 @@ impl App {
         }
         if self.others.first().is_none() || !self.view.settings.live {
             self.knows_who = false;
-        } else if let Some(why) = self.yields().filter(|_| !self.knows_who) {
+        } else if let Some(who) = self.yields().filter(|_| !self.knows_who) {
+            let says = (self.shown().notices.hears_after_the_call)(who);
             self.knows_who = true;
             // They know when they can speak.
             self.greets = false;
-            let says = format!("{why}. I'll listen again after that.");
             self.show.stage.say(&says, now());
         }
     }

@@ -10,6 +10,7 @@ use dardo_hands::Tolerance;
 use dardo_instant::{put, shortcut as spoken_shortcut};
 use dardo_kernel::config::SpokenShortcut;
 use dardo_kernel::private;
+use dardo_language::Language;
 use dardo_protocol::Mode;
 use dardo_stage::{Speed, TextSize};
 use serde::{Deserialize, Serialize};
@@ -17,6 +18,17 @@ use serde_json::{Map, Value, json};
 
 use crate::light::Light;
 use crate::shortcut::{Shortcut, TalkKey};
+
+/// What comes before something that cannot be taken back.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Before {
+    /// They see what is about to happen, and have some seconds to stop it.
+    CountsDown,
+    /// It waits for their yes.
+    Asks,
+    /// Nothing: it does it.
+    AtOnce,
+}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -43,6 +55,11 @@ pub struct Settings {
     pub countdown: u8,
     /// It waits for no no, and does what they say though they may go on.
     pub ultra_fast: bool,
+    /// It does each of these without asking when they asked for it: to send
+    /// something, to pay, to type a password.
+    pub sends: bool,
+    pub pays: bool,
+    pub signs_in: bool,
     pub tolerance: Tolerance,
 
     // What it sees, and who else does.
@@ -59,6 +76,9 @@ pub struct Settings {
     pub programs_ask: bool,
 
     // What it shows.
+    /// What the windows and the cards are written in, by its code. `None`: the
+    /// language of their Mac. What it answers is in the one that they speak.
+    pub shown_in: Option<String>,
     /// Its arrow stays beside their mouse. If not, it comes when it has
     /// something to tell or to do, and goes again.
     pub companion: bool,
@@ -124,12 +144,16 @@ impl Default for Settings {
             ask_first: false,
             countdown: 3,
             ultra_fast: false,
+            sends: true,
+            pays: false,
+            signs_in: false,
             tolerance: Tolerance::default(),
             only_app: None,
             agreed: None,
             memory: true,
             record: false,
             programs_ask: false,
+            shown_in: None,
             companion: true,
             follows_pointer: true,
             speed: Speed::default(),
@@ -160,20 +184,17 @@ impl Settings {
     /// As short and as long as it can be.
     pub const COUNTDOWN: RangeInclusive<u8> = 1..=10;
 
-    /// Who is asked needs no countdown.
-    pub fn counts_down(&self) -> bool {
-        !self.ask_first && !self.ultra_fast
+    pub fn before(&self) -> Before {
+        match (self.ask_first, self.ultra_fast) {
+            (true, _) => Before::Asks,
+            (false, true) => Before::AtOnce,
+            (false, false) => Before::CountsDown,
+        }
     }
 
-    pub fn count_down(&mut self, on: bool) {
-        self.ultra_fast = !on;
-        self.ask_first &= !on;
-    }
-
-    /// When this is turned off again, it is as it was before: who had a
-    /// countdown is not without one all of a sudden.
-    pub fn ask(&mut self, on: bool) {
-        self.ask_first = on;
+    pub fn act(&mut self, before: Before) {
+        self.ask_first = before == Before::Asks;
+        self.ultra_fast = before == Before::AtOnce;
     }
 
     pub fn load(file: &Path) -> Settings {
@@ -217,6 +238,7 @@ impl Settings {
         for text in [&mut self.only_app, &mut self.model, &mut self.speech] {
             blank(text);
         }
+        self.shown_in.take_if(|code| Language::of(code).is_none());
         // Whoever writes one again writes it another way.
         let mut known = BTreeSet::new();
         let words = self.words.iter().rev();
@@ -279,32 +301,33 @@ mod tests {
         assert!(Settings::read(br#"{"ask_first": true}"#).ask_first);
     }
 
-    /// Whether it counts down, and whether it asks: the switches that they see.
-    fn before_it_acts(settings: &Settings) -> [bool; 2] {
-        [settings.counts_down(), settings.ask_first]
+    #[test]
+    fn each_of_the_three_ways_is_one_choice() {
+        let mut settings = Settings::default();
+        assert_eq!(settings.before(), Before::CountsDown);
+        for before in [Before::Asks, Before::AtOnce, Before::CountsDown] {
+            settings.act(before);
+            assert_eq!(settings.before(), before);
+        }
+        assert_eq!(settings, Settings::default());
     }
 
     #[test]
-    fn it_counts_down_or_asks_or_does_it_at_once() {
-        let mut settings = Settings::default();
-        assert_eq!(before_it_acts(&settings), [true, false]);
-        settings.ask(true);
-        assert_eq!(before_it_acts(&settings), [false, true], "one turns the other off");
-        settings.count_down(true);
-        assert_eq!(before_it_acts(&settings), [true, false]);
-        settings.count_down(false);
-        assert_eq!(before_it_acts(&settings), [false, false]);
-        assert!(settings.ultra_fast, "the brain hears of it");
-        settings.count_down(true);
-        assert!(!settings.ultra_fast);
-        for on in [true, false] {
-            settings.count_down(on);
-            settings.ask(true);
-            assert_eq!(before_it_acts(&settings), [false, true]);
-            settings.ask(false);
-            assert_eq!(before_it_acts(&settings), [on, false], "as it was before");
-        }
-        assert_eq!(settings.countdown, Settings::default().countdown);
+    fn it_sends_what_they_asked_for_and_asks_before_it_pays_or_signs_in() {
+        let alone = |text: &[u8]| {
+            let settings = Settings::read(text);
+            [settings.sends, settings.pays, settings.signs_in]
+        };
+        assert_eq!(alone(br#"{"welcomed": true}"#), [true, false, false]);
+        assert_eq!(alone(br#"{"sends": false, "pays": true}"#), [false, true, false]);
+    }
+
+    #[test]
+    fn it_is_written_in_the_language_of_their_mac_until_they_choose() {
+        let shown_in = |text: &[u8]| Settings::read(text).shown_in;
+        assert_eq!(shown_in(br#"{"welcomed": true}"#), None);
+        assert_eq!(shown_in(br#"{"shown_in": "es"}"#).as_deref(), Some("es"));
+        assert_eq!(shown_in(br#"{"shown_in": "klingon"}"#), None);
     }
 
     #[test]
@@ -314,14 +337,14 @@ mod tests {
             r#"{"ask_first": true, "ultra_fast": true}"#,
         ] {
             let settings = Settings::read(text.as_bytes());
-            assert_eq!(before_it_acts(&settings), [false, true], "{text}");
+            assert_eq!(settings.before(), Before::Asks, "{text}");
         }
     }
 
     #[test]
     fn who_had_it_ultra_fast_has_no_countdown_and_the_rest_as_it_was() {
         let settings = Settings::read(br#"{"ultra_fast": true}"#);
-        assert_eq!(before_it_acts(&settings), [false, false]);
+        assert_eq!(settings.before(), Before::AtOnce);
         assert_eq!(
             settings,
             Settings {
@@ -480,7 +503,7 @@ mod tests {
     fn modifiers_alone_are_there_to_talk_and_for_nothing_else() {
         let settings = Settings::read(br#"{"talk": "cmd+shift+option", "open": "shift+cmd", "stop": "option+cmd"}"#);
         assert_eq!((&settings.open, &settings.stop), (&None, &None));
-        assert_eq!(settings.talk_key().to_string(), "⌥⇧⌘");
+        assert_eq!(settings.talk_key(), TalkKey::Keys("option+shift+cmd".parse().unwrap()));
         let written = serde_json::to_vec(&settings).unwrap();
         assert_eq!(Settings::read(&written), settings);
         let written: Value = serde_json::from_slice(&written).unwrap();

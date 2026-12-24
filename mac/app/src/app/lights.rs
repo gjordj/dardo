@@ -8,7 +8,7 @@ use futures_util::stream::once;
 use tokio::time::sleep;
 
 use super::{App, Errand, then};
-use crate::light::{HEARS, Light, THINKS};
+use crate::light::Light;
 use crate::show::now;
 
 /// What is over sooner needs no word, and they have read by then what they
@@ -60,7 +60,11 @@ impl App {
         let Some(light) = self.light().filter(|_| !self.show.stage.is_read(now())) else {
             return;
         };
-        let means = self.tongue.pick(if light == Light::Thinks { THINKS } else { HEARS });
+        let texts = &self.shown().light;
+        let means = match light {
+            Light::Thinks => texts.thinks,
+            _ => texts.hears,
+        };
         self.show.stage.say(means, now());
         let read = async move {
             sleep(READS).await;

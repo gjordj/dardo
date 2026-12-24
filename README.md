@@ -142,16 +142,16 @@ that it saves.
   something to say or to ask, or while it works. Your screenshots, your recordings
   and a screen that you share have Dardo in them, as any other app, until you turn
   off **Show Dardo in screenshots and recordings** there.
-- **My words**, in the settings, are the names it should know: your products,
+- **My words**, a page of its window, are the names it should know: your products,
   people, places. It hears them better then, and writes them as you do. You can
   also say "learn Supabase". If it got one wrong, say so, and that one is gone.
   The names of your apps, and of the tabs and windows that are open, it knows by
   itself.
 - **Shortcuts** are words of your own for something longer. Say "when I say mail,
   open Gmail", and from then on "mail" is enough. One can stand for all that you can
-  ask for, also for several things at once. In the settings you see them, change
-  them and take them away. "One", "two" and "three" go to that tab of the terminal
-  without your help, and you can turn that off there.
+  ask for, also for several things at once. Its window has a page where you see them,
+  change them and take them away. "One", "two" and "three" go to that tab of the
+  terminal without your help, and you can turn that off there.
 - **What you have to do** can be a list of your own. "Put buying milk on my list"
   writes it down, "what do I have to do?" tells you all of it, and "I have the milk"
   takes it off. It stays on your Mac from one day to the next.
@@ -169,10 +169,11 @@ that it saves.
   hears you, and does what needs no thinking. The rest waits, and it goes on when
   the internet is back. When Claude is slow to answer, it says that it heard you,
   and what you say meanwhile is added.
-- **Its own windows** open by their names, like an app: "open Dardo's settings",
-  "abre el historial de Dardo", "open my words in Dardo", "open the Dardo
-  menu". It sees them, and changes a setting when you name it: "turn off Live in
-  Dardo".
+- **Its window** has a list of pages at the left: what you can say, what each version
+  brought, your words, your shortcuts, the history and the settings. The last four open
+  by their names, like an app: "open Dardo's settings", "abre el historial de Dardo",
+  "open my words in Dardo". So does "the Dardo menu". It sees them, and changes a
+  setting when you name it: "turn off Live in Dardo".
 - **What's new** in a newer version is in the middle of the screen once you pause:
   a few things, and what to say to try each. What you have tried is crossed off,
   and after a minute all of it goes. "What's new?" brings it back.
@@ -254,17 +255,18 @@ how you are signed in. Check that the terms of your plan allow it.
   recorded of your voice, and the list of tasks that an older version kept.
 - The diary is `diary.txt` in the same folder. When something does not work, it
   says what happened and when: that it heard 15 letters, and never which.
-- **Keep what I ask, what came of it and pictures, for 14 days** in the settings is
-  off until you turn it on. Then `record.jsonl` in `~/.dardo` has a line for each
-  order: your words as they were understood, the app in front, what was done, what
-  came of it and how long that took. `dardo tried` finds in it what did not work. The
-  folder `pictures` beside it has small pictures of the screen, for the history: one
-  for each app, page or tab that Dardo went to, and at most six for an order. None of
-  this ever leaves your Mac. Of what Dardo typed, and of what you say about a
-  password, a key or a code, the record only has the number of letters, and no
-  picture. A password that you say without calling it one is in it, unless it was
-  typed into a password field. Turn the switch off, and the record is deleted, with its pictures.
-- **Record my voice, for 7 days** in the settings is off until you turn it on. It
+- **Keep what I ask, what came of it and small pictures, for 14 days**, under
+  **Privacy** in the settings, is off until you turn it on. Then `record.jsonl` in
+  `~/.dardo` has a line for each order: your words as they were understood, the app in
+  front, what was done, what came of it and how long that took. `dardo tried` finds in
+  it what did not work. The folder `pictures` beside it has small pictures of the
+  screen, for the history: one for each app, page or tab that Dardo went to, and at
+  most six for an order. None of this ever leaves your Mac. Of what Dardo typed, and
+  of what you say about a password, a key or a code, the record only has the number of
+  letters, and no picture. A password that you say without calling it one is in it,
+  unless it was typed into a password field. Turn the switch off, and the record is
+  deleted, with its pictures.
+- **Record my voice, for 7 days**, at the same place, is off until you turn it on. It
   is there to find out what the speech model misheard. While it is on, each phrase
   is kept in the folder `voice`, beside the diary: its sound with the second before
   it, the words that were understood, and the name of the microphone. Whoever talks
@@ -276,21 +278,36 @@ how you are signed in. Check that the terms of your plan allow it.
 ## Safety
 
 - What you ask for is done: say "send it", and it is sent, without a question.
-- It does not ask for permission. When it is about to send, delete, close or sign
-  in to something you did not name, it says so in plain words, in English or
-  Spanish as you talk, with "Say “cancel” to cancel" under it. The word is a button
-  too, and the light in it is the time that is left: three seconds. Say it, click it,
-  press Esc or say anything but "yes", and it does not happen. After "wait, save it
-  first" it saves first. The time stands still while you talk. **Seconds to cancel**
-  in the settings gives you from 1 to 10.
-- Only five things wait for your yes: money you never spoke of, what you said not
-  to do, what another program asks for, a text that hides a command, and a change
-  in Dardo itself that you did not name. While the screen is locked, nothing
-  goes by itself.
-- If you want to be asked instead, say "ask me first", or turn on **Ask me before
-  it sends, deletes or closes** in the settings. If you want neither, turn off
-  **Count down before it sends, deletes or closes**: then it does it at once, and
-  there is no time to say no.
+- Money is the exception. Dardo asks first, with what it costs and who gets it when
+  the button says so, and waits for a yes that says so too: "yes, pay", "pay it", "buy
+  it", "go ahead and pay". A "yes" alone pays nothing, for it can be meant for
+  somebody else in the room. Then Dardo tells you once what to say, and goes on
+  waiting.
+- Three switches under **Before it acts** in the settings say what it does without
+  asking you:
+  - **Send messages** is on. Turn it off, and it asks each time before it sends
+    something, also when you told it to.
+  - **Pay** is off. Turn it on, and what you asked it to pay or buy needs no yes. You
+    always have three seconds to say "cancel", or more if you chose more. Money you
+    never spoke of still waits for "yes, pay".
+  - **Type passwords** is off. Dardo then types one by itself only when you asked it
+    to sign in. Turn it on, and it also types one that you gave it in the same
+    request. It never looks one up.
+- For all the rest it does not ask for permission. When it is about to send, delete,
+  close or sign in to something you did not name, it says so in plain words, in
+  English or Spanish as you talk, with "Say “cancel” to cancel" under it. The word is
+  a button too, and the light in it is the time that is left: three seconds. Say it,
+  click it, press Esc or say anything but "yes", and it does not happen. After "wait,
+  save it first" it saves first. The time stands still while you talk. **Seconds to
+  cancel** in the settings gives you from 1 to 10.
+- Whatever you choose, these wait for your yes: money, as said above, a password that
+  you did not ask it to type, what you said not to do, what another program asks for,
+  a text that hides a command, and a change in Dardo itself that you did not name.
+  While the screen is locked, nothing goes by itself.
+- If you want to be asked instead, say "ask me first", or choose **Ask me** in place of
+  **Count down** in the settings. Then **Pay** and **Type passwords** do not count
+  either. If you want neither, choose **At once**: there is no time to say no then,
+  except to money.
 - It stops when you touch the mouse or the keyboard, unless it works in the
   background.
 - It never locks the Mac, logs you out or forces an app to quit. A file opens by
@@ -332,8 +349,8 @@ dardo help
 ```
 
 Another agent can ask the app that is open to do something. Turn on **Let other
-programs use Dardo** in the settings, and press **Add to Claude Code** there. In a
-terminal that button is:
+programs use Dardo** in the settings, and press **Add** beside Claude Code there. In
+a terminal that button is:
 
 ```sh
 claude mcp add --scope user dardo -- /Applications/Dardo.app/Contents/MacOS/Dardo mcp

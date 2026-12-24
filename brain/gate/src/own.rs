@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use dardo_lines::keys::is_modifier;
-use dardo_lines::{Command, Deed, Element, Hold, Verb};
+use dardo_lines::{Command, Deed, Element, Hold, Verb, itself};
 
 use crate::effect::Effect;
 use crate::fields::{is_plain_line, takes_text};
@@ -14,6 +14,10 @@ use crate::verdict::Verdict;
 /// A click on one of these shows a task of the history or a menu, or it is on the
 /// window where nothing is.
 const SHOWS: &[&str] = &["AXCell", "AXMenuBarItem", "AXRow", "AXTable", "AXWindow"];
+/// How the name of a button begins that opens something, and the names of one that
+/// leaves things as they were, in the languages of our windows.
+const OPENS: &[&str] = &["Open ", "Abrir "];
+const LEAVES: &[&str] = &["Cancel", "Cancelar"];
 
 /// To look at something and to write in a field is free. All else is for what
 /// they asked for in their own words, or it waits for their yes: a page can tell
@@ -38,10 +42,13 @@ pub(crate) fn judge(cmd: &Command, elements: &[Arc<Element>], held: &Held) -> Op
 
 fn changes(cmd: &Command, on: &Element, held: &Held) -> bool {
     let is_field = takes_text(on);
-    // "Open my words" is a button, and "Open at login" a switch. "Cancel" leaves
-    // things as they were.
-    let is_harmless = on.name().starts_with("Open ") || on.name() == "Cancel";
-    let only_shows = is_field || on.role == "AXButton" && is_harmless || SHOWS.contains(&on.role.as_str());
+    let name = on.name();
+    let is_harmless = LEAVES.contains(&name) || OPENS.iter().any(|opens| name.starts_with(opens));
+    let only_shows = is_field
+        || on.id == itself::ONLY_SHOWS
+        // "Open my words" is a button, and "Open at login" a switch.
+        || on.role == "AXButton" && is_harmless
+        || SHOWS.contains(&on.role.as_str());
     let is_free = match &cmd.verb {
         // Its menu opens. What they choose there is another line.
         Verb::Click { times: 1, .. } | Verb::Use(_, Deed::Press) if on.role == "AXPopUpButton" => true,
@@ -63,8 +70,6 @@ fn changes(cmd: &Command, on: &Element, held: &Held) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use dardo_lines::itself;
-
     use super::*;
     use crate::testing::{element, line, typed};
     use crate::verdict::Action;
@@ -143,9 +148,12 @@ mod tests {
             (("AXMenuItem", "Large"), &[], &["click 5 5"]),
             (("AXButton", "Delete all"), &[], &["click 5 5"]),
             (("AXButton", "Open my words"), &["click 5 5"], &["press return"]),
+            (("AXButton", "Abrir los ajustes"), &["click 5 5"], &["press return"]),
             (("AXButton", "Cancel"), &["click 5 5"], &["press return"]),
+            (("AXButton", "Cancelar"), &["click 5 5"], &["press return"]),
             (("AXCheckBox", "Cancel"), &[], &["click 5 5"]),
             (("AXCheckBox", "Open at login"), &[], &["click 5 5"]),
+            (("AXCheckBox", "Abrir al iniciar sesión"), &[], &["click 5 5"]),
             // Nobody knows what is there.
             (unknown, &[], &["click 5 5", "press down"]),
         ] {
@@ -161,6 +169,23 @@ mod tests {
             asks(&typed("a\tb"), own("AXTextField", "Search"), &[]),
             "it leaves the field"
         );
+    }
+
+    /// Both are one of a few, side by side or in a list.
+    #[test]
+    fn to_go_from_page_to_page_is_free_and_to_choose_how_it_acts_is_not() {
+        let one_of = |id: &str, name: &str| {
+            Arc::new(Element {
+                app: itself::BUNDLE.into(),
+                id: id.into(),
+                ..element("AXRadioButton", name)
+            })
+        };
+        for (text, is_free) in [("click 5 5", true), ("press down", true), ("press space", false)] {
+            let page = one_of(itself::ONLY_SHOWS, "Antes de actuar");
+            assert_eq!(!asks(&line(text), page, &[]), is_free, "{text}");
+            assert!(asks(&line(text), one_of("", "Al momento"), &[]), "{text}");
+        }
     }
 
     #[test]

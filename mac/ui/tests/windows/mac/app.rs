@@ -11,12 +11,11 @@ use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2_app_kit::{
     NSAccessibility, NSButton, NSControlStateValueOff, NSControlStateValueOn, NSEvent, NSEventModifierFlags,
-    NSEventType, NSPopUpButton, NSTableView, NSTextField, NSWindowSharingType,
+    NSEventType, NSPopUpButton, NSTextField, NSWindowSharingType,
 };
 use objc2_foundation::{NSPoint, NSString};
 use tokio::sync::mpsc::error::TryRecvError;
 
-use super::look;
 use super::stage::{Mac, Stage};
 
 /// The last one that is over among the samples, in the box.
@@ -143,7 +142,8 @@ pub fn the_app_behind_gets_the_keyboard_after_the_last_of_ours(mtm: MainThreadMa
     stage.hot_key(Key::Open);
     stage.press("Open the settings");
     assert_eq!(left(), 0, "the settings open as the box closes");
-    stage.press("Open my words");
+    stage.press("Privacy");
+    stage.press("Read what is sent");
     stage.close();
     assert_eq!(left(), 0, "the settings are still there");
     stage.app.open_again();
@@ -189,7 +189,9 @@ pub fn others_see_all_of_them_until_the_user_turns_that_off(mtm: MainThreadMarke
         .app
         .hear(with(samples::ready(), |settings| settings.in_screenshots = false));
     assert_eq!(sharing(), [NSWindowSharingType::None; 2]);
-    stage.press("Open my words");
+    stage.press("Privacy");
+    stage.press("Read what is sent");
+    assert!(stage.window() != settings, "it is another window");
     assert_eq!(stage.window().sharingType(), NSWindowSharingType::None);
 }
 
@@ -197,12 +199,12 @@ pub fn the_settings_find_out_what_they_show(mtm: MainThreadMarker) {
     let mut stage = Stage::new(samples::ready(), mtm);
     stage.hot_key(Key::Open);
     stage.press("Open the settings");
-    assert_eq!(stage.app.shown(), [Shown::Window(Window::Settings)]);
+    assert_eq!(stage.app.shown(), [Shown::Window(Window::General)]);
     assert!(matches!(stage.wishes()[..], [Wish::SeeVersion]));
     let microphone = stage.named::<NSPopUpButton>("Microphone");
     let names = microphone.itemTitles();
     assert!(names.iter().any(|name| name.to_string() == "Studio Display Microphone"));
-    stage.press("GitHub");
+    stage.press("1.2.3");
     assert_eq!(*stage.mac.pages.borrow(), ["https://github.com/manurueda/dardo"]);
 }
 
@@ -258,20 +260,20 @@ pub fn the_first_steps_open_by_themselves_and_go(mtm: MainThreadMarker) {
     assert_eq!(stage.app.shown(), [], "they are done");
     for _ in 0..2 {
         stage.app.open_again();
-        assert_eq!(stage.app.shown(), [Shown::Window(Window::Settings)]);
+        assert_eq!(stage.app.shown(), [Shown::Window(Window::General)]);
     }
 }
 
 pub fn the_agent_opens_a_window_and_hears_its_number(mtm: MainThreadMarker) {
     let mut stage = Stage::new(samples::ready(), mtm);
     let parts = [
-        (Part::Settings, Shown::Window(Window::Settings)),
+        (Part::Settings, Shown::Window(Window::General)),
         (Part::History, Shown::Window(Window::History)),
         (Part::MyWords, Shown::Window(Window::MyWords)),
         (Part::Shortcuts, Shown::Window(Window::Shortcuts)),
         (Part::Menu, Shown::Box),
-        // It is there already.
-        (Part::Settings, Shown::Window(Window::Settings)),
+        // Its window is there already.
+        (Part::Settings, Shown::Window(Window::General)),
     ];
     for (part, shown) in parts {
         let number = stage.ask(part, true);
@@ -453,53 +455,43 @@ pub fn what_is_sent_is_there_to_read_again(mtm: MainThreadMarker) {
     let stage = Stage::new(samples::ready(), mtm);
     stage.hot_key(Key::Open);
     stage.press("Open the settings");
+    stage.press("Privacy");
     stage.press("Read what is sent");
     assert_eq!(
         stage.app.shown(),
-        [Shown::Window(Window::Settings), Shown::Window(Window::FirstSteps)]
+        [Shown::Window(Window::Privacy), Shown::Window(Window::FirstSteps)]
     );
     assert!(!stage.has("Allow"), "they did that");
     stage.app.hear(samples::working());
     stage.close();
     assert_eq!(
         stage.app.shown(),
-        [Shown::Window(Window::Settings)],
+        [Shown::Window(Window::Privacy)],
         "it stays for as long as they read"
     );
 }
 
-/// The table of the history, once it has opened at this one.
-fn history(stage: &Stage, at: &str) -> Retained<NSTableView> {
-    stage.hot_key(Key::Open);
-    stage.press(at);
-    look::first(&stage.window().contentView().expect("a window has one"))
-}
-
 pub fn the_history_opens_at_what_they_click(mtm: MainThreadMarker) {
     let stage = Stage::new(samples::ready(), mtm);
-    let table = history(&stage, "Put the March invoices in one folder, 14:39");
-    assert_eq!(
-        stage.app.shown(),
-        [Shown::Window(Window::History)],
-        "the box makes room"
-    );
-    assert_eq!(stage.window().title().to_string(), "History");
-    // Under the day, and the last one.
-    assert_eq!(table.selectedRow(), 2);
-    history(&stage, LAST);
-    assert_eq!(table.selectedRow(), 1);
-}
-
-pub fn the_history_opens_where_the_chosen_one_is(mtm: MainThreadMarker) {
-    let stage = Stage::new(samples::busy(200), mtm);
-    let last = "Book the dentist for Monday at 9:30, 15:03";
-    let table = history(&stage, last);
-    let is_seen = |row: isize| table.rowsInRect(table.visibleRect()).contains(row as usize);
-    assert!(is_seen(1) && !is_seen(150));
-    table.scrollRowToVisible(150);
-    assert!(is_seen(150) && !is_seen(1), "they look there");
-    history(&stage, last);
-    assert!(is_seen(1));
+    let invoices = "Put the March invoices in one folder";
+    for (row, asked) in [
+        (&*format!("{invoices}, 14:39"), invoices),
+        (LAST, "What is on my calendar tomorrow?"),
+    ] {
+        stage.hot_key(Key::Open);
+        stage.press(row);
+        assert_eq!(
+            stage.app.shown(),
+            [Shown::Window(Window::History)],
+            "the box makes room"
+        );
+        assert_eq!(stage.window().title().to_string(), "History");
+        stage.saying(asked);
+    }
+    assert!(stage.has("Back") && !stage.has(LAST));
+    stage.press("Back");
+    stage.window().layoutIfNeeded();
+    assert!(stage.has(LAST) && !stage.has("Back"), "all of them are there again");
 }
 
 pub fn nobody_wishes_for_anything_after_they_quit(mtm: MainThreadMarker) {

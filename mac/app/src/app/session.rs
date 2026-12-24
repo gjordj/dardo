@@ -2,6 +2,7 @@
 
 use dardo_data::Lack;
 use dardo_kernel::config::split_spec;
+use dardo_language::{Texts, notices};
 use dardo_protocol::{Label, Mode};
 use dardo_text::tongue::Tongue;
 
@@ -16,10 +17,29 @@ use crate::sharing::Sharing;
 use crate::show::now;
 use crate::view::{Fix, Problem, Rehearsal};
 
+/// It says it in the language that the windows have by then.
+pub(super) enum Broken {
+    /// Nobody could stop it for them.
+    CannotBeStopped(String),
+    SettingsFile(String),
+    /// The brain ended, and may have said why.
+    Stopped(Option<String>),
+}
+
+impl Broken {
+    pub fn notice(&self, texts: &notices::Texts) -> Notice {
+        match self {
+            Broken::CannotBeStopped(why) => Notice::new(texts.cannot_be_stopped, why),
+            Broken::SettingsFile(why) => Notice::new(texts.settings_file, why),
+            Broken::Stopped(why) => Notice::new(texts.stopped, (texts.stopped_because)(why.as_deref())),
+        }
+    }
+}
+
 impl App {
     /// The session there should be. `None`: there can be none now.
     pub(super) fn plan(&self) -> Option<Plan> {
-        let can = self.thinker.is_some() && self.blocked().is_none() && self.agreed(false);
+        let can = self.thinker.is_some() && !self.is_blocked() && self.agreed(false);
         let plan = Plan::of(&self.view.settings);
         can.then(|| if self.rehearses() { plan.rehearsed() } else { plan })
     }
@@ -42,10 +62,7 @@ impl App {
                 self.tell_record();
             }
             Err(why) => {
-                self.broken = Some(Problem {
-                    notice: Notice::new("Dardo could not stop for you", why),
-                    fix: Fix::Again,
-                });
+                self.broken = Some(Broken::CannotBeStopped(why));
                 self.brain_failed();
             }
         }
@@ -100,16 +117,13 @@ impl App {
             }
             Err(why) => {
                 self.thinker = None;
-                self.broken = Some(Problem {
-                    notice: Notice::new("Your settings file has a mistake", why),
-                    fix: Fix::Again,
-                });
+                self.broken = Some(Broken::SettingsFile(why));
             }
         }
     }
 
     /// Before they say anything. `chosen`: whoever chose the language that they speak
-    /// is told things in it, too.
+    /// is answered in it, too.
     fn knows_tongue(&self, chosen: &str) -> Tongue {
         match chosen {
             "" => Tongue::first_of(&self.ports.mac.languages()),
@@ -117,37 +131,49 @@ impl App {
         }
     }
 
+    pub(super) fn is_blocked(&self) -> bool {
+        self.blocked(self.shown()).is_some()
+    }
+
     /// Why nothing can be done, however long the user waits.
-    pub(super) fn blocked(&self) -> Option<Problem> {
+    pub(super) fn blocked(&self, texts: &Texts) -> Option<Problem> {
+        let broken = self.broken.as_ref().map(|broken| Problem {
+            notice: broken.notice(&texts.notices),
+            fix: Fix::Again,
+        });
         let brain = self.thinker.as_ref().and_then(|thinker| thinker.brain.as_ref().err());
         let brain = brain.map(|why| Problem {
-            notice: Notice::new("The model does not start", why),
+            notice: Notice::new(texts.notices.model, why),
             fix: Fix::Models,
         });
         let lacks = [Lack::Screen, Lack::Accessibility];
         let lack = lacks.into_iter().find(|lack| self.view.lacks.contains(lack));
-        let claude = self.without_claude();
-        self.broken.clone().or(brain).or(claude).or_else(|| lack.map(missing))
+        let claude = self.without_claude(texts);
+        broken
+            .or(brain)
+            .or(claude)
+            .or_else(|| lack.map(|lack| missing(lack, texts)))
     }
 
     /// What the user has to put right.
-    pub(super) fn problem(&self) -> Option<Problem> {
+    pub(super) fn problem(&self, texts: &Texts) -> Option<Problem> {
         let provider = self.not_ready().and_then(|provider| {
+            let short = (texts.notices.not_ready)(&provider.name);
             Some(Problem {
-                notice: Notice::new(&format!("{} is not ready", provider.name), provider.problem.as_ref()?),
+                notice: Notice::new(&short, provider.problem.as_ref()?),
                 fix: Fix::Models,
             })
         });
         let is_deaf = self.deaf || self.view.settings.live && self.view.lacks.contains(&Lack::Microphone);
-        let deaf = is_deaf.then(|| missing(Lack::Microphone));
-        self.blocked().or(provider).or(deaf).or(self.falls_short())
+        let deaf = is_deaf.then(|| missing(Lack::Microphone, texts));
+        self.blocked(texts).or(provider).or(deaf).or(self.falls_short(texts))
     }
 
     /// What it types and clicks may not arrive. In Background it sends that to
     /// one app alone, and they may have chosen that one.
-    pub(super) fn falls_short(&self) -> Option<Problem> {
+    pub(super) fn falls_short(&self, texts: &Texts) -> Option<Problem> {
         let is_behind = self.view.settings.mode == Mode::Background;
-        (self.some_apps_only && !is_behind).then(some_apps_only)
+        (self.some_apps_only && !is_behind).then(|| some_apps_only(texts))
     }
 
     /// Whoever has to think now, or to answer in Live, and cannot.

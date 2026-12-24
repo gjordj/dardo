@@ -11,7 +11,7 @@ use dardo_lines::{Command, Element, Verb};
 use futures_util::FutureExt;
 use futures_util::future::{LocalBoxFuture, ready};
 
-use crate::{Ask, AskedFor, Asks, Confirm, Gate, Landing, Reply, Settings, Verdict};
+use crate::{Ask, AskedFor, Asks, Confirm, Gate, Landing, May, Reply, Settings, Verdict};
 
 /// Judges a text, a Return and a button that nobody wrote, so that the next
 /// ones find the patterns there. For a thread of its own, when the program
@@ -32,6 +32,7 @@ fn judge(asked: &str, text: &str, [field, button]: [&str; 2]) {
         platform: Platform::host(),
         live: true,
         asks: Asks::First,
+        may: May::default(),
         risk_check: RiskCheck::Mutating,
         fast_path: true,
         threshold: 1.0,

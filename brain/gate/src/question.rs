@@ -22,7 +22,7 @@ use crate::fields::{is_mail, is_password, is_row, is_terminal, keeps_return, rea
 use crate::keys::{Held, is_delete_key, is_focus_key};
 use crate::linear::build;
 use crate::phrases::{self as says, BUTTONS, Named, Phrase};
-use crate::words::{amount, effects, is_for_a_message, only_words, what_goes};
+use crate::words::{amount, amount_to, effects, is_for_a_message, only_words, what_goes};
 
 const NAME_CHARS: usize = 40;
 const TEXT_CHARS: usize = 70;
@@ -35,6 +35,11 @@ const GRAVE: [Effect; 5] = [
     Effect::SignsIn,
     Effect::Sends,
 ];
+
+/// For whoever has not said yet that the money may go: what to say.
+pub fn to_pay(tongue: Tongue) -> &'static str {
+    tongue.pick(says::TO_PAY)
+}
 
 /// A line in its turn, and what is known about it.
 pub(crate) struct Line<'a> {
@@ -211,6 +216,9 @@ impl Line<'_> {
         let by_dialog = effects(&on.dialog);
         let by_dialog = GRAVE.into_iter().find(|does| by_dialog.contains(does));
 
+        if let Some(words) = self.pays_somebody(on.name()) {
+            return Some(words);
+        }
         let name = only_words(on.name())?;
         let named = NAMED
             .iter()
@@ -224,6 +232,11 @@ impl Line<'_> {
             None if AGREES.is_match(&name) => BUTTONS.iter().find(|it| Some(it.does) == by_dialog)?,
             None => return None,
         };
+        if button.does == Effect::Pays
+            && let Some(words) = self.pays_somebody(&on.dialog)
+        {
+            return Some(words);
+        }
         let about = match button.does {
             Effect::Deletes => what_goes(&on.dialog).map(|name| self.tongue.quote(&short(name, NAME_CHARS))),
             Effect::Pays => amount(on.name()).or_else(|| amount(&on.dialog)).map(str::to_owned),
@@ -234,6 +247,13 @@ impl Line<'_> {
             None if button.says == says::SEND_IT && is_mail(on) => self.say(says::SEND_MAIL),
             None => self.say(button.says),
         })
+    }
+
+    /// What it costs and who gets it, when the button or its dialog says both.
+    fn pays_somebody(&self, name: &str) -> Option<String> {
+        let (amount, who) = amount_to(name).filter(|_| effects(name).contains(&Effect::Pays))?;
+        let who = self.tongue.quote(&short(who, NAME_CHARS));
+        Some(self.fill(says::PAY_TO, amount).replace("{who}", &who))
     }
 
     /// Nobody knows what is there, only what they asked for.
@@ -663,7 +683,15 @@ mod tests {
             ("Unsubscribe", "", "Cancel the subscription", "Te doy de baja"),
             // They agree to what the dialog says.
             ("OK", "¿Eliminar “a.pdf”?", "Delete “a.pdf”", "Borro «a.pdf»"),
-            ("Confirm", "Pay €20 to Ana", "Pay €20", "Pago €20"),
+            ("Confirm", "Pay €20 to Ana", "Pay €20 to “Ana”", "Pago €20 a «Ana»"),
+            (
+                "Pagar",
+                "¿Pagar 41,20 € a Café del Puerto?",
+                "Pay 41,20 € to “Café del Puerto”",
+                "Pago 41,20 € a «Café del Puerto»",
+            ),
+            ("Pay $5 to Ana", "", "Pay $5 to “Ana”", "Pago $5 a «Ana»"),
+            ("Send $5 to Ana", "", "Pay $5 to “Ana”", "Pago $5 a «Ana»"),
             ("Continuar", "Send without a subject?", "Send it", "Lo envío"),
         ] {
             let button = Element {
@@ -688,7 +716,12 @@ mod tests {
                 "Press “Eliminar cuenta”",
                 "Pulso «Eliminar cuenta»",
             ),
-            ("Pay $5 to Ana", "", "Press “Pay $5 to Ana”", "Pulso «Pay $5 to Ana»"),
+            (
+                "Pay $5 to continue",
+                "",
+                "Press “Pay $5 to continue”",
+                "Pulso «Pay $5 to continue»",
+            ),
             ("Sell", "", "Press “Sell”", "Pulso «Sell»"),
             ("Payment", "", "Press “Payment”", "Pulso «Payment»"),
             ("Cancel order", "", "Press “Cancel order”", "Pulso «Cancel order»"),

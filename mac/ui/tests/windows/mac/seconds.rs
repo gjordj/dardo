@@ -56,7 +56,7 @@ struct Stepper {
 
 fn page(now: u8) -> Page {
     let set = |now, own: &mut Own| own.search += &format!("{now} ");
-    Page::from([line(NAME).with(seconds(now, 1..=10, set))])
+    Page::from([line(NAME).with(seconds(now, 1..=10, None, set))])
 }
 
 impl Stepper {

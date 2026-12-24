@@ -602,8 +602,8 @@ async fn a_question_waits_for_the_user() {
     let ask = |id: &str| json!({"confirm_id": id, "cmd_id": "c_1", "summary": "Send it", "countdown_s": 60.0});
     world.label(Label::Asking);
     world.says(ev::CONFIRM_REQUEST, ask("ask_1"));
-    let asked = told!(world, Told::Asks { about, by_itself, .. } => (about, by_itself));
-    assert_eq!(asked, ("Send it".into(), false));
+    let asked = told!(world, Told::Asks { about, by_itself, pays, .. } => (about, by_itself, pays));
+    assert_eq!(asked, ("Send it".into(), false, false));
     world.session.answer(true);
     world.session.answer(false);
     let expected = ConfirmReply {

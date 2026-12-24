@@ -62,6 +62,8 @@ impl Host for ThisMac {
                 NSTimeZone::localTimeZone().secondsFromGMTForDate(&NSDate::dateWithTimeIntervalSince1970(then)) as f64
             },
             is_twelve_hours: hours.is_some_and(|hours| hours.to_string().contains('a')),
+            // The app knows it.
+            language: None,
         }
     }
 

@@ -40,9 +40,11 @@ the tag `python-and-swift`.
 - **What you ask for is no question.** "Send it" sends it, "delete the draft"
   deletes it. The original asked each time.
 - **What you did not ask for is no question either.** It is shown for three seconds,
-  and happens unless you cancel it: aloud, with a click or with Esc. Only money you never
-  spoke of and what you said not to do wait for a yes, and everything does once
-  you turn that on. In the original no answer was a no.
+  and happens unless you cancel it: aloud, with a click or with Esc. Only money and
+  what you said not to do wait for a yes, and everything does once you turn that on.
+  In the original no answer was a no.
+- **Money takes more than a yes.** It goes out by "yes, pay" and not by "yes", also
+  when you asked for it, unless you let it pay what you ask for.
 - **Fewer questions.** Writing into a field of its own window does not ask because
   of what the field is called. Sending what is in it does. A line does not ask
   either because nobody knows which field has the keyboard, as is so right after

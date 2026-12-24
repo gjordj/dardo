@@ -1,7 +1,7 @@
 //! What the user says to a line that waits for them.
 
 use crate::asked_for::{is_no, only_refuses};
-use crate::yes_or_no::{agrees, is_neither, lets_go};
+use crate::yes_or_no::{agrees, is_neither, lets_go, says_to_pay};
 
 /// A line that waits for the user.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -9,6 +9,8 @@ pub struct Question {
     pub name: String,
     /// It runs in a moment, unless they say something else than yes.
     pub by_itself: bool,
+    /// Money goes out by it.
+    pub pays: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -48,17 +50,26 @@ impl Question {
     /// What their words are to it. `None`: nothing, and it still waits. There
     /// are none when they only made a noise. `seen`: the line that waited when
     /// they began to talk. A yes to another one is none to this, and all the
-    /// rest is still no yes.
+    /// rest is still no yes. Money goes by none that does not say so: "sí" is
+    /// nothing to it.
     pub fn reply(&self, words: &str, seen: Option<&Question>) -> Option<Reply> {
+        let is_yes = if self.pays { says_to_pay } else { lets_go };
         if words.is_empty() || is_neither(words) {
             None
-        } else if lets_go(words) {
+        } else if is_yes(words) {
             (seen == Some(self)).then_some(Reply::Yes)
+        } else if self.says_too_little(words) {
+            None
         } else if is_no(words) {
             Some(Reply::No)
         } else {
             self.by_itself.then(|| Reply::Else(words.to_owned()))
         }
+    }
+
+    /// They said yes to money, and no more than that: "sí", "vale", "envíalo".
+    pub fn says_too_little(&self, words: &str) -> bool {
+        self.pays && lets_go(words) && !says_to_pay(words)
     }
 }
 
@@ -123,6 +134,7 @@ mod tests {
         let named = |name: &str, by_itself| Question {
             name: name.into(),
             by_itself,
+            pays: false,
         };
         let reply = |by_itself, words: &str| {
             let question = named("ask_2", by_itself);
@@ -164,6 +176,55 @@ mod tests {
                 assert_eq!(question.reply("sí", seen), None);
                 assert_eq!(question.reply("no", seen), Some(Reply::No));
             }
+        }
+    }
+
+    /// "Vale" pays nothing, and stops no payment that goes by itself.
+    #[test]
+    fn money_goes_by_a_yes_that_says_so() {
+        let money = |name: &str, by_itself| Question {
+            name: name.into(),
+            by_itself,
+            pays: true,
+        };
+        let other = |words: &str| Some(Reply::Else(words.into()));
+        for (words, says_too_little, waits, goes) in [
+            ("Sí, paga.", false, Some(Reply::Yes), Some(Reply::Yes)),
+            ("Y paga.", false, Some(Reply::Yes), Some(Reply::Yes)),
+            ("Sipaga.", false, Some(Reply::Yes), Some(Reply::Yes)),
+            ("Adelante con el pago.", false, Some(Reply::Yes), Some(Reply::Yes)),
+            ("Go ahead and pay.", false, Some(Reply::Yes), Some(Reply::Yes)),
+            ("Buy it.", false, Some(Reply::Yes), Some(Reply::Yes)),
+            ("sí", true, None, None),
+            ("Vale.", true, None, None),
+            ("ok", true, None, None),
+            ("Sí, gracias.", true, None, None),
+            ("sigue", true, None, None),
+            ("Sí, envíalo.", true, None, None),
+            ("Yes, go ahead.", true, None, None),
+            ("muchas gracias", false, None, None),
+            ("No.", false, Some(Reply::No), Some(Reply::No)),
+            ("Cancela.", false, Some(Reply::No), Some(Reply::No)),
+            ("No lo pagues.", false, Some(Reply::No), Some(Reply::No)),
+            ("Don't pay it.", false, Some(Reply::No), Some(Reply::No)),
+            ("No, paga Ana.", false, None, other("No, paga Ana.")),
+            ("Sí, pero con la otra.", false, None, other("Sí, pero con la otra.")),
+            ("¿Cuánto es?", false, None, other("¿Cuánto es?")),
+        ] {
+            for (by_itself, is) in [(false, waits), (true, goes)] {
+                let question = money("ask_2", by_itself);
+                assert_eq!(question.says_too_little(words), says_too_little, "{words}");
+                assert_eq!(
+                    question.reply(words, Some(&question)),
+                    is,
+                    "{words}, by itself: {by_itself}"
+                );
+            }
+        }
+        // They began before it was there.
+        let (question, before) = (money("ask_2", false), money("ask_1", false));
+        for seen in [None, Some(&before)] {
+            assert_eq!(question.reply("Sí, paga.", seen), None);
         }
     }
 }

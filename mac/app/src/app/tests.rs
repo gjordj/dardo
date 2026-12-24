@@ -4,6 +4,7 @@ mod bringing;
 mod diary;
 mod hearing;
 mod internet;
+mod language;
 mod lights;
 mod muting;
 mod orders;
@@ -22,11 +23,13 @@ use std::fs;
 use std::rc::Rc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use dardo_data::Notes;
+use dardo_data::{Notes, SOME_APPS_ONLY};
 use dardo_eyes::{Hold, Seen, Shot, Sight};
 use dardo_hands::{Takeover, Tolerance, Twice};
 use dardo_kernel::config::{Env, Sources, SpokenShortcut};
 use dardo_kernel::{Config, Job};
+use dardo_language::keys::Names;
+use dardo_language::{ENGLISH, Language, texts};
 use dardo_protocol::Mode;
 use dardo_protocol::brain::{ClientEvent, DrawKind};
 use dardo_stage::keys::{Cap, Keys};
@@ -361,6 +364,11 @@ impl World {
         }
         settle().await;
     }
+}
+
+/// Of the keys, on a Mac that says nothing of its language.
+fn names() -> &'static Names {
+    &ENGLISH.keys.names
 }
 
 fn asked(text: &str) -> impl Fn(&ClientEvent) -> bool {
@@ -1828,7 +1836,7 @@ async fn a_tap_of_the_talk_keys_turns_live_off_and_on() {
     world.tap().await;
     assert_eq!((world.view().talk, world.sound.is_open()), (Talk::Off, false));
     assert_eq!(world.scene().bubble.as_deref(), Some("Muted. Press ⌥⌘K to unmute."));
-    assert_eq!(world.scene().keys, Some(keys.keys()), "one sees them");
+    assert_eq!(world.scene().keys, Some(keys.keys(names())), "one sees them");
     assert!(matches!(world.brain().heard()[..], [ClientEvent::LiveStop]));
     sleep(Duration::from_secs(600)).await;
     let saved = || Settings::load(&settings_file(&world.places())).live;
@@ -1880,7 +1888,7 @@ async fn control_twice_mutes_and_unmutes() {
     assert!(!twice(&world, 0.1, Twice::Up).await.1);
     let says = world.scene();
     assert_eq!(says.bubble.as_deref(), Some("Muted. Press Control twice to unmute."));
-    assert_eq!(says.keys, Some(TalkKey::ControlTwice.keys()));
+    assert_eq!(says.keys, Some(TalkKey::ControlTwice.keys(names())));
     assert_eq!(
         twice(&world, 2.0, Twice::Up).await,
         (Talk::Held, false),
@@ -1912,7 +1920,7 @@ async fn modifiers_alone_mute_and_unmute_when_they_are_the_keys_to_talk() {
     assert!(!world.view().settings.live);
     let says = world.scene();
     assert_eq!(says.bubble.as_deref(), Some("Muted. Press ⌥⇧⌘ to unmute."));
-    assert_eq!(says.keys, Some(keys.keys()));
+    assert_eq!(says.keys, Some(keys.keys(names())));
 
     world.mac.touch(Takeover::Modifiers(Twice::Down));
     settle().await;
@@ -2381,7 +2389,7 @@ async fn they_know_when_it_cannot_see() {
     world.mac.see(Seen::Held(Hold::PageUnknown));
     settle().await;
     let advice = world.scene().bubble.unwrap();
-    assert_eq!(advice, Hold::PageUnknown.advice()[0]);
+    assert_eq!(advice, ENGLISH.unseen.page_unknown);
     world
         .mac
         .access
@@ -2584,6 +2592,61 @@ async fn ultra_fast_nobody_counts_down() {
         (answers(&world), world.scene().asks.as_deref()),
         (vec![], Some("Pay $41.20?"))
     );
+}
+
+/// Whatever they chose for all the rest, they have three seconds to stop it.
+#[tokio::test(flavor = "local")]
+async fn money_always_counts_down() {
+    let world = World::ready().await;
+    let pays = async |id: &str| {
+        let about =
+            json!({"confirm_id": id, "summary": "Pay $5", "countdown_s": 60.0, "by_itself": true, "pays": true});
+        world.say("confirm.request", about).await;
+    };
+    let shown = || world.scene().notice;
+    for (n, ultra_fast) in [true, false].into_iter().enumerate() {
+        world
+            .change(move |settings| (settings.ultra_fast, settings.countdown) = (ultra_fast, 1))
+            .await;
+        let id = format!("goes{n}");
+        pays(&id).await;
+        assert_eq!(shown(), Some(("Pay $5".into(), "Press Esc to cancel".into())));
+        after(2.8).await;
+        assert_eq!(answers(&world), [], "at once: {ultra_fast}");
+        after(0.6).await;
+        assert_eq!((answers(&world), shown()), (vec![(id, true)], None));
+
+        let id = format!("stops{n}");
+        pays(&id).await;
+        after(2.5).await;
+        world.mac.touch(Takeover::Escape);
+        settle().await;
+        assert_eq!((answers(&world), shown()), (vec![(id, false)], None));
+
+        // They said "cancela", and nothing goes on.
+        pays("aloud").await;
+        world.label("Listening").await;
+        after(4.0).await;
+        assert_eq!((answers(&world), shown()), (vec![], None));
+    }
+}
+
+/// The same question in other words, for who said "sí" and no more. It goes on waiting.
+#[tokio::test(flavor = "local")]
+async fn a_question_can_say_what_to_say() {
+    let world = World::ready().await;
+    let ask = async |about: &str| {
+        let question = json!({"confirm_id": "q1", "summary": about, "countdown_s": 60.0, "pays": true});
+        world.say("confirm.request", question).await;
+        assert_eq!(world.scene().asks.as_deref(), Some(about));
+    };
+    ask("¿Pago 41,20 €? Di «sí, paga»").await;
+    after(50.0).await;
+    ask("Para pagar, di «sí, paga». ¿Pago 41,20 €?").await;
+    after(50.0).await;
+    assert_eq!(answers(&world), [], "its time begins again");
+    world.label("Working").await;
+    assert_eq!((answers(&world), world.scene().asks), (vec![], None));
 }
 
 /// Nobody can see it there and stop it.

@@ -63,6 +63,15 @@ screen is locked nobody sees that: then ask as for the others. An app whose user
 wants no countdown answers yes at once, and says `ultra_fast` in `session.create`:
 then an order that does no harm runs as soon as its words are there.
 
+Money is asked about as `pays`. Out loud a yes alone does not pay: the `summary` says
+what does, and when they say only yes the question comes once more in other words,
+with the same `confirm_id`. A `confirm.reply` with `approved` always pays, so send it
+for a click or a key on a button and for nothing less. Who wants it to pay without a
+question what they asked for says `pays` in `session.create`. Then it comes with
+`by_itself` and `pays`: give them three seconds, also when they want no countdown.
+In the same way `sends` as false asks before every message, and `signs_in` types a
+password that they gave.
+
 An app that can tell what is under a point or what has the keyboard says so in
 `capabilities` (`ax.at`, `ax.focus`). The brain asks it with `ax.query` before a
 click, a Return or a text, and judges the line by what it hears. It types

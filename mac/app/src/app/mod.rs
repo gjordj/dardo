@@ -32,7 +32,8 @@ use std::io;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use dardo_data::{AppCheck, Lack, Recordings, SOME_APPS_ONLY};
+use dardo_data::{AppCheck, Lack, Recordings};
+use dardo_language::{Failed, Texts};
 use dardo_protocol::NackScope;
 use dardo_stage::{Choices, Stage, Touch};
 use dardo_system::Mapping;
@@ -64,8 +65,9 @@ use crate::wish::Wish;
 use allowing::Asked;
 use diary::Noted;
 use did::Did;
-use live::Live;
+use live::{Live, Setback};
 use patience::Patience;
+use session::Broken;
 use unseen::Awaited;
 use welcome::Welcome;
 use whats_new::News;
@@ -110,11 +112,12 @@ struct App {
     /// The last picture of the sessions that are over.
     pictured: Option<Mapping>,
     memory: Memory,
-    /// Of what they said or wrote last.
+    /// Of what they said or wrote last: it answers them in it. What it shows by
+    /// itself is in the language of the windows, see [`App::shown`].
     tongue: Tongue,
     wants: Wants,
     /// Why nothing goes on until the user wants something again.
-    broken: Option<Problem>,
+    broken: Option<Broken>,
     /// Why Claude Code did not come when they wanted it, and what was missing of
     /// it then.
     trouble: Option<(Missing, String)>,
@@ -137,7 +140,7 @@ struct App {
     /// Since Esc twice muted it, or unmuted it, nothing else has.
     switched_by_esc: Option<Instant>,
     /// Why Live does not go on. It is tried again.
-    setback: Option<Notice>,
+    setback: Option<Setback>,
     patience: Patience,
     /// What they said last with the talk keys.
     said: Vec<i16>,
@@ -310,6 +313,7 @@ impl App {
             is_due: false,
             is_replaced: false,
         };
+        app.follow_language();
         app.look_at_permissions();
         app.watch_internet();
         app.watch_others();
@@ -420,7 +424,7 @@ impl App {
             }
         }
         if self.wants_anything()
-            && let Some(problem) = self.blocked()
+            && let Some(problem) = self.blocked(self.shown())
         {
             self.give_up(&problem.notice);
         }
@@ -515,28 +519,24 @@ impl App {
     }
 
     /// Whatever goes wrong with a file, the app goes on.
-    fn saved(&mut self, what: &str, done: io::Result<()>) {
+    fn saved(&mut self, failed: Failed, done: io::Result<()>) {
         if let Err(why) = done {
-            let why = dardo_kernel::private::reason(&why);
-            self.notify(&Notice::new(
-                &format!("Could not save {what}"),
-                format!("Dardo could not save {what}: {why}."),
-            ));
+            self.notify(&Notice::failed(failed, &dardo_kernel::private::reason(&why)));
         }
     }
 }
 
-fn missing(lack: Lack) -> Problem {
+fn missing(lack: Lack, texts: &Texts) -> Problem {
     Problem {
-        notice: Notice::new(&format!("Turn on {} for Dardo", lack.name()), lack.fix()),
+        notice: Notice::told(lack.told(&texts.notices)),
         fix: Fix::Allow(lack),
     }
 }
 
 /// It stops nothing: in an app they chose it can still work.
-fn some_apps_only() -> Problem {
+fn some_apps_only(texts: &Texts) -> Problem {
     Problem {
-        notice: Notice::new("Dardo may use only the apps you chose", SOME_APPS_ONLY),
+        notice: Notice::told(texts.notices.some_apps_only),
         fix: Fix::OpenSettings,
     }
 }

@@ -2,8 +2,8 @@
 
 use dardo_system::Desk;
 
-use super::orders::{over, record};
-use super::updating::{pass, words};
+use super::orders::over;
+use super::updating::pass;
 use super::*;
 use crate::app::whats_new::ALL_OF_IT;
 
@@ -49,7 +49,7 @@ fn merged(mut one: Value, more: &Value) -> Value {
 
 /// They look around, and press nothing for so long that they are not in the
 /// middle of anything.
-async fn pauses(world: &World) {
+pub(super) async fn pauses(world: &World) {
     pass(world, 2).await;
     let pointer = world.mac.desk.pointer();
     world.mac.desk.point(pointer.moved(1.0, 0.0));
@@ -265,45 +265,5 @@ async fn who_knows_all_of_it_sees_nothing() {
         let world = world.hears().await;
         pauses(&world).await;
         assert_eq!(tries(&world), None, "{welcomed} {known_news}");
-    }
-}
-
-/// All the same what an app of that name would do.
-#[tokio::test(flavor = "local", start_paused = true)]
-async fn it_is_in_the_language_that_they_usually_talk() {
-    let asked = ["Abre las notas de la reunión", "Envía esto a Ana", "Close this tab"];
-    for has_a_record in [false, true] {
-        let mut world = World::new();
-        if has_a_record {
-            world.settings.record = true;
-            record(&world, None, &asked);
-            // The words of a program are not theirs.
-            record(
-                &world,
-                Some("Claude Code"),
-                &["Open the notes of the meeting and send them to the team"; 5],
-            );
-        } else {
-            world.start();
-            world.until(|view| view.doing.is_some()).await;
-            for (id, title) in (1..).zip(asked) {
-                world.task(id, "active", title).await;
-                world.task(id, "done", title).await;
-            }
-            world.running = None;
-        }
-        world.settings.live = true;
-        world.start();
-        world.until(|view| view.doing.is_some()).await;
-        world.until(|view| view.orders.is_empty() != has_a_record).await;
-        settle().await;
-        world.speak(&[1]).await;
-        lives(&world).await;
-        pauses(&world).await;
-        let first = tries(&world).unwrap().remove(0);
-        let in_spanish = "Di «¿qué hay de nuevo?» para volver a ver esto";
-        assert_eq!(first, (in_spanish.into(), false));
-        words(&world, "user", "What is the time in the office?").await;
-        assert_eq!(tries(&world).unwrap().remove(0), first, "it is one card to its end");
     }
 }
