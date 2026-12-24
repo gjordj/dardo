@@ -60,8 +60,8 @@ impl Asking {
         inside.addSublayer(&canvas.fill(face(on_no).path(), look.ink().faded(0.12)));
         inside.addSublayer(&canvas.fill(face(on_yes).path(), look.ink()));
         let buttons = [
-            Spot::new(canvas, Button::No, on_no, look.ink()),
-            Spot::new(canvas, Button::Yes, on_yes, look.surface()),
+            Spot::new(canvas, Button::No, on_no, HIGH / 2.0, look.ink()),
+            Spot::new(canvas, Button::Yes, on_yes, HIGH / 2.0, look.surface()),
         ];
         for (words, spot) in [no, yes].iter().zip(&buttons) {
             inside.addSublayer(&canvas.line(words, words.line(WIDEST).around(spot.area.center())));

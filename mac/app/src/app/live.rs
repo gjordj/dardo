@@ -6,7 +6,7 @@ use std::time::Duration;
 use freefall_kernel::Config;
 use freefall_kernel::egress::{gets_words, is_off, voice_stays_local};
 use freefall_protocol::brain::LiveState;
-use freefall_stage::keys::{Cap, Keys};
+use freefall_stage::keys::Keys;
 use freefall_voice::{Access, Permission};
 use futures_util::stream::{once, unfold};
 use tokio::time::{Instant, sleep};
@@ -16,6 +16,7 @@ use super::{App, Errand, then};
 use crate::light::{Light, MUTED};
 use crate::microphone::Microphone;
 use crate::notice::Notice;
+use crate::shortcut::esc;
 use crate::show::now;
 
 /// How often to look whether macOS allows it now, which does not say so.
@@ -180,11 +181,7 @@ impl App {
 
     pub(super) fn switch_with_esc(&mut self) {
         self.switched_by_esc = Some(Instant::now());
-        let esc = Cap {
-            sign: None,
-            name: "esc".into(),
-        };
-        self.switch(!self.view.settings.live, Some(("Esc twice".into(), Keys::Twice(esc))));
+        self.switch(!self.view.settings.live, Some(("Esc twice".into(), Keys::Twice(esc()))));
     }
 
     /// `opens`: what they press to be heard again, and what that is called.

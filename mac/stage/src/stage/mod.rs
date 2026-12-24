@@ -325,10 +325,10 @@ impl Stage {
     /// notice. It is a no when nobody needs the answer any more. What would have
     /// gone by itself is seen to be stopped.
     pub fn answered(&mut self, yes: bool, now: Instant) {
-        let stops = self.scene.borrow().notice.as_ref().map(|notice| notice.stops);
+        let done = self.scene.borrow().notice.as_ref().map(|notice| notice.stops.done);
         self.waits_no_more(yes, now);
-        if let Some(stops) = stops.filter(|_| !yes) {
-            self.say(stops.done, now);
+        if let Some(done) = done.filter(|_| !yes) {
+            self.say(done, now);
         }
     }
 

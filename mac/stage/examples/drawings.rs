@@ -22,7 +22,7 @@ mod pictures {
     use freefall_protocol::Label;
     use freefall_protocol::brain::InkShape;
     use freefall_stage::keys::{Cap, Keys};
-    use freefall_stage::testing::{Shot, to_do};
+    use freefall_stage::testing::{Shot, press_esc, to_do};
     use freefall_stage::{Choices, FirstSteps, Landing, Scene, Stage, Stops, Talk, TextSize, WhatsNew};
     use freefall_system::testing::FakeDesk;
     use freefall_system::{Mapping, Point, Rect};
@@ -50,6 +50,7 @@ mod pictures {
         fn notice(&mut self, about: &str) {
             let stops = Stops {
                 how: ["Di", "«cancela»", "para cancelar"],
+                key: None,
                 done: "Cancelado",
             };
             self.stage.notice(about, stops, Duration::from_secs(3), self.start);
@@ -164,7 +165,7 @@ mod pictures {
     type Story<'a> = (&'a str, u64, Tell<'a>);
     type Tell<'a> = &'a dyn Fn(&mut World);
 
-    const COMPANION: [Story; 27] = [
+    const COMPANION: [Story; 28] = [
         ("idle", 0, &|_| {}),
         ("listening", 100, &|world| {
             world.stage.microphone(true, world.start);
@@ -223,6 +224,10 @@ mod pictures {
             world.stage.label(Label::Working, world.start);
             let about = "Send \"I'll be late, the train stands still and nobody knows for how long\" to Ana";
             world.notice(about);
+        }),
+        ("notice-unheard", 1000, &|world| {
+            let (about, lasts) = ("Send \"I'll be late\" to Ana", Duration::from_secs(3));
+            world.stage.notice(about, press_esc(), lasts, world.start);
         }),
         ("paused", 1000, &|world| world.stage.label(Label::Paused, world.start)),
         ("error", 1000, &|world| {

@@ -27,8 +27,8 @@ pub(crate) struct Spot {
 }
 
 impl Spot {
-    pub fn new(canvas: Canvas, button: Button, area: Rect, words: Colour) -> Spot {
-        let round = Outline::new().rounded(area, area.h / 2.0);
+    pub fn new(canvas: Canvas, button: Button, area: Rect, round: f64, words: Colour) -> Spot {
+        let round = Outline::new().rounded(area, round);
         let veil = canvas.fill(round.path(), words.faded(0.12));
         veil.setHidden(true);
         Spot { button, area, veil }

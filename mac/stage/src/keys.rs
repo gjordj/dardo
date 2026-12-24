@@ -42,7 +42,7 @@ pub struct Measures {
     /// How wide one with a sign is at least, and the space bar.
     wide: f64,
     long: f64,
-    round: f64,
+    pub(crate) round: f64,
     /// From the edges of a key to what is printed on it.
     pad: f64,
     /// Between two keys.
@@ -127,11 +127,29 @@ impl Measures {
             is_strong,
             ..Look::default()
         };
+        self.each(keys, at, |cap, key| {
+            self.draw_key(key, look);
+            self.print(cap, key, keys.have_names(), look);
+        });
+    }
+
+    /// The same in the light of the companion, to lie over them.
+    pub(crate) fn draw_lit(&self, keys: &Keys, at: NSPoint, look: Look) {
+        let (light, _) = look.fill(None);
+        self.each(keys, at, |cap, key| {
+            blend(&self.around(key), &light, 0.0);
+            self.draw_edge(key, look);
+            // On light, what is printed on a key is white.
+            let print = Look { is_dark: true, ..look };
+            self.print(cap, key, keys.have_names(), print);
+        });
+    }
+
+    fn each(&self, keys: &Keys, at: NSPoint, draw: impl Fn(&Cap, NSRect)) {
         let mut left = at.x;
         for cap in keys.caps() {
             let key = area(left, at.y, self.width_of(cap, keys.have_names()), self.high);
-            self.draw_key(key, look);
-            self.print(cap, key, keys.have_names(), look);
+            draw(cap, key);
             left = key.max().x + self.apart;
         }
     }
@@ -142,11 +160,15 @@ impl Measures {
         cast(key, around, shadow, 2.6, 2.0);
         cast(key, around, side, 0.0, 1.0);
         blend(&around(key), &KEY.map(|tint| look.tint(tint)), 90.0);
+        self.draw_edge(key, look);
+    }
+
+    fn draw_edge(&self, key: NSRect, look: Look) {
         let edge = match look.is_strong {
             true => [look.ink(); 2],
             false => KEY_EDGE.map(|tint| look.tint(tint)),
         };
-        rim(key, around, &edge, 90.0, 0.5);
+        rim(key, |area| self.around(area), &edge, 90.0, 0.5);
     }
 
     /// As round as a key, however far around it.
