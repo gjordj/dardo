@@ -176,7 +176,7 @@ fn acts(order: &Order) -> bool {
     let talks = |line: &OrderLine| {
         matches!(
             verb_of(&line.line).as_deref(),
-            Some("say" | "answer" | "done" | "plan" | "report" | "tick")
+            Some("say" | "answer" | "done" | "failed" | "plan" | "report" | "skip" | "tick")
         )
     };
     !order.did.iter().all(talks)
