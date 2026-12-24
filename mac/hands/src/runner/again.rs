@@ -45,11 +45,13 @@ impl Runner {
     }
 
     /// The page of a link comes to the front when a browser has it open. If it
-    /// is not there, or nobody can say so, the link opens.
+    /// is not there, or nobody can say so, the link opens. `to_read`: only the
+    /// agent reads it.
     pub(super) fn open_page(
         &mut self,
         opening: &Opening,
         link: &str,
+        to_read: bool,
         scope: &Scope,
         ticket: &Ticket,
     ) -> Result<Done, Refusal> {
@@ -58,22 +60,33 @@ impl Runner {
         is_so_within(SHOWS_WITHIN, ticket, || self.came_up.is_known());
         let open = self.browsers(link, scope)?;
         let there = self.window_with(link, &open, ticket);
-        let there = there.and_then(|(app, window)| self.bring_forward(app, window, ticket));
+        if !to_read && let Some((.., Some(tab))) = there {
+            self.came_up.is_theirs(&tab.button);
+        }
+        let there = there.and_then(|(app, window, _)| self.bring_forward(app, window, ticket));
         let there = there.map(|done| Done { was_open: true, ..done });
-        let there = there.or_else(|| self.open_in_same_tab(link, &open, scope, ticket));
+        let there = there.or_else(|| match to_read {
+            true => self.open_where_it_reads(link, &open, scope, ticket),
+            false => self.open_in_same_tab(link, &open, scope, ticket),
+        });
         if !ticket.holds() {
             return Err(Refusal::new(NotDone::Interrupted).since(asked));
         }
         if let Some(done) = there {
             return Ok(done);
         }
-        let touches = self.touches();
+        let (touches, theirs) = (self.touches(), self.desk.touches());
         let (done, opener) = self.open_new(opening, true, ticket)?;
+        if to_read && let Some((_, window)) = windows(&open).find(|(app, _)| app.pid == opener) {
+            self.leaves_the_tab_of(window);
+        }
         let browser = open.into_iter().find(|open| open.app.pid == opener);
         // One that told of no window may have been too busy for it, and then
         // nobody can say which tab is new.
         if let Some(Open { windows, .. }) = browser.filter(|browser| !browser.windows.is_empty()) {
-            self.came_up.look(self.desk.clone(), opener, link, windows, touches);
+            let to_read = to_read.then_some(theirs);
+            self.came_up
+                .look(self.desk.clone(), opener, link, windows, touches, to_read);
         }
         Ok(done)
     }
@@ -100,25 +113,30 @@ impl Runner {
 
     /// The window that shows the page of the link, perhaps since a tab in it was
     /// pressed: the one that came up for this link before, or the only one whose
-    /// name fits.
-    fn window_with<'a>(&self, link: &str, open: &'a [Open], ticket: &Ticket) -> Option<(&'a App, &'a AppWindow)> {
+    /// name fits. And the tab, if the window names it.
+    fn window_with<'a>(
+        &self,
+        link: &str,
+        open: &'a [Open],
+        ticket: &Ticket,
+    ) -> Option<(&'a App, &'a AppWindow, Option<&'a Tab>)> {
         let has_it = |window: &AppWindow| window.page.as_ref().is_some_and(|page| is_same_page(link, page));
-        if let Some(there) = windows(open).find(|(_, window)| has_it(window)) {
-            return Some(there);
+        if let Some((app, window)) = windows(open).find(|(_, window)| has_it(window)) {
+            return Some((app, window, window.tab_on()));
         }
         let ours = self.came_up.tab_of(link);
         let is_ours = |tab: &Tab| ours.as_ref().is_some_and(|ours| ours.is(&*tab.button));
         if let Some((app, window, tab)) = tabs(open).find(|(.., tab)| is_ours(tab))
             && shows(window, tab, |page| leads_to(link, page), ticket)
         {
-            return Some((app, window));
+            return Some((app, window, Some(tab)));
         }
         let mut fitting = tabs(open).filter(|(.., tab)| may_be_called(link, &tab.name));
         let (Some((app, window, tab)), None) = (fitting.next(), fitting.next()) else {
             return None;
         };
         let is_it = !is_ours(tab) && shows(window, tab, |page| is_same_page(link, page), ticket);
-        is_it.then_some((app, window))
+        is_it.then_some((app, window, Some(tab)))
     }
 }
 
@@ -130,7 +148,7 @@ pub(super) fn windows(open: &[Open]) -> impl Iterator<Item = (&App, &AppWindow)>
     all.filter(|(app, window)| !is_private(&window.name, &app.name))
 }
 
-fn tabs(open: &[Open]) -> impl Iterator<Item = (&App, &AppWindow, &Tab)> {
+pub(super) fn tabs(open: &[Open]) -> impl Iterator<Item = (&App, &AppWindow, &Tab)> {
     windows(open).flat_map(|(app, window)| window.tabs.iter().map(move |tab| (app, window, tab)))
 }
 
@@ -144,7 +162,7 @@ fn is_private(window: &str, app: &str) -> bool {
 /// Whether the tab has the right page: it is pressed, and then its window says
 /// which one it shows. If that is another one, or none in time, the tab that was
 /// on before comes back. When nobody knows which that was, none is pressed.
-fn shows(window: &AppWindow, tab: &Tab, is_right: impl Fn(&str) -> bool, ticket: &Ticket) -> bool {
+pub(super) fn shows(window: &AppWindow, tab: &Tab, is_right: impl Fn(&str) -> bool, ticket: &Ticket) -> bool {
     if tab.is_on == Some(true) {
         return window.page.as_deref().is_some_and(is_right);
     }

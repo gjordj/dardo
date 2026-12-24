@@ -3,7 +3,7 @@
 use std::time::{Duration, Instant};
 
 use dardo_lines::Deed;
-use dardo_system::{Attribute, Handle};
+use dardo_system::{App, Attribute, Handle};
 
 use super::Runner;
 use super::again::windows;
@@ -13,6 +13,7 @@ use crate::address::can_replace;
 use crate::brake::Ticket;
 use crate::open_now::Open;
 use crate::order::{Action, Done, Order, Scope};
+use crate::tabs::AppWindow;
 use crate::web::{address_in, field_with};
 
 /// How long the field of the address may take for each step.
@@ -32,21 +33,35 @@ impl Runner {
         scope: &Scope,
         ticket: &Ticket,
     ) -> Option<Done> {
-        let ours = self.came_up.just_now(self.touches(), Instant::now())?;
+        let touches = self.touches();
+        let ours = self.came_up.just_now(touches, Instant::now())?;
         let (app, window) =
             windows(open).find(|(_, window)| window.tab_on().is_some_and(|tab| tab.button.is(&*ours)))?;
         let page = window.page.as_deref().filter(|page| can_replace(link, page))?;
+        let done = self.open_over(page, link, (app, window), scope, ticket)?;
+        self.came_up.is_in(ours, link, touches, None);
+        Some(done)
+    }
+
+    /// The link goes where that page is, which the window shows. `None`: the tab did
+    /// not take it, and is as it was.
+    pub(super) fn open_over(
+        &mut self,
+        page: &str,
+        link: &str,
+        (app, window): (&App, &AppWindow),
+        scope: &Scope,
+        ticket: &Ticket,
+    ) -> Option<Done> {
         let field = field_with(page, &window.window, Instant::now() + TAKES).filter(|_| ticket.holds())?;
         let done = self.bring_forward(app, window, ticket)?;
         let is_sent = self.sends_off(link, &field, scope, ticket);
-        let touches = self.touches();
         let has_left = || address_in(&window.window, Instant::now() + TAKES).is_some_and(|now| now != page);
         let has_the_keys = || self.has_the_keys(&field);
         let Some(at) = is_sent.then(|| goes(ticket, has_left, has_the_keys)).flatten() else {
             field.set("AXValue", Attribute::Text(page.into()));
             return None;
         };
-        self.came_up.is_in(ours, link, touches);
         Some(Done { at, ..done })
     }
 
@@ -87,7 +102,9 @@ pub(super) fn writes(order: &Order) -> bool {
     match order {
         Order::Act(action) => matches!(action, Action::Type(_) | Action::Press(_)),
         Order::Use(it) => matches!(it.deed, Deed::Type(_)),
-        Order::Open(_) | Order::Tab(_) | Order::Cancel { .. } | Order::Copy(_) => false,
+        Order::Open(_) | Order::Read(_) | Order::HasRead | Order::Tab(_) | Order::Cancel { .. } | Order::Copy(_) => {
+            false
+        }
     }
 }
 

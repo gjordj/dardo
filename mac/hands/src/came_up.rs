@@ -35,12 +35,23 @@ struct CameFor {
     since: Instant,
     /// How often somebody had touched the Mac by then.
     touches: u32,
+    /// Only the agent reads there, and the user alone had touched the Mac so often.
+    to_read: Option<u32>,
 }
 
 impl CameUp {
     /// Finds the tab that comes up for this link in a browser that had these
-    /// windows `before`. Nobody waits for it. `touches`: from before it opened.
-    pub fn look(&mut self, desk: Arc<dyn Desk>, browser: i32, link: &str, before: Vec<AppWindow>, touches: u32) {
+    /// windows `before`. Nobody waits for it. `touches` and `to_read`: from before
+    /// it opened.
+    pub fn look(
+        &mut self,
+        desk: Arc<dyn Desk>,
+        browser: i32,
+        link: &str,
+        before: Vec<AppWindow>,
+        touches: u32,
+        to_read: Option<u32>,
+    ) {
         self.looking = Arc::default();
         let looking = Arc::downgrade(&self.looking);
         let (tabs, link, since) = (self.tabs.clone(), link.to_owned(), Instant::now());
@@ -53,6 +64,7 @@ impl CameUp {
                         tab,
                         since,
                         touches,
+                        to_read,
                     };
                     return remember(&mut all(&tabs), came);
                 }
@@ -63,7 +75,7 @@ impl CameUp {
 
     /// The page of this link is in that tab now, and no longer the one from
     /// before.
-    pub fn is_in(&self, tab: Handle, link: &str, touches: u32) {
+    pub fn is_in(&self, tab: Handle, link: &str, touches: u32, to_read: Option<u32>) {
         let mut tabs = all(&self.tabs);
         tabs.retain(|known| !known.tab.is(&*tab));
         let came = CameFor {
@@ -71,8 +83,24 @@ impl CameUp {
             tab,
             since: Instant::now(),
             touches,
+            to_read,
         };
         remember(&mut tabs, came);
+    }
+
+    /// The last tab where only the agent reads, unless the user has touched the Mac
+    /// since: that can have been in there.
+    pub fn reading(&self, touches: u32) -> Option<Handle> {
+        let tabs = all(&self.tabs);
+        let came = tabs.iter().rev().find(|came| came.to_read == Some(touches))?;
+        Some(came.tab.clone())
+    }
+
+    /// From now on that one is no longer only to read.
+    pub fn is_theirs(&self, tab: &Handle) {
+        let mut tabs = all(&self.tabs);
+        let known = tabs.iter_mut().filter(|known| known.tab.is(&**tab));
+        known.for_each(|known| known.to_read = None);
     }
 
     /// Whether nobody looks for a tab any more.
@@ -196,15 +224,15 @@ mod tests {
         let link = |i: usize| format!("https://example.com/{i}");
         let tabs: Vec<_> = (0..=MOST).map(|i| tab(&link(i))).collect();
         for (i, tab) in tabs.iter().enumerate() {
-            known.is_in(tab.clone(), &link(i), 0);
+            known.is_in(tab.clone(), &link(i), 0, None);
         }
         assert!(known.tab_of(&link(0)).is_none());
         assert!(known.tab_of(&link(1)).is_some_and(|tab| tab.is(&*tabs[1])));
         let again = tab("again");
-        known.is_in(again.clone(), &link(9), 0);
+        known.is_in(again.clone(), &link(9), 0, None);
         assert!(known.tab_of(&link(9)).is_some_and(|tab| tab.is(&*again)));
         // It has one page at a time.
-        known.is_in(again, &link(0), 0);
+        known.is_in(again, &link(0), 0, None);
         assert!(known.tab_of(&link(9)).is_some_and(|tab| tab.is(&*tabs[9])));
     }
 
@@ -213,11 +241,29 @@ mod tests {
         let known = CameUp::default();
         assert!(known.just_now(3, Instant::now()).is_none());
         let [mail, news] = ["Inbox", "News"].map(tab);
-        known.is_in(mail, "https://mail.google.com", 3);
-        known.is_in(news.clone(), "https://news.example.com", 3);
+        known.is_in(mail, "https://mail.google.com", 3, None);
+        known.is_in(news.clone(), "https://news.example.com", 3, None);
         let now = Instant::now();
         assert!(known.just_now(3, now).is_some_and(|tab| tab.is(&*news)));
         assert!(known.just_now(4, now).is_none());
         assert!(known.just_now(3, now + NEW).is_none());
+    }
+
+    #[test]
+    fn a_tab_is_only_to_read_until_it_is_theirs() {
+        let known = CameUp::default();
+        let [mail, news, plan]: [Handle; 3] = ["Inbox", "News", "Plan"].map(|name| tab(name) as Handle);
+        let is_reading = |wanted: &Handle| known.reading(3).is_some_and(|now| now.is(&**wanted));
+        known.is_in(mail.clone(), "https://mail.google.com", 8, Some(3));
+        known.is_in(news.clone(), "https://news.example.com", 9, Some(3));
+        known.is_in(plan, "https://www.figma.com", 9, None);
+        assert!(is_reading(&news), "the last one of those");
+        assert!(known.reading(4).is_none(), "the user has done something");
+        // Another page is in it now, and that one is for them.
+        known.is_in(news, "https://news.example.com/today", 9, None);
+        assert!(is_reading(&mail));
+        known.is_theirs(&mail);
+        assert!(known.reading(3).is_none());
+        assert!(known.tab_of("https://mail.google.com").is_some());
     }
 }

@@ -4,6 +4,7 @@ mod closes;
 mod files;
 mod front;
 mod moves;
+mod reads;
 mod same_tab;
 mod tab;
 
@@ -248,6 +249,8 @@ fn a_guide_never_acts() {
         Order::Act(click(INSIDE)),
         using(use_of(&button, Deed::Press)),
         Order::Open("Notes".into()),
+        Order::Read("https://example.com".into()),
+        Order::HasRead,
         Order::Tab(Tab::Named("Notes".into())),
         Order::Cancel { any: true },
         Order::Copy(PNG.into()),
@@ -1208,6 +1211,8 @@ fn an_order_from_before_a_stop_does_nothing() {
     for order in [
         Order::Act(click(INSIDE)),
         Order::Open("Notes".into()),
+        Order::Read("https://example.com".into()),
+        Order::HasRead,
         Order::Tab(Tab::Named("Notes".into())),
         Order::Cancel { any: true },
         Order::Copy(PNG.into()),

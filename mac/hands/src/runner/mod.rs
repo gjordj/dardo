@@ -15,6 +15,7 @@ mod menu;
 mod moves;
 mod open;
 mod ours;
+mod reads;
 mod same_tab;
 mod scroll;
 mod send;
@@ -73,6 +74,8 @@ pub struct Runner {
     /// What a line sent last to a program in a terminal.
     sent: Option<Sent>,
     came_up: CameUp,
+    /// The tab that was on before one where only the agent reads.
+    before_reading: Option<Handle>,
     /// How many lines wrote something.
     written: u32,
 }
@@ -94,6 +97,7 @@ impl Runner {
             echo: Echo::default(),
             sent: None,
             came_up: CameUp::default(),
+            before_reading: None,
             written: 0,
         }
     }
@@ -118,7 +122,9 @@ impl Runner {
             _ if !ticket.holds() => Err(Refusal::new(NotDone::Interrupted)),
             Order::Act(action) => self.act(action, scope, selection, ticket),
             Order::Use(it) => self.use_element(it, scope, selection, ticket),
-            Order::Open(name) => self.open(name, scope, ticket),
+            Order::Open(name) => self.open(name, false, scope, ticket),
+            Order::Read(link) => self.open(link, true, scope, ticket),
+            Order::HasRead => self.has_read(scope, ticket),
             Order::Tab(name) => self.tab(name, scope, ticket),
             Order::Cancel { any } => self.cancel(*any, scope, ticket),
             Order::Copy(png) => self.copy(png, scope.mode),
@@ -211,6 +217,8 @@ fn leaves_the_caret(order: &Order) -> bool {
     match order {
         Order::Act(action) => matches!(action, Action::Type(_) | Action::Move(_) | Action::Scroll { .. }),
         Order::Copy(_) => true,
-        Order::Use(_) | Order::Open(_) | Order::Tab(_) | Order::Cancel { .. } => false,
+        Order::Use(_) | Order::Open(_) | Order::Read(_) | Order::HasRead | Order::Tab(_) | Order::Cancel { .. } => {
+            false
+        }
     }
 }

@@ -35,7 +35,7 @@ pub(super) struct Inside {
     /// The same of a new tab, and the address of the one that is on its way.
     slow: usize,
     opening: Option<(usize, String)>,
-    once_pressed: Option<Box<dyn Fn() + Send>>,
+    pub once_pressed: Option<Box<dyn Fn() + Send>>,
     /// How much of what was done to the field is seen to, and what is written
     /// in it that is not the address of the page.
     seen: usize,
@@ -155,6 +155,7 @@ impl Web {
 
     fn adds(self: &Arc<Self>, inside: &mut Inside, name: &str, address: &str) {
         let button = FakeElement::new("AXRadioButton").titled(name).doing(&["AXPress"]);
+        let button = button.of(BROWSER);
         let button = button.with("AXSubrole", Attribute::Text("AXTabButton".into()));
         self.settles_when_asked(&button);
         inside.on = inside.tabs.len();
@@ -172,8 +173,15 @@ impl Web {
         let _ = self.bar.clone().around(&buttons);
     }
 
-    /// The user closes that tab. The first one is on then.
-    fn closes(self: &Arc<Self>, tab: usize) {
+    /// Somebody presses cmd+w.
+    pub fn takes_cmd_w(self: &Arc<Self>) {
+        self.settle();
+        let on = self.inside().on;
+        self.closes(on);
+    }
+
+    /// That tab closes. The first one is on then.
+    pub fn closes(self: &Arc<Self>, tab: usize) {
         self.settle();
         let inside = &mut *self.inside();
         inside.tabs.remove(tab);

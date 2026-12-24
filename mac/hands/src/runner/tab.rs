@@ -41,10 +41,14 @@ impl Runner {
             Wanted::Named(name) => meant(name, &open).ok_or_else(|| there_is(&open)),
             Wanted::OfTheTerminal(nth) => at_place(*nth, open.first()),
         }?;
-        match scope.mode {
-            Mode::DryRun => Ok(Done::since(Instant::now())),
-            mode => self.go_to(app, &goal, mode == Mode::Drive, ticket),
+        if scope.mode == Mode::DryRun {
+            return Ok(Done::since(Instant::now()));
         }
+        if let Some(tab) = goal.tab {
+            // Whoever names it may want to see it.
+            self.came_up.is_theirs(&tab.button);
+        }
+        self.go_to(app, &goal, scope.mode == Mode::Drive, ticket)
     }
 
     /// Those that a line may act in, as they were used last.

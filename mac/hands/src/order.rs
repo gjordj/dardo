@@ -47,6 +47,10 @@ pub enum Order {
     Use(Box<Use>),
     /// An app, a folder, a page of System Settings or a link, as the user calls it.
     Open(String),
+    /// A page that only the agent reads. All of them go into one tab.
+    Read(String),
+    /// Nobody needs those any more, and their tab closes.
+    HasRead,
     /// A tab or a window, as the user calls it.
     Tab(Tab),
     /// What the app in front asks goes away. `any`: also when there is something

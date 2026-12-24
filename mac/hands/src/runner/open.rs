@@ -29,14 +29,17 @@ pub(super) const SHOWS_WITHIN: Duration = Duration::from_secs(1);
 const STARTS_WITHIN: Duration = Duration::from_secs(5);
 
 impl Runner {
-    pub(super) fn open(&mut self, name: &str, scope: &Scope, ticket: &Ticket) -> Result<Done, Refusal> {
+    /// `to_read`: a page that only the agent reads.
+    pub(super) fn open(&mut self, name: &str, to_read: bool, scope: &Scope, ticket: &Ticket) -> Result<Done, Refusal> {
         let opening = match self.resolve(name, scope.app.as_ref()) {
             Err(refused) if is_unknown(&refused) => return self.open_a_tab_called(name, scope, ticket, refused),
             opening => opening?,
         };
         match (scope.mode, &opening) {
             (Mode::DryRun, _) => Ok(Done::since(Instant::now())),
-            (Mode::Drive, Opening::Link { url, .. }) if is_page(url) => self.open_page(&opening, url, scope, ticket),
+            (Mode::Drive, Opening::Link { url, .. }) if is_page(url) => {
+                self.open_page(&opening, url, to_read, scope, ticket)
+            }
             (mode, _) => self
                 .open_new(&opening, mode == Mode::Drive, ticket)
                 .map(|(done, _)| done),

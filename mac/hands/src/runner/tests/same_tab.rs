@@ -18,7 +18,7 @@ fn searching() -> (World, Arc<Web>) {
 }
 
 impl World {
-    fn hears_return(&self, web: &Arc<Web>) {
+    pub(super) fn hears_return(&self, web: &Arc<Web>) {
         let web = web.clone();
         self.sent.after(1, move || web.takes_return());
     }
