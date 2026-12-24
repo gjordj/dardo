@@ -44,6 +44,7 @@ const VERSIONS: &[Version] = &[
             always("What you can say, and what is new, each on a page"),
             always("What it shows can be in English or in Spanish"),
             always("Your list stays small in the corner"),
+            needs("Remember that I use Safari", "It goes by that from then on", "With what it should know"),
             needs("Turn on Wi-Fi", "Presses the switch, if it is off", "Where there is one"),
         ],
         better: &[

@@ -92,6 +92,8 @@ const GROUPS: &[Group] = &[
             tried("Put milk on my list", "On your own to-do list"),
             tried("What’s on my list?", ""),
             needs("I have the milk", "Takes it off your list", "With milk on your list"),
+            needs("Remember that I use Safari", "It goes by that from then on", "With what it should know"),
+            tried("What do you remember about me?", "“Forget that” takes it away"),
             needs("When I say mail, open Gmail", "After that, just say mail", "With your own words"),
             needs("Learn Siobhan", "Hears that name, and spells it right", "With a name that you use"),
             needs("I want to mute you with Option and Space", "Changes the keys", "With any keys"),
