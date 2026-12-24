@@ -79,6 +79,7 @@ const TESTS: &[Test] = tests! {
         the_agent_opens_a_window_and_hears_its_number
         a_window_behind_takes_nothing_from_the_user
         what_a_window_asks_goes_away_when_they_cancel
+        esc_keeps_what_a_window_asks_about
         what_is_missing_leads_to_them_again
         the_app_hears_that_there_is_no_icon
         the_next_keys_are_the_new_shortcut

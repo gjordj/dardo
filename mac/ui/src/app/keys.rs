@@ -60,10 +60,14 @@ impl App {
             self.act(Box::new(move |own| own.pressed(keys, &settings)));
             return true;
         }
+        if !keys.modifiers.is_empty() {
+            return false;
+        }
         let menu_box = &self.windows.menu_box;
-        let is_alone = keys.modifiers.is_empty();
         match keys.code {
-            _ if !menu_box.is_open() || !is_alone => return false,
+            // It keeps what a window asks about. Return is no yes to it.
+            ESC if !menu_box.is_open() => return self.cancel(),
+            _ if !menu_box.is_open() => return false,
             ESC => menu_box.close(),
             DOWN => menu_box.step(1),
             UP => menu_box.step(-1),

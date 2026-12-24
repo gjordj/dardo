@@ -13,9 +13,10 @@ use freefall_ui::testing::{App, samples};
 use freefall_voice::Input;
 use freefall_voice::login_item::State;
 use objc2::rc::Retained;
-use objc2::{DowncastTarget, MainThreadMarker};
+use objc2::{DowncastTarget, MainThreadMarker, sel};
 use objc2_app_kit::{
-    NSControl, NSPopUpButton, NSStatusItem, NSWindow, NSWindowDelegate, NSWindowWillCloseNotification,
+    NSAccessibility, NSControl, NSPopUpButton, NSStatusItem, NSTextField, NSTextInputClient, NSTextView, NSWindow,
+    NSWindowDelegate, NSWindowWillCloseNotification,
 };
 use objc2_foundation::{NSDate, NSNotification, NSPoint, NSRect, NSRunLoop, NSSize, NSString};
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
@@ -243,6 +244,17 @@ impl Stage {
         menu.selectItemWithTitle(&NSString::from_str(option));
         // SAFETY: as a click does it.
         unsafe { menu.sendAction_to(menu.action(), menu.target().as_deref()) };
+    }
+
+    /// They write this in a field, and press Return.
+    pub fn enter(&self, name: &str, text: &str) {
+        let field = self.named::<NSTextField>(name);
+        self.window().makeFirstResponder(Some(&field));
+        let editor = field.currentEditor().expect("it has the keyboard");
+        let editor: Retained<NSTextView> = editor.downcast().expect("the editor of the window");
+        editor.setAccessibilitySelectedText(Some(&NSString::from_str(text)));
+        // SAFETY: what Return does.
+        unsafe { editor.doCommandBySelector(sel!(insertNewline:)) };
     }
 
     /// The user closes the window at the front. AppKit says so only of one
