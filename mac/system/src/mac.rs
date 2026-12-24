@@ -116,9 +116,9 @@ impl Desk for Mac {
         running.iter().map(|app| describe(&app)).collect()
     }
 
-    fn front(&self) -> Option<App> {
-        let front = NSWorkspace::sharedWorkspace().frontmostApplication()?;
-        Some(describe(&front))
+    fn active(&self) -> Option<App> {
+        let active = NSWorkspace::sharedWorkspace().frontmostApplication()?;
+        Some(describe(&active))
     }
 
     fn typing(&self) -> Answer<i32> {

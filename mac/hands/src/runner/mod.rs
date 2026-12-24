@@ -99,6 +99,10 @@ impl Runner {
     }
 
     pub fn run(&mut self, order: &Order, scope: &Scope, ticket: &Ticket) -> Result<Done, Refusal> {
+        if let Err(refused) = self.take_back_the_front(order, scope, ticket) {
+            self.let_go();
+            return Err(refused);
+        }
         let selection = self.selection.take();
         if !leaves_the_caret(order) {
             self.field = None;

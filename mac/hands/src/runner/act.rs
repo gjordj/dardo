@@ -18,7 +18,7 @@ use crate::{aim, chords, find};
 
 /// No app would do anything with those keys: they are for the sound, the brightness or the music, or take a picture of
 /// the screen.
-fn is_for_the_mac(action: &Action) -> bool {
+pub(super) fn is_for_the_mac(action: &Action) -> bool {
     match action {
         Action::Press(keys) => {
             let is_media =

@@ -1,14 +1,51 @@
 //! The app that a line is for.
 
-use dardo_protocol::NotDone;
+use std::time::Duration;
+
+use dardo_protocol::{Mode, NotDone};
 use dardo_system::{App, Point, Process};
 
-use super::Runner;
-use crate::order::{Refusal, Target};
+use super::act::is_for_the_mac;
+use super::send::is_so_within;
+use super::{Runner, no_app};
+use crate::brake::Ticket;
+use crate::order::{Action, Order, Refusal, Scope, Target};
 use crate::places::Place;
 use crate::workspace::Opening;
 
+/// Some take the front only for a moment, or are about to show a window.
+const A_MOMENT: Duration = Duration::from_millis(150);
+
+const UNSEEN: &str = "a program without a window has taken the keys, and the app that the user sees did not come back \
+                      to the front; nothing was typed. Write open with the name of the app, then go on";
+
+/// Whether it presses keys, and they go to whatever is in front.
+fn presses_in_front(order: &Order, scope: &Scope) -> bool {
+    let Order::Act(action) = order else { return false };
+    let presses = matches!(action, Action::Type(_) | Action::Press(_) | Action::Hold(_));
+    scope.mode == Mode::Drive && scope.app.is_none() && presses && !is_for_the_mac(action)
+}
+
 impl Runner {
+    /// A helper that nobody sees, such as that of a mouse, can take the front, and
+    /// every key is lost there. The app that the user sees gets it back first.
+    pub(super) fn take_back_the_front(&self, order: &Order, scope: &Scope, ticket: &Ticket) -> Result<(), Refusal> {
+        let is_there = || self.desk.active() == self.desk.front();
+        if !presses_in_front(order, scope) || is_so_within(A_MOMENT, ticket, is_there) {
+            return Ok(());
+        }
+        let app = self.desk.front().ok_or_else(no_app)?;
+        let process = self.desk.process(app.pid).ok_or_else(no_app)?;
+        if ticket.holds() {
+            self.call_forward(&app)?;
+        }
+        match self.comes_forward(process, ticket) {
+            true => Ok(()),
+            false if ticket.holds() => Err(Refusal::saying(NotDone::TargetChanged, UNSEEN)),
+            false => Err(Refusal::new(NotDone::Interrupted)),
+        }
+    }
+
     pub(super) fn process_of(&self, app: &Target) -> Option<Process> {
         let by_name = || self.desk.process(self.desk.app(&app.name)?.pid);
         app.shared.or_else(by_name).filter(|process| self.is_running(*process))

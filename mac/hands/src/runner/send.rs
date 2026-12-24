@@ -144,7 +144,7 @@ impl Runner {
     }
 
     pub(super) fn is_front(&self, app: Process) -> bool {
-        self.desk.front().is_some_and(|front| front.pid == app.pid) && self.is_running(app)
+        self.desk.active().is_some_and(|front| front.pid == app.pid) && self.is_running(app)
     }
 
     pub(super) fn comes_forward(&self, app: Process, ticket: &Ticket) -> bool {

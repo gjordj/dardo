@@ -33,8 +33,9 @@ pub trait Desk: Send + Sync {
     /// window, and only accessibility tells them apart.
     fn in_menu_bar(&self, at: Point) -> Option<i32>;
     fn apps(&self) -> Vec<App>;
-    /// The app whose menu bar shows.
-    fn front(&self) -> Option<App>;
+    /// The app that macOS has in front. For the one that the user sees there, ask
+    /// for `front`.
+    fn active(&self) -> Option<App>;
     /// The app that gets what is typed: often another than the one in front,
     /// since a panel can open over that. On some Macs the system never says.
     fn typing(&self) -> Answer<i32>;
@@ -94,10 +95,14 @@ impl Window {
         self.is_ours() && self.layer == MENU_BOX
     }
 
-    /// One that somebody sees and can work in. Many apps keep others of a
-    /// single point.
+    /// Many apps keep others of a single point.
+    fn is_visible(&self) -> bool {
+        self.alpha > 0.0 && self.area.w > 1.0 && self.area.h > 1.0
+    }
+
+    /// One that somebody sees and can work in.
     pub fn is_ordinary(&self) -> bool {
-        self.layer == 0 && self.alpha > 0.0 && self.area.w > 1.0 && self.area.h > 1.0
+        self.layer == 0 && self.is_visible()
     }
 }
 
@@ -115,6 +120,27 @@ pub struct App {
 }
 
 impl dyn Desk + '_ {
+    /// The app in front, as the user sees it. A helper that has no place in the Dock
+    /// and no window, such as that of a mouse, can take the front from it, and nobody
+    /// sees that: then it is the app of the first window.
+    pub fn front(&self) -> Option<App> {
+        let active = self.active()?;
+        if active.in_dock {
+            return Some(active);
+        }
+        let windows = self.windows();
+        let is_to_see = |window: &Window| {
+            window.pid == active.pid && window.is_visible() && !window.is_overlay() && !window.is_icon()
+        };
+        if windows.iter().any(is_to_see) {
+            return Some(active);
+        }
+        let apps = self.apps();
+        let its_app = |window: &Window| apps.iter().find(|app| app.in_dock && app.pid == window.pid).cloned();
+        let ordinary = windows.iter().filter(|window| window.is_ordinary());
+        ordinary.filter_map(its_app).next().or(Some(active))
+    }
+
     pub fn display_at(&self, point: Point) -> Option<Display> {
         self.displays().into_iter().find(|display| display.area.contains(point))
     }
@@ -189,6 +215,57 @@ mod tests {
         assert_eq!(pid("com.apple.Notes"), Some(10), "a bundle id comes before a name");
         assert_eq!(pid("VISUAL STUDIO CODE"), Some(12));
         assert_eq!(pid("Safari"), None);
+    }
+
+    #[test]
+    fn a_helper_that_nobody_sees_is_not_in_front() {
+        const NOTES: i32 = 10;
+        const PLAYER: i32 = 11;
+        const HELPER: i32 = 12;
+        let area = Rect::new(0.0, 0.0, 500.0, 500.0);
+        let desk = FakeDesk::new();
+        for (pid, name) in [(PLAYER, "Player"), (NOTES, "Notes"), (HELPER, "Mouse")] {
+            desk.open_app(pid, name, "org.example.app");
+        }
+        let front = || (&desk as &dyn Desk).front().map(|app| app.pid);
+        assert_eq!(front(), Some(HELPER), "an app of the Dock, which has no window yet");
+        desk.leave_the_dock(HELPER);
+        assert_eq!(front(), Some(HELPER), "nothing else is there");
+        desk.open_window(1, PLAYER, area);
+        desk.open_window(2, NOTES, area);
+        assert_eq!(front(), Some(NOTES), "its window is the first");
+        let own = process::id() as i32;
+        let point = Rect::new(0.0, 0.0, 1.0, 1.0);
+        for (layer, area, in_front) in [
+            (ICON, area, NOTES),
+            (0, point, NOTES),
+            (0, area, HELPER),
+            (101, area, HELPER),
+        ] {
+            desk.show(Window {
+                id: 3,
+                pid: HELPER,
+                owner: "Mouse".into(),
+                layer,
+                area,
+                alpha: 1.0,
+            });
+            assert_eq!(front(), Some(in_front), "a window of {area:?} on layer {layer}");
+            desk.close_window(3);
+        }
+        // The settings of Dardo have closed, and what it shows over the screen is there still.
+        desk.open_app(own, "Dardo", "org.example.dardo");
+        desk.leave_the_dock(own);
+        desk.show(Window {
+            id: 4,
+            pid: own,
+            owner: "Dardo".into(),
+            layer: OVERLAY,
+            area,
+            alpha: 1.0,
+        });
+        assert_eq!(front(), Some(NOTES));
+        assert_eq!(desk.active().map(|app| app.pid), Some(own));
     }
 
     #[test]

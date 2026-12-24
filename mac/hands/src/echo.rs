@@ -56,7 +56,7 @@ pub struct Terminal {
 pub fn app_of(desk: &dyn Desk, keys: To) -> Option<i32> {
     match keys {
         // A panel over the one in front can have them, such as Spotlight.
-        To::System => desk.typing().ok().flatten().or_else(|| Some(desk.front()?.pid)),
+        To::System => desk.typing().ok().flatten().or_else(|| Some(desk.active()?.pid)),
         To::Process(app) => Some(app),
         To::Nowhere => None,
     }

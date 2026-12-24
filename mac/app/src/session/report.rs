@@ -111,9 +111,14 @@ impl Work<'_> {
         match (self.only_app, behind) {
             (Some(_), _) => self.app(desk).map(Scope::App),
             (None, Some(behind)) => Some(Scope::App(behind.pid)),
-            (None, None) => Some(Scope::Screen {
-                front: desk.front().map(|app| app.pid),
-            }),
+            (None, None) => {
+                let [front, active] = [desk.front(), desk.active()].map(|app| Some(app?.pid));
+                Some(match front {
+                    // A helper that nobody sees has the keys. The hands take them back before they type.
+                    Some(front) if active != Some(front) => Scope::App(front),
+                    _ => Scope::Screen { front },
+                })
+            }
         }
     }
 
@@ -292,6 +297,22 @@ mod tests {
         };
         assert_eq!(typing(with_search(SEARCH), &only("Chat")), chat());
         assert_eq!(typing(with_search(SEARCH), &only("Nobody")), None);
+    }
+
+    #[test]
+    fn a_helper_that_nobody_sees_has_no_field_of_theirs() {
+        const HELPER: i32 = 12;
+        let desk = desk();
+        desk.open_window(1, EDITOR, Rect::new(0.0, 0.0, 500.0, 500.0));
+        desk.open_app(HELPER, "Mouse", "org.example.mouse");
+        desk.leave_the_dock(HELPER);
+        desk.say_who_types(Ok(Some(HELPER)));
+        let drive = anywhere(Mode::Drive);
+        let report = drive.report(&desk, None, Known::default());
+        assert_eq!(report.frontmost_app.as_deref(), Some("Editor"));
+        assert_eq!(drive.sees(&desk), Some(Scope::Screen { front: Some(EDITOR) }));
+        let editor = ("org.example.editor".into(), "In Editor".into());
+        assert_eq!(typing(with_fields(desk), &drive), Some(editor));
     }
 
     /// They beep, and the message stays unwritten.

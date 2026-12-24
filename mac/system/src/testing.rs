@@ -576,7 +576,7 @@ impl Desk for FakeDesk {
         self.on().apps.clone()
     }
 
-    fn front(&self) -> Option<App> {
+    fn active(&self) -> Option<App> {
         let on = self.on();
         on.apps.iter().find(|app| Some(app.pid) == on.front).cloned()
     }

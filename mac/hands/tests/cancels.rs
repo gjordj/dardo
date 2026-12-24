@@ -51,7 +51,7 @@ mod ours {
     struct Behind(i32);
 
     impl Desk for Behind {
-        fn front(&self) -> Option<App> {
+        fn active(&self) -> Option<App> {
             Some(App {
                 pid: self.0,
                 name: "the window of the test".into(),

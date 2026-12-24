@@ -262,7 +262,7 @@ impl<C: Camera, L: Looker> Watcher<C, L> {
         let scope = match target.app {
             Some(app) => Scope::App(app.pid),
             None => Scope::Screen {
-                front: self.desk.front().map(|front| front.pid),
+                front: self.desk.active().map(|active| active.pid),
             },
         };
         match self.secrets.verdict(scope, taken, now, &mut self.looker) {

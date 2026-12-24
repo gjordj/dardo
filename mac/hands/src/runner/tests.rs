@@ -2,6 +2,7 @@ mod again;
 mod cancels;
 mod closes;
 mod files;
+mod front;
 mod moves;
 mod same_tab;
 mod tab;
@@ -129,7 +130,7 @@ impl World {
     }
 
     fn front(&self) -> Option<i32> {
-        self.desk.front().map(|app| app.pid)
+        self.desk.active().map(|app| app.pid)
     }
 
     /// Where a scroll went, and how far down. By the picture alone it would be
@@ -1910,7 +1911,7 @@ fn an_app_has_opened_when_it_has_a_window_and_the_keys() {
         let came = later(&world, then);
         let done = world.open("Chat", &everywhere(mode)).unwrap();
         assert!(world.desk.windows().iter().any(|window| window.id == CHATS));
-        let is_in_front = world.desk.front().unwrap().pid == CHAT;
+        let is_in_front = world.front() == Some(CHAT);
         assert_eq!(is_in_front, mode == Mode::Drive, "one behind the others stays there");
         assert!(
             done.at > *answered.get().unwrap(),
