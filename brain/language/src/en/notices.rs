@@ -16,8 +16,7 @@ pub const TEXTS: Texts = Texts {
     },
     microphone: Told {
         short: "Turn on Microphone for Dardo",
-        full: "Dardo cannot hear you. In System Settings > Privacy & Security > Microphone, turn on Dardo, or type \
-               your request instead.",
+        full: "Dardo cannot hear you. In System Settings > Privacy & Security > Microphone, turn on Dardo.",
     },
     some_apps_only: Told {
         short: "Dardo may use only the apps you chose",

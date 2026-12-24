@@ -17,8 +17,7 @@ pub const TEXTS: Texts = Texts {
     },
     microphone: Told {
         short: "Activa el micrófono para Dardo",
-        full: "Dardo no puede oírte. En Ajustes del Sistema > Privacidad y seguridad > Micrófono, activa Dardo, o \
-               escribe lo que quieras pedirle.",
+        full: "Dardo no puede oírte. En Ajustes del Sistema > Privacidad y seguridad > Micrófono, activa Dardo.",
     },
     some_apps_only: Told {
         short: "Dardo solo puede usar las apps elegidas",
