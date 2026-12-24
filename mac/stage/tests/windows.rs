@@ -255,8 +255,8 @@ mod windows {
                 .plan(&to_do(steps, done), self.start + Duration::from_millis(ms));
         }
 
-        /// What the user has to do now.
-        fn to_do(&mut self, all: &[&str], ms: u64) {
+        /// The user has all of this to do now.
+        fn has_to_do(&mut self, all: &[&str], ms: u64) {
             let all: Vec<String> = all.iter().map(|&one| one.to_owned()).collect();
             self.stage.to_do(&all, self.start + Duration::from_millis(ms));
         }
@@ -1939,10 +1939,10 @@ mod windows {
 
     fn what_they_have_to_do_has_the_corner(marker: MainThreadMarker) {
         let mut world = World::new(marker);
-        world.to_do(&TO_DO[..3], 0);
+        world.has_to_do(&TO_DO[..3], 0);
         world.frame(AWAY, 0);
         assert_eq!(world.windows_at(LIST).len(), 0, "they knew that");
-        world.to_do(&TO_DO, 100);
+        world.has_to_do(&TO_DO, 100);
         world.frame(AWAY, 100);
         world.frame(AWAY, 800);
         // The title, a line for each thing, and what is between them.
@@ -1962,7 +1962,7 @@ mod windows {
         let window = world.window_at(LIST).windowNumber();
         world.frame(AWAY, 3100);
         assert_eq!(read_on(&world.window_at(LIST))[4], "Book the court");
-        world.to_do(&TO_DO[1..], 4000);
+        world.has_to_do(&TO_DO[1..], 4000);
         world.frame(AWAY, 4000);
         world.frame(AWAY, 4600);
         assert_eq!((world.list(), world.window_at(LIST).windowNumber()), (corner, window));
@@ -1975,8 +1975,8 @@ mod windows {
 
     fn what_they_have_to_do_goes_below_the_steps(marker: MainThreadMarker) {
         let mut world = World::new(marker);
-        world.to_do(&TO_DO[..3], 0);
-        world.to_do(&TO_DO, 100);
+        world.has_to_do(&TO_DO[..3], 0);
+        world.has_to_do(&TO_DO, 100);
         world.frame(AWAY, 100);
         world.frame(AWAY, 800);
         let alone = world.list();
@@ -2006,7 +2006,7 @@ mod windows {
             shown_in: Some(Language::Spanish),
             ..Choices::default()
         });
-        world.to_do(&TO_DO, 0);
+        world.has_to_do(&TO_DO, 0);
         assert!(world.stage.show_to_do(world.start));
         world.frame(AWAY, 0);
         world.frame(AWAY, 700);
@@ -2038,8 +2038,8 @@ mod windows {
         let mut world = World::new(marker);
         let all: Vec<String> = (1..=12).map(|number| format!("Thing {number}")).collect();
         let all: Vec<&str> = all.iter().map(String::as_str).collect();
-        world.to_do(&all[..11], 0);
-        world.to_do(&all, 100);
+        world.has_to_do(&all[..11], 0);
+        world.has_to_do(&all, 100);
         world.frame(AWAY, 100);
         world.frame(AWAY, 800);
         let seen = read_on(&world.window_at(LIST));
@@ -2050,14 +2050,14 @@ mod windows {
 
     fn what_is_small_is_in_the_other_corner(marker: MainThreadMarker) {
         let mut world = World::new(marker);
-        world.to_do(&TO_DO, 0);
+        world.has_to_do(&TO_DO, 0);
         world.frame(AWAY, 0);
         world.frame(AWAY, 200);
         let small = world.small().unwrap();
         assert_eq!((small.right(), small.bottom(), small.h), (1496.0, 966.0, 33.0));
         assert!(small.w > 100.0 && small.w < 190.0, "{small:?}: no wider than its words");
         let long = "Look for the invoice of November in the mails that Ana has sent, and copy its total";
-        world.to_do(&[long, TO_DO[0]], 1000);
+        world.has_to_do(&[long, TO_DO[0]], 1000);
         world.touched(&Touch::DismissToDo, 1100);
         for ms in [1100, 1400] {
             world.frame(AWAY, ms);
@@ -2094,7 +2094,7 @@ mod windows {
 
     fn a_click_of_the_user_opens_what_is_small(marker: MainThreadMarker) {
         let mut world = World::new(marker);
-        world.to_do(&TO_DO, 0);
+        world.has_to_do(&TO_DO, 0);
         world.frame(AWAY, 0);
         world.frame(AWAY, 200);
         let on = world.small().unwrap().center();
@@ -2139,7 +2139,7 @@ mod windows {
     fn the_user_hides_what_is_small(marker: MainThreadMarker) {
         const HIDE: &str = "Hide it until something changes";
         let mut world = World::new(marker);
-        world.to_do(&TO_DO, 0);
+        world.has_to_do(&TO_DO, 0);
         world.frame(AWAY, 0);
         world.frame(AWAY, 1000);
         let small = world.small().unwrap();
@@ -2170,7 +2170,7 @@ mod windows {
         world.frame(AWAY, 2000);
         world.frame(AWAY, 2200);
         assert_eq!(world.windows_at(DRAWINGS).len(), 0);
-        world.to_do(&TO_DO[1..], 3000);
+        world.has_to_do(&TO_DO[1..], 3000);
         world.touched(&Touch::DismissToDo, 3100);
         world.frame(AWAY, 3100);
         world.frame(AWAY, 3300);
@@ -2205,7 +2205,7 @@ mod windows {
         for (what, show, pointer) in shows {
             autoreleasepool(|_| {
                 let mut world = World::new(marker);
-                world.to_do(&TO_DO, 0);
+                world.has_to_do(&TO_DO, 0);
                 world.frame(pointer, 0);
                 world.frame(pointer, 900);
                 let small = world.small();
@@ -2225,7 +2225,7 @@ mod windows {
 
     fn what_is_small_is_over_no_film(marker: MainThreadMarker) {
         let mut world = World::new(marker);
-        world.to_do(&TO_DO, 0);
+        world.has_to_do(&TO_DO, 0);
         world.frame(AWAY, 0);
         world.frame(AWAY, 200);
         let small = world.small();
@@ -2249,7 +2249,7 @@ mod windows {
     fn what_is_small_does_not_come_up_under_the_pointer(marker: MainThreadMarker) {
         let mut world = World::new(marker);
         let there = Point::new(1450.0, 950.0);
-        world.to_do(&TO_DO, 0);
+        world.has_to_do(&TO_DO, 0);
         world.frame(there, 0);
         world.frame(there, 300);
         assert_eq!(world.small(), None, "they are at something there");
@@ -2264,7 +2264,7 @@ mod windows {
 
     fn what_is_small_costs_nothing_at_rest(marker: MainThreadMarker) {
         let mut world = World::new(marker);
-        world.to_do(&TO_DO, 0);
+        world.has_to_do(&TO_DO, 0);
         let at = |ms: u64| Some(world.start + Duration::from_millis(ms));
         assert_eq!(world.frame(AWAY, 0), at(0), "it fades in");
         for ms in [1000, 60_000, 3_600_000] {
