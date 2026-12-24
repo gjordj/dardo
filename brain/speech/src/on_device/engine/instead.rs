@@ -135,7 +135,7 @@ impl<'a> Heard<'a> {
     /// There is an order.
     fn is_right(&self) -> bool {
         self.known.has_order(self.text, |kind, is_all| match kind {
-            Kind::Alone | Kind::Near => is_all,
+            Kind::Alone | Kind::Near(_) => is_all,
             Kind::Unique | Kind::App => true,
             Kind::Begins | Kind::Unexpected | Kind::Yes(_) => false,
         })
@@ -145,12 +145,10 @@ impl<'a> Heard<'a> {
     fn may_be(&self, orders: &OwnWords, order: Place) -> bool {
         match orders.kind(order) {
             Kind::Alone => !self.has_alone && !self.has_their_word,
-            Kind::Near => !self.known.asked && !self.has_their_word,
+            Kind::Near(_) => !self.known.asked && !self.has_their_word,
             Kind::Unique | Kind::App => true,
             Kind::Begins | Kind::Unexpected => !self.has_alone && !self.has_verb,
-            Kind::Yes(taken_for) => {
-                self.known.asked && self.sure >= LOST && taken_for.contains(&&*orders.written(self.text))
-            }
+            Kind::Yes(_) => self.known.asked && self.sure >= LOST && orders.is_taken_for(order, self.text),
         }
     }
 
@@ -197,7 +195,7 @@ impl<'a> Heard<'a> {
     fn worth(&self, orders: &OwnWords, order: Place) -> f32 {
         let worth = orders.worth_instead_of(order, self.text);
         match orders.kind(order) {
-            Kind::Near | Kind::Unique | Kind::App | Kind::Unexpected | Kind::Yes(_) => worth,
+            Kind::Near(_) | Kind::Unique | Kind::App | Kind::Unexpected | Kind::Yes(_) => worth,
             Kind::Alone | Kind::Begins => worth - (LOST - self.sure).max(0.0),
         }
     }
@@ -444,6 +442,20 @@ mod tests {
         assert_eq!(heard(1.6), [SUPER]);
         let while_a_line_waits = when_asked([&[], &["stage~"]], next(0.1));
         assert_eq!(while_a_line_waits, [SUPER], "\"sí\" is near to \"seis\"");
+    }
+
+    /// Headphones that begin too late make "pinco" of "cinco".
+    #[test]
+    fn what_a_number_without_its_first_sound_is_taken_for_is_that_number() {
+        let next = |less: f32| {
+            in_spanish(move |after| match after {
+                [] => vec![(STAY, 20.0), (STAGE, 20.0 - less)],
+                _ => vec![(END, 20.0)],
+            })
+        };
+        let heard = |less| with_orders([&[], &["stage~"]], &[], 99, next(less)).0;
+        assert_eq!(heard(4.2), [STAGE]);
+        assert_eq!(heard(4.4), [STAY]);
     }
 
     /// Whoever stops hard after "sí" says "Stick" for the model.

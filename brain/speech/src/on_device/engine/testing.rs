@@ -117,11 +117,11 @@ fn heard(
 ) -> (Vec<usize>, Vec<Vec<usize>>) {
     let pieces = Pieces::new(&Vocabulary::from_lines(&PIECES));
     // Here those of several words are about an app, "stage…" begins one, and so
-    // does "stage…?", which the model hardly expects. "Stage!" is a yes, which it
-    // takes for "stay", and much is near to "stage~".
+    // does "stage…?", which the model hardly expects. "Stage!" is a yes, and much is
+    // near to "stage~", and it takes both for "stay".
     let order = |words: &&str| match words.split_once(['…', '!', '~']) {
         Some((yes, "")) if words.ends_with('!') => Order::new(yes, Kind::Yes(&["stay"])),
-        Some((near, "")) if words.ends_with('~') => Order::new(near, Kind::Near),
+        Some((near, "")) if words.ends_with('~') => Order::new(near, Kind::Near(&["stay"])),
         Some((verb, "")) => Order::new(verb, Kind::Begins),
         Some((verb, _)) => Order::new(verb, Kind::Unexpected),
         None if words.contains(' ') => Order::new(*words, Kind::App),

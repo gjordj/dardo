@@ -84,7 +84,7 @@ impl Pieces {
         let word = known.entry((words.to_owned(), kind)).or_insert_with(|| {
             Rc::new(match kind {
                 Kind::App => Word::as_models_write(words, self),
-                Kind::Alone | Kind::Unique | Kind::Near | Kind::Begins | Kind::Unexpected | Kind::Yes(_) => {
+                Kind::Alone | Kind::Unique | Kind::Near(_) | Kind::Begins | Kind::Unexpected | Kind::Yes(_) => {
                     Word::in_all_ways(words, self)
                 }
             })

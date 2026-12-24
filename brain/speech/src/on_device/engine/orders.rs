@@ -30,8 +30,9 @@ pub(super) enum Kind {
     App,
     /// Much of what people say all day is near to it: "siento" to "siete", and "pasa un
     /// poquito" to "baja un poquito". So it takes the place only of what is hardly
-    /// likelier. A number is that tab of the terminal, when it is all they say.
-    Near,
+    /// likelier, or of one of these, which nobody says and it is known to be taken for.
+    /// A number is that tab of the terminal, when it is all they say.
+    Near(&'static [&'static str]),
     /// It begins one, and what follows can be anything: "cierra la ventana".
     Begins,
     /// So does this. But a model learned from what people tell each other, and that
@@ -71,7 +72,9 @@ const APPS: [&str; 34] = [
 struct Said {
     alone: &'static [&'static str],
     unique: &'static [&'static str],
-    near: &'static [&'static str],
+    /// Each with what it is taken for when headphones begin too late and its first
+    /// sound is missing. Some of that people do say, and it is not here: "ese", "vete".
+    near: &'static [(&'static str, &'static [&'static str])],
     /// They say these of an app, and also of anything else.
     of_apps: &'static [&'static str],
     unexpected: &'static [&'static str],
@@ -90,7 +93,9 @@ const SPANISH: Said = Said {
     ],
     unique: &["pon música"],
     near: &[
-        "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "sube un poquito", "baja un poquito",
+        ("uno", &[]), ("dos", &[]), ("tres", &[]), ("cuatro", &[]),
+        ("cinco", &["pinco", "enco", "inco", "menco", "minko"]), ("seis", &[]), ("siete", &["tete"]), ("ocho", &[]),
+        ("nueve", &["dueve"]), ("sube un poquito", &[]), ("baja un poquito", &[]),
     ],
     of_apps: &["abre", "cierra"],
     unexpected: &["pon", "haz"],
@@ -138,10 +143,14 @@ pub(super) fn orders(language: &str, apps: &[String], open: &[String]) -> Vec<Or
     let mut add = |words: &[&str], kind| orders.extend(words.iter().map(|words| Order::new(*words, kind)));
     add(said.alone, Kind::Alone);
     add(said.unique, Kind::Unique);
-    add(said.near, Kind::Near);
     add(said.unexpected, Kind::Unexpected);
     add(said.of_apps, Kind::Begins);
     add(said.yes, Kind::Yes(&TAKEN_FOR_YES));
+    orders.extend(
+        said.near
+            .iter()
+            .map(|(words, taken_for)| Order::new(*words, Kind::Near(taken_for))),
+    );
     for verb in said.of_apps.iter().chain(said.go_to) {
         orders.extend(apps.values().map(|app| Order::new(format!("{verb} {app}"), Kind::App)));
     }
@@ -190,7 +199,7 @@ mod tests {
             ("vete a Invoices", Kind::Unique),
             ("vete al tab 1", Kind::App),
             ("vete al tab 9", Kind::App),
-            ("nueve", Kind::Near),
+            ("nueve", Kind::Near(&["dueve"])),
         ] {
             let is_expected = |other: &&Order| other.words == order && other.kind == kind;
             assert_eq!(orders.iter().filter(is_expected).count(), 1, "{order}");
