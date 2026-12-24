@@ -1,5 +1,6 @@
 //! What people say, as patterns: whole words, in small letters and without accents.
 
+use dardo_text::courtesies::{COURTESIES, HESITATIONS, MURMURS, OPENINGS};
 use dardo_text::unicode::without_marks;
 use regex::Regex;
 
@@ -46,7 +47,9 @@ pub fn word(words: &[&str]) -> Regex {
 
 /// A clause that begins with any of these: "please don't text her".
 pub fn begins(words: &[&str]) -> Regex {
-    pattern(&format!("^(?:(?:{}) )*(?:{})", tables::BEFORE_A_NO, words.join("|")))
+    let polite = [&COURTESIES[..], &MURMURS, &OPENINGS, &HESITATIONS].concat().join("|");
+    let before = tables::BEFORE_A_NO;
+    pattern(&format!("^(?:(?:{before}|{polite}) )*(?:{})", words.join("|")))
 }
 
 pub fn whole(text: &str) -> Regex {

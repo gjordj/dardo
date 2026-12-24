@@ -1,7 +1,7 @@
 //! What the user says to a line that waits for them.
 
 use crate::asked_for::{is_no, only_refuses};
-use crate::yes_or_no::{agrees, is_thanks, lets_go};
+use crate::yes_or_no::{agrees, is_neither, lets_go};
 
 /// A line that waits for the user.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -29,11 +29,11 @@ impl From<bool> for Reply {
 
 /// All that they said leaves what waits for them as it is, or lets it go.
 pub fn stops_nothing(words: &str) -> bool {
-    lets_go(words) || is_thanks(words)
+    lets_go(words) || is_neither(words)
 }
 
-/// All that they said is a yes, a no or thanks: it is for whoever is at work, and
-/// no request of its own.
+/// All that they said is a yes, a no, thanks or "mm-hmm": it is for whoever is at
+/// work, and no request of its own.
 pub fn is_an_answer(words: &str) -> bool {
     stops_nothing(words) || is_no(words) || only_refuses(words)
 }
@@ -41,7 +41,7 @@ pub fn is_an_answer(words: &str) -> bool {
 /// The same, whatever waits. "Envíalo" is a yes as well, and a request when
 /// nothing does.
 pub fn is_yes_or_no(words: &str) -> bool {
-    agrees(words) || is_thanks(words) || is_no(words)
+    agrees(words) || is_neither(words) || is_no(words)
 }
 
 impl Question {
@@ -50,7 +50,7 @@ impl Question {
     /// they began to talk. A yes to another one is none to this, and all the
     /// rest is still no yes.
     pub fn reply(&self, words: &str, seen: Option<&Question>) -> Option<Reply> {
-        if words.is_empty() || is_thanks(words) {
+        if words.is_empty() || is_neither(words) {
             None
         } else if lets_go(words) {
             (seen == Some(self)).then_some(Reply::Yes)
@@ -134,10 +134,16 @@ mod tests {
             ("vale, envíalo", Some(Reply::Yes), Some(Reply::Yes)),
             ("Sigue.", Some(Reply::Yes), Some(Reply::Yes)),
             ("genial, continúa", Some(Reply::Yes), Some(Reply::Yes)),
+            ("Sí, porfa.", Some(Reply::Yes), Some(Reply::Yes)),
+            ("Bueno, no.", Some(Reply::No), Some(Reply::No)),
             ("go on", Some(Reply::Yes), Some(Reply::Yes)),
             ("OK, thanks!", Some(Reply::Yes), Some(Reply::Yes)),
             ("muchas gracias", None, None),
             ("Genial.", None, None),
+            // That may have been a cough.
+            ("Mm-hmm.", None, None),
+            ("Hmm.", None, other("Hmm.")),
+            ("Sí, pero espera.", None, other("Sí, pero espera.")),
             ("no, gracias", Some(Reply::No), Some(Reply::No)),
             ("sigue bajando", None, other("sigue bajando")),
             ("genial, pero a Marta", None, other("genial, pero a Marta")),

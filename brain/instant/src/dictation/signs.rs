@@ -1,5 +1,6 @@
 //! What tells a text from what to write about, where and for whom.
 
+use dardo_text::courtesies::HESITATIONS;
 use dardo_text::text::lower;
 
 use super::vocabulary::*;
@@ -268,7 +269,7 @@ fn is_unclear(words: &[Word], parts: &[&[Word]], asks: bool) -> bool {
     has(words, &SPELLED)
         || words
             .iter()
-            .any(|word| is(word, HESITATES) || asks && is(word, QUESTIONS))
+            .any(|word| is_any(word, &HESITATIONS) || asks && is(word, QUESTIONS))
         || later.iter().rev().skip(1).any(corrects)
         || later.iter().any(|part| begins(part, &TAKES_BACK).is_some())
         || words.windows(2).any(|pair| is_digo(pair) || spells(pair))
@@ -291,7 +292,7 @@ pub fn is_unfinished(words: &[Word]) -> bool {
     let is_an_hour = is(end, "una") && is_after("la");
     let is_a_stop = is(end, "para") && (is_alone || before.is_empty());
     let needs_another = is_any(end, &GOES_ON) && !is_an_hour && !is_a_stop || is(end, "él") && !is_after(BEFORE_HIM);
-    is(end, HESITATES) || is_alone && is(end, HESITATES_ALONE) || needs_another && !end.asks
+    is_any(end, &HESITATIONS) || is_alone && is(end, HESITATES_ALONE) || needs_another && !end.asks
 }
 
 /// "Apaga el", "mute me", "subráyalo": an order, unless somebody does it.

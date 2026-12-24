@@ -1,57 +1,20 @@
 //! Taking a request apart, word by word.
 
 use dardo_lines::itself::NAME;
+use dardo_text::courtesies::{COURTESIES, HESITATIONS, MURMURS, OPENINGS};
 use dardo_text::text::{is_space, lower, lstrip, rstrip, strip};
 use dardo_text::unicode::{is_letter, without_marks};
 
 use crate::pattern::fits_any;
 
-/// What comes before a request.
-const BEFORE: [&[&str]; 23] = [
-    &["please"],
-    &["hey"],
-    &["ok"],
-    &["okay"],
-    &["now"],
-    &["por", "favor"],
-    &["porfa"],
-    &["oye"],
-    &["vale"],
-    &["venga"],
-    &["bueno"],
-    &["eh"],
-    &["um"],
-    &["uh"],
-    &["uh-huh"],
-    &["mhm"],
-    &["mm-hmm"],
-    &["a", "ver"],
-    &["ahora"],
-    &["y"],
-    &["luego"],
-    &["and"],
-    &["then"],
+/// What comes before a request, beside the courtesies.
+const BEFORE: [&str; 10] = [
+    "ok", "okay", "vale", "venga", "now", "ahora", "y", "luego", "and", "then",
 ];
 /// They make a question of a request.
-const ASKING: [&[&str]; 6] = [
-    &["can", "you"],
-    &["could", "you"],
-    &["puedes"],
-    &["podrias"],
-    &["me", "puedes"],
-    &["me", "podrias"],
-];
-const AFTER: [&[&str]; 8] = [
-    &["please"],
-    &["thanks"],
-    &["por", "favor"],
-    &["porfa"],
-    &["gracias"],
-    // What is heard of a cough or a breath.
-    &["uh-huh"],
-    &["mhm"],
-    &["mm-hmm"],
-];
+const ASKING: [&str; 6] = ["can you", "could you", "puedes", "podrias", "me puedes", "me podrias"];
+/// What comes after it.
+const AFTER: [&str; 2] = ["thanks", "gracias"];
 
 /// Spanish verbs as an order says them, and the other ways to ask for it.
 const VERBS: [(&str, &[&str]); 42] = [
@@ -138,13 +101,14 @@ pub fn without_courtesies(request: &str) -> Bare<'_> {
 
 pub fn without_courtesies_before(request: &str) -> Bare<'_> {
     let (mut rest, mut asks, mut is_named) = (request, false, false);
-    let after_one = |request, all: &[&[&str]]| all.iter().find_map(|said| after(request, said));
+    let after_one = |request, all: &[&str]| all.iter().find_map(|said| after(request, said));
+    let before = [&BEFORE[..], &COURTESIES, &MURMURS, &OPENINGS, &HESITATIONS].concat();
     loop {
-        if let Some(more) = after_one(rest, &BEFORE) {
+        if let Some(more) = after_one(rest, &before) {
             rest = more;
         } else if let Some(more) = after_one(rest, &ASKING) {
             (rest, asks) = (more, true);
-        } else if let Some(more) = after(rest, &[NAME]) {
+        } else if let Some(more) = after(rest, NAME) {
             (rest, is_named) = (more, true);
         } else {
             break;
@@ -159,22 +123,23 @@ pub fn without_courtesies_before(request: &str) -> Bare<'_> {
 }
 
 pub fn without_courtesies_after(request: &str) -> &str {
-    AFTER.iter().find_map(|said| before(request, said)).unwrap_or(request)
+    let mut after = AFTER.iter().chain(&COURTESIES).chain(&MURMURS);
+    after.find_map(|said| before(request, said)).unwrap_or(request)
 }
 
-fn after<'a>(request: &'a str, said: &[&str]) -> Option<&'a str> {
+fn after<'a>(request: &'a str, said: &str) -> Option<&'a str> {
     let between = |c: char| is_space(c) || c == ',';
-    said.iter().try_fold(request, |request, word| {
+    said.split(' ').try_fold(request, |request, word| {
         let (first, rest) = request.split_once(between)?;
-        (plain(first) == *word).then(|| rest.trim_start_matches(between))
+        (plain(first) == word).then(|| rest.trim_start_matches(between))
     })
 }
 
-fn before<'a>(request: &'a str, said: &[&str]) -> Option<&'a str> {
+fn before<'a>(request: &'a str, said: &str) -> Option<&'a str> {
     let request = request.trim_end_matches(['.', '!', '?']);
-    let before = said.iter().rev().try_fold(request, |request, word| {
+    let before = said.rsplit(' ').try_fold(request, |request, word| {
         let (before, last) = split_last(request)?;
-        (plain(last) == *word).then_some(before)
+        (plain(last) == word).then_some(before)
     })?;
     Some(before.strip_suffix(',').unwrap_or(before))
 }
@@ -283,6 +248,8 @@ mod tests {
             ("Oye… ábreme Slack, porfa", "ábreme Slack"),
             ("Abre Slack. Mm-hmm.", "Abre Slack."),
             ("Uh, open Slack", "open Slack"),
+            ("Hmm, a ver, abre Slack", "abre Slack"),
+            ("Oh, open Slack", "open Slack"),
             // Nothing asked for, or part of a longer word.
             ("please", "please"),
             ("dardo.app", "dardo.app"),

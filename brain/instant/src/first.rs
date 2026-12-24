@@ -7,15 +7,16 @@
 //! all does here that is not known, and all that could also be about whether or
 //! when to open it.
 
+use dardo_text::courtesies::HESITATIONS;
+
 use crate::Intent;
 use crate::phrase::{Situation, recognize};
-use crate::said::{Ends, Word, begins, has, is, is_whole, parts, words};
+use crate::said::{Ends, Word, begins, has, is, is_any, is_whole, parts, words};
 use crate::words::as_order;
 
 const AND: &str = "y|e|and|then";
-/// Before the verb of the next step, or alone: "y luego ahí", "y, eh,", ", please".
 const THEN: &str = "y|e|and|then|luego|despues|entonces|ahora|now|ahi|alli|there|tambien|also|just|please|porfa|por|\
-                    favor|eh|em|mmm|um|uh|er|erm|like|pues";
+                    favor|like|pues";
 
 /// Verbs of a next step.
 const VERBS: [(Kind, &str); 9] = [
@@ -256,9 +257,14 @@ fn stands(rest: &[Word]) -> bool {
     let is_known = parts(rest).into_iter().all(|part| {
         let at = part_at;
         part_at += part.len();
-        is_step(at) || part.iter().all(|word| is(word, THEN))
+        is_step(at) || part.iter().all(is_then)
     });
     is_first_now && steps.all(is_more_now) && is_known && !takes_back(rest) && !is_about_the_front(rest)
+}
+
+/// Before the verb of the next step, or alone: "y luego ahí", "y, eh,", ", please".
+fn is_then(word: &Word) -> bool {
+    is(word, THEN) || is_any(word, &HESITATIONS)
 }
 
 /// One thing to do, up to the next one.
@@ -274,7 +280,7 @@ struct Step<'w, 'a> {
 impl<'w, 'a> Step<'w, 'a> {
     /// "Y luego búscame…", "and then find…". `None`: no verb that is known here.
     fn read(words: &'w [Word<'a>]) -> Option<Step<'w, 'a>> {
-        let words = &words[words.iter().position(|word| !is(word, THEN))?..];
+        let words = &words[words.iter().position(|word| !is_then(word))?..];
         let (verb, taken) = verb_of(words);
         let (kind, is_with_it) = kind_of(verb)?;
         let is_about_it = is_with_it || words.get(taken).is_some_and(|word| is(word, "it|them"));

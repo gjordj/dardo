@@ -278,9 +278,7 @@ pub const SPELLED: [&str; 9] = [
     "nueva linea",
     "at sign",
 ];
-/// They think aloud.
-pub const HESITATES: &str = "eh|ehm|em|mmm|mm|hmm|um|uh|uhm|erm";
-/// Only between two marks: "el, este, viernes", and not "este viernes".
+/// They think aloud. Only between two marks: "el, este, viernes", and not "este viernes".
 pub const HESITATES_ALONE: &str = "este|ah";
 /// Between two marks: "el lunes, no, el martes".
 pub const CORRECTS: [&str; 6] = [

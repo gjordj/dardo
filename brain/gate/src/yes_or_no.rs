@@ -2,6 +2,7 @@
 
 use std::sync::LazyLock;
 
+use dardo_text::courtesies::{COURTESIES, HESITATIONS, MURMURS, OPENINGS};
 use regex::Regex;
 
 use crate::spoken::{pattern, plain, whole, word};
@@ -30,10 +31,11 @@ pub fn lets_go(words: &str) -> bool {
     GOES.is(&plain(words))
 }
 
-/// All that they said is thanks or praise: neither a yes nor a no.
-pub fn is_thanks(words: &str) -> bool {
-    static THANKS: LazyLock<Answer> = LazyLock::new(|| Answer::of([&tables::THANKS], []));
-    THANKS.is(&plain(words))
+/// All that they said is thanks or praise, or "mm-hmm", which may be a cough: neither a
+/// yes nor a no.
+pub fn is_neither(words: &str) -> bool {
+    static NEITHER: LazyLock<Answer> = LazyLock::new(|| Answer::of(MURMURS.iter().chain([&tables::THANKS]), []));
+    NEITHER.is(&plain(words))
 }
 
 /// All that they said is "yes", whatever it is about.
@@ -64,9 +66,15 @@ impl Answer {
         let nobody = r"[^\w\W]";
         let either = |words: Vec<&str>| words.join("|").replace("{first}", "").replace("{someone}", nobody);
         let words = either(words.into_iter().copied().collect());
-        let others = either(others.into_iter().copied().chain([tables::FILLERS]).collect());
+        let fillers = [&tables::FILLERS].into_iter().chain(&COURTESIES).chain(&MURMURS);
+        let others = either(others.into_iter().chain(fillers).copied().collect());
+        let before = [&tables::BEFORE_AN_ANSWER]
+            .into_iter()
+            .chain(&OPENINGS)
+            .chain(&HESITATIONS);
+        let before = either(before.copied().collect());
         Answer {
-            only: whole(&format!("(?:(?:{words}|{others})(?: |$))+")),
+            only: whole(&format!("(?:(?:(?:{before}) )*(?:{words}|{others})(?: |$))+")),
             any: word(&[&words]),
         }
     }
@@ -161,6 +169,61 @@ mod tests {
             "great, thanks",
         ] {
             assert!(!is_yes(words), "{words}");
+        }
+    }
+
+    #[test]
+    fn a_yes_may_be_polite_and_take_its_time() {
+        for words in [
+            "Sí, porfa.",
+            "Bueno, vale.",
+            "Bueno, pues sí.",
+            "Eh, sí.",
+            "Hmm, a ver, sí.",
+            "Oye, sí.",
+            "Ah, vale.",
+            "Venga, va.",
+            "Desde luego.",
+            "Así es.",
+            "Sí, eso mismo.",
+            "Sí, esa.",
+            "Sí, así está bien.",
+            "Sí. Mm-hmm.",
+            "Um, yes.",
+            "Oh, yes please.",
+            "Well, sure.",
+            "Actually, yes.",
+            "Exactly.",
+            "Yes, that's right.",
+            "Yes, that one.",
+            "Looks good to me.",
+            "Yes, you can.",
+        ] {
+            assert!(approves(words) && lets_go(words), "{words}");
+        }
+        for words in [
+            "Sí, pero espera.",
+            "Bueno, no sé.",
+            "Yes, but wait.",
+            // More of it is to come.
+            "Sí, y",
+            "Sí, bueno…",
+            "Sí, eh…",
+            "Vale, pues…",
+            "Claro que",
+            "Yes, and",
+            "Yes, well…",
+            "Send the",
+            // These go with a yes, and are none.
+            "Bueno.",
+            "Eh.",
+            "Hmm.",
+            "Porfa.",
+            "Así.",
+            "You can.",
+            "That's okay.",
+        ] {
+            assert!(!approves(words) && !lets_go(words) && !is_neither(words), "{words}");
         }
     }
 }

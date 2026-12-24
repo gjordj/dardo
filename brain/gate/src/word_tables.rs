@@ -529,9 +529,9 @@ pub(crate) const NOTHING_DONE: &[&str] = &[
     "(?:don't|dont|do not) (?:do|touch|press|click|run) anything{now}|do nothing{now}",
     "no (?:hagas|toques|pulses|ejecutes) nada{now}|no sigas{now}",
 ];
-/// What may stand before one of the three above.
-pub(crate) const BEFORE_A_NO: &str = "and|so|then|please|no|ok|okay|well|just|actually|dardo|\
-     y|ya|que|oye|vale|bueno|por favor|luego|despues|manana|mas tarde";
+/// What may stand before one of the three above, beside the courtesies.
+pub(crate) const BEFORE_A_NO: &str = "and|so|then|no|ok|okay|just|actually|dardo|\
+     y|ya|que|vale|luego|despues|manana|mas tarde";
 
 /// These look like a refusal, or like something for somebody else, and are
 /// neither.
@@ -643,9 +643,11 @@ pub(crate) const REFERS_BACK: &str =
 
 /// Words of a yes.
 pub(crate) const YES: &[&str] = &[
-    "yes|yeah|yep|yup|sure|ok|okay|go ahead|go for it|do it|please do|right|correct|absolutely|of course|sounds good",
-    "all right|alright|confirm(?:ed)?|accept",
-    "si|sip|vale|venga|dale|adelante|hazlo|claro|por supuesto|perfecto|correcto|exacto|eso es|de acuerdo|esta bien",
+    "yes|yeah|yep|yup|sure(?: thing)?|ok|okay|go ahead|go for it|(?:let's )?do (?:it|that)|please do|right|correct",
+    "exactly|absolutely|definitely|certainly|of course|(?:sounds|looks) good(?: to me)?|that's (?:right|correct)",
+    "all right|alright|(?:i )?confirm(?:ed)?|accept",
+    "si|sip|vale|okey|venga|venga va|dale|adelante|hazlo|claro|por supuesto|desde luego|perfecto|correcto|exacto",
+    "exactamente|efectivamente|asi es|eso es|eso mismo|de acuerdo|esta bien",
     "me parece bien|confirm(?:o|a|ado|alo)|acept(?:o|a|alo)|pulsalo|dale a enviar",
 ];
 
@@ -654,21 +656,25 @@ pub(crate) const GOES_ON: &str = "go on|continue|keep going|carry on|proceed|sig
 
 /// Thanks and praise. Somebody else in the room can be meant, and for money that
 /// is no yes.
-pub(crate) const THANKS: &str = "(?:many )?thanks|thank you(?: (?:so|very) much)?|let's go|great|perfect|(?:very )?good|fine|nice|cool|\
-     no problem|(?:muchas |mil )?gracias|vamos|genial|(?:muy )?bien|estupendo|fenomenal|guay|sin problemas?|ningun problema";
+pub(crate) const THANKS: &str = "(?:many )?thanks|thank you(?: (?:so|very) much)?|let's go|no problem|\
+     (?:that's |very )?(?:great|perfect|good|fine|nice|cool)|(?:muchas |mil )?gracias|vamos|genial|(?:muy )?bien|\
+     estupendo|fenomenal|guay|sin problemas?|ningun problema";
 
 /// Words of a no, beside the ones that take a request back.
 pub(crate) const NO: &str = "nope|nah|not|never|don't|dont|hang on|forget it|(?:one|a|just a) (?:moment|second|minute)|\
      nunca|jamas|cancelalo|anulalo|ni hablar|para nada|un (?:momento|segundo)";
 
 /// Words that change nothing of a no.
-pub(crate) const WITH_A_NO: &str = "yet|better|thanks|thank you|for now|way|i|do|want|to|press|hit|click|\
+pub(crate) const WITH_A_NO: &str = "yet|better|thanks|thank you|for now|way|really|i|do|want|to|press|hit|click|hombre|tio|\
      todavia|aun|mejor|gracias|de momento|por ahora|quiero|hace falta|me|te|se l[oa]s?|les?|los|las|hagas|clic|pulses|\
      des|al?|enter|intro";
 
 /// Words that change nothing of an answer.
-pub(crate) const FILLERS: &str = "please|por favor|now|right now|ya|ahora|ahora mismo|que|pues|and|y|it|them|that|this|lo|eso|just|then|entonces|\
-     dardo|the|el|la|mensaje|correo|respuesta|message|e-?mail|mail|reply";
+pub(crate) const FILLERS: &str = "now|right now|then|it|them|(?:this|that)(?: one)?|like (?:this|that)|as it is|\
+     i do|you (?:can|may)|ya|ahora|ahora mismo|lo|es[aeo]s?(?: mism[ao]s?)?|asi|tal cual|\
+     dardo|message|e-?mail|mail|reply|mensaje|correo|respuesta";
+/// The same, before the rest of it. "Sí, y" is not all of it yet.
+pub(crate) const BEFORE_AN_ANSWER: &str = "and|just|actually|the|y|que|pues|entonces|el|la";
 
 /// They want to be asked, told or shown it before it is done.
 pub(crate) const ASKS_FIRST: &[&str] = &[

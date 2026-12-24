@@ -909,6 +909,7 @@ mod tests {
             "no way",
             "not yet",
             "of course not",
+            "not really",
             "wait",
             "wait a second",
             "hold on",
@@ -921,6 +922,12 @@ mod tests {
             "I don't want to send that",
             "never mind",
             "cancel it",
+            "bueno, no",
+            "eh, no",
+            "no, porfa",
+            "no, hombre, no",
+            "um, no",
+            "oh, wait",
         ] {
             assert!(is_no(words) && !is_yes(words), "{words}");
         }
@@ -1105,6 +1112,7 @@ mod tests {
             ("no se lo digas a Ana", Sends, true),
             ("no digas nada", Sends, true),
             ("don't text her yet", Sends, true),
+            ("oh don't text her yet", Sends, true),
             ("write it down, I'll send it myself", Sends, true),
             ("ya lo envío yo", Sends, true),
             ("let me send it", Sends, true),
