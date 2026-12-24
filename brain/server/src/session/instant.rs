@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use dardo_gate::{AskedFor, is_password, sends_with_return, takes_text};
 use dardo_instant::{self as phrases, Intent, Situation, did_not_run, pixel_at, recognize};
-use dardo_kernel::Platform;
+use dardo_kernel::{Frame, Platform};
 use dardo_lines::apps::how_many_tabs;
 use dardo_lines::called::fit;
 use dardo_lines::{Element, Tab, quote};
@@ -158,10 +158,11 @@ impl Instant {
             return Ok(None);
         }
         let screen = &place.screen;
-        if self.intent.needs_the_screen() || screen.ring.newest().is_none() {
+        if self.intent.needs_the_screen() {
             screen.fresh().await.map_err(|_| unseen(place))?;
         }
-        let frame = screen.ring.newest().ok_or_else(|| unseen(place))?;
+        let frame = screen.ring.newest();
+        let frame = frame.unwrap_or_else(|| Rc::new(Frame::unseen(place.clock.now())));
         let pointer = self.pointer.as_ref().and_then(|point| pixel_at(point, &frame));
         let lines = self.intent.lines(&frame, pointer);
         lines.map(Some).map_err(|error| error.told(place.tongue()))
@@ -179,7 +180,7 @@ impl Instant {
         };
         let is_secret = field.as_ref().is_some_and(is_password);
         let screen = &place.screen;
-        let is_open = takes_it && field.is_some() && !is_secret && screen.ring.newest().is_some();
+        let is_open = takes_it && field.is_some() && !is_secret;
         if is_open || screen.is_seen() {
             return Ok(takes_it);
         }
@@ -912,6 +913,36 @@ mod tests {
         assert_eq!(world.app.lines().len(), 2, "nobody sees what it does");
     }
 
+    /// "Open Notes" is the first thing they try, and "report this" the way to tell us.
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn what_needs_no_picture_does_not_wait_for_the_first_one() {
+        let unseen = || {
+            let world = World::unseen(json!({"mode": "drive", "capabilities": ["ax.focus"]}));
+            world.app.focused.replace(Some(named("AXTextArea", "Message")));
+            // Something that did not work is in front of them.
+            world.place.client.did(Last::stays(world.place.clock.now()));
+            world
+        };
+        for (words, line) in [
+            ("open Notes", "open \"Notes\""),
+            ("next song", "press nexttrack"),
+            ("Escribe llego tarde.", "type \"llego tarde\""),
+            ("report this", "report"),
+        ] {
+            let (world, began) = (unseen(), tokio::time::Instant::now());
+            say(&world, words).await;
+            assert_eq!(world.app.lines(), [line]);
+            assert!(began.elapsed() < Duration::from_millis(100), "{:?}", began.elapsed());
+            let told = &world.app.heard("computer.commands")[0]["cmds"][0];
+            assert_eq!(told["frame_seq"], Value::Null, "it is about no picture");
+            assert!(world.app.heard("error").is_empty());
+        }
+        let world = unseen();
+        say(&world, "scroll down").await;
+        assert!(world.app.lines().is_empty());
+        assert_eq!(world.app.values("error", "message"), [LATE[0]]);
+    }
+
     #[tokio::test(flavor = "local", start_paused = true)]
     async fn a_text_waits_for_an_app_that_is_slow_to_say_what_has_the_keys() {
         let by_a_model = ScriptedModel::new(["click 10 20\ntype \"llego tarde\"\ndone \"typed\"\n"]);
@@ -943,7 +974,6 @@ mod tests {
             assert_eq!(world.app.lines(), ["type \"llego tarde\""]);
         }
         let world = World::unseen(json!({"mode": "drive", "capabilities": ["ax.focus"]}));
-        world.app.focused.replace(Some(named("AXTextArea", "Message")));
         let typed = begin(&world, "Escribe llego tarde.");
         sleep(Duration::from_secs(12)).await;
         assert!(world.app.lines().is_empty(), "the app has just begun");
@@ -955,13 +985,12 @@ mod tests {
     /// The app says when it is asked what has the keys, and twice a second only which app is in front.
     #[tokio::test(flavor = "local", start_paused = true)]
     async fn who_stays_in_their_field_went_nowhere_when_a_report_comes_late() {
-        for (goes_to, first) in [
-            ("org.example.chat", "type \"llego tarde\""),
-            ("org.example.mail", "answer \"llego tarde\""),
-        ] {
+        for (goes_to, is_typed) in [("org.example.chat", true), ("org.example.mail", false)] {
             let world = World::unseen(json!({"mode": "drive", "capabilities": ["ax.focus", "draw"]}));
+            world.app.says_yes.set(true);
             let writes_in = |app: &str| {
-                let mut field = named("AXTextArea", "Message");
+                // Of all fields that are known, only this one waits for the screen.
+                let mut field = named("AXSecureTextField", "Password");
                 field["app"] = json!(app);
                 world.app.focused.replace(Some(field));
             };
@@ -972,7 +1001,8 @@ mod tests {
             writes_in(goes_to);
             world.app.show_screen();
             typed.await.unwrap();
-            assert_eq!(world.app.lines()[0], first, "{goes_to}");
+            let typed = world.app.lines().contains(&"type \"llego tarde\"".into());
+            assert_eq!(typed, is_typed, "{goes_to}");
         }
     }
 

@@ -30,7 +30,7 @@ pub struct Settings {
     /// How long the screen may take to react to an action.
     pub reaction: Duration,
     /// The lines are about nothing that is on the screen: they run also while
-    /// the client keeps it back.
+    /// the client keeps it back, and when no frame ever came.
     pub blind: bool,
 }
 

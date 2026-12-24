@@ -151,7 +151,11 @@ impl Runner {
     /// Run lines nobody planned: the user's own, or a voice model's. Returns
     /// what ran and how it ended, one entry per line.
     pub async fn act(&self, lines: &[String]) -> Result<Vec<Ended>, String> {
-        let frame = self.parts.ring.newest().ok_or("need a frame")?;
+        let Parts {
+            settings, ring, clock, ..
+        } = &self.parts;
+        let unseen = || settings.blind.then(|| Rc::new(Frame::unseen(clock.now())));
+        let frame = ring.newest().or_else(unseen).ok_or("need a frame")?;
         self.start_turn();
         let commands = self.read_all(lines, &frame).await?;
         if commands.is_empty() {

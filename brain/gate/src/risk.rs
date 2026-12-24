@@ -54,9 +54,10 @@ pub(crate) async fn judge(case: &Case<'_>, decider: Option<&dyn Decider>, limit:
     let (score, backend) = match decider {
         None => (Some(offline()), "local".to_owned()),
         Some(decider) => {
+            let seen = case.frame.filter(|frame| !frame.is_unseen());
             let about = Observation {
                 text: &text,
-                images: case.frame.map_or(&[], std::slice::from_ref),
+                images: seen.map_or(&[], std::slice::from_ref),
                 state: None,
             };
             let name = decider.name();
@@ -163,6 +164,8 @@ mod tests {
         reply: Option<Result<Vec<Answer>, DecideError>>,
         text_only: bool,
         asked: RefCell<Vec<String>>,
+        /// How many pictures came with each question.
+        shown: RefCell<Vec<usize>>,
     }
 
     impl Decider for Says {
@@ -180,6 +183,7 @@ mod tests {
             about: Observation<'a>,
         ) -> LocalBoxFuture<'a, Result<Vec<Answer>, DecideError>> {
             self.asked.borrow_mut().push(about.text.to_owned());
+            self.shown.borrow_mut().push(about.images.len());
             Box::pin(async {
                 match &self.reply {
                     Some(reply) => reply.clone(),
@@ -240,6 +244,25 @@ mod tests {
 
     async fn click(context: &str, decider: &Says) -> (Option<f64>, String) {
         judged(&line("click 5 5"), &[], context, Some(decider)).await
+    }
+
+    #[tokio::test]
+    async fn a_picture_that_never_came_is_shown_to_nobody() {
+        let (cmd, asked, decider) = (line("type \"hello\""), AskedFor::default(), scores(0.0));
+        let [unseen, seen] = [Frame::unseen(0.0), Frame::new([1], 10, 10, 0.0)].map(Rc::new);
+        for frame in [None, Some(&unseen), Some(&seen)] {
+            let case = Case {
+                cmd: &cmd,
+                elements: &[],
+                harmless: false,
+                plain: true,
+                frame,
+                context: "",
+                asked: &asked,
+            };
+            judge(&case, Some(&decider), Duration::from_secs(2)).await;
+        }
+        assert_eq!(*decider.shown.borrow(), [0, 0, 1]);
     }
 
     #[tokio::test]

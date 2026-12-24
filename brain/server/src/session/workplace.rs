@@ -280,8 +280,7 @@ impl Workplace {
     }
 
     async fn get_ready(&self, turn: Rc<Turn>, asked: Rc<Asked>) -> Result<Run, Refusal> {
-        // Every line is read for a picture, also when nothing on it matters.
-        if !asked.cause().blind || self.screen.ring.newest().is_none() {
+        if !asked.cause().blind {
             unless(turn.stopped(), self.screen.fresh())
                 .await
                 .map_err(|_| INTERRUPTED)??;

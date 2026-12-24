@@ -39,6 +39,17 @@ impl Frame {
         }
     }
 
+    /// In place of the newest one while none has come: for what is about nothing
+    /// that is on the screen.
+    pub fn unseen(t: f64) -> Frame {
+        Frame::new([], 0, 0, t)
+    }
+
+    /// It is no more than that, and shows nothing.
+    pub fn is_unseen(&self) -> bool {
+        self.width == 0
+    }
+
     /// What the client says about these pixels. It arrives after them, so a
     /// frame already in the ring learns it in place. A capture time later
     /// than the frame's own send time is not a real one and is dropped.

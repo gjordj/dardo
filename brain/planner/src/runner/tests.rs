@@ -747,6 +747,33 @@ async fn nothing_acts_on_a_screen_from_before_a_hold() {
     assert_eq!(world.hands.ran()[ways_out.len()..], ["type \"x\""]);
 }
 
+/// macOS let the app see the screen, and no picture of it ever came. "Open Notes"
+/// failed there like everything else.
+#[tokio::test(start_paused = true)]
+async fn what_is_about_nothing_on_the_screen_needs_no_frame_at_all() {
+    let unseen = |blind| World {
+        ring: Rc::new(FrameRing::new(8)),
+        ..World::new(Settings { blind, ..settings() })
+    };
+    let (world, start) = (unseen(true), Instant::now());
+    let log = on(&world, &["open \"Notes\"", "type \"hello\""]).await;
+    assert_eq!(log, ["open \"Notes\" (ok)", "type \"hello\" (ok)"]);
+    assert_eq!(start.elapsed(), LINE_TAKES * 2);
+    // A place is one in a picture, and what a model wrote is for what it saw.
+    for (blind, line, why) in [
+        (
+            true,
+            "click 10 10",
+            "bad line \"click 10 10\": point 10,10 outside screenshot",
+        ),
+        (false, "open \"Notes\"", "need a frame"),
+    ] {
+        let lines = [line.to_owned()];
+        let refused = LocalSet::new().run_until(unseen(blind).runner().act(&lines)).await;
+        assert_eq!(refused.unwrap_err(), why);
+    }
+}
+
 #[tokio::test(start_paused = true)]
 async fn the_mouse_is_let_go_where_it_went_down() {
     let world = World::new(settings());

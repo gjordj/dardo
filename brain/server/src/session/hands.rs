@@ -77,7 +77,7 @@ impl RunHands {
         WireCommand {
             cmd_id: name(id),
             line: written,
-            frame_seq: Some(frame.seq as u32),
+            frame_seq: (!frame.is_unseen()).then_some(frame.seq as u32),
             mode: Some(self.mode),
             element: cmd.target().map(|target| ElementRef {
                 table: target.list.clone(),
