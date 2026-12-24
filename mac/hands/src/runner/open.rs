@@ -1,11 +1,12 @@
-//! Opening an app, a folder or a link. It is done once the app can be used:
-//! until then a picture shows what was there before, and keys go astray.
+//! Opening an app, a folder, a file or a link. It is done once the app can be
+//! used: until then a picture shows what was there before, and keys go astray.
 
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
 use dardo_lines::links::{is_link, link_error};
+use dardo_lines::paths::is_path;
 use dardo_lines::quote;
 use dardo_protocol::{Mode, NotDone};
 use dardo_system::{Process, Window};
@@ -17,6 +18,7 @@ use crate::brake::Ticket;
 use crate::order::{Done, Refusal, Scope, Target};
 use crate::pages::Page;
 use crate::places::{self, Place};
+use crate::runs;
 use crate::workspace::{Opened, Opening};
 
 /// How long the Mac may take to say that something opens.
@@ -25,8 +27,20 @@ const PATIENCE: Duration = Duration::from_secs(5);
 /// How long an app may take to show a window. Some have none.
 pub(super) const SHOWS_WITHIN: Duration = Duration::from_secs(1);
 
-/// The same for one that has just started.
+/// The same for one that has just started, or has to show what lies at a path.
 const STARTS_WITHIN: Duration = Duration::from_secs(5);
+
+const NOTHING_THERE: &str = "nothing lies at that path";
+const NOTHING_YET: &str = "nothing of it has come up yet: look before you say that it is open";
+
+/// Whether an app can be used.
+enum Shows {
+    AtOnce,
+    /// The last moment it could not, so no older picture shows it.
+    Since(Instant),
+    /// It does not get that far.
+    NotYet,
+}
 
 impl Runner {
     /// `to_read`: a page that only the agent reads.
@@ -59,21 +73,31 @@ impl Runner {
         let opened = answer(&self.workspace.open(opening, is_drive)?, ticket)?;
         let app = self.desk.process(opened.pid);
         let starts = opened.in_dock && !running.iter().any(|app| app.pid == opened.pid);
-        let patience = if starts { STARTS_WITHIN } else { SHOWS_WITHIN };
+        // An app by itself may have no window. For what lies at a path there is one.
+        let has_to_show = opened.in_dock && matches!(opening, Opening::Place(Place::Folder(_) | Place::File(_)));
+        let patience = if starts || has_to_show {
+            STARTS_WITHIN
+        } else {
+            SHOWS_WITHIN
+        };
         let page = match opening {
             Opening::Place(Place::Page(page)) => Some(page),
             _ => None,
         };
-        let there = |app| self.shows_up(app, opened.window, page, is_drive, patience, ticket);
-        if let Some(not_yet) = app.and_then(there) {
-            done.at = not_yet;
+        let shows = |app| self.shows_up(app, opened.window, page, is_drive, patience, ticket);
+        match app.map_or(Shows::NotYet, shows) {
+            Shows::Since(not_yet) => done.at = not_yet,
+            Shows::NotYet if has_to_show && ticket.holds() => {
+                return Err(Refusal::saying(NotDone::OpenTimeout, NOTHING_YET).since(asked));
+            }
+            Shows::NotYet | Shows::AtOnce => {}
         }
         if ticket.holds() && page.is_some_and(|page| self.shows_another(opened.pid, page)) {
             return Err(Refusal::new(NotDone::OpenNotFound).since(asked));
         }
         done.stayed_behind = !is_drive && app.is_none_or(|app| !self.is_front(app));
         match opening {
-            Opening::Place(Place::App(_) | Place::Page(_) | Place::Itself(_)) if is_drive => {
+            Opening::Place(Place::App(_) | Place::File(_) | Place::Page(_) | Place::Itself(_)) if is_drive => {
                 done.opened = Some(opened.name);
             }
             // A folder is shown, and nobody types into it.
@@ -97,8 +121,6 @@ impl Runner {
     /// Waits until the app can be used: it has a window, that one if there is a
     /// `window`, shows the page and, where it comes to the front, has the keys,
     /// with no other of its windows over that one.
-    /// The last moment it could not, so no older picture shows it. `None`: it
-    /// always could, or it does not get that far.
     fn shows_up(
         &self,
         app: Process,
@@ -107,19 +129,19 @@ impl Runner {
         in_front: bool,
         patience: Duration,
         ticket: &Ticket,
-    ) -> Option<Instant> {
+    ) -> Shows {
         let until = Instant::now() + patience;
-        let mut not_yet = None;
+        let mut shows = Shows::AtOnce;
         loop {
             let now = Instant::now();
             let is_there = (!in_front || self.is_front(app)) && self.has_window(app, window, in_front);
             if is_there && page.is_none_or(|page| self.shows(app.pid, page)) {
-                return not_yet;
+                return shows;
             }
             if now >= until || !self.is_running(app) || !ticket.rest(LOOK) {
-                return None;
+                return Shows::NotYet;
             }
-            not_yet = Some(now);
+            shows = Shows::Since(now);
         }
     }
 
@@ -180,14 +202,21 @@ impl Runner {
             (_, None) => true,
             (Place::App(path), Some(app)) => self.is_that(path, app),
             (Place::Page(_), Some(app)) => self.is_that(Path::new(places::SETTINGS), app),
-            (Place::Folder(_) | Place::Itself(_), Some(_)) => false,
+            (Place::Folder(_) | Place::File(_) | Place::Program(_) | Place::Itself(_), Some(_)) => false,
         };
-        is_allowed.then_some(Opening::Place(place)).ok_or_else(not_allowed)
+        match place {
+            _ if !is_allowed => Err(not_allowed()),
+            Place::Program(_) => Err(runs::refused()),
+            place => Ok(Opening::Place(place)),
+        }
     }
 
     /// With what a model can choose from, and so that it does not take that for
     /// what is missing. One that may use a single app hears of no other.
     fn not_found(&self, name: &str, app: Option<&Target>) -> Refusal {
+        if is_path(name) {
+            return Refusal::saying(NotDone::OpenNotFound, NOTHING_THERE);
+        }
         let like = match app {
             Some(_) => vec![],
             None => self.workspace.like(name),

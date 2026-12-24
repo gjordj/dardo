@@ -12,7 +12,7 @@ use crate::agent::{Launch, join_continuations, launch};
 use crate::combos::Combos;
 use crate::deny::{deny_text, normalize_for_deny, spells_command, windows_asks, windows_deny_text};
 use crate::effect::Effect;
-use crate::harmless::opens_a_page;
+use crate::harmless::only_shows;
 use crate::keys::{Held, is_focus_key, is_safe};
 use crate::verdict::{Action, Verdict};
 
@@ -101,7 +101,7 @@ impl Rules {
         }
         match &cmd.verb {
             Verb::Click { .. } | Verb::Double(_) | Verb::Drag { .. } => true,
-            Verb::Open { name, .. } => !opens_a_page(name),
+            Verb::Open { name, .. } => !only_shows(name),
             Verb::Type(_) | Verb::Use(_, Deed::Press | Deed::Type(_)) => true,
             // Same risk as a click: a button fires where it is let go.
             Verb::Hold(Hold::Mouse(_)) | Verb::Release(Some(Hold::Mouse(_))) => true,
@@ -276,6 +276,7 @@ mod tests {
             (&[], "open \"Notes\"", true),
             (&[], "open \"Bluetooth settings\"", false),
             (&[], "open \"Dardo history\"", false),
+            (&[], "open \"~/to delete/payment.pdf\"", false),
         ] {
             let held: Held = held.iter().collect();
             let mut rules = rules(MAC);
