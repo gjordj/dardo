@@ -3,14 +3,14 @@
 //! saved with what was chosen before.
 
 use std::collections::BTreeSet;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use dardo_lines::Deed;
 use dardo_protocol::Mode;
 use dardo_system::{Handle, Point, Process};
 
 use super::Runner;
-use super::send::LOOK;
+use super::send::is_so_within;
 use crate::brake::Ticket;
 use crate::order::{Action, Order, Scope};
 
@@ -50,13 +50,7 @@ impl Runner {
 
     /// Waits until it has, or until another one opens beside it.
     pub(super) fn has_closed(&self, menu: &Menu, ticket: &Ticket) -> bool {
-        let until = Instant::now() + PATIENCE;
-        while self.menus(menu.pid) == menu.open {
-            if Instant::now() >= until || !ticket.rest(LOOK) {
-                return false;
-            }
-        }
-        true
+        is_so_within(PATIENCE, ticket, || self.menus(menu.pid) != menu.open)
     }
 
     /// The menu that an app has open, and the element that all of it is in. What

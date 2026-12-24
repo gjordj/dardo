@@ -52,7 +52,7 @@ impl Runner {
         let is_app = closes(keys)? == Closes::App;
         let app = match scope.mode {
             Mode::Background => self.app_behind(scope.app.as_ref(), None)?,
-            Mode::Drive => self.desk.process(self.desk.front()?.pid)?,
+            Mode::Drive => self.front()?,
             _ => return None,
         };
         let bundle = self.desk.apps().into_iter().find(|one| one.pid == app.pid)?.bundle;

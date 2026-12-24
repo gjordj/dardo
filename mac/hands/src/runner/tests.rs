@@ -1049,6 +1049,16 @@ fn a_stop_ends_the_wait_for_a_menu() {
     stopping.join().unwrap();
 }
 
+/// What was picked is dim, or only a title.
+#[test]
+fn a_menu_that_stays_open_is_not_waited_for_for_long() {
+    let mut world = world_with_menu();
+    let start = Instant::now();
+    let done = world.act(click(INSIDE), &only_notes(Mode::Drive)).unwrap();
+    assert!(start.elapsed() >= Duration::from_secs(1));
+    assert!(done.at < start + Duration::from_secs(1), "whatever came of it is newer");
+}
+
 #[test]
 fn only_a_pick_in_a_menu_waits() {
     let (menu, none) = (world_with_menu(), world());
