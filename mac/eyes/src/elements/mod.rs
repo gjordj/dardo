@@ -96,8 +96,8 @@ pub fn table(desk: &dyn Desk, app: i32, picture: Mapping) -> Table {
 /// the whole screen in view what is open over that app comes first, whoever it
 /// belongs to, and the icons of the menu bar last. `only_front`: without those icons,
 /// and without the windows behind the one in front. Twenty apps have an icon there,
-/// and with them the slowest one decides when the list is ready. That one is to find
-/// the only one of a name, so it goes on after 300: with some of them nobody knows.
+/// and with them the slowest one decides when the list is ready. Whoever asks for it
+/// looks for the only one of a name, so that list does not end at 300.
 pub fn search(desk: &dyn Desk, scope: Scope, picture: Mapping, only_front: bool) -> (Vec<AxElement>, bool) {
     let (most, time) = if only_front {
         (ELEMENTS, IN_FRONT)
