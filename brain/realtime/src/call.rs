@@ -156,7 +156,7 @@ pub fn refused(why: impl Into<String>) -> Value {
 mod tests {
     use dardo_live::testing::{World, button};
     use dardo_live::{Desk, News};
-    use dardo_planner::How;
+    use dardo_planner::{How, why_unread};
     use dardo_protocol::brain::Unread;
     use tokio::sync::mpsc::unbounded_channel;
     use tokio::task::LocalSet;
@@ -223,7 +223,7 @@ mod tests {
         let answer = run(&world, act(&["type \"Hi\"", "press enter"])).await;
         assert_eq!(answer["ok"], true);
         let note = answer["note"].as_str().unwrap();
-        assert!(note.contains("No key makes it faster"), "{note}");
+        assert!(note.contains(why_unread(Unread::Compacting)), "{note}");
         assert_eq!(run(&world, act(&["press tab"])).await.get("note"), None);
     }
 
