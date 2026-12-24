@@ -53,7 +53,9 @@ may run, and checks what came of it.
    A reply that does not begin within two seconds is asked for once more, and after
    six seconds the user reads that Claude is slow: what needs no thinking does not
    wait for it. One process of Claude Code takes 24 turns; the next one starts
-   before that, so nobody waits for it.
+   before that, so nobody waits for it. It reads the last of the conversation
+   whole, and of what was before that what they said and were told, a line each
+   (`history.rs` in `brain/live`).
 4. A long job that Live hands over goes the same way, beside the conversation.
    Other models and other modes are for `planner`. Before each step it shows the
    model the newest picture and a list of what can be pressed in it. When the

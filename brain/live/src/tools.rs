@@ -18,7 +18,8 @@ use crate::targets::{Targets, has_to_look};
 
 /// Of a message in the bubble, in characters.
 const MAX_SAID: usize = 400;
-const MAX_NOTE: usize = 500;
+/// Of how a delegated task ended. What it found out is in that.
+const MAX_NOTE: usize = 4000;
 /// A list that nobody came back to for so long is not under way any more.
 const FORGOTTEN: Duration = Duration::from_secs(300);
 /// What becomes of something that was to follow an action that did not go
@@ -385,6 +386,12 @@ mod tests {
                 );
                 sleep(Duration::from_millis(1)).await;
                 assert!(!tools.has_a_job());
+                let found = format!("{}and the last train is at nine", "a train, ".repeat(300));
+                for (job, most) in [(&found, found.len() + 31), (&found.repeat(2), MAX_NOTE)] {
+                    tools.delegate(job).unwrap();
+                    let note = told.recv().await.unwrap();
+                    assert!(note.starts_with("Delegated task #") && note.len() == most, "{note}");
+                }
                 tools.delegate("tidy it again").unwrap();
                 tools.let_go();
                 sleep(Duration::from_millis(1)).await;

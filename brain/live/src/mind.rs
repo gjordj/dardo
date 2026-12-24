@@ -345,6 +345,7 @@ impl Mind {
             }
             let words = reply.says();
             if !words.is_empty() {
+                self.history.told_them(&words);
                 self.tools.say(&words);
             }
             if let Some(did) = reply.did() {
@@ -363,6 +364,7 @@ impl Mind {
     /// has done.
     async fn ends(&mut self, mut reply: Reply, left: &[String]) -> Answer {
         if let Some(failure) = reply.failed.take() {
+            self.history.told_them(&failure.what);
             self.tools.give_up(&failure);
             return Answer::GaveUp(failure);
         }
@@ -374,6 +376,7 @@ impl Mind {
         if !left.is_empty() && !is_question {
             self.tools.end_plan();
         }
+        self.history.told_them(&words);
         self.show(&words).await;
         match is_question {
             true => Answer::Asked(words),

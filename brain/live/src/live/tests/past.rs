@@ -40,6 +40,34 @@ async fn it_goes_on_from_what_was_said_and_done() {
         .await;
 }
 
+/// A process of the model lasts for some requests, and the next one has to know what
+/// "it" is. So has the one after a pause.
+#[tokio::test(start_paused = true)]
+async fn what_was_said_forty_requests_ago_is_still_known() {
+    LocalSet::new()
+        .run_until(async {
+            let umbrella = "write to the station about my umbrella";
+            let said = [&[umbrella][..], &["next page"; 40], &["now send it"]].concat();
+            let page = format!("type \"{}\"\nDONE Here it is.", "x".repeat(400));
+            let first = "press cmd+n\nDONE It is in your drafts.";
+            let replies = [&[first][..], &[page.as_str(); 40], &["DONE Sent."]].concat();
+            let call = Call::start(ok(&said), replies).await;
+            for _ in 0..41 {
+                call.say().await;
+            }
+            call.model.forgot.set(true);
+            call.say().await;
+            let knows_it = |told: String| {
+                let start = format!("They said: {umbrella}\nYou said: It is in your drafts.\nThey said: next page\n");
+                assert!(told.contains(&start) && !told.contains("press cmd+n"), "{told}");
+            };
+            knows_it(call.model.prompt(41));
+            let next = later(call, A_MINUTE, "did they answer?").await;
+            knows_it(next.model.prompt(0));
+        })
+        .await;
+}
+
 /// Whoever comes back to a question answers it, and goes to no tab with "two".
 #[tokio::test(start_paused = true)]
 async fn what_it_asked_still_waits_for_their_answer() {

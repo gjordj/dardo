@@ -1,20 +1,36 @@
 //! What was said and done so far, as the model is told it.
 //!
 //! A model that remembers is told what is new. One that has just started,
-//! because the last one was let go, is told all of it.
+//! because the last one was let go, is told the last of it whole, and of what was
+//! before that only what was said.
 
 use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::fmt::Display;
-use std::mem::take;
+use std::mem::{replace, take};
 use std::rc::Rc;
 use std::time::Duration;
 
 use dardo_kernel::model::{Message, Role};
+use dardo_text::text::{len, on_one_line, prefix};
 use dardo_text::tongue::Tongue;
 use tokio::time::Instant;
 
-const KEPT: usize = 24;
+/// So much of the last messages stays whole, in characters, and always what the
+/// model has not answered to.
+const KEPT: usize = 12_000;
+/// One that is longer counts as this much, and is cut to it once it was told. Else
+/// no other would stay.
+const LONGEST: usize = 5_000;
+/// Of all that was said before those, and of each time, in characters.
+const SAID_BEFORE: usize = 8_000;
+const LINE: usize = 200;
+/// A model that remembers is told so many of the new ones, and more only when it
+/// could not be reached.
+const NEWS: usize = 24;
+/// What it is told of what was said before.
+const BEFORE: &str = "What was said longer ago in this conversation, cut to a line each time. It is over, so do none \
+                      of it again by yourself, but what they say now can be about it.";
 /// What was before counts for so long: after that it is about something else.
 pub const PAST_LASTS: Duration = Duration::from_mins(30);
 /// What the model is told of the time between two conversations.
@@ -40,14 +56,33 @@ pub fn they_speak(words: &str, tongue: Tongue) -> String {
     language.map_or(String::new(), |language| format!("\n[they speak {language}]"))
 }
 
+#[derive(Debug)]
+struct Told {
+    message: Message,
+    /// What the user said there, or was told, on one line. It stays when the rest is
+    /// forgotten.
+    said: String,
+}
+
+impl Told {
+    fn size(&self) -> usize {
+        len(&self.message.content).min(LONGEST)
+    }
+}
+
 #[derive(Debug, Default)]
 pub struct History {
-    messages: VecDeque<Message>,
-    /// So many of the last ones are new to the model.
+    /// The last ones.
+    messages: VecDeque<Told>,
+    /// So many were before them. A place below counts from the first of those.
+    gone: usize,
+    /// What was said in those, the oldest first.
+    said: VecDeque<String>,
+    /// Where that begins which is new to the model.
     new: usize,
     /// Where that begins which it was asked last.
     asked: usize,
-    /// So many of the last ones stand only if the user had finished talking.
+    /// What is there from here on stands only if the user had finished talking.
     supposed: Option<usize>,
     /// The model was told something that does not stand as it was. What it is
     /// told of that.
@@ -78,7 +113,7 @@ impl Past {
     pub(crate) fn take(&self) -> History {
         let left = self.0.take().filter(|(at, _)| at.elapsed() <= PAST_LASTS);
         let mut history = left.map(|(_, history)| history).unwrap_or_default();
-        if !history.messages.is_empty() {
+        if !(history.messages.is_empty() && history.said.is_empty()) {
             history.tell(PAUSED);
         }
         history
@@ -89,8 +124,10 @@ impl History {
     /// Something for the model to read: words of the user, what came of its
     /// commands, a note.
     pub fn tell(&mut self, news: impl Into<String>) {
-        self.add(Role::User, news.into());
-        self.new += 1;
+        let news = news.into();
+        let words = news.strip_prefix(SAID).and_then(|words| words.lines().next());
+        let said = words.map_or(String::new(), |words| on_a_line("They said", words));
+        self.add(Role::User, news, said);
     }
 
     /// What nobody said, and the model has to know.
@@ -100,7 +137,8 @@ impl History {
 
     /// `tongue`: what they are told things in.
     pub fn hears(&mut self, words: &str, tongue: Tongue) {
-        let is_first = !self.messages.iter().any(|message| message.content.contains(SAID));
+        let has_words = |told: &Told| told.message.content.contains(SAID);
+        let is_first = self.said.is_empty() && !self.messages.iter().any(has_words);
         let speak = if is_first {
             they_speak(words, tongue)
         } else {
@@ -111,23 +149,57 @@ impl History {
 
     /// What the model answered to all it was told.
     pub fn wrote(&mut self, reply: &str) {
-        debug_assert_eq!(self.new, 0, "it answers what it has read");
-        self.add(Role::Assistant, reply.trim().to_owned());
+        debug_assert_eq!(self.new, self.end(), "it answers what it has read");
+        self.add(Role::Assistant, reply.trim().to_owned(), String::new());
+        self.new = self.end();
     }
 
-    fn add(&mut self, role: Role, text: String) {
-        self.messages.push_back(Message::new(role, text));
-        self.supposed = self.supposed.map(|n| n + 1);
-        if !self.waits {
-            let old = self.messages.len().saturating_sub(KEPT);
-            self.messages.drain(..old);
-            self.asked = self.asked.saturating_sub(old);
+    /// The user was told these words of its last reply.
+    pub fn told_them(&mut self, words: &str) {
+        let is_reply = |told: &&mut Told| told.message.role == Role::Assistant;
+        if let Some(reply) = self.messages.iter_mut().rfind(is_reply)
+            && !words.is_empty()
+        {
+            reply.said = on_a_line("You said", words);
         }
+    }
+
+    fn add(&mut self, role: Role, text: String, said: String) {
+        let message = Message::new(role, text);
+        self.messages.push_back(Told { message, said });
+        if !self.waits {
+            self.make_room();
+        }
+    }
+
+    /// The oldest go, and what was said in them stays longer.
+    fn make_room(&mut self) {
+        let mut size: usize = self.messages.iter().map(Told::size).sum();
+        // Also what is new, when the model was not asked for that long.
+        while size > KEPT
+            && (self.gone < self.asked || self.messages.len() > NEWS)
+            && let Some(oldest) = self.messages.pop_front()
+        {
+            size -= oldest.size();
+            self.gone += 1;
+            self.said.extend(Some(oldest.said).filter(|said| !said.is_empty()));
+        }
+        let mut size: usize = self.said.iter().map(|said| len(said)).sum();
+        while size > SAID_BEFORE
+            && let Some(oldest) = self.said.pop_front()
+        {
+            size -= len(&oldest);
+        }
+    }
+
+    /// The place of the next one.
+    fn end(&self) -> usize {
+        self.gone + self.messages.len()
     }
 
     /// What is added from now on stands only if the user had finished talking.
     pub fn suppose(&mut self) {
-        self.supposed = Some(0);
+        self.supposed = Some(self.end());
     }
 
     /// They had.
@@ -137,51 +209,69 @@ impl History {
 
     /// They had not.
     pub fn take_back(&mut self) {
-        let wrong = self.supposed.take().unwrap_or(0);
-        if wrong > self.new {
+        let Some(wrong) = self.supposed.take() else {
+            return;
+        };
+        if wrong < self.new {
             self.misled = Some(CORRECTION);
         }
-        self.new = self.new.saturating_sub(wrong);
-        self.messages.truncate(self.messages.len().saturating_sub(wrong));
+        self.drop_from(wrong);
     }
 
     /// The model did not answer to that. It waits until it can be told again.
     pub fn is_late(&mut self) {
-        self.new = self.messages.len().saturating_sub(self.asked);
+        self.new = self.asked;
         (self.misled, self.waits) = (Some(LATE), true);
     }
 
     /// The model does not answer to that. While it stands in the conversation it
     /// would answer to nothing else.
     pub fn forget(&mut self) {
-        self.messages.truncate(self.asked);
-        self.new = 0;
+        self.drop_from(self.asked);
+    }
+
+    fn drop_from(&mut self, place: usize) {
+        self.messages.truncate(place.saturating_sub(self.gone));
+        (self.new, self.asked) = (self.new.min(place), self.asked.min(place));
     }
 
     /// What to tell the model now. `all`: it remembers nothing.
     pub fn next_message(&mut self, all: bool) -> String {
-        let new = take(&mut self.new);
-        (self.asked, self.waits) = (self.messages.len().saturating_sub(new), false);
+        let end = self.end();
+        self.asked = replace(&mut self.new, end);
+        let most = if take(&mut self.waits) { usize::MAX } else { NEWS };
         if all {
             self.misled = None;
             return self.whole();
         }
+        let new = end - self.asked.max(self.gone);
         // It comes with the words that set it right.
         let misled = if new > 0 { self.misled.take() } else { None };
-        let new = self.messages.iter().rev().take(new).rev().map(|m| m.content.as_str());
+        let new = self.messages.iter().rev().take(new.min(most)).rev();
+        let new = new.map(|told| told.message.content.as_str());
         misled.into_iter().chain(new).collect::<Vec<_>>().join("\n\n")
     }
 
     fn whole(&self) -> String {
-        if self.messages.len() < 2 {
-            return self.messages.iter().map(|m| m.content.as_str()).collect();
+        if self.messages.len() < 2 && self.said.is_empty() {
+            return self.messages.iter().map(|told| told.message.content.as_str()).collect();
         }
-        let messages = self
-            .messages
-            .iter()
-            .map(|m| format!("\n\n[{}]\n{}", m.role.as_str(), m.content));
-        format!("Earlier in this conversation:{}", messages.collect::<String>())
+        let said: String = self.said.iter().map(|said| format!("\n{said}")).collect();
+        let before = match self.said.is_empty() {
+            true => said,
+            false => format!("{BEFORE}{said}\n\n"),
+        };
+        let messages = (self.gone..).zip(&self.messages).map(|(place, Told { message, .. })| {
+            let most = if place < self.asked { LONGEST } else { usize::MAX };
+            format!("\n\n[{}]\n{}", message.role.as_str(), prefix(&message.content, most))
+        });
+        format!("{before}Earlier in this conversation:{}", messages.collect::<String>())
     }
+}
+
+/// `who`: said that.
+fn on_a_line(who: &str, words: &str) -> String {
+    on_one_line(&format!("{who}: {words}"), LINE)
 }
 
 #[cfg(test)]
@@ -298,22 +388,46 @@ mod tests {
             "Earlier in this conversation:\n\n[user]\nhello\n\n[assistant]\nHi\n\n[user]\nopen the mail"
         );
         // The oldest go meanwhile.
-        for _ in 0..KEPT {
-            history.wrote("Hi");
+        for _ in 0..3 {
+            history.wrote(&"x".repeat(LONGEST));
         }
         history.forget();
         history.tell("louder");
         assert_eq!(history.next_message(true), "louder");
     }
 
+    /// A thousand characters.
+    fn message(n: usize) -> String {
+        format!("message {n:02} {}", "x".repeat(989))
+    }
+
     #[test]
     fn keeps_the_last_messages() {
         let mut history = History::default();
-        for i in 0..KEPT + 5 {
-            history.tell(format!("message {i}"));
+        for n in 0..20 {
+            history.tell(message(n));
+            assert_eq!(history.next_message(false), message(n));
         }
-        assert!(history.next_message(false).starts_with("message 5\n\nmessage 6"));
-        assert!(!history.next_message(true).contains("message 4\n"));
+        let told = history.next_message(true);
+        assert!(
+            told.starts_with("Earlier in this conversation:\n\n[user]\nmessage 08 "),
+            "{told}"
+        );
+        assert!(told.ends_with(&message(19)));
+    }
+
+    #[test]
+    fn a_model_that_remembers_is_told_the_last_of_what_is_new() {
+        let mut history = History::default();
+        for n in 0..NEWS + 5 {
+            history.tell(format!("message {n}"));
+        }
+        assert!(history.next_message(false).starts_with("message 5\n\nmessage 6\n"));
+        for n in 0..2 * NEWS {
+            history.tell(message(n));
+        }
+        let told = history.next_message(false);
+        assert!(told.starts_with(&message(NEWS)) && told.ends_with(&message(2 * NEWS - 1)));
     }
 
     #[test]
@@ -321,11 +435,88 @@ mod tests {
         let mut history = History::default();
         history.tell("open the mail");
         history.waits = true;
-        for i in 0..5 * KEPT {
-            history.tell(format!("message {i}"));
+        for n in 0..5 * NEWS {
+            history.tell(message(n));
         }
-        assert!(history.next_message(false).starts_with("open the mail\n\nmessage 0\n"));
+        assert!(history.next_message(false).starts_with("open the mail\n\nmessage 00 "));
         history.wrote("press tab");
         assert!(!history.next_message(true).contains("open the mail"), "it was told");
+    }
+
+    #[test]
+    fn a_very_long_message_is_told_whole_once_and_leaves_room_for_others() {
+        let mut history = History::default();
+        history.tell("open the mail");
+        history.next_message(false);
+        let long = "x".repeat(3 * KEPT);
+        for remembers_nothing in [false, true] {
+            history.wrote("LOOK");
+            history.tell(long.clone());
+            assert!(history.next_message(remembers_nothing).ends_with(&long));
+        }
+        history.wrote("LOOK");
+        history.tell("louder");
+        let told = history.next_message(true);
+        assert!(told.contains("open the mail") && told.contains("louder"));
+        let cut = format!("\n\n[user]\n{}\n\n[assistant]", "x".repeat(LONGEST));
+        assert_eq!(told.matches(&cut).count(), 2);
+    }
+
+    /// They ask for page after page, and each fills some of what is kept.
+    fn turn_pages(history: &mut History, pages: usize) {
+        for n in 0..pages {
+            history.hears(&format!("Page {n}."), Tongue::English);
+            history.next_message(false);
+            history.wrote(&message(n));
+            history.told_them(&format!("Page {n} is open."));
+            history.tell("[what came of your commands]\nclick 1 1 (ok)");
+        }
+    }
+
+    #[test]
+    fn what_was_said_stays_longer_than_what_was_done() {
+        let mut history = History::default();
+        history.hears("Write to the station about my umbrella.", Tongue::English);
+        history.next_message(false);
+        history.wrote("press cmd+n\ntype \"Dear station\"\nDONE It is in your drafts.\nShall I send it?");
+        history.told_them("It is in your drafts.\nShall I send it?");
+        history.tell("[what came of your commands]\npress cmd+n (ok)");
+        history.note("The screen changed.");
+        turn_pages(&mut history, 40);
+        history.hears("Send it now.", Tongue::English);
+        let told = history.next_message(true);
+        let start = format!(
+            "{BEFORE}\nThey said: Write to the station about my umbrella.\nYou said: It is in your drafts. Shall I send \
+             it?\nThey said: Page 0.\nYou said: Page 0 is open.\nThey said: Page 1.\n"
+        );
+        assert!(told.starts_with(&start), "{told}");
+        assert!(
+            told.contains("\n\nEarlier in this conversation:\n\n[") && told.ends_with("[the user said] Send it now.")
+        );
+        assert!(
+            !told.contains("cmd+n") && !told.contains("The screen changed"),
+            "that was done"
+        );
+        assert_eq!(told.matches("Page 39.").count(), 1, "it is there whole");
+    }
+
+    #[test]
+    fn what_was_said_is_forgotten_in_the_end() {
+        let mut history = History::default();
+        let words = "and so on ".repeat(LINE);
+        for n in 0..100 {
+            history.hears(&format!("{n}: {words}"), Tongue::English);
+            history.next_message(false);
+            history.wrote(&message(n));
+        }
+        let told = history.next_message(true);
+        let (before, _) = told.split_once("\n\nEarlier in this conversation:").unwrap();
+        let said: Vec<&str> = before.lines().skip(1).collect();
+        assert_eq!(said.len(), SAID_BEFORE / LINE);
+        assert!(
+            said.iter()
+                .all(|line| line.starts_with("They said: ") && len(line) <= LINE)
+        );
+        assert!(!before.contains("They said: 0: ") && !before.contains("They said: 99: "));
     }
 }
