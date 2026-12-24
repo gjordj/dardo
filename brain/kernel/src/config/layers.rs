@@ -11,40 +11,23 @@ use super::{Config, ConfigError, Env};
 /// file is not read.
 const MAX_FILE_BYTES: u64 = 1024 * 1024;
 
-/// What `./dardo.toml` may not set. It can ride along with a cloned
-/// repository, so it may not choose who receives the screen, the voice or a
-/// key, weaken the safety checks, run a program or turn logging on.
-const NOT_FROM_WORKING_DIRECTORY: &[&str] = &[
-    "allowed_deciders",
-    "allowed_providers",
-    "app_notes",
-    "base_urls",
-    "codex_bin",
-    "confirmations",
-    "data_dir",
-    "decider",
-    "drive_allowed",
-    "grounder",
-    "key_envs",
-    "keys",
-    "live_provider",
-    "local_stt",
-    "log_sessions",
-    "provider",
-    // On a paid server a higher effort bills more tokens.
-    "reasoning_effort",
-    "risk_check",
-    "risk_fast_path",
-    "risk_threshold",
-    "risk_timeout_s",
-    "runs_dir",
-    // What they stand for counts as said by the user.
-    "shortcuts",
-    "stt",
-    "stt_early",
-    "updates",
-    // A model reads them.
-    "words",
+/// All that `./dardo.toml` may set. It can ride along with a cloned repository,
+/// so nothing is here that chooses who receives the screen, the voice or a key,
+/// weakens the safety checks, runs a program, turns logging on, has a paid
+/// server think harder or passes for words of the user. Nor is a new setting,
+/// until somebody has thought about that.
+const FROM_WORKING_DIRECTORY: [&str; 11] = [
+    "app_response_timeout_s",
+    "codex_effort",
+    "coordinate_space",
+    "frames_per_turn",
+    "live_silence_ms",
+    "max_seconds",
+    "max_tokens",
+    "max_turns",
+    "ollama",
+    "ring_size",
+    "stt_language",
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -102,7 +85,10 @@ impl Layers {
         if trust == Trust::WorkingDirectory {
             let dropped: Vec<String> = layer
                 .keys()
-                .filter(|k| NOT_FROM_WORKING_DIRECTORY.contains(&plain(k).as_str()))
+                .filter(|k| {
+                    let name = plain(k);
+                    self.is_setting(&name) && !FROM_WORKING_DIRECTORY.contains(&name.as_str())
+                })
                 .cloned()
                 .collect();
             if !dropped.is_empty() {
@@ -170,7 +156,7 @@ impl Layers {
                         .extend(more);
                 }
                 // The user writes it as `keys`.
-                (_, value) if name != "key_envs" && (self.table.contains_key(&name) || name == "keys") => {
+                (_, value) if name != "key_envs" && self.is_setting(&name) => {
                     // A whole number is fine for a setting with decimals.
                     let value = match (&self.table.get(&name), value) {
                         (Some(Value::Float(_)), Value::Integer(n)) => Value::Float(n as f64),
@@ -185,6 +171,11 @@ impl Layers {
             }
             self.named.insert(name);
         }
+    }
+
+    /// `keys` is what the user writes for `key_envs`.
+    fn is_setting(&self, name: &str) -> bool {
+        self.table.contains_key(name) || name == "keys"
     }
 
     fn read(&self) -> Result<Config, ConfigError> {

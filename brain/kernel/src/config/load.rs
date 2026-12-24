@@ -251,6 +251,37 @@ mod tests {
     }
 
     #[test]
+    fn a_cloned_repository_sets_nothing_but_these() {
+        let home = Home::new("cloned");
+        let all = Table::try_from(Config::default()).unwrap();
+        let mut taken: Vec<String> = all
+            .into_iter()
+            .filter(|(name, value)| {
+                home.project_file(&format!("{name} = {value}"));
+                home.load(&[], "", None).unwrap().named.contains(name)
+            })
+            .map(|(name, _)| name)
+            .collect();
+        taken.sort();
+        assert_eq!(
+            taken,
+            [
+                "app_response_timeout_s",
+                "codex_effort",
+                "coordinate_space",
+                "frames_per_turn",
+                "live_silence_ms",
+                "max_seconds",
+                "max_tokens",
+                "max_turns",
+                "ollama",
+                "ring_size",
+                "stt_language",
+            ]
+        );
+    }
+
+    #[test]
     fn what_is_no_setting_is_noted() {
         let home = Home::new("unknown");
         home.user_file("pointer = 'x'\nmax-turn = 3\nmax_turns = 4\n[key_envs]\nopenai = ['X']");
