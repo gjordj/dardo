@@ -304,19 +304,11 @@ mod tests {
 
     #[tokio::test]
     async fn everybody_knows_which_app_behind_the_others_gets_the_next_keys() {
-        let desk = FakeDesk::new();
+        let desk = Arc::new(FakeDesk::new());
         desk.open_app(500, "Notes", "org.example.notes");
         desk.open_app(600, "Chat", "org.example.chat");
         desk.open_window(1, 500, Rect::new(0.0, 0.0, 100.0, 100.0));
-        let make = move || {
-            Runner::new(
-                Arc::new(desk),
-                OwnWindows::default(),
-                Box::new(FakePoster::default()),
-                Box::new(FakeWorkspace::default()),
-            )
-        };
-        let hands = Hands::start(make).unwrap();
+        let hands = hands_on(&desk, &FakeWorkspace::default());
         assert_eq!(hands.work().app(), None);
         let behind = Scope {
             mode: Mode::Background,

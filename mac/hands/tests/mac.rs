@@ -25,13 +25,11 @@ mod hands {
     use std::sync::Arc;
     use std::time::Instant;
 
-    use dardo_hands::testing::NoWindows;
-    use dardo_hands::{
-        Action, Brake, Done, Layout, MacWorkspace, Order, Quartz, Refusal, Runner, Scope, Takeover, Tap, Target,
-    };
+    use dardo_hands::testing::real_runner;
+    use dardo_hands::{Action, Brake, Done, Layout, Order, Refusal, Runner, Scope, Takeover, Tap, Target};
     use dardo_lines::Button;
     use dardo_protocol::Mode;
-    use dardo_system::{Desk, Handle, Mac, OwnWindows, Point, Rect};
+    use dardo_system::{Desk, Handle, Mac, Point, Rect};
     use objc2::MainThreadMarker;
     use objc2_app_kit::NSApplication;
     use objc2_core_foundation::CGPoint;
@@ -56,12 +54,7 @@ mod hands {
         let desk: Arc<dyn Desk> = Arc::new(Mac);
         let window = Window::open();
         let area = at_rest(&*desk, window.pid());
-        let runner = Runner::new(
-            desk.clone(),
-            OwnWindows::default(),
-            Box::new(Quartz::new(desk.clone(), layout)),
-            Box::new(MacWorkspace::new(desk.clone(), Box::new(NoWindows))),
-        );
+        let runner = real_runner(desk.clone(), layout);
         let mut world = World {
             app: desk.elements(window.pid()),
             area,

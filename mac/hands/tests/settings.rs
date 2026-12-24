@@ -19,10 +19,10 @@ mod settings {
     use std::thread;
     use std::time::{Duration, Instant};
 
-    use dardo_hands::testing::NoWindows;
-    use dardo_hands::{Brake, Layout, MacWorkspace, Order, Quartz, Runner, Scope};
+    use dardo_hands::testing::real_runner;
+    use dardo_hands::{Brake, Layout, Order, Scope};
     use dardo_protocol::Mode;
-    use dardo_system::{Desk, Mac, OwnWindows, Process};
+    use dardo_system::{Desk, Mac, Process};
     use objc2::MainThreadMarker;
     use objc2_app_kit::NSRunningApplication;
     use objc2_foundation::ns_string;
@@ -59,12 +59,7 @@ mod settings {
         assert_eq!(desk.app(SETTINGS), None, "somebody uses them");
         let settings = Settings;
         let (layout, _following) = Layout::follow(MainThreadMarker::new().unwrap());
-        let mut runner = Runner::new(
-            desk.clone(),
-            OwnWindows::default(),
-            Box::new(Quartz::new(desk.clone(), layout)),
-            Box::new(MacWorkspace::new(desk.clone(), Box::new(NoWindows))),
-        );
+        let mut runner = real_runner(desk.clone(), layout);
         let in_front = desk.front();
         let scope = Scope {
             mode: Mode::Background,

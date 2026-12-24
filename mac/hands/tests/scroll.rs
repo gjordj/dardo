@@ -28,12 +28,12 @@ mod scroll {
     use std::sync::Arc;
     use std::time::{Duration, Instant};
 
-    use dardo_hands::testing::NoWindows;
-    use dardo_hands::{Action, Brake, Done, Layout, MacWorkspace, Order, Quartz, Refusal, Runner, Scope, Target};
+    use dardo_hands::testing::real_runner;
+    use dardo_hands::{Action, Brake, Done, Layout, Order, Refusal, Runner, Scope, Target};
     use dardo_lines::Reach;
     use dardo_protocol::Mode;
     use dardo_system::testing::Closing;
-    use dardo_system::{Desk, Handle, Mac, OwnWindows, Point};
+    use dardo_system::{Desk, Handle, Mac, Point};
     use objc2::MainThreadMarker;
 
     const CHROME: &str = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
@@ -117,15 +117,8 @@ mod scroll {
             let quiet = browser.stdout(Stdio::null()).stderr(Stdio::null());
             let browser = Closing(quiet.spawn().unwrap());
             let (layout, _following) = Layout::follow(MainThreadMarker::new().unwrap());
-            let quartz = Quartz::new(desk.clone(), layout);
-            let workspace = MacWorkspace::new(desk.clone(), Box::new(NoWindows));
             let mut page = Page {
-                runner: Runner::new(
-                    desk.clone(),
-                    OwnWindows::default(),
-                    Box::new(quartz),
-                    Box::new(workspace),
-                ),
+                runner: real_runner(desk.clone(), layout),
                 middle: Point::new(0.0, 0.0),
                 wrong: 0,
                 browser,

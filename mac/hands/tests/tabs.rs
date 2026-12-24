@@ -26,12 +26,12 @@ mod ours {
     use std::sync::Arc;
     use std::time::Instant;
 
-    use dardo_hands::testing::NoWindows;
-    use dardo_hands::{Action, Brake, Layout, MacWorkspace, Order, Quartz, Runner, Scope, Target};
+    use dardo_hands::testing::real_runner;
+    use dardo_hands::{Action, Brake, Layout, Order, Scope, Target};
     use dardo_lines::{Button, Tab};
     use dardo_protocol::Mode;
     use dardo_system::testing::Closing;
-    use dardo_system::{Desk, Mac, OwnWindows, Point};
+    use dardo_system::{Desk, Mac, Point};
     use objc2::MainThreadMarker;
     use objc2_app_kit::NSApplication;
 
@@ -58,12 +58,7 @@ mod ours {
             app: Some(app),
             own: false,
         };
-        let mut runner = Runner::new(
-            desk.clone(),
-            OwnWindows::default(),
-            Box::new(Quartz::new(desk.clone(), layout)),
-            Box::new(MacWorkspace::new(desk.clone(), Box::new(NoWindows))),
-        );
+        let mut runner = real_runner(desk.clone(), layout);
         let brake = Brake::default();
         let mut run = |order| {
             let start = Instant::now();

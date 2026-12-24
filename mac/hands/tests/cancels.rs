@@ -28,12 +28,12 @@ mod ours {
     use std::sync::Arc;
     use std::time::Instant;
 
-    use dardo_hands::testing::NoWindows;
-    use dardo_hands::{Action, Brake, Following, Layout, MacWorkspace, Order, Quartz, Runner, Scope, Target, asked_by};
+    use dardo_hands::testing::real_runner;
+    use dardo_hands::{Action, Brake, Following, Layout, Order, Runner, Scope, Target, asked_by};
     use dardo_lines::Button;
     use dardo_protocol::Mode;
     use dardo_system::testing::Closing;
-    use dardo_system::{Answer, App, Desk, Display, Facts, Handle, Mac, OwnWindows, Point, Process, Window};
+    use dardo_system::{Answer, App, Desk, Display, Facts, Handle, Mac, Point, Process, Window};
     use objc2::MainThreadMarker;
     use objc2_app_kit::NSApplication;
     use tempfile::TempDir;
@@ -138,12 +138,7 @@ mod ours {
                     }),
                     own: false,
                 },
-                runner: Runner::new(
-                    desk.clone(),
-                    OwnWindows::default(),
-                    Box::new(Quartz::new(desk.clone(), layout)),
-                    Box::new(MacWorkspace::new(desk, Box::new(NoWindows))),
-                ),
+                runner: real_runner(desk, layout),
                 brake: Brake::default(),
                 says,
                 _program: program,
