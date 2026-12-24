@@ -9,7 +9,7 @@ use std::mem::take;
 use std::time::Duration;
 
 use crate::audio::{SILENCE_DB, WINDOW, level, samples_in};
-use crate::vad::{ABOVE_NOISE_DB, FAINTEST_DB, ROOM_DB};
+use crate::room::{Room, UNHEARD};
 
 /// So much quiet after some words, and the work on them begins. Every other
 /// second there is as much between two words that belong together (measured):
@@ -33,7 +33,7 @@ pub struct PauseWatch {
     /// In samples.
     window: usize,
     pause: usize,
-    noise_db: f64,
+    room: Room,
     spoke: bool,
     /// Samples of quiet since the last sound.
     quiet: usize,
@@ -51,15 +51,15 @@ enum Sound {
 
 impl PauseWatch {
     pub fn new(rate: u32) -> PauseWatch {
-        PauseWatch::in_a_room(rate, ROOM_DB)
+        PauseWatch::in_a_room(rate, UNHEARD)
     }
 
-    pub(crate) fn in_a_room(rate: u32, noise_db: f64) -> PauseWatch {
+    pub(crate) fn in_a_room(rate: u32, room: Room) -> PauseWatch {
         PauseWatch {
             rate,
             window: samples_in(WINDOW, rate).max(1),
             pause: samples_in(PAUSE, rate),
-            noise_db,
+            room,
             spoke: false,
             quiet: 0,
             paused: false,
@@ -103,15 +103,15 @@ impl PauseWatch {
 
     fn listen(&mut self, window: &[i16]) -> Sound {
         let db = level(window);
-        if db > FAINTEST_DB.max(self.noise_db + ABOVE_NOISE_DB) {
+        if self.room.is_voice(db) {
             return Sound::Voice;
         }
-        let soft = db > QUIET_DB.max(self.noise_db + QUIET_ABOVE_NOISE_DB);
+        let soft = db > QUIET_DB.max(self.room.noise_db + QUIET_ABOVE_NOISE_DB);
         // Before any voice the noise follows the room freely (a fan that was
         // already on). After it only quiet moves it, so a soft last word does
         // not become the room.
         if !self.spoke || !soft {
-            self.noise_db = 0.95 * self.noise_db + 0.05 * db;
+            self.room.sounds(db);
         }
         if soft { Sound::Soft } else { Sound::Quiet }
     }

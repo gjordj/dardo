@@ -17,6 +17,7 @@ use dardo_kernel::speech::Samples;
 
 use crate::audio::{NOTHING_DB, level, samples_in};
 use crate::pause::PauseWatch;
+use crate::room::{Room, UNHEARD};
 
 /// Sound this long opens a request; a click does not.
 const OPENS: Duration = Duration::from_millis(150);
@@ -28,16 +29,11 @@ const BEFORE: Duration = Duration::from_millis(240);
 pub const SHORTEST_SILENCE: Duration = Duration::from_millis(500);
 /// Whoever reads a text aloud can go on for minutes.
 const LONGEST: Duration = Duration::from_secs(120);
-/// Speech is this far above the noise of the room, and never below this level.
-pub(crate) const ABOVE_NOISE_DB: f64 = 12.0;
-pub(crate) const FAINTEST_DB: f64 = -45.0;
 /// A steady sound: this long, this far below the loudest speech, and never
 /// more than this between its loudest and its softest moment.
 const STEADY: Duration = Duration::from_millis(750);
 const STEADY_BELOW_DB: f64 = 10.0;
 const STEADY_WITHIN_DB: f64 = 6.0;
-/// What a room sounds like until it is heard.
-pub(crate) const ROOM_DB: f64 = -60.0;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Voice {
@@ -52,7 +48,7 @@ pub struct Vad {
     rate: u32,
     /// In samples.
     silence: usize,
-    noise_db: f64,
+    room: Room,
     /// The loudest sound of this utterance.
     peak_db: f64,
     /// The utterance; between two, the last moment.
@@ -97,7 +93,7 @@ impl Vad {
         Vad {
             rate,
             silence: samples_in(silence.max(SHORTEST_SILENCE), rate),
-            noise_db: ROOM_DB,
+            room: UNHEARD,
             peak_db: NOTHING_DB,
             samples: vec![],
             forgotten: 0,
@@ -111,7 +107,7 @@ impl Vad {
         }
         self.samples.extend_from_slice(chunk);
         let db = level(chunk);
-        let is_voice = db > FAINTEST_DB.max(self.noise_db + ABOVE_NOISE_DB);
+        let is_voice = self.room.is_voice(db);
         if is_voice {
             self.peak_db = self.peak_db.max(db);
         }
@@ -119,7 +115,7 @@ impl Vad {
             State::Waiting(start) => {
                 *start = start.with(chunk.len(), is_voice);
                 if !is_voice {
-                    self.noise_db = 0.95 * self.noise_db + 0.05 * db;
+                    self.room.sounds(db);
                 }
                 let kept = samples_in(BEFORE, self.rate) + start.length;
                 self.samples.drain(..self.samples.len().saturating_sub(kept));
@@ -149,7 +145,7 @@ impl Vad {
                 }
                 let fan = steady.filter(|run| run.length >= samples_in(STEADY, self.rate));
                 if let Some(fan) = fan {
-                    self.noise_db = self.noise_db.max(fan.high_db);
+                    self.room.noise_db = self.room.noise_db.max(fan.high_db);
                 }
                 let too_long = self.forgotten + self.samples.len() >= samples_in(LONGEST, self.rate);
                 if fan.is_none() && *quiet < *silence && !too_long {
@@ -196,7 +192,7 @@ impl Vad {
     /// Watches the utterance that just started for a pause. It knows the noise
     /// of the room already, so a fan is not taken for speech.
     pub fn pause_watch(&self) -> PauseWatch {
-        PauseWatch::in_a_room(self.rate, self.noise_db)
+        PauseWatch::in_a_room(self.rate, self.room)
     }
 }
 

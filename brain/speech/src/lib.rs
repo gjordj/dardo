@@ -7,6 +7,7 @@ mod make;
 mod on_device;
 mod one_phrase;
 mod pause;
+mod room;
 mod seam;
 mod services;
 #[cfg(test)]
