@@ -5,6 +5,7 @@ mod choose;
 mod closes;
 mod files;
 mod front;
+mod loads;
 mod moves;
 mod reads;
 mod same_tab;
