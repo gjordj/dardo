@@ -293,13 +293,8 @@ impl Session {
                 if self.place.floor.is_busy() {
                     self.stop(End::ByHand).await;
                 }
-                let trace = self
-                    .place
-                    .orders(&self.planning.title(task), By::Again, Came::now(self.place.clock));
-                let again = Wanted {
-                    trace: trace.clone(),
-                    ..Wanted::again(task)
-                };
+                let again = self.planning.once_more(task);
+                let trace = again.trace.clone();
                 trace.unless_begun(self.planning.start(again))?;
             }
             Wish::Close(task, how) => {

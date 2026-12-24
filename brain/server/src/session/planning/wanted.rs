@@ -32,22 +32,17 @@ pub enum What {
 
 impl Wanted {
     pub fn new(title: impl Into<String>, origin: Origin) -> Wanted {
-        Wanted {
-            what: What::New {
-                title: title.into(),
-                origin,
-            },
-            pointer: None,
-            asked: None,
-            trace: Trace::default(),
-            tried: None,
-            asks: None,
-        }
+        let title = title.into();
+        Wanted::only(What::New { title, origin })
     }
 
     pub fn again(task: u64) -> Wanted {
+        Wanted::only(What::Again(task))
+    }
+
+    fn only(what: What) -> Wanted {
         Wanted {
-            what: What::Again(task),
+            what,
             pointer: None,
             asked: None,
             trace: Trace::default(),

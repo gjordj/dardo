@@ -275,12 +275,10 @@ impl Planning {
         if let Some(last) = left.pop().filter(|_| stop.is_none()) {
             self.left.replace(left);
             // What they had asked for may be done, so they hear of it now.
-            let title = self.title(last);
-            let asked = AskedFor::default().in_the_tongue_of(&title);
+            let asked = AskedFor::default().in_the_tongue_of(&self.title(last));
             let again = Wanted {
                 asked: Some(asked),
-                trace: self.place.orders(&title, By::Again, Came::now(self.place.clock)),
-                ..Wanted::again(last)
+                ..self.once_more(last)
             };
             // It has ended, and says why.
             let _ = self.start(again);
@@ -290,6 +288,15 @@ impl Planning {
 
     pub fn title(&self, task: u64) -> String {
         self.place.board.tasks.get(task).map(|t| t.title).unwrap_or_default()
+    }
+
+    /// A task of the list again, as an order of its own.
+    pub fn once_more(&self, task: u64) -> Wanted {
+        let place = &self.place;
+        Wanted {
+            trace: place.orders(&self.title(task), By::Again, Came::now(place.clock)),
+            ..Wanted::again(task)
+        }
     }
 
     /// The user asked for lines that no model has to write.

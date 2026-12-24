@@ -4,14 +4,12 @@
 use std::rc::Rc;
 use std::time::Duration;
 
-use dardo_data::By;
 use dardo_kernel::job::unless;
 use dardo_live::is_meant;
 use tokio::task::spawn_local;
 use tokio::time::sleep;
 
 use super::{Planning, Wanted};
-use crate::session::trace::Came;
 
 /// The app looks for two seconds after the last line, and tells it at once.
 const COMES_WITHIN: Duration = Duration::from_millis(2500);
@@ -37,11 +35,9 @@ impl Planning {
     }
 
     fn goes_on(self: &Rc<Self>, task: u64, asks: String) {
-        let place = &self.place;
         let wanted = Wanted {
             asks: Some(asks),
-            trace: place.orders(&self.title(task), By::Again, Came::now(place.clock)),
-            ..Wanted::again(task)
+            ..self.once_more(task)
         };
         // Nobody ordered it, so nobody hears why not.
         let _ = self.start(wanted);
@@ -50,6 +46,7 @@ impl Planning {
 
 #[cfg(test)]
 mod tests {
+    use dardo_data::By;
     use dardo_gate::AskedFor;
     use dardo_kernel::testing::ScriptedModel;
     use dardo_protocol::Origin;
