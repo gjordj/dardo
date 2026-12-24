@@ -1,43 +1,31 @@
-//! The app and a brain of this program, with a Mac, a model and a user that
-//! the tests play.
+//! The user types what they want.
 
 use std::fs;
+use std::ops::Deref;
 use std::os::unix::fs::PermissionsExt;
-use std::path::PathBuf;
 use std::rc::Rc;
 use std::slice;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use freefall::Installed;
-use freefall_app::testing::{FakeMac, FakeSound, LEFT, home};
-use freefall_app::{Places, Ports, Rehearsal, Settings, View, Wish, first_view};
-use freefall_eyes::{Seen, Shot, Sight};
-use freefall_hands::{Input, Opening, Place, Takeover, To};
+use freefall_app::testing::home;
+use freefall_app::{Rehearsal, Settings, View, Wish};
+use freefall_hands::{Opening, Place, Takeover, To};
 use freefall_http::testing::{Answer, StubServer};
-use freefall_kernel::Job;
 use freefall_kernel::config::SpokenShortcut;
-use freefall_picture::Picture;
 use freefall_protocol::Mode;
-use freefall_protocol::brain::{End, Order, OrderLine};
+use freefall_protocol::brain::End;
+use freefall_stage::Touch;
 use freefall_stage::testing::Read;
-use freefall_stage::{Choices, Scene, Stage, Touch};
 use freefall_system::testing::FakeElement;
-use freefall_system::{Attribute, Desk as _, Mapping, Point, Rect};
-use freefall_update::testing::FakeUpdates;
+use freefall_system::{Attribute, Point, Rect};
 use serde_json::json;
 use tempfile::TempDir;
-use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
-use tokio::sync::watch;
-use tokio::time::sleep;
 
+use super::{App, CHAT, EDITOR, SCREEN, TERMINAL, diary, done};
 use crate::brains::Brains;
-use crate::diary::Diary;
 
-const EDITOR: i32 = 10;
-const CHAT: i32 = 11;
-const TERMINAL: i32 = 12;
-const SCREEN: Rect = Rect::new(0.0, 0.0, 400.0, 200.0);
 const MODEL: &str = "vllm:editor";
 const CLAUDE_CODE: &str = "claude-code:m";
 /// Claude Code, as somebody has it on their Mac.
@@ -56,153 +44,53 @@ done
 "#;
 
 struct World {
-    mac: Rc<FakeMac>,
-    wishes: UnboundedSender<Wish>,
-    touches: UnboundedSender<Touch>,
-    view: watch::Receiver<View>,
-    scene: watch::Receiver<Scene>,
+    app: App,
     model: StubServer,
-    _running: (Job<()>, Job<()>),
-    home: TempDir,
+}
+
+impl Deref for World {
+    type Target = App;
+
+    fn deref(&self) -> &App {
+        &self.app
+    }
 }
 
 impl World {
     /// Freefall is ready, and an editor with this button is in front. The
     /// model answers with `replies`, on a server of the user's.
     async fn new<const N: usize>(settings: Settings, button: &str, replies: [&str; N]) -> World {
-        let server = StubServer::start(replies.map(reply));
-        let model = server.url("/v1");
+        let model = StubServer::start(replies.map(reply));
         // No test fetches a speech model.
-        let (home, env) = home(&[
-            ("FREEFALL_VLLM_BASE_URL", &model),
+        let theirs = home(&[
+            ("FREEFALL_VLLM_BASE_URL", &model.url("/v1")),
             ("FREEFALL_STT", "off"),
-            // Never the one of whoever runs the tests.
             ("FREEFALL_CLAUDE_BIN", "~/claude"),
         ]);
         if settings.model.as_deref() == Some(CLAUDE_CODE) {
-            install_claude(&home);
+            install_claude(&theirs.0);
         }
-        let mac = Rc::new(FakeMac::with_two_displays());
-        mac.desk.open_app(EDITOR, "Editor", "org.example.editor");
-        mac.desk.open_window(1, EDITOR, SCREEN);
-        mac.desk.describe(EDITOR, editor(button));
-        let ports = Ports {
-            brains: Rc::new(Brains::new(env.clone(), Rc::new(Installed))),
-            mac: mac.clone(),
-            sound: Rc::new(FakeSound::default()),
-            updates: Rc::new(FakeUpdates::default()),
-            diary: Rc::new(Diary::new(diary(&home))),
-            places: Places {
-                app: PathBuf::from("/Applications/Freefall.app"),
-                folder: home.path().join("app"),
-            },
-            env,
-        };
-        let first = View {
-            settings: Arc::new(settings),
-            ..first_view("1.2.3", &ports.places)
-        };
-        let (wishes, wished) = unbounded_channel();
-        let (touches, touched) = unbounded_channel();
-        let (seen, view) = watch::channel(first);
-        let (stage, scene) = Stage::new(Choices::default(), Instant::now());
-        let app = Job::spawn(freefall_app::run(ports, wished, seen, stage, touched));
-        let screen = Job::spawn(film(mac.clone()));
-        let world = World {
-            mac,
-            wishes,
-            touches,
-            view,
-            scene,
-            model: server,
-            _running: (app, screen),
-            home,
-        };
-        world.until(|view| view.asks).await;
-        world.wishes.send(Wish::Agree(true)).unwrap();
-        world.until(|view| view.doing.is_some()).await;
-        world
+        let brains = Rc::new(Brains::new(theirs.1.clone(), Rc::new(Installed)));
+        World {
+            app: App::start(settings, button, brains, theirs).await,
+            model,
+        }
     }
 
     fn ask(&self, text: &str) {
         self.wishes.send(Wish::Ask(text.into())).unwrap();
     }
 
-    /// However long that takes on a busy Mac. Cargo names a test that waits for
-    /// what never comes.
-    async fn until(&self, is_so: impl FnMut(&View) -> bool) -> View {
-        let mut view = self.view.clone();
-        view.wait_for(is_so).await.expect("the app runs").clone()
-    }
-
     /// What they asked for is over, whatever came of it.
     async fn ends(&self) -> View {
         self.until(|view| !view.orders.is_empty()).await
     }
-
-    async fn is_asked(&self) {
-        self.sees(|read| read.asks.is_some()).await;
-    }
-
-    /// Something is about to happen by itself.
-    async fn is_told(&self) {
-        self.sees(|read| read.notice.is_some()).await;
-    }
-
-    async fn sees(&self, that: fn(&Read) -> bool) {
-        let mut scene = self.scene.clone();
-        let that = |scene: &Scene| that(&scene.read(Instant::now()));
-        // Whoever holds the scene that it finds holds up the stage.
-        drop(scene.wait_for(that).await.expect("the app runs"));
-    }
-
-    /// An app comes to the front, and what has the keys in it is such an
-    /// element.
-    fn brings(&self, pid: i32, name: &str, bundle: &str, focused: &str) {
-        let desk = &self.mac.desk;
-        let focused = Attribute::Element(FakeElement::new(focused).of(pid).titled(name));
-        let app = FakeElement::new("AXApplication").of(pid);
-        desk.open_app(pid, name, bundle);
-        desk.open_window(pid as u32, pid, SCREEN);
-        desk.describe(pid, app.with("AXFocusedUIElement", focused));
-    }
-
-    /// What it typed, and the keys that it pressed.
-    fn keys(&self) -> Vec<String> {
-        let sent = self.mac.sent.sent().into_iter();
-        let keys = sent.filter_map(|(input, _)| match input {
-            Input::Text(text) => Some(text),
-            Input::KeyDown(key) => Some(key.into()),
-            _ => None,
-        });
-        keys.collect()
-    }
-
-    /// Where it clicked, and what for: `To::Nowhere` in a dry run.
-    fn clicks(&self) -> Vec<(Point, To)> {
-        let sent = self.mac.sent.sent().into_iter();
-        let presses = sent.filter_map(|(input, to)| match input {
-            Input::Down { at, .. } => Some((at, to)),
-            _ => None,
-        });
-        presses.collect()
-    }
-}
-
-/// The lines that ran.
-fn done(order: &Order) -> Vec<&str> {
-    let ran = order.did.iter().filter(|did| did.how == OrderLine::OK);
-    ran.map(|did| &*did.line).collect()
 }
 
 fn install_claude(home: &TempDir) {
     let path = home.path().join("claude");
     fs::write(&path, CLAUDE).unwrap();
     fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
-}
-
-fn diary(home: &TempDir) -> PathBuf {
-    home.path().join("app/diary.txt")
 }
 
 /// It works in the editor only, and nobody talks to it.
@@ -217,60 +105,10 @@ fn in_editor(mode: Mode, model: &str) -> Settings {
     }
 }
 
-/// An editor whose only button says this.
-fn editor(button: &str) -> Arc<FakeElement> {
-    let element = |role| FakeElement::new(role).of(EDITOR);
-    let area = Rect::new(40.0, 30.0, 80.0, 20.0);
-    let button = element("AXButton").titled(button).placed(area).doing(&["AXPress"]);
-    let window = element("AXWindow").placed(SCREEN).around(&[button]);
-    element("AXApplication").with("AXWindows", Attribute::Elements(vec![window]))
-}
-
 fn reply(lines: &str) -> Answer {
     let piece = json!({"choices": [{"delta": {"content": lines}}]});
     let body = format!("data: {piece}\n\ndata: [DONE]\n\n");
     Answer::ok(body).header("content-type", "text/event-stream")
-}
-
-/// The windows of the editor, half as large, and never twice the same: as with
-/// a clock in a corner. Where the model clicks nothing changes.
-async fn film(mac: Rc<FakeMac>) {
-    let mapping = Mapping {
-        width: 200,
-        height: 100,
-        display: LEFT,
-        area: SCREEN,
-    };
-    let (editor, process) = (mac.desk.apps().remove(0), mac.desk.process(EDITOR).unwrap());
-    let mut watches = 0;
-    for number in 0.. {
-        let looks_at = mac.looks_at();
-        if mac.looked() > watches {
-            watches = mac.looked();
-            if matches!(looks_at, Some(Sight::App(_))) {
-                mac.see(Seen::Bound(editor.clone(), process));
-            }
-        }
-        if looks_at.is_some() {
-            let mut picture = Picture {
-                width: 200,
-                height: 100,
-                rgb: vec![90; 200 * 100 * 3],
-            };
-            if number % 2 == 0 {
-                let clock = 90 * 200 * 3;
-                picture.rgb[clock..].fill(200);
-            }
-            mac.see(Seen::Shot(Shot {
-                jpeg: picture.to_jpeg(80),
-                mapping,
-                windows: None,
-                changed: None,
-                captured: Instant::now(),
-            }));
-        }
-        sleep(Duration::from_millis(20)).await;
-    }
 }
 
 #[tokio::test(flavor = "local")]
