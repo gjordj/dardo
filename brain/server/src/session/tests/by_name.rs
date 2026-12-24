@@ -21,6 +21,14 @@ fn button(title: &str, x: i64) -> Value {
     json!({"role": "AXButton", "title": title, "x": x, "y": 10, "w": 20, "h": 10})
 }
 
+/// A browser makes one name of the texts in it.
+fn row(first: &str, below: &str, x: i64) -> Value {
+    json!({
+        "role": "AXButton", "label": format!("{first}, {below}"), "first_text": first,
+        "x": x, "y": 10, "w": 20, "h": 10,
+    })
+}
+
 /// `value`: "1" when it is on.
 fn switch(title: &str, x: i64, value: &str) -> Value {
     json!({"role": "AXCheckBox", "title": title, "value": value, "x": x, "y": 10, "w": 20, "h": 10})
@@ -67,10 +75,30 @@ async fn the_name_of_a_button_is_enough() {
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]
+async fn a_row_with_more_in_it_goes_by_its_first_text() {
+    let (world, model) = World::planning(an_app_that_tells("drive"), [""; 0]);
+    let rows = vec![
+        row("Privacy", "Hidden profile", 0),
+        row("Deliveries", "12 Elm Street", 40),
+    ];
+    world.app.shows.replace(rows);
+    types(&world, "Click Deliveries.").await;
+    assert_eq!((world.app.lines(), model.turns()), (vec!["click 50 15".into()], 0));
+}
+
+#[tokio::test(flavor = "local", start_paused = true)]
 async fn what_the_name_does_not_tell_is_for_the_model() {
     let over_it = json!({"role": "AXGroup", "label": "Tip of the day", "x": 0, "y": 0, "w": 128, "h": 96});
     for (words, shows) in [
         ("click Save", vec![button("Save As…", 0), button("Cancel", 40)]),
+        ("click Save", vec![button("Save, then close", 0), button("Cancel", 40)]),
+        (
+            "click Deliveries",
+            vec![
+                row("Deliveries", "12 Elm Street", 0),
+                row("Deliveries", "3 Oak Road", 40),
+            ],
+        ),
         ("click Save", vec![button("Save", 0), button("Save", 40)]),
         ("pulsa Guardar", vec![button("Save", 0), button("Sichern", 40)]),
         ("click Save", vec![button("Save", 40), over_it]),
@@ -223,19 +251,22 @@ async fn nobody_waits_long_for_an_app_that_does_not_tell() {
 /// As when the model writes that line.
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn what_cannot_be_taken_back_waits_for_a_yes() {
-    for (words, title, is_asked) in [
-        ("Pulsa Guardar", "Save", false),
-        ("Drück auf Löschen", "Delete", true),
-        ("Drück auf Kaufen", "Comprar", true),
-        ("Pulsa Comprar", "Jetzt kaufen", true),
-        ("Pulsa Pagar", "Pagar", true),
+    for (words, control, is_asked) in [
+        ("Pulsa Guardar", button("Save", 40), false),
+        ("Drück auf Löschen", button("Delete", 40), true),
+        ("Drück auf Kaufen", button("Comprar", 40), true),
+        ("Pulsa Comprar", button("Jetzt kaufen", 40), true),
+        ("Pulsa Pagar", button("Pagar", 40), true),
+        // All that a row says counts.
+        ("Click Deliveries", row("Deliveries", "12 Elm Street", 40), false),
+        ("Click Delete", row("Delete", "all my files", 40), true),
     ] {
         let world = World::with(
             an_app_that_tells("drive"),
             ScriptedModel::new([""; 0]),
             judged_by_words(),
         );
-        world.app.shows.replace(vec![button(title, 40)]);
+        world.app.shows.replace(vec![control]);
         world.app.says_yes.set(true);
         types(&world, words).await;
         assert_eq!(world.app.lines(), ["click 50 15"], "{words}");

@@ -307,6 +307,7 @@
         "app": {"type": "string", "description": "The bundle id of the app the element belongs to, when the client knows it: whether Return sends there. The client says `io.github.manurueda.dardo` for its own windows, whatever it is called: there a line acts only for what the user asked for, or after their yes."},
         "takes_text": {"type": "boolean", "description": "Only of what has the keyboard (a query with focus): as in ax_focus."},
         "keys": {"type": "string", "description": "Only of a command in a closed menu (a query with menus or chooses): the keys that do the same, as a `press` line takes them."},
+        "first_text": {"type": "string", "description": "Of a control that has texts in it: the first one that can be read, when the app tells of each by itself, or the first line of a name in several lines. No text is cut at a comma or a space. People call a row by it that says more below."},
         "x": {"type": "integer"}, "y": {"type": "integer"}, "w": {"type": "integer"}, "h": {"type": "integer"}
       },
       "examples": [{"n": 2, "role": "field", "placeholder": "Search", "enabled": false, "x": 10, "y": 20, "w": 200, "h": 24}]

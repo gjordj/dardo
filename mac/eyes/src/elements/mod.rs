@@ -22,7 +22,7 @@ use self::icons::icons;
 use self::on_top::on_top;
 use self::takes_text::takes_text;
 pub use self::under::under;
-use self::walk::{reported_role, walk, walk_through};
+use self::walk::{is_usable, reported_role, walk, walk_through};
 use crate::budget::{Budget, after};
 use crate::secrets::{Scope, fields_of};
 
@@ -155,14 +155,10 @@ pub fn secure_fields(app: &Handle) -> Vec<Rect> {
 }
 
 fn numbered(mut rows: Vec<Row>, most: usize) -> Vec<Row> {
-    let use_of = |row: &Row| {
-        let facts = &row.facts;
-        let is_usable = facts.takes_text() || facts.is_control() || matches!(facts.role.as_str(), "AXCell" | "AXRow");
-        match (is_usable, facts.enabled) {
-            (true, true) => 0,
-            (true, false) => 1,
-            (false, _) => 2,
-        }
+    let use_of = |row: &Row| match (is_usable(&row.facts), row.facts.enabled) {
+        (true, true) => 0,
+        (true, false) => 1,
+        (false, _) => 2,
     };
     // Things on one line are rarely at the very same height.
     rows.sort_by_key(|row| (row.info.layer.is_none(), use_of(row), row.info.y / 8, row.info.x));
@@ -415,6 +411,35 @@ mod tests {
             (40, None, None),
         ];
         assert_eq!(told, expected, "never by the title of the window");
+    }
+
+    #[test]
+    fn a_control_tells_the_first_of_its_texts_by_itself() {
+        let says = |inside: Arc<FakeElement>| {
+            let found = find_in(app(&[window(&[inside])]));
+            let controls = found.into_iter().filter(|info| info.role != "AXStaticText");
+            controls
+                .map(|info| info.first_text.unwrap_or_default())
+                .collect::<Vec<_>>()
+        };
+        let row = button("Deliveries, 12 Elm Street", 10.0, 40.0);
+        assert_eq!(says(row.clone()), [""], "one text is not cut");
+        let (icon, name) = (text("\u{e900}", 40.0), text("Deliveries", 40.0));
+        let name = FakeElement::new("AXGroup").around(&[name]);
+        let row = row.around(&[icon, name, text("12 Elm Street", 45.0)]);
+        assert_eq!(says(row), ["Deliveries"]);
+        assert_eq!(says(button("Deliveries\n12 Elm Street", 10.0, 40.0)), ["Deliveries"]);
+        // What is written on a button in a row is no name of that row, also when
+        // nobody knows where the button is.
+        let later = || FakeElement::new("AXButton").titled("Later");
+        for (inner, told) in [
+            (at(later(), 10.0, 40.0), vec!["Report 12", "Later"]),
+            (later(), vec!["Report 12"]),
+        ] {
+            let inner = inner.around(&[text("Later", 40.0)]);
+            let cell = at(FakeElement::new("AXCell").titled("Report 12, later"), 0.0, 40.0);
+            assert_eq!(says(cell.around(&[inner, text("Report 12", 45.0)])), told);
+        }
     }
 
     #[test]

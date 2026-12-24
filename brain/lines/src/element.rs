@@ -50,6 +50,8 @@ pub struct Element {
     pub takes_text: Option<bool>,
     /// Of a command in a closed menu: `cmd+s`, which does the same.
     pub keys: String,
+    /// Of a control with texts in it the first one: "Deliveries" of a row that says "12 Elm Street" below that.
+    pub first_text: String,
     /// In pixels of the picture.
     pub area: Area,
 }
@@ -77,6 +79,7 @@ impl Element {
             app: words(told.app),
             takes_text: told.takes_text,
             keys: words(told.keys),
+            first_text: words(told.first_text),
             area: Area {
                 x: told.x,
                 y: told.y,
@@ -274,6 +277,7 @@ mod tests {
             enabled: Some(false),
             app: Some("com.apple.Notes".into()),
             takes_text: Some(false),
+            first_text: Some("Send\n".into()),
             x: 5,
             ..AxElement::default()
         };
@@ -287,6 +291,7 @@ mod tests {
             ("AXButton", "Send now", "")
         );
         assert_eq!((element.value.len(), &*element.layer, element.area.x), (200, "", 5));
+        assert_eq!((&*element.first_text, element.name()), ("Send", "Send now"));
         assert!(element.is_disabled && element.takes_text == Some(false));
         assert!(!element.is_own());
         let own = Element {

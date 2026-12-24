@@ -71,6 +71,10 @@ nothing where the app says that no text would take it (`takes_text`).
 One that can tell which app a name opens says `ax.app`. The brain asks it when a
 request begins with opening one, and opens it while a model still reads the rest.
 
+A control whose texts the app tells apart says the first of them in `first_text`.
+When the user names a button, as in "press Deliveries", a row that says more goes by
+that one, if nothing is called so in full.
+
 One that reads the menus of an app while they are closed says `ax.menus`. The brain
 asks for their commands when the user names something that is on no button, as in
 "press Export", and sends `choose "File > Export…"` for the only one of that name.

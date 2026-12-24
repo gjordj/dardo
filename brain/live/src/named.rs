@@ -20,8 +20,7 @@ type Called<'a> = (&'a Element, Vec<String>);
 
 /// `names`: every way to read what they said, the most literal one first.
 pub fn one_named<'a>(names: &[Name], elements: &'a [Element]) -> Option<&'a Element> {
-    let usable = elements.iter().filter(|element| is_usable(element));
-    let (name, found) = first_found(names, &usable.map(as_written).collect::<Vec<_>>())?;
+    let (name, found) = on_screen(names, elements, is_usable)?;
     let found = without_what_is_around(in_front(found, elements)?);
     only(&found).or_else(|| only(&of_kind(name.kind?, &found)))
 }
@@ -29,15 +28,13 @@ pub fn one_named<'a>(names: &[Name], elements: &'a [Element]) -> Option<&'a Elem
 /// Whether a control there has that name, be it one of several or one that cannot be used now. Then they mean that, and
 /// no command of a menu.
 pub fn is_named(names: &[Name], elements: &[Element]) -> bool {
-    let controls = elements.iter().filter(|element| is_control(element));
-    first_found(names, &controls.map(as_written).collect::<Vec<_>>()).is_some()
+    on_screen(names, elements, is_control).is_some()
 }
 
 /// The same among the switches, when it says how it stands. A page or a row of its name is not what they want on.
 pub fn one_switch<'a>(names: &[Name], elements: &'a [Element]) -> Option<&'a Element> {
-    let is_one = |element: &&Element| is_usable(element) && CHECKBOX.contains(&&*element.role);
-    let switches: Vec<_> = elements.iter().filter(is_one).map(as_written).collect();
-    let (_, found) = first_found(names, &switches)?;
+    let is_switch = |element: &Element| is_usable(element) && CHECKBOX.contains(&&*element.role);
+    let (_, found) = on_screen(names, elements, is_switch)?;
     only(&in_front(found, elements)?).filter(|switch| switch.is_on().is_some())
 }
 
@@ -54,6 +51,20 @@ pub fn one_command<'a>(names: &[Name], commands: &'a [Element]) -> Option<&'a El
     };
     let (_, found) = first_found(&names, &commands.iter().map(with_menus).collect::<Vec<_>>())?;
     only(&found)
+}
+
+/// Those of a kind that go by all that is written on them. When there is none, those that have the name as the first of
+/// the texts in them: a row says "Deliveries", and below that "12 Elm Street".
+fn on_screen<'n, 'a>(
+    names: &'n [Name],
+    elements: &'a [Element],
+    is_one: impl Fn(&Element) -> bool,
+) -> Option<(&'n Name, Vec<&'a Element>)> {
+    let called = |by: fn(&Element) -> Vec<String>| {
+        let there = elements.iter().filter(|element| is_one(element));
+        there.map(|element| (element, by(element))).collect::<Vec<_>>()
+    };
+    first_found(names, &called(written)).or_else(|| first_found(names, &called(first_text)))
 }
 
 /// What the first of these names finds that finds any. What is written there goes before what only means the same in
@@ -90,10 +101,6 @@ fn is_usable(element: &Element) -> bool {
     is_control(element) && is_seen && !element.is_disabled && !is_icon(element)
 }
 
-fn as_written(element: &Element) -> Called<'_> {
-    (element, written(element))
-}
-
 /// What can be read on it, or what its app calls it when there is nothing to read.
 fn written(element: &Element) -> Vec<String> {
     let names = [&element.title, &element.label, &element.placeholder].map(|name| plain(name));
@@ -102,6 +109,12 @@ fn written(element: &Element) -> Vec<String> {
         names.extend(Some(plain(&element.help)).filter(|name| !name.is_empty()));
     }
     names
+}
+
+/// The app tells of it by itself. No name is cut: "Save, then close" is another one than "Save".
+fn first_text(element: &Element) -> Vec<String> {
+    let text = Some(plain(&element.first_text)).filter(|text| !text.is_empty());
+    text.into_iter().collect()
 }
 
 /// What is open over the app goes first. `None`: something is, and they are behind it.
@@ -287,6 +300,45 @@ mod tests {
             finds(&save, &[nowhere, with("AXMenuBarItem", button("Save", 0, 0))]),
             None
         );
+    }
+
+    #[test]
+    fn a_row_goes_by_the_first_text_in_it_when_nobody_has_the_whole_name() {
+        let row = |first: &str, below: &str, x: i64| Element {
+            first_text: first.into(),
+            ..button(&format!("{first}, {below}"), x, 0)
+        };
+        let deliveries = [name("deliveries", English, None)];
+        let rows = [
+            row("Privacy", "Hidden profile", 0),
+            row("Deliveries", "12 Elm Street", 50),
+            row("Last order", "Deliveries", 100),
+        ];
+        assert_eq!(finds(&deliveries, &rows), Some(50));
+        assert_eq!(
+            finds(&[name("entregas", Spanish, None)], &rows),
+            None,
+            "no name of every app"
+        );
+        assert_eq!(
+            finds(
+                &[name("einstellungen", German, None)],
+                &[row("Settings", "Version 2", 0)]
+            ),
+            Some(0)
+        );
+        // The whole name goes first, in whatever language it is.
+        let screen = [row("Settings", "Version 2", 0), button("Ajustes", 50, 0)];
+        assert_eq!(finds(&[name("settings", English, None)], &screen), Some(50));
+        // One text is never cut.
+        let screen = [button("Save, then close", 0, 0), button("Save As…", 50, 0)];
+        assert_eq!(finds(&[name("save", English, None)], &screen), None);
+        // Two of them are nobody's guess, and they mean no command of a menu.
+        let twice = [rows[1].clone(), row("Deliveries", "3 Oak Road", 100)];
+        assert!(one_named(&deliveries, &twice).is_none() && is_named(&deliveries, &twice));
+        // What is open over them goes before them, as for any other.
+        let sheet = over("sheet", button("Later", 100, 0));
+        assert_eq!(finds(&deliveries, &[rows[1].clone(), sheet]), None);
     }
 
     #[test]
