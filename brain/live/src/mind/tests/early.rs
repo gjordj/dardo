@@ -29,8 +29,9 @@ async fn nothing_runs_or_shows_until_the_user_has_finished() {
         world.desk.first.replace(Some(OPEN.into()).filter(|_| reply == OPEN));
         let mut mind = mind(&world, &model);
         mind.history.tell("hello");
+        let first = mind.tools.first_step("hello").await;
         let sure = SetOnce::new();
-        let mut work = std::pin::pin!(mind.answer(Some("hello"), false, &sure));
+        let mut work = std::pin::pin!(mind.answer("hello", first, false, &sure));
         assert!(timeout(Duration::from_secs(9), work.as_mut()).await.is_err());
         assert!(world.desk.lines.borrow().is_empty() && world.desk.news.borrow().is_empty());
         sure.set(()).unwrap();
@@ -118,13 +119,15 @@ async fn remembers_what_ran_before_it_had_written_anything() {
     world.desk.first.replace(Some(OPEN.into()));
     let model = ScriptedModel::new([slow("press cmd+l\nDONE"), "SILENT".into()]);
     let mut mind = mind(&world, &model);
-    mind.history.tell("open Safari and find a flight");
+    let words = "open Safari and find a flight";
+    mind.history.tell(words);
+    let first = mind.tools.first_step(words).await;
     let sure = SetOnce::new_with(Some(()));
-    let work = mind.answer(Some("open Safari and find a flight"), true, &sure);
+    let work = mind.answer(words, first, true, &sure);
     assert!(timeout(Duration::from_secs(1), work).await.is_err());
     mind.break_off("not run: the user started talking over you", false);
     mind.history.tell("in Chrome");
-    mind.answer(None, false, &sure).await;
+    mind.answer("", None, false, &sure).await;
     assert_eq!(
         model.prompt(1),
         format!("[what came of your commands]\n{OPEN} (ok)\n\nin Chrome\n\n{KNOWN}")

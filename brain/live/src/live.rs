@@ -452,12 +452,9 @@ impl Talk {
         let mut holds = false;
         let order = task.order.take();
         let is_harmless = order.as_ref().is_some_and(|order| order.is_harmless);
-        let begins = |request: &&Request| order.is_none() && !request.goes_on;
-        let words = task.request.as_ref().filter(begins);
-        let words = words.map(|request| request.words.as_str());
         let soon = if desk.is_ultra_fast() { Duration::ZERO } else { SOON };
         let mut soon = pin!(sleep(soon));
-        let mut work = pin!(mind.carry_out(order, words, task.look, &task.sure));
+        let mut work = pin!(mind.carry_out(order, task.request.as_ref(), task.look, &task.sure));
         loop {
             let says_it_all = async {
                 match is_harmless && !task.sure.initialized() {

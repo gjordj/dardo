@@ -70,7 +70,7 @@ async fn waits_for_the_screen_when_it_asks_for_the_one_that_it_has() {
     let mut mind = mind(&world, &model);
     mind.most_steps = usize::MAX;
     mind.history.tell("go ahead");
-    let ended = mind.answer(None, true, &SetOnce::new_with(Some(()))).await;
+    let ended = mind.answer("", None, true, &SetOnce::new_with(Some(()))).await;
     assert!(matches!(ended, Answer::Stuck), "it never comes");
     assert_eq!(model.turns(), 3);
     let warned = |n: usize| model.prompt(n).contains(AGAIN);
@@ -122,7 +122,7 @@ async fn shown(
 ) -> (usize, String) {
     world.ring.push(marked(world.clock.now(), mark.as_slice()));
     mind.history.tell("go on");
-    mind.answer(None, look, &SetOnce::new_with(Some(()))).await;
+    mind.answer("", None, look, &SetOnce::new_with(Some(()))).await;
     let images = model.sent.borrow().last().unwrap().images;
     let said = model.prompt(model.turns() - 1);
     (images, said.lines().last().unwrap().to_owned())

@@ -233,7 +233,7 @@ async fn stops_when_it_goes_round_in_circles() {
     let mut mind = mind(&world, &model);
     mind.most_steps = usize::MAX;
     mind.history.tell("find it");
-    let ended = mind.answer(None, true, &SetOnce::new_with(Some(()))).await;
+    let ended = mind.answer("", None, true, &SetOnce::new_with(Some(()))).await;
     let told = |tongue| ended.problem(tongue).unwrap().what;
     assert_eq!([Tongue::English, Tongue::Spanish].map(told), STUCK);
     assert_eq!(world.desk.lines.borrow().len(), 5);

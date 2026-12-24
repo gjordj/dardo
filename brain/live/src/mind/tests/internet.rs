@@ -126,7 +126,7 @@ async fn whoever_gets_no_answer_hears_of_it_and_can_go_on() {
     let mut ends = vec![];
     for words in ["hello", "what nobody should ask", "open the mail"] {
         mind.history.tell(words);
-        let answer = mind.answer(Some(words), false, &SetOnce::new_with(Some(()))).await;
+        let answer = mind.answer(words, None, false, &SetOnce::new_with(Some(()))).await;
         ends.push(answer.problem(Tongue::Spanish).map(|problem| problem.what));
     }
     let says = "El modelo no ha contestado a eso. Prueba a decirlo de otra manera.";

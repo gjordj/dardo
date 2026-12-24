@@ -25,7 +25,7 @@ async fn crosses_off_what_is_done_as_it_is_done() {
         }
     };
     tokio::select! {
-        _ = mind.answer(None, true, &sure) => {}
+        _ = mind.answer("", None, true, &sure) => {}
         () = watch => {}
     }
     look();

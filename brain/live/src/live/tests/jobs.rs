@@ -229,3 +229,49 @@ async fn nobody_goes_on_when_that_was_meant_or_something_else_came_since() {
         })
         .await;
 }
+
+/// "Open the print dialog" may stand in their answer to a question, or be an
+/// order that came to nothing: it was meant all the same.
+#[tokio::test(start_paused = true)]
+async fn a_dialog_they_asked_for_is_no_news_however_they_asked() {
+    LocalSet::new()
+        .run_until(async {
+            let unknown = Ordered::Unknown {
+                why: "nothing by that name".into(),
+                tried: None,
+            };
+            let does = "press cmd+p\nDONE There it is.";
+            for (said, replies, order) in [
+                (&["bring up the print dialog"][..], &[does, "DONE"][..], None),
+                (
+                    &["print one of them", "the second one, and open the print dialog"],
+                    &["Which one?", does, "DONE"],
+                    None,
+                ),
+                (&["open print dialog"], &[does, "DONE"], Some(unknown)),
+            ] {
+                // With that line, or after the last words.
+                for is_late in [false, true] {
+                    let call = Call::start(ok(said), replies.to_vec()).await;
+                    let desk = &call.world.desk;
+                    desk.orders.borrow_mut().extend(order.clone());
+                    for _ in 1..said.len() {
+                        call.say().await;
+                    }
+                    if !is_late {
+                        desk.bring_up.borrow_mut().push_back(Some("Print"));
+                    }
+                    call.say().await;
+                    assert_eq!(call.lines(), ["press cmd+p"], "{said:?}");
+                    // The model is asked again only when the screen shows it.
+                    call.world.show_another();
+                    if is_late {
+                        desk.app_asks("Print");
+                    }
+                    call.hear(quiet(2000)).await;
+                    assert_eq!(call.model.turns(), said.len(), "{said:?} {is_late}");
+                }
+            }
+        })
+        .await;
+}

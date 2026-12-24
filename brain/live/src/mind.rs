@@ -31,6 +31,7 @@ use crate::plan::still_on_it;
 use crate::reply::{BROKEN_OFF, Halt, Limits, Reply, asks, read, run};
 use crate::sight::Sight;
 use crate::tools::Tools;
+use crate::user::Request;
 
 /// What the model is told of one, in characters: the names of forty tabs fit.
 const MAX_TOLD: usize = 3200;
@@ -192,14 +193,17 @@ impl Mind {
     }
 
     /// Do what the user wants: an `order` as it is, and anything else with the
-    /// model. The answer is for the user, when it did not go well.
+    /// model. There is no `request` when nobody said anything. The answer is for
+    /// the user, when it did not go well.
     pub async fn carry_out(
         &mut self,
         order: Option<Order>,
-        request: Option<&str>,
+        request: Option<&Request>,
         look: bool,
         sure: &SetOnce<()>,
     ) -> Option<News> {
+        let asked = request.map_or("", |request| request.words.as_str());
+        let begins = order.is_none() && request.is_some_and(|request| !request.goes_on);
         self.sight.hears(&self.eyes, look && order.is_none());
         self.has_begun = self.history.waits;
         self.done = None;
@@ -221,7 +225,7 @@ impl Mind {
                     if let Some(tried) = tried {
                         self.history.note(format!("That did not work: {tried}"));
                     }
-                    return self.fails(request, look, sure).await;
+                    return self.fails(asked, None, look, sure).await;
                 }
             };
             self.has_begun = true;
@@ -231,28 +235,28 @@ impl Mind {
             }
             told.iter().for_each(|told| self.tools.say(told));
         }
-        self.fails(request, look, sure).await
+        let first = match begins {
+            true => self.tools.first_step(asked).await,
+            false => None,
+        };
+        self.fails(asked, first, look, sure).await
     }
 
     /// Only when the model did not get there.
-    async fn fails(&mut self, request: Option<&str>, look: bool, sure: &SetOnce<()>) -> Option<News> {
-        let answer = self.answer(request, look, sure).await;
+    async fn fails(&mut self, asked: &str, first: Option<String>, look: bool, sure: &SetOnce<()>) -> Option<News> {
+        let answer = self.answer(asked, first, look, sure).await;
         answer.problem(self.tongue).map(News::Failed)
     }
 
     /// Answer what the history has for the model, until there is nothing left
-    /// to do. `request`: what the user asks for, when that goes on from nothing.
-    /// `look`: with the screen from the start.
-    pub async fn answer(&mut self, request: Option<&str>, look: bool, sure: &SetOnce<()>) -> Answer {
+    /// to do. `asked`: what the user said for it, whatever went before that.
+    /// `first`: the line that it begins with, when that needs no model. `look`:
+    /// with the screen from the start.
+    pub async fn answer(&mut self, asked: &str, first: Option<String>, look: bool, sure: &SetOnce<()>) -> Answer {
         self.tools.begin();
-        let first = match request {
-            Some(request) => self.tools.first_step(request).await,
-            None => None,
-        };
         // The model does the rest on what that opens.
         let look = look || first.is_some();
-        let request = request.unwrap_or_default();
-        let answer = match self.steps(first, request, look, sure).await {
+        let answer = match self.steps(first, asked, look, sure).await {
             Ok(answer) => answer,
             Err(problem) => {
                 sure.wait().await;
@@ -264,7 +268,7 @@ impl Mind {
         };
         self.asks = matches!(answer, Answer::Asked(_));
         if let Answer::Given(words) = &answer {
-            self.done = Some(format!("{request} {words}"));
+            self.done = Some(format!("{asked} {words}"));
         }
         self.tools.note(Note::Answered(&answer));
         answer
@@ -273,7 +277,7 @@ impl Mind {
     async fn steps(
         &mut self,
         mut first: Option<String>,
-        request: &str,
+        asked: &str,
         mut look: bool,
         sure: &SetOnce<()>,
     ) -> Result<Answer, ModelError> {
@@ -325,7 +329,7 @@ impl Mind {
                     owed = left.len();
                     Some(format!("{} {UNDONE}", still_on_it(&left)))
                 }
-                None => self.app_asks(request).map(|asks| {
+                None => self.app_asks(asked).map(|asks| {
                     look = true;
                     before_the_end(&asks)
                 }),
@@ -421,11 +425,11 @@ impl Mind {
 
     /// What an app asks that the model knows nothing of, when the reply ends the
     /// work for them. When it asks them something itself, it looks again anyway.
-    fn app_asks(&self, request: &str) -> Option<String> {
+    fn app_asks(&self, asked: &str) -> Option<String> {
         let reply = self.reply.borrow();
         let words = reply.says();
         let ends = reply.finishes() && !reply.silent && !asks(&words);
-        let about = format!("{request} {words}");
+        let about = format!("{asked} {words}");
         self.tools.app_asks().filter(|_| ends && !is_meant(&about))
     }
 

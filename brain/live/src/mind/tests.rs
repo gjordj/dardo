@@ -42,7 +42,8 @@ fn mind(world: &World, model: &Rc<ScriptedModel>) -> Mind {
 async fn answer(world: &World, model: &Rc<ScriptedModel>, words: &str, look: bool) -> Answer {
     let mut mind = mind(world, model);
     mind.history.tell(words);
-    mind.answer(Some(words), look, &SetOnce::new_with(Some(()))).await
+    let first = mind.tools.first_step(words).await;
+    mind.answer(words, first, look, &SetOnce::new_with(Some(()))).await
 }
 
 fn says(words: &str) -> News {

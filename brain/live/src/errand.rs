@@ -39,8 +39,11 @@ impl Errand {
         mind.tongue.hears(asked);
         about.push(format!("[the user asks] {asked}{}", they_speak(asked, mind.tongue)));
         mind.history.tell(about.join("\n\n"));
-        let request = self.is_new.then_some(asked);
-        let answer = mind.answer(request, true, &SetOnce::new_with(Some(()))).await;
+        let first = match self.is_new {
+            true => mind.tools.first_step(asked).await,
+            false => None,
+        };
+        let answer = mind.answer(asked, first, true, &SetOnce::new_with(Some(()))).await;
         // Whoever goes on with it has a list of their own.
         mind.tools.end_plan();
         answer
@@ -77,6 +80,26 @@ mod tests {
         assert_eq!((model.turns(), model.sent.borrow()[0].images), (1, 1));
         let told = model.prompt(0);
         assert!(told.starts_with("The user speaks Spanish.\n\n[the user asks] ponlo oscuro\n\n[A screenshot"));
+    }
+
+    /// It goes on with something, and they had asked for that dialog too.
+    #[tokio::test(start_paused = true)]
+    async fn a_dialog_they_asked_for_is_no_news_when_it_goes_on() {
+        let world = World::new();
+        world.desk.first.replace(Some("open \"Mail\"".into()));
+        world.desk.bring_up.borrow_mut().push_back(Some("Print"));
+        let model = ScriptedModel::new(["press cmd+p\nDONE There it is.", "DONE"]);
+        let errand = Errand {
+            model: Box::new(model.clone()),
+            finder: world.finder(),
+            online: world.online.clone(),
+            steps: 8,
+            is_new: false,
+            tongue: Tongue::default(),
+        };
+        errand.run(vec![], "open Mail and bring up the print dialog").await;
+        assert_eq!(*world.desk.lines.borrow(), ["press cmd+p"], "Mail is open already");
+        assert_eq!(model.turns(), 1);
     }
 
     #[tokio::test(start_paused = true)]
