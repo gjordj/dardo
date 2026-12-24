@@ -182,6 +182,8 @@ mod tests {
         assert_eq!((found("  draft NOTES\n"), found("\t \n")), (3, 5));
         assert_eq!(title(&view, &looking_for("notes", chosen)), "Draft notes");
         assert_eq!(title(&view, &looking_for("", chosen)), "Shopping");
+        let theirs = samples::asked_by("Claude Code", done("Draft notes", NOW));
+        assert!(title(&self::view(vec![theirs]), &looking_for("claude", None)).starts_with("Claude Code: "));
         for (view, search, says) in [
             (&view, "draft  notes", "Nothing has these words"),
             (&View::default(), "", "Nothing yet"),

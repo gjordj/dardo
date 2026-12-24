@@ -98,7 +98,8 @@ impl App {
     /// They go on in the language that they asked for most of the last ones in.
     fn hears_of_before(&mut self) {
         let orders = self.orders.all();
-        let said: Vec<&str> = orders.iter().take(20).map(|order| &*order.said).collect();
+        let theirs = orders.iter().filter(|order| order.who.is_none());
+        let said: Vec<&str> = theirs.take(20).map(|order| &*order.said).collect();
         self.tongue.hears(&said.join(" "));
     }
 

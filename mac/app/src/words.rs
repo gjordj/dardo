@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 use freefall_instant::in_words;
 use freefall_lines::called::fit;
 use freefall_lines::{drawing, verb_of};
-use freefall_protocol::brain::{End, Order, OrderLine};
+use freefall_protocol::brain::{End, Order, OrderBegan, OrderLine};
 use freefall_text::pattern::{Pattern, group};
 use freefall_text::text::squash;
 use freefall_text::tongue::Tongue;
@@ -41,12 +41,25 @@ pub fn said(words: &str) -> String {
     plain(&squash(words))
 }
 
+/// What goes on: with the name of whoever asked, when it was another program.
+pub fn asks(order: &OrderBegan) -> String {
+    of(order.who.as_deref(), said(&order.said))
+}
+
 /// The same of one that is over, also when nobody knows what they said.
 pub fn asked(order: &Order) -> String {
-    match said(&order.said) {
+    let said = match said(&order.said) {
         said if !said.is_empty() => said,
         _ if order.ended == End::Failed => "Not understood".into(),
         _ => "Without words".into(),
+    };
+    of(order.who.as_deref(), said)
+}
+
+fn of(who: Option<&str>, said: String) -> String {
+    match who {
+        Some(who) => format!("{who}: {said}"),
+        None => said,
     }
 }
 
@@ -58,10 +71,13 @@ pub fn to_say_again(order: &Order) -> Option<&str> {
 }
 
 pub fn ended(order: &Order) -> &'static str {
+    let is_theirs = order.who.is_none();
     match order.ended {
-        End::Done if order.did.is_empty() => "It answered you",
+        End::Done if order.did.is_empty() && is_theirs => "It answered you",
+        End::Done if order.did.is_empty() => "It answered",
         End::Done => "Done",
-        End::Asked => "It asked you something",
+        End::Asked if is_theirs => "It asked you something",
+        End::Asked => "It asked something",
         End::Silent => "It was for somebody else",
         End::WentOn => "You went on before it was done",
         End::Failed => "It did not work",
@@ -206,6 +222,7 @@ mod tests {
             at: 0.0,
             said: said.into(),
             by: By::Voice,
+            who: None,
             app: None,
             did: vec![],
             ended,
@@ -375,6 +392,31 @@ mod tests {
         }
         assert_eq!(came(&line("click 1 2", None, "ok")), Came::Done);
         assert_eq!(came(&line("click 1 2", None, "nothing changed")), Came::NothingChanged);
+    }
+
+    #[test]
+    fn what_another_program_asked_for_says_which_one() {
+        let who = Some("Claude Code".to_owned());
+        let began = OrderBegan {
+            at: 0.0,
+            said: "open the\nbudget".into(),
+            who: who.clone(),
+        };
+        assert_eq!(asks(&began), "Claude Code: open the budget");
+        assert_eq!(asks(&OrderBegan { who: None, ..began }), "open the budget");
+        for (how, told) in [
+            (End::Done, "It answered"),
+            (End::Asked, "It asked something"),
+            // It was the user who did.
+            (End::ByEsc, "You stopped it with Esc"),
+            (End::WentOn, "You went on before it was done"),
+        ] {
+            let order = Order {
+                who: who.clone(),
+                ..order("open the budget", how)
+            };
+            assert_eq!((&*asked(&order), ended(&order)), ("Claude Code: open the budget", told));
+        }
     }
 
     #[test]

@@ -183,6 +183,7 @@ mod tests {
             at: 0.0,
             said: "send the invoice to Ana".into(),
             by: By::Voice,
+            who: None,
             app: Some("Mail".into()),
             did: did.iter().map(line).collect(),
             ended,

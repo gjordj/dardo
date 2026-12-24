@@ -1,6 +1,7 @@
 //! `freefall mcp`: the session of the app as tools for other agents (Model
 //! Context Protocol: JSON-RPC over stdio, one message per line).
 
+use std::cell::RefCell;
 use std::io::stdin;
 use std::path::Path;
 use std::rc::Rc;
@@ -35,12 +36,13 @@ pub fn run(env: Env) -> Result<(), Failure> {
             .map_while(Result::ok)
             .try_for_each(|line| hand_over.send(line))
     });
+    let who = Rc::default();
     runtime::run(async {
         while let Some(line) = lines.recv().await {
-            let home = home.clone();
+            let (home, who) = (home.clone(), Rc::clone(&who));
             // A stop must get through while a long request runs.
             spawn_local(async move {
-                if let Some(reply) = reply(&line, async |request| brain(&home, port, request).await).await {
+                if let Some(reply) = reply(&line, &who, async |request| brain(&home, port, request).await).await {
                     tell(reply);
                 }
             });
@@ -60,8 +62,11 @@ async fn brain(home: &Path, port: Option<u16>, request: Value) -> Result<Value, 
     Err(NO_APP.into())
 }
 
+/// The name that the other agent gives itself, for the user to read.
+type Who = RefCell<Option<String>>;
+
 /// `None`: the message wants no answer.
-async fn reply(line: &str, brain: impl AsyncFn(Value) -> Result<Value, String>) -> Option<Value> {
+async fn reply(line: &str, who: &Who, brain: impl AsyncFn(Value) -> Result<Value, String>) -> Option<Value> {
     let failed = |id: Value, code: i32, why: &str| {
         Some(json!({"jsonrpc": "2.0", "id": id, "error": {"code": code, "message": why}}))
     };
@@ -71,6 +76,9 @@ async fn reply(line: &str, brain: impl AsyncFn(Value) -> Result<Value, String>) 
     let (id, params) = (message.get("id")?.clone(), &message["params"]);
     let result = match message["method"].as_str() {
         Some("initialize") => {
+            let client = &params["clientInfo"];
+            let name = client["title"].as_str().or(client["name"].as_str());
+            who.replace(name.map(String::from));
             let wanted = params["protocolVersion"].as_str();
             let version = PROTOCOLS
                 .into_iter()
@@ -94,6 +102,7 @@ async fn reply(line: &str, brain: impl AsyncFn(Value) -> Result<Value, String>) 
                 _ => serde_json::Map::new(),
             };
             request.insert("op".into(), name.trim_start_matches("freefall_").into());
+            request.insert("who".into(), who.borrow().clone().into());
             told(brain(request.into()).await)
         }
         _ => return failed(id, -32601, "there is no such method"),
@@ -120,12 +129,16 @@ mod tests {
     use super::*;
 
     async fn answered(message: Value) -> Option<Value> {
+        answered_to(&Who::default(), message).await
+    }
+
+    async fn answered_to(who: &Who, message: Value) -> Option<Value> {
         let brain = async |request: Value| match request["op"].as_str() {
             Some("observe") => Ok(json!({"seq": 3, "jpeg": "/9j/"})),
             Some("act") => Err("busy".into()),
             _ => Ok(request),
         };
-        reply(&message.to_string(), brain).await
+        reply(&message.to_string(), who, brain).await
     }
 
     async fn called(name: &str, arguments: Value) -> Value {
@@ -151,7 +164,7 @@ mod tests {
     async fn a_tool_is_an_operation_of_the_session() {
         let task = called("freefall_run_task", json!({"text": "tidy up"})).await;
         let request: Value = serde_json::from_str(task["content"][0]["text"].as_str().unwrap()).unwrap();
-        assert_eq!(request, json!({"op": "run_task", "text": "tidy up"}));
+        assert_eq!(request, json!({"op": "run_task", "text": "tidy up", "who": null}));
         let screen = called("freefall_observe", Value::Null).await;
         assert_eq!(screen["content"][0]["text"], r#"{"seq":3}"#);
         assert_eq!(screen["content"][1]["data"], "/9j/");
@@ -161,9 +174,25 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn the_app_hears_who_asks() {
+        for (client, name) in [
+            (json!({"name": "claude-code", "title": "Claude Code"}), "Claude Code"),
+            (json!({"name": "codex"}), "codex"),
+        ] {
+            let who = Who::default();
+            let hello = json!({"id": 1, "method": "initialize", "params": {"clientInfo": client}});
+            answered_to(&who, hello).await.unwrap();
+            let call = json!({"id": 2, "method": "tools/call", "params": {"name": "freefall_tasks"}});
+            let told = answered_to(&who, call).await.unwrap()["result"]["content"][0]["text"].clone();
+            let request: Value = serde_json::from_str(told.as_str().unwrap()).unwrap();
+            assert_eq!(request["who"], name);
+        }
+    }
+
+    #[tokio::test]
     async fn what_nobody_understands_is_an_error_not_an_end() {
         let code = |reply: Option<Value>| reply.unwrap()["error"]["code"].clone();
-        assert_eq!(code(reply("{", async |v| Ok(v)).await), -32700);
+        assert_eq!(code(reply("{", &Who::default(), async |v| Ok(v)).await), -32700);
         assert_eq!(
             code(answered(json!({"id": 1, "method": "resources/list"})).await),
             -32601

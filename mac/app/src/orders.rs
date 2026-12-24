@@ -75,7 +75,8 @@ fn is_shown(order: &Order) -> bool {
     let did_something = !order.did.is_empty();
     match order.ended {
         End::Silent => false,
-        End::WentOn => did_something,
+        // Nobody goes on with what another program asked for.
+        End::WentOn => did_something || order.who.is_some(),
         End::Failed => true,
         _ => did_something || !order.said.is_empty(),
     }
@@ -93,6 +94,7 @@ mod tests {
             at,
             said: said.into(),
             by: By::Voice,
+            who: None,
             app: None,
             did: vec![],
             ended,
@@ -130,7 +132,11 @@ mod tests {
         let mut orders = Orders::default();
         let goes_on = |orders: &Orders| orders.goes_on().map(|order| order.said);
         for (at, said) in [(1.0, "find a train"), (2.0, "next"), (2.0, "next tab")] {
-            orders.begin(OrderBegan { at, said: said.into() });
+            orders.begin(OrderBegan {
+                at,
+                said: said.into(),
+                who: None,
+            });
             assert_eq!(goes_on(&orders).as_deref(), Some(said));
         }
         // Also of one that nobody shows.
@@ -173,6 +179,16 @@ mod tests {
         }
     }
 
+    /// It is in no next one.
+    #[test]
+    fn what_another_program_asked_for_is_there_when_they_went_on() {
+        let asked = Order {
+            who: Some("Claude Code".into()),
+            ..order(1.0, "open the budget", End::WentOn)
+        };
+        assert_eq!(said(&all([asked])), ["open the budget"]);
+    }
+
     /// It goes on by itself with what had to wait for something else.
     #[test]
     fn what_it_took_up_again_is_there_with_what_came_of_it() {
@@ -207,6 +223,7 @@ mod tests {
             at: at.parse::<Moment>().unwrap(),
             said: said.into(),
             by: By::Typed,
+            who: None,
             app: Some("Mail".into()),
             did: vec![Did::ran("type \"hunter2\"", None, 700)],
             ended,

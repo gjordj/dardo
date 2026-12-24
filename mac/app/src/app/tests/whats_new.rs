@@ -236,7 +236,13 @@ async fn it_is_in_the_language_that_they_usually_talk() {
         let mut world = World::new();
         if has_a_record {
             world.settings.record = true;
-            record(&world, &asked);
+            record(&world, None, &asked);
+            // The words of a program are not theirs.
+            record(
+                &world,
+                Some("Claude Code"),
+                &["Open the notes of the meeting and send them to the team"; 5],
+            );
         } else {
             world.start();
             world.until(|view| view.doing.is_some()).await;

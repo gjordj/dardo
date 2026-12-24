@@ -123,6 +123,11 @@ impl Workplace {
         self.traces.begins(said, by, self.app(), came)
     }
 
+    /// Another program asks for this. `said`: in its words.
+    pub fn asks(&self, who: &str, said: &str) -> Trace {
+        self.traces.asks(who, said, self.app())
+    }
+
     /// Of what they said last. One word often does not tell.
     pub fn tongue(&self) -> Tongue {
         self.tongue.get()

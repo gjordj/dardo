@@ -92,6 +92,8 @@ struct Draft {
     /// They may have said a password.
     is_secret: bool,
     by: By,
+    /// The other program that asked. `None`: they did.
+    who: Option<String>,
     app: Option<String>,
     did: Vec<Did>,
     /// The lines as they were written, for no longer than the order takes.
@@ -220,19 +222,29 @@ impl Traces {
     /// The user wants this now. `said`: in their words, when they are known.
     /// `app`: the one in front.
     pub fn begins(self: &Rc<Self>, said: &str, by: By, app: Option<String>, came: Came) -> Trace {
-        let record = self.is_on().then(|| self.record.clone());
-        if record.is_none() && self.wire.is_none() {
-            return Trace::default();
+        match self.is_on() || self.wire.is_some() {
+            true => self.opens(said, by, None, app, came),
+            false => Trace::default(),
         }
+    }
+
+    /// Another program wants this now, in its words. That is always noted: it
+    /// hears what came of it.
+    pub fn asks(self: &Rc<Self>, who: &str, said: &str, app: Option<String>) -> Trace {
+        self.opens(said, By::Typed, Some(who.into()), app, Came::now(self.clock))
+    }
+
+    fn opens(self: &Rc<Self>, said: &str, by: By, who: Option<String>, app: Option<String>, came: Came) -> Trace {
         let ago = seconds(self.clock.now() - came.at);
         let draft = Draft {
-            record,
+            record: self.is_on().then(|| self.record.clone()),
             wire: self.wire.clone(),
             at: (SystemTime::now() - ago).into(),
             came,
             said: said.into(),
             is_secret: false,
             by,
+            who,
             app,
             did: vec![],
             written: vec![],
@@ -459,7 +471,7 @@ impl Draft {
     /// Tells the app, unless nobody knows yet what they said.
     fn goes_on(&self) {
         if let Some(wire) = self.wire.as_ref().filter(|_| !self.said.is_empty()) {
-            wire.tell(ev::ORDER_BEGAN, &began(&self.at, &self.words()));
+            wire.tell(ev::ORDER_BEGAN, &began(&self.at, &self.words(), self.who.as_deref()));
         }
     }
 
@@ -504,6 +516,7 @@ impl Drop for Draft {
             at: self.at.clone(),
             said: self.words(),
             by: self.by,
+            who: self.who.take(),
             app: self.app.take(),
             did: take(&mut self.did),
             ended: self.ended.unwrap_or(End::Stopped),

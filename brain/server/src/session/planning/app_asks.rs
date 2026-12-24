@@ -55,7 +55,6 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::session::calls::Call;
     use crate::session::testing::{World, came};
 
     /// Its model writes this reply for an errand, and one more.
@@ -145,8 +144,7 @@ mod tests {
         })
         .await;
         is_over("close it", CLOSED, 400, async |world| {
-            let lines = vec!["press cmd+t".into()];
-            world.session.call(Call::Act { lines }).await.unwrap();
+            world.acts(&["press cmd+t"]).await.unwrap();
         })
         .await;
         is_over("close it", CLOSED, 400, async |world| {

@@ -19,7 +19,6 @@ use tokio::time::{sleep, timeout};
 
 use crate::session::asked::MAX_WORDS;
 use crate::session::board::Ending;
-use crate::session::calls::Call as Asked;
 use crate::session::live::testing::{config, desk, world};
 use crate::session::planning::Wanted;
 use crate::session::refusal::BUSY;
@@ -349,8 +348,7 @@ async fn live_and_a_program_go_on_from_their_own_lines_only() {
         assert!(matches!(ended, Ordered::Done(_)), "{words}");
     };
     let program = async |line: &str| {
-        let lines = vec![line.into()];
-        world.session.call(Asked::Act { lines }).await.unwrap();
+        world.acts(&[line]).await.unwrap();
     };
     // The lines for which the app was told to start afresh.
     let afresh = || {
@@ -434,8 +432,7 @@ async fn what_an_app_asks_is_for_whoever_ran_the_last_line() {
     act("press cmd+w").await;
     assert_eq!(the_app_asks(Some("Move it?")).await, None, "a job is at work");
     world.place.board.end(task, Ending::Done);
-    let lines = vec!["press cmd+w".into()];
-    world.session.call(Asked::Act { lines }).await.unwrap();
+    world.acts(&["press cmd+w"]).await.unwrap();
     assert_eq!(the_app_asks(Some("Delete it?")).await, None, "it was a program");
     desk.begins();
     act("press cmd+w").await;
@@ -452,8 +449,7 @@ async fn what_has_the_keys_is_asked_after_the_program_lost_them() {
     let (world, live) = world(json!({"capabilities": ["ax.focus"]}), config());
     let desk = desk(&world, &live).await;
     world.app.focused.replace(Some(named("AXTextArea", "Message")));
-    let lines = vec!["press tab".into()];
-    world.session.call(Asked::Act { lines }).await.unwrap();
+    world.acts(&["press tab"]).await.unwrap();
     let typed = desk.order("Escribe hola.").unwrap().run.await;
     assert!(matches!(typed, Ordered::Done(_)), "{typed:?}");
     let events = world.app.events();
@@ -484,8 +480,7 @@ async fn nothing_else_is_judged_by_the_app_a_program_works_in() {
         };
         let program = async |role: &str| {
             world.app.there.replace(Some(field(role)));
-            let lines = vec!["click 10 10".into()];
-            world.session.call(Asked::Act { lines }).await.unwrap();
+            world.acts(&["click 10 10"]).await.unwrap();
             the_app_says(role).await;
         };
         let task = async || {
@@ -1096,8 +1091,7 @@ async fn another_program_makes_room_for_the_user_too() {
     let (world, live) = world(json!({"mode": "drive"}), config());
     let desk = desk(&world, &live).await;
     world.app.takes.set(Duration::from_secs(9));
-    let lines = ["press tab", "press enter"].map(String::from).into();
-    let program = world.session.call(Asked::Act { lines });
+    let program = world.acts(&["press tab", "press enter"]);
     let user = async {
         sleep(Duration::from_secs(1)).await;
         desk.make_room().await;

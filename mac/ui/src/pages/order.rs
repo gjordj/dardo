@@ -1,5 +1,5 @@
-//! One thing that the user asked for: its line in a list, all there is to know
-//! of it, and that as a text.
+//! One thing that the user asked for, or another program: its line in a list, all
+//! there is to know of it, and that as a text.
 
 use freefall_app::Wish;
 use freefall_app::words::{self, Came};
@@ -22,7 +22,7 @@ pub fn line_of(order: &Order, when: String) -> Row {
 
 /// The same of one that goes on.
 pub fn line_of_open(order: &OrderBegan, when: String) -> Row {
-    line(words::said(&order.said)).noted(when).marked(Mark::Runs)
+    line(words::asks(order)).noted(when).marked(Mark::Runs)
 }
 
 /// `None`: it is not done, and nothing went wrong.
@@ -69,6 +69,7 @@ pub fn page_of(order: &Order, clock: &Clock) -> Page {
 
 fn began(order: &Order) -> &'static str {
     match order.by {
+        _ if order.who.is_some() => "Asked",
         By::Voice => "Said",
         By::Typed => "Typed",
         By::Again => "Started again",
@@ -128,7 +129,7 @@ mod tests {
     use super::*;
     use crate::own::Todo;
     use crate::page::Style;
-    use crate::testing::samples::{NOW, did, order, own};
+    use crate::testing::samples::{NOW, asked_by, did, order, own};
 
     const AGAIN: &str = "Show what it would do";
 
@@ -243,6 +244,18 @@ mod tests {
             assert!(read(&page_of(&order, &own.clock)).contains(&format!("{began} Today 15:04")));
             assert!(text(&order, &own.clock).contains(&format!("\n{began} on 22 Dec at 15:04\n")));
         }
+    }
+
+    #[test]
+    fn it_says_which_other_program_asked() {
+        let order = asked_by("Claude Code", order("open the budget", NOW, End::Done));
+        let page = read(&page_of(&order, &own().clock));
+        assert_eq!(
+            (&*page[0], &*page[3]),
+            ("Claude Code: open the budget", "Asked Today 15:04")
+        );
+        assert_eq!(line_of(&order, "15:04".into()).words, "Claude Code: open the budget");
+        assert!(text(&order, &own().clock).starts_with("Claude Code: open the budget\n"));
     }
 
     #[test]

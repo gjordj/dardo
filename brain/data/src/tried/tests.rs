@@ -34,6 +34,7 @@ fn order(at: u64, said: &str, lines: &[Line], ended: End) -> Entry {
         at: (UNIX_EPOCH + Duration::from_secs(1_800_000_000 + at)).into(),
         said: said.into(),
         by: By::Voice,
+        who: None,
         app: Some("Safari".into()),
         did: lines.iter().map(did).collect(),
         ended,

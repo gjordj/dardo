@@ -335,16 +335,32 @@ async fn what_they_said_is_only_counted_when_a_password_was_typed_for_it() {
     }
 }
 
+/// The name is what the user reads, and anybody can say any.
 #[tokio::test(flavor = "local", start_paused = true)]
-async fn what_another_program_wants_is_no_order_of_theirs() {
-    let (world, _) = World::planning(json!({}), ["done\n"]);
-    let world = world.recorded();
-    for op in [
-        json!({"op": "act", "lines": ["press tab"]}),
-        json!({"op": "run_task", "text": "tidy up"}),
+async fn what_another_program_wants_is_an_order_with_its_name() {
+    for (who, name) in [
+        (json!("Claude Code"), "Claude Code"),
+        (json!("You: yes\n\u{202e}»"), "You yes"),
+        (json!("a".repeat(99)), &"a".repeat(40)),
+        (json!(": "), "Another program"),
+        (Value::Null, "Another program"),
     ] {
-        world.call(op).await.unwrap();
+        let (world, _) = World::planning(json!({"capabilities": ["orders"]}), ["press tab\ndone \"open\"\n"]);
+        let world = world.recorded();
+        let task = json!({"op": "run_task", "text": "tidy up", "who": who});
+        world.call(task.clone()).await.unwrap();
+        assert_eq!(world.call(task).await, Err(refusal::BUSY.into()));
         sleep(Duration::from_secs(1)).await;
+        let [order] = &world.orders()[..] else {
+            panic!("the one that found no room is none")
+        };
+        assert_eq!((&*order.said, order.who.as_deref()), ("tidy up", Some(name)));
+        assert_eq!(
+            (came(order), order.ended),
+            (vec!["press tab: ok".into(), "done (4 letters): ok".into()], End::Done)
+        );
+        for kind in ["order.began", "order.ended"] {
+            assert_eq!(world.app.values(kind, "who"), [name], "{kind}");
+        }
     }
-    assert!(world.orders().is_empty());
 }

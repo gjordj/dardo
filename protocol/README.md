@@ -31,7 +31,8 @@ Coordinates are pixels of the picture that `frame_seq` names. A dry run gets the
 same lines, and only shows them.
 
 When it asks something (`confirm.request`), show its `summary` as it is: it says
-what will happen, or is a whole question, in the language the user talks in. Then
+what will happen, or is a whole question, in the language the user talks in. It
+begins with the name of the program that wants it, when that is not the user. Then
 answer `confirm.reply`: a no when they said nothing for `countdown_s` seconds,
 which stand still while they talk.
 The user can also answer out loud: then the label is no longer `Waiting for
@@ -89,7 +90,9 @@ for it line by line, how it ended and why. A text that was typed is only counted
 and so are words that may have a password in them. Two kinds of them are not worth
 a place on the screen once they are over: what was said to somebody else
 (`silent`), and what they said more of before anything was done for it (`went on`,
-with an empty `did`), because the next one has the words of both.
+with an empty `did`), because the next one has the words of both. What another
+program asked for comes in the same way, with the name of that program in `who`.
+Show the name with the words: they are not the user's.
 
 A line that `sends` is a Return or a click that sends what is written. An app that
 can read the field looks whether the text has left it, for 0.7 s at most, and

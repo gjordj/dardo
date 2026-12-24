@@ -20,6 +20,7 @@ use crate::session::{Sees, Told};
 use crate::show::{self, now};
 use crate::tongue::stops;
 use crate::view::{Fix, Problem, Rehearsal};
+use crate::words;
 
 impl App {
     pub(super) async fn told(&mut self, news: open::News) {
@@ -37,7 +38,13 @@ impl App {
             Told::Task(task) => self.follow_task(task),
             Told::ToDo(plan) => stage.plan(&plan, now()),
             Told::Ran(line) => self.did(Did::Ran(&line.verb)),
-            Told::Began(order) => self.orders.begin(order),
+            Told::Began(order) => {
+                // What they say themselves they see as they say it.
+                if order.who.is_some() {
+                    stage.transcript(&words::asks(&order), now());
+                }
+                self.orders.begin(order);
+            }
             Told::Order(order) => {
                 self.evidence.ends(&order);
                 self.orders.add(order);

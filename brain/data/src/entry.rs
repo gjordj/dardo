@@ -1,5 +1,5 @@
-//! One order of the user, as the record has it: what they said, what was done
-//! for it, and how it ended.
+//! One order, as the record has it: what the user said, or another program, what
+//! was done for it, and how it ended.
 
 use std::fmt;
 
@@ -22,6 +22,9 @@ pub struct Entry {
     /// In their words, as they were understood. Empty: they said none.
     pub said: String,
     pub by: By,
+    /// See [`Order::who`].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub who: Option<String>,
     /// The app in front then.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub app: Option<String>,
@@ -101,11 +104,13 @@ impl Entry {
     }
 }
 
-/// What the app hears while it goes on. `at` and `said`: as in its [`Entry`].
-pub fn began(at: &Moment, said: &str) -> OrderBegan {
+/// What the app hears while it goes on. `at`, `said` and `who`: as in its
+/// [`Entry`].
+pub fn began(at: &Moment, said: &str, who: Option<&str>) -> OrderBegan {
     OrderBegan {
         at: at.since_1970(),
         said: kept::words(said),
+        who: who.map(String::from),
     }
 }
 
@@ -125,6 +130,7 @@ impl From<Entry> for Order {
             at: entry.at.since_1970(),
             said: entry.said,
             by: entry.by,
+            who: entry.who,
             app: entry.app,
             did: entry.did.into_iter().map(line).collect(),
             ended: entry.ended,
@@ -238,6 +244,7 @@ mod tests {
             at: "2026-12-23T00:41:07.123+01:00".parse().unwrap(),
             said: "tell Ada that I am late".into(),
             by: By::Voice,
+            who: None,
             app: Some("Mail".into()),
             did: vec![click, Did::did_not_run("type \"I am late\"", "error: no_echo", 1420)],
             ended: End::ByEsc,
@@ -264,6 +271,19 @@ mod tests {
         let read: Entry = serde_json::from_str(short).unwrap();
         assert_eq!((read.ended, read.ms.words), (End::WentOn, None));
         assert_eq!(serde_json::to_string(&read).unwrap(), short);
+    }
+
+    #[test]
+    fn it_says_which_other_program_asked() {
+        let line = r#"{"at":"2026-12-23T00:41:07.123+01:00","said":"open the budget","by":"typed","who":"Claude Code","did":[],"ended":"done","ms":{"end":7}}"#;
+        let entry: Entry = serde_json::from_str(line).unwrap();
+        assert_eq!(serde_json::to_string(&entry).unwrap(), line);
+        let began = began(&entry.at, &entry.said, entry.who.as_deref());
+        assert_eq!(
+            (&*began.said, began.who.as_deref()),
+            ("open the budget", Some("Claude Code"))
+        );
+        assert_eq!(Order::from(entry).who, began.who);
     }
 
     #[test]
@@ -323,6 +343,7 @@ mod tests {
             at: 1_797_982_867.123,
             said: "(14 letters)".into(),
             by: By::Voice,
+            who: None,
             app: Some("Mail".into()),
             did: vec![click, line("type (9 letters)", "error: no_echo", 1420)],
             ended: End::ByEsc,

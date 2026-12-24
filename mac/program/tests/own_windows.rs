@@ -111,6 +111,7 @@ mod own_windows {
             at: 1_790_000_000.0 - 3600.0 * f64::from(n),
             said: format!("Book the train number {n}"),
             by: By::Voice,
+            who: None,
             app: None,
             did: vec![],
             ended: End::Done,

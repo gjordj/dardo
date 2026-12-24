@@ -10,6 +10,7 @@ use freefall_kernel::decider::{Answer, Judgment, Kind};
 use freefall_kernel::{Observation, Question, egress};
 use freefall_planner::Ended;
 use freefall_protocol::{Label, Mode, Origin};
+use freefall_text::text::on_one_line;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -21,9 +22,19 @@ use super::workplace::{By, Workplace, needs_an_app};
 
 /// The model behind a judgment sees this many of the last frames.
 const JUDGED_FRAMES: usize = 1;
-/// Who asks, until it says its name.
+/// Who asks, when it says no name.
 const SOMEBODY: &str = "Another program";
+/// Of a name, in characters. The user reads it before each request.
+const MAX_NAME: usize = 40;
 const NO_JUDGE: &str = "nobody can answer questions about the screen: set a decider that asks a model in your config";
+
+#[derive(Debug, Deserialize)]
+pub struct Request {
+    /// The name that the program gives itself.
+    who: Option<String>,
+    #[serde(flatten)]
+    call: Call,
+}
 
 #[derive(Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
@@ -71,8 +82,9 @@ enum AskKind {
 }
 
 impl Session {
-    pub async fn call(&self, call: Call) -> Result<Value, String> {
+    pub async fn call(&self, Request { who, call }: Request) -> Result<Value, String> {
         let place = &self.place;
+        let who = name(who.as_deref().unwrap_or_default());
         Ok(match call {
             Call::Observe => {
                 place.screen.fresh().await?;
@@ -119,12 +131,18 @@ impl Session {
                     model: allowed(egress::Job::Planner, provider)?,
                     decider: allowed(egress::Job::Decider, decider)?,
                 };
+                // It was never begun, so nobody has to read about it.
+                if place.floor.is_busy() {
+                    return Err(BUSY.into());
+                }
+                let trace = place.asks(&who, &text);
                 let wanted = Wanted {
                     how,
-                    asked: Some(AskedFor::by_a_program(SOMEBODY).in_the_tongue_of(&text)),
+                    asked: Some(AskedFor::by_a_program(&who).in_the_tongue_of(&text)),
+                    trace: trace.clone(),
                     ..Wanted::new(text, Origin::Model)
                 };
-                let started = self.planning.start(wanted);
+                let started = trace.unless_begun(self.planning.start(wanted));
                 let task = started.map_err(|refusal| refusal.to_string())?.task;
                 json!(place.board.report(task))
             }
@@ -134,7 +152,7 @@ impl Session {
                     place.next_by(By::Program);
                 }
                 let cause = Cause {
-                    asked: AskedFor::by_a_program(SOMEBODY),
+                    asked: AskedFor::by_a_program(&who),
                     ..Cause::default()
                 };
                 let ended = place.act(Rc::new(turn), Asked::once(cause), lines).await;
@@ -148,6 +166,17 @@ impl Session {
             }
         })
     }
+}
+
+/// What the user reads. Anybody can say any name, so nothing in it looks like the
+/// end of one.
+fn name(said: &str) -> String {
+    let is_of_a_name = |letter: char| letter.is_alphanumeric() || "-_.()+&'".contains(letter);
+    let letters = said
+        .chars()
+        .map(|letter| if is_of_a_name(letter) { letter } else { ' ' });
+    let name = on_one_line(&letters.collect::<String>(), MAX_NAME);
+    if name.is_empty() { SOMEBODY.into() } else { name }
 }
 
 fn tasks(place: &Workplace) -> Value {

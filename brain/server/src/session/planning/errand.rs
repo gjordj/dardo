@@ -157,7 +157,6 @@ mod tests {
     use tokio::time::sleep;
 
     use super::*;
-    use crate::session::calls::Call;
     use crate::session::planning::Wanted;
     use crate::session::testing::{World, judged_by_words, named};
 
@@ -402,8 +401,7 @@ mod tests {
     async fn when_it_is_over_the_app_has_forgotten_where_it_worked() {
         let (world, _) = world("drive", ["press tab\nDONE"]);
         ask(&world, typed("check the box")).await;
-        let lines = vec!["press tab".into()];
-        world.session.call(Call::Act { lines }).await.unwrap();
+        world.acts(&["press tab"]).await.unwrap();
         assert_eq!(world.app.lines(), ["press tab", "press tab"]);
         assert!(world.app.heard("live.activity").is_empty(), "nobody has to say it");
     }

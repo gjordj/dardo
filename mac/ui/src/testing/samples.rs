@@ -24,11 +24,21 @@ pub fn order(said: &str, at: f64, ended: End) -> Order {
         at,
         said: said.into(),
         by: By::Voice,
+        who: None,
         app: None,
         did: vec![],
         ended,
         why: None,
         took_ms: 2400,
+    }
+}
+
+/// Another program asked for it.
+pub fn asked_by(who: &str, order: Order) -> Order {
+    Order {
+        by: By::Typed,
+        who: Some(who.into()),
+        ..order
     }
 }
 
@@ -353,6 +363,7 @@ pub fn working() -> View {
     let began = OrderBegan {
         at: NOW - 4.0,
         said: "Tell Ana that I am late".into(),
+        who: None,
     };
     View {
         doing: Some(Label::Working),
