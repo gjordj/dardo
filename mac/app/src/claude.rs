@@ -25,8 +25,10 @@ impl Claude {
     /// `None`: there is nothing to say of it any more.
     pub fn sentence(&self) -> Option<String> {
         Some(match (self.missing?, &self.trouble) {
-            // Their browser told them what went wrong there.
-            (Missing::SignIn, _) => "Dardo thinks with Claude Code. Sign in with your Claude plan.".into(),
+            (Missing::SignIn, Some(why)) => {
+                format!("{why} Dardo thinks with Claude Code, which needs a paid Claude plan. Sign in again.")
+            }
+            (Missing::SignIn, None) => "Dardo thinks with Claude Code. Sign in with your Claude plan.".into(),
             (Missing::Program, _) if self.comes => {
                 "Claude Code comes from Anthropic. When it is here, your browser opens so that you can sign in.".into()
             }
@@ -69,8 +71,8 @@ mod tests {
             (sentence(sign_in, false, None), "Dardo thinks with Claude Code. Sign in"),
             (sentence(sign_in, true, None), "Dardo thinks with Claude Code. Sign in"),
             (
-                sentence(sign_in, false, Some("Nobody.")),
-                "Dardo thinks with Claude Code. Sign in",
+                sentence(sign_in, false, Some("Nobody signed in.")),
+                "Nobody signed in. Dardo thinks with Claude Code, which needs a paid Claude plan. Sign in again.",
             ),
         ] {
             assert!(sentence.starts_with(begins), "{sentence}");

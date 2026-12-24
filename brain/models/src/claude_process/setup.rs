@@ -44,9 +44,13 @@ impl ClaudeCode {
     /// Their browser opens, and this waits until they are done there.
     pub async fn sign_in(&self) -> Result<(), String> {
         let claude = self.find().map_err(|why| why.to_string())?;
-        let done = claude.run(&["auth", "login"], LIMIT).await;
+        let is_done = match claude.run(&["auth", "login"], LIMIT).await {
+            Ok(done) => done.status.success(),
+            // They never came to the end of it.
+            Err(e) if e.kind() == io::ErrorKind::TimedOut => false,
+            Err(e) => return Err(not_done("Claude Code", &e)),
+        };
         // What it says can have their address in it.
-        let is_done = done.is_ok_and(|done| done.status.success());
         is_done.then_some(()).ok_or("Nobody signed in.".into())
     }
 
@@ -211,6 +215,9 @@ mod tests {
         let bin = home.path().join(".local/bin/claude");
         let env = env(&[("HOME", "/nowhere"), ("DARDO_CLAUDE_BIN", bin.to_str().unwrap())]);
         let homeless = ClaudeCode::new(&env);
+        assert_eq!(slow.sign_in().await, Err("Nobody signed in.".into()));
+        let unable = "Claude Code does not start: No such file or directory (os error 2).";
+        assert_eq!(homeless.sign_in().await, Err(unable.into()));
         for (claude, why) in [
             (slow, "takes too long."),
             (homeless, "does not start: No such file or directory (os error 2)."),
