@@ -336,7 +336,9 @@ async fn the_brain_hears_of_the_session_and_gets_each_picture_before_its_details
     let ClientEvent::SessionCreate(asked) = world.event().await else {
         panic!("the session first")
     };
-    assert_eq!(world.found().await.elements, [], "no picture says yet where they are");
+    let found = world.found().await;
+    let told = (found.elements.len(), found.truncated);
+    assert_eq!(told, (0, Some(true)), "no picture says yet where they are");
     assert_eq!(asked.mode, Mode::Drive);
     world.shows(b"a picture");
     let picture = world.until(|message| match message {
@@ -735,7 +737,9 @@ async fn while_something_is_hidden_the_brain_knows_why() {
     };
     assert_eq!(state.frames_held.as_deref(), Some(why.reason()));
     world.says(ev::AX_QUERY, json!({"query_id": "ax_1"}));
-    assert_eq!(world.found().await.elements, [], "it would see some of it there");
+    let found = world.found().await;
+    let told = (found.elements.len(), found.truncated);
+    assert_eq!(told, (0, Some(true)), "it would see some of it there");
     assert_eq!(
         told!(world, Told::Sees(sees) if sees != Sees::Screen => sees),
         Sees::Hidden(why)
@@ -842,6 +846,27 @@ async fn the_brain_hears_what_has_the_keys_and_what_accessibility_lists() {
             .iter()
             .any(|element| element.title.as_deref() == Some("Save"))
     );
+}
+
+/// Of some of them nobody can say which is the only one of its name.
+#[tokio::test(flavor = "local")]
+async fn the_brain_hears_whether_a_list_holds_all_there_is() {
+    let mut world = World::new(|_| {});
+    let later = || {
+        let later = FakeElement::new("AXButton").titled("Later");
+        later.placed(Rect::new(20.0, 60.0, 40.0, 20.0))
+    };
+    let others: Vec<_> = (0..300).map(|_| later()).collect();
+    let _ = world.describe_editor().around(&others);
+    world.seen().await;
+    for (asks, told) in [
+        (json!({"query_id": "ax_1"}), (300, Some(true))),
+        (json!({"query_id": "ax_1", "front": true}), (301, None)),
+    ] {
+        world.says(ev::AX_QUERY, asks);
+        let found = world.found().await;
+        assert_eq!((found.elements.len(), found.truncated), told);
+    }
 }
 
 #[tokio::test(flavor = "local")]

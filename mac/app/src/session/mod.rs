@@ -233,7 +233,9 @@ impl Session {
                 _ => {
                     if let Some(scope) = self.place().sees(&*self.devices.desk) {
                         let only_front = query.front == Some(true);
-                        found.elements = self.screen.search(scope, only_front).await;
+                        let (elements, is_cut) = self.screen.search(scope, only_front).await;
+                        found.elements = elements;
+                        found.truncated = is_cut.then_some(true);
                     }
                 }
             }

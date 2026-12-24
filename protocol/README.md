@@ -88,9 +88,11 @@ One that can tell which app a name opens says `ax.app`. The brain asks it when a
 request begins with opening one, and opens it while a model still reads the rest.
 
 When the user names a button, as in "press Save", the brain asks only for the window
-in front (`front`), and it waits no longer than 300 ms. A control whose texts the app
-tells apart says the first of them in `first_text`: a row that nobody calls by all
-that it says goes by that one.
+in front (`front`), and it waits no longer than 300 ms. An answer that does not hold
+all of them says `truncated`: a second one of that name may be missing in it, and then
+nothing is pressed by its name. A control whose texts the app tells apart says the
+first of them in `first_text`: a row that nobody calls by all that it says goes by that
+one.
 
 One that reads the menus of an app while they are closed says `ax.menus`. The brain
 asks for their commands when the user names something that is on no button, as in

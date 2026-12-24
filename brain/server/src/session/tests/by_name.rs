@@ -211,6 +211,26 @@ async fn no_command_is_chosen_where_nobody_knows_what_they_mean() {
     }
 }
 
+/// There may be another one of that name.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn nothing_goes_by_its_name_in_a_list_that_does_not_hold_all() {
+    for (cuts, words, shows) in [
+        ("front", "click Save", button("Save", 40)),
+        ("front", "turn on Wi-Fi", switch("Wi-Fi", 40, "0")),
+        ("front", "click Save", button("Cancel", 40)),
+        ("menus", "click Save", button("Cancel", 40)),
+    ] {
+        let (world, model) = World::planning(an_app_with_menus(), ["done \"looked\"\n"]);
+        world.app.shows.replace(vec![shows]);
+        world.app.menus.replace(vec![command("File", "Save", "cmd+s")]);
+        world.app.cuts.set(cuts);
+        types(&world, words).await;
+        assert_eq!(world.app.lines(), ["done \"looked\""], "{words}, {cuts}");
+        assert_eq!(model.turns(), 1, "{words}, {cuts}");
+        assert!(world.app.heard("error").is_empty());
+    }
+}
+
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn before_the_first_picture_nobody_knows_what_is_on_the_screen() {
     let world = World::unseen(an_app_with_menus());
