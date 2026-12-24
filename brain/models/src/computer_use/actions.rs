@@ -200,9 +200,12 @@ impl Action<'_> {
             lines.push(if cfg!(windows) { "press ctrl+a" } else { "press cmd+a" }.to_owned());
             lines.push("press delete".into());
         }
-        let text: Vec<char> = self.args["text"].as_str().unwrap_or_default().chars().collect();
+        let text = self.args["text"].as_str().unwrap_or_default();
+        // Before it is cut, which may be between the two letters of one line end.
+        let text = text.replace("\r\n", "\n").replace('\r', "\n");
+        let text: Vec<char> = text.chars().collect();
         let pieces = text.chunks(MAX_TYPED).map(|piece| piece.iter().collect::<String>());
-        lines.extend(pieces.map(|piece| format!("type {}", quote(&piece.replace("\r\n", "\n").replace('\r', "\n")))));
+        lines.extend(pieces.map(|piece| format!("type {}", quote(&piece))));
         if is_on("press_enter") {
             lines.push("press return".into());
         }
@@ -407,6 +410,15 @@ mod tests {
             lines,
             [format!("type \"{}\"", "é".repeat(MAX_TYPED)), "type \"é\"".into()]
         );
+    }
+
+    #[test]
+    fn a_line_end_is_typed_once_wherever_the_text_is_cut() {
+        let almost = "a".repeat(MAX_TYPED - 1);
+        for end in ["\r\n", "\r", "\n"] {
+            let lines = lines("type", json!({"text": format!("{almost}{end}b")}));
+            assert_eq!(lines, [format!("type \"{almost}\\n\""), "type \"b\"".into()], "{end:?}");
+        }
     }
 
     #[test]
