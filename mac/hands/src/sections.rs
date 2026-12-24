@@ -1,7 +1,7 @@
 //! The parts of a page: the heading that comes next, and what has some words.
 
 use dardo_lines::Reach;
-use dardo_system::{Attribute, Facts, Handle, Rect};
+use dardo_system::{Facts, Handle, Rect};
 use dardo_text::text::{lower, squash};
 use dardo_text::unicode::without_marks;
 
@@ -114,13 +114,12 @@ fn walk(view: &View, is_wanted: impl Fn(&Handle, &Facts) -> bool) -> Vec<Handle>
     let (mut found, mut left) = (vec![], vec![view.what.clone()]);
     for _ in 0..WALKED {
         let Some(element) = left.pop() else { break };
-        let Some((facts, children)) = element.facts_and("AXChildren") else {
+        let Some((facts, children)) = element.facts_and_children() else {
             continue;
         };
         if is_wanted(&element, &facts) {
             found.push(element);
         }
-        let children = children.and_then(Attribute::elements).unwrap_or_default();
         left.extend(children.into_iter().rev());
     }
     found
@@ -130,6 +129,7 @@ fn walk(view: &View, is_wanted: impl Fn(&Handle, &Facts) -> bool) -> Vec<Handle>
 mod tests {
     use std::sync::Arc;
 
+    use dardo_system::Attribute;
     use dardo_system::testing::FakeElement;
 
     use super::*;

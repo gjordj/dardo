@@ -2,7 +2,7 @@
 
 use std::collections::VecDeque;
 
-use dardo_system::{Attribute, Facts, Handle, Point, Rect};
+use dardo_system::{Facts, Handle, Point, Rect};
 
 const AREA: &str = "AXScrollArea";
 pub const PAGE: &str = "AXWebArea";
@@ -80,12 +80,12 @@ fn largest(app: &Handle, place: Point) -> Option<Handle> {
     let mut best: Option<(Handle, f64)> = None;
     for _ in 0..MOST {
         let Some(element) = left.pop_front() else { break };
-        let Some((facts, children)) = element.facts_and("AXChildren") else {
+        let Some((facts, children)) = element.facts_and_children() else {
             continue;
         };
         let surface = facts.area.map_or(0.0, Rect::surface);
         if !scrolls(&element, &facts) {
-            left.extend(children.and_then(Attribute::elements).unwrap_or_default());
+            left.extend(children);
         } else if best.as_ref().is_none_or(|(_, most)| surface > *most) {
             best = Some((element, surface));
         }
@@ -97,6 +97,7 @@ fn largest(app: &Handle, place: Point) -> Option<Handle> {
 mod tests {
     use std::sync::Arc;
 
+    use dardo_system::Attribute;
     use dardo_system::testing::FakeElement;
 
     use super::*;

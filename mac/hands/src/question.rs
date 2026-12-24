@@ -139,11 +139,11 @@ pub(crate) fn inside(question: &Handle) -> impl Iterator<Item = (Handle, Facts)>
     from_fn(move || {
         loop {
             let element = left.pop_front()?;
-            let Some((facts, children)) = element.facts_and("AXChildren") else {
+            let Some((facts, children)) = element.facts_and_children() else {
                 continue;
             };
             if !facts.is_secret() {
-                left.extend(children.and_then(Attribute::elements).unwrap_or_default());
+                left.extend(children);
             }
             return Some((element, facts));
         }

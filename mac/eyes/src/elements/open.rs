@@ -25,11 +25,11 @@ pub(super) fn open_containers(app: &Handle, windows: &[Handle]) -> Vec<Handle> {
         }
     }
     for window in windows {
-        let Some((facts, children)) = window.facts_and("AXChildren") else {
+        let Some((facts, children)) = window.facts_and_children() else {
             continue;
         };
         add(window.clone(), &facts);
-        for child in children.and_then(Attribute::elements).unwrap_or_default() {
+        for child in children {
             if let Some(facts) = child.facts() {
                 add(child, &facts);
             }

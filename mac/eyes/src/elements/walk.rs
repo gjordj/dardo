@@ -77,7 +77,7 @@ pub(super) fn walk_through(
         if !is_open && open.iter().any(|(open, _)| open.is(&*element)) {
             continue;
         }
-        let Some((facts, children)) = element.facts_and("AXChildren") else {
+        let Some((facts, children)) = element.facts_and_children() else {
             continue;
         };
         // In an open menu there is each one it could open, and it is nowhere.
@@ -92,7 +92,6 @@ pub(super) fn walk_through(
             }),
             _ => around,
         };
-        let children = children.and_then(Attribute::elements).unwrap_or_default();
         if !children.is_empty() && !facts.takes_text() {
             let inside = inside(&element, &facts, &around);
             let children = shown(&element, &facts).unwrap_or(children);

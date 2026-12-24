@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use std::thread;
 
 use dardo_protocol::brain::AxElement;
-use dardo_system::{App, Attribute, Desk, Facts, Handle, Mapping, Rect, Window};
+use dardo_system::{App, Desk, Facts, Handle, Mapping, Rect, Window};
 
 use super::context::{NAME, cut, own_name};
 use super::walk::place;
@@ -63,10 +63,10 @@ fn facts_of(app: &Handle) -> Vec<Facts> {
     let mut icons = Vec::new();
     for _ in 0..PARTS {
         let Some(part) = left.pop() else { break };
-        match part.facts_and("AXChildren") {
+        match part.facts_and_children() {
             // What it opens is under it.
             Some((facts, _)) if facts.role == ROLE => icons.push(facts),
-            Some((_, children)) => left.extend(children.and_then(Attribute::elements).unwrap_or_default()),
+            Some((_, children)) => left.extend(children),
             None => {}
         }
     }
@@ -107,8 +107,8 @@ pub(super) fn name_of(apps: &[App], pid: i32) -> Option<String> {
 mod tests {
     use std::sync::Arc;
 
-    use dardo_system::Display;
     use dardo_system::testing::{FakeDesk, FakeElement};
+    use dardo_system::{Attribute, Display};
 
     use super::*;
 

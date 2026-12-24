@@ -4,7 +4,7 @@
 
 use std::collections::HashSet;
 
-use dardo_system::{Attribute, Desk, Facts, Handle};
+use dardo_system::{Desk, Facts, Handle};
 
 const DIALOG: usize = 200;
 /// Of a name, a help text and a value.
@@ -71,7 +71,7 @@ pub(super) fn dialog_text(dialog: &Handle, facts: &Facts) -> String {
     // One more for the dialog itself.
     for _ in 0..=PARTS {
         let Some(element) = left.pop() else { break };
-        let Some((facts, children)) = element.facts_and("AXChildren") else {
+        let Some((facts, children)) = element.facts_and_children() else {
             continue;
         };
         if facts.is_secret() {
@@ -80,7 +80,6 @@ pub(super) fn dialog_text(dialog: &Handle, facts: &Facts) -> String {
         if facts.role == "AXStaticText" {
             texts.extend(element.value());
         }
-        let children = children.and_then(Attribute::elements).unwrap_or_default();
         left.extend(children.into_iter().rev());
     }
     one_line(&texts)
@@ -124,6 +123,7 @@ mod tests {
     use std::slice;
     use std::sync::Arc;
 
+    use dardo_system::Attribute;
     use dardo_system::testing::{FakeDesk, FakeElement};
 
     use super::*;

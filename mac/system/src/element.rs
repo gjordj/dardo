@@ -286,10 +286,16 @@ impl dyn Element {
     }
 
     /// The same with one attribute more, in one go.
-    pub fn facts_and(&self, name: &str) -> Option<(Facts, Option<Attribute>)> {
+    fn facts_and(&self, name: &str) -> Option<(Facts, Option<Attribute>)> {
         let names: Vec<_> = FACTS.into_iter().chain([name]).collect();
         let mut read = self.read(&names).into_iter();
         Some((Facts::from(&mut read)?, read.next().flatten()))
+    }
+
+    /// The same with what is in it, in one go.
+    pub fn facts_and_children(&self) -> Option<(Facts, Vec<Handle>)> {
+        let (facts, children) = self.facts_and("AXChildren")?;
+        Some((facts, children.and_then(Attribute::elements).unwrap_or_default()))
     }
 
     /// The element itself and then what it is in, up to its app.
@@ -350,6 +356,10 @@ mod tests {
         let (same, parent) = handle.facts_and("AXParent").unwrap();
         assert_eq!((same, field.reads()), (facts, 2));
         assert!(parent.unwrap().element().unwrap().is(&*form));
+        let (around, inside) = form.facts_and_children().unwrap();
+        assert_eq!((&*around.role, inside.len()), ("AXGroup", 1));
+        assert!(inside[0].is(&*handle));
+        assert!(handle.facts_and_children().unwrap().1.is_empty(), "nothing is in it");
     }
 
     #[test]
