@@ -131,9 +131,9 @@ that it saves.
   as text, for a report. It begins empty when the app starts, unless it may keep
   what you ask.
 - **Work behind my windows**, below, lets you go on with your mouse and keyboard
-  meanwhile. Some apps ignore clicks while they are behind. Without it, it uses your
-  mouse and keyboard, and stops when you touch them. The two switches have nothing
-  to do with each other: you can have both.
+  meanwhile, also when you turn it on while it works. Some apps ignore clicks while
+  they are behind. Without it, it uses your mouse and keyboard, and stops when you
+  touch them. The two switches have nothing to do with each other: you can have both.
 - **Its arrow** is lit while it hears you and gray while it does not, and a light
   runs through it while it thinks. The first time that you see each, it says beside
   it what that means.
