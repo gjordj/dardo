@@ -3,26 +3,27 @@
 
 use dardo_app::Wish;
 use dardo_app::words::{self, Came, Keyed};
+use dardo_language::Language;
 use dardo_protocol::brain::{By, End, Order, OrderBegan, OrderLine};
 
 use super::{apart, capital, with_a_note};
-use crate::clock::{Clock, took};
+use crate::clock::Clock;
 use crate::page::{Mark, Page, Row, bare, button, line, picture, sentence, title};
 
 /// So many letters are a title. More of them are there to be read.
 const TITLE: usize = 100;
 
 /// Its line among others. `when`: what they do not say of that yet.
-pub fn line_of(order: &Order, when: String) -> Row {
+pub fn line_of(order: &Order, when: String, reads: Option<Language>) -> Row {
     // Nothing is to be said of what is done.
     let mark = sign(order).filter(|sign| *sign == Mark::Failed);
-    let row = line(words::asked(order)).noted(when);
+    let row = line(words::asked(order, reads)).noted(when);
     Row { mark, ..row }
 }
 
 /// The same of one that goes on.
-pub fn line_of_open(order: &OrderBegan, when: String) -> Row {
-    line(words::asks(order)).noted(when).marked(Mark::Runs)
+pub fn line_of_open(order: &OrderBegan, when: String, reads: Option<Language>) -> Row {
+    line(words::asks(order, reads)).noted(when).marked(Mark::Runs)
 }
 
 /// `None`: it is not done, and nothing went wrong.
@@ -36,7 +37,8 @@ fn sign(order: &Order) -> Option<Mark> {
 }
 
 pub fn page_of(order: &Order, clock: &Clock) -> Page {
-    let asked = words::asked(order);
+    let reads = clock.language;
+    let asked = words::asked(order, reads);
     let asked = match asked.chars().count() {
         ..=TITLE => title(asked),
         _ => sentence(asked),
@@ -52,17 +54,17 @@ pub fn page_of(order: &Order, clock: &Clock) -> Page {
     let buttons = again.into_iter().fold(bare(copy), Row::with);
     let ended = Row {
         mark: sign(order),
-        ..line(words::ended(order)).apart()
+        ..line(words::ended(order, reads)).apart()
     };
     let when = format!("{} {}{}", clock.day_name(order.at), clock.time(order.at), app(order));
     let all = [
         vec![asked, buttons.leading().loose()],
-        with_a_note(ended, words::why(order).as_deref().map(capital)),
+        with_a_note(ended, words::why(order, reads).as_deref().map(capital)),
         vec![
             line(began(order)).noted(when),
-            line("Took").noted(took(seconds(order.took_ms))),
+            line("Took").noted(clock.took(seconds(order.took_ms))),
         ],
-        lines(order),
+        lines(order, clock),
     ];
     Page(all.into_iter().flatten().collect())
 }
@@ -83,24 +85,25 @@ fn app(order: &Order) -> String {
 
 /// Each with how long it was after the one before it, and under one that opened
 /// something a picture of that, if there is one.
-fn lines(order: &Order) -> Vec<Row> {
+fn lines(order: &Order, clock: &Clock) -> Vec<Row> {
     let before = [0].into_iter().chain(order.did.iter().map(|line| line.after_ms));
     let lines = order.did.iter().zip(before);
     let rows = lines.flat_map(|(line, before)| {
-        let did = one_of_them(line, took(seconds(line.after_ms - before)));
+        let took = clock.took(seconds(line.after_ms - before));
+        let did = one_of_them(line, took, clock.language);
         [Some(did), line.seen.as_ref().map(picture)].into_iter().flatten()
     });
     apart(rows.collect())
 }
 
 /// Its sign says whether it worked. Why it did not is in what "Copy" gives.
-fn one_of_them(did: &OrderLine, took: String) -> Row {
-    let row = match words::keyed(did) {
+fn one_of_them(did: &OrderLine, took: String, reads: Option<Language>) -> Row {
+    let row = match words::keyed(did, reads) {
         Some(Keyed { did, keys, there }) => line(did).keyed(keys, there),
-        None => line(words::did(did)),
+        None => line(words::did(did, reads)),
     };
     let row = row.noted(took);
-    match words::came(did) {
+    match words::came(did, reads) {
         Came::Done => row.marked(Mark::Done),
         // Nobody knows whether that went wrong.
         Came::NothingChanged => row,
@@ -111,13 +114,14 @@ fn one_of_them(did: &OrderLine, took: String) -> Row {
 /// For whoever has to find out what went wrong: with every line as it was
 /// written, when it was over, and why it did not work.
 fn text(order: &Order, clock: &Clock) -> String {
-    let why = words::why(order).map(|why| format!(": {why}"));
+    let reads = clock.language;
+    let why = words::why(order, reads).map(|why| format!(": {why}"));
     let [date, time] = [clock.date_name(order.at), clock.time(order.at)];
     let mut text = vec![
-        words::asked(order),
-        words::ended(order).to_owned() + &why.unwrap_or_default(),
+        words::asked(order, reads),
+        words::ended(order, reads).to_owned() + &why.unwrap_or_default(),
         format!("{} on {date} at {time}{}", began(order), app(order)),
-        format!("Took {}", took(seconds(order.took_ms))),
+        format!("Took {}", clock.took(seconds(order.took_ms))),
     ];
     text.extend(order.did.iter().map(|did| {
         let OrderLine {
@@ -125,7 +129,8 @@ fn text(order: &Order, clock: &Clock) -> String {
         } = did;
         let wrote = wrote.as_ref().map(|wrote| format!(" for {wrote}")).unwrap_or_default();
         let on = on.as_ref().map(|on| format!(" on {on}")).unwrap_or_default();
-        let why = words::explained(did).map(|why| format!(": {why}")).unwrap_or_default();
+        let why = words::explained(did, reads);
+        let why = why.map(|why| format!(": {why}")).unwrap_or_default();
         format!("{:.2} s  {line}{wrote}{on} ({how}){why}", seconds(did.after_ms))
     }));
     text.join("\n")
@@ -187,7 +192,7 @@ mod tests {
 
     #[test]
     fn a_line_says_what_they_asked_for_and_when_and_whether_it_did_not_work() {
-        let line = |ended| line_of(&order("Open Notes\nand write", NOW, ended), "15:04".into());
+        let line = |ended| line_of(&order("Open Notes\nand write", NOW, ended), "15:04".into(), None);
         for (ended, mark) in [
             (End::Done, None),
             (End::Asked, None),
@@ -310,7 +315,8 @@ mod tests {
             (&*page[0], &*page[3]),
             ("Claude Code: open the budget", "Asked Today 15:04")
         );
-        assert_eq!(line_of(&order, "15:04".into()).words, "Claude Code: open the budget");
+        let row = line_of(&order, "15:04".into(), None);
+        assert_eq!(row.words, "Claude Code: open the budget");
         assert!(text(&order, &own().clock).starts_with("Claude Code: open the budget\n"));
     }
 

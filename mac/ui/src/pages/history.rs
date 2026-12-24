@@ -35,7 +35,7 @@ pub fn orders(view: &View, own: &Own) -> (Page, Option<usize>) {
         if chosen == Some(at) {
             place = Some(rows.len());
         }
-        let row = line_of(order, own.clock.time(at)).close();
+        let row = line_of(order, own.clock.time(at), own.clock.language).close();
         rows.push(row.opens(move |own| own.order = Some(at)));
     }
     if rows.is_empty() {
@@ -50,10 +50,10 @@ pub fn orders(view: &View, own: &Own) -> (Page, Option<usize>) {
 }
 
 fn found<'a>(view: &'a View, own: &Own) -> impl Iterator<Item = &'a Order> {
-    let search = own.search.trim().to_lowercase();
+    let (search, reads) = (own.search.trim().to_lowercase(), own.clock.language);
     view.orders
         .iter()
-        .filter(move |order| words::asked(order).to_lowercase().contains(&search))
+        .filter(move |order| words::asked(order, reads).to_lowercase().contains(&search))
 }
 
 /// Until they choose one it is the last one.
