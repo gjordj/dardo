@@ -52,22 +52,35 @@ pub fn table(table: &Table, key: &NSString) -> Option<Table> {
 }
 
 pub fn tables(table: &Table, key: &NSString) -> Vec<Table> {
-    let value = table.objectForKey(key);
-    let list = value.and_then(|value| value.downcast::<NSArray>().ok());
-    list.into_iter()
-        .flat_map(|list| list.to_vec())
-        .filter_map(as_table)
-        .collect()
+    table.objectForKey(key).map(as_tables).unwrap_or_default()
+}
+
+/// What a file of the bundle lists.
+pub fn list(bundle: &Path, file: &str) -> Vec<Table> {
+    let file = bundle.join(format!("Contents/Resources/{file}.plist"));
+    read(&file).map(as_tables).unwrap_or_default()
 }
 
 fn dictionary(file: &Path) -> Option<Table> {
+    as_table(read(file)?)
+}
+
+fn read(file: &Path) -> Option<Retained<AnyObject>> {
     let data = NSData::with_bytes(&fs::read(file).ok()?);
     let options = NSPropertyListReadOptions::empty();
     // SAFETY: nobody wants to know the format, so there is no pointer.
     let read = unsafe {
         NSPropertyListSerialization::propertyListWithData_options_format_error(&data, options, std::ptr::null_mut())
     };
-    as_table(read.ok()?)
+    read.ok()
+}
+
+fn as_tables(value: Retained<AnyObject>) -> Vec<Table> {
+    let list = value.downcast::<NSArray>().ok();
+    list.into_iter()
+        .flat_map(|list| list.to_vec())
+        .filter_map(as_table)
+        .collect()
 }
 
 fn as_table(value: Retained<AnyObject>) -> Option<Table> {
