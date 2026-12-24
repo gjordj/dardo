@@ -12,16 +12,19 @@ runs:
     # Not ours: each checkout makes their files new, and cargo builds them again.
     - shell: bash
       run: |
-        rm -rf target/package target/release-build target/debug/{incremental,examples}
-        cd target/debug
-        find . -maxdepth 1 -type f -delete
-        find deps -maxdepth 1 -type f \( ! -name '*.*' -o -name '*.exe' -o -name '*.pdb' \) -delete
-        find deps build .fingerprint -maxdepth 1 \( -name 'dardo*' -o -name 'libdardo*' \) -exec rm -rf {} +
-        du -sh .
+        rm -rf target/package target/release-build
+        # One for each system that was built for.
+        for built in target/debug target/*/debug; do
+          [ -d "$built" ] || continue
+          rm -rf "$built"/{incremental,examples}
+          find "$built" -maxdepth 1 -type f -delete
+          find "$built/deps" -maxdepth 1 -type f \( ! -name '*.*' -o -name '*.exe' -o -name '*.pdb' \) -delete
+          find "$built"/{deps,build,.fingerprint} -maxdepth 1 \( -name 'dardo*' -o -name 'libdardo*' \) -exec rm -rf {} +
+        done
+        du -sh target
     - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
       with:
         path: |
           ~/.cargo/registry
-          ~/Library/Caches/ort.pyke.io
           target
         key: ${{ inputs.key }}
