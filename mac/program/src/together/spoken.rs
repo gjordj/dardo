@@ -6,7 +6,7 @@ use freefall_app::Settings;
 use freefall_protocol::brain::End;
 use tokio::time::Instant;
 
-use super::live::{NOTE, World, lines};
+use super::world::{NOTE, World, lines};
 
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn an_order_that_needs_no_model_is_done_once_from_the_words_alone() {
@@ -17,7 +17,7 @@ async fn an_order_that_needs_no_model_is_done_once_from_the_words_alone() {
         world.pass(5.0).await;
         assert_eq!(world.did(), does, "{words}");
         assert_eq!(world.orders(), [(words.into(), End::Done)]);
-        assert_eq!(world.claude.turns(), 0, "{words}");
+        assert_eq!(world.model.turns(), 0, "{words}");
     }
 }
 
@@ -74,7 +74,7 @@ async fn what_they_say_while_it_works_goes_into_the_same_conversation() {
     );
     world.pass(5.0).await;
     assert!(world.did().is_empty(), "nothing twice");
-    let told = world.claude.prompt(1);
+    let told = world.model.prompt(1);
     assert!(
         told.contains("click 40 20 on \"New note\" (ok)") && told.contains(MORE),
         "{told}"
@@ -98,7 +98,7 @@ async fn after_a_line_that_fails_claude_looks_again_and_nobody_says_that_it_is_d
         })
         .await;
     assert!(world.did().is_empty(), "the lines after it are not done");
-    let told = world.claude.prompt(1);
+    let told = world.model.prompt(1);
     assert!(
         told.contains("open \"Nowhere\" (error") && told.contains("A screenshot"),
         "{told}"

@@ -9,7 +9,7 @@ use freefall_protocol::brain::End;
 use freefall_update::Update;
 use freefall_update::testing::release;
 
-use super::live::{NOTE, World, lines};
+use super::world::{NOTE, World, lines};
 
 const NEXT: &str = "Pasa al siguiente campo.";
 
@@ -44,7 +44,7 @@ async fn a_word_stops_whatever_it_does() {
         assert_eq!(world.orders(), [(NOTE.into(), End::ByVoice)], "{what}");
         world.pass(10.0).await;
         assert!(world.did().is_empty(), "{what}");
-        assert_eq!(world.claude.turns(), 1, "{what}");
+        assert_eq!(world.model.turns(), 1, "{what}");
         // It listens on.
         world.says(NEXT).await;
         assert_eq!(world.does().await, ["tab"], "{what}");
@@ -137,7 +137,7 @@ async fn what_the_network_broke_off_goes_on_and_nothing_is_done_twice() {
     assert_eq!(world.does().await, ["tab"]);
     world.pass(5.0).await;
     assert!(world.did().is_empty());
-    let told = world.claude.prompt(1);
+    let told = world.model.prompt(1);
     assert!(
         told.contains("click 40 20 on \"New note\" (ok)") && told.contains("your reply broke off"),
         "{told}"
@@ -157,12 +157,12 @@ async fn when_claude_code_ends_the_next_one_knows_what_was_before() {
     world.ends(1).await;
     assert_eq!(world.orders(), [(NOTE.into(), End::Failed)]);
     // A new process remembers nothing.
-    world.claude.forgot.set(true);
+    world.model.forgot.set(true);
     world.says(NEXT).await;
     assert_eq!(world.does().await, ["tab"]);
     world.pass(5.0).await;
     assert!(world.did().is_empty());
-    let told = world.claude.prompt(1);
+    let told = world.model.prompt(1);
     assert!(
         told.contains("Earlier in this conversation") && told.contains("click 40 20 on \"New note\" (ok)"),
         "{told}"
@@ -182,7 +182,7 @@ async fn when_the_brain_ends_there_is_another_and_nothing_is_done_twice() {
     assert_eq!(world.does().await, ["tab"]);
     world.pass(60.0).await;
     assert!(world.did().is_empty(), "what the first one was at ends with it");
-    assert_eq!(world.claude.turns(), 2);
+    assert_eq!(world.model.turns(), 2);
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]
@@ -199,5 +199,5 @@ async fn after_a_change_of_the_settings_it_does_the_next_thing_and_nothing_of_be
     assert_eq!(world.does().await, ["tab"]);
     world.pass(60.0).await;
     assert!(world.did().is_empty());
-    assert_eq!(world.claude.turns(), 2);
+    assert_eq!(world.model.turns(), 2);
 }

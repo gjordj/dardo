@@ -50,7 +50,7 @@ impl Adapters {
 
     fn model_for(&self, job: &str, spec: &str) -> Result<Rc<dyn Model>, ConfigError> {
         let make = || -> Result<Rc<dyn Model>, ConfigError> {
-            let model = freefall_models::make(spec, &self.config, &self.http)?;
+            let model = self.outside.model(spec, &self.config, &self.http)?;
             Ok(Rc::new(Counted::new(model, self.count.clone())))
         };
         if split_spec(spec).0 != "claude-code" {

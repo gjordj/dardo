@@ -1,8 +1,10 @@
-//! Who hears and who thinks in Live is not in this program: the user has them on their computer.
+//! Who hears and who thinks is not in this program.
 
 use std::rc::Rc;
 
-use freefall_kernel::{Config, Conversation, Recognizer};
+use freefall_http::Http;
+use freefall_kernel::config::ConfigError;
+use freefall_kernel::{Config, Conversation, Model, Recognizer};
 use freefall_models::claude_process::{ClaudeCode, KeptClaude};
 use freefall_speech::{HOW_TO_GET_ONE, OnDevice, Store};
 
@@ -12,8 +14,11 @@ const TURNS: u32 = 24;
 /// (BENCHMARKS.md).
 const EFFORT: &str = "low";
 
-/// Whoever begins a brain says who they are. A test plays both.
+/// Whoever begins a brain says who they are. A test plays all of them.
 pub trait Outside {
+    /// The model of this name, which plans or judges.
+    fn model(&self, spec: &str, config: &Config, http: &Http) -> Result<Rc<dyn Model>, ConfigError>;
+
     /// A conversation with their Claude Code. `system` says what its instructions are when it starts.
     fn claude(&self, config: &Config, model: &str, system: Box<dyn Fn() -> String>) -> Box<dyn Conversation>;
 
@@ -21,10 +26,14 @@ pub trait Outside {
     fn ear(&self, config: &Config) -> Result<Rc<dyn Recognizer>, String>;
 }
 
-/// The Claude Code that they installed, and a speech model that they downloaded.
+/// The Claude Code that they installed, a speech model that they downloaded, and the services that they have a key of.
 pub struct Installed;
 
 impl Outside for Installed {
+    fn model(&self, spec: &str, config: &Config, http: &Http) -> Result<Rc<dyn Model>, ConfigError> {
+        freefall_models::make(spec, config, http)
+    }
+
     fn claude(&self, config: &Config, model: &str, system: Box<dyn Fn() -> String>) -> Box<dyn Conversation> {
         let claude = ClaudeCode::new(&config.env);
         Box::new(KeptClaude::new(claude, model, Some(EFFORT), system, TURNS))

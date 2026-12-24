@@ -1,5 +1,5 @@
-//! Freefall with Live on: from the microphone to the hands, and back. Of the way in between only the ear and the
-//! process of Claude are played. The clock stands still while there is anything to do.
+//! Freefall from what they say or type to the hands, and back. Of the way in between only the ear and the model are
+//! played. The clock stands still while there is anything to do.
 
 use std::cell::RefCell;
 use std::ops::Deref;
@@ -7,14 +7,16 @@ use std::rc::Rc;
 use std::sync::mpsc::{Sender, channel};
 use std::time::Duration;
 
-use freefall::Outside;
+use freefall::{Installed, Outside};
 use freefall_app::testing::{FakeSound, home};
-use freefall_app::{Brain, Mac as _, Provider, Settings, SpeechModel, Talk};
+use freefall_app::{Brain, Mac as _, Provider, Settings, SpeechModel, Talk, View, Wish};
 use freefall_hands::{Hands, Input, Scope, Takeover, Twice};
+use freefall_http::Http;
+use freefall_kernel::config::ConfigError;
 use freefall_kernel::connection::Connection;
 use freefall_kernel::job::unless;
 use freefall_kernel::testing::{Reply, ScriptedModel};
-use freefall_kernel::{Config, Conversation, Job, Recognizer};
+use freefall_kernel::{Config, Conversation, Job, Model, Recognizer};
 use freefall_protocol::Mode;
 use freefall_protocol::brain::End;
 use freefall_stage::testing::Read;
@@ -36,7 +38,7 @@ const MINUTE: Duration = Duration::from_secs(60);
 pub(super) struct World {
     app: App,
     pub voice: Rc<Voice>,
-    pub claude: Rc<ScriptedModel>,
+    pub model: Rc<ScriptedModel>,
     /// Told, the connection between the app and its brain ends.
     pub breaks: Rc<Notify>,
     _microphone: Job<()>,
@@ -52,19 +54,21 @@ impl Deref for World {
 }
 
 impl World {
-    /// Live hears them, and an editor with this button is in front. Claude answers with `replies`.
+    /// An editor with this button is in front, and Live hears them if it is on. The model answers with `replies`.
     pub async fn new(settings: Settings, button: &str, replies: impl IntoIterator<Item = Reply>) -> World {
         // The hands have a clock of their own, and nobody can stop that. All that they do is before the session begins,
         // so nothing here depends on how long it took them.
         advance(MINUTE * 60).await;
-        let (voice, claude, breaks) = (
+        let (voice, model, breaks) = (
             Rc::<Voice>::default(),
             ScriptedModel::new(replies),
             Rc::<Notify>::default(),
         );
-        let theirs = home(&[]);
+        let hears_them = settings.live;
+        // One on their computer, for those who chose it. Nobody is there: the model is played.
+        let theirs = home(&[("FREEFALL_VLLM_BASE_URL", "http://127.0.0.1:1/v1")]);
         let brains = Equipped {
-            brains: Brains::new(theirs.1.clone(), Rc::new(Played(voice.clone(), claude.clone()))),
+            brains: Brains::new(theirs.1.clone(), Rc::new(Played(voice.clone(), model.clone()))),
             breaks: breaks.clone(),
         };
         let app = App::start(settings, button, Rc::new(brains), theirs).await;
@@ -73,10 +77,14 @@ impl World {
             clock: Some(Job::spawn(waits_for(app.mac.hands()))).into(),
             app,
             voice,
-            claude,
+            model,
             breaks,
         };
-        world.hears_them().await;
+        match hears_them {
+            true => world.hears_them().await,
+            // Nobody types so soon that the brain has not seen the screen.
+            false => world.pass(1.0).await,
+        }
         world
     }
 
@@ -89,6 +97,10 @@ impl World {
     pub async fn says(&self, words: &str) {
         self.voice.says(words);
         self.comes(|| self.voice.is_silent()).await;
+    }
+
+    pub fn types(&self, words: &str) {
+        self.wishes.send(Wish::Ask(words.into())).unwrap();
     }
 
     /// An app comes to the front that has something to read, and the brain hears of it.
@@ -115,6 +127,10 @@ impl World {
             }
         })
         .await;
+    }
+
+    pub async fn until(&self, is_so: impl FnMut(&View) -> bool) -> View {
+        in_time(self.app.until(is_so)).await
     }
 
     pub async fn sees(&self, that: fn(&Read) -> bool) {
@@ -155,9 +171,9 @@ impl World {
         did
     }
 
-    /// So many of the things they asked for are over.
-    pub async fn ends(&self, orders: usize) {
-        self.comes(|| self.view.borrow().orders.len() == orders).await;
+    /// So many of the things they asked for are over, whatever came of them.
+    pub async fn ends(&self, orders: usize) -> View {
+        self.until(|view| view.orders.len() == orders).await
     }
 
     /// What came of each, the last one first.
@@ -207,10 +223,18 @@ pub fn lines<const N: usize>(first: f64, between: f64, lines: [&str; N]) -> Repl
     }
 }
 
-/// The ear and the Claude Code of the user.
+/// The ear and the model of the user, whichever they chose.
 struct Played(Rc<Voice>, Rc<ScriptedModel>);
 
 impl Outside for Played {
+    fn model(&self, spec: &str, config: &Config, http: &Http) -> Result<Rc<dyn Model>, ConfigError> {
+        match spec.starts_with("fake:") {
+            // The demo is a part of the program.
+            true => Installed.model(spec, config, http),
+            false => Ok(self.1.clone()),
+        }
+    }
+
     fn claude(&self, _: &Config, _: &str, _: Box<dyn Fn() -> String>) -> Box<dyn Conversation> {
         // One that begins has heard nothing yet.
         self.1.forgot.set(true);

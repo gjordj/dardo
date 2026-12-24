@@ -6,7 +6,7 @@ use freefall_app::Settings;
 use freefall_protocol::brain::End;
 use tokio::time::Instant;
 
-use super::live::{World, lines};
+use super::world::{World, lines};
 
 const BUTTON: &str = "Delete account";
 const SAID: &str = "Pulsa ese botón de ahí.";
