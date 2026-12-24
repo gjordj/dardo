@@ -241,6 +241,7 @@ A crate uses only those below it.
 | `lines` | The lines a model writes, the names of keys, the list of elements |
 | `picture` | Pictures of a screen: made, cut, compared, encoded |
 | `text` | What is a letter, a space or the same letter, for whatever must be safe, and the language somebody talks in |
+| `language` | What Dardo shows and says by itself: a folder for each language, with a file for each place where it is read |
 
 | `mac/` | One job |
 |---|---|
@@ -276,6 +277,11 @@ If that sentence needs an "and", it is two modules.
 touches the system decides nothing and is thin, because no test sees it.
 
 **Said once.** A rule, a sentence to the user and a name have one place.
+
+**They speak one language and may read another.** What answers them is in the one
+they speak (`Tongue`). What comes by itself, and every window, is in the one they
+chose or else that of their computer (`Language`): `View::shown_in`. Its words are in
+`brain/language`, whole sentences: what has a gap in it is a function.
 
 **Only what is used.** A setting, a branch or an event nobody needs goes.
 
