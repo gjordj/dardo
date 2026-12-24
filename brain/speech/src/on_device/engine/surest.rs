@@ -15,6 +15,7 @@
 use std::rc::Rc;
 
 use super::instead::an_order_instead_of;
+use super::orders::Kind;
 use super::own_words::{OwnWords, Place};
 use super::steps::{Decode, Step, Steps};
 
@@ -27,6 +28,8 @@ pub(super) struct Known<'a> {
     /// The ones the user may be speaking.
     pub languages: &'a [Language<'a>],
     pub words: &'a OwnWords<'a>,
+    /// What they say before an order, to nobody.
+    pub said_first: &'a OwnWords<'a>,
     /// A line waits for their yes.
     pub asked: bool,
     /// The token that ends a text.
@@ -108,6 +111,13 @@ impl Known<'_> {
         let tokens = &text.tokens[1..];
         let order = an_order_instead_of(tokens, text.sure, self, &begun, &mut steps)?;
         Ok(order.unwrap_or_else(|| tokens.to_vec()))
+    }
+
+    /// There is an order in this text, in whatever language: one that counts, by its kind
+    /// and whether it is all of the text.
+    pub fn has_order(&self, text: &[usize], counts: impl Fn(Kind, bool) -> bool) -> bool {
+        let mut languages = self.languages.iter();
+        languages.any(|language| language.orders.is_one_in(text, &counts))
     }
 
     fn with_their_words<D: Decode>(&self, mut text: Text<D::Past>, steps: &mut Steps<D>) -> ort::Result<Text<D::Past>> {

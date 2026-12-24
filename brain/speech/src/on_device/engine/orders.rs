@@ -77,6 +77,9 @@ const TAKEN_FOR_YES: [&str; 2] = ["stick", "step"];
 /// of them for a model, though not one that it is sure of (measured).
 pub(super) const OFTEN_A_NOISE: [&str; 9] = ["si", "yeah", "okay", "claro", "yes", "sure", "right", "yep", "vale"];
 
+/// They say one of these to nobody, and then what they want: "vale, abre WhatsApp".
+pub(super) const SAID_FIRST: [&str; 5] = ["vale", "no", "sí", "oye", "bueno"];
+
 /// In the language with this code. `apps`: the names of those that are on this
 /// computer.
 pub(super) fn orders(language: &str, apps: &[String]) -> Vec<Order> {

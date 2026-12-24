@@ -242,6 +242,15 @@ impl<'a> OwnWords<'a> {
         tokens.max()
     }
 
+    /// The text begins with one of the words and a sign, as "vale," is: so many tokens
+    /// are both. Without a sign the word belongs to what follows: "no la cierres".
+    pub fn in_front_of(&self, text: &[usize]) -> Option<usize> {
+        let word = self.there(text)?;
+        let is_sign = |piece: &&usize| self.pieces.begins(**piece) == Begins::Neither;
+        let signs = text[word..].iter().take_while(is_sign).count();
+        (signs > 0).then_some(word + signs)
+    }
+
     fn tokens(&self, word: &Word, text: &[usize]) -> Option<usize> {
         let mut left = &*word.letters;
         for (tokens, piece) in text.iter().enumerate() {

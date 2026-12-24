@@ -133,6 +133,7 @@ fn heard(
     let known = Known {
         languages: &[language(ENGLISH, english), language(SPANISH, spanish)],
         words: &OwnWords::new(words, &pieces),
+        said_first: &OwnWords::new(&["okay"], &pieces),
         asked,
         end: END,
         longest,
