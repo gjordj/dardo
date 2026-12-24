@@ -241,7 +241,7 @@ mod own_windows {
             world.close(name).await;
         }
         world
-            .until("the app from before", |world| {
+            .until(&format!("the app from before, {before:?}"), |world| {
                 (world.desk.front() == before).then_some(())
             })
             .await;
@@ -281,7 +281,8 @@ mod own_windows {
                 }
                 if start.elapsed() > PATIENCE {
                     self.look("missing");
-                    panic!("{what} does not come: {:?}", self.names());
+                    let front = self.desk.front();
+                    panic!("{what} does not come, {front:?} is in front: {:?}", self.names());
                 }
                 sleep(Duration::from_millis(20)).await;
             }
