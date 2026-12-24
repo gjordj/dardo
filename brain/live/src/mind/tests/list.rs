@@ -99,61 +99,124 @@ async fn is_asked_again_when_it_went_on_and_left_more() {
     assert_eq!(world.desk.news.borrow().last(), Some(&says("All.")));
 }
 
-#[tokio::test(start_paused = true)]
-async fn the_list_waits_for_what_they_have_to_say() {
-    let world = World::new();
-    let model = ScriptedModel::new([
-        "plan \"Open the cards\" \"Pay it\"\nclick 1 1\ntick",
-        "With which one?",
-        "DONE It is five.",
-        "click 2 2\ntick\nDONE Paid.",
-    ]);
-    let mut mind = mind(&world, &model);
-    let sure = SetOnce::new_with(Some(()));
-    let parts = ["Open the cards", "Pay it"];
-    for (said, seen) in [
-        (
-            "pay it, and show me the cards first",
-            vec![list(&parts, 0), list(&parts, 1), says("With which one?")],
-        ),
-        ("what time is it?", vec![says("It is five.")]),
-        ("the blue one", vec![list(&parts, 2), says("Paid.")]),
-    ] {
-        mind.history.tell(said);
-        mind.carry_out(None, None, true, &sure).await;
-        assert_eq!(world.desk.news.take(), seen, "{said}");
-    }
-    assert_eq!(model.turns(), 4, "nobody asks it for what waits for them");
+const CARDS: [&str; 2] = ["Open the cards", "Pay it"];
+const PART_ONE: &str = "plan \"Open the cards\" \"Pay it\"\nclick 1 1\ntick";
+
+/// They say that, or nothing when only a job has ended, and it answers.
+async fn hears(mind: &mut Mind, words: &str) {
+    let request = Request {
+        words: words.into(),
+        goes_on: true,
+        interrupted: None,
+    };
+    let request = Some(&request).filter(|_| !words.is_empty());
+    mind.history.tell(format!("something new: {words}"));
+    mind.carry_out(None, request, true, &SetOnce::new_with(Some(()))).await;
 }
 
-/// The parts that it wrote down for one thing they asked for before are
-/// also in the way of being done with another.
-#[tokio::test(start_paused = true)]
-async fn what_they_ask_for_in_between_is_not_all() {
-    for asks in [
-        "Raised. With which one do I pay?",
-        "DONE Raised. With which one do I pay? I see two.",
-    ] {
-        let world = World::new();
-        let model = ScriptedModel::new([
-            "plan \"Open the cards\" \"Pay it\"\nclick 1 1\ntick",
-            "With which one?",
-            "click 3 3\nDONE Raised.",
-            asks,
-        ]);
-        let mut mind = mind(&world, &model);
-        let sure = SetOnce::new_with(Some(()));
-        for said in ["pay it, and show me the cards first", "raise the limit of that one"] {
-            mind.history.tell(said);
-            mind.carry_out(None, None, true, &sure).await;
-        }
-        assert!(model.prompt(3).contains("Still on the list: \"Pay it\". "));
-        assert_eq!(
-            world.desk.news.borrow().last(),
-            Some(&says(asks.trim_start_matches("DONE ")))
-        );
-        assert_eq!(mind.tools.left(), ["Pay it"], "it waits for their word");
+/// It has crossed off the first part, and has a question about the other one. Then
+/// they say this, and it replies so. What they see of the last of that, and how often
+/// the model was asked for all of it.
+async fn asked_and_then(replies: &[(&str, &str)]) -> (Vec<News>, usize) {
+    let world = World::new();
+    let after = replies.iter().map(|(_, reply)| *reply);
+    let model = ScriptedModel::new([PART_ONE, "With which one?"].into_iter().chain(after));
+    let mut mind = mind(&world, &model);
+    hears(&mut mind, "pay it, and show me the cards first").await;
+    let seen = [list(&CARDS, 0), list(&CARDS, 1), says("With which one?")];
+    assert_eq!(*world.desk.news.borrow(), seen);
+    for (said, _) in replies {
+        world.desk.news.take();
+        hears(&mut mind, said).await;
     }
+    (world.desk.news.take(), model.turns() - 2)
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_list_waits_for_one_answer() {
+    let gone = || list(&[], 0);
+    let paid = "click 2 2\ntick\nDONE Paid.";
+    for (replies, seen) in [
+        (&[("the blue one", paid)][..], vec![list(&CARDS, 2), says("Paid.")]),
+        // They want something else, or no part of it any more.
+        (
+            &[("what time is it?", "DONE It is five.")],
+            vec![gone(), says("It is five.")],
+        ),
+        (&[("open Notes", "click 3 3\nDONE Open.")], vec![gone(), says("Open.")]),
+        (
+            &[("open Notes", "click 3 3\nDONE Open. And now?")],
+            vec![gone(), says("Open. And now?")],
+        ),
+        // That was for somebody else. Or a job has ended, and they said nothing.
+        (
+            &[("mum, I am on the phone", "SILENT"), ("the blue one", paid)],
+            vec![list(&CARDS, 2), says("Paid.")],
+        ),
+        (
+            &[("", "click 3 3\nDONE It is tidy."), ("the blue one", paid)],
+            vec![list(&CARDS, 2), says("Paid.")],
+        ),
+    ] {
+        let (news, turns) = asked_and_then(replies).await;
+        assert_eq!(
+            (news, turns),
+            (seen, replies.len()),
+            "nobody asks it for the rest: {replies:?}"
+        );
+    }
+}
+
+/// It goes on with the list, and has the same question once more.
+#[tokio::test(start_paused = true)]
+async fn nobody_is_asked_a_third_time() {
+    let world = World::new();
+    let asks = "With which one do I pay?";
+    let model = ScriptedModel::new([
+        PART_ONE,
+        "With which one?",
+        "plan \"+Raise the limit\" \"Pay it\"\nclick 3 3\ntick\nDONE Raised. With which one do I pay?",
+        asks,
+        "click 4 4\nDONE Open.",
+    ]);
+    let mut mind = mind(&world, &model);
+    for (said, turns) in [
+        ("pay it, and show me the cards first", 2),
+        ("raise the limit", 4),
+        ("open Notes", 5),
+    ] {
+        hears(&mut mind, said).await;
+        assert_eq!(model.turns(), turns, "{said}");
+    }
+    let still = "Still on the list: \"Pay it\". ";
+    assert!(model.prompt(3).contains(still) && !model.prompt(4).contains(still));
+    let news = world.desk.news.take();
+    let places = [list(&[], 0), says(asks), says("Open.")];
+    let places = places.map(|one| news.iter().position(|news| *news == one));
+    assert!(places.iter().all(Option::is_some) && places.is_sorted(), "{news:?}");
+}
+
+/// Each part may need a word of theirs.
+#[tokio::test(start_paused = true)]
+async fn a_list_that_goes_on_asks_as_often_as_it_has_to() {
+    let world = World::new();
+    let model = ScriptedModel::new([
+        "plan \"Pay Ana\" \"Pay Ben\" \"Pay Cleo\"\nclick 1 1",
+        "How much for Ana?",
+        "click 2 2\ntick",
+        "How much for Ben?",
+        "click 3 3\ntick",
+        "How much for Cleo?",
+        "click 4 4\ntick\nDONE All three.",
+    ]);
+    let mut mind = mind(&world, &model);
+    for (said, left) in [("pay the three of them", 3), ("ten", 2), ("five", 1), ("two", 0)] {
+        hears(&mut mind, said).await;
+        assert_eq!(mind.tools.left().len(), left, "{said}");
+    }
+    let news = world.desk.news.take();
+    assert_eq!(news.last(), Some(&says("All three.")));
+    assert!(!news.contains(&list(&[], 0)));
 }
 
 /// Nobody can tell from the reply alone: it is written before that.

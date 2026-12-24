@@ -157,7 +157,8 @@ that it saves.
   takes it off. It stays on your Mac from one day to the next.
 - **A long request** gets a list at the top right of the screen: its parts, crossed
   off one by one. What you add while it works joins the list, and it is not done
-  before all of it is. A part that needs your word waits for you.
+  before all of it is. A part that needs your word waits for you, until you ask
+  for something else.
 - **What you ask for while it is at something** waits there in a colour of its own,
   also when there is no list, until its turn comes. Hide it, and it is still done;
   say "not the court" and it is not.

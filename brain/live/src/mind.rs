@@ -337,7 +337,7 @@ impl Mind {
                 continue;
             }
             if reply.finishes() {
-                return Ok(self.ends(reply, &left).await);
+                return Ok(self.ends(reply, &left, !asked.is_empty()).await);
             }
             if reply.waits && self.eyes.changes() == changes {
                 // The next thing that changes may be what it waits for.
@@ -361,8 +361,8 @@ impl Mind {
     }
 
     /// Nothing comes after this reply. `left`: the parts of its list that nobody
-    /// has done.
-    async fn ends(&mut self, mut reply: Reply, left: &[String]) -> Answer {
+    /// has done. `is_theirs`: it is to something that the user said.
+    async fn ends(&mut self, mut reply: Reply, left: &[String], is_theirs: bool) -> Answer {
         if let Some(failure) = reply.failed.take() {
             self.history.told_them(&failure.what);
             self.tools.give_up(&failure);
@@ -373,7 +373,11 @@ impl Mind {
         }
         let words = reply.says();
         let is_question = asks(&words);
-        if !left.is_empty() && !is_question {
+        // They were asked about the list, and wanted something else.
+        let is_dropped = is_theirs && self.tools.list_waits();
+        if is_question && !is_dropped {
+            self.tools.asks_about_the_list();
+        } else if is_dropped || !left.is_empty() {
             self.tools.end_plan();
         }
         self.history.told_them(&words);
@@ -435,12 +439,14 @@ impl Mind {
 
     /// The parts of its list that nobody has done, when the reply ends the work
     /// for them. A question leaves them open, and so does an answer that has
-    /// nothing to do with them.
+    /// nothing to do with them. Those that wait for an answer are of a request
+    /// before this one.
     fn leaves(&self) -> Vec<String> {
         let reply = self.reply.borrow();
         let ends = reply.finishes() && reply.speaks() && reply.failed.is_none();
         let waits = reply.done.is_none() && asks(&reply.says());
-        let is_at_work = self.has_begun || self.tools.is_planned() || reply.has_begun();
+        let has_begun = self.has_begun || reply.has_begun();
+        let is_at_work = self.tools.is_planned() || has_begun && !self.tools.list_waits();
         match ends && !waits && is_at_work {
             true => self.tools.left(),
             false => vec![],

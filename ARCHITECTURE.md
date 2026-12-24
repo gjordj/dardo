@@ -47,8 +47,10 @@ may run, and checks what came of it.
    A longer one has a list of its parts, which is open until all of them are
    crossed off. What the user adds joins it, marked by Claude with a +, and the app
    shows that it waits. Nothing is done while a part is left: Claude hears which,
-   once, and goes on or asks the user. A line that waits for their yes goes on
-   waiting when the word that was heard is no answer.
+   once, and goes on or asks the user. After a question the list waits for one
+   answer. When what they say next has nothing to do with it, the list goes, and so
+   does a part that they were asked about twice. A line that waits for their yes
+   goes on waiting when the word that was heard is no answer.
    Without internet it is asked once that is back, with all they said until then.
    A reply that does not begin within two seconds is asked for once more, and after
    six seconds the user reads that Claude is slow: what needs no thinking does not

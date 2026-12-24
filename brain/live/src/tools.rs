@@ -44,6 +44,10 @@ pub struct Tools {
     planned: Cell<Instant>,
     /// That is for what the model does now, and not for something before that.
     is_planned: Cell<bool>,
+    /// The parts that were left when a request ended with a question the last time.
+    asked: RefCell<Vec<String>>,
+    /// They have not said yet what becomes of those.
+    list_waits: Cell<bool>,
 }
 
 impl Tools {
@@ -57,6 +61,8 @@ impl Tools {
             plan: RefCell::default(),
             planned: Cell::new(Instant::now()),
             is_planned: Cell::default(),
+            asked: RefCell::default(),
+            list_waits: Cell::default(),
         }
     }
 
@@ -134,8 +140,10 @@ impl Tools {
     /// What is left to do for the user, part by part. A list that is not
     /// through goes on, whatever they said since.
     pub fn plan(&self, steps: &[String]) {
+        self.goes_on_with_the_list();
         if !self.is_planned.replace(true) && self.left().is_empty() {
             self.plan.take();
+            self.asked.take();
         }
         self.plan.borrow_mut().go_on_with(steps);
         self.show_plan();
@@ -143,6 +151,7 @@ impl Tools {
 
     /// The next part of it is done.
     pub fn tick(&self) {
+        self.goes_on_with_the_list();
         self.is_planned.set(true);
         if self.plan.borrow_mut().tick() {
             self.show_plan();
@@ -162,9 +171,45 @@ impl Tools {
         }
     }
 
+    /// The request ends with a question. What is left of the list waits for what they
+    /// say to that, and only once: a part that has waited before is off, unless
+    /// something was done since of what waited with it.
+    pub fn asks_about_the_list(&self) {
+        let left = self.left();
+        if left.is_empty() || self.list_waits.replace(true) {
+            return;
+        }
+        let mut before = self.asked.take();
+        if before.iter().any(|part| !left.contains(part)) {
+            before.clear();
+        }
+        let left: Vec<String> = left.into_iter().filter(|part| !before.contains(part)).collect();
+        if left.is_empty() {
+            return self.end_plan();
+        }
+        if !before.is_empty() {
+            self.plan.borrow_mut().go_on_with(&left);
+            self.show_plan();
+        }
+        self.asked.replace(left);
+    }
+
+    /// They were asked while parts of it were left, and what they say next tells
+    /// whether anybody goes on with them.
+    pub fn list_waits(&self) -> bool {
+        self.list_waits.get() && !self.left().is_empty()
+    }
+
+    /// Somebody is at it again, so it waits for no answer.
+    pub fn goes_on_with_the_list(&self) {
+        self.list_waits.set(false);
+    }
+
     /// Nobody goes on with what is left of the list. One that is through goes
     /// by itself.
     pub fn end_plan(&self) {
+        self.list_waits.set(false);
+        self.asked.take();
         if !self.plan.borrow().left().is_empty() {
             self.plan.take();
             self.show_plan();
@@ -325,6 +370,36 @@ mod tests {
         tools.begin();
         list(&tools, &["another", "thing"]);
         assert_eq!(shown(&world), Some(("another, thing".into(), 0)), "nothing was left");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_part_that_they_were_asked_about_twice_is_off_the_list() {
+        let world = World::new();
+        let tools = world.tools(unbounded_channel().0);
+        tools.asks_about_the_list();
+        assert!(!tools.list_waits(), "there is none");
+        list(&tools, &["find it", "pay it", "send it"]);
+        tools.asks_about_the_list();
+        assert!(tools.list_waits());
+        // One part is done, and the next one needs a word of theirs, too.
+        tools.begin();
+        tools.tick();
+        assert!(!tools.list_waits());
+        tools.asks_about_the_list();
+        assert_eq!(
+            (tools.left(), tools.list_waits()),
+            (vec!["pay it".into(), "send it".into()], true)
+        );
+        // They asked for something else, and nobody went on with those two.
+        tools.begin();
+        list(&tools, &["+book it", "pay it", "send it"]);
+        tools.asks_about_the_list();
+        assert_eq!(shown(&world), Some(("find it, book it".into(), 1)));
+        assert!(tools.list_waits());
+        tools.begin();
+        list(&tools, &["book it"]);
+        tools.asks_about_the_list();
+        assert_eq!((shown(&world), tools.list_waits()), (Some((String::new(), 0)), false));
     }
 
     #[tokio::test(start_paused = true)]

@@ -44,6 +44,10 @@ const INTERRUPTED: &str = "[Dardo note] Those words interrupted what you were do
 /// And when parts of its list are left. What they are comes before that.
 const MORE: &str =
     "If these words add something, write plan again with all that is left, and a + before each part that they add.";
+/// The same, when they had been asked about those parts, and nothing is under way.
+const ASKED: &str = "They were asked about that. If these words go on with it, write plan again with all that is left, \
+                     and a + before each part that they add. If they are about something else, it is off the list: do \
+                     only what they say now, and do not ask about it again.";
 
 /// What the model is told of "para Dardo" when that is no order to stop.
 const FOR_WHOM: &str = "\"Para Dardo\" is Spanish for \"for Dardo\": it says who their request is for. It can also \
@@ -443,7 +447,8 @@ impl Talk {
             interrupted.iter().for_each(|note| history.tell(*note));
             let left = self.mind.tools.left();
             if !left.is_empty() {
-                history.note(format!("{} {MORE}", still_on_it(&left)));
+                let then = if self.mind.tools.list_waits() { ASKED } else { MORE };
+                history.note(format!("{} {then}", still_on_it(&left)));
             }
         }
         Some(Task {
@@ -576,6 +581,7 @@ impl Talk {
         // Nothing was under way while it only waited.
         if !self.mind.waits() {
             self.user.interrupted = Some(note);
+            self.mind.tools.goes_on_with_the_list();
         }
         self.mind.break_off(why, was_waiting);
     }

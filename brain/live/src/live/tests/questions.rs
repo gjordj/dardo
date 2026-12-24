@@ -37,38 +37,103 @@ async fn what_they_add_comes_with_what_is_left_of_the_list() {
     LocalSet::new()
         .run_until(async {
             let said = [
-                "pay it, and show me the cards",
-                "make it dark as well",
+                "show me the cards, pay it and tell Ana",
+                "the blue one, and make it dark",
                 "stop",
                 "is it dark?",
             ];
             let replies = [
-                "plan \"Open the cards\" \"Pay it\"\nclick 1 1\ntick",
+                "plan \"Open the cards\" \"Pay it\" \"Tell Ana\"\npress tab\ntick",
                 "With which one?",
-                "click 2 2",
-                "With which one?",
+                "plan \"Pay it\" \"+Make it dark\" \"Tell Ana\"\npress down\ntick\npress up\ntick",
+                "What do I tell her?",
                 "DONE It is.",
             ];
             let call = Call::start(ok(&said), replies).await;
-            let says = async || {
+            for _ in 0..2 {
                 call.say().await;
                 // It looks at what came of it.
                 sleep(Duration::from_secs(5)).await;
-            };
-            says().await;
+            }
             assert!(!call.model.prompt(0).contains("the list"));
-            says().await;
-            let note = format!("[Dardo note] Still on the list: \"Pay it\". {MORE}");
+            let note = format!("[Dardo note] Still on the list: \"Pay it\", \"Tell Ana\". {ASKED}");
             let told = call.model.prompt(2);
-            let all = format!("[the user said] make it dark as well\n\n{note}\n\n[");
+            let all = format!("[the user said] the blue one, and make it dark\n\n{note}\n\n[");
             assert!(told.starts_with(&all), "{told}");
-            call.news();
+            let all = plan(&["Open the cards", "Pay it", "+Make it dark", "Tell Ana"], 3);
+            let seen = [News::Plan(all), says("What do I tell her?")];
+            assert!(call.news().ends_with(&seen), "it waits for another word of theirs");
             call.say().await;
             let gone = News::Plan(Plan::default());
             assert_eq!(call.news().last(), Some(&gone), "it stops with all the rest");
             call.say().await;
             let told = call.model.prompt(4);
             assert!(told.contains("is it dark?") && !told.contains("the list"), "{told}");
+        })
+        .await;
+}
+
+/// They want other things now, and nobody comes back to the rest of the first one.
+#[tokio::test(start_paused = true)]
+async fn they_are_asked_once_about_what_is_left() {
+    LocalSet::new()
+        .run_until(async {
+            let said = [
+                "pay it, and show me the cards",
+                "make it dark",
+                "next page",
+                "is it dark?",
+            ];
+            let replies = [
+                "plan \"Open the cards\" \"Pay it\"\npress tab\ntick",
+                "With which one?",
+                "press down\nDONE It is dark.",
+                "press up\nDONE Here it is.",
+                "DONE It is.",
+            ];
+            let call = Call::start(ok(&said), replies).await;
+            for _ in said {
+                call.say().await;
+                sleep(Duration::from_secs(5)).await;
+            }
+            assert_eq!(call.model.turns(), 5, "nobody asks it for the rest");
+            let told = call.model.prompt(2);
+            let note = format!("[Dardo note] Still on the list: \"Pay it\". {ASKED}");
+            assert!(
+                told.starts_with(&format!("[the user said] make it dark\n\n{note}\n\n[")),
+                "{told}"
+            );
+            let told = [call.model.prompt(3), call.model.prompt(4)].concat();
+            assert!(!told.contains("the list"), "{told}");
+            let news = call.news();
+            let place = |one: News| news.iter().position(|news| *news == one);
+            let (gone, dark) = (place(News::Plan(Plan::default())), place(says("It is dark.")));
+            assert!(gone.is_some() && gone < dark, "{news:?}");
+        })
+        .await;
+}
+
+/// Nobody can tell what becomes of the rest before it has heard them out.
+#[tokio::test(start_paused = true)]
+async fn what_they_say_while_it_works_leaves_the_list_open() {
+    LocalSet::new()
+        .run_until(async {
+            let said = ["pay it, and show me the cards", "the blue one", "tell Ana as well"];
+            let replies = [
+                "plan \"Open the cards\" \"Pay it\"\npress tab\ntick",
+                "With which one?",
+                "press down\ntick\nDONE Paid.",
+                "DONE Both.",
+            ];
+            let call = Call::start(ok(&said), replies).await;
+            call.say().await;
+            sleep(Duration::from_secs(5)).await;
+            call.world.desk.takes.set(Duration::from_secs(60));
+            call.say().await;
+            call.say().await;
+            let told = call.model.prompt(3);
+            let note = format!("[Dardo note] Still on the list: \"Pay it\". {MORE}");
+            assert!(told.contains(INTERRUPTED) && told.contains(&note), "{told}");
         })
         .await;
 }
