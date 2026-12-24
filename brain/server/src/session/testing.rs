@@ -448,8 +448,10 @@ impl World {
             services: services.clone(),
             ids: Ids::default(),
         };
+        // The app is one for the Mac, wherever its tests run.
         let mut create = json!({
             "mode": "dry-run", "modes": ["dry-run", "background", "drive", "guide"], "drive_consent": true,
+            "platform": "macos",
         });
         let asked = asked.as_object().unwrap().clone();
         create.as_object_mut().unwrap().extend(asked);
