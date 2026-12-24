@@ -2,7 +2,7 @@
 //! of no use to them in another one.
 
 use dardo_language::Language;
-use dardo_stage::Stops;
+use dardo_stage::{Asks, Stops};
 use dardo_text::tongue::Tongue;
 
 use crate::shortcut::esc;
@@ -13,6 +13,12 @@ pub fn of_a_reader(language: Option<Language>) -> Tongue {
         Some(Language::Spanish) => Tongue::Spanish,
         _ => Tongue::English,
     }
+}
+
+/// A question, with the two answers of its language.
+pub fn asks(tongue: Tongue, about: String) -> Asks {
+    let [no, yes] = tongue.pick([["No", "Yes"], ["No", "Sí"]]);
+    Asks { about, no, yes }
 }
 
 /// How to stop what is about to happen. `is_heard`: they can say it.
@@ -30,6 +36,16 @@ pub fn stops(tongue: Tongue, is_heard: bool) -> Stops {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_question_has_the_answers_of_its_language() {
+        let answers = |tongue| {
+            let Asks { no, yes, .. } = asks(tongue, "Lo envío".into());
+            [no, yes]
+        };
+        assert_eq!(answers(Tongue::Spanish), ["No", "Sí"]);
+        assert_eq!(answers(Tongue::Unknown), ["No", "Yes"]);
+    }
 
     #[test]
     fn who_is_not_heard_has_a_key() {

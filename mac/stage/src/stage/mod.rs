@@ -19,7 +19,7 @@ use crate::keys::Keys;
 use crate::mood::{Mood, Moods};
 use crate::notice::{Notice, Stops};
 use crate::plan::{Plan, ToDo};
-use crate::question::Question;
+use crate::question::{Asks, Question};
 use crate::scene::{Does, Scene, Trip};
 use crate::signs::signs;
 use crate::their_list::TheirList;
@@ -290,8 +290,8 @@ impl Stage {
 
     /// May the agent do that? It waits so long for an answer:
     /// [`Stage::question_left`] says how long still. `None`: until they give one.
-    pub fn ask(&mut self, about: &str, lasts: impl Into<Option<Duration>>, now: Instant) {
-        let question = Question::new(about, lasts, now);
+    pub fn ask(&mut self, what: impl Into<Asks>, lasts: impl Into<Option<Duration>>, now: Instant) {
+        let question = Question::new(what, lasts, now);
         self.change(|scene| {
             scene.question = Some(question);
             scene.notice = None;
@@ -760,7 +760,7 @@ mod tests {
         world.stage.error("No connection", world.start);
         let words = |world: &World| match world.scene().says(world.at(3700)) {
             Some(Says::Bubble(bubble)) => Some(bubble.text.clone()),
-            Some(Says::Question(question)) => Some(question.about.clone()),
+            Some(Says::Question(question)) => Some(question.asks.about.clone()),
             Some(Says::Notice(notice)) => Some(notice.about.clone()),
             None => None,
         };

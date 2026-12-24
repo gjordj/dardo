@@ -4,6 +4,7 @@
 use std::rc::Rc;
 use std::time::Instant;
 
+use dardo_language::texts;
 use dardo_system::{Display, Rect};
 
 use super::card::Card;
@@ -106,6 +107,7 @@ impl Shown {
         let card = Card::new(
             setting.marker,
             setting.canvas(home),
+            texts(setting.shown_in),
             number,
             &mark.drawing,
             home.area,

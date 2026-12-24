@@ -27,6 +27,7 @@ mod windows;
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 
+use dardo_language::texts;
 use dardo_system::{Mac, OwnWindows, Rect, is_locked, spawn_on_main};
 use objc2::MainThreadMarker;
 use tokio::sync::mpsc::UnboundedSender;
@@ -104,7 +105,7 @@ pub(crate) fn warm(main: MainThreadMarker) {
     paint::warm(canvas);
     let answer = Drawing::plain(Shape::Answer(None), "One **line** of `code`");
     let display = Rect::new(0.0, 0.0, 1000.0, 1000.0);
-    Card::new(main, canvas, 0, &answer, display, Rc::new(|_| {}));
+    Card::new(main, canvas, texts(None), 0, &answer, display, Rc::new(|_| {}));
 }
 
 /// Paints each new scene.

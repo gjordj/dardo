@@ -9,10 +9,29 @@ use crate::wait::Wait;
 /// answer a question that just came up.
 const SETTLES: Duration = Duration::from_millis(500);
 
+/// What the agent asks, and what the two buttons say.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Asks {
+    /// What it wants to do: "Press Send".
+    pub about: String,
+    pub no: &'static str,
+    pub yes: &'static str,
+}
+
+/// Whoever says no more than that asks in English.
+impl From<&str> for Asks {
+    fn from(about: &str) -> Asks {
+        Asks {
+            about: about.to_owned(),
+            no: "No",
+            yes: "Yes",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Question {
-    /// What the agent wants to do: "Press Send".
-    pub about: String,
+    pub asks: Asks,
     /// It stands still while the pointer is over it, and while somebody talks:
     /// they may be answering.
     pub wait: Wait,
@@ -21,9 +40,9 @@ pub(crate) struct Question {
 }
 
 impl Question {
-    pub fn new(about: &str, lasts: impl Into<Option<Duration>>, now: Instant) -> Question {
+    pub fn new(asks: impl Into<Asks>, lasts: impl Into<Option<Duration>>, now: Instant) -> Question {
         Question {
-            about: about.to_owned(),
+            asks: asks.into(),
             wait: Wait::new(lasts, now),
             is_pointed: false,
             they_talk: false,

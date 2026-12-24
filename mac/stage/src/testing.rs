@@ -120,7 +120,7 @@ impl Scene {
         Read {
             is_hidden,
             pill: match &self.question {
-                Some(question) => question.about.clone(),
+                Some(question) => question.asks.about.clone(),
                 None if is_hidden => String::new(),
                 None => self.moods.at(now).words,
             },
@@ -129,7 +129,7 @@ impl Scene {
                 .and_then(|bubble| bubble.named.as_ref())
                 .map(|named| named.keys.clone()),
             hint: self.hint.as_ref().map(|hint| hint.text.clone()),
-            asks: self.question.as_ref().map(|question| question.about.clone()),
+            asks: self.question.as_ref().map(|question| question.asks.about.clone()),
             notice: (self.notice.as_ref()).map(|notice| (notice.about.clone(), notice.stops.how.join(" "))),
             left: self.wait().and_then(|wait| wait.left(now)),
             is_offline: self.offline().is_some(),
@@ -289,7 +289,8 @@ impl Shot {
         let mark = scene.card(now)?;
         let Mark { number, drawing, .. } = &**mark;
         let main = MainThreadMarker::new().expect("AppKit makes a card only on the main thread");
-        let card = Card::new(main, canvas, *number, drawing, self.area, Rc::new(|_| {}));
+        let words = texts(scene.choices.shown_in);
+        let card = Card::new(main, canvas, words, *number, drawing, self.area, Rc::new(|_| {}));
         let area = card.place(drawing.shape.bounds(), self.area, taken);
         // One sees the buttons of a card that the pointer is on.
         if area.contains(self.pointer) {

@@ -107,6 +107,8 @@ pub const TEXTS: Texts = Texts {
     diary_not_deleted: |why| format!("Dardo no ha podido borrar su diario: {why}."),
     tasks_not_deleted: |why| format!("Dardo no ha podido borrar la lista de tareas antigua: {why}."),
 
+    report_it: "Reporta esto",
+
     updated: |version| format!("🎉 Actualizado a la {version}"),
     updated_and_muted: |version| format!("🎉 Actualizado a la {version}. Sigo en silencio: pulsa "),
     to_unmute: " para que te oiga",

@@ -57,6 +57,9 @@ pub struct Texts {
     pub diary_not_deleted: fn(why: &str) -> String,
     pub tasks_not_deleted: fn(why: &str) -> String,
 
+    /// The button under what did not work.
+    pub report_it: &'static str,
+
     // A newer version.
     pub updated: fn(version: &str) -> String,
     /// Before the keys, and after them.

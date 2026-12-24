@@ -105,6 +105,8 @@ pub const TEXTS: Texts = Texts {
     diary_not_deleted: |why| format!("Dardo cannot delete the diary: {why}."),
     tasks_not_deleted: |why| format!("Dardo cannot delete the old list of tasks: {why}."),
 
+    report_it: "Report this",
+
     updated: |version| format!("🎉 Updated to {version}"),
     updated_and_muted: |version| format!("🎉 Updated to {version}. Still muted: press "),
     to_unmute: " to unmute",

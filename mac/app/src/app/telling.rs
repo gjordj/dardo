@@ -20,7 +20,7 @@ use crate::notice::Notice;
 use crate::open;
 use crate::session::{Sees, Told};
 use crate::show::{self, now};
-use crate::tongue::stops;
+use crate::tongue::{asks, stops};
 use crate::view::Rehearsal;
 use crate::words;
 
@@ -88,7 +88,7 @@ impl App {
                 let how = stops(self.tongue, self.live.is_on() && self.hears());
                 self.show.stage.notice(&about, how, lasts, now());
             }
-            Told::Asks { about, within, .. } => stage.ask(&about, within, now()),
+            Told::Asks { about, within, .. } => stage.ask(asks(self.tongue, about), within, now()),
             Told::Answered => stage.answered_aloud(now()),
             Told::NeverMind => stage.answered(false, now()),
             Told::Plans(at) => stage.preview(at, now()),

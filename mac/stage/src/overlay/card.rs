@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use dardo_language::Texts;
 use dardo_system::Rect;
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
@@ -59,6 +60,7 @@ impl Card {
     pub fn new(
         main: MainThreadMarker,
         canvas: Canvas,
+        words: &Texts,
         number: u64,
         answer: &Drawing,
         display: Rect,
@@ -79,7 +81,7 @@ impl Card {
         };
         let highest = HIGHEST.min(room(display).h / zoom).floor();
         // What did not work can be reported, under all of it.
-        let report = is_failure.then(|| report(main, canvas, tell.clone()));
+        let report = is_failure.then(|| report(main, canvas, words.notices.report_it, tell.clone()));
         let foot = report.as_ref().map_or(0.0, |report| report.size().h + AROUND);
         // What scrolls comes to rest where its letters are sharp: in each size
         // so many points are a whole number of pixels.
@@ -290,9 +292,9 @@ fn close(main: MainThreadMarker, canvas: Canvas, says: &str, number: u64, tell: 
 }
 
 /// The button that tells who makes the app.
-fn report(main: MainThreadMarker, canvas: Canvas, tell: Rc<dyn Fn(Touch)>) -> Retained<Button> {
+fn report(main: MainThreadMarker, canvas: Canvas, says: &str, tell: Rc<dyn Fn(Touch)>) -> Retained<Button> {
     let does = "Opens GitHub with what happened written there, for you to read and send";
-    Button::with_word(main, canvas, "Report this", does, move |_| tell(Touch::Report))
+    Button::with_word(main, canvas, says, does, move |_| tell(Touch::Report))
 }
 
 /// The button that copies its text.

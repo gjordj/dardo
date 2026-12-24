@@ -68,6 +68,7 @@ pub use list::Talk;
 pub use notice::Stops;
 pub use overlay::{COMPANION, LIST, Overlay, track};
 pub use paint::{Setting, Text, letters_as_they_are, spoken};
+pub use question::Asks;
 pub use reading::Scroll;
 pub use scene::Scene;
 pub use stage::Stage;

@@ -311,9 +311,10 @@ pub(crate) fn buttons(scene: &Scene, now: Instant) -> String {
 /// "Press Send" is what it would do, and "Change it?" a question already, also when what
 /// to say stands behind it.
 fn about(question: &Question) -> String {
-    match question.about.ends_with('?') || question.about.contains("? ") {
-        true => format!("{NAME}: {}", question.about),
-        false => format!("{NAME} wants to {}", inside(&question.about)),
+    let about = &question.asks.about;
+    match about.ends_with('?') || about.contains("? ") {
+        true => format!("{NAME}: {about}"),
+        false => format!("{NAME} wants to {}", inside(about)),
     }
 }
 
