@@ -14,8 +14,8 @@ use crate::brake::Ticket;
 use crate::order::Refusal;
 use crate::view::{DEEP, PAGE};
 
-/// An app with a web page inside says yes at once and shows the text a
-/// moment later. Keys sent in between would type it twice.
+/// An app with a web page inside says yes at once and shows it a moment later.
+/// Keys sent in between would type a text twice.
 const LOOKS: usize = 20;
 const LOOK: Duration = Duration::from_millis(10);
 
@@ -134,15 +134,28 @@ fn normal(text: &str) -> String {
 
 /// `is_right`: of what the field holds. `None`: it does not say.
 fn shows(field: &Handle, ticket: &Ticket, is_right: impl Fn(&str) -> bool) -> Option<bool> {
+    let mut is_told = true;
+    let is_there = comes(ticket, || match field.value() {
+        Some(value) => is_right(&value),
+        None => {
+            is_told = false;
+            true
+        }
+    });
+    is_told.then_some(is_there)
+}
+
+/// Whether it is so within a moment.
+fn comes(ticket: &Ticket, mut is_so: impl FnMut() -> bool) -> bool {
     for look in 0..=LOOKS {
         if look > 0 && !ticket.rest(LOOK) {
             break;
         }
-        if is_right(&field.value()?) {
-            return Some(true);
+        if is_so() {
+            return true;
         }
     }
-    Some(false)
+    false
 }
 
 /// Everything in a field, selected, and seen to be. An app in the background
@@ -172,10 +185,7 @@ impl Selection {
             return Err(Refusal::new(NotDone::StaleTarget));
         };
         let length = value.encode_utf16().count();
-        let is_set = field.can_set("AXSelectedTextRange")
-            && ticket.holds()
-            && field.set("AXSelectedTextRange", Attribute::Range(0, length));
-        if !is_set || selected(&field) != Some((0, length)) {
+        if !select(&field, (0, length), ticket) {
             return Err(Refusal::new(NotDone::SelectionUnverified));
         }
         Ok(Selection {
@@ -214,6 +224,25 @@ impl Selection {
         // Not once more: it may be there, and would be there twice.
         Err(Refusal::new(NotDone::ReplacementUnverified))
     }
+}
+
+/// Whoever goes on with a text does it at its end. An app that gives a field the
+/// keys can put the caret before its first word, where nobody had it. On a blank
+/// line it is right: there one writes, and a signature is below.
+pub fn go_to_end(field: &Handle, ticket: &Ticket) {
+    let begins = |text: &str| text.starts_with(|letter: char| !matches!(letter, '\n' | '\r'));
+    if let Some(text) = field.value().filter(|text| begins(text))
+        && selected(field) == Some((0, 0))
+    {
+        select(field, (text.encode_utf16().count(), 0), ticket);
+    }
+}
+
+/// `range`: where it begins, and how long it is. Whether that is selected now.
+fn select(field: &Handle, range: (usize, usize), ticket: &Ticket) -> bool {
+    let name = "AXSelectedTextRange";
+    let is_set = || ticket.holds() && field.set(name, Attribute::Range(range.0, range.1));
+    field.can_set(name) && is_set() && comes(ticket, || selected(field) == Some(range))
 }
 
 fn selected(field: &Handle) -> Option<(usize, usize)> {
@@ -573,6 +602,36 @@ mod tests {
         let selection = select(&whole).unwrap();
         assert_eq!(replace(selection, &whole, "new"), Ok(true));
         assert_eq!(value(&whole), "new");
+    }
+
+    #[test]
+    fn an_app_can_take_a_moment_to_select() {
+        let field = field("海棠").writing().late(2);
+        assert!(select(&field).is_ok());
+        assert_eq!(field.done().len(), 1);
+        let deaf = super::tests::field("海棠").deaf_to(&["AXSelectedTextRange"]);
+        let refused = select(&deaf).map(drop).map_err(|refused| refused.error);
+        assert_eq!(refused, Err("selection_unverified".into()));
+    }
+
+    #[test]
+    fn whoever_goes_on_with_a_text_begins_at_its_end() {
+        let goes_on = |holds: &str, (start, length)| {
+            let caret = Attribute::Range(start, length);
+            let field: Handle = field(holds).writing().with("AXSelectedTextRange", caret).late(2);
+            go_to_end(&field, &Brake::default().ticket());
+            super::selected(&field)
+        };
+        assert_eq!(goes_on("Hola 🍎", (0, 0)), Some((7, 0)));
+        // Somebody put it there, or a signature is below.
+        for (holds, caret) in [
+            ("Dear Ana", (5, 0)),
+            ("Dear Ana", (0, 8)),
+            ("\n\n-- \nAna", (0, 0)),
+            ("", (0, 0)),
+        ] {
+            assert_eq!(goes_on(holds, caret), Some(caret), "{holds:?}");
+        }
     }
 
     #[test]

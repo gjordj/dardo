@@ -1475,6 +1475,25 @@ fn a_rich_text_box_of_a_page_gets_the_keys() {
     assert_eq!(field.done(), ["AXFocused = true", all, all]);
 }
 
+/// "and more" stood before what somebody had written.
+#[test]
+fn a_box_that_had_no_caret_gets_it_at_the_end_of_its_text() {
+    let end = "AXSelectedTextRange = 0 from 4";
+    for (has_caret, does) in [(false, &["AXFocused = true", end][..]), (true, &["AXFocused = true"])] {
+        let mut world = world();
+        let [field, page] = message("Dear");
+        let field = field.with("AXSelectedTextRange", Attribute::Range(0, 0));
+        world.show(std::slice::from_ref(&page));
+        let app = FakeElement::new("AXApplication").of(NOTES).around(&[page]);
+        let caret = Attribute::Element(if has_caret { field.clone() } else { app.clone() });
+        world.desk.describe(NOTES, app.with("AXFocusedUIElement", caret));
+        let named = using(use_of(&field, Deed::Type(" Ana".into())));
+        world.run(named, &only_notes(Mode::Background)).unwrap();
+        assert_eq!(world.sent.sent(), [(Input::Text(" Ana".into()), To::Process(NOTES))]);
+        assert_eq!(field.done(), does, "{has_caret}");
+    }
+}
+
 /// They would go into whatever has the caret there.
 #[test]
 fn keys_for_a_field_go_to_no_other_window_of_its_app() {
