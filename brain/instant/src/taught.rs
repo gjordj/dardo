@@ -11,7 +11,7 @@ use dardo_text::tongue::Tongue;
 
 use crate::dictation::GOES_ON;
 use crate::first::is_an_order;
-use crate::pattern::fits;
+use crate::pattern::fits_any;
 use crate::phrase::{is_dictation, recognize};
 use crate::said::{Ends, Word, is, is_any, words};
 use crate::shortcut::{ANYWHERE, MOST_WORDS};
@@ -94,7 +94,7 @@ fn after_when_i_say(said: &str) -> Option<&str> {
     let keys: Vec<&str> = words.iter().map(|word| word.key.as_str()).collect();
     let after = |from: usize, ways: &[&str]| {
         let mut ends = (from + 1..=keys.len().min(from + LONGEST)).rev();
-        ends.find(|&to| ways.iter().any(|way| fits(way, &keys[from..to])))
+        ends.find(|&to| fits_any(ways, &keys[from..to]))
     };
     let from = after(0, &FROM_NOW_ON).unwrap_or(0);
     let from = after(from, &WHEN_I_SAY)?;

@@ -1,7 +1,7 @@
 //! What the agent itself shows, its cards, bubbles and drawings, by the names
 //! that people give it.
 
-use crate::pattern::fits;
+use crate::pattern::fits_any;
 
 /// Nothing else on a screen is called so. A "card" alone is also one of
 /// Trello, and an "aviso" one of the system.
@@ -38,8 +38,7 @@ const JUST_SHOWN: &[&str] = &[
 /// Whether the words are for them to go. `just_shown`: one of them is the last
 /// thing that happened.
 pub fn are_to_go(words: &[&str], just_shown: bool) -> bool {
-    let says = |ways: &[&str]| ways.iter().any(|pattern| fits(pattern, words));
-    says(BY_NAME) || just_shown && says(JUST_SHOWN)
+    fits_any(BY_NAME, words) || just_shown && fits_any(JUST_SHOWN, words)
 }
 
 #[cfg(test)]

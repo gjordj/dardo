@@ -4,7 +4,7 @@ use dardo_lines::itself::NAME;
 use dardo_text::text::{is_space, lower, lstrip, rstrip, strip};
 use dardo_text::unicode::{is_letter, without_marks};
 
-use crate::pattern::fits;
+use crate::pattern::fits_any;
 
 /// What comes before a request.
 const BEFORE: [&[&str]; 23] = [
@@ -207,7 +207,7 @@ pub fn as_order<'a>(words: &[&'a str]) -> (&'a str, usize) {
 /// The words without "a bit", also when they said it twice, and whether they had
 /// it.
 pub fn without_a_bit<'a>(words: &[&'a str]) -> (Vec<&'a str>, bool) {
-    let is_a_bit = |from: usize, to: usize| A_BIT.iter().any(|pattern| fits(pattern, &words[from..to]));
+    let is_a_bit = |from: usize, to: usize| fits_any(&A_BIT, &words[from..to]);
     let ends = |from| (from + 1..=words.len()).rev().map(move |to| (from, to));
     match (0..words.len()).flat_map(ends).find(|&(from, to)| is_a_bit(from, to)) {
         Some((from, to)) => (without_a_bit(&[&words[..from], &words[to..]].concat()).0, true),

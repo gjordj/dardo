@@ -1,7 +1,7 @@
 //! What went wrong goes to who makes this program, with the words that people
 //! have for that.
 
-use crate::pattern::fits;
+use crate::pattern::fits_any;
 
 /// They say it to others, too, and of what others wrote. So it is this only
 /// while what did not work is in front of them.
@@ -16,7 +16,7 @@ const WAYS: &[&str] = &[
 ];
 
 pub fn is_wanted(words: &[&str]) -> bool {
-    WAYS.iter().any(|pattern| fits(pattern, words))
+    fits_any(WAYS, words)
 }
 
 #[cfg(test)]

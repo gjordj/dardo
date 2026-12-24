@@ -16,6 +16,11 @@ pub fn fits(pattern: &str, words: &[&str]) -> bool {
     matches!(words, [first, words @ ..] if fits_first(first) && fits(rest, words))
 }
 
+/// Whether the words are one of the ways in any of these patterns.
+pub fn fits_any(patterns: &[&str], words: &[&str]) -> bool {
+    patterns.iter().any(|pattern| fits(pattern, words))
+}
+
 #[cfg(test)]
 pub mod testing {
     /// Every way in `pattern`, in words.
@@ -65,5 +70,7 @@ mod tests {
         ] {
             assert!(!fits(said), "{said}");
         }
+        let one_of = ["stop", pattern];
+        assert!(fits_any(&one_of, &["stop"]) && fits_any(&one_of, &["close", "tab"]) && !fits_any(&one_of, &["tab"]));
     }
 }

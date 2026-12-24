@@ -4,7 +4,7 @@ use dardo_lines::Reach;
 use dardo_lines::apps::is_browser;
 use dardo_text::text::{int, lower, split, strip};
 
-use crate::pattern::fits;
+use crate::pattern::fits_any;
 use crate::tab::is_a_terminal;
 
 /// "A bit", in pages.
@@ -73,14 +73,14 @@ const MAX_NOTCHES: i64 = 30;
 /// siguiente sección". How much is a page when nobody says. `is_read`: there
 /// is something to read, so what does not name the page is about it too.
 pub fn scroll(words: &[&str], little: bool, is_read: bool) -> Option<Reach> {
-    if !little && ANOTHER_PAGE.iter().any(|pattern| fits(pattern, words)) {
+    if !little && fits_any(ANOTHER_PAGE, words) {
         return Some(Reach::Pages(1.0));
     }
     let order = match words {
         ["haz", "scroll", ..] => &words[1..],
         _ => words,
     };
-    let is_said = |(_, ways): &&(_, &[&str])| ways.iter().any(|pattern| fits(pattern, order));
+    let is_said = |(_, ways): &&(_, &[&str])| fits_any(ways, order);
     if let Some((place, _)) = PLACES.iter().find(is_said).filter(|_| !little) {
         return Some(place.clone()).filter(|_| is_read || order.first() == Some(&"scroll"));
     }

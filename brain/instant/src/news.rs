@@ -1,6 +1,6 @@
 //! What its newest versions can do, with the words that people ask for it.
 
-use crate::pattern::fits;
+use crate::pattern::fits_any;
 
 /// Where that is, by a name that [`dardo_lines::itself`] knows.
 pub const PLACE: &str = "Dardo news";
@@ -17,7 +17,7 @@ const WAYS: &[&str] = &[
 ];
 
 pub fn are_wanted(words: &[&str]) -> bool {
-    WAYS.iter().any(|pattern| fits(pattern, words))
+    fits_any(WAYS, words)
 }
 
 #[cfg(test)]

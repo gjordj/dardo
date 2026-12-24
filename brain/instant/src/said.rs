@@ -3,7 +3,7 @@
 use dardo_text::text::lower;
 use dardo_text::unicode::without_marks;
 
-use crate::pattern::fits;
+use crate::pattern::fits_any;
 use crate::words::split_first;
 
 /// Another word without its accent: "sí" and "si", "está" and "esta". A
@@ -94,7 +94,7 @@ pub fn is_any(word: &Word, lists: &[&str]) -> bool {
 pub fn begins(words: &[Word], ways: &[&str]) -> Option<usize> {
     const LONGEST: usize = 4;
     let keys: Vec<&str> = words.iter().take(LONGEST).map(|word| word.key.as_str()).collect();
-    let is_one = |count: &usize| ways.iter().any(|way| fits(way, &keys[..*count]));
+    let is_one = |count: &usize| fits_any(ways, &keys[..*count]);
     (1..=keys.len()).rev().find(is_one)
 }
 

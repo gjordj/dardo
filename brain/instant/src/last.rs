@@ -6,7 +6,7 @@ use dardo_lines::{Command, Reach, Tab, Verb};
 
 use crate::Intent;
 use crate::orders::by_steps;
-use crate::pattern::fits;
+use crate::pattern::fits_any;
 use crate::scroll::{A_BIT, ANOTHER_PAGE};
 use crate::tab::numbered_again;
 
@@ -150,7 +150,7 @@ impl Last {
 
     /// What the words ask for after it. `little`: they also said "a bit".
     pub fn more(&self, words: &[&str], little: bool) -> Option<Intent> {
-        let says = |ways: &[&[&str]]| ways.concat().iter().any(|pattern| fits(pattern, words));
+        let says = |ways: &[&[&str]]| fits_any(&ways.concat(), words);
         // "Un poquito."
         let is_the_same = || says(&[SAME]) || little && words.is_empty();
         let key = match &self.act {
@@ -210,7 +210,7 @@ impl Last {
     /// After a song, "baja un poco" may be about the sound or about the page, and
     /// after a click "un poco más abajo" is about where that was.
     pub fn is_unclear(&self, words: &[&str]) -> bool {
-        let says = |ways: [&[&str]; 2]| ways.concat().iter().any(|pattern| fits(pattern, words));
+        let says = |ways: [&[&str]; 2]| fits_any(&ways.concat(), words);
         match self.act {
             Act::Key(key) => level(key).is_none() && says([UP, DOWN]),
             Act::Points => says([FURTHER_UP, FURTHER_DOWN]),

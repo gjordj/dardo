@@ -9,7 +9,7 @@ use dardo_text::unicode::{is_letter, without_marks};
 
 use crate::Intent;
 use crate::name::JOINING;
-use crate::pattern::fits;
+use crate::pattern::{fits, fits_any};
 use crate::phrase::Situation;
 use crate::words::{is_task, quoted, without_first};
 
@@ -126,7 +126,7 @@ pub fn tab_to_go_to(words: &[&str], said: &[&str], overheard: bool) -> Option<St
     };
 
     let is_short = low.len() <= MAX_WORDS && len(bare) <= MAX_NAME;
-    let is_no_name = |word: &str| JOINING.contains(&word) || NO_NAME.iter().any(|words| fits(words, &[word]));
+    let is_no_name = |word: &str| JOINING.contains(&word) || fits_any(&NO_NAME, &[word]);
     let is_task = is_task(bare)
         || low.iter().any(|word| is_no_name(word))
         // Another sentence begins.
@@ -141,12 +141,7 @@ pub fn tab_to_go_to(words: &[&str], said: &[&str], overheard: bool) -> Option<St
 /// know that it is an order. An app opens by its name, whether it runs or not,
 /// unless that is all of the name of a tab: they may have been there last.
 pub fn place_to_go_to(words: &[&str], said: &[&str], situation: &Situation) -> Option<Intent> {
-    let is_to = |from: &usize| {
-        [TO_IN_SPANISH, TO]
-            .concat()
-            .iter()
-            .any(|way| fits(way, &words[..*from]))
-    };
+    let is_to = |from: &usize| fits_any(&[TO_IN_SPANISH, TO].concat(), &words[..*from]);
     let from = (1..words.len()).find(is_to)?;
     // "A la terminal", and "a la de Ana".
     let is_article = |word: &&&str| ARTICLES.contains(*word);
@@ -156,7 +151,7 @@ pub fn place_to_go_to(words: &[&str], said: &[&str], situation: &Situation) -> O
 
     let low = &words[from..];
     let name = said.get(said.len().checked_sub(low.len())?..)?.join(" ");
-    let is_no_name = |word: &&str| NO_NAME.iter().any(|words| fits(words, &[word]));
+    let is_no_name = |word: &&str| fits_any(&NO_NAME, &[word]);
     let says_which =
         name.contains(is_letter) && !low.iter().all(is_no_name) && !SELDOM_MEANT.contains(&&*low.join(" "));
     let best = |names: &[String]| names.iter().filter_map(|there| fit(&name, there)).min();
@@ -177,7 +172,7 @@ pub fn number_alone(said: &str) -> Option<u8> {
     let words = split(&low);
     let (number, before) = words.split_last()?;
     let ways = ["[el|la|al] [numero]", "a la [numero]", "[the] [number]"];
-    counted(number).filter(|_| is_one_of(&ways, before))
+    counted(number).filter(|_| fits_any(&ways, before))
 }
 
 /// "Vete al tap dos", "go to the second tab": of the window in front. "Terminal
@@ -189,7 +184,7 @@ pub fn numbered(words: &[&str], app: Option<&str>) -> Option<Intent> {
         "ve|cambia|pasa|salta|vuelve a [la] terminal [numero]",
         "go|switch|jump|change [back] to [the] terminal [number]",
     ];
-    if is_one_of(&of_the_terminal, before) {
+    if fits_any(&of_the_terminal, before) {
         return counted(number).map(Nth::At).map(in_the_terminal);
     }
     let by_number = [
@@ -203,8 +198,8 @@ pub fn numbered(words: &[&str], app: Option<&str>) -> Option<Intent> {
         "go|switch|jump|change [back] to [the]",
     ];
     let nth = match words {
-        _ if is_one_of(&by_number, before) => counted(number).map(Nth::At),
-        [before @ .., place, "tab" | "tap" | "pestana"] if is_one_of(&by_place, before) => placed(place),
+        _ if fits_any(&by_number, before) => counted(number).map(Nth::At),
+        [before @ .., place, "tab" | "tap" | "pestana"] if fits_any(&by_place, before) => placed(place),
         _ => None,
     }?;
     match app? {
@@ -231,10 +226,6 @@ pub fn numbered_again(words: &[&str], of_the_terminal: bool) -> Option<Intent> {
         true => Some(in_the_terminal(nth)),
         false => in_a_browser(nth),
     }
-}
-
-fn is_one_of(ways: &[&str], words: &[&str]) -> bool {
-    ways.iter().any(|way| fits(way, words))
 }
 
 fn counted(word: &str) -> Option<u8> {
@@ -277,14 +268,13 @@ struct Place {
 }
 
 fn find(words: &[&str]) -> Option<Place> {
-    let is_in = |ways: &[&str], before: &[&str]| ways.iter().any(|way| fits(way, before));
     let (in_spanish, in_english) = ([&TO_IN_SPANISH[..], &SHOW_IN_SPANISH].concat(), [TO, SHOW].concat());
     // "Go to the Ana tab", and "abre Ana tab".
     if let [before @ .., "tab" | "window"] = words {
         let goes = |from: &usize| {
             [&in_english, &in_spanish]
                 .iter()
-                .any(|ways| is_in(ways, &before[..*from]))
+                .any(|ways| fits_any(ways, &before[..*from]))
         };
         if let Some(from) = (1..before.len()).rev().find(goes) {
             return Some(Place {
@@ -303,11 +293,11 @@ fn find(words: &[&str]) -> Option<Place> {
     let after = &words[kind + 1..];
     let is_of = matches!(after, ["de" | "del", ..]);
     let is_called = matches!(after, ["llamada" | "llamado" | "called" | "named" | "of" | "for", ..]);
-    let (is_alone, is_spanish) = (before.is_empty(), is_in(&in_spanish, before));
+    let (is_alone, is_spanish) = (before.is_empty(), fits_any(&in_spanish, before));
     let is_one = match is_alone {
         true => is_of && after.len() <= 1 + MAX_WORDS_ALONE,
         // Not "show tab bar".
-        false => is_spanish || is_called && is_in(&in_english, before),
+        false => is_spanish || is_called && fits_any(&in_english, before),
     };
     let is_window = words[kind] == "ventana";
     is_one.then_some(Place {

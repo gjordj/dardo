@@ -13,7 +13,7 @@ use dardo_lines::MAX_TYPED;
 use dardo_text::text::{is_printable, is_space, len, lower, strip};
 use dardo_text::unicode::without_marks;
 
-use crate::pattern::fits;
+use crate::pattern::{fits, fits_any};
 use crate::said::{Ends, Word, words};
 use crate::taught::is_begun;
 use crate::words::{quoted, split_first, without_courtesies_after};
@@ -165,11 +165,10 @@ fn after_this(said: &str) -> Option<&str> {
 fn ending(words: &[Word]) -> (usize, Ending) {
     let keys: Vec<&str> = words.iter().map(|word| word.key.as_str()).collect();
     let longest = keys.len().saturating_sub(LONGEST_ENDING).max(1);
-    let is_one_of = |ways: &[&str], from: usize| ways.iter().any(|way| fits(way, &keys[from..]));
     (longest..keys.len())
         .find_map(|from| match () {
-            () if is_one_of(&ENTERS, from) => Some((from, Ending::Enters)),
-            () if is_one_of(&SENDS, from) => Some((from, Ending::Sends)),
+            () if fits_any(&ENTERS, &keys[from..]) => Some((from, Ending::Enters)),
+            () if fits_any(&SENDS, &keys[from..]) => Some((from, Ending::Sends)),
             () => None,
         })
         .unwrap_or((keys.len(), Ending::None))

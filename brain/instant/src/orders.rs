@@ -4,7 +4,7 @@ use dardo_kernel::Platform;
 use dardo_lines::apps::is_browser;
 
 use crate::Intent;
-use crate::pattern::fits;
+use crate::pattern::fits_any;
 use crate::tab::is_a_terminal;
 
 /// One press of a key for the sound is a sixteenth of it. Who asks for more
@@ -361,7 +361,7 @@ const ORDERS: &[Order] = &[
 
 /// `little`: they also said "a bit". That is an answer only to how much.
 pub fn named(words: &[&str], little: bool) -> Option<&'static Order> {
-    let is_named = |order: &&Order| order.said.iter().any(|pattern| fits(pattern, words));
+    let is_named = |order: &&Order| fits_any(order.said, words);
     ORDERS.iter().find(is_named).filter(|order| order.by_step || !little)
 }
 
