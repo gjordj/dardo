@@ -112,7 +112,7 @@ impl Layers {
             let Some(raw) = env.get(&variable) else { continue };
             let wrong = |kind| ConfigError(format!("{variable} must be {kind}, got {raw:?}"));
             let value = match default {
-                Value::Boolean(_) => Value::Boolean(matches!(raw.to_lowercase().as_str(), "1" | "true" | "yes" | "on")),
+                Value::Boolean(below) => Value::Boolean(env.yes_or_no(&variable)?.unwrap_or(*below)),
                 Value::Integer(_) => Value::Integer(raw.trim().parse().map_err(|_| wrong("an integer"))?),
                 Value::Float(_) => {
                     let number: Option<f64> = raw.trim().parse().ok().filter(|n: &f64| n.is_finite());

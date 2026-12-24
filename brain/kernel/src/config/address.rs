@@ -25,11 +25,8 @@ impl Config {
     pub fn base_url(&self, vendor: &str) -> Result<String, ConfigError> {
         let url = self.base_url_unchecked(vendor);
         if !url.is_empty() {
-            check_base_url(
-                vendor,
-                &url,
-                self.env.get("DARDO_ALLOW_CLEARTEXT_BASE_URL") == Some("1"),
-            )?;
+            let cleartext_ok = self.env.yes_or_no("DARDO_ALLOW_CLEARTEXT_BASE_URL")?;
+            check_base_url(vendor, &url, cleartext_ok == Some(true))?;
         }
         Ok(url)
     }
@@ -141,5 +138,24 @@ mod tests {
             let e = with(url).unwrap_err().to_string();
             assert!(e.contains(why) && !e.contains("pw-1234"), "{url}: {e}");
         }
+    }
+
+    #[test]
+    fn cleartext_is_for_those_who_say_yes() {
+        let with = |word: &str| {
+            let config = Config {
+                base_urls: [("openai".to_owned(), "http://proxy.example/v1".to_owned())].into(),
+                env: [("DARDO_ALLOW_CLEARTEXT_BASE_URL".to_owned(), word.to_owned())]
+                    .into_iter()
+                    .collect(),
+                ..Config::default()
+            };
+            config.base_url("openai").map_err(|e| e.to_string())
+        };
+        for yes in ["1", " yes "] {
+            assert!(with(yes).is_ok(), "{yes:?}");
+        }
+        assert!(with("0").unwrap_err().contains("cleartext"));
+        assert!(with("yse").unwrap_err().contains("must be yes or no"));
     }
 }

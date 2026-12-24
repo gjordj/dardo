@@ -33,6 +33,19 @@ impl Env {
             .ok_or_else(|| ConfigError::new(format!("{name} must be a number of milliseconds, got {raw:?}")))
     }
 
+    /// A variable that says yes or no, if it is set. No other word is taken for
+    /// one of them: nothing that keeps the user safe goes off by a slip.
+    pub fn yes_or_no(&self, name: &str) -> Result<Option<bool>, ConfigError> {
+        let Some(raw) = self.get(name) else {
+            return Ok(None);
+        };
+        match raw.trim().to_lowercase().as_str() {
+            "1" | "true" | "yes" | "on" => Ok(Some(true)),
+            "0" | "false" | "no" | "off" => Ok(Some(false)),
+            _ => Err(ConfigError::new(format!("{name} must be yes or no, got {raw:?}"))),
+        }
+    }
+
     pub fn iter(&self) -> impl Iterator<Item = (&str, &str)> {
         self.0.iter().map(|(k, v)| (k.as_str(), v.as_str()))
     }

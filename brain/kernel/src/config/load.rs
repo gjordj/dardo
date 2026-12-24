@@ -322,6 +322,32 @@ mod tests {
     }
 
     #[test]
+    fn a_yes_or_a_no_is_never_guessed() {
+        let home = Home::new("yes-or-no");
+        let confirms = |word: &str| {
+            let config = home.load(&[("DARDO_CONFIRMATIONS", word)], "", None);
+            config.map(|config| config.confirmations)
+        };
+        for (word, meant) in [
+            ("1", true),
+            (" true ", true),
+            ("Yes", true),
+            ("on\n", true),
+            ("0", false),
+            ("FALSE", false),
+            (" no", false),
+            ("off", false),
+        ] {
+            assert_eq!(confirms(word), Ok(meant), "{word:?}");
+        }
+        for word in ["ture", "y", "enabled", " "] {
+            let why = format!("DARDO_CONFIRMATIONS must be yes or no, got {word:?}");
+            assert_eq!(confirms(word), Err(ConfigError::new(why)));
+        }
+        assert_eq!(confirms(""), Ok(true), "that is not set");
+    }
+
+    #[test]
     fn an_explicit_file_must_be_a_real_one() {
         let load = |path: &str| {
             Config::load(Sources {
