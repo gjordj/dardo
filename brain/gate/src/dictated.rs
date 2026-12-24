@@ -9,8 +9,8 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-use crate::asked_for::{pattern, plain, word};
 use crate::effect::Effect;
+use crate::spoken::{pattern, plain, word};
 use crate::word_tables as tables;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

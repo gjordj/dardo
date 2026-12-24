@@ -1,6 +1,7 @@
 //! What the user says to a line that waits for them.
 
-use crate::asked_for::{agrees, is_no, is_thanks, lets_go, only_refuses};
+use crate::asked_for::{is_no, only_refuses};
+use crate::yes_or_no::{agrees, is_thanks, lets_go};
 
 /// A line that waits for the user.
 #[derive(Debug, Clone, PartialEq, Eq)]

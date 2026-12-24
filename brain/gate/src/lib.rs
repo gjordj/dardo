@@ -25,6 +25,7 @@
 pub mod acting;
 mod agent;
 mod asked_for;
+mod asks_first;
 mod combos;
 pub mod deny;
 mod dictated;
@@ -46,6 +47,7 @@ mod reply;
 mod risk;
 pub mod rules;
 mod scripts;
+mod spoken;
 #[cfg(test)]
 mod testing;
 mod typed_line;
@@ -53,8 +55,10 @@ mod verdict;
 mod warm;
 mod word_tables;
 pub mod words;
+mod yes_or_no;
 
-pub use asked_for::{AskedFor, approves, asks_first, refers_back};
+pub use asked_for::{AskedFor, refers_back};
+pub use asks_first::asks_first;
 pub use effect::Effect;
 pub use fields::{is_password, keeps_return, reader, sends_with_return, takes_text};
 pub use gate::{Ask, Asks, Confirm, Gate, Landing, Settings};
@@ -63,3 +67,4 @@ pub use reply::{Question, Reply, is_an_answer, is_yes_or_no, stops_nothing};
 pub use typed_line::leaves_field_at;
 pub use verdict::{Action, Verdict};
 pub use warm::warm;
+pub use yes_or_no::approves;

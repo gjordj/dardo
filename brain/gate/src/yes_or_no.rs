@@ -1,0 +1,166 @@
+//! What is a yes, a no or thanks when it is all that somebody says.
+
+use std::sync::LazyLock;
+
+use regex::Regex;
+
+use crate::spoken::{pattern, plain, whole, word};
+use crate::word_tables as tables;
+
+/// All that they said is a yes: "sí", "vale, envíalo", "go ahead".
+pub fn is_yes(words: &str) -> bool {
+    static YES: LazyLock<Answer> = LazyLock::new(|| Answer::of(tables::YES.iter().chain(requests()), []));
+    YES.is(&plain(words))
+}
+
+/// All that they said is a yes, whatever waits: "sí", "sigue", and not "envíalo".
+pub fn agrees(words: &str) -> bool {
+    static AGREES: LazyLock<Answer> =
+        LazyLock::new(|| Answer::of(tables::YES.iter().chain([&tables::GOES_ON]), [&tables::THANKS]));
+    AGREES.is(&plain(words))
+}
+
+/// To something that waits for them all that they said is a yes: "sigue",
+/// "great, thanks". When nothing waits, these ask for nothing.
+pub fn lets_go(words: &str) -> bool {
+    static GOES: LazyLock<Answer> = LazyLock::new(|| {
+        let words = tables::YES.iter().chain(requests()).chain([&tables::GOES_ON]);
+        Answer::of(words, [&tables::THANKS])
+    });
+    GOES.is(&plain(words))
+}
+
+/// All that they said is thanks or praise: neither a yes nor a no.
+pub fn is_thanks(words: &str) -> bool {
+    static THANKS: LazyLock<Answer> = LazyLock::new(|| Answer::of([&tables::THANKS], []));
+    THANKS.is(&plain(words))
+}
+
+/// All that they said is "yes", whatever it is about.
+pub fn approves(words: &str) -> bool {
+    static APPROVES: LazyLock<Answer> = LazyLock::new(|| Answer::of(tables::YES, []));
+    APPROVES.is(&plain(words))
+}
+
+/// "No", "not yet", and to what it is said. `line`: it is [`plain`] already.
+pub fn says_no(line: &str) -> bool {
+    static NO: LazyLock<Answer> = LazyLock::new(|| {
+        let also = tables::YES.iter().chain(requests()).chain([&tables::WITH_A_NO]);
+        Answer::of([&tables::TAKES_BACK, &tables::NO], also)
+    });
+    NO.is(line)
+}
+
+/// What answers a question when nothing else is said with it.
+struct Answer {
+    only: Regex,
+    any: Regex,
+}
+
+impl Answer {
+    /// One of the `words` makes it one, whichever of the `others` is with it.
+    fn of<'a>(words: impl IntoIterator<Item = &'a &'a str>, others: impl IntoIterator<Item = &'a &'a str>) -> Answer {
+        // To send it to somebody by name is a request of its own.
+        let nobody = r"[^\w\W]";
+        let either = |words: Vec<&str>| words.join("|").replace("{first}", "").replace("{someone}", nobody);
+        let words = either(words.into_iter().copied().collect());
+        let others = either(others.into_iter().copied().chain([tables::FILLERS]).collect());
+        Answer {
+            only: whole(&format!("(?:(?:{words}|{others})(?: |$))+")),
+            any: word(&[&words]),
+        }
+    }
+
+    fn is(&self, line: &str) -> bool {
+        static MARKS: LazyLock<Regex> = LazyLock::new(|| pattern(r"[^\w'-]+"));
+        let line = MARKS.replace_all(line, " ");
+        let line = line.trim();
+        self.only.is_match(line) && self.any.is_match(line)
+    }
+}
+
+/// Whatever can be asked for, in a sentence about what is there.
+fn requests() -> impl Iterator<Item = &'static &'static str> {
+    let requests = tables::REQUESTS.iter().flat_map(|(_, words)| words.iter());
+    requests.chain(tables::RETURN)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::asked_for::AskedFor;
+    use crate::effect::Effect::{Closes, Deletes, Sends};
+
+    #[test]
+    fn a_yes_is_all_of_it() {
+        // These say yes to anything.
+        for words in [
+            "sí",
+            "Sí.",
+            "Sí, sí.",
+            "vale",
+            "OK",
+            "venga, dale",
+            "claro que sí",
+            "sí, por favor",
+            "hazlo",
+            "confirma",
+            "yes",
+            "yeah, go ahead",
+            "do it",
+        ] {
+            assert!(is_yes(words), "{words}");
+            assert!(
+                AskedFor::in_words(words).covers(&[Sends, Deletes, Closes].into(), false),
+                "{words}"
+            );
+        }
+        for words in [
+            "sí, envíalo",
+            "envíalo",
+            "envía el mensaje",
+            "que lo envíes",
+            "mándalo ya",
+            "bórralo",
+            "mételo",
+            "sí, métemelo",
+            "vale, ponlo ahí",
+            "put it in",
+            "págalo",
+            "sí, paga",
+            "pulsa enter",
+            "send it",
+            "OK, send it please",
+        ] {
+            assert!(is_yes(words), "{words}");
+            assert!(
+                !AskedFor::in_words(words).covers(&[Sends, Deletes].into(), false),
+                "{words}"
+            );
+        }
+        for words in [
+            "",
+            "no",
+            "no, espera",
+            "claro que no",
+            "si quieres",
+            "ya",
+            "y ahora",
+            "sí, pero cambia la fecha",
+            "sí, y luego abre el calendario",
+            "envíalo a Juan",
+            "mételo en la carpeta",
+            "ponlo más grande",
+            "escribe a Juan",
+            "tell Juan",
+            "no lo envíes",
+            "vale, abre el correo",
+            "sí o no",
+            "it",
+            "sigue",
+            "great, thanks",
+        ] {
+            assert!(!is_yes(words), "{words}");
+        }
+    }
+}

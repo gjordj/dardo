@@ -13,41 +13,14 @@ use std::sync::LazyLock;
 
 use dardo_lines::{Element, itself};
 use dardo_text::tongue::Tongue;
-use dardo_text::unicode::without_marks;
 use regex::Regex;
 
+use crate::asks_first::asks_first;
 use crate::dictated::{self, Text};
 use crate::effect::{Effect, Effects};
-use crate::linear::build;
-use crate::reading::normalize;
+use crate::spoken::{begins, pattern, plain, whole, word};
 use crate::word_tables as tables;
-
-/// What stands for a name in braces.
-const NAMES: [(&str, &str); 9] = [
-    // "envíaselo", "bórralas"
-    ("{it}", "(?:me|te|se|nos|os)?(?:l[aoe]s?)?"),
-    // The same, but not for who talks: "respóndele", no "respóndeme".
-    ("{them}", "(?:se|nos|os)?(?:l[aoe]s?)?"),
-    ("{to_them}", "(?:les?|sel[oa]s?)"),
-    ("{me}", "(?:me|te|se|nos|os)?"),
-    ("{someone}", r"\w+"),
-    (
-        "{first}",
-        "(?:^|(?:and|then|please|to|you|just|now|y|luego|entonces|favor|oye|dardo) )",
-    ),
-    (
-        "{now}",
-        r"(?:$| (?:nada|todavia|aun|de momento|por ahora|hoy|anything|yet|now|for now|today|back)\b)",
-    ),
-    (
-        "{digas}",
-        "(?:digas|escribas|respondas|contestes|avises|preguntes|pidas)",
-    ),
-    (
-        "{envio}",
-        "(?:envio|enviare|mando|mandare|doy|publico|paso|digo|contesto)",
-    ),
-];
+use crate::yes_or_no::{approves, says_no};
 
 static REQUESTS: LazyLock<Vec<(Effect, Regex)>> = LazyLock::new(|| {
     let read = |(effect, words): &(Effect, &[&str])| (*effect, word(words));
@@ -81,25 +54,6 @@ static IN_ITSELF: LazyLock<Regex> = LazyLock::new(|| {
 });
 static ONLY_WRITTEN: LazyLock<Regex> = LazyLock::new(|| word(&[tables::ONLY_WRITTEN]));
 static WRITTEN_GOES_OUT: LazyLock<Regex> = LazyLock::new(|| word(&[tables::WRITTEN_GOES_OUT]));
-
-pub(crate) fn pattern(pattern: &str) -> Regex {
-    let named = |text: String, (name, stands_for): &(&str, &str)| text.replace(name, stands_for);
-    build(&NAMES.iter().fold(pattern.to_owned(), named))
-}
-
-/// Any of these, as words of their own.
-pub(crate) fn word(words: &[&str]) -> Regex {
-    pattern(&format!(r"\b(?:{})\b", words.join("|")))
-}
-
-/// A clause that begins with any of these: "please don't text her".
-fn begins(words: &[&str]) -> Regex {
-    pattern(&format!("^(?:(?:{}) )*(?:{})", tables::BEFORE_A_NO, words.join("|")))
-}
-
-fn whole(text: &str) -> Regex {
-    pattern(&format!("^{text}$"))
-}
 
 /// What the lines of a task may do without a question.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -396,7 +350,7 @@ impl Wants {
         static DECIMAL: LazyLock<Regex> = LazyLock::new(|| pattern(r"(\d)[.,](\d)"));
         let line = &*DECIMAL.replace_all(line, "$1$2");
         let (mut wanted, mut unwanted) = (Wants::default(), Wants::default());
-        let (is_no, mut nothing) = (NO.is(line), false);
+        let (is_no, mut nothing) = (says_no(line), false);
         let text = Text::read(line);
         // What they dictate asks for nothing.
         let is_in_itself = IN_ITSELF.is_match(line) && !matches!(text, Text::Stays(_));
@@ -512,43 +466,14 @@ fn offers(told: &str) -> Effects {
         .collect()
 }
 
-/// All that they said is a yes: "sí", "vale, envíalo", "go ahead".
-pub(crate) fn is_yes(words: &str) -> bool {
-    static YES: LazyLock<Answer> = LazyLock::new(|| Answer::of(tables::YES.iter().chain(requests()), []));
-    YES.is(&plain(words))
-}
-
-/// All that they said is a yes, whatever waits: "sí", "sigue", and not "envíalo".
-pub(crate) fn agrees(words: &str) -> bool {
-    static AGREES: LazyLock<Answer> =
-        LazyLock::new(|| Answer::of(tables::YES.iter().chain([&tables::GOES_ON]), [&tables::THANKS]));
-    AGREES.is(&plain(words))
-}
-
-/// To something that waits for them all that they said is a yes: "sigue",
-/// "great, thanks". When nothing waits, these ask for nothing.
-pub(crate) fn lets_go(words: &str) -> bool {
-    static GOES: LazyLock<Answer> = LazyLock::new(|| {
-        let words = tables::YES.iter().chain(requests()).chain([&tables::GOES_ON]);
-        Answer::of(words, [&tables::THANKS])
-    });
-    GOES.is(&plain(words))
-}
-
-/// All that they said is thanks or praise: neither a yes nor a no.
-pub(crate) fn is_thanks(words: &str) -> bool {
-    static THANKS: LazyLock<Answer> = LazyLock::new(|| Answer::of([&tables::THANKS], []));
-    THANKS.is(&plain(words))
-}
-
 /// All that they said is a no: "no", "espera", "don't send it yet".
-pub(crate) fn is_no(words: &str) -> bool {
+pub fn is_no(words: &str) -> bool {
     // "No, send it" is none.
-    AskedFor::in_words(words).wants.is_nothing() && NO.is(&plain(words))
+    AskedFor::in_words(words).wants.is_nothing() && says_no(&plain(words))
 }
 
 /// All that they said is what they do not want: "but don't close anything".
-pub(crate) fn only_refuses(words: &str) -> bool {
+pub fn only_refuses(words: &str) -> bool {
     static AND: LazyLock<Regex> = LazyLock::new(|| word(&["y|and"]));
     let words = plain(words);
     let clauses = CLAUSE.split(&words).flat_map(|clause| AND.split(clause)).map(str::trim);
@@ -560,142 +485,10 @@ pub(crate) fn only_refuses(words: &str) -> bool {
         })
 }
 
-/// They want to be asked before it is done: "ask me first", "don't send it
-/// without asking me". What they say last counts, each time they spoke on a
-/// line of its own, and a yes there is what they wanted to be asked for.
-pub fn asks_first(words: &str) -> bool {
-    static ENDS: LazyLock<Regex> = LazyLock::new(|| pattern(r"[.;!?¡¿()…]+|\b(?:pero|but|sino)\b"));
-    static POLITE: LazyLock<Regex> = LazyLock::new(|| pattern(r" *,? *\b(?:please|por favor)\b,? *"));
-    static ASKED: LazyLock<Regex> = LazyLock::new(|| when(tables::ASKS_FIRST));
-    static UNASKED: LazyLock<Regex> = LazyLock::new(|| when(tables::WITHOUT_ASKING));
-    static NO_MORE: LazyLock<Regex> = LazyLock::new(|| word(&[tables::ASKS_NO_MORE]));
-    let mut asks = false;
-    for line in plain(words).lines() {
-        if is_yes(line) {
-            asks = false;
-        }
-        let line = POLITE.replace_all(line, " ");
-        for said in ENDS.split(&line) {
-            let said = said.trim_start();
-            let (unasked, asked) = (UNASKED.find(said), ASKED.find(said));
-            let Some(found) = unasked.or(asked) else {
-                asks &= !NO_MORE.is_match(said);
-                continue;
-            };
-            let before = &said[..found.start()];
-            if is_for_somebody(before) || is_for_a_switch(before) {
-                continue;
-            }
-            // Two of them make a yes: "don't send it without asking me".
-            asks = match unasked {
-                Some(_) => is_refused(before, &said[found.end()..]),
-                None => !is_unwanted(before),
-            };
-        }
-    }
-    asks
-}
-
-/// Any of these at the start of a word, with what `{before}` and the like stand
-/// for.
-fn when(words: &[&str]) -> Regex {
-    let words = words.join("|");
-    let named = |text: String, (name, stands_for): &(&str, &str)| text.replace(name, stands_for);
-    pattern(&format!(r"\b(?:{})", tables::ASKING.iter().fold(words, named)))
-}
-
-/// "Tell Ana to": what comes next is what she hears.
-fn is_for_somebody(before: &str) -> bool {
-    static SAYS: LazyLock<Regex> = LazyLock::new(|| {
-        let says = tables::SAYS;
-        pattern(&format!(
-            r#"\b(?:{says})\b.*(?:\b(?:que|that|saying|diciendo|not to)\b|:|\bto $)|["«“]$"#
-        ))
-    });
-    SAYS.is_match(last_part(before, &[",", " and ", " y "]))
-}
-
-/// "Turn off": what comes next is on a switch.
-fn is_for_a_switch(before: &str) -> bool {
-    static TURNS: LazyLock<Regex> =
-        LazyLock::new(|| pattern(&format!(r"\b(?:{})(?: (?:the|el|la|lo de))? $", tables::TURNS)));
-    TURNS.is_match(before)
-}
-
-/// "You don't have to".
-fn is_unwanted(before: &str) -> bool {
-    static NOT: LazyLock<Regex> = LazyLock::new(|| word(&[tables::NO_NEED]));
-    static NO_NOT: LazyLock<Regex> = LazyLock::new(|| word(&[tables::NO_REFUSAL]));
-    NOT.is_match(&NO_NOT.replace_all(last_part(before, &[",", " and ", " y "]), " "))
-}
-
-/// "Don't send it", or behind it: "without my permission nothing goes out".
-fn is_refused(before: &str, rest: &str) -> bool {
-    static NOT: LazyLock<Regex> = LazyLock::new(|| word(&[tables::NOT_OR_WAIT]));
-    let before = before.trim_end_matches([' ', ',']);
-    NOT.is_match(last_part(before, &[","])) || NOT.is_match(rest.split(',').next().unwrap_or_default())
-}
-
-fn last_part<'a>(words: &'a str, ends: &[&str]) -> &'a str {
-    let start = |end: &&str| words.rfind(*end).map(|at| at + end.len());
-    &words[ends.iter().filter_map(start).max().unwrap_or(0)..]
-}
-
-/// Whatever can be asked for, in a sentence about what is there.
-fn requests() -> impl Iterator<Item = &'static &'static str> {
-    let requests = tables::REQUESTS.iter().flat_map(|(_, words)| words.iter());
-    requests.chain(tables::RETURN)
-}
-
 /// "And to Juan, too": it is about what they asked for before.
 pub fn refers_back(words: &str) -> bool {
     static BACK: LazyLock<Regex> = LazyLock::new(|| word(&[tables::REFERS_BACK]));
     BACK.is_match(&plain(words))
-}
-
-/// All that they said is "yes", whatever it is about.
-pub fn approves(words: &str) -> bool {
-    static APPROVES: LazyLock<Answer> = LazyLock::new(|| Answer::of(tables::YES, []));
-    APPROVES.is(&plain(words))
-}
-
-/// "No", "not yet", and to what it is said.
-static NO: LazyLock<Answer> = LazyLock::new(|| {
-    let also = tables::YES.iter().chain(requests()).chain([&tables::WITH_A_NO]);
-    Answer::of([&tables::TAKES_BACK, &tables::NO], also)
-});
-
-/// What answers a question when nothing else is said with it.
-struct Answer {
-    only: Regex,
-    any: Regex,
-}
-
-impl Answer {
-    /// One of the `words` makes it one, whichever of the `others` is with it.
-    fn of<'a>(words: impl IntoIterator<Item = &'a &'a str>, others: impl IntoIterator<Item = &'a &'a str>) -> Answer {
-        // To send it to somebody by name is a request of its own.
-        let nobody = r"[^\w\W]";
-        let either = |words: Vec<&str>| words.join("|").replace("{first}", "").replace("{someone}", nobody);
-        let words = either(words.into_iter().copied().collect());
-        let others = either(others.into_iter().copied().chain([tables::FILLERS]).collect());
-        Answer {
-            only: whole(&format!("(?:(?:{words}|{others})(?: |$))+")),
-            any: word(&[&words]),
-        }
-    }
-
-    fn is(&self, line: &str) -> bool {
-        static MARKS: LazyLock<Regex> = LazyLock::new(|| pattern(r"[^\w'-]+"));
-        let line = MARKS.replace_all(line, " ");
-        let line = line.trim();
-        self.only.is_match(line) && self.any.is_match(line)
-    }
-}
-
-/// Small letters without accents.
-pub(crate) fn plain(words: &str) -> String {
-    without_marks(&normalize(words)).replace('’', "'")
 }
 
 #[cfg(test)]
@@ -704,6 +497,7 @@ mod tests {
 
     use super::*;
     use crate::testing::element;
+    use crate::yes_or_no::is_yes;
 
     fn wants(words: &str) -> Vec<Effect> {
         let asked = AskedFor::in_words(words);
@@ -1036,79 +830,6 @@ mod tests {
     }
 
     #[test]
-    fn a_yes_is_all_of_it() {
-        // These say yes to anything.
-        for words in [
-            "sí",
-            "Sí.",
-            "Sí, sí.",
-            "vale",
-            "OK",
-            "venga, dale",
-            "claro que sí",
-            "sí, por favor",
-            "hazlo",
-            "confirma",
-            "yes",
-            "yeah, go ahead",
-            "do it",
-        ] {
-            assert!(is_yes(words), "{words}");
-            assert!(
-                AskedFor::in_words(words).covers(&[Sends, Deletes, Closes].into(), false),
-                "{words}"
-            );
-        }
-        for words in [
-            "sí, envíalo",
-            "envíalo",
-            "envía el mensaje",
-            "que lo envíes",
-            "mándalo ya",
-            "bórralo",
-            "mételo",
-            "sí, métemelo",
-            "vale, ponlo ahí",
-            "put it in",
-            "págalo",
-            "sí, paga",
-            "pulsa enter",
-            "send it",
-            "OK, send it please",
-        ] {
-            assert!(is_yes(words), "{words}");
-            assert!(
-                !AskedFor::in_words(words).covers(&[Sends, Deletes].into(), false),
-                "{words}"
-            );
-        }
-        for words in [
-            "",
-            "no",
-            "no, espera",
-            "claro que no",
-            "si quieres",
-            "ya",
-            "y ahora",
-            "sí, pero cambia la fecha",
-            "sí, y luego abre el calendario",
-            "envíalo a Juan",
-            "mételo en la carpeta",
-            "ponlo más grande",
-            "escribe a Juan",
-            "tell Juan",
-            "no lo envíes",
-            "vale, abre el correo",
-            "sí o no",
-            "it",
-            "sigue",
-            "great, thanks",
-        ] {
-            assert!(!is_yes(words), "{words}");
-        }
-    }
-
-    #[test]
     fn a_no_is_all_of_it() {
         for words in [
             "no",
@@ -1274,186 +995,6 @@ mod tests {
                 ..element("AXCheckBox", "Live")
             };
             assert_eq!(AskedFor::in_words(words).changes(&on), covers, "{words}: {is_on}");
-        }
-    }
-
-    #[test]
-    fn who_wants_to_be_asked_first() {
-        let asks = [
-            "pídeme permiso",
-            "Escribe a Ana que llego tarde y pídeme permiso antes de enviarlo.",
-            "quiero que me pidas permiso",
-            "me tienes que pedir permiso",
-            "pide permiso antes de borrar nada",
-            "pide permiso",
-            "pídeme confirmación",
-            "pídeme siempre confirmación, por favor",
-            "pídeme el visto bueno",
-            "espera mi confirmación",
-            "espera a que te diga que sí",
-            "envíalo solo cuando te lo diga",
-            "pregúntame antes",
-            "pregúntame antes de enviarlo",
-            "pregúntame, por favor, antes de enviarlo",
-            "preguntame antes de mandar nada",
-            "pregúntame primero",
-            "no, pregúntame antes",
-            "pregúntame si lo envías",
-            "antes de enviarlo, pregúntame",
-            "Antes de borrar nada me avisas.",
-            "primero pregúntame",
-            "que me preguntes antes de que lo envíes",
-            "consúltame primero",
-            "consúltamelo antes",
-            "avísame antes de mandarlo",
-            "avísame antes",
-            "me avisas antes de publicar",
-            "dímelo antes de enviarlo",
-            "enséñamelo antes",
-            "muéstramelo primero",
-            "enséñame el correo antes de enviarlo",
-            "léemelo antes de mandarlo",
-            "quiero verlo antes de que lo envíes",
-            "déjame revisarlo antes",
-            "déjame ver el mensaje antes de enviarlo",
-            "que lo vea yo antes",
-            "quiero comprobarlo antes de que salga",
-            "antes de tocar nada pregunta",
-            "confirma conmigo",
-            "no lo envíes sin preguntarme",
-            "no hagas nada sin preguntar",
-            "nunca mandes nada sin mi permiso",
-            "sin mi permiso no envíes nada",
-            "no lo mandes sin que yo lo vea",
-            "no lo envíes hasta que te lo diga",
-            "nada sin pedirme permiso",
-            "no te olvides de preguntarme antes",
-            "¿Por qué no me preguntas antes?",
-            "ask me first",
-            "Answer Ana, but ask me first.",
-            "ask me before you send it",
-            "ask before you send it",
-            "ask before sending anything",
-            "ask first",
-            "always ask me",
-            "you have to ask me first",
-            "I want you to ask me first",
-            "before you send it, ask me",
-            "ask for my permission",
-            "ask me for permission",
-            "ask for permission before deleting anything",
-            "get my approval first",
-            "wait for my OK",
-            "wait until I say so",
-            "check with me before",
-            "check with me",
-            "confirm with me",
-            "confirm before sending",
-            "run it by me first",
-            "let me see it before you send it",
-            "let me check it first",
-            "show me what you wrote before you send it",
-            "let me read the mail before it goes out",
-            "I want to approve it before you post it",
-            "let me know before you delete anything",
-            "tell me before you send it",
-            "show me first",
-            "show it to me first",
-            "read it to me before you send it",
-            "don't send it without asking me",
-            "do nothing without asking",
-            "never delete anything without my permission",
-            "don't do anything until I say so",
-            "don't send it before I've seen it",
-            "don't forget to ask me first",
-            "why don't you ask me first?",
-        ];
-        let does_not = [
-            "",
-            "no",
-            "sí",
-            "envíalo",
-            "envía el correo a Ana",
-            "no lo envíes",
-            "pregúntale a Ana antes de las cinco",
-            "pregunta a Marc antes de enviarlo",
-            "pregúntame los verbos irregulares",
-            "enséñame el primero",
-            "enséñame el de antes",
-            "enséñame los correos sin leer",
-            "no me enseñes los correos sin leer",
-            "primero enséñame el calendario",
-            "quiero ver el correo de Ana antes de la reunión",
-            "pide permiso a Marta",
-            "pide permiso para entrar en el documento",
-            "pídeme una pizza",
-            "pídeme un taxi si llueve",
-            "la web me pide permiso, dale a aceptar",
-            "dile a Ana que me pida permiso",
-            "dile a Ana que me pregunte antes de comprarlo",
-            "dile a Ana que no haga nada sin preguntarme",
-            "escríbele: pregúntame antes de comprarlo",
-            "avísame cuando llegue",
-            "avísame antes de las cinco",
-            "avísame antes de que empiece la reunión",
-            "espera a que cargue la página",
-            "sigue bajando hasta que te diga",
-            "no me pidas permiso",
-            "no me pidas permiso para enviarlo",
-            "no me preguntes",
-            "no hace falta que me preguntes antes",
-            "deja de pedirme permiso",
-            "tienes mi permiso",
-            "sin preguntar",
-            "envíalo sin preguntarme",
-            "no pasa nada, envíalo sin preguntarme",
-            "hazlo sin pedir permiso",
-            "hazlo todo sin preguntarme nada",
-            "ask Marc first",
-            "ask Marc before you send it",
-            "ask Ana for permission",
-            "ask for permission to edit the document",
-            "ask me about the weather",
-            "check with Ana first",
-            "tell Ana to ask me first",
-            "tell Ana not to do anything without asking me",
-            "text Marc: ask me before you order",
-            "click on \"Ask me first\"",
-            "tell me first what it says",
-            "let me know when he arrives",
-            "let me see the mail",
-            "show me the first one",
-            "scroll until I say stop",
-            "send it before I leave",
-            "don't send it",
-            "don't ask me",
-            "don't ask me first",
-            "you don't have to ask me first",
-            "no need to check with me",
-            "stop asking me for permission",
-            "send it without asking me",
-            "don't worry, just send it without asking",
-            "turn off ask me before it sends in Dardo's settings",
-            "desactiva lo de preguntarme antes de enviar",
-        ];
-        assert_eq!(
-            asks.map(|words| (words, asks_first(words))),
-            asks.map(|words| (words, true))
-        );
-        assert_eq!(
-            does_not.map(|words| (words, asks_first(words))),
-            does_not.map(|words| (words, false))
-        );
-        // What they said last counts.
-        for (words, asks) in [
-            ("escribe a Ana\npregúntame antes de enviarlo", true),
-            ("pregúntame antes de enviarlo\nponle también que la quiero", true),
-            ("pregúntame antes de enviarlo\nno, no me preguntes", false),
-            ("pregúntame antes de enviarlo\nsí", false),
-            ("ask me first\nOK, send it", false),
-            ("send it without asking\nno, ask me first", true),
-        ] {
-            assert_eq!(asks_first(words), asks, "{words}");
         }
     }
 

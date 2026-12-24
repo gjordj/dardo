@@ -1,0 +1,59 @@
+//! What people say, as patterns: whole words, in small letters and without accents.
+
+use dardo_text::unicode::without_marks;
+use regex::Regex;
+
+use crate::linear::build;
+use crate::reading::normalize;
+use crate::word_tables as tables;
+
+/// What stands for a name in braces.
+const NAMES: [(&str, &str); 9] = [
+    // "envíaselo", "bórralas"
+    ("{it}", "(?:me|te|se|nos|os)?(?:l[aoe]s?)?"),
+    // The same, but not for who talks: "respóndele", no "respóndeme".
+    ("{them}", "(?:se|nos|os)?(?:l[aoe]s?)?"),
+    ("{to_them}", "(?:les?|sel[oa]s?)"),
+    ("{me}", "(?:me|te|se|nos|os)?"),
+    ("{someone}", r"\w+"),
+    (
+        "{first}",
+        "(?:^|(?:and|then|please|to|you|just|now|y|luego|entonces|favor|oye|dardo) )",
+    ),
+    (
+        "{now}",
+        r"(?:$| (?:nada|todavia|aun|de momento|por ahora|hoy|anything|yet|now|for now|today|back)\b)",
+    ),
+    (
+        "{digas}",
+        "(?:digas|escribas|respondas|contestes|avises|preguntes|pidas)",
+    ),
+    (
+        "{envio}",
+        "(?:envio|enviare|mando|mandare|doy|publico|paso|digo|contesto)",
+    ),
+];
+
+pub fn pattern(pattern: &str) -> Regex {
+    let named = |text: String, (name, stands_for): &(&str, &str)| text.replace(name, stands_for);
+    build(&NAMES.iter().fold(pattern.to_owned(), named))
+}
+
+/// Any of these, as words of their own.
+pub fn word(words: &[&str]) -> Regex {
+    pattern(&format!(r"\b(?:{})\b", words.join("|")))
+}
+
+/// A clause that begins with any of these: "please don't text her".
+pub fn begins(words: &[&str]) -> Regex {
+    pattern(&format!("^(?:(?:{}) )*(?:{})", tables::BEFORE_A_NO, words.join("|")))
+}
+
+pub fn whole(text: &str) -> Regex {
+    pattern(&format!("^{text}$"))
+}
+
+/// Small letters without accents.
+pub fn plain(words: &str) -> String {
+    without_marks(&normalize(words)).replace('’', "'")
+}
