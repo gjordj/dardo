@@ -35,6 +35,7 @@ pub(crate) use card::Card;
 pub(crate) use checklist::Checklist;
 use live::{Ground, Live, on};
 pub use panel::{COMPANION, LIST};
+pub use watching::track;
 use watching::{LookWatch, look};
 
 use crate::drawing::Drawing;

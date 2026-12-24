@@ -64,7 +64,7 @@ pub use following::{Seen, Watch};
 pub use landing::Landing;
 pub use list::Talk;
 pub use notice::Stops;
-pub use overlay::{COMPANION, LIST, Overlay};
+pub use overlay::{COMPANION, LIST, Overlay, track};
 pub use paint::{Setting, Text, letters_as_they_are, spoken};
 pub use reading::Scroll;
 pub use scene::Scene;

@@ -14,8 +14,8 @@ use objc2_app_kit::{
     NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification, NSWorkspaceScreensDidWakeNotification,
 };
 use objc2_foundation::{
-    NSArray, NSKeyValueObservingOptions, NSNotificationCenter, NSObjectNSKeyValueObserverRegistration, NSRect,
-    NSString, ns_string,
+    NSArray, NSKeyValueObservingOptions, NSNotificationCenter, NSObjectNSKeyValueObserverRegistration, NSString,
+    ns_string,
 };
 
 use super::call::Call;
@@ -94,25 +94,30 @@ fn appearance() -> &'static NSString {
     ns_string!("effectiveAppearance")
 }
 
-/// A [`PointerWatch`] hears the movements over this one too: an app gets none
-/// over its windows that nobody asked for.
-pub(super) fn hear_moves(view: &NSView) {
-    let options = NSTrackingAreaOptions::MouseMoved
-        | NSTrackingAreaOptions::MouseEnteredAndExited
-        | NSTrackingAreaOptions::ActiveAlways
-        | NSTrackingAreaOptions::InVisibleRect;
+/// The view hears this of the pointer, on all that one sees of it.
+pub fn track(view: &NSView, what: NSTrackingAreaOptions) {
     // SAFETY: a view takes these events, and it lives as long as its area.
     // Nothing goes with them.
     let area = unsafe {
         NSTrackingArea::initWithRect_options_owner_userInfo(
             NSTrackingArea::alloc(),
-            NSRect::ZERO,
-            options,
+            view.bounds(),
+            what | NSTrackingAreaOptions::InVisibleRect,
             Some(view),
             None,
         )
     };
     view.addTrackingArea(&area);
+}
+
+/// A [`PointerWatch`] hears the movements over this one too: an app gets none
+/// over its windows that nobody asked for.
+pub(super) fn hear_moves(view: &NSView) {
+    type Tells = NSTrackingAreaOptions;
+    track(
+        view,
+        Tells::MouseMoved | Tells::MouseEnteredAndExited | Tells::ActiveAlways,
+    );
 }
 
 /// Hears each movement of the pointer, over any app.

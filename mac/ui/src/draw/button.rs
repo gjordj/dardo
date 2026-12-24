@@ -3,12 +3,12 @@
 use std::cell::{Cell, RefCell};
 use std::ptr;
 
+use dardo_stage::track;
 use objc2::rc::Retained;
-use objc2::{AnyThread, DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
+use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
 use objc2_app_kit::{
     NSAccessibility, NSAccessibilitySwitchSubrole, NSButton, NSButtonType, NSControlStateValueOff,
-    NSControlStateValueOn, NSEvent, NSFocusRingType, NSTextView, NSTrackingArea, NSTrackingAreaOptions, NSView,
-    NSWindow,
+    NSControlStateValueOn, NSEvent, NSFocusRingType, NSTextView, NSTrackingAreaOptions, NSView, NSWindow,
 };
 use objc2_foundation::{NSEdgeInsets, NSRect, NSSize, ns_string};
 
@@ -192,31 +192,17 @@ pub fn has_keyboard(view: &NSView) -> bool {
     writer.is_some_and(|writer| ptr::eq(&raw const *writer, (&raw const *view).cast()))
 }
 
+type Tells = NSTrackingAreaOptions;
+
 /// It hears when the pointer comes and goes.
 pub fn watch(view: &NSView) {
-    track(view, NSTrackingAreaOptions::empty());
+    track(view, Tells::MouseEnteredAndExited | Tells::ActiveInActiveApp);
 }
 
 /// And each time that it moves meanwhile.
 pub fn watch_closely(view: &NSView) {
-    track(view, NSTrackingAreaOptions::MouseMoved);
-}
-
-fn track(view: &NSView, more: NSTrackingAreaOptions) {
-    let options = NSTrackingAreaOptions::MouseEnteredAndExited
-        | NSTrackingAreaOptions::ActiveInActiveApp
-        | NSTrackingAreaOptions::InVisibleRect
-        | more;
-    // SAFETY: the owner takes these events, and it lives as long as its area.
-    // Nothing goes with them.
-    let area = unsafe {
-        NSTrackingArea::initWithRect_options_owner_userInfo(
-            NSTrackingArea::alloc(),
-            view.bounds(),
-            options,
-            Some(view),
-            None,
-        )
-    };
-    view.addTrackingArea(&area);
+    track(
+        view,
+        Tells::MouseEnteredAndExited | Tells::ActiveInActiveApp | Tells::MouseMoved,
+    );
 }

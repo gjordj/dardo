@@ -2,11 +2,12 @@
 
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
-use objc2::{AnyThread, DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
-use objc2_app_kit::{NSAccessibility, NSButton, NSCursor, NSEvent, NSTrackingArea, NSTrackingAreaOptions};
+use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
+use objc2_app_kit::{NSAccessibility, NSButton, NSCursor, NSEvent, NSTrackingAreaOptions};
 use objc2_foundation::NSString;
 use objc2_quartz_core::CALayer;
 
+use super::watching::track;
 use crate::geometry::Size;
 use crate::layout::WIDEST;
 use crate::paint::{Canvas, Style, Words, colour};
@@ -120,24 +121,9 @@ impl Button {
             button.setAction(Some(sel!(press:)));
         }
         type Tells = NSTrackingAreaOptions;
+        track(&button, Tells::MouseEnteredAndExited | Tells::ActiveAlways);
         // Only a window with the keyboard asks which pointer it is.
-        for options in [
-            Tells::MouseEnteredAndExited | Tells::ActiveAlways,
-            Tells::CursorUpdate | Tells::ActiveInKeyWindow,
-        ] {
-            // SAFETY: the owner takes these events, and it lives as long as its
-            // area. Nothing goes with them.
-            let area = unsafe {
-                NSTrackingArea::initWithRect_options_owner_userInfo(
-                    NSTrackingArea::alloc(),
-                    button.bounds(),
-                    options | Tells::InVisibleRect,
-                    Some(&button),
-                    None,
-                )
-            };
-            button.addTrackingArea(&area);
-        }
+        track(&button, Tells::CursorUpdate | Tells::ActiveInKeyWindow);
         button.shade(0.09);
         button
     }
