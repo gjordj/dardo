@@ -341,6 +341,13 @@ pub struct AxQuery {
     /// `ax.app`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opens: Option<String>,
+    /// With `at` or `focus`, for a client that can `ax.kept`: it keeps hold of what it
+    /// finds, until the next one that says so.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keeps: Option<bool>,
+    /// Only whether that is still there.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kept: Option<bool>,
 }
 
 /// In pixels of a frame.
