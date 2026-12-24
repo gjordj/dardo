@@ -161,8 +161,9 @@ fn unsaid(view: &NSView) -> Option<&'static str> {
     match role.as_deref() {
         None | Some("" | "AXUnknown") => Some("what it is"),
         Some("AXStaticText") => words.is_none_or(|words| words.is_empty()).then_some("any words"),
-        // It only holds the others.
-        Some("AXScrollArea") => None,
+        // It only holds the others. And macOS itself says what a bar to scroll with
+        // is: there is one where somebody uses a mouse.
+        Some("AXScrollArea" | "AXScrollBar") => None,
         _ if !has_name => Some("its name"),
         Some("AXCheckBox" | "AXPopUpButton" | "AXTextField" | "AXIncrementor") if value.is_none() => Some("its value"),
         _ => None,
