@@ -28,9 +28,9 @@ impl Grammar<'_> {
         drawn.map_err(|no| if is_capital { No::Prose } else { no })
     }
 
-    /// Models leave out its quotes: `answer It is in the File menu`.
+    /// Models leave out its quotes: `answer It is in the File menu`, `answer 3 of them are open`.
     fn answer(&self, rest: &str, is_capital: bool) -> Read<Drawing> {
-        match rest.is_empty() || is_capital || begins(rest) {
+        match rest.is_empty() || is_capital || quotes_its_words(rest) {
             true => self.drawing(Shape::Answer, rest),
             false => self.drawing(Shape::Answer, &format!("\"{}\"", rest.replace('"', "\\\""))),
         }
@@ -101,6 +101,21 @@ fn begins(rest: &str) -> bool {
     first.starts_with(['"', '\'']) || number(first).is_some() || element(first).is_some()
 }
 
+/// At once, or after its place. A number that no quotes come after is no place, but what it says.
+fn quotes_its_words(mut rest: &str) -> bool {
+    loop {
+        rest = rest.trim_start_matches(is_gap);
+        if rest.starts_with(['"', '\'']) {
+            return true;
+        }
+        let (word, after) = rest.split_at(end_of_word(rest));
+        if number(word).is_none() && element(word).is_none() {
+            return false;
+        }
+        rest = after;
+    }
+}
+
 fn element(word: &str) -> Option<i64> {
     element_number(word)
         .filter(|(_, rest)| rest.is_empty())
@@ -119,14 +134,18 @@ fn split(mut rest: &str) -> Result<Vec<&str>, &'static str> {
         let end = match rest.chars().next() {
             None => return Ok(words),
             Some('"' | '\'') => quoted_end(rest).ok_or(CUT_OFF)?,
-            Some(_) => rest
-                .find(|c| is_gap(c) || matches!(c, '"' | '\''))
-                .unwrap_or(rest.len()),
+            Some(_) => end_of_word(rest),
         };
         let (word, after) = rest.split_at(end);
         words.push(word);
         rest = after;
     }
+}
+
+/// Where a word without quotes ends.
+fn end_of_word(rest: &str) -> usize {
+    rest.find(|c| is_gap(c) || matches!(c, '"' | '\''))
+        .unwrap_or(rest.len())
 }
 
 /// `numbers`: all that the line has before its words.
