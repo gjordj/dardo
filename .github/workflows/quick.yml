@@ -29,8 +29,18 @@ defaults:
 
 jobs:
   quick:
+    name: quick, ${{ matrix.what }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each on a machine of its own: they have nothing to build in common.
+        what: >-
+          ${{ fromJSON(contains(github.event.head_commit.message, 'Lint for the Mac:')
+          && (contains(github.event.head_commit.message, 'Try on ') && '["lints", "tests"]' || '["lints"]')
+          || '["tests"]') }}
     runs-on: >-
-      ${{ contains(github.event.head_commit.message, 'Try on windows-2025:') && 'windows-2025' || 'ubuntu-24.04' }}
+      ${{ matrix.what == 'tests' && contains(github.event.head_commit.message, 'Try on windows-2025:')
+      && 'windows-2025' || 'ubuntu-24.04' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -41,31 +51,32 @@ jobs:
         id: what
         env:
           MESSAGE: ${{ github.event.head_commit.message }}
+          WHAT: ${{ matrix.what }}
         run: |
           says() { sed -n -E "s/^$1: //p" <<< "$MESSAGE" | head -n 1 | tee "$RUNNER_TEMP/$2"; }
           says 'Try on [a-z0-9.-]+' tests
           says 'Lint for the Mac' lints
-          cd "$RUNNER_TEMP"
-          [ -s tests ] || [ -s lints ]
-          {
-            echo "tests=$([ -s tests ] && echo yes)"
-            echo "lints=$([ -s lints ] && echo yes)"
-            echo "name=$(cat tests lints | git hash-object --stdin | cut -c1-8)"
-          } >> "$GITHUB_OUTPUT"
+          [ -s "$RUNNER_TEMP/$WHAT" ]
+          # The cache of main that has most of it built. With a name of its own for each
+          # choice of crates they threw each other out, and those of the tests too.
+          case "$WHAT $(cat "$RUNNER_TEMP/$WHAT") " in
+            lints*) cache=lints ;;
+            *" dardo-linux "* | *" dardo-windows "*) cache=program ;;
+            *) cache=brain ;;
+          esac
+          echo "cache=$cache" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/rust
         id: rust
         with:
           version: 1.96.1
-          cache: quick-${{ steps.what.outputs.name }}
+          cache: ${{ steps.what.outputs.cache }}
       - name: Lints for the Mac
-        id: lints
-        if: steps.what.outputs.lints
+        if: matrix.what == 'lints'
         run: |
           read -r -a what < "$RUNNER_TEMP/lints"
           .github/lint-for-mac.sh --all-targets "${what[@]}"
       - name: Tests
-        id: tests
-        if: ${{ !cancelled() && steps.rust.outcome == 'success' && steps.what.outputs.tests }}
+        if: matrix.what == 'tests'
         # One that hangs still leaves time to keep what was built.
         timeout-minutes: 20
         run: |
@@ -76,7 +87,7 @@ jobs:
             *" --test e2e_windows "*) .github/screen-windows.sh ;;
             *) .github/test.sh "${what[@]}" ;;
           esac
-      # Red or green: what others wrote is built.
+      # Red or green: what others wrote is built. Only while main has none of it.
       - uses: ./.github/actions/keep
         if: ${{ !cancelled() && steps.rust.outcome == 'success' && steps.rust.outputs.hit != 'true' }}
         with:
