@@ -284,6 +284,17 @@ mod tests {
         assert!(is_waiting(world.show.next()).await);
     }
 
+    /// Whoever looks for their card finds it when they come back.
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn one_without_an_end_waits_until_they_answer() {
+        let mut world = World::new();
+        world.show.stage.ask("Pay $41.20", None::<Duration>, now());
+        sleep(Duration::from_secs(3600)).await;
+        assert!(is_waiting(world.show.next()).await);
+        world.touch.send(Touch::Yes).unwrap();
+        assert_eq!(soon(world.show.next()).await, News::Touch(Touch::Yes));
+    }
+
     #[tokio::test(flavor = "local", start_paused = true)]
     async fn what_goes_by_itself_goes_unless_they_say_no() {
         let mut world = World::new();

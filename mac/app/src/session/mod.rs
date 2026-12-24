@@ -22,7 +22,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use dardo_eyes::{Scope, Seen};
+use dardo_eyes::{Scope, Seen, clicked, typing};
 use dardo_hands::Hands;
 use dardo_kernel::connection::Message;
 use dardo_kernel::job::{off_thread, unless, wait_until};
@@ -32,7 +32,7 @@ use dardo_protocol::brain::{
 };
 use dardo_protocol::media::{self, MediaKind};
 use dardo_protocol::{AxPlace, AxQuery, BrainEvent, Label, Mode, TaskUpdated, ev};
-use dardo_system::{Desk, Mapping, Rect};
+use dardo_system::{Attribute, Desk, Handle, Mapping, Rect, Unanswered};
 use futures_util::future::{join, join5};
 use serde_json::Value;
 use tokio::sync::Notify;
@@ -81,6 +81,8 @@ pub struct Session {
     /// What it asks of accessibility, the first question first.
     queries: RefCell<VecDeque<AxQuery>>,
     asks: Notify,
+    /// What the user is asked to pay with, to tell when it is gone.
+    kept: RefCell<Option<Handle>>,
 }
 
 impl Session {
@@ -107,6 +109,7 @@ impl Session {
             sees: Cell::default(),
             queries: RefCell::default(),
             asks: Notify::new(),
+            kept: RefCell::default(),
         };
         (session, news)
     }
@@ -202,6 +205,16 @@ impl Session {
                 query_id: query.query_id,
                 ..AxResult::default()
             };
+            if query.kept == Some(true) {
+                // While its app does not say, nobody else does.
+                let Ok(kept) = self.has_it_still().await else { continue };
+                found.elements.extend(kept);
+                self.wire.tell(ev::AX_RESULT, &found);
+                continue;
+            }
+            if query.keeps == Some(true) {
+                self.keep(query.at).await;
+            }
             match (query.unread, query.focus, query.at, query.opens) {
                 (Some(true), ..) => (found.unread, found.read) = self.unread().await.unwrap_or_default(),
                 (_, Some(true), ..) => found.elements.extend(self.focused().await.map(Typing::element)),
@@ -214,6 +227,48 @@ impl Session {
                 }
             }
             self.wire.tell(ev::AX_RESULT, &found);
+        }
+    }
+
+    /// Keeps hold of what takes a click there, or of what has the keys.
+    async fn keep(&self, at: Option<AxPlace>) {
+        self.kept.take();
+        let desk = self.devices.desk.clone();
+        let found = match at {
+            Some(at) => {
+                let picture = self.screen.frames.borrow().mapping(Some(at.frame_seq));
+                let Some((picture, scope)) = picture.zip(self.place().sees(&*desk)) else {
+                    return;
+                };
+                let place = picture.on_screen(at.x as f64, at.y as f64);
+                off_thread(move || clicked(&*desk, scope, place)).await
+            }
+            None => {
+                let Some(scope) = self.scope() else { return };
+                off_thread(move || desk.elements(typing(&desk, scope)?).focused()).await
+            }
+        };
+        self.kept.replace(found);
+    }
+
+    /// Whether that still exists, wherever it is by now. It is gone with its page, its
+    /// window or its app. The error: its app does not say.
+    async fn has_it_still(&self) -> Result<Option<AxElement>, Unanswered> {
+        let Some(kept) = self.kept.borrow().clone() else {
+            return Ok(None);
+        };
+        let desk = self.devices.desk.clone();
+        let role = off_thread(move || {
+            let runs = desk.process(kept.pid()).is_some();
+            runs.then(|| kept.ask(&["AXRole"]).pop()).flatten()
+        });
+        match role.await {
+            Some(Err(why @ (Unanswered::NoReply | Unanswered::NotAllowed))) => Err(why),
+            Some(Ok(role)) => Ok(role.and_then(Attribute::text).map(|role| AxElement {
+                role,
+                ..AxElement::default()
+            })),
+            _ => Ok(None),
         }
     }
 
@@ -330,11 +385,13 @@ impl Session {
                     return;
                 }
                 self.question.replace(Some(request.confirm_id));
+                let (by_itself, pays) = (request.by_itself == Some(true), request.pays == Some(true));
+                let within = Duration::try_from_secs_f64(request.countdown_s).unwrap_or_default();
                 Told::Asks {
                     about: request.summary,
-                    by_itself: request.by_itself == Some(true),
-                    pays: request.pays == Some(true),
-                    within: Duration::try_from_secs_f64(request.countdown_s).unwrap_or_default(),
+                    by_itself,
+                    pays,
+                    within: (by_itself || !pays).then_some(within),
                 }
             }
             BrainEvent::SafetyStarted(check) => {

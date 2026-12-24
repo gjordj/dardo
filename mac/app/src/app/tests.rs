@@ -2633,10 +2633,10 @@ async fn a_question_can_say_what_to_say() {
         assert_eq!(world.scene().asks.as_deref(), Some(about));
     };
     ask("¿Pago 41,20 €? Di «sí, paga»").await;
-    after(50.0).await;
+    after(90.0).await;
     ask("Para pagar, di «sí, paga». ¿Pago 41,20 €?").await;
-    after(50.0).await;
-    assert_eq!(answers(&world), [], "its time begins again");
+    after(90.0).await;
+    assert_eq!(answers(&world), [], "they have all the time that they need");
     world.label("Working").await;
     assert_eq!((answers(&world), world.scene().asks), (vec![], None));
 }
