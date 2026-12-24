@@ -26,7 +26,7 @@ use std::time::Duration;
 use dardo_eyes::{Scope, Seen};
 use dardo_hands::Hands;
 use dardo_kernel::connection::Message;
-use dardo_kernel::job::{off_thread, unless};
+use dardo_kernel::job::{off_thread, unless, wait_until};
 use dardo_kernel::wire::Wire;
 use dardo_protocol::brain::{
     AxElement, AxFocus, AxResult, InkDraw, LiveActivity, SafetyEvent, SafetyOutcome, Speaker, Unread,
@@ -198,11 +198,7 @@ impl Session {
 
     async fn follow_queries(&self) -> Infallible {
         loop {
-            let query = self.queries.borrow_mut().pop_front();
-            let Some(query) = query else {
-                self.asks.notified().await;
-                continue;
-            };
+            let query = wait_until(&self.asks, || self.queries.borrow_mut().pop_front()).await;
             let mut found = AxResult {
                 query_id: query.query_id,
                 ..AxResult::default()
