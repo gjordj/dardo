@@ -6,6 +6,7 @@ One window filled with one colour, holding a "Name" entry, a password entry
 prefilled with a secret, a "Press me" button and a counter label. Every
 change is written to STATUS_FILE as JSON, so the test can check what the
 client did without reading the screen. The password is never written out.
+The file is there once the window is on the screen.
 """
 
 import argparse
@@ -82,9 +83,8 @@ def main():
     for w in (name, password, button, counter):
         box.pack_start(w, False, False, 0)
     win.connect("destroy", Gtk.main_quit)
+    win.connect("map-event", lambda *_: save())
     win.show_all()
-    save()
-    print("READY", flush=True)
     Gtk.main()
     return 0
 
