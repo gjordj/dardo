@@ -156,10 +156,15 @@ async fn who_waits_long_for_the_model_hears_that_they_were_heard() {
     }
 }
 
-/// Their words were written down wrong.
+/// Their words were written down wrong. The model reads them as they are, and with a
+/// name alone what they speak.
 #[tokio::test(start_paused = true)]
 async fn who_has_no_spanish_on_their_computer_is_told_nothing_in_it() {
-    for words in ["Abre Las Vegas.", "Sí."] {
+    for (words, model_reads) in [
+        ("Abre Las Vegas.", "[the user said] Abre Las Vegas.\n\n"),
+        ("Sí.", "[the user said] Sí.\n[they speak English]\n\n"),
+        ("Safari.", "[the user said] Safari.\n[they speak English]\n\n"),
+    ] {
         LocalSet::new()
             .run_until(async {
                 let heard = ScriptedRecognizer::new(ok(&[words]));
@@ -167,6 +172,9 @@ async fn who_has_no_spanish_on_their_computer_is_told_nothing_in_it() {
                 call.say().await;
                 call.hear(quiet(5900)).await;
                 assert_eq!(call.news().pop(), Some(says(SLOW[0])), "{words}");
+                call.hear(quiet(4000)).await;
+                let prompt = call.model.prompt(0);
+                assert!(prompt.starts_with(model_reads), "{prompt}");
             })
             .await;
     }

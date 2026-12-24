@@ -374,7 +374,7 @@ impl Talk {
         } else {
             self.mind.tools.serves_the_user(true);
             self.mind.tongue.hears(words);
-            history.tell(format!("[the user said] {words}"));
+            history.hears(words, self.mind.tongue);
             if let Some((said, means)) = self.user.shortcut() {
                 // To a question of the model it may be the answer.
                 history.tell(format!(

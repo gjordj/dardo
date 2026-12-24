@@ -87,6 +87,16 @@ impl Tongue {
         }
     }
 
+    /// What they speak, for a model that reads only "Safari.": a name alone is of
+    /// any language. `None`: these words tell it, or nobody knows it.
+    pub fn of_a_name(self, words: &str) -> Option<&'static str> {
+        let mut all = words.split_whitespace();
+        let is_a_name = all.clone().nth(1).is_none() || all.all(|word| !word.starts_with(char::is_lowercase));
+        let is_known = !matches!(self, Tongue::Unknown | Tongue::Neither);
+        let tells = Tongue::of(words) != Tongue::Unknown;
+        (is_a_name && is_known && !tells).then(|| self.pick(["English", "Spanish"]))
+    }
+
     /// The same thing said in English and in Spanish.
     pub fn pick<T>(self, [english, spanish]: [T; 2]) -> T {
         match self {
@@ -208,6 +218,34 @@ mod tests {
                 told,
                 "{languages:?}"
             );
+        }
+    }
+
+    #[test]
+    fn a_model_is_told_what_they_speak_only_with_a_name_alone() {
+        let (english, spanish) = (of_a_computer_in(&["en-US"]), of_a_computer_in(&["es-ES"]));
+        for name in ["Safari.", "Hacker News.", "Visual Studio Code", "scroll", "Sí."] {
+            assert_eq!(english.of_a_name(name), Some("English"), "{name}");
+            assert_eq!(spanish.of_a_name(name), Some("Spanish"), "{name}");
+        }
+        for clear in [
+            "Open Safari.",
+            "Click the first link.",
+            "Abre Safari.",
+            "Envíalo.",
+            "Scroll down a bit.",
+        ] {
+            assert_eq!(
+                (english.of_a_name(clear), spanish.of_a_name(clear)),
+                (None, None),
+                "{clear}"
+            );
+        }
+        let mut both = of_a_computer_in(&["en-US", "es-US"]);
+        both.hears("Abre el correo.");
+        assert_eq!(both.of_a_name("Slack."), Some("Spanish"));
+        for nobody_knows in [&["fr-FR", "en-US"][..], &["pt-BR"], &[]] {
+            assert_eq!(of_a_computer_in(nobody_knows).of_a_name("Safari."), None);
         }
     }
 
