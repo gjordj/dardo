@@ -100,7 +100,7 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
         "help" | "-h" | "--help" => Command::Help,
         "--version" => Command::Version,
         "serve" => {
-            let mut given = Given::read(rest, &["port"], &[])?;
+            let mut given = options(command, rest, &["port"], &[])?;
             Command::Serve(Serve {
                 port: match given.option("port") {
                     Some(port) => port.parse().map_err(|_| format!("port must be 0-65535, got {port}"))?,
@@ -134,7 +134,7 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
             })
         }
         "models" => {
-            let mut given = Given::read(rest, &["vendor"], &["vision", "tools", "refresh"])?;
+            let mut given = options(command, rest, &["vendor"], &["vision", "tools", "refresh"])?;
             let vendor = given
                 .option("vendor")
                 .ok_or("models needs --vendor openrouter or --vendor vercel")?;
@@ -147,7 +147,7 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
             })
         }
         "tried" => {
-            let mut given = Given::read(rest, &["since"], &["json"])?;
+            let mut given = options(command, rest, &["since"], &["json"])?;
             Command::Tried(Tried {
                 since: given.option("since").map(|time| milliseconds(&time)).transpose()?,
                 json: given.flag("json"),
@@ -155,15 +155,33 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
             })
         }
         "doctor" => {
-            let mut given = Given::read(rest, &[], &["ping"])?;
+            let mut given = options(command, rest, &[], &["ping"])?;
             Command::Doctor(Doctor {
                 ping: given.flag("ping"),
                 settings: given.settings(),
             })
         }
-        "mcp" => Command::Mcp,
+        "mcp" => {
+            takes_none(command, rest)?;
+            Command::Mcp
+        }
         other => return Err(format!("there is no command {other:?}: see dardo --help")),
     })
+}
+
+/// What was typed after a command that takes nothing but options.
+fn options(command: &str, rest: &[String], options: &[&str], flags: &[&str]) -> Result<Given, String> {
+    let given = Given::read(rest, options, flags)?;
+    takes_none(command, &given.words())?;
+    Ok(given)
+}
+
+/// Whoever typed a word that does nothing meant something with it.
+fn takes_none(command: &str, words: &[impl AsRef<str>]) -> Result<(), String> {
+    match words.first() {
+        Some(word) => Err(format!("{command} does not take {:?}: see dardo --help", word.as_ref())),
+        None => Ok(()),
+    }
 }
 
 /// `2h`, `30m`, `7d`.
@@ -245,12 +263,24 @@ mod tests {
             ),
             ("notes add Mail", "notes takes list, add APP TEXT, remove APP or clear"),
             ("models", "models needs --vendor openrouter or --vendor vercel"),
+            ("serve 8767", "serve does not take \"8767\": see dardo --help"),
+            (
+                "models --vendor vercel free",
+                "models does not take \"free\": see dardo --help",
+            ),
+            ("tried 2h", "tried does not take \"2h\": see dardo --help"),
+            (
+                "doctor --ping -- again",
+                "doctor does not take \"again\": see dardo --help",
+            ),
+            ("mcp --port 1", "mcp does not take \"--port\": see dardo --help"),
         ] {
             assert_eq!(parsed(line), Err(why.into()));
         }
         for line in ["", "help", "--help"] {
             assert_eq!(parsed(line), Ok(Command::Help));
         }
+        assert_eq!(parsed("mcp"), Ok(Command::Mcp));
         assert_eq!(
             parsed("speech-model install"),
             Ok(Command::SpeechModel(SpeechModel::Install(None)))
