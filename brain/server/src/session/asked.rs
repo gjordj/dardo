@@ -18,6 +18,8 @@ pub const MAX_WORDS: usize = 400;
 pub struct Cause {
     /// In anybody's words.
     pub task: String,
+    /// It is what they said or wrote, word for word.
+    pub is_theirs: bool,
     /// By the user, in theirs.
     pub asked: AskedFor,
     /// They are about nothing that is on the screen: they run also while the
@@ -31,6 +33,7 @@ impl Cause {
         Cause {
             asked: AskedFor::in_words(&words),
             task: words,
+            is_theirs: true,
             ..Cause::default()
         }
     }
@@ -176,6 +179,8 @@ impl Asked {
         if let Some(cause) = &self.once {
             let mut cause = cause.borrow_mut();
             cause.task = format!("{}\n{more}", cause.task);
+            // A model may have put that in words.
+            cause.is_theirs = false;
             cause.asked.adds(asked);
         }
     }
@@ -208,27 +213,38 @@ impl Asked {
         said.drain(..old);
     }
 
+    /// All that they said of late, word for word. `None`: somebody else put in words
+    /// what this is for.
+    pub fn in_their_words(&self) -> Option<String> {
+        let Some(cause) = &self.once else {
+            return Some(lines(&self.said.borrow()));
+        };
+        let cause = cause.borrow();
+        cause.is_theirs.then(|| cause.task.clone())
+    }
+
     pub fn cause(&self) -> Cause {
         if let Some(cause) = &self.once {
             return cause.borrow().clone();
         }
         let said = self.said.borrow();
-        let lines = |said: &[Said]| {
-            said.iter()
-                .map(|said| said.words.as_str())
-                .collect::<Vec<_>>()
-                .join("\n")
-        };
         let begins = said.iter().rposition(|said| !said.goes_on).unwrap_or(0);
         let told = said.last().map_or("", |said| &said.to);
         Cause {
             task: end(&lines(&said)).trim().into(),
+            is_theirs: true,
             asked: AskedFor::in_words(&lines(&said[begins..]))
                 .to(told)
                 .in_the_tongue_of(&lines(&said)),
             ..Cause::default()
         }
     }
+}
+
+/// Each time they spoke on a line of its own.
+fn lines(said: &[Said]) -> String {
+    let words: Vec<_> = said.iter().map(|said| said.words.as_str()).collect();
+    words.join("\n")
 }
 
 /// The last of it, when it is long.
@@ -336,6 +352,27 @@ mod tests {
         }
         // They are at that chat, and send what is written there.
         assert!(Asked::once(Cause::request("send it".into())).knows("Bob"));
+    }
+
+    #[test]
+    fn what_a_model_put_in_words_is_not_in_theirs() {
+        let asked = Asked::default();
+        asked.hear("find the invoice", true, false);
+        asked.hear(&"and the letter ".repeat(MAX_WORDS), true, true);
+        let said = asked.in_their_words().unwrap();
+        assert!(
+            said.starts_with("and the letter ") && said.len() > MAX_WORDS,
+            "all of the last"
+        );
+        let asked = Asked::once(Cause::request("find the invoice".into()));
+        assert_eq!(asked.in_their_words().as_deref(), Some("find the invoice"));
+        asked.adds("and the letter of Ana", AskedFor::in_words("that one too"));
+        assert_eq!(asked.in_their_words(), None);
+        let job = Cause {
+            task: "find the invoice".into(),
+            ..Cause::default()
+        };
+        assert_eq!(Asked::once(job).in_their_words(), None);
     }
 
     #[test]

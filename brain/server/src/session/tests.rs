@@ -16,6 +16,7 @@ use super::*;
 mod by_name;
 mod calls;
 mod record;
+mod remembered;
 
 const ACTIVE: &str = "active";
 const STOPPED: &str = "stopped";

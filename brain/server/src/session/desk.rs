@@ -24,6 +24,7 @@ use super::instant::{Instant, first_step, tab_alone};
 use super::live::LiveMode;
 use super::planning::{Planning, Wanted};
 use super::refusal::BUSY;
+use super::remembered;
 use super::shortcuts::{self, Lesson};
 use super::spoken::Spoken;
 use super::to_do;
@@ -37,7 +38,8 @@ const LEFT_OVER: &str = ". Hand over what is left of it, unless they no longer w
 /// The same, of any other that is over: its last words were for the user.
 const HAS_READ: &str = " (they have read that: reply SILENT, unless there is more to do for them)";
 /// What it is told when another program asks for a change in what is the user's own.
-const ONLY_THEY: &str = "another program asks for this, and only the user changes their words, shortcuts and list";
+const ONLY_THEY: &str = "another program asks for this, and only the user changes their words, shortcuts and list, \
+                         and what you remember for them";
 
 pub struct LiveDesk {
     pub place: Rc<Workplace>,
@@ -89,8 +91,17 @@ impl LiveDesk {
         }
     }
 
-    /// Their words, their shortcuts and their list change without a question, so no
-    /// other program may do that, nor read what they have to do.
+    /// `None`: something else acts.
+    fn turn(&self) -> Option<Rc<Turn>> {
+        match &self.turn {
+            Some(turn) => Some(turn.clone()),
+            None => Some(Rc::new(self.place.floor.take_for(self.spoken.works())?)),
+        }
+    }
+
+    /// Their words, their shortcuts, their list and what they want remembered change
+    /// without a question, so no other program may do that, nor read what they have to
+    /// do.
     fn is_for_them(&self) -> Result<(), String> {
         match self.asked.cause().asked.program() {
             Some(_) => Err(ONLY_THEY.into()),
@@ -250,10 +261,7 @@ impl Desk for LiveDesk {
     }
 
     fn take_turn(&self) -> Option<Box<dyn ActingTurn>> {
-        let turn = match &self.turn {
-            Some(turn) => turn.clone(),
-            None => Rc::new(self.place.floor.take_for(self.spoken.works())?),
-        };
+        let turn = self.turn()?;
         let (place, asked) = (self.place.clone(), self.asked.clone());
         Some(Box::new(LiveTurn { place, turn, asked }))
     }
@@ -299,6 +307,27 @@ impl Desk for LiveDesk {
     fn learn(&self, word: &str, on: bool) -> Result<(), String> {
         self.is_for_them()?;
         self.place.config.words.learn(word, on)
+    }
+
+    fn remember(&self, what: &str, instead: Option<&str>) -> Result<String, String> {
+        self.is_for_them()?;
+        let said = self.asked.in_their_words().unwrap_or_default();
+        remembered::keep(&self.place.config.remembered, what, instead, &said)
+    }
+
+    fn forget<'a>(&'a self, what: Option<&'a str>) -> LocalBoxFuture<'a, Result<String, String>> {
+        Box::pin(async move {
+            self.is_for_them()?;
+            if let Some(words) = what {
+                return remembered::forget(&self.place.config.remembered, words);
+            }
+            let turn = self.turn().ok_or(BUSY)?;
+            remembered::forget_all(&self.place, &turn).await
+        })
+    }
+
+    fn remembered(&self) -> Option<String> {
+        remembered::told(&self.place.config.remembered, &self.asked.cause().asked)
     }
 
     fn shortcut(&self, says: &str, means: Option<&str>) -> Result<(), String> {

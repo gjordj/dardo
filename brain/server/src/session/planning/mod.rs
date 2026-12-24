@@ -35,6 +35,7 @@ use super::floor::{Stop, Turn};
 use super::instant::{self, Instant};
 use super::memory::Memory;
 use super::refusal::{BUSY, Refusal, check_key, is_scripted};
+use super::remembered;
 use super::trace::{Came, Trace};
 use super::workplace::{Cut, Workplace};
 use crate::services::Judge;
@@ -424,7 +425,16 @@ impl Planning {
         };
         self.runner.replace(Rc::downgrade(&run.runner));
         let online = minds.online.clone();
-        let planner = Planner::new(run.runner.clone(), minds, self.briefing(task, at_work.turn.trace()));
+        let own = &place.config.remembered;
+        let in_their_words = at_work.asked.in_their_words();
+        if let Some(words) = in_their_words.filter(|_| place.terms.mode() != Mode::DryRun) {
+            remembered::overhears(own, &words);
+        }
+        let mut briefing = self.briefing(task, at_work.turn.trace());
+        briefing
+            .hints
+            .extend(remembered::told(own, &at_work.asked.cause().asked));
+        let planner = Planner::new(run.runner.clone(), minds, briefing);
         let says_so = async {
             online.goes().await;
             place.client.wire.say(place.tongue().pick(OFFLINE));

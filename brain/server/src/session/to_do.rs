@@ -28,15 +28,21 @@ pub fn put(own: &ToDo, what: &str) -> Result<String, String> {
 /// They have done it, or no longer want it. Some of its words are enough. What this
 /// answers is for the model.
 pub fn take_off(own: &ToDo, what: &str) -> Result<String, String> {
-    own.change(|all| {
-        let best = all.iter().filter_map(|one| fit(what, one)).min();
-        let mut meant = (0..all.len()).filter(|at| best.is_some() && fit(what, &all[*at]) == best);
-        match (meant.next(), meant.next()) {
-            (Some(at), None) => Ok(format!("ok, it was: {}", all.remove(at))),
-            (Some(_), _) => Err(format!("more than one has these words. {}", told(all))),
-            (None, _) => Err(format!("none has these words. {}", told(all))),
-        }
+    own.change(|all| match the_one(what, all) {
+        Ok(at) => Ok(format!("ok, it was: {}", all.remove(at))),
+        Err(why) => Err(format!("{why}. {}", told(all))),
     })
+}
+
+/// Which of all these they mean, by some of its words. The error is for the model.
+pub fn the_one(words: &str, all: &[String]) -> Result<usize, &'static str> {
+    let best = all.iter().filter_map(|one| fit(words, one)).min();
+    let mut meant = (0..all.len()).filter(|at| best.is_some() && fit(words, &all[*at]) == best);
+    match (meant.next(), meant.next()) {
+        (Some(at), None) => Ok(at),
+        (Some(_), _) => Err("more than one has these words"),
+        (None, _) => Err("none has these words"),
+    }
 }
 
 /// What is on it, for the model.
