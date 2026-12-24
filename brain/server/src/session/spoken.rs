@@ -123,10 +123,20 @@ impl Spoken {
                     self.fails(&problem.map_or("".into(), |problem| problem.to_string()));
                 }
             },
-            Note::Ordered(Ordered::Done(_) | Ordered::Waits { .. } | Ordered::Nothing) => self.ends(End::Done),
-            Note::Ordered(Ordered::Failed(why)) => self.fails(why),
             // A model reads them now.
             Note::Ordered(Ordered::Unknown { .. }) => {}
+            Note::Ordered(ordered) => {
+                let waits = trace.is_alone();
+                drop(trace);
+                match ordered {
+                    Ordered::Failed(why) => self.fails(why),
+                    _ => self.ends(End::Done),
+                }
+                // What needs no model is done while that waits for the internet.
+                if let Some(words) = waits {
+                    self.trace.replace(self.orders(&words));
+                }
+            }
         }
     }
 
@@ -140,9 +150,13 @@ impl Spoken {
         if self.trace.borrow().is_wordless() {
             return self.trace.borrow().says(words);
         }
-        let words = self.trace.borrow().with_more(words);
+        let before = self.trace.borrow().undone();
         self.ends(End::WentOn);
-        self.trace.replace(self.orders(&words));
+        let trace = self.orders(words);
+        if let Some(before) = before {
+            trace.takes_along(&before);
+        }
+        self.trace.replace(trace);
     }
 
     fn orders(&self, words: &str) -> Trace {
@@ -473,6 +487,32 @@ mod tests {
         );
         let why = |order: usize| world.orders().remove(order).why;
         assert!(why(3).is_some() && why(2).as_deref() == Some("Where?"));
+    }
+
+    /// "Open the mail" waits for the internet, and "louder" does not.
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn what_needs_no_model_is_an_order_of_its_own_while_another_one_waits() {
+        for (fails, end) in [(None, End::Done), (Some("no_player"), End::Failed)] {
+            let (world, desk) = live().await;
+            desk.tell(heard("Check the box", true));
+            desk.tell(heard("next song", true));
+            world.app.fails.borrow_mut().extend(fails);
+            let ran = desk.order("next song").unwrap().run.await;
+            desk.note(Note::Ordered(&ran));
+            all_is_seen().await;
+            desk.take_turn().unwrap().act("press tab").await.unwrap();
+            desk.note(Note::Answered(&given("Checked.")));
+            all_is_seen().await;
+            let expected = [
+                ("Check the box", End::WentOn),
+                ("next song", end),
+                ("Check the box", End::Done),
+            ];
+            assert_eq!(ended(&world), over(expected));
+            let orders = world.orders();
+            assert!(came(&orders[1])[0].starts_with("press nexttrack: "), "{fails:?}");
+            assert_eq!(came(&orders[2]), ["press tab: ok"], "{fails:?}");
+        }
     }
 
     /// The words of the user come from somebody else, and often later.

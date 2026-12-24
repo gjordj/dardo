@@ -25,6 +25,9 @@ pub struct Draft {
     pub at: Moment,
     pub came: Came,
     pub said: String,
+    /// What they had said before that, when the two are one order, and the words
+    /// of this one alone.
+    pub along: Option<(String, String)>,
     /// They may have said a password.
     pub is_secret: bool,
     pub by: By,
@@ -45,7 +48,7 @@ pub struct Draft {
 
 /// One order in the words of both, unless they are so many that somebody only
 /// talks in the room.
-pub fn both(before: &str, more: &str) -> String {
+fn both(before: &str, more: &str) -> String {
     let all = format!("{before} {more}");
     if len(&all) <= MAX_SAID { all } else { more.into() }
 }
@@ -67,8 +70,16 @@ impl Draft {
     }
 
     pub fn takes_along(&mut self, before: &str) {
-        self.said = both(before, &self.said);
+        let all = both(before, &self.said);
+        self.along = Some((before.into(), replace(&mut self.said, all)));
         self.goes_on();
+    }
+
+    pub fn is_alone(&mut self) -> Option<String> {
+        let (before, alone) = self.along.take()?;
+        self.said = alone;
+        self.goes_on();
+        Some(before)
     }
 
     pub fn hides_words(&mut self) {

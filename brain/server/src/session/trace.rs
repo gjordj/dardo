@@ -21,7 +21,7 @@ use tokio::task::spawn_local;
 
 use self::came::changed;
 pub use self::came::{Came, LETTERS, Part, REQUEST, Talk, WORDS};
-use self::draft::{Draft, both};
+use self::draft::Draft;
 use super::asker::{Asker, Heard};
 use super::refusal::Refusal;
 use super::wire::Wire;
@@ -100,6 +100,7 @@ impl Traces {
             at: (SystemTime::now() - ago).into(),
             came,
             said: said.into(),
+            along: None,
             is_secret: false,
             by,
             asker,
@@ -150,16 +151,22 @@ impl Trace {
         self.with(|draft, now| draft.says(words, now));
     }
 
-    /// How the next order is said when they say more before this one is over.
-    /// While nothing was done for it, that is one order.
-    pub fn with_more(&self, words: &str) -> String {
-        let is_open = self.0.as_ref().filter(|_| self.did_nothing());
-        is_open.map_or_else(|| words.into(), |worker| both(&worker.draft.borrow().said, words))
+    /// What they said for it, as long as nothing was done for it: with what they
+    /// say next that is one order.
+    pub fn undone(&self) -> Option<String> {
+        let worker = self.0.as_ref().filter(|_| self.did_nothing())?;
+        Some(worker.draft.borrow().said.clone())
     }
 
     /// What they had said `before` it is done with it.
     pub fn takes_along(&self, before: &str) {
         self.with(|draft, _| draft.takes_along(before));
+    }
+
+    /// It is done without that after all. The answer is what they had said.
+    pub fn is_alone(&self) -> Option<String> {
+        let worker = self.0.as_ref()?;
+        worker.draft.borrow_mut().is_alone()
     }
 
     pub fn marks(&self, part: Part) {
@@ -678,12 +685,19 @@ mod tests {
     #[tokio::test(flavor = "local", start_paused = true)]
     async fn what_they_add_before_anything_was_done_is_one_order() {
         let world = World::new();
-        let trace = world.begins("Open Notes");
-        assert_eq!(trace.with_more("and write hello"), "Open Notes and write hello");
+        let with_notes = |more: &str| {
+            let trace = world.begins(more);
+            trace.takes_along("Open Notes");
+            trace
+        };
+        let trace = with_notes("and write hello");
+        assert_eq!(trace.undone().as_deref(), Some("Open Notes and write hello"));
         let long = "a".repeat(MAX_SAID);
-        assert_eq!(trace.with_more(&long), long, "somebody talks in the room");
+        assert_eq!(with_notes(&long).undone(), Some(long), "somebody talks in the room");
+        assert_eq!(trace.is_alone().as_deref(), Some("Open Notes"));
+        assert_eq!(trace.undone().as_deref(), Some("and write hello"));
+        assert_eq!(trace.is_alone(), None);
         world.runs(&trace, "open \"Notes\"");
-        assert_eq!(trace.with_more("and write hello"), "and write hello");
-        assert_eq!(Trace::default().with_more("next tab"), "next tab");
+        assert_eq!((trace.undone(), Trace::default().undone()), (None, None));
     }
 }
