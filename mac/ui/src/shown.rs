@@ -74,13 +74,13 @@ impl Window {
     pub fn plain(self) -> Option<Plain> {
         match self {
             Window::Settings => self.one(
-                "Settings",
+                settings::TITLE,
                 500.0,
                 settings::page,
                 &[Need::Login, Need::Microphones, Need::Version],
             ),
-            Window::MyWords => self.one("My words", 380.0, my_words::page, &[]),
-            Window::Shortcuts => self.one("Shortcuts", 500.0, shortcuts::page, &[]),
+            Window::MyWords => self.one(my_words::TITLE, 380.0, my_words::page, &[]),
+            Window::Shortcuts => self.one(shortcuts::TITLE, 500.0, shortcuts::page, &[]),
             Window::FirstSteps => self.one(NAME, 548.0, |view, _| first_steps::page(view), &[Need::Permissions]),
             Window::History => None,
         }

@@ -6,28 +6,27 @@ use dardo_stage::brand::NAME;
 use dardo_voice::login_item::State;
 
 use super::version::news;
-use super::{capital, with_a_note};
+use super::{capital, my_words, shortcuts, with_a_note};
 use crate::own::{Login, Own, Todo};
 use crate::page::{Page, Row, button, choice, label, line, seconds, sets, switch, title};
 use crate::shown::Window;
 
+pub const TITLE: &str = "Settings";
+
 pub fn page(view: &View, own: &Own) -> Page {
     let settings = &view.settings;
     let is_kept = switch(settings.record, sets(|settings, on| settings.record = on));
-    let words = button("Open", |own| own.open(Window::MyWords)).named("Open my words");
-    let sent = button("Read", |own| own.open(Window::FirstSteps)).named("Read what is sent");
-    let shortcuts = button("Open", |own| own.open(Window::Shortcuts)).named("Open the shortcuts");
     let voice = [
         microphone(settings, own),
-        line("My words").with(words),
-        line("Shortcuts").with(shortcuts),
+        leads_to(Window::MyWords, my_words::TITLE, "Open", "Open my words"),
+        leads_to(Window::Shortcuts, shortcuts::TITLE, "Open", "Open the shortcuts"),
     ];
     let last = [
         line("Keep what I ask and what came of it, for 14 days").with(is_kept),
-        line("What is sent").with(sent),
+        leads_to(Window::FirstSteps, "What is sent", "Read", "Read what is sent"),
         version(view),
     ];
-    let first = vec![title("Settings")];
+    let first = vec![title(TITLE)];
     let all = [
         first,
         at_login(&own.login),
@@ -39,6 +38,11 @@ pub fn page(view: &View, own: &Own) -> Page {
         last.into(),
     ];
     Page(all.into_iter().flatten().collect())
+}
+
+/// `does` is on its button, and `name` is what VoiceOver says of that.
+fn leads_to(window: Window, words: &str, does: &str, name: &str) -> Row {
+    line(words).with(button(does, move |own| own.open(window)).named(name))
 }
 
 /// What there is of them is said as long as there is any, also when the switch

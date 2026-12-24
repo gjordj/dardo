@@ -5,6 +5,7 @@ use dardo_app::View;
 use crate::own::Own;
 use crate::page::{Page, bare, button, field, line, title};
 
+pub const TITLE: &str = "My words";
 const ADD: &str = "Add a word";
 
 pub fn page(view: &View, own: &Own) -> Page {
@@ -13,7 +14,7 @@ pub fn page(view: &View, own: &Own) -> Page {
         let word = std::mem::take(&mut own.new_word);
         own.change(move |settings| settings.words.push(word));
     });
-    let mut rows = vec![title("My words"), bare(new.named(ADD))];
+    let mut rows = vec![title(TITLE), bare(new.named(ADD))];
     // They see the new one come.
     rows.extend(view.settings.words.iter().rev().map(|word| {
         let gone = word.clone();

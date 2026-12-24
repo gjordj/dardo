@@ -10,6 +10,7 @@ use super::capital;
 use crate::own::{Draft, Own};
 use crate::page::{Mark, Page, Row, bare, button, field, label, line, sets, switch, title};
 
+pub const TITLE: &str = "Shortcuts";
 const ADD: &str = "Add a shortcut";
 const EXAMPLE: &str = "When I say “mail”, open Gmail";
 /// Nobody has to teach it these.
@@ -33,7 +34,7 @@ pub fn page(view: &View, own: &Own) -> Page {
             Err(_) => own.shortcut.is_entered = true,
         }
     });
-    let mut rows = vec![title("Shortcuts"), bare(new.named(ADD)).loose()];
+    let mut rows = vec![title(TITLE), bare(new.named(ADD)).loose()];
     if draft.is_entered {
         rows.extend(read(draft, all).err().map(what_is_wrong));
     }
