@@ -349,7 +349,7 @@ impl Wants {
         // A comma in an amount ends no clause.
         static DECIMAL: LazyLock<Regex> = LazyLock::new(|| pattern(r"(\d)[.,](\d)"));
         let line = &*DECIMAL.replace_all(line, "$1$2");
-        let (mut wanted, mut unwanted) = (Wants::default(), Wants::default());
+        let mut both = Both::default();
         let (is_no, mut nothing) = (says_no(line), false);
         let text = Text::read(line);
         // What they dictate asks for nothing.
@@ -357,44 +357,25 @@ impl Wants {
         for clause in CLAUSE.split(line) {
             let clause = clause.trim();
             if let Some(change) = CHANGES.find(clause).filter(|_| is_in_itself) {
-                let no = NOT_THAT.find(clause).map_or(usize::MAX, |no| no.start());
-                let side = if no < change.start() {
-                    &mut unwanted
-                } else {
-                    &mut wanted
-                };
-                side.itself.push(clause.to_owned());
+                both.side(clause, change.start()).itself.push(clause.to_owned());
             }
             nothing |= NOTHING_DONE.is_match(clause);
             if NOTHING_SENT.is_match(clause) || THEMSELVES.is_match(clause) {
-                unwanted.effects.insert(Effect::Sends);
+                both.unwanted.effects.insert(Effect::Sends);
             }
             let clause = NOTHING_OF_IT.replace_all(clause, " ");
             let clause = clause.trim();
             if TAKES_BACK.is_match(clause) {
-                wanted.extend(self.take_wanted());
+                let mut taken_back = self.take_wanted();
+                taken_back.extend(take(&mut both.wanted));
                 // "No, shorter" changes it, and "wait" holds it back.
                 if !clause.starts_with("no") && !is_no {
-                    unwanted.extend(wanted);
-                }
-                wanted = Wants::default();
-            }
-            let no = NOT_THAT.find(clause).map_or(usize::MAX, |no| no.start());
-            for (effect, asks) in &*REQUESTS {
-                for found in asks.find_iter(clause) {
-                    let side = if no < found.start() { &mut unwanted } else { &mut wanted };
-                    side.effects.insert(*effect);
+                    both.unwanted.extend(taken_back);
                 }
             }
-            if let Some(gives) = gives_money(clause) {
-                let side = if no < gives { &mut unwanted } else { &mut wanted };
-                side.effects.insert(Effect::Pays);
-            }
-            for found in RETURN.find_iter(clause) {
-                let side = if no < found.start() { &mut unwanted } else { &mut wanted };
-                side.by_return = true;
-            }
+            both.read(clause);
         }
+        let Both { wanted, mut unwanted } = both;
         if ONLY_WRITTEN.is_match(line) && !WRITTEN_GOES_OUT.is_match(line) {
             unwanted.effects.insert(Effect::Sends);
         }
@@ -432,6 +413,39 @@ impl Wants {
         self.effects.retain(|effect| !unwanted.effects.contains(effect));
         self.by_return &= !unwanted.by_return;
         self.refused.extend(unwanted.effects);
+    }
+}
+
+/// What they say in one go.
+#[derive(Default)]
+struct Both {
+    wanted: Wants,
+    unwanted: Wants,
+}
+
+impl Both {
+    /// What a clause asks for.
+    fn read(&mut self, clause: &str) {
+        for (effect, asks) in &*REQUESTS {
+            for found in asks.find_iter(clause) {
+                self.side(clause, found.start()).effects.insert(*effect);
+            }
+        }
+        if let Some(gives) = gives_money(clause) {
+            self.side(clause, gives).effects.insert(Effect::Pays);
+        }
+        for found in RETURN.find_iter(clause) {
+            self.side(clause, found.start()).by_return = true;
+        }
+    }
+
+    /// Where something belongs that begins `at` this place in a clause: they do not want
+    /// what comes after its "not".
+    fn side(&mut self, clause: &str, at: usize) -> &mut Wants {
+        match NOT_THAT.find(clause) {
+            Some(no) if no.start() < at => &mut self.unwanted,
+            _ => &mut self.wanted,
+        }
     }
 }
 
