@@ -89,5 +89,10 @@ sleep 0.5
 export DARDO_LINUX_E2E=1
 export DARDO_FIXTURE_STATUS="$SCRATCH/target.json"
 export DARDO_OTHER_STATUS="$SCRATCH/other.json"
-cargo test --locked --manifest-path "$ROOT/Cargo.toml" -p dardo-linux --test xvfb_e2e -- \
-  --nocapture --test-threads 1
+e2e() {
+  cargo test --locked --manifest-path "$ROOT/Cargo.toml" -p dardo-linux --test xvfb_e2e -- \
+    --nocapture --test-threads 1 "$@"
+}
+e2e --skip the_whole_program
+# Last: it puts the app on top of the other window.
+e2e the_whole_program
