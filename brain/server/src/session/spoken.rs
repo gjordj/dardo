@@ -116,6 +116,8 @@ impl Spoken {
                 Answer::Given(words) if words.is_empty() && trace.did_nothing() => self.ends(End::Silent),
                 Answer::Given(_) => self.ends(End::Done),
                 Answer::GaveUp(failure) => self.fails(&failure.to_string()),
+                // With the reason, which they do not read on the card.
+                Answer::Failed(problem) => self.fails(&problem.to_string()),
                 _ => {
                     let problem = answer.problem(self.place.tongue());
                     self.fails(&problem.map_or("".into(), |problem| problem.to_string()));

@@ -1,6 +1,7 @@
 //! How a line ended, and what that means for the lines after it.
 
 use dardo_gate::Verdict;
+use dardo_lines::itself::{Part, part_of};
 use dardo_lines::{Command, Hold, Verb};
 use dardo_protocol::NotDone;
 use serde_json::json;
@@ -113,6 +114,8 @@ impl Runner {
             How::StayedBehind
         } else if ran.was_open {
             How::WasOpen
+        } else if matches!(&cmd.verb, Verb::Open(what) if part_of(what) == Some(Part::News)) {
+            How::InNoPicture
         } else {
             How::Ran
         };

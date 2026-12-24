@@ -85,6 +85,20 @@ async fn a_line_says_that_what_it_opens_was_open_already() {
     );
 }
 
+/// It looked for the card in its next picture, and showed it once more.
+#[tokio::test(start_paused = true)]
+async fn a_line_says_that_no_picture_has_what_it_shows() {
+    let world = World::new(settings());
+    let log = on(&world, &["open \"Dardo news\"", "open \"Dardo history\""]).await;
+    assert_eq!(
+        log,
+        [
+            "open \"Dardo news\" (ok, they have it before them, and the pictures you get leave it out)",
+            "open \"Dardo history\" (ok)"
+        ]
+    );
+}
+
 /// The app that lists its elements does it after it sent the picture.
 #[tokio::test(start_paused = true)]
 async fn only_a_line_with_a_place_waits_for_the_elements() {

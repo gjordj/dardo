@@ -18,6 +18,8 @@ pub enum How {
     StayedBehind,
     /// It was to open something, which was open already and came to the front.
     WasOpen,
+    /// It shows the user something that no picture of the screen has.
+    InNoPicture,
     /// It ran in a dry run, where nobody is asked. Outside one the user would
     /// have been.
     WouldAsk,
@@ -37,6 +39,7 @@ impl fmt::Display for How {
             How::Ran => f.write_str("ok"),
             How::StayedBehind => f.write_str(STAYED_BEHIND),
             How::WasOpen => f.write_str("ok, it was open already and is in front"),
+            How::InNoPicture => f.write_str("ok, they have it before them, and the pictures you get leave it out"),
             How::WouldAsk => f.write_str("ok, would ask user"),
             How::Skipped(why) => f.write_str(why),
             How::Denied(why) => write!(f, "denied: {why}"),
@@ -63,7 +66,10 @@ pub struct Ended {
 
 impl Ended {
     pub fn ran(&self) -> bool {
-        matches!(self.how, How::Ran | How::StayedBehind | How::WasOpen | How::WouldAsk)
+        matches!(
+            self.how,
+            How::Ran | How::StayedBehind | How::WasOpen | How::InNoPicture | How::WouldAsk
+        )
     }
 
     pub fn denied(&self) -> bool {
