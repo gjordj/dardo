@@ -85,21 +85,23 @@ fn app(order: &Order) -> String {
 fn lines(order: &Order) -> Vec<Row> {
     let before = [0].into_iter().chain(order.did.iter().map(|line| line.after_ms));
     let lines = order.did.iter().zip(before);
-    let rows = lines.flat_map(|(line, before)| one_of_them(line, took(seconds(line.after_ms - before))));
+    let rows = lines.map(|(line, before)| one_of_them(line, took(seconds(line.after_ms - before))));
     apart(rows.collect())
 }
 
-fn one_of_them(did: &OrderLine, took: String) -> Vec<Row> {
+/// Its sign says whether it worked. Why it did not is in what "Copy" gives.
+fn one_of_them(did: &OrderLine, took: String) -> Row {
     let row = line(words::did(did)).noted(took);
     match words::came(did) {
-        Came::Done => with_a_note(row.marked(Mark::Done), words::wanted(did)),
-        Came::NothingChanged => with_a_note(row, Some("Nothing changed on the screen".into())),
-        Came::NotDone(why) => with_a_note(row.marked(Mark::Failed), Some(capital(&why))),
+        Came::Done => row.marked(Mark::Done),
+        // Nobody knows whether that went wrong.
+        Came::NothingChanged => row,
+        Came::NotDone(_) => row.marked(Mark::Failed),
     }
 }
 
 /// For whoever has to find out what went wrong: with every line as it was
-/// written, and when it was over.
+/// written, when it was over, and why it did not work.
 fn text(order: &Order, clock: &Clock) -> String {
     let why = words::why(order).map(|why| format!(": {why}"));
     let [date, time] = [clock.date_name(order.at), clock.time(order.at)];
@@ -115,7 +117,8 @@ fn text(order: &Order, clock: &Clock) -> String {
         } = did;
         let wrote = wrote.as_ref().map(|wrote| format!(" for {wrote}")).unwrap_or_default();
         let on = on.as_ref().map(|on| format!(" on {on}")).unwrap_or_default();
-        format!("{:.2} s  {line}{wrote}{on} ({how})", seconds(did.after_ms))
+        let why = words::explained(did).map(|why| format!(": {why}")).unwrap_or_default();
+        format!("{:.2} s  {line}{wrote}{on} ({how}){why}", seconds(did.after_ms))
     }));
     text.join("\n")
 }
@@ -201,12 +204,10 @@ mod tests {
                 "Took 12 s",
                 "Opened Calendar 0.9 s +",
                 "Clicked \"Next week\" 0.3 s +",
-                "It looked for \"Month\"",
                 "Clicked \"New Event\" 0.3 s",
-                "Nothing changed on the screen",
                 "Typed 19 hidden letters 1.5 s x",
-                "The terminal does not show the text",
-            ]
+            ],
+            "each thing that was done is one row"
         );
     }
 
@@ -298,7 +299,7 @@ mod tests {
                 "0.91 s  open \"Calendar\" (ok)",
                 "1.20 s  click 80 40 for click @\"Month\" on \"Next week\" (ok)",
                 "1.55 s  click 712 116 on \"New Event\" (nothing changed)",
-                "3.05 s  type (19 letters) (error: no_echo)",
+                "3.05 s  type (19 letters) (error: no_echo): the terminal does not show the text",
             ]
         );
     }

@@ -5,7 +5,6 @@ use std::borrow::Cow;
 use std::sync::LazyLock;
 
 use dardo_instant::in_words;
-use dardo_lines::called::fit;
 use dardo_lines::{drawing, verb_of};
 use dardo_protocol::brain::{End, Order, OrderBegan, OrderLine};
 use dardo_text::pattern::{Pattern, group};
@@ -160,15 +159,6 @@ fn looks_for(line: &str) -> Option<&str> {
     LOOKS_FOR.at_start(line).map(|found| group(&found, 1))
 }
 
-/// What it was after, when nothing of that is in the name of what was there.
-pub fn wanted(OrderLine { wrote, on, .. }: &OrderLine) -> Option<String> {
-    let (wanted, on) = (looks_for(wrote.as_deref()?)?, on.as_deref()?);
-    let words = wanted.split(|c: char| !c.is_alphanumeric());
-    let mut words = words.filter(|word| word.chars().count() > 2);
-    let is_it = fit(wanted, on).is_some() || words.any(|word| fit(word, on).is_some());
-    (!is_it).then(|| plain(&format!("It looked for {wanted}")))
-}
-
 fn held(it: &str) -> &str {
     match it {
         "all" => "everything",
@@ -182,6 +172,15 @@ pub fn came(line: &OrderLine) -> Came {
         OrderLine::OK => Came::Done,
         OrderLine::NOTHING_CHANGED => Came::NothingChanged,
         how => Came::NotDone(plain(&why_not(how))),
+    }
+}
+
+/// Why it did not work, beside a line as it was written. `None`: that says it
+/// already.
+pub fn explained(line: &OrderLine) -> Option<String> {
+    match came(line) {
+        Came::NotDone(why) => Some(why).filter(|why| !plain(&line.how).contains(&**why)),
+        Came::Done | Came::NothingChanged => None,
     }
 }
 
@@ -289,50 +288,18 @@ mod tests {
     }
 
     #[test]
-    fn it_says_what_it_looked_for_when_that_is_something_else() {
-        for (wrote, on, told, looked_for) in [
-            (
-                "click @\"Ana\"",
-                Some("cell \"Pau\""),
-                "Clicked cell \"Pau\"",
-                Some("\"Ana\""),
-            ),
-            (
-                "click @\"Ana\"",
-                Some("cell \"Ana M.\""),
-                "Clicked cell \"Ana M.\"",
-                None,
-            ),
-            ("click @\"OK\"", Some("button \"OK\""), "Clicked button \"OK\"", None),
-            (
-                "click @\"Message field\"",
-                Some("text area \"Message\""),
-                "Clicked text area \"Message\"",
-                None,
-            ),
-            (
-                "click @\"Search|Buscar\"",
-                Some("\"Buscar\""),
-                "Clicked \"Buscar\"",
-                None,
-            ),
-            (
-                "click @(80 letters)",
-                Some("\"Pau\""),
-                "Clicked \"Pau\"",
-                Some("80 hidden letters"),
-            ),
+    fn it_says_what_was_there_or_else_what_it_looked_for() {
+        for (on, told) in [
+            (Some("cell \"Pau\""), "Clicked cell \"Pau\""),
             // The app has no name for it.
-            ("click @\"Ana\"", None, "Clicked \"Ana\"", None),
+            (None, "Clicked \"Ana\""),
         ] {
             let line = OrderLine {
-                wrote: Some(wrote.into()),
+                wrote: Some("click @\"Ana\"".into()),
                 ..line("click 712 116", on, "ok")
             };
-            let looked_for = looked_for.map(|it| format!("It looked for {it}"));
-            assert_eq!((did(&line), wanted(&line)), (told.into(), looked_for), "{wrote}");
+            assert_eq!(did(&line), told);
         }
-        assert_eq!(wanted(&line("click 712 116", Some("\"Pau\""), "ok")), None);
     }
 
     #[test]
@@ -401,6 +368,21 @@ mod tests {
         }
         assert_eq!(came(&line("click 1 2", None, "ok")), Came::Done);
         assert_eq!(came(&line("click 1 2", None, "nothing changed")), Came::NothingChanged);
+    }
+
+    #[test]
+    fn beside_a_line_as_it_was_written_only_what_that_does_not_say_is_explained() {
+        for (how, told) in [
+            ("ok", None),
+            ("nothing changed", None),
+            ("error: no_echo", Some("the terminal does not show the text")),
+            ("denied: risk 0.80 (not confirmed)", Some("you said no")),
+            ("error: bad_command: scroll needs a number", None),
+            ("error: cannot type (7 letters) here", None),
+            ("could not find \"Send\" on screen", None),
+        ] {
+            assert_eq!(explained(&line("click 1 2", None, how)).as_deref(), told, "{how}");
+        }
     }
 
     #[test]
