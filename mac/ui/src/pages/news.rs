@@ -11,7 +11,6 @@ use crate::page::{Brought, Page, Row, label, phrase};
 
 /// So many versions one sees at first.
 const LAST: usize = 5;
-const DAY: f64 = 86_400.0;
 
 pub fn page(view: &View, own: &Own) -> Page {
     let texts = &texts(view.shown_in).news;
@@ -29,19 +28,13 @@ pub fn page(view: &View, own: &Own) -> Page {
 /// First what is new, and then what is better.
 fn card(version: &'static Version, view: &View, clock: &Clock) -> Vec<Row> {
     let texts = &texts(view.shown_in).news;
-    let when = version.date.seen_from(today(clock));
+    let when = version.date.seen_from(clock.today());
     let head = label((texts.head)(version.number, when)).loose();
     let new = version.new.iter().map(|thing| line_of(thing, view));
     let new = new.map(|line| line.signed(Brought::New, texts.is_new));
     let better = version.better.iter().map(|better| phrase("", *better));
     let better = better.map(|line| line.signed(Brought::Better, texts.is_better));
     [head].into_iter().chain(new.chain(better).map(Row::from)).collect()
-}
-
-/// In days since 1970, where the user is.
-fn today(clock: &Clock) -> i64 {
-    let here = clock.now + (clock.offset)(clock.now);
-    here.div_euclid(DAY) as i64
 }
 
 #[cfg(test)]
@@ -56,6 +49,7 @@ mod tests {
 
     /// 24 December 2026, at noon in Greenwich.
     const EVE: f64 = 1_798_113_600.0;
+    const DAY: f64 = 86_400.0;
 
     #[test]
     fn the_last_versions_are_open_and_the_older_ones_come_when_asked_for() {
@@ -94,7 +88,7 @@ mod tests {
             let clock = Clock {
                 now,
                 offset,
-                is_twelve_hours: false,
+                ..Own::default().clock
             };
             let card = card(&CAME, &in_language(Language::Spanish), &clock);
             card[0].words.clone()

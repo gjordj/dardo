@@ -24,8 +24,13 @@ pub enum Day {
 }
 
 impl Clock {
+    /// In days since 1970, where the user is.
+    pub fn today(&self) -> i64 {
+        self.date(self.now)
+    }
+
     pub fn day(&self, then: f64) -> Day {
-        match self.date(self.now) - self.date(then) {
+        match self.today() - self.date(then) {
             ..=0 => Day::Today,
             1 => Day::Yesterday,
             _ => Day::Earlier,
