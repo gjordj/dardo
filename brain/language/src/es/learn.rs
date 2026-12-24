@@ -129,7 +129,7 @@ const GROUPS: &[Group] = &[
             tried("¿Qué hay de nuevo?", "Lo último que puedes probar"),
             tried("¿Cuánto has gastado hoy?", "Los tokens, y lo que cuestan"),
             needs("Esconde la flecha del ratón", "O cambia cualquier otro ajuste", "Cuando te estorbe"),
-            pressed("Mayúsculas, Comando y Espacio", "Abre su menú en cualquier app"),
+            pressed("Mayúsculas, Comando y Espacio", "Abre su menú donde estés"),
             always("Se pone al día solo, cuando no lo usas"),
             always("Puede guardar tus peticiones 14 días, en tu Mac"),
             always("Puede grabar tu voz, para saber qué oyó mal"),

@@ -12,6 +12,10 @@ pub struct Texts {
     pub head: fn(number: &str, when: When) -> String,
     /// Brings the versions before those that one sees at first.
     pub older: &'static str,
+    /// Of the signs before what one can do since then, and before what works as it
+    /// should: for who hears them.
+    pub is_new: &'static str,
+    pub is_better: &'static str,
     /// From the newest.
     pub versions: &'static [Version],
 }

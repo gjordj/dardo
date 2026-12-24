@@ -4,6 +4,8 @@ use crate::news::{Date, Texts, Version, When, on};
 pub const TEXTS: Texts = Texts {
     head,
     older: "Anteriores",
+    is_new: "Nuevo",
+    is_better: "Mejor",
     versions: VERSIONS,
 };
 
