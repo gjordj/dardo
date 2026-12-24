@@ -96,6 +96,8 @@ struct Draft {
     did: Vec<Did>,
     /// The lines as they were written, for no longer than the order takes.
     written: Vec<String>,
+    /// The next one, when it names something by its words.
+    names: Option<String>,
     /// The last of them that the app did.
     last: Option<usize>,
     /// `None`: nobody said it yet.
@@ -234,6 +236,7 @@ impl Traces {
             app,
             did: vec![],
             written: vec![],
+            names: None,
             last: None,
             ended: None,
             why: None,
@@ -344,6 +347,11 @@ impl Trace {
         });
     }
 
+    /// The next line, before it has pixels in place of these words.
+    pub fn names(&self, line: &str) {
+        self.with(|draft, _| draft.names = Some(line.into()));
+    }
+
     /// A line had its turn.
     pub fn did(&self, cmd: &Command, line: &Ended) {
         self.with(|draft, now| {
@@ -359,7 +367,8 @@ impl Trace {
                 true => Did::ran(&line.line, line.on.as_deref(), ms),
                 false => Did::did_not_run(&line.line, &line.how.to_string(), ms),
             };
-            draft.adds(&line.line, did);
+            let names = draft.names.take();
+            draft.adds(&line.line, did.written_as(names.as_deref()));
         });
     }
 
@@ -370,7 +379,10 @@ impl Trace {
 
     /// One that never got its turn.
     pub fn refused(&self, line: &str, why: &str) {
-        self.with(|draft, now| draft.adds(line, Did::did_not_run(line, why, draft.came.until(now))));
+        self.with(|draft, now| {
+            draft.names = None;
+            draft.adds(line, Did::did_not_run(line, why, draft.came.until(now)));
+        });
     }
 
     pub fn did_nothing(&self) -> bool {

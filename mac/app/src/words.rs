@@ -5,6 +5,7 @@ use std::borrow::Cow;
 use std::sync::LazyLock;
 
 use freefall_instant::in_words;
+use freefall_lines::called::fit;
 use freefall_lines::{drawing, verb_of};
 use freefall_protocol::brain::{End, Order, OrderLine};
 use freefall_text::pattern::{Pattern, group};
@@ -76,12 +77,11 @@ pub fn why(order: &Order) -> Option<String> {
     order.why.as_deref().map(plain)
 }
 
-pub fn did(OrderLine { line, on, .. }: &OrderLine) -> String {
+pub fn did(OrderLine { line, wrote, on, .. }: &OrderLine) -> String {
     let verb = verb_of(line).unwrap_or_default();
     let rest = REST.at_start(line).map_or("", |found| group(&found, 1));
     let to = |did: &str| {
-        let looks_for = || LOOKS_FOR.at_start(line).map(|found| group(&found, 1));
-        let it = on.as_deref().or_else(looks_for);
+        let it = on.as_deref().or_else(|| looks_for(wrote.as_ref().unwrap_or(line)));
         it.map_or_else(|| did.into(), |it| format!("{did} {it}"))
     };
     let into = |did: &str| {
@@ -112,6 +112,8 @@ pub fn did(OrderLine { line, on, .. }: &OrderLine) -> String {
         "show" => "Gave you time to look".into(),
         "stop" => "Stopped what went on".into(),
         "tasks" => "Looked at your tasks".into(),
+        "plan" => format!("Made a list of {rest}"),
+        "tick" => "Crossed one off the list".into(),
         "say" => format!("Told you something: {rest}"),
         "done" => format!("Said that it was done: {rest}"),
         "note" => format!("Took a note: {rest}"),
@@ -132,6 +134,19 @@ pub fn did(OrderLine { line, on, .. }: &OrderLine) -> String {
         _ => format!("Wrote what is no command: {line}"),
     };
     plain(&told)
+}
+
+fn looks_for(line: &str) -> Option<&str> {
+    LOOKS_FOR.at_start(line).map(|found| group(&found, 1))
+}
+
+/// What it was after, when nothing of that is in the name of what was there.
+pub fn wanted(OrderLine { wrote, on, .. }: &OrderLine) -> Option<String> {
+    let (wanted, on) = (looks_for(wrote.as_deref()?)?, on.as_deref()?);
+    let words = wanted.split(|c: char| !c.is_alphanumeric());
+    let mut words = words.filter(|word| word.chars().count() > 2);
+    let is_it = fit(wanted, on).is_some() || words.any(|word| fit(word, on).is_some());
+    (!is_it).then(|| plain(&format!("It looked for {wanted}")))
 }
 
 fn held(it: &str) -> &str {
@@ -179,6 +194,7 @@ mod tests {
     fn line(line: &str, on: Option<&str>, how: &str) -> OrderLine {
         OrderLine {
             line: line.into(),
+            wrote: None,
             on: on.map(String::from),
             how: how.into(),
             after_ms: 400,
@@ -229,6 +245,8 @@ mod tests {
             ("scroll 640 212 down 3", save, "Scrolled"),
             ("wait 300", None, "Waited"),
             ("tasks", None, "Looked at your tasks"),
+            ("plan 3", None, "Made a list of 3"),
+            ("tick", None, "Crossed one off the list"),
             ("point", None, "Pointed at something"),
             ("circle", save, "Circled \"Save\""),
             ("highlight", None, "Highlighted something"),
@@ -242,6 +260,53 @@ mod tests {
         ] {
             assert_eq!(did(&line(written, on, "ok")), told, "{written}");
         }
+    }
+
+    #[test]
+    fn it_says_what_it_looked_for_when_that_is_something_else() {
+        for (wrote, on, told, looked_for) in [
+            (
+                "click @\"Ana\"",
+                Some("cell \"Pau\""),
+                "Clicked cell \"Pau\"",
+                Some("\"Ana\""),
+            ),
+            (
+                "click @\"Ana\"",
+                Some("cell \"Ana M.\""),
+                "Clicked cell \"Ana M.\"",
+                None,
+            ),
+            ("click @\"OK\"", Some("button \"OK\""), "Clicked button \"OK\"", None),
+            (
+                "click @\"Message field\"",
+                Some("text area \"Message\""),
+                "Clicked text area \"Message\"",
+                None,
+            ),
+            (
+                "click @\"Search|Buscar\"",
+                Some("\"Buscar\""),
+                "Clicked \"Buscar\"",
+                None,
+            ),
+            (
+                "click @(80 letters)",
+                Some("\"Pau\""),
+                "Clicked \"Pau\"",
+                Some("80 hidden letters"),
+            ),
+            // The app has no name for it.
+            ("click @\"Ana\"", None, "Clicked \"Ana\"", None),
+        ] {
+            let line = OrderLine {
+                wrote: Some(wrote.into()),
+                ..line("click 712 116", on, "ok")
+            };
+            let looked_for = looked_for.map(|it| format!("It looked for {it}"));
+            assert_eq!((did(&line), wanted(&line)), (told.into(), looked_for), "{wrote}");
+        }
+        assert_eq!(wanted(&line("click 712 116", Some("\"Pau\""), "ok")), None);
     }
 
     #[test]

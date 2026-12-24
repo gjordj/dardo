@@ -14,9 +14,9 @@ use freefall_text::pattern::{Flags, Pattern, group};
 use freefall_text::text::{len, prefix, squash, strip};
 
 /// They say where they do something or to what, by its place or its name.
-const NAMING: [&str; 15] = [
+const NAMING: [&str; 16] = [
     "cancel", "click", "copy", "double", "drag", "focus", "inspect", "move", "open", "scroll", "show", "stop", "tab",
-    "tasks", "wait",
+    "tasks", "tick", "wait",
 ];
 /// Besides those of [`freefall_lines`], in a conversation.
 const SPOKEN: [&str; 4] = ["delegate", "learn", "shortcut", "unlearn"];
@@ -160,6 +160,8 @@ fn read(line: &str) -> Line {
         _ if drawing::draws(&verb) => Line::Draws(verb),
         "press" | "hold" | "release" => keys(verb, &rest),
         "open" => Line::Names(format!("open {}", opened(&text(&rest)))),
+        // How many parts it has.
+        "plan" => Line::Names(format!("plan {}", QUOTED.split(&rest).len() - 1)),
         name if NAMING.contains(&name) => Line::Names(names(&line)),
         name if SPOKEN.contains(&name) || is_verb(name) => Line::Says {
             text: text(&rest),
@@ -249,6 +251,9 @@ mod tests {
             ("cancel any", "cancel any"),
             ("wait 800", "wait 800"),
             ("tasks", "tasks"),
+            ("plan \"Write to Ada\" \"+Book the court\"", "plan 2"),
+            ("plan hunter2", "plan 0"),
+            ("tick", "tick"),
             ("type \"hunter2\"", "type (7 letters)"),
             ("Type “hunter2”", "type (7 letters)"),
             ("write hunter2", "type (7 letters)"),

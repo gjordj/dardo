@@ -882,7 +882,8 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn tells_what_a_record_of_it_needs() {
         let world = World::new();
-        let model = ScriptedModel::new(["press tab\nclick @t9\npress enter", "wait 5\nDONE"]);
+        let replies = ["press tab\nclick @t9\npress enter", "plan \"Look\"\nwait 5\ntick\nDONE"];
+        let model = ScriptedModel::new(replies);
         answer(&world, &model, "the next one", true).await;
         let expected = [
             "asks with a picture",
@@ -892,7 +893,9 @@ mod tests {
             "Looked(Look { first: None, last: None, look: 1000, then: None })",
             "asks with a picture",
             "Writes",
+            "Did(\"plan \\\"Look\\\"\")",
             "Did(\"wait 5\")",
+            "Did(\"tick\")",
             "Answered(Given(\"\"))",
         ];
         assert_eq!(world.desk.notes.take(), expected);

@@ -68,6 +68,10 @@ pub struct Times {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Did {
     line: String,
+    /// As the model wrote it, when it named by its words what was found at these
+    /// pixels.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    wrote: Option<String>,
     /// What it acted on, as its app calls it.
     #[serde(skip_serializing_if = "Option::is_none")]
     on: Option<String>,
@@ -112,6 +116,7 @@ impl From<Entry> for Order {
         let entry = entry.tidied();
         let line = |did: Did| OrderLine {
             line: did.line,
+            wrote: did.wrote,
             on: did.on,
             how: did.how,
             after_ms: did.ms,
@@ -134,6 +139,7 @@ impl Did {
     pub fn ran(line: &str, on: Option<&str>, ms: i64) -> Did {
         Did {
             line: kept::line(line),
+            wrote: None,
             on: on.map(kept::on),
             how: OrderLine::OK.into(),
             ms,
@@ -144,10 +150,19 @@ impl Did {
     pub fn did_not_run(line: &str, why: &str, ms: i64) -> Did {
         Did {
             line: kept::line(line),
+            wrote: None,
             on: None,
             how: kept::how(line, why),
             ms,
             looks: vec![],
+        }
+    }
+
+    /// `line`: with the words of what it looked for. `None`: it said the place.
+    pub fn written_as(self, line: Option<&str>) -> Did {
+        Did {
+            wrote: line.map(kept::line),
+            ..self
         }
     }
 
@@ -203,7 +218,7 @@ mod tests {
 
     const LINE: &str = concat!(
         r#"{"at":"2026-12-23T00:41:07.123+01:00","said":"tell Ada that I am late","by":"voice","app":"Mail","#,
-        r#""did":[{"line":"click 640 212","on":"button \"Reply\"","how":"ok","ms":1104,"#,
+        r#""did":[{"line":"click 640 212","wrote":"click @\"Reply\"","on":"button \"Reply\"","how":"ok","ms":1104,"#,
         r#""looks":[{"first":80,"last":210,"look":360,"then":0.02}]},"#,
         r#"{"line":"type (9 letters)","how":"error: no_echo","ms":1420}],"#,
         r#""ended":"stopped by Esc","ms":{"words":310,"request":322,"letters":870,"action":1090,"end":2410},"#,
@@ -211,7 +226,8 @@ mod tests {
     );
 
     fn entry() -> Entry {
-        let mut click = Did::ran("click 640 212", Some("button \"Reply\""), 1104);
+        let click = Did::ran("click 640 212", Some("button \"Reply\""), 1104);
+        let mut click = click.written_as(Some("click @\"Reply\""));
         click.looked(Look {
             first: Some(80),
             last: Some(210),
@@ -291,21 +307,24 @@ mod tests {
             why: Some("“my pin is 4711” did not run".into()),
             ..entry()
         });
-        let line = |line: &str, on: Option<&str>, how: &str, after_ms: i64| OrderLine {
+        let line = |line: &str, how: &str, after_ms: i64| OrderLine {
             line: line.into(),
-            on: on.map(str::to_owned),
+            wrote: None,
+            on: None,
             how: how.into(),
             after_ms,
+        };
+        let click = OrderLine {
+            wrote: Some("click @\"Reply\"".into()),
+            on: Some("button \"Reply\"".into()),
+            ..line("click 640 212", "ok", 1104)
         };
         let expected = Order {
             at: 1_797_982_867.123,
             said: "(14 letters)".into(),
             by: By::Voice,
             app: Some("Mail".into()),
-            did: vec![
-                line("click 640 212", Some("button \"Reply\""), "ok", 1104),
-                line("type (9 letters)", None, "error: no_echo", 1420),
-            ],
+            did: vec![click, line("type (9 letters)", "error: no_echo", 1420)],
             ended: End::ByEsc,
             why: Some("(28 letters)".into()),
             took_ms: 2410,

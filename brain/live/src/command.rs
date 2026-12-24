@@ -218,10 +218,12 @@ impl<'a> Doer<'a> {
             Command::Shortcut { says, means } => self.tools.shortcut(says, means.as_deref()).map(|()| "ok".into()),
             Command::Plan(steps) => {
                 self.tools.plan(steps);
+                self.tools.note(Note::Did(line));
                 return Outcome::quiet();
             }
             Command::Tick => {
                 self.tools.tick();
+                self.tools.note(Note::Did(line));
                 return Outcome::quiet();
             }
             Command::Stop => {
