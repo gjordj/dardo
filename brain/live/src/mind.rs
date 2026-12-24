@@ -40,6 +40,18 @@ const MAX_TOLD: usize = 3200;
 pub const HELD_BACK: &str = "[Dardo note] Your last command was waiting for their yes, and they said that instead. \
                              If they ask something, only answer it, in words and without a command: they say when to \
                              go on. If they change the request, follow them. If it was not for you, carry on.";
+/// What it is told of words that broke off its work.
+pub const INTERRUPTED: &str = "[Dardo note] Those words interrupted what you were doing. What they ask for in them \
+                               comes on top of that, so do both, unless they change it or take it back. When you \
+                               write a plan now, put a + before each part that they just added: plan \"part\" \
+                               \"+part\". If they were not for you, carry on.";
+/// And when parts of its list are left. What they are comes before that.
+pub const MORE: &str =
+    "If these words add something, write plan again with all that is left, and a + before each part that they add.";
+/// The same, when they had been asked about those parts, and nothing is under way.
+pub const ASKED: &str = "They were asked about that. If these words go on with it, write plan again with all that is \
+                         left, and a + before each part that they add. If they are about something else, it is off \
+                         the list: do only what they say now, and do not ask about it again.";
 /// What it is told with the screen, before the words are there.
 const BEGINS: &str = "[Dardo note] The user begins to talk.";
 const WAIT: &str = "What they say comes next. Reply with exactly: .";
@@ -528,6 +540,16 @@ impl Mind {
         let doer = Doer::new(tools, eyes, &self.gives_time);
         let running = run(queue, &limits, reply, eyes, doer);
         try_join(reading, running).await.map(|((), acted)| acted)
+    }
+
+    /// They said something in the middle of it, and it may be one more part of its
+    /// list.
+    pub fn tells_what_is_left(&mut self) {
+        let left = self.tools.left();
+        if !left.is_empty() {
+            let then = if self.tools.list_waits() { ASKED } else { MORE };
+            self.history.note(format!("{} {then}", still_on_it(&left)));
+        }
     }
 
     /// They asked for something, and the model cannot be told, or does not answer.

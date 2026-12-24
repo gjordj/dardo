@@ -218,8 +218,8 @@ impl<'a> Doer<'a> {
             Command::Delegate(job) => {
                 // That takes it.
                 self.turn = None;
-                let task = self.tools.delegate(job);
-                task.map(|task| format!("it is under way as task #{task}; you get a note when it ends"))
+                let handed = self.tools.delegate(job);
+                handed.map(|(task, told)| format!("task #{task}: {told}"))
             }
             Command::Task { what, on } => self.tools.task(what, *on),
             Command::Tasks => self.tools.tasks(),
@@ -302,6 +302,7 @@ mod tests {
     use super::*;
     use crate::desk::Desk;
     use crate::testing::{World, button};
+    use crate::tools::UNDER_WAY;
 
     fn read(line: &str) -> Command {
         Command::read(line).unwrap().unwrap()
@@ -543,10 +544,7 @@ mod tests {
                 assert_eq!(
                     told(&came)[1..],
                     [
-                        (
-                            true,
-                            "delegate \"tidy up\" (it is under way as task #1; you get a note when it ends)"
-                        ),
+                        (true, &*format!("delegate \"tidy up\" (task #1: {UNDER_WAY})")),
                         (false, "press tab (busy: another action is running, and stop ends it)"),
                         (true, "stop (ok)"),
                         (true, "task \"buy milk\" (ok)"),

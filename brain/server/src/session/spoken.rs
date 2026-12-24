@@ -198,7 +198,7 @@ impl Spoken {
 mod tests {
     use std::time::Duration;
 
-    use dardo_kernel::testing::ScriptedModel;
+    use dardo_kernel::testing::{Reply, ScriptedModel};
     use dardo_kernel::{Config, Frame, Look};
     use dardo_live::{Desk, Failure};
     use dardo_picture::Picture;
@@ -584,6 +584,33 @@ mod tests {
         after(1).await;
         assert_eq!(ended(&world), over([("Check the box", End::Done)]));
         assert_eq!(came(&world.orders()[0]), ["press tab: ok", "done (6 letters): ok"]);
+    }
+
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn what_was_added_to_a_job_is_over_when_all_of_it_is() {
+        let (world, desk) = live().await;
+        let slow = Reply {
+            before_first: Duration::from_secs(2),
+            ..Reply::from("DONE")
+        };
+        let kept = ScriptedModel::new([slow, "press tab\nDONE Which of them?".into()]);
+        world.services.kept.replace(Some(kept));
+        desk.tell(heard("Look in the mail", true));
+        let job = desk.delegate("look in the mail").unwrap();
+        desk.note(Note::Answered(&given("")));
+        after(1000).await;
+        desk.tell(heard("And in the calendar", true));
+        assert!(job.adds.unwrap()("look in the calendar"));
+        desk.note(Note::Answered(&given("")));
+        assert!(world.orders().is_empty(), "somebody works for both");
+        job.ended.await;
+        all_is_seen().await;
+        let mut ended = ended(&world);
+        ended.sort_by_key(|(said, _)| said.clone());
+        assert_eq!(
+            ended,
+            over([("And in the calendar", End::Asked), ("Look in the mail", End::Asked)])
+        );
     }
 
     /// The runner notes only what it had.

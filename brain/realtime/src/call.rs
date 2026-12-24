@@ -126,11 +126,7 @@ async fn task(tools: &Tools, op: Op, text: &str) -> Value {
     match op {
         Op::Delegate if text.trim().is_empty() => refused("delegate needs text"),
         Op::Delegate => match tools.delegate(text) {
-            Ok(task) => json!({
-                "ok": true,
-                "task_id": task,
-                "note": "the planner is working; you will get a note when it ends",
-            }),
+            Ok((task, told)) => json!({"ok": true, "task_id": task, "note": told}),
             Err(why) => refused(why),
         },
         Op::Stop => {

@@ -219,9 +219,14 @@ pub trait ActingTurn {
     fn act<'a>(&'a self, line: &'a str) -> LocalBoxFuture<'a, Result<Ended, String>>;
 }
 
+/// Tells whoever does a job what they add to it. False: it is over.
+pub type Adds = Box<dyn Fn(&str) -> bool>;
+
 /// A job that was handed over.
 pub struct Delegated {
     pub task: u64,
+    /// `None`: whoever does it cannot be told of more.
+    pub adds: Option<Adds>,
     /// How it ended, in a few words, once it has.
     pub ended: LocalBoxFuture<'static, String>,
 }

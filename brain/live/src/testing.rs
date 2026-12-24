@@ -20,7 +20,7 @@ use tokio::sync::Notify;
 use tokio::sync::mpsc::UnboundedSender;
 use tokio::time::{sleep, timeout};
 
-use crate::desk::{ActingTurn, Delegated, Desk, News, Note, Order, Ordered};
+use crate::desk::{ActingTurn, Adds, Delegated, Desk, News, Note, Order, Ordered};
 use crate::eyes::Eyes;
 use crate::finder::Finder;
 use crate::targets::Targets;
@@ -181,6 +181,8 @@ pub struct FakeDesk {
     pub takes: Cell<Duration>,
     /// How long a job takes, unless it is stopped.
     pub jobs_take: Cell<Duration>,
+    /// Whoever does it can be told of more.
+    pub jobs_take_more: Cell<bool>,
     stopped: Rc<Notify>,
     /// Turns taken so far.
     pub turns: Cell<usize>,
@@ -201,6 +203,8 @@ pub struct FakeDesk {
     came_up: Notify,
     /// What was handed over, by its number.
     pub jobs: RefCell<Vec<String>>,
+    /// What the one at work was told of since.
+    pub added: Rc<RefCell<Vec<String>>>,
     /// The user's own.
     pub words: Words,
     pub shortcuts: SpokenShortcuts,
@@ -334,10 +338,19 @@ impl Desk for FakeDesk {
         let acts = Acts::begin(&self.acting).ok_or("busy")?;
         let (takes, stopped, job) = (self.jobs_take.get(), self.stopped.clone(), job.to_owned());
         self.jobs.borrow_mut().push(job.clone());
+        let (added, is_over) = (self.added.clone(), Rc::<Cell<bool>>::default());
+        let ends = is_over.clone();
+        let adds: Adds = Box::new(move |more| {
+            let is_told = !is_over.get();
+            added.borrow_mut().extend(is_told.then(|| more.to_owned()));
+            is_told
+        });
         Ok(Delegated {
             task: self.jobs.borrow().len() as u64,
+            adds: self.jobs_take_more.get().then_some(adds),
             ended: Box::pin(async move {
                 let ended = timeout(takes, stopped.notified()).await;
+                ends.set(true);
                 drop(acts);
                 format!("{}: {job}", if ended.is_ok() { "stopped" } else { "done" })
             }),

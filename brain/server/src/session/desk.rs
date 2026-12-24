@@ -8,7 +8,7 @@ use dardo_instant::{is_dictation, is_unfinished};
 use dardo_kernel::Model;
 use dardo_kernel::redact::redact;
 use dardo_lines::{Element, Point};
-use dardo_live::{ActingTurn, Delegated, Desk, Eyes, Finder, News, Note, Order, Ordered, Plan};
+use dardo_live::{ActingTurn, Adds, Delegated, Desk, Eyes, Finder, News, Note, Order, Ordered, Plan};
 use dardo_planner::Ended;
 use dardo_protocol::brain::{InkDraw, InkShape, LiveActivity, LiveTranscript, PlanUpdated, Speaker, Unread};
 use dardo_protocol::{Origin, TaskUpdated, ev};
@@ -252,10 +252,13 @@ impl Desk for LiveDesk {
         };
         let started = self.planning.start(wanted);
         let started = started.map_err(|refusal| refusal.to_string())?;
+        let (planning, asked, spoken) = (self.planning.clone(), self.asked.clone(), self.spoken.clone());
+        let adds: Adds = Box::new(move |more| planning.adds(started.task, more, asked.cause().asked, spoken.trace()));
         let place = self.place.clone();
         let working = Working::on(started.task, place.clone(), "Live ended");
         Ok(Delegated {
             task: started.task,
+            adds: started.takes_more.then_some(adds),
             ended: Box::pin(async move {
                 let _ = started.work.await;
                 working.leaves_it();

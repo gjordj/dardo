@@ -24,8 +24,7 @@ use crate::desk::{Desk, News, Note, Order};
 use crate::ears::{Ears, Heard};
 use crate::finder::Finder;
 use crate::history::{Past, SAID};
-use crate::mind::{HELD_BACK, Mind};
-use crate::plan::still_on_it;
+use crate::mind::{HELD_BACK, INTERRUPTED, Mind};
 use crate::request::needs_screen;
 use crate::targets::Targets;
 use crate::tools::Tools;
@@ -35,19 +34,6 @@ use crate::user::{Request, User};
 /// its words were understood, unless they want it at once. That is less than it
 /// takes to be sure that they have finished.
 const SOON: Duration = Duration::from_millis(80);
-
-/// What the model is told of words that broke off its work.
-const INTERRUPTED: &str = "[Dardo note] Those words interrupted what you were doing. What they ask for in them \
-                           comes on top of that, so do both, unless they change it or take it back. When you write a \
-                           plan now, put a + before each part that they just added: plan \"part\" \"+part\". If they \
-                           were not for you, carry on.";
-/// And when parts of its list are left. What they are comes before that.
-const MORE: &str =
-    "If these words add something, write plan again with all that is left, and a + before each part that they add.";
-/// The same, when they had been asked about those parts, and nothing is under way.
-const ASKED: &str = "They were asked about that. If these words go on with it, write plan again with all that is left, \
-                     and a + before each part that they add. If they are about something else, it is off the list: do \
-                     only what they say now, and do not ask about it again.";
 
 /// What the model is told of "para Dardo" when that is no order to stop.
 const FOR_WHOM: &str = "\"Para Dardo\" is Spanish for \"for Dardo\": it says who their request is for. It can also \
@@ -445,11 +431,7 @@ impl Talk {
                 ));
             }
             interrupted.iter().for_each(|note| history.tell(*note));
-            let left = self.mind.tools.left();
-            if !left.is_empty() {
-                let then = if self.mind.tools.list_waits() { ASKED } else { MORE };
-                history.note(format!("{} {then}", still_on_it(&left)));
-            }
+            self.mind.tells_what_is_left();
         }
         Some(Task {
             look: *goes_on || order.is_some() || needs_screen(words),
