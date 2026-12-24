@@ -30,7 +30,7 @@ impl App {
         self.show_as_chosen();
         let settings = self.view.settings.clone();
         if let Some(open) = &self.open {
-            open.tolerate(settings.tolerance);
+            open.heed(&settings);
         }
         if settings.memory != before.memory {
             self.tell_memory();

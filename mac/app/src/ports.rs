@@ -153,6 +153,10 @@ pub trait Guard {
     fn heed(&self, busy: bool);
 
     fn tolerate(&self, tolerance: Tolerance);
+
+    /// The modifiers alone that they talk with, as an event says that they are
+    /// down. `None`: they talk with other keys.
+    fn talk_with(&self, modifiers: Option<u64>);
 }
 
 pub trait Sound {

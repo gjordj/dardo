@@ -42,11 +42,12 @@ impl Modifier {
 }
 
 /// In the settings it is `control+shift+space`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct Shortcut {
-    /// The place of the key, as macOS numbers them.
-    pub code: u16,
+    /// The place of the key, as macOS numbers them. `None`: the modifiers alone,
+    /// which only the keys to talk can be.
+    pub code: Option<u16>,
     pub modifiers: BTreeSet<Modifier>,
 }
 
@@ -110,27 +111,43 @@ impl Shortcut {
 
     /// For a screen reader: "Control, Shift and Space".
     pub fn words(&self) -> String {
-        let modifiers: Vec<_> = self.modifiers.iter().map(|m| m.names().2).collect();
-        match modifiers.is_empty() {
-            true => self.shown_key(),
-            false => format!("{} and {}", modifiers.join(", "), self.shown_key()),
+        let modifiers = self.modifiers.iter().map(|m| m.names().2.to_owned());
+        let mut names: Vec<_> = modifiers.chain(self.code.map(shown_key)).collect();
+        let last = names.pop().unwrap_or_default();
+        match names.is_empty() {
+            true => last,
+            false => format!("{} and {last}", names.join(", ")),
         }
     }
 
     /// Its keys as they are on the keyboard.
     pub fn caps(&self) -> Vec<Cap> {
-        let name = self.shown_key();
-        // A letter is a capital there, and a word has none.
-        let is_word = name.chars().count() > 1 && !is_function_key(&self.key());
-        let name = if is_word { name.to_lowercase() } else { name };
+        let key = self.code.map(|code| {
+            let name = shown_key(code);
+            // A letter is a capital there, and a word has none.
+            let is_word = name.chars().count() > 1 && !is_function_key(&key_at(code));
+            let name = if is_word { name.to_lowercase() } else { name };
+            Cap { sign: None, name }
+        });
         let modifiers = self.modifiers.iter().map(|modifier| modifier.cap());
-        modifiers.chain([Cap { sign: None, name }]).collect()
+        modifiers.chain(key).collect()
+    }
+
+    /// What an event says while the modifiers are down, when they come alone.
+    pub fn alone(&self) -> Option<u64> {
+        let modifiers = self.modifiers.iter().map(|m| m.names().0);
+        self.code.is_none().then(|| keys::flags_of(modifiers))
     }
 
     /// Why the user cannot have it. `others`: what they already use in
     /// Dardo.
     pub fn refusal(&self, others: &[Shortcut]) -> Option<String> {
-        let key = self.key();
+        let Some(code) = self.code else {
+            // One alone goes down all day long.
+            let is_one = self.modifiers.len() < 2;
+            return is_one.then(|| "Press another key with them, such as Space or a letter.".into());
+        };
+        let key = key_at(code);
         if key == "escape" {
             return Some("Esc is kept for stopping: Esc twice always stops everything.".into());
         }
@@ -147,30 +164,30 @@ impl Shortcut {
         let (_, what) = TAKEN.iter().find(|(taken, _)| *taken == text)?;
         Some(format!("{self} is used by macOS for {what}."))
     }
+}
 
-    fn key(&self) -> Cow<'static, str> {
-        match keys::name(self.code) {
-            Some(name) => name.into(),
-            None => format!("key{}", self.code).into(),
-        }
+fn key_at(code: u16) -> Cow<'static, str> {
+    match keys::name(code) {
+        Some(name) => name.into(),
+        None => format!("key{code}").into(),
     }
+}
 
-    fn shown_key(&self) -> String {
-        let key = self.key();
-        match &*key {
-            "escape" => "Esc".into(),
-            "forwarddelete" => "Fwd Delete".into(),
-            "pageup" => "Page Up".into(),
-            "pagedown" => "Page Down".into(),
-            "left" => "←".into(),
-            "right" => "→".into(),
-            "down" => "↓".into(),
-            "up" => "↑".into(),
-            _ => match key.strip_prefix("key") {
-                Some(code) => format!("Key {code}"),
-                None => key[..1].to_uppercase() + &key[1..],
-            },
-        }
+fn shown_key(code: u16) -> String {
+    let key = key_at(code);
+    match &*key {
+        "escape" => "Esc".into(),
+        "forwarddelete" => "Fwd Delete".into(),
+        "pageup" => "Page Up".into(),
+        "pagedown" => "Page Down".into(),
+        "left" => "←".into(),
+        "right" => "→".into(),
+        "down" => "↓".into(),
+        "up" => "↑".into(),
+        _ => match key.strip_prefix("key") {
+            Some(code) => format!("Key {code}"),
+            None => key[..1].to_uppercase() + &key[1..],
+        },
     }
 }
 
@@ -213,16 +230,15 @@ impl fmt::Display for TalkKey {
 impl fmt::Display for Shortcut {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let modifiers: String = self.modifiers.iter().map(|m| m.names().1).collect();
-        write!(f, "{modifiers}{}", self.shown_key())
+        write!(f, "{modifiers}{}", self.code.map(shown_key).unwrap_or_default())
     }
 }
 
 impl From<Shortcut> for String {
     fn from(shortcut: Shortcut) -> String {
-        let modifiers = shortcut.modifiers.iter().map(|m| m.names().0);
-        let mut text: String = modifiers.flat_map(|name| [name, "+"]).collect();
-        text.push_str(&shortcut.key());
-        text
+        let modifiers = shortcut.modifiers.iter().map(|m| Cow::from(m.names().0));
+        let names: Vec<_> = modifiers.chain(shortcut.code.map(key_at)).collect();
+        names.join("+")
     }
 }
 
@@ -249,10 +265,12 @@ impl FromStr for Shortcut {
                 None => codes.push(code(name).ok_or_else(unknown)?),
             }
         }
-        match codes[..] {
-            [code] => Ok(Shortcut { code, modifiers }),
-            _ => Err(unknown()),
-        }
+        let code = match codes[..] {
+            [] => None,
+            [code] => Some(code),
+            _ => return Err(unknown()),
+        };
+        Ok(Shortcut { code, modifiers })
     }
 }
 
@@ -278,6 +296,8 @@ mod tests {
             ("f13", "F13", "F13"),
             ("cmd+left", "⌘←", "Command and ←"),
             ("cmd+key10", "⌘Key 10", "Command and Key 10"),
+            ("cmd+option+shift", "⌥⇧⌘", "Option, Shift and Command"),
+            ("control+cmd", "⌃⌘", "Control and Command"),
         ] {
             let shortcut = Shortcut::of(text);
             assert_eq!((&*shortcut.to_string(), &*shortcut.words()), (shown, words));
@@ -285,7 +305,7 @@ mod tests {
             assert_eq!(serde_json::from_str::<Shortcut>(&json).unwrap(), shortcut);
         }
         let open = Shortcut {
-            code: 49,
+            code: Some(49),
             modifiers: [Modifier::Command, Modifier::Shift].into(),
         };
         assert_eq!(Shortcut::open(), open);
@@ -296,7 +316,7 @@ mod tests {
             ("⇧⌘Space", "Shift, Command and Space")
         );
         assert_eq!(TalkKey::ControlTwice.words(), "Control twice");
-        for bad in ["cmd+shift", "a+b", "", "cmd+nothing"] {
+        for bad in ["a+b", "cmd+a+b", "", "cmd+", "cmd+nothing"] {
             assert!(bad.parse::<Shortcut>().is_err(), "{bad}");
         }
     }
@@ -310,6 +330,7 @@ mod tests {
             ("option+f13", "⌥option F13"),
             ("cmd+left", "⌘command ←"),
             ("cmd+escape", "⌘command esc"),
+            ("cmd+shift+option", "⌥option ⇧shift ⌘command"),
         ] {
             let caps = Shortcut::of(text).caps().into_iter();
             let caps = caps.map(|Cap { sign, name }| sign.map_or(name.clone(), |sign| format!("{sign}{name}")));
@@ -332,5 +353,29 @@ mod tests {
             assert_eq!(Shortcut::of(fine).refusal(&[Shortcut::open()]), None);
         }
         assert_eq!(Shortcut::open().refusal(&[]), None);
+    }
+
+    #[test]
+    fn two_modifiers_are_keys_like_others_and_one_is_not() {
+        for (text, alone) in [
+            ("option+shift+cmd", Some(0x1A_0000)),
+            ("control+option", Some(0xC_0000)),
+            ("option+cmd+k", None),
+        ] {
+            let keys = Shortcut::of(text);
+            assert_eq!(
+                (keys.alone(), keys.refusal(&[Shortcut::open()])),
+                (alone, None),
+                "{text}"
+            );
+        }
+        for one in Modifier::ALL {
+            let alone = Shortcut {
+                code: None,
+                modifiers: [one].into(),
+            };
+            let why = alone.refusal(&[]).expect("nobody could press it any more");
+            assert_eq!(why, "Press another key with them, such as Space or a letter.");
+        }
     }
 }

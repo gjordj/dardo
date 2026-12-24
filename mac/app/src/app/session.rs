@@ -33,7 +33,7 @@ impl App {
             return;
         };
         self.mind.apps.set(self.ports.mac.apps());
-        match Open::new(plan, &**brain, self.ports.mac.clone(), self.view.settings.tolerance) {
+        match Open::new(plan, &**brain, self.ports.mac.clone(), &self.view.settings) {
             Ok(open) => {
                 self.open = Some(open);
                 self.view.doing = Some(Label::Listening);

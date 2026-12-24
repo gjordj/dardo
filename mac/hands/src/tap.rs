@@ -4,13 +4,16 @@
 use std::cell::{OnceCell, RefCell};
 use std::ffi::c_void;
 use std::ptr::NonNull;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, mpsc};
 use std::thread::{self, JoinHandle};
 use std::time::Instant;
 
 use dardo_system::{EVENT_TAG, Point};
-use objc2_core_foundation::{CFMachPort, CFRetained, CFRunLoop, kCFRunLoopCommonModes};
+use objc2_core_foundation::{
+    CFAbsoluteTimeGetCurrent, CFMachPort, CFRetained, CFRunLoop, CFRunLoopTimer, CFRunLoopTimerContext,
+    kCFRunLoopCommonModes,
+};
 use objc2_core_graphics::{
     CGEvent, CGEventField, CGEventFlags, CGEventTapLocation, CGEventTapOptions, CGEventTapPlacement, CGEventTapProxy,
     CGEventType,
@@ -19,9 +22,15 @@ use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
 use crate::brake::Brake;
 use crate::takeover::{Arbiter, Tolerance, Touch, Verdict};
-use crate::twice::{ControlTwice, Twice};
+use crate::twice::{ControlTwice, Together, Twice};
 
 const ESCAPE: i64 = 53;
+
+/// In seconds. Another key of a shortcut comes sooner after its modifiers, and
+/// whoever begins to talk has said nothing yet.
+const A_MOMENT: f64 = 0.3;
+/// A date that never comes, in seconds.
+const NEVER: f64 = 1e10;
 
 const HEARD: [CGEventType; 10] = [
     CGEventType::KeyDown,
@@ -53,6 +62,8 @@ pub enum Takeover {
     StopAll,
     /// Control, for the second time in a row. This alone stops nothing.
     Control(Twice),
+    /// The modifiers alone that they talk with. These stop nothing either.
+    Modifiers(Twice),
 }
 
 /// Listens from its own thread until it is dropped.
@@ -66,6 +77,8 @@ pub struct Tap {
 struct Heeded {
     busy: AtomicBool,
     tolerance: Mutex<Tolerance>,
+    /// The modifiers alone that they talk with. 0: they talk with other keys.
+    talk: AtomicU64,
 }
 
 struct RunLoop(CFRetained<CFRunLoop>);
@@ -83,15 +96,7 @@ impl Tap {
         let (started, start) = mpsc::channel();
         let ear = heeded.clone();
         let listen = move || {
-            let ears = Ears {
-                heeded: ear,
-                brake,
-                told,
-                since: Instant::now(),
-                arbiter: RefCell::default(),
-                control: RefCell::default(),
-                port: OnceCell::new(),
-            };
+            let ears = Ears::new(ear, brake, told);
             let run_loop = ears.open();
             let is_open = run_loop.is_some();
             let _ = started.send(run_loop);
@@ -119,6 +124,12 @@ impl Tap {
     pub fn tolerate(&self, tolerance: Tolerance) {
         *self.heeded.tolerance.lock().unwrap_or_else(PoisonError::into_inner) = tolerance;
     }
+
+    /// `modifiers`: what an event says while those are down that they talk with,
+    /// when they come alone.
+    pub fn talk_with(&self, modifiers: Option<u64>) {
+        self.heeded.talk.store(modifiers.unwrap_or_default(), Ordering::Relaxed);
+    }
 }
 
 impl Drop for Tap {
@@ -138,10 +149,27 @@ struct Ears {
     since: Instant,
     arbiter: RefCell<Arbiter>,
     control: RefCell<ControlTwice>,
+    together: RefCell<Together>,
+    /// It goes off when those have waited for a moment.
+    timer: OnceCell<CFRetained<CFRunLoopTimer>>,
     port: OnceCell<CFRetained<CFMachPort>>,
 }
 
 impl Ears {
+    fn new(heeded: Arc<Heeded>, brake: Brake, told: UnboundedSender<Takeover>) -> Ears {
+        Ears {
+            heeded,
+            brake,
+            told,
+            since: Instant::now(),
+            arbiter: RefCell::default(),
+            control: RefCell::default(),
+            together: RefCell::default(),
+            timer: OnceCell::new(),
+            port: OnceCell::new(),
+        }
+    }
+
     fn open(&self) -> Option<RunLoop> {
         let mask = HEARD.iter().fold(0, |mask, kind| mask | 1 << kind.0);
         // SAFETY: `self` stays where it is until the run loop of this thread
@@ -160,12 +188,34 @@ impl Ears {
         let run_loop = CFRunLoop::current()?;
         // SAFETY: a name of the system, there for as long as the program runs.
         run_loop.add_source(Some(&source), unsafe { kCFRunLoopCommonModes });
+        self.add_timer(&run_loop)?;
         CGEvent::tap_enable(&port, true);
         self.port.set(port).ok()?;
         Some(RunLoop(run_loop))
     }
 
+    /// One for all the times that they wait. Whoever wants it to go off gives it
+    /// another date, and only one that repeats can have that again and again.
+    fn add_timer(&self, run_loop: &CFRunLoop) -> Option<()> {
+        let mut context = CFRunLoopTimerContext {
+            version: 0,
+            info: std::ptr::from_ref(self).cast_mut().cast(),
+            retain: None,
+            release: None,
+            copyDescription: None,
+        };
+        // SAFETY: `self` stays where it is until the run loop of this thread
+        // ends, and with it the calls. The timer keeps a copy of the rest.
+        let timer = unsafe { CFRunLoopTimer::new(None, NEVER, NEVER, 0, 0, Some(waited), &raw mut context) }?;
+        // SAFETY: a name of the system, there for as long as the program runs.
+        run_loop.add_timer(Some(&timer), unsafe { kCFRunLoopCommonModes });
+        self.timer.set(timer).ok()
+    }
+
     fn close(&self) {
+        if let Some(timer) = self.timer.get() {
+            timer.invalidate();
+        }
         if let Some(port) = self.port.get() {
             CGEvent::tap_enable(port, false);
             port.invalidate();
@@ -198,8 +248,29 @@ impl Ears {
             Verdict::StopAll => Some(Takeover::StopAll),
         };
         let control = self.control.borrow_mut().observe(touch, at).map(Takeover::Control);
-        for told in escape.into_iter().chain(takeover).chain(control) {
+        let modifiers = self.modifiers(touch).iter().copied().map(Takeover::Modifiers);
+        for told in escape.into_iter().chain(takeover).chain(control).chain(modifiers) {
             let _ = self.told.send(told);
+        }
+    }
+
+    /// What comes of those that they talk with.
+    fn modifiers(&self, touch: Touch) -> &'static [Twice] {
+        let mut together = self.together.borrow_mut();
+        let waited = together.waits();
+        let comes = together.observe(touch, self.heeded.talk.load(Ordering::Relaxed));
+        if !waited
+            && together.waits()
+            && let Some(timer) = self.timer.get()
+        {
+            timer.set_next_fire_date(CFAbsoluteTimeGetCurrent() + A_MOMENT);
+        }
+        comes
+    }
+
+    fn waited(&self) {
+        if let Some(comes) = self.together.borrow_mut().waited() {
+            let _ = self.told.send(Takeover::Modifiers(comes));
         }
     }
 }
@@ -241,9 +312,16 @@ unsafe extern "C-unwind" fn hear(
     event.as_ptr()
 }
 
+unsafe extern "C-unwind" fn waited(_: *mut CFRunLoopTimer, ears: *mut c_void) {
+    // SAFETY: the timer was made with it, and it outlives the run loop that
+    // makes these calls.
+    let ears = unsafe { &*ears.cast::<Ears>() };
+    ears.waited();
+}
+
 #[cfg(test)]
 mod tests {
-    use objc2_core_foundation::CGPoint;
+    use objc2_core_foundation::{CGPoint, kCFRunLoopDefaultMode};
     use objc2_core_graphics::CGMouseButton;
 
     use super::*;
@@ -293,15 +371,7 @@ mod tests {
     fn the_hands_have_stopped_when_the_session_hears_of_it() {
         let (told, mut takeovers) = unbounded_channel();
         let brake = Brake::default();
-        let ears = Ears {
-            heeded: Arc::default(),
-            brake: brake.clone(),
-            told,
-            since: Instant::now(),
-            arbiter: RefCell::default(),
-            control: RefCell::default(),
-            port: OnceCell::new(),
-        };
+        let ears = Ears::new(Arc::default(), brake.clone(), told);
         let ticket = brake.ticket();
         ears.hear(CGEventType::KeyDown, &key(0));
         assert!(ticket.holds() && takeovers.try_recv().is_err(), "nothing to interrupt");
@@ -329,5 +399,33 @@ mod tests {
         }
         assert_eq!(takeovers.try_recv(), Ok(Takeover::Control(Twice::Down)));
         assert!(ticket.holds());
+    }
+
+    #[test]
+    fn modifiers_alone_are_told_of_once_they_have_been_down_for_a_moment() {
+        let (told, mut takeovers) = unbounded_channel();
+        let ears = Ears::new(Arc::default(), Brake::default(), told);
+        ears.add_timer(&CFRunLoop::current().unwrap()).unwrap();
+        let both = CGEventFlags(CGEventFlags::MaskAlternate.0 | CGEventFlags::MaskCommand.0);
+        ears.heeded.talk.store(both.0, Ordering::Relaxed);
+        let hold = |flags: CGEventFlags| {
+            let modifier = key(55);
+            CGEvent::set_flags(Some(&modifier), flags);
+            ears.hear(CGEventType::FlagsChanged, &modifier);
+        };
+        for _ in 0..2 {
+            hold(both);
+            assert!(takeovers.try_recv().is_err(), "a shortcut may begin like that");
+            let told = (0..100).find_map(|_| {
+                // SAFETY: a name of the system, there for as long as the program
+                // runs.
+                CFRunLoop::run_in_mode(unsafe { kCFRunLoopDefaultMode }, A_MOMENT / 3.0, false);
+                takeovers.try_recv().ok()
+            });
+            assert_eq!(told, Some(Takeover::Modifiers(Twice::Down)));
+            hold(CGEventFlags(0));
+            assert_eq!(takeovers.try_recv(), Ok(Takeover::Modifiers(Twice::Up)));
+        }
+        ears.close();
     }
 }

@@ -4,7 +4,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use dardo_eyes::{Seen, Sight};
-use dardo_hands::{Takeover, Tolerance};
+use dardo_hands::Takeover;
 use dardo_kernel::Job;
 use dardo_kernel::connection::Connection;
 use dardo_kernel::job::unless;
@@ -15,6 +15,8 @@ use tokio::time::sleep;
 
 use crate::ports::{Brain, Guard, Mac};
 use crate::session::{Devices, Plan, Session, Told};
+use crate::settings::Settings;
+use crate::shortcut::Shortcut;
 use crate::wait::next_of;
 
 /// Before it looks once more at what it could not see.
@@ -43,7 +45,7 @@ pub enum News {
 impl Open {
     /// An error is why nobody would hear the user take over, while the agent
     /// uses their mouse.
-    pub fn new(plan: Plan, brain: &dyn Brain, mac: Rc<dyn Mac>, tolerance: Tolerance) -> Result<Open, String> {
+    pub fn new(plan: Plan, brain: &dyn Brain, mac: Rc<dyn Mac>, settings: &Settings) -> Result<Open, String> {
         let (guard, takeovers) = match mac.guard() {
             Ok((guard, takeovers)) => (Some(guard), takeovers),
             Err(why) if plan.mode == Mode::Drive => return Err(why),
@@ -78,7 +80,7 @@ impl Open {
             sight,
             seen,
         };
-        open.tolerate(tolerance);
+        open.heed(settings);
         Ok(open)
     }
 
@@ -97,10 +99,12 @@ impl Open {
         can
     }
 
-    /// How much of touching the mouse stops the agent.
-    pub fn tolerate(&self, tolerance: Tolerance) {
+    /// How much of touching the mouse stops the agent, and which keys to talk
+    /// macOS does not tell the windows of.
+    pub fn heed(&self, settings: &Settings) {
         if let Some(guard) = &self.guard {
-            guard.tolerate(tolerance);
+            guard.tolerate(settings.tolerance);
+            guard.talk_with(settings.talk.as_ref().and_then(Shortcut::alone));
         }
     }
 
@@ -162,7 +166,6 @@ mod tests {
     use dardo_system::Point;
 
     use super::*;
-    use crate::settings::Settings;
     use crate::testing::{FakeBrain, FakeMac, LEFT, RIGHT, settle, soon};
 
     fn plan(mode: Mode) -> Plan {
@@ -176,7 +179,7 @@ mod tests {
     fn open(plan: Plan, mac: &Rc<FakeMac>) -> (Open, Rc<FakeBrain>) {
         let brain = Rc::new(FakeBrain::default());
         (
-            Open::new(plan, &*brain, mac.clone(), Tolerance::default()).unwrap(),
+            Open::new(plan, &*brain, mac.clone(), &Settings::default()).unwrap(),
             brain,
         )
     }
@@ -231,9 +234,9 @@ mod tests {
         let mac = Rc::new(FakeMac::with_two_displays());
         mac.deaf.set(true);
         let brain = FakeBrain::default();
-        let drive = Open::new(plan(Mode::Drive), &brain, mac.clone(), Tolerance::default());
+        let drive = Open::new(plan(Mode::Drive), &brain, mac.clone(), &Settings::default());
         assert!(drive.is_err());
-        assert!(Open::new(plan(Mode::Background), &brain, mac, Tolerance::default()).is_ok());
+        assert!(Open::new(plan(Mode::Background), &brain, mac, &Settings::default()).is_ok());
     }
 
     #[tokio::test(flavor = "local", start_paused = true)]

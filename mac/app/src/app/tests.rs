@@ -42,6 +42,7 @@ use tokio::time::{pause, sleep, timeout};
 
 use super::*;
 use crate::ports::{Provider, SpeechModel};
+use crate::shortcut::Shortcut;
 use crate::testing::{FakeBrain, FakeBrains, FakeDiary, FakeMac, FakeSound, LEFT, RIGHT, home, settle};
 use crate::view::{Status, Talk, Way};
 
@@ -1843,6 +1844,38 @@ async fn control_twice_mutes_and_unmutes() {
     let theirs = "option+cmd+k".parse().unwrap();
     world.change(|settings| settings.talk = Some(theirs)).await;
     assert!(twice(&world, 0.1, Twice::Up).await.1, "they talk with other keys");
+}
+
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn modifiers_alone_mute_and_unmute_when_they_are_the_keys_to_talk() {
+    let world = World::hearing().await;
+    let heard = || world.mac.guard().talks_with.get();
+    assert_eq!(heard(), None);
+    let theirs: Shortcut = "option+shift+cmd".parse().unwrap();
+    let keys = TalkKey::Keys(theirs.clone());
+    world.change(|settings| settings.talk = Some(theirs)).await;
+    world.wish(Wish::TalkKeys(Ok(keys.clone()))).await;
+    assert_eq!(heard(), Some(0x1A_0000), "macOS has no shortcut of those");
+
+    // A tap comes at once, when it is over.
+    world.mac.touch(Takeover::Modifiers(Twice::Down));
+    world.mac.touch(Takeover::Modifiers(Twice::Up));
+    settle().await;
+    assert!(!world.view().settings.live);
+    let says = world.scene();
+    assert_eq!(says.bubble.as_deref(), Some("Muted. Press ⌥⇧⌘ to unmute."));
+    assert_eq!(says.keys, Some(keys.keys()));
+
+    world.mac.touch(Takeover::Modifiers(Twice::Down));
+    settle().await;
+    assert_eq!(world.view().talk, Talk::Held);
+    sleep(Duration::from_secs(2)).await;
+    world.mac.touch(Takeover::Modifiers(Twice::Up));
+    settle().await;
+    assert!(!world.view().settings.live, "they said one thing");
+
+    world.change(|settings| settings.talk = None).await;
+    assert_eq!(heard(), None);
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]

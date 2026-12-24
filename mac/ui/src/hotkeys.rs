@@ -46,22 +46,15 @@ impl HotKeys {
         };
         let mut taken = vec![];
         for (key, shortcut) in keys {
+            let Some(code) = shortcut.code else { continue };
             let id = EventHotKeyId {
                 signature: OURS,
                 id: *key as u32,
             };
             let mut hot_key = ptr::null_mut();
             // SAFETY: on the main thread, with room for the one it makes.
-            let status = unsafe {
-                RegisterEventHotKey(
-                    shortcut.code.into(),
-                    for_carbon(shortcut),
-                    id,
-                    target,
-                    0,
-                    &raw mut hot_key,
-                )
-            };
+            let status =
+                unsafe { RegisterEventHotKey(code.into(), for_carbon(shortcut), id, target, 0, &raw mut hot_key) };
             match status {
                 NO_ERROR => ours.keys.push(hot_key),
                 _ => taken.push(shortcut.clone()),

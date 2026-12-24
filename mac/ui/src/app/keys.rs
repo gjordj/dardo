@@ -60,7 +60,8 @@ impl App {
         if self.own.borrow().is_recording {
             let settings = self.view.borrow().settings.clone();
             self.act(Box::new(move |own| match is_modifier {
-                true => own.modifiers(shortcuts::are_down(flags)),
+                true if shortcuts::are_down(flags) => own.hold(keys.modifiers),
+                true => own.let_go(&settings),
                 false => own.pressed(keys, &settings),
             }));
             // AppKit wants to know which modifiers are down.
@@ -70,7 +71,7 @@ impl App {
             return false;
         }
         let menu_box = &self.windows.menu_box;
-        match keys.code {
+        match event.keyCode() {
             // It keeps what a window asks about. Return is no yes to it.
             ESC if !menu_box.is_open() => return self.cancel(),
             _ if !menu_box.is_open() => return false,

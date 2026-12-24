@@ -202,7 +202,9 @@ impl Event {
     /// What switched Live, if this did.
     fn cause(&self) -> &'static str {
         match self {
-            Event::Wish(Some(Wish::Talk(_))) => "the talk keys",
+            Event::Wish(Some(Wish::Talk(_))) | Event::Session(open::News::Takeover(Takeover::Modifiers(_))) => {
+                "the talk keys"
+            }
             Event::Wish(_) => "the menu",
             Event::Session(open::News::Takeover(Takeover::Control(_))) => "Control twice",
             Event::Session(open::News::Takeover(_)) => "Esc twice",

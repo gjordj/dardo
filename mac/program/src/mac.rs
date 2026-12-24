@@ -207,6 +207,10 @@ impl Guard for Listening {
     fn tolerate(&self, tolerance: Tolerance) {
         self.0.tolerate(tolerance);
     }
+
+    fn talk_with(&self, modifiers: Option<u64>) {
+        self.0.talk_with(modifiers);
+    }
 }
 
 #[cfg(test)]

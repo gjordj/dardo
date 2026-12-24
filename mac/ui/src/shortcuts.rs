@@ -49,9 +49,10 @@ impl Keyboard {
     }
 }
 
-/// The ones to have now. None while the user presses others to talk with.
+/// The ones to have now. None while the user presses others to talk with. macOS
+/// has none of modifiers alone: the hands hear those, as they hear Control twice.
 pub fn wanted(settings: &Settings, is_recording: bool) -> Vec<(Key, Shortcut)> {
-    let ours = |key: Key| Some((key, key.shortcut(settings)?));
+    let ours = |key: Key| Some((key, key.shortcut(settings).filter(|keys| keys.code.is_some())?));
     let all = Key::ALL.into_iter().filter(|_| !is_recording);
     all.filter_map(ours).collect()
 }
@@ -76,7 +77,10 @@ pub fn are_down(flags: u64) -> bool {
 pub fn from_flags(code: u16, flags: u64) -> Shortcut {
     let held = BITS.iter().filter(|(_, bit, _)| flags & bit != 0);
     let modifiers = held.map(|(modifier, _, _)| *modifier).collect();
-    Shortcut { code, modifiers }
+    Shortcut {
+        code: Some(code),
+        modifiers,
+    }
 }
 
 pub fn for_carbon(shortcut: &Shortcut) -> u32 {
@@ -126,6 +130,8 @@ mod tests {
         assert_eq!(wanted(&settings, true), []);
         settings.open = None;
         assert_eq!(wanted(&settings, false), [(Key::Talk, talk)]);
+        settings.talk = Some("option+shift+cmd".parse().unwrap());
+        assert_eq!(wanted(&settings, false), [], "nor of modifiers alone");
     }
 
     #[test]

@@ -229,6 +229,10 @@ impl Settings {
             }
         }
         self.shortcuts = shortcuts;
+        // Nobody hears modifiers alone but for talking.
+        for shortcut in [&mut self.open, &mut self.stop] {
+            shortcut.take_if(|shortcut| shortcut.code.is_none());
+        }
         // Earlier ones keep their keys.
         let mut used: Vec<Shortcut> = vec![];
         for shortcut in [&mut self.talk, &mut self.open, &mut self.stop] {
@@ -463,6 +467,21 @@ mod tests {
         let settings = Settings::read(br#"{"words": ["STAGE"]}"#);
         assert_eq!((settings.numbers, settings.shortcuts), (true, vec![]));
         assert!(!Settings::read(br#"{"numbers": false}"#).numbers);
+    }
+
+    /// They are written where the others are, so that an older version takes them
+    /// for something that it does not understand.
+    #[test]
+    fn modifiers_alone_are_there_to_talk_and_for_nothing_else() {
+        let settings = Settings::read(br#"{"talk": "cmd+shift+option", "open": "shift+cmd", "stop": "option+cmd"}"#);
+        assert_eq!((&settings.open, &settings.stop), (&None, &None));
+        assert_eq!(settings.talk_key().to_string(), "⌥⇧⌘");
+        let written = serde_json::to_vec(&settings).unwrap();
+        assert_eq!(Settings::read(&written), settings);
+        let written: Value = serde_json::from_slice(&written).unwrap();
+        assert_eq!(written["talk"], "option+shift+cmd");
+        let one = Settings::read(br#"{"talk": "cmd", "countdown": 5}"#);
+        assert_eq!((one.talk, one.countdown), (None, 5), "one alone goes down all day long");
     }
 
     #[test]

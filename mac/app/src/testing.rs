@@ -101,6 +101,7 @@ pub struct FakeMac {
 pub struct FakeGuard {
     pub busy: Cell<bool>,
     pub tolerance: Cell<Tolerance>,
+    pub talks_with: Cell<Option<u64>>,
 }
 
 impl Guard for FakeGuard {
@@ -110,6 +111,10 @@ impl Guard for FakeGuard {
 
     fn tolerate(&self, tolerance: Tolerance) {
         self.tolerance.set(tolerance);
+    }
+
+    fn talk_with(&self, modifiers: Option<u64>) {
+        self.talks_with.set(modifiers);
     }
 }
 

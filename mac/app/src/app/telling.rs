@@ -156,9 +156,11 @@ impl App {
             }
             // Who chose other keys means nothing by it.
             Takeover::Control(_) if self.view.settings.talk.is_some() => {}
-            Takeover::Control(Twice::Down) => self.talk(true),
-            Takeover::Control(Twice::Up) => self.talk(false),
-            Takeover::Control(Twice::Lost) => self.meant_another_key(),
+            Takeover::Control(keys) | Takeover::Modifiers(keys) => match keys {
+                Twice::Down => self.talk(true),
+                Twice::Up => self.talk(false),
+                Twice::Lost => self.meant_another_key(),
+            },
         }
     }
 

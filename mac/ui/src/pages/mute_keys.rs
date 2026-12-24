@@ -65,7 +65,7 @@ fn to_press(key: &TalkKey, own: &Own) -> Item {
 
 #[cfg(test)]
 mod tests {
-    use dardo_app::Shortcut;
+    use dardo_app::{Modifier, Shortcut};
     use dardo_stage::keys::{Cap, Keys};
 
     use super::*;
@@ -85,6 +85,13 @@ mod tests {
 
     fn shortcut(text: &str) -> Shortcut {
         text.parse().unwrap()
+    }
+
+    fn cap(sign: Option<char>, name: &str) -> Cap {
+        Cap {
+            sign,
+            name: name.into(),
+        }
     }
 
     #[test]
@@ -117,10 +124,6 @@ mod tests {
 
     #[test]
     fn they_look_as_on_the_keyboard() {
-        let cap = |sign, name: &str| Cap {
-            sign,
-            name: name.into(),
-        };
         let twice = |has_light| ToPress {
             keys: Keys::Twice(cap(Some('⌃'), "control")),
             short: "Control twice".into(),
@@ -171,30 +174,66 @@ mod tests {
     }
 
     #[test]
-    fn modifiers_alone_are_told_to_come_with_another_key() {
+    fn modifiers_that_they_press_and_let_go_are_the_ones_too() {
         let usual = Settings::default();
         let mut own = Own::default();
         shown(&usual, &own).choose(MUTE, OTHERS, &mut own);
-        own.modifiers(true);
-        own.modifiers(true);
-        assert_eq!(trouble(&usual, &own), None, "the other key may still come");
-        own.modifiers(false);
-        let says = trouble(&usual, &own).unwrap();
-        assert!(
-            says.starts_with("Press another key with them") && own.is_recording,
-            "{says}"
-        );
+        let all = [Modifier::Option, Modifier::Shift, Modifier::Command];
+        for down in [&all[2..], &all[1..], &all, &all[..2], &all[..1]] {
+            own.hold(down.iter().copied().collect());
+            assert!(own.is_recording && own.todo.is_empty(), "another key may still come");
+        }
+        own.let_go(&usual);
+        let settings = own.changed(&usual);
+        assert_eq!(settings.talk, Some(shortcut("option+shift+cmd")));
+
+        assert_eq!(trouble(&settings, &own), None);
+        assert!(how_to_mute(&settings, &own).starts_with("Press ⌥⇧⌘ to mute, and once more"));
+        let (page, theirs) = (shown(&settings, &own), "Option, Shift and Command");
+        assert_eq!(page.options(MUTE).1, Some(theirs));
+        let caps = [
+            cap(Some('⌥'), "option"),
+            cap(Some('⇧'), "shift"),
+            cap(Some('⌘'), "command"),
+        ];
+        let theirs = ToPress {
+            keys: Keys::Together(caps.into()),
+            short: "⌥⇧⌘".into(),
+            has_light: false,
+        };
+        assert_eq!(page.keys(MUTE)[1], Some(&theirs));
+    }
+
+    #[test]
+    fn one_modifier_alone_is_told_to_come_with_another_key() {
+        let usual = Settings::default();
+        let mut own = Own::default();
+        shown(&usual, &own).choose(MUTE, OTHERS, &mut own);
+        let down = |modifiers: &[Modifier]| modifiers.iter().copied().collect();
+        // The fn key is none of ours.
+        for one in [&[Modifier::Command][..], &[]] {
+            own.refusal = None;
+            own.hold(down(one));
+            own.hold(down(one));
+            assert_eq!(trouble(&usual, &own), None, "the other key may still come");
+            own.let_go(&usual);
+            let why = trouble(&usual, &own).unwrap();
+            assert!(
+                why.starts_with("Press another key with them") && own.is_recording,
+                "{why}"
+            );
+        }
 
         // The last of them goes up after the other key.
-        own.modifiers(true);
+        own.hold(down(&[Modifier::Command]));
         own.pressed(shortcut("cmd+space"), &usual);
-        own.modifiers(true);
-        own.modifiers(false);
+        own.hold(down(&[Modifier::Option, Modifier::Command]));
+        own.let_go(&usual);
         assert!(trouble(&usual, &own).unwrap().contains("Spotlight"));
 
-        own.modifiers(true);
+        own.hold(down(&[Modifier::Option, Modifier::Command]));
         own.pressed(shortcut("option+cmd+k"), &usual);
-        own.modifiers(false);
+        own.let_go(&usual);
         assert_eq!(own.changed(&usual).talk, Some(shortcut("option+cmd+k")));
         assert_eq!(trouble(&usual, &own), None);
     }

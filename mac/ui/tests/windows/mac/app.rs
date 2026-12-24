@@ -362,13 +362,17 @@ pub fn the_next_keys_are_the_new_shortcut(mtm: MainThreadMarker) {
     stage.app.clicked();
     assert_eq!(*stage.mac.ours.borrow(), ours, "they closed the box");
 
+    let hold = |stage: &Stage, all: &[NSEventModifierFlags]| {
+        for held in all {
+            // Caps Lock is on all the while, and nobody presses it.
+            let held = *held | NSEventModifierFlags::CapsLock;
+            assert!(!stage.app.key_down(&event(NSEventType::FlagsChanged, 55, held)));
+        }
+    };
+    let (nothing, one) = (NSEventModifierFlags(0), NSEventModifierFlags::Command);
+    let modifiers = one | NSEventModifierFlags::Option;
     begin(&stage);
-    let modifiers = NSEventModifierFlags::Option | NSEventModifierFlags::Command;
-    // Caps Lock is on all the while, and nobody presses it.
-    for held in [modifiers, NSEventModifierFlags(0)] {
-        let held = held | NSEventModifierFlags::CapsLock;
-        assert!(!stage.app.key_down(&event(NSEventType::FlagsChanged, 55, held)));
-    }
+    hold(&stage, &[one, nothing]);
     stage.saying("Press another key with them, such as Space or a letter.");
     assert!(stage.app.key_down(&key(40, modifiers)), "nobody else gets them");
     assert_eq!(*stage.mac.ours.borrow(), ours, "until the app has answered");
@@ -378,6 +382,14 @@ pub fn the_next_keys_are_the_new_shortcut(mtm: MainThreadMarker) {
     stage.app.hear(with(samples::ready(), change));
     let talk: Shortcut = "option+cmd+k".parse().expect("a shortcut");
     assert_eq!(stage.mac.ours.borrow()[0], (Key::Talk, talk));
+
+    stage.choose("Mute and unmute", "Other keys…");
+    hold(&stage, &[one, modifiers, one, nothing]);
+    let Some(Wish::Change(change)) = stage.wishes().pop() else {
+        panic!("modifiers alone are no shortcut");
+    };
+    stage.app.hear(with(samples::ready(), change));
+    assert_eq!(*stage.mac.ours.borrow(), ours, "macOS does not hear those for us");
 }
 
 /// macOS says nothing of a key that goes up when it is not ours any more.
