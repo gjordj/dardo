@@ -21,7 +21,7 @@ use dardo_kernel::{Conversation, Decider, egress};
 use dardo_live::Ordered;
 use dardo_planner::{Briefing, Minds, Outcome, Planner, Runner, drawing_news, untyped};
 use dardo_protocol::brain::DrawEvent;
-use dardo_protocol::{Label, Mode, Origin, Say, ev};
+use dardo_protocol::{Label, Mode, Origin};
 use futures_util::FutureExt;
 use tokio::task::{JoinHandle, spawn_local};
 use tokio::time::sleep;
@@ -343,7 +343,7 @@ impl Planning {
                 Ordered::Waits { told, .. } => {
                     place.board.note(task, told);
                     at_work.turn.trace().tells(told);
-                    place.client.wire.tell(ev::SAY, &Say { text: told.into() });
+                    place.client.wire.say(told);
                     Ending::Done
                 }
                 Ordered::Nothing => Ending::Done,
@@ -386,8 +386,7 @@ impl Planning {
         let planner = Planner::new(run.runner.clone(), minds, self.briefing(task, at_work.turn.trace()));
         let says_so = async {
             online.goes().await;
-            let text = place.tongue().pick(OFFLINE).into();
-            place.client.wire.tell(ev::SAY, &Say { text });
+            place.client.wire.say(place.tongue().pick(OFFLINE));
             pending::<Infallible>().await
         };
         let work = async {

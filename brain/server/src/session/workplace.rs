@@ -17,7 +17,7 @@ use dardo_lines::{Command, Effect, Grammar, Verb, quote};
 use dardo_live::Failure;
 use dardo_planner::{ElementStore, Ended, Forecast, Ids, Journal, Parts, Runner, Settings, told_read};
 use dardo_protocol::brain::Speaker;
-use dardo_protocol::{ErrorEvent, Label, Mode, Say, WireCommand, ev};
+use dardo_protocol::{ErrorEvent, Label, Mode, WireCommand, ev};
 use dardo_text::tongue::Tongue;
 use tokio::sync::{oneshot, watch};
 use tokio::task::spawn_local;
@@ -137,7 +137,7 @@ impl Workplace {
 
     /// A few words for the user.
     pub fn says(&self, text: String) {
-        self.client.wire.tell(ev::SAY, &Say { text });
+        self.client.wire.say(text);
         self.client.did(Last::said(self.clock.now()));
     }
 

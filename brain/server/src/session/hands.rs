@@ -12,7 +12,7 @@ use dardo_kernel::{Frame, SessionClock};
 use dardo_lines::{Area, Command, Element, Point, Verb, sent};
 use dardo_planner::{Copied, Hands, Line, LineId, Marks, Posted, Ran, Report, moves_focus};
 use dardo_protocol::brain::{self, CommandResult, InkDraw, InkShape, SafetyEvent, SafetyOutcome};
-use dardo_protocol::{AxPlace, ElementRef, Label, Mode, NotDone, Say, WireCommand, WireImage, ev};
+use dardo_protocol::{AxPlace, ElementRef, Label, Mode, NotDone, WireCommand, WireImage, ev};
 use dardo_text::tongue::Tongue;
 use futures_util::future::{LocalBoxFuture, ready};
 
@@ -111,7 +111,7 @@ impl RunHands {
     }
 
     fn say(&self, text: &str) {
-        self.client.wire.tell(ev::SAY, &Say { text: text.into() });
+        self.client.wire.say(text);
         self.client.did(Last::said(self.clock.now()));
     }
 

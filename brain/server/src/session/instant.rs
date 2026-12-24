@@ -13,7 +13,7 @@ use dardo_lines::{Element, Tab, quote};
 use dardo_live::Ordered;
 use dardo_planner::{Ended, How, WHY_BEHIND, lists_names, told_behind, told_unread, why_unread};
 use dardo_protocol::brain::{Point, Unread};
-use dardo_protocol::{Mode, NotDone, Say, ev};
+use dardo_protocol::{Mode, NotDone};
 use dardo_text::tongue::Tongue;
 
 use super::asked::{Asked, Cause};
@@ -193,7 +193,7 @@ impl Instant {
         let stays = field == keys(place).await && (names_its_app || app == place.app());
         if takes_it && !stays {
             let text = self.give_back(place, place.tongue().pick(WENT_ON).into());
-            place.client.wire.tell(ev::SAY, &Say { text });
+            place.client.wire.say(text);
         }
         Ok(takes_it && stays)
     }

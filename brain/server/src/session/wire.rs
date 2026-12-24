@@ -6,7 +6,7 @@ use dardo_kernel::SessionClock;
 use dardo_kernel::connection::Message;
 use dardo_protocol::brain::{LiveActivity, Speaker, encode_brain};
 use dardo_protocol::media::{MediaKind, encode};
-use dardo_protocol::{ErrorEvent, Label, LabelUpdated, ev};
+use dardo_protocol::{ErrorEvent, Label, LabelUpdated, Say, ev};
 use serde::Serialize;
 use tokio::sync::mpsc::UnboundedSender;
 
@@ -52,6 +52,11 @@ impl Wire {
         let _ = self.out.send(Message::Media(media));
     }
 
+    /// A few words for the user.
+    pub fn say(&self, text: impl Into<String>) {
+        self.tell(ev::SAY, &Say { text: text.into() });
+    }
+
     pub fn error(&self, code: &str, message: impl Into<String>) {
         let error = ErrorEvent {
             code: code.into(),
@@ -94,7 +99,6 @@ impl Wire {
 
 #[cfg(test)]
 mod tests {
-    use dardo_protocol::Say;
     use serde_json::{Value, json};
     use tokio::sync::mpsc::unbounded_channel;
 
@@ -107,7 +111,7 @@ mod tests {
         wire.show(Label::Listening);
         wire.show(Label::Asking);
         wire.show(Label::Asking);
-        wire.tell(ev::SAY, &Say { text: "hi".into() });
+        wire.say("hi");
         wire.error("audio", "No speech heard");
         let mut heard = vec![];
         while let Ok(Message::Text(text)) = app.try_recv() {
