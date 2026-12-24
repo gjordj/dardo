@@ -26,9 +26,7 @@ pub const FILL: [u32; 2] = [0x3D5BFF, 0x7C54FF];
 pub const ACCENT: Pair = [0x3D5BFF, 0x8EA2FF];
 /// It waits for the user.
 pub const AMBER: Pair = [0xC27400, 0xFFC15C];
-pub const RED: Pair = [0xD92D5B, 0xFF6B8E];
-/// Of words over the screen that say what did not work. RED is too weak on
-/// glass.
+/// Of words over the screen that say what did not work.
 pub const WRONG: Pair = [0xB3101F, 0xFF8A8A];
 /// What the agent answers, to be told from what the user says.
 pub const ANSWER: Pair = [0x0A2D9E, 0xA9E1FF];
@@ -176,7 +174,6 @@ mod tests {
                 (INK, 15.0),
                 (PALE_INK, 6.0),
                 (ACCENT, 4.5),
-                (RED, 4.5),
                 // No words have it.
                 (AMBER, 3.0),
             ] {

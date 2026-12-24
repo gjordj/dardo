@@ -994,7 +994,6 @@ dependencies = [
  "dispatch2",
  "libc",
  "objc2",
- "objc2-app-kit",
  "objc2-application-services",
  "objc2-audio-toolbox",
  "objc2-av-foundation",
