@@ -54,6 +54,14 @@ things are and which rules the code keeps.
   DARDO_MAC=1 cargo test -p dardo-hands --test cancels
   ```
 
+  One clicks into two windows of its own while others are in front, and says how
+  long that takes. It has the pointer and the keys for some seconds, and nobody may
+  touch the Mac meanwhile:
+
+  ```sh
+  DARDO_MAC=1 cargo test -p dardo-hands --test behind
+  ```
+
   One shows a dialog for some seconds, and measures how soon the app knows of it.
   Nobody may touch the Mac meanwhile:
 
