@@ -35,9 +35,13 @@ fn with(view: View, change: impl FnOnce(&mut Settings)) -> View {
 }
 
 fn key(code: u16, modifiers: NSEventModifierFlags) -> Retained<NSEvent> {
+    event(NSEventType::KeyDown, code, modifiers)
+}
+
+fn event(kind: NSEventType, code: u16, modifiers: NSEventModifierFlags) -> Retained<NSEvent> {
     let writes = NSString::from_str(if code == RETURN { "\r" } else { "" });
     let event = NSEvent::keyEventWithType_location_modifierFlags_timestamp_windowNumber_context_characters_charactersIgnoringModifiers_isARepeat_keyCode(
-        NSEventType::KeyDown, NSPoint::ZERO, modifiers, 0.0, 0, None, &writes, &writes, false, code,
+        kind, NSPoint::ZERO, modifiers, 0.0, 0, None, &writes, &writes, false, code,
     );
     event.expect("an event")
 }
@@ -368,6 +372,12 @@ pub fn the_next_keys_are_the_new_shortcut(mtm: MainThreadMarker) {
 
     begin(&stage);
     let modifiers = NSEventModifierFlags::Option | NSEventModifierFlags::Command;
+    // Caps Lock is on all the while, and nobody presses it.
+    for held in [modifiers, NSEventModifierFlags(0)] {
+        let held = held | NSEventModifierFlags::CapsLock;
+        assert!(!stage.app.key_down(&event(NSEventType::FlagsChanged, 55, held)));
+    }
+    assert!(stage.has("Press another key with them, such as Space or a letter."));
     assert!(stage.app.key_down(&key(40, modifiers)), "nobody else gets them");
     assert_eq!(*stage.mac.ours.borrow(), ours, "until the app has answered");
     let Some(Wish::Change(change)) = stage.wishes().pop() else {

@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use freefall_app::Wish;
-use objc2_app_kit::NSEvent;
+use objc2_app_kit::{NSEvent, NSEventType};
 
 use super::App;
 use crate::host::Told;
@@ -54,13 +54,19 @@ impl App {
 
     /// In one of our windows. `true`: nobody else gets it.
     pub fn key_down(&self, event: &NSEvent) -> bool {
-        let keys = shortcuts::from_flags(event.keyCode(), event.modifierFlags().0 as u64);
+        let flags = event.modifierFlags().0 as u64;
+        let is_modifier = event.r#type() == NSEventType::FlagsChanged;
+        let keys = shortcuts::from_flags(event.keyCode(), flags);
         if self.own.borrow().is_recording {
             let settings = self.view.borrow().settings.clone();
-            self.act(Box::new(move |own| own.pressed(keys, &settings)));
-            return true;
+            self.act(Box::new(move |own| match is_modifier {
+                true => own.modifiers(shortcuts::are_down(flags)),
+                false => own.pressed(keys, &settings),
+            }));
+            // AppKit wants to know which modifiers are down.
+            return !is_modifier;
         }
-        if !keys.modifiers.is_empty() {
+        if is_modifier || !keys.modifiers.is_empty() {
             return false;
         }
         let menu_box = &self.windows.menu_box;

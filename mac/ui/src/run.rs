@@ -91,7 +91,9 @@ fn see_keys(app: Rc<App>) {
     });
     // SAFETY: AppKit calls it on this thread, the main one, and gets the event
     // it gave or none.
-    unsafe { NSEvent::addLocalMonitorForEventsMatchingMask_handler(NSEventMask::KeyDown, &see) };
+    unsafe {
+        NSEvent::addLocalMonitorForEventsMatchingMask_handler(NSEventMask::KeyDown | NSEventMask::FlagsChanged, &see);
+    }
 }
 
 /// The program that asks us to quit, while it does. Nobody asks for a user who
