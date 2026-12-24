@@ -211,6 +211,17 @@ mod tests {
     }
 
     #[test]
+    fn it_says_what_it_asked_them() {
+        let asked = Order {
+            why: Some("which Marta?".into()),
+            ..order("text Marta", NOW, End::Asked)
+        };
+        let page = read(&page_of(&asked, &own().clock));
+        assert_eq!(page[2..4], ["It asked you something", "Which Marta?"]);
+        assert!(text(&asked, &own().clock).contains("\nIt asked you something: which Marta?\n"));
+    }
+
+    #[test]
     fn what_was_only_answered_has_no_lines() {
         let answered = Order {
             by: By::Typed,

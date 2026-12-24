@@ -128,9 +128,9 @@ that it saves.
   closed turns its own microphone off: then it needs a headset, and says so.
 - **What you asked for last** is under that, and what it does now comes first. A
   click on one opens the **history** there: the last 200, by day, with what was done
-  for each, how long it took, and why, if it did not work. **Copy** gives you that
-  as text, for a report. It begins empty when the app starts, unless it may keep
-  what you ask.
+  for each, how long it took, and why it did not work or what it asked you. **Copy**
+  gives you that as text, for a report. It begins empty when the app starts, unless
+  it may keep what you ask.
 - **Work behind my windows**, below, lets you go on with your mouse and keyboard
   meanwhile, also when you turn it on while it works. Some apps ignore clicks while
   they are behind. Without it, it uses your mouse and keyboard, and stops when you

@@ -140,15 +140,24 @@ impl Draft {
             .ended
             .is_none_or(|before| !before.is_stop() && weight(how) >= weight(before));
         if counts {
+            // What it had asked is no reason for that.
+            self.why.take_if(|_| self.ended == Some(End::Asked));
             self.ended = Some(how);
         }
         counts
     }
 
+    pub fn ends_asking(&mut self, question: &str) {
+        if self.ends(End::Asked) {
+            self.why = Some(question.into());
+        }
+    }
+
     /// Who says only the start of the reason that is there adds nothing to it.
     pub fn fails(&mut self, why: &str) {
+        let counts = self.ends(End::Failed);
         let is_known = self.why.as_ref().is_some_and(|known| known.starts_with(why));
-        if self.ends(End::Failed) && !is_known {
+        if counts && !is_known {
             self.why = Some(why.into());
         }
     }

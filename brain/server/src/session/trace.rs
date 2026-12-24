@@ -281,6 +281,11 @@ impl Trace {
         });
     }
 
+    /// With this question for the user.
+    pub fn ends_asking(&self, question: &str) {
+        self.with(|draft, _| draft.ends_asking(question));
+    }
+
     pub fn fails(&self, why: &str) {
         self.with(|draft, _| draft.fails(why));
     }
@@ -557,6 +562,34 @@ mod tests {
             assert_eq!(entry.ended, expected, "{ends:?}");
             let failed = ends.contains(&End::Failed) && ends[0] != End::ByEsc;
             assert_eq!(entry.why.is_some(), failed, "{ends:?}");
+        }
+    }
+
+    /// Only while it ends with that. Who delegated the job asks it in words of its
+    /// own.
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn what_it_asked_them_last_is_kept() {
+        type Then = fn(&Trace);
+        let then: [(Then, End, Option<&str>); 6] = [
+            (|_| {}, End::Asked, Some("Which Marta?")),
+            (
+                |trace| trace.ends_asking("The first or the second?"),
+                End::Asked,
+                Some("The first or the second?"),
+            ),
+            (|trace| trace.ends(End::Done), End::Done, None),
+            (|trace| trace.ends(End::ByEsc), End::ByEsc, None),
+            (|trace| trace.fails("no network"), End::Failed, Some("no network")),
+            (|trace| trace.fails(""), End::Failed, Some("")),
+        ];
+        for (n, (then, ended, why)) in then.into_iter().enumerate() {
+            let world = World::new();
+            let trace = world.begins("text Marta");
+            trace.ends_asking("Which Marta?");
+            then(&trace);
+            drop(trace);
+            let entry = world.order();
+            assert_eq!((entry.ended, entry.why.as_deref()), (ended, why), "{n}");
         }
     }
 

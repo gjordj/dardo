@@ -291,6 +291,15 @@ async fn a_task_that_the_model_gave_up_says_what_it_tried() {
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]
+async fn a_task_that_ended_with_a_question_says_what_it_asked() {
+    let world = World::planning(json!({"mode": "drive"}), [""; 0]).0.recorded();
+    world.services.kept.replace(Some(ScriptedModel::new(["Which Marta?"])));
+    world.types("text Marta", false).await;
+    let order = world.orders().remove(0);
+    assert_eq!((order.ended, order.why.as_deref()), (End::Asked, Some("Which Marta?")));
+}
+
+#[tokio::test(flavor = "local", start_paused = true)]
 async fn it_says_how_long_a_line_waited_for_a_yes() {
     let reply = "press cmd+q\ndone \"tidy\"\n";
     let world = World::with(

@@ -570,7 +570,7 @@
         "did": {"type": "array", "items": {"$ref": "#/$defs/OrderLine"}, "description": "What was done for it, one after another."},
         "ended": {"enum": ["done", "asked", "silent", "went on", "failed", "stopped by Esc", "stopped by voice", "stopped by hand", "stopped"],
                   "description": "asked: with a question for them. silent: nothing was said or done, it was for somebody else. went on: they said more before it was over. stopped by hand: with the mouse, the keyboard or a button. stopped: nobody said why, as when the session ends."},
-        "why": {"type": "string", "description": "Why it ended so, when somebody said it."},
+        "why": {"type": "string", "description": "Why it ended so, when somebody said it, or what it asked them."},
         "took_ms": {"type": "integer", "minimum": 0}
       },
       "examples": [

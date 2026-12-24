@@ -621,7 +621,7 @@ pub struct Order {
     /// What was done for it, one after another.
     pub did: Vec<OrderLine>,
     pub ended: End,
-    /// Why it ended so, when somebody said it.
+    /// Why it ended so, when somebody said it, or what it asked them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub why: Option<String>,
     pub took_ms: i64,

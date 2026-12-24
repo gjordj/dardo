@@ -86,9 +86,9 @@ What counts, above all:
   has what Dardo typed, pictures, what is in your files, or keys. The words of an
   order are only counted when you speak of a password, a key or a code in it, or when
   something of it was typed into a password field. A password that you say for
-  anything else, without calling it one, is in it. When a model gives up, its reason
-  is there in its own words, which can be about what was on your screen. Only you can
-  read the file, and so can a program that runs as you.
+  anything else, without calling it one, is in it. When a model gives up or asks you
+  something, that is there in its own words, which can be about what was on your
+  screen. Only you can read the file, and so can a program that runs as you.
 - **Your recordings.** "Record my voice, for 7 days" in the settings is off until
   you turn it on. Then the sound of what you say lies on your disk, with the words
   that were understood: also a password that you say aloud, and what others say near

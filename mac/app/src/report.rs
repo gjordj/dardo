@@ -90,7 +90,9 @@ impl Evidence {
             // The words of the user, who saw it.
             None => {
                 let order = order?;
-                let why = order.why.as_ref().map(|why| self.hide(why));
+                // What it asked them is about their things.
+                let why = order.why.as_ref().filter(|_| order.ended == End::Failed);
+                let why = why.map(|why| self.hide(why));
                 let title = why.unwrap_or_else(|| "It did not do what I asked".into());
                 (title, "What it did", done(order))
             }
@@ -290,6 +292,13 @@ mod tests {
         };
         let (title, lines) = written(&Evidence::default().report([&failed].into_iter()).unwrap());
         assert_eq!((&*title, &*lines[0]), ("It is not in \"…\"", "In Mail"));
+        let asked = Order {
+            why: Some("Shall I tell Ana that Luis is late?".into()),
+            ..order(End::Asked, &[("click 1 2", "ok")])
+        };
+        let (title, lines) = written(&Evidence::default().report([&asked].into_iter()).unwrap());
+        assert_eq!(title, "It did not do what I asked");
+        assert!(!lines.iter().any(|line| line.contains("Ana")), "{lines:?}");
     }
 
     #[test]

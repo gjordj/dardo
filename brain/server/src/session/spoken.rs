@@ -112,7 +112,7 @@ impl Spoken {
             Note::Refused { line, why } => trace.refused(line, why),
             Note::Looked(look) => trace.looked(look),
             Note::Answered(answer) => match answer {
-                Answer::Asked(_) => self.ends(End::Asked),
+                Answer::Asked(question) => self.trace.take().ends_asking(question),
                 Answer::Given(words) if words.is_empty() && trace.did_nothing() => self.ends(End::Silent),
                 Answer::Given(_) => self.ends(End::Done),
                 Answer::GaveUp(failure) => self.fails(&failure.to_string()),
@@ -471,7 +471,8 @@ mod tests {
             Some(200),
             "it counts from what they said last"
         );
-        assert!(world.orders()[3].why.is_some());
+        let why = |order: usize| world.orders().remove(order).why;
+        assert!(why(3).is_some() && why(2).as_deref() == Some("Where?"));
     }
 
     /// The words of the user come from somebody else, and often later.
