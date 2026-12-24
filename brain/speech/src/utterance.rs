@@ -1,5 +1,6 @@
 //! What a recording asks for, before anything is planned.
 
+use std::cmp::Reverse;
 use std::collections::HashSet;
 use std::sync::LazyLock;
 
@@ -93,10 +94,12 @@ static MUTE_WORDS: Words = LazyLock::new(|| {
     .collect()
 });
 
-/// Said around these words.
+/// Said around these words. The longest come first: "σε παρακαλώ" before "παρακαλώ".
 static POLITE: LazyLock<Vec<String>> = LazyLock::new(|| {
-    let ours = ["hey", "ok", "okay", "please", "dardo", "por favor", "vale", "oye"];
-    ours.map(bare).into_iter().chain(elsewhere(|row| row.please)).collect()
+    let ours = ["hey", "ok", "okay", "please", "dardo", "por favor", "vale", "oye"].map(bare);
+    let mut all: Vec<String> = ours.into_iter().chain(elsewhere(|row| row.please)).collect();
+    all.sort_by_key(|word| Reverse(word.len()));
+    all
 });
 
 /// What the languages of the table say for it, as [`is_one_of`] looks it up.
