@@ -84,6 +84,8 @@ async fn a_row_with_more_in_it_goes_by_its_first_text() {
     world.app.shows.replace(rows);
     types(&world, "Click Deliveries.").await;
     assert_eq!((world.app.lines(), model.turns()), (vec!["click 50 15".into()], 0));
+    let asked = &world.app.heard("ax.query")[0];
+    assert_eq!(asked["front"], true, "nobody waits for what is behind");
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]

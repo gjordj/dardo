@@ -82,7 +82,7 @@ pub fn named_windows_of(app: &Handle, until: Instant) -> Vec<AppWindow> {
 /// The window of an app that has the keys, or would have them if it were in
 /// front.
 pub fn shown_by(app: &Handle) -> Option<Handle> {
-    app.element("AXFocusedWindow").or_else(|| app.element("AXMainWindow"))
+    app.front_window()
 }
 
 /// Of the first bar in a window that has some.

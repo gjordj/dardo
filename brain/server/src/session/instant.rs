@@ -432,7 +432,7 @@ fn in_situation<T>(overheard: bool, place: &Workplace, read: impl FnOnce(&Situat
 /// a closed menu, when nothing on the screen has that name.
 async fn find(intent: &Intent, place: &Workplace) -> Option<Named> {
     let on_screen = |control: &Element| Named::OnScreen(control.clone().into());
-    let elements = place.client.elements(FINDS_WITHIN).await?;
+    let elements = place.client.in_front(FINDS_WITHIN).await?;
     let names = match intent {
         Intent::Button(names) => names,
         Intent::Switch(names, on) => {

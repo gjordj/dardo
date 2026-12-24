@@ -874,8 +874,10 @@ async fn the_brain_finds_what_is_open_over_the_app_unless_it_works_in_that_app_a
         world.desk.float_window(2, CHAT, area);
         world.seen().await;
         let titles = |found: AxResult| -> Vec<_> { found.elements.into_iter().filter_map(|it| it.title).collect() };
-        world.says(ev::AX_QUERY, json!({"query_id": "ax_1"}));
-        assert_eq!(titles(world.found().await), listed);
+        for asks in [json!({"query_id": "ax_1"}), json!({"query_id": "ax_1", "front": true})] {
+            world.says(ev::AX_QUERY, asks);
+            assert_eq!(titles(world.found().await), listed);
+        }
         let at = json!({"x": 20, "y": 15, "frame_seq": 1});
         world.says(ev::AX_QUERY, json!({"query_id": "ax_2", "at": at}));
         assert_eq!(titles(world.found().await), [pressed]);

@@ -31,8 +31,8 @@ may run, and checks what came of it.
 2. "Next song", "turn it down a bit" and other words that say it all need no
    model, in English or Spanish: `instant` makes lines of them. "Go to Invoices"
    is one of them while something is called so. "Press Save" is one in all the
-   languages that Dardo hears, while exactly one control on the screen is called
-   that, or has the word for it in another language (`press.rs` in `instant`,
+   languages that Dardo hears, while exactly one control in the window in front is
+   called that, or has the word for it in another language (`press.rs` in `instant`,
    `named.rs` in `live`, the words in `names.rs` of `lines`). A row that nobody calls
    by all that it says goes by the first text in it. With none there it is the one
    command in the closed menus of the app (`menus.rs` in `mac/hands`), and no menu

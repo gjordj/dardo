@@ -275,6 +275,12 @@ impl dyn Element {
         windows
     }
 
+    /// Of an app: the window that has the keys, or would have them if the app were
+    /// in front.
+    pub fn front_window(&self) -> Option<Handle> {
+        self.element("AXFocusedWindow").or_else(|| self.element("AXMainWindow"))
+    }
+
     /// Of a web page.
     pub fn text_fields(&self, most: usize) -> Answer<Vec<Handle>> {
         self.search("AXTextFieldSearchKey", None, most)

@@ -76,8 +76,9 @@ fn is_ours(app: i32) -> bool {
 pub fn table(desk: &dyn Desk, app: i32, picture: Mapping) -> Table {
     let is_late = after(TIME);
     let budget = Budget::new(ELEMENTS, &is_late);
+    let root = desk.elements(app);
     // Three times as many, so that the best of them can go first.
-    let (mut rows, cut) = walk(&desk.elements(app), picture, 3 * ROWS, budget);
+    let (mut rows, cut) = walk(&root, root.windows(), picture, 3 * ROWS, budget);
     // What Return does in a field depends on the app.
     let bundle = bundle_of(desk, app);
     for row in rows.iter_mut().filter(|row| is_ours(app) || row.facts.takes_text()) {
@@ -91,12 +92,19 @@ pub fn table(desk: &dyn Desk, app: i32, picture: Mapping) -> Table {
 
 /// Not numbered: at most 300 elements of an app. With the whole screen in view
 /// what is open over that app comes first, whoever it belongs to, and the icons
-/// of the menu bar last.
-pub fn search(desk: &dyn Desk, scope: Scope, picture: Mapping) -> Vec<AxElement> {
+/// of the menu bar last. `only_front`: without those icons, and without the
+/// windows behind the one in front. Twenty apps have an icon there, and with them
+/// the slowest one decides when the list is ready.
+pub fn search(desk: &dyn Desk, scope: Scope, picture: Mapping, only_front: bool) -> Vec<AxElement> {
     let is_late = after(SEARCH);
     let budget = || Budget::new(ELEMENTS, &is_late);
     let infos = |(rows, _): (Vec<Row>, bool)| rows.into_iter().map(|row| row.info).collect::<Vec<_>>();
-    let of_app = |app| infos(walk(&desk.elements(app), picture, FOUND, budget()));
+    let of_app = |app| {
+        let app = desk.elements(app);
+        let front = only_front.then(|| app.front_window()).flatten();
+        let windows = front.map_or_else(|| app.windows(), |front| vec![front]);
+        infos(walk(&app, windows, picture, FOUND, budget()))
+    };
     let front = match scope {
         Scope::App(app) => return of_app(app),
         Scope::Screen { front } => front,
@@ -109,10 +117,11 @@ pub fn search(desk: &dyn Desk, scope: Scope, picture: Mapping) -> Vec<AxElement>
             let open = on_top(desk, &windows, front, picture);
             infos(walk_through(open, vec![], picture, FOUND, budget()))
         });
-        let icons = threads.spawn(|| icons(desk, &windows, own, picture));
+        let icons = (!only_front).then(|| threads.spawn(|| icons(desk, &windows, own, picture)));
         let app = front.map(of_app);
-        let [over, icons] = [over, icons].map(|asked| asked.join().unwrap_or_default());
-        [over, app.unwrap_or_default(), icons].concat()
+        let icons = icons.and_then(|asked| asked.join().ok());
+        let found = [over.join().ok(), app, icons];
+        found.into_iter().flatten().flatten().collect()
     })
 }
 
@@ -281,7 +290,7 @@ mod tests {
     fn find_in(app: Arc<FakeElement>) -> Vec<AxElement> {
         let desk = FakeDesk::new();
         desk.describe(EDITOR, app);
-        search(&desk, Scope::App(EDITOR), picture())
+        search(&desk, Scope::App(EDITOR), picture(), false)
     }
 
     #[test]
@@ -443,6 +452,21 @@ mod tests {
     }
 
     #[test]
+    fn a_search_in_front_leaves_out_the_windows_behind() {
+        let front = window(&[button("Save", 0.0, 0.0)]);
+        let windows = [window(&[button("Close", 0.0, 50.0)]), front.clone()];
+        let app = app(&windows).with("AXFocusedWindow", Attribute::Element(front));
+        let desk = FakeDesk::new();
+        desk.describe(EDITOR, app);
+        let names = |only_front| {
+            let found = search(&desk, Scope::App(EDITOR), picture(), only_front);
+            found.into_iter().filter_map(|info| info.title).collect::<Vec<_>>()
+        };
+        assert_eq!(names(true), ["Save"]);
+        assert_eq!(names(false), ["Close", "Save"]);
+    }
+
+    #[test]
     fn what_is_in_a_text_field_is_part_of_it() {
         let field = at(FakeElement::new("AXTextArea").titled("note"), 0.0, 0.0);
         let table = read(&app(&[window(&[field.around(&[text("milk", 0.0)])])]));
@@ -558,7 +582,7 @@ mod tests {
     fn a_walk_ends_when_its_budget_does() {
         let app: Handle = app(&[window(&[button("one", 0.0, 0.0), button("two", 0.0, 0.0)])]);
         let of = |elements| {
-            let (rows, cut) = walk(&app, picture(), 9, Budget::new(elements, &|| false));
+            let (rows, cut) = walk(&app, app.windows(), picture(), 9, Budget::new(elements, &|| false));
             (rows.len(), cut)
         };
         assert_eq!([of(2), of(3)], [(1, true), (2, false)]);
@@ -623,7 +647,7 @@ mod tests {
     const PANEL: Rect = Rect::new(200.0, 100.0, 400.0, 300.0);
 
     fn on_screen(desk: &FakeDesk) -> Vec<AxElement> {
-        search(desk, Scope::Screen { front: Some(EDITOR) }, picture())
+        search(desk, Scope::Screen { front: Some(EDITOR) }, picture(), false)
     }
 
     /// Their names and layers.
@@ -666,7 +690,9 @@ mod tests {
         let expected = [("On", "popover"), ("Wi-Fi", "popover"), ("Save", ""), ("Clock", "")];
         assert_eq!(told(&found), expected);
         assert!(found.iter().all(|info| info.dialog.is_none()), "it asks nothing");
-        let of_app = search(&desk, Scope::App(EDITOR), picture());
+        let in_front = search(&desk, Scope::Screen { front: Some(EDITOR) }, picture(), true);
+        assert_eq!(told(&in_front), expected[..3], "nobody is asked for an icon");
+        let of_app = search(&desk, Scope::App(EDITOR), picture(), false);
         assert_eq!(told(&of_app), [("Save", "")], "the only app that matters");
     }
 
@@ -745,7 +771,7 @@ mod tests {
         assert_eq!(told(&on_screen(&desk)), [("My words", "popover"), ("Save", "")]);
         at_layer(0);
         let in_front = Scope::Screen { front: Some(us) };
-        assert_eq!(told(&search(&desk, in_front, picture())), [("My words", "")]);
+        assert_eq!(told(&search(&desk, in_front, picture(), false)), [("My words", "")]);
     }
 
     #[test]

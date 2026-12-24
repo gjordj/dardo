@@ -536,9 +536,10 @@
         "unread": {"type": "boolean", "description": "Only after a line whose observed said unread, and true: answer just whether that was read by now. Never what is written there."},
         "opens": {"type": "string", "description": "Only for clients that announce ax.app: a name as in an `open` line. Answer just the app that the line would open, a page of its settings not included, as one element with the role AXApplication and its name as the title, or none. Nothing opens."},
         "menus": {"type": "boolean", "description": "Only for clients that announce ax.menus, and true: answer just the commands in the menus of the bound app, else of the one in front, that can be used now. No menu opens. Each is an element with the role AXMenuItem, its title, as ancestor the titles of the menus it is in with ` > ` between them, its keys if it has some, and no place. None when there is no time to read them all: the brain waits 300 ms."},
-        "chooses": {"type": "string", "description": "Only for clients that announce ax.menus: the way to a command as in a `choose` line. Answer just that command, with enabled false when it cannot be used now, or none. No menu opens."}
+        "chooses": {"type": "string", "description": "Only for clients that announce ax.menus: the way to a command as in a `choose` line. Answer just that command, with enabled false when it cannot be used now, or none. No menu opens."},
+        "front": {"type": "boolean", "description": "True: only what is in the window in front and what is open over it, without the windows behind and the icons of the menu bar, so that the answer is there sooner. The brain waits 300 ms. A client that does not know this answers with everything, as without it."}
       },
-      "examples": [{"query_id": "ax_1"}, {"query_id": "ax_2", "at": {"x": 640, "y": 360, "frame_seq": 17}}, {"query_id": "ax_3", "focus": true}, {"query_id": "ax_4", "unread": true}, {"query_id": "ax_5", "opens": "Safari"}, {"query_id": "ax_6", "menus": true}, {"query_id": "ax_7", "chooses": "File > Export as PDF…"}]
+      "examples": [{"query_id": "ax_1"}, {"query_id": "ax_2", "at": {"x": 640, "y": 360, "frame_seq": 17}}, {"query_id": "ax_3", "focus": true}, {"query_id": "ax_4", "unread": true}, {"query_id": "ax_5", "opens": "Safari"}, {"query_id": "ax_6", "menus": true}, {"query_id": "ax_7", "chooses": "File > Export as PDF…"}, {"query_id": "ax_8", "front": true}]
     },
     "Tokens": {
       "x-events": ["tokens.today"], "x-direction": "brain-to-client",

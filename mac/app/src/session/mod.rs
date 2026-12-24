@@ -219,7 +219,8 @@ impl Session {
                 }
                 _ => {
                     if let Some(scope) = self.place().sees(&*self.devices.desk) {
-                        found.elements = self.screen.search(scope).await;
+                        let only_front = query.front == Some(true);
+                        found.elements = self.screen.search(scope, only_front).await;
                     }
                 }
             }

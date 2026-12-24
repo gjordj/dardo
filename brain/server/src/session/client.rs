@@ -209,6 +209,16 @@ impl Client {
         self.list(AxQuery::default(), within).await
     }
 
+    /// Of that only the window in front and what is open over it: a list that is
+    /// there sooner.
+    pub async fn in_front(&self, within: Duration) -> Option<Vec<Element>> {
+        let query = AxQuery {
+            front: Some(true),
+            ..AxQuery::default()
+        };
+        self.list(query, within).await
+    }
+
     /// What a click there would press, of an app that can `ax.at`.
     pub async fn under(&self, at: AxPlace) -> Option<Element> {
         let query = AxQuery {

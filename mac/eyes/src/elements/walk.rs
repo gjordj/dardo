@@ -30,10 +30,15 @@ struct Step {
     is_open: bool,
 }
 
-/// At most so many of the elements of an app in the picture, and whether there
-/// may be more.
-pub(super) fn walk(app: &Handle, picture: Mapping, most: usize, budget: Budget) -> (Vec<Row>, bool) {
-    let windows = app.windows();
+/// At most so many of the elements in these windows of an app, and of what is
+/// open over them, and whether there may be more.
+pub(super) fn walk(
+    app: &Handle,
+    windows: Vec<Handle>,
+    picture: Mapping,
+    most: usize,
+    budget: Budget,
+) -> (Vec<Row>, bool) {
     let open = open_containers(app, &windows).into_iter().map(|open| {
         let around = Around {
             dialog: dialog_around(&open, false),
