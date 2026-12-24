@@ -10,6 +10,7 @@ mod eyes;
 mod failure;
 mod finder;
 mod history;
+mod line;
 mod live;
 mod matching;
 mod mind;
@@ -25,6 +26,7 @@ mod targets;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
 mod tools;
+mod user;
 
 pub use app_asks::{after_the_end, is_meant};
 pub use desk::{ActingTurn, Delegated, Desk, NOT_UNDERSTOOD, News, Note, Order, Ordered};
@@ -34,8 +36,9 @@ pub use failure::Failure;
 pub use finder::Finder;
 pub use live::{Live, Parts};
 pub use matching::names_it;
-pub use mind::{Answer, asks};
+pub use mind::Answer;
 pub use plan::{Plan, Step};
 pub use prompt::{Reaches, for_computer, instructions};
+pub use reply::asks;
 pub use targets::Targets;
 pub use tools::{AFTER_A_FAILURE, BUSY, Tools};

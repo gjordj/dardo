@@ -1,177 +1,267 @@
-//! What a reply asks for, line by line while the model writes it.
+//! One reply of the model, and what came of it so far. Its commands run while it
+//! is still writing the rest.
 
-use dardo_lines::{Cutter, all_said};
+use std::cell::RefCell;
+use std::rc::Rc;
 
-use crate::command::Command;
+use dardo_kernel::{Frame, ModelError};
+use futures_util::StreamExt;
+use futures_util::stream::{LocalBoxStream, iter};
+use tokio::sync::SetOnce;
+use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
+
+use crate::command::{Command, Doer, Outcome};
+use crate::eyes::{Act, Eyes};
 use crate::failure::Failure;
+use crate::line::{Line, Lines};
+use crate::tools::AFTER_A_FAILURE;
 
-#[derive(Debug, Clone, PartialEq)]
-pub enum Line {
-    /// Something to do, as it was written, or why that cannot be read.
-    Do(String, Result<Command, String>),
-    /// The commands finish the request. Then some words for the user, or none.
-    Done(String),
-    /// The request did not work, and the model goes on with it no longer.
-    Failed(Failure),
-    /// Nothing that was said was for the model.
-    Silent,
-    /// It has to see the screen first.
-    Look,
-    /// Words for the user.
-    Said(String),
-}
+/// Commands of one reply. A long form needs fewer.
+pub const MAX_COMMANDS: usize = 40;
+/// Of a command that began and of which nothing more was heard.
+pub const BROKEN_OFF: &str = "broken off: it may be done, or a part of it";
 
-/// Cuts a stream of text into lines.
 #[derive(Debug, Default)]
-pub struct Lines {
-    cutter: Cutter,
+pub struct Reply {
+    pub written: String,
+    /// Each command, and what came of it, if anything did yet.
+    pub commands: Vec<(String, Option<Outcome>)>,
+    /// One of them acts.
+    acts: bool,
+    /// For the user, each with how many commands stand before it.
+    pub words: Vec<(usize, String)>,
+    /// Nothing is for the user: what was said was not for the model.
+    pub silent: bool,
+    /// The commands finish the request, and then it says this.
+    pub done: Option<String>,
+    /// It goes on with the request no longer.
+    pub failed: Option<Failure>,
+    /// The connection was lost before its end.
+    pub is_cut_off: bool,
 }
 
-impl Lines {
-    /// The lines this piece completes.
-    pub fn feed(&mut self, piece: &str) -> Vec<Line> {
-        let lines = self.cutter.feed(piece, is_command);
-        lines.iter().filter_map(|line| read(line)).collect()
+/// Why a reply was not read to its end.
+pub enum Halt {
+    /// It needs the screen as it is now, after what it did last. The commands
+    /// that are left did not run, because of this.
+    Look(&'static str, Option<Act>),
+    Failed(ModelError),
+}
+
+/// What one reply may do.
+pub struct Limits<'a> {
+    /// The screenshot it is written with.
+    pub shown: Option<&'a Rc<Frame>>,
+    /// The model has one already that shows the same.
+    pub is_known: bool,
+    /// It was sent none, and may ask for one.
+    pub may_look: bool,
+    /// What it points at may have changed since the screenshot.
+    pub recheck: bool,
+    /// Set once the user has finished talking. Nothing runs or shows before.
+    pub sure: &'a SetOnce<()>,
+}
+
+impl Reply {
+    /// So many commands did, before one that did not.
+    pub fn went_well(&self) -> usize {
+        let went_well = |(_, outcome): &&(String, Option<Outcome>)| outcome.as_ref().is_some_and(|it| it.went_well);
+        self.commands.iter().take_while(went_well).count()
     }
 
-    /// The last one, when the text ends without a break.
-    pub fn end(&mut self) -> Option<Line> {
-        read(&self.cutter.end(is_command)?)
+    /// One of its commands did.
+    pub fn has_begun(&self) -> bool {
+        self.commands.iter().any(|(_, outcome)| outcome.is_some())
+    }
+
+    /// One of them did, and is not over.
+    pub fn is_acting(&self) -> bool {
+        let mut commands = self.commands.iter();
+        commands.any(|(line, outcome)| *outcome == Some(Outcome::new(line, false, BROKEN_OFF)))
+    }
+
+    /// The last one that began only waited for a yes: that is none.
+    pub fn takes_back_the_last(&mut self) {
+        let last = self.commands.iter_mut().rfind(|(_, outcome)| outcome.is_some());
+        if let Some((_, outcome)) = last {
+            *outcome = None;
+        }
+    }
+
+    /// All of its commands, when it does something with them.
+    pub fn did(&self) -> Option<String> {
+        let lines = self.commands.iter().map(|(line, _)| line.as_str());
+        self.acts.then(|| lines.collect::<Vec<_>>().join("\n"))
+    }
+
+    /// The user hears something, or that it is done.
+    pub fn speaks(&self) -> bool {
+        !self.silent && (self.is_last() || !self.words.is_empty())
+    }
+
+    /// The model thinks that nothing is left to do for the request.
+    fn is_last(&self) -> bool {
+        self.done.is_some() || self.failed.is_some()
+    }
+
+    /// Nothing is left to do for the request.
+    pub fn finishes(&self) -> bool {
+        self.commands.is_empty() || self.is_last() && self.went_well() == self.commands.len()
+    }
+
+    /// To the user.
+    pub fn says(&self) -> String {
+        let done = self.done.iter().filter(|words| self.finishes() && !words.is_empty());
+        let words = self.words.iter().map(|(_, words)| words).chain(done);
+        words.map(String::as_str).collect::<Vec<_>>().join("\n")
     }
 }
 
-/// Its texts may have several lines.
-fn is_command(line: &str) -> bool {
-    Command::read(line).is_some() || after_failed(line).is_some()
-}
+/// Also of Chinese and Japanese, and of Arabic.
+const QUESTION_MARKS: [char; 3] = ['?', '？', '؟'];
 
-/// `None` for a line without anything in it, such as the fence of a code
-/// block.
-fn read(line: &str) -> Option<Line> {
-    let line = line.trim();
-    let bare = line.trim_matches(['`', '*', ' ']);
-    if bare.is_empty() {
-        return None;
+/// The words ask the user something. Before their end, a question in quotes is
+/// somebody else's, and a "?" before a letter is a part of a link.
+pub fn asks(words: &str) -> bool {
+    let is_after_it = |c: char| !c.is_alphanumeric() && !QUESTION_MARKS.contains(&c);
+    if words.trim_end_matches(is_after_it).ends_with(QUESTION_MARKS) {
+        return true;
     }
-    if let Some(words) = after(bare, "DONE") {
-        return Some(Line::Done(
-            words.trim_start_matches([' ', ':', '.', ',', '-']).to_owned(),
-        ));
-    }
-    if let Some(failure) = after_failed(line).and_then(|texts| Failure::read(&all_said(texts))) {
-        return Some(Line::Failed(failure));
-    }
-    if let Some(command) = Command::read(line) {
-        return Some(Line::Do(line.to_owned(), command));
-    }
-    Some(match bare.trim_matches('.').to_ascii_uppercase().as_str() {
-        "SILENT" => Line::Silent,
-        "LOOK" => Line::Look,
-        _ => Line::Said(line.to_owned()),
+    let mut is_quoted = false;
+    let next = words.chars().skip(1).map(Some).chain([None]);
+    words.chars().zip(next).any(|(c, next)| {
+        is_quoted = match c {
+            '"' => !is_quoted,
+            '«' | '“' => true,
+            '»' | '”' => false,
+            _ => is_quoted,
+        };
+        QUESTION_MARKS.contains(&c) && !is_quoted && !next.is_some_and(char::is_alphanumeric)
     })
 }
 
-/// The texts of `failed "what did not work" "what was tried"`. Without quotes
-/// they are words for the user.
-fn after_failed(line: &str) -> Option<&str> {
-    let line = line.trim_start_matches(|c: char| !c.is_alphabetic());
-    let (word, texts) = line.split_once(char::is_whitespace)?;
-    let is_it = word.eq_ignore_ascii_case("failed") && texts.trim_start().starts_with('"');
-    is_it.then_some(texts)
+/// Read a reply to its end. Its commands go out as soon as each is written.
+pub async fn read(
+    pieces: LocalBoxStream<'_, Result<String, ModelError>>,
+    limits: &Limits<'_>,
+    reply: &RefCell<Reply>,
+    commands: UnboundedSender<Result<Command, String>>,
+) -> Result<(), Halt> {
+    let mut lines = Lines::default();
+    // The last line may have no end.
+    let mut pieces = pieces.map(Some).chain(iter([None]));
+    while let Some(piece) = pieces.next().await {
+        let piece = piece.transpose().map_err(Halt::Failed)?;
+        let mut reply = reply.borrow_mut();
+        let whole = match &piece {
+            Some(piece) => {
+                reply.written.push_str(piece);
+                lines.feed(piece)
+            }
+            None => lines.end().into_iter().collect(),
+        };
+        for line in whole {
+            match line {
+                Line::Do(line, command) => {
+                    reply.commands.push((line, None));
+                    reply.acts |= command.as_ref().is_ok_and(Command::acts);
+                    let points = command.as_ref().is_ok_and(|command| !command.points().is_empty());
+                    let blind = points && limits.shown.is_none();
+                    let command = match command {
+                        _ if blind && limits.may_look && reply.commands.len() == 1 => {
+                            let why = "not run: you had no screenshot to point in. Here it is.";
+                            return Err(Halt::Look(why, None));
+                        }
+                        _ if blind => Err("not run: you have no screenshot to point in".into()),
+                        _ if reply.commands.len() > MAX_COMMANDS => {
+                            Err(format!("not run: at most {MAX_COMMANDS} commands in one reply"))
+                        }
+                        command => command,
+                    };
+                    // Nobody takes it when the running of commands was halted.
+                    let _ = commands.send(command);
+                }
+                Line::Look if limits.may_look && reply.commands.is_empty() => return Err(Halt::Look("", None)),
+                Line::Look => {}
+                Line::Silent => reply.silent = true,
+                Line::Done(words) => reply.done = Some(words),
+                Line::Failed(failure) => reply.failed = Some(failure),
+                Line::Said(words) => {
+                    let after = reply.commands.len();
+                    reply.words.push((after, words));
+                }
+            }
+        }
+    }
+    Ok(())
 }
 
-/// What follows a word that starts the line.
-fn after<'a>(line: &'a str, word: &str) -> Option<&'a str> {
-    let rest = line.strip_prefix(word)?;
-    (!rest.starts_with(|c: char| c.is_alphanumeric() || c == '_')).then(|| rest.trim())
+/// Run the commands one after another, once the user has finished talking.
+pub async fn run(
+    mut commands: UnboundedReceiver<Result<Command, String>>,
+    limits: &Limits<'_>,
+    reply: &RefCell<Reply>,
+    eyes: &Eyes,
+    mut doer: Doer<'_>,
+) -> Result<Option<Act>, Halt> {
+    let mut to_recheck = limits.shown.filter(|_| limits.recheck);
+    let mut stuck = false;
+    let mut n = 0;
+    while let Some(command) = commands.recv().await {
+        limits.sure.wait().await;
+        if !stuck && command.as_ref().is_ok_and(Command::acts) {
+            // Before the look: a job would go on changing the screen.
+            doer.make_room().await;
+        }
+        let points = command.as_ref().map(Command::points).unwrap_or_default();
+        if let Some(shown) = to_recheck.filter(|_| !points.is_empty()) {
+            // What it opened covers what is in the screenshot.
+            if doer.acted.is_some_and(|act| act.opened) {
+                doer.looks().await;
+            }
+            if eyes.moved(shown, points).await {
+                let why = "not run: the screen changed after that screenshot. Here it is now.";
+                return Err(Halt::Look(why, doer.acted));
+            }
+            to_recheck = None;
+        }
+        let line = reply.borrow().commands[n].0.clone();
+        reply.borrow_mut().commands[n].1 = Some(Outcome::new(&line, false, BROKEN_OFF));
+        let outcome = match &command {
+            Err(why) => doer.refused(&line, why),
+            Ok(_) if stuck => doer.refused(&line, AFTER_A_FAILURE),
+            Ok(command) => doer.run(&line, command).await,
+        };
+        stuck |= !outcome.went_well;
+        reply.borrow_mut().commands[n].1 = Some(outcome);
+        n += 1;
+    }
+    Ok(doer.acted)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn act(line: &str) -> Line {
-        Line::Do(line.into(), Ok(Command::Act(line.into())))
-    }
-
-    fn said(words: &str) -> Line {
-        Line::Said(words.into())
-    }
-
-    fn failed(texts: &[&str]) -> Line {
-        let texts: Vec<String> = texts.iter().map(|&text| text.into()).collect();
-        Line::Failed(Failure::read(&texts).unwrap())
-    }
-
-    fn all(reply: &str) -> Vec<Line> {
-        let mut lines = Lines::default();
-        let mut all = lines.feed(reply);
-        all.extend(lines.end());
-        all
-    }
-
     #[test]
-    fn a_line_is_known_as_soon_as_it_ends() {
-        let mut lines = Lines::default();
-        assert_eq!(lines.feed("click 1"), []);
-        assert_eq!(
-            lines.feed(" 2\nDONE Al"),
-            [act("click 1 2")],
-            "it runs while the rest is still being written"
-        );
-        assert_eq!(lines.feed("l set.\n\nNow"), [Line::Done("All set.".into())]);
-        assert_eq!(lines.feed("\n"), [said("Now")]);
-    }
-
-    #[test]
-    fn reads_every_kind_of_line() {
-        for (reply, read) in [
-            ("SILENT", vec![Line::Silent]),
-            ("`silent.`", vec![Line::Silent]),
-            ("**LOOK**\n", vec![Line::Look]),
-            ("DONE", vec![Line::Done("".into())]),
-            ("DONE. All set.", vec![Line::Done("All set.".into())]),
+    fn a_question_has_its_mark_outside_of_quotes() {
+        for (words, is_one) in [
+            ("Which Marta?", true),
+            ("どれですか？", true),
+            ("أي واحد؟", true),
+            ("On it.\n¿Se lo mando a Marta (la de \"ventas\")?", true),
+            ("Shall I write \"Are you coming?\"", true),
+            ("**What time** shall I move it to? It is at nine now.", true),
             (
-                "It is three.\r\n\r\nIn the afternoon.",
-                vec![said("It is three."), said("In the afternoon.")],
+                "I see no tab \"Matilda\". Which one? There are «Audio» and «Podcast».",
+                true,
             ),
-            ("Look at the button", vec![said("Look at the button")]),
-            ("DONEGAL is a county", vec![said("DONEGAL is a county")]),
-            ("```\npress enter\n```", vec![act("press enter")]),
-            (
-                "open \"Mail\"\ntasks\nOpen it.",
-                vec![
-                    act("open \"Mail\""),
-                    Line::Do("tasks".into(), Ok(Command::Tasks)),
-                    said("Open it."),
-                ],
-            ),
-            ("", vec![]),
-            (
-                "press escape\nfailed \"I could not.\" \"Open it: gone\" \"Look for it\"",
-                vec![
-                    act("press escape"),
-                    failed(&["I could not.", "Open it: gone", "Look for it"]),
-                ],
-            ),
-            ("`FAILED \"No.\"`", vec![failed(&["No."])]),
-            (
-                "failed \"I could\nnot.\" \"Open it:\n\"gone\"\"",
-                vec![failed(&["I could not.", "Open it: \"gone\""])],
-            ),
-            ("failed to open it", vec![said("failed to open it")]),
-            ("Failed.", vec![said("Failed.")]),
-            // Nobody hears the text of a mail.
-            (
-                "type \"Dear Ann,\n\nBest, Tom\"\nDONE",
-                vec![act("type \"Dear Ann,\\n\\nBest, Tom\""), Line::Done("".into())],
-            ),
-            (
-                "type \"Dear Ann,\nIt is done.",
-                vec![act("type \"Dear Ann,\\nIt is done.\\n")],
-            ),
+            ("It is at example.com/?q=flights", false),
+            ("Ana asks: «¿Vienes a la reunión?». The field is empty.", false),
+            ("\"Shall we eat at two?\" and “How late?” are from Pablo.", false),
+            ("", false),
         ] {
-            assert_eq!(all(reply), read, "{reply}");
+            assert_eq!(asks(words), is_one, "{words}");
         }
     }
 }

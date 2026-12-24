@@ -1,0 +1,288 @@
+use super::*;
+
+#[tokio::test(start_paused = true)]
+async fn gets_the_screen_when_it_asks_or_points_without_one() {
+    for first in ["LOOK", "click 5 5\nDONE"] {
+        let world = World::new();
+        let model = ScriptedModel::new([first, "click 100 50\nDONE"]);
+        answer(&world, &model, "go ahead", false).await;
+        assert_eq!(model.prompt(0), format!("go ahead\n\n{NO_LOOK}"));
+        assert!(model.prompt(1).ends_with(LOOK));
+        assert_eq!(*world.desk.lines.borrow(), ["click 100 50"], "{first}");
+    }
+    // It may name what it wants without having seen it.
+    let world = World::new();
+    world.desk.shows([button("Send", 100, 40)]);
+    let model = ScriptedModel::new(["click @'Send'\nDONE"]);
+    answer(&world, &model, "press send", false).await;
+    assert_eq!(
+        (&*world.desk.lines.borrow(), model.turns()),
+        (&vec!["click 120 50".into()], 1)
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn says_so_when_there_is_nothing_to_see() {
+    let world = World::new();
+    world.hold.report(Some("a password field".into()));
+    let model = ScriptedModel::new(["LOOK", "click 5 5\nDONE", "I cannot see the screen."]);
+    answer(&world, &model, "go ahead", false).await;
+    assert_eq!(model.prompt(1), "[The screen cannot be shown now: a password field.]");
+    assert!(model.prompt(2).contains("you have no screenshot to point in"));
+    assert!(model.sent.borrow().iter().all(|sent| sent.images == 0));
+    assert!(world.desk.lines.borrow().is_empty());
+    assert_eq!(*world.desk.news.borrow(), [says("I cannot see the screen.")]);
+    world.desk.first.replace(Some(OPEN.into()));
+    let model = ScriptedModel::new(["DONE"]);
+    answer(&world, &model, "open Safari and go on", false).await;
+    assert!(!model.prompt(0).contains("LOOK"), "it would see nothing");
+}
+
+#[tokio::test(start_paused = true)]
+async fn points_again_when_the_screen_changed_there() {
+    let world = World::new();
+    let slow = Script {
+        before_first: Duration::from_millis(30),
+        ..Script::from("click 100 100\nDONE")
+    };
+    let model = ScriptedModel::new([slow.clone(), "click 9 9\nDONE".into()]);
+    let changes = async {
+        sleep(Duration::from_millis(10)).await;
+        world.push_screen(1.0, Some((90, 90)));
+    };
+    futures_util::future::join(answer(&world, &model, "press accept", true), changes).await;
+    assert_eq!(*world.desk.lines.borrow(), ["click 9 9"]);
+    assert!(model.prompt(1).contains("the screen changed after that screenshot"));
+}
+
+/// Asks it something on a screen with this mark, and answers with how many
+/// pictures went along and what was said of the screen.
+async fn shown(
+    world: &World,
+    mind: &mut Mind,
+    model: &ScriptedModel,
+    mark: Option<Area>,
+    look: bool,
+) -> (usize, String) {
+    world.ring.push(marked(world.clock.now(), mark.as_slice()));
+    mind.history.tell("go on");
+    mind.answer(None, look, &SetOnce::new_with(Some(()))).await;
+    let images = model.sent.borrow().last().unwrap().images;
+    let said = model.prompt(model.turns() - 1);
+    (images, said.lines().last().unwrap().to_owned())
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_screenshot_that_it_has_is_not_sent_again() {
+    let world = World::new();
+    let model = ScriptedModel::new(["DONE"; 10]);
+    let mut mind = mind(&world, &model);
+    let area = |x, y, w, h| Some(Area { x, y, w, h });
+    let (sent, kept, none) = ((1, LOOK.to_owned()), (0, KNOWN.to_owned()), (0, NO_LOOK.to_owned()));
+    for (mark, look, expected) in [
+        (None, true, &sent),
+        (None, true, &kept),
+        // It has it, whether the words need it or not.
+        (None, false, &kept),
+        // A cursor blinks.
+        (area(200, 100, 2, 16), true, &kept),
+        // An icon in the menu bar shows that they talk.
+        (area(200, 0, 60, 8), true, &kept),
+        // A switch as small as a word flips.
+        (area(200, 100, 13, 13), false, &none),
+        (area(200, 100, 13, 13), true, &sent),
+        (area(200, 100, 13, 13), true, &kept),
+    ] {
+        assert_eq!(
+            shown(&world, &mut mind, &model, mark, look).await,
+            *expected,
+            "{mark:?} {look}"
+        );
+    }
+    // One that remembers nothing has no screenshot either.
+    model.forgot.set(true);
+    let (images, _) = shown(&world, &mut mind, &model, area(200, 100, 13, 13), true).await;
+    assert_eq!(images, 1);
+}
+
+/// They talk for a while, and then their words are there.
+async fn talks(world: &World, mind: &mut Mind, words: &str, look: bool, moves: Option<usize>) {
+    let _ = timeout(Duration::from_millis(1), mind.rest(true)).await;
+    if let Some(x) = moves {
+        world.push_screen(world.clock.now(), Some((x, 90)));
+    }
+    mind.history.tell(format!("[the user said] {words}"));
+    mind.carry_out(None, None, look, &SetOnce::new_with(Some(()))).await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn it_sees_the_screen_while_they_talk() {
+    let world = World::new();
+    world.push_screen(0.0, None);
+    let model = ScriptedModel::new(["DONE", "DONE", ".", "DONE", ".", "DONE", "DONE", "DONE"]);
+    let mut mind = mind(&world, &model);
+    let pictures = || model.sent.borrow().iter().map(|sent| sent.images).collect::<Vec<_>>();
+    // The first time nobody knows whether the screen holds still.
+    talks(&world, &mut mind, "what is this?", true, None).await;
+    assert_eq!(pictures(), [1]);
+    // It has this one.
+    talks(&world, &mut mind, "and that?", true, None).await;
+    assert_eq!(pictures(), [1, 0]);
+
+    world.push_screen(1.0, Some((30, 90)));
+    let _ = timeout(Duration::from_millis(1), mind.rest(false)).await;
+    assert_eq!(pictures(), [1, 0], "nobody talks");
+    mind.history.tell("[Dardo note] It is done.");
+    talks(&world, &mut mind, "click it", true, None).await;
+    assert_eq!(pictures(), [1, 0, 1, 0]);
+    assert_eq!(
+        model.prompt(2),
+        "[Dardo note] It is done.\n\n[Dardo note] The user begins to talk. A screenshot of the screen as it \
+         is now is attached; it is 320x240 pixels. What they say comes next. Reply with exactly: ."
+    );
+    assert_eq!(model.prompt(3), format!("[the user said] click it\n\n{KNOWN}"));
+    assert!(world.desk.news.borrow().is_empty(), "its answer is for nobody");
+
+    // It moves while they talk: that one was for nothing, and the next one would be.
+    world.push_screen(2.0, Some((60, 90)));
+    talks(&world, &mut mind, "and this?", true, Some(90)).await;
+    assert_eq!(pictures(), [1, 0, 1, 0, 1, 1]);
+    world.push_screen(3.0, Some((120, 90)));
+    talks(&world, &mut mind, "and now?", true, Some(150)).await;
+    assert_eq!(pictures(), [1, 0, 1, 0, 1, 1, 1]);
+}
+
+/// Words that need no screen say nothing about the next ones.
+#[tokio::test(start_paused = true)]
+async fn it_sees_nothing_ahead_of_words_that_need_no_screen() {
+    let world = World::new();
+    let model = ScriptedModel::new(["DONE"; 9]);
+    let mut mind = mind(&world, &model);
+    for (i, (look, turns)) in [(true, 1), (false, 3), (true, 4), (true, 6)].into_iter().enumerate() {
+        world.push_screen(i as f64, Some((20 * i, 90)));
+        talks(&world, &mut mind, "go on", look, None).await;
+        assert_eq!(model.turns(), turns, "{i}");
+    }
+    // Nor while the app hides something.
+    world.hold.report(Some("a password field".into()));
+    world.push_screen(9.0, Some((200, 90)));
+    let _ = timeout(Duration::from_millis(1), mind.rest(true)).await;
+    assert_eq!(model.turns(), 6);
+}
+
+#[tokio::test(start_paused = true)]
+async fn it_shows_nothing_ahead_without_internet() {
+    let world = World::new();
+    let model = ScriptedModel::new(["DONE"; 9]);
+    let mut mind = mind(&world, &model);
+    talks(&world, &mut mind, "what is this?", true, None).await;
+    for (is_there, turns) in [(false, 1), (true, 2)] {
+        world.online.set(is_there);
+        world.push_screen(1.0, Some((30, 90)));
+        let _ = timeout(Duration::from_millis(1), mind.rest(true)).await;
+        assert_eq!(model.turns(), turns);
+    }
+}
+
+/// It would have pointed at the other one: that has its sign in there.
+#[tokio::test(start_paused = true)]
+async fn a_name_is_for_what_is_not_in_its_screenshot() {
+    let world = World::new();
+    let sign = Area {
+        x: 210,
+        y: 45,
+        w: 10,
+        h: 10,
+    };
+    world.ring.push(marked(0.0, &[sign]));
+    world
+        .desk
+        .shows([button("New Message", 200, 40), button("Message body", 60, 100)]);
+    let model = ScriptedModel::new(["click 20 20\nclick @\"Message\"\nDONE"]);
+    answer(&world, &model, "reply that I agree", true).await;
+    assert_eq!(*world.desk.lines.borrow(), ["click 20 20", "click 80 110"]);
+}
+
+/// The menu of their last message did not open, and the list of chats beside it
+/// has the word: what they wrote would go to somebody else.
+#[tokio::test(start_paused = true)]
+async fn nothing_is_written_when_what_it_hoped_for_did_not_come() {
+    let world = World::new();
+    let area = |x, y, w, h| Area { x, y, w, h };
+    world.ring.push(marked(0.0, &[area(14, 104, 60, 8)]));
+    world.desk.shows([Element {
+        role: "AXStaticText".into(),
+        value: "Can you edit the video by Friday?".into(),
+        area: area(10, 100, 90, 20),
+        ..Element::default()
+    }]);
+    let edits = "click 200 90\nclick @\"Edit|Editar\"\npress cmd+a\ntype \"See you at six.\"\npress return\nDONE";
+    let model = ScriptedModel::new([edits, "The menu did not open."]);
+    answer(&world, &model, "change my last message, it is at six", true).await;
+    assert_eq!(*world.desk.lines.borrow(), ["click 200 90"]);
+    let told = model.prompt(1);
+    assert!(told.contains("could not find \"Edit|Editar\" on screen"), "{told}");
+}
+
+/// Not a picture of a window that is still on its way.
+#[tokio::test(start_paused = true)]
+async fn looks_again_when_what_it_did_has_settled() {
+    let world = World::new();
+    world.desk.takes.set(Duration::from_millis(40));
+    let model = ScriptedModel::new(["press cmd+n\nclick 100 100\nDONE", "click 9 9\nDONE"]);
+    let slides_in = async {
+        for step in 0..5 {
+            sleep(Duration::from_millis(30)).await;
+            world.push_screen(world.clock.now(), Some((90 + 10 * step, 90)));
+        }
+        model.turns()
+    };
+    let (_, turns) = futures_util::future::join(answer(&world, &model, "a new note", true), slides_in).await;
+    assert!(model.prompt(1).contains("the screen changed after that screenshot"));
+    assert_eq!(turns, 1);
+}
+
+/// The screenshot shows what was there before. A click where something was
+/// in it does not land in the window that has just come.
+#[tokio::test(start_paused = true)]
+async fn no_click_from_before_it_lands_in_what_opened() {
+    let click = "click 100 100\nDONE";
+    for (first, replies) in [
+        (Some(OPEN), [Script::from(click), "click 9 9\nDONE".into()]),
+        // The same when it is the model that opens it.
+        (
+            None,
+            [Script::from(&*format!("{OPEN}\n{click}")), "click 9 9\nDONE".into()],
+        ),
+    ] {
+        let world = World::new();
+        world.desk.first.replace(first.map(String::from));
+        world.desk.posted.set(Some(Posted {
+            at: 0.0,
+            client_at: None,
+        }));
+        let model = ScriptedModel::new(replies);
+        let opens = async {
+            sleep(Duration::from_millis(100)).await;
+            world.push_screen(world.clock.now(), Some((90, 90)));
+        };
+        futures_util::future::join(answer(&world, &model, "open Safari and accept", true), opens).await;
+        assert_eq!(*world.desk.lines.borrow(), [OPEN, "click 9 9"], "{first:?}");
+        assert!(
+            model
+                .prompt(1)
+                .contains("click 100 100 (not run: the screen changed after that screenshot.")
+        );
+        let looks = world.desk.notes.take();
+        let looks = looks
+            .iter()
+            .filter(|note| note.starts_with("Looked(Look { first: Some(100)"));
+        assert_eq!(looks.count(), 2, "before that click, and for the next one");
+    }
+    // It was there already, and nothing changes.
+    let world = World::new();
+    world.desk.first.replace(Some(OPEN.into()));
+    let model = ScriptedModel::new([click]);
+    answer(&world, &model, "open Safari and accept", true).await;
+    assert_eq!(*world.desk.lines.borrow(), [OPEN, "click 100 100"]);
+}

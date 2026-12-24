@@ -137,7 +137,7 @@ mod tests {
 
     use super::*;
     use crate::command::Command;
-    use crate::reply::{Line, Lines};
+    use crate::line::{Line, Lines};
 
     #[test]
     fn names_the_computer_and_its_command_key() {
