@@ -253,7 +253,7 @@ impl Talk {
             }
             Event::Note(note) => {
                 self.mind.tools.serves_the_user(false);
-                self.mind.history.tell(format!("[Dardo note] {note}"));
+                self.mind.history.note(note);
                 Some(Task::at_once(None))
             }
             Event::AppAsks(asks) => self.an_app_asks(&asks),
@@ -311,8 +311,7 @@ impl Talk {
             return None;
         }
         self.mind.tools.serves_the_user(false);
-        let note = after_the_end(asks);
-        self.mind.history.tell(format!("[Dardo note] {note}"));
+        self.mind.history.note(after_the_end(asks));
         Some(Task {
             look: true,
             ..Task::at_once(None)
@@ -332,7 +331,7 @@ impl Talk {
         self.mind.let_go();
         // What ended before is still worth knowing, and no reason to go on.
         while let Ok(note) = self.notes.try_recv() {
-            self.mind.history.tell(format!("[Dardo note] {note}"));
+            self.mind.history.note(note);
         }
         let note = format!("{said}[Dardo note] Everything was stopped.");
         self.mind.history.tell(note);
@@ -370,30 +369,30 @@ impl Talk {
         history.suppose();
         if words.is_empty() {
             // The model decides whether to pick up what it was doing.
-            history.tell("[Dardo note] A noise interrupted you; no words were heard.");
+            history.note("A noise interrupted you; no words were heard.");
         } else {
             self.mind.tools.serves_the_user(true);
             self.mind.tongue.hears(words);
             history.hears(words, self.mind.tongue);
             if let Some((said, means)) = self.user.shortcut() {
                 // To a question of the model it may be the answer.
-                history.tell(format!(
-                    "[Dardo note] Their word was {said:?}, which is their shortcut for {means:?}."
+                history.note(format!(
+                    "Their word was {said:?}, which is their shortcut for {means:?}."
                 ));
             }
             if order.is_none()
                 && let Some(nth) = self.desk.tab_alone(words)
             {
                 // Or they answer the model, or go on with a text.
-                history.tell(format!(
-                    "[Dardo note] A number alone goes to that tab of their terminal: tab {nth}. Write that line, unless \
+                history.note(format!(
+                    "A number alone goes to that tab of their terminal: tab {nth}. Write that line, unless \
                      the number answers you or belongs to what they said before."
                 ));
             }
             interrupted.iter().for_each(|note| history.tell(*note));
             let left = self.mind.tools.left();
             if !left.is_empty() {
-                history.tell(format!("[Dardo note] {} {MORE}", still_on_it(&left)));
+                history.note(format!("{} {MORE}", still_on_it(&left)));
             }
         }
         Some(Task {

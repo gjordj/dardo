@@ -219,13 +219,13 @@ impl Mind {
                 Ordered::Nothing => return None,
                 Ordered::Unknown { tried, .. } => {
                     if let Some(tried) = tried {
-                        self.history.tell(format!("[Dardo note] That did not work: {tried}"));
+                        self.history.note(format!("That did not work: {tried}"));
                     }
                     return self.fails(request, look, sure).await;
                 }
             };
             self.has_begun = true;
-            self.history.tell(format!("[Dardo note] {note}"));
+            self.history.note(note);
             if !self.history.waits {
                 return told.map(News::Says);
             }
@@ -332,7 +332,7 @@ impl Mind {
             };
             let reply = self.close("");
             if let Some(why) = not_yet {
-                self.history.tell(format!("[Dardo note] {why} {NOT_TOLD}"));
+                self.history.note(format!("{why} {NOT_TOLD}"));
                 continue;
             }
             if reply.finishes() {
@@ -349,7 +349,7 @@ impl Mind {
             if let Some(did) = reply.did() {
                 match circles.turn(did, frame).await {
                     Round::New => {}
-                    Round::Again => self.history.tell(format!("[Dardo note] {AGAIN}")),
+                    Round::Again => self.history.note(AGAIN),
                     Round::Stuck => return Ok(Answer::Stuck),
                 }
             }
@@ -563,7 +563,7 @@ impl Mind {
         self.close(why);
         if take(&mut self.ordered) {
             let what = if was_waiting { why } else { BROKEN_OFF };
-            self.history.tell(format!("[Dardo note] That was {what}."));
+            self.history.note(format!("That was {what}."));
         }
     }
 

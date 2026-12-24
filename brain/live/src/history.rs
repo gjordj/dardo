@@ -4,6 +4,7 @@
 //! because the last one was let go, is told all of it.
 
 use std::collections::VecDeque;
+use std::fmt::Display;
 use std::mem::take;
 
 use dardo_kernel::model::{Message, Role};
@@ -51,6 +52,11 @@ impl History {
     pub fn tell(&mut self, news: impl Into<String>) {
         self.add(Role::User, news.into());
         self.new += 1;
+    }
+
+    /// What nobody said, and the model has to know.
+    pub fn note(&mut self, what: impl Display) {
+        self.tell(format!("[Dardo note] {what}"));
     }
 
     /// `tongue`: what they are told things in.
@@ -146,7 +152,7 @@ mod tests {
     #[test]
     fn after_their_first_words_it_says_what_they_speak_and_once() {
         let mut history = History::default();
-        history.tell("[Dardo note] A file is open.");
+        history.note("A file is open.");
         history.hears("Slack.", Tongue::Spanish);
         assert_eq!(
             history.next_message(false),
