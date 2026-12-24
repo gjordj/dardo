@@ -344,7 +344,7 @@ mod own_windows {
         }
 
         fn listed(&self) -> Vec<AxElement> {
-            search(&*self.desk, self.whose(), self.picture())
+            search(&*self.desk, self.whose(), self.picture(), false)
         }
 
         /// The app that gets a click there.
@@ -355,7 +355,7 @@ mod own_windows {
         /// Of our own, for whoever reads why something is missing.
         fn names(&self) -> BTreeSet<String> {
             let ours = Whose::App(process::id() as i32);
-            let listed = search(&*self.desk, ours, self.picture());
+            let listed = search(&*self.desk, ours, self.picture(), false);
             listed.into_iter().filter_map(|one| one.title.or(one.label)).collect()
         }
 

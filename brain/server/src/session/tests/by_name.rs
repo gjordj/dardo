@@ -250,7 +250,7 @@ async fn nobody_waits_long_for_an_app_that_does_not_tell() {
     }
 }
 
-/// As when the model writes that line.
+/// As when the model writes that line: what they asked for in their own words passes.
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn what_cannot_be_taken_back_waits_for_a_yes() {
     for (words, control, is_asked) in [
@@ -259,9 +259,11 @@ async fn what_cannot_be_taken_back_waits_for_a_yes() {
         ("Drück auf Kaufen", button("Comprar", 40), true),
         ("Pulsa Comprar", button("Jetzt kaufen", 40), true),
         ("Pulsa Pagar", button("Pagar", 40), true),
-        // All that a row says counts.
+        // All that a row says counts, and so does what they said themselves.
         ("Click Deliveries", row("Deliveries", "12 Elm Street", 40), false),
-        ("Click Delete", row("Delete", "all my files", 40), true),
+        ("Click Drafts", row("Drafts", "Delete all of them", 40), true),
+        ("Click Delete", row("Delete", "all my files", 40), false),
+        ("Click Delete", button("Delete", 40), false),
     ] {
         let world = World::with(
             an_app_that_tells("drive"),
