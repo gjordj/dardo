@@ -301,6 +301,7 @@ mod tests {
             .to_string()
         };
         assert!(load("/nonexistent/dardo.toml").contains("/nonexistent/dardo.toml"));
+        #[cfg(unix)]
         assert!(load("/dev/zero").contains("not a regular file"));
     }
 

@@ -108,7 +108,11 @@ mod tests {
 
     #[test]
     fn a_system_error_is_told_in_words() {
-        assert_eq!(reason(&io::Error::from_raw_os_error(2)), "No such file or directory");
+        let words = match cfg!(windows) {
+            true => "The system cannot find the file specified.",
+            false => "No such file or directory",
+        };
+        assert_eq!(reason(&io::Error::from_raw_os_error(2)), words);
         assert_eq!(reason(&io::Error::other("mine")), "mine");
     }
 
