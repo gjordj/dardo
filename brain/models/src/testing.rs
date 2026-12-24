@@ -64,14 +64,20 @@ pub fn sent(server: &StubServer) -> Vec<Value> {
     server.requests().iter().map(|r| r.json()).collect()
 }
 
-/// An executable shell script called `name` in `folder`.
+/// An executable shell script called `name` in `folder`. Another process writes
+/// it: a file that this one writes is open for a moment in every program that a
+/// test beside this one starts just then, and Linux runs no file that somebody
+/// has open for writing.
 #[cfg(unix)]
 pub fn script(folder: &Path, name: &str, body: &str) -> PathBuf {
-    use std::os::unix::fs::PermissionsExt;
     std::fs::create_dir_all(folder).unwrap();
     let path = folder.join(name);
-    std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let written = std::process::Command::new("/bin/sh")
+        .args(["-c", r#"printf %s "$1" > "$0" && chmod 755 "$0""#])
+        .arg(&path)
+        .arg(format!("#!/bin/sh\n{body}\n"))
+        .status();
+    assert!(written.unwrap().success());
     path
 }
 
