@@ -226,7 +226,13 @@ mod tests {
         let report = evidence.report([&last].into_iter()).unwrap();
         let (title, lines) = written(&report);
         assert_eq!(title, "I could not copy the links.");
-        let (app, chip) = (format!("{NAME} 0.4.59"), "macOS 27.0, Apple silicon");
+        let is_apple = cfg!(target_arch = "aarch64");
+        let chip = if is_apple {
+            "macOS 27.0, Apple silicon"
+        } else {
+            "macOS 27.0, Intel"
+        };
+        let app = format!("{NAME} 0.4.59");
         let [opened, loaded] = ["1. Open it: it is gone", "2. Load it again: the same"];
         assert_eq!(lines, ["What I tried", opened, loaded, "", "In Mail", &*app, chip]);
         // Nobody knows more.
