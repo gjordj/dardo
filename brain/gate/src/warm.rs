@@ -8,15 +8,21 @@ use std::time::Duration;
 use dardo_kernel::Platform;
 use dardo_kernel::config::RiskCheck;
 use dardo_lines::{Command, Element, Verb};
+use dardo_text::tongue::Tongue;
 use futures_util::FutureExt;
 use futures_util::future::{LocalBoxFuture, ready};
 
-use crate::{Ask, AskedFor, Asks, Confirm, Gate, Landing, May, Reply, Settings, Verdict};
+use crate::{
+    Ask, AskedFor, Asks, Confirm, Gate, Landing, May, Question, Reply, Settings, Verdict, is_an_answer, is_yes_or_no,
+};
 
-/// Judges a text, a Return and a button that nobody wrote, so that the next
-/// ones find the patterns there. For a thread of its own, when the program
-/// starts.
+/// Judges a text, a Return, a button and an answer that nobody wrote or gave, so
+/// that the next ones find the patterns there. For a thread of its own, when the
+/// program starts.
 pub fn warm() {
+    for pays in [false, true] {
+        answer("open the mail", pays);
+    }
     for asked in [
         "ask me first\ndon't send it without asking me\nsend it",
         // They are asked about the Return.
@@ -24,6 +30,19 @@ pub fn warm() {
     ] {
         judge(asked, "hello", ["Message", "Delete"]);
     }
+}
+
+/// What they say to a line that waits for them.
+fn answer(words: &str, pays: bool) {
+    let line = Question {
+        name: String::new(),
+        by_itself: false,
+        pays,
+        tongue: Tongue::Neither,
+    };
+    line.reply(words, None);
+    is_an_answer(words);
+    is_yes_or_no(words);
 }
 
 /// What the user `asked` for, in a field and with a button of these names.
@@ -106,6 +125,10 @@ mod tests {
             "escribe un correo a Ana diciendo que llego tarde",
         ] {
             judge(asked, "llego tarde", ["Mensaje", "Eliminar"]);
+        }
+        for said in ["sí", "はい", "no, espera", "Ja.", "thanks", "abre el correo"] {
+            answer(said, false);
+            answer(said, true);
         }
         assert_eq!(BUILT.get(), built);
     }
