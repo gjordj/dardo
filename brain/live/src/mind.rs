@@ -24,7 +24,7 @@ use tokio::time::sleep;
 
 use crate::command::{Command, Doer, Outcome};
 use crate::desk::{News, Note, Order, Ordered};
-use crate::eyes::{Act, Eyes};
+use crate::eyes::{Act, DID_NOTHING, Eyes};
 use crate::failure::Failure;
 use crate::history::History;
 use crate::plan::still_on_it;
@@ -61,9 +61,8 @@ pub const SLOW: [&str; 2] = ["I heard you. Claude is slow.", "Te he oído. Claud
 /// What it is told of a reply that ended where the connection did.
 const CUT_OFF: &str = "[Freefall note] The connection was lost, and your reply broke off there. What you wrote to the \
                        user in it was not shown to them.";
-/// Why, when it says that it is done.
-const DID_NOTHING: &str = "Nothing on the screen changed after your last command: it may have done nothing.";
-/// Why, when parts of its list are left. What they are comes before that.
+/// Why it is not done, when parts of its list are left. What they are comes
+/// before that.
 const UNDONE: &str = "Cross off what is done, go on with what is not, and ask the user where you need a word of \
                       theirs. If nobody wants the rest, say so and end once more.";
 /// What the user is told.
@@ -1748,6 +1747,38 @@ mod tests {
             let (news, _, took) = done(&format!("{line}\nDONE Downloaded."), false).await;
             assert_eq!((news, took), (vec![says("Downloaded.")], Duration::ZERO), "{line}");
         }
+    }
+
+    /// Nobody can tell from the reply alone: it is written before that.
+    #[tokio::test(start_paused = true)]
+    async fn a_part_whose_last_command_did_nothing_is_not_crossed_off() {
+        let parts = ["Pay it", "Close it"];
+        for line in ["click 10 20", "press enter", "press cmd+c"] {
+            let reply = format!("plan \"Pay it\" \"Close it\"\n{line}\ntick\npress cmd+x\ntick\nDONE Both.");
+            let (news, told, took) = done(&reply, true).await;
+            let seen = [list(&parts, 0), list(&parts, 1), list(&parts, 2), says("Both.")];
+            assert_eq!((news, told.len()), (seen.into(), 0), "{line}");
+            let shows = if line == "press cmd+c" { 0 } else { 100 };
+            assert_eq!(took, Duration::from_millis(shows), "{line}");
+        }
+        let world = World::new();
+        world.desk.posted.set(Some(Posted {
+            at: 0.0,
+            client_at: None,
+        }));
+        let model = ScriptedModel::new([
+            "plan \"Pay it\" \"Close it\"\nclick 10 20\ntick\npress cmd+x\ntick\nDONE Both.",
+            "tick\npress cmd+x\ntick\nDONE It was paid.",
+        ]);
+        answer(&world, &model, "pay it and close it", true).await;
+        let seen = [list(&parts, 0), list(&parts, 1), list(&parts, 2), says("It was paid.")];
+        assert_eq!(*world.desk.news.borrow(), seen, "it has looked, and says that it was");
+        assert_eq!(*world.desk.lines.borrow(), ["click 10 20", "press cmd+x"]);
+        let told = model.prompt(1);
+        assert!(
+            told.contains(&format!("\ntick ({DID_NOTHING})\npress cmd+x (not run: ")),
+            "{told}"
+        );
     }
 
     #[tokio::test(start_paused = true)]

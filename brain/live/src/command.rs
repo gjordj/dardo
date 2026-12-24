@@ -10,7 +10,7 @@ use freefall_text::text::prefix;
 use tokio::time::{Instant, sleep};
 
 use crate::desk::Note;
-use crate::eyes::{Act, Eyes};
+use crate::eyes::{Act, DID_NOTHING, Eyes};
 use crate::targets::{ends, has_to_look};
 use crate::tools::{Tools, Turn};
 
@@ -180,6 +180,14 @@ impl<'a> Doer<'a> {
         }
     }
 
+    /// The last command on the screen, as far as anybody can see.
+    async fn did_nothing(&self) -> bool {
+        match self.acted {
+            Some(act) => self.eyes.did_nothing(act).await,
+            None => false,
+        }
+    }
+
     /// It does not get as far as the app.
     pub fn refused(&self, line: &str, why: impl Display) -> Outcome {
         let why = why.to_string();
@@ -222,6 +230,9 @@ impl<'a> Doer<'a> {
                 return Outcome::quiet();
             }
             Command::Tick => {
+                if self.did_nothing().await {
+                    return self.refused(line, DID_NOTHING);
+                }
                 self.tools.tick();
                 self.tools.note(Note::Did(line));
                 return Outcome::quiet();
