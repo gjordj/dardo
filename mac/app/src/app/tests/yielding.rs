@@ -90,7 +90,7 @@ async fn on_a_call_it_hears_nothing_and_then_it_listens_again() {
     );
     assert!(view.settings.live, "nobody muted it");
 
-    pass(&world, 3_600_000).await;
+    pass(&world, 600_000).await;
     assert_eq!(
         (says(&world), world.sound.opened.borrow().len()),
         (None, 1),

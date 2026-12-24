@@ -22,6 +22,8 @@ pub fn deny_text(normalized: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use std::thread;
+
     use serde::Deserialize;
 
     use super::*;
@@ -221,13 +223,20 @@ mod tests {
             ("$env:", "a"),
             ("${env:", "a"),
         ];
-        for (prefix, unit) in all.chain(more) {
+        let all: Vec<_> = all.chain(more).collect();
+        let search = |&(prefix, unit): &(&str, &str)| {
             let text: String = prefix.chars().chain(unit.chars().cycle()).take(repeats.cap).collect();
             let shell = patterns::SHELL.is_match(&normalize_for_deny(&text));
             assert!(
                 shell.is_ok() && windows::denies(&text).is_ok(),
                 "{prefix:?} and {unit:?}"
             );
-        }
+        };
+        // Half a minute, one after another.
+        thread::scope(|scope| {
+            for some in all.chunks(all.len().div_ceil(8)) {
+                scope.spawn(move || some.iter().for_each(search));
+            }
+        });
     }
 }
