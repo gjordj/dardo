@@ -160,21 +160,7 @@ jobs:
         run: linux/scripts/e2e.sh
       - name: The program on the desktop of this machine
         if: ${{ !cancelled() && matrix.system == 'Windows' && matrix.part == 'program' }}
-        env:
-          DARDO_WINDOWS_E2E: "1"
-        # A process for each, for some of it Windows is told only once. And a second
-        # try for each: closing the capture of the screen crashes now and then.
-        run: |
-          e2e() { cargo test --locked -p dardo-windows --test e2e_windows -- "$@"; }
-          tests=$(e2e --list --format terse | sed -n 's/: test$//p')
-          [ -n "$tests" ] || { echo "no test is listed"; exit 1; }
-          failed=
-          for test in $tests; do
-            e2e --exact "$test" --nocapture && continue
-            echo "::warning::$test failed the first time"
-            e2e --exact "$test" --nocapture || failed="$failed $test"
-          done
-          [ -z "$failed" ] || { echo "failed:$failed"; exit 1; }
+        run: .github/screen-windows.sh
       - uses: ./.github/actions/keep
         if: >-
           ${{ (success() || steps.tests.outcome == 'failure') && github.event_name != 'pull_request'
@@ -217,7 +203,7 @@ jobs:
           DARDO_PICTURES: ${{ runner.temp }}/pictures
         run: |
           mkdir -p "$DARDO_PICTURES"
-          .github/screen.sh $CRATES || { screencapture -x "$DARDO_PICTURES/the-screen-afterwards.png"; exit 1; }
+          .github/screen-mac.sh $CRATES || { screencapture -x "$DARDO_PICTURES/the-screen-afterwards.png"; exit 1; }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: ${{ !cancelled() && steps.screen.outcome != 'skipped' }}
         with:

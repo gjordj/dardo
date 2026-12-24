@@ -75,8 +75,12 @@ jobs:
         run: |
           read -r -a what < "$RUNNER_TEMP/tests"
           # Who names one test program wants to see it act, on the screen too.
-          [[ " ${what[*]} " != *" --test "* ]] || export DARDO_MAC=1
-          .github/test.sh "${what[@]}"
+          case " ${what[*]} " in
+            *" --test xvfb_e2e "*) .github/screen-linux.sh ;;
+            *" --test e2e_windows "*) .github/screen-windows.sh ;;
+            *" --test "*) DARDO_MAC=1 .github/test.sh "${what[@]}" ;;
+            *) .github/test.sh "${what[@]}" ;;
+          esac
       # Red or green: what others wrote is built.
       - uses: ./.github/actions/keep
         if: ${{ !cancelled() && steps.rust.outcome == 'success' && steps.rust.outputs.hit != 'true' }}
