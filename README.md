@@ -153,12 +153,15 @@ that it saves.
   them and take them away. "One", "two" and "three" go to that tab of the terminal
   without your help, and you can turn that off there.
 - **What you have to do** can be a list of your own. "Put buying milk on my list"
-  writes it down, "what do I have to do?" tells you all of it, and "I have the milk"
-  takes it off. It stays on your Mac from one day to the next.
+  writes it down, "what do I have to do?" shows you all of it, and "I have the milk"
+  takes it off. It stays on your Mac from one day to the next. The list comes at the
+  top right of the screen when it changes. The rest of the time its first line is
+  small at the bottom right: a click opens the list, and a switch in the settings
+  takes that away.
 - **A long request** gets a list at the top right of the screen: its parts, crossed
-  off one by one. What you add while it works joins the list, and it is not done
-  before all of it is. A part that needs your word waits for you, until you ask
-  for something else.
+  off one by one. Close it, and the part it is at is small at the bottom right. What
+  you add while it works joins the list, and it is not done before all of it is. A
+  part that needs your word waits for you, until you ask for something else.
 - **What you ask for while it is at something** waits there in a colour of its own,
   also when there is no list, until its turn comes. Hide it, and it is still done;
   say "not the court" and it is not.
