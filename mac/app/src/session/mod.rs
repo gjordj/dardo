@@ -38,7 +38,7 @@ use futures_util::future::{join, join5};
 use serde_json::Value;
 use tokio::sync::Notify;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
-use tokio::time::sleep;
+use tokio::time::{sleep, timeout};
 
 use self::app_asks::AppQuestions;
 pub use self::plan::Plan;
@@ -53,7 +53,10 @@ use self::worker::Worker;
 const REPORTS: Duration = Duration::from_millis(500);
 
 /// The brain waits a little longer for what is in all menus of an app.
-const READS_MENUS_WITHIN: Duration = Duration::from_millis(250);
+const TELLS_MENUS_WITHIN: Duration = Duration::from_millis(250);
+/// An app that nobody has opened a menu of has to make them first. So they are read
+/// on when the brain waits no longer, and the next time they are there.
+const READS_MENUS_WITHIN: Duration = Duration::from_secs(1);
 
 /// What a session works with.
 pub struct Devices {
@@ -246,7 +249,8 @@ impl Session {
                 None => commands(&app, Instant::now() + READS_MENUS_WITHIN).unwrap_or_default(),
             }
         });
-        found.await.into_iter().map(in_a_menu).collect()
+        let found = timeout(TELLS_MENUS_WITHIN, found).await.unwrap_or_default();
+        found.into_iter().map(in_a_menu).collect()
     }
 
     /// What has the keys now. Of a password field, too, while it keeps back the

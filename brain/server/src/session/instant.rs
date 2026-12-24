@@ -30,7 +30,8 @@ pub const CODE: &str = "instant";
 /// place takes longer than most apps on a busy computer.
 const SAYS_WITHIN: Duration = Duration::from_secs(2);
 /// How long the app may look for what they named, on the screen and in its closed
-/// menus together. A model waits for that when there is none.
+/// menus together, and once more at what lies there. A model waits for that when
+/// there is none.
 const FINDS_WITHIN: Duration = Duration::from_millis(300);
 /// How long a text waits for the screen, if it needs it.
 const COMES_WITHIN: Duration = Duration::from_secs(15);
@@ -116,11 +117,8 @@ impl Instant {
 
     /// With what they named. `None`: a model has to find it.
     pub async fn found(self, place: &Workplace) -> Option<Instant> {
-        let named = find(&self.intent, place).await?;
-        named.is_there(place).await.then_some(Instant {
-            named: Some(named),
-            ..self
-        })
+        let named = Some(self.now_there(place).await?);
+        Some(Instant { named, ..self })
     }
 
     /// What an app asks in front of the user, once everything has stopped: they
@@ -221,7 +219,7 @@ impl Instant {
         let frame = screen.ring.newest();
         let frame = frame.unwrap_or_else(|| Rc::new(Frame::unseen(place.clock.now())));
         let pointer = match self.goes_by_name() {
-            true => match self.still_there(place).await {
+            true => match self.now_there(place).await {
                 None => return Ok(None),
                 Some(Named::IsSo) => return Ok(Some(vec![])),
                 Some(Named::InMenu(way)) => return Ok(Some(vec![Verb::Choose(way).to_string()])),
@@ -234,12 +232,15 @@ impl Instant {
     }
 
     /// What they named, if it can be pressed now.
-    async fn still_there(&self, place: &Workplace) -> Option<Named> {
-        let named = match &self.named {
-            Some(named) => named.clone(),
-            None => find(&self.intent, place).await?,
+    async fn now_there(&self, place: &Workplace) -> Option<Named> {
+        let look = async {
+            let named = match &self.named {
+                Some(named) => named.clone(),
+                None => find(&self.intent, place).await?,
+            };
+            named.is_there(place).await.then_some(named)
         };
-        named.is_there(place).await.then_some(named)
+        timeout(FINDS_WITHIN, look).await.ok()?
     }
 
     /// Whether what is typed now lands in a text. Nobody has to see the screen
@@ -431,27 +432,24 @@ fn in_situation<T>(overheard: bool, place: &Workplace, read: impl FnOnce(&Situat
 /// a closed menu, when nothing on the screen has that name.
 async fn find(intent: &Intent, place: &Workplace) -> Option<Named> {
     let on_screen = |control: &Element| Named::OnScreen(control.clone().into());
-    let found = async {
-        let elements = place.client.elements(FINDS_WITHIN).await?;
-        let names = match intent {
-            Intent::Button(names) => names,
-            Intent::Switch(names, on) => {
-                let switch = one_switch(names, &elements)?;
-                let is_so = switch.is_on() == Some(*on);
-                return Some(if is_so { Named::IsSo } else { on_screen(switch) });
-            }
-            _ => return None,
-        };
-        if let Some(control) = one_named(names, &elements) {
-            return Some(on_screen(control));
+    let elements = place.client.elements(FINDS_WITHIN).await?;
+    let names = match intent {
+        Intent::Button(names) => names,
+        Intent::Switch(names, on) => {
+            let switch = one_switch(names, &elements)?;
+            let is_so = switch.is_on() == Some(*on);
+            return Some(if is_so { Named::IsSo } else { on_screen(switch) });
         }
-        if is_named(names, &elements) || !place.terms.can("ax.menus") {
-            return None;
-        }
-        let commands = place.client.commands(FINDS_WITHIN).await?;
-        one_command(names, &commands).map(|command| Named::InMenu(command.way()))
+        _ => return None,
     };
-    timeout(FINDS_WITHIN, found).await.ok()?
+    if let Some(control) = one_named(names, &elements) {
+        return Some(on_screen(control));
+    }
+    if is_named(names, &elements) || !place.terms.can("ax.menus") {
+        return None;
+    }
+    let commands = place.client.commands(FINDS_WITHIN).await?;
+    one_command(names, &commands).map(|command| Named::InMenu(command.way()))
 }
 
 impl Named {

@@ -218,8 +218,8 @@ impl Client {
         self.list(query, TELLS_WITHIN).await?.pop()
     }
 
-    /// What is in the closed menus there, of an app that can `ax.menus`. None when
-    /// there are too many to read them all.
+    /// What is in the closed menus there, of an app that can `ax.menus`. Nothing when
+    /// it cannot read all of them in time.
     pub async fn commands(&self, within: Duration) -> Option<Vec<Element>> {
         let query = AxQuery {
             menus: Some(true),
