@@ -73,8 +73,10 @@ start_fixture() { # status name color x y
   "$FIXTURE_PYTHON" "$ROOT/linux/fixtures/gtk_fixture.py" "$1" --name "$2" --color "$3" --at "$4" "$5" \
     >"$1.log" 2>&1 &
   PIDS+=($!)
-  for _ in $(seq 200); do
+  # The first window of a computer that was just set up can take many seconds.
+  for _ in $(seq 1200); do
     [ -s "$1" ] && return 0
+    kill -0 "$!" 2>/dev/null || break
     sleep 0.05
   done
   echo "fixture $2 did not start:" >&2
