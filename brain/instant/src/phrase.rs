@@ -20,6 +20,7 @@ use crate::orders;
 use crate::report;
 use crate::scroll::{is_to_read, scroll};
 use crate::tab::{number_alone, numbered, place_to_go_to, tab_to_go_to};
+use crate::to_do;
 use crate::words::{
     as_order, split_first, without_a_bit, without_courtesies, without_courtesies_before, without_first, without_last,
     without_stutter,
@@ -97,8 +98,12 @@ pub fn recognize(text: &str, situation: &Situation) -> Option<Intent> {
     // Dictation and keyboards leave accents out, or write them apart.
     let low = lower_without_marks(request);
     // No other question is an order.
-    if is_mac && news::are_wanted(&split(low.trim_end_matches('?'))) {
+    let question = split(low.trim_end_matches('?'));
+    if is_mac && news::are_wanted(&question) {
         return Some(Intent::Open(news::PLACE.into()));
+    }
+    if is_mac && to_do::is_wanted(&question) {
+        return Some(Intent::Open(to_do::PLACE.into()));
     }
     let words = split(&low);
     let (verb, taken) = as_order(&words);

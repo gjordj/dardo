@@ -930,7 +930,8 @@ fn what_did_not_work_can_be_reported_as_long_as_it_is_there() {
     }
 }
 
-/// It is the only question that is an order. All others are for the model.
+/// This and the next are the only questions that are an order. All others are
+/// for the model.
 #[test]
 fn what_is_new_can_be_asked() {
     let ways = &[
@@ -964,6 +965,50 @@ fn what_is_new_can_be_asked() {
         "Newest first.",
     ];
     assert_for_the_model(LIVE, more);
+}
+
+#[test]
+fn what_is_on_their_list_can_be_asked() {
+    let ways = &[
+        "What's on my list?",
+        "Hey Dardo, what’s left on my list?",
+        "Okay, show me my list.",
+        "Tell me what's on my list in Dardo.",
+        "What do I have on my list?",
+        "Enséñame mi lista.",
+        "¿Qué tengo en mi lista?",
+        "Vale, ¿qué me queda en mi lista de Dardo?",
+        "Dime lo que hay en mi lista, por favor.",
+        "Abre mi lista de Dardo.",
+    ];
+    for overheard in [true, false] {
+        let situation = Situation { overheard, ..LIVE };
+        for text in *ways {
+            let Some(Intent::Open(name)) = recognize(text, &situation) else {
+                panic!("{text:?}")
+            };
+            assert_eq!(part_of(&name), Some(Part::ToDo), "{text:?}");
+            assert!(!Intent::Open(name).is_harmless(), "they may go on: {text:?}");
+        }
+    }
+    let more = &[
+        // It may be about what they look at.
+        "What do I have to do?",
+        "¿Qué tengo que hacer?",
+        "Enséñame la lista.",
+        // This may be in some app.
+        "¿Qué hay en mi lista de la compra?",
+        "Show me my list of films.",
+        "Tell me my list price.",
+        "¿Qué tengo en mi lista y en el calendario?",
+        "Apunta comprar leche en mi lista.",
+    ];
+    assert_for_the_model(LIVE, more);
+    let elsewhere = Situation {
+        platform: Platform::Windows,
+        ..LIVE
+    };
+    assert_for_the_model(elsewhere, &["What's on my list?"]);
 }
 
 /// Asked for while the keys are held, or typed: that is for nobody else.
