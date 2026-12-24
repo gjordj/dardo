@@ -56,12 +56,14 @@ impl Runner {
                 if !is_for_the_mac {
                     self.check_ours(action, scope, None)?;
                 }
+                self.bring_up(&events, ticket)?;
                 self.send(&events, Route::all(To::System), None, ticket)
             }
             Some(app) => {
                 let process = self.process_of(app).ok_or_else(no_app)?;
                 aim::check(&*self.desk, &app.name, process.pid, &aim::presses(&events))?;
                 self.check_ours(action, scope, Some(process))?;
+                self.bring_up(&events, ticket)?;
                 self.send(&events, only_keys(process), Some(process), ticket)
             }
         }
