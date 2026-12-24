@@ -38,6 +38,7 @@ struct State {
     is_field: bool,
     form: Option<fn(&str) -> String>,
     is_busy_after: bool,
+    hides_what_is_in_it: bool,
     meanwhile: Option<Arc<dyn Fn() + Send + Sync>>,
     actions: Vec<String>,
     /// Where it is on its way into view, each after some time, and when that
@@ -177,6 +178,11 @@ impl FakeElement {
     /// Has no answer any more once it got a text: its app is busy with it.
     pub fn busy_after_a_text(self: Arc<Self>) -> Arc<Self> {
         self.change(|state| state.is_busy_after = true)
+    }
+
+    /// Its app does not say what is at a place in it, only that it is this one.
+    pub fn answering_for_all(self: Arc<Self>) -> Arc<Self> {
+        self.change(|state| state.hides_what_is_in_it = true)
     }
 
     /// What happens each time its app thinks about an answer.
@@ -332,7 +338,9 @@ impl Element for FakeElement {
     /// The deepest one there.
     fn at(&self, point: Point) -> Option<Handle> {
         let me: Handle = self.me.upgrade()?;
-        let deeper = me.children().into_iter().rev().find_map(|child| child.at(point));
+        let hides = self.state().hides_what_is_in_it;
+        let children = if hides { vec![] } else { me.children() };
+        let deeper = children.into_iter().rev().find_map(|child| child.at(point));
         let here = me.facts()?.area.is_some_and(|area| area.contains(point));
         deeper.or(here.then_some(me))
     }

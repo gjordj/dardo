@@ -15,7 +15,7 @@ use crate::bundle;
 
 /// The most elements of a question to look at. An alert has ten of them, and one
 /// that shows what is in a folder has thousands.
-const MOST: usize = 150;
+pub(crate) const MOST: usize = 150;
 
 const APPKIT: &str = "/System/Library/Frameworks/AppKit.framework";
 
@@ -119,7 +119,7 @@ fn is_dialog(window: &Handle) -> bool {
 }
 
 /// The one that the app names, else one that is called so.
-fn button_of(question: &Handle) -> Option<Handle> {
+pub(crate) fn button_of(question: &Handle) -> Option<Handle> {
     let named = question.element("AXCancelButton");
     let named = named.filter(|button| button.facts().is_some_and(|facts| facts.enabled));
     let says_no = |facts: &Facts| {
@@ -134,7 +134,7 @@ fn button_of(question: &Handle) -> Option<Handle> {
 }
 
 /// Itself and all that is in it, what is further in later.
-fn inside(question: &Handle) -> impl Iterator<Item = (Handle, Facts)> {
+pub(crate) fn inside(question: &Handle) -> impl Iterator<Item = (Handle, Facts)> {
     let mut left = VecDeque::from([question.clone()]);
     from_fn(move || {
         loop {

@@ -11,7 +11,6 @@ use super::{Runner, no_app};
 use crate::brake::Ticket;
 use crate::field::{self, Selection};
 use crate::order::{Action, Done, Refusal, Scope, Use};
-use crate::plan::{Route, To};
 use crate::{chords, find};
 
 impl Runner {
@@ -88,16 +87,14 @@ impl Runner {
                 return Err(Refusal::new(NotDone::OffTargetElement));
             }
         }
+        let text = Action::Type(text.clone());
         if scope.mode == Mode::Background {
             self.is_in_reach(&it.element, &root, ticket)?;
+            return self.send_behind(&text, process, ticket).map(drop);
         }
-        let events = self.plan(&Action::Type(text.clone()));
-        let (route, front) = match scope.mode {
-            Mode::Drive => (only_keys(process), Some(process)),
-            _ => (Route::all(To::Process(process.pid)), None),
-        };
+        let events = self.plan(&text);
         chords::check(&events, &self.held, true)?;
-        self.send(&events, route, front, ticket).map(drop)
+        self.send(&events, only_keys(process), Some(process), ticket).map(drop)
     }
 
     /// Whether it has the keys now. The caret is where somebody would go on.

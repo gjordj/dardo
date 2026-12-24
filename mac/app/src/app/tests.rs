@@ -2392,9 +2392,11 @@ async fn the_brain_knows_what_is_open_when_they_begin_to_talk() {
     assert!(open.list().is_empty(), "only Mail is shared");
 }
 
-#[tokio::test(flavor = "local")]
+#[tokio::test(flavor = "local", start_paused = true)]
 async fn what_cannot_be_saved_is_said() {
     let world = World::ready().await;
+    // It stands still until the old recordings have been looked for there.
+    sleep(Duration::from_secs(1)).await;
     let folder = world.places().folder;
     fs::remove_dir_all(&folder).unwrap();
     fs::write(&folder, "").unwrap();

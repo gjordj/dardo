@@ -7,9 +7,10 @@ use crate::place::{Point, Rect};
 const MOST: usize = 3000;
 
 /// Some apps answer with one of these when their window is on another Space.
-const CONTAINERS: [&str; 6] = [
+const CONTAINERS: [&str; 7] = [
     "AXApplication",
     "AXWindow",
+    "AXSheet",
     "AXGroup",
     "AXScrollArea",
     "AXSplitGroup",
@@ -81,6 +82,21 @@ mod tests {
         let button = placed("AXButton", "OK", 10.0);
         let app: Handle = placed("AXApplication", "app", 500.0).around(&[button]);
         assert_eq!(title(app.under(HERE)).as_deref(), Some("OK"));
+    }
+
+    /// So does the sheet in which the user picks a file: the Mac draws it in another
+    /// process.
+    #[test]
+    fn a_sheet_that_answers_for_all_that_is_in_it_is_searched() {
+        let button = placed("AXButton", "Cancel", 10.0);
+        let sheet = placed("AXSheet", "sheet", 200.0).around(&[placed("AXSplitGroup", "", 200.0).around(&[button])]);
+        let window = placed("AXWindow", "window", 300.0).around(&[sheet.answering_for_all()]);
+        let app: Handle = placed("AXApplication", "app", 500.0).around(&[window]);
+        assert_eq!(title(app.under(HERE)).as_deref(), Some("Cancel"));
+        assert_eq!(
+            app.under(Point::new(205.0, 205.0)).unwrap().text("AXRole").unwrap(),
+            "AXSplitGroup"
+        );
     }
 
     #[test]

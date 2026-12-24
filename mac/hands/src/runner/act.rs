@@ -7,6 +7,7 @@ use dardo_lines::keys::{is_media, is_modifier, is_screenshot};
 use dardo_protocol::Mode;
 use dardo_system::{Facts, Handle, Process};
 
+use super::files::is_in_one;
 use super::send::only_keys;
 use super::{Runner, no_app};
 use crate::brake::Ticket;
@@ -148,7 +149,10 @@ impl Runner {
         }
     }
 
-    fn send_behind(&mut self, action: &Action, process: Process, ticket: &Ticket) -> Result<Done, Refusal> {
+    pub(super) fn send_behind(&mut self, action: &Action, process: Process, ticket: &Ticket) -> Result<Done, Refusal> {
+        if let Some(done) = self.in_a_panel(action, process, ticket)? {
+            return Ok(done);
+        }
         let fitted = self.fitted(action, Some(process.pid), ticket)?;
         let events = self.plan(fitted.as_ref().unwrap_or(action));
         chords::check(&events, &self.held, true)?;
@@ -182,8 +186,9 @@ impl Runner {
                     ["escape"] => "AXCancel",
                     _ => return Ok(false),
                 };
-                app.focused()
-                    .is_some_and(|element| element.can(means) && ticket.holds() && element.perform(means))
+                app.focused().is_some_and(|element| {
+                    element.can(means) && !is_in_one(&element) && ticket.holds() && element.perform(means)
+                })
             }
             _ => false,
         })

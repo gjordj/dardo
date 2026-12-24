@@ -1,6 +1,7 @@
 mod again;
 mod cancels;
 mod closes;
+mod files;
 mod moves;
 mod same_tab;
 mod tab;
