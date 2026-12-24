@@ -65,7 +65,7 @@ pub fn app_of(desk: &dyn Desk, keys: To) -> Option<i32> {
 /// The same, when that is a terminal.
 pub fn terminal(desk: &dyn Desk, keys: To) -> Option<Terminal> {
     let app = app_of(desk, keys)?;
-    let app = desk.apps().into_iter().find(|one| one.pid == app)?;
+    let app = desk.running(app)?;
     let bundle = app.bundle.filter(|bundle| is_terminal(bundle))?;
     Some(Terminal {
         app: app.pid,

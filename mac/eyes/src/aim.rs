@@ -164,7 +164,7 @@ impl<C: Camera> Aim<C> {
             }
             Sight::App(name) => {
                 let app = match process_id(name) {
-                    Some(pid) => self.desk.apps().into_iter().find(|app| app.pid == pid),
+                    Some(pid) => self.desk.running(pid),
                     None => self.desk.app(name),
                 }?;
                 let process = self.desk.process(app.pid)?;

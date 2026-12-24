@@ -92,8 +92,7 @@ impl MacWorkspace {
         let (told, opened) = mpsc::channel();
         let pid = std::process::id() as i32;
         // As it is called while it is in front.
-        let name = self.desk.apps().into_iter().find(|app| app.pid == pid);
-        let name = name.map(|app| app.name).unwrap_or_default();
+        let name = self.desk.running(pid).map(|app| app.name).unwrap_or_default();
         let tell = move |window: Option<u32>| {
             let opened = window.map(|window| Opened {
                 pid,

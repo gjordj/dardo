@@ -15,7 +15,7 @@ use std::{process, thread};
 
 use dardo_lines::itself;
 use dardo_protocol::brain::{AxElement, AxFocus};
-use dardo_system::{App, Desk, Facts, Handle, Mapping, Rect};
+use dardo_system::{Desk, Facts, Handle, Mapping, Rect};
 
 use self::context::{NAME, cut, dialog_text, is_dialog, name, own_name};
 use self::icons::icons;
@@ -63,11 +63,8 @@ pub fn bundle_of(desk: &dyn Desk, app: i32) -> Option<String> {
     if is_ours(app) {
         return Some(itself::BUNDLE.into());
     }
-    let is_it = |other: &App| other.pid == app;
-    let found = desk
-        .front()
-        .filter(is_it)
-        .or_else(|| desk.apps().into_iter().find(is_it));
+    let in_front = desk.front().filter(|front| front.pid == app);
+    let found = in_front.or_else(|| desk.running(app));
     found?.bundle.filter(|bundle| bundle.chars().count() <= LONGEST_BUNDLE)
 }
 

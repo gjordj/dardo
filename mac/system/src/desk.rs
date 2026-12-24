@@ -169,6 +169,11 @@ impl dyn Desk + '_ {
             .or_else(|| by(&|app| is(app.program.as_deref())))
     }
 
+    /// The one with that process id.
+    pub fn running(&self, pid: i32) -> Option<App> {
+        self.apps().into_iter().find(|app| app.pid == pid)
+    }
+
     /// What a click at that place reaches.
     pub fn clicked(&self, at: Point) -> Option<Window> {
         let hit = self.hit(at)?;
@@ -215,6 +220,8 @@ mod tests {
         assert_eq!(pid("com.apple.Notes"), Some(10), "a bundle id comes before a name");
         assert_eq!(pid("VISUAL STUDIO CODE"), Some(12));
         assert_eq!(pid("Safari"), None);
+        assert_eq!(desk.running(11).map(|app| app.name).as_deref(), Some("com.apple.notes"));
+        assert_eq!(desk.running(13), None);
     }
 
     #[test]

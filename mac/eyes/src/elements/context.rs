@@ -98,8 +98,7 @@ fn one_line(texts: &[String]) -> String {
 
 /// The windows of that app are no questions, whatever they say of themselves.
 pub(super) fn is_panel(desk: &dyn Desk, app: i32) -> bool {
-    let app = desk.apps().into_iter().find(|running| running.pid == app);
-    let bundle = app.and_then(|app| app.bundle);
+    let bundle = desk.running(app).and_then(|app| app.bundle);
     bundle.is_some_and(|bundle| PANELS.contains(&&*bundle))
 }
 

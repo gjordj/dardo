@@ -200,8 +200,7 @@ impl Runner {
     /// Where the app to act in runs from.
     fn running(&self, app: &Target) -> Option<PathBuf> {
         let process = self.process_of(app)?;
-        let mut apps = self.desk.apps().into_iter();
-        apps.find(|app| app.pid == process.pid)?.path
+        self.desk.running(process.pid)?.path
     }
 
     fn is_that(&self, path: &Path, app: &Target) -> bool {

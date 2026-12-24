@@ -55,7 +55,7 @@ impl Runner {
             Mode::Drive => self.front()?,
             _ => return None,
         };
-        let bundle = self.desk.apps().into_iter().find(|one| one.pid == app.pid)?.bundle;
+        let bundle = self.desk.running(app.pid)?.bundle;
         let is_terminal = bundle.is_some_and(|bundle| is_terminal(&bundle));
         Some(Closing {
             app,
