@@ -31,6 +31,16 @@ const SHORT: usize = 10;
 /// line that waits is none then: a cough and half a word sound like that.
 const LOST: f32 = -1.0;
 
+/// An order about an app, and one that is one of a kind, has no more letters than this
+/// for each one of what it takes the place of: the longest had 1.7 (measured). There
+/// are hundreds, and whoever says "sí" waits for none of them.
+const LONGER: usize = 2;
+
+/// A model begins an order with a capital letter or without one. Where one of the two is
+/// less likely than the other by more than this, it only takes time. After "vale," both
+/// can be near, and what comes next shows which it is.
+const CLEARLY: f32 = 2.0;
+
 /// So many tokens are read for all the orders together, and then the best one so
 /// far is taken: nearly every right one is found within thirty.
 const TOKENS: usize = 44;
@@ -43,6 +53,8 @@ struct Heard<'a> {
     text: &'a [usize],
     /// The logarithm of the chance of both.
     sure: f32,
+    /// So many the text has.
+    letters: usize,
     /// What people say alone is a part of it: "no la envía", "abre para ellos".
     has_alone: bool,
     /// One begins with what is there.
@@ -126,6 +138,7 @@ impl<'a> Heard<'a> {
             first,
             text,
             sure,
+            letters: known.words.written(text).chars().count(),
             has_alone: has(|kind| kind == Kind::Alone),
             has_verb: has(Kind::only_begins),
             has_their_word: known.words.is_one_in(text, |_, _| true),
@@ -146,7 +159,7 @@ impl<'a> Heard<'a> {
         match orders.kind(order) {
             Kind::Alone => !self.has_alone && !self.has_their_word,
             Kind::Near(_) => !self.known.asked && !self.has_their_word,
-            Kind::Unique | Kind::App => true,
+            Kind::Unique | Kind::App => orders.letters(order) <= LONGER * self.letters,
             Kind::Begins | Kind::Unexpected => !self.has_alone && !self.has_verb,
             Kind::Yes(_) => self.known.asked && self.sure >= LOST && orders.is_taken_for(order, self.text),
         }
@@ -187,7 +200,12 @@ impl<'a> Heard<'a> {
                 sure,
                 worth: self.worth(orders, place),
             };
-            drafts.extend(order.on(most, steps)?);
+            let mut ways = order.on(most, steps)?;
+            ways.sort_by(|one, other| one.sure.total_cmp(&other.sure));
+            while let Some(way) = ways.pop() {
+                ways.retain(|other| other.place != way.place || way.sure - other.sure <= CLEARLY);
+                drafts.push(way);
+            }
         }
         Ok(drafts)
     }
@@ -573,7 +591,8 @@ mod tests {
     #[test]
     fn what_cannot_be_the_best_order_is_not_read() {
         let next = in_spanish(|after| match after {
-            [] => vec![(OPEN, 20.0), (STAGE, 18.0)],
+            [] => vec![(SU, 20.0), (STAGE, 18.0)],
+            [SU] => vec![(PABASE, 20.0)],
             [STAGE] => vec![(SUPER, 20.0), (SUPA, 18.0), (A_BASE, 16.0)],
             _ => vec![(END, 20.0)],
         });
@@ -591,7 +610,8 @@ mod tests {
     #[test]
     fn the_order_that_fits_best_so_far_goes_on_first() {
         let next = in_spanish(|after| match after {
-            [] => vec![(OPEN, 20.0), (STAGE, 19.0), (STAY, 17.5)],
+            [] => vec![(SU, 20.0), (STAGE, 19.0), (STAY, 17.5)],
+            [SU] => vec![(PABASE, 20.0)],
             [STAGE] => vec![(SU, 20.0), (SUPA, 18.0)],
             [STAGE, SUPA] => vec![(BASE, 20.0)],
             _ => vec![(END, 20.0)],
@@ -614,7 +634,8 @@ mod tests {
     fn after_so_many_tokens_the_best_order_so_far_is_taken() {
         let endless = "stay".to_owned() + &" super base".repeat(9);
         let next = in_spanish(|after| match after {
-            [] => vec![(OPEN, 20.0), (STAGE, 19.0), (STAY, 18.0)],
+            [] => vec![(SU, 20.0), (STAGE, 19.0), (STAY, 18.0)],
+            [SU, rest @ ..] if rest.len() < 9 => vec![(PABASE, 20.0)],
             [STAGE] => vec![(SU, 20.0), (SUPER, 18.0)],
             [STAY, rest @ ..] => vec![([SUPER, A_BASE][rest.len() % 2], 20.0)],
             _ => vec![(END, 20.0)],
@@ -629,13 +650,42 @@ mod tests {
     #[test]
     fn an_order_is_found_on_a_way_that_is_less_likely_at_first() {
         let next = in_spanish(|after| match after {
-            [] => vec![(OPEN, 20.0), (STAGE, 18.0)],
+            [] => vec![(SU, 20.0), (STAGE, 18.0)],
+            [SU] => vec![(PABASE, 20.0)],
             [STAGE] => vec![(SU, 20.0), (SUPA, 18.0)],
             [STAGE, SUPA] => vec![(BASE, 20.0)],
             _ => vec![(END, 20.0)],
         });
         let (text, _) = with_orders([&[], &["stage supabase"]], &[], 99, next);
         assert_eq!(text, [STAGE, SUPA, BASE]);
+    }
+
+    /// "Abre" at the beginning, and "abre" after "vale,".
+    #[test]
+    fn an_order_begins_with_a_capital_letter_or_without_one() {
+        let next = |small: f32| {
+            in_spanish(move |after| match after {
+                [] => vec![(STAY, 20.0), (OKAY, 19.0), (SMALL_OKAY, small)],
+                [SMALL_OKAY] => vec![(A_BASE, 20.0)],
+                _ => vec![(END, 20.0)],
+            })
+        };
+        let heard = |small| with_orders([&[], &["okay base"]], &[], 99, next(small)).0;
+        assert_eq!(heard(17.1), [SMALL_OKAY, A_BASE]);
+        assert_eq!(heard(16.9), [STAY], "nobody waits for what is clearly less likely");
+    }
+
+    /// Whoever says "sí" did not say "abre WhatsApp".
+    #[test]
+    fn an_order_about_an_app_is_not_looked_for_in_much_less() {
+        let next = in_spanish(|after| match after {
+            [] => vec![(STAY, 20.0), (STAGE, 19.0)],
+            [STAGE] => vec![(SU, 20.0), (SUPER, 20.0)],
+            _ => vec![(END, 20.0)],
+        });
+        let heard = |order| with_orders([&[], &[order]], &[], 99, &next);
+        assert_eq!(heard("stage su").0, [STAGE, SU]);
+        assert_eq!(heard("stage super"), written(&[], 99, &next));
     }
 
     #[test]
@@ -653,7 +703,8 @@ mod tests {
     #[test]
     fn what_many_orders_begin_with_is_read_once() {
         let next = in_spanish(|after| match after {
-            [] => vec![(OPEN, 20.0), (STAGE, 18.0)],
+            [] => vec![(SU, 20.0), (STAGE, 18.0)],
+            [SU] => vec![(PABASE, 20.0)],
             [STAGE] => vec![(SUPA, 20.0), (SUPER, 19.0), (A_BASE, 18.0)],
             _ => vec![(END, 20.0)],
         });
