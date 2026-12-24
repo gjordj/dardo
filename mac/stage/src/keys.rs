@@ -3,6 +3,7 @@
 
 use std::slice;
 
+use dardo_language::{Texts, WRITTEN};
 use objc2::rc::Retained;
 use objc2_app_kit::NSBezierPath;
 use objc2_foundation::{NSPoint, NSRect};
@@ -123,7 +124,7 @@ impl Measures {
         match cap.sign {
             Some(_) if has_name => name().max(self.wide),
             Some(_) => self.high,
-            None if cap.name == "space" => self.long,
+            None if is_the_space_bar(&cap.name) => self.long,
             None if is_alone(&cap.name) => self.high,
             None => name().max(self.high),
         }
@@ -215,6 +216,12 @@ impl Measures {
     }
 }
 
+/// It is long whatever it is called where they read.
+fn is_the_space_bar(name: &str) -> bool {
+    let called = |(_, texts): (_, &Texts)| texts.keys.names.space.to_lowercase() == name;
+    WRITTEN.into_iter().any(called)
+}
+
 /// One letter, or one sign, is in the middle of its key.
 fn is_alone(name: &str) -> bool {
     name.chars().count() == 1
@@ -287,6 +294,15 @@ mod tests {
         for (high, name) in [small, large] {
             assert!(name / high >= 0.4, "from as far as the words beside it");
         }
+    }
+
+    #[test]
+    fn the_space_bar_is_long_in_every_language() {
+        for (language, texts) in WRITTEN {
+            let bar = cap("", &texts.keys.names.space.to_lowercase());
+            assert_eq!(LARGE.width_of(&bar, true), LARGE.long, "{language:?}");
+        }
+        assert!(LARGE.width_of(&cap("", "tab"), true) < LARGE.long);
     }
 
     #[test]
