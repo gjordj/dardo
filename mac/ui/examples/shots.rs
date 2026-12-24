@@ -143,7 +143,7 @@ fn main() {
     shoot("say-none", Window::Say, &ready, &looks_for("xyz"));
     shoot("news", Window::News, &ready, &own);
 
-    let words = samples::with_words(&["Grafana", "Supabase", "RevenueCat", "Ada Byron"]);
+    let words = samples::with_words(&["Siobhan", "Zaragoza", "Kubernetes", "Ada Byron"]);
     shoot("my-words", Window::MyWords, &words, &own);
     shoot("my-words-none", Window::MyWords, &ready, &own);
 
