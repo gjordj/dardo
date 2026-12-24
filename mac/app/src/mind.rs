@@ -8,6 +8,8 @@ use dardo_kernel::Config;
 use dardo_kernel::config::{Env, SpokenShortcut, SpokenShortcuts, ToDo, Words};
 use dardo_kernel::online::Online;
 use dardo_kernel::phrases::Phrases;
+use dardo_kernel::shared::Shared;
+use dardo_text::tongue::Tongue;
 
 use crate::choice::Choice;
 use crate::ports::{Brain, Brains};
@@ -29,6 +31,8 @@ pub struct Mind {
     words: Words,
     shortcuts: SpokenShortcuts,
     to_do: ToDo,
+    /// What the user is told things in now.
+    pub tongue: Shared<Tongue>,
     /// What they were in the settings.
     chosen: Learned,
     /// Nothing is left to do for this choice.
@@ -63,6 +67,7 @@ impl Mind {
             words: Words::default(),
             shortcuts: SpokenShortcuts::default(),
             to_do: ToDo::default(),
+            tongue: Shared::default(),
             chosen: Learned::default(),
             is_done: false,
         }
@@ -118,6 +123,7 @@ impl Mind {
         config.apps = self.apps.clone();
         config.open = self.open.clone();
         config.online = self.online.clone();
+        config.tongue = self.tongue.clone();
         let config = Rc::new(config);
         Ok(Thinker {
             brain: self.brains.start(config.clone()),

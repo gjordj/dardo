@@ -22,6 +22,8 @@ pub struct Errand {
     pub steps: usize,
     /// Nothing was done for it yet.
     pub is_new: bool,
+    /// What the user was told things in before they asked that.
+    pub tongue: Tongue,
 }
 
 impl Errand {
@@ -32,7 +34,8 @@ impl Errand {
         // Nobody waits for a task that it hands over.
         let tools = Tools::new(desk, Targets::new(self.finder), unbounded_channel().0);
         let mut mind = Mind::new(self.model, tools, eyes, self.online, self.steps);
-        mind.tongue = Tongue::of(asked);
+        mind.tongue = self.tongue;
+        mind.tongue.hears(asked);
         about.push(format!("[the user asks] {asked}"));
         mind.history.tell(about.join("\n\n"));
         let request = self.is_new.then_some(asked);
@@ -63,6 +66,7 @@ mod tests {
             online: world.online.clone(),
             steps: 8,
             is_new: true,
+            tongue: Tongue::default(),
         };
         let ended = errand
             .run(vec!["The user speaks Spanish.".into()], "ponlo oscuro")

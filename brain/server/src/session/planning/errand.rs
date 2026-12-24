@@ -79,6 +79,7 @@ impl Planning {
             online: place.config.online.clone(),
             steps: place.config.most_turns() as usize,
             is_new,
+            tongue: place.tongue(),
         };
         let work = errand.run(about.into_iter().chain(hints).collect(), &title);
         // A request that interrupts this one must not wait until a model has

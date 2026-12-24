@@ -156,6 +156,22 @@ async fn who_waits_long_for_the_model_hears_that_they_were_heard() {
     }
 }
 
+/// Their words were written down wrong.
+#[tokio::test(start_paused = true)]
+async fn who_has_no_spanish_on_their_computer_is_told_nothing_in_it() {
+    for words in ["Abre Las Vegas.", "Sí."] {
+        LocalSet::new()
+            .run_until(async {
+                let heard = ScriptedRecognizer::new(ok(&[words]));
+                let call = Call::told_in(Tongue::OnlyEnglish, heard, [late(9, "DONE")]).await;
+                call.say().await;
+                call.hear(quiet(5900)).await;
+                assert_eq!(call.news().pop(), Some(says(SLOW[0])), "{words}");
+            })
+            .await;
+    }
+}
+
 /// It has to start first.
 #[tokio::test(start_paused = true)]
 async fn a_model_that_is_not_there_yet_is_a_slow_one() {

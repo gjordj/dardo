@@ -396,6 +396,7 @@ impl App {
             }
             self.change(|settings| (settings.words, settings.shortcuts, settings.to_do) = (words, shortcuts, to_do));
         }
+        *self.mind.tongue.lock() = self.tongue;
         self.mind.choose(&self.view.settings);
         let plan = self.plan();
         let goes_on = self.open.as_mut().zip(plan.as_ref());

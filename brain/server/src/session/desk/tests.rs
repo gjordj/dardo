@@ -670,6 +670,32 @@ async fn they_are_asked_in_their_language_and_about_the_app_in_front() {
     }
 }
 
+/// By the languages of their computer. What they said was written down wrong.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn who_reads_only_one_language_is_asked_in_that_one() {
+    for (tongue, asks) in [
+        (Tongue::OnlyEnglish, "Close this tab?"),
+        (Tongue::OnlySpanish, "¿Cierro esta pestaña?"),
+    ] {
+        let config = judged_by_words();
+        *config.tongue.lock() = tongue;
+        let (world, live) = world(json!({"mode": "drive"}), config);
+        world.app.says_yes.set(true);
+        let browser = json!({"held": [], "pointer": {"x": 0, "y": 0}, "frontmost_app": "Safari"});
+        world.say("client.state", browser).await;
+        let desk = desk(&world, &live).await;
+        for says in ["Notes.", "Busca un vuelo a Roma.", "Look for a flight to Rome."] {
+            desk.tell(heard(says, false));
+            assert!(
+                desk.take_turn().unwrap().act("press cmd+w").await.unwrap().ran(),
+                "{says}"
+            );
+            let asked = world.app.values("confirm.request", "summary");
+            assert_eq!(asked.last().unwrap(), asks, "{says}");
+        }
+    }
+}
+
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn a_click_nobody_can_name_is_judged_by_what_they_said() {
     for (says, asked) in [

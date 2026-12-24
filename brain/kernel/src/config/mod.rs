@@ -21,12 +21,14 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
+use dardo_text::tongue::Tongue;
 use serde::{Deserialize, Serialize};
 
 use crate::clock::seconds;
 use crate::model::Space;
 use crate::online::Online;
 use crate::phrases::Phrases;
+use crate::shared::Shared;
 use address::BASE_URLS;
 pub use address::{is_loopback, is_loopback_url};
 pub use env::Env;
@@ -218,6 +220,10 @@ pub struct Config {
     /// Whether there is internet. The app that starts a brain says it.
     #[serde(skip)]
     pub online: Online,
+    /// What the user is told things in, for the next session. The app that starts a
+    /// brain says it: it knows what their computer is in and what they said before.
+    #[serde(skip)]
+    pub tongue: Shared<Tongue>,
 
     #[serde(skip)]
     pub env: Env,
@@ -278,6 +284,7 @@ impl Default for Config {
             open: Words::default(),
             asked: Arc::default(),
             online: Online::default(),
+            tongue: Shared::default(),
             env: Env::default(),
             named: BTreeSet::new(),
             notes: vec![],
