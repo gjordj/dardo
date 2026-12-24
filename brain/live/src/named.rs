@@ -1,5 +1,5 @@
-//! The one control on the screen, or else the one command in the closed menus, that has the name that somebody said, all
-//! of it: "Save", and not "Save As". No model, and no guess: with none of that name, or with two, nobody here knows
+//! The one control on the screen, or else the one command in the closed menus, that has the name that somebody said,
+//! all of it: "Save", and not "Save As". No model, and no guess: with none of that name, or with two, nobody here knows
 //! which they mean.
 
 use dardo_lines::Element;
@@ -31,6 +31,14 @@ pub fn one_named<'a>(names: &[Name], elements: &'a [Element]) -> Option<&'a Elem
 pub fn is_named(names: &[Name], elements: &[Element]) -> bool {
     let controls = elements.iter().filter(|element| is_control(element));
     first_found(names, &controls.map(as_written).collect::<Vec<_>>()).is_some()
+}
+
+/// The same among the switches, when it says how it stands. A page or a row of its name is not what they want on.
+pub fn one_switch<'a>(names: &[Name], elements: &'a [Element]) -> Option<&'a Element> {
+    let is_one = |element: &&Element| is_usable(element) && CHECKBOX.contains(&&*element.role);
+    let switches: Vec<_> = elements.iter().filter(is_one).map(as_written).collect();
+    let (_, found) = first_found(names, &switches)?;
+    only(&in_front(found, elements)?).filter(|switch| switch.is_on().is_some())
 }
 
 /// The same among the `commands` of the closed menus. They go by their own name, and by that behind those of the menus
@@ -299,6 +307,33 @@ mod tests {
             with("AXMenuBarItem", button("Save", 100, 0)),
         ];
         assert!(!is_named(&save, &others));
+    }
+
+    #[test]
+    fn a_switch_is_found_when_it_says_how_it_stands() {
+        let switch = |title: &str, x: i64, value: &str| Element {
+            value: value.into(),
+            ..with("AXCheckBox", button(title, x, 0))
+        };
+        let wifi = [name("wi fi", English, None)];
+        let page = with("AXRow", button("Wi-Fi", 0, 0));
+        let finds = |elements: &[Element]| one_switch(&wifi, elements).map(|switch| (switch.area.x, switch.is_on()));
+        let bluetooth = switch("Bluetooth", 100, "0");
+        assert_eq!(
+            finds(&[page.clone(), switch("Wi-Fi", 50, "1"), bluetooth.clone()]),
+            Some((50, Some(true)))
+        );
+        assert_eq!(finds(&[switch("WLAN", 50, "0")]), Some((50, Some(false))));
+        for screen in [
+            &[page, button("Wi-Fi", 50, 0)][..],
+            // Some of it is on, or nobody knows.
+            &[switch("Wi-Fi", 50, "2")],
+            &[switch("Wi-Fi", 50, "")],
+            &[switch("Wi-Fi", 50, "1"), switch("Wi-Fi", 100, "0")],
+            &[switch("Wi-Fi", 50, "1"), over("sheet", bluetooth)],
+        ] {
+            assert_eq!(finds(screen), None, "{screen:?}");
+        }
     }
 
     /// The way to the one command that they mean.

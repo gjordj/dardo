@@ -248,9 +248,15 @@ mod tests {
     /// than the row, and nothing weighs more than paying.
     #[test]
     fn a_word_does_what_its_row_does() {
-        // "Export" with the word for sending in it, "log out" with the one for logging in, and "unsubscribe" with the one
-        // for a subscription.
-        const MISREAD: [&str; 3] = ["내보내기", "退出登录", "إلغاء الاشتراك"];
+        // "Export" with the word for sending in it, or with the one for emptying a disk, "log out" with the one for
+        // logging in, and "unsubscribe" with the one for a subscription.
+        const MISREAD: [&str; 5] = [
+            "내보내기",
+            "PDF로 내보내기",
+            "Exporter au format PDF",
+            "退出登录",
+            "إلغاء الاشتراك",
+        ];
         for (word, does) in every_word() {
             let is_known = does == Does::Pays || answers(word) || MISREAD.contains(&word);
             let of_row: Effects = button_does(word).into_iter().collect();

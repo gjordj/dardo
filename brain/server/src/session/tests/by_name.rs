@@ -21,6 +21,11 @@ fn button(title: &str, x: i64) -> Value {
     json!({"role": "AXButton", "title": title, "x": x, "y": 10, "w": 20, "h": 10})
 }
 
+/// `value`: "1" when it is on.
+fn switch(title: &str, x: i64, value: &str) -> Value {
+    json!({"role": "AXCheckBox", "title": title, "value": value, "x": x, "y": 10, "w": 20, "h": 10})
+}
+
 /// In a closed menu it is nowhere.
 fn command(menus: &str, title: &str, keys: &str) -> Value {
     json!({"role": "AXMenuItem", "ancestor": menus, "title": title, "keys": keys, "x": 0, "y": 0, "w": 0, "h": 0})
@@ -77,6 +82,42 @@ async fn what_the_name_does_not_tell_is_for_the_model() {
         types(&world, words).await;
         assert_eq!(world.app.lines(), ["done \"looked\""], "{words}");
         assert_eq!(model.turns(), 1, "{words}");
+        assert!(world.app.heard("error").is_empty());
+    }
+}
+
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn a_switch_is_pressed_when_it_is_not_so_already() {
+    for (words, value, lines) in [
+        ("Turn on Wi-Fi", "0", &["click 50 15"][..]),
+        ("Enciende el Wi-Fi.", "1", &[]),
+        ("Apaga el wifi, por favor", "1", &["click 50 15"]),
+        ("Schalte das WLAN aus", "0", &[]),
+    ] {
+        let (world, model) = World::planning(an_app_that_tells("drive"), [""; 0]);
+        let shows = vec![switch("Bluetooth", 0, "1"), switch("Wi-Fi", 40, value)];
+        world.app.shows.replace(shows);
+        types(&world, words).await;
+        assert_eq!(world.app.lines(), lines, "{words}");
+        assert_eq!(model.turns(), 0, "{words}");
+        assert!(world.app.heard("error").is_empty());
+        assert_eq!(world.states(), [ACTIVE, "done"]);
+    }
+}
+
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn a_switch_that_nobody_is_sure_of_is_for_the_model() {
+    for shows in [
+        vec![button("Wi-Fi", 40)],
+        vec![switch("Wi-Fi", 40, "")],
+        vec![switch("Wi-Fi", 0, "1"), switch("Wi-Fi", 40, "0")],
+    ] {
+        let (world, model) = World::planning(an_app_with_menus(), ["done \"looked\"\n"]);
+        world.app.shows.replace(shows);
+        world.app.menus.replace(vec![command("View", "Wi-Fi", "")]);
+        types(&world, "Turn on Wi-Fi").await;
+        assert_eq!(world.app.lines(), ["done \"looked\""]);
+        assert_eq!(model.turns(), 1);
         assert!(world.app.heard("error").is_empty());
     }
 }
@@ -238,6 +279,15 @@ async fn said_to_live_it_is_found_first_and_pressed_once_they_have_finished() {
     let came = save.run.await;
     assert!(matches!(came, Ordered::Done(_)), "{came:?}");
     assert_eq!(world.app.lines(), ["click 50 15"]);
+    // A model that hears of it later does not press it again.
+    world.app.shows.replace(vec![switch("Wi-Fi", 40, "1")]);
+    let came = desk.named("Enciende el Wi-Fi.").await.unwrap().run.await;
+    assert!(
+        matches!(&came, Ordered::Done(what) if what.contains("already")),
+        "{came:?}"
+    );
+    assert_eq!(world.app.lines().len(), 1);
+    world.app.shows.replace(vec![button("Save", 40)]);
     // Something else came in its place meanwhile.
     let save = desk.named("Pulsa Guardar.").await.unwrap();
     world.app.shows.replace(vec![button("Delete", 40)]);
@@ -252,9 +302,14 @@ async fn without_a_model_they_hear_that_there_is_none() {
         provider: "openai:x".into(),
         ..judged_by_words()
     };
-    let world = World::with(an_app_that_tells("drive"), ScriptedModel::new([""; 0]), config);
-    world.app.shows.replace(vec![button("Cancel", 40)]);
-    types(&world, "Pulsa Guardar").await;
-    let told = &world.app.values("error", "message")[0];
-    assert!(told.contains("no veo ningún botón que se llame así"), "{told}");
+    for (words, why) in [
+        ("Pulsa Guardar", "no veo ningún botón que se llame así"),
+        ("Apaga el wifi", "no veo ningún interruptor que se llame así"),
+    ] {
+        let world = World::with(an_app_that_tells("drive"), ScriptedModel::new([""; 0]), config.clone());
+        world.app.shows.replace(vec![button("Cancel", 40)]);
+        types(&world, words).await;
+        let told = &world.app.values("error", "message")[0];
+        assert!(told.contains(why), "{told}");
+    }
 }

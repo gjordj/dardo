@@ -6,14 +6,13 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use dardo_gate::{AskedFor, is_password, sends_with_return, takes_text};
-use dardo_instant::{self as phrases, Intent, Situation, did_not_run, pixel_at, recognize, to_press};
+use dardo_instant::{self as phrases, Intent, Situation, by_name, did_not_run, pixel_at, recognize};
 use dardo_kernel::{Frame, Platform};
 use dardo_lines::apps::how_many_tabs;
-use dardo_lines::buttons::Name;
 use dardo_lines::called::fit;
 use dardo_lines::paths::is_path;
 use dardo_lines::{Element, Tab, Verb, quote};
-use dardo_live::{Ordered, is_named, is_still, one_command, one_named};
+use dardo_live::{Ordered, is_named, is_still, one_command, one_named, one_switch};
 use dardo_planner::{Ended, How, WHY_BEHIND, lists_names, told_behind, told_unread, why_unread};
 use dardo_protocol::brain::{Point, Unread};
 use dardo_protocol::{AxPlace, Mode, NotDone};
@@ -57,6 +56,12 @@ const HAS_NO_BUTTON: [&str; 2] = [
     "I see no button of that name, or more than one",
     "no veo ningún botón que se llame así, o hay más de uno",
 ];
+const HAS_NO_SWITCH: [&str; 2] = [
+    "I see no switch of that name, or more than one",
+    "no veo ningún interruptor que se llame así, o hay más de uno",
+];
+/// For a model that reads what came of it.
+pub const IS_SO: &str = "nothing to press, the switch stands so already";
 const STOPPED: [&str; 2] = ["stopped", "se ha parado"];
 const DENIED: [&str; 2] = ["blocked by the safety gate", "lo ha parado el filtro de seguridad"];
 const ANSWERED: [&str; 2] = ["you said something else", "has dicho otra cosa"];
@@ -77,6 +82,8 @@ enum Named {
     OnScreen(Box<Element>),
     /// In a closed menu, by the way to it.
     InMenu(String),
+    /// A switch that stands as they want it.
+    IsSo,
 }
 
 impl Instant {
@@ -93,14 +100,14 @@ impl Instant {
         })
     }
 
-    /// "Press Save", when the app can say what is on the screen. Only that tells
-    /// whether there is such a button.
+    /// "Press Save" or "turn off Bluetooth", when the app can say what is on the
+    /// screen. Only that tells whether there is such a button.
     pub fn named(title: &str, overheard: bool, place: &Workplace) -> Option<Instant> {
         let sees = place.terms.can("ax.query") && place.terms.can("ax.at") && place.terms.mode() != Mode::Guide;
-        let names = if sees { to_press(title, overheard) } else { vec![] };
-        (!names.is_empty()).then(|| Instant {
+        let intent = if sees { by_name(title, overheard) } else { None };
+        intent.map(|intent| Instant {
             title: title.into(),
-            intent: Intent::Button(names),
+            intent,
             pointer: None,
             overheard,
             named: None,
@@ -109,10 +116,7 @@ impl Instant {
 
     /// With what they named. `None`: a model has to find it.
     pub async fn found(self, place: &Workplace) -> Option<Instant> {
-        let named = match &self.intent {
-            Intent::Button(names) => find(names, place).await?,
-            _ => return None,
-        };
+        let named = find(&self.intent, place).await?;
         named.is_there(place).await.then_some(Instant {
             named: Some(named),
             ..self
@@ -163,7 +167,7 @@ impl Instant {
             (None, Intent::Send { .. }) => Cause::this_message(),
             (None, Intent::Type(_)) => Cause::this_text(),
             // Their words are not the line: the name may be one in another language.
-            (None, Intent::Button(_)) => Cause::request(self.title.clone()),
+            (None, _) if self.goes_by_name() => Cause::request(self.title.clone()),
             (None, _) => Cause::this_line(),
         };
         Cause {
@@ -175,6 +179,7 @@ impl Instant {
     /// Do it in this turn. The answer is what came of it.
     pub async fn run(&self, place: &Rc<Workplace>, turn: Turn) -> Ordered {
         let came = match self.lines(place).await {
+            Ok(Some(lines)) if lines.is_empty() => Ordered::Done(IS_SO.into()),
             Ok(Some(lines)) => {
                 let ended = place.act(Rc::new(turn), Asked::once(self.cause(None)), lines).await;
                 self.came(place, ended.map_err(|refusal| refusal.to_string())).await
@@ -194,8 +199,8 @@ impl Instant {
     }
 
     /// Its lines, for the screen as it is now. `None`: a model has to find
-    /// where a text goes, how it is sent, or what they named. The error is for the
-    /// user.
+    /// where a text goes, how it is sent, or what they named. None at all: it is so
+    /// already. The error is for the user.
     pub async fn lines(&self, place: &Workplace) -> Result<Option<Vec<String>>, String> {
         let is_about_itself = matches!(self.intent, Intent::Clear | Intent::Report);
         if place.terms.mode() == Mode::Guide && !is_about_itself {
@@ -215,23 +220,24 @@ impl Instant {
         }
         let frame = screen.ring.newest();
         let frame = frame.unwrap_or_else(|| Rc::new(Frame::unseen(place.clock.now())));
-        let pointer = match &self.intent {
-            Intent::Button(names) => match self.still_there(names, place).await {
+        let pointer = match self.goes_by_name() {
+            true => match self.still_there(place).await {
                 None => return Ok(None),
+                Some(Named::IsSo) => return Ok(Some(vec![])),
                 Some(Named::InMenu(way)) => return Ok(Some(vec![Verb::Choose(way).to_string()])),
                 Some(Named::OnScreen(control)) => Some(control.area.center()),
             },
-            _ => self.pointer.as_ref().and_then(|point| pixel_at(point, &frame)),
+            false => self.pointer.as_ref().and_then(|point| pixel_at(point, &frame)),
         };
         let lines = self.intent.lines(&frame, pointer);
         lines.map(Some).map_err(|error| error.told(place.tongue()))
     }
 
     /// What they named, if it can be pressed now.
-    async fn still_there(&self, names: &[Name], place: &Workplace) -> Option<Named> {
+    async fn still_there(&self, place: &Workplace) -> Option<Named> {
         let named = match &self.named {
             Some(named) => named.clone(),
-            None => find(names, place).await?,
+            None => find(&self.intent, place).await?,
         };
         named.is_there(place).await.then_some(named)
     }
@@ -286,6 +292,7 @@ impl Instant {
     pub fn has_no_place(&self, place: &Workplace) -> String {
         let why = match self.intent {
             Intent::Button(_) => HAS_NO_BUTTON,
+            Intent::Switch(..) => HAS_NO_SWITCH,
             _ => HAS_NO_PLACE,
         };
         self.did_not_run(place, place.tongue().pick(why))
@@ -328,9 +335,7 @@ impl Instant {
                     unknown(why, Some(self.did(line)))
                 }
                 // It was there when the app told of it, and nothing was pressed.
-                Some(NotDone::NoCommand | NotDone::ElementDisabled | NotDone::StaleTarget)
-                    if self.presses_by_name() =>
-                {
+                Some(NotDone::NoCommand | NotDone::ElementDisabled | NotDone::StaleTarget) if self.goes_by_name() => {
                     unknown(why, None)
                 }
                 // Somebody has to look at what is there now.
@@ -358,8 +363,8 @@ impl Instant {
         Ordered::Done(ran.join(", "))
     }
 
-    fn presses_by_name(&self) -> bool {
-        matches!(self.intent, Intent::Button(_))
+    fn goes_by_name(&self) -> bool {
+        matches!(self.intent, Intent::Button(_) | Intent::Switch(..))
     }
 
     fn opens_a_path(&self) -> bool {
@@ -424,11 +429,21 @@ fn in_situation<T>(overheard: bool, place: &Workplace, read: impl FnOnce(&Situat
 
 /// The one thing that is called so: a control on the screen, or else a command of
 /// a closed menu, when nothing on the screen has that name.
-async fn find(names: &[Name], place: &Workplace) -> Option<Named> {
+async fn find(intent: &Intent, place: &Workplace) -> Option<Named> {
+    let on_screen = |control: &Element| Named::OnScreen(control.clone().into());
     let found = async {
         let elements = place.client.elements(FINDS_WITHIN).await?;
+        let names = match intent {
+            Intent::Button(names) => names,
+            Intent::Switch(names, on) => {
+                let switch = one_switch(names, &elements)?;
+                let is_so = switch.is_on() == Some(*on);
+                return Some(if is_so { Named::IsSo } else { on_screen(switch) });
+            }
+            _ => return None,
+        };
         if let Some(control) = one_named(names, &elements) {
-            return Some(Named::OnScreen(control.clone().into()));
+            return Some(on_screen(control));
         }
         if is_named(names, &elements) || !place.terms.can("ax.menus") {
             return None;
