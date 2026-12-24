@@ -147,6 +147,7 @@ impl App {
 
     pub(super) fn forget(&mut self) {
         self.forget_orders();
+        self.mind.forget();
         self.memory = Memory::default();
         self.save_memory();
         self.delete_recordings();
@@ -169,9 +170,23 @@ impl App {
         }
     }
 
+    /// All that they told the brain to remember. It has that already.
+    pub(super) fn keep(&mut self, all: Option<Vec<String>>) {
+        let all = all.filter(|all| self.view.settings.memory && *all != self.memory.kept());
+        if let Some(all) = all {
+            self.memory.keep(all);
+            self.write_memory();
+            self.look_at_what_it_knows();
+        }
+    }
+
     fn save_memory(&mut self) {
-        self.saved("what it remembers", self.memory.save(&memory_file(&self.ports.places)));
+        self.write_memory();
         self.tell_memory();
+    }
+
+    fn write_memory(&mut self) {
+        self.saved("what it remembers", self.memory.save(&memory_file(&self.ports.places)));
     }
 
     pub(super) fn tell_memory(&mut self) {

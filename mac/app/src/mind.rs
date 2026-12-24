@@ -5,7 +5,7 @@ use std::future::pending;
 use std::rc::Rc;
 
 use dardo_kernel::Config;
-use dardo_kernel::config::{Env, SpokenShortcut, SpokenShortcuts, ToDo, Words};
+use dardo_kernel::config::{Env, Remembered, SpokenShortcut, SpokenShortcuts, ToDo, Words};
 use dardo_kernel::online::Online;
 use dardo_kernel::phrases::Phrases;
 use dardo_kernel::shared::Shared;
@@ -31,9 +31,10 @@ pub struct Mind {
     words: Words,
     shortcuts: SpokenShortcuts,
     to_do: ToDo,
+    remembered: Remembered,
     /// What the user is told things in now.
     pub tongue: Shared<Tongue>,
-    /// What they were in the settings.
+    /// What they were at the last choice.
     chosen: Learned,
     /// Nothing is left to do for this choice.
     is_done: bool,
@@ -45,6 +46,8 @@ pub struct Learned {
     pub words: Vec<String>,
     pub shortcuts: Vec<SpokenShortcut>,
     pub to_do: Vec<String>,
+    /// `None`: they want no memory.
+    pub remembered: Option<Vec<String>>,
 }
 
 /// What thinks now.
@@ -67,6 +70,7 @@ impl Mind {
             words: Words::default(),
             shortcuts: SpokenShortcuts::default(),
             to_do: ToDo::default(),
+            remembered: Remembered::default(),
             tongue: Shared::default(),
             chosen: Learned::default(),
             is_done: false,
@@ -79,19 +83,30 @@ impl Mind {
             words: self.words.list(),
             shortcuts: self.shortcuts.list(),
             to_do: self.to_do.list(),
+            remembered: self.remembered.list(),
         };
         (now != self.chosen).then_some(now)
     }
 
-    pub fn choose(&mut self, settings: &Settings) {
+    /// They had all deleted that it knows of them: also what the brain was told to
+    /// remember since the last choice.
+    pub fn forget(&mut self) {
+        self.remembered.change(Vec::clear);
+        self.chosen.remembered = self.remembered.list();
+    }
+
+    /// `remembered`: all of it. `None`: they want no memory.
+    pub fn choose(&mut self, settings: &Settings, remembered: Option<Vec<String>>) {
         self.chosen = Learned {
             words: settings.words.clone(),
             shortcuts: settings.shortcuts.clone(),
             to_do: settings.to_do.clone(),
+            remembered: remembered.clone(),
         };
         self.words.set(settings.words.clone());
         self.shortcuts.set(settings.shortcuts.clone(), settings.numbers);
         self.to_do.set(settings.to_do.clone());
+        self.remembered.set(remembered);
         let choice = Choice {
             model: settings.model.clone(),
             speech: settings.speech.clone(),
@@ -119,6 +134,7 @@ impl Mind {
         config.words = self.words.clone();
         config.shortcuts = self.shortcuts.clone();
         config.to_do = self.to_do.clone();
+        config.remembered = self.remembered.clone();
         config.phrases = self.phrases.clone();
         config.apps = self.apps.clone();
         config.open = self.open.clone();
@@ -144,6 +160,7 @@ mod tests {
         mind: Mind,
         brains: Rc<FakeBrains>,
         settings: Settings,
+        remembered: Option<Vec<String>>,
         _home: tempfile::TempDir,
     }
 
@@ -155,13 +172,14 @@ mod tests {
                 mind: Mind::new(brains.clone(), env),
                 brains,
                 settings: Settings::default(),
+                remembered: None,
                 _home: home,
             }
         }
 
         fn choose(&mut self, model: Option<&str>) {
             self.settings.model = model.map(String::from);
-            self.mind.choose(&self.settings);
+            self.mind.choose(&self.settings, self.remembered.clone());
         }
 
         async fn thinker(&mut self) -> Thinker {
@@ -259,6 +277,31 @@ mod tests {
             (config.to_do.list(), world.mind.learned()),
             (vec!["Call Ana".into()], None)
         );
+    }
+
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn what_they_want_remembered_needs_no_other_brain() {
+        let mut world = World::new();
+        world.choose(Some(CLAUDE));
+        let config = world.thinks().await;
+        assert_eq!(
+            config.remembered.change(|all| all.push("I walk".into())),
+            None,
+            "no memory"
+        );
+        world.remembered = Some(vec!["I take the train".into()]);
+        world.choose(Some(CLAUDE));
+        assert!(is_waiting(world.mind.next()).await, "the same one goes on");
+        assert_eq!(
+            (config.remembered.list(), world.mind.learned()),
+            (world.remembered, None)
+        );
+        config.remembered.change(|all| all.push("I walk".into()));
+        let learned = world.mind.learned().unwrap().remembered.unwrap();
+        assert_eq!(learned, ["I take the train", "I walk"]);
+        // Nobody had picked that up yet.
+        world.mind.forget();
+        assert_eq!((config.remembered.list(), world.mind.learned()), (Some(vec![]), None));
     }
 
     #[tokio::test(flavor = "local", start_paused = true)]
