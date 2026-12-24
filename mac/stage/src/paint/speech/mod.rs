@@ -528,7 +528,9 @@ mod tests {
         let (pixels, wide) = coloured(&speech.layer, speech.size(1.0), 2.0);
         speech.layer.removeFromSuperlayer();
         let ink = [ink.b, ink.g, ink.r, 1.0].map(|part| (part * 255.0).round() as u8);
-        let places = pixels.iter().enumerate().filter(|(_, pixel)| **pixel == ink);
+        // Within a step or two: on a Mac with an Intel chip none was exactly it.
+        let has_it = |pixel: &[u8; 4]| pixel.iter().zip(ink).all(|(part, of_ink)| part.abs_diff(of_ink) <= 2);
+        let places = pixels.iter().enumerate().filter(|(_, pixel)| has_it(pixel));
         places.fold([f64::MAX, 0.0, f64::MAX, 0.0], |[left, right, top, bottom], (n, _)| {
             let [x, y] = [n % wide, n / wide].map(|place| place as f64 / 2.0);
             [left.min(x), right.max(x), top.min(y), bottom.max(y)]
