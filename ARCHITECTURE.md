@@ -130,6 +130,13 @@ One task acts at a time, whoever asked for it (`floor.rs` in `brain/server`), an
 one agent on the whole computer (`acting.rs` in `brain/gate`). An app that leaves
 its session ends all of that, also in the middle.
 
+Some settings count from the next line on, and what is under way goes on
+(`session.update`, `Plan::can_become` in `mac/app`): where it works, whether it
+asks first, and whether it sends without a countdown. When the user wants their
+mouse back, it goes on behind their windows at once, in the app where it was. What
+works behind them stays there until it is through: its keys would go to the app
+that they have in front. Any other setting takes another session.
+
 ## The names of tabs, windows and apps
 
 A speech model writes the words that it knows, and "in voices" for a tab called
