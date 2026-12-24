@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use dardo_lines::drawing::only_draws;
 use dardo_lines::{self as lines, Grammar, Point, Verb, all_said, is_verb, said, verb_of};
-use dardo_planner::How;
+use dardo_planner::{How, line_on};
 use dardo_text::text::prefix;
 use tokio::time::{Instant, sleep};
 
@@ -282,13 +282,10 @@ impl<'a> Doer<'a> {
             None => self.eyes.at(Instant::now()).into(),
         });
         match ended {
-            Ok(ended) => {
-                let on = ended.on.iter().map(|name| format!(" on {name}")).collect::<String>();
-                Outcome {
-                    held_back: matches!(ended.how, How::Answered(_)),
-                    ..Outcome::new(&format!("{}{on}", ended.line), ended.ran(), ended.how)
-                }
-            }
+            Ok(ended) => Outcome {
+                held_back: matches!(ended.how, How::Answered(_)),
+                ..Outcome::new(&line_on(&ended.line, ended.on.as_deref()), ended.ran(), ended.how)
+            },
             Err(why) => Outcome::new(line, false, why),
         }
     }

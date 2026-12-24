@@ -5,6 +5,7 @@ use std::fmt;
 
 use dardo_kernel::Look;
 use dardo_lines::verb_of;
+use dardo_planner::line_on;
 use dardo_protocol::brain::{By, End, Order, OrderBegan, OrderLine};
 use serde::{Deserialize, Serialize};
 
@@ -214,8 +215,7 @@ impl Did {
 /// `click 640 212 on button "Reply" (ok)`, as a task says it.
 impl fmt::Display for Did {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let on = self.on.iter().map(|name| format!(" on {name}")).collect::<String>();
-        write!(f, "{}{on} ({})", self.line, self.how)
+        write!(f, "{} ({})", line_on(&self.line, self.on.as_deref()), self.how)
     }
 }
 
@@ -285,6 +285,14 @@ mod tests {
             ("open the budget", Some("Claude Code"))
         );
         assert_eq!(Order::from(entry).who, began.who);
+    }
+
+    #[test]
+    fn a_line_reads_as_in_a_task() {
+        let ran = Did::ran("click 1 2", Some("button \"Reply\""), 5);
+        assert_eq!(ran.to_string(), "click 1 2 on button \"Reply\" (ok)");
+        let refused = Did::did_not_run("click 1 2", "denied: no", 5);
+        assert_eq!(refused.to_string(), "click 1 2 (denied: no)");
     }
 
     #[test]

@@ -79,8 +79,15 @@ impl Ended {
 
 impl fmt::Display for Ended {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let on = self.on.iter().map(|name| format!(" on {name}")).collect::<String>();
-        write!(f, "{}{on} ({})", self.line, self.how)
+        write!(f, "{} ({})", line_on(&self.line, self.on.as_deref()), self.how)
+    }
+}
+
+/// `click 10 20 on "Send"`: a line, and what it acted on.
+pub fn line_on(line: &str, on: Option<&str>) -> String {
+    match on {
+        Some(on) => format!("{line} on {on}"),
+        None => line.to_owned(),
     }
 }
 
