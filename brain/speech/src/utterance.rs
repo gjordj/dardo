@@ -3,6 +3,7 @@
 use std::collections::HashSet;
 use std::sync::LazyLock;
 
+use dardo_text::courtesies::MURMURS;
 use dardo_text::unicode::lower_without_marks;
 use regex::Regex;
 
@@ -127,6 +128,12 @@ pub fn is_mute(text: &str) -> bool {
     is_one_of(&MUTE_WORDS, text)
 }
 
+/// All of it is what is heard of a cough, a breath or a hum.
+pub fn is_murmur(text: &str) -> bool {
+    let said = bare(text);
+    !said.is_empty() && said.split(' ').all(|word| MURMURS.contains(&word))
+}
+
 fn is_one_of(all: &HashSet<String>, text: &str) -> bool {
     let said = bare(&clean_transcript(text));
     let mut said = said.as_str();
@@ -207,6 +214,16 @@ mod tests {
             ("an (open bracket", "an (open bracket"),
         ] {
             assert_eq!(clean_transcript(text), words);
+        }
+    }
+
+    #[test]
+    fn a_murmur_is_nothing_else() {
+        for murmur in ["Mm-hmm.", "Mhm, mhm.", "Uh-huh…", "¡Ajá!"] {
+            assert!(is_murmur(murmur), "{murmur}");
+        }
+        for words in ["", "...", "Mm-hmm, open it.", "Sí.", "Gracias.", "Hm, no."] {
+            assert!(!is_murmur(words), "{words}");
         }
     }
 

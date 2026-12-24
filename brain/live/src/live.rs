@@ -13,7 +13,7 @@ use dardo_kernel::online::Online;
 use dardo_kernel::phrases::Phrases;
 use dardo_kernel::speech::Samples;
 use dardo_kernel::{Conversation, Job, ModelError, Recognizer, SpeechError};
-use dardo_speech::{is_cancel, is_mute, is_stop};
+use dardo_speech::{is_cancel, is_murmur, is_mute, is_stop};
 use dardo_text::tongue::Tongue;
 use tokio::sync::SetOnce;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
@@ -284,6 +284,11 @@ impl Talk {
 
     /// They may go on, but the model can already begin with what they said.
     fn they_pause(&mut self, said: Result<String, SpeechError>) -> Option<Task> {
+        let is_asked = self.user.asked.is_some() || self.mind.history.asks;
+        let said = said.map(|words| match is_noise(&words) && !is_asked {
+            true => String::new(),
+            false => words,
+        });
         // A job asks. What the model asked itself comes first.
         let asks = self
             .desk
@@ -519,7 +524,7 @@ impl Talk {
                     holds || user.asked.is_some()
                 }
                 Event::Heard(Heard::Paused(said)) => {
-                    let was_noise = take(&mut holds) && said.as_ref().is_ok_and(String::is_empty);
+                    let was_noise = take(&mut holds) && said.as_ref().is_ok_and(|words| is_noise(words));
                     // A no is for the model, too: it may be about the rest of it.
                     user.answers(said, stops_nothing) || was_noise
                 }
@@ -554,6 +559,11 @@ impl Talk {
         }
         self.mind.break_off(why, was_waiting);
     }
+}
+
+/// When nobody asked them anything, "mm-hmm" says no more than a cough.
+fn is_noise(words: &str) -> bool {
+    words.is_empty() || is_murmur(words)
 }
 
 #[cfg(test)]

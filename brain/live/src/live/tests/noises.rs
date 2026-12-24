@@ -17,27 +17,53 @@ async fn a_noise_matters_only_when_it_stopped_something() {
         .await;
 }
 
+/// A cough comes out as "Mm-hmm.", too. To a question it may be the answer.
+#[tokio::test(start_paused = true)]
+async fn a_murmur_counts_only_when_something_was_asked() {
+    LocalSet::new()
+        .run_until(async {
+            let said = ok(&["Mm-hmm.", "type hello", "Ajá.", "Uh-huh."]);
+            let call = Call::start(said, [PRESS, "DONE Shall I go on?", "DONE"]).await;
+            call.say().await;
+            assert_eq!(call.model.turns(), 0);
+            assert_eq!(call.news(), [News::Talking(true), News::Talking(false)]);
+            call.world.desk.takes.set(Duration::from_secs(9));
+            call.say().await;
+            call.say().await;
+            let told = call.model.prompt(1);
+            assert!(
+                told.contains("[Dardo note] A noise interrupted you") && !told.contains("Ajá"),
+                "{told}"
+            );
+            call.say().await;
+            assert!(call.model.prompt(2).contains("[the user said] Uh-huh."));
+        })
+        .await;
+}
+
 const TOUR: &str = "show 3000\npress control+tab\nshow 3000\npress control+tab\nDONE";
 
 #[tokio::test(start_paused = true)]
 async fn a_cough_takes_no_time_from_them_to_look() {
-    LocalSet::new()
-        .run_until(async {
-            let call = Call::start(ok(&["go through my tabs", "(cough)"]), [TOUR]).await;
-            call.say().await;
-            call.news();
-            call.hear(quiet(1000)).await;
-            call.say().await;
-            assert_eq!(call.news(), [News::Talking(true), News::Talking(false)]);
-            assert_eq!(call.lines(), [""; 0]);
-            call.hear(quiet(600)).await;
-            assert_eq!(call.lines(), ["press control+tab"], "after three seconds");
-            call.hear(quiet(2800)).await;
-            assert_eq!(call.lines().len(), 1);
-            call.hear(quiet(200)).await;
-            assert_eq!((call.lines().len(), call.model.turns()), (2, 1));
-        })
-        .await;
+    for cough in ["(cough)", "Mm-hmm."] {
+        LocalSet::new()
+            .run_until(async {
+                let call = Call::start(ok(&["go through my tabs", cough]), [TOUR]).await;
+                call.say().await;
+                call.news();
+                call.hear(quiet(1000)).await;
+                call.say().await;
+                assert_eq!(call.news(), [News::Talking(true), News::Talking(false)], "{cough}");
+                assert_eq!(call.lines(), [""; 0]);
+                call.hear(quiet(600)).await;
+                assert_eq!(call.lines(), ["press control+tab"], "after three seconds");
+                call.hear(quiet(2800)).await;
+                assert_eq!(call.lines().len(), 1);
+                call.hear(quiet(200)).await;
+                assert_eq!((call.lines().len(), call.model.turns()), (2, 1));
+            })
+            .await;
+    }
 }
 
 #[tokio::test(start_paused = true)]
