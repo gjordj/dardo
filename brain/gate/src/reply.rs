@@ -182,6 +182,7 @@ mod tests {
             ("Oui, merci.", Some(Reply::Yes), Some(Reply::Yes)),
             ("Weiter!", Some(Reply::Yes), Some(Reply::Yes)),
             ("はい。", Some(Reply::Yes), Some(Reply::Yes)),
+            ("お願いします。", Some(Reply::Yes), Some(Reply::Yes)),
             ("Grazie.", None, None),
             ("Noch nicht.", Some(Reply::No), Some(Reply::No)),
             ("Basta così.", Some(Reply::No), Some(Reply::No)),

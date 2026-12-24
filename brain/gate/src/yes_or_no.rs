@@ -387,7 +387,14 @@ mod tests {
             }
             for way in row.please.split('|').chain(row.fillers.split('|')) {
                 let [goes, is_yes, _, _, pays] = is(way);
-                assert!(!goes && !is_yes && !pays, "{}: {way}", row.language);
+                // "お願いします" is "please", and "please do".
+                assert_eq!(
+                    goes,
+                    row.go_on.split('|').any(|yes| yes == way),
+                    "{}: {way}",
+                    row.language
+                );
+                assert!(!is_yes && !pays, "{}: {way}", row.language);
             }
         }
     }
@@ -489,7 +496,7 @@ mod tests {
             "Co. | Dung. | Dừng. | Đừng.",
             // One letter of it is a word.
             "好不好 | 是不是 | 不错 | 对不起",
-            "いいですね。 | Na ja. | Pas mal. | Nicht schlecht. | Va bene così. | 可以了 | 그럼",
+            "いいですね。 | いいよ。 | Na ja. | Pas mal. | Nicht schlecht. | Va bene così. | 可以了 | 그럼",
         ] {
             for words in words.split(" | ") {
                 assert!(!lets_go(words) && !approves(words) && !says_to_pay(words), "{words}");
