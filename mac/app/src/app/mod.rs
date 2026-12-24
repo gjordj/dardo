@@ -22,6 +22,7 @@ mod talking;
 mod telling;
 #[cfg(test)]
 mod tests;
+mod to_do;
 mod unseen;
 mod updating;
 mod welcome;

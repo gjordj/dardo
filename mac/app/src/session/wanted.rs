@@ -33,6 +33,7 @@ pub enum What {
     /// What went wrong, to who makes the app.
     Report,
     ShowWhatIsNew,
+    ShowToDo,
     /// `at`: where the user sees it happen.
     Do {
         order: Order,
@@ -69,6 +70,7 @@ impl Wanted {
                 What::Show(Box::new(On { picture, element }))
             }
             (Verb::Open { name, .. }, _) if part_of(name) == Some(Part::News) => What::ShowWhatIsNew,
+            (Verb::Open { name, .. }, _) if part_of(name) == Some(Part::ToDo) => What::ShowToDo,
             (Verb::Open { name, to_read }, _) => What::Do {
                 order: match to_read {
                     true => Order::Read(name.clone()),
@@ -325,6 +327,7 @@ mod tests {
         assert!(matches!(what(&line("clear")), What::Show(_)));
         assert!(matches!(what(&line("report")), What::Report));
         assert!(matches!(what(&line("open \"Dardo news\"")), What::ShowWhatIsNew));
+        assert!(matches!(what(&line("open \"Dardo list\"")), What::ShowToDo));
     }
 
     #[test]

@@ -53,6 +53,8 @@ pub enum Told {
     Reports,
     /// They want to know what is new.
     ShowsWhatIsNew,
+    /// And what they have to do.
+    ShowsToDo,
     /// Where the brain looked, and for how long to show it.
     Looked(InkShape, Rect, Duration),
     /// What the brain sees, each time that changes.
