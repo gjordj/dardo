@@ -132,6 +132,12 @@ When the user says several things, or something happens meanwhile, `live.rs` in
 - "Stop" and "cancel" end everything, also the jobs beside the conversation. In
   Spanish "para Dardo" is "for Dardo" as well: after a request of which nothing came
   yet, or a question of Claude, it belongs to that, as long as nothing is at work.
+- Stop, cancel, mute, yes, no and thanks are understood in all the languages that
+  Dardo hears. English and Spanish have patterns (`utterance.rs` in `brain/speech`,
+  `word_tables.rs` in `brain/gate`), and each of the others a row in `answers.rs` of
+  `brain/text`, which both ask as well. Nobody knows the language of a single word,
+  so one is only there when it means the same wherever it is a word. "Ja" does not:
+  it is a laugh in Spanish, and a yes only where the computer has no Spanish.
 - A line that waits takes a yes or a no, if it was there when they began to say it.
   A lone word that is neither leaves a question waiting, and stops a countdown.
   More than that is a new request, and the line does not run. To money "sí" is
@@ -251,7 +257,7 @@ A crate uses only those below it.
 | `kernel` | What everybody shares: settings, the clock, private files, what must not be shown, what a request costs, and the traits a part asks for |
 | `lines` | The lines a model writes, the names of keys, what nearly every app writes on its buttons, the list of elements |
 | `picture` | Pictures of a screen: made, cut, compared, encoded |
-| `text` | What is a letter, a space or the same letter, for whatever must be safe, and the language somebody talks in |
+| `text` | What is a letter, a space or the same letter, for whatever must be safe, the language somebody talks in, and how they say stop, yes and no in each |
 
 | `mac/` | One job |
 |---|---|
