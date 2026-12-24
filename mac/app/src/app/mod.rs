@@ -541,7 +541,8 @@ fn some_apps_only() -> Problem {
     }
 }
 
-fn choices(settings: &Settings) -> Choices {
+fn choices(view: &View) -> Choices {
+    let settings = &view.settings;
     Choices {
         companion: settings.companion,
         follows_pointer: settings.follows_pointer,
@@ -550,6 +551,8 @@ fn choices(settings: &Settings) -> Choices {
         speaks: settings.speaks,
         drawings_seen: settings.drawings_seen,
         in_screenshots: settings.in_screenshots,
+        list_in_corner: settings.list_in_corner,
+        shown_in: view.shown_in,
     }
 }
 

@@ -5,11 +5,13 @@
 mod en;
 mod es;
 mod language;
+pub mod list;
 pub mod window;
 
 pub use language::Language;
 
 pub struct Texts {
+    pub list: list::Texts,
     pub window: window::Texts,
 }
 
