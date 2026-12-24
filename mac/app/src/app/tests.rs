@@ -11,6 +11,7 @@ mod programs;
 mod record;
 mod recording;
 mod reporting;
+mod to_do;
 mod unseen;
 mod updating;
 mod welcome;

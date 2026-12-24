@@ -440,6 +440,7 @@ impl App {
         self.look_at_light();
         self.follow_welcome();
         self.follow_news();
+        self.show.stage.to_do(&self.view.settings.to_do, now());
         self.deliver();
     }
 

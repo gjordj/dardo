@@ -198,7 +198,8 @@ impl App {
             Touch::DismissWhatsNew => self.knows_whats_new(),
             // The next look at the list sees it.
             Touch::DismissFirstSteps => {}
-            Touch::Over(_) | Touch::Dismiss(_) | Touch::DismissWindow(_) | Touch::Clear | Touch::DismissPlan => {}
+            Touch::Over(_) | Touch::Dismiss(_) | Touch::DismissWindow(_) | Touch::Clear => {}
+            Touch::DismissPlan | Touch::DismissToDo | Touch::OpenPlan | Touch::OpenToDo | Touch::HideSmall => {}
         }
     }
 
