@@ -255,7 +255,7 @@ impl Instant {
         if lines.iter().any(|line| line.how == How::StayedBehind) {
             return Ordered::Waits {
                 why: WHY_BEHIND,
-                told: told_behind(tongue),
+                told: told_behind(tongue, place.knows_behind.replace(true)),
             };
         }
         let ran: Vec<String> = lines.iter().map(|line| self.did(line)).collect();
@@ -440,22 +440,24 @@ mod tests {
     /// They saw the same windows as before, and thought that it cannot do it.
     #[tokio::test(flavor = "local", start_paused = true)]
     async fn who_goes_to_an_app_in_background_hears_why_they_do_not_see_it() {
-        for (words, told) in [
-            ("Go to Safari.", "turn “Work behind my windows” off in the menu"),
-            ("Vete a Safari.", "desactiva «Work behind my windows» en el menú"),
+        for (words, why, after) in [
+            ("Go to Safari.", "turn “Work behind my windows” off", "It is open."),
+            ("Vete a Safari.", "desactiva «Work behind my windows»", "Está abierto."),
         ] {
             let world = world(json!({"mode": "background", "platform": "macos"}));
             world.place.config.apps.set(vec!["Safari".into()]);
             world.app.stays_behind.set(true);
             say(&world, words).await;
             assert_eq!(world.app.lines(), ["open \"Safari\""]);
-            let said = &world.app.values("say", "text");
-            assert!(said.len() == 1 && said[0].contains(told), "{said:?}");
+            assert!(world.app.values("say", "text")[0].contains(why));
+            // Once is enough.
+            say(&world, words).await;
+            assert_eq!(world.app.values("say", "text")[1..], [after]);
             assert!(world.app.heard("error").is_empty());
             // It was in front already.
             world.app.stays_behind.set(false);
             say(&world, words).await;
-            assert_eq!(world.app.heard("say").len(), 1);
+            assert_eq!(world.app.heard("say").len(), 2);
         }
     }
 

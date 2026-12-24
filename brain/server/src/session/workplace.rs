@@ -59,6 +59,8 @@ pub struct Workplace {
     pub journal: Rc<dyn Journal>,
     /// What the user orders here, for the record and for an app that shows it.
     pub traces: Rc<Traces>,
+    /// The user was told why nothing comes to the front in Background.
+    pub knows_behind: Cell<bool>,
     forecast: Rc<RefCell<Forecast>>,
     /// Whose line needed an app last. `None`: the app forgot where it worked.
     last_by: Cell<Option<By>>,
@@ -96,6 +98,7 @@ impl Workplace {
             screen,
             board: Board::new(ids, wire),
             floor: Rc::new(Floor::new(move || resting.rest(Label::Listening))),
+            knows_behind: Cell::default(),
             forecast: Rc::new(RefCell::new(Forecast::new(terms.platform))),
             last_by: Cell::default(),
             tongue: Cell::default(),
