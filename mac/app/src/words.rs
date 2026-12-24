@@ -172,6 +172,8 @@ pub fn did(OrderLine { line, wrote, on, .. }: &OrderLine) -> String {
         "note" => format!("Took a note: {rest}"),
         "task" => format!("Put it on your list: {rest}"),
         "untask" => format!("Took it off your list: {rest}"),
+        "remember" => format!("Remembered something: {rest}"),
+        "forget" => format!("Forgot something: {rest}"),
         "delegate" => format!("Began a task in the background: {rest}"),
         "learn" => format!("Learned a word: {rest}"),
         "unlearn" => format!("Forgot a word: {rest}"),
@@ -393,6 +395,8 @@ mod tests {
                 None,
                 "Began a task in the background: 7 hidden letters",
             ),
+            ("remember (14 letters)", None, "Remembered something: 14 hidden letters"),
+            ("forget (4 letters)", None, "Forgot something: 4 hidden letters"),
             ("(9 letters)", None, "Wrote what is no command: 9 hidden letters"),
         ] {
             assert_eq!(did(&line(written, on, "ok")), told, "{written}");
