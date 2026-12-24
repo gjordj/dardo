@@ -13,15 +13,11 @@ const PARENTS: usize = 3;
 /// and are no fields. `around`: all that it is in.
 pub(super) fn takes_text(focused: &Handle, facts: &Facts, around: &[(Handle, Facts)]) -> Option<bool> {
     match facts.role.as_str() {
-        _ if is_field(facts) => Some(true),
+        _ if facts.is_field() => Some(true),
         WEB_AREA => page_takes_text(focused, around),
         "AXButton" | "AXCheckBox" | "AXDisclosureTriangle" | "AXLink" | "AXRadioButton" | "AXTab" => Some(false),
         _ => None,
     }
-}
-
-fn is_field(facts: &Facts) -> bool {
-    facts.takes_text() || facts.is_secret()
 }
 
 fn page_takes_text(page: &Handle, around: &[(Handle, Facts)]) -> Option<bool> {
@@ -41,7 +37,7 @@ fn page_takes_text(page: &Handle, around: &[(Handle, Facts)]) -> Option<bool> {
 }
 
 fn is_in_field(element: Handle) -> bool {
-    element.outwards().take(1 + PARENTS).any(|(_, facts)| is_field(&facts))
+    element.outwards().take(1 + PARENTS).any(|(_, facts)| facts.is_field())
 }
 
 /// WebKit and Chrome do. Firefox does not, so its page may be one to write in.

@@ -81,8 +81,7 @@ impl Question {
     /// to look at, too.
     pub fn may_hold_a_text(&self) -> bool {
         let mut inside = inside(&self.element);
-        let is_field = |(_, facts): (Handle, Facts)| facts.takes_text() || facts.is_secret();
-        inside.by_ref().take(MOST).any(is_field) || inside.next().is_some()
+        inside.by_ref().take(MOST).any(|(_, facts)| facts.is_field()) || inside.next().is_some()
     }
 }
 

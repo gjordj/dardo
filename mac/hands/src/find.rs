@@ -47,7 +47,7 @@ pub enum Target {
 /// what it is for cannot be asked, and nothing else is.
 pub fn target_of(element: Handle) -> Option<Target> {
     let (element, facts) = element.clicked()?;
-    if facts.takes_text() || facts.is_secret() {
+    if facts.is_field() {
         Some(Target::Field(element))
     } else {
         element.can("AXPress").then_some(Target::Control(element))

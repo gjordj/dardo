@@ -195,6 +195,11 @@ impl Facts {
         )
     }
 
+    /// Somebody writes in it, if only a password.
+    pub fn is_field(&self) -> bool {
+        self.takes_text() || self.is_secret()
+    }
+
     pub fn is_control(&self) -> bool {
         matches!(
             self.role.as_str(),
@@ -313,7 +318,7 @@ impl dyn Element {
     /// The brain judges this one, and so nothing else may be pressed. `None`:
     /// only its app knows.
     pub fn clicked(self: Arc<Self>) -> Option<(Handle, Facts)> {
-        let takes = |facts: &Facts| facts.takes_text() || facts.is_secret() || facts.is_control();
+        let takes = |facts: &Facts| facts.is_field() || facts.is_control();
         self.outwards().take(TAKES).find(|(_, facts)| takes(facts))
     }
 

@@ -147,7 +147,7 @@ pub(super) fn describe(
     around: &Around,
     picture: Mapping,
 ) -> Option<AxElement> {
-    let is_field = facts.takes_text() || facts.is_secret();
+    let is_field = facts.is_field();
     let is_listed = is_field
         || facts.is_control()
         || matches!(facts.role.as_str(), "AXStaticText" | "AXCell" | "AXRow" | "AXImage");
