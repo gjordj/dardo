@@ -4,7 +4,6 @@ use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::convert::Infallible;
 use std::rc::Rc;
-use std::time::Instant;
 
 use freefall_hands::{Action, Done, Hands, Order, Refusal, Scope, Target, unchanged};
 use freefall_kernel::job::{off_thread, unless};
@@ -22,6 +21,7 @@ use super::plan::Plan;
 use super::screen::Screen;
 use super::told::{Showing, Told};
 use super::wanted::{Wanted, What, copied};
+use crate::show::now;
 
 pub struct Worker {
     pub plan: Plan,
@@ -168,7 +168,7 @@ impl Worker {
     }
 
     async fn carry_out(&self, wanted: Wanted) -> Result<Done, Refusal> {
-        let at = Instant::now();
+        let at = now();
         match wanted.what {
             What::Nothing => {}
             What::Rest(time) => sleep(time).await,
