@@ -147,7 +147,9 @@ impl Conversation for Watched {
 mod tests {
     use std::time::Duration;
 
+    use freefall_gate::AskedFor;
     use freefall_kernel::ModelError;
+    use freefall_kernel::config::SpokenShortcut;
     use freefall_kernel::online::OFFLINE;
     use freefall_kernel::testing::{Reply, ScriptedModel};
     use freefall_planner::why_unread;
@@ -309,6 +311,36 @@ mod tests {
             told.contains("as they write them: Grafana.") && told.contains("new in graphana"),
             "{told}"
         );
+    }
+
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn another_program_leaves_the_users_words_and_shortcuts_as_they_are() {
+        const CHANGES: &str = "learn \"Grafana\"\nunlearn \"Figma\"\nshortcut \"mail\"";
+        for (asked, words, shortcuts) in [
+            (None, "Grafana", 0),
+            (Some(AskedFor::by_a_program("Claude Code")), "Figma", 1),
+        ] {
+            let (world, model) = world("drive", [CHANGES, "DONE"]);
+            let is_refused = asked.is_some();
+            let config = &world.place.config;
+            config.words.set(vec!["Figma".into()]);
+            let mail = SpokenShortcut {
+                says: "mail".into(),
+                means: "open Gmail".into(),
+            };
+            config.shortcuts.set(vec![mail], true);
+            let wanted = Wanted {
+                asked,
+                ..typed("forget Figma and the shortcut mail, and learn Grafana")
+            };
+            ask(&world, wanted).await;
+            assert_eq!(
+                (config.words.list(), config.shortcuts.list().len()),
+                (vec![words.into()], shortcuts)
+            );
+            let told = model.prompt(1);
+            assert_eq!(told.contains("only the user changes"), is_refused, "{told}");
+        }
     }
 
     /// What the user is asked while a request runs that is these lines, written

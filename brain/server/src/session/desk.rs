@@ -36,6 +36,8 @@ const GAVE_UP: &str = "failed";
 const LEFT_OVER: &str = ". Hand over what is left of it, unless they no longer want it.";
 /// The same, of any other that is over: its last words were for the user.
 const HAS_READ: &str = " (they have read that: reply SILENT, unless there is more to do for them)";
+/// What it is told of a change in what the user says that another program asks for.
+const ONLY_THEY: &str = "another program asks for this, and only the user changes their words and shortcuts";
 
 pub struct LiveDesk {
     pub place: Rc<Workplace>,
@@ -60,6 +62,15 @@ impl LiveDesk {
             // One that cannot be made is told with the first line.
             judge: place.decider().unwrap_or_default(),
             pointer,
+        }
+    }
+
+    /// Their words and shortcuts change without a question, so no other program may
+    /// do that.
+    fn may_change_their_words(&self) -> Result<(), String> {
+        match self.asked.cause().asked.program() {
+            Some(_) => Err(ONLY_THEY.into()),
+            None => Ok(()),
         }
     }
 }
@@ -259,10 +270,12 @@ impl Desk for LiveDesk {
     }
 
     fn learn(&self, word: &str, on: bool) -> Result<(), String> {
+        self.may_change_their_words()?;
         self.place.config.words.learn(word, on)
     }
 
     fn shortcut(&self, says: &str, means: Option<&str>) -> Result<(), String> {
+        self.may_change_their_words()?;
         let own = &self.place.config.shortcuts;
         match means {
             Some(means) => shortcuts::add(own, says, means, &self.asked.cause().asked),

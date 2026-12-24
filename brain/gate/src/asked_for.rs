@@ -248,7 +248,7 @@ impl AskedFor {
     }
 
     /// `None`: no other program wants it.
-    pub(crate) fn program(&self) -> Option<&str> {
+    pub fn program(&self) -> Option<&str> {
         self.program.as_deref()
     }
 
