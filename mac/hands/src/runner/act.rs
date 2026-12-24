@@ -148,7 +148,10 @@ impl Runner {
         }
     }
 
-    fn send_behind(&mut self, action: &Action, process: Process, ticket: &Ticket) -> Result<Done, Refusal> {
+    pub(super) fn send_behind(&mut self, action: &Action, process: Process, ticket: &Ticket) -> Result<Done, Refusal> {
+        if let Some(done) = self.in_a_panel(action, process, ticket)? {
+            return Ok(done);
+        }
         let fitted = self.fitted(action, Some(process.pid), ticket)?;
         let events = self.plan(fitted.as_ref().unwrap_or(action));
         chords::check(&events, &self.held, true)?;

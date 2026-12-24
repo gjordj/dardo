@@ -47,20 +47,7 @@ impl Runner {
             return Ok(Done::since(at));
         }
         self.say_no(&asked, ticket)?;
-        let (until, mut not_yet) = (Instant::now() + GOES_WITHIN, at);
-        loop {
-            let now = Instant::now();
-            if self.has_gone(&asked) {
-                return Ok(Done::since(not_yet));
-            }
-            if !ticket.rest(LOOK) {
-                return Err(Refusal::new(NotDone::Interrupted).since(at));
-            }
-            if now >= until {
-                return Err(Refusal::new(NotDone::NotClosed).since(at));
-            }
-            not_yet = now;
-        }
+        goes(at, ticket, || self.has_gone(&asked))
     }
 
     /// What a window of Freefall asks stands among all else in it, and nothing there
@@ -140,6 +127,24 @@ impl Runner {
             Some(Err(Unanswered::NoReply | Unanswered::NotAllowed)) => false,
             _ => true,
         }
+    }
+}
+
+/// Waits for that. `at`: when it was told to go.
+pub(super) fn goes(at: Instant, ticket: &Ticket, has_gone: impl Fn() -> bool) -> Result<Done, Refusal> {
+    let (until, mut not_yet) = (Instant::now() + GOES_WITHIN, at);
+    loop {
+        let now = Instant::now();
+        if has_gone() {
+            return Ok(Done::since(not_yet));
+        }
+        if !ticket.rest(LOOK) {
+            return Err(Refusal::new(NotDone::Interrupted).since(at));
+        }
+        if now >= until {
+            return Err(Refusal::new(NotDone::NotClosed).since(at));
+        }
+        not_yet = now;
     }
 }
 

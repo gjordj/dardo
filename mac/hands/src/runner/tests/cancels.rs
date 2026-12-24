@@ -15,7 +15,7 @@ const OPEN: Rect = Rect::new(120.0, 120.0, 200.0, 200.0);
 /// The window of Freefall itself.
 const HISTORY: u32 = 11;
 
-fn button(name: &str) -> Arc<FakeElement> {
+pub(super) fn button(name: &str) -> Arc<FakeElement> {
     FakeElement::new("AXButton").titled(name).doing(&["AXPress"])
 }
 
@@ -43,7 +43,7 @@ fn asks(world: &World, question: &Arc<FakeElement>) {
 }
 
 /// This happens a moment after somebody told the element to do something.
-fn once_told(element: &Arc<FakeElement>, happens: impl FnOnce() + Send + 'static) {
+pub(super) fn once_told(element: &Arc<FakeElement>, happens: impl FnOnce() + Send + 'static) {
     let element = element.clone();
     thread::spawn(move || {
         while element.done().is_empty() {

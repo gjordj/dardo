@@ -119,7 +119,7 @@ fn is_dialog(window: &Handle) -> bool {
 }
 
 /// The one that the app names, else one that is called so.
-fn button_of(question: &Handle) -> Option<Handle> {
+pub(crate) fn button_of(question: &Handle) -> Option<Handle> {
     let named = question.element("AXCancelButton");
     let named = named.filter(|button| button.facts().is_some_and(|facts| facts.enabled));
     let says_no = |facts: &Facts| {

@@ -10,6 +10,7 @@ mod closes;
 mod copies;
 mod draft;
 mod element;
+mod files;
 mod menu;
 mod moves;
 mod open;
