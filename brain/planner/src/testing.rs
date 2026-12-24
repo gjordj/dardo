@@ -144,6 +144,10 @@ impl Hands for FakeHands {
         Box::pin(ready(self.keys.borrow().clone()))
     }
 
+    fn can_tell(&self, _: &[Point]) -> bool {
+        true
+    }
+
     fn app_asks(&self, _: &Frame) -> Option<String> {
         self.app_asks.borrow_mut().pop_front().map(str::to_owned)
     }

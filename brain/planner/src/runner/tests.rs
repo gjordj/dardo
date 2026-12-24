@@ -6,6 +6,7 @@ use dardo_kernel::job::unless;
 use dardo_lines::{Element, itself};
 use dardo_protocol::Mode;
 use dardo_protocol::brain::{AxElement, AxElements, Unread};
+use futures_util::future::join;
 use tokio::task::LocalSet;
 use tokio::time::{Instant, sleep};
 
@@ -693,6 +694,39 @@ async fn what_they_let_go_runs_where_the_same_thing_is_there_still() {
             .await;
         assert_eq!(log.unwrap()[0].to_string(), format!("{line} {ended}"));
         assert_eq!(world.user.asked.borrow().len(), 1);
+    }
+}
+
+/// They think for an hour, and something else may be there by then.
+#[tokio::test(start_paused = true)]
+async fn what_they_pay_with_is_looked_at_again_before_it_is_pressed() {
+    let (first, second) = ("Pay 41,20 €? Say “yes, pay”", "Pay 43,20 €? Say “yes, pay”");
+    for line in ["click 10 10", "press return"] {
+        for (by_then, ends, asked) in [
+            ("Pagar 41,20 €", "(ok)", &[first][..]),
+            ("Pagar 41,20 € (0:12)", "(ok)", &[first]),
+            ("Pagar 43,20 €", "(ok)", &[first, second]),
+            ("Cancelar", "(error: stale_target)", &[first]),
+            // Nothing is there any more.
+            ("", "(error: stale_target)", &[first]),
+        ] {
+            let world = World::new(settings());
+            let shows = |title: &str| {
+                let there = (!title.is_empty()).then(|| Arc::new(element("AXButton", title)));
+                world.hands.there.replace(there.clone());
+                world.hands.keys.replace(there);
+            };
+            shows("Pagar 41,20 €");
+            world.user.thinks.set(Duration::from_secs(3600));
+            let changes = async {
+                sleep(Duration::from_secs(1800)).await;
+                shows(by_then);
+            };
+            let (log, ()) = join(on(&world, &[line]), changes).await;
+            assert!(log[0].ends_with(ends), "{by_then}: {log:?}");
+            assert_eq!(*world.user.asked.borrow(), asked, "{line}: {by_then}");
+            assert_eq!(world.hands.ran().len(), usize::from(ends == "(ok)"), "{by_then}");
+        }
     }
 }
 
