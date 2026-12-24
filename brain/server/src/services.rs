@@ -6,7 +6,7 @@ use std::rc::Rc;
 use dardo_data::Record;
 use dardo_kernel::speech::Samples;
 use dardo_kernel::{Conversation, Decider, Model, Platform, Recognizer, Tokens};
-use dardo_live::{Finder, Live};
+use dardo_live::{Finder, Live, Past};
 use dardo_planner::{AppNotes, Journal};
 use dardo_text::tongue::Tongue;
 use futures_util::future::LocalBoxFuture;
@@ -59,6 +59,9 @@ pub struct LiveParts {
     /// The app of this program asks. Any other one talks only with the models
     /// that the settings allow.
     pub ours: bool,
+    /// Of the conversation before this one, and for the one after it. A model
+    /// that hears them itself knows nothing of it.
+    pub past: Past,
 }
 
 /// A live conversation with some model. It ends when this is dropped.

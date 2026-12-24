@@ -1,6 +1,7 @@
 mod jobs;
 mod noises;
 mod orders;
+mod past;
 mod questions;
 mod requests;
 mod stops;
@@ -26,6 +27,7 @@ struct Call {
     world: World,
     model: Rc<ScriptedModel>,
     phrases: Phrases,
+    past: Past,
     live: Live,
 }
 
@@ -48,6 +50,15 @@ impl Call {
         speech: Rc<ScriptedRecognizer>,
         replies: impl IntoIterator<Item = R>,
     ) -> Call {
+        Call::after(Past::default(), tongue, speech, replies).await
+    }
+
+    async fn after<R: Into<Reply>>(
+        past: Past,
+        tongue: Tongue,
+        speech: Rc<ScriptedRecognizer>,
+        replies: impl IntoIterator<Item = R>,
+    ) -> Call {
         let world = World::new();
         let model = ScriptedModel::new(replies);
         let phrases = Phrases::default();
@@ -59,12 +70,14 @@ impl Call {
             silence: Duration::from_millis(500),
             finder: world.finder(),
             tongue,
+            past: past.clone(),
         };
         let live = Live::start(parts).await.unwrap();
         Call {
             world,
             model,
             phrases,
+            past,
             live,
         }
     }

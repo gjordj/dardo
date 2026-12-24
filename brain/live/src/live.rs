@@ -23,7 +23,7 @@ use crate::app_asks::{after_the_end, is_meant};
 use crate::desk::{Desk, News, Note, Order};
 use crate::ears::{Ears, Heard};
 use crate::finder::Finder;
-use crate::history::SAID;
+use crate::history::{Past, SAID};
 use crate::mind::{HELD_BACK, Mind};
 use crate::plan::still_on_it;
 use crate::request::needs_screen;
@@ -59,6 +59,8 @@ pub struct Parts {
     pub finder: Finder,
     /// What the user is told things in until they say something.
     pub tongue: Tongue,
+    /// Of the conversation before this one, and for the one after it.
+    pub past: Past,
 }
 
 /// A live conversation. It ends when this is dropped.
@@ -87,6 +89,7 @@ impl Live {
         // As many replies as it takes: the user hears and sees what goes on.
         let mut mind = Mind::new(parts.model, tools, eyes, parts.online, usize::MAX);
         mind.tongue = parts.tongue;
+        mind.history = parts.past.take();
         let talk = Talk {
             sounds: Sounds {
                 inbox,
@@ -97,6 +100,7 @@ impl Live {
             mind,
             is_at_work: is_at_work.clone(),
             desk,
+            past: parts.past,
         };
         Ok(Live {
             input,
@@ -195,6 +199,23 @@ struct Talk {
     /// For whoever types something beside the conversation.
     is_at_work: Rc<Cell<bool>>,
     desk: Rc<dyn Desk>,
+    past: Past,
+}
+
+impl Drop for Talk {
+    /// They muted it, or whoever answered is gone. What they had not finished
+    /// saying is for nobody.
+    fn drop(&mut self) {
+        if self.user.talking && !self.user.words().is_empty() {
+            self.mind.take_back();
+        }
+        let was_waiting = self.desk.question().is_some() && self.mind.was_acting();
+        self.mind.break_off("not run: the conversation ended", was_waiting);
+        self.mind.history.settle();
+        self.gives_up();
+        self.reads_notes();
+        self.past.leave(take(&mut self.mind.history));
+    }
 }
 
 impl Talk {
@@ -330,18 +351,22 @@ impl Talk {
     fn stop(&mut self, said: &str) {
         self.gives_up();
         self.mind.let_go();
-        // What ended before is still worth knowing, and no reason to go on.
+        self.reads_notes();
+        let note = format!("{said}[Dardo note] Everything was stopped.");
+        self.mind.history.tell(note);
+    }
+
+    /// What ended before is still worth knowing, and no reason to go on.
+    fn reads_notes(&mut self) {
         while let Ok(note) = self.notes.try_recv() {
             self.mind.history.note(note);
         }
-        let note = format!("{said}[Dardo note] Everything was stopped.");
-        self.mind.history.tell(note);
     }
 
     /// "The next one" can be about what is under way, waits or was asked.
     fn goes_on(&self) -> bool {
         let was_begun = self.user.unanswered.is_some() || self.user.interrupted.is_some();
-        was_begun || self.mind.waits() || self.mind.asks
+        was_begun || self.mind.waits() || self.mind.history.asks
     }
 
     /// What the words so far ask for.

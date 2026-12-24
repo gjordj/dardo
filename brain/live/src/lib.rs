@@ -35,6 +35,7 @@ pub use errand::Errand;
 pub use eyes::{Act, Eyes};
 pub use failure::Failure;
 pub use finder::Finder;
+pub use history::{PAST_LASTS, Past};
 pub use live::{Live, Parts};
 pub use matching::names_it;
 pub use mind::Answer;

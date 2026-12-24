@@ -107,9 +107,33 @@ async fn what_they_said_before_a_mute_is_done_and_afterwards_it_hears_again() {
         world.hears_them().await;
         world.says(NEXT).await;
         assert_eq!(world.does().await, ["tab"], "muted at {muted_at}");
+        let told = world.model.prompt(1);
+        let is_told = |what: &str| told.contains(what);
+        assert!(
+            is_told(NOTE) && is_told("press escape") && is_told(NEXT),
+            "it knows what went before: {told}"
+        );
         world.pass(5.0).await;
         assert!(world.did().is_empty());
     }
+}
+
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn what_they_delete_while_it_is_muted_it_does_not_know_afterwards() {
+    let writes = lines(0.6, 0.1, ["click 40 20", "DONE It is there."]);
+    let world = World::new(Settings::default(), "New note", [writes, next()]).await;
+    world.says(NOTE).await;
+    world.ends(1).await;
+    world.control_twice();
+    world.until(|view| view.talk == Talk::Off).await;
+    world.wishes.send(Wish::Forget).unwrap();
+    world.pass(1.0).await;
+    world.control_twice();
+    world.hears_them().await;
+    world.did();
+    world.says(NEXT).await;
+    assert_eq!(world.does().await, ["tab"]);
+    assert!(!world.model.prompt(1).contains(NOTE));
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]

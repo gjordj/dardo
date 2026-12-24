@@ -2,14 +2,14 @@
 
 use std::cell::RefCell;
 
+use dardo_live::{PAST_LASTS, Past};
 use dardo_protocol::Mode;
 use dardo_text::text::{prefix, squash};
 
 const MAX_ABOUT: usize = 2000;
 /// Earlier tasks, for "that game" or "the same again".
 const TASKS: usize = 6;
-/// An earlier task is context for half an hour.
-const TASK_LASTS: f64 = 30.0 * 60.0;
+const TASK_LASTS: f64 = PAST_LASTS.as_secs_f64();
 /// Earlier questions of Guide mode and their answers.
 const ANSWERS: usize = 6;
 
@@ -27,10 +27,13 @@ struct Earlier {
 #[derive(Default)]
 pub struct Memory {
     /// What the app keeps about the user: recent tasks, what they like. Empty:
-    /// the user turned memory off, and earlier tasks are forgotten too.
+    /// the user turned memory off or deleted it, and what was before is forgotten
+    /// too.
     about: RefCell<String>,
     tasks: RefCell<Vec<Earlier>>,
     answers: RefCell<Vec<String>>,
+    /// The last live conversation, until they muted it.
+    pub past: Past,
 }
 
 impl Memory {
@@ -41,6 +44,7 @@ impl Memory {
         self.about.replace(about.trim().to_owned());
         if self.about.borrow().is_empty() {
             self.tasks.take();
+            self.past.forget();
         }
         Ok(())
     }

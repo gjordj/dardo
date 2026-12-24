@@ -19,7 +19,7 @@ use tokio::time::sleep;
 
 use crate::desk::Ordered;
 use crate::testing::{World, quiet};
-use crate::{Live, Parts};
+use crate::{Live, Parts, Past};
 
 const CONVERSATIONS: u64 = 12;
 const SENTENCES: usize = 10;
@@ -139,6 +139,7 @@ async fn converse(seed: u64) {
         silence: Duration::from_millis(500),
         finder: world.finder(),
         tongue: Tongue::default(),
+        past: Past::default(),
     };
     let live = Live::start(parts).await.unwrap();
     let outages = loses_internet.then(|| Job::spawn(comes_and_goes(world.online.clone(), dice.clone())));

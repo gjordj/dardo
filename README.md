@@ -119,12 +119,13 @@ that it saves.
 
 - **Live** is that listening. A click on the arrow in the menu bar shows how it is,
   with the switch that mutes it. **Control twice** does that from anywhere, and
-  twice again unmutes it; beside the switch you can pick other keys. "Mute" and
-  "deja de escuchar" mute it too. To say one thing while it is muted, keep Control
-  down the second time. While another app uses the microphone, as on a call, it
-  hears nothing and says so, and it listens again by itself afterwards, or at once
-  with Control twice. A MacBook with its lid closed turns its own microphone off:
-  then it needs a headset, and says so.
+  twice again unmutes it; beside the switch you can pick other keys. That stops
+  nothing: what it is doing goes on to its end, and for half an hour you can go on
+  from there. "Mute" and "deja de escuchar" mute it too, and end what it is doing. To
+  say one thing while it is muted, keep Control down the second time. While another
+  app uses the microphone, as on a call, it hears nothing and says so, and it listens
+  again by itself afterwards, or at once with Control twice. A MacBook with its lid
+  closed turns its own microphone off: then it needs a headset, and says so.
 - **What you asked for last** is under that, and what it does now comes first. A
   click on one opens the **history** there: the last 200, by day, with what was done
   for each, how long it took, and why, if it did not work. **Copy** gives you that

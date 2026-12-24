@@ -75,8 +75,6 @@ const STUCK: [&str; 2] = [
 pub struct Mind {
     pub model: Box<dyn Conversation>,
     pub history: History,
-    /// Its last words were a question, so what the user says next is for it.
-    pub asks: bool,
     /// What they asked for and its last words, when it is done with that. An app
     /// may still ask something because of it.
     pub done: Option<String>,
@@ -140,7 +138,6 @@ impl Mind {
         Mind {
             model,
             history: History::default(),
-            asks: false,
             done: None,
             gives_time: Rc::default(),
             tools,
@@ -266,7 +263,7 @@ impl Mind {
                 Answer::Failed(problem)
             }
         };
-        self.asks = matches!(answer, Answer::Asked(_));
+        self.history.asks = matches!(answer, Answer::Asked(_));
         if let Answer::Given(words) = &answer {
             self.done = Some(format!("{asked} {words}"));
         }
@@ -534,8 +531,8 @@ impl Mind {
     pub fn let_go(&mut self) {
         self.tools.let_go();
         self.tools.end_plan();
-        (self.asks, self.done) = (false, None);
-        self.history.waits = false;
+        self.done = None;
+        (self.history.asks, self.history.waits) = (false, false);
     }
 
     /// Whether a line was under way when the work was dropped.

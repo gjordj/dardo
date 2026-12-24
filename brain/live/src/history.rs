@@ -3,14 +3,24 @@
 //! A model that remembers is told what is new. One that has just started,
 //! because the last one was let go, is told all of it.
 
+use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::fmt::Display;
 use std::mem::take;
+use std::rc::Rc;
+use std::time::Duration;
 
 use dardo_kernel::model::{Message, Role};
 use dardo_text::tongue::Tongue;
+use tokio::time::Instant;
 
 const KEPT: usize = 24;
+/// What was before counts for so long: after that it is about something else.
+pub const PAST_LASTS: Duration = Duration::from_mins(30);
+/// What the model is told of the time between two conversations.
+const PAUSED: &str = "[Dardo note] Then the conversation was off for a while. The screen may be another one by now, \
+                      and what you had delegated may have ended. What they say next may be about all that or about \
+                      something else: do what they ask for now.";
 /// Nothing runs before they have finished, a first step that the model was told
 /// of neither.
 const CORRECTION: &str = "[Dardo note] The user was still talking: what you were told last was only the start, and \
@@ -45,6 +55,34 @@ pub struct History {
     /// They asked for something, and the model cannot be told now. Nothing is
     /// forgotten until it is.
     pub waits: bool,
+    /// The last words of the model were a question, so what the user says next is
+    /// for it.
+    pub asks: bool,
+}
+
+/// Where a conversation leaves what was said and done in it, for the one after
+/// it.
+#[derive(Clone, Default)]
+pub struct Past(Rc<RefCell<Option<(Instant, History)>>>);
+
+impl Past {
+    pub fn forget(&self) {
+        self.0.take();
+    }
+
+    pub(crate) fn leave(&self, history: History) {
+        self.0.replace(Some((Instant::now(), history)));
+    }
+
+    /// What there is to go on from.
+    pub(crate) fn take(&self) -> History {
+        let left = self.0.take().filter(|(at, _)| at.elapsed() <= PAST_LASTS);
+        let mut history = left.map(|(_, history)| history).unwrap_or_default();
+        if !history.messages.is_empty() {
+            history.tell(PAUSED);
+        }
+        history
+    }
 }
 
 impl History {
