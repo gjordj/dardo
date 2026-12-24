@@ -835,7 +835,7 @@ mod pictures {
             let said = |world: &mut World| world.stage.say(text, world.start);
             let asked = |world: &mut World| {
                 world.stage.label(Label::Asking, world.start);
-                world.stage.ask(text, Duration::from_secs(5), world.start);
+                world.stage.ask(*text, Duration::from_secs(5), world.start);
             };
             let ways: [Story; 4] = [
                 ("typed", 900, &typed),
