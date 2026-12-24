@@ -260,58 +260,38 @@ pub fn with_news(update: Update) -> View {
     }
 }
 
+/// All of it as it is, but with other settings.
+pub fn with(mut view: View, change: impl FnOnce(&mut Settings)) -> View {
+    change(Arc::make_mut(&mut view.settings));
+    view
+}
+
 /// Who mutes it with keys of their own.
 pub fn with_keys(keys: &str) -> View {
-    let ready = ready();
-    let settings = Settings {
-        talk: Some(keys.parse().expect("a shortcut")),
-        ..(*ready.settings).clone()
-    };
-    View {
-        settings: Arc::new(settings),
-        ..ready
-    }
+    with(ready(), |settings| {
+        settings.talk = Some(keys.parse().expect("a shortcut"));
+    })
 }
 
 /// Their own words, the last one at the end.
 pub fn with_words(words: &[&str]) -> View {
-    let ready = ready();
-    let settings = Settings {
-        words: words.iter().map(|word| word.to_string()).collect(),
-        ..Settings::clone(&ready.settings)
-    };
-    View {
-        settings: Arc::new(settings),
-        ..ready
-    }
+    with(ready(), |settings| {
+        settings.words = words.iter().map(|word| word.to_string()).collect();
+    })
 }
 
 /// What they say, and what it stands for, the last one at the end.
 pub fn with_shortcuts(shortcuts: &[(&str, &str)]) -> View {
-    let ready = ready();
     let shortcuts = shortcuts.iter().map(|&(says, means)| SpokenShortcut {
         says: says.into(),
         means: means.into(),
     });
-    let settings = Settings {
-        shortcuts: shortcuts.collect(),
-        ..Settings::clone(&ready.settings)
-    };
-    View {
-        settings: Arc::new(settings),
-        ..ready
-    }
+    with(ready(), |settings| settings.shortcuts = shortcuts.collect())
 }
 
 /// Somebody who wants to know what the speech model makes of what they say.
 pub fn recorded() -> View {
-    let used = used();
-    let settings = Settings {
-        records_voice: true,
-        ..Settings::clone(&used.settings)
-    };
     View {
-        settings: Arc::new(settings),
         recorded: Duration::from_secs(14 * 60 + 20),
         tokens: Some((
             Tokens {
@@ -323,20 +303,15 @@ pub fn recorded() -> View {
             },
             NOW,
         )),
-        ..used
+        ..with(ready(), |settings| settings.records_voice = true)
     }
 }
 
 /// They turned that off.
 pub fn muted() -> View {
-    let settings = Settings {
-        live: false,
-        ..Settings::clone(&new().settings)
-    };
     View {
-        settings: Arc::new(settings),
         talk: Talk::Off,
-        ..ready()
+        ..with(ready(), |settings| settings.live = false)
     }
 }
 
@@ -374,14 +349,7 @@ pub fn working() -> View {
 
 /// It works behind their windows.
 pub fn behind() -> View {
-    let settings = Settings {
-        mode: Mode::Background,
-        ..Settings::clone(&new().settings)
-    };
-    View {
-        settings: Arc::new(settings),
-        ..ready()
-    }
+    with(ready(), |settings| settings.mode = Mode::Background)
 }
 
 pub fn broken() -> View {
@@ -406,30 +374,5 @@ pub fn blind() -> View {
         }),
         lacks: [Lack::Screen].into(),
         ..new()
-    }
-}
-
-/// Somebody who has used it for a while.
-pub fn used() -> View {
-    let settings = Settings {
-        speaks: true,
-        ..Settings::clone(&new().settings)
-    };
-    let notes = [
-        ("Mail", vec!["Sign as Ana.", "Never archive anything."]),
-        ("Calendar", vec!["Meetings last 25 minutes."]),
-    ];
-    let notes = notes.map(|(app, notes)| (app.into(), notes.into_iter().map(String::from).collect()));
-    let memory = [
-        "Prefers short answers",
-        "Works with the Notes app",
-        "Today: booked the dentist for Monday at 9:30",
-        "Yesterday: put the March invoices in one folder",
-    ];
-    View {
-        settings: Arc::new(settings),
-        memory: memory.map(String::from).into(),
-        notes: notes.into(),
-        ..ready()
     }
 }

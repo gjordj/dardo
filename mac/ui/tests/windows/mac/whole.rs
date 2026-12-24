@@ -30,7 +30,7 @@ fn ours() -> Vec<Case> {
         samples::ready(),
     ];
     let steps = steps.map(|view| (Window::FirstSteps, view));
-    let settings = [samples::used(), samples::recorded()];
+    let settings = [samples::ready(), samples::recorded()];
     let settings = settings.map(|view| (Window::Settings, view));
     let words = samples::with_words(&["STAGE", "Supabase"]);
     let words = (Window::MyWords, words);
@@ -177,7 +177,7 @@ pub fn voice_over_has_something_to_say_wherever_it_stops(mtm: MainThreadMarker) 
     asks.shortcut.text = "When I say “mail”, open Safari".into();
     asks.shortcut.is_entered = true;
     let views = [
-        samples::used(),
+        samples::ready(),
         samples::recorded(),
         samples::with_words(&["STAGE"]),
         samples::with_shortcuts(&[("mail", "open Gmail")]),
@@ -228,7 +228,7 @@ pub fn a_window_is_as_high_as_its_page(mtm: MainThreadMarker) {
     let windows = Windows::new(Rc::new(|_| {}), Rc::new(|| {}), mtm);
     let window = &windows.frame(Window::Settings).window;
     let show = |own: &Own| {
-        windows.show(Shown::Window(Window::Settings).content(&samples::used(), own), true);
+        windows.show(Shown::Window(Window::Settings).content(&samples::ready(), own), true);
         window.frame()
     };
     let mut own = samples::own();

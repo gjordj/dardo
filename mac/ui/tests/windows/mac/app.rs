@@ -5,6 +5,7 @@ use std::sync::Arc;
 use dardo_app::{Settings, Shortcut, View, Wish};
 use dardo_lines::itself::Part;
 use dardo_ui::testing::host::*;
+use dardo_ui::testing::samples::with;
 use dardo_ui::testing::{Shown, Window, samples};
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
@@ -24,15 +25,6 @@ const ESC: u16 = 53;
 const RETURN: u16 = 36;
 const DOWN: u16 = 125;
 const UP: u16 = 126;
-
-fn with(view: View, change: impl FnOnce(&mut Settings)) -> View {
-    let mut settings = Settings::clone(&view.settings);
-    change(&mut settings);
-    View {
-        settings: Arc::new(settings),
-        ..view
-    }
-}
 
 fn key(code: u16, modifiers: NSEventModifierFlags) -> Retained<NSEvent> {
     event(NSEventType::KeyDown, code, modifiers)
@@ -185,7 +177,7 @@ pub fn a_window_shows_what_is_new_only_while_it_is_open(mtm: MainThreadMarker) {
 }
 
 pub fn the_settings_find_out_what_they_show(mtm: MainThreadMarker) {
-    let mut stage = Stage::new(samples::used(), mtm);
+    let mut stage = Stage::new(samples::ready(), mtm);
     stage.hot_key(Key::Open);
     stage.press("Open the settings");
     assert_eq!(stage.app.shown(), [Shown::Window(Window::Settings)]);
@@ -198,7 +190,7 @@ pub fn the_settings_find_out_what_they_show(mtm: MainThreadMarker) {
 }
 
 pub fn what_takes_a_moment_comes_later(mtm: MainThreadMarker) {
-    let stage = Stage::new(samples::used(), mtm);
+    let stage = Stage::new(samples::ready(), mtm);
     stage.hot_key(Key::Open);
     stage.press("Open the settings");
     let opens = stage.named::<NSButton>("Open at login");
@@ -254,7 +246,7 @@ pub fn the_first_steps_open_by_themselves_and_go(mtm: MainThreadMarker) {
 }
 
 pub fn the_agent_opens_a_window_and_hears_its_number(mtm: MainThreadMarker) {
-    let mut stage = Stage::new(samples::used(), mtm);
+    let mut stage = Stage::new(samples::ready(), mtm);
     let parts = [
         (Part::Settings, Shown::Window(Window::Settings)),
         (Part::History, Shown::Window(Window::History)),
@@ -276,7 +268,7 @@ pub fn the_agent_opens_a_window_and_hears_its_number(mtm: MainThreadMarker) {
 }
 
 pub fn a_window_behind_takes_nothing_from_the_user(mtm: MainThreadMarker) {
-    let stage = Stage::new(samples::used(), mtm);
+    let stage = Stage::new(samples::ready(), mtm);
     stage.hot_key(Key::Open);
     assert_eq!(stage.ask(Part::History, false), Some(2));
     assert_eq!(stage.app.shown(), [Shown::Box, Shown::Window(Window::History)]);
@@ -287,7 +279,7 @@ pub fn a_window_behind_takes_nothing_from_the_user(mtm: MainThreadMarker) {
 }
 
 pub fn what_a_window_asks_goes_away_when_they_cancel(mtm: MainThreadMarker) {
-    let mut stage = Stage::new(samples::used(), mtm);
+    let mut stage = Stage::new(samples::ready(), mtm);
     stage.ask(Part::History, true);
     assert!(!stage.cancel(), "it asks nothing");
     stage.press("Delete all");

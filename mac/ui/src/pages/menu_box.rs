@@ -147,7 +147,7 @@ mod tests {
 
     use super::*;
     use crate::testing::samples::{
-        NOW, allowing, blind, installed, new, on_a_call, order, own, ready, refused, stale, without_claude,
+        self, NOW, allowing, blind, installed, new, on_a_call, order, own, ready, refused, stale, without_claude,
         without_internet, working,
     };
 
@@ -474,14 +474,7 @@ mod tests {
     #[test]
     fn it_says_that_it_records_them_for_as_long_as_it_does() {
         let says = |view: &View, records_voice| {
-            let settings = Settings {
-                records_voice,
-                ..Settings::clone(&view.settings)
-            };
-            let view = View {
-                settings: Arc::new(settings),
-                ..view.clone()
-            };
+            let view = samples::with(view.clone(), |settings| settings.records_voice = records_voice);
             let foot = shown(&view).0.pop().unwrap();
             (foot.words, foot.mark)
         };

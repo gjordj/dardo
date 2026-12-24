@@ -88,7 +88,6 @@ pub fn order(view: &View, own: &Own) -> Page {
 mod tests {
     use std::sync::Arc;
 
-    use dardo_app::Settings;
     use dardo_protocol::brain::End;
 
     use super::*;
@@ -202,14 +201,7 @@ mod tests {
         let mut own = own();
         let nothing = View::default();
         assert!(forget(&nothing, &own).0.is_empty());
-        let settings = Settings {
-            record: true,
-            ..Settings::default()
-        };
-        let recorded = View {
-            settings: Arc::new(settings),
-            ..nothing
-        };
+        let recorded = samples::with(nothing, |settings| settings.record = true);
         assert_eq!(forget(&recorded, &own).words(), ["Delete all"], "what they asked for");
         let view = view(vec![done("Shopping", NOW - 60.0)]);
         forget(&view, &own).open("Delete all", &mut own);

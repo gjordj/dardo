@@ -122,7 +122,7 @@ fn main() {
     };
     let release = samples::release;
     for (name, view) in [
-        ("usual", samples::used()),
+        ("usual", samples::ready()),
         ("up-to-date", samples::with_news(Update::UpToDate)),
         ("updating", samples::with_news(Update::Coming(release()))),
         ("out", samples::with_news(Update::Out(release()))),
@@ -131,11 +131,7 @@ fn main() {
         let name = format!("settings-{name}");
         shoot(name, Window::Settings, &view, &own);
     }
-    let with = |change: fn(&mut Settings)| {
-        let mut view = samples::used();
-        change(Arc::make_mut(&mut view.settings));
-        view
-    };
+    let with = |change: fn(&mut Settings)| samples::with(samples::ready(), change);
     for (name, view) in [
         ("asks", with(|settings| settings.ask(true))),
         ("at-once", with(|settings| settings.count_down(false))),
