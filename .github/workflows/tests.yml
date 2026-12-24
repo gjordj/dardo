@@ -133,7 +133,8 @@ jobs:
           # What has code of its own for Windows.
           - system: Windows
             part: brain
-            crates: -p dardo-kernel -p dardo-protocol -p dardo-data -p dardo-models -p dardo-server -p dardo
+            crates: >-
+              -p dardo-kernel -p dardo-protocol -p dardo-data -p dardo-models -p dardo-speech -p dardo-server -p dardo
           - system: Windows
             part: program
             crates: -p dardo-windows -p dardo-console
@@ -171,6 +172,7 @@ jobs:
   # Only for what holds everywhere else. One with an Intel chip is there within a
   # minute or two. One of Apple can take half an hour, so it gets only what does
   # not build for Intel: the engine for speech models, and what has it inside.
+  # The first has macOS 26, the second macOS 27.
   mac:
     name: Mac, ${{ matrix.part }}
     needs: [lints, first]
@@ -187,7 +189,7 @@ jobs:
               -p dardo-app -p dardo-eyes -p dardo-hands -p dardo-stage -p dardo-system -p dardo-ui -p dardo-update
               -p dardo-voice -p dardo-data
           - part: program
-            machine: macos-26
+            machine: xcode-27
             crates: -p dardo-mac -p dardo-speech -p dardo
     env:
       CRATES: ${{ matrix.crates }}
