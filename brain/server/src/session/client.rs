@@ -18,11 +18,11 @@ use dardo_protocol::brain::{
 };
 use dardo_protocol::{AxPlace, AxQuery, Commands, ConfirmRequest, Label, WireCommand, ev};
 use serde_json::Value;
-use tokio::sync::Notify;
-use tokio::time::{Instant, sleep};
+use tokio::time::sleep;
 
 use super::app_asks::AppQuestions;
 use super::reported::{Reported, name};
+use super::sent::Sent;
 use super::waiting::Waiting;
 use super::wire::Wire;
 
@@ -35,18 +35,6 @@ const ANSWERS_WITHIN: Duration = Duration::from_secs(120);
 const LISTS_WITHIN: Duration = Duration::from_secs(2);
 /// Of one element only. A line waits for it.
 pub const TELLS_WITHIN: Duration = Duration::from_millis(300);
-/// How long a program in a terminal may take to read a key, and how often
-/// somebody looks. It mostly takes 15 to 75 ms.
-const READS_WITHIN: Duration = Duration::from_millis(700);
-/// The same for its question to go once it is answered. One that takes longer
-/// hangs, and the user wants to know.
-const GOES_WITHIN: Duration = Duration::from_secs(2);
-const LOOK: Duration = Duration::from_millis(10);
-/// How long a text may wait in the queue of such a program until nobody follows it
-/// any more, and how often somebody looks. A terminal gives all that it has to show
-/// for that.
-const FOLLOWS_FOR: Duration = Duration::from_secs(15 * 60);
-const NOW_AND_THEN: Duration = Duration::from_secs(3);
 
 pub struct Client {
     pub wire: Rc<Wire>,
@@ -67,14 +55,8 @@ pub struct Client {
     announced: Cell<bool>,
     /// For their ears: whether one waited when they began to talk.
     asked: Arc<AtomicBool>,
-    /// A line sent a text to a program in a terminal, and nobody knows yet
-    /// whether it was read.
-    unread: Cell<bool>,
-    /// How many of them there were so far.
-    sent: Cell<u64>,
-    /// Which of them waits in a queue there, and somebody follows it.
-    waiting: Cell<u64>,
-    waits: Notify,
+    /// To a program in a terminal.
+    sent: Sent,
     found: Waiting<AxResult>,
 }
 
@@ -93,10 +75,7 @@ impl Client {
             confirms: Waiting::default(),
             announced: Cell::default(),
             asked,
-            unread: Cell::default(),
-            sent: Cell::default(),
-            waiting: Cell::default(),
-            waits: Notify::new(),
+            sent: Sent::default(),
             found: Waiting::default(),
         }
     }
@@ -129,8 +108,7 @@ impl Client {
     pub fn ran(&self, CommandResults { results }: CommandResults) {
         for result in results {
             if is_observed(&result, "unread") {
-                self.unread.set(true);
-                self.sent.set(self.sent.get() + 1);
+                self.sent.one_more();
             }
             self.results.answer(&result.cmd_id.clone(), result);
         }
@@ -265,44 +243,12 @@ impl Client {
     /// Why the text that a line sent last to a program in a terminal was not
     /// read. `None`: it was, or nobody can say. It is told once.
     pub async fn unread(&self) -> Option<Unread> {
-        if !self.unread.get() {
-            return None;
-        }
-        let start = Instant::now();
-        let unread = loop {
-            let unread = self.what_was_sent().await.and_then(|found| found.unread);
-            let patience = match unread {
-                Some(Unread::Sending) => READS_WITHIN,
-                Some(Unread::Asking) => GOES_WITHIN,
-                _ => break unread,
-            };
-            if start.elapsed() >= patience {
-                break unread;
-            }
-            sleep(LOOK).await;
-        };
-        self.unread.set(false);
-        if matches!(unread, Some(Unread::Queued | Unread::Compacting)) {
-            self.waiting.set(self.sent.get());
-            self.waits.notify_one();
-        }
-        unread
+        self.sent.why_unread(|| self.what_was_sent()).await
     }
 
-    /// Waits until a text that was in the queue of such a program has been read. The
-    /// ones that another came after are followed no more: that one says it all again.
+    /// Waits until a text that was in the queue of such a program has been read.
     pub async fn is_read_at_last(&self) {
-        loop {
-            self.waits.notified().await;
-            let (waiting, start) = (self.waiting.get(), Instant::now());
-            while start.elapsed() < FOLLOWS_FOR && self.sent.get() == waiting {
-                sleep(NOW_AND_THEN).await;
-                let found = self.what_was_sent().await;
-                if self.sent.get() == waiting && found.is_some_and(|found| found.read == Some(true)) {
-                    return;
-                }
-            }
-        }
+        self.sent.is_read_at_last(|| self.what_was_sent()).await;
     }
 
     async fn what_was_sent(&self) -> Option<AxResult> {
