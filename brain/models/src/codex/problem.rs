@@ -28,6 +28,12 @@ pub fn not_started(why: io::Error) -> ModelError {
     ModelError::other(format!("could not start the Codex CLI ({why})"))
 }
 
+/// It ended by itself. `said`: what it wrote about that, if anything.
+pub fn stopped(when: &str, said: &str) -> ModelError {
+    let colon = if said.is_empty() { "" } else { ": " };
+    ModelError::other(format!("the Codex CLI stopped{when}{colon}{said}"))
+}
+
 /// Codex often hands on the service's JSON body as its message. The message
 /// inside is the readable part. A model that the user's plan does not have
 /// gets a next step.

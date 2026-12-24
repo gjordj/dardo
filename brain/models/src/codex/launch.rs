@@ -6,10 +6,12 @@ use std::sync::LazyLock;
 use std::time::Duration;
 
 use dardo_kernel::ModelError;
+use dardo_text::text::squash;
 use regex::Regex;
 use serde_json::Value;
 
-use super::problem::not_started;
+use super::problem::{not_started, stopped};
+use crate::endpoint::shown;
 use crate::program::Program;
 
 const LIMIT: Duration = Duration::from_secs(15);
@@ -81,14 +83,15 @@ impl Launch {
     }
 }
 
-/// What this version can turn off: nothing when it does not know `NO_AGENTS`,
-/// since it ends with an error then. One that did not run at all says nothing
-/// about its version.
+/// What this version can turn off. One that ends with an error says why itself:
+/// it does not know `NO_AGENTS`, or there is a mistake in the user's settings,
+/// which no update would mend.
 async fn features(codex: &Program) -> Result<HashSet<String>, ModelError> {
     let args = [&NO_AGENTS[..], &["features", "list"]].concat();
     let output = codex.run(&args, LIMIT).await.map_err(not_started)?;
     if !output.status.success() {
-        return Ok(HashSet::new());
+        let said = squash(&String::from_utf8_lossy(&output.stderr));
+        return Err(stopped("", &shown(&said)));
     }
     let text = String::from_utf8_lossy(&output.stdout);
     let names = text.lines().filter_map(|l| l.split_whitespace().next());
@@ -156,8 +159,6 @@ mod tests {
         let old = "this Codex CLI cannot turn off all its tools, so Dardo will not run it. Update Codex";
         for (settings, expected) in [
             ("features='plugins stable true'", old),
-            // As one does that does not know the setting.
-            ("features_fail=1", old),
             ("servers='Name  Command'", unreadable),
             ("servers_fail=1", unreadable),
             (
@@ -167,6 +168,25 @@ mod tests {
         ] {
             let error = launch(settings).await.0.unwrap_err();
             assert!(error.starts_with(expected), "{settings}: {error}");
+        }
+    }
+
+    #[tokio::test]
+    async fn one_that_ends_with_an_error_says_why_itself() {
+        for (said, told) in [
+            ("", ""),
+            (
+                "Error: config.toml:3:1\\n  unknown field `modle`\\n",
+                ": Error: config.toml:3:1 unknown field `modle`",
+            ),
+            (
+                "Error: q8Zr2Lx9Wm4Tb7Vn3Kc6Yd1 is no key",
+                ": Error: [redacted] is no key",
+            ),
+        ] {
+            let settings = format!("case \"$*\" in *'features list') printf '{said}' >&2; exit 1 ;; esac");
+            let error = launch(&settings).await.0.unwrap_err();
+            assert_eq!(error, format!("the Codex CLI stopped{told}"));
         }
     }
 

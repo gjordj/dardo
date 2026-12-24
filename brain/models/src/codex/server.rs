@@ -21,7 +21,7 @@ use tokio::time::timeout;
 
 use super::SIGN_IN_HINT;
 use super::launch::Launch;
-use super::problem::{Asked, not_started, problem};
+use super::problem::{Asked, not_started, problem, stopped};
 use crate::program::Program;
 
 const START_LIMIT: Duration = Duration::from_secs(30);
@@ -221,9 +221,7 @@ impl Server {
 
     /// The error of whoever waited for a Codex that is gone.
     pub fn stopped(&self, when: &str) -> ModelError {
-        let why = self.inbox.stopped.get().map_or("", String::as_str);
-        let colon = if why.is_empty() { "" } else { ": " };
-        ModelError::other(format!("the Codex CLI stopped{when}{colon}{why}"))
+        stopped(when, self.inbox.stopped.get().map_or("", String::as_str))
     }
 }
 
