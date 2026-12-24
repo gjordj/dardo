@@ -2,10 +2,10 @@
 //! send is sent, and a click on something without a name is harmless or not by
 //! what it is for.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use freefall_gate::{AskedFor, Reply, reader, refers_back};
+use freefall_gate::{AskedFor, Reply, approves, reader, refers_back};
 use freefall_lines::Element;
 use freefall_live::names_it;
 use freefall_text::text::{len, suffix};
@@ -82,6 +82,8 @@ pub struct Asked {
     let_go: RefCell<Option<String>>,
     /// What the model wrote for their last request, line by line.
     wrote: RefCell<String>,
+    /// Nothing came of that request yet: no line, and not even a question.
+    is_new: Cell<bool>,
     /// Who gets the messages that are written where the model is, as far as
     /// anybody knows.
     reader: RefCell<Option<String>>,
@@ -109,13 +111,20 @@ impl Asked {
         }
     }
 
+    /// Something comes of their last request, and they may say yes to that.
+    pub fn begins(&self) {
+        self.is_new.set(false);
+    }
+
     /// The model says this. What they say next may be the answer.
     pub fn told(&self, words: &str) {
+        self.begins();
         self.told.replace(words.into());
     }
 
     /// The model writes this line.
     pub fn writes(&self, line: &str) {
+        self.begins();
         let mut wrote = self.wrote.borrow_mut();
         wrote.push_str(line);
         wrote.push('\n');
@@ -166,9 +175,14 @@ impl Asked {
         self.let_go.take();
         if complete && !goes_on {
             self.wrote.take();
+            self.is_new.set(true);
         }
         let mut said = self.said.borrow_mut();
         said.pop_if(|last| !last.complete);
+        if goes_on && self.is_new.get() && approves(words) {
+            // Nobody can agree to what is still to come.
+            return;
+        }
         said.push(Said {
             words: words.into(),
             complete,
@@ -261,6 +275,30 @@ mod tests {
             &[("borra la nota", false), ("abre el correo", false), ("otra vez", false)],
             "abre el correo",
         );
+    }
+
+    #[test]
+    fn a_yes_is_for_what_came_of_their_request() {
+        let nothing: fn(&Asked) = |_| {};
+        for (comes, means) in [
+            (nothing, "press that"),
+            (|asked| asked.writes("click 40 20"), "press that\nyes"),
+            (|asked| asked.told("Really?"), "press that\nyes"),
+        ] {
+            let asked = Asked::default();
+            asked.hear("open the settings", true, false);
+            asked.writes("open \"Settings\"");
+            asked.hear("press that", true, false);
+            comes(&asked);
+            for complete in [false, true] {
+                asked.hear("yes", complete, true);
+                assert_eq!(asked.cause().asked, AskedFor::in_words(means));
+            }
+        }
+        // It is about the screen when it is all that they say.
+        let asked = Asked::default();
+        asked.hear("yes", true, false);
+        assert_eq!(asked.cause().asked, AskedFor::in_words("yes"));
     }
 
     #[test]

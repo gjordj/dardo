@@ -156,7 +156,7 @@ impl Desk for LiveDesk {
     }
 
     fn order(&self, words: &str) -> Option<Order> {
-        let (place, spoken) = (self.place.clone(), self.spoken.clone());
+        let (place, spoken, asked) = (self.place.clone(), self.spoken.clone(), self.asked.clone());
         if let Some(lesson) = Lesson::read(words) {
             return Some(Order {
                 is_harmless: false,
@@ -172,6 +172,7 @@ impl Desk for LiveDesk {
             let Some(turn) = place.floor.take_for(spoken.trace()) else {
                 return Ordered::Failed(order.give_back(&place, BUSY.into()));
             };
+            asked.begins();
             // Before its lines: a text asks the app what has the keys.
             if order.needs_an_app() {
                 place.next_by(By::Live);

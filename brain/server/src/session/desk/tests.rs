@@ -579,6 +579,28 @@ async fn a_message_is_sent_without_a_question_when_they_said_to_send_it() {
     }
 }
 
+/// "Close the tab", and the page asks whether to leave it.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn a_yes_is_for_what_an_order_without_a_model_brought() {
+    for has_begun in [false, true] {
+        let (world, live) = world(json!({"mode": "drive", "capabilities": ["ax.at"]}), judged_by_words());
+        world.app.there.replace(Some(named("AXButton", "Delete")));
+        world.app.says_yes.set(true);
+        let desk = desk(&world, &live).await;
+        desk.tell(heard("next song", false));
+        if has_begun {
+            desk.order("next song").unwrap().run.await;
+        }
+        desk.tell(heard("yes", true));
+        assert!(desk.take_turn().unwrap().act("click 10 10").await.unwrap().ran());
+        assert_eq!(
+            world.app.heard("confirm.request").len(),
+            usize::from(!has_begun),
+            "{has_begun}"
+        );
+    }
+}
+
 fn who_wants_no_questions() -> Value {
     json!({"mode": "drive", "confirmations": false, "capabilities": ["ax.focus", "countdown"]})
 }

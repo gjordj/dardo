@@ -68,3 +68,18 @@ async fn a_yes_counts_for_one_line_only() {
     world.pass(10.0).await;
     assert!(world.did().is_empty());
 }
+
+/// It may be for somebody else in the room.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn a_yes_before_there_is_a_question_answers_nothing() {
+    let reply = lines(1.0, 0.0, ["click 40 20", "DONE It is gone."]);
+    let world = World::new(asks_first(), BUTTON, [reply.clone(), reply]).await;
+    world.says(SAID).await;
+    world.pass(0.65).await;
+    world.says("Sí.").await;
+    world.is_asked().await;
+    world.pass(5.0).await;
+    assert!(world.did().is_empty());
+    world.says("Sí.").await;
+    assert_eq!(world.does().await, ["click"]);
+}
