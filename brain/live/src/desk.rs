@@ -115,6 +115,10 @@ pub trait Desk {
     /// model has to read them.
     fn order(&self, words: &str) -> Option<Order>;
 
+    /// The tab of the terminal that these words alone go to: "dos". Said in the
+    /// middle of something they may mean something else.
+    fn tab_alone(&self, words: &str) -> Option<u8>;
+
     /// They said "cancel", and everything is about to stop. After that, this takes
     /// away what an app asks in front of them. `was_busy`: the word may be for what
     /// was under way here. `None`: no app can.

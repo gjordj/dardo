@@ -300,6 +300,10 @@ impl Desk for FakeDesk {
         })
     }
 
+    fn tab_alone(&self, words: &str) -> Option<u8> {
+        words.parse().ok()
+    }
+
     fn cancel(&self, words: &str, was_busy: bool) -> Option<Order> {
         self.cancels.borrow_mut().push((words.into(), was_busy));
         self.order(words)

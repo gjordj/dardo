@@ -1,6 +1,6 @@
 //! Going to what is there by its name alone, or to a tab by its number.
 
-use dardo_instant::{Intent, Situation, first_step, recognize};
+use dardo_instant::{Intent, Situation, first_step, recognize, tab_alone};
 use dardo_kernel::Platform;
 use dardo_lines::Tab;
 
@@ -363,6 +363,10 @@ fn a_number_alone_is_a_tab_of_the_terminal() {
 #[test]
 fn after_a_text_that_waits_a_number_is_for_the_model() {
     assert_for_the_model(after("type \"the code is\""), &["Cuatro.", "Four.", "Y dos."]);
+    assert_eq!(
+        ["Cuatro. Mm-hmm.", "Y dos.", "Dos cosas."].map(tab_alone),
+        [Some(4), Some(2), None]
+    );
 }
 
 #[test]

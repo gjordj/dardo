@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use dardo_gate::{AskedFor, is_password, sends_with_return, takes_text};
 use dardo_instant::{self as phrases, Intent, Situation, did_not_run, pixel_at, recognize};
+use dardo_kernel::Platform;
 use dardo_lines::called::fit;
 use dardo_lines::{Element, Tab, quote};
 use dardo_live::Ordered;
@@ -301,6 +302,13 @@ pub async fn first_step(words: &str, overheard: bool, place: &Workplace) -> Opti
         Intent::Tab(Tab::Named(name)) if is_open(&name) => Some(format!("tab {}", quote(&name))),
         _ => None,
     }
+}
+
+/// The tab of the terminal that they go to who say nothing but its number, when
+/// they want that.
+pub fn tab_alone(words: &str, place: &Workplace) -> Option<u8> {
+    let counts = place.terms.platform == Platform::Macos && place.config.shortcuts.numbers();
+    counts.then(|| phrases::tab_alone(words)).flatten()
 }
 
 /// `overheard`: by a microphone that is always open.

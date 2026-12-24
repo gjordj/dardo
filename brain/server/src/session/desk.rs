@@ -18,7 +18,7 @@ use futures_util::future::LocalBoxFuture;
 use super::asked::{Asked, end};
 use super::board::Board;
 use super::floor::Turn;
-use super::instant::{Instant, first_step};
+use super::instant::{Instant, first_step, tab_alone};
 use super::live::LiveMode;
 use super::planning::{Planning, Wanted};
 use super::refusal::BUSY;
@@ -199,6 +199,10 @@ impl Desk for LiveDesk {
             acts: true,
             run,
         })
+    }
+
+    fn tab_alone(&self, words: &str) -> Option<u8> {
+        tab_alone(words, &self.place)
     }
 
     fn cancel(&self, words: &str, was_busy: bool) -> Option<Order> {

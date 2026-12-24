@@ -7,7 +7,7 @@ use dardo_text::unicode::{is_letter, without_marks};
 use crate::pattern::fits;
 
 /// What comes before a request.
-const BEFORE: [&[&str]; 18] = [
+const BEFORE: [&[&str]; 23] = [
     &["please"],
     &["hey"],
     &["ok"],
@@ -20,6 +20,11 @@ const BEFORE: [&[&str]; 18] = [
     &["venga"],
     &["bueno"],
     &["eh"],
+    &["um"],
+    &["uh"],
+    &["uh-huh"],
+    &["mhm"],
+    &["mm-hmm"],
     &["a", "ver"],
     &["ahora"],
     &["y"],
@@ -36,7 +41,17 @@ const ASKING: [&[&str]; 6] = [
     &["me", "puedes"],
     &["me", "podrias"],
 ];
-const AFTER: [&[&str]; 5] = [&["please"], &["thanks"], &["por", "favor"], &["porfa"], &["gracias"]];
+const AFTER: [&[&str]; 8] = [
+    &["please"],
+    &["thanks"],
+    &["por", "favor"],
+    &["porfa"],
+    &["gracias"],
+    // What is heard of a cough or a breath.
+    &["uh-huh"],
+    &["mhm"],
+    &["mm-hmm"],
+];
 
 /// Spanish verbs as an order says them, and the other ways to ask for it.
 const VERBS: [(&str, &[&str]); 42] = [
@@ -266,6 +281,8 @@ mod tests {
             ("open Amazon.com.", "open Amazon.com."),
             ("Vale. Abre Slack, por favor.", "Abre Slack"),
             ("Oye… ábreme Slack, porfa", "ábreme Slack"),
+            ("Abre Slack. Mm-hmm.", "Abre Slack."),
+            ("Uh, open Slack", "open Slack"),
             // Nothing asked for, or part of a longer word.
             ("please", "please"),
             ("dardo.app", "dardo.app"),

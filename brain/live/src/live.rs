@@ -381,6 +381,15 @@ impl Talk {
                     "[Dardo note] Their word was {said:?}, which is their shortcut for {means:?}."
                 ));
             }
+            if order.is_none()
+                && let Some(nth) = self.desk.tab_alone(words)
+            {
+                // Or they answer the model, or go on with a text.
+                history.tell(format!(
+                    "[Dardo note] A number alone goes to that tab of their terminal: tab {nth}. Write that line, unless \
+                     the number answers you or belongs to what they said before."
+                ));
+            }
             interrupted.iter().for_each(|note| history.tell(*note));
             let left = self.mind.tools.left();
             if !left.is_empty() {

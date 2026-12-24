@@ -59,6 +59,11 @@ pub fn is_dictation(begins: &str) -> bool {
     dictation::Order::read(&words, asked.asks, true).is_some()
 }
 
+/// The tab of the terminal that is meant by who says nothing but its number.
+pub fn tab_alone(text: &str) -> Option<u8> {
+    number_alone(without_stutter(without_courtesies(strip(text)).words))
+}
+
 /// The command that `text` asks for. `None`: it is a task for the model.
 pub fn recognize(text: &str, situation: &Situation) -> Option<Intent> {
     let text = strip(text);
@@ -69,7 +74,7 @@ pub fn recognize(text: &str, situation: &Situation) -> Option<Intent> {
     let last = situation.last.as_ref().filter(|last| last.is_fresh(situation.now));
     // The programs for the other systems show no cards and know no tabs.
     let is_mac = situation.platform == Platform::Macos;
-    if let Some(nth) = number_alone(without_stutter(bare.words)) {
+    if let Some(nth) = tab_alone(text) {
         // It may be the rest of a text that waits.
         let is_a_tab = is_mac && situation.numbers && !last.is_some_and(Last::waits);
         return is_a_tab.then_some(Intent::Tab(Tab::OfTheTerminal(Nth::At(nth))));

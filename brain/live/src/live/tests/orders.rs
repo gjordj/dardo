@@ -118,6 +118,23 @@ async fn a_shortcut_is_what_it_stands_for_from_the_first_moment() {
         .await;
 }
 
+/// While something is under way it was no order, and nothing came of it.
+#[tokio::test(start_paused = true)]
+async fn a_number_in_the_middle_of_something_comes_with_what_it_means_alone() {
+    LocalSet::new()
+        .run_until(async {
+            let call = Call::start(ok(&["write to Ana", "4", "4 of them"]), ["Which Ana?", "DONE", "DONE"]).await;
+            let note = "A number alone goes to that tab of their terminal: tab 4.";
+            for is_told in [false, true, false] {
+                call.say().await;
+                let told = call.model.prompt(call.model.turns() - 1);
+                let last = told.rsplit("[the user said]").next().unwrap();
+                assert_eq!(last.contains(note), is_told, "{told}");
+            }
+        })
+        .await;
+}
+
 #[tokio::test(start_paused = true)]
 async fn a_shortcut_can_be_the_answer_to_a_line() {
     LocalSet::new()
