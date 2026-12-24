@@ -43,7 +43,7 @@ impl From<Refused> for End {
     fn from(why: Refused) -> End {
         match why {
             Refused::NotAllowed => End::lost("Check Screen Recording permission", false),
-            Refused::Gone | Refused::Failed => End::lost("Screen capture failed. Try reconnecting.", true),
+            Refused::Gone | Refused::Failed => End::lost("Screen capture failed. Quit and open Dardo again.", true),
         }
     }
 }

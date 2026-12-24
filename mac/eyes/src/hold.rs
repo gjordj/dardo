@@ -68,9 +68,10 @@ impl Hold {
                 "Dardo no ve el contenido de esta página, así que no sabe si pide una contraseña.",
             ],
             Hold::CannotFollow => [
-                "Dardo could not follow the app to another place and tries again. Reconnect if it stays blank.",
-                "Dardo no ha podido seguir a la app a otro sitio y lo intenta otra vez. Si no vuelve, conéctalo de \
-                 nuevo.",
+                "Dardo could not follow the app to another place and tries again. If that does not help, quit and open \
+                 Dardo again.",
+                "Dardo no ha podido seguir a la app a otro sitio y lo intenta otra vez. Si no lo consigue, cierra \
+                 Dardo y ábrelo de nuevo.",
             ],
             Hold::Unreadable => [
                 "macOS sends pictures of your screen that Dardo cannot read.",
@@ -122,6 +123,7 @@ mod tests {
             assert_eq!(spanish.contains("un campo de contraseña"), hold == Hold::NoBounds);
         }
         assert!(Hold::PageUnknown.advice()[0].contains("Click into the page"));
+        assert!(Hold::CannotFollow.advice()[0].ends_with("quit and open Dardo again."));
         assert!(
             !Hold::PageHidden.advice()[0].contains("Click into"),
             "it would not help"

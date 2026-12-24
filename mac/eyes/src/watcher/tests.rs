@@ -1052,7 +1052,10 @@ fn a_display_that_changes_is_measured_again_and_one_that_goes_away_is_lost() {
     assert!(stage.shots().is_empty(), "its places would be wrong");
     stage.desk.have_displays(&[SECOND]);
     let end = stage.look(2.2).unwrap_err();
-    assert_eq!(end, End::lost("Screen capture failed. Try reconnecting.", true));
+    assert_eq!(
+        end,
+        End::lost("Screen capture failed. Quit and open Dardo again.", true)
+    );
 
     let mut stage = Stage::of(Sight::Screen(Some(2)));
     stage.look(0.0).unwrap();
@@ -1119,7 +1122,7 @@ fn a_capture_that_cannot_start_says_what_would_help() {
         };
         let permission = End::lost("Check Screen Recording permission", false);
         assert_eq!(start(Refused::NotAllowed), permission);
-        let failed = End::lost("Screen capture failed. Try reconnecting.", true);
+        let failed = End::lost("Screen capture failed. Quit and open Dardo again.", true);
         assert_eq!(start(Refused::Failed), failed);
     }
     let mut stage = Stage::app();
