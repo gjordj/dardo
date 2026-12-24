@@ -276,21 +276,35 @@ how you are signed in. Check that the terms of your plan allow it.
 ## Safety
 
 - What you ask for is done: say "send it", and it is sent, without a question.
-- It does not ask for permission. When it is about to send, delete, close or sign
-  in to something you did not name, it says so in plain words, in English or
-  Spanish as you talk, with "Say “cancel” to cancel" under it. The word is a button
-  too, and the light in it is the time that is left: three seconds. Say it, click it,
-  press Esc or say anything but "yes", and it does not happen. After "wait, save it
-  first" it saves first. The time stands still while you talk. **Seconds to cancel**
-  in the settings gives you from 1 to 10.
-- Only five things wait for your yes: money you never spoke of, what you said not
-  to do, what another program asks for, a text that hides a command, and a change
-  in Dardo itself that you did not name. While the screen is locked, nothing
-  goes by itself.
+- Money is the exception. Dardo asks first, with what it costs and who gets it when
+  the button says so, and waits for a yes that says so too: "yes, pay", "pay it", "buy
+  it", "go ahead and pay". A "yes" alone pays nothing, for it can be meant for
+  somebody else in the room. Then Dardo tells you once what to say, and goes on
+  waiting.
+- Three switches in the settings say what it does without asking you:
+  - **Send messages** is on. Turn it off, and it asks each time before it sends
+    something, also when you told it to.
+  - **Pay** is off. Turn it on, and what you asked it to pay or buy needs no yes. You
+    always have three seconds to say "cancel", or more if you chose more. Money you
+    never spoke of still waits for "yes, pay".
+  - **Type passwords** is off. Dardo then types one by itself only when you asked it
+    to sign in. Turn it on, and it also types one that you gave it in the same
+    request. It never looks one up.
+- For all the rest it does not ask for permission. When it is about to send, delete,
+  close or sign in to something you did not name, it says so in plain words, in
+  English or Spanish as you talk, with "Say “cancel” to cancel" under it. The word is
+  a button too, and the light in it is the time that is left: three seconds. Say it,
+  click it, press Esc or say anything but "yes", and it does not happen. After "wait,
+  save it first" it saves first. The time stands still while you talk. **Seconds to
+  cancel** in the settings gives you from 1 to 10.
+- Whatever you choose, these wait for your yes: money, as said above, a password that
+  you did not ask it to type, what you said not to do, what another program asks for,
+  a text that hides a command, and a change in Dardo itself that you did not name.
+  While the screen is locked, nothing goes by itself.
 - If you want to be asked instead, say "ask me first", or turn on **Ask me before
   it sends, deletes or closes** in the settings. If you want neither, turn off
   **Count down before it sends, deletes or closes**: then it does it at once, and
-  there is no time to say no.
+  there is no time to say no, except to money.
 - It stops when you touch the mouse or the keyboard, unless it works in the
   background.
 - It never locks the Mac, logs you out or forces an app to quit.

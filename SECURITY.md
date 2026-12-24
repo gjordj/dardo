@@ -36,7 +36,8 @@ What counts, above all:
   it may send what is there.
 - **The gate.** What is risky is found by rules on the words and by a judge, and
   neither is perfect. A page can hold words that are meant to fool the model.
-- **Your words.** What you asked for runs without a question. That is read from
+- **Your words.** What you asked for runs without a question, unless it costs money
+  or you turned that off for what it sends. That is read from
   what you said or wrote and never from the screen, but it is about the kind of
   thing: after "send it to Ana", a step that sends something else runs too. With
   Live on, whoever the microphone hears can ask for something, but not while you
@@ -60,11 +61,19 @@ What counts, above all:
   as many as you chose in the settings, and then it happens, unless you say anything
   but a yes or thanks. With the countdown turned off it happens at once. Who does not
   look does not see it, and while the screen is locked nobody can: then it waits
-  for a yes. Money you never spoke of waits for a yes, and so do what
+  for a yes. A password that you did not ask it to type waits for one, and so do what
   another program asks for and a text that hides a command: letters spelled in
   escape codes, or a line that starts another agent. For everything else there is a
   switch in the settings, "Ask me before it sends, deletes or closes": use it when
   you leave the agent alone, or with pages you do not trust.
+- **Your money.** It goes out by a yes that says so, "yes, pay" or "buy it", and never
+  by "yes" or by silence. Whoever says the whole of it near the microphone is believed,
+  and so is a click on **Yes**. With **Pay** turned on in the settings, what you asked it
+  to pay happens after three seconds, or as many as you chose, unless you say anything
+  but a yes. Dardo knows that something costs money by the words of the button and of
+  the question around it, and by what you asked for: a button that hides that it pays,
+  in a request that never spoke of money, looks like any other. What it costs is read
+  from there too, and not from the rest of the page: look at the total yourself.
 - **The names of your tabs.** When you begin to talk, Dardo reads the names of
   the tabs and windows that are open, so that it hears "go to Invoices" right and
   can go there. They stay in the memory of your Mac until the next time. Only when
