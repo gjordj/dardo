@@ -46,7 +46,8 @@ impl Lesson {
     /// Whoever acts goes on. For words that mean something else already they have
     /// to say yes.
     pub async fn keep(self, place: &Workplace, trace: Trace) -> Ordered {
-        let Lesson { new, tongue } = self;
+        let new = self.new;
+        let tongue = place.tongue().then(self.tongue);
         let own = &place.config.shortcuts;
         if is_taken(&new.says) {
             return Ordered::Failed(format!("{}.", why_taken(&new.says, tongue)));
@@ -100,18 +101,18 @@ fn written(SpokenShortcut { says, means }: &SpokenShortcut) -> String {
 
 fn got_it(new: &SpokenShortcut, tongue: Tongue) -> String {
     let says = tongue.quote(&new.says);
-    match tongue {
-        Tongue::English => format!("Got it. Say **{says}** any time."),
-        Tongue::Spanish => format!("Hecho. Di **{says}** cuando quieras."),
-    }
+    tongue.pick([
+        format!("Got it. Say **{says}** any time."),
+        format!("Hecho. Di **{says}** cuando quieras."),
+    ])
 }
 
 fn change_it(before: &SpokenShortcut, tongue: Tongue) -> String {
     let (says, means) = (tongue.quote(&capital(&before.says)), tongue.quote(&before.means));
-    match tongue {
-        Tongue::English => format!("{says} means {means}. Change it?"),
-        Tongue::Spanish => format!("{says} significa {means}. ¿Lo cambio?"),
-    }
+    tongue.pick([
+        format!("{says} means {means}. Change it?"),
+        format!("{says} significa {means}. ¿Lo cambio?"),
+    ])
 }
 
 /// A model writes it for them. `asked`: in their own words, and the shortcut may

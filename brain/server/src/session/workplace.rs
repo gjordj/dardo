@@ -79,6 +79,7 @@ impl Workplace {
         let screen = Screen::new(config.ring_size, elements, clock);
         let reacts_within = seconds(config.app_response_timeout_s);
         let shows_orders = terms.can("orders").then(|| wire.clone());
+        let tongue = *config.tongue.lock();
         Workplace {
             journal: services.journal(wire.session()),
             traces: Traces::new(
@@ -94,7 +95,7 @@ impl Workplace {
             knows_behind: Cell::default(),
             forecast: Rc::new(RefCell::new(Forecast::new(terms.platform))),
             worked: Cell::default(),
-            tongue: Cell::default(),
+            tongue: Cell::new(tongue),
             terms: Rc::new(terms),
             config,
             services,
@@ -212,6 +213,7 @@ impl Workplace {
             self.clock,
             asked,
             trace.clone(),
+            self.tongue(),
         );
         let hands = Rc::new(hands);
         let gate = Gate::new(decider, hands.clone(), self.safety(mode), self.client.keyboard.clone());

@@ -254,7 +254,9 @@ mod tests {
             for (words, goes_on) in said {
                 asked.hear(words, true, *goes_on);
             }
-            assert_eq!(asked.cause().asked, AskedFor::in_words(request), "{said:?}");
+            let all: Vec<&str> = said.iter().map(|(words, _)| *words).collect();
+            let wants = AskedFor::in_words(request).in_the_tongue_of(&all.join("\n"));
+            assert_eq!(asked.cause().asked, wants, "{said:?}");
         };
         asks_for(
             &[("send it to Ana", false), ("open the calendar", false)],

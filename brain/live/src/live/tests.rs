@@ -40,6 +40,14 @@ impl Call {
     }
 
     async fn with<R: Into<Reply>>(speech: Rc<ScriptedRecognizer>, replies: impl IntoIterator<Item = R>) -> Call {
+        Call::told_in(Tongue::default(), speech, replies).await
+    }
+
+    async fn told_in<R: Into<Reply>>(
+        tongue: Tongue,
+        speech: Rc<ScriptedRecognizer>,
+        replies: impl IntoIterator<Item = R>,
+    ) -> Call {
         let world = World::new();
         let model = ScriptedModel::new(replies);
         let phrases = Phrases::default();
@@ -50,6 +58,7 @@ impl Call {
             phrases: phrases.clone(),
             silence: Duration::from_millis(500),
             finder: world.finder(),
+            tongue,
         };
         let live = Live::start(parts).await.unwrap();
         Call {

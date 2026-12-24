@@ -7,6 +7,7 @@ use std::collections::VecDeque;
 use std::mem::take;
 
 use dardo_kernel::model::{Message, Role};
+use dardo_text::tongue::Tongue;
 
 const KEPT: usize = 24;
 /// Nothing runs before they have finished, a first step that the model was told
@@ -16,6 +17,15 @@ const CORRECTION: &str = "[Dardo note] The user was still talking: what you were
 /// The model never answered to that.
 pub const LATE: &str = "[Dardo note] You did not answer to what you were told last, and nothing has run for it. This \
                         is all of it.";
+
+const SAID: &str = "[the user said]";
+
+/// Of a name alone the model could not tell in which language to answer. It goes
+/// after these words, which are the first that the model reads of theirs.
+pub fn they_speak(words: &str, tongue: Tongue) -> String {
+    let language = tongue.of_a_name(words);
+    language.map_or(String::new(), |language| format!("\n[they speak {language}]"))
+}
 
 #[derive(Debug, Default)]
 pub struct History {
@@ -40,6 +50,17 @@ impl History {
     pub fn tell(&mut self, news: impl Into<String>) {
         self.add(Role::User, news.into());
         self.new += 1;
+    }
+
+    /// `tongue`: what they are told things in.
+    pub fn hears(&mut self, words: &str, tongue: Tongue) {
+        let is_first = !self.messages.iter().any(|message| message.content.contains(SAID));
+        let speak = if is_first {
+            they_speak(words, tongue)
+        } else {
+            String::new()
+        };
+        self.tell(format!("{SAID} {words}{speak}"));
     }
 
     /// What the model answered to all it was told.
@@ -120,6 +141,20 @@ impl History {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn with_a_name_alone_it_says_what_they_speak_and_once() {
+        let mut history = History::default();
+        history.tell("[Dardo note] A file is open.");
+        history.hears("Slack.", Tongue::Spanish);
+        assert_eq!(
+            history.next_message(false),
+            "[Dardo note] A file is open.\n\n[the user said] Slack.\n[they speak Spanish]"
+        );
+        history.wrote("DONE");
+        history.hears("Safari.", Tongue::Spanish);
+        assert_eq!(history.next_message(false), "[the user said] Safari.");
+    }
 
     #[test]
     fn a_model_that_remembers_hears_only_what_is_new() {

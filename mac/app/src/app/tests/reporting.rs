@@ -3,6 +3,7 @@
 use url::Url;
 
 use super::orders::over;
+use super::updating::words;
 use super::*;
 
 const READ_IT: &str = "It’s public. Read it, then press Create.";
@@ -65,6 +66,31 @@ async fn when_nothing_was_done_there_is_nothing_to_report() {
     let world = World::ready().await;
     assert!(world.line("report").await);
     assert_eq!((reports(&world), says(&world).as_deref()), (vec![], Some(NOTHING)));
+}
+
+/// Their words were written down wrong, or were none at all.
+#[tokio::test(flavor = "local")]
+async fn the_card_is_in_a_language_of_their_mac() {
+    for (languages, language, card) in [
+        (&["en-US"][..], "", "That did not work"),
+        (&["en-US", "es-US"], "", "Eso no ha funcionado"),
+        (&["en-US"], "es", "Eso no ha funcionado"),
+    ] {
+        let mut world = World::live();
+        let languages = languages.iter().map(|language| language.to_string()).collect();
+        world.mac.languages.replace(languages);
+        world.settings.language = language.into();
+        let world = world.hears().await;
+        for heard in ["Search Las Vegas hotels.", "Sí."] {
+            words(&world, "user", heard).await;
+            let error = json!({"code": "failed", "message": "", "tried": []});
+            world.say("error", error).await;
+            assert_eq!(world.failure().await, card, "{heard}");
+        }
+        let brain = world.brains.started().pop().unwrap();
+        let next = brain.tongue.lock().pick(["That did not work", "Eso no ha funcionado"]);
+        assert_eq!(next, card, "its next session goes on in it");
+    }
 }
 
 #[tokio::test(flavor = "local")]

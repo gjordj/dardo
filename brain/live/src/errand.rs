@@ -8,6 +8,7 @@ use tokio::sync::SetOnce;
 use tokio::sync::mpsc::unbounded_channel;
 
 use crate::finder::Finder;
+use crate::history::they_speak;
 use crate::mind::{Answer, Mind};
 use crate::targets::Targets;
 use crate::tools::Tools;
@@ -22,6 +23,8 @@ pub struct Errand {
     pub steps: usize,
     /// Nothing was done for it yet.
     pub is_new: bool,
+    /// What the user was told things in before they asked that.
+    pub tongue: Tongue,
 }
 
 impl Errand {
@@ -32,8 +35,9 @@ impl Errand {
         // Nobody waits for a task that it hands over.
         let tools = Tools::new(desk, Targets::new(self.finder), unbounded_channel().0);
         let mut mind = Mind::new(self.model, tools, eyes, self.online, self.steps);
-        mind.tongue = Tongue::of(asked);
-        about.push(format!("[the user asks] {asked}"));
+        mind.tongue = self.tongue;
+        mind.tongue.hears(asked);
+        about.push(format!("[the user asks] {asked}{}", they_speak(asked, mind.tongue)));
         mind.history.tell(about.join("\n\n"));
         let request = self.is_new.then_some(asked);
         let answer = mind.answer(request, true, &SetOnce::new_with(Some(()))).await;
@@ -63,6 +67,7 @@ mod tests {
             online: world.online.clone(),
             steps: 8,
             is_new: true,
+            tongue: Tongue::default(),
         };
         let ended = errand
             .run(vec!["The user speaks Spanish.".into()], "ponlo oscuro")
@@ -72,5 +77,26 @@ mod tests {
         assert_eq!((model.turns(), model.sent.borrow()[0].images), (1, 1));
         let told = model.prompt(0);
         assert!(told.starts_with("The user speaks Spanish.\n\n[the user asks] ponlo oscuro\n\n[A screenshot"));
+    }
+
+    /// Of a name alone the model could not tell in which language to answer.
+    #[tokio::test(start_paused = true)]
+    async fn a_name_alone_comes_with_what_they_speak() {
+        for (asked, told) in [
+            ("Safari", "[the user asks] Safari\n[they speak Spanish]\n"),
+            ("open the mail", "[the user asks] open the mail\n"),
+        ] {
+            let (world, model) = (World::new(), ScriptedModel::new(["DONE"]));
+            let errand = Errand {
+                model: Box::new(model.clone()),
+                finder: world.finder(),
+                online: world.online.clone(),
+                steps: 8,
+                is_new: true,
+                tongue: Tongue::Spanish,
+            };
+            errand.run(vec![], asked).await;
+            assert!(model.prompt(0).starts_with(told), "{}", model.prompt(0));
+        }
     }
 }

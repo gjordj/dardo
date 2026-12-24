@@ -188,6 +188,12 @@ impl AskedFor {
         self
     }
 
+    /// `before`: what they were told things in before they said that.
+    pub fn told_in(mut self, before: Tongue) -> AskedFor {
+        self.tongue = before.then(self.tongue);
+        self
+    }
+
     /// Whether a model may write these words for them to say later: what they ask
     /// for then, the user has to ask for now. None that it writes changes Dardo
     /// itself.

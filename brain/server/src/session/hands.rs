@@ -13,6 +13,7 @@ use dardo_lines::{Area, Command, Element, Point, Verb, sent};
 use dardo_planner::{Copied, Hands, Line, LineId, Marks, Posted, Ran, Report, moves_focus};
 use dardo_protocol::brain::{self, CommandResult, InkDraw, InkShape, SafetyEvent, SafetyOutcome};
 use dardo_protocol::{AxPlace, ElementRef, Label, Mode, NotDone, Say, WireCommand, WireImage, ev};
+use dardo_text::tongue::Tongue;
 use futures_util::future::{LocalBoxFuture, ready};
 use serde_json::Value;
 
@@ -34,6 +35,8 @@ pub struct RunHands {
     clock: SessionClock,
     asked: Rc<Asked>,
     trace: Trace,
+    /// What the user is told things in.
+    tongue: Tongue,
     mode: Mode,
     /// The line whose turn it is.
     line: Cell<LineId>,
@@ -46,7 +49,14 @@ pub struct RunHands {
 
 impl RunHands {
     /// For a run in the mode the session is in now, and for what they `asked`.
-    pub fn new(client: Rc<Client>, terms: Rc<Terms>, clock: SessionClock, asked: Rc<Asked>, trace: Trace) -> RunHands {
+    pub fn new(
+        client: Rc<Client>,
+        terms: Rc<Terms>,
+        clock: SessionClock,
+        asked: Rc<Asked>,
+        trace: Trace,
+        tongue: Tongue,
+    ) -> RunHands {
         RunHands {
             mode: terms.mode(),
             client,
@@ -54,6 +64,7 @@ impl RunHands {
             clock,
             asked,
             trace,
+            tongue,
             line: Cell::default(),
             written: RefCell::default(),
             previewed: Cell::default(),
@@ -217,7 +228,7 @@ impl Hands for RunHands {
 
 impl Confirm for RunHands {
     fn asked_for(&self) -> AskedFor {
-        self.asked.cause().asked
+        self.asked.cause().asked.told_in(self.tongue)
     }
 
     fn reported_held(&self) -> Option<Vec<String>> {
@@ -345,7 +356,14 @@ mod tests {
             let mut frame = Frame::new(*b"a frame", 100, 80, 0.0);
             frame.seq = 5;
             World {
-                hands: RunHands::new(client.clone(), Rc::new(terms), clock, Rc::default(), Trace::default()),
+                hands: RunHands::new(
+                    client.clone(),
+                    Rc::new(terms),
+                    clock,
+                    Rc::default(),
+                    Trace::default(),
+                    Tongue::default(),
+                ),
                 client,
                 app,
                 frame: Rc::new(frame),

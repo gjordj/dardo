@@ -10,6 +10,7 @@ use dardo_kernel::online::Online;
 use dardo_kernel::phrases::Phrases;
 use dardo_kernel::speech::Samples;
 use dardo_kernel::{Conversation, Frame, Job, ModelError, Recognizer, SpeechError, StreamTiming};
+use dardo_text::tongue::Tongue;
 use futures_util::StreamExt;
 use futures_util::future::{LocalBoxFuture, ready};
 use futures_util::stream::{LocalBoxStream, iter};
@@ -137,6 +138,7 @@ async fn converse(seed: u64) {
         phrases: Phrases::default(),
         silence: Duration::from_millis(500),
         finder: world.finder(),
+        tongue: Tongue::default(),
     };
     let live = Live::start(parts).await.unwrap();
     let outages = loses_internet.then(|| Job::spawn(comes_and_goes(world.online.clone(), dice.clone())));

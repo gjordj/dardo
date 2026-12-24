@@ -3,6 +3,7 @@
 use dardo_data::Lack;
 use dardo_kernel::config::split_spec;
 use dardo_protocol::{Label, Mode};
+use dardo_text::tongue::Tongue;
 
 use super::live::Live;
 use super::{App, missing, some_apps_only};
@@ -87,6 +88,7 @@ impl App {
         self.broken = None;
         match news {
             Ok(thinker) => {
+                self.tongue = self.knows_tongue(&thinker.config.stt_language).then(self.tongue);
                 self.thinker = Some(thinker);
                 self.let_programs_ask();
                 self.look_at_models();
@@ -100,6 +102,15 @@ impl App {
                     fix: Fix::Again,
                 });
             }
+        }
+    }
+
+    /// Before they say anything. `chosen`: whoever chose the language that they speak
+    /// is told things in it, too.
+    fn knows_tongue(&self, chosen: &str) -> Tongue {
+        match chosen {
+            "" => Tongue::first_of(&self.ports.mac.languages()),
+            chosen => Tongue::first_of(&[chosen.to_owned()]),
         }
     }
 

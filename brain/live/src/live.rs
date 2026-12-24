@@ -14,6 +14,7 @@ use dardo_kernel::phrases::Phrases;
 use dardo_kernel::speech::Samples;
 use dardo_kernel::{Conversation, Job, ModelError, Recognizer, SpeechError};
 use dardo_speech::{is_cancel, is_mute, is_stop};
+use dardo_text::tongue::Tongue;
 use tokio::sync::SetOnce;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 use tokio::time::sleep;
@@ -55,6 +56,8 @@ pub struct Parts {
     /// The user has finished after this much of it.
     pub silence: Duration,
     pub finder: Finder,
+    /// What the user is told things in until they say something.
+    pub tongue: Tongue,
 }
 
 /// A live conversation. It ends when this is dropped.
@@ -80,6 +83,9 @@ impl Live {
         let is_dictation = move |words: &str| asked.is_dictation(words);
         let tools = Tools::new(desk.clone(), Targets::new(parts.finder), news);
         let is_at_work = Rc::<Cell<bool>>::default();
+        // As many replies as it takes: the user hears and sees what goes on.
+        let mut mind = Mind::new(parts.model, tools, eyes, parts.online, usize::MAX);
+        mind.tongue = parts.tongue;
         let talk = Talk {
             sounds: Sounds {
                 inbox,
@@ -87,8 +93,7 @@ impl Live {
             },
             notes,
             user: User::new(desk.clone()),
-            // As many replies as it takes: the user hears and sees what goes on.
-            mind: Mind::new(parts.model, tools, eyes, parts.online, usize::MAX),
+            mind,
             is_at_work: is_at_work.clone(),
             desk,
         };
@@ -369,7 +374,7 @@ impl Talk {
         } else {
             self.mind.tools.serves_the_user(true);
             self.mind.tongue.hears(words);
-            history.tell(format!("[the user said] {words}"));
+            history.hears(words, self.mind.tongue);
             if let Some((said, means)) = self.user.shortcut() {
                 // To a question of the model it may be the answer.
                 history.tell(format!(
