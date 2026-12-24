@@ -130,8 +130,13 @@ fn after(room: NSRect, by: f64) -> NSRect {
 
 #[cfg(test)]
 mod tests {
+    use dardo_app::View;
+    use dardo_language::WRITTEN;
+
     use super::*;
-    use crate::page::phrase;
+    use crate::own::Own;
+    use crate::page::{Kind, phrase};
+    use crate::pages::{news, say};
 
     /// A row on a card 460 wide, from where it is lit to where it is not.
     fn whole() -> NSRect {
@@ -170,5 +175,35 @@ mod tests {
         let left = |line: &Phrase| lay(line, inside(), false)[1].room.origin.x;
         assert_eq!(left(&line), 10.0);
         assert_eq!(left(&line.signed(Brought::Better, "Better")), 36.0);
+    }
+
+    /// Whoever writes a line for them does not see it.
+    #[test]
+    fn nothing_that_one_can_say_is_cut() {
+        let theme = Theme::default();
+        for (language, _) in WRITTEN {
+            let view = View {
+                shown_in: Some(language),
+                ..View::default()
+            };
+            let own = Own {
+                older: true,
+                ..Own::default()
+            };
+            let rows = [say::page(&view, &own), news::page(&view, &own)].map(|page| page.0);
+            for control in rows.iter().flatten().flat_map(|row| &row.controls) {
+                let Kind::Phrase(line) = &control.kind else { continue };
+                for is_near in [false, true] {
+                    let [says, beside] = lay(line, inside(), is_near);
+                    for part in [&says, &beside] {
+                        assert!(!part.text(theme).is_cut(), "{language:?}: {}", part.words);
+                    }
+                    if let Some((_, place)) = button(line, whole()).filter(|_| is_near) {
+                        let free = place.min().x - says.room.min().x - says.text(theme).size().width;
+                        assert!(free >= BETWEEN, "{language:?}: {}", says.words);
+                    }
+                }
+            }
+        }
     }
 }
