@@ -9,7 +9,7 @@ use dardo_stage::brand::NAME;
 use dardo_system::Point;
 use dardo_text::tongue::Tongue;
 
-use super::did::Did;
+use super::did::{Did, REPORT_THIS};
 use super::live::Live;
 use super::whats_new::ALL_OF_IT;
 use super::{App, Errand};
@@ -67,10 +67,7 @@ impl First {
                     ]));
                 }
             },
-            First::Report => [
-                "If something fails, say “report this”",
-                "Si algo falla, di «reporta esto»",
-            ],
+            First::Report => REPORT_THIS,
         };
         Some(tongue.pick(says).to_owned())
     }

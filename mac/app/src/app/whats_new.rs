@@ -7,7 +7,7 @@ use dardo_stage::{Talk, WhatsNew};
 use dardo_system::Desk;
 use dardo_text::tongue::Tongue;
 
-use super::did::Did;
+use super::did::{Did, REPORT_THIS};
 use super::pause::Pause;
 use super::{App, Errand};
 use crate::show::now;
@@ -35,10 +35,7 @@ const ALL: [New; 5] = [
         is_it: |did| did == Did::Taught,
     },
     New {
-        says: [
-            "If something fails, say “report this”",
-            "Si algo falla, di «reporta esto»",
-        ],
+        says: REPORT_THIS,
         is_it: |did| did == Did::Reported,
     },
     New {

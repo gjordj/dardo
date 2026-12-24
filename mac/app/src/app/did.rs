@@ -24,6 +24,12 @@ pub(super) enum Did<'a> {
     LetProgramsAsk,
 }
 
+/// To try, in both lists.
+pub(super) const REPORT_THIS: [&str; 2] = [
+    "If something fails, say “report this”",
+    "Si algo falla, di «reporta esto»",
+];
+
 impl App {
     pub(super) fn did(&mut self, did: Did) {
         if let Some(welcome) = &mut self.welcome {
