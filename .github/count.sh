@@ -4,7 +4,7 @@
 set -uo pipefail
 case $(uname -s) in
   Darwin)
-    # What both Macs of tests.yml have.
+    # What has code of its own for a Mac.
     crates=$(sed -n -E 's/^name = "(dardo.*)"$/-p \1/p' mac/*/Cargo.toml)
     what="${crates//$'\n'/ } -p dardo-speech -p dardo-data -p dardo"
     screen=".github/screen-mac.sh $what"

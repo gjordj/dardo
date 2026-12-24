@@ -16,6 +16,9 @@ things are and which rules the code keeps.
   rest are in the `testing` module of each crate.
 - No test uses the network, waits for real time, looks at the real screen or
   posts a real event. Time is tokio's paused clock.
+- On GitHub a Linux and a Windows run them, for each pull request. What is in
+  `mac/` is only read there, by the lints. Its tests run on a Mac before a release:
+  if you change something in it, run `./check.sh` on yours.
 - What needs a real Mac runs only when you ask for it, with the screen unlocked
   and the permissions given to your terminal. It acts in windows of its own:
 

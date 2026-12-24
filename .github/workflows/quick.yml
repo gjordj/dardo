@@ -2,10 +2,8 @@
 # commit names them, in lines that go to cargo as they are:
 #   Try on ubuntu-24.04: -p dardo-gate -p dardo-text
 #   Lint for the Mac: -p dardo-hands
-# The second is what clippy for a Mac says, from a Linux: Macs are few. Tests of
-# mac/ need one, and those with an Intel chip are the ones that are free. Only
-# the program itself needs xcode-27, a Mac of Apple with macOS 27: its engine for
-# speech models is not made for Intel any more.
+# The second is what clippy for a Mac says, from a Linux. The tests of mac/ need a
+# Mac, and there is none here.
 name: Quick
 
 on:
@@ -32,11 +30,7 @@ defaults:
 jobs:
   quick:
     runs-on: >-
-      ${{ contains(github.event.head_commit.message, 'Try on xcode-27:') && 'xcode-27'
-      || contains(github.event.head_commit.message, 'Try on macos-26-intel:') && 'macos-26-intel'
-      || contains(github.event.head_commit.message, 'Try on macos-15-intel:') && 'macos-15-intel'
-      || contains(github.event.head_commit.message, 'Try on windows-2025:') && 'windows-2025'
-      || 'ubuntu-24.04' }}
+      ${{ contains(github.event.head_commit.message, 'Try on windows-2025:') && 'windows-2025' || 'ubuntu-24.04' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -61,7 +55,7 @@ jobs:
       - uses: ./.github/actions/rust
         id: rust
         with:
-          version: ${{ runner.os == 'macOS' && '1.93.1' || '1.96.0' }}
+          version: 1.96.1
           cache: quick-${{ steps.what.outputs.name }}
           like: ${{ steps.what.outputs.lints && 'lints' || '' }}
       - name: Lints for the Mac
@@ -81,7 +75,6 @@ jobs:
           case " ${what[*]} " in
             *" --test xvfb_e2e "*) .github/screen-linux.sh ;;
             *" --test e2e_windows "*) .github/screen-windows.sh ;;
-            *" --test "*) DARDO_MAC=1 .github/test.sh "${what[@]}" ;;
             *) .github/test.sh "${what[@]}" ;;
           esac
       # Red or green: what others wrote is built.
