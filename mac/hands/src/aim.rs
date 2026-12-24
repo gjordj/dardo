@@ -1,13 +1,52 @@
-//! Where a press may land when the agent has one app only: on a part of its
-//! windows that nothing covers.
+//! Where a press lands. When the agent has one app only, that has to be on a part
+//! of its windows that nothing covers.
 
 use dardo_protocol::NotDone;
-use dardo_system::{Desk, Point};
+use dardo_system::{Desk, Point, Window};
 
 use crate::order::Refusal;
 use crate::plan::{Event, Input};
 
 const COVERED: &str = "blocked by another app's window";
+
+/// What lies at some places. The windows are looked at once for all who ask: that
+/// alone takes a good part of a click.
+pub struct Look {
+    pub places: Vec<Point>,
+    /// All that the screens show, the front one first.
+    pub windows: Vec<Window>,
+    /// The number of the one that a click reaches, for each of the places.
+    pub hits: Vec<Option<u32>>,
+}
+
+impl Look {
+    pub fn at(desk: &dyn Desk, places: Vec<Point>) -> Look {
+        let hits = hits(desk, &places);
+        // Keys have no place.
+        let windows = if places.is_empty() { vec![] } else { desk.windows() };
+        Look { places, windows, hits }
+    }
+
+    /// What a click reaches, for each of the places.
+    pub fn clicked(&self) -> impl Iterator<Item = Option<&Window>> {
+        let window = move |hit: &Option<u32>| self.windows.iter().find(|window| Some(window.id) == *hit);
+        self.hits.iter().map(window)
+    }
+
+    /// Whether a click still reaches the same ones.
+    pub fn holds(&self, desk: &dyn Desk) -> bool {
+        hits(desk, &self.places) == self.hits
+    }
+}
+
+fn hits(desk: &dyn Desk, places: &[Point]) -> Vec<Option<u32>> {
+    places.iter().map(|at| desk.hit(*at)).collect()
+}
+
+/// Whether the plan presses a button.
+pub fn goes_down(plan: &[Event]) -> bool {
+    plan.iter().any(|event| matches!(event.input, Input::Down { .. }))
+}
 
 /// The places where the plan presses something, lets go of it or scrolls.
 pub fn presses(plan: &[Event]) -> Vec<Point> {
@@ -22,10 +61,10 @@ pub fn presses(plan: &[Event]) -> Vec<Point> {
 
 /// Every window counts that would take the click, on every layer: a banner, the
 /// Dock, a panel of another app or a button of Dardo.
-pub fn check(desk: &dyn Desk, app: &str, pid: i32, places: &[Point]) -> Result<(), Refusal> {
+pub fn check(look: &Look, app: &str, pid: i32) -> Result<(), Refusal> {
     let own = std::process::id() as i32;
-    for place in places {
-        match desk.clicked(*place) {
+    for clicked in look.clicked() {
+        match clicked {
             Some(window) if window.pid == pid && pid != own => {}
             Some(window) => return Err(covered_by(&window.owner)),
             None => {
@@ -80,7 +119,7 @@ mod tests {
     }
 
     fn at(desk: &FakeDesk, x: f64, y: f64) -> Result<(), Refusal> {
-        check(desk, "Notes", TARGET, &[Point::new(x, y)])
+        check(&Look::at(desk, vec![Point::new(x, y)]), "Notes", TARGET)
     }
 
     fn is_covered(result: Result<(), Refusal>, note: &str) {
@@ -96,9 +135,10 @@ mod tests {
         let gap = at(&desk, 50.0, 50.0).unwrap_err();
         assert!(gap.error.starts_with("off_target_window: ") && gap.error.contains("Notes"));
         assert_eq!(gap.note, None);
-        let places = [Point::new(150.0, 150.0), Point::new(50.0, 50.0)];
-        assert!(check(&desk, "Notes", TARGET, &places).is_err(), "both ends of a drag");
-        assert!(check(&desk, "Notes", TARGET, &[]).is_ok(), "keys have no place");
+        let places = vec![Point::new(150.0, 150.0), Point::new(50.0, 50.0)];
+        let (both, none) = (Look::at(&desk, places), Look::at(&desk, vec![]));
+        assert!(check(&both, "Notes", TARGET).is_err(), "both ends of a drag");
+        assert!(check(&none, "Notes", TARGET).is_ok(), "keys have no place");
     }
 
     #[test]
@@ -145,7 +185,7 @@ mod tests {
         let own = std::process::id() as i32;
         let desk = desk();
         desk.open_window(9, own, Rect::new(0.0, 0.0, 800.0, 600.0));
-        assert!(check(&desk, "Dardo", own, &[Point::new(5.0, 5.0)]).is_err());
+        assert!(check(&Look::at(&desk, vec![Point::new(5.0, 5.0)]), "Dardo", own).is_err());
     }
 
     #[test]
