@@ -64,10 +64,7 @@ impl Runner {
         }
         let is_there = is_taken && self.comes_up(goal, process, in_front, ticket, &mut done.at);
         if !ticket.holds() || !is_there {
-            let refused = match ticket.holds() {
-                true => Refusal::saying(NotDone::TabFailed, NOT_THERE),
-                false => Refusal::new(NotDone::Interrupted),
-            };
+            let refused = Refusal::saying(NotDone::TabFailed, NOT_THERE).unless_stopped(ticket);
             return Err(refused.since(asked));
         }
         done.stayed_behind = !in_front && !self.is_front(process);

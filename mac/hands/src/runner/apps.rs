@@ -42,8 +42,7 @@ impl Runner {
         }
         match self.comes_forward(process, ticket) {
             true => Ok(()),
-            false if ticket.holds() => Err(Refusal::saying(NotDone::TargetChanged, UNSEEN)),
-            false => Err(Refusal::new(NotDone::Interrupted)),
+            false => Err(Refusal::saying(NotDone::TargetChanged, UNSEEN).unless_stopped(ticket)),
         }
     }
 

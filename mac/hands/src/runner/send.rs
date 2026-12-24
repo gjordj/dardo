@@ -137,10 +137,7 @@ impl Runner {
         if is_so_within(FORWARD, ticket, || !is_elsewhere()) {
             return Ok(());
         }
-        Err(match ticket.holds() {
-            true => Refusal::saying(NotDone::NotInBackground, OTHER_WINDOW),
-            false => Refusal::new(NotDone::Interrupted),
-        })
+        Err(Refusal::saying(NotDone::NotInBackground, OTHER_WINDOW).unless_stopped(ticket))
     }
 
     pub(super) fn is_front(&self, app: Process) -> bool {
