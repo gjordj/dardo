@@ -67,13 +67,21 @@ mod settings {
             own: false,
         };
         // The first one starts the app. The names in between are those of the
-        // sidebar, of a page inside of another one, and in another language.
+        // sidebar, of a page inside of another one, and in another language. The
+        // last ones are inside of the one for privacy.
         let pages = [
             "Bluetooth settings",
             "Battery",
             "About settings",
             "Ajustes de Pantallas",
             "Login Items settings",
+            "Screen Recording settings",
+            "Ajustes de Cámara",
+            "Full Disk Access settings",
+            "Input Monitoring settings",
+            "Privacy > Accessibility settings",
+            "Ajustes de Localización",
+            "Ajustes de Privacidad y seguridad > Accesibilidad",
         ];
         let mut patience = Duration::from_secs(5);
         for page in pages {

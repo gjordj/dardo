@@ -128,9 +128,9 @@ program asked for comes in the same way, with the name of that program in `who`.
 Show the name with the words: they are not the user's.
 
 A line that `sends` is a Return or a click that sends what is written. An app that
-can read the field looks whether the text has left it, for 0.7 s at most, and
-answers `still_there` when it has not. Then nobody is told that it was sent, and
-the model looks at the screen.
+can read the field looks whether the text has left it, for 0.7 s at most, or for 5 s
+while a browser is on its way to another page. It answers `still_there` when it has
+not. Then nobody is told that it was sent, and the model looks at the screen.
 
 An app whose own windows are in the pictures says `io.github.manurueda.dardo`
 for the `app` of everything in them, and for `frontmost_bundle` while they have the
