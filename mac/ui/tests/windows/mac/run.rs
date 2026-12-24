@@ -113,6 +113,8 @@ pub fn as_a_child(words: &[String], mtm: MainThreadMarker) {
     if app == GONE {
         drop(tell);
     } else {
+        // The window has to be open by then, also on a busy Mac.
+        let soon = if app == OPENS { 2.0 } else { 0.1 };
         thread::spawn(move || {
             while wished.blocking_recv().is_some() {}
             if app == STUCK {
@@ -128,7 +130,7 @@ pub fn as_a_child(words: &[String], mtm: MainThreadMarker) {
             false => NSApplication::sharedApplication(mtm).terminate(None),
         });
         // SAFETY: as above.
-        unsafe { NSTimer::scheduledTimerWithTimeInterval_repeats_block(0.1, false, &quit) };
+        unsafe { NSTimer::scheduledTimerWithTimeInterval_repeats_block(soon, false, &quit) };
     }
     let there = mac.clone();
     let last = move || {
