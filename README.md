@@ -155,6 +155,13 @@ that it saves.
 - **What you have to do** can be a list of your own. "Put buying milk on my list"
   writes it down, "what do I have to do?" tells you all of it, and "I have the milk"
   takes it off. It stays on your Mac from one day to the next.
+- **What it should remember** it keeps when you say so: "remember that my terminal is
+  Ghostty", "from now on write to Marta formally". It tells you what it kept, and goes
+  by that from then on, also tomorrow. "What do you remember about me?" tells you all of
+  it, "forget what my terminal is" takes one away, and "forget everything" all of it,
+  after a yes. Only what you say yourself is kept, and never a password, a code or a
+  card. It allows nothing: what pays, sends or deletes goes by your settings and by what
+  you ask for then. Your model reads it with what you say.
 - **A long request** gets a list at the top right of the screen: its parts, crossed
   off one by one. What you add while it works joins the list, and it is not done
   before all of it is. A part that needs your word waits for you, until you ask

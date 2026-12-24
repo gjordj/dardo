@@ -209,6 +209,26 @@ text cursor, and the sign, the clock and the counter of a program at work.
 changed and changed again a second later. What is new in any other place is another
 screen, and so is a counter after ten seconds.
 
+## What they told it to remember
+
+A model writes `remember "…"` when the user says that something is to hold from now
+on, and `remembered.rs` in `brain/server` keeps it:
+
+- Only what they said themselves. A sentence with other words than theirs came from
+  a page, a mail or another program, and is not kept. Nor is a secret
+  (`holds_a_secret` in `brain/kernel`).
+- What says something else of the same thing is refused until the model names the one
+  that it replaces. So there are never two terminals, and nothing goes unsaid.
+- It is no permission. The gate goes by the settings and by what they ask for now,
+  and never sees any of this.
+- A model reads it in a message (`kept.rs` in `brain/live`), once and again when it
+  has changed. In its instructions, each change would start another process of
+  Claude. Another program that asks for something is told none of it.
+
+`Config::remembered` holds it while the app runs, for every session, and
+`memory.rs` in `mac/app` writes it to a file. `None` in there is a user who wants no
+memory, or a program without one.
+
 ## The history, What's new and the reports
 
 - **History.** The brain tells which order begins and how it ended.
