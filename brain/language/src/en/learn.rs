@@ -1,7 +1,6 @@
 use crate::learn::{Group, Texts, always, mutes, needs, pressed, tried};
 
 pub const TEXTS: Texts = Texts {
-    search: "Search",
     try_it: "Try it",
     none: "Nothing has these words",
     quoted: |words| format!("“{words}”"),

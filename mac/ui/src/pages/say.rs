@@ -6,15 +6,10 @@ use dardo_language::texts;
 use dardo_text::unicode::lower_without_marks;
 
 use crate::own::Own;
-use crate::page::{Control, Page, Phrase, Row, field, label, phrase};
+use crate::page::{Page, Phrase, Row, label, phrase};
 
-/// Where they look for something: at the right of the title.
-pub fn search(view: &View, own: &Own) -> Control {
-    let words = texts(view.shown_in).learn.search;
-    field(&own.say, words, |text, own| own.say = text, |_| {}).named(words)
-}
-
-/// A card for each group that has something of what they look for.
+/// A card for each group that has something of what they look for: the field for that
+/// is beside the title.
 pub fn page(view: &View, own: &Own) -> Page {
     let texts = &texts(view.shown_in).learn;
     let mut rows = vec![];
@@ -70,13 +65,11 @@ pub(super) mod tests {
     }
 
     fn found(search: &str, language: Language) -> Vec<String> {
-        let mut own = Own::default();
-        let view = in_language(language);
-        let Kind::Field { typed, .. } = super::search(&view, &own).kind else {
-            panic!("one writes there");
+        let own = Own {
+            say: search.into(),
+            ..Own::default()
         };
-        typed.run(search.into(), &mut own);
-        let page = page(&view, &own);
+        let page = page(&in_language(language), &own);
         let says = lines(&page).into_iter().map(|line| line.says.clone());
         says.collect()
     }

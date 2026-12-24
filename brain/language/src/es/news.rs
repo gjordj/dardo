@@ -46,7 +46,7 @@ const VERSIONS: &[Version] = &[
         ],
         better: &[
             "Recuerda lo que le dijiste hace cuarenta peticiones",
-            "Silenciarlo no para nada: sigue hasta el final",
+            "Silenciarlo no corta nada: sigue hasta el final",
             "Después de un silencio aún sabe de qué hablabais",
             "Cierra las páginas que ha abierto para buscar algo",
             "Su lista se va cuando pasas a otra cosa",
@@ -607,7 +607,7 @@ const VERSIONS: &[Version] = &[
         date: on(2026, 12, 22),
         new: &[],
         better: &[
-            "«Sigue» es un sí, y «gracias» no para nada",
+            "«Sigue» es un sí, y «gracias» no lo detiene",
         ],
     },
     Version {
@@ -632,7 +632,7 @@ const VERSIONS: &[Version] = &[
         new: &[],
         better: &[
             "Puedes pararte a pensar a mitad de una frase",
-            "Digas lo que digas, la cuenta atrás se para, salvo un «sí»",
+            "La cuenta atrás se para digas lo que digas, salvo «sí»",
         ],
     },
     Version {

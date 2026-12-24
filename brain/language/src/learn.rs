@@ -7,8 +7,6 @@
 use crate::WRITTEN;
 
 pub struct Texts {
-    /// In the field to look for something, while that is empty.
-    pub search: &'static str,
     pub try_it: &'static str,
     /// In place of all things, when none has the words that they look for.
     pub none: &'static str,

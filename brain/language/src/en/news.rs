@@ -210,7 +210,7 @@ const VERSIONS: &[Version] = &[
         new: &[
             needs("When I say mail, open Gmail", "Shortcuts of your own", "With your own words"),
             tried("What’s new?", "Shows what has changed"),
-            always("Who begins gets four things to try"),
+            always("At the start, you get four things to try"),
         ],
         better: &[],
     },
