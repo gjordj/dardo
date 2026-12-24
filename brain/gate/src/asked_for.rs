@@ -102,11 +102,11 @@ impl AskedFor {
     pub fn in_words(words: &str) -> AskedFor {
         let said = plain(words);
         let mut wants = Wants::default();
-        for line in said.lines() {
+        for line in words.lines() {
             wants.follow(line);
         }
         // "Yes" says it all, and what it is about is on the screen.
-        if said.lines().last().is_some_and(approves) {
+        if words.lines().last().is_some_and(approves) {
             wants.extend(Wants::all());
             wants.lifted = take(&mut wants.refused);
             wants.stopped.clear();
@@ -172,7 +172,7 @@ impl AskedFor {
     /// They went on, in these words.
     pub fn hears(&mut self, words: &str) {
         let said = plain(words);
-        for line in said.lines() {
+        for line in words.lines() {
             self.wants.follow(line);
         }
         self.said = format!("{}\n{said}", self.said);
@@ -410,12 +410,13 @@ impl Wants {
 
     /// What they said next. A "no" in it is for all of it: "answer her, but
     /// don't send it".
-    fn follow(&mut self, line: &str) {
+    fn follow(&mut self, said: &str) {
         // A comma in an amount ends no clause.
         static DECIMAL: LazyLock<Regex> = LazyLock::new(|| pattern(r"(\d)[.,](\d)"));
+        let line = &plain(said);
         let line = &*DECIMAL.replace_all(line, "$1$2");
         let mut both = Both::default();
-        let (is_no, mut nothing) = (says_no(line), false);
+        let (is_no, mut nothing) = (says_no(said), false);
         let text = Text::read(line);
         // What they dictate asks for nothing.
         let is_in_itself = IN_ITSELF.is_match(line) && !matches!(text, Text::Stays(_));
@@ -559,7 +560,7 @@ fn offers(told: &str) -> Effects {
 /// All that they said is a no: "no", "espera", "don't send it yet".
 pub fn is_no(words: &str) -> bool {
     // "No, send it" is none.
-    AskedFor::in_words(words).wants.is_nothing() && says_no(&plain(words))
+    AskedFor::in_words(words).wants.is_nothing() && says_no(words)
 }
 
 /// All that they said is what they do not want: "but don't close anything".
