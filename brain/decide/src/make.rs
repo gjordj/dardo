@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use dardo_http::Http;
-use dardo_kernel::config::{ConfigError, split_spec};
+use dardo_kernel::config::{ConfigError, bare_model, split_spec};
 use dardo_kernel::egress::NEMOTRON_DEFAULT_URL;
 use dardo_kernel::{Config, Decider, Model};
 use dardo_text::text::quoted;
@@ -55,8 +55,7 @@ pub fn make(
             Rc::new(OpenAi::new(http, key, &url))
         }
         "gemini" | "gemini-decision" => {
-            let model = or(rest, gemini::MODELS[0]);
-            let model = model.strip_prefix("models/").unwrap_or(model);
+            let model = bare_model(or(rest, gemini::MODELS[0]));
             if !gemini::MODELS.contains(&model) {
                 let known = gemini::MODELS.join(", ");
                 return Err(ConfigError::new(format!("gemini-decision needs one of {known}")));

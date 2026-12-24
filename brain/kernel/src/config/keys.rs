@@ -96,6 +96,11 @@ pub fn split_spec(spec: &str) -> (String, &str) {
     (vendor.trim().to_lowercase(), rest.trim())
 }
 
+/// The name of a model without the `models/` that Google writes before it.
+pub fn bare_model(name: &str) -> &str {
+    name.strip_prefix("models/").unwrap_or(name)
+}
+
 /// The vendor whose key `spec` needs. `None`: it needs no key, because it runs
 /// on this computer, its own program is signed in, or it is no model at all.
 pub fn key_vendor(spec: &str) -> Option<String> {

@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 use async_stream::try_stream;
 use dardo_http::Http;
 use dardo_http::image::{Base64, MIME};
-use dardo_kernel::config::MissingKey;
+use dardo_kernel::config::{MissingKey, bare_model};
 use dardo_kernel::model::{Cause, Space};
 use dardo_kernel::{Frame, Model, ModelError, Role, StreamTiming, Turn};
 use futures_util::Stream;
@@ -44,7 +44,7 @@ pub enum Piece {
 impl Service {
     /// `vendor`: how the settings name this way of asking.
     pub fn new(http: &Http, vendor: &str, model: &str, key: Result<&str, MissingKey>, base_url: &str) -> Service {
-        let model = model.trim_start_matches("models/");
+        let model = bare_model(model);
         let url = format!("{base_url}/models/{model}:streamGenerateContent?alt=sse");
         Service {
             endpoint: Endpoint::new(http, format!("{vendor}:{model}"), url)

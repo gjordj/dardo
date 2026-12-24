@@ -3,6 +3,7 @@
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use dardo_http::{Http, Request};
+use dardo_kernel::config::bare_model;
 use dardo_kernel::speech::Samples;
 use dardo_kernel::{Recognizer, SpeechError, language, wav};
 use futures_util::FutureExt;
@@ -26,7 +27,7 @@ pub struct Gemini {
 impl Gemini {
     /// `language` is a code such as `es`; empty: the model hears it.
     pub fn new(http: &Http, model: &str, language: &str, key: Key, base_url: &str) -> Gemini {
-        let model = model.strip_prefix("models/").unwrap_or(model);
+        let model = bare_model(model);
         let model = if model.is_empty() { DEFAULT_MODEL } else { model };
         let speaker = match language {
             "" => String::new(),

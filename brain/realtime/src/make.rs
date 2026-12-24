@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use dardo_http::{Http, bearer};
-use dardo_kernel::config::split_spec;
+use dardo_kernel::config::{bare_model, split_spec};
 use dardo_kernel::{Config, egress};
 use dardo_text::text::quoted;
 
@@ -127,7 +127,7 @@ impl Choice<'_> {
                 known.join(", ")
             ));
         };
-        let model = model.strip_prefix("models/").unwrap_or(model);
+        let model = bare_model(model);
         let model = if model.is_empty() { vendor.model } else { model };
         Ok(Choice { vendor, model })
     }
@@ -218,6 +218,17 @@ mod tests {
         // As `[keys] openai = "MY_KEY"` does.
         config.key_envs.get_mut("openai").unwrap().insert(0, "MY_KEY".into());
         assert_eq!(problem("openai", &config).await, "no OpenAI API key (set MY_KEY)");
+    }
+
+    #[test]
+    fn a_model_has_one_name_however_google_writes_it() {
+        for spec in ["gemini:models/gemini-live-1", "gemini-live:gemini-live-1", "gemini"] {
+            assert_eq!(
+                Choice::find(spec).unwrap().name(),
+                "gemini-live:gemini-live-1",
+                "{spec}"
+            );
+        }
     }
 
     #[test]

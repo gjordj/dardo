@@ -33,7 +33,7 @@ use address::BASE_URLS;
 pub use address::{is_loopback, is_loopback_url};
 pub use env::Env;
 use keys::KEY_ENVS;
-pub use keys::{MissingKey, key_vendor, split_spec};
+pub use keys::{MissingKey, bare_model, key_vendor, split_spec};
 pub use load::Sources;
 pub use shortcuts::{SpokenShortcut, SpokenShortcuts};
 pub use to_do::ToDo;
