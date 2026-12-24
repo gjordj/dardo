@@ -1,9 +1,10 @@
-//! Something breaks off what is under way: the user, the microphone, Claude or the connection. Whatever was done is not
-//! done again.
+//! Something breaks off what is under way, or comes in between: the user, the microphone, a call, Claude, the connection
+//! or the internet. Whatever was done is not done again.
 
-use dardo_app::{Settings, Wish};
+use dardo_app::{Settings, Talk, Wish};
 use dardo_hands::Input;
 use dardo_kernel::ModelError;
+use dardo_kernel::online::OFFLINE;
 use dardo_kernel::testing::Reply;
 use dardo_protocol::Mode;
 use dardo_protocol::brain::End;
@@ -124,6 +125,78 @@ async fn what_they_said_counts_when_the_microphone_goes_away() {
     world.updates.tell(Update::Coming(release("1.2.4")));
     world.comes(|| world.updates.installs.get() == 1).await;
     assert!(world.did().is_empty());
+}
+
+/// What they asked for may have begun the call.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn on_a_call_it_goes_on_with_what_they_asked_for_and_hears_nothing_of_the_call() {
+    let writes = lines(0.6, 2.0, ["click 40 20", "press escape", "DONE It is there."]);
+    let world = World::new(Settings::default(), "New note", [writes, next()]).await;
+    world.says(NOTE).await;
+    assert_eq!(world.does().await, ["click"]);
+    world.sound.others_are(&["Zoom"]);
+    world.until(|view| matches!(view.talk, Talk::Waits(_))).await;
+    assert!(!world.sound.is_open());
+    assert_eq!(world.does().await, ["escape"]);
+    world.ends(1).await;
+    world.says("Baja el volumen.").await;
+    world.pass(5.0).await;
+    assert!(world.did().is_empty(), "they said it to somebody else");
+    assert_eq!(world.orders(), [(NOTE.into(), End::Done)]);
+    world.sound.others_are(&[]);
+    world.hears_them().await;
+    world.says(NEXT).await;
+    assert_eq!(world.does().await, ["tab"]);
+    world.pass(5.0).await;
+    assert!(world.did().is_empty());
+}
+
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn without_internet_it_stops_and_goes_on_from_there_once_it_is_back() {
+    let writes = lines(0.6, 4.0, ["click 40 20", "press escape", "DONE It is there."]);
+    let world = World::new(Settings::default(), "New note", [writes, next()]).await;
+    world.says(NOTE).await;
+    assert_eq!(world.does().await, ["click"]);
+    world.mac.online(false);
+    world.sees(|read| read.is_offline).await;
+    world.pass(60.0).await;
+    assert!(world.did().is_empty());
+    assert_eq!(world.model.turns(), 1, "nobody asks it meanwhile");
+    world.mac.online(true);
+    world.sees(|read| !read.is_offline).await;
+    assert_eq!(world.does().await, ["tab"]);
+    world.pass(5.0).await;
+    assert!(world.did().is_empty());
+    let told = world.model.prompt(1);
+    assert!(
+        told.contains("click 40 20 on \"New note\" (ok)") && told.contains("your reply broke off"),
+        "{told}"
+    );
+    assert_eq!(world.orders(), [(NOTE.into(), End::Done)]);
+}
+
+/// They hear that it waits. What needs no model does not.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn what_they_ask_for_without_internet_is_done_once_it_is_back() {
+    let reply = lines(0.6, 0.1, ["click 40 20", "DONE It is there."]);
+    let world = World::new(Settings::default(), "New note", [reply]).await;
+    world.mac.online(false);
+    world.says(NOTE).await;
+    world
+        .comes(|| OFFLINE.iter().any(|says| world.says_to_them(says)))
+        .await;
+    world.says("Baja el volumen.").await;
+    assert_eq!(world.does().await, ["volumedown", "volumedown"]);
+    world.pass(60.0).await;
+    assert!(world.did().is_empty());
+    assert_eq!(world.model.turns(), 0);
+    world.mac.online(true);
+    assert_eq!(world.does().await, ["click"]);
+    world.comes(|| world.says_to_them("It is there.")).await;
+    world.pass(5.0).await;
+    assert!(world.did().is_empty());
+    let told = world.model.prompt(0);
+    assert!(told.contains(NOTE), "{told}");
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]
