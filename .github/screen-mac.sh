@@ -10,6 +10,8 @@ code=0
 for what in mac/program:own_windows mac/hands:{mac,tabs,cancels,scroll,settings,shortcuts} mac/eyes:{mac,on_top} \
   mac/stage:mac mac/update:mac; do
   folder=${what%:*} test=${what#*:} start=$SECONDS
+  crate=$(sed -n 's/^name = "\(.*\)"$/\1/p' "$folder/Cargo.toml" | head -n 1)
+  [[ " $* " == *" -p $crate "* ]] || continue
   program=$(awk -v of="/$folder/Cargo.toml" -v test="$test" 'index($1, of) && $2 == test { print $3 }' <<< "$programs")
   # Into a file: a pipe would wait for whatever such a test leaves open.
   (cd "$folder" && DARDO_MAC=1 exec perl -e 'alarm 240; exec @ARGV' "${program:-not-built}") > "$said" 2>&1

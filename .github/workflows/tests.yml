@@ -55,11 +55,11 @@ jobs:
           FILES: ${{ github.event.head_commit.tree_id }}
         run: |
           # Every branch can read the caches of main, and of no other. So main runs
-          # when it has none of these crates yet. That of the Mac is the last one.
+          # when it has none of these crates yet. The two of the Macs come last.
           export OTHERS=$(.github/others.sh)
           kept=$(gh api "$ACTIONS/caches?ref=refs/heads/main&per_page=100" --jq \
-            '[.actions_caches[].key | select(endswith("-mac") and contains(env.OTHERS))] | length')
-          [ "$kept" -gt 0 ] || { echo "main has no cache of these crates yet"; exit 0; }
+            '[.actions_caches[].key | select(startswith("macOS-") and contains(env.OTHERS))] | length')
+          [ "$kept" -gt 1 ] || { echo "main has no cache of these crates yet"; exit 0; }
           # Not one of a pull request: that tries other files than its commit has.
           run=$(gh api "$ACTIONS/workflows/tests.yml/runs?event=push&status=success&per_page=100" --jq \
             '[.workflow_runs[] | select(.head_commit.tree_id == env.FILES)][0].html_url // empty')
@@ -168,18 +168,29 @@ jobs:
         with:
           key: ${{ steps.rust.outputs.key }}
 
-  # One, and only for what holds everywhere else: it takes long to get one.
+  # Only for what holds everywhere else. One with an Intel chip is there within a
+  # minute or two. One of Apple can take half an hour, so it gets only what does
+  # not build for Intel: the engine for speech models, and what has it inside.
   mac:
-    name: Mac
+    name: Mac, ${{ matrix.part }}
     needs: [lints, first]
     if: ${{ !cancelled() && needs.lints.result == 'success' && needs.first.result == 'success' }}
-    # Not one with an Intel chip: the engine for speech models is not made for it.
-    runs-on: macos-26
+    runs-on: ${{ matrix.machine }}
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: app
+            machine: macos-26-intel
+            crates: >-
+              -p dardo-app -p dardo-eyes -p dardo-hands -p dardo-stage -p dardo-system -p dardo-ui -p dardo-update
+              -p dardo-voice -p dardo-data
+          - part: program
+            machine: macos-26
+            crates: -p dardo-mac -p dardo-speech -p dardo
     env:
-      CRATES: >-
-        -p dardo-mac -p dardo-app -p dardo-eyes -p dardo-hands -p dardo-stage -p dardo-system -p dardo-ui
-        -p dardo-update -p dardo-voice -p dardo-speech -p dardo-data -p dardo
+      CRATES: ${{ matrix.crates }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -189,7 +200,7 @@ jobs:
         with:
           # The one that builds what people download.
           version: 1.93.1
-          cache: mac
+          cache: ${{ matrix.part }}
       - name: Tests
         id: tests
         run: .github/test.sh $CRATES
@@ -207,7 +218,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: ${{ !cancelled() && steps.screen.outcome != 'skipped' }}
         with:
-          name: Pictures-of-a-Mac
+          name: Pictures-of-the-${{ matrix.part }}
           path: ${{ runner.temp }}/pictures
           retention-days: 7
       - uses: ./.github/actions/keep

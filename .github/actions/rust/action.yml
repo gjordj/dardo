@@ -39,7 +39,7 @@ runs:
         path: |
           ~/.cargo/registry
           target
-        key: ${{ runner.os }}-${{ inputs.version }}-${{ steps.rust.outputs.others }}-${{ inputs.cache }}
+        key: ${{ runner.os }}-${{ runner.arch }}-${{ inputs.version }}-${{ steps.rust.outputs.others }}-${{ inputs.cache }}
         restore-keys: |
-          ${{ runner.os }}-${{ inputs.version }}-${{ steps.rust.outputs.others }}-${{ inputs.like }}
-          ${{ runner.os }}-${{ inputs.version }}-${{ steps.rust.outputs.others }}-
+          ${{ runner.os }}-${{ runner.arch }}-${{ inputs.version }}-${{ steps.rust.outputs.others }}-${{ inputs.like }}
+          ${{ runner.os }}-${{ runner.arch }}-${{ inputs.version }}-${{ steps.rust.outputs.others }}-
