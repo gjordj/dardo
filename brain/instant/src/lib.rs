@@ -24,6 +24,7 @@ mod intent;
 mod last;
 mod link;
 mod name;
+mod news;
 mod not_done;
 mod orders;
 mod pattern;

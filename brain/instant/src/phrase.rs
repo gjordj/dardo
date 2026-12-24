@@ -15,6 +15,7 @@ use crate::dictation;
 use crate::last::Last;
 use crate::link::link;
 use crate::name::name_to_open;
+use crate::news;
 use crate::orders;
 use crate::report;
 use crate::scroll::{is_to_read, scroll};
@@ -90,6 +91,10 @@ pub fn recognize(text: &str, situation: &Situation) -> Option<Intent> {
     let request = strip(request.trim_end_matches([' ', '.', '!']));
     // Dictation and keyboards leave accents out, or write them apart.
     let low = without_marks(&lower(request));
+    // No other question is an order.
+    if is_mac && news::are_wanted(&split(low.trim_end_matches('?'))) {
+        return Some(Intent::Open(news::PLACE.into()));
+    }
     let words = split(&low);
     let (verb, taken) = as_order(&words);
     let after_the_verb = |text| (0..taken).fold(text, |text, _| split_first(text).1);
