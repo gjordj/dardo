@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 
 use dardo_app::{Shortcut, View, Wish};
 use dardo_lines::itself::Part;
+use dardo_system::spawn_on_main;
 use dardo_ui::Asked;
 use dardo_ui::testing::host::*;
 use dardo_ui::testing::{App, samples};
@@ -276,6 +277,17 @@ impl Stage {
             .delegate()
             .expect("somebody looks after it")
             .windowWillClose(&news);
+    }
+
+    /// What it has put off until the main thread is free is done, however busy
+    /// the Mac is.
+    pub fn settle(&self) {
+        let is_done = Rc::new(Cell::new(false));
+        let done = is_done.clone();
+        let mtm = MainThreadMarker::new().expect("the windows are of the main thread");
+        // They come in the order in which they were asked for.
+        spawn_on_main(mtm, async move { done.set(true) });
+        self.wait_until(|| is_done.get());
     }
 
     /// For what another thread answers, however busy the Mac is.

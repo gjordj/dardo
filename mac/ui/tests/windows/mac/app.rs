@@ -145,7 +145,7 @@ pub fn the_click_that_closes_the_box_does_not_open_it_again(mtm: MainThreadMarke
 pub fn the_app_behind_gets_the_keyboard_after_the_last_of_ours(mtm: MainThreadMarker) {
     let stage = Stage::new(samples::ready(), mtm);
     let left = || {
-        stage.wait(0.05);
+        stage.settle();
         stage.mac.left.get()
     };
     stage.hot_key(Key::Open);
