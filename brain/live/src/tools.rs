@@ -211,6 +211,12 @@ impl Tools {
         self.desk.learn(word, on)
     }
 
+    /// The user wants to say `says` for `means` from now on, or for nothing any
+    /// more.
+    pub fn shortcut(&self, says: &str, means: Option<&str>) -> Result<(), String> {
+        self.desk.shortcut(says, means)
+    }
+
     /// Stop everything that works for the user.
     pub async fn stop(&self) {
         self.let_go();

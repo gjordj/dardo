@@ -41,6 +41,4 @@ pub enum Wish {
     /// Where its icon is, to [`View::seeks_icon`](crate::View::seeks_icon).
     /// `None`: the menu bar has no room for it.
     Icon(Option<Point>),
-    /// They have its menu open, or not any more.
-    Menu(bool),
 }

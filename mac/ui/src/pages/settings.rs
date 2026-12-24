@@ -17,7 +17,12 @@ pub fn page(view: &View, own: &Own) -> Page {
     });
     let words = button("Open", |own| own.open(Window::MyWords)).named("Open my words");
     let sent = button("Read", |own| own.open(Window::FirstSteps)).named("Read what is sent");
-    let voice = [microphone(settings, own), line("My words").with(words)];
+    let shortcuts = button("Open", |own| own.open(Window::Shortcuts)).named("Open the shortcuts");
+    let voice = [
+        microphone(settings, own),
+        line("My words").with(words),
+        line("Shortcuts").with(shortcuts),
+    ];
     let last = [
         line("Keep what I ask and what came of it, for 14 days").with(is_kept),
         line("What is sent").with(sent),
@@ -162,6 +167,7 @@ mod tests {
                 "Open at login",
                 "Microphone",
                 "My words",
+                "Shortcuts",
                 RECORD,
                 "Text size of answers",
                 COUNTS,
@@ -290,19 +296,21 @@ mod tests {
     }
 
     #[test]
-    fn it_leads_to_their_words_to_what_is_sent_and_to_its_home() {
+    fn it_leads_to_the_other_windows_and_to_its_home() {
         let mut own = Own::default();
         let page = shown(&own);
         page.press("Open my words", &mut own);
+        page.press("Open the shortcuts", &mut own);
         page.press("Read what is sent", &mut own);
         page.press("GitHub", &mut own);
         let [
             Todo::Open(Window::MyWords),
+            Todo::Open(Window::Shortcuts),
             Todo::Open(Window::FirstSteps),
             Todo::Browse(home),
         ] = &own.todo[..]
         else {
-            panic!("three things to do");
+            panic!("four things to do");
         };
         assert_eq!(home, REPOSITORY);
     }

@@ -1,6 +1,8 @@
 //! One pure function for each page: what the app says and what only the
 //! windows know, as rows.
 
+use dardo_text::text::capital;
+
 use crate::page::{Row, label};
 
 pub mod first_steps;
@@ -11,6 +13,7 @@ mod mute_keys;
 pub mod my_words;
 mod order;
 pub mod settings;
+pub mod shortcuts;
 mod tokens;
 mod version;
 
@@ -26,10 +29,4 @@ fn apart(mut rows: Vec<Row>) -> Vec<Row> {
 fn with_a_note(row: Row, note: Option<String>) -> Vec<Row> {
     let note = note.map(|note| label(note).wrapped().close());
     [Some(row), note].into_iter().flatten().collect()
-}
-
-fn capital(words: &str) -> String {
-    let mut letters = words.chars();
-    let first = letters.next().map(|first| first.to_uppercase().to_string());
-    first.unwrap_or_default() + letters.as_str()
 }

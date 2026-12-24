@@ -1,8 +1,9 @@
 //! What somebody says while the microphone is open, as a speech model writes
 //! it: some of it is an order, and much of it is not.
 
-use dardo_instant::{Last, Situation, recognize};
+use dardo_instant::{Intent, Last, Situation, recognize};
 use dardo_kernel::{Frame, Platform};
+use dardo_lines::itself::{Part, part_of};
 use dardo_lines::testing::line as command;
 
 pub const LIVE: Situation = Situation {
@@ -11,6 +12,7 @@ pub const LIVE: Situation = Situation {
     now: 100.0,
     last: None,
     overheard: true,
+    numbers: true,
     open: &[],
     apps: &[],
 };
@@ -87,6 +89,7 @@ fn an_app_opens_by_its_name() {
             ),
             ("open \"historial de Dardo\"", &["Abre el historial de Dardo."]),
             ("open \"palabras de Dardo\"", &["Abre mis palabras de Dardo."]),
+            ("open \"atajos de Dardo\"", &["Abre los atajos de Dardo."]),
             ("open \"Dardo menu\"", &["Open the Dardo menu."]),
             // With the word for it, any name is one.
             (
@@ -899,6 +902,42 @@ fn what_did_not_work_can_be_reported_as_long_as_it_is_there() {
     for other in [LIVE, said, after("tab \"Ana\""), after("report")] {
         assert_for_the_model(other, ways);
     }
+}
+
+/// It is the only question that is an order. All others are for the model.
+#[test]
+fn what_is_new_can_be_asked() {
+    let ways = &[
+        "What's new?",
+        "What’s new in Dardo?",
+        "Hey Dardo, what is new?",
+        "Okay, show me what's new.",
+        "¿Qué hay de nuevo?",
+        "Vale, ¿qué hay de nuevo en Dardo?",
+        "¿Qué novedades hay?",
+        "Enséñame las novedades.",
+        "Abre las novedades de Dardo.",
+    ];
+    for overheard in [true, false] {
+        let situation = Situation { overheard, ..LIVE };
+        for text in *ways {
+            let Some(Intent::Open(name)) = recognize(text, &situation) else {
+                panic!("{text:?}")
+            };
+            assert_eq!(part_of(&name), Some(Part::News), "{text:?}");
+            assert!(!Intent::Open(name).is_harmless(), "they may go on: {text:?}");
+        }
+    }
+    let more = &[
+        "What's new in Paris?",
+        "What's new with Ana?",
+        "¿Qué hay de nuevo en el correo?",
+        "¿Qué novedades hay de Ana?",
+        "Enséñame las novedades de Zara.",
+        "What is new and what is not?",
+        "Newest first.",
+    ];
+    assert_for_the_model(LIVE, more);
 }
 
 /// Asked for while the keys are held, or typed: that is for nobody else.

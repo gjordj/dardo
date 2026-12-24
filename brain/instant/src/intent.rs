@@ -4,6 +4,7 @@ use std::error::Error;
 use std::fmt;
 
 use dardo_kernel::Frame;
+use dardo_lines::itself::{Part, part_of};
 use dardo_lines::keys::{combo, is_media, is_screenshot};
 use dardo_lines::links::link_error;
 use dardo_lines::{MAX_OPENED, Point, Reach, Tab, Verb, quote};
@@ -70,7 +71,10 @@ impl Intent {
     /// the start of "next song by Rosalía".
     pub fn is_harmless(&self) -> bool {
         match self {
-            Intent::Open(_) | Intent::Tab(_) | Intent::Scroll(_) => true,
+            // "What's new" was the start of "what's new in Paris", and that comes
+            // up in the middle of the screen.
+            Intent::Open(name) => part_of(name) != Some(Part::News),
+            Intent::Tab(_) | Intent::Scroll(_) => true,
             Intent::Press(_) | Intent::Clear => !self.needs_an_app(),
             Intent::Type(_)
             | Intent::Send { .. }

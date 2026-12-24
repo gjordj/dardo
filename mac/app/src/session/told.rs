@@ -19,7 +19,7 @@ pub enum Told {
     ToDo(PlanUpdated),
     /// This line has run. One that types is not told: it can have a password in
     /// it.
-    Ran(String),
+    Ran(Box<Command>),
     /// Something they asked for goes on, or has other words now.
     Began(OrderBegan),
     /// It is over, and this came of it.
@@ -49,6 +49,8 @@ pub enum Told {
     Shows(Box<Showing>),
     /// Who makes the app is to know what went wrong.
     Reports,
+    /// They want to know what is new.
+    ShowsWhatIsNew,
     /// Where the brain looked, and for how long to show it.
     Looked(InkShape, Rect, Duration),
     /// What the brain sees, each time that changes.

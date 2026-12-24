@@ -1,11 +1,13 @@
 //! What went wrong goes to who makes the app.
 
 use super::App;
+use super::did::Did;
 use crate::show::now;
 
 impl App {
     /// They read all of it on a page of GitHub, and send it there themselves.
     pub(super) fn report(&mut self) {
+        self.did(Did::Reported);
         let Some(report) = self.evidence.report(self.orders.all().iter()) else {
             let nothing = [
                 "Nothing failed, so I send nothing.",

@@ -84,6 +84,14 @@ impl Board {
         self.publish();
     }
 
+    /// What the user asked for is over, and it needed no turn: whatever runs goes
+    /// on.
+    pub fn did(&self, title: &str, how: Ending) {
+        let id = self.tasks.add(title, false).id;
+        self.by_user.borrow_mut().push(id);
+        self.close(id, how);
+    }
+
     /// The user closes a task, whether it ran or not.
     pub fn close(&self, id: u64, how: Ending) {
         self.finish(id, how);
@@ -223,6 +231,15 @@ mod tests {
         board.publish();
         assert_eq!(heard(&mut app), [state(now, "done", 1)]);
         assert_eq!(board.current(), None);
+    }
+
+    #[tokio::test]
+    async fn what_needs_no_turn_is_over_at_once() {
+        let (board, mut app) = board();
+        let runs = board.begin("write the letter", Origin::User);
+        board.did("remember this", Ending::Done);
+        assert_eq!(heard(&mut app), [state(runs, "active", 0), state(runs + 1, "done", 0)]);
+        assert_eq!((board.current(), board.is_by_user(runs + 1)), (Some(runs), true));
     }
 
     #[tokio::test]

@@ -485,7 +485,7 @@ dependencies = [
 
 [[package]]
 name = "dardo"
-version = "0.4.61"
+version = "0.4.62"
 dependencies = [
  "dardo-data",
  "dardo-decide",
@@ -668,9 +668,11 @@ dependencies = [
 name = "dardo-instant"
 version = "0.0.0"
 dependencies = [
+ "dardo-gate",
  "dardo-kernel",
  "dardo-lines",
  "dardo-protocol",
+ "dardo-speech",
  "dardo-text",
  "serde",
  "serde_json",
@@ -702,7 +704,7 @@ dependencies = [
 
 [[package]]
 name = "dardo-linux"
-version = "0.4.61"
+version = "0.4.62"
 dependencies = [
  "dardo-console",
  "dardo-lines",
@@ -736,7 +738,7 @@ dependencies = [
 
 [[package]]
 name = "dardo-mac"
-version = "0.4.61"
+version = "0.4.62"
 dependencies = [
  "dardo",
  "dardo-app",
@@ -943,11 +945,13 @@ dependencies = [
  "block2",
  "dardo-app",
  "dardo-data",
+ "dardo-instant",
  "dardo-kernel",
  "dardo-lines",
  "dardo-protocol",
  "dardo-stage",
  "dardo-system",
+ "dardo-text",
  "dardo-ui",
  "dardo-voice",
  "libc",
@@ -1007,7 +1011,7 @@ dependencies = [
 
 [[package]]
 name = "dardo-windows"
-version = "0.4.61"
+version = "0.4.62"
 dependencies = [
  "dardo-console",
  "dardo-lines",

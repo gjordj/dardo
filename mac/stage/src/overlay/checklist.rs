@@ -1,5 +1,5 @@
-//! The card of a list: a line for each part of it. What waits for the end of
-//! something short is only as wide as its words.
+//! The card of a list: a line for each part of it. What is new has a title, and
+//! what waits for the end of something short is only as wide as its words.
 
 use std::iter::{once, repeat};
 use std::rc::Rc;
@@ -10,7 +10,6 @@ use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2_app_kit::{NSAccessibility, NSAccessibilityStaticTextRole};
 use objc2_foundation::NSString;
-#[cfg(any(test, feature = "testing"))]
 use objc2_quartz_core::CALayer;
 
 use super::button::{Button, HEIGHT};
@@ -25,17 +24,18 @@ use crate::geometry::{Size, moved, side};
 use crate::layout::{CARD, WIDE, room};
 use crate::lettering::BODY;
 use crate::life::Presence;
-use crate::list::{List, Step};
-use crate::paint::{Canvas, Entry, SIGN, is_from_right, rect};
+use crate::list::{Kind, List, Step};
+use crate::paint::{Canvas, Entry, SIGN, WORDS, is_from_right, keyed, rect, title};
 use crate::sheet::Sheet;
 use crate::theme::Look;
 use crate::touch::Touch;
 
 /// How the parts of a list are laid out.
 struct Form {
-    /// The first one is so far from the top, and as much is under the last one.
+    /// The first line is so far from the top, and the last one from the bottom.
     above: f64,
-    /// From one part to the next.
+    under: f64,
+    /// From one line to the next.
     between: f64,
     /// Before the signs, and after the words.
     before: f64,
@@ -46,15 +46,24 @@ struct Form {
 /// The first line is beside the button that closes it.
 const LIST: Form = Form {
     above: CARD - BODY.pitch / 2.0,
+    under: CARD - BODY.pitch / 2.0,
     between: 7.0,
     before: SIDE,
     after: SIDE,
     round: CARD,
 };
+/// It has a title.
+const NEWS: Form = Form {
+    above: 12.0,
+    under: 16.0,
+    between: 9.0,
+    ..LIST
+};
 /// Of what waits for the end of something short. One part of it is as high as
 /// its two round ends.
 const SHORT: Form = Form {
     above: SHORT_ROUND - BODY.pitch / 2.0,
+    under: SHORT_ROUND - BODY.pitch / 2.0,
     between: 5.0,
     before: 13.0,
     after: 17.0,
@@ -63,6 +72,8 @@ const SHORT: Form = Form {
 const SHORT_ROUND: f64 = 18.0;
 /// There the button that closes it takes the place of the first sign.
 const SHORT_CROSS: f64 = 18.0;
+/// Over the line that says how to talk to it. That is none of the others.
+const APART: f64 = 13.0;
 /// Of a part. It has one where they would not all fit on the display.
 const LINES: usize = 2;
 
@@ -72,6 +83,8 @@ pub(crate) struct Checklist {
     buttons: Buttons,
     /// That is in the place of the first sign.
     is_short: bool,
+    /// One sees that one all the time: nobody has asked for this list.
+    is_news: bool,
     /// Each on a view of its own, which VoiceOver finds.
     entries: Vec<(Entry, Retained<Sheet>)>,
 }
@@ -86,10 +99,15 @@ impl Checklist {
         tell: Rc<dyn Fn(Touch)>,
     ) -> Checklist {
         let large = canvas.zoomed();
-        let form = if list.is_short { SHORT } else { LIST };
+        let is_short = list.is_short();
+        let form = match list.kind {
+            Kind::Steps => LIST,
+            Kind::Short => SHORT,
+            Kind::News { .. } => NEWS,
+        };
         let right = list.says().filter(|says| is_from_right(says)).count();
         let is_from_right = 2 * right > list.steps.len();
-        let cross = large.sharp(match list.is_short {
+        let cross = large.sharp(match is_short {
             true => {
                 let sign = moved(SIGN, form.before, form.above).center();
                 Size::new(SHORT_CROSS, SHORT_CROSS).around(sign)
@@ -98,10 +116,9 @@ impl Checklist {
         });
         let widest = WIDE - form.before - form.after;
         // The first one is beside the button.
-        let first = if list.is_short {
-            widest
-        } else {
-            cross.x - 7.0 - form.before
+        let first = match list.kind {
+            Kind::Steps => cross.x - 7.0 - form.before,
+            Kind::Short | Kind::News { .. } => widest,
         };
         let set = |lines: usize| -> Vec<Entry> {
             let set = list.says().zip(once(first).chain(repeat(widest)));
@@ -113,30 +130,43 @@ impl Checklist {
             entries = set(1);
         }
         let mut wide = WIDE;
-        if list.is_short {
+        if is_short {
             let widest = entries.iter().map(Entry::narrowest).fold(0.0, f64::max).ceil();
             entries.iter_mut().for_each(|entry| entry.narrow(widest));
             wide = form.before + widest + form.after;
         }
 
-        let on = Sheet::new(main, Size::new(wide, form.high(&entries)));
-        let mut y = form.above;
+        let mut column = Column {
+            main,
+            canvas: large,
+            wide,
+            is_from_right,
+            lines: Vec::new(),
+            high: form.above,
+        };
+        if let Kind::News { title: says, talk } = list.kind {
+            let (layer, size) = title(large, says, widest, is_from_right, talk.is_none());
+            let line = column.put(&layer, size, form.before);
+            line.setAccessibilityLabel(Some(&NSString::from_str(says)));
+            column.high += form.between;
+        }
         let entries = entries.into_iter().map(|entry| {
-            let line = Sheet::new(main, entry.size);
-            let area = side(entry.size.at(form.before, y), wide, is_from_right);
-            line.setFrame(rect(large.sharp(area)));
-            y += entry.size.h + form.between;
-            line.show(&entry.layer);
-            line.setAccessibilityElement(true);
-            // SAFETY: a constant of AppKit.
-            line.setAccessibilityRole(Some(unsafe { NSAccessibilityStaticTextRole }));
-            on.addSubview(&line);
+            let line = column.put(&entry.layer, entry.size, form.before);
+            column.high += form.between;
             (entry, line)
         });
-        let entries = entries.collect();
+        let entries: Vec<_> = entries.collect();
+        column.high -= form.between;
+        if let Kind::News { talk: Some(talk), .. } = list.kind {
+            let (layer, size) = keyed(large, talk);
+            column.high += APART;
+            let line = column.put(&layer, size, form.before + WORDS);
+            line.setAccessibilityLabel(Some(&NSString::from_str(&talk.text.concat())));
+        }
+        let on = column.sheet(form.under);
         let closes = list.closes.clone();
         // Nobody is to think that it is not done then.
-        let says = match list.is_short {
+        let says = match is_short {
             true => format!("Hide it ({NAME} still does it)"),
             false => "Dismiss the list".to_owned(),
         };
@@ -146,10 +176,16 @@ impl Checklist {
         on.addSubview(&close);
         let plate = Plate::new(main, canvas, &on, form.round);
         plate.say(&format!("{NAME}'s list"));
+        let buttons = Buttons::new(vec![close]);
+        let is_news = matches!(list.kind, Kind::News { .. });
+        if is_news {
+            buttons.show(1.0);
+        }
         Checklist {
             plate,
-            buttons: Buttons::new(vec![close]),
-            is_short: list.is_short,
+            buttons,
+            is_short,
+            is_news,
             entries,
         }
     }
@@ -173,6 +209,9 @@ impl Checklist {
     /// on the list before this one. Returns when it looks different the next time
     /// by itself.
     pub fn follow(&mut self, is_on: bool, there: &mut Presence, look: Look, now: Instant) -> Option<Instant> {
+        if self.is_news {
+            return None;
+        }
         let changes = self.buttons.follow(is_on, there, look, now);
         self.cover(there.opacity(now));
         changes
@@ -202,6 +241,40 @@ impl Checklist {
 impl Form {
     fn high(&self, entries: &[Entry]) -> f64 {
         let lines: f64 = entries.iter().map(|entry| entry.size.h + self.between).sum();
-        lines - self.between + 2.0 * self.above
+        self.above + lines - self.between + self.under
+    }
+}
+
+/// Lines one under the other, each on a view of its own.
+struct Column {
+    main: MainThreadMarker,
+    canvas: Canvas,
+    wide: f64,
+    is_from_right: bool,
+    lines: Vec<Retained<Sheet>>,
+    /// The next one begins there.
+    high: f64,
+}
+
+impl Column {
+    /// `before`: so far from where one begins to read.
+    fn put(&mut self, layer: &CALayer, size: Size, before: f64) -> Retained<Sheet> {
+        let line = Sheet::new(self.main, size);
+        let area = side(size.at(before, self.high), self.wide, self.is_from_right);
+        line.setFrame(rect(self.canvas.sharp(area)));
+        line.show(layer);
+        line.setAccessibilityElement(true);
+        // SAFETY: a constant of AppKit.
+        line.setAccessibilityRole(Some(unsafe { NSAccessibilityStaticTextRole }));
+        self.high += size.h;
+        self.lines.push(line.clone());
+        line
+    }
+
+    /// All of them on a view that is as high, with so much under the last one.
+    fn sheet(self, under: f64) -> Retained<Sheet> {
+        let on = Sheet::new(self.main, Size::new(self.wide, self.high + under));
+        self.lines.iter().for_each(|line| on.addSubview(line));
+        on
     }
 }

@@ -13,6 +13,10 @@ use crate::paint::{Setting, Text};
 use crate::shapes::{Ink, area, blend, cast, plate, rim};
 use crate::theme::Look;
 
+/// The letter that keys are in a printed text: what Unicode has for things
+/// that are none.
+pub(crate) const IN_TEXT: char = '\u{FFFC}';
+
 /// With so many keys, those with a sign have no name: a row has one too.
 const MANY: usize = 4;
 
@@ -74,6 +78,15 @@ pub(crate) const SMALL: Measures = Measures {
 };
 
 impl Keys {
+    /// What a printed text has in their place. How often to press one stays with
+    /// it.
+    pub(crate) fn in_text(&self) -> &'static str {
+        match self {
+            Keys::Twice(_) => "\u{FFFC}\u{A0}×2",
+            Keys::Together(_) => "\u{FFFC}",
+        }
+    }
+
     fn caps(&self) -> &[Cap] {
         match self {
             Keys::Twice(cap) => slice::from_ref(cap),

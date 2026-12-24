@@ -26,6 +26,8 @@ pub struct Own {
 
     /// What they write to have it among their words.
     pub new_word: String,
+    /// The shortcut that they write.
+    pub shortcut: Draft,
 
     /// The next keys they press are the ones to talk.
     pub is_recording: bool,
@@ -43,6 +45,17 @@ pub struct Own {
 
     /// For whoever holds the windows, in this order.
     pub todo: Vec<Todo>,
+}
+
+/// A shortcut that says a word for something longer, as the sentence that asks
+/// for it.
+#[derive(Default)]
+pub struct Draft {
+    pub text: String,
+    /// What they say for the one that this is to be in place of.
+    pub of: Option<String>,
+    /// They pressed Return. Until they go on they see what is wrong with it.
+    pub is_entered: bool,
 }
 
 /// Whether the app opens when the user logs in.
@@ -73,6 +86,7 @@ pub enum Todo {
 pub enum Window {
     Settings,
     MyWords,
+    Shortcuts,
     History,
     FirstSteps,
 }
@@ -95,6 +109,7 @@ impl Default for Own {
             order: None,
             forgets: false,
             new_word: String::new(),
+            shortcut: Draft::default(),
             is_recording: false,
             refusal: None,
             was_needed: false,

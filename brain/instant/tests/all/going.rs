@@ -30,6 +30,14 @@ impl There {
     }
 }
 
+/// They turned that off in the settings.
+#[test]
+fn a_number_alone_can_be_for_the_model() {
+    let off = Situation { numbers: false, ..LIVE };
+    assert_for_the_model(off.clone(), &["Dos.", "3", "la tres", "Number four"]);
+    assert_orders(off, &[("press cmd+2", &["Tab dos.", "Go to tab two."])]);
+}
+
 fn there() -> There {
     let open = [
         "✳ audio",

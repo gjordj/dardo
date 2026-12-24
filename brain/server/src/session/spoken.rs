@@ -78,8 +78,11 @@ impl Spoken {
             }
             News::Heard { complete: false, .. } => self.marks(WORDS),
             News::Heard {
-                words, complete: true, ..
-            } => self.wants(words),
+                words,
+                means,
+                complete: true,
+                ..
+            } => self.wants(words, means.as_ref().unwrap_or(words)),
             News::Through => {
                 self.came.take();
                 self.talk.take();
@@ -123,10 +126,11 @@ impl Spoken {
         }
     }
 
-    /// They have finished, and that is what they said.
-    fn wants(&self, words: &str) {
+    /// They have finished, and that is what they said. `means`: what they want
+    /// with it.
+    fn wants(&self, words: &str, means: &str) {
         // What it stops hears of it from the desk.
-        if is_stop(words) {
+        if is_stop(means) {
             return self.ends(End::ByVoice);
         }
         if self.trace.borrow().is_wordless() {
@@ -220,6 +224,7 @@ mod tests {
     fn heard(words: &str, complete: bool) -> News {
         News::Heard {
             words: words.into(),
+            means: None,
             complete,
             goes_on: false,
         }

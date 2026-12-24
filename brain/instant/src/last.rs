@@ -93,6 +93,17 @@ impl Last {
         Some(Last { at, act })
     }
 
+    /// It went down a page.
+    pub fn scrolled(at: f64) -> Last {
+        let act = Act::Scroll(Reach::Pages(1.0));
+        Last { at, act }
+    }
+
+    /// It wrote a text that nobody has sent yet.
+    pub fn wrote(at: f64) -> Last {
+        Last { at, act: Act::Writes }
+    }
+
     /// It said something, in a bubble.
     pub fn said(at: f64) -> Last {
         Last { at, act: Act::Shows }

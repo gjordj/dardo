@@ -239,7 +239,8 @@ impl World {
         self.result().await;
         let told = std::iter::from_fn(|| self.told.try_recv().ok());
         let typed = told.filter_map(|told| match told {
-            Told::Types(text) | Told::Ran(text) => Some(text),
+            Told::Types(text) => Some(text),
+            Told::Ran(line) => Some(line.written),
             _ => None,
         });
         typed.collect()
@@ -350,7 +351,7 @@ async fn a_line_is_done_and_both_the_brain_and_the_user_hear_of_it() {
     let place = Point::new(21.0, 21.0);
     assert_eq!(world.sent.sent(), click(place));
     assert_eq!(told!(world, Told::Acts(at) => at), place);
-    assert_eq!(told!(world, Told::Ran(line) => line), "click 10 10");
+    assert_eq!(told!(world, Told::Ran(line) => line.written), "click 10 10");
 }
 
 #[tokio::test(flavor = "local")]
@@ -397,7 +398,7 @@ async fn a_line_that_cannot_be_done_says_why() {
     let refused = world.result().await;
     assert_eq!((&*refused.cmd_id, refused.ok), ("c_3", false));
     world.line("c_4", "press tab");
-    let mut ran = async || told!(world, Told::Ran(line) => line);
+    let mut ran = async || told!(world, Told::Ran(line) => line.written);
     let ran = [ran().await, ran().await];
     assert_eq!(ran, ["say \"nothing to do for the app\"", "press tab"]);
 }

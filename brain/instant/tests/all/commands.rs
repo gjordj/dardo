@@ -12,6 +12,7 @@ const MAC: Situation = Situation {
     now: 100.0,
     last: None,
     overheard: false,
+    numbers: true,
     open: &[],
     apps: &[],
 };

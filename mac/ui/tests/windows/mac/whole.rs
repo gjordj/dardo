@@ -32,7 +32,10 @@ fn ours() -> Vec<Case> {
     let settings = settings.map(|view| (Window::Settings, Shown::Settings, view));
     let words = samples::with_words(&["STAGE", "Supabase"]);
     let words = (Window::MyWords, Shown::MyWords, words);
-    settings.into_iter().chain([words]).chain(steps).collect()
+    let shortcuts = samples::with_shortcuts(&[("agenda", "abre Calendar"), ("mail", "open Gmail")]);
+    let shortcuts = (Window::Shortcuts, Shown::Shortcuts, shortcuts);
+    let lists = [words, shortcuts];
+    settings.into_iter().chain(lists).chain(steps).collect()
 }
 
 /// Lays out one after the other, and collects what is wrong with each.
@@ -153,7 +156,13 @@ pub fn everything_one_can_use_has_a_name_to_be_spoken(mtm: MainThreadMarker) {
 /// The agent takes the words of a dialog for what each of its buttons does.
 pub fn none_of_them_calls_itself_a_question(mtm: MainThreadMarker) {
     let windows = Windows::new(Rc::new(|_| {}), Rc::new(|| {}), mtm);
-    let all = [Window::Settings, Window::MyWords, Window::History, Window::FirstSteps];
+    let all = [
+        Window::Settings,
+        Window::MyWords,
+        Window::Shortcuts,
+        Window::History,
+        Window::FirstSteps,
+    ];
     let all = all.map(|window| &*windows.frame(window).window);
     let menu = windows.menu_box.open(None, Mac::default().display);
     for window in all.into_iter().chain([menu]) {

@@ -23,7 +23,7 @@ use crate::colour::Colour;
 use crate::fitting::fitted;
 use crate::flow::{Flow, reached};
 use crate::geometry::Size;
-use crate::keys::{Keys, SMALL};
+use crate::keys::{IN_TEXT, SMALL};
 use crate::layout::{LINE, SIDE, WIDEST};
 use crate::lettering::Letters;
 use crate::signs::signs;
@@ -33,11 +33,6 @@ use crate::underline::Underline;
 
 /// Of a long text only the last lines run by.
 const RUN: usize = 12;
-/// The letter that keys are in a printed text: what Unicode has for things
-/// that are none.
-const KEYS: char = '\u{FFFC}';
-/// It stays with the key before it.
-const TWICE: &str = "\u{A0}×2";
 /// So wide, and so much higher than the capitals at each end.
 const CARET: f64 = 2.0;
 const TALLER: f64 = 2.0;
@@ -157,7 +152,7 @@ impl Speech {
         }
         let mut lines = Vec::new();
         for ((words, under), width) in words.iter().zip(under).zip(&widths) {
-            let keys = keys.and_then(|keys| Some((keys, words.room(KEYS)?)));
+            let keys = keys.and_then(|keys| Some((keys, words.room(IN_TEXT)?)));
             let line = Line::new(canvas, words, *width, is_lit, under, keys);
             page.addSublayer(&line.layer);
             lines.push(line);
@@ -295,7 +290,7 @@ impl Looks {
         };
         let words = Words::marked(&weigh(&[all], before, &self.parts), style, self.ink, self.stressed);
         if let Some(width) = self.keys {
-            words.make_room(KEYS, width);
+            words.make_room(IN_TEXT, width);
         }
         words
     }
@@ -342,10 +337,7 @@ fn printed(bubble: &Bubble, letters: usize) -> String {
     };
     let mut text = part(0..letters.min(called.start));
     if letters >= called.end {
-        text.push(KEYS);
-        if matches!(keys, Keys::Twice(_)) {
-            text.push_str(TWICE);
-        }
+        text.push_str(keys.in_text());
         text += &part(called.end..letters);
     }
     text
@@ -408,7 +400,7 @@ mod tests {
     use objc2_core_foundation::CGRect;
 
     use super::*;
-    use crate::keys::Cap;
+    use crate::keys::{Cap, Keys};
     use crate::paint::{coloured, covered};
     use crate::theme::WHITE;
 
@@ -713,7 +705,7 @@ mod tests {
         ] {
             let speech = Speech::new(moving(), &naming(MUTED, keys.clone(), None, Instant::now()), None);
             assert_eq!(speech.text, [shown]);
-            let words = Words::new(&shown.replace(KEYS, ""), Style::Large, WHITE);
+            let words = Words::new(&shown.replace(IN_TEXT, ""), Style::Large, WHITE);
             let room = speech.flow.width(speech.flow.along(1.0)) - words.typeset().width();
             assert!((room - SMALL.width(&keys)).abs() < 1.0, "{shown}: {room}");
             assert_eq!(speech.size(1.0).h, LINE);
@@ -791,7 +783,7 @@ mod tests {
             let text = [&*before, "Control twice", &*" or not".repeat(after)];
             let bubble = naming(text, control_twice(), None, Instant::now());
             let speech = Speech::new(moving(), &bubble, None);
-            let with_keys = speech.text.iter().position(|line| line.contains(KEYS)).unwrap();
+            let with_keys = speech.text.iter().position(|line| line.contains(IN_TEXT)).unwrap();
             assert!(speech.text[with_keys].contains("×2"), "{:?}", speech.text);
             let there: Vec<bool> = speech.lines.iter().map(|line| line.keys.is_some()).collect();
             let expected: Vec<bool> = (0..there.len()).map(|n| n == with_keys).collect();

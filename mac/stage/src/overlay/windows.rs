@@ -10,8 +10,8 @@ use super::answer::OnAnswer;
 use super::catcher::{Catcher, Clicked};
 use super::companion::OnCompanion;
 use super::cover::Cover;
+use super::list::{OnList, Site};
 use super::panel::{Level, Setting, Window};
-use super::plan::OnPlan;
 use super::voice_over::{self, announce};
 use crate::announcer::Announcer;
 use crate::geometry::display_of;
@@ -30,7 +30,10 @@ pub(super) struct Windows {
     companion: Option<OnCompanion>,
     rings: Vec<Sheet<Rings>>,
     drawings: Vec<Sheet<Drawings>>,
-    plan: OnPlan,
+    /// In a corner.
+    list: OnList,
+    /// In the middle.
+    news: OnList,
     answer: OnAnswer,
     catcher: Catcher,
     announcer: Announcer,
@@ -70,7 +73,8 @@ impl Windows {
             companion: None,
             rings: Vec::new(),
             drawings: Vec::new(),
-            plan: OnPlan::default(),
+            list: OnList::default(),
+            news: OnList::default(),
             answer: OnAnswer::default(),
             catcher: Catcher::new(hears.click.clone()),
             announcer: Announcer::default(),
@@ -98,7 +102,8 @@ impl Windows {
         self.companion = None;
         self.rings.clear();
         self.drawings.clear();
-        self.plan.clear();
+        self.list.clear();
+        self.news.clear();
         self.answer.clear();
         self.catcher.lie(&self.setting, None);
     }
@@ -120,8 +125,17 @@ impl Windows {
         self.arrange_drawings(scene, now);
         let taken = |display| taken(&self.drawings, display);
         let (setting, touch) = (&self.setting, &self.hears.touch);
-        let plan = self.plan.show(scene, setting, touch, body.pose.tip, taken, now);
-        let list = self.plan.area();
+        let site = Site {
+            setting,
+            scene,
+            touch,
+            near: body.pose.tip,
+            pointer,
+            taken: &taken,
+        };
+        let news = self.news.show(scene.news(now), &site, now);
+        let changes = earliest([news, self.list.show(scene.list(now), &site, now)]);
+        let list = self.list.area();
         let taken = |display: Display| Taken {
             list: list.filter(|list| display.area.contains(list.center())),
             ..taken(display)
@@ -132,7 +146,7 @@ impl Windows {
             announce(self.setting.marker, &new);
         }
         let says = self.announcer.changes(scene, now);
-        earliest([body.changes, companion, plan, answer, rings, drawings, says])
+        earliest([body.changes, companion, changes, answer, rings, drawings, says])
     }
 
     fn show_companion(&mut self, scene: &Scene, body: &Body, now: Instant) -> Option<Instant> {
@@ -208,7 +222,8 @@ impl Windows {
             companion.hover(button);
         }
         self.catcher.lie(&self.setting, on.map(|(_, area)| area));
-        self.plan.catch(pointer);
+        self.list.catch(pointer);
+        self.news.catch(pointer);
         let is_on_pill = matches!(on, Some((Target::Pill(_), _)));
         let over = pointer.and_then(|place| self.waits(scene, place, is_on_pill, now));
         if self.over != over {
@@ -218,7 +233,9 @@ impl Windows {
         self.tell_seen(scene);
         let look = self.setting.look;
         let answer = self.answer.hover(matches!(over, Some(Waits::Answer(_))), look, now);
-        earliest([answer, self.plan.hover(over == Some(Waits::List), look, now)])
+        let list = self.list.hover(over == Some(Waits::List), look, now);
+        let news = self.news.hover(over == Some(Waits::News), look, now);
+        earliest([answer, list, news])
     }
 
     /// What the pointer is on there, and does not go meanwhile.
@@ -230,8 +247,11 @@ impl Windows {
         if let Some((number, _)) = answer {
             return Some(Waits::Answer(number));
         }
-        if self.plan.is_at(place) {
+        if self.list.is_held(place) {
             return Some(Waits::List);
+        }
+        if self.news.is_held(place) {
+            return Some(Waits::News);
         }
         self.companion.as_ref().filter(|shown| shown.says_at(place))?;
         to_read(scene, now).map(Waits::Words)
@@ -243,7 +263,7 @@ impl Windows {
         let pill = self.companion.as_ref().and_then(|shown| shown.at(place));
         // A card lies over the drawings, and takes its clicks itself.
         let is_on_answer = self.answer.area().is_some_and(|(_, area)| area.contains(place));
-        if pill.is_some() || is_on_answer || self.plan.is_at(place) {
+        if pill.is_some() || is_on_answer || self.list.is_at(place) || self.news.is_at(place) {
             return pill;
         }
         let drawing = self.drawings.iter().find_map(|sheet| sheet.painter.at(place, now));
@@ -267,7 +287,8 @@ impl Windows {
             || companion.is_some_and(OnCompanion::has_pill)
             || companion.is_some() && to_read(scene, now).is_some()
             || self.answer.area().is_some()
-            || self.plan.area().is_some()
+            || self.list.area().is_some()
+            || self.news.area().is_some()
             || !self.drawings.is_empty()
     }
 

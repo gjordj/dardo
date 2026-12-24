@@ -19,11 +19,11 @@ use crate::mood::{Mood, Moods};
 use crate::notice::{Notice, Stops};
 use crate::plan::{Plan, ToDo};
 use crate::question::Question;
-use crate::scene::{Does, Hint, Scene, Trip};
+use crate::scene::{Does, Scene, Trip};
 use crate::signs::signs;
+use crate::to_try::{FirstSteps, ToTry, WhatsNew};
 use crate::touch::{Touch, Waits};
 use crate::wait::Wait;
-use crate::whats_new::{ToTry, WhatsNew};
 
 /// Everything Dardo shows over the screen. Whoever runs the app tells it
 /// what happens; an [`Overlay`](crate::Overlay) paints what follows.
@@ -45,7 +45,8 @@ impl Stage {
             bubble: None,
             hint: None,
             plan: None,
-            to_try: None,
+            first_steps: None,
+            whats_new: None,
             trip: None,
             voice: 0.0,
             rings: Arc::default(),
@@ -92,15 +93,32 @@ impl Stage {
         });
     }
 
-    /// What is new, as long as the user can try it. It goes once they have tried
-    /// all of it. `None`: they cannot now, or there is nothing.
+    /// What somebody does who has never used it. It goes once they have done all
+    /// of it, or go on without it. `None`: they have no use for it.
+    pub fn first_steps(&mut self, steps: Option<&FirstSteps>, now: Instant) {
+        let steps = steps.map(|steps| ToTry::first(steps, now));
+        self.change(|scene| put(&mut scene.first_steps, steps, now));
+    }
+
+    /// What is new, in the middle of the screen. It goes once they have tried all
+    /// of it, or after a while. `None`: there is nothing.
     pub fn whats_new(&mut self, new: Option<&WhatsNew>, now: Instant) {
-        self.change(|scene| match (&mut scene.to_try, new) {
-            (Some(there), Some(new)) if there.is_same(new) => there.go_on(new, now),
-            (there, Some(new)) => *there = Some(ToTry::new(new, now)),
-            (Some(there), None) => there.wait(),
-            (None, None) => {}
-        });
+        let new = new.map(|new| ToTry::news(new, now));
+        self.change(|scene| put(&mut scene.whats_new, new, now));
+    }
+
+    /// Whether the user still sees what is new.
+    pub fn shows_whats_new(&self, now: Instant) -> bool {
+        self.scene.borrow().news(now).is_some()
+    }
+
+    /// The same.
+    pub fn shows_first_steps(&self, now: Instant) -> bool {
+        let scene = self.scene.borrow();
+        scene
+            .first_steps
+            .as_ref()
+            .is_some_and(|first| first.list(now).is_some())
     }
 
     /// Whether somebody hears the user. In Live it can open while they read.
@@ -198,23 +216,14 @@ impl Stage {
         self.speak(text, None, Voice::Typed, now);
     }
 
-    /// What the user can do next, or what the agent waits for, for as long as
-    /// that is so. All else that there is to say comes before it. `at`: where
-    /// the companion goes to say it. `None`: it stays by the pointer.
-    pub fn hint(&mut self, text: Option<&str>, at: Option<Point>, now: Instant) {
-        let hint = {
-            let scene = self.scene.borrow();
-            let before = scene.hint.as_ref();
-            if before.map(|hint| (&*hint.bubble.text, hint.at)) == text.map(|text| (text, at)) {
-                return;
-            }
-            let before = before.filter(|hint| hint.at == at).map(|hint| &hint.bubble);
-            text.map(|text| Hint {
-                bubble: Bubble::new(text, Voice::Hints, before, now),
-                at,
-            })
-        };
-        self.change(|scene| scene.hint = hint);
+    /// What the user has to do next, for as long as that is so. All else that
+    /// there is to say comes before it.
+    pub fn hint(&mut self, text: Option<&str>, now: Instant) {
+        let there = self.scene.borrow().hint.as_ref().map(|hint| hint.text.clone());
+        if there.as_deref() != text {
+            let hint = text.map(|text| Bubble::new(text, Voice::Hints, None, now));
+            self.change(|scene| scene.hint = hint);
+        }
     }
 
     /// Whether it has said that, and nothing else is there in its place.
@@ -380,6 +389,10 @@ impl Stage {
                 self.change(Scene::close_whats_new);
                 None
             }
+            Touch::DismissFirstSteps => {
+                self.change(Scene::close_first_steps);
+                None
+            }
             Touch::Yes | Touch::No => {
                 self.answered(*touch == Touch::Yes, now);
                 None
@@ -406,6 +419,14 @@ impl Stage {
             change(scene);
             *scene != before
         });
+    }
+}
+
+/// What is there goes on when that is the same.
+fn put(there: &mut Option<ToTry>, new: Option<ToTry>, now: Instant) {
+    match (there, new) {
+        (Some(there), Some(new)) if there.is_same(&new) => there.go_on(new, now),
+        (there, new) => *there = new,
     }
 }
 
@@ -800,8 +821,8 @@ mod tests {
     #[test]
     fn what_to_do_next_shows_while_there_is_nothing_else_to_say() {
         let mut world = World::new();
-        world.stage.hint(Some("Say “open Notes”"), None, world.start);
-        let hint = ["Hints: Say “open Notes”"];
+        world.stage.hint(Some("Turn on Dardo"), world.start);
+        let hint = ["Hints: Turn on Dardo"];
         assert_eq!(read(&world, 86_400_000), hint, "for as long as it takes");
         world.stage.error("No connection", world.at(100));
         assert_eq!(read(&world, 200), ["Warns: No connection"]);
@@ -811,7 +832,7 @@ mod tests {
         assert_eq!(read(&world, 6600), hint, "it is still so");
 
         world.scene.mark_unchanged();
-        world.stage.hint(Some("Say “open Notes”"), None, world.at(7000));
+        world.stage.hint(Some("Turn on Dardo"), world.at(7000));
         assert!(!world.scene.has_changed().unwrap(), "it does not come in again");
         world.stage.choose(Choices {
             companion: false,
@@ -819,69 +840,22 @@ mod tests {
         });
         assert!(read(&world, 7000).is_empty(), "a hidden one gives none");
         world.stage.choose(Choices::default());
-        world.stage.hint(None, None, world.at(7000));
+        world.stage.hint(None, world.at(7000));
         assert!(read(&world, 7000).is_empty());
     }
 
     #[test]
     fn that_there_is_no_internet_is_said_when_there_is_no_more_to_say() {
         let mut world = World::new();
-        world.stage.hint(Some("Say “open Notes”"), None, world.start);
+        world.stage.hint(Some("Turn on Dardo"), world.start);
         world.stage.offline(Some("No internet"), world.start);
         assert_eq!(read(&world, 3600), ["Warns: No internet"]);
         world.stage.say("It is Tuesday.", world.at(100));
         assert_eq!(read(&world, 3600), ["Said: It is Tuesday."]);
-        assert_eq!(
-            read(&world, 6000),
-            ["Hints: Say “open Notes”"],
-            "it was said for a moment"
-        );
+        assert_eq!(read(&world, 6000), ["Hints: Turn on Dardo"], "it was said for a moment");
         assert!(world.scene().read(world.at(6000)).is_offline);
         world.stage.offline(None, world.at(7000));
         assert!(!world.scene().read(world.at(7000)).is_offline);
-    }
-
-    #[test]
-    fn who_waits_for_the_internet_reads_that_only_there() {
-        let mut world = World::new();
-        let there = Point::new(900.0, 30.0);
-        world.stage.hint(Some("No internet"), Some(there), world.start);
-        world.stage.offline(Some("No internet"), world.start);
-        assert_eq!(read(&world, 100), ["Hints: No internet"]);
-        assert_eq!(
-            world.scene().read(world.at(100)).goes_to,
-            Some(there),
-            "it does not come back"
-        );
-    }
-
-    #[test]
-    fn what_it_waits_for_is_said_where_that_is() {
-        let mut world = World::new();
-        let there = Point::new(900.0, 30.0);
-        let goes_to = |world: &World, ms: u64| world.scene().read(world.at(ms)).goes_to;
-        world.stage.hint(Some("Loading, 61%"), Some(there), world.start);
-        assert_eq!(goes_to(&world, 1000), Some(there));
-        world.stage.say("It is Tuesday.", world.at(1000));
-        assert_eq!(goes_to(&world, 1000), None, "that is said by the pointer");
-        assert_eq!(goes_to(&world, 9000), Some(there), "it is still so");
-
-        world.scene.mark_unchanged();
-        world.stage.hint(Some("Loading, 61%"), Some(there), world.at(9000));
-        assert!(!world.scene.has_changed().unwrap(), "nothing is new");
-        world.stage.hint(Some("Loading, 62%"), Some(there), world.at(9000));
-        let hint = |world: &World| world.scene().hint.unwrap().bubble;
-        assert_eq!(
-            (hint(&world).up, hint(&world).known),
-            (world.start, 10),
-            "a number counts"
-        );
-        world.stage.hint(Some("Loading, 62%"), None, world.at(9500));
-        assert_eq!(
-            (hint(&world).up, goes_to(&world, 9500)),
-            (world.at(9500), None),
-            "it goes elsewhere"
-        );
     }
 
     #[test]
@@ -889,7 +863,7 @@ mod tests {
         let mut world = World::new();
         let is_read = |world: &World, ms: u64| world.stage.is_read(world.at(ms));
         world.stage.transcript("what day is it", world.start);
-        world.stage.hint(Some("Say “open Notes”"), None, world.start);
+        world.stage.hint(Some("Turn on Dardo"), world.start);
         assert!(!is_read(&world, 100));
         world.stage.say("It is Tuesday.", world.at(200));
         // 14 letters take 196 ms to come, and 3840 to read.
@@ -1037,45 +1011,76 @@ mod tests {
         }
     }
 
-    #[test]
-    fn what_is_new_has_time() {
-        fn seen(world: &World, ms: u64) -> Option<(String, usize)> {
-            let (says, done) = list(world, ms)?;
-            Some((says[0].clone(), done))
+    fn first_steps(waits: Option<&str>, tried: bool) -> FirstSteps {
+        FirstSteps {
+            waits: waits.map(String::from),
+            tries: vec![("Say “open Notes”".into(), tried), ("Mute me".into(), false)],
         }
+    }
+
+    #[test]
+    fn what_somebody_does_first_has_time() {
+        let first = |done: usize| Some((vec!["Say “open Notes”".to_owned(), "Mute me".to_owned()], done));
+        let mut world = World::new();
+        world
+            .stage
+            .first_steps(Some(&first_steps(Some("62%"), false)), world.start);
+        assert_eq!(list(&world, 0).unwrap().0, ["62%", "Say “open Notes”", "Mute me"]);
+        world.stage.first_steps(Some(&first_steps(None, false)), world.start);
+        assert_eq!(list(&world, 0), first(0));
+        world.stage.label(Label::Working, world.at(1000));
+        plan(&mut world, 1, 1000);
+        assert_eq!(list(&world, 1000).unwrap().1, 1, "first what the agent does");
+        assert!(list(&world, 1000) != first(1));
+        world.stage.first_steps(Some(&first_steps(None, true)), world.at(2000));
+        plan(&mut world, 2, 3000);
+        assert_eq!(list(&world, 9000), first(1), "and then that again");
+        assert!(world.stage.shows_first_steps(world.at(9000)));
+
+        // Esc is for something else.
+        world.stage.clear(world.at(9500));
+        assert_eq!(list(&world, 9600), first(1));
+        world.stage.touched(&Touch::DismissFirstSteps, world.at(9700));
+        world.stage.first_steps(Some(&first_steps(None, true)), world.at(9800));
+        assert_eq!(list(&world, 9800), None);
+        assert!(!world.stage.shows_first_steps(world.at(9800)));
+    }
+
+    #[test]
+    fn what_is_new_is_apart_from_what_the_agent_does() {
         fn new(tried: bool) -> WhatsNew {
             WhatsNew {
-                title: "New: tabs have numbers".into(),
+                title: "What’s new".into(),
                 tries: vec![("Say “one”".into(), tried), ("Say “two”".into(), false)],
+                talk: None,
             }
         }
-        let title = || new(false).title;
+        let seen = |world: &World, ms: u64| world.scene.borrow().read(world.at(ms)).whats_new;
+        let tried = |tried: bool| Some(new(tried).tries);
 
         let mut world = World::new();
         world.stage.whats_new(Some(&new(false)), world.start);
-        assert_eq!(seen(&world, 0), Some((title(), 0)));
         world.stage.label(Label::Working, world.at(1000));
         plan(&mut world, 1, 1000);
-        let at_work = Some(("Find “the invoice”".to_owned(), 1));
-        assert_eq!(seen(&world, 1000), at_work, "first what the agent does");
+        assert_eq!(seen(&world, 1000), tried(false));
+        assert_eq!(list(&world, 1000).unwrap().1, 1, "one sees both");
         world.stage.whats_new(Some(&new(true)), world.at(2000));
-        assert_eq!(seen(&world, 2000), at_work);
-        plan(&mut world, 2, 3000);
-        assert_eq!(seen(&world, 9000), Some((title(), 1)), "and then what is new");
+        assert_eq!(seen(&world, 2000), tried(true));
 
         world.stage.transcript("open Notes", world.at(10_000));
         world.stage.user_begins();
-        assert!(seen(&world, 10_000).is_some(), "that has nothing to do with it");
+        assert!(world.stage.shows_whats_new(world.at(10_000)));
         world.stage.whats_new(None, world.at(11_000));
-        assert_eq!(seen(&world, 11_000), None, "nobody hears them");
-        world.stage.whats_new(Some(&new(true)), world.at(12_000));
-        assert!(seen(&world, 12_000).is_some());
+        assert_eq!(seen(&world, 11_000), None);
+        world.stage.whats_new(Some(&new(false)), world.at(12_000));
+        assert_eq!(seen(&world, 12_000), tried(false), "they want to see it once more");
+        assert!(!world.stage.shows_whats_new(world.at(73_000)), "that was a minute");
 
-        for close in ["clear", "the X"] {
+        for close in ["Esc", "the X"] {
             let mut world = World::new();
             world.stage.whats_new(Some(&new(false)), world.start);
             match close {
-                "clear" => world.draw_at("clear", 100).unwrap(),
+                "Esc" => drop(world.stage.clear(world.at(100))),
                 _ => drop(world.stage.touched(&Touch::DismissWhatsNew, world.at(100))),
             }
             world.stage.whats_new(Some(&new(true)), world.at(200));

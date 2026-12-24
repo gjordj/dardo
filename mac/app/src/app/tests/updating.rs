@@ -33,7 +33,7 @@ async fn listening() -> World {
 }
 
 /// So many seconds go by. What is open hears the room.
-async fn pass(world: &World, seconds: u32) {
+pub(super) async fn pass(world: &World, seconds: u32) {
     for _ in 0..seconds {
         sleep(Duration::from_secs(1)).await;
         if world.sound.is_open() {

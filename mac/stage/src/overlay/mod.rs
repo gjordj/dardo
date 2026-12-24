@@ -11,11 +11,11 @@ mod clock;
 mod companion;
 mod cover;
 mod glass;
+mod list;
 mod live;
 mod panel;
 #[cfg(any(test, feature = "testing"))]
 mod pictured;
-mod plan;
 mod plate;
 mod voice_over;
 mod watching;

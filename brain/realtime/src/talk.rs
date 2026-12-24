@@ -250,6 +250,7 @@ impl Talk {
         if !self.heard.is_empty() {
             self.desk.tell(News::Heard {
                 words: self.heard.clone(),
+                means: None,
                 complete,
                 goes_on: false,
             });
@@ -359,6 +360,7 @@ mod tests {
     fn hears(words: &str, complete: bool) -> News {
         News::Heard {
             words: words.into(),
+            means: None,
             complete,
             goes_on: false,
         }

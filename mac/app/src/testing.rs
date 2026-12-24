@@ -86,6 +86,7 @@ pub struct FakeMac {
     pub installed: RefCell<Vec<String>>,
     pub clicks: Cell<u32>,
     pub locked: Cell<bool>,
+    pub languages: RefCell<Vec<String>>,
     is_online: Cell<bool>,
     /// Who wants to know that, and whether they still do.
     internet: RefCell<Option<(UnboundedSender<bool>, Weak<()>)>>,
@@ -139,6 +140,7 @@ impl FakeMac {
             installed: RefCell::new(vec!["Chat".into(), "Editor".into()]),
             clicks: Cell::default(),
             locked: Cell::default(),
+            languages: RefCell::default(),
             is_online: Cell::new(true),
             internet: RefCell::default(),
             copied: RefCell::default(),
@@ -270,6 +272,10 @@ impl Mac for FakeMac {
 
     fn macos(&self) -> String {
         "27.0".into()
+    }
+
+    fn languages(&self) -> Vec<String> {
+        self.languages.borrow().clone()
     }
 }
 

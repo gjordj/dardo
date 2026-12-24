@@ -166,6 +166,8 @@ struct User {
     waits: bool,
     /// Until now; they may go on.
     said: Result<String, SpeechError>,
+    /// What they want with it, when it is a shortcut of theirs.
+    means: Option<String>,
     /// They had finished, and began to talk again before anything came of it.
     unanswered: Option<Request>,
     /// They began to talk while the model was at work: what it is told then.
@@ -185,6 +187,7 @@ impl User {
             talking: false,
             waits: false,
             said: Ok(String::new()),
+            means: None,
             unanswered: None,
             interrupted: None,
             goes_on: false,
@@ -197,7 +200,7 @@ impl User {
     fn talks(&mut self, goes_on: bool) {
         if !replace(&mut self.talking, true) {
             self.waits = true;
-            (self.said, self.asked) = (Ok(String::new()), self.desk.question());
+            (self.said, self.means, self.asked) = (Ok(String::new()), None, self.desk.question());
             if !goes_on {
                 self.desk.begins();
             }
@@ -207,7 +210,8 @@ impl User {
 
     /// It is for the model, and answers no question about a line.
     fn pauses(&mut self, said: Result<String, SpeechError>) {
-        (self.said, self.answer) = (said, None);
+        let means = said.as_ref().ok().and_then(|words| self.desk.means(words));
+        (self.said, self.means, self.answer) = (said, means, None);
         self.show_words(false);
     }
 
@@ -236,13 +240,14 @@ impl User {
         // by itself any more. A stop ends all.
         let goes = self.desk.question().is_some_and(|line| line.by_itself);
         if goes && !is_stop(self.words()) {
-            self.desk.answer(self.said.as_deref().unwrap_or(NOT_UNDERSTOOD), None);
+            let words = self.said.as_ref().map_or(NOT_UNDERSTOOD, |_| self.words());
+            self.desk.answer(words, None);
         }
     }
 
     /// What they said so far is for nobody.
     fn takes_back(&mut self, tongue: Tongue) {
-        (self.said, self.answer) = (Ok(String::new()), None);
+        (self.said, self.means, self.answer) = (Ok(String::new()), None, None);
         if self.talking {
             self.finishes(tongue);
         }
@@ -255,8 +260,10 @@ impl User {
         }
     }
 
+    /// What they want, in words: a shortcut is what it stands for.
     fn words(&self) -> &str {
-        self.said.as_deref().unwrap_or_default()
+        let said = self.said.as_deref().unwrap_or_default();
+        self.means.as_deref().unwrap_or(said)
     }
 
     /// All that they ask for, as far as anybody knows.
@@ -275,12 +282,13 @@ impl User {
     }
 
     fn show_words(&self, complete: bool) {
-        let (words, goes_on) = (self.words().to_owned(), self.goes_on);
+        let words = self.said.clone().unwrap_or_default();
         if !words.is_empty() {
             self.desk.tell(News::Heard {
                 words,
+                means: self.means.clone(),
                 complete,
-                goes_on,
+                goes_on: self.goes_on,
             });
         }
     }
@@ -294,8 +302,9 @@ impl User {
             waits && is_a_word_for_nobody(words) && self.desk.order(words).is_none()
         };
         let says = said.as_ref().ok();
+        let says = says.map(|words| self.desk.means(words).unwrap_or_else(|| words.clone()));
         let says = says.filter(|words| words.is_empty() || is_answer(words) || is_lost(words));
-        self.answer = says.filter(|_| self.asked.is_some()).cloned();
+        self.answer = says.filter(|_| self.asked.is_some());
         self.answer.is_some()
     }
 }
@@ -500,6 +509,12 @@ impl Talk {
             self.mind.tools.serves_the_user(true);
             self.mind.tongue.hears(words);
             history.tell(format!("[the user said] {words}"));
+            if let (Some(means), Ok(said)) = (&self.user.means, &self.user.said) {
+                // To a question of the model it may be the answer.
+                history.tell(format!(
+                    "[Dardo note] Their word was {said:?}, which is their shortcut for {means:?}."
+                ));
+            }
             interrupted.iter().for_each(|note| history.tell(*note));
             let left = self.mind.tools.left();
             if !left.is_empty() {
@@ -623,6 +638,7 @@ impl Talk {
 #[cfg(test)]
 mod tests {
     use dardo_gate::Reply as Says;
+    use dardo_kernel::config::SpokenShortcut;
     use dardo_kernel::online::OFFLINE;
     use dardo_kernel::testing::{Reply, ScriptedModel, ScriptedRecognizer};
     use tokio::task::LocalSet;
@@ -723,6 +739,7 @@ mod tests {
     fn heard(words: &str, complete: bool) -> News {
         News::Heard {
             words: words.into(),
+            means: None,
             complete,
             goes_on: false,
         }
@@ -788,6 +805,93 @@ mod tests {
                     "[Dardo note] That did not work: Another app has the keys.",
                 ] {
                     assert!(told.contains(note), "{told}");
+                }
+            })
+            .await;
+    }
+
+    /// The user has one shortcut, and says `words`.
+    async fn with_a_shortcut<R: Into<Reply>>(
+        (says, means): (&str, &str),
+        words: &[&str],
+        replies: impl IntoIterator<Item = R>,
+    ) -> Call {
+        let call = Call::start(ok(words), replies).await;
+        let own = SpokenShortcut {
+            says: says.into(),
+            means: means.into(),
+        };
+        call.world.desk.shortcuts.set(vec![own], true);
+        call
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_shortcut_is_what_it_stands_for_from_the_first_moment() {
+        LocalSet::new()
+            .run_until(async {
+                let mail = ("mail", "open Gmail and find Ana");
+                let call = with_a_shortcut(mail, &["mail", "mail", "mail"], ["Which Ana?", "DONE", "DONE"]).await;
+                let desk = &call.world.desk;
+                desk.orders
+                    .borrow_mut()
+                    .push_back(Ordered::Done("open \"Gmail\" (ok)".into()));
+                desk.is_harmless.set(true);
+                call.hear(speech(600)).await;
+                call.hear(quiet(220)).await;
+                assert_eq!(
+                    desk.ordered.take(),
+                    ["open Gmail and find Ana"],
+                    "it waits for nothing else"
+                );
+                let means = Some("open Gmail and find Ana".into());
+                let shown = |complete, goes_on| News::Heard {
+                    words: "mail".into(),
+                    means: means.clone(),
+                    complete,
+                    goes_on,
+                };
+                let news = call.news();
+                assert!(news.contains(&shown(false, false)), "they see what they said: {news:?}");
+                assert!(news.contains(&shown(true, false)), "{news:?}");
+                call.hear(quiet(700)).await;
+                // It asked them something, and that may be the answer.
+                for goes_on in [false, true] {
+                    call.say().await;
+                    assert!(call.news().contains(&shown(true, goes_on)));
+                    let told = call.model.prompt(call.model.turns() - 1);
+                    let said = "[the user said] open Gmail and find Ana";
+                    let word = "Their word was \"mail\", which is their shortcut for \"open Gmail and find Ana\".";
+                    assert!(told.contains(said) && told.contains(word), "{told}");
+                }
+            })
+            .await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_shortcut_can_be_the_answer_to_a_line() {
+        LocalSet::new()
+            .run_until(async {
+                let call = with_a_shortcut(("off it goes", "yes"), &["write to Ana", "off it goes"], [PRESS]).await;
+                call.world.desk.ask("may I?");
+                call.say().await;
+                call.say().await;
+                assert_eq!(call.world.desk.answers.take(), [Says::Yes]);
+                assert_eq!(call.model.turns(), 1);
+            })
+            .await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn whoever_acts_goes_on_beside_an_order_that_does_nothing_there() {
+        LocalSet::new()
+            .run_until(async {
+                for (is_lesson, rooms) in [(true, 0), (false, 1)] {
+                    let call = Call::start(ok(&["when I say mail, open Gmail"]), [""; 0]).await;
+                    let desk = &call.world.desk;
+                    desk.is_lesson.set(is_lesson);
+                    desk.orders.borrow_mut().push_back(Ordered::Done("ok".into()));
+                    call.say().await;
+                    assert_eq!((desk.ordered.take().len(), desk.rooms.get()), (1, rooms));
                 }
             })
             .await;
@@ -1176,6 +1280,7 @@ mod tests {
                 let news = call.news();
                 let more = News::Heard {
                     words: "with the trains.".into(),
+                    means: None,
                     complete: true,
                     goes_on: true,
                 };
@@ -1510,6 +1615,7 @@ mod tests {
                 assert!(call.model.prompt(1).contains(&format!("[the user said] {words}")));
                 assert!(call.news().contains(&News::Heard {
                     words: words.into(),
+                    means: None,
                     complete: true,
                     goes_on: false,
                 }));
@@ -1714,6 +1820,7 @@ mod tests {
                     call.say().await;
                     let told = News::Heard {
                         words: words.into(),
+                        means: None,
                         complete: true,
                         goes_on,
                     };
@@ -1926,6 +2033,7 @@ mod tests {
                 assert!(!news.contains(&says(OFFLINE[0])), "once is enough");
                 let more = News::Heard {
                     words: "and answer Ana".into(),
+                    means: None,
                     complete: true,
                     goes_on: true,
                 };

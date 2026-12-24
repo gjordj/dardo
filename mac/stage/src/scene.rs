@@ -11,13 +11,13 @@ use crate::bubble::{Bubble, Voice};
 use crate::choices::Choices;
 use crate::life::Life;
 use crate::list::List;
-use crate::mood::{Mood, Moods, State};
+use crate::mood::{Mood, Moods};
 use crate::notice::Notice;
 use crate::plan::Plan;
 use crate::question::Question;
+use crate::to_try::ToTry;
 use crate::touch::Waits;
 use crate::wait::Wait;
-use crate::whats_new::ToTry;
 
 /// Between where the companion lands and the first of its ink.
 pub(crate) const BREATH: Duration = Duration::from_millis(50);
@@ -33,25 +33,18 @@ pub struct Scene {
     /// Never together with a question.
     pub(crate) notice: Option<Notice>,
     pub(crate) bubble: Option<Bubble>,
-    pub(crate) hint: Option<Hint>,
+    pub(crate) hint: Option<Bubble>,
     /// The last one, also when nobody sees it any more.
     pub(crate) plan: Option<Plan>,
     /// The same.
-    pub(crate) to_try: Option<ToTry>,
+    pub(crate) first_steps: Option<ToTry>,
+    /// The same.
+    pub(crate) whats_new: Option<ToTry>,
     pub(crate) trip: Option<Trip>,
     /// How loud the user speaks, from 0 to 1.
     pub(crate) voice: f64,
     pub(crate) rings: Arc<[Ring]>,
     pub(crate) marks: Arc<[Arc<Mark>]>,
-}
-
-/// What the user can do next, or what the agent waits for. It shows while there
-/// is nothing else to say.
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) struct Hint {
-    pub bubble: Bubble,
-    /// Where the companion says it. `None`: by the pointer.
-    pub at: Option<Point>,
 }
 
 /// What is by the companion: one thing at a time.
@@ -66,8 +59,7 @@ pub(crate) enum Says<'a> {
 }
 
 impl Scene {
-    /// A question comes first, and an error is often told in full too. That
-    /// there is no internet can be why the user has to wait: it is said once.
+    /// A question comes first, and an error is often told in full too.
     pub(crate) fn says(&self, now: Instant) -> Option<Says<'_>> {
         if let Some(question) = &self.question {
             return Some(Says::Question(question));
@@ -81,20 +73,11 @@ impl Scene {
         if !self.shows_companion() {
             return None;
         }
-        let hint = self.hint.as_ref().map(|hint| &hint.bubble);
-        let is_news = |state: &&State| hint.is_none_or(|hint| hint.text != state.words);
-        if let Some(state) = self.moods.warns(now).filter(is_news) {
+        if let Some(state) = self.moods.warns(now) {
             let words = Bubble::new(&state.words, Voice::Warns, None, state.since);
             return Some(Says::Bubble(Cow::Owned(words)));
         }
-        hint.map(|hint| Says::Bubble(Cow::Borrowed(hint)))
-    }
-
-    /// Where the companion has to be for what it says. `None`: by the pointer.
-    pub(crate) fn place(&self, now: Instant) -> Option<Point> {
-        let place = self.hint.as_ref()?.at;
-        let is_hint = |says: &Says| matches!(says, Says::Bubble(bubble) if bubble.voice == Voice::Hints);
-        place.filter(|_| self.says(now).as_ref().is_some_and(is_hint))
+        self.hint.as_ref().map(|hint| Says::Bubble(Cow::Borrowed(hint)))
     }
 
     /// `None`: nobody says anything now.
@@ -109,11 +92,15 @@ impl Scene {
         self.marks.iter().find(is_there)
     }
 
-    /// The parts of what the agent does, while there is a list of them. What is
-    /// new has time.
+    /// The parts of what the agent does, while there is a list of them. What
+    /// somebody does first has time.
     pub(crate) fn list(&self, now: Instant) -> Option<List<'_>> {
         let plan = self.plan.as_ref().and_then(|plan| plan.list(now));
-        plan.or_else(|| self.to_try.as_ref()?.list(now))
+        plan.or_else(|| self.first_steps.as_ref()?.list(now))
+    }
+
+    pub(crate) fn news(&self, now: Instant) -> Option<List<'_>> {
+        self.whats_new.as_ref()?.list(now)
     }
 
     /// What the pointer is on waits for it.
@@ -134,8 +121,11 @@ impl Scene {
         if let Some(plan) = &mut self.plan {
             plan.point(is_on_list, now);
         }
-        if let Some(to_try) = &mut self.to_try {
-            to_try.point(is_on_list, now);
+        if let Some(first) = &mut self.first_steps {
+            first.point(is_on_list, now);
+        }
+        if let Some(new) = &mut self.whats_new {
+            new.point(on == Some(Waits::News), now);
         }
     }
 
@@ -155,9 +145,15 @@ impl Scene {
         }
     }
 
+    pub(crate) fn close_first_steps(&mut self) {
+        if let Some(first) = &mut self.first_steps {
+            first.close();
+        }
+    }
+
     pub(crate) fn close_whats_new(&mut self) {
-        if let Some(to_try) = &mut self.to_try {
-            to_try.close();
+        if let Some(new) = &mut self.whats_new {
+            new.close();
         }
     }
 

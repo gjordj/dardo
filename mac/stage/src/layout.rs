@@ -156,6 +156,12 @@ pub(crate) fn places(size: Size, display: Rect, list: Option<Rect>) -> impl Iter
     places.map(move |place| size.at(place.x.round(), place.y.round()))
 }
 
+/// Where something is that nobody can miss.
+pub(crate) fn middle(size: Size, display: Rect) -> Rect {
+    let place = size.around(display.center());
+    size.at(place.x.round(), place.y.round())
+}
+
 /// Of a room, the ones at the top first.
 pub(crate) fn corners(size: Size, room: Rect) -> [Rect; 4] {
     let (left, top) = (room.x, room.y);

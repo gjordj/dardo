@@ -24,6 +24,8 @@ pub enum Touch {
     DismissPlan,
     /// So does what is new.
     DismissWhatsNew,
+    /// So does what somebody does first.
+    DismissFirstSteps,
     /// The answer goes to the pasteboard.
     Copy(String),
     /// Who makes the app gets to know what did not work.
@@ -39,6 +41,8 @@ pub enum Waits {
     Words(Instant),
     /// By its number.
     Answer(u64),
-    /// The list that is there.
+    /// The list in a corner.
     List,
+    /// The one in the middle.
+    News,
 }

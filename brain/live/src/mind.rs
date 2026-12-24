@@ -234,7 +234,9 @@ impl Mind {
         self.has_begun = self.history.waits;
         if let Some(order) = order {
             sure.wait().await;
-            self.tools.make_room().await;
+            if order.acts {
+                self.tools.make_room().await;
+            }
             self.ordered = true;
             let came = order.run.await;
             self.ordered = false;
@@ -1916,6 +1918,7 @@ mod tests {
         mind.break_off("not run: no", true);
         let order = Order {
             is_harmless: false,
+            acts: true,
             run: Box::pin(pending()),
         };
         let _ = timeout(Duration::from_secs(1), mind.carry_out(Some(order), None, false, &sure)).await;
@@ -1940,6 +1943,7 @@ mod tests {
         for seconds in [0, 5] {
             let next_song = Order {
                 is_harmless: true,
+                acts: true,
                 run: Box::pin(async move {
                     sleep(Duration::from_secs(seconds)).await;
                     Ordered::Done("press nexttrack (ok)".into())

@@ -18,7 +18,7 @@ use dardo_system::{Desk, Internet, OwnWindows};
 use dardo_ui::Asked;
 use dardo_voice::{Access, Permission};
 use objc2_app_kit::{NSPasteboard, NSPasteboardTypeString};
-use objc2_foundation::NSString;
+use objc2_foundation::{NSLocale, NSString};
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
 pub struct Mac {
@@ -151,6 +151,11 @@ impl dardo_app::Mac for Mac {
 
     fn macos(&self) -> String {
         dardo_update::macos().unwrap_or_default()
+    }
+
+    fn languages(&self) -> Vec<String> {
+        let languages = NSLocale::preferredLanguages();
+        languages.iter().map(|language| language.to_string()).collect()
     }
 }
 

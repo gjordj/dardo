@@ -33,6 +33,7 @@ async fn the_app_shows_the_conversation() {
     desk.tell(News::Talking(true));
     desk.tell(News::Heard {
         words: format!("{}the end", "x".repeat(MAX_WORDS)),
+        means: None,
         complete: false,
         goes_on: false,
     });
@@ -493,6 +494,7 @@ async fn the_systems_search_opens_an_app_without_a_question() {
 fn heard(words: &str, goes_on: bool) -> News {
     News::Heard {
         words: words.into(),
+        means: None,
         complete: true,
         goes_on,
     }

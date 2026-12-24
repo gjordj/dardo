@@ -19,7 +19,7 @@ const NAMING: [&str; 15] = [
     "tasks", "wait",
 ];
 /// Besides those of [`dardo_lines`], in a conversation.
-const SPOKEN: [&str; 3] = ["delegate", "learn", "unlearn"];
+const SPOKEN: [&str; 4] = ["delegate", "learn", "shortcut", "unlearn"];
 /// In characters. A longer name is a text.
 const MAX_NAME: usize = 60;
 const MAX_LINE: usize = 120;
@@ -262,6 +262,7 @@ mod tests {
             ("task \"buy milk\"", "task (8 letters)"),
             ("delegate \"tidy up\"", "delegate (7 letters)"),
             ("learn \"Ada Byron\"", "learn (9 letters)"),
+            ("shortcut \"pin\" \"type 4711\"", "shortcut (15 letters)"),
             ("answer \"The code is 4711\"", "answer"),
             ("box #3 \"The code is 4711\"", "box"),
             ("point 1 2 \"The code is 4711\"", "point"),

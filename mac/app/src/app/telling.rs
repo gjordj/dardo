@@ -10,8 +10,9 @@ use dardo_protocol::{ErrorEvent, Label, NackScope, TaskUpdated};
 use dardo_stage::{Touch, plain};
 use futures_util::stream::once;
 
+use super::did::Did;
 use super::live::Live;
-use super::whats_new::Outcome;
+use super::whats_new::News;
 use super::{App, Errand, some_apps_only, then};
 use crate::notice::Notice;
 use crate::open;
@@ -34,13 +35,8 @@ impl App {
                 stage.label(label, now());
             }
             Told::Task(task) => self.follow_task(task),
-            Told::ToDo(plan) => {
-                stage.plan(&plan, now());
-                if !plan.added.is_empty() {
-                    self.has_tried(Outcome::Waits);
-                }
-            }
-            Told::Ran(line) => self.has_tried(Outcome::Ran(&line)),
+            Told::ToDo(plan) => stage.plan(&plan, now()),
+            Told::Ran(line) => self.did(Did::Ran(&line.verb)),
             Told::Began(order) => self.orders.begin(order),
             Told::Order(order) => {
                 self.evidence.ends(&order);
@@ -49,7 +45,6 @@ impl App {
             Told::Says(text) => {
                 stage.say(&text, now());
                 self.reads(&text);
-                self.serves();
             }
             Told::Error(error) => self.failed(error),
             Told::Blocked(note) => self.notify(&Notice::line(&note)),
@@ -76,15 +71,17 @@ impl App {
             Told::Types(text) => {
                 stage.typing(&text, now());
                 self.evidence.writes(&text);
+                self.did(Did::Wrote);
             }
             Told::Shows(what) => {
                 // With the rest of what is there.
-                if what.line.verb == Verb::Clear {
+                if what.line.verb == Verb::Clear && self.news.as_ref().is_some_and(News::is_shown) {
                     self.knows_whats_new();
                 }
                 self.show.draw(*what, only);
             }
             Told::Reports => self.report(),
+            Told::ShowsWhatIsNew => self.show_whats_new(),
             Told::Looked(shape, area, lasts) => self.show.look(shape, area, lasts, only),
             Told::Sees(sees) => self.sees(sees),
             Told::Live(state) => self.follow_live(state),
@@ -94,10 +91,7 @@ impl App {
                     self.tongue.hears(&text);
                 }
                 Speaker::Agent if text.is_empty() => self.live.answers(),
-                Speaker::Agent => {
-                    stage.say(&text, now());
-                    self.serves();
-                }
+                Speaker::Agent => stage.say(&text, now()),
             },
             Told::Talks(activity) => {
                 if activity.who == Speaker::User {
@@ -128,6 +122,8 @@ impl App {
                 self.escaped = [self.escaped[1], self.is_at_work()];
                 self.ports.sound.hush();
                 self.show.clear();
+                // It may have been for something else.
+                self.news.take_if(|news| news.is_shown());
                 if self.show.stage.waits() {
                     self.show.stage.answered(false, now());
                     self.answers(false);
@@ -180,6 +176,8 @@ impl App {
             Touch::Copy(text) => self.ports.mac.copy(&text),
             Touch::Report => self.report(),
             Touch::DismissWhatsNew => self.knows_whats_new(),
+            // The next look at the list sees it.
+            Touch::DismissFirstSteps => {}
             Touch::Over(_) | Touch::Dismiss(_) | Touch::DismissWindow(_) | Touch::Clear | Touch::DismissPlan => {}
         }
     }
@@ -197,7 +195,6 @@ impl App {
         let begins = self.tasks.update(&task);
         if task.state == "done" {
             self.show.stage.done(now());
-            self.serves();
         }
         if self.rehearses() {
             match &*task.state {

@@ -18,17 +18,24 @@ pub enum Part {
     Settings,
     History,
     MyWords,
+    /// Those that the user says.
+    Shortcuts,
     /// Under its icon in the menu bar.
     Menu,
+    /// What its newest versions can do. That is no window: it lies over all of
+    /// them.
+    News,
 }
 
 /// The word for each in English and in Spanish, in small letters without accents.
-const PARTS: [(&[&str], Part); 4] = [
+const PARTS: [(&[&str], Part); 6] = [
     (&SETTINGS, Part::Settings),
     (&["history", "historial"], Part::History),
     // "My" says whose they are.
     (&["words", "palabras"], Part::MyWords),
+    (&["shortcuts", "atajos"], Part::Shortcuts),
     (&["menu"], Part::Menu),
+    (&["news", "novedades"], Part::News),
 ];
 
 /// All of those words.
@@ -85,7 +92,12 @@ mod tests {
                 ],
                 Part::MyWords,
             ),
+            (
+                &["Dardo shortcuts", "my shortcuts in Dardo", "los atajos de Dardo"],
+                Part::Shortcuts,
+            ),
             (&["Dardo menu", "the Dardo menu", "el menú de Dardo"], Part::Menu),
+            (&["Dardo news", "Dardo's news", "las novedades de Dardo"], Part::News),
         ] {
             for name in names {
                 assert_eq!(part_of(name), Some(part), "{name}");
@@ -102,7 +114,10 @@ mod tests {
             "Bluetooth settings",
             "history",
             "my words",
+            // An app of the Mac.
+            "Shortcuts",
             "menu",
+            "news",
             "Dardo Pro",
             "Dardo Pro settings",
             "the Dardo folder",

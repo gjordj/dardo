@@ -3,9 +3,10 @@
 
 /// Each word is common, and nobody says it in the other language.
 const SPANISH: &[&str] = &[
-    "abre", "al", "aquí", "cierra", "con", "cuando", "de", "del", "el", "en", "envía", "es", "esa", "ese", "eso",
-    "esta", "este", "esto", "está", "gracias", "la", "las", "le", "lo", "los", "manda", "mi", "mis", "para", "pero",
-    "pon", "por", "que", "qué", "se", "su", "sí", "te", "tu", "un", "una", "vale", "vete", "y", "ya",
+    "abre", "al", "aquí", "busca", "cierra", "con", "cuando", "de", "del", "el", "en", "envía", "es", "esa", "escribe",
+    "ese", "eso", "esta", "este", "esto", "está", "gracias", "la", "las", "le", "lo", "los", "manda", "mi", "mis",
+    "para", "pero", "pon", "por", "pulsa", "que", "qué", "se", "su", "sí", "te", "tu", "un", "una", "vale", "vete",
+    "y", "ya",
 ];
 const ENGLISH: &[&str] = &[
     "and", "are", "at", "can", "close", "do", "for", "from", "in", "is", "it", "my", "of", "on", "open", "please",
@@ -24,6 +25,17 @@ impl Tongue {
         let mut tongue = Tongue::default();
         tongue.hears(words);
         tongue
+    }
+
+    /// Of somebody who has said nothing yet, and reads `languages`, the one that
+    /// they like best first: "es-ES".
+    pub fn first_of(languages: &[String]) -> Tongue {
+        let known = languages.iter().find_map(|language| match language.split('-').next() {
+            Some("en") => Some(Tongue::English),
+            Some("es") => Some(Tongue::Spanish),
+            _ => None,
+        });
+        known.unwrap_or_default()
     }
 
     /// They said or wrote this. It stays the same where that does not tell.
@@ -88,10 +100,26 @@ mod tests {
             ("Yes.", Tongue::English),
             ("Vete a Safari.", Tongue::Spanish),
             ("Yes.", Tongue::English),
+            ("Escribe Regards", Tongue::Spanish),
+            ("Yes.", Tongue::English),
             ("Sí.", Tongue::Spanish),
         ] {
             tongue.hears(words);
             assert_eq!(tongue, is, "{words}");
+        }
+    }
+
+    #[test]
+    fn before_that_it_is_the_one_they_read() {
+        for (languages, is) in [
+            (&["es-ES", "en-GB"][..], Tongue::Spanish),
+            (&["en"], Tongue::English),
+            (&["ca-ES", "es-ES", "en-GB"], Tongue::Spanish),
+            (&["fr-FR"], Tongue::English),
+            (&[], Tongue::English),
+        ] {
+            let languages: Vec<String> = languages.iter().map(|language| language.to_string()).collect();
+            assert_eq!(Tongue::first_of(&languages), is, "{languages:?}");
         }
     }
 

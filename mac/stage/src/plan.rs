@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use dardo_protocol::Label;
 
 use crate::life::Life;
-use crate::list::{DONE, List, Part, Step};
+use crate::list::{DONE, Kind, List, Part, Step};
 use crate::touch::Touch;
 
 /// How long it stays when the agent leaves off before all of it is done: it
@@ -121,8 +121,8 @@ impl Plan {
         });
         Some(List {
             since: self.since,
+            kind: if self.is_short { Kind::Short } else { Kind::Steps },
             steps: steps.collect(),
-            is_short: self.is_short,
             is_going_on: self.is_at_work() && self.label != Label::Asking,
             life: self.life(now)?,
             closes: Touch::DismissPlan,
@@ -454,7 +454,7 @@ mod tests {
         let mut world = World::new();
         world.done(1, 1.0);
         world.go_on(&["Find it", "Copy it", "Send it", "+Book the court"], 1, 2.0);
-        assert!(!world.list().is_short);
+        assert!(!world.list().is_short());
         let court = "Book the court";
         assert_eq!(
             world.parts(),
@@ -470,7 +470,7 @@ mod tests {
         use Part::{Added, Done, Now};
         let mut world = World::of(&["Write to Ana", "+Book the court"]);
         let (court, bill) = ("Book the court", "Find the invoice");
-        assert!(world.list().is_short);
+        assert!(world.list().is_short());
         assert_eq!(world.parts(), [(court, Added)]);
         world.go_on(&["Write to Ana", "+Book the court", "+Find the invoice"], 0, 1.0);
         assert_eq!(world.parts(), [(court, Added), (bill, Added)]);
@@ -499,10 +499,10 @@ mod tests {
         // It wrote down two parts by itself, and they saw them.
         let mut world = World::of(&["Open the cards", "Pay it"]);
         world.go_on(&["Open the cards", "Pay it", "+Make it dark"], 0, 1.0);
-        assert_eq!((world.list().is_short, world.parts().len()), (false, 3));
+        assert_eq!((world.list().is_short(), world.parts().len()), (false, 3));
         // What they added turns out to be long.
         let mut world = World::of(&["Write to Ana", "+Book the court"]);
         world.go_on(&["Write to Ana", "Open the club", "Take the court", "Pay it"], 1, 1.0);
-        assert_eq!((world.list().is_short, world.parts().len()), (false, 4));
+        assert_eq!((world.list().is_short(), world.parts().len()), (false, 4));
     }
 }

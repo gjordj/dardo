@@ -41,9 +41,12 @@ impl App {
             Part::Settings => Window::Settings,
             Part::History => Window::History,
             Part::MyWords => Window::MyWords,
+            Part::Shortcuts => Window::Shortcuts,
             // It is gone as soon as the user is elsewhere, and they are.
             Part::Menu if !in_front => return None,
             Part::Menu => return self.open_box(),
+            // The app shows it by itself.
+            Part::News => return None,
         };
         Some(self.open(window, in_front))
     }

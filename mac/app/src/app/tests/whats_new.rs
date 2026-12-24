@@ -1,24 +1,28 @@
 //! What a newer version brings, for who was here before it.
 
-use dardo_system::testing::FakeElement;
-use dardo_system::{Attribute, Handle};
+use dardo_kernel::config::SpokenShortcut;
+use dardo_system::Desk;
 
 use super::orders::record;
-use super::updating::words;
+use super::updating::{pass, words};
 use super::*;
 use crate::app::whats_new::ALL_OF_IT;
 
-const TERMINAL: i32 = 40;
-const ONE: &str = "Say “one” in any app to go to the first";
-const TWO: &str = "Say “two” to go to the second";
+const SAYS: [&str; 3] = [
+    "Say “when I say mail, open Gmail”, and then just “mail”",
+    "If something fails, say “report this”",
+    "Say “what’s new?” to see this again",
+];
 
-/// What they can say, and whether they have. `None`: they see nothing of it.
-fn tries(world: &World) -> Option<Vec<(String, bool)>> {
+type Tries = Option<Vec<(String, bool)>>;
+
+/// What they can do, and whether they have. `None`: they see nothing of it.
+fn tries(world: &World) -> Tries {
     world.scene().whats_new
 }
 
-fn both(one: bool, two: bool) -> Option<Vec<(String, bool)>> {
-    Some(vec![(ONE.into(), one), (TWO.into(), two)])
+fn all(tried: [bool; 3]) -> Tries {
+    Some(SAYS.map(String::from).into_iter().zip(tried).collect())
 }
 
 /// How much of all that was ever new is nothing new to them the next time.
@@ -26,87 +30,189 @@ fn known(world: &World) -> usize {
     Settings::load(&settings_file(&world.places())).known_news
 }
 
-/// One is open with so many tabs, and the last of them is on.
-fn terminal(world: &World, tabs: usize) {
-    let tab = |nth: usize| {
-        let tab = FakeElement::new("AXRadioButton").titled("zsh");
-        tab.with("AXValue", Attribute::Flag(nth == tabs))
-    };
-    let all: Vec<_> = (1..=tabs).map(tab).collect();
-    let bar = FakeElement::new("AXTabGroup").around(&all);
-    let window = FakeElement::new("AXWindow").titled("zsh").around(&[bar]);
-    let listed = Attribute::Elements(vec![window.clone() as Handle]);
-    let root = FakeElement::new("AXApplication")
-        .of(TERMINAL)
-        .around(std::slice::from_ref(&window));
-    let root = root
-        .with("AXWindows", listed)
-        .with("AXMainWindow", Attribute::Element(window));
-    world.mac.desk.open_app(TERMINAL, "Terminal", "com.apple.Terminal");
-    world.mac.desk.describe(TERMINAL, root);
+/// They look around, and press nothing for so long that they are not in the
+/// middle of anything.
+async fn pauses(world: &World) {
+    pass(world, 2).await;
+    let pointer = world.mac.desk.pointer();
+    world.mac.desk.point(pointer.moved(1.0, 0.0));
+    pass(world, 5).await;
 }
 
-#[tokio::test(flavor = "local")]
-async fn they_see_it_until_they_have_tried_it() {
+/// They pause, and there it is.
+async fn there() -> World {
     let world = World::hearing().await;
-    assert_eq!((tries(&world), known(&world)), (both(false, false), 0));
-    assert!(!world.line("tab 2").await, "there is no terminal");
-    assert_eq!((tries(&world), known(&world)), (both(false, false), 0));
-    terminal(&world, 2);
-    assert!(world.line("tab 2").await);
-    assert_eq!((tries(&world), known(&world)), (both(false, true), 1));
-    assert!(!world.line("tab 3").await);
-    assert_eq!(tries(&world), both(false, true));
-    terminal(&world, 1);
-    assert!(world.line("tab 1").await);
-    assert_eq!(tries(&world), both(true, true));
-}
-
-#[tokio::test(flavor = "local", start_paused = true)]
-async fn they_have_tried_it_when_something_waits() {
-    let mut world = World::live();
-    world.settings.known_news = 1;
-    let world = world.hears().await;
-    let more = "Ask for something, and for one more thing while I do it";
-    let tried = |is_tried| Some(vec![(more.into(), is_tried)]);
-    world.label("Working").await;
-    let steps = ["Write it to Ana", "Book the court", "Close the page"];
-    world.say("plan.updated", json!({"steps": steps, "done": 0})).await;
-    assert_eq!((tries(&world), known(&world)), (tried(false), 1), "that is one thing");
+    pauses(&world).await;
+    assert_eq!(tries(&world), all([false; 3]));
     world
-        .say("plan.updated", json!({"steps": steps, "done": 0, "added": [1]}))
-        .await;
-    assert_eq!((tries(&world), known(&world)), (tried(true), 2));
+}
+
+async fn teaches(world: &World) {
+    let mail = SpokenShortcut {
+        says: "mail".into(),
+        means: "open Gmail".into(),
+    };
+    world.brains.started()[0].shortcuts.change(|own| own.push(mail));
+    world.say("say", json!({"text": "Got it."})).await;
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]
-async fn it_waits_until_somebody_hears_them() {
+async fn it_comes_when_they_pause_and_stays_for_as_long_as_it_takes_to_read_it() {
+    let world = World::hearing().await;
+    pass(&world, 100).await;
+    assert_eq!(tries(&world), None, "nobody is there");
+    for _ in 0..10 {
+        world.mac.desk.touch();
+        pass(&world, 2).await;
+        assert_eq!(tries(&world), None, "they type");
+    }
+    pass(&world, 2).await;
+    assert_eq!((tries(&world), known(&world)), (all([false; 3]), 0));
+    pass(&world, 50).await;
+    assert_eq!((tries(&world), known(&world)), (all([false; 3]), 0));
+    pass(&world, 15).await;
+    assert_eq!((tries(&world), known(&world)), (None, ALL_OF_IT));
+}
+
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn what_they_try_is_crossed_off_and_with_all_of_it_the_card_goes() {
+    let world = there().await;
+    teaches(&world).await;
+    assert_eq!(tries(&world), all([true, false, false]));
+    assert!(world.line("report").await);
+    assert_eq!(tries(&world), all([true, true, false]));
+    assert!(world.line("open \"Dardo news\"").await);
+    assert_eq!((tries(&world), known(&world)), (all([true; 3]), 0));
+    pass(&world, 6).await;
+    assert_eq!((tries(&world), known(&world)), (None, ALL_OF_IT));
+}
+
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn what_they_knew_before_it_came_is_not_on_it() {
+    let world = World::hearing().await;
+    assert!(world.line("report").await);
+    pass(&world, 20).await;
+    pauses(&world).await;
+    let [one, _, three] = SAYS.map(|says| (says.to_owned(), false));
+    assert_eq!(tries(&world), Some(vec![one, three]));
+
+    // They have seen all but the last one.
+    let mut world = World::live();
+    world.settings.known_news = ALL_OF_IT - 1;
+    let world = world.hears().await;
+    pauses(&world).await;
+    assert_eq!(tries(&world), Some(vec![(SAYS[2].to_owned(), false)]));
+}
+
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn it_breaks_into_nothing() {
+    type Way = fn(&World);
+    const ALL: Rect = Rect::new(0.0, 0.0, 400.0, 200.0);
+    let ways: [(&str, Way, Way); 4] = [
+        (
+            "they are not there",
+            |world| world.mac.locked.set(true),
+            |world| world.mac.locked.set(false),
+        ),
+        (
+            "they watch a film",
+            |world| world.mac.desk.open_window(1, EDITOR, ALL),
+            |world| world.mac.desk.close_window(1),
+        ),
+        (
+            "it works for them",
+            |world| {
+                world.brain().say("computer.label.updated", json!({"label": "Working"}));
+            },
+            |world| {
+                world
+                    .brain()
+                    .say("computer.label.updated", json!({"label": "Listening"}));
+            },
+        ),
+        (
+            "they read something",
+            |world| world.brain().say("say", json!({"text": "It is Tuesday. ".repeat(20)})),
+            |world| world.brain().say("computer.commands", clear()),
+        ),
+    ];
+    for (why, begins, ends) in ways {
+        let world = World::hearing().await;
+        begins(&world);
+        settle().await;
+        pauses(&world).await;
+        assert_eq!(tries(&world), None, "{why}");
+        ends(&world);
+        settle().await;
+        pauses(&world).await;
+        assert_eq!(tries(&world), all([false; 3]), "{why}: it is over");
+    }
+}
+
+fn clear() -> Value {
+    json!({"cmds": [{"cmd_id": "c1", "line": "clear", "frame_seq": 1}]})
+}
+
+/// It would be of no use before somebody hears them.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn who_has_muted_it_sees_which_keys_they_need() {
     let mut world = World::live();
     world.start();
     world.until(|view| view.doing.is_some()).await;
-    assert_eq!(tries(&world), None, "nobody does yet");
-    let world = World::hearing().await;
-    assert!(tries(&world).is_some());
+    settle().await;
+    assert!(!world.scene().is_offline);
+    world.mac.desk.point(Point::new(5.0, 5.0));
+    sleep(Duration::from_secs(5)).await;
+    assert_eq!(tries(&world), None, "nobody hears them yet");
+
+    let world = there().await;
+    assert_eq!(world.scene().talk, None);
     world.wish(Wish::Live(false)).await;
-    assert_eq!(tries(&world), None, "it is muted");
-    world
-        .change(|settings| settings.talk = "option+cmd+k".parse().ok())
-        .await;
-    assert!(tries(&world).is_some(), "they can hold their keys and say it");
-    assert_eq!(known(&world), 0);
+    assert_eq!(world.scene().talk.as_deref(), Some("Press Control twice to talk"));
+    world.wish(Wish::Live(true)).await;
+    world.speak(&[1]).await;
+    lives(&world).await;
+    assert_eq!((world.scene().talk, tries(&world)), (None, all([false; 3])));
+
+    let mut world = World::new();
+    world.start();
+    world.until(|view| view.doing.is_some()).await;
+    let theirs = TalkKey::Keys("option+cmd+k".parse().unwrap());
+    world.wish(Wish::TalkKeys(Ok(theirs))).await;
+    pauses(&world).await;
+    assert_eq!(world.scene().talk.as_deref(), Some("Press ⌥⌘K to talk"));
+}
+
+/// Also with nothing on it that they do not know.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn they_can_ask_for_it() {
+    let mut world = World::live();
+    world.settings.known_news = ALL_OF_IT;
+    let world = world.hears().await;
+    assert!(world.line("open \"Dardo news\"").await);
+    assert_eq!(tries(&world), all([false, false, true]), "it waits for nothing");
+    pass(&world, 30).await;
+    assert!(world.line("open \"Dardo news\"").await);
+    assert_eq!(tries(&world), all([false, false, true]), "it is the same one");
+    world.touch(Touch::DismissWhatsNew).await;
+    assert!(world.line("open \"Dardo news\"").await);
+    assert_eq!(
+        tries(&world),
+        all([false, false, true]),
+        "they want to see it once more"
+    );
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]
-async fn who_has_closed_it_never_sees_it_again() {
-    let world = World::hearing().await;
+async fn who_has_closed_it_does_not_see_it_again() {
+    let world = there().await;
     world.touch(Touch::DismissWhatsNew).await;
-    assert_eq!((tries(&world), known(&world)), (None, 1));
-    let world = World::hearing().await;
-    let clear = json!({"cmd_id": "c1", "line": "clear", "frame_seq": 1});
-    world.say("computer.commands", json!({"cmds": [clear]})).await;
-    assert_eq!((tries(&world), known(&world)), (None, 1), "they said so");
+    assert_eq!((tries(&world), known(&world)), (None, ALL_OF_IT));
+    let world = there().await;
+    world.say("computer.commands", clear()).await;
+    assert_eq!((tries(&world), known(&world)), (None, ALL_OF_IT), "they said so");
     // It may have been for something else.
-    let world = World::hearing().await;
+    let world = there().await;
     world.escape(None).await;
     assert_eq!((tries(&world), known(&world)), (None, 0));
 }
@@ -117,10 +223,12 @@ async fn who_knows_all_of_it_sees_nothing() {
         let mut world = World::live();
         (world.settings.welcomed, world.settings.known_news) = (welcomed, known_news);
         let world = world.hears().await;
+        pauses(&world).await;
         assert_eq!(tries(&world), None, "{welcomed} {known_news}");
     }
 }
 
+/// All the same what an app of that name would do.
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn it_is_in_the_language_that_they_usually_talk() {
     let asked = ["Abre las notas de la reunión", "Envía esto a Ana", "Close this tab"];
@@ -145,9 +253,11 @@ async fn it_is_in_the_language_that_they_usually_talk() {
         settle().await;
         world.speak(&[1]).await;
         lives(&world).await;
+        pauses(&world).await;
         let first = tries(&world).unwrap().remove(0);
-        assert_eq!(first, ("Di «uno» en cualquier app y vas a la primera".into(), false));
+        let in_spanish = "Di «cuando diga correo, abre Gmail», y luego solo «correo»";
+        assert_eq!(first, (in_spanish.into(), false));
         words(&world, "user", "What is the time in the office?").await;
-        assert_eq!(tries(&world).unwrap().remove(0), first, "it is one list to its end");
+        assert_eq!(tries(&world).unwrap().remove(0), first, "it is one card to its end");
     }
 }

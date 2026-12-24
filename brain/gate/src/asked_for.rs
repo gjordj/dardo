@@ -232,6 +232,15 @@ impl AskedFor {
         self
     }
 
+    /// Whether a model may write these words for them to say later: what they ask
+    /// for then, the user has to ask for now. None that it writes changes Dardo
+    /// itself.
+    pub fn allows(&self, words: &str) -> bool {
+        let (now, later) = (&self.wants, AskedFor::in_words(words).wants);
+        let is_no_more = later.effects.is_subset(&now.effects) && (now.by_return || !later.by_return);
+        self.is_theirs && is_no_more && later.itself.is_empty()
+    }
+
     pub(crate) fn tongue(&self) -> Tongue {
         self.tongue
     }
@@ -500,6 +509,13 @@ fn offers(told: &str) -> Effects {
 pub(crate) fn is_yes(words: &str) -> bool {
     static YES: LazyLock<Answer> = LazyLock::new(|| Answer::of(tables::YES.iter().chain(requests()), []));
     YES.is(&plain(words))
+}
+
+/// All that they said is a yes, whatever waits: "sí", "sigue", and not "envíalo".
+pub(crate) fn agrees(words: &str) -> bool {
+    static AGREES: LazyLock<Answer> =
+        LazyLock::new(|| Answer::of(tables::YES.iter().chain([&tables::GOES_ON]), [&tables::THANKS]));
+    AGREES.is(&plain(words))
 }
 
 /// To something that waits for them all that they said is a yes: "sigue",
@@ -793,6 +809,31 @@ mod tests {
         ] {
             assert_eq!(wants(words), [], "{words}");
         }
+    }
+
+    #[test]
+    fn a_model_writes_no_more_for_them_than_they_ask_for() {
+        for (said, words, may) in [
+            ("ponme un atajo para el correo", "abre Gmail", true),
+            (
+                "quiero que correo mande el informe a Ana",
+                "manda el informe a Ana",
+                true,
+            ),
+            ("un atajo para cerrar la ventana", "cierra la ventana", true),
+            ("un atajo para pulsar enter", "pulsa enter", true),
+            ("ponme un atajo para el correo", "manda el informe a Ana", false),
+            (
+                "un atajo para cerrar la ventana",
+                "borra el archivo y cierra la ventana",
+                false,
+            ),
+            ("ponme un atajo para el correo", "pulsa enter", false),
+            ("ponme un atajo para el correo", "desactiva Live en Dardo", false),
+        ] {
+            assert_eq!(AskedFor::in_words(said).allows(words), may, "{said}: {words}");
+        }
+        assert!(!AskedFor::by_a_program().allows("abre Gmail"));
     }
 
     #[test]
@@ -1147,6 +1188,7 @@ mod tests {
             ("pulsa Delete all en el historial de Dardo", "Delete all"),
             ("desactívame Live en Dardo", "Live, Control twice"),
             ("remove Zalando from my words in Dardo", "Remove Zalando"),
+            ("remove agenda from my shortcuts in Dardo", "Remove “Agenda”"),
             ("turn off Live in Dardo\nand open the mail", "Live"),
             ("turn off Live in Dardo\nyes", "Live"),
         ] {

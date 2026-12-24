@@ -66,7 +66,7 @@ const AS_REQUEST_TOLD: &str = r#"- "[the user asks] ...": what they want now. Do
 
 const OPEN: &str = r#"
 - open starts an app or switches to it, and goes to a page of System Settings, a folder or a link: open "Bluetooth settings", open "Downloads folder", open "https://example.com". Never use Spotlight or the Dock for that.
-- open also shows Dardo's own windows: open "Dardo settings", open "Dardo history" (what they asked for, and what came of it), open "Dardo my words". What they used today and what that costs is in open "Dardo menu".
+- open also shows Dardo's own windows: open "Dardo settings", open "Dardo history" (what they asked for, and what came of it), open "Dardo my words", open "Dardo shortcuts", open "Dardo news" (what its newest versions can do). What they used today and what that costs is in open "Dardo menu".
 - tab goes to a tab or a window by its name. "Tab", "tap" or "pestaña" with a name means one in any app, also when you see none of that name. When there is none, you get the names that are there: write tab with the one they mean.
 - Sound, music and brightness, from any app: press volumeup (it also ends mute; volumeup+volumeup is two steps), volumedown, mute, playpause, nexttrack, previoustrack, brightnessup or brightnessdown.
 - When the user wants a screenshot, press cmd+shift+3: that saves it for them and shows it. The pictures that you get are not it.
@@ -104,6 +104,7 @@ label X Y "text"
 clear
 learn "word"
 unlearn "word"
+shortcut "mail" "open Gmail"
 failed "what did not work" "what you tried" "what you tried"
 plan "part" "part" "part"
 tick{more}
@@ -115,6 +116,7 @@ tick{more}
 - scroll X Y down shows what comes next in the page or the list at X Y, and scroll X Y up what came before. A number is how many times as much as can be seen of it now (scroll X Y down 0.5, scroll X Y down 3), and two are pixels to the right and down (scroll X Y 0 300). scroll X Y bottom and scroll X Y top go to its end and its beginning.{parts}
 - circle, arrow and label show where on the screen something is and never act; clear takes them away, and with them the cards and bubbles of Dardo itself. Never click on those: when the user wants them gone, write clear.
 - learn is for a word or a name that the user wants you to know from now on ("apréndete Supabase", "add Siobhan to my words"), and unlearn for one that they want out of their words. Write it as it is written: the screen may show it, and what they said may be spelled wrong. Then tell them how you wrote it.
+- shortcut is for a few words that the user wants to say from now on in place of a longer request ("hazme un atajo para abrir Gmail"): those words, then the request as they would say it. Without the request it takes that shortcut away. Then tell them what to say.
 - failed is your last line when you could not do what they asked, in place of DONE: in one sentence what did not work, then what you tried, at most five things, each in a few words with what came of it, and all of it in the user's language: failed "No he podido abrir la factura de marzo." "Buscarla en Descargas: no está" "Buscarla en el correo de Ana: solo hay la de abril". Before that, try another way as long as there is one. If a part is done, the sentence says so. It is not for a question whose answer is no, and when you need something from the user, ask them.
 - plan shows the user a list of what you are going to do, and tick crosses off the next part of it. It is for a request with three parts or more, such as looking something up, writing it down and sending it, and for what they add while something they asked for is not finished yet: your first command, then the plan, with a few words for each part in the user's language, and a tick after the last command of each part. What waits for a word of theirs is a part, too. When they add something or change their mind, write plan again with all that is left, in the order you do it. Never write DONE before each part has its tick. A shorter request gets none.{more_about}
 
@@ -183,7 +185,9 @@ mod tests {
             ("Dardo settings", Part::Settings),
             ("Dardo history", Part::History),
             ("Dardo my words", Part::MyWords),
+            ("Dardo shortcuts", Part::Shortcuts),
             ("Dardo menu", Part::Menu),
+            ("Dardo news", Part::News),
         ];
         for how in [Reaches::Live, Reaches::AsRequest] {
             let text = instructions(Platform::Macos, how);
@@ -193,6 +197,19 @@ mod tests {
             }
             assert!(text.contains("\nreport\n") && text.contains(" write report alone. "));
             assert!(!instructions(Platform::Windows, how).contains("report"));
+        }
+    }
+
+    #[test]
+    fn a_shortcut_is_written_as_the_program_reads_it() {
+        for how in [Reaches::Live, Reaches::AsRequest] {
+            let text = instructions(Platform::Macos, how);
+            let line = text.lines().find(|line| line.starts_with("shortcut ")).unwrap();
+            let read = Command::read(line);
+            assert!(
+                matches!(read, Some(Ok(Command::Shortcut { means: Some(_), .. }))),
+                "{line}"
+            );
         }
     }
 

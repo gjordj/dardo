@@ -380,7 +380,7 @@ pub fn judged_by_words() -> Config {
 /// Each line of an order, with what came of it.
 pub fn came(order: &Entry) -> Vec<String> {
     let did = json!(order.did);
-    let how = |did: &Value| format!("{}: {}", did["line"], did["how"]).replace('"', "");
+    let how = |did: &Value| format!("{}: {}", did["line"].as_str().unwrap(), did["how"].as_str().unwrap());
     did.as_array().unwrap().iter().map(how).collect()
 }
 

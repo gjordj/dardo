@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use crate::answer::plain;
 use crate::brand::NAME;
 use crate::life::earliest;
-use crate::list::{List, Part};
+use crate::list::{Kind, List, Part, Talk};
 use crate::mood::{Mood, State};
 use crate::question::Question;
 use crate::scene::Scene;
@@ -23,8 +23,9 @@ pub(crate) struct Announcer {
     told: Option<Instant>,
     /// Of the answer in the pill, and of the one on a card.
     heard: [Heard; 2],
-    /// The list, as it was when it was said last.
-    listed: Option<Listed>,
+    /// The list in the corner, and the one in the middle, each as it was when it
+    /// was said last.
+    listed: [Option<Listed>; 2],
     /// It said that there is no internet since then.
     offline: Option<Instant>,
     said: Option<Instant>,
@@ -86,8 +87,8 @@ impl Announcer {
                         self.offline = Some(offline.since);
                         in_words(offline)
                     }
-                    (None, Some((listed, words))) => {
-                        self.listed = Some(listed);
+                    (None, Some((place, listed, words))) => {
+                        self.listed[place] = Some(listed);
                         words
                     }
                     (None, None) if is_new && unsaid.is_none() => in_words(&state),
@@ -122,29 +123,14 @@ impl Announcer {
         offline.filter(|state| self.offline != Some(state.since))
     }
 
-    /// The list there is, and what has not been said of it: all that is to do,
-    /// or what is done since.
-    fn unlisted(&self, scene: &Scene, now: Instant) -> Option<(Listed, String)> {
-        let list = scene.list(now)?;
-        let same = |told: &&Listed| {
-            let says = told.steps.iter().map(|(says, _)| says.as_str());
-            told.since == list.since && says.eq(list.says())
-        };
-        let told = self.listed.as_ref().filter(same);
-        let is_new = |(n, part): (usize, Part)| match told {
-            Some(told) => part == Part::Done && !told.steps[n].1,
-            None => part != Part::Done,
-        };
-        let steps = list.steps.iter().enumerate();
-        let new = steps.filter(|(n, step)| is_new((*n, step.part)));
-        let new: Vec<&str> = new.map(|(_, step)| step.says).collect();
-        let about = match (told, list.steps.first()?.part) {
-            (Some(_), _) => "Done: ",
-            // It says that itself.
-            (None, Part::Title) => "",
-            (None, _) => "To do: ",
-        };
-        (!new.is_empty()).then(|| (Listed::of(&list), format!("{about}{}", new.join("\n"))))
+    /// The first list with something that has not been said, and where it is.
+    fn unlisted(&self, scene: &Scene, now: Instant) -> Option<(usize, Listed, String)> {
+        let there = [scene.list(now), scene.news(now)].into_iter().zip(&self.listed);
+        there.enumerate().find_map(|(place, (list, told))| {
+            let list = list?;
+            let words = unsaid_of(&list, told.as_ref())?;
+            Some((place, Listed::of(&list), words))
+        })
     }
 
     /// The first answer that has not been said to its end, where that is, and
@@ -159,6 +145,37 @@ impl Announcer {
         });
         unsaid.min_by_key(|(_, answer, _)| answer.up)
     }
+}
+
+/// All that is to do, or what is done since it was told. `None`: nothing.
+fn unsaid_of(list: &List, told: Option<&Listed>) -> Option<String> {
+    // Until it hears them it is too early for all of it.
+    if list.steps.iter().any(|step| step.part == Part::Loads) {
+        return None;
+    }
+    let is_same = |told: &&Listed| {
+        let says = told.steps.iter().map(|(says, _)| says.as_str());
+        told.since == list.since && says.eq(list.says())
+    };
+    let told = told.filter(is_same);
+    let steps = list.steps.iter().enumerate();
+    let new = steps.filter(|(n, step)| match told {
+        Some(told) => step.part == Part::Done && !told.steps[*n].1,
+        None => step.part != Part::Done,
+    });
+    let new: Vec<&str> = new.map(|(_, step)| step.says).collect();
+    if new.is_empty() {
+        return None;
+    }
+    let new = new.join("\n");
+    Some(match (told, list.kind) {
+        (Some(_), _) => format!("Done: {new}"),
+        (None, Kind::News { title, talk }) => {
+            let talk = talk.map(|Talk { text, .. }| format!("\n{}", text.concat()));
+            format!("{title}\n{new}{}", talk.unwrap_or_default())
+        }
+        (None, _) => format!("To do: {new}"),
+    })
 }
 
 impl Listed {
@@ -212,9 +229,9 @@ fn wants(scene: &Scene) -> Option<(Instant, String)> {
 pub(crate) fn said(part: Part, step: &str) -> String {
     match part {
         Part::Done => format!("{step}, done"),
-        Part::Now => format!("{step}, in progress"),
+        Part::Now | Part::Loads => format!("{step}, in progress"),
         Part::Added => format!("{step}, waiting"),
-        Part::Title | Part::ToCome => step.to_owned(),
+        Part::ToCome | Part::ToTry => step.to_owned(),
     }
 }
 
@@ -234,8 +251,12 @@ pub(crate) fn buttons(scene: &Scene, now: Instant) -> String {
     }
 }
 
+/// "Press Send" is what it would do, and "Change it?" a question already.
 fn about(question: &Question) -> String {
-    format!("{NAME} wants to {}", inside(&question.about))
+    match question.about.ends_with('?') {
+        true => format!("{NAME}: {}", question.about),
+        false => format!("{NAME} wants to {}", inside(&question.about)),
+    }
 }
 
 /// As it is written inside of a sentence.
@@ -258,11 +279,12 @@ mod tests {
 
     use super::*;
     use crate::choices::Choices;
+    use crate::keys::{Cap, Keys};
     use crate::landing::Landing;
     use crate::stage::Stage;
     use crate::testing::{SAY_CANCEL, line, to_do};
+    use crate::to_try::{FirstSteps, WhatsNew};
     use crate::touch::Touch;
-    use crate::whats_new::WhatsNew;
 
     struct World {
         stage: Stage,
@@ -499,16 +521,59 @@ mod tests {
 
     #[test]
     fn it_says_what_is_new_and_what_they_have_tried_of_it() {
-        let mut world = World::new();
-        let new = |tried| WhatsNew {
-            title: "New: tabs have numbers".into(),
+        let new = |tried, talk| WhatsNew {
+            title: "What’s new".into(),
             tries: ["Say “one”", "Say “two”"].map(|says| (says.into(), tried)).into(),
+            talk,
         };
-        world.stage.whats_new(Some(&new(false)), world.at(0));
-        assert_eq!(world.said(0), calmly("New: tabs have numbers\nSay “one”\nSay “two”"));
+        let mut world = World::new();
+        world.stage.whats_new(Some(&new(false, None)), world.at(0));
+        assert_eq!(world.said(0), calmly("What’s new\nSay “one”\nSay “two”"));
         assert_eq!((world.said(5000), world.next(5000)), (None, None), "once");
-        world.stage.whats_new(Some(&new(true)), world.at(6000));
+        world.stage.whats_new(Some(&new(true, None)), world.at(6000));
         assert_eq!(world.said(6000), calmly("Done: Say “one”\nSay “two”"));
+
+        let mut world = World::new();
+        let talk = Talk {
+            text: ["Press ", "Control twice", " to talk"].map(String::from),
+            keys: Keys::Twice(Cap {
+                sign: Some('⌃'),
+                name: "control".into(),
+            }),
+        };
+        world.stage.whats_new(Some(&new(false, Some(talk))), world.at(0));
+        let all = "What’s new\nSay “one”\nSay “two”\nPress Control twice to talk";
+        assert_eq!(world.said(0), calmly(all));
+    }
+
+    #[test]
+    fn it_says_both_lists_one_after_the_other() {
+        let mut world = World::new();
+        let first = |waits: Option<&str>, tried| FirstSteps {
+            waits: waits.map(String::from),
+            tries: vec![("Say “open Notes”".into(), tried)],
+        };
+        let new = |tried| WhatsNew {
+            title: "What’s new".into(),
+            tries: vec![("Say “one”".into(), tried)],
+            talk: None,
+        };
+        world.stage.first_steps(Some(&first(Some("62%"), false)), world.at(0));
+        assert_eq!(
+            (world.said(0), world.next(0)),
+            (None, None),
+            "nobody would hear them yet"
+        );
+        world.stage.first_steps(Some(&first(None, false)), world.at(0));
+        world.stage.whats_new(Some(&new(false)), world.at(0));
+        assert_eq!(world.said(0), calmly("To do: Say “open Notes”"));
+        assert!(world.next(0).is_some(), "there is more to say");
+        assert_eq!(world.said(10_000), calmly("What’s new\nSay “one”"));
+        world.stage.whats_new(Some(&new(true)), world.at(20_000));
+        assert_eq!(world.said(20_000), calmly("Done: Say “one”"));
+        world.stage.first_steps(Some(&first(None, true)), world.at(21_000));
+        assert_eq!(world.said(22_000), calmly("Done: Say “open Notes”"));
+        assert_eq!((world.said(30_000), world.next(30_000)), (None, None));
     }
 
     #[test]
@@ -541,6 +606,14 @@ mod tests {
         assert_eq!(world.next(900), None, "nothing happens until they answer");
         world.stage.answered(true, world.at(1000));
         assert_eq!(world.said(1000), calmly("It is at four."));
+    }
+
+    #[test]
+    fn what_is_a_question_already_is_said_as_it_is() {
+        let mut world = World::new();
+        let asks = "“Agenda” means “abre Calendar”. Change it?";
+        world.stage.ask(asks, Duration::from_secs(60), world.at(0));
+        assert_eq!(world.said(0), at_once(&format!("Dardo: {asks}")));
     }
 
     #[test]

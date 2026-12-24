@@ -4,14 +4,14 @@ use std::rc::{Rc, Weak};
 
 use dardo_data::End;
 use dardo_gate::{Question, Reply};
-use dardo_instant::{Last, is_dictation, is_unfinished};
+use dardo_instant::{is_dictation, is_unfinished};
 use dardo_kernel::Model;
 use dardo_kernel::redact::redact;
 use dardo_lines::{Element, Point};
 use dardo_live::{ActingTurn, Delegated, Desk, Eyes, Finder, News, Note, Order, Ordered, Plan};
 use dardo_planner::Ended;
 use dardo_protocol::brain::{InkDraw, InkShape, LiveActivity, LiveTranscript, PlanUpdated, Speaker, Unread};
-use dardo_protocol::{Origin, Say, TaskUpdated, ev};
+use dardo_protocol::{Origin, TaskUpdated, ev};
 use dardo_text::text::squash;
 use futures_util::future::LocalBoxFuture;
 use serde_json::{Value, json};
@@ -23,6 +23,7 @@ use super::instant::{Instant, first_step};
 use super::live::LiveMode;
 use super::planning::{Planning, Wanted};
 use super::refusal::BUSY;
+use super::shortcuts::{self, Lesson};
 use super::spoken::Spoken;
 use super::workplace::{By, Workplace, needs_an_app};
 
@@ -75,12 +76,14 @@ impl Desk for LiveDesk {
             }
             News::Heard {
                 words,
+                means,
                 complete,
                 goes_on,
             } => {
-                self.asked.hear(&words, complete, goes_on);
+                let wants = means.as_deref().unwrap_or(&words);
+                self.asked.hear(wants, complete, goes_on);
                 if complete {
-                    self.planning.overhears(&words);
+                    self.planning.overhears(wants);
                 }
                 wire.tell(ev::LIVE_TRANSCRIPT, &said(Speaker::User, &words, complete));
             }
@@ -103,8 +106,7 @@ impl Desk for LiveDesk {
             News::Problem(why) => crate::log(&format!("Live: {}", squash(&redact(&why)))),
             News::Says(text) => {
                 self.asked.told(&text);
-                wire.tell(ev::SAY, &Say { text });
-                self.place.client.did(Last::said(self.place.clock.now()));
+                self.place.says(text);
             }
             News::Failed(failure) => {
                 self.asked.told(&failure.what);
@@ -146,9 +148,20 @@ impl Desk for LiveDesk {
         })
     }
 
+    fn means(&self, words: &str) -> Option<String> {
+        shortcuts::means(words, &self.place)
+    }
+
     fn order(&self, words: &str) -> Option<Order> {
-        let order = Instant::read(words, None, true, &self.place)?;
         let (place, spoken) = (self.place.clone(), self.spoken.clone());
+        if let Some(lesson) = Lesson::read(words) {
+            return Some(Order {
+                is_harmless: false,
+                acts: false,
+                run: Box::pin(async move { lesson.keep(&place, spoken.trace()).await }),
+            });
+        }
+        let order = Instant::read(words, None, true, &place)?;
         // "Send it" may go on with "to Ana". Ultra fast it does not wait for
         // that.
         let is_harmless = order.is_harmless() || place.terms.ultra_fast && order.sends();
@@ -162,7 +175,11 @@ impl Desk for LiveDesk {
             }
             order.run(&place, turn).await
         });
-        Some(Order { is_harmless, run })
+        Some(Order {
+            is_harmless,
+            acts: true,
+            run,
+        })
     }
 
     fn cancel(&self, words: &str, was_busy: bool) -> Option<Order> {
@@ -176,6 +193,7 @@ impl Desk for LiveDesk {
         });
         Some(Order {
             is_harmless: false,
+            acts: true,
             run,
         })
     }
@@ -239,6 +257,14 @@ impl Desk for LiveDesk {
 
     fn learn(&self, word: &str, on: bool) -> Result<(), String> {
         self.place.config.words.learn(word, on)
+    }
+
+    fn shortcut(&self, says: &str, means: Option<&str>) -> Result<(), String> {
+        let own = &self.place.config.shortcuts;
+        match means {
+            Some(means) => shortcuts::add(own, says, means, &self.asked.cause().asked),
+            None => shortcuts::remove(own, says),
+        }
     }
 
     fn stop(&self) -> LocalBoxFuture<'_, ()> {

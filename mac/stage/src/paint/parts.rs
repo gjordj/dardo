@@ -49,7 +49,7 @@ impl Part {
 
 /// The dart before all that Dardo writes on the screen, so that nobody
 /// takes it for words of the system or of another app.
-pub(crate) fn sign(canvas: Canvas, area: Rect, colour: Option<Colour>) -> Retained<CALayer> {
+pub(crate) fn sign(canvas: Canvas, area: Rect, pen: [Colour; 4]) -> Retained<CALayer> {
     let mark = laid(
         &mark(),
         Point::default(),
@@ -59,7 +59,7 @@ pub(crate) fn sign(canvas: Canvas, area: Rect, colour: Option<Colour>) -> Retain
     );
     let ends = (Point::new(area.x, area.y), Point::new(area.right(), area.bottom()));
     let lit = canvas.fill(&mark, WHITE);
-    beam(canvas, area, &[&lit], &canvas.look.pen(colour), ends, None)
+    beam(canvas, area, &[&lit], &pen, ends, None)
 }
 
 /// How words lie on their glass.
@@ -111,7 +111,7 @@ fn signed(canvas: Canvas, words: &Lines, icon: Option<&str>, colour: Option<Colo
     let text = Point::new(row.size().w, around.h);
     let all = Size::new(text.x + words.size.w + around.w + 3.0, words.size.h + 2.0 * around.h);
     let part = Part::on_glass(canvas, all, round);
-    part.add(&sign(canvas, at_sign, colour));
+    part.add(&sign(canvas, at_sign, canvas.look.pen(colour)));
     if let Some(picture) = picture {
         part.add(&picture);
     }

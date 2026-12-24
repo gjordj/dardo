@@ -1,6 +1,6 @@
-//! The list of what the agent does, or of what is new, in a window of its own.
-//! The clicks of the user end there, and those of the agent are for what lies
-//! under it.
+//! A list in a window of its own: what the agent does is in a corner, and what is
+//! new in the middle. The clicks of the user end there, and those of the agent
+//! are for what lies under it.
 
 use std::rc::Rc;
 use std::time::{Duration, Instant};
@@ -12,9 +12,9 @@ use super::checklist::Checklist;
 use super::panel::{Level, Setting, Window};
 use super::watching::hear_moves;
 use crate::geometry::{Size, display_of};
-use crate::layout::places;
+use crate::layout::{middle, places};
 use crate::life::{Presence, earliest, ease_out, share};
-use crate::list::List;
+use crate::list::{Kind, List};
 use crate::paint::{Around, point};
 use crate::scene::Scene;
 use crate::sheet::Sheet;
@@ -31,16 +31,29 @@ const ROOM: f64 = 60.0;
 const GROWS: Duration = Duration::from_millis(200);
 
 #[derive(Default)]
-pub(super) struct OnPlan {
+pub(super) struct OnList {
     shown: Option<Shown>,
     /// Of the button on its card, also when a list with other parts comes in
     /// its place.
     button: Presence,
 }
 
+/// All that it has to know of where it comes up.
+pub(super) struct Site<'a> {
+    pub setting: &'a Setting,
+    pub scene: &'a Scene,
+    pub touch: &'a Rc<dyn Fn(Touch)>,
+    /// Where the companion is. A list comes up on its display.
+    pub near: Point,
+    /// That of the user.
+    pub pointer: Point,
+    /// What is on each display.
+    pub taken: &'a dyn Fn(Display) -> Taken,
+}
+
 struct Shown {
     says: Vec<String>,
-    is_short: bool,
+    looks: Looks,
     card: Checklist,
     around: Around,
     window: Window,
@@ -52,37 +65,43 @@ struct Shown {
     before: Option<(Rect, Instant)>,
     /// Where one sees it.
     at: Rect,
+    /// Where the pointer was when it came up. It lies there, and nobody has it on
+    /// this card.
+    rests: Point,
 }
 
-impl OnPlan {
-    /// `near`: where the companion is, for a list that comes up. `taken`: what
-    /// it leaves free on each display. Returns when it looks different the next
-    /// time by itself.
-    pub fn show(
-        &mut self,
-        scene: &Scene,
-        setting: &Setting,
-        touch: &Rc<dyn Fn(Touch)>,
-        near: Point,
-        taken: impl Fn(Display) -> Taken,
-        now: Instant,
-    ) -> Option<Instant> {
-        let near = self.shown.as_ref().map_or(near, |shown| shown.home.area.center());
-        let list = scene.list(now).zip(display_of(near, &setting.displays));
-        let Some((list, home)) = list else {
+/// Of one that looks different another one is made.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Looks {
+    is_short: bool,
+    title: Option<String>,
+    has_talk: bool,
+}
+
+impl OnList {
+    /// `list`: the one there is in the scene. Returns when it looks different the
+    /// next time by itself.
+    pub fn show(&mut self, list: Option<List>, site: &Site, now: Instant) -> Option<Instant> {
+        let (setting, scene) = (site.setting, site.scene);
+        let shown = self.shown.as_ref();
+        let near = shown.map_or(site.near, |shown| shown.home.area.center());
+        let Some((list, home)) = list.zip(display_of(near, &setting.displays)) else {
             self.clear();
             return None;
         };
         let (shown, _before) = match self.shown.take() {
             Some(shown) if shown.is_of(&list) && shown.home == home => (shown, None),
             // That one goes when this one is there.
-            before => (Shown::new(setting, home, &list, touch, before.as_ref(), now), before),
+            before => {
+                let shown = Shown::new(site, home, &list, before.as_ref(), now);
+                (shown, before)
+            }
         };
         let shown = self.shown.insert(shown);
         let turns = shown.card.show(&list, now);
         let life = list.life.seen_with(setting.look);
         shown.window.fade(life.opacity(now));
-        let mut taken = taken(home);
+        let mut taken = (site.taken)(home);
         let acts = scene.trip.as_ref().and_then(|trip| trip.to);
         taken.shapes.extend(acts.map(|at| Rect::at(at).grown(ACTS)));
         let grows = shown.place(&taken, now);
@@ -93,7 +112,7 @@ impl OnPlan {
     }
 
     pub fn clear(&mut self) {
-        *self = OnPlan::default();
+        *self = OnList::default();
     }
 
     /// `is_on`: the user has the pointer on it. Returns when it looks different
@@ -111,6 +130,11 @@ impl OnPlan {
         self.area().is_some_and(|area| area.contains(place))
     }
 
+    /// Whether the user has the pointer on it, and did not leave it there before.
+    pub fn is_held(&self, pointer: Point) -> bool {
+        self.is_at(pointer) && self.shown.as_ref().is_some_and(|shown| shown.rests != pointer)
+    }
+
     /// `pointer`: where the user has it. `None`: Dardo took it there.
     pub fn catch(&self, pointer: Option<Point>) {
         if let Some(shown) = &self.shown {
@@ -119,18 +143,26 @@ impl OnPlan {
     }
 }
 
+impl Looks {
+    fn of(list: &List) -> Looks {
+        let (title, talk) = match list.kind {
+            Kind::News { title, talk } => (Some(title.to_owned()), talk),
+            Kind::Steps | Kind::Short => (None, None),
+        };
+        Looks {
+            is_short: list.is_short(),
+            title,
+            has_talk: talk.is_some(),
+        }
+    }
+}
+
 impl Shown {
     /// `before`: the one whose place it takes.
-    fn new(
-        setting: &Setting,
-        home: Display,
-        list: &List,
-        touch: &Rc<dyn Fn(Touch)>,
-        before: Option<&Shown>,
-        now: Instant,
-    ) -> Shown {
+    fn new(site: &Site, home: Display, list: &List, before: Option<&Shown>, now: Instant) -> Shown {
+        let setting = site.setting;
         let canvas = setting.canvas(home);
-        let card = Checklist::new(setting.marker, canvas, list, home.area, touch.clone());
+        let card = Checklist::new(setting.marker, canvas, list, home.area, site.touch.clone());
         let plate = &card.plate;
         if setting.look.is_glass() {
             plate.blur(setting.marker);
@@ -142,16 +174,22 @@ impl Shown {
         sheet.show(&around.layer);
         sheet.addSubview(&plate.view);
         // It is in the same corner.
-        let before = before.filter(|before| before.home == home).map(|before| before.at);
-        let same = before.and_then(|before| {
-            let shared = |place: &Rect| place.common(before).map_or(0.0, Rect::surface);
-            let places = places(plate.size, home.area, None);
-            places.max_by(|this, that| shared(this).total_cmp(&shared(that)))
+        let old = before.filter(|before| before.home == home);
+        let rests = old.map_or(site.pointer, |old| old.rests);
+        let before = old.map(|old| old.at);
+        let same = before.and_then(|before| match list.kind {
+            // Nothing in it moves when a line comes under the others.
+            Kind::News { .. } => Some(plate.size.at(before.x, before.y)),
+            _ => {
+                let shared = |place: &Rect| place.common(before).map_or(0.0, Rect::surface);
+                let places = places(plate.size, home.area, None);
+                places.max_by(|this, that| shared(this).total_cmp(&shared(that)))
+            }
         });
         let standing = same.map_or_else(Standing::nowhere, |same| Standing::at(home.area, same));
         Shown {
             says: list.says().map(String::from).collect(),
-            is_short: list.is_short,
+            looks: Looks::of(list),
             window: Window::new(setting, Level::List, &sheet, whole.at(0.0, 0.0), None),
             card,
             around,
@@ -159,17 +197,21 @@ impl Shown {
             standing,
             before: before.filter(|_| !setting.look.is_still).map(|before| (before, now)),
             at: Rect::default(),
+            rests,
         }
     }
 
     fn is_of(&self, list: &List) -> bool {
-        list.says().eq(&self.says) && list.is_short == self.is_short
+        list.says().eq(&self.says) && self.looks == Looks::of(list)
     }
 
     /// Returns when it is somewhere else by itself.
     fn place(&mut self, taken: &Taken, now: Instant) -> Option<Instant> {
         let (size, display) = (self.card.plate.size, self.home.area);
-        let best = || taken.best(places(size, display, None));
+        let best = || match self.looks.title {
+            Some(_) => Some(middle(size, display)),
+            None => taken.best(places(size, display, None)),
+        };
         let area = self.standing.stand(display, taken, best);
         let way = self.before.map_or(1.0, |(_, since)| share(since, GROWS, now));
         // It does not fly from one corner to another.

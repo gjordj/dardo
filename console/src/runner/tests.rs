@@ -135,6 +135,16 @@ fn a_made_up_screen_needs_no_yes_and_no_system() {
     assert!(!computer.home.path().join(".dardo/client-consent.json").exists());
 }
 
+/// As long as the program runs: it has no settings of its own to keep it in.
+#[test]
+fn a_word_is_what_they_said_that_it_stands_for() {
+    let computer = Computer::new(&["done \"All set\""]);
+    let mut user = Script::new(["When I say briefing, read me the news", "briefing"]);
+    assert_eq!(computer.run(&SYSTEM, &["--fake"], &mut user), Ok(()));
+    let told = ["Got it. Say **“briefing”** any time.", "Done", "All set"];
+    assert!(user.told.ends_with(&told.map(String::from)), "{:?}", user.told);
+}
+
 #[test]
 fn it_asks_time_after_time() {
     let computer = Computer::new(&["done \"All set\""]);

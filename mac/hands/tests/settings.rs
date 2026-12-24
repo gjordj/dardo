@@ -16,12 +16,13 @@ fn main() {
 #[cfg(target_os = "macos")]
 mod settings {
     use std::sync::Arc;
+    use std::thread;
     use std::time::{Duration, Instant};
 
     use dardo_hands::testing::NoWindows;
     use dardo_hands::{Brake, Layout, MacWorkspace, Order, Quartz, Runner, Scope};
     use dardo_protocol::Mode;
-    use dardo_system::{Desk, Mac, OwnWindows};
+    use dardo_system::{Desk, Mac, OwnWindows, Process};
     use objc2::MainThreadMarker;
     use objc2_app_kit::NSRunningApplication;
 
@@ -32,9 +33,16 @@ mod settings {
 
     impl Drop for Settings {
         fn drop(&mut self) {
-            let running = self.0.app(SETTINGS);
-            let app = running.and_then(|app| NSRunningApplication::runningApplicationWithProcessIdentifier(app.pid));
+            let Some(settings) = self.0.app(SETTINGS).and_then(|app| Process::of(app.pid)) else {
+                return;
+            };
+            let app = NSRunningApplication::runningApplicationWithProcessIdentifier(settings.pid);
             app.map(|app| app.terminate());
+            // They hear of it only while whoever asks is still there.
+            let start = Instant::now();
+            while settings.is_running() && start.elapsed() < Duration::from_secs(5) {
+                thread::sleep(Duration::from_millis(50));
+            }
         }
     }
 

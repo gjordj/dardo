@@ -93,21 +93,25 @@ impl App {
     /// Nobody would notice that the app is gone for a moment. That Live is on
     /// is no reason to wait: it goes on by itself.
     fn is_quiet(&self) -> bool {
-        // They wait for these, and would have to begin once more.
+        let quiet = if self.has_open_windows() { LEFT_OPEN } else { QUIET };
+        !self.is_busy() && self.stirred.elapsed() >= quiet
+    }
+
+    /// They wait for something, or read it.
+    pub(super) fn is_busy(&self) -> bool {
+        // They would have to begin once more with these.
         let mut errands = [Errand::Download, Errand::Words, Errand::Claude, Errand::Permissions].iter();
-        let is_busy = self.is_at_work()
+        self.is_at_work()
             || self.wants_anything()
             || self.live.is_in_talk()
             // What they said may wait for it.
             || !self.mind.online.is()
             || self.show.stage.is_read(now())
-            || errands.any(|errand| self.errands.is_under_way(errand));
-        let quiet = if self.has_open_windows() { LEFT_OPEN } else { QUIET };
-        !is_busy && self.stirred.elapsed() >= quiet
+            || errands.any(|errand| self.errands.is_under_way(errand))
     }
 
     /// Also what the agent drew is in one. The icon and the companion are
-    /// always there, and the list of what is new can stay for days.
+    /// always there, and the list of what comes first can stay for days.
     fn has_open_windows(&self) -> bool {
         let is_open = |window: &Window| {
             i64::from(window.pid) == i64::from(process::id())

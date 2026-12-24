@@ -1,6 +1,6 @@
 //! What the user says to a line that waits for them.
 
-use crate::asked_for::{is_no, is_thanks, lets_go, only_refuses};
+use crate::asked_for::{agrees, is_no, is_thanks, lets_go, only_refuses};
 
 /// A line that waits for the user.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,6 +35,12 @@ pub fn stops_nothing(words: &str) -> bool {
 /// no request of its own.
 pub fn is_an_answer(words: &str) -> bool {
     stops_nothing(words) || is_no(words) || only_refuses(words)
+}
+
+/// The same, whatever waits. "Envíalo" is a yes as well, and a request when
+/// nothing does.
+pub fn is_yes_or_no(words: &str) -> bool {
+    agrees(words) || is_thanks(words) || is_no(words)
 }
 
 impl Question {
@@ -89,6 +95,25 @@ mod tests {
             "stop the music",
         ] {
             assert!(!is_an_answer(words), "{words}");
+        }
+    }
+
+    #[test]
+    fn a_request_is_no_yes_by_itself() {
+        for words in ["sí", "Vale, sigue.", "gracias", "no", "espera", "ok", "go on", "thanks"] {
+            assert!(is_yes_or_no(words), "{words}");
+        }
+        for words in [
+            "",
+            "envíalo",
+            "mail",
+            "post",
+            "compra",
+            "close",
+            "sí, envíalo",
+            "correo",
+        ] {
+            assert!(!is_yes_or_no(words), "{words}");
         }
     }
 

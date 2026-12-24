@@ -41,9 +41,9 @@ or more.
    Claude Code yet, the page gets it first, and you sign in to your Claude plan in
    the browser.
 
-Meanwhile its speech model comes, 481 MB: under its icon in the menu bar it says
-how far it is. When it is here, say "open Notes". From here on Dardo keeps
-itself up to date.
+Then a list at the top right of the screen has four things to try, to begin with.
+Above them it says how far its speech model is, 481 MB that come meanwhile. When it
+is here, say "open Notes". From here on Dardo keeps itself up to date.
 
 So far it has run on one Mac (M3 Max, macOS 27). If it does not work on yours,
 open an [issue](https://github.com/manurueda/dardo/issues).
@@ -140,6 +140,11 @@ Figma" goes to the app, or to the tab that has it.
   also say "learn Supabase". If it got one wrong, say so, and that one is gone.
   The names of your apps, and of the tabs and windows that are open, it knows by
   itself.
+- **Shortcuts** are words of your own for something longer. Say "when I say mail,
+  open Gmail", and from then on "mail" is enough. One can stand for all that you can
+  ask for, also for several things at once. In the settings you see them, change
+  them and take them away. "One", "two" and "three" go to that tab of the terminal
+  without your help, and you can turn that off there.
 - **A long request** gets a list at the top right of the screen: its parts, crossed
   off one by one. What you add while it works joins the list, and it is not done
   before all of it is. A part that needs your word waits for you.
@@ -157,6 +162,9 @@ Figma" goes to the app, or to the tab that has it.
   "abre el historial de Dardo", "open my words in Dardo", "open the Dardo
   menu". It sees them, and changes a setting when you name it: "turn off Live in
   Dardo".
+- **What's new** in a newer version is in the middle of the screen once you pause:
+  up to three things, and what to say to try each. What you have tried is crossed
+  off, and after a minute all of it goes. "What's new?" brings it back.
 - "**Stop**", or **Esc twice**, stops everything. When nothing runs and you are
   talking, as on a phone call, Esc twice mutes the microphone, and Esc twice again
   unmutes it.
@@ -324,7 +332,9 @@ There is a terminal program for [Windows](windows/README.md) and one for
 [Linux](linux/README.md), with the same brain and without voice. They act in the
 background, in one app that you name: on Windows with clicks, text and single
 keys, on Linux through what accessibility lists. They compile, and what they
-decide is tested, but **nobody has run them on a real desktop yet**.
+decide is tested, but **nobody has run them on a real desktop yet**. A shortcut
+that you tell them holds until the program ends. One that is to stay goes into
+`config.toml`, as `mail = "open Gmail"` under `[shortcuts]`.
 
 ## Development
 

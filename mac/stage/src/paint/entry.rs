@@ -2,6 +2,8 @@
 //! through them once it is done.
 
 use std::iter::once;
+use std::ops::Range;
+use std::slice;
 use std::time::{Duration, Instant};
 
 use dardo_system::{Point, Rect};
@@ -21,6 +23,7 @@ use crate::geometry::{Size, side};
 use crate::lettering::BODY;
 use crate::life::{ease_out, share};
 use crate::list::Part;
+use crate::stress::{quoted, weigh};
 use crate::theme::{Look, WHITE};
 
 pub(crate) const SIGN: Rect = Rect::new(0.0, (BODY.pitch - 16.0) / 2.0, 16.0, 16.0);
@@ -46,6 +49,8 @@ pub(crate) struct Entry {
     /// Its words, line by line, and how wide each is at most. They break as they
     /// do when they are the widest: none of them moves when it is their turn.
     lines: Vec<(String, f64)>,
+    /// What of them somebody can say, from the first letter of all on.
+    said: Vec<Range<usize>>,
     /// The sign is at the right, where the words begin.
     is_from_right: bool,
     /// So much of its sign is under a button.
@@ -71,7 +76,8 @@ impl Entry {
     /// `most`: so many lines. What does not fit there ends in dots.
     pub fn new(canvas: Canvas, text: &str, wide: f64, most: usize, is_from_right: bool) -> Entry {
         let room = wide - WORDS;
-        let now = |text: &str| words(canvas, text, Part::Now);
+        // No other is as wide.
+        let now = |text: &str| words(canvas, text, Part::Now, &[]);
         let mut lines = balanced(text, room, |text, room| now(text).lines(room));
         let rest = lines.split_off(lines.len().clamp(1, most) - 1).concat();
         lines.push(rest);
@@ -87,6 +93,7 @@ impl Entry {
             size,
             canvas,
             lines: lines.collect(),
+            said: quoted(text),
             is_from_right,
             covered: 0.0,
             shown: None,
@@ -196,8 +203,12 @@ impl Entry {
         self.layer.addSublayer(&layer);
         let sign = self.sign(part);
         layer.addSublayer(&sign);
+        let mut before = 0;
         let lines = self.lines.iter().enumerate().map(|(n, (text, wide))| {
-            let words = words(canvas, text, part);
+            let here = |at: usize| at.saturating_sub(before);
+            let said = self.said.iter().map(|said| here(said.start)..here(said.end));
+            let words = words(canvas, text, part, &said.collect::<Vec<_>>());
+            before += text.chars().count();
             let area = words.line(*wide).at(WORDS, n as f64 * BODY.pitch);
             let line = canvas.group();
             line.addSublayer(&canvas.line(&words, self.side(area)));
@@ -232,8 +243,8 @@ impl Entry {
                     .line(at(13.0, 4.5));
                 canvas.stroke(check.path(), ink, 1.75).into_super()
             }
-            Part::Title | Part::Now => sign(canvas, area, None),
-            Part::ToCome | Part::Added => {
+            Part::Now | Part::Loads => sign(canvas, area, canvas.look.pen(None)),
+            Part::ToCome | Part::Added | Part::ToTry => {
                 let ring = Outline::new().oval(area.grown(-1.75));
                 canvas.stroke(ring.path(), ink, 1.5).into_super()
             }
@@ -255,18 +266,19 @@ pub(crate) fn is_from_right(text: &str) -> bool {
     Words::new(text, Style::Body, WHITE).typeset().is_from_right()
 }
 
-fn words(canvas: Canvas, text: &str, part: Part) -> Words {
+/// `said`: which of these letters somebody can say.
+fn words(canvas: Canvas, text: &str, part: Part, said: &[Range<usize>]) -> Words {
     let look = canvas.look;
-    let run = Run {
-        text: text.trim_end().to_owned(),
-        bold: matches!(part, Part::Title | Part::Now),
-        ..Run::default()
+    let text = text.trim_end().to_owned();
+    let all = 0..text.chars().count();
+    let run = Run { text, ..Run::default() };
+    let (ink, bold) = match part {
+        Part::Done | Part::Added => (ink(look, part), &[][..]),
+        Part::Now | Part::Loads => (look.answer(), slice::from_ref(&all)),
+        Part::ToCome => (look.answer(), &[][..]),
+        Part::ToTry => (look.answer(), said),
     };
-    let ink = match part {
-        Part::Done | Part::Added => ink(look, part),
-        _ => look.answer(),
-    };
-    Words::marked(&[run], Style::Body, ink, look.stressed())
+    Words::marked(&weigh(&[run], 0, bold), Style::Body, ink, look.stressed())
 }
 
 /// Of a sign that is no dart.
