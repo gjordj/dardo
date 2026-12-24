@@ -356,8 +356,8 @@ async fn what_a_program_asked_for_stops_when_the_user_does_not_let_them_any_more
     };
     let wanted = json!({"op": "do", "request": "tidy up"});
     let (answer, ()) = join(brain.ask(wanted.clone()), forbids).await;
-    let refusal = "The user does not let other programs ask Freefall for anything: they can turn on “Let other \
-                   programs ask” in its Settings.";
+    let refusal = "The user does not let other programs use Freefall. They can turn on “Let other programs use \
+                   Freefall” in its Settings.";
     assert_eq!(answer, Err(refusal.into()));
     for request in [wanted, json!({"op": "see"})] {
         assert_eq!(brain.ask(request).await, Err(refusal.into()));

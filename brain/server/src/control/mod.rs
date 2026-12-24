@@ -36,8 +36,8 @@ const REQUEST_WITHIN: Duration = Duration::from_secs(5);
 /// Of a request, in bytes.
 const MAX_REQUEST: u64 = 256 << 10;
 const UNAUTHORIZED: &str = "unauthorized";
-const NOT_LET: &str = "The user does not let other programs ask Freefall for anything: they can turn on “Let other \
-                       programs ask” in its Settings.";
+const NOT_LET: &str = "The user does not let other programs use Freefall. They can turn on “Let other programs use \
+                       Freefall” in its Settings.";
 
 pub use self::system::Door;
 

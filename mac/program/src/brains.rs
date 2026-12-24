@@ -191,7 +191,7 @@ mod tests {
         until(async || answering(home.path()).await == [NO_PORT]).await;
         let looks = async || ask(home.path(), NO_PORT, json!({"op": "see"}), &|_| {}).await;
         let refusal = looks().await.unwrap_err();
-        assert!(refusal.contains("“Let other programs ask”"), "{refusal}");
+        assert!(refusal.contains("“Let other programs use Freefall”"), "{refusal}");
         brain.let_programs_ask(true);
         assert_eq!(looks().await, Ok(None), "no app is connected");
     }

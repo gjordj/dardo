@@ -85,7 +85,7 @@ fn programs(view: &View) -> Row {
     let may = switch(view.settings.programs_ask, |on, own| {
         own.change(move |settings| settings.programs_ask = on);
     });
-    let row = line("Let other programs ask");
+    let row = line("Let other programs use Freefall");
     let row = match (view.settings.programs_ask, view.added_to_claude) {
         (false, _) => row,
         (true, true) => row.noted("Added"),
@@ -161,7 +161,7 @@ mod tests {
     const ASKS: &str = "Ask me before it sends, deletes or closes";
     const KEEP: &str = "Keep what I ask and what came of it, for 14 days";
     const RECORD: &str = "Record my voice, for 7 days";
-    const PROGRAMS: &str = "Let other programs ask";
+    const PROGRAMS: &str = "Let other programs use Freefall";
     const ADD: &str = "Add to Claude Code";
 
     fn with(settings: Settings) -> View {

@@ -319,8 +319,8 @@ freefall help
 ```
 
 Another agent can ask the app that is open to do something. Turn on **Let other
-programs ask** in the settings, and press **Add to Claude Code** there. In a terminal
-that button is:
+programs use Freefall** in the settings, and press **Add to Claude Code** there. In a
+terminal that button is:
 
 ```sh
 claude mcp add --scope user freefall -- /Applications/Freefall.app/Contents/MacOS/Freefall mcp
