@@ -25,7 +25,7 @@ impl App {
         self.try_again();
         self.wants.request = Some(request);
         if self.asks(false) {
-            self.notify(&Notice::line("First see what is sent"));
+            self.mention(&Notice::line("First see what is sent"));
         }
     }
 

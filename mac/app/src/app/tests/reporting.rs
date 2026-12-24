@@ -27,6 +27,11 @@ fn reports(world: &World) -> Vec<(String, String)> {
     pages.into_iter().map(written).collect()
 }
 
+/// Of the last one.
+fn title(world: &World) -> Option<String> {
+    reports(world).pop().map(|(title, _)| title)
+}
+
 fn says(world: &World) -> Option<String> {
     world.scene().bubble
 }
@@ -44,6 +49,77 @@ async fn the_button_on_the_card_opens_the_report_and_takes_the_card_away() {
     assert_eq!(lines[..2], ["What I tried", "1. Look in Downloads: no"]);
     assert!(lines.contains(&"Dardo 1.2.3"), "{lines:?}");
     assert_eq!((world.scene().failed, says(&world).as_deref()), (None, Some(READ_IT)));
+}
+
+/// While they read what stands on it, a line can pass.
+#[tokio::test(flavor = "local")]
+async fn the_button_is_about_its_card_and_not_about_what_they_were_told_since() {
+    let world = World::ready().await;
+    fails(&world).await;
+    world.mac.see(Seen::Held(Hold::NoBounds));
+    settle().await;
+    assert_eq!(says(&world).as_deref(), Some(Hold::NoBounds.advice()[0]));
+    world.touch(Touch::Report).await;
+    assert_eq!(title(&world).as_deref(), Some("It is gone."));
+}
+
+/// In a line that passes, or above what they can do first: there is no button.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn what_the_app_itself_says_does_not_work_can_be_reported_too() {
+    let mut world = World::live();
+    world.brains.speech_models.replace(vec![speech_model(EAR, false)]);
+    world.start();
+    world
+        .until(|view| view.doing.is_some() && view.download.is_some())
+        .await;
+    let reported = async || {
+        assert!(world.line("report").await);
+        title(&world)
+    };
+    assert_eq!(reported().await, None, "it is on its way");
+    world.brains.download.take().unwrap().end(Err("HTTP 503".into()));
+    settle().await;
+    let why = "The speech model did not come: HTTP 503. I try again by myself.";
+    assert_eq!(reported().await.as_deref(), Some(why));
+    world.mac.see(Seen::Lost {
+        why: "Screen capture failed.".into(),
+        again: false,
+    });
+    settle().await;
+    assert_eq!(world.scene().pill, "Dardo cannot see the screen");
+    assert_eq!(reported().await.as_deref(), Some("Screen capture failed."));
+}
+
+/// The line has no room for it.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn a_report_says_why_live_lost_its_microphone() {
+    let world = World::hearing().await;
+    let unplug = async || {
+        world.sound.tell(Heard::Lost("it was unplugged".into()));
+        settle().await;
+    };
+    unplug().await;
+    sleep(Duration::from_secs(2)).await;
+    unplug().await;
+    assert_eq!(world.scene().pill, "Live waits for the microphone");
+    assert!(world.line("report").await);
+    let why = "The microphone stopped: it was unplugged. Live goes on when it is back.";
+    assert_eq!(title(&world).as_deref(), Some(why));
+}
+
+/// A judge says it in words of its own, and what was stopped was no failure.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn what_is_for_them_alone_is_in_no_report() {
+    let world = World::ready().await;
+    let blocked = json!({"cmd_id": "c1", "outcome": "block", "reason": "it tells Ana"});
+    world.say("computer.safety.finished", blocked).await;
+    assert_eq!(world.scene().pill, "it tells Ana");
+    world.label("Working").await;
+    world.escape(Some(Takeover::StopAll)).await;
+    assert_eq!(world.scene().pill, "Stopped");
+    world.label("Listening").await;
+    assert!(world.line("report").await);
+    assert_eq!((reports(&world), says(&world).as_deref()), (vec![], Some(NOTHING)));
 }
 
 #[tokio::test(flavor = "local")]

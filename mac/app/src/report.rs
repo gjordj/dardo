@@ -44,11 +44,15 @@ pub struct Report {
     app: Option<String>,
 }
 
+/// In the words that they were told, and what was tried.
+type Failure = (String, Vec<String>);
+
 /// What is known of what went wrong last.
 #[derive(Default)]
 pub struct Evidence {
-    /// In the words that they were told, and what was tried.
-    failure: Option<(String, Vec<String>)>,
+    failure: Option<Failure>,
+    /// The last one with a card, whose button is about that one alone.
+    on_a_card: Option<Failure>,
     written: VecDeque<String>,
 }
 
@@ -60,15 +64,30 @@ impl Evidence {
         self.written.push_front(text.to_owned());
     }
 
-    /// They were told that this did not work.
+    /// They were told on a card that this did not work, and what was tried.
     pub fn fails(&mut self, what: &str, tried: &[String]) {
-        self.failure = Some((self.hide(what), tried.iter().map(|step| self.hide(step)).collect()));
+        let failure: Failure = (self.hide(what), tried.iter().map(|step| self.hide(step)).collect());
+        self.on_a_card = Some(failure.clone());
+        self.failure = Some(failure);
+    }
+
+    /// They were told in a line that passes, which has no button.
+    pub fn fails_in_passing(&mut self, what: &str) {
+        self.failure = Some((self.hide(what), vec![]));
+    }
+
+    /// They pressed the button of the card: "this" is what stands on it, whatever
+    /// they were told since.
+    pub fn is_on_the_card(&mut self) {
+        if let Some(card) = &self.on_a_card {
+            self.failure = Some(card.clone());
+        }
     }
 
     /// They have deleted it. What was written until then is still hidden, should
     /// the next failure repeat it.
     pub fn forget(&mut self) {
-        self.failure = None;
+        (self.failure, self.on_a_card) = (None, None);
     }
 
     /// Something they asked for is over. What failed before that is not what they
@@ -325,6 +344,20 @@ mod tests {
         assert_eq!(step(&evidence, &[&typed]).as_deref(), Some("1. Look: no"));
         evidence.ends(&pressed);
         assert_eq!(step(&evidence, &[&pressed]).as_deref(), Some("1. Pressed cmd+w"));
+    }
+
+    /// A line passes while they read the card.
+    #[test]
+    fn the_button_of_a_card_is_about_what_stands_on_it() {
+        let title = |evidence: &Evidence| evidence.report([].into_iter()).map(|report| written(&report).0);
+        let mut evidence = fails("It is gone.", &["Look: no"]);
+        evidence.fails_in_passing("The microphone stopped.");
+        assert_eq!(title(&evidence).as_deref(), Some("The microphone stopped."));
+        evidence.is_on_the_card();
+        assert_eq!(title(&evidence).as_deref(), Some("It is gone."));
+        evidence.forget();
+        evidence.is_on_the_card();
+        assert_eq!(title(&evidence), None, "they have deleted it");
     }
 
     #[test]

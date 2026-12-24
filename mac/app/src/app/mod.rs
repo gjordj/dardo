@@ -491,9 +491,17 @@ impl App {
         }
     }
 
-    /// Something they have to know: a line beside the companion, and all of it
-    /// where they can read it.
+    /// What does not work, and they have to know: a line beside the companion,
+    /// and all of it where they can read it. From now on "report this" is about
+    /// that.
     fn notify(&mut self, notice: &Notice) {
+        self.evidence.fails_in_passing(&notice.full);
+        self.mention(notice);
+    }
+
+    /// The same of what is no failure, or may name something of theirs: no report
+    /// is about it.
+    fn mention(&mut self, notice: &Notice) {
         self.show.stage.error(&notice.short, now());
         if notice.has_more() {
             self.show.stage.say(&notice.full, now());

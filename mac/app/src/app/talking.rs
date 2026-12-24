@@ -70,9 +70,9 @@ impl App {
         self.try_again();
         let asks = self.asks(live);
         if asks {
-            self.notify(&Notice::line("First see what is sent"));
+            self.mention(&Notice::line("First see what is sent"));
         } else if self.open.is_none() {
-            self.notify(&Notice::line("Still starting"));
+            self.mention(&Notice::line("Still starting"));
         }
         !asks
     }

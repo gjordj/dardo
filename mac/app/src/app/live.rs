@@ -358,7 +358,8 @@ impl App {
         );
         // While devices change it is gone for a moment, which is no news.
         if self.try_later(MICROPHONE) == 2 {
-            self.notify(&Notice::line(&notice.short));
+            self.evidence.fails_in_passing(&notice.full);
+            self.mention(&Notice::line(&notice.short));
         }
         self.setback = Some(notice);
     }

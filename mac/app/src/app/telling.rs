@@ -55,7 +55,7 @@ impl App {
                 self.reads(&text);
             }
             Told::Error(error) => self.failed(error),
-            Told::Blocked(note) => self.notify(&Notice::line(&note)),
+            Told::Blocked(note) => self.mention(&Notice::line(&note)),
             Told::Asks { by_itself: true, .. } if self.view.settings.ultra_fast && !self.ports.mac.is_locked() => {
                 self.answers(true);
             }
@@ -73,7 +73,7 @@ impl App {
             Told::GivesUp(why) => {
                 stage.cancel_preview(now());
                 if let Some(why) = why {
-                    self.notify(&Notice::line(&why));
+                    self.mention(&Notice::line(&why));
                 }
             }
             Told::Acts(at) => stage.fly(at, now()),
@@ -150,7 +150,7 @@ impl App {
                 // Also what the app knows nothing of.
                 self.stop();
                 if self.escaped != [false; 2] {
-                    self.notify(&Notice::line("Stopped"));
+                    self.mention(&Notice::line("Stopped"));
                 } else if switches {
                     self.switch_with_esc();
                 }
@@ -185,7 +185,10 @@ impl App {
             Touch::Stop => self.stop(),
             Touch::Yes | Touch::No => self.answers(touch == Touch::Yes),
             Touch::Copy(text) => self.ports.mac.copy(&text),
-            Touch::Report => self.report(),
+            Touch::Report => {
+                self.evidence.is_on_the_card();
+                self.report();
+            }
             Touch::DismissWhatsNew => self.knows_whats_new(),
             // The next look at the list sees it.
             Touch::DismissFirstSteps => {}
@@ -230,25 +233,18 @@ impl App {
             }
             self.misheard();
         }
-        let notice = self.notice_of(&error);
+        let notice = Notice::of(&error, self.tongue);
         if self.rehearses() {
             self.view.rehearsal = Some(Rehearsal::Failed(notice.full.clone()));
         }
         match error.tried {
             Some(tried) => {
+                self.evidence.fails(&notice.full, &tried);
                 self.reads(&notice.full);
                 self.show.failed(notice.full, tried);
             }
             None => self.notify(&notice),
         }
-    }
-
-    /// What they are told of it. From now on "report this" is about that.
-    fn notice_of(&mut self, error: &ErrorEvent) -> Notice {
-        let notice = Notice::of(error, self.tongue);
-        let tried = error.tried.as_deref().unwrap_or_default();
-        self.evidence.fails(&notice.full, tried);
-        notice
     }
 
     /// Nobody the brain can ask understood it, and macOS may.
@@ -265,8 +261,7 @@ impl App {
                 }
                 _ => {
                     app.misheard();
-                    let notice = app.notice_of(&error);
-                    app.notify(&notice);
+                    app.notify(&Notice::of(&error, app.tongue));
                 }
             })
         };
