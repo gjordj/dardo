@@ -27,6 +27,8 @@ const SOMEWHERE: NSPoint = NSPoint::new(200.0, 300.0);
 const FAINT: f64 = 0.02;
 /// Until all that moves stands still.
 const SETTLES: Duration = Duration::from_millis(1200);
+/// Nobody waits longer for the next thing it says: each scene takes some seconds.
+const ENDS: Duration = Duration::from_secs(60);
 
 extern_class!(
     // SAFETY: that is what it is made of, and it is for the main thread.
@@ -65,6 +67,10 @@ impl NSAlert {
 }
 
 pub fn show(scene: &str) {
+    thread::spawn(|| {
+        thread::sleep(ENDS);
+        std::process::exit(1);
+    });
     let main = MainThreadMarker::new().unwrap();
     let app = app_behind(main);
     let window = window(scene, main);
