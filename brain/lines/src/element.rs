@@ -9,6 +9,7 @@ use dardo_text::text::{is_format_char, is_printable_char, lower, prefix, squash}
 use crate::itself;
 use crate::place::{Area, Point};
 use crate::quotes::quote;
+use crate::way::way;
 
 const MAX_WORDS: usize = 200;
 const MAX_ROLE: usize = 64;
@@ -47,6 +48,10 @@ pub struct Element {
     pub app: String,
     /// Of what has the keys: whether what is typed goes into a text there. `None`: its app does not say.
     pub takes_text: Option<bool>,
+    /// Of a command in a closed menu: `cmd+s`, which does the same.
+    pub keys: String,
+    /// Of a control with texts in it the first one: "Deliveries" of a row that says "12 Elm Street" below that.
+    pub first_text: String,
     /// In pixels of the picture.
     pub area: Area,
 }
@@ -73,6 +78,8 @@ impl Element {
             is_disabled: told.enabled == Some(false),
             app: words(told.app),
             takes_text: told.takes_text,
+            keys: words(told.keys),
+            first_text: words(told.first_text),
             area: Area {
                 x: told.x,
                 y: told.y,
@@ -108,6 +115,11 @@ impl Element {
     fn own_names(&self) -> impl Iterator<Item = &str> {
         let names = [&self.title, &self.label, &self.placeholder, &self.help, &self.id];
         names.into_iter().map(String::as_str).filter(|name| !name.is_empty())
+    }
+
+    /// Of a command in a closed menu, as `choose` takes it.
+    pub fn way(&self) -> String {
+        way(&[self.ancestor.clone(), self.title.clone()])
     }
 
     /// `None`: nobody said which.
@@ -265,6 +277,7 @@ mod tests {
             enabled: Some(false),
             app: Some("com.apple.Notes".into()),
             takes_text: Some(false),
+            first_text: Some("Send\n".into()),
             x: 5,
             ..AxElement::default()
         };
@@ -278,6 +291,7 @@ mod tests {
             ("AXButton", "Send now", "")
         );
         assert_eq!((element.value.len(), &*element.layer, element.area.x), (200, "", 5));
+        assert_eq!((&*element.first_text, element.name()), ("Send", "Send now"));
         assert!(element.is_disabled && element.takes_text == Some(false));
         assert!(!element.is_own());
         let own = Element {

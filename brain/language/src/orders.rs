@@ -61,6 +61,7 @@ pub struct Did {
 
     pub last_tab: &'static str,
     pub numbered_tab: With,
+    pub chose: With,
     pub looked_at: With,
     pub opened: With,
     pub cancelled: &'static str,

@@ -1,8 +1,8 @@
-//! What is written on the buttons of nearly every app, in the languages that Dardo hears. Data only: `buttons.rs` says
-//! what it is for.
+//! What is written on the buttons of nearly every app, in its menus and beside its switches, in the languages that
+//! Dardo hears. Data only: `buttons.rs` says what it is for.
 //!
-//! One meaning is a row, with a word for each language, or a few with `|` between them. Nearly all of them are the words
-//! of the Mac itself. Behind those stand the ones of Windows and of the web, where they say it in another way.
+//! One meaning is a row, with a word for each language, or a few with `|` between them. Nearly all of them are the
+//! words of the Mac itself. Behind those stand the ones of Windows and of the web, where they say it in another way.
 //!
 //! A word that means one thing in one language and another in the next is in no row: "Apagar" deletes in Portuguese and
 //! turns off in Spanish. Nor is one that also does more than its row says: "Transférer" forwards a mail, and money. A
@@ -402,11 +402,104 @@ pub(crate) const NAMES: &[Row] = &[
         "가입|가입하기|회원가입", "注册|註冊", "Đăng ký",
     ]),
 
+    // Of the menus of nearly every app.
+    row(Nothing, [
+        "New Window", "Nueva ventana", "Nouvelle fenêtre", "Neues Fenster", "Nuova finestra", "Nova janela",
+        "Nieuw venster",
+        "Nowe okno", "Νέο παράθυρο", "نافذة جديدة", "新規ウインドウ|新規ウィンドウ|新しいウィンドウ", "새로운 윈도우|새 창",
+        "新建窗口|新窗口|新增視窗", "Cửa sổ mới",
+    ]),
+    row(Nothing, [
+        "New Tab", "Nueva pestaña", "Nouvel onglet", "Neuer Tab", "Nuovo pannello|Nuova scheda",
+        "Nova aba|Novo separador|Nova guia", "Nieuw tabblad",
+        "Nowa karta", "Νέα καρτέλα", "علامة تبويب جديدة", "新規タブ|新しいタブ", "새로운 탭|새 탭",
+        "新建标签页|新标签页|新增標籤頁|新分頁", "Tab mới|Thẻ mới",
+    ]),
+    row(Nothing, [
+        "New Folder", "Nueva carpeta", "Nouveau dossier", "Neuer Ordner", "Nuova cartella", "Nova pasta",
+        "Nieuwe map",
+        "Nowy folder", "Νέος φάκελος", "مجلد جديد", "新規フォルダ|新しいフォルダー", "새로운 폴더|새 폴더",
+        "新建文件夹|新增檔案夾|新增資料夾", "Thư mục mới",
+    ]),
+    row(Nothing, [
+        "Close Window", "Cerrar ventana", "Fermer la fenêtre", "Fenster schließen", "Chiudi finestra",
+        "Fechar janela", "Sluit venster|Venster sluiten",
+        "Zamknij okno", "Κλείσιμο παραθύρου", "إغلاق النافذة", "ウインドウを閉じる|ウィンドウを閉じる",
+        "윈도우 닫기|창 닫기", "关闭窗口|關閉視窗", "Đóng cửa sổ",
+    ]),
+    row(Nothing, [
+        "Close Tab", "Cerrar pestaña", "Fermer l’onglet", "Tab schließen", "Chiudi pannello|Chiudi scheda",
+        "Fechar aba|Fechar separador|Fechar guia", "Sluit tabblad|Tabblad sluiten",
+        "Zamknij kartę", "Κλείσιμο καρτέλας", "إغلاق علامة التبويب", "タブを閉じる", "탭 닫기",
+        "关闭标签页|關閉標籤頁|關閉分頁", "Đóng tab|Đóng thẻ",
+    ]),
+    row(Nothing, [
+        "Enter Full Screen|Full Screen", "Usar pantalla completa|Ver en pantalla completa|Pantalla completa",
+        "Activer le mode plein écran|Plein écran", "Vollbildmodus|Vollbild",
+        "Attiva modalità a tutto schermo|A tutto schermo|Schermo intero",
+        "Entrar em tela cheia|Tela cheia|Ecrã completo", "Schermvullende weergave|Schermvullend|Volledig scherm",
+        "Tryb pełnoekranowy|Pełny ekran", "Είσοδος σε πλήρη οθόνη|Πλήρης οθόνη",
+        "الدخول إلى وضع ملء الشاشة|دخول إلى وضع ملء الشاشة|ملء الشاشة", "フルスクリーンにする|フルスクリーン|全画面表示",
+        "전체 화면 시작|전체 화면", "进入全屏幕|全屏幕|全屏|進入全螢幕|全螢幕",
+        "Chuyển sang toàn màn hình|Toàn màn hình",
+    ]),
+    row(Nothing, [
+        "Export as PDF", "Exportar como PDF", "Exporter au format PDF|Exporter en PDF", "Als PDF exportieren",
+        "Esporta come PDF", "Exportar como PDF", "Exporteer als pdf",
+        "Eksportuj jako PDF", "Εξαγωγή ως PDF", "تصدير كملف PDF", "PDFとして書き出す", "PDF로 내보내기",
+        "导出为PDF|輸出為PDF", "Xuất dưới dạng PDF|Xuất thành PDF",
+    ]),
+    row(Nothing, [
+        "Bold", "Negrita", "Gras", "Fett", "Grassetto", "Negrito", "Vet",
+        "Pogrubienie", "Έντονα|Έντονη γραφή", "غامق", "ボールド|太字", "볼드체|볼드|굵게", "粗体|粗體", "Đậm|In đậm",
+    ]),
+    row(Nothing, [
+        "Italic", "Cursiva", "Italique", "Kursiv", "Corsivo", "Itálico", "Cursief",
+        "Kursywa", "Πλάγια", "مائل", "イタリック|斜体", "이탤릭체|이탤릭|기울임꼴", "斜体|斜體", "Nghiêng|In nghiêng",
+    ]),
+    row(Nothing, [
+        "Underline", "Subrayado|Subrayar", "Souligné|Souligner", "Unterstreichen|Unterstrichen",
+        "Sottolineato|Sottolinea", "Sublinhado|Sublinhar", "Onderstreept|Onderstrepen",
+        "Podkreślenie", "Υπογράμμιση", "تسطير", "アンダーライン|下線", "밑줄체|밑줄", "下划线|底線", "Gạch chân",
+    ]),
+    // What nearly every computer has a switch for.
+    row(Nothing, [
+        "Wi-Fi", "Wi-Fi", "Wi-Fi", "WLAN|Wi-Fi", "Wi-Fi", "Wi-Fi", "Wifi",
+        "Wi-Fi", "Wi-Fi", "Wi-Fi|واي فاي", "Wi-Fi|ワイファイ", "Wi-Fi|와이파이", "Wi-Fi|无线局域网", "Wi-Fi",
+    ]),
+    row(Nothing, [
+        "Bluetooth", "Bluetooth", "Bluetooth", "Bluetooth", "Bluetooth", "Bluetooth", "Bluetooth",
+        "Bluetooth", "Bluetooth", "Bluetooth|بلوتوث", "Bluetooth|ブルートゥース", "Bluetooth|블루투스",
+        "蓝牙|藍牙|Bluetooth", "Bluetooth",
+    ]),
+    row(Nothing, [
+        "Do Not Disturb", "No molestar", "Ne pas déranger", "Nicht stören", "Non disturbare",
+        "Não perturbe|Não incomodar", "Niet storen",
+        "Nie przeszkadzać|Tryb Nie przeszkadzać", "Μην ενοχλείτε", "عدم الإزعاج", "おやすみモード", "방해금지 모드",
+        "勿扰模式|勿扰|勿擾模式|勿擾", "Không làm phiền",
+    ]),
+    row(Nothing, [
+        "Dark Mode", "Modo oscuro|Modo obscuro", "Mode sombre", "Dunkelmodus|Dunkler Modus", "Modalità scura",
+        "Modo escuro", "Donkere modus",
+        "Tryb ciemny", "Σκούρα εμφάνιση|Σκοτεινή λειτουργία", "النمط الداكن|الوضع الداكن", "ダークモード", "다크 모드",
+        "深色模式", "Chế độ tối",
+    ]),
+    row(Nothing, [
+        "Notifications", "Notificaciones", "Notifications", "Mitteilungen|Benachrichtigungen", "Notifiche",
+        "Notificações", "Meldingen",
+        "Powiadomienia", "Γνωστοποιήσεις|Ειδοποιήσεις", "الإشعارات", "通知", "알림", "通知", "Thông báo",
+    ]),
+    row(Nothing, [
+        "Location Services", "Localización", "Service de localisation|Localisation", "Ortungsdienste",
+        "Localizzazione", "Serviços de localização", "Locatievoorzieningen",
+        "Usługi lokalizacji", "Υπηρεσίες τοποθεσίας", "خدمات الموقع", "位置情報サービス", "위치 서비스",
+        "定位服务|定位服務", "Dịch vụ định vị",
+    ]),
     // The rest of what is on nearly every screen.
     row(Nothing, [
-        "Search", "Buscar", "Rechercher|Recherche|Chercher", "Suchen|Suche", "Cerca|Ricerca",
+        "Search|Find", "Buscar", "Rechercher|Recherche|Chercher", "Suchen|Suche", "Cerca|Ricerca|Trova",
         "Buscar|Pesquisar|Procurar", "Zoek|Zoeken",
-        "Szukaj|Wyszukaj", "Αναζήτηση", "بحث", "検索|検索する", "검색", "搜索|搜尋|查找", "Tìm kiếm|Tìm",
+        "Szukaj|Wyszukaj|Znajdź", "Αναζήτηση|Εύρεση", "بحث", "検索|検索する", "검색|찾기", "搜索|搜尋|查找|尋找", "Tìm kiếm|Tìm",
     ]),
     // In Vietnamese it is also Install.
     row(Nothing, [

@@ -1,7 +1,8 @@
-//! A control by the name that is written on it: "press Save", "dale al botón Guardar", "保存を押して".
+//! A control by the name that is written on it: "press Save", "dale al botón Guardar", "保存を押して", and a switch by how
+//! they want it: "turn off Bluetooth".
 //!
-//! All that they said has to be a word for pressing and a name, with nothing more than an article, a word for the kind
-//! of control and a please. Whether there is such a control only the screen says: "hit the road" is one of these
+//! All that they said has to be a word for that and a name, with nothing more than an article, a word for the kind of
+//! control and a please. Whether there is such a control only the screen says: "hit the road" is one of these
 //! sentences, and presses nothing where no button is called "road".
 
 mod ways;
@@ -13,15 +14,44 @@ use dardo_text::text::{len, lower, strip};
 use dardo_text::unicode::nfkc;
 
 use self::ways::{WAYS, Ways};
+use crate::intent::Intent;
 use crate::words::{without_courtesies, without_stutter};
 
 /// Longer ones are for the model.
 const MAX_SAID: usize = 100;
 const QUESTION_MARKS: [char; 3] = ['?', '？', '؟'];
 
-/// What they want pressed, in every way that the words can be read, the most literal one first. Nothing: they ask for
-/// something else. `overheard`: by a microphone that is always open.
-pub fn to_press(text: &str, overheard: bool) -> Vec<Name> {
+/// `None`: they ask for something else. `overheard`: by a microphone that is always open.
+pub fn by_name(text: &str, overheard: bool) -> Option<Intent> {
+    let named = |names: Vec<Name>, intent: fn(Vec<Name>) -> Intent| (!names.is_empty()).then(|| intent(names));
+    named(to_press(text, overheard), Intent::Button)
+        .or_else(|| named(to_turn(true, text, overheard), |names| Intent::Switch(names, true)))
+        .or_else(|| named(to_turn(false, text, overheard), |names| Intent::Switch(names, false)))
+}
+
+fn to_press(text: &str, overheard: bool) -> Vec<Name> {
+    let patterns = |ways: &Ways| {
+        [
+            (ways.presses, Verb::PressesKeys),
+            (ways.clicks, Verb::Clicks),
+            (ways.with_a_kind, Verb::NeedsAKind),
+        ]
+    };
+    names(text, overheard, patterns)
+}
+
+/// `on`: or off.
+fn to_turn(on: bool, text: &str, overheard: bool) -> Vec<Name> {
+    let patterns = |ways: &Ways| [(if on { ways.turns_on } else { ways.turns_off }, Verb::Clicks)];
+    names(text, overheard, patterns)
+}
+
+/// Every way to read the name in it, the most literal one first.
+fn names<const N: usize>(
+    text: &str,
+    overheard: bool,
+    patterns: impl Fn(&Ways) -> [(&'static str, Verb); N],
+) -> Vec<Name> {
     let text = strip(text);
     let bare = without_courtesies(text);
     let is_for_another = overheard && bare.is_for_anybody();
@@ -31,7 +61,7 @@ pub fn to_press(text: &str, overheard: bool) -> Vec<Name> {
     }
     let said = lower(&nfkc(without_stutter(bare.words)));
     let mut names = vec![];
-    for name in WAYS.iter().flat_map(|ways| ways.read(&said)) {
+    for name in WAYS.iter().flat_map(|ways| ways.read(&said, &patterns(ways))) {
         if !names.contains(&name) {
             names.push(name);
         }
@@ -55,17 +85,13 @@ enum Verb {
 }
 
 impl Ways {
-    fn read(&self, said: &str) -> Vec<Name> {
+    fn read(&self, said: &str, patterns: &[(&'static str, Verb)]) -> Vec<Name> {
         let mut names = vec![];
         // "Buy now" may be the name, and "now" may be for Dardo.
         for said in self.peeled(self.please, &self.cut(said)) {
-            for (patterns, verb) in [
-                (self.presses, Verb::PressesKeys),
-                (self.clicks, Verb::Clicks),
-                (self.with_a_kind, Verb::NeedsAKind),
-            ] {
+            for (patterns, verb) in patterns {
                 let slots = patterns.split('|').filter_map(|pattern| self.slot(pattern, said));
-                names.extend(slots.flat_map(|slot| self.names(slot, verb)));
+                names.extend(slots.flat_map(|slot| self.names(slot, *verb)));
             }
         }
         names
@@ -73,7 +99,9 @@ impl Ways {
 
     /// Every way to read what stands where the name goes.
     fn names(&self, slot: &Said, verb: Verb) -> Vec<Name> {
-        let bare = self.peeled(self.the, slot);
+        // "Schalte bitte das WLAN aus."
+        let polite = self.peeled(self.please, slot).into_iter();
+        let bare: Vec<&Said> = polite.flat_map(|said| self.peeled(self.the, said)).collect();
         if verb == Verb::PressesKeys && bare.iter().any(|said| self.is_keys(said)) {
             return vec![];
         }
@@ -269,6 +297,66 @@ mod tests {
         assert!(menu.iter().any(|name| name.is("menu")), "{menu:?}");
     }
 
+    /// Whether they want the one on or off that all of them call so.
+    fn turns_bluetooth(said: &str) -> Option<bool> {
+        let is_it = |name: &Name| name.is("bluetooth") || name.means("bluetooth");
+        match by_name(said, true)? {
+            Intent::Switch(names, on) => names.iter().any(is_it).then_some(on),
+            _ => None,
+        }
+    }
+
+    #[test]
+    fn a_switch_is_wanted_on_or_off_in_every_language() {
+        #[rustfmt::skip]
+        let ways: [([&str; 2], [&str; 2]); 14] = [
+            (["Turn on Bluetooth.", "switch the Bluetooth on"],
+             ["Turn Bluetooth off, please", "disable the Bluetooth switch"]),
+            (["Enciende el Bluetooth.", "Activa Bluetooth"],
+             ["Apaga ya el Bluetooth, por favor", "desactiva el Bluetooth"]),
+            (["Active le Bluetooth.", "allume le bluetooth"],
+             ["Désactivez le Bluetooth, s'il vous plaît", "éteins le Bluetooth"]),
+            (["Schalte bitte das Bluetooth ein.", "Bluetooth einschalten"],
+             ["Mach mal Bluetooth aus", "deaktiviere Bluetooth"]),
+            (["Attiva il Bluetooth.", "accendi il bluetooth"],
+             ["Spegni il Bluetooth, per favore", "disattiva Bluetooth"]),
+            (["Liga o Bluetooth.", "ative o Bluetooth"],
+             ["Desliga o Bluetooth, por favor", "desativar Bluetooth"]),
+            (["Zet Bluetooth aan.", "schakel de Bluetooth in"],
+             ["Zet de bluetooth even uit", "Bluetooth uitschakelen"]),
+            (["Włącz Bluetooth.", "proszę włączyć Bluetooth"],
+             ["Wyłącz Bluetooth, dzięki", "wyłączyć Bluetooth"]),
+            (["Ενεργοποίησε το Bluetooth.", "άναψε το bluetooth"],
+             ["Απενεργοποίησε το Bluetooth", "απενεργοποιήστε το Bluetooth"]),
+            (["شغل البلوتوث.", "فعّل البلوتوث من فضلك"],
+             ["أوقف تشغيل البلوتوث", "عطل البلوتوث"]),
+            (["Bluetoothをオンにして。", "ブルートゥースをつけてください"],
+             ["Bluetoothをオフにして", "Bluetoothを切って"]),
+            (["블루투스 켜줘.", "블루투스를 켜 주세요"],
+             ["블루투스 좀 꺼 줘", "블루투스 끄세요"]),
+            (["开启蓝牙。", "請啟用藍牙"],
+             ["停用蓝牙", "请把蓝牙停用"]),
+            (["Bật Bluetooth lên.", "bật bluetooth"],
+             ["Tắt Bluetooth đi", "làm ơn tắt Bluetooth"]),
+        ];
+        for (on, off) in ways {
+            for (sentences, on) in [(on, true), (off, false)] {
+                for said in sentences {
+                    assert_eq!(turns_bluetooth(said), Some(on), "{said}");
+                }
+            }
+        }
+        // None of them is the other one, too.
+        for ways in &WAYS {
+            for (patterns, on) in [(ways.turns_on, true), (ways.turns_off, false)] {
+                for pattern in patterns.split('|') {
+                    let said = pattern.replace('_', " bluetooth ");
+                    assert_eq!(turns_bluetooth(&said), Some(on), "{said}");
+                }
+            }
+        }
+    }
+
     /// "Now" may be of the name or for Dardo, and so may "the" and "button".
     #[test]
     fn the_most_literal_way_comes_first() {
@@ -313,6 +401,7 @@ mod tests {
             "엔터 눌러줘",
             "按回车",
             "nhấn enter",
+            "press enter now",
         ] {
             let names = to_press(said, true);
             assert!(names.is_empty(), "{said} {names:?}");
@@ -450,6 +539,47 @@ mod tests {
         ] {
             assert!(presses(said).is_empty(), "{said}");
         }
+        for said in [
+            "I turned off Bluetooth",
+            "Don't turn off Bluetooth",
+            "Can you turn on Bluetooth?",
+            "Turn on Bluetooth and call Ana",
+            "Turn it off",
+            "Bluetooth is on",
+            "Check Bluetooth",
+            "He apagado el Bluetooth",
+            "No apagues el Bluetooth",
+            "¿Apago el Bluetooth?",
+            "Apaga y vámonos",
+            "Conecta el Bluetooth",
+            "J'ai activé le Bluetooth",
+            "N'active pas le Bluetooth",
+            "Ich habe Bluetooth ausgeschaltet",
+            "Schalte Bluetooth nicht aus",
+            "Ich muss Bluetooth ausschalten",
+            "Ho spento il Bluetooth",
+            "Non spegnere il Bluetooth",
+            "Desliguei o Bluetooth",
+            "Não desligues o Bluetooth",
+            "Ik heb Bluetooth uitgezet",
+            "Zet Bluetooth niet uit",
+            "Wyłączyłem Bluetooth",
+            "Nie wyłączaj Bluetooth",
+            "Μην ανάψεις το Bluetooth",
+            "Απενεργοποίησα το Bluetooth",
+            "لا تشغل البلوتوث",
+            "شغلت البلوتوث",
+            "Bluetoothをオンにしないで",
+            "Bluetoothを切った",
+            "블루투스 켜지 마",
+            "블루투스 껐어",
+            "不要停用蓝牙",
+            "我开启了蓝牙",
+            "Đừng tắt Bluetooth",
+            "Tôi đã bật Bluetooth",
+        ] {
+            assert_eq!(turns_bluetooth(said), None, "{said}");
+        }
         assert!(
             !to_press("Can you press save?", false).is_empty(),
             "to who listens only then, it is an order"
@@ -465,6 +595,8 @@ mod tests {
                 presses,
                 clicks,
                 with_a_kind,
+                turns_on,
+                turns_off,
                 the,
                 of,
                 ..
@@ -481,14 +613,14 @@ mod tests {
                 keys,
                 ..
             } = *ways;
-            let patterns = [presses, clicks, with_a_kind]
+            let patterns = [presses, clicks, with_a_kind, turns_on, turns_off]
                 .into_iter()
                 .filter(|cell| !cell.is_empty());
             for pattern in patterns.flat_map(|cell| cell.split('|')) {
                 assert_eq!(pattern.matches('_').count(), 1, "{pattern}");
             }
             for cell in [
-                presses, clicks, button, tab, link, tickbox, menu, thing, please, there, keys,
+                presses, clicks, turns_on, turns_off, button, tab, link, tickbox, menu, thing, please, there, keys,
             ] {
                 assert!(!cell.is_empty(), "{:?} lacks a word", ways.language);
             }
@@ -496,6 +628,8 @@ mod tests {
                 presses,
                 clicks,
                 with_a_kind,
+                turns_on,
+                turns_off,
                 the,
                 of,
                 button,

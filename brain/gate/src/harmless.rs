@@ -49,7 +49,7 @@ fn goes_by(element: &Element, is_such: impl Fn(&str) -> bool) -> bool {
 /// that is about something risky.
 fn presses(cmd: &Command, element: &Element) -> bool {
     let presses = match &cmd.verb {
-        Verb::Click { .. } | Verb::Double(_) | Verb::Use(_, Deed::Press) => true,
+        Verb::Click { .. } | Verb::Double(_) | Verb::Use(_, Deed::Press) | Verb::Choose(_) => true,
         Verb::Press(keys) => matches!(keys[..], ["return" | "space"]),
         _ => false,
     };
@@ -78,6 +78,8 @@ mod tests {
             ("double 5 5", button("Forward"), true),
             ("press return", button("Reply"), true),
             ("press space", icon.clone(), true),
+            ("choose \"Message > Reply\"", element("AXMenuItem", "Reply"), true),
+            ("choose \"File > Export…\"", element("AXMenuItem", "Export…"), false),
             ("click 5 5", icon, true),
             ("click 5 5", element("AXRow", "Login Items"), true),
             ("press cmd+return", button("Reply"), false),

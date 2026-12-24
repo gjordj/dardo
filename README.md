@@ -112,10 +112,13 @@ does not take it.
 Just talk. It listens from the start, your words become text on your Mac, and it
 begins a moment after you stop. What needs no thinking happens at once: "scroll
 down", "a bit further up", "next tab", "go to the budget tab", "type I'll be late
-and send it", "take a screenshot". What is open already does not open again: "open
-Figma" goes to the app, or to the tab that has it. "Copy the screen" puts a picture of
-it into the clipboard, and you see that for a moment, as macOS does only with those
-that it saves.
+and send it", "take a screenshot". The name of a button is enough, too: "press Save".
+So is that of something in a menu, which stays closed. "Turn off Bluetooth" presses
+that switch when you see it on the screen, and leaves it alone when it is off already.
+You can say these three in any language that it hears, whichever one the app is in.
+What is open already does not open again: "open Figma" goes to the app, or to the tab
+that has it. "Copy the screen" puts a picture of it into the clipboard, and you see
+that for a moment, as macOS does only with those that it saves.
 
 - **Live** is that listening. A click on the arrow in the menu bar shows how it is,
   with the switch that mutes it. **Control twice** does that from anywhere, and

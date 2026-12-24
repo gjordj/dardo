@@ -40,16 +40,17 @@ pub fn untyped(words: &str) -> String {
 }
 
 /// When no tab has a name, the app lists those that are there: for the model
-/// that chooses among them, and for nobody else.
+/// that chooses among them, and for nobody else. So it does with the commands of
+/// a menu, where the pages of their history are.
 pub fn without_tabs(words: &str) -> String {
     static LISTED: LazyLock<Pattern> = LazyLock::new(|| {
         let flags = Flags {
             multiline: true,
             ..Flags::default()
         };
-        Pattern::new(r"\bno_tab: .*?(\)?)$", flags)
+        Pattern::new(r"\b(no_tab|no_command): .*?(\)?)$", flags)
     });
-    LISTED.replace(words, |found| format!("no_tab{}", group(found, 1)))
+    LISTED.replace(words, |found| format!("{}{}", group(found, 1), group(found, 2)))
 }
 
 #[cfg(test)]
@@ -71,6 +72,10 @@ mod tests {
             (
                 "tab \"Ana\" (error: no_tab: Mail: \"The divorce (2)\")\npress a",
                 "tab \"Ana\" (error: no_tab)\npress a",
+            ),
+            (
+                "choose \"History > Ana\" (error: no_command: History: \"The divorce\")",
+                "choose \"History > Ana\" (error: no_command)",
             ),
         ] {
             assert_eq!(untyped(words), kept);

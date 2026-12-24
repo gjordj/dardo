@@ -20,13 +20,14 @@ use std::future::{pending, poll_fn};
 use std::pin::pin;
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use dardo_eyes::{Scope, Seen};
-use dardo_hands::Hands;
+use dardo_hands::{Hands, MenuCommand, command, commands};
 use dardo_kernel::connection::Message;
 use dardo_kernel::job::{off_thread, unless, wait_until};
 use dardo_kernel::wire::Wire;
+use dardo_lines::way::way;
 use dardo_protocol::brain::{
     AxElement, AxFocus, AxResult, InkDraw, LiveActivity, SafetyEvent, SafetyOutcome, Speaker, Unread,
 };
@@ -37,7 +38,7 @@ use futures_util::future::{join, join5};
 use serde_json::Value;
 use tokio::sync::Notify;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
-use tokio::time::sleep;
+use tokio::time::{sleep, timeout};
 
 use self::app_asks::AppQuestions;
 pub use self::plan::Plan;
@@ -50,6 +51,12 @@ use self::worker::Worker;
 
 /// How often the brain hears about the Mac.
 const REPORTS: Duration = Duration::from_millis(500);
+
+/// The brain waits a little longer for what is in all menus of an app.
+const TELLS_MENUS_WITHIN: Duration = Duration::from_millis(250);
+/// An app that nobody has opened a menu of has to make them first. So they are read
+/// on when the brain waits no longer, and the next time they are there.
+const READS_MENUS_WITHIN: Duration = Duration::from_secs(1);
 
 /// What a session works with.
 pub struct Devices {
@@ -207,9 +214,13 @@ impl Session {
                 (_, Some(true), ..) => found.elements.extend(self.focused().await.map(Typing::element)),
                 (_, _, Some(at), _) => found.elements.extend(self.under(at).await),
                 (.., Some(name)) => found.elements.extend(self.worker.finds(name).await.map(app)),
+                _ if query.menus == Some(true) || query.chooses.is_some() => {
+                    found.elements = self.in_menus(query.chooses).await;
+                }
                 _ => {
                     if let Some(scope) = self.place().sees(&*self.devices.desk) {
-                        found.elements = self.screen.search(scope).await;
+                        let only_front = query.front == Some(true);
+                        found.elements = self.screen.search(scope, only_front).await;
                     }
                 }
             }
@@ -222,6 +233,25 @@ impl Session {
         let place = picture.on_screen(at.x as f64, at.y as f64);
         let scope = self.place().sees(&*self.devices.desk)?;
         self.screen.under(scope, place, picture).await
+    }
+
+    /// The commands of the app that a line would press them in, or only the one at
+    /// the end of this `way`. The brain hears of none while it may see nothing.
+    async fn in_menus(&self, way: Option<String>) -> Vec<AxElement> {
+        let app = match self.scope().filter(|_| self.screen.hides.get().is_none()) {
+            Some(Scope::App(app) | Scope::Screen { front: Some(app) }) => app,
+            _ => return vec![],
+        };
+        let desk = self.devices.desk.clone();
+        let found = off_thread(move || {
+            let app = desk.glance(app);
+            match way {
+                Some(way) => command(&app, &way).into_iter().collect(),
+                None => commands(&app, Instant::now() + READS_MENUS_WITHIN).unwrap_or_default(),
+            }
+        });
+        let found = timeout(TELLS_MENUS_WITHIN, found).await.unwrap_or_default();
+        found.into_iter().map(in_a_menu).collect()
     }
 
     /// What has the keys now. Of a password field, too, while it keeps back the
@@ -432,6 +462,17 @@ fn app(name: String) -> AxElement {
     AxElement {
         role: "AXApplication".into(),
         title: Some(name),
+        ..AxElement::default()
+    }
+}
+
+fn in_a_menu(command: MenuCommand) -> AxElement {
+    AxElement {
+        role: "AXMenuItem".into(),
+        ancestor: Some(way(&command.menus)),
+        title: Some(command.title),
+        keys: command.keys,
+        enabled: Some(!command.is_disabled),
         ..AxElement::default()
     }
 }

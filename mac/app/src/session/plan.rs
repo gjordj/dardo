@@ -78,6 +78,7 @@ impl Plan {
             "ax.at",
             "ax.focus",
             "ax.app",
+            "ax.menus",
             "cancel",
             "countdown",
             "orders",

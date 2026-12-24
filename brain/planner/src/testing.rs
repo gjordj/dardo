@@ -90,6 +90,8 @@ pub struct FakeHands {
     pub is_open: Cell<bool>,
     /// What a click anywhere would press.
     pub there: RefCell<Option<Arc<Element>>>,
+    /// The one command in its menus.
+    pub command: RefCell<Option<Arc<Element>>>,
     /// What has the keys, and how often it was asked.
     pub keys: RefCell<Option<Arc<Element>>>,
     pub asked_keys: Cell<usize>,
@@ -137,6 +139,11 @@ impl Hands for FakeHands {
 
     fn under(&self, _: Point, _: &Frame) -> LocalBoxFuture<'static, Option<Arc<Element>>> {
         Box::pin(ready(self.there.borrow().clone()))
+    }
+
+    fn command(&self, way: String) -> LocalBoxFuture<'static, Option<Arc<Element>>> {
+        let command = self.command.borrow().clone();
+        Box::pin(ready(command.filter(|command| command.way() == way)))
     }
 
     fn keys(&self) -> LocalBoxFuture<'static, Option<Arc<Element>>> {
@@ -248,6 +255,7 @@ impl World {
                 stays_behind: Cell::default(),
                 is_open: Cell::default(),
                 there: RefCell::default(),
+                command: RefCell::default(),
                 keys: RefCell::default(),
                 asked_keys: Cell::default(),
                 app_asks: RefCell::default(),

@@ -490,6 +490,13 @@ fn it_knows_no_tabs_by_their_name() {
 }
 
 #[test]
+fn it_reads_no_menus() {
+    let cannot = "bad_command: this client cannot choose a command of a menu yet";
+    let mut world = world(Mode::Drive, None).at_work();
+    assert_eq!(world.does(&["choose \"File > Save\""]), [cannot]);
+}
+
+#[test]
 fn guide_never_acts() {
     let mut world = world(Mode::Guide, None).at_work();
     let done = world.does(&["say \"Look here\"", "point 10 20 \"Save\"", "click 10 20"]);

@@ -33,6 +33,8 @@ pub enum Intent {
     RightClick,
     /// A click on the control that is called so, in one of the ways to read its name.
     Button(Vec<Name>),
+    /// The same with a switch, unless it is on already, or off.
+    Switch(Vec<Name>, bool),
     /// What the agent itself shows goes away.
     Clear,
     /// What the agent could not do goes to who makes it.
@@ -86,6 +88,7 @@ impl Intent {
             | Intent::DoubleClick
             | Intent::RightClick
             | Intent::Button(_)
+            | Intent::Switch(..)
             | Intent::Report
             | Intent::Cancel { .. } => false,
         }
@@ -119,7 +122,7 @@ impl Intent {
                 let (at, by) = (pointer.unwrap_or((width / 2, height / 2)), by.clone());
                 Verb::Scroll { at, by }.to_string()
             }
-            Intent::Click | Intent::Button(_) => format!("click {}", at_pointer()?),
+            Intent::Click | Intent::Button(_) | Intent::Switch(..) => format!("click {}", at_pointer()?),
             Intent::DoubleClick => format!("double {}", at_pointer()?),
             Intent::RightClick => format!("click {} right", at_pointer()?),
             Intent::Clear => "clear".into(),

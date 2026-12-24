@@ -359,6 +359,10 @@ impl Planning {
     ) -> Ending {
         let (place, task) = (&self.place, at_work.task);
         let lines = match unless(at_work.turn.stopped(), instant.lines(place)).await {
+            Ok(Ok(Some(lines))) if lines.is_empty() => {
+                place.board.note(task, &format!("instant: {}", instant::IS_SO));
+                return Ending::Done;
+            }
             Ok(Ok(Some(lines))) => lines,
             Ok(Ok(None)) => {
                 let ending = self.hand_on(at_work).await;

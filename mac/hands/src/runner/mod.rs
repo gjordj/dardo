@@ -6,6 +6,7 @@ mod again;
 mod answer;
 mod apps;
 mod cancels;
+mod choose;
 mod closes;
 mod copies;
 mod draft;
@@ -126,6 +127,7 @@ impl Runner {
             Order::Read(link) => self.open(link, true, scope, ticket),
             Order::HasRead => self.has_read(scope, ticket),
             Order::Tab(name) => self.tab(name, scope, ticket),
+            Order::Choose(way) => self.choose(way, scope, ticket),
             Order::Cancel { any } => self.cancel(*any, scope, ticket),
             Order::Copy(png) => self.copy(png, scope.mode),
         };
@@ -217,8 +219,7 @@ fn leaves_the_caret(order: &Order) -> bool {
     match order {
         Order::Act(action) => matches!(action, Action::Type(_) | Action::Move(_) | Action::Scroll { .. }),
         Order::Copy(_) => true,
-        Order::Use(_) | Order::Open(_) | Order::Read(_) | Order::HasRead | Order::Tab(_) | Order::Cancel { .. } => {
-            false
-        }
+        Order::Use(_) | Order::Choose(_) | Order::Cancel { .. } => false,
+        Order::Open(_) | Order::Read(_) | Order::HasRead | Order::Tab(_) => false,
     }
 }

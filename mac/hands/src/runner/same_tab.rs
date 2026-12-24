@@ -102,6 +102,8 @@ pub(super) fn writes(order: &Order) -> bool {
     match order {
         Order::Act(action) => matches!(action, Action::Type(_) | Action::Press(_)),
         Order::Use(it) => matches!(it.deed, Deed::Type(_)),
+        // It may be Paste.
+        Order::Choose(_) => true,
         Order::Open(_) | Order::Read(_) | Order::HasRead | Order::Tab(_) | Order::Cancel { .. } | Order::Copy(_) => {
             false
         }

@@ -243,10 +243,39 @@ impl Client {
         self.list(AxQuery::default(), within).await
     }
 
+    /// Of that only the window in front and what is open over it: a list that is
+    /// there sooner.
+    pub async fn in_front(&self, within: Duration) -> Option<Vec<Element>> {
+        let query = AxQuery {
+            front: Some(true),
+            ..AxQuery::default()
+        };
+        self.list(query, within).await
+    }
+
     /// What a click there would press, of an app that can `ax.at`.
     pub async fn under(&self, at: AxPlace) -> Option<Element> {
         let query = AxQuery {
             at: Some(at),
+            ..AxQuery::default()
+        };
+        self.list(query, TELLS_WITHIN).await?.pop()
+    }
+
+    /// What is in the closed menus there, of an app that can `ax.menus`. Nothing when
+    /// it cannot read all of them in time.
+    pub async fn commands(&self, within: Duration) -> Option<Vec<Element>> {
+        let query = AxQuery {
+            menus: Some(true),
+            ..AxQuery::default()
+        };
+        self.list(query, within).await
+    }
+
+    /// The one of them at the end of this way.
+    pub async fn command(&self, way: String) -> Option<Element> {
+        let query = AxQuery {
+            chooses: Some(way),
             ..AxQuery::default()
         };
         self.list(query, TELLS_WITHIN).await?.pop()

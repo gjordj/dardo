@@ -91,6 +91,7 @@ impl Client {
             }
             (Verb::Open { name, .. }, _) => return self.open(name),
             (Verb::Tab(_), _) => return self.cannot("go to a tab by its name"),
+            (Verb::Choose(_), _) => return self.cannot("choose a command of a menu"),
             (Verb::Copy(_), _) => return Err(NotDone::BadCommand.saying("this client cannot copy pictures")),
             (Verb::Release(None), _) => {
                 return match mode {

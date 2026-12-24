@@ -74,6 +74,9 @@ pub trait Hands {
     /// What a click there would press, when the client can tell.
     fn under(&self, at: Point, frame: &Frame) -> LocalBoxFuture<'static, Option<Arc<Element>>>;
 
+    /// The command of a closed menu, by the way to it, when the client can tell.
+    fn command(&self, way: String) -> LocalBoxFuture<'static, Option<Arc<Element>>>;
+
     /// What has the keys now, when the client can tell.
     fn keys(&self) -> LocalBoxFuture<'static, Option<Arc<Element>>>;
 

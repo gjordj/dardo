@@ -20,7 +20,7 @@ use crate::tabs::{Tab, tabs_in};
 const NOT_THERE: &str = "it did not come to the front; look where it is and press it there";
 
 /// The most names a model gets to choose from.
-const NAMES: usize = 40;
+pub(super) const NAMES: usize = 40;
 
 /// The most letters of each.
 const LETTERS: usize = 60;
@@ -172,18 +172,21 @@ fn there_is(open: &[Open]) -> Refusal {
     let named: Vec<_> = named.filter(|(_, names)| !names.is_empty()).take(NAMES).collect();
     let told = |most: usize| named.iter().map(|(_, names)| names.len().min(most)).sum::<usize>();
     let most = (1..=NAMES).rev().find(|most| told(*most) <= NAMES).unwrap_or(1);
-    let apps = named.iter().map(|(app, names)| {
-        let quoted: Vec<String> = names.iter().take(most).map(|name| quote(&shortened(name))).collect();
-        let more = match names.len().saturating_sub(most) {
-            0 => String::new(),
-            more => format!(" and {more} more"),
-        };
-        format!("{app}: {}{more}", quoted.join(", "))
-    });
+    let apps = named.iter().map(|(app, names)| listed(app, names, most));
     match apps.collect::<Vec<_>>().join("; ") {
         none if none.is_empty() => Refusal::new(NotDone::NoTab),
         names => Refusal::saying(NotDone::NoTab, names),
     }
+}
+
+/// `Mail: "Inbox", "Sent" and 3 more`. `of`: where they are.
+pub(super) fn listed(of: &str, names: &[impl AsRef<str>], most: usize) -> String {
+    let quoted = names.iter().take(most).map(|name| quote(&shortened(name.as_ref())));
+    let more = match names.len().saturating_sub(most) {
+        0 => String::new(),
+        more => format!(" and {more} more"),
+    };
+    format!("{of}: {}{more}", quoted.collect::<Vec<_>>().join(", "))
 }
 
 fn shortened(name: &str) -> String {

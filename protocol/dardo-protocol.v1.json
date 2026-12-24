@@ -23,7 +23,7 @@
   },
   "x-modes": ["dry-run", "background", "drive", "guide"],
   "x-default-mode": "dry-run",
-  "x-capabilities": ["ax.query", "ax.elements", "ax.at", "ax.focus", "ax.app", "cancel", "countdown", "draw", "draw.visible", "orders", "tokens"],
+  "x-capabilities": ["ax.query", "ax.elements", "ax.at", "ax.focus", "ax.app", "ax.menus", "cancel", "countdown", "draw", "draw.visible", "orders", "tokens"],
   "x-draw": {
     "description": "Drawing on the user's screen: shapes, ink and the written answer card, sent as ordinary computer.commands lines that never post input, in every mode, Guide included. The brain sends the lines below only to clients whose session.create capabilities include draw; without it only point and the four simple lines (circle X Y R, arrow X1 Y1 X2 Y2, highlight X Y W H, clear) go out. draw.visible: the client lets its drawing layer into the frames it sends, so the model sees its own marks. Coordinates are frame pixels; #N is an element of the named table (WireCommand.element) and the drawing follows that element. The Mac app implements all of it. The programs for Windows and Linux do not draw: they do not announce draw, and only acknowledge point and the four simple lines.",
     "lines": [
@@ -315,6 +315,8 @@
         "layer": {"type": "string", "enum": ["menu", "popover", "sheet", "dialog"], "description": "The open menu, popover, sheet or dialog the element sits in, on top of the app. Listed first."},
         "app": {"type": "string", "description": "The bundle id of the app the element belongs to, when the client knows it: whether Return sends there. The client says `io.github.manurueda.dardo` for its own windows, whatever it is called: there a line acts only for what the user asked for, or after their yes."},
         "takes_text": {"type": "boolean", "description": "Only of what has the keyboard (a query with focus): as in ax_focus."},
+        "keys": {"type": "string", "description": "Only of a command in a closed menu (a query with menus or chooses): the keys that do the same, as a `press` line takes them."},
+        "first_text": {"type": "string", "description": "Of a control that has texts in it: the first one that can be read, when the app tells of each by itself, or the first line of a name in several lines. No text is cut at a comma or a space. People call a row by it that says more below."},
         "x": {"type": "integer"}, "y": {"type": "integer"}, "w": {"type": "integer"}, "h": {"type": "integer"}
       },
       "examples": [{"n": 2, "role": "field", "placeholder": "Search", "enabled": false, "x": 10, "y": 20, "w": 200, "h": 24}]
@@ -328,7 +330,7 @@
         "unread": {"enum": ["sending", "queued", "compacting", "asking"], "description": "What was sent has not been read. sending: the key is on its way, so ask again in a moment. queued: it waits until the program is through with what it is at. compacting: the same, while the program compacts its conversation, which no key hurries. asking: the key answered a question of the program, and that still stands, so ask again in a moment. Absent: it was read, or nobody can say."},
         "read": {"type": "boolean", "description": "With unread absent, and true: the app sees that it was read. Absent: nobody can say, as when its tab is not on the screen."}
       },
-      "examples": [{"query_id": "ax_1", "elements": [{"role": "button", "title": "Search", "x": 700, "y": 130, "w": 68, "h": 28}]}, {"query_id": "ax_4", "elements": [], "unread": "queued"}, {"query_id": "ax_5", "elements": [], "read": true}]
+      "examples": [{"query_id": "ax_1", "elements": [{"role": "button", "title": "Search", "x": 700, "y": 130, "w": 68, "h": 28}]}, {"query_id": "ax_6", "elements": [{"role": "AXMenuItem", "title": "Save", "ancestor": "File", "keys": "cmd+s", "x": 0, "y": 0, "w": 0, "h": 0}]}, {"query_id": "ax_4", "elements": [], "unread": "queued"}, {"query_id": "ax_5", "elements": [], "read": true}]
     },
     "AXElements": {
       "x-events": ["ax.elements"], "x-direction": "client-to-brain",
@@ -543,9 +545,12 @@
                "properties": {"x": {"type": "integer"}, "y": {"type": "integer"}, "frame_seq": {"type": "integer", "minimum": 0}}},
         "focus": {"type": "boolean", "description": "Only for clients that announce ax.focus, and true: answer just the element that has the keys now, with its app, or none. Never what is written in it."},
         "unread": {"type": "boolean", "description": "Only after a line whose observed said unread, and true: answer just whether that was read by now. Never what is written there."},
-        "opens": {"type": "string", "description": "Only for clients that announce ax.app: a name as in an `open` line. Answer just the app that the line would open, a page of its settings not included, as one element with the role AXApplication and its name as the title, or none. Nothing opens."}
+        "opens": {"type": "string", "description": "Only for clients that announce ax.app: a name as in an `open` line. Answer just the app that the line would open, a page of its settings not included, as one element with the role AXApplication and its name as the title, or none. Nothing opens."},
+        "menus": {"type": "boolean", "description": "Only for clients that announce ax.menus, and true: answer just the commands in the menus of the bound app, else of the one in front, that can be used now. No menu opens. Each is an element with the role AXMenuItem, its title, as ancestor the titles of the menus it is in with ` > ` between them, its keys if it has some, and no place. None when there is no time to read them all: the brain waits 300 ms."},
+        "chooses": {"type": "string", "description": "Only for clients that announce ax.menus: the way to a command as in a `choose` line. Answer just that command, with enabled false when it cannot be used now, or none. No menu opens."},
+        "front": {"type": "boolean", "description": "True: only what is in the window in front and what is open over it, without the windows behind and the icons of the menu bar, so that the answer is there sooner. The brain waits 300 ms. A client that does not know this answers with everything, as without it."}
       },
-      "examples": [{"query_id": "ax_1"}, {"query_id": "ax_2", "at": {"x": 640, "y": 360, "frame_seq": 17}}, {"query_id": "ax_3", "focus": true}, {"query_id": "ax_4", "unread": true}, {"query_id": "ax_5", "opens": "Safari"}]
+      "examples": [{"query_id": "ax_1"}, {"query_id": "ax_2", "at": {"x": 640, "y": 360, "frame_seq": 17}}, {"query_id": "ax_3", "focus": true}, {"query_id": "ax_4", "unread": true}, {"query_id": "ax_5", "opens": "Safari"}, {"query_id": "ax_6", "menus": true}, {"query_id": "ax_7", "chooses": "File > Export as PDF…"}, {"query_id": "ax_8", "front": true}]
     },
     "Tokens": {
       "x-events": ["tokens.today"], "x-direction": "brain-to-client",

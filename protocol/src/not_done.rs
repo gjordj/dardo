@@ -47,6 +47,9 @@ codes! {
     GuideMode = "guide_mode",
     Interrupted = "interrupted",
     ModeUnavailable = "mode_unavailable",
+    /// No menu of the app has it. What is in the last one on the way comes after
+    /// it.
+    NoCommand = "no_command",
     /// A terminal does not show what was typed. Return was not pressed.
     NoEcho = "no_echo",
     /// Nobody knows which part of the screens the picture shows.

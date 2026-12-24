@@ -874,8 +874,10 @@ async fn the_brain_finds_what_is_open_over_the_app_unless_it_works_in_that_app_a
         world.desk.float_window(2, CHAT, area);
         world.seen().await;
         let titles = |found: AxResult| -> Vec<_> { found.elements.into_iter().filter_map(|it| it.title).collect() };
-        world.says(ev::AX_QUERY, json!({"query_id": "ax_1"}));
-        assert_eq!(titles(world.found().await), listed);
+        for asks in [json!({"query_id": "ax_1"}), json!({"query_id": "ax_1", "front": true})] {
+            world.says(ev::AX_QUERY, asks);
+            assert_eq!(titles(world.found().await), listed);
+        }
         let at = json!({"x": 20, "y": 15, "frame_seq": 1});
         world.says(ev::AX_QUERY, json!({"query_id": "ax_2", "at": at}));
         assert_eq!(titles(world.found().await), [pressed]);
@@ -905,6 +907,55 @@ async fn only_the_user_hears_the_name_of_another_app() {
     let why = world.result().await.error.unwrap();
     assert!(!why.contains("Chat"), "{why}");
     assert_eq!(told!(world, Told::Blocked(note) => note), "Blocked by Chat");
+}
+
+/// Nobody sees them, so it asks before it chooses one.
+#[tokio::test(flavor = "local")]
+async fn the_brain_learns_which_commands_are_in_the_closed_menus() {
+    let mut world = World::new(|_| {});
+    let item = |title: &str| {
+        let item = FakeElement::new("AXMenuItem").of(EDITOR).titled(title);
+        item.doing(&["AXPress"])
+    };
+    let menu = |title: &str, items: &[Arc<FakeElement>]| {
+        let menu = FakeElement::new("AXMenu").of(EDITOR).around(items);
+        item(title).around(&[menu])
+    };
+    let save = item("Save").with("AXMenuItemCmdChar", Attribute::Text("S".into()));
+    let menus = [
+        menu("Apple", &[]),
+        menu("Editor", &[]),
+        menu("File", std::slice::from_ref(&save)),
+    ];
+    let bar = FakeElement::new("AXMenuBar").of(EDITOR).around(&menus);
+    let app = FakeElement::new("AXApplication").of(EDITOR);
+    world
+        .desk
+        .describe(EDITOR, app.with("AXMenuBar", Attribute::Element(bar)));
+    world.seen().await;
+    for asks in [
+        json!({"query_id": "ax_1", "menus": true}),
+        json!({"query_id": "ax_1", "chooses": "File > Save"}),
+    ] {
+        world.says(ev::AX_QUERY, asks);
+        let found = world.found().await;
+        let [command] = &found.elements[..] else {
+            panic!("there is one: {:?}", found.elements)
+        };
+        assert_eq!((&*command.role, command.enabled), ("AXMenuItem", Some(true)));
+        let told = [&command.ancestor, &command.title, &command.keys].map(|it| it.as_deref().unwrap());
+        assert_eq!(told, ["File", "Save", "cmd+s"]);
+    }
+    world.says(ev::AX_QUERY, json!({"query_id": "ax_2", "chooses": "File > Print"}));
+    assert_eq!(world.found().await.elements, []);
+    world.line("c_1", "choose \"File > Save\"");
+    assert_eq!(world.result().await.error, None);
+    assert_eq!(save.done(), ["AXPress"]);
+    // They may be the names of pages.
+    assert!(world.eyes.send(Seen::Held(Hold::NoBounds)).is_ok());
+    world.state(|state| state.frames_held.is_some()).await;
+    world.says(ev::AX_QUERY, json!({"query_id": "ax_3", "menus": true}));
+    assert_eq!(world.found().await.elements, []);
 }
 
 /// Before it begins with that, while a model reads the rest of a request.

@@ -40,7 +40,7 @@ pub use history::{PAST_LASTS, Past};
 pub use live::{Live, Parts};
 pub use matching::names_it;
 pub use mind::Answer;
-pub use named::{is_still, one_named};
+pub use named::{is_named, is_still, one_command, one_named, one_switch};
 pub use plan::{Plan, Step};
 pub use prompt::{Reaches, for_computer, instructions};
 pub use reply::asks;

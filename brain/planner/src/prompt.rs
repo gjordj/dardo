@@ -287,6 +287,7 @@ mod tests {
                     assert!(shows("inspect") && shows("click") != settings.guide(), "{lines:?}");
                     let is_mac = !settings.guide() && platform == Platform::Macos;
                     assert_eq!((shows("answer"), shows("open"), shows("tab ")), (draw, is_mac, is_mac));
+                    assert_eq!(shows("choose "), is_mac);
                     for end in ["next section", " to read"] {
                         assert_eq!(lines.iter().any(|line| line.ends_with(end)), is_mac, "{lines:?}");
                     }

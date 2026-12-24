@@ -108,6 +108,8 @@ fn a_line_acts() {
         ("tab last", "tab last"),
         ("tab \"last\"", "tab \"last\""),
         ("tab \"3\"", "tab \"3\""),
+        ("choose \"File > Export as PDF…\"", "choose \"File > Export as PDF…\""),
+        ("choose File>Save", "choose \"File>Save\""),
         ("cancel", "cancel"),
         ("cancel any", "cancel any"),
         ("report", "report"),
@@ -124,6 +126,8 @@ fn a_line_acts() {
 }
 
 const NO_NAME: &str = "no: tab needs the name of a tab or a window (1-200 printable chars); the key is press tab";
+
+const NO_WAY: &str = "no: choose needs the way to a command in the menus: choose \"File > Save\"";
 
 const NO_NUMBER: &str = "no: tab needs a name in quotes, or the number of a tab of the terminal";
 
@@ -351,6 +355,8 @@ fn a_wrong_line_says_what_is_wrong() {
         ("tab 1000", NO_NUMBER),
         ("tab 2 of the terminal", NO_NUMBER),
         ("tab \" \"", NO_NAME),
+        ("choose \"Save\"", NO_WAY),
+        ("choose \"File > \"", NO_WAY),
         ("tab \"a\\nb\"", NO_NAME),
         ("wait", "no: wait needs MS"),
         ("wait 10001", "no: wait must be 0-10000 ms"),
@@ -432,6 +438,8 @@ fn what_only_talks_is_no_line() {
         "box office",
         "Clear the field",
         "clear the field",
+        "Choose File > Save",
+        "choose the one that you like",
         "cancel the order",
         "Cancel any order",
         "Erase it",

@@ -43,6 +43,7 @@ pub const TEXTS: Texts = Texts {
 
         last_tab: "Went to the last tab of the terminal",
         numbered_tab: |number| format!("Went to tab {number} of the terminal"),
+        chose: |command| format!("Chose {command}"),
         looked_at: |page| format!("Looked at {page}"),
         opened: |it| format!("Opened {it}"),
         cancelled: "Cancelled what an app asked",

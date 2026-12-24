@@ -285,6 +285,15 @@ pub struct AxElement {
     /// Only of what has the keys: as in `AxFocus`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub takes_text: Option<bool>,
+    /// Only of a command in a closed menu: the keys that do the same, as `press`
+    /// takes them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keys: Option<String>,
+    /// Of a control that has texts in it: the first one. A row that says
+    /// "Deliveries" and below that "12 Elm Street" may be called by both, and
+    /// people call it by this one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first_text: Option<String>,
     pub x: i64,
     pub y: i64,
     pub w: i64,

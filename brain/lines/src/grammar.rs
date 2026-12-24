@@ -15,6 +15,7 @@ use crate::paths::is_path;
 use crate::place::{Area, Place, Point, Scale};
 use crate::quotes::{is_quoted, said, unquote};
 use crate::reach::{self, Reach};
+use crate::way::is_way;
 
 pub const MAX_TYPED: usize = 2_000;
 pub const MAX_OPENED: usize = 200;
@@ -49,9 +50,9 @@ const ALIASES: [(&str, &str); 21] = [
 ];
 
 /// All verbs but the ones that draw.
-const VERBS: [&str; 22] = [
-    "cancel", "click", "copy", "done", "double", "drag", "focus", "hold", "inspect", "move", "note", "open", "point",
-    "press", "release", "report", "say", "scroll", "tab", "task", "type", "wait",
+const VERBS: [&str; 23] = [
+    "cancel", "choose", "click", "copy", "done", "double", "drag", "focus", "hold", "inspect", "move", "note", "open",
+    "point", "press", "release", "report", "say", "scroll", "tab", "task", "type", "wait",
 ];
 
 /// Bullets, a number or backticks before a line.
@@ -185,16 +186,20 @@ impl Grammar<'_> {
             return Ok(Verb::Open { name, to_read });
         }
         match verb {
-            "type" | "say" | "done" | "note" | "open" | "tab" | "focus" if is_capital && !is_quoted(rest) => {
+            "type" | "say" | "done" | "note" | "open" | "tab" | "choose" | "focus"
+                if is_capital && !is_quoted(rest) =>
+            {
                 Err(No::Prose)
             }
+            // "choose the one that you like".
+            "choose" if !is_quoted(rest) && !is_way(rest) => Err(No::Prose),
             "point" | "scroll" if is_capital && !begins_with_number(rest) => Err(No::Prose),
             _ if takes_element && (verb == "focus" || rest.starts_with('#')) => {
                 Err(format!("{verb} needs #N (an element id from the table)").into())
             }
             "tab" if rest == "last" => Ok(Verb::Tab(Tab::OfTheTerminal(Nth::Last))),
             "tab" if begins_with_number(rest) => nth_tab(rest),
-            "type" | "say" | "done" | "note" | "open" | "tab" => with_words(verb, rest),
+            "type" | "say" | "done" | "note" | "open" | "tab" | "choose" => with_words(verb, rest),
             "point" => self.point(rest),
             "scroll" => self.scroll(rest),
             "move" | "double" | "click" | "drag" | "inspect" | "copy" => self.pointer(verb, rest, button),
@@ -401,6 +406,7 @@ fn with_words(verb: &str, rest: &str) -> Read<Verb> {
             to_read: false,
         },
         "tab" => Verb::Tab(Tab::Named(named(text)?)),
+        "choose" => Verb::Choose(chosen(text)?),
         "say" => Verb::Say(text),
         "done" => Verb::Done(text),
         _ => Verb::Note(text),
@@ -438,6 +444,13 @@ fn named(name: String) -> Result<String, String> {
         false => Err(format!(
             "tab needs the name of a tab or a window (1-{MAX_OPENED} printable chars); the key is press tab"
         )),
+    }
+}
+
+fn chosen(way: String) -> Result<String, String> {
+    match is_name(&way) && is_way(&way) {
+        true => Ok(way),
+        false => Err("choose needs the way to a command in the menus: choose \"File > Save\"".into()),
     }
 }
 

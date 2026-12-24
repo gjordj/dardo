@@ -341,6 +341,17 @@ pub struct AxQuery {
     /// `ax.app`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opens: Option<String>,
+    /// Only the commands in the menus of the app in front, which stay closed, for
+    /// a client that can `ax.menus`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub menus: Option<bool>,
+    /// Only the command that `choose` finds there by this way.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chooses: Option<String>,
+    /// Only what is in the window in front, and what is open over it. A client
+    /// that does not know this lists all it sees, and nobody minds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub front: Option<bool>,
 }
 
 /// In pixels of a frame.

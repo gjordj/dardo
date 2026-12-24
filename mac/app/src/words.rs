@@ -158,6 +158,7 @@ pub fn did(OrderLine { line, wrote, on, .. }: &OrderLine, reads: Option<Language
         "tab" if rest == "last" => did.last_tab.into(),
         "tab" if rest.parse::<u8>().is_ok() => (did.numbered_tab)(rest),
         "tab" => (did.went_to)(Some(rest)),
+        "choose" => (did.chose)(rest),
         "open" => match rest.strip_suffix("\" to read") {
             Some(page) => (did.looked_at)(page.trim_matches('"')),
             None => (did.opened)(rest.trim_matches('"')),
@@ -310,6 +311,7 @@ mod tests {
                 "Looked at https://example.com",
             ),
             ("tab \"Audio\"", None, "Went to \"Audio\""),
+            ("choose \"File > Save\"", None, "Chose \"File > Save\""),
             ("- `tab 3`", None, "Went to tab 3 of the terminal"),
             ("tab last", None, "Went to the last tab of the terminal"),
             ("cancel", None, "Cancelled what an app asked"),
