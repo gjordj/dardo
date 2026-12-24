@@ -14,7 +14,7 @@ use objc2_foundation::{NSNotification, NSObjectProtocol};
 
 use super::stepper::Stepper;
 use crate::own::Own;
-use crate::page::{Do, Kind};
+use crate::page::{Do, Kind, Near, Phrase};
 
 /// Does something with what the windows know, and looks after what comes of it.
 pub type Act = Rc<dyn Fn(Box<dyn FnOnce(&mut Own)>)>;
@@ -53,8 +53,12 @@ define_class!(
                     let place = menu.and_then(|menu| menu.indexOfSelectedItem().try_into().ok());
                     self.run(choose, place.unwrap_or(usize::MAX));
                 }
+                Kind::Phrase(Phrase {
+                    near: Near::Button(_, press),
+                    ..
+                }) => self.run(press, ()),
                 // Its delegate hears of a field, and nobody touches the rest.
-                Kind::Button { .. } | Kind::Seconds { .. } | Kind::Field { .. } | Kind::Dart => {}
+                Kind::Button { .. } | Kind::Seconds { .. } | Kind::Field { .. } | Kind::Dart | Kind::Phrase(_) => {}
             }
         }
     }

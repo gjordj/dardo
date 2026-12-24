@@ -7,6 +7,7 @@ use std::rc::Rc;
 use dardo_app::Settings;
 use dardo_stage::keys::Keys;
 
+use super::Phrase;
 use crate::own::Own;
 
 #[derive(Clone, PartialEq)]
@@ -48,6 +49,8 @@ pub enum Kind {
     },
     /// The dart where the user meets it.
     Dart,
+    /// All of a line about something that one can say.
+    Phrase(Phrase),
 }
 
 /// One of a choice.

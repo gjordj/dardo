@@ -2,11 +2,13 @@
 //! equal when they look the same.
 
 mod control;
+mod phrase;
 
 use dardo_stage::keys::Keys;
 
 use crate::own::Own;
 pub use control::*;
+pub use phrase::*;
 
 /// From top to bottom.
 #[derive(Clone, PartialEq, Default)]

@@ -47,6 +47,13 @@ pub fn make(kind: &Kind, room: Option<f64>, target: &Retained<Target>, mtm: Main
         }
         Kind::Seconds { seconds, .. } => Stepper::new(*seconds, target, mtm).into_super().into_super(),
         Kind::Dart => dart(NSSize::new(DART, DART + 2.0 * LIFT), mtm).into_super(),
+        Kind::Phrase(phrase) => {
+            let made = Button::new(Face::Phrase, target, mtm);
+            if phrase.is_only_read() {
+                made.is_only_read();
+            }
+            made.into_super().into_super().into_super()
+        }
     }
 }
 

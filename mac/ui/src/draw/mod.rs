@@ -17,6 +17,7 @@ mod make;
 mod marks;
 mod menu;
 mod photo;
+mod phrase;
 mod pictured;
 mod plates;
 mod row;

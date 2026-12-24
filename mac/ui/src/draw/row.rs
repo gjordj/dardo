@@ -192,9 +192,9 @@ impl RowView {
         let Row { words, mark, note, .. } = row;
         let on = On {
             words: words.clone(),
-            keys: None,
             mark: *mark,
             note: note.clone(),
+            ..On::default()
         };
         // What is cut can be read whole under the pointer.
         let all = face(row.style).cuts(&on, self.inside);
@@ -232,7 +232,8 @@ impl RowView {
             Said::Words(_) => None,
         };
         let controls = self.controls.iter();
-        let controls = controls.filter_map(|control| control.view.clone().downcast().ok());
+        let controls = controls.filter_map(|control| control.view.clone().downcast::<NSButton>().ok());
+        let controls = controls.filter(|control| control.isEnabled());
         words.into_iter().chain(controls).collect()
     }
 
@@ -316,7 +317,8 @@ fn line(row: &Row, room: Room, mtm: MainThreadMarker) -> Retained<NSStackView> {
     // What is said of the row above it is only as high as its words, or its
     // picture.
     let is_small = row.style == Style::Label && row.gap == Gap::None;
-    if !row.wraps && !is_small && row.picture.is_none() {
+    let is_phrase = |control: &Control| matches!(control.kind, Kind::Phrase(_));
+    if !row.wraps && !is_small && !row.controls.iter().any(is_phrase) && row.picture.is_none() {
         let height = line.heightAnchor().constraintGreaterThanOrEqualToConstant(HEIGHT);
         height.setActive(true);
     }
