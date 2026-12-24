@@ -404,9 +404,7 @@ impl Planning {
             let shown: Vec<_> = run.runner.lines().iter().map(ToString::to_string).collect();
             self.memory.answered(&title, &shown.join("; "));
         } else {
-            let said = run.runner.said();
-            let last = said[said.len().saturating_sub(2)..].join(" ");
-            self.remember(task, &title, &outcome, &last);
+            self.remember(task, &title, &outcome, &run.runner.last_words());
         }
         self.report(task, &outcome, model)
     }

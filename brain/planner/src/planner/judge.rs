@@ -28,9 +28,7 @@ impl Planner {
         if settings.guide() && turned.ran && (turned.done.is_some() || !turned.inspected) {
             // Answered: the user acts next. When every line was refused, the
             // model gets another turn with the reasons.
-            let said = runner.story.said();
-            let words = || said[said.len().saturating_sub(2)..].join(" ");
-            let summary = turned.done.clone().unwrap_or_else(words);
+            let summary = turned.done.clone().unwrap_or_else(|| runner.story.last_words());
             return Break(Outcome::Done {
                 summary: Some(if summary.is_empty() { "answered".into() } else { summary }),
             });

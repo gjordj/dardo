@@ -121,6 +121,13 @@ impl Story {
         self.said.borrow()
     }
 
+    /// The last words for the user: the last thing they were told, and what came
+    /// right before it.
+    pub fn last_words(&self) -> String {
+        let said = self.said.borrow();
+        said[said.len().saturating_sub(2)..].join(" ")
+    }
+
     /// The news, once: they are part of the prompt from here on.
     pub fn take_news(&self) -> Vec<String> {
         self.news.take()
@@ -159,6 +166,16 @@ mod tests {
         story.tell("b");
         story.put_back(told);
         assert_eq!(story.take_news(), ["a", "b"]);
+    }
+
+    #[test]
+    fn the_last_words_are_the_last_two_things_that_were_said() {
+        let story = Story::default();
+        assert_eq!(story.last_words(), "");
+        for (words, last) in [("One.", "One."), ("Two.", "One. Two."), ("Three.", "Two. Three.")] {
+            story.say(words);
+            assert_eq!(story.last_words(), last);
+        }
     }
 
     #[test]

@@ -143,9 +143,9 @@ impl Runner {
         self.story.lines().clone()
     }
 
-    /// What the user was told, in order.
-    pub fn said(&self) -> Vec<String> {
-        self.story.said().clone()
+    /// The last words for the user.
+    pub fn last_words(&self) -> String {
+        self.story.last_words()
     }
 
     /// Run lines nobody planned: the user's own, or a voice model's. Returns
