@@ -1226,6 +1226,58 @@ async fn money_that_they_never_spoke_of_waits_for_a_yes() {
     }
 }
 
+/// It is not their word, whatever they chose for their own, and they read whose it
+/// is.
+#[tokio::test]
+async fn what_another_program_wants_waits_for_a_yes_and_says_who_wants_it() {
+    let lines = [
+        ("click 5 5", Some(button("Send")), "Send it?"),
+        ("click 5 5", Some(button("Pay $41.20")), "Pay $41.20?"),
+        ("click 5 5", Some(button("Delete")), "Delete it?"),
+        ("press cmd+w", None, "Close the window?"),
+        ("press cmd+q", None, "Quit this app?"),
+    ];
+    for asks in [Asks::First, Asks::Announces, Asks::Never] {
+        for (written, on, question) in &lines {
+            for says_yes in [true, false] {
+                let mut desk = desk();
+                desk.settings.asks = asks;
+                desk.user.yes.set(says_yes);
+                let request = AskedFor::by_a_program("Claude Code").in_the_tongue_of("send it and close the window");
+                desk.user.asked_for.replace(request);
+                let landing = Landing {
+                    targets: on.iter().cloned().collect(),
+                    ..Landing::default()
+                };
+                let (gate, cmd) = (desk.gate(), line(written));
+                let assessed = gate.assess(&cmd, None, "tidy up", &landing, true).await;
+                let said = gate.finalize(&cmd, assessed).await;
+                let action = if says_yes { Action::Allow } else { Action::Deny };
+                assert_eq!(said.action, action, "{written} {asks:?}");
+                assert_eq!(
+                    desk.heard()[1..],
+                    [format!("asked: Claude Code: {question}")],
+                    "{asks:?}"
+                );
+            }
+        }
+    }
+}
+
+/// What does no harm runs for them as it does for the user.
+#[tokio::test]
+async fn what_does_no_harm_runs_for_another_program_too() {
+    for asks in [Asks::First, Asks::Announces, Asks::Never] {
+        let mut desk = desk();
+        desk.settings.asks = asks;
+        desk.user.asked_for.replace(AskedFor::by_a_program("Claude Code"));
+        let said = desk.run(&["press tab", "scroll 5 5 0 -300", "type \"hello\""]).await;
+        assert_eq!(actions(&said), [Action::Allow; 3], "{asks:?}");
+        assert_eq!(desk.asked(), [""; 0]);
+        assert!(desk.gate().asks(), "whoever runs the lines finds out what has the keys");
+    }
+}
+
 /// Nobody asks for these by voice, and three seconds are too short to read them.
 #[tokio::test]
 async fn what_hides_what_it_does_waits_for_a_yes() {

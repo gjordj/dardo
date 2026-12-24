@@ -24,6 +24,8 @@ the tag `python-and-swift`.
 - `freefall run`, `replay` and `bench`: the brain has no eyes and hands of its own
   any more. The apps have them.
 - MCP over HTTP. `dardo mcp` talks over standard input and output.
+- The MCP tools for one step at a time. Another program says what it wants, and waits
+  for the end of it.
 - Saved routines and the pointer models: they were experiments.
 - Whisper and Canary through ONNX: slower or less precise than what stays.
   Whisper runs through whisper.cpp (`whisper-local`).

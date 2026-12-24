@@ -139,6 +139,7 @@ fn main() {
     for (name, view) in [
         ("asks", with(|settings| settings.ask(true))),
         ("at-once", with(|settings| settings.count_down(false))),
+        ("programs", with(|settings| settings.programs_ask = true)),
     ] {
         let name = format!("settings-{name}");
         shoot(name, Window::Settings, Shown::Settings, &view, &own);

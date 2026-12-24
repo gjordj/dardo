@@ -55,12 +55,13 @@ impl Floor {
         }
     }
 
-    /// The one turn. `None`: something else has it.
+    /// The one turn, for nobody.
+    #[cfg(test)]
     pub fn take(self: &Rc<Self>) -> Option<Turn> {
         self.take_for(Trace::default())
     }
 
-    /// The same, to do what the user ordered.
+    /// The one turn, to do what somebody ordered. `None`: something else has it.
     pub fn take_for(self: &Rc<Self>, trace: Trace) -> Option<Turn> {
         if self.is_busy() {
             return None;

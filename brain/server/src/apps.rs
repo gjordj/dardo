@@ -14,6 +14,7 @@ use futures_util::future::join;
 use futures_util::{SinkExt, StreamExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::mpsc::unbounded_channel;
+use tokio::sync::watch;
 use tokio::time::timeout;
 use tokio_tungstenite::tungstenite::handshake::server::{ErrorResponse, Request, Response};
 use tokio_tungstenite::tungstenite::http::StatusCode;
@@ -36,6 +37,8 @@ type Socket = WebSocketStream<TcpStream>;
 pub struct Apps {
     shared: Shared,
     sessions: RefCell<Vec<Rc<Session>>>,
+    /// Other programs may ask them for something. Nobody has said so yet.
+    pub lets_programs_ask: watch::Sender<bool>,
 }
 
 impl Apps {
@@ -43,6 +46,7 @@ impl Apps {
         Apps {
             shared,
             sessions: RefCell::default(),
+            lets_programs_ask: watch::Sender::default(),
         }
     }
 

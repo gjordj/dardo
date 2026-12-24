@@ -1,7 +1,8 @@
 //! Claude Code for whoever does not have it yet: it comes from Anthropic, as it
-//! does for everybody, and they sign in there in their browser. Only the user
-//! asks for either.
+//! does for everybody, and they sign in there in their browser. It can also have
+//! this program among its tools. Only the user asks for any of that.
 
+use std::path::Path;
 use std::process::Output;
 use std::time::Duration;
 
@@ -13,6 +14,8 @@ use super::ClaudeCode;
 const INSTALLER: &str = "https://claude.ai/install.sh";
 /// For a slow line, and for whoever has no plan yet.
 const LIMIT: Duration = Duration::from_secs(30 * 60);
+/// It writes one more tool down.
+const ADDS_WITHIN: Duration = Duration::from_secs(60);
 const LINE: usize = 200;
 
 impl ClaudeCode {
@@ -45,18 +48,37 @@ impl ClaudeCode {
         let is_done = done.is_some_and(|done| done.status.success());
         is_done.then_some(()).ok_or("Nobody signed in.".into())
     }
+
+    /// From then on it starts `program` wherever the user works with it, and can ask
+    /// for something there.
+    pub async fn add(&self, program: &Path) -> Result<(), String> {
+        let claude = self.find().map_err(|why| why.to_string())?;
+        let program = program.to_string_lossy();
+        let add = ["mcp", "add", "--scope", "user", "dardo", "--", &program, "mcp"];
+        let done = claude.run(&add, ADDS_WITHIN).await;
+        let done = done.ok_or("Claude Code takes too long.")?;
+        match last_line(&done) {
+            _ if done.status.success() => Ok(()),
+            Some(line) if line.contains("already exists") => Ok(()),
+            Some(line) => Err(format!("Claude Code says: {}", prefix(&line, LINE))),
+            None => Err("Claude Code does not say why.".into()),
+        }
+    }
+}
+
+fn why(done: &Output) -> String {
+    match last_line(done) {
+        Some(line) if line.starts_with("curl: ") => "This Mac does not reach claude.ai.".into(),
+        Some(line) => format!("Its installer says: {}", prefix(&line, LINE)),
+        None => "Its installer does not say why.".into(),
+    }
 }
 
 /// The last thing it says is what it ended with.
-fn why(done: &Output) -> String {
+fn last_line(done: &Output) -> Option<String> {
     let said = [&done.stdout, &done.stderr].map(|bytes| String::from_utf8_lossy(bytes).into_owned());
     let last = said.iter().rev().flat_map(|said| said.lines().rev());
-    let last = last.map(str::trim).find(|line| !line.is_empty());
-    match last {
-        Some(line) if line.starts_with("curl: ") => "This Mac does not reach claude.ai.".into(),
-        Some(line) => format!("Its installer says: {}", prefix(line, LINE)),
-        None => "Its installer does not say why.".into(),
-    }
+    last.map(str::trim).find(|line| !line.is_empty()).map(str::to_owned)
 }
 
 #[cfg(all(test, unix))]
@@ -135,6 +157,40 @@ mod tests {
         };
         let (done, ()) = futures_util::future::join(claude.sign_in(), signs_in).await;
         assert_eq!(done, Ok(()));
+    }
+
+    #[tokio::test]
+    async fn it_takes_this_program_among_its_tools() {
+        let program = Path::new("/Applications/Free Fall.app/Contents/MacOS/Dardo");
+        let (home, claude) = somebody(r#"printf '%s\n' "$@" > "$HOME/args""#);
+        assert_eq!(claude.add(program).await, Ok(()));
+        let args = std::fs::read_to_string(home.path().join("args")).unwrap();
+        let program = program.to_str().unwrap();
+        assert_eq!(
+            args.lines().collect::<Vec<_>>(),
+            ["mcp", "add", "--scope", "user", "dardo", "--", program, "mcp"]
+        );
+    }
+
+    #[tokio::test]
+    async fn one_that_it_has_already_is_as_good_and_all_else_is_a_sentence() {
+        for (body, answer) in [
+            (
+                "echo 'MCP server dardo already exists in user config' >&2; exit 1",
+                Ok(()),
+            ),
+            (
+                "echo 'error: no room' >&2; exit 1",
+                Err("Claude Code says: error: no room"),
+            ),
+            ("exit 1", Err("Claude Code does not say why.")),
+        ] {
+            let (_home, claude) = somebody(body);
+            let done = claude.add(Path::new("/dardo")).await;
+            assert_eq!(done, answer.map_err(str::to_owned), "{body}");
+        }
+        let (_home, claude) = nobody();
+        assert!(claude.add(Path::new("/dardo")).await.is_err());
     }
 
     #[tokio::test]

@@ -539,9 +539,10 @@
       "type": "object", "required": ["at", "said"], "additionalProperties": false,
       "properties": {
         "at": {"type": "number", "minimum": 0, "description": "As in Order."},
-        "said": {"type": "string", "description": "In their words, as they were understood. Never empty: one without words is told of when it is over."}
+        "said": {"type": "string", "description": "In their words, as they were understood. Never empty: one without words is told of when it is over."},
+        "who": {"type": "string", "description": "As in Order."}
       },
-      "examples": [{"at": 1798000867.123, "said": "tell Ada that I am late"}]
+      "examples": [{"at": 1798000867.123, "said": "tell Ada that I am late"}, {"at": 1798000902.8, "said": "open the budget", "who": "Claude Code"}]
     },
     "Order": {
       "x-events": ["order.ended"], "x-direction": "brain-to-client",
@@ -551,6 +552,7 @@
         "at": {"type": "number", "minimum": 0, "description": "When they had said it, or typed it, in seconds since 1970."},
         "said": {"type": "string", "description": "In their words, as they were understood. Empty: they said none, or nobody could read them."},
         "by": {"enum": ["voice", "typed", "again"], "description": "again: they chose one from before, or it goes on after it made room for another one."},
+        "who": {"type": "string", "description": "The other program that asked for it, by the name it gives itself, and said is in its words then. Without it the user asked."},
         "app": {"type": "string", "description": "The app in front then."},
         "did": {"type": "array", "items": {"$ref": "#/$defs/OrderLine"}, "description": "What was done for it, one after another."},
         "ended": {"enum": ["done", "asked", "silent", "went on", "failed", "stopped by Esc", "stopped by voice", "stopped by hand", "stopped"],
@@ -560,7 +562,8 @@
       },
       "examples": [
         {"at": 1798000867.123, "said": "tell Ada that I am late", "by": "voice", "app": "Mail", "did": [{"line": "click 640 212", "wrote": "click @\"Reply\"", "on": "button \"Reply\"", "how": "ok", "after_ms": 1104}, {"line": "type (9 letters)", "how": "error: no_echo", "after_ms": 1420}], "ended": "failed", "why": "The field took no text.", "took_ms": 2410},
-        {"at": 1798000871.5, "said": "", "by": "voice", "did": [], "ended": "failed", "why": "No speech heard", "took_ms": 300}
+        {"at": 1798000871.5, "said": "", "by": "voice", "did": [], "ended": "failed", "why": "No speech heard", "took_ms": 300},
+        {"at": 1798000902.8, "said": "open the budget", "by": "typed", "who": "Claude Code", "did": [{"line": "open \"Budget\"", "how": "ok", "after_ms": 1900}], "ended": "done", "took_ms": 2600}
       ]
     },
     "OrderLine": {

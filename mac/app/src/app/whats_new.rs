@@ -26,7 +26,7 @@ struct New {
 /// What a card has room for, from the oldest. The settings say how many they have
 /// seen of all that there ever were: a new one goes to the end, and the first of
 /// them to [`OLDER`].
-const ALL: [New; 3] = [
+const ALL: [New; 4] = [
     New {
         says: [
             "Say “when I say mail, open Gmail”, and then just “mail”",
@@ -47,6 +47,13 @@ const ALL: [New; 3] = [
             "Di «¿qué hay de nuevo?» para volver a ver esto",
         ],
         is_it: |did| did == Did::AskedWhatIsNew,
+    },
+    New {
+        says: [
+            "Let Claude Code use Dardo: say “open Dardo’s settings”",
+            "Deja que Claude Code use Dardo: di «abre los ajustes de Dardo»",
+        ],
+        is_it: |did| did == Did::LetProgramsAsk,
     },
 ];
 

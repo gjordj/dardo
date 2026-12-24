@@ -97,14 +97,14 @@ mod pictures {
         }
 
         /// So much of it they have tried.
-        fn whats_new(&mut self, [title, tries @ ..]: [&str; 4], tried: usize, text_size: TextSize) {
-            self.muted_news([title, tries[0], tries[1], tries[2]], tried, None, text_size);
+        fn whats_new(&mut self, news: [&str; 5], tried: usize, text_size: TextSize) {
+            self.muted_news(news, tried, None, text_size);
         }
 
         /// `talk`: how they can talk to it, while nobody hears them.
         fn muted_news(
             &mut self,
-            [title, tries @ ..]: [&str; 4],
+            [title, tries @ ..]: [&str; 5],
             tried: usize,
             talk: Option<[&str; 3]>,
             text_size: TextSize,
@@ -568,17 +568,19 @@ mod pictures {
         "Copy the total to the budget",
         "Write it to Ana",
     ];
-    const NEW: [&str; 4] = [
+    const NEW: [&str; 5] = [
         "What’s new",
         "Say “when I say mail, open Gmail”, and then just “mail”",
         "If something fails, say “report this”",
         "Say “what’s new?” to see this again",
+        "Let Claude Code use Dardo: say “open Dardo’s settings”",
     ];
-    const NEW_IN_SPANISH: [&str; 4] = [
+    const NEW_IN_SPANISH: [&str; 5] = [
         "What’s new",
         "Di «cuando diga correo, abre Gmail», y luego solo «correo»",
         "Si algo falla, di «reporta esto»",
         "Di «¿qué hay de nuevo?» para volver a ver esto",
+        "Deja que Claude Code use Dardo: di «abre los ajustes de Dardo»",
     ];
     const FIRST: [&str; 4] = [
         "Say “open Notes”",

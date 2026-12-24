@@ -26,7 +26,7 @@ use futures_util::FutureExt;
 use tokio::task::{JoinHandle, spawn_local};
 use tokio::time::sleep;
 
-pub use self::wanted::{How, Wanted, What};
+pub use self::wanted::{Wanted, What};
 use super::asked::{Asked, Cause};
 use super::board::Ending;
 use super::floor::{Stop, Turn};
@@ -51,8 +51,8 @@ pub struct Started {
 
 /// How a task gets done.
 enum Way {
-    /// Its words say it. How a model does it is for when they do not.
-    Instant(Instant, Option<Rc<dyn Decider>>, How),
+    /// Its words say it.
+    Instant(Instant, Option<Rc<dyn Decider>>),
     /// By a model that writes the whole way at once. It may only go on with what an
     /// app asks since it was done.
     Errand(Box<dyn Conversation>, Option<String>),
@@ -78,8 +78,8 @@ pub struct Planning {
     told: RefCell<Vec<u64>>,
     /// Those that were stopped before anything was done for them.
     unbegun: RefCell<Vec<u64>>,
-    /// Started ahead for the next errand, by its spec.
-    next: RefCell<Option<(String, Box<dyn Conversation>)>>,
+    /// Started ahead for the next errand.
+    next: RefCell<Option<Box<dyn Conversation>>>,
 }
 
 impl Planning {
@@ -162,25 +162,16 @@ impl Planning {
         if matches!(&wanted.what, What::New { title, .. } if title.trim().is_empty()) {
             return Err("empty task".into());
         }
-        let mode = wanted.how.mode.unwrap_or(place.terms.mode());
-        place.terms.check(mode)?;
         let instant = match &wanted.what {
-            // Whoever names a model wants that model to do it.
-            What::New { title, .. } if wanted.how.model.is_none() && wanted.tried.is_none() => {
-                Instant::read(title, wanted.pointer, false, place)
-            }
+            What::New { title, .. } if wanted.tried.is_none() => Instant::read(title, wanted.pointer, false, place),
             _ => None,
         };
         let way = match (instant, wanted.asks) {
-            (Some(instant), _) => {
-                let decider = self.decider(wanted.how.decider.clone())?;
-                Way::Instant(instant, decider, wanted.how)
-            }
-            (None, None) => self.by_a_model(mode, wanted.how)?,
+            (Some(instant), _) => Way::Instant(instant, place.decider()?),
+            (None, None) => self.by_a_model()?,
             // The planner would do all of it again.
-            (None, asks) => Way::Errand(self.for_an_errand(mode, &wanted.how).ok_or("no model for it")?, asks),
+            (None, asks) => Way::Errand(self.for_an_errand().ok_or("no model for it")?, asks),
         };
-        place.terms.switch(mode)?;
         let task = match wanted.what {
             What::New { title, origin } => place.board.begin(&title, origin),
             What::Again(task) => {
@@ -209,32 +200,25 @@ impl Planning {
         Ok(Started { task, work })
     }
 
-    fn decider(&self, named: Option<String>) -> Judge {
-        match named {
-            Some(spec) => self.place.services.decider(&spec),
-            None => self.place.decider(),
-        }
-    }
-
-    fn by_a_model(&self, mode: Mode, how: How) -> Result<Way, Refusal> {
-        match self.for_an_errand(mode, &how) {
+    fn by_a_model(&self) -> Result<Way, Refusal> {
+        match self.for_an_errand() {
             Some(model) => Ok(Way::Errand(model, None)),
-            None => self.planned(mode, how),
+            None => self.planned(),
         }
     }
 
-    fn planned(&self, mode: Mode, how: How) -> Result<Way, Refusal> {
+    fn planned(&self) -> Result<Way, Refusal> {
         let place = &self.place;
-        let spec = how.model.unwrap_or_else(|| place.config.provider.clone());
+        let spec = place.config.provider.clone();
         check_key(&spec, &place.config, &place.terms)?;
-        if is_scripted(&spec) && !place.terms.takes_scripts(mode) {
+        if is_scripted(&spec) && !place.terms.takes_scripts(place.terms.mode()) {
             return Err(Refusal::Scripted);
         }
         let model = place.services.model(&spec)?;
-        let decider = self.decider(how.decider)?;
+        let decider = place.decider()?;
         let checker = match &decider {
             Some(decider) => Some(decider.clone()),
-            None => self.second_look(&spec, mode)?,
+            None => self.second_look(&spec)?,
         };
         // One on this computer needs none.
         let online = match egress::is_local(egress::Job::Planner, &spec, &place.config) {
@@ -253,10 +237,10 @@ impl Planning {
     /// Where no decider can tell whether a task is done, its own model looks
     /// at the screen once more, which it sees anyway. One on this computer
     /// would take too long.
-    fn second_look(&self, model: &str, mode: Mode) -> Judge {
+    fn second_look(&self, model: &str) -> Judge {
         let place = &self.place;
         let is_slow = egress::is_local(egress::Job::Planner, model, &place.config);
-        if mode.posts_nothing() || is_slow {
+        if place.terms.mode().posts_nothing() || is_slow {
             return Ok(None);
         }
         place.services.decider(&format!("structured:{model}"))
@@ -270,9 +254,7 @@ impl Planning {
         self.place.forgot();
         let work = async {
             match way {
-                Way::Instant(instant, decider, how) => {
-                    self.run_lines(task, asked, turn.clone(), instant, decider, how).await
-                }
+                Way::Instant(instant, decider) => self.run_lines(task, asked, turn.clone(), instant, decider).await,
                 Way::Errand(model, asks) => self.run_errand(task, asked, turn.clone(), model, asks).await,
                 Way::Planned(model, minds) => self.carry_out(task, asked, turn.clone(), &model, minds).await,
             }
@@ -318,19 +300,19 @@ impl Planning {
         turn: Rc<Turn>,
         instant: Instant,
         decider: Option<Rc<dyn Decider>>,
-        how: How,
     ) -> Ending {
         let place = &self.place;
         let lines = match unless(turn.stopped(), instant.lines(place)).await {
             Ok(Ok(Some(lines))) => lines,
             Ok(Ok(None)) => {
-                let ending = self.hand_on(task, asked, turn, how).await;
+                let ending = self.hand_on(task, asked, turn).await;
                 return ending.unwrap_or_else(|| self.gave_up(task, instant::CODE, instant.has_no_place(&self.place)));
             }
             Ok(Err(why)) => return self.gave_up(task, instant::CODE, why),
             Err(_) => return Ending::Stopped,
         };
-        let this_line = Asked::once(instant.cause(place.board.is_by_user(task)));
+        let by_another = (!place.board.is_by_user(task)).then(|| asked.cause().asked);
+        let this_line = Asked::once(instant.cause(by_another));
         let run = match place.run(turn.clone(), this_line, Space::Pixels, decider) {
             Ok(run) => run,
             Err(refusal) => return self.gave_up(task, refusal.code(), refusal.to_string()),
@@ -345,6 +327,7 @@ impl Planning {
                 }
                 Ordered::Waits { told, .. } => {
                     place.board.note(task, told);
+                    turn.trace().tells(told);
                     place.client.wire.tell(ev::SAY, &Say { text: told.into() });
                     Ending::Done
                 }
@@ -353,7 +336,7 @@ impl Planning {
                 Ordered::Unknown { why, tried } => {
                     drop(run);
                     self.tried.replace(tried.map(|line| (task, line)));
-                    let ending = self.hand_on(task, asked, turn, how).await;
+                    let ending = self.hand_on(task, asked, turn).await;
                     ending.unwrap_or_else(|| self.gave_up(task, instant::CODE, why))
                 }
             },
@@ -361,8 +344,8 @@ impl Planning {
     }
 
     /// Its words did not say it: a model does it. `None`: there is none.
-    async fn hand_on(self: &Rc<Self>, task: u64, asked: Rc<Asked>, turn: Rc<Turn>, how: How) -> Option<Ending> {
-        match self.by_a_model(self.place.terms.mode(), how).ok()? {
+    async fn hand_on(self: &Rc<Self>, task: u64, asked: Rc<Asked>, turn: Rc<Turn>) -> Option<Ending> {
+        match self.by_a_model().ok()? {
             Way::Errand(model, asks) => Some(self.run_errand(task, asked, turn, model, asks).await),
             Way::Planned(model, minds) => Some(self.carry_out(task, asked, turn, &model, minds).await),
             Way::Instant(..) => None,
@@ -489,7 +472,7 @@ mod tests {
 
     use super::report::MAX_MESSAGE;
     use super::*;
-    use crate::session::testing::{World, judged_by_words};
+    use crate::session::testing::{World, judged, judged_by_words};
 
     /// The user types it, and it runs to its end.
     async fn ask(planning: &Rc<Planning>, title: &str) -> u64 {
@@ -498,6 +481,13 @@ mod tests {
         // Let the app read the last of it.
         sleep(Duration::from_millis(1)).await;
         started.task
+    }
+
+    fn with(model: &str) -> Config {
+        Config {
+            provider: model.into(),
+            ..judged()
+        }
     }
 
     fn update(world: &World, state: &str) -> Value {
@@ -527,16 +517,10 @@ mod tests {
     #[tokio::test(flavor = "local", start_paused = true)]
     async fn without_internet_it_says_so_and_waits_unless_the_model_is_here() {
         for (model, turns) in [("claude-code:m", 0), ("ollama:m", 1)] {
-            let (world, asked) = World::planning(json!({"mode": "background"}), ["press tab\ndone \"moved on\"\n"]);
+            let asked = ScriptedModel::new(["press tab\ndone \"moved on\"\n"]);
+            let world = World::with(json!({"mode": "background"}), asked.clone(), with(model));
             world.place.config.online.set(false);
-            let how = How {
-                model: Some(model.into()),
-                ..How::default()
-            };
-            let wanted = Wanted {
-                how,
-                ..Wanted::new("go to the next field", Origin::User)
-            };
+            let wanted = Wanted::new("go to the next field", Origin::User);
             let started = world.session.planning.start(wanted).unwrap();
             sleep(Duration::from_secs(600)).await;
             assert_eq!(asked.turns(), turns, "{model}");
@@ -555,17 +539,13 @@ mod tests {
             ("drive", "ollama:m", false),
             ("dry-run", "claude-code:m", false),
         ] {
-            let (world, _) = World::planning(json!({"mode": mode}), ["press tab\ndone \"moved on\"\n"]);
-            let how = How {
-                model: Some(model.into()),
-                decider: Some("local".into()),
-                ..How::default()
+            let config = Config {
+                decider: "local".into(),
+                ..with(model)
             };
-            let wanted = Wanted {
-                how,
-                ..Wanted::new("go to the next field", Origin::User)
-            };
-            world.session.planning.start(wanted).unwrap().work.await.unwrap();
+            let played = ScriptedModel::new(["press tab\ndone \"moved on\"\n"]);
+            let world = World::with(json!({"mode": mode}), played, config);
+            ask(&world.session.planning, "go to the next field").await;
             let looks = format!("structured:{model}");
             assert_eq!(
                 world.services.asked.borrow().contains(&looks),
@@ -607,14 +587,12 @@ mod tests {
 
     #[tokio::test(flavor = "local", start_paused = true)]
     async fn a_decider_nobody_knows_is_no_reason_to_go_on_without_one() {
-        let (world, _) = World::planning(json!({}), ["press tab\n"]);
-        let wanted = Wanted {
-            how: How {
-                decider: Some("acme".into()),
-                ..How::default()
-            },
-            ..Wanted::new("go to the next field", Origin::User)
+        let config = Config {
+            decider: "acme".into(),
+            ..Config::default()
         };
+        let world = World::with(json!({}), ScriptedModel::new(["press tab\n"]), config);
+        let wanted = Wanted::new("go to the next field", Origin::User);
         let refusal = world.session.planning.start(wanted).err().unwrap();
         assert_eq!(refusal.to_string(), "unknown decider 'acme'");
         assert!(!world.place.floor.is_busy());
@@ -664,19 +642,10 @@ mod tests {
             };
             let config = Config {
                 max_seconds: 120.0,
-                ..Config::default()
+                ..with(provider)
             };
             let world = World::with(json!({"platform": platform}), ScriptedModel::new([reply]), config);
-            let planning = &world.session.planning;
-            let how = How {
-                model: Some(provider.into()),
-                ..How::default()
-            };
-            let wanted = Wanted {
-                how,
-                ..Wanted::new("wait", Origin::User)
-            };
-            planning.start(wanted).unwrap().work.await.unwrap();
+            ask(&world.session.planning, "wait").await;
             sleep(Duration::from_millis(1)).await;
             let error = &world.app.heard("error")[0];
             let message = error["message"].as_str().unwrap();
@@ -697,15 +666,9 @@ mod tests {
     #[tokio::test(flavor = "local", start_paused = true)]
     async fn a_failure_says_why_with_its_hint_whole() {
         let error = ModelError::new(Cause::TimedOut, "x".repeat(500));
-        let world = World::new(json!({"platform": "linux"}), ScriptedModel::new([error.clone(), error]));
-        let wanted = Wanted {
-            how: How {
-                model: Some("ollama:m".into()),
-                ..How::default()
-            },
-            ..Wanted::new("look", Origin::User)
-        };
-        world.session.planning.start(wanted).unwrap().work.await.unwrap();
+        let played = ScriptedModel::new([error.clone(), error]);
+        let world = World::with(json!({"platform": "linux"}), played, with("ollama:m"));
+        ask(&world.session.planning, "look").await;
         sleep(Duration::from_millis(1)).await;
         let error = &world.app.heard("error")[0];
         let message = error["message"].as_str().unwrap();
@@ -726,32 +689,21 @@ mod tests {
 
     #[tokio::test(flavor = "local", start_paused = true)]
     async fn says_no_before_there_is_a_task() {
-        let world = World::planning(json!({"modes": ["dry-run", "background"], "drive_consent": false}), []).0;
-        let planning = &world.session.planning;
-        let refused = |title: &str, how: How| {
-            let wanted = Wanted {
-                how,
-                ..Wanted::new(title, Origin::User)
-            };
-            planning.start(wanted).err().unwrap()
+        let world = |model| World::with(json!({"mode": "background"}), ScriptedModel::new([""; 0]), with(model));
+        let refused = |world: &World, title| {
+            let wanted = Wanted::new(title, Origin::User);
+            let refusal = world.session.planning.start(wanted).err().unwrap();
+            assert!(world.place.board.reports(9).is_empty(), "{title}");
+            refusal
         };
-        let model = |spec: &str, mode| How {
-            mode: Some(mode),
-            model: Some(spec.into()),
-            ..How::default()
-        };
-        assert_eq!(refused(" ", How::default()), "empty task".into());
-        assert_eq!(
-            refused("a", model("claude-code:m", Mode::Drive)),
-            "mode unavailable on this client".into()
-        );
-        assert_eq!(refused("a", model("openai:x", Mode::DryRun)).code(), "missing_key");
-        assert_eq!(refused("a", model("fake:demo", Mode::Background)), Refusal::Scripted);
-        let turn = world.place.floor.take();
-        assert_eq!(refused("a", How::default()), BUSY.into());
+        let ready = world("claude-code:m");
+        assert_eq!(refused(&ready, " "), "empty task".into());
+        assert!(!ready.place.floor.is_busy());
+        let turn = ready.place.floor.take();
+        assert_eq!(refused(&ready, "add up the budget"), BUSY.into());
         drop(turn);
-        assert_eq!(world.place.terms.mode(), Mode::DryRun);
-        assert!(world.place.board.reports(9).is_empty() && !world.place.floor.is_busy());
+        assert_eq!(refused(&world("openai:x"), "add up the budget").code(), "missing_key");
+        assert_eq!(refused(&world("fake:demo"), "add up the budget"), Refusal::Scripted);
     }
 
     #[tokio::test(flavor = "local", start_paused = true)]

@@ -1,19 +1,17 @@
 //! The user types what they want.
 
 use std::fs;
-use std::ops::Deref;
-use std::os::unix::fs::PermissionsExt;
 use std::rc::Rc;
 use std::slice;
 use std::sync::Arc;
-use std::time::Instant;
 
 use dardo::Installed;
 use dardo_app::testing::home;
-use dardo_app::{Rehearsal, Settings, View, Wish};
+use dardo_app::{Rehearsal, Settings, Wish};
 use dardo_hands::{Opening, Place, Takeover, To};
 use dardo_http::testing::{Answer, StubServer};
 use dardo_kernel::config::SpokenShortcut;
+use dardo_kernel::testing::Reply;
 use dardo_protocol::Mode;
 use dardo_protocol::brain::End;
 use dardo_stage::Touch;
@@ -21,76 +19,28 @@ use dardo_stage::testing::Read;
 use dardo_system::testing::FakeElement;
 use dardo_system::{Attribute, Point, Rect};
 use serde_json::json;
-use tempfile::TempDir;
 
-use super::{App, CHAT, EDITOR, SCREEN, TERMINAL, diary, done};
+use super::world::World;
+use super::{App, CHAT, EDITOR, SCREEN, TERMINAL, diary, done, now};
 use crate::brains::Brains;
 
 const MODEL: &str = "vllm:editor";
 const CLAUDE_CODE: &str = "claude-code:m";
-/// Claude Code, as somebody has it on their Mac.
-const CLAUDE: &str = r#"#!/bin/sh
-[ "$*" = "auth status" ] && echo '{"loggedIn": true}' && exit
-while IFS= read -r told; do
-  case "$told" in
-    *"an app asks this"*) says='DONE It asks whether to replace the file.' ;;
-    *) says='click 40 20\nDONE It is saved.' ;;
-  esac
-  said='{"type":"content_block_delta","delta":{"type":"text_delta","text":"'"$says"'"}}'
-  printf '%s\n' '{"type":"system","subtype":"init","tools":[],"mcp_servers":[]}' \
-    '{"type":"stream_event","event":'"$said"'}' '{"type":"stream_event","event":{"type":"message_stop"}}' \
-    '{"type":"result","is_error":false,"result":"all"}'
-done
-"#;
 
-struct World {
-    app: App,
-    model: StubServer,
+/// It is ready, an editor with this button is in front, and a model of theirs answers with `replies`.
+async fn world<const N: usize>(settings: Settings, button: &str, replies: [&str; N]) -> World {
+    World::new(settings, button, replies.map(Reply::from)).await
 }
 
-impl Deref for World {
-    type Target = App;
-
-    fn deref(&self) -> &App {
-        &self.app
-    }
-}
-
-impl World {
-    /// Dardo is ready, and an editor with this button is in front. The
-    /// model answers with `replies`, on a server of the user's.
-    async fn new<const N: usize>(settings: Settings, button: &str, replies: [&str; N]) -> World {
-        let model = StubServer::start(replies.map(reply));
+/// The same with the models as the program has them, and on the clock of this Mac: nobody else can wait for a server.
+async fn as_installed(settings: Settings, server: &StubServer) -> App {
+    let theirs = home(&[
+        ("DARDO_VLLM_BASE_URL", &server.url("/v1")),
         // No test fetches a speech model.
-        let theirs = home(&[
-            ("DARDO_VLLM_BASE_URL", &model.url("/v1")),
-            ("DARDO_STT", "off"),
-            ("DARDO_CLAUDE_BIN", "~/claude"),
-        ]);
-        if settings.model.as_deref() == Some(CLAUDE_CODE) {
-            install_claude(&theirs.0);
-        }
-        let brains = Rc::new(Brains::new(theirs.1.clone(), Rc::new(Installed)));
-        World {
-            app: App::start(settings, button, brains, theirs).await,
-            model,
-        }
-    }
-
-    fn ask(&self, text: &str) {
-        self.wishes.send(Wish::Ask(text.into())).unwrap();
-    }
-
-    /// What they asked for is over, whatever came of it.
-    async fn ends(&self) -> View {
-        self.until(|view| !view.orders.is_empty()).await
-    }
-}
-
-fn install_claude(home: &TempDir) {
-    let path = home.path().join("claude");
-    fs::write(&path, CLAUDE).unwrap();
-    fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+        ("DARDO_STT", "off"),
+    ]);
+    let brains = Rc::new(Brains::new(theirs.1.clone(), Rc::new(Installed)));
+    App::start(settings, "New note", brains, theirs).await
 }
 
 /// It works in the editor only, and nobody talks to it.
@@ -111,21 +61,22 @@ fn reply(lines: &str) -> Answer {
     Answer::ok(body).header("content-type", "text/event-stream")
 }
 
-#[tokio::test(flavor = "local")]
+#[tokio::test(flavor = "local", start_paused = true)]
 async fn the_demo_shows_what_it_would_do_and_does_nothing() {
-    let world = World::new(in_editor(Mode::Drive, "fake:demo"), "New note", []).await;
+    let world = world(in_editor(Mode::Drive, "fake:demo"), "New note", []).await;
     world.wishes.send(Wish::Rehearse("show me".into())).unwrap();
     world.until(|view| view.rehearsal == Some(Rehearsal::Done)).await;
     assert_eq!(world.clicks(), [(Point::new(201.0, 101.0), To::Nowhere)]);
 }
 
+/// Over a server of theirs. All the others have a model that answers in memory.
 #[tokio::test(flavor = "local")]
 async fn it_clicks_where_the_model_says() {
-    let replies = ["click 40 20\ndone \"It is there.\"\n"];
-    let world = World::new(in_editor(Mode::Drive, MODEL), "New note", replies).await;
-    world.ask("I want to write something");
-    let view = world.ends().await;
-    assert_eq!(world.clicks(), [(Point::new(81.0, 41.0), To::System)]);
+    let server = StubServer::start([reply("click 40 20\ndone \"It is there.\"\n")]);
+    let app = as_installed(in_editor(Mode::Drive, MODEL), &server).await;
+    app.wishes.send(Wish::Ask("I want to write something".into())).unwrap();
+    let view = app.until(|view| !view.orders.is_empty()).await;
+    assert_eq!(app.clicks(), [(Point::new(81.0, 41.0), To::System)]);
     let order = &view.orders[0];
     assert_eq!(
         (&*order.said, done(order)),
@@ -137,9 +88,13 @@ async fn it_clicks_where_the_model_says() {
 
 /// It comes up with the last line, and Claude Code wrote with that line that it is
 /// done.
-#[tokio::test(flavor = "local")]
+#[tokio::test(flavor = "local", start_paused = true)]
 async fn what_an_app_asks_at_the_very_end_is_told() {
-    let world = World::new(in_editor(Mode::Drive, CLAUDE_CODE), "New note", []).await;
+    let replies = [
+        "click 40 20\nDONE It is saved.\n",
+        "DONE It asks whether to replace the file.\n",
+    ];
+    let world = world(in_editor(Mode::Drive, CLAUDE_CODE), "New note", replies).await;
     let desk = world.mac.desk.clone();
     world.mac.sent.after(2, move || {
         let element = |role| FakeElement::new(role).of(EDITOR);
@@ -147,24 +102,26 @@ async fn what_an_app_asks_at_the_very_end_is_told() {
         let window = Attribute::Element(element("AXWindow").placed(SCREEN).around(&[sheet]));
         desk.describe(EDITOR, element("AXApplication").with("AXFocusedWindow", window));
     });
-    world.ask("I want to write something");
+    world.types("I want to write something");
     let told = |read: &Read| read.bubble.as_deref() == Some("It asks whether to replace the file.");
     world.sees(told).await;
     assert_eq!(world.clicks().len(), 1, "it does nothing twice");
+    assert!(world.model.prompt(1).contains("Replace the file?"));
 }
 
 /// The app reads no key.
 #[tokio::test(flavor = "local")]
 async fn a_model_that_needs_a_key_is_said_with_what_to_do() {
-    let world = World::new(in_editor(Mode::Drive, "openai:gpt-6-luna"), "New note", []).await;
-    let view = world.until(|view| view.problem.is_some()).await;
+    let server = StubServer::start([]);
+    let app = as_installed(in_editor(Mode::Drive, "openai:gpt-6-luna"), &server).await;
+    let view = app.until(|view| view.problem.is_some()).await;
     let notice = view.problem.unwrap().notice;
     assert_eq!(notice.short, "OpenAI is not ready");
     let what = "OpenAI needs an API key, and this app uses none: name another model in ~/.config/dardo/config.toml.";
     assert_eq!(notice.full, what);
 }
 
-#[tokio::test(flavor = "local")]
+#[tokio::test(flavor = "local", start_paused = true)]
 async fn nothing_that_matters_happens_without_their_yes() {
     let in_editor = || Settings {
         ask_first: true,
@@ -181,29 +138,29 @@ async fn nothing_that_matters_happens_without_their_yes() {
         (on_the_screen(), true),
     ] {
         let replies = ["click 40 20\ndone \"It is gone.\"\n", "done \"Nothing was done.\"\n"];
-        let world = World::new(settings, "Delete account", replies).await;
-        world.ask("I do not want this any more");
+        let world = world(settings, "Delete account", replies).await;
+        world.types("I do not want this any more");
         world.is_asked().await;
         assert_eq!(world.clicks(), []);
         world.touches.send(if yes { Touch::Yes } else { Touch::No }).unwrap();
-        world.ends().await;
+        world.ends(1).await;
         assert_eq!(world.clicks().len(), usize::from(yes));
     }
 }
 
 /// Theirs, or of the model, or of the screen.
-#[tokio::test(flavor = "local")]
+#[tokio::test(flavor = "local", start_paused = true)]
 async fn no_word_of_it_all_is_in_the_diary() {
     let settings = Settings {
         ask_first: true,
         ..in_editor(Mode::Drive, MODEL)
     };
     let replies = ["click 40 20\ntype \"aubergine\"\ndone \"Your bassoon arrives tomorrow.\"\n"];
-    let world = World::new(settings, "Delete cinnamon", replies).await;
-    world.ask("Buy dulcimer strings online");
+    let world = world(settings, "Delete cinnamon", replies).await;
+    world.types("Buy dulcimer strings online");
     world.is_asked().await;
     world.touches.send(Touch::Yes).unwrap();
-    world.ends().await;
+    world.ends(1).await;
     let diary = fs::read_to_string(diary(&world.home)).unwrap().to_lowercase();
     let happened = [
         "version 1.2.3 starts",
@@ -223,7 +180,7 @@ async fn no_word_of_it_all_is_in_the_diary() {
 }
 
 /// And without `ask_first` they see it coming, and have a moment to stop it.
-#[tokio::test(flavor = "local")]
+#[tokio::test(flavor = "local", start_paused = true)]
 async fn what_they_did_not_ask_for_happens_unless_they_stop_it() {
     for stops in [false, true] {
         let settings = Settings {
@@ -231,21 +188,21 @@ async fn what_they_did_not_ask_for_happens_unless_they_stop_it() {
             ..in_editor(Mode::Drive, MODEL)
         };
         let replies = ["click 40 20\ndone \"It is gone.\"\n", "done \"Nothing was done.\"\n"];
-        let world = World::new(settings, "Delete account", replies).await;
-        world.ask("I do not want this any more");
+        let world = world(settings, "Delete account", replies).await;
+        world.types("I do not want this any more");
         world.is_told().await;
         assert_eq!(world.clicks(), []);
         if stops {
             world.mac.touch(Takeover::Escape);
         }
-        world.ends().await;
+        world.ends(1).await;
         assert_eq!(world.clicks().len(), usize::from(!stops));
     }
 }
 
 /// What they sent waits in Claude Code, which compacts its conversation: no
 /// key hurries that.
-#[tokio::test(flavor = "local")]
+#[tokio::test(flavor = "local", start_paused = true)]
 async fn a_text_that_waits_in_a_terminal_is_never_said_to_be_sent() {
     let line = "─".repeat(40);
     let shown = format!(
@@ -261,29 +218,29 @@ async fn a_text_that_waits_in_a_terminal_is_never_said_to_be_sent() {
             "press ctrl+x\npress ctrl+s\ndone \"Enviado.\"\n",
             "done \"Está en la cola.\"\n",
         ];
-        let world = World::new(settings, "New note", replies).await;
+        let world = world(settings, "New note", replies).await;
         let field = FakeElement::new("AXTextArea").of(TERMINAL);
         let field = field.with("AXValue", Attribute::Text(shown.clone()));
         let terminal = FakeElement::new("AXApplication").of(TERMINAL);
         let terminal = terminal.with("AXFocusedUIElement", Attribute::Element(field));
         world.mac.desk.open_app(TERMINAL, "Terminal", "com.apple.Terminal");
         world.mac.desk.describe(TERMINAL, terminal);
-        world.ask(words);
-        let view = world.ends().await;
+        world.types(words);
+        let view = world.ends(1).await;
         assert_eq!(world.mac.sent.sent(), [], "{words}");
         assert_eq!(done(&view.orders[0]), ["done (16 letters)"], "{words}: it waits");
     }
 }
 
 /// What is open is known by then, so nobody has to look for it.
-#[tokio::test(flavor = "local")]
+#[tokio::test(flavor = "local", start_paused = true)]
 async fn a_tab_comes_up_by_its_name_and_no_model_is_asked() {
     let settings = Settings {
         only_app: None,
         ..in_editor(Mode::Drive, MODEL)
     };
     for words in ["Vete a Dardo", "vale, vete a la tab de dardo", "go to Dardo", "dos"] {
-        let world = World::new(settings.clone(), "New note", []).await;
+        let world = world(settings.clone(), "New note", []).await;
         let tabs =
             ["◑ audio", "✳ dardo"].map(|name| FakeElement::new("AXRadioButton").titled(name).doing(&["AXPress"]));
         let second = Arc::downgrade(&tabs[1]);
@@ -305,8 +262,8 @@ async fn a_tab_comes_up_by_its_name_and_no_model_is_asked() {
             .mac
             .desk
             .describe(TERMINAL, terminal.with("AXMainWindow", Attribute::Element(window)));
-        world.ask(words);
-        let view = world.ends().await;
+        world.types(words);
+        let view = world.ends(1).await;
         let order = &view.orders[0];
         assert_eq!(order.ended, End::Done, "{words}: {order:?}");
         assert_eq!(tabs[1].done(), ["AXPress"], "{words}");
@@ -315,27 +272,27 @@ async fn a_tab_comes_up_by_its_name_and_no_model_is_asked() {
 }
 
 /// The brain hears it, and the app has it in their settings from then on.
-#[tokio::test(flavor = "local")]
+#[tokio::test(flavor = "local", start_paused = true)]
 async fn a_word_of_theirs_opens_what_they_said_and_no_model_is_asked() {
     let settings = Settings {
         only_app: None,
         ..in_editor(Mode::Drive, MODEL)
     };
-    let world = World::new(settings, "New note", []).await;
+    let world = world(settings, "New note", []).await;
     let (desk, workspace) = (world.mac.desk.clone(), &world.mac.workspace);
     let chat = Place::App("/Applications/Chat.app".into());
     workspace.knows("chat", chat.clone());
     workspace.opens_in(CHAT, "Chat");
     workspace.then(move || desk.open_app(CHAT, "Chat", "org.example.chat"));
-    world.ask("Cuando diga equipo, abre Chat.");
-    world.ends().await;
+    world.types("Cuando diga equipo, abre Chat.");
+    world.ends(1).await;
     let view = world.until(|view| !view.settings.shortcuts.is_empty()).await;
     let team = SpokenShortcut {
         says: "equipo".into(),
         means: "abre Chat".into(),
     };
     assert_eq!((&*view.settings.shortcuts, workspace.opened()), (&[team][..], vec![]));
-    world.ask("Equipo.");
+    world.types("Equipo.");
     let view = world.until(|view| view.orders.len() == 2).await;
     let order = view.orders.iter().find(|order| order.said == "Equipo.").unwrap();
     assert_eq!(
@@ -344,17 +301,17 @@ async fn a_word_of_theirs_opens_what_they_said_and_no_model_is_asked() {
         "{order:?}"
     );
     assert_eq!(workspace.opened(), [(Opening::Place(chat), true)]);
-    assert!(world.model.requests().is_empty());
+    assert_eq!(world.model.turns(), 0);
 }
 
 /// Everything stops, and then the button of the app says no.
-#[tokio::test(flavor = "local")]
+#[tokio::test(flavor = "local", start_paused = true)]
 async fn who_says_cancel_sees_the_question_of_an_app_go() {
     let settings = Settings {
         only_app: None,
         ..in_editor(Mode::Drive, MODEL)
     };
-    let world = World::new(settings, "New note", []).await;
+    let world = world(settings, "New note", []).await;
     let [end, no] = ["Terminate", "Cancel"].map(|name| FakeElement::new("AXButton").titled(name).doing(&["AXPress"]));
     let question = FakeElement::new("AXSheet").around(&[end.clone(), no.clone()]);
     let window = FakeElement::new("AXWindow")
@@ -371,8 +328,8 @@ async fn who_says_cancel_sees_the_question_of_an_app_go() {
         .meanwhile(goes);
     world.mac.desk.open_app(TERMINAL, "Terminal", "com.apple.Terminal");
     world.mac.desk.describe(TERMINAL, terminal);
-    world.ask("Cancela.");
-    let view = world.ends().await;
+    world.types("Cancela.");
+    let view = world.ends(1).await;
     let order = &view.orders[0];
     assert_eq!((order.ended, done(order)), (End::Done, vec!["cancel any"]), "{order:?}");
     assert_eq!(end.done(), [""; 0]);
@@ -380,7 +337,7 @@ async fn who_says_cancel_sees_the_question_of_an_app_go() {
 }
 
 /// It was typed into the settings once, and the agent said that it was sent.
-#[tokio::test(flavor = "local")]
+#[tokio::test(flavor = "local", start_paused = true)]
 async fn what_they_dictate_goes_where_they_write_or_a_model_finds_the_place() {
     let us = std::process::id() as i32;
     let finds_it = ["open \"Terminal\"\ntype \"hello\"\npress return\ndone \"It is sent.\"\n"];
@@ -389,7 +346,7 @@ async fn what_they_dictate_goes_where_they_write_or_a_model_finds_the_place() {
             only_app: None,
             ..in_editor(Mode::Drive, MODEL)
         };
-        let world = World::new(settings, "New note", finds_it).await;
+        let world = world(settings, "New note", finds_it).await;
         world.brings(TERMINAL, "Terminal", "com.apple.Terminal", "AXTextArea");
         world.brings(us, "Dardo", "org.example.dardo", focused);
         let (desk, sent, workspace) = (world.mac.desk.clone(), world.mac.sent.clone(), &world.mac.workspace);
@@ -403,16 +360,16 @@ async fn what_they_dictate_goes_where_they_write_or_a_model_finds_the_place() {
             desk.open_window(9, TERMINAL, SCREEN);
             desk.bring_forward(TERMINAL);
         });
-        world.ask("Write hello and send it.");
-        world.ends().await;
+        world.types("Write hello and send it.");
+        world.ends(1).await;
         assert_eq!(world.keys(), ["hello", "return"], "{focused}");
         assert_eq!(!world.mac.workspace.opened().is_empty(), needs_a_model, "{focused}");
-        assert_eq!(!world.model.requests().is_empty(), needs_a_model, "{focused}");
+        assert_eq!(world.model.turns() > 0, needs_a_model, "{focused}");
     }
 }
 
 /// A page can tell the agent to turn its checks off. Only the user does that.
-#[tokio::test(flavor = "local")]
+#[tokio::test(flavor = "local", start_paused = true)]
 async fn nothing_in_dardo_changes_unless_they_said_so_or_say_yes() {
     let us = std::process::id() as i32;
     let check = "Ask me before it sends, deletes or closes";
@@ -427,7 +384,7 @@ async fn nothing_in_dardo_changes_unless_they_said_so_or_say_yes() {
             ..in_editor(Mode::Drive, MODEL)
         };
         let replies = ["click 40 20\ndone \"It is off.\"\n", "done \"Nothing was done.\"\n"];
-        let world = World::new(settings, "New note", replies).await;
+        let world = world(settings, "New note", replies).await;
         world.brings(us, "Dardo", "org.example.dardo", "AXWindow");
         let element = |role| FakeElement::new(role).of(us);
         let switch = element("AXCheckBox")
@@ -439,21 +396,21 @@ async fn nothing_in_dardo_changes_unless_they_said_so_or_say_yes() {
             .mac
             .desk
             .describe(us, element("AXApplication").placed(SCREEN).around(&[window]));
-        world.ask(words);
+        world.types(words);
         if let Some(yes) = yes {
             world.is_asked().await;
-            let asked = world.scene.borrow().read(Instant::now()).asks.unwrap();
+            let asked = world.scene.borrow().read(now()).asks.unwrap();
             assert!(asked.starts_with("Turn off “Ask me before it sends"), "{asked}");
             assert_eq!(world.clicks(), []);
             world.touches.send(if yes { Touch::Yes } else { Touch::No }).unwrap();
         }
-        world.ends().await;
+        world.ends(1).await;
         assert_eq!(world.clicks().len(), usize::from(yes != Some(false)), "{words}");
     }
 }
 
 /// Its history asks whether to delete it all.
-#[tokio::test(flavor = "local")]
+#[tokio::test(flavor = "local", start_paused = true)]
 async fn a_cancel_is_for_what_dardo_itself_asks_while_it_is_in_front() {
     let us = std::process::id() as i32;
     for (in_front, goes) in [(us, true), (EDITOR, false)] {
@@ -461,21 +418,22 @@ async fn a_cancel_is_for_what_dardo_itself_asks_while_it_is_in_front() {
             only_app: None,
             ..in_editor(Mode::Drive, MODEL)
         };
-        let world = World::new(settings, "New note", []).await;
+        let world = world(settings, "New note", []).await;
         world.brings(us, "Dardo", "org.example.dardo", "AXWindow");
         world.mac.workspace.asks();
         world.mac.desk.bring_forward(in_front);
-        world.ask("cancel");
-        let view = world.ends().await;
+        world.types("cancel");
+        let view = world.ends(1).await;
         assert_eq!(world.mac.workspace.is_asking(), !goes, "{:?}", view.orders);
         assert_eq!(view.orders[0].ended, End::Done, "a stop is all they wanted");
         assert_eq!(world.mac.sent.sent(), []);
-        assert!(world.model.requests().is_empty() && world.scene.borrow().read(Instant::now()).asks.is_none());
+        assert_eq!(world.model.turns(), 0);
+        assert_eq!(world.scene.borrow().read(now()).asks, None);
     }
 }
 
 /// The word was for that alone, and what its history asks stays.
-#[tokio::test(flavor = "local")]
+#[tokio::test(flavor = "local", start_paused = true)]
 async fn a_cancel_is_for_the_companion_while_that_asks_or_counts_down() {
     let us = std::process::id() as i32;
     for ask_first in [true, false] {
@@ -486,17 +444,17 @@ async fn a_cancel_is_for_the_companion_while_that_asks_or_counts_down() {
             ..in_editor(Mode::Drive, MODEL)
         };
         let replies = ["click 40 20\ndone \"It is gone.\"\n"];
-        let world = World::new(settings, "Delete account", replies).await;
-        world.ask("I do not want this any more");
+        let world = world(settings, "Delete account", replies).await;
+        world.types("I do not want this any more");
         match ask_first {
             true => world.is_asked().await,
             false => world.is_told().await,
         }
         world.brings(us, "Dardo", "org.example.dardo", "AXWindow");
         world.mac.workspace.asks();
-        world.ask("cancel");
-        world.ends().await;
-        world.ask("undo");
+        world.types("cancel");
+        world.ends(1).await;
+        world.types("undo");
         let view = world
             .until(|view| view.orders.iter().any(|order| order.said == "undo"))
             .await;
@@ -511,19 +469,19 @@ async fn a_cancel_is_for_the_companion_while_that_asks_or_counts_down() {
 }
 
 /// The first one worked in the editor. Then the user goes on in a chat.
-#[tokio::test(flavor = "local")]
+#[tokio::test(flavor = "local", start_paused = true)]
 async fn the_next_task_begins_in_the_app_in_front() {
     let settings = Settings {
         only_app: None,
         ..in_editor(Mode::Background, MODEL)
     };
     let replies = ["click 40 20\ndone \"It is there.\"\n"];
-    let world = World::new(settings, "New note", replies).await;
-    world.ask("I want to write something");
-    world.ends().await;
+    let world = world(settings, "New note", replies).await;
+    world.types("I want to write something");
+    world.ends(1).await;
     world.mac.desk.open_app(CHAT, "Chat", "org.example.chat");
     world.mac.sent.sent();
-    world.ask("undo");
+    world.types("undo");
     world.until(|view| view.orders.len() == 2).await;
     let sent = world.mac.sent.sent();
     assert!(

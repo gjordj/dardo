@@ -53,6 +53,8 @@ pub struct Settings {
     /// Keep what they ask for and what came of it, on this Mac and for two
     /// weeks.
     pub record: bool,
+    /// Other programs, such as Claude Code, may ask it for something.
+    pub programs_ask: bool,
 
     // What it shows.
     pub companion: bool,
@@ -121,6 +123,7 @@ impl Default for Settings {
             agreed: None,
             memory: true,
             record: false,
+            programs_ask: false,
             companion: true,
             follows_pointer: true,
             speed: Speed::default(),
@@ -254,6 +257,7 @@ mod tests {
         assert_eq!((settings.mode, settings.drive), (Mode::Drive, true));
         assert_eq!(settings.agreed, None);
         assert!(!settings.speaks && !settings.record && !settings.records_voice);
+        assert!(!settings.programs_ask, "nobody else asks it before they agree");
     }
 
     #[test]

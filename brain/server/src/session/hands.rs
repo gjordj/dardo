@@ -250,6 +250,7 @@ impl Confirm for RunHands {
                 true => Reply::Yes,
                 false => {
                     let since = self.clock.now();
+                    self.trace.asks(&ask.summary);
                     let reply = self.client.confirm(Some(self.line.get()), ask.summary, by_itself).await;
                     self.trace.waited(self.clock.now() - since);
                     reply

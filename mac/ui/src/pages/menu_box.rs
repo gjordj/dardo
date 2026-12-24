@@ -345,6 +345,7 @@ mod tests {
         let began = OrderBegan {
             at: NOW,
             said: "tidy\nup".into(),
+            who: None,
         };
         let goes_on = View {
             goes_on: Some(began),

@@ -13,19 +13,16 @@ use dardo_protocol::Origin;
 use dardo_text::text::len;
 use dardo_text::tongue::Tongue;
 use futures_util::FutureExt;
-use futures_util::future::join;
 use serde_json::{Value, json};
 use tokio::time::{sleep, timeout};
 
 use crate::session::asked::MAX_WORDS;
 use crate::session::board::Ending;
-use crate::session::calls::Call as Asked;
 use crate::session::live::testing::{config, desk, world};
 use crate::session::planning::Wanted;
 use crate::session::refusal::BUSY;
 use crate::session::reported::name;
 use crate::session::testing::{World, named};
-use crate::session::workplace::INTERRUPTED;
 
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn the_app_shows_the_conversation() {
@@ -336,10 +333,10 @@ async fn a_text_that_nothing_takes_waits_for_a_click_on_its_field() {
     assert_eq!(world.app.values("confirm.request", "summary"), [""; 0]);
 }
 
-/// Both work line by line, and people talk beside them.
+/// What they say next may be about something else.
 #[tokio::test(flavor = "local", start_paused = true)]
-async fn live_and_a_program_go_on_from_their_own_lines_only() {
-    let (world, live) = world(json!({"capabilities": ["draw"]}), config());
+async fn live_goes_on_from_its_own_lines_until_they_say_more() {
+    let (world, live) = world(json!({}), config());
     let desk = desk(&world, &live).await;
     let live = async |line: &str| {
         assert!(desk.take_turn().unwrap().act(line).await.unwrap().ran(), "{line}");
@@ -347,10 +344,6 @@ async fn live_and_a_program_go_on_from_their_own_lines_only() {
     let order = async |words: &str| {
         let ended = desk.order(words).unwrap().run.await;
         assert!(matches!(ended, Ordered::Done(_)), "{words}");
-    };
-    let program = async |line: &str| {
-        let lines = vec![line.into()];
-        world.session.call(Asked::Act { lines }).await.unwrap();
     };
     // The lines for which the app was told to start afresh.
     let afresh = || {
@@ -364,42 +357,15 @@ async fn live_and_a_program_go_on_from_their_own_lines_only() {
         }
         lines
     };
-    program("press cmd+t").await;
-    desk.begins();
-    let for_no_app = [
-        "answer \"It is 42.\"",
-        "press volumeup",
-        "press cmd+shift+3",
-        "copy 0 0 64 64",
-    ];
-    for line in for_no_app {
-        live(line).await;
-    }
-    for words in ["next song", "take a screenshot", "close your cards"] {
-        order(words).await;
-    }
-    program("press cmd+l").await;
-    assert!(afresh().is_empty(), "they say something, and the program goes on");
-    live("move 10 10").await;
-    program("answer \"Done.\"").await;
-    live("press cmd+v").await;
-    program("press cmd+w").await;
+    live("press cmd+t").await;
     order("undo").await;
-    program("press cmd+r").await;
-    order("open Notes").await;
     live("type \"hello\"").await;
-    let first = [
-        "move 10 10",
-        "press cmd+w",
-        "press cmd+z",
-        "press cmd+r",
-        "open \"Notes\"",
-    ];
-    assert_eq!(afresh(), first);
+    assert!(afresh().is_empty());
     desk.begins();
-    program("press cmd+t").await;
-    assert_eq!(afresh()[5..], ["press cmd+t"]);
-    assert_eq!(world.app.heard("live.activity").len(), 6, "it hears each once");
+    live("press cmd+v").await;
+    order("open Notes").await;
+    assert_eq!(afresh(), ["press cmd+v"]);
+    assert_eq!(world.app.heard("live.activity").len(), 1);
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]
@@ -434,9 +400,6 @@ async fn what_an_app_asks_is_for_whoever_ran_the_last_line() {
     act("press cmd+w").await;
     assert_eq!(the_app_asks(Some("Move it?")).await, None, "a job is at work");
     world.place.board.end(task, Ending::Done);
-    let lines = vec!["press cmd+w".into()];
-    world.session.call(Asked::Act { lines }).await.unwrap();
-    assert_eq!(the_app_asks(Some("Delete it?")).await, None, "it was a program");
     desk.begins();
     act("press cmd+w").await;
     desk.stop().await;
@@ -448,21 +411,7 @@ async fn what_an_app_asks_is_for_whoever_ran_the_last_line() {
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]
-async fn what_has_the_keys_is_asked_after_the_program_lost_them() {
-    let (world, live) = world(json!({"capabilities": ["ax.focus"]}), config());
-    let desk = desk(&world, &live).await;
-    world.app.focused.replace(Some(named("AXTextArea", "Message")));
-    let lines = vec!["press tab".into()];
-    world.session.call(Asked::Act { lines }).await.unwrap();
-    let typed = desk.order("Escribe hola.").unwrap().run.await;
-    assert!(matches!(typed, Ordered::Done(_)), "{typed:?}");
-    let events = world.app.events();
-    let first = |kind: &str| events.iter().position(|(heard, _)| heard == kind);
-    assert!(first("live.activity").is_some_and(|told| Some(told) < first("ax.query")));
-}
-
-#[tokio::test(flavor = "local", start_paused = true)]
-async fn nothing_else_is_judged_by_the_app_a_program_works_in() {
+async fn a_task_is_not_judged_by_the_app_that_live_worked_in() {
     for (asked, stays) in [
         (json!({"mode": "background"}), false),
         // The keys go to the same place, whoever clicked.
@@ -482,29 +431,23 @@ async fn nothing_else_is_judged_by_the_app_a_program_works_in() {
             let state = json!({"held": [], "pointer": {"x": 0, "y": 0}, "drive_consent": true, "ax_focus": keys});
             world.say("client.state", state).await;
         };
-        let program = async |role: &str| {
-            world.app.there.replace(Some(field(role)));
-            let lines = vec!["click 10 10".into()];
-            world.session.call(Asked::Act { lines }).await.unwrap();
-            the_app_says(role).await;
-        };
         let task = async || {
             let reply = "press return\ndone \"did it\"\n";
             world.services.model.replace(ScriptedModel::new([reply]));
             let wanted = Wanted::new("look it up", Origin::User);
             world.session.planning.start(wanted).unwrap().work.await.unwrap();
         };
-        program("AXTextArea").await;
-        assert!(desk.take_turn().unwrap().act("press return").await.unwrap().ran());
-        program("AXTextArea").await;
+        world.app.there.replace(Some(field("AXTextArea")));
+        assert!(desk.take_turn().unwrap().act("click 10 10").await.unwrap().ran());
+        the_app_says("AXTextArea").await;
         task().await;
         the_app_says("AXTextArea").await;
         // Nobody acted since.
         task().await;
         let questions = world.app.values("confirm.request", "summary");
         let about: Vec<_> = questions.iter().filter_map(|asked| asked.split(' ').next()).collect();
-        let all = ["Send", "Send", "Send"];
-        assert_eq!(about, if stays { &all[..] } else { &all[2..] }, "{asked}");
+        let all = ["Send", "Send"];
+        assert_eq!(about, if stays { &all[..] } else { &all[1..] }, "{asked}");
     }
 }
 
@@ -1088,23 +1031,6 @@ async fn nothing_works_any_more_when_a_job_stopped_for_nothing() {
     sleep(Duration::from_secs(9)).await;
     assert!(!world.place.floor.is_busy());
     assert_eq!(world.app.labels(), ["Thinking", "Working", "Listening"]);
-}
-
-/// It hears that, and can try again.
-#[tokio::test(flavor = "local", start_paused = true)]
-async fn another_program_makes_room_for_the_user_too() {
-    let (world, live) = world(json!({"mode": "drive"}), config());
-    let desk = desk(&world, &live).await;
-    world.app.takes.set(Duration::from_secs(9));
-    let lines = ["press tab", "press enter"].map(String::from).into();
-    let program = world.session.call(Asked::Act { lines });
-    let user = async {
-        sleep(Duration::from_secs(1)).await;
-        desk.make_room().await;
-        assert!(desk.take_turn().is_some());
-    };
-    assert_eq!(join(program, user).await.0, Err(INTERRUPTED.into()));
-    assert_eq!(world.app.lines(), ["press tab"]);
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]

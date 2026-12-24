@@ -36,6 +36,7 @@ pub fn page(view: &View, own: &Own) -> Page {
         recordings(view),
         vec![text_size(settings)],
         before_it_acts(settings),
+        vec![programs(view)],
         last.into(),
     ];
     Page(all.into_iter().flatten().collect())
@@ -77,6 +78,20 @@ fn before_it_acts(settings: &Settings) -> Vec<Row> {
     }
     rows.push(line("Ask me before it sends, deletes or closes").with(asks));
     rows
+}
+
+/// Claude Code is one of them, and hears of Dardo here.
+fn programs(view: &View) -> Row {
+    let may = switch(view.settings.programs_ask, |on, own| {
+        own.change(move |settings| settings.programs_ask = on);
+    });
+    let row = line("Let other programs use Dardo");
+    let row = match (view.settings.programs_ask, view.added_to_claude) {
+        (false, _) => row,
+        (true, true) => row.noted("Added"),
+        (true, false) => row.with(button("Add to Claude Code", |own| own.wish(Wish::AddToClaude))),
+    };
+    row.with(may)
 }
 
 /// And where it comes from: a newer one that does not come by itself is there
@@ -146,6 +161,8 @@ mod tests {
     const ASKS: &str = "Ask me before it sends, deletes or closes";
     const KEEP: &str = "Keep what I ask and what came of it, for 14 days";
     const RECORD: &str = "Record my voice, for 7 days";
+    const PROGRAMS: &str = "Let other programs use Dardo";
+    const ADD: &str = "Add to Claude Code";
 
     fn with(settings: Settings) -> View {
         View {
@@ -173,6 +190,7 @@ mod tests {
                 COUNTS,
                 SECONDS,
                 ASKS,
+                PROGRAMS,
                 KEEP,
                 "What is sent",
                 &format!("{NAME} 1.2.3"),
@@ -193,6 +211,7 @@ mod tests {
         let page = shown(&own);
         page.turn(KEEP, !usual.record, &mut own);
         page.turn(RECORD, !usual.records_voice, &mut own);
+        page.turn(PROGRAMS, !usual.programs_ask, &mut own);
         page.choose("Microphone", "AirPods", &mut own);
         page.choose("Text size of answers", "Large", &mut own);
         page.set(SECONDS, 5, &mut own);
@@ -200,6 +219,7 @@ mod tests {
             countdown: 5,
             record: !usual.record,
             records_voice: !usual.records_voice,
+            programs_ask: !usual.programs_ask,
             microphone: Some("2".into()),
             text_size: TextSize::Large,
             ..usual.clone()
@@ -258,6 +278,30 @@ mod tests {
             page.press("Delete what is recorded", &mut own);
             assert!(matches!(own.wishes()[..], [Wish::DeleteRecordings]));
         }
+    }
+
+    #[test]
+    fn claude_code_hears_of_it_once_other_programs_may_ask() {
+        let shown = |programs_ask, added_to_claude| {
+            let settings = Settings {
+                programs_ask,
+                ..Settings::default()
+            };
+            let view = View {
+                added_to_claude,
+                ..with(settings)
+            };
+            page(&view, &Own::default())
+        };
+        let off = shown(false, false);
+        assert!(!off.is_on(PROGRAMS) && !off.has(ADD));
+        let (on, mut own) = (shown(true, false), Own::default());
+        assert!(on.is_on(PROGRAMS));
+        on.press(ADD, &mut own);
+        assert!(matches!(own.wishes()[..], [Wish::AddToClaude]));
+        let added = shown(true, true);
+        assert!(added.words().contains(&"Added") && !added.has(ADD));
+        assert!(!shown(false, true).words().contains(&"Added"));
     }
 
     #[test]

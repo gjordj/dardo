@@ -26,8 +26,8 @@ fn is_on_disk(folder: &Path, words: &str) -> bool {
     })
 }
 
-/// The brain wrote this down before the app began.
-pub(super) fn record(world: &World, said: &[&str]) {
+/// The brain wrote this down before the app began. `who`: the program that asked.
+pub(super) fn record(world: &World, who: Option<&str>, said: &[&str]) {
     let record = Record::in_folder(&world.data());
     record.keep(true);
     for said in said {
@@ -35,6 +35,7 @@ pub(super) fn record(world: &World, said: &[&str]) {
             at: Moment::now(),
             said: said.to_string(),
             by: By::Voice,
+            who: who.map(str::to_owned),
             app: None,
             did: vec![Did::ran("press tab", None, 400)],
             ended: End::Done,
@@ -84,11 +85,22 @@ async fn what_goes_on_is_there_until_it_is_over_or_its_session_is() {
     assert_eq!(goes_on(), None, "nobody works for it");
 }
 
+/// Nobody said it, so they read it where their own words would be.
+#[tokio::test(flavor = "local")]
+async fn what_another_program_asks_for_is_told_beside_the_arrow_with_its_name() {
+    let world = World::ready().await;
+    world.say("order.began", json!({"at": 20.0, "said": "next tab"})).await;
+    assert_eq!(world.scene().bubble, None, "they know what they said");
+    let asked = json!({"at": 30.0, "said": "open the budget", "who": "Claude Code"});
+    world.say("order.began", asked).await;
+    assert_eq!(world.scene().bubble.as_deref(), Some("Claude Code: open the budget"));
+}
+
 #[tokio::test(flavor = "local")]
 async fn with_a_record_they_are_there_again_after_a_new_start() {
     let mut world = World::new();
     world.settings.record = true;
-    record(&world, &["tidy up the desk", "next tab"]);
+    record(&world, None, &["tidy up the desk", "next tab"]);
     assert!(is_on_disk(world.home.path(), "tidy up"), "a test finds it where it is");
     world.start();
     world.until(|view| view.orders.len() == 2).await;
@@ -106,7 +118,7 @@ async fn with_a_record_they_are_there_again_after_a_new_start() {
 async fn nobody_reads_a_record_that_they_do_not_want() {
     let mut world = World::new();
     world.settings.agreed = None;
-    record(&world, &["tidy up the desk"]);
+    record(&world, None, &["tidy up the desk"]);
     world.start();
     world.until(|view| view.asks).await;
     sleep(Duration::from_millis(100)).await;

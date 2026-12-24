@@ -580,6 +580,9 @@ pub struct OrderBegan {
     pub at: f64,
     /// As [`Order::said`], and never empty.
     pub said: String,
+    /// As [`Order::who`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub who: Option<String>,
 }
 
 /// Something that the user asked for, once it is over.
@@ -591,6 +594,10 @@ pub struct Order {
     /// nobody could read them.
     pub said: String,
     pub by: By,
+    /// The other program that asked for it, by the name it gives itself. `None`:
+    /// the user did.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub who: Option<String>,
     /// The app in front then.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub app: Option<String>,

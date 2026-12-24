@@ -65,11 +65,19 @@ pub trait Brains {
 
     /// Opens their browser, and waits until they have signed in to it there.
     fn sign_in_to_claude(&self) -> LocalBoxFuture<'static, Result<(), String>>;
+
+    /// Has Claude Code take this program among its tools, wherever the user works
+    /// with it. An error is why it did not, in a sentence.
+    fn add_to_claude(&self) -> LocalBoxFuture<'static, Result<(), String>>;
 }
 
 pub trait Brain {
     /// Until the app hangs up. An error is why the brain does not want it.
     fn attend(&self, app: Connection) -> LocalBoxFuture<'static, Result<(), String>>;
+
+    /// Whether other programs may ask it for something. None may until it hears of
+    /// this.
+    fn let_programs_ask(&self, on: bool);
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

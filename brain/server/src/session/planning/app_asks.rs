@@ -50,12 +50,12 @@ impl Planning {
 
 #[cfg(test)]
 mod tests {
+    use dardo_gate::AskedFor;
     use dardo_kernel::testing::ScriptedModel;
     use dardo_protocol::Origin;
     use serde_json::json;
 
     use super::*;
-    use crate::session::calls::Call;
     use crate::session::testing::{World, came};
 
     /// Its model writes this reply for an errand, and one more.
@@ -68,8 +68,11 @@ mod tests {
     }
 
     async fn done(words: &str, reply: &str) -> (World, Rc<ScriptedModel>) {
+        does(Wanted::new(words, Origin::User), reply).await
+    }
+
+    async fn does(wanted: Wanted, reply: &str) -> (World, Rc<ScriptedModel>) {
         let (world, model) = world(reply);
-        let wanted = Wanted::new(words, Origin::User);
         world.session.planning.start(wanted).unwrap().work.await.unwrap();
         (world, model)
     }
@@ -138,15 +141,21 @@ mod tests {
     }
 
     #[tokio::test(flavor = "local", start_paused = true)]
+    async fn what_another_program_asked_for_is_over_with_its_last_words() {
+        let wanted = Wanted {
+            asked: Some(AskedFor::by_a_program("Claude Code")),
+            ..Wanted::new("close it", Origin::Model)
+        };
+        let (world, model) = does(wanted, CLOSED).await;
+        asks(&world, 400, "Save the changes?").await;
+        assert_eq!((model.turns(), world.app.lines()), (1, vec!["press tab".into()]));
+    }
+
+    #[tokio::test(flavor = "local", start_paused = true)]
     async fn it_is_over_when_they_stop_it_or_anything_else_begins() {
         is_over("close it", CLOSED, 400, async |world| {
             let stop = json!({"scope": "escape", "cmd_ids": [], "released": []});
             world.say("computer.input.nack", stop).await;
-        })
-        .await;
-        is_over("close it", CLOSED, 400, async |world| {
-            let lines = vec!["press cmd+t".into()];
-            world.session.call(Call::Act { lines }).await.unwrap();
         })
         .await;
         is_over("close it", CLOSED, 400, async |world| {

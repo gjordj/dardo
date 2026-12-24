@@ -23,6 +23,9 @@ pub enum Wish {
     /// What is missing of Claude Code: it comes, and then their browser opens
     /// so that they can sign in.
     Claude,
+    /// Claude Code has it among its tools from then on, and can ask it for
+    /// something.
+    AddToClaude,
     /// macOS asks for what is missing, one after another.
     Allow,
     /// They change there what it asked for last.

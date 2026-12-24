@@ -9,9 +9,11 @@ use futures_util::FutureExt;
 use serde_json::{Value, json};
 use tokio::time::{sleep, timeout};
 
+use super::asked::{Asked, Cause};
 use super::testing::{World, judged_by_words, named};
 use super::*;
 
+mod calls;
 mod record;
 
 const ACTIVE: &str = "active";
@@ -52,8 +54,12 @@ impl World {
             .unwrap()
     }
 
-    async fn call(&self, call: Value) -> Result<Value, String> {
-        self.session.call(serde_json::from_value(call).unwrap()).await
+    /// These lines are done, whoever wrote them.
+    async fn acts(&self, lines: &[&str]) -> Vec<String> {
+        let turn = self.place.floor.take().unwrap();
+        let lines = lines.iter().map(ToString::to_string).collect();
+        let ended = self.place.act(turn.into(), Asked::once(Cause::default()), lines).await;
+        ended.unwrap().iter().map(ToString::to_string).collect()
     }
 }
 
@@ -324,8 +330,8 @@ async fn the_mouse_is_the_users_again_as_soon_as_they_take_it_back() {
     world.say("client.state", state(Some(false))).await;
     assert_eq!(world.place.terms.mode(), Mode::DryRun);
     assert_eq!(world.states(), [ACTIVE, STOPPED]);
-    let refused = world.call(json!({"op": "set_mode", "mode": "drive"})).await;
-    assert_eq!(refused.unwrap_err(), "drive requires explicit app consent");
+    let refused = world.place.terms.check(Mode::Drive).unwrap_err().to_string();
+    assert_eq!(refused, "drive requires explicit app consent");
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]
@@ -381,105 +387,14 @@ async fn running_a_task_again_ends_the_one_that_runs() {
     );
 }
 
-#[tokio::test(flavor = "local", start_paused = true)]
-async fn another_program_runs_lines_in_the_mode_it_picks() {
-    let (world, _) = World::planning(json!({}), []);
-    let mode = world.call(json!({"op": "set_mode", "mode": "guide"})).await;
-    assert_eq!(mode, Ok(json!({"mode": "guide"})));
-    let act = json!({"op": "act", "lines": ["point 10 20 \"here\"", "press tab"]});
-    let ran = world.call(act).await.unwrap();
-    assert_eq!(ran[0], "point 10 20 \"here\" (ok)");
-    assert!(ran[1].as_str().unwrap().starts_with("press tab ("), "{ran}");
-    assert_eq!(world.app.lines().len(), 1, "nothing is pressed in Guide");
-    assert_eq!(world.app.labels().last().unwrap(), "Listening");
-    let wrong = world.call(json!({"op": "act", "lines": ["dance"]})).await;
-    assert!(wrong.unwrap_err().contains("not a command"));
-}
-
 /// Every app can paste a PNG.
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn what_a_line_copies_reaches_the_app_as_a_png() {
     let (world, _) = World::planning(json!({"mode": "drive"}), []);
-    let copy = json!({"op": "act", "lines": ["copy 20 30 64 48"]});
-    world.call(copy).await.unwrap();
+    world.acts(&["copy 20 30 64 48"]).await;
     let image = &world.app.heard("computer.commands")[0]["cmds"][0]["image"];
     assert_eq!((&image["width"], &image["height"]), (&json!(64), &json!(48)));
     assert!(image["png"].as_str().unwrap().starts_with("iVBORw0KGgo"), "{image}");
-}
-
-#[tokio::test(flavor = "local", start_paused = true)]
-async fn another_program_waits_for_what_runs_and_may_stop_it() {
-    let world = busy(json!({}));
-    let started = world.call(json!({"op": "run_task", "text": "wait"})).await.unwrap();
-    assert_eq!((&started["state"], &started["outcome"]), (&json!(ACTIVE), &Value::Null));
-    for op in [
-        json!({"op": "act", "lines": ["press tab"]}),
-        json!({"op": "set_mode", "mode": "guide"}),
-        json!({"op": "run_task", "text": "more"}),
-    ] {
-        assert_eq!(world.call(op).await.unwrap_err(), refusal::BUSY);
-    }
-    assert_eq!(world.call(json!({"op": "stop"})).await, Ok(json!({"stopped": true})));
-    let status = json!({"op": "task_status", "id": started["task_id"]});
-    assert_eq!(world.call(status).await.unwrap()["outcome"], STOPPED);
-    let unknown = world
-        .call(json!({"op": "task_status", "id": 1234567}))
-        .await
-        .unwrap_err();
-    assert_eq!(unknown, "unknown task: not started in this app session");
-}
-
-#[tokio::test(flavor = "local", start_paused = true)]
-async fn another_program_sends_the_screen_only_where_the_user_allows() {
-    let (world, _) = World::planning(json!({}), []);
-    for (key, spec) in [("provider", "openai:gpt"), ("decider", "gemini-decision:x")] {
-        let refused = world
-            .call(json!({"op": "run_task", "text": "look", key: spec}))
-            .await
-            .unwrap_err();
-        assert!(refused.contains(&format!("{key} '{spec}' is not allowed")), "{refused}");
-    }
-    assert!(world.services.asked.borrow().is_empty());
-}
-
-#[tokio::test(flavor = "local", start_paused = true)]
-async fn another_program_asks_about_the_screen() {
-    let (world, _) = World::planning(json!({}), []);
-    world.services.decider.probability.set(0.7);
-    let ask = |question: Value| json!({"op": "decide", "questions": [question]});
-    let question = json!({"name": "open", "kind": "predicate", "instructions": "Is it open?"});
-    let answers = world.call(ask(question.clone())).await.unwrap();
-    assert_eq!(
-        (&answers[0]["name"], &answers[0]["probability"]),
-        (&json!("open"), &json!(0.7))
-    );
-    sleep(Duration::from_millis(1)).await;
-    assert_eq!(world.app.labels(), ["Thinking", "Listening"]);
-    for (question, why) in [
-        (
-            json!({"name": "q", "kind": "choice", "instructions": "", "options": []}),
-            "q: a choice needs options",
-        ),
-        (
-            json!({"name": "q", "kind": "score", "instructions": "", "levels": 11}),
-            "q: a score needs 2 to 10 levels",
-        ),
-    ] {
-        assert_eq!(world.call(ask(question)).await.unwrap_err(), why);
-    }
-    world
-        .say(
-            "client.state",
-            json!({"held": [], "pointer": {"x": 0, "y": 0}, "frames_held": "a password"}),
-        )
-        .await;
-    for op in [
-        ask(question),
-        json!({"op": "observe"}),
-        json!({"op": "act", "lines": ["press tab"]}),
-    ] {
-        assert!(world.call(op).await.unwrap_err().contains("a password"));
-    }
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]
@@ -595,21 +510,6 @@ async fn what_an_order_stopped_goes_on_after_it() {
         }
         sleep(Duration::from_secs(9)).await;
         assert_eq!(world.states(), [ACTIVE, STOPPED, ACTIVE, STOPPED], "{stays}");
-    }
-}
-
-#[tokio::test(flavor = "local", start_paused = true)]
-async fn what_another_program_wants_waits_for_a_yes() {
-    for (op, asks) in [
-        (json!({"op": "act", "lines": ["press cmd+w"]}), "Close the window?"),
-        (json!({"op": "run_task", "text": "tidy up"}), "Quit this app?"),
-    ] {
-        let (world, _) = announcing("background", ["press cmd+q\n"]);
-        // One waits for its lines, and the other does not.
-        let _ = timeout(Duration::from_secs(1), world.call(op)).await;
-        sleep(Duration::from_secs(1)).await;
-        let asked = world.app.heard("confirm.request").pop().unwrap();
-        assert_eq!((&asked["summary"], asked.get("by_itself")), (&json!(asks), None));
     }
 }
 
@@ -906,7 +806,6 @@ async fn what_they_let_go_is_not_announced_again_when_its_place_had_changed() {
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn nobody_stopped_what_nobody_answered() {
     let (world, _) = announcing("background", [""]);
-    let act = json!({"op": "act", "lines": ["press cmd+q"]});
-    let ran = world.call(act).await.unwrap();
-    assert!(ran[0].as_str().unwrap().contains("nobody answered"), "{ran}");
+    let ran = world.acts(&["press cmd+q"]).await;
+    assert!(ran[0].contains("nobody answered"), "{ran:?}");
 }

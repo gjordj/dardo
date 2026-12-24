@@ -231,9 +231,9 @@ A crate uses only those below it.
 **A part asks for a trait** (`Model`, `Decider`, `Recognizer`, `Hands`, `Desk`)
 and gets it through its constructor. Only `brain/cli` and `mac/program` name the
 real ones. Tests give them stand-ins, which every crate offers in `testing`. In
-`mac/program/src/together` the whole program runs with them, from the microphone to
-the hands and back: only the Mac, the ear and Claude are played, and the clock
-stands still while there is anything to do.
+`mac/program/src/together` the whole program runs with them, from what the user says
+or types to the hands and back: only the Mac, the ear and the model are played, and
+the clock stands still while there is anything to do.
 
 **One reason to change.** A module does one thing and says so in its first line.
 If that sentence needs an "and", it is two modules.

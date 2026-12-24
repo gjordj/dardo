@@ -9,7 +9,7 @@ use crate::session::testing::came;
 
 impl World {
     /// Of a user who wants a record.
-    fn recorded(self) -> World {
+    pub(super) fn recorded(self) -> World {
         self.services.record.keep(true);
         self
     }
@@ -333,18 +333,4 @@ async fn what_they_said_is_only_counted_when_a_password_was_typed_for_it() {
             assert_eq!(text.contains("\"said\":\"(22 letters)\""), !is_kept, "{text}");
         }
     }
-}
-
-#[tokio::test(flavor = "local", start_paused = true)]
-async fn what_another_program_wants_is_no_order_of_theirs() {
-    let (world, _) = World::planning(json!({}), ["done\n"]);
-    let world = world.recorded();
-    for op in [
-        json!({"op": "act", "lines": ["press tab"]}),
-        json!({"op": "run_task", "text": "tidy up"}),
-    ] {
-        world.call(op).await.unwrap();
-        sleep(Duration::from_secs(1)).await;
-    }
-    assert!(world.orders().is_empty());
 }

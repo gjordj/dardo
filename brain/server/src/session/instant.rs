@@ -5,7 +5,7 @@
 use std::rc::Rc;
 use std::time::Duration;
 
-use dardo_gate::{is_password, sends_with_return, takes_text};
+use dardo_gate::{AskedFor, is_password, sends_with_return, takes_text};
 use dardo_instant::{self as phrases, Intent, Situation, did_not_run, pixel_at, recognize};
 use dardo_lines::called::fit;
 use dardo_lines::{Element, Tab, quote};
@@ -100,14 +100,18 @@ impl Instant {
         self.intent.needs_an_app()
     }
 
-    /// What its lines are for. `by_user`: the words are theirs.
-    pub fn cause(&self, by_user: bool) -> Cause {
-        let cause = match &self.intent {
-            _ if !by_user => Cause::default(),
-            Intent::Type(dictation) if dictation.is_sent => Cause::this_message(),
-            Intent::Send { .. } => Cause::this_message(),
-            Intent::Type(_) => Cause::this_text(),
-            _ => Cause::this_line(),
+    /// What its lines are for. `by_another`: who wants them, when the words are not
+    /// the user's.
+    pub fn cause(&self, by_another: Option<AskedFor>) -> Cause {
+        let cause = match (by_another, &self.intent) {
+            (Some(asked), _) => Cause {
+                asked,
+                ..Cause::default()
+            },
+            (None, Intent::Type(dictation)) if dictation.is_sent => Cause::this_message(),
+            (None, Intent::Send { .. }) => Cause::this_message(),
+            (None, Intent::Type(_)) => Cause::this_text(),
+            (None, _) => Cause::this_line(),
         };
         Cause {
             blind: !self.intent.needs_the_screen(),
@@ -119,7 +123,7 @@ impl Instant {
     pub async fn run(&self, place: &Rc<Workplace>, turn: Turn) -> Ordered {
         let came = match self.lines(place).await {
             Ok(Some(lines)) => {
-                let ended = place.act(Rc::new(turn), Asked::once(self.cause(true)), lines).await;
+                let ended = place.act(Rc::new(turn), Asked::once(self.cause(None)), lines).await;
                 self.came(place, ended.map_err(|refusal| refusal.to_string())).await
             }
             Ok(None) => Ordered::Unknown {
@@ -181,8 +185,11 @@ impl Instant {
             let why = unseen(place);
             return Err(if is_secret { why } else { self.give_back(place, why) });
         }
-        // They may have gone on, and it was not meant for where they are now.
-        let stays = (app, field) == (place.app(), keys(place).await);
+        // They may have gone on, and it was not meant for where they are now. What
+        // has the keys names its app, as of this moment. The one in front is known
+        // by a report only, which may be from before they came there.
+        let names_its_app = field.as_ref().is_some_and(|field| !field.app.is_empty());
+        let stays = field == keys(place).await && (names_its_app || app == place.app());
         if takes_it && !stays {
             let text = self.give_back(place, place.tongue().pick(WENT_ON).into());
             place.client.wire.tell(ev::SAY, &Say { text });
@@ -341,7 +348,7 @@ mod tests {
     use tokio::time::sleep;
 
     use super::*;
-    use crate::session::planning::{How as Way, Wanted};
+    use crate::session::planning::Wanted;
     use crate::session::testing::{World, judged, judged_by_words, named};
     use crate::session::trace::Came;
 
@@ -376,6 +383,13 @@ mod tests {
     /// They said it, and it may take a while.
     fn begin(world: &World, words: &str) -> JoinHandle<()> {
         world.session.planning.start(wants(world, words)).unwrap().work
+    }
+
+    /// The app says that this one is.
+    fn in_front(world: &World, app: &str) {
+        let state = json!({"held": [], "pointer": {"x": 0, "y": 0}, "frontmost_app": app});
+        let state = serde_json::from_value(state).unwrap();
+        world.place.client.reported.update(0.0, state);
     }
 
     async fn point_and_say(world: &World, words: &str, x: f64, y: f64) {
@@ -512,9 +526,7 @@ mod tests {
             (json!({"target_app": "Safari"}), "Notes", "press cmd+t"),
         ] {
             let world = world(asked);
-            let state = json!({"held": [], "pointer": {"x": 0, "y": 0}, "frontmost_app": front});
-            let state = serde_json::from_value(state).unwrap();
-            world.place.client.reported.update(0.0, state);
+            in_front(&world, front);
             say(&world, "new tab").await;
             assert_eq!(world.app.lines(), [keys], "{front}");
         }
@@ -887,6 +899,30 @@ mod tests {
         assert_eq!(world.app.lines(), ["type \"llego tarde\""]);
     }
 
+    /// The app says when it is asked what has the keys, and twice a second only which app is in front.
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn who_stays_in_their_field_went_nowhere_when_a_report_comes_late() {
+        for (goes_to, first) in [
+            ("org.example.chat", "type \"llego tarde\""),
+            ("org.example.mail", "answer \"llego tarde\""),
+        ] {
+            let world = World::unseen(json!({"mode": "drive", "capabilities": ["ax.focus", "draw"]}));
+            let writes_in = |app: &str| {
+                let mut field = named("AXTextArea", "Message");
+                field["app"] = json!(app);
+                world.app.focused.replace(Some(field));
+            };
+            writes_in("org.example.chat");
+            let typed = begin(&world, "Escribe llego tarde.");
+            sleep(Duration::from_secs(1)).await;
+            in_front(&world, "Chat");
+            writes_in(goes_to);
+            world.app.show_screen();
+            typed.await.unwrap();
+            assert_eq!(world.app.lines()[0], first, "{goes_to}");
+        }
+    }
+
     #[tokio::test(flavor = "local", start_paused = true)]
     async fn a_text_that_came_too_late_is_shown_to_whoever_said_it() {
         // They are somewhere else by now, and a model has to find the place.
@@ -986,23 +1022,5 @@ mod tests {
             sleep(Duration::from_secs(60)).await;
             assert!(world.app.heard("error").is_empty());
         }
-    }
-
-    #[tokio::test(flavor = "local", start_paused = true)]
-    async fn a_model_that_was_named_gets_the_words() {
-        let (world, model) = World::planning(json!({}), ["done \"done\"\n"]);
-        let how = Way {
-            model: Some("claude-code:other".into()),
-            ..Way::default()
-        };
-        ask(
-            &world,
-            Wanted {
-                how,
-                ..Wanted::new("scroll down", Origin::Model)
-            },
-        )
-        .await;
-        assert_eq!(model.sent.borrow().len(), 1);
     }
 }

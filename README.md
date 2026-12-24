@@ -319,12 +319,19 @@ dardo tried      # what you asked for and looks as if it had not worked
 dardo help
 ```
 
-Other agents can use the app that is open, with the mode and the permissions you
-gave it:
+Another agent can ask the app that is open to do something. Turn on **Let other
+programs use Dardo** in the settings, and press **Add to Claude Code** there. In a
+terminal that button is:
 
 ```sh
-claude mcp add dardo -- /Applications/Dardo.app/Contents/MacOS/Dardo mcp
+claude mcp add --scope user dardo -- /Applications/Dardo.app/Contents/MacOS/Dardo mcp
 ```
+
+Then tell Claude Code "ask Dardo to open the budget and tell me the total". It waits
+until that is over, and hears what was done and said and why something was not. You
+read who asks beside the arrow and in the history, and you stop it as always. Whatever
+your settings say, what another program wants to send, pay, delete or close waits for
+your yes. Any other agent that knows MCP starts the same program with `mcp`.
 
 `dardo serve` opens the brain for a front end of your own, which talks to it
 as [protocol](protocol/README.md) says. What the app does not show can be set in

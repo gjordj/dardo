@@ -22,6 +22,13 @@ What counts, above all:
   `dardo mcp` comes in through a socket that only you can open. `dardo
   serve` takes whoever connects from this computer, and no page of a browser:
   start it only while you use it.
+- **Who asks.** Another program can ask for nothing until you turn on "Let other
+  programs use Dardo" in the settings. Then you read who wants what, by the name
+  that the program gives itself. What it wants to send, pay, delete or close waits
+  for your yes, and no setting turns that off. It hears what Dardo did and told
+  you, and gets a picture of the screen after that, or when it asks for one. Claude
+  Code sends that to Claude like all it works with, and keeps it with its
+  conversations.
 - **What apps say of themselves.** A password field is known because its app calls
   it one. A field that an app draws by itself, without telling the system, looks
   like any other. Share one app instead of the screen when that matters. While
@@ -75,12 +82,13 @@ What counts, above all:
 - **What you ask, if you want a record.** "Keep what I ask and what came of it, for
   14 days" in the settings is off until you turn it on. Then
   `~/.dardo/record.jsonl` has your words, as they were understood: that is the
-  point of it. It never has what Dardo typed, pictures, what is in your files, or
-  keys. The words of an order are only counted when you speak of a password, a key
-  or a code in it, or when something of it was typed into a password field. A
-  password that you say for anything else, without calling it one, is in it. When a
-  model gives up, its reason is there in its own words, which can be about what was
-  on your screen. Only you can read the file, and so can a program that runs as you.
+  point of it. It also has what other programs asked for, with their names. It never
+  has what Dardo typed, pictures, what is in your files, or keys. The words of an
+  order are only counted when you speak of a password, a key or a code in it, or when
+  something of it was typed into a password field. A password that you say for
+  anything else, without calling it one, is in it. When a model gives up, its reason
+  is there in its own words, which can be about what was on your screen. Only you can
+  read the file, and so can a program that runs as you.
 - **Your recordings.** "Record my voice, for 7 days" in the settings is off until
   you turn it on. Then the sound of what you say lies on your disk, with the words
   that were understood: also a password that you say aloud, and what others say near

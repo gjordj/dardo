@@ -88,6 +88,7 @@ mod tests {
             at,
             said: said.into(),
             by: By::Typed,
+            who: None,
             app: None,
             did: vec![Did::ran("type \"hunter2\"", None, 700)],
             ended: End::Done,

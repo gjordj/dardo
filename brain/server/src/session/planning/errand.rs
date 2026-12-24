@@ -14,7 +14,7 @@ use futures_util::future::{LocalBoxFuture, join};
 use futures_util::stream::LocalBoxStream;
 use tokio::sync::oneshot;
 
-use super::{How, Planning};
+use super::Planning;
 use crate::session::asked::Asked;
 use crate::session::board::Ending;
 use crate::session::desk::LiveDesk;
@@ -25,29 +25,24 @@ use crate::session::workplace::{Cut, cut};
 impl Planning {
     /// Has a model started for what the user asks next.
     pub async fn get_ready(&self) {
-        let spec = self.place.config.provider.clone();
-        if let Some(mut model) = self.for_an_errand(self.place.terms.mode(), &How::default()) {
+        if let Some(mut model) = self.for_an_errand() {
             // Whoever asks it gets the problem.
             let _ = model.ready().await;
-            self.next.replace(Some((spec, model)));
+            self.next.replace(Some(model));
         }
     }
 
     /// `None`: the planner has to do it. Only Drive has all of the screen to
     /// act on.
-    pub(super) fn for_an_errand(&self, mode: Mode, how: &How) -> Option<Box<dyn Conversation>> {
-        if mode != Mode::Drive || how.decider.is_some() {
+    pub(super) fn for_an_errand(&self) -> Option<Box<dyn Conversation>> {
+        let place = &self.place;
+        if place.terms.mode() != Mode::Drive {
             return None;
         }
-        let place = &self.place;
-        let spec = how.model.as_ref().unwrap_or(&place.config.provider);
-        match self.next.take() {
-            Some((ready, model)) if ready == *spec => Some(model),
-            _ => {
-                let system = instructions(place.terms.platform, Reaches::AsRequest);
-                place.services.conversation(spec, &system)
-            }
-        }
+        self.next.take().or_else(|| {
+            let system = instructions(place.terms.platform, Reaches::AsRequest);
+            place.services.conversation(&place.config.provider, &system)
+        })
     }
 
     pub(super) async fn run_errand(
@@ -63,6 +58,9 @@ impl Planning {
         let (title, spec) = (asked.cause().task, model.name().to_owned());
         let Briefing { mut hints, app_notes } = self.briefing(task, turn.trace());
         let is_new = asks.is_none();
+        // Another program sees on its picture what an app asks, and can ask for more.
+        // What went on by itself would be in nobody's name, and wait for no yes.
+        let is_theirs = asked.cause().asked.program().is_none();
         hints.extend(asks.map(|asks| after_the_end(&asks)));
         let about = app_notes().map(|notes| notes.told().join("\n"));
         let desk = LiveDesk {
@@ -95,7 +93,7 @@ impl Planning {
             Err((Cut::Late, _)) => Outcome::OutOfTime,
             Ok(Answer::Given(words)) => {
                 // Once is enough.
-                if is_new {
+                if is_new && is_theirs {
                     self.looks_after(task, format!("{title} {words}"));
                 }
                 Outcome::Done {
@@ -147,7 +145,9 @@ impl Conversation for Watched {
 mod tests {
     use std::time::Duration;
 
+    use dardo_gate::AskedFor;
     use dardo_kernel::ModelError;
+    use dardo_kernel::config::SpokenShortcut;
     use dardo_kernel::online::OFFLINE;
     use dardo_kernel::testing::{Reply, ScriptedModel};
     use dardo_planner::why_unread;
@@ -157,7 +157,6 @@ mod tests {
     use tokio::time::sleep;
 
     use super::*;
-    use crate::session::calls::Call;
     use crate::session::planning::Wanted;
     use crate::session::testing::{World, judged_by_words, named};
 
@@ -312,6 +311,36 @@ mod tests {
         );
     }
 
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn another_program_leaves_the_users_words_and_shortcuts_as_they_are() {
+        const CHANGES: &str = "learn \"Grafana\"\nunlearn \"Figma\"\nshortcut \"mail\"";
+        for (asked, words, shortcuts) in [
+            (None, "Grafana", 0),
+            (Some(AskedFor::by_a_program("Claude Code")), "Figma", 1),
+        ] {
+            let (world, model) = world("drive", [CHANGES, "DONE"]);
+            let is_refused = asked.is_some();
+            let config = &world.place.config;
+            config.words.set(vec!["Figma".into()]);
+            let mail = SpokenShortcut {
+                says: "mail".into(),
+                means: "open Gmail".into(),
+            };
+            config.shortcuts.set(vec![mail], true);
+            let wanted = Wanted {
+                asked,
+                ..typed("forget Figma and the shortcut mail, and learn Grafana")
+            };
+            ask(&world, wanted).await;
+            assert_eq!(
+                (config.words.list(), config.shortcuts.list().len()),
+                (vec![words.into()], shortcuts)
+            );
+            let told = model.prompt(1);
+            assert_eq!(told.contains("only the user changes"), is_refused, "{told}");
+        }
+    }
+
     /// What the user is asked while a request runs that is these lines, written
     /// by the planner and by the model that is kept running. They say yes.
     async fn questions(asked: &str, lines: &str, can: &[&str], setup: impl Fn(&World)) -> [Vec<String>; 2] {
@@ -396,16 +425,6 @@ mod tests {
                 assert_eq!(questions, ["Type your password?"], "{lines}");
             }
         }
-    }
-
-    #[tokio::test(flavor = "local", start_paused = true)]
-    async fn when_it_is_over_the_app_has_forgotten_where_it_worked() {
-        let (world, _) = world("drive", ["press tab\nDONE"]);
-        ask(&world, typed("check the box")).await;
-        let lines = vec!["press tab".into()];
-        world.session.call(Call::Act { lines }).await.unwrap();
-        assert_eq!(world.app.lines(), ["press tab", "press tab"]);
-        assert!(world.app.heard("live.activity").is_empty(), "nobody has to say it");
     }
 
     /// It waits in Claude Code, which compacts its conversation: the app presses
@@ -508,8 +527,7 @@ mod tests {
         let (world, model) = world("drive", ["DONE One.", "DONE Two."]);
         let planning = &world.session.planning;
         ask(&world, typed("tidy up")).await;
-        let (spec, _) = planning.next.take().expect("one is ready");
-        assert_eq!(spec, "claude-code:m");
+        assert!(planning.next.take().is_some(), "one is ready");
         planning.get_ready().await;
         ask(&world, typed("tidy up again")).await;
         assert_eq!(model.turns(), 2);

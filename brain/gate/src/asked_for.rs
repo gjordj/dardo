@@ -107,8 +107,9 @@ pub struct AskedFor {
     wants: Wants,
     /// The task is in the words of the user. If not, they can only say no to it.
     is_theirs: bool,
-    /// Another program wants it, and they may not even know.
-    by_a_program: bool,
+    /// The program that wants it, by the name it gives itself. They may not even
+    /// know.
+    program: Option<String>,
     /// Their words name the key or the click, and nothing else runs.
     is_the_line: bool,
     /// No model chose the lines: all of them are in their words.
@@ -198,9 +199,10 @@ impl AskedFor {
         asked
     }
 
-    pub fn by_a_program() -> AskedFor {
+    /// `name`: of the program. It is nobody's yes, whatever it says.
+    pub fn by_a_program(name: &str) -> AskedFor {
         AskedFor {
-            by_a_program: true,
+            program: Some(name.into()),
             ..AskedFor::default()
         }
     }
@@ -243,6 +245,11 @@ impl AskedFor {
 
     pub(crate) fn tongue(&self) -> Tongue {
         self.tongue
+    }
+
+    /// `None`: no other program wants it.
+    pub fn program(&self) -> Option<&str> {
+        self.program.as_deref()
     }
 
     /// `None`: nobody knows what the user wants.
@@ -289,7 +296,7 @@ impl AskedFor {
     pub(crate) fn waits_for(&self, does: Option<&Effects>) -> bool {
         let pays = does.is_some_and(|does| does.contains(&Effect::Pays));
         // Money that they never spoke of.
-        let is_theirs_to_say = pays && !self.pays() || self.by_a_program;
+        let is_theirs_to_say = pays && !self.pays() || self.program.is_some();
         is_theirs_to_say || self.objects(does).is_some()
     }
 
@@ -837,7 +844,7 @@ mod tests {
         ] {
             assert_eq!(AskedFor::in_words(said).allows(words), may, "{said}: {words}");
         }
-        assert!(!AskedFor::by_a_program().allows("abre Gmail"));
+        assert!(!AskedFor::by_a_program("Claude Code").allows("abre Gmail"));
     }
 
     #[test]
@@ -1238,7 +1245,7 @@ mod tests {
         }
         for mut other in [
             AskedFor::in_words("read this"),
-            AskedFor::by_a_program(),
+            AskedFor::by_a_program("Claude Code"),
             AskedFor::default(),
         ] {
             assert!(!covers(&other, "Live"));
@@ -1570,7 +1577,7 @@ mod tests {
         }
         let nobody = AskedFor::default();
         assert!(nobody.waits_for(Some(&[Pays].into())) && !nobody.waits_for(Some(&[Sends].into())));
-        assert!(AskedFor::by_a_program().waits_for(Some(&[Sends].into())));
+        assert!(AskedFor::by_a_program("Claude Code").waits_for(Some(&[Sends].into())));
         // What nobody can tell may be what they refused.
         for (words, waits) in [
             ("no lo envíes", true),

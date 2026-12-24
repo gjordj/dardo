@@ -7,6 +7,7 @@ use dardo_kernel::job::off_thread;
 use dardo_kernel::private::{self, reason};
 use futures_util::stream::once;
 
+use super::did::Did;
 use super::{App, Errand, choices, memory_file, settings_file, tasks_file, then};
 use crate::memory::Memory;
 use crate::notice::Notice;
@@ -40,6 +41,12 @@ impl App {
                 self.forget_orders();
             }
             self.tell_record();
+        }
+        if settings.programs_ask != before.programs_ask {
+            self.let_programs_ask();
+            if settings.programs_ask {
+                self.did(Did::LetProgramsAsk);
+            }
         }
         if settings.speaks != before.speaks {
             self.end_live();
@@ -98,7 +105,8 @@ impl App {
     /// They go on in the language that they asked for most of the last ones in.
     fn hears_of_before(&mut self) {
         let orders = self.orders.all();
-        let said: Vec<&str> = orders.iter().take(20).map(|order| &*order.said).collect();
+        let theirs = orders.iter().filter(|order| order.who.is_none());
+        let said: Vec<&str> = theirs.take(20).map(|order| &*order.said).collect();
         self.tongue.hears(&said.join(" "));
     }
 

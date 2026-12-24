@@ -45,10 +45,11 @@ fn told(Order { order, because }: &Order) -> String {
         "" => "(no words)".into(),
         said => format!("“{}”", shown(said)),
     };
-    let by = match order.by {
-        By::Voice => "said",
-        By::Typed => "typed",
-        By::Again => "once more",
+    let by = match (&order.who, order.by) {
+        (Some(who), _) => format!("asked by {}", shown(who)),
+        (None, By::Voice) => "said".into(),
+        (None, By::Typed) => "typed".into(),
+        (None, By::Again) => "once more".into(),
     };
     let app = order.app.iter().map(|app| shown(app));
     let app: String = app.map(|app| format!(", in {app}")).collect();
@@ -106,6 +107,13 @@ mod tests {
 
 2 of 3 orders look as if they had not worked";
         assert_eq!(told, expected);
+        let mut theirs = orders();
+        theirs[1].who = Some("Claude Code".into());
+        let told = lines(theirs, i64::MAX, false, &now).remove(0);
+        assert!(
+            told.starts_with("2026-12-23 10:00:00.007  (no words)  asked by Claude Code\n"),
+            "{told}"
+        );
         let lately = lines(orders(), 61 * 60_000, false, &now);
         assert_eq!(
             (lately.len(), &*lately[1]),
