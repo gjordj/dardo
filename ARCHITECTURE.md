@@ -74,12 +74,16 @@ may run, and checks what came of it.
    link of a site goes into the tab that was opened for it just now. All pages
    that only the model reads (`open "https://…" to read`) go into one tab, and
    once nobody works for a request any more it closes. It stays when the user has
-   touched the Mac since, or nobody can say which tab it is. A line is done when
-   the app shows what it was for: a text is in its field, the field is empty after
-   it was sent, the tab is gone after cmd+w, what an app asked is gone after a
-   "cancel", a dragged tab is where it was dropped, a picture of the screen is in
-   the clipboard. Else it has failed and says why (`not_done` in `protocol`), the
-   model looks again, and nobody is told that it is done.
+   touched the Mac since, or nobody can say which tab it is. What lies at a path
+   opens in its app (`open "~/notes/plan.pdf"`), and nothing that would run
+   something (`runs.rs` in `mac/hands`). A line is done when the app shows what it
+   was for: the app of a file has a window in front, a text is in its field, the
+   field is empty after it was sent, the tab is gone after cmd+w, what an app asked
+   is gone after a "cancel", a dragged tab is where it was dropped, a picture of the
+   screen is in the clipboard. Else it has failed and says why (`not_done` in
+   `protocol`), the model looks again, and nobody is told that it is done. What a
+   click did, only the screen says, and that of a busy terminal changes all the time:
+   when something was to open with it, Claude says so once another app is in front.
 7. "Do you want to save the changes?" comes up a moment after the line that brought
    it. For two seconds after its last line the app looks whether anybody asks
    something new, beside everything else, and tells it (`app_asks`). If Claude is
