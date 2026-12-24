@@ -119,15 +119,12 @@ jobs:
             crates: >-
               -p dardo-gate -p dardo-text -p dardo-lines -p dardo-kernel -p dardo-protocol -p dardo-picture
               -p dardo-http
-          - system: Linux
-            part: voice
-            crates: -p dardo-live -p dardo-realtime -p dardo-speech
-          - system: Linux
-            part: plan
-            crates: -p dardo-planner -p dardo-decide -p dardo-instant -p dardo-models -p dardo-data
+          # They need almost the same crates of ours, and here each is built once.
           - system: Linux
             part: brain
-            crates: -p dardo-server -p dardo
+            crates: >-
+              -p dardo-live -p dardo-realtime -p dardo-speech -p dardo-planner -p dardo-decide -p dardo-instant
+              -p dardo-models -p dardo-data -p dardo-server -p dardo
           - system: Linux
             part: program
             crates: -p dardo-linux -p dardo-console --features dardo-linux/pipewire
