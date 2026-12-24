@@ -30,13 +30,22 @@ fn kept(world: &World) -> Vec<String> {
     world.place.config.remembered.list().unwrap()
 }
 
-/// A model that runs all the time does it, and writes these replies.
-async fn does(world: &World, wanted: Wanted, replies: &[&str]) -> Rc<ScriptedModel> {
+/// A model that runs all the time writes these replies from now on.
+fn plays(world: &World, replies: &[&str]) -> Rc<ScriptedModel> {
     let model = ScriptedModel::new(replies.iter().copied());
     world.services.kept.replace(Some(model.clone()));
+    model
+}
+
+async fn asks(world: &World, wanted: Wanted) {
     world.session.planning.start(wanted).unwrap().work.await.unwrap();
     // Let the app read the last of it.
     sleep(Duration::from_millis(1)).await;
+}
+
+async fn does(world: &World, wanted: Wanted, replies: &[&str]) -> Rc<ScriptedModel> {
+    let model = plays(world, replies);
+    asks(world, wanted).await;
     model
 }
 
@@ -84,7 +93,7 @@ async fn what_is_remembered_is_no_permission() {
         (button("Delete"), CLICK),
         (named("AXSecureTextField", "Password"), "type \"hunter2\"\nDONE Done."),
     ] {
-        let words = "open the last invoice";
+        let words = "take care of the last invoice";
         let (ran, asked) = comes_of(&MAY, &there, words, lines).await;
         assert_eq!((ran.len(), asked.len()), (1, 1), "{there}: {asked:?}");
         let without = comes_of(&[], &there, words, lines).await;
@@ -102,21 +111,26 @@ async fn what_is_remembered_is_no_permission() {
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn what_they_said_is_kept_and_holds_for_the_next_request() {
     let world = world(&["My editor is Zed"]);
-    let remember = "remember \"My terminal is Ghostty\"\nDONE Noted: your terminal is Ghostty.";
-    does(&world, typed("Remember that my terminal is Ghostty"), &[remember]).await;
+    let model = plays(
+        &world,
+        &[
+            "remember \"My terminal is Ghostty\"\nDONE Noted: your terminal is Ghostty.",
+            "remember \"My terminal is iTerm\" \"My terminal is Ghostty\"\nDONE",
+            "forget \"editor\"\nDONE Gone.",
+        ],
+    );
+    asks(&world, typed("Remember that my terminal is Ghostty")).await;
     assert_eq!(kept(&world), ["My editor is Zed", "My terminal is Ghostty"]);
     assert_eq!(world.app.values("say", "text"), ["Noted: your terminal is Ghostty."]);
-    let another = "remember \"My terminal is iTerm\" \"My terminal is Ghostty\"\nDONE";
-    let model = does(&world, typed("from now on my terminal is iTerm"), &[another]).await;
-    let told = model.prompt(0);
+    asks(&world, typed("from now on my terminal is iTerm")).await;
+    let told = model.prompt(1);
     assert!(told.starts_with(&format!("[Dardo note] {HOLDS}")), "{told}");
     assert!(
         told.contains("\n- My editor is Zed\n- My terminal is Ghostty\n\n"),
         "{told}"
     );
-    let forget = "forget \"editor\"\nDONE Gone.";
-    let model = does(&world, typed("forget what my editor is"), &[forget]).await;
-    assert!(model.prompt(0).contains("\n- My terminal is iTerm\n\n"));
+    asks(&world, typed("forget what my editor is")).await;
+    assert!(model.prompt(2).contains("\n- My terminal is iTerm\n\n"));
     assert_eq!(kept(&world), ["My terminal is iTerm"]);
 }
 
@@ -195,10 +209,10 @@ async fn without_memory_nothing_is_kept_nor_told() {
     let model = does(
         &world,
         typed("Remember that my terminal is Ghostty"),
-        &[remember, "DONE Memory is off."],
+        &[remember, "DONE I cannot keep that."],
     )
     .await;
-    assert!(model.prompt(1).contains("Memory is off in the settings"));
+    assert!(model.prompt(1).contains("nothing can be kept here"));
     assert_eq!(world.place.config.remembered.list(), None);
 }
 
@@ -245,7 +259,7 @@ async fn a_short_order_opens_the_app_that_they_said() {
     for (kept, words, line) in [
         (&[][..], "Vete a la terminal.", "open \"terminal\""),
         (&["Mi terminal es Ghostty"], "Vete a la terminal.", "open \"Ghostty\""),
-        (&["Mi terminal es Ghostty"], "Abre la terminal.", "open \"Ghostty\""),
+        (&["Mi terminal es Ghostty"], "Abre la Terminal.", "open \"Ghostty\""),
         (&["My terminal is Ghostty"], "Go to the terminal.", "open \"Ghostty\""),
     ] {
         remembers(&world, kept);

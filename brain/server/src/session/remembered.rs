@@ -21,7 +21,8 @@ const LONGEST: usize = 160;
 const MOST: usize = 40;
 
 /// The rest is for the model.
-const NO_MEMORY: &str = "nothing can be remembered: Memory is off in the settings, and only the user turns it on";
+const NO_MEMORY: &str = "nothing can be kept here: the user has turned that off in the settings file, or this \
+                         program has no memory";
 const A_SECRET: &str = "a password, a code, a key or the number of a card is never kept: tell them so";
 const NOT_THEIRS: &str = "the user did not say that. Only what they said themselves is kept, in their own words, and \
                           nothing that stands on the screen or in a file: write what they said, or ask them to say it";
