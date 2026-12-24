@@ -9,13 +9,13 @@ use std::time::Duration;
 use dardo_kernel::config::RiskCheck;
 use dardo_kernel::{Decider, Frame, Platform};
 use dardo_lines::apps::is_terminal_by_name;
-use dardo_lines::{Command, Element, Hold};
+use dardo_lines::{Command, Element, Hold, Verb};
 use futures_util::future::LocalBoxFuture;
 
 use crate::asked_for::AskedFor;
 use crate::draft::may_send;
 use crate::effect::{Effect, Effects};
-use crate::fields::is_terminal;
+use crate::fields::{in_a_quiet_app, is_terminal};
 use crate::harmless::is_harmless;
 use crate::keyboard::Keyboard;
 use crate::keys::{Held, MODIFIER_KEYS, reported_name};
@@ -28,6 +28,7 @@ use crate::{fast_path, floor, own, question, risk};
 /// Why what they dictated is not sent, for the model.
 const LEAVE_IT: &str = "they asked you to write it, not to send it: leave it in its field, and ask nothing";
 const TYPE_IT: &str = "they asked you to write it, not to send it: type it without the line break at the end";
+const NOBODY_CAN_SAY: &str = "nobody can say what it presses";
 
 /// Where a line lands, as far as the planner can tell before it runs.
 #[derive(Debug, Clone, Default)]
@@ -153,7 +154,7 @@ impl Gate {
     ) -> Verdict {
         let held = self.down(&landing.held);
         let elements = floor::elements(cmd, &landing.targets);
-        let plain = self.is_plain(cmd, &held);
+        let plain = self.is_plain(cmd, &held, elements);
         // Nobody knows the field, and the words say that it may be one.
         let hides = elements.is_empty() && cmd.typed().is_some() && names_a_password(context);
         let asked = self.user.asked_for();
@@ -315,6 +316,11 @@ impl Gate {
             let why = if cmd.typed().is_some() { TYPE_IT } else { LEAVE_IT };
             return (verdict.unasked(why), false);
         }
+        let (is_blind, refused) = (self.is_blind(cmd, &verdict, &asked), asked.refused());
+        let verdict = match is_blind && !refused.is_empty() {
+            true => verdict.or_stricter(Some(Verdict::confirm(NOBODY_CAN_SAY).doing(refused))),
+            false => verdict,
+        };
         let does = verdict.does.as_ref();
         if verdict.action == Action::Confirm {
             if let Some(why) = asked.objects(does) {
@@ -326,7 +332,7 @@ impl Gate {
                 true => on.is_some_and(|on| asked.changes(on)),
                 false => asked.covers(does, cmd.presses_return()),
             };
-            if does.is_some_and(is_asked_for) {
+            if !is_blind && does.is_some_and(is_asked_for) {
                 return (verdict.let_through(" (asked for)"), true);
             }
         }
@@ -336,6 +342,15 @@ impl Gate {
             Asks::Never if is_theirs => (self.rules.without_confirmations(cmd, verdict, &held), false),
             _ => (verdict, false),
         }
+    }
+
+    /// It presses something, and nobody can say what. It may be what they said not
+    /// to do, and in "send Bob the report" also Delete: so they hear of it. On a Mac
+    /// an app hardly ever keeps silent; on a PC some do, and under Wayland all of
+    /// them.
+    fn is_blind(&self, cmd: &Command, verdict: &Verdict, asked: &AskedFor) -> bool {
+        let is_known = verdict.target.is_some() || asked.names_it(false);
+        self.settings.platform != Platform::Macos && !is_known && uses_a_button(cmd)
     }
 
     /// It would send what they only dictated. Who wants to be asked is asked about
@@ -381,10 +396,11 @@ impl Gate {
         of_lines.chain(reported.iter().map(String::as_str)).collect()
     }
 
-    /// Return alone or with Shift, on a Mac: see `return_may_send`.
-    fn is_plain(&self, cmd: &Command, held: &Held) -> bool {
-        let keys = held.with_line(cmd);
-        self.settings.platform == Platform::Macos && keys.iter().all(|key| key == "return" || key == "shift")
+    /// Return alone or with Shift, where it is known what that does: see
+    /// `return_may_send`.
+    fn is_plain(&self, cmd: &Command, held: &Held, elements: &[Arc<Element>]) -> bool {
+        let is_known = self.settings.platform == Platform::Macos || in_a_quiet_app(elements);
+        is_known && held.with_line(cmd).iter().all(|key| key == "return" || key == "shift")
     }
 
     fn question(&self, cmd: &Command, verdict: &Verdict) -> Ask {
@@ -417,6 +433,16 @@ impl Gate {
             held: self.keyboard.held(),
             by_itself,
         }
+    }
+}
+
+/// One of the mouse. What is under it also fires where that is let go.
+fn uses_a_button(cmd: &Command) -> bool {
+    let is_held = |hold: &Hold| matches!(hold, Hold::Mouse(_));
+    match &cmd.verb {
+        Verb::Click { .. } | Verb::Double(_) | Verb::Drag { .. } => true,
+        Verb::Hold(hold) | Verb::Release(Some(hold)) => is_held(hold),
+        _ => false,
     }
 }
 

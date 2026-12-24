@@ -19,7 +19,9 @@ impl Env {
 
     /// The value of a variable that is set and not empty.
     pub fn get(&self, name: &str) -> Option<&str> {
-        self.0.get(name).map(String::as_str).filter(|v| !v.is_empty())
+        let mut all = self.iter();
+        let found = all.find(|(given, _)| is_same_name(given, name, cfg!(windows)));
+        found.map(|(_, value)| value).filter(|value| !value.is_empty())
     }
 
     /// How long something takes, by a variable with a number of milliseconds.
@@ -61,6 +63,14 @@ impl Env {
     }
 }
 
+/// On Windows PATH is called "Path", and whoever asks for either gets it.
+pub fn is_same_name(one: &str, other: &str, on_windows: bool) -> bool {
+    match on_windows {
+        true => one.eq_ignore_ascii_case(other),
+        false => one == other,
+    }
+}
+
 impl FromIterator<(String, String)> for Env {
     fn from_iter<T: IntoIterator<Item = (String, String)>>(vars: T) -> Env {
         Env(Arc::new(vars.into_iter().collect()))
@@ -77,6 +87,31 @@ impl fmt::Debug for Env {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn windows_does_not_tell_large_letters_from_small_ones_in_a_name() {
+        for (one, other) in [
+            ("Path", "PATH"),
+            ("SystemRoot", "SYSTEMROOT"),
+            ("https_proxy", "HTTPS_PROXY"),
+        ] {
+            assert!(
+                is_same_name(one, other, true) && !is_same_name(one, other, false),
+                "{one}"
+            );
+        }
+        assert!(!is_same_name("PATHEXT", "PATH", true));
+        assert!(is_same_name("PATH", "PATH", true) && is_same_name("PATH", "PATH", false));
+    }
+
+    #[test]
+    fn a_variable_is_found_as_the_system_finds_it() {
+        let vars = [("Path", "here"), ("EMPTY", "")].map(|(name, value)| (name.to_owned(), value.to_owned()));
+        let env: Env = vars.into_iter().collect();
+        assert_eq!(env.get("Path"), Some("here"));
+        assert_eq!(env.get("PATH"), cfg!(windows).then_some("here"));
+        assert_eq!((env.get("EMPTY"), env.get("ABSENT")), (None, None));
+    }
 
     #[test]
     fn a_variable_may_say_how_long_something_takes() {

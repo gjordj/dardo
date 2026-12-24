@@ -378,8 +378,7 @@ fn what_harms_nobody_need_not_wait() {
 }
 
 /// In a terminal, control+c stops the program that runs. The keys for the
-/// sound go to nobody in Background, which is all that these systems offer, and
-/// their programs open nothing.
+/// sound go to nobody in Background.
 #[test]
 fn what_only_a_mac_does_is_for_the_model_elsewhere() {
     for platform in [Platform::Windows, Platform::Linux] {
@@ -399,10 +398,26 @@ fn what_only_a_mac_does_is_for_the_model_elsewhere() {
             "Sube el volumen.",
         ];
         assert_for_the_model(there.clone(), &words);
-        assert_for_the_model(there.clone(), &["Abre Slack.", "Open Slack.", "Open example.com."]);
         // The model must not try that some other way.
         assert!(recognize("open javascript:alert(1)", &there).is_some());
         assert!(line_in(there, "Nueva pestaña.").is_some());
+    }
+}
+
+#[test]
+fn every_system_opens_things_by_their_name() {
+    for platform in [Platform::Windows, Platform::Linux] {
+        let there = Situation { platform, ..LIVE };
+        assert_orders(
+            there.clone(),
+            &[
+                ("open \"Slack\"", &["Abre Slack.", "Open Slack."]),
+                ("open \"https://example.com\"", &["Open example.com."]),
+                ("open \"Downloads folder\"", &["Open the Downloads folder."]),
+            ],
+        );
+        // Of the computer, or of the app in front?
+        assert_for_the_model(there, &["Open settings.", "Abre los ajustes."]);
     }
 }
 

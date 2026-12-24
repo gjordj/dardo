@@ -8,34 +8,23 @@ use x11rb::connection::Connection;
 use x11rb::protocol::Event;
 use x11rb::protocol::xinput::{self, ConnectionExt as _};
 
-use super::{X11, e};
+use super::{X11, e, is_of_xtest};
 use crate::keysyms;
-use crate::monitor::{Signal, from_raw, is_xtest_device};
+use crate::monitor::{Signal, Touched, from_raw};
 
 /// Start the XInput2 raw-event monitor on its own connection and thread.
-pub fn start_monitor(tx: Sender<Signal>) -> Result<(), String> {
+/// `drives`: what comes through XTest is Dardo's own.
+pub fn start_monitor(tx: Sender<Signal>, touched: Touched, drives: bool) -> Result<(), String> {
     let x = X11::connect()?;
-    let v = x.conn.xinput_xi_query_version(2, 2).map_err(e)?.reply().map_err(e)?;
-    if (v.major_version, v.minor_version) < (2, 0) {
-        return Err("the X server lacks XInput 2".into());
+    let devices = x.devices()?;
+    let keyboards = devices.iter().filter_map(|device| x.keyboard(device).ok());
+    let strokes = keyboards.flat_map(|keyboard| keyboard.strokes(keysyms::ESCAPE));
+    let escape: Vec<u32> = strokes.map(|stroke| stroke.key.into()).collect();
+    if escape.is_empty() {
+        return Err("no keyboard here has the key Esc".into());
     }
-    let escape: Vec<u32> = x
-        .keycodes_for(keysyms::ESCAPE)?
-        .into_iter()
-        .map(|(c, _)| c as u32)
-        .collect();
-    let devices = x
-        .conn
-        .xinput_xi_query_device(0u16)
-        .map_err(e)?
-        .reply()
-        .map_err(e)?
-        .infos;
-    let xtest: Vec<u16> = devices
-        .iter()
-        .filter(|d| is_xtest_device(&String::from_utf8_lossy(&d.name)))
-        .map(|d| d.deviceid)
-        .collect();
+    let xtest = devices.iter().filter(|device| drives && is_of_xtest(device));
+    let own: Vec<u16> = xtest.map(|device| device.deviceid).collect();
     let mask = xinput::XIEventMask::RAW_KEY_PRESS
         | xinput::XIEventMask::RAW_KEY_RELEASE
         | xinput::XIEventMask::RAW_BUTTON_PRESS
@@ -69,11 +58,12 @@ pub fn start_monitor(tx: Sender<Signal>) -> Result<(), String> {
                     }
                     _ => None,
                 };
-                if let Some((kind, detail, source)) = raw
-                    && let Some(u) = from_raw(kind, detail, source, &escape, &xtest, t)
-                    && tx.send(Signal::User(u)).is_err()
-                {
-                    return; // the session ended
+                let user = raw.and_then(|(kind, detail, source)| from_raw(kind, detail, source, &escape, &own, t));
+                if let Some(user) = user {
+                    touched.note(&user);
+                    if tx.send(Signal::User(user)).is_err() {
+                        return; // the session ended
+                    }
                 }
             }
         })

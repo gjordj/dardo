@@ -113,8 +113,9 @@ impl Services for Adapters {
 
 #[cfg(test)]
 mod tests {
-    use dardo_kernel::decider::Kind;
-    use dardo_kernel::{Message, Observation, Question, Role, StreamTiming, Turn};
+    #[cfg(unix)]
+    use dardo_kernel::{Message, Observation, Question, Role, StreamTiming, Turn, decider::Kind};
+    #[cfg(unix)]
     use futures_util::StreamExt;
     use serde_json::json;
 

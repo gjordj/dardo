@@ -15,8 +15,17 @@ use dardo_speech::{HOW_TO_GET_ONE, MODELS, ServerState, Store, WhisperServer, fi
 const NO_OTHER: &str = "No other model is ready either. Pick one (README: Models) and name it with --provider: set \
                         OPENROUTER_API_KEY (one key, many models), start Ollama (ollama serve) with a model that takes \
                         images, or use a plan you have: install the Codex CLI, run codex login, then --provider \
-                        chatgpt:, or install Claude Code, run claude once, then --provider claude-code:. Using the \
-                        app instead? It needs no key: it gets Claude Code for you and works on your Claude plan.";
+                        chatgpt:, or install Claude Code, run claude once, then --provider claude-code:.";
+const THE_APP: &str =
+    "Using the app instead? It needs no key: it gets Claude Code for you and works on your Claude plan.";
+
+/// There is an app only for the Mac.
+fn no_other() -> String {
+    match cfg!(target_os = "macos") {
+        true => format!("{NO_OTHER} {THE_APP}"),
+        false => NO_OTHER.into(),
+    }
+}
 
 #[derive(Debug, PartialEq)]
 pub struct Access {
@@ -93,7 +102,7 @@ impl Computer<'_> {
         }
         match first_model::pick(self.config, self.http, ready(self.accounts.plans())).await {
             Some(spec) => access.or(&format!("Or use a model that is ready: --provider {spec}")),
-            None => access.or(NO_OTHER),
+            None => access.or(&no_other()),
         }
     }
 
@@ -279,6 +288,7 @@ pub mod testing {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(feature = "speech-models")]
     use std::fs::{self, File};
 
     use dardo_http::testing::{Answer, StubServer};
@@ -387,11 +397,12 @@ mod tests {
             let vars = [(key, "x"), ("DARDO_OLLAMA_BASE_URL", at)];
             let problem = planner("deepseek:x", &vars, signed_in).await.problem.unwrap();
             let end = match another {
-                "" => NO_OTHER.to_owned(),
+                "" => no_other(),
                 spec => format!("{ready}{spec}"),
             };
             assert!(problem.ends_with(&end), "{problem}");
         }
+        assert_eq!(no_other().contains("the app"), cfg!(target_os = "macos"));
     }
 
     #[tokio::test]
@@ -414,19 +425,21 @@ mod tests {
     #[tokio::test]
     async fn push_to_talk_says_what_it_needs() {
         let away = ("DARDO_WHISPER_LOCAL_BASE_URL", "http://192.168.1.20:8178/v1");
+        let no_key = format!(
+            "needs GEMINI_API_KEY, which is not set. Set GEMINI_API_KEY in your environment. Or keep the voice on this \
+             computer with a speech model. {HOW_TO_GET_ONE}"
+        );
         for (stt, state, problem) in [
             ("openai:x", "key found in $OPENAI_API_KEY", ""),
-            (
-                "gemini:",
-                "key missing (GEMINI_API_KEY | GOOGLE_API_KEY)",
-                "needs GEMINI_API_KEY, which is not set. Set GEMINI_API_KEY in your environment. Or keep the voice on \
-                 this computer with a speech model. Run: dardo speech-model install",
-            ),
+            ("gemini:", "key missing (GEMINI_API_KEY | GOOGLE_API_KEY)", &no_key),
+            // Without their engine there is no model, by whatever name.
+            #[cfg(feature = "speech-models")]
             (
                 "Parakeet:v3",
                 "not downloaded",
                 "is not downloaded. Run: dardo speech-model install parakeet:v3",
             ),
+            #[cfg(feature = "speech-models")]
             (
                 "whisper:turbo",
                 "Dardo does not run whisper:turbo",
@@ -452,6 +465,7 @@ mod tests {
 
     /// The app fetches it while its first page is open, and an agent that
     /// installs Dardo asks what is missing at that moment.
+    #[cfg(feature = "speech-models")]
     #[tokio::test]
     async fn a_speech_model_that_somebody_fetches_is_on_its_way() {
         let models = tempfile::tempdir().unwrap();
@@ -505,6 +519,7 @@ mod tests {
     #[tokio::test]
     async fn live_sends_no_voice_that_has_to_stay_here() {
         let here = "cohere:transcribe-2-nano";
+        let no_model = format!("needs a speech model on this computer. {HOW_TO_GET_ONE}");
         for (live, stt, signed_in, state, problem) in [
             ("off", here, true, "nobody runs it", ""),
             ("gemini-live:x", "openai:x", true, "key found in $GEMINI_API_KEY", ""),
@@ -535,7 +550,7 @@ mod tests {
                 here,
                 true,
                 "no speech model is on this computer",
-                "needs a speech model on this computer. Run: dardo speech-model install",
+                &no_model,
             ),
             (
                 "claude-code:",

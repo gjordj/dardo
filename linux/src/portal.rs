@@ -8,7 +8,7 @@
 //!   as the screencast so absolute pointer positions map to the stream.
 //! - GlobalShortcuts: the stop shortcut (see `monitor`).
 
-use std::sync::{Mutex, mpsc};
+use std::sync::{Arc, Mutex, OnceLock, mpsc};
 use std::time::Duration;
 
 use dardo_console::privacy::{TargetBinding, WindowInfo};
@@ -27,6 +27,12 @@ pub const CURSOR_EMBEDDED: u32 = 2;
 /// How long a started stream may take to deliver its first frame.
 pub const FIRST_FRAME_TIMEOUT: Duration = Duration::from_secs(5);
 
+/// Why no more pictures come, once none do. The first reason stands.
+pub type Ended = Arc<OnceLock<String>>;
+
+/// The user stopped it from the desktop, or closed the window that they shared.
+pub const SHARING_ENDED: &str = "the sharing of the screen has ended, and so does Dardo: start it again to go on";
+
 pub fn source_type(private: bool) -> u32 {
     if private { SOURCE_WINDOW } else { SOURCE_MONITOR }
 }
@@ -44,6 +50,21 @@ pub fn response(code: u32) -> Result<(), String> {
         0 => Ok(()),
         1 => Err("the user cancelled the portal dialog".into()),
         _ => Err("the portal request failed".into()),
+    }
+}
+
+/// Whether the user let Dardo use the mouse and the keyboard where they picked the
+/// screen. GNOME has a switch for that, and it is off: they would share the
+/// picture alone, and no click would arrive. `None`: the desktop does not say.
+pub fn may_act(devices: Option<u32>) -> Result<(), String> {
+    let both = DEVICE_KEYBOARD | DEVICE_POINTER;
+    match devices {
+        Some(devices) if devices & both != both => Err(
+            "your desktop shows Dardo the screen, but does not let it use your mouse and keyboard: start it again, \
+             and turn on \"Allow Remote Interaction\" where you pick the screen"
+                .into(),
+        ),
+        _ => Ok(()),
     }
 }
 
@@ -174,6 +195,21 @@ pub fn wait_for_first_frame(ready: &mpsc::Receiver<Result<(), String>>, timeout:
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn whoever_shares_only_the_picture_reads_what_to_turn_on() {
+        for (devices, may) in [
+            (Some(DEVICE_KEYBOARD | DEVICE_POINTER), true),
+            // With a touch screen.
+            (Some(7), true),
+            (None, true),
+            (Some(0), false),
+            (Some(DEVICE_POINTER), false),
+        ] {
+            assert_eq!(may_act(devices).is_ok(), may, "{devices:?}");
+        }
+        assert!(may_act(Some(0)).unwrap_err().contains("Allow Remote Interaction"));
+    }
 
     fn node(id: u32, serial: Option<u64>) -> RemoteNode {
         RemoteNode { id, serial }

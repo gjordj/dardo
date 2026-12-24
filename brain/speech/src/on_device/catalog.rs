@@ -182,6 +182,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "engine")]
     #[test]
     fn an_unknown_model_names_the_ones_there_are() {
         assert_eq!(find("parakeet:v3").unwrap().spec, "parakeet:v3");

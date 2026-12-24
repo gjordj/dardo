@@ -12,6 +12,13 @@ fn bare<'a, 'v>(value: &'a Value<'v>) -> &'a Value<'v> {
     }
 }
 
+pub(super) fn parse_number(v: &Value) -> Option<u32> {
+    match bare(v) {
+        Value::U32(number) => Some(*number),
+        _ => None,
+    }
+}
+
 pub(super) fn parse_streams(v: &Value) -> Vec<Stream> {
     let Value::Array(items) = bare(v) else {
         return Vec::new();

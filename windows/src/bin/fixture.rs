@@ -20,16 +20,20 @@ fn main() {
 
 #[cfg(windows)]
 mod app {
+    use std::cell::Cell;
     use std::io::Write;
+    use std::ptr::null_mut;
 
-    use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+    use windows::Win32::Foundation::{E_FAIL, HWND, LPARAM, LRESULT, WPARAM};
     use windows::Win32::Graphics::Gdi::{COLOR_WINDOW, HBRUSH};
     use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetFocus, SetFocus};
     use windows::Win32::UI::WindowsAndMessaging::{
         BN_CLICKED, BS_PUSHBUTTON, CreateWindowExW, DefWindowProcW, DispatchMessageW, ES_AUTOHSCROLL, ES_PASSWORD,
         GetDlgItem, GetMessageW, GetWindowTextW, HMENU, IDC_ARROW, KillTimer, LoadCursorW, MSG, PostQuitMessage,
-        RegisterClassW, SW_SHOW, SetTimer, ShowWindow, TranslateMessage, WINDOW_EX_STYLE, WINDOW_STYLE, WM_COMMAND,
-        WM_DESTROY, WM_TIMER, WNDCLASSW, WS_BORDER, WS_CHILD, WS_POPUP, WS_TABSTOP, WS_VISIBLE,
+        RegisterClassW, SW_SHOW, SetTimer, ShowWindow, TranslateMessage, WA_INACTIVE, WINDOW_EX_STYLE, WINDOW_STYLE,
+        WM_ACTIVATE, WM_COMMAND, WM_DESTROY, WM_SETFOCUS, WM_TIMER, WNDCLASSW, WS_BORDER, WS_CHILD, WS_POPUP,
+        WS_TABSTOP, WS_VISIBLE,
     };
     use windows::core::{PCWSTR, w};
 
@@ -39,6 +43,11 @@ mod app {
     /// The fixture's secret: the test checks it never leaves the client.
     pub const SECRET: &str = "fixture-secret-7f3a";
     const LIFETIME_MS: u32 = 120_000;
+
+    thread_local! {
+        /// What had the keys when another window came to the front.
+        static HAD_THE_KEYS: Cell<HWND> = const { Cell::new(HWND(null_mut())) };
+    }
 
     fn text(hwnd: HWND, id: i32) -> String {
         // SAFETY: a child of our own window; the buffer outlives the call.
@@ -59,6 +68,20 @@ mod app {
             {
                 println!("pressed name={}", text(hwnd, NAME_ID));
                 let _ = std::io::stdout().flush();
+                LRESULT(0)
+            }
+            WM_ACTIVATE if (wparam.0 & 0xFFFF) as u32 == WA_INACTIVE => {
+                // SAFETY: a plain query about this thread.
+                HAD_THE_KEYS.set(unsafe { GetFocus() });
+                LRESULT(0)
+            }
+            // It gets them back with the window, as in other apps.
+            WM_SETFOCUS => {
+                let field = HAD_THE_KEYS.get();
+                if !field.is_invalid() {
+                    // SAFETY: a child of our own window.
+                    let _ = unsafe { SetFocus(Some(field)) };
+                }
                 LRESULT(0)
             }
             WM_TIMER => {
@@ -107,6 +130,8 @@ mod app {
     }
 
     pub fn run() -> windows::core::Result<()> {
+        // Its places are pixels, also where Windows makes all things larger.
+        dardo_windows::win::init().map_err(|why| windows::core::Error::new(E_FAIL, why))?;
         // SAFETY: a plain Win32 window on this thread with its message loop.
         unsafe {
             let instance = GetModuleHandleW(None)?;

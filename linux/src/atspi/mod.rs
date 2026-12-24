@@ -1,25 +1,33 @@
-//! The walk over the accessibility tree of one application (AT-SPI).
+//! The accessibility tree of one application (AT-SPI): the walk over all of
+//! it, and what one of its elements is ([`under()`], [`focus()`]).
 //!
-//! The walk is pure over [`Source`]: the real source talks D-Bus
-//! (`atspi_dbus`, Linux only), tests use a scripted one. Rules it keeps:
+//! It is pure over [`Source`]: the real source talks D-Bus (`atspi_dbus`,
+//! Linux only), tests use a scripted one. Rules it keeps:
 //!
-//! - Only the application whose D-Bus connection pid is the bound target
-//!   (and whose /proc start time matches) is walked. Other applications'
-//!   trees are never read: for them only the pid of the connection is asked.
+//! - Only one application is read: the bound target (the pid of the D-Bus
+//!   connection, and its /proc start time), or the one whose window is at a
+//!   place or has the keys. Other applications' trees are never read: for them
+//!   only the pid of the connection is asked.
 //! - Password text is never read: no Text call is made on it, and nothing
 //!   under it is walked or listed.
 //! - Hidden subtrees (no SHOWING state) are skipped, and the walk is capped.
 
+mod around;
+mod focus;
 mod roles;
 #[cfg(test)]
 pub mod testing;
+mod under;
 
 use std::collections::HashMap;
+use std::time::Instant;
 
 use dardo_console::plan::Mapping;
 use dardo_console::privacy::{AxNode, ProcessProbe, TargetBinding};
 
+pub use self::focus::focus;
 use self::roles::{ROLE_MENU, has_state, is_dialog, is_secure, may_be_read, role, state};
+pub use self::under::{Shown, under};
 
 /// An accessible object: D-Bus unique name of its application plus object path.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -61,6 +69,15 @@ pub trait Source {
     fn pid(&mut self, bus: &str) -> Option<u32>;
     fn info(&mut self, obj: &ObjRef) -> Result<NodeInfo, String>;
     fn children(&mut self, obj: &ObjRef) -> Result<Vec<ObjRef>, String>;
+    /// `None`: it is in nothing.
+    fn parent(&mut self, obj: &ObjRef) -> Result<Option<ObjRef>, String>;
+    /// What is in it at a place of the screen, or of its window for an app that
+    /// does not know where that is. Not always the innermost one.
+    fn at(&mut self, obj: &ObjRef, place: [i32; 2], in_window: bool) -> Option<ObjRef>;
+    /// The last one that got the keys, as its app said it.
+    fn last_focused(&mut self) -> Option<ObjRef>;
+    /// Nobody waits for an answer any longer than until then.
+    fn until(&mut self, end: Instant);
     /// Text interface contents, at most `max` characters.
     fn text(&mut self, obj: &ObjRef, max: i32) -> Option<String>;
     /// Application name (the root accessible's Name), for `--private`.
@@ -156,6 +173,32 @@ pub fn target_apps(
     Ok(out)
 }
 
+/// The role as the console calls it.
+fn role_of(info: &NodeInfo) -> &'static str {
+    match info.role {
+        number if is_secure(number, &info.role_name) => "field",
+        // The name of a menu, to open it. The menu around the items does nothing.
+        ROLE_MENU if info.has("Action") => "menuitem",
+        number => role(number),
+    }
+}
+
+/// An element without what is in it, and without what is written in it.
+fn describe(info: &NodeInfo, owner: TargetBinding, rect: [i64; 4]) -> AxNode {
+    let secure = is_secure(info.role, &info.role_name);
+    AxNode {
+        role: role_of(info).into(),
+        title: some(&info.name),
+        label: some(&info.description),
+        enabled: has_state(&info.states, state::ENABLED) || has_state(&info.states, state::SENSITIVE),
+        secure,
+        owner: Some(owner),
+        rect,
+        dialog: !secure && is_dialog(info.role, &info.role_name),
+        ..AxNode::default()
+    }
+}
+
 struct Walk<'a> {
     src: &'a mut dyn Source,
     target: TargetBinding,
@@ -163,6 +206,9 @@ struct Walk<'a> {
     /// Every bus name met so far, and whether it is the target's.
     buses: HashMap<String, bool>,
     picture: Mapping,
+    /// Whether what is written in a field counts, too.
+    reads_fields: bool,
+    most: usize,
     nodes: usize,
     listed: Vec<Listed>,
 }
@@ -182,7 +228,7 @@ impl Walk<'_> {
     }
 
     fn node(&mut self, obj: &ObjRef, depth: usize) -> Option<AxNode> {
-        if depth > MAX_DEPTH || self.nodes >= MAX_NODES {
+        if depth > MAX_DEPTH || self.nodes >= self.most {
             return None;
         }
         self.nodes += 1;
@@ -192,29 +238,13 @@ impl Walk<'_> {
         if depth > 0 && !has_state(&info.states, state::SHOWING) {
             return None;
         }
-        let secure = is_secure(info.role, &info.role_name);
-        let role = match info.role {
-            _ if secure => "field",
-            // The name of a menu, to open it. The menu around the items does nothing.
-            ROLE_MENU if info.has("Action") => "menuitem",
-            number => role(number),
-        };
-        let mut node = AxNode {
-            role: role.into(),
-            title: some(&info.name),
-            label: some(&info.description),
-            enabled: has_state(&info.states, state::ENABLED) || has_state(&info.states, state::SENSITIVE),
-            secure,
-            owner: Some(self.target),
-            rect: self.place(&info),
-            ..AxNode::default()
-        };
+        let mut node = describe(&info, self.target, self.place(&info));
         // Of protected text nobody asks what it says or what is in it.
-        if secure {
+        if node.secure {
             return Some(node);
         }
-        node.dialog = is_dialog(info.role, &info.role_name);
-        if matches!(role, "field" | "terminal") && may_be_read(&info.role_name) && info.has("Text") {
+        let is_written_in = matches!(&*node.role, "field" | "terminal") && info.has("Text");
+        if self.reads_fields && is_written_in && may_be_read(&info.role_name) {
             node.value = self.src.text(obj, MAX_TEXT);
         }
         self.listed.push(Listed {
@@ -263,6 +293,8 @@ pub fn read_tree(
         probe,
         buses,
         picture,
+        reads_fields: true,
+        most: MAX_NODES,
         nodes: 0,
         listed: Vec::new(),
     };

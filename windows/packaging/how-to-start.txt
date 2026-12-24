@@ -1,0 +1,47 @@
+Dardo for Windows, a first preview.
+
+You write what you want done, and Dardo does it on your PC, with your mouse
+and your keyboard. It is new, and you are one of the first to try it. So stay
+with it while it works.
+
+What you need: Claude Code, which does the thinking, and a Claude plan that
+includes it. https://claude.com/claude-code says how to get it: take the one
+for the terminal, start it once and sign in.
+
+1. Take Dardo out of the ZIP: click the ZIP with the right mouse button,
+   choose "Extract All", then "Extract".
+
+2. In the folder that opens, double-click "dardo".
+
+3. Windows says "Windows protected your PC". It says that of every program
+   that nobody has signed, and this one is not signed yet. If you have it from
+   the page of Dardo on GitHub, click "More info", then "Run anyway".
+   If it says that Smart App Control blocked it, Dardo cannot run on this PC
+   yet. Leave Smart App Control on.
+
+4. A black window opens. That is Dardo, and nothing gets installed. It says
+   who gets to see your screen, and that it uses your mouse and your keyboard.
+   If you agree, type y and press Enter.
+
+5. Type what you want, such as: open Notepad and write a shopping list
+   Then press Enter.
+
+To stop it, press Esc twice. A click or a key of yours stops it, too, while it
+works. To end it, close its window.
+
+What it does is written in its window. Before it does something that you did
+not ask for, such as sending a message, it tells you there for five seconds: if
+you do not want that, type no and press Enter. For a payment it waits until you
+type yes.
+
+It sees all that is on your main screen, and nothing on a second one. Close
+what nobody else should see before you start it. It cannot hear you yet.
+
+If something does not work: open the folder where "dardo" is. At the top of its
+window is a bar with the name of the folder. Click the empty part of that bar,
+type cmd and press Enter. In the black window that opens, type: dardo doctor
+Then press Enter, and it says what is missing.
+
+What it can do and what is missing: https://github.com/manurueda/dardo/tree/main/windows
+How to use another model than Claude Code stands there, too. To tell us what
+went wrong, click "Issues" at the top of that page.

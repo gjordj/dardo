@@ -131,13 +131,20 @@ pub mod testing {
             check: Some((check, Duration::from_secs(180))),
         }
     }
+
+    pub fn nowhere() -> App {
+        App {
+            place: None,
+            check: None,
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use std::fs;
 
-    use super::testing::app;
+    use super::testing::{app, nowhere};
     use super::*;
 
     #[test]
@@ -225,16 +232,12 @@ mod tests {
               again."
             ]
         );
-        let nowhere = App {
-            place: None,
-            check: None,
-        };
         assert_eq!(
-            nowhere.lines(),
+            nowhere().lines(),
             ["Dardo.app: not found in /Applications or ~/Applications."]
         );
-        assert_eq!(nowhere.fixes(), [""; 0]);
-        assert!(!nowhere.is_here());
+        assert_eq!(nowhere().fixes(), [""; 0]);
+        assert!(!nowhere().is_here());
     }
 
     #[test]

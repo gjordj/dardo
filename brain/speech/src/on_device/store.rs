@@ -744,6 +744,7 @@ mod tests {
         assert_eq!(t.left(), ["other"]);
     }
 
+    #[cfg(feature = "engine")]
     #[test]
     fn picks_a_model_that_is_ready() {
         let t = setup([]);

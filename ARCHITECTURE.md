@@ -88,6 +88,10 @@ may run, and checks what came of it.
    `protocol`), the model looks again, and nobody is told that it is done. What a
    click did, only the screen says, and that of a busy terminal changes all the time:
    when something was to open with it, Claude says so once another app is in front.
+   The programs for a terminal tell less: that a line went out, and that an app is
+   open once a window of its own is in front. When it is another one, nothing is
+   typed there before the model has seen it. By their path they open folders and no
+   files yet: nothing there knows which file would run something.
 7. "Do you want to save the changes?" comes up a moment after the line that brought
    it. For two seconds after its last line the app looks whether anybody asks
    something new, beside everything else, and tells it (`app_asks`). If Claude is
@@ -264,8 +268,8 @@ A crate uses only those below it.
 
 | | One job |
 |---|---|
-| `console` | What the programs for a terminal share: what the user types, their consent, the session, what is private, what is safe |
-| `windows`, `linux` | What only that system has: pictures, elements, mouse and keys |
+| `console` | What the programs for a terminal share: what the user types and is asked, their consent, the session, what opens by its name, what is private, what is safe |
+| `windows`, `linux` | What only that system has: pictures, elements, mouse and keys, its apps and their windows |
 | `protocol` | What an app and the brain say to each other, checked against its [schema](protocol/README.md) |
 
 ## Rules
@@ -325,9 +329,12 @@ Private:
   the moment it started. Everything else in a picture is black before it is
   encoded, and nothing else is read or pressed. When the app is gone, so is the
   session.
-- A password field is black and never read, nor anything in it. When some
-  program takes a password and nobody says where, there is no picture. Escape,
-  another app and another tab work then, too: nobody is locked in.
+- A password field is never read, nor anything in it, and black in the pictures.
+  On the Mac, when some program takes a password and nobody says where, there is
+  no picture. Escape, another app and another tab work then, too: nobody is
+  locked in. On Windows and Linux every field of an app that was chosen is black,
+  and of the whole screen the one that has the keys: of any other nobody tells
+  them, nor on Wayland where one is.
 
 Safe:
 
@@ -343,7 +350,9 @@ Safe:
 - Nobody else turns its checks off: what changes something in a window of the app
   itself waits for their yes, unless they named it. The hands refuse a line there
   that the gate has not checked for it.
-- Esc twice stops everything, and whatever the agent held is let go.
+- Esc twice stops everything, and whatever the agent held is let go. On Wayland no
+  program sees the keys of another one: there a shortcut does it that the user
+  confirms, and without one nothing begins that acts.
 - "Cancel" stops everything, too, and then a line of its own says no to what the
   app in front asks. No model is told of that line. It posts an Escape only where
   a question surely takes every key: in a terminal that would stop what runs

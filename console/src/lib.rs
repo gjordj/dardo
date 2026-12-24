@@ -6,8 +6,8 @@
 //! of that system and what watches the user's mouse and keyboard. Everything
 //! that is decided is decided here, on any system, with [`fakes`] in tests.
 //!
-//! - [`session`]: what is shown, done and stopped; [`plan`], [`privacy`] and
-//!   [`safety`] are its rules, [`link`] its brain.
+//! - [`session`]: what is shown, done, asked and stopped; [`plan`],
+//!   [`places`], [`privacy`] and [`safety`] are its rules, [`link`] its brain.
 //! - [`runner`]: from the arguments ([`args`]) over the user's yes
 //!   ([`consent`]) to the end of a task, in a [`terminal`].
 
@@ -17,6 +17,7 @@ pub mod canvas;
 pub mod consent;
 pub mod fakes;
 pub mod link;
+pub mod places;
 pub mod plan;
 pub mod privacy;
 pub mod runner;

@@ -16,10 +16,11 @@ pub fn instructions(platform: Platform, how: Reaches) -> String {
         Reaches::Live => (LIVE, LIVE_TOLD, LIVE_COMMANDS, ABOUT_LIVE_COMMANDS),
         Reaches::AsRequest => (AS_REQUEST, AS_REQUEST_TOLD, "", ""),
     };
-    // Only the Mac app finds apps, tabs and the parts of a page by name.
+    // Only the Mac app finds tabs and the parts of a page by name, and has
+    // windows of its own.
     let (open_line, open, parts, example) = match platform {
         Platform::Macos => ("\nopen \"Safari\"\ntab \"Audio\"\nreport", OPEN, PARTS, EXAMPLE),
-        _ => ("", "", "", ""),
+        Platform::Windows | Platform::Linux => ("\nopen \"Firefox\"", OPEN_ALONE, "", ""),
     };
     let text = INSTRUCTIONS
         .replace("{user}", user)
@@ -68,6 +69,9 @@ const OPEN: &str = r#"
 - Sound, music and brightness, from any app: press volumeup (it also ends mute; volumeup+volumeup is two steps), volumedown, mute, playpause, nexttrack, previoustrack, brightnessup or brightnessdown.
 - When the user wants a screenshot, press cmd+shift+3: that saves it for them and shows it. The pictures that you get are not it.
 - report is for what you did wrong yourself: when the user wants that reported and names nobody else who should get it, write report alone. It opens a page with all of it written, which they read and send."#;
+
+const OPEN_ALONE: &str = r#"
+- open starts an app or switches to it, and goes to a page of the system's settings, a folder or a link: open "Bluetooth settings", open "Downloads folder", open "https://example.com"."#;
 
 const PARTS: &str = r#"
 - To get to a part of a page, name it: scroll @"Installation" brings the heading or the text with these words to the top, however far from the screenshot it is. scroll X Y next section and scroll X Y previous section go to the heading after or before what is at the top."#;
@@ -271,6 +275,20 @@ mod tests {
         assert!(!windows.contains(by_name) && !windows.contains("next section"));
     }
 
+    /// To the letter: whoever changes it tries it with the real model first.
+    #[test]
+    fn what_the_mac_is_told_changes_only_on_purpose() {
+        let sum = |text: String| {
+            let mix = |sum: u64, byte| (sum ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
+            (text.len(), text.bytes().fold(0xcbf2_9ce4_8422_2325, mix))
+        };
+        let told = [Reaches::Live, Reaches::AsRequest].map(|how| sum(instructions(Platform::Macos, how)));
+        assert_eq!(
+            told,
+            [(9721, 8_125_505_543_371_300_371), (9022, 3_184_729_919_600_271_888)]
+        );
+    }
+
     #[test]
     fn opens_things_by_their_name_where_the_app_can() {
         let mac = instructions(Platform::Macos, Reaches::Live);
@@ -278,7 +296,29 @@ mod tests {
         assert!(mac.contains(" a file or a link: ") && mac.contains(" nor click a path or a link in a terminal."));
         assert!(mac.contains(" open \"~/notes/plan.pdf\", "));
         assert!(mac.contains(" For \"turn on Night Shift\":\nopen \"Displays settings\"\n"));
-        assert!(!instructions(Platform::Windows, Reaches::Live).contains("open \""));
+        for (platform, how) in [
+            (Platform::Windows, Reaches::AsRequest),
+            (Platform::Linux, Reaches::AsRequest),
+            (Platform::Linux, Reaches::Live),
+        ] {
+            let text = instructions(platform, how);
+            assert!(text.contains("\nopen \"Firefox\"\n") && text.contains(OPEN_ALONE));
+            // Nothing of what only the Mac has.
+            for of_the_mac in [
+                "System Settings",
+                "Spotlight",
+                "Dardo settings",
+                "Dardo menu",
+                "\nreport\n",
+                "Night Shift",
+                " to read",
+            ] {
+                assert!(!text.contains(of_the_mac), "{of_the_mac}");
+            }
+            for line in OPEN_ALONE.split(": ").last().unwrap().trim_end_matches('.').split(", ") {
+                assert!(matches!(Command::read(line), Some(Ok(_))), "{line}");
+            }
+        }
         let to_read = r#"open "https://example.com" to read"#;
         assert!(mac.contains(&format!("\n- {to_read} is for a page that only you need")));
         let read = Grammar::default().read(to_read);

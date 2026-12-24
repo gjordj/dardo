@@ -135,14 +135,26 @@ fn settled(mut config: Config) -> Config {
     config
 }
 
-/// Before anything runs, and so on a runtime of its own.
+/// Before anything runs, and so on a runtime of its own. Where none works the user
+/// reads what to do now, and not once they have agreed and asked for something.
 fn look_for_a_model(config: &mut Config) -> io::Result<()> {
     let runtime = Builder::new_current_thread()
         .enable_all()
         .build_local(LocalOptions::default())?;
     let asked = config.clone();
-    let plans = async { accounts::check(&asked).await.plans() };
-    runtime.block_on(name_a_model(config, &Http::new(), plans));
+    let mut fix = None;
+    let plans = async {
+        let report = accounts::check(&asked).await;
+        let plans = report.plans();
+        fix = report.claude.fix;
+        plans
+    };
+    let is_there = runtime.block_on(name_a_model(config, &Http::new(), plans));
+    if let Some(fix) = fix.filter(|_| !is_there) {
+        config
+            .notes
+            .push(format!("nothing here can think for Dardo yet. {fix}"));
+    }
     Ok(())
 }
 
@@ -151,17 +163,20 @@ pub(crate) fn keep_to_the_named(config: &mut Config) {
     keep_unnamed_local(config, "this brain sends data only to hosted services you named");
 }
 
-/// For a user who named none: the first that works on this computer.
-pub(crate) async fn name_a_model(config: &mut Config, http: &Http, plans: impl Future<Output = Plans>) {
+/// For a user who named none: the first that works on this computer. Returns whether
+/// there is one, or they named one.
+pub(crate) async fn name_a_model(config: &mut Config, http: &Http, plans: impl Future<Output = Plans>) -> bool {
     if config.named.contains("provider") {
-        return;
+        return true;
     }
-    if let Some(spec) = first_model::pick(config, http, plans).await {
-        config.notes.push(format!(
-            "you named no model, so this uses {spec}, which works here (another one: --provider)"
-        ));
-        config.provider = spec;
-    }
+    let Some(spec) = first_model::pick(config, http, plans).await else {
+        return false;
+    };
+    config.notes.push(format!(
+        "you named no model, so this uses {spec}, which works here (another one: --provider)"
+    ));
+    config.provider = spec;
+    true
 }
 
 #[cfg(test)]
@@ -228,6 +243,24 @@ mod tests {
         let note = "you named no model, so this uses openai:gpt-6-luna, which works here (another one: --provider)";
         assert_eq!(config.notes, [note]);
         assert_eq!(first("--provider anthropic:m --decider local").provider, "anthropic:m");
+    }
+
+    #[test]
+    fn where_no_model_works_they_read_what_to_do_first() {
+        let nothing = [("DARDO_OLLAMA_BASE_URL", "nowhere"), ("DARDO_LIVE_PROVIDER", "off")];
+        let notes = |line| {
+            let (settings, env) = typed(line, &nothing);
+            settings.settle_on_what_works(env).unwrap().notes
+        };
+        let told = notes("--decider local");
+        assert_eq!(told.len(), 1, "{told:?}");
+        assert!(
+            told[0].starts_with("nothing here can think for Dardo yet. "),
+            "{told:?}"
+        );
+        assert!(told[0].contains("claude.com/claude-code"), "{told:?}");
+        // Whoever names one knows what they want.
+        assert!(notes("--provider anthropic:m --decider local").is_empty());
     }
 
     #[test]

@@ -10,7 +10,8 @@ use dardo_picture::Picture;
 use dardo_protocol::Mode;
 use dardo_protocol::brain::AxElement;
 
-use crate::backend::{Accessibility, Backends, Capture, Deed, Frame, Input};
+use crate::backend::{Accessibility, Backends, Capture, Deed, Desk, Frame, Input, Window, Windows};
+use crate::places::{App, Place, Places};
 use crate::plan::{Held, Mapping, PlannedEvent};
 use crate::privacy::{AxNode, CapturePlan, ProcessProbe, TargetBinding, WindowInfo};
 
@@ -82,6 +83,8 @@ impl Capture for FakeCapture {
 #[derive(Default)]
 pub struct FakeAccessibility {
     pub tree: Rc<RefCell<Vec<AxNode>>>,
+    /// What has the keys.
+    pub focus: Rc<RefCell<Option<AxNode>>>,
     pub acted: Rc<RefCell<Vec<(String, Deed)>>>,
     pub reads: Rc<RefCell<Vec<TargetBinding>>>,
 }
@@ -95,6 +98,17 @@ impl Accessibility for FakeAccessibility {
         let name = element.title.clone().or(element.label.clone()).unwrap_or_default();
         self.acted.borrow_mut().push((name, deed.clone()));
         Ok(())
+    }
+    fn at(&mut self, [x, y]: [f64; 2], _picture: &Mapping) -> Result<Option<AxNode>, String> {
+        let is_in = |start: i64, length: i64, place: f64| (start as f64..(start + length) as f64).contains(&place);
+        let is_there = |node: &&AxNode| {
+            let [left, top, w, h] = node.rect;
+            is_in(left, w, x) && is_in(top, h, y)
+        };
+        Ok(self.tree.borrow().iter().find(is_there).cloned())
+    }
+    fn focus(&mut self, _picture: &Mapping) -> Result<Option<AxNode>, String> {
+        Ok(self.focus.borrow().clone())
     }
 }
 
@@ -154,11 +168,127 @@ impl FakeInput {
 #[derive(Default, Clone)]
 pub struct FakeProbe {
     pub alive: Rc<RefCell<HashMap<u32, u64>>>,
+    /// Which program each of them runs, for those of whom it is known.
+    pub programs: Rc<RefCell<HashMap<u32, String>>>,
 }
 
 impl ProcessProbe for FakeProbe {
     fn start_time(&self, pid: u32) -> Option<u64> {
         self.alive.borrow().get(&pid).copied()
+    }
+    fn program(&self, pid: u32) -> Option<String> {
+        self.programs.borrow().get(&pid).cloned()
+    }
+}
+
+/// A desktop with one window, of a program that is not in its list of apps.
+pub struct FakeDesk {
+    pub places: Places,
+    /// `None` for a system that tells nobody.
+    pub windows: Option<Windows>,
+    /// What the system says of the terminal, if it can tell.
+    pub terminal: Option<u64>,
+    /// What the system says when something is to start.
+    pub refuses: Option<String>,
+    pub trouble: Option<String>,
+    /// What starts is in front at once.
+    pub comes_up: bool,
+    pub started: Vec<Place>,
+    pub brought: Vec<u64>,
+    /// Those that never come to the front when they are asked to.
+    pub stuck: Vec<u64>,
+}
+
+/// Its window.
+pub const FAKE_TERMINAL: u64 = 1;
+
+impl FakeDesk {
+    pub fn new() -> FakeDesk {
+        let app = |name: &str| App {
+            names: vec![name.into()],
+            also: vec![],
+            start: name.to_lowercase(),
+        };
+        let terminal = Window {
+            id: FAKE_TERMINAL,
+            program: vec!["terminal".into()],
+            title: "Dardo".into(),
+        };
+        FakeDesk {
+            places: Places {
+                folders: vec![],
+                apps: ["Notes", "Mail", "Google Chrome"].map(app).into(),
+                pages: vec![app("Sound")],
+            },
+            windows: Some(Windows {
+                front: Some(FAKE_TERMINAL),
+                all: vec![terminal],
+            }),
+            terminal: None,
+            refuses: None,
+            trouble: None,
+            comes_up: true,
+            started: vec![],
+            brought: vec![],
+            stuck: vec![],
+        }
+    }
+
+    /// A window comes up on top of the others.
+    pub fn shows(&mut self, id: u64, program: &str, title: &str) {
+        let windows = self.windows.get_or_insert_default();
+        let window = Window {
+            id,
+            program: vec![program.into()],
+            title: title.into(),
+        };
+        windows.all.retain(|other| other.id != id);
+        windows.all.insert(0, window);
+    }
+}
+
+impl Default for FakeDesk {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Desk for Rc<RefCell<FakeDesk>> {
+    fn places(&mut self) -> Places {
+        self.borrow().places.clone()
+    }
+    fn start(&mut self, place: &Place) -> Result<(), String> {
+        let mut desk = self.borrow_mut();
+        desk.started.push(place.clone());
+        if let Some(why) = &desk.refuses {
+            return Err(why.clone());
+        }
+        if let Place::App(app) | Place::Page(app) = place
+            && desk.comes_up
+        {
+            let id = FAKE_TERMINAL + desk.started.len() as u64;
+            desk.shows(id, &app.start, app.name());
+            desk.windows.get_or_insert_default().front = Some(id);
+        }
+        Ok(())
+    }
+    fn trouble(&mut self) -> Option<String> {
+        self.borrow().trouble.clone()
+    }
+    fn windows(&mut self) -> Option<Windows> {
+        self.borrow().windows.clone()
+    }
+    fn terminal(&mut self) -> Option<u64> {
+        self.borrow().terminal
+    }
+    fn bring(&mut self, window: u64) {
+        let mut desk = self.borrow_mut();
+        desk.brought.push(window);
+        let comes = !desk.stuck.contains(&window);
+        if let Some(windows) = desk.windows.as_mut().filter(|_| comes) {
+            windows.front = Some(window);
+            windows.all.sort_by_key(|other| other.id != window);
+        }
     }
 }
 
@@ -167,6 +297,7 @@ pub struct FakeHandles {
     pub screen: Rc<RefCell<Picture>>,
     pub grabs: Rc<RefCell<u32>>,
     pub tree: Rc<RefCell<Vec<AxNode>>>,
+    pub focus: Rc<RefCell<Option<AxNode>>>,
     pub acted: Rc<RefCell<Vec<(String, Deed)>>>,
     pub ax_reads: Rc<RefCell<Vec<TargetBinding>>>,
     pub posted: Rc<RefCell<Vec<(Mode, PlannedEvent)>>>,
@@ -174,6 +305,8 @@ pub struct FakeHandles {
     pub released: Rc<RefCell<Vec<Vec<String>>>>,
     pub fail_after: Rc<RefCell<Option<usize>>>,
     pub alive: Rc<RefCell<HashMap<u32, u64>>>,
+    pub programs: Rc<RefCell<HashMap<u32, String>>>,
+    pub desk: Rc<RefCell<FakeDesk>>,
 }
 
 /// Fake backends. `target` makes the fake capture report frames from that
@@ -192,10 +325,12 @@ pub fn backends(target: Option<TargetBinding>) -> (Backends, FakeHandles) {
     }
     let ax = FakeAccessibility::default();
     let input = FakeInput::default();
+    let desk = Rc::new(RefCell::new(FakeDesk::new()));
     let handles = FakeHandles {
         screen: capture.screen.clone(),
         grabs: capture.grabs.clone(),
         tree: ax.tree.clone(),
+        focus: ax.focus.clone(),
         acted: ax.acted.clone(),
         ax_reads: ax.reads.clone(),
         posted: input.posted.clone(),
@@ -203,6 +338,8 @@ pub fn backends(target: Option<TargetBinding>) -> (Backends, FakeHandles) {
         released: input.released.clone(),
         fail_after: input.fail_after.clone(),
         alive: probe.alive.clone(),
+        programs: probe.programs.clone(),
+        desk: desk.clone(),
     };
     (
         Backends {
@@ -210,6 +347,7 @@ pub fn backends(target: Option<TargetBinding>) -> (Backends, FakeHandles) {
             ax: Box::new(ax),
             input: Box::new(input),
             probe: Box::new(probe),
+            desk: Box::new(desk),
         },
         handles,
     )

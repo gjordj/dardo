@@ -112,6 +112,9 @@ png = "=0.18.1"
 tempfile = "=3.27.0"
 # Who owns a program before the brain runs it. Already locked through tempfile.
 rustix = { version = "=1.1.6", default-features = false, features = ["std", "fs", "process"] }
+# Microsoft's own projection of the Windows API (microsoft/windows-rs), with no
+# build script in it. Whoever calls more of Windows names its part.
+windows = "=0.62.2"
 # To end the brain without the destructors of the C++ in it. Already locked.
 libc = "=0.2.191"
 # The Mac app: Apple's frameworks, as they are.

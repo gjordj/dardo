@@ -315,7 +315,7 @@ pub fn may_take_none(element: &Element) -> bool {
 }
 
 /// It types, or presses whatever has the keys.
-fn uses_keys(cmd: &Command) -> bool {
+pub fn uses_keys(cmd: &Command) -> bool {
     matches!(cmd.verb, Verb::Type(_)) || is_focus_key(cmd) || is_delete_key(cmd)
 }
 

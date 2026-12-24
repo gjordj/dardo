@@ -10,7 +10,7 @@ pub fn role(role: u32) -> &'static str {
         ROLE_PASSWORD_TEXT | 61 | 77 | 79 => "field",
         60 => "terminal", // not a text field for the focus floor: Return runs a command
         88 => "link",
-        37 => "tab",
+        ROLE_PAGE_TAB => "tab",
         // Also with a check mark or a dot.
         8 | 35 | 45 => "menuitem",
         56 => "cell",
@@ -25,7 +25,7 @@ pub fn role(role: u32) -> &'static str {
         // Label, paragraph, caption, heading, static.
         29 | 73 | 81 | 83 | 116 => "text",
         26 | 27 => "image",
-        ROLE_DIALOG | 23 | 69 => "window",
+        ROLE_DIALOG | ROLE_FRAME | ROLE_WINDOW => "window",
         _ => "group",
     }
 }
@@ -33,8 +33,14 @@ pub fn role(role: u32) -> &'static str {
 pub const ROLE_ALERT: u32 = 2;
 pub const ROLE_DIALOG: u32 = 16;
 pub const ROLE_FILE_CHOOSER: u32 = 19;
+pub const ROLE_FRAME: u32 = 23;
 pub const ROLE_MENU: u32 = 33;
+pub const ROLE_PAGE_TAB: u32 = 37;
+pub const ROLE_PAGE_TAB_LIST: u32 = 38;
+pub const ROLE_PANEL: u32 = 39;
 pub const ROLE_PASSWORD_TEXT: u32 = 40;
+pub const ROLE_WINDOW: u32 = 69;
+pub const ROLE_APPLICATION: u32 = 75;
 
 /// Protected text, which is never read nor listed.
 pub fn is_secure(role: u32, name: &str) -> bool {
@@ -53,9 +59,26 @@ pub fn is_dialog(role: u32, name: &str) -> bool {
     matches!(role, ROLE_ALERT | ROLE_DIALOG | ROLE_FILE_CHOOSER) || matches!(name, "dialog" | "alert" | "file chooser")
 }
 
+/// A window, or a document in one, as a page of the web is. What it is called
+/// says nothing of one button in it.
+pub fn is_page(role: u32) -> bool {
+    let is_window = matches!(role, ROLE_FRAME | ROLE_WINDOW | ROLE_APPLICATION);
+    is_window || is_dialog(role, "") || matches!(role, 82 | 92..=96)
+}
+
+/// When a list, a table, a tree or a folder of icons has the keys, it is what is
+/// selected in it that has them.
+pub fn is_list(role: u32) -> bool {
+    matches!(role, 30 | 31 | 55 | 65 | 66 | 98)
+}
+
 /// AtspiStateType bits used here.
 pub mod state {
+    pub const ACTIVE: u32 = 1;
+    pub const EDITABLE: u32 = 7;
     pub const ENABLED: u32 = 8;
+    pub const FOCUSED: u32 = 12;
+    pub const SELECTED: u32 = 23;
     pub const SENSITIVE: u32 = 24;
     pub const SHOWING: u32 = 25;
 }
