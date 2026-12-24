@@ -9,7 +9,7 @@ use crate::command::{Button, Command, Deed, Hold, Nth, Tab, Task, Verb};
 use crate::drawing;
 use crate::element::{Elements, Target};
 use crate::keys::{combo, key};
-use crate::links::link_error;
+use crate::links::{is_link, link_error};
 use crate::number::{NUMBER, begins_with_number, number};
 use crate::place::{Area, Place, Point, Scale};
 use crate::quotes::{is_quoted, said, unquote};
@@ -169,6 +169,10 @@ impl Grammar<'_> {
         let takes_element = matches!(verb, "press" | "click" | "type" | "focus" | "point");
         if let Some((number, rest)) = element_number(rest).filter(|_| takes_element) {
             return self.on_element(verb, number, rest, button);
+        }
+        if let Some(page) = page_to_read(rest).filter(|_| verb == "open") {
+            let name = opened(page)?;
+            return Ok(Verb::Open { name, to_read: true });
         }
         match verb {
             "type" | "say" | "done" | "note" | "open" | "tab" | "focus" if is_capital && !is_quoted(rest) => {
@@ -382,12 +386,22 @@ fn with_words(verb: &str, rest: &str) -> Read<Verb> {
     let text = said(after_colon(rest))?;
     Ok(match verb {
         "type" => Verb::Type(typed(text)?),
-        "open" => Verb::Open(opened(text)?),
+        "open" => Verb::Open {
+            name: opened(text)?,
+            to_read: false,
+        },
         "tab" => Verb::Tab(Tab::Named(named(text)?)),
         "say" => Verb::Say(text),
         "done" => Verb::Done(text),
         _ => Verb::Note(text),
     })
+}
+
+/// The link of `"https://example.org" to read`. Else the words are a part of the name: a note can be called
+/// "How to read".
+fn page_to_read(rest: &str) -> Option<String> {
+    let page = unquote(after_colon(rest).strip_suffix(" to read")?);
+    is_link(&page).then_some(page)
 }
 
 fn typed(text: String) -> Result<String, String> {

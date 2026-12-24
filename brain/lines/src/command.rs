@@ -50,8 +50,12 @@ pub enum Verb {
     Release(Option<Hold>),
     /// Something with an element of the list. The app looks it up again.
     Use(Target, Deed),
-    /// An app, a folder or a link.
-    Open(String),
+    /// An app, a folder or a link. `to_read`: a page that only the model reads, and the app closes it when the request
+    /// has ended.
+    Open {
+        name: String,
+        to_read: bool,
+    },
     Tab(Tab),
     /// What an app asks in front of the user goes away. `any`: also when there
     /// is something to write in it, which is lost then.
@@ -141,11 +145,16 @@ impl Command {
     pub fn text(&self) -> &str {
         match &self.verb {
             Verb::Type(text) | Verb::Use(_, Deed::Type(text)) => text,
-            Verb::Open(name) | Verb::Tab(Tab::Named(name)) => name,
+            Verb::Open { name, .. } | Verb::Tab(Tab::Named(name)) => name,
             Verb::Say(text) | Verb::Done(text) | Verb::Note(text) | Verb::Task(Task::Add(text)) => text,
             Verb::Draw(drawing) => &drawing.words,
             _ => "",
         }
+    }
+
+    /// It opens a page that only the model reads.
+    pub fn is_to_read(&self) -> bool {
+        matches!(self.verb, Verb::Open { to_read: true, .. })
     }
 
     /// The text that goes in as from a keyboard.
@@ -184,7 +193,7 @@ impl Command {
     /// whatever is there, and get the user out when nobody can see it.
     pub fn is_about_the_screen(&self) -> bool {
         match &self.verb {
-            Verb::Open(_) | Verb::Tab(_) | Verb::Cancel { .. } => false,
+            Verb::Open { .. } | Verb::Tab(_) | Verb::Cancel { .. } => false,
             Verb::Release(_) | Verb::Erase(_) | Verb::Clear | Verb::Report => false,
             Verb::Press(keys) => keys[..] != ["escape"] && !keys.iter().all(|key| is_media(key)),
             Verb::Draw(drawing) => drawing.shape != Shape::Answer,
@@ -232,7 +241,7 @@ impl Command {
         match self.verb {
             Verb::Click { .. } | Verb::Double(_) | Verb::Drag { .. } | Verb::Scroll { .. } => Effect::Acts,
             Verb::Type(_) | Verb::Press(_) | Verb::Hold(_) | Verb::Use(..) => Effect::Acts,
-            Verb::Open(_) | Verb::Tab(_) | Verb::Cancel { .. } | Verb::Copy(_) => Effect::Acts,
+            Verb::Open { .. } | Verb::Tab(_) | Verb::Cancel { .. } | Verb::Copy(_) => Effect::Acts,
             Verb::Move(_) | Verb::Release(_) => Effect::Prepares,
             Verb::Point(..) | Verb::Draw(_) | Verb::Erase(_) | Verb::Clear | Verb::Report => Effect::Shows,
             Verb::Wait(_) | Verb::Inspect(_) => Effect::None,
@@ -288,7 +297,8 @@ impl Display for Verb {
             Verb::Use(target, Deed::Press) => write!(f, "press {target}"),
             Verb::Use(target, Deed::Focus) => write!(f, "focus {target}"),
             Verb::Use(target, Deed::Type(text)) => write!(f, "type {target} {}", quote(text)),
-            Verb::Open(what) => write!(f, "open {}", quote(what)),
+            Verb::Open { name, to_read: false } => write!(f, "open {}", quote(name)),
+            Verb::Open { name, to_read: true } => write!(f, "open {} to read", quote(name)),
             Verb::Tab(tab) => write!(f, "tab {tab}"),
             Verb::Cancel { any: false } => write!(f, "cancel"),
             Verb::Cancel { any: true } => write!(f, "cancel any"),

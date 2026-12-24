@@ -9,8 +9,8 @@ use crate::grammar::Grammar;
 use crate::place::Scale;
 use crate::reach::Reach;
 
-/// The line as every app reads it, with pixels in a scroll, and how far that scroll goes for an app that can look at what
-/// scrolls. `height`: that of the picture the line is about.
+/// The line as every app reads it, with pixels in a scroll and without `to read`, and how far that scroll goes for an app
+/// that can look at what scrolls. `height`: that of the picture the line is about.
 pub fn sent(command: &Command, height: u32) -> (String, Option<String>) {
     match &command.verb {
         Verb::Scroll { at, by } if !matches!(by, Reach::Pixels(..)) => {
@@ -20,6 +20,10 @@ pub fn sent(command: &Command, height: u32) -> (String, Option<String>) {
                 by: Reach::Pixels(right, down),
             };
             (in_pixels.to_string(), Some(by.to_string()))
+        }
+        Verb::Open { name, .. } => {
+            let name = name.clone();
+            (Verb::Open { name, to_read: false }.to_string(), None)
         }
         _ => (command.to_string(), None),
     }
@@ -52,10 +56,14 @@ pub fn received(
         Some(Err(rejected)) => return Err(NotDone::BadCommand.saying(rejected.reason)),
         None => return Err(NotDone::BadCommand.saying("unparsed")),
     };
-    if let Verb::Scroll { by, .. } = &mut command.verb {
-        // Words from a newer brain: the pixels say it too.
-        let said = order.reach.as_deref().and_then(Reach::read);
-        *by = said.unwrap_or_else(|| by.clone());
+    match &mut command.verb {
+        Verb::Scroll { by, .. } => {
+            // Words from a newer brain: the pixels say it too.
+            let said = order.reach.as_deref().and_then(Reach::read);
+            *by = said.unwrap_or_else(|| by.clone());
+        }
+        Verb::Open { to_read, .. } => *to_read = order.to_read == Some(true),
+        _ => {}
     }
     Ok(command)
 }
@@ -82,6 +90,7 @@ mod tests {
             reach: None,
             sends: None,
             own: None,
+            to_read: None,
         }
     }
 
@@ -101,6 +110,25 @@ mod tests {
             let got = |reach| received(&order(reach), Some((200, 100)), None, false).unwrap().verb;
             assert_eq!(got(far), command.verb, "{written}");
             assert_eq!(got(Some("to the moon".into())), line(on_the_wire).verb, "{written}");
+        }
+    }
+
+    #[test]
+    fn every_app_can_open_a_page_that_is_to_read() {
+        for (written, is_to_read) in [
+            (r#"open "https://example.org" to read"#, true),
+            (r#"open "https://example.org""#, false),
+        ] {
+            let command = line(written);
+            let (sent, _) = sent(&command, 800);
+            assert_eq!(sent, r#"open "https://example.org""#);
+            let to_read = command.is_to_read().then_some(true);
+            let order = WireCommand {
+                to_read,
+                ..order(&sent)
+            };
+            let got = received(&order, None, None, false).unwrap();
+            assert_eq!((got.is_to_read(), got.verb), (is_to_read, command.verb), "{written}");
         }
     }
 

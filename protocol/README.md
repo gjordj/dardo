@@ -130,6 +130,13 @@ In `drive`, `open` goes to the tab or the window that has the page of a link ope
 or a name that no app has. Then the app says `was_open` in `observed`, so that no
 model waits for something to load, or opens it once more.
 
+An `open` that is `to_read` has a page that the model looks something up in, and
+that nobody asked to see. In `drive`, an app that knows which tab it opened puts all
+of them into that one, one after another, and closes it on `order.ended`. It leaves
+it open when the user has done something in it, when it is the last tab of its
+window, and when it is not certain that it is that very tab. To any other app it is
+an `open` like all others.
+
 "Do you want to save the changes?" comes up some 100 to 500 ms after the line that
 brought it, when its result is long sent and nobody waits for anything any more. An
 app that sees one says so in `app_asks` of `client.state`, right away. The brain then

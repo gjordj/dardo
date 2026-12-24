@@ -101,7 +101,7 @@ impl Rules {
         }
         match &cmd.verb {
             Verb::Click { .. } | Verb::Double(_) | Verb::Drag { .. } => true,
-            Verb::Open(name) => !opens_a_page(name),
+            Verb::Open { name, .. } => !opens_a_page(name),
             Verb::Type(_) | Verb::Use(_, Deed::Press | Deed::Type(_)) => true,
             // Same risk as a click: a button fires where it is let go.
             Verb::Hold(Hold::Mouse(_)) | Verb::Release(Some(Hold::Mouse(_))) => true,

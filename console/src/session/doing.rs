@@ -89,7 +89,7 @@ impl Client {
                 let seen = self.shown.row(named).cloned().ok_or(STALE)?;
                 return self.use_element(deed, &seen);
             }
-            (Verb::Open(name), _) => return self.open(name),
+            (Verb::Open { name, .. }, _) => return self.open(name),
             (Verb::Tab(_), _) => return self.cannot("go to a tab by its name"),
             (Verb::Copy(_), _) => return Err(NotDone::BadCommand.saying("this client cannot copy pictures")),
             (Verb::Release(None), _) => {

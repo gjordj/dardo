@@ -115,7 +115,7 @@ impl Case<'_> {
             _ if is_focus_key(self.cmd) || self.cmd.presses_return() || is_delete_key(self.cmd) => {
                 is_known && self.elements.iter().all(|el| is_text_input(el) && !takes_requests(el))
             }
-            Verb::Open(_) | Verb::Press(_) | Verb::Hold(Hold::Key(_)) => true,
+            Verb::Open { .. } | Verb::Press(_) | Verb::Hold(Hold::Key(_)) => true,
             _ => is_known,
         }
     }

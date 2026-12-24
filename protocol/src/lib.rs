@@ -267,6 +267,10 @@ pub struct WireCommand {
     /// or types anything there (`stale_target`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub own: Option<bool>,
+    /// Only the model reads the page that it opens. The client closes it once
+    /// the request has ended.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to_read: Option<bool>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]

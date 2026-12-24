@@ -162,7 +162,7 @@ pub fn has_to_look(line: &str) -> bool {
 
 fn opens_a_page(line: &str) -> bool {
     let line = Grammar::default().read(line).and_then(Result::ok);
-    line.is_some_and(|line| matches!(line.verb, Verb::Open(name) if is_link(&name)))
+    line.is_some_and(|line| matches!(line.verb, Verb::Open { name, .. } if is_link(&name)))
 }
 
 /// Where a line sends the pointer, when it says so in pixels: once, or the two ends of a drag.

@@ -67,7 +67,7 @@ impl Line<'_> {
         match &self.cmd.verb {
             Verb::Type(text) | Verb::Use(_, Deed::Type(text)) => self.types(text),
             Verb::Press(_) | Verb::Hold(Hold::Key(_)) => self.presses_a_key(),
-            Verb::Open(what) => self.name(says::OPEN, what),
+            Verb::Open { name, .. } => self.name(says::OPEN, name),
             Verb::Drag { .. } => self.to_it(says::DROP),
             Verb::Click {
                 button: Button::Right, ..

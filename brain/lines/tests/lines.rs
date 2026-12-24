@@ -124,6 +124,38 @@ const NO_REACH: &str = "no: scroll needs X Y and how far: down, up, down 2 (page
                         \"words to go to\" or DX DY (pixels)";
 
 #[test]
+fn a_page_can_be_only_to_read() {
+    check(&[
+        (
+            "open \"https://example.org/a\" to read",
+            "open \"https://example.org/a\" to read",
+        ),
+        (
+            "Open \"https://example.org/a\"  to read",
+            "open \"https://example.org/a\" to read",
+        ),
+        (
+            "open(https://example.org to read)",
+            "open \"https://example.org\" to read",
+        ),
+        (
+            "open: 'https://example.org' to read",
+            "open \"https://example.org\" to read",
+        ),
+        // Here it is the end of the name.
+        ("open \"How to read\"", "open \"How to read\""),
+        ("open How to read", "open \"How to read\""),
+        ("tab https://example.org to read", "tab \"https://example.org to read\""),
+        ("Open the page to read", "prose"),
+        (
+            "open \"file:///etc\" to read",
+            "no: open_scheme_refused: use an HTTP or HTTPS link or a mailto draft",
+        ),
+        ("open \"https://example.org to read", "no: unterminated quoted string"),
+    ]);
+}
+
+#[test]
 fn a_scroll_goes_by_pages_or_by_pixels() {
     check(&[
         ("scroll 5 6 down", "scroll 5 6 down"),

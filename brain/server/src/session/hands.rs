@@ -86,6 +86,7 @@ impl RunHands {
             ax_only: line.ax_only.then_some(true),
             sends: line.sends.then_some(true),
             own: line.own.then_some(true),
+            to_read: cmd.is_to_read().then_some(true),
             image: line.picture.map(image),
             reach,
         }
@@ -202,7 +203,7 @@ impl Hands for RunHands {
                     client_at: Some(result.at).filter(|at| at.is_finite()),
                 },
                 opened: opened(&result)
-                    .filter(|_| matches!(cmd.verb, Verb::Open(_) | Verb::Tab(_)) && self.mode == Mode::Drive),
+                    .filter(|_| matches!(cmd.verb, Verb::Open { .. } | Verb::Tab(_)) && self.mode == Mode::Drive),
                 stayed_behind: self.mode == Mode::Background && is_observed(&result, "stayed_behind"),
                 was_open: is_observed(&result, "was_open"),
             })
@@ -512,6 +513,23 @@ mod tests {
         let told = |i: usize| (sent[i]["cmds"][0]["line"].clone(), sent[i]["cmds"][0]["reach"].clone());
         assert_eq!(told(0), (json!("scroll 40 60 0 168"), json!("down 3")));
         assert_eq!(told(1), (json!("scroll 40 60 0 300"), json!(null)));
+    }
+
+    #[tokio::test]
+    async fn the_app_hears_which_pages_only_the_model_reads() {
+        let mut world = World::new("drive");
+        for text in ["open \"https://example.org\" to read", "open \"https://example.org\""] {
+            world.run(&line(text), json!(null)).unwrap();
+        }
+        let sent = world.heard_of("computer.commands");
+        let told = |i: usize| {
+            (
+                sent[i]["cmds"][0]["line"].clone(),
+                sent[i]["cmds"][0]["to_read"].clone(),
+            )
+        };
+        let page = json!("open \"https://example.org\"");
+        assert_eq!([told(0), told(1)], [(page.clone(), json!(true)), (page, json!(null))]);
     }
 
     #[tokio::test]

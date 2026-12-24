@@ -386,12 +386,15 @@
         "sends": {"description": "The line is there to send what is written in a field: a Return in a chat, a click on Send. A client that can read the field looks whether the text has left it, from right after the line until it has, for 0.7 s at most. While the text is there the line has failed with `still_there`, although the key or the click went out: a Return can begin a new line, and a page can be busy. A field that is gone, or does not say what it holds, is no reason to fail.",
                   "type": "boolean"},
         "own": {"description": "The line presses or types something in a window of the client itself, and the safety gate has checked it for that. A client whose own windows are in the pictures does no line in one of them that has not this: it was checked for what was there before. It refuses it with `stale_target`.",
-                "type": "boolean"}
+                "type": "boolean"},
+        "to_read": {"description": "Only with an `open` of a page: the model looks something up there, and the user did not ask to see it. In `drive`, a client that knows which tab it opened puts all such pages of a request into that one, one after another, and closes it on `order.ended`. It stays open when the user has done something in it, when it is the last tab of its window, or when it may be another one. Any other client opens the page like all others.",
+                    "type": "boolean"}
       },
       "examples": [{"cmd_id": "0003", "line": "press #2", "frame_seq": 18, "mode": "background", "element": {"table": "t1", "n": 2}},
                    {"cmd_id": "0004", "line": "scroll 640 360 0 504", "frame_seq": 19, "mode": "drive", "reach": "down"},
                    {"cmd_id": "0005", "line": "press return", "frame_seq": 20, "mode": "drive", "sends": true},
-                   {"cmd_id": "0006", "line": "click 320 180", "frame_seq": 21, "mode": "drive", "own": true}]
+                   {"cmd_id": "0006", "line": "click 320 180", "frame_seq": 21, "mode": "drive", "own": true},
+                   {"cmd_id": "0007", "line": "open \"https://example.com\"", "frame_seq": 22, "mode": "drive", "to_read": true}]
     },
     "SafetyEvent": {
       "x-events": ["computer.safety.started", "computer.safety.finished"], "x-direction": "brain-to-client",

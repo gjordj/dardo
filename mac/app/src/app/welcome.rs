@@ -75,7 +75,7 @@ impl First {
     /// Whether they have done it, when that came of what they said or pressed.
     fn is_it(self, did: Did) -> bool {
         match self {
-            First::Open => matches!(did, Did::Ran(Verb::Open(_))),
+            First::Open => matches!(did, Did::Ran(Verb::Open { .. })),
             First::Write => did == Did::Wrote,
             First::Mute => did == Did::Unmuted,
             First::Report => did == Did::Reported,

@@ -24,8 +24,8 @@ impl Runner {
             Verb::Note(words) => tasks.note(tasks.active().map(|task| task.id), words),
             Verb::Task(change) => self.story.tell(self.change_tasks(change)),
             // A link names a page, not the browser or mail app that shows it.
-            Verb::Open(what) => {
-                let app = (!links::is_link(what)).then(|| ran.opened.unwrap_or_else(|| what.clone()));
+            Verb::Open { name, .. } => {
+                let app = (!links::is_link(name)).then(|| ran.opened.unwrap_or_else(|| name.clone()));
                 self.opened.replace(app);
             }
             // Only the app knows whose it is.
