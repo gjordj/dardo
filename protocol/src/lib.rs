@@ -123,6 +123,8 @@ pub enum Mode {
 }
 
 impl Mode {
+    const ALL: [Mode; 4] = [Mode::DryRun, Mode::Background, Mode::Drive, Mode::Guide];
+
     pub fn as_str(self) -> &'static str {
         match self {
             Mode::DryRun => "dry-run",
@@ -131,15 +133,11 @@ impl Mode {
             Mode::Guide => "guide",
         }
     }
-    pub fn parse(s: &str) -> Option<Mode> {
-        match s {
-            "dry-run" => Some(Mode::DryRun),
-            "background" => Some(Mode::Background),
-            "drive" => Some(Mode::Drive),
-            "guide" => Some(Mode::Guide),
-            _ => None,
-        }
+
+    pub fn parse(name: &str) -> Option<Mode> {
+        Mode::ALL.into_iter().find(|mode| mode.as_str() == name)
     }
+
     /// Modes where nothing is ever posted to an app.
     pub fn posts_nothing(self) -> bool {
         matches!(self, Mode::DryRun | Mode::Guide)
@@ -439,11 +437,12 @@ mod tests {
 
     #[test]
     fn modes_use_wire_names() {
-        assert_eq!(serde_json::to_string(&Mode::DryRun).unwrap(), "\"dry-run\"");
-        assert_eq!(Mode::parse("drive"), Some(Mode::Drive));
+        for (mode, name) in Mode::ALL.into_iter().zip(["dry-run", "background", "drive", "guide"]) {
+            assert_eq!(serde_json::to_value(mode).unwrap(), name);
+            assert_eq!((mode.as_str(), Mode::parse(name)), (name, Some(mode)));
+        }
+        assert_eq!(Mode::parse("Drive"), None);
         assert_eq!(Mode::default(), Mode::DryRun);
-        assert_eq!(serde_json::to_string(&Mode::Guide).unwrap(), "\"guide\"");
-        assert_eq!(Mode::parse("guide"), Some(Mode::Guide));
         assert!(Mode::Guide.posts_nothing() && Mode::DryRun.posts_nothing() && !Mode::Background.posts_nothing());
     }
 

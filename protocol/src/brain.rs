@@ -21,13 +21,10 @@ pub enum Platform {
 }
 
 impl Platform {
+    const ALL: [Platform; 3] = [Platform::Macos, Platform::Windows, Platform::Linux];
+
     pub fn parse(name: &str) -> Option<Platform> {
-        match name {
-            "macos" => Some(Platform::Macos),
-            "windows" => Some(Platform::Windows),
-            "linux" => Some(Platform::Linux),
-            _ => None,
-        }
+        Platform::ALL.into_iter().find(|platform| platform.as_str() == name)
     }
 
     pub fn as_str(self) -> &'static str {
@@ -717,7 +714,7 @@ mod tests {
 
     #[test]
     fn a_platform_reads_back_from_its_name() {
-        for platform in [Platform::Macos, Platform::Windows, Platform::Linux] {
+        for platform in Platform::ALL {
             assert_eq!(Platform::parse(platform.as_str()), Some(platform));
             assert_eq!(serde_json::to_value(platform).unwrap(), platform.as_str());
         }
