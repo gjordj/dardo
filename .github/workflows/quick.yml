@@ -57,7 +57,6 @@ jobs:
         with:
           version: 1.96.1
           cache: quick-${{ steps.what.outputs.name }}
-          like: ${{ steps.what.outputs.lints && 'lints' || '' }}
       - name: Lints for the Mac
         id: lints
         if: steps.what.outputs.lints
