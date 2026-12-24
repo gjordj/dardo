@@ -51,10 +51,7 @@ pub const SURFACE: Pair = [0xFFFFFF, 0x14151D];
 /// A key of a keyboard, from its top to its bottom, and its edge. What is
 /// printed on it is to stand out.
 pub const KEY: [Tint; 2] = [([0xFFFFFF; 2], [1.0, 0.22]), ([0xF6F7FB, 0xFFFFFF], [1.0, 0.12])];
-pub const KEY_EDGE: [Tint; 2] = [
-    ([0x14151C, 0xFFFFFF], [0.13, 0.46]),
-    ([0x14151C, 0xFFFFFF], [0.24, 0.12]),
-];
+pub const KEY_EDGE: [Tint; 2] = [([INK[0], 0xFFFFFF], [0.13, 0.46]), ([INK[0], 0xFFFFFF], [0.24, 0.12])];
 /// Under it: how thick it is, and its shadow.
 pub const KEY_SHADE: [Tint; 2] = [([0x000000; 2], [0.26, 0.55]), ([0x000000; 2], [0.10, 0.28])];
 

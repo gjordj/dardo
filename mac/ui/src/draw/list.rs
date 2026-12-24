@@ -13,9 +13,10 @@ use objc2_app_kit::{
 };
 use objc2_foundation::{NSIndexSet, NSInteger, NSNotification, NSObjectProtocol, NSRect, NSSize, NSString, ns_string};
 
-use super::look::{INK, LENS, SHADOW, Theme};
+use super::look::{LENS, SHADOW, Theme};
+use super::plates::edged;
 use super::row::{Room, RowView};
-use super::shapes::{area, capsule, fill, glowing, rim};
+use super::shapes::{area, capsule, fill, glowing};
 use super::target::Act;
 use crate::page::{Page, Row};
 
@@ -45,7 +46,7 @@ define_class!(
             let lens = area(EDGE, 1.0, width - 2.0 * EDGE, height - 2.0);
             glowing(SHADOW, 3.0, 1.0, || fill(&capsule(lens), LENS));
             if Theme::of(self).is_strong {
-                rim(lens, capsule, &[INK, INK], 0.0, 1.0);
+                edged(lens, capsule);
             }
         }
     }

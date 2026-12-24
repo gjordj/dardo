@@ -8,8 +8,8 @@ use crate::draw::{Act, Floor, Sheet};
 use crate::page::Page;
 use crate::place::Display;
 
-/// As wide as somebody says.
-const FLOOR: Floor = Floor {
+/// As wide as somebody says. The box and the history have the same edges.
+pub const FLOOR: Floor = Floor {
     width: 0.0,
     top: 46.0,
     bottom: 18.0,

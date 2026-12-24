@@ -36,7 +36,7 @@ pub const DISABLED: f64 = 0.4;
 /// What words and controls lie on together.
 pub const PLATE: Shade = Shade([0xFFFFFF; 2], [0.66, 0.06]);
 /// Where one writes, and where something slides.
-pub const WELL: Shade = Shade([0x14151C, 0x000000], [0.06, 0.26]);
+pub const WELL: Shade = Shade([brand::INK[0], 0x000000], [0.06, 0.26]);
 /// What is chosen of several, side by side.
 pub const LENS: Shade = Shade([0xFFFFFF; 2], [1.0, 0.17]);
 /// From one row to the next.

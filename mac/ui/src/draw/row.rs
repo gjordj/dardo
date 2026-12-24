@@ -12,13 +12,12 @@ use objc2_foundation::{NSEdgeInsets, NSString};
 use super::button::Button;
 use super::control::{ControlView, hug, resist, stretches};
 use super::drawn::Drawn;
-use super::faces::{Face, HEIGHT, On};
+use super::faces::{Face, GAP, HEIGHT, On};
 use super::marks;
 use super::target::{Act, Target};
 use super::words::{Label, Setting};
 use crate::page::{Control, Do, Gap, Ground, Kind, Look, Mark, Row, Style};
 
-const GAP: f64 = 10.0;
 /// Over and under a sentence, so that one of a single line is as high as any
 /// other row.
 const LIFT: f64 = 4.0;

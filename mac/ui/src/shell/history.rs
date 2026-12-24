@@ -9,7 +9,7 @@ use objc2_app_kit::{
 };
 use objc2_foundation::{NSArray, NSPoint, NSRect, NSSize};
 
-use super::{Frame, Moved};
+use super::{Frame, Moved, one_page};
 use crate::draw::{Act, Floor, List, Sheet, side};
 use crate::page::Page;
 
@@ -39,8 +39,7 @@ const ORDER: Floor = Floor {
     width: 548.0,
     top: 26.0,
     bottom: 28.0,
-    edge: 20.0,
-    pad: 16.0,
+    ..one_page::FLOOR
 };
 
 pub struct History {

@@ -10,8 +10,8 @@ use objc2_app_kit::{
 use objc2_foundation::NSRect;
 use objc2_quartz_core::kCACornerCurveContinuous;
 
-use super::look::{EDGE, GLASS, INK, RIM, SOLID, Theme};
-use super::plates::draw_plate;
+use super::look::{EDGE, GLASS, RIM, SOLID, Theme};
+use super::plates::{draw_plate, edged};
 use super::shapes::{blend, fill, plate, rim, within};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -47,7 +47,7 @@ define_class!(
                     let shape = |area: NSRect| plate(area, round);
                     ground(&shape(whole), is_strong);
                     if is_strong {
-                        return rim(whole, shape, &[INK, INK], 0.0, 1.0);
+                        return edged(whole, shape);
                     }
                     rim(whole, shape, &[EDGE, EDGE], 0.0, 0.5);
                     rim(within(whole, 0.5), shape, &RIM, 90.0, 0.5);

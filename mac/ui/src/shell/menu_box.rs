@@ -16,8 +16,8 @@ use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
 use dardo_stage::brand::NAME;
 use dardo_system::MENU_BOX;
 
-use super::Moved;
 use super::frame::{Watcher, asks_nothing};
+use super::{Moved, one_page};
 use crate::draw::{Act, Floor, Glass, Sheet, pane};
 use crate::page::Page;
 use crate::place::Display;
@@ -26,9 +26,7 @@ use crate::place::Display;
 const FLOOR: Floor = Floor {
     width: 380.0,
     top: 18.0,
-    bottom: 18.0,
-    edge: 20.0,
-    pad: 16.0,
+    ..one_page::FLOOR
 };
 /// Its corners go around those of the plates in it.
 const ROUND: f64 = 26.0;

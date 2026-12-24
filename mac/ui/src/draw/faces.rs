@@ -8,7 +8,8 @@ use objc2_foundation::{NSEdgeInsets, NSRect, NSSize};
 use super::keys;
 use super::look::{DISABLED, INK, KNOB, ON_INK, PALE, PRESSED, SHADOW, Shade, Theme, lit};
 use super::marks;
-use super::shapes::{area, blend, capsule, fill, glowing, plate, rim, within};
+use super::plates::edged;
+use super::shapes::{area, blend, capsule, fill, glowing, plate, within};
 use super::symbols::{put, symbol};
 use super::words::Setting;
 use crate::page::{Mark, Style, ToPress};
@@ -20,7 +21,7 @@ const SWITCH: NSSize = NSSize::new(40.0, 24.0);
 /// The sign that there are others.
 const OTHERS: f64 = 7.0;
 /// Between words and what stands next to them.
-const GAP: f64 = 10.0;
+pub const GAP: f64 = 10.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Face {
@@ -241,7 +242,7 @@ impl Face {
 pub fn pill(whole: NSRect, shade: Shade, theme: Theme) {
     fill(&capsule(whole), shade);
     if theme.is_strong {
-        rim(whole, capsule, &[INK, INK], 0.0, 1.0);
+        edged(whole, capsule);
     }
 }
 
@@ -269,7 +270,7 @@ fn switch(whole: NSRect, state: State) {
         false => fill(&capsule(track), PRESSED[1]),
     }
     if state.theme.is_strong {
-        rim(track, capsule, &[INK, INK], 0.0, 1.0);
+        edged(track, capsule);
     }
     // It gets longer under the finger.
     let height = track.size.height - 4.0;
