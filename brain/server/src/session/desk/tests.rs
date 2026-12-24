@@ -44,16 +44,32 @@ async fn the_app_shows_the_conversation() {
     }));
     desk.tell(News::Through);
     desk.tell(News::Found((100, 50)));
-    let step = |says: &str, is_added| Step {
+    let step = |says: &str, is_added, end| Step {
         says: says.into(),
         is_added,
+        end,
     };
-    let steps = [step("Find it", false), step("Send it", false), step("Book it", true)];
-    for steps in [&steps[..2], &steps] {
-        desk.tell(News::Plan(Plan {
-            steps: steps.to_vec(),
-            done: 1,
-        }));
+    let steps = [
+        step("Find it", false, Some(dardo_live::End::Done)),
+        step("Send it", false, None),
+        step("Book it", true, None),
+    ];
+    let procedure = [
+        step("1. Lock up", false, Some(dardo_live::End::Done)),
+        step(
+            "2. Count the till",
+            false,
+            Some(dardo_live::End::Failed("it is stuck".into())),
+        ),
+        step("3. Lights off", false, None),
+        step(
+            "4. Water the plants",
+            false,
+            Some(dardo_live::End::Skipped("you said no".into())),
+        ),
+    ];
+    for steps in [&steps[..2], &steps, &procedure] {
+        desk.tell(News::Plan(Plan { steps: steps.to_vec() }));
     }
     sleep(Duration::from_millis(1)).await;
     let app = &world.app;
@@ -73,6 +89,12 @@ async fn the_app_shows_the_conversation() {
     let plans = [
         json!({"steps": ["Find it", "Send it"], "done": 1}),
         json!({"steps": ["Find it", "Send it", "Book it"], "done": 1, "added": [2]}),
+        json!({
+            "steps": ["1. Lock up", "2. Count the till", "3. Lights off", "4. Water the plants"],
+            "done": 2,
+            "skipped": [{"step": 3, "why": "you said no"}],
+            "failed": [{"step": 1, "why": "it is stuck"}],
+        }),
     ];
     assert_eq!(app.heard("plan.updated"), plans);
 }

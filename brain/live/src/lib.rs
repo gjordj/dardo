@@ -39,7 +39,7 @@ pub use history::{PAST_LASTS, Past};
 pub use live::{Live, Parts};
 pub use matching::names_it;
 pub use mind::Answer;
-pub use plan::{Plan, Step};
+pub use plan::{End, Plan, Step};
 pub use prompt::{Reaches, for_computer, instructions};
 pub use reply::asks;
 pub use targets::Targets;

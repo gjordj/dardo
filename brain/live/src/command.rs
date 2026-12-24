@@ -12,6 +12,7 @@ use tokio::time::{Instant, sleep};
 
 use crate::desk::Note;
 use crate::eyes::{Act, DID_NOTHING, Eyes};
+use crate::plan::{End, is_number};
 use crate::targets::{ends, has_to_look};
 use crate::tools::{Tools, Turn};
 
@@ -20,6 +21,10 @@ use crate::tools::{Tools, Turn};
 const MAX_LINE: usize = 160;
 /// What the text of a terminal is called, when it has a name at all.
 const TEXT_OF_A_TERMINAL: &str = "\"Terminal content area\"";
+/// Why a step of a procedure is not over yet.
+const LOOK_AT_IT: &str = "not yet: nobody has seen whether it worked. Begin your next reply with that line, once the \
+                          screen shows it";
+const NEEDS_TEXT: &str = "it needs text in quotes";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
@@ -41,10 +46,11 @@ pub enum Command {
     Learn { word: String, on: bool },
     /// The user says that for something longer from now on, or not any more.
     Shortcut { says: String, means: Option<String> },
-    /// The user sees these parts of what they asked for, as a list.
+    /// The user sees these parts of what they asked for, as a list. Without any, a
+    /// procedure that was broken off goes on.
     Plan(Vec<String>),
-    /// The next of them is done.
-    Tick,
+    /// That part ended so: the next one, when none is named.
+    Ends(Option<String>, End),
     /// Nothing goes on that works for the user.
     Stop,
 }
@@ -70,7 +76,7 @@ impl Command {
         let rest = line.split_once(char::is_whitespace).map_or("", |(_, rest)| rest);
         let rest = rest.trim_matches(['`', ' ']);
         let words = |of: fn(String) -> Command| match said(rest) {
-            Ok(words) if words.is_empty() => Err("it needs text in quotes".into()),
+            Ok(words) if words.is_empty() => Err(NEEDS_TEXT.into()),
             Ok(words) => Ok(of(words)),
             Err(why) => Err(why.to_owned()),
         };
@@ -87,8 +93,18 @@ impl Command {
                 let means = all.next();
                 Ok(Command::Shortcut { says, means })
             }
-            "plan" if rest.starts_with('"') => Ok(Command::Plan(all_said(rest))),
-            "tick" if rest.is_empty() => Ok(Command::Tick),
+            "plan" if rest.is_empty() => Ok(Command::Plan(vec![])),
+            "plan" if rest.starts_with('"') => match all_said(rest) {
+                none if none.is_empty() => Err(NEEDS_TEXT.into()),
+                parts => Ok(Command::Plan(parts)),
+            },
+            "tick" => {
+                let (number, texts) = part(rest)?;
+                Ok(Command::Ends(number.or(texts.into_iter().next()), End::Done))
+            }
+            "skip" => ends_with_why(rest, End::Skipped)?,
+            // Without a number, all of the request did.
+            "failed" => ends_with_why(rest, End::Failed)?,
             "stop" if rest.is_empty() => Ok(Command::Stop),
             "wait" => Ok(wait(line)),
             "show" => Ok(Command::Show(Duration::from_millis(rest.parse().ok()?))),
@@ -111,6 +127,30 @@ impl Command {
             _ => vec![],
         }
     }
+}
+
+/// The part of the list that a line is about, and what the line says of it: `12
+/// "you said no"`. One without a number is named by its words. `None`: this is no
+/// such line.
+fn part(rest: &str) -> Option<(Option<String>, Vec<String>)> {
+    let (number, texts) = rest.split_at(rest.find('"').unwrap_or(rest.len()));
+    let number = number.trim().trim_end_matches([':', '.']);
+    if !number.is_empty() {
+        return is_number(number).then(|| (Some(number.to_owned()), all_said(texts)));
+    }
+    Some((None, all_said(texts)))
+}
+
+/// `skip 12 "why"`, `skip "its words" "why"`, and `skip "why"` for the next one.
+fn ends_with_why(rest: &str, end: fn(String) -> End) -> Option<Result<Command, String>> {
+    let (mut which, mut texts) = part(rest)?;
+    if which.is_none() && texts.len() > 1 {
+        which = Some(texts.remove(0));
+    }
+    Some(match texts.is_empty() {
+        true => Err(NEEDS_TEXT.into()),
+        false => Ok(Command::Ends(which, end(texts.join("; ")))),
+    })
 }
 
 /// What is wrong with it is for the grammar to say.
@@ -244,18 +284,23 @@ impl<'a> Doer<'a> {
             Command::Tasks => self.tools.tasks(),
             Command::Learn { word, on } => self.tools.learn(word, *on).map(|()| "ok".into()),
             Command::Shortcut { says, means } => self.tools.shortcut(says, means.as_deref()).map(|()| "ok".into()),
-            Command::Plan(steps) => {
-                self.tools.plan(steps);
-                self.tools.note(Note::Did(line));
-                return Outcome::quiet();
-            }
-            Command::Tick => {
-                if self.did_nothing().await {
-                    return self.refused(line, DID_NOTHING);
+            Command::Plan(steps) => match self.tools.plan(steps) {
+                Ok(told) => return self.did_to_the_list(line, "plan", told),
+                Err(why) => Err(why),
+            },
+            Command::Ends(which, end) => {
+                if !matches!(end, End::Skipped(_)) {
+                    if self.acted.is_some() && self.tools.is_in_a_procedure() {
+                        return self.refused(line, LOOK_AT_IT);
+                    }
+                    if self.did_nothing().await {
+                        return self.refused(line, DID_NOTHING);
+                    }
                 }
-                self.tools.tick();
-                self.tools.note(Note::Did(line));
-                return Outcome::quiet();
+                match self.tools.end(which.as_deref(), end.clone()) {
+                    Ok(told) => return self.did_to_the_list(line, line, told),
+                    Err(why) => Err(why),
+                }
             }
             Command::Stop => {
                 // It waits until nobody has it.
@@ -271,6 +316,12 @@ impl<'a> Doer<'a> {
             }
             Err(why) => self.refused(line, why),
         }
+    }
+
+    /// `short`: what the model needs of `line`, to know what this is about.
+    fn did_to_the_list(&self, line: &str, short: &str, told: Option<String>) -> Outcome {
+        self.tools.note(Note::Did(line));
+        told.map_or_else(Outcome::quiet, |told| Outcome::new(short, true, told))
     }
 
     async fn act(&mut self, line: &str) -> Outcome {
@@ -333,6 +384,7 @@ mod tests {
     #[test]
     fn a_command_is_in_small_letters_and_words_are_not() {
         let learn = |word: &str, on| Command::Learn { word: word.into(), on };
+        let ends = |which: Option<&str>, end| Command::Ends(which.map(str::to_owned), end);
         for (line, command) in [
             ("click 640 212", Command::Act("click 640 212".into())),
             ("- `click 640 212`", Command::Act("click 640 212`".into())),
@@ -379,7 +431,24 @@ mod tests {
                 "plan \"Find it\" \"Send it\"",
                 Command::Plan(vec!["Find it".into(), "Send it".into()]),
             ),
-            ("tick", Command::Tick),
+            ("plan", Command::Plan(vec![])),
+            ("tick", Command::Ends(None, End::Done)),
+            ("tick 7", Command::Ends(Some("7".into()), End::Done)),
+            ("tick 11.3.", Command::Ends(Some("11.3".into()), End::Done)),
+            ("tick \"Water the plants\"", ends(Some("Water the plants"), End::Done)),
+            ("skip \"you said no\"", ends(None, End::Skipped("you said no".into()))),
+            (
+                "skip 12 \"you said no\"",
+                ends(Some("12"), End::Skipped("you said no".into())),
+            ),
+            (
+                "skip \"Water the plants\" \"you said no\"",
+                ends(Some("Water the plants"), End::Skipped("you said no".into())),
+            ),
+            (
+                "failed 7 \"the page\" \"another page\"",
+                ends(Some("7"), End::Failed("the page; another page".into())),
+            ),
             ("stop", Command::Stop),
         ] {
             assert_eq!(read(line), command, "{line}");
@@ -392,6 +461,9 @@ mod tests {
             "plan the trip with her",
             "shortcut keys are in the menu",
             "tick the box",
+            "tick 7 boxes",
+            "skip the intro",
+            "failed to open it",
             "show me the way",
             "¿Lo abro?",
             "ya está abierto",
@@ -403,6 +475,8 @@ mod tests {
         for (line, why) in [
             ("delegate", "it needs text in quotes"),
             ("task \"\"", "it needs text in quotes"),
+            ("skip 12", "it needs text in quotes"),
+            ("plan \"Find it", "it needs text in quotes"),
             ("delegate \"tidy the", "unterminated quoted string"),
         ] {
             assert_eq!(Command::read(line), Some(Err(why.into())), "{line}");

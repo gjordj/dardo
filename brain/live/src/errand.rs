@@ -11,7 +11,7 @@ use tokio::sync::SetOnce;
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 
 use crate::finder::Finder;
-use crate::history::they_speak;
+use crate::history::{Past, they_speak};
 use crate::mind::{Answer, INTERRUPTED, Mind};
 use crate::targets::Targets;
 use crate::tools::Tools;
@@ -33,6 +33,8 @@ pub struct Errand {
     pub tongue: Tongue,
     /// What they add to it while it is at work.
     pub more: UnboundedReceiver<String>,
+    /// Where a procedure is that was broken off, and where this one leaves its own.
+    pub past: Past,
 }
 
 impl Errand {
@@ -42,11 +44,13 @@ impl Errand {
         let (desk, eyes) = (self.finder.desk.clone(), self.finder.eyes.clone());
         // Nobody waits for a task that it hands over.
         let tools = Tools::new(desk.clone(), Targets::new(self.finder), unbounded_channel().0);
+        let tools = tools.goes_on_from(self.past);
         let mut mind = Mind::new(self.model, tools, eyes, self.online, self.steps);
         mind.tongue = self.tongue;
         mind.tongue.hears(asked);
         about.push(format!("{ASKS} {asked}{}", they_speak(asked, mind.tongue)));
         mind.history.tell(about.join("\n\n"));
+        mind.tells_what_is_left();
         let mut first = match self.is_new {
             true => mind.tools.first_step(asked).await,
             false => None,
@@ -105,6 +109,7 @@ mod tests {
             is_new: true,
             tongue: Tongue::default(),
             more: unbounded_channel().1,
+            past: Past::default(),
         }
     }
 

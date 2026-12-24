@@ -9,9 +9,9 @@ use dardo_kernel::Model;
 use dardo_kernel::redact::redact;
 use dardo_lines::apps::is_terminal_by_name;
 use dardo_lines::{Element, Point};
-use dardo_live::{ActingTurn, Adds, Delegated, Desk, Eyes, Finder, News, Note, Order, Ordered, Plan};
+use dardo_live::{ActingTurn, Adds, Delegated, Desk, Eyes, Finder, News, Note, Order, Ordered, Plan, Step};
 use dardo_planner::Ended;
-use dardo_protocol::brain::{InkDraw, InkShape, LiveActivity, LiveTranscript, PlanUpdated, Speaker, Unread};
+use dardo_protocol::brain::{InkDraw, InkShape, LiveActivity, LiveTranscript, PlanUpdated, Speaker, StepWhy, Unread};
 use dardo_protocol::{Mode, Origin, TaskUpdated, ev};
 use dardo_text::text::squash;
 use futures_util::future::LocalBoxFuture;
@@ -356,14 +356,21 @@ fn said(role: Speaker, words: &str, complete: bool) -> LiveTranscript {
 }
 
 /// As the app gets it.
-fn listed(Plan { steps, done }: Plan) -> PlanUpdated {
-    let places = steps.iter().enumerate().filter(|(_, step)| step.is_added);
-    PlanUpdated {
-        added: places.map(|(place, _)| place).collect(),
-        steps: steps.into_iter().map(|step| step.says).collect(),
-        done,
+fn listed(plan: Plan) -> PlanUpdated {
+    let mut to_do = PlanUpdated {
+        done: plan.over(),
         ..PlanUpdated::default()
+    };
+    for (step, Step { says, is_added, end }) in plan.steps.into_iter().enumerate() {
+        to_do.steps.push(says);
+        to_do.added.extend(is_added.then_some(step));
+        match end {
+            Some(dardo_live::End::Skipped(why)) => to_do.skipped.push(StepWhy { step, why }),
+            Some(dardo_live::End::Failed(why)) => to_do.failed.push(StepWhy { step, why }),
+            Some(dardo_live::End::Done) | None => {}
+        }
     }
+    to_do
 }
 
 /// Where the model found something.

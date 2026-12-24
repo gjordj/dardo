@@ -49,7 +49,11 @@ may run, and checks what came of it.
    shows that it waits. Nothing is done while a part is left: Claude hears which,
    once, and goes on or asks the user. After a question the list waits for one
    answer. When what they say next has nothing to do with it, the list goes, and so
-   does a part that they were asked about twice. A line that waits for their yes
+   does a part that they were asked about twice. A written procedure has a line with
+   its number for each of its steps, and none of them goes: it is done and looked at,
+   or skipped, or did not work, and the last two say why. The user hears the count at
+   the end. When it is broken off, "go on" within half an hour takes the first open
+   step. A line that waits for their yes
    goes on waiting when the word that was heard is no answer.
    Without internet it is asked once that is back, with all they said until then.
    A reply that does not begin within two seconds is asked for once more, and after

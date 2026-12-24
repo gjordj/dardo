@@ -33,8 +33,9 @@ use crate::sight::Sight;
 use crate::tools::Tools;
 use crate::user::Request;
 
-/// What the model is told of one, in characters: the names of forty tabs fit.
-const MAX_TOLD: usize = 3200;
+/// What the model is told of one, in characters: the names of forty tabs fit, and
+/// a procedure of forty steps.
+const MAX_TOLD: usize = 7200;
 /// What the model is told when the user said something else than yes or no to a
 /// line that waited for them.
 pub const HELD_BACK: &str = "[Dardo note] Your last command was waiting for their yes, and they said that instead. \
@@ -52,6 +53,14 @@ pub const MORE: &str =
 pub const ASKED: &str = "They were asked about that. If these words go on with it, write plan again with all that is \
                          left, and a + before each part that they add. If they are about something else, it is off \
                          the list: do only what they say now, and do not ask about it again.";
+/// The same of a procedure, which stays as it is written.
+pub const MORE_STEPS: &str = "The list stays, and you go on with it. What these words take off it, skip by its number: \
+                              skip 12 \"you said no\". What they add to it, write alone and with a + before it: plan \
+                              \"+part\".";
+/// And when they had been asked about it, and nothing is under way.
+pub const ASKED_STEPS: &str = "They were asked about that. If these words go on with it, go on with its next step, and \
+                               skip by its number what they do not want: skip 12 \"you said no\". If they are about \
+                               something else, do only that: the list waits until they come back to it.";
 /// What it is told with the screen, before the words are there.
 const BEGINS: &str = "[Dardo note] The user begins to talk.";
 const WAIT: &str = "What they say comes next. Reply with exactly: .";
@@ -80,6 +89,11 @@ const CUT_OFF: &str = "[Dardo note] The connection was lost, and your reply brok
 /// before that.
 const UNDONE: &str = "Cross off what is done, go on with what is not, and ask the user where you need a word of \
                       theirs. If nobody wants the rest, say so and end once more.";
+/// The same of a procedure.
+const UNDONE_STEPS: &str = "Do each of them to its end. What the screen shows as done, cross off by its number: tick 5. \
+                            What the user does not want, or what was so already: skip 5 \"why\". What does not work in \
+                            another way either: failed 5 \"what you tried\". Ask the user where you need a word of \
+                            theirs. If nobody can go on, end once more.";
 /// What the user is told.
 const NO_ANSWER: [&str; 2] = [
     "The model gave no answer to that. Try saying it another way.",
@@ -153,6 +167,7 @@ impl Answer {
 
 impl Mind {
     pub fn new(model: Box<dyn Conversation>, tools: Tools, eyes: Eyes, online: Online, most_steps: usize) -> Mind {
+        tools.are_for(model.name());
         Mind {
             model,
             history: History::default(),
@@ -268,7 +283,7 @@ impl Mind {
     /// `first`: the line that it begins with, when that needs no model. `look`:
     /// with the screen from the start.
     pub async fn answer(&mut self, asked: &str, first: Option<String>, look: bool, sure: &SetOnce<()>) -> Answer {
-        self.tools.begin();
+        self.tools.begin(asked);
         // The model does the rest on what that opens.
         let look = look || first.is_some();
         let answer = match self.steps(first, asked, look, sure).await {
@@ -342,7 +357,8 @@ impl Mind {
                 // It hears of them again when some of them are done since.
                 None if (1..owed).contains(&left.len()) => {
                     owed = left.len();
-                    Some(format!("{} {UNDONE}", still_on_it(&left)))
+                    let then = self.of_the_list(UNDONE, UNDONE_STEPS);
+                    Some(format!("{} {then}", still_on_it(&left)))
                 }
                 None => self.app_asks(asked).map(|asks| {
                     look = true;
@@ -381,7 +397,11 @@ impl Mind {
     /// Nothing comes after this reply. `left`: the parts of its list that nobody
     /// has done. `is_theirs`: it is to something that the user said.
     async fn ends(&mut self, mut reply: Reply, left: &[String], is_theirs: bool) -> Answer {
-        if let Some(failure) = reply.failed.take() {
+        let count = self.tools.count(self.tongue);
+        if let Some(mut failure) = reply.failed.take() {
+            if let Some(count) = count {
+                failure.what = format!("{} {count}", failure.what);
+            }
             self.history.told_them(&failure.what);
             self.tools.give_up(&failure);
             return Answer::GaveUp(failure);
@@ -391,9 +411,14 @@ impl Mind {
         }
         let words = reply.says();
         let is_question = asks(&words);
-        // They were asked about the list, and wanted something else.
+        // It goes on with what they say to that.
+        let count = count.filter(|_| !is_question || self.tools.left().is_empty());
+        let words = count.into_iter().chain(Some(words).filter(|words| !words.is_empty()));
+        let words = words.collect::<Vec<_>>().join(" ");
+        // They were asked about the list, and wanted something else. Nobody can tell
+        // that when they are asked again, and a procedure waits for it.
         let is_dropped = is_theirs && self.tools.list_waits();
-        if is_question && !is_dropped {
+        if is_question && (!is_dropped || self.tools.is_in_a_procedure()) {
             self.tools.asks_about_the_list();
         } else if is_dropped || !left.is_empty() {
             self.tools.end_plan();
@@ -500,6 +525,9 @@ impl Mind {
         let tools = &self.tools;
         let reading = async {
             let remembers_nothing = model.ready().await.map_err(Halt::Failed)?;
+            // What was said longer ago does not have it.
+            let procedure = tools.procedure().filter(|_| remembers_nothing);
+            let procedure = procedure.map(|whole| format!("[Dardo note] You are at a list of theirs. {whole}"));
             let waited = history.waits.then(|| WAITED.into());
             let news = history.next_message(remembers_nothing);
             let is_known = limits.is_known && !remembers_nothing;
@@ -508,7 +536,7 @@ impl Mind {
                 sight.gets(eyes, picture);
             }
             let screen = about_the_screen(eyes, &limits, is_known);
-            let about = [Some(news), waited, Some(screen), given];
+            let about = [Some(news), procedure, waited, Some(screen), given];
             let message = about.into_iter().flatten().collect::<Vec<_>>().join("\n\n");
             let timing = StreamTiming::start();
             tools.note(Note::Asks(limits.shown));
@@ -556,13 +584,24 @@ impl Mind {
     }
 
     /// They said something in the middle of it, and it may be one more part of its
-    /// list.
+    /// list. Or they come back to one that was broken off.
     pub fn tells_what_is_left(&mut self) {
         let left = self.tools.left();
         if !left.is_empty() {
-            let then = if self.tools.list_waits() { ASKED } else { MORE };
+            let then = match self.tools.list_waits() {
+                true => self.of_the_list(ASKED, ASKED_STEPS),
+                false => self.of_the_list(MORE, MORE_STEPS),
+            };
             self.history.note(format!("{} {then}", still_on_it(&left)));
+        } else if let Some(before) = self.tools.broken_off() {
+            self.history.note(before);
         }
+    }
+
+    /// What fits the list at hand: its parts are the model's own, or the `steps` of a
+    /// procedure.
+    fn of_the_list(&self, parts: &'static str, steps: &'static str) -> &'static str {
+        if self.tools.is_in_a_procedure() { steps } else { parts }
     }
 
     /// They asked for something, and the model cannot be told, or does not answer.

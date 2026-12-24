@@ -1,11 +1,18 @@
-//! The parts of a longer request, as the model wrote them down. The user sees
-//! them as a list, which of them are done, and which they asked for meanwhile.
+//! The parts of a longer request, as the model wrote them down, and how each of
+//! them ended. The user sees them as a list, and which they asked for meanwhile.
+//!
+//! Parts with numbers are the steps of a written procedure: all of them are on
+//! the list, and none leaves it without a word.
 
+use dardo_protocol::brain::numbered;
 use dardo_text::text::on_one_line;
+use dardo_text::tongue::Tongue;
 
-/// More is no list that one takes in with a look.
-const MOST: usize = 9;
-/// Of a part, in characters.
+use crate::matching::names_it;
+
+/// The card has room for so many.
+const MOST: usize = 40;
+/// Of a part, and of why nobody did it, in characters.
 const LONGEST: usize = 80;
 
 /// What the model reads of the parts that are left.
@@ -17,63 +24,361 @@ pub fn still_on_it(left: &[String]) -> String {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Plan {
     pub steps: Vec<Step>,
-    /// So many of them, from the first one.
-    pub done: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Step {
+    /// With its number first, when it has one.
     pub says: String,
     /// They asked for it while the agent was at something else.
     pub is_added: bool,
+    /// `None`: it is still to do.
+    pub end: Option<End>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum End {
+    Done,
+    /// Nobody does it. Why, for the user.
+    Skipped(String),
+    /// It did not work. What was tried, for the user.
+    Failed(String),
+}
+
+impl Step {
+    /// As the model writes it, with a + before what was added.
+    fn read(written: &str) -> Step {
+        let bare = written.trim_start();
+        Step {
+            says: on_one_line(bare.strip_prefix('+').unwrap_or(bare), LONGEST),
+            is_added: bare.starts_with('+'),
+            end: None,
+        }
+    }
+
+    fn number(&self) -> Option<&str> {
+        numbered(&self.says).map(|(number, _)| number)
+    }
+
+    /// The same without what follows a dot: 11 of "11.3".
+    fn whole_number(&self) -> Option<u32> {
+        self.number()?.split('.').next()?.parse().ok()
+    }
+
+    fn words(&self) -> &str {
+        numbered(&self.says).map_or(&self.says, |(_, words)| words)
+    }
+
+    /// The other one is only another way to write it.
+    fn is(&self, other: &Step) -> bool {
+        match (self.number(), other.number()) {
+            (Some(this), Some(that)) => this == that,
+            _ => self.words() == other.words(),
+        }
+    }
+
+    /// What it is called in a sentence.
+    fn name(&self) -> String {
+        self.number()
+            .map_or_else(|| format!("\"{}\"", self.says), str::to_owned)
+    }
+}
+
+/// The parts that the model wrote.
+pub fn read(steps: &[String]) -> Vec<Step> {
+    let steps = steps.iter().map(|step| Step::read(step));
+    steps.filter(|step| !step.says.is_empty()).collect()
+}
+
+pub fn has_numbers(steps: &[Step]) -> bool {
+    steps.iter().any(|step| step.number().is_some())
+}
+
+/// Only digits, with dots between them as in "11.3".
+pub fn is_number(text: &str) -> bool {
+    let is_whole = |part: &str| !part.is_empty() && part.bytes().all(|c| c.is_ascii_digit());
+    text.split('.').all(is_whole)
 }
 
 impl Plan {
-    /// These are left to do, with a + before each that was added. What was done
-    /// stays on the list, as far as there is room for it.
-    pub fn go_on_with(&mut self, steps: &[String]) {
-        let before = self.steps.split_off(self.done);
-        // It stays so, also when it is written down again without that.
-        let was_added = |says: &str| before.iter().any(|step| step.is_added && step.says == says);
-        let steps = steps.iter().map(|step| {
-            let bare = step.trim_start();
-            let says = on_one_line(bare.strip_prefix('+').unwrap_or(bare), LONGEST);
-            Step {
-                is_added: bare.starts_with('+') || was_added(&says),
-                says,
-            }
-        });
-        let steps = steps.filter(|step| !step.says.is_empty()).take(MOST);
-        let steps: Vec<Step> = steps.collect();
-        let goes = (self.done + steps.len()).saturating_sub(MOST);
-        self.steps.drain(..goes);
-        self.done -= goes;
-        self.steps.extend(steps);
+    /// Its parts are the steps of a procedure.
+    pub fn has_numbers(&self) -> bool {
+        has_numbers(&self.steps)
     }
 
-    /// The next one is done. False: there is none left.
-    pub fn tick(&mut self) -> bool {
-        let is_left = self.done < self.steps.len();
-        self.done += usize::from(is_left);
-        is_left
+    /// These steps are none of this procedure. Those of another one begin with the
+    /// same number, and most of them are about something else. Without numbers
+    /// they are a list for something new, unless one is known or was added.
+    pub fn is_another(&self, steps: &[Step]) -> bool {
+        let known = steps
+            .iter()
+            .filter_map(|step| Some((step, &self.steps[place_of(&self.steps, step)?])));
+        let known: Vec<(&Step, &Step)> = known.collect();
+        if !has_numbers(steps) {
+            return known.is_empty() && !steps.iter().any(|step| step.is_added);
+        }
+        let begins = self.steps.first().is_some_and(|first| place_of(steps, first).is_some());
+        let is_alike = |(step, known): &&(&Step, &Step)| names_it(known.words(), step.words());
+        begins && 2 * known.iter().filter(is_alike).count() < known.len()
+    }
+
+    /// These are left to do. What was done stays on the list, and so does all of
+    /// a procedure. An error is for the model, and then nothing has changed.
+    pub fn go_on_with(&mut self, steps: Vec<Step>) -> Result<(), String> {
+        let steps = match self.has_numbers() || has_numbers(&steps) {
+            true => self.with(steps)?,
+            false => self.changed_to(steps),
+        };
+        if steps.len() > MOST {
+            return Err(format!(
+                "the list has room for {MOST}, and that makes {}: write as many as fit, and the rest once those \
+                 are over",
+                steps.len()
+            ));
+        }
+        self.steps = steps;
+        Ok(())
+    }
+
+    /// A list of the model's own, which it may write anew at any time. The oldest
+    /// of what is done makes room.
+    fn changed_to(&self, mut steps: Vec<Step>) -> Vec<Step> {
+        // It stays so, also when it is written down again without that.
+        let was_added = |says: &str| self.left().any(|step| step.is_added && step.says == says);
+        for step in &mut steps {
+            step.is_added = step.is_added || was_added(&step.says);
+        }
+        let over = self.steps.iter().filter(|step| step.end.is_some());
+        let goes = (over.clone().count() + steps.len()).saturating_sub(MOST);
+        over.skip(goes).cloned().chain(steps).collect()
+    }
+
+    /// All of a procedure, with what is new in these steps. That goes to its number,
+    /// and without one to where it is written: before a step, or to the end.
+    fn with(&self, steps: Vec<Step>) -> Result<Vec<Step>, String> {
+        let is_twice = |(n, step): (usize, &Step)| step.number().is_some() && place_of(&steps[..n], step).is_some();
+        if steps.iter().enumerate().any(is_twice) {
+            return Err(THROUGH.into());
+        }
+        // What stood there before the procedure was read was no part of it.
+        let mut all = if self.has_numbers() { self.steps.clone() } else { vec![] };
+        // The rest of a very long one, once the first of it are over.
+        if self.left().next().is_none() && all.len() + steps.len() > MOST {
+            all.clear();
+        }
+        let mut at = steps.iter().find_map(|step| place_of(&all, step)).unwrap_or(all.len());
+        for step in steps {
+            if let Some(known) = place_of(&all, &step) {
+                at = known + 1;
+                continue;
+            }
+            if step.number().is_none() && !step.is_added {
+                return Err(format!(
+                    "\"{}\" has no number: write each step with its own, one to a line, and a + before what they added",
+                    step.says
+                ));
+            }
+            if let Some(number) = step.whole_number() {
+                let is_before = |known: &Step| known.whole_number().is_some_and(|known| known <= number);
+                at = all.iter().rposition(is_before).map_or(0, |last| last + 1);
+            }
+            all.insert(at, step);
+            at += 1;
+        }
+        has_no_gap(&all)?;
+        Ok(all)
+    }
+
+    /// That one ended so, and it is the next one when none is named: by its
+    /// number, or by its words. False: there is none left. An error is for the
+    /// model, and then nothing has changed.
+    pub fn end(&mut self, which: Option<&str>, end: End) -> Result<bool, String> {
+        let next = self.steps.iter().position(|step| step.end.is_none());
+        let at = match which {
+            Some(which) => {
+                let which = Step::read(which);
+                let is_it = |step: &Step| step.is(&which) || step.number() == Some(which.says.trim_end_matches('.'));
+                let at = self.steps.iter().position(is_it);
+                at.ok_or("that one is not on the list")?
+            }
+            None => match next {
+                Some(next) => next,
+                None => return Ok(false),
+            },
+        };
+        // Only one that nobody does is over before its turn.
+        if !matches!(end, End::Skipped(_))
+            && let Some(before) = next.filter(|&next| next < at)
+        {
+            let which = self.steps[before].number().unwrap_or("the one before it");
+            return Err(format!("{which} comes first and is still open: say how that one ended"));
+        }
+        let end = match end {
+            End::Done => End::Done,
+            End::Skipped(why) => End::Skipped(said(&why)?),
+            End::Failed(tried) => End::Failed(said(&tried)?),
+        };
+        self.steps[at].end = Some(end);
+        Ok(true)
     }
 
     /// What is still to do.
-    pub fn left(&self) -> &[Step] {
-        &self.steps[self.done..]
+    pub fn left(&self) -> impl Iterator<Item = &Step> {
+        self.steps.iter().filter(|step| step.end.is_none())
+    }
+
+    /// So many are over, from the first one. One after those can be, too.
+    pub fn over(&self) -> usize {
+        self.steps.iter().take_while(|step| step.end.is_some()).count()
+    }
+
+    /// For the model: how far it is, and what comes next.
+    pub fn progress(&self) -> String {
+        let (all, left) = (self.steps.len(), self.left().count());
+        let over = format!("{} of {all} are over", all - left);
+        match self.left().next() {
+            Some(next) => format!("{over}. Next: \"{}\"", next.says),
+            None => format!("{over}. End with DONE"),
+        }
+    }
+
+    /// For a model that has not seen it, or has forgotten it: all of it, and how
+    /// it stands.
+    pub fn whole(&self) -> String {
+        let ended = |end: &Option<End>| match end {
+            None => String::new(),
+            Some(End::Done) => " (done)".into(),
+            Some(End::Skipped(why)) => format!(" (skipped: {why})"),
+            Some(End::Failed(tried)) => format!(" (did not work: {tried})"),
+        };
+        let step = |step: &Step| format!("\n{}{}", step.says, ended(&step.end));
+        let steps: String = self.steps.iter().map(step).collect();
+        format!("{}. All of it:{steps}", self.progress())
+    }
+
+    /// For the user, once it is over: how many are done, and which are not and
+    /// why. `None`: nobody counts parts without numbers.
+    pub fn count(&self, tongue: Tongue) -> Option<String> {
+        if !self.has_numbers() {
+            return None;
+        }
+        let (all, mut done) = (self.steps.len(), 0);
+        let (mut skipped, mut failed, mut open) = (Named::default(), Named::default(), Named::default());
+        for step in &self.steps {
+            match &step.end {
+                Some(End::Done) => done += 1,
+                Some(End::Skipped(why)) => skipped.add(step.name(), why),
+                Some(End::Failed(tried)) => failed.add(step.name(), tried),
+                None => open.add(step.name(), ""),
+            }
+        }
+        let mut says = tongue.pick([
+            format!("{done} of {all} steps done"),
+            format!("{done} de {all} pasos hechos"),
+        ]);
+        for (named, one, more) in [
+            (skipped, ["skipped", "saltado"], ["skipped", "saltados"]),
+            (
+                failed,
+                ["did not work", "no ha salido"],
+                ["did not work", "no han salido"],
+            ),
+            (open, ["not done", "sin hacer"], ["not done", "sin hacer"]),
+        ] {
+            if let Some(which) = named.told(tongue) {
+                let what = tongue.pick(if named.count == 1 { one } else { more });
+                says += &format!(", {} {what}: {which}", named.count);
+            }
+        }
+        Some(says + ".")
+    }
+}
+
+/// What a model does that found the same number twice in a procedure.
+const THROUGH: &str = "number all of its steps through, from the first to the last, each number once";
+
+fn place_of(steps: &[Step], step: &Step) -> Option<usize> {
+    steps.iter().position(|known| known.is(step))
+}
+
+/// No step is missing between two others.
+fn has_no_gap(steps: &[Step]) -> Result<(), String> {
+    let numbers: Vec<u32> = steps.iter().filter_map(Step::whole_number).collect();
+    let missing = numbers.windows(2).flat_map(|next| next[0] + 1..next[1]);
+    let missing: Vec<String> = missing.map(|number| number.to_string()).collect();
+    match missing.is_empty() {
+        true => Ok(()),
+        false => Err(format!(
+            "not on the list: {}. Read the procedure to its end, and write every step of it with its number",
+            missing.join(", ")
+        )),
+    }
+}
+
+/// A procedure that nobody is at any more, for whoever takes it up again.
+#[derive(Clone)]
+pub struct BrokenOff {
+    /// What they had asked for.
+    pub asked: String,
+    pub plan: Plan,
+}
+
+/// A few words for the user.
+fn said(why: &str) -> Result<String, String> {
+    let why = on_one_line(why, LONGEST);
+    let why = why.trim_end_matches('.');
+    match why.is_empty() {
+        true => Err("say why in a few words, in quotes".into()),
+        false => Ok(why.into()),
+    }
+}
+
+/// Steps by their names, with why they are not done. Those with the same reason
+/// stand together.
+#[derive(Default)]
+struct Named {
+    count: usize,
+    by_reason: Vec<(String, Vec<String>)>,
+}
+
+impl Named {
+    fn add(&mut self, name: String, why: &str) {
+        self.count += 1;
+        match self.by_reason.iter_mut().find(|(reason, _)| reason == why) {
+            Some((_, names)) => names.push(name),
+            None => self.by_reason.push((why.into(), vec![name])),
+        }
+    }
+
+    /// "5 (you said no) and 13 (it was so already)". `None`: there are none.
+    fn told(&self, tongue: Tongue) -> Option<String> {
+        let named = |(why, names): &(String, Vec<String>)| match why.is_empty() {
+            true => and(names, tongue),
+            false => format!("{} ({why})", and(names, tongue)),
+        };
+        let all: Vec<String> = self.by_reason.iter().map(named).collect();
+        (!all.is_empty()).then(|| and(&all, tongue))
+    }
+}
+
+/// "12, 13 and 14"
+fn and(names: &[String], tongue: Tongue) -> String {
+    match names {
+        [] => String::new(),
+        [name] => name.clone(),
+        [before @ .., last] => format!("{} {} {last}", before.join(", "), tongue.pick(["and", "y"])),
     }
 }
 
 /// `+`: they asked for that one while the agent was at something else.
 #[cfg(test)]
 pub fn plan(steps: &[&str], done: usize) -> Plan {
-    let step = |step: &&str| Step {
-        says: step.trim_start_matches('+').into(),
-        is_added: step.starts_with('+'),
+    let step = |(n, step): (usize, &&str)| Step {
+        end: (n < done).then_some(End::Done),
+        ..Step::read(step)
     };
     Plan {
-        steps: steps.iter().map(step).collect(),
-        done,
+        steps: steps.iter().enumerate().map(step).collect(),
     }
 }
 
@@ -81,38 +386,63 @@ pub fn plan(steps: &[&str], done: usize) -> Plan {
 mod tests {
     use super::*;
 
-    fn texts(steps: &[&str]) -> Vec<String> {
-        steps.iter().map(|&step| step.into()).collect()
+    fn write(list: &mut Plan, steps: &[&str]) -> Result<(), String> {
+        let steps: Vec<String> = steps.iter().map(|&step| step.into()).collect();
+        list.go_on_with(read(&steps))
+    }
+
+    fn tick(list: &mut Plan) -> bool {
+        list.end(None, End::Done).unwrap()
+    }
+
+    fn says(list: &Plan) -> Vec<&str> {
+        list.steps.iter().map(|step| &*step.says).collect()
+    }
+
+    /// To close a shop, in so many steps.
+    fn closing(steps: usize) -> Vec<String> {
+        (1..=steps).map(|n| format!("{n}. Lock door {n}")).collect()
+    }
+
+    fn procedure(steps: usize, done: usize) -> Plan {
+        let steps = closing(steps);
+        plan(&steps.iter().map(|step| &**step).collect::<Vec<_>>(), done)
     }
 
     #[test]
     fn its_parts_are_crossed_off_one_after_another() {
         let mut list = Plan::default();
-        assert!(!list.tick() && list.left().is_empty(), "there is none");
-        list.go_on_with(&texts(&["Look up the total", "", "Write\nit  to Ana"]));
+        assert!(!tick(&mut list) && list.left().next().is_none(), "there is none");
+        write(&mut list, &["Look up the total", "", "Write\nit  to Ana"]).unwrap();
         assert_eq!(list, plan(&["Look up the total", "Write it to Ana"], 0));
-        assert!(list.tick());
-        assert_eq!(list.left(), plan(&["Write it to Ana"], 0).steps);
-        assert!(list.tick() && !list.tick());
-        assert!(list.done == 2 && list.left().is_empty());
+        assert!(tick(&mut list));
+        assert_eq!(list, plan(&["Look up the total", "Write it to Ana"], 1));
+        assert!(tick(&mut list) && !tick(&mut list));
+        assert!(list.over() == 2 && list.left().next().is_none());
     }
 
     #[test]
     fn what_was_done_stays_when_the_rest_changes() {
         let mut list = plan(&["Find it", "Copy it", "Send it"], 1);
-        list.go_on_with(&texts(&["Ask for it"]));
+        write(&mut list, &["Ask for it"]).unwrap();
         assert_eq!(list, plan(&["Find it", "Ask for it"], 1));
     }
 
+    /// Nobody would do what is not on it, and nobody would know.
     #[test]
-    fn it_stays_short() {
-        let mut list = plan(&["1", "2", "3", "4"], 3);
-        let more = texts(&["a", "b", "c", "d", "e", "f", "g"]);
-        list.go_on_with(&more);
-        assert_eq!(list, plan(&["2", "3", "a", "b", "c", "d", "e", "f", "g"], 2));
-        list.go_on_with(&[more.clone(), more].concat());
-        assert_eq!((list.steps.len(), list.done), (MOST, 0));
-        list.go_on_with(&["é".repeat(LONGEST + 1)]);
+    fn nothing_that_is_left_to_do_falls_off_its_end() {
+        let many = |n: usize| (0..n).map(|n| format!("part {n}")).collect::<Vec<_>>();
+        let mut list = plan(&["Find it", "Copy it"], 1);
+        list.go_on_with(read(&many(MOST))).unwrap();
+        assert_eq!((list.steps.len(), list.over()), (MOST, 0), "what is done makes room");
+        let before = list.clone();
+        let error = list.go_on_with(read(&many(MOST + 1))).unwrap_err();
+        assert!(
+            error.starts_with("the list has room for 40, and that makes 41: "),
+            "{error}"
+        );
+        assert_eq!(list, before);
+        write(&mut list, &[&"é".repeat(LONGEST + 1)]).unwrap();
         assert_eq!(list, plan(&[&"é".repeat(LONGEST)], 0));
     }
 
@@ -120,11 +450,181 @@ mod tests {
     fn it_knows_what_they_asked_for_meanwhile() {
         // It wrote to Ana, which was no list.
         let mut list = Plan::default();
-        list.go_on_with(&texts(&["Write to Ana", "+Book the court"]));
+        write(&mut list, &["Write to Ana", "+Book the court"]).unwrap();
         assert_eq!(list, plan(&["Write to Ana", "+Book the court"], 0));
-        list.tick();
-        list.go_on_with(&texts(&["+ Find the invoice", "Open the club", "Book the court", "+"]));
+        tick(&mut list);
+        write(
+            &mut list,
+            &["+ Find the invoice", "Open the club", "Book the court", "+"],
+        )
+        .unwrap();
         let all = ["Write to Ana", "+Find the invoice", "Open the club", "+Book the court"];
         assert_eq!(list, plan(&all, 1), "it need not say so again");
+    }
+
+    #[test]
+    fn a_procedure_has_a_line_for_each_of_its_steps() {
+        let mut list = plan(&["Read it", "Do it"], 1);
+        list.go_on_with(read(&closing(17))).unwrap();
+        assert_eq!(list, procedure(17, 0), "what stood there before was no part of it");
+        for (steps, why) in [
+            (
+                &["1. Lock up", "2. Lights off", "5. Go home"][..],
+                "not on the list: 3, 4. ",
+            ),
+            (&["1. Lock up", "Lights off"], "\"Lights off\" has no number: "),
+            // It has two parts, and each begins with 1.
+            (&["1. Lock up", "2. Lights off", "1. Go home"], THROUGH),
+        ] {
+            let mut list = Plan::default();
+            let error = write(&mut list, steps).unwrap_err();
+            assert!(error.starts_with(why) && list == Plan::default(), "{error}");
+        }
+        // They want a part of it, or its steps have steps.
+        for steps in [
+            &["5. Lock up", "6. Lights off"][..],
+            &["1. Lock up", "1.1 The front", "1.2 The back", "2. Go"],
+        ] {
+            assert_eq!(write(&mut Plan::default(), steps), Ok(()), "{steps:?}");
+        }
+    }
+
+    /// Not when the model writes only what is left of it, or less, or in other words.
+    #[test]
+    fn no_step_of_a_procedure_leaves_the_list() {
+        for steps in [
+            &["8. Doors", "+Water the plants", "9. The ninth"][..],
+            &["+Water the plants", "9. The ninth"],
+        ] {
+            let mut list = procedure(17, 7);
+            write(&mut list, steps).unwrap();
+            let mut all = procedure(17, 7);
+            all.steps.insert(8, Step::read("+Water the plants"));
+            assert_eq!(list, all, "{steps:?}");
+            write(&mut list, &["Water the plants", "10. Lock door 10"]).unwrap();
+            assert_eq!(list, all, "once");
+        }
+        let mut list = procedure(9, 7);
+        write(&mut list, &["+Water the plants"]).unwrap();
+        assert_eq!(says(&list)[8..], ["9. Lock door 9", "Water the plants"]);
+        // It had not seen the end of the page.
+        let mut list = procedure(9, 0);
+        write(&mut list, &["+Water the plants"]).unwrap();
+        list.go_on_with(read(&closing(17)[9..])).unwrap();
+        assert_eq!(list.steps.pop(), Some(Step::read("+Water the plants")));
+        assert_eq!(list, procedure(17, 0));
+    }
+
+    #[test]
+    fn another_procedure_is_not_mixed_with_it() {
+        let list = procedure(17, 5);
+        let is_another = |steps: &[&str]| {
+            let steps: Vec<String> = steps.iter().map(|&step| step.into()).collect();
+            list.is_another(&read(&steps))
+        };
+        assert!(is_another(&["1. Boil the water", "2. Warm the pot"]));
+        assert!(is_another(&["1. Lock the window", "2. Warm the pot", "3. Pour it"]));
+        assert!(is_another(&["Find a train", "Write to Ana"]));
+        for steps in [
+            &["1. Lock the first door", "2. Lock the second one"][..],
+            &["6. In other words"],
+            &["Lock door 6", "Lock door 7"],
+            &["+Water the plants"],
+            &["18. Go home"],
+        ] {
+            assert!(!is_another(steps), "{steps:?}");
+        }
+    }
+
+    #[test]
+    fn a_step_is_done_or_skipped_or_did_not_work() {
+        let mut list = procedure(17, 0);
+        for n in 1..=4 {
+            list.end(Some(&n.to_string()), End::Done).unwrap();
+        }
+        // They say so while it is at another one.
+        list.end(Some("13"), End::Skipped("you said no.".into())).unwrap();
+        assert_eq!((list.over(), list.left().count()), (4, 12));
+        let mut same = |which: Option<&str>, end: End| {
+            let before = list.clone();
+            let why = list.end(which, end).unwrap_err();
+            assert_eq!(list, before);
+            why
+        };
+        assert_eq!(
+            same(Some("7"), End::Done),
+            "5 comes first and is still open: say how that one ended"
+        );
+        assert!(same(Some("9"), End::Failed("it hangs".into())).starts_with("5 comes first"));
+        assert_eq!(same(Some("18"), End::Done), "that one is not on the list");
+        assert_eq!(
+            same(None, End::Skipped(" ".into())),
+            "say why in a few words, in quotes"
+        );
+        list.end(Some("5"), End::Failed("the key does not turn".into()))
+            .unwrap();
+        assert_eq!(
+            (list.over(), list.progress()),
+            (5, "6 of 17 are over. Next: \"6. Lock door 6\"".into())
+        );
+        // It went well in the end.
+        list.end(Some("5. Lock door 5"), End::Done).unwrap();
+        assert_eq!(list.steps[4].end, Some(End::Done));
+        list.end(Some("Lock door 6"), End::Done).unwrap();
+        assert_eq!(list.over(), 6);
+    }
+
+    #[test]
+    fn the_user_hears_how_many_are_done_and_why_others_are_not() {
+        let count = |list: &Plan| [Tongue::English, Tongue::Spanish].map(|tongue| list.count(tongue).unwrap());
+        assert_eq!(plan(&["Find it", "Send it"], 2).count(Tongue::English), None);
+        let mut list = procedure(17, 17);
+        assert_eq!(count(&list), ["17 of 17 steps done.", "17 de 17 pasos hechos."]);
+        for (which, why) in [("5", "you said no"), ("13", "it was so already"), ("6", "you said no")] {
+            list.end(Some(which), End::Skipped(why.into())).unwrap();
+        }
+        assert_eq!(
+            count(&list)[0],
+            "14 of 17 steps done, 3 skipped: 5 and 6 (you said no) and 13 (it was so already)."
+        );
+        list.end(Some("9"), End::Failed("no abre".into())).unwrap();
+        for step in &mut list.steps[14..] {
+            step.end = None;
+        }
+        assert_eq!(
+            count(&list)[1],
+            "10 de 17 pasos hechos, 3 saltados: 5 y 6 (you said no) y 13 (it was so already), 1 no ha salido: 9 \
+             (no abre), 3 sin hacer: 15, 16 y 17."
+        );
+    }
+
+    #[test]
+    fn a_model_that_has_forgotten_it_is_told_all_of_it() {
+        let mut list = procedure(4, 1);
+        list.end(Some("2"), End::Failed("no key".into())).unwrap();
+        list.end(Some("4"), End::Skipped("you said no".into())).unwrap();
+        assert_eq!(
+            list.whole(),
+            "3 of 4 are over. Next: \"3. Lock door 3\". All of it:\n1. Lock door 1 (done)\n2. Lock door 2 (did not \
+             work: no key)\n3. Lock door 3\n4. Lock door 4 (skipped: you said no)"
+        );
+    }
+
+    /// It is written down in two halves.
+    #[test]
+    fn a_very_long_procedure_goes_on_with_its_second_half() {
+        let all = closing(MOST + 5);
+        let mut list = Plan::default();
+        assert!(list.go_on_with(read(&all)).is_err());
+        list.go_on_with(read(&all[..MOST])).unwrap();
+        assert!(
+            list.go_on_with(read(&all[MOST..])).is_err(),
+            "the first half is not over"
+        );
+        for step in &mut list.steps {
+            step.end = Some(End::Done);
+        }
+        list.go_on_with(read(&all[MOST..])).unwrap();
+        assert_eq!((list.steps.len(), list.over()), (5, 0));
     }
 }

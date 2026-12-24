@@ -4,11 +4,12 @@ mod early;
 mod ending;
 mod internet;
 mod list;
+mod procedure;
 mod screen;
 
 use super::*;
 use crate::desk::News;
-use crate::plan::plan;
+use crate::plan::{Plan, plan};
 use crate::reply::MAX_COMMANDS;
 use crate::testing::{World, button, marked, view};
 use dardo_kernel::testing::{Reply as Script, ScriptedModel};

@@ -6,22 +6,41 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use dardo_kernel::{Frame, Job};
+use dardo_lines::Grammar;
 use dardo_planner::{Ended, why_unread};
+use dardo_text::text::prefix;
+use dardo_text::tongue::Tongue;
 use futures_util::FutureExt;
 use tokio::sync::mpsc::UnboundedSender;
 use tokio::time::Instant;
 
 use crate::desk::{ActingTurn, Adds, Delegated, Desk, News, Note};
 use crate::failure::Failure;
-use crate::plan::Plan;
+use crate::history::{PAST_LASTS, Past};
+use crate::plan::{self, BrokenOff, End, Plan};
 use crate::targets::{Targets, has_to_look};
 
 /// Of a message in the bubble, in characters.
 const MAX_SAID: usize = 400;
 /// Of how a delegated task ended. What it found out is in that.
 const MAX_NOTE: usize = 4000;
-/// A list that nobody came back to for so long is not under way any more.
+/// A list that nobody came back to for so long is not under way any more. A
+/// procedure is, for as long as what was said counts.
 const FORGOTTEN: Duration = Duration::from_secs(300);
+/// Of what they asked for, when a procedure of it was broken off, in characters.
+const MAX_ASKED: usize = 400;
+/// How a procedure is done. The model reads it when it writes one down.
+const STEP_BY_STEP: &str = "Do them one after another, each to its end. When the screen shows that one worked, your next reply begins with \
+     its tick: tick 1. One that they do not want, or that was so already: skip 1 \"you said no\". One that does not \
+     work in another way either: failed 1 \"what you tried\", and go on with the next. One with steps of its own is \
+     done when all of those are. If the procedure has more steps than are on the list, read it to its end and write \
+     plan with the others first. Dardo tells them the count at the end, so leave it out";
+/// It may have been in the middle of it.
+const LOOK_FIRST: &str = "Part of the next one may be done: look before you do it";
+/// The model would be gone in the middle of its work.
+const LOSES_ITSELF: &str = "that signs Claude Code out on this computer. You run on it, so your work would end there. \
+                            /login changes the account in one step, without signing out first. If they want to be \
+                            signed out and nothing else, tell them that you stop with that, and write the line again";
 /// What becomes of something that was to follow an action that did not go
 /// well.
 pub const AFTER_A_FAILURE: &str = "not run: the one before it did not finish";
@@ -46,6 +65,10 @@ pub struct Tools {
     /// The user has just asked for what the model does now, and it handed over
     /// no job for that.
     is_urgent: Cell<bool>,
+    /// What they asked for now.
+    asks: RefCell<String>,
+    /// And when the list began.
+    wanted: RefCell<String>,
     /// The last one it wrote.
     plan: RefCell<Plan>,
     /// Since when it is as it is.
@@ -56,6 +79,18 @@ pub struct Tools {
     asked: RefCell<Vec<String>>,
     /// They have not said yet what becomes of those.
     list_waits: Cell<bool>,
+    /// Where a procedure is left that is not done to its end.
+    past: Past,
+    /// The model runs in Claude Code.
+    in_claude_code: Cell<bool>,
+    /// It knows what ends that.
+    was_warned: Cell<bool>,
+}
+
+impl Drop for Tools {
+    fn drop(&mut self) {
+        self.leaves_the_procedure();
+    }
 }
 
 impl Tools {
@@ -66,12 +101,28 @@ impl Tools {
             notes,
             delegated: RefCell::default(),
             is_urgent: Cell::default(),
+            asks: RefCell::default(),
+            wanted: RefCell::default(),
             plan: RefCell::default(),
             planned: Cell::new(Instant::now()),
             is_planned: Cell::default(),
             asked: RefCell::default(),
             list_waits: Cell::default(),
+            past: Past::default(),
+            in_claude_code: Cell::default(),
+            was_warned: Cell::default(),
         }
+    }
+
+    /// A procedure that was broken off in that can go on here.
+    pub fn goes_on_from(mut self, past: Past) -> Tools {
+        self.past = past;
+        self
+    }
+
+    /// The model that writes the lines, by its name.
+    pub fn are_for(&self, model: &str) {
+        self.in_claude_code.set(model.starts_with("claude-code"));
     }
 
     /// What the model does from now on is for what the user said last. If not, it
@@ -145,30 +196,94 @@ impl Tools {
         self.desk.app_asks().now_or_never()
     }
 
-    /// The user said something. That may go on with what they asked for before.
-    pub fn begin(&self) {
+    /// The user said something, or `asked` is empty. That may go on with what they
+    /// asked for before.
+    pub fn begin(&self, asked: &str) {
         self.is_planned.set(false);
+        if !asked.is_empty() {
+            self.asks.replace(prefix(asked, MAX_ASKED).to_owned());
+        }
     }
 
     /// What is left to do for the user, part by part. A list that is not
-    /// through goes on, whatever they said since.
-    pub fn plan(&self, steps: &[String]) {
-        self.goes_on_with_the_list();
-        if !self.is_planned.replace(true) && self.left().is_empty() {
-            self.plan.take();
-            self.asked.take();
+    /// through goes on, whatever they said since, and a procedure also when it was
+    /// broken off: without parts, that one. The answer is for the model, when it has
+    /// to know something of it, and so is the error: then nothing has changed.
+    pub fn plan(&self, steps: &[String]) -> Result<Option<String>, String> {
+        let steps = plan::read(steps);
+        if steps.is_empty() {
+            return self.takes_up().map(Some);
         }
-        self.plan.borrow_mut().go_on_with(steps);
-        self.show_plan();
-    }
-
-    /// The next part of it is done.
-    pub fn tick(&self) {
+        let has_numbers = plan::has_numbers(&steps);
+        let is_open = self.is_planned.get() || !self.left().is_empty();
+        let at_hand = self.plan.borrow().clone();
+        let goes_on = match at_hand.has_numbers() {
+            true => is_open && !at_hand.is_another(&steps),
+            // The model reads a procedure first, and that can be a part of its list.
+            false => is_open && !has_numbers,
+        };
+        let is_of_it = |before: &BrokenOff| has_numbers && !goes_on && !before.plan.is_another(&steps);
+        let before = self.past.list().filter(is_of_it);
+        let mut plan = match &before {
+            Some(before) => before.plan.clone(),
+            None if goes_on => at_hand,
+            None => Plan::default(),
+        };
+        plan.go_on_with(steps)?;
+        if !goes_on {
+            self.begins_a_list(before.as_ref(), has_numbers);
+        }
+        self.plan.replace(plan);
         self.goes_on_with_the_list();
         self.is_planned.set(true);
-        if self.plan.borrow_mut().tick() {
+        self.show_plan();
+        let plan = self.plan.borrow();
+        Ok(plan.has_numbers().then(|| match (goes_on, before) {
+            (true, _) => plan.progress(),
+            (false, Some(_)) => format!("{}\n{LOOK_FIRST}. {STEP_BY_STEP}", plan.whole()),
+            (false, None) => format!("{}. {STEP_BY_STEP}", plan.progress()),
+        }))
+    }
+
+    /// Another one than that at hand. `before`: it was begun then.
+    fn begins_a_list(&self, before: Option<&BrokenOff>, has_numbers: bool) {
+        if has_numbers {
+            self.past.take_list();
+        }
+        self.leaves_the_procedure();
+        self.asked.take();
+        let wanted = before.map_or_else(|| self.asks.borrow().clone(), |before| before.asked.clone());
+        self.wanted.replace(wanted);
+    }
+
+    /// The procedure at hand, or the one that was broken off. The answer is all of
+    /// it, for a model that may not have seen it.
+    fn takes_up(&self) -> Result<String, String> {
+        if !self.is_in_a_procedure() {
+            let before = self
+                .past
+                .list()
+                .ok_or("there is no list to go on with: write its parts in quotes")?;
+            self.begins_a_list(Some(&before), true);
+            self.plan.replace(before.plan);
+        }
+        self.goes_on_with_the_list();
+        self.is_planned.set(true);
+        self.show_plan();
+        Ok(format!("{}\n{LOOK_FIRST}. {STEP_BY_STEP}", self.plan.borrow().whole()))
+    }
+
+    /// A part of the list ended so: the next one, when none is named. The answer
+    /// and the error are for the model, as those of [`Tools::plan`].
+    pub fn end(&self, which: Option<&str>, end: End) -> Result<Option<String>, String> {
+        let is_left = self.plan.borrow_mut().end(which, end)?;
+        self.goes_on_with_the_list();
+        self.is_planned.set(true);
+        if is_left {
             self.show_plan();
         }
+        let plan = self.plan.borrow();
+        Ok(plan.has_numbers().then(|| plan.progress()))
     }
 
     /// Whether the list is of what the model does now.
@@ -178,18 +293,48 @@ impl Tools {
 
     /// The parts of the list that are still to do.
     pub fn left(&self) -> Vec<String> {
-        match self.planned.get().elapsed() < FORGOTTEN {
-            true => self.plan.borrow().left().iter().map(|step| step.says.clone()).collect(),
+        let plan = self.plan.borrow();
+        let lasts = if plan.has_numbers() { PAST_LASTS } else { FORGOTTEN };
+        match self.planned.get().elapsed() < lasts {
+            true => plan.left().map(|step| step.says.clone()).collect(),
             false => vec![],
         }
     }
 
+    /// The list at hand is a procedure, and something is left of it.
+    pub fn is_in_a_procedure(&self) -> bool {
+        self.plan.borrow().has_numbers() && !self.left().is_empty()
+    }
+
+    /// All of that, for the model.
+    pub fn procedure(&self) -> Option<String> {
+        self.is_in_a_procedure().then(|| self.plan.borrow().whole())
+    }
+
+    /// What the model has to know of a procedure that was broken off, before it does
+    /// what they say now.
+    pub fn broken_off(&self) -> Option<String> {
+        let BrokenOff { asked, plan } = self.past.list()?;
+        Some(format!(
+            "A list of theirs was broken off: {}. They had asked: {asked:?}. If these words go on with it, write plan \
+             and nothing after it: you get all of it, and how each step ended. Else leave it.",
+            plan.progress()
+        ))
+    }
+
+    /// How the procedure that was done for this request ended, for the user. `None`:
+    /// there was none.
+    pub fn count(&self, tongue: Tongue) -> Option<String> {
+        self.plan.borrow().count(tongue).filter(|_| self.is_planned.get())
+    }
+
     /// The request ends with a question. What is left of the list waits for what they
     /// say to that, and only once: a part that has waited before is off, unless
-    /// something was done since of what waited with it.
+    /// something was done since of what waited with it. Each step of a procedure may
+    /// need a word of theirs.
     pub fn asks_about_the_list(&self) {
         let left = self.left();
-        if left.is_empty() || self.list_waits.replace(true) {
+        if left.is_empty() || self.list_waits.replace(true) || self.plan.borrow().has_numbers() {
             return;
         }
         let mut before = self.asked.take();
@@ -201,7 +346,8 @@ impl Tools {
             return self.end_plan();
         }
         if !before.is_empty() {
-            self.plan.borrow_mut().go_on_with(&left);
+            // Those are fewer than before.
+            let _ = self.plan.borrow_mut().go_on_with(plan::read(&left));
             self.show_plan();
         }
         self.asked.replace(left);
@@ -219,13 +365,23 @@ impl Tools {
     }
 
     /// Nobody goes on with what is left of the list. One that is through goes
-    /// by itself.
+    /// by itself, and they can come back to a procedure.
     pub fn end_plan(&self) {
+        self.leaves_the_procedure();
         self.list_waits.set(false);
         self.asked.take();
-        if !self.plan.borrow().left().is_empty() {
+        if self.plan.borrow().left().next().is_some() {
             self.plan.take();
             self.show_plan();
+        }
+    }
+
+    fn leaves_the_procedure(&self) {
+        if self.is_in_a_procedure() {
+            self.past.leave_list(BrokenOff {
+                asked: self.wanted.borrow().clone(),
+                plan: self.plan.borrow().clone(),
+            });
         }
     }
 
@@ -308,6 +464,22 @@ impl Tools {
         self.let_go();
         self.desk.stop().await;
     }
+
+    /// Why the model should not write this into a terminal. It is told once: the
+    /// user may want just that.
+    fn loses_itself(&self, line: &str) -> Option<&'static str> {
+        let is_it = self.in_claude_code.get() && self.desk.is_in_a_terminal() && signs_out(line);
+        (is_it && !self.was_warned.replace(true)).then_some(LOSES_ITSELF)
+    }
+}
+
+/// It types what signs Claude Code out: `/logout`, `claude auth logout`.
+fn signs_out(line: &str) -> bool {
+    let Some(Ok(line)) = Grammar::default().read(line) else {
+        return false;
+    };
+    let words: Vec<&str> = line.typed().unwrap_or_default().split_whitespace().collect();
+    words.contains(&"/logout") || words.contains(&"claude") && words.contains(&"logout")
 }
 
 struct HandedOver {
@@ -331,7 +503,10 @@ impl Turn<'_> {
         if has_to_look(line) {
             self.tools.note(Note::Names(line));
         }
-        let placed = self.tools.targets.put_in(line).await;
+        let placed = match self.tools.loses_itself(line) {
+            Some(why) => Err(why.into()),
+            None => self.tools.targets.put_in(line).await,
+        };
         let placed = placed.inspect_err(|why| self.tools.note(Note::Refused { line, why }))?;
         self.turn.act(&placed).await
     }
@@ -365,37 +540,45 @@ mod tests {
     fn shown(world: &World) -> Option<(String, usize)> {
         let last = world.desk.news.take().pop();
         last.map(|news| match news {
-            News::Plan(Plan { steps, done }) => {
-                let says: Vec<_> = steps.into_iter().map(|step| step.says).collect();
-                (says.join(", "), done)
+            News::Plan(plan) => {
+                let says: Vec<_> = plan.steps.iter().map(|step| &*step.says).collect();
+                (says.join(", "), plan.over())
             }
             other => panic!("{other:?}"),
         })
     }
 
+    fn write(tools: &Tools, steps: &[&str]) -> Result<Option<String>, String> {
+        tools.plan(&steps.iter().map(|&step| step.into()).collect::<Vec<_>>())
+    }
+
     fn list(tools: &Tools, steps: &[&str]) {
-        tools.plan(&steps.iter().map(|&step| step.into()).collect::<Vec<_>>());
+        assert_eq!(write(tools, steps), Ok(None), "the model knows what it wrote");
+    }
+
+    fn tick(tools: &Tools) {
+        assert_eq!(tools.end(None, End::Done), Ok(None));
     }
 
     #[tokio::test(start_paused = true)]
     async fn a_list_is_open_until_all_of_it_is_done() {
         let world = World::new();
         let tools = world.tools(unbounded_channel().0);
-        tools.tick();
+        tick(&tools);
         tools.end_plan();
         assert!(shown(&world).is_none() && tools.left().is_empty(), "there is none");
         list(&tools, &["find it", "copy it", "send it"]);
         assert_eq!(shown(&world), Some(("find it, copy it, send it".into(), 0)));
-        tools.tick();
+        tick(&tools);
         list(&tools, &["ask for it"]);
         assert_eq!(shown(&world), Some(("find it, ask for it".into(), 1)));
         // They ask for something more in the middle of it.
-        tools.begin();
+        tools.begin("");
         assert_eq!(tools.left(), ["ask for it"]);
         list(&tools, &["ask for it", "send it"]);
         assert_eq!(shown(&world), Some(("find it, ask for it, send it".into(), 1)));
-        tools.tick();
-        tools.tick();
+        tick(&tools);
+        tick(&tools);
         assert_eq!((shown(&world).unwrap().1, tools.left()), (3, vec![]));
         list(&tools, &["archive it"]);
         assert_eq!(
@@ -403,8 +586,8 @@ mod tests {
             Some(("find it, ask for it, send it, archive it".into(), 3)),
             "of the same request"
         );
-        tools.tick();
-        tools.begin();
+        tick(&tools);
+        tools.begin("");
         list(&tools, &["another", "thing"]);
         assert_eq!(shown(&world), Some(("another, thing".into(), 0)), "nothing was left");
     }
@@ -419,8 +602,8 @@ mod tests {
         tools.asks_about_the_list();
         assert!(tools.list_waits());
         // One part is done, and the next one needs a word of theirs, too.
-        tools.begin();
-        tools.tick();
+        tools.begin("");
+        tick(&tools);
         assert!(!tools.list_waits());
         tools.asks_about_the_list();
         assert_eq!(
@@ -428,12 +611,12 @@ mod tests {
             (vec!["pay it".into(), "send it".into()], true)
         );
         // They asked for something else, and nobody went on with those two.
-        tools.begin();
+        tools.begin("");
         list(&tools, &["+book it", "pay it", "send it"]);
         tools.asks_about_the_list();
         assert_eq!(shown(&world), Some(("find it, book it".into(), 1)));
         assert!(tools.list_waits());
-        tools.begin();
+        tools.begin("");
         list(&tools, &["book it"]);
         tools.asks_about_the_list();
         assert_eq!((shown(&world), tools.list_waits()), (Some((String::new(), 0)), false));
@@ -449,13 +632,13 @@ mod tests {
         };
         for end in [&|| tools.end_plan(), &|| tools.give_up(&nothing_worked)] as [&dyn Fn(); 2] {
             list(&tools, &["find it", "copy it"]);
-            tools.tick();
+            tick(&tools);
             world.desk.news.take();
             end();
             let gone = News::Plan(Plan::default());
             assert!(world.desk.news.take().contains(&gone) && tools.left().is_empty());
             list(&tools, &["find it"]);
-            tools.tick();
+            tick(&tools);
             world.desk.news.take();
             end();
             assert!(
@@ -472,14 +655,148 @@ mod tests {
         let tools = world.tools(unbounded_channel().0);
         list(&tools, &["find it", "pay it"]);
         sleep(FORGOTTEN - Duration::from_secs(1)).await;
-        tools.tick();
+        tick(&tools);
         sleep(FORGOTTEN - Duration::from_secs(1)).await;
         assert_eq!(tools.left(), ["pay it"], "since they were last at it");
         sleep(Duration::from_secs(2)).await;
         assert!(tools.left().is_empty());
-        tools.begin();
+        tools.begin("");
         list(&tools, &["another", "thing"]);
         assert_eq!(shown(&world), Some(("another, thing".into(), 0)));
+    }
+
+    const SHOP: [&str; 4] = [
+        "1. Lock the back door",
+        "2. Count the till",
+        "3. Lights off",
+        "4. Lock the front",
+    ];
+
+    /// It is two steps far, and nobody is at it any more.
+    fn broken_off(world: &World) -> Past {
+        let past = Past::default();
+        let tools = world.tools(unbounded_channel().0).goes_on_from(past.clone());
+        tools.begin("close the shop as it says there");
+        write(&tools, &SHOP).unwrap();
+        tools.end(None, End::Done).unwrap();
+        tools.end(Some("2"), End::Skipped("you said no".into())).unwrap();
+        drop(tools);
+        past
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_procedure_goes_on_where_it_was_broken_off() {
+        let world = World::new();
+        // The model asks for it, or writes down again what is left or all of it.
+        for steps in [&SHOP[..0], &SHOP[2..], &SHOP] {
+            let past = broken_off(&world);
+            let tools = world.tools(unbounded_channel().0).goes_on_from(past.clone());
+            let note = tools.broken_off().unwrap();
+            assert!(
+                note.contains("2 of 4 are over. Next: \"3. Lights off\"")
+                    && note.contains("\"close the shop as it says"),
+                "{note}"
+            );
+            assert!(tools.left().is_empty(), "they may want something else");
+            let told = write(&tools, steps).unwrap().unwrap();
+            for part in [
+                "\n1. Lock the back door (done)\n2. Count the till (skipped: you said no)\n3. Lights",
+                LOOK_FIRST,
+            ] {
+                assert!(told.contains(part), "{told}");
+            }
+            assert_eq!(shown(&world), Some((SHOP.join(", "), 2)));
+            assert_eq!(
+                (tools.left(), tools.broken_off()),
+                (vec![SHOP[2].into(), SHOP[3].into()], None)
+            );
+            // Once more, and with what they had asked for in the first place.
+            tools.end_plan();
+            assert_eq!(shown(&world), Some((String::new(), 0)));
+            assert!(tools.broken_off().unwrap().contains("close the shop"));
+        }
+        let past = broken_off(&world);
+        let tools = world.tools(unbounded_channel().0).goes_on_from(past);
+        sleep(PAST_LASTS + Duration::from_secs(1)).await;
+        assert!(tools.broken_off().is_none() && write(&tools, &[]).is_err());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_procedure_waits_while_they_want_something_else() {
+        let world = World::new();
+        for (steps, is_one) in [
+            (&["Find a train", "Write to Ana"][..], false),
+            (&["1. Boil the water", "2. Pour it"], true),
+        ] {
+            let past = Past::default();
+            let tools = world.tools(unbounded_channel().0).goes_on_from(past.clone());
+            write(&tools, &SHOP).unwrap();
+            tools.end(None, End::Done).unwrap();
+            // It was asked about, and asks again. No step of it goes for that.
+            for _ in 0..3 {
+                tools.asks_about_the_list();
+                assert_eq!(tools.left().len(), 3);
+                tools.begin("something else");
+                tools.goes_on_with_the_list();
+            }
+            let told = write(&tools, steps).unwrap();
+            assert_eq!((shown(&world), told.is_some()), (Some((steps.join(", "), 0)), is_one));
+            assert!(tools.broken_off().unwrap().contains("1 of 4 are over"));
+            for _ in steps {
+                tools.end(None, End::Done).unwrap();
+            }
+            write(&tools, &[]).unwrap();
+            assert_eq!(shown(&world), Some((SHOP.join(", "), 1)));
+        }
+    }
+
+    /// They say "the lights, leave them on" and "water the plants, too" meanwhile.
+    #[tokio::test(start_paused = true)]
+    async fn what_they_say_meanwhile_changes_only_that_of_a_procedure() {
+        let world = World::new();
+        let tools = world.tools(unbounded_channel().0);
+        assert!(write(&tools, &SHOP).unwrap().unwrap().ends_with(STEP_BY_STEP));
+        tools.end(None, End::Done).unwrap();
+        tools.begin("the lights, leave them on");
+        let told = tools.end(Some("3"), End::Skipped("you said no".into()));
+        assert_eq!(told, Ok(Some("2 of 4 are over. Next: \"2. Count the till\"".into())));
+        tools.begin("water the plants, too");
+        let told = write(&tools, &["+Water the plants"]);
+        assert_eq!(told, Ok(Some("2 of 5 are over. Next: \"2. Count the till\"".into())));
+        assert_eq!(
+            shown(&world),
+            Some((format!("{}, Water the plants", SHOP.join(", ")), 1))
+        );
+        // The model wrote only a part of it, and one that is not there.
+        assert!(write(&tools, &["2. Count the till", "6. Go home"]).is_err());
+        assert_eq!((tools.left().len(), shown(&world)), (3, None));
+        for which in ["2", "4", "Water the plants"] {
+            tools.end(Some(which), End::Done).unwrap();
+        }
+        let count = "4 of 5 steps done, 1 skipped: 3 (you said no).";
+        assert_eq!(tools.count(Tongue::English).as_deref(), Some(count));
+        tools.begin("what time is it?");
+        assert_eq!(tools.count(Tongue::English), None, "that has nothing to do with it");
+    }
+
+    /// It would be gone in the middle of its work.
+    #[tokio::test(start_paused = true)]
+    async fn a_model_in_claude_code_hears_first_what_signs_it_out() {
+        let world = World::new();
+        let act = async |tools: &Tools, line: &str| tools.take_turn().unwrap().act(line).await.is_ok();
+        for (model, in_a_terminal, line, runs) in [
+            ("claude-code:m", true, "type \"claude auth logout\\n\"", false),
+            ("claude-code:m", true, "type \"/logout\"", false),
+            ("claude-code:m", true, "type \"/login\"", true),
+            ("claude-code:m", false, "type \"/logout\"", true),
+            ("ollama:m", true, "type \"/logout\"", true),
+        ] {
+            let tools = world.tools(unbounded_channel().0);
+            tools.are_for(model);
+            world.desk.is_in_a_terminal.set(in_a_terminal);
+            assert_eq!(act(&tools, line).await, runs, "{model}: {line}");
+            assert!(act(&tools, line).await, "they may want just that");
+        }
     }
 
     #[tokio::test(start_paused = true)]

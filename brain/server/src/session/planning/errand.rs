@@ -80,6 +80,7 @@ impl Planning {
             is_new,
             tongue: place.tongue(),
             more,
+            past: self.memory.past.clone(),
         };
         let work = errand.run(about.into_iter().chain(hints).collect(), &title);
         // A request that interrupts this one must not wait until a model has
