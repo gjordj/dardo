@@ -38,10 +38,13 @@ pub(crate) fn judge(cmd: &Command, elements: &[Arc<Element>], held: &Held) -> Op
 
 fn changes(cmd: &Command, on: &Element, held: &Held) -> bool {
     let is_field = takes_text(on);
-    // "Open my words" is a button, and "Open at login" a switch.
-    let opens = on.role == "AXButton" && on.name().starts_with("Open ");
-    let only_shows = is_field || opens || SHOWS.contains(&on.role.as_str());
+    // "Open my words" is a button, and "Open at login" a switch. "Cancel" leaves
+    // things as they were.
+    let is_harmless = on.name().starts_with("Open ") || on.name() == "Cancel";
+    let only_shows = is_field || on.role == "AXButton" && is_harmless || SHOWS.contains(&on.role.as_str());
     let is_free = match &cmd.verb {
+        // Its menu opens. What they choose there is another line.
+        Verb::Click { times: 1, .. } | Verb::Use(_, Deed::Press) if on.role == "AXPopUpButton" => true,
         Verb::Type(text) | Verb::Use(_, Deed::Type(text)) => is_field && is_plain_line(text),
         Verb::Press(_) | Verb::Hold(Hold::Key(_)) => {
             let keys = cmd.keys();
@@ -131,10 +134,17 @@ mod tests {
                 ],
             ),
             (stepper, &["press home"], &["click 5 5", "press up", "press cmd+down"]),
-            (("AXPopUpButton", "Microphone"), &[], &["click 5 5", "press down"]),
+            (
+                ("AXPopUpButton", "Microphone"),
+                &["click 5 5"],
+                // With the button down all the way, it also chooses.
+                &["drag 5 5 5 30", "double 5 5", "hold mouse", "press down", "press space"],
+            ),
             (("AXMenuItem", "Large"), &[], &["click 5 5"]),
             (("AXButton", "Delete all"), &[], &["click 5 5"]),
             (("AXButton", "Open my words"), &["click 5 5"], &["press return"]),
+            (("AXButton", "Cancel"), &["click 5 5"], &["press return"]),
+            (("AXCheckBox", "Cancel"), &[], &["click 5 5"]),
             (("AXCheckBox", "Open at login"), &[], &["click 5 5"]),
             // Nobody knows what is there.
             (unknown, &[], &["click 5 5", "press down"]),

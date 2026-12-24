@@ -47,9 +47,9 @@ What counts, above all:
   unless you named it yourself, as in "turn off Live in Dardo", or said yes. No
   switch turns that question off, and the app refuses a line that was not checked for
   its windows. To open them, to look around, to scroll, to open a task of the history
-  and to write in a field needs no question. A setting is known by the name that
-  stands beside it: in other words than those, or in another language, you are asked
-  once.
+  or a menu and to write in a field needs no question. A setting is known by the name
+  that stands beside it: in other words than those, or in another language, you are
+  asked once.
 - **Whoever talks.** With Live on, everything that the microphone hears goes to
   Claude as words, and a picture of the screen can go along with them or ahead of
   them, when somebody begins to talk. Half a second after another app begins to use
