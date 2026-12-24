@@ -58,7 +58,7 @@ fn any_of(whole: &[&str], anywhere: &[&str], flags: Flags) -> Regex {
 }
 
 /// A name to look for words in. An underscore is a space: `send_button` may be
-/// the only name an icon button has.
+/// the only name an icon button has, and `national_id` the one of a field.
 fn as_read(name: &str) -> String {
     normalize(name).replace('_', " ")
 }
@@ -207,7 +207,7 @@ pub fn imperative(text: &str) -> bool {
 
 /// A field name, or a text, about credentials, payment, identity or recovery.
 pub(crate) fn sensitive(text: &str) -> bool {
-    has(&SENSITIVE, &normalize(text))
+    has(&SENSITIVE, &as_read(text))
 }
 
 /// It speaks of a password.

@@ -143,6 +143,10 @@ mod tests {
             ("Αναζήτηση", false),
             ("Se\u{430}rch", false),
             ("Kartennummer", false),
+            ("search_input", true),
+            ("national_id", false),
+            ("pin_input", false),
+            ("applicant_dob", false),
             ("Mật khẩu", false),
         ] {
             assert_eq!(is_ordinary_name(name), ordinary, "{name}");
