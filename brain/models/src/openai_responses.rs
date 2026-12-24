@@ -5,6 +5,7 @@ use std::rc::Rc;
 use async_stream::try_stream;
 use dardo_http::image::DataUrl;
 use dardo_http::{Http, error_text};
+use dardo_kernel::config::no_key;
 use dardo_kernel::{Frame, Model, ModelError, Role, Turn};
 use dardo_text::text::prefix;
 use futures_util::stream::LocalBoxStream;
@@ -24,8 +25,7 @@ pub struct OpenAiResponses {
 impl OpenAiResponses {
     pub fn new(http: &Http, model: &str, key: Option<&str>, base_url: &str) -> OpenAiResponses {
         let endpoint = Endpoint::new(http, format!("openai:{model}"), format!("{base_url}/responses"));
-        let without = "no OpenAI API key (set OPENAI_API_KEY)";
-        let endpoint = endpoint.key("authorization", key.map(bearer), Some(without));
+        let endpoint = endpoint.key("authorization", key.map(bearer), Some(no_key::OPENAI));
         OpenAiResponses {
             model: model.into(),
             endpoint,

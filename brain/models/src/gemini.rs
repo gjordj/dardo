@@ -7,6 +7,7 @@ use std::sync::LazyLock;
 use async_stream::try_stream;
 use dardo_http::Http;
 use dardo_http::image::{Base64, MIME};
+use dardo_kernel::config::no_key;
 use dardo_kernel::model::{Cause, Space};
 use dardo_kernel::redact::redact_provider_text;
 use dardo_kernel::{Frame, Model, ModelError, Role, StreamTiming, Turn};
@@ -48,12 +49,11 @@ impl Service {
     pub fn new(http: &Http, vendor: &str, model: &str, key: Option<&str>, base_url: &str) -> Service {
         let model = model.trim_start_matches("models/");
         let url = format!("{base_url}/models/{model}:streamGenerateContent?alt=sse");
-        let without = "no Gemini API key (set GEMINI_API_KEY)";
         Service {
             endpoint: Endpoint::new(http, format!("{vendor}:{model}"), url).key(
                 "x-goog-api-key",
                 key.map(str::to_owned),
-                Some(without),
+                Some(no_key::GEMINI),
             ),
             thinking: Cell::new(least_thinking(model)),
         }

@@ -3,6 +3,7 @@
 
 use dardo_http::Http;
 use dardo_http::image::{Base64, MIME};
+use dardo_kernel::config::no_key;
 use dardo_kernel::decider::{Answer, DecideError, Decider, Judgment, Observation, Question};
 use futures_util::future::LocalBoxFuture;
 use serde::Serialize;
@@ -27,7 +28,7 @@ impl Gemini {
         let key = Key {
             header: "x-goog-api-key",
             value: key.map(str::to_owned),
-            missing: "no Gemini API key (set GEMINI_API_KEY)",
+            missing: no_key::GEMINI,
         };
         Gemini {
             name: format!("gemini-decision:{model}"),

@@ -2,6 +2,7 @@
 
 use dardo_http::Http;
 use dardo_http::image::DataUrl;
+use dardo_kernel::config::no_key;
 use dardo_kernel::decider::{Answer, DecideError, Decider, Judgment, Kind, Observation, Question};
 use futures_util::future::LocalBoxFuture;
 use serde::Serialize;
@@ -24,7 +25,7 @@ impl OpenAi {
         let key = Key {
             header: "authorization",
             value: key.map(bearer),
-            missing: "no OpenAI API key (set OPENAI_API_KEY)",
+            missing: no_key::OPENAI,
         };
         OpenAi {
             service: Service::hosted(http, "OpenAI Decisions", format!("{base_url}/decisions"), key),

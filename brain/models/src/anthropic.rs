@@ -9,6 +9,7 @@ use std::rc::Rc;
 use async_stream::try_stream;
 use dardo_http::Http;
 use dardo_http::image::{Base64, MIME};
+use dardo_kernel::config::no_key;
 use dardo_kernel::price::{Price, Read};
 use dardo_kernel::{Frame, Model, ModelError, Role, StreamTiming, Turn};
 use futures_util::Stream;
@@ -30,10 +31,9 @@ pub struct Anthropic {
 
 impl Anthropic {
     pub fn new(http: &Http, model: &str, key: Option<&str>, base_url: &str) -> Anthropic {
-        let without = "no Anthropic API key (set ANTHROPIC_API_KEY)";
         let endpoint = Endpoint::new(http, format!("anthropic:{model}"), format!("{base_url}/messages"))
             .header("anthropic-version", API_VERSION)
-            .key("x-api-key", key.map(str::to_owned), Some(without));
+            .key("x-api-key", key.map(str::to_owned), Some(no_key::ANTHROPIC));
         Anthropic {
             model: model.into(),
             endpoint,

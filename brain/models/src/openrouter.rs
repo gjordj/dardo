@@ -5,6 +5,7 @@
 //! take, and from then on.
 
 use dardo_http::Http;
+use dardo_kernel::config::no_key;
 use dardo_kernel::model::Space;
 use dardo_kernel::{Model, ModelError, Turn};
 use futures_util::stream::LocalBoxStream;
@@ -20,8 +21,7 @@ pub struct OpenRouter {
 
 impl OpenRouter {
     pub fn new(http: &Http, model: &str, key: Option<&str>, base_url: &str) -> OpenRouter {
-        let without = "no OpenRouter API key (set OPENROUTER_API_KEY)";
-        let chat = OpenAiCompatible::over(http, "openrouter", model, key, Some(without), base_url);
+        let chat = OpenAiCompatible::over(http, "openrouter", model, key, Some(no_key::OPENROUTER), base_url);
         OpenRouter {
             chat: chat.header("x-openrouter-title", "Dardo"),
             unthinking: Unthinking::unless("reasoning is mandatory"),

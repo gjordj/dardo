@@ -18,6 +18,17 @@ pub(super) const KEY_ENVS: &[(&str, &[&str])] = &[
     ("dashscope", &["DASHSCOPE_API_KEY"]),
 ];
 
+/// What a model or a decider of a vendor says without its key.
+pub mod no_key {
+    pub const OPENAI: &str = "no OpenAI API key (set OPENAI_API_KEY)";
+    pub const ANTHROPIC: &str = "no Anthropic API key (set ANTHROPIC_API_KEY)";
+    pub const GEMINI: &str = "no Gemini API key (set GEMINI_API_KEY)";
+    pub const OPENROUTER: &str = "no OpenRouter API key (set OPENROUTER_API_KEY)";
+    pub const DEEPSEEK: &str = "no DeepSeek API key (set DEEPSEEK_API_KEY)";
+    pub const VERCEL: &str = "no Vercel AI Gateway key (set AI_GATEWAY_API_KEY)";
+    pub const TYPESAFE: &str = "no TypeSafe API key (set TYPESAFE_API_KEY)";
+}
+
 impl Config {
     pub fn api_key(&self, vendor: &str) -> Option<&str> {
         self.api_key_source(vendor).and_then(|name| self.env.get(name))
@@ -73,6 +84,22 @@ pub fn key_vendor(spec: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_missing_key_names_the_variable_that_is_read_first() {
+        for (vendor, sentence) in [
+            ("openai", no_key::OPENAI),
+            ("anthropic", no_key::ANTHROPIC),
+            ("gemini", no_key::GEMINI),
+            ("openrouter", no_key::OPENROUTER),
+            ("deepseek", no_key::DEEPSEEK),
+            ("vercel", no_key::VERCEL),
+            ("typesafe", no_key::TYPESAFE),
+        ] {
+            let (_, names) = KEY_ENVS.iter().find(|(v, _)| *v == vendor).unwrap();
+            assert!(sentence.ends_with(&format!(" key (set {})", names[0])), "{sentence}");
+        }
+    }
 
     #[test]
     fn a_spec_names_the_key_it_reads() {

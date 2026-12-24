@@ -5,6 +5,7 @@ use std::iter;
 
 use dardo_http::Http;
 use dardo_http::image::{Base64, DataUrl};
+use dardo_kernel::config::no_key;
 use dardo_kernel::decider::{Answer, DecideError, Decider, Judgment, Observation, Question};
 use futures_util::future::LocalBoxFuture;
 use serde::Serialize;
@@ -35,7 +36,7 @@ impl Jev {
         let key = Key {
             header: "authorization",
             value: key.map(bearer),
-            missing: "no TypeSafe API key (set TYPESAFE_API_KEY)",
+            missing: no_key::TYPESAFE,
         };
         Jev {
             name: format!("typesafe:{model}"),
@@ -49,7 +50,7 @@ impl Jev {
         let key = Key {
             header: "authorization",
             value: key.map(bearer),
-            missing: "no OpenRouter API key (set OPENROUTER_API_KEY)",
+            missing: no_key::OPENROUTER,
         };
         Jev {
             name: format!("openrouter:{model}"),

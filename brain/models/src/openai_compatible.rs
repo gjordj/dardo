@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 use async_stream::try_stream;
 use dardo_http::Http;
 use dardo_http::image::DataUrl;
-use dardo_kernel::config::is_loopback_url;
+use dardo_kernel::config::{is_loopback_url, no_key};
 use dardo_kernel::model::Space;
 use dardo_kernel::redact::redact_provider_text;
 use dardo_kernel::{Frame, Model, ModelError, Role, Turn};
@@ -65,12 +65,10 @@ impl OpenAiCompatible {
 
     /// Vercel AI Gateway: one key, models from many labs.
     pub fn vercel(http: &Http, model: &str, key: Option<&str>, base_url: &str) -> OpenAiCompatible {
-        let without = "no Vercel AI Gateway key (set AI_GATEWAY_API_KEY)";
-        OpenAiCompatible::over(http, "vercel", model, key, Some(without), base_url)
+        OpenAiCompatible::over(http, "vercel", model, key, Some(no_key::VERCEL), base_url)
     }
 
     pub fn deepseek(http: &Http, model: &str, key: Option<&str>, base_url: &str) -> OpenAiCompatible {
-        let without = "no DeepSeek API key (set DEEPSEEK_API_KEY)";
         OpenAiCompatible {
             // Asked for pixels it often misses vertically; on the grid it
             // lands on the target.
@@ -78,7 +76,7 @@ impl OpenAiCompatible {
             // On by default, at high effort. It would delay the first command
             // and can use up the reply before any command is written.
             extra: json!({"thinking": {"type": "disabled"}}),
-            ..OpenAiCompatible::over(http, "deepseek", model, key, Some(without), base_url)
+            ..OpenAiCompatible::over(http, "deepseek", model, key, Some(no_key::DEEPSEEK), base_url)
         }
     }
 
