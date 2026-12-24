@@ -732,6 +732,63 @@ async fn what_they_pay_with_is_looked_at_again_before_it_is_pressed() {
     }
 }
 
+/// On a PC the question takes the keys away, and not every app gives them back to the
+/// field that had them. The text would go nowhere, or into another one.
+#[tokio::test(start_paused = true)]
+async fn what_they_let_go_is_typed_only_where_the_keys_were() {
+    let (windows, linux, mac) = (Platform::Windows, Platform::Linux, Platform::Macos);
+    let at = |role: &str, name: &str, y, h| {
+        let area = dardo_lines::Area { x: 10, y, w: 300, h };
+        Some(Arc::new(Element {
+            area,
+            ..element(role, name)
+        }))
+    };
+    let (message, nowhere) = (at("field", "Message", 700, 40), at("field", "", 0, 0));
+    for (platform, had, has, runs) in [
+        (windows, &message, &message, true),
+        // It is higher with a text in it, and no longer says what to write there.
+        (windows, &message, &at("field", "", 660, 80), true),
+        // Something came above it.
+        (windows, &message, &at("field", "Message", 750, 40), true),
+        // Its app says neither its name nor where it is.
+        (linux, &nowhere, &nowhere, true),
+        // It had not looked into its page yet.
+        (windows, &at("document", "Chat", 0, 800), &message, true),
+        // They clicked another one.
+        (windows, &message, &at("field", "Search", 100, 40), false),
+        // Its window keeps them for itself.
+        (windows, &message, &at("window", "Chat", 0, 800), false),
+        (linux, &message, &None, false),
+        // There the question takes them from nobody.
+        (mac, &message, &at("field", "Search", 100, 40), true),
+    ] {
+        let world = World {
+            asks: Asks::Announces,
+            ..World::new(Settings { platform, ..settings() })
+        };
+        world.hands.keys.replace(had.clone());
+        world.user.thinks.set(Duration::from_secs(3));
+        let moves = async {
+            sleep(Duration::from_secs(1)).await;
+            world.hands.keys.replace(has.clone());
+        };
+        let runner = world.runner();
+        let lines = ["type \"One\\nTwo\"".to_owned()];
+        let (log, ()) = LocalSet::new()
+            .run_until(futures_util::future::join(runner.act(&lines), moves))
+            .await;
+        let told = log.unwrap()[0].to_string();
+        assert_eq!(world.user.asked.borrow().len(), 1);
+        assert_eq!(world.hands.ran().len(), usize::from(runs), "{had:?} {has:?}");
+        assert_eq!(
+            told.contains("(error: stale_target: what had the keys lost them"),
+            !runs,
+            "{told}"
+        );
+    }
+}
+
 #[tokio::test(start_paused = true)]
 async fn a_line_for_a_screen_that_is_gone_does_not_run() {
     let world = World::new(settings());

@@ -46,6 +46,21 @@ pub fn owned(windows: &[X11Window], probe: &dyn ProcessProbe) -> Vec<Owned> {
         .collect()
 }
 
+/// What an app draws in its window, without the shadow that it says it draws
+/// around it (`_GTK_FRAME_EXTENTS`: left, right, top, bottom).
+pub fn without_shadow([x, y, w, h]: [i32; 4], shadow: &[u32]) -> [i32; 4] {
+    let sides: Vec<i32> = shadow.iter().filter_map(|side| i32::try_from(*side).ok()).collect();
+    let [left, right, top, bottom] = sides[..] else {
+        return [x, y, w, h];
+    };
+    [
+        x.saturating_add(left),
+        y.saturating_add(top),
+        w.saturating_sub(left).saturating_sub(right),
+        h.saturating_sub(top).saturating_sub(bottom),
+    ]
+}
+
 /// The windows of an app instance that are on the screen; bottom to top.
 pub fn shown(owned: &[Owned], target: TargetBinding) -> impl Iterator<Item = &X11Window> {
     owned
@@ -191,6 +206,13 @@ mod tests {
         pid: 10,
         start_time: 100,
     };
+
+    #[test]
+    fn the_shadow_of_a_window_is_not_part_of_it() {
+        let window = [90, 80, 420, 340];
+        assert_eq!(without_shadow(window, &[10, 10, 20, 20]), [100, 100, 400, 300]);
+        assert_eq!(without_shadow(window, &[]), window, "most say nothing of one");
+    }
 
     #[test]
     fn a_window_counts_only_after_damage_covers_it_and_again_after_map_or_resize() {

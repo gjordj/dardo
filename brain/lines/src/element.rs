@@ -20,8 +20,8 @@ const MAX_VALUE: usize = 60;
 /// What is listed first because it is open over the rest.
 const LAYERS: [&str; 4] = ["menu", "popover", "sheet", "dialog"];
 
-/// The roles of what a text goes into, on a Mac and then on a PC. A password is none of them: a Mac has a role of its
-/// own for it, and a PC never lists it.
+/// The roles of what a text goes into, on a Mac and then on a PC. A password is none of them: it has a role of its own,
+/// which is that of the Mac everywhere.
 #[rustfmt::skip]
 pub const TEXT_FIELDS: [&str; 6] = ["AXTextField", "AXTextArea", "AXSearchField", "AXComboBox", "field", "combobox"];
 
@@ -44,7 +44,7 @@ pub struct Element {
     /// The open menu, popover, sheet or dialog it is in.
     pub layer: String,
     pub is_disabled: bool,
-    /// The bundle id of the app it belongs to.
+    /// The bundle id of the app it belongs to. On Windows and Linux the file name of its program, without ".exe".
     pub app: String,
     /// Of what has the keys: whether what is typed goes into a text there. `None`: its app does not say.
     pub takes_text: Option<bool>,

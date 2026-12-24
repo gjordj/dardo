@@ -68,8 +68,11 @@ impl Rules {
         // or wherever the Tab went. Else it asks where a Return does (`floor`).
         let returns = has_line_break(text) && (!held.is_empty() || text.contains('\t'));
         let returns = returns.then(|| Verdict::confirm("multiline text presses Return").doing([Effect::Sends]));
-        let chords = held.chords(cmd).filter_map(|keys| self.combos().asks(&keys));
-        let all = self.text_rules(text).into_iter().chain(returns).chain(chords);
+        let combos = self.combos();
+        let chords = held
+            .chords(cmd)
+            .flat_map(|keys| [combos.never(&keys), combos.asks(&keys)]);
+        let all = self.text_rules(text).into_iter().chain(returns).chain(chords.flatten());
         all.reduce(|first, next| first.or_stricter(Some(next)))
     }
 
@@ -184,23 +187,10 @@ mod tests {
                 "press shift+forwarddelete",
                 "confirm: deletes: forwarddelete+shift",
             ),
-            // Win+R and Win+L ask on Windows only.
-            (
-                Windows,
-                &[],
-                "press rightcmd+r",
-                "confirm: opens Run or locks the PC: cmd+r",
-            ),
-            (
-                Windows,
-                &[],
-                "press cmd+shift+l",
-                "confirm: opens Run or locks the PC: cmd+l+shift",
-            ),
-            (Macos, &[], "press cmd+l", ""),
+            // Win+R asks on Windows only.
+            (Windows, &[], "press rightcmd+r", "confirm: opens Run: cmd+r"),
             (Linux, &[], "press cmd+r", ""),
             // Quitting and closing.
-            (Macos, &[], "press cmd+shift+q", "confirm: quits or closes: cmd+q+shift"),
             (Macos, &[], "press rightcmd+w", "confirm: quits or closes: cmd+w"),
             (Macos, &[], "press control+w", ""),
             (Macos, &[], "press option+f4", ""),
@@ -209,6 +199,41 @@ mod tests {
             (Linux, &[], "press cmd+q", "confirm: quits or closes: cmd+q"),
         ] {
             assert_eq!(says(platform, held, &line(text)), want, "{platform:?} {held:?} {text}");
+        }
+    }
+
+    #[test]
+    fn what_locks_or_logs_out_is_never_typed() {
+        use Platform::{Linux, Macos, Windows};
+        for (platform, held, text) in [
+            (Macos, &[][..], "press control+cmd+q"),
+            (Macos, &["cmd", "shift"], "type \"Q\""),
+            (Macos, &[], "press cmd+option+escape"),
+            (Windows, &[], "press win+l"),
+            (Windows, &["cmd"], "press l"),
+            (Linux, &[], "press super+l"),
+            (Linux, &[], "press ctrl+alt+l"),
+            (Linux, &["control", "option"], "press del"),
+            (Linux, &[], "press ctrl+alt+shift+del"),
+            (Linux, &[], "press ctrl+alt+backspace"),
+            (Linux, &[], "press ctrl+alt+f1"),
+            (Linux, &[], "press ctrl+rightalt+f12"),
+        ] {
+            let why = says(platform, held, &line(text));
+            assert!(
+                why.starts_with("deny: locks the computer, logs out"),
+                "{platform:?} {text}: {why}"
+            );
+        }
+        for (platform, text) in [
+            (Macos, "press cmd+l"),
+            (Windows, "press ctrl+l"),
+            (Windows, "press ctrl+alt+f2"),
+            (Linux, "press ctrl+l"),
+            (Linux, "press alt+f2"),
+            (Linux, "press ctrl+alt+t"),
+        ] {
+            assert_eq!(says(platform, &[], &line(text)), "", "{platform:?} {text}");
         }
     }
 

@@ -10,17 +10,19 @@ mod input;
 mod shortcut;
 
 use std::collections::HashMap;
+use std::thread;
 use std::time::Duration;
 
-use zbus::blocking::Connection;
+use zbus::blocking::{Connection, Proxy};
 use zbus::proxy::CacheProperties;
 use zbus::zvariant::{ObjectPath, OwnedFd, OwnedObjectPath, OwnedValue, Value};
 
-use self::answers::parse_streams;
+use self::answers::{parse_number, parse_streams};
 pub use self::capture::{FrameSource, PortalCapture, RawFrame};
 pub use self::input::RemoteInput;
 pub use self::shortcut::start_shortcut_monitor;
-use crate::portal::{self, DESTINATION, OBJECT, Stream};
+use crate::monitor::instead;
+use crate::portal::{self, DESTINATION, Ended, OBJECT, SHARING_ENDED, Stream};
 
 fn e<E: std::fmt::Display>(err: E) -> String {
     format!("portal: {err}")
@@ -55,6 +57,35 @@ impl Portal {
         format!("dardo_{}_{}", std::process::id(), self.tokens)
     }
 
+    /// What sends the signals of one object of the portal.
+    fn proxy<'a>(&self, path: &'a str, interface: &'a str) -> Result<Proxy<'a>, String> {
+        zbus::blocking::proxy::Builder::<Proxy>::new(&self.conn)
+            .destination(DESTINATION)
+            .map_err(e)?
+            .path(path)
+            .map_err(e)?
+            .interface(interface)
+            .map_err(e)?
+            .cache_properties(CacheProperties::No)
+            .build()
+            .map_err(e)
+    }
+
+    /// From a thread: they can stop to share the screen at any moment.
+    fn hear_the_end(&self, session: &OwnedObjectPath) -> Result<Ended, String> {
+        let proxy = self.proxy(session.as_str(), "org.freedesktop.portal.Session")?;
+        let mut closed = proxy.receive_signal("Closed").map_err(e)?;
+        let ended = Ended::default();
+        let over = ended.clone();
+        let wait = move || {
+            // Nothing: the bus is gone, and nobody could say it any more.
+            let _ = closed.next();
+            let _ = over.set(SHARING_ENDED.into());
+        };
+        let thread = thread::Builder::new().name("dardo-portal-end".into()).spawn(wait);
+        thread.map(|_| ended).map_err(|why| format!("portal thread: {why}"))
+    }
+
     /// Call a portal method that answers through a Request object, and wait
     /// for its Response (the user may be looking at a dialog).
     fn request<B>(
@@ -73,21 +104,12 @@ impl Portal {
             .ok_or("no unique name on the session bus")?
             .to_string();
         let path = portal::request_path(&unique, token);
-        let proxy = zbus::blocking::proxy::Builder::<zbus::blocking::Proxy>::new(&self.conn)
-            .destination(DESTINATION)
-            .map_err(e)?
-            .path(path)
-            .map_err(e)?
-            .interface("org.freedesktop.portal.Request")
-            .map_err(e)?
-            .cache_properties(CacheProperties::No)
-            .build()
-            .map_err(e)?;
+        let proxy = self.proxy(&path, "org.freedesktop.portal.Request")?;
         // Subscribe before the call so the Response can not be missed; wait
         // for it on a helper thread so a portal that never answers times out.
         let mut responses = proxy.receive_signal("Response").map_err(e)?;
         let (answer, answered) = std::sync::mpsc::channel();
-        std::thread::Builder::new()
+        thread::Builder::new()
             .name("dardo-portal-response".into())
             .spawn(move || {
                 let _ = answer.send(responses.next());
@@ -136,7 +158,14 @@ impl Portal {
     pub fn start(mut self, private: bool, remote: bool) -> Result<PortalSession, String> {
         const SC: &str = "org.freedesktop.portal.ScreenCast";
         const RD: &str = "org.freedesktop.portal.RemoteDesktop";
-        let session = self.create_session(if remote { RD } else { SC })?;
+        let session = match remote {
+            true => self.create_session(RD).map_err(|why| {
+                let why = instead(&why);
+                format!("on Wayland Dardo uses your mouse and keyboard through the RemoteDesktop portal. {why}")
+            }),
+            false => self.create_session(SC),
+        }?;
+        let ended = self.hear_the_end(&session)?;
         let handle = ObjectPath::from(&session);
         if remote {
             let token = self.token();
@@ -164,6 +193,9 @@ impl Portal {
         let mut o = Options::new();
         o.insert("handle_token", Value::from(token.as_str()));
         let results = self.request(if remote { RD } else { SC }, "Start", &token, &(&handle, "", o))?;
+        if remote {
+            portal::may_act(results.get("devices").and_then(|v| parse_number(v)))?;
+        }
         let streams = results.get("streams").map(|v| parse_streams(v)).unwrap_or_default();
         let stream = streams.into_iter().next().ok_or("the portal started no stream")?;
         if private && stream.source_type.is_some_and(|t| t != portal::SOURCE_WINDOW) {
@@ -186,6 +218,7 @@ impl Portal {
             conn: self.conn,
             handle: session,
             stream,
+            ended,
             fd: Some(fd),
         })
     }
@@ -196,6 +229,7 @@ pub struct PortalSession {
     conn: Connection,
     handle: OwnedObjectPath,
     pub stream: Stream,
+    pub ended: Ended,
     /// The PipeWire remote; taken by the frame source.
     pub fd: Option<OwnedFd>,
 }

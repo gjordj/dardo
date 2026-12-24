@@ -5,18 +5,21 @@ use std::time::Duration;
 
 use dardo_picture::Picture;
 use dardo_protocol::brain::{AxElement, AxResult, FrameMeta};
-use dardo_protocol::{AxQuery, ev};
+use dardo_protocol::{AxPlace, AxQuery, Mode, ev};
 
 use super::{Client, Terms};
 use crate::backend::Backends;
 use crate::plan::Mapping;
-use crate::privacy::{CapturePlan, element_table, plan_capture};
+use crate::privacy::{
+    AxNode, CapturePlan, element_table, owner_at, plan_capture, pressed_at, told_alone, without_passwords,
+};
 
 /// How often the brain sees the screen while it works.
 pub(super) const PICTURE_EVERY: Duration = Duration::from_secs(1);
 
-/// How often there is a look at it after something was done, until something
-/// changes, and for how long: the brain waits for that, and no longer.
+/// How often there is a look at it after something was done, and for how long.
+/// A button first shows that it was pressed, and only then what it does: the
+/// brain takes the screen for still when it hears of no change for 0.15 s.
 pub(super) const LOOK_AGAIN: Duration = Duration::from_millis(100);
 
 const PATIENCE: Duration = Duration::from_millis(1500);
@@ -38,10 +41,10 @@ impl Client {
         let is_new = look
             .as_ref()
             .is_some_and(|look| self.seen.as_ref() != Some(&look.picture));
-        let waits = !is_new && self.expects.is_some_and(|end| self.link.now() < end);
+        let waits = self.expects.is_some_and(|end| self.link.now() < end);
         match look {
-            // Nothing came of it yet.
-            Some(_) if waits => {}
+            // Nothing more came of it yet.
+            Some(_) if waits && !is_new => {}
             Some(look) => self.send(look)?,
             None => self.say_it_is_hidden(),
         }
@@ -50,6 +53,12 @@ impl Client {
         }
         self.due = self.link.now() + if waits { LOOK_AGAIN } else { PICTURE_EVERY };
         Ok(())
+    }
+
+    /// Now, and also when nothing in it has changed.
+    pub(super) fn show_at_once(&mut self) -> Result<(), String> {
+        self.expects = None;
+        self.show()
     }
 
     fn send(&mut self, look: Look) -> Result<(), String> {
@@ -64,6 +73,8 @@ impl Client {
             region: plan.region,
             frame: [width, height],
         };
+        // Before it leaves: where a password is, it is black.
+        let on_it = self.on_it(&mapping)?;
         let number = self.shown.picture(mapping);
         let details = FrameMeta {
             seq: number.into(),
@@ -73,10 +84,11 @@ impl Client {
             windows: plan.windows,
             captured: Some(captured),
         };
-        self.link.wire.show(number, &picture.to_jpeg(QUALITY));
+        let shows = without_passwords(&picture, &on_it);
+        self.link.wire.show(number, &shows.to_jpeg(QUALITY));
         self.link.wire.tell(ev::FRAME_META, &details);
         self.seen = Some(picture);
-        if let Some(elements) = self.elements(mapping)?
+        if let Some(elements) = self.listed(&on_it, mapping)
             && let Some(news) = self.shown.table(elements)
         {
             self.link.wire.tell(ev::AX_ELEMENTS, &news);
@@ -131,22 +143,86 @@ impl Client {
     /// The elements of the app it is bound to, and of no other, in the pixels
     /// of a picture; whether there are more.
     pub(super) fn elements(&mut self, picture: Mapping) -> Result<Option<(Vec<AxElement>, bool)>, String> {
-        let Some(target) = self.terms.scope.binding() else {
-            return Ok(None);
-        };
-        let tree = self.backends.ax.tree(target, &picture)?;
-        Ok(Some(element_table(&tree, target, picture.frame)))
+        let on_it = self.on_it(&picture)?;
+        Ok(self.listed(&on_it, picture))
     }
 
+    /// What the system says is on a picture, in its pixels: all of the app that
+    /// it is bound to, and of the whole screen only what has the keys.
+    fn on_it(&mut self, picture: &Mapping) -> Result<Vec<AxNode>, String> {
+        let ax = &mut self.backends.ax;
+        match self.terms.scope.binding() {
+            Some(target) => ax.tree(target, picture),
+            // An app that refuses to tell is one that does not say.
+            None => Ok(ax.focus(picture).ok().flatten().into_iter().collect()),
+        }
+    }
+
+    fn listed(&self, on_it: &[AxNode], picture: Mapping) -> Option<(Vec<AxElement>, bool)> {
+        let target = self.terms.scope.binding()?;
+        let (mut rows, more) = element_table(on_it, target, picture.frame);
+        let app = self.backends.probe.program(target.pid);
+        for row in &mut rows {
+            row.app.clone_from(&app);
+        }
+        Some((rows, more))
+    }
+
+    /// What a click there would press, or without a place what has the keys. `None`:
+    /// nobody can say.
+    fn alone(&mut self, at: Option<AxPlace>) -> Option<AxElement> {
+        // Of an app that it is bound to there is the list, and nothing of any
+        // other is read.
+        if self.terms.scope.app().is_some() {
+            return self.listed_at(at?);
+        }
+        let ax = &mut self.backends.ax;
+        let found = match at {
+            // In the middle of that pixel, where the click goes.
+            Some(AxPlace { x, y, frame_seq }) => {
+                let place = [x, y].map(|side| side as f64 + 0.5);
+                ax.at(place, self.shown.find(frame_seq)?)
+            }
+            None => ax.focus(&self.shown.last()?),
+        };
+        // An app that refuses to tell is one that does not say.
+        let found = found.ok().flatten()?;
+        let app = found.owner.and_then(|owner| self.backends.probe.program(owner.pid));
+        Some(AxElement {
+            app,
+            ..told_alone(&found)
+        })
+    }
+
+    /// What a click there would press of the app that it is bound to. `None`: nothing
+    /// of its list is there, or the window of another one lies on it.
+    fn listed_at(&mut self, AxPlace { x, y, frame_seq }: AxPlace) -> Option<AxElement> {
+        let picture = *self.shown.find(frame_seq)?;
+        // In the background it does not matter what lies on it.
+        if self.terms.mode != Mode::Background {
+            let windows = self.backends.capture.windows();
+            let owner = owner_at(&windows, picture.to_global((x, y)));
+            if owner != self.terms.scope.binding() {
+                return None;
+            }
+        }
+        // An app that refuses to tell is one that does not say.
+        let (table, _) = self.elements(picture).ok()??;
+        pressed_at(table, (x, y))
+    }
+
+    /// The app by a name, one element, or all of the app that it is bound to.
     pub(super) fn list(&mut self, query: &AxQuery) -> Result<(), String> {
-        let picture = self.shown.last();
-        let elements = match picture {
-            Some(picture) => self.elements(picture)?,
-            None => None,
+        let elements = match (query, self.shown.last()) {
+            (AxQuery { opens: Some(name), .. }, _) => self.app_called(name).into_iter().collect(),
+            (AxQuery { at: Some(at), .. }, _) => self.alone(Some(*at)).into_iter().collect(),
+            (AxQuery { focus: Some(true), .. }, _) => self.alone(None).into_iter().collect(),
+            (_, Some(picture)) => self.elements(picture)?.map(|(rows, _)| rows).unwrap_or_default(),
+            (_, None) => vec![],
         };
         let list = AxResult {
             query_id: query.query_id.clone(),
-            elements: elements.map(|(rows, _)| rows).unwrap_or_default(),
+            elements,
             ..AxResult::default()
         };
         self.link.wire.tell(ev::AX_RESULT, &list);

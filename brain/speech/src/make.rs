@@ -181,7 +181,9 @@ mod tests {
                 "whisper-local:Systran/faster-whisper-small",
                 "whisper-local:Systran/faster-whisper-small",
             ),
+            #[cfg(feature = "engine")]
             ("cohere:transcribe-2-nano", "cohere:transcribe-2-nano"),
+            #[cfg(feature = "engine")]
             ("Parakeet:v3", "parakeet:v3"),
             ("fake:open safari", "fake"),
             ("off", "off"),
@@ -212,9 +214,14 @@ mod tests {
         ] {
             assert_eq!(error(spec, &config), why);
         }
-        // Dardo ran these once: say what there is now, and the way to the others.
+    }
+
+    /// Dardo ran these once: say what there is now, and the way to the others.
+    #[cfg(feature = "engine")]
+    #[test]
+    fn a_model_that_dardo_ran_once_names_the_ones_there_are() {
         for spec in ["whisper:turbo", "canary:180m-flash"] {
-            let why = error(spec, &config);
+            let why = error(spec, &Config::default());
             assert!(
                 why.starts_with(&format!("Dardo does not run {spec}: pick one of cohere:")),
                 "{why}"

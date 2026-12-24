@@ -5,25 +5,31 @@
 //! forwards its credentials. It installs none, unless the user asks for it
 //! (`claude_process::setup`).
 
+#[cfg(any(windows, test))]
+mod rights;
+#[cfg(unix)]
+mod unix;
+#[cfg(windows)]
+mod windows;
+
 use std::ffi::OsString;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{Output, Stdio};
 use std::time::Duration;
 
-use dardo_kernel::config::Env;
+use dardo_kernel::config::{Env, is_same_name};
 use tokio::process::Command;
 
-/// All a program is told: how to run, where its own settings are and how to
-/// reach the network. Never a key of the brain's.
-const KEPT: [&str; 20] = [
-    "HOME",
-    "USER",
-    "LOGNAME",
-    "SHELL",
-    "TMPDIR",
-    "LANG",
-    "TERM",
+use self::system::{can_run, only_ours};
+#[cfg(unix)]
+use self::unix as system;
+#[cfg(windows)]
+use self::windows as system;
+
+/// What a program is told besides what its system needs (`system::keeps`): where
+/// its own settings are and how to reach the network. Never a key of the brain's.
+const KEPT: [&str; 12] = [
     "CODEX_HOME",
     "CLAUDE_CONFIG_DIR",
     "SSL_CERT_FILE",
@@ -36,12 +42,7 @@ const KEPT: [&str; 20] = [
     "http_proxy",
     "no_proxy",
     "all_proxy",
-    "__CF_USER_TEXT_ENCODING",
 ];
-const SYSTEM_FOLDERS: [&str; 4] = ["/usr/bin", "/bin", "/usr/sbin", "/sbin"];
-/// Who owns a file cannot be told on every system, and then no program is
-/// trusted.
-pub const CAN_TRUST: bool = cfg!(unix);
 
 /// Where programs are looked for.
 #[derive(Debug, Clone)]
@@ -54,15 +55,9 @@ pub struct Programs {
 
 impl Programs {
     pub fn new(env: &Env) -> Programs {
-        let home = env.home();
-        let in_home = |folders: &[&str]| folders.iter().map(|f| home.join(f)).collect::<Vec<_>>();
-        let mut usual = in_home(&[".local/bin"]);
-        usual.extend(["/opt/homebrew/bin", "/usr/local/bin"].map(PathBuf::from));
-        usual.extend(in_home(&[".npm-global/bin", ".bun/bin", ".volta/bin", ".cargo/bin"]));
-        usual.extend(node_versions(&home));
         Programs {
             env: env.clone(),
-            usual,
+            usual: system::usual(env),
         }
     }
 
@@ -85,7 +80,8 @@ impl Programs {
                 .iter()
                 .cloned()
                 .chain(self.on_path())
-                .find_map(|folder| trusted(&folder.join(name)))?,
+                .flat_map(|folder| system::called(name, &folder))
+                .find_map(|path| trusted(&path))?,
         };
         Some(Program {
             env: self.environment(&path),
@@ -95,9 +91,9 @@ impl Programs {
     }
 
     fn in_home(&self, path: &str) -> PathBuf {
-        match path.strip_prefix("~/") {
-            Some(rest) => self.env.home().join(rest),
-            None => path.into(),
+        match Path::new(path).strip_prefix("~") {
+            Ok(rest) => self.env.home().join(rest),
+            Err(_) => path.into(),
         }
     }
 
@@ -111,90 +107,35 @@ impl Programs {
             .into_iter()
     }
 
-    /// PATH holds trusted folders only: the program's own, the one it really
-    /// lives in (an npm install starts with `#!/usr/bin/env node`), the usual
+    /// PATH holds trusted folders only: those the program lives in, the usual
     /// ones and the system's.
     fn environment(&self, program: &Path) -> Vec<(OsString, OsString)> {
-        let real = program.canonicalize().ok();
-        let own = [Some(program), real.as_deref()]
-            .into_iter()
-            .flatten()
-            .filter_map(Path::parent);
-        let others = self
-            .usual
-            .iter()
-            .map(PathBuf::as_path)
-            .chain(SYSTEM_FOLDERS.iter().map(Path::new));
-        let mut folders: Vec<&Path> = vec![];
-        for folder in own.chain(others) {
-            if !folders.contains(&folder) && folder.is_dir() && only_ours(folder) {
+        let own = system::lives_in(program);
+        let others = self.usual.iter().cloned().chain(system::of_the_system(&self.env));
+        let mut folders: Vec<PathBuf> = vec![];
+        for folder in own.into_iter().chain(others) {
+            if !folders.contains(&folder) && folder.is_dir() && only_ours(&folder) {
                 folders.push(folder);
             }
         }
-        let kept = self
-            .env
-            .iter()
-            .filter(|(name, _)| KEPT.contains(name) || name.starts_with("LC_"));
+        let is_kept = |name: &str| KEPT.iter().any(|kept| is_same_name(kept, name, cfg!(windows)));
+        let kept = self.env.iter().filter(|(name, _)| is_kept(name) || system::keeps(name));
         kept.map(|(name, value)| (name.into(), value.into()))
             .chain([("PATH".into(), std::env::join_paths(folders).unwrap_or_default())])
             .collect()
     }
 }
 
-/// `~/.nvm/versions/node/*/bin`, the newest names first.
-fn node_versions(home: &Path) -> Vec<PathBuf> {
-    let versions = std::fs::read_dir(home.join(".nvm/versions/node"));
-    let mut folders: Vec<PathBuf> = versions
-        .into_iter()
-        .flatten()
-        .flatten()
-        .map(|v| v.path().join("bin"))
-        .collect();
-    folders.sort_unstable_by(|a, b| b.cmp(a));
-    folders
-}
-
-/// `path` itself when nobody but root, an administrator or this user can
-/// replace the file or its folder, nor what a link there points to.
+/// `path` itself when nobody but this user and whoever runs this computer can
+/// replace the file or its folder, nor a link there or what it points to.
 fn trusted(path: &Path) -> Option<PathBuf> {
     if !path.is_absolute() {
         return None;
     }
     let real = path.canonicalize().ok()?;
-    let safe = real.is_file()
-        && can_run(&real)
-        && only_ours(&real)
-        && [path, real.as_path()].iter().all(|p| p.parent().is_some_and(only_ours));
+    let is_ours = |path: &Path| only_ours(path) && path.parent().is_some_and(only_ours);
+    let safe = real.is_file() && can_run(&real) && [path, real.as_path()].into_iter().all(is_ours);
     safe.then(|| path.to_owned())
-}
-
-/// Owned by root or this user, and nobody else may write to it.
-#[cfg(unix)]
-fn only_ours(path: &Path) -> bool {
-    use std::os::unix::fs::MetadataExt;
-    /// wheel and admin: their members can act as root anyway. Homebrew's
-    /// folder is writable by admins.
-    const TRUSTED_GROUPS: [u32; 2] = [0, 80];
-    path.metadata().is_ok_and(|info| {
-        (info.uid() == 0 || info.uid() == rustix::process::getuid().as_raw())
-            && info.mode() & 0o002 == 0
-            && (info.mode() & 0o020 == 0 || TRUSTED_GROUPS.contains(&info.gid()))
-    })
-}
-
-#[cfg(not(unix))]
-fn only_ours(_: &Path) -> bool {
-    false
-}
-
-#[cfg(unix)]
-fn can_run(path: &Path) -> bool {
-    rustix::fs::access(path, rustix::fs::Access::EXEC_OK).is_ok()
-}
-
-#[cfg(not(unix))]
-fn can_run(_: &Path) -> bool {
-    false
 }
 
 /// A trusted program and the environment it gets. Every command of a tool is
@@ -224,7 +165,8 @@ impl Program {
     }
 
     /// What the command printed. An error: it did not start, or did not end in
-    /// time; then what it started is stopped too.
+    /// time; then what it started is stopped too, but for Windows, where only the
+    /// program itself is.
     pub async fn run(&self, args: &[&str], limit: Duration) -> io::Result<Output> {
         let mut command = self.command();
         command.args(args).stdout(Stdio::piped()).stderr(Stdio::piped());

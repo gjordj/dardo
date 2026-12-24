@@ -270,7 +270,8 @@ fn opens_what_lies_at_a_path() {
             "abre esa ruta",
         ],
     );
-    assert_for_the_model(WINDOWS, &["open ~/notes/plan.pdf"]);
+    // The programs for the other systems open folders by their path, and say so of a file.
+    assert_lines(WINDOWS, &[("open ~/notes/plan.pdf", "open \"~/notes/plan.pdf\"")]);
 }
 
 #[test]

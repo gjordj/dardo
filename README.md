@@ -384,13 +384,16 @@ as [protocol](protocol/README.md) says. What the app does not show can be set in
 
 ## Windows and Linux
 
-There is a terminal program for [Windows](windows/README.md) and one for
-[Linux](linux/README.md), with the same brain and without voice. They act in the
-background, in one app that you name: on Windows with clicks, text and single
-keys, on Linux through what accessibility lists. They compile, and what they
-decide is tested, but **nobody has run them on a real desktop yet**. A shortcut
-that you tell them holds until the program ends. One that is to stay goes into
-`config.toml`, as `mail = "open Gmail"` under `[shortcuts]`.
+There is a first preview for both: Dardo in a terminal, where you type what you
+want and it does it with your mouse and keyboard. It has the same brain, and no
+voice yet. Tests try each change in real windows of both systems, but **no person
+has used it on a desktop of their own yet**.
+[How to try it](docs/preview.md) takes a page.
+
+The guides for [Windows](windows/README.md) and [Linux](linux/README.md) say what
+works there and what does not. A shortcut that you tell it holds until the program
+ends. One that is to stay goes into `config.toml`, as `mail = "open Gmail"` under
+`[shortcuts]`.
 
 ## Development
 

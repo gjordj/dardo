@@ -4,7 +4,6 @@ use std::iter;
 
 use dardo_kernel::Platform;
 use dardo_lines::keys::{combo, joined};
-use dardo_lines::links::link_error;
 use dardo_lines::{MAX_TYPED, Nth, Tab};
 use dardo_text::text::{len, split, strip};
 use dardo_text::unicode::lower_without_marks;
@@ -160,16 +159,9 @@ pub fn recognize(text: &str, situation: &Situation) -> Option<Intent> {
 /// An address, a path, an app or a folder. `said`: with the end of the sentence,
 /// which may belong to an address.
 fn to_open(said: &str, name: &str, situation: &Situation) -> Option<String> {
-    // The programs for the other systems open nothing.
-    let opens = situation.platform == Platform::Macos;
-    if let Some(path) = path(said).filter(|_| opens) {
-        return Some(path);
-    }
-    match link(said) {
-        // The model must not try some other way what nobody may open.
-        Some(link) => Some(link).filter(|link| opens || link_error(link).is_some()),
-        None => name_to_open(name, situation.overheard).filter(|_| opens),
-    }
+    path(said)
+        .or_else(|| link(said))
+        .or_else(|| name_to_open(name, situation.overheard))
 }
 
 /// "cmd+shift+t", "command shift t", "the return key".

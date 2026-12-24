@@ -653,6 +653,29 @@ async fn a_report_nobody_can_read_holds_every_modifier() {
     assert!(!desk.gate().mouse_held());
 }
 
+/// On Linux those keys log out together with Backspace, and lock the computer
+/// together with L. A button that is pressed by its number takes no key.
+#[tokio::test]
+async fn where_nobody_can_say_what_is_held_a_key_may_log_out_and_a_button_does_not() {
+    let desk = desk_on(Platform::Linux);
+    desk.user.unreadable.set(true);
+    for text in ["press backspace", "hold backspace", "type \"l\""] {
+        let said = desk.run(&[text]).await;
+        let why = &said[0].reason;
+        assert!(why.starts_with("locks the computer, logs out"), "{text}: {why}");
+        assert_eq!(said[0].action, Action::Deny, "{text}");
+    }
+    assert!(desk.asked().is_empty());
+
+    let (gate, save) = (desk.gate(), line_on("press #1", &element("AXButton", "Save")));
+    let after = Landing {
+        held: [Hold::Key("delete")].into(),
+        ..Landing::default()
+    };
+    let said = gate.assess(&save, None, "Task: save it", &after, true).await;
+    assert_eq!(gate.finalize(&save, said).await.action, Action::Allow);
+}
+
 #[tokio::test(start_paused = true)]
 async fn a_key_pressed_while_the_decider_thinks_counts() {
     let desk = desk();
@@ -836,6 +859,61 @@ async fn what_they_said_not_to_do_waits_for_a_yes() {
             let ends = format!(" (the user {why}) (not confirmed)");
             assert!(verdict.reason.ends_with(&ends), "{verdict:?}");
         }
+    }
+}
+
+/// There not every app says what is at a place, and under Wayland none does. In
+/// "send Bob the report" each click went through, one on Delete too.
+#[tokio::test]
+async fn on_a_pc_they_hear_of_a_click_that_nobody_can_name() {
+    let send = Arc::new(element("button", "Send"));
+    let sends = || AskedFor::in_words("send Bob the report");
+    let refuses = || AskedFor::in_words("write to Ana, but do not send it yet");
+    let may_send = "announced: Press something that may send";
+    for (platform, asked, text, on, last) in [
+        (Platform::Linux, sends(), "click 5 5", None, may_send),
+        (Platform::Linux, sends(), "hold mouse", None, may_send),
+        (
+            Platform::Windows,
+            AskedFor::in_words("delete the old notes"),
+            "double 5 5",
+            None,
+            "announced: Press something that may delete",
+        ),
+        // It may be what they do not want.
+        (
+            Platform::Windows,
+            refuses(),
+            "click 5 5",
+            None,
+            "asked: Press something that may send?",
+        ),
+        (Platform::Windows, refuses(), "move 5 5", None, "allow move 5 5"),
+        (Platform::Linux, sends(), "click 5 5", Some(&send), "allow click 5 5"),
+        (
+            Platform::Linux,
+            AskedFor::in_words("open the weather app"),
+            "click 5 5",
+            None,
+            "allow click 5 5",
+        ),
+        // They said just that.
+        (
+            Platform::Linux,
+            AskedFor::this_line(),
+            "click 5 5",
+            None,
+            "allow click 5 5",
+        ),
+        // Nothing of this is new on a Mac.
+        (Platform::Macos, sends(), "click 5 5", None, "allow click 5 5"),
+        (Platform::Macos, refuses(), "click 5 5", None, "allow click 5 5"),
+    ] {
+        let mut desk = quiet_desk();
+        desk.settings.platform = platform;
+        desk.user.asked_for.replace(asked);
+        judged(&desk.gate_alone(), "", text, on).await;
+        assert_eq!(desk.heard().pop().as_deref(), Some(last), "{platform:?}: {text}");
     }
 }
 
@@ -1986,6 +2064,28 @@ async fn a_high_score_is_no_question_for_what_they_asked() {
 #[tokio::test]
 async fn what_nobody_can_check_asks_whatever_they_said() {
     let desk = desk_on(Platform::Windows);
-    let lines = [("press win+r", None), ("press win+l", None)];
-    assert_eq!(questions_after("sí", &desk, &lines).await, [true, true]);
+    assert_eq!(questions_after("sí", &desk, &[("press win+r", None)]).await, [true]);
+}
+
+/// A new line sends nothing in an editor of plain text. In any other app of a PC it may.
+#[tokio::test]
+async fn only_a_plain_editor_of_a_pc_gets_many_lines_without_a_question() {
+    const LINES: &str = "type \"One\\nTwo\"";
+    let (windows, linux) = (Platform::Windows, Platform::Linux);
+    for (platform, app, name, text, asks) in [
+        (windows, "Notepad", "Text Editor", LINES, false),
+        (linux, "gedit", "", LINES, false),
+        (linux, "gedit", "", "press return", false),
+        (windows, "Notepad", "Text Editor", "press ctrl+return", true),
+        (windows, "Slack", "Message to Ana", LINES, true),
+        (windows, "Trains", "Text Editor", LINES, true),
+        (linux, "", "Text Editor", LINES, true),
+    ] {
+        let field = Arc::new(Element {
+            app: app.into(),
+            ..element("field", name)
+        });
+        let asked = questions_after("write it down", &desk_on(platform), &[(text, Some(&field))]).await;
+        assert_eq!(asked, [asks], "{text} in {app:?}");
+    }
 }

@@ -12,8 +12,6 @@ pub(crate) const CLOSE_WINDOW: Phrase = ["Close the window", "Cierro la ventana"
 pub(crate) const CLOSE_WINDOWS: Phrase = ["Close all windows", "Cierro todas las ventanas"];
 pub(crate) const QUIT: Phrase = ["Quit {}", "Cierro {}"];
 pub(crate) const QUIT_THIS: Phrase = ["Quit this app", "Cierro esta app"];
-pub(crate) const LOG_OUT: Phrase = ["Log you out", "Cierro tu sesión"];
-pub(crate) const LOCK: Phrase = ["Lock the screen", "Bloqueo la pantalla"];
 
 pub(crate) const DELETE: Phrase = ["Delete {}", "Borro {}"];
 pub(crate) const DELETE_IT: Phrase = ["Delete it", "Lo borro"];

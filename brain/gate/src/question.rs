@@ -108,7 +108,6 @@ impl Line<'_> {
             () if does.contains(&Effect::Closes) => self.closes(&keys),
             () if does.contains(&Effect::Deletes) => self.deletes(&keys),
             () if does.contains(&Effect::Sends) => self.sends(),
-            () if keys.contains("l") => self.say(says::LOCK),
             () => self.say(says::OPEN_RUN),
         })
     }
@@ -117,8 +116,6 @@ impl Line<'_> {
         let (has, is_mac) = (|key: &str| keys.contains(key), self.platform == Platform::Macos);
         let is_tab = (has("w") || has("control")) && !has("shift");
         match self.app {
-            _ if is_mac && has("q") && has("shift") => self.say(says::LOG_OUT),
-            _ if is_mac && has("q") && has("control") => self.say(says::LOCK),
             Some(app) if has("q") => self.fill(says::QUIT, &short(app, NAME_CHARS)),
             None if has("q") => self.say(says::QUIT_THIS),
             _ if is_mac && has("option") => self.say(says::CLOSE_WINDOWS),
@@ -428,15 +425,6 @@ mod tests {
             ),
             ("cmd+q", mac, "Safari", None, "Quit Safari", "Cierro Safari"),
             ("cmd+q", mac, "", None, "Quit this app", "Cierro esta app"),
-            ("cmd+shift+q", mac, "Safari", None, "Log you out", "Cierro tu sesión"),
-            (
-                "cmd+control+q",
-                mac,
-                "Safari",
-                None,
-                "Lock the screen",
-                "Bloqueo la pantalla",
-            ),
             (
                 "cmd+delete",
                 mac,
@@ -517,14 +505,6 @@ mod tests {
                 None,
                 "Open the Run box",
                 "Abro la ventana Ejecutar",
-            ),
-            (
-                "win+l",
-                Platform::Windows,
-                "",
-                None,
-                "Lock the screen",
-                "Bloqueo la pantalla",
             ),
         ] {
             let (cmd, held) = (line(&format!("press {keys}")), Held::default());

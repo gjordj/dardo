@@ -5,12 +5,21 @@
 //! black, without a window there is no picture, and a picture of anything
 //! else, or the end of that process, ends the session.
 //!
-//! Elements are only ever read of the app a session is bound to, and a
-//! password field and everything under it is left out.
+//! Of the app a session is bound to all elements are listed, and of no other
+//! app one is ever read; a password field and everything under it is left
+//! out. Of the whole screen no list goes out: only what a click would press
+//! and what has the keys are told, each when the brain asks for it, and
+//! nothing that is written in them.
+//!
+//! A password field is black in the pictures as far as it is known: each one of
+//! the app a session is bound to, and of the whole screen the one that has the
+//! keys. One that its app does not call so nobody can know.
 
 use std::slice;
 
-use dardo_lines::MAX_ELEMENTS;
+use dardo_gate::PASSWORD_ROLE;
+use dardo_lines::{Area, MAX_ELEMENTS, Point};
+use dardo_picture::Picture;
 use dardo_protocol::brain::AxElement;
 
 /// One app instance. A pid alone can be reused; the start time pins it.
@@ -130,6 +139,15 @@ pub(crate) fn private_display(binding: TargetBinding, displays: &[[f64; 4]], win
     None
 }
 
+/// Whose window lies on top at a place, in global points.
+pub fn owner_at(windows: &[WindowInfo], (x, y): (f64, f64)) -> Option<TargetBinding> {
+    let is_there = |window: &&WindowInfo| {
+        let [left, top, w, h] = window.rect;
+        window.on_screen && (left..left + w).contains(&x) && (top..top + h).contains(&y)
+    };
+    windows.iter().find(is_there).map(|window| window.owner)
+}
+
 /// What one picture may show. `None`: nothing, the app has no window there.
 pub fn plan_capture(scope: &CaptureScope, display_bounds: [f64; 4], windows: &[WindowInfo]) -> Option<CapturePlan> {
     let Some(binding) = scope.binding() else {
@@ -163,9 +181,15 @@ pub fn plan_capture(scope: &CaptureScope, display_bounds: [f64; 4], windows: &[W
     })
 }
 
-/// Answers whether a pid is still the same process.
+/// What the system knows of a process.
 pub trait ProcessProbe {
+    /// Whether it is still the same one: a pid is given again later.
     fn start_time(&self, pid: u32) -> Option<u64>;
+
+    /// The file name of its program, without ".exe". `None`: nobody can say.
+    fn program(&self, _pid: u32) -> Option<String> {
+        None
+    }
 }
 
 /// One accessibility node as an OS backend reads it, rect in frame pixels.
@@ -189,6 +213,13 @@ pub struct AxNode {
     /// `dialog` of every element under it, as on macOS: the gate reads an OK
     /// button under "Delete Report 12? This cannot be undone." as a delete.
     pub dialog: bool,
+    /// Of an element that is told alone (`Accessibility::at` and `focus`): the
+    /// `dialog_text` of the dialog around it. In a tree it is `None`, as the
+    /// dialog itself is there.
+    pub in_dialog: Option<String>,
+    /// Of an element that is told alone, when its role does not say it: what is
+    /// typed goes into a text there. `None`: nobody can say.
+    pub takes_text: Option<bool>,
     pub children: Vec<AxNode>,
 }
 
@@ -233,6 +264,64 @@ pub fn dialog_text(d: &AxNode, binding: TargetBinding) -> String {
         }
     }
     out.join(" ").chars().take(DIALOG_LIMIT).collect()
+}
+
+/// An element as the brain is told of it, but for what is written in it.
+fn told(node: &AxNode) -> AxElement {
+    let [x, y, w, h] = node.rect;
+    AxElement {
+        role: node.role.clone(),
+        title: node.title.clone(),
+        label: node.label.clone(),
+        placeholder: node.placeholder.clone(),
+        id: node.id.clone(),
+        enabled: (!node.enabled).then_some(false),
+        x,
+        y,
+        w,
+        h,
+        ..AxElement::default()
+    }
+}
+
+/// One that nobody lists: where a click goes, or what has the keys. A password
+/// field has the role that the brain knows it by, whatever the system calls it.
+pub fn told_alone(node: &AxNode) -> AxElement {
+    let role = match node.secure {
+        true => PASSWORD_ROLE.into(),
+        false => node.role.clone(),
+    };
+    AxElement {
+        role,
+        dialog: node.in_dialog.clone(),
+        takes_text: node.takes_text,
+        ..told(node)
+    }
+}
+
+/// Black around a password field, in pixels, for one that is not quite where the
+/// system says it is.
+const MARGIN: i64 = 2;
+
+/// A picture with every password field black that is among these or in them, of
+/// whatever app: the places are in its pixels.
+pub fn without_passwords(picture: &Picture, nodes: &[AxNode]) -> Picture {
+    fn hide(node: &AxNode, black: &Picture, picture: &mut Picture) {
+        let [x, y, w, h] = node.rect;
+        if node.secure && w > 0 && h > 0 {
+            let around = [x - MARGIN, y - MARGIN, w + 2 * MARGIN, h + 2 * MARGIN];
+            picture.paste(black, [0, 0], around);
+        }
+        for child in &node.children {
+            hide(child, black, picture);
+        }
+    }
+    let mut picture = picture.clone();
+    let black = Picture::black(picture.width, picture.height);
+    for node in nodes {
+        hide(node, &black, &mut picture);
+    }
+    picture
 }
 
 const CONTROLS: [&str; 13] = [
@@ -283,22 +372,25 @@ pub fn element_table(roots: &[AxNode], binding: TargetBinding, frame: [u32; 2]) 
         .enumerate()
         .map(|(i, (_, n, dialog))| AxElement {
             n: Some(i as u32 + 1),
-            role: n.role.clone(),
-            title: n.title.clone(),
-            label: n.label.clone(),
-            placeholder: n.placeholder.clone(),
-            id: n.id.clone(),
             value: n.value.clone(),
-            enabled: (!n.enabled).then_some(false),
             dialog,
-            x: n.rect[0],
-            y: n.rect[1],
-            w: n.rect[2],
-            h: n.rect[3],
-            ..AxElement::default()
+            ..told(n)
         })
         .collect();
     (table, truncated)
+}
+
+/// What a click there would press, of such a table: the smallest control, and not
+/// the row that it is in, nor what is written on it.
+pub fn pressed_at(table: Vec<AxElement>, place: Point) -> Option<AxElement> {
+    let area = |row: &AxElement| Area {
+        x: row.x,
+        y: row.y,
+        w: row.w,
+        h: row.h,
+    };
+    let there = table.into_iter().filter(|row| area(row).contains(place));
+    there.min_by_key(|row| (CONTENT.contains(&row.role.as_str()), row.w.saturating_mul(row.h)))
 }
 
 #[cfg(test)]
@@ -364,6 +456,26 @@ mod tests {
     }
 
     #[test]
+    fn a_place_belongs_to_the_window_that_lies_on_top() {
+        let win = |owner, rect, on_screen| WindowInfo { owner, rect, on_screen };
+        let windows = [
+            win(REUSED, [0.0, 0.0, 1920.0, 1080.0], false),
+            win(OTHER, [300.0, 100.0, 400.0, 300.0], true),
+            win(APP, [100.0, 100.0, 400.0, 300.0], true),
+        ];
+        for (place, owner) in [
+            ((100.0, 100.0), Some(APP)),
+            ((299.5, 200.0), Some(APP)),
+            ((300.0, 200.0), Some(OTHER)),
+            ((699.5, 399.5), Some(OTHER)),
+            ((700.0, 200.0), None),
+            ((99.5, 200.0), None),
+        ] {
+            assert_eq!(owner_at(&windows, place), owner, "{place:?}");
+        }
+    }
+
+    #[test]
     fn private_mode_crops_to_the_target_and_fails_closed() {
         let win = |owner, rect, on_screen| WindowInfo { owner, rect, on_screen };
         let windows = [
@@ -405,6 +517,34 @@ mod tests {
     }
 
     #[test]
+    fn a_password_field_is_black_with_a_margin_wherever_it_is() {
+        let [width, height] = [40, 30];
+        let white = Picture {
+            width,
+            height,
+            rgb: vec![255; width * height * 3],
+        };
+        let password = |owner, rect| AxNode {
+            secure: true,
+            ..node("field", "Password", owner, rect)
+        };
+        let page = AxNode {
+            // One of the page itself, and one that another program draws in it.
+            children: vec![password(APP, [10, 10, 5, 4]), password(OTHER, [38, 28, 9, 9])],
+            ..node("document", "Sign in", APP, [0, 0, 40, 30])
+        };
+        // One that is not on the screen says so by a place that is none.
+        let nowhere = password(APP, [20, 20, 0, 0]);
+        let hidden = without_passwords(&white, &[nowhere, node("field", "Name", APP, [20, 2, 9, 4]), page]);
+        assert_eq!((hidden.width, hidden.height), (width, height));
+        for (n, pixel) in hidden.rgb.chunks(3).enumerate() {
+            let (x, y) = (n % width, n / width);
+            let is_in = (8..17).contains(&x) && (8..16).contains(&y) || x >= 36 && y >= 26;
+            assert_eq!(pixel, [if is_in { 0 } else { 255 }; 3], "{x} {y}");
+        }
+    }
+
+    #[test]
     fn element_table_holds_only_the_target_and_skips_secure_fields() {
         let mut login = node("group", "login", APP, [0, 0, 400, 300]);
         let mut password = node("field", "Password", APP, [10, 50, 200, 20]);
@@ -439,6 +579,32 @@ mod tests {
         let many: Vec<AxNode> = (0..200).map(|i| node("button", "b", APP, [i, 0, 1, 1])).collect();
         let (table, truncated) = element_table(&many, APP, [400, 300]);
         assert_eq!((table.len(), truncated), (MAX_ELEMENTS, true));
+    }
+
+    #[test]
+    fn a_click_presses_the_smallest_control_there() {
+        let mut row = node("row", "Report 12", APP, [0, 0, 400, 60]);
+        let mut off = node("button", "Later", APP, [300, 10, 50, 20]);
+        off.enabled = false;
+        row.children = vec![
+            node("button", "Save", APP, [100, 10, 80, 30]),
+            node("image", "a disk", APP, [130, 15, 20, 20]),
+            node("button", "Other app", OTHER, [200, 10, 80, 30]),
+            off,
+        ];
+        let roots = [row, node("text", "Total", APP, [0, 100, 60, 20])];
+        for (place, name) in [
+            ((140, 25), Some("Save")),
+            ((10, 10), Some("Report 12")),
+            ((240, 25), Some("Report 12")),
+            ((320, 15), Some("Later")),
+            ((10, 110), Some("Total")),
+            ((10, 80), None),
+        ] {
+            let (table, _) = element_table(&roots, APP, [400, 300]);
+            let there = pressed_at(table, place);
+            assert_eq!(there.and_then(|row| row.title).as_deref(), name, "{place:?}");
+        }
     }
 
     #[test]

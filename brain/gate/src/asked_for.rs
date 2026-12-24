@@ -317,6 +317,11 @@ impl AskedFor {
         is_theirs_to_say || self.objects(does).is_some()
     }
 
+    /// All that they said not to do, or not yet.
+    pub(crate) fn refused(&self) -> Effects {
+        self.wants.all_refused()
+    }
+
     /// What they said against doing it just like that.
     pub(crate) fn objects(&self, does: Option<&Effects>) -> Option<&'static str> {
         match self.wants.refuses(does) {
@@ -377,8 +382,12 @@ impl Wants {
         self.effects.is_empty() && !self.by_return
     }
 
+    fn all_refused(&self) -> Effects {
+        &self.refused | &self.stopped
+    }
+
     fn refuses(&self, does: Option<&Effects>) -> bool {
-        let refused = &self.refused | &self.stopped;
+        let refused = self.all_refused();
         let Some(does) = does else {
             return !refused.is_empty();
         };

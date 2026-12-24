@@ -12,24 +12,32 @@
 //! press choice LegacyIAccessible DoDefaultAction (classic Win32 controls with
 //! none of those patterns). One action is chosen in `uia::plan_act`; never a
 //! password field.
+//!
+//! For the whole screen, one element of whatever app is told alone ([`alone`]).
+
+mod alone;
 
 use dardo_console::backend::{Accessibility, Deed};
 use dardo_console::plan::Mapping;
 use dardo_console::privacy::{AxNode, TargetBinding};
 use dardo_protocol::brain::AxElement;
+use windows::Win32::Foundation::POINT;
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance};
 use windows::Win32::UI::Accessibility::{
-    CUIAutomation, IUIAutomation, IUIAutomationCacheRequest, IUIAutomationElement, IUIAutomationExpandCollapsePattern,
-    IUIAutomationInvokePattern, IUIAutomationLegacyIAccessiblePattern, IUIAutomationSelectionItemPattern,
-    IUIAutomationTogglePattern, IUIAutomationValuePattern, TreeScope_Subtree, UIA_AutomationIdPropertyId,
-    UIA_BoundingRectanglePropertyId, UIA_ClassNamePropertyId, UIA_ControlTypePropertyId, UIA_ExpandCollapsePatternId,
-    UIA_HelpTextPropertyId, UIA_InvokePatternId, UIA_IsDialogPropertyId, UIA_IsEnabledPropertyId,
-    UIA_IsPasswordPropertyId, UIA_LegacyIAccessiblePatternId, UIA_NamePropertyId, UIA_PROPERTY_ID,
-    UIA_ProcessIdPropertyId, UIA_SelectionItemPatternId, UIA_TogglePatternId, UIA_ValuePatternId,
-    UIA_WindowIsModalPropertyId,
+    CUIAutomation, IUIAutomation, IUIAutomationCacheRequest, IUIAutomationElement, IUIAutomationElementArray,
+    IUIAutomationExpandCollapsePattern, IUIAutomationInvokePattern, IUIAutomationLegacyIAccessiblePattern,
+    IUIAutomationSelectionItemPattern, IUIAutomationTogglePattern, IUIAutomationValuePattern, TreeScope,
+    TreeScope_Subtree, UIA_AutomationIdPropertyId, UIA_BoundingRectanglePropertyId, UIA_ClassNamePropertyId,
+    UIA_ControlTypePropertyId, UIA_ExpandCollapsePatternId, UIA_HelpTextPropertyId, UIA_InvokePatternId,
+    UIA_IsDialogPropertyId, UIA_IsEnabledPropertyId, UIA_IsInvokePatternAvailablePropertyId, UIA_IsPasswordPropertyId,
+    UIA_IsSelectionItemPatternAvailablePropertyId, UIA_IsTogglePatternAvailablePropertyId,
+    UIA_IsValuePatternAvailablePropertyId, UIA_LegacyIAccessiblePatternId, UIA_NamePropertyId, UIA_PROPERTY_ID,
+    UIA_ProcessIdPropertyId, UIA_SelectionItemPatternId, UIA_TogglePatternId, UIA_ValueIsReadOnlyPropertyId,
+    UIA_ValuePatternId, UIA_WindowIsModalPropertyId,
 };
 use windows::core::BSTR;
 
+use self::alone::Question;
 use super::probe;
 use crate::uia::{self, Patterns, UiaAct, UiaElement, property};
 use crate::winlist;
@@ -45,6 +53,11 @@ const _: () = {
     assert!(UIA_HelpTextPropertyId.0 == property::HELP_TEXT);
     assert!(UIA_IsPasswordPropertyId.0 == property::IS_PASSWORD);
     assert!(UIA_ClassNamePropertyId.0 == property::CLASS_NAME);
+    assert!(UIA_IsInvokePatternAvailablePropertyId.0 == property::HAS_INVOKE);
+    assert!(UIA_IsSelectionItemPatternAvailablePropertyId.0 == property::HAS_SELECTION_ITEM);
+    assert!(UIA_IsTogglePatternAvailablePropertyId.0 == property::HAS_TOGGLE);
+    assert!(UIA_IsValuePatternAvailablePropertyId.0 == property::HAS_VALUE);
+    assert!(UIA_ValueIsReadOnlyPropertyId.0 == property::VALUE_IS_READ_ONLY);
     assert!(UIA_WindowIsModalPropertyId.0 == property::WINDOW_IS_MODAL);
     assert!(UIA_IsDialogPropertyId.0 == property::IS_DIALOG);
 };
@@ -57,14 +70,69 @@ fn err(what: &'static str) -> impl Fn(windows::core::Error) -> String {
     move |e| format!("uia: {what}: {e}")
 }
 
-/// A cached boolean property; false when it is not cached, not supported or
-/// not a boolean.
-unsafe fn cached_bool(e: &IUIAutomationElement, id: i32) -> bool {
+/// A cached property that is yes or no. `None`: it is neither, or not cached.
+fn flag(e: &IUIAutomationElement, id: i32) -> Option<bool> {
     // SAFETY: a cached read on an element from this thread's UIA client.
-    unsafe { e.GetCachedPropertyValue(UIA_PROPERTY_ID(id)) }
-        .ok()
-        .and_then(|v| bool::try_from(&v).ok())
-        .unwrap_or(false)
+    let value = unsafe { e.GetCachedPropertyValue(UIA_PROPERTY_ID(id)) }.ok()?;
+    bool::try_from(&value).ok()
+}
+
+/// What is read of an element, and of which ones around it, in one call.
+fn request(uia: &IUIAutomation, scope: TreeScope, ids: &[i32]) -> Result<IUIAutomationCacheRequest, String> {
+    // SAFETY: settings of an object that was just made.
+    unsafe {
+        let cache = uia.CreateCacheRequest().map_err(err("cache request"))?;
+        for id in ids {
+            cache.AddProperty(UIA_PROPERTY_ID(*id)).map_err(err("cache property"))?;
+        }
+        for id in property::DIALOG {
+            // An older system refuses IsDialog: the others still tell a dialog.
+            let _ = cache.AddProperty(UIA_PROPERTY_ID(id));
+        }
+        cache.SetTreeScope(scope).map_err(err("tree scope"))?;
+        cache
+            .SetTreeFilter(&uia.ControlViewCondition().map_err(err("control view"))?)
+            .map_err(err("tree filter"))?;
+        Ok(cache)
+    }
+}
+
+/// What its cache holds of an element, with its place on the screens.
+fn known(e: &IUIAutomationElement) -> UiaElement {
+    // SAFETY: cached reads on an element from this thread's UIA client.
+    unsafe {
+        let r = e.CachedBoundingRectangle().unwrap_or_default();
+        UiaElement {
+            control_type: e.CachedControlType().map(|c| c.0).unwrap_or(0), // unknown: "group", never listed as a control
+            name: e.CachedName().map(|s| s.to_string()).unwrap_or_default(),
+            automation_id: e.CachedAutomationId().map(|s| s.to_string()).unwrap_or_default(),
+            help_text: e.CachedHelpText().map(|s| s.to_string()).unwrap_or_default(),
+            is_enabled: e.CachedIsEnabled().map(|b| b.as_bool()).unwrap_or(false),
+            is_password: e.CachedIsPassword().map(|b| b.as_bool()).unwrap_or(true), // unknown: treat as secret
+            process_id: e.CachedProcessId().unwrap_or(0) as u32,
+            class_name: e.CachedClassName().map(|s| s.to_string()).unwrap_or_default(),
+            is_dialog: flag(e, property::IS_DIALOG).unwrap_or(false),
+            is_modal: flag(e, property::WINDOW_IS_MODAL).unwrap_or(false),
+            rect: [
+                r.left as i64,
+                r.top as i64,
+                (r.right - r.left) as i64,
+                (r.bottom - r.top) as i64,
+            ],
+            ..UiaElement::default()
+        }
+    }
+}
+
+/// What its cache holds of what is right in it.
+fn parts(e: &IUIAutomationElement) -> impl Iterator<Item = IUIAutomationElement> {
+    // SAFETY: a cached read on an element from this thread's UIA client.
+    let children = unsafe { e.GetCachedChildren() }.ok();
+    // SAFETY: the same, of a list that was read just now.
+    let length = |all: &IUIAutomationElementArray| unsafe { all.Length() }.unwrap_or(0);
+    let numbers = 0..children.as_ref().map_or(0, length);
+    // SAFETY: a number below its length.
+    numbers.filter_map(move |n| unsafe { children.as_ref()?.GetElement(n) }.ok())
 }
 
 pub struct WinAx {
@@ -78,82 +146,42 @@ pub struct WinAx {
 impl WinAx {
     pub fn new() -> Result<WinAx, String> {
         // SAFETY: COM is initialized (MTA) by win::init.
-        unsafe {
-            let uia: IUIAutomation =
-                CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER).map_err(err("CUIAutomation"))?;
-            let cache = uia.CreateCacheRequest().map_err(err("cache request"))?;
-            for id in property::CACHED {
-                cache.AddProperty(UIA_PROPERTY_ID(id)).map_err(err("cache property"))?;
-            }
-            for id in property::DIALOG {
-                // An older system refuses IsDialog: the others still tell a dialog.
-                let _ = cache.AddProperty(UIA_PROPERTY_ID(id));
-            }
-            cache.SetTreeScope(TreeScope_Subtree).map_err(err("tree scope"))?;
-            cache
-                .SetTreeFilter(&uia.ControlViewCondition().map_err(err("control view"))?)
-                .map_err(err("tree filter"))?;
-            Ok(WinAx {
-                uia,
-                cache,
-                store: Vec::new(),
-                last: Vec::new(),
-            })
-        }
+        let uia: IUIAutomation =
+            unsafe { CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER) }.map_err(err("CUIAutomation"))?;
+        let ids = [&property::KIND[..], &property::NAMES].concat();
+        Ok(WinAx {
+            cache: request(&uia, TreeScope_Subtree, &ids)?,
+            uia,
+            store: Vec::new(),
+            last: Vec::new(),
+        })
     }
 
     /// One cached element to the pure struct; its value read only when allowed.
-    fn read(&mut self, e: &IUIAutomationElement, under_password: bool, depth: usize) -> Result<UiaElement, String> {
-        // SAFETY: cached reads on an element from this thread's UIA client.
-        unsafe {
-            let control_type = e.CachedControlType().map(|c| c.0).unwrap_or(0); // unknown: "group", never listed as a control
-            let is_password = e.CachedIsPassword().map(|b| b.as_bool()).unwrap_or(true); // unknown: treat as secret
-            let r = e.CachedBoundingRectangle().unwrap_or_default();
-            let mut out = UiaElement {
-                handle: self.store.len(),
-                control_type,
-                name: e.CachedName().map(|s| s.to_string()).unwrap_or_default(),
-                automation_id: e.CachedAutomationId().map(|s| s.to_string()).unwrap_or_default(),
-                help_text: e.CachedHelpText().map(|s| s.to_string()).unwrap_or_default(),
-                is_enabled: e.CachedIsEnabled().map(|b| b.as_bool()).unwrap_or(false),
-                is_password,
-                process_id: e.CachedProcessId().unwrap_or(0) as u32,
-                class_name: e.CachedClassName().map(|s| s.to_string()).unwrap_or_default(),
-                is_dialog: cached_bool(e, property::IS_DIALOG),
-                is_modal: cached_bool(e, property::WINDOW_IS_MODAL),
-                // Screen rect for now; mapped to frame pixels by `tree`.
-                rect: [
-                    r.left as i64,
-                    r.top as i64,
-                    (r.right - r.left) as i64,
-                    (r.bottom - r.top) as i64,
-                ],
-                ..Default::default()
+    fn read(&mut self, e: &IUIAutomationElement, under_password: bool, depth: usize) -> UiaElement {
+        let mut out = UiaElement {
+            handle: self.store.len(),
+            ..known(e)
+        };
+        self.store.push(e.clone());
+        if uia::reads_value(out.control_type, out.is_password, under_password) {
+            // SAFETY: a call on an element from this thread's UIA client.
+            let value = unsafe {
+                e.GetCurrentPatternAs::<IUIAutomationValuePattern>(UIA_ValuePatternId)
+                    .and_then(|pattern| pattern.CurrentValue())
             };
-            self.store.push(e.clone());
-            if uia::reads_value(control_type, is_password, under_password)
-                && let Ok(p) = e.GetCurrentPatternAs::<IUIAutomationValuePattern>(UIA_ValuePatternId)
-                && let Ok(v) = p.CurrentValue()
-            {
-                out.value = Some(uia::clip_value(&v.to_string()));
-            }
-            if depth < MAX_DEPTH
-                && self.store.len() < MAX_NODES
-                && let Ok(children) = e.GetCachedChildren()
-            {
-                let n = children.Length().unwrap_or(0);
-                for i in 0..n {
-                    if self.store.len() >= MAX_NODES {
-                        break;
-                    }
-                    if let Ok(c) = children.GetElement(i) {
-                        let child = self.read(&c, under_password || is_password, depth + 1)?;
-                        out.children.push(child);
-                    }
-                }
-            }
-            Ok(out)
+            out.value = value.ok().map(|value| uia::clip_value(&value.to_string()));
         }
+        if depth < MAX_DEPTH {
+            for part in parts(e) {
+                if self.store.len() >= MAX_NODES {
+                    break;
+                }
+                let part = self.read(&part, under_password || out.is_password, depth + 1);
+                out.children.push(part);
+            }
+        }
+        out
     }
 
     fn patterns(e: &IUIAutomationElement) -> Patterns {
@@ -221,12 +249,26 @@ impl Accessibility for WinAx {
                 Ok(r) => r,
                 Err(_) => continue, // closed between the list and the read
             };
-            let mut e = self.read(&root, false, 0)?;
+            let mut e = self.read(&root, false, 0);
             map_rects(&mut e, picture);
             self.last.push(e);
         }
         let start = probe::memo_start_time();
         Ok(self.last.iter().map(|e| uia::to_ax(e, &start)).collect())
+    }
+
+    fn at(&mut self, [x, y]: [f64; 2], picture: &Mapping) -> Result<Option<AxNode>, String> {
+        // The pixel that a click there goes to.
+        let (x, y) = picture.to_global((x.floor() as i64, y.floor() as i64));
+        let there = POINT {
+            x: x.floor() as i32,
+            y: y.floor() as i32,
+        };
+        Ok(alone::answer(Question::At(there), *picture))
+    }
+
+    fn focus(&mut self, picture: &Mapping) -> Result<Option<AxNode>, String> {
+        Ok(alone::answer(Question::Focus, *picture))
     }
 
     fn act(&mut self, target: TargetBinding, element: &AxElement, deed: &Deed) -> Result<(), String> {

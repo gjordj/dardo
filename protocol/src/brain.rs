@@ -279,10 +279,11 @@ pub struct AxElement {
     /// of the app ("menu", "popover", "sheet" or "dialog"); listed first.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub layer: Option<String>,
-    /// The bundle id of the app it belongs to, when the client knows it.
+    /// The app it belongs to, when the client knows it: its bundle id, and on
+    /// Windows and Linux the file name of its program, without ".exe".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub app: Option<String>,
-    /// Only of what has the keys: as in `AxFocus`.
+    /// Of what has the keys, or is under a click: as in `AxFocus`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub takes_text: Option<bool>,
     /// Only of a command in a closed menu: the keys that do the same, as `press`

@@ -125,9 +125,13 @@ jobs:
             crates: >-
               -p dardo-live -p dardo-realtime -p dardo-speech -p dardo-planner -p dardo-decide -p dardo-instant
               -p dardo-models -p dardo-data -p dardo-server -p dardo
+          # What people get there has no engine for speech models in it, so its
+          # brain is tried without one too.
           - system: Linux
             part: program
-            crates: -p dardo-linux -p dardo-console --features dardo-linux/pipewire
+            crates: >-
+              -p dardo-linux -p dardo-console -p dardo -p dardo-speech --no-default-features
+              --features dardo-linux/pipewire
           # What has code of its own for Windows.
           - system: Windows
             part: brain
@@ -135,7 +139,7 @@ jobs:
               -p dardo-kernel -p dardo-protocol -p dardo-data -p dardo-models -p dardo-speech -p dardo-server -p dardo
           - system: Windows
             part: program
-            crates: -p dardo-windows -p dardo-console
+            crates: -p dardo-windows -p dardo-console -p dardo -p dardo-speech --no-default-features
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:

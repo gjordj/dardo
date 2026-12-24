@@ -722,10 +722,8 @@ fn what_is_no_order_to_open_an_app_waits_for_the_model() {
 }
 
 #[test]
-fn other_systems_open_nothing_by_name() {
-    let windows = Situation {
-        platform: Platform::Windows,
-        ..ASKED
-    };
-    assert_whole(&[windows], &["Open Safari and search for flights to Rome."]);
+fn an_app_opens_first_on_the_other_systems_too() {
+    let on = |platform| Situation { platform, ..ASKED };
+    let words = &["Open Safari and search for flights to Rome."][..];
+    assert_at_once(&[Platform::Windows, Platform::Linux].map(on), &[("Safari", words)]);
 }

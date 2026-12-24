@@ -10,9 +10,10 @@ use crate::verdict::Verdict;
 type Combo = &'static [&'static str];
 
 /// Each platform's shortcuts by what they do. A combination that contains one
-/// of them does it too: cmd+shift+q logs out, cmd+option+w closes every
-/// window.
+/// of them does it too: cmd+option+w closes every window.
 pub(crate) struct Combos {
+    /// Whoever asks for it.
+    never: &'static [Combo],
     deletes: &'static [&'static [Combo]],
     closes: &'static [&'static [Combo]],
     sends: &'static [Combo],
@@ -21,8 +22,42 @@ pub(crate) struct Combos {
     safe: &'static [Combo],
 }
 
+const NEVER_REASON: &str = "locks the computer, logs out or forces an app to quit";
 const CLOSE_REASON: &str = "quits or closes";
-const SYSTEM_REASON: &str = "opens Run or locks the PC";
+const SYSTEM_REASON: &str = "opens Run";
+
+/// The hands on the Mac refuse them too.
+const MAC_SESSION: &[Combo] = &[
+    &["control", "cmd", "q"],
+    &["cmd", "shift", "q"],
+    &["cmd", "option", "escape"],
+];
+/// The Win key is `cmd`.
+const WINDOWS_SESSION: &[Combo] = &[&["cmd", "l"]];
+/// The Super key is `cmd`. Desktops lock with it and L or with Ctrl+Alt+L, and
+/// log out with Ctrl+Alt+Delete; KDE turns the computer off or starts it again.
+/// Ctrl+Alt+Backspace ends the X server with every app in it, and an F key shows
+/// a console where nobody sees Dardo.
+const LINUX_SESSION: &[Combo] = &[
+    &["cmd", "l"],
+    &["control", "option", "l"],
+    &["control", "option", "forwarddelete"],
+    &["control", "option", "shift", "pagedown"],
+    &["control", "option", "shift", "pageup"],
+    &["control", "option", "delete"],
+    &["control", "option", "f1"],
+    &["control", "option", "f2"],
+    &["control", "option", "f3"],
+    &["control", "option", "f4"],
+    &["control", "option", "f5"],
+    &["control", "option", "f6"],
+    &["control", "option", "f7"],
+    &["control", "option", "f8"],
+    &["control", "option", "f9"],
+    &["control", "option", "f10"],
+    &["control", "option", "f11"],
+    &["control", "option", "f12"],
+];
 
 /// Move to Trash, Empty Trash, delete immediately.
 const DELETE: &[Combo] = &[
@@ -48,9 +83,8 @@ const PC_CLOSE: &[Combo] = &[
 const SEND: &[Combo] = &[&["cmd", "return"], &["cmd", "shift", "d"]];
 /// Ctrl+Enter (Outlook, Gmail, Teams) and Alt+S (Outlook).
 const PC_SEND: &[Combo] = &[&["control", "return"], &["option", "s"]];
-/// The Win key is `cmd`: Win+R opens the Run box, which starts any command
-/// typed into it, and Win+L locks the PC.
-const WINDOWS_SYSTEM: &[Combo] = &[&["cmd", "r"], &["cmd", "l"]];
+/// Win+R opens the Run box, which starts any command typed into it.
+const WINDOWS_SYSTEM: &[Combo] = &[&["cmd", "r"]];
 /// Navigation, clipboard and view, and a picture of the screen for the user.
 const SAFE: &[Combo] = &[
     &["cmd", "l"],
@@ -92,6 +126,7 @@ const PC_SAFE: &[Combo] = &[
 ];
 
 const MAC: Combos = Combos {
+    never: MAC_SESSION,
     deletes: &[DELETE],
     closes: &[CLOSE],
     sends: SEND,
@@ -99,6 +134,7 @@ const MAC: Combos = Combos {
     safe: SAFE,
 };
 const LINUX: Combos = Combos {
+    never: LINUX_SESSION,
     deletes: &[DELETE, PC_DELETE],
     closes: &[CLOSE, PC_CLOSE],
     sends: PC_SEND,
@@ -106,6 +142,7 @@ const LINUX: Combos = Combos {
     safe: PC_SAFE,
 };
 const WINDOWS: Combos = Combos {
+    never: WINDOWS_SESSION,
     system: WINDOWS_SYSTEM,
     ..LINUX
 };
@@ -117,6 +154,10 @@ impl Combos {
             Platform::Windows => &WINDOWS,
             Platform::Linux => &LINUX,
         }
+    }
+
+    pub(crate) fn never(&self, keys: &BTreeSet<String>) -> Option<Verdict> {
+        any_in(&[self.never], keys).then(|| Verdict::deny(named(NEVER_REASON, keys)))
     }
 
     /// What these keys together do that asks, whatever has focus.

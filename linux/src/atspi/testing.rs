@@ -1,10 +1,11 @@
 //! A made-up accessibility bus.
 
 use std::collections::HashMap;
+use std::time::Instant;
 
-use dardo_console::privacy::ProcessProbe;
+use dardo_console::privacy::{ProcessProbe, TargetBinding};
 
-use super::roles::{ROLE_PASSWORD_TEXT, state};
+use super::roles::{ROLE_PAGE_TAB, ROLE_PASSWORD_TEXT, state};
 use super::{NodeInfo, ObjRef, Source};
 
 /// A scripted AT-SPI bus: two applications, one of them the target.
@@ -12,6 +13,10 @@ use super::{NodeInfo, ObjRef, Source};
 pub struct FakeBus {
     pub pids: HashMap<String, u32>,
     pub nodes: HashMap<ObjRef, (NodeInfo, Vec<ObjRef>, Option<String>)>,
+    /// What an element says it is in, when that one does not tell of it.
+    pub parents: HashMap<ObjRef, ObjRef>,
+    /// The last one that got the keys.
+    pub keys: Option<ObjRef>,
     pub text_reads: Vec<ObjRef>,
     pub info_reads: Vec<ObjRef>,
     pub acted: Vec<(String, ObjRef)>,
@@ -31,7 +36,35 @@ pub fn showing() -> Vec<u32> {
     ]
 }
 
+/// The target of the fixture.
+pub const APP: TargetBinding = TargetBinding { pid: 10, start_time: 7 };
+
+/// The processes of the fixture.
+pub fn alive() -> Alive {
+    Alive(HashMap::from([(10, 7), (20, 9)]))
+}
+
 impl FakeBus {
+    /// One more element of the target.
+    pub fn put(&mut self, path: &str, role: u32, name: &str, place: [i32; 4], inside: &[&str]) {
+        let inside = inside.iter().map(|path| obj(":1.5", path)).collect();
+        self.add(obj(":1.5", path), "", role, name, place, inside, None);
+    }
+
+    /// Puts it into the window of the target, on top of what is there.
+    pub fn show(&mut self, path: &str) {
+        let inside = &mut self.nodes.get_mut(&obj(":1.5", "/w")).unwrap().1;
+        inside.insert(0, obj(":1.5", path));
+    }
+
+    pub fn change(&mut self, path: &str, change: impl FnOnce(&mut NodeInfo)) {
+        change(&mut self.nodes.get_mut(&obj(":1.5", path)).unwrap().0);
+    }
+
+    pub fn set(&mut self, path: &str, state: u32) {
+        self.change(path, |info| info.states[0] |= 1 << state);
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub fn add(
         &mut self,
@@ -210,6 +243,30 @@ impl Source for FakeBus {
     fn children(&mut self, o: &ObjRef) -> Result<Vec<ObjRef>, String> {
         self.nodes.get(o).map(|n| n.1.clone()).ok_or("gone".into())
     }
+    fn parent(&mut self, o: &ObjRef) -> Result<Option<ObjRef>, String> {
+        let around = self.nodes.iter().find(|(_, node)| node.1.contains(o));
+        Ok(self.parents.get(o).or(around.map(|(around, _)| around)).cloned())
+    }
+    /// As GTK 3 does: the first one that is there, and of a tab its page.
+    fn at(&mut self, o: &ObjRef, [x, y]: [i32; 2], in_window: bool) -> Option<ObjRef> {
+        let (info, inside, _) = self.nodes.get(o)?;
+        let is_there = |child: &&ObjRef| {
+            let told = self.nodes.get(*child).map(|(info, ..)| match in_window {
+                true => info.in_window,
+                false => info.extents,
+            });
+            let area = told.flatten();
+            area.is_some_and(|[left, top, w, h]| (left..left + w).contains(&x) && (top..top + h).contains(&y))
+        };
+        match info.role {
+            ROLE_PAGE_TAB => inside.first().cloned(),
+            _ => inside.iter().find(is_there).cloned(),
+        }
+    }
+    fn last_focused(&mut self) -> Option<ObjRef> {
+        self.keys.clone()
+    }
+    fn until(&mut self, _: Instant) {}
     fn text(&mut self, o: &ObjRef, _max: i32) -> Option<String> {
         self.text_reads.push(o.clone());
         self.nodes.get(o).and_then(|n| n.2.clone())

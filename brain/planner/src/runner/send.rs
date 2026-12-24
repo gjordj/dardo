@@ -6,8 +6,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use dardo_gate::{Action, Landing, Verdict, costs_the_same, is_still, reader};
-use dardo_kernel::Frame;
+use dardo_gate::{Action, Landing, Verdict, costs_the_same, is_still, reader, takes_text};
+use dardo_kernel::{Frame, Platform};
 use dardo_lines::apps::is_terminal;
 use dardo_lines::{Command, Element, Place, Point, Verb};
 use dardo_protocol::brain::Unread;
@@ -17,7 +17,7 @@ use tokio::time::sleep;
 
 use super::ended::{came_to_nothing, greyed_out, not_seen};
 use super::{Miss, Parts, Runner, Step};
-use crate::forecast::{Planned, may_take_none, takes_no_text, text_of, types_a_text};
+use crate::forecast::{Planned, may_take_none, takes_no_text, text_of, types_a_text, uses_keys};
 use crate::hands::{Copied, Hands, Line, LineId, Ran};
 use crate::reaction::Before;
 use crate::refusal::{self, Refusal, lets_go};
@@ -34,6 +34,12 @@ const TELLS_WITHIN: f64 = 1.0;
 /// How long a page may take to turn a button on after its box was ticked, in
 /// seconds.
 const TURNS_ON_WITHIN: f64 = 0.3;
+/// How long an app may take to give the keys back to what had them, once its window
+/// is in front again, in seconds.
+const KEYS_COME_BACK_WITHIN: f64 = 1.0;
+/// What the model is told when they did not come back.
+const LOST_THE_KEYS: &str = "what had the keys lost them while the user was asked, so nothing was typed or pressed. \
+                             Look first, click where it goes and write it again";
 
 pub(super) struct Sent {
     pub(super) id: LineId,
@@ -106,7 +112,11 @@ impl Runner {
             Ok(checked) => checked,
             Err(refusal) => return Err(undone(Miss::Refused(refusal))),
         };
+        let keys = self.keys_at_stake(cmd, &checked).await;
         let mut verdict = gate.finalize(cmd, checked).await;
+        if verdict.let_go && !self.are_back(keys).await {
+            return Err(undone(Miss::Outdated(NotDone::StaleTarget.saying(LOST_THE_KEYS))));
+        }
         loop {
             if verdict.action == Action::Deny {
                 return Err(match verdict.instead {
@@ -285,6 +295,32 @@ impl Runner {
         }
     }
 
+    /// What has the keys as the user is asked about a line for it, if anybody can
+    /// say. On a PC the question stands in a terminal, which comes to the front for
+    /// it, and no app has to give the keys back to the field that had them.
+    async fn keys_at_stake(&self, cmd: &Command, checked: &Verdict) -> Option<Arc<Element>> {
+        let Parts { settings, hands, .. } = &self.parts;
+        let in_a_terminal = settings.platform != Platform::Macos && settings.mode == Mode::Drive;
+        if !in_a_terminal || checked.action != Action::Confirm || !uses_keys(cmd) {
+            return None;
+        }
+        hands.keys().await
+    }
+
+    /// What had the keys has them again, or nobody can say.
+    async fn are_back(&self, had: Option<Arc<Element>>) -> bool {
+        let Some(had) = had else { return true };
+        let Parts { hands, clock, .. } = &self.parts;
+        let latest = clock.now() + KEYS_COME_BACK_WITHIN;
+        while !hands.keys().await.is_some_and(|has| is_the_same(&had, &has)) {
+            if clock.now() >= latest {
+                return false;
+            }
+            sleep(LOOKS_EVERY).await;
+        }
+        true
+    }
+
     /// What has the keys now. A text also waits for the field that something
     /// just opened.
     async fn focused(&self, is_text: bool) -> Option<Arc<Element>> {
@@ -404,6 +440,17 @@ impl Runner {
             written: cmd.written.clone(),
         })
     }
+}
+
+/// What has the keys is what had them, as far as its app tells. A text that was just
+/// typed there may have changed its name or its place. And of a page that nobody had
+/// asked before, an app may first tell only that it is one.
+fn is_the_same(had: &Element, has: &Element) -> bool {
+    let is_in_it = had.area.contains(has.area.center());
+    let is_there = is_in_it || had.area == has.area || has.area.contains(had.area.center());
+    let is_called_so = !had.name().is_empty() && had.name() == has.name();
+    let is_one = had.role == has.role && (is_there || is_called_so);
+    had.app == has.app && (is_one || is_in_it && !takes_text(had))
 }
 
 /// Where the client shows that a line will act. Taken back if it never does,

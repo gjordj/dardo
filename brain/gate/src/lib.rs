@@ -70,7 +70,7 @@ mod yes_or_no;
 pub use asked_for::{AskedFor, refers_back};
 pub use asks_first::asks_first;
 pub use effect::Effect;
-pub use fields::{is_password, keeps_return, reader, sends_with_return, takes_text};
+pub use fields::{PASSWORD_ROLE, is_password, keeps_return, reader, sends_with_return, takes_text};
 pub use gate::{Ask, Asks, Confirm, Gate, Landing, May, Settings};
 pub use keyboard::Keyboard;
 pub use question::{nothing_paid, to_pay};

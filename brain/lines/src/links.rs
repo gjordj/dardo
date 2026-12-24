@@ -44,11 +44,11 @@ pub fn file_in(link: &str) -> Option<String> {
     is_here.then(|| decoded(path)).flatten()
 }
 
-/// `https`, and what comes after its colon.
+/// `https`, and what comes after its colon. One letter is a drive of Windows: `C:\Users`.
 fn parts(link: &str) -> Option<(String, &str)> {
     let (scheme, rest) = link.split_once(':')?;
     let is_scheme = |c: char| c.is_ascii_alphanumeric() || matches!(c, '+' | '.' | '-');
-    let begins = scheme.starts_with(|c: char| c.is_ascii_alphabetic());
+    let begins = scheme.len() > 1 && scheme.starts_with(|c: char| c.is_ascii_alphabetic());
     (begins && scheme.chars().all(is_scheme)).then(|| (scheme.to_ascii_lowercase(), rest))
 }
 
@@ -183,5 +183,6 @@ mod tests {
     fn a_name_with_a_scheme_is_a_link() {
         assert!(is_link(" https://example.org") && is_link("file:x"));
         assert!(!is_link("Notes") && !is_link("1:2") && !is_link("a b: c"));
+        assert!(!is_link("C:\\Users") && !is_link("d:"));
     }
 }

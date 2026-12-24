@@ -11,7 +11,8 @@ use regex::Regex;
 use crate::linear::{AFTER, BEFORE, IGNORE_CASE, any_word, begins_with, compile};
 use crate::words::{is_for_a_message, sensitive, who_reads};
 
-const PASSWORD_ROLE: &str = "AXSecureTextField";
+/// Of a password field: the name of the Mac, on every system.
+pub const PASSWORD_ROLE: &str = "AXSecureTextField";
 
 /// They have the keys when their app does not say what in them has.
 const PLACE_ROLES: &[&str] = &[
@@ -49,8 +50,8 @@ const ADDRESS_BAR_NAMES: &[&str] = &["address and search bar", "search or enter 
 /// Document apps (macOS bundle ids), where Return in any text area starts a
 /// new line unless what is around it reads like a chat or a terminal. Exact
 /// ids, never a prefix: a vendor also ships chat apps. Browsers, mail, chat
-/// and terminal apps are never here. Windows and Linux report no app the gate
-/// can trust, so nothing there is exempt.
+/// and terminal apps are never here. Those of Windows and Linux are in
+/// `QUIET_APPS`: a text of many lines there is a field like any other.
 const DOCUMENT_APPS: &[&str] = &[
     "com.apple.notes",
     "com.apple.textedit",
@@ -81,13 +82,25 @@ const CODE_EDITOR_APPS: &[&str] = &[
     "com.sublimetext.4",
 ];
 
-/// Apps of macOS that send nothing: Return in a field of theirs names a file or
-/// the Mac, adds a reminder or an event.
+/// Apps that send nothing: Return in a field of theirs names a file or the Mac,
+/// adds a reminder or an event, or starts a line. Those of Windows and Linux go
+/// by the file name of their program, and only editors of plain text are here:
+/// no chat, no mail and no AI beside the text. The terminal in Kate says that it
+/// is one, and is no field.
 const QUIET_APPS: &[&str] = &[
     "com.apple.finder",
     "com.apple.ical",
     "com.apple.reminders",
     "com.apple.systempreferences",
+    "gedit",
+    "gnome-text-editor",
+    "kate",
+    "kwrite",
+    "mousepad",
+    "notepad",
+    "pluma",
+    "wordpad",
+    "xed",
 ];
 
 /// Siri has the system's search since macOS 27: the field that finds an app
@@ -233,7 +246,8 @@ pub(crate) fn is_plain_line(text: &str) -> bool {
 /// A text input whose Return can send or submit: every one but a single-line
 /// search or address field, who a mail is for, in an editor app the document
 /// itself, and all of an app that sends nothing. `plain`: Return goes down
-/// alone or with Shift, on a Mac. Only there its app counts.
+/// alone or with Shift, on a Mac or in an app that sends nothing. Only there its
+/// app counts.
 pub(crate) fn return_may_send(element: &Element, plain: bool) -> bool {
     if plain && takes_recipients(element) {
         return false;
@@ -315,6 +329,15 @@ fn is_document(element: &Element, app: &str) -> bool {
 
 fn is_quiet(element: &Element, app: &str) -> bool {
     QUIET_APPS.contains(&app) && !reads_like_a_chat(element)
+}
+
+/// All of these are of an app that sends nothing, and there is one.
+pub(crate) fn in_a_quiet_app(elements: &[Arc<Element>]) -> bool {
+    let is_quiet = |element: &Arc<Element>| {
+        let app = element.app().map(lower);
+        app.is_some_and(|app| QUIET_APPS.contains(&app.as_str()))
+    };
+    !elements.is_empty() && elements.iter().all(is_quiet)
 }
 
 /// Itself or what is around it: a chat, a prompt or a terminal.
@@ -487,6 +510,15 @@ mod tests {
             ("com.apple.reminders", field("Message to the list"), true),
             ("com.apple.systempreferences", element("AXSecureTextField", ""), true),
             ("com.apple.mail", field("Subject"), true),
+            // Of Windows and Linux.
+            ("Notepad", element("field", "Text Editor"), false),
+            ("Notepad", element("document", "Text editor"), false),
+            ("Notepad", element("field", "Ask Copilot"), true),
+            ("wordpad", element("document", "Rich Text Window"), false),
+            ("gnome-text-editor", element("field", ""), false),
+            ("Slack", element("field", "Text Editor"), true),
+            ("notepad-chat", element("field", "Text Editor"), true),
+            ("", element("field", "Text Editor"), true),
         ] {
             let el = of(app, el);
             assert_eq!(return_may_send(&el, true), sends, "{el:?}");

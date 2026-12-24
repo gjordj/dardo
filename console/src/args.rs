@@ -9,22 +9,29 @@ pub const HELP: &str = r#"Dardo does what you ask for on this computer.
 
 usage: dardo [--text "what to do"] [options]
 
-  --text TEXT       do this and end; without it Dardo asks you, time after time
-  --mode MODE       dry-run     say what it would do, and do nothing (as it starts)
+  --text TEXT       do this and end; without it Dardo asks you, time after time,
+                    until you type exit
+  --mode MODE       drive       do it, with your mouse and keyboard (as it starts)
+                    dry-run     say what it would do, and do nothing
                     background  do it in one app, without your mouse: needs --private
                     guide       explain it to you, and do nothing
-  --private APP     share the windows of this app and nothing else
+  --private APP     share the windows of this app and nothing else; without it
+                    one whole screen, the main one unless your desktop asks you
   --provider MODEL  who thinks, such as claude-code or openai:gpt-6-luna; without
                     it the first that works here
-  --decider MODEL   who judges what is risky; without it this computer does
-  --seconds N       the longest a task may take (120)
+  --decider MODEL   who judges what is risky; without it fixed rules here do
+  --seconds N       the longest a task may take; without it as long as it needs
   --max-width N     the longest side of a picture, in pixels (1920)
-  --yes             agree to who gets to see the screen
-  --fake            try it on a screen that is none
+  --yes             agree to who gets to see the screen, and to what it uses
+  --fake            try it on a screen that is none, as a dry run
   --config FILE     other settings than those in ~/.config/dardo/config.toml
   --runs-dir FOLDER keep a record of each session there
 
-dardo help tells about its other commands: doctor, models, notes, serve, mcp.
+Some seconds before it does what you did not ask for, such as to send or delete
+something, it tells you here: type no and press Enter, and it stays undone.
+
+dardo doctor says which model works here and what to fix. dardo help tells about
+the other commands: models, notes, serve, mcp.
 "#;
 
 const WIDTHS: RangeInclusive<usize> = 320..=7680;
@@ -37,7 +44,7 @@ pub struct Args {
     /// The app to share, by name.
     pub private: Option<String>,
     pub fake: bool,
-    /// The user agrees to who sees the screen.
+    /// The user agrees to who sees the screen and to what Dardo uses.
     pub yes: bool,
     /// The longest side of a picture.
     pub max_width: usize,
@@ -52,9 +59,12 @@ impl Args {
         if let Some(word) = given.words().first() {
             return Err(format!("what is {word:?}? Write --text \"what to do\""));
         }
+        let fake = given.flag("fake");
         let mode = match given.option("mode") {
-            Some(name) => Mode::parse(&name).ok_or("--mode is dry-run, background or guide")?,
-            None => Mode::default(),
+            Some(name) => Mode::parse(&name).ok_or("--mode is drive, dry-run, background or guide")?,
+            // There is nothing to use on it.
+            None if fake => Mode::DryRun,
+            None => Mode::Drive,
         };
         let text = given.option("text");
         let private = given.option("private");
@@ -67,7 +77,7 @@ impl Args {
             text,
             mode,
             private,
-            fake: given.flag("fake"),
+            fake,
             yes: given.flag("yes"),
             max_width,
             settings: match seconds {
@@ -83,16 +93,10 @@ impl Args {
         if self.text.as_ref().is_some_and(|text| text.trim().is_empty()) {
             return Err("--text needs something to do".into());
         }
-        match self.mode {
-            // TODO(drive): the hands for it are written and tested without a
-            // screen, but nobody has seen them on one, and the user has no
-            // way to answer a question of the agent here.
-            Mode::Drive => Err("Drive mode, with your mouse and keyboard, is not offered here yet".into()),
-            Mode::Background if self.private.is_none() => {
-                Err("Background mode acts in one app: add --private APP, such as --private notepad".into())
-            }
-            _ => Ok(()),
+        if self.mode == Mode::Background && self.private.is_none() {
+            return Err("Background mode acts in one app: add --private APP, such as --private notepad".into());
         }
+        Ok(())
     }
 }
 
@@ -116,9 +120,9 @@ mod tests {
     }
 
     #[test]
-    fn without_any_it_asks_and_does_nothing_yet() {
+    fn without_any_it_asks_and_does_it_with_their_mouse_and_keyboard() {
         let args = read("").unwrap();
-        assert_eq!((args.mode, args.text, args.private), (Mode::DryRun, None, None));
+        assert_eq!((args.mode, args.text, args.private), (Mode::Drive, None, None));
         assert_eq!((args.fake, args.yes, args.max_width), (false, false, 1920));
         assert_eq!(args.settings, Settings::default());
     }
@@ -140,11 +144,20 @@ mod tests {
     }
 
     #[test]
+    fn whoever_wants_to_watch_first_can() {
+        assert_eq!(read("--mode dry-run").unwrap().mode, Mode::DryRun);
+        // And there is nothing to use on a screen that is none.
+        assert_eq!(read("--fake").unwrap().mode, Mode::DryRun);
+        assert_eq!(read("--fake --mode drive").unwrap().mode, Mode::Drive);
+        let in_one_app = read("--mode drive --private notepad").unwrap();
+        assert_eq!(in_one_app.private.as_deref(), Some("notepad"));
+    }
+
+    #[test]
     fn what_cannot_be_done_is_refused_in_words() {
         for (line, why) in [
-            ("--mode drive", "not offered here yet"),
             ("--mode background", "add --private APP"),
-            ("--mode fast", "--mode is dry-run"),
+            ("--mode fast", "--mode is drive, dry-run"),
             ("--max-width 100", "320 to 7680"),
             ("--max-width wide", "320 to 7680"),
             ("--seconds 0", "--seconds is"),

@@ -32,7 +32,7 @@ use crate::phrases::Phrases;
 use crate::shared::Shared;
 use address::BASE_URLS;
 pub use address::{is_loopback, is_loopback_url};
-pub use env::Env;
+pub use env::{Env, is_same_name};
 use keys::KEY_ENVS;
 pub use keys::{MissingKey, bare_model, key_vendor, split_spec};
 pub use load::Sources;
