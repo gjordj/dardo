@@ -1,6 +1,8 @@
 //! The pages of System Settings. The Mac says itself which there are: each has
-//! an id for its link, and a name in every language.
+//! an id for its link, and a name in every language. So has each of those inside
+//! of the one for privacy, where the user says what apps may do.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::iter::once;
 use std::path::Path;
@@ -16,6 +18,27 @@ const EXTENSIONS: &str = "/System/Library/ExtensionKit/Extensions";
 const SETTINGS: &str = "com.apple.Settings.extension.ui";
 /// Between the halves of a name: "Date and Time", "Fecha y hora".
 const AND: [&str; 5] = ["and", "y", "e", "et", "und"];
+
+/// The pages inside of the one for privacy, in a file of that one.
+const SERVICES: &str = "TCCServiceList";
+/// Of these the file has neither where they are nor the keys of their names. They
+/// are only in the program.
+const IN_THE_PROGRAM: [(&str, &[&str]); 13] = [
+    ("Privacy_Accessibility", &["ACCESSIBILITY"]),
+    ("Privacy_Advertising", &["ADVERTISING"]),
+    ("Privacy_Analytics", &["ANALYTICS"]),
+    ("Privacy_Automation", &["AUTOMATION"]),
+    ("Privacy_Calendars", &["CALENDARS"]),
+    ("Privacy_Camera", &["CAMERA"]),
+    ("Privacy_DevTools", &["DEV_TOOLS"]),
+    ("Privacy_FilesAndFolders", &["FILE_ACCESS_COMBINED"]),
+    ("Privacy_LocationServices", &["LOCATION_SERVICES"]),
+    ("Privacy_Microphone", &["MICROPHONE"]),
+    ("Privacy_Pasteboard", &["PASTEBOARD_ACCESS"]),
+    ("Privacy_Photos", &["PHOTOS"]),
+    // The window has the long one, and people say the short one.
+    ("Privacy_ScreenCapture", &["SCREENANDAUDIOCAPTURE", "SCREEN_CAPTURE"]),
+];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Page {
@@ -42,10 +65,28 @@ impl Page {
         let is_it = |half: &String| is_plural(half, &wanted) || is_plural(&wanted, half);
         self.names.iter().flatten().any(is_it)
     }
+
+    /// Whether the other one is inside of it.
+    pub fn holds(&self, other: &Page) -> bool {
+        other.id.split_once('?').is_some_and(|(holder, _)| holder == self.id)
+    }
+
+    /// With the name of the page that holds it beside its own: "Privacy: Camera".
+    /// Then the word of its place will do as well. In macOS 27 the page that all
+    /// know as "Accessibility" has another name.
+    fn is_called_in(&self, holder: &Page, name: &str) -> bool {
+        let wanted = halves(name).concat();
+        let place = self.id.rsplit('_').next().unwrap_or_default().to_lowercase();
+        let is_it = |rest: Option<&str>| rest.is_some_and(|rest| rest == place || self.is_called(rest));
+        let names = holder.names.iter();
+        let mut beside = names.flat_map(|name| name.iter().cloned().chain([name.concat()]));
+        beside.any(|other| is_it(wanted.strip_prefix(&*other)) || is_it(wanted.strip_suffix(&*other)))
+    }
 }
 
-/// All that this Mac has. Only an update of the system changes them.
-pub struct Pages(Vec<Page>);
+/// All that this Mac has, each with those inside of it. Only an update of the
+/// system changes them.
+pub struct Pages(Vec<(Page, Vec<Page>)>);
 
 impl Pages {
     /// It takes a moment: once, before anybody waits for it.
@@ -55,7 +96,13 @@ impl Pages {
 
     fn in_folder(folder: &Path) -> Pages {
         let files = fs::read_dir(folder).into_iter().flatten().flatten();
-        let pages = files.filter_map(|file| autoreleasepool(|_| page_in(&file.path())));
+        let pages = files.filter_map(|file| {
+            autoreleasepool(|_| {
+                let page = page_in(&file.path())?;
+                let inside = pages_inside(&file.path(), &page);
+                Some((page, inside))
+            })
+        });
         Pages(pages.collect())
     }
 
@@ -70,11 +117,24 @@ impl Pages {
             .or_else(|| self.only(|page| page.is_about(subject)))
     }
 
-    /// Two are none.
-    fn only(&self, is_it: impl Fn(&Page) -> bool) -> Option<&Page> {
-        let mut found = self.0.iter().filter(|page| is_it(page));
-        found.next().filter(|_| found.next().is_none())
+    /// The page for that inside of another one. Some are called as a page of their
+    /// own, or as an app: whoever asks looks for these first.
+    pub fn inside(&self, subject: &str) -> Option<&Page> {
+        let is_it = |holder: &Page, page: &Page| page.is_called(subject) || page.is_called_in(holder, subject);
+        only(self.0.iter().flat_map(|(holder, inside)| {
+            let inside = inside.iter();
+            inside.filter(move |page| is_it(holder, page))
+        }))
     }
+
+    fn only(&self, is_it: impl Fn(&Page) -> bool) -> Option<&Page> {
+        only(self.0.iter().map(|(page, _)| page).filter(|page| is_it(page)))
+    }
+}
+
+/// Two are none.
+fn only<'a>(mut found: impl Iterator<Item = &'a Page>) -> Option<&'a Page> {
+    found.next().filter(|_| found.next().is_none())
 }
 
 /// `None`: it is another kind of extension.
@@ -91,23 +151,53 @@ fn page_in(extension: &Path) -> Option<Page> {
     let more = bundle::table(&extends, ns_string!("SettingsExtensionAttributes"));
     let keys = more.as_ref().map(other_names).unwrap_or_default();
     if !keys.is_empty() {
-        let languages = bundle::translations(extension, "Localizable");
-        let in_language = |language| {
-            keys.iter()
-                .filter_map(move |key| bundle::text(language, &NSString::from_str(key)))
-        };
-        names.extend(languages.iter().flat_map(in_language));
+        names.extend(names_of(&keys, &bundle::translations(extension, "Localizable")));
         names.extend(keys);
     }
-    let mut names: Vec<_> = names
-        .iter()
-        .map(|name| halves(name))
-        .filter(|name| !name.is_empty())
-        .collect();
+    let id = bundle::text(&info, ns_string!("CFBundleIdentifier"))?;
+    let names = in_halves(&names);
+    Some(Page { id, names })
+}
+
+/// Those that this Mac has a name for.
+fn pages_inside(extension: &Path, holder: &Page) -> Vec<Page> {
+    let services = bundle::list(extension, SERVICES);
+    if services.is_empty() {
+        return Vec::new();
+    }
+    let known = IN_THE_PROGRAM.iter().map(|(place, keys)| {
+        let keys = keys.iter().map(|key| key.to_string()).collect();
+        (place.to_string(), keys)
+    });
+    let mut places: BTreeMap<String, Vec<String>> = known.collect();
+    places.extend(services.iter().filter_map(|service| {
+        let place = bundle::text(service, ns_string!("revealElementKeyName"))?;
+        Some((place, vec![bundle::text(service, ns_string!("serviceName"))?]))
+    }));
+    let languages = bundle::translations(extension, "Localizable");
+    let page = |(place, keys): (String, Vec<String>)| Page {
+        id: format!("{}?{place}", holder.id),
+        names: in_halves(&names_of(&keys, &languages)),
+    };
+    let pages = places.into_iter().map(page);
+    pages.filter(|page| !page.names.is_empty()).collect()
+}
+
+fn names_of(keys: &[String], languages: &[Table]) -> Vec<String> {
+    let in_language = |language| {
+        keys.iter()
+            .filter_map(move |key| bundle::text(language, &NSString::from_str(key)))
+    };
+    languages.iter().flat_map(in_language).collect()
+}
+
+/// See [`halves`]. Each only once.
+fn in_halves(names: &[String]) -> Vec<Vec<String>> {
+    let names = names.iter().map(|name| halves(name));
+    let mut names: Vec<_> = names.filter(|name| !name.is_empty()).collect();
     names.sort();
     names.dedup();
-    let id = bundle::text(&info, ns_string!("CFBundleIdentifier"))?;
-    Some(Page { id, names })
+    names
 }
 
 /// What the sidebar calls it, where that is something else, and what it is
@@ -147,8 +237,11 @@ pub(crate) mod testing {
         Page { id: id.into(), names }
     }
 
+    /// One with a "?" in its id is inside of the one before that.
     pub fn pages(known: Vec<Page>) -> Pages {
-        Pages(known)
+        let inside = |holder: &Page| known.iter().filter(|page| holder.holds(page)).cloned().collect();
+        let outside = known.iter().filter(|page| !page.id.contains('?'));
+        Pages(outside.map(|page| (page.clone(), inside(page))).collect())
     }
 }
 
@@ -164,8 +257,17 @@ mod tests {
 
     struct Mac(TempDir);
 
-    /// The pages for Bluetooth, the displays, the date, the battery and what
-    /// opens at login, as the Mac has them.
+    /// Two of what apps have to be allowed: the Mac says where the second one is,
+    /// and not where the first one is.
+    const SERVICES: &str = "<plist version=\"1.0\"><array>\
+        <dict><key>serviceClass</key><string>TCCServiceCamera</string></dict>\
+        <dict><key>revealElementKeyName</key><string>Privacy_Bluetooth</string>\
+        <key>serviceName</key><string>BLUETOOTH</string></dict>\
+        <dict><key>revealElementKeyName</key><string>Privacy_ListenEvent</string>\
+        <key>serviceName</key><string>LISTEN_EVENT</string></dict></array></plist>";
+
+    /// The pages for Bluetooth, the displays, the date, the battery, privacy and
+    /// what opens at login, as the Mac has them.
     fn mac() -> Mac {
         let mac = Mac(tempfile::tempdir().unwrap());
         mac.install("Bluetooth", PAGE, "", "Bluetooth", &[]);
@@ -175,7 +277,21 @@ mod tests {
         let in_sidebar = "<key>representations</key><array><dict><key>hidden</key><true/></dict>\
             <dict><key>sidebar-name</key><string>TITLE</string></dict></array>";
         mac.install("Battery", PAGE, in_sidebar, "Power", &[]);
-        mac.translate("Battery", "Localizable", "TITLE", &["Battery", "Batería"]);
+        mac.translate("Battery", "Localizable", &[("TITLE", &["Battery", "Batería"])]);
+        let privacy = ["Privacy &amp; Security", "Privacidad y seguridad"];
+        mac.install("Privacy", PAGE, "", "Privacy", &privacy);
+        mac.lists("Privacy", SERVICES);
+        let named: [(&str, &[&str]); 7] = [
+            // As it is called since macOS 27.
+            ("ACCESSIBILITY", &["Device Control and Data Access"]),
+            ("BLUETOOTH", &["Bluetooth", "Bluetooth"]),
+            ("CAMERA", &["Camera", "Cámara"]),
+            ("FILE_ACCESS_COMBINED", &["Files &amp; Folders", "Archivos y carpetas"]),
+            ("LISTEN_EVENT", &["Input Monitoring"]),
+            ("SCREENANDAUDIOCAPTURE", &["Screen &amp; System Audio Recording"]),
+            ("SCREEN_CAPTURE", &["Screen Recording", "Grabación de pantalla"]),
+        ];
+        mac.translate("Privacy", "Localizable", &named);
         let alt_name = "<key>alt_name</key><string>Login Items &amp; Extensions</string>";
         mac.install("Login", PAGE, alt_name, "", &["Login Items"]);
         mac.install("Tide", "com.apple.wallpaper", "", "Tide", &[]);
@@ -199,19 +315,26 @@ mod tests {
                  <key>SettingsExtensionAttributes</key><dict>{settings}</dict></dict></dict></plist>"
             );
             fs::write(folder.join("../Info.plist"), info).unwrap();
-            self.translate(id, "InfoPlist", "CFBundleDisplayName", names);
+            self.translate(id, "InfoPlist", &[("CFBundleDisplayName", names)]);
         }
 
-        /// In one language after the other.
-        fn translate(&self, id: &str, file: &str, key: &str, texts: &[&str]) {
-            let languages = texts
-                .iter()
-                .enumerate()
-                .map(|(n, text)| format!("<key>l{n}</key><dict><key>{key}</key><string>{text}</string></dict>"));
-            let languages: String = languages.collect();
+        /// Each key in one language after the other.
+        fn translate(&self, id: &str, file: &str, keys: &[(&str, &[&str])]) {
+            let in_language = |n: usize| {
+                let texts = keys.iter().filter_map(|(key, texts)| Some((key, texts.get(n)?)));
+                let texts = texts.map(|(key, text)| format!("<key>{key}</key><string>{text}</string>"));
+                format!("<key>l{n}</key><dict>{}</dict>", texts.collect::<String>())
+            };
+            let most = keys.iter().map(|(_, texts)| texts.len()).max().unwrap_or_default();
+            let languages: String = (0..most).map(in_language).collect();
             let whole = format!("<plist version=\"1.0\"><dict><key>Origin</key><string/>{languages}</dict></plist>");
             let file = format!("{id}.appex/Contents/Resources/{file}.loctable");
             fs::write(self.0.path().join(file), whole).unwrap();
+        }
+
+        fn lists(&self, id: &str, services: &str) {
+            let file = format!("{id}.appex/Contents/Resources/TCCServiceList.plist");
+            fs::write(self.0.path().join(file), services).unwrap();
         }
     }
 
@@ -269,6 +392,60 @@ mod tests {
         let pages = mac.pages();
         assert_eq!(pages.about("time"), None, "it could be either");
         assert_eq!(id(pages.about("place")), Some("org.example.Zone"));
+    }
+
+    /// The page for privacy has no name for the microphone here.
+    #[test]
+    fn what_apps_may_do_has_pages_inside_of_the_one_for_privacy() {
+        let pages = mac().pages();
+        for (subject, place) in [
+            ("screen recording", "ScreenCapture"),
+            ("Screen & System Audio Recording", "ScreenCapture"),
+            ("grabacion de pantalla", "ScreenCapture"),
+            ("camara", "Camera"),
+            ("files and folders", "FilesAndFolders"),
+            ("input monitoring", "ListenEvent"),
+            ("privacy security screen recording", "ScreenCapture"),
+            ("Privacidad y seguridad: Cámara", "Camera"),
+            ("camera privacy", "Camera"),
+            ("privacy bluetooth", "Bluetooth"),
+            ("device control and data access", "Accessibility"),
+            ("privacy accessibility", "Accessibility"),
+        ] {
+            let there = format!("org.example.Privacy?Privacy_{place}");
+            assert_eq!(id(pages.inside(subject)), Some(&*there), "{subject}");
+        }
+        for subject in [
+            "",
+            "screen",
+            "recording",
+            "privacy",
+            "accessibility",
+            "microphone",
+            "displays",
+        ] {
+            assert_eq!(pages.inside(subject), None, "{subject}");
+        }
+        assert_eq!(id(pages.about("bluetooth")), Some("org.example.Bluetooth"));
+        assert_eq!(id(pages.about("privacy")), Some("org.example.Privacy"));
+        for subject in ["camera", "screen recording"] {
+            assert_eq!((pages.about(subject), pages.called(subject)), (None, None), "{subject}");
+        }
+        let camera = pages.inside("camera").unwrap();
+        assert_eq!(
+            camera.link(),
+            "x-apple.systempreferences:org.example.Privacy?Privacy_Camera"
+        );
+        assert!(camera.is_called("Cámara") && !camera.is_called("Privacy"));
+    }
+
+    #[test]
+    fn a_page_holds_those_inside_of_it() {
+        let pages = mac().pages();
+        let (privacy, camera) = (pages.about("privacy").unwrap(), pages.inside("camera").unwrap());
+        assert!(privacy.holds(camera) && !camera.holds(privacy) && !privacy.holds(privacy));
+        assert!(!pages.about("bluetooth").unwrap().holds(camera));
+        assert!(!camera.holds(pages.inside("input monitoring").unwrap()));
     }
 
     #[test]

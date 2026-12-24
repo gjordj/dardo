@@ -113,11 +113,20 @@ impl Places {
             .or_else(|| self.folder_called(&folder_of(name)?))
             .or_else(|| app(running(true)))
             .or_else(|| page(self.pages.about(&page_of(name)?)))
+            .or_else(|| page(self.page_inside(&page_of(name)?)))
             .or_else(|| app(self.app_called(name)))
             .or_else(|| self.folder_called(name))
             .or_else(|| page(self.pages.called(name)))
             // What only works in the background can have the name of a page.
             .or_else(|| app(running(false)))
+    }
+
+    /// The page for that inside of another one. An app of that name has settings
+    /// of its own: "Photos settings" are in Photos.
+    fn page_inside(&self, subject: &str) -> Option<&Page> {
+        let page = self.pages.inside(subject)?;
+        let app = self.app_file(subject).or_else(|| self.app_called(subject));
+        app.is_none().then_some(page)
     }
 
     /// What lies there.
@@ -575,6 +584,34 @@ mod tests {
         );
         let app = mac.install(0, "Sound Settings.app", Called("org.example.sound", "Sound", None));
         assert_eq!(mac.find("sound settings"), Some(Place::App(app)));
+    }
+
+    /// Such as those for what apps may do. By its name alone it is none, since
+    /// "camera" can be anything.
+    #[test]
+    fn a_page_inside_of_another_one_is_found_by_the_word_for_settings() {
+        let mut mac = mac();
+        let known = ["Privacy", "Siri", "Privacy?Camera", "Privacy?Siri", "Privacy?Photos"];
+        let known = known.map(|id| page(id, id.rsplit('?').next().unwrap()));
+        mac.places.pages = pages::testing::pages(known.into());
+        let is_page = |id: &str, name: &str| Some(Place::Page(page(id, name)));
+        assert_eq!(mac.find("Camera settings"), is_page("Privacy?Camera", "Camera"));
+        assert_eq!(mac.find("ajustes de camera"), is_page("Privacy?Camera", "Camera"));
+        assert_eq!(mac.find("Camera"), None);
+        assert_eq!(mac.find("Siri settings"), is_page("Siri", "Siri"));
+        assert_eq!(
+            mac.find("Privacy settings: Siri"),
+            None,
+            "that word stands between them"
+        );
+        assert_eq!(mac.find("Privacy > Siri settings"), is_page("Privacy?Siri", "Siri"));
+        assert_eq!(mac.find("Photos settings"), is_page("Privacy?Photos", "Photos"));
+        mac.install(1, "Pictures.app", Called("org.example.photos", "Photos", None));
+        assert_eq!(mac.find("Photos settings"), None, "those are in the app");
+        assert_eq!(
+            mac.find("Privacy > Photos settings"),
+            is_page("Privacy?Photos", "Photos")
+        );
     }
 
     #[test]

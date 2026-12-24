@@ -2177,6 +2177,33 @@ fn a_page_that_this_mac_does_not_show_is_not_found() {
     stopping.join().unwrap();
 }
 
+/// The window may have the name of the page around the one that it shows. Two in
+/// the same one have nothing to do with each other.
+#[test]
+fn a_page_around_the_wanted_one_does_not_say_that_this_is_missing() {
+    let pages = [
+        ("Privacy", "Privacy"),
+        ("Privacy?Camera", "Camera"),
+        ("Privacy?Microphone", "Microphone"),
+    ];
+    for (shown, wanted, is_missing) in [
+        ("Privacy", "Camera settings", false),
+        ("Camera", "Privacy settings", false),
+        ("Microphone", "Camera settings", true),
+    ] {
+        let mut world = world();
+        world.settings_open();
+        for (id, name) in pages {
+            let known = format!("{name} settings").to_lowercase();
+            world.mac.knows(&known, Place::Page(page(id, name)));
+        }
+        settings_at(&world.desk, shown);
+        let done = world.open(wanted, &everywhere(Mode::Drive));
+        assert_eq!(done == Err("open_not_found"), is_missing, "{shown}, and not {wanted}");
+        assert_eq!(done.is_ok(), !is_missing);
+    }
+}
+
 /// Such as the page for the account, when it is called as the user.
 #[test]
 fn a_title_that_is_no_page_does_not_say_that_the_page_is_missing() {
