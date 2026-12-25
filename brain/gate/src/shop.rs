@@ -56,6 +56,16 @@ pub(crate) fn shop(listed: &[Element], button: &Element) -> Option<String> {
     Some(texts.flat_map(parts).find(is_spelled).unwrap_or(host).to_owned())
 }
 
+/// Whether this is the shop that they heard of. By now its page can spell it in another way, or not at all, and then it is
+/// its address that is left. Nobody is the same by sounding alike: `tostad0` is somebody else.
+pub(crate) fn is_the_same_shop(now: Option<&str>, then: Option<&str>) -> bool {
+    let (Some(now), Some(then)) = (now, then) else {
+        return now == then;
+    };
+    let is_at = |called: &str, host: &str| own_name(host).is_some_and(|name| spells(called, name));
+    now.to_lowercase() == then.to_lowercase() || is_at(now, then) || is_at(then, now)
+}
+
 /// It goes to a person, and the page is that of a bank: a total there is all that they have.
 pub(crate) fn is_a_transfer(button: &str) -> bool {
     static WORDS: LazyLock<Regex> = LazyLock::new(|| {
@@ -222,6 +232,30 @@ mod tests {
             let listed = [address(at), element("AXRadioButton", title)];
             let pay = element("AXButton", "Pay now");
             assert_eq!(super::shop(&listed, &pay).as_deref(), shop, "{title} at {at}");
+        }
+    }
+
+    /// The page goes on while they are asked, and its next title is spelled in capitals, or says nothing of the shop.
+    #[test]
+    fn a_shop_is_the_same_one_as_long_as_its_address_is() {
+        for (then, now, is_it) in [
+            (Some("Tostado"), Some("Tostado"), true),
+            (Some("Tostado"), Some("TOSTADO"), true),
+            (Some("Tostado"), Some("tostado.example"), true),
+            (Some("orders.tostado.example"), Some("Tostado"), true),
+            (Some("Café del Puerto"), Some("cafe-del-puerto.example"), true),
+            (None, None, true),
+            // Somebody else has that one.
+            (Some("Tostado"), Some("tostad0.example"), false),
+            (Some("Tostado"), Some("tostadó.example"), false),
+            (Some("tostado.example"), Some("tos-tado.example"), false),
+            (Some("tostado.example"), Some("tostado.top"), false),
+            (Some("Tostado"), Some("tostado.top"), false),
+            (Some("Tostado"), Some("Molido"), false),
+            (Some("Tostado"), None, false),
+            (None, Some("Tostado"), false),
+        ] {
+            assert_eq!(is_the_same_shop(now, then), is_it, "{then:?}, then {now:?}");
         }
     }
 

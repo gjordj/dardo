@@ -99,6 +99,8 @@ pub struct AskedFor {
     /// What was pressed to pay for it already, by its name, when nobody knows what came of
     /// that. It can have none.
     pressed: Option<String>,
+    /// They paid for it once already, as the model has read, and it was refused.
+    is_another_try: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -300,6 +302,13 @@ impl AskedFor {
         self
     }
 
+    /// `is_one`: something was pressed to pay for this, and the model has read that it was refused. It can be wrong
+    /// about that, so the next one waits for a yes, too.
+    pub fn with_another_try(mut self, is_one: bool) -> AskedFor {
+        self.is_another_try = is_one;
+        self
+    }
+
     /// `words`: what they said last, each time on a line of its own. It may be
     /// more than what they ask for now: "Slack" is of any language.
     pub fn in_the_tongue_of(mut self, words: &str) -> AskedFor {
@@ -336,9 +345,14 @@ impl AskedFor {
         self.is_theirs.then_some(&self.wants.effects)
     }
 
-    /// They spoke of money that has to go out, and it cannot have gone out yet.
+    /// They spoke of money that has to go out, and nothing was pressed for it yet.
     pub(crate) fn pays(&self) -> bool {
-        self.pressed.is_none() && self.effects().is_some_and(|wants| wants.contains(&Effect::Pays))
+        !self.may_be_paid() && self.effects().is_some_and(|wants| wants.contains(&Effect::Pays))
+    }
+
+    /// Something was pressed to pay for it. Nobody knows what came of that, or the model has read that it was refused.
+    pub(crate) fn may_be_paid(&self) -> bool {
+        self.pressed.is_some() || self.is_another_try
     }
 
     /// See [`with_a_payment`](Self::with_a_payment).
@@ -884,6 +898,13 @@ pub fn names_what_not(words: &str) -> bool {
 pub fn refers_back(words: &str) -> bool {
     static BACK: LazyLock<Regex> = LazyLock::new(|| word(&[tables::REFERS_BACK]));
     BACK.is_match(&plain(words))
+}
+
+/// "Paga las que faltan": some of what they asked for before may be done. "Read the rest of it" says that, too, so it is
+/// not enough to let anything go that they want no more.
+pub fn is_for_the_rest(words: &str) -> bool {
+    static REST: LazyLock<Regex> = LazyLock::new(|| word(&[tables::THE_REST]));
+    REST.is_match(&plain(words))
 }
 
 #[cfg(test)]

@@ -210,6 +210,24 @@ pub(crate) fn has_an_amount(text: &str) -> bool {
     AMOUNT.is_match(text)
 }
 
+/// It has a sum with a minus, as "Gift card −20,00 €" and "€ -20,00". "18 - 25 €" has none, and "Express - 9,90 €" has
+/// none either: what stands apart from the number is a dash, unless nothing is before it. So it is behind a sum, as in
+/// "4,95 € - 3 a 5 días".
+pub(crate) fn takes_off(text: &str) -> bool {
+    static BEHIND_ITS_SIGN: LazyLock<Regex> =
+        LazyLock::new(|| build(&format!(r"(?:^|[^\d\s])\s*[{}]\s?[-−–]\s?\d", tables::CURRENCY_SIGNS)));
+    let is_less = |before: &str| {
+        let sign = before.trim_end();
+        let is_apart = sign.len() < before.len();
+        let first = sign.strip_suffix(['-', '−', '–']);
+        first.is_some_and(|first| match is_apart {
+            true => first.trim().is_empty(),
+            false => !first.ends_with(char::is_numeric),
+        })
+    };
+    BEHIND_ITS_SIGN.is_match(text) || AMOUNT.find_iter(text).any(|sum| is_less(&text[..sum.start()]))
+}
+
 /// Nobody pays "0,00 €", and what they say yes to there comes later.
 pub(crate) fn is_some_money(amount: &str) -> bool {
     amount.contains(|c: char| c.is_numeric() && c != '0')

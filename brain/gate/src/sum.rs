@@ -11,7 +11,8 @@ use crate::linear::build;
 use crate::phrases::BUY_IT;
 use crate::question::{NAME_CHARS, is_a_yes, named};
 use crate::total::is_a_total;
-use crate::words::{amount, has_an_amount, is_some_money, only_words};
+use crate::word_tables::HOW_THEY_PAY;
+use crate::words::{amount, effects, has_an_amount, is_some_money, only_words};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Money<'a> {
@@ -79,4 +80,45 @@ pub(crate) fn only_buys(words: &str) -> bool {
 /// They only say that it pays: "Pay now", "Place order", "Confirm".
 pub(crate) fn only_pays(words: &str) -> bool {
     matches!(does(words), Does::Pays | Does::Confirms) || named(words).is_some_and(|it| it.does == Effect::Pays)
+}
+
+/// What a button pays, when its name says so: "pagar agua". `None`: it only says that it pays, or how, as "Pay with
+/// PayPal" does, or it pays nothing.
+pub fn pays_for(name: &str) -> Option<String> {
+    static HOW: LazyLock<Regex> = LazyLock::new(|| build(&format!("(?:^| )(?:{HOW_THEY_PAY}) .*$")));
+    let words = only_words(name)?;
+    // German ends with the verb: "Mit PayPal bezahlen".
+    let before = HOW.replace(&words, "");
+    let is_all = before.is_empty() || only_pays(&before);
+    (!is_all && effects(&words).contains(&Effect::Pays)).then_some(words)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_button_can_say_what_it_pays() {
+        for (name, what) in [
+            ("Pagar agua", Some("pagar agua")),
+            ("Pay water bill", Some("pay water bill")),
+            ("Pay water bill, $23.10", Some("pay water bill")),
+            ("Payer la facture d’eau", Some("payer la facture d eau")),
+            // They are for whatever stands there.
+            ("Pagar", None),
+            ("Pay now", None),
+            ("Pagar 18,40 €", None),
+            ("Comprar ya", None),
+            ("Confirmar", None),
+            ("Place order", None),
+            ("Pay with PayPal", None),
+            ("Pagar con Visa ···· 1234", None),
+            ("Mit PayPal bezahlen", None),
+            // Nothing goes out by it.
+            ("Ver la factura", None),
+            ("", None),
+        ] {
+            assert_eq!(pays_for(name).as_deref(), what, "{name}");
+        }
+    }
 }

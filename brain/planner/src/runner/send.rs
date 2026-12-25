@@ -289,6 +289,7 @@ impl Runner {
         };
         Ok(Some(Verdict {
             sum: verdict.sum.clone(),
+            moved: verdict.moved + 1,
             ..gate.assess(&cmd, Some(frame), &self.context(), &landing, false).await
         }))
     }
