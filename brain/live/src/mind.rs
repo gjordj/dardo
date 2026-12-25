@@ -360,7 +360,9 @@ impl Mind {
                 recheck,
                 sure,
             };
-            match self.step(first.take(), limits).await {
+            let came = self.step(first.take(), limits).await;
+            self.tools.was_at_the_list();
+            match came {
                 Ok(last_act) => acted = last_act,
                 Err(Halt::Look(why, last_act)) => {
                     self.close(why);
@@ -697,6 +699,7 @@ impl Mind {
         if was_waiting {
             self.reply.get_mut().takes_back_the_last();
         }
+        self.tools.was_at_the_list();
         self.close(why);
         if take(&mut self.ordered) {
             let what = if was_waiting { why } else { BROKEN_OFF };

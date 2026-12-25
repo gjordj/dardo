@@ -84,6 +84,25 @@ async fn is_asked_once_for_what_it_leaves_on_the_list() {
     }
 }
 
+/// Its first part takes seven minutes.
+#[tokio::test(start_paused = true)]
+async fn forgets_nothing_while_it_is_at_work() {
+    let world = World::new();
+    world.desk.takes.set(Duration::from_secs(100));
+    let model = ScriptedModel::new([
+        "plan \"Fill in the form\" \"Send it\"\nclick 1 1\nclick 1 2",
+        "click 1 3\nclick 1 4\nDONE It is sent.",
+        "tick\nclick 2 1\ntick\nDONE It is sent.",
+    ]);
+    answer(&world, &model, "fill it in and send it", true).await;
+    assert_eq!(model.turns(), 3);
+    let told = model.prompt(2);
+    assert!(
+        told.contains("Still on the list: \"Fill in the form\", \"Send it\"."),
+        "{told}"
+    );
+}
+
 #[tokio::test(start_paused = true)]
 async fn is_asked_again_when_it_went_on_and_left_more() {
     let world = World::new();

@@ -95,7 +95,7 @@ pub struct Tools {
     before: RefCell<Option<Box<BrokenOff>>>,
     /// Others for the same request that are over: they count at its end, too.
     over: RefCell<Vec<Plan>>,
-    /// Since when it is as it is.
+    /// When somebody was at it last.
     planned: Cell<Instant>,
     /// That is for what the model does now, and not for something before that.
     is_planned: Cell<bool>,
@@ -536,6 +536,14 @@ impl Tools {
     /// Whether the list is of what the model does now.
     pub fn is_planned(&self) -> bool {
         self.is_planned.get()
+    }
+
+    /// The model was at what its list is of. A part can take longer than it takes to forget
+    /// the others.
+    pub fn was_at_the_list(&self) {
+        if self.is_planned.get() {
+            self.planned.set(Instant::now());
+        }
     }
 
     /// The parts of the list that are still to do.
