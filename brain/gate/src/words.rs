@@ -4,6 +4,7 @@
 //! No network, instant, and conservative on purpose: the check the gate falls
 //! back to when no decider answers, and its floor under one that does.
 
+use std::borrow::Cow;
 use std::cmp::Reverse;
 use std::sync::LazyLock;
 
@@ -35,8 +36,10 @@ static AMOUNT: LazyLock<Regex> = LazyLock::new(|| {
     let (signs, currencies) = (tables::CURRENCY_SIGNS, tables::CURRENCIES);
     // "1 234,56" is one number.
     let number = r"(?:\d{1,3}(?:[ .,'’]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d+)?)";
+    // Whose dollars or reals they are: "US$5", "R$ 5".
+    let of = r"(?-i:\b(?:A|AU|C|CA|HK|MX|NT|NZ|R|RD|S|SG|US))?";
     build(&format!(
-        r"(?i)[{signs}]\s?{number}|\b{number}\s?(?:[{signs}]|(?:{currencies})\b)"
+        r"(?i)(?:{of}\$|[{signs}])\s?{number}|\b{number}\s?(?:[{signs}]|(?:{currencies})\b)"
     ))
 });
 static MONEY: LazyLock<Regex> = LazyLock::new(|| {
@@ -205,6 +208,16 @@ pub(crate) fn amounts(text: &str) -> impl Iterator<Item = &str> {
 
 pub(crate) fn has_an_amount(text: &str) -> bool {
     AMOUNT.is_match(text)
+}
+
+/// The same amount, however it is spaced.
+pub(crate) fn is_as_much(one: &str, other: &str) -> bool {
+    let bare = |amount: &str| amount.split_whitespace().collect::<String>();
+    bare(one) == bare(other)
+}
+
+pub(crate) fn without_amounts(text: &str) -> Cow<'_, str> {
+    AMOUNT.replace_all(text, " ")
 }
 
 /// The amount of money in a text. `None`: there is none, or nobody can tell which of

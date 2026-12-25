@@ -2,7 +2,7 @@
 //! then finalized in its turn.
 
 use std::cell::{Cell, RefCell};
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, VecDeque};
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
@@ -14,7 +14,7 @@ use dardo_kernel::config::RiskCheck;
 use dardo_kernel::testing::ScriptedDecider;
 use dardo_kernel::{Decider, Platform};
 use dardo_lines::testing::{element, line, line_on};
-use dardo_lines::{Command, Element, Hold, itself};
+use dardo_lines::{Area, Command, Element, Hold, itself};
 use dardo_protocol::brain::AxElement;
 use futures_util::future::{LocalBoxFuture, join_all};
 use serde_json::Value;
@@ -37,6 +37,8 @@ struct User {
     again: RefCell<Option<String>>,
     /// The same: what they are told that it does.
     does: RefCell<Effects>,
+    /// What their window shows, each time that somebody looks.
+    windows: RefCell<VecDeque<Option<Vec<Element>>>>,
 }
 
 impl Confirm for User {
@@ -59,6 +61,10 @@ impl Confirm for User {
         self.again.replace(ask.pays);
         self.does.replace(ask.does);
         Box::pin(async { self.says.take().unwrap_or(self.yes.get().into()) })
+    }
+
+    fn in_front(&self) -> LocalBoxFuture<'_, Option<Vec<Element>>> {
+        Box::pin(async { self.windows.borrow_mut().pop_front().flatten() })
     }
 
     fn settles(&self, does: &Effects) {
@@ -1541,6 +1547,41 @@ async fn a_question_about_money_says_what_to_say_the_second_time_too() {
         judged(&desk.gate_alone(), "", "click 5 5", Some(&on)).await;
         assert_eq!(desk.heard()[1..], [first]);
         assert_eq!(desk.user.again.take().as_deref(), again, "{first}");
+    }
+}
+
+/// Its button says only "Pagar". What they said yes to is the sum that they heard, and no other.
+#[tokio::test]
+async fn a_sum_that_only_the_window_shows_is_looked_for_again_after_the_yes() {
+    let text = |words: &str, x: i64| Element {
+        value: words.into(),
+        area: Area { x, y: 50, w: 40, h: 10 },
+        ..element("AXStaticText", "")
+    };
+    let page = |total: &str| Some(vec![element("AXButton", "Pagar"), text("Total", 0), text(total, 80)]);
+    let another_window = Some(vec![element("AXButton", "Guardar")]);
+    let (less, more, nothing) = ("Pago 18,40 €", "Pago 22,40 €", "Hago el pago");
+    for (windows, asked) in [
+        (vec![page("18,40 €"), page("18,40 €")], vec![less]),
+        (
+            vec![page("18,40 €"), page("22,40 €"), page("22,40 €"), page("22,40 €")],
+            vec![less, more],
+        ),
+        // Nobody can tell any more what it costs.
+        (vec![page("18,40 €"), None], vec![less, nothing]),
+        // The button is not there, and whoever goes to press it sees that.
+        (vec![page("18,40 €"), another_window], vec![less]),
+        (vec![None], vec![nothing]),
+    ] {
+        let desk = desk();
+        desk.user.yes.set(true);
+        desk.user.windows.replace(windows.into());
+        let gate = desk.gate_for("abre el informe");
+        let verdict = judged(&gate, "", "click 5 5", Some(&button("Pagar"))).await;
+        assert_eq!(verdict.action, Action::Allow);
+        assert!(desk.user.windows.borrow().is_empty(), "{asked:?}");
+        let asked: Vec<String> = asked.iter().map(|it| format!("asked: ¿{it}? Di «sí, paga»")).collect();
+        assert_eq!(desk.heard()[1..], asked);
     }
 }
 

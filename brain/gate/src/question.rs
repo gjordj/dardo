@@ -70,6 +70,8 @@ pub(crate) struct Line<'a> {
     pub platform: Platform,
     /// The one it goes to, by the name that it shows.
     pub app: Option<&'a str>,
+    /// What the window in front shows, once somebody has asked for that.
+    pub listed: &'a [Element],
     pub tongue: Tongue,
 }
 
@@ -221,6 +223,11 @@ impl Line<'_> {
         if !on.dialog.is_empty() {
             words += &self.name(says::IN, &on.dialog);
         }
+        // What only the window shows is on their card, and whoever cannot see that hears it.
+        let is_new = |sum: &String| !self.listed.is_empty() && !words.contains(sum);
+        if let Some(sum) = paid_by(on, self.listed).amount.filter(is_new) {
+            words += &self.fill(says::FOR, &sum);
+        }
         words
     }
 
@@ -233,7 +240,7 @@ impl Line<'_> {
         let by_dialog = effects(&on.dialog);
         let by_dialog = GRAVE.into_iter().find(|does| by_dialog.contains(does));
 
-        let payment = paid_by(on);
+        let payment = paid_by(on, self.listed);
         if pays_somebody(on.name()).is_some() {
             return self.pays_them(&payment);
         }
@@ -353,6 +360,7 @@ mod tests {
             held,
             platform: Platform::Macos,
             app: None,
+            listed: &[],
             tongue: Tongue::default(),
         }
     }
@@ -523,6 +531,32 @@ mod tests {
                 ..on(&cmd, at, &NOTHING, &held)
             };
             assert_eq!(said(line), [english, spanish], "{keys} in {app:?}");
+        }
+    }
+
+    #[test]
+    fn a_sum_that_only_the_window_shows_is_told_too() {
+        let total = Element {
+            value: "Total: 18,40 €".into(),
+            ..element("AXStaticText", "")
+        };
+        for (name, english, spanish) in [
+            ("Pay now", "Pay 18,40 €", "Pago 18,40 €"),
+            ("Place order", "Pay 18,40 €", "Pago 18,40 €"),
+            (
+                "Zahlungspflichtig bestellen",
+                "Press “Zahlungspflichtig bestellen” for 18,40 €",
+                "Pulso «Zahlungspflichtig bestellen» por 18,40 €",
+            ),
+        ] {
+            let button = element("AXButton", name);
+            let listed = [total.clone(), button.clone()];
+            let (cmd, held) = (line("click 5 5"), Held::default());
+            let line = Line {
+                listed: &listed,
+                ..on(&cmd, Some(&button), &NOTHING, &held)
+            };
+            assert_eq!(said(line), [english, spanish], "{name}");
         }
     }
 

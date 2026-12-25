@@ -67,6 +67,7 @@ mod spoken;
 mod still;
 #[cfg(test)]
 mod testing;
+mod total;
 mod typed_line;
 mod verdict;
 mod warm;

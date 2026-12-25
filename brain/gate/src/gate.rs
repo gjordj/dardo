@@ -11,7 +11,7 @@ use dardo_kernel::{Decider, Frame, Platform};
 use dardo_lines::apps::is_terminal_by_name;
 use dardo_lines::{Command, Element, Hold, Verb};
 use dardo_protocol::Payment;
-use futures_util::future::LocalBoxFuture;
+use futures_util::future::{LocalBoxFuture, ready};
 
 use crate::asked_for::{AskedFor, Objection};
 use crate::draft::may_send;
@@ -24,6 +24,7 @@ use crate::payment::paid_by;
 use crate::phrases::{PAY_AGAIN, PAY_FIRST, Phrase};
 use crate::reply::Reply;
 use crate::rules::Rules;
+use crate::still::is_still;
 use crate::typed_line::is_a_sentence;
 use crate::verdict::{Action, Verdict};
 use crate::words::names_a_password;
@@ -143,6 +144,11 @@ pub trait Confirm {
 
     /// What they say to it. It is a yes, too, when they let it go `by_itself`.
     fn ask(&self, ask: Ask) -> LocalBoxFuture<'_, Reply>;
+
+    /// All that the window in front of them shows. `None`: nobody can tell.
+    fn in_front(&self) -> LocalBoxFuture<'_, Option<Vec<Element>>> {
+        Box::pin(ready(None))
+    }
 
     /// They said yes to what does this, or whoever writes the lines looks twice at it: what they
     /// had said against it by then is in its way no longer. See [`AskedFor::settles`].
@@ -301,10 +307,15 @@ impl Gate {
         let asks = verdict.action == Action::Confirm && self.settings.live;
         if asks {
             let was_refused = self.user.asked_for().refuses(verdict.does.as_ref());
-            let question = self.question(cmd, &verdict);
-            let by_itself = question.by_itself;
+            let (question, reply) = loop {
+                let question = self.to_ask(cmd, &verdict).await;
+                let reply = self.user.ask(question.clone()).await;
+                if !reply.is_a_yes() || self.costs_so_still(&question).await {
+                    break (question, reply);
+                }
+            };
             verdict.pays = question.pays.is_some();
-            let (action, answer) = match (self.user.ask(question).await, by_itself) {
+            let (action, answer) = match (reply, question.by_itself) {
                 (Reply::Yes | Reply::YesToAll(_), false) => (Action::Allow, " (confirmed by user)"),
                 (Reply::No, false) => (Action::Deny, " (not confirmed)"),
                 (Reply::Yes | Reply::YesToAll(_), true) => (Action::Allow, " (not stopped by the user)"),
@@ -572,7 +583,35 @@ impl Gate {
         is_known && held.with_line(cmd).iter().all(|key| key == "return" || key == "shift")
     }
 
-    fn question(&self, cmd: &Command, verdict: &Verdict) -> Ask {
+    /// The question, with what the window shows where the button of a payment says too little.
+    async fn to_ask(&self, cmd: &Command, verdict: &Verdict) -> Ask {
+        let ask = self.question(cmd, verdict, &[]);
+        if ask.payment.as_ref().is_none_or(|payment| payment.amount.is_some()) {
+            return ask;
+        }
+        let listed = self.user.in_front().await.unwrap_or_default();
+        self.question(cmd, verdict, &listed)
+    }
+
+    /// A sum that only the window shows can be another one by the time they say yes, and then they
+    /// have to hear of that first. At the button itself somebody looks once more in any case.
+    async fn costs_so_still(&self, ask: &Ask) -> bool {
+        let Some((on, then)) = ask.on.as_deref().zip(ask.payment.as_ref()) else {
+            return true;
+        };
+        if then.amount == paid_by(on, &[]).amount {
+            return true;
+        }
+        let Some(listed) = self.user.in_front().await else {
+            return false;
+        };
+        // Where the button is not, nothing is pressed.
+        let is_there = listed.iter().any(|it| is_still(on, it));
+        !is_there || paid_by(on, &listed).amount == then.amount
+    }
+
+    /// `listed`: what the window in front shows, when somebody has looked there.
+    fn question(&self, cmd: &Command, verdict: &Verdict, listed: &[Element]) -> Ask {
         let (does, on, asked) = (verdict.does.as_ref(), verdict.target.as_deref(), self.user.asked_for());
         let (held, app) = (self.down(&BTreeSet::new()), self.user.app());
         let costs = self.costs(cmd, &asked, does, on, &held);
@@ -597,6 +636,7 @@ impl Gate {
             held: &held,
             platform: self.settings.platform,
             app: app.as_deref(),
+            listed,
             tongue,
         };
         let words = line.in_words();
@@ -615,7 +655,7 @@ impl Gate {
             held: self.keyboard.held(),
             by_itself,
             pays: costs.then(|| says(PAY_AGAIN)),
-            payment: costs.then(|| on.map(paid_by).unwrap_or_default()),
+            payment: costs.then(|| on.map(|on| paid_by(on, listed)).unwrap_or_default()),
             does: does.filter(|_| runs.is_none()).cloned().unwrap_or_default(),
             on: verdict.target.clone(),
         }

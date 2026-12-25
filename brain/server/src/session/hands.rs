@@ -356,6 +356,13 @@ impl Confirm for RunHands {
         })
     }
 
+    fn in_front(&self) -> LocalBoxFuture<'_, Option<Vec<Element>>> {
+        match self.terms.can("ax.query") {
+            true => Box::pin(self.client.in_front(TELLS_WITHIN)),
+            false => Box::pin(ready(None)),
+        }
+    }
+
     fn settles(&self, does: &Effects) {
         self.asked.settles(does);
     }

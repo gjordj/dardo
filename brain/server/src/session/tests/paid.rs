@@ -8,13 +8,19 @@ const PRESSES: &str = "click 10 10";
 const GONE: &str = "El pago ya no está en la pantalla.";
 const TELLS: &str = "[Dardo note] That pays.";
 
-/// They have asked Claude to pay, in front of the button for it.
-async fn at_the_shop<R: Into<Reply>>(terms: Value, replies: impl IntoIterator<Item = R>) -> (World, Rc<ScriptedModel>) {
+/// Claude does what they ask for.
+fn with_claude<R: Into<Reply>>(terms: Value, replies: impl IntoIterator<Item = R>) -> (World, Rc<ScriptedModel>) {
     let mut all = json!({"mode": "drive", "capabilities": ["payments", "countdown", "cancel", "ax.at", "ax.kept"]});
     all.as_object_mut().unwrap().extend(terms.as_object().unwrap().clone());
     let world = World::with(all, ScriptedModel::new([""; 0]), judged_by_words());
     let model = ScriptedModel::new(replies);
     world.services.kept.replace(Some(model.clone()));
+    (world, model)
+}
+
+/// They have asked it to pay, in front of the button for it.
+async fn at_the_shop<R: Into<Reply>>(terms: Value, replies: impl IntoIterator<Item = R>) -> (World, Rc<ScriptedModel>) {
+    let (world, model) = with_claude(terms, replies);
     shows(&world, "Pagar 41,20 €");
     world.types("paga la factura", false).await;
     (world, model)
@@ -143,6 +149,31 @@ async fn each_price_has_its_own_end() {
         sleep(Duration::from_secs(20)).await;
         assert_eq!(payments(&world), ["let go", "not paid", "let go", "paid"]);
     }
+}
+
+/// The button says only "Pagar", and they put one more in while it asked.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn the_sum_can_stand_beside_the_word_total() {
+    let lists = json!({"capabilities": ["payments", "countdown", "cancel", "ax.query", "ax.at", "ax.kept"]});
+    let (world, _) = with_claude(lists, [PRESSES, "paid\nDONE"]);
+    let page = |sum: &str| {
+        let text =
+            |words: &str, x: i64| json!({"role": "AXStaticText", "value": words, "x": x, "y": 60, "w": 40, "h": 10});
+        vec![named("AXButton", "Pagar"), text("Total", 0), text(sum, 80)]
+    };
+    world.app.shows.replace(page("18,40 €"));
+    world.types("paga la factura", false).await;
+    world.app.shows.replace(page("22,40 €"));
+    for sum in ["18,40 €", "22,40 €"] {
+        assert_eq!(world.app.lines(), [""; 0]);
+        let asked = world.app.heard("confirm.request").pop().unwrap();
+        assert_eq!(asked["payment"], json!({ "amount": sum }));
+        assert_eq!(asked["summary"], format!("¿Pago {sum}? Di «sí, paga»"));
+        pays::clicks_yes(&world).await;
+    }
+    sleep(Duration::from_secs(20)).await;
+    assert_eq!(world.app.lines(), [PRESSES]);
+    assert_eq!(payments(&world), ["let go", "not paid", "let go", "paid"]);
 }
 
 /// It may be paid by then.

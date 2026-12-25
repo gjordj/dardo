@@ -79,6 +79,8 @@ pub(crate) const NOTHING_PAID: Phrase = [
 
 /// After another one.
 pub(crate) const IN: Phrase = [" in {}", " en {}"];
+/// So much money.
+pub(crate) const FOR: Phrase = [" for {}", " por {}"];
 pub(crate) const AND_SEND: Phrase = [" and send it", " y lo envío"];
 pub(crate) const IN_DARDO: Phrase = [" in Dardo", " en Dardo"];
 
