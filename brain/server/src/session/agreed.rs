@@ -213,9 +213,9 @@ impl Agreed {
         }
     }
 
-    /// Somebody has none yet, and what they said is not clear, or is a no to all of those.
-    pub fn is_held_back(&self) -> bool {
-        self.others != Others::GoOn && !self.open.is_empty()
+    /// Somebody on the list at hand has none yet.
+    pub fn is_open(&self) -> bool {
+        !self.open.is_empty()
     }
 
     /// Something is written, and nobody has said for whom.

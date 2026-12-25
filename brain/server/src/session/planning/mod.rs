@@ -255,12 +255,12 @@ impl Planning {
         true
     }
 
-    /// After [`Planning::overhears`]. "Don't send any more" asks for nothing, and still whoever
-    /// writes to the people on a list has to know: the next message would only ask them.
-    /// `trace`: see [`Planning::adds`].
+    /// After [`Planning::overhears`]. "Don't send any more" and "don't send it to Theo" ask for
+    /// nothing, and still whoever writes to the people on a list has to know: it would go on with
+    /// them, and each message would ask. `trace`: see [`Planning::adds`].
     pub fn hands_on(&self, words: &str, trace: impl FnOnce() -> Trace) {
         let at_work = self.asked.borrow().upgrade();
-        if let Some(asked) = at_work.filter(|asked| names_what_not(words) && asked.holds_a_list_back())
+        if let Some(asked) = at_work.filter(|asked| names_what_not(words) && asked.is_at_a_list())
             && let Some(task) = self.place.board.current()
             && self.tells(task, words, trace())
         {

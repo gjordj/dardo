@@ -594,11 +594,13 @@ fn went_out(world: &World) -> usize {
 async fn whoever_is_to_get_none_gets_none_after_a_stop() {
     let again = SENDS.split_once('\n').unwrap().1; // It had to look whether she has hers.
     let goes_on = [SENDS, again, "tick 3\nDONE"];
-    let asks_about_her = [&["plan", "show 3000\nshow 3000"][..], &goes_on].concat();
+    let waits = "show 3000\nshow 3000";
+    let hears_that = [&[waits][..], &goes_on].concat();
+    let asks_about_her = [&["plan", waits][..], &goes_on].concat();
     let asked = Some("1 message is left, to Ada. Shall I send it?");
     for (then, replies, asked) in [
-        (["don't send it to Theo", "stop", "go on"], &goes_on[..], None),
-        (["no se lo mandes a Theo", "para", "sigue"], &goes_on, None),
+        (["don't send it to Theo", "stop", "go on"], &hears_that, None),
+        (["no se lo mandes a Theo", "para", "sigue"], &hears_that, None),
         (["not to Theo", "stop", "go on"], &asks_about_her, asked),
         (["a Theo no", "para", "sigue"], &asks_about_her, asked),
     ] {
@@ -676,6 +678,24 @@ async fn they_type_that_the_others_get_none() {
                 || told.starts_with("1 de 3 mensajes enviados, 2 saltados"),
             "{words}: {told}"
         );
+    }
+}
+
+/// It was about to write to him. It stops, and nobody is asked about somebody whom they have just
+/// taken off.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn the_model_hears_at_once_whom_they_type_off_the_list() {
+    for words in ["don't send it to Theo", "no se lo mandes a Theo"] {
+        let first = [TO_THREE, SENDS, &format!("tick 1\nshow 3000\n{SENDS}")];
+        let (world, model) = typed_after(&first, &[words], "Ada", &[SENDS, "tick 3\nDONE"]).await;
+        let heard = model.prompt(first.len());
+        let left = heard.rsplit(words).next().unwrap();
+        assert!(
+            left.contains("\"3. Ada: the new house\"") && !left.contains("Theo"),
+            "{heard}"
+        );
+        assert_eq!(went_out(&world), 2, "{words}");
+        assert_eq!(world.app.values("confirm.request", "summary"), [ASKS], "{words}");
     }
 }
 

@@ -251,9 +251,9 @@ impl Asked {
         }
     }
 
-    /// See [`Agreed::is_held_back`].
-    pub fn holds_a_list_back(&self) -> bool {
-        self.agreed.borrow().as_ref().is_some_and(Agreed::is_held_back)
+    /// See [`Agreed::is_open`].
+    pub fn is_at_a_list(&self) -> bool {
+        self.agreed.borrow().as_ref().is_some_and(Agreed::is_open)
     }
 
     /// See [`Agreed::is_clear`].
