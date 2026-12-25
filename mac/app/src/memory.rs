@@ -39,7 +39,12 @@ pub struct Memory {
 
 impl Memory {
     pub fn load(file: &Path) -> Memory {
-        serde_json::from_slice(&fs::read(file).unwrap_or_default()).unwrap_or_default()
+        let mut memory: Memory = serde_json::from_slice(&fs::read(file).unwrap_or_default()).unwrap_or_default();
+        // An older app kept numbers of cards, and codes.
+        let may_stay = |entry: &Entry| clean(&entry.text).is_some();
+        memory.tasks.retain(may_stay);
+        memory.notes.retain(may_stay);
+        memory
     }
 
     pub fn save(&self, file: &Path) -> io::Result<()> {
@@ -229,6 +234,19 @@ mod tests {
         assert_eq!(Memory::load(&file), memory);
         fs::write(&file, "{half").unwrap();
         assert_eq!(Memory::load(&file), Memory::default());
+    }
+
+    #[test]
+    fn a_number_that_an_older_app_kept_does_not_come_back() {
+        let home = tempfile::tempdir().unwrap();
+        let file = home.path().join("memory.json");
+        let older = r#"{"tasks": [{"text": "my card is 4242 4242 4242 4242"}, {"text": "open Notes"}],
+            "preferences": [{"text": "the code they sent is 482913"}, {"text": "I use Arc"}]}"#;
+        fs::write(&file, older).unwrap();
+        assert_eq!(
+            Memory::load(&file).context(),
+            "Stated preferences: I use Arc\nRecent tasks (newest first): open Notes"
+        );
     }
 
     /// It noted what was to be done as well, and cut off how that began.
