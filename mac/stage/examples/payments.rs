@@ -21,7 +21,7 @@ mod pictures {
 
     use dardo_protocol::{Label, Payment};
     use dardo_stage::testing::{Film, FilmLooks};
-    use dardo_stage::{Choices, PayWords, Scene, Stage, Stops, TextSize};
+    use dardo_stage::{Asks, Choices, PayWords, Scene, Stage, Stops, TextSize};
     use dardo_system::{Point, Rect};
     use tokio::sync::watch;
 
@@ -242,6 +242,15 @@ mod pictures {
             self.still("refused", &[(0.0, &asks), yes, (5.0, &refused)], &[7.0], usual)?;
             let bank = |world: &mut World, now: Instant| world.stage.say("Confírmalo en la app de tu banco", now);
             self.still("bank", &[(0.0, &asks), yes, (5.0, &bank)], &[7.0], usual)?;
+            let code = |world: &mut World, now: Instant| {
+                let asks = Asks {
+                    about: "¿Escribo el código del banco?".into(),
+                    no: "No",
+                    yes: "Sí",
+                };
+                world.stage.ask(asks, Duration::from_secs(9), now);
+            };
+            self.still("code", &[(0.0, &asks), yes, (5.0, &code)], &[7.0], usual)?;
             self.still("nod", &[(0.0, &asks), (1.2, &nods)], &[1.27, 1.33, 1.7], usual)?;
             self.still("rests", &[(0.0, &asks)], &[31.5], usual)?;
             let near = [(0.0, self.place().near)];
