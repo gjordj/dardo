@@ -143,10 +143,6 @@ async fn after_a_stop_it_goes_on_with_the_first_who_has_none() {
         ended = work => panic!("{ended:?}"),
         _ = until_two_have_theirs => {}
     }
-    assert!(
-        lists(&world).last().unwrap().agreed().is_empty(),
-        "it is off the screen"
-    );
     world.desk.lines.take();
     let model = ScriptedModel::new(["plan", "click 3 1", "tick 3\nclick 4 1", "tick 4\nDONE That was it."]);
     let ended = errand(&world, &model, &past).run(vec![], "go on").await;

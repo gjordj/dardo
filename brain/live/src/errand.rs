@@ -60,16 +60,17 @@ impl Errand {
         let answer = loop {
             let added = async {
                 match more.recv().await {
-                    Some(words) => words,
+                    // A question goes with the work that asks it.
+                    Some(words) => (words, desk.question().is_some()),
                     // Nobody is there any more who could add to it.
                     None => pending().await,
                 }
             };
-            let words = match unless(added, mind.answer(&asked, first.take(), true, &sure)).await {
+            let (words, was_asked) = match unless(added, mind.answer(&asked, first.take(), true, &sure)).await {
                 Ok(answer) => break answer,
-                Err(words) => words,
+                Err(added) => added,
             };
-            let (was_waiting, only_waited) = (desk.question().is_some() && mind.was_acting(), mind.waits());
+            let (was_waiting, only_waited) = (was_asked && mind.was_acting(), mind.waits());
             mind.break_off("not run: they added something first", was_waiting);
             mind.tongue.hears(&words);
             mind.history.tell(format!("{ASKS} {words}"));
