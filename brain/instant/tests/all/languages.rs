@@ -866,7 +866,7 @@ fn a_number_alone_is_a_tab_of_the_terminal_in_every_language() {
 #[test]
 fn a_number_that_may_say_something_else_is_no_tab() {
     let said = [
-        // An article, a new one, "you are", a father, a chin, this one.
+        // An article, a new one, "you are", a father, this one, what somebody at work goes by.
         "Un…",
         "Neuf.",
         "Sei.",
@@ -882,6 +882,7 @@ fn a_number_that_may_say_something_else_is_no_tab() {
         "Tiên.",
         "이.",
         "이번.",
+        "사번.",
         // An hour or a day.
         "À trois heures.",
         "Va à la une.",
