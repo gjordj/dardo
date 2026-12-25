@@ -77,7 +77,7 @@ pub(super) fn dialog_text(dialog: &Handle, facts: &Facts) -> String {
             continue;
         };
         let facts = as_it_was(&element, facts);
-        if facts.is_secret() {
+        if facts.hides().is_some() {
             continue;
         }
         if facts.role == "AXStaticText" {

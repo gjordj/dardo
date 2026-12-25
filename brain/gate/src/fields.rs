@@ -189,7 +189,8 @@ pub fn is_password(element: &Element) -> bool {
     element.role == PASSWORD_ROLE
 }
 
-/// What is in it is for nobody to see: a password, also one that its page shows.
+/// What is in it is for nobody to see: a password, also one that its page shows, what is of a card, and a code that was
+/// sent to them.
 pub fn hides(element: &Element) -> bool {
     let read = [&*element.title, &*element.label, &*element.placeholder];
     let by_name = || Names::new(read, &element.help, [&element.id, ""]).hides().is_some();
@@ -197,7 +198,7 @@ pub fn hides(element: &Element) -> bool {
         element.role.as_str(),
         "AXTextField" | "AXComboBox" | "field" | "combobox"
     );
-    is_password(element) || is_for_one && by_name()
+    is_password(element) || element.hidden.is_some() || is_for_one && by_name()
 }
 
 /// Who gets the message that is written in this, when it says so.

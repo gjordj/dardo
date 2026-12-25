@@ -1,10 +1,11 @@
-//! Password fields: where they are in a picture, and when nobody can tell.
+//! Fields that hide something, a password above all: where they are in a picture, and when nobody can tell.
 //!
 //! The field with the keys is asked for with every picture, and any doubt
 //! about it holds the picture. An answer that comes late is about another
 //! moment than the picture, so it needs one from before that says the same.
 //! The other fields are looked for now and then: they show only dots, and an
-//! app can have too many elements to be sure.
+//! app can have too many elements to be sure. Of the few that show what is in
+//! them, as the number of a card, it is asked with every picture where they are.
 
 mod ask;
 mod focus;
@@ -43,20 +44,31 @@ const FRESH: Duration = Duration::from_millis(150);
 /// How far apart two answers may be to speak for the time between them. A still
 /// screen is looked at once a second, and what gets other keys changes it.
 const APART: Duration = Duration::from_secs(2);
+/// Faster than anybody scrolls a page, in points in a second.
+const SCROLLS: f64 = 8000.0;
 
 /// Who has the keys, and who looks for what takes longer than a picture can
 /// wait.
 pub(crate) trait Looker {
-    /// And how long it took: [`Hold::FocusUnknown`] when an app does not say so
-    /// in time.
-    fn focus(&mut self, scope: Scope) -> (Focus, Duration);
+    fn look(&mut self, scope: Scope) -> Look;
     /// What it finds comes back later, to [`Secrets::learn`].
     fn send(&mut self, errand: Errand);
 }
 
+/// What is asked for one picture.
+pub(crate) struct Look {
+    /// [`Hold::FocusUnknown`] when an app does not say so in time.
+    pub focus: Focus,
+    /// Where the fields are now that hide something and can be read, in the
+    /// same order as long as they are the same.
+    pub open: Vec<Rect>,
+    /// How long it took.
+    pub took: Duration,
+}
+
 #[derive(Clone)]
 pub(crate) enum Errand {
-    /// Look for all password fields of that app.
+    /// Look for all fields of that app that hide something.
     Scan(i32),
     /// Look for one in this page.
     Check(Handle),
@@ -69,9 +81,20 @@ pub(crate) enum Found {
     InPage(Handle, Page),
 }
 
-/// Every password field of an app, for whoever draws over it.
+/// Every field of an app that hides something, for whoever draws over it.
 pub(crate) fn fields_of(app: &Handle, is_late: &dyn Fn() -> bool) -> Vec<Rect> {
-    scan::scan(app, Budget::new(2 * scan::ELEMENTS, is_late), &Shown::new())
+    let shown = Shown::new();
+    let with_dots = scan::scan(app, Budget::new(2 * scan::ELEMENTS, is_late), &shown);
+    let open = shown.open(app.pid()).unwrap_or_default();
+    with_dots.into_iter().chain(open).collect()
+}
+
+/// Between a picture and the answer a page that scrolls has moved a field: it is hidden as well where it can have been.
+fn on_its_way(now: Rect, before: Rect, meanwhile: Duration) -> Rect {
+    let farthest = meanwhile.as_secs_f64() * SCROLLS;
+    let back = |now: f64, before: f64| (before - now).clamp(-farthest, farthest);
+    let (x, y) = (now.x + back(now.x, before.x), now.y + back(now.y, before.y));
+    now.with(Rect::new(x, y, now.w, now.h))
 }
 
 #[derive(Default)]
@@ -85,6 +108,7 @@ pub(crate) struct Secrets {
 /// What the last answers about the keys agree on.
 struct Keys {
     password: Option<Rect>,
+    open: Vec<Rect>,
     since: Instant,
     last: Instant,
 }
@@ -110,7 +134,7 @@ impl Secrets {
         now: Instant,
         looker: &mut impl Looker,
     ) -> Result<Vec<Rect>, Hold> {
-        let (focus, took) = looker.focus(scope);
+        let Look { focus, open, took } = looker.look(scope);
         let (focused, hold) = match focus {
             Focus::Harmless => (None, None),
             Focus::Password(field) => (Some(field), None),
@@ -125,19 +149,30 @@ impl Secrets {
             return self.doubt(hold);
         }
         let came = now + took;
-        let since = self.agree(focused, came);
+        let before = self.keys.as_ref().map(|keys| keys.open.clone());
+        let before = before
+            .filter(|before| before.len() == open.len())
+            .unwrap_or_else(|| open.clone());
+        let since = self.agree(focused, &open, came);
         if since > taken && came.duration_since(taken) > FRESH {
             return Err(Hold::FocusUnknown);
         }
-        Ok(focused.into_iter().chain(others.into_iter().flatten()).collect())
+        let open = open
+            .into_iter()
+            .zip(before)
+            .map(|(now, before)| on_its_way(now, before, came.duration_since(taken)));
+        let others = others.into_iter().flatten();
+        Ok(focused.into_iter().chain(open).chain(others).collect())
     }
 
-    /// Since when every answer about the keys was this one.
-    fn agree(&mut self, password: Option<Rect>, came: Instant) -> Instant {
-        let same = |keys: &Keys| keys.password == password && came.duration_since(keys.last) < APART;
+    /// Since when every answer was this one.
+    fn agree(&mut self, password: Option<Rect>, open: &[Rect], came: Instant) -> Instant {
+        let same =
+            |keys: &Keys| keys.password == password && keys.open == open && came.duration_since(keys.last) < APART;
         let since = self.keys.take().filter(same).map_or(came, |keys| keys.since);
         self.keys = Some(Keys {
             password,
+            open: open.to_vec(),
             since,
             last: came,
         });
@@ -217,6 +252,7 @@ pub(crate) mod testing {
     /// Knows what a test told it, and keeps the errands it was given.
     pub(crate) struct FakeLooker {
         pub focus: Focus,
+        pub open: Vec<Rect>,
         pub took: Duration,
         pub scopes: Vec<Scope>,
         /// What happens while it looks.
@@ -228,6 +264,7 @@ pub(crate) mod testing {
         fn default() -> FakeLooker {
             FakeLooker {
                 focus: Focus::Harmless,
+                open: Vec::new(),
                 took: Duration::ZERO,
                 scopes: Vec::new(),
                 meanwhile: Box::new(|| {}),
@@ -248,10 +285,14 @@ pub(crate) mod testing {
     }
 
     impl Looker for FakeLooker {
-        fn focus(&mut self, scope: Scope) -> (Focus, Duration) {
+        fn look(&mut self, scope: Scope) -> Look {
             self.scopes.push(scope);
             (self.meanwhile)();
-            (self.focus.clone(), self.took)
+            Look {
+                focus: self.focus.clone(),
+                open: self.open.clone(),
+                took: self.took,
+            }
         }
 
         fn send(&mut self, errand: Errand) {
@@ -317,6 +358,32 @@ mod tests {
 
     fn page(title: &str) -> Handle {
         FakeElement::new("AXWebArea").titled(title)
+    }
+
+    #[test]
+    fn a_field_that_can_be_read_is_hidden_where_it_is_now_and_a_little_on_the_way_there() {
+        let mut pictures = Pictures::new();
+        let at = |y: f64| Rect::new(50.0, y, 80.0, 20.0);
+        let mut take = |seconds: f64, taken: f64, open: &[Rect]| {
+            pictures.looker.open = open.to_vec();
+            pictures.take_old(taken, seconds, Focus::Harmless, APP)
+        };
+        assert_eq!(take(0.0, 0.0, &[at(300.0), OTHER]), Ok(vec![at(300.0), OTHER]));
+        let from_there = Rect::new(50.0, 290.0, 80.0, 30.0);
+        assert_eq!(take(0.125, 0.0625, &[at(290.0), OTHER]), Ok(vec![from_there, OTHER]));
+        // Nothing scrolls all that way in no time.
+        assert_eq!(take(0.2, 0.2, &[at(100.0), OTHER]), Ok(vec![at(100.0), OTHER]));
+        let a_part = Rect::new(50.0, 100.0, 80.0, 520.0);
+        assert_eq!(
+            take(0.3125, 0.25, &[at(900.0), OTHER]),
+            Ok(vec![Rect::new(50.0, 400.0, 80.0, 520.0), OTHER])
+        );
+        assert_eq!(take(0.375, 0.3125, &[at(100.0), OTHER]), Ok(vec![a_part, OTHER]));
+        let still = take(0.4375, 0.375, &[at(100.0), OTHER]);
+        assert_eq!(still, Ok(vec![at(100.0), OTHER]));
+        // An older picture shows it where it was.
+        assert_eq!(take(0.9, 0.6, &[at(40.0), OTHER]), Err(Hold::FocusUnknown));
+        assert_eq!(take(1.0, 0.95, &[at(40.0)]), Ok(vec![at(40.0)]));
     }
 
     #[test]

@@ -5,7 +5,7 @@ use dardo_protocol::brain::AxElement;
 use dardo_system::{Desk, Facts, Handle, Mapping, Point};
 
 use super::context::{NAME, cut, dialog_around, is_panel, name, own_name};
-use super::walk::{Around, describe};
+use super::walk::{Around, describe, is_only_named};
 use super::{bundle_of, icons, is_ours};
 use crate::secrets::{Scope, as_it_was};
 
@@ -45,7 +45,10 @@ pub fn under(desk: &dyn Desk, scope: Scope, place: Point, picture: Mapping) -> O
     };
     let found = match is_ours(app) {
         true => in_ours(there, clicked, tell),
-        false => clicked.and_then(|(element, facts)| tell(&element, &facts, None))?,
+        false => clicked.and_then(|(element, facts)| {
+            let written = is_only_named(&facts).then(|| element.value()).flatten();
+            tell(&element, &facts, written)
+        })?,
     };
     Some(AxElement {
         app: bundle_of(desk, app),
@@ -119,6 +122,7 @@ mod tests {
     use std::sync::Arc;
 
     use dardo_lines::itself;
+    use dardo_protocol::brain::Hidden;
     use dardo_system::testing::{FakeDesk, FakeElement};
     use dardo_system::{Attribute, Display, Rect};
 
@@ -322,5 +326,17 @@ mod tests {
             None,
             "nobody knows what a click on it does"
         );
+    }
+
+    #[test]
+    fn of_a_field_for_a_card_it_says_whether_something_is_there() {
+        let field = |holds: &str| some("AXTextField", 20.0).titled("Card number").holding(holds);
+        let told = |holds: &str| {
+            let found = click(field(holds)).unwrap();
+            assert_eq!((found.title.as_deref(), found.value), (Some("Card number"), None));
+            found.hidden
+        };
+        assert_eq!(told("4242 4242 4242 4242"), Some(Hidden::Filled));
+        assert_eq!(told(""), Some(Hidden::Empty));
     }
 }

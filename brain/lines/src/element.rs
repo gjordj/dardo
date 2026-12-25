@@ -3,7 +3,8 @@
 use std::fmt::{self, Display, Formatter};
 use std::sync::Arc;
 
-use dardo_protocol::brain::AxElement;
+use dardo_protocol::brain::{AxElement, Hidden};
+use dardo_text::card::without_cards;
 use dardo_text::text::{is_format_char, is_printable_char, lower, prefix, squash};
 
 use crate::itself;
@@ -17,6 +18,8 @@ const MAX_ROLE: usize = 64;
 const MAX_NAME: usize = 80;
 /// Of a value after a name.
 const MAX_VALUE: usize = 60;
+/// In the place of the number of a card.
+const A_CARD: &str = "(the number of a card)";
 /// What is listed first because it is open over the rest.
 const LAYERS: [&str; 4] = ["menu", "popover", "sheet", "dialog"];
 
@@ -37,6 +40,8 @@ pub struct Element {
     pub help: String,
     pub id: String,
     pub value: String,
+    /// Nobody is told what is in it, only whether something is: the number of a card. Then it has no value.
+    pub hidden: Option<Hidden>,
     /// The nearest thing around it that has a name.
     pub ancestor: String,
     /// Title and text of the dialog, sheet or alert it is in.
@@ -68,7 +73,8 @@ impl Element {
             placeholder: words(told.placeholder),
             help: words(told.help),
             id: words(told.id),
-            value: words(told.value),
+            value: words(told.value.filter(|_| told.hidden.is_none())),
+            hidden: told.hidden,
             ancestor: words(told.ancestor),
             dialog: words(told.dialog),
             layer: told
@@ -152,6 +158,11 @@ impl Element {
         if !self.name().is_empty() {
             out += &format!(" {}", quote(prefix(self.name(), longest)));
         }
+        match self.hidden {
+            Some(Hidden::Filled) => out += " (filled, hidden)",
+            Some(Hidden::Empty) => out += " (empty)",
+            None => {}
+        }
         if !self.value.is_empty() && self.value != self.name() {
             out += &format!(" = {}", quote(prefix(&self.value, MAX_VALUE)));
         }
@@ -168,14 +179,15 @@ impl Element {
     }
 }
 
-/// One line of what can be seen: "Se\u{200b}nd" is Send.
+/// One line of what can be seen: "Se\u{200b}nd" is Send. Without the numbers of cards, wherever an app shows one.
 pub fn clean(words: &str) -> String {
     let seen = words.chars().filter_map(|c| match c {
         _ if is_printable_char(c) => Some(c),
         _ if is_format_char(c) => None,
         _ => Some(' '),
     });
-    prefix(&squash(&seen.collect::<String>()), MAX_WORDS).to_owned()
+    let line = squash(&seen.collect::<String>());
+    prefix(&without_cards(&line, A_CARD), MAX_WORDS).to_owned()
 }
 
 /// The elements that the model was shown, by number.

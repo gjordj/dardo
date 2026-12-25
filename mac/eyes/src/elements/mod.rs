@@ -22,7 +22,7 @@ use self::icons::icons;
 use self::on_top::on_top;
 use self::takes_text::takes_text;
 pub use self::under::{clicked, under};
-use self::walk::{is_usable, reported_role, walk, walk_through};
+use self::walk::{is_only_named, is_usable, reported_role, state, walk, walk_through};
 use crate::budget::{Budget, after};
 use crate::secrets::{Scope, as_it_was, fields_of};
 
@@ -157,6 +157,7 @@ pub fn focus(app: &Handle) -> Option<AxFocus> {
         context: (!context.is_empty()).then_some(context),
         takes_text: takes_text(&focused, &facts, &around),
         after_cmd: None,
+        hidden: is_only_named(&facts).then(|| state(focused.value().as_deref())),
     })
 }
 
@@ -167,7 +168,7 @@ pub fn words_of(dialog: &Handle) -> Option<String> {
     (!words.is_empty()).then_some(words)
 }
 
-/// Where the password fields of an app are: nothing is drawn over them.
+/// Where the fields of an app are that hide something: nothing is drawn over them.
 pub fn secure_fields(app: &Handle) -> Vec<Rect> {
     fields_of(app, &after(TIME))
 }
@@ -192,6 +193,7 @@ mod tests {
     use std::slice;
     use std::sync::Arc;
 
+    use dardo_protocol::brain::Hidden;
     use dardo_system::testing::{FakeDesk, FakeElement};
     use dardo_system::{Attribute, Display, OVERLAY, Unanswered, Window};
 
@@ -403,6 +405,46 @@ mod tests {
         assert_eq!(names(&table), ["Password hint"]);
         assert!(!password.was_asked("AXValue"));
         assert_eq!(letters.reads(), 0);
+    }
+
+    /// What is typed there is Dardo's own to check.
+    #[test]
+    fn of_a_card_and_of_a_code_only_the_name_is_told_and_whether_something_is_there() {
+        use Hidden::{Empty, Filled};
+        let field = |name: &str, holds: &str, y| {
+            let field = FakeElement::new("AXTextField").titled(name).holding(holds);
+            at(field, 0.0, y).around(&[text(holds, y)])
+        };
+        let list = |name: &str, holds: &str, y| {
+            let list = FakeElement::new("AXPopUpButton").titled(name).holding(holds);
+            at(list, 0.0, y).around(&[text(holds, y)])
+        };
+        let form = [
+            list("Month", "03", 0.0),
+            list("Year", "Year", 16.0),
+            field("Card number", "4242 4242 4242 4242", 32.0),
+            field("Security code", "", 48.0),
+            field("Name on card", "Ana Ruiz", 64.0),
+            field("Enter the 6-digit code", "482913", 80.0),
+        ];
+        let told = |windows: &[Arc<FakeElement>]| {
+            let rows = read(&app(windows)).rows;
+            let told = |row: Row| (row.info.title.unwrap_or_default(), row.info.value, row.info.hidden);
+            rows.into_iter().map(told).collect::<Vec<_>>()
+        };
+        let of = |name: &str, value: Option<&str>, hidden| (name.to_owned(), value.map(str::to_owned), hidden);
+        let expected = [
+            of("Month", None, Some(Filled)),
+            of("Year", None, Some(Empty)),
+            of("Card number", None, Some(Filled)),
+            of("Security code", None, Some(Empty)),
+            of("Name on card", Some("Ana Ruiz"), None),
+            of("Enter the 6-digit code", None, Some(Filled)),
+        ];
+        assert_eq!(told(&[window(&form)]), expected);
+        // Without a card it is that of anything.
+        let alone = told(&[window(&[list("Month", "03", 0.0)]), window(&form[2..3])]);
+        assert_eq!(alone[0], of("Month", Some("03"), None));
     }
 
     #[test]
@@ -885,6 +927,11 @@ mod tests {
             "AXSecureTextField",
         );
         assert_eq!(told(&password).0, "AXSecureTextField");
+        let card = FakeElement::new("AXTextField").titled("Card number").holding("4242");
+        let app: Handle = FakeElement::new("AXApplication").with("AXFocusedUIElement", Attribute::Element(card));
+        let card = focus(&app).unwrap();
+        assert_eq!((&*card.role, card.hidden), ("AXTextField", Some(Hidden::Filled)));
+        assert!(!format!("{card:?}").contains("4242"));
         let nothing: Handle = FakeElement::new("AXApplication");
         assert_eq!(focus(&nothing), None);
     }

@@ -1,47 +1,94 @@
-//! Every password field in the windows of an app, also those without the
-//! keys. As many as can be found: an app that hides one hides it from here.
+//! Every field in the windows of an app that hides something, also those without the keys: passwords, what is of a card,
+//! and codes that were sent. As many as can be found: an app that hides one hides it from here.
 
+use std::collections::HashSet;
+
+use dardo_lines::secrets::Secret;
 use dardo_system::{Facts, Handle, Rect};
 
 use super::ask::{WEB_AREA, area, ask, elements, kind};
-use super::shown::Shown;
+use super::shown::{Field, Shown};
 use crate::budget::Budget;
 
 pub(super) const ELEMENTS: usize = 1500;
 
-/// `shown`: those from before. The ones that are found now go there.
+/// Those next to each other.
+struct Siblings {
+    /// Which window of the app they are in.
+    window: usize,
+    /// The nearest page around them, or else that window.
+    page: Handle,
+    elements: Vec<Handle>,
+}
+
+/// "Month", which says too little by itself.
+struct Vague {
+    window: usize,
+    page: Handle,
+    element: Handle,
+    /// `None`: nobody has asked yet what it is called.
+    facts: Option<Facts>,
+}
+
+/// Where they are that show dots. Those that can be read go to `shown`, and whoever takes a picture asks there where
+/// they are at that moment. What is there from before counts.
 pub(super) fn scan(app: &Handle, mut budget: Budget, shown: &Shown) -> Vec<Rect> {
     shown.forget_the_gone(app.pid());
-    let mut fields = Vec::new();
-    let mut left: Vec<(Option<Handle>, Vec<Handle>)> = vec![(None, app.windows())];
-    while let Some((page, siblings)) = left.pop() {
-        let (mut pages, mut others) = (Vec::new(), Vec::new());
+    let (mut areas, mut found) = (vec![], vec![]);
+    let (mut vague, mut with_a_card): (Vec<Vague>, _) = (vec![], HashSet::new());
+    // The last one is next, and that is the one in front.
+    let windows = app.windows().into_iter().enumerate().rev();
+    let mut left: Vec<Siblings> = windows
+        .map(|(window, element)| Siblings {
+            window,
+            page: element.clone(),
+            elements: vec![element],
+        })
+        .collect();
+    let mut is_whole = true;
+    'all: while let Some(Siblings {
+        window,
+        page,
+        elements: siblings,
+    }) = left.pop()
+    {
+        let (mut pages, mut others) = (vec![], vec![]);
         for element in siblings {
             if !budget.take() {
-                return fields;
+                is_whole = false;
+                break 'all;
             }
             let names = ["AXRole", "AXSubrole", "AXPosition", "AXSize", "AXChildren"];
             let [role, subrole, position, size, children] = ask(&element, names);
             let kind = kind(role.or(Ok(None)), subrole.or(Ok(None))).unwrap_or_default();
-            // The nearest one around it, or else its window.
-            let page = match &page {
-                Some(page) if kind.role != WEB_AREA => page.clone(),
-                _ => element.clone(),
-            };
-            // What it is called is asked of the few that can be one.
-            let facts = (kind.is_secret() || kind.can_hide()).then(|| element.facts()).flatten();
+            let is_page = kind.role == WEB_AREA;
+            let page = if is_page { element.clone() } else { page.clone() };
+            // What it is called is asked of the few that can hide something, and of a list only beside a card.
+            let facts = (kind.has_dots() || kind.can_hide()).then(|| element.facts()).flatten();
             let facts = facts.map(|facts| shown.as_it_was(&element, facts));
-            if kind.is_secret() || facts.as_ref().is_some_and(Facts::is_secret) {
-                fields.extend(area(position, size).ok().flatten());
-                if let Some(facts) = facts {
-                    shown.note(&page, &element, facts);
+            let hides = facts.as_ref().map_or_else(|| kind.hides(), Facts::hides);
+            if hides.is_none() && (kind.is_list() || facts.as_ref().is_some_and(Facts::may_be_of_a_card)) {
+                vague.push(Vague {
+                    window,
+                    page: page.clone(),
+                    element: element.clone(),
+                    facts,
+                });
+            } else if let Some(hides) = hides {
+                let is_open = !kind.has_dots();
+                areas.extend(area(position, size).ok().flatten().filter(|_| !is_open));
+                if hides == Secret::Card {
+                    with_a_card.insert(window);
                 }
+                found.extend(facts.map(|facts| Field::new(page, element, facts, is_open)));
                 continue;
             }
-            let children = elements(children).ok().flatten().unwrap_or_default();
-            match kind.role == WEB_AREA {
-                true => pages.push((Some(page), children)),
-                false => others.push((Some(page), children)),
+            let elements = elements(children).ok().flatten().unwrap_or_default();
+            let inside = Siblings { window, page, elements };
+            if is_page {
+                pages.push(inside)
+            } else {
+                others.push(inside)
             }
         }
         // The last ones are next: passwords are asked for in pages, and what
@@ -49,7 +96,16 @@ pub(super) fn scan(app: &Handle, mut budget: Budget, shown: &Shown) -> Vec<Rect>
         left.extend(others);
         left.extend(pages);
     }
-    fields
+    vague.retain(|it| with_a_card.contains(&it.window));
+    for Vague {
+        page, element, facts, ..
+    } in vague
+    {
+        let facts = facts.or_else(|| element.facts()).filter(Facts::may_be_of_a_card);
+        found.extend(facts.map(|facts| Field::new(page, element, facts.hiding(Secret::Card), true)));
+    }
+    shown.saw(app.pid(), found, is_whole);
+    areas
 }
 
 #[cfg(test)]
@@ -83,7 +139,13 @@ mod tests {
     }
 
     fn scan_all(app: &Handle) -> Vec<Rect> {
-        scan(app, Budget::new(ELEMENTS, &never), &Shown::new())
+        look_at(app, &Shown::new())
+    }
+
+    /// Those with dots, and then those that can be read.
+    fn look_at(app: &Handle, shown: &Shown) -> Vec<Rect> {
+        let with_dots = scan(app, Budget::new(ELEMENTS, &never), shown);
+        with_dots.into_iter().chain(shown.open(app.pid()).unwrap()).collect()
     }
 
     #[test]
@@ -157,7 +219,7 @@ mod tests {
         let shown = Shown::new();
         let look = |page: &Arc<FakeElement>| {
             let app = app(&[FakeElement::new("AXWindow").around(slice::from_ref(page))]);
-            scan(&app, Budget::new(ELEMENTS, &never), &shown)
+            look_at(&app, &shown)
         };
         let field = password(1.0);
         let page = web(slice::from_ref(&field));
@@ -168,6 +230,34 @@ mod tests {
         assert_eq!(look(&page), [place(1.0)], "another one in its place");
         let _gone = page.silent_on("AXRole", Unanswered::Failed);
         assert!(look(&web(&[plain(1.0)])).is_empty(), "the next page");
+    }
+
+    fn list(name: &str, x: f64) -> Arc<FakeElement> {
+        FakeElement::new("AXPopUpButton").titled(name).placed(place(x))
+    }
+
+    #[test]
+    fn what_is_of_a_card_is_found_also_where_each_field_is_a_page_of_its_own() {
+        let frame = |field: Arc<FakeElement>| web(&[group(&[field])]);
+        let window = |children: &[Arc<FakeElement>]| FakeElement::new("AXWindow").around(children);
+        let (number, elsewhere) = (plain(1.0).titled("Card number"), list("Month", 20.0));
+        let form = web(&[
+            plain(9.0).titled("Name on card"),
+            frame(number),
+            list("Month", 2.0),
+            list("Country", 9.0),
+            frame(plain(3.0).titled("Number")),
+            frame(plain(4.0).titled("Security code")),
+            plain(9.0).titled("Email"),
+        ]);
+        let app = app(&[
+            window(&[form]),
+            window(&[web(&[elsewhere.clone(), plain(21.0).titled("Number")])]),
+        ]);
+        let mut fields = scan_all(&app);
+        fields.sort_by(|a, b| a.x.total_cmp(&b.x));
+        assert_eq!(fields, [1.0, 2.0, 3.0, 4.0].map(place));
+        assert!(!elsewhere.was_asked("AXTitle"), "there is no card in its window");
     }
 
     #[test]

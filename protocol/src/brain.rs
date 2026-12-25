@@ -197,6 +197,18 @@ pub struct AxFocus {
     pub takes_text: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub after_cmd: Option<String>,
+    /// As in `AxElement`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hidden: Option<Hidden>,
+}
+
+/// Whether something is in a field of which nobody is told what: the number of a
+/// card, its date or its code, or a code that was sent to the user.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Hidden {
+    Filled,
+    Empty,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -297,6 +309,9 @@ pub struct AxElement {
     /// people call it by this one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub first_text: Option<String>,
+    /// With it there is no `value`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hidden: Option<Hidden>,
     pub x: i64,
     pub y: i64,
     pub w: i64,

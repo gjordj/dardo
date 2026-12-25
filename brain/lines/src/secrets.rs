@@ -94,9 +94,12 @@ static PASSWORD: LazyLock<Kind> = LazyLock::new(|| Kind {
     is: Words::of(&[&table::PASSWORDS]),
     is_not: Words::of(&[&table::NO_PASSWORDS, &table::SEARCHES]),
 });
-static CARD: LazyLock<Kind> = LazyLock::new(|| Kind::unless_no_card(&table::CARDS));
-static CARD_DATE: LazyLock<Kind> = LazyLock::new(|| Kind::unless_no_card(&table::CARD_DATES));
-static CARD_PART: LazyLock<Kind> = LazyLock::new(|| Kind::unless_no_card(&table::CARD_PARTS));
+static CARD: LazyLock<Kind> = LazyLock::new(|| Kind {
+    is: Words::of(&[&table::CARDS]),
+    is_not: Words::of(&[&table::NO_CARDS, &table::SEARCHES]),
+});
+static CARD_DATE: LazyLock<Kind> = LazyLock::new(|| Kind::beside_a_card(&table::CARD_DATES));
+static CARD_PART: LazyLock<Kind> = LazyLock::new(|| Kind::beside_a_card(&table::CARD_PARTS));
 static CODE: LazyLock<Kind> = LazyLock::new(|| Kind {
     is: Words::of(&[&table::CODES]),
     is_not: Words::of(&[&table::SEARCHES]),
@@ -109,10 +112,10 @@ struct Kind {
 }
 
 impl Kind {
-    fn unless_no_card(is: &Row) -> Kind {
+    fn beside_a_card(is: &Row) -> Kind {
         Kind {
             is: Words::of(&[is]),
-            is_not: Words::of(&[&table::NO_CARDS, &table::SEARCHES]),
+            is_not: Words::of(&[&table::NO_CARDS, &table::NO_CARD_DATES, &table::SEARCHES]),
         }
     }
 
@@ -397,6 +400,7 @@ mod tests {
             ("MM/AA", Secret::Card),
             ("Card expiration date", Secret::Card),
             ("1234 1234 1234 1234", Secret::Card),
+            ("Card number to pay with", Secret::Card),
             ("•••• •••• •••• ••••", Secret::Card),
             ("Nº de la tarjeta", Secret::Card),
             ("N° de carte bancaire", Secret::Card),
@@ -495,6 +499,9 @@ mod tests {
             "Phone number",
             "Quantity",
             "Total",
+            "Amount to pay this month",
+            "Importe de este mes",
+            "Betrag im Monat",
             "Monthly newsletter",
             "",
         ] {

@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use dardo_system::{Answer, Desk, Facts, Handle, Process, root_of};
+use dardo_system::{Answer, Desk, Facts, Handle, Process, Rect, root_of};
 use dispatch2::{DispatchQoS, DispatchQueue, GlobalQueueIdentifier};
 use objc2::rc::autoreleasepool;
 use objc2_application_services::AXIsProcessTrusted;
@@ -14,7 +14,7 @@ use super::focus::{self, Focus, Keys, Scope};
 use super::probe::Probe;
 use super::shown::Shown;
 use super::trees::{self, Trees};
-use super::{Errand, Found, Looker, front, page, scan};
+use super::{Errand, Found, Look, Looker, front, page, scan};
 use crate::budget::{Budget, after};
 use crate::hold::Hold;
 
@@ -36,7 +36,7 @@ static TREES: Mutex<Trees> = Mutex::new(Trees::new());
 static SHOWN: Shown = Shown::new();
 
 pub(crate) struct Accessibility {
-    keys: Probe<Scope, Focus>,
+    keys: Probe<Scope, (Focus, Vec<Rect>)>,
     trust: Option<(bool, Instant)>,
     desk: Arc<dyn Desk>,
     found: Arc<dyn Fn(Found) + Send + Sync>,
@@ -60,7 +60,10 @@ impl Accessibility {
             if let Focus::HiddenPage(app) = focus {
                 show(app, true);
             }
-            focus
+            match scope.app().map_or(Ok(vec![]), |app| SHOWN.open(app)) {
+                Ok(open) => (focus, open),
+                Err(why) => (Focus::Unsure(why.into()), vec![]),
+            }
         };
         Accessibility {
             keys: Probe::new(find),
@@ -81,13 +84,23 @@ impl Accessibility {
 }
 
 impl Looker for Accessibility {
-    fn focus(&mut self, scope: Scope) -> (Focus, Duration) {
+    fn look(&mut self, scope: Scope) -> Look {
         if !self.is_allowed(Instant::now()) {
-            return (Focus::Unsure(Hold::NoAccess), Duration::ZERO);
+            return Look {
+                focus: Focus::Unsure(Hold::NoAccess),
+                open: vec![],
+                took: Duration::ZERO,
+            };
         }
         let (answer, took) = self.keys.time(scope, WAIT);
-        let late = || focus::unsaid(Hold::FocusUnknown, self.desk.types_in_secret());
-        (answer.unwrap_or_else(late), took)
+        let late = || {
+            // Of one that can be read nobody knows where it is by now.
+            let has_open = scope.app().is_some_and(|app| SHOWN.has_open(app));
+            let are_secret = has_open || self.desk.types_in_secret();
+            (focus::unsaid(Hold::FocusUnknown, are_secret), vec![])
+        };
+        let (focus, open) = answer.unwrap_or_else(late);
+        Look { focus, open, took }
     }
 
     fn send(&mut self, errand: Errand) {
@@ -129,7 +142,7 @@ fn run(errand: Errand, desk: &dyn Desk) -> Found {
     }
 }
 
-/// What an element is, and one that was for a password still is.
+/// What an element is, and what it was found to hide it still hides.
 pub(crate) fn as_it_was(element: &Handle, facts: Facts) -> Facts {
     SHOWN.as_it_was(element, facts)
 }

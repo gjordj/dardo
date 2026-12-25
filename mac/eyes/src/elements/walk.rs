@@ -1,10 +1,12 @@
 //! A walk through the windows of an app for what can be used or read in a
 //! picture.
 
+use std::collections::HashSet;
 use std::rc::Rc;
 
 use dardo_lines::buttons::plain;
-use dardo_protocol::brain::AxElement;
+use dardo_lines::secrets::{Secret, is_filled};
+use dardo_protocol::brain::{AxElement, Hidden};
 use dardo_system::{Attribute, Facts, Handle, Mapping, Point, Rect};
 
 use super::Row;
@@ -24,6 +26,8 @@ pub(super) struct Around {
 
 struct Step {
     element: Handle,
+    /// The number of the window that it is in, or of what is open.
+    window: usize,
     around: Rc<Around>,
     /// The row of the control that it is in.
     of: Option<usize>,
@@ -60,14 +64,16 @@ pub(super) fn walk_through(
     mut budget: Budget,
 ) -> (Vec<Row>, bool) {
     let nothing = Rc::new(Around::default());
-    let windows = windows.into_iter().map(|window| Step {
-        element: window,
+    let windows = windows.into_iter().zip(open.len()..).map(|(element, window)| Step {
+        element,
+        window,
         around: nothing.clone(),
         of: None,
         is_open: false,
     });
-    let opened = open.iter().map(|(open, around)| Step {
+    let opened = open.iter().zip(0..).map(|((open, around), window)| Step {
         element: open.clone(),
+        window,
         around: Rc::new(around.clone()),
         of: None,
         is_open: true,
@@ -76,15 +82,19 @@ pub(super) fn walk_through(
     let mut left: Vec<Step> = opened.chain(windows).collect();
     left.reverse();
     let mut rows: Vec<Row> = Vec::new();
+    let mut places: Vec<Inside> = Vec::new();
+    let mut is_cut = false;
     while let Some(Step {
         element,
+        window,
         around,
         of,
         is_open,
     }) = left.pop()
     {
         if rows.len() == most || !budget.take() {
-            return (rows, true);
+            is_cut = true;
+            break;
         }
         if !is_open && open.iter().any(|(open, _)| open.is(&*element)) {
             continue;
@@ -110,6 +120,7 @@ pub(super) fn walk_through(
         if let Some((control, text)) = of.zip(info.as_ref().and_then(text_of)) {
             rows[control].info.first_text.get_or_insert(text);
         }
+        let place = Inside { window, of };
         // The texts of a control that is not listed are those of no other one.
         let of = match is_usable(&facts) {
             true => info.is_some().then_some(rows.len()),
@@ -120,6 +131,7 @@ pub(super) fn walk_through(
             let children = shown(&element, &facts).unwrap_or(children);
             left.extend(children.into_iter().rev().map(|element| Step {
                 element,
+                window,
                 around: inside.clone(),
                 of,
                 is_open: false,
@@ -127,9 +139,60 @@ pub(super) fn walk_through(
         }
         if let Some(info) = info {
             rows.push(Row { info, element, facts });
+            places.push(place);
         }
     }
-    (rows, false)
+    (without_cards(rows, &places), is_cut)
+}
+
+/// Where a row was found.
+struct Inside {
+    window: usize,
+    /// The row of the control that it is in.
+    of: Option<usize>,
+}
+
+/// Beside the number of a card "Month" is that of the card. That number can come after it.
+fn without_cards(mut rows: Vec<Row>, places: &[Inside]) -> Vec<Row> {
+    let of_a_card = rows
+        .iter()
+        .zip(places)
+        .filter(|(row, _)| row.facts.hides() == Some(Secret::Card));
+    let windows: HashSet<usize> = of_a_card.map(|(_, place)| place.window).collect();
+    if windows.is_empty() {
+        return rows;
+    }
+    let beside = |(row, place): &(&mut Row, &Inside)| {
+        windows.contains(&place.window) && row.facts.hides().is_none() && row.facts.may_be_of_a_card()
+    };
+    for (row, _) in rows.iter_mut().zip(places).filter(beside) {
+        let chosen = row.info.value.take();
+        row.info.hidden = Some(state(chosen.as_deref()));
+        // Some lists are called what is chosen in them.
+        row.info.title.take_if(|title| Some(&*title) == chosen.as_ref());
+        row.info.first_text = None;
+        row.facts.found = Some(Secret::Card);
+    }
+    // What is chosen in a list can be a text in it.
+    let is_told: Vec<bool> = places
+        .iter()
+        .map(|place| place.of.is_none_or(|of| rows[of].info.hidden.is_none()))
+        .collect();
+    let told = rows.into_iter().zip(is_told).filter(|(_, is_told)| *is_told);
+    told.map(|(row, _)| row).collect()
+}
+
+/// What is in it nobody is told, but whether something is. Of a password not even that.
+pub(super) fn is_only_named(facts: &Facts) -> bool {
+    matches!(facts.hides(), Some(Secret::Card | Secret::Code))
+}
+
+/// All that is told of what somebody has written there.
+pub(super) fn state(written: Option<&str>) -> Hidden {
+    match written.is_some_and(is_filled) {
+        true => Hidden::Filled,
+        false => Hidden::Empty,
+    }
 }
 
 /// Of a list its header and the rows that show: a thousand notes take longer
@@ -179,8 +242,8 @@ fn first_line(text: &str) -> Option<&str> {
     lines.find(|line| !plain(line).is_empty())
 }
 
-/// `written`: what is written in it, unless that is nobody's business. `None`:
-/// nothing to use or to read, or not in the picture.
+/// `written`: what is written in it, unless that is nobody's business. Of what [`is_only_named`] it goes no further.
+/// `None`: nothing to use or to read, or not in the picture.
 pub(super) fn describe(
     facts: &Facts,
     written: impl FnOnce() -> Option<String>,
@@ -193,6 +256,7 @@ pub(super) fn describe(
         || matches!(facts.role.as_str(), "AXStaticText" | "AXCell" | "AXRow" | "AXImage");
     let [x, y, w, h] = place(facts.area.filter(|_| is_listed)?, picture)?;
     let written = written();
+    let hidden = is_only_named(facts).then(|| state(written.as_deref()));
     let value = written.as_deref().unwrap_or_default();
     // Of a field that nobody read, its kind says enough.
     let is_known = !value.is_empty() || is_field && written.is_none();
@@ -215,7 +279,8 @@ pub(super) fn describe(
         label: some(&facts.label),
         placeholder: some(&facts.placeholder),
         id: some(&facts.id),
-        value: some(cut(value, NAME)),
+        value: some(cut(value, NAME)).filter(|_| hidden.is_none()),
+        hidden,
         help: some(cut(&facts.help, NAME)),
         ancestor: some(ancestor),
         dialog: some(&around.dialog),

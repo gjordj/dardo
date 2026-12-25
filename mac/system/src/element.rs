@@ -144,6 +144,8 @@ pub struct Facts {
     /// `None`: it is nowhere on the screens.
     pub area: Option<Rect>,
     pub enabled: bool,
+    /// What it hides where its names alone do not say so: a "Month" beside the number of a card.
+    pub found: Option<Secret>,
 }
 
 /// How far out from what is at a place the one that takes a click there is: an
@@ -190,20 +192,42 @@ impl Facts {
             inside,
             area,
             enabled: next().and_then(Attribute::flag).unwrap_or(true),
+            found: None,
         })
     }
 
-    /// Of a password: what is in it is never read, nor what is under it. Its app says that it is one only while there
-    /// are dots in it, and then its names do.
-    pub fn is_secret(&self) -> bool {
-        self.role == SECRET || self.subrole == SECRET || self.hides() == Some(Secret::Password)
+    /// What is in it and for nobody to see. An app says of a password that it is one only while there are dots in it,
+    /// and then its names do.
+    pub fn hides(&self) -> Option<Secret> {
+        match () {
+            () if self.has_dots() => Some(Secret::Password),
+            () if self.found.is_some() => self.found,
+            () if self.can_hide() => self.names().hides(),
+            () => None,
+        }
     }
 
-    /// The same field while there were dots in it.
-    pub fn as_a_secret(self) -> Facts {
-        Facts {
-            subrole: SECRET.into(),
-            ..self
+    /// Of a password: what is in it is never read, nor what is under it.
+    pub fn is_secret(&self) -> bool {
+        self.hides() == Some(Secret::Password)
+    }
+
+    /// As its app says it. What is in it cannot be read on the screen.
+    pub fn has_dots(&self) -> bool {
+        self.role == SECRET || self.subrole == SECRET
+    }
+
+    /// The same, and it is known what it hides.
+    pub fn hiding(self, what: Secret) -> Facts {
+        match what {
+            Secret::Password => Facts {
+                subrole: SECRET.into(),
+                ..self
+            },
+            Secret::Card | Secret::Code => Facts {
+                found: Some(what),
+                ..self
+            },
         }
     }
 
@@ -213,10 +237,19 @@ impl Facts {
         matches!(self.role.as_str(), "AXTextField" | "AXComboBox") && self.subrole != "AXSearchField"
     }
 
-    fn hides(&self) -> Option<Secret> {
+    /// One chooses there, as the month of a card.
+    pub fn is_list(&self) -> bool {
+        self.role == "AXPopUpButton"
+    }
+
+    /// Whether it is of a card where another field of its window is.
+    pub fn may_be_of_a_card(&self) -> bool {
+        (self.can_hide() || self.is_list()) && self.names().may_be_of_a_card(self.is_list())
+    }
+
+    fn names(&self) -> Names<'_> {
         let read = [&*self.title, &*self.label, &*self.placeholder];
-        let names = Names::new(read, &self.help, [&self.id, &self.inside]);
-        self.can_hide().then(|| names.hides()).flatten()
+        Names::new(read, &self.help, [&self.id, &self.inside])
     }
 
     pub fn takes_text(&self) -> bool {
@@ -366,7 +399,7 @@ impl dyn Element {
         self.outwards().take(TAKES).find(|(_, facts)| takes(facts))
     }
 
-    /// What is written in it. The caller has seen that it is no password.
+    /// What is written in it. The caller has seen that it is no password, and tells nobody what else it hides.
     pub fn value(&self) -> Option<String> {
         self.text("AXValue")
     }
@@ -440,6 +473,34 @@ mod tests {
         }
         let search = FakeElement::new("AXTextField").with("AXSubrole", text("AXSearchField"));
         assert!(!is_secret(search.titled("Password")));
+    }
+
+    #[test]
+    fn what_is_of_a_card_is_no_password_and_hides_something_all_the_same() {
+        let facts = |role: &str, name: &str| {
+            let element: Handle = FakeElement::new(role).titled(name);
+            element.facts().unwrap()
+        };
+        let number = facts("AXTextField", "Card number");
+        assert_eq!((number.hides(), number.is_secret()), (Some(Secret::Card), false));
+        assert_eq!(facts("AXTextArea", "Card number").hides(), None);
+        for (role, name, may_be) in [
+            ("AXTextField", "Month", true),
+            ("AXPopUpButton", "Month", true),
+            ("AXTextField", "Number", true),
+            ("AXPopUpButton", "Number", false),
+            ("AXTextArea", "Month", false),
+            ("AXButton", "Month", false),
+            ("AXTextField", "Email", false),
+        ] {
+            let field = facts(role, name);
+            assert_eq!(
+                (field.hides(), field.may_be_of_a_card()),
+                (None, may_be),
+                "{role} {name}"
+            );
+            assert_eq!(field.hiding(Secret::Card).hides(), Some(Secret::Card));
+        }
     }
 
     #[test]

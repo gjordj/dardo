@@ -141,7 +141,7 @@ pub(crate) fn inside(question: &Handle) -> impl Iterator<Item = (Handle, Facts)>
             let Some((facts, children)) = element.facts_and_children() else {
                 continue;
             };
-            if !facts.is_secret() {
+            if facts.hides().is_none() {
                 left.extend(children);
             }
             return Some((element, facts));

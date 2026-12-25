@@ -130,24 +130,40 @@ pub(crate) const CARD_PARTS: Row = [
     "=号码|=號碼|=卡|=卡片",
     "=số|=thẻ|=thông tin thẻ",
 ];
-/// Cards that pay nothing, and the date of a birth.
+/// Cards that pay nothing.
 pub(crate) const NO_CARDS: Row = [
-    "id card|identity card|library card|membership card|loyalty card|sim card|insurance card|health card|birth",
-    "tarjeta de identidad|tarjeta sanitaria|tarjeta de embarque|tarjeta de fidelidad|tarjeta sim|tarjeta de socio|\
-     nacimiento",
-    "carte d identité|carte de fidélité|carte vitale|carte d embarquement|carte sim|carte grise|naissance",
-    "*kundenkarte|*gesundheitskarte|*versichertenkarte|*bordkarte|*mitgliedskarte|sim karte|sim karten|*geburt",
-    "carta d identità|carta di identità|carta d imbarco|carta di imbarco|carta fedeltà|carta sim|nascita",
+    "id card|identity card|library card|membership card|loyalty card|sim card|insurance card|health card",
+    "tarjeta de identidad|tarjeta sanitaria|tarjeta de embarque|tarjeta de fidelidad|tarjeta sim|tarjeta de socio",
+    "carte d identité|carte de fidélité|carte vitale|carte d embarquement|carte sim|carte grise",
+    "*kundenkarte|*gesundheitskarte|*versichertenkarte|*bordkarte|*mitgliedskarte|sim karte|sim karten",
+    "carta d identità|carta di identità|carta d imbarco|carta di imbarco|carta fedeltà|carta sim",
     "cartão de cidadão|cartão do cidadão|cartão de embarque|cartão de fidelidade|cartão fidelidade|cartão sim|\
-     cartão de saúde|nascimento",
-    "*klantenkaart|*identiteitskaart|*instapkaart|*simkaart|*bonuskaart|*geboorte",
-    "karty pokładowej|karty lojalnościowej|karty sim|karty pobytu|karty klienta|urodzenia",
-    "κάρτας sim|κάρτας επιβίβασης|κάρτας μέλους|κάρτας υγείας|γέννησης",
-    "*بطاقة الهوية|*البطاقة الشخصية|*بطاقة الصعود|*بطاقة العضوية|*بطاقة الأحوال|*الميلاد",
-    "*会員カード|*ポイントカード|*マイナンバーカード|*在留カード|*図書館カード|*生年|*誕生",
-    "*회원카드|*회원 카드|*멤버십 카드|*포인트카드|*유심|*생년|*생일|*출생",
-    "*会员卡|*會員卡|*电话卡|*電話卡|*社保卡|*登机|*登機|*图书卡|*出生|*生日",
-    "thẻ căn cước|thẻ thành viên|thẻ lên máy bay|thẻ sim|thẻ bảo hiểm|thẻ thư viện|ngày sinh|năm sinh|tháng sinh",
+     cartão de saúde",
+    "*klantenkaart|*identiteitskaart|*instapkaart|*simkaart|*bonuskaart",
+    "karty pokładowej|karty lojalnościowej|karty sim|karty pobytu|karty klienta",
+    "κάρτας sim|κάρτας επιβίβασης|κάρτας μέλους|κάρτας υγείας",
+    "*بطاقة الهوية|*البطاقة الشخصية|*بطاقة الصعود|*بطاقة العضوية|*بطاقة الأحوال",
+    "*会員カード|*ポイントカード|*マイナンバーカード|*在留カード|*図書館カード",
+    "*회원카드|*회원 카드|*멤버십 카드|*포인트카드|*유심",
+    "*会员卡|*會員卡|*电话卡|*電話卡|*社保卡|*登机|*登機|*图书卡",
+    "thẻ căn cước|thẻ thành viên|thẻ lên máy bay|thẻ sim|thẻ bảo hiểm|thẻ thư viện",
+];
+/// Beside a card, too, a birth has a month, and what is paid can be that of a month.
+pub(crate) const NO_CARD_DATES: Row = [
+    "birth|amount|total|sum|price|pay|quantity",
+    "nacimiento|importe|cantidad|precio|a pagar|cuota",
+    "naissance|montant|somme|prix|à payer|quantité",
+    "*geburt|*betrag|*summe|*preis|zu zahlen|*menge",
+    "nascita|importo|totale|somma|prezzo|da pagare|quantità",
+    "nascimento|valor|montante|preço|quantia|quantidade",
+    "*geboorte|*bedrag|*prijs|te betalen|aantal",
+    "urodzenia|kwota|suma|cena|do zapłaty|ilość",
+    "γέννησης|ποσό|σύνολο|τιμή|πληρωτέο|ποσότητα",
+    "*الميلاد|*المبلغ|*الإجمالي|*السعر|*الكمية",
+    "*生年|*誕生|*金額|*合計|*価格|*数量",
+    "*생년|*생일|*출생|*금액|*합계|*가격|*수량",
+    "*出生|*生日|*金额|*金額|*总计|*總計|*价格|*價格|*数量|*數量",
+    "ngày sinh|năm sinh|tháng sinh|số tiền|tổng|giá|số lượng",
 ];
 
 /// A code that was sent to them, or that their telephone shows, and that of a card, which goes by the same words.

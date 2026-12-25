@@ -40,7 +40,7 @@ pub(crate) trait Keys: Send {
     fn are_with(&self, front: i32) -> bool;
     /// Some program is taking a password or another secret right now.
     fn are_secret(&self) -> bool;
-    /// What an element is, and one that was for a password still is.
+    /// What an element is, and what it was found to hide it still hides.
     fn as_it_was(&self, element: &Handle, facts: Facts) -> Facts;
 }
 
@@ -122,7 +122,7 @@ fn look(scope: Scope, keys: &dyn Keys) -> Result<Focus, Unanswered> {
 struct Field {
     element: Handle,
     is_page: bool,
-    is_secret: bool,
+    hides: bool,
     area: Answer<Rect>,
 }
 
@@ -133,14 +133,14 @@ impl Field {
         Ok(Field {
             element,
             is_page: facts.role == WEB_AREA,
-            is_secret: facts.is_secret(),
+            hides: facts.hides().is_some(),
             area,
         })
     }
 
     fn focus(self) -> Focus {
         match self.area {
-            _ if !self.is_secret => Focus::Harmless,
+            _ if !self.hides => Focus::Harmless,
             Ok(Some(area)) => Focus::Password(area),
             Err(Unanswered::NotAllowed) => Focus::Unsure(Hold::NoAccess),
             Ok(None) | Err(_) => Focus::Unsure(Hold::NoBounds),
@@ -159,7 +159,7 @@ impl Field {
             if parent.is_page {
                 break;
             }
-            if parent.is_secret {
+            if parent.hides {
                 return Ok(parent);
             }
             inside = parent.element;
@@ -208,6 +208,7 @@ pub(crate) mod testing {
     use std::collections::HashMap;
     use std::sync::Arc;
 
+    use dardo_lines::secrets::Secret;
     use dardo_system::testing::FakeElement;
 
     use super::*;
@@ -255,7 +256,7 @@ pub(crate) mod testing {
 
         fn as_it_was(&self, element: &Handle, facts: Facts) -> Facts {
             match self.shown.as_ref().is_some_and(|shown| shown.is(&**element)) {
-                true => facts.as_a_secret(),
+                true => facts.hiding(Secret::Password),
                 false => facts,
             }
         }

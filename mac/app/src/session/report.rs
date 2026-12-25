@@ -58,6 +58,7 @@ impl Typing {
             title,
             context,
             takes_text,
+            hidden,
             ..
         } = self.focus;
         AxElement {
@@ -66,6 +67,7 @@ impl Typing {
             dialog: context,
             app: self.bundle,
             takes_text,
+            hidden,
             ..AxElement::default()
         }
     }
@@ -78,6 +80,7 @@ fn no_window() -> AxFocus {
         context: None,
         takes_text: None,
         after_cmd: None,
+        hidden: None,
     }
 }
 
@@ -217,6 +220,7 @@ mod tests {
             context: None,
             takes_text: Some(true),
             after_cmd: Some("c_1".into()),
+            hidden: None,
         };
         let known = Known {
             down: vec!["shift".into()],
@@ -415,6 +419,7 @@ mod tests {
                 context: Some("New note".into()),
                 takes_text: Some(true),
                 after_cmd: None,
+                hidden: None,
             },
         };
         let field = typing("Note").element();

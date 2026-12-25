@@ -269,7 +269,8 @@
                      "description": "What Space or Return would press: the focused element of the target app; without a target, that of the app that has the keyboard, also when it is a panel over the frontmost one, or in Background mode of the app last acted on. Absent: nobody can tell. title is its name (title, description, placeholder, help, else its nearest named ancestor); context is the title and text of the dialog around it. Never a value.",
                      "properties": {"role": {"type": "string"}, "title": {"type": "string"}, "context": {"type": "string"},
                                     "takes_text": {"type": "boolean", "description": "Whether text typed now goes into a text there. false only when that is certain, as of a page to read or a button: the brain then types nothing. Absent: the client cannot tell, as of a game."},
-                                    "after_cmd": {"type": "string", "description": "cmd_id of the last command the client had run when it read this focus; the brain ignores a focus read that a later focus-moving command may have made stale."}}},
+                                    "after_cmd": {"type": "string", "description": "cmd_id of the last command the client had run when it read this focus; the brain ignores a focus read that a later focus-moving command may have made stale."},
+                                    "hidden": {"enum": ["filled", "empty"], "description": "As in an AXElement."}}},
         "frames_held": {"type": "string", "maxLength": 200, "description": "Present while the client has held every frame for about 2 s because it cannot hide a password field or has no Accessibility access: the reason. The brain starts no turn and Live acts on nothing until it is gone and a newer frame arrives."},
         "app_asks": {"type": "string", "maxLength": 200, "description": "What an app asks the user now and did not ask before the agent began, in a sheet, an alert or a dialog of a web page: its title and its first words, on one line, and never a value. A question often comes up a moment after the command that brought it, so the client looks for about 2 s after the last one, and no longer once the user pressed something. Never told while frames are held. Absent: there is none, or the client cannot tell."}
       },
@@ -320,9 +321,10 @@
         "takes_text": {"type": "boolean", "description": "Only of what has the keyboard (a query with focus): as in ax_focus."},
         "keys": {"type": "string", "description": "Only of a command in a closed menu (a query with menus or chooses): the keys that do the same, as a `press` line takes them."},
         "first_text": {"type": "string", "description": "Of a control that has texts in it: the first one that can be read, when the app tells of each by itself, or the first line of a name in several lines. No text is cut at a comma or a space. People call a row by it that says more below."},
+        "hidden": {"enum": ["filled", "empty"], "description": "Only of a field for the number, the date or the code of a card, or for a code that was sent to the user: whether something is in it. What it is nobody is told, so there is no value then, and the field is black in every frame."},
         "x": {"type": "integer"}, "y": {"type": "integer"}, "w": {"type": "integer"}, "h": {"type": "integer"}
       },
-      "examples": [{"n": 2, "role": "field", "placeholder": "Search", "enabled": false, "x": 10, "y": 20, "w": 200, "h": 24}]
+      "examples": [{"n": 2, "role": "field", "placeholder": "Search", "enabled": false, "x": 10, "y": 20, "w": 200, "h": 24}, {"n": 3, "role": "AXTextField", "label": "Card number", "hidden": "filled", "x": 10, "y": 60, "w": 200, "h": 24}]
     },
     "AXResult": {
       "x-events": ["ax.result"], "x-direction": "client-to-brain",

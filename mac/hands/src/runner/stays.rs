@@ -10,8 +10,8 @@ use dardo_system::{Handle, Point};
 use super::Runner;
 use crate::order::{Action, Order, Refusal, Scope};
 
-const STAYS: &str = "what a field for a password holds stays in it: it is not copied, cut or dragged out, and its menu \
-                     stays closed";
+const STAYS: &str = "what is in a field for a password, a card or a code stays there: it is not copied, cut or dragged \
+                     out, and its menu stays closed";
 /// From the text in a field up to the field.
 const PARENTS: usize = 4;
 /// Pages in pages.
@@ -43,7 +43,10 @@ pub(super) fn hides_what_is_selected(app: &Handle) -> bool {
 }
 
 fn is_in_one(element: Handle) -> bool {
-    element.outwards().take(PARENTS).any(|(_, facts)| facts.is_secret())
+    element
+        .outwards()
+        .take(PARENTS)
+        .any(|(_, facts)| facts.hides().is_some())
 }
 
 impl Runner {

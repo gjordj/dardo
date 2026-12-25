@@ -151,10 +151,10 @@ impl Runner {
         Ok(Done { secret, ..done })
     }
 
-    /// Whether what is typed there may be a password.
+    /// Whether what is typed there may be a password, or is for nobody else to see.
     pub(super) fn is_secret(&self, field: Option<&Facts>, app: Process) -> bool {
         match field {
-            Some(facts) if facts.is_secret() => true,
+            Some(facts) if facts.hides().is_some() => true,
             Some(facts) if facts.takes_text() => false,
             // Nobody knows, unless macOS does.
             _ => !self.is_front(app),
