@@ -17,7 +17,7 @@ use tokio::time::Instant;
 
 use crate::desk::{ActingTurn, Adds, Delegated, Desk, News, Note, Order};
 use crate::failure::Failure;
-use crate::history::{PAST_LASTS, Past};
+use crate::history::{LIST_LASTS, Past};
 use crate::plan::{self, BrokenOff, End, Plan};
 use crate::targets::{Targets, has_to_look};
 
@@ -25,8 +25,8 @@ use crate::targets::{Targets, has_to_look};
 const MAX_SAID: usize = 400;
 /// Of how a delegated task ended. What it found out is in that.
 const MAX_NOTE: usize = 4000;
-/// A list that nobody came back to for so long is not under way any more. A
-/// procedure is, for as long as what was said counts.
+/// A list that nobody came back to for so long is not under way any more, unless it is one of
+/// theirs.
 const FORGOTTEN: Duration = Duration::from_secs(300);
 /// Of what they asked for, when a procedure of it was broken off, in characters.
 const MAX_ASKED: usize = 400;
@@ -541,7 +541,7 @@ impl Tools {
     /// The parts of the list that are still to do.
     pub fn left(&self) -> Vec<String> {
         let plan = self.plan.borrow();
-        let lasts = if plan.has_numbers() { PAST_LASTS } else { FORGOTTEN };
+        let lasts = if plan.has_numbers() { LIST_LASTS } else { FORGOTTEN };
         match self.planned.get().elapsed() < lasts {
             true => plan.left().map(|step| step.says.clone()).collect(),
             false => vec![],
@@ -633,6 +633,18 @@ impl Tools {
             self.plan.take();
             self.show_plan();
         }
+    }
+
+    /// The work ended before a list of theirs did. What they are told of it, for they can come
+    /// back to it. `None`: it was at none.
+    pub fn breaks_off(&self, tongue: Tongue) -> Option<String> {
+        let is_theirs = self.is_in_a_procedure() || self.before.borrow().is_some();
+        if !(self.is_planned.get() && is_theirs) {
+            return None;
+        }
+        let now = Instant::now();
+        self.end_plan();
+        self.past.left_since(now, tongue)
     }
 
     /// Nobody comes back to a list of the model's own.
@@ -1054,8 +1066,12 @@ mod tests {
         }
         let past = broken_off(&world);
         let tools = world.tools(unbounded_channel().0).goes_on_from(past);
-        sleep(PAST_LASTS + Duration::from_secs(1)).await;
+        // A limit of the model, and the night after it.
+        sleep(LIST_LASTS - Duration::from_secs(1)).await;
+        assert!(tools.broken_off().is_some() && tools.is_to_go_on("sigue"));
+        sleep(Duration::from_secs(2)).await;
         assert!(tools.broken_off().is_none() && write(&tools, &[]).is_err());
+        assert!(!tools.is_to_go_on("sigue"));
     }
 
     /// "Sigue" can be about that list, or about what they asked for since.

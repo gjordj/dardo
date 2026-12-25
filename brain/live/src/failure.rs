@@ -32,6 +32,15 @@ impl Failure {
         })
     }
 
+    /// With another sentence behind the first.
+    pub fn with(mut self, more: &str) -> Failure {
+        if !self.what.ends_with(['.', '!', '?', '…']) {
+            self.what.push('.');
+        }
+        self.what += &format!(" {more}");
+        self
+    }
+
     /// It ended without the model, for this reason.
     pub fn because(why: &str) -> Failure {
         Failure {
@@ -69,6 +78,17 @@ mod tests {
         assert_eq!(failure.to_string(), told);
         assert_eq!(read(&["No."]).unwrap().to_string(), "No.");
         assert_eq!((read(&[]), read(&[" ", "Load it again"])), (None, None));
+    }
+
+    #[test]
+    fn another_sentence_comes_behind_the_first() {
+        for (first, both) in [
+            ("No network", "No network. 1 of 2 is done."),
+            ("I could not.", "I could not. 1 of 2 is done."),
+        ] {
+            let failure = read(&[first, "Load it"]).unwrap().with("1 of 2 is done.");
+            assert_eq!((&*failure.what, failure.tried.len()), (both, 1));
+        }
     }
 
     #[test]

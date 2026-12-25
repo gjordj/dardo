@@ -24,8 +24,9 @@ impl Planning {
         self.memory.remember(now, mode, title, &result(outcome, said), by_user);
     }
 
-    /// How it ended, for the user and the task list.
-    pub(super) fn report(&self, task: u64, outcome: &Outcome, model: &str) -> Ending {
+    /// How it ended, for the user and the task list. `left`: what they are told of a list that
+    /// was broken off with it.
+    pub(super) fn report(&self, task: u64, outcome: &Outcome, model: &str, left: Option<String>) -> Ending {
         let Some(problem) = outcome.problem(self.place.tongue()) else {
             let words = outcome.words().unwrap_or(outcome.as_str());
             self.place.board.note(task, words);
@@ -38,18 +39,23 @@ impl Planning {
             true => with_hint(&problem, self.slow_model_hint(model)),
             false => problem,
         };
-        match outcome {
-            // It may be done.
-            Outcome::Unverified { .. } => self.place.error(outcome.as_str(), &message),
-            _ => self.place.failed(outcome.as_str(), Failure::because(&message)),
-        }
+        let failure = Failure::because(&message);
+        let failure = match left {
+            Some(left) => failure.with(&left),
+            None => failure,
+        };
         // Never to be read as a success.
         let note = match outcome {
             Outcome::Unverified { claim, .. } if !claim.is_empty() => {
                 prefix(&format!("Not verified: {}", squash(&redact(claim))), MAX_MESSAGE).to_owned()
             }
-            _ => message,
+            _ => failure.what.clone(),
         };
+        match outcome {
+            // It may be done.
+            Outcome::Unverified { .. } => self.place.error(outcome.as_str(), &message),
+            _ => self.place.failed(outcome.as_str(), failure),
+        }
         self.place.board.note(task, &note);
         Ending::Stopped
     }

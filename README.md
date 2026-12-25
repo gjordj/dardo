@@ -176,7 +176,8 @@ that for a moment, as macOS does only with those that it saves.
 - **A written procedure**, "do what this page says", gets a line for each of its steps,
   up to 40. It is read to its end first. A step is crossed off once the screen shows
   that it worked, and at the end you hear how many are done, and which are not and why.
-  After a stop "go on" takes the first open one, for half an hour.
+  When it is broken off, by you or by a limit of Claude, you hear how far it got, and
+  "go on" takes the first open one, for a day.
 - **Messages to three people or more** are a list, too, of up to twelve: who gets one,
   and the message word for word, or what a long one is about. You see it before anything
   goes out. One yes is for all of it, or say first what to change: "not to Theo". Then

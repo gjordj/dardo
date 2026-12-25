@@ -280,7 +280,12 @@ impl Mind {
     /// Only when the model did not get there.
     async fn fails(&mut self, asked: &str, first: Option<String>, look: bool, sure: &SetOnce<()>) -> Option<News> {
         let answer = self.answer(asked, first, look, sure).await;
-        answer.problem(self.tongue).map(News::Failed)
+        let failure = answer.problem(self.tongue)?;
+        let left = self.tools.breaks_off(self.tongue);
+        Some(News::Failed(match left {
+            Some(left) => failure.with(&left),
+            None => failure,
+        }))
     }
 
     /// Answer what the history has for the model, until there is nothing left
@@ -437,7 +442,7 @@ impl Mind {
         let count = self.tools.count(self.tongue);
         if let Some(mut failure) = reply.failed.take() {
             if let Some(count) = count {
-                failure.what = format!("{} {count}", failure.what);
+                failure = failure.with(&count);
             }
             self.history.told_them(&failure.what);
             self.tools.give_up(&failure);

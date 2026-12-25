@@ -434,12 +434,9 @@ impl Plan {
         format!("{}. All of it{yes}:{steps}", self.progress(true))
     }
 
-    /// For the user, once it is over: how many are done, and which are not and
-    /// why. `None`: nobody counts parts without numbers.
-    pub fn count(&self, tongue: Tongue) -> Option<String> {
-        if !self.has_numbers() {
-            return None;
-        }
+    /// For the user: how many are done, were skipped or did not work. Once nobody goes on with
+    /// it, also which those are and why, and which are open.
+    fn count(&self, tongue: Tongue, is_over: bool) -> String {
         let (all, mut done) = (self.steps.len(), 0);
         let (mut skipped, mut failed, mut open) = (Named::default(), Named::default(), Named::default());
         for step in &self.steps {
@@ -449,7 +446,8 @@ impl Plan {
                 Some(End::Done) => done += 1,
                 Some(End::Skipped(why)) => skipped.add(name, why),
                 Some(End::Failed(tried)) => failed.add(name, tried),
-                None => open.add(name, ""),
+                None if is_over => open.add(name, ""),
+                None => {}
             }
         }
         let mut says = match self.is_agreed {
@@ -477,31 +475,43 @@ impl Plan {
         ] {
             if let Some(which) = named.told(tongue) {
                 let what = tongue.pick(if named.count == 1 { one } else { more });
-                says += &format!(", {} {what}: {which}", named.count);
+                says += &format!(", {} {what}", named.count);
+                if is_over {
+                    says += &format!(": {which}");
+                }
             }
         }
-        Some(says + ".")
+        says + "."
     }
 }
 
-/// For the user: how all of these ended, which were for one request. The steps of one that
-/// had to be written in two halves are counted together, and so are the messages.
-pub fn count(lists: &[Plan], tongue: Tongue) -> Option<String> {
+/// Those of one request are counted as one list of steps and one of messages, also when they
+/// had to be written in two halves. Nobody counts parts without numbers.
+fn together(lists: &[Plan]) -> Vec<Plan> {
     let of = |is_agreed: bool| {
         let lists = lists
             .iter()
             .filter(|list| list.is_agreed == is_agreed && list.has_numbers());
-        let steps = lists.flat_map(|list| list.steps.iter().cloned()).collect();
-        let all = Plan {
-            steps,
+        Plan {
+            steps: lists.flat_map(|list| list.steps.iter().cloned()).collect(),
             is_agreed,
             ..Plan::default()
-        };
-        all.count(tongue)
+        }
     };
-    let counts: Vec<String> = [false, true].into_iter().filter_map(of).collect();
+    let all = [false, true].map(of);
+    all.into_iter().filter(|list| !list.steps.is_empty()).collect()
+}
+
+/// For the user: how all of these ended, which were for one request. `None`: there is nothing
+/// to count.
+pub fn count(lists: &[Plan], tongue: Tongue) -> Option<String> {
+    let counts = together(lists).into_iter().map(|list| list.count(tongue, true));
+    let counts: Vec<String> = counts.collect();
     (!counts.is_empty()).then(|| counts.join(" "))
 }
+
+/// How they go on with a list that was broken off.
+const SAY_GO_ON: [&str; 2] = ["Say “go on” and I go on from there.", "Di «sigue» y sigo por ahí."];
 
 /// What a model does when the list that is over had no room for more.
 const IF_MORE: &str = "If there are more, write those now";
@@ -539,6 +549,14 @@ pub struct BrokenOff {
 }
 
 impl BrokenOff {
+    /// For the user: how far all of it got, and how it goes on.
+    pub fn told(&self, tongue: Tongue) -> String {
+        let at_hand = successors(Some(self), |list| list.before.as_deref()).map(|list| &list.plan);
+        let all: Vec<Plan> = self.over.iter().chain(at_hand).cloned().collect();
+        let counts = together(&all).into_iter().map(|list| list.count(tongue, false) + " ");
+        counts.collect::<String>() + tongue.pick(SAY_GO_ON)
+    }
+
     /// The messages that they had said yes to, here or on what goes on after it, when some
     /// are left.
     pub fn messages(&self) -> Vec<&Plan> {
@@ -868,8 +886,8 @@ mod tests {
 
     #[test]
     fn the_user_hears_how_many_are_done_and_why_others_are_not() {
-        let count = |list: &Plan| [Tongue::English, Tongue::Spanish].map(|tongue| list.count(tongue).unwrap());
-        assert_eq!(plan(&["Find it", "Send it"], 2).count(Tongue::English), None);
+        let count = |list: &Plan| [Tongue::English, Tongue::Spanish].map(|tongue| list.count(tongue, true));
+        assert_eq!(super::count(&[plan(&["Find it", "Send it"], 2)], Tongue::English), None);
         let mut list = procedure(17, 17);
         assert_eq!(count(&list), ["17 of 17 steps done.", "17 de 17 pasos hechos."]);
         for (which, why) in [("5", "you said no"), ("13", "it was so already"), ("6", "you said no")] {
@@ -968,11 +986,40 @@ mod tests {
         assert_eq!(list.steps[3], Step::read("+4. Zoe: her boat"));
         assert!(list.whole().contains(". All of it, and they said yes to it:\n1. "));
         assert_eq!(
-            [Tongue::English, Tongue::Spanish].map(|tongue| list.count(tongue).unwrap()),
+            [Tongue::English, Tongue::Spanish].map(|tongue| list.count(tongue, true)),
             [
                 "1 of 4 messages sent, 1 skipped: Ada (you said no), 2 not sent: Theo and Zoe.",
                 "1 de 4 mensajes enviados, 1 saltado: Ada (you said no), 2 sin enviar: Theo y Zoe.",
             ]
+        );
+    }
+
+    /// Nobody goes on with it by themselves, so they have to know how.
+    #[test]
+    fn of_one_that_was_broken_off_they_hear_how_far_it_got() {
+        let mut steps = procedure(17, 4);
+        steps.end(Some("9"), End::Skipped("you said no".into())).unwrap();
+        let of = |plan: Plan, before: Option<BrokenOff>| BrokenOff {
+            asked: String::new(),
+            plan,
+            before: before.map(Box::new),
+            over: vec![],
+        };
+        let told = |list: &BrokenOff| [Tongue::English, Tongue::Spanish].map(|tongue| list.told(tongue));
+        let list = of(steps, None);
+        let both = [
+            "4 of 17 steps done, 1 skipped. Say “go on” and I go on from there.",
+            "4 de 17 pasos hechos, 1 saltado. Di «sigue» y sigo por ahí.",
+        ];
+        assert_eq!(told(&list), both);
+        let mut to_three = Plan {
+            is_agreed: true,
+            ..messages(&["Nora: her talk", "Theo: his photo", "Ada: her post"]).unwrap()
+        };
+        tick(&mut to_three);
+        assert_eq!(
+            told(&of(to_three, Some(list)))[0],
+            "4 of 17 steps done, 1 skipped. 1 of 3 messages sent. Say “go on” and I go on from there."
         );
     }
 

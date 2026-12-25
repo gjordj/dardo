@@ -14,6 +14,7 @@ use futures_util::future::{LocalBoxFuture, join};
 use futures_util::stream::LocalBoxStream;
 use tokio::sync::mpsc::unbounded_channel;
 use tokio::sync::oneshot;
+use tokio::time::Instant;
 
 use super::{AtWork, More, Planning};
 use crate::session::board::Ending;
@@ -90,6 +91,7 @@ impl Planning {
             self.get_ready().await;
         };
         let work = async { join(work, next).await.0 };
+        let began = Instant::now();
         let ended = unless(cut(&at_work.turn, self.too_late()), work).await;
         // With what they added to it since.
         let title = at_work.asked.cause().task;
@@ -113,7 +115,8 @@ impl Planning {
             Ok(Answer::Failed(error)) => Outcome::call_failed(&spec, &error, ""),
         };
         self.remember(task, &title, &outcome, "");
-        self.report(task, &outcome, &spec)
+        let left = self.memory.past.left_since(began, place.tongue());
+        self.report(task, &outcome, &spec, left)
     }
 }
 
@@ -153,7 +156,7 @@ mod tests {
 
     use dardo_gate::AskedFor;
     use dardo_kernel::ModelError;
-    use dardo_kernel::config::SpokenShortcut;
+    use dardo_kernel::config::{Config, SpokenShortcut};
     use dardo_kernel::online::OFFLINE;
     use dardo_kernel::testing::{Reply, ScriptedModel};
     use dardo_planner::why_unread;
@@ -164,7 +167,7 @@ mod tests {
 
     use super::*;
     use crate::session::planning::Wanted;
-    use crate::session::testing::{World, judged_by_words, named};
+    use crate::session::testing::{World, judged, judged_by_words, named};
 
     /// The model that is kept running plays `replies`; the planner has none.
     fn world<R: Into<Reply>>(mode: &str, replies: impl IntoIterator<Item = R>) -> (World, Rc<ScriptedModel>) {
@@ -521,13 +524,52 @@ mod tests {
                 "DONE".into(),
             ];
             let (world, model) = world::<Reply>("drive", replies);
-            ask(&world, typed("close the shop as it says there")).await;
+            let broken_off = ask(&world, typed("close the shop as it says there")).await;
+            let error = &world.app.heard("error")[0];
+            let why = error["message"].as_str().unwrap();
+            assert!(
+                why.ends_with("no network. 0 of 2 steps done, 1 skipped. Say “go on” and I go on from there."),
+                "{why}"
+            );
+            assert_eq!(broken_off["notes"], json!([why]));
             for words in between {
                 ask(&world, typed(words)).await;
             }
             assert_eq!(model.turns(), 2);
             ask(&world, typed("go on")).await;
             assert!(model.prompt(2).contains(told), "{}", model.prompt(2));
+        }
+    }
+
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn at_its_time_limit_they_hear_how_far_the_list_got() {
+        for (begins, has_a_list) in [
+            (
+                "plan \"1. Lock the door\" \"2. Count the till\"\nskip 1 \"it was so already\"\npress tab",
+                true,
+            ),
+            ("press tab", false),
+        ] {
+            let never = Reply {
+                before_first: Duration::from_secs(9999),
+                ..Reply::from("DONE")
+            };
+            let config = Config {
+                max_seconds: 120.0,
+                ..judged()
+            };
+            let world = World::with(json!({"mode": "drive"}), ScriptedModel::new([""; 0]), config);
+            let model = ScriptedModel::new([Reply::from(begins), never]);
+            world.services.kept.replace(Some(model));
+            ask(&world, typed("close the shop as it says there")).await;
+            let why = world.app.values("error", "message").remove(0);
+            assert!(why.starts_with("Task exceeded its time limit"), "{why}");
+            let how = ". 0 of 2 steps done, 1 skipped. Say “go on” and I go on from there.";
+            assert_eq!(
+                (why.ends_with(how), why.contains("steps")),
+                (has_a_list, has_a_list),
+                "{why}"
+            );
         }
     }
 

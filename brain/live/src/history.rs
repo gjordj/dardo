@@ -37,6 +37,9 @@ const BEFORE: &str = "What was said longer ago in this conversation, cut to a li
                       of it again by yourself, but what they say now can be about it.";
 /// What was before counts for so long: after that it is about something else.
 pub const PAST_LASTS: Duration = Duration::from_mins(30);
+/// A list of theirs waits longer: a limit of the model can last for hours, and a night can
+/// come before they go on.
+pub const LIST_LASTS: Duration = Duration::from_hours(24);
 /// What the model is told of the time between two conversations.
 const PAUSED: &str = "[Dardo note] Then the conversation was off for a while. The screen may be another one by now, \
                       and what you had delegated may have ended. What they say next may be about all that or about \
@@ -137,8 +140,15 @@ impl Past {
 
     pub(crate) fn list(&self) -> Option<BrokenOff> {
         let left = self.0.list.borrow();
-        let left = left.as_ref().filter(|left| left.since.elapsed() <= PAST_LASTS)?;
+        let left = left.as_ref().filter(|left| left.since.elapsed() <= LIST_LASTS)?;
         Some(left.list.clone())
+    }
+
+    /// What they are told of a list that was broken off since `then`. `None`: none was.
+    pub fn left_since(&self, then: Instant, tongue: Tongue) -> Option<String> {
+        let is_new = self.0.list.borrow().as_ref().is_some_and(|left| left.since >= then);
+        let list = self.list().filter(|_| is_new)?;
+        Some(list.told(tongue))
     }
 
     /// Somebody is at it again.
