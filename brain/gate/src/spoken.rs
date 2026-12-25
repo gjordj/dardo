@@ -6,6 +6,7 @@ use dardo_text::courtesies::{COURTESIES, HESITATIONS, MURMURS, OPENINGS};
 use dardo_text::unicode::without_marks;
 use regex::Regex;
 
+use crate::dictated;
 use crate::linear::build;
 use crate::reading::normalize;
 use crate::word_tables as tables;
@@ -114,6 +115,20 @@ pub fn whole(text: &str) -> Regex {
 /// Small letters without accents.
 pub fn plain(words: &str) -> String {
     without_marks(&normalize(words)).replace('’', "'")
+}
+
+/// Any of the words of a name that tell them from others: "Theo" or "Lind", and only "Cena" of
+/// "Cena de viernes".
+pub fn any_name_of(who: &str) -> Option<String> {
+    let who = without_marks(who);
+    let all: Vec<&str> = dictated::words(&who).collect();
+    let is_long = |name: &&str| name.chars().count() > 2 && !tables::IN_ANY_NAME.contains(&plain(name).as_str());
+    let long: Vec<&str> = all.iter().copied().filter(is_long).collect();
+    let is_a_name = |name: &&str| !name.starts_with(char::is_lowercase);
+    let names: Vec<&str> = long.iter().copied().filter(is_a_name).collect();
+    let said = [names, long, all].into_iter().find(|names| !names.is_empty())?;
+    let said: Vec<String> = said.into_iter().map(plain).collect();
+    Some(format!("(?:{})", said.join("|")))
 }
 
 /// The words of a line, with one space where there were signs.

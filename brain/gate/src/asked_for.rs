@@ -21,7 +21,7 @@ use crate::asks_first::asks_first;
 use crate::dictated::{self, Text};
 use crate::effect::{Effect, Effects};
 use crate::fields::{is_mail, is_search};
-use crate::spoken::{begins, pattern, plain, whole, word};
+use crate::spoken::{any_name_of, begins, pattern, plain, whole, word};
 use crate::word_tables as tables;
 use crate::words::{is_for_a_message, names_cookies, pays_elsewhere};
 use crate::yes_or_no::{approves, says_no};
@@ -54,7 +54,7 @@ static PAYS_THEM: LazyLock<Regex> = LazyLock::new(|| {
 /// "Pay it at 5".
 static HOUR: LazyLock<Regex> = LazyLock::new(|| pattern(r" (?:at|a las?) \d"));
 static TAKES_BACK: LazyLock<Regex> = LazyLock::new(|| whole(&format!("(?:{})", tables::TAKES_BACK)));
-static CLAUSE: LazyLock<Regex> = LazyLock::new(|| pattern(r"[.,;:!?¡¿()…]+|\b(?:pero|but|sino|mejor)\b"));
+pub(crate) static CLAUSE: LazyLock<Regex> = LazyLock::new(|| pattern(r"[.,;:!?¡¿()…]+|\b(?:pero|but|sino|mejor)\b"));
 static TURNS_ON: LazyLock<Regex> = LazyLock::new(|| word(tables::TURNS_ON));
 static TURNS_OFF: LazyLock<Regex> = LazyLock::new(|| word(tables::TURNS_OFF));
 static CHANGES: LazyLock<Regex> =
@@ -360,14 +360,9 @@ impl AskedFor {
 
     /// They name this one, and nothing is to go there: "a Theo no", "everybody but Theo".
     pub fn leaves_out(&self, who: &str) -> bool {
-        let who = plain(who);
-        // "De" and "la" are in other names, too.
-        let (long, short): (Vec<&str>, Vec<&str>) = dictated::words(&who).partition(|name| name.chars().count() > 2);
-        let who = if long.is_empty() { short } else { long };
-        if who.is_empty() {
+        let Some(who) = any_name_of(who) else {
             return false;
-        }
-        let who = format!("(?:{})", who.join("|"));
+        };
         let not_them = word(&[&format!("(?:{}) (?:.* )?{who}", tables::NOT_THAT.join("|"))]);
         let but_them = word(&[&tables::LEAVES_OUT.join("|").replace("{who}", &who)]);
         let mut clauses = self.said.lines().flat_map(|line| CLAUSE.split(line));

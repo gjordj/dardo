@@ -1,0 +1,278 @@
+//! What they say of messages to several people that all go out by one yes of theirs: who gets
+//! none after all, and what that means for the others.
+//!
+//! That is understood in English and Spanish. Of the other languages it knows no more than the
+//! words for "only", "nobody" and "not": what has one of them holds the others back until the
+//! model has heard it.
+
+use std::sync::LazyLock;
+
+use regex::Regex;
+
+use crate::asked_for::{AskedFor, CLAUSE};
+use crate::effect::Effect;
+use crate::reading::normalize;
+use crate::spoken::{any_name_of, pattern, plain, whole, word};
+use crate::word_tables as tables;
+
+/// What becomes of those whom they did not name. The last of these holds most back.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Others {
+    /// They get theirs.
+    #[default]
+    GoOn,
+    /// It was in a language that nobody here reads well enough, and can be one of the next two.
+    MayWait,
+    /// "Espera", "no mandes más": until they say to go on.
+    Wait,
+    /// "Solo a Ada", "a nadie más", "not to the others".
+    GetNone,
+}
+
+/// They want none to go to this one: "a Theo no", "everybody but Theo", "don't send it to
+/// Theo". Not so: "no veo a Theo", "a Theo no le ha llegado", "¿a Theo no?".
+pub fn takes_off(words: &str, who: &str) -> bool {
+    any_name_of(who).is_some_and(|who| gets_none(&in_one(&plain(words)), &who))
+}
+
+/// `names`: everybody on the list, also whoever has theirs.
+pub fn what_of_the_others(words: &str, names: &[&str]) -> Others {
+    static FOR_GOOD: LazyLock<Regex> = LazyLock::new(|| word(&[tables::ONLY_THEM, tables::NOBODY_ELSE]));
+    static A_NO: LazyLock<Regex> = LazyLock::new(|| whole(&format!(" *(?:{}) *", tables::A_NO)));
+    static ONLY: LazyLock<Regex> = LazyLock::new(|| elsewhere(tables::ONLY_ELSEWHERE));
+    static NOT: LazyLock<Regex> = LazyLock::new(|| elsewhere(tables::NOT_ELSEWHERE));
+    let (line, marked) = (in_one(&plain(words)), in_one(&normalize(words)));
+    let names: Vec<String> = names.iter().filter_map(|name| any_name_of(name)).collect();
+    let them = (!names.is_empty()).then(|| format!("(?:{})", names.join("|")));
+    let is_only_them = || them.as_deref().is_some_and(|them| says(&line, tables::ONLY, them));
+    if !line.contains('?') && (FOR_GOOD.is_match(&line) || is_only_them() || gets_none(&line, tables::THE_OTHERS)) {
+        return Others::GetNone;
+    }
+    let named = them.map(|them| word(&[&them]));
+    let is_named = |part: &str| named.as_ref().is_some_and(|named| named.is_match(&plain(part)));
+    // "No, not to Theo" is about Theo, and "wait, not to Theo" is not.
+    let is_of_all = |clause: &&str| !is_named(clause) && !A_NO.is_match(&plain(clause));
+    let waits = match is_named(words) {
+        true => CLAUSE.split(&marked).filter(is_of_all).any(sends_nothing),
+        false => sends_nothing(words),
+    };
+    match waits {
+        true => Others::Wait,
+        false if ONLY.is_match(&marked) || !is_named(words) && NOT.is_match(&marked) => Others::MayWait,
+        false => Others::GoOn,
+    }
+}
+
+/// "A Theo mejor no" is one clause. Before anything else a "mejor" begins one.
+fn in_one(line: &str) -> String {
+    line.replace("mejor no", "no")
+}
+
+/// `line`: in small letters and without marks. `who`: a pattern for their names.
+fn gets_none(line: &str, who: &str) -> bool {
+    let named = word(&[who]);
+    let gets_one = || says(line, tables::GETS_ONE, who) || says(line, tables::ONLY, who);
+    let refused = || says(line, tables::GETS_NONE, who) || CLAUSE.split(line).any(|clause| refuses(clause, &named));
+    !line.contains('?') && !gets_one() && refused()
+}
+
+/// Nothing is to be sent, says a clause with this name in it. Behind an "and" they can ask for
+/// something else: "don't send it to Theo and tell Ada to wait".
+fn refuses(clause: &str, named: &Regex) -> bool {
+    static AND: LazyLock<Regex> = LazyLock::new(|| word(&["and|y"]));
+    static WHAT_OF_IT: LazyLock<Regex> = LazyLock::new(|| pattern(tables::WHAT_OF_IT));
+    let parts: Vec<&str> = AND.split(clause).collect();
+    let asks = |part: &&str| AskedFor::in_words(part).effects().is_some_and(|asks| !asks.is_empty());
+    let is_all_of_it = named.is_match(clause) && !parts.iter().any(asks);
+    let mut refused = parts
+        .iter()
+        .filter(|part| sends_nothing(part) && !WHAT_OF_IT.is_match(part));
+    refused.any(|part| is_all_of_it || named.is_match(part))
+}
+
+fn sends_nothing(words: &str) -> bool {
+    AskedFor::in_words(words).refused().contains(&Effect::Sends)
+}
+
+/// Whether a line says one of the `forms` of `who`: "skip Theo", and not "don't skip Theo".
+fn says(line: &str, forms: &[&str], who: &str) -> bool {
+    static NOT_SO: LazyLock<Regex> = LazyLock::new(|| pattern(&format!(r"\b{} $", tables::NOT_SO)));
+    let forms = format!(r"\b(?:{})", forms.join("|"));
+    let around = tables::AROUND_A_NAME.iter().copied().chain([("{who}", who)]);
+    let said = pattern(&around.fold(forms, |forms, (name, stands_for)| forms.replace(name, stands_for)));
+    said.find_iter(line).any(|said| !NOT_SO.is_match(&line[..said.start()]))
+}
+
+/// `alone`: words of their own.
+fn elsewhere([alone, inside]: [&str; 2]) -> Regex {
+    pattern(&normalize(&format!(r"\b(?:{alone})\b|{inside}")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn whoever_is_taken_off_gets_none() {
+        for words in [
+            "a Theo no",
+            "A Theo, no.",
+            "not to Theo",
+            "a Theo tampoco",
+            "Theo no, gracias",
+            "don't send it to Theo",
+            "don't tell Theo",
+            "no se lo mandes a Theo",
+            "a Theo no se lo envíes",
+            "a Theo no se lo mandes y sigue",
+            "a Theo mejor no",
+            "a Theo mejor no se lo mandes",
+            "quita también a Theo",
+            "sigue, pero a Theo no",
+            "go on, but not to Theo",
+            "sigue sin Theo",
+            "everybody but Theo",
+            "todos menos Theo",
+            "todos menos el de Théo",
+            "skip the one to Theo",
+            "forget about Theo",
+            "leave Theo out",
+            "take Theo off the list",
+            "quita a Theo de la lista",
+            "nada a Theo",
+            "a Nora sí, a Theo no",
+            // With others, before and behind.
+            "menos a Ada y a Theo",
+            "not to Ada or Theo",
+            "ni a Ada ni a Theo",
+            "a Theo y a Ada no",
+            "all but Ada and Theo",
+            "don't send it to Theo and Ada",
+            "no le escribas a Theo y a Ada",
+        ] {
+            assert!(takes_off(words, "Theo") && takes_off(words, "Theo Lind"), "{words}");
+            assert!(!takes_off(words, "Nora"), "{words}");
+        }
+        assert!(takes_off("a 小明 no", "小明"), "a short name");
+    }
+
+    #[test]
+    fn to_be_named_beside_a_no_is_not_that() {
+        for words in [
+            "sigue",
+            "no veo a Theo",
+            "a Theo no le ha llegado",
+            "¿a Theo no?",
+            "¿le ha llegado a Theo?",
+            "no, a Theo sí",
+            "a Nora no, a Theo sí",
+            "a Nora no se lo mandes y a Theo sí",
+            "not to Nora but to Theo",
+            "don't send it to Nora and tell Theo that it is at six",
+            "a Theo dile que no puedo ir",
+            "tell Theo not to come",
+            "but Theo said yes",
+            "por qué no puedo ver las fotos de Theo",
+            "no sé, a Theo mejor más corto",
+            "a Theodora no",
+            // They want it to go there, or nowhere else.
+            "don't tell Theo that it is a surprise",
+            "don't tell Theo why",
+            "no le digas a Theo que a las seis",
+            "no le digas a Theo lo de la fiesta",
+            "don't forget Theo",
+            "don't leave Theo out",
+            "nobody but Theo",
+            "a nadie más que a Theo",
+            "no se lo mandes a nadie más que a Theo",
+            "only to Theo",
+            "no solo a Theo",
+        ] {
+            assert!(!takes_off(words, "Theo"), "{words}");
+        }
+        // Words that are in many names, or in none.
+        assert!(!takes_off("no los mandes", "Los de la uni") && !takes_off("el viernes no", "Cena de viernes"));
+        assert!(!takes_off("a Theo no", "") && !takes_off("a Theo no", "❤️"));
+    }
+
+    #[test]
+    fn it_can_be_about_the_others_too() {
+        use Others::{GetNone, GoOn, MayWait, Wait};
+        for (all, means) in [
+            (
+                &[
+                    "sigue",
+                    "gracias",
+                    "¿qué tal va?",
+                    "a Nora no",
+                    "don't send it to Theo",
+                    "no se lo mandes a Theo",
+                    "a Theo mejor no se lo mandes",
+                    "no, a Theo no",
+                    "nein, nicht an Theo",
+                    "a Theo no, sigue con los demás",
+                    "quedan solo dos",
+                    "sigue tú solo",
+                    "solo falta Theo",
+                    "¿solo a Nora?",
+                    "no solo a Nora",
+                ][..],
+                GoOn,
+            ),
+            (
+                &[
+                    "espera",
+                    "wait",
+                    "no",
+                    "nein",
+                    "don't send any more",
+                    "no mandes más",
+                    "don't send it, not even to Theo",
+                    "espera, a Theo no",
+                ],
+                Wait,
+            ),
+            (
+                &[
+                    "only to Ada",
+                    "solo a Nora",
+                    "solo con Ada",
+                    "solo quiero que le escribas a Ada",
+                    "a Ada nada más",
+                    "just tell Ada",
+                    "solo a ella",
+                    "nobody else",
+                    "a nadie más",
+                    "to nobody but Ada",
+                    "a los demás no",
+                    "a los demás no se lo mandes",
+                    "not to the others",
+                    "don't send it to anybody else",
+                ],
+                GetNone,
+            ),
+            (
+                &[
+                    "nur an Ada",
+                    "seulement à Ada",
+                    "tylko do Ady",
+                    "不要发给西奥",
+                    "ليس لنورا",
+                    "Norze nie",
+                    "エイダだけ",
+                    "só para a Ada",
+                    "chỉ gửi cho Ada",
+                ],
+                MayWait,
+            ),
+        ] {
+            for words in all {
+                assert_eq!(what_of_the_others(words, &["Nora", "Theo", "Ada"]), means, "{words}");
+            }
+        }
+        // Nobody is named who is not on the list.
+        assert_eq!(what_of_the_others("a Bob no se lo mandes", &["Nora"]), Wait);
+        assert_eq!(what_of_the_others("espera", &[]), Wait);
+        assert!(GoOn < MayWait && MayWait < Wait && Wait < GetNone);
+    }
+}

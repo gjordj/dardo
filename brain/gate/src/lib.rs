@@ -60,6 +60,7 @@ mod risk;
 mod rows;
 pub mod rules;
 mod scripts;
+mod several;
 mod spoken;
 mod still;
 #[cfg(test)]
@@ -81,6 +82,7 @@ pub use gate::{Ask, Asks, Confirm, Gate, Landing, May, Settings};
 pub use keyboard::Keyboard;
 pub use question::{nothing_paid, to_pay};
 pub use reply::{Matter, Question, Reply, is_an_answer, is_yes_or_no};
+pub use several::{Others, takes_off, what_of_the_others};
 pub use still::{costs_the_same, is_still};
 pub use typed_line::leaves_field_at;
 pub use verdict::{Action, Verdict};

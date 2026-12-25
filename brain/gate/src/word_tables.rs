@@ -582,6 +582,89 @@ pub(crate) const LEAVES_OUT: &[&str] = &[
     "{who},? (?:no|neither|out|tampoco|fuera)",
 ];
 
+/// Words of names that are in what anybody says, too: "Los de la uni".
+pub(crate) const IN_ANY_NAME: [&str; 13] = [
+    "los", "las", "del", "con", "mis", "una", "the", "and", "for", "von", "van", "der", "des",
+];
+/// Of messages to several people, none is to go to `{who}`. What stands in braces beside that
+/// is below.
+pub(crate) const GETS_NONE: &[&str] = &[
+    "(?:no|not|never|neither|ni|nor|nunca|jamas|tampoco|sin|without)(?: {to})* {who}\\b",
+    "(?:(?:no|not|never|neither|ni|nor|nunca|jamas|tampoco) {to}|sin|without)(?: {to})*{others} {who}\\b",
+    "(?:except|excluding|minus|skip|drop|remove|delete|omit|exclude|cancel|forget(?: about)?|leave out|menos|excepto|\
+     salvo|quita(?:me)?(?:l[oa])?|quitando|olvida(?:te)?|salta(?:te)?|pasa|tacha|borra|elimina|saca|descarta)\
+     {from}(?:{others}{from})? {who}\\b",
+    // "But to Theo" is where it goes.
+    "but(?: for)?(?: (?:the ones?|those) (?:to|for|of))?(?: my)? {who}{ends}",
+    "(?:everybody|everyone|all|them) but(?: for)?(?: {to})*{others} {who}{ends}",
+    "(?:nothing|nada) (?:to|for|al?|para) {who}\\b",
+    "(?:take|cross|strike|leave|keep) {who} (?:off|out)\\b",
+    "{who}(?:,? {and}(?: {to})* \\w+(?: \\w+)?)*,?(?: (?:ya|aun|todavia|al final))? \
+     (?:no|neither|either|out|tampoco|fuera|nada){ends}",
+];
+/// Right before one of them: they do want one to go there, or no other.
+pub(crate) const NOT_SO: &str = "(?:don't|dont|do not|not|no|never|nobody|no one|no-one|none|anybody|anyone|nadie|\
+     ningun[oa]?)(?: (?:to|else|mas))?";
+/// Behind "don't tell Theo": then it is about a part of what he gets.
+pub(crate) const WHAT_OF_IT: &str = "\\w.* (?:that|why|when|where|how|about|que|cuando|donde|como|lo de)\\b";
+/// This one gets it all the same.
+pub(crate) const GETS_ONE: &[&str] = &["{who},? (?:si|yes|tambien|too|as well){ends}"];
+/// Nobody but `{who}` gets one.
+pub(crate) const ONLY: &[&str] = &[
+    "(?:only|just|solely|solo|solamente|unicamente)(?: (?:{to}|ad|i|you|want|need|please|send|write|text|tell|message|\
+     mail|give|it|them|one|that|this|goes|quiero|necesito|que|se|les?|{sends}))* {who}\\b",
+    "(?:nobody|no one|no-one|none|anybody|anyone|nadie|ningun[oa]?)(?: (?:else|mas))? \
+     (?:but|except|other than|besides|que|salvo|menos|excepto|sino|aparte de){from} {who}\\b",
+    "{who}(?: (?:and|y))? (?:only|solo|solamente|nada mas|that's (?:it|all)|ya esta){ends}",
+];
+/// The same, of whoever they have just named.
+pub(crate) const ONLY_THEM: &str = "(?:only|just|solely|solo|solamente|unicamente) (?:to|for|with|a|para|con) \
+     (?:them|him|her|this|that|these|those|ell[oa]s?|es[aeo]s?|est[aeo]s?)";
+pub(crate) const NOBODY_ELSE: &str =
+    "nobody else|no one else|no-one else|anybody else|anyone else|nadie mas|ningun otro|ninguna otra";
+/// In the place of `{who}`.
+pub(crate) const THE_OTHERS: &str = "(?:others|other ones|rest|demas|resto|l[ao]s otr[ao]s)";
+/// What stands for a name in braces in the tables above, whatever is in another one first.
+pub(crate) const AROUND_A_NAME: [(&str, &str); 6] = [
+    // More names, up to the "and".
+    (
+        "{others}",
+        "(?: \\w+(?: \\w+)?,(?: {to})*)*(?: \\w+(?: \\w+)?,? {and}(?: {to})*)",
+    ),
+    ("{and}", "(?:and|y|e|or|o|nor|ni)"),
+    ("{to}", "(?:to|for|al?|para|con|with|the|el|l[ao]s?|mis?|my)"),
+    (
+        "{from}",
+        "(?: (?:for|to|the|ones?|of|from|with|my|also|al?|el|l[aoe]s?|de|del|para|con|mis?|tambien))*",
+    ),
+    (
+        "{sends}",
+        "(?:mand(?:a|as|es|ar)|envi(?:a|as|es|ar)|escrib(?:e|as|es|ir)|di|digas|decir|avis(?:a|es|ar))\
+         (?:sel[oa]s?|les?|l[oa]s?)?",
+    ),
+    // Nothing more is said of them.
+    (
+        "{ends}",
+        "(?:$| ?[.,;:!)]| (?:y|and|pero|but|que|because|porque|please|por favor|thanks|gracias)\\b)",
+    ),
+];
+/// All that a clause says. It belongs to what comes behind it: "no, not to Theo".
+pub(crate) const A_NO: &str = "no+|nope|nah|non|nein|nee|nao|nie|οχι|لا|いいえ|아니요|아니|不|不要|khong";
+/// "Only" and "nobody" in the languages beside English and Spanish, with their marks. The second
+/// is what stands inside a word, or has no spaces around it.
+pub(crate) const ONLY_ELSEWHERE: [&str; 2] = [
+    "seulement|uniquement|personne|nur|ausschließlich|niemand(?:e[mnrs])?|soltanto|nessun[oa]?|somente|só|ninguém|\
+     alleen|slechts|enkel|tylko|wyłącznie|nikt|nikogo|nikomu|μόνο|κανέναν?|κανείς|κανένας|[وف]?فقط|chỉ|riêng",
+    "だけ|のみ|しか|만\\b|뿐|只|仅|僅",
+];
+/// What may be a "not" there.
+pub(crate) const NOT_ELSEWHERE: [&str; 2] = [
+    "pas|sauf|sans|aucune?|rien|jamais|nicht|kein(?:e[mnrs]?)?|außer|ohne|non|tranne|eccetto|senza|n[ãa]o|exceto|sem|\
+     niet|geen|behalve|zonder|nie|oprócz|poza|bez|δεν|μην?|όχι|εκτός|χωρίς|[وف]?(?:لا|ليس|إلا|الا|سوى|عدا|بدون|دون)|\
+     không|đừng|trừ|chưa|안",
+    "ない|ません|以外|いや|なし|やめ|除|말고|말아|마세요|않|빼고|제외|아니|不|别|別|没|沒|勿",
+];
+
 /// Unless it is an order in Spanish, in a form that no "no" goes with. People say
 /// it without a pause: "no sé qué ha pasado envíalo".
 pub(crate) const ORDERS: &[&str] = &[
