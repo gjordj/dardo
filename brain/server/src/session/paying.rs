@@ -45,16 +45,19 @@ pub struct Paying {
     wire: Rc<Wire>,
     /// What they are told things in.
     tongue: Tongue,
+    /// Something was pressed to pay before it, and nobody knows what came of that.
+    is_next: bool,
     /// Of the question about it, once they are asked.
     confirm_id: OnceCell<String>,
     stage: Cell<Stage>,
 }
 
 impl Paying {
-    pub fn new(wire: Rc<Wire>, tongue: Tongue) -> Paying {
+    pub fn new(wire: Rc<Wire>, tongue: Tongue, is_next: bool) -> Paying {
         Paying {
             wire,
             tongue,
+            is_next,
             confirm_id: OnceCell::new(),
             stage: Cell::new(Stage::Asked),
         }
@@ -73,6 +76,8 @@ impl Paying {
                     self.wire.tell(ev::PAYMENT_BEGAN, &PaymentBegan { confirm_id });
                 }
             }
+            // The page may have gone on because it is paid.
+            Reply::Gone if self.is_next => self.ends(Paid::Unknown, None),
             Reply::Gone => self.ends(Paid::No, Some(self.tongue.pick(GONE))),
             Reply::No | Reply::Else(_) | Reply::Nothing => self.ends(Paid::No, None),
         }
@@ -110,6 +115,13 @@ impl Paying {
     /// is said in the end is all there is.
     pub fn is_left(&self) {
         if self.stage.get() == Stage::Pressed {
+            self.ends(Paid::Unknown, None);
+        }
+    }
+
+    /// They are asked about the next one now, and that says what there is to say of this.
+    pub fn is_followed(&self) {
+        if let Stage::Pressed | Stage::Seen = self.stage.get() {
             self.ends(Paid::Unknown, None);
         }
     }

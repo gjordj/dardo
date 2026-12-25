@@ -293,7 +293,9 @@ impl Asked {
 
     /// They are asked about another payment, or about the same one at another price.
     pub fn pays(&self, paying: Option<Rc<Paying>>) {
-        self.paying.replace(paying);
+        if let Some(before) = self.paying.replace(paying) {
+            before.is_followed();
+        }
     }
 
     pub fn paying(&self) -> Option<Rc<Paying>> {
@@ -336,6 +338,11 @@ impl Asked {
         if is_behind && shows(button) {
             pressed.clear();
         }
+    }
+
+    /// The page has said what came of it.
+    pub fn is_answered(&self) {
+        self.pressed.take();
     }
 
     /// See [`AskedFor::with_a_payment`].

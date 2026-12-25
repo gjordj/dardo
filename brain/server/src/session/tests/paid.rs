@@ -186,6 +186,59 @@ async fn the_sum_and_the_shop_can_stand_elsewhere_in_the_window() {
     assert_eq!(payments(&world), ["let go", "not paid", "let go", "paid"]);
 }
 
+/// The bank wants another yes on its own page. In between nobody says that they can't tell.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn the_next_question_says_what_is_known_of_the_payment_before() {
+    let (world, _) = at_the_shop(json!({}), [PRESSES, "click 20 20", "paid\nDONE Llega el martes."]).await;
+    world.types("sí, paga", false).await;
+    shows(&world, "Confirmar pago");
+    sleep(Duration::from_secs(5)).await;
+    let asked = world.app.heard("confirm.request").pop().unwrap();
+    let says = "Ya he pulsado «Pagar 41,20 €» y no sé si se ha pagado. ¿Hago el pago? Di «sí, paga»";
+    assert_eq!((&asked["summary"], &asked["payment"]), (&json!(says), &json!({})));
+    world.types("sí, paga", false).await;
+    sleep(Duration::from_secs(20)).await;
+    assert_eq!(payments(&world), ["let go", "unknown", "let go", "paid"]);
+}
+
+/// The page is slow, and the model goes to press it again. It looks first, and then they are
+/// asked, whatever goes by itself.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn what_goes_away_after_the_first_press_can_be_paid() {
+    for pays in [false, true] {
+        let replies = [PRESSES, PRESSES, PRESSES, "DONE Llega el martes."];
+        let (world, model) = at_the_shop(json!({ "pays": pays }), replies).await;
+        pays::clicks_yes(&world).await;
+        sleep(Duration::from_secs(5)).await;
+        assert!(model.prompt(2).contains("it may be paid"), "{}", model.prompt(2));
+        let asked = world.app.heard("confirm.request");
+        let alone: Vec<bool> = asked.iter().map(|asked| asked["by_itself"] == true).collect();
+        assert_eq!(alone, [pays, false]);
+        world.app.gone.set(true);
+        world.app.there.take();
+        sleep(Duration::from_secs(20)).await;
+        assert_eq!(world.app.lines(), [PRESSES]);
+        assert_eq!(payments(&world), ["let go", "unknown", "unknown"]);
+        assert!(world.app.heard("error").is_empty());
+    }
+}
+
+/// "Paga las dos facturas", or the card was declined: what comes next is a first one again.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn once_the_page_has_answered_the_next_one_goes_as_the_first_did() {
+    for (came, ended) in [("paid", "paid"), ("not paid \"sin saldo\"", "not paid: Sin saldo")] {
+        let next = format!("{came}\n{PRESSES}");
+        let (world, _) = at_the_shop(json!({"pays": true}), [PRESSES, next.as_str(), "paid\nDONE"]).await;
+        pays::clicks_yes(&world).await;
+        sleep(Duration::from_secs(5)).await;
+        pays::clicks_yes(&world).await;
+        sleep(Duration::from_secs(20)).await;
+        assert_eq!(payments(&world), ["let go", ended, "let go", "paid"]);
+        let asked = world.app.heard("confirm.request");
+        assert!(asked.iter().all(|asked| asked["by_itself"] == true), "{asked:?}");
+    }
+}
+
 /// It may be paid by then, whoever is at work.
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn whoever_stops_it_later_hears_that_nobody_knows() {

@@ -410,6 +410,7 @@ impl Desk for LiveDesk {
     fn paid(&self, why_not: Option<&str>) -> Result<String, String> {
         let paying = self.asked.paying().ok_or(NOTHING_TO_PAY)?;
         paying.is_paid(why_not)?;
+        self.asked.is_answered();
         if why_not.is_none() {
             return Ok("ok".into());
         }
