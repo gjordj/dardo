@@ -74,6 +74,35 @@ async fn they_say_yes_once_and_hear_how_many_went_out() {
     }
 }
 
+/// The model wrote that as the real one did, once: the list said that hers was out, and their
+/// yes to the next one was used up by it.
+#[tokio::test(start_paused = true)]
+async fn a_message_gets_no_tick_before_something_was_done_for_it() {
+    let world = World::new();
+    let replies = [
+        vec![TO_FOUR.to_owned(), "tick 1\nclick 1 1".into()],
+        one_by_one("", 4)[1..].to_vec(),
+    ]
+    .concat();
+    let model = scripted(&replies);
+    let work = errand(&world, &model, &Past::default());
+    let done_when_the_first_goes_out = async {
+        they_say(&world, &["yes"]).await;
+        while world.desk.lines.borrow().is_empty() {
+            sleep(Duration::from_millis(1)).await;
+        }
+        lists(&world).last().unwrap().over()
+    };
+    let asked = "tell each of them how good it was";
+    let (ended, done) = join(work.run(vec![], asked), done_when_the_first_goes_out).await;
+    assert_eq!(done, 0);
+    let words = "4 of 4 messages sent. That was it.";
+    assert!(matches!(&ended, Answer::Given(said) if said == words), "{ended:?}");
+    assert_eq!(world.desk.lines.borrow().len(), 4, "what stood after it went on");
+    let told = model.prompt(2);
+    assert!(told.contains("\ntick 1 (not yet: nothing was done for it. "), "{told}");
+}
+
 #[tokio::test(start_paused = true)]
 async fn without_a_yes_nothing_of_the_list_is_left() {
     let world = World::new();

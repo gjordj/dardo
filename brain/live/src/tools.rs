@@ -30,11 +30,12 @@ const MAX_NOTE: usize = 4000;
 const FORGOTTEN: Duration = Duration::from_secs(300);
 /// Of what they asked for, when a procedure of it was broken off, in characters.
 const MAX_ASKED: usize = 400;
-/// How a list with numbers is done. The model reads it when it writes one down.
-const ONE_BY_ONE: &str = "Do them one after another, each to its end. When the screen shows that one worked, your next reply begins with \
-     its tick: tick 1. One that they do not want, or that was so already: skip 1 \"you said no\". One that does not \
-     work in another way either: failed 1 \"what you tried\", and go on with the next. Dardo tells them the count at \
-     the end, so leave it out";
+/// How a list with numbers is done. The model reads it when it writes one down. With "tick 1" as an
+/// example it began its next reply with that, before it had done anything.
+const ONE_BY_ONE: &str = "Do them one after another, each to its end. Only once the screen shows that one worked, your next reply begins \
+     with tick and its number. One that they do not want, or that was so already: skip 1 \"you said no\". One that \
+     does not work in another way either: failed 1 \"what you tried\", and go on with the next. Dardo tells them the \
+     count at the end, so leave it out";
 /// More of that for a procedure.
 const ITS_STEPS: &str = "One with steps of its own is done when all of those are. If the procedure has more steps than \
                          are on the list, read it to its end and write plan with the others first";
@@ -94,6 +95,9 @@ pub struct Tools {
     /// They were asked about a list of messages, and have not said yes. The next one can
     /// be shorter.
     want_another: Cell<bool>,
+    /// Something was done on the screen since they said yes to those, or since the last one
+    /// of them was over.
+    has_acted: Cell<bool>,
     /// They have not said yet what becomes of those.
     list_waits: Cell<bool>,
     /// Where a procedure is left that is not done to its end.
@@ -125,6 +129,7 @@ impl Tools {
             is_planned: Cell::default(),
             asked: RefCell::default(),
             want_another: Cell::default(),
+            has_acted: Cell::default(),
             list_waits: Cell::default(),
             past: Past::default(),
             in_claude_code: Cell::default(),
@@ -336,6 +341,8 @@ impl Tools {
         }
         self.leaves_the_procedure();
         self.asked.take();
+        // It was broken off, perhaps in the middle of the next one.
+        self.has_acted.set(before.is_some());
         let wanted = before.map_or_else(|| self.asks.borrow().clone(), |before| before.asked.clone());
         self.wanted.replace(wanted);
     }
@@ -362,6 +369,7 @@ impl Tools {
     /// and the error are for the model, as those of [`Tools::plan`].
     pub fn end(&self, which: Option<&str>, end: End) -> Result<Option<String>, String> {
         let is_left = self.plan.borrow_mut().end(which, end)?;
+        self.has_acted.set(false);
         self.goes_on_with_the_list();
         self.is_planned.set(true);
         if is_left {
@@ -369,6 +377,12 @@ impl Tools {
         }
         let plan = self.plan.borrow();
         Ok(plan.has_numbers().then(|| plan.progress()))
+    }
+
+    /// The next message of a list that they said yes to cannot have gone out: nothing was
+    /// done for it.
+    pub fn is_not_out(&self) -> bool {
+        !self.has_acted.get() && !self.plan.borrow().agreed().is_empty()
     }
 
     /// Whether the list is of what the model does now.
@@ -627,6 +641,7 @@ impl Turn<'_> {
             None => self.tools.targets.put_in(line).await,
         };
         let placed = placed.inspect_err(|why| self.tools.note(Note::Refused { line, why }))?;
+        self.tools.has_acted.set(true);
         self.turn.act(&placed).await
     }
 }
