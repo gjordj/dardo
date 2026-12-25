@@ -270,6 +270,7 @@ impl Chip {
         });
         self.lit.setHidden(filled == 0.0);
         let size = CGSize::new(self.area.w * filled, self.area.h);
+        self.lit.setCornerRadius(size.width.min(HIGH) / 2.0);
         self.lit.setBounds(CGRect::new(CGPoint::new(0.0, 0.0), size));
     }
 
