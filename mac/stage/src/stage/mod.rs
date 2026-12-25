@@ -96,10 +96,16 @@ impl Stage {
             },
         });
         let steps: Arc<[ToDo]> = steps.collect();
-        let (done, label) = (plan.done.min(steps.len()), self.label);
+        let (done, label, is_asked_about) = (plan.done.min(steps.len()), self.label, plan.is_asked_about());
         self.change(|scene| match &mut scene.plan {
             plan if steps.is_empty() => *plan = None,
-            Some(plan) if plan.is_same(done) => plan.go_on(steps, done, now),
+            Some(plan) if plan.is_same(done) => {
+                plan.go_on(steps, done, now);
+                // They may have closed it when something else was on it.
+                if is_asked_about {
+                    plan.open(now);
+                }
+            }
             plan => {
                 *plan = Some(Plan::new(steps, done, label, now));
                 scene.is_small_hidden = false;
@@ -1088,6 +1094,23 @@ mod tests {
             plan(&mut world, 1, 100_200);
             assert_eq!(list(&world, 100_300), None, "{close}");
         }
+    }
+
+    /// They say yes to all that is on it.
+    #[test]
+    fn a_list_that_they_are_asked_about_is_there_whatever_they_closed() {
+        let mut world = World::new();
+        world.stage.label(Label::Working, world.start);
+        plan(&mut world, 0, 0);
+        world.stage.touched(&Touch::DismissPlan, world.at(100));
+        plan(&mut world, 0, 200);
+        assert_eq!(list(&world, 300), None);
+        let messages = PlanUpdated {
+            waits: true,
+            ..to_do(&["1. Nora: her talk", "2. Theo: his photo"], 0)
+        };
+        world.stage.plan(&messages, world.at(400));
+        assert_eq!(list(&world, 90_000).unwrap().0, messages.steps);
     }
 
     fn first_steps(waits: Option<&str>, tried: bool) -> FirstSteps {
