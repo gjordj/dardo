@@ -39,7 +39,7 @@ pub use failure::Failure;
 pub use finder::Finder;
 pub use history::{PAST_LASTS, Past};
 pub use live::{Live, Parts};
-pub use matching::names_it;
+pub use matching::{are_alike, names_it};
 pub use mind::Answer;
 pub use named::{is_named, is_still, one_command, one_named, one_switch};
 pub use plan::{End, Plan, Step};

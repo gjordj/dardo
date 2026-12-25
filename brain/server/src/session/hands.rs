@@ -46,6 +46,8 @@ pub struct RunHands {
     previewed: Cell<bool>,
     /// That place.
     at: Cell<Option<AxPlace>>,
+    /// That line sends something to somebody.
+    sends: Cell<bool>,
     /// The user knows that the clipboard is no longer theirs.
     told_clipboard: Cell<bool>,
 }
@@ -72,6 +74,7 @@ impl RunHands {
             written: RefCell::default(),
             previewed: Cell::default(),
             at: Cell::default(),
+            sends: Cell::default(),
             told_clipboard: Cell::default(),
         }
     }
@@ -184,7 +187,15 @@ impl Hands for RunHands {
         self.asked.knows(reader)
     }
 
+    fn may_have_theirs(&self) -> Option<String> {
+        self.asked.may_have_theirs()
+    }
+
     fn begin(&self, cmd: &Command, frame: &Frame) -> LineId {
+        self.sends.set(false);
+        if cmd.typed().is_some() {
+            self.asked.types();
+        }
         let id = self.client.begin_line();
         let acts = cmd.acts() && !matches!(cmd.verb, Verb::Copy(_)) && self.mode != Mode::Guide;
         let (target, frame_seq) = (acts.then(|| place(cmd)).flatten(), frame.seq as u32);
@@ -216,11 +227,16 @@ impl Hands for RunHands {
         // From now on, in case nobody waits for the answer, and once more when
         // it is here.
         self.note_focus(cmd, id);
+        let is_on_their_list = self.sends.take() && self.asked.goes_out();
         Box::pin(async move {
             let result = done.await;
             self.note_focus(cmd, id);
-            if !matches!(&result, Err(why) if NotDone::of(why) == Some(NotDone::StaleTarget)) {
+            let not_done = result.as_ref().err().and_then(|why| NotDone::of(why));
+            if not_done != Some(NotDone::StaleTarget) {
                 self.asked.ran();
+            }
+            if is_on_their_list && not_done.is_some() {
+                self.asked.stays();
             }
             let result = result?;
             if let Some(last) = Last::of(cmd, self.clock.now()) {
@@ -260,7 +276,11 @@ impl Hands for RunHands {
 
 impl Confirm for RunHands {
     fn asked_for(&self) -> AskedFor {
-        self.asked.cause().asked.told_in(self.tongue)
+        let asked = self.asked.cause().asked.told_in(self.tongue);
+        match self.asked.is_on_their_list() {
+            Some(is_on_it) => asked.with_a_list(is_on_it),
+            None => asked,
+        }
     }
 
     fn reported_held(&self) -> Option<Vec<String>> {
@@ -268,6 +288,7 @@ impl Confirm for RunHands {
     }
 
     fn decided(&self, cmd: &Command, verdict: &Verdict) {
+        self.sends.set(verdict.sends_to_somebody());
         let writes = cmd.typed().is_some() || !cmd.keys().is_empty();
         if writes && verdict.target.as_deref().is_some_and(is_password) {
             self.trace.hides_words();

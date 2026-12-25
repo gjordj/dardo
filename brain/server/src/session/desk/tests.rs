@@ -73,6 +73,7 @@ async fn the_app_shows_the_conversation() {
         desk.tell(News::Plan(Plan {
             steps: steps.to_vec(),
             waits,
+            ..Plan::default()
         }));
     }
     sleep(Duration::from_millis(1)).await;

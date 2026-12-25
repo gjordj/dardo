@@ -56,6 +56,9 @@ pub enum Command {
     Plan(Vec<String>),
     /// That part ended so: the next one, when none is named.
     Ends(Option<String>, End),
+    /// To several people, each with who gets it first. The user sees all of them, and says
+    /// yes to that once.
+    Messages(Vec<String>),
     /// Nothing goes on that works for the user.
     Stop,
 }
@@ -110,10 +113,8 @@ impl Command {
                 Ok(Command::Shortcut { says, means })
             }
             "plan" if rest.is_empty() => Ok(Command::Plan(vec![])),
-            "plan" if rest.starts_with('"') => match all_said(rest) {
-                none if none.is_empty() => Err(NEEDS_TEXT.into()),
-                parts => Ok(Command::Plan(parts)),
-            },
+            "plan" if rest.starts_with('"') => parts(rest).map(Command::Plan),
+            "messages" if rest.starts_with('"') => parts(rest).map(Command::Messages),
             "tick" => {
                 let (number, texts) = part(rest)?;
                 Ok(Command::Ends(number.or(texts.into_iter().next()), End::Done))
@@ -144,6 +145,15 @@ impl Command {
             Command::Act(line) => ends(line),
             _ => vec![],
         }
+    }
+}
+
+/// `"part" "part"`
+fn parts(rest: &str) -> Result<Vec<String>, String> {
+    let parts = all_said(rest);
+    match parts.is_empty() {
+        true => Err(NEEDS_TEXT.into()),
+        false => Ok(parts),
     }
 }
 
@@ -326,6 +336,14 @@ impl<'a> Doer<'a> {
                 Ok(told) => return self.did_to_the_list(line, "plan", told),
                 Err(why) => Err(why),
             },
+            Command::Messages(to) => {
+                // Whoever asks them for their yes takes it.
+                self.turn = None;
+                match self.tools.messages(to).await {
+                    Ok(told) => return self.did_to_the_list(line, "messages", Some(told)),
+                    Err(why) => Err(why),
+                }
+            }
             Command::Ends(which, end) => {
                 if !matches!(end, End::Skipped(_)) {
                     if self.acted.is_some() && self.tools.is_in_a_procedure() {
@@ -491,6 +509,10 @@ mod tests {
                 Command::Plan(vec!["Find it".into(), "Send it".into()]),
             ),
             ("plan", Command::Plan(vec![])),
+            (
+                "messages \"Nora: her post\" \"Theo: his photo\"",
+                Command::Messages(vec!["Nora: her post".into(), "Theo: his photo".into()]),
+            ),
             ("tick", Command::Ends(None, End::Done)),
             ("tick 7", Command::Ends(Some("7".into()), End::Done)),
             ("tick 11.3.", Command::Ends(Some("11.3".into()), End::Done)),
@@ -519,6 +541,7 @@ mod tests {
             "cancel the order first",
             "choose the one that you like",
             "plan the trip with her",
+            "messages are in the other tab",
             "shortcut keys are in the menu",
             "remember to water the plants",
             "forget it",
@@ -541,6 +564,7 @@ mod tests {
             ("forget \"\"", "it needs text in quotes"),
             ("skip 12", "it needs text in quotes"),
             ("plan \"Find it", "it needs text in quotes"),
+            ("messages \"\"", "it needs text in quotes"),
             ("delegate \"tidy the", "unterminated quoted string"),
         ] {
             assert_eq!(Command::read(line), Some(Err(why.into())), "{line}");

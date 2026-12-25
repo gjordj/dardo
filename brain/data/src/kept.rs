@@ -163,7 +163,7 @@ fn read(line: &str) -> Line {
         "press" | "hold" | "release" => keys(verb, &rest),
         "open" => Line::Names(format!("open {}", opened(&text(&rest)))),
         // How many parts it has.
-        "plan" => Line::Names(format!("plan {}", QUOTED.split(&rest).len() - 1)),
+        "plan" | "messages" => Line::Names(format!("{verb} {}", QUOTED.split(&rest).len() - 1)),
         // Which part by its number, and not its words.
         "tick" | "skip" | "failed" => Line::Names(strip(&QUOTED.replace(&line, |_| String::new())).to_owned()),
         name if NAMING.contains(&name) => Line::Names(names(&line)),
@@ -258,6 +258,7 @@ mod tests {
             ("tasks", "tasks"),
             ("plan \"Write to Ada\" \"+Book the court\"", "plan 2"),
             ("plan hunter2", "plan 0"),
+            ("messages \"Nora: her post\" \"Theo: his photo\"", "messages 2"),
             ("tick", "tick"),
             ("tick 7", "tick 7"),
             ("tick \"Write to Ada\"", "tick"),

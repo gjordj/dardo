@@ -16,6 +16,7 @@ use dardo_protocol::{Mode, Origin, TaskUpdated, ev};
 use dardo_text::text::squash;
 use futures_util::future::LocalBoxFuture;
 
+use super::agreed;
 use super::asked::{Asked, end};
 use super::board::Board;
 use super::client::LISTS_WITHIN;
@@ -37,6 +38,11 @@ const GAVE_UP: &str = "failed";
 const LEFT_OVER: &str = ". Hand over what is left of it, unless they no longer want it.";
 /// The same, of any other that is over: its last words were for the user.
 const HAS_READ: &str = " (they have read that: reply SILENT, unless there is more to do for them)";
+/// What it is told when nobody has said yes to a list of messages.
+const NOT_AGREED: &str = "they did not say yes to that, so send none of them";
+/// The same of a list that another program wants sent.
+const EACH_ASKS: &str = "another program asks for this, so the user is asked about each message: write them one by one, \
+                         without a list";
 /// What it is told when another program asks for a change in what is the user's own.
 const ONLY_THEY: &str = "another program asks for this, and only the user changes their words, shortcuts and list, \
                          and what you remember for them";
@@ -167,7 +173,10 @@ impl Desk for LiveDesk {
                 self.place.failed(GAVE_UP, failure);
             }
             News::Found(at) => wire.tell(ev::INK_DRAW, &circle(at)),
-            News::Plan(plan) => wire.tell(ev::PLAN_UPDATED, &listed(plan)),
+            News::Plan(plan) => {
+                self.asked.list(plan.agreed());
+                wire.tell(ev::PLAN_UPDATED, &listed(plan));
+            }
             News::Muted => {
                 if let Some(live) = self.live.upgrade() {
                     live.mute();
@@ -330,6 +339,22 @@ impl Desk for LiveDesk {
 
     fn remembered(&self) -> Option<String> {
         remembered::told(&self.place.config.remembered, &self.asked.cause().asked)
+    }
+
+    fn agrees(&self, to: Vec<String>) -> LocalBoxFuture<'_, Result<(), String>> {
+        Box::pin(async move {
+            if self.asked.cause().asked.program().is_some() {
+                return Err(EACH_ASKS.into());
+            }
+            let turn = self.turn().ok_or(BUSY)?;
+            // Until they say yes none of them goes out, whatever they had asked for.
+            self.asked.agrees(vec![]);
+            if !agreed::asks(&self.place, &turn, to.len()).await {
+                return Err(NOT_AGREED.into());
+            }
+            self.asked.agrees(to);
+            Ok(())
+        })
     }
 
     fn shortcut(&self, says: &str, means: Option<&str>) -> Result<(), String> {

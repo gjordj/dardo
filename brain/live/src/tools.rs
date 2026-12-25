@@ -30,12 +30,22 @@ const MAX_NOTE: usize = 4000;
 const FORGOTTEN: Duration = Duration::from_secs(300);
 /// Of what they asked for, when a procedure of it was broken off, in characters.
 const MAX_ASKED: usize = 400;
-/// How a procedure is done. The model reads it when it writes one down.
-const STEP_BY_STEP: &str = "Do them one after another, each to its end. When the screen shows that one worked, your next reply begins with \
+/// How a list with numbers is done. The model reads it when it writes one down.
+const ONE_BY_ONE: &str = "Do them one after another, each to its end. When the screen shows that one worked, your next reply begins with \
      its tick: tick 1. One that they do not want, or that was so already: skip 1 \"you said no\". One that does not \
-     work in another way either: failed 1 \"what you tried\", and go on with the next. One with steps of its own is \
-     done when all of those are. If the procedure has more steps than are on the list, read it to its end and write \
-     plan with the others first. Dardo tells them the count at the end, so leave it out";
+     work in another way either: failed 1 \"what you tried\", and go on with the next. Dardo tells them the count at \
+     the end, so leave it out";
+/// More of that for a procedure.
+const ITS_STEPS: &str = "One with steps of its own is done when all of those are. If the procedure has more steps than \
+                         are on the list, read it to its end and write plan with the others first";
+/// And for messages.
+const THEIR_MESSAGES: &str = "They said yes to these and to no others: write each in one go, send it once, and ask \
+                              nothing before it";
+/// So many people are several. Fewer messages go out as they asked for them.
+const SEVERAL: usize = 3;
+const TOO_FEW: &str = "that is for three people or more: write to these without it";
+/// They are one step of a procedure, whose list makes room for theirs.
+const COMES_BACK: &str = "Once these are over, write plan and nothing after it: that brings back the list from before";
 /// What it does about parts that it has left out of its own list.
 const SAY_WHY: &str = "The user sees that nobody does them. Tell them why: skip \"part\" \"why\". If they are still to \
                        do, write plan again with all that is left";
@@ -81,6 +91,9 @@ pub struct Tools {
     is_planned: Cell<bool>,
     /// The parts that were left when a request ended with a question the last time.
     asked: RefCell<Vec<String>>,
+    /// They were asked about a list of messages, and have not said yes. The next one can
+    /// be shorter.
+    want_another: Cell<bool>,
     /// They have not said yet what becomes of those.
     list_waits: Cell<bool>,
     /// Where a procedure is left that is not done to its end.
@@ -111,6 +124,7 @@ impl Tools {
             planned: Cell::new(Instant::now()),
             is_planned: Cell::default(),
             asked: RefCell::default(),
+            want_another: Cell::default(),
             list_waits: Cell::default(),
             past: Past::default(),
             in_claude_code: Cell::default(),
@@ -267,9 +281,52 @@ impl Tools {
                 (!which.is_empty()).then(|| format!("off the list: {}. {SAY_WHY}", which.join(", ")))
             }
             (true, _) => Some(plan.progress()),
-            (false, Some(_)) => Some(format!("{}\n{LOOK_FIRST}. {STEP_BY_STEP}", plan.whole())),
-            (false, None) => Some(format!("{}. {STEP_BY_STEP}", plan.progress())),
+            (false, Some(_)) => Some(format!("{}\n{LOOK_FIRST}. {}", plan.whole(), how_to_do(&plan))),
+            (false, None) => Some(format!("{}. {}", plan.progress(), how_to_do(&plan))),
         })
+    }
+
+    /// They see who gets a message and what each is about, and say yes to all of that at
+    /// once. The answer is for the model, and so is the error.
+    pub async fn messages(&self, to: &[String]) -> Result<String, String> {
+        let plan = Plan::of_messages(to)?;
+        let readers = plan.readers();
+        if readers.len() < SEVERAL && !self.want_another.get() {
+            return Err(TOO_FEW.into());
+        }
+        let _question = Shows(self);
+        self.desk.tell(News::Plan(Plan {
+            waits: true,
+            ..plan.clone()
+        }));
+        self.want_another.set(true);
+        self.desk.agrees(readers).await?;
+        self.want_another.set(false);
+        // Nobody comes back to the messages that they wanted before these.
+        let forgotten = self.plan.borrow().agreed();
+        if !forgotten.is_empty() {
+            self.plan.take();
+        }
+        let is_a_step = self.is_in_a_procedure();
+        self.begins_a_list(None, true);
+        self.plan.replace(Plan {
+            is_agreed: true,
+            ..plan
+        });
+        self.goes_on_with_the_list();
+        self.is_planned.set(true);
+        let plan = self.plan.borrow();
+        let mut told = format!("{}. {}", plan.progress(), how_to_do(&plan));
+        if is_a_step {
+            told += &format!(". {COMES_BACK}");
+        }
+        if !forgotten.is_empty() {
+            told += &format!(
+                ". The list before this one is gone, and these had none yet: {}",
+                forgotten.join(", ")
+            );
+        }
+        Ok(told)
     }
 
     /// Another one than that at hand. `before`: it was begun then.
@@ -297,7 +354,8 @@ impl Tools {
         self.goes_on_with_the_list();
         self.is_planned.set(true);
         self.show_plan();
-        Ok(format!("{}\n{LOOK_FIRST}. {STEP_BY_STEP}", self.plan.borrow().whole()))
+        let plan = self.plan.borrow();
+        Ok(format!("{}\n{LOOK_FIRST}. {}", plan.whole(), how_to_do(&plan)))
     }
 
     /// A part of the list ended so: the next one, when none is named. The answer
@@ -516,6 +574,22 @@ impl Tools {
         let is_it = self.in_claude_code.get() && self.desk.is_in_a_terminal() && signs_out(line);
         (is_it && !self.was_warned.replace(true)).then_some(LOSES_ITSELF)
     }
+}
+
+/// They see a list that they are asked about. Once this is dropped it is the one at hand
+/// again, whatever came of the question.
+struct Shows<'a>(&'a Tools);
+
+impl Drop for Shows<'_> {
+    fn drop(&mut self) {
+        self.0.show_plan();
+    }
+}
+
+/// For the model.
+fn how_to_do(list: &Plan) -> String {
+    let more = if list.is_agreed { THEIR_MESSAGES } else { ITS_STEPS };
+    format!("{ONE_BY_ONE}. {more}")
 }
 
 /// It types what signs Claude Code out: `/logout`, `claude auth logout`.
@@ -845,7 +919,7 @@ mod tests {
     async fn what_they_say_meanwhile_changes_only_that_of_a_procedure() {
         let world = World::new();
         let tools = world.tools(unbounded_channel().0);
-        assert!(write(&tools, &SHOP).unwrap().unwrap().ends_with(STEP_BY_STEP));
+        assert!(write(&tools, &SHOP).unwrap().unwrap().ends_with(ITS_STEPS));
         tools.end(None, End::Done).unwrap();
         tools.begin("the lights, leave them on");
         let told = tools.end(Some("3"), End::Skipped("you said no".into()));

@@ -197,6 +197,8 @@ pub struct FakeDesk {
     pub elsewhere: RefCell<Option<String>>,
     /// A line waits until the user answers this.
     pub asks: RefCell<Option<Question>>,
+    /// Who was on each list of messages that they were asked about.
+    pub lists: RefCell<Vec<Vec<String>>>,
     pub answers: RefCell<Vec<Reply>>,
     acting: Rc<Cell<bool>>,
     /// What was sent waits, for this reason.
@@ -418,6 +420,23 @@ impl Desk for FakeDesk {
 
     fn remembered(&self) -> Option<String> {
         self.remembered.told()
+    }
+
+    /// Like a session, it asks them in a turn of its own.
+    fn agrees(&self, to: Vec<String>) -> LocalBoxFuture<'_, Result<(), String>> {
+        Box::pin(async move {
+            let _acts = Acts::begin(&self.acting).ok_or("busy")?;
+            self.lists.borrow_mut().push(to);
+            self.ask("messages");
+            let _asks = Asks(self);
+            while self.question().is_some() {
+                sleep(Duration::from_millis(1)).await;
+            }
+            match self.answers.borrow().last() {
+                Some(Reply::Yes) => Ok(()),
+                _ => Err("they did not say yes".into()),
+            }
+        })
     }
 
     fn shortcut(&self, says: &str, means: Option<&str>) -> Result<(), String> {

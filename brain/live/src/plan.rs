@@ -3,7 +3,8 @@
 //! None leaves it while the work goes on, so each keeps its number.
 //!
 //! Parts with numbers of their own are the steps of a written procedure, and all of
-//! those are on the list.
+//! those are on the list. Or they are messages, each to somebody else, and the user
+//! says yes to all of them at once.
 
 use std::collections::VecDeque;
 
@@ -29,6 +30,8 @@ pub struct Plan {
     pub steps: Vec<Step>,
     /// The next one waits for a word of theirs.
     pub waits: bool,
+    /// They are messages, and the user said yes to all of them at once.
+    pub is_agreed: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -75,6 +78,12 @@ impl Step {
         numbered(&self.says).map_or(&self.says, |(_, words)| words)
     }
 
+    /// Who gets it, of a message: "Nora" of "1. Nora: her post on small models".
+    fn who(&self) -> Option<&str> {
+        let (who, _) = self.words().split_once(':')?;
+        Some(who.trim()).filter(|who| !who.is_empty())
+    }
+
     /// The other one is only another way to write it.
     fn is(&self, other: &Step) -> bool {
         match (self.number(), other.number()) {
@@ -107,6 +116,48 @@ pub fn is_number(text: &str) -> bool {
 }
 
 impl Plan {
+    /// Messages, for the user to say yes to: each says who gets it, and then what it is
+    /// about. An error is for the model.
+    pub fn of_messages(to: &[String]) -> Result<Plan, String> {
+        let mut steps: Vec<Step> = vec![];
+        for message in read(to) {
+            let message = Step::read(&format!("{}. {}", steps.len() + 1, message.words()));
+            let who = message.who().ok_or_else(|| {
+                format!(
+                    "\"{}\" does not say who gets it: write \"Ana: her new job\", with the name of her chat first",
+                    message.words()
+                )
+            })?;
+            if steps.iter().filter_map(Step::who).any(|before| are_alike(before, who)) {
+                return Err(format!(
+                    "{who} is on it twice: each of them gets one message, and two who share a name need the whole of it"
+                ));
+            }
+            steps.push(message);
+        }
+        if steps.len() > MOST {
+            return Err(format!(
+                "the list has room for {MOST}: write as many as fit, and the rest once those are over"
+            ));
+        }
+        Ok(Plan {
+            steps,
+            ..Plan::default()
+        })
+    }
+
+    /// Who has no message yet, in the order of the list. What was added to it later is for
+    /// nobody who said yes to it.
+    pub fn readers(&self) -> Vec<String> {
+        let open = self.left().filter(|step| !step.is_added);
+        open.filter_map(Step::who).map(str::to_owned).collect()
+    }
+
+    /// The same of a list that they said yes to, and nobody of any other.
+    pub fn agreed(&self) -> Vec<String> {
+        if self.is_agreed { self.readers() } else { vec![] }
+    }
+
     /// Its parts are the steps of a procedure.
     pub fn has_numbers(&self) -> bool {
         has_numbers(&self.steps)
@@ -147,6 +198,8 @@ impl Plan {
             ));
         }
         self.steps = all;
+        // They said it to those.
+        self.is_agreed = before.is_agreed;
         Ok(left_out)
     }
 
@@ -222,7 +275,8 @@ impl Plan {
     }
 
     /// All of a procedure, with what is new in these steps. That goes to its number,
-    /// and without one to where it is written: before a step, or to the end.
+    /// and without one to where it is written: before a step, or to the end. No yes from
+    /// before it is for that.
     fn with(&self, steps: Vec<Step>) -> Result<Vec<Step>, String> {
         let is_twice = |(n, step): (usize, &Step)| step.number().is_some() && place_of(&steps[..n], step).is_some();
         if steps.iter().enumerate().any(is_twice) {
@@ -246,7 +300,8 @@ impl Plan {
                 let is_before = |known: &Step| known.whole_number().is_some_and(|known| known <= number);
                 at = all.iter().rposition(is_before).map_or(0, |last| last + 1);
             }
-            all.insert(at, step);
+            let is_added = step.is_added || self.is_agreed;
+            all.insert(at, Step { is_added, ..step });
             at += 1;
         }
         has_no_gap(&all)?;
@@ -317,7 +372,12 @@ impl Plan {
         };
         let step = |step: &Step| format!("\n{}{}", step.says, ended(&step.end));
         let steps: String = self.steps.iter().map(step).collect();
-        format!("{}. All of it:{steps}", self.progress())
+        let yes = if self.is_agreed {
+            ", and they said yes to it"
+        } else {
+            ""
+        };
+        format!("{}. All of it{yes}:{steps}", self.progress())
     }
 
     /// For the user, once it is over: how many are done, and which are not and
@@ -329,17 +389,29 @@ impl Plan {
         let (all, mut done) = (self.steps.len(), 0);
         let (mut skipped, mut failed, mut open) = (Named::default(), Named::default(), Named::default());
         for step in &self.steps {
+            let who = step.who().filter(|_| self.is_agreed);
+            let name = who.map_or_else(|| step.name(), str::to_owned);
             match &step.end {
                 Some(End::Done) => done += 1,
-                Some(End::Skipped(why)) => skipped.add(step.name(), why),
-                Some(End::Failed(tried)) => failed.add(step.name(), tried),
-                None => open.add(step.name(), ""),
+                Some(End::Skipped(why)) => skipped.add(name, why),
+                Some(End::Failed(tried)) => failed.add(name, tried),
+                None => open.add(name, ""),
             }
         }
-        let mut says = tongue.pick([
-            format!("{done} of {all} steps done"),
-            format!("{done} de {all} pasos hechos"),
-        ]);
+        let mut says = match self.is_agreed {
+            true => tongue.pick([
+                format!("{done} of {all} messages sent"),
+                format!("{done} de {all} mensajes enviados"),
+            ]),
+            false => tongue.pick([
+                format!("{done} of {all} steps done"),
+                format!("{done} de {all} pasos hechos"),
+            ]),
+        };
+        let not_done = match self.is_agreed {
+            true => ["not sent", "sin enviar"],
+            false => ["not done", "sin hacer"],
+        };
         for (named, one, more) in [
             (skipped, ["skipped", "saltado"], ["skipped", "saltados"]),
             (
@@ -347,7 +419,7 @@ impl Plan {
                 ["did not work", "no ha salido"],
                 ["did not work", "no han salido"],
             ),
-            (open, ["not done", "sin hacer"], ["not done", "sin hacer"]),
+            (open, not_done, not_done),
         ] {
             if let Some(which) = named.told(tongue) {
                 let what = tongue.pick(if named.count == 1 { one } else { more });
@@ -443,7 +515,7 @@ pub fn plan(steps: &[&str], done: usize) -> Plan {
     };
     Plan {
         steps: steps.iter().enumerate().map(step).collect(),
-        waits: false,
+        ..Plan::default()
     }
 }
 

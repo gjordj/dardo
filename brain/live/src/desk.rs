@@ -174,6 +174,11 @@ pub trait Desk {
     /// All that is kept for good, as the model is told it. `None`: there is nothing.
     fn remembered(&self) -> Option<String>;
 
+    /// They see a list of messages, and these are the people who get them: whether they say
+    /// yes to that. It is for one message to each of them, and for no other. The error is
+    /// for the model.
+    fn agrees(&self, to: Vec<String>) -> LocalBoxFuture<'_, Result<(), String>>;
+
     /// The user wants to say `says` for `means` from now on, or for nothing any
     /// more. The error says why they cannot, for the model.
     fn shortcut(&self, says: &str, means: Option<&str>) -> Result<(), String>;

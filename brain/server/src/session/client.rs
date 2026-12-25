@@ -13,7 +13,7 @@ use dardo_instant::Last;
 use dardo_kernel::SessionClock;
 use dardo_kernel::job::unless;
 use dardo_lines::Element;
-use dardo_live::NOT_UNDERSTOOD;
+use dardo_live::{NOT_UNDERSTOOD, PAST_LASTS};
 use dardo_planner::LineId;
 use dardo_protocol::brain::{
     AxResult, CommandResult, CommandResults, ConfirmReply, DrawEvent, DrawKind, Speaker, Unread,
@@ -33,9 +33,9 @@ const RUNS_WITHIN: Duration = Duration::from_secs(30);
 /// How long the user may think about a line. No answer is a no. Money has no such end:
 /// whoever looks for their card needs longer, and comes back to it.
 const CONFIRMS_WITHIN: Duration = Duration::from_secs(60);
-/// The app counts that, and stands still while they talk. When it says nothing by
-/// then it is gone.
-const ANSWERS_WITHIN: Duration = Duration::from_secs(120);
+/// The app counts that, and stands still while they talk. When it says nothing so much
+/// later either, it is gone.
+const ANSWERS_LATER: Duration = Duration::from_secs(60);
 pub const LISTS_WITHIN: Duration = Duration::from_secs(2);
 /// Of one element only. A line waits for it.
 pub const TELLS_WITHIN: Duration = Duration::from_millis(300);
@@ -232,6 +232,26 @@ impl Client {
         pays: Option<String>,
         gone: impl Future<Output = ()>,
     ) -> Reply {
+        self.waits_for(line, summary, by_itself, pays, gone, CONFIRMS_WITHIN)
+            .await
+    }
+
+    /// What they say to several messages at once, which they see on a list. They may be
+    /// away when it is there, and it waits for them as long as a conversation does.
+    pub async fn agrees(&self, summary: String) -> Reply {
+        self.waits_for(None, summary, false, None, pending(), PAST_LASTS).await
+    }
+
+    /// `within`: the time that they have, unless it is about money.
+    async fn waits_for(
+        &self,
+        line: Option<LineId>,
+        summary: String,
+        by_itself: bool,
+        pays: Option<String>,
+        gone: impl Future<Output = ()>,
+        within: Duration,
+    ) -> Reply {
         let id = self.next_question("ask");
         let answer = self.confirms.listen(&id);
         self.announced.set(by_itself);
@@ -241,7 +261,7 @@ impl Client {
             confirm_id: id,
             cmd_id: line.map(name),
             summary,
-            countdown_s: CONFIRMS_WITHIN.as_secs_f64(),
+            countdown_s: within.as_secs_f64(),
             by_itself: by_itself.then_some(true),
             pays: pays.is_some().then_some(true),
         };
@@ -253,7 +273,7 @@ impl Client {
         self.again.replace(again);
         let reply = match has_no_end {
             true => unless(gone, answer.comes()).await.unwrap_or(Some(Reply::Gone)),
-            false => answer.within(ANSWERS_WITHIN).await,
+            false => answer.within(within + ANSWERS_LATER).await,
         };
         self.again.take();
         self.wire.show(Label::Working);
@@ -435,6 +455,8 @@ mod tests {
     use dardo_kernel::connection::Message;
     use dardo_lines::testing::element;
 
+    const ANSWERS_WITHIN: Duration = CONFIRMS_WITHIN.saturating_add(ANSWERS_LATER);
+
     fn client() -> (Client, UnboundedReceiver<Message>) {
         let (out, app) = unbounded_channel();
         let wire = Wire::new("s".into(), SessionClock::start(), out);
@@ -530,6 +552,25 @@ mod tests {
             let asked = event_of(&mut app, "confirm.request");
             assert_eq!(asked.get("by_itself"), by_itself.then_some(&json!(true)));
         }
+    }
+
+    /// Nobody hears it who is at lunch, and they answer when they are back.
+    #[tokio::test(start_paused = true)]
+    async fn a_list_of_messages_waits_as_long_as_a_conversation_does() {
+        let (client, mut app) = client();
+        let asks = || client.agrees("4 messages. Shall I send them?".into());
+        let (reply, ()) = join(asks(), async {
+            let asked = event_of(&mut app, "confirm.request");
+            assert_eq!(asked["countdown_s"], json!(1800.0));
+            assert_eq!((asked.get("by_itself"), asked.get("pays")), (None, None));
+            sleep(PAST_LASTS - Duration::from_secs(1)).await;
+            assert!(client.hears("Sí, envíalos.", client.question().as_ref()));
+        })
+        .await;
+        assert_eq!(reply, Reply::Yes);
+        let start = Instant::now();
+        assert_eq!(asks().await, Reply::Nothing);
+        assert_eq!(start.elapsed(), PAST_LASTS + ANSWERS_LATER);
     }
 
     /// In Spanish it is a laugh, and somebody may speak that.
