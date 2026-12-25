@@ -347,8 +347,12 @@ impl AskedFor {
 
     /// They spoke of money that has to go out, and nothing was pressed for it yet.
     pub(crate) fn pays(&self) -> bool {
-        let is_first = self.pressed.is_none() && !self.is_another_try;
-        is_first && self.effects().is_some_and(|wants| wants.contains(&Effect::Pays))
+        !self.may_be_paid() && self.effects().is_some_and(|wants| wants.contains(&Effect::Pays))
+    }
+
+    /// Something was pressed to pay for it. Nobody knows what came of that, or the model has read that it was refused.
+    pub(crate) fn may_be_paid(&self) -> bool {
+        self.pressed.is_some() || self.is_another_try
     }
 
     /// See [`with_a_payment`](Self::with_a_payment).

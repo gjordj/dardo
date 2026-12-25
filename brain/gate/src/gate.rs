@@ -349,7 +349,7 @@ impl Gate {
                 }
                 (Reply::Nothing, _) => (Action::Deny, " (nobody answered)"),
                 // The page has gone on, and nobody can say that they paid nothing.
-                (Reply::Gone, _) if self.user.asked_for().pressed().is_some() => return verdict.unasked(GONE_ON),
+                (Reply::Gone, _) if self.user.asked_for().may_be_paid() => return verdict.unasked(GONE_ON),
                 (Reply::Gone, _) => {
                     verdict.gone = true;
                     (Action::Deny, " (it is no longer there)")
@@ -655,7 +655,7 @@ impl Gate {
         let signs_in = self.settings.may.signs_in && way == Asks::AtOnce;
         let is_a_password = || !signs_in && password(cmd, on).is_some();
         let is_kept = self.asks_to_send(cmd, &asked, does, on, &held) || is_a_password();
-        let keeps_moving = then.moved > MAY_MOVE;
+        let keeps_moving = then.moved > MAY_MOVE || !then.can_look;
         let by_itself = is_told && !is_kept && !verdict.needs_yes && !asked.waits_for(does) && !keeps_moving;
         let tongue = asked.tongue();
         let is_command = |line: &String| on.is_some_and(is_terminal) || self.rules.text_rules(line).is_some();

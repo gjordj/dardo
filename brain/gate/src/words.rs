@@ -211,10 +211,11 @@ pub(crate) fn has_an_amount(text: &str) -> bool {
 }
 
 /// It has a sum with a minus, as "Gift card −20,00 €" and "€ -20,00". "18 - 25 €" has none, and "Express - 9,90 €" has
-/// none either: what stands apart from the number is a dash, unless nothing is before it.
+/// none either: what stands apart from the number is a dash, unless nothing is before it. So it is behind a sum, as in
+/// "4,95 € - 3 a 5 días".
 pub(crate) fn takes_off(text: &str) -> bool {
     static BEHIND_ITS_SIGN: LazyLock<Regex> =
-        LazyLock::new(|| build(&format!(r"[{}]\s?[-−–]\s?\d", tables::CURRENCY_SIGNS)));
+        LazyLock::new(|| build(&format!(r"(?:^|[^\d\s])\s*[{}]\s?[-−–]\s?\d", tables::CURRENCY_SIGNS)));
     let is_less = |before: &str| {
         let sign = before.trim_end();
         let is_apart = sign.len() < before.len();

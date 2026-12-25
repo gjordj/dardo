@@ -1561,12 +1561,17 @@ async fn after_something_that_pays_the_next_one_waits_for_a_yes() {
     assert_eq!(desk.asked(), ["¿Lo borro?"], "that is no money");
 }
 
-/// After the first one the page may have gone on because it is paid.
+/// After the first one the page may have gone on because it is paid. The model can have read there that it was refused, and
+/// be wrong about it.
 #[tokio::test]
 async fn nobody_says_that_nothing_was_paid_when_something_was_pressed_before() {
     let desk = desk();
-    for (pressed, gone) in [(None, true), (Some("Pagar".to_owned()), false)] {
-        let asked_for = AskedFor::in_words("paga la factura").with_a_payment(pressed);
+    let asked = || AskedFor::in_words("paga la factura");
+    for (asked_for, gone) in [
+        (asked(), true),
+        (asked().with_a_payment(Some("Pagar".to_owned())), false),
+        (asked().with_another_try(true), false),
+    ] {
         desk.user.asked_for.replace(asked_for);
         desk.user.says.replace(Some(Reply::Gone));
         let verdict = judged(&desk.gate_alone(), "", "click 5 5", Some(&button("Pagar"))).await;

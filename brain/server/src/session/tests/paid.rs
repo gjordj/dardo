@@ -271,30 +271,61 @@ async fn once_the_page_has_answered_only_what_was_paid_is_behind_them() {
     }
 }
 
+/// The model took a page that was at work for one that says no. While they are asked about the other try that page goes on
+/// to "Thank you for your order".
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn what_goes_away_while_another_try_waits_can_be_paid() {
+    for pays in [false, true] {
+        let refused = format!("not paid \"sin saldo\"\n{PRESSES}");
+        let replies = [PRESSES, refused.as_str(), "DONE Llega el martes."];
+        let (world, model) = at_the_shop(json!({ "pays": pays }), replies).await;
+        pays::clicks_yes(&world).await;
+        sleep(Duration::from_secs(5)).await;
+        assert!(world.waits().is_some());
+        world.app.gone.set(true);
+        world.app.there.take();
+        sleep(Duration::from_secs(20)).await;
+        assert_eq!(world.app.lines(), [PRESSES]);
+        assert_eq!(payments(&world), ["let go", "not paid: Sin saldo", "unknown"]);
+        assert!(
+            model.prompt(2).contains("look at the page whether"),
+            "{}",
+            model.prompt(2)
+        );
+        assert_eq!(world.app.values("error", "message"), [""; 0]);
+    }
+}
+
 /// Two windows are side by side, and the other one is in front when they say yes. What it costs
-/// can have changed behind their back.
+/// can have changed behind their back, and so the second one waits, whatever goes by itself.
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn they_are_asked_again_when_nobody_sees_the_sum_any_more() {
-    let lists = json!({"capabilities": ["payments", "countdown", "cancel", "ax.query", "ax.at", "ax.kept"]});
-    let (world, _) = with_claude(lists, [PRESSES, "paid\nDONE"]);
-    let text = |words: &str, x: i64| json!({"role": "AXStaticText", "value": words, "x": x, "y": 60, "w": 40, "h": 10});
-    let button = named("AXButton", "Pagar");
-    world.app.there.replace(Some(button.clone()));
-    world
-        .app
-        .shows
-        .replace(vec![button, text("Total", 0), text("18,40 €", 80)]);
-    world.types("paga la factura", false).await;
-    let other = json!({"role": "AXButton", "title": "Guardar", "x": 300, "y": 300, "w": 40, "h": 10});
-    world.app.shows.replace(vec![other]);
-    for payment in [json!({"amount": "18,40 €"}), json!({"what": "Antes 18,40 €"})] {
-        assert!(world.app.lines().is_empty());
-        let asked = world.app.heard("confirm.request").pop().unwrap();
-        assert_eq!(asked["payment"], payment);
-        world.types("sí, paga", false).await;
-        sleep(Duration::from_secs(5)).await;
+    let can = ["payments", "countdown", "cancel", "ax.query", "ax.at", "ax.kept"];
+    for pays in [false, true] {
+        let (world, _) = with_claude(json!({"pays": pays, "capabilities": can}), [PRESSES, "paid\nDONE"]);
+        let text =
+            |words: &str, x: i64| json!({"role": "AXStaticText", "value": words, "x": x, "y": 60, "w": 40, "h": 10});
+        let button = named("AXButton", "Pagar");
+        world.app.there.replace(Some(button.clone()));
+        world
+            .app
+            .shows
+            .replace(vec![button, text("Total", 0), text("18,40 €", 80)]);
+        world.types("paga la factura", false).await;
+        let other = json!({"role": "AXButton", "title": "Guardar", "x": 300, "y": 300, "w": 40, "h": 10});
+        world.app.shows.replace(vec![other]);
+        for (by_itself, payment) in [
+            (pays, json!({"amount": "18,40 €"})),
+            (false, json!({"what": "Antes 18,40 €"})),
+        ] {
+            assert!(world.app.lines().is_empty());
+            let asked = world.app.heard("confirm.request").pop().unwrap();
+            assert_eq!((asked["by_itself"] == true, &asked["payment"]), (by_itself, &payment));
+            pays::clicks_yes(&world).await;
+            sleep(Duration::from_secs(5)).await;
+        }
+        assert_eq!(world.app.lines(), [PRESSES]);
     }
-    assert_eq!(world.app.lines(), [PRESSES]);
 }
 
 /// It may be paid by then, whoever is at work.

@@ -45,7 +45,8 @@ pub struct Paying {
     wire: Rc<Wire>,
     /// What they are told things in.
     tongue: Tongue,
-    /// Something was pressed to pay before it, and nobody knows what came of that.
+    /// Something was pressed to pay before it. Nobody knows what came of that, or the model has read that it was refused,
+    /// and can be wrong about it.
     is_next: bool,
     /// Of the question about it, once they are asked.
     confirm_id: OnceCell<String>,

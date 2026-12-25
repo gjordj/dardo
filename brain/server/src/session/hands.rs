@@ -88,9 +88,10 @@ impl RunHands {
     /// They are asked about money. The request holds on to what follows it from then on.
     fn money(&self, again: String, payment: Payment) -> Money {
         let is_next = self.asked.may_be_paid().is_some();
+        let may_be_paid = is_next || self.asked.was_refused();
         let is_shown = self.terms.can("payments");
-        let paying = is_shown.then(|| Rc::new(Paying::new(self.client.wire.clone(), self.tongue, is_next)));
-        self.asked.pays(paying.clone());
+        let paying = is_shown.then(|| Rc::new(Paying::new(self.client.wire.clone(), self.tongue, may_be_paid)));
+        self.asked.pays(paying.clone(), payment.amount.clone());
         // With the sum its card would look like the one before. Without it the question stands
         // there, which says that this can be the second time.
         let payment = if is_next { Payment::default() } else { payment };

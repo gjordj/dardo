@@ -102,6 +102,8 @@ struct Said {
 struct Pressed {
     /// If anybody knows it.
     button: Option<Element>,
+    /// What they were told that goes out by it, if anybody knew.
+    sum: Option<String>,
     /// The model wanted to press it again, and has heard that it may be paid.
     is_told: bool,
     /// It looks like a step on the way to what came after it. Nobody knows that it was one.
@@ -147,8 +149,10 @@ pub struct Asked {
     agreed: RefCell<Option<Agreed>>,
     /// Since the model last saw the screen a line may have brought another chat.
     is_elsewhere: Cell<bool>,
-    /// What was pressed to pay for their last request. Nobody knows what came of it.
+    /// What was pressed to pay for their last request, and is not paid as far as anybody knows.
     pressed: RefCell<Vec<Pressed>>,
+    /// The sum that they were told last.
+    sum: RefCell<Option<String>>,
     /// The payment that they were asked about last, for an app that shows what comes of it.
     paying: RefCell<Option<Rc<Paying>>>,
 }
@@ -298,8 +302,9 @@ impl Asked {
         }
     }
 
-    /// They are asked about another payment, or about the same one at another price.
-    pub fn pays(&self, paying: Option<Rc<Paying>>) {
+    /// They are asked about another payment, or about the same one at another price. `sum`: what goes out by it.
+    pub fn pays(&self, paying: Option<Rc<Paying>>, sum: Option<String>) {
+        self.sum.replace(sum);
         if let Some(before) = self.paying.replace(paying) {
             before.is_followed();
         }
@@ -332,6 +337,7 @@ impl Asked {
     pub fn presses_to_pay(&self, button: Option<&Element>) {
         self.pressed.borrow_mut().push(Pressed {
             button: button.cloned(),
+            sum: self.sum.borrow().clone(),
             is_told: false,
             is_behind: false,
             is_refused: false,
@@ -368,12 +374,32 @@ impl Asked {
         }
     }
 
-    /// The page has said what came of it.
+    /// The page has said what came of the last one that was pressed, and so of each step on the way to it. Of all others
+    /// that says nothing: one was refused before, of another nobody knows anything to this day, and one looked like a
+    /// step only because its page is gone, and cost something else.
     pub fn is_answered(&self, is_paid: bool) {
         let mut pressed = self.pressed.borrow_mut();
-        match is_paid {
-            true => pressed.clear(),
-            false => pressed.iter_mut().for_each(|it| it.is_refused = true),
+        let last = pressed.iter().rposition(Pressed::may_be_it);
+        let Some(last) = last.or_else(|| pressed.iter().rposition(|it| !it.is_refused)) else {
+            return;
+        };
+        let bare = |sum: &str| sum.split_whitespace().collect::<String>();
+        let costs = pressed[last].sum.as_deref().map(bare);
+        let costs_else = |it: &Pressed| {
+            it.sum
+                .as_deref()
+                .map(bare)
+                .zip(costs.as_ref())
+                .is_some_and(|(it, sum)| it != *sum)
+        };
+        let is_a_step = |it: &Pressed| it.is_behind && !it.is_refused && !costs_else(it);
+        let (is_about, others): (Vec<_>, Vec<_>) = pressed
+            .drain(..)
+            .enumerate()
+            .partition(|(at, it)| *at == last || is_a_step(it));
+        pressed.extend(others.into_iter().map(|(_, it)| it));
+        if !is_paid {
+            pressed.extend(is_about.into_iter().map(|(_, it)| Pressed { is_refused: true, ..it }));
         }
     }
 
@@ -877,6 +903,78 @@ mod tests {
         assert_eq!((asked.may_be_paid(), asked.was_refused()), (None, true));
         asked.hear("lee mi correo", true, false);
         assert!(!asked.was_refused(), "they want something else");
+    }
+
+    /// "Paga las tres facturas". What one page says is about the one that was pressed there.
+    #[test]
+    fn what_the_page_says_of_one_payment_says_nothing_of_the_others() {
+        let named = |name: &str| element("AXButton", name);
+        let [water, gas, buy, order] = ["Pagar agua", "Pagar gas", "Comprar ya", "Hacer el pedido"].map(named);
+        let begins = || {
+            let asked = Asked::default();
+            asked.hear("paga las tres facturas", true, false);
+            asked
+        };
+        let presses = |asked: &Asked, button: &Element, sum: Option<&str>| {
+            asked.comes_back_to(button);
+            asked.goes_on_to(button, slice::from_ref(button));
+            asked.pays(None, sum.map(str::to_owned));
+            asked.presses_to_pay(Some(button));
+        };
+        let goes_to = |asked: &Asked, button: &Element| {
+            asked.comes_back_to(button);
+            asked.goes_on_to(button, slice::from_ref(button));
+            asked.may_be_paid()
+        };
+        // The water was refused, as the model has read, and it can be wrong. The gas is paid.
+        let asked = begins();
+        presses(&asked, &water, Some("23,10 €"));
+        asked.is_answered(false);
+        presses(&asked, &gas, Some("45,00 €"));
+        asked.is_answered(true);
+        assert_eq!((goes_to(&asked, &water), asked.was_refused()), (None, true));
+        // Nobody knows anything of the water, and its page is gone, as if it had been a step on the way to the gas.
+        let asked = begins();
+        presses(&asked, &water, Some("23,10 €"));
+        presses(&asked, &gas, Some("45,00 €"));
+        asked.is_answered(true);
+        assert_eq!(goes_to(&asked, &gas), None);
+        assert_eq!(goes_to(&asked, &water).as_deref(), Some("Pagar agua"));
+        // The page hung, and the same one was pressed again. The second one is refused.
+        let asked = begins();
+        presses(&asked, &water, Some("23,10 €"));
+        presses(&asked, &water, Some("23,10 €"));
+        asked.is_answered(false);
+        assert_eq!(
+            asked.may_be_paid().as_deref(),
+            Some("Pagar agua"),
+            "that may have been the first one"
+        );
+        assert!(asked.was_refused());
+        // What was a step on the way is paid with it, or refused.
+        for (first, sum) in [
+            (None, Some("18,40 €")),
+            (Some("18,40 €"), Some("18,40\u{a0}€")),
+            (Some("18,40 €"), None),
+        ] {
+            for is_paid in [true, false] {
+                let asked = begins();
+                presses(&asked, &buy, first);
+                presses(&asked, &order, sum);
+                asked.is_answered(is_paid);
+                assert_eq!(
+                    (goes_to(&asked, &buy), asked.was_refused()),
+                    (None, !is_paid),
+                    "{first:?}, {sum:?}"
+                );
+            }
+        }
+        // The model had clicked on something else before it read that it was paid.
+        let asked = begins();
+        presses(&asked, &order, Some("18,40 €"));
+        assert_eq!(goes_to(&asked, &named("Volver a la tienda")), None);
+        asked.is_answered(true);
+        assert_eq!(goes_to(&asked, &order), None);
     }
 
     #[test]
