@@ -2,7 +2,7 @@
 
 use dardo_lines::{Command, Verb};
 
-use crate::obstacles::Obstacle;
+use crate::obstacles::{Came, Obstacle};
 use crate::strokes::StrokeLimit;
 
 /// What the lines of a turn did.
@@ -41,14 +41,15 @@ impl Turned {
         self.told && !self.worked
     }
 
-    /// Whether what it did got through, or what was in the way. `None`: it only looked,
-    /// waited or talked. `was_cut`: something ended it before its lines did.
-    pub fn came(&self, was_cut: bool) -> Option<Result<(), Obstacle>> {
+    /// `None`: it only looked, waited or talked. `was_cut`: something ended it before its
+    /// lines did.
+    pub fn came(&self, was_cut: bool) -> Option<Came> {
         match self.obstacle {
-            Some(by) => Some(Err(by)),
+            Some(by) if self.acted => Some(Came::InPart(by)),
+            Some(by) => Some(Came::Not(by)),
             // It wrote no command, or none that this mode takes.
-            None if !self.ran && !was_cut => Some(Err(Obstacle::Other)),
-            None => self.acted.then_some(Ok(())),
+            None if !self.ran && !was_cut => Some(Came::Not(Obstacle::Other)),
+            None => self.acted.then_some(Came::Through),
         }
     }
 

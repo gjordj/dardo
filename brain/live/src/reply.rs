@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use dardo_kernel::{Frame, ModelError};
 use dardo_lines::quote;
-use dardo_planner::Obstacle;
+use dardo_planner::Came;
 use futures_util::StreamExt;
 use futures_util::stream::{LocalBoxStream, iter};
 use tokio::sync::SetOnce;
@@ -94,10 +94,15 @@ impl Reply {
         }
     }
 
-    /// Whether what they did on the screen got through, or what was in the way of one.
-    pub fn came(&self) -> Option<Result<(), Obstacle>> {
-        let came = self.commands.iter().filter_map(|(_, outcome)| outcome.as_ref()?.came);
-        came.reduce(|all, one| all.and(one))
+    /// What came of those that do something on the screen, when there are any.
+    pub fn came(&self) -> Option<Came> {
+        let came = || self.commands.iter().filter_map(|(_, outcome)| outcome.as_ref()?.came);
+        let got_through = came().any(|came| came.is_ok());
+        match came().find_map(Result::err) {
+            Some(by) if got_through => Some(Came::InPart(by)),
+            Some(by) => Some(Came::Not(by)),
+            None => got_through.then_some(Came::Through),
+        }
     }
 
     /// It wants to see something that is not there yet, and does nothing else.

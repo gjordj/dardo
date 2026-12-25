@@ -76,7 +76,7 @@ pub struct Outcome {
     /// The user was asked about it, and said something else than yes or no.
     pub held_back: bool,
     /// Whether what it does on the screen got through, or what was in the way. `None`:
-    /// it changes nothing there, or the user held it back.
+    /// it changes nothing there, or it was not to be: the user or the gate said so.
     pub came: Option<Result<(), Obstacle>>,
 }
 
@@ -212,8 +212,8 @@ fn clicks(line: &lines::Command) -> bool {
 fn came(ended: &Ended) -> Option<Result<(), Obstacle>> {
     match &ended.how {
         _ if only_draws(&ended.line) => None,
-        How::Answered(_) | How::Gone => None,
-        How::Skipped(why) | How::Denied(why) | How::Failed(why) => Some(Err(Obstacle::of(why))),
+        How::Answered(_) | How::Denied(_) | How::Gone => None,
+        How::Skipped(why) | How::Failed(why) => Some(Err(Obstacle::of(why))),
         _ => read(&ended.line).is_some_and(|line| line.acts()).then_some(Ok(())),
     }
 }
