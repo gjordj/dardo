@@ -778,6 +778,9 @@ fn what_is_no_app_does_not_open() {
         "打开这个",
         "Mở cửa.",
         "Mở nhạc.",
+        // As in English: the preview of what is in front, most often.
+        "Öffne die Vorschau.",
+        "Ouvre l’aperçu.",
     ];
     assert_for_the_model(LIVE, &other);
     assert_for_the_model(ASKED, &other);
