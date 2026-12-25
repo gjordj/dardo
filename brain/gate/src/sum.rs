@@ -84,15 +84,22 @@ pub(crate) fn only_pays(words: &str) -> bool {
     matches!(does(words), Does::Pays | Does::Confirms) || named(words).is_some_and(|it| it.does == Effect::Pays)
 }
 
+static HOW: LazyLock<Regex> = LazyLock::new(|| build(&format!("(?:^| )(?:{HOW_THEY_PAY}) .*$")));
+
 /// What a button pays, when its name says so: "pagar agua". `None`: it only says that it pays, or how, as "Pay with
 /// PayPal" does, or it pays nothing.
 pub fn pays_for(name: &str) -> Option<String> {
-    static HOW: LazyLock<Regex> = LazyLock::new(|| build(&format!("(?:^| )(?:{HOW_THEY_PAY}) .*$")));
     let words = only_words(name)?;
     // German ends with the verb: "Mit PayPal bezahlen".
     let before = HOW.replace(&words, "");
     let is_all = before.is_empty() || only_pays(&before);
     (!is_all && effects(&words).contains(&Effect::Pays)).then_some(words)
+}
+
+/// It pays in a way that it names, and says nothing of what for: "Pay with PayPal".
+pub fn says_how_it_pays(name: &str) -> bool {
+    let is_so = |words: String| HOW.is_match(&words) && effects(&words).contains(&Effect::Pays);
+    pays_for(name).is_none() && only_words(name).is_some_and(is_so)
 }
 
 /// It does something once more: "Reintentar", "Try again with another card", "Volver a pagar". After one that was pressed to
@@ -176,6 +183,18 @@ mod tests {
             ("", None),
         ] {
             assert_eq!(pays_for(name).as_deref(), what, "{name}");
+        }
+        for (name, is_so) in [
+            ("Pay with PayPal", true),
+            ("Pagar con Visa ···· 1234", true),
+            ("Mit PayPal bezahlen", true),
+            ("Pagar", false),
+            ("Pagar agua", false),
+            ("Pagar agua con PayPal", false),
+            ("Compartir con Ana", false),
+            ("", false),
+        ] {
+            assert_eq!(says_how_it_pays(name), is_so, "{name}");
         }
     }
 }
