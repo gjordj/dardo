@@ -955,9 +955,12 @@ mod tests {
         trace.hides_numbers();
         world.runs(&trace, "type \"482913\"");
         trace.fails("“482913” is wrong");
-        drop(trace);
         let (began, _) = world.told();
         assert_eq!(began.last().unwrap().said, "type ••• there");
+        drop(trace);
+        after(50).await;
+        world.shows(true);
+        after(1).await;
         let entry = world.order();
         assert_eq!(entry.said, "type ••• there");
         assert!(!format!("{entry:?}").contains("482913"));

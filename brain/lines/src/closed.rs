@@ -100,7 +100,7 @@ pub fn is_closed_page(address: &str) -> bool {
         path.strip_prefix(*page)
             .is_some_and(|more| more.is_empty() || more.starts_with('/'))
     };
-    pages.iter().any(|page| is_in(&page))
+    pages.iter().any(is_in)
 }
 
 #[cfg(test)]
