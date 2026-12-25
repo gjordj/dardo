@@ -15,28 +15,28 @@ const fn area(x: i64, y: i64, side: i64) -> Area {
     Area { x, y, w: side, h: side }
 }
 
-/// Its box is not ticked yet.
-fn form() -> World {
+/// A form whose box the app lists, or one that it says nothing of.
+fn form(is_listed: bool) -> World {
     let world = World::new();
-    world.desk.shows([robot(false)]);
+    if is_listed {
+        world.desk.shows([robot(false)]);
+    }
     world
 }
 
-/// What becomes of these replies when the box is ticked after three seconds, and the screen shows
-/// these marks.
+/// What becomes of these replies when the screen shows these marks after three seconds, with
+/// the box ticked where the app lists it.
 async fn done(world: &World, replies: &[&str], marks: &[Area]) -> Rc<ScriptedModel> {
-    shows(world, replies, marks, Some(robot(true))).await
-}
-
-/// The same when the app lists that then.
-async fn shows(world: &World, replies: &[&str], marks: &[Area], listed: Option<Element>) -> Rc<ScriptedModel> {
     let model = ScriptedModel::new(replies.iter().copied());
-    let changes = async {
+    let is_listed = world.desk.elements().await.is_some();
+    let ticks = async {
         sleep(Duration::from_secs(3)).await;
-        world.desk.shows(listed);
+        if is_listed {
+            world.desk.shows([robot(true)]);
+        }
         world.ring.push(marked(world.clock.now(), marks));
     };
-    join(answer(world, &model, "fill it in and send it", true), changes).await;
+    join(answer(world, &model, "fill it in and send it", true), ticks).await;
     model
 }
 
@@ -46,7 +46,7 @@ fn theirs(world: &World) -> Vec<(String, Option<Point>)> {
 
 #[tokio::test(start_paused = true)]
 async fn it_goes_on_by_itself_once_they_have_ticked_it() {
-    let (world, start) = (form(), Instant::now());
+    let (world, start) = (form(true), Instant::now());
     let model = done(&world, &[TICK_IT], &[TICK]).await;
     assert_eq!(theirs(&world), [("Tick the box".into(), Some((110, 60)))]);
     assert_eq!(*world.desk.lines.borrow(), ["click 205 105"], "it never clicks the box");
@@ -62,12 +62,12 @@ async fn it_goes_on_by_itself_once_they_have_ticked_it() {
 /// By its words, or by a word of theirs alone.
 #[tokio::test(start_paused = true)]
 async fn its_place_is_told_as_in_any_line() {
-    let world = form();
+    let world = form(true);
     let named = TICK_IT.replace("110 60", "@\"I'm not a robot\"");
     done(&world, &[&named], &[TICK]).await;
     assert_eq!(theirs(&world), [("Tick the box".into(), Some((110, 60)))]);
     assert_eq!(*world.desk.lines.borrow(), ["click 205 105"]);
-    let world = form();
+    let world = form(true);
     let model = done(
         &world,
         &["theirs @\"Captcha\" \"Tick the box\"\nclick 205 105", "DONE"],
@@ -84,7 +84,7 @@ async fn its_place_is_told_as_in_any_line() {
 
 #[tokio::test(start_paused = true)]
 async fn nobody_waits_longer_than_three_minutes() {
-    let (world, start) = (form(), Instant::now());
+    let (world, start) = (form(true), Instant::now());
     let model = ScriptedModel::new([TICK_IT, "DONE Say “done” when it is ticked."]);
     answer(&world, &model, "fill it in and send it", true).await;
     let told = model.prompt(1);
@@ -98,11 +98,11 @@ async fn nobody_waits_longer_than_three_minutes() {
     assert_eq!(*world.desk.news.borrow(), [says("Say “done” when it is ticked.")]);
 }
 
-/// The box has gone. What stands there now can be "Success!", or an error.
+/// The app lists no box. What stands there now can be a tick, or an error.
 #[tokio::test(start_paused = true)]
 async fn what_nobody_can_read_is_looked_at_before_anything_is_sent() {
-    let world = form();
-    let model = shows(&world, &[TICK_IT, "click 205 106\nDONE Sent."], &[TICK], None).await;
+    let world = form(false);
+    let model = done(&world, &[TICK_IT, "click 205 106\nDONE Sent."], &[TICK]).await;
     let told = model.prompt(1);
     let came = "theirs 110 60 \"Tick the box\" (ok, that place shows something else now: look whether they did it)\n";
     assert!(told.contains(came) && told.ends_with(LOOK), "{told}");
@@ -112,7 +112,7 @@ async fn what_nobody_can_read_is_looked_at_before_anything_is_sent() {
 /// It was their screen for a while.
 #[tokio::test(start_paused = true)]
 async fn what_comes_next_is_looked_at_again_when_it_shows_something_else() {
-    let world = form();
+    let world = form(true);
     let model = done(&world, &[TICK_IT, "click 9 9\nDONE"], &[TICK, OVER_THE_BUTTON]).await;
     let told = model.prompt(1);
     assert!(
@@ -121,7 +121,7 @@ async fn what_comes_next_is_looked_at_again_when_it_shows_something_else() {
     );
     assert!(told.contains("the screen changed after that screenshot"), "{told}");
     assert_eq!(*world.desk.lines.borrow(), ["click 9 9"]);
-    let world = form();
+    let world = form(true);
     done(&world, &[TICK_IT], &[TICK, PANEL]).await;
     assert_eq!(*world.desk.lines.borrow(), ["click 205 105"], "it is elsewhere");
 }
@@ -129,7 +129,7 @@ async fn what_comes_next_is_looked_at_again_when_it_shows_something_else() {
 /// They would be shown something else there.
 #[tokio::test(start_paused = true)]
 async fn its_place_is_looked_at_again_before_they_see_it() {
-    let world = form();
+    let world = form(true);
     let slow = Script {
         before_first: Duration::from_millis(30),
         ..Script::from(TICK_IT)

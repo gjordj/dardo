@@ -139,11 +139,13 @@ may run, and checks what came of it.
    until the box in that place is on, and for three minutes at most. It looks at the
    pictures that come anyway and asks the app what stands there only once that place
    has changed and rests. No model is asked meanwhile, for a puzzle of pictures may
-   have come up and they are at it. A code, a password and a box that no app lists
-   wait for their word. When what was there has gone for two seconds, as with its page,
-   the model looks before anything else runs. Nothing counts while another app is in
-   front than at the start: they may fetch a code there. Once it is over, the pointer
-   alone stops nothing for two seconds, since their hand is still on it.
+   have come up and they are at it. Where nobody can tell what stands there, a change
+   that rests for two seconds ends it, and the model looks before anything else runs.
+   A password, a code and the number of a card wait for their word, as nobody may see
+   whether all of it is there, or until their field has gone with its page. Nothing
+   counts while another app is in front than at the start: they may fetch a code there.
+   Once it is over, the pointer alone stops nothing for two seconds, since their hand is
+   still on it.
 8. "Do you want to save the changes?" comes up a moment after the line that brought
    it. For two seconds after its last line the app looks whether anybody asks
    something new, beside everything else, and tells it (`app_asks`). If Claude is

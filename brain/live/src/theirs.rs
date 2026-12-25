@@ -22,7 +22,7 @@ pub const THEIRS_LASTS: Duration = Duration::from_secs(180);
 /// What they changed is asked about once it rests for so long: a box turns before its tick is
 /// there.
 const RESTS: Duration = Duration::from_millis(700);
-/// The same, when what was there has gone.
+/// The same, when nobody can say what stands there now.
 const RESTS_FOR_GOOD: Duration = Duration::from_secs(2);
 /// In pixels. A tick in a small box has more.
 const LESS_THAN_A_TICK: usize = 8;
@@ -36,7 +36,7 @@ const ITS_ROW: i64 = 8;
 pub enum Became {
     /// They said so, or the box is ticked.
     Done,
-    /// What was there has gone, or something stands in it, and nobody can tell what that says.
+    /// The place shows something else for good, and nobody can tell what that says.
     Changed,
     /// They do not want to do it.
     Left,
@@ -98,11 +98,17 @@ pub async fn shows(desk: &dyn Desk, eyes: &Eyes, (at, what): (Point, &str), show
             // Its app was slow to list it.
             None => meant(&listed, at, what).filter(|it| it.is_on().is_some()),
         };
+        // Its field is black, or they are told to type something there that nobody may see.
+        let is_hidden = if open.hides(at) {
+            seen.hides(at)
+        } else {
+            is_secret(what)
+        };
         match now.and_then(is_done) {
             Some(true) => return Became::Done,
             Some(false) => (it, open) = (now.cloned(), seen.clone()),
-            // Nobody can say what else is there now: it waits for their word.
-            None if it.is_none() && (!open.hides(at) || seen.hides(at)) => {}
+            // It waits for their word.
+            None if it.is_none() && is_hidden => {}
             None => {
                 let goes_on = eyes.changes_in(spot, &seen);
                 if timeout(RESTS_FOR_GOOD - RESTS, goes_on).await.is_err() && !is_elsewhere() {
@@ -323,26 +329,51 @@ mod tests {
         assert_eq!(came, (Became::Done, 6700, 3));
     }
 
-    /// A drawn one. What comes up there can be its tick, an error or a puzzle.
+    /// The app lists no box there, or nothing at all.
     #[tokio::test(start_paused = true)]
-    async fn what_no_app_lists_waits_for_their_word() {
-        let tick = || vec![area(106, 56, 8)];
+    async fn what_nobody_can_read_counts_once_it_rests_for_two_seconds() {
+        let other = || vec![area(90, 40, 30)];
         for listed in [None, Some(vec![])] {
-            assert_eq!(after(listed, vec![(3000, tick(), None)]).await.0, Became::Open);
+            let came = after(listed, vec![(3000, other(), None)]).await;
+            assert_eq!((came.0, came.1), (Became::Changed, 5000));
         }
-        let listed_late = after(None, vec![(3000, tick(), Some(vec![robot(true, 50)]))]).await;
-        assert_eq!(listed_late, (Became::Done, 3700, 2));
+        // It goes on, such as what they type.
+        let types = (0..6).map(|n| (1000, vec![area(80 + 3 * n, 40, 30)], None)).collect();
+        assert_eq!(after(None, types).await.1, 8000);
+        // It is as it was again, such as under the pointer.
+        let came = after(None, vec![(3000, other(), None), (300, vec![], None)]).await;
+        assert_eq!(came.0, Became::Open);
+        // A text cursor blinks.
+        let cursor = || {
+            vec![Area {
+                x: 100,
+                y: 52,
+                w: 2,
+                h: 16,
+            }]
+        };
+        assert_eq!(after(None, vec![(3000, cursor(), None)]).await.0, Became::Open);
+        // The box has gone with its page.
+        let gone = after(Some(vec![robot(false, 50)]), vec![(1000, other(), Some(vec![]))]).await;
+        assert_eq!((gone.0, gone.1), (Became::Changed, 3000));
+        // Its app was slow to list it.
+        let came = after(None, vec![(3000, other(), Some(vec![robot(true, 50)]))]).await;
+        assert_eq!(came, (Became::Done, 3700, 2));
     }
 
-    /// Its page went on, or puts "Success!" in its place.
+    /// The same place, and no app lists its field, which is not black either.
     #[tokio::test(start_paused = true)]
-    async fn a_box_that_has_gone_counts_once_that_rests_for_two_seconds() {
-        let (there, other) = (|| Some(vec![robot(false, 50)]), || vec![area(90, 40, 30)]);
-        let gone = after(there(), vec![(1000, other(), Some(vec![]))]).await;
-        assert_eq!((gone.0, gone.1), (Became::Changed, 3000));
-        // It was only covered for a moment.
-        let changes = vec![(1000, other(), Some(vec![])), (1500, vec![], there())];
-        assert_eq!(after(there(), changes).await.0, Became::Open);
+    async fn where_they_type_a_secret_nothing_that_comes_up_counts() {
+        for what in [
+            "Type your password",
+            "Escribe tu contraseña",
+            "Escribe el número de la tarjeta",
+            "Enter the verification code",
+        ] {
+            let written = vec![(3000, vec![area(90, 40, 30)], None)];
+            let came = watched(what, Some(vec![]), written, vec![]).await;
+            assert_eq!(came.0, Became::Open, "{what}");
+        }
     }
 
     #[tokio::test(start_paused = true)]
@@ -445,16 +476,20 @@ mod tests {
         let (off, on) = (|| Some(vec![robot(false, 50)]), || Some(vec![robot(true, 50)]));
         let (over, tick) = (|| vec![area(60, 20, 90)], || vec![area(106, 56, 8)]);
         let there_and_back = || vec![(1000, "Mail"), (20_000, "Browser")];
-        for is_box in [false, true] {
-            let first = || if is_box { off() } else { Some(vec![field("Code", "")]) };
+        for it in ["a code", "a box", "nothing that is listed"] {
+            let first = || match it {
+                "a code" => Some(vec![field("Code", "")]),
+                "a box" => off(),
+                _ => None,
+            };
             let then = |more: Option<Change>| {
                 let mut changes = vec![(1000, over(), Some(vec![])), (20_000, vec![], first())];
                 changes.extend(more);
                 watched(TICK_IT, first(), changes, there_and_back())
             };
-            assert_eq!(then(None).await.0, Became::Open, "a box: {is_box}");
+            assert_eq!(then(None).await.0, Became::Open, "{it}");
             let came = then(Some((2000, over(), Some(vec![])))).await;
-            assert_eq!((came.0, came.1), (Became::Changed, 25_000), "a box: {is_box}");
+            assert_eq!((came.0, came.1), (Became::Changed, 25_000), "{it}");
         }
         // They ticked it and went at once, and nothing is over it.
         let came = watched(TICK_IT, off(), vec![(900, tick(), on())], there_and_back()).await;
