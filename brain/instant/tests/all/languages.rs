@@ -708,6 +708,21 @@ fn a_break_does_not_start_the_music() {
     assert_the_same(&ASKED, &[("Pause.", music)]);
 }
 
+/// They wonder why a video is silent.
+#[test]
+fn that_there_is_no_sound_does_not_take_it_away() {
+    let said = [
+        "Sem som.",
+        "Bez dźwięku.",
+        "Χωρίς ήχο.",
+        "بدون صوت",
+        "Pas de son.",
+        "Kein Ton.",
+        "Geen geluid.",
+    ];
+    assert_for_the_model(ASKED, &said);
+}
+
 /// "Baisse le son." "Mais… pas trop." In Portuguese it is "more".
 #[test]
 fn a_but_is_not_more_of_it() {
