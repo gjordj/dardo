@@ -1,6 +1,7 @@
 //! Several messages, each to somebody else: they see who gets one, and say yes once.
 
 use super::*;
+use crate::desk::Desk;
 
 const TO_FOUR: &str = "messages \"Nora: her talk\" \"Theo: his photo\" \"Ada: her post\" \"Zoe: her boat\"";
 const ALL: [&str; 4] = ["Nora", "Theo", "Ada", "Zoe"];
