@@ -459,6 +459,7 @@ impl Session {
             }
             BrainEvent::OrderBegan(order) => Told::Began(order),
             BrainEvent::OrderEnded(order) => Told::Order(order),
+            BrainEvent::PaymentBegan(_) | BrainEvent::PaymentEnded(_) => return,
             BrainEvent::LiveState(state) => Told::Live(state),
             BrainEvent::LiveTranscript(words) => Told::Heard(words),
             BrainEvent::LiveActivity(activity) => {

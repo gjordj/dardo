@@ -23,7 +23,7 @@
   },
   "x-modes": ["dry-run", "background", "drive", "guide"],
   "x-default-mode": "dry-run",
-  "x-capabilities": ["ax.query", "ax.elements", "ax.at", "ax.focus", "ax.app", "ax.kept", "ax.menus", "cancel", "countdown", "draw", "draw.visible", "orders", "tokens"],
+  "x-capabilities": ["ax.query", "ax.elements", "ax.at", "ax.focus", "ax.app", "ax.kept", "ax.menus", "cancel", "countdown", "draw", "draw.visible", "orders", "payments", "tokens"],
   "x-draw": {
     "description": "Drawing on the user's screen: shapes, ink and the written answer card, sent as ordinary computer.commands lines that never post input, in every mode, Guide included. The brain sends the lines below only to clients whose session.create capabilities include draw; without it only point and the four simple lines (circle X Y R, arrow X1 Y1 X2 Y2, highlight X Y W H, clear) go out. draw.visible: the client lets its drawing layer into the frames it sends, so the model sees its own marks. Coordinates are frame pixels; #N is an element of the named table (WireCommand.element) and the drawing follows that element. The Mac app implements all of it. The programs for Windows and Linux do not draw: they do not announce draw, and only acknowledge point and the four simple lines.",
     "lines": [
@@ -71,7 +71,7 @@
           "session.created", "computer.label.updated", "computer.commands", "computer.safety.started",
           "computer.safety.finished", "confirm.request", "ink.draw", "say", "task.updated", "plan.updated", "clock.report",
           "error", "live.state", "live.transcript", "live.activity", "ax.query", "tokens.today", "order.began",
-          "order.ended"
+          "order.ended", "payment.began", "payment.ended"
         ]},
         "id": {"type": "string", "minLength": 1, "maxLength": 128},
         "session": {"type": ["string", "null"], "maxLength": 128},
@@ -113,7 +113,9 @@
         {"if": {"properties": {"type": {"const": "ax.query"}}}, "then": {"$ref": "#/$defs/BrainEnvelope", "properties": {"data": {"$ref": "#/$defs/AXQuery"}}}},
         {"if": {"properties": {"type": {"const": "tokens.today"}}}, "then": {"$ref": "#/$defs/BrainEnvelope", "properties": {"data": {"$ref": "#/$defs/Tokens"}}}},
         {"if": {"properties": {"type": {"const": "order.began"}}}, "then": {"$ref": "#/$defs/BrainEnvelope", "properties": {"data": {"$ref": "#/$defs/OrderBegan"}}}},
-        {"if": {"properties": {"type": {"const": "order.ended"}}}, "then": {"$ref": "#/$defs/BrainEnvelope", "properties": {"data": {"$ref": "#/$defs/Order"}}}}
+        {"if": {"properties": {"type": {"const": "order.ended"}}}, "then": {"$ref": "#/$defs/BrainEnvelope", "properties": {"data": {"$ref": "#/$defs/Order"}}}},
+        {"if": {"properties": {"type": {"const": "payment.began"}}}, "then": {"$ref": "#/$defs/BrainEnvelope", "properties": {"data": {"$ref": "#/$defs/PaymentBegan"}}}},
+        {"if": {"properties": {"type": {"const": "payment.ended"}}}, "then": {"$ref": "#/$defs/BrainEnvelope", "properties": {"data": {"$ref": "#/$defs/PaymentEnded"}}}}
       ]
     },
     "BrainEnvelope": {
@@ -427,7 +429,7 @@
     },
     "ConfirmRequest": {
       "x-events": ["confirm.request"], "x-direction": "brain-to-client",
-      "description": "summary says what will happen, in the language the user talks in. A client without UI answers from its policy; the default is deny. A timeout is a denial. by_itself, only for clients that announce countdown, and true: the user said that nobody has to ask them. The client shows what is about to happen and how to stop it, waits a few seconds, longer while somebody talks, and then answers yes. pays, and true: money goes out. With by_itself a client gives them three seconds at least, also when its user wants no countdown. Without it, the question waits without an end, whatever countdown_s says: a client that hears nothing answers nothing. Its summary also says what to say, since a yes alone is not enough out loud. The same confirm_id once more is the same question in other words: they said only yes.",
+      "description": "summary says what will happen, in the language the user talks in. A client without UI answers from its policy; the default is deny. A timeout is a denial. by_itself, only for clients that announce countdown, and true: the user said that nobody has to ask them. The client shows what is about to happen and how to stop it, waits a few seconds, longer while somebody talks, and then answers yes. pays, and true: money goes out. With by_itself a client gives them three seconds at least, also when its user wants no countdown. Without it, the question waits without an end, whatever countdown_s says: a client that hears nothing answers nothing. Its summary also says what to say, since a yes alone is not enough out loud. The same confirm_id once more is the same question in other words: they said only yes. payment is there whenever pays is.",
       "type": "object", "required": ["confirm_id", "summary", "countdown_s"], "additionalProperties": false,
       "properties": {
         "confirm_id": {"type": "string"},
@@ -435,13 +437,25 @@
         "summary": {"type": "string"},
         "countdown_s": {"type": "number"},
         "by_itself": {"type": "boolean"},
-        "pays": {"type": "boolean"}
+        "pays": {"type": "boolean"},
+        "payment": {"$ref": "#/$defs/Payment"}
       },
       "examples": [
         {"confirm_id": "0004", "cmd_id": "0004", "summary": "Send the message?", "countdown_s": 60},
         {"confirm_id": "0005", "cmd_id": "0005", "summary": "Envío el mensaje", "countdown_s": 60, "by_itself": true},
-        {"confirm_id": "0006", "cmd_id": "0006", "summary": "Pay $41.20? Say “yes, pay”", "countdown_s": 60, "pays": true}
+        {"confirm_id": "0006", "cmd_id": "0006", "summary": "Pay $41.20? Say “yes, pay”", "countdown_s": 60, "pays": true, "payment": {"amount": "$41.20"}},
+        {"confirm_id": "0007", "cmd_id": "0007", "summary": "Pago 18,40 € a «Tostado»", "countdown_s": 60, "by_itself": true, "pays": true, "payment": {"amount": "18,40 €", "to": "Tostado"}}
       ]
+    },
+    "Payment": {
+      "description": "What is known of a payment, as the page says it. What is not there is not known: a client shows nothing for it, and guesses nothing.",
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "amount": {"type": "string", "description": "As it is written there, with its currency."},
+        "to": {"type": "string", "description": "Who gets it: a shop, a person."},
+        "what": {"type": "string", "description": "What it is for: 2 bags of coffee."}
+      },
+      "examples": [{"amount": "18,40 €", "to": "Tostado"}, {"amount": "$41.20"}, {}]
     },
     "InkDraw": {
       "x-events": ["ink.draw"], "x-direction": "brain-to-client",
@@ -628,6 +642,29 @@
         "after_ms": {"type": "integer", "minimum": 0, "description": "When that was known, after at."},
         "seen": {"type": "string", "description": "The path of a small picture, a JPEG, of the screen with what it opened, for an app on the same computer. Only while the brain keeps a record (record.set): the picture is in pictures/ in its data folder, and goes when the line of the order goes."}
       }
+    },
+    "PaymentBegan": {
+      "x-events": ["payment.began"], "x-direction": "brain-to-client",
+      "description": "Only sent to clients whose session.create capabilities include payments: the money of the confirm.request with this confirm_id may go, because the user said so or did not stop it, and the brain is about to press what pays. Nothing is paid yet: payment.ended says what came of it.",
+      "type": "object", "required": ["confirm_id"], "additionalProperties": false,
+      "properties": {"confirm_id": {"type": "string"}},
+      "examples": [{"confirm_id": "0006"}]
+    },
+    "PaymentEnded": {
+      "x-events": ["payment.ended"], "x-direction": "brain-to-client",
+      "description": "Only sent to clients whose session.create capabilities include payments: what became of the money of the confirm.request with this confirm_id. It comes once for each request with pays, whether payment.began came before it or not. paid: the page says that it has the order. not paid: they said no or stopped it, or what pays was gone or cost something else, or the page says that it did not work. unknown: it was pressed, and nobody can tell what came of that. A client says of nothing but paid that it was paid, also when the line that pressed it went well.",
+      "type": "object", "required": ["confirm_id", "ended"], "additionalProperties": false,
+      "properties": {
+        "confirm_id": {"type": "string"},
+        "ended": {"enum": ["paid", "not paid", "unknown"]},
+        "why": {"type": "string", "description": "Why nothing was paid, in a few words for the user, in the language they talk in. Not there: they said no or stopped it."}
+      },
+      "examples": [
+        {"confirm_id": "0006", "ended": "paid"},
+        {"confirm_id": "0007", "ended": "not paid"},
+        {"confirm_id": "0008", "ended": "not paid", "why": "The card was declined."},
+        {"confirm_id": "0009", "ended": "unknown"}
+      ]
     }
   }
 }
