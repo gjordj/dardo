@@ -124,7 +124,7 @@ rest.
 
 GitHub runs all of it on Windows Server 2025 with every change
 (`.github/workflows/tests.yml`), and builds and starts the ZIP there before a
-release (`packages.yml`). **Nobody has used it on a Windows of their own yet.**
+release (`packages.yml`). **Nobody has told us yet how it does on a Windows of their own.**
 
 There, or on a desktop that you can give to it, `DARDO_WINDOWS_E2E=1` lets
 the rest of `tests/e2e_windows` use the mouse and the keyboard. It opens a small

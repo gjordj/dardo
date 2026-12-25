@@ -9,6 +9,10 @@ the tag `python-and-swift`.
 
 - **Live with a Claude plan.** You talk, a speech model on your computer writes it
   down, and Claude Code answers and acts. No key, no Gemini.
+- **A list of a long request.** Three parts or more are on the screen, and crossed off
+  one by one. What you add meanwhile joins them.
+- **Your own shortcuts.** "When I say mail, open Gmail", and from then on "mail" is
+  enough.
 - **Better hearing.** Cohere Transcribe Nano and Parakeet Ultra run on your
   computer, besides Parakeet v3.
 - **A last look that can say "I do not know".** The question is whether a task
@@ -29,8 +33,8 @@ the tag `python-and-swift`.
 - Saved routines and the pointer models: they were experiments.
 - Whisper and Canary through ONNX: slower or less precise than what stays.
   Whisper runs through whisper.cpp (`whisper-local`).
-- In the Mac app: where the brain is and its logs, signing in to ChatGPT, the
-  practice with a script, OpenAI's voice for the answers.
+- In the Mac app: a place to type what you want, where the brain is and its logs,
+  signing in to ChatGPT, the practice with a script, OpenAI's voice for the answers.
 
 ## Changed
 

@@ -1,8 +1,8 @@
 # Try Dardo on Windows or Linux
 
 This is a first preview: Dardo in a terminal. You type what you want, and it does it with your
-mouse and keyboard. Tests try each change in real windows, but **no person has used it on a
-desktop of their own yet**. Stay with it while it works, and
+mouse and keyboard. Tests try each change in real windows, but **nobody has told us yet how
+it does on a desktop of their own**. Stay with it while it works, and
 [tell us](https://github.com/manurueda/dardo/issues) what went wrong.
 
 1. Get [Claude Code](https://claude.com/claude-code) for the terminal, start it once and sign in.
