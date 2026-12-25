@@ -11,6 +11,8 @@ use crate::refusal::NO_FIELD;
 /// 1,392 jobs that went well eight had three of them, and none had six.
 const TOLD: u32 = 3;
 const LAST: u32 = 6;
+/// So many of which a part got through count as one: something goes on there.
+const IN_PART: u32 = 4;
 
 /// For the model, when it is [`Blocked::Often`].
 pub const ANOTHER_WAY: &str = "Three replies in a row had a command that did not get through, so you are going round in \
@@ -18,7 +20,7 @@ pub const ANOTHER_WAY: &str = "Three replies in a row had a command that did not
                                page. If there is none, stop and tell the user in one sentence how far you got and what \
                                is in the way.";
 
-/// What keeps a line from getting through.
+/// What keeps a line from getting through, or all of the work.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Obstacle {
     /// What it goes for is somewhere else by then, or gone.
@@ -29,7 +31,20 @@ pub enum Obstacle {
     TakesNoText,
     /// What is written does not go out.
     StaysThere,
+    /// The model waits for something, and it is not there after a long time.
+    NeverComes,
     Other,
+}
+
+/// What a reply did on the screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Came {
+    /// All of it got through.
+    Through,
+    /// A part of it did, and this was in the way of the rest.
+    InPart(Obstacle),
+    /// Nothing did, because of this.
+    Not(Obstacle),
 }
 
 /// What follows from a reply, after the ones before it.
@@ -44,7 +59,7 @@ pub enum Blocked {
 
 #[derive(Debug, Default)]
 pub struct Obstacles {
-    /// The replies with a line that did not get through.
+    /// The replies that did not get through. Each of them makes [`IN_PART`] here.
     in_a_row: u32,
 }
 
@@ -87,6 +102,10 @@ impl Obstacle {
                 "The text does not go out of its field, so I stopped.",
                 "El texto no sale de su casilla, así que lo dejo.",
             ],
+            Obstacle::NeverComes => [
+                "What I was waiting for did not come, so I stopped.",
+                "Lo que esperaba no ha llegado, así que lo dejo.",
+            ],
             Obstacle::Other => [
                 "Nothing that I tried there worked, so I stopped.",
                 "Nada de lo que he probado ahí ha funcionado, así que lo dejo.",
@@ -96,23 +115,23 @@ impl Obstacle {
 }
 
 impl Obstacles {
-    /// A reply ended. `came`: whether what it did on the screen got through, or what was
-    /// in the way of one of its lines. `None`: it only looked, waited or talked.
-    pub fn turn(&mut self, came: Option<Result<(), Obstacle>>) -> Blocked {
-        match came {
-            None => Blocked::No,
-            Some(Ok(())) => {
+    /// A reply ended. `None`: it only looked, waited or talked.
+    pub fn turn(&mut self, came: Option<Came>) -> Blocked {
+        let (by, counts) = match came {
+            None => return Blocked::No,
+            Some(Came::Through) => {
                 self.in_a_row = 0;
-                Blocked::No
+                return Blocked::No;
             }
-            Some(Err(by)) => {
-                self.in_a_row += 1;
-                match self.in_a_row {
-                    TOLD => Blocked::Often,
-                    LAST.. => Blocked::Always(by),
-                    _ => Blocked::No,
-                }
-            }
+            Some(Came::InPart(by)) => (by, 1),
+            Some(Came::Not(by)) => (by, IN_PART),
+        };
+        let before = self.in_a_row / IN_PART;
+        self.in_a_row += counts;
+        match self.in_a_row / IN_PART {
+            LAST.. => Blocked::Always(by),
+            TOLD if before < TOLD => Blocked::Often,
+            _ => Blocked::No,
         }
     }
 }
@@ -121,12 +140,14 @@ impl Obstacles {
 mod tests {
     use super::*;
 
-    /// `x`: a line of it did not get through. `v`: all of them did. `.`: it only looked.
+    /// `x`: nothing of it got through. `+`: a part of it did. `v`: all of it. `.`: it only
+    /// looked.
     fn blocked(replies: &str) -> Vec<Blocked> {
         let mut obstacles = Obstacles::default();
         let came = |reply| match reply {
-            'x' => Some(Err(Obstacle::IsGrey)),
-            'v' => Some(Ok(())),
+            'x' => Some(Came::Not(Obstacle::IsGrey)),
+            '+' => Some(Came::InPart(Obstacle::IsGrey)),
+            'v' => Some(Came::Through),
             _ => None,
         };
         replies.chars().map(|reply| obstacles.turn(came(reply))).collect()
@@ -147,6 +168,21 @@ mod tests {
             9
         );
         assert!(!blocked(&"xxxxxv".repeat(9)).contains(&Always(Obstacle::IsGrey)));
+    }
+
+    /// It sends two messages in each reply, and only the first goes out. That is work which
+    /// goes on, and one that always gets something harmless through still has an end.
+    #[test]
+    fn a_reply_of_which_a_part_got_through_counts_less() {
+        let ends = |replies: &str| {
+            let blocked = blocked(replies);
+            let first = |of: Blocked| blocked.iter().position(|it| *it == of).map(|at| at + 1);
+            [first(Blocked::Often), first(Blocked::Always(Obstacle::IsGrey))]
+        };
+        assert_eq!(ends(&"+".repeat(11)), [None, None]);
+        assert_eq!(ends(&"+".repeat(30)), [Some(12), Some(24)]);
+        assert_eq!(ends("xx+++x++x+x"), [Some(6), Some(11)], "it takes nothing back");
+        assert_eq!(ends(&"+++++++++++v".repeat(4)), [None, None]);
     }
 
     /// In plain words, and never those of the line: they can be private.

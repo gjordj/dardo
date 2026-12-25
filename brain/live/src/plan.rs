@@ -13,7 +13,7 @@ use dardo_protocol::brain::{SEEN_AT_ONCE, numbered};
 use dardo_text::text::{len, on_one_line, prefix};
 use dardo_text::tongue::Tongue;
 
-use crate::matching::are_alike;
+use crate::matching::{are_alike, has_all};
 
 /// The card has room for so many.
 const MOST: usize = 40;
@@ -333,7 +333,8 @@ impl Plan {
             }
             if step.number().is_none() && !step.is_added {
                 return Err(format!(
-                    "\"{}\" has no number: write each step with its own, one to a line, and a + before what they added",
+                    "\"{}\" has no number: write each step with its own and a dot behind that, one to a line, and a + \
+                     before what they added",
                     step.says
                 ));
             }
@@ -349,16 +350,41 @@ impl Plan {
         Ok(all)
     }
 
+    /// The step that this names: by its number, by its words, or by who gets it.
+    fn named(&self, which: &str) -> Option<usize> {
+        let which = Step::read(which);
+        let is_it = |step: &Step| step.is(&which) || step.number() == Some(which.says.trim_end_matches('.'));
+        let who = which.who().unwrap_or(&which.says);
+        let is_for_them = |step: &Step| self.is_agreed && step.who().is_some_and(|name| has_all(name, who));
+        self.steps.iter().position(is_it).or_else(|| {
+            let steps = self.steps.iter().enumerate();
+            let mut theirs = steps.filter(|(_, step)| is_for_them(step)).map(|(at, _)| at);
+            // Of two who share a name it can be either.
+            theirs.next().filter(|_| theirs.next().is_none())
+        })
+    }
+
+    /// This is a step of a procedure, or somebody who gets a message.
+    pub fn has(&self, which: &str) -> bool {
+        self.has_numbers() && self.named(which).is_some()
+    }
+
     /// That one ended so, and it is the next one when none is named: by its
     /// number, or by its words. False: there is none left. An error is for the
     /// model, and then nothing has changed.
     pub fn end(&mut self, which: Option<&str>, end: End) -> Result<bool, String> {
+        if let (None, End::Skipped(why) | End::Failed(why)) = (which, &end)
+            && let Some(at) = self.named(why)
+        {
+            let name = self.steps[at].name();
+            return Err(format!(
+                "that is {name} of the list, and not why: write {name} first, and then why"
+            ));
+        }
         let next = self.steps.iter().position(|step| step.end.is_none());
         let at = match which {
             Some(which) => {
-                let which = Step::read(which);
-                let is_it = |step: &Step| step.is(&which) || step.number() == Some(which.says.trim_end_matches('.'));
-                let at = self.steps.iter().position(is_it);
+                let at = self.named(which);
                 at.ok_or("that one is not on the list: name it as it stands there")?
             }
             None => match next {
@@ -427,12 +453,8 @@ impl Plan {
         };
         let step = |step: &Step| format!("\n{}{}", step.says, ended(&step.end));
         let steps: String = self.steps.iter().map(step).collect();
-        let yes = if self.is_agreed {
-            ", and they said yes to it"
-        } else {
-            ""
-        };
-        format!("{}. All of it{yes}:{steps}", self.progress(true))
+        let agreed = if self.is_agreed { ", and these may go out" } else { "" };
+        format!("{}. All of it{agreed}:{steps}", self.progress(true))
     }
 
     /// For the user: how many are done, were skipped or did not work. Once nobody goes on with
@@ -668,6 +690,23 @@ mod tests {
         assert!(list.over() == 2 && list.left().next().is_none());
     }
 
+    /// These are no steps 10, 12 and 18 of something, with others missing between them.
+    #[test]
+    fn what_they_do_at_a_time_of_the_day_has_no_number() {
+        let mut day = Plan::default();
+        write(&mut day, &["10.30 dentist", "12.15 lunch with Ana", "18.00 train"]).unwrap();
+        assert!(!day.has_numbers() && day.left().count() == 3);
+        // The tenth part of a chapter looks like one, and then the model reads how to write it.
+        let mut chapter = Plan::default();
+        let why = write(&mut chapter, &["1.9 Lock it", "1.10 Go home"]).unwrap_err();
+        assert!(
+            why.starts_with("\"1.10 Go home\" has no number: ") && why.contains(" a dot behind that"),
+            "{why}"
+        );
+        write(&mut chapter, &["1.9 Lock it", "1.10. Go home"]).unwrap();
+        assert_eq!(chapter.left().count(), 2);
+    }
+
     /// How it is seen: `+` came later, `/` is skipped and has no reason, `x` is done.
     fn seen(list: &Plan) -> Vec<String> {
         let sign = |step: &Step| match &step.end {
@@ -891,6 +930,40 @@ mod tests {
         assert_eq!(list.steps[4].end, Some(End::Done));
         list.end(Some("Lock door 6"), End::Done).unwrap();
         assert_eq!(list.over(), 6);
+        // Without a number the next one would be skipped, for a reason that is none.
+        for (says, name) in [("Lock door 9", "9"), ("13", "13")] {
+            let why = list.end(None, End::Skipped(says.into())).unwrap_err();
+            assert!(
+                why.starts_with(&format!("that is {name} of the list, and not why: ")),
+                "{why}"
+            );
+        }
+        assert_eq!(list.over(), 6);
+    }
+
+    /// Of a message they are the name of who gets it, or a part of that.
+    #[test]
+    fn a_message_is_named_by_who_gets_it() {
+        let agreed = Plan {
+            is_agreed: true,
+            ..messages(&["Nora Blum: her talk", "Theo: his photo", "Nora Lind: her boat"]).unwrap()
+        };
+        let mut list = agreed.clone();
+        for why in ["Theo: his photo", "theo"] {
+            let why = list.end(None, End::Skipped(why.into())).unwrap_err();
+            assert_eq!(why, "that is 2 of the list, and not why: write 2 first, and then why");
+        }
+        let two = list.end(Some("Nora"), End::Skipped("no chat".into()));
+        assert!(two.unwrap_err().starts_with("that one is not on the list"));
+        assert_eq!(list, agreed);
+        for (which, at) in [("Theo", 1), ("Lind", 2), ("Nora Blum: hello", 0)] {
+            list.end(Some(which), End::Skipped("no chat".into())).unwrap();
+            assert_eq!(list.steps[at].end, Some(End::Skipped("no chat".into())), "{which}");
+        }
+        // What is said of somebody is why.
+        list.clone_from(&agreed);
+        list.end(None, End::Skipped("Nora wants none".into())).unwrap();
+        assert_eq!(list.over(), 1);
     }
 
     #[test]
@@ -993,7 +1066,7 @@ mod tests {
         write(&mut list, &["2. Bob: his photo", "4. Zoe: her boat"]).unwrap();
         assert_eq!(list.agreed(), ["Theo"], "nobody comes in for somebody else");
         assert_eq!(list.steps[3], Step::read("+4. Zoe: her boat"));
-        assert!(list.whole().contains(". All of it, and they said yes to it:\n1. "));
+        assert!(list.whole().contains(". All of it, and these may go out:\n1. "));
         assert_eq!(
             [Tongue::English, Tongue::Spanish].map(|tongue| list.count(tongue, true)),
             [

@@ -167,6 +167,21 @@ async fn a_message_gets_no_tick_before_something_was_done_for_it() {
     assert!(told.contains("\ntick 1 (not yet: nothing was done for it. "), "{told}");
 }
 
+/// Written without his number, that is what ends the whole request.
+#[tokio::test(start_paused = true)]
+async fn one_that_did_not_work_ends_nothing_of_the_others() {
+    let world = World::new();
+    let mut replies = one_by_one(TO_FOUR, 4);
+    replies[2] = "failed \"Theo\" \"He has no chat.\"\nclick 3 1".into();
+    let model = scripted(&replies);
+    let work = errand(&world, &model, &Past::default());
+    let asked = "tell each of them how good it was";
+    let (ended, ()) = join(work.run(vec![], asked), they_say(&world, &["yes"])).await;
+    let words = "3 of 4 messages sent, 1 did not work: Theo (He has no chat). That was it.";
+    assert!(matches!(&ended, Answer::Given(said) if said == words), "{ended:?}");
+    assert_eq!(world.desk.lines.borrow().len(), 4, "each was tried");
+}
+
 #[tokio::test(start_paused = true)]
 async fn without_a_yes_nothing_of_the_list_is_left() {
     let world = World::new();
@@ -268,7 +283,7 @@ async fn after_a_stop_it_goes_on_with_the_first_who_has_none() {
         assert!(shown[1..].iter().all(|list| list.steps.len() == 4 && list.is_agreed));
         let told = model.prompt(asked);
         for part in [
-            "2 of 4 are over. Next: \"3. Ada: her post\". All of it, and they said yes to it:",
+            "2 of 4 are over. Next: \"3. Ada: her post\". All of it, and these may go out:",
             "look before you do it. Do them one after another",
         ] {
             assert!(told.contains(part), "{part}: {told}");

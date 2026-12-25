@@ -549,6 +549,12 @@ impl Tools {
         }
     }
 
+    /// A step of theirs is called so, or who gets one of their messages, and the list has
+    /// something left.
+    pub fn is_on_the_list(&self, what: &str) -> bool {
+        !self.left().is_empty() && self.plan.borrow().has(what)
+    }
+
     /// The parts of the list that are still to do.
     pub fn left(&self) -> Vec<String> {
         let plan = self.plan.borrow();
@@ -577,12 +583,14 @@ impl Tools {
     }
 
     /// What the model has to know of a procedure that was broken off, before it does
-    /// what they say now.
+    /// what they say now. A request that stopped another one is told so, and to do the
+    /// rest of that one after it: here it reads how.
     pub fn broken_off(&self) -> Option<String> {
         let BrokenOff { asked, plan, .. } = self.past.list()?;
         Some(format!(
             "A list of theirs was broken off: {}. They had asked: {asked:?}. If these words go on with it, your whole \
-             reply is the one word plan, without any parts: you get all of it, and how each step ended. Else leave it.",
+             reply is the one word plan, without any parts: you get all of it, and how each step ended. If this \
+             request stopped it, do what they ask for now first, and then write that word. Else leave it.",
             plan.progress(true)
         ))
     }
@@ -1078,9 +1086,9 @@ mod tests {
         let past = broken_off(&world);
         let tools = world.tools(unbounded_channel().0).goes_on_from(past);
         // A limit of the model, and the night after it.
-        sleep(LIST_LASTS - Duration::from_secs(1)).await;
+        sleep(Duration::from_hours(23)).await;
         assert!(tools.broken_off().is_some() && tools.is_to_go_on("sigue"));
-        sleep(Duration::from_secs(2)).await;
+        sleep(Duration::from_hours(2)).await;
         assert!(tools.broken_off().is_none() && write(&tools, &[]).is_err());
         assert!(!tools.is_to_go_on("sigue"));
     }

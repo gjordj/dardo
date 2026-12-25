@@ -1,4 +1,6 @@
 use super::*;
+use std::iter::repeat_n;
+use tokio::time::sleep_until;
 
 #[tokio::test(start_paused = true)]
 async fn gets_the_screen_when_it_asks_or_points_without_one() {
@@ -59,22 +61,60 @@ async fn waits_for_the_screen_when_it_asks_for_the_one_that_it_has() {
     assert_eq!(asked_again(Some(400), 0, "LOOK").await, (550, 2));
     assert_eq!(asked_again(Some(400), 0, "It is not there yet.\nLOOK").await, (550, 2));
     assert_eq!(asked_again(None, 0, "LOOK").await, (1000, 2), "nothing comes");
-    assert_eq!(
-        asked_again(Some(400), 2000, "LOOK").await,
-        (2000, 2),
-        "it came meanwhile"
-    );
+    // It came meanwhile. The two pictures are compared on another thread, and by then
+    // this has looked once.
+    assert_eq!(asked_again(Some(400), 2000, "LOOK").await, (2010, 2));
+}
 
+/// Asks a model that writes LOOK so many times, on a screen that shows something new at
+/// these seconds. How it ended, and at which seconds the model was asked.
+async fn waited(looks: usize, shows_new: impl IntoIterator<Item = u64>) -> (Answer, Vec<u64>) {
     let world = World::new();
-    let model = ScriptedModel::new(["LOOK"; 9]);
+    let model = ScriptedModel::new(repeat_n("LOOK", looks).chain(["click 100 50\nDONE"]));
     let mut mind = mind(&world, &model);
     mind.most_steps = usize::MAX;
-    mind.history.tell("go ahead");
-    let ended = mind.answer("", None, true, &SetOnce::new_with(Some(()))).await;
-    assert!(matches!(ended, Answer::Stuck), "it never comes");
-    assert_eq!(model.turns(), 3);
-    let warned = |n: usize| model.prompt(n).contains(AGAIN);
-    assert_eq!([1, 2].map(warned), [false, true]);
+    mind.history.tell("send it once it is made");
+    let (start, is_over) = (Instant::now(), Cell::new(false));
+    let work = async {
+        let ended = mind.answer("", None, true, &SetOnce::new_with(Some(()))).await;
+        is_over.set(true);
+        ended
+    };
+    let watches = async {
+        let mut asked = vec![];
+        loop {
+            // The last reply can end the work in the same moment.
+            if model.turns() > asked.len() {
+                asked.push(start.elapsed().as_secs());
+            }
+            if is_over.get() {
+                return asked;
+            }
+            sleep(Duration::from_millis(100)).await;
+        }
+    };
+    let shows = async {
+        for at in shows_new {
+            sleep_until(start + Duration::from_secs(at)).await;
+            world.show_another();
+        }
+    };
+    join(join(work, watches), shows).await.0
+}
+
+/// A film that is being made takes a while. That is no circle, and it costs few replies.
+#[tokio::test(start_paused = true)]
+async fn waits_longer_each_time_for_what_takes_long() {
+    let (ended, asked) = waited(8, [100]).await;
+    assert!(matches!(ended, Answer::Given(_)), "{ended:?}");
+    assert_eq!(asked, [0, 1, 2, 4, 8, 16, 32, 64, 100], "as soon as it is there");
+    let (_, asked) = waited(12, 1..=60).await;
+    assert!(*asked.last().unwrap() >= 20, "a film plays there: {asked:?}");
+    let (ended, asked) = waited(99, []).await;
+    let told = ended.problem(Tongue::Spanish).unwrap().what;
+    assert_eq!(told, "Lo que esperaba no ha llegado, así que lo dejo.");
+    assert_eq!((asked.len(), asked[8..11].to_vec()), (37, vec![124, 184, 244]));
+    assert!((1800..1860).contains(asked.last().unwrap()));
 }
 
 #[tokio::test(start_paused = true)]

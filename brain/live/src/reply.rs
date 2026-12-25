@@ -5,7 +5,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use dardo_kernel::{Frame, ModelError};
-use dardo_planner::Obstacle;
+use dardo_lines::quote;
+use dardo_planner::Came;
 use futures_util::StreamExt;
 use futures_util::stream::{LocalBoxStream, iter};
 use tokio::sync::SetOnce;
@@ -15,7 +16,8 @@ use crate::command::{Command, Doer, Outcome};
 use crate::eyes::{Act, Eyes};
 use crate::failure::Failure;
 use crate::line::{Line, Lines};
-use crate::tools::AFTER_A_FAILURE;
+use crate::plan::End;
+use crate::tools::{AFTER_A_FAILURE, Tools};
 
 /// Commands of one reply. A long form needs fewer.
 pub const MAX_COMMANDS: usize = 40;
@@ -92,14 +94,24 @@ impl Reply {
         }
     }
 
-    /// Whether what they did on the screen got through, or what was in the way of one.
-    pub fn came(&self) -> Option<Result<(), Obstacle>> {
-        let came = self.commands.iter().filter_map(|(_, outcome)| outcome.as_ref()?.came);
-        came.reduce(|all, one| all.and(one))
+    /// What came of those that do something on the screen, when there are any.
+    pub fn came(&self) -> Option<Came> {
+        let came = || self.commands.iter().filter_map(|(_, outcome)| outcome.as_ref()?.came);
+        let got_through = came().any(|came| came.is_ok());
+        match came().find_map(Result::err) {
+            Some(by) if got_through => Some(Came::InPart(by)),
+            Some(by) => Some(Came::Not(by)),
+            None => got_through.then_some(Came::Through),
+        }
     }
 
-    /// All of its commands, when it does something with them. To wait is that,
-    /// too.
+    /// It wants to see something that is not there yet, and does nothing else.
+    pub fn only_waits(&self) -> bool {
+        self.waits && self.commands.is_empty()
+    }
+
+    /// All of its commands, when it does something with them. To wait after them is
+    /// that, too.
     pub fn did(&self) -> Option<String> {
         let lines = self.commands.iter().map(|(line, _)| line.as_str());
         (self.acts || self.waits).then(|| lines.collect::<Vec<_>>().join("\n"))
@@ -156,6 +168,7 @@ pub async fn read(
     pieces: LocalBoxStream<'_, Result<String, ModelError>>,
     limits: &Limits<'_>,
     reply: &RefCell<Reply>,
+    tools: &Tools,
     commands: UnboundedSender<Result<Command, String>>,
 ) -> Result<(), Halt> {
     let mut lines = Lines::default();
@@ -196,6 +209,13 @@ pub async fn read(
                 Line::Look => reply.waits = true,
                 Line::Silent => reply.silent = true,
                 Line::Done(words) => reply.done = Some(words),
+                // One of a list of theirs did, and the others go on.
+                Line::Failed(Failure { what, tried }) if tools.is_on_the_list(&what) => {
+                    let tried = tried.join("; ");
+                    let line = format!("failed {} {}", quote(&what), quote(&tried));
+                    reply.commands.push((line, None));
+                    let _ = commands.send(Ok(Command::Ends(Some(what), End::Failed(tried))));
+                }
                 Line::Failed(failure) => reply.failed = Some(failure),
                 Line::Said(words) => {
                     let after = reply.commands.len();

@@ -346,21 +346,28 @@ async fn stops_when_it_goes_round_in_circles() {
     assert_eq!([1, 2, 3, 4].map(warned), [false, false, true, true]);
 }
 
-/// It clicks somewhere else each time. `x`: that is greyed out, and `v`: it is not. How
-/// it ended, and before which replies the model heard to take another way.
+/// It clicks somewhere else each time. `x`: that is greyed out, `n`: the user says no, and
+/// `v`: it goes well. With `+` one goes well, and the next one is greyed out. How it ended,
+/// and before which replies the model heard to take another way.
 async fn tried(ends: &str) -> (Answer, Vec<usize>) {
     let world = World::new();
+    let grey = || How::Failed("element_disabled: \"Continue\" is greyed out".into());
     let how = |end| match end {
-        'x' => How::Failed("element_disabled: \"Continue\" is greyed out".into()),
-        _ => How::Ran,
+        'x' => vec![grey()],
+        'n' => vec![How::Denied("it deletes a file (not confirmed)".into())],
+        '+' => vec![How::Ran, grey()],
+        _ => vec![How::Ran],
     };
-    world
-        .desk
-        .ends
-        .borrow_mut()
-        .extend(ends.chars().map(|end| Ok(how(end))));
-    let replies = (1..=ends.len()).map(|n| format!("click {n}0 10"));
-    let replies = replies.chain(["DONE".to_owned()]).map(|reply| Script::from(&*reply));
+    let mut replies = vec![];
+    for (n, end) in ends.chars().enumerate() {
+        let clicks = how(end).into_iter().enumerate().map(|(at, ended)| {
+            world.desk.ends.borrow_mut().push_back(Ok(ended));
+            format!("click {n}5 {at}5")
+        });
+        replies.push(clicks.collect::<Vec<_>>().join("\n"));
+    }
+    replies.push("DONE".into());
+    let replies = replies.iter().map(|reply| Script::from(&**reply));
     let model = ScriptedModel::new(replies);
     let mut mind = mind(&world, &model);
     mind.most_steps = usize::MAX;
@@ -383,6 +390,18 @@ async fn goes_another_way_when_nothing_gets_through_or_says_what_was_in_the_way(
     let (ended, heard) = tried("xxvxxxvxx").await;
     assert!(matches!(ended, Answer::Given(_)), "{ended:?}");
     assert_eq!(heard, [6], "it counts anew after one that worked");
+}
+
+/// Two messages in each reply, and only the first goes out: six people have theirs then.
+#[tokio::test(start_paused = true)]
+async fn goes_on_as_long_as_something_gets_through() {
+    for goes_on in ["++++++++", "nnnnnnnn", "x+x+x+x"] {
+        let (ended, _) = tried(goes_on).await;
+        assert!(matches!(ended, Answer::Given(_)), "{goes_on}: {ended:?}");
+    }
+    let (ended, heard) = tried(&"+".repeat(30)).await;
+    assert!(matches!(ended, Answer::Blocked(Obstacle::IsGrey)), "{ended:?}");
+    assert_eq!(heard, [12], "it can be the same harmless line each time");
 }
 
 #[tokio::test(start_paused = true)]
