@@ -27,7 +27,9 @@ impl<'a> Money<'a> {
         if !has_an_amount(text) {
             return Money::None;
         }
-        let Some(sum) = amount(text).filter(|sum| is_some_money(sum)) else {
+        // "≈ $18" is only about right, and "$5+" not all.
+        let is_exact = !text.contains(['~', '≈', '±', '+']);
+        let Some(sum) = amount(text).filter(|sum| is_exact && is_some_money(sum)) else {
             return Money::More;
         };
         let who = who_gets(sum, text);

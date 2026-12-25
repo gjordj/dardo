@@ -12,13 +12,15 @@ use crate::linear::build;
 use crate::shop::{is_a_transfer, shop};
 use crate::sum::{Money, only_agrees, only_pays};
 use crate::total::total;
-use crate::words::{is_as_much, only_words};
+use crate::words::{amount, has_an_amount, is_as_much, only_words};
 
 /// What it says itself counts before what its dialog says, and that before what the window shows:
 /// `listed` is all of that, and nothing when nobody has looked.
 pub(crate) fn paid_by(on: &Element, listed: &[Element]) -> Payment {
     let (own, asked) = (Money::of(on.name()), asked_in(&on.dialog));
-    let total = total(listed, on).filter(|_| !is_a_transfer(on.name()));
+    // "$9.99 a month or $99.00 a year": nobody can tell which of them a total there is about.
+    let is_a_choice = has_an_amount(&on.dialog) && amount(&on.dialog).is_none();
+    let total = total(listed, on).filter(|_| !is_a_choice && !is_a_transfer(on.name()));
     let sum = match own {
         // "Pay the minimum" is less than all.
         Money::None => only_words(on.name()).and_then(|words| {
@@ -96,6 +98,8 @@ mod tests {
             ("Pay ١٬٢٩٩٫٠٠ $", "", None, None),
             ("Pay $0.00", "", None, None),
             ("Pay $5 to continue", "", None, None),
+            ("Pay ≈ $18.40", "", None, None),
+            ("Pay $5+", "", None, None),
             ("Pay $5 to Ana Maria de la Cruz Fernandez every month", "", None, None),
             ("Pay", "7 days free, then $9.99 a month", None, None),
             ("Pay", "Te faltan 11,60 € para el envío gratis", None, None),
@@ -135,6 +139,7 @@ mod tests {
             // It is a part of that, or may be nothing yet.
             ("Pay water bill", "", None),
             ("Pay minimum", "", None),
+            ("Pay deposit", "", None),
             ("Continue", "", None),
             // On the page of a bank that is all they have.
             ("Transferir", "", None),
@@ -166,9 +171,11 @@ mod tests {
             ..element("AXButton", "Checkout")
         };
         let (behind, inside) = (text("Total: $58.00", ""), text("Total: $18.40", basket));
+        let plans = "7 days free, then $9.99 a month or $99.00 a year";
         for (dialog, listed, amount) in [
             (basket, vec![&behind, &inside], Some("$18.40")),
             (basket, vec![&behind], None),
+            (plans, vec![&text("Total: $9.99", plans)], None),
             // They differ, or its list does not say what is in the dialog.
             ("Total: $15.00", vec![&text("Total: $18.40", "Total: $15.00")], None),
             (basket, vec![&text("Total: $18.40", "")], None),
