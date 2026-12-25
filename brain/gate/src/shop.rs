@@ -139,6 +139,38 @@ mod tests {
         }
     }
 
+    /// Its name there is Chrome's own, letter for letter.
+    #[test]
+    fn a_browser_in_another_language_says_where_they_are_too() {
+        let of_the_page = Element {
+            value: "somebody.example".into(),
+            ..element("AXTextField", "Address and search bar")
+        };
+        for name in [
+            "Barra de direcciones y de búsqueda ",
+            "Adress- und Suchleiste",
+            "Γραμμή διευθύνσεων και αναζήτησης",
+            "アドレス検索バー",
+        ] {
+            let there = Element {
+                value: "tostado.example/pagar".into(),
+                ..element("AXTextField", name)
+            };
+            let button = element("AXButton", "Pagar");
+            assert_eq!(
+                shop(&[there.clone(), button.clone()], &button).as_deref(),
+                Some("tostado.example"),
+                "{name}"
+            );
+            // A field of the page takes the place of none.
+            assert_eq!(
+                shop(&[there, of_the_page.clone(), button.clone()], &button),
+                None,
+                "{name}"
+            );
+        }
+    }
+
     #[test]
     fn a_shop_is_called_as_its_page_spells_its_address() {
         for (at, title, shop) in [

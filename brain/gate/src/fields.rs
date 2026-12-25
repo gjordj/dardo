@@ -45,7 +45,27 @@ const MULTILINE_ROLES: &[&str] = &["AXTextArea", "document"];
 /// fields): Safari's and Firefox's identifiers, the Chromium browsers' name,
 /// and Firefox's placeholder.
 const ADDRESS_BAR_IDS: &[&str] = &["web_browser_address_and_search_field", "urlbar-input"];
-const ADDRESS_BAR_NAMES: &[&str] = &["address and search bar", "search or enter address"];
+/// Chrome's as its own files have it, in each language that Dardo hears.
+const ADDRESS_BAR_NAMES: &[&str] = &[
+    "address and search bar",
+    "barra de direcciones y de búsqueda",
+    "barre d'adresse et de recherche",
+    "adress- und suchleiste",
+    "barra degli indirizzi e di ricerca",
+    "barra de endereço e de pesquisa",
+    "barra de pesquisa e endereço",
+    "adres- en zoekbalk",
+    "pasek adresu i wyszukiwania",
+    "γραμμή διευθύνσεων και αναζήτησης",
+    "شريط العناوين والبحث",
+    "アドレス検索バー",
+    "주소창 및 검색창",
+    "地址和搜索栏",
+    "網址與搜尋列",
+    "thanh địa chỉ và tìm kiếm",
+    "barra d'adreces i de cerca",
+    "search or enter address",
+];
 
 /// Document apps (macOS bundle ids), where Return in any text area starts a
 /// new line unless what is around it reads like a chat or a terminal. Exact
@@ -326,7 +346,8 @@ pub fn is_search(element: &Element) -> bool {
 
 /// Return there searches or loads, it does not send.
 pub(crate) fn is_address_bar(element: &Element) -> bool {
-    let is_one_of = |names: &[&str], name| names.contains(&lower(name).as_str());
+    // Behind the Spanish name of Chrome's stands a blank.
+    let is_one_of = |names: &[&str], name: &str| names.contains(&lower(name.trim()).as_str());
     let mut names = element.names().into_iter();
     is_one_of(ADDRESS_BAR_IDS, &element.id) || names.any(|name| is_one_of(ADDRESS_BAR_NAMES, name))
 }
