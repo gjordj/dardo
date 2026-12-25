@@ -300,6 +300,14 @@ mod pictures {
                     ),
                 ),
                 (
+                    "changed",
+                    payment(
+                        Some("22,40 €"),
+                        Some("Tostado"),
+                        Some("Antes 18,40 €. Lo pide Claude Code"),
+                    ),
+                ),
+                (
                     "greek",
                     payment(Some("18,40 €"), Some("Καφεκοπτείο Νόρα"), Some("2 σακούλες καφέ")),
                 ),
@@ -310,6 +318,13 @@ mod pictures {
             ] {
                 let asked = |world: &mut World, now: Instant| {
                     asks_for(world, payment.clone(), "¿Pulso «Comprar»? Di «sí, paga»", WORDS, now);
+                };
+                self.still(name, &[(0.0, &asked)], &[1.2], usual)?;
+            }
+            let plans = "¿Pulso «Empezar» en «7 días gratis, luego 9,99 € al mes o 99,00 € al año»? Di «sí, paga»";
+            for (name, shop) in [("question", None), ("question-shop", Some("Tostado"))] {
+                let asked = |world: &mut World, now: Instant| {
+                    asks_for(world, payment(None, shop, Some("Antes 9,99 €")), plans, WORDS, now);
                 };
                 self.still(name, &[(0.0, &asked)], &[1.2], usual)?;
             }
