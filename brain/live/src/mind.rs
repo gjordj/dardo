@@ -208,7 +208,12 @@ impl Mind {
             return;
         }
         let news = self.history.next_message(remembers_nothing);
-        let news = self.kept.before(news, self.tools.remembered(), remembers_nothing);
+        let news = self.kept.before(
+            news,
+            self.tools.remembered(),
+            self.tools.wants_no_questions(),
+            remembers_nothing,
+        );
         let message = format!("{news}\n\n{BEGINS} {} {WAIT}", attached(&frame));
         // It stays in the conversation also when nobody waits for the answer.
         self.sight.gets(&self.eyes, Some(&frame));
@@ -593,7 +598,7 @@ impl Mind {
             let procedure = procedure.map(|whole| format!("[Dardo note] You are at a list of theirs. {whole}"));
             let waited = history.waits.then(|| WAITED.into());
             let news = history.next_message(remembers_nothing);
-            let news = kept.before(news, tools.remembered(), remembers_nothing);
+            let news = kept.before(news, tools.remembered(), tools.wants_no_questions(), remembers_nothing);
             let is_known = limits.is_known && !remembers_nothing;
             let picture = limits.shown.filter(|_| !is_known);
             if picture.is_some() || remembers_nothing {

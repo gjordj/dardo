@@ -905,6 +905,11 @@ impl Tools {
         self.desk.remembered()
     }
 
+    /// They want to be asked nothing.
+    pub fn wants_no_questions(&self) -> bool {
+        self.desk.is_ultra_fast()
+    }
+
     /// The user wants to say `says` for `means` from now on, or for nothing any
     /// more.
     pub fn shortcut(&self, says: &str, means: Option<&str>) -> Result<(), String> {
