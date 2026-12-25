@@ -13,7 +13,7 @@ use dardo_text::text::prefix;
 
 use crate::asked_for::AskedFor;
 use crate::effect::{Effect, Effects};
-use crate::fields::{is_item, is_password, return_may_send, signs_in};
+use crate::fields::{is_item, is_password, return_may_send, signs_in, takes_text};
 use crate::keys::is_delete_key;
 use crate::words::{
     agrees, backs_out, button_does, confirms, effects, effects_on_files, has_an_amount, is_of_a_page, orders,
@@ -24,6 +24,8 @@ use crate::words::{
 pub(crate) struct Asks<'a> {
     pub why: String,
     pub does: Effects,
+    /// It never goes by itself, whatever they chose.
+    pub needs_yes: bool,
     pub on: &'a Arc<Element>,
 }
 
@@ -55,24 +57,28 @@ pub(crate) fn asks<'a>(
             Effect::Sends
         }]
         .into(),
+        needs_yes: false,
         on: field,
     });
     let deletes = |item: &&Arc<Element>| is_delete_key(cmd) && is_item(item);
     let deletes = elements.iter().filter(deletes).map(|item| Asks {
         why: format!("the focused element is {}, which Delete throws away", item.describe()),
         does: [Effect::Deletes].into(),
+        needs_yes: false,
         on: item,
     });
     let has_password = |field: &&Arc<Element>| cmd.typed().is_some() && is_password(field);
     let has_password = elements.iter().filter(has_password).map(|field| Asks {
         why: format!("types into {}", field.describe()),
         does: [Effect::SignsIn].into(),
+        needs_yes: false,
         on: field,
     });
     // The first says why. What it does is all that any of them does.
     let all = risky.chain(sends).chain(deletes).chain(has_password);
     all.reduce(|first, next| Asks {
         does: &first.does | &next.does,
+        needs_yes: first.needs_yes || next.needs_yes,
         ..first
     })
 }
@@ -91,8 +97,10 @@ fn risky_target<'a>(element: &'a Arc<Element>, asked: &AskedFor) -> Option<Asks<
         true => effects_on_files(text),
         false => effects(text),
     };
-    // The page says that it did not work, or nothing yet, and there it pays once more.
-    let is_the_next_try = asked.may_be_paid() && names.iter().any(|name| tries_again(name));
+    // The page says that it did not work, or nothing yet, and there it pays once more. They have to say so: the first
+    // one may be paid. "Repetir contraseña" is a field.
+    let says_again = || !takes_text(element) && names.iter().any(|name| tries_again(name));
+    let is_the_next_try = asked.is_after_a_payment() && says_again();
     let does = |name| read(name).into_iter().chain(button_does(name));
     let mut by_name: Effects = names.into_iter().flat_map(does).collect();
     let mut by_dialog = Effects::new();
@@ -116,7 +124,12 @@ fn risky_target<'a>(element: &'a Arc<Element>, asked: &AskedFor) -> Option<Asks<
         why += &format!(" in dialog {}", quote(prefix(&element.dialog, 80)));
     }
     let does = &by_name | &by_dialog;
-    (!does.is_empty()).then_some(Asks { why, does, on: element })
+    (!does.is_empty()).then_some(Asks {
+        why,
+        does,
+        needs_yes: is_the_next_try,
+        on: element,
+    })
 }
 
 /// Whether money may go out by a button although no word on it says so: "Order €3.50",
@@ -209,6 +222,7 @@ mod tests {
             let expected = Asks {
                 why: reason,
                 does: [Effect::Deletes].into(),
+                needs_yes: false,
                 on: &targets[1],
             };
             // "→" sends.

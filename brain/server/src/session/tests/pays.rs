@@ -182,14 +182,20 @@ async fn nobody_pays_twice_because_a_page_is_slow() {
     }
 }
 
-/// "Buy now" was the way to the next page. Where it is there still, nobody can tell.
+pub(super) fn at(title: &str, y: i64) -> Value {
+    json!({"role": "AXButton", "title": title, "x": 0, "y": y, "w": 100, "h": 20})
+}
+
+/// "Buy now" was the way to the next page. Where it is there still, or the page says "Try again", nobody can tell.
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn the_next_step_of_a_purchase_goes_as_the_first_one_did() {
-    let at = |title: &str, y: i64| json!({"role": "AXButton", "title": title, "x": 0, "y": y, "w": 100, "h": 20});
-    let asks = "Ya he pulsado «Comprar ya» y no sé si se ha pagado. ¿Hago el pedido? Di «sí, paga»";
+    let pressed = "Ya he pulsado «Comprar ya» y no sé si se ha pagado.";
+    let [orders, tries] =
+        ["¿Hago el pedido?", "¿Pulso «Reintentar»?"].map(|it| format!("{pressed} {it} Di «sí, paga»"));
     for (page, question) in [
         (vec![at("Realizar pedido", 0)], ("Hago el pedido", true)),
-        (vec![at("Comprar ya", 40), at("Realizar pedido", 0)], (asks, false)),
+        (vec![at("Comprar ya", 40), at("Realizar pedido", 0)], (&*orders, false)),
+        (vec![at("Reintentar", 0)], (&tries, false)),
     ] {
         let looks = Reply {
             before_first: Duration::from_secs(5),
@@ -208,15 +214,53 @@ async fn the_next_step_of_a_purchase_goes_as_the_first_one_did() {
     }
 }
 
+pub(super) fn slowly(lines: &str) -> Reply {
+    Reply {
+        before_first: Duration::from_secs(5),
+        ..Reply::from(lines)
+    }
+}
+
+/// Something that pays nothing is clicked on first: a question about cookies, the way back to the shop.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn what_was_pressed_to_pay_is_known_after_any_other_click() {
+    let press = "click 10 10\n";
+    let terms = json!({"pays": true, "capabilities": ["countdown", "cancel", "ax.query", "ax.at", "ax.kept"]});
+    for (first, between, then, asks) in [
+        (
+            "Pagar 18,40 €",
+            "Cerrar",
+            vec![at("Reintentar", 0)],
+            "Ya he pulsado «Pagar 18,40 €» y no sé si se ha pagado. ¿Pulso «Reintentar»? Di «sí, paga»",
+        ),
+        (
+            "Pagar con PayPal",
+            "Volver a la tienda",
+            vec![at("Pagar con PayPal", 40), at("Pagar con tarjeta", 0)],
+            "Ya he pulsado «Pagar con PayPal» y no sé si se ha pagado. ¿Pulso «Pagar con tarjeta»? Di «sí, paga»",
+        ),
+    ] {
+        let replies = [press.into(), slowly(press), slowly(PAYS)];
+        let world = till(terms.clone(), "", replies);
+        world.app.shows.replace(vec![at(first, 0)]);
+        world.types("compra el café", false).await;
+        assert!(world.waits().unwrap().1, "{first}");
+        clicks_yes(&world).await;
+        world.app.shows.replace(vec![at(between, 0)]);
+        sleep(Duration::from_secs(7)).await;
+        assert_eq!(world.app.lines(), ["click 10 10"; 2], "nobody asks before that one");
+        world.app.shows.replace(then);
+        sleep(HOUR).await;
+        assert_eq!(world.waits(), Some((asks.into(), false)));
+        assert_eq!(world.app.lines(), ["click 10 10"; 2]);
+    }
+}
+
 /// The page falls back to the basket and says nothing, and the model leaves it and comes back. That was no step on the way,
 /// so it goes by itself no more.
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn what_lies_between_does_not_make_it_forget_a_payment() {
-    let shows = |title: &str| vec![json!({"role": "AXButton", "title": title, "x": 0, "y": 0, "w": 100, "h": 20})];
-    let slowly = |lines: &str| Reply {
-        before_first: Duration::from_secs(5),
-        ..Reply::from(lines)
-    };
+    let shows = |title: &str| vec![at(title, 0)];
     let press = "click 10 10\n";
     let terms = json!({"pays": true, "capabilities": ["countdown", "cancel", "ax.query", "ax.at", "ax.kept"]});
     let replies = [

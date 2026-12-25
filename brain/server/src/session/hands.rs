@@ -205,12 +205,13 @@ impl Hands for RunHands {
         self.asked.may_have_theirs()
     }
 
-    fn may_be_paid_by<'a>(&'a self, button: &'a Element) -> LocalBoxFuture<'a, bool> {
+    fn may_be_paid_by<'a>(&'a self, button: &'a Element, pays: bool) -> LocalBoxFuture<'a, bool> {
         Box::pin(async move {
+            if !self.asked.was_pressed() {
+                return false;
+            }
             self.asked.comes_back_to(button);
-            if self.asked.may_be_paid().is_some()
-                && let Some(listed) = self.in_front().await
-            {
+            if pays && let Some(listed) = self.in_front().await {
                 self.asked.goes_on_to(button, &listed);
             }
             self.asked.may_be_paid_by(button)
@@ -325,7 +326,8 @@ impl Confirm for RunHands {
         let asked = self.asked.cause().asked.told_in(self.tongue);
         let asked = asked
             .with_a_payment(self.asked.may_be_paid())
-            .with_another_try(self.asked.was_refused());
+            .with_another_try(self.asked.was_refused())
+            .after_a_payment(self.asked.can_be_tried_again());
         match self.asked.is_on_their_list() {
             Some(is_on_it) => asked.with_a_list(is_on_it).with_a_next(self.asked.has_a_next()),
             None => asked,

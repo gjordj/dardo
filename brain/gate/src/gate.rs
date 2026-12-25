@@ -289,7 +289,10 @@ impl Gate {
             false => floor::asks(cmd, &landing.targets, case.plain, case.asked),
         };
         let target = asks.as_ref().map(|asks| asks.on.clone());
-        let asks = asks.map(|asks| Verdict::confirm(asks.why).doing(asks.does));
+        let asks = asks.map(|asks| Verdict {
+            needs_yes: asks.needs_yes,
+            ..Verdict::confirm(asks.why).doing(asks.does)
+        });
         let verdict = match risk.score {
             None => Verdict::confirm(format!("no usable risk score: {}", risk.backend)),
             Some(score) if !below(score, threshold) => {
