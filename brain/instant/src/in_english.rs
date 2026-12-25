@@ -512,7 +512,7 @@ mod tests {
         ("Play", &["play"]),
         ("Pause", &["pause"]),
         ("Mute", &["mute"]),
-        ("Close Tab", &["close the tab"]),
+        ("Close Tab", &["close it", "close the tab"]),
         ("Send", &SENDS),
     ];
 
