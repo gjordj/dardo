@@ -7,7 +7,7 @@ use dardo_system::{Desk, Facts, Handle, Mapping, Point};
 use super::context::{NAME, cut, dialog_around, is_panel, name, own_name};
 use super::walk::{Around, describe};
 use super::{bundle_of, icons, is_ours};
-use crate::secrets::Scope;
+use crate::secrets::{Scope, as_it_was};
 
 /// How far up from the one that takes the click the group that names it is.
 const NAMES: usize = 12;
@@ -25,6 +25,10 @@ pub fn under(desk: &dyn Desk, scope: Scope, place: Point, picture: Mapping) -> O
     let app = app_there(desk, scope, place)?;
     let there = desk.elements(app).under(place);
     let clicked = there.clone().and_then(|there| there.clicked());
+    let clicked = clicked.map(|(element, facts)| {
+        let facts = as_it_was(&element, facts);
+        (element, facts)
+    });
     if let Some((_, facts)) = &clicked
         && facts.role == icons::ROLE
         && !is_ours(app)

@@ -13,6 +13,7 @@ mod mac;
 mod page;
 mod probe;
 mod scan;
+mod shown;
 mod trees;
 
 use std::time::{Duration, Instant};
@@ -23,11 +24,12 @@ pub(crate) use ask::WEB_AREA;
 pub(crate) use focus::Focus;
 pub use focus::Scope;
 pub use mac::typing;
-pub(crate) use mac::{Accessibility, undo_a_crash};
+pub(crate) use mac::{Accessibility, as_it_was, undo_a_crash};
 pub(crate) use page::Page;
 
 use crate::budget::Budget;
 use crate::hold::Hold;
+use shown::Shown;
 
 /// How old the fields of an app and the check of a page may get before they
 /// are looked at again.
@@ -69,7 +71,7 @@ pub(crate) enum Found {
 
 /// Every password field of an app, for whoever draws over it.
 pub(crate) fn fields_of(app: &Handle, is_late: &dyn Fn() -> bool) -> Vec<Rect> {
-    scan::scan(app, Budget::new(2 * scan::ELEMENTS, is_late))
+    scan::scan(app, Budget::new(2 * scan::ELEMENTS, is_late), &Shown::new())
 }
 
 #[derive(Default)]

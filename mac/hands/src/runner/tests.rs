@@ -1604,6 +1604,7 @@ fn a_text_says_when_it_may_have_gone_into_a_password_field() {
     for (case, field, in_front, behind) in [
         ("a field", field(), false, false),
         ("a password", password(field()), true, true),
+        ("one that its page shows", field().titled("Your password"), true, true),
         ("one that takes only keys", password(deaf(field())), true, true),
         ("nobody knows", canvas(), false, true),
     ] {

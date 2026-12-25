@@ -1,17 +1,20 @@
 //! Every password field in the windows of an app, also those without the
 //! keys. As many as can be found: an app that hides one hides it from here.
 
-use dardo_system::{Handle, Rect};
+use dardo_system::{Facts, Handle, Rect};
 
 use super::ask::{WEB_AREA, area, ask, elements, kind};
+use super::shown::Shown;
 use crate::budget::Budget;
 
 pub(super) const ELEMENTS: usize = 1500;
 
-pub(super) fn scan(app: &Handle, mut budget: Budget) -> Vec<Rect> {
+/// `shown`: those from before. The ones that are found now go there.
+pub(super) fn scan(app: &Handle, mut budget: Budget, shown: &Shown) -> Vec<Rect> {
+    shown.forget_the_gone(app.pid());
     let mut fields = Vec::new();
-    let mut left = vec![app.windows()];
-    while let Some(siblings) = left.pop() {
+    let mut left: Vec<(Option<Handle>, Vec<Handle>)> = vec![(None, app.windows())];
+    while let Some((page, siblings)) = left.pop() {
         let (mut pages, mut others) = (Vec::new(), Vec::new());
         for element in siblings {
             if !budget.take() {
@@ -20,14 +23,25 @@ pub(super) fn scan(app: &Handle, mut budget: Budget) -> Vec<Rect> {
             let names = ["AXRole", "AXSubrole", "AXPosition", "AXSize", "AXChildren"];
             let [role, subrole, position, size, children] = ask(&element, names);
             let kind = kind(role.or(Ok(None)), subrole.or(Ok(None))).unwrap_or_default();
-            if kind.is_secret() {
+            // The nearest one around it, or else its window.
+            let page = match &page {
+                Some(page) if kind.role != WEB_AREA => page.clone(),
+                _ => element.clone(),
+            };
+            // What it is called is asked of the few that can be one.
+            let facts = (kind.is_secret() || kind.can_hide()).then(|| element.facts()).flatten();
+            let facts = facts.map(|facts| shown.as_it_was(&element, facts));
+            if kind.is_secret() || facts.as_ref().is_some_and(Facts::is_secret) {
                 fields.extend(area(position, size).ok().flatten());
+                if let Some(facts) = facts {
+                    shown.note(&page, &element, facts);
+                }
                 continue;
             }
             let children = elements(children).ok().flatten().unwrap_or_default();
             match kind.role == WEB_AREA {
-                true => pages.push(children),
-                false => others.push(children),
+                true => pages.push((Some(page), children)),
+                false => others.push((Some(page), children)),
             }
         }
         // The last ones are next: passwords are asked for in pages, and what
@@ -69,7 +83,7 @@ mod tests {
     }
 
     fn scan_all(app: &Handle) -> Vec<Rect> {
-        scan(app, Budget::new(ELEMENTS, &never))
+        scan(app, Budget::new(ELEMENTS, &never), &Shown::new())
     }
 
     #[test]
@@ -110,7 +124,58 @@ mod tests {
         let bar = || group(&(0..50).map(|_| group(&[])).collect::<Vec<_>>());
         let app = app(&[group(&[bar(), page, bar()])]);
         // The window, the three in it, the group in the page and the field.
-        assert_eq!(scan(&app, Budget::new(6, &never)), [place(1.0)]);
-        assert!(scan(&app, Budget::new(5, &never)).is_empty());
+        let look = |elements| scan(&app, Budget::new(elements, &never), &Shown::new());
+        assert_eq!(look(6), [place(1.0)]);
+        assert!(look(5).is_empty());
+    }
+
+    fn plain(x: f64) -> Arc<FakeElement> {
+        FakeElement::new("AXTextField").placed(place(x))
+    }
+
+    fn web(children: &[Arc<FakeElement>]) -> Arc<FakeElement> {
+        FakeElement::new(WEB_AREA).around(children)
+    }
+
+    #[test]
+    fn a_plain_field_that_is_called_a_password_is_one() {
+        let text = |text: &str| Attribute::Text(text.into());
+        let app = app(&[web(&[
+            plain(1.0).with("AXPlaceholderValue", text("Your password")),
+            plain(2.0).with("AXDOMIdentifier", text("new-password")),
+            plain(3.0).titled("Email"),
+            FakeElement::new("AXTextArea").titled("Password").placed(place(4.0)),
+            plain(5.0).titled("Password").with("AXSubrole", text("AXSearchField")),
+        ])]);
+        let mut fields = scan_all(&app);
+        fields.sort_by(|a, b| a.x.total_cmp(&b.x));
+        assert_eq!(fields, [place(1.0), place(2.0)]);
+    }
+
+    #[test]
+    fn a_password_that_its_page_shows_is_one_until_that_page_is_gone() {
+        let shown = Shown::new();
+        let look = |page: &Arc<FakeElement>| {
+            let app = app(&[FakeElement::new("AXWindow").around(slice::from_ref(page))]);
+            scan(&app, Budget::new(ELEMENTS, &never), &shown)
+        };
+        let field = password(1.0);
+        let page = web(slice::from_ref(&field));
+        assert_eq!(look(&page), [place(1.0)]);
+        let _ = field.with("AXSubrole", Attribute::Text(String::new()));
+        assert_eq!(look(&page), [place(1.0)], "the same one, without its dots");
+        let _ = page.clone().around(&[plain(1.0), plain(9.0)]);
+        assert_eq!(look(&page), [place(1.0)], "another one in its place");
+        let _gone = page.silent_on("AXRole", Unanswered::Failed);
+        assert!(look(&web(&[plain(1.0)])).is_empty(), "the next page");
+    }
+
+    #[test]
+    fn only_of_what_can_be_a_password_is_it_asked_what_it_is_called() {
+        let (button, area) = (FakeElement::new("AXButton"), FakeElement::new("AXTextArea"));
+        let field = plain(1.0);
+        scan_all(&app(&[web(&[button.clone(), area.clone(), field.clone()])]));
+        assert_eq!((button.reads(), area.reads(), field.reads()), (1, 1, 2));
+        assert!(!button.was_asked("AXTitle") && field.was_asked("AXTitle"));
     }
 }

@@ -5,6 +5,8 @@ use std::any::Any;
 use std::sync::Arc;
 use std::{fmt, iter};
 
+use dardo_lines::secrets::{Names, Secret};
+
 use crate::place::{Point, Rect};
 
 /// An element, or an app as the root of its elements. Every call goes to that
@@ -137,6 +139,8 @@ pub struct Facts {
     pub placeholder: String,
     pub help: String,
     pub id: String,
+    /// What its page calls it, which nobody sees there.
+    pub inside: String,
     /// `None`: it is nowhere on the screens.
     pub area: Option<Rect>,
     pub enabled: bool,
@@ -146,7 +150,7 @@ pub struct Facts {
 /// icon in a button, a text in a link.
 const TAKES: usize = 4;
 
-const FACTS: [&str; 10] = [
+const FACTS: [&str; 11] = [
     "AXRole",
     "AXSubrole",
     "AXTitle",
@@ -154,10 +158,14 @@ const FACTS: [&str; 10] = [
     "AXPlaceholderValue",
     "AXHelp",
     "AXIdentifier",
+    "AXDOMIdentifier",
     "AXPosition",
     "AXSize",
     "AXEnabled",
 ];
+
+/// Of one for a password, as its role or as its subrole.
+const SECRET: &str = "AXSecureTextField";
 
 impl Facts {
     /// From the answers to `FACTS`, in that order.
@@ -165,7 +173,8 @@ impl Facts {
         let mut next = || read.next().flatten();
         let role = next()?.text()?;
         let mut text = || next().and_then(Attribute::text).unwrap_or_default();
-        let (subrole, title, label, placeholder, help, id) = (text(), text(), text(), text(), text(), text());
+        let (subrole, title, label) = (text(), text(), text());
+        let (placeholder, help, id, inside) = (text(), text(), text(), text());
         let area = match (next(), next()) {
             (Some(Attribute::Point(place)), Some(Attribute::Size(w, h))) => Some(Rect::new(place.x, place.y, w, h)),
             _ => None,
@@ -178,14 +187,36 @@ impl Facts {
             placeholder,
             help,
             id,
+            inside,
             area,
             enabled: next().and_then(Attribute::flag).unwrap_or(true),
         })
     }
 
-    /// Of a password: what is in it is never read, nor what is under it.
+    /// Of a password: what is in it is never read, nor what is under it. Its app says that it is one only while there
+    /// are dots in it, and then its names do.
     pub fn is_secret(&self) -> bool {
-        self.role == "AXSecureTextField" || self.subrole == "AXSecureTextField"
+        self.role == SECRET || self.subrole == SECRET || self.hides() == Some(Secret::Password)
+    }
+
+    /// The same field while there were dots in it.
+    pub fn as_a_secret(self) -> Facts {
+        Facts {
+            subrole: SECRET.into(),
+            ..self
+        }
+    }
+
+    /// Whether its names can say that it hides something. They are read of no other element for that.
+    pub fn can_hide(&self) -> bool {
+        // One line to write in. In what is looked for, a word says nothing of what it holds.
+        matches!(self.role.as_str(), "AXTextField" | "AXComboBox") && self.subrole != "AXSearchField"
+    }
+
+    fn hides(&self) -> Option<Secret> {
+        let read = [&*self.title, &*self.label, &*self.placeholder];
+        let names = Names::new(read, &self.help, [&self.id, &self.inside]);
+        self.can_hide().then(|| names.hides()).flatten()
     }
 
     pub fn takes_text(&self) -> bool {
@@ -378,6 +409,37 @@ mod tests {
         assert_eq!((&*around.role, inside.len()), ("AXGroup", 1));
         assert!(inside[0].is(&*handle));
         assert!(handle.facts_and_children().unwrap().1.is_empty(), "nothing is in it");
+    }
+
+    #[test]
+    fn a_password_without_its_dots_is_known_by_its_name() {
+        let text = |text: &str| Attribute::Text(text.into());
+        let is_secret = |field: Arc<FakeElement>| {
+            let field: Handle = field;
+            field.facts().unwrap().is_secret()
+        };
+        for name in [
+            "AXTitle",
+            "AXDescription",
+            "AXPlaceholderValue",
+            "AXHelp",
+            "AXIdentifier",
+            "AXDOMIdentifier",
+        ] {
+            assert!(
+                is_secret(FakeElement::new("AXTextField").with(name, text("Password"))),
+                "{name}"
+            );
+            assert!(
+                !is_secret(FakeElement::new("AXTextField").with(name, text("Email"))),
+                "{name}"
+            );
+        }
+        for role in ["AXTextArea", "AXButton", "AXStaticText"] {
+            assert!(!is_secret(FakeElement::new(role).titled("Password")), "{role}");
+        }
+        let search = FakeElement::new("AXTextField").with("AXSubrole", text("AXSearchField"));
+        assert!(!is_secret(search.titled("Password")));
     }
 
     #[test]

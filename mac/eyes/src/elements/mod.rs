@@ -24,7 +24,7 @@ use self::takes_text::takes_text;
 pub use self::under::{clicked, under};
 use self::walk::{is_usable, reported_role, walk, walk_through};
 use crate::budget::{Budget, after};
-use crate::secrets::{Scope, fields_of};
+use crate::secrets::{Scope, as_it_was, fields_of};
 
 /// The brain takes no longer one.
 const LONGEST_BUNDLE: usize = 255;
@@ -138,6 +138,7 @@ pub fn search(desk: &dyn Desk, scope: Scope, picture: Mapping, only_front: bool)
 pub fn focus(app: &Handle) -> Option<AxFocus> {
     let mut outwards = app.focused()?.outwards();
     let (focused, facts) = outwards.next()?;
+    let facts = as_it_was(&focused, facts);
     let around = outwards.take(PARENTS);
     let around: Vec<_> = around.take_while(|(_, facts)| facts.role != "AXApplication").collect();
     let mut title = name(&facts).to_string();
@@ -390,6 +391,18 @@ mod tests {
             (2, 0),
             "what it is, and never its value"
         );
+    }
+
+    #[test]
+    fn a_password_that_its_page_shows_is_not_listed_either() {
+        let letters = text("hunter2", 10.0);
+        let password = at(FakeElement::new("AXTextField").holding("hunter2"), 0.0, 0.0);
+        let password = with(password, "AXPlaceholderValue", "New password").around(slice::from_ref(&letters));
+        let hint = at(FakeElement::new("AXTextField").holding("my cat"), 0.0, 20.0).titled("Password hint");
+        let table = read(&app(&[window(&[password.clone(), hint])]));
+        assert_eq!(names(&table), ["Password hint"]);
+        assert!(!password.was_asked("AXValue"));
+        assert_eq!(letters.reads(), 0);
     }
 
     #[test]

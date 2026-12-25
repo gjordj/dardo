@@ -5,13 +5,14 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use dardo_system::{Answer, Desk, Handle, Process, root_of};
+use dardo_system::{Answer, Desk, Facts, Handle, Process, root_of};
 use dispatch2::{DispatchQoS, DispatchQueue, GlobalQueueIdentifier};
 use objc2::rc::autoreleasepool;
 use objc2_application_services::AXIsProcessTrusted;
 
 use super::focus::{self, Focus, Keys, Scope};
 use super::probe::Probe;
+use super::shown::Shown;
 use super::trees::{self, Trees};
 use super::{Errand, Found, Looker, front, page, scan};
 use crate::budget::{Budget, after};
@@ -30,6 +31,9 @@ const TRUST: Duration = Duration::from_secs(1);
 
 /// Of all that look: what one switches on in an app, the next one finds on.
 static TREES: Mutex<Trees> = Mutex::new(Trees::new());
+
+/// What one of them found, the list of elements knows, too.
+static SHOWN: Shown = Shown::new();
 
 pub(crate) struct Accessibility {
     keys: Probe<Scope, Focus>,
@@ -116,13 +120,18 @@ fn run(errand: Errand, desk: &dyn Desk) -> Found {
         Errand::Scan(app) => {
             let root = quick(app);
             trees().show(&root, false, desk, Instant::now());
-            Found::Fields(app, scan::scan(&root, Budget::new(scan::ELEMENTS, &is_late)))
+            Found::Fields(app, scan::scan(&root, Budget::new(scan::ELEMENTS, &is_late), &SHOWN))
         }
         Errand::Check(page) => {
             let found = page::check(&page, Budget::new(page::ELEMENTS, &is_late));
             Found::InPage(page, found)
         }
     }
+}
+
+/// What an element is, and one that was for a password still is.
+pub(crate) fn as_it_was(element: &Handle, facts: Facts) -> Facts {
+    SHOWN.as_it_was(element, facts)
 }
 
 struct MacKeys(Arc<dyn Desk>);
@@ -148,6 +157,10 @@ impl Keys for MacKeys {
 
     fn are_secret(&self) -> bool {
         self.0.types_in_secret()
+    }
+
+    fn as_it_was(&self, element: &Handle, facts: Facts) -> Facts {
+        as_it_was(element, facts)
     }
 }
 

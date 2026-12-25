@@ -11,6 +11,7 @@ use super::Row;
 use super::context::{NAME, cut, dialog_around, dialog_text, is_dialog, layer_of, own_name};
 use super::open::open_containers;
 use crate::budget::Budget;
+use crate::secrets::as_it_was;
 
 /// What an element has from what it is in.
 #[derive(Clone, Default)]
@@ -91,6 +92,7 @@ pub(super) fn walk_through(
         let Some((facts, children)) = element.facts_and_children() else {
             continue;
         };
+        let facts = as_it_was(&element, facts);
         // In an open menu there is each one it could open, and it is nowhere.
         let is_closed = facts.role == "AXMenu" && around.layer == Some("menu") && !facts.area.is_some_and(shows);
         if facts.is_secret() || is_closed {

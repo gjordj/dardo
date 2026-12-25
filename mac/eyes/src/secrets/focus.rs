@@ -2,9 +2,9 @@
 //! One wrong "something else" shows a password, so every silence on the way
 //! holds the picture while some program takes one.
 
-use dardo_system::{Answer, Handle, Rect, Unanswered};
+use dardo_system::{Answer, Facts, Handle, Rect, Unanswered};
 
-use super::ask::{WEB_AREA, area, ask, element, elements, kind};
+use super::ask::{WEB_AREA, all_of, ask, element, elements};
 use crate::hold::Hold;
 
 /// Pages in pages: an ad in a frame of a page, and so on.
@@ -40,6 +40,8 @@ pub(crate) trait Keys: Send {
     fn are_with(&self, front: i32) -> bool;
     /// Some program is taking a password or another secret right now.
     fn are_secret(&self) -> bool;
+    /// What an element is, and one that was for a password still is.
+    fn as_it_was(&self, element: &Handle, facts: Facts) -> Facts;
 }
 
 #[derive(Clone)]
@@ -105,7 +107,7 @@ fn look(scope: Scope, keys: &dyn Keys) -> Result<Focus, Unanswered> {
     };
     let [focused] = ask(&app, ["AXFocusedUIElement"]);
     let focus = match element(focused)? {
-        Some(focused) => in_element(Field::read(focused)?, app.pid())?,
+        Some(focused) => in_element(Field::read(focused, keys)?, app.pid(), keys)?,
         None if is_certain => Focus::Harmless,
         None => return Err(Unanswered::Failed),
     };
@@ -125,14 +127,14 @@ struct Field {
 }
 
 impl Field {
-    fn read(element: Handle) -> Result<Field, Unanswered> {
-        let [role, subrole, position, size] = ask(&element, ["AXRole", "AXSubrole", "AXPosition", "AXSize"]);
-        let kind = kind(role, subrole)?;
+    fn read(element: Handle, keys: &dyn Keys) -> Result<Field, Unanswered> {
+        let (facts, area) = all_of(&element)?;
+        let facts = keys.as_it_was(&element, facts);
         Ok(Field {
             element,
-            is_page: kind.role == WEB_AREA,
-            is_secret: kind.is_secret(),
-            area: area(position, size),
+            is_page: facts.role == WEB_AREA,
+            is_secret: facts.is_secret(),
+            area,
         })
     }
 
@@ -146,14 +148,14 @@ impl Field {
     }
 
     /// The caret may be in a part of a password field, such as its text.
-    fn or_the_password_around_it(self) -> Result<Field, Unanswered> {
+    fn or_the_password_around_it(self, keys: &dyn Keys) -> Result<Field, Unanswered> {
         let mut inside = self.element.clone();
         for _ in 0..PARENTS {
             let [parent] = ask(&inside, ["AXParent"]);
             let Some(parent) = element(parent)? else {
                 break;
             };
-            let parent = Field::read(parent)?;
+            let parent = Field::read(parent, keys)?;
             if parent.is_page {
                 break;
             }
@@ -169,7 +171,7 @@ impl Field {
 /// Of a browser the focused element may be the whole page. The page knows
 /// more: its own focused element, or the one at the caret. A page in a frame
 /// is asked in turn.
-fn in_element(focused: Field, app: i32) -> Result<Focus, Unanswered> {
+fn in_element(focused: Field, app: i32, keys: &dyn Keys) -> Result<Focus, Unanswered> {
     if !focused.is_page {
         return Ok(focused.focus());
     }
@@ -180,17 +182,17 @@ fn in_element(focused: Field, app: i32) -> Result<Focus, Unanswered> {
             return Ok(Focus::HiddenPage(app));
         }
         let within = |found: Option<Handle>| match found {
-            Some(found) if !found.is(&*page) => Field::read(found).map(Some),
+            Some(found) if !found.is(&*page) => Field::read(found, keys).map(Some),
             _ => Ok(None),
         };
         let mut frame = None;
         match within(element(focused)?)? {
             Some(field) if field.is_page => frame = Some(field.element),
-            Some(field) => return Ok(field.or_the_password_around_it()?.focus()),
+            Some(field) => return Ok(field.or_the_password_around_it(keys)?.focus()),
             None => {}
         }
         match within(page.at_caret()?)? {
-            Some(field) if !field.is_page => return Ok(field.or_the_password_around_it()?.focus()),
+            Some(field) if !field.is_page => return Ok(field.or_the_password_around_it(keys)?.focus()),
             _ => {}
         }
         match frame {
@@ -217,6 +219,8 @@ pub(crate) mod testing {
         /// The app whose window is over all others.
         pub on_top: Option<i32>,
         pub secret: bool,
+        /// Its page shows it.
+        pub shown: Option<Handle>,
     }
 
     impl FakeKeys {
@@ -227,6 +231,7 @@ pub(crate) mod testing {
                 apps: HashMap::from([(app.pid(), app)]),
                 on_top: None,
                 secret: false,
+                shown: None,
             }
         }
     }
@@ -246,6 +251,13 @@ pub(crate) mod testing {
 
         fn are_secret(&self) -> bool {
             self.secret
+        }
+
+        fn as_it_was(&self, element: &Handle, facts: Facts) -> Facts {
+            match self.shown.as_ref().is_some_and(|shown| shown.is(&**element)) {
+                true => facts.as_a_secret(),
+                false => facts,
+            }
         }
     }
 }
@@ -327,6 +339,20 @@ mod tests {
             "harmless",
             "nothing has them"
         );
+    }
+
+    #[test]
+    fn a_password_that_its_page_shows_is_still_one() {
+        for name in ["AXPlaceholderValue", "AXDOMIdentifier"] {
+            let field = plain().with(name, Attribute::Text("Your password".into()));
+            assert_eq!(in_app(&app(&focusing(page(), &field))), "the password field", "{name}");
+        }
+        let nameless = plain();
+        let keys = FakeKeys {
+            shown: Some(nameless.clone()),
+            ..FakeKeys::with(&app(&nameless))
+        };
+        assert_eq!(show(find(Scope::App(APP), &keys)), "the password field");
     }
 
     #[test]
