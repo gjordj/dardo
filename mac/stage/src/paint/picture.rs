@@ -6,7 +6,7 @@ use objc2::AnyThread;
 use objc2::rc::Retained;
 use objc2_app_kit::{NSBitmapImageFileType, NSBitmapImageRep};
 use objc2_core_foundation::CGSize;
-use objc2_core_graphics::CGBitmapContextCreateImage;
+use objc2_core_graphics::{CGBitmapContextCreateImage, CGContext};
 use objc2_foundation::NSDictionary;
 use objc2_quartz_core::CALayer;
 
@@ -43,7 +43,12 @@ pub(crate) fn picture(layer: &CALayer, scale: f64) -> Vec<u8> {
     let CGSize { width, height } = layer.bounds().size;
     let context = bitmap(Size::new(width, height), scale);
     layer.renderInContext(&context);
-    let image = CGBitmapContextCreateImage(Some(&context)).expect("no memory for a picture");
+    png(&context)
+}
+
+/// What is painted there, as a file.
+pub(crate) fn png(context: &CGContext) -> Vec<u8> {
+    let image = CGBitmapContextCreateImage(Some(context)).expect("no memory for a picture");
     let image = NSBitmapImageRep::initWithCGImage(NSBitmapImageRep::alloc(), &image);
     // SAFETY: a PNG needs no properties.
     let file = unsafe { image.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new()) };
@@ -93,7 +98,7 @@ pub(crate) fn coloured(layer: &CALayer, size: Size, scale: f64) -> (Vec<[u8; 4]>
 #[cfg(test)]
 pub(crate) fn painted(size: Size, scale: f64, paint: impl FnOnce()) -> Vec<Vec<u8>> {
     use objc2_app_kit::NSGraphicsContext;
-    use objc2_core_graphics::{CGBitmapContextGetBytesPerRow, CGBitmapContextGetData, CGContext};
+    use objc2_core_graphics::{CGBitmapContextGetBytesPerRow, CGBitmapContextGetData};
     let context = bitmap(size, scale);
     NSGraphicsContext::saveGraphicsState_class();
     CGContext::translate_ctm(Some(&context), 0.0, size.h);
