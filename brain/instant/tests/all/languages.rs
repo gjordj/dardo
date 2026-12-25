@@ -1,6 +1,6 @@
 //! The orders that need no model, in the twelve languages beside English and Spanish, as a speech model writes them.
 
-use dardo_instant::{Intent, Situation, is_taken, meaning, recognize};
+use dardo_instant::{Intent, Situation, by_name, is_taken, meaning, recognize};
 use dardo_kernel::Platform;
 use dardo_kernel::config::SpokenShortcut;
 
@@ -796,6 +796,42 @@ fn what_is_no_app_does_not_open() {
     ];
     assert_for_the_model(LIVE, &other);
     assert_for_the_model(ASKED, &other);
+}
+
+/// "Mach Bluetooth an" is nearly "mach Slack auf", and some words mean both.
+#[test]
+fn a_button_and_a_switch_go_by_what_is_on_the_screen() {
+    let said = [
+        "Active le Bluetooth.",
+        "Clique sur Enregistrer.",
+        "Mach Bluetooth an.",
+        "Schalte bitte das Bluetooth ein.",
+        "Klick auf Speichern.",
+        "Accendi il Bluetooth.",
+        "Premi Salva.",
+        "Liga o Bluetooth.",
+        "Clica em Salvar.",
+        "Zet Bluetooth aan.",
+        "Klik op Opslaan.",
+        "Włącz Bluetooth.",
+        "Kliknij Zapisz.",
+        "Άναψε το Bluetooth.",
+        "Πάτα Αποθήκευση.",
+        "شغل البلوتوث.",
+        "اضغط على حفظ",
+        "Bluetoothをオンにして。",
+        "保存を押して。",
+        "블루투스 켜줘.",
+        "저장 눌러줘.",
+        "开启蓝牙。",
+        "点击保存。",
+        "Bật Bluetooth lên.",
+        "Bấm Lưu.",
+    ];
+    assert_for_the_model(ASKED, &said);
+    for text in said {
+        assert!(by_name(text, false).is_some(), "{text}");
+    }
 }
 
 /// All that English asks of the app in front counts for them, too.
