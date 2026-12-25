@@ -46,8 +46,6 @@ pub struct RunHands {
     previewed: Cell<bool>,
     /// That place.
     at: Cell<Option<AxPlace>>,
-    /// That line sends something to somebody.
-    sends: Cell<bool>,
     /// The user knows that the clipboard is no longer theirs.
     told_clipboard: Cell<bool>,
 }
@@ -74,7 +72,6 @@ impl RunHands {
             written: RefCell::default(),
             previewed: Cell::default(),
             at: Cell::default(),
-            sends: Cell::default(),
             told_clipboard: Cell::default(),
         }
     }
@@ -192,7 +189,6 @@ impl Hands for RunHands {
     }
 
     fn begin(&self, cmd: &Command, frame: &Frame) -> LineId {
-        self.sends.set(false);
         if cmd.typed().is_some() {
             self.asked.types();
         }
@@ -217,7 +213,7 @@ impl Hands for RunHands {
     }
 
     fn run<'a>(&'a self, line: Line<'a>) -> LocalBoxFuture<'a, Result<Ran, String>> {
-        let (id, cmd) = (line.id, line.cmd);
+        let (id, cmd, sends) = (line.id, line.cmd, line.sends);
         self.show(cmd);
         self.client.wire.show(Label::Working);
         if acts_on_an_app(cmd) {
@@ -227,7 +223,7 @@ impl Hands for RunHands {
         // From now on, in case nobody waits for the answer, and once more when
         // it is here.
         self.note_focus(cmd, id);
-        let is_on_their_list = self.sends.take() && self.asked.goes_out();
+        let is_on_their_list = sends && self.asked.goes_out();
         Box::pin(async move {
             let result = done.await;
             self.note_focus(cmd, id);
@@ -288,7 +284,6 @@ impl Confirm for RunHands {
     }
 
     fn decided(&self, cmd: &Command, verdict: &Verdict) {
-        self.sends.set(verdict.sends_to_somebody());
         let writes = cmd.typed().is_some() || !cmd.keys().is_empty();
         if writes && verdict.target.as_deref().is_some_and(is_password) {
             self.trace.hides_words();

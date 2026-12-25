@@ -377,7 +377,7 @@ impl Gate {
                 return (Verdict { reason, ..verdict }, false);
             }
             // Of these they always hear.
-            if asked.costs(does, on) || self.asks_to_send(&asked, does, on) {
+            if asked.costs(does, on) || self.asks_to_send(cmd, &asked, does, on, &held) {
                 return (verdict, false);
             }
             let is_asked_for = |does: &Effects| match does.contains(&Effect::Itself) {
@@ -427,11 +427,21 @@ impl Gate {
 
     /// They want to be asked before anything goes out, or it is none of the messages that
     /// they said yes to. To run a command or to look for something sends nothing to
-    /// anybody.
-    fn asks_to_send(&self, asked: &AskedFor, does: Option<&Effects>, on: Option<&Element>) -> bool {
+    /// anybody. Nor does a click on what nobody can name, when nothing is written: it
+    /// opens the next chat.
+    fn asks_to_send(
+        &self,
+        cmd: &Command,
+        asked: &AskedFor,
+        does: Option<&Effects>,
+        on: Option<&Element>,
+        held: &Held,
+    ) -> bool {
         let sends = does.is_some_and(|does| does.contains(&Effect::Sends));
         let is_theirs_alone = || on.is_some_and(is_search) || self.is_command(on) == Some(true);
-        sends && (!self.settings.may.sends || asked.has_a_list()) && !is_theirs_alone()
+        let is_a_message = || on.is_some() || self.keyboard.sends_draft(cmd, held);
+        let hears_of_it = !self.settings.may.sends || asked.has_a_list() && is_a_message();
+        sends && hears_of_it && !is_theirs_alone()
     }
 
     /// Whether the line is there to send what is written.
@@ -479,10 +489,10 @@ impl Gate {
             true => self.settings.may.pays && asked.pays(),
             false => self.settings.asks == Asks::Announces,
         };
-        let is_kept = self.asks_to_send(&asked, does, on) || password(cmd, on).is_some();
+        let (held, app) = (self.down(&BTreeSet::new()), self.user.app());
+        let is_kept = self.asks_to_send(cmd, &asked, does, on, &held) || password(cmd, on).is_some();
         let by_itself = is_told && !is_kept && !verdict.needs_yes && !asked.waits_for(does);
         let tongue = asked.tongue();
-        let (held, app) = (self.down(&BTreeSet::new()), self.user.app());
         let is_command = |line: &String| on.is_some_and(is_terminal) || self.rules.text_rules(line).is_some();
         let runs = self.keyboard.run_by(cmd, &held).filter(is_command);
         let line = question::Line {

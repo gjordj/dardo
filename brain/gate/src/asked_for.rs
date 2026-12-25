@@ -220,10 +220,11 @@ impl AskedFor {
         wants.by_return &= !wants.refused.contains(&Effect::Sends);
     }
 
-    /// They said yes to a list of messages, all at once. `is_on_it`: that goes for the
-    /// one that is sent next.
+    /// They said yes to a list of messages, all at once: to send some is what they want,
+    /// whatever their words were. `is_on_it`: that goes for the one that is sent next.
     pub fn with_a_list(mut self, is_on_it: bool) -> AskedFor {
         self.is_on_their_list = Some(is_on_it);
+        self.wants.effects.insert(Effect::Sends);
         self
     }
 

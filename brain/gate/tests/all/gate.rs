@@ -1220,6 +1220,7 @@ async fn it_is_known_which_line_has_to_empty_its_field() {
     let (send, delete) = (button("Send"), button("Delete"));
     let says = AskedFor::in_words;
     let tell_ana = || says("dile a Ana que llego tarde");
+    let names_the_key = || says("pon hola, pulsa enter y pon adiós");
     for (asked, on, then, there, sends) in [
         (tell_ana(), &message, "press return", &message, true),
         (tell_ana(), &message, "press cmd+return", &message, true),
@@ -1239,12 +1240,14 @@ async fn it_is_known_which_line_has_to_empty_its_field() {
         (tell_ana(), &message, "press shift+return", &message, false),
         (tell_ana(), &message, "type \"\\nLo siento\"", &message, false),
         // They name the key or the click, and see what it does.
+        (names_the_key(), &message, "press return", &message, false),
+        // What they said yes to was a message.
         (
-            says("pon hola, pulsa enter y pon adiós"),
+            names_the_key().with_a_list(true),
             &message,
             "press return",
             &message,
-            false,
+            true,
         ),
         (AskedFor::this_line(), &message, "press return", &message, false),
         (AskedFor::this_line(), &message, "click 5 5", &send, false),
@@ -1577,6 +1580,23 @@ async fn a_message_that_is_not_on_their_list_waits_for_a_yes_of_its_own() {
                 assert_eq!(became, [becomes_of], "{line} on {on:?}, {asks:?}, {asked_for:?}");
             }
         }
+    }
+}
+
+/// Nobody knows what is under a click or has the keys. That is the next chat, or what sends
+/// what is written.
+#[tokio::test]
+async fn what_nobody_can_name_is_a_message_once_something_is_written() {
+    let (opens, writes, sends) = (("click 5 5", None), ("type \"hola\"", None), ("press return", None));
+    for (is_on_it, lines, asks) in [
+        (true, [opens, writes, sends, opens], [false; 4]),
+        (false, [opens, writes, opens, sends], [false, false, true, true]),
+    ] {
+        let desk = desk();
+        // They speak of no message, and said yes to a list of some.
+        let asked_for = AskedFor::in_words("lo mismo para los cuatro").with_a_list(is_on_it);
+        desk.user.asked_for.replace(asked_for);
+        assert_eq!(questions(&desk, &lines).await, asks, "{is_on_it}");
     }
 }
 
