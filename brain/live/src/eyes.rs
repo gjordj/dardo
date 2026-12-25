@@ -39,6 +39,8 @@ const GOES_ON: f64 = 10.0;
 const PART_OF_THE_SPOT: f64 = 0.05;
 /// Around a point, in pixels to each side.
 const SPOT: i64 = 30;
+/// The same, in the middle of a field: what shows that it has the keys is around it.
+const IN_A_FIELD: i64 = 4;
 
 /// Something that was done on the screen.
 #[derive(Debug, Clone, Copy)]
@@ -337,6 +339,14 @@ impl View {
         let (t, jpeg) = (frame.t, frame.jpeg.clone());
         let gray = off_thread(move || Gray::from_jpeg(&jpeg).ok()).await;
         Rc::new(View { t, gray })
+    }
+
+    /// Whether nobody may see what is there: such a field is black in each picture.
+    pub fn hides(&self, (x, y): Point) -> bool {
+        let Some(gray) = &self.gray else { return false };
+        let side = 2 * IN_A_FIELD;
+        Area::within(x - IN_A_FIELD, y - IN_A_FIELD, side, side, gray.width, gray.height)
+            .is_some_and(|area| gray.is_black(area))
     }
 
     /// Whether the other one shows something else there. Of one that nobody can read that is a

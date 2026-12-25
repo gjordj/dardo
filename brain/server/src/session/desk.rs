@@ -458,6 +458,12 @@ impl Desk for LiveDesk {
         others_come && client.reported.front_app().is_some_and(|app| is_terminal_by_name(&app))
     }
 
+    fn front_app(&self) -> Option<String> {
+        let Workplace { terms, client, .. } = &*self.place;
+        let is_theirs_alone = terms.mode() == Mode::Background;
+        client.reported.front_app().filter(|_| !is_theirs_alone)
+    }
+
     fn app_asks(&self) -> LocalBoxFuture<'_, String> {
         Box::pin(self.place.app_asks(self.turn.is_some()))
     }

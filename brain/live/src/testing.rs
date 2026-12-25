@@ -57,11 +57,17 @@ pub fn screen(t: f64, square: Option<(usize, usize)>) -> Frame {
 
 /// A gray screen where these areas are white.
 pub fn marked(t: f64, areas: &[Area]) -> Frame {
+    let white: Vec<_> = areas.iter().map(|area| (*area, 255)).collect();
+    painted(t, &white)
+}
+
+/// The same with areas that are as bright as that, the later ones on top.
+pub fn painted(t: f64, areas: &[(Area, u8)]) -> Frame {
     let mut rgb = vec![90; WIDTH * HEIGHT * 3];
-    for area in areas {
+    for (area, level) in areas {
         let (left, wide) = (area.x as usize, area.w as usize);
         for y in area.y as usize..(area.y + area.h) as usize {
-            rgb[(y * WIDTH + left) * 3..(y * WIDTH + left + wide) * 3].fill(255);
+            rgb[(y * WIDTH + left) * 3..(y * WIDTH + left + wide) * 3].fill(*level);
         }
     }
     frame(
@@ -237,6 +243,7 @@ pub struct FakeDesk {
     pub unread: Cell<Option<Unread>>,
     /// Until something else comes in front of it.
     pub is_in_a_terminal: Cell<bool>,
+    pub front_app: RefCell<Option<String>>,
     /// What the lines land on, by its name.
     pub on: RefCell<Option<String>>,
     /// What an app asks when the next lines have run.
@@ -522,6 +529,10 @@ impl Desk for FakeDesk {
 
     fn is_in_a_terminal(&self) -> bool {
         self.is_in_a_terminal.get()
+    }
+
+    fn front_app(&self) -> Option<String> {
+        self.front_app.borrow().clone()
     }
 
     fn app_asks(&self) -> LocalBoxFuture<'_, String> {

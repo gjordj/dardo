@@ -581,15 +581,18 @@ async fn it_is_in_a_terminal_where_another_app_can_come_in_front() {
         (json!({"mode": "drive", "target_app": "Ghostty"}), false),
         (json!({"mode": "background"}), false),
     ] {
+        let is_behind = asked["mode"] == "background";
         let (world, live) = world(asked, config());
         let desk = desk(&world, &live).await;
         assert!(!desk.is_in_a_terminal(), "nobody knows what is in front");
+        assert_eq!(desk.front_app(), None);
         for (app, is_one) in [("Ghostty", true), ("Safari", false), ("Terminal", true)] {
             let state = json!({
                 "held": [], "pointer": {"x": 0, "y": 0}, "drive_consent": true, "frontmost_app": app,
             });
             world.say("client.state", state).await;
             assert_eq!(desk.is_in_a_terminal(), is_one && others_come, "{app}");
+            assert_eq!(desk.front_app().as_deref(), (!is_behind).then_some(app));
         }
     }
 }
