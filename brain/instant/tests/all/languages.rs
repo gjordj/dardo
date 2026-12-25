@@ -1,7 +1,7 @@
 //! The orders that need no model, in the twelve languages beside English and Spanish, as a speech model writes them.
 
 use dardo_gate::{is_yes_or_no, says_to_pay};
-use dardo_instant::{Intent, Situation, by_name, is_taken, meaning, recognize};
+use dardo_instant::{Intent, Last, Situation, by_name, is_taken, meaning, recognize};
 use dardo_kernel::Platform;
 use dardo_kernel::config::SpokenShortcut;
 use dardo_speech::{is_mute, is_stop};
@@ -689,6 +689,25 @@ fn a_but_is_not_more_of_it() {
     }
 }
 
+/// In some languages it is one word for a card of Dardo and for a tab. With a card in front they mean that one.
+#[test]
+fn a_card_in_front_is_closed_and_not_the_tab_behind_it() {
+    let close: &[&str] = &[
+        "Chiudi la scheda.",
+        "Chiudi questa scheda.",
+        "Zamknij kartę.",
+        "Zamknij tę kartę.",
+        "Đóng thẻ.",
+        "Đóng thẻ này.",
+    ];
+    let with_a_card = Situation {
+        last: Some(Last::stays(LIVE.now - 99.0)),
+        ..LIVE
+    };
+    assert_the_same(&with_a_card, &[("Close it.", close)]);
+    assert_the_same(&LIVE, &[("Close this tab.", close)]);
+}
+
 /// What is closed or sent is gone, so only the plainest words do it.
 #[test]
 fn what_loses_something_is_said_in_the_plainest_words() {
@@ -1002,11 +1021,7 @@ fn one_word_behind_an_okay_is_for_somebody_else() {
     ];
     assert_the_same(&LIVE, &named);
     // A text that waits may be sent so.
-    let waits = Situation {
-        overheard: true,
-        ..after("type \"hello\"")
-    };
-    let sent = recognize("Ok, inviala.", &waits);
+    let sent = recognize("Ok, inviala.", &after("type \"hello\""));
     assert_eq!(sent, Some(Intent::Send { may_go_on: false }));
 }
 
