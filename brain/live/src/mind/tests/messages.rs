@@ -3,6 +3,9 @@
 use super::*;
 use crate::desk::Desk;
 
+/// By then they may not know any more what was on a list.
+const LATER: Duration = Duration::from_hours(1);
+
 const TO_FOUR: &str = "messages \"Nora: her talk\" \"Theo: his photo\" \"Ada: her post\" \"Zoe: her boat\"";
 const ALL: [&str; 4] = ["Nora", "Theo", "Ada", "Zoe"];
 
@@ -255,33 +258,40 @@ async fn stopped_after_two(world: &World) -> Past {
     past
 }
 
-/// Esc twice, or their hand on the mouse. Their yes was for all of it. The model need not
-/// even know how a list goes on, unless they say more than that.
+/// Esc twice, or their hand on the mouse. "Go on" is a yes to the rest of them, and the model
+/// need not even know how a list goes on. Whatever else they say can be about something else,
+/// and so can that word when the list is an old one.
 #[tokio::test(start_paused = true)]
 async fn after_a_stop_it_goes_on_with_the_first_who_has_none() {
     let rest = ["click 3 1", "tick 3\nclick 4 1", "tick 4\nDONE That was it."];
-    for (words, replies, asked) in [
-        ("go on", rest.to_vec(), 0),
-        ("go on with the messages", [&["plan"][..], &rest].concat(), 1),
+    let writes_plan = [&["plan"][..], &rest].concat();
+    for (words, after, replies, asks) in [
+        ("go on", Duration::ZERO, rest.to_vec(), false),
+        ("go on", LATER, rest.to_vec(), true),
+        ("go on with the messages", Duration::ZERO, writes_plan, true),
     ] {
         let world = World::new();
         let past = stopped_after_two(&world).await;
+        sleep(after).await;
         let model = ScriptedModel::new(replies);
-        let ended = errand(&world, &model, &past).run(vec![], words).await;
+        let work = errand(&world, &model, &past).run(vec![], words);
+        let (ended, ()) = join(work, they_say(&world, &["yes"][..usize::from(asks)])).await;
         let count = "4 of 4 messages sent. That was it.";
         assert!(matches!(&ended, Answer::Given(said) if said == count), "{ended:?}");
         assert_eq!(*world.desk.lines.borrow(), ["click 3 1", "click 4 1"]);
-        assert_eq!(asked_about(&world), [ALL], "the desk knows that they said yes");
-        assert_eq!(*world.desk.again.borrow(), [["Ada", "Zoe"]]);
-        // These are on the screen before it is asked, so that they can be asked about them.
-        let left = Plan {
-            waits: true,
-            ..plan(&["3. Ada: her post", "4. Zoe: her boat"], 0)
-        };
-        let shown = lists(&world);
-        assert_eq!(shown[0], left);
-        assert!(shown[1..].iter().all(|list| list.steps.len() == 4 && list.is_agreed));
-        let told = model.prompt(asked);
+        let left = ["Ada", "Zoe"].map(str::to_owned).to_vec();
+        let (asked, again) = (asked_about(&world), world.desk.again.take());
+        match asks {
+            true => assert_eq!((&asked[1..], again), (&[left][..], vec![])),
+            false => assert_eq!((asked.len(), again), (1, vec![left])),
+        }
+        let mut shown = lists(&world);
+        if asks {
+            let left = plan(&["3. Ada: her post", "4. Zoe: her boat"], 0);
+            assert_eq!(shown.remove(0), Plan { waits: true, ..left }, "they see those");
+        }
+        assert!(shown.iter().all(|list| list.steps.len() == 4 && list.is_agreed));
+        let told = model.prompt(model.turns() - 3);
         for part in [
             "2 of 4 are over. Next: \"3. Ada: her post\". All of it, and these may go out:",
             "look before you do it. Do them one after another",
@@ -291,13 +301,12 @@ async fn after_a_stop_it_goes_on_with_the_first_who_has_none() {
     }
 }
 
-/// They are asked after all, and it is a no.
 #[tokio::test(start_paused = true)]
 async fn what_they_say_no_to_later_stays_where_it_was() {
     for words in ["go on", "go on with the messages"] {
         let world = World::new();
         let past = stopped_after_two(&world).await;
-        world.desk.asks_again.set(true);
+        sleep(LATER).await;
         let by_itself = words == "go on";
         let replies = [&["plan\nclick 3 1"][..], &["DONE All right."]].concat();
         let model = ScriptedModel::new(replies[usize::from(by_itself)..].to_vec());

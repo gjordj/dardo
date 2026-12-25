@@ -181,14 +181,24 @@ impl Plan {
         if self.is_agreed { self.readers() } else { vec![] }
     }
 
-    /// Only those messages, as they see them when they are asked once more.
+    /// Only those messages, as they see them when they are asked.
     pub fn unsent(&self) -> Plan {
-        let steps = self.left().filter(|step| !step.is_added).cloned().collect();
+        Plan::to_agree_to(self.left().filter(|step| !step.is_added))
+    }
+
+    /// They wait for a yes.
+    fn to_agree_to<'a>(messages: impl Iterator<Item = &'a Step>) -> Plan {
         Plan {
-            steps,
+            steps: messages.cloned().collect(),
             waits: true,
             is_agreed: false,
         }
+    }
+
+    /// Without the messages to those of whom this is true.
+    pub fn without(mut self, is_out: impl Fn(&str) -> bool) -> Plan {
+        self.steps.retain(|step| !step.who().is_some_and(&is_out));
+        self
     }
 
     /// Its parts are the steps of a procedure.
@@ -580,13 +590,14 @@ impl BrokenOff {
         counts.collect::<String>() + tongue.pick(SAY_GO_ON)
     }
 
-    /// The messages that they had said yes to, here or on what goes on after it, when some
-    /// are left.
-    pub fn messages(&self) -> Vec<&Plan> {
-        let all = successors(Some(self), |list| list.before.as_deref());
-        all.map(|list| &list.plan)
-            .filter(|plan| !plan.agreed().is_empty())
-            .collect()
+    /// The messages that they had said yes to and nobody has yet, here and on what goes on
+    /// after it. `None`: there are none.
+    pub fn unsent(&self) -> Option<Plan> {
+        let all = successors(Some(self), |list| list.before.as_deref()).map(|list| &list.plan);
+        let agreed = all.filter(|plan| plan.is_agreed);
+        let unsent: Vec<Plan> = agreed.map(Plan::unsent).collect();
+        let all = Plan::to_agree_to(unsent.iter().flat_map(|plan| &plan.steps));
+        (!all.steps.is_empty()).then_some(all)
     }
 }
 
@@ -1076,19 +1087,23 @@ mod tests {
         );
     }
 
+    /// `before`: what goes on after it.
+    fn broken_off(plan: Plan, before: Option<BrokenOff>) -> BrokenOff {
+        BrokenOff {
+            asked: String::new(),
+            plan,
+            before: before.map(Box::new),
+            over: vec![],
+        }
+    }
+
     /// Nobody goes on with it by themselves, so they have to know how.
     #[test]
     fn of_one_that_was_broken_off_they_hear_how_far_it_got() {
         let mut steps = procedure(17, 4);
         steps.end(Some("9"), End::Skipped("you said no".into())).unwrap();
-        let of = |plan: Plan, before: Option<BrokenOff>| BrokenOff {
-            asked: String::new(),
-            plan,
-            before: before.map(Box::new),
-            over: vec![],
-        };
         let told = |list: &BrokenOff| [Tongue::English, Tongue::Spanish].map(|tongue| list.told(tongue));
-        let list = of(steps, None);
+        let list = broken_off(steps, None);
         let both = [
             "4 of 17 steps done, 1 skipped. Say “go on” and I go on from there.",
             "4 de 17 pasos hechos, 1 saltado. Di «sigue» y sigo por ahí.",
@@ -1100,9 +1115,27 @@ mod tests {
         };
         tick(&mut to_three);
         assert_eq!(
-            told(&of(to_three, Some(list)))[0],
+            told(&broken_off(to_three, Some(list)))[0],
             "4 of 17 steps done, 1 skipped. 1 of 3 messages sent. Say “go on” and I go on from there."
         );
+    }
+
+    /// Some were for a step of a procedure, which had come in the middle of others.
+    #[test]
+    fn all_the_messages_that_nobody_has_yet_are_one_list() {
+        let agreed = |to: &[&str]| Plan {
+            is_agreed: true,
+            ..messages(to).unwrap()
+        };
+        let mut first = agreed(&["Nora: her talk", "Theo: his photo", "Ada: her post"]);
+        tick(&mut first);
+        let list = broken_off(procedure(4, 1), Some(broken_off(first, None)));
+        let list = broken_off(agreed(&["Zoe: her boat"]), Some(list));
+        let unsent = list.unsent().unwrap();
+        assert_eq!(unsent.readers(), ["Zoe", "Theo", "Ada"]);
+        assert!(unsent.waits && !unsent.is_agreed);
+        assert_eq!(unsent.without(|who| who == "Theo").readers(), ["Zoe", "Ada"]);
+        assert!(broken_off(procedure(4, 1), None).unsent().is_none());
     }
 
     #[test]

@@ -370,7 +370,7 @@ impl Gate {
         if verdict.action == Action::Confirm {
             // Whatever they said before that, this was the question about it.
             if asked.has_their_yes(does) {
-                return (verdict.let_through(" (on the list that they said yes to)"), true);
+                return (verdict.let_through(" (on their list of messages)"), true);
             }
             if let Some(why) = asked.objects(does) {
                 let reason = format!("{} ({why})", verdict.reason);

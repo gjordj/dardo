@@ -573,6 +573,15 @@ pub(crate) const NOT_THAT: &[&str] = &[
     "nunca|jamas|sin|ni|tampoco|antes de|list[oa]s? para|en vez de|en lugar de|evita(?:r)?",
 ];
 
+/// Nothing is to go to `{who}`, whom they name with these words around it.
+pub(crate) const LEAVES_OUT: &[&str] = &[
+    "(?:except|excluding|minus|skip|drop|leave out|menos|excepto|salvo|quita|quitando|olvida(?:te)?|saltate)\
+     (?: (?:for|to|the|ones?|of|from|with|my|al?|el|l[aoe]s?|de|del|para|con|mis?))* {who}",
+    // "But to Theo" is where it goes.
+    "but(?: for)?(?: (?:the ones?|those) (?:to|for|of))?(?: my)? {who}",
+    "{who},? (?:no|neither|out|tampoco|fuera)",
+];
+
 /// Unless it is an order in Spanish, in a form that no "no" goes with. People say
 /// it without a pause: "no sé qué ha pasado envíalo".
 pub(crate) const ORDERS: &[&str] = &[

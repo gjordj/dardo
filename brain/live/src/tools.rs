@@ -15,7 +15,7 @@ use futures_util::FutureExt;
 use tokio::sync::mpsc::UnboundedSender;
 use tokio::time::Instant;
 
-use crate::desk::{ActingTurn, Adds, Delegated, Desk, News, Note, Order};
+use crate::desk::{ActingTurn, Adds, Before, Delegated, Desk, News, Note, Order};
 use crate::failure::Failure;
 use crate::history::{LIST_LASTS, Past};
 use crate::matching::{names_it, share_most};
@@ -275,7 +275,7 @@ impl Tools {
     pub async fn plan(&self, steps: &[String]) -> Result<Option<String>, String> {
         let steps = plan::read(steps);
         if steps.is_empty() {
-            return self.takes_up().await.map(Some);
+            return self.takes_up(Before::Agreed).await.map(Some);
         }
         let has_numbers = plan::has_numbers(&steps);
         let is_open = self.is_planned.get() || !self.left().is_empty();
@@ -296,7 +296,7 @@ impl Tools {
         };
         let makes_way = plan.makes_way_for(&steps);
         let left_out = plan.go_on_with(steps)?;
-        let _question = self.asks_again(before.as_ref()).await?;
+        let _question = self.asks_again(before.as_ref(), Before::Agreed).await?;
         match goes_on {
             true if makes_way => self.keeps_the_count(),
             true => {}
@@ -332,7 +332,7 @@ impl Tools {
             return Err(TOO_FEW.into());
         }
         self.want_another.set(true);
-        let _question = self.asks_for(plan.unsent(), false).await?;
+        let _question = self.asks_for(plan.unsent(), Before::Unasked).await?;
         self.want_another.set(false);
         // Nobody comes back to the messages that they wanted before these.
         let forgotten = self.plan.borrow().agreed();
@@ -359,29 +359,26 @@ impl Tools {
         Ok(told)
     }
 
-    /// Whether these messages may go out. They see them, for as long as the answer is not
-    /// dropped. `before`: they had said yes to them.
-    async fn asks_for(&self, messages: Plan, before: bool) -> Result<Shows<'_>, String> {
+    /// Whether these messages may go out. If they are asked they see them, for as long as the
+    /// answer is not dropped.
+    async fn asks_for(&self, messages: Plan, before: Before) -> Result<Shows<'_>, String> {
         let shows = Shows(self);
-        let readers = messages.readers();
-        self.desk.tell(News::Plan(messages));
-        self.desk.agrees(readers, before).await?;
+        self.desk.agrees(messages, before).await?;
         Ok(shows)
     }
 
     /// The same of those that are left on this list, which was broken off. `None`: there are
     /// none.
-    async fn asks_again(&self, list: Option<&BrokenOff>) -> Result<Option<Shows<'_>>, String> {
-        let mut shows = None;
-        for messages in list.into_iter().flat_map(BrokenOff::messages) {
-            shows = Some(self.asks_for(messages.unsent(), true).await?);
+    async fn asks_again(&self, list: Option<&BrokenOff>, before: Before) -> Result<Option<Shows<'_>>, String> {
+        match list.and_then(BrokenOff::unsent) {
+            Some(messages) => self.asks_for(messages, before).await.map(Some),
+            None => Ok(None),
         }
-        Ok(shows)
     }
 
     /// To go on with the list that was broken off, they may have to say yes to its messages.
     pub fn has_unsent(&self) -> bool {
-        self.past.list().is_some_and(|list| !list.messages().is_empty())
+        self.past.list().is_some_and(|list| list.unsent().is_some())
     }
 
     /// Those before them filled a list, so there can be one or two more.
@@ -466,7 +463,11 @@ impl Tools {
     /// wait, it stays where it was.
     pub async fn takes_up_the_last(&self) -> Option<String> {
         let BrokenOff { asked, plan, .. } = self.past.list()?;
-        Some(match self.takes_up().await {
+        let before = match self.past.is_fresh() {
+            true => Before::GoesOn,
+            false => Before::Agreed,
+        };
+        Some(match self.takes_up(before).await {
             Ok(all) => format!("A list of theirs goes on. They had asked: {asked:?}. {all}"),
             Err(why) => format!(
                 "A list of theirs was broken off: {}. They had asked: {asked:?}. It does not go on now: {why}",
@@ -477,12 +478,12 @@ impl Tools {
 
     /// The procedure at hand, or the one that was broken off. The answer is all of
     /// it, for a model that may not have seen it.
-    async fn takes_up(&self) -> Result<String, String> {
+    async fn takes_up(&self, before: Before) -> Result<String, String> {
         let list = match self.is_in_a_procedure() {
             true => None,
             false => Some(self.past.list().ok_or(NOTHING_LEFT)?),
         };
-        let _question = self.asks_again(list.as_ref()).await?;
+        let _question = self.asks_again(list.as_ref(), before).await?;
         if let Some(list) = list {
             self.begins_a_list(Some(&list));
             self.plan.replace(list.plan);
@@ -1215,16 +1216,17 @@ mod tests {
         to.iter().map(|&one| one.into()).collect()
     }
 
+    /// They are asked, and say that.
+    async fn answers(world: &World, says: &str) {
+        while world.desk.question().is_none() {
+            sleep(Duration::from_millis(1)).await;
+        }
+        world.desk.answer(says, world.desk.question().as_ref());
+    }
+
     /// They are asked about these, and say that.
     async fn asked_about(world: &World, tools: &Tools, to: &[&str], says: &str) -> Result<String, String> {
-        let to = owned(to);
-        let answers = async {
-            while world.desk.question().is_none() {
-                sleep(Duration::from_millis(1)).await;
-            }
-            world.desk.answer(says, world.desk.question().as_ref());
-        };
-        join(tools.messages(&to), answers).await.0
+        join(tools.messages(&owned(to)), answers(world, says)).await.0
     }
 
     /// To write to several people is one of its steps.
@@ -1252,8 +1254,13 @@ mod tests {
         // Something ends all of it before the last one, and then it goes on.
         tools.end_plan();
         assert!(tools.left().is_empty() && tools.has_unsent());
-        let told = write(&tools, &[]).unwrap().unwrap();
-        assert_eq!(*world.desk.again.borrow(), [["Ada"]]);
+        let (told, ()) = join(tools.plan(&[]), answers(&world, "yes")).await;
+        let told = told.unwrap().unwrap();
+        assert_eq!(
+            world.desk.lists.borrow().last().unwrap(),
+            &["Ada"],
+            "they are asked again"
+        );
         assert!(
             told.starts_with("2 of 3 are over. ") && told.ends_with(AFTER_IT),
             "{told}"

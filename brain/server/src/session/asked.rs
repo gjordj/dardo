@@ -5,7 +5,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use dardo_gate::{AskedFor, Reply, approves, is_yes_or_no, reader, refers_back};
+use dardo_gate::{AskedFor, Reply, approves, asks_first, is_yes_or_no, reader, refers_back};
 use dardo_lines::Element;
 use dardo_live::names_it;
 use dardo_text::text::{len, suffix};
@@ -142,24 +142,43 @@ impl Asked {
         }
     }
 
-    /// They said yes to messages to these people, all at once. No other goes out without a
-    /// yes of its own from now on. `to`: nobody, for as long as they have not said it.
-    pub fn agrees(&self, to: Vec<String>) {
-        self.agreed.replace(Some(Agreed::to(to)));
+    /// There is a list of messages to several people. From now on none goes out without a yes
+    /// to it or to that list, whatever they had asked for.
+    pub fn begins_a_list(&self) {
+        self.agreed.borrow_mut().get_or_insert_default().begins();
+    }
+
+    /// They want a message to go out to each of these: see [`Agreed::yes`].
+    pub fn agrees(&self, to: Vec<String>, is_left: bool) {
+        self.agreed.borrow_mut().get_or_insert_default().yes(to, is_left);
+    }
+
+    /// The same of those who are left on a list that goes on as it was.
+    pub fn goes_on_with(&self, to: Vec<String>) {
+        let asks_first = self.asks_first();
+        self.agreed.borrow_mut().get_or_insert_default().goes_on(to, asks_first);
+    }
+
+    /// They said of late that they want to be asked first. A yes since then was to one thing.
+    pub fn asks_first(&self) -> bool {
+        let of_the_list = self.agreed.borrow().as_ref().is_some_and(Agreed::asks_first);
+        let of_late = self.said.borrow().iter().any(|said| asks_first(&said.words));
+        of_the_list || of_late || self.cause().asked.asks_first()
+    }
+
+    /// They said of late that nothing is to go to this one.
+    pub fn leaves_out(&self, who: &str) -> bool {
+        let of_late = AskedFor::in_words(&lines(&self.said.borrow()));
+        of_late.leaves_out(who) || self.cause().asked.leaves_out(who)
     }
 
     /// The list of the model, each time that it changes. `open`: who has no message yet, of
-    /// one that they said yes to, and nobody when it is another list.
+    /// one that they said yes to, and nobody when it is another list. What they wanted since
+    /// can have ended that yes, and it does not come back by itself.
     pub fn list(&self, open: Vec<String>) {
         let mut agreed = self.agreed.borrow_mut();
-        if agreed.is_none() && !open.is_empty() {
-            // It was broken off and goes on, and so does their yes.
-            let mut again = Agreed::default();
-            again.hears(&self.in_their_words().unwrap_or_default().now);
-            agreed.replace(again);
-        }
-        if let Some(agreed) = agreed.as_mut() {
-            agreed.stands(open);
+        if agreed.is_some() || !open.is_empty() {
+            agreed.get_or_insert_default().stands(open);
         }
     }
 

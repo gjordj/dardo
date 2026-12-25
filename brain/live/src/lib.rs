@@ -33,7 +33,7 @@ mod user;
 mod waiting;
 
 pub use app_asks::{after_the_end, is_meant};
-pub use desk::{ActingTurn, Adds, Delegated, Desk, NOT_UNDERSTOOD, News, Note, Order, Ordered};
+pub use desk::{ActingTurn, Adds, Before, Delegated, Desk, NOT_UNDERSTOOD, News, Note, Order, Ordered};
 pub use errand::Errand;
 pub use eyes::{Act, Eyes};
 pub use failure::Failure;

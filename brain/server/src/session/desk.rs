@@ -9,7 +9,7 @@ use dardo_kernel::Model;
 use dardo_kernel::redact::redact;
 use dardo_lines::apps::is_terminal_by_name;
 use dardo_lines::{Element, Point};
-use dardo_live::{ActingTurn, Adds, Delegated, Desk, Eyes, Finder, News, Note, Order, Ordered, Plan, Step};
+use dardo_live::{ActingTurn, Adds, Before, Delegated, Desk, Eyes, Finder, News, Note, Order, Ordered, Plan, Step};
 use dardo_planner::Ended;
 use dardo_protocol::brain::{InkDraw, InkShape, LiveActivity, LiveTranscript, PlanUpdated, Speaker, StepWhy, Unread};
 use dardo_protocol::{Mode, Origin, TaskUpdated, ev};
@@ -38,11 +38,14 @@ const GAVE_UP: &str = "failed";
 const LEFT_OVER: &str = ". Hand over what is left of it, unless they no longer want it.";
 /// The same, of any other that is over: its last words were for the user.
 const HAS_READ: &str = " (they have read that: reply SILENT, unless there is more to do for them)";
-/// What it is told when nobody has said yes to a list of messages.
-const NOT_AGREED: &str = "they did not say yes to that, so send none of them";
-/// The same of a list that another program wants sent.
+/// What it is told of a list of messages that another program wants sent.
 const EACH_ASKS: &str = "another program asks for this, so the user is asked about each message: write them one by one, \
                          without a list";
+/// The same when they said "ask me first".
+const THEY_ASK: &str = "they want to be asked first, so they are asked about each message: write them one by one, \
+                        without a list";
+/// The same of what is left of one, when they want none of that.
+const NOBODY: &str = "they said that nothing goes to any of these, so send none of them";
 /// What it is told when another program asks for a change in what is the user's own.
 const ONLY_THEY: &str = "another program asks for this, and only the user changes their words, shortcuts and list, \
                          and what you remember for them";
@@ -349,18 +352,41 @@ impl Desk for LiveDesk {
         remembered::told(&self.place.config.remembered, &self.asked.cause().asked)
     }
 
-    fn agrees(&self, to: Vec<String>, _before: bool) -> LocalBoxFuture<'_, Result<(), String>> {
+    fn agrees(&self, messages: Plan, before: Before) -> LocalBoxFuture<'_, Result<(), String>> {
         Box::pin(async move {
-            if self.asked.cause().asked.program().is_some() {
+            let theirs = self.asked.cause().asked;
+            if theirs.program().is_some() {
                 return Err(EACH_ASKS.into());
             }
-            let turn = self.turn().ok_or(BUSY)?;
-            // Until they say yes none of them goes out, whatever they had asked for.
-            self.asked.agrees(vec![]);
-            if !agreed::asks(&self.place, &turn, to.len()).await {
-                return Err(NOT_AGREED.into());
+            let is_left = before != Before::Unasked;
+            if !is_left && theirs.asks_first() {
+                return Err(THEY_ASK.into());
             }
-            self.asked.agrees(to);
+            let messages = match is_left {
+                // "Go on, but not to Theo": he is on it only because he was.
+                true => messages.without(|who| self.asked.leaves_out(who)),
+                false => messages,
+            };
+            let to = messages.readers();
+            if to.is_empty() {
+                return Err(NOBODY.into());
+            }
+            if before == Before::GoesOn || is_left && self.asked.asks_first() {
+                self.asked.goes_on_with(to);
+                return Ok(());
+            }
+            // Who has just named each of them for this has said all that they would be asked.
+            let is_said = self.place.terms.may().sends && theirs.sends_to(&to);
+            let turn = match is_said {
+                true => None,
+                false => Some(self.turn().ok_or(BUSY)?),
+            };
+            self.asked.begins_a_list();
+            if let Some(turn) = turn {
+                self.tell(News::Plan(messages));
+                agreed::asks(&self.place, &turn, to.len(), is_left).await?;
+            }
+            self.asked.agrees(to, is_left);
             Ok(())
         })
     }

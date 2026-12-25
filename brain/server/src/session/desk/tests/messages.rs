@@ -4,11 +4,12 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use dardo_gate::AskedFor;
-use dardo_live::{Desk, End};
+use dardo_live::{Before, Desk, End};
 use futures_util::future::join;
 
 use super::*;
-use crate::session::desk::{EACH_ASKS, NOT_AGREED};
+use crate::session::agreed::{NO_ANSWER, NOT_AGREED};
+use crate::session::desk::{EACH_ASKS, NOBODY, THEY_ASK};
 
 const ASKS: &str = "3 messages. Shall I send them?";
 
@@ -55,16 +56,41 @@ impl Chats {
 
     /// They see it, and all of this comes before the answer.
     async fn asks_while(&self, comes: impl Future<Output = ()>) -> Result<(), String> {
-        self.shows(true);
-        let readers = self.list.borrow().readers();
         let later = async {
             sleep(Duration::from_secs(1)).await;
             comes.await;
         };
-        let (agreed, ()) = join(self.desk.agrees(readers, false), later).await;
+        join(self.wants(Before::Unasked), later).await.0
+    }
+
+    /// Whether those of whom the list says that they have none may get theirs.
+    async fn wants(&self, before: Before) -> Result<(), String> {
+        let unsent = self.list.borrow().unsent();
+        let agreed = self.desk.agrees(unsent, before).await;
         self.list.borrow_mut().is_agreed = agreed.is_ok();
-        self.shows(false);
+        self.shows();
         agreed
+    }
+
+    /// They said yes to all three and Nora has hers, when they say something. Then everything
+    /// stops, and they say what they want `then`.
+    async fn stopped_after_one(meanwhile: &[&str], then: &str) -> Chats {
+        let chats = Chats::agreed().await;
+        assert!(chats.sends_to("Nora").await.ends_with("(ok)"));
+        chats.ticks();
+        meanwhile.iter().for_each(|words| chats.desk.tell(heard(words, true)));
+        chats.desk.tell(News::Plan(Plan::default()));
+        chats.desk.tell(heard(then, false));
+        chats
+    }
+
+    /// The model wants the rest of that list to go out, and they say this when they are asked.
+    async fn asks_again(&self, answer: &str) -> Result<(), String> {
+        let answers = async {
+            sleep(Duration::from_secs(1)).await;
+            self.says(answer);
+        };
+        join(self.wants(Before::Agreed), answers).await.0
     }
 
     /// To the question that waits.
@@ -72,15 +98,21 @@ impl Chats {
         self.desk.answer(words, self.desk.question().as_ref());
     }
 
-    fn shows(&self, waits: bool) {
-        let list = self.list.borrow().clone();
-        self.desk.tell(News::Plan(Plan { waits, ..list }));
+    fn shows(&self) {
+        self.desk.tell(News::Plan(self.list.borrow().clone()));
     }
 
     /// The screen shows that the next one has theirs.
     fn ticks(&self) {
         assert_eq!(self.list.borrow_mut().end(None, End::Done), Ok(true));
-        self.shows(false);
+        self.shows();
+    }
+
+    /// How many were on each list that waited for them on the screen.
+    fn waited(&self) -> Vec<usize> {
+        let lists = self.world.app.heard("plan.updated");
+        let waited = lists.iter().filter(|list| list["waits"] == true);
+        waited.map(|list| list["steps"].as_array().unwrap().len()).collect()
     }
 
     /// What the model hears of one line.
@@ -112,8 +144,8 @@ impl Chats {
     }
 }
 
-/// Whatever they chose for the rest: who is on the list is new to them, and nobody can take
-/// a message back.
+/// Whatever they chose for the rest: who is on the list can be new to them, and nobody can
+/// take a message back.
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn one_yes_lets_a_message_go_out_to_each_of_them() {
     for terms in [
@@ -131,8 +163,58 @@ async fn one_yes_lets_a_message_go_out_to_each_of_them() {
             chats.ticks();
         }
         assert_eq!(chats.questions(), ["4 messages. Shall I send them?"], "{terms}");
+        assert_eq!(chats.waited(), [4], "{terms}");
         assert_eq!(chats.world.app.lines().len(), 12, "{terms}");
     }
+}
+
+/// Like one message that they ask for, unless they want to be asked before anything goes out.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn whom_they_have_named_themselves_they_are_not_asked_about() {
+    let to = ["Nora", "Theo", "Ada"];
+    for terms in [
+        json!({}),
+        json!({"confirmations": false}),
+        json!({"confirmations": false, "ultra_fast": true}),
+    ] {
+        let chats = Chats::with(&terms, "tell Nora, Theo and Ada that I moved", &to).await;
+        assert_eq!(chats.wants(Before::Unasked).await, Ok(()), "{terms}");
+        for who in to {
+            let sent = chats.sends_to(who).await;
+            assert!(sent.ends_with("(ok)"), "{who}: {sent}, {terms}");
+            chats.ticks();
+        }
+        assert!(chats.questions().is_empty() && chats.waited().is_empty(), "{terms}");
+    }
+    let terms = json!({"sends": false});
+    let chats = Chats::with(&terms, "tell Nora, Theo and Ada that I moved", &to).await;
+    assert_eq!(chats.asks("yes").await, Ok(()));
+    assert_eq!(chats.questions(), [ASKS]);
+}
+
+/// One yes to who they are would let words go out that they wanted to see.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn who_wants_to_see_each_of_them_first_is_asked_about_each() {
+    let words = "tell Nora, Theo and Ada that I moved, and show me each message before you send it";
+    let to = ["Nora", "Theo", "Ada"];
+    let each = to.map(|who| format!("Send the message to “{who}”?"));
+    let chats = Chats::with(&json!({"confirmations": false}), words, &to).await;
+    chats.world.app.says_yes.set(true);
+    assert_eq!(chats.wants(Before::Unasked).await, Err(THEY_ASK.into()));
+    for who in to {
+        assert!(chats.sends_to(who).await.contains("(ok"), "{who}");
+    }
+    assert_eq!(chats.questions(), each);
+    // They think of it later, and it is still so after a stop.
+    let chats = Chats::stopped_after_one(&["ask me before each one"], "go on").await;
+    assert_eq!(chats.wants(Before::GoesOn).await, Ok(()));
+    chats.world.app.says_yes.set(true);
+    chats.writes_to("Theo").await; // It has to look whether he has his.
+    for who in ["Theo", "Ada"] {
+        assert!(chats.sends_to(who).await.contains("(ok"), "{who}");
+        chats.ticks();
+    }
+    assert_eq!(chats.questions(), [&[ASKS.to_owned()], &each[1..]].concat());
 }
 
 /// They were told the time while it waited, and say "OK" to that.
@@ -257,26 +339,30 @@ async fn without_a_yes_each_message_asks_by_itself() {
         json!({"confirmations": false, "ultra_fast": true}),
     ] {
         let to = ["Nora", "Theo", "Ada"];
-        let chats = Chats::with(&terms, "tell Nora, Theo and Ada that I moved", &to).await;
+        let chats = Chats::with(&terms, "tell each of them that I moved", &to).await;
         assert_eq!(chats.asks("no").await, Err(NOT_AGREED.into()));
-        // The model goes on all the same.
+        // The model goes on all the same, once it has seen whose chat that is.
         chats.world.app.says_yes.set(true);
+        assert!(!chats.writes_to("Nora").await.contains("(ok"));
         assert!(chats.sends_to("Nora").await.contains("(ok"));
         assert_eq!(chats.questions(), [ASKS, "Send the message to “Nora”?"], "{terms}");
     }
+}
+
+/// They typed something else meanwhile. That is no "no" to the messages.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn the_model_hears_when_they_said_nothing_to_it() {
+    let chats = Chats::quiet().await;
+    let stops = chats.world.place.halt("they typed something else");
+    assert_eq!(chats.asks_while(stops).await, Err(NO_ANSWER.into()));
 }
 
 /// The internet was gone, or they stopped it. The list says that Theo has none, and nobody
 /// knows.
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn what_was_broken_off_goes_on_by_the_same_yes_after_a_look() {
-    let chats = Chats::agreed().await;
-    assert!(chats.sends_to("Nora").await.ends_with("(ok)"));
-    chats.ticks();
-    assert!(chats.sends_to("Theo").await.ends_with("(ok)"));
-    chats.desk.tell(News::Plan(Plan::default()));
-    chats.desk.tell(heard("go on", false));
-    chats.shows(false);
+    let chats = Chats::stopped_after_one(&[], "go on").await;
+    assert_eq!(chats.wants(Before::GoesOn).await, Ok(()));
     let looks_first = chats.writes_to("Theo").await;
     assert!(
         looks_first.contains("the message to \"Theo\" may be there already"),
@@ -286,6 +372,62 @@ async fn what_was_broken_off_goes_on_by_the_same_yes_after_a_look() {
     chats.ticks();
     assert!(chats.sends_to("Ada").await.ends_with("(ok)"));
     assert_eq!(chats.questions(), [ASKS]);
+}
+
+/// Their yes does not come back with the list, whatever they want now.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn what_is_left_of_a_list_is_asked_about_once_more() {
+    let chats = Chats::stopped_after_one(&[], "go on with the messages").await;
+    assert_eq!(chats.asks_again("yes").await, Ok(()));
+    chats.writes_to("Theo").await; // It has to look whether he has his.
+    for who in ["Theo", "Ada"] {
+        assert!(chats.sends_to(who).await.ends_with("(ok)"), "{who}");
+        chats.ticks();
+    }
+    assert_eq!(chats.questions(), [ASKS, "2 messages are left. Shall I send them?"]);
+    assert_eq!(chats.waited(), [3, 2]);
+    // They want something else, and the model takes that for the messages.
+    let chats = Chats::stopped_after_one(&[], "go on with the report").await;
+    assert_eq!(chats.asks_again("no").await, Err(NOT_AGREED.into()));
+    // Or it sends them without a word about the list.
+    let chats = Chats::stopped_after_one(&[], "go on with the report").await;
+    chats.shows();
+    chats.world.app.says_yes.set(true);
+    chats.writes_to("Theo").await;
+    assert!(chats.sends_to("Theo").await.contains("(ok"));
+    assert_eq!(chats.questions(), [ASKS, "Send the message to “Theo”?"]);
+}
+
+/// He is on the list only because he was. If the model writes to him all the same, that asks
+/// by itself.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn whom_they_leave_out_when_it_goes_on_gets_nothing_by_that_yes() {
+    for (meanwhile, then, asks) in [
+        (&[][..], "go on, but not to Theo", true),
+        (&["not to Theo"], "go on", false),
+    ] {
+        let chats = Chats::stopped_after_one(meanwhile, then).await;
+        let agreed = match asks {
+            true => chats.asks_again("yes").await,
+            false => chats.wants(Before::GoesOn).await,
+        };
+        assert_eq!(agreed, Ok(()), "{then}");
+        let question = "1 message is left. Shall I send it?";
+        let asked = [&[ASKS][..], &[question][..usize::from(asks)]].concat();
+        assert_eq!(chats.questions(), asked, "{then}");
+        chats.world.app.says_yes.set(true);
+        chats.writes_to("Theo").await; // It has to look whether they have theirs.
+        assert!(chats.sends_to("Theo").await.contains("(ok"), "{then}");
+        chats.ticks();
+        assert!(chats.sends_to("Ada").await.ends_with("(ok)"), "{then}");
+        assert_eq!(
+            chats.questions()[asked.len()..],
+            ["Send the message to “Theo”?"],
+            "{then}"
+        );
+    }
+    let chats = Chats::stopped_after_one(&["not to Theo"], "go on, but not to Ada").await;
+    assert_eq!(chats.wants(Before::Agreed).await, Err(NOBODY.into()));
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]

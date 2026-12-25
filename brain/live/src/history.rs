@@ -144,6 +144,12 @@ impl Past {
         Some(left.list.clone())
     }
 
+    /// It was left not long ago: they still know what was on it.
+    pub(crate) fn is_fresh(&self) -> bool {
+        let left = self.0.list.borrow();
+        left.as_ref().is_some_and(|left| left.since.elapsed() <= PAST_LASTS)
+    }
+
     /// What they are told of a list that was broken off since `then`. `None`: none was.
     pub fn left_since(&self, then: Instant, tongue: Tongue) -> Option<String> {
         let is_new = self.0.list.borrow().as_ref().is_some_and(|left| left.since >= then);

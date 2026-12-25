@@ -358,6 +358,30 @@ impl AskedFor {
         self.is_theirs && !text.is_empty() && said.windows(text.len()).any(|said| said == text)
     }
 
+    /// They name this one, and nothing is to go there: "a Theo no", "everybody but Theo".
+    pub fn leaves_out(&self, who: &str) -> bool {
+        let who = plain(who);
+        // "De" and "la" are in other names, too.
+        let (long, short): (Vec<&str>, Vec<&str>) = dictated::words(&who).partition(|name| name.chars().count() > 2);
+        let who = if long.is_empty() { short } else { long };
+        if who.is_empty() {
+            return false;
+        }
+        let who = format!("(?:{})", who.join("|"));
+        let not_them = word(&[&format!("(?:{}) (?:.* )?{who}", tables::NOT_THAT.join("|"))]);
+        let but_them = word(&[&tables::LEAVES_OUT.join("|").replace("{who}", &who)]);
+        let mut clauses = self.said.lines().flat_map(|line| CLAUSE.split(line));
+        but_them.is_match(&self.said) || clauses.any(|clause| not_them.is_match(clause))
+    }
+
+    /// They want messages to go out, named each of these themselves and left none of them
+    /// out. In the languages in which nobody here understands that, they did not.
+    pub fn sends_to(&self, who: &[String]) -> bool {
+        let wants = self.effects().is_some_and(|wants| wants.contains(&Effect::Sends));
+        let is_named = |who: &String| self.gave(who) && !self.leaves_out(who);
+        wants && !self.may_cost() && self.lets_send() && !who.is_empty() && who.iter().all(is_named)
+    }
+
     /// Whether a line that does all this is what they asked for.
     pub(crate) fn covers(&self, does: &Effects, is_return: bool) -> bool {
         // What goes out may be the money.
@@ -413,6 +437,11 @@ impl AskedFor {
     /// All that they said not to do, or not yet.
     pub(crate) fn refused(&self) -> Effects {
         self.wants.all_refused()
+    }
+
+    /// They want to be asked before any of it is done.
+    pub fn asks_first(&self) -> bool {
+        self.wants.asks_first
     }
 
     /// Nothing that they said is against sending something just like that.
@@ -1213,6 +1242,78 @@ mod tests {
             assert_eq!(nobody.waits_for(Some(sends)), waits, "{words}");
             assert!(!nobody.covers(sends, true) && nobody.effects().is_none());
         }
+    }
+
+    /// Nobody has to be asked about a message to whom they have just named for it.
+    #[test]
+    fn who_names_everybody_wants_a_message_to_each_of_them() {
+        let to: Vec<String> = ["Nora", "Theo", "Ada Lind"].map(str::to_owned).into();
+        for words in [
+            "tell Nora, Theo and Ada Lind that I moved",
+            "Diles a Nora, a Théo y a ada lind que me he mudado.",
+            "mándaselo a los tres: Nora, Theo y Ada Lind",
+            "no sé qué pasa hoy, avisa a Nora, a Theo y a Ada Lind de que llego tarde",
+            "write to Nora and Theo\nand to Ada Lind, too",
+        ] {
+            assert!(AskedFor::in_words(words).sends_to(&to), "{words}");
+        }
+        for words in [
+            "tell each of them that I moved",
+            "tell Nora, Theo and Ada that I moved",
+            "Nora, Theo y Ada Lind se han mudado",
+            "tell everybody but Theo that Nora and Ada Lind moved",
+            "dile a Nora y a Ada Lind que me mudo, a Theo no",
+            "tell Nora, Theo and Ada Lind that I moved, but ask me first",
+            "escribe a Nora, a Theo y a Ada Lind, pero no lo envíes",
+            "pay Nora, Theo and Ada Lind 20 euros",
+            "",
+        ] {
+            assert!(!AskedFor::in_words(words).sends_to(&to), "{words}");
+        }
+        assert!(!AskedFor::in_words("tell Nora that I moved").sends_to(&[]), "to nobody");
+        // Not in their words, or not to whoever does it.
+        let words = "tell Nora, Theo and Ada Lind that I moved";
+        assert!(!AskedFor::by_a_program("Notes").in_its_words(words).sends_to(&to));
+        let mut asked = AskedFor::in_words("tell Nora and Theo that I moved");
+        asked.overhears("and Ada Lind");
+        assert!(!asked.sends_to(&to));
+        asked.hears("and Ada Lind");
+        assert!(asked.sends_to(&to));
+    }
+
+    #[test]
+    fn whom_they_leave_out_gets_nothing() {
+        for words in [
+            "a Theo no",
+            "A Theo, no.",
+            "go on, but not to Theo",
+            "sigue, pero a Theo no",
+            "sigue con todos menos con Theo",
+            "todos menos el de Théo",
+            "everybody but Theo",
+            "skip the one to Theo",
+            "leave Theo out",
+            "don't send one to Theo",
+            "no le mandes nada a Theo",
+            "a Nora sí\na Theo tampoco",
+        ] {
+            let asked = AskedFor::in_words(words);
+            assert!(asked.leaves_out("Theo") && asked.leaves_out("Theo Lind"), "{words}");
+            assert!(!asked.leaves_out("Nora") && !asked.leaves_out(""), "{words}");
+        }
+        for words in [
+            "sigue",
+            "go on with Nora and Theo",
+            "sigue, y a Theo dile que a las seis",
+            "tell Theo not to come",
+            "a Nora no, a Theo sí",
+            "not to Nora but to Theo",
+            "a Theodora no",
+        ] {
+            assert!(!AskedFor::in_words(words).leaves_out("Theo"), "{words}");
+        }
+        assert!(!AskedFor::in_words("no puedo ir a la cena de hoy").leaves_out("Los de la uni"));
+        assert!(AskedFor::in_words("a 小明 no").leaves_out("小明"), "a short name");
     }
 
     /// The words that come later are as if they had been there from the start.

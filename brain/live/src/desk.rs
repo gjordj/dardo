@@ -95,6 +95,17 @@ pub enum Note<'a> {
     Ordered(&'a Ordered),
 }
 
+/// What the user had said to messages before they are asked about them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Before {
+    /// Nobody has asked them.
+    Unasked,
+    /// They had said yes, and the list was broken off. Its next one may have gone out.
+    Agreed,
+    /// The same, not long ago, and all that they say now is to go on.
+    GoesOn,
+}
+
 /// The user's computer and tasks, as far as Live may touch them.
 pub trait Desk {
     fn tell(&self, news: News);
@@ -177,10 +188,10 @@ pub trait Desk {
     /// All that is kept for good, as the model is told it. `None`: there is nothing.
     fn remembered(&self) -> Option<String>;
 
-    /// They see a list of messages, and these are the people who get them: whether they say
-    /// yes to that. It is for one message to each of them, and for no other. `before`: they
-    /// had said yes to these, and the list was broken off. The error is for the model.
-    fn agrees(&self, to: Vec<String>, before: bool) -> LocalBoxFuture<'_, Result<(), String>>;
+    /// Whether these messages may go out. If the user has to say so they see them, until
+    /// another list is told. Their yes is for one message to each of these people, and for no
+    /// other. The error is for the model.
+    fn agrees(&self, messages: Plan, before: Before) -> LocalBoxFuture<'_, Result<(), String>>;
 
     /// The user wants to say `says` for `means` from now on, or for nothing any
     /// more. The error says why they cannot, for the model.
