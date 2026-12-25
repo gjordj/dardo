@@ -2,9 +2,9 @@
 //! same: "mach bitte etwas leiser" is "quieter a bit". `phrase.rs` reads that one. So what makes a sentence an
 //! order (the app in front, what was done last, a microphone that is always open) is said once, for all fourteen.
 //!
-//! The whole sentence has to be in the table, but for the name of an app or a tab (`named.rs`). It is held against every
-//! row, since nobody knows the language of one word, and where two rows read it in two ways it is no order: a model
-//! reads that, as it reads all that is in none.
+//! The whole sentence has to be in the table, but for the name of an app or a tab (`named.rs`) and for a number, which
+//! is a three there. It is held against every row, since nobody knows the language of one word, and where two rows read
+//! it in two ways it is no order: a model reads that, as it reads all that is in none.
 
 mod named;
 mod rows;
@@ -36,6 +36,8 @@ const FIRST_THAT_RUNS_ON: char = '\u{3000}';
 const BEFORE: &str = "ok|okay|hey";
 /// The orders by which something goes out to somebody.
 const SENDS: [&str; 2] = ["send it", "send"];
+/// Those in which a number says all: nothing else in them is about a tab.
+const NUMBERS: [&str; 2] = ["3", "go to 3"];
 
 static TABLE: LazyLock<Vec<Spoken>> = LazyLock::new(|| {
     let pairs = ROWS
@@ -119,6 +121,7 @@ struct Spoken {
     /// then nobody looks any further.
     known: HashSet<String>,
     unfinished: HashSet<String>,
+    no_number: HashSet<String>,
     please: Vec<String>,
     /// All that changes nothing, "please" too. This and the next two may stand anywhere, so each of them is written with
     /// the gaps around it.
@@ -156,6 +159,8 @@ struct Around {
     had_more: bool,
     /// "Schick mir das": whoever says it wants to have it.
     is_for_them: bool,
+    /// "Een": one, or an article.
+    is_unclear: bool,
 }
 
 impl Writing {
@@ -328,6 +333,7 @@ impl Spoken {
             language: row.language,
             known,
             unfinished: writing.ways(row.unfinished).into_iter().collect(),
+            no_number: cell(row.no_number).into_iter().collect(),
             but_to_send: anywhere(but_to_send),
             a_bit: a_bit.iter().map(|word| writing.between_gaps(word)).collect(),
             name: words(cell(NAME)),
@@ -344,7 +350,8 @@ impl Spoken {
 
     /// `None`: it is no order in this language. `letters`: those that count in it.
     fn read(&self, letters: &str) -> Option<Vec<String>> {
-        if !self.writing.words(letters).all(|word| self.known.contains(word)) {
+        let is_known = |word: &str| self.known.contains(word) || word.bytes().all(|b| b.is_ascii_digit());
+        if !self.writing.words(letters).all(is_known) {
             return None;
         }
         let last = self.writing.words(letters).last();
@@ -356,6 +363,7 @@ impl Spoken {
             had_more: self.writing.after(&said, &self.please).is_some(),
             is_for_them: self.writing.without(&said, &self.but_to_send).is_some(),
             is_called: calls(letters),
+            is_unclear: self.writing.words(letters).any(|word| self.no_number.contains(word)),
             ..Around::default()
         };
         let said = self.writing.without(&said, &self.softly).unwrap_or(said);
@@ -421,13 +429,20 @@ impl Spoken {
         let told = |said: &str, little| -> Option<Vec<String>> {
             let ways = self.ways_to_say(said).iter();
             let ways = ways.filter(|way| !(around.is_for_them && SENDS.contains(&way.order)));
+            let ways = ways.filter(|way| !(around.is_unclear && NUMBERS.contains(&way.order)));
             let told: Vec<String> = ways.map(|way| way.told(little, around)).collect();
             (!told.is_empty()).then_some(told)
         };
-        told(said, false).or_else(|| match self.writing.without(said, &self.a_bit)?.as_str() {
+        let with_its_number = || -> Option<Vec<String>> {
+            let (said, number) = with_a_three(said)?;
+            let told = told(&said, false)?;
+            Some(told.iter().map(|order| order.replace('3', number)).collect())
+        };
+        let a_bit = || match self.writing.without(said, &self.a_bit)?.as_str() {
             "" => Some(vec!["a bit".into()]),
             said => told(said, true),
-        })
+        };
+        told(said, false).or_else(with_its_number).or_else(a_bit)
     }
 
     fn ways_to_say(&self, said: &str) -> &[Way] {
@@ -470,6 +485,13 @@ impl Around {
             .collect::<Vec<_>>()
             .join(" ")
     }
+}
+
+/// "Tab 5" as it stands in the table, "tab 3", and the five. It is the last number: "uma" is one, too.
+fn with_a_three(said: &str) -> Option<(String, &str)> {
+    let (said, after) = said.split_at(said.rfind(|c: char| c.is_ascii_digit())? + 1);
+    let before = said.trim_end_matches(|c: char| c.is_ascii_digit());
+    Some((format!("{before}3{after}"), &said[before.len()..]))
 }
 
 /// The words of a list, of which some may be nothing.
@@ -535,7 +557,14 @@ mod tests {
         ];
         let lasts = lines.map(|text| Last::of(&line(text), 0.0));
         let lasts = lasts.into_iter().chain([None, Some(Last::stays(0.0))]);
-        lasts.map(|last| Situation { last, ..ANYWHERE }).collect()
+        let in_the_terminal = Situation {
+            app: Some("Terminal"),
+            ..ANYWHERE
+        };
+        lasts
+            .map(|last| Situation { last, ..ANYWHERE })
+            .chain([in_the_terminal])
+            .collect()
     }
 
     #[test]
@@ -584,6 +613,22 @@ mod tests {
                 "“{way}” is {read:?}, not “{order}”"
             );
         }
+    }
+
+    #[test]
+    fn a_number_is_the_one_that_they_said() {
+        let mut checked = 0;
+        for way in TABLE.iter().flat_map(|row| &row.ways) {
+            assert_eq!(way.said.contains('3'), way.order.contains('3'), "{}", way.said);
+            if way.said.contains('3') {
+                for number in ["1", "2", "9"] {
+                    let said = way.said.replace('3', number);
+                    assert_eq!(in_english(&said), [way.order.replace('3', number)], "{said}");
+                    checked += 1;
+                }
+            }
+        }
+        assert!(checked > 1000, "{checked}");
     }
 
     #[test]

@@ -142,13 +142,13 @@ mod hands {
         }
 
         fn a_field_is_written_in(&mut self) {
-            let field = self.middle_of("Name");
+            let field = self.middle_of("Message");
             self.click(field, Button::Left, 1);
             self.act(Action::Type("año 🍎".into())).unwrap();
-            assert_eq!(self.text_of("Name"), "año 🍎");
+            assert_eq!(self.text_of("Message"), "año 🍎");
             self.act(Action::Press(vec!["cmd", "a"])).unwrap();
             self.act(Action::Type("Ann".into())).unwrap();
-            assert_eq!(self.text_of("Name"), "Ann");
+            assert_eq!(self.text_of("Message"), "Ann");
         }
 
         /// A Return does nothing in that field. It gets it through accessibility,

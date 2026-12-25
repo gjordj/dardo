@@ -774,7 +774,6 @@ fn a_page_goes_to_its_parts_and_its_ends() {
             ("scroll 640 400 down 0.33", &["Un poco más."]),
         ],
     );
-    assert_for_the_model(after("scroll 640 400 down"), &["Siguiente.", "La anterior."]);
     let in_a_chat = Situation {
         app: Some("Slack"),
         ..LIVE

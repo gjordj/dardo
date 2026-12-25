@@ -12,6 +12,10 @@ use super::rows::Row;
 use super::{Around, BEFORE, Writing, longest_first};
 use crate::pattern::ways;
 
+/// "Of", and the Korean for "this", which is "number two", too. They can be in a name, and are none alone: "va à l'onglet
+/// de" goes on, or was "deux".
+const NO_WHOLE_NAME: &str = "de|du|des|di|del|dello|della|do|da|dos|das|van|od|του|της|των|của|的|이번";
+
 /// Between two words, as a space is.
 pub const COMMAS: [char; 3] = [',', '،', '、'];
 
@@ -39,6 +43,7 @@ pub struct Named {
     can_you: Vec<String>,
     after: Vec<String>,
     no_name: Vec<String>,
+    no_whole_name: Vec<String>,
     ways: Vec<Way>,
 }
 
@@ -88,6 +93,12 @@ fn before<'w>(said: &'w [Word], words: &str) -> Option<&'w [Word]> {
     })
 }
 
+/// Whether it is one of these and no more.
+fn is_one_of(said: &[Word], all: &[String]) -> bool {
+    all.iter()
+        .any(|words| after(said, words).is_some_and(<[Word]>::is_empty))
+}
+
 impl Named {
     pub fn new(row: &Row, answers: &Answers, writing: &Writing) -> Named {
         let plain = |text: &str| -> String {
@@ -130,6 +141,7 @@ impl Named {
             // Not the name of the agent: "ouvre Dardo".
             after: longest_first(cell(answers.thanks).into_iter()),
             no_name: cell(row.no_name),
+            no_whole_name: cell(NO_WHOLE_NAME),
             ways: around_a_name,
         }
     }
@@ -152,11 +164,15 @@ impl Named {
         };
         let (name, around) = self.bare(name, way, around);
         // "Com" is no word of its own in "example.com".
-        let mut words = name.chunk_by(|_, next| !next.is_apart);
-        if words.any(|word| self.is_no_name(word)) {
+        let words = || name.chunk_by(|_, next| !next.is_apart);
+        if words().any(|word| self.is_no_name(word)) || words().all(|word| is_one_of(word, &self.no_whole_name)) {
             return None;
         }
         let name = &text[name.first()?.from..name.last()?.to];
+        // "Reviens dans 5".
+        if !name.contains(char::is_alphabetic) {
+            return None;
+        }
         let name = in_latin_letters(name).unwrap_or(name);
         Some(around.told(&way.order.replace('_', name)))
     }
@@ -220,8 +236,7 @@ impl Named {
 
     /// "Mach mal auf" names nothing.
     fn is_no_name(&self, said: &[Word]) -> bool {
-        let is_all = |words: &String| after(said, words).is_some_and(<[Word]>::is_empty);
-        self.no_name.iter().chain(&self.softly).any(is_all)
+        is_one_of(said, &self.no_name) || is_one_of(said, &self.softly)
     }
 }
 
