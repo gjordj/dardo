@@ -3,8 +3,9 @@
 //!
 //! Beside each order stands what it is in English, and that is all that is said of what it does. A few are Spanish: in
 //! those one word says what has none in English, down a page as well as a softer sound. The ways are patterns, as in
-//! `pattern.rs`. Capitals, accents, signs and apostrophes do not count, but in Japanese and Vietnamese the marks do.
-//! In Japanese, Korean and Chinese the spaces do not, and stand here for whoever reads this.
+//! `pattern.rs`. Capitals, accents, signs and apostrophes do not count, but in Japanese and Vietnamese the marks do, and
+//! elsewhere those in `marked_ends`. In Japanese, Korean and Chinese the spaces do not, and stand here for whoever reads
+//! this.
 //!
 //! A way is only here when it is an order wherever somebody says just that. The words that are left out on purpose
 //! stand above their language. Left out in all of them: what stops, what cancels and what is a yes or a no, which
