@@ -66,7 +66,7 @@ const VERSIONS: &[Version] = &[
         ],
         better: &[
             "Un clic vale también en una ventana de detrás",
-            "«Para Dardo» dicho de un tirón es «para el programa»",
+            "«Para Dardo», detrás de lo que pides, ya no lo para",
         ],
     },
     Version {

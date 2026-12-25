@@ -66,7 +66,7 @@ const VERSIONS: &[Version] = &[
         ],
         better: &[
             "One click works in a window behind another, too",
-            "The Spanish “para Dardo” in one breath is “for Dardo”",
+            "The Spanish “para Dardo” after a request no longer stops it",
         ],
     },
     Version {
