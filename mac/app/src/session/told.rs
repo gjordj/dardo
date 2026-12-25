@@ -6,14 +6,18 @@ use dardo_eyes::Hold;
 use dardo_hands::Refusal;
 use dardo_lines::Command;
 use dardo_protocol::brain::{
-    InkShape, LiveActivity, LiveState, LiveTranscript, Order, OrderBegan, Paid, PlanUpdated, Tokens,
+    InkShape, Limits, LiveActivity, LiveState, LiveTranscript, Order, OrderBegan, Paid, PlanUpdated, Tokens,
 };
 use dardo_protocol::{ErrorEvent, Label, Payment, TaskUpdated};
 use dardo_system::{Facts, Handle, Mapping, Point, Rect};
 use tokio::sync::oneshot;
 
 pub enum Told {
-    Label(Label),
+    /// `thinks`: nothing acts, and the model thinks about what they said in the conversation.
+    Label {
+        label: Label,
+        thinks: bool,
+    },
     Task(TaskUpdated),
     /// The parts of what the user asked for, and how many are done.
     ToDo(PlanUpdated),
@@ -78,6 +82,8 @@ pub enum Told {
     Voice(Vec<i16>),
     /// What the models have read and written today.
     Tokens(Tokens),
+    /// How much of their plan with Claude is used.
+    Limits(Limits),
     /// The brain is gone.
     Ended,
 }

@@ -120,7 +120,7 @@ impl Motion {
         // Without internet it still hears them, and can be stopped.
         let does = scene.moods.does(now).mood;
         let stands = self.speed == (0.0, 0.0) && self.tip.distance(pointer) < NEAR;
-        let waits = does == Mood::Thinking && stands;
+        let waits = does == Mood::Thinking && stands && scene.moods.stops().is_some();
         if self.going.is_none() && scene.follows_pointer(mood, now) && !waits {
             if jumps {
                 self.rest_at(rest);
@@ -418,6 +418,16 @@ mod tests {
             Point::new(504.0, 120.0),
             "it is not in the way of who speaks"
         );
+    }
+
+    #[test]
+    fn while_the_model_thinks_about_what_they_said_it_goes_with_the_pointer() {
+        let mut world = World::new();
+        world.stage.microphone(true, world.start);
+        world.stage.thinks(true, world.start);
+        world.pointer = Point::new(170.0, 170.0);
+        let tip = world.run(0..=2000).pose.tip;
+        assert_eq!(tip, Point::new(194.0, 190.0), "there is no button to press");
     }
 
     #[test]

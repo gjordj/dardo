@@ -88,6 +88,8 @@ pub struct FakeHands {
     pub stays_behind: Cell<bool>,
     /// What the next line is to open is open already.
     pub is_open: Cell<bool>,
+    /// What the list says in whose menu the next line picks something.
+    pub chosen: Cell<Option<&'static str>>,
     /// What a click anywhere would press.
     pub there: RefCell<Option<Arc<Element>>>,
     /// The one command in its menus.
@@ -206,6 +208,7 @@ impl Hands for FakeHands {
                 opened: None,
                 stayed_behind: self.stays_behind.take(),
                 was_open: self.is_open.take(),
+                chosen: self.chosen.take().map(str::to_owned),
             })
         })
     }
@@ -283,6 +286,7 @@ impl World {
                 reacts: Cell::new(true),
                 stays_behind: Cell::default(),
                 is_open: Cell::default(),
+                chosen: Cell::default(),
                 there: RefCell::default(),
                 command: RefCell::default(),
                 keys: RefCell::default(),

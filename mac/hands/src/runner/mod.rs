@@ -8,6 +8,7 @@ mod apps;
 mod behind;
 mod cancels;
 mod choose;
+mod chosen;
 mod closes;
 mod copies;
 mod draft;
@@ -32,7 +33,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use dardo_protocol::{Mode, NotDone};
-use dardo_system::{Desk, Handle, OwnWindows, Process, Window};
+use dardo_system::{Desk, Handle, OwnWindows, Point, Process, Window};
 
 use crate::brake::Ticket;
 use crate::came_up::CameUp;
@@ -75,6 +76,8 @@ pub struct Runner {
     brought: Option<Instant>,
     /// The window that the last click has to bring there by itself.
     late: Option<Window>,
+    /// Where the last click was, which may have opened a menu.
+    clicked: Option<Point>,
     echo: Echo,
     /// What a line sent last to a program in a terminal.
     sent: Option<Sent>,
@@ -100,6 +103,7 @@ impl Runner {
             scrolled: None,
             brought: None,
             late: None,
+            clicked: None,
             echo: Echo::default(),
             sent: None,
             came_up: CameUp::default(),
@@ -121,7 +125,10 @@ impl Runner {
         if same_tab::writes(order) {
             self.written = self.written.wrapping_add(1);
         }
-        let menu = self.menu_of(order, scope);
+        let pick = self.pick_of(order, scope);
+        if pick.is_none() {
+            self.note_click(order);
+        }
         let (closing, moving) = (self.closing_of(order, scope), self.moving_of(order, scope));
         let copying = self.copying_of(order, scope);
         let done = match order {
@@ -152,11 +159,13 @@ impl Runner {
         if done.opened.is_some() {
             self.brought = Some(Instant::now());
         }
-        match (menu, closing, moving, copying) {
-            (Some(menu), ..) if self.has_closed(&menu, ticket) => Ok(Done {
-                at: Instant::now(),
-                ..done
-            }),
+        match (pick, closing, moving, copying) {
+            (Some(pick), ..) if self.has_closed(&pick.menu, ticket) => {
+                // A picture may show the choice before the list says it.
+                let at = Instant::now();
+                let chosen = self.chosen(&pick, ticket);
+                Ok(Done { at, chosen, ..done })
+            }
             (_, Some(closing), ..) => self.sees_it_close(&closing, done, ticket),
             (_, _, Some(moving), _) => self.sees_it_move(&moving, done, ticket),
             (.., Some(copying)) => self.sees_it_copied(copying, done, ticket),
@@ -181,6 +190,7 @@ impl Runner {
     pub fn forget(&mut self) {
         self.app = None;
         self.field = None;
+        self.clicked = None;
     }
 
     /// What comes now goes on in the app that was in `front` when they `asked` for

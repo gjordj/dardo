@@ -242,6 +242,10 @@ impl Outside for Played {
         Box::new(self.1.clone())
     }
 
+    fn ask_limits<'a>(&self, _: &'a Config) -> LocalBoxFuture<'a, ()> {
+        Box::pin(ready(()))
+    }
+
     fn ear(&self, _: &Config) -> Result<Rc<dyn Recognizer>, String> {
         Ok(self.0.clone())
     }

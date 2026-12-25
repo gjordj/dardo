@@ -45,6 +45,11 @@ pub trait Services {
 
     /// What all of them have read and written today.
     fn tokens(&self) -> watch::Receiver<Tokens>;
+
+    /// Has somebody say how much of the user's plan is used, to whoever follows
+    /// [`Config::limits`](dardo_kernel::Config::limits). It asks no model, and can take
+    /// some seconds.
+    fn ask_limits(&self) -> LocalBoxFuture<'_, ()>;
 }
 
 /// What a live conversation works with.

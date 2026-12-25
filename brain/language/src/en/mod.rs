@@ -4,6 +4,7 @@ mod first_steps;
 mod keys;
 mod learn;
 mod light;
+mod limits;
 mod list;
 mod menu;
 mod menu_box;
@@ -23,6 +24,7 @@ pub const TEXTS: crate::Texts = crate::Texts {
     keys: keys::TEXTS,
     learn: learn::TEXTS,
     light: light::TEXTS,
+    limits: limits::TEXTS,
     list: list::TEXTS,
     menu: menu::TEXTS,
     menu_box: menu_box::TEXTS,

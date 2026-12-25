@@ -126,6 +126,8 @@ may run, and checks what came of it.
    `protocol`), the model looks again, and nobody is told that it is done. What a
    click did, only the screen says, and that of a busy terminal changes all the time:
    when something was to open with it, Claude says so once another app is in front.
+   After a pick in the menu of a list the app says what the list says now
+   (`chosen.rs` in `mac/hands`): a page may write that black on black.
    The programs for a terminal tell less: that a line went out, and that an app is
    open once a window of its own is in front. When it is another one, nothing is
    typed there before the model has seen it. By their path they open folders and no

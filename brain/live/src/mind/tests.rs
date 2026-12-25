@@ -38,6 +38,7 @@ fn mind(world: &World, model: &Rc<ScriptedModel>) -> Mind {
         tools,
         world.eyes(),
         world.online.clone(),
+        Thinking::new(world.desk.clone()),
         STEPS,
     )
 }

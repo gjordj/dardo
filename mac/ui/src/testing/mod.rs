@@ -4,9 +4,15 @@
 mod picture;
 pub mod samples;
 
-use dardo_app::{Settings, Wish};
+use dardo_app::{Settings, View, Wish};
+use objc2::MainThreadMarker;
+use objc2::rc::Retained;
+use objc2_app_kit::{NSButton, NSColor};
+use objc2_foundation::NSSize;
 
 use crate::page::{Control, Kind, Page, Seconds, ToPress};
+use crate::pages::limits::beside_the_icon;
+use crate::shell::icon::dress;
 
 pub use crate::app::App;
 pub use crate::draw::{Act, Floor, List, Sheet};
@@ -15,6 +21,19 @@ pub use crate::run::run_on;
 pub use crate::shown::{Body, Content, Looked, Shown, Window};
 pub use crate::windows::Windows;
 pub use picture::OffScreen;
+
+/// What there is of it in the menu bar, without one, and how large that is.
+pub fn in_the_menu_bar(view: &View, own: &Own, mtm: MainThreadMarker) -> (Retained<NSButton>, NSSize) {
+    let button = NSButton::new(mtm);
+    // What stands in the menu bar has the colour of its letters.
+    button.setContentTintColor(Some(&NSColor::labelColor()));
+    button.setBordered(false);
+    let used = beside_the_icon(view, || own.clock);
+    let number = used.as_ref().map_or("", |(number, _)| number);
+    dress(&button, view.status(), number);
+    let size = NSSize::new(button.fittingSize().width, 24.0);
+    (button, size)
+}
 
 /// What a page is made of.
 pub mod page {

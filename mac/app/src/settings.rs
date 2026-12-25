@@ -94,6 +94,8 @@ pub struct Settings {
     /// What they have to do is small in a corner of the screen while its card is
     /// not there, and so is the step that Dardo is at.
     pub list_in_corner: bool,
+    /// How much of their plan with Claude is used is beside the icon in the menu bar.
+    pub shows_limits: bool,
 
     /// `vendor:model`. `None`: as the brain's settings say.
     pub model: Option<String>,
@@ -164,6 +166,7 @@ impl Default for Settings {
             drawings_seen: true,
             in_screenshots: true,
             list_in_corner: true,
+            shows_limits: false,
             model: None,
             live: true,
             microphone: None,

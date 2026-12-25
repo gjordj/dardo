@@ -1,6 +1,6 @@
 //! The companion on a display, with all that is around it.
 
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use dardo_system::{Point, Rect};
 use objc2::rc::Retained;
@@ -43,6 +43,8 @@ pub(crate) struct Companion {
     /// Holds the figure, and for a moment the one before.
     body: Retained<CALayer>,
     figure: Option<(Mood, Figure)>,
+    /// Since when a light runs through it. It is one light, whatever it does meanwhile.
+    lit: Option<Instant>,
     leaving: Leaving,
     /// The middle of it. One that has gone fades where it was.
     middle: Point,
@@ -77,6 +79,7 @@ impl Companion {
             offline,
             body,
             figure: None,
+            lit: None,
             leaving: Leaving::default(),
             middle: Point::default(),
         }
@@ -115,7 +118,12 @@ impl Companion {
 
     fn show_figure(&mut self, mood: Option<Mood>, body: &Body, middle: Point, now: Instant) {
         if self.figure.as_ref().map(|(mood, _)| *mood) != mood {
-            let new = mood.map(|mood| (mood, Figure::new(self.canvas, mood)));
+            let is_lit = mood.is_some_and(Mood::has_light);
+            self.lit = is_lit.then(|| self.lit.unwrap_or(now));
+            let ran = self
+                .lit
+                .map_or(Duration::ZERO, |since| now.saturating_duration_since(since));
+            let new = mood.map(|mood| (mood, Figure::new(self.canvas, mood, ran)));
             let old = std::mem::replace(&mut self.figure, new);
             let [old, new] = [&old, &self.figure].map(|one| one.as_ref().map(|(_, figure)| &*figure.layer));
             self.leaving.swap(self.canvas, &self.body, old, new, now);
@@ -198,9 +206,9 @@ fn show_pulse(ring: &CAGradientLayer, state: Option<(Point, f64)>) {
 
 #[cfg(test)]
 mod tests {
-    use std::time::Duration;
-
     use dardo_protocol::Label;
+    use objc2_foundation::ns_string;
+    use objc2_quartz_core::CAMediaTiming;
     use tokio::sync::watch;
 
     use super::*;
@@ -259,6 +267,24 @@ mod tests {
         fn buttons(&self) -> Vec<Button> {
             self.companion.buttons().map(|(button, _)| button).collect()
         }
+
+        /// So many milliseconds the light had run when this figure came. `None`: none runs
+        /// through it.
+        fn light(&self) -> Option<f64> {
+            let (_, figure) = self.companion.figure.as_ref()?;
+            Some((run(&figure.layer)? * 1000.0).round())
+        }
+    }
+
+    /// Where the light in this layer began.
+    fn run(layer: &CALayer) -> Option<f64> {
+        // SAFETY: nobody changes them meanwhile.
+        let (light, within) = unsafe {
+            let light = layer.animationForKey(ns_string!("transform.translation.x"));
+            (light, layer.sublayers())
+        };
+        let within = || within?.iter().find_map(|layer| run(&layer));
+        light.map(|light| light.timeOffset()).or_else(within)
     }
 
     #[test]
@@ -293,6 +319,34 @@ mod tests {
         world.stage.label(Label::Working, world.at(1200));
         assert_eq!((world.show(1200), world.figures()), (Some(1380), 2));
         assert_eq!((world.show(1380), world.figures()), (None, 1));
+    }
+
+    #[test]
+    fn its_light_runs_on_from_one_mood_to_the_next() {
+        let mut world = World::new();
+        world.stage.microphone(true, world.at(0));
+        world.show(0);
+        assert_eq!(world.light(), None);
+        // They have finished, a line runs, and the model writes the next one.
+        world.stage.thinks(true, world.at(1000));
+        world.show(1000);
+        assert_eq!(world.light(), Some(0.0));
+        world.stage.label(Label::Working, world.at(3100));
+        world.stage.thinks(false, world.at(3100));
+        world.show(3100);
+        assert_eq!(world.light(), Some(2100.0));
+        world.stage.label(Label::Listening, world.at(3600));
+        world.stage.thinks(true, world.at(3600));
+        world.show(3600);
+        assert_eq!(world.light(), Some(2600.0));
+        world.stage.thinks(false, world.at(5000));
+        world.show(5000);
+        assert_eq!(world.light(), None);
+        world.stage.thinks(true, world.at(6000));
+        world.show(6000);
+        assert_eq!(world.light(), Some(0.0), "this is another one");
+        world.show(8000);
+        assert!(world.buttons().is_empty(), "there is nothing to stop");
     }
 
     #[test]

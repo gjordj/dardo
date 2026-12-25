@@ -113,6 +113,8 @@ pub struct Done {
     pub stayed_behind: bool,
     /// What it was to open was open already, and is in front now.
     pub was_open: bool,
+    /// What a list says since something was picked in its menu.
+    pub chosen: Option<String>,
 }
 
 impl Done {
@@ -124,6 +126,7 @@ impl Done {
             unread: false,
             stayed_behind: false,
             was_open: false,
+            chosen: None,
         }
     }
 }

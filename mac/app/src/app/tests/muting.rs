@@ -1,6 +1,8 @@
 //! They mute it while it does something for them, or in the middle of what they
 //! say.
 
+use dardo_protocol::Label;
+
 use super::diary::control_twice;
 use super::updating::{talks, words};
 use super::*;
@@ -47,6 +49,31 @@ async fn what_they_said_before_a_mute_is_still_done() {
             "it is through"
         );
     }
+}
+
+/// They see that they have muted it. What they asked for goes on, and that they see once it acts.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn it_shows_that_it_thinks_until_they_mute_it() {
+    let world = World::hearing().await;
+    let shows = |status: Status, pill: &str| {
+        assert_eq!((world.view().status(), &*world.scene().pill), (status, pill));
+    };
+    talks(&world, true).await;
+    talks(&world, false).await;
+    words(&world, "user", "Open Notes").await;
+    shows(Status::Listening, "Listening");
+    world.thinks(true).await;
+    shows(Status::Thinking, "Thinking");
+    assert_eq!(world.view().doing, Some(Label::Listening), "nothing acts");
+    control_twice(&world).await;
+    shows(Status::Ready, "");
+    world.label("Working").await;
+    shows(Status::Working, "Working");
+    world.thinks(true).await;
+    shows(Status::Ready, "");
+    control_twice(&world).await;
+    world.speak(&[7]).await;
+    shows(Status::Thinking, "Thinking");
 }
 
 /// However long that takes, as long as it goes on with it.

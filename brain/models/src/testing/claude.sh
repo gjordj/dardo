@@ -12,7 +12,10 @@ interrupted() { hear; heard; stop; event '{"type":"user"}'; fail '"subtype":"err
 wait_for() { for _ in $(seq 3000); do [ -e "$seen/$1" ] && return; sleep 0.01; done; }
 n=0
 while hear; do
-  case "$line" in *control_request*) heard; continue ;; esac
+  case "$line" in
+    *get_usage*) ps -o nice= -p "$$" > "$seen/nice"; cat "$seen/plan"; continue ;;
+    *control_request*) heard; continue ;;
+  esac
   n=$((n + 1))
   TURN
 done

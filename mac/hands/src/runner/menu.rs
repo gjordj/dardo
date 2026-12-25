@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use dardo_lines::Deed;
 use dardo_protocol::Mode;
-use dardo_system::{Handle, Point, Process};
+use dardo_system::{Facts, Handle, Point, Process};
 
 use super::Runner;
 use super::send::is_so_within;
@@ -20,31 +20,52 @@ pub(super) const LAYER: i64 = 101;
 /// For a menu that does not close: what was picked is dim, or only a title.
 const PATIENCE: Duration = Duration::from_secs(1);
 
+const ITEM: &str = "AXMenuItem";
+
 /// The menus an app has open.
 pub(super) struct Menu {
-    pid: i32,
+    pub(super) pid: i32,
     open: BTreeSet<u32>,
 }
 
+/// Something that an order picks in a menu.
+pub(super) struct Pick {
+    pub(super) menu: Menu,
+    /// What it is called there. `None`: nobody says it.
+    pub(super) name: Option<String>,
+    /// Without a name: what the list of that menu said, if it is of one.
+    pub(super) before: Option<String>,
+}
+
 impl Runner {
-    /// The menu that the order picks something in, if it does.
-    pub(super) fn menu_of(&self, order: &Order, scope: &Scope) -> Option<Menu> {
+    /// What the order picks in an open menu, if it does.
+    pub(super) fn pick_of(&self, order: &Order, scope: &Scope) -> Option<Pick> {
         if !matches!(scope.mode, Mode::Background | Mode::Drive) {
             return None;
         }
-        let pid = match order {
-            Order::Use(it) if it.deed == Deed::Press && it.as_it_was.role == "AXMenuItem" => it.element.pid(),
+        let (pid, name) = match order {
+            Order::Use(it) if it.deed == Deed::Press && it.as_it_was.role == ITEM => {
+                (it.element.pid(), name_of(&it.as_it_was))
+            }
             Order::Act(Action::Click { at, .. }) => {
                 let window = self.desk.clicked(*at).filter(|window| window.layer == LAYER)?;
-                Some(window.pid).filter(|pid| !self.is_panel(*pid, *at))?
+                let around = self.around(window.pid, *at);
+                if is_panel(&around) {
+                    return None;
+                }
+                (window.pid, around.iter().find_map(name_of))
             }
             Order::Act(Action::Press(keys)) if matches!(keys[..], ["return" | "space"]) => {
-                self.gets_keys(order, scope)?.pid
+                (self.gets_keys(order, scope)?.pid, None)
             }
             _ => return None,
         };
         let open = self.menus(pid);
-        (!open.is_empty()).then_some(Menu { pid, open })
+        (!open.is_empty()).then(|| Pick {
+            menu: Menu { pid, open },
+            before: name.is_none().then(|| self.list_says(pid)).flatten(),
+            name,
+        })
     }
 
     /// Waits until it has, or until another one opens beside it.
@@ -70,15 +91,12 @@ impl Runner {
         self.menus(menu.pid).is_disjoint(&menu.open)
     }
 
-    /// The Control Center is on that layer too, and stays open. An app that
-    /// does not know what is there answers with itself.
-    fn is_panel(&self, pid: i32, at: Point) -> bool {
+    /// What is there in an app, and what that is in. Nothing when the app does
+    /// not know what is there: it answers with itself.
+    fn around(&self, pid: i32, at: Point) -> Vec<Facts> {
         let there = self.desk.elements(pid).at(at).into_iter();
-        let roles = there
-            .flat_map(|element| element.outwards())
-            .map(|(_, facts)| facts.role);
-        let around: Vec<_> = roles.take_while(|role| role != "AXApplication").collect();
-        !around.is_empty() && around.iter().all(|role| role != "AXMenu")
+        let facts = there.flat_map(|element| element.outwards()).map(|(_, facts)| facts);
+        facts.take_while(|facts| facts.role != "AXApplication").collect()
     }
 
     fn menus(&self, pid: i32) -> BTreeSet<u32> {
@@ -86,6 +104,17 @@ impl Runner {
         let menus = windows.filter(|window| window.pid == pid && window.layer == LAYER);
         menus.map(|window| window.id).collect()
     }
+}
+
+/// The Control Center is on that layer too, and stays open.
+fn is_panel(around: &[Facts]) -> bool {
+    !around.is_empty() && around.iter().all(|facts| facts.role != "AXMenu")
+}
+
+/// Of an item of a menu.
+fn name_of(facts: &Facts) -> Option<String> {
+    let mut names = [&facts.title, &facts.label].into_iter().filter(|_| facts.role == ITEM);
+    names.find(|name| !name.trim().is_empty()).cloned()
 }
 
 #[cfg(test)]
@@ -125,7 +154,7 @@ mod tests {
             app: None,
             own: false,
         };
-        runner.menu_of(&Order::Act(click), &scope).is_some()
+        runner.pick_of(&Order::Act(click), &scope).is_some()
     }
 
     fn open(role: &str, inside: &str) -> Arc<FakeElement> {

@@ -2,6 +2,7 @@ mod again;
 mod behind;
 mod cancels;
 mod choose;
+mod chosen;
 mod closes;
 mod files;
 mod front;
@@ -1130,7 +1131,7 @@ fn a_menu_that_stays_open_is_not_waited_for_for_long() {
 fn only_a_pick_in_a_menu_waits() {
     let (menu, none) = (world_with_menu(), world());
     let press = |keys: &[Key]| Order::Act(Action::Press(keys.to_vec()));
-    let picks = |world: &World, order: Order, mode| world.runner.menu_of(&order, &only_notes(mode)).is_some();
+    let picks = |world: &World, order: Order, mode| world.runner.pick_of(&order, &only_notes(mode)).is_some();
     for mode in [Mode::Drive, Mode::Background] {
         assert!(picks(&menu, using(use_of(&item(), Deed::Press)), mode));
         assert!(picks(&menu, Order::Act(click(INSIDE)), mode));
@@ -1154,7 +1155,7 @@ fn only_a_pick_in_a_menu_waits() {
 fn return_picks_in_a_menu_of_the_app_it_goes_to() {
     let mut world = world_with_menu();
     let pick = Order::Act(Action::Press(vec!["return"]));
-    let waits = |world: &World, scope: &Scope| world.runner.menu_of(&pick, scope).is_some();
+    let waits = |world: &World, scope: &Scope| world.runner.pick_of(&pick, scope).is_some();
     world.desk.bring_forward(CHAT);
     for mode in [Mode::Background, Mode::Drive] {
         assert!(waits(&world, &only_notes(mode)), "{mode:?}");

@@ -109,6 +109,10 @@ impl Services for Adapters {
     fn tokens(&self) -> watch::Receiver<Tokens> {
         self.tokens.follow()
     }
+
+    fn ask_limits(&self) -> LocalBoxFuture<'_, ()> {
+        self.outside.ask_limits(&self.config)
+    }
 }
 
 #[cfg(test)]

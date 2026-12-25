@@ -14,6 +14,7 @@ use crate::finder::Finder;
 use crate::history::{Past, they_speak};
 use crate::mind::{Answer, INTERRUPTED, Mind};
 use crate::targets::Targets;
+use crate::thinking::Thinking;
 use crate::tools::Tools;
 
 /// Before the words of a request.
@@ -45,7 +46,9 @@ impl Errand {
         // Nobody waits for a task that it hands over.
         let tools = Tools::new(desk.clone(), Targets::new(self.finder), unbounded_channel().0);
         let tools = tools.goes_on_from(self.past);
-        let mut mind = Mind::new(self.model, tools, eyes, self.online, self.steps);
+        // It never begins: a job has a label of its own that says it.
+        let thinking = Thinking::new(desk.clone());
+        let mut mind = Mind::new(self.model, tools, eyes, self.online, thinking, self.steps);
         mind.tongue = self.tongue;
         mind.tongue.hears(asked);
         about.push(format!("{ASKS} {asked}{}", they_speak(asked, mind.tongue)));
@@ -94,7 +97,7 @@ mod tests {
     use std::rc::Rc;
     use std::time::Duration;
 
-    use dardo_kernel::testing::ScriptedModel;
+    use dardo_kernel::testing::{Reply, ScriptedModel};
     use futures_util::future::join;
     use tokio::time::sleep;
 
@@ -131,6 +134,20 @@ mod tests {
         assert_eq!((model.turns(), model.sent.borrow()[0].images), (1, 1));
         let told = model.prompt(0);
         assert!(told.starts_with("The user speaks Spanish.\n\n[the user asks] ponlo oscuro\n\n[A screenshot"));
+    }
+
+    /// The label of the job does.
+    #[tokio::test(start_paused = true)]
+    async fn says_nothing_of_the_time_that_the_model_takes() {
+        let (world, reply) = (World::new(), Reply::from("press tab\nDONE"));
+        let slow = Reply {
+            before_first: Duration::from_secs(5),
+            ..reply
+        };
+        errand(&world, &ScriptedModel::new([slow]))
+            .run(vec![], "look in the mail")
+            .await;
+        assert_eq!((world.desk.lines.borrow().len(), world.desk.thinks.take()), (1, vec![]));
     }
 
     /// It goes on with something, and they had asked for that dialog too.

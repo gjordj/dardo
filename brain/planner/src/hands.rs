@@ -68,6 +68,8 @@ pub struct Ran {
     pub stayed_behind: bool,
     /// What an `open` was to open was open already, and is in front now.
     pub was_open: bool,
+    /// What a list says since the line picked something in its menu.
+    pub chosen: Option<String>,
 }
 
 pub trait Hands {

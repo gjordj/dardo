@@ -90,6 +90,9 @@ pub struct SessionCreate {
     /// they said that they want to sign in.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub signs_in: Option<bool>,
+    /// They want to see how much of their plan is used. Absent: nobody looks.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limits: Option<bool>,
 }
 
 /// What the user has changed since. What is under way goes on, and what is not
@@ -108,6 +111,8 @@ pub struct SessionUpdate {
     pub pays: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub signs_in: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limits: Option<bool>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -718,6 +723,26 @@ pub struct Tokens {
     /// here knows the prices of those models.
     #[serde(default)]
     pub unpriced: u64,
+}
+
+/// How much is used of the plan that the model runs on.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default)]
+pub struct Limits {
+    /// When that was so, in seconds since 1970.
+    pub at: f64,
+    /// Those that hold for this model. None: there is no such plan.
+    pub all: Vec<Limit>,
+}
+
+/// So much can be used until it begins anew.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
+pub struct Limit {
+    /// How long it lasts: 5, or the 168 of a week.
+    pub hours: u32,
+    /// How much of it is used. At 100 the model answers no more.
+    pub percent: u32,
+    /// When it begins anew, in seconds since 1970.
+    pub until: f64,
 }
 
 /// Something that the user asked for goes on. It comes again when its words

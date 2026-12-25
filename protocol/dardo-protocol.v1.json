@@ -70,8 +70,8 @@
           "live.start", "live.stop", "ax.result", "ax.elements", "memory.set", "record.set", "draw.event",
           "session.created", "computer.label.updated", "computer.commands", "computer.safety.started",
           "computer.safety.finished", "confirm.request", "ink.draw", "say", "task.updated", "plan.updated", "clock.report",
-          "error", "live.state", "live.transcript", "live.activity", "ax.query", "tokens.today", "order.began",
-          "order.ended", "payment.began", "payment.seen", "payment.ended"
+          "error", "live.state", "live.transcript", "live.activity", "ax.query", "tokens.today", "limits.now",
+          "order.began", "order.ended", "payment.began", "payment.seen", "payment.ended"
         ]},
         "id": {"type": "string", "minLength": 1, "maxLength": 128},
         "session": {"type": ["string", "null"], "maxLength": 128},
@@ -112,6 +112,7 @@
         {"if": {"properties": {"type": {"const": "live.activity"}}}, "then": {"$ref": "#/$defs/BrainEnvelope", "properties": {"data": {"$ref": "#/$defs/LiveActivity"}}}},
         {"if": {"properties": {"type": {"const": "ax.query"}}}, "then": {"$ref": "#/$defs/BrainEnvelope", "properties": {"data": {"$ref": "#/$defs/AXQuery"}}}},
         {"if": {"properties": {"type": {"const": "tokens.today"}}}, "then": {"$ref": "#/$defs/BrainEnvelope", "properties": {"data": {"$ref": "#/$defs/Tokens"}}}},
+        {"if": {"properties": {"type": {"const": "limits.now"}}}, "then": {"$ref": "#/$defs/BrainEnvelope", "properties": {"data": {"$ref": "#/$defs/Limits"}}}},
         {"if": {"properties": {"type": {"const": "order.began"}}}, "then": {"$ref": "#/$defs/BrainEnvelope", "properties": {"data": {"$ref": "#/$defs/OrderBegan"}}}},
         {"if": {"properties": {"type": {"const": "order.ended"}}}, "then": {"$ref": "#/$defs/BrainEnvelope", "properties": {"data": {"$ref": "#/$defs/Order"}}}},
         {"if": {"properties": {"type": {"const": "payment.began"}}}, "then": {"$ref": "#/$defs/BrainEnvelope", "properties": {"data": {"$ref": "#/$defs/PaymentBegan"}}}},
@@ -159,7 +160,8 @@
         "ultra_fast": {"type": "boolean"},
         "sends": {"type": "boolean"},
         "pays": {"type": "boolean"},
-        "signs_in": {"type": "boolean"}
+        "signs_in": {"type": "boolean"},
+        "limits": {"type": "boolean", "description": "The user wants to see how much of the plan is used that the model runs on: the brain tells it in limits.now. Absent or false: it neither asks for that nor keeps it."}
       },
       "examples": [
         {"client": "Dardo.app/0.3", "modes": ["dry-run"], "mode": "dry-run", "capabilities": ["ax.query", "ax.elements"]},
@@ -176,7 +178,8 @@
         "ultra_fast": {"type": "boolean"},
         "sends": {"type": "boolean"},
         "pays": {"type": "boolean"},
-        "signs_in": {"type": "boolean"}
+        "signs_in": {"type": "boolean"},
+        "limits": {"type": "boolean"}
       },
       "examples": [{"mode": "background"}, {"confirmations": true, "ultra_fast": false}, {"pays": true}]
     },
@@ -229,7 +232,7 @@
         "ok": {"type": "boolean"},
         "at": {"type": "number", "description": "Client clock (the session ts clock) when the OS event was posted."},
         "error": {"type": "string", "description": "Why it did not run, for the model: a short code, and what there is to say after a colon."},
-        "observed": {"type": "object", "description": "opened_app: the name of the app that open or tab brought to the front. unread, and true: the line sent what is in the box of a program in a terminal, or hurried what waits there, and nobody knows yet whether it was read. ax.query can ask. stayed_behind, and true: Background is on, and what open or tab is about is not in front. was_open, and true: what open was to open was open already, and is in front now."}
+        "observed": {"type": "object", "description": "opened_app: the name of the app that open or tab brought to the front. unread, and true: the line sent what is in the box of a program in a terminal, or hurried what waits there, and nobody knows yet whether it was read. ax.query can ask. stayed_behind, and true: Background is on, and what open or tab is about is not in front. was_open, and true: what open was to open was open already, and is in front now. chosen: what a list says since the line picked something in its menu, in the words of its app or of a page."}
       },
       "examples": [{"cmd_id": "0002", "ok": false, "at": 2.5, "error": "stale_target"}]
     },
@@ -371,9 +374,10 @@
       "type": "object", "required": ["label"], "additionalProperties": false,
       "properties": {
         "label": {"type": "string", "description": "\"Listening\" is the resting label: the brain sends it between tasks whether or not the client's microphone is open, and a client drops its pending commands and releases held input on it (as on \"Paused\"). A client shows it as listening only while its microphone is capturing, and as idle otherwise.", "examples": ["Listening", "Thinking", "Working", "Waiting for you", "Paused"]},
+        "thinks": {"type": "boolean", "description": "Only with a resting label, in a live conversation: the user has finished talking, and the model thinks about what comes next. Nothing acts meanwhile, so a client shows it and does nothing else for it: the mouse and the keys are the user's, and touching them stops nothing. The next label without it says that this is over."},
         "detail": {"type": "string"}
       },
-      "examples": [{"label": "Listening"}]
+      "examples": [{"label": "Listening"}, {"label": "Listening", "thinks": true}]
     },
     "Commands": {
       "x-events": ["computer.commands"], "x-direction": "brain-to-client",
@@ -600,6 +604,24 @@
         "unpriced": {"type": "integer", "minimum": 0, "description": "The part of input and output that is not in microdollars, because the brain does not know the prices of those models."}
       },
       "examples": [{"input": 1234000, "cached": 1100000, "output": 34000, "microdollars": 986000, "unpriced": 0}]
+    },
+    "Limits": {
+      "x-events": ["limits.now"], "x-direction": "brain-to-client",
+      "description": "Only sent while the client says limits in session.create or session.update: what is known then, and each time that somebody says it anew. How much is used of the user's plan, as Claude Code tells it; the brain reads no account. at: when that was so, in seconds since 1970. The user can use the same plan elsewhere, so it is at least that much, and an old one says little. all: the limits that hold for the model that is asked; empty when there is no such plan, as with a key. The one nearest to its end stops the user first. Nothing is sent as long as nobody knows anything.",
+      "type": "object", "required": ["at", "all"], "additionalProperties": false,
+      "properties": {
+        "at": {"type": "number", "minimum": 0},
+        "all": {"type": "array", "items": {"$ref": "#/$defs/Limit"}}
+      },
+      "examples": [{"at": 1790000000, "all": [{"hours": 5, "percent": 12, "until": 1790009000}, {"hours": 168, "percent": 94, "until": 1790300000}]}, {"at": 1790000000, "all": []}]
+    },
+    "Limit": {
+      "type": "object", "required": ["hours", "percent", "until"], "additionalProperties": false,
+      "properties": {
+        "hours": {"type": "integer", "minimum": 1, "description": "How long it lasts: 5, or the 168 of a week."},
+        "percent": {"type": "integer", "minimum": 0, "description": "How much of it is used. At 100 the model answers no more."},
+        "until": {"type": "number", "minimum": 0, "description": "When it begins anew, in seconds since 1970."}
+      }
     },
     "OrderBegan": {
       "x-events": ["order.began"], "x-direction": "brain-to-client",

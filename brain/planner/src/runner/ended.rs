@@ -113,6 +113,8 @@ impl Runner {
             How::StayedBehind
         } else if ran.was_open {
             How::WasOpen
+        } else if let Some(says) = &ran.chosen {
+            How::Chose(says.clone())
         } else if matches!(&cmd.verb, Verb::Open { name, .. } if part_of(name).is_some_and(Part::is_no_window)) {
             How::InNoPicture
         } else {

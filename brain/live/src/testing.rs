@@ -157,6 +157,8 @@ pub struct FakeDesk {
     pub notes: RefCell<Vec<String>>,
     /// How many times the model was through with what they said.
     pub through: Cell<usize>,
+    /// Each time that it began to think about it, and that this was over.
+    pub thinks: RefCell<Vec<bool>>,
     /// How many times something new began.
     pub begins: Cell<usize>,
     /// The lines that got a turn, in order.
@@ -291,6 +293,7 @@ impl Desk for FakeDesk {
     fn tell(&self, news: News) {
         match news {
             News::Through => self.through.set(self.through.get() + 1),
+            News::Thinks(thinks) => self.thinks.borrow_mut().push(thinks),
             news => self.news.borrow_mut().push(news),
         }
     }
