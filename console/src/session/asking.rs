@@ -214,9 +214,9 @@ impl Client {
                 if !question.by_itself {
                     let which = match question.pays {
                         true => to_pay(self.tongue),
-                        false => self.tongue.pick(["Type yes or no.", "Escribe sí o no."]),
+                        false => self.tongue.pick(["Type yes or no.", "Escribe sí o no."]).into(),
                     };
-                    self.words.push(which.into());
+                    self.words.push(which);
                 }
             }
         }

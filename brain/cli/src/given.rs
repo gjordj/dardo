@@ -11,6 +11,7 @@ use dardo_kernel::egress::keep_unnamed_local;
 use dardo_kernel::keyless::leave_out;
 use dardo_models::accounts;
 use dardo_models::first_model::{self, Plans};
+use dardo_speech::tongue_of;
 use tokio::runtime::{Builder, LocalOptions};
 use toml::{Table, Value};
 
@@ -132,6 +133,8 @@ fn settled(mut config: Config) -> Config {
     keep_to_the_named(&mut config);
     leave_out(&mut config);
     config.notes.extend(longer_silence(&config));
+    // Whoever has the app is asked for it there.
+    *config.tongue.lock() = tongue_of(&config).typed();
     config
 }
 
@@ -230,6 +233,20 @@ mod tests {
         assert!(config.notes.is_empty(), "{:?}", config.notes);
         let named = settle("--provider anthropic:m --decider local", &keys);
         assert_eq!(named.provider, "anthropic:m");
+    }
+
+    /// Without it a Frenchman was asked in Spanish: "la" and "de" are words of both.
+    #[test]
+    fn who_types_is_told_things_in_the_language_they_chose_and_in_that_of_their_words() {
+        let told = |language: &str, typed: &str| {
+            let config = settle(&format!("--decider local --stt-language {language}"), &[]);
+            let mut tongue = *config.tongue.lock();
+            tongue.hears(typed);
+            tongue.to_say().yes
+        };
+        assert_eq!(told("fr", "ouvre la fenêtre de Safari"), "Oui");
+        assert_eq!(told("es", "Safari"), "Sí");
+        assert_eq!(told("en", "abre la carpeta de fotos"), "Sí");
     }
 
     #[test]

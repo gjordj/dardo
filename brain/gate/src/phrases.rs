@@ -65,12 +65,12 @@ pub(crate) const TYPE: Phrase = ["Type {}", "Escribo {}"];
 pub(crate) const SHORTCUT: Phrase = ["Use a keyboard shortcut", "Uso un atajo de teclado"];
 pub(crate) const GO_ON: Phrase = ["Go on", "Sigo adelante"];
 
-/// What to say to money. `{}` is the question.
-pub(crate) const PAY_FIRST: Phrase = ["{} Say “yes, pay”", "{} Di «sí, paga»"];
+/// What to say to money. `{}` is the question, and `{pays}` are the words, in their quotes.
+pub(crate) const PAY_FIRST: Phrase = ["{} Say {pays}", "{} Di {pays}"];
 /// The same, once they said "sí" and no more. It still waits.
-pub(crate) const PAY_AGAIN: Phrase = ["To pay, say “yes, pay”. {}", "Para pagar, di «sí, paga». {}"];
+pub(crate) const PAY_AGAIN: Phrase = ["To pay, say {pays}. {}", "Para pagar, di {pays}. {}"];
 /// The same, when nobody can tell what they said.
-pub(crate) const TO_PAY: Phrase = ["To pay, say “yes, pay”", "Para pagar, di «sí, paga»"];
+pub(crate) const TO_PAY: Phrase = ["To pay, say {pays}", "Para pagar, di {pays}"];
 /// It went before they answered.
 pub(crate) const NOTHING_PAID: Phrase = [
     "I paid nothing: the payment is no longer on the screen.",

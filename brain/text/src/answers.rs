@@ -12,9 +12,46 @@
 
 use crate::Language;
 
+/// What Dardo tells them to say, and writes on the buttons. People read it aloud as it stands,
+/// so it is in the language that their ears are set to: an English "no" is written down there as
+/// "ναι" by those for Greek, which is a yes. These are the ways that come through best.
+#[derive(Debug, PartialEq, Eq)]
+pub struct ToSay {
+    pub yes: &'static str,
+    pub no: &'static str,
+    /// To what goes by itself, in the quotes of the sentence that it stands in.
+    pub cancel: &'static str,
+    /// To money. In quotes as well.
+    pub pays: &'static str,
+}
+
+static IN_ENGLISH: ToSay = ToSay {
+    yes: "Yes",
+    no: "No",
+    cancel: "“cancel”",
+    pays: "“yes, pay”",
+};
+static IN_SPANISH: ToSay = ToSay {
+    yes: "Sí",
+    no: "No",
+    cancel: "«cancela»",
+    pays: "«sí, paga»",
+};
+
+/// Of whoever speaks this.
+pub fn to_say(language: Language) -> &'static ToSay {
+    let row = ANSWERS.iter().find(|row| row.language == language);
+    match row {
+        Some(row) => &row.to_say,
+        None if language == Language::Spanish => &IN_SPANISH,
+        None => &IN_ENGLISH,
+    }
+}
+
 /// How one language says it. In each cell the ways, in small letters, with `|` between them.
 pub struct Answers {
     pub language: Language,
+    pub to_say: ToSay,
     /// Its marks tell words apart: "đúng" is right, and "đừng" is don't. In the others somebody
     /// may leave them out.
     pub needs_marks: bool,
@@ -56,6 +93,12 @@ pub const JA: &str = "ja";
 pub static ANSWERS: [Answers; 12] = [
     Answers {
         language: Language::French,
+        to_say: ToSay {
+            yes: "Oui",
+            no: "Non",
+            cancel: "“annule”",
+            pays: "“oui, payez”",
+        },
         needs_marks: false,
         runs_on: false,
         says_ja: false,
@@ -82,6 +125,12 @@ pub static ANSWERS: [Answers; 12] = [
     },
     Answers {
         language: Language::German,
+        to_say: ToSay {
+            yes: "Ja",
+            no: "Nein",
+            cancel: "“abbrechen”",
+            pays: "“ja, bezahlen”",
+        },
         needs_marks: false,
         runs_on: false,
         says_ja: true,
@@ -115,6 +164,12 @@ pub static ANSWERS: [Answers; 12] = [
     },
     Answers {
         language: Language::Italian,
+        to_say: ToSay {
+            yes: "Sì",
+            no: "No",
+            cancel: "“annulla”",
+            pays: "“sì, paga”",
+        },
         needs_marks: false,
         runs_on: false,
         says_ja: false,
@@ -142,6 +197,12 @@ pub static ANSWERS: [Answers; 12] = [
     },
     Answers {
         language: Language::Portuguese,
+        to_say: ToSay {
+            yes: "Sim",
+            no: "Não",
+            cancel: "“cancela”",
+            pays: "“sim, paga”",
+        },
         needs_marks: false,
         runs_on: false,
         says_ja: false,
@@ -171,6 +232,12 @@ pub static ANSWERS: [Answers; 12] = [
     },
     Answers {
         language: Language::Dutch,
+        to_say: ToSay {
+            yes: "Ja",
+            no: "Nee",
+            cancel: "“annuleren”",
+            pays: "“ja, betaal maar”",
+        },
         needs_marks: false,
         runs_on: false,
         says_ja: true,
@@ -199,6 +266,12 @@ pub static ANSWERS: [Answers; 12] = [
     },
     Answers {
         language: Language::Polish,
+        to_say: ToSay {
+            yes: "Tak",
+            no: "Nie",
+            cancel: "“anuluj”",
+            pays: "“tak, zapłać to”",
+        },
         needs_marks: false,
         runs_on: false,
         says_ja: false,
@@ -223,6 +296,12 @@ pub static ANSWERS: [Answers; 12] = [
     },
     Answers {
         language: Language::Greek,
+        to_say: ToSay {
+            yes: "Ναι",
+            no: "Όχι",
+            cancel: "“ακύρωση”",
+            pays: "“ναι, πλήρωσέ το”",
+        },
         needs_marks: false,
         runs_on: false,
         says_ja: false,
@@ -246,6 +325,12 @@ pub static ANSWERS: [Answers; 12] = [
     },
     Answers {
         language: Language::Arabic,
+        to_say: ToSay {
+            yes: "نعم",
+            no: "لا",
+            cancel: "“إلغاء”",
+            pays: "“نعم، ادفع”",
+        },
         needs_marks: false,
         runs_on: false,
         says_ja: false,
@@ -265,6 +350,12 @@ pub static ANSWERS: [Answers; 12] = [
     },
     Answers {
         language: Language::Japanese,
+        to_say: ToSay {
+            yes: "はい",
+            no: "いいえ",
+            cancel: "“キャンセル”",
+            pays: "“はい、払って”",
+        },
         needs_marks: true,
         runs_on: true,
         says_ja: false,
@@ -297,6 +388,12 @@ pub static ANSWERS: [Answers; 12] = [
     },
     Answers {
         language: Language::Korean,
+        to_say: ToSay {
+            yes: "네",
+            no: "아니요",
+            cancel: "“취소”",
+            pays: "“네, 결제해 줘”",
+        },
         needs_marks: false,
         runs_on: true,
         says_ja: false,
@@ -324,6 +421,12 @@ pub static ANSWERS: [Answers; 12] = [
     },
     Answers {
         language: Language::Chinese,
+        to_say: ToSay {
+            yes: "好的",
+            no: "不要",
+            cancel: "“取消”",
+            pays: "“好的，付款”",
+        },
         needs_marks: false,
         runs_on: true,
         says_ja: false,
@@ -350,6 +453,12 @@ pub static ANSWERS: [Answers; 12] = [
     },
     Answers {
         language: Language::Vietnamese,
+        to_say: ToSay {
+            yes: "Có",
+            no: "Không",
+            cancel: "“hủy đi”",
+            pays: "“có, thanh toán đi”",
+        },
         needs_marks: true,
         runs_on: false,
         says_ja: false,

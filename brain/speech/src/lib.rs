@@ -19,7 +19,7 @@ mod wake;
 pub use audio::{level, resampled};
 pub use early::EarlyTranscriber;
 pub use make::{early_enabled, make, push_to_talk};
-pub use on_device::{HOW_TO_GET_ONE, MODELS, NoSuchModel, OnDevice, SpeechModel, Store, StoreError, find};
+pub use on_device::{HOW_TO_GET_ONE, MODELS, NoSuchModel, OnDevice, SpeechModel, Store, StoreError, find, tongue_of};
 pub use one_phrase::OnePhrase;
 pub use pause::{Pause, PauseWatch};
 pub use seam::join;

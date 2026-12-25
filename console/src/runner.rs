@@ -160,6 +160,7 @@ fn work(system: &System, mut args: Args, env: &Env, terminal: &mut dyn Terminal)
         answers: terminal.is_there(),
         // The default is for programs that announce nothing.
         asks_first: config.confirmations && config.named.contains("confirmations"),
+        tongue: *config.tongue.lock(),
     };
     if args.mode == Mode::DryRun {
         terminal.tell("This is a dry run: it tells what it would do, and does not click or type.");

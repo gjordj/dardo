@@ -12,6 +12,7 @@ use dardo_gate::Reply as Says;
 use dardo_kernel::config::SpokenShortcut;
 use dardo_kernel::online::OFFLINE;
 use dardo_kernel::testing::{Reply, ScriptedModel, ScriptedRecognizer};
+use dardo_text::Language;
 use tokio::task::LocalSet;
 
 use super::*;

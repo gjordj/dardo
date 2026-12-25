@@ -74,7 +74,8 @@ impl Question {
 
     fn is_yes(&self, words: &str) -> bool {
         // Who may speak Spanish laughs like that.
-        let is_ja = || matches!(self.tongue, Tongue::OnlyEnglish | Tongue::Neither) && says_ja(words);
+        let without_spanish = matches!(self.tongue, Tongue::OnlyEnglish | Tongue::Other(_) | Tongue::Neither);
+        let is_ja = || without_spanish && says_ja(words);
         if self.pays {
             says_to_pay(words)
         } else {
@@ -90,6 +91,9 @@ impl Question {
 
 #[cfg(test)]
 mod tests {
+    use dardo_text::Language;
+    use dardo_text::answers::ToSay;
+
     use super::*;
 
     #[test]
@@ -264,10 +268,35 @@ mod tests {
         }
     }
 
+    /// They read it aloud from the card.
+    #[test]
+    fn what_they_are_told_to_say_does_what_it_says_in_every_language() {
+        for language in Language::ALL {
+            let tongue = Tongue::first_of(&[language.code().into()]);
+            let ToSay { yes, no, pays, .. } = tongue.to_say();
+            let reply = |words: &str, pays| {
+                let question = Question {
+                    name: "ask_4".into(),
+                    by_itself: false,
+                    pays,
+                    tongue,
+                };
+                question.reply(words, Some(&question))
+            };
+            assert_eq!(reply(yes, false), Some(Reply::Yes), "{language:?}: {yes}");
+            assert_eq!(reply(yes, true), None, "{language:?}: {yes}");
+            let words = pays.trim_matches(['“', '”', '«', '»']);
+            assert_eq!(reply(words, true), Some(Reply::Yes), "{language:?}: {words}");
+            for is_money in [false, true] {
+                assert_eq!(reply(no, is_money), Some(Reply::No), "{language:?}: {no}");
+            }
+        }
+    }
+
     /// "Ja, ja, ja" is a laugh in Spanish, and nobody sends a mail by it.
     #[test]
     fn a_ja_alone_is_a_yes_where_nobody_speaks_spanish() {
-        use Tongue::{English, Neither, OnlyEnglish, OnlySpanish, Spanish, Unknown};
+        use Tongue::{English, Neither, OnlyEnglish, OnlySpanish, Other, Spanish, Unknown};
         let reply = |tongue, words: &str| {
             let question = Question {
                 name: "ask_2".into(),
@@ -294,7 +323,7 @@ mod tests {
             for tongue in [Unknown, English, Spanish, OnlySpanish] {
                 assert_eq!(reply(tongue, words), for_all, "{words} {tongue:?}");
             }
-            for tongue in [OnlyEnglish, Neither] {
+            for tongue in [OnlyEnglish, Other(Language::German), Neither] {
                 assert_eq!(reply(tongue, words), without_spanish, "{words} {tongue:?}");
             }
         }

@@ -21,6 +21,7 @@ use futures_util::FutureExt;
 use futures_util::future::LocalBoxFuture;
 
 pub use catalog::{HOW_TO_GET_ONE, MODELS, NoSuchModel, SpeechModel, find};
+pub use language::tongue_of;
 use spelling::as_the_user_writes;
 pub use store::{Store, StoreError};
 use titles::said_of;

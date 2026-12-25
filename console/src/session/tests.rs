@@ -55,6 +55,7 @@ fn with(mode: Mode, app: Option<&str>, platform: Platform, change: impl FnOnce(&
         max_width: 1280,
         answers: true,
         asks_first: false,
+        tongue: Tongue::default(),
     };
     World {
         client: Client::new(terms, link, backends, Box::new(move || Ok(theirs.take()))),

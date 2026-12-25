@@ -38,8 +38,13 @@ const GRAVE: [Effect; 5] = [
 ];
 
 /// For whoever has not said yet that the money may go: what to say.
-pub fn to_pay(tongue: Tongue) -> &'static str {
-    tongue.pick(says::TO_PAY)
+pub fn to_pay(tongue: Tongue) -> String {
+    with_what_pays(says::TO_PAY, tongue)
+}
+
+/// The words that money goes by, for whoever reads the phrase.
+pub(crate) fn with_what_pays(phrase: Phrase, tongue: Tongue) -> String {
+    tongue.pick(phrase).replace("{pays}", tongue.to_say().pays)
 }
 
 /// For whoever comes back to a payment that is gone ([`Reply::Gone`]).

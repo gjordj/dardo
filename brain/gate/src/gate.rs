@@ -491,7 +491,7 @@ impl Gate {
         let words = line.in_words();
         let words = if by_itself { words } else { tongue.ask(&words) };
         let says = |phrase: Phrase| {
-            let words = tongue.pick(phrase).replace("{}", &words);
+            let words = question::with_what_pays(phrase, tongue).replace("{}", &words);
             match asked.program() {
                 Some(name) => format!("{name}: {words}"),
                 None => words,

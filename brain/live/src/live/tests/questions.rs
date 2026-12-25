@@ -163,6 +163,28 @@ async fn a_word_that_is_no_answer_takes_no_question_back() {
         .await;
 }
 
+/// Their ears write down an English "no" as a yes, in Greek.
+#[tokio::test(start_paused = true)]
+async fn who_speaks_another_language_is_told_the_words_of_theirs() {
+    LocalSet::new()
+        .run_until(async {
+            let greek = Tongue::Other(Language::Greek);
+            for (is_money, told) in [
+                (false, "I heard “Βήμα”. Ναι or όχι?"),
+                (true, "I heard “Βήμα”. To pay, say “ναι, πλήρωσέ το”"),
+            ] {
+                let heard = ScriptedRecognizer::new(ok(&["Γράψε στην Άννα.", "Βήμα."]));
+                let call = Call::told_in(greek, heard, [PRESS, "DONE All right."]).await;
+                call.world.desk.asks("may I?", false, is_money);
+                call.say().await;
+                call.say().await;
+                assert_eq!(call.news().last(), Some(&says(told)));
+                assert!(call.world.desk.is_acting(), "it goes on waiting");
+            }
+        })
+        .await;
+}
+
 /// The question itself says what to say then. The model hears nothing of it, and the line
 /// goes on waiting.
 #[tokio::test(start_paused = true)]

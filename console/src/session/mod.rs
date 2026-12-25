@@ -46,6 +46,8 @@ pub struct Terms {
     pub answers: bool,
     /// They want to be asked about what is otherwise only announced.
     pub asks_first: bool,
+    /// What they are told things in, until their words are in another one.
+    pub tongue: Tongue,
 }
 
 /// What the user did with the mouse and the keyboard since it was last asked.
@@ -110,6 +112,7 @@ impl Client {
         Client {
             due: link.now(),
             sent: link.now(),
+            tongue: terms.tongue,
             terms,
             link,
             backends,
@@ -127,7 +130,6 @@ impl Client {
             asked: None,
             opening: None,
             unknown: None,
-            tongue: Tongue::default(),
             words: vec![],
         }
     }

@@ -7,6 +7,8 @@ use std::rc::Rc;
 use dardo_gate::{Question, is_an_answer, to_pay};
 use dardo_kernel::SpeechError;
 use dardo_speech::{is_mute, is_stop, may_be_for_dardo};
+use dardo_text::answers::ToSay;
+use dardo_text::text::lower;
 use dardo_text::tongue::Tongue;
 
 use crate::desk::{Desk, NOT_UNDERSTOOD, News, Note};
@@ -203,9 +205,11 @@ fn not_that(line: &Question, words: &str, tongue: Tongue) -> Option<String> {
         return None;
     }
     let heard = tongue.quote(words.trim_matches(|c: char| !c.is_alphanumeric()));
+    let ToSay { yes, no, .. } = tongue.to_say();
+    let no = lower(no);
     let which = match line.pays {
         true => to_pay(tongue),
-        false => tongue.pick(["Yes or no?", "¿Sí o no?"]),
+        false => tongue.pick([format!("{yes} or {no}?"), format!("¿{yes} o {no}?")]),
     };
     Some(format!("{} {heard}. {which}", tongue.pick(["I heard", "He oído"])))
 }

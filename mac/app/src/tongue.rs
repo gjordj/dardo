@@ -3,6 +3,7 @@
 
 use dardo_language::Language;
 use dardo_stage::{Asks, Stops};
+use dardo_text::answers::ToSay;
 use dardo_text::tongue::Tongue;
 
 use crate::shortcut::esc;
@@ -15,9 +16,9 @@ pub fn of_a_reader(language: Option<Language>) -> Tongue {
     }
 }
 
-/// A question, with the two answers of its language.
+/// A question, with the two answers in words of theirs.
 pub fn asks(tongue: Tongue, about: String) -> Asks {
-    let [no, yes] = tongue.pick([["No", "Yes"], ["No", "Sí"]]);
+    let &ToSay { no, yes, .. } = tongue.to_say();
     Asks { about, no, yes }
 }
 
@@ -25,7 +26,10 @@ pub fn asks(tongue: Tongue, about: String) -> Asks {
 pub fn stops(tongue: Tongue, is_heard: bool) -> Stops {
     Stops {
         how: tongue.pick(match is_heard {
-            true => [["Say", "“cancel”", "to cancel"], ["Di", "«cancela»", "para cancelar"]],
+            true => {
+                let cancel = tongue.to_say().cancel;
+                [["Say", cancel, "to cancel"], ["Di", cancel, "para cancelar"]]
+            }
             false => [["Press", "Esc", "to cancel"], ["Pulsa", "Esc", "para cancelar"]],
         }),
         key: (!is_heard).then(esc),
@@ -45,6 +49,7 @@ mod tests {
         };
         assert_eq!(answers(Tongue::Spanish), ["No", "Sí"]);
         assert_eq!(answers(Tongue::Unknown), ["No", "Yes"]);
+        assert_eq!(answers(Tongue::Other(Language::Greek)), ["Όχι", "Ναι"]);
     }
 
     #[test]
@@ -54,6 +59,8 @@ mod tests {
         assert_eq!(how(Tongue::Spanish, false), "Pulsa Esc para cancelar");
         assert_eq!(how(Tongue::English, true), "Say “cancel” to cancel");
         assert_eq!(how(Tongue::English, false), "Press Esc to cancel");
+        assert_eq!(how(Tongue::Other(Language::French), true), "Say “annule” to cancel");
+        assert_eq!(how(Tongue::Other(Language::French), false), "Press Esc to cancel");
         for tongue in [Tongue::English, Tongue::Spanish] {
             assert_eq!(stops(tongue, true).key, None);
             assert_eq!(stops(tongue, false).key, Some(esc()), "one sees it");

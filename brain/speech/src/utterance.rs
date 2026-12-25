@@ -383,6 +383,15 @@ mod tests {
         }
     }
 
+    /// They read it aloud from the card.
+    #[test]
+    fn what_they_are_told_to_say_cancels_in_every_language() {
+        for language in Language::ALL {
+            let cancel = to_say(language).cancel.trim_matches(['“', '”', '«', '»']);
+            assert!(is_cancel(cancel), "{language:?}: {cancel}");
+        }
+    }
+
     #[test]
     fn para_dardo_can_be_for_dardo() {
         for either in [

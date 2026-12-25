@@ -1,6 +1,9 @@
 //! The language somebody talks in, for what they have to understand at once:
 //! what is about to happen, and how to stop it.
 
+use crate::Language;
+use crate::answers::{ToSay, to_say};
+
 /// Each word is common, and nobody says it in the other language.
 const SPANISH: &[&str] = &[
     "abre", "al", "aquí", "busca", "cierra", "con", "cuando", "de", "del", "el", "en", "envía", "es", "esa", "escribe",
@@ -25,8 +28,10 @@ pub enum Tongue {
     /// down wrong when it looks like it, or has a name in it: "Search Las Vegas hotels."
     OnlyEnglish,
     OnlySpanish,
-    /// Another one comes first on their computer, and Spanish is not there. They are
-    /// told in English, and nobody knows what they speak.
+    /// Another one that Dardo hears comes first on their computer, and Spanish is not
+    /// there. They are told in English, and what they can say to it in their own.
+    Other(Language),
+    /// The same, and Dardo hears none of theirs.
     Neither,
 }
 
@@ -68,7 +73,20 @@ impl Tongue {
             (None, Some(_)) => Tongue::OnlySpanish,
             (Some(0), None) => Tongue::OnlyEnglish,
             (_, None) if languages.is_empty() => Tongue::Unknown,
-            (_, None) => Tongue::Neither,
+            (_, None) => match Language::first_of(languages, &Language::ALL) {
+                Some(other) if other != Language::English => Tongue::Other(other),
+                _ => Tongue::Neither,
+            },
+        }
+    }
+
+    /// The same for whoever types. Nobody wrote their words down wrong, so these can still
+    /// change it between the two that Dardo has words in.
+    pub fn typed(self) -> Tongue {
+        match self {
+            Tongue::OnlyEnglish => Tongue::English,
+            Tongue::OnlySpanish => Tongue::Spanish,
+            _ => self,
         }
     }
 
@@ -80,8 +98,8 @@ impl Tongue {
     /// `last`: what their last words told.
     pub fn then(self, last: Tongue) -> Tongue {
         match (self, last) {
-            (Tongue::OnlyEnglish | Tongue::OnlySpanish | Tongue::Neither, _) => self,
-            (_, Tongue::Unknown | Tongue::Neither) => self,
+            (Tongue::OnlyEnglish | Tongue::OnlySpanish | Tongue::Other(_) | Tongue::Neither, _) => self,
+            (_, Tongue::Unknown | Tongue::Other(_) | Tongue::Neither) => self,
             (_, Tongue::English | Tongue::OnlyEnglish) => Tongue::English,
             (_, Tongue::Spanish | Tongue::OnlySpanish) => Tongue::Spanish,
         }
@@ -91,7 +109,7 @@ impl Tongue {
     /// these words may be in another language, or nobody knows it.
     pub fn of_the_first(self, words: &str) -> Option<&'static str> {
         let named = |tongue: Tongue| match tongue {
-            Tongue::Unknown | Tongue::Neither => None,
+            Tongue::Unknown | Tongue::Other(_) | Tongue::Neither => None,
             _ => Some(tongue.pick(["English", "Spanish"])),
         };
         let said = named(Tongue::of(words));
@@ -104,6 +122,14 @@ impl Tongue {
             Tongue::Spanish | Tongue::OnlySpanish => spanish,
             _ => english,
         }
+    }
+
+    /// What they can say to it, in words of theirs.
+    pub fn to_say(self) -> &'static ToSay {
+        to_say(match self {
+            Tongue::Other(language) => language,
+            _ => self.pick([Language::English, Language::Spanish]),
+        })
     }
 
     /// A name from elsewhere. It cannot end its quotes and go on in words that
@@ -204,6 +230,44 @@ mod tests {
             &["es-MX"],
             &[("", SPANISH), ("Open Notes.", SPANISH), ("Send it.", SPANISH)],
         );
+    }
+
+    /// What they can say to it, they read in words of theirs.
+    #[test]
+    fn who_speaks_another_that_it_hears_is_told_the_words_of_that_one() {
+        for (languages, pays) in [
+            (&["fr-FR"][..], "“oui, payez”"),
+            (&["pt-BR", "en-US"], "“sim, paga”"),
+            (&["sv-SE", "de-DE"], "“ja, bezahlen”"),
+            // Dardo does not hear the first one, and hears English.
+            (&["sv-SE", "en-US"], "“yes, pay”"),
+            (&["en-US", "fr-FR"], "“yes, pay”"),
+            (&["sv-SE"], "“yes, pay”"),
+            (&["fr-FR", "es-ES"], "«sí, paga»"),
+            (&[], "“yes, pay”"),
+        ] {
+            let mut tongue = of_a_computer_in(languages);
+            tongue.hears("Ouvre la fenêtre de Safari");
+            if !languages.is_empty() {
+                assert_eq!(tongue.to_say().pays, pays, "{languages:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn what_they_type_is_what_they_mean() {
+        let of = |languages, typed: &str| {
+            let mut tongue = of_a_computer_in(languages).typed();
+            tongue.hears(typed);
+            tongue
+        };
+        assert_eq!(of(&["en-US"], "abre la carpeta de fotos"), Tongue::Spanish);
+        assert_eq!(of(&["es-ES"], "open the folder"), Tongue::English);
+        assert_eq!(of(&["es-ES"], "Safari"), Tongue::Spanish);
+        // Half of the words of a Frenchman are Spanish ones.
+        let french = Tongue::Other(Language::French);
+        assert_eq!(of(&["fr-FR"], "ouvre la fenêtre de Safari"), french);
+        assert_eq!(of(&["sv-SE"], "la de el"), Tongue::Neither);
     }
 
     #[test]
