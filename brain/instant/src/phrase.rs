@@ -11,6 +11,7 @@ use dardo_text::unicode::lower_without_marks;
 use crate::Intent;
 use crate::cards;
 use crate::dictation;
+use crate::in_english::in_english;
 use crate::last::Last;
 use crate::link::link;
 use crate::name::name_to_open;
@@ -65,8 +66,18 @@ pub fn tab_alone(text: &str) -> Option<u8> {
     number_alone(without_stutter(without_courtesies(strip(text)).words))
 }
 
-/// The command that `text` asks for. `None`: it is a task for the model.
+/// The command that `text` asks for, in any of the languages that Dardo hears. `None`: it is a task for the model.
 pub fn recognize(text: &str, situation: &Situation) -> Option<Intent> {
+    let said = in_english(text);
+    if said.is_empty() {
+        return in_english_or_spanish(text, situation);
+    }
+    // These words are never the name of something to open: "abre uma nova aba" is no app.
+    said.iter().find_map(|said| in_english_or_spanish(said, situation))
+}
+
+/// The same, for who speaks one of these two.
+pub fn in_english_or_spanish(text: &str, situation: &Situation) -> Option<Intent> {
     let text = strip(text);
     if text.contains('\n') || len(text) > MAX_TYPED + ROOM_FOR_THE_VERB {
         return None;

@@ -21,30 +21,27 @@ pub fn fits_any(patterns: &[&str], words: &[&str]) -> bool {
     patterns.iter().any(|pattern| fits(pattern, words))
 }
 
-#[cfg(test)]
-pub mod testing {
-    /// Every way in `pattern`, in words.
-    pub fn ways(pattern: &str) -> Vec<String> {
-        let pattern = pattern.trim_start();
-        if pattern.is_empty() {
-            return vec![String::new()];
-        }
-        let (parts, rest) = match pattern.strip_prefix('[').and_then(|rest| rest.split_once(']')) {
-            Some((optional, rest)) => ([ways(optional), vec![String::new()]].concat(), rest),
-            None => {
-                let (one_of, rest) = pattern.split_once(' ').unwrap_or((pattern, ""));
-                (one_of.split('|').map(String::from).collect(), rest)
-            }
-        };
-        let after = ways(rest);
-        let joined = |part: &String| {
-            after
-                .iter()
-                .map(move |rest| format!("{part} {rest}").trim().to_owned())
-                .collect()
-        };
-        parts.iter().flat_map(|part| -> Vec<String> { joined(part) }).collect()
+/// Every way in the pattern, in words.
+pub fn ways(pattern: &str) -> Vec<String> {
+    let pattern = pattern.trim_start();
+    if pattern.is_empty() {
+        return vec![String::new()];
     }
+    let (parts, rest) = match pattern.strip_prefix('[').and_then(|rest| rest.split_once(']')) {
+        Some((optional, rest)) => ([ways(optional), vec![String::new()]].concat(), rest),
+        None => {
+            let (one_of, rest) = pattern.split_once(' ').unwrap_or((pattern, ""));
+            (one_of.split('|').map(String::from).collect(), rest)
+        }
+    };
+    let after = ways(rest);
+    let joined = |part: &String| {
+        after
+            .iter()
+            .map(move |rest| format!("{part} {rest}").trim().to_owned())
+            .collect()
+    };
+    parts.iter().flat_map(|part| -> Vec<String> { joined(part) }).collect()
 }
 
 #[cfg(test)]
@@ -54,7 +51,7 @@ mod tests {
     #[test]
     fn a_pattern_is_all_its_ways_and_no_other() {
         let pattern = "close [the|this] [current one of] tab|page";
-        let ways = testing::ways(pattern);
+        let ways = ways(pattern);
         assert_eq!(ways.len(), 3 * 2 * 2);
         assert!(ways.contains(&"close this current one of page".into()) && ways.contains(&"close tab".into()));
         let fits = |said: &str| fits(pattern, &said.split(' ').collect::<Vec<_>>());

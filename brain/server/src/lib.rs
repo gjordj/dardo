@@ -38,8 +38,11 @@ impl Brain {
     /// `version`: of the program, for the apps that connect.
     pub fn new(version: &'static str, config: Rc<Config>, services: Rc<dyn Services>) -> io::Result<Brain> {
         let ids = first_task_id()?;
-        // The first line of the user does not wait for it.
-        thread::spawn(dardo_gate::warm);
+        // The first line of the user does not wait for them.
+        thread::spawn(|| {
+            dardo_instant::warm();
+            dardo_gate::warm();
+        });
         let shared = Shared {
             version,
             config,

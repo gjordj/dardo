@@ -10,7 +10,7 @@ use dardo_text::text::{capital, strip};
 use dardo_text::tongue::Tongue;
 use dardo_text::unicode::lower_without_marks;
 
-use crate::phrase::{Situation, recognize};
+use crate::phrase::{Situation, in_english_or_spanish, recognize};
 use crate::said::words;
 use crate::words::{without_courtesies, without_stutter};
 use crate::{Intent, Last};
@@ -34,8 +34,9 @@ pub const ANYWHERE: Situation = Situation {
 /// What that stands for, when all of it is one of the shortcuts.
 pub fn meaning(said: &str, shortcuts: &[SpokenShortcut]) -> Option<String> {
     let one = named(said, shortcuts)?;
-    // Whoever wrote the settings by hand can still say "para" and "no".
-    (!is_taken(said)).then(|| one.means.clone())
+    // Whoever wrote the settings by hand can still say "para" and "no". A word that is an order only in another
+    // language was theirs before that.
+    (!does_something(said, in_english_or_spanish)).then(|| one.means.clone())
 }
 
 /// The one for these words. Case, accents, marks and courtesies do not count.
@@ -56,8 +57,12 @@ pub fn put(shortcuts: &mut Vec<SpokenShortcut>, new: SpokenShortcut) {
 /// Whether the words do something of their own, or say yes or no. They cannot be
 /// a shortcut, but another "open the mail" can.
 pub fn is_taken(says: &str) -> bool {
+    does_something(says, recognize)
+}
+
+fn does_something(says: &str, read: fn(&str, &Situation) -> Option<Intent>) -> bool {
     let does = |last| {
-        let intent = recognize(says, &Situation { last, ..ANYWHERE });
+        let intent = read(says, &Situation { last, ..ANYWHERE });
         intent.is_some_and(|intent| !matches!(intent, Intent::Open(_) | Intent::Tab(Tab::Named(_)) | Intent::Type(_)))
     };
     // "Más", "envíalo" and "reporta esto" are about what was done before them.
