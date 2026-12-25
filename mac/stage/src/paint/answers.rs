@@ -198,9 +198,27 @@ struct Chip {
     area: Rect,
     /// All of it in the light, as far as that has come.
     lit: Retained<CALayer>,
-    /// All of it in its own colour, for when it nods.
-    full: Option<Retained<CALayer>>,
+    /// Only of the one that is waited for: it nods.
+    full: Option<Full>,
     is_still: bool,
+}
+
+/// A word all in its own colour, for when it nods.
+struct Full {
+    colour: Retained<CALayer>,
+    /// As it stands there, and in the ink that can be read on that colour.
+    words: [Retained<CALayer>; 2],
+}
+
+impl Full {
+    /// `full`: from 0 to 1. The ink changes in the middle and at once, for nobody can read a word in two of them.
+    fn show(&self, full: f64) {
+        let dark = part(full, 0.45, 0.1);
+        self.colour.setOpacity(full as f32);
+        for (words, share) in self.words.iter().zip([1.0 - dark, dark]) {
+            words.setOpacity(share as f32);
+        }
+    }
 }
 
 impl Chip {
@@ -218,14 +236,13 @@ impl Chip {
             None if look.is_dark => (look.ink().faded(0.14), WHITE.faded(0.20), 1.0),
             None => (look.ink().faded(0.09), look.ink().faded(0.12), 1.0),
         };
-        let full = waits.map(|_| {
-            let full = canvas.group();
-            full.setFrame(rect(own));
-            // As bright as the arrow on the card, on light glass too: dark words are on it.
-            full.addSublayer(&canvas.fill(shape(0.0).path(), Colour::hex(crate::brand::AMBER[1])));
-            full.addSublayer(&words(Colour::hex(crate::brand::INK[0])));
-            full.setOpacity(0.0);
-            full
+        let said = words(look.ink());
+        // As bright as the arrow on the card, on light glass too: dark words are on it.
+        let full = waits.map(|_| Full {
+            colour: canvas
+                .fill(shape(0.0).path(), Colour::hex(crate::brand::AMBER[1]))
+                .into_super(),
+            words: [said.clone(), words(Colour::hex(crate::brand::INK[0]))],
         });
 
         let lit = canvas.group();
@@ -249,10 +266,15 @@ impl Chip {
         layer.setFrame(rect(area));
         layer.addSublayer(&canvas.fill(shape(0.0).path(), fill));
         layer.addSublayer(&canvas.stroke(shape(width / 2.0).path(), rim, width));
-        layer.addSublayer(&words(look.ink()));
-        for over in full.iter().chain([&round]) {
-            layer.addSublayer(over);
+        if let Some(full) = &full {
+            layer.addSublayer(&full.colour);
         }
+        layer.addSublayer(&said);
+        if let Some(full) = &full {
+            layer.addSublayer(&full.words[1]);
+            full.show(0.0);
+        }
+        layer.addSublayer(&round);
         let chip = Chip {
             layer,
             area,
@@ -289,8 +311,8 @@ impl Chip {
         });
         let aside = if self.is_still { 0.0 } else { aside };
         self.layer.setPosition(point(moved(self.area, aside, 0.0).center()));
-        if let Some(layer) = &self.full {
-            layer.setOpacity(full as f32);
+        if let Some(own) = &self.full {
+            own.show(full);
         }
     }
 }
@@ -315,6 +337,23 @@ mod tests {
 
     fn paying(words: PayWords, stops: Option<Stops>, now: Instant) -> Paying {
         Paying::new((coffee(), String::new()), words, stops, None, now)
+    }
+
+    /// White on amber and black on amber at once is a grey that nobody can read.
+    #[test]
+    fn a_word_that_nods_is_in_one_ink_at_a_time() {
+        let words = Rect::new(0.0, 0.0, 80.0, HIGH);
+        let yes = Chip::new(canvas(), "sí, paga", words, Some(canvas().look.amber()));
+        let full = yes.full.as_ref().unwrap();
+        let inks = |share| {
+            full.show(share);
+            full.words.each_ref().map(|words| words.opacity())
+        };
+        assert_eq!(
+            [0.0, 0.4, 0.6, 1.0].map(inks),
+            [[1.0, 0.0], [1.0, 0.0], [0.0, 1.0], [0.0, 1.0]]
+        );
+        assert!(Chip::new(canvas(), "cancela", words, None).full.is_none());
     }
 
     #[test]
