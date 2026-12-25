@@ -28,9 +28,11 @@ may run, and checks what came of it.
    The settings and the other windows of the app are in its pictures like those of
    any app. The companion and its questions are not, and no line can press anything
    in them.
-2. "Next song", "turn it down a bit" and other words that say it all need no
-   model, in English or Spanish: `instant` makes lines of them. "Go to Invoices"
-   is one of them while something is called so. "Press Save" is one in all the
+2. "Next song", "turn it down a bit", "open Notes" and other words that say it all
+   need no model, in any of the languages that Dardo hears: `instant` makes lines
+   of them. English and Spanish have patterns, and a sentence in another language is
+   read as the English one for the same (`in_english.rs`). "Go to Invoices" is one of
+   them while something is called so. "Press Save" is one, too, in all the
    languages that Dardo hears, while exactly one control in the window in front is
    called that, or has the word for it in another language (`press.rs` in `instant`,
    `named.rs` in `live`, the words in `names.rs` of `lines`). A row that nobody calls
