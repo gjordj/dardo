@@ -146,7 +146,7 @@ impl<C: Camera, L: Looker> Watcher<C, L> {
     }
 
     /// Nothing came until then.
-    fn wake(&mut self, now: Instant) -> Result<(), End> {
+    pub fn wake(&mut self, now: Instant) -> Result<(), End> {
         match now < self.next {
             // For the windows alone, which takes no picture.
             true => self.follow(now).map(drop),
@@ -189,7 +189,7 @@ impl<C: Camera, L: Looker> Watcher<C, L> {
         }
     }
 
-    fn take(&mut self, event: Event<C::Pixels>, now: Instant) -> Result<(), End> {
+    pub fn take(&mut self, event: Event<C::Pixels>, now: Instant) -> Result<(), End> {
         match event {
             Event::Picture { pixels, at, is_new } => {
                 let waited = self.waits.is_some();
@@ -253,7 +253,7 @@ impl<C: Camera, L: Looker> Watcher<C, L> {
         match self.aim.follow(now)? {
             Aimed::At(target) => {
                 self.unread = unread;
-                return Ok(Some(target));
+                return Ok(Some(*target));
             }
             Aimed::Later => return Ok(None),
             Aimed::Soon => self.next = now + SOON,
@@ -263,8 +263,8 @@ impl<C: Camera, L: Looker> Watcher<C, L> {
         Ok(None)
     }
 
-    /// The password fields to hide in a picture that was `taken` then. `None`:
-    /// it cannot leave.
+    /// What to hide in a picture that was `taken` then: password fields and their
+    /// like, and apps as a whole. `None`: it cannot leave.
     fn secrets_in(&mut self, target: &Target, taken: Instant, now: Instant) -> Result<Option<Vec<Rect>>, End> {
         let scope = match target.app {
             Some(app) => Scope::App(app.pid),
@@ -273,7 +273,7 @@ impl<C: Camera, L: Looker> Watcher<C, L> {
             },
         };
         match self.secrets.verdict(scope, taken, now, &mut self.looker) {
-            Ok(secrets) => Ok(Some(secrets)),
+            Ok(secrets) => Ok(Some(secrets.into_iter().chain(target.closed.iter().copied()).collect())),
             Err(why) => self.hold_back(why, now).map(|()| None),
         }
     }

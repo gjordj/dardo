@@ -212,6 +212,7 @@ impl Runner {
         let ask = |place| match place {
             Where::Under(at) => hands.under(at, frame),
             Where::Command(way) => hands.command(way),
+            Where::Robbed => hands.keys(),
             Where::Keys if self.needs_the_keys(&cmd) => hands.keys(),
             Where::Keys => Box::pin(ready(None)),
         };

@@ -97,6 +97,7 @@ fn element(focus: AxFocus, app: Option<String>) -> Option<Arc<Element>> {
         title: Some(focus.title),
         dialog: focus.context,
         takes_text: focus.takes_text,
+        hidden: focus.hidden,
         app,
         ..AxElement::default()
     };

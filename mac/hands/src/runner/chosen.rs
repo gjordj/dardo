@@ -3,6 +3,7 @@
 
 use std::time::Duration;
 
+use dardo_lines::secrets::Secret;
 use dardo_system::{Facts, Handle};
 use dardo_text::text::squash;
 
@@ -12,6 +13,8 @@ use super::send::is_so_within;
 use crate::brake::Ticket;
 use crate::order::{Action, Order};
 
+/// Those of a page that are looked at for one of a card.
+const FIELDS: usize = 60;
 /// A browser says for a moment what was chosen before.
 const TAKES: Duration = Duration::from_millis(300);
 
@@ -40,10 +43,14 @@ impl Runner {
     }
 
     /// What the list says once the menu has closed, as soon as it has got what was
-    /// picked. `None`: that was the menu of something else, or nobody can tell.
+    /// picked. `None`: that was the menu of something else, or nobody can tell, or
+    /// nobody may know.
     pub(super) fn chosen(&self, pick: &Pick, ticket: &Ticket) -> Option<String> {
         // While another menu is open beside it, nothing is chosen yet.
         let list = self.is_away(&pick.menu).then(|| self.list_of(pick.menu.pid))??;
+        if is_of_a_card(&list) {
+            return None;
+        }
         let says = || list.value().unwrap_or_default();
         is_so_within(TAKES, ticket, || pick.is_in(&says()));
         Some(says()).filter(|says| ticket.holds() && !says.trim().is_empty())
@@ -65,6 +72,20 @@ impl Runner {
         let (list, _) = with_keys.or_else(|| list(app.at(self.clicked?)?))?;
         Some(list)
     }
+}
+
+/// Beside the number of a card "Month" is that of the card. In doubt it is.
+fn is_of_a_card(list: &Handle) -> bool {
+    let Some(facts) = list.facts() else { return true };
+    let is_beside_one = || {
+        let around = list.clone().outwards();
+        let page = around.filter(|(_, facts)| facts.role == "AXWebArea").last();
+        let fields = page.map(|(page, _)| page.text_fields(FIELDS));
+        let Some(Ok(Some(fields))) = fields else { return true };
+        let mut hidden = fields.iter().filter_map(|field| field.facts()?.hides());
+        hidden.any(|what| what == Secret::Card)
+    };
+    facts.hides().is_some() || facts.may_be_of_a_card() && is_beside_one()
 }
 
 /// What a click there is for, when that is a list.

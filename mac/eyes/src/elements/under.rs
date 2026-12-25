@@ -1,13 +1,14 @@
 //! What a click at a place would press. Nobody lists the elements of a whole
 //! screen, and the brain asks the user before it presses "Delete".
 
-use dardo_protocol::brain::AxElement;
+use dardo_protocol::brain::{AxElement, Hidden};
 use dardo_system::{Desk, Facts, Handle, Mapping, Point};
 
 use super::context::{NAME, cut, dialog_around, is_panel, name, own_name};
-use super::walk::{Around, describe};
+use super::walk::{Around, describe, is_only_named};
 use super::{bundle_of, icons, is_ours};
-use crate::secrets::Scope;
+use crate::closed::closed;
+use crate::secrets::{Scope, as_it_was, is_on_a_closed_page};
 
 /// How far up from the one that takes the click the group that names it is.
 const NAMES: usize = 12;
@@ -23,8 +24,22 @@ const FRAME: [&str; 4] = [
 /// written in it. `None`: there is none, or nothing says what it is.
 pub fn under(desk: &dyn Desk, scope: Scope, place: Point, picture: Mapping) -> Option<AxElement> {
     let app = app_there(desk, scope, place)?;
+    if let Some(closed) = closed(desk, app) {
+        return Some(closed);
+    }
     let there = desk.elements(app).under(place);
+    if there.as_ref().is_some_and(is_on_a_closed_page) {
+        return Some(AxElement {
+            app: bundle_of(desk, app),
+            hidden: Some(Hidden::Filled),
+            ..with_role("AXWebArea")
+        });
+    }
     let clicked = there.clone().and_then(|there| there.clicked());
+    let clicked = clicked.map(|(element, facts)| {
+        let facts = as_it_was(&element, facts);
+        (element, facts)
+    });
     if let Some((_, facts)) = &clicked
         && facts.role == icons::ROLE
         && !is_ours(app)
@@ -41,7 +56,10 @@ pub fn under(desk: &dyn Desk, scope: Scope, place: Point, picture: Mapping) -> O
     };
     let found = match is_ours(app) {
         true => in_ours(there, clicked, tell),
-        false => clicked.and_then(|(element, facts)| tell(&element, &facts, None))?,
+        false => clicked.and_then(|(element, facts)| {
+            let written = is_only_named(&facts).then(|| element.value()).flatten();
+            tell(&element, &facts, written)
+        })?,
     };
     Some(AxElement {
         app: bundle_of(desk, app),
@@ -318,5 +336,17 @@ mod tests {
             None,
             "nobody knows what a click on it does"
         );
+    }
+
+    #[test]
+    fn of_a_field_for_a_card_it_says_whether_something_is_there() {
+        let field = |holds: &str| some("AXTextField", 20.0).titled("Card number").holding(holds);
+        let told = |holds: &str| {
+            let found = click(field(holds)).unwrap();
+            assert_eq!((found.title.as_deref(), found.value), (Some("Card number"), None));
+            found.hidden
+        };
+        assert_eq!(told("4242 4242 4242 4242"), Some(Hidden::Filled));
+        assert_eq!(told(""), Some(Hidden::Empty));
     }
 }

@@ -131,6 +131,26 @@ pub fn buys(name: &str) -> bool {
     meanings.map(|meaning| meaning.row).any(|row| row == *BUY)
 }
 
+/// "Copy" or "Cut", in any of the languages.
+pub fn copies(name: &str) -> bool {
+    static ROWS: LazyLock<[usize; 2]> = LazyLock::new(|| ["Copy", "Cut"].map(row_of));
+    let meanings = MEANINGS.get(&plain(name)).into_iter().flatten();
+    meanings.map(|meaning| meaning.row).any(|row| ROWS.contains(&row))
+}
+
+/// "Copy password", in any of the languages.
+pub fn names_a_copy(name: &str) -> bool {
+    static WORDS: LazyLock<Vec<String>> = LazyLock::new(|| {
+        let rows = ["Copy", "Cut"].map(row_of);
+        let words = MEANINGS
+            .iter()
+            .filter(|(_, meanings)| meanings.iter().any(|it| rows.contains(&it.row)));
+        words.map(|(word, _)| word.clone()).collect()
+    });
+    let name = plain(name);
+    WORDS.iter().any(|word| name.contains(word.as_str()))
+}
+
 /// `word`: an English one of the table.
 fn row_of(word: &str) -> usize {
     MEANINGS[&plain(word)][0].row
@@ -275,6 +295,30 @@ mod tests {
         ] {
             assert_eq!((buys(name), fills_a_basket(name)), (buys_it, fills), "{name}");
         }
+    }
+
+    #[test]
+    fn what_takes_out_a_selection_is_known_in_every_language() {
+        for (name, is_it) in [
+            ("Copy", true),
+            ("Cortar", true),
+            ("コピー", true),
+            ("Wytnij", true),
+            ("Paste", false),
+            ("Copy Link", false),
+            ("Duplicate", false),
+        ] {
+            assert_eq!(copies(name), is_it, "{name}");
+        }
+        for name in [
+            "Copy Password",
+            "Passwort kopieren",
+            "Copiar contraseña",
+            "パスワードをコピー",
+        ] {
+            assert!(names_a_copy(name) && !copies(name), "{name}");
+        }
+        assert!(!names_a_copy("Paste") && !names_a_copy("Show Password"));
     }
 
     #[test]

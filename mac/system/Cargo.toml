@@ -13,6 +13,7 @@ testing = []
 [dependencies]
 
 [target.'cfg(target_os = "macos")'.dependencies]
+dardo-lines.workspace = true
 block2.workspace = true
 dispatch2.workspace = true
 libc.workspace = true

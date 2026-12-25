@@ -10,7 +10,7 @@ use std::process;
 use std::sync::Arc;
 use std::time::Duration;
 
-use dardo_eyes::{Scope, typing, words_of};
+use dardo_eyes::{Scope, is_closed, typing, words_of};
 use dardo_hands::asked_by;
 use dardo_kernel::job::{off_thread, unless, wait_until};
 use dardo_system::{Answer, Desk, Handle};
@@ -167,7 +167,7 @@ impl AppQuestions {
     }
 }
 
-/// What the app in front asks, or one that has taken its keys. A question without
+/// What the app in front asks, or one that has taken its keys, where Dardo looks. A question without
 /// a word in it is not there yet. The error: somebody does not say.
 fn look(desk: &Arc<dyn Desk>, scope: Scope) -> Answer<Asked> {
     let (scope, front) = match scope {
@@ -180,7 +180,8 @@ fn look(desk: &Arc<dyn Desk>, scope: Scope) -> Answer<Asked> {
     };
     let us = process::id() as i32;
     let over_it = typing(desk, scope).filter(|&app| Some(app) != front);
-    for app in over_it.into_iter().chain(front).filter(|&app| app != us) {
+    let looks_into = |app: &i32| *app != us && !is_closed(&**desk, *app);
+    for app in over_it.into_iter().chain(front).filter(looks_into) {
         let question = asked_by(&desk.glance(app))?;
         let asked = question.and_then(|question| {
             Some(Asked {

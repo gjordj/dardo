@@ -39,7 +39,8 @@ impl Typing {
         let app = typing(desk, scope).or(is_ours_in_front.then_some(us))?;
         // Its last window has closed, and macOS leaves the app in front.
         let nothing = || (is_ours_in_front && app == us).then(no_window);
-        let (mut focus, bundle) = (focus(&desk.elements(app)).or_else(nothing)?, bundle_of(&**desk, app));
+        let bundle = bundle_of(&**desk, app);
+        let mut focus = focus(&desk.elements(app), bundle.as_deref()).or_else(nothing)?;
         let is_over_another = matches!(scope, Scope::Screen { front: Some(front) } if front != app);
         let is_of_the_system = bundle.as_deref().is_some_and(|id| id.starts_with(OF_THE_SYSTEM));
         // An open menu of the menu bar, such as Sound, keeps every key to
@@ -58,6 +59,7 @@ impl Typing {
             title,
             context,
             takes_text,
+            hidden,
             ..
         } = self.focus;
         AxElement {
@@ -66,6 +68,7 @@ impl Typing {
             dialog: context,
             app: self.bundle,
             takes_text,
+            hidden,
             ..AxElement::default()
         }
     }
@@ -78,6 +81,7 @@ fn no_window() -> AxFocus {
         context: None,
         takes_text: None,
         after_cmd: None,
+        hidden: None,
     }
 }
 
@@ -217,6 +221,7 @@ mod tests {
             context: None,
             takes_text: Some(true),
             after_cmd: Some("c_1".into()),
+            hidden: None,
         };
         let known = Known {
             down: vec!["shift".into()],
@@ -415,6 +420,7 @@ mod tests {
                 context: Some("New note".into()),
                 takes_text: Some(true),
                 after_cmd: None,
+                hidden: None,
             },
         };
         let field = typing("Note").element();

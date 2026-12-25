@@ -5,7 +5,7 @@
 use std::cmp::Reverse;
 use std::sync::LazyLock;
 
-use dardo_kernel::redact::{names_a_secret, redact};
+use dardo_kernel::redact::{names_a_secret, redact, without_codes};
 use dardo_lines::keys::{Key, combo, is_modifier, joined, unside};
 use dardo_lines::links::is_link;
 use dardo_lines::{drawing, is_verb, quote, said, verb_of};
@@ -107,13 +107,13 @@ pub(crate) fn why(why: &str, words: &str) -> String {
     prefix(&redact(&squash(&why)), MAX_WHY).to_owned()
 }
 
-/// Who names a password may say it as well.
+/// Who names a password may say it as well. Of a card and of a code only the numbers are gone.
 pub(crate) fn words(said: &str) -> String {
     let said = strip(said);
     if names_a_secret(said) {
         return letters(said);
     }
-    prefix(&redact(said), MAX_SAID).to_owned()
+    prefix(&redact(&without_codes(said)), MAX_SAID).to_owned()
 }
 
 /// What to write in place of words that hold a password. They may be counted

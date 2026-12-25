@@ -6,6 +6,7 @@
 //! safety rule catches.
 
 pub mod answers;
+pub mod card;
 pub mod courtesies;
 mod language;
 pub mod pattern;

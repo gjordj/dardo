@@ -23,6 +23,7 @@ mod same_tab;
 mod scroll;
 mod send;
 mod shortcut;
+mod stays;
 mod tab;
 #[cfg(test)]
 mod tests;
@@ -133,6 +134,7 @@ impl Runner {
         let done = match order {
             _ if scope.mode == Mode::Guide => Err(Refusal::saying(NotDone::GuideMode, GUIDE)),
             _ if !ticket.holds() => Err(Refusal::new(NotDone::Interrupted)),
+            _ if self.takes_out(order, scope) => Err(stays::refusal()),
             Order::Act(action) => self.act(action, scope, selection, ticket),
             Order::Use(it) => self.use_element(it, scope, selection, ticket),
             Order::Open(name) => self.open(name, false, scope, ticket),

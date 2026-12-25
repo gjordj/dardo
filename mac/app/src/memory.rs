@@ -5,8 +5,9 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
+use dardo_data::counted;
 use dardo_kernel::private;
-use dardo_kernel::redact::names_a_secret;
+use dardo_kernel::redact::{names_a_secret, without_all_numbers, without_codes};
 use serde::{Deserialize, Serialize};
 
 const TASKS: usize = 12;
@@ -38,7 +39,12 @@ pub struct Memory {
 
 impl Memory {
     pub fn load(file: &Path) -> Memory {
-        serde_json::from_slice(&fs::read(file).unwrap_or_default()).unwrap_or_default()
+        let mut memory: Memory = serde_json::from_slice(&fs::read(file).unwrap_or_default()).unwrap_or_default();
+        // An older app kept numbers of cards, and codes.
+        let may_stay = |entry: &Entry| clean(&entry.text).is_some();
+        memory.tasks.retain(may_stay);
+        memory.notes.retain(may_stay);
+        memory
     }
 
     pub fn save(&self, file: &Path) -> io::Result<()> {
@@ -52,6 +58,20 @@ impl Memory {
             .retain(|entry| entry.text.to_lowercase() != text.to_lowercase());
         self.tasks.insert(0, Entry { text });
         self.tasks.truncate(TASKS);
+    }
+
+    /// Something that they asked for is over, and this is what may be kept of its words. What went into a field that
+    /// hides it is not in them, and nobody knew that when it began. The answer is whether that was here.
+    pub fn is_over(&mut self, said: &str) -> bool {
+        let said = said.split_whitespace().collect::<Vec<_>>().join(" ");
+        let holds_more = |entry: &Entry| {
+            let without = without_all_numbers(&entry.text);
+            // A long one is cut off here.
+            without != entry.text && said.starts_with(&without) || said == counted(&entry.text)
+        };
+        let before = self.tasks.len();
+        self.tasks.retain(|entry| !holds_more(entry));
+        self.tasks.len() != before
     }
 
     /// What they told it to remember, the newest last.
@@ -89,9 +109,9 @@ impl Memory {
     }
 }
 
-/// One line without anything that may be a key or a password.
+/// One line without anything that may be a key or a password. Of a card or a code nothing is left.
 fn clean(text: &str) -> Option<String> {
-    if names_a_secret(text) {
+    if names_a_secret(text) || without_codes(text) != text {
         return None;
     }
     let words: Vec<&str> = text.split_whitespace().filter(|word| !may_be_a_key(word)).collect();
@@ -165,6 +185,10 @@ mod tests {
             "el código es 123456",
             "mein Passwort ist hunter2",
             "my pin is 1234",
+            "my card is 4242 4242 4242 4242",
+            "paga con la 4242424242424242",
+            "its cvv is 123",
+            "the code they sent is 482913",
         ] {
             assert_eq!(after(&[said]), Memory::default(), "{said}");
         }
@@ -181,6 +205,25 @@ mod tests {
         assert_eq!(after(&[&key]), Memory::default());
     }
 
+    /// They called it neither a password nor a code, and only its field did.
+    #[test]
+    fn what_went_into_a_field_that_hides_it_is_forgotten() {
+        let long = format!("type 482913 there {}", "and then go on ".repeat(20));
+        let hidden = long.replace("482913", "•••");
+        for (asked, over) in [
+            ("type  482913 there", "type ••• there"),
+            ("log me in with hunter2", "(22 letters)"),
+            (long.as_str(), hidden.as_str()),
+        ] {
+            let mut memory = after(&["open Notes 2026", asked]);
+            assert!(memory.is_over(over), "{asked}");
+            assert_eq!(memory, after(&["open Notes 2026"]), "{asked}");
+            assert!(!memory.is_over(over), "{asked}");
+        }
+        let mut memory = after(&["open Notes 2026"]);
+        assert!(!memory.is_over("open Notes 2026") && !memory.is_empty());
+    }
+
     #[test]
     fn comes_back() {
         let home = tempfile::tempdir().unwrap();
@@ -191,6 +234,19 @@ mod tests {
         assert_eq!(Memory::load(&file), memory);
         fs::write(&file, "{half").unwrap();
         assert_eq!(Memory::load(&file), Memory::default());
+    }
+
+    #[test]
+    fn a_number_that_an_older_app_kept_does_not_come_back() {
+        let home = tempfile::tempdir().unwrap();
+        let file = home.path().join("memory.json");
+        let older = r#"{"tasks": [{"text": "my card is 4242 4242 4242 4242"}, {"text": "open Notes"}],
+            "preferences": [{"text": "the code they sent is 482913"}, {"text": "I use Arc"}]}"#;
+        fs::write(&file, older).unwrap();
+        assert_eq!(
+            Memory::load(&file).context(),
+            "Stated preferences: I use Arc\nRecent tasks (newest first): open Notes"
+        );
     }
 
     /// It noted what was to be done as well, and cut off how that began.

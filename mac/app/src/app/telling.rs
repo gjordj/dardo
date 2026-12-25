@@ -59,6 +59,7 @@ impl App {
             }
             Told::Order(order) => {
                 self.evidence.ends(&order);
+                self.forget_what_it_hides(&order.said);
                 if let Some(did) = press(&order) {
                     self.did(did);
                 }

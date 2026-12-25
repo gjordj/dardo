@@ -192,7 +192,7 @@ impl Stage {
     /// The windows of Dardo that the pictures have.
     fn shown_of_us(&mut self) -> Vec<u32> {
         match &self.camera().shown.last().unwrap().of {
-            Subject::Screen { but_show } => but_show.iter().copied().collect(),
+            Subject::Screen { but_show, .. } => but_show.iter().copied().collect(),
             Subject::App { .. } => panic!("a screen"),
         }
     }
@@ -771,6 +771,50 @@ fn a_password_field_that_is_found_later_changes_a_still_picture() {
     let shots = stage.shots();
     assert!(light(&shots[1], 60, 50) < 10);
     assert!(shots[1].changed.is_some());
+}
+
+/// The upper left quarter of the first display.
+const KEEPS: Rect = Rect::new(-240.0, 40.0, 40.0, 30.0);
+const KEEPER: i32 = 77;
+
+fn with_a_keeper(sight: Sight, place: Rect) -> Stage {
+    let stage = Stage::of(sight);
+    stage.desk.open_app(KEEPER, "Keeper", "com.bitwarden.desktop");
+    stage.desk.open_window(7, KEEPER, place);
+    stage
+}
+
+#[test]
+fn an_app_for_passwords_is_left_out_and_its_place_is_black() {
+    let mut stage = with_a_keeper(Sight::Screen(None), KEEPS);
+    stage.look(0.0).unwrap();
+    let left_out = |stage: &mut Stage| match &stage.camera().shown.last().unwrap().of {
+        Subject::Screen { closed, .. } => closed.iter().copied().collect::<Vec<_>>(),
+        Subject::App { .. } => panic!("a screen"),
+    };
+    assert_eq!(left_out(&mut stage), [KEEPER]);
+    stage.change(0.1, WHITE);
+    let shot = stage.shots().remove(0);
+    assert!(light(&shot, 40, 30) < 10 && light(&shot, 72, 52) < 10);
+    assert!(light(&shot, 120, 30) > 200 && light(&shot, 40, 90) > 200);
+    // Another one comes over it.
+    stage.desk.open_window(8, APP, KEEPS);
+    stage.look(1.2).unwrap();
+    stage.change(1.3, WHITE);
+    assert!(light(&stage.shots().remove(0), 40, 30) > 200);
+    stage.desk.close_window(7);
+    stage.look(2.4).unwrap();
+    assert!(left_out(&mut stage).is_empty());
+}
+
+#[test]
+fn an_app_for_passwords_is_black_also_when_it_is_the_only_one_to_see() {
+    let mut stage = with_a_keeper(Sight::App("Keeper".into()), ON_FIRST);
+    stage.look(0.0).unwrap();
+    stage.change(0.1, WHITE);
+    let shot = stage.shots().remove(0);
+    let places = (0..12).flat_map(|x| (0..9).map(move |y| (13 * x + 4, 13 * y + 4)));
+    assert!(places.into_iter().all(|(x, y)| light(&shot, x, y) < 10));
 }
 
 // Dardo itself

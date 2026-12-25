@@ -208,19 +208,19 @@ impl Filter {
                 };
                 Ok(Filter { filter, hides_us: true })
             }
-            Subject::Screen { but_show } => {
-                let us: Vec<_> = app(process::id() as i32).into_iter().collect();
-                let (all_but, shown) = (NSArray::from_retained_slice(&us), these(but_show));
+            Subject::Screen { but_show, closed } => {
+                let us = app(process::id() as i32);
+                let hides_us = us.is_some();
+                // Where one is that is not listed, the picture is black all the same.
+                let left_out: Vec<_> = closed.iter().filter_map(|pid| app(*pid)).chain(us).collect();
+                let (all_but, shown) = (NSArray::from_retained_slice(&left_out), these(but_show));
                 // SAFETY: as above.
                 let filter = unsafe {
                     SCContentFilter::initWithDisplay_excludingApplications_exceptingWindows(
                         new, &display, &all_but, &shown,
                     )
                 };
-                Ok(Filter {
-                    filter,
-                    hides_us: !us.is_empty(),
-                })
+                Ok(Filter { filter, hides_us })
             }
         }
     }

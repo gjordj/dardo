@@ -57,6 +57,8 @@ pub struct Sent {
 pub struct ScriptedModel {
     replies: RefCell<VecDeque<Reply>>,
     pub sent: RefCell<Vec<Sent>>,
+    /// All pictures that it was sent.
+    pub pictures: RefCell<Vec<Rc<Frame>>>,
     pub space: Space,
     /// The conversation remembers nothing at its next turn.
     pub forgot: Cell<bool>,
@@ -90,9 +92,11 @@ impl ScriptedModel {
     fn play<'a>(
         &self,
         messages: Vec<Message>,
-        images: usize,
+        images: &[Rc<Frame>],
         timing: &'a StreamTiming,
     ) -> LocalBoxStream<'a, Result<String, ModelError>> {
+        self.pictures.borrow_mut().extend_from_slice(images);
+        let images = images.len();
         self.sent.borrow_mut().push(Sent { messages, images });
         let reply = self.replies.borrow_mut().pop_front().unwrap_or_default();
         let (first, between, tokens) = (reply.before_first, reply.between, reply.tokens);
@@ -126,7 +130,7 @@ impl Model for ScriptedModel {
     }
 
     fn stream<'a>(&'a self, turn: Turn<'a>) -> LocalBoxStream<'a, Result<String, ModelError>> {
-        self.play(turn.messages.to_vec(), turn.images.len(), turn.timing)
+        self.play(turn.messages.to_vec(), turn.images, turn.timing)
     }
 }
 
@@ -153,7 +157,7 @@ impl Conversation for Rc<ScriptedModel> {
     ) -> LocalBoxStream<'a, Result<String, ModelError>> {
         self.forgot.set(false);
         let messages = vec![Message::new(Role::User, text)];
-        self.play(messages, images.len(), timing)
+        self.play(messages, images, timing)
     }
 }
 

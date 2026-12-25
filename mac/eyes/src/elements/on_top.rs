@@ -2,10 +2,13 @@
 //! Center, the menu of an icon, a notification. The window server knows which
 //! windows lie over it, so only their apps are asked.
 
+use std::time::Instant;
+
 use dardo_system::{Desk, Facts, Handle, Mapping, Rect, Window};
 
 use super::context::{dialog_around, is_panel};
 use super::walk::{Around, shows};
+use crate::closed::Closed;
 
 /// The level of the Dock itself, whose window covers the screen for as long as
 /// it shows.
@@ -16,7 +19,7 @@ const VISIBLE: f64 = 0.1;
 const PARENTS: usize = 16;
 
 /// The front one first, each with what is around it. `front`: the app in front,
-/// which lists its own.
+/// which lists its own. None of an app that Dardo does not look into.
 pub(super) fn on_top(
     desk: &dyn Desk,
     windows: &[Window],
@@ -26,7 +29,10 @@ pub(super) fn on_top(
     let over = windows
         .iter()
         .filter(|window| is_over(window, picture.area) && Some(window.pid) != front && !window.is_overlay());
-    over.flat_map(|window| {
+    let over: Vec<Window> = over.cloned().collect();
+    let closed = Closed::default().among(&over, desk, Instant::now());
+    let told = over.iter().filter(|window| !closed.contains(&window.pid));
+    told.flat_map(|window| {
         let Some(shown) = contents(&desk.glance(window.pid), window.area) else {
             return vec![];
         };

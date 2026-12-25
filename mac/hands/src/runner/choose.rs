@@ -6,7 +6,7 @@ use std::time::Instant;
 use dardo_protocol::{Mode, NotDone};
 
 use super::tab::{NAMES, listed};
-use super::{Runner, no_app};
+use super::{Runner, no_app, stays};
 use crate::brake::Ticket;
 use crate::menus::{NotThere, find};
 use crate::order::{Done, Refusal, Scope};
@@ -21,9 +21,13 @@ impl Runner {
         };
         // The menu of Dardo itself is for the user.
         let app = app.filter(|app| app.pid != process::id() as i32).ok_or_else(no_app)?;
-        let command = find(&self.desk.elements(app.pid), way).map_err(there_is)?;
+        let root = self.desk.elements(app.pid);
+        let command = find(&root, way).map_err(there_is)?;
         if command.is_disabled {
             return Err(Refusal::new(NotDone::ElementDisabled));
+        }
+        if self.is_kept(&command.title, command.keys.as_deref(), app.pid) {
+            return Err(stays::refusal());
         }
         let done = Done::since(Instant::now());
         match () {

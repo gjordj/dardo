@@ -10,6 +10,7 @@ use dardo_system::{App, Desk, OwnWindows, Process, Rect, Window};
 
 use crate::audience::End;
 use crate::camera::{Camera, Live, Refused};
+use crate::closed::{Closed, seen_of};
 use crate::pixels::windows_in;
 use crate::plan::{Subject, View, display_of, windows_of};
 use crate::seen::Sight;
@@ -26,6 +27,7 @@ pub(crate) struct Aim<C> {
     longest: u32,
     desk: Arc<dyn Desk>,
     own: OwnWindows,
+    closed: Closed,
     camera: C,
     shown: Option<Shown>,
 }
@@ -76,7 +78,7 @@ pub(crate) enum Start {
 
 pub(crate) enum Aimed {
     /// Pictures show this.
-    At(Target),
+    At(Box<Target>),
     /// They will: those taken so far do not.
     Soon,
     /// It is too early to change them again.
@@ -91,6 +93,8 @@ pub(crate) struct Target {
     pub app: Option<Process>,
     /// Those of the app. `None`: everything on the display may be seen.
     pub windows: Option<Vec<Rect>>,
+    /// What there is to see of the apps that Dardo does not look into.
+    pub closed: Vec<Rect>,
     /// Older pictures can be of something else.
     pub since: Instant,
 }
@@ -110,6 +114,7 @@ impl<C: Camera> Aim<C> {
             longest,
             desk,
             own,
+            closed: Closed::default(),
             camera,
             shown: None,
         }
@@ -131,7 +136,8 @@ impl<C: Camera> Aim<C> {
 
     /// Looks for what to show, and shows it.
     pub fn find(&mut self, now: Instant) -> Result<Start, Refused> {
-        let (view, app) = match (&self.sight, self.target()) {
+        let target = self.target(now);
+        let (view, app) = match (&self.sight, target) {
             (_, Some(target)) => target,
             (Sight::App(_), None) => return Ok(Start::Nothing),
             (Sight::Screen(_), None) => return Err(Refused::Gone),
@@ -152,15 +158,17 @@ impl<C: Camera> Aim<C> {
         Ok(app.map_or(Start::Screen, |(app, process)| Start::App(app, process)))
     }
 
-    fn target(&self) -> Option<(View, Option<(App, Process)>)> {
+    fn target(&mut self, now: Instant) -> Option<(View, Option<(App, Process)>)> {
         let displays = self.desk.displays();
         let main = displays.first().copied();
         match &self.sight {
             Sight::Screen(id) => {
                 let wanted = |id| displays.iter().find(|display| display.id == id).copied();
                 let display = id.map_or(main, wanted)?;
-                let but_show = shown_of_us(&self.own, &*self.desk);
-                Some((View::of_screen(display, but_show, self.longest), None))
+                let all = self.desk.windows();
+                let closed = self.closed.among(&all, &*self.desk, now);
+                let view = View::of_screen(display, shown_of_us(&self.own, &all), self.longest);
+                Some((view.but_apps(closed), None))
             }
             Sight::App(name) => {
                 let app = match process_id(name) {
@@ -194,9 +202,10 @@ impl<C: Camera> Aim<C> {
             // They are asleep, and wake up as they were.
             return Ok(Aimed::Later);
         }
+        let all = self.desk.windows();
+        let closed = self.closed.among(&all, &*self.desk, now);
         let (wanted, windows) = match shown.app {
             Some(app) => {
-                let all = self.desk.windows();
                 let windows = windows_of(app.pid, &all);
                 let view = shown.view.follow(app.pid, &windows, &displays, self.longest);
                 (view.without(over_the_screen(app.pid, &all)), Some(windows))
@@ -204,8 +213,8 @@ impl<C: Camera> Aim<C> {
             None => {
                 let same = displays.iter().find(|display| display.id == shown.view.display.id);
                 let display = *same.ok_or(Refused::Gone)?;
-                let but_show = shown_of_us(&self.own, &*self.desk);
-                (View::of_screen(display, but_show, self.longest), None)
+                let view = View::of_screen(display, shown_of_us(&self.own, &all), self.longest);
+                (view.but_apps(closed.clone()), None)
             }
         };
         let hides_us = shown.live.is_some_and(|live| live.hides_us) || !shows_us(&wanted, &*self.desk);
@@ -216,12 +225,17 @@ impl<C: Camera> Aim<C> {
                 shown.moving = Some(Moving::on(before, &wanted, now)).filter(|moving| now < moving.ends());
             }
             if wanted == shown.view || shown.moving.is_some() {
-                return Ok(Aimed::At(Target {
+                return Ok(Aimed::At(Box::new(Target {
                     view: shown.view.clone(),
                     app: shown.app,
+                    closed: match shown.app {
+                        Some(app) if !closed.contains(&app.pid) => vec![],
+                        Some(_) => windows.clone().unwrap_or_default(),
+                        None => seen_of(&closed, &all),
+                    },
                     windows,
                     since: live.since,
-                }));
+                })));
             }
         } else if now < shown.told + PAUSE {
             return Ok(Aimed::Later);
@@ -256,9 +270,9 @@ fn process_id(name: &str) -> Option<i32> {
 
 /// What a picture of the screen has of Dardo itself: the drawings that the
 /// agent may see, and every window that is one like those of any other app.
-fn shown_of_us(own: &OwnWindows, desk: &dyn Desk) -> BTreeSet<u32> {
+fn shown_of_us(own: &OwnWindows, windows: &[Window]) -> BTreeSet<u32> {
     let us = process::id() as i32;
-    let windows = desk.windows().into_iter().filter(|window| window.pid == us);
+    let windows = windows.iter().filter(|window| window.pid == us);
     let like_any_other = windows.filter(|window| !window.is_overlay() && !window.is_icon());
     let drawings = own.drawings().into_iter();
     drawings.chain(like_any_other.map(|window| window.id)).collect()
@@ -274,7 +288,7 @@ fn over_the_screen(pid: i32, windows: &[Window]) -> BTreeSet<u32> {
 
 /// Whether a window of Dardo itself is open that this view should not have.
 fn shows_us(view: &View, desk: &dyn Desk) -> bool {
-    let Subject::Screen { but_show } = &view.of else {
+    let Subject::Screen { but_show, .. } = &view.of else {
         return false;
     };
     let us = process::id() as i32;

@@ -112,6 +112,7 @@ impl Traces {
             said: said.into(),
             along: None,
             is_secret: false,
+            has_a_code: false,
             by,
             asker,
             app,
@@ -232,6 +233,11 @@ impl Trace {
     /// Something of it goes where a password belongs.
     pub fn hides_words(&self) {
         self.with(|draft, _| draft.hides_words());
+    }
+
+    /// Something of it goes into a field for a card or for a code.
+    pub fn hides_numbers(&self) {
+        self.with(|draft, _| draft.hides_numbers());
     }
 
     /// The next line, before it has pixels in place of these words.
@@ -798,10 +804,12 @@ mod tests {
     }
 
     #[tokio::test(flavor = "local", start_paused = true)]
-    async fn an_order_about_a_password_has_no_picture() {
+    async fn an_order_about_a_password_a_card_or_a_code_has_no_picture() {
         type Then = fn(&Trace);
-        let orders: [(&str, Then); 2] = [
+        let orders: [(&str, Then); 4] = [
             ("open the page where I change my password", |_| {}),
+            ("pay with 4242 4242 4242 4242", |_| {}),
+            ("type 482913 there", Trace::hides_numbers),
             // Nobody knows it before the text goes into such a field.
             ("log me in with hunter2", Trace::hides_words),
         ];
@@ -938,6 +946,24 @@ mod tests {
             (&*entry.said, entry.why.as_deref()),
             ("(22 letters)", Some("(18 letters)"))
         );
+    }
+
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn numbers_that_go_into_a_field_for_a_card_or_a_code_are_not_kept() {
+        let world = World::new();
+        let trace = world.begins("type 482913 there");
+        trace.hides_numbers();
+        world.runs(&trace, "type \"482913\"");
+        trace.fails("“482913” is wrong");
+        let (began, _) = world.told();
+        assert_eq!(began.last().unwrap().said, "type ••• there");
+        drop(trace);
+        after(50).await;
+        world.shows(true);
+        after(1).await;
+        let entry = world.order();
+        assert_eq!(entry.said, "type ••• there");
+        assert!(!format!("{entry:?}").contains("482913"));
     }
 
     /// Nobody waits then until the screen shows what its last line did.

@@ -151,3 +151,19 @@ fn a_stop_ends_the_wait_for_a_list() {
     assert_eq!(done.chosen, None, "nobody waits for it any more");
     assert!(stopped.elapsed() < PATIENCE - 3 * LOOK);
 }
+
+/// That of a birthday is told, and that of a card is not.
+#[test]
+fn what_is_chosen_in_a_list_of_a_card_is_told_to_nobody() {
+    for (beside, told) in [("Card number", None), ("First name", Some("March"))] {
+        let list = list("January").titled("Month");
+        let page = FakeElement::new("AXWebArea").of(NOTES);
+        let page = page.around(std::slice::from_ref(&list));
+        let fields = Attribute::Elements(vec![field().titled(beside)]);
+        let page = page.with("AXUIElementsForSearchPredicate", fields);
+        let mut world = world_with(&[page]);
+        world.act(click(LIST.center()), &only_notes(Mode::Drive)).unwrap();
+        let chosen = world.picks(Order::Act(click(INSIDE)), &list, "March");
+        assert_eq!(chosen.as_deref(), told, "{beside}");
+    }
+}

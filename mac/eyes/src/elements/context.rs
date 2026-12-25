@@ -6,6 +6,8 @@ use std::collections::HashSet;
 
 use dardo_system::{Desk, Facts, Handle};
 
+use crate::secrets::as_it_was;
+
 const DIALOG: usize = 200;
 /// Of a name, a help text and a value.
 pub(super) const NAME: usize = 120;
@@ -74,7 +76,8 @@ pub(super) fn dialog_text(dialog: &Handle, facts: &Facts) -> String {
         let Some((facts, children)) = element.facts_and_children() else {
             continue;
         };
-        if facts.is_secret() {
+        let facts = as_it_was(&element, facts);
+        if facts.hides().is_some() {
             continue;
         }
         if facts.role == "AXStaticText" {
