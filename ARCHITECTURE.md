@@ -434,6 +434,8 @@ Safe:
   down hears of it.
 - Money is always told, whatever the settings say: it waits for a yes that names it, or
   counts down for three seconds at least when the user lets it pay what they asked for.
+- What it costs and who gets it is what the button, its dialog or the total in the window
+  says, never what a model says. "Paid" is what the page says, never that a click went well.
 - A yes that the speech model is not sure of is none, for a cough sounds like one,
   nor is one that was said before anything was asked. A no counts however badly it
   was heard.

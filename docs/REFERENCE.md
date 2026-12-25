@@ -207,11 +207,12 @@ was typed is not in it, and names and addresses are left out.
 
 ### Money
 
-Dardo asks before it pays, with what it costs and who gets it when the button says so. It waits for a
+Dardo asks before it pays, with what it costs and who gets it when the page says so. It waits for a
 yes that says so, too: “yes, pay”, “pay it”, “buy it”, “go ahead and pay”. A “yes” alone pays nothing,
 because it can be meant for somebody else in the room. Then Dardo tells you once what to say, and goes
 on waiting. Take your time to find your card: this question does not end by itself. When the button has
-gone by then, Dardo pays nothing and says so. When it costs something else, it asks again.
+gone by then, Dardo pays nothing and says so. When it costs something else, it asks again. It says
+“Paid” only once the page shows that the shop has the order.
 
 ### Three switches
 
