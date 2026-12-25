@@ -109,10 +109,8 @@ struct Pressed {
 impl Pressed {
     /// This one is called the same, and it is where that one was.
     fn is(&self, button: &Element) -> bool {
-        self.button.as_ref().is_some_and(|then| {
-            let (one, other) = (then.area, button.area);
-            is_still(then, button) && (one.contains(other.center()) || other.contains(one.center()))
-        })
+        let then = self.button.as_ref();
+        then.is_some_and(|then| is_still(then, button) && then.area.is_where(button.area))
     }
 }
 

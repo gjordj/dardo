@@ -517,9 +517,8 @@ impl Runner {
 /// asked before, an app may first tell only that it is one.
 fn is_the_same(had: &Element, has: &Element) -> bool {
     let is_in_it = had.area.contains(has.area.center());
-    let is_there = is_in_it || had.area == has.area || has.area.contains(had.area.center());
     let is_called_so = !had.name().is_empty() && had.name() == has.name();
-    let is_one = had.role == has.role && (is_there || is_called_so);
+    let is_one = had.role == has.role && (had.area.is_where(has.area) || is_called_so);
     had.app == has.app && (is_one || is_in_it && !takes_text(had))
 }
 

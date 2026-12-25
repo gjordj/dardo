@@ -77,8 +77,11 @@ fn names(language: Language) -> &'static str {
 
 /// What goes out by this button, as the window in front shows it. `None`: it does not, or nobody can tell.
 pub(crate) fn total<'a>(listed: &'a [Element], button: &Element) -> Option<&'a str> {
-    // In a list of bills there is one at each of them, and the total is that of all.
-    if listed.iter().filter(|it| is_still(button, it)).count() != 1 {
+    // In a list of bills there is one at each of them, and the total is that of all. One somewhere
+    // else is that of another window.
+    let mut called_so = listed.iter().filter(|it| is_still(button, it));
+    let is_it = called_so.next()?.area.is_where(button.area) && called_so.next().is_none();
+    if !is_it {
         return None;
     }
     let texts: Vec<&Element> = listed.iter().filter(|it| TEXTS.contains(&it.role.as_str())).collect();
@@ -284,5 +287,19 @@ mod tests {
         );
         listed.push(button.clone());
         assert_eq!(total(&listed, &button), None);
+    }
+
+    /// Two windows of one browser stand side by side, with a shop in each of them.
+    #[test]
+    fn the_total_is_the_one_of_the_window_with_the_button() {
+        let listed = shop("Pagar", &[("Total", 500, 160), ("58,00 €", 700, 160)]);
+        for (x, sum) in [(0, Some("58,00 €")), (900, None)] {
+            let area = Area { x, ..Area::default() };
+            let button = Element {
+                area,
+                ..element("AXButton", "Pagar")
+            };
+            assert_eq!(total(&listed, &button), sum, "{x}");
+        }
     }
 }
