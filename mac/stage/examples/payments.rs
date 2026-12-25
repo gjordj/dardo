@@ -372,6 +372,7 @@ mod pictures {
         fn films(&self) -> std::io::Result<()> {
             let place = self.place();
             let works = |world: &mut World, now: Instant| world.stage.label(Label::Working, now);
+            let rests = |world: &mut World, now: Instant| world.stage.label(Label::Listening, now);
             // They look at the card, and their pointer goes over it.
             let way = [
                 (1.1, Point::new(170.0, 250.0)),
@@ -379,7 +380,7 @@ mod pictures {
                 (2.9, Point::new(150.0, 470.0)),
                 (4.1, place.near),
             ];
-            let beats: [Beat; 7] = [
+            let beats: [Beat; 8] = [
                 (0.0, &works),
                 (0.4, &asks),
                 (2.9, &nods),
@@ -387,21 +388,23 @@ mod pictures {
                 (5.6, &presses),
                 (7.0, &orders),
                 (7.1, &paid),
+                (7.2, &rests),
             ];
             let usual = FilmLooks::default();
             self.shoot("asks", place, &beats, &way, Frames::Until(10.4), usual)?;
-            let rests = [(0.0, place.near)];
-            let beats: [Beat; 6] = [
+            let near = [(0.0, place.near)];
+            let beats: [Beat; 7] = [
                 (0.0, &works),
                 (0.4, &counts),
                 (3.4, &pays),
                 (3.6, &presses),
                 (5.2, &orders),
                 (5.3, &paid),
+                (5.4, &rests),
             ];
-            self.shoot("counts", place, &beats, &rests, Frames::Until(8.6), usual)?;
+            self.shoot("counts", place, &beats, &near, Frames::Until(8.6), usual)?;
             let beats: [Beat; 3] = [(0.0, &works), (0.4, &asks), (2.6, &ends)];
-            self.shoot("cancels", place, &beats, &rests, Frames::Until(5.4), usual)
+            self.shoot("cancels", place, &beats, &near, Frames::Until(5.4), usual)
         }
     }
 
