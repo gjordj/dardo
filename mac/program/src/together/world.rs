@@ -94,6 +94,12 @@ impl World {
             .await;
     }
 
+    /// This is on the screen from now on.
+    pub fn films(&self, film: Job<()>) {
+        // The one before ends with it.
+        drop(self.app.film.replace(film));
+    }
+
     /// They say it, and have said it when this is over.
     pub async fn says(&self, words: &str) {
         self.voice.says(words);

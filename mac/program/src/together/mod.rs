@@ -3,11 +3,13 @@
 
 mod asked;
 mod interrupted;
+mod marked;
 mod spoken;
 mod typed;
 mod voice;
 mod world;
 
+use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -48,7 +50,9 @@ struct App {
     touches: UnboundedSender<Touch>,
     view: watch::Receiver<View>,
     scene: watch::Receiver<Scene>,
-    _running: (Job<()>, Job<()>),
+    _runs: Job<()>,
+    /// What the screen shows.
+    film: RefCell<Job<()>>,
     home: TempDir,
 }
 
@@ -90,7 +94,8 @@ impl App {
             touches,
             view,
             scene,
-            _running: (runs, screen),
+            _runs: runs,
+            film: screen.into(),
             home,
         };
         app.until(|view| view.asks).await;

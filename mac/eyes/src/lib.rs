@@ -20,6 +20,8 @@ mod plan;
 mod secrets;
 mod seen;
 mod stream;
+#[cfg(feature = "testing")]
+pub mod testing;
 mod watch;
 mod watcher;
 

@@ -146,7 +146,7 @@ impl<C: Camera, L: Looker> Watcher<C, L> {
     }
 
     /// Nothing came until then.
-    fn wake(&mut self, now: Instant) -> Result<(), End> {
+    pub fn wake(&mut self, now: Instant) -> Result<(), End> {
         match now < self.next {
             // For the windows alone, which takes no picture.
             true => self.follow(now).map(drop),
@@ -189,7 +189,7 @@ impl<C: Camera, L: Looker> Watcher<C, L> {
         }
     }
 
-    fn take(&mut self, event: Event<C::Pixels>, now: Instant) -> Result<(), End> {
+    pub fn take(&mut self, event: Event<C::Pixels>, now: Instant) -> Result<(), End> {
         match event {
             Event::Picture { pixels, at, is_new } => {
                 let waited = self.waits.is_some();

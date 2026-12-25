@@ -31,6 +31,7 @@ tokio.workspace = true
 
 [target.'cfg(target_os = "macos")'.dev-dependencies]
 dardo-app = { workspace = true, features = ["testing"] }
+dardo-eyes = { workspace = true, features = ["testing"] }
 dardo-http = { workspace = true, features = ["testing"] }
 dardo-kernel = { workspace = true, features = ["testing"] }
 dardo-picture.workspace = true

@@ -33,7 +33,7 @@ const TRUST: Duration = Duration::from_secs(1);
 static TREES: Mutex<Trees> = Mutex::new(Trees::new());
 
 /// What one of them found, the list of elements knows, too.
-static SHOWN: Shown = Shown::new();
+pub(super) static SHOWN: Shown = Shown::new();
 
 pub(crate) struct Accessibility {
     keys: Probe<Scope, (Focus, Vec<Rect>)>,

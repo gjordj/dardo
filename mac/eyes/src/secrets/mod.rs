@@ -13,6 +13,8 @@ mod front;
 mod mac;
 mod names;
 mod page;
+#[cfg(feature = "testing")]
+pub(crate) mod played;
 mod probe;
 mod scan;
 mod shown;
