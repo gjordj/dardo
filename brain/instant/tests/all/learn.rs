@@ -37,6 +37,7 @@ fn is_an_order_somewhere(says: &str) -> bool {
         after(Last::scrolled),
         after(Last::wrote),
         after(Last::stays),
+        crate::spoken::after("press cmd+2"),
     ];
     let needs_nothing = is_stop(says) || is_mute(says) || is_yes_or_no(says) || taught(says).is_some();
     needs_nothing || there.iter().any(|there| recognize(says, there).is_some())
