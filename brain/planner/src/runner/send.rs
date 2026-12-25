@@ -299,13 +299,12 @@ impl Runner {
     fn for_whom_it_knows(&self, cmd: &Command, checked: Verdict) -> Result<Verdict, Refusal> {
         let hands = &self.parts.hands;
         let on = checked.target.as_deref();
-        let writes = cmd.typed().is_some() || cmd.presses_return();
-        let who = on.filter(|_| writes).and_then(reader);
+        let types = cmd.typed().is_some();
+        let who = on.filter(|_| types || cmd.presses_return()).and_then(reader);
         let is_known = cmd.presses_return() || on.is_some();
         let sends = is_known && checked.sends_to_somebody();
-        if (sends || who.is_some())
-            && let Some(before) = hands.may_have_theirs()
-        {
+        let is_for_a_chat = sends || who.is_some() || types && on.is_some_and(is_for_anybody);
+        if is_for_a_chat && let Some(before) = hands.may_have_theirs() {
             return Err(refusal::may_be_there(&cmd.written, &before));
         }
         if let Some(who) = who {
@@ -314,8 +313,8 @@ impl Runner {
                 false => Err(refusal::for_a_stranger(&cmd.written, who)),
             };
         }
-        let is_for_a_chat = sends || cmd.typed().is_some() && on.is_none_or(is_for_anybody);
-        match hands.unseen_chat_of().filter(|_| is_for_a_chat) {
+        let may_be_for_one = types && on.is_none();
+        match hands.unseen_chat_of().filter(|_| is_for_a_chat || may_be_for_one) {
             Some(who) => Err(refusal::for_whoever_is_there(&cmd.written, &who)),
             None => Ok(checked),
         }

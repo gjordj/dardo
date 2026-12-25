@@ -539,7 +539,7 @@ mod tests {
                 "{why}"
             );
             assert_eq!(broken_off["notes"], json!([why]));
-            for words in between {
+            if let Some(words) = between {
                 ask(&world, typed(words)).await;
             }
             assert_eq!(model.turns(), 2);

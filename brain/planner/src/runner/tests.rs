@@ -345,9 +345,9 @@ async fn the_model_looks_once_before_anybody_gets_a_message_twice() {
     for (line, name, is_for_somebody) in [
         ("type \"At seven.\"", "Type a message to Ana", true),
         ("press return", "Type a message to Ana", true),
+        ("type \"At seven.\"", "Message", true),
         ("press return", "Message", true),
-        // Nobody can tell yet, or nobody gets it.
-        ("type \"At seven.\"", "Message", false),
+        // Nobody gets it.
         ("type \"Ana\"", "Type to search", false),
         ("press return", "Type to search", false),
     ] {
