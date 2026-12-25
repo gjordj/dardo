@@ -74,6 +74,70 @@ async fn they_say_yes_once_and_hear_how_many_went_out() {
     }
 }
 
+/// That is the second of three steps, and the model thinks that it is done after it.
+#[tokio::test(start_paused = true)]
+async fn what_was_to_follow_the_messages_is_done_too() {
+    let world = World::new();
+    let model = ScriptedModel::new([
+        "plan \"1. Count the till\" \"2. Write to the three\" \"3. Lock the door\"\nclick 1 1",
+        "tick 1\nmessages \"Nora: her talk\" \"Theo: his photo\" \"Ada: her post\"\nclick 2 1",
+        "tick 1\nclick 2 2",
+        "tick 2\nclick 2 3",
+        "tick 3\nDONE All of them have theirs.",
+        "tick 2\nclick 3 1",
+        "tick 3\nDONE Good night.",
+    ]);
+    let work = errand(&world, &model, &Past::default());
+    let (ended, ()) = join(
+        work.run(vec![], "close the shop as it says there"),
+        they_say(&world, &["yes"]),
+    )
+    .await;
+    let words = "3 of 3 steps done. 3 of 3 messages sent. Good night.";
+    assert!(matches!(&ended, Answer::Given(said) if said == words), "{ended:?}");
+    assert_eq!(world.desk.lines.borrow().last().unwrap(), "click 3 1");
+    let told = model.prompt(5);
+    for part in [
+        "\ntick 3 (3 of 3 are over. The list from before goes on, unless they want something else now: 1 of 3 are \
+         over. Next: \"2. Write to the three\")",
+        "Still on the list: \"2. Write to the three\", \"3. Lock the door\".",
+        NOT_TOLD,
+    ] {
+        assert!(told.contains(part), "{part}: {told}");
+    }
+}
+
+/// The list has room for twelve of them, and the model thinks that it is done with those.
+#[tokio::test(start_paused = true)]
+async fn those_who_did_not_fit_on_the_list_get_theirs_too() {
+    let world = World::new();
+    let to = [
+        "Nora", "Theo", "Ada", "Zoe", "Kim", "Bob", "Eva", "Lou", "Max", "Ivy", "Sam", "Tess", "Omar", "Gus",
+    ];
+    let messages = |to: &[&str]| {
+        let to: Vec<String> = to.iter().map(|who| format!("\"{who}: the new boat\"")).collect();
+        format!("messages {}", to.join(" "))
+    };
+    let replies = [
+        one_by_one(&messages(&to[..12]), 12),
+        one_by_one(&messages(&to[12..]), 2),
+    ]
+    .concat();
+    let model = scripted(&replies);
+    let work = errand(&world, &model, &Past::default());
+    let (ended, ()) = join(
+        work.run(vec![], "tell all fourteen of the new boat"),
+        they_say(&world, &["yes", "yes"]),
+    )
+    .await;
+    let words = "14 of 14 messages sent. That was it.";
+    assert!(matches!(&ended, Answer::Given(said) if said == words), "{ended:?}");
+    assert_eq!(asked_about(&world), [&to[..12], &to[12..]]);
+    let told = model.prompt(13);
+    let more = "12 of 12 are over. If there are more, write those now. Else end with DONE.";
+    assert!(told.contains(more) && told.contains(NOT_TOLD), "{told}");
+}
+
 /// The model wrote that as the real one did, once: the list said that hers was out, and their
 /// yes to the next one was used up by it.
 #[tokio::test(start_paused = true)]

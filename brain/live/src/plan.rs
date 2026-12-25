@@ -183,9 +183,11 @@ impl Plan {
     /// model leaves out of a list of its own. An error is for the model, too, and
     /// then nothing has changed.
     pub fn go_on_with(&mut self, steps: Vec<Step>) -> Result<Vec<String>, String> {
-        // The rest of a very long one, once the first of it are over.
-        let is_through = self.left().next().is_none() && self.steps.len() + steps.len() > MOST;
-        let before = if is_through { Plan::default() } else { self.clone() };
+        let before = if self.makes_way_for(&steps) {
+            Plan::default()
+        } else {
+            self.clone()
+        };
         let (all, left_out) = match self.has_numbers() || has_numbers(&steps) {
             true => (before.with(steps)?, vec![]),
             false => before.changed_to(steps),
@@ -201,6 +203,11 @@ impl Plan {
         // They said it to those.
         self.is_agreed = before.is_agreed;
         Ok(left_out)
+    }
+
+    /// These are the rest of a very long one, and the first of it are over.
+    pub fn makes_way_for(&self, steps: &[Step]) -> bool {
+        self.is_over() && self.steps.len() + steps.len() > MOST
     }
 
     /// A list of the model's own, which it may write anew at any time: what is left
@@ -351,13 +358,27 @@ impl Plan {
         self.steps.iter().take_while(|step| step.end.is_some()).count()
     }
 
-    /// For the model: how far it is, and what comes next.
-    pub fn progress(&self) -> String {
+    /// Nothing of it is still to do.
+    pub fn is_over(&self) -> bool {
+        self.left().next().is_none()
+    }
+
+    /// It has no room for more, and the request may have more.
+    pub fn is_full(&self) -> bool {
+        self.steps.len() >= if self.is_agreed { SEEN_AT_ONCE } else { MOST }
+    }
+
+    /// For the model: how far it is, and what comes next. `is_last`: no other list goes on
+    /// once this one is over.
+    pub fn progress(&self, is_last: bool) -> String {
         let (all, left) = (self.steps.len(), self.left().count());
         let over = format!("{} of {all} are over", all - left);
-        match self.left().next() {
-            Some(next) => format!("{over}. Next: \"{}\"", next.says),
-            None => format!("{over}. End with DONE"),
+        match (self.left().next(), self.is_full()) {
+            (Some(next), _) => format!("{over}. Next: \"{}\"", next.says),
+            (None, true) if is_last => format!("{over}. {IF_MORE}. Else end with DONE"),
+            (None, true) => format!("{over}. {IF_MORE}"),
+            (None, false) if is_last => format!("{over}. End with DONE"),
+            (None, false) => over,
         }
     }
 
@@ -377,7 +398,7 @@ impl Plan {
         } else {
             ""
         };
-        format!("{}. All of it{yes}:{steps}", self.progress())
+        format!("{}. All of it{yes}:{steps}", self.progress(true))
     }
 
     /// For the user, once it is over: how many are done, and which are not and
@@ -430,6 +451,27 @@ impl Plan {
     }
 }
 
+/// For the user: how all of these ended, which were for one request. The steps of one that
+/// had to be written in two halves are counted together, and so are the messages.
+pub fn count(lists: &[Plan], tongue: Tongue) -> Option<String> {
+    let of = |is_agreed: bool| {
+        let lists = lists
+            .iter()
+            .filter(|list| list.is_agreed == is_agreed && list.has_numbers());
+        let steps = lists.flat_map(|list| list.steps.iter().cloned()).collect();
+        let all = Plan {
+            steps,
+            is_agreed,
+            ..Plan::default()
+        };
+        all.count(tongue)
+    };
+    let counts: Vec<String> = [false, true].into_iter().filter_map(of).collect();
+    (!counts.is_empty()).then(|| counts.join(" "))
+}
+
+/// What a model does when the list that is over had no room for more.
+const IF_MORE: &str = "If there are more, write those now";
 /// What a model does that found the same number twice in a procedure.
 const THROUGH: &str = "number all of its steps through, from the first to the last, each number once";
 
@@ -451,12 +493,16 @@ fn has_no_gap(steps: &[Step]) -> Result<(), String> {
     }
 }
 
-/// A procedure that nobody is at any more, for whoever takes it up again.
+/// A procedure that nobody is at now, for whoever takes it up again.
 #[derive(Clone)]
 pub struct BrokenOff {
     /// What they had asked for.
     pub asked: String,
     pub plan: Plan,
+    /// The one that made room for it, and goes on after it.
+    pub before: Option<Box<BrokenOff>>,
+    /// Others that were for the same, and are over: they count at the end.
+    pub over: Vec<Plan>,
 }
 
 /// A few words for the user.
@@ -766,7 +812,7 @@ mod tests {
         list.end(Some("5"), End::Failed("the key does not turn".into()))
             .unwrap();
         assert_eq!(
-            (list.over(), list.progress()),
+            (list.over(), list.progress(true)),
             (5, "6 of 17 are over. Next: \"6. Lock door 6\"".into())
         );
         // It went well in the end.

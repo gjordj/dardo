@@ -316,7 +316,9 @@ impl Mind {
         mut look: bool,
         sure: &SetOnce<()>,
     ) -> Result<Answer, ModelError> {
-        let (mut acted, mut recheck, mut owed) = (None, true, usize::MAX);
+        let (mut acted, mut recheck) = (None, true);
+        // What it was told already of what is not done.
+        let (mut owed, mut full) = (usize::MAX, None);
         let (mut circles, mut obstacles) = (Circles::default(), Obstacles::default());
         for step in 0..self.most_steps {
             if let Some(act) = acted.take() {
@@ -357,13 +359,22 @@ impl Mind {
             }
             sure.wait().await;
             let left = self.leaves();
+            let through = self.tools.through_a_full_one().filter(|_| self.ends_the_work());
             let not_yet = match self.not_yet(asked, acted).await {
                 Some(why) => Some(why.into()),
                 // It hears of them again when some of them are done since.
                 None if (1..owed).contains(&left.len()) => {
                     owed = left.len();
-                    let then = self.of_the_list(UNDONE, UNDONE_STEPS);
+                    let then = match self.tools.list_waits() {
+                        true => self.of_the_list(ASKED, ASKED_STEPS),
+                        false => self.of_the_list(UNDONE, UNDONE_STEPS),
+                    };
                     Some(format!("{} {then}", still_on_it(&left)))
+                }
+                // Once of each.
+                None if through.is_some() && through != full => {
+                    full = through;
+                    full.as_ref().map(|list| format!("{}.", list.progress(true)))
                 }
                 None => self.app_asks(asked).map(|asks| {
                     look = true;
@@ -498,19 +509,25 @@ impl Mind {
     }
 
     /// The parts of its list that nobody has done, when the reply ends the work
-    /// for them. A question leaves them open, and so does an answer that has
-    /// nothing to do with them. Those that wait for an answer are of a request
-    /// before this one.
+    /// for them.
     fn leaves(&self) -> Vec<String> {
+        if self.ends_the_work() {
+            self.tools.left()
+        } else {
+            vec![]
+        }
+    }
+
+    /// The reply ends the work on its list. A question leaves that open, and so does an
+    /// answer that has nothing to do with it. A list that waits for an answer is of a
+    /// request before this one.
+    fn ends_the_work(&self) -> bool {
         let reply = self.reply.borrow();
         let ends = reply.finishes() && reply.speaks() && reply.failed.is_none();
         let waits = reply.done.is_none() && asks(&reply.says());
         let has_begun = self.has_begun || reply.has_begun();
         let is_at_work = self.tools.is_planned() || has_begun && !self.tools.list_waits();
-        match ends && !waits && is_at_work {
-            true => self.tools.left(),
-            false => vec![],
-        }
+        ends && !waits && is_at_work
     }
 
     /// One reply, and its commands. The answer is the last one on the screen.
