@@ -8,7 +8,7 @@
 
 use std::time::{Duration, Instant};
 
-use dardo_gate::{Question, Reply, to_pay};
+use dardo_gate::{Matter, Question, Reply, to_pay};
 use dardo_protocol::brain::{ConfirmReply, InputTextAppend};
 use dardo_protocol::{ConfirmRequest, Mode, ev};
 use dardo_text::answers::ToSay;
@@ -100,7 +100,7 @@ impl Client {
             question: Question {
                 name: request.confirm_id.clone(),
                 by_itself,
-                pays,
+                matter: if pays { Matter::Money } else { Matter::Line },
                 tongue: self.tongue,
             },
             summary: request.summary.clone(),
@@ -173,7 +173,7 @@ impl Client {
                 format!("{summary} en {left} s. Escribe {no} para pararlo."),
             ]),
             // The question says itself which words pay.
-            Turn::Answer if question.pays => self
+            Turn::Answer if question.matter == Matter::Money => self
                 .tongue
                 .pick([format!("{summary} or {no}:"), format!("{summary} o {no}:")]),
             Turn::Answer => self
@@ -226,9 +226,9 @@ impl Client {
                 self.turns(Turn::Answer, lasts);
                 if !question.by_itself {
                     let [yes, no] = self.what_to_type();
-                    let which = match question.pays {
-                        true => to_pay(self.tongue),
-                        false => self
+                    let which = match question.matter {
+                        Matter::Money => to_pay(self.tongue),
+                        _ => self
                             .tongue
                             .pick([format!("Type {yes} or {no}."), format!("Escribe {yes} o {no}.")]),
                     };

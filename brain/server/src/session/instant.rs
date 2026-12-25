@@ -271,7 +271,7 @@ impl Instant {
         let stays = field == keys(place).await && (names_its_app || app == place.app());
         if takes_it && !stays {
             let text = self.give_back(place, place.tongue().pick(WENT_ON).into());
-            place.client.wire.say(text);
+            place.client.says(text);
         }
         Ok(takes_it && stays)
     }

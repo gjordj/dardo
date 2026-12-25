@@ -15,8 +15,10 @@ const MANY: usize = 10;
 /// has it may ask them.
 pub async fn asks(place: &Workplace, turn: &Turn, messages: usize) -> bool {
     let since = place.clock.now();
-    let question = place.tongue().pick(question(messages));
-    let reply = unless(turn.stopped(), place.client.agrees(question)).await;
+    let tongue = place.tongue();
+    let question = tongue.pick(question(messages));
+    let again = tongue.pick(still_wait(messages)).to_owned();
+    let reply = unless(turn.stopped(), place.client.agrees(question, again)).await;
     turn.trace().waited(place.clock.now() - since);
     reply == Ok(Reply::Yes)
 }
@@ -36,6 +38,21 @@ fn question(messages: usize) -> [String; 2] {
         format!("{messages} messages{may}. Shall I send them?"),
         format!("Son {messages} mensajes{puede}. ¿Los envío?"),
     ]
+}
+
+/// What they are asked once they say yes after something else was talked of. That can have
+/// been "not to Theo", so it does not say how many there are.
+fn still_wait(messages: usize) -> [&'static str; 2] {
+    match messages {
+        1 => [
+            "The message still waits. Shall I send it?",
+            "El mensaje sigue esperando. ¿Lo envío?",
+        ],
+        _ => [
+            "The messages still wait. Shall I send them?",
+            "Los mensajes siguen esperando. ¿Los envío?",
+        ],
+    }
 }
 
 /// Their yes to a list of messages. Without anybody on it, it is good for none.

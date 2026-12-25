@@ -49,6 +49,26 @@ pub fn says_to_pay(words: &str) -> bool {
     !plain(words).contains('?') && PAYS.is(words)
 }
 
+/// All that they said is a yes that several messages may go by, whatever else was talked of
+/// before it: "sí, envíalos", "send them all". "Sí" is none.
+pub fn says_to_send(words: &str) -> bool {
+    static SENDS: LazyLock<Answer> = LazyLock::new(|| {
+        let with_it = [&tables::GOES_ON, &tables::THANKS, &tables::ALL_OF_THEM];
+        Answer::of(tables::SENDS_THEM, tables::YES.iter().chain(with_it), None)
+    });
+    !plain(words).contains('?') && SENDS.is(words)
+}
+
+/// To messages that they have just been asked about all that they said is a yes: "sí", "sí,
+/// a todos", "mándalos", and not "bórralos".
+pub fn agrees_to_send(words: &str) -> bool {
+    static AGREES: LazyLock<Answer> = LazyLock::new(|| {
+        let words = tables::YES.iter().chain([&tables::GOES_ON]).chain(tables::SENDS_THEM);
+        Answer::of(words, [&tables::THANKS, &tables::ALL_OF_THEM], &rows::GOES)
+    });
+    AGREES.is(words)
+}
+
 /// All that they said is thanks or praise, or "mm-hmm", which may be a cough: neither a
 /// yes nor a no.
 pub fn is_neither(words: &str) -> bool {
@@ -76,8 +96,8 @@ pub fn says_no(words: &str) -> bool {
 struct Answer {
     only: Regex,
     any: Regex,
-    /// The same in the other languages.
-    rows: &'static LazyLock<Rows>,
+    /// The same in the other languages. `None`: only English and Spanish have words for it.
+    rows: Option<&'static LazyLock<Rows>>,
 }
 
 impl Answer {
@@ -85,7 +105,7 @@ impl Answer {
     fn of<'a>(
         words: impl IntoIterator<Item = &'a &'a str>,
         others: impl IntoIterator<Item = &'a &'a str>,
-        rows: &'static LazyLock<Rows>,
+        rows: impl Into<Option<&'static LazyLock<Rows>>>,
     ) -> Answer {
         let others = others.into_iter().chain([&tables::FILLERS]);
         Answer::with(tables::BEFORE_AN_ANSWER, words, others, rows)
@@ -97,7 +117,7 @@ impl Answer {
         before: &str,
         words: impl IntoIterator<Item = &'a &'a str>,
         others: impl IntoIterator<Item = &'a &'a str>,
-        rows: &'static LazyLock<Rows>,
+        rows: impl Into<Option<&'static LazyLock<Rows>>>,
     ) -> Answer {
         // To send it to somebody by name is a request of its own.
         let nobody = r"[^\w\W]";
@@ -110,13 +130,13 @@ impl Answer {
         Answer {
             only: whole(&format!("(?:(?:(?:{before}) )*(?:{words}|{others})(?: |$))+")),
             any: word(&[&words]),
-            rows,
+            rows: rows.into(),
         }
     }
 
     fn is(&self, words: &str) -> bool {
         let line = without_signs(&plain(words));
-        self.only.is_match(&line) && self.any.is_match(&line) || self.rows.has(&line, words)
+        self.only.is_match(&line) && self.any.is_match(&line) || self.rows.is_some_and(|rows| rows.has(&line, words))
     }
 }
 
@@ -299,6 +319,83 @@ mod tests {
         ] {
             assert!(!says_to_pay(words), "{words}");
         }
+    }
+
+    /// As it is heard, too.
+    #[test]
+    fn a_yes_to_messages_says_that_they_are_sent() {
+        for words in [
+            "Sí, envíalos.",
+            "Envíalos.",
+            "Vale, mándalos.",
+            "Sí, sí, mándalos ya, por favor.",
+            "Mándaselos a todos.",
+            "Sí, envía los mensajes.",
+            "Envíalo todo.",
+            "Adelante, envíalos todos.",
+            "Sí, puedes enviarlos.",
+            "Sí, que los envíes.",
+            "Perfecto, envíalos, gracias.",
+            "si envialos",
+            "Envía.",
+            "Yes, send them.",
+            "Send them all.",
+            "Go ahead and send them, thanks.",
+            "OK, send all of them.",
+            "Sure, send it to everyone.",
+            "Please send the messages now.",
+        ] {
+            assert!(says_to_send(words) && agrees_to_send(words), "{words}");
+        }
+        for words in [
+            "Sí.",
+            "Vale.",
+            "Sigue.",
+            "Sí, todos.",
+            "Sí, a todos.",
+            "Adelante, por favor.",
+            "Yes.",
+            "Yes, all of them.",
+            "Yes to all.",
+            "Go on.",
+            "Oui.",
+            "Ja, bitte.",
+            "はい。",
+        ] {
+            assert!(!says_to_send(words) && agrees_to_send(words), "{words}");
+        }
+        for words in [
+            "",
+            "Gracias.",
+            "Todos.",
+            "A todos.",
+            "No los envíes.",
+            "No, no los mandes.",
+            "Bórralos.",
+            "Sí, bórralos.",
+            "Ciérralos.",
+            "Págalos.",
+            "Sí, paga.",
+            // To somebody else, to who talks, or not all of them.
+            "Envíamelos.",
+            "Mándame los mensajes.",
+            "Envíalos a Nora.",
+            "Envía el de Nora.",
+            "Envía el primero.",
+            "Los envío yo.",
+            "Sí, menos a Theo.",
+            "Sí, pero a Theo no.",
+            "Send them to Nora.",
+            "Send me the messages.",
+            "Send the first one.",
+            "Yes, but not to Theo.",
+            "Don't send them.",
+            "Delete them.",
+        ] {
+            assert!(!says_to_send(words) && !agrees_to_send(words), "{words}");
+        }
+        // They ask.
+        assert!(!says_to_send("¿Los envía?") && !says_to_send("Send them?"));
     }
 
     #[test]

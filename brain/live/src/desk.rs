@@ -41,6 +41,9 @@ pub enum News {
     HeldBack,
     /// A few words from the model.
     Says(String),
+    /// What they said to a line that waits for them was not understood, and it still waits.
+    /// They are asked this about it.
+    NotThat(String),
     /// What they asked for did not work, and nobody goes on with it.
     Failed(Failure),
     /// The model found something here.

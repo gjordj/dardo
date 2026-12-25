@@ -1,3 +1,5 @@
+use dardo_gate::Matter;
+
 use super::*;
 
 #[tokio::test(start_paused = true)]
@@ -155,7 +157,7 @@ async fn a_word_that_is_no_answer_takes_no_question_back() {
                 ("Ja.", "I heard “Ja”. Yes or no?"),
             ] {
                 let call = asked_and_said(&[heard, "yes"], &once).await;
-                assert_eq!(call.news().last(), Some(&says(told)));
+                assert_eq!(call.news().last(), Some(&News::NotThat(told.into())));
                 let desk = &call.world.desk;
                 assert_eq!((desk.answers.take(), desk.is_acting()), (vec![], true), "{heard}");
                 assert_eq!(call.model.turns(), 1, "nobody else has to understand it");
@@ -173,16 +175,16 @@ async fn who_speaks_another_language_is_told_the_words_of_theirs() {
     LocalSet::new()
         .run_until(async {
             let greek = Tongue::Other(Language::Greek);
-            for (is_money, told) in [
-                (false, "I heard “Βήμα”. Ναι or όχι?"),
-                (true, "I heard “Βήμα”. To pay, say “ναι, πλήρωσέ το”"),
+            for (matter, told) in [
+                (Matter::Line, "I heard “Βήμα”. Ναι or όχι?"),
+                (Matter::Money, "I heard “Βήμα”. To pay, say “ναι, πλήρωσέ το”"),
             ] {
                 let heard = ScriptedRecognizer::new(ok(&["Γράψε στην Άννα.", "Βήμα."]));
                 let call = Call::told_in(greek, heard, [PRESS, "DONE All right."]).await;
-                call.world.desk.asks("may I?", false, is_money);
+                call.world.desk.asks("may I?", false, matter);
                 call.say().await;
                 call.say().await;
-                assert_eq!(call.news().last(), Some(&says(told)));
+                assert_eq!(call.news().last(), Some(&News::NotThat(told.into())));
                 assert!(call.world.desk.is_acting(), "it goes on waiting");
             }
         })
@@ -204,13 +206,13 @@ async fn money_goes_by_a_yes_that_says_so_and_by_no_other() {
             ] {
                 let call = Call::start(ok(&["write to Ana", heard, lets_it_go]), [PRESS, "DONE Paid."]).await;
                 let desk = &call.world.desk;
-                desk.asks("Pay $5? Say “yes, pay”", false, true);
+                desk.asks("Pay $5? Say “yes, pay”", false, Matter::Money);
                 call.say().await;
                 call.news();
                 call.say().await;
                 assert_eq!((desk.answers.take(), desk.is_acting()), (vec![], true), "{heard}");
                 let says = call.news().into_iter().filter_map(|news| match news {
-                    News::Says(words) => Some(words),
+                    News::Says(words) | News::NotThat(words) => Some(words),
                     _ => None,
                 });
                 assert_eq!(says.collect::<Vec<_>>(), Vec::from_iter(told), "{heard}");
@@ -220,6 +222,40 @@ async fn money_goes_by_a_yes_that_says_so_and_by_no_other() {
             }
         })
         .await;
+}
+
+/// They can wait for half an hour, and he goes on talking. A yes after that may be to
+/// something else, and so may one word that nobody understood.
+#[tokio::test(start_paused = true)]
+async fn the_messages_of_a_job_wait_while_they_talk_of_something_else() {
+    for (says, talked_since, answers, is_for_the_model) in [
+        ("sí", false, vec![Says::Yes], false),
+        ("step", false, vec![], false),
+        ("¿cuántos?", false, vec![], true),
+        ("bórralos", false, vec![], true),
+        // They are asked once more.
+        ("sí", true, vec![], false),
+        ("step", true, vec![], true),
+        ("sí, envíalos", true, vec![Says::Yes], false),
+        ("no", true, vec![Says::No], false),
+    ] {
+        LocalSet::new()
+            .run_until(async {
+                let call = Call::start(ok(&["write to them", says]), ["delegate \"write\"\nDONE", "DONE"]).await;
+                let desk = &call.world.desk;
+                desk.jobs_take.set(Duration::from_secs(60));
+                call.say().await;
+                desk.asks("Shall I send them?", false, Matter::Messages { talked_since });
+                call.say().await;
+                assert_eq!(desk.answers.take(), answers, "{says} {talked_since}");
+                let turns = 1 + usize::from(is_for_the_model);
+                assert_eq!(call.model.turns(), turns, "{says} {talked_since}");
+                let news = call.news();
+                let was_told = news.iter().any(|news| matches!(news, News::NotThat(_)));
+                assert_eq!(was_told, says == "step" && !talked_since, "{news:?}");
+            })
+            .await;
+    }
 }
 
 /// They leave one of them out first, and see the list without him.

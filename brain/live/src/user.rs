@@ -4,7 +4,7 @@
 use std::mem::{replace, take};
 use std::rc::Rc;
 
-use dardo_gate::{Question, is_an_answer, to_pay};
+use dardo_gate::{Matter, Question, is_an_answer, to_pay};
 use dardo_kernel::SpeechError;
 use dardo_speech::{is_mute, is_stop, may_be_for_dardo};
 use dardo_text::answers::ToSay;
@@ -95,13 +95,17 @@ impl User {
         self.desk.tell(News::Talking(false));
         let (asked, answer) = (self.asked.take(), self.answer.take());
         if let Some(words) = answer {
+            // As it was when they said that: a yes that it cannot be sure of makes it ask
+            // again by itself.
+            let line = self.desk.question();
             self.desk.answer(&words, asked.as_ref());
             if !words.is_empty() {
-                let still_waits = asked.filter(|line| self.desk.question().as_ref() == Some(line));
+                let is_there = |line: &Question| self.desk.question().is_some_and(|now| now.is_same(line));
+                let still_waits = line.filter(|line| asked.is_some_and(|asked| asked.is_same(line)) && is_there(line));
                 let again = still_waits.and_then(|line| not_that(&line, &words, tongue));
                 self.desk.tell(News::Answered(words));
                 if let Some(again) = again {
-                    self.desk.tell(News::Says(again));
+                    self.desk.tell(News::NotThat(again));
                 }
             }
             return;
@@ -181,7 +185,7 @@ impl User {
     /// "sí" alone can come out as "Step.".
     pub fn answers(&mut self, said: &Result<String, SpeechError>, is_answer: impl Fn(&str) -> bool) -> bool {
         let is_lost = |words: &str| {
-            let waits = self.asked.as_ref().is_some_and(|line| !line.by_itself);
+            let waits = self.asked.as_ref().is_some_and(|line| may_be_to(line, words));
             waits && is_a_word_for_nobody(words) && self.desk.order(words).is_none()
         };
         let says = said.as_ref().ok();
@@ -198,16 +202,26 @@ fn is_a_word_for_nobody(words: &str) -> bool {
     is_one && !is_an_answer(words) && !is_stop(words) && !is_mute(words)
 }
 
-/// What the `line` asks still waits after that. `None`: whoever said yes to money and no
-/// more reads in the question itself what to say, and what goes by itself needs nothing.
+/// Whether one word that nobody understood may have been an answer to that. A list of
+/// messages waits while they do something else, and "how many?" is a question.
+fn may_be_to(line: &Question, words: &str) -> bool {
+    match line.matter {
+        Matter::Messages { talked_since } => !talked_since && !words.contains('?'),
+        Matter::Line | Matter::Money => !line.by_itself,
+    }
+}
+
+/// What the `line` asks still waits after that. `None`: whoever said yes and not to what
+/// reads in the question itself what to say, and what goes by itself needs nothing.
 fn not_that(line: &Question, words: &str, tongue: Tongue) -> Option<String> {
-    if line.says_too_little(words) || line.pays && line.by_itself {
+    let is_money = line.matter == Matter::Money;
+    if line.says_too_little(words) || is_money && line.by_itself {
         return None;
     }
     let heard = tongue.quote(words.trim_matches(|c: char| !c.is_alphanumeric()));
     let ToSay { yes, no, .. } = tongue.to_say();
     let no = lower(no);
-    let which = match line.pays {
+    let which = match is_money {
         true => to_pay(tongue),
         false => tongue.pick([format!("{yes} or {no}?"), format!("¿{yes} o {no}?")]),
     };

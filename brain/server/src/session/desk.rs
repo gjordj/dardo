@@ -143,6 +143,7 @@ impl Desk for LiveDesk {
                 self.asked.hear(wants, complete, goes_on);
                 if complete {
                     self.planning.overhears(wants);
+                    self.place.client.overhears(wants);
                 }
                 wire.tell(ev::LIVE_TRANSCRIPT, &said(Speaker::User, &words, complete));
             }
@@ -150,6 +151,7 @@ impl Desk for LiveDesk {
             News::HeldBack => self.asked.answered(&Reply::No),
             News::Answers { words, complete } => {
                 self.asked.told(&words);
+                self.place.client.talks_on();
                 wire.tell(ev::LIVE_TRANSCRIPT, &said(Speaker::Agent, &words, complete));
             }
             News::Through => wire.tell(ev::LIVE_TRANSCRIPT, &said(Speaker::Agent, "", true)),
@@ -167,6 +169,12 @@ impl Desk for LiveDesk {
                 self.asked.told(&text);
                 self.spoken.trace().tells(&text);
                 self.place.says(text);
+            }
+            // It is about the question that waits, so what they say next is to that.
+            News::NotThat(text) => {
+                self.asked.told(&text);
+                self.spoken.trace().tells(&text);
+                wire.say(text);
             }
             News::Failed(failure) => {
                 self.asked.told(&failure.what);

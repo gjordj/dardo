@@ -4,7 +4,7 @@ use dardo_text::tongue::Tongue;
 
 use crate::asked_for::{is_no, only_refuses};
 use crate::rows::says_ja;
-use crate::yes_or_no::{agrees, is_neither, lets_go, says_to_pay};
+use crate::yes_or_no::{agrees, agrees_to_send, is_neither, lets_go, says_to_pay, says_to_send};
 
 /// A line that waits for the user.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -12,10 +12,24 @@ pub struct Question {
     pub name: String,
     /// It runs in a moment, unless they say something else than yes.
     pub by_itself: bool,
-    /// Money goes out by it.
-    pub pays: bool,
+    pub matter: Matter,
     /// What is known of the languages that they speak.
     pub tongue: Tongue,
+}
+
+/// What a yes lets go, and so how much of a yes it takes.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Matter {
+    /// Whatever a line does.
+    #[default]
+    Line,
+    Money,
+    /// All the messages on a list. It can wait for half an hour while they do something else.
+    Messages {
+        /// They said or heard something else since they were asked, and a yes alone may be to
+        /// that.
+        talked_since: bool,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -37,7 +51,7 @@ impl From<bool> for Reply {
 }
 
 /// All that they said leaves what waits for them as it is, or lets it go.
-pub fn stops_nothing(words: &str) -> bool {
+fn stops_nothing(words: &str) -> bool {
     lets_go(words) || is_neither(words)
 }
 
@@ -62,7 +76,10 @@ impl Question {
     pub fn reply(&self, words: &str, seen: Option<&Question>) -> Option<Reply> {
         // This comes first: "ありがとう、お願いします" is "thank you, please do", and reads as thanks too.
         if self.is_yes(words) {
-            (seen == Some(self)).then_some(Reply::Yes)
+            // What was said while they talked can be what they say it to, or what they were
+            // told just before that.
+            let is_to_this = |seen: &Question| seen.is_same(self) && seen.is_yes(words);
+            seen.is_some_and(is_to_this).then_some(Reply::Yes)
         } else if words.is_empty() || is_neither(words) || self.says_too_little(words) {
             None
         } else if is_no(words) {
@@ -72,20 +89,38 @@ impl Question {
         }
     }
 
+    /// It is that one, whatever was said since.
+    pub fn is_same(&self, other: &Question) -> bool {
+        self.name == other.name
+    }
+
     fn is_yes(&self, words: &str) -> bool {
         // Who may speak Spanish laughs like that.
         let without_spanish = matches!(self.tongue, Tongue::OnlyEnglish | Tongue::Other(_) | Tongue::Neither);
         let is_ja = || without_spanish && says_ja(words);
-        if self.pays {
-            says_to_pay(words)
-        } else {
-            lets_go(words) || is_ja()
+        match self.matter {
+            Matter::Line => lets_go(words) || is_ja(),
+            Matter::Money => says_to_pay(words),
+            Matter::Messages { talked_since: true } => says_to_send(words),
+            Matter::Messages { talked_since: false } => agrees_to_send(words) || is_ja(),
         }
     }
 
-    /// They said yes to money, and no more than that: "sí", "vale", "envíalo".
+    /// They said yes, and not to what: "sí", "vale". That sends no money, nor messages that
+    /// they were asked about before something else.
     pub fn says_too_little(&self, words: &str) -> bool {
-        self.pays && (lets_go(words) || says_ja(words)) && !says_to_pay(words)
+        match self.matter {
+            Matter::Line | Matter::Messages { talked_since: false } => false,
+            Matter::Money => (lets_go(words) || says_ja(words)) && !says_to_pay(words),
+            Matter::Messages { talked_since: true } => {
+                (agrees_to_send(words) || says_ja(words)) && !says_to_send(words)
+            }
+        }
+    }
+
+    /// All that they said leaves this as it is, or lets it go.
+    pub fn stays_or_goes(&self, words: &str) -> bool {
+        self.is_yes(words) || is_neither(words) || self.says_too_little(words)
     }
 }
 
@@ -153,7 +188,7 @@ mod tests {
         let named = |name: &str, by_itself| Question {
             name: name.into(),
             by_itself,
-            pays: false,
+            matter: Matter::Line,
             tongue: Tongue::Unknown,
         };
         let reply = |by_itself, words: &str| {
@@ -199,6 +234,11 @@ mod tests {
         ] {
             assert_eq!(reply(false, words), waits, "{words}");
             assert_eq!(reply(true, words), goes, "{words}");
+            assert_eq!(
+                named("ask_2", false).stays_or_goes(words),
+                stops_nothing(words),
+                "{words}"
+            );
         }
         // They began before it was there.
         for by_itself in [true, false] {
@@ -216,7 +256,7 @@ mod tests {
         let money = |name: &str, by_itself| Question {
             name: name.into(),
             by_itself,
-            pays: true,
+            matter: Matter::Money,
             tongue: Tongue::Unknown,
         };
         let other = |words: &str| Some(Reply::Else(words.into()));
@@ -254,6 +294,8 @@ mod tests {
             for (by_itself, is) in [(false, waits), (true, goes)] {
                 let question = money("ask_2", by_itself);
                 assert_eq!(question.says_too_little(words), says_too_little, "{words}");
+                let leaves_it = is == Some(Reply::Yes) || says_too_little || stops_nothing(words);
+                assert_eq!(question.stays_or_goes(words), leaves_it, "{words}");
                 assert_eq!(
                     question.reply(words, Some(&question)),
                     is,
@@ -268,17 +310,60 @@ mod tests {
         }
     }
 
+    /// Five people would get a message by a "vale" that was said to something else.
+    #[test]
+    fn messages_go_by_a_yes_to_them() {
+        let messages = |talked_since| Question {
+            name: "ask_2".into(),
+            by_itself: false,
+            matter: Matter::Messages { talked_since },
+            tongue: Tongue::Unknown,
+        };
+        let (now, later) = (messages(false), messages(true));
+        for (words, at_once, after_that) in [
+            ("sí", Some(Reply::Yes), None),
+            ("Vale.", Some(Reply::Yes), None),
+            ("Sigue.", Some(Reply::Yes), None),
+            ("Sí, a todos.", Some(Reply::Yes), None),
+            ("Oui, merci.", Some(Reply::Yes), None),
+            ("Sí, envíalos.", Some(Reply::Yes), Some(Reply::Yes)),
+            ("Send them all.", Some(Reply::Yes), Some(Reply::Yes)),
+            ("no", Some(Reply::No), Some(Reply::No)),
+            ("No los envíes.", Some(Reply::No), Some(Reply::No)),
+            ("gracias", None, None),
+            // That is for somebody else, and it goes on waiting.
+            ("Bórralos.", None, None),
+            ("Sí, paga.", None, None),
+            ("A Theo no.", None, None),
+            ("¿Cuántos son?", None, None),
+        ] {
+            assert_eq!(now.reply(words, Some(&now)), at_once, "{words}");
+            assert_eq!(later.reply(words, Some(&later)), after_that, "{words}, later");
+            // Something was said while they talked, or they were asked again.
+            for (is, seen) in [(&later, &now), (&now, &later)] {
+                assert_eq!(is.reply(words, Some(seen)), after_that, "{words}, meanwhile");
+            }
+            assert!(!now.says_too_little(words), "{words}");
+            let is_too_little = at_once == Some(Reply::Yes) && after_that.is_none();
+            assert_eq!(later.says_too_little(words), is_too_little, "{words}");
+            let leaves_it = at_once == Some(Reply::Yes) || words == "gracias";
+            for question in [&now, &later] {
+                assert_eq!(question.stays_or_goes(words), leaves_it, "{words}");
+            }
+        }
+    }
+
     /// They read it aloud from the card.
     #[test]
     fn what_they_are_told_to_say_does_what_it_says_in_every_language() {
         for language in Language::ALL {
             let tongue = Tongue::first_of(&[language.code().into()]);
             let &ToSay { yes, no, cancel, pays } = tongue.to_say();
-            let reply = |words: &str, pays| {
+            let reply = |words: &str, is_money| {
                 let question = Question {
                     name: "ask_4".into(),
                     by_itself: false,
-                    pays,
+                    matter: if is_money { Matter::Money } else { Matter::Line },
                     tongue,
                 };
                 question.reply(words, Some(&question))
@@ -301,7 +386,7 @@ mod tests {
             let question = Question {
                 name: "ask_2".into(),
                 by_itself: false,
-                pays: false,
+                matter: Matter::Line,
                 tongue,
             };
             question.reply(words, Some(&question))

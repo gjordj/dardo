@@ -26,6 +26,8 @@
 //! Without `sends` it asks before it sends, also what they asked to send. With `signs_in` it
 //! types a password that they gave it in this request; without, one that they did not
 //! ask it to type waits for a yes.
+//! The messages of a list go out by one yes. That question can wait for half an hour, and once
+//! something else was talked of the yes has to be to it: "sí, envíalos" (`says_to_send`).
 //! What they only dictated ("escribe llego tarde") is no question: a line that
 //! sends it is refused, and the model leaves it in its field (`dictated`).
 //!
@@ -76,7 +78,7 @@ pub use fields::{PASSWORD_ROLE, is_password, keeps_return, reader, sends_with_re
 pub use gate::{Ask, Asks, Confirm, Gate, Landing, May, Settings};
 pub use keyboard::Keyboard;
 pub use question::{nothing_paid, to_pay};
-pub use reply::{Question, Reply, is_an_answer, is_yes_or_no, stops_nothing};
+pub use reply::{Matter, Question, Reply, is_an_answer, is_yes_or_no};
 pub use still::{costs_the_same, is_still};
 pub use typed_line::leaves_field_at;
 pub use verdict::{Action, Verdict};

@@ -806,7 +806,17 @@ pub(crate) const PAYS: &[&str] = &[
      (?:haz|realiza|confirma|adelante con) (?:el pago|la compra|el pedido|la transferencia|el bizum)|\
      (?:envia|manda|transfiere)(?:le)? el dinero|transfierel[oa]",
 ];
+/// A yes to all the messages of a list says that they are to be sent: "sí, envíalos", "send
+/// them all". Without that it can be to whatever was said since they were asked. Not so
+/// "envíamelos", which is for who talks.
+pub(crate) const SENDS_THEM: &[&str] = &[
+    "send(?: (?:it|them|those|these|that|this))?",
+    "(?:puedes )?(?:envi|mand)(?:a|ar|ad|e|es){them}",
+];
 /// Words that change nothing of it.
+pub(crate) const ALL_OF_THEM: &str = "all(?: of (?:it|them|those|these))?|(?:to )?(?:everyone|everybody)|\
+     to (?:all|each)(?: of them)?|messages|l[oa]s|(?:a )?(?:tod[oa]s|cada un[oa])(?: ell[oa]s)?|todo|(?:l[oa]s )?mensajes";
+/// Words that change nothing of a yes to money.
 pub(crate) const WITH_PAYS: &str = "now|right now|then|i do|you (?:can|may)|ya|ahora|ahora mismo|eso(?: mismo)?|dardo";
 /// The same, before the rest of it. "La compra" is no order to buy, and "¿qué paga?" is a
 /// question.

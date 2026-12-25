@@ -6,6 +6,7 @@ use dardo_kernel::{Config, SpeechError};
 use dardo_protocol::brain::Unread;
 use dardo_protocol::media;
 use futures_util::FutureExt;
+use futures_util::future::join;
 use serde_json::{Value, json};
 use tokio::time::{sleep, timeout};
 
@@ -77,6 +78,29 @@ async fn the_user_types_a_task_and_repeats_one() {
     sleep(Duration::from_secs(1)).await;
     let origins = world.app.values("task.updated", "origin");
     assert_eq!(origins, ["user", "user", "model", "model"]);
+}
+
+/// Or said with the talk keys. A list of messages waits all the while.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn a_yes_that_comes_after_another_request_is_none_to_the_messages() {
+    let (world, _) = World::planning(json!({}), ["done\n"]);
+    let asks = world.place.client.agrees("Shall I send them?".into(), "Still?".into());
+    let types = async |words: &str| {
+        world.say("input.text.append", json!({"text": words})).await;
+        sleep(Duration::from_secs(1)).await;
+    };
+    let (reply, ()) = join(asks, async {
+        types("tidy up").await;
+        types("yes").await;
+        assert_eq!(
+            world.app.values("confirm.request", "summary"),
+            ["Shall I send them?", "Still?"]
+        );
+        types("yes").await;
+    })
+    .await;
+    assert_eq!(reply, dardo_gate::Reply::Yes);
+    assert_eq!(world.states(), [ACTIVE, "done"], "neither yes was a request");
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]

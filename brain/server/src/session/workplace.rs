@@ -136,7 +136,7 @@ impl Workplace {
 
     /// A few words for the user.
     pub fn says(&self, text: String) {
-        self.client.wire.say(text);
+        self.client.says(text);
         self.client.did(Last::said(self.clock.now()));
     }
 
@@ -160,6 +160,7 @@ impl Workplace {
         };
         self.client.wire.tell(ev::ERROR, &error);
         self.client.did(Last::stays(self.clock.now()));
+        self.client.talks_on();
     }
 
     /// They were asked to pay, and it is no longer there. They may have been away, so it

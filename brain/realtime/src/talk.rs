@@ -6,7 +6,7 @@ use std::mem::take;
 use std::rc::Rc;
 use std::time::Duration;
 
-use dardo_gate::{Question, stops_nothing};
+use dardo_gate::Question;
 use dardo_kernel::job::unless;
 use dardo_kernel::speech::Samples;
 use dardo_live::{Desk, NOT_UNDERSTOOD, News, Targets, Tools, asks};
@@ -276,7 +276,8 @@ impl Talk {
         if is_for_it || self.desk.question().is_some_and(|line| line.by_itself) {
             self.desk.answer(words, waited.as_ref().filter(|_| is_for_it));
         }
-        if take(&mut self.is_broken_off) && !words.is_empty() && !stops_nothing(words) {
+        let leaves_it = |line: Question| line.stays_or_goes(words);
+        if take(&mut self.is_broken_off) && !words.is_empty() && !waited.is_some_and(leaves_it) {
             self.desk.tell(News::HeldBack);
         }
         if self.unheard_until.take().is_some() {
@@ -343,7 +344,7 @@ async fn next<T>(messages: &mut UnboundedReceiver<T>) -> T {
 
 #[cfg(test)]
 mod tests {
-    use dardo_gate::Reply;
+    use dardo_gate::{Matter, Reply};
     use dardo_live::testing::{button, view};
     use serde_json::{Value, json};
     use tokio::time::sleep;
@@ -567,17 +568,20 @@ mod tests {
     /// said then is an answer to it all the same.
     #[tokio::test(start_paused = true)]
     async fn a_line_that_ends_when_they_begin_does_not_go_by_itself_the_next_time() {
-        for (says, held_back) in [
-            ("no", true),
-            ("how much is it?", true),
-            ("yes", false),
-            ("OK, go on", false),
-            ("thanks", false),
-            ("", false),
+        let messages = Matter::Messages { talked_since: false };
+        for (says, matter, held_back) in [
+            ("no", Matter::Line, true),
+            ("how much is it?", Matter::Line, true),
+            ("yes", Matter::Line, false),
+            ("OK, go on", Matter::Line, false),
+            ("thanks", Matter::Line, false),
+            ("", Matter::Line, false),
+            ("yes", messages, false),
+            ("delete them", messages, true),
         ] {
             for (service, ends) in [(duplex(), None), (facts(), Some(Event::Cancelled(vec!["c1".into()])))] {
                 Scene::play(service, false, async |scene| {
-                    scene.world.desk.announce("I press enter");
+                    scene.world.desk.asks("I press enter", true, matter);
                     scene.acts("c1", "press enter").await;
                     scene.says([Event::Talking(true)].into_iter().chain(ends)).await;
                     assert_eq!(scene.world.desk.question(), None);

@@ -6,7 +6,7 @@ use std::collections::VecDeque;
 use std::rc::{Rc, Weak};
 use std::time::Duration;
 
-use dardo_gate::{Question, Reply};
+use dardo_gate::{Matter, Question, Reply};
 use dardo_kernel::config::{Remembered, SpokenShortcut, SpokenShortcuts, ToDo, Words};
 use dardo_kernel::job::wait_until;
 use dardo_kernel::online::Online;
@@ -265,19 +265,19 @@ impl FakeDesk {
     }
 
     pub fn ask(&self, question: &str) {
-        self.asks(question, false, false);
+        self.asks(question, false, Matter::Line);
     }
 
     /// The same, but it runs in a moment, unless they say something else.
     pub fn announce(&self, question: &str) {
-        self.asks(question, true, false);
+        self.asks(question, true, Matter::Line);
     }
 
-    pub fn asks(&self, question: &str, by_itself: bool, pays: bool) {
+    pub fn asks(&self, question: &str, by_itself: bool, matter: Matter) {
         self.asks.replace(Some(Question {
             name: question.into(),
             by_itself,
-            pays,
+            matter,
             tongue: Tongue::Unknown,
         }));
     }

@@ -395,7 +395,7 @@ impl Planning {
                 Ordered::Waits { told, .. } => {
                     place.board.note(task, told);
                     at_work.turn.trace().tells(told);
-                    place.client.wire.say(told);
+                    place.client.says(told);
                     Ending::Done
                 }
                 Ordered::Nothing => Ending::Done,
@@ -447,7 +447,7 @@ impl Planning {
         let planner = Planner::new(run.runner.clone(), minds, briefing);
         let says_so = async {
             online.goes().await;
-            place.client.wire.say(place.tongue().pick(OFFLINE));
+            place.client.says(place.tongue().pick(OFFLINE));
             pending::<Infallible>().await
         };
         let work = async {

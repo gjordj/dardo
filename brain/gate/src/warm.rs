@@ -13,15 +13,21 @@ use futures_util::FutureExt;
 use futures_util::future::{LocalBoxFuture, ready};
 
 use crate::{
-    Ask, AskedFor, Asks, Confirm, Gate, Landing, May, Question, Reply, Settings, Verdict, is_an_answer, is_yes_or_no,
+    Ask, AskedFor, Asks, Confirm, Gate, Landing, Matter, May, Question, Reply, Settings, Verdict, is_an_answer,
+    is_yes_or_no,
 };
 
 /// Judges a text, a Return, a button and an answer that nobody wrote or gave, so
 /// that the next ones find the patterns there. For a thread of its own, when the
 /// program starts.
 pub fn warm() {
-    for pays in [false, true] {
-        answer("open the mail", pays);
+    for matter in [
+        Matter::Line,
+        Matter::Money,
+        Matter::Messages { talked_since: false },
+        Matter::Messages { talked_since: true },
+    ] {
+        answer("open the mail", matter);
     }
     for asked in [
         "ask me first\ndon't send it without asking me\nsend it",
@@ -35,11 +41,11 @@ pub fn warm() {
 }
 
 /// What they say to a line that waits for them.
-fn answer(words: &str, pays: bool) {
+fn answer(words: &str, matter: Matter) {
     let line = Question {
         name: String::new(),
         by_itself: false,
-        pays,
+        matter,
         tongue: Tongue::Neither,
     };
     line.reply(words, None);
@@ -130,8 +136,11 @@ mod tests {
         }
         judge("paga 20 a Ana y pídeme unas galletas", "gracias", ["Mensaje", "Pedir"]);
         for said in ["sí", "はい", "no, espera", "Ja.", "thanks", "abre el correo"] {
-            answer(said, false);
-            answer(said, true);
+            for talked_since in [false, true] {
+                answer(said, Matter::Messages { talked_since });
+            }
+            answer(said, Matter::Line);
+            answer(said, Matter::Money);
         }
         assert_eq!(BUILT.get(), built);
     }

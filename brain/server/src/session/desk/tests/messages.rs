@@ -50,16 +50,26 @@ impl Chats {
 
     /// They see it, and say this to the question.
     async fn asks(&self, answer: &str) -> Result<(), String> {
+        self.asks_while(async { self.says(answer) }).await
+    }
+
+    /// They see it, and all of this comes before the answer.
+    async fn asks_while(&self, comes: impl Future<Output = ()>) -> Result<(), String> {
         self.shows(true);
         let readers = self.list.borrow().readers();
-        let says = async {
+        let later = async {
             sleep(Duration::from_secs(1)).await;
-            self.desk.answer(answer, self.desk.question().as_ref());
+            comes.await;
         };
-        let (agreed, ()) = join(self.desk.agrees(readers, false), says).await;
+        let (agreed, ()) = join(self.desk.agrees(readers, false), later).await;
         self.list.borrow_mut().is_agreed = agreed.is_ok();
         self.shows(false);
         agreed
+    }
+
+    /// To the question that waits.
+    fn says(&self, words: &str) {
+        self.desk.answer(words, self.desk.question().as_ref());
     }
 
     fn shows(&self, waits: bool) {
@@ -122,6 +132,41 @@ async fn one_yes_lets_a_message_go_out_to_each_of_them() {
         }
         assert_eq!(chats.questions(), ["4 messages. Shall I send them?"], "{terms}");
         assert_eq!(chats.world.app.lines().len(), 12, "{terms}");
+    }
+}
+
+/// They were told the time while it waited, and say "OK" to that.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn a_yes_after_something_else_sends_none_of_them_before_they_are_asked_again() {
+    const THREE: &str = "It is three.";
+    for (meanwhile, asks_again) in [
+        (heard("what time is it?", true), true),
+        (News::Says(THREE.into()), true),
+        (
+            News::Answers {
+                words: THREE.into(),
+                complete: true,
+            },
+            true,
+        ),
+        (News::Failed(Failure::because(THREE)), true),
+        // It is about the question itself.
+        (heard("thanks", true), false),
+        (News::Answered("thanks".into()), false),
+        (News::NotThat("I heard “Step”. Yes or no?".into()), false),
+    ] {
+        let chats = Chats::quiet().await;
+        let what = format!("{meanwhile:?}");
+        let comes = async {
+            chats.desk.tell(meanwhile);
+            chats.says("ok");
+            sleep(Duration::from_millis(1)).await;
+            assert_eq!(chats.desk.question().is_some(), asks_again, "{what}");
+            chats.says("ok");
+        };
+        assert_eq!(chats.asks_while(comes).await, Ok(()), "{what}");
+        let asked = [ASKS, "The messages still wait. Shall I send them?"];
+        assert_eq!(chats.questions(), asked[..1 + usize::from(asks_again)], "{what}");
     }
 }
 

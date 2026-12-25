@@ -7,7 +7,6 @@ use std::pin::pin;
 use std::rc::Rc;
 use std::time::Duration;
 
-use dardo_gate::{Reply, stops_nothing};
 use dardo_kernel::job::unless;
 use dardo_kernel::online::Online;
 use dardo_kernel::phrases::Phrases;
@@ -289,15 +288,15 @@ impl Talk {
             false => words,
         });
         // A job asks. What the model asked itself comes first.
-        let asks = self
-            .desk
-            .question()
-            .filter(|asks| self.user.asked.as_ref() == Some(asks));
+        let seen = self.user.asked.clone();
+        let asks = self.desk.question();
         let is_answer = |words: &str| {
-            let is_for_it = asks
-                .as_ref()
-                .is_some_and(|line| line.reply(words, asks.as_ref()).is_some());
-            stops_nothing(words) || is_for_it && !is_stop(words) && !is_mute(words)
+            let Some(seen) = &seen else {
+                return false;
+            };
+            let still_asks = asks.as_ref().filter(|asks| asks.is_same(seen));
+            let is_for_it = still_asks.is_some_and(|line| line.reply(words, Some(seen)).is_some());
+            seen.stays_or_goes(words) || is_for_it && !is_stop(words) && !is_mute(words)
         };
         let goes_on = self.goes_on();
         if !goes_on && self.user.answers(&said, is_answer) {
@@ -540,10 +539,7 @@ impl Talk {
                     let was_noise = take(&mut holds) && said.as_ref().is_ok_and(|words| is_noise(words));
                     // A no is for the model, too: it may be about the rest of it.
                     let line = user.asked.clone();
-                    let lets_it_go = |words: &str| {
-                        let reply = line.as_ref().and_then(|line| line.reply(words, Some(line)));
-                        stops_nothing(words) || reply == Some(Reply::Yes)
-                    };
+                    let lets_it_go = |words: &str| line.as_ref().is_some_and(|line| line.stays_or_goes(words));
                     user.answers(said, lets_it_go) || was_noise
                 }
                 Event::Stop | Event::Note(_) | Event::AppAsks(_) => false,

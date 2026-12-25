@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use dardo_gate::{Keyboard, Question, Reply, is_still, stops_nothing};
+use dardo_gate::{Keyboard, Matter, Question, Reply, is_still};
 use dardo_instant::Last;
 use dardo_kernel::SessionClock;
 use dardo_kernel::job::unless;
@@ -21,7 +21,7 @@ use dardo_protocol::brain::{
 use dardo_protocol::{AxPlace, AxQuery, Commands, ConfirmRequest, Label, WireCommand, ev};
 use dardo_text::tongue::Tongue;
 use serde_json::Value;
-use tokio::time::sleep;
+use tokio::time::{Instant, sleep};
 
 use super::app_asks::AppQuestions;
 use super::reported::{Reported, name};
@@ -61,15 +61,33 @@ pub struct Client {
     confirms: Waiting<Reply>,
     /// The line that waits for the user goes by itself.
     announced: Cell<bool>,
-    /// Money goes out by it.
-    pays: Cell<bool>,
-    /// The same question in other words, for who says yes to money and no more. Once.
-    again: RefCell<Option<ConfirmRequest>>,
+    matter: Cell<Matter>,
+    /// The same question in other words, for who says yes and not to what.
+    again: RefCell<Option<Again>>,
     /// For their ears: whether one waited when they began to talk.
     asked: Arc<AtomicBool>,
     /// To a program in a terminal.
     sent: Sent,
     found: Waiting<AxResult>,
+}
+
+/// What they are asked.
+struct Asks {
+    line: Option<LineId>,
+    summary: String,
+    /// The app says yes for them, unless they say something while it counts down.
+    by_itself: bool,
+    matter: Matter,
+    /// What they are asked once they said yes, and not to what.
+    again: Option<String>,
+    /// The time that they have, unless it is about money.
+    within: Duration,
+}
+
+struct Again {
+    request: ConfirmRequest,
+    /// It waits until then.
+    until: Instant,
 }
 
 impl Client {
@@ -87,7 +105,7 @@ impl Client {
             results: Waiting::default(),
             confirms: Waiting::default(),
             announced: Cell::default(),
-            pays: Cell::default(),
+            matter: Cell::default(),
             again: RefCell::default(),
             asked,
             sent: Sent::default(),
@@ -139,7 +157,7 @@ impl Client {
         Some(Question {
             name,
             by_itself: self.announced.get(),
-            pays: self.pays.get(),
+            matter: self.matter.get(),
             tongue: self.tongue.get(),
         })
     }
@@ -162,22 +180,52 @@ impl Client {
                 self.confirms.answer(&question.name, reply);
                 true
             }
-            // They clicked on it, too, only say thanks, or say too little for money.
+            // They clicked on it, too, only say thanks, or do not say to what they say yes.
             None => {
-                let is_too_little = seen.is_some_and(|question| question.says_too_little(words));
-                if is_too_little && self.question().as_ref() == seen {
+                let still_waits = self.question().filter(|now| seen.is_some_and(|seen| seen.is_same(now)));
+                if still_waits.is_some_and(|now| now.says_too_little(words)) {
                     self.asks_again();
                 }
-                seen.is_some() && stops_nothing(words)
+                seen.is_some_and(|seen| seen.stays_or_goes(words))
             }
         }
     }
 
-    /// Money still waits, and they hear once what to say.
-    fn asks_again(&self) {
-        if let Some(request) = self.again.take() {
-            self.wire.tell(ev::CONFIRM_REQUEST, &request);
+    /// They said this, and it may be to something else than what waits for them.
+    pub fn overhears(&self, words: &str) {
+        let is_to_it = |question: Question| question.stays_or_goes(words);
+        if !self.question().is_some_and(is_to_it) {
+            self.talks_on();
         }
+    }
+
+    /// A few words for the user, and what they say then can be to these.
+    pub fn says(&self, text: impl Into<String>) {
+        self.wire.say(text);
+        self.talks_on();
+    }
+
+    /// They said or heard something else since they were asked, and a yes may be to that.
+    pub fn talks_on(&self) {
+        if let Matter::Messages { .. } = self.matter.get() {
+            self.matter.set(Matter::Messages { talked_since: true });
+        }
+    }
+
+    /// It still waits. Of money they hear once what to say, and of messages each time that
+    /// they said yes to something else, or so it seems: a yes is to them now.
+    fn asks_again(&self) {
+        let Some(mut again) = self.again.take() else {
+            return;
+        };
+        if self.matter.get() == Matter::Money {
+            return self.wire.tell(ev::CONFIRM_REQUEST, &again.request);
+        }
+        let left = again.until.saturating_duration_since(Instant::now());
+        again.request.countdown_s = left.as_secs_f64();
+        self.wire.tell(ev::CONFIRM_REQUEST, &again.request);
+        self.matter.set(Matter::Messages { talked_since: false });
+        self.again.replace(Some(again));
     }
 
     /// Nobody will ever know what they said with the talk keys, and that is no
@@ -232,45 +280,61 @@ impl Client {
         pays: Option<String>,
         gone: impl Future<Output = ()>,
     ) -> Reply {
-        self.waits_for(line, summary, by_itself, pays, gone, CONFIRMS_WITHIN)
-            .await
+        let asks = Asks {
+            line,
+            summary,
+            by_itself,
+            matter: pays.as_ref().map_or(Matter::Line, |_| Matter::Money),
+            again: pays.filter(|_| !by_itself),
+            within: CONFIRMS_WITHIN,
+        };
+        self.waits_for(asks, gone).await
     }
 
     /// What they say to several messages at once, which they see on a list. They may be
-    /// away when it is there, and it waits for them as long as a conversation does.
-    pub async fn agrees(&self, summary: String) -> Reply {
-        self.waits_for(None, summary, false, None, pending(), PAST_LASTS).await
+    /// away when it is there, and it waits for them as long as a conversation does. `again`:
+    /// what they are asked when they talked of something else, and say yes.
+    pub async fn agrees(&self, summary: String, again: String) -> Reply {
+        let asks = Asks {
+            line: None,
+            summary,
+            by_itself: false,
+            matter: Matter::Messages { talked_since: false },
+            again: Some(again),
+            within: PAST_LASTS,
+        };
+        self.waits_for(asks, pending()).await
     }
 
-    /// `within`: the time that they have, unless it is about money.
-    async fn waits_for(
-        &self,
-        line: Option<LineId>,
-        summary: String,
-        by_itself: bool,
-        pays: Option<String>,
-        gone: impl Future<Output = ()>,
-        within: Duration,
-    ) -> Reply {
+    async fn waits_for(&self, asks: Asks, gone: impl Future<Output = ()>) -> Reply {
+        let Asks {
+            line,
+            summary,
+            by_itself,
+            matter,
+            again,
+            within,
+        } = asks;
         let id = self.next_question("ask");
         let answer = self.confirms.listen(&id);
         self.announced.set(by_itself);
-        self.pays.set(pays.is_some());
+        self.matter.set(matter);
         self.wire.show(Label::Asking);
+        let is_money = matter == Matter::Money;
         let request = ConfirmRequest {
             confirm_id: id,
             cmd_id: line.map(name),
             summary,
             countdown_s: within.as_secs_f64(),
             by_itself: by_itself.then_some(true),
-            pays: pays.is_some().then_some(true),
+            pays: is_money.then_some(true),
         };
         self.wire.tell(ev::CONFIRM_REQUEST, &request);
-        let again = pays
-            .filter(|_| !by_itself)
-            .map(|summary| ConfirmRequest { summary, ..request });
-        let has_no_end = again.is_some();
-        self.again.replace(again);
+        self.again.replace(again.map(|summary| Again {
+            request: ConfirmRequest { summary, ..request },
+            until: Instant::now() + within,
+        }));
+        let has_no_end = is_money && !by_itself;
         let reply = match has_no_end {
             true => unless(gone, answer.comes()).await.unwrap_or(Some(Reply::Gone)),
             false => answer.within(within + ANSWERS_LATER).await,
@@ -448,7 +512,7 @@ mod tests {
     use futures_util::future::join;
     use serde_json::{Value, json};
     use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
-    use tokio::time::{Instant, timeout};
+    use tokio::time::timeout;
 
     use super::*;
     use crate::session::testing::event;
@@ -558,7 +622,8 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn a_list_of_messages_waits_as_long_as_a_conversation_does() {
         let (client, mut app) = client();
-        let asks = || client.agrees("4 messages. Shall I send them?".into());
+        let again = "The 4 messages still wait. Shall I send them?";
+        let asks = || client.agrees("4 messages. Shall I send them?".into(), again.into());
         let (reply, ()) = join(asks(), async {
             let asked = event_of(&mut app, "confirm.request");
             assert_eq!(asked["countdown_s"], json!(1800.0));
@@ -571,6 +636,59 @@ mod tests {
         let start = Instant::now();
         assert_eq!(asks().await, Reply::Nothing);
         assert_eq!(start.elapsed(), PAST_LASTS + ANSWERS_LATER);
+    }
+
+    /// They were told the time meanwhile, and say "OK" to that.
+    #[tokio::test(start_paused = true)]
+    async fn a_yes_after_something_else_sends_no_list() {
+        let (client, mut app) = client();
+        let again = "The 4 messages still wait. Shall I send them?";
+        let asks = client.agrees("4 messages. Shall I send them?".into(), again.into());
+        let says = |words: &str| client.hears(words, client.question().as_ref());
+        let (reply, ()) = join(asks, async {
+            let first = event_of(&mut app, "confirm.request");
+            for words in ["what time is it", "delete them"] {
+                assert!(!says(words), "{words}: that is for somebody else");
+                sleep(Duration::from_secs(300)).await;
+                client.overhears(words);
+                assert!(says("ok"), "{words}: it is no request either");
+                let asked = event_of(&mut app, "confirm.request");
+                assert_eq!(
+                    (&asked["confirm_id"], &asked["summary"]),
+                    (&first["confirm_id"], &json!(again))
+                );
+                assert!(client.question().is_some(), "{words}: nothing went out");
+            }
+            // What is left of the half hour.
+            client.talks_on();
+            assert!(says("ok"));
+            assert_eq!(event_of(&mut app, "confirm.request")["countdown_s"], json!(1200.0));
+            // Thanks, and what was a yes to it already, are no other subject.
+            client.overhears("thanks");
+            client.overhears("ok");
+            assert!(says("ok"), "that is to the question");
+        })
+        .await;
+        assert_eq!(reply, Reply::Yes);
+    }
+
+    /// Whoever says what they want is not asked twice.
+    #[tokio::test(start_paused = true)]
+    async fn a_yes_that_says_what_it_sends_needs_no_second_question() {
+        for (words, goes) in [("Sí, envíalos.", Reply::Yes), ("No.", Reply::No)] {
+            let (client, mut app) = client();
+            let asks = client.agrees(
+                "Son 4 mensajes. ¿Los envío?".into(),
+                "Siguen esperando. ¿Los envío?".into(),
+            );
+            let (reply, ()) = join(asks, async {
+                event_of(&mut app, "confirm.request");
+                client.talks_on();
+                assert!(client.hears(words, client.question().as_ref()));
+            })
+            .await;
+            assert_eq!(reply, goes, "{words}");
+        }
     }
 
     /// In Spanish it is a laugh, and somebody may speak that.

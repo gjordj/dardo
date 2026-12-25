@@ -376,7 +376,9 @@ impl Session {
     async fn goes_to_the_work(&self, words: &str, about: &About, by: By, came: &Came) -> bool {
         let seen = about.question.as_ref();
         if !is_stop(words) {
-            return self.place.client.hears(words, seen) || self.planning.overhears(words);
+            let client = &self.place.client;
+            client.overhears(words);
+            return client.hears(words, seen) || self.planning.overhears(words);
         }
         // To a line that waited for them it was a no, and that is all.
         let is_for_an_app = is_cancel(words) && seen.is_none();

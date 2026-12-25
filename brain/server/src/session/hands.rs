@@ -125,7 +125,7 @@ impl RunHands {
     }
 
     fn say(&self, text: &str) {
-        self.client.wire.say(text);
+        self.client.says(text);
         self.client.did(Last::said(self.clock.now()));
     }
 
