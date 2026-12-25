@@ -5,6 +5,8 @@ use dardo_instant::{Intent, Last, Situation, by_name, is_taken, meaning, recogni
 use dardo_kernel::Platform;
 use dardo_kernel::config::SpokenShortcut;
 use dardo_speech::{is_mute, is_stop};
+use dardo_text::Language;
+use dardo_text::tongue::Tongue;
 
 use crate::spoken::{LIVE, after, assert_for_the_model};
 
@@ -1443,8 +1445,6 @@ fn a_shortcut_that_somebody_has_stays_theirs() {
         means: "ouvre Notes".into(),
     }];
     assert_eq!(meaning("Copie.", &own).as_deref(), Some("ouvre Notes"));
-    assert!(is_taken("copie") && is_taken("lauter") && is_taken("次のタブ"));
-    assert!(!is_taken("courrier") && !is_taken("Mittagspause"));
     // In the two languages that had orders before, it was none then either.
     let own = [SpokenShortcut {
         says: "pausa".into(),
@@ -1452,4 +1452,37 @@ fn a_shortcut_that_somebody_has_stays_theirs() {
     }];
     assert_eq!(meaning("Pausa.", &own), None);
     assert!(matches!(recognize("Pausa.", &LIVE), Some(Intent::Press(_))));
+}
+
+/// Nobody has to keep free what only others say.
+#[test]
+fn a_new_shortcut_may_be_an_order_in_a_language_that_is_not_theirs() {
+    for (says, language) in [
+        ("monte", Language::French),
+        ("encore", Language::French),
+        ("recharge", Language::French),
+        ("copie", Language::French),
+        ("colar", Language::Portuguese),
+        ("lauter", Language::German),
+        ("次のタブ", Language::Japanese),
+    ] {
+        assert!(is_taken(says, Tongue::Other(language)), "{says}");
+        for tongue in [
+            Tongue::Unknown,
+            Tongue::English,
+            Tongue::Spanish,
+            Tongue::OnlySpanish,
+            Tongue::Other(Language::Greek),
+        ] {
+            assert!(!is_taken(says, tongue), "{says}, for {tongue:?}");
+        }
+    }
+    for says in ["courrier", "Mittagspause", "mais"] {
+        assert!(!is_taken(says, Tongue::Other(Language::French)), "{says}");
+    }
+    // These two are heard whatever the computer is in, and so is what stops.
+    for says in ["scroll down", "baja", "stop", "arrête"] {
+        assert!(is_taken(says, Tongue::Other(Language::French)), "{says}");
+        assert!(is_taken(says, Tongue::Spanish), "{says}");
+    }
 }

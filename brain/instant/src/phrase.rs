@@ -5,13 +5,14 @@ use std::iter;
 use dardo_kernel::Platform;
 use dardo_lines::keys::{combo, joined};
 use dardo_lines::{MAX_TYPED, Nth, Tab};
+use dardo_text::Language;
 use dardo_text::text::{len, split, strip};
 use dardo_text::unicode::lower_without_marks;
 
 use crate::Intent;
 use crate::cards;
 use crate::dictation;
-use crate::in_english::in_english;
+use crate::in_english::{in_english, in_english_from};
 use crate::last::Last;
 use crate::link::link;
 use crate::name::name_to_open;
@@ -68,12 +69,12 @@ pub fn tab_alone(text: &str) -> Option<u8> {
 
 /// The command that `text` asks for, in any of the languages that Dardo hears. `None`: it is a task for the model.
 pub fn recognize(text: &str, situation: &Situation) -> Option<Intent> {
-    let said = in_english(text);
-    if said.is_empty() {
-        return in_english_or_spanish(text, situation);
-    }
-    // These words are never the name of something to open: "abre uma nova aba" is no app.
-    said.iter().find_map(|said| in_english_or_spanish(said, situation))
+    first_that_fits(&in_english(text), text, situation)
+}
+
+/// The same, for who speaks this one beside English and Spanish.
+pub fn recognize_in(language: Language, text: &str, situation: &Situation) -> Option<Intent> {
+    first_that_fits(&in_english_from(language, text), text, situation)
 }
 
 /// The same, for who speaks one of these two.
@@ -165,6 +166,15 @@ pub fn in_english_or_spanish(text: &str, situation: &Situation) -> Option<Intent
         "open" | "abre" => to_open(after_the_verb(whole), rest, situation).map(Intent::Open),
         _ => None,
     }
+}
+
+/// `said`: the `text` in English, when it is an order in another language.
+fn first_that_fits(said: &[String], text: &str, situation: &Situation) -> Option<Intent> {
+    if said.is_empty() {
+        return in_english_or_spanish(text, situation);
+    }
+    // These words are never the name of something to open: "abre uma nova aba" is no app.
+    said.iter().find_map(|said| in_english_or_spanish(said, situation))
 }
 
 /// An address, a path, an app or a folder. `said`: with the end of the sentence,

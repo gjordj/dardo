@@ -15,6 +15,7 @@ use std::collections::HashSet;
 use std::sync::LazyLock;
 
 use dardo_lines::itself::NAME;
+use dardo_text::Language;
 use dardo_text::answers::{ANSWERS, Answers};
 use dardo_text::text::{len, lower, strip};
 use dardo_text::unicode::{nfkc, without_marks};
@@ -53,6 +54,15 @@ pub fn warm() {
 /// The sentences in English, the likeliest first: "zurück" is the song before, and back to the last page. None: it is
 /// no order in the twelve, or not a certain one.
 pub fn in_english(text: &str) -> Vec<String> {
+    read_by(TABLE.iter(), text)
+}
+
+/// The same, for who speaks this one of them.
+pub fn in_english_from(language: Language, text: &str) -> Vec<String> {
+    read_by(TABLE.iter().filter(|row| row.language == language), text)
+}
+
+fn read_by<'t>(rows: impl Iterator<Item = &'t Spoken> + Clone, text: &str) -> Vec<String> {
     let text = strip(text);
     if len(text) > LONGEST || text.contains(NO_ORDER) || text.starts_with(['\'', '‘']) {
         return vec![];
@@ -61,10 +71,10 @@ pub fn in_english(text: &str) -> Vec<String> {
     let bare = without_marks(&marked);
     let runs_on = marked.contains(|c: char| c >= FIRST_THAT_RUNS_ON);
     let said = |row: &Spoken| row.writing.that_count(&marked, &bare);
-    let rows = || TABLE.iter().filter(|row| row.writing.runs_on == runs_on);
-    let mut read = agreed(rows().filter_map(|row| row.read(&said(row))));
+    let rows = rows.filter(|row| row.writing.runs_on == runs_on);
+    let mut read = agreed(rows.clone().filter_map(|row| row.read(&said(row))));
     if read.is_empty() {
-        read = agreed(rows().filter_map(|row| Some(vec![row.read_with_a_name(text, &said(row))?])));
+        read = agreed(rows.filter_map(|row| Some(vec![row.read_with_a_name(text, &said(row))?])));
     }
     let mark = if text.ends_with(QUESTION_MARKS) { "?" } else { "" };
     read.into_iter().map(|said| said + mark).collect()
@@ -103,6 +113,7 @@ struct Writing {
 /// A row, ready to be held against what somebody says. All the words in it are as [`Writing::plain`] writes them, and in
 /// a list the longest stand first: nothing is to be left of "ein kleines bisschen".
 struct Spoken {
+    language: Language,
     writing: Writing,
     /// Every word that is in the row, or every letter where words run on. Nearly all that people say has another one, and
     /// then nobody looks any further.
@@ -314,6 +325,7 @@ impl Spoken {
             known.extend(writing.words(&writing.letters(words)).map(String::from));
         }
         Spoken {
+            language: row.language,
             known,
             unfinished: writing.ways(row.unfinished).into_iter().collect(),
             but_to_send: anywhere(but_to_send),
@@ -474,7 +486,6 @@ mod tests {
     use dardo_lines::buttons::{Name, plain};
     use dardo_lines::testing::line;
     use dardo_speech::{is_mute, is_stop};
-    use dardo_text::Language;
 
     use super::*;
     use crate::phrase::{Situation, in_english_or_spanish, recognize};
