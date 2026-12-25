@@ -487,8 +487,9 @@ mod tests {
         for (role, name, may_be) in [
             ("AXTextField", "Month", true),
             ("AXPopUpButton", "Month", true),
-            ("AXTextField", "Number", true),
-            ("AXPopUpButton", "Number", false),
+            ("AXTextField", "Card", true),
+            ("AXPopUpButton", "Card", false),
+            ("AXTextField", "Number", false),
             ("AXTextArea", "Month", false),
             ("AXButton", "Month", false),
             ("AXTextField", "Email", false),

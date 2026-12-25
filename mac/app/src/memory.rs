@@ -192,7 +192,13 @@ mod tests {
         ] {
             assert_eq!(after(&[said]), Memory::default(), "{said}");
         }
-        assert_ne!(after(&["pinta el panel de Opinión"]), Memory::default());
+        for said in [
+            "pinta el panel de Opinión",
+            "Dile a Claude Code que mire el PR 1234",
+            "ejecuta el código de la línea 120",
+        ] {
+            assert_ne!(after(&[said]), Memory::default(), "{said}");
+        }
         let key = ["abcdef", "ghijkl", "0123456789"].concat();
         let memory = after(&[
             &format!("use \"{key}\" for the build"),

@@ -843,6 +843,27 @@ mod tests {
     }
 
     #[tokio::test(flavor = "local", start_paused = true)]
+    async fn an_order_about_a_program_keeps_its_words_and_its_picture() {
+        for said in [
+            "Dile a Claude Code que mire el PR 1234",
+            "run the code in line 120",
+            "qué es el código de error 404",
+        ] {
+            let world = World::new();
+            world.turns(10);
+            let trace = world.begins(said);
+            trace.goes_out();
+            world.runs(&trace, OPENS);
+            drop(trace);
+            after(100).await;
+            world.turns(20);
+            after(3000).await;
+            let order = world.told().1.remove(0);
+            assert_eq!((&*order.said, seen(&order)), (said, vec![Some(20)]));
+        }
+    }
+
+    #[tokio::test(flavor = "local", start_paused = true)]
     async fn another_program_does_not_wait_for_a_picture() {
         let world = World::new();
         let (trace, heard) = world.traces.asks("Claude Code", "open Notes", None);

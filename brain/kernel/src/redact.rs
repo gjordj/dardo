@@ -41,6 +41,32 @@ const KEYS: &str = r"api.?key|secret(?!ar)|token|clave|schlüssel|chiave|c[oóò
 const CARD_CODES: &str = r"\b(?:cv[vc]2?|csc|kod)\b|prüf(?:nummer|ziffer)|sicherheitscode|beveiligingscode|cryptogramme|[安校][全验驗][码碼]";
 /// A code, when there is a number beside it.
 const CODES: &str = r"\b(?:codes?|mã)\b|رمز|كود|コード|코드|代码|代碼";
+/// What is called one and lets nobody in: a program, and what it says when it fails. Who works on programs says them all
+/// day.
+const OPEN_CODES: &[&str] = &[
+    // Not only in English. "Quellcode" and "foutcode" are words of their own, and a code for iCloud is a code.
+    r"\b(?:claude|vs|visual studio|source|error|status|exit|http|qr|bar|zip|postal)[ -]?codes?",
+    "codes? (?:source|d['’](?:erreur|état)|de (?:statut|sortie)|(?:à )?barres|postal|http|qr)",
+    // Spanish and Portuguese, Italian
+    r"c[oó]digos?[ -](?:de )?(?:fuente|fonte|error|erro|estado|status|salida|saída|barras|postal|http|qr)\b",
+    "codic[ei] (?:sorgente|(?:di |d['’])?errore|di (?:stato|uscita)|a barre|postale|http|qr)",
+    // Polish, Greek
+    "kod(?:y|u|em|ów)? (?:źródłow|błęd|status|wyjści|kreskow|pocztow|http|qr)",
+    "κωδικ(?:ός|ό|ού|οί|ούς) (?:σφάλματος|κατάστασης|εξόδου|http|qr)",
+    // Arabic, Vietnamese
+    "(?:رمز|كود) (?:ال)?(?:خطأ|حالة|خروج|مصدر|qr)|الكود المصدري|الرمز البريدي",
+    "mã (?:nguồn|lỗi|trạng thái|thoát|vạch|bưu chính|bưu điện|http|qr)",
+    // Japanese, Korean, Chinese
+    "(?:ソース|エラー|ステータス|終了|バー|qr ?)コード",
+    "(?:소스|오류|에러|상태|종료|바|qr) ?코드",
+    "(?:源|错误|錯誤|状态|狀態|退出)(?:代码|代碼)",
+];
+/// Which line, which request, which version: with one of these before it a number is no code.
+const PLACES: &str = "lines?|l[ií]neas?|lignes?|zeilen?|rig(?:a|he)|linhas?|regels?|lini[aięe]|wiersz[aeu]?|γραμμ(?:ή|ής|ές)|dòng\
+                      |(?:ال)?سطر|prs?|pull requests?|merge requests?|issues?|versi[oó]n(?:e|en)?|versão|errors?|erreurs?|fehler\
+                      |errore|erros?|http|status|port|puerto";
+/// The same after it.
+const PLACES_AFTER: &str = "行|번째 ?줄|번 ?줄|줄";
 
 const MARK: &str = "[redacted]";
 /// In what somebody said, which they read again.
@@ -79,7 +105,30 @@ pub fn names_a_secret(text: &str) -> bool {
         let elsewhere = PASSWORDS_ELSEWHERE.join("|");
         Pattern::new(&format!("{PASSWORDS}|{elsewhere}|{KEYS}"), IGNORE_CASE)
     });
-    NAMES.is_in(text)
+    speaks_of(&NAMES, text)
+}
+
+/// Whether one of these words is in it, and not only in the name of something else. That is asked only then: nearly
+/// nobody says one.
+fn speaks_of(words: &Pattern, text: &str) -> bool {
+    words.is_in(text) && words.is_in(&without_open_codes(text))
+}
+
+/// The text without what is only called a code, and without the numbers that say where something is.
+fn without_open_codes(text: &str) -> String {
+    static OPEN: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(&OPEN_CODES.join("|"), IGNORE_CASE));
+    static PLACE: LazyLock<Pattern> = LazyLock::new(|| {
+        let before = format!(r"\b(?:{PLACES})[ #]*(?:n[º°.]? ?|number |número )?\d+(?:\.\d+)*");
+        Pattern::new(&format!(r"{before}|#\d+|\d+ ?(?:{PLACES_AFTER})"), IGNORE_CASE)
+    });
+    static CODE: LazyLock<Pattern> = LazyLock::new(|| Pattern::new("c[oó]digos?|codic[ei]", IGNORE_CASE));
+    let named = OPEN.replace(text, |_| " ".into());
+    let rest = PLACE.replace(&named, |_| " ".into());
+    // "El código de la línea 120" is that of a program, unless another number is left: that one may be a code.
+    match rest == named || rest.contains(char::is_numeric) {
+        true => rest,
+        false => CODE.replace(&rest, |_| " ".into()),
+    }
 }
 
 /// Whether this names or holds what nobody may keep for the user: a password, a code, a
@@ -100,23 +149,30 @@ pub fn holds_a_secret(text: &str) -> bool {
 fn has_a_code(text: &str) -> bool {
     static A_CODE: LazyLock<Pattern> =
         LazyLock::new(|| Pattern::new(&format!(r"(?:{CODES}).*\d|\d.*(?:{CODES})"), IGNORE_CASE));
-    A_CODE.is_in(text)
+    speaks_of(&A_CODE, text)
 }
 
 /// What somebody said, for whoever keeps or shows it: without the number of a card and what goes with it, and without a
 /// code.
 pub fn without_codes(said: &str) -> String {
     static OF_A_CARD: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(CARD_CODES, IGNORE_CASE));
+    if has_a_card(said) {
+        return without_all_numbers(said);
+    }
     let least = match () {
         // Its date has two of them.
-        () if has_a_card(said) || OF_A_CARD.is_in(said) => 2,
+        () if speaks_of(&OF_A_CARD, said) => 2,
         () if names_a_secret(said) || has_a_code(said) => 3,
         () => return said.to_owned(),
     };
-    without_numbers(said, least, HIDDEN).into_owned()
+    match without_numbers(&without_open_codes(said), least, HIDDEN) {
+        // The only number is that of a line.
+        Cow::Borrowed(_) => said.to_owned(),
+        Cow::Owned(_) => without_numbers(said, least, HIDDEN).into_owned(),
+    }
 }
 
-/// The same where something that they said went into a field for a card or for a code.
+/// The same where a card is in it, or something that they said went into a field for a card or for a code.
 pub fn without_all_numbers(said: &str) -> String {
     without_numbers(said, 2, HIDDEN).into_owned()
 }
@@ -361,6 +417,88 @@ mod tests {
             ("order 100482 is late", "order 100482 is late"),
         ] {
             assert_eq!(without_codes(said), kept, "{said}");
+        }
+    }
+
+    /// Whoever works on a program says these all day.
+    #[test]
+    fn what_is_only_called_a_code_stays_in_the_words() {
+        for said in [
+            "Dile a Claude Code que mire el PR 1234",
+            "Tell Claude Code to look at PR 1234",
+            "abre VS Code en la línea 120",
+            "open Visual Studio Code and go to line 120",
+            "why does it end with exit code 137",
+            "it answers with HTTP code 503",
+            "the status codes are 200 and 404",
+            "run the code in line 120",
+            "review the code of pull request #1234",
+            "scan the QR code on page 212",
+            "my zip code is 90210",
+            "qué significa el código de error 404",
+            "el código de estado 500 sale otra vez",
+            "busca en el código fuente la línea 120",
+            "ejecuta el código de la línea 120",
+            "mira la línea 120 del código",
+            "revisa el código y dime qué hace la línea 120",
+            "revisa el código en el PR #1234 y contesta a Ana",
+            "compila el código de la versión 0.4.88",
+            "le code d’erreur 404",
+            "regarde le code source à la ligne 120",
+            "der Fehlercode ist 404",
+            "starte den Code in Zeile 120",
+            "il codice di errore 404",
+            "guarda il codice alla riga 120",
+            "abre o código-fonte na linha 120",
+            "o código da linha 120",
+            "voer de code op regel 120 uit",
+            "uruchom kod z linii 120",
+            "otwórz kod źródłowy w wierszu 120",
+            "ο κωδικός σφάλματος είναι 404",
+            "رمز الخطأ هو 404",
+            "شغل الكود في السطر 120",
+            "エラーコード404を調べて",
+            "120行目のコードを実行して",
+            "오류 코드 404가 뭐야",
+            "코드 120번 줄을 실행해",
+            "错误代码404是什么意思",
+            "运行第120行的代码",
+            "mã lỗi 404 là gì",
+            "chạy mã ở dòng 120",
+        ] {
+            assert_eq!(without_codes(said), said);
+            assert!(!names_a_secret(said), "{said}");
+        }
+    }
+
+    #[test]
+    fn a_code_beside_them_is_one_all_the_same() {
+        for (said, kept) in [
+            ("my code is 4821", "my code is •••"),
+            (
+                "Claude Code asks for a code, it is 482913",
+                "Claude Code asks for a code, it is •••",
+            ),
+            ("the code for PR 1234 is 482913", "the code for PR ••• is •••"),
+            ("error, the code is 482913", "error, the code is •••"),
+            ("log in with code 482913 on line 2", "log in with code ••• on line 2"),
+            (
+                "Dile a Claude Code que el código es 482913",
+                "Dile a Claude Code que el código es •••",
+            ),
+            ("el código es 4821 línea 120", "el código es ••• línea •••"),
+            ("el código de la línea 2 es 482913", "el código de la línea 2 es •••"),
+            ("the code for my iCloud is 482913", "the code for my iCloud is •••"),
+            ("my iCloud code is 482913", "my iCloud code is •••"),
+            ("my card goes in line 4111111111111111", "my card goes in line •••"),
+            ("o código da porta 4711", "o código da porta •••"),
+            ("il codice della porta 4711", "il codice della porta •••"),
+            ("kod to 482913", "kod to •••"),
+            ("コードは482913です", "コードは•••です"),
+            ("代码是482913", "代码是•••"),
+        ] {
+            assert_eq!(without_codes(said), kept, "{said}");
+            assert!(holds_a_secret(said), "{said}");
         }
     }
 

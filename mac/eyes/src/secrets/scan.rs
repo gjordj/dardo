@@ -269,13 +269,15 @@ mod tests {
             frame(number),
             list("Month", 2.0),
             list("Country", 9.0),
-            frame(plain(3.0).titled("Number")),
+            frame(plain(3.0).titled("Card")),
+            // That of the house.
+            plain(9.0).titled("Number"),
             frame(plain(4.0).titled("Security code")),
             plain(9.0).titled("Email"),
         ]);
         let app = app(&[
             window(&[form]),
-            window(&[web(&[elsewhere.clone(), plain(21.0).titled("Number")])]),
+            window(&[web(&[elsewhere.clone(), plain(21.0).titled("Card")])]),
         ]);
         let mut fields = scan_all(&app);
         fields.sort_by(|a, b| a.x.total_cmp(&b.x));

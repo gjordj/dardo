@@ -74,14 +74,16 @@ impl Runner {
     }
 }
 
-/// Beside the number of a card "Month" is that of the card. In doubt it is.
+/// Beside the number of a card "Month" is that of the card: in a page, and there in doubt it is.
 fn is_of_a_card(list: &Handle) -> bool {
     let Some(facts) = list.facts() else { return true };
     let is_beside_one = || {
         let around = list.clone().outwards();
         let page = around.filter(|(_, facts)| facts.role == "AXWebArea").last();
-        let fields = page.map(|(page, _)| page.text_fields(FIELDS));
-        let Some(Ok(Some(fields))) = fields else { return true };
+        let Some((page, _)) = page else { return false };
+        let Ok(Some(fields)) = page.text_fields(FIELDS) else {
+            return true;
+        };
         let mut hidden = fields.iter().filter_map(|field| field.facts()?.hides());
         hidden.any(|what| what == Secret::Card)
     };

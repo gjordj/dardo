@@ -92,23 +92,29 @@ fn is_like_a_card(name: &str) -> bool {
 
 static PASSWORD: LazyLock<Kind> = LazyLock::new(|| Kind {
     is: Words::of(&[&table::PASSWORDS]),
-    is_not: Words::of(&[&table::NO_PASSWORDS, &table::SEARCHES]),
+    is_not: Words::of(&[&table::NO_PASSWORDS, &table::WHO, &table::SEARCHES]),
+    is_read: true,
 });
 static CARD: LazyLock<Kind> = LazyLock::new(|| Kind {
     is: Words::of(&[&table::CARDS]),
     is_not: Words::of(&[&table::NO_CARDS, &table::SEARCHES]),
+    is_read: false,
 });
 static CARD_DATE: LazyLock<Kind> = LazyLock::new(|| Kind::beside_a_card(&table::CARD_DATES));
 static CARD_PART: LazyLock<Kind> = LazyLock::new(|| Kind::beside_a_card(&table::CARD_PARTS));
 static CODE: LazyLock<Kind> = LazyLock::new(|| Kind {
     is: Words::of(&[&table::CODES]),
     is_not: Words::of(&[&table::SEARCHES]),
+    is_read: false,
 });
 
 /// What one kind of secret is called, and what has such a word in it and is none.
 struct Kind {
     is: Words,
     is_not: Words,
+    /// What it is called inside counts only where somebody reads nothing: a page calls its field for an e-mail
+    /// "forgotPasswordEmail". A password that shows dots needs no name.
+    is_read: bool,
 }
 
 impl Kind {
@@ -116,6 +122,7 @@ impl Kind {
         Kind {
             is: Words::of(&[is]),
             is_not: Words::of(&[&table::NO_CARDS, &table::NO_CARD_DATES, &table::SEARCHES]),
+            is_read: false,
         }
     }
 
@@ -123,6 +130,9 @@ impl Kind {
     fn is_named(&self, read: &[String], inside: &[String]) -> bool {
         let is_none = |name: &String| self.is_not.are_in(name);
         let is_one = |name: &String| self.is.are_in(name) && !is_none(name);
+        let says_something = |name: &String| !name.trim().is_empty();
+        let is_enough = self.is_read && read.iter().any(says_something);
+        let inside: &[String] = if is_enough { &[] } else { inside };
         !read.iter().any(is_none) && read.iter().chain(inside).any(is_one)
     }
 }
@@ -294,12 +304,12 @@ mod tests {
             "confirm_password",
             "newPassword",
             "Wi-Fi password",
-            "PASSCODE",
             "Password (you find it on your router)",
             "Repite la contraseña",
             "Contrasena",
             "Clave",
             "Clave de acceso",
+            "Contraseña de usuario",
             "Votre mot de passe",
             "WLAN-Passwort bestätigen",
             "Chiave di accesso",
@@ -315,6 +325,22 @@ mod tests {
         }
         for name in [
             "",
+            "Enter your email to reset your password",
+            "Username or e-mail, to get a new password",
+            "Introduce tu correo para restablecer la contraseña",
+            "Usuario o correo para recuperar la contraseña",
+            "Votre adresse e-mail, pour un nouveau mot de passe",
+            "E-Mail-Adresse, um das Passwort zurückzusetzen",
+            "Il tuo nome utente, per una nuova password",
+            "Nome de usuário para recuperar a senha",
+            "Je gebruikersnaam voor een nieuw wachtwoord",
+            "Podaj adres e-mail, aby zmienić hasło",
+            "Όνομα χρήστη για νέο κωδικό πρόσβασης",
+            "البريد الإلكتروني لاستعادة كلمة المرور",
+            "パスワード再設定用のメールアドレス",
+            "비밀번호를 찾으려면 이메일을 입력하세요",
+            "输入您的邮箱以重置密码",
+            "Nhập email để đặt lại mật khẩu",
             "Passenger",
             "Passport number",
             "Boarding pass",
@@ -413,6 +439,8 @@ mod tests {
             ("one-time-code", Secret::Code),
             ("otpInput", Secret::Code),
             ("2FA code", Secret::Code),
+            // Of a meeting as well.
+            ("PASSCODE", Secret::Code),
             ("Introduce el código que te hemos enviado", Secret::Code),
             ("mTAN", Secret::Code),
             ("ワンタイムパスワード", Secret::Password),
@@ -487,10 +515,17 @@ mod tests {
         ] {
             assert!(is_one(name, true) && is_one(name, false), "{name}");
         }
-        for name in ["Number", "Número", "Card", "PIN", "番号"] {
+        for name in ["Card", "PIN", "Datos de la tarjeta", "Kartendaten", "カード"] {
             assert!(!is_one(name, true) && is_one(name, false), "{name}");
         }
         for name in [
+            // Of the house.
+            "Number",
+            "Número",
+            "Nº",
+            "Nummer",
+            "Nr.",
+            "番号",
             "Month of birth",
             "Mes de nacimiento",
             "Name on card",
@@ -539,6 +574,20 @@ mod tests {
             Some(Secret::Password)
         );
         assert_eq!(hides(["", "Search", ""], "", ["password-list", ""]), None);
+        assert_eq!(
+            hides(["Email", "", ""], "", ["reset_password_request_form_email", ""]),
+            None
+        );
+        assert_eq!(
+            hides(["", "Name of the network", ""], "", ["wifi-password-name", ""]),
+            None
+        );
+        assert_eq!(
+            hides(["", "", "••••••••"], "", ["password", ""]),
+            Some(Secret::Password),
+            "dots say nothing"
+        );
+        assert_eq!(hides(["Your card", "", ""], "", ["cc-number", ""]), Some(Secret::Card));
         assert_eq!(
             hides(["", "", ""], "Type your password", ["", ""]),
             Some(Secret::Password)

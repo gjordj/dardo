@@ -152,6 +152,19 @@ fn a_stop_ends_the_wait_for_a_list() {
     assert!(stopped.elapsed() < PATIENCE - 3 * LOOK);
 }
 
+/// As in a calendar of the Mac. A page that nobody can search may have a card.
+#[test]
+fn a_month_in_no_page_is_that_of_no_card() {
+    for (around, told) in [("AXGroup", Some("March")), ("AXWebArea", None)] {
+        let list = list("January").titled("Month");
+        let around = FakeElement::new(around).of(NOTES);
+        let mut world = world_with(&[around.around(std::slice::from_ref(&list))]);
+        world.act(click(LIST.center()), &only_notes(Mode::Drive)).unwrap();
+        let chosen = world.picks(Order::Act(click(INSIDE)), &list, "March");
+        assert_eq!(chosen.as_deref(), told);
+    }
+}
+
 /// That of a birthday is told, and that of a card is not.
 #[test]
 fn what_is_chosen_in_a_list_of_a_card_is_told_to_nobody() {
