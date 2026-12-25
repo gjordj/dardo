@@ -317,7 +317,7 @@ Your basket
 Ink, black
 
 ## shop.again
-The one of last time
+Same as last time
 
 ## shop.total
 Total
