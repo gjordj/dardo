@@ -31,6 +31,9 @@
 //! something else was talked of the yes has to be to it: "sí, envíalos" (`says_to_send`).
 //! What they only dictated ("escribe llego tarde") is no question: a line that
 //! sends it is refused, and the model leaves it in its field (`dictated`).
+//! What only they can do is none either (`Matter::Theirs`): a yes says that it is done and lets
+//! nothing go, and "vale, voy" that they are at it. The box where a page asks whether a person
+//! is there is such a thing, and no line presses it, whatever they asked for (`person`).
 //!
 //! `tests/fixtures` holds what the gate says about thousands of texts, lines
 //! and whole calls. Whoever changes a rule sees there everything it reaches.
@@ -54,6 +57,7 @@ pub mod keys;
 mod linear;
 mod own;
 mod payment;
+mod person;
 mod phrases;
 mod question;
 mod reading;
