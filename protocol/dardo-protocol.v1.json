@@ -657,7 +657,7 @@
       "properties": {
         "confirm_id": {"type": "string"},
         "ended": {"enum": ["paid", "not paid", "unknown"]},
-        "why": {"type": "string", "description": "Why nothing was paid, in a few words for the user, in the language they talk in. Not there: they said no or stopped it."}
+        "why": {"type": "string", "description": "Why nothing was paid: a sentence of its own for the user, in the language they talk in. Not there: they said no or stopped it, or they are asked again because it costs something else."}
       },
       "examples": [
         {"confirm_id": "0006", "ended": "paid"},

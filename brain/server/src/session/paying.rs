@@ -4,16 +4,24 @@
 use std::cell::{Cell, OnceCell};
 use std::rc::Rc;
 
-use dardo_gate::{Reply, nothing_paid};
-use dardo_live::{Failure, LOOK_AT_IT};
+use dardo_gate::Reply;
+use dardo_live::LOOK_AT_IT;
 use dardo_protocol::brain::{Paid, PaymentBegan, PaymentEnded};
 use dardo_protocol::ev;
+use dardo_text::text::{capital, on_one_line};
 use dardo_text::tongue::Tongue;
 
 use super::wire::Wire;
 
+// Why it is not paid.
+const GONE: [&str; 2] = [
+    "The payment is no longer on the screen.",
+    "El pago ya no está en la pantalla.",
+];
 /// They said yes, and it was not pressed after all.
-const NOT_PRESSED: [&str; 2] = ["I paid nothing.", "No he pagado nada."];
+const NOT_PRESSED: [&str; 2] = ["I did not press the button.", "No he pulsado el botón."];
+/// Why, in letters. It is a few words, and the page can say anything.
+const WHY: usize = 160;
 /// What the model is told that says what came of a payment.
 pub const NOTHING_TO_PAY: &str = "they let no payment go, or you have said already what came of it";
 
@@ -63,7 +71,7 @@ impl Paying {
                     self.wire.tell(ev::PAYMENT_BEGAN, &PaymentBegan { confirm_id });
                 }
             }
-            Reply::Gone => self.ends(Paid::No, Some(nothing_paid(self.tongue))),
+            Reply::Gone => self.ends(Paid::No, Some(self.tongue.pick(GONE))),
             Reply::No | Reply::Else(_) | Reply::Nothing => self.ends(Paid::No, None),
         }
     }
@@ -118,7 +126,7 @@ impl Paying {
         let Some(confirm_id) = self.confirm_id.get().filter(|_| was != Stage::Over).cloned() else {
             return;
         };
-        let why = why.map(|why| Failure::because(why).what);
+        let why = why.map(|why| capital(&on_one_line(why, WHY)));
         let ended = PaymentEnded { confirm_id, ended, why };
         self.wire.tell(ev::PAYMENT_ENDED, &ended);
     }

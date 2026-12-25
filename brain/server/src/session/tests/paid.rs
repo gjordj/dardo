@@ -5,7 +5,7 @@ use super::pays::shows;
 use super::*;
 
 const PRESSES: &str = "click 10 10";
-const GONE: &str = "No he pagado nada: el pago ya no está en la pantalla.";
+const GONE: &str = "El pago ya no está en la pantalla.";
 const TELLS: &str = "[Dardo note] That pays.";
 
 /// They have asked Claude to pay, in front of the button for it.
@@ -42,7 +42,7 @@ fn payments(world: &World) -> Vec<String> {
 
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn the_page_says_whether_it_is_paid() {
-    let declined = "not paid \"La tarjeta no tiene saldo\"";
+    let declined = "not paid \"la tarjeta no tiene saldo\"";
     for (replies, came, said) in [
         (
             &[PRESSES, "paid\nDONE Llega el martes."][..],
@@ -115,7 +115,7 @@ async fn what_the_app_did_not_press_is_not_paid() {
     world.app.fails.borrow_mut().push_back("stale_target");
     world.types("sí, paga", false).await;
     sleep(Duration::from_secs(20)).await;
-    assert_eq!(payments(&world), ["let go", "not paid: No he pagado nada."]);
+    assert_eq!(payments(&world), ["let go", "not paid: No he pulsado el botón."]);
     assert!(!model.prompt(1).contains(TELLS), "{}", model.prompt(1));
 }
 
