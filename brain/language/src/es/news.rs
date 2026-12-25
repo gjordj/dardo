@@ -53,6 +53,8 @@ const VERSIONS: &[Version] = &[
             "Enviar, pagar y escribir contraseñas: un interruptor cada uno",
             "Los menús también van por su nombre: «pulsa Exportar»",
             "Encuentra un botón por la primera línea de lo que dice",
+            "«Abre los ajustes de cámara» abre esa página de Privacidad",
+            "Espera a una página lenta antes de decir «no se ha enviado»",
         ],
     },
     Version {

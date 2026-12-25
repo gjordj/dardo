@@ -53,6 +53,8 @@ const VERSIONS: &[Version] = &[
             "To send, to pay and to type passwords: a switch for each",
             "Menus go by their name, too: “press Export”",
             "A button is found by the first line of what it says",
+            "“Open the camera settings” opens that page of Privacy",
+            "It waits for a slow page before it says “not sent”",
         ],
     },
     Version {
