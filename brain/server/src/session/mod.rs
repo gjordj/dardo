@@ -173,7 +173,7 @@ impl Session {
             }
         };
         let ready = self.planning.get_ready();
-        let limits = limits::tell(&place.terms.limits, &place.config.limits, &place.client.wire);
+        let limits = limits::tell(place, || self.is_at_work());
         let tells = join3(count, limits, place.tells_what_was_read());
         join4(fulfil, place.board.follow(), ready, tells).await;
         pending().await
@@ -365,11 +365,15 @@ impl Session {
         trace.unless_begun(self.planning.begin(wanted).await)
     }
 
+    fn is_at_work(&self) -> bool {
+        self.place.floor.is_busy() || self.live.is_at_work()
+    }
+
     /// What somebody can mean who says or types something now.
     fn about(&self) -> About {
         About {
             question: self.place.client.question(),
-            was_busy: self.place.floor.is_busy() || self.live.is_at_work(),
+            was_busy: self.is_at_work(),
             ..About::default()
         }
     }

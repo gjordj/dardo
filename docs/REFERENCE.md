@@ -160,6 +160,9 @@ them did. If one is yours, [tell us](https://github.com/manurueda/dardo/issues) 
 - When you ask for a tab and none has that name, your model gets the names of the tabs and windows
   that you have open, at most 40, to find the one you mean. For an app it gets the names of up to
   five that are called nearly so.
+- With **Show my Claude usage in the menu bar** on, your Claude Code asks Anthropic how much of
+  your plan is used, at most every 15 minutes and only while Dardo has nothing to do. No model is
+  asked, and no word and no picture of yours goes with it.
 - If you picked another model, that one gets all this in place of Claude. The app names everybody
   who gets something, under **What is sent** in the settings.
 

@@ -5,8 +5,9 @@ use std::rc::Rc;
 use dardo_http::Http;
 use dardo_kernel::config::ConfigError;
 use dardo_kernel::{Config, Conversation, Model, Recognizer};
-use dardo_models::claude_process::{ClaudeCode, KeptClaude};
+use dardo_models::claude_process::{ClaudeCode, KeptClaude, ask_limits};
 use dardo_speech::{HOW_TO_GET_ONE, OnDevice, Store};
+use futures_util::future::LocalBoxFuture;
 
 /// Turns of one Claude Code process: it keeps every screenshot it was sent.
 const TURNS: u32 = 24;
@@ -21,6 +22,10 @@ pub trait Outside {
 
     /// A conversation with their Claude Code. `system` says what its instructions are when it starts.
     fn claude(&self, config: &Config, model: &str, system: Box<dyn Fn() -> String>) -> Box<dyn Conversation>;
+
+    /// Their Claude Code says how much of their plan is used, to whoever follows
+    /// `config.limits`.
+    fn ask_limits<'a>(&self, config: &'a Config) -> LocalBoxFuture<'a, ()>;
 
     /// The voice stays on this computer whatever push to talk uses.
     fn ear(&self, config: &Config) -> Result<Rc<dyn Recognizer>, String>;
@@ -37,6 +42,10 @@ impl Outside for Installed {
     fn claude(&self, config: &Config, model: &str, system: Box<dyn Fn() -> String>) -> Box<dyn Conversation> {
         let claude = ClaudeCode::of(config);
         Box::new(KeptClaude::new(claude, model, Some(EFFORT), system, TURNS))
+    }
+
+    fn ask_limits<'a>(&self, config: &'a Config) -> LocalBoxFuture<'a, ()> {
+        Box::pin(ask_limits(config))
     }
 
     fn ear(&self, config: &Config) -> Result<Rc<dyn Recognizer>, String> {
