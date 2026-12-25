@@ -13,7 +13,7 @@ use dardo_protocol::brain::{SEEN_AT_ONCE, numbered};
 use dardo_text::text::{len, on_one_line, prefix};
 use dardo_text::tongue::Tongue;
 
-use crate::matching::{are_alike, names_it};
+use crate::matching::are_alike;
 
 /// The card has room for so many.
 const MOST: usize = 40;
@@ -198,8 +198,9 @@ impl Plan {
 
     /// These steps are none of this procedure. Those of another one begin with the
     /// same number, and most of them are about something else. Without numbers
-    /// they are a list for something new, unless one is known or was added.
-    pub fn is_another(&self, steps: &[Step]) -> bool {
+    /// they are a list for something new, unless one is known or was added. `alike`: whether
+    /// the words of two steps are about the same.
+    pub fn is_another(&self, steps: &[Step], alike: fn(&str, &str) -> bool) -> bool {
         let known = steps
             .iter()
             .filter_map(|step| Some((step, &self.steps[place_of(&self.steps, step)?])));
@@ -208,7 +209,7 @@ impl Plan {
             return known.is_empty() && !steps.iter().any(|step| step.is_added);
         }
         let begins = self.steps.first().is_some_and(|first| place_of(steps, first).is_some());
-        let is_alike = |(step, known): &&(&Step, &Step)| names_it(known.words(), step.words());
+        let is_alike = |(step, known): &&(&Step, &Step)| alike(known.words(), step.words());
         begins && 2 * known.iter().filter(is_alike).count() < known.len()
     }
 
@@ -630,6 +631,7 @@ pub fn plan(steps: &[&str], done: usize) -> Plan {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::matching::{names_it, share_most};
 
     fn write(list: &mut Plan, steps: &[&str]) -> Result<Vec<String>, String> {
         let steps: Vec<String> = steps.iter().map(|&step| step.into()).collect();
@@ -828,22 +830,29 @@ mod tests {
     #[test]
     fn another_procedure_is_not_mixed_with_it() {
         let list = procedure(17, 5);
-        let is_another = |steps: &[&str]| {
-            let steps: Vec<String> = steps.iter().map(|&step| step.into()).collect();
-            list.is_another(&read(&steps))
-        };
-        assert!(is_another(&["1. Boil the water", "2. Warm the pot"]));
-        assert!(is_another(&["1. Lock the window", "2. Warm the pot", "3. Pour it"]));
-        assert!(is_another(&["Find a train", "Write to Ana"]));
-        for steps in [
-            &["1. Lock the first door", "2. Lock the second one"][..],
-            &["6. In other words"],
-            &["Lock door 6", "Lock door 7"],
-            &["+Water the plants"],
-            &["18. Go home"],
-        ] {
-            assert!(!is_another(steps), "{steps:?}");
+        let steps = |steps: &[&str]| read(&steps.iter().map(|&step| step.into()).collect::<Vec<_>>());
+        for alike in [names_it, share_most] {
+            let is_another = |written: &[&str]| list.is_another(&steps(written), alike);
+            assert!(is_another(&["1. Boil the water", "2. Warm the pot"]));
+            assert!(is_another(&["1. Lock the window", "2. Warm the pot", "3. Pour it"]));
+            assert!(is_another(&["Find a train", "Write to Ana"]));
+            for written in [
+                &["1. Lock the first door", "2. Lock the second one"][..],
+                &["6. In other words"],
+                &["Lock door 6", "Lock door 7"],
+                &["+Water the plants"],
+                &["18. Go home"],
+            ] {
+                assert!(!is_another(written), "{written:?}");
+            }
         }
+        // Every procedure on a computer opens and presses something.
+        let list = plan(&["1. Abre Ajustes", "2. Pulsa General", "3. Pulsa Guardar"], 2);
+        let other = steps(&["1. Abre Correo", "2. Pulsa Redactar", "3. Pulsa Enviar"]);
+        assert!(list.is_another(&other, share_most));
+        // In the middle of one the model may write it again, and shorter.
+        let list = plan(&["1. Lock the back door", "2. Count the till", "3. Lock the front"], 1);
+        assert!(!list.is_another(&steps(&["1. Lock up", "2. Do the till", "3. Front door"]), names_it));
     }
 
     #[test]

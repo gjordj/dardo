@@ -18,6 +18,7 @@ use tokio::time::Instant;
 use crate::desk::{ActingTurn, Adds, Delegated, Desk, News, Note, Order};
 use crate::failure::Failure;
 use crate::history::{LIST_LASTS, Past};
+use crate::matching::{names_it, share_most};
 use crate::plan::{self, BrokenOff, End, Plan};
 use crate::targets::{Targets, has_to_look};
 
@@ -279,12 +280,14 @@ impl Tools {
         let has_numbers = plan::has_numbers(&steps);
         let is_open = self.is_planned.get() || !self.left().is_empty();
         let at_hand = self.plan.borrow().clone();
+        // While the model is at it, it may write it again in other words.
+        let alike = if self.is_planned.get() { names_it } else { share_most };
         let goes_on = match at_hand.has_numbers() {
-            true => is_open && !at_hand.is_another(&steps),
+            true => is_open && !at_hand.is_another(&steps, alike),
             // The model reads a procedure first, and that can be a part of its list.
             false => is_open && !has_numbers,
         };
-        let is_of_it = |before: &BrokenOff| has_numbers && !goes_on && !before.plan.is_another(&steps);
+        let is_of_it = |before: &BrokenOff| has_numbers && !goes_on && !before.plan.is_another(&steps, share_most);
         let before = self.past.list().filter(is_of_it);
         let mut plan = match &before {
             Some(before) => before.plan.clone(),
@@ -1080,6 +1083,29 @@ mod tests {
         sleep(Duration::from_secs(2)).await;
         assert!(tools.broken_off().is_none() && write(&tools, &[]).is_err());
         assert!(!tools.is_to_go_on("sigue"));
+    }
+
+    /// Both open and press something. What is done of the one is not done of the other.
+    #[tokio::test(start_paused = true)]
+    async fn another_procedure_begins_at_its_first_step() {
+        let (world, past) = (World::new(), Past::default());
+        for (asked, steps) in [
+            (
+                "ponlo más grande",
+                ["1. Abre Ajustes", "2. Pulsa General", "3. Pulsa Guardar"],
+            ),
+            (
+                "escribe a Ana",
+                ["1. Abre Correo", "2. Pulsa Redactar", "3. Pulsa Enviar"],
+            ),
+        ] {
+            let tools = world.tools(unbounded_channel().0).goes_on_from(past.clone());
+            tools.begin(asked);
+            write(&tools, &steps).unwrap();
+            assert_eq!(shown(&world), Some((steps.join(", "), 0)));
+            tools.end(None, End::Done).unwrap();
+            tools.end(None, End::Done).unwrap();
+        }
     }
 
     /// "Sigue" can be about that list, or about what they asked for since.

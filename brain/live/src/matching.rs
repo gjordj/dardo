@@ -356,6 +356,18 @@ pub fn names_it(said: &str, name: &str) -> bool {
     words(name).iter().any(|word| said.iter().any(|it| is_like(it, word)))
 }
 
+/// They are about the same, in other words perhaps: more than half of those of the shorter
+/// one are in the other. "Open Mail" and "Open Settings" are not.
+pub fn share_most(one: &str, other: &str) -> bool {
+    let (one, other) = (words(one), words(other));
+    let [few, many] = if one.len() < other.len() {
+        [one, other]
+    } else {
+        [other, one]
+    };
+    2 * few.iter().filter(|word| many.contains(word)).count() > few.len()
+}
+
 /// One of them has all the words of the other: "Pay it" and "Pay it with the blue
 /// card".
 pub fn are_alike(one: &str, other: &str) -> bool {
