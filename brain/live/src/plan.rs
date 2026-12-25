@@ -8,7 +8,7 @@
 
 use std::collections::VecDeque;
 
-use dardo_protocol::brain::numbered;
+use dardo_protocol::brain::{SEEN_AT_ONCE, numbered};
 use dardo_text::text::on_one_line;
 use dardo_text::tongue::Tongue;
 
@@ -135,9 +135,9 @@ impl Plan {
             }
             steps.push(message);
         }
-        if steps.len() > MOST {
+        if steps.len() > SEEN_AT_ONCE {
             return Err(format!(
-                "the list has room for {MOST}: write as many as fit, and the rest once those are over"
+                "the list has room for {SEEN_AT_ONCE}: write as many as fit, and the rest once those are over"
             ));
         }
         Ok(Plan {
@@ -821,7 +821,8 @@ mod tests {
         assert_eq!(list, plan(&all, 0));
         assert_eq!(list.readers(), ["Nora", "Theo Lind", "Ada"]);
         assert!(list.agreed().is_empty(), "they have not said yes to it");
-        let forty_one: Vec<String> = (0..=MOST).map(|n| format!("n{n}: hello")).collect();
+        let thirteen: Vec<String> = (0..=SEEN_AT_ONCE).map(|n| format!("n{n}: hello")).collect();
+        assert!(Plan::of_messages(&thirteen[1..]).is_ok(), "they see all of these");
         for (to, why) in [
             (
                 messages(&["Nora: her talk", "her post"]),
@@ -836,7 +837,7 @@ mod tests {
                 messages(&["Nora Blum: her talk", "Nora: her post"]),
                 "Nora is on it twice: ",
             ),
-            (Plan::of_messages(&forty_one), "the list has room for 40: "),
+            (Plan::of_messages(&thirteen), "the list has room for 12: "),
         ] {
             let error = to.unwrap_err();
             assert!(error.starts_with(why), "{error}");

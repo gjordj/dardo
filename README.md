@@ -176,9 +176,9 @@ that for a moment, as macOS does only with those that it saves.
   up to 40. It is read to its end first. A step is crossed off once the screen shows
   that it worked, and at the end you hear how many are done, and which are not and why.
   After a stop "go on" takes the first open one, for half an hour.
-- **Messages to three people or more** are a list, too: who gets one, and what it is
-  about. You see it before anything goes out, and say yes once for all of it, or first
-  what to change: "not to Theo". Then they go out one after another.
+- **Messages to three people or more** are a list, too, of up to twelve: who gets one,
+  and what it is about. You see it before anything goes out, and say yes once for all of
+  it, or first what to change: "not to Theo". Then they go out one after another.
 - **What you ask for while it is at something** waits there in a colour of its own,
   also when there is no list, until its turn comes. Hide it, and it is still done;
   say "not the court" and it is not.

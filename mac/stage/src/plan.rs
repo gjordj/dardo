@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use dardo_language::list::Texts;
 use dardo_protocol::Label;
-use dardo_protocol::brain::numbered;
+use dardo_protocol::brain::{SEEN_AT_ONCE, numbered};
 
 use crate::life::Life;
 use crate::list::{DONE, Kind, List, Part, Step, fold};
@@ -20,7 +20,7 @@ const LEFT_OFF: Duration = Duration::from_secs(60);
 /// Fewer parts than that are no list, unless the agent begins with one.
 const LONG: usize = 3;
 /// So many lines fit well, also where each of them is two.
-const MOST: usize = 12;
+const MOST: usize = SEEN_AT_ONCE;
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Plan {

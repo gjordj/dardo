@@ -556,6 +556,10 @@ pub struct InkDraw {
     pub ttl_ms: u64,
 }
 
+/// So many parts of a list fit well on the screen. The user is asked about no more of them at once, to see all that they
+/// say yes to.
+pub const SEEN_AT_ONCE: usize = 12;
+
 /// What the agent is going to do for a longer request, part by part. Each one takes the place of the one before, and no
 /// part leaves it while the work goes on.
 #[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq, Eq)]
