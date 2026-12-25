@@ -7,6 +7,7 @@ use dardo_lines::{Element, quote};
 use crate::effect::{Effect, Effects};
 use crate::fields::{is_search, is_terminal};
 use crate::question::short;
+use crate::words::button_does;
 
 const NAME_CHARS: usize = 60;
 
@@ -77,6 +78,14 @@ impl Verdict {
     pub fn sends_to_somebody(&self) -> bool {
         let is_theirs_alone = |on: &Element| is_search(on) || is_terminal(on);
         self.does_send() && !self.target.as_deref().is_some_and(is_theirs_alone)
+    }
+
+    /// One message goes out by it: what is written, or something without words, as a photo.
+    /// Then the button is called just "Send". A row that says "send me that" opens a chat.
+    pub fn is_a_message(&self) -> bool {
+        let is_send = |name: &str| button_does(name) == Some(Effect::Sends);
+        let on = self.target.as_deref().filter(|_| self.does_send());
+        self.sends || on.is_some_and(|on| on.names().into_iter().any(is_send))
     }
 
     fn new(action: Action, reason: impl Into<String>) -> Verdict {
@@ -208,6 +217,26 @@ mod tests {
         }
         let denied = Verdict::deny("never").or_stricter(Some(Verdict::confirm("sends")));
         assert_eq!(denied, Verdict::deny("never"));
+    }
+
+    #[test]
+    fn a_message_goes_out_with_or_without_words() {
+        use crate::testing::element;
+        let of = |name: &str, does: &[Effect]| Verdict {
+            target: Some(element("AXButton", name).into()),
+            ..Verdict::allow("").doing(does.iter().copied())
+        };
+        for (verdict, is_one) in [
+            (of("Send", &[Effect::Sends]), true),
+            (of("Enviar (⌘↩)", &[Effect::Sends]), true),
+            (of("Nora: can you send me that?", &[Effect::Sends]), false),
+            (of("Delete", &[Effect::Deletes]), false),
+            (Verdict::allow(""), false),
+        ] {
+            assert_eq!(verdict.is_a_message(), is_one, "{verdict:?}");
+            let writes = Verdict { sends: true, ..verdict };
+            assert!(writes.is_a_message());
+        }
     }
 
     #[test]

@@ -320,6 +320,25 @@ async fn nobody_gets_two_by_one_yes() {
     assert_eq!(chats.questions().len(), 2);
 }
 
+/// There is nothing to write, as with a photo that goes on to each of them.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn what_has_no_words_is_a_message_too() {
+    let terms = json!({"confirmations": false, "capabilities": ["ax.focus", "ax.at", "countdown"]});
+    let chats = Chats::with(&terms, "send that photo to each of them", &["Nora", "Theo", "Ada"]).await;
+    assert_eq!(chats.asks("yes").await, Ok(()));
+    chats.world.app.there.replace(Some(named("AXButton", "Send")));
+    for who in ["Nora", "Theo"] {
+        assert!(chats.act("click 10 10").await.ends_with("(ok)"), "{who}");
+        let twice = chats.act("click 12 12").await;
+        assert!(
+            twice.contains(&format!("the message to \"{who}\" may be there already")),
+            "{twice}"
+        );
+        chats.ticks();
+    }
+    assert_eq!(chats.questions(), [ASKS]);
+}
+
 /// It is still in its field, so nobody has it.
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn a_message_that_did_not_go_out_is_sent_again_without_a_question() {

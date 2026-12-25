@@ -213,7 +213,7 @@ impl Hands for RunHands {
     }
 
     fn run<'a>(&'a self, line: Line<'a>) -> LocalBoxFuture<'a, Result<Ran, String>> {
-        let (id, cmd, sends) = (line.id, line.cmd, line.sends);
+        let (id, cmd, is_a_message) = (line.id, line.cmd, line.is_a_message);
         self.show(cmd);
         self.client.wire.show(Label::Working);
         if acts_on_an_app(cmd) {
@@ -223,7 +223,7 @@ impl Hands for RunHands {
         // From now on, in case nobody waits for the answer, and once more when
         // it is here.
         self.note_focus(cmd, id);
-        let is_on_their_list = sends && self.asked.goes_out();
+        let is_on_their_list = is_a_message && self.asked.goes_out();
         Box::pin(async move {
             let result = done.await;
             self.note_focus(cmd, id);
@@ -420,6 +420,7 @@ mod tests {
                 picture: None,
                 ax_only: false,
                 sends: false,
+                is_a_message: false,
                 own: false,
             };
             let done = self.hands.run(line);
@@ -468,6 +469,7 @@ mod tests {
                 picture: None,
                 ax_only: false,
                 sends: false,
+                is_a_message: false,
                 own,
             };
             assert_eq!(world.hands.command(line).own, own.then_some(true));
@@ -714,6 +716,7 @@ mod tests {
             picture: None,
             ax_only: false,
             sends: false,
+            is_a_message: false,
             own: false,
         };
         drop(world.hands.run(line));

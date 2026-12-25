@@ -47,6 +47,8 @@ pub struct Line<'a> {
     pub ax_only: bool,
     /// It is there to send what is written, and that has to leave its field.
     pub sends: bool,
+    /// One message goes out by it, and not all of them have words.
+    pub is_a_message: bool,
     /// It acts in a window of Dardo itself, and the gate has checked it for
     /// that.
     pub own: bool,

@@ -152,6 +152,7 @@ impl Runner {
                 picture,
                 ax_only: verdict.fast,
                 sends: verdict.sends,
+                is_a_message: verdict.is_a_message(),
                 own: verdict.own,
             };
             match hands.run(line).await {
