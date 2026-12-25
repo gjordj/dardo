@@ -393,6 +393,82 @@ fn an_order_is_the_same_in_every_language() {
     assert_the_same(&LIVE, table);
 }
 
+/// What sounds the same can be written in other words: these are orders as Dardo's own ear wrote them down.
+#[test]
+fn an_order_is_one_as_the_ear_writes_it() {
+    let heard = [
+        // French: "mets", "fais", "clic", "son" and "qu'y".
+        ("Mais plus fort.", "Louder."),
+        ("Mais la musique moins fort.", "Quieter."),
+        ("Mais en pause la musique.", "Pause the music."),
+        ("Mais en sourdine", "Mute."),
+        ("Mais le morceau suivant.", "Next song."),
+        ("Mes en pause.", "Pause the music."),
+        ("Met la chanson précédente.", "Previous song."),
+        ("Fait défiler vers le haut.", "Scroll up."),
+        ("Clique droit.", "Right click."),
+        ("Colle le presse-papier.", "Paste."),
+        ("Capture d'écran dans le presse-papier.", "Copy the screen."),
+        ("Sont plus forts.", "Louder."),
+        ("Sont moins forts.", "Quieter."),
+        ("Qui a-t-il sur ma liste ?", "What's on my list?"),
+        // German: "Tab", and a "t" that nobody hears.
+        ("Nächster TAP", "Next tab."),
+        ("Zum vorherigen TAP wechseln.", "Previous tab."),
+        ("Ein TAP zurück.", "Previous tab."),
+        ("Noch ein TAP.", "New tab."),
+        ("Mach einen neuen DAP auf.", "New tab."),
+        ("Mach den TAP zu.", "Close the tab."),
+        ("Schließt den TAP.", "Close the tab."),
+        ("TAP schließen.", "Close the tab."),
+        ("Geht zum Ende.", "Go to the bottom."),
+        ("Geht zur vorherigen Seite.", "Go back."),
+        ("Hebt die Stummschaltung auf.", "Unmute."),
+        ("Ganz runterscrollen", "Scroll to the bottom."),
+        ("Neuladen", "Reload the page."),
+        ("Kopie", "Copy."),
+        // Italian.
+        ("Ingrandissi la pagina.", "Zoom in."),
+        ("Rimpicciolissi la pagina.", "Zoom out."),
+        // Portuguese: "seção", and "o" before a word like "volume".
+        ("Próxima sessão.", "Next section."),
+        ("Vai para a sessão seguinte.", "Next section."),
+        ("Volta à sessão anterior.", "Previous section."),
+        ("Põe um volume mais alto.", "Louder."),
+        // Dutch: "laad", "alles" and "hervat de".
+        ("Laat de pagina opnieuw.", "Reload the page."),
+        ("Alle selecteren.", "Select all."),
+        ("Hervatte muziek.", "Resume the music."),
+        // Polish.
+        ("Przywiń w dół.", "Scroll down."),
+        ("Przywim wyżej.", "Scroll up."),
+        ("Przewim do początku.", "Scroll to the top."),
+        ("Cofnij ostatnio zmianę.", "Undo."),
+        ("Kopiuję kran.", "Copy the screen."),
+    ];
+    for (text, english) in heard {
+        assert_the_same(&ASKED, &[(english, &[text])]);
+        assert_the_same(&LIVE, &[(english, &[text])]);
+    }
+}
+
+/// Another word stands there now, and it may be what they mean.
+#[test]
+fn what_only_sounds_like_an_order_is_none() {
+    let others = [
+        // "Luider", and "unfortunately" in German.
+        "Leider.",
+        // "Zoome", and the name of an app.
+        "Zoom.",
+        "Mais um.",
+        "Laat de pagina.",
+        "Pokaż moje listy.",
+        "Wyłącz następną piosenkę.",
+    ];
+    assert_for_the_model(ASKED, &others);
+    assert_for_the_model(LIVE, &others);
+}
+
 #[test]
 fn a_question_is_an_order_when_it_is_for_dardo() {
     let quieter: &[&str] = &[
