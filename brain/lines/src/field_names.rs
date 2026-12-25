@@ -32,7 +32,7 @@ pub(crate) const SEARCHES: Row = [
 ];
 
 pub(crate) const PASSWORDS: Row = [
-    "*password|*passwd|*passcode|*passphrase|*pwd|pass word|pass phrase|=pass|user pass|login pass|=your pass",
+    "*password|*passwd|*passphrase|*pwd|pass word|pass phrase|=pass|user pass|login pass|=your pass",
     "*contraseña|clave de acceso|clave personal|clave secreta|clave de firma|clave de seguridad|clave actual|\
      nueva clave|tu clave|su clave|repite la clave|repita la clave|confirma la clave|confirmar clave|clave wifi|\
      clave del wifi|=clave|=la clave|palabra de paso|código secreto",
@@ -47,9 +47,9 @@ pub(crate) const PASSWORDS: Row = [
      τρέχων κωδικός|επιβεβαίωση κωδικού|μυστικός κωδικός|συνθηματικό|συνθηματικού|φράση πρόσβασης",
     "*كلمة المرور|*كلمه المرور|*كلمة مرور|*كلمه مرور|*كلمة السر|*كلمه السر|*كلمة سر|*باسورد|*باسوورد|*الرقم السري|\
      *رقمك السري|*الرمز السري|*رمزك السري|*رمز المرور|*عبارة المرور",
-    "*パスワード|*パスコード|*パスフレーズ|*暗証番号|*合言葉",
+    "*パスワード|*パスフレーズ|*暗証番号|*合言葉",
     "*비밀번호|*비밀 번호|*비번|*패스워드|암호|암호를",
-    "*密码|*密碼|*口令|*通行码|*通行碼",
+    "*密码|*密碼|*口令",
     "mật khẩu|mat khau",
 ];
 /// These have such a word in them and are none.
@@ -68,6 +68,25 @@ pub(crate) const NO_PASSWORDS: Row = [
     "*비밀번호 힌트|*암호 힌트|*비밀번호 관리",
     "*密码提示|*密碼提示|*密码管理|*密碼管理",
     "gợi ý mật khẩu|trình quản lý mật khẩu",
+];
+
+/// Who has lost a password says who they are, and no more: "Enter your email to reset your password". "Contraseña de
+/// usuario" is one.
+pub(crate) const WHO: Row = [
+    "email|e mail|mail address|username|user name",
+    "correo|nombre de usuario|tu usuario|su usuario|^usuario",
+    "courriel|adresse mail|nom d utilisateur|votre identifiant|^identifiant",
+    "*mailadresse|*benutzername|*benutzernamen|*nutzername|*nutzernamen",
+    "posta elettronica|indirizzo mail|nome utente",
+    "correio eletrônico|correio eletrónico|nome de usuário|nome de utilizador|seu usuário|^usuário",
+    "*mailadres|gebruikersnaam",
+    "adres mail|nazwa użytkownika|nazwę użytkownika",
+    "ηλεκτρονικό ταχυδρομείο|ηλεκτρονικού ταχυδρομείου|όνομα χρήστη",
+    "*البريد الإلكتروني|*بريدك الإلكتروني|*اسم المستخدم",
+    "*メールアドレス|*ユーザー名|*ユーザ名",
+    "*이메일 주소|*이메일을|*사용자 이름|*아이디를",
+    "*邮箱地址|*你的邮箱|*您的邮箱|*电子邮件|*電子郵件|*電子信箱|*用户名|*用戶名|*使用者名稱",
+    "địa chỉ email|tên đăng nhập|tên người dùng",
 ];
 
 /// The number, the date and the code of a card for paying: no other field is called so.
@@ -113,22 +132,22 @@ pub(crate) const CARD_DATES: Row = [
     "*有效|*到期|*过期|*過期|*截止|月|年|月份|年份",
     "hết hạn|hiệu lực|tháng|năm",
 ];
-/// The same of its number and of its code.
+/// The same of its number and of its code. "Number" alone is that of the house as well.
 pub(crate) const CARD_PARTS: Row = [
-    "=number|=card|=card details|=card information|=pan|=pin|cid|verification",
-    "=número|=nº|=tarjeta|=datos de la tarjeta",
-    "=numéro|=n°|=carte|=informations de la carte",
-    "=nummer|=nr|=karte|=kartendaten|*prüfnummer|*prüfziffer",
-    "=numero|=carta|=dati della carta",
-    "=número|=cartão|=dados do cartão",
-    "=nummer|=kaart|=kaartgegevens|*controlecijfer|*controlecijfers",
-    "=numer|=nr|=karta|=dane karty",
-    "=αριθμός|=κάρτα|=στοιχεία κάρτας",
-    "=رقم|=الرقم|=بطاقة|=البطاقة",
-    "=番号|=カード|=カード情報",
-    "=번호|=카드|=카드 정보",
-    "=号码|=號碼|=卡|=卡片",
-    "=số|=thẻ|=thông tin thẻ",
+    "=card|=card details|=card information|=pan|=pin|cid|verification",
+    "=tarjeta|=datos de la tarjeta",
+    "=carte|=informations de la carte",
+    "=karte|=kartendaten|*prüfnummer|*prüfziffer",
+    "=carta|=dati della carta",
+    "=cartão|=dados do cartão",
+    "=kaart|=kaartgegevens|*controlecijfer|*controlecijfers",
+    "=karta|=dane karty",
+    "=κάρτα|=στοιχεία κάρτας",
+    "=بطاقة|=البطاقة",
+    "=カード|=カード情報",
+    "=카드|=카드 정보",
+    "=卡|=卡片",
+    "=thẻ|=thông tin thẻ",
 ];
 /// Cards that pay nothing.
 pub(crate) const NO_CARDS: Row = [
@@ -170,7 +189,7 @@ pub(crate) const NO_CARD_DATES: Row = [
 pub(crate) const CODES: Row = [
     "security code|verification code|verify code|confirmation code|one time code|login code|log in code|sign in code|\
      access code|authentication code|authenticator code|sms code|text message code|0 digit code|0 digit pin|\
-     factor code|0 fa code|mfa code|otp|totp|=code|=enter code|enter the code|=your code|=the code|code we sent|\
+     factor code|0 fa code|mfa code|otp|totp|*passcode|=code|=enter code|enter the code|=your code|=the code|code we sent|\
      code sent|digit 0 of 0|=digit 0|=pin|=pin code|=pin number|=your pin|=enter pin",
     "código de seguridad|cód de seguridad|cod seguridad|código seguridad|código de verificación|\
      código de confirmación|código de acceso|código de un solo uso|código de autenticación|código sms|código otp|\
@@ -194,10 +213,10 @@ pub(crate) const CODES: Row = [
      κωδικός επιβεβαίωσης|κωδικός μιας χρήσης|κωδικός sms|ψηφίο 0 από 0",
     "*رمز الأمان|*رمز الحماية|*رمز التحقق|*كود التحقق|*رمز التأكيد|*كود التأكيد|*رمز الدخول|*رمز لمرة واحدة|\
      *رمز المصادقة|=الرمز|=رمز|=الكود",
-    "*セキュリティコード|*セキュリティーコード|*セキュリティ番号|*認証コード|*確認コード|*ワンタイム|*認証番号|\
+    "*パスコード|*セキュリティコード|*セキュリティーコード|*セキュリティ番号|*認証コード|*確認コード|*ワンタイム|*認証番号|\
      sms コード|=コード",
     "*보안 코드|*보안코드|*인증번호|*인증 번호|*인증코드|*인증 코드|*확인 코드|*확인코드|*일회용|=코드",
-    "*安全码|*安全碼|*验证码|*驗證碼|*动态码|*動態碼|*校验码|*確認碼|*确认码|*认证码|*認證碼|*检查码|*檢查碼|\
+    "*通行码|*通行碼|*安全码|*安全碼|*验证码|*驗證碼|*动态码|*動態碼|*校验码|*確認碼|*确认码|*认证码|*認證碼|*检查码|*檢查碼|\
      *末三码|*末三碼|=代码|=代碼",
     "mã bảo mật|mã an toàn|mã xác minh|mã xác nhận|mã xác thực|mã otp|mã đăng nhập|mã truy cập|mã sms|=mã",
 ];
