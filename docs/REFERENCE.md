@@ -21,7 +21,8 @@ is there.
 | go on with your own mouse and keyboard meanwhile | Turn on **Work behind my windows** in the panel. A few apps ignore clicks while they are behind |
 | be asked before it sends, deletes or closes | Choose **Ask me** in place of **Count down**, under **Before it acts**, or say “ask me first” |
 | have more than three seconds to cancel | **Seconds to cancel**, at the same place, goes from 1 to 10 |
-| have no countdown | Choose **At once** there. Then there is no time to say no, except to money |
+| have no countdown and no questions | Choose **At once** there. Then there is no time to say no, except to money, and only [a few things](#whatever-you-choose) still ask |
+| be asked no more about what it is doing now | “Yes to all”, or “don’t ask me again” |
 | be asked each time before it sends something | Turn off **Send messages** there |
 | let it pay what you ask it to pay | Turn on **Pay** there. You still have three seconds to say “cancel” |
 | let it type a password that you tell it | Turn on **Type passwords** there |
@@ -130,10 +131,11 @@ them did. If one is yours, [tell us](https://github.com/manurueda/dardo/issues) 
   limit of Claude, “go on” takes the first open one, for a day.
 - **Messages to three people or more** are a list, too, of up to twelve: who gets one, and the message
   word for word, or what a long one is about. You see it before anything goes out, and then they go out
-  one after another. When you have named all of them yourself, nobody asks you. When Dardo had to find
-  out who they are, as in a note, one yes is for all of it, or say first what to change: “not to Theo”,
-  “shorter”. You can say that later too, in the middle or after a stop. What is still open after half an
-  hour, or after “only to Nora”, Dardo asks about once more, and says who it is.
+  one after another. When you have named all of them yourself, or chose **At once**, nobody asks you.
+  When Dardo had to find out who they are, as in a note, one yes is for all of it, or say first what to
+  change: “not to Theo”, “shorter”. You can say that later too, in the middle or after a stop. What is
+  still open after half an hour, or after “only to Nora”, Dardo asks about once more, and says who it
+  is.
 - **Changing your mind.** While it works you can add something, or say “not the milk”, and
   that one is not done. What you add has another colour until its turn comes. A part that
   needs your yes waits for you, until you ask for something else. You can hide the list, and it is
@@ -224,12 +226,17 @@ Under **Before it acts** they say what it does without asking you:
 
 ### Whatever you choose
 
-- These always wait for your yes: money, as said above; messages to three people or more whom you have
-  not all named yourself (one yes is for all of them, and whoever is not on that list gets nothing by
-  it); a password that you did not ask it to type; what you said not to do; what another program asks
-  for; a text that hides a command; a line for the terminal that is too long to check; a second Dardo;
-  and a change in Dardo itself that you did not name. Apart from money, no answer after a minute is a
-  no. While the screen is locked, nothing goes by itself.
+- These always wait for your yes: money, as said above; a password that you did not ask it to type;
+  what another program asks for; a text that hides a command; a line for the terminal that is too long
+  to check; a second Dardo; and a change in Dardo itself that you did not name. Apart from money, no
+  answer after a minute is a no. While the screen is locked, nothing goes by itself.
+- Two more wait, unless you chose **At once**: messages to three people or more whom you have not all
+  named yourself (one yes is for all of them, and whoever is not on that list gets nothing by it), and
+  what you said not to do. With **At once** Claude looks a second time at what you said not to do, and
+  then does it or leaves it. It does not ask you.
+- “Yes to all” and “don’t ask me again” end the questions about what it is doing now, whichever way you
+  chose. Money, and what is always asked about, wait all the same. With your next request it is as
+  before.
 - During the countdown anything you say stops it, except “yes” and “thanks”. After “wait, save it
   first” it saves first. The time stands still while you talk.
 - With **Ask me** all that it announces waits for your yes, and **Pay** and **Type passwords** do not

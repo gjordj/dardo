@@ -95,13 +95,19 @@ may run, and checks what came of it.
    in the end. After half an hour it gives up (`waiting.rs` in `brain/live`).
 5. `gate` lets a line pass, announces it, asks the user or refuses it. Nothing
    runs around it. What the user asked for in their own words passes. What else
-   sends, deletes or closes is announced, and runs unless they stop it. When a
-   field says that its message is for somebody whom nobody named, and Claude has
-   not seen that their chat is open, nothing is written there: it looks first.
-   Messages to three people or more are a list, which the user sees and says yes to
-   once. That yes is for one message to each of them, in the order of the list. The
-   session keeps it and not Claude (`agreed.rs` in `brain/server`): any other message
-   waits for a yes of its own, and whoever may have theirs already is looked at first.
+   sends, deletes or closes is announced, and runs unless they stop it. After a
+   "no, wait" the model looks at such a line a second time first. What they named
+   ("don't send it yet") waits for a yes. Where they want no questions, by "At
+   once" or by "yes to all", the model looks twice at that, too, and nobody asks
+   them line by line (`Objection` in `brain/gate`): only money, Dardo itself and
+   what a rule holds back still wait. When a field says that its message is for
+   somebody whom nobody named, and Claude has not seen that their chat is open,
+   nothing is written there: it looks first. Messages to three people or more are
+   a list, which the user sees and says yes to once, unless they want no
+   questions. That yes is for one message to each of them, in the order of the
+   list. The session keeps it and not Claude (`agreed.rs` in `brain/server`): any
+   other message waits for a yes of its own, and whoever may have theirs already
+   is looked at first.
 6. The app does it and says what came of it. In Drive, nothing opens twice:
    `open "Figma"` goes to the tab of that name when no app is called so, and a link
    to the page that a browser has open. The model hears that it was there. The next

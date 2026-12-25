@@ -59,8 +59,9 @@ What counts, above all:
   not count. It knows nothing of a call on a phone beside your Mac: mute it for that.
 - **Your silence.** What you did not ask for is on the screen for three seconds, or
   as many as you chose in the settings, and then it happens, unless you say anything
-  but a yes or thanks. With "At once" in its place it just happens. Who does not
-  look does not see it, and while the screen is locked nobody can: then it waits
+  but a yes or thanks. With "At once" in its place it just happens, and so it does once
+  you say "yes to all": also messages to many people, and what you had said not to do, if
+  Claude still wants it after a second look. Who does not look does not see it, and while the screen is locked nobody can: then it waits
   for a yes. A password that you did not ask it to type waits for one, and so do what
   another program asks for and a text that hides a command: letters spelled in
   escape codes, or a line that starts another agent. For everything else there is

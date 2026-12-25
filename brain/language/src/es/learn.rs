@@ -120,6 +120,7 @@ const GROUPS: &[Group] = &[
             always("Antes de hacer lo que no has pedido, espera"),
             needs("Cancela", "Lo para, y dice que no a las preguntas", "Mientras trabaja o pregunta"),
             needs("Sí", "«Adelante» también vale", "Cuando te pregunte"),
+            needs("Sí a todo", "No pregunta más en ese encargo", "Cuando pregunte demasiado"),
             needs("Sí, paga", "Para pagar, un sí a secas no basta", "Cuando pregunte si paga"),
             needs("Escribe a Ana, pero pregúntame antes", "Espera tu sí", "Con lo que pidas"),
             always("Toca el ratón o el teclado, y para"),

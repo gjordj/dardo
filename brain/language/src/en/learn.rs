@@ -120,6 +120,7 @@ const GROUPS: &[Group] = &[
             always("Before it does what you did not ask for, it waits"),
             needs("Cancel", "Stops it, and says no to questions", "While it works or asks"),
             needs("Yes", "“Go on” works, too", "When it asks you"),
+            needs("Yes to all", "It asks no more about that request", "When it asks too much"),
             needs("Yes, pay", "For money, a yes alone is not enough", "When it asks whether to pay"),
             needs("Write to Ana, but ask me first", "Waits for your yes", "With anything you ask for"),
             always("Touch the mouse or the keyboard, and it stops"),
