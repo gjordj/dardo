@@ -1,5 +1,5 @@
-//! What is written on the card, and where: the sum as the largest thing, and what is not known
-//! leaves its place to the rest.
+//! What is written on the card, and where: the sum as the largest thing. Where none is known they read
+//! the whole question, as that says what the button is called.
 
 use dardo_protocol::Payment;
 use objc2::rc::Retained;
@@ -28,11 +28,11 @@ const OVER: f64 = SIZE.h - 69.0;
 const WIDE: f64 = 192.0;
 /// The room for the largest.
 const LARGE_WIDE: f64 = SIZE.w - LARGE_SIDE - SIDE;
-/// So many lines of a name, where the sum would be, and of what it wants to do when neither name
-/// nor sum is known. Nearly every name is there as a whole: it says who gets the money.
+/// So many lines of a name, over the sum and where that would be, and of what is small. Nearly every
+/// name is there as a whole: it says who gets the money.
 const NAME_LINES: usize = 3;
 const LARGE_LINES: usize = 2;
-const ALL_LINES: usize = 5;
+const SMALL_LINES: usize = 2;
 
 /// So far the largest line on the card goes to the right.
 pub(super) type Ends = f64;
@@ -45,28 +45,34 @@ pub(super) fn front(canvas: Canvas, payment: &Payment, about: &str) -> (Vec<Reta
         words.map(signs)
     };
     let [amount, to, what] = [&payment.amount, &payment.to, &payment.what].map(known);
-    let small = |what: &str, top: f64| {
-        let what = Words::new(what, Style::Body, pale);
-        canvas.line(&what, what.line(WIDE).at(SIDE, top))
-    };
-    let lines = |words: &str, most: usize| {
-        let lines = Lines::new(words, Style::Heading, ink, WIDE, most);
-        (lines.paint(canvas, lines.size.at(SIDE, TOP)), TOP + lines.size.h)
-    };
-    match (amount, to) {
-        (Some(amount), to) => {
-            let (name, below) = to.map(|to| lines(&to, NAME_LINES)).unzip();
-            let what = what.map(|what| small(&what, below.unwrap_or(TOP)));
+    let what = what.map(|what| Lines::new(&what, Style::Body, pale, WIDE, SMALL_LINES));
+    let high = |lines: &Option<Lines>| lines.as_ref().map_or(0.0, |lines| lines.size.h);
+    let put = |lines: Lines, top: f64| lines.paint(canvas, lines.size.at(SIDE, top));
+    let (words, large, ends) = match amount {
+        Some(amount) => {
+            let name = to.map(|to| Lines::new(&to, Style::Heading, ink, WIDE, NAME_LINES));
+            let below = TOP + high(&name);
+            let words = [name.map(|name| put(name, TOP)), what.map(|what| put(what, below))];
             let (sum, ends) = large(canvas, &amount, ink);
-            (name.into_iter().chain(what).chain([sum]).collect(), ends)
+            (words, Some(sum), ends)
         }
-        (None, Some(to)) => {
-            let what = what.map(|what| small(&what, OVER - Style::Body.letters().pitch));
-            let (name, ends) = name(canvas, &to, ink);
-            (what.into_iter().chain([name]).collect(), ends)
+        None => {
+            let (name, ends) = to.map(|to| name(canvas, &to, ink)).unzip();
+            let bottom = if name.is_some() { OVER } else { SIZE.h - ROUND };
+            let below = bottom - high(&what);
+            let question = whole(&signs(about), ink, below - TOP);
+            let words = [Some(put(question, TOP)), what.map(|what| put(what, below))];
+            (words, name, ends.unwrap_or_default())
         }
-        (None, None) => (vec![lines(&signs(about), ALL_LINES).0], 0.0),
-    }
+    };
+    (words.into_iter().flatten().chain(large).collect(), ends)
+}
+
+/// As large as there is room for all of it: nobody may agree to half a sentence.
+fn whole(text: &str, ink: Colour, room: f64) -> Lines {
+    let set = |style: Style| Lines::new(text, style, ink, WIDE, (room / style.letters().pitch) as usize);
+    let mut larger = [Style::Heading, Style::Body].into_iter().map(set);
+    larger.find(|lines| lines.is_whole).unwrap_or_else(|| set(Style::Label))
 }
 
 /// On its other side: what came of it, and over that what it was.
@@ -142,6 +148,10 @@ mod tests {
         [x.clone().min(), x.max(), y.clone().min(), y.max()].map(|at| at.expect("nothing is written"))
     }
 
+    /// About as long as the names of a button and of its dialog can be.
+    const LONGEST: &str = "Claude Code: Press “Start the plan for the whole family at $9.99 a month, billed yearly” \
+        in “7 days free, then $9.99 a month or $99.00 a year. Cancel whenever you like”?";
+
     fn payment(amount: Option<&str>, to: Option<&str>, what: Option<&str>) -> Payment {
         let [amount, to, what] = [amount, to, what].map(|part| part.map(str::to_owned));
         Payment { amount, to, what }
@@ -157,14 +167,41 @@ mod tests {
             payment(Some("Rp 123.456.789.012.345,00"), None, None),
             payment(None, Some("Tostado"), Some("2 bags of coffee")),
             payment(None, Some(long), None),
+            payment(
+                None,
+                None,
+                Some("Before: $18.40. The very long name of a program asks for this"),
+            ),
             payment(None, None, None),
         ] {
-            let (words, ends) = front(canvas(), &payment, "Pay for what is in the basket?");
-            let [left, right, top, bottom] = inked(&words);
-            assert!(left >= 22 && right <= 316, "{payment:?}: {left} to {right}");
-            assert!(top >= 20 && bottom <= 194, "{payment:?}: {top} to {bottom}");
-            assert!(ends <= 316.5);
+            for question in ["Pay for what is in the basket?", LONGEST] {
+                let (words, ends) = front(canvas(), &payment, question);
+                let [left, right, top, bottom] = inked(&words);
+                assert!(left >= 22 && right <= 316, "{payment:?}: {left} to {right}");
+                assert!(top >= 20 && bottom <= 194, "{payment:?}: {top} to {bottom}");
+                assert!(ends <= 316.5);
+            }
         }
+    }
+
+    /// "Tostado" alone does not say that nobody knows how much it is.
+    #[test]
+    fn where_no_sum_is_known_the_question_is_there_and_all_of_it() {
+        let question = "Press “Pagar 3 plazos de 20 €”?";
+        for payment in [
+            payment(None, Some("Tostado"), None),
+            payment(None, None, Some("Before: $18.40")),
+            payment(None, None, None),
+        ] {
+            let [_, _, top, _] = inked(&front(canvas(), &payment, question).0);
+            assert!(top < 40, "{payment:?}: {top}");
+        }
+        let two = SMALL_LINES as f64 * Style::Body.letters().pitch;
+        for room in [OVER - TOP - two, OVER - TOP, SIZE.h - ROUND - TOP] {
+            assert_eq!(whole(question, crate::theme::WHITE, room).pitch, 24.0);
+        }
+        let longest = whole(LONGEST, crate::theme::WHITE, OVER - TOP);
+        assert!(longest.is_whole && longest.size.h <= OVER - TOP, "{:?}", longest.size);
     }
 
     #[test]
