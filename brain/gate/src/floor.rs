@@ -424,6 +424,8 @@ mod tests {
             ("fill the cart, but don't order it", button("Order"), true),
             ("llena la cesta, pero no hagas el pedido", button("Pedir"), true),
             ("fill the cart, but don't buy anything", button("OK"), false),
+            // This names nothing, and money least of all.
+            ("book a table for two\nwait", button("Reserve"), false),
             // A page about it, one that they made before, and an amount in a list.
             ("order me a flat white", link("Order"), false),
             ("order me a flat white", button("Order history"), false),

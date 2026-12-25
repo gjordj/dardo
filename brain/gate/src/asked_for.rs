@@ -34,6 +34,7 @@ static RETURN: LazyLock<Regex> = LazyLock::new(|| word(tables::RETURN));
 static NOT_THAT: LazyLock<Regex> = LazyLock::new(|| word(tables::NOT_THAT));
 static NOTHING_SENT: LazyLock<Regex> = LazyLock::new(|| begins(tables::NOTHING_SENT));
 static NOTHING_PAID: LazyLock<Regex> = LazyLock::new(|| word(tables::NOTHING_PAID));
+static DONT: LazyLock<Regex> = LazyLock::new(|| word(&["{dont}"]));
 static NOTHING_DONE: LazyLock<Regex> = LazyLock::new(|| begins(tables::NOTHING_DONE));
 static THEMSELVES: LazyLock<Regex> = LazyLock::new(|| begins(tables::THEMSELVES));
 static NOTHING_OF_IT: LazyLock<Regex> = LazyLock::new(|| word(tables::NOTHING_OF_IT));
@@ -302,9 +303,10 @@ impl AskedFor {
         self.wants_any(Effect::Pays)
     }
 
-    /// The same, or they said not to pay, as in "fill the cart, but don't order it".
+    /// The same, or they said not to pay, as in "fill the cart, but don't order it". A
+    /// "wait" that names nothing is about no money.
     pub(crate) fn speaks_of_paying(&self) -> bool {
-        self.may_cost() || self.refused().contains(&Effect::Pays)
+        self.may_cost() || self.wants.refused.contains(&Effect::Pays)
     }
 
     fn wants_any(&self, effect: Effect) -> bool {
@@ -512,12 +514,12 @@ impl Wants {
             if NOTHING_SENT.is_match(clause) || THEMSELVES.is_match(clause) {
                 both.unwanted.effects.insert(Effect::Sends);
             }
-            if NOTHING_PAID.is_match(clause) {
-                both.unwanted.effects.insert(Effect::Pays);
-            }
-            let clause = NOTHING_OF_IT.replace_all(clause, " ");
+            let clause = NOTHING_OF_IT.replace_all(clause, "$buys ");
             let clause = as_sent(&clause);
             let clause = clause.trim();
+            if refuses_to_pay(clause) {
+                both.unwanted.effects.insert(Effect::Pays);
+            }
             if TAKES_BACK.is_match(clause) {
                 let mut taken_back = self.take_wanted();
                 taken_back.extend(take(&mut both.wanted));
@@ -611,6 +613,17 @@ fn is_an_order(clause: &str, at: usize) -> bool {
     static NO_ORDER: LazyLock<Regex> = LazyLock::new(|| pattern(&format!(r"(?:^| )(?:{}) $", tables::NO_ORDER)));
     let (before, order) = clause.split_at(at);
     ORDER.is_match(order) && !NO_ORDER.is_match(before)
+}
+
+/// "Fill the cart, but don't order it yet." What a request begins with stands behind a "don't"
+/// there, where none of them looks for it.
+fn refuses_to_pay(clause: &str) -> bool {
+    let begins_it = |what: &str| {
+        let mut pays = REQUESTS.iter().filter(|(effect, _)| *effect == Effect::Pays);
+        pays.any(|(_, asks)| asks.find(what).is_some_and(|found| found.start() == 0))
+    };
+    let mut refused = DONT.find_iter(clause).map(|dont| clause[dont.end()..].trim_start());
+    NOTHING_PAID.is_match(clause) || refused.any(begins_it)
 }
 
 /// Who transfers a file sends it. Of money it stays what it is.
@@ -785,6 +798,9 @@ mod tests {
             ("make a transfer to Ana", Pays),
             ("transfer it to Ana", Pays),
             ("transfer the project budget to Ana", Pays),
+            ("make the payment", Pays),
+            ("haz el pago", Pays),
+            ("confirma la compra", Pays),
             ("invierte en bolsa", Pays),
         ] {
             assert_eq!(wants(words), [want], "{words}");
@@ -997,6 +1013,14 @@ mod tests {
             "transfer the photos of 2024 to the disk",
             "transfer version 2 to the client",
             "transfer the call, please",
+            // They only want it written down.
+            "remind me tomorrow to buy milk",
+            "add a task to pay the rent",
+            "add buy milk to my to-do list",
+            "recuérdame que tengo que pagar la luz",
+            "pon una alarma para comprar el pan",
+            "apunta en la lista comprar pan",
+            "confirm the payment method",
             "transfiere el archivo a Ana",
             "order these by date and send them to Ana",
             "order my mails from newest to oldest",
@@ -1028,6 +1052,8 @@ mod tests {
             "order flowers by next week",
             "order a burger from the new place",
             "order a shirt in a different size",
+            "read the note and pay the bill",
+            "mira la nota y ve a pagar la factura",
         ] {
             assert!(AskedFor::in_words(words).pays(), "{words}");
         }
@@ -1042,12 +1068,31 @@ mod tests {
             "order the pizza, but don't check out",
             "find a hotel, but don't book it",
             "transfer it to Ana, but not yet, don't transfer it",
+            "fill the cart without placing the order",
+            "open the shares, but don't sell the shares",
             "llena la cesta, pero no hagas el pedido",
+            "llena la cesta, pero no lo pidas todavía",
             "busca un hotel, pero no lo reserves",
             "mira el plan sin confirmar la compra",
         ] {
             let asked = AskedFor::in_words(words);
             assert!(!asked.pays() && asked.refused().contains(&Pays), "{words}");
+        }
+        // Said of something else it holds back nothing that they want to send.
+        for words in [
+            "send the list, but don't order it by date",
+            "send the mail, but don't upgrade the packages",
+            "send the mail, but don't check out the branch",
+            "send the mail, but don't book a meeting",
+            "envía el correo y no me pidas confirmación",
+            "envía el correo y no pidas permiso",
+            "there is no order yet, so send the mail",
+        ] {
+            let asked = AskedFor::in_words(words);
+            assert!(
+                !asked.refused().contains(&Pays) && !asked.waits_for(Some(&[Sends].into())),
+                "{words}"
+            );
         }
     }
 

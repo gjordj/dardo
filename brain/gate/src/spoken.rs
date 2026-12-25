@@ -11,7 +11,7 @@ use crate::reading::normalize;
 use crate::word_tables as tables;
 
 /// What stands for a name in braces.
-const NAMES: [(&str, &str); 17] = [
+const NAMES: [(&str, &str); 20] = [
     // "envíaselo", "bórralas"
     ("{it}", "(?:me|te|se|nos|os)?(?:l[aoe]s?)?"),
     // The same, but not for who talks: "respóndele", no "respóndeme".
@@ -38,6 +38,18 @@ const NAMES: [(&str, &str); 17] = [
     ("{them_or_me}", "(?:me|us|him|her|them)"),
     // Any but "and": more is asked for behind it.
     ("{word}", "(?:[^a ][^ ]*|a(?:[^n ][^ ]*)?|an(?:[^d ][^ ]*)?|and[^ ]+)"),
+    // In English what follows is what they do not want. A "no" is not that: "there is no order".
+    ("{dont}", "(?:don't|dont|do not|never|without)"),
+    // What costs, and what somebody writes down to do later.
+    (
+        "{buy}",
+        "(?:buy(?:ing)?|pay(?:ing)?|purchase|order(?:ing)?|book|reserve|rent|renew|transfer|withdraw)",
+    ),
+    (
+        "{comprar}",
+        "(?:comprar|pagar|pedir|reservar|alquilar|renovar|transferir|contratar|sacar|coger|\
+         compre|pague|pida|reserve|alquile|renueve|transfiera)",
+    ),
     // Before a noun: "all of my last 3".
     (
         "{which}",

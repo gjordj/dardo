@@ -443,18 +443,20 @@ pub(crate) const REQUESTS: &[(Effect, &[&str])] = &[
             // To check out a page is to look at it.
             "{first}check ?out(?:(?: (?:now|please|for me))*$| (?:my|the|this) (?:cart|basket|bag|trolley))",
             "check ?out with (?:my|apple pay|google pay|paypal|klarna)|(?:go|proceed|continue|on|me) to (?:the )?check ?out",
-            "(?:place|submit|confirm|complete|finish)(?:ing)? (?:the|an|my|this|that|our) (?:order|purchase)",
-            "(?:haz|hacer|tramit(?:a|ar)|confirm(?:a|ar)|complet(?:a|ar)|finaliz(?:a|ar)|realiz(?:a|ar)){it} \
-             (?:el|un|mi|este|ese) pedido",
+            "(?:(?:plac|complet)(?:e|ing)|(?:submit|submitt|confirm|finish)(?:ing)?) \
+             (?:the|an?|my|this|that|our|any) (?:order|purchase|payment)",
+            "mak(?:e|ing) (?:(?:the|a|my|this|that|any) (?:purchase|payment)|an order)",
+            "(?:haz|hacer|hagas|tramit(?:a|ar|es)|confirm(?:a|ar|es)|complet(?:a|ar|es)|(?:finali|reali)(?:za|zar|ces)){it} \
+             (?:el|un|mi|este|ese|ningun) (?:pedido|pago)",
             // Who sells gets money. On the stock market the button has a price all the same.
             "{first}sell(?: {word}){0,4} (?:shares?|stocks?|bitcoins?|btc|eth|crypto|etfs?|funds?)",
-            "{first}vend(?:e|er|as?){it}(?: [^ ]+){0,4} (?:acciones|bitcoins?|btc|eth|cripto(?:monedas)?|etfs?|fondos?)",
+            "(?:{first}vend(?:e|er|a)|vendas){it}(?: [^ ]+){0,4} (?:acciones|bitcoins?|btc|eth|cripto(?:monedas)?|etfs?|fondos?)",
             // A channel or a list costs nothing, and a table neither.
             "(?:subscribe|upgrade|renew)(?: {word}){0,4} \
              (?:plan|premium|pro|plus|subscription|membership|trial|month(?:ly)?|year(?:ly)?|annual(?:ly)?)",
-            "(?:suscrib(?:e|ir|as?)|renuev(?:a|e|as)|renovar){it}(?: [^ ]+){0,4} \
+            "(?:suscrib(?:e|ir|as?)|renuev(?:a|es?|as)|renovar){it}(?: [^ ]+){0,4} \
              (?:plan|premium|pro|plus|suscripcion|abono|mes|mensual|ano|anual)",
-            "(?:book|reserve)(?:ing)?(?: {them_or_me})?(?: (?:an?|the|that|this|my|our|two|three|\\d+)(?: [^ ]+){0,2})? \
+            "(?:book(?:ing)?|reserv(?:e|ing))(?: {them_or_me})?(?: (?:an?|the|that|this|my|our|two|three|\\d+)(?: [^ ]+){0,2})? \
              {trip}{and_so}",
             "reserv(?:a|ar|es?){it}(?: (?:un|una|el|la|los|las|ese|esa|mi|dos|tres|\\d+)(?: [^ ]+){0,2})? {trip}{and_so}",
             "(?:get|grab|hire)(?: {them_or_me})? (?:an?|some|two|three|\\d+)(?: [^ ]+)? {trip}{and_so}",
@@ -595,14 +597,15 @@ pub(crate) const NOTHING_SENT: &[&str] = &[
     r"no (?:les?|se l[aoe]s?) {digas}(?: al? \w+)?{now}|no (?:digas|respondas|contestes|comentes) nada\b|no respondas{now}",
     "no (?:lo subas|le des al? |(?:presiones|aprietes) (?:el |la )?(?:enter|intro|boton|tecla))",
 ];
-/// Nothing is bought, in words that a request has only with what it is for: "fill the cart,
-/// but don't check out". Whole words.
+/// Nothing is bought, although nobody says what: "fill the cart, but don't check out yet".
+/// With more behind it, it may be about anything: "don't check out the branch", "no me pidas
+/// permiso".
 pub(crate) const NOTHING_PAID: &[&str] = &[
-    "(?:don't|dont|do not|never|without) (?:check(?:ing)? ?out|order(?:ing)?|rent(?:ing)?|book(?:ing)?|\
-     reserv(?:e|ing)|hir(?:e|ing)|sell(?:ing)?|subscrib(?:e|ing)|upgrad(?:e|ing)|renew(?:ing)?)",
-    "no (?:(?:me|te|se|nos) )?(?:l[aoe]s? )?(?:pidas|tramites|reserves|alquiles|contrates|vendas|suscribas|renueves)",
-    "(?:no|sin) (?:hagas|hacer|finalices|finalizar|completes|completar|confirmes|confirmar) \
-     (?:el|la|ningun|ninguna) (?:pedido|compra|reserva)",
+    "{dont} (?:check(?:ing)? ?out|(?:book(?:ing)?|reserv(?:e|ing))(?: (?:it|them|that|this))?)\
+     (?:{now}| (?:until|till|before))",
+    "(?:no|nunca) (?:l[ao]s? )?(?:reserves|contrates|tramites)(?:{now}| (?:hasta|antes))",
+    "(?:no|nunca) l[ao]s? (?:pidas|vendas|renueves)(?:{now}| (?:hasta|antes))|no pidas nada",
+    "sin (?:(?:pedir|reservar|contratar)l[ao]s?|reservar|contratar){now}",
 ];
 /// They do it themselves. In "tell Ana I'll send it" that is what she hears.
 pub(crate) const THEMSELVES: &[&str] = &[
@@ -621,6 +624,13 @@ pub(crate) const BEFORE_A_NO: &str = "and|so|then|no|ok|okay|just|actually|dardo
 /// These look like a refusal, or like something for somebody else, and are
 /// neither.
 pub(crate) const NOTHING_OF_IT: &[&str] = &[
+    // Whoever writes down what to buy buys nothing.
+    "(?:remind (?:me|us)|(?:an?|another|new) (?:reminder|alarm|task|to-?do|note))(?: {word}){0,4}? to {buy}",
+    "add {buy}(?: {word}){1,6} to (?:my|the|our)(?: {word}){0,2} list",
+    "(?:recuerda(?:me|nos)|(?:apunta|anota)(?:me|nos)?|(?:un|una|otro|otra|nuevo|nueva) \
+     (?:recordatorio|aviso|alarma|tarea|nota))(?: (?:[^ y][^ ]*|y[^ ]+)){0,5}? {comprar}",
+    "(?:order|purchase|payment) (?:details?|page|history|status|confirmation|summary|e-?mails?|method|terms|\
+     info(?:rmation)?|reminders?|receipts?)",
     "(?:don't|dont|do not|never|stop) ask(?:ing)?(?: (?:again|anymore|anything|questions|for))?",
     "don't forget|why not|why don't you|no (?:te |se te )?olvid(?:es|e|ar)|por que no",
     "(?:tell|ask|answer|write back|write to|let|remind) (?:to )?(?:me|us|you)",
@@ -634,6 +644,8 @@ pub(crate) const NOTHING_OF_IT: &[&str] = &[
     // "a reply", "his last post", "la compra"
     "(?:a|an|the|my|his|her|their|your|our|this|that|last|latest|first|next|new|every|each|any|no) \
      (?:reply|forward|text|message|e-?mail|mail|post|tweet|share|comment)",
+    // It stays where they mean to pay: "confirma la compra".
+    "(?P<buys>(?:tramit|confirm|complet|finali[zc]|reali[zc])[a-z]* (?:la|mi|esta|esa|ninguna) compra)",
     "(?:la|una|mi|tu|su|esta|esa|ultima) compra",
     // To put things in order, and more that costs nothing.
     "order(?:ing)?(?: {word}){0,6}? by (?:(?:the|their|its|last|first|due|creation|file) ){0,2}(?:date|names?|title|\
