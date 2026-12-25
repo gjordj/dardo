@@ -1,8 +1,9 @@
 //! Paints the card of a payment into picture files: its states, or a film moment by moment.
 //! Nothing comes on the screen and nothing of the screen is in them.
 //!
-//! `cargo run -p dardo-stage --features testing --example payments -- <folder> [stills | films] [NAME] [<shop>]`
+//! `cargo run -p dardo-stage --features testing --example payments -- <folder> [stills | films | readme] [NAME] [<shop>]`
 //!
+//! `readme`: the one of the README, on nothing, for its own shop to be laid under it.
 //! `NAME`: only what begins like that. `<shop>`: a folder with pictures of a window to lie on,
 //! `shop-asks-dark.png` and so on. Else it is a wallpaper.
 
@@ -90,6 +91,7 @@ mod pictures {
         folder: PathBuf,
         only: Option<String>,
         shop: Option<PathBuf>,
+        is_for_the_readme: bool,
     }
 
     fn payment(amount: Option<&str>, to: Option<&str>, what: Option<&str>) -> Payment {
@@ -195,7 +197,9 @@ mod pictures {
                     has_order: false,
                 };
                 let looks = FilmLooks { is_dark, ..looks };
-                let mut film = Film::new(place.size, place.display, 2.0, looks, start);
+                let on_nothing = self.is_for_the_readme;
+                let scale = if on_nothing { 3.0 } else { 2.0 };
+                let mut film = Film::new(place.size, place.display, scale, !on_nothing, looks, start);
                 let mut behind = None;
                 for n in 0..=frame(until) {
                     let seconds = f64::from(n) / SECOND;
@@ -399,6 +403,27 @@ mod pictures {
             self.shoot("small-screen", small, &[(0.0, &asks)], &near, Frames::At(&[1.2]), usual)
         }
 
+        /// The ink of the README, as they buy it there.
+        fn readme(&self) -> std::io::Result<()> {
+            let english = PayWords {
+                say: ["Say", "or"],
+                no: "“cancel”",
+                yes: "“yes, pay”",
+                paid: "Paid",
+                cancelled: "Cancelled",
+            };
+            for (name, amount, shop, words) in [
+                ("pay-en", "€24.90", "Inkwell", english),
+                ("pay-es", "24,90 €", "El Tintero", WORDS),
+            ] {
+                let asked = |world: &mut World, now: Instant| {
+                    asks_for(world, payment(Some(amount), Some(shop), None), "", words, now);
+                };
+                self.still(name, &[(0.0, &asked)], &[1.2], FilmLooks::default())?;
+            }
+            Ok(())
+        }
+
         fn films(&self) -> std::io::Result<()> {
             let place = self.place();
             let works = |world: &mut World, now: Instant| world.stage.label(Label::Working, now);
@@ -444,10 +469,12 @@ mod pictures {
             folder: given(1).expect("which folder?").into(),
             only: given(3),
             shop: given(4).map(PathBuf::from),
+            is_for_the_readme: given(2).is_some_and(|what| what == "readme"),
         };
         std::fs::create_dir_all(&painter.folder)?;
         match given(2).as_deref() {
             Some("films") => painter.films(),
+            Some("readme") => painter.readme(),
             _ => painter.stills(),
         }
     }

@@ -89,6 +89,7 @@ u, em { font-style: normal; text-decoration: none; }
 
 /* two of them stand side by side: narrower, and all in them larger for it */
 .card.half { width: 720px; height: 800px; }
+.card.tall { height: 910px; }
 .card.half h2 { height: 232px; font-size: 66px; left: 30px; right: 30px; }
 
 /* the name over the page: the arrow above, and the letters in the middle */

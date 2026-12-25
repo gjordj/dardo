@@ -238,8 +238,8 @@ pub struct Film {
 #[cfg(feature = "testing")]
 impl Film {
     /// `size`: of the picture, in points. From its upper left corner all places on the `display`
-    /// count, of which it shows a part. It lies on a wallpaper.
-    pub fn new(size: (f64, f64), display: Rect, scale: f64, looks: FilmLooks, start: Instant) -> Film {
+    /// count, of which it shows a part. `has_desk`: it lies on a wallpaper, else on nothing.
+    pub fn new(size: (f64, f64), display: Rect, scale: f64, has_desk: bool, looks: FilmLooks, start: Instant) -> Film {
         let canvas = Canvas {
             look: Look {
                 is_dark: looks.is_dark,
@@ -256,7 +256,7 @@ impl Film {
             let pointer = canvas.pointer();
             companion.layer.addSublayer(&pointer);
             let size = Size::new(size.0, size.1);
-            let desk = canvas.desk(size.at(0.0, 0.0), true);
+            let desk = canvas.desk(size.at(0.0, 0.0), has_desk);
             // The desk counts from its bottom.
             let corner = Rect {
                 y: size.h - display.bottom(),

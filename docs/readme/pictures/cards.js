@@ -1,5 +1,6 @@
 // The pictures, one for each thing that Dardo can do. The titles and all the words come from the language.
-const card = (key, inner, half) => `<section class="card${half ? ' half' : ''}" data-picture="${key}"><h2><span>${t(key + '.title')}</span></h2>${inner}</section>`;
+/** `kind`: `half` for two beside each other, `tall`. */
+const card = (key, inner, kind = '') => `<section class="card ${kind}" data-picture="${key}"><h2><span>${t(key + '.title')}</span></h2>${inner}</section>`;
 const rows = (cells, columns) => `<div class="cells" style="grid-template-columns:${columns}">${cells.join('')}</div>`;
 
 const budget = () => {
@@ -18,22 +19,32 @@ const bottle = svg(90, 106, '0 0 56 66', '<path d="M19 4h18v10l4 8v36a4 4 0 0 1-
 /** Dardo's own window, as its own code draws it. A language that it is not written in sees the English one. */
 const itself = () => `<img class="itself" src="window/${['en', 'es'].includes(language) ? language : 'en'}-${look}.webp">`;
 
+/** What it asks before it pays, as its own code draws it: the example `payments` of mac/stage, `readme`. All of it is as
+ * large as the arrow of these pictures, and its arrow points at the button. */
+const PAYS = ['en', 'es'], TIMES = 1.36;
+const pays = () => `<div class="at" data-to="pay"><img style="position:absolute;left:${-54 * TIMES + 34}px;top:${-46 * TIMES + 16}px;width:${480 * TIMES}px" src="window/pay-${language}-${look}.webp"></div>`;
+const ink = `<div style="display:flex;gap:30px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--line)">${bottle}<div><h3>${t('shop.ink')}</h3><p style="color:var(--dim)">${t('shop.again')}</p></div></div>`;
+const shop = () => PAYS.includes(language)
+  ? app(t('shop.name'), [90, 236, 780, 760], `<div class="inside" style="padding-top:16px">${ink}
+    <div class="line" style="border:0;align-items:center"><span class="button" data-id="pay" style="margin:0">${t('shop.pay')}</span><span>${t('shop.total')} <b style="font-size:29px;margin-left:16px">${t('shop.price')}</b></span></div></div>`) + pays()
+  : app(t('shop.name'), [130, 236, 700, 540], `<div class="inside" style="padding-top:16px">${ink}
+    <div class="line" style="border:0"><span>${t('shop.total')}</span><b style="font-size:29px">${t('shop.price')}</b></div><span class="button" data-id="pay" style="margin-top:0">${t('shop.pay')}</span></div>`) + dardo('pay', null, asks(t('pay.asks')), { state: 'waits' });
+
 const CARDS = [
   () => card('list', budget() + list(470, 470, [['done', t('list.one')], ['now', t('list.two')], ['', t('list.three')]]) + dardo('printing')),
 
-  () => card('pay', app(t('shop.name'), [130, 236, 700, 540], `<div class="inside" style="padding-top:16px"><div style="display:flex;gap:30px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--line)">${bottle}<div><h3>${t('shop.ink')}</h3><p style="color:var(--dim)">${t('shop.again')}</p></div></div>
-    <div class="line" style="border:0"><span>${t('shop.total')}</span><b style="font-size:29px">${t('shop.price')}</b></div><span class="button" data-id="pay" style="margin-top:0">${t('shop.pay')}</span></div>`) + dardo('pay', null, asks(t('pay.asks')), { state: 'waits' })),
+  () => card('pay', shop(), PAYS.includes(language) ? 'tall' : ''),
 
   () => card('mouse', app(t('form.name'), [150, 236, 540, 300], `<div class="inside"><div class="field"><span>${t('form.who')}</span>Laura Vidal</div><div class="field"><span>${t('form.people')}</span>12<span class="caret"></span></div></div>`)
-    + dardo(300, 392, says(t('mouse.says')), { alone: true }) + app(t('notes.name'), [36, 548, 520, 300], `<div class="inside"><h3>${t('notes.title')}</h3><p style="margin-top:10px">${t('notes.text')}<span class="caret" style="background:#e0a200"></span></p></div>`) + pointer(452, 726), true),
+    + dardo(300, 392, says(t('mouse.says')), { alone: true }) + app(t('notes.name'), [36, 548, 520, 300], `<div class="inside"><h3>${t('notes.title')}</h3><p style="margin-top:10px">${t('notes.text')}<span class="caret" style="background:#e0a200"></span></p></div>`) + pointer(452, 726), 'half'),
 
-  () => card('write', chat([50, 322, 620, 444], t('write.typed')) + dardo(84, 198, hears(t('write.heard'), Number(t('write.sure')))), true),
+  () => card('write', chat([50, 322, 620, 444], t('write.typed')) + dardo(84, 198, hears(t('write.heard'), Number(t('write.sure')))), 'half'),
 
   () => card('cancel', app(t('mail.new'), [110, 250, 740, 520], `<div class="inside" style="padding-top:10px"><div class="field"><span>${t('mail.to')}</span>Ana Torres</div><div class="field"><span>${t('mail.subject')}</span>${t('mail.budget')}</div><p style="margin:20px 0 26px">${t('mail.text')}</p><span class="button" data-id="send">${t('mail.send')}</span></div>`) + dardo(480, 446, stops(t('cancel.says')))),
 
-  () => card('where', app(t('settings.name'), [50, 236, 620, 600], `<div class="inside">${[['settings.sleep'], ['settings.bright'], ['settings.colour'], ['settings.night', 'night']].map(([key, id], i) => `<div class="line" style="height:92px"><span>${t(key)}</span><span class="switch${i % 2 ? '' : ' on'}"${id ? ` data-id="${id}"` : ''}></span></div>`).join('')}</div>`) + ring('night', 122, 88) + dardo(446, 648, says(t('where.says'))), true),
+  () => card('where', app(t('settings.name'), [50, 236, 620, 600], `<div class="inside">${[['settings.sleep'], ['settings.bright'], ['settings.colour'], ['settings.night', 'night']].map(([key, id], i) => `<div class="line" style="height:92px"><span>${t(key)}</span><span class="switch${i % 2 ? '' : ' on'}"${id ? ` data-id="${id}"` : ''}></span></div>`).join('')}</div>`) + ring('night', 122, 88) + dardo(446, 648, says(t('where.says'))), 'half'),
 
-  () => card('word', app(t('mail.name'), [110, 400, 580, 420], `<div class="inside">${[['Ana', 'mail.first', '#ef87a2'], ['Pablo', 'mail.second', '#e0a35d'], ['Laura', 'mail.third', '#a08af0']].map(([who, key, colour]) => `<div style="display:flex;gap:18px;align-items:center;height:100px;border-bottom:1px solid var(--line)"><span style="width:58px;height:58px;border-radius:50%;background:${colour};color:#fff;font-weight:700;font-size:26px;display:grid;place-items:center">${who[0]}</span><div><b style="font-size:27px;line-height:34px;display:block">${who}</b><span style="font-size:23px;line-height:31px;color:var(--dim)">${t(key)}</span></div></div>`).join('')}</div>`) + `<div class="glass pill" style="left:50px;top:240px;height:112px;border-radius:56px;padding:0 50px;font-size:58px;font-weight:600">${t('word.short')}<i data-id="after" style="position:absolute;right:-6px;top:84px"></i></div>` + dardo('after', null, says(t('word.says'))), true),
+  () => card('word', app(t('mail.name'), [110, 400, 580, 420], `<div class="inside">${[['Ana', 'mail.first', '#ef87a2'], ['Pablo', 'mail.second', '#e0a35d'], ['Laura', 'mail.third', '#a08af0']].map(([who, key, colour]) => `<div style="display:flex;gap:18px;align-items:center;height:100px;border-bottom:1px solid var(--line)"><span style="width:58px;height:58px;border-radius:50%;background:${colour};color:#fff;font-weight:700;font-size:26px;display:grid;place-items:center">${who[0]}</span><div><b style="font-size:27px;line-height:34px;display:block">${who}</b><span style="font-size:23px;line-height:31px;color:var(--dim)">${t(key)}</span></div></div>`).join('')}</div>`) + `<div class="glass pill" style="left:50px;top:240px;height:112px;border-radius:56px;padding:0 50px;font-size:58px;font-weight:600">${t('word.short')}<i data-id="after" style="position:absolute;right:-6px;top:84px"></i></div>` + dardo('after', null, says(t('word.says'))), 'half'),
 
   () => card('home', `<div class="glass" style="left:90px;right:90px;top:268px;height:330px;border-radius:44px"></div>
     <div class="at" style="left:136px;top:330px;width:270px;text-align:center;color:var(--title);font:600 28px/36px var(--letters)"><div style="height:130px;display:grid;place-items:center">${svg(210, 110, '0 0 210 110', [24, 52, 88, 104, 66, 40, 78, 96, 58, 30].map((high, i) => `<rect x="${i * 21}" y="${55 - high / 2}" width="11" height="${high}" rx="5.500" fill="${['#58D3FF', '#52BEFF', '#4BA8FF', '#4592FF', '#3F7BFF', '#5D68FF', '#7C54FF', '#9A5BF0', '#C167E2', '#E874D2'][i]}"/>`).join(''))}</div>${t('home.voice')}</div>
