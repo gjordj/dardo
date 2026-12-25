@@ -29,7 +29,8 @@ pub enum Tongue {
     OnlyEnglish,
     OnlySpanish,
     /// Another one that Dardo hears comes first on their computer, and Spanish is not
-    /// there. They are told in English, and what they can say to it in their own.
+    /// there, or behind English. They are told in English, and what they can say to it in
+    /// their own.
     Other(Language),
     /// The same, and Dardo hears none of theirs.
     Neither,
@@ -63,20 +64,17 @@ impl Tongue {
     /// the one that they like best first: "es-ES", "en_US.UTF-8". What they say can
     /// change it only when both are there. Empty: nobody knows.
     pub fn first_of(languages: &[String]) -> Tongue {
-        let at = |code: &str| {
-            let is_it = |language: &String| language.split(['-', '_', '.']).next() == Some(code);
-            languages.iter().position(is_it)
-        };
-        match (at("en"), at("es")) {
+        let at = |one: Language| languages.iter().position(|code| Language::of(code) == Some(one));
+        let other = Language::first_of(languages, &Language::ALL)
+            .filter(|first| !matches!(first, Language::English | Language::Spanish))
+            .map(Tongue::Other);
+        match (at(Language::English), at(Language::Spanish)) {
             (Some(english), Some(spanish)) if spanish < english => Tongue::Spanish,
-            (Some(_), Some(_)) => Tongue::English,
+            (Some(_), Some(_)) => other.unwrap_or(Tongue::English),
             (None, Some(_)) => Tongue::OnlySpanish,
             (Some(0), None) => Tongue::OnlyEnglish,
             (_, None) if languages.is_empty() => Tongue::Unknown,
-            (_, None) => match Language::first_of(languages, &Language::ALL) {
-                Some(other) if other != Language::English => Tongue::Other(other),
-                _ => Tongue::Neither,
-            },
+            (_, None) => other.unwrap_or(Tongue::Neither),
         }
     }
 
@@ -236,13 +234,17 @@ mod tests {
     #[test]
     fn who_speaks_another_that_it_hears_is_told_the_words_of_that_one() {
         for (languages, pays) in [
-            (&["fr-FR"][..], "“oui, payez”"),
-            (&["pt-BR", "en-US"], "“sim, paga”"),
+            (&["fr-FR"][..], "“oui, effectue le paiement”"),
+            (&["pt-BR", "en-US"], "“sim, confirma o pagamento”"),
             (&["sv-SE", "de-DE"], "“ja, bezahlen”"),
             // Dardo does not hear the first one, and hears English.
             (&["sv-SE", "en-US"], "“yes, pay”"),
             (&["en-US", "fr-FR"], "“yes, pay”"),
             (&["sv-SE"], "“yes, pay”"),
+            // They have learned both. What they say has words of ours in it all the same.
+            (&["fr-FR", "en-US", "es-ES"], "“oui, effectue le paiement”"),
+            (&["sv-SE", "fr-FR", "en-US", "es-ES"], "“oui, effectue le paiement”"),
+            (&["fr-FR", "es-ES", "en-US"], "«sí, paga»"),
             (&["fr-FR", "es-ES"], "«sí, paga»"),
             (&[], "“yes, pay”"),
         ] {
@@ -268,6 +270,9 @@ mod tests {
         let french = Tongue::Other(Language::French);
         assert_eq!(of(&["fr-FR"], "ouvre la fenêtre de Safari"), french);
         assert_eq!(of(&["sv-SE"], "la de el"), Tongue::Neither);
+        // Nobody has set more than that on many a computer in Barcelona.
+        assert_eq!(of(&["ca_ES.UTF-8"], "abre la carpeta de fotos"), Tongue::Spanish);
+        assert_eq!(of(&["ca_ES.UTF-8"], "open the folder"), Tongue::English);
     }
 
     #[test]
@@ -276,6 +281,9 @@ mod tests {
             (&["es-ES", "en-GB"][..], SPANISH),
             (&["en-US", "es-US"], ENGLISH),
             (&["ca-ES", "es-ES", "en-GB"], SPANISH),
+            (&["ca-ES"], SPANISH),
+            (&["gl_ES.UTF-8", "en_US.UTF-8", "es_ES.UTF-8"], SPANISH),
+            (&["en-GB", "eu-ES"], ENGLISH),
             (&[], ENGLISH),
         ] {
             assert_eq!(
