@@ -427,11 +427,13 @@ fn an_order_is_one_as_the_ear_writes_it() {
         // Italian.
         ("Ingrandissi la pagina.", "Zoom in."),
         ("Rimpicciolissi la pagina.", "Zoom out."),
-        // Portuguese: "seção", and "o volume".
+        // Portuguese: "seção", and "o" in "o volume" and "o separador".
         ("Próxima sessão.", "Next section."),
         ("Vai para a sessão seguinte.", "Next section."),
         ("Volta à sessão anterior.", "Previous section."),
         ("Põe um volume mais alto.", "Louder."),
+        ("Vai para um separador 5.", "Go to the fifth tab."),
+        ("Abre um separador 8.", "Go to tab 8."),
         // Dutch: "laad", "alles" and "hervat de".
         ("Laat de pagina opnieuw.", "Reload the page."),
         ("Alle selecteren.", "Select all."),
@@ -470,7 +472,11 @@ fn an_order_is_one_as_the_ear_writes_it() {
         ("세 탭 하나 열어줘.", "New tab."),
         ("스크롤타운.", "Scroll down."),
         ("음향업.", "Louder."),
+        // Italian: "scheda" before a number.
+        ("Vai alla Sky da 3.", "Go to the third tab."),
+        ("Apri la Sky da 3.", "Go to the third tab."),
         // Chinese: another character of the same sound.
+        ("切换到第三个标签也。", "Go to the third tab."),
         ("往前一野。", "Go forward."),
         ("道上一部分。", "Previous section."),
         ("重新加在页面。", "Reload the page."),
@@ -489,6 +495,8 @@ fn an_order_is_one_as_the_ear_writes_it() {
         ("Mở tang mới", "New tab."),
         ("Đóng tao hiện tại", "Close the tab."),
         ("Quay lại tao trước", "Previous tab."),
+        ("Tang số 3", "Go to the third tab."),
+        ("Chuyển sang tao thứ 3", "Go to the third tab."),
         ("Vạn nhạc to", "Louder."),
         ("vạn nhỏ", "Quieter."),
         ("Sau chép màn hình", "Copy the screen."),
@@ -851,7 +859,6 @@ fn a_number_alone_is_a_tab_of_the_terminal_in_every_language() {
         "ثلاثة",
         "٣",
         "3番",
-        "三。",
         "3번.",
         "Số ba.",
     ];
@@ -883,7 +890,11 @@ fn a_number_that_may_say_something_else_is_no_tab() {
         "이.",
         "이번.",
         "사번.",
+        "に",
+        "三",
+        "九",
         // An hour or a day.
+        "三号",
         "À trois heures.",
         "Va à la une.",
         "Um drei.",
@@ -1596,6 +1607,41 @@ fn who_goes_to_a_name_goes_to_what_is_there() {
         "切换到Notion",
     ];
     assert_for_the_model(there, &nowhere);
+}
+
+/// Whoever thinks of the rest of the name stops there, and the ear hears "de" for "deux".
+#[test]
+fn a_name_is_more_than_a_small_word() {
+    let open = [
+        "Banque de France",
+        "Lista di Ana",
+        "Dicas do banco",
+        "Dag van de zee",
+        "Αγορά του σπιτιού",
+        "Lịch của tôi",
+        "我的 日历",
+        "이번 주 일정",
+    ];
+    let open = open.map(String::from);
+    let there = Situation { open: &open, ..LIVE };
+    let unfinished = [
+        "Va à l’onglet de",
+        "Vai alla scheda di",
+        "Vai para a aba do",
+        "Ga naar het tabblad van",
+        "Przejdź do karty od",
+        "Πήγαινε στην καρτέλα του",
+        "Chuyển sang tab của",
+        "切换到标签的",
+        "이번 탭으로 가 줘.",
+    ];
+    assert_for_the_model(there.clone(), &unfinished);
+    let whole = ["Va à l’onglet Banque de France.", "이번 주 일정 탭으로 가 줘."];
+    for (text, name) in whole.into_iter().zip([&open[0], &open[7]]) {
+        let order = recognize(text, &there);
+        assert_eq!(order, recognize(&format!("Go to the {name} tab."), &there), "{text}");
+        assert!(order.is_some(), "{text}");
+    }
 }
 
 /// "Mach das Licht an", and all that names no app.

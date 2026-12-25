@@ -487,12 +487,11 @@ impl Around {
     }
 }
 
-/// "Tab 5" as it stands in the table, "tab 3", and the five.
+/// "Tab 5" as it stands in the table, "tab 3", and the five. It is the last number: "uma" is one, too.
 fn with_a_three(said: &str) -> Option<(String, &str)> {
-    let (before, rest) = said.split_at(said.find(|c: char| c.is_ascii_digit())?);
-    let after = rest.trim_start_matches(|c: char| c.is_ascii_digit());
-    let number = &rest[..rest.len() - after.len()];
-    Some((format!("{before}3{after}"), number))
+    let (said, after) = said.split_at(said.rfind(|c: char| c.is_ascii_digit())? + 1);
+    let before = said.trim_end_matches(|c: char| c.is_ascii_digit());
+    Some((format!("{before}3{after}"), &said[before.len()..]))
 }
 
 /// The words of a list, of which some may be nothing.
