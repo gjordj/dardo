@@ -20,12 +20,16 @@ pub struct Row {
     /// The forms of a word, `|` between them. All are read as the first one, in what is said and in what stands below.
     /// Where words run on they are parts of them, and go in this order.
     pub forms: Ways,
-    /// A word with one of these at its end is another one without its marks: "collé" is done, "colle" asks for it.
+    /// A word with one of these at its end is another one without its marks: "collé" is done, and behind "αντίγραψέ" stands
+    /// "it", where "the" can stand behind "αντίγραψε".
     pub marked_ends: Ways,
     /// They change nothing, wherever they stand. Nor does "please", which is in `answers.rs`.
     pub softly: Ways,
     /// Nor do these, but where something is to be sent: "schick mir das" is said to somebody else.
     pub but_to_send: Ways,
+    /// Behind one of these the thing itself is still to come: "kopier den…". So a sentence with one at its end is no
+    /// order yet, though "das", which is a form of the same word, may be all of it.
+    pub unfinished: Ways,
     /// At one of the ends they make a question of an order.
     pub can_you: Ways,
     /// Wherever they stand.
@@ -70,6 +74,7 @@ pub static ROWS: [Row; 12] = [
         marked_ends: &["é|ée|és|ées"],
         softly: &[],
         but_to_send: &[],
+        unfinished: &[],
         can_you: &[
             "[est-ce que] tu peux|pourrais", "[est-ce que] vous pouvez|pourriez",
             "peux-tu|pourrais-tu|pouvez-vous|pourriez-vous",
@@ -121,8 +126,8 @@ pub static ROWS: [Row; 12] = [
                 "va|passe au prochain onglet"]),
             ("previous tab", &["[l'] onglet précédent", "va|passe|reviens à l'onglet précédent"]),
             ("undo", &["annule la dernière action|modification"]),
-            ("copy", &["copie [ça|ceci|cela|le]", "copie la sélection"]),
-            ("paste", &["colle [ça|ceci|cela|le] [ici]", "colle le presse-papiers [ici]"]),
+            ("copy", &["copie [ça|ceci|cela]", "copie la sélection"]),
+            ("paste", &["colle [ça|ceci|cela] [ici]", "colle le ici", "colle le presse-papiers [ici]"]),
             ("select all", &["sélectionne tout", "tout sélectionner"]),
             ("zoom in", &["zoom avant", "fais un zoom [avant]", "zoome [avant]", "agrandis|agrandir la page"]),
             ("zoom out", &["zoom arrière", "fais un zoom arrière", "zoome arrière", "dézoome"]),
@@ -210,6 +215,7 @@ pub static ROWS: [Row; 12] = [
         marked_ends: &[],
         softly: &["mal|doch|jetzt|sie|einfach"],
         but_to_send: &["mir"],
+        unfinished: &["den|dem|der|des|die|dieser|diese|diesen|dieses"],
         can_you: &["kannst|könntest|würdest du", "können|könnten|würden"],
         a_bit: &["ein [kleines] bisschen", "ein [klein] wenig", "ein stückchen", "etwas|bisschen"],
         orders: [
@@ -265,8 +271,7 @@ pub static ROWS: [Row; 12] = [
             ("previous tab", &["[der] vorheriger tab", "[geh] [zurück] zum vorherigen tab", "geht zum vorherigen tab",
                 "zum vorherigen tab wechseln", "ein tab zurück"]),
             ("undo", &["[das|es|dieses] rückgängig [machen]", "mach das|es rückgängig", "[das|dieses] widerrufen"]),
-            ("copy", &["kopier [das|es|dieses]", "kopie das|es|dieses", "das|dieses kopieren",
-                "[die] auswahl kopieren"]),
+            ("copy", &["kopier [das|es|dies]", "kopie das|es|dies", "das|dieses kopieren", "[die] auswahl kopieren"]),
             ("paste", &["einfügen", "füg [das|es] [hier] ein", "[das|dieses] [hier] einfügen"]),
             ("select all", &["alles auswählen|markieren", "wähl alles aus", "markier alles"]),
             ("zoom in", &["reinzoomen|hineinzoomen|heranzoomen|ranzoomen",
@@ -324,7 +329,7 @@ pub static ROWS: [Row; 12] = [
                 "[die] neuigkeiten von dardo"]),
             ("what's on my list", &["was steht|ist [noch] auf meiner liste", "was habe ich [noch] auf meiner liste",
                 "zeig meine liste"]),
-            ("report this", &["meld das|es|dieses", "meld den|diesen fehler", "meld das|dieses problem",
+            ("report this", &["meld das|es|dies", "meld den|diesen fehler", "meld das|dieses problem",
                 "[den|diesen] fehler melden", "das [problem] melden"]),
             ("close the tab", &["schließ den|diesen [aktuellen] tab", "mach den|diesen tab zu",
                 "[den|diesen] [aktuellen] tab schließen|zumachen"]),
@@ -376,6 +381,7 @@ pub static ROWS: [Row; 12] = [
         marked_ends: &[],
         softly: &[],
         but_to_send: &[],
+        unfinished: &["questa|quest"],
         can_you: &["[mi] puoi|potresti|può|potrebbe"],
         a_bit: &["[solo] un po'|poco|pochino", "leggermente"],
         orders: [
@@ -513,6 +519,7 @@ pub static ROWS: [Row; 12] = [
         marked_ends: &["é"],
         softly: &["aí"],
         but_to_send: &["para mim"],
+        unfinished: &[],
         can_you: &["[você] pode|poderia|consegue", "podes|poderias|consegues"],
         a_bit: &["[só|mais] um pouco|pouquinho|bocado|bocadinho"],
         orders: [
@@ -630,6 +637,7 @@ pub static ROWS: [Row; 12] = [
         marked_ends: &[],
         softly: &["even|eventjes|eens|maar|graag|nu", "voor mij"],
         but_to_send: &[],
+        unfinished: &["de|deze|die"],
         can_you: &["kun|kan|wil|zou je|jij", "kunt|wilt|zou u"],
         a_bit: &["een [klein] beetje|stukje", "beetje|iets|wat|ietsje"],
         orders: [
@@ -762,6 +770,7 @@ pub static ROWS: [Row; 12] = [
         marked_ends: &[],
         softly: &["już|teraz|no"],
         but_to_send: &["mi"],
+        unfinished: &["ta|tę|ten|tego|tej"],
         can_you: &["[czy] możesz|mógłbyś|mogłabyś", "[czy] może|mógłby|mogłaby pan|pani"],
         a_bit: &["[jeszcze] troszeczkę|troszkę|trochę|odrobinę|nieco"],
         orders: [
@@ -870,11 +879,12 @@ pub static ROWS: [Row; 12] = [
             "προηγούμενη|προηγούμενο|προηγούμενος", "καινούρια|καινούργια|καινούριο|καινούργιο", "τη|την|της",
             "στη|στην|στο", "τραγούδι|κομμάτι", "ακόμα|ακόμη",
             "στιγμιότυπο|στιγμιότυπου|στιγμοιότυπο|στιγμοιότυπου|screenshot", "σελίδα|σελίδας", "στείλε|στείλτε|στείλ",
-            "σίγαση|σήγαση", "σίγασης|σήγασης",
+            "σίγαση|σήγαση", "σίγασης|σήγασης", "επικόλλησέ|επικόλησέ",
         ],
-        marked_ends: &[],
+        marked_ends: &["έ"],
         softly: &[],
         but_to_send: &[],
+        unfinished: &[],
         can_you: &[],
         a_bit: &["[ένα] λίγο|λιγάκι"],
         orders: [
@@ -914,8 +924,8 @@ pub static ROWS: [Row; 12] = [
             ("next tab", &["[η|την] επόμενη καρτέλα", "πήγαινε στην επόμενη καρτέλα"]),
             ("previous tab", &["[η|την] προηγούμενη καρτέλα", "πήγαινε|γύρνα στην προηγούμενη καρτέλα"]),
             ("undo", &["αναίρεσε [το|αυτό]", "αναίρεσέ το"]),
-            ("copy", &["αντίγραψε [το|αυτό]", "αντίγραψέ το"]),
-            ("paste", &["επικόλλησε [το|αυτό] [εδώ]", "επικόλλησέ το [εδώ]"]),
+            ("copy", &["αντίγραψε [αυτό]", "αντίγραψέ το"]),
+            ("paste", &["επικόλλησε [αυτό] [εδώ]", "επικόλλησέ το [εδώ]", "επικόλλησε το εδώ"]),
             ("select all", &["επίλεξε [τα] όλα", "επιλογή όλων"]),
             ("zoom in", &["μεγέθυνση", "κάνε|κάνει ζουμ [μέσα]", "κάνε ζουν [μέσα]"]),
             ("zoom out", &["σμίκρυνση", "κάνε|κάνει ζουμ έξω", "κάνε ζουν έξω"]),
@@ -979,6 +989,7 @@ pub static ROWS: [Row; 12] = [
         marked_ends: &[],
         softly: &[],
         but_to_send: &[],
+        unfinished: &[],
         can_you: &[],
         a_bit: &["قليلا|شوية|شوي"],
         orders: [
@@ -1074,6 +1085,7 @@ pub static ROWS: [Row; 12] = [
         marked_ends: &[],
         softly: &["て|して|を|下さい", "てね|してね|下さいね"],
         but_to_send: &["する"],
+        unfinished: &[],
         can_you: &["くれますか|くれませんか|くれる|くれない|もらえますか|もらえませんか|もらえる", "いただけますか|いただけませんか|できますか|できる"],
         a_bit: &["もう少しだけ|もうちょっとだけ|もう少し|もうちょっと|少しだけ|ちょっとだけ|少し|ちょっと"],
         orders: [
@@ -1159,6 +1171,7 @@ pub static ROWS: [Row; 12] = [
         marked_ends: &[],
         softly: &["해|하기|하세요|하십시오|세요|십시오", "줘|줘요|주세요|주십시오", "좀|을|를"],
         but_to_send: &[],
+        unfinished: &[],
         can_you: &["줄래|줄래요|주실래요|주시겠어요", "줄|주실 수 있어|있어요|있나요"],
         a_bit: &["조금만 더", "조금 더", "조금만|조금|살짝|약간"],
         orders: [
@@ -1249,6 +1262,7 @@ pub static ROWS: [Row; 12] = [
         marked_ends: &[],
         softly: &["帮我|麻烦|一下|吧|把|将"],
         but_to_send: &["给我"],
+        unfinished: &[],
         can_you: &["你可以|你能|能不能|可不可以|可以|能否|能|吗|嘛"],
         a_bit: &["一点点|一点儿|一点|一些|稍微|稍稍|点|些"],
         orders: [
@@ -1335,6 +1349,7 @@ pub static ROWS: [Row; 12] = [
         marked_ends: &[],
         softly: &["đi|hãy|giùm|hộ|nào|với|giúp|cái|chiếc", "giúp mình"],
         but_to_send: &["cho tôi|mình"],
+        unfinished: &[],
         can_you: &["[bạn] có thể", "được không"],
         a_bit: &["một chút|tí|xíu|ít", "chút xíu", "chút"],
         orders: [

@@ -445,7 +445,6 @@ fn an_order_is_one_as_the_ear_writes_it() {
         ("Κάνε σκroll μέχρι το τέλος.", "Scroll to the bottom."),
         ("Βρε στη σελίδα.", "Find on the page."),
         ("Ανέρεσε το.", "Undo."),
-        ("Επικόλησε το.", "Paste."),
         ("Κάνε ζουν.", "Zoom in."),
         ("Στιγμοιότυπο", "Take a screenshot."),
         ("Κατάργηση σήγασης", "Unmute."),
@@ -835,6 +834,46 @@ fn what_is_for_them_or_not_named_yet_is_not_sent() {
         ),
     ];
     assert_the_same(&LIVE, &others);
+}
+
+/// They think of the word for the thing, and what is in the clipboard would be lost by then.
+#[test]
+fn nothing_is_copied_or_pasted_before_it_is_named() {
+    let said = [
+        "Kopier den…",
+        "Kopiere die…",
+        "Kopier diesen",
+        "Kopieer de…",
+        "Kopieer deze",
+        "Copie le…",
+        "Copia questa…",
+        "Kopiuj tę…",
+        "Αντίγραψε το…",
+        "Colle le…",
+        "Plak de…",
+        "Wklej ten",
+        "Επικόλλησε το…",
+    ];
+    assert_for_the_model(ASKED, &said);
+    let whole = [
+        (
+            "Copy this.",
+            &[
+                "Kopier das.",
+                "Kopiere es.",
+                "Kopieer dit.",
+                "Copie ça.",
+                "Copia questo.",
+                "Kopiuj to.",
+            ][..],
+        ),
+        (
+            "Paste.",
+            &["Das einfügen.", "Plak dit.", "Colle ça.", "Colle-le ici.", "Wklej to."],
+        ),
+        ("Copy the screen.", &["Kopier den Bildschirm.", "Copie l’écran."]),
+    ];
+    assert_the_same(&ASKED, &whole);
 }
 
 /// "I'm closing the tab, OK?" is for whoever sits beside them.

@@ -101,6 +101,7 @@ struct Spoken {
     /// Every word that is in the row, or every letter where words run on. Nearly all that people say has another one, and
     /// then nobody looks any further.
     known: HashSet<String>,
+    unfinished: HashSet<String>,
     please: Vec<String>,
     /// All that changes nothing, "please" too. This and the next two may stand anywhere, so each of them is written with
     /// the gaps around it.
@@ -289,7 +290,14 @@ impl Spoken {
             is_same
         });
         // Of a pattern the signs in it are none.
-        let patterns = [row.forms, row.softly, row.but_to_send, row.can_you, row.a_bit];
+        let patterns = [
+            row.forms,
+            row.softly,
+            row.but_to_send,
+            row.unfinished,
+            row.can_you,
+            row.a_bit,
+        ];
         let patterns = patterns.into_iter().flatten();
         let patterns = patterns.chain(row.orders.iter().flat_map(|(_, ways)| *ways));
         let cells = [answers.please, answers.before, answers.thanks, BEFORE, NAME];
@@ -299,6 +307,7 @@ impl Spoken {
         }
         Spoken {
             known,
+            unfinished: writing.ways(row.unfinished).into_iter().collect(),
             but_to_send: anywhere(but_to_send),
             a_bit: a_bit.iter().map(|word| writing.between_gaps(word)).collect(),
             name: words(cell(NAME)),
@@ -316,6 +325,10 @@ impl Spoken {
     /// `None`: it is no order in this language. `letters`: those that count in it.
     fn read(&self, letters: &str) -> Option<Vec<String>> {
         if !self.writing.words(letters).all(|word| self.known.contains(word)) {
+            return None;
+        }
+        let last = self.writing.words(letters).last();
+        if last.is_some_and(|word| self.unfinished.contains(word)) {
             return None;
         }
         let said = self.writing.plain(letters);
