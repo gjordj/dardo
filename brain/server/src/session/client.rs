@@ -42,6 +42,8 @@ pub const LISTS_WITHIN: Duration = Duration::from_secs(2);
 pub const TELLS_WITHIN: Duration = Duration::from_millis(300);
 /// How often somebody looks whether what they are to pay with is still there.
 const LOOKS_EVERY: Duration = Duration::from_secs(3);
+/// Once it was seen that they have done what only they can, they may begin to say so for so long.
+const SAY_SO_WITHIN: Duration = Duration::from_secs(2);
 
 pub struct Client {
     pub wire: Rc<Wire>,
@@ -67,6 +69,8 @@ pub struct Client {
     does: RefCell<Effects>,
     /// The same question in other words, for who says yes and not to what.
     again: RefCell<Option<Again>>,
+    /// What only they could do, and when it was seen that they had.
+    done: RefCell<Option<(Question, Instant)>>,
     /// For their ears: whether one waited when they began to talk.
     asked: Arc<AtomicBool>,
     /// To a program in a terminal.
@@ -124,6 +128,7 @@ impl Client {
             matter: Cell::default(),
             does: RefCell::default(),
             again: RefCell::default(),
+            done: RefCell::default(),
             asked,
             sent: Sent::default(),
             found: Waiting::default(),
@@ -180,10 +185,18 @@ impl Client {
         })
     }
 
+    /// What only they could do, when it was seen a moment ago that they had: they may be saying
+    /// so just now.
+    pub fn just_done(&self) -> Option<Question> {
+        let done = self.done.borrow();
+        let (question, at) = done.as_ref()?;
+        (at.elapsed() < SAY_SO_WITHIN).then(|| question.clone())
+    }
+
     /// The user begins to talk. What they say can be the answer to a line that
     /// waits for them now, and to no later one.
     pub fn begins(&self) -> Option<Question> {
-        let question = self.question();
+        let question = self.question().or_else(|| self.just_done());
         self.asked.store(question.is_some(), Ordering::Relaxed);
         question
     }
@@ -339,6 +352,11 @@ impl Client {
     /// `what` only they can do, and nobody is asked anything. A yes says that they have done it,
     /// and so does it when `done` ends: then that can be seen.
     pub async fn leaves_to_them(&self, what: String, done: impl Future<Output = ()>) -> Reply {
+        let done = async {
+            done.await;
+            self.done
+                .replace(self.question().map(|question| (question, Instant::now())));
+        };
         let asks = Asks {
             line: None,
             summary: what,
@@ -960,6 +978,13 @@ mod tests {
             .await;
             assert_eq!((came, start.elapsed().as_secs()), (reply, waited), "{says:?}");
             assert_eq!(client.question(), None);
+            // Whoever begins to say so now says nothing new.
+            let seen = client.begins();
+            assert_eq!(seen.is_some(), sees_it_after.is_some(), "{says:?}");
+            assert_eq!(client.hears("ya está", seen.as_ref()), seen.is_some());
+            assert!(!client.hears("what does it cost?", seen.as_ref()));
+            sleep(SAY_SO_WITHIN).await;
+            assert_eq!(client.begins(), None);
             assert_eq!(
                 event_of(&mut app, ev::LABEL_UPDATED)["label"],
                 "Working",

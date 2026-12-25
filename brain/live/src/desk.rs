@@ -239,6 +239,10 @@ pub trait Desk {
     /// A line that waits for the user, until they have answered.
     fn question(&self) -> Option<Question>;
 
+    /// What only they could do, when it was seen a moment ago that they had. Nobody waits for it
+    /// any more, but they may be saying so just now.
+    fn just_done(&self) -> Option<Question>;
+
     /// They said that, to the line that waits for them if there is one. `seen`:
     /// the one that waited when they began.
     fn answer(&self, words: &str, seen: Option<&Question>);

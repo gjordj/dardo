@@ -78,6 +78,22 @@ fn frame(t: f64, picture: Picture) -> Frame {
     Frame::new(picture.to_jpeg(90), picture.width as u32, picture.height as u32, t)
 }
 
+/// The box that asks whether one is a person.
+pub fn robot(is_on: bool) -> Element {
+    Element {
+        role: "AXCheckBox".into(),
+        title: "I'm not a robot".into(),
+        value: i32::from(is_on).to_string(),
+        area: Area {
+            x: 100,
+            y: 50,
+            w: 20,
+            h: 20,
+        },
+        ..Element::default()
+    }
+}
+
 /// A 40x20 button, from its left top corner.
 pub fn button(title: &str, x: i64, y: i64) -> Element {
     Element {
@@ -207,6 +223,7 @@ pub struct FakeDesk {
     pub asks: RefCell<Option<Question>>,
     /// What they were to do themselves, and where.
     pub theirs: RefCell<Vec<(String, Option<Point>)>>,
+    just_done: RefCell<Option<Question>>,
     /// Who was on each list of messages that they were asked about.
     pub lists: RefCell<Vec<Vec<String>>>,
     /// And on each that went on without a question, since they had said yes to it.
@@ -512,6 +529,10 @@ impl Desk for FakeDesk {
         self.asks.borrow().clone()
     }
 
+    fn just_done(&self) -> Option<Question> {
+        self.just_done.borrow().clone()
+    }
+
     fn answer(&self, words: &str, seen: Option<&Question>) {
         let reply = self.question().and_then(|question| question.reply(words, seen));
         if reply.is_some() {
@@ -587,7 +608,10 @@ impl ActingTurn for FakeTurn {
             };
             match timeout(THEIRS_LASTS, unless(done, answered)).await {
                 Ok(Ok(reply)) => reply.unwrap_or(Reply::Nothing),
-                Ok(Err(())) => Reply::Yes,
+                Ok(Err(())) => {
+                    desk.just_done.replace(desk.question());
+                    Reply::Yes
+                }
                 Err(_) => Reply::Nothing,
             }
         })

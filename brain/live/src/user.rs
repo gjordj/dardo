@@ -68,13 +68,20 @@ impl User {
     pub fn talks(&mut self, goes_on: bool) {
         if !replace(&mut self.talking, true) {
             self.waits = true;
-            (self.said, self.means, self.asked) = (Ok(String::new()), None, self.desk.question());
+            let asked = self.desk.question().or_else(|| self.desk.just_done());
+            (self.said, self.means, self.asked) = (Ok(String::new()), None, asked);
             self.stops = false;
             if !goes_on {
                 self.desk.begins();
             }
             self.desk.tell(News::Talking(true));
         }
+    }
+
+    /// They began to talk when something waited that only they can do, or a moment later. There
+    /// can be more to it than that it is done: "ya está, pero no lo envíes".
+    pub fn is_at_theirs(&self) -> bool {
+        self.asked.as_ref().is_some_and(|line| line.matter == Matter::Theirs)
     }
 
     /// It is for the model, and answers no question about a line. `goes_on`: it is

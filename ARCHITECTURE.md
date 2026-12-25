@@ -200,7 +200,9 @@ When the user says several things, or something happens meanwhile, `live.rs` in
   the question once more with what to say in front, under the same number.
 - To what only they can do, "ya está" and "sí" say that it is done, and "déjalo" that it
   stays as it is. "Vale, voy" is said before one does it: it goes on waiting. Their mouse
-  and their keys stop nothing meanwhile.
+  and their keys stop nothing meanwhile. While they talk about it nothing runs, for there
+  can be more to it ("ya está, pero no lo envíes"). Whoever says "ya está" within two
+  seconds after it was seen that they had done it says nothing new.
 - Until something came of a request, what they say is a part of it. A "yes" in that
   approves nothing: nobody has asked them yet.
 - After that it goes into the same conversation. What ran stays done, the rest of

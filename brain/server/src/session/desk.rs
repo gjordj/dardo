@@ -465,6 +465,10 @@ impl Desk for LiveDesk {
         self.place.client.question()
     }
 
+    fn just_done(&self) -> Option<Question> {
+        self.place.client.just_done()
+    }
+
     fn answer(&self, words: &str, seen: Option<&Question>) {
         self.place.client.hears(words, seen);
     }

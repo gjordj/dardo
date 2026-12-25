@@ -490,8 +490,8 @@ impl Talk {
         let (gives_time, tongue) = (mind.gives_time.clone(), mind.tongue);
         // It may be set when the last answer was broken off.
         gives_time.set(false);
-        // They began to talk while they had time to look. Nothing goes on until
-        // it is known whether that was only a noise.
+        // They began to talk while they had time to look, or about what only they can do.
+        // Nothing goes on until it is known whether that was only a noise, or what they say.
         let mut holds = false;
         let order = task.order.take();
         let is_harmless = order.as_ref().is_some_and(|order| order.is_harmless);
@@ -526,18 +526,20 @@ impl Talk {
             let goes_on = match &next {
                 Event::Heard(Heard::Done) => {
                     user.finishes(tongue);
+                    holds = false;
                     // It is already when they only answered a question.
                     let _ = task.sure.set(());
                     true
                 }
                 Event::Heard(Heard::Talking) => {
                     user.talks(true);
-                    holds = gives_time.get();
-                    sounds.ears.is_patient = holds;
+                    sounds.ears.is_patient = gives_time.get();
+                    holds = gives_time.get() || user.is_at_theirs();
                     holds || user.asked.is_some()
                 }
                 Event::Heard(Heard::Paused(said)) => {
-                    let was_noise = take(&mut holds) && said.as_ref().is_ok_and(|words| is_noise(words));
+                    let was_noise = holds && said.as_ref().is_ok_and(|words| is_noise(words));
+                    holds &= user.is_at_theirs();
                     let (line, now) = (user.asked.clone(), desk.question());
                     let is_answer = |words: &str| {
                         let Some(line) = &line else {

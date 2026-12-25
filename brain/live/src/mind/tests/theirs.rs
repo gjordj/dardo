@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::desk::Desk;
+use crate::testing::robot;
 
 const TICK_IT: &str = "theirs 110 60 \"Tick the box\"\nclick 205 105\nDONE Sent.";
 /// The tick in the box, a panel elsewhere, and one over the button that comes next.
@@ -12,16 +13,6 @@ const OVER_THE_BUTTON: Area = area(195, 95, 40);
 
 const fn area(x: i64, y: i64, side: i64) -> Area {
     Area { x, y, w: side, h: side }
-}
-
-fn robot(is_on: bool) -> Element {
-    Element {
-        role: "AXCheckBox".into(),
-        title: "I'm not a robot".into(),
-        value: i32::from(is_on).to_string(),
-        area: area(100, 50, 20),
-        ..Element::default()
-    }
 }
 
 /// A form whose box the app lists, or one that it says nothing of.
