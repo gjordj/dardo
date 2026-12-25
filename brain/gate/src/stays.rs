@@ -12,8 +12,9 @@ use crate::fields::hides;
 use crate::keys::Held;
 use crate::verdict::Verdict;
 
-const STAYS: &str = "what is in a field for a password, a card or a code stays there: it is not copied, cut or dragged \
-                     out, and its menu stays closed";
+/// For the model, which else would look for another way, or ask them for a yes that changes nothing.
+const STAYS: &str = "what is in a field for a password, a card or a code is not taken out of it: leave it there, ask \
+                     nothing, try no other way, and tell them in one sentence that they can copy it themselves";
 
 /// Whether a line takes out what is selected where the keys are.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
