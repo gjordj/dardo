@@ -83,7 +83,7 @@ impl Session {
 
     /// What the user says to the question there is.
     pub fn answer(&self, approved: bool) {
-        let Some(confirm_id) = self.question.take() else { return };
+        let Some(confirm_id) = self.question_ends() else { return };
         self.wire
             .tell(ev::CONFIRM_REPLY, &ConfirmReply { confirm_id, approved });
     }

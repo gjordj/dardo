@@ -8,7 +8,7 @@ use dardo_instant::{is_dictation, is_unfinished};
 use dardo_kernel::Model;
 use dardo_kernel::job::unless;
 use dardo_kernel::redact::redact;
-use dardo_lines::apps::is_terminal_by_name;
+use dardo_lines::apps::{asks_for_macos, is_terminal_by_name};
 use dardo_lines::{Element, Point};
 use dardo_live::{
     ActingTurn, Adds, Answer, Before, Delegated, Desk, Eyes, Finder, News, Note, Order, Ordered, Plan, Since, Step,
@@ -456,6 +456,13 @@ impl Desk for LiveDesk {
         let Workplace { terms, client, .. } = &*self.place;
         let others_come = terms.mode() == Mode::Drive && terms.target_app.is_none();
         others_come && client.reported.front_app().is_some_and(|app| is_terminal_by_name(&app))
+    }
+
+    fn front_app(&self) -> Option<String> {
+        let Workplace { terms, client, .. } = &*self.place;
+        let is_behind = terms.mode() == Mode::Background;
+        let front = client.reported.front_app();
+        front.filter(|app| !is_behind && !asks_for_macos(app))
     }
 
     fn app_asks(&self) -> LocalBoxFuture<'_, String> {

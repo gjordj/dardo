@@ -1,15 +1,17 @@
 //! What only the user can do, such as to tick the box that asks whether they are a person, and
 //! how anybody can see that they have. No model is asked meanwhile, and nothing disturbs them:
-//! such a box often brings up a puzzle first.
+//! such a box often brings up a puzzle first. What nobody may see, such as a password, waits for
+//! their word.
 
 use std::fmt::{self, Display, Formatter};
 use std::rc::Rc;
 use std::time::Duration;
 
-use dardo_gate::{is_password, takes_text};
+use dardo_gate::{hides, takes_text};
 use dardo_kernel::Frame;
+use dardo_lines::secrets::Names;
 use dardo_lines::{Area, Element, Point};
-use tokio::time::timeout;
+use tokio::time::{sleep, timeout};
 
 use crate::desk::Desk;
 use crate::eyes::{Eyes, Spot, View};
@@ -38,7 +40,7 @@ pub enum Became {
     Changed,
     /// They do not want to do it.
     Left,
-    /// They have not done it in all that time.
+    /// Nobody has said in all that time that it is done, and nobody could see it.
     Open,
 }
 
@@ -49,15 +51,19 @@ impl Display for Became {
             Became::Done => "ok, they did it",
             Became::Changed => "ok, that place shows something else now: look whether they did it",
             Became::Left => "not done: they want to leave it",
-            Became::Open => "not yet: nobody has done it",
+            Became::Open => "not yet: nobody has said that it is done, so look whether it is",
         })
     }
 }
 
-/// Once the place shows that they did it: [`Became::Done`] or [`Became::Changed`]. `shown`: the
-/// screenshot in which the model pointed `at` it.
-pub async fn shows(desk: &dyn Desk, eyes: &Eyes, at: Point, shown: Option<Rc<Frame>>) -> Became {
-    let mut it = there(desk, at, None).await;
+/// Once the place shows that they did it: [`Became::Done`] or [`Became::Changed`]. The model
+/// pointed `at` it in the screenshot that it was `shown`, and tells them `what` to do there.
+pub async fn shows(desk: &dyn Desk, eyes: &Eyes, (at, what): (Point, &str), shown: Option<Rc<Frame>>) -> Became {
+    let front = desk.front_app();
+    // They fetch a code there, and its window can be over the place.
+    let is_elsewhere = || front.is_some() && desk.front_app() != front;
+    let listed = desk.elements().await.unwrap_or_default();
+    let mut it = meant(&listed, at, what).cloned();
     if it.as_ref().and_then(is_done) == Some(true) {
         return Became::Done;
     }
@@ -70,18 +76,42 @@ pub async fn shows(desk: &dyn Desk, eyes: &Eyes, at: Point, shown: Option<Rc<Fra
     let mut seen = open.clone();
     loop {
         let spot = spot(it.as_ref(), at);
-        seen = eyes.rests_in(spot, &seen, RESTS).await;
+        if !is_elsewhere() {
+            seen = eyes.rests_in(spot, &seen, RESTS).await;
+        }
+        if is_elsewhere() {
+            while is_elsewhere() {
+                sleep(RESTS).await;
+            }
+            seen = match eyes.look() {
+                Some(newest) => View::of(&newest).await,
+                None => seen,
+            };
+        }
         if !open.differs(&seen, spot) {
             // The pointer was over it, or another window.
             continue;
         }
-        let now = there(desk, at, it.as_ref()).await;
-        match now.as_ref().and_then(is_done) {
+        let listed = desk.elements().await.unwrap_or_default();
+        let now = match &it {
+            Some(was) => again(&listed, was),
+            // Its app was slow to list it.
+            None => meant(&listed, at, what).filter(|it| it.is_on().is_some()),
+        };
+        // Its field is black, or they are told to type something there that nobody may see.
+        let is_hidden = if open.hides(at) {
+            seen.hides(at)
+        } else {
+            is_secret(what)
+        };
+        match now.and_then(is_done) {
             Some(true) => return Became::Done,
-            Some(false) => (it, open) = (now, seen.clone()),
+            Some(false) => (it, open) = (now.cloned(), seen.clone()),
+            // It waits for their word.
+            None if it.is_none() && is_hidden => {}
             None => {
                 let goes_on = eyes.changes_in(spot, &seen);
-                if timeout(RESTS_FOR_GOOD - RESTS, goes_on).await.is_err() {
+                if timeout(RESTS_FOR_GOOD - RESTS, goes_on).await.is_err() && !is_elsewhere() {
                     return Became::Changed;
                 }
             }
@@ -89,27 +119,42 @@ pub async fn shows(desk: &dyn Desk, eyes: &Eyes, at: Point, shown: Option<Rc<Fra
     }
 }
 
-/// The box or the field that is meant, as it is now.
-async fn there(desk: &dyn Desk, at: Point, was: Option<&Element>) -> Option<Element> {
-    let listed = desk.elements().await.unwrap_or_default();
-    meant(&listed, at, was).cloned()
+/// The box or the field that they are told of. `None`: its app lists none, such as the field for a
+/// password on a Mac.
+fn meant<'a>(listed: &'a [Element], at: Point, what: &str) -> Option<&'a Element> {
+    let is_its_box = |it: &Element| {
+        let is_near = match apart(it.area, at) {
+            (0, 0) => true,
+            // Another one in its row can be on already.
+            (aside, above) => it.is_on() == Some(false) && aside <= ITS_WORDS && above <= ITS_ROW,
+        };
+        // Beside a password there is one that shows it.
+        it.is_on().is_some() && is_near && !it.names().into_iter().chain([what]).any(is_secret)
+    };
+    let is_it = |it: &&Element| is_its_box(it) || takes_text(it) && it.area.contains(at);
+    nearest(listed.iter().filter(is_it), at)
 }
 
-/// `was`: how it was the last time. Its page may have moved since, and it still has its name.
-fn meant<'a>(listed: &'a [Element], at: Point, was: Option<&Element>) -> Option<&'a Element> {
-    let was = was.filter(|was| !was.name().is_empty());
-    let is_it = |it: &&Element| match was {
-        Some(was) => (&it.role, it.name()) == (&was.role, was.name()),
-        None => {
-            let (aside, above) = apart(it.area, at);
-            let is_its_box = it.is_on().is_some() && aside <= ITS_WORDS && above <= ITS_ROW;
-            is_its_box || takes_text(it) && it.area.contains(at)
-        }
+/// The same one, as it is now. Its page may have moved, and it still has its name.
+fn again<'a>(listed: &'a [Element], was: &Element) -> Option<&'a Element> {
+    let was_at = was.area.center();
+    let is_it = |it: &&Element| match was.name() {
+        "" => it.role == was.role && it.area.contains(was_at),
+        name => it.role == was.role && it.name() == name,
     };
-    listed.iter().filter(is_it).min_by_key(|it| {
+    nearest(listed.iter().filter(is_it), was_at)
+}
+
+fn nearest<'a>(them: impl Iterator<Item = &'a Element>, at: Point) -> Option<&'a Element> {
+    them.min_by_key(|it| {
         let (aside, above) = apart(it.area, at);
         aside + above
     })
+}
+
+/// These words are about a password, a code or a card.
+fn is_secret(words: &str) -> bool {
+    Names::new([words, "", ""], "", ["", ""]).hides().is_some()
 }
 
 /// How far to the side of it that is, and how far above or below: nothing when it is in there.
@@ -118,11 +163,11 @@ fn apart(area: Area, (x, y): Point) -> (i64, i64) {
     (apart(area.x, area.w, x), apart(area.y, area.h, y))
 }
 
-/// Whether they have, as its app says it. What stands in a field can be a part of it, and
-/// nobody reads a password.
+/// Whether they have, as its app says it. What stands in a field can be a part of it. Of one
+/// that hides it only they can say so, for as long as it is there.
 fn is_done(it: &Element) -> Option<bool> {
-    let is_empty = takes_text(it) && !is_password(it) && it.value.is_empty();
-    it.is_on().or(is_empty.then_some(false))
+    let is_open = takes_text(it) && (it.value.is_empty() || hides(it));
+    it.is_on().or(is_open.then_some(false))
 }
 
 /// What of the screen shows it. A text cursor can blink in all but a box.
@@ -142,13 +187,15 @@ fn spot(it: Option<&Element>, at: Point) -> Spot {
 
 #[cfg(test)]
 mod tests {
-    use futures_util::future::join;
-    use tokio::time::{Instant, sleep};
+    use dardo_protocol::brain::Hidden;
+    use futures_util::future::{join, join3};
+    use tokio::time::Instant;
 
     use super::*;
-    use crate::testing::{World, marked};
+    use crate::testing::{World, marked, painted};
 
     const AT: Point = (110, 60);
+    const TICK_IT: &str = "Tick the box";
 
     fn area(x: i64, y: i64, side: i64) -> Area {
         Area { x, y, w: side, h: side }
@@ -165,10 +212,10 @@ mod tests {
         }
     }
 
-    fn field(role: &str, value: &str) -> Element {
+    fn field(title: &str, value: &str) -> Element {
         Element {
-            role: role.into(),
-            title: "Code".into(),
+            role: "AXTextField".into(),
+            title: title.into(),
             value: value.into(),
             area: Area {
                 x: 60,
@@ -184,11 +231,25 @@ mod tests {
     /// lists that.
     type Change = (u64, Vec<Area>, Option<Vec<Element>>);
 
-    /// What became of it, and after how many milliseconds. After an hour nobody has done it.
+    /// What became of it, after how many milliseconds, and how often the app was asked. After an
+    /// hour nobody has done it.
     async fn after(first: Option<Vec<Element>>, changes: Vec<Change>) -> (Became, u64, usize) {
+        watched(TICK_IT, first, changes, vec![]).await
+    }
+
+    /// The same when they are told `what` to do in their browser, and so many milliseconds after
+    /// the one before each of these `apps` comes to the front.
+    async fn watched(
+        what: &str,
+        first: Option<Vec<Element>>,
+        changes: Vec<Change>,
+        apps: Vec<(u64, &str)>,
+    ) -> (Became, u64, usize) {
         let world = World::new();
         let shows = |elements: Option<Vec<Element>>| elements.into_iter().for_each(|all| world.desk.shows(all));
+        let comes = |app: &str| drop(world.desk.front_app.replace(Some(app.into())));
         shows(first);
+        comes("Browser");
         let start = Instant::now();
         let (desk, eyes) = (world.desk.clone(), world.eyes());
         let changing = async {
@@ -198,16 +259,18 @@ mod tests {
                 world.ring.push(marked(world.clock.now(), &marks));
             }
         };
+        let switching = async {
+            for (ms, app) in apps {
+                sleep(Duration::from_millis(ms)).await;
+                comes(app);
+            }
+        };
         let watching = async {
-            let became = timeout(Duration::from_secs(3600), shows_it(&desk, &eyes)).await;
+            let became = timeout(Duration::from_secs(3600), super::shows(&*desk, &eyes, (AT, what), None)).await;
             (became.unwrap_or(Became::Open), start.elapsed().as_millis() as u64)
         };
-        let ((became, ms), ()) = join(watching, changing).await;
+        let ((became, ms), (), ()) = join3(watching, changing, switching).await;
         (became, ms, world.desk.asked.get())
-    }
-
-    async fn shows_it(desk: &Rc<crate::testing::FakeDesk>, eyes: &Eyes) -> Became {
-        super::shows(&**desk, eyes, AT, None).await
     }
 
     /// It turns for a moment before its tick is there.
@@ -293,37 +356,182 @@ mod tests {
         // The box has gone with its page.
         let gone = after(Some(vec![robot(false, 50)]), vec![(1000, other(), Some(vec![]))]).await;
         assert_eq!((gone.0, gone.1), (Became::Changed, 3000));
+        // Its app was slow to list it.
+        let came = after(None, vec![(3000, other(), Some(vec![robot(true, 50)]))]).await;
+        assert_eq!(came, (Became::Done, 3700, 2));
     }
 
-    /// They are to type a code there, or a password, which no app says.
+    /// The same place, and no app lists its field, which is not black either.
+    #[tokio::test(start_paused = true)]
+    async fn where_they_type_a_secret_nothing_that_comes_up_counts() {
+        for what in [
+            "Type your password",
+            "Escribe tu contraseña",
+            "Escribe el número de la tarjeta",
+            "Enter the verification code",
+        ] {
+            let written = vec![(3000, vec![area(90, 40, 30)], None)];
+            let came = watched(what, Some(vec![]), written, vec![]).await;
+            assert_eq!(came.0, Became::Open, "{what}");
+        }
+    }
+
     #[tokio::test(start_paused = true)]
     async fn a_field_is_open_until_something_stands_in_it() {
         let has_the_keys = || vec![area(60, 50, 12)];
         let written = || vec![area(60, 50, 12), area(80, 52, 14)];
-        let empty = || Some(vec![field("AXTextField", "")]);
-        let changes = vec![
-            (1000, has_the_keys(), None),
-            (9000, written(), Some(vec![field("AXTextField", "481 516")])),
-        ];
-        assert_eq!(after(empty(), changes).await, (Became::Changed, 12_000, 3));
-        let secret = vec![(1000, written(), None)];
-        let came = after(Some(vec![field("AXSecureTextField", "")]), secret).await;
-        assert_eq!((came.0, came.1), (Became::Changed, 3000));
+        let named = |name: &str| Some(vec![field("Your name", name)]);
+        let changes = vec![(1000, has_the_keys(), None), (9000, written(), named("Nora"))];
+        assert_eq!(after(named(""), changes).await, (Became::Changed, 12_000, 3));
+    }
+
+    /// A code or a password. Nobody can see whether all of it is there.
+    #[tokio::test(start_paused = true)]
+    async fn what_nobody_may_see_waits_for_their_word() {
+        let hidden = |hidden| Element {
+            hidden: Some(hidden),
+            ..field("Number", "")
+        };
+        let password = Element {
+            role: "AXSecureTextField".into(),
+            ..field("", "")
+        };
+        let written = || vec![area(60, 50, 12), area(80, 52, 14)];
+        for (empty, filled) in [
+            (hidden(Hidden::Empty), hidden(Hidden::Filled)),
+            (field("Code", ""), field("Code", "481 516")),
+            (password.clone(), password),
+        ] {
+            let types = || (1000, written(), Some(vec![filled.clone()]));
+            let first = || Some(vec![empty.clone()]);
+            assert_eq!(after(first(), vec![types()]).await.0, Became::Open, "{filled:?}");
+            // After the last digit its page goes on by itself.
+            let goes_on = (3000, vec![area(20, 20, 90)], Some(vec![]));
+            let came = after(first(), vec![types(), goes_on]).await;
+            assert_eq!((came.0, came.1), (Became::Changed, 6000), "{filled:?}");
+        }
+    }
+
+    /// On a Mac its field is in no list and black in each picture. Around it one sees that it has
+    /// the keys.
+    #[tokio::test(start_paused = true)]
+    async fn a_password_waits_for_their_word_or_until_its_page_goes_on() {
+        let wide = |x, y, w, h| Area { x, y, w, h };
+        let (hidden, has_the_keys) = ((wide(60, 50, 100, 20), 0), (wide(56, 46, 108, 28), 255));
+        for goes_on in [false, true] {
+            let world = World::new();
+            world.desk.shows([]);
+            let shows = |areas: &[(Area, u8)]| world.ring.push(painted(world.clock.now(), areas));
+            sleep(Duration::from_secs(1)).await;
+            shows(&[hidden]);
+            let start = Instant::now();
+            let types = async {
+                sleep(Duration::from_secs(1)).await;
+                shows(&[has_the_keys, hidden]);
+                sleep(Duration::from_secs(5)).await;
+                if goes_on {
+                    shows(&[(area(20, 20, 30), 255)]);
+                }
+            };
+            let (desk, eyes) = (world.desk.clone(), world.eyes());
+            let what = "Type your password";
+            let watching = async {
+                let watching = super::shows(&*desk, &eyes, (AT, what), None);
+                let became = timeout(Duration::from_secs(3600), watching).await;
+                (became.ok(), start.elapsed().as_secs())
+            };
+            let expected = if goes_on {
+                (Some(Became::Changed), 8)
+            } else {
+                (None, 3600)
+            };
+            assert_eq!(join(watching, types).await.0, expected);
+        }
+    }
+
+    /// It is beside the field, and on a Mac no app lists that one.
+    #[tokio::test(start_paused = true)]
+    async fn the_switch_that_shows_a_password_is_never_the_box() {
+        for (title, what) in [
+            ("Show password", "Type it there"),
+            ("Mostrar contraseña", "Escríbela ahí"),
+            ("Show", "Type your password"),
+        ] {
+            let beside = |is_on| {
+                Some(vec![Element {
+                    title: title.into(),
+                    area: area(180, 50, 20),
+                    ..robot(is_on, 50)
+                }])
+            };
+            let press_it = vec![(1000, vec![area(186, 56, 8)], beside(true))];
+            let came = watched(what, beside(false), press_it, vec![]).await;
+            assert_eq!(came.0, Became::Open, "{title}");
+        }
+    }
+
+    /// They look the code up there, and its window can be over the place.
+    #[tokio::test(start_paused = true)]
+    async fn nothing_counts_while_another_app_is_in_front() {
+        let (off, on) = (|| Some(vec![robot(false, 50)]), || Some(vec![robot(true, 50)]));
+        let (over, tick) = (|| vec![area(60, 20, 90)], || vec![area(106, 56, 8)]);
+        let there_and_back = || vec![(1000, "Mail"), (20_000, "Browser")];
+        for it in ["a code", "a box", "nothing that is listed"] {
+            let first = || match it {
+                "a code" => Some(vec![field("Code", "")]),
+                "a box" => off(),
+                _ => None,
+            };
+            let then = |more: Option<Change>| {
+                let mut changes = vec![(1000, over(), Some(vec![])), (20_000, vec![], first())];
+                changes.extend(more);
+                watched(TICK_IT, first(), changes, there_and_back())
+            };
+            assert_eq!(then(None).await.0, Became::Open, "{it}");
+            let came = then(Some((2000, over(), Some(vec![])))).await;
+            assert_eq!((came.0, came.1), (Became::Changed, 25_000), "{it}");
+        }
+        // They ticked it and went at once, and nothing is over it.
+        let came = watched(TICK_IT, off(), vec![(900, tick(), on())], there_and_back()).await;
+        assert_eq!((came.0, came.1), (Became::Done, 21_200));
+    }
+
+    /// Their finger, or the password of an administrator. The dialog goes, and the app behind it
+    /// comes to the front.
+    #[tokio::test(start_paused = true)]
+    async fn a_dialog_of_macos_counts_once_it_has_gone() {
+        let world = World::new();
+        let answers = async {
+            sleep(Duration::from_secs(3)).await;
+            world.desk.front_app.replace(Some("Browser".into()));
+            world.ring.push(marked(world.clock.now(), &[area(60, 20, 90)]));
+        };
+        let (desk, eyes) = (world.desk.clone(), world.eyes());
+        let watching = super::shows(&*desk, &eyes, (AT, "Put your finger on the key"), None);
+        let watching = timeout(Duration::from_secs(3600), watching);
+        assert_eq!(join(watching, answers).await.0.ok(), Some(Became::Changed));
     }
 
     #[test]
     fn whoever_points_at_its_words_means_the_box() {
         let policy = Element {
             title: "I agree".into(),
-            ..robot(true, 20)
+            ..robot(false, 20)
         };
-        let all = [policy, robot(false, 50), field("AXTextField", "")];
-        let named = |at: Point| meant(&all, at, None).map(|it| it.title.as_str());
+        let beside = Element {
+            title: "Remember me".into(),
+            area: area(200, 50, 20),
+            ..robot(true, 50)
+        };
+        let all = [policy, beside, robot(false, 50), field("Your name", "")];
+        let named = |at: Point| meant(&all, at, TICK_IT).map(|it| it.title.as_str());
         for (at, title) in [
             ((110, 60), Some("I'm not a robot")),
+            ((190, 60), Some("I'm not a robot")),
             ((230, 60), Some("I'm not a robot")),
+            ((210, 60), Some("Remember me")),
             ((230, 32), Some("I agree")),
-            ((70, 60), Some("Code")),
+            ((70, 60), Some("Your name")),
             ((230, 120), None),
             ((300, 60), None),
         ] {

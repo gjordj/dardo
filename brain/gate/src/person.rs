@@ -14,8 +14,10 @@ use crate::verdict::Verdict;
 /// For the model.
 const LEAVE_IT: &str = "the page asks there whether a person is at the computer, and only the user may answer that: \
                         leave it to them, and look for no way around it";
-/// A film can be called like that, and so can the link to it.
-const ROLES: [&str; 3] = ["AXButton", "AXCheckBox", "AXStaticText"];
+/// On a Mac, and then on a PC. A film can be called like that, and so can the link to it.
+const ROLES: [&str; 6] = ["AXButton", "AXCheckBox", "AXStaticText", "button", "checkbox", "text"];
+/// In letters. An article or a message that says such words is longer than what stands beside a box.
+const LONGEST_LABEL: usize = 80;
 /// What stands beside such a box, in the languages that Dardo hears.
 #[rustfmt::skip]
 const SAYS: &[&str] = &[
@@ -69,8 +71,9 @@ fn asks_for_a_person(on: &Element) -> bool {
     static WORDS: LazyLock<Regex> = LazyLock::new(|| any_word(&any_of(SAYS)));
     static UNSPACED: LazyLock<Regex> = LazyLock::new(|| compile(&any_of(SAYS_UNSPACED), IGNORE_CASE));
     let says = |text: &str| {
+        let is_a_label = text.chars().count() <= LONGEST_LABEL;
         let text = lower_without_marks(text).replace('’', "'");
-        WORDS.is_match(&text) || UNSPACED.is_match(&text)
+        is_a_label && (WORDS.is_match(&text) || UNSPACED.is_match(&text))
     };
     // The text beside a box has no name, but a value.
     ROLES.contains(&on.role.as_str()) && (on.names().into_iter().any(says) || says(&on.value))
@@ -128,7 +131,8 @@ mod tests {
             value: "No soy un robot".into(),
             ..element("AXStaticText", "")
         };
-        for on in [nameless, words] {
+        let on_a_pc = ["button", "checkbox", "text"].map(|role| element(role, "No soy un robot"));
+        for on in [nameless, words].into_iter().chain(on_a_pc) {
             assert!(is_refused("click 5 5", &on), "{on:?}");
         }
     }
@@ -165,8 +169,25 @@ mod tests {
             ("AXCheckBox", "I have read the terms"),
             ("AXButton", "Robot vacuums"),
             ("AXButton", "Talk to a human"),
+            ("link", "No soy un robot"),
         ] {
             assert!(!is_refused("click 5 5", &element(role, name)), "{role} {name}");
+        }
+    }
+
+    /// Somebody writes about it, and the user wants to answer that, or to copy it.
+    #[test]
+    fn a_text_that_only_mentions_it_is_no_such_box() {
+        let message =
+            "The booking page of the ferry wants me to tick that I'm not a robot, and then it shows me bridges.";
+        for role in ["AXStaticText", "AXButton", "text"] {
+            let by_value = Element {
+                value: message.into(),
+                ..element(role, "")
+            };
+            for on in [by_value, element(role, message)] {
+                assert!(!is_refused("click 5 5", &on), "{on:?}");
+            }
         }
     }
 }

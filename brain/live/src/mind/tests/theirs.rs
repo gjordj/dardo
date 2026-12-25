@@ -89,7 +89,7 @@ async fn nobody_waits_longer_than_three_minutes() {
     answer(&world, &model, "fill it in and send it", true).await;
     let told = model.prompt(1);
     let came = "[what came of your commands]\n\
-                theirs 110 60 \"Tick the box\" (not yet: nobody has done it)\n\
+                theirs 110 60 \"Tick the box\" (not yet: nobody has said that it is done, so look whether it is)\n\
                 click 205 105 (not run: the one before it did not finish)\n";
     assert!(told.starts_with(came), "{told}");
     assert!((180..185).contains(&start.elapsed().as_secs()), "{:?}", start.elapsed());

@@ -105,6 +105,15 @@ impl Gray {
         brightest.saturating_sub(darkest) > by
     }
 
+    /// Whether nothing in the area is any brighter than what a JPEG makes of black.
+    pub fn is_black(&self, area: Area) -> bool {
+        let mut rows = (area.top..area.bottom).map(|y| y * self.width);
+        rows.all(|row| {
+            let levels = &self.levels[row + area.left..row + area.right];
+            levels.iter().all(|level| *level <= VISIBLY)
+        })
+    }
+
     /// The smallest area with every pixel that differs by more than `by`
     /// levels from the one in a picture of the same size.
     pub fn difference(&self, other: &Gray, by: u8) -> Option<Area> {

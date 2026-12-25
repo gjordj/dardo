@@ -594,6 +594,24 @@ async fn it_is_in_a_terminal_where_another_app_can_come_in_front() {
     }
 }
 
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn the_app_in_front_is_one_that_they_come_back_to() {
+    for (mode, app, front) in [
+        ("drive", "Safari", Some("Safari")),
+        ("drive", "SecurityAgent", None),
+        ("background", "Safari", None),
+    ] {
+        let (world, live) = world(json!({"mode": mode}), config());
+        let desk = desk(&world, &live).await;
+        assert_eq!(desk.front_app(), None, "nobody has said");
+        let state = json!({
+            "held": [], "pointer": {"x": 0, "y": 0}, "drive_consent": true, "frontmost_app": app,
+        });
+        world.say("client.state", state).await;
+        assert_eq!(desk.front_app().as_deref(), front, "{mode}, {app}");
+    }
+}
+
 fn heard(words: &str, goes_on: bool) -> News {
     News::Heard {
         words: words.into(),

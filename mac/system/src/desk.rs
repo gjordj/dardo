@@ -4,6 +4,8 @@
 use std::path::PathBuf;
 use std::process;
 
+use dardo_lines::apps::asks_for_macos;
+
 use crate::element::{Answer, Handle};
 use crate::place::{Display, Point, Rect};
 use crate::process::Process;
@@ -17,17 +19,6 @@ pub(crate) const WINDOW_SERVER: &str = "Window Server";
 /// The lowest layer of what Dardo shows over the whole screen: what was drawn,
 /// an answer, the companion.
 pub const OVERLAY: i64 = 997;
-
-/// The programs in whose windows macOS asks: whether an app may see the screen, use a
-/// microphone or read what is on it, for a password or a finger, and whether to
-/// open what was downloaded. Their names are the same in every language.
-const ASKS: [&str; 5] = [
-    "UserNotificationCenter",
-    "universalAccessAuthWarn",
-    "SecurityAgent",
-    "coreautha",
-    "CoreServicesUIAgent",
-];
 
 /// Everything here is as it is at that moment, from any thread.
 pub trait Desk: Send + Sync {
@@ -108,7 +99,7 @@ impl Window {
 
     /// macOS waits there for an answer of the user.
     pub fn is_a_question_of_macos(&self) -> bool {
-        ASKS.contains(&self.owner.as_str()) && self.is_visible()
+        asks_for_macos(&self.owner) && self.is_visible()
     }
 
     /// Many apps keep others of a single point.

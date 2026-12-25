@@ -235,6 +235,10 @@ pub trait Desk {
     /// A terminal is in front, and whatever opens comes in front of it.
     fn is_in_a_terminal(&self) -> bool;
 
+    /// The app that the user has in front of them. `None`: nobody can say, they do something else
+    /// there while Dardo works behind it, or macOS asks something, which goes with the answer.
+    fn front_app(&self) -> Option<String>;
+
     /// What an app asks because of the last line here, as soon as there is
     /// something that the model has not seen. It is told once.
     fn app_asks(&self) -> LocalBoxFuture<'_, String>;

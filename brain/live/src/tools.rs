@@ -1004,7 +1004,7 @@ impl Turn<'_> {
         let became = Cell::new(Became::Done);
         let done = async {
             match at {
-                Some(at) => became.set(shows(&**desk, eyes, at, targets.shown()).await),
+                Some(at) => became.set(shows(&**desk, eyes, (at, what), targets.shown()).await),
                 None => pending().await,
             }
         };
