@@ -220,9 +220,10 @@ impl Named {
 }
 
 impl Way {
-    /// What stands where the name goes.
+    /// What stands where the name goes. "The App Store" is no app of the name "Store".
     fn name<'w>(&self, said: &'w [Word]) -> Option<&'w [Word]> {
         let name = before(after(said, &self.before)?, &self.after)?;
-        (!name.is_empty()).then_some(name)
+        let is_the_store = self.order.ends_with(" app") && matches!(name, [only] if only.letters == "store");
+        (!name.is_empty() && !is_the_store).then_some(name)
     }
 }

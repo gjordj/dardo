@@ -676,6 +676,17 @@ fn an_app_opens_by_its_name_in_every_language() {
         ),
         ("Open example.com.", &["Ouvre example.com.", "Öffne example.com."]),
         ("Open Dardo.", &["Ouvre Dardo.", "Öffne Dardo.", "Mở Dardo."]),
+        (
+            "Open the App Store.",
+            &[
+                "Ouvre l’App Store.",
+                "Öffne den App Store.",
+                "App Store öffnen",
+                "Apri l’App Store.",
+                "Open de App Store.",
+                "Mở App Store.",
+            ],
+        ),
     ];
     assert_the_same(&LIVE, table);
     assert_the_same(&ASKED, table);
