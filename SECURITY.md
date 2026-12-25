@@ -33,12 +33,13 @@ What counts, above all:
 - **What apps say of themselves.** A password field is known because its app calls
   it one, or because its name says so in one of the languages that Dardo hears. So are
   the fields for the number, the date and the code of a card, and for a code that was
-  sent. All of them are black in a picture, and a model reads their names and whether
-  something is in them. A field that an app draws by itself, without telling the
-  system, looks like any other, and so does a number in the text of a page. Share one
-  app instead of the screen when that matters. While
-  no app says which field has the keyboard, Return runs without a question, and
-  it may send what is there.
+  sent. In the app in front all of them are black in a picture, and a model reads the
+  names of the last two and whether something is in them. Of an app behind it nobody
+  asks: a form with a card that you can still see there is in the picture as you see it.
+  A field that an app draws by itself, without telling the system, looks like any
+  other, and so does a number in the text of a page. Share one app instead of the
+  screen when that matters. While no app says which field has the keyboard, Return
+  runs without a question, and it may send what is there.
 - **Which apps keep passwords.** On a Mac, Dardo knows them by a list (`closed.rs` in
   `brain/lines`): it opens them and does not look into them, and no line copies, cuts
   or drags out of them. One that is not in the list looks like any other app, and on

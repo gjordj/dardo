@@ -200,10 +200,15 @@ They are under **Privacy** in the settings. What they keep never leaves your Mac
 
 ### What cannot be known
 
-Black in every picture, and read by nobody, are the fields for a password, also while a page shows what
-is in them, those for the number, the date and the code of a card, and those for a code that was sent to
-you. The same goes for apps that keep passwords, such as Passwords, 1Password and Bitwarden, and for the
-pages where a browser keeps passwords and cards. Dardo opens them for you, and does not look into them.
+In the app in front, the fields for a password are black in the pictures and read by nobody, also while a
+page shows what is in them. So are those for the number, the date and the code of a card, and those for a
+code that was sent to you. **What another window shows behind that app can be read:** a card form that you
+left open there is in the picture as you see it, unless you share one app only. Of a password that shows
+as dots there, your model sees the dots.
+
+Apps that keep passwords, such as Passwords, 1Password and Bitwarden, are black wherever they stand, and
+so is the page in front where a browser keeps passwords and cards. Dardo opens them for you, and does not
+look into them.
 
 It knows a field by what its app or its page calls it. One that is called nothing of the kind looks like
 any other, and so does a number that stands in the text of a page.
