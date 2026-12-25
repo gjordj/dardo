@@ -379,14 +379,25 @@ mod tests {
 
     #[test]
     fn it_stays_by_the_card_of_a_payment_until_that_has_gone() {
-        let mut world = World::new();
-        world.stage.ask_to_pay(coffee(), "Pay?".into(), WORDS, world.at(0));
-        world.stage.pays(world.at(1000));
-        world.stage.paid(world.at(3000));
-        world.stage.label(Label::Listening, world.at(3000));
-        world.pointer = Point::new(300.0, 100.0);
-        assert_eq!(world.run(0..=5500).pose.tip, REST, "one reads that it is paid");
-        assert_eq!(world.run(5520..=9000).pose.tip, Point::new(324.0, 120.0));
+        let paid: fn(&mut World) = |world| {
+            world.stage.pays(world.at(1000));
+            world.stage.paid(world.at(3000));
+            world.stage.label(Label::Listening, world.at(3000));
+        };
+        let cancelled: fn(&mut World) = |world| world.stage.not_paid(None, world.at(1000));
+        for (ends, gone) in [(paid, 5520), (cancelled, 2970)] {
+            let mut world = World::new();
+            world.stage.preview(TARGET, world.at(0));
+            world.stage.ask_to_pay(coffee(), "Pay?".into(), WORDS, world.at(0));
+            world.run(0..=990);
+            ends(&mut world);
+            assert_eq!(
+                world.run(1000..=gone - 10).pose.tip,
+                TARGET,
+                "one reads what came of it"
+            );
+            assert_eq!(world.run(gone..=9000).pose.tip, REST);
+        }
     }
 
     #[test]
