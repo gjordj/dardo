@@ -3,6 +3,7 @@
 //! and part of the program: nobody installs it, and no other app sees it.
 
 use std::cell::{OnceCell, RefCell};
+use std::ptr;
 
 use objc2::AnyThread;
 use objc2::rc::Retained;
@@ -12,8 +13,8 @@ use objc2_app_kit::{
     NSFontFeatureSettingsAttribute, NSFontFeatureTypeIdentifierKey, NSFontVariationAttribute, NSFontWeightMedium,
     NSFontWeightRegular, NSFontWeightSemibold, NSTrackingAttributeName,
 };
-use objc2_core_foundation::CFData;
-use objc2_core_text::CTFontManagerCreateFontDescriptorFromData;
+use objc2_core_foundation::{CFData, CFRange, CFString};
+use objc2_core_text::{CTFont, CTFontManagerCreateFontDescriptorFromData};
 use objc2_foundation::{NSArray, NSDictionary, NSMutableAttributedString, NSNumber, NSRange, NSString};
 
 /// How letters of one size are set.
@@ -98,6 +99,17 @@ const FILES: [&[u8]; 3] = [
 /// The signs of keys. Our font has only some of them, and in "⇧⌘S" they would
 /// be of two kinds. In that of the system they are as high as our capitals.
 const KEYS: &str = "⌃⌥⇧⌘⏎↩⌤⇥⌫⌦⎋⇪";
+
+/// Our font has five letters of Greek, and its small omega is a capital: in
+/// "ακύρωση" there would be a letter of another word.
+fn is_greek(sign: char) -> bool {
+    matches!(sign, '\u{370}'..='\u{3ff}' | '\u{1f00}'..='\u{1fff}')
+}
+
+/// An accent that is a sign of its own, as in the names of files.
+fn is_accent(sign: char) -> bool {
+    matches!(sign, '\u{300}'..='\u{36f}')
+}
 
 /// What tells one font from the others.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -225,20 +237,55 @@ fn read(file: &'static [u8]) -> Retained<NSFontDescriptor> {
     }
 }
 
+/// What the system takes in place of that font for a letter of Greek that is not
+/// in it: as large, and as strong.
+fn for_greek(font: &NSFont) -> Retained<NSFont> {
+    let first = CFRange { location: 0, length: 1 };
+    // SAFETY: a font of AppKit is one of Core Text, and the other way round. The
+    // place is inside of the text.
+    unsafe {
+        let font = &*ptr::from_ref(font).cast::<CTFont>();
+        let font = font.for_string(&CFString::from_static_str("ά"), first);
+        Retained::cast_unchecked(Retained::from(font))
+    }
+}
+
+/// Where such signs are, as `NSString` counts them. Those beside each other are
+/// one place, and an accent stays with its letter.
+fn places(words: &str, is_one: impl Fn(char) -> bool) -> Vec<NSRange> {
+    let mut places: Vec<NSRange> = Vec::new();
+    let mut at = 0;
+    for sign in words.chars() {
+        let long = sign.len_utf16();
+        match places.last_mut().filter(|last| last.end() == at) {
+            Some(last) if is_one(sign) || is_accent(sign) => last.length += long,
+            _ if is_one(sign) => places.push(NSRange::new(at, long)),
+            _ => {}
+        }
+        at += long;
+    }
+    places
+}
+
 /// A text in that font, and as close as these letters are.
 pub fn written(words: &str, letters: Letters, font: &NSFont) -> Retained<NSMutableAttributedString> {
     let set = NSMutableAttributedString::initWithString(NSMutableAttributedString::alloc(), &NSString::from_str(words));
     let all = NSRange::new(0, set.length());
-    let keys = words.char_indices().filter(|(_, sign)| KEYS.contains(*sign));
     // SAFETY: the values are of the kinds that these attributes take, and all
     // places are inside of the text.
     unsafe {
         set.addAttribute_value_range(NSFontAttributeName, font, all);
         set.addAttribute_value_range(NSTrackingAttributeName, &NSNumber::new_f64(letters.tracking), all);
-        for (at, _) in keys {
+        for keys in places(words, |sign| KEYS.contains(sign)) {
             let system = NSFont::systemFontOfSize_weight(letters.points, NSFontWeightMedium);
-            let place = NSRange::new(words[..at].encode_utf16().count(), 1);
-            set.addAttribute_value_range(NSFontAttributeName, &system, place);
+            set.addAttribute_value_range(NSFontAttributeName, &system, keys);
+        }
+        let greek = places(words, is_greek);
+        if !greek.is_empty() {
+            let system = for_greek(font);
+            for word in greek {
+                set.addAttribute_value_range(NSFontAttributeName, &system, word);
+            }
         }
     }
     set
@@ -286,6 +333,23 @@ mod tests {
             near(font.ascender() + font.descender(), font.capHeight());
             near(letters.base() - letters.capitals() / 2.0, letters.pitch / 2.0);
         }
+    }
+
+    #[test]
+    fn signs_of_a_kind_are_found_where_they_stand() {
+        let found = |words: &str| -> Vec<(usize, usize)> {
+            let places = places(words, is_greek);
+            places.iter().map(|place| (place.location, place.length)).collect()
+        };
+        assert_eq!(found("Nothing"), []);
+        assert_eq!(found("ακύρωση"), [(0, 7)]);
+        // An emoji is two for the system.
+        assert_eq!(found("🙂 ναι, το"), [(3, 3), (8, 2)]);
+        assert_eq!(
+            found("e\u{301} ακυ\u{301}ρωση."),
+            [(3, 8)],
+            "an accent stays with its letter"
+        );
     }
 
     #[test]

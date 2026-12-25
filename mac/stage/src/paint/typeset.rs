@@ -157,6 +157,8 @@ fn is_coloured(run: &CTRun) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use objc2_core_foundation::CGRect;
+
     use super::*;
     use crate::answer::Run;
     use crate::paint::words::{Style, Words};
@@ -258,18 +260,41 @@ mod tests {
         assert_eq!(words.fitted(5.0).width(), whole, "not even the dots fit");
     }
 
+    /// The fonts of its pieces: whether each one is ours.
+    fn ours(text: &str, style: Style) -> Vec<bool> {
+        // SAFETY: it only looks at the font.
+        let name = |run: &CTRun| unsafe { font_of(run).expect("it has one").post_script_name() }.to_string();
+        let words = Words::new(text, style, WHITE);
+        let runs = words.typeset().runs();
+        runs.iter().map(|run| name(run).contains("Geist")).collect()
+    }
+
+    /// What it covers. Its line stands on 0, and what is above that is less.
+    fn area(text: &str, style: Style) -> CGRect {
+        let line = Words::new(text, style, WHITE).typeset().outline(Point::default());
+        CGPath::path_bounding_box(Some(&line))
+    }
+
+    #[test]
+    fn a_word_in_greek_is_of_one_font_and_its_omega_is_small() {
+        for style in [Style::Body, Style::Code] {
+            for word in ["ακύρωση", "ακυ\u{301}ρωση"] {
+                assert_eq!(ours(word, style), [false], "{style:?} {word}");
+            }
+            assert_eq!(ours("Say ακύρωση.", style), [true, false, true], "{style:?}");
+            let [small, capital] = ["ω", "Ω"].map(|letter| -area(letter, style).min().y);
+            assert!(small < 0.85 * capital, "{style:?}: {small} {capital}");
+        }
+    }
+
     #[test]
     fn the_signs_of_keys_are_of_one_kind_and_as_high_as_our_capitals() {
         for style in [Style::Body, Style::Code] {
             let capitals = style.letters().capitals();
-            let keys = Words::new("⌃⌥⇧⌘⏎↩⇥⌫⎋", style, WHITE);
-            // SAFETY: it only looks at the font.
-            let name = |run| unsafe { font_of(run).expect("it has one").post_script_name() }.to_string();
-            let names: Vec<String> = keys.typeset().runs().iter().map(|run| name(run)).collect();
-            assert!(names.iter().all(|name| !name.contains("Geist")), "{style:?}: {names:?}");
+            let keys = ours("⌃⌥⇧⌘⏎↩⇥⌫⎋", style);
+            assert!(!keys.contains(&true), "{style:?}: {keys:?}");
             for key in ["⌥", "⇧", "⌘", "⏎"] {
-                let line = Words::new(key, style, WHITE).typeset().outline(Point::default());
-                let area = CGPath::path_bounding_box(Some(&line));
+                let area = area(key, style);
                 assert!(
                     (area.min().y + capitals).abs() < 0.6 && area.max().y.abs() < 0.6,
                     "{style:?} {key}: {area:?}"
