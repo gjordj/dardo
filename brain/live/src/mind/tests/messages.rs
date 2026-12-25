@@ -1,4 +1,4 @@
-//! Several messages, each to somebody else: they see who gets one, and say yes once.
+//! Several messages, each to somebody else: they see who gets what, and say yes once.
 
 use super::*;
 use crate::desk::Desk;
@@ -68,7 +68,7 @@ async fn they_say_yes_once_and_hear_how_many_went_out() {
     let told = model.prompt(1);
     for part in [
         "\nmessages (0 of 4 are over. Next: \"1. Nora: her talk\". Do them one after another",
-        "They said yes to these and to no others",
+        "These may go out, and no others: each word for word as it stands there.",
     ] {
         assert!(told.contains(part), "{part}: {told}");
     }

@@ -40,7 +40,8 @@ const ONE_BY_ONE: &str = "Do them one after another, each to its end. Only once 
 const ITS_STEPS: &str = "One with steps of its own is done when all of those are. If the procedure has more steps than \
                          are on the list, read it to its end and write plan with the others first";
 /// And for messages.
-const THEIR_MESSAGES: &str = "They said yes to these and to no others: write each in one go, send it once, and ask \
+const THEIR_MESSAGES: &str = "These may go out, and no others: each word for word as it stands there. Where it only says \
+                              what a long one is about, write that one. Write each in one go, send it once, and ask \
                               nothing before it";
 /// So many people are several. Fewer messages go out as they asked for them.
 const SEVERAL: usize = 3;

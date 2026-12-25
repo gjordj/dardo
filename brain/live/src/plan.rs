@@ -10,7 +10,7 @@ use std::collections::VecDeque;
 use std::iter::successors;
 
 use dardo_protocol::brain::{SEEN_AT_ONCE, numbered};
-use dardo_text::text::on_one_line;
+use dardo_text::text::{len, on_one_line, prefix};
 use dardo_text::tongue::Tongue;
 
 use crate::matching::{are_alike, names_it};
@@ -19,6 +19,8 @@ use crate::matching::{are_alike, names_it};
 const MOST: usize = 40;
 /// Of a part, and of why nobody did it, in characters.
 const LONGEST: usize = 80;
+/// Of the words of a message. The model is told 80, and does not count them.
+const MESSAGE: usize = 100;
 
 /// What the model reads of the parts that are left.
 pub fn still_on_it(left: &[String]) -> String {
@@ -58,9 +60,13 @@ pub enum End {
 impl Step {
     /// As the model writes it, with a + before what was added.
     fn read(written: &str) -> Step {
+        Step::up_to(LONGEST, written)
+    }
+
+    fn up_to(longest: usize, written: &str) -> Step {
         let bare = written.trim_start();
         Step {
-            says: on_one_line(bare.strip_prefix('+').unwrap_or(bare), LONGEST),
+            says: on_one_line(bare.strip_prefix('+').unwrap_or(bare), longest),
             is_added: bare.starts_with('+'),
             end: None,
         }
@@ -79,10 +85,16 @@ impl Step {
         numbered(&self.says).map_or(&self.says, |(_, words)| words)
     }
 
-    /// Who gets it, of a message: "Nora" of "1. Nora: her post on small models".
+    /// Who gets what, of a message: "Nora" and "Loved your talk!" of "1. Nora: Loved your
+    /// talk!".
+    fn message(&self) -> Option<(&str, &str)> {
+        let (who, what) = self.words().split_once(':')?;
+        let (who, what) = (who.trim(), what.trim());
+        (!who.is_empty() && !what.is_empty()).then_some((who, what))
+    }
+
     fn who(&self) -> Option<&str> {
-        let (who, _) = self.words().split_once(':')?;
-        Some(who.trim()).filter(|who| !who.is_empty())
+        self.message().map(|(who, _)| who)
     }
 
     /// The other one is only another way to write it.
@@ -117,16 +129,16 @@ pub fn is_number(text: &str) -> bool {
 }
 
 impl Plan {
-    /// Messages, for the user to say yes to: each says who gets it, and then what it is
-    /// about. An error is for the model.
+    /// Messages, for the user to say yes to: each says who gets it, and then the words that go
+    /// out, or what a long one is about. An error is for the model.
     pub fn of_messages(to: &[String]) -> Result<Plan, String> {
         let mut steps: Vec<Step> = vec![];
-        for message in read(to) {
-            let message = Step::read(&format!("{}. {}", steps.len() + 1, message.words()));
-            let who = message.who().ok_or_else(|| {
+        let written = to.iter().map(|message| Step::up_to(usize::MAX, message));
+        for message in written.filter(|message| !message.says.is_empty()) {
+            let (who, what) = message.message().ok_or_else(|| {
                 format!(
-                    "\"{}\" does not say who gets it: write \"Ana: her new job\", with the name of her chat first",
-                    message.words()
+                    "\"{}\" does not say who gets what: write \"Ana: See you on Friday\", with the name of her chat first",
+                    prefix(message.words(), LONGEST)
                 )
             })?;
             if steps.iter().filter_map(Step::who).any(|before| are_alike(before, who)) {
@@ -134,7 +146,17 @@ impl Plan {
                     "{who} is on it twice: each of them gets one message, and two who share a name need the whole of it"
                 ));
             }
-            steps.push(message);
+            let what = match len(what) > MESSAGE {
+                // They see that there is more of it.
+                true => format!("{}…", prefix(what, MESSAGE).trim_end()),
+                false => what.to_owned(),
+            };
+            let who = on_one_line(who, LONGEST);
+            steps.push(Step {
+                says: format!("{}. {who}: {what}", steps.len() + 1),
+                is_added: false,
+                end: None,
+            });
         }
         if steps.len() > SEEN_AT_ONCE {
             return Err(format!(
@@ -894,12 +916,13 @@ mod tests {
         for (to, why) in [
             (
                 messages(&["Nora: her talk", "her post"]),
-                "\"her post\" does not say who gets it: ",
+                "\"her post\" does not say who gets what: ",
             ),
             (
                 messages(&["Nora: her talk", ": her post"]),
-                "\": her post\" does not say who gets it: ",
+                "\": her post\" does not say who gets what: ",
             ),
+            (messages(&["Nora:"]), "\"Nora:\" does not say who gets what: "),
             // There are two messages for her, or two who are called so.
             (
                 messages(&["Nora Blum: her talk", "Nora: her post"]),
@@ -910,6 +933,26 @@ mod tests {
             let error = to.unwrap_err();
             assert!(error.starts_with(why), "{error}");
         }
+    }
+
+    /// They say yes to the words that they see.
+    #[test]
+    fn a_message_stands_there_word_for_word_unless_it_is_long() {
+        let says = |to: &str| messages(&[to]).unwrap().steps.remove(0).says;
+        let short =
+            "the bus leaves at 10:30 from the square in front of the old station, and I have your tickets with me";
+        assert_eq!(len(short), MESSAGE);
+        for (who, written) in [
+            ("Theo", "  the bus leaves  at 10:30\n"),
+            ("The choir of the valley", short),
+        ] {
+            let words = written.split_whitespace().collect::<Vec<_>>().join(" ");
+            assert_eq!(says(&format!("{who}: {written}")), format!("1. {who}: {words}"));
+        }
+        assert_eq!(
+            says(&format!("Theo: {short}, and one for Ada")),
+            format!("1. Theo: {short}…")
+        );
     }
 
     #[test]
