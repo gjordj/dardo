@@ -6,7 +6,7 @@ use std::rc::{Rc, Weak};
 
 use dardo_kernel::job::unless;
 use dardo_kernel::{Conversation, Frame, ModelError, StreamTiming};
-use dardo_live::{Answer, Errand, Reaches, after_the_end, instructions};
+use dardo_live::{Answer, Errand, Past, Reaches, after_the_end, instructions};
 use dardo_planner::{Briefing, Outcome};
 use dardo_protocol::{Label, Mode};
 use futures_util::StreamExt;
@@ -71,6 +71,13 @@ impl Planning {
         };
         let (begins, began) = oneshot::channel();
         let begins = Some(begins);
+        // Another program says by itself what is left to do. Their list is not for it, and one
+        // of its own never takes the place of that.
+        let past = if is_theirs {
+            self.memory.past.clone()
+        } else {
+            Past::default()
+        };
         let (words, more) = unbounded_channel();
         self.more.replace(Some(More { words, along: vec![] }));
         let errand = Errand {
@@ -81,7 +88,7 @@ impl Planning {
             is_new,
             tongue: place.tongue(),
             more,
-            past: self.memory.past.clone(),
+            past,
         };
         let work = errand.run(about.into_iter().chain(hints).collect(), &title);
         // A request that interrupts this one must not wait until a model has
@@ -115,8 +122,8 @@ impl Planning {
             Ok(Answer::Failed(error)) => Outcome::call_failed(&spec, &error, ""),
         };
         self.remember(task, &title, &outcome, "");
-        let left = self.memory.past.left_since(began, place.tongue());
-        self.report(task, &outcome, &spec, left)
+        let left = is_theirs.then(|| self.memory.past.left_since(began, place.tongue()));
+        self.report(task, &outcome, &spec, left.flatten())
     }
 }
 
@@ -539,6 +546,34 @@ mod tests {
             ask(&world, typed("go on")).await;
             assert!(model.prompt(2).contains(told), "{}", model.prompt(2));
         }
+    }
+
+    /// Claude Code asks for something while their list waits, and has a list for that.
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn another_program_neither_reads_their_list_nor_takes_its_place() {
+        let fails = || Reply::from(ModelError::other("no network"));
+        let replies = [
+            "plan \"1. Lock the door\" \"2. Count the till\"\nskip 1 \"it was so already\"\npress tab".into(),
+            fails(),
+            "plan \"1. Open the log\" \"2. Read it\"\npress tab".into(),
+            fails(),
+            "DONE".into(),
+        ];
+        let (world, model) = world::<Reply>("drive", replies);
+        ask(&world, typed("close the shop as it says there")).await;
+        let by_a_program = Wanted {
+            asked: Some(AskedFor::by_a_program("Claude Code")),
+            ..Wanted::new("read the log", Origin::Model)
+        };
+        let told = ask(&world, by_a_program).await;
+        assert!(!told.to_string().contains("go on"), "nobody keeps that one: {told}");
+        assert!(!model.prompt(2).contains("the shop"), "{}", model.prompt(2));
+        ask(&world, typed("go on")).await;
+        let told = model.prompt(4);
+        assert!(
+            told.contains("2. Count the till") && !told.contains("the log\""),
+            "{told}"
+        );
     }
 
     #[tokio::test(flavor = "local", start_paused = true)]
