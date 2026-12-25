@@ -219,6 +219,8 @@ mod tests {
             "diles que llego tarde, y a Theo no",
             "dile a Ada que llego tarde y a Theo no",
             "te he dicho que a Theo no",
+            "diles que llego tarde a todos menos a Theo",
+            "avisa a todos que llego tarde menos a Theo",
         ];
         assert_eq!(wrong(&["Theo"], &only_theo), []);
         let both = [
@@ -258,13 +260,17 @@ mod tests {
             "skip the one to Theo",
             "skip Theo this time",
             "quita a Theo",
+            "quita a Theo ya",
             "quita a Theo de la lista",
+            "quita a Theo de la lista de mensajes",
             "quita a Theo please",
             "borra el de Theo",
             "take Theo off",
             "take Theo off the list",
             "remove Theo from the list",
+            "remove Theo from this",
             "cancel the one to Theo",
+            "cancel Theo's message",
         ];
         assert_eq!(wrong(&["Theo"], &theo), []);
     }

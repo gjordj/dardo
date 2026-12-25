@@ -594,7 +594,7 @@ pub(crate) const GETS_NONE: &[&str] = &[
     "(?:except|excluding|minus|menos|excepto|salvo|quitando|saltate){from}(?:{others}{from})? {who}\\b",
     // "Skip to Theo", "salta al de Theo" and "pasa a Theo" go on with his.
     "skip(?: (?:over|for|the|ones?|my|also){from})?(?:{others}{from})? {who}\\b",
-    "salta (?:a|(?:el|la|lo) de)(?:{others}{from})? {who}\\b",
+    "salta(?: a| (?:el|la|lo) de)?(?:{others}{from})? {who}\\b",
     "pasa del?{from}(?:{others}{from})? {who}{ends}",
     // All of these are done to other things, too: "quita a Theo de la reunión", "delete Theo's old mail".
     "(?:drop|remove|delete|omit|exclude|cancel|forget(?: about)?|leave out|quita(?:me)?(?:l[oa])?|olvida(?:te)?|\
@@ -620,7 +620,7 @@ pub(crate) const WHAT_IT_SAYS: &str = "(?P<asks>\\b(?:\
      (?:pon|di|digas|cuenta|explica|comenta|contesta|responde|escribe|avisa)(?:les?|sel[oa]s?)?|recuerda(?:les?|sel[oa]s?)|\
      anade|say|write|add|mention|put|reply|answer|(?:tell|text|remind|let) \\w+)\
      (?: [^ .,;:!?]+){0,5}? (?:que|that))\
-     (?: .*?)?(?P<next>$|[.;:!?]|,? (?:y|and|pero|but) {begins}| ?, {begins})";
+     (?: .*?)?(?P<next>$|[.;:!?]|,? (?:y|and|pero|but) {begins}| ?, {begins}| (?:menos|excepto|salvo|except) (?:al?|to|for) )";
 /// They only say how it was, or what somebody does: "a Theo no se lo mandaste", "you did not write to Theo".
 pub(crate) const ONLY_TELLS: &str = "\\w+(?:aste|iste|asteis|isteis)|(?:has|habeis|ha|han|he|hemos) \\w+[dst]o|\
      (?:did|have|has|had|does) (?:not|never)|(?:did|have|has|had|does)n't";
@@ -657,8 +657,9 @@ pub(crate) const AROUND_A_NAME: [(&str, &str); 9] = [
     // than this.
     (
         "{off}",
-        "(?:'s(?: one)?)?(?: (?:from|off|of|out of|de) (?:(?:the|this|that|la|esta|esa) (?:list|lista)|it|there|here|ahi|aqui))?\
-         (?: (?:too|also|as well|tambien|altogether|completely|entirely|del todo|for now|por ahora|de momento|today|hoy|\
+        "(?:'s(?: (?:one|message|text))?)?(?: (?:from|off|of|out of|de) (?:(?:the|this|that|la|l[oa]s|est[ae]|es[ae]) )?\
+         (?:list|lista|messages|mensajes|envios|it|this|there|here|ahi|aqui)(?: (?:of messages|de mensajes))?)?\
+         (?: (?:ya|too|also|as well|tambien|altogether|completely|entirely|del todo|for now|por ahora|de momento|today|hoy|\
          this time|esta vez|now|ahora|then|entonces))*{ends}",
     ),
     (

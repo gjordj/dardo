@@ -37,7 +37,9 @@ pub fn warm() {
         judge(asked, "hello", ["Message", "Delete"]);
     }
     what_of_the_others("no, to Ana", &["Ana"]);
-    takes_off("not to Ana", "Ana");
+    for said in ["don't write to Ana", "to Ana and to Pablo no"] {
+        takes_off(said, "Ana");
+    }
     AskedFor::in_words("write, to Ana: hello").sends_to(&["Ana".to_owned()]);
     // What costs is looked at more closely.
     judge("pay Ana 20 and order me some cookies", "hello", ["Message", "Order"]);
