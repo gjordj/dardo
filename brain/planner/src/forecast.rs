@@ -148,6 +148,11 @@ impl Forecast {
         !is_seen
     }
 
+    /// It was a field, and it has the text. What was thought to have the keys has shown nobody that it takes one.
+    pub fn went_into_a_field(&mut self) {
+        self.unsure = None;
+    }
+
     /// Other lines ran before, and the user may have done anything since. The
     /// field that they left has the keys until the app says more.
     pub fn new_run(&mut self, report: &Report) {
@@ -939,6 +944,19 @@ mod tests {
         assert!(needs_a_look("rice", "AXTable", "sheets", 133.0));
         assert!(needs_a_look("oil", "AXTable", "mail", 134.0));
         assert!(needs_a_look("tea", "AXTable", "mail", 170.0));
+    }
+
+    /// Nobody has seen a text in the page itself.
+    #[test]
+    fn a_text_that_went_into_a_field_says_nothing_of_its_page() {
+        let mut forecast = forecast();
+        let page = Arc::new(Element {
+            role: "AXGroup".into(),
+            ..Element::default()
+        });
+        assert!(forecast.needs_a_look("390", page.clone(), 100.0));
+        forecast.went_into_a_field();
+        assert!(forecast.needs_a_look("844", page, 101.0));
     }
 
     #[test]

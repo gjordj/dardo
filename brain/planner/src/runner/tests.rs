@@ -285,6 +285,46 @@ async fn a_text_for_what_may_take_none_needs_a_look() {
     }
 }
 
+/// A drawing program in a browser opens the field for a width with the click on it, and says so when the text is in it.
+#[tokio::test(start_paused = true)]
+async fn a_field_that_a_click_opened_may_say_so_late() {
+    let (page, table) = (keys("AXGroup", None), keys("AXTable", None));
+    let field = |value: &str| {
+        let element = element("AXTextField", "W");
+        let value = value.into();
+        Some(Arc::new(Element { value, ..element }))
+    };
+    for (before, after, comes_ms, runs, within_ms) in [
+        (&page, field("390"), 100, true, 100..200),
+        // Whatever else stands in it.
+        (&page, field("390 px"), 220, true, 220..320),
+        // It has the keys, and the text went somewhere else.
+        (&page, field("100"), 100, false, 300..400),
+        (&page, field("390"), 900, false, 300..400),
+        // In a list nothing opens.
+        (&table, field("390"), 100, false, 0..60),
+    ] {
+        let world = in_mode(Mode::Drive);
+        world.hands.keys.replace(before.clone());
+        let (hands, told) = (world.hands.clone(), format!("{after:?}"));
+        let start = Instant::now();
+        let runner = world.runner();
+        let lines = ["type \"390\"", "press tab"].map(str::to_owned);
+        let act = async {
+            tokio::task::spawn_local(async move {
+                sleep(Duration::from_millis(comes_ms)).await;
+                hands.keys.replace(after);
+            });
+            let log = runner.act(&lines).await.unwrap();
+            (log, start.elapsed().as_millis() as u64)
+        };
+        let (log, waited) = LocalSet::new().run_until(act).await;
+        assert_eq!(log.len(), if runs { 2 } else { 1 }, "{told} {log:?}");
+        assert_eq!(log[0].to_string().contains("(error: not_seen: "), !runs, "{log:?}");
+        assert!(within_ms.contains(&waited), "{waited} ms for {told}");
+    }
+}
+
 /// A click for a menu went to another chat.
 #[tokio::test(start_paused = true)]
 async fn a_message_is_not_for_a_stranger() {

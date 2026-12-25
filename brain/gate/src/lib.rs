@@ -76,7 +76,8 @@ pub use asked_for::{AskedFor, names_what_not, refers_back, says_yes_to};
 pub use asks_first::asks_first;
 pub use effect::{Effect, Effects};
 pub use fields::{
-    PASSWORD_ROLE, is_for_anybody, is_password, is_search, keeps_return, reader, sends_with_return, takes_text,
+    PASSWORD_ROLE, is_for_anybody, is_password, is_place, is_search, keeps_return, reader, sends_with_return,
+    takes_text,
 };
 pub use gate::{Ask, Asks, Confirm, Gate, Landing, May, Settings};
 pub use keyboard::Keyboard;

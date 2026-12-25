@@ -184,10 +184,15 @@ pub fn takes_text(element: &Element) -> bool {
     is_text_input(element) || is_password(element)
 }
 
+/// A window, a page or a part of it, with whatever is in there. It is no list and nothing in one.
+pub fn is_place(element: &Element) -> bool {
+    PLACE_ROLES.contains(&element.role.as_str())
+}
+
 /// What Delete throws away when it has the keys: a mail, an event, a file, or
 /// the list they are selected in.
 pub(crate) fn is_item(element: &Element) -> bool {
-    !takes_text(element) && !PLACE_ROLES.contains(&element.role.as_str())
+    !takes_text(element) && !is_place(element)
 }
 
 /// It is one item, and its name says which. A list has a name, too, and what is

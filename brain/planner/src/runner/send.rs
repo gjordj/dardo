@@ -7,7 +7,7 @@ use std::slice;
 use std::sync::Arc;
 use std::time::Duration;
 
-use dardo_gate::{Action, Landing, Verdict, costs_the_same, is_for_anybody, is_still, reader, takes_text};
+use dardo_gate::{Action, Landing, Verdict, costs_the_same, is_for_anybody, is_place, is_still, reader, takes_text};
 use dardo_kernel::{Frame, Platform};
 use dardo_lines::apps::is_terminal;
 use dardo_lines::{Command, Element, Place, Point, Verb};
@@ -30,6 +30,9 @@ use crate::unread::why_unread;
 /// longer.
 const FIELD_COMES_WITHIN: f64 = 1.0;
 const LOOKS_EVERY: Duration = Duration::from_millis(50);
+/// How long an app may take to say that a field has the keys which the click before the text has opened, in seconds.
+/// The drawing programs in a browser have such fields. A look of the model takes four times as long and more.
+const TELLS_OF_IT_WITHIN: f64 = 0.3;
 /// How long an app may take to say that what they pay with is still there, in seconds.
 const TELLS_WITHIN: f64 = 1.0;
 /// How long a page may take to turn a button on after its box was ticked, in
@@ -420,6 +423,23 @@ impl Runner {
         false
     }
 
+    /// Whether what has the keys turns out to be a field with this text in it.
+    async fn a_field_has(&self, text: &str) -> bool {
+        let Parts { hands, clock, .. } = &self.parts;
+        let letters = |text: &str| -> String { text.split_whitespace().collect() };
+        // The app sends no more than the beginning of what is in it.
+        let begins: String = letters(text).chars().take(24).collect();
+        let latest = clock.now() + TELLS_OF_IT_WITHIN;
+        while clock.now() < latest {
+            sleep(LOOKS_EVERY).await;
+            let has = hands.keys().await.filter(|has| takes_text(has));
+            if has.is_some_and(|has| letters(&has.value).contains(&begins)) {
+                return true;
+            }
+        }
+        false
+    }
+
     /// A model typed into something that may take no text, as a list, and its app
     /// cannot say. In Background its window may be behind another, and no picture
     /// shows the text.
@@ -437,7 +457,19 @@ impl Runner {
             return false;
         }
         let into = hands.keys().await.filter(|into| may_take_none(into));
-        into.is_some_and(|into| !is_terminal(&into.app) && forecast.borrow_mut().needs_a_look(text, into, clock.now()))
+        let Some(into) = into.filter(|into| !is_terminal(&into.app)) else {
+            return false;
+        };
+        // Nothing opens in a list.
+        let may_have_one = is_place(&into);
+        if !forecast.borrow_mut().needs_a_look(text, into, clock.now()) {
+            return false;
+        }
+        if may_have_one && self.a_field_has(text).await {
+            forecast.borrow_mut().went_into_a_field();
+            return false;
+        }
+        true
     }
 
     /// They let the line go for this thing, and its app says that it is there
