@@ -69,3 +69,119 @@ pub(crate) const NO_PASSWORDS: Row = [
     "*密码提示|*密碼提示|*密码管理|*密碼管理",
     "gợi ý mật khẩu|trình quản lý mật khẩu",
 ];
+
+/// The number, the date and the code of a card for paying: no other field is called so.
+pub(crate) const CARDS: Row = [
+    "card number|card no|card num|cardnumber|cardnum|cc number|cc num|cc no|ccnumber|ccnum|creditcardnumber|\
+     =credit card|=debit card|=credit or debit card|=your card|=payment card|cvv|cvc|csc|cvn|card code|\
+     card security|card verification|card pin|card expiration|card expiry|card expires|cc exp|cc expiry|=mm yy",
+    "número de tarjeta|número de la tarjeta|número de tu tarjeta|número tarjeta|nº de tarjeta|n° de tarjeta|\
+     nº de la tarjeta|n° de la tarjeta|n tarjeta|núm tarjeta|núm de tarjeta|=tarjeta de crédito|=tarjeta de débito|=tarjeta de crédito o débito|\
+     código de la tarjeta|caducidad de la tarjeta|vencimiento de la tarjeta|=mm aa",
+    "numéro de carte|numéro de la carte|numéro de votre carte|n° de carte|n° de la carte|n° carte|=carte bancaire|\
+     =carte de crédit|cryptogramme|expiration de la carte|validité de la carte",
+    "*kartennummer|kartennr|karten nr|nummer der karte|=kreditkarte|*kartenprüfnummer|*kartenprüfziffer|\
+     gültigkeit der karte|ablaufdatum der karte|=mm jj",
+    "numero carta|numero di carta|numero della carta|n carta|n° della carta|=carta di credito|=carta di debito|\
+     scadenza carta|scadenza della carta",
+    "número do cartão|número de cartão|número cartão|nº do cartão|n° do cartão|n do cartão|=cartão de crédito|\
+     =cartão de débito|validade do cartão|vencimento do cartão",
+    "*kaartnummer|kaart nr|nummer van de kaart|=creditcard|vervaldatum van de kaart",
+    "numer karty|nr karty|=karta kredytowa|=karta płatnicza|ważności karty|kod karty|=mm rr",
+    "αριθμός κάρτας|αριθμό κάρτας|αριθμού κάρτας|αρ κάρτας|αριθμός της κάρτας|=πιστωτική κάρτα|λήξης κάρτας|\
+     λήξης της κάρτας|=μμ εε",
+    "*رقم البطاقة|*رقم بطاقة الائتمان|*رقم بطاقة الدفع|*رقم بطاقتك|*انتهاء البطاقة|*صلاحية البطاقة",
+    "*カード番号|=クレジットカード|*カードの有効期限|*カード有効期限|*カード確認番号",
+    "*카드번호|*카드 번호|*카드 유효기간|*카드 유효 기간",
+    "*卡号|*卡號|*卡片号码|*卡片號碼|*信用卡有效期",
+    "=số thẻ|nhập số thẻ|số thẻ tín dụng|số thẻ ghi nợ|số thẻ ngân hàng|số thẻ của bạn|=thẻ tín dụng|hết hạn thẻ|hiệu lực thẻ",
+];
+/// The date of a card, where its number is asked for, too. Elsewhere it is that of anything.
+pub(crate) const CARD_DATES: Row = [
+    "*expir|exp|valid thru|valid through|valid until|good thru|month|year|mm|yy|yyyy",
+    "*caduc|*vencim|vence|válida hasta|válido hasta|expiración|expira|mes|año|aa|aaaa",
+    "*expir|validité|valable|mois|année|valide jusqu",
+    "*ablauf|*gültig|*verfall|*monat|*jahr|jj|jjjj",
+    "scadenza|scade|valida fino|valido fino|mese|anno",
+    "validade|*vencim|válido até|válida até|mês|ano",
+    "*verval|geldig|*maand|*jaar",
+    "ważności|ważność|ważna|wygasa|wygaśnięcia|miesiąc|rok|rr|rrrr",
+    "λήξης|λήξη|λήγει|μήνας|μήνα|έτος|έτους|μμ|εε",
+    "*انتهاء|*صلاحية|*شهر|*الشهر|*سنة|*السنة",
+    "*有効期|*期限|月|年",
+    "*유효|*만료|월|년|연도",
+    "*有效|*到期|*过期|*過期|*截止|月|年|月份|年份",
+    "hết hạn|hiệu lực|tháng|năm",
+];
+/// The same of its number and of its code.
+pub(crate) const CARD_PARTS: Row = [
+    "=number|=card|=card details|=card information|=pan|=pin|cid|verification",
+    "=número|=nº|=tarjeta|=datos de la tarjeta",
+    "=numéro|=n°|=carte|=informations de la carte",
+    "=nummer|=nr|=karte|=kartendaten|*prüfnummer|*prüfziffer",
+    "=numero|=carta|=dati della carta",
+    "=número|=cartão|=dados do cartão",
+    "=nummer|=kaart|=kaartgegevens|*controlecijfer|*controlecijfers",
+    "=numer|=nr|=karta|=dane karty",
+    "=αριθμός|=κάρτα|=στοιχεία κάρτας",
+    "=رقم|=الرقم|=بطاقة|=البطاقة",
+    "=番号|=カード|=カード情報",
+    "=번호|=카드|=카드 정보",
+    "=号码|=號碼|=卡|=卡片",
+    "=số|=thẻ|=thông tin thẻ",
+];
+/// Cards that pay nothing, and the date of a birth.
+pub(crate) const NO_CARDS: Row = [
+    "id card|identity card|library card|membership card|loyalty card|sim card|insurance card|health card|birth",
+    "tarjeta de identidad|tarjeta sanitaria|tarjeta de embarque|tarjeta de fidelidad|tarjeta sim|tarjeta de socio|\
+     nacimiento",
+    "carte d identité|carte de fidélité|carte vitale|carte d embarquement|carte sim|carte grise|naissance",
+    "*kundenkarte|*gesundheitskarte|*versichertenkarte|*bordkarte|*mitgliedskarte|sim karte|sim karten|*geburt",
+    "carta d identità|carta di identità|carta d imbarco|carta di imbarco|carta fedeltà|carta sim|nascita",
+    "cartão de cidadão|cartão do cidadão|cartão de embarque|cartão de fidelidade|cartão fidelidade|cartão sim|\
+     cartão de saúde|nascimento",
+    "*klantenkaart|*identiteitskaart|*instapkaart|*simkaart|*bonuskaart|*geboorte",
+    "karty pokładowej|karty lojalnościowej|karty sim|karty pobytu|karty klienta|urodzenia",
+    "κάρτας sim|κάρτας επιβίβασης|κάρτας μέλους|κάρτας υγείας|γέννησης",
+    "*بطاقة الهوية|*البطاقة الشخصية|*بطاقة الصعود|*بطاقة العضوية|*بطاقة الأحوال|*الميلاد",
+    "*会員カード|*ポイントカード|*マイナンバーカード|*在留カード|*図書館カード|*生年|*誕生",
+    "*회원카드|*회원 카드|*멤버십 카드|*포인트카드|*유심|*생년|*생일|*출생",
+    "*会员卡|*會員卡|*电话卡|*電話卡|*社保卡|*登机|*登機|*图书卡|*出生|*生日",
+    "thẻ căn cước|thẻ thành viên|thẻ lên máy bay|thẻ sim|thẻ bảo hiểm|thẻ thư viện|ngày sinh|năm sinh|tháng sinh",
+];
+
+/// A code that was sent to them, or that their telephone shows, and that of a card, which goes by the same words.
+pub(crate) const CODES: Row = [
+    "security code|verification code|verify code|confirmation code|one time code|login code|log in code|sign in code|\
+     access code|authentication code|authenticator code|sms code|text message code|0 digit code|0 digit pin|\
+     factor code|0 fa code|mfa code|otp|totp|=code|=enter code|enter the code|=your code|=the code|code we sent|\
+     code sent|digit 0 of 0|=digit 0|=pin|=pin code|=pin number|=your pin|=enter pin",
+    "código de seguridad|cód de seguridad|cod seguridad|código seguridad|código de verificación|\
+     código de confirmación|código de acceso|código de un solo uso|código de autenticación|código sms|código otp|\
+     código recibido|código de 0 dígitos|código que te|código que le|=código|=el código|introduce el código|\
+     dígito 0 de 0|=dígito 0|código pin",
+    "code de sécurité|code de vérification|code de confirmation|code d accès|code à usage unique|code sms|\
+     code à 0 chiffres|code reçu|code d authentification|=le code|=votre code|saisissez le code|chiffre 0 sur 0",
+    "*sicherheitscode|*bestätigungscode|*verifizierungscode|*zugangscode|*einmalcode|*authentifizierungscode|\
+     *anmeldecode|sms code|0 stelliger code|=tan|mTAN|sms tan|ziffer 0 von 0",
+    "codice di sicurezza|cod di sicurezza|codice sicurezza|codice di verifica|codice di conferma|codice di accesso|\
+     codice d accesso|codice sms|codice otp|codice monouso|codice a 0 cifre|codice ricevuto|=codice|=il codice|\
+     inserisci il codice|cifra 0 di 0",
+    "código de segurança|cód de segurança|código segurança|código de verificação|código de confirmação|\
+     código de acesso|código sms|código recebido|código de uso único|código de 0 dígitos|código de autenticação|\
+     =código|=o código|dígito 0 de 0",
+    "*beveiligingscode|*veiligheidscode|*verificatiecode|*bevestigingscode|*toegangscode|*inlogcode|\
+     *authenticatiecode|eenmalige code|sms code|=de code|cijfer 0 van 0",
+    "kod bezpieczeństwa|kod zabezpieczający|kod weryfikacyjny|kod potwierdzający|kod potwierdzenia|kod sms|\
+     kod dostępu|kod jednorazowy|kod autoryzacyjny|kod logowania|=kod|cyfra 0 z 0",
+    "κωδικός ασφαλείας|κωδικό ασφαλείας|κωδικός επαλήθευσης|κωδικό επαλήθευσης|κωδικού επαλήθευσης|\
+     κωδικός επιβεβαίωσης|κωδικός μιας χρήσης|κωδικός sms|ψηφίο 0 από 0",
+    "*رمز الأمان|*رمز الحماية|*رمز التحقق|*كود التحقق|*رمز التأكيد|*كود التأكيد|*رمز الدخول|*رمز لمرة واحدة|\
+     *رمز المصادقة|=الرمز|=رمز|=الكود",
+    "*セキュリティコード|*セキュリティーコード|*セキュリティ番号|*認証コード|*確認コード|*ワンタイム|*認証番号|\
+     sms コード|=コード",
+    "*보안 코드|*보안코드|*인증번호|*인증 번호|*인증코드|*인증 코드|*확인 코드|*확인코드|*일회용|=코드",
+    "*安全码|*安全碼|*验证码|*驗證碼|*动态码|*動態碼|*校验码|*確認碼|*确认码|*认证码|*認證碼|*检查码|*檢查碼|\
+     *末三码|*末三碼|=代码|=代碼",
+    "mã bảo mật|mã an toàn|mã xác minh|mã xác nhận|mã xác thực|mã otp|mã đăng nhập|mã truy cập|mã sms|=mã",
+];

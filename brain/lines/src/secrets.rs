@@ -7,6 +7,7 @@
 
 use std::sync::LazyLock;
 
+use dardo_text::pattern::Pattern;
 use dardo_text::text::digit_value;
 use dardo_text::unicode::{casefold, nfkc, without_marks};
 
@@ -14,7 +15,12 @@ use crate::field_names::{self as table, Row};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Secret {
+    /// Not even whether something is in it is told.
     Password,
+    /// The number, the date or the code of a card for paying.
+    Card,
+    /// A code that was sent to them.
+    Code,
 }
 
 /// What a field is called. Empty is what its app does not say.
@@ -39,14 +45,61 @@ impl<'a> Names<'a> {
 
     /// `None`: nothing in its names says that it hides something.
     pub fn hides(self) -> Option<Secret> {
-        let (read, inside) = (self.read.map(plain), self.inside.map(plain));
-        PASSWORD.is_named(&read, &inside).then_some(Secret::Password)
+        let is = self.asks();
+        match () {
+            () if is(&PASSWORD) => Some(Secret::Password),
+            () if is(&CARD) || self.read.into_iter().any(is_like_a_card) => Some(Secret::Card),
+            () if is(&CODE) => Some(Secret::Code),
+            () => None,
+        }
     }
+
+    /// Whether it is of a card where another field says that there is one: "Month" and "Number" say that of anything.
+    /// `is_list`: one chooses there, as a month, and nobody a number.
+    pub fn may_be_of_a_card(self, is_list: bool) -> bool {
+        let is = self.asks();
+        is(&CARD_DATE) || !is_list && is(&CARD_PART)
+    }
+
+    fn asks(self) -> impl Fn(&Kind) -> bool {
+        let (read, inside) = (self.read.map(plain), self.inside.map(plain));
+        move |kind| kind.is_named(&read, &inside)
+    }
+}
+
+/// Whether something is in a field, by what its app says is in it. Before somebody writes there it can say "MM/YY" or
+/// "__/__", and a list "Month".
+pub fn is_filled(value: &str) -> bool {
+    let has = |is_such: fn(char) -> bool| value.chars().any(is_such);
+    let is_a_name = || CARD_DATE.is.are_in(&plain(value));
+    has(char::is_numeric) || has(char::is_alphabetic) && !is_a_name() || has(is_a_dot)
+}
+
+/// What stands for a letter that nobody may read.
+fn is_a_dot(sign: char) -> bool {
+    matches!(sign, '•' | '●' | '*' | '∗')
+}
+
+/// "1234 1234 1234 1234", as a field shows what to write there.
+fn is_like_a_card(name: &str) -> bool {
+    let stands_for_a_digit = |sign: &char| sign.is_numeric() || is_a_dot(*sign) || matches!(sign, 'x' | 'X' | '_');
+    let signs: Vec<char> = name
+        .chars()
+        .filter(|sign| !matches!(sign, ' ' | '-' | '\u{a0}'))
+        .collect();
+    matches!(signs.len(), 15 | 16) && signs.iter().all(stands_for_a_digit)
 }
 
 static PASSWORD: LazyLock<Kind> = LazyLock::new(|| Kind {
     is: Words::of(&[&table::PASSWORDS]),
     is_not: Words::of(&[&table::NO_PASSWORDS, &table::SEARCHES]),
+});
+static CARD: LazyLock<Kind> = LazyLock::new(|| Kind::unless_no_card(&table::CARDS));
+static CARD_DATE: LazyLock<Kind> = LazyLock::new(|| Kind::unless_no_card(&table::CARD_DATES));
+static CARD_PART: LazyLock<Kind> = LazyLock::new(|| Kind::unless_no_card(&table::CARD_PARTS));
+static CODE: LazyLock<Kind> = LazyLock::new(|| Kind {
+    is: Words::of(&[&table::CODES]),
+    is_not: Words::of(&[&table::SEARCHES]),
 });
 
 /// What one kind of secret is called, and what has such a word in it and is none.
@@ -56,6 +109,13 @@ struct Kind {
 }
 
 impl Kind {
+    fn unless_no_card(is: &Row) -> Kind {
+        Kind {
+            is: Words::of(&[is]),
+            is_not: Words::of(&[&table::NO_CARDS, &table::SEARCHES]),
+        }
+    }
+
     /// The names as [`plain`] writes them. What somebody reads there says more than what it is called inside.
     fn is_named(&self, read: &[String], inside: &[String]) -> bool {
         let is_none = |name: &String| self.is_not.are_in(name);
@@ -65,37 +125,38 @@ impl Kind {
 }
 
 /// Of the table.
-#[derive(Default)]
 struct Words {
     whole: Vec<String>,
     begin: Vec<String>,
-    /// Those with a space at both ends are words of their own.
-    parts: Vec<String>,
+    /// Any of them. Those with a space at both ends are words of their own.
+    parts: Pattern,
 }
 
 impl Words {
     fn of(rows: &[&Row]) -> Words {
-        let mut words = Words::default();
+        let (mut whole, mut begin, mut parts) = (vec![], vec![], vec![]);
         let written = rows
             .iter()
             .flat_map(|row| row.iter())
             .flat_map(|names| names.split('|'));
         for name in written.map(str::trim).filter(|name| !name.is_empty()) {
             match name.split_at_checked(1) {
-                Some(("=", name)) => words.whole.push(plain(name)),
-                Some(("^", name)) => words.begin.push(plain(name)),
-                Some(("*", name)) => words.parts.push(plain(name).trim().to_owned()),
-                _ => words.parts.push(plain(name)),
+                Some(("=", name)) => whole.push(plain(name)),
+                Some(("^", name)) => begin.push(plain(name)),
+                Some(("*", name)) => parts.push(plain(name).trim().to_owned()),
+                _ => parts.push(plain(name)),
             }
         }
-        words
+        // They hold letters, zeros and spaces only, which mean themselves in a pattern.
+        let parts = Pattern::plain(&parts.join("|"));
+        Words { whole, begin, parts }
     }
 
     /// `name`: as [`plain`] writes it.
     fn are_in(&self, name: &str) -> bool {
         self.whole.iter().any(|whole| whole == name)
             || self.begin.iter().any(|begin| name.starts_with(begin.as_str()))
-            || self.parts.iter().any(|part| name.contains(part.as_str()))
+            || self.parts.is_in(name)
     }
 }
 
@@ -181,12 +242,19 @@ mod tests {
         }
     }
 
+    /// One without a word would be in every name.
     #[test]
-    fn no_word_of_the_table_is_empty() {
-        for kind in [&PASSWORD] {
+    fn no_name_of_the_table_is_empty() {
+        for kind in [&PASSWORD, &CARD, &CARD_DATE, &CARD_PART, &CODE] {
             for words in [&kind.is, &kind.is_not] {
-                let mut all = words.whole.iter().chain(&words.begin).chain(&words.parts);
-                assert!(all.all(|word| !word.trim().is_empty()));
+                assert!(
+                    words
+                        .whole
+                        .iter()
+                        .chain(&words.begin)
+                        .all(|name| !name.trim().is_empty())
+                );
+                assert!(!words.are_in("") && !words.are_in(" ") && !words.are_in(" qqq "));
             }
         }
     }
@@ -264,6 +332,194 @@ mod tests {
             "Email",
         ] {
             assert_eq!(read(name), None, "{name}");
+        }
+    }
+
+    #[test]
+    fn the_number_and_the_code_of_a_card_are_known_in_every_language() {
+        let names = [
+            ("Card number", "Security code"),
+            ("Número de tarjeta", "Código de seguridad"),
+            ("Numéro de carte", "Code de sécurité"),
+            ("Kartennummer", "Sicherheitscode"),
+            ("Numero di carta", "Codice di sicurezza"),
+            ("Número do cartão", "Código de segurança"),
+            ("Kaartnummer", "Beveiligingscode"),
+            ("Numer karty", "Kod bezpieczeństwa"),
+            ("Αριθμός κάρτας", "Κωδικός ασφαλείας"),
+            ("رقم البطاقة", "رمز الأمان"),
+            ("カード番号", "セキュリティコード"),
+            ("카드 번호", "보안 코드"),
+            ("卡号", "安全码"),
+            ("Số thẻ", "Mã bảo mật"),
+        ];
+        assert_eq!(names.len(), Language::ALL.len());
+        for (number, code) in names {
+            assert_eq!(read(number), Some(Secret::Card), "{number}");
+            assert_eq!(read(code), Some(Secret::Code), "{code}");
+        }
+    }
+
+    #[test]
+    fn a_code_that_was_sent_is_known_in_every_language() {
+        let names = [
+            "Verification code",
+            "Código de verificación",
+            "Code de vérification",
+            "Bestätigungscode",
+            "Codice di verifica",
+            "Código de verificação",
+            "Verificatiecode",
+            "Kod weryfikacyjny",
+            "Κωδικός επαλήθευσης",
+            "رمز التحقق",
+            "認証コード",
+            "인증번호",
+            "验证码",
+            "Mã xác minh",
+        ];
+        assert_eq!(names.len(), Language::ALL.len());
+        for name in names {
+            assert_eq!(read(name), Some(Secret::Code), "{name}");
+        }
+    }
+
+    #[test]
+    fn what_is_of_a_card_is_hidden_and_an_ordinary_field_is_not() {
+        for (name, secret) in [
+            ("Credit card number *", Secret::Card),
+            ("cardNumber", Secret::Card),
+            ("cc-number", Secret::Card),
+            ("Credit or debit card", Secret::Card),
+            ("CVV2", Secret::Card),
+            ("CVC / CVV", Secret::Card),
+            ("MM / YY", Secret::Card),
+            ("MM/AA", Secret::Card),
+            ("Card expiration date", Secret::Card),
+            ("1234 1234 1234 1234", Secret::Card),
+            ("•••• •••• •••• ••••", Secret::Card),
+            ("Nº de la tarjeta", Secret::Card),
+            ("N° de carte bancaire", Secret::Card),
+            ("Kreditkartennummer", Secret::Card),
+            ("Cryptogramme visuel", Secret::Card),
+            ("银行卡号", Secret::Card),
+            ("Code", Secret::Code),
+            ("Enter the 6-digit code", Secret::Code),
+            ("Digit 1 of 6", Secret::Code),
+            ("one-time-code", Secret::Code),
+            ("otpInput", Secret::Code),
+            ("2FA code", Secret::Code),
+            ("Introduce el código que te hemos enviado", Secret::Code),
+            ("mTAN", Secret::Code),
+            ("ワンタイムパスワード", Secret::Password),
+        ] {
+            assert_eq!(read(name), Some(secret), "{name}");
+        }
+        for name in [
+            "Card title",
+            "Search cards",
+            "Business card",
+            "Name on card",
+            "Name on credit card",
+            "Cardholder name",
+            "Titular de la tarjeta",
+            "クレジットカード名義",
+            // Vietnamese without its accents says "card number".
+            "Write it so the others know",
+            "Library card number",
+            "Número de la tarjeta de embarque",
+            "Número de pedido",
+            "Order number",
+            "Account number",
+            "Phone number",
+            "Passport number",
+            "+1 202 555 0143",
+            "Código postal",
+            "Zip code",
+            "Postleitzahl",
+            "Promo code",
+            "Código promocional",
+            "Country code",
+            "Code snippet",
+            "Codec",
+            "Security",
+            "Security question",
+            "Total",
+            "Amount",
+            "Importe",
+            "Date of birth",
+            "DD/MM/YYYY",
+            "Month",
+            "Number",
+            "邮政编码",
+        ] {
+            assert_eq!(read(name), None, "{name}");
+        }
+    }
+
+    #[test]
+    fn beside_the_number_of_a_card_a_date_is_that_of_the_card() {
+        let is_one = |name, is_list| Names::new([name, "", ""], "", ["", ""]).may_be_of_a_card(is_list);
+        for name in [
+            "Month",
+            "Expiration year",
+            "Exp. date",
+            "MM/YYYY",
+            "Mes",
+            "Caducidad",
+            "Válida hasta",
+            "Date d’expiration",
+            "Gültig bis",
+            "Scadenza",
+            "Validade",
+            "Vervaldatum",
+            "Data ważności",
+            "Ημερομηνία λήξης",
+            "تاريخ الانتهاء",
+            "有効期限",
+            "유효기간",
+            "有效期",
+            "Ngày hết hạn",
+        ] {
+            assert!(is_one(name, true) && is_one(name, false), "{name}");
+        }
+        for name in ["Number", "Número", "Card", "PIN", "番号"] {
+            assert!(!is_one(name, true) && is_one(name, false), "{name}");
+        }
+        for name in [
+            "Month of birth",
+            "Mes de nacimiento",
+            "Name on card",
+            "Country",
+            "Email",
+            "Phone number",
+            "Quantity",
+            "Total",
+            "Monthly newsletter",
+            "",
+        ] {
+            assert!(!is_one(name, true) && !is_one(name, false), "{name}");
+        }
+    }
+
+    #[test]
+    fn what_shows_what_to_write_is_not_there_yet() {
+        for value in [
+            "",
+            " ",
+            "MM/YY",
+            "MM / AAAA",
+            "__/__",
+            "____ ____",
+            "Month",
+            "Mes",
+            "--",
+            "Año",
+        ] {
+            assert!(!is_filled(value), "{value}");
+        }
+        for value in ["4242", "03", "3 / 28", "March", "marzo", "••••", "٣", "A7K2"] {
+            assert!(is_filled(value), "{value}");
         }
     }
 
