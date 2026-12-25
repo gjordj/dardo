@@ -20,13 +20,15 @@ const GONE: [&str; 2] = [
 ];
 /// They said yes, and it was not pressed after all.
 const NOT_PRESSED: [&str; 2] = ["I did not press the button.", "No he pulsado el botón."];
+/// The model has seen the page since then, and has not said.
+const UNCLEAR: [&str; 2] = ["I can't tell whether it was paid.", "No sé si se ha pagado."];
 /// Why, in letters. It is a few words, and the page can say anything.
 const WHY: usize = 160;
 /// What the model is told that says what came of a payment.
 pub const NOTHING_TO_PAY: &str = "they let no payment go, or you have said already what came of it";
 
 /// How far it is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Stage {
     Asked,
     /// They said that the money may go.
@@ -134,7 +136,11 @@ impl Paying {
 
 impl Drop for Paying {
     fn drop(&mut self) {
-        let was_pressed = self.stage.get() >= Stage::Pressed;
-        self.ends(if was_pressed { Paid::Unknown } else { Paid::No }, None);
+        match self.stage.get() {
+            Stage::Seen => self.ends(Paid::Unknown, Some(self.tongue.pick(UNCLEAR))),
+            // Nobody was to look, and what the model says in the end is all there is.
+            Stage::Pressed => self.ends(Paid::Unknown, None),
+            Stage::Asked | Stage::LetGo | Stage::Over => self.ends(Paid::No, None),
+        }
     }
 }

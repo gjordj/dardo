@@ -2724,20 +2724,18 @@ async fn a_yes_that_says_too_little_pays_nothing() {
 async fn what_came_of_a_payment_is_what_the_page_says() {
     let world = World::ready().await;
     world.change(|settings| settings.speaks = true).await;
-    for (n, (ended, why, says, read)) in [
-        ("paid", None, "Done", vec![]),
+    let unclear = "I can't tell whether it was paid.";
+    for (n, (ended, why, says)) in [
+        ("paid", None, None),
         (
             "not paid",
             Some("The card was declined."),
-            "It was not paid. The card was declined.",
-            vec!["It was not paid. The card was declined.".to_owned()],
+            Some("It was not paid. The card was declined."),
         ),
-        (
-            "unknown",
-            None,
-            "I can't tell whether it was paid",
-            vec!["I can't tell whether it was paid".to_owned()],
-        ),
+        ("not paid", None, None),
+        ("unknown", Some(unclear), Some(unclear)),
+        // Nobody has looked, and there is nothing to say.
+        ("unknown", None, None),
     ]
     .into_iter()
     .enumerate()
@@ -2757,8 +2755,11 @@ async fn what_came_of_a_payment_is_what_the_page_says() {
         world
             .say("payment.ended", json!({"confirm_id": id, "ended": ended, "why": why}))
             .await;
-        assert_eq!(world.scene().pill, says);
-        assert_eq!(world.sound.read.take(), read);
+        assert_eq!(world.scene().pill == "Done", ended == "paid", "{ended}");
+        if let Some(says) = says {
+            assert_eq!(world.scene().pill, says);
+        }
+        assert_eq!(world.sound.read.take(), Vec::from_iter(says.map(str::to_owned)));
         after(10.0).await;
     }
 }

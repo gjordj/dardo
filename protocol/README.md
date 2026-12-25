@@ -87,9 +87,10 @@ each question with `pays` it hears one `payment.ended` with the same `confirm_id
 `paid` means that the page says that it has the order. `not paid` comes when they said
 no, when the button was gone or cost something else, and when the page says that it did
 not work: then `why` has a few words for the user. `unknown` means that the button was
-pressed and nobody can tell what came of it. Before that `payment.began` may come: the
-money may go, and the brain is about to press the button. Say only after `paid` that
-something was paid. That a line went well is no reason to say so.
+pressed and nobody can tell what came of it: with a `why` they should read that, and
+without one there is nothing to say. Before all that `payment.began` may come: the money
+may go, and the brain is about to press the button. Say only after `paid` that something
+was paid. That a line went well is no reason to say so.
 
 An app that can tell what is under a point or what has the keyboard says so in
 `capabilities` (`ax.at`, `ax.focus`). The brain asks it with `ax.query` before a

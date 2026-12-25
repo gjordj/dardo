@@ -241,11 +241,11 @@ impl App {
 
     /// What came of it, and never more than the brain knows.
     fn shows_payment(&mut self, ended: Paid, why: Option<&str>) {
-        let notices = &texts_in(self.tongue).notices;
         let wrong = match ended {
             Paid::Yes => return self.show.stage.paid(now()),
-            Paid::No => why.map(notices.not_paid),
-            Paid::Unknown => Some(notices.paid_or_not.to_owned()),
+            Paid::No => why.map(texts_in(self.tongue).notices.not_paid),
+            // Where nobody has looked, there is nothing to say.
+            Paid::Unknown => why.map(str::to_owned),
         };
         self.show.stage.not_paid(wrong.as_deref(), now());
         if let Some(wrong) = wrong {

@@ -826,8 +826,8 @@ pub struct PaymentBegan {
 pub struct PaymentEnded {
     pub confirm_id: String,
     pub ended: Paid,
-    /// Why nothing was paid, in a few words for the user. `None`: they said no, or
-    /// they stopped it, or nobody can say why.
+    /// Why nothing was paid, or that nobody can tell, in a few words for the user. `None`:
+    /// they said no, or they stopped it, or nobody has looked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub why: Option<String>,
 }

@@ -6,6 +6,7 @@ use super::*;
 
 const PRESSES: &str = "click 10 10";
 const GONE: &str = "El pago ya no está en la pantalla.";
+const UNCLEAR: &str = "unknown: No sé si se ha pagado.";
 const TELLS: &str = "[Dardo note] That pays.";
 
 /// Claude does what they ask for.
@@ -62,7 +63,7 @@ async fn the_page_says_whether_it_is_paid() {
             &[],
         ),
         // The page says neither of them.
-        (&[PRESSES, "DONE Lo he pulsado."], "unknown", &["Lo he pulsado."]),
+        (&[PRESSES, "DONE Lo he pulsado."], UNCLEAR, &["Lo he pulsado."]),
         // Nobody has looked yet, and then somebody has.
         (
             &["click 10 10\npaid\nDONE Pagado.", "paid\nDONE Llega el martes."],
@@ -71,7 +72,7 @@ async fn the_page_says_whether_it_is_paid() {
         ),
         (
             &["click 10 10\nDONE Pagado.", "DONE Lo he pulsado."],
-            "unknown",
+            UNCLEAR,
             &["Lo he pulsado."],
         ),
     ] {
@@ -191,6 +192,18 @@ async fn whoever_stops_it_later_hears_that_nobody_knows() {
     assert_eq!(payments(&world), ["let go"]);
     world.types("para", false).await;
     sleep(Duration::from_secs(20)).await;
+    assert_eq!(payments(&world), ["let go", UNCLEAR]);
+}
+
+/// There another model writes, and nobody has asked it to look for that.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn behind_the_windows_nobody_says_what_came_of_it() {
+    let shows = json!({"capabilities": ["payments", "countdown", "cancel", "ax.at", "ax.kept"]});
+    let world = pays::till(shows, "Pagar 41,20 €", [pays::PAYS]);
+    world.types("paga la factura", false).await;
+    world.types("sí, paga", false).await;
+    sleep(Duration::from_secs(20)).await;
+    assert_eq!(world.app.lines(), pays::PAID);
     assert_eq!(payments(&world), ["let go", "unknown"]);
 }
 

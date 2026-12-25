@@ -657,13 +657,14 @@
       "properties": {
         "confirm_id": {"type": "string"},
         "ended": {"enum": ["paid", "not paid", "unknown"]},
-        "why": {"type": "string", "description": "Why nothing was paid: a sentence of its own for the user, in the language they talk in. Not there: they said no or stopped it, or they are asked again because it costs something else."}
+        "why": {"type": "string", "description": "Why nothing was paid, or with unknown that nobody can tell: a sentence of its own for the user, in the language they talk in. Not there: they said no or stopped it, or they are asked again because it costs something else, or it is unknown because nobody has looked at the page since."}
       },
       "examples": [
         {"confirm_id": "0006", "ended": "paid"},
         {"confirm_id": "0007", "ended": "not paid"},
         {"confirm_id": "0008", "ended": "not paid", "why": "The card was declined."},
-        {"confirm_id": "0009", "ended": "unknown"}
+        {"confirm_id": "0009", "ended": "unknown"},
+        {"confirm_id": "0010", "ended": "unknown", "why": "I can't tell whether it was paid."}
       ]
     }
   }
