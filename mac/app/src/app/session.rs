@@ -101,7 +101,7 @@ impl App {
         self.pictured = open.session.last_picture().or(self.pictured);
         self.live = Live::Off;
         self.is_unheard = false;
-        self.view.doing = None;
+        (self.view.doing, self.view.thinks) = (None, false);
         self.tasks.end();
         self.orders.end();
         if let Some(unknown) = self.is_paid_or_not() {
@@ -111,6 +111,7 @@ impl App {
         stage.answered(false, now());
         stage.cancel_preview(now());
         stage.label(Label::Listening, now());
+        stage.thinks(false, now());
         open.close().await
     }
 

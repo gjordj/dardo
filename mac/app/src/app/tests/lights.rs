@@ -76,6 +76,25 @@ async fn it_says_that_it_thinks_when_that_takes_a_while() {
     assert_eq!(says(&world, 5000).await, None);
 }
 
+/// In a conversation the label rests all the while.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn it_says_so_too_when_it_thinks_about_what_they_said() {
+    let world = who_knows(&[Light::Hears]).await;
+    world.thinks(true).await;
+    assert_eq!(says(&world, 800).await, None);
+    world.thinks(false).await;
+    assert_eq!(says(&world, 5000).await, None, "it was over at once");
+    world.say("say", json!({"text": "Four."})).await;
+    world.thinks(true).await;
+    assert_eq!(
+        says(&world, 2000).await.as_deref(),
+        Some("Four."),
+        "they read that first"
+    );
+    assert_eq!(says(&world, 5000).await.as_deref(), Some("This light: I'm thinking"));
+    assert_eq!(known(&world), [Light::Hears, Light::Thinks]);
+}
+
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn muted_and_without_internet_it_says_so_with_its_light() {
     let world = who_knows(&[Light::Hears, Light::Thinks]).await;

@@ -88,6 +88,8 @@ async fn whoever_reads_it_can_follow_a_talk() {
     talks(&world, true).await;
     talks(&world, false).await;
     words(&world, "user", "are you coming").await;
+    world.thinks(true).await;
+    world.thinks(false).await;
     words(&world, "agent", "").await;
     assert_eq!(
         world.diary.read(),
@@ -95,6 +97,8 @@ async fn whoever_reads_it_can_follow_a_talk() {
             "Somebody talks",
             "Nobody talks any more",
             "Heard 14 letters",
+            "Thinks",
+            "Idle",
             "The model is through: silent",
         ]
     );
