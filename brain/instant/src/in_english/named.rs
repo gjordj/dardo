@@ -4,6 +4,7 @@
 use std::cmp::Reverse;
 use std::collections::HashSet;
 
+use dardo_lines::apps::in_latin_letters;
 use dardo_lines::itself::NAME;
 use dardo_text::answers::Answers;
 
@@ -152,6 +153,7 @@ impl Named {
             return None;
         }
         let name = &text[name.first()?.from..name.last()?.to];
+        let name = in_latin_letters(name).unwrap_or(name);
         Some(around.told(&way.order.replace('_', name)))
     }
 

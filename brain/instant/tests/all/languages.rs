@@ -837,6 +837,46 @@ fn an_app_opens_by_its_name_in_every_language() {
     assert_for_the_model(LIVE, &asks);
 }
 
+/// The computer knows Safari by no other name, and the ears write it in the letters of the language.
+#[test]
+fn an_app_is_known_in_the_letters_of_their_language() {
+    let opens: &[(&str, &[&str])] = &[
+        (
+            "Open Safari.",
+            &[
+                "サファリを開いて。",
+                "사파리를 열어 줘.",
+                "Άνοιξε το σαφάρι.",
+                "افتح سافاري",
+            ],
+        ),
+        (
+            "Open Slack.",
+            &[
+                "スラックのアプリを開いて。",
+                "슬랙 앱 좀 열어 주세요.",
+                "افتح تطبيق سلاك من فضلك",
+            ],
+        ),
+        (
+            "Open Zoom.",
+            &["ズームを開いて。", "줌 열어 줘.", "Άνοιξε το Ζουμ.", "افتح زوم"],
+        ),
+        ("Open サファリパーク.", &["サファリパークを開いて。"]),
+    ];
+    assert_the_same(&LIVE, opens);
+    assert_the_same(&ASKED, opens);
+    let apps = [String::from("Slack")];
+    let there = Situation { apps: &apps, ..LIVE };
+    let goes = [
+        "スラックに切り替えて。",
+        "슬랙으로 가 줘.",
+        "Πήγαινε στο σλακ.",
+        "انتقل إلى سلك",
+    ];
+    assert_the_same(&there, &[("Go to Slack.", &goes)]);
+}
+
 #[test]
 fn who_goes_to_a_name_goes_to_what_is_there() {
     let (open, apps) = ([String::from("Facturation 2026")], [String::from("Slack")]);
