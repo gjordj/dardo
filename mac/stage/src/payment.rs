@@ -411,6 +411,23 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn its_card_does_not_repeat_what_stands_below_it() {
+        let short = |about: &str| {
+            let about = (coffee(), about.to_owned());
+            Paying::new(about, WORDS, None, None, Instant::now()).in_short()
+        };
+        for (about, on_the_card) in [
+            ("Press “Buy”? Say “yes, pay”", "Press “Buy”?"),
+            ("To pay, say “yes, pay”. Press “Buy”?", "Press “Buy”?"),
+            ("Pay 1.234,50 €? Say “yes, pay”", "Pay 1.234,50 €?"),
+            ("Say “yes, pay”", "Say “yes, pay”"),
+            ("Press “Buy”?", "Press “Buy”?"),
+        ] {
+            assert_eq!(short(about), on_the_card);
+        }
+    }
+
+    #[test]
     fn why_it_did_not_work_stays_to_be_read() {
         let start = Instant::now();
         let at = |ms: u64| start + Duration::from_millis(ms);

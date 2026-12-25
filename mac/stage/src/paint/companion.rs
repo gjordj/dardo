@@ -201,6 +201,7 @@ mod tests {
     use super::*;
     use crate::choices::Choices;
     use crate::motion::Motion;
+    use crate::payment::tests::{WORDS, coffee};
     use crate::stage::Stage;
     use crate::theme::Look;
 
@@ -287,6 +288,31 @@ mod tests {
         world.stage.label(Label::Working, world.at(1200));
         assert_eq!((world.show(1200), world.figures()), (Some(1380), 2));
         assert_eq!((world.show(1380), world.figures()), (None, 1));
+    }
+
+    #[test]
+    fn a_payment_has_its_card_with_the_words_below_it() {
+        let mut world = World::new();
+        world.stage.ask_to_pay(coffee(), "Pay?".into(), WORDS, world.at(0));
+        world.show(0);
+        world.show(1000);
+        assert_eq!(world.buttons(), [Button::Yes, Button::No]);
+        let (card, words) = (world.companion.card().unwrap(), world.companion.pressed().unwrap());
+        assert_eq!((card.w, card.h, words.y - card.bottom()), (340.0, 214.0, 16.0));
+        assert!((words.center().x - card.center().x).abs() <= 0.5);
+        let panes: Vec<Rect> = world.companion.panes().map(|pane| pane.area).collect();
+        assert_eq!(panes, [words], "the card itself is no glass");
+        world.stage.fly(Point::new(900.0, 600.0), world.at(1000));
+        world.show(1000);
+        world.show(1500);
+        assert_eq!(world.companion.card(), Some(card), "it stays where it came up");
+        world.stage.pays(world.at(1500));
+        world.show(1500);
+        assert_eq!(
+            (world.buttons(), world.companion.card()),
+            (vec![], None),
+            "Dardo clicks there now"
+        );
     }
 
     #[test]
