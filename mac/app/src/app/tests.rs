@@ -2700,22 +2700,67 @@ async fn money_always_counts_down() {
     }
 }
 
-/// The same question in other words, for who said "sí" and no more. It goes on waiting.
+/// They said "sí" and no more. What to say is on its card already, and it goes on waiting.
 #[tokio::test(flavor = "local")]
-async fn a_question_can_say_what_to_say() {
+async fn a_yes_that_says_too_little_pays_nothing() {
     let world = World::ready().await;
+    let first = "¿Pago 41,20 €? Di «sí, paga»";
     let ask = async |about: &str| {
         let question = json!({"confirm_id": "q1", "summary": about, "countdown_s": 60.0, "pays": true});
         world.say("confirm.request", question).await;
-        assert_eq!(world.scene().asks.as_deref(), Some(about));
+        assert_eq!(world.scene().asks.as_deref(), Some(first));
     };
-    ask("¿Pago 41,20 €? Di «sí, paga»").await;
+    ask(first).await;
     after(90.0).await;
     ask("Para pagar, di «sí, paga». ¿Pago 41,20 €?").await;
     after(90.0).await;
     assert_eq!(answers(&world), [], "they have all the time that they need");
     world.label("Working").await;
     assert_eq!((answers(&world), world.scene().asks), (vec![], None));
+}
+
+/// Neither their yes nor the press says that it is paid, and what is not known is not said.
+#[tokio::test(flavor = "local")]
+async fn what_came_of_a_payment_is_what_the_page_says() {
+    let world = World::ready().await;
+    world.change(|settings| settings.speaks = true).await;
+    for (n, (ended, why, says, read)) in [
+        ("paid", None, "Done", vec![]),
+        (
+            "not paid",
+            Some("The card was declined."),
+            "It was not paid. The card was declined.",
+            vec!["It was not paid. The card was declined.".to_owned()],
+        ),
+        (
+            "unknown",
+            None,
+            "I can't tell whether it was paid",
+            vec!["I can't tell whether it was paid".to_owned()],
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let id = format!("q{n}");
+        let payment = json!({"amount": "18,40 €", "to": "Tostado"});
+        let question = json!({
+            "confirm_id": id, "summary": "Pay 18,40 € to Tostado?", "countdown_s": 60.0, "pays": true, "payment": payment,
+        });
+        world.say("confirm.request", question).await;
+        world.touch(Touch::Yes).await;
+        assert_eq!(answers(&world), [(id.clone(), true)]);
+        world.say("payment.began", json!({"confirm_id": id})).await;
+        world.label("Working").await;
+        assert_eq!((world.scene().asks, &*world.scene().pill), (None, "Working"));
+        world.sound.read.take();
+        world
+            .say("payment.ended", json!({"confirm_id": id, "ended": ended, "why": why}))
+            .await;
+        assert_eq!(world.scene().pill, says);
+        assert_eq!(world.sound.read.take(), read);
+        after(10.0).await;
+    }
 }
 
 /// Nobody can see it there and stop it.

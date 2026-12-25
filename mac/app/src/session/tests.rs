@@ -11,9 +11,9 @@ use dardo_kernel::job::Job;
 use dardo_lines::Button;
 use dardo_protocol::brain::{
     self, ClientEvent, ClientState, CommandResult, ConfirmReply, Incoming, InkShape, InputAudioEnd, InputNack,
-    InputTextAppend, LiveStart, Unread, encode_brain,
+    InputTextAppend, LiveStart, Paid, Unread, encode_brain,
 };
-use dardo_protocol::{NackScope, NotDone, Say};
+use dardo_protocol::{NackScope, NotDone, Payment, Say};
 use dardo_system::testing::{FakeDesk, FakeElement};
 use dardo_system::{Attribute, Display, Element as _, Handle, OwnWindows, Point, Process};
 use serde_json::{Value, json};
@@ -605,7 +605,7 @@ async fn a_question_waits_for_the_user() {
     world.label(Label::Asking);
     world.says(ev::CONFIRM_REQUEST, ask("ask_1"));
     let asked = told!(world, Told::Asks { about, by_itself, pays, .. } => (about, by_itself, pays));
-    assert_eq!(asked, ("Send it".into(), false, false));
+    assert_eq!(asked, ("Send it".into(), false, None));
     world.session.answer(true);
     world.session.answer(false);
     let expected = ConfirmReply {
@@ -635,18 +635,65 @@ async fn a_question_waits_for_the_user() {
 async fn a_question_about_money_has_no_end() {
     let mut world = World::new(|_| {});
     world.seen().await;
-    for (more, seconds) in [
-        (json!({}), Some(60)),
-        (json!({"pays": true}), None),
-        (json!({"pays": true, "by_itself": true}), Some(60)),
-    ] {
-        let mut asked = json!({"confirm_id": "ask_1", "summary": "Pay it", "countdown_s": 60.0});
+    let coffee = Payment {
+        amount: Some("18,40 €".into()),
+        to: Some("Tostado".into()),
+        what: None,
+    };
+    for (n, (more, seconds, pays)) in [
+        (json!({}), Some(60), None),
+        (json!({"pays": true}), None, Some(Payment::default())),
+        (json!({"pays": true, "payment": coffee}), None, Some(coffee.clone())),
+        (
+            json!({"pays": true, "payment": coffee, "by_itself": true}),
+            Some(60),
+            Some(coffee.clone()),
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut asked = json!({"confirm_id": format!("ask_{n}"), "summary": "Pay it", "countdown_s": 60.0});
         let what = more.as_object().unwrap().clone();
         asked.as_object_mut().unwrap().extend(what);
         world.says(ev::CONFIRM_REQUEST, asked);
-        let within = told!(world, Told::Asks { within, .. } => within);
+        let (within, says) = told!(world, Told::Asks { within, pays, .. } => (within, pays));
         assert_eq!(within.map(|within| within.as_secs()), seconds, "{more}");
+        assert_eq!(says, pays, "{more}");
     }
+}
+
+/// Each payment has one end, and only the one whose card is there can have it.
+#[tokio::test(flavor = "local")]
+async fn what_comes_of_a_payment_is_told_once() {
+    let mut world = World::new(|_| {});
+    world.seen().await;
+    let asks = |id: &str| json!({"confirm_id": id, "summary": "Pay $5?", "countdown_s": 60.0, "pays": true});
+    world.says(ev::CONFIRM_REQUEST, asks("ask_1"));
+    told!(world, Told::Asks { .. } => ());
+    // They said "yes", and that is no yes to money.
+    world.says(ev::CONFIRM_REQUEST, asks("ask_1"));
+    told!(world, Told::SaysTooLittle => ());
+    world.says(ev::PAYMENT_BEGAN, json!({"confirm_id": "ask_1"}));
+    told!(world, Told::Pays => ());
+    // Of any other question this tells that it is answered.
+    world.label(Label::Working);
+    let is_known = |told: &Told| matches!(told, Told::Answered | Told::Label(Label::Working));
+    let next = told!(world, told if is_known(&told) => told);
+    assert!(matches!(next, Told::Label(_)));
+    let ends = |id: &str, ended: &str| json!({"confirm_id": id, "ended": ended});
+    world.says(ev::PAYMENT_ENDED, ends("ask_1", "paid"));
+    let came = told!(world, Told::Paid(ended, why) => (ended, why));
+    assert_eq!(came, (Paid::Yes, None));
+
+    world.says(ev::CONFIRM_REQUEST, asks("ask_2"));
+    told!(world, Told::Asks { .. } => ());
+    world.says(ev::PAYMENT_ENDED, ends("ask_1", "unknown"));
+    let mut declined = ends("ask_2", "not paid");
+    declined["why"] = json!("The card was declined.");
+    world.says(ev::PAYMENT_ENDED, declined);
+    let came = told!(world, Told::Paid(ended, why) => (ended, why));
+    assert_eq!(came, (Paid::No, Some("The card was declined.".into())));
 }
 
 #[tokio::test(flavor = "local")]

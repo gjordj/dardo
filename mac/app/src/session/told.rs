@@ -6,9 +6,9 @@ use dardo_eyes::Hold;
 use dardo_hands::Refusal;
 use dardo_lines::Command;
 use dardo_protocol::brain::{
-    InkShape, LiveActivity, LiveState, LiveTranscript, Order, OrderBegan, PlanUpdated, Tokens,
+    InkShape, LiveActivity, LiveState, LiveTranscript, Order, OrderBegan, Paid, PlanUpdated, Tokens,
 };
-use dardo_protocol::{ErrorEvent, Label, TaskUpdated};
+use dardo_protocol::{ErrorEvent, Label, Payment, TaskUpdated};
 use dardo_system::{Facts, Handle, Mapping, Point, Rect};
 use tokio::sync::oneshot;
 
@@ -30,13 +30,21 @@ pub enum Told {
     Blocked(String),
     /// May the agent do this? The session waits for its answer, and the brain
     /// for so long. `by_itself`: it does, unless the user says no. `pays`: money goes
-    /// out by it. Without `by_itself` that waits until they answer, `within` no time.
+    /// out by it, and the page says this of that. Without `by_itself` it waits until they
+    /// answer, `within` no time.
     Asks {
         about: String,
         by_itself: bool,
-        pays: bool,
+        pays: Option<Payment>,
         within: Option<Duration>,
     },
+    /// They said something that is no yes to money, and the question waits still.
+    SaysTooLittle,
+    /// The money may go, and the agent presses what pays.
+    Pays,
+    /// What came of the payment whose card is there. Why, when it is not paid and they
+    /// wanted it.
+    Paid(Paid, Option<String>),
     /// They gave the answer aloud, and the brain has heard it.
     Answered,
     /// Nobody waits for the answer any more.

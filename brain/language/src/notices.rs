@@ -42,6 +42,13 @@ pub struct Texts {
     pub muted: &'static str,
     pub muted_with_keys: Around,
 
+    // Money, on the card for it and below that.
+    pub paid: &'static str,
+    pub nothing_goes_out: &'static str,
+    /// The reason is a sentence of its own.
+    pub not_paid: fn(why: &str) -> String,
+    pub paid_or_not: &'static str,
+
     // They are too early.
     pub first_see: &'static str,
     pub still_starting: &'static str,

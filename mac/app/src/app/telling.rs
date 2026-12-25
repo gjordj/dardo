@@ -5,7 +5,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use dardo_eyes::Hold;
 use dardo_hands::{Takeover, Twice};
 use dardo_lines::Verb;
-use dardo_protocol::brain::{LiveTranscript, Speaker, numbered};
+use dardo_protocol::brain::{LiveTranscript, Paid, Speaker, numbered};
 use dardo_protocol::{ErrorEvent, NackScope, TaskUpdated};
 use dardo_stage::{Touch, plain};
 use futures_util::stream::once;
@@ -20,7 +20,7 @@ use crate::notice::Notice;
 use crate::open;
 use crate::session::{Sees, Told};
 use crate::show::{self, now};
-use crate::tongue::{asks, stops};
+use crate::tongue::{asks, pay_words, stops, texts_in};
 use crate::view::Rehearsal;
 use crate::words;
 
@@ -77,7 +77,7 @@ impl App {
             Told::Blocked(note) => self.mention(&Notice::line(&note)),
             Told::Asks {
                 by_itself: true,
-                pays: false,
+                pays: None,
                 ..
             } if self.view.settings.ultra_fast && !self.ports.mac.is_locked() => {
                 self.answers(true);
@@ -88,12 +88,26 @@ impl App {
                 pays,
                 ..
             } if !self.ports.mac.is_locked() => {
-                let counts = Duration::from_secs(self.view.settings.countdown.into());
-                let lasts = if pays { counts.max(STOPS_MONEY) } else { counts };
+                let lasts = Duration::from_secs(self.view.settings.countdown.into());
                 let how = stops(self.tongue, self.live.is_on() && self.hears());
-                self.show.stage.notice(&about, how, lasts, now());
+                let stage = &mut self.show.stage;
+                match pays {
+                    Some(payment) => {
+                        let (words, lasts) = (pay_words(self.tongue), lasts.max(STOPS_MONEY));
+                        stage.pays_soon(payment, about, words, how, lasts, now());
+                    }
+                    None => stage.notice(&about, how, lasts, now()),
+                }
             }
+            Told::Asks {
+                about,
+                pays: Some(payment),
+                ..
+            } => stage.ask_to_pay(payment, about, pay_words(self.tongue), now()),
             Told::Asks { about, within, .. } => stage.ask(asks(self.tongue, about), within, now()),
+            Told::SaysTooLittle => stage.nods(now()),
+            Told::Pays => stage.pays(now()),
+            Told::Paid(ended, why) => self.shows_payment(ended, why.as_deref()),
             Told::Answered => stage.answered_aloud(now()),
             Told::NeverMind => stage.answered(false, now()),
             Told::Plans(at) => stage.preview(at, now()),
@@ -222,6 +236,20 @@ impl App {
             Touch::DismissFirstSteps => {}
             Touch::Over(_) | Touch::Dismiss(_) | Touch::DismissWindow(_) | Touch::Clear => {}
             Touch::DismissPlan | Touch::DismissToDo | Touch::OpenPlan | Touch::OpenToDo | Touch::HideSmall => {}
+        }
+    }
+
+    /// What came of it, and never more than the brain knows.
+    fn shows_payment(&mut self, ended: Paid, why: Option<&str>) {
+        let notices = &texts_in(self.tongue).notices;
+        let wrong = match ended {
+            Paid::Yes => return self.show.stage.paid(now()),
+            Paid::No => why.map(notices.not_paid),
+            Paid::Unknown => Some(notices.paid_or_not.to_owned()),
+        };
+        self.show.stage.not_paid(wrong.as_deref(), now());
+        if let Some(wrong) = wrong {
+            self.reads(&wrong);
         }
     }
 
