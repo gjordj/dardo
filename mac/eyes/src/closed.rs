@@ -3,7 +3,7 @@
 use std::collections::{BTreeSet, HashMap};
 use std::time::{Duration, Instant};
 
-use dardo_lines::closed::{is_closed_app, is_closed_page, is_closed_program};
+use dardo_lines::closed::{is_called_closed, is_closed_app, is_closed_page};
 use dardo_protocol::brain::{AxElement, Hidden};
 use dardo_system::{Desk, Handle, Rect, Window};
 
@@ -49,7 +49,7 @@ impl Closed {
         }
         let is_closed = |window: &&Window| match self.known.get(&window.pid) {
             Some(Is::Known(is_one)) => *is_one,
-            _ => is_closed_program(&window.owner),
+            _ => is_called_closed(&window.owner),
         };
         with_a_window().filter(is_closed).map(|window| window.pid).collect()
     }

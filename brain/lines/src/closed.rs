@@ -28,25 +28,21 @@ const APPS: [&str; 22] = [
     "org.keeweb.",
     "pw.buttercup.",
 ];
-/// What their programs are called on Windows and Linux.
-const PROGRAMS: [&str; 17] = [
+/// What they are called: one that has just started has a window before the system says its id.
+const NAMES: [&str; 13] = [
     "1password",
     "bitwarden",
     "buttercup",
     "dashlane",
     "enpass",
-    "gnome-secrets",
-    "keepass",
-    "keepass2",
     "keepassxc",
-    "keeperpasswordmanager",
+    "keeper password manager",
     "keeweb",
-    "kwalletmanager5",
     "lastpass",
+    "macpass",
     "nordpass",
     "proton pass",
-    "roboform",
-    "seahorse",
+    "strongbox",
 ];
 /// Pages of a browser itself. Each has its own word before them: `chrome://settings/payments`, `edge://settings/payments`.
 const PAGES: [&str; 6] = [
@@ -77,9 +73,9 @@ pub fn is_closed_app(bundle: &str) -> bool {
     APPS.iter().any(|begins| bundle.starts_with(begins))
 }
 
-/// By the file name of its program, without ".exe".
-pub fn is_closed_program(program: &str) -> bool {
-    PROGRAMS.contains(&&*lower(program))
+/// By its name, as long as nobody knows its bundle id.
+pub fn is_called_closed(app: &str) -> bool {
+    NAMES.contains(&&*lower(app))
 }
 
 pub fn is_closed_page(address: &str) -> bool {
@@ -136,15 +132,15 @@ mod tests {
         ] {
             assert!(!is_closed_app(app), "{app}");
         }
-        for (program, is_one) in [
+        for (name, is_one) in [
             ("1Password", true),
             ("KeePassXC", true),
-            ("seahorse", true),
-            ("firefox", false),
-            ("notepad", false),
+            ("Proton Pass", true),
+            ("Firefox", false),
+            ("Notes", false),
             ("", false),
         ] {
-            assert_eq!(is_closed_program(program), is_one, "{program}");
+            assert_eq!(is_called_closed(name), is_one, "{name}");
         }
     }
 
