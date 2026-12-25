@@ -598,6 +598,7 @@ fn what_loses_something_is_said_in_the_plainest_words() {
         "Schließ alle Tabs.",
         "Schließ das Fenster.",
         "Chiudi la finestra.",
+        "Chiudi il pannello.",
         "Fecha a janela.",
         "Sluit het venster.",
         "Zamknij okno.",
