@@ -30,7 +30,7 @@
 
 {{what.text}}
 
-<p align="center"><b><a href="https://github.com/manurueda/dardo/releases/latest/download/Dardo-for-Mac.zip">{{top.download}}</a></b>, {{top.claude}}.</p>
+<p align="center"><b><a href="https://github.com/manurueda/dardo/releases/latest/download/Dardo-for-Mac.zip">{{top.download}}</a></b>{{top.claude}}</p>
 
 <p align="center">{{picture how 830}}</p>
 

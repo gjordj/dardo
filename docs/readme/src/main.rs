@@ -13,7 +13,7 @@ use std::{env, fs, io};
 use texts::Texts;
 
 /// The languages, in the order of the links at the top.
-const LANGUAGES: [&str; 2] = ["en", "es"];
+const LANGUAGES: [&str; 9] = ["en", "es", "fr", "de", "it", "pt", "ja", "ko", "zh"];
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")

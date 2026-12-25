@@ -7,10 +7,11 @@ const chart = (key, inner) => `<section class="chart" data-picture="${key}">${in
 const speed = () => {
   const pair = (key, ours, before, say) => `<div><h4>${t(key)}</h4>${[ours, before].map((value, i) => bar(value / Math.max(ours, before), say(value), !i, 290)).join('')}</div>`;
   const right = (value) => t('speed.of').replace('{right}', value);
+  const megabytes = (value) => t('speed.megabytes').replace('{much}', value);
   return chart('speed', `<div class="legend"><i style="background:${SHORT.bar}"></i>${t('speed.dardo')}<i style="background:${SHORT.other}"></i>${t('speed.before')}</div><div class="pairs">
     ${pair('speed.written', .97, 1.32, (value) => `${number(value)} s`)}${pair('speed.right', 27, 25, right)}
     ${pair('speed.spoken', 1.9, 1.8, (value) => `${number(value)} s`)}${pair('speed.questions', 8, 28, String)}
-    ${pair('speed.listens', 22, 119, (value) => `${number(value)} ms`)}${pair('speed.memory', 597, 648, (value) => `${number(value)} MB`)}</div>`);
+    ${pair('speed.listens', 22, 119, (value) => `${number(value)} ms`)}${pair('speed.memory', 597, 648, megabytes)}</div>`);
 };
 const hours = () => chart('hours', `<h4 style="font-size:34px;line-height:44px;margin-bottom:22px">${t('compare.hours')}</h4>
   ${[[168, '168', 0], [25, '25', 500], [10, '10', 200], [5, '5', 100]].map(([much, value, price]) => `<p class="who">${price ? t('compare.hours.skydive').replace('{price}', price) : t('compare.hours.dardo')}</p>${bar(much / 168, value, !price, 820, 38)}`).join('')}`);

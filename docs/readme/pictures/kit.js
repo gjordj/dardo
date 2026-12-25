@@ -2,6 +2,7 @@
 const asked = new URLSearchParams(location.search);
 const look = asked.get('look') || 'dark', language = asked.get('language') || 'en';
 document.documentElement.className = look;
+document.documentElement.lang = language;
 
 /** A text of the language: `docs/readme/texts/LANGUAGE.md` has them all. */
 const t = (key) => {
@@ -59,7 +60,9 @@ const settle = () => {
   for (const one of document.querySelectorAll('[data-fits]')) {
     const [, all] = inCard(one), shown = one.querySelector('.glass') || one;
     const over = shown.getBoundingClientRect().right - (all.right - 26);
-    if (over > 0) one.style.left = `${one.offsetLeft - over}px`;
+    // A long question goes to the left under the arrow, alone: the pointer stays on the button.
+    if (over > 0 && shown.classList.contains('asks')) [shown.style.left, shown.style.top] = [`${70 - over}px`, '80px'];
+    else if (over > 0) one.style.left = `${one.offsetLeft - over}px`;
   }
   // A line of a title stays one line.
   for (const title of document.querySelectorAll('.card h2 span')) {

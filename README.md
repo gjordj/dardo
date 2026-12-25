@@ -1,6 +1,6 @@
 <!-- Made by `cargo run -p dardo-readme`. The words are in docs/readme/texts, one file for each language, and what stands where is in docs/readme/page.md. -->
 
-<p align="center"><b>English</b> &nbsp; <a href="docs/readme/README.es.md">Español</a></p>
+<p align="center"><b>English</b> &nbsp; <a href="docs/readme/README.es.md">Español</a> &nbsp; <a href="docs/readme/README.fr.md">Français</a> &nbsp; <a href="docs/readme/README.de.md">Deutsch</a> &nbsp; <a href="docs/readme/README.it.md">Italiano</a> &nbsp; <a href="docs/readme/README.pt.md">Português</a> &nbsp; <a href="docs/readme/README.ja.md">日本語</a> &nbsp; <a href="docs/readme/README.ko.md">한국어</a> &nbsp; <a href="docs/readme/README.zh.md">简体中文</a></p>
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/en/logo-dark.webp"><img src="assets/readme/en/logo-light.webp" alt="Dardo" width="256"></picture></p>
 

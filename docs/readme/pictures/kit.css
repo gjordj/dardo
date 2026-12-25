@@ -10,6 +10,10 @@
   --title: #fff; --pale: #c3c8d8; --glass: rgb(38 40 52 / .88); --glass-low: rgb(13 14 20 / .90); --rim: rgb(255 255 255 / .24);
   --said: #f5f6fa; --quiet: #a9aebd; --answer: #a9e1ff; --amber: #ffc15c; --button: rgb(255 255 255 / .13);
 }
+/* The letters. The font of the system has kanji that are bolder than its kana. */
+:root { --letters: Geist, -apple-system, system-ui; } :lang(ja) { --letters: Geist, 'Hiragino Sans', system-ui; text-spacing-trim: trim-start; }
+/* How close the letters stand. Those that are as wide as they are high stand close enough by themselves. */
+:root { --close: 1; } :lang(ko) { --close: .5; } :lang(ja), :lang(zh) { --close: 0; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { font: 400 24px/1.4 -apple-system, system-ui, sans-serif; background: transparent; -webkit-font-smoothing: antialiased; }
 u, em { font-style: normal; text-decoration: none; }
@@ -22,7 +26,8 @@ u, em { font-style: normal; text-decoration: none; }
   radial-gradient(60% 90% at 20% 0%, #a9c4ff, rgb(169 196 255 / 0) 70%), radial-gradient(50% 80% at 85% 5%, #d5c4ff, rgb(213 196 255 / 0) 70%),
   radial-gradient(60% 80% at 15% 105%, #f6c9ea, rgb(246 201 234 / 0) 70%), radial-gradient(60% 80% at 75% 105%, #b5e6f5, rgb(181 230 245 / 0) 70%), #dfe6fb; }
 .card h2 { position: absolute; left: 40px; right: 40px; top: 0; height: 236px; display: flex; align-items: center; justify-content: center; text-align: center;
-  font: 650 68px/1.06 Geist, -apple-system, system-ui; letter-spacing: -.04em; color: var(--title); white-space: nowrap; }
+  font: 650 68px/1.06 var(--letters); letter-spacing: calc(-.04em * var(--close)); color: var(--title); white-space: nowrap; }
+:lang(ja) .card h2, :lang(zh) .card h2 { line-height: 1.2; }
 .at { position: absolute; }
 
 /* a window of another app */
@@ -35,7 +40,7 @@ u, em { font-style: normal; text-decoration: none; }
 .bar i { width: 17px; height: 17px; border-radius: 50%; flex: none; }
 .bar b { margin-left: 14px; font-weight: 600; white-space: nowrap; }
 .inside { padding: 26px 34px; }
-.inside h3 { font-size: 31px; line-height: 40px; font-weight: 700; letter-spacing: -.02em; }
+.inside h3 { font-size: 31px; line-height: 40px; font-weight: 700; letter-spacing: calc(-.02em * var(--close)); }
 .inside p { font-size: 25px; line-height: 38px; }
 .field { display: flex; align-items: center; gap: 14px; height: 58px; border-bottom: 1px solid var(--line); font-size: 23px; white-space: nowrap; }
 .field span { color: var(--dim); }
@@ -51,7 +56,7 @@ u, em { font-style: normal; text-decoration: none; }
 .caret { display: inline-block; width: 3px; height: 30px; background: var(--blue); vertical-align: middle; margin-left: 3px; }
 
 /* what Dardo shows, half as large again as on the screen */
-.glass { position: absolute; background: linear-gradient(var(--glass), var(--glass-low)); border: 1.5px solid var(--rim); backdrop-filter: blur(30px); box-shadow: 0 14px 34px rgb(0 0 0 / .32); color: var(--said); font: 500 27px/36px Geist, -apple-system, system-ui; letter-spacing: -.017em; white-space: nowrap; }
+.glass { position: absolute; background: linear-gradient(var(--glass), var(--glass-low)); border: 1.5px solid var(--rim); backdrop-filter: blur(30px); box-shadow: 0 14px 34px rgb(0 0 0 / .32); color: var(--said); font: 500 27px/36px var(--letters); letter-spacing: calc(-.017em * var(--close)); white-space: nowrap; }
 .pill { height: 64px; border-radius: 32px; padding: 0 28px; display: flex; align-items: center; }
 .answer { color: var(--answer); } .answer em { font-weight: 650; color: var(--said); }
 .pill .faint { opacity: .5; }
@@ -67,7 +72,7 @@ u, em { font-style: normal; text-decoration: none; }
 .task svg, .task i { width: 27px; height: 27px; flex: none; } .task i { border-radius: 50%; border: 2.5px solid var(--quiet); }
 
 /* a chart, on the ground of the page */
-.chart { position: relative; width: 960px; padding: 10px 20px; margin-bottom: 40px; overflow: hidden; color: var(--title); font-family: Geist, -apple-system, system-ui; letter-spacing: -.015em; }
+.chart { position: relative; width: 960px; padding: 10px 20px; margin-bottom: 40px; overflow: hidden; color: var(--title); font-family: var(--letters); letter-spacing: calc(-.015em * var(--close)); }
 .chart h4 { font-size: 27px; line-height: 36px; font-weight: 600; margin-bottom: 8px; }
 .chart .value { font-size: 26px; font-weight: 500; margin-left: 14px; white-space: nowrap; }
 .chart .who { font-size: 23px; line-height: 30px; color: var(--pale); margin-top: 8px; }
@@ -88,10 +93,10 @@ u, em { font-style: normal; text-decoration: none; }
 
 /* the name over the page: the arrow above, and the letters in the middle */
 .logo { position: relative; width: 640px; height: 330px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; margin-bottom: 40px; color: var(--title); }
-.logo b { font: 600 178px/170px Geist, -apple-system, system-ui; letter-spacing: -.055em; padding-right: .055em; }
+.logo b { font: 600 178px/170px var(--letters); letter-spacing: -.055em; padding-right: .055em; }
 
 /* three steps, on the ground of the page */
-.steps { width: 960px; display: flex; align-items: flex-start; justify-content: space-between; padding: 20px 10px 10px; margin-bottom: 40px; color: var(--title); font-family: Geist, -apple-system, system-ui; text-align: center; letter-spacing: -.02em; }
+.steps { width: 960px; display: flex; align-items: flex-start; justify-content: space-between; padding: 20px 10px 10px; margin-bottom: 40px; color: var(--title); font-family: var(--letters); text-align: center; letter-spacing: calc(-.02em * var(--close)); }
 .steps div { width: 286px; } .steps i { padding-top: 40px; }
 .steps h4 { font-size: 38px; line-height: 48px; font-weight: 650; margin-top: 16px; }
 .steps p { font-size: 25px; line-height: 34px; margin-top: 8px; color: var(--pale); text-wrap: balance; }

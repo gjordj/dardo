@@ -47,7 +47,7 @@ Dardo empezó siendo [Freefall, de Walid Boulanouar](https://github.com/walidbou
 Descargar para Mac
 
 ## top.claude
-o <a href="#let-claude-install-it">deja que lo instale Claude</a>
+, o <a href="#let-claude-install-it">deja que lo instale Claude</a>.
 
 ## how.shows
 Lo dices, mira y lo hace
@@ -552,6 +552,9 @@ Preguntas en 24 tareas
 ## speed.memory
 Memoria con el modelo de voz
 
+## speed.megabytes
+{much} MB
+
 ## speed.text
 «Abre Notas», «baja» y otras cosas pequeñas no necesitan a Claude: pasan en menos de medio segundo desde tu última palabra. Para lo demás Claude tiene que pensar, y eso es lo que enseña la gráfica.
 
@@ -770,7 +773,7 @@ Preguntas
 
 **¿Escucha a todos los que están en la habitación?** Sí. No distingue tu voz de otra. Siléncialo cuando hablen otros: pulsa Control dos veces. Acaba lo que está haciendo, y si vuelves antes de media hora todavía sabe de qué hablabais.
 
-**¿Qué idiomas entiende?** Catorce: español, inglés, francés, alemán, italiano, portugués, neerlandés, polaco, griego, árabe, vietnamita, chino, japonés y coreano. Las órdenes cortas, «sí», «no» y «para» no necesitan a Claude en ninguno de ellos. Yo le hablo en español y en inglés todo el día. Los otros doce solo han oído [las voces de un ordenador]({root}BENCHMARKS.md#short-orders-in-other-languages) (en inglés), así que cuéntame qué tal va con la tuya. Sus ventanas están en español o en inglés: como tu Mac, o como elijas en los ajustes.
+**¿Qué idiomas entiende?** Catorce: español, inglés, francés, alemán, italiano, portugués, neerlandés, polaco, griego, árabe, vietnamita, chino, japonés y coreano. Las órdenes cortas, «sí», «no» y «para» no necesitan a Claude en ninguno de ellos. Yo le hablo en español y en inglés todo el día. Los otros doce solo han oído [las voces de un ordenador]({root}BENCHMARKS.md#short-orders-in-other-languages) (la página está en inglés), así que cuéntame qué tal va con la tuya. Sus ventanas están en español o en inglés: como tu Mac, o como elijas en los ajustes.
 
 **¿Se acuerda de mí?** De lo que le pidas: «recuerda que mi terminal es Ghostty». «¿Qué recuerdas de mí?» te lo dice todo, y «olvídalo todo» lo borra. Está en un archivo de tu Mac, y Claude lo lee junto con lo que dices. No da permiso para nada: para pagar te sigue esperando.
 

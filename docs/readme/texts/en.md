@@ -47,7 +47,7 @@ Dardo began as [Freefall by Walid Boulanouar](https://github.com/walidboulanouar
 Download for Mac
 
 ## top.claude
-or <a href="#let-claude-install-it">let Claude install it for you</a>
+, or <a href="#let-claude-install-it">let Claude install it for you</a>.
 
 ## how.shows
 You say it, it looks, it does it
@@ -551,6 +551,9 @@ Questions asked in 24 tasks
 
 ## speed.memory
 Memory with the speech model
+
+## speed.megabytes
+{much} MB
 
 ## speed.text
 “Open Notes”, “scroll down” and other small things need no Claude. They happen within half a second of your last word. For everything else Claude has to think, and that is what the picture shows.
