@@ -4,10 +4,12 @@
 mod asked;
 mod interrupted;
 mod spoken;
+mod theirs;
 mod typed;
 mod voice;
 mod world;
 
+use std::cell::Cell;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -48,6 +50,8 @@ struct App {
     touches: UnboundedSender<Touch>,
     view: watch::Receiver<View>,
     scene: watch::Receiver<Scene>,
+    /// There is a tick where the model points in these tests.
+    is_ticked: Rc<Cell<bool>>,
     _running: (Job<()>, Job<()>),
     home: TempDir,
 }
@@ -81,7 +85,8 @@ impl App {
         let (seen, view) = watch::channel(first);
         let (stage, scene) = Stage::new(Choices::default(), now());
         let runs = Job::spawn(dardo_app::run(ports, wished, seen, stage, touched));
-        let screen = Job::spawn(film(mac.clone()));
+        let is_ticked = Rc::<Cell<bool>>::default();
+        let screen = Job::spawn(film(mac.clone(), is_ticked.clone()));
         let app = App {
             mac,
             sound,
@@ -90,6 +95,7 @@ impl App {
             touches,
             view,
             scene,
+            is_ticked,
             _running: (runs, screen),
             home,
         };
@@ -180,26 +186,32 @@ fn editor(button: &str) -> Arc<FakeElement> {
 }
 
 /// The windows of the editor, half as large, and never twice the same: as with
-/// a clock in a corner. Where the model clicks nothing changes.
-async fn film(mac: Rc<FakeMac>) {
+/// a clock in a corner. Where the model clicks nothing changes, until they tick
+/// something there.
+async fn film(mac: Rc<FakeMac>, is_ticked: Rc<Cell<bool>>) {
     let mapping = Mapping {
         width: 200,
         height: 100,
         display: LEFT,
         area: SCREEN,
     };
-    let pictures = [90, 200].map(|clock| {
-        let mut picture = Picture {
-            width: 200,
-            height: 100,
-            rgb: vec![90; 200 * 100 * 3],
-        };
-        picture.rgb[90 * 200 * 3..].fill(clock);
-        picture.to_jpeg(80)
+    let pictures = [false, true].map(|is_ticked| {
+        [90, 200].map(|clock| {
+            let mut picture = Picture {
+                width: 200,
+                height: 100,
+                rgb: vec![90; 200 * 100 * 3],
+            };
+            picture.rgb[90 * 200 * 3..].fill(clock);
+            if is_ticked {
+                (16..24).for_each(|y| picture.rgb[(y * 200 + 36) * 3..][..8 * 3].fill(250));
+            }
+            picture.to_jpeg(80)
+        })
     });
     let (editor, process) = (mac.desk.apps().remove(0), mac.desk.process(EDITOR).unwrap());
     let mut watches = 0;
-    for jpeg in pictures.iter().cycle() {
+    for clock in [0, 1].into_iter().cycle() {
         let looks_at = mac.looks_at();
         if mac.looked() > watches {
             watches = mac.looked();
@@ -209,7 +221,7 @@ async fn film(mac: Rc<FakeMac>) {
         }
         if looks_at.is_some() {
             mac.see(Seen::Shot(Shot {
-                jpeg: jpeg.clone(),
+                jpeg: pictures[usize::from(is_ticked.get())][clock].clone(),
                 mapping,
                 windows: None,
                 changed: None,
