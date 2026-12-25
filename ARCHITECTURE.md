@@ -80,7 +80,9 @@ may run, and checks what came of it.
    model says `done`, another question with a new picture finds out whether it
    worked. Here and in Live a model that did not get through three replies in a row
    hears that it has to take another way. Six end it, and the user reads what was in
-   the way (`obstacles.rs`).
+   the way (`obstacles.rs`). One that waits for something, such as a film that is
+   being made, looks again once it has waited as long again, and each minute in the
+   end. After half an hour it gives up (`waiting.rs` in `brain/live`).
 5. `gate` lets a line pass, announces it, asks the user or refuses it. Nothing
    runs around it. What the user asked for in their own words passes. What else
    sends, deletes or closes is announced, and runs unless they stop it. When a

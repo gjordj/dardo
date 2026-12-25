@@ -18,7 +18,7 @@ pub const ANOTHER_WAY: &str = "Three replies in a row had a command that did not
                                page. If there is none, stop and tell the user in one sentence how far you got and what \
                                is in the way.";
 
-/// What keeps a line from getting through.
+/// What keeps a line from getting through, or all of the work.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Obstacle {
     /// What it goes for is somewhere else by then, or gone.
@@ -29,6 +29,8 @@ pub enum Obstacle {
     TakesNoText,
     /// What is written does not go out.
     StaysThere,
+    /// The model waits for something, and it is not there after a long time.
+    NeverComes,
     Other,
 }
 
@@ -86,6 +88,10 @@ impl Obstacle {
             Obstacle::StaysThere => [
                 "The text does not go out of its field, so I stopped.",
                 "El texto no sale de su casilla, así que lo dejo.",
+            ],
+            Obstacle::NeverComes => [
+                "What I was waiting for did not come, so I stopped.",
+                "Lo que esperaba no ha llegado, así que lo dejo.",
             ],
             Obstacle::Other => [
                 "Nothing that I tried there worked, so I stopped.",

@@ -100,8 +100,13 @@ impl Reply {
         came.reduce(|all, one| all.and(one))
     }
 
-    /// All of its commands, when it does something with them. To wait is that,
-    /// too.
+    /// It wants to see something that is not there yet, and does nothing else.
+    pub fn only_waits(&self) -> bool {
+        self.waits && self.commands.is_empty()
+    }
+
+    /// All of its commands, when it does something with them. To wait after them is
+    /// that, too.
     pub fn did(&self) -> Option<String> {
         let lines = self.commands.iter().map(|(line, _)| line.as_str());
         (self.acts || self.waits).then(|| lines.collect::<Vec<_>>().join("\n"))

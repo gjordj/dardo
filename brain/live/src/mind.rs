@@ -33,6 +33,7 @@ use crate::reply::{BROKEN_OFF, Halt, Limits, Reply, asks, read, run};
 use crate::sight::Sight;
 use crate::tools::Tools;
 use crate::user::Request;
+use crate::waiting::Waiting;
 
 /// What the model is told of one, in characters: the names of forty tabs fit, and
 /// a procedure of forty steps.
@@ -341,6 +342,7 @@ impl Mind {
         // What it was told already of what is not done.
         let (mut owed, mut full) = (usize::MAX, None);
         let (mut circles, mut obstacles) = (Circles::default(), Obstacles::default());
+        let mut waiting = Waiting::default();
         for step in 0..self.most_steps {
             if let Some(act) = acted.take() {
                 self.tools.note(Note::Looked(self.eyes.settled(act).await));
@@ -412,7 +414,7 @@ impl Mind {
             if reply.finishes() {
                 return Ok(self.ends(reply, &left, !asked.is_empty()).await);
             }
-            if reply.waits && self.eyes.changes() == changes {
+            if reply.waits && !reply.only_waits() && self.eyes.changes() == changes {
                 // The next thing that changes may be what it waits for.
                 acted = acted.or_else(|| Some(self.eyes.at(Instant::now()).into()));
             }
@@ -421,6 +423,19 @@ impl Mind {
                 self.history.told_them(&words);
                 self.tools.say(&words);
             }
+            (look, recheck) = (true, true);
+            if reply.only_waits() {
+                // A noise breaks nothing off.
+                self.gives_time.set(true);
+                let seen = waiting.goes_on(&self.eyes, &self.sight).await;
+                self.gives_time.set(false);
+                let Some(seen) = seen else {
+                    return Ok(Answer::Blocked(Obstacle::NeverComes));
+                };
+                self.tools.note(Note::Looked(seen));
+                continue;
+            }
+            waiting = Waiting::default();
             if let Some(did) = reply.did() {
                 match circles.turn(did, frame).await {
                     Round::New => {}
@@ -433,7 +448,6 @@ impl Mind {
                 Blocked::Often => self.history.note(ANOTHER_WAY),
                 Blocked::Always(by) => return Ok(Answer::Blocked(by)),
             }
-            (look, recheck) = (true, true);
         }
         Ok(Answer::Unfinished(self.most_steps))
     }

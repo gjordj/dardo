@@ -30,6 +30,7 @@ mod targets;
 pub mod testing;
 mod tools;
 mod user;
+mod waiting;
 
 pub use app_asks::{after_the_end, is_meant};
 pub use desk::{ActingTurn, Adds, Delegated, Desk, NOT_UNDERSTOOD, News, Note, Order, Ordered};
