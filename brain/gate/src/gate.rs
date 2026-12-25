@@ -421,7 +421,10 @@ impl Gate {
                 return (verdict.let_through(" (to the next one on their list)"), true);
             }
             if let Some(objection) = asked.objects(does) {
-                let waits = verdict.needs_yes || self.costs(cmd, &asked, does, on, &held);
+                // They hear of these in any case.
+                let waits = verdict.needs_yes
+                    || self.costs(cmd, &asked, does, on, &held)
+                    || self.asks_to_send(cmd, &asked, does, on, &held);
                 if !waits && self.is_for_the_model(objection, &asked) {
                     self.settles(does);
                     return (verdict.unasked(SAID_NO), false);

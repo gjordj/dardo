@@ -514,13 +514,13 @@ impl AskedFor {
         if may_pay && wants.refused.contains(&pays) {
             return Some(Objection::NoMoney);
         }
+        if self.asks_first() {
+            return Some(Objection::AsksFirst);
+        }
         if is_in(&wants.refused) {
             return Some(Objection::SaidNot);
         }
-        if is_in(&wants.stopped) {
-            return Some(Objection::Waits);
-        }
-        self.asks_first().then_some(Objection::AsksFirst)
+        is_in(&wants.stopped).then_some(Objection::Waits)
     }
 
     /// They said not to do that, or to wait.

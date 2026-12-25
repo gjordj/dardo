@@ -214,6 +214,7 @@ async fn at_once_a_list_goes_out_without_a_question() {
     let chats = Chats::with(&at_once, &words, &to).await;
     assert_eq!(chats.wants(Before::Unasked).await, Err(THEY_ASK.into()));
     chats.world.app.says_yes.set(true);
+    chats.writes_to("Nora").await; // It has to look whose chat that is.
     assert!(chats.sends_to("Nora").await.contains("(ok"));
     assert_eq!(chats.questions(), ["Send the message to “Nora”?"]);
 }
@@ -803,8 +804,8 @@ async fn what_they_say_meanwhile_counts_for_the_rest_of_the_list() {
     for (says, asks) in [
         (&["how is it going?"][..], 0),
         (&["not to Theo"], 1),
-        // The model does not wait. Nobody can name what it clicks, so that asks, too.
-        (&["wait"], 2),
+        // The model does not wait. It looks twice at the click, and they are asked about the message.
+        (&["wait"], 1),
         (&["wait", "go on"], 0),
         // They want something else now, and that goes as it always does.
         (&["tell Theo that I am late"], 0),
@@ -816,6 +817,9 @@ async fn what_they_say_meanwhile_counts_for_the_rest_of_the_list() {
             chats.desk.tell(heard(words, *words != "tell Theo that I am late"));
         }
         chats.world.app.says_yes.set(true);
+        if says == ["wait"] {
+            assert!(chats.act("click 10 10").await.contains("second look"));
+        }
         assert!(chats.sends_to("Theo").await.contains("(ok"), "{says:?}");
         assert_eq!(chats.questions().len(), 1 + asks, "{says:?}: {:?}", chats.questions());
     }

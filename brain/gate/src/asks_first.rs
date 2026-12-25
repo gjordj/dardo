@@ -47,11 +47,23 @@ pub(crate) fn asks_nothing(words: &str) -> bool {
 /// What else there is in words that want no more questions: nothing in "yes to all", and "send
 /// it" in "send it and don't ask me again". `None`: they are no such words.
 pub(crate) fn besides_no_questions(words: &str) -> Option<String> {
+    /// In the place of those words.
+    const THERE: &str = "\u{1}";
     static SAYING: LazyLock<Regex> = LazyLock::new(|| word(&[tables::I_AM_SAYING]));
+    static JOINED: LazyLock<Regex> =
+        LazyLock::new(|| pattern(&format!(r"(?:\b(?:y|and) +)?{THERE}(?: *(?:y|and)\b)?")));
     asks_nothing(words).then(|| {
-        let rest = ENOUGH.replace_all(&plain(words), " ").into_owned();
-        SAYING.replace_all(&rest, " ").trim().to_owned()
+        let said = plain(words);
+        let rest = ENOUGH.replace_all(&said, THERE);
+        let rest = JOINED.replace_all(&rest, " ");
+        let rest = SAYING.replace_all(&rest, " ");
+        let parts = rest.split(',').map(str::trim).filter(|part| has_words(part));
+        parts.collect::<Vec<_>>().join(", ")
     })
+}
+
+fn has_words(text: &str) -> bool {
+    text.contains(char::is_alphanumeric)
 }
 
 /// What they say last counts, each time they spoke on a line of its own. To "ask me first"
@@ -59,6 +71,7 @@ pub(crate) fn besides_no_questions(words: &str) -> Option<String> {
 pub(crate) fn questions(words: &str) -> Questions {
     static ENDS: LazyLock<Regex> = LazyLock::new(|| pattern(r"[.;!?¡¿()…]+|\b(?:pero|but|sino)\b"));
     static POLITE: LazyLock<Regex> = LazyLock::new(|| pattern(r" *,? *\b(?:please|por favor)\b,? *"));
+    static ALL_BUT: LazyLock<Regex> = LazyLock::new(|| pattern(r"\b(all|everything|everybody|everyone) but\b"));
     static ASKED: LazyLock<Regex> = LazyLock::new(|| when(tables::ASKS_FIRST));
     static UNASKED: LazyLock<Regex> = LazyLock::new(|| when(tables::WITHOUT_ASKING));
     static NO_MORE: LazyLock<Regex> = LazyLock::new(|| word(&[tables::ASKS_NO_MORE]));
@@ -69,6 +82,8 @@ pub(crate) fn questions(words: &str) -> Questions {
         }
         let line = plain(line);
         let line = POLITE.replace_all(&line, " ");
+        // Nothing ends there.
+        let line = ALL_BUT.replace_all(&line, "$1 except");
         for said in ENDS.split(&line) {
             let said = said.trim_start();
             let (unasked, asked) = (UNASKED.find(said), ASKED.find(said));

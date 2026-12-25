@@ -573,8 +573,9 @@ async fn what_an_order_stopped_goes_on_after_it() {
     }
 }
 
-/// A yes lets it go, a no ends it, and the model hears everything else. If it
-/// writes the line again then, that one waits for a yes.
+/// A yes lets it go, a no ends it, and the model hears everything else. If it writes the
+/// line again then, they have the time to stop that one as well: after a "no" or a "wait" it
+/// has to look at it twice before that.
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn what_they_say_while_it_counts_down_stops_it_and_is_heard() {
     for (mode, done) in [("background", "done"), ("drive", "DONE")] {
@@ -587,18 +588,19 @@ async fn what_they_say_while_it_counts_down_stops_it_and_is_heard() {
             let replies = [
                 format!("press cmd+q\npress tab\n{done} \"tidy\"\n"),
                 format!("press cmd+s\npress cmd+q\n{done} \"saved\"\n"),
+                format!("press cmd+q\n{done} \"saved\"\n"),
             ];
             let (world, model) = announcing(mode, replies.iter().map(String::as_str));
             world.types("tidy up", false).await;
             assert_eq!(world.waits(), Some(("Quit this app".into(), true)));
             world.types(text, spoken).await;
             // The screen has to come to rest.
-            sleep(Duration::from_secs(2)).await;
+            sleep(Duration::from_secs(4)).await;
             assert!(model.prompt(1).contains(text), "{}", model.prompt(1));
             assert_eq!(world.app.lines(), ["press cmd+s"], "{text}");
-            let (asked, goes) = world.waits().unwrap();
-            assert!(asked.ends_with('?') && !goes, "{asked}");
-            // Until they say so.
+            assert_eq!(world.waits(), Some(("Quit this app".into(), true)), "{text}");
+            let looks_twice = model.turns() == 3;
+            assert_eq!(looks_twice, text.contains("espera") || text.starts_with("no"), "{text}");
             world.types("vale", spoken).await;
             assert_eq!(world.app.lines()[1], "press cmd+q");
             assert_eq!(world.app.values("error", "message"), [""; 0]);

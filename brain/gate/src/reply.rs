@@ -149,8 +149,7 @@ impl Question {
 /// They want no more questions, and what else they said `is_yes`, or nothing: "sí a todo",
 /// "hazlo y no me preguntes más".
 fn is_yes_to_all(words: &str, is_yes: impl Fn(&str) -> bool) -> bool {
-    let is_nothing = |rest: &str| !rest.contains(char::is_alphanumeric);
-    besides_no_questions(words).is_some_and(|rest| is_nothing(&rest) || is_neither(&rest) || is_yes(&rest))
+    besides_no_questions(words).is_some_and(|rest| rest.is_empty() || is_neither(&rest) || is_yes(&rest))
 }
 
 #[cfg(test)]
@@ -465,9 +464,10 @@ mod tests {
                 assert_eq!(is.reply(words, Some(seen)), after_that, "{words}, meanwhile");
             }
             assert!(!now.says_too_little(words), "{words}");
-            let is_too_little = at_once == Some(Reply::Yes) && after_that.is_none();
+            let is_a_yes = at_once.is_some_and(|reply| reply.is_a_yes());
+            let is_too_little = is_a_yes && after_that.is_none();
             assert_eq!(later.says_too_little(words), is_too_little, "{words}");
-            let leaves_it = at_once == Some(Reply::Yes) || words == "gracias";
+            let leaves_it = is_a_yes || words == "gracias";
             for question in [&now, &later] {
                 assert_eq!(question.stays_or_goes(words), leaves_it, "{words}");
             }
