@@ -81,6 +81,8 @@ pub struct Outcome {
     pub told: String,
     /// The user was asked about it, and said something else than yes or no.
     pub held_back: bool,
+    /// It could not run as things were, and may be written again.
+    pub is_undone: bool,
     /// Whether what it does on the screen got through, or what was in the way. `None`:
     /// it changes nothing there, or it was not to be: the user or the gate said so.
     pub came: Option<Result<(), Obstacle>>,
@@ -245,6 +247,7 @@ impl Outcome {
             went_well: true,
             told: String::new(),
             held_back: false,
+            is_undone: false,
             came: None,
         }
     }
@@ -255,6 +258,7 @@ impl Outcome {
             went_well,
             told: format!("{} ({how})", prefix(line, MAX_LINE)),
             held_back: false,
+            is_undone: false,
             came: None,
         }
     }
@@ -441,6 +445,7 @@ impl<'a> Doer<'a> {
         let mut outcome = match ended {
             Ok(ended) => Outcome {
                 held_back: matches!(ended.how, How::Answered(_)),
+                is_undone: matches!(ended.how, How::Skipped(_)),
                 came: came(&ended),
                 ..Outcome::new(&line_on(&ended.line, ended.on.as_deref()), ended.ran(), ended.how)
             },

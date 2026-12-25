@@ -110,11 +110,13 @@ impl Reply {
         self.waits && self.commands.is_empty()
     }
 
-    /// All of its commands, when it does something with them. To wait after them is
-    /// that, too.
+    /// Its commands without those that could not run, when it does something with them. To
+    /// wait after them is that, too.
     pub fn did(&self) -> Option<String> {
-        let lines = self.commands.iter().map(|(line, _)| line.as_str());
-        (self.acts || self.waits).then(|| lines.collect::<Vec<_>>().join("\n"))
+        let is_undone = |outcome: &Option<Outcome>| outcome.as_ref().is_some_and(|it| it.is_undone);
+        let did = self.commands.iter().filter(|(_, outcome)| !is_undone(outcome));
+        let lines: Vec<&str> = did.map(|(line, _)| line.as_str()).collect();
+        ((self.acts || self.waits) && !lines.is_empty()).then(|| lines.join("\n"))
     }
 
     /// The user hears something, or that it is done.
