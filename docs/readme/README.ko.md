@@ -83,7 +83,7 @@ Dardo에는 크레딧이 없어요. 그리고 마우스를 맡기기 전에, 코
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/ko/pay-dark.webp"><img src="../../assets/readme/ko/pay-light.webp" alt="말하지 않은 돈은 한 푼도 안 써요." width="830"></picture>
 
-얼마인지, 누구에게 가는지 알려 주고 기다려요. “네, 결제해 주세요”라고 해야만 결제해요. “네”만으로는 방에 있는 다른 사람한테 한 대답일 수도 있으니까요. 매번 묻는 게 번거롭다면 설정에서 **Pay**(결제)를 켜세요. 그러면 사 달라고 한 것은 3초 뒤에 결제돼요.
+얼마인지, 누구에게 가는지 알려 주고 기다려요. “네, 결제해 주세요”라고 해야만 결제해요. “네”만으로는 방에 있는 다른 사람한테 한 대답일 수도 있으니까요. 매번 묻는 게 번거롭다면 설정에서 **Pay**(결제)를 켜세요. 그러면 사 달라고 한 것은 3초 뒤에 결제돼요. 결제가 됐는지 알 수 없으면 다시 결제하기 전에 물어봐요.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/ko/word-dark.webp"><img src="../../assets/readme/ko/word-light.webp" alt="한마디면 돼요." width="410"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/ko/where-dark.webp"><img src="../../assets/readme/ko/where-light.webp" alt="못 찾겠어요? Dardo가 가리켜요." width="410"></picture>
 

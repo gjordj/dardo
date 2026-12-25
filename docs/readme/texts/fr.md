@@ -332,7 +332,7 @@ Payer
 Pay 24,90 €? Say “oui, effectue le paiement”
 
 ## pay.text
-Il vous dit combien ça coûte et à qui va l’argent, puis il attend. Il ne paie que si vous dites « oui, effectue le paiement », parce qu’un « oui » tout court pourrait s’adresser à quelqu’un d’autre dans la pièce. Une question de trop ? Activez **Pay** (payer) dans les réglages, et l’achat que vous avez demandé se fait au bout de trois secondes.
+Il vous dit combien ça coûte et à qui va l’argent, puis il attend. Il ne paie que si vous dites « oui, effectue le paiement », parce qu’un « oui » tout court pourrait s’adresser à quelqu’un d’autre dans la pièce. Une question de trop ? Activez **Pay** (payer) dans les réglages, et l’achat que vous avez demandé se fait au bout de trois secondes. S’il ne sait pas si un paiement est passé, il vous demande avant de payer une deuxième fois.
 
 ## word.title
 Un mot suffit.

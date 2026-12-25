@@ -83,7 +83,7 @@ Antes de enviar, borrar o cerrar algo que no has pedido, te avisa. Basta con dec
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/es/pay-dark.webp"><img src="../../assets/readme/es/pay-light.webp" alt="No gasta ni un céntimo que no hayas mencionado." width="830"></picture>
 
-Te dice lo que cuesta y a quién va, y espera. Solo paga si dices «sí, paga», porque un «sí» a secas podría ser para otra persona de la habitación. ¿Te sobra la pregunta? Activa **Pagar** en los ajustes, y lo que le hayas pedido comprar sale a los tres segundos.
+Te dice lo que cuesta y a quién va, y espera. Solo paga si dices «sí, paga», porque un «sí» a secas podría ser para otra persona de la habitación. ¿Te sobra la pregunta? Activa **Pagar** en los ajustes, y lo que le hayas pedido comprar sale a los tres segundos. Si no sabe si un pago ha salido bien, pregunta antes de volver a pagar.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/es/word-dark.webp"><img src="../../assets/readme/es/word-light.webp" alt="Basta una palabra." width="410"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/es/where-dark.webp"><img src="../../assets/readme/es/where-light.webp" alt="¿No lo encuentras? Te lo señala." width="410"></picture>
 

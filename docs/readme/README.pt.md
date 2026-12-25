@@ -83,7 +83,7 @@ Antes de enviar, apagar ou fechar algo que você não pediu, ele avisa. “Cance
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/pt/pay-dark.webp"><img src="../../assets/readme/pt/pay-light.webp" alt="Ele nunca gasta um centavo que você não mencionou." width="830"></picture>
 
-Ele diz quanto custa e quem recebe, e espera. Só “sim, confirma o pagamento” paga, porque um “sim” sozinho pode ser para outra pessoa na sala. Acha que é pergunta demais? Ligue **Pay** (pagar) nos ajustes e, depois de três segundos, ele compra o que você pediu.
+Ele diz quanto custa e quem recebe, e espera. Só “sim, confirma o pagamento” paga, porque um “sim” sozinho pode ser para outra pessoa na sala. Acha que é pergunta demais? Ligue **Pay** (pagar) nos ajustes e, depois de três segundos, ele compra o que você pediu. Se não souber se um pagamento foi concluído, ele pergunta antes de pagar de novo.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/pt/word-dark.webp"><img src="../../assets/readme/pt/word-light.webp" alt="Uma palavra basta." width="410"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/pt/where-dark.webp"><img src="../../assets/readme/pt/where-light.webp" alt="Não está achando? Ele aponta." width="410"></picture>
 

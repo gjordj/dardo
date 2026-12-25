@@ -83,7 +83,7 @@ Avant d’envoyer, de supprimer ou de fermer quelque chose que vous n’aviez pa
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/fr/pay-dark.webp"><img src="../../assets/readme/fr/pay-light.webp" alt="Pas un centime ne part sans que vous en ayez parlé." width="830"></picture>
 
-Il vous dit combien ça coûte et à qui va l’argent, puis il attend. Il ne paie que si vous dites « oui, effectue le paiement », parce qu’un « oui » tout court pourrait s’adresser à quelqu’un d’autre dans la pièce. Une question de trop ? Activez **Pay** (payer) dans les réglages, et l’achat que vous avez demandé se fait au bout de trois secondes.
+Il vous dit combien ça coûte et à qui va l’argent, puis il attend. Il ne paie que si vous dites « oui, effectue le paiement », parce qu’un « oui » tout court pourrait s’adresser à quelqu’un d’autre dans la pièce. Une question de trop ? Activez **Pay** (payer) dans les réglages, et l’achat que vous avez demandé se fait au bout de trois secondes. S’il ne sait pas si un paiement est passé, il vous demande avant de payer une deuxième fois.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/fr/word-dark.webp"><img src="../../assets/readme/fr/word-light.webp" alt="Un mot suffit." width="410"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/fr/where-dark.webp"><img src="../../assets/readme/fr/where-light.webp" alt="Vous cherchez ? Il vous montre où." width="410"></picture>
 

@@ -332,7 +332,7 @@ Pagar agora
 Pay R$ 24,90? Say “sim, confirma o pagamento”
 
 ## pay.text
-Ele diz quanto custa e quem recebe, e espera. Só “sim, confirma o pagamento” paga, porque um “sim” sozinho pode ser para outra pessoa na sala. Acha que é pergunta demais? Ligue **Pay** (pagar) nos ajustes e, depois de três segundos, ele compra o que você pediu.
+Ele diz quanto custa e quem recebe, e espera. Só “sim, confirma o pagamento” paga, porque um “sim” sozinho pode ser para outra pessoa na sala. Acha que é pergunta demais? Ligue **Pay** (pagar) nos ajustes e, depois de três segundos, ele compra o que você pediu. Se não souber se um pagamento foi concluído, ele pergunta antes de pagar de novo.
 
 ## word.title
 Uma palavra basta.

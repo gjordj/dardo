@@ -83,7 +83,7 @@ Before it sends, deletes or closes something that you didn't ask for, it says so
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/en/pay-dark.webp"><img src="assets/readme/en/pay-light.webp" alt="It never spends a cent you didn't mention." width="830"></picture>
 
-It tells you what it costs and who gets it, and waits. Only “yes, pay” pays, because a “yes” alone could be meant for somebody else in the room. One question too many? Turn on **Pay** in the settings, and what you asked it to buy goes ahead after three seconds.
+It tells you what it costs and who gets it, and waits. Only “yes, pay” pays, because a “yes” alone could be meant for somebody else in the room. One question too many? Turn on **Pay** in the settings, and what you asked it to buy goes ahead after three seconds. If it can’t tell whether a payment went through, it asks before it pays again.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/en/word-dark.webp"><img src="assets/readme/en/word-light.webp" alt="One word is enough." width="410"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/en/where-dark.webp"><img src="assets/readme/en/where-light.webp" alt="Can't find it? It points." width="410"></picture>
 

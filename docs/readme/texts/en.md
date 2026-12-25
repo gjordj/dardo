@@ -332,7 +332,7 @@ Pay now
 Pay €24.90? Say “yes, pay”
 
 ## pay.text
-It tells you what it costs and who gets it, and waits. Only “yes, pay” pays, because a “yes” alone could be meant for somebody else in the room. One question too many? Turn on **Pay** in the settings, and what you asked it to buy goes ahead after three seconds.
+It tells you what it costs and who gets it, and waits. Only “yes, pay” pays, because a “yes” alone could be meant for somebody else in the room. One question too many? Turn on **Pay** in the settings, and what you asked it to buy goes ahead after three seconds. If it can’t tell whether a payment went through, it asks before it pays again.
 
 ## word.title
 One word is enough.

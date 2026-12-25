@@ -332,7 +332,7 @@ Jetzt bezahlen
 Pay 24,90 €? Say “ja, bezahlen”
 
 ## pay.text
-Dardo sagt dir, was es kostet und wer das Geld bekommt, und wartet. Nur bei „ja, bezahlen“ wird bezahlt, denn ein „ja“ allein könnte jemand anderem im Raum gelten. Eine Frage zu viel? Schalte in den Einstellungen **Pay** (bezahlen) ein, und was er für dich kaufen soll, kauft er nach drei Sekunden.
+Dardo sagt dir, was es kostet und wer das Geld bekommt, und wartet. Nur bei „ja, bezahlen“ wird bezahlt, denn ein „ja“ allein könnte jemand anderem im Raum gelten. Eine Frage zu viel? Schalte in den Einstellungen **Pay** (bezahlen) ein, und was er für dich kaufen soll, kauft er nach drei Sekunden. Weiß er nicht, ob eine Zahlung durchgegangen ist, fragt er, bevor er noch einmal bezahlt.
 
 ## word.title
 Ein Wort genügt.

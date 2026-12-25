@@ -83,7 +83,7 @@ Prima di inviare, eliminare o chiudere qualcosa che non gli avevi chiesto, te lo
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/it/pay-dark.webp"><img src="../../assets/readme/it/pay-light.webp" alt="Non spende un centesimo di cui non hai parlato." width="830"></picture>
 
-Ti dice quanto costa e a chi vanno i soldi, e aspetta. Paga solo se dici «sì, paga», perché un «sì» da solo potrebbe essere per qualcun altro nella stanza. Una domanda di troppo? Attiva **Pay** (paga) nelle impostazioni, e l’acquisto che gli hai chiesto parte dopo tre secondi.
+Ti dice quanto costa e a chi vanno i soldi, e aspetta. Paga solo se dici «sì, paga», perché un «sì» da solo potrebbe essere per qualcun altro nella stanza. Una domanda di troppo? Attiva **Pay** (paga) nelle impostazioni, e l’acquisto che gli hai chiesto parte dopo tre secondi. Se non sa se un pagamento è andato a buon fine, chiede prima di pagare di nuovo.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/it/word-dark.webp"><img src="../../assets/readme/it/word-light.webp" alt="Basta una parola." width="410"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/it/where-dark.webp"><img src="../../assets/readme/it/where-light.webp" alt="Non lo trovi? Te lo indica." width="410"></picture>
 

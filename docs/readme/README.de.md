@@ -83,7 +83,7 @@ Bevor Dardo etwas sendet, löscht oder schließt, worum du nicht gebeten hast, s
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/de/pay-dark.webp"><img src="../../assets/readme/de/pay-light.webp" alt="Dardo gibt keinen Cent aus, den du nicht erwähnt hast." width="830"></picture>
 
-Dardo sagt dir, was es kostet und wer das Geld bekommt, und wartet. Nur bei „ja, bezahlen“ wird bezahlt, denn ein „ja“ allein könnte jemand anderem im Raum gelten. Eine Frage zu viel? Schalte in den Einstellungen **Pay** (bezahlen) ein, und was er für dich kaufen soll, kauft er nach drei Sekunden.
+Dardo sagt dir, was es kostet und wer das Geld bekommt, und wartet. Nur bei „ja, bezahlen“ wird bezahlt, denn ein „ja“ allein könnte jemand anderem im Raum gelten. Eine Frage zu viel? Schalte in den Einstellungen **Pay** (bezahlen) ein, und was er für dich kaufen soll, kauft er nach drei Sekunden. Weiß er nicht, ob eine Zahlung durchgegangen ist, fragt er, bevor er noch einmal bezahlt.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/de/word-dark.webp"><img src="../../assets/readme/de/word-light.webp" alt="Ein Wort genügt." width="410"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/de/where-dark.webp"><img src="../../assets/readme/de/where-light.webp" alt="Du findest es nicht? Dardo zeigt drauf." width="410"></picture>
 

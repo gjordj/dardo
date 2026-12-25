@@ -83,7 +83,7 @@ Dardoにクレジットはありません。それに、マウスに近づける
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/ja/pay-dark.webp"><img src="../../assets/readme/ja/pay-light.webp" alt="頼まれていないことには、 1円も使いません。" width="830"></picture>
 
-いくらかかるか、誰に払うかを伝えて、待ちます。払うのは「はい、払って」と言われたときだけです。「はい」だけでは、部屋にいるほかの人への返事かもしれないからです。いちいち聞かれたくなければ、設定で**Pay**（支払い）をオンにしてください。買うように頼んだものは、3秒後に支払いへ進みます。
+いくらかかるか、誰に払うかを伝えて、待ちます。払うのは「はい、払って」と言われたときだけです。「はい」だけでは、部屋にいるほかの人への返事かもしれないからです。いちいち聞かれたくなければ、設定で**Pay**（支払い）をオンにしてください。買うように頼んだものは、3秒後に支払いへ進みます。支払いができたかどうかわからないときは、もう一度払う前にたずねます。
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/ja/word-dark.webp"><img src="../../assets/readme/ja/word-light.webp" alt="ひと言で足ります。" width="410"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/ja/where-dark.webp"><img src="../../assets/readme/ja/where-light.webp" alt="見つかりませんか？ 指して教えます。" width="410"></picture>
 

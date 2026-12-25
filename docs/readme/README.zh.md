@@ -83,7 +83,7 @@ Dardo 没有额度这回事。而且它的每一行代码，你都可以先读�
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/zh/pay-dark.webp"><img src="../../assets/readme/zh/pay-light.webp" alt="你没说要花的 它一分都不花" width="830"></picture>
 
-它告诉你多少钱、付给谁，然后等着。只有“好的，确认付款”才会付钱，因为光一句“好的”，可能是说给屋里别人听的。嫌它多问这一句？在设置里打开 **Pay**（付款），你让它买的东西，三秒后就直接付了。
+它告诉你多少钱、付给谁，然后等着。只有“好的，确认付款”才会付钱，因为光一句“好的”，可能是说给屋里别人听的。嫌它多问这一句？在设置里打开 **Pay**（付款），你让它买的东西，三秒后就直接付了。要是看不出上一笔付没付成，它会先问你，再重新付。
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/zh/word-dark.webp"><img src="../../assets/readme/zh/word-light.webp" alt="一个词就够了" width="410"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/zh/where-dark.webp"><img src="../../assets/readme/zh/where-light.webp" alt="找不到？ 它指给你看" width="410"></picture>
 
