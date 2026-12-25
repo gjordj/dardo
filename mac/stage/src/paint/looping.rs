@@ -31,6 +31,8 @@ pub(crate) struct Loop {
     /// Softly there and softly back, or from the start again.
     pub returns: bool,
     pub waits: Duration,
+    /// It goes on from where another one is that began so long ago. Such a one never waits.
+    pub ran: Duration,
     /// `None`: without end.
     pub times: Option<u32>,
     /// So many a second at most.
@@ -46,6 +48,7 @@ impl Loop {
             lasts,
             returns: false,
             waits: Duration::ZERO,
+            ran: Duration::ZERO,
             times: None,
             frames: FRAMES,
         }
@@ -76,7 +79,7 @@ impl Loop {
             _ if canvas.look.is_still => {}
             // SAFETY: every movement here is of a number.
             Some(passed) => unsafe {
-                let value = self.at(passed.saturating_sub(self.waits));
+                let value = self.at((self.ran + passed).saturating_sub(self.waits));
                 layer.setValue_forKeyPath(Some(&NSNumber::new_f64(value)), &what);
             },
             None => layer.addAnimation_forKey(&self.animation(&what), Some(&what)),
@@ -100,7 +103,12 @@ impl Loop {
         animation.setDuration(self.lasts.as_secs_f64());
         animation.setAutoreverses(self.returns);
         animation.setRepeatCount(self.times.map_or(f32::INFINITY, |times| times as f32));
-        animation.setBeginTime(CACurrentMediaTime() + self.waits.as_secs_f64());
+        if self.waits.is_zero() {
+            // As soon as the layer is seen.
+            animation.setTimeOffset(self.ran.as_secs_f64());
+        } else {
+            animation.setBeginTime(CACurrentMediaTime() + self.waits.as_secs_f64());
+        }
         animation.setPreferredFrameRateRange(CAFrameRateRange {
             minimum: 30.0,
             maximum: self.frames,
@@ -115,6 +123,34 @@ impl Loop {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::theme::Look;
+
+    #[test]
+    fn it_goes_on_from_where_another_one_is() {
+        let ms = Duration::from_millis;
+        let seen = |movement: Loop, passed: Duration| {
+            let canvas = Canvas {
+                look: Look::default(),
+                scale: 2.0,
+                still_at: Some(passed),
+            };
+            let layer = canvas.group();
+            movement.run(&layer, canvas);
+            layer.opacity()
+        };
+        let one = Loop::new("opacity", 0.0, 1.0, ms(900));
+        let next = Loop { ran: ms(700), ..one };
+        assert_eq!(seen(next, ms(100)), seen(one, ms(800)));
+        let canvas = Canvas {
+            look: Look::default(),
+            scale: 2.0,
+            still_at: None,
+        };
+        let layer = canvas.group();
+        next.run(&layer, canvas);
+        let run = layer.animationForKey(&NSString::from_str("opacity")).unwrap();
+        assert_eq!(run.timeOffset(), 0.7);
+    }
 
     #[test]
     fn it_goes_there_and_back_or_starts_again() {

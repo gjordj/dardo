@@ -30,6 +30,13 @@ pub(crate) enum Mood {
     Done,
 }
 
+impl Mood {
+    /// A light runs through it, for as long as something goes on that they wait for.
+    pub fn has_light(self) -> bool {
+        matches!(self, Mood::Thinking | Mood::Working)
+    }
+}
+
 /// Since when it is in a mood, and why.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct State {
@@ -43,6 +50,8 @@ pub(crate) struct State {
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Moods {
     steady: State,
+    /// Since when the model thinks about what they said in the conversation.
+    thinks: Option<Instant>,
     brief: Option<(State, Stay)>,
     /// `None`: there is internet.
     offline: Option<(State, Stay)>,
@@ -68,6 +77,7 @@ impl Moods {
     pub fn new(now: Instant) -> Moods {
         Moods {
             steady: State::new(Mood::Idle, "", now),
+            thinks: None,
             brief: None,
             offline: None,
             is_muted: false,
@@ -95,15 +105,25 @@ impl Moods {
 
     /// The same, whether or not there is internet.
     pub fn does(&self, now: Instant) -> State {
+        let steady = self.steady();
         let Some((brief, stay)) = &self.brief else {
-            return self.steady.clone();
+            return steady;
         };
         match stay.over(now) {
             None => brief.clone(),
             Some(over) => State {
-                since: self.steady.since.max(over),
-                ..self.steady.clone()
+                since: steady.since.max(over),
+                ..steady
             },
+        }
+    }
+
+    /// The same when nothing has just happened. It looks as a job does that thinks.
+    fn steady(&self) -> State {
+        let acts = matches!(self.steady.mood, Mood::Thinking | Mood::Working | Mood::Asking);
+        match self.thinks.filter(|_| !acts) {
+            Some(since) => State::new(Mood::Thinking, Label::Thinking.as_str(), since),
+            None => self.steady.clone(),
         }
     }
 
@@ -198,6 +218,12 @@ impl Moods {
         self.busy = self.busy.or(Some(now)).filter(|_| !rests);
     }
 
+    /// Whether the model thinks about what they said in the conversation. That is seen, and it
+    /// is nothing to stop: they go on with what they do.
+    pub fn thinks(&mut self, thinks: bool, now: Instant) {
+        self.thinks = thinks.then(|| self.thinks.unwrap_or(now));
+    }
+
     /// From when on the user can stop it. `None`: there is nothing to stop.
     pub fn stops(&self) -> Option<Instant> {
         self.busy.map(|since| since + SOON)
@@ -268,6 +294,51 @@ mod tests {
         let mut moods = Moods::new(now);
         moods.done(now);
         assert_eq!([now, now + DONE].map(|then| moods.rests(then)), [false, true]);
+    }
+
+    #[test]
+    fn it_shows_that_the_model_thinks_and_has_nothing_to_stop() {
+        let start = Instant::now();
+        let at = |ms: u64| start + Duration::from_millis(ms);
+        let mut moods = Moods::new(start);
+        moods.label(Label::Listening, true, start);
+        moods.thinks(true, at(1000));
+        moods.thinks(true, at(2000));
+        assert_eq!(seen(&moods, at(2000)), (Mood::Thinking, "Thinking".to_owned()));
+        assert_eq!((moods.at(at(2000)).since, moods.stops()), (at(1000), None));
+        assert!(!moods.rests(at(2000)), "who hides it sees it now");
+        // The app tells what acts first, and then whether it thinks.
+        moods.label(Label::Working, true, at(3000));
+        assert_eq!(moods.at(at(3000)).mood, Mood::Working);
+        moods.thinks(false, at(3000));
+        moods.label(Label::Listening, true, at(4000));
+        assert_eq!(moods.at(at(4000)).mood, Mood::Listening);
+        moods.thinks(true, at(4000));
+        // They mute it, and what they asked for goes on.
+        moods.label(Label::Listening, false, at(5000));
+        moods.mute(true);
+        assert_eq!(moods.at(at(5000)).mood, Mood::Thinking);
+        moods.offline(Some(OFFLINE), at(6000));
+        assert_eq!(moods.at(at(6000)).mood, Mood::Offline);
+        moods.offline(None, at(7000));
+        moods.thinks(false, at(7000));
+        assert_eq!((moods.at(at(7000)).mood, moods.rests(at(7000))), (Mood::Idle, true));
+    }
+
+    #[test]
+    fn what_has_just_happened_is_seen_before_what_the_model_thinks_next() {
+        let start = Instant::now();
+        let mut moods = Moods::new(start);
+        moods.done(start);
+        moods.thinks(true, start);
+        assert_eq!(
+            [start, start + DONE].map(|now| moods.at(now).mood),
+            [Mood::Done, Mood::Thinking]
+        );
+        moods.error("No", start + DONE);
+        assert_eq!(moods.at(start + DONE).mood, Mood::Error);
+        moods.forget();
+        assert_eq!(moods.at(start + DONE).mood, Mood::Thinking);
     }
 
     /// A headset takes a moment each time that it is called.
