@@ -29,6 +29,7 @@ is there.
 | have its windows in English or in Spanish | **Language**, under **General**. Until you choose, they are as your Mac is |
 | see its arrow only when it has something to say | Turn off **Show the arrow beside my mouse** there |
 | leave it out of your screenshots | Turn off **Show Dardo in screenshots and recordings** there |
+| see how much of your Claude plan is used | Turn on **Show my Claude usage in the menu bar** there. The number beside the icon is of the limit that ends first, of the week or of five hours. Rest the pointer on it, and it says which one that is and until when |
 | have no updates | Write `updates = false` in `~/.config/dardo/config.toml` |
 | delete what it knows about you | **Delete all**, at the bottom of the history. Your list, **My words** and your shortcuts stay: you wrote those, and you take them away where they are |
 
@@ -159,6 +160,9 @@ them did. If one is yours, [tell us](https://github.com/manurueda/dardo/issues) 
 - When you ask for a tab and none has that name, your model gets the names of the tabs and windows
   that you have open, at most 40, to find the one you mean. For an app it gets the names of up to
   five that are called nearly so.
+- With **Show my Claude usage in the menu bar** on, your Claude Code asks Anthropic how much of
+  your plan is used: when you turn it on, and then at most every 15 minutes, while Dardo has nothing
+  to do. No model is asked, and no word and no picture of yours goes with it.
 - If you picked another model, that one gets all this in place of Claude. The app names everybody
   who gets something, under **What is sent** in the settings.
 

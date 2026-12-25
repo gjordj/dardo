@@ -23,6 +23,7 @@ use crate::host::Host;
 use crate::own::{Own, Todo};
 use crate::pages::first_steps;
 use crate::pages::how::how;
+use crate::pages::limits::beside_the_icon;
 use crate::place::{Display, below};
 use crate::shell::{Icon, menu};
 use crate::shortcuts::Key;
@@ -243,16 +244,20 @@ impl App {
         }
         if let Some(icon) = &self.icon {
             let view = self.view.borrow();
-            icon.show(view.status(), &how(&view));
+            let used = beside_the_icon(&view, || self.clock());
+            icon.show(view.status(), &how(&view), used.as_ref());
+        }
+    }
+
+    fn clock(&self) -> Clock {
+        Clock {
+            language: self.view.borrow().shown_in,
+            ..self.host.clock()
         }
     }
 
     fn draw(&self, shown: Shown, is_news: bool) {
-        let language = self.view.borrow().shown_in;
-        self.own.borrow_mut().clock = Clock {
-            language,
-            ..self.host.clock()
-        };
+        self.own.borrow_mut().clock = self.clock();
         let content = shown.content(&self.view.borrow(), &self.own.borrow());
         self.windows.show(content, is_news);
     }

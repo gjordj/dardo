@@ -19,7 +19,7 @@ fn main() {
     use dardo_protocol::Label;
     use dardo_protocol::brain::Tokens;
     use dardo_ui::testing::host::Display;
-    use dardo_ui::testing::{Act, Draft, OffScreen, Own, Shown, Window, Windows, samples};
+    use dardo_ui::testing::{Act, Draft, OffScreen, Own, Shown, Window, Windows, in_the_menu_bar, samples};
     use objc2::MainThreadMarker;
     use objc2::rc::Retained;
     use objc2_app_kit::{NSAccessibility, NSView};
@@ -97,6 +97,7 @@ fn main() {
         ("loading", samples::loading(), &own, 0),
         ("no-internet", samples::without_internet(), &own, 0),
         ("behind", used, &own, 0),
+        ("limits", samples::used_up(94), &own, 0),
         ("working", samples::working(), &own, 3),
         ("asks", asks.clone(), &own, 0),
         ("starting", View::default(), &own, 0),
@@ -116,6 +117,17 @@ fn main() {
         ("stale", samples::stale(), &own, 0),
     ] {
         shoot_box(name, &view, own, lit);
+    }
+
+    // The piece of the menu bar.
+    for (name, view) in [
+        ("alone", samples::ready()),
+        ("5", samples::used_up(5)),
+        ("94", samples::used_up(94)),
+        ("100", samples::used_up(100)),
+    ] {
+        let (button, size) = in_the_menu_bar(&view, &own, mtm);
+        save(format!("icon-{name}"), OffScreen::new(&button, size, mtm));
     }
 
     /// The first row that can be tried.
@@ -193,6 +205,7 @@ fn main() {
     for (name, view) in [
         ("general", ready.clone()),
         ("general-programs", with(|settings| settings.programs_ask = true)),
+        ("general-limits", samples::used_up(94)),
         ("general-up-to-date", samples::with_news(Update::UpToDate)),
         ("general-updating", samples::with_news(Update::Coming(release()))),
         ("general-out", samples::with_news(Update::Out(release()))),

@@ -509,6 +509,7 @@ impl Session {
                 Told::Talks(activity)
             }
             BrainEvent::TokensToday(tokens) => Told::Tokens(tokens),
+            BrainEvent::LimitsNow(limits) => Told::Limits(limits),
         });
     }
 

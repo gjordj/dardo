@@ -10,6 +10,7 @@ pub mod first_steps;
 pub mod general;
 pub mod history;
 pub mod how;
+pub mod limits;
 pub mod menu_box;
 mod mute_keys;
 pub mod my_words;

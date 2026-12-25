@@ -12,6 +12,7 @@ use dardo_text::tongue::Tongue;
 use dardo_update::Update;
 
 use crate::claude::{Claude, Missing};
+use crate::limits::Used;
 use crate::notice::Notice;
 use crate::ports::{Provider, SpeechModel};
 use crate::settings::Settings;
@@ -78,6 +79,8 @@ pub struct View {
     /// What the models have read and written on one day, and when that was, in
     /// seconds since 1970. `None`: the brain has not said it.
     pub tokens: Option<(Tokens, f64)>,
+    /// How much of their plan with Claude is used, while they want to see it.
+    pub used: Used,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

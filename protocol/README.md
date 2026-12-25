@@ -136,6 +136,13 @@ each time it grows, and what that would cost at the prices of the API. While
 `unpriced` is more than zero it would cost more: the brain does not know the
 prices of every model.
 
+An app whose user wants to see how much of their plan is used says `limits` in
+`session.create`, or later in `session.update`. It hears of the limits that hold for
+the model in `limits.now`, each time that Claude Code says something of them. Show the
+one nearest to its end, since that one stops the user first, and none whose `until` is
+over. The user can use the same plan elsewhere, so an old number (`at`) says little.
+Nothing comes while nobody knows anything, as with a key or with another model.
+
 An app that shows what its user asked for says `orders` in its `capabilities`.
 It hears of each thing they ask for in its session when it begins, in
 `order.began`: their words, and since when. It hears of the same `at` again when

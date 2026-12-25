@@ -1,7 +1,7 @@
 //! The windows that hold the pages.
 
 mod frame;
-mod icon;
+pub mod icon;
 mod long_page;
 mod many_pages;
 pub mod menu;

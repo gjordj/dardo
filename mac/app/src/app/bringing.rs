@@ -49,7 +49,11 @@ impl App {
                 app.view.providers = providers;
                 app.errands.cancel(&Errand::Claude);
                 match done {
-                    Ok(()) => next(app),
+                    Ok(()) => {
+                        // They may be somebody else now.
+                        app.forget_limits();
+                        next(app);
+                    }
                     Err(why) => app.trouble = app.missing_of_claude().map(|missing| (missing, why)),
                 }
             })

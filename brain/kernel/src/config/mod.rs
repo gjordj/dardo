@@ -26,6 +26,7 @@ use dardo_text::tongue::Tongue;
 use serde::{Deserialize, Serialize};
 
 use crate::clock::seconds;
+use crate::limits::LimitsNow;
 use crate::model::Space;
 use crate::online::Online;
 use crate::phrases::Phrases;
@@ -225,6 +226,9 @@ pub struct Config {
     /// Whether there is internet. The app that starts a brain says it.
     #[serde(skip)]
     pub online: Online,
+    /// How much of their plan is used, as the program says that thinks on it.
+    #[serde(skip)]
+    pub limits: LimitsNow,
     /// What the user is told things in, for the next session. The app that starts a
     /// brain says it: it knows what their computer is in and what they said before.
     #[serde(skip)]
@@ -290,6 +294,7 @@ impl Default for Config {
             open: Words::default(),
             asked: Arc::default(),
             online: Online::default(),
+            limits: LimitsNow::default(),
             tongue: Shared::default(),
             env: Env::default(),
             named: BTreeSet::new(),

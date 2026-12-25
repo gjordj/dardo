@@ -22,6 +22,8 @@ pub struct Plan {
     pub sends: bool,
     pub pays: bool,
     pub signs_in: bool,
+    /// They want to see how much of their plan with Claude is used.
+    pub limits: bool,
     /// The model finds its drawings in the pictures.
     pub drawings_seen: bool,
 }
@@ -40,6 +42,7 @@ impl Plan {
             sends: settings.sends,
             pays: settings.pays && !asks,
             signs_in: settings.signs_in && !asks,
+            limits: settings.shows_limits,
             // Nothing of Dardo is in the pictures of one app.
             drawings_seen: settings.drawings_seen && settings.only_app.is_none(),
         }
@@ -63,6 +66,7 @@ impl Plan {
             sends: other.sends,
             pays: other.pays,
             signs_in: other.signs_in,
+            limits: other.limits,
             ..self.clone()
         };
         changed == *other && !self.mode.posts_nothing() && !other.mode.posts_nothing()
@@ -106,6 +110,7 @@ impl Plan {
             sends: Some(self.sends),
             pays: Some(self.pays),
             signs_in: Some(self.signs_in),
+            limits: Some(self.limits),
         }
     }
 }
