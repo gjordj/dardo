@@ -92,6 +92,23 @@ fn after_last_return(text: &str) -> Option<&str> {
     Some(&text[i + c.len_utf8()..])
 }
 
+/// Whether that is a sentence, for what runs in a terminal to read, as Claude Code does: "Look at the page with the
+/// prices again". A command begins with the name of a program or has options, and no program is called "Look".
+pub(crate) fn is_a_sentence(line: &str) -> bool {
+    // What was typed into another field before can stand in front of it.
+    let line = line.trim_start_matches(|c: char| c.is_whitespace() || c.is_numeric() || "¿¡«“\"'(".contains(c));
+    let mut words = line.split_whitespace();
+    let begins_one = words.next().is_some_and(|word| {
+        let word = word.trim_end_matches(|c: char| ",.:;!?…)»”\"'".contains(c));
+        let is_a_word = word.chars().all(|c| c.is_alphabetic() || "'’".contains(c));
+        is_a_word && word.starts_with(|c: char| c.is_alphabetic() && !c.is_lowercase())
+    });
+    let is_option = |word: &str| word.len() > 1 && word.starts_with('-');
+    // Some languages put nothing between their words.
+    let is_long_enough = || words.clone().count() > 1 || line.chars().filter(|c| !c.is_ascii()).count() > 7;
+    begins_one && is_long_enough() && !words.clone().any(is_option)
+}
+
 /// The byte where typed text can first move focus out of the field: Tab,
 /// backtab, Escape and every other control character but a line break, which
 /// presses what has the keys and is checked apart.
@@ -216,6 +233,35 @@ mod tests {
         assert!(verdict(&so_far, &line("press return"), &Held::default()).is_some());
         so_far.follow(&line("press return"), &Held::default());
         assert!(so_far.text.is_empty() && !so_far.overflow);
+    }
+
+    #[test]
+    fn a_sentence_is_told_from_a_command() {
+        for line in [
+            "Look at the page with the prices again",
+            "¿Puedes mirar otra vez la página de los pagos?",
+            "It's the first card that I like.",
+            "Écris à Zoé que le paiement est passé",
+            // Their number went into another field.
+            "390Mira la tarjeta para pagar",
+            "支払いのページをもう一度見て",
+        ] {
+            assert!(is_a_sentence(line), "{line}");
+        }
+        for line in [
+            "",
+            "Yes",
+            "Yes, pay",
+            "stripe payouts create 20",
+            "stripe payouts create --amount 20",
+            "Send-Money -To Zoe -Amount 20",
+            "Pay the bill --yes",
+            "WALLET=main pay the bill",
+            "$PAY the bill now",
+            "./Pay the bill",
+        ] {
+            assert!(!is_a_sentence(line), "{line}");
+        }
     }
 
     #[test]

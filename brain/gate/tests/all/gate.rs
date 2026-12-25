@@ -1762,6 +1762,49 @@ async fn the_way_to_the_next_chat_is_no_question_after_not_to_him() {
     }
 }
 
+/// What they tell the program in a terminal pays nothing, whatever it speaks of, and whatever the ear made of their
+/// words. A command may pay, and so may the yes to a program that asks for one.
+#[tokio::test]
+async fn a_message_to_a_program_in_a_terminal_is_no_payment() {
+    let ghostty = Element {
+        app: "com.mitchellh.ghostty".into(),
+        ..element("AXTextArea", "Terminal content area")
+    };
+    let (terminal, form) = (Arc::new(ghostty), Arc::new(element("AXTextField", "Coupon")));
+    let (told, misheard) = (
+        "dile a Claude que la tarjeta para pagar es la primera",
+        "me gusta la primera, tal vez se paga Claude",
+    );
+    for asks in WAYS {
+        let unasked = match asks {
+            Asks::First => "asked",
+            Asks::Announces => "told",
+            Asks::Never => "runs",
+        };
+        for (words, typed, on, becomes_of) in [
+            (told, "La tarjeta para pagar es la primera.", &terminal, unasked),
+            (misheard, "Me gusta la primera.", &terminal, unasked),
+            ("paga la factura", "stripe payouts create 20", &terminal, "asked"),
+            (
+                "paga la factura",
+                "stripe payouts create --amount 20",
+                &terminal,
+                "asked",
+            ),
+            ("paga la factura", "Yes, pay it", &terminal, "asked"),
+            // The last word on an order can be the Return in its form.
+            ("paga la factura", "La primera de las dos", &form, "asked"),
+        ] {
+            let mut desk = desk();
+            desk.settings.asks = asks;
+            let line = format!("type \"{typed}\"");
+            let lines = [(&*line, Some(on)), ("press return", Some(on))];
+            let became = becomes(&desk, AskedFor::in_words(words), &lines).await;
+            assert_eq!(became.last(), Some(&becomes_of), "{words}: {typed}, {asks:?}");
+        }
+    }
+}
+
 /// Whoever runs the lines finds out what has the keys only when somebody may hear of it.
 #[test]
 fn they_always_hear_of_money_and_of_messages_when_it_may_not_send() {

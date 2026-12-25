@@ -22,8 +22,10 @@ use crate::keys::{Held, MODIFIER_KEYS, reported_name};
 use crate::phrases::{PAY_AGAIN, PAY_FIRST, Phrase};
 use crate::reply::Reply;
 use crate::rules::Rules;
+use crate::typed_line::is_a_sentence;
 use crate::verdict::{Action, Verdict};
 use crate::words::names_a_password;
+use crate::yes_or_no::says_to_pay;
 use crate::{fast_path, floor, own, question, risk};
 
 /// Why what they dictated is not sent, for the model.
@@ -383,7 +385,7 @@ impl Gate {
                 return (Verdict { reason, ..verdict }, false);
             }
             // Of these they always hear.
-            if asked.costs(does, on) || self.asks_to_send(cmd, &asked, does, on, &held) {
+            if self.costs(cmd, &asked, does, on, &held) || self.asks_to_send(cmd, &asked, does, on, &held) {
                 return (verdict, false);
             }
             let is_asked_for = |does: &Effects| match does.contains(&Effect::Itself) {
@@ -429,6 +431,23 @@ impl Gate {
         let is_command = self.is_command(on) == Some(true);
         let asks = self.settings.asks == Asks::First;
         sends && !is_command && !asks && self.keyboard.keeps_draft(cmd, on, held, asked.text())
+    }
+
+    /// Whether money may go out by this line. What tells the program in a terminal something, as Claude Code, pays
+    /// nothing, whatever it speaks of. A command may, and so may the answer to a program that asks for one.
+    fn costs(
+        &self,
+        cmd: &Command,
+        asked: &AskedFor,
+        does: Option<&Effects>,
+        on: Option<&Element>,
+        held: &Held,
+    ) -> bool {
+        let only_sends = does.is_some_and(|does| does.iter().eq([&Effect::Sends]));
+        let is_told = |line: String| is_a_sentence(&line) && !says_to_pay(&line);
+        let tells_a_program =
+            || self.is_command(on) == Some(true) && self.keyboard.run_by(cmd, held).is_some_and(is_told);
+        asked.costs(does, on) && !(only_sends && tells_a_program())
     }
 
     /// They want to be asked before anything goes out, or it is none of the messages that
@@ -489,13 +508,13 @@ impl Gate {
 
     fn question(&self, cmd: &Command, verdict: &Verdict) -> Ask {
         let (does, on, asked) = (verdict.does.as_ref(), verdict.target.as_deref(), self.user.asked_for());
-        let costs = asked.costs(does, on);
+        let (held, app) = (self.down(&BTreeSet::new()), self.user.app());
+        let costs = self.costs(cmd, &asked, does, on, &held);
         let is_told = match costs {
             // Whatever they chose for the rest.
             true => self.settings.may.pays && asked.pays(),
             false => self.settings.asks == Asks::Announces,
         };
-        let (held, app) = (self.down(&BTreeSet::new()), self.user.app());
         let is_kept = self.asks_to_send(cmd, &asked, does, on, &held) || password(cmd, on).is_some();
         let by_itself = is_told && !is_kept && !verdict.needs_yes && !asked.waits_for(does);
         let tongue = asked.tongue();
