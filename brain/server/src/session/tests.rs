@@ -596,7 +596,9 @@ async fn what_they_say_while_it_counts_down_stops_it_and_is_heard() {
             sleep(Duration::from_secs(2)).await;
             assert!(model.prompt(1).contains(text), "{}", model.prompt(1));
             assert_eq!(world.app.lines(), ["press cmd+s"], "{text}");
-            assert_eq!(world.waits(), Some(("Quit this app".into(), true)), "{text}");
+            // In the language that they speak by now.
+            let goes_by_itself = world.waits().map(|(_, by_itself)| by_itself);
+            assert_eq!(goes_by_itself, Some(true), "{text}");
             world.types("vale", spoken).await;
             assert_eq!(world.app.lines()[1], "press cmd+q");
             assert_eq!(world.app.values("error", "message"), [""; 0]);
