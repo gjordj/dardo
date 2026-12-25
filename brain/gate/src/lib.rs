@@ -63,6 +63,7 @@ mod rows;
 pub mod rules;
 mod scripts;
 mod several;
+mod shop;
 mod spoken;
 mod still;
 #[cfg(test)]

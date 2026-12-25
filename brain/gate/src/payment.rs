@@ -6,6 +6,7 @@ use dardo_protocol::Payment;
 
 use crate::effect::Effect;
 use crate::question::{NAME_CHARS, short};
+use crate::shop::shop;
 use crate::total::total;
 use crate::words::{amount, amount_to, effects, has_an_amount};
 
@@ -16,11 +17,14 @@ pub(crate) fn paid_by(on: &Element, listed: &[Element]) -> Payment {
     // "Pay $5" in "Pay $4 to Ana" is more than she gets.
     let is_as_much = |(amount, _): &(&str, &str)| own.is_none_or(|own| own == *amount);
     let somebody = pays_somebody(on.name()).or_else(|| pays_somebody(&on.dialog).filter(is_as_much));
+    let total = total(listed, on);
     // "3 x $20 or $58" is not clear, and the total does not make it so.
-    let around = || total(listed, on).filter(|_| !has_an_amount(on.name()));
+    let all = total.filter(|_| !has_an_amount(on.name()));
+    // They check out where there is a total, and the page is that of the shop then.
+    let seller = || total.and_then(|_| shop(listed, on));
     Payment {
-        amount: own.or_else(|| amount(&on.dialog)).or_else(around).map(str::to_owned),
-        to: somebody.map(|(_, who)| short(who, NAME_CHARS)),
+        amount: own.or_else(|| amount(&on.dialog)).or(all).map(str::to_owned),
+        to: somebody.map(|(_, who)| short(who, NAME_CHARS)).or_else(seller),
         what: None,
     }
 }
@@ -104,6 +108,28 @@ mod tests {
                 amount,
                 "{name} in {dialog}"
             );
+        }
+    }
+
+    #[test]
+    fn a_shop_gets_it_where_a_total_stands() {
+        let text = |role: &str, title: &str, value: &str| Element {
+            value: value.into(),
+            ..element(role, title)
+        };
+        let address = text("AXTextField", "Address and search bar", "tostado.example");
+        let total = text("AXStaticText", "", "Total: 18,40 €");
+        for (button, around, to) in [
+            ("Pagar 18,40 €", vec![&address, &total], Some("tostado.example")),
+            ("Pagar", vec![&address, &total], Some("tostado.example")),
+            ("Pagar 18,40 € a Ana", vec![&address, &total], Some("Ana")),
+            // It can be the page of a bank.
+            ("Pagar 18,40 €", vec![&address], None),
+            ("Pagar 18,40 €", vec![&total], None),
+        ] {
+            let button = element("AXButton", button);
+            let listed: Vec<Element> = around.into_iter().chain([&button]).cloned().collect();
+            assert_eq!(paid_by(&button, &listed).to.as_deref(), to, "{listed:?}");
         }
     }
 }

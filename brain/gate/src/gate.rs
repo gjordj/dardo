@@ -586,7 +586,8 @@ impl Gate {
     /// The question, with what the window shows where the button of a payment says too little.
     async fn to_ask(&self, cmd: &Command, verdict: &Verdict) -> Ask {
         let ask = self.question(cmd, verdict, &[]);
-        if ask.payment.as_ref().is_none_or(|payment| payment.amount.is_some()) {
+        let is_known = |payment: &Payment| payment.amount.is_some() && payment.to.is_some();
+        if ask.payment.as_ref().is_none_or(is_known) {
             return ask;
         }
         let listed = self.user.in_front().await.unwrap_or_default();

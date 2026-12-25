@@ -153,13 +153,16 @@ async fn each_price_has_its_own_end() {
 
 /// The button says only "Pagar", and they put one more in while it asked.
 #[tokio::test(flavor = "local", start_paused = true)]
-async fn the_sum_can_stand_beside_the_word_total() {
+async fn the_sum_and_the_shop_can_stand_elsewhere_in_the_window() {
     let lists = json!({"capabilities": ["payments", "countdown", "cancel", "ax.query", "ax.at", "ax.kept"]});
     let (world, _) = with_claude(lists, [PRESSES, "paid\nDONE"]);
     let page = |sum: &str| {
         let text =
             |words: &str, x: i64| json!({"role": "AXStaticText", "value": words, "x": x, "y": 60, "w": 40, "h": 10});
-        vec![named("AXButton", "Pagar"), text("Total", 0), text(sum, 80)]
+        let (total, sum, tab) = (text("Total", 0), text(sum, 80), text("Tostado | Pago", 0));
+        let address = json!({"role": "AXTextField", "title": "Address and search bar", "value": "tostado.example/pago",
+            "x": 0, "y": 80, "w": 40, "h": 10});
+        vec![address, tab, named("AXButton", "Pagar"), total, sum]
     };
     world.app.shows.replace(page("18,40 €"));
     world.types("paga la factura", false).await;
@@ -167,8 +170,8 @@ async fn the_sum_can_stand_beside_the_word_total() {
     for sum in ["18,40 €", "22,40 €"] {
         assert_eq!(world.app.lines(), [""; 0]);
         let asked = world.app.heard("confirm.request").pop().unwrap();
-        assert_eq!(asked["payment"], json!({ "amount": sum }));
-        assert_eq!(asked["summary"], format!("¿Pago {sum}? Di «sí, paga»"));
+        assert_eq!(asked["payment"], json!({"amount": sum, "to": "Tostado"}));
+        assert_eq!(asked["summary"], format!("¿Pago {sum} a «Tostado»? Di «sí, paga»"));
         pays::clicks_yes(&world).await;
     }
     sleep(Duration::from_secs(20)).await;
