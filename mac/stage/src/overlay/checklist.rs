@@ -78,8 +78,11 @@ const SHORT_ROUND: f64 = 18.0;
 const SHORT_CROSS: f64 = 18.0;
 /// Over the line that says how to talk to it. That is none of the others.
 const APART: f64 = 13.0;
-/// Of a part. It has one where they would not all fit on the display.
+/// Of a part, at most. It has fewer where they would not all fit on the display.
 const LINES: usize = 2;
+/// Of a step. It can be a message with the name of whoever gets it, and the user says yes to the
+/// words that they see.
+const OF_A_STEP: usize = 3;
 
 pub(crate) struct Checklist {
     pub plate: Plate,
@@ -136,9 +139,15 @@ impl Checklist {
             set.map(|(says, wide)| Entry::new(large, says, wide, lines, is_from_right))
                 .collect()
         };
-        let mut entries = set(LINES);
-        if form.high(&entries) * canvas.zoom() > room(display).h {
-            entries = set(1);
+        let most = match list.kind {
+            Kind::Steps => OF_A_STEP,
+            Kind::Short | Kind::Theirs | Kind::News { .. } => LINES,
+        };
+        let mut entries = set(most);
+        for fewer in (1..most).rev() {
+            if form.high(&entries) * canvas.zoom() > room(display).h {
+                entries = set(fewer);
+            }
         }
         let mut wide = WIDE;
         if is_short {
