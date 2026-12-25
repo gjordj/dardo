@@ -36,8 +36,11 @@ const PAID: Duration = Duration::from_millis(2200);
 const CANCELLED: Duration = Duration::from_secs(1);
 /// Whoever heard them aloud tells within that what it was.
 const TOLD: Duration = Duration::from_secs(2);
-/// Nobody knows what came of it when no word of the shop has come until then.
-const AT_MOST: Duration = Duration::from_secs(60);
+/// While it pays its card is on the page that says what comes of it, and they may have to do something
+/// there, as to write a code. So it goes once Dardo has seen that page, but for the time that they
+/// need to see that it pays, and at the latest after so long.
+const PAYS_AT_LEAST: Duration = Duration::from_secs(1);
+const PAYS_AT_MOST: Duration = Duration::from_secs(5);
 /// Its light moves so long after they were last at it. Then it stands still until they are again.
 const AWAKE: Duration = Duration::from_secs(30);
 /// The words nod no more than once in so long.
@@ -53,7 +56,7 @@ pub(crate) struct Paying {
     pub words: PayWords,
     /// It goes by itself unless they stop it like that. `None`: it waits for their yes.
     pub stops: Option<Stops>,
-    /// When its card came up.
+    /// When its card came up: once more when it had gone, and something came of it.
     pub up: Instant,
     /// When these words did: they can be in another language since.
     pub since: Instant,
@@ -64,6 +67,8 @@ pub(crate) struct Paying {
     they_talk: bool,
     /// When their yes came, or its time was over.
     yes: Option<Instant>,
+    /// When Dardo saw the page after that.
+    seen: Option<Instant>,
     end: Option<End>,
 }
 
@@ -130,6 +135,7 @@ impl Paying {
             is_pointed: false,
             they_talk: false,
             yes: None,
+            seen: None,
             end: None,
         }
     }
@@ -181,17 +187,25 @@ impl Paying {
         }
     }
 
-    pub fn paid(&mut self, now: Instant) {
-        let since = self.pays_since().unwrap_or(now).max(now);
-        self.ends(Came::Paid, since, Stay::of(PAID, since));
+    /// Dardo sees the page since it pressed the shop's button.
+    pub fn is_seen(&mut self, now: Instant) {
+        self.seen = self.seen.or(Some(now));
     }
 
-    /// They do not want it.
+    pub fn paid(&mut self, now: Instant) {
+        let since = self.pays_since().unwrap_or(now).max(now);
+        self.ends(Came::Paid, since, |since| Stay::of(PAID, since));
+    }
+
+    /// They do not want it, or not any more.
     pub fn cancelled(&mut self, now: Instant) {
         // Nothing fills what ends by itself but its time.
-        let no = Some(now).filter(|_| self.stops.is_none());
-        let since = no.map_or(now, |no| no + NO);
-        self.ends(Came::Cancelled, since, Stay::of(CANCELLED, since));
+        let no = Some(now).filter(|_| self.stops.is_none() && self.yes.is_none());
+        // After their yes this can be because it costs something else by now, and then they are asked
+        // again in a moment: that is all there is to see.
+        let is_at_once = no.is_none() && self.yes.is_none();
+        let since = if is_at_once { now } else { now + NO };
+        self.ends(Came::Cancelled, since, |since| Stay::of(CANCELLED, since));
         if let Some(end) = self.end.as_mut().filter(|end| end.came == Came::Cancelled) {
             end.no = end.no.or(no);
         }
@@ -199,12 +213,12 @@ impl Paying {
 
     /// As long as one reads why.
     pub fn failed(&mut self, why: &str, now: Instant) {
-        self.ends(Came::Failed, now, Stay::to_read(why, now));
+        self.ends(Came::Failed, now, |since| Stay::to_read(why, since));
     }
 
     /// Nothing is known of it.
     pub fn leaves(&mut self, now: Instant) {
-        self.ends(Came::Unknown, now, Stay::of(Duration::ZERO, now));
+        self.ends(Came::Unknown, now, |since| Stay::of(Duration::ZERO, since));
     }
 
     /// They said something, and it will be told whether that was a yes.
@@ -212,16 +226,27 @@ impl Paying {
         self.leaves(now + TOLD);
     }
 
-    fn ends(&mut self, came: Came, since: Instant, stay: Stay) {
+    fn ends(&mut self, came: Came, since: Instant, stays: impl FnOnce(Instant) -> Stay) {
         // What is paid stays paid.
-        if !self.is(came) && !self.is(Came::Paid) {
-            self.end = Some(End {
-                came,
-                since,
-                no: None,
-                stay,
-            });
+        if self.is(came) || self.is(Came::Paid) {
+            return;
         }
+        let since = match self.goes_since(since) {
+            // It has nothing to say, and is on its way already.
+            Some(goes) if came == Came::Unknown => goes,
+            // It comes once more to say it.
+            Some(_) if self.is_gone(since) => {
+                self.up = since;
+                since + STANDS
+            }
+            _ => since,
+        };
+        self.end = Some(End {
+            came,
+            since,
+            no: None,
+            stay: stays(since),
+        });
     }
 
     fn is(&self, came: Came) -> bool {
@@ -243,12 +268,25 @@ impl Paying {
     fn goes_since(&self, now: Instant) -> Option<Instant> {
         match &self.end {
             Some(end) => end.stay.over(now),
-            None => self.yes.map(|yes| yes + AT_MOST).filter(|over| now >= *over),
+            None => self.leaves_the_page().filter(|over| now >= *over),
         }
     }
 
+    /// From when on they see all of the page while it pays.
+    fn leaves_the_page(&self) -> Option<Instant> {
+        let pays = self.pays_since()?;
+        let seen = self.seen.map(|seen| seen.max(pays + PAYS_AT_LEAST));
+        earliest([seen, Some(pays + PAYS_AT_MOST)])
+    }
+
+    /// Nobody sees it now. While it pays it can come once more.
     pub fn is_gone(&self, now: Instant) -> bool {
         self.goes_since(now).is_some_and(|goes| now >= goes + GOES)
+    }
+
+    /// It is gone, and nothing more can come of it.
+    pub fn is_over(&self, now: Instant) -> bool {
+        self.end.is_some() && self.is_gone(now)
     }
 
     /// Whether one still sees what there is to say to it.
@@ -369,13 +407,61 @@ pub(crate) mod tests {
         let at = |ms: u64| start + Duration::from_millis(ms);
         let mut paying = paying(start);
         paying.pays(at(1000));
-        for ms in [1000, 1700, 30_000, 60_999, 61_000, 90_000] {
+        for ms in [1000, 1700, 6699, 6700, 30_000, 90_000] {
             assert_eq!(paying.beat(at(ms)).paid, None, "after {ms}");
         }
-        assert!(paying.is_gone(at(61_320)), "it goes, and says nothing");
         paying.paid(at(5000));
         assert_eq!(paying.beat(at(6000)).paid, Some(1.0));
         assert!(!paying.is_gone(at(7519)) && paying.is_gone(at(7520)));
+    }
+
+    /// The bank wants a code on the page that its card is on.
+    #[test]
+    fn it_is_off_the_page_while_it_pays_and_comes_back_to_say_what_came_of_it() {
+        let start = Instant::now();
+        let at = |ms: u64| start + Duration::from_millis(ms);
+        for (seen, goes) in [(None, 6700), (Some(1800), 2700), (Some(4000), 4000), (Some(9000), 6700)] {
+            let mut paying = paying(start);
+            paying.pays(at(1000));
+            if let Some(seen) = seen {
+                paying.is_seen(at(seen));
+            }
+            assert_eq!(paying.beat(at(goes - 1)).goes, None, "{seen:?}");
+            assert!(paying.beat(at(goes)).goes.is_some() && !paying.is_gone(at(goes + 319)));
+            assert!(
+                paying.is_gone(at(goes + 320)) && !paying.is_over(at(80_000)),
+                "{seen:?}"
+            );
+            assert_eq!(paying.changes(at(80_000)), None, "nothing is painted meanwhile");
+
+            let ended = |end: &dyn Fn(&mut Paying)| {
+                let mut paying = paying.clone();
+                end(&mut paying);
+                paying
+            };
+            let paid = ended(&|paying| paying.paid(at(80_000)));
+            assert_eq!((paid.up, paid.is_gone(at(80_000))), (at(80_000), false));
+            assert_eq!(paid.end(at(80_259)), None, "first it stands");
+            assert_eq!(paid.end(at(80_260)), Some((Came::Paid, at(80_260))));
+            assert!(!paid.is_over(at(82_779)) && paid.is_over(at(82_780)));
+            let failed = ended(&|paying| paying.failed("Nobody knows", at(80_000)));
+            assert_eq!(failed.end(at(80_260)), Some((Came::Failed, at(80_260))));
+            let unknown = ended(&|paying| paying.leaves(at(80_000)));
+            assert!(unknown.is_over(at(80_000)), "it does not come to say nothing");
+        }
+    }
+
+    /// "Sí, paga… no, cancela."
+    #[test]
+    fn a_no_after_their_yes_is_seen_unless_they_are_asked_again() {
+        let start = Instant::now();
+        let at = |ms: u64| start + Duration::from_millis(ms);
+        let mut paying = paying(start);
+        paying.pays(at(1000));
+        paying.cancelled(at(1500));
+        assert_eq!((paying.end(at(2149)), paying.beat(at(2149)).no), (None, None));
+        assert_eq!(paying.says(at(2150)), Some(("Canceled", at(2150))));
+        assert!(paying.is_gone(at(3470)));
     }
 
     #[test]
@@ -403,11 +489,11 @@ pub(crate) mod tests {
         paying.was_heard(at(1000));
         assert!(paying.is_asked(at(2999)), "it is told in a moment what it was");
         paying.pays(at(1300));
-        assert!(paying.is_paying() && !paying.is_gone(at(9000)));
-        paying.paid(at(9000));
-        paying.pays(at(9100));
+        assert!(paying.is_paying() && !paying.is_gone(at(6000)));
+        paying.paid(at(6000));
+        paying.pays(at(6100));
         assert!(!paying.is_paying());
-        assert_eq!(paying.end(at(9100)), Some((Came::Paid, at(9000))));
+        assert_eq!(paying.end(at(6100)), Some((Came::Paid, at(6000))));
     }
 
     #[test]

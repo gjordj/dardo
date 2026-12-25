@@ -80,6 +80,7 @@ pub const TEXTS: Texts = Texts {
     paid: "Paid",
     nothing_goes_out: "Canceled",
     not_paid: |why| format!("It was not paid. {why}"),
+    paid_or_not: "I can't tell whether it was paid.",
 
     first_see: "First see what is sent",
     still_starting: "Still starting",

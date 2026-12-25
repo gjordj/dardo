@@ -16,6 +16,7 @@ use crate::ports::Provider;
 use crate::session::Plan;
 use crate::sharing::Sharing;
 use crate::show::now;
+use crate::tongue::texts_in;
 use crate::view::{Fix, Problem, Rehearsal};
 
 /// It says it in the language that the windows have by then.
@@ -84,6 +85,12 @@ impl App {
         }
     }
 
+    /// Of a payment that has begun: whoever could tell what comes of it is about to go. `None`: there is none.
+    pub(super) fn is_paid_or_not(&self) -> Option<&'static str> {
+        let is_paying = self.show.stage.is_paying();
+        is_paying.then(|| texts_in(self.tongue).notices.paid_or_not)
+    }
+
     /// Nothing of the session goes on, and nothing that it brought. Why, if it
     /// was the brain that ended it.
     pub(super) async fn leave(&mut self) -> Option<String> {
@@ -97,6 +104,9 @@ impl App {
         self.view.doing = None;
         self.tasks.end();
         self.orders.end();
+        if let Some(unknown) = self.is_paid_or_not() {
+            self.is_not_paid(unknown);
+        }
         let stage = &mut self.show.stage;
         stage.answered(false, now());
         stage.cancel_preview(now());

@@ -107,6 +107,7 @@ impl App {
             Told::Asks { about, within, .. } => stage.ask(asks(self.tongue, about), within, now()),
             Told::SaysTooLittle => stage.nods(now()),
             Told::Pays => stage.pays(now()),
+            Told::SeesThePage => stage.sees_the_page(now()),
             Told::Paid(ended, why) => self.shows_payment(ended, why.as_deref()),
             Told::Answered => stage.answered_aloud(now()),
             Told::NeverMind => stage.answered(false, now()),
@@ -241,16 +242,20 @@ impl App {
 
     /// What came of it, and never more than the brain knows.
     fn shows_payment(&mut self, ended: Paid, why: Option<&str>) {
-        let wrong = match ended {
-            Paid::Yes => return self.show.stage.paid(now()),
-            Paid::No => why.map(texts_in(self.tongue).notices.not_paid),
-            // Where nobody has looked, there is nothing to say.
-            Paid::Unknown => why.map(str::to_owned),
-        };
-        self.show.stage.not_paid(wrong.as_deref(), now());
-        if let Some(wrong) = wrong {
-            self.reads(&wrong);
+        match (ended, why) {
+            (Paid::Yes, _) => self.show.stage.paid(now()),
+            (Paid::No, None) => self.show.stage.not_paid(None, now()),
+            (Paid::No, Some(why)) => self.is_not_paid(&(texts_in(self.tongue).notices.not_paid)(why)),
+            // Nobody has looked, or somebody says it already.
+            (Paid::Unknown, None) => self.show.stage.nothing_is_known(now()),
+            (Paid::Unknown, Some(why)) => self.is_not_paid(why),
         }
+    }
+
+    /// As far as anybody knows.
+    pub(super) fn is_not_paid(&mut self, why: &str) {
+        self.show.stage.not_paid(Some(why), now());
+        self.reads(why);
     }
 
     /// To what waits for them.
@@ -352,9 +357,15 @@ impl App {
 
     /// Another session opens after a pause, or for the next thing they want.
     async fn lost_brain(&mut self) {
+        let unknown = self.is_paid_or_not();
         let broken = Broken::Stopped(self.leave().await);
         if self.brain_failed() == 1 {
-            self.give_up(&broken.notice(&self.shown().notices));
+            let mut notice = broken.notice(&self.shown().notices);
+            // First what is about their money.
+            if let Some(unknown) = unknown {
+                notice.full = format!("{unknown} {}", notice.full);
+            }
+            self.give_up(&notice);
         }
         self.broken = Some(broken);
     }
