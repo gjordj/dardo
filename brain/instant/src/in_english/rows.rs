@@ -22,6 +22,8 @@ pub struct Row {
     pub forms: Ways,
     /// They change nothing, wherever they stand. Nor does "please", which is in `answers.rs`.
     pub softly: Ways,
+    /// Nor do these, but where something is to be sent: "schick mir das" is said to somebody else.
+    pub but_to_send: Ways,
     /// At one of the ends they make a question of an order.
     pub can_you: Ways,
     /// Wherever they stand.
@@ -63,6 +65,7 @@ pub static ROWS: [Row; 12] = [
             "signale|signaler|signalez", "continue|continuer|continuez", "envoie|envoyer|envoyez", "papiers|papier",
         ],
         softly: &[],
+        but_to_send: &[],
         can_you: &[
             "[est-ce que] tu peux|pourrais", "[est-ce que] vous pouvez|pourriez",
             "peux-tu|pourrais-tu|pouvez-vous|pourriez-vous",
@@ -161,8 +164,8 @@ pub static ROWS: [Row; 12] = [
                 "qu'est-ce qu'il me reste sur|dans ma liste", "montre [moi] ma liste"]),
             ("report this", &["signale ça|cela|ceci|le", "signale le|ce problème|bug", "signale cette|l' erreur"]),
             ("close the tab", &["ferme l'|cet onglet [actuel]"]),
-            ("send it", &["[et] [maintenant] envoie le|la|ça|cela|ceci [maintenant]"]),
-            ("send", &["[et] [maintenant] envoie [maintenant]"]),
+            ("send it", &["[et] envoie le|la|ça|cela|ceci maintenant"]),
+            ("send", &["[et] [maintenant] envoie [ça|cela|ceci]", "[et] envoie maintenant"]),
         ],
         named: [
             ("open _", &["ouvre|ouvrez|ouvrir [moi] _", "lance|lancez|lancer [moi] _", "démarre|démarrer _"]),
@@ -197,10 +200,11 @@ pub static ROWS: [Row; 12] = [
             "fotografier|fotografiere|fotografieren", "die|der|das|den|dem|des", "dieser|diese|diesen|dieses|dies",
             "ein|eine|einen|einem|einer", "neuer|neue|neuen|neues", "nächster|nächste|nächsten|nächstes",
             "vorheriger|vorherige|vorherigen|vorheriges|voriger|vorige|vorigen|voriges", "lied|song|titel|track",
-            "ton|sound|audio", "seite|webseite", "schick|schicke|schicken", "abschicken|absenden|senden|sende|send",
+            "ton|sound|audio", "seite|webseite", "schick|schicke|schicken", "abschicken|absenden", "sende|senden|send",
             "tab|tap|dap",
         ],
-        softly: &["mal|doch|jetzt|sie|einfach|mir"],
+        softly: &["mal|doch|jetzt|sie|einfach"],
+        but_to_send: &["mir"],
         can_you: &["kannst|könntest|würdest du", "können|könnten|würden"],
         a_bit: &["ein [kleines] bisschen", "ein [klein] wenig", "ein stückchen", "etwas|bisschen"],
         orders: [
@@ -319,9 +323,9 @@ pub static ROWS: [Row; 12] = [
                 "[den|diesen] fehler melden", "das [problem] melden"]),
             ("close the tab", &["schließ den|diesen [aktuellen] tab", "mach den|diesen tab zu",
                 "[den|diesen] [aktuellen] tab schließen|zumachen"]),
-            ("send it", &["[und] schick es|das [ab|los]", "[und] schick ab|los", "[und] abschicken es|das [ab]",
-                "[und] es|das abschicken|schick"]),
-            ("send", &["[und] abschicken"]),
+            ("send it", &["[und] schick|sende es [ab|los]", "[und] schick|sende [das] ab|los",
+                "[und] es|das abschicken"]),
+            ("send", &["[und] abschicken|senden"]),
         ],
         named: [
             ("open _", &["öffne|öffnen _", "_ öffnen", "mach|mache _ auf", "_ aufmachen", "starte _", "_ starten"]),
@@ -365,6 +369,7 @@ pub static ROWS: [Row; 12] = [
             "invia|inviare|invii|manda|mandare|mandi",
         ],
         softly: &[],
+        but_to_send: &[],
         can_you: &["[mi] puoi|potresti|può|potrebbe"],
         a_bit: &["[solo] un po'|poco|pochino", "leggermente"],
         orders: [
@@ -458,7 +463,7 @@ pub static ROWS: [Row; 12] = [
                 "[che] cosa ho [ancora] nella|sulla mia lista", "mostra la mia lista"]),
             ("report this", &["segnalalo", "segnala questo|ciò", "segnala il|questo errore|problema|bug"]),
             ("close the tab", &["chiudi la|questa scheda [corrente|attuale]"]),
-            ("send it", &["[e] [adesso|ora] invialo|inviala|mandalo|mandala [adesso|ora]", "[e] invia questo"]),
+            ("send it", &["[e] [adesso|ora] invialo|inviala|mandalo|mandala [adesso|ora]"]),
             ("send", &["[e] [adesso|ora] invia [adesso|ora]"]),
         ],
         named: [
@@ -499,7 +504,8 @@ pub static ROWS: [Row; 12] = [
             "para|pra|pro", "isso|isto", "aba|guia|separador", "seção|secção|sessão", "tela|ecrã",
             "música|canção|faixa", "som|áudio", "alto|alta", "envia|envie|enviar|manda|mande|mandar",
         ],
-        softly: &["aí", "para mim"],
+        softly: &["aí"],
+        but_to_send: &["para mim"],
         can_you: &["[você] pode|poderia|consegue", "podes|poderias|consegues"],
         a_bit: &["[só|mais] um pouco|pouquinho|bocado|bocadinho"],
         orders: [
@@ -584,8 +590,8 @@ pub static ROWS: [Row; 12] = [
                 "o que [eu] tenho [ainda] na minha lista", "mostra [me] [a] minha lista"]),
             ("report this", &["reporta isso", "reporta o|esse erro|problema"]),
             ("close the tab", &["fecha a|esta|essa aba [atual]"]),
-            ("send it", &["[e] [agora] envia isso|isto|o|a [agora]"]),
-            ("send", &["[e] [agora] envia [agora]"]),
+            ("send it", &["[e] envia isso|isto agora"]),
+            ("send", &["[e] [agora] envia [isso|isto]", "[e] envia agora"]),
         ],
         named: [
             ("open _", &[]),
@@ -615,6 +621,7 @@ pub static ROWS: [Row; 12] = [
             "verstuur|versturen|verzend|verzenden",
         ],
         softly: &["even|eventjes|eens|maar|graag|nu", "voor mij"],
+        but_to_send: &[],
         can_you: &["kun|kan|wil|zou je|jij", "kunt|wilt|zou u"],
         a_bit: &["een [klein] beetje|stukje", "beetje|iets|wat|ietsje"],
         orders: [
@@ -708,7 +715,7 @@ pub static ROWS: [Row; 12] = [
             ("report this", &["meld dit|het", "meld de|deze fout|probleem|bug", "[deze] fout|probleem melden"]),
             ("close the tab", &["sluit het|dit|de|deze [huidige] tabblad",
                 "[het|dit|de|deze] [huidige] tabblad sluiten", "doe het|dit|de|deze tabblad dicht"]),
-            ("send it", &["[en] verstuur het|dit|hem|haar", "[en] stuur het|dit|hem|haar"]),
+            ("send it", &[]),
             ("send", &["[en] verstuur"]),
         ],
         named: [
@@ -744,7 +751,8 @@ pub static ROWS: [Row; 12] = [
             "sekcja|sekcję", "piosenka|piosenkę|utwór|kawałek", "piosenki|utworu|kawałka", "muzyka|muzykę",
             "wyślij|wysłać",
         ],
-        softly: &["mi|już|teraz|no"],
+        softly: &["już|teraz|no"],
+        but_to_send: &["mi"],
         can_you: &["[czy] możesz|mógłbyś|mogłabyś", "[czy] może|mógłby|mogłaby pan|pani"],
         a_bit: &["[jeszcze] troszeczkę|troszkę|trochę|odrobinę|nieco"],
         orders: [
@@ -820,7 +828,7 @@ pub static ROWS: [Row; 12] = [
                 "pokaż moją listę"]),
             ("report this", &["zgłoś to", "zgłoś [ten] problem|błąd"]),
             ("close the tab", &["zamknij [tę|tą] [bieżącą|obecną|aktualną] kartę"]),
-            ("send it", &["[i] wyślij to|ją|go"]),
+            ("send it", &["[i] wyślij ją|go"]),
             ("send", &["[i] wyślij"]),
         ],
         named: [
@@ -856,6 +864,7 @@ pub static ROWS: [Row; 12] = [
             "σίγαση|σήγαση", "σίγασης|σήγασης",
         ],
         softly: &[],
+        but_to_send: &[],
         can_you: &[],
         a_bit: &["[ένα] λίγο|λιγάκι"],
         orders: [
@@ -928,7 +937,7 @@ pub static ROWS: [Row; 12] = [
             ("what's on my list", &["τι έχω|υπάρχει|έχει [ακόμα] στη λίστα μου", "δείξε [μου] τη λίστα μου"]),
             ("report this", &["ανάφερε το|αυτό", "ανάφερέ το", "ανάφερε [αυτό] το πρόβλημα|σφάλμα"]),
             ("close the tab", &["κλείσε [αυτή|αυτήν] [την] [τρέχουσα] καρτέλα", "κλείσε καρτέλας"]),
-            ("send it", &["[και] στείλε το|αυτό [τώρα]"]),
+            ("send it", &["[και] στείλε το|αυτό τώρα"]),
             ("send", &["[και] στείλε [τώρα]"]),
         ],
         named: [
@@ -958,6 +967,7 @@ pub static ROWS: [Row; 12] = [
             "أخرى|آخر", "إدخال|الإدخال|enter|إنتر", "هذا|هذه|ذلك", "أرسل|أرسلي|إرسال",
         ],
         softly: &[],
+        but_to_send: &[],
         can_you: &[],
         a_bit: &["قليلا|شوية|شوي"],
         orders: [
@@ -1025,7 +1035,7 @@ pub static ROWS: [Row; 12] = [
             ("what's on my list", &["ماذا|ما يوجد|لدي|عندي في قائمتي", "أرني قائمتي"]),
             ("report this", &["أبلغ عن هذا", "أبلغ عن [هذه] المشكلة|الخطأ"]),
             ("close the tab", &["أغلق [هذه] علامة التبويب [هذه|الحالية]", "أغلق [هذا] التبويب [هذا|الحالي]"]),
-            ("send it", &["أرسله|أرسلها|أرسليه|أرسليها [الآن]", "وأرسله|وأرسلها", "أرسل هذا|هذه [الآن]"]),
+            ("send it", &["أرسله|أرسلها|أرسليه|أرسليها [الآن]", "وأرسله|وأرسلها", "أرسل هذا|هذه الآن"]),
             ("send", &["أرسل|وأرسل [الآن]"]),
         ],
         named: [
@@ -1051,6 +1061,7 @@ pub static ROWS: [Row; 12] = [
             "明るく|あかるく", "暗く|くらく",
         ],
         softly: &["て|る|して|する|を|下さい|ね"],
+        but_to_send: &[],
         can_you: &["くれますか|くれませんか|くれる|くれない|もらえますか|もらえませんか|もらえる", "いただけますか|いただけませんか|できますか|できる"],
         a_bit: &["もう少しだけ|もうちょっとだけ|もう少し|もうちょっと|少しだけ|ちょっとだけ|少し|ちょっと"],
         orders: [
@@ -1134,6 +1145,7 @@ pub static ROWS: [Row; 12] = [
             "영상|동영상|비디오", "이거|이것|그거|그것", "다|모두|전체|전부",
         ],
         softly: &["해|하기|하세요|하십시오|해요|세요|십시오|요", "줘|주세요|주십시오", "좀|을|를"],
+        but_to_send: &[],
         can_you: &["줄래|줄래요|주실래요|주시겠어요", "줄|주실 수 있어|있어요|있나요"],
         a_bit: &["조금만 더", "조금 더", "조금만|조금|살짝|약간"],
         orders: [
@@ -1221,7 +1233,8 @@ pub static ROWS: [Row; 12] = [
             "截图|截屏|屏幕快照", "拍|拍摄", "调高|吊高|调大|提高|增大|增加|加大|增强|开大", "调低|掉低|调小|降低|减小|减少|关小", "大声|大点声", "小声|小点声", "音乐|歌曲",
             "视频|影片", "剪贴板|剪贴簿", "卡片|气泡", "清单|列表", "跳到|切换到|切到|换到|去到",
         ],
-        softly: &["帮我|给我|麻烦|一下|吧|把|将"],
+        softly: &["帮我|麻烦|一下|吧|把|将"],
+        but_to_send: &["给我"],
         can_you: &["你可以|你能|能不能|可不可以|可以|能否|能|吗|嘛"],
         a_bit: &["一点点|一点儿|一点|一些|稍微|稍稍|点|些"],
         orders: [
@@ -1283,8 +1296,8 @@ pub static ROWS: [Row; 12] = [
             ("what's on my list", &["我 的 清单 [上|里] [还] 有 什么", "显示|查看|看看 我 的 清单"]),
             ("report this", &["报告|反馈 这个 [问题|错误]", "报告|反馈 问题|错误"]),
             ("close the tab", &["关掉 [这|当前|目前] [个] 标签", "[这|当前|目前] [个] 标签 关掉"]),
-            ("send it", &["发 出去", "发送 [出去]", "它|这|这个 发 出去", "它|这|这个 发送 [出去]", "发送 它|这个"]),
-            ("send", &[]),
+            ("send it", &["发|发送 出去", "它|这|这个 发 出去", "它|这|这个 发送 [出去]", "发送 它"]),
+            ("send", &["发送"]),
         ],
         named: [
             ("open _", &["打开|打開|開啟|启动|啟動 [一下] _", "把 _ 打开|打開|開啟"]),
@@ -1305,7 +1318,8 @@ pub static ROWS: [Row; 12] = [
             "cuộn|kéo|lướt|vuốt", "tab|thẻ", "nhấn|bấm|ấn|nhấp|click|kích", "sang|đến|tới|qua", "tăng|nâng", "giảm|hạ",
             "mở|bật", "gửi|gởi", "quay|trở", "vặn|chỉnh|vạn", "copy|chép",
         ],
-        softly: &["đi|hãy|giùm|hộ|nào|với|giúp|cái|chiếc", "cho tôi|mình", "giúp mình"],
+        softly: &["đi|hãy|giùm|hộ|nào|với|giúp|cái|chiếc", "giúp mình"],
+        but_to_send: &["cho tôi|mình"],
         can_you: &["[bạn] có thể", "được không"],
         a_bit: &["một chút|tí|xíu|ít", "chút xíu", "chút"],
         orders: [
@@ -1381,8 +1395,8 @@ pub static ROWS: [Row; 12] = [
                 "xem danh sách của tôi"]),
             ("report this", &["báo cáo [điều] này", "báo [cáo] lỗi|vấn đề [này]"]),
             ("close the tab", &["đóng|tắt tab [này]", "đóng|tắt tab hiện tại", "đóng tao này|hiện tại"]),
-            ("send it", &["gửi nó|này [ngay]", "gửi tin nhắn này"]),
-            ("send", &["gửi [ngay|luôn]"]),
+            ("send it", &["gửi nó|này ngay"]),
+            ("send", &["gửi [ngay|luôn]", "gửi nó|này", "gửi tin nhắn này"]),
         ],
         named: [
             ("open _", &["mở _ [lên]", "khởi động _"]),

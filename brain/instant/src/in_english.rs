@@ -32,6 +32,8 @@ const QUESTION_MARKS: [char; 4] = ['?', '？', '؟', ';'];
 const FIRST_THAT_RUNS_ON: char = '\u{3000}';
 /// They stand before a request in all of them. What each one has beside these is in `answers.rs`.
 const BEFORE: &str = "ok|okay|hey";
+/// The orders by which something goes out to somebody.
+const SENDS: [&str; 2] = ["send it", "send"];
 
 static TABLE: LazyLock<Vec<Spoken>> = LazyLock::new(|| {
     let pairs = ROWS
@@ -99,9 +101,11 @@ struct Spoken {
     /// then nobody looks any further.
     known: HashSet<String>,
     please: Vec<String>,
-    /// All that changes nothing, "please" too. This and `a_bit` may stand anywhere, so each of them is written with the
-    /// gaps around it.
+    /// All that changes nothing, "please" too. This and the next two may stand anywhere, so each of them is written with
+    /// the gaps around it.
     softly: Vec<String>,
+    /// Those of `softly` that change what is to be sent.
+    but_to_send: Vec<String>,
     a_bit: Vec<String>,
     /// Of the agent.
     name: Vec<String>,
@@ -129,6 +133,8 @@ struct Around {
     is_named: bool,
     /// "Okay", "please".
     had_more: bool,
+    /// "Schick mir das": whoever says it wants to have it.
+    is_for_them: bool,
 }
 
 impl Writing {
@@ -236,8 +242,10 @@ impl Spoken {
         let writing = Writing::new(row, answers);
         let cell = |cell: &str| -> Vec<String> { writing.letters(cell).split('|').map(String::from).collect() };
         let please = longest_first(cell(answers.please).iter().map(|way| writing.plain(way)));
-        let softly = [writing.ways(row.softly), please.clone()].concat();
-        let softly = longest_first(softly.iter().map(|way| writing.between_gaps(&writing.plain(way))));
+        let anywhere =
+            |ways: Vec<String>| longest_first(ways.iter().map(|way| writing.between_gaps(&writing.plain(way))));
+        let but_to_send = writing.ways(row.but_to_send);
+        let softly = anywhere([writing.ways(row.softly), but_to_send.clone(), please.clone()].concat());
         let bare = |way: &String| {
             let said = writing.plain(way);
             writing.without(&said, &softly).unwrap_or(said)
@@ -260,7 +268,8 @@ impl Spoken {
             is_same
         });
         // Of a pattern the signs in it are none.
-        let patterns = [row.forms, row.softly, row.can_you, row.a_bit].into_iter().flatten();
+        let patterns = [row.forms, row.softly, row.but_to_send, row.can_you, row.a_bit];
+        let patterns = patterns.into_iter().flatten();
         let patterns = patterns.chain(row.orders.iter().flat_map(|(_, ways)| *ways));
         let cells = [answers.please, answers.before, answers.thanks, BEFORE, NAME];
         let mut known = HashSet::new();
@@ -269,6 +278,7 @@ impl Spoken {
         }
         Spoken {
             known,
+            but_to_send: anywhere(but_to_send),
             a_bit: a_bit.iter().map(|word| writing.between_gaps(word)).collect(),
             name: words(cell(NAME)),
             before: words(cell(&[answers.before, BEFORE].join("|"))),
@@ -290,6 +300,7 @@ impl Spoken {
         let said = self.writing.plain(letters);
         let around = Around {
             had_more: self.writing.after(&said, &self.please).is_some(),
+            is_for_them: self.writing.without(&said, &self.but_to_send).is_some(),
             ..Around::default()
         };
         let said = self.writing.without(&said, &self.softly).unwrap_or(said);
@@ -351,8 +362,10 @@ impl Spoken {
     /// An order and nothing else, but how much of it.
     fn alone(&self, said: &str, around: Around) -> Option<Vec<String>> {
         let told = |said: &str, little| -> Option<Vec<String>> {
-            let ways = self.ways_to_say(said);
-            (!ways.is_empty()).then(|| ways.iter().map(|way| way.told(little, around)).collect())
+            let ways = self.ways_to_say(said).iter();
+            let ways = ways.filter(|way| !(around.is_for_them && SENDS.contains(&way.order)));
+            let told: Vec<String> = ways.map(|way| way.told(little, around)).collect();
+            (!told.is_empty()).then_some(told)
         };
         told(said, false).or_else(|| match self.writing.without(said, &self.a_bit)?.as_str() {
             "" => Some(vec!["a bit".into()]),
@@ -436,7 +449,7 @@ mod tests {
         ("Pause", &["pause"]),
         ("Mute", &["mute"]),
         ("Close Tab", &["close the tab"]),
-        ("Send", &["send it", "send"]),
+        ("Send", &SENDS),
     ];
 
     /// Every way to say an order that is in the table, as somebody writes it.
@@ -562,7 +575,7 @@ mod tests {
         for (order, way) in every_way() {
             let answers = is_stop(&way) || is_mute(&way) || is_yes_or_no(&way);
             // "Envíalo" is a yes as well, and a request when nothing waits.
-            let may = GOES_ON.contains(&order) || ["send it", "send"].contains(&order);
+            let may = GOES_ON.contains(&order) || SENDS.contains(&order);
             assert!(!answers || may, "“{way}” is {order}, and an answer");
         }
     }

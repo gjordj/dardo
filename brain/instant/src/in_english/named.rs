@@ -119,7 +119,11 @@ impl Named {
         Named {
             runs_on: writing.runs_on,
             verbs: around_a_name.iter().filter_map(longest).collect(),
-            softly: longest_first([all(row.softly), cell(answers.please)].concat().into_iter()),
+            softly: longest_first(
+                [all(row.softly), all(row.but_to_send), cell(answers.please)]
+                    .concat()
+                    .into_iter(),
+            ),
             before: longest_first(cell(&[answers.before, BEFORE].join("|")).into_iter()),
             name: cell(NAME),
             can_you: longest_first(all(row.can_you).into_iter()),

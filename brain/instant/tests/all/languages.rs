@@ -710,21 +710,26 @@ fn what_loses_something_is_said_in_the_plainest_words() {
     };
     assert_for_the_model(in_notes, close);
     let send_it: &[&str] = &[
-        "Envoie-le.",
+        "Envoie.",
         "Ok, envoie ça.",
+        "Envoie-le maintenant.",
+        "Schick es.",
         "Schick es ab.",
+        "Schick das bitte los.",
         "Und jetzt abschicken.",
         "Invialo.",
         "Envia isso.",
-        "Verstuur het.",
-        "Wyślij to.",
-        "Στείλε το.",
+        "Verstuur.",
+        "Wyślij ją.",
+        "Στείλε το τώρα.",
         "أرسلها.",
         "送信して。",
+        "これ送って。",
         "보내 줘.",
         "发送",
         "把它發出去。",
         "Gửi đi.",
+        "Gửi cái này đi.",
     ];
     for line in ["type \"Hola\"", "press cmd+v"] {
         for text in send_it {
@@ -766,6 +771,96 @@ fn what_loses_something_is_said_in_the_plainest_words() {
     ];
     assert_for_the_model(ASKED, &other);
     assert_for_the_model(after("type \"Hola\""), &other);
+}
+
+/// Nobody gets a message back. "Send me that" is said to somebody else, and where the thing is still to be named the
+/// order is not over: in many languages "it" and "that" are the words for "the".
+#[test]
+fn what_is_for_them_or_not_named_yet_is_not_sent() {
+    let said = [
+        "Schick mir das.",
+        "Bitte schick mir das.",
+        "Schick es mir.",
+        "Schick mir das mal ab.",
+        "Wyślij mi to.",
+        "Wyślij mi ją.",
+        "Manda isso pra mim.",
+        "Manda pra mim.",
+        "Envie isto para mim, por favor.",
+        "这个给我发送",
+        "给我发送这个。",
+        "Gửi cho tôi.",
+        "Gửi cho mình cái này.",
+        "Schick das…",
+        "Schick den…",
+        "Schick die",
+        "Sende das…",
+        "Und schick das…",
+        "Stuur de…",
+        "Stuur het…",
+        "Verstuur het…",
+        "Verstuur dit",
+        "Stuur haar…",
+        "Envoie le…",
+        "Envoie la",
+        "Et maintenant envoie le…",
+        "Invia questo…",
+        "Invia questa",
+        "Envia o…",
+        "Envia a…",
+        "Wyślij to…",
+        "Wyślij tę",
+        "Στείλε το…",
+        "Στείλε αυτό",
+        "أرسل هذا",
+        "发送这个",
+        // In Spanish these begin with whom it is for.
+        "Envía a…",
+        "Manda a…",
+        "Mandar a…",
+    ];
+    for line in ["type \"hello\"", "press cmd+v"] {
+        assert_for_the_model(after(line), &said);
+    }
+    // To anything else, "for me" adds nothing.
+    let others = [
+        ("Quieter.", &["Mach mir das leiser.", "Ścisz mi to."][..]),
+        (
+            "Take a screenshot.",
+            &["Mach mir mal einen Screenshot.", "给我截个图", "Chụp màn hình cho tôi."],
+        ),
+        (
+            "New tab.",
+            &["Öffne mir einen neuen Tab.", "Abre uma nova aba para mim."],
+        ),
+    ];
+    assert_the_same(&LIVE, &others);
+}
+
+/// What more may follow waits for the end of the sentence, in ultra fast, too.
+#[test]
+fn what_may_go_on_is_not_sent_at_the_first_pause() {
+    for (text, may_go_on) in [
+        ("Envoie.", true),
+        ("Envoie ça.", true),
+        ("Envoie ça maintenant.", false),
+        ("Abschicken.", true),
+        ("Schick es ab.", false),
+        ("Inviala.", false),
+        ("Envia isso.", true),
+        ("Envia isso agora.", false),
+        ("Verstuur.", true),
+        ("أرسله", false),
+        ("これ送って。", false),
+        ("이거 보내 줘.", false),
+        ("发送", true),
+        ("发出去", false),
+        ("Gửi cái này.", true),
+        ("Gửi nó ngay.", false),
+    ] {
+        let sent = recognize(text, &after("type \"hello\""));
+        assert_eq!(sent, Some(Intent::Send { may_go_on }), "{text}");
+    }
 }
 
 #[test]
