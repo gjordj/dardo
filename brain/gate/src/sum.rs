@@ -1,0 +1,76 @@
+//! What a name or a dialog says of money. A sum counts only when that is all it says: "3 x $20" and
+//! "$9.99 a month" take more than that, and it is the largest thing that they read.
+
+use std::sync::LazyLock;
+
+use dardo_lines::buttons::{Does, does};
+use regex::Regex;
+
+use crate::effect::Effect;
+use crate::linear::build;
+use crate::question::{NAME_CHARS, is_a_yes, named};
+use crate::total::is_a_total;
+use crate::words::{amount, has_an_amount, is_some_money, only_words};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Money<'a> {
+    /// It speaks of none.
+    None,
+    /// So much goes out, and who gets it, when it says so: `$5` and `Ana` in "Pay $5 to Ana".
+    Sum(&'a str, Option<&'a str>),
+    /// There is more to it than one sum.
+    More,
+}
+
+impl<'a> Money<'a> {
+    pub fn of(text: &'a str) -> Money<'a> {
+        if !has_an_amount(text) {
+            return Money::None;
+        }
+        // "≈ $18" is only about right, and "$5+" not all.
+        let is_exact = !text.contains(['~', '≈', '±', '+']);
+        let Some(sum) = amount(text).filter(|sum| is_exact && is_some_money(sum)) else {
+            return Money::More;
+        };
+        let who = who_gets(sum, text);
+        let is_all = || only_words(text).is_some_and(|rest| rest.is_empty() || only_agrees(&rest)) || is_a_total(text);
+        match who.is_some() || is_all() {
+            true => Money::Sum(sum, who),
+            false => Money::More,
+        }
+    }
+
+    pub fn sum(self) -> Option<&'a str> {
+        match self {
+            Money::Sum(sum, _) => Some(sum),
+            _ => None,
+        }
+    }
+
+    pub fn who(self) -> Option<&'a str> {
+        match self {
+            Money::Sum(_, who) => who,
+            _ => None,
+        }
+    }
+}
+
+/// Who it is begins with a capital letter or an @, as nothing in "Pay $5 to continue" does. Of a
+/// long one the end would be cut, and that can be "every month".
+fn who_gets<'a>(sum: &str, text: &'a str) -> Option<&'a str> {
+    static WHO: LazyLock<Regex> = LazyLock::new(|| build(r"^ (?:to|a|al) ([\p{Lu}@][^.:;?!¿\n]*)[.?!\s]*$"));
+    let (before, behind) = text.split_once(sum)?;
+    let who = WHO.captures(behind)?.get(1)?.as_str().trim_end();
+    let is_whole = who.chars().count() <= NAME_CHARS;
+    (is_whole && only_words(before).is_some_and(|does| only_agrees(&does))).then_some(who)
+}
+
+/// These words only say that it pays, or yes to that: "Yes, pay now", "Send", "OK".
+pub(crate) fn only_agrees(words: &str) -> bool {
+    only_pays(words) || is_a_yes(words) || matches!(does(words), Does::Agrees | Does::Sends)
+}
+
+/// They only say that it pays: "Pay now", "Place order", "Confirm".
+pub(crate) fn only_pays(words: &str) -> bool {
+    matches!(does(words), Does::Pays | Does::Confirms) || named(words).is_some_and(|it| it.does == Effect::Pays)
+}

@@ -681,6 +681,8 @@ async fn what_comes_of_a_payment_is_told_once() {
     let is_known = |told: &Told| matches!(told, Told::Answered | Told::Label(Label::Working));
     let next = told!(world, told if is_known(&told) => told);
     assert!(matches!(next, Told::Label(_)));
+    world.says(ev::PAYMENT_SEEN, json!({"confirm_id": "ask_1"}));
+    told!(world, Told::SeesThePage => ());
     let ends = |id: &str, ended: &str| json!({"confirm_id": id, "ended": ended});
     world.says(ev::PAYMENT_ENDED, ends("ask_1", "paid"));
     let came = told!(world, Told::Paid(ended, why) => (ended, why));
@@ -688,6 +690,7 @@ async fn what_comes_of_a_payment_is_told_once() {
 
     world.says(ev::CONFIRM_REQUEST, asks("ask_2"));
     told!(world, Told::Asks { .. } => ());
+    world.says(ev::PAYMENT_SEEN, json!({"confirm_id": "ask_1"}));
     world.says(ev::PAYMENT_ENDED, ends("ask_1", "unknown"));
     let mut declined = ends("ask_2", "not paid");
     declined["why"] = json!("The card was declined.");

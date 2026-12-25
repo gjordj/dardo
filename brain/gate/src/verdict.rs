@@ -56,6 +56,9 @@ pub struct Verdict {
     pub let_go: bool,
     /// They were asked or told that money goes out by it.
     pub pays: bool,
+    /// The sum that they let go, when it was known. Of one that is checked again because it costs
+    /// something else by now, it is the one before.
+    pub sum: Option<String>,
     /// Of one that is denied: what it would have pressed went away while it waited for
     /// them.
     pub gone: bool,
@@ -101,6 +104,7 @@ impl Verdict {
             needs_yes: false,
             let_go: false,
             pays: false,
+            sum: None,
             gone: false,
             sends: false,
             instead: None,

@@ -42,6 +42,8 @@ pub enum Told {
     SaysTooLittle,
     /// The money may go, and the agent presses what pays.
     Pays,
+    /// It has pressed that, and sees the page since then.
+    SeesThePage,
     /// What came of the payment whose card is there. Why, when it is not paid and they
     /// wanted it.
     Paid(Paid, Option<String>),

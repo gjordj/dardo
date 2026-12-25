@@ -2770,7 +2770,8 @@ async fn what_came_of_a_payment_is_what_the_page_says() {
             Some("failed"),
             Some("It was not paid. The card was declined."),
         ),
-        ("not paid", None, None, None),
+        // They took their yes back in time.
+        ("not paid", None, Some("cancelled"), None),
         ("unknown", Some(unclear), Some("failed"), Some(unclear)),
         // Nobody has looked, and there is nothing to say.
         ("unknown", None, None, None),
@@ -2798,8 +2799,9 @@ async fn what_came_of_a_payment_is_what_the_page_says() {
         world
             .say("payment.ended", json!({"confirm_id": id, "ended": ended, "why": why}))
             .await;
+        after(0.7).await;
         let scene = world.scene();
-        assert_eq!(scene.payment.filter(|card| *card != "goes"), card, "{ended}: {why:?}");
+        assert_eq!(scene.payment, card, "{ended}: {why:?}");
         assert_eq!(scene.pill == "Done", ended == "paid", "{ended}");
         if let Some(says) = says {
             assert_eq!(scene.pill, says);
@@ -2807,6 +2809,45 @@ async fn what_came_of_a_payment_is_what_the_page_says() {
         assert_eq!(world.sound.read.take(), Vec::from_iter(says.map(str::to_owned)));
         after(10.0).await;
     }
+}
+
+/// The page that says what comes of it is under the card, and the bank can want a code there.
+#[tokio::test(flavor = "local")]
+async fn the_card_of_a_payment_is_off_the_page_once_dardo_sees_that() {
+    let world = World::ready().await;
+    let question = json!({"confirm_id": "q1", "summary": "Pay $5?", "countdown_s": 60.0, "pays": true});
+    world.say("confirm.request", question).await;
+    world.touch(Touch::Yes).await;
+    world.say("payment.began", json!({"confirm_id": "q1"})).await;
+    after(2.0).await;
+    assert_eq!(world.scene().payment, Some("pays"));
+    world.say("payment.seen", json!({"confirm_id": "q1"})).await;
+    after(0.5).await;
+    assert_eq!(world.scene().payment, None);
+    after(90.0).await;
+    world
+        .say("payment.ended", json!({"confirm_id": "q1", "ended": "paid"}))
+        .await;
+    after(0.5).await;
+    assert_eq!(world.scene().payment, Some("paid"));
+}
+
+/// The money may be gone, and nobody will ever hear what came of it.
+#[tokio::test(flavor = "local")]
+async fn who_loses_the_brain_while_it_pays_hears_that_nobody_knows() {
+    let world = World::ready().await;
+    let question = json!({"confirm_id": "q1", "summary": "Pay $5?", "countdown_s": 60.0, "pays": true});
+    world.say("confirm.request", question).await;
+    world.touch(Touch::Yes).await;
+    world.say("payment.began", json!({"confirm_id": "q1"})).await;
+    after(1.0).await;
+    world.brain().refuse("It ran out of memory.");
+    world.until(|view| view.problem.is_some()).await;
+    let scene = world.scene();
+    assert_eq!(scene.payment, Some("failed"));
+    let says = scene.bubble.unwrap();
+    assert!(says.starts_with("I can't tell whether it was paid."), "{says}");
+    assert!(says.contains("It ran out of memory."), "{says}");
 }
 
 /// Nobody can see it there and stop it.

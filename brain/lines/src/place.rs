@@ -28,6 +28,11 @@ impl Area {
         let holds = |start: i64, length: i64, at| (start..start.saturating_add(length)).contains(&at);
         holds(self.x, self.w, x) && holds(self.y, self.h, y)
     }
+
+    /// Both are of one thing that has not moved, however exactly its app tells that.
+    pub fn is_where(self, other: Area) -> bool {
+        self == other || self.contains(other.center()) || other.contains(self.center())
+    }
 }
 
 /// Where a line shows something.

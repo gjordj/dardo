@@ -58,8 +58,9 @@ pub mod ev {
     /// Both only to an app with the `orders` capability.
     pub const ORDER_BEGAN: &str = "order.began";
     pub const ORDER_ENDED: &str = "order.ended";
-    /// Both only to an app with the `payments` capability.
+    /// All three only to an app with the `payments` capability.
     pub const PAYMENT_BEGAN: &str = "payment.began";
+    pub const PAYMENT_SEEN: &str = "payment.seen";
     pub const PAYMENT_ENDED: &str = "payment.ended";
 }
 
@@ -84,7 +85,7 @@ pub const CLIENT_TO_BRAIN: [&str; 19] = [
     ev::RECORD_SET,
     ev::DRAW_EVENT,
 ];
-pub const BRAIN_TO_CLIENT: [&str; 21] = [
+pub const BRAIN_TO_CLIENT: [&str; 22] = [
     ev::SESSION_CREATED,
     ev::LABEL_UPDATED,
     ev::COMMANDS,
@@ -105,6 +106,7 @@ pub const BRAIN_TO_CLIENT: [&str; 21] = [
     ev::ORDER_BEGAN,
     ev::ORDER_ENDED,
     ev::PAYMENT_BEGAN,
+    ev::PAYMENT_SEEN,
     ev::PAYMENT_ENDED,
 ];
 
@@ -322,7 +324,7 @@ pub struct Payment {
     /// Who gets it: a shop, a person.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub to: Option<String>,
-    /// What for: "2 bags of coffee".
+    /// What else there is to say of it: "2 bags of coffee", "Before: $18.40".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub what: Option<String>,
 }
@@ -435,6 +437,7 @@ pub enum BrainEvent {
     OrderBegan(brain::OrderBegan),
     OrderEnded(brain::Order),
     PaymentBegan(brain::PaymentBegan),
+    PaymentSeen(brain::PaymentSeen),
     PaymentEnded(brain::PaymentEnded),
 }
 
@@ -465,6 +468,7 @@ impl BrainEvent {
             ev::ORDER_BEGAN => BrainEvent::OrderBegan(data(&env)?),
             ev::ORDER_ENDED => BrainEvent::OrderEnded(data(&env)?),
             ev::PAYMENT_BEGAN => BrainEvent::PaymentBegan(data(&env)?),
+            ev::PAYMENT_SEEN => BrainEvent::PaymentSeen(data(&env)?),
             ev::PAYMENT_ENDED => BrainEvent::PaymentEnded(data(&env)?),
             other => return Err(format!("unknown event {other}")),
         })

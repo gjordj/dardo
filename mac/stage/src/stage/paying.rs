@@ -68,13 +68,17 @@ impl Stage {
         self.done(now);
     }
 
-    /// It came to nothing: they said no (`why` is `None`), or the shop did. When Dardo has
-    /// begun to pay and nobody can tell what came of it, that is `None` too.
+    /// Dardo has seen the page since it pressed the shop's button, and nothing is on it any more:
+    /// they may have to do something there.
+    pub fn sees_the_page(&mut self, now: Instant) {
+        self.tell_payment(|paying| paying.is_seen(now), now);
+    }
+
+    /// It came to nothing: they said no (`why` is `None`), also after their yes, or the shop did.
     pub fn not_paid(&mut self, why: Option<&str>, now: Instant) {
         self.tell_payment(
             |paying| match why {
                 Some(why) => paying.failed(why, now),
-                None if paying.is_paying() => paying.leaves(now),
                 None => paying.cancelled(now),
             },
             now,
@@ -85,10 +89,21 @@ impl Stage {
         }
     }
 
-    /// The one whose card is there.
+    /// The shop's button was pressed, and there is nothing to say of what came of it.
+    pub fn nothing_is_known(&mut self, now: Instant) {
+        self.tell_payment(|paying| paying.leaves(now), now);
+        self.waits_no_more(false, now);
+    }
+
+    /// Whether Dardo has begun to pay, and nobody has said yet what came of it.
+    pub fn is_paying(&self) -> bool {
+        self.scene.borrow().paying.as_ref().is_some_and(Paying::is_paying)
+    }
+
+    /// The last one, until all is said of it.
     fn tell_payment(&mut self, what: impl FnOnce(&mut Paying), now: Instant) {
         self.change(|scene| {
-            if let Some(paying) = scene.paying.as_mut().filter(|paying| !paying.is_gone(now)) {
+            if let Some(paying) = scene.paying.as_mut().filter(|paying| !paying.is_over(now)) {
                 what(paying);
             }
         });
@@ -165,16 +180,14 @@ mod tests {
         world.stage.pays(world.at(2300));
         assert!(!world.stage.waits(), "nobody is asked any more");
         assert_eq!(world.scene().paying.unwrap().beat(world.at(3700)).pays, Some(1.0));
-        assert_eq!(came(&world, 20_000), Some(None));
-        world.stage.done(world.at(20_000));
-        assert_eq!(
-            came(&world, 20_000),
-            Some(None),
-            "that a task is done says nothing of it"
-        );
-        world.stage.paid(world.at(21_000));
-        assert_eq!(came(&world, 21_000), Some(Some(Came::Paid)));
-        assert_eq!(came(&world, 23_520), None);
+        world.stage.done(world.at(5000));
+        assert_eq!(came(&world, 5000), Some(None), "that a task is done says nothing of it");
+        world.stage.sees_the_page(world.at(5000));
+        assert_eq!(came(&world, 5320), None, "it is off the page");
+        assert!(world.stage.is_paying());
+        world.stage.paid(world.at(90_000));
+        assert_eq!(came(&world, 90_260), Some(Some(Came::Paid)));
+        assert_eq!(came(&world, 92_780), None);
     }
 
     #[test]
@@ -212,9 +225,26 @@ mod tests {
     fn what_nobody_knows_is_not_said() {
         let mut world = asked();
         world.stage.pays(world.at(1000));
-        world.stage.not_paid(None, world.at(4000));
+        world.stage.nothing_is_known(world.at(4000));
         assert_eq!(came(&world, 4000), Some(Some(Came::Unknown)));
         assert_eq!((word(&world, 4000), came(&world, 4320)), (None, None));
+    }
+
+    #[test]
+    fn a_no_that_comes_in_time_is_said_and_another_price_is_not() {
+        let mut world = asked();
+        world.stage.pays(world.at(1000));
+        world.stage.not_paid(None, world.at(1500));
+        assert_eq!(word(&world, 2150).as_deref(), Some("Canceled"));
+
+        let mut world = asked();
+        world.stage.pays(world.at(1000));
+        world.stage.not_paid(None, world.at(1500));
+        world.stage.ask_to_pay(coffee(), ABOUT.into(), WORDS, world.at(1501));
+        for ms in [1501, 2150, 9000] {
+            assert_eq!((word(&world, ms), came(&world, ms)), (None, Some(None)));
+        }
+        assert!(world.stage.waits());
     }
 
     #[test]

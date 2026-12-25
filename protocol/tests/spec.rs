@@ -239,6 +239,7 @@ fn brain_payloads_round_trip_with_every_field() {
     check::<Order>(&s, "Order");
     check::<OrderLine>(&s, "OrderLine");
     check::<PaymentBegan>(&s, "PaymentBegan");
+    check::<PaymentSeen>(&s, "PaymentSeen");
     check::<PaymentEnded>(&s, "PaymentEnded");
 }
 

@@ -87,9 +87,13 @@ impl RunHands {
 
     /// They are asked about money. The request holds on to what follows it from then on.
     fn money(&self, again: String, payment: Payment) -> Money {
+        let is_next = self.asked.may_be_paid().is_some();
         let is_shown = self.terms.can("payments");
-        let paying = is_shown.then(|| Rc::new(Paying::new(self.client.wire.clone(), self.tongue)));
+        let paying = is_shown.then(|| Rc::new(Paying::new(self.client.wire.clone(), self.tongue, is_next)));
         self.asked.pays(paying.clone());
+        // With the sum its card would look like the one before. Without it the question stands
+        // there, which says that this can be the second time.
+        let payment = if is_next { Payment::default() } else { payment };
         Money { again, payment, paying }
     }
 
@@ -197,6 +201,17 @@ impl Hands for RunHands {
         self.asked.may_have_theirs()
     }
 
+    fn may_be_paid_by<'a>(&'a self, button: &'a Element) -> LocalBoxFuture<'a, bool> {
+        Box::pin(async move {
+            if self.asked.may_be_paid().is_some()
+                && let Some(listed) = self.in_front().await
+            {
+                self.asked.goes_on_to(button, &listed);
+            }
+            self.asked.may_be_paid_by(button)
+        })
+    }
+
     fn unseen_chat_of(&self) -> Option<String> {
         self.asked.unseen_chat_of()
     }
@@ -226,7 +241,7 @@ impl Hands for RunHands {
     }
 
     fn run<'a>(&'a self, line: Line<'a>) -> LocalBoxFuture<'a, Result<Ran, String>> {
-        let (id, cmd, is_a_message) = (line.id, line.cmd, line.is_a_message);
+        let (id, cmd, is_a_message, pays) = (line.id, line.cmd, line.is_a_message, line.pays);
         self.show(cmd);
         self.client.wire.show(Label::Working);
         if acts_on_an_app(cmd) {
@@ -235,8 +250,12 @@ impl Hands for RunHands {
         if may_bring_another_page(cmd, line.on, self.terms.platform) {
             self.asked.moves_on();
         }
+        // Before it is, in case nobody waits for the answer.
+        if pays {
+            self.asked.presses_to_pay(line.on);
+        }
         let done = self.client.run(self.command(line));
-        let pays = self.asked.paying().filter(|paying| paying.is_pressed());
+        let paying = self.asked.paying().filter(|paying| paying.is_pressed());
         // From now on, in case nobody waits for the answer, and once more when
         // it is here.
         self.note_focus(cmd, id);
@@ -251,11 +270,10 @@ impl Hands for RunHands {
             if is_on_their_list && not_done.is_some() {
                 self.asked.stays();
             }
-            // Of anything else that the app says, nobody can tell whether it went out.
-            if let Some(NotDone::StaleTarget | NotDone::ElementDisabled) = not_done
-                && let Some(pays) = pays
-            {
-                pays.is_not_pressed();
+            // After anything else that the app can say, it may be paid.
+            if pays && matches!(not_done, Some(NotDone::StaleTarget | NotDone::ElementDisabled)) {
+                self.asked.was_not_pressed();
+                paying.iter().for_each(|paying| paying.is_not_pressed());
             }
             let result = result?;
             if let Some(last) = Last::of(cmd, self.clock.now()) {
@@ -299,6 +317,7 @@ impl Hands for RunHands {
 impl Confirm for RunHands {
     fn asked_for(&self) -> AskedFor {
         let asked = self.asked.cause().asked.told_in(self.tongue);
+        let asked = asked.with_a_payment(self.asked.may_be_paid());
         match self.asked.is_on_their_list() {
             Some(is_on_it) => asked.with_a_list(is_on_it).with_a_next(self.asked.has_a_next()),
             None => asked,
@@ -461,6 +480,7 @@ mod tests {
                 ax_only: false,
                 sends: false,
                 is_a_message: false,
+                pays: false,
                 own: false,
                 on: None,
             };
@@ -511,6 +531,7 @@ mod tests {
                 ax_only: false,
                 sends: false,
                 is_a_message: false,
+                pays: false,
                 own,
                 on: None,
             };
@@ -759,6 +780,7 @@ mod tests {
             ax_only: false,
             sends: false,
             is_a_message: false,
+            pays: false,
             own: false,
             on: None,
         };

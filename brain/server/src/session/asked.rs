@@ -5,7 +5,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use dardo_gate::{AskedFor, Asks, Effects, Reply, approves, asks_first, is_yes_or_no, reader, refers_back};
+use dardo_gate::{AskedFor, Asks, Effects, Reply, approves, asks_first, is_still, is_yes_or_no, reader, refers_back};
 use dardo_lines::Element;
 use dardo_live::{Since, names_it};
 use dardo_text::text::{len, suffix};
@@ -98,6 +98,22 @@ struct Said {
     settled: Effects,
 }
 
+/// What was pressed to pay.
+struct Pressed {
+    /// If anybody knows it.
+    button: Option<Element>,
+    /// The model wanted to press it again, and has heard that it may be paid.
+    is_told: bool,
+}
+
+impl Pressed {
+    /// This one is called the same, and it is where that one was.
+    fn is(&self, button: &Element) -> bool {
+        let then = self.button.as_ref();
+        then.is_some_and(|then| is_still(then, button) && then.area.is_where(button.area))
+    }
+}
+
 #[derive(Default)]
 pub struct Asked {
     /// Of one request, with what they said about it since.
@@ -122,6 +138,8 @@ pub struct Asked {
     agreed: RefCell<Option<Agreed>>,
     /// Since the model last saw the screen a line may have brought another chat.
     is_elsewhere: Cell<bool>,
+    /// What was pressed to pay for their last request. Nobody knows what came of it.
+    pressed: RefCell<Vec<Pressed>>,
     /// The payment that they were asked about last, for an app that shows what comes of it.
     paying: RefCell<Option<Rc<Paying>>>,
 }
@@ -273,7 +291,9 @@ impl Asked {
 
     /// They are asked about another payment, or about the same one at another price.
     pub fn pays(&self, paying: Option<Rc<Paying>>) {
-        self.paying.replace(paying);
+        if let Some(before) = self.paying.replace(paying) {
+            before.is_followed();
+        }
     }
 
     pub fn paying(&self) -> Option<Rc<Paying>> {
@@ -290,6 +310,61 @@ impl Asked {
         if let Some(paying) = self.paying.take() {
             paying.is_left();
         }
+    }
+
+    /// The same, and the model has said to them what there is to say.
+    pub fn is_told(&self) {
+        if let Some(paying) = self.paying.take() {
+            paying.is_told();
+        }
+    }
+
+    /// This is pressed now, and money goes out by it.
+    pub fn presses_to_pay(&self, button: Option<&Element>) {
+        self.pressed.borrow_mut().push(Pressed {
+            button: button.cloned(),
+            is_told: false,
+        });
+    }
+
+    /// That one was not after all.
+    pub fn was_not_pressed(&self) {
+        self.pressed.borrow_mut().pop();
+    }
+
+    /// Of a window that shows all of this the model wants to press `button` next. When nothing is
+    /// there that was pressed before, that was a step on the way to it, as "Buy now" is to
+    /// "Place order".
+    pub fn goes_on_to(&self, button: &Element, listed: &[Element]) {
+        let shows = |it: &Element| listed.iter().any(|one| is_still(it, one));
+        let mut pressed = self.pressed.borrow_mut();
+        let mut buttons = pressed.iter().map(|it| it.button.as_ref());
+        let is_behind = buttons.all(|it| it.is_some_and(|it| !is_still(it, button) && !shows(it)));
+        if is_behind && shows(button) {
+            pressed.clear();
+        }
+    }
+
+    /// The page has said what came of it.
+    pub fn is_answered(&self) {
+        self.pressed.take();
+    }
+
+    /// See [`AskedFor::with_a_payment`].
+    pub fn may_be_paid(&self) -> Option<String> {
+        let pressed = self.pressed.borrow();
+        let last = pressed.last()?;
+        Some(last.button.as_ref().map_or("", Element::name).into())
+    }
+
+    /// Whether this was pressed to pay already, for the model to look. Once.
+    pub fn may_be_paid_by(&self, button: &Element) -> bool {
+        let mut all = self.pressed.borrow_mut();
+        let Some(pressed) = all.iter_mut().find(|it| !it.is_told && it.is(button)) else {
+            return false;
+        };
+        pressed.is_told = true;
+        true
     }
 
     /// `asked`: what they asked for with these words, which can be those of a model.
@@ -403,6 +478,9 @@ impl Asked {
             if !goes_on && !is_yes_or_no(words) {
                 // They want something else now.
                 self.agreed.take();
+                if !refers_back(words) {
+                    self.pressed.take();
+                }
             }
             self.says_of_the_list(words, &AskedFor::in_words(words));
             self.is_clear();
@@ -492,6 +570,7 @@ pub fn end(words: &str) -> &str {
 #[cfg(test)]
 mod tests {
     use dardo_gate::Effect;
+    use dardo_lines::Area;
     use dardo_lines::testing::element;
 
     use super::*;
@@ -659,6 +738,57 @@ mod tests {
         }
         // They are at that chat, and send what is written there.
         assert!(Asked::once(Cause::request("send it".into())).knows("Bob"));
+    }
+
+    /// "Pay" is there for each of the bills in a list. What was pressed is known until they
+    /// want something else.
+    #[test]
+    fn knows_what_it_has_pressed_to_pay() {
+        let pay = |y| Element {
+            area: Area { x: 10, y, w: 80, h: 20 },
+            ..element("AXButton", "Pay")
+        };
+        let asked = Asked::default();
+        asked.hear("pay both bills", true, false);
+        assert_eq!((asked.may_be_paid(), asked.may_be_paid_by(&pay(100))), (None, false));
+        asked.presses_to_pay(Some(&pay(100)));
+        assert_eq!(asked.may_be_paid().as_deref(), Some("Pay"));
+        assert!(!asked.may_be_paid_by(&pay(140)), "it is the other bill");
+        assert!(asked.may_be_paid_by(&pay(104)), "it has moved a bit");
+        assert!(!asked.may_be_paid_by(&pay(104)), "the model hears that once");
+        asked.presses_to_pay(None);
+        asked.was_not_pressed();
+        assert_eq!(asked.may_be_paid().as_deref(), Some("Pay"), "the first one was");
+        for (words, goes_on, is_known) in [
+            ("yes", false, true),
+            ("and the letters as well", false, true),
+            ("only the first one", true, true),
+            ("read my mail", false, false),
+        ] {
+            asked.hear(words, true, goes_on);
+            assert_eq!(asked.may_be_paid().is_some(), is_known, "{words}");
+        }
+    }
+
+    #[test]
+    fn a_step_on_the_way_is_behind_them_once_its_button_is_gone() {
+        let [buy, order, search] = ["Buy now", "Place order", "Search"].map(|name| element("AXButton", name));
+        for (pressed, next, listed, is_known) in [
+            (Some(&buy), &order, &[&search, &order][..], false),
+            // It is there still, or it is the same one.
+            (Some(&buy), &order, &[&order, &buy], true),
+            (Some(&buy), &buy, &[&search], true),
+            // They have another window in front.
+            (Some(&buy), &order, &[&search], true),
+            // Nobody knows what it was.
+            (None, &order, &[&order], true),
+        ] {
+            let asked = Asked::default();
+            asked.presses_to_pay(pressed);
+            let listed: Vec<Element> = listed.iter().map(|&it| it.clone()).collect();
+            asked.goes_on_to(next, &listed);
+            assert_eq!(asked.may_be_paid().is_some(), is_known, "{pressed:?}, {listed:?}");
+        }
     }
 
     #[test]

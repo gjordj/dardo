@@ -29,8 +29,8 @@ use dardo_kernel::job::{off_thread, unless, wait_until};
 use dardo_kernel::wire::Wire;
 use dardo_lines::way::way;
 use dardo_protocol::brain::{
-    AxElement, AxFocus, AxResult, InkDraw, LiveActivity, PaymentBegan, PaymentEnded, SafetyEvent, SafetyOutcome,
-    Speaker, Unread,
+    AxElement, AxFocus, AxResult, InkDraw, LiveActivity, PaymentBegan, PaymentEnded, PaymentSeen, SafetyEvent,
+    SafetyOutcome, Speaker, Unread,
 };
 use dardo_protocol::media::{self, MediaKind};
 use dardo_protocol::{AxPlace, AxQuery, BrainEvent, Label, Mode, TaskUpdated, ev};
@@ -453,6 +453,12 @@ impl Session {
                     return;
                 }
                 Told::Pays
+            }
+            BrainEvent::PaymentSeen(PaymentSeen { confirm_id }) => {
+                if !self.has_card(&confirm_id) {
+                    return;
+                }
+                Told::SeesThePage
             }
             // Also when they have stopped it: it may be too late for that.
             BrainEvent::PaymentEnded(PaymentEnded { confirm_id, ended, why }) => {

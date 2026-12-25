@@ -820,6 +820,13 @@ pub struct PaymentBegan {
     pub confirm_id: String,
 }
 
+/// What pays was pressed, and the brain sees the page since then. Whatever covers that page can
+/// go: they, too, may have to do something there.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+pub struct PaymentSeen {
+    pub confirm_id: String,
+}
+
 /// What became of the payment that this question was about. It comes once for each
 /// that waited for them, whatever happened.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]

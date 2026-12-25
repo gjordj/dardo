@@ -422,6 +422,33 @@ async fn the_model_looks_once_before_anybody_gets_a_message_twice() {
     }
 }
 
+/// It was pressed, and the page takes its time.
+#[tokio::test(start_paused = true)]
+async fn the_model_looks_once_before_anybody_pays_twice() {
+    let world = World::new(settings());
+    world.hands.there.replace(Some(element("AXButton", "Pay").into()));
+    world.hands.may_be_paid.set(true);
+    let runner = world.runner();
+    let act = |lines: &[&str]| {
+        let lines: Vec<String> = lines.iter().map(|line| line.to_string()).collect();
+        let runner = runner.clone();
+        async move { runner.act(&lines).await.unwrap() }
+    };
+    LocalSet::new()
+        .run_until(async {
+            let log = act(&["click 10 10", "say \"Paid.\""]).await;
+            assert!(log.iter().all(|line| !line.ran()), "{log:?}");
+            let news = runner.story.take_news().concat();
+            assert!(news.contains("click 10 10 refused, and nothing was pressed"), "{news}");
+            assert!(world.user.asked.borrow().is_empty(), "nobody is asked about it");
+            assert_eq!(runner.halt.stopped(), None, "it may go on from there");
+            let log = act(&["click 10 10"]).await;
+            assert!(log.last().unwrap().ran(), "it was told once: {log:?}");
+        })
+        .await;
+    assert_eq!(world.hands.paid.borrow()[..], ["click 10 10"]);
+}
+
 #[tokio::test(start_paused = true)]
 async fn the_model_hears_how_to_type_after_all_and_may_write_it_again() {
     let world = World::new(settings());

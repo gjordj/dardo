@@ -113,6 +113,10 @@ impl Runner {
         let checked = (&mut step.check).await;
         let checked = self.checked_now(cmd, checked, &step.planned, frame).await;
         let checked = match checked.and_then(|checked| self.for_whom_it_knows(cmd, checked)) {
+            Ok(checked) => self.pays_once(cmd, checked).await,
+            refused => refused,
+        };
+        let checked = match checked {
             Ok(checked) => checked,
             Err(refusal) => return Err(undone(Miss::Refused(refusal))),
         };
@@ -156,6 +160,7 @@ impl Runner {
                 ax_only: verdict.fast,
                 sends: verdict.sends,
                 is_a_message: verdict.is_a_message(),
+                pays: verdict.pays,
                 own: verdict.own,
                 on: verdict.target.as_deref(),
             };
@@ -281,9 +286,10 @@ impl Runner {
             targets: vec![now],
             ..Landing::default()
         };
-        Ok(Some(
-            gate.assess(&cmd, Some(frame), &self.context(), &landing, false).await,
-        ))
+        Ok(Some(Verdict {
+            sum: verdict.sum.clone(),
+            ..gate.assess(&cmd, Some(frame), &self.context(), &landing, false).await
+        }))
     }
 
     /// What is at these places now, or has the keys when there are none.
@@ -320,6 +326,14 @@ impl Runner {
         match hands.unseen_chat_of().filter(|_| is_for_a_chat || may_be_for_one) {
             Some(who) => Err(refusal::for_whoever_is_there(&cmd.written, &who)),
             None => Ok(checked),
+        }
+    }
+
+    /// A page that takes its time looks as if nobody had pressed its button.
+    async fn pays_once(&self, cmd: &Command, checked: Verdict) -> Result<Verdict, Refusal> {
+        match checked.target.as_deref() {
+            Some(on) if self.parts.hands.may_be_paid_by(on).await => Err(refusal::may_be_paid(&cmd.written)),
+            _ => Ok(checked),
         }
     }
 
@@ -504,9 +518,8 @@ impl Runner {
 /// asked before, an app may first tell only that it is one.
 fn is_the_same(had: &Element, has: &Element) -> bool {
     let is_in_it = had.area.contains(has.area.center());
-    let is_there = is_in_it || had.area == has.area || has.area.contains(had.area.center());
     let is_called_so = !had.name().is_empty() && had.name() == has.name();
-    let is_one = had.role == has.role && (is_there || is_called_so);
+    let is_one = had.role == has.role && (had.area.is_where(has.area) || is_called_so);
     had.app == has.app && (is_one || is_in_it && !takes_text(had))
 }
 

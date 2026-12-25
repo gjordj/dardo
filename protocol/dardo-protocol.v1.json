@@ -71,7 +71,7 @@
           "session.created", "computer.label.updated", "computer.commands", "computer.safety.started",
           "computer.safety.finished", "confirm.request", "ink.draw", "say", "task.updated", "plan.updated", "clock.report",
           "error", "live.state", "live.transcript", "live.activity", "ax.query", "tokens.today", "order.began",
-          "order.ended", "payment.began", "payment.ended"
+          "order.ended", "payment.began", "payment.seen", "payment.ended"
         ]},
         "id": {"type": "string", "minLength": 1, "maxLength": 128},
         "session": {"type": ["string", "null"], "maxLength": 128},
@@ -115,6 +115,7 @@
         {"if": {"properties": {"type": {"const": "order.began"}}}, "then": {"$ref": "#/$defs/BrainEnvelope", "properties": {"data": {"$ref": "#/$defs/OrderBegan"}}}},
         {"if": {"properties": {"type": {"const": "order.ended"}}}, "then": {"$ref": "#/$defs/BrainEnvelope", "properties": {"data": {"$ref": "#/$defs/Order"}}}},
         {"if": {"properties": {"type": {"const": "payment.began"}}}, "then": {"$ref": "#/$defs/BrainEnvelope", "properties": {"data": {"$ref": "#/$defs/PaymentBegan"}}}},
+        {"if": {"properties": {"type": {"const": "payment.seen"}}}, "then": {"$ref": "#/$defs/BrainEnvelope", "properties": {"data": {"$ref": "#/$defs/PaymentSeen"}}}},
         {"if": {"properties": {"type": {"const": "payment.ended"}}}, "then": {"$ref": "#/$defs/BrainEnvelope", "properties": {"data": {"$ref": "#/$defs/PaymentEnded"}}}}
       ]
     },
@@ -453,7 +454,7 @@
       "properties": {
         "amount": {"type": "string", "description": "As it is written there, with its currency."},
         "to": {"type": "string", "description": "Who gets it: a shop, a person."},
-        "what": {"type": "string", "description": "What it is for: 2 bags of coffee."}
+        "what": {"type": "string", "description": "What else there is to say of it, in the language they talk in: 2 bags of coffee. Before: $18.40. Claude Code asks for this."}
       },
       "examples": [{"amount": "18,40 €", "to": "Tostado"}, {"amount": "$41.20"}, {}]
     },
@@ -646,6 +647,13 @@
     "PaymentBegan": {
       "x-events": ["payment.began"], "x-direction": "brain-to-client",
       "description": "Only sent to clients whose session.create capabilities include payments: the money of the confirm.request with this confirm_id may go, because the user said so or did not stop it, and the brain is about to press what pays. Nothing is paid yet: payment.ended says what came of it.",
+      "type": "object", "required": ["confirm_id"], "additionalProperties": false,
+      "properties": {"confirm_id": {"type": "string"}},
+      "examples": [{"confirm_id": "0006"}]
+    },
+    "PaymentSeen": {
+      "x-events": ["payment.seen"], "x-direction": "brain-to-client",
+      "description": "Only sent to clients whose session.create capabilities include payments: what pays was pressed after payment.began, and the brain sees the page since then. A client that covers a part of that page can uncover it: the user, too, may have to do something there. Not sent when nobody is asked to look at the page.",
       "type": "object", "required": ["confirm_id"], "additionalProperties": false,
       "properties": {"confirm_id": {"type": "string"}},
       "examples": [{"confirm_id": "0006"}]

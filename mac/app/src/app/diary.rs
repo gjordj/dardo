@@ -161,6 +161,7 @@ impl Noted {
             Told::Asks { by_itself: true, .. } => "Says what comes, and waits a moment".into(),
             Told::SaysTooLittle => "That was no yes to money".into(),
             Told::Pays => "The money may go".into(),
+            Told::SeesThePage => "It has pressed that, and sees the page".into(),
             Told::Paid(Paid::Yes, _) => "The page says that it is paid".into(),
             Told::Paid(Paid::No, None) => "Nothing is paid".into(),
             Told::Paid(Paid::No, Some(_)) => "Nothing is paid, and they read why".into(),

@@ -68,8 +68,13 @@ async fn the_page_says_whether_it_is_paid() {
             "not paid: La tarjeta no tiene saldo",
             &[],
         ),
-        // The page says neither of them.
-        (&[PRESSES, "DONE Lo he pulsado."], UNCLEAR, &["Lo he pulsado."]),
+        // The page says neither of them, and the model tells them what it says.
+        (
+            &[PRESSES, "DONE El banco te pide un código."],
+            "unknown",
+            &["El banco te pide un código."],
+        ),
+        (&[PRESSES, "SILENT"], UNCLEAR, &[]),
         // Nobody has looked yet, and then somebody has.
         (
             &["click 10 10\npaid\nDONE Pagado.", "paid\nDONE Llega el martes."],
@@ -78,7 +83,7 @@ async fn the_page_says_whether_it_is_paid() {
         ),
         (
             &["click 10 10\nDONE Pagado.", "DONE Lo he pulsado."],
-            UNCLEAR,
+            "unknown",
             &["Lo he pulsado."],
         ),
     ] {
@@ -90,6 +95,14 @@ async fn the_page_says_whether_it_is_paid() {
         world.types("sí, paga", false).await;
         sleep(Duration::from_secs(20)).await;
         assert_eq!(payments(&world), ["let go", came], "{replies:?}");
+        let events = world.app.events();
+        let after = |kind: &str| {
+            events
+                .iter()
+                .filter(|it| it.0.starts_with("payment."))
+                .position(|it| it.0 == kind)
+        };
+        assert_eq!((after("payment.seen"), after("payment.ended")), (Some(1), Some(2)));
         assert_eq!(world.app.values("say", "text"), said, "{replies:?}");
         assert_eq!(world.app.lines(), [PRESSES]);
         assert!(model.prompt(1).contains(TELLS), "{}", model.prompt(1));
@@ -150,8 +163,12 @@ async fn each_price_has_its_own_end() {
         shows(&world, "Pagar 43,20 €");
         pays::clicks_yes(&world).await;
         assert_eq!(payments(&world), ["let go", "not paid"]);
+        assert!(world.app.heard("payment.seen").is_empty());
         let asked = world.app.heard("confirm.request");
-        assert_eq!(asked[1]["payment"], json!({"amount": "43,20 €"}));
+        assert_eq!(
+            asked[1]["payment"],
+            json!({"amount": "43,20 €", "what": "Antes 41,20 €"})
+        );
         pays::clicks_yes(&world).await;
         sleep(Duration::from_secs(20)).await;
         assert_eq!(payments(&world), ["let go", "not paid", "let go", "paid"]);
@@ -174,16 +191,101 @@ async fn the_sum_and_the_shop_can_stand_elsewhere_in_the_window() {
     world.app.shows.replace(page("18,40 €"));
     world.types("paga la factura", false).await;
     world.app.shows.replace(page("22,40 €"));
-    for sum in ["18,40 €", "22,40 €"] {
+    for (sum, payment) in [
+        ("18,40 €", json!({"amount": "18,40 €", "to": "Tostado"})),
+        (
+            "22,40 €",
+            json!({"amount": "22,40 €", "to": "Tostado", "what": "Antes 18,40 €"}),
+        ),
+    ] {
         assert_eq!(world.app.lines(), [""; 0]);
         let asked = world.app.heard("confirm.request").pop().unwrap();
-        assert_eq!(asked["payment"], json!({"amount": sum, "to": "Tostado"}));
+        assert_eq!(asked["payment"], payment);
         assert_eq!(asked["summary"], format!("¿Pago {sum} a «Tostado»? Di «sí, paga»"));
         pays::clicks_yes(&world).await;
     }
     sleep(Duration::from_secs(20)).await;
     assert_eq!(world.app.lines(), [PRESSES]);
     assert_eq!(payments(&world), ["let go", "not paid", "let go", "paid"]);
+}
+
+/// The bank wants another yes on its own page. In between nobody says that they can't tell.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn the_next_question_says_what_is_known_of_the_payment_before() {
+    let (world, _) = at_the_shop(json!({}), [PRESSES, "click 20 20", "paid\nDONE Llega el martes."]).await;
+    world.types("sí, paga", false).await;
+    shows(&world, "Confirmar pago");
+    sleep(Duration::from_secs(5)).await;
+    let asked = world.app.heard("confirm.request").pop().unwrap();
+    let says = "Ya he pulsado «Pagar 41,20 €» y no sé si se ha pagado. ¿Hago el pago? Di «sí, paga»";
+    assert_eq!((&asked["summary"], &asked["payment"]), (&json!(says), &json!({})));
+    world.types("sí, paga", false).await;
+    sleep(Duration::from_secs(20)).await;
+    assert_eq!(payments(&world), ["let go", "unknown", "let go", "paid"]);
+}
+
+/// The page is slow, and the model goes to press it again. It looks first, and then they are
+/// asked, whatever goes by itself.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn what_goes_away_after_the_first_press_can_be_paid() {
+    for pays in [false, true] {
+        let replies = [PRESSES, PRESSES, PRESSES, "DONE Llega el martes."];
+        let (world, model) = at_the_shop(json!({ "pays": pays }), replies).await;
+        pays::clicks_yes(&world).await;
+        sleep(Duration::from_secs(5)).await;
+        assert!(model.prompt(2).contains("it may be paid"), "{}", model.prompt(2));
+        let asked = world.app.heard("confirm.request");
+        let alone: Vec<bool> = asked.iter().map(|asked| asked["by_itself"] == true).collect();
+        assert_eq!(alone, [pays, false]);
+        world.app.gone.set(true);
+        world.app.there.take();
+        sleep(Duration::from_secs(20)).await;
+        assert_eq!(world.app.lines(), [PRESSES]);
+        assert_eq!(payments(&world), ["let go", "unknown", "unknown"]);
+        assert_eq!(world.app.values("error", "message"), [""; 0]);
+    }
+}
+
+/// "Paga las dos facturas", or the card was declined: what comes next is a first one again.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn once_the_page_has_answered_the_next_one_goes_as_the_first_did() {
+    for (came, ended) in [("paid", "paid"), ("not paid \"sin saldo\"", "not paid: Sin saldo")] {
+        let next = format!("{came}\n{PRESSES}");
+        let (world, _) = at_the_shop(json!({"pays": true}), [PRESSES, next.as_str(), "paid\nDONE"]).await;
+        pays::clicks_yes(&world).await;
+        sleep(Duration::from_secs(5)).await;
+        pays::clicks_yes(&world).await;
+        sleep(Duration::from_secs(20)).await;
+        assert_eq!(payments(&world), ["let go", ended, "let go", "paid"]);
+        let asked = world.app.heard("confirm.request");
+        assert!(asked.iter().all(|asked| asked["by_itself"] == true), "{asked:?}");
+    }
+}
+
+/// Two windows are side by side, and the other one is in front when they say yes. What it costs
+/// can have changed behind their back.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn they_are_asked_again_when_nobody_sees_the_sum_any_more() {
+    let lists = json!({"capabilities": ["payments", "countdown", "cancel", "ax.query", "ax.at", "ax.kept"]});
+    let (world, _) = with_claude(lists, [PRESSES, "paid\nDONE"]);
+    let text = |words: &str, x: i64| json!({"role": "AXStaticText", "value": words, "x": x, "y": 60, "w": 40, "h": 10});
+    let button = named("AXButton", "Pagar");
+    world.app.there.replace(Some(button.clone()));
+    world
+        .app
+        .shows
+        .replace(vec![button, text("Total", 0), text("18,40 €", 80)]);
+    world.types("paga la factura", false).await;
+    let other = json!({"role": "AXButton", "title": "Guardar", "x": 300, "y": 300, "w": 40, "h": 10});
+    world.app.shows.replace(vec![other]);
+    for payment in [json!({"amount": "18,40 €"}), json!({"what": "Antes 18,40 €"})] {
+        assert!(world.app.lines().is_empty());
+        let asked = world.app.heard("confirm.request").pop().unwrap();
+        assert_eq!(asked["payment"], payment);
+        world.types("sí, paga", false).await;
+        sleep(Duration::from_secs(5)).await;
+    }
+    assert_eq!(world.app.lines(), [PRESSES]);
 }
 
 /// It may be paid by then, whoever is at work.

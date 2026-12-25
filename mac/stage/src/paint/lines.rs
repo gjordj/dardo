@@ -16,6 +16,8 @@ pub(crate) struct Lines {
     /// From one to the next.
     pub pitch: f64,
     pub size: Size,
+    /// All of the text is there, and none of it had to be cut.
+    pub is_whole: bool,
 }
 
 impl Lines {
@@ -32,6 +34,7 @@ impl Lines {
         Lines {
             size: Size::new(wide, lines.len() as f64 * pitch),
             pitch,
+            is_whole: lines.iter().all(|line| line.typeset().width() <= widest + 0.01),
             lines,
         }
     }
@@ -70,6 +73,7 @@ mod tests {
         assert!(widths[1] > 0.7 * widths[0], "{widths:?}");
         let long = set(&"Move the messages from last year to the bin. ".repeat(9), 3);
         assert_eq!((long.lines.len(), long.size), (3, Size::new(340.0, 72.0)));
+        assert!(one.is_whole && two.is_whole && !long.is_whole);
         assert_eq!(set("", 3).size, Size::new(0.0, 24.0));
     }
 }
