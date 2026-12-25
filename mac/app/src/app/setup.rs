@@ -180,8 +180,12 @@ impl App {
             if all.len() > self.memory.kept().len() {
                 self.did(Did::ToldItMore);
             }
+            let before = self.memory.context();
             self.memory.keep(all);
             self.write_memory();
+            if self.memory.context() != before {
+                self.tell_memory();
+            }
             self.look_at_what_it_knows();
         }
     }

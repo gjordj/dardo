@@ -3,12 +3,25 @@ use crate::sharing::{Sent, Texts};
 
 pub const TEXTS: Texts = Texts {
     nobody: "Tu pantalla y tu voz se quedan en este Mac.",
-    claude_alone: "Dardo te escucha hasta que lo silencies. Envía a Claude, con tu plan, las palabras que oye e \
-                   imágenes de tu pantalla. Tu voz se queda en este Mac.",
+    claude_alone,
     sends,
     updates: "Más o menos cada hora, Dardo pregunta a GitHub si hay una versión nueva, y solo acepta una firmada por \
               su autor.",
 };
+
+const TOLD: &str = "lo que le has pedido que recuerde";
+
+fn claude_alone(has_memory: bool) -> String {
+    let mut what = vec!["las palabras que oye".to_owned()];
+    if has_memory {
+        what.push(TOLD.into());
+    }
+    what.push("imágenes de tu pantalla".into());
+    format!(
+        "Dardo te escucha hasta que lo silencies. Envía a Claude, con tu plan, {}. Tu voz se queda en este Mac.",
+        and(&what)
+    )
+}
 
 fn sends(sent: &Sent) -> String {
     let when = match sent.is_live {
@@ -23,7 +36,7 @@ fn sends(sent: &Sent) -> String {
         what.push("tu voz".into());
     }
     if sent.has_memory {
-        what.push("lo que pediste antes".into());
+        what.extend([TOLD, "lo que pediste antes"].map(String::from));
     }
     let sends = format!("{when}, Dardo envía a {} {}.", and(sent.to), and(&what));
     match sent.has_voice {

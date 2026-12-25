@@ -234,9 +234,17 @@ screen, and so is a counter after ten seconds.
 A model writes `remember "…"` when the user says that something is to hold from now
 on, and `remembered.rs` in `brain/server` keeps it:
 
-- Only what they said themselves. A sentence with other words than theirs came from
-  a page, a mail or another program, and is not kept. Nor is a secret
-  (`holds_a_secret` in `brain/kernel`).
+- Only when they ask for it, in any language that Dardo answers in (`ways.rs` beside
+  it), or say yes to the question whether to. Else it has to have their "always" or
+  "never" in it, or be a whole sentence that they have just said, and nothing to be
+  done now: "write to Ana that I am late" is for once.
+- Only in their words (`own_words.rs`). A model may write one in another form and add
+  small ones, such as "the", and the names of the apps on this Mac, which are often
+  heard wrong. Any other word came from a page, a mail or another program, and a
+  number, an address, a name and a "never" have to be just as they said them. A secret
+  (`holds_a_secret` in `brain/kernel`) is not kept at all.
+- `forget "…"` needs their word too, or a page could have "never write to my boss"
+  forgotten.
 - What says something else of the same thing is refused until the model names the one
   that it replaces. So there are never two terminals, and nothing goes unsaid.
 - It is no permission. The gate goes by the settings and by what they ask for now,
@@ -247,7 +255,9 @@ on, and `remembered.rs` in `brain/server` keeps it:
 
 `Config::remembered` holds it while the app runs, for every session, and
 `memory.rs` in `mac/app` writes it to a file. `None` in there is a user who wants no
-memory, or a program without one.
+memory, or a program without one. What an app before 0.4.80 noted by itself stands
+apart in that file. A model reads it with the last tasks, as text that nobody vouches
+for, and goes by none of it.
 
 ## The history, What's new and the reports
 

@@ -313,14 +313,15 @@ impl Desk for LiveDesk {
     fn remember(&self, what: &str, instead: Option<&str>) -> Result<String, String> {
         self.is_for_them()?;
         let said = self.asked.in_their_words().unwrap_or_default();
-        remembered::keep(&self.place.config.remembered, what, instead, &said)
+        remembered::keep(&self.place.config, what, instead, &said)
     }
 
     fn forget<'a>(&'a self, what: Option<&'a str>) -> LocalBoxFuture<'a, Result<String, String>> {
         Box::pin(async move {
             self.is_for_them()?;
             if let Some(words) = what {
-                return remembered::forget(&self.place.config.remembered, words);
+                let said = self.asked.in_their_words().unwrap_or_default();
+                return remembered::forget(&self.place.config.remembered, words, &said);
             }
             let turn = self.turn().ok_or(BUSY)?;
             remembered::forget_all(&self.place, &turn).await

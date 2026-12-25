@@ -5,8 +5,8 @@
 pub struct Texts {
     pub nobody: &'static str,
     /// What nearly everybody reads, before anything else of the app. So it has only
-    /// what goes there, and in few words.
-    pub claude_alone: &'static str,
+    /// what goes there, and in few words. `has_memory` as in [`Sent`].
+    pub claude_alone: fn(has_memory: bool) -> String,
     pub sends: fn(&Sent) -> String,
     /// A sentence after one of those.
     pub updates: &'static str,
@@ -21,7 +21,7 @@ pub struct Sent<'a> {
     pub only_app: Option<&'a str>,
     /// Their voice too, and not only what became text here.
     pub has_voice: bool,
-    /// And what they asked for before.
+    /// And what they told it to remember, and asked for before.
     pub has_memory: bool,
     pub to: &'a [String],
 }
