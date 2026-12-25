@@ -369,13 +369,15 @@ impl Plan {
         let which = Step::read(which);
         let is_it = |step: &Step| step.is(&which) || step.number() == Some(which.says.trim_end_matches('.'));
         let who = which.who().unwrap_or(&which.says);
-        let is_for_them = |step: &Step| self.is_agreed && step.who().is_some_and(|name| has_all(name, who));
-        self.steps.iter().position(is_it).or_else(|| {
+        // Of two who share a name it can be either.
+        let only_one = |is_called: fn(&str, &str) -> bool| {
+            let is_for_them = |step: &Step| self.is_agreed && step.who().is_some_and(|name| is_called(name, who));
             let steps = self.steps.iter().enumerate();
             let mut theirs = steps.filter(|(_, step)| is_for_them(step)).map(|(at, _)| at);
-            // Of two who share a name it can be either.
             theirs.next().filter(|_| theirs.next().is_none())
-        })
+        };
+        let at = self.steps.iter().position(is_it);
+        at.or_else(|| only_one(is_same_name)).or_else(|| only_one(has_all))
     }
 
     /// This is a step of a procedure, or somebody who gets a message.
@@ -975,6 +977,11 @@ mod tests {
             list.end(Some(which), End::Skipped("no chat".into())).unwrap();
             assert_eq!(list.steps[at].end, Some(End::Skipped("no chat".into())), "{which}");
         }
+        // One of them is called just so.
+        let mut two = messages(&["Nora Blum: her talk", "Nora: her boat"]).unwrap();
+        two.is_agreed = true;
+        two.end(Some("Nora"), End::Skipped("no chat".into())).unwrap();
+        assert_eq!(two.readers(), ["Nora Blum"]);
         // What is said of somebody is why.
         list.clone_from(&agreed);
         list.end(None, End::Skipped("Nora wants none".into())).unwrap();
@@ -1038,10 +1045,10 @@ mod tests {
                 "\": her post\" does not say who gets what: ",
             ),
             (messages(&["Nora:"]), "\"Nora:\" does not say who gets what: "),
-            // There are two messages for her, or two who are called so.
+            // There are two messages for her, or two who are called just so.
             (
-                messages(&["Nora Blum: her talk", "Nora: her post"]),
-                "Nora is on it twice: ",
+                messages(&["Nora: her talk", "nora ❤️: her post"]),
+                "nora ❤️ is on it twice: ",
             ),
             (Plan::of_messages(&thirteen), "the list has room for 12: "),
         ] {

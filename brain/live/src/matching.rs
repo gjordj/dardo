@@ -37,6 +37,22 @@ const OTHER: &[&str] = &[
 ];
 const PLAIN_TEXT: &[&str] = &["AXStaticText", "text"];
 
+/// Behind a name each of these says that it is a chat of several people, or of something that
+/// one of them has. In small letters and without marks.
+#[rustfmt::skip]
+const OF_MORE: &[&str] = &[
+    "and", "with", "y", "e", "con", "i", "et", "avec", "und", "mit", "en", "met", "och", "og", "oraz", "και", "و", "と",
+    "和", "va", "family", "familia", "friends", "amigos", "amigas", "parents", "padres", "madres", "class", "clase",
+    "group", "grupo", "team", "equipo", "crew", "club", "band", "birthday", "bday", "cumple", "cumpleanos", "party",
+    "fiesta", "trip", "viaje", "wedding", "boda",
+];
+/// These are part of a surname, and mostly have small letters.
+#[rustfmt::skip]
+const OF_A_SURNAME: &[&str] = &[
+    "de", "la", "del", "las", "los", "da", "do", "dos", "das", "di", "van", "von", "der", "den", "ten", "ter", "el",
+    "al", "bin", "ibn", "le", "du",
+];
+
 /// Where a name ends, and how the thing is begins.
 const ENDS: &[char] = &[',', ';', ':', '(', '[', '|', '·', '•', '–', '—', '\n'];
 
@@ -374,28 +390,73 @@ pub fn are_alike(one: &str, other: &str) -> bool {
     has_all(one, other) || has_all(other, one)
 }
 
-/// Both are the name of one person or of one chat, and one of them has more of it: "Nora" is
-/// Nora Blum. She is neither the group "Nora and Theo" nor "Nora's birthday" nor "Cumple
-/// Nora".
+/// Both are one name, whatever the letters, the marks and the signs: "@nora_blum" and "Nora
+/// Blum".
 pub fn is_same_name(one: &str, other: &str) -> bool {
-    let whole = |name: &str| lower_without_marks(name).trim().to_owned();
-    let (one, other) = (whole(one), whole(other));
-    let parts = |name: &str| -> Vec<String> {
-        let parts = name.split(|c: char| !c.is_alphanumeric());
-        parts.filter(|part| !part.is_empty()).map(str::to_owned).collect()
-    };
-    let (few, many) = (parts(&one), parts(&other));
-    let begins = few.starts_with(&many) || many.starts_with(&few);
-    let has_words = !few.is_empty() && !many.is_empty();
-    one == other || begins && has_words && !is_of_more(&one) && !is_of_more(&other)
+    let words = parts(one);
+    words == parts(other) && (!words.is_empty() || one.trim() == other.trim())
 }
 
-/// It is a chat of several people, or of something that one of them has.
-fn is_of_more(name: &str) -> bool {
-    const JOINS: &[&str] = &["and", "y", "e", "et", "und", "en"];
-    let mut words = name.split_whitespace();
-    let has_a_sign = name.contains([',', '&', '+']);
-    has_a_sign || words.any(|word| JOINS.contains(&word) || word.ends_with("'s") || word.ends_with("’s"))
+/// Whose chat that is, of `all` on a list. It can have more of a name than the list, or less:
+/// "Nora" is Nora Blum. `None`: nobody's, or it can be that of either of two.
+pub fn who_is<'a>(chat: &str, all: &[&'a str]) -> Option<&'a str> {
+    let just_so = all.iter().find(|name| is_same_name(name, chat));
+    // "Nora Theo Ada" is no surname when Theo is on the list, too.
+    let has_others = |name: &str| {
+        let more = parts(chat).split_off(parts(name).len());
+        let mut firsts = all.iter().filter_map(|other| parts(other).into_iter().next());
+        firsts.any(|first| more.contains(&first))
+    };
+    let is_theirs = |name: &str| has_more_of(name, chat) || has_more_of(chat, name) && !has_others(name);
+    let mut theirs = all.iter().filter(|name| is_theirs(name));
+    let only_one = || theirs.next().filter(|_| theirs.next().is_none());
+    just_so.or_else(only_one).copied()
+}
+
+/// One person can be called both: "Nora", and "Nora Blum" or "Nora (work)". She is not "Nora
+/// and Theo", "Nora's birthday", "Nora family" or "Nora 2".
+fn has_more_of(long: &str, short: &str) -> bool {
+    // A remark stands in brackets.
+    let name = long.split(['(', '[']).next().unwrap_or(long);
+    let known = parts(short);
+    let has_a_sign = name.contains([',', '&', '+', '/', ':']) || name.contains(" - ") || name.contains(" – ");
+    let has_something = |word: &str| word.ends_with("'s") || word.ends_with("’s");
+    let has_capitals = name.contains(char::is_uppercase);
+    let more = name.split(|c: char| !c.is_alphanumeric());
+    let more: Vec<&str> = more.filter(|word| !word.is_empty()).skip(known.len()).collect();
+    let small: Vec<String> = more.iter().map(|word| lower_without_marks(word)).collect();
+    let is_known = |words: &[&str], word: &String| words.contains(&word.as_str());
+    let is_of_more = |word: &String| is_known(OF_MORE, word) || word.contains(char::is_numeric);
+    let is_surname = |(word, small): (&&str, &String)| {
+        is_known(OF_A_SURNAME, small) || !has_capitals || !word.starts_with(char::is_lowercase)
+    };
+    !known.is_empty()
+        && parts(name).starts_with(&known)
+        && !has_a_sign
+        && !name.split_whitespace().any(has_something)
+        && more.len() <= 4
+        && !small.iter().any(is_of_more)
+        && more.iter().zip(&small).all(is_surname)
+}
+
+/// Whether they speak of this one, and not of somebody else of `all` who has that name, too:
+/// "not to Nora Blum" is not about Nora Gil.
+pub fn speaks_of(said: &str, who: &str, all: &[&str]) -> bool {
+    let (words, name) = (parts(said), parts(who));
+    let said_of_it: Vec<&String> = name.iter().filter(|part| words.contains(part)).collect();
+    let is_of_another = |other: &&str| {
+        let other = parts(other);
+        let is_said = other != name && other.iter().all(|part| words.contains(part));
+        is_said && !said_of_it.is_empty() && said_of_it.iter().all(|part| other.contains(part))
+    };
+    names_it(said, who) && !all.iter().any(is_of_another)
+}
+
+/// What a name is made of, in small letters and without marks.
+fn parts(name: &str) -> Vec<String> {
+    let name = lower_without_marks(name);
+    let parts = name.split(|c: char| !c.is_alphanumeric());
+    parts.filter(|part| !part.is_empty()).map(str::to_owned).collect()
 }
 
 /// The first one has all the words of the other: "Theo Lind" has those of "Theo".
@@ -785,26 +846,72 @@ mod tests {
 
     #[test]
     fn a_name_is_of_one_person_and_no_group() {
-        for (one, other, are) in [
+        for (name, chat, is_theirs) in [
             ("Nora", "Nora Blum", true),
+            ("Nora", "nora ❤️", true),
+            ("Nora", "Nora de la Cruz Gil", true),
+            ("nora", "nora blum", true),
             ("Inés", "ines gil (trabajo)", true),
             ("@nora_blum", "Nora Blum", true),
             ("Sean", "Sean O'Shea", true),
             ("Nora y Theo", "nora y theo", true),
+            ("小明", "小明 (学校)", true),
             ("❤️", "❤️", true),
             ("Ana", "Cumple Ana", false),
             ("Ana", "Cumple de Ana", false),
             ("Carlo", "Carlos", false),
             ("Theo Lind", "Theo Park", false),
-            ("Nora", "Nora and Theo", false),
-            ("Nora", "Nora, Theo", false),
-            ("Nora", "Nora & Theo", false),
+            ("Nora", "Nora and Bob", false),
+            ("Nora", "nora y bob", false),
+            ("Nora", "Nora och Bob", false),
+            ("Nora", "Nora i Bob", false),
+            ("Nora", "Nora, Bob", false),
+            ("Nora", "Nora & Bob", false),
             ("Nora", "Nora’s birthday", false),
+            ("Nora", "Nora Birthday", false),
+            ("Nora", "Nora cumple 30", false),
+            ("Nora", "Nora family", false),
+            ("Nora", "Nora - parents of class 3", false),
+            ("Nora", "Nora 2", false),
+            ("Nora", "Nora gimnasio", false),
+            ("Nora", "Nora Bob Zoe Gil Ana Lind", false),
+            ("小明", "小明 和 小红", false),
             ("❤️", "Ana", false),
             ("", "Ana", false),
         ] {
-            assert_eq!(is_same_name(one, other), are, "{one}: {other}");
-            assert_eq!(is_same_name(other, one), are, "{other}: {one}");
+            for (one, other) in [(name, chat), (chat, name)] {
+                assert_eq!(who_is(other, &[one, "Ada"]), is_theirs.then_some(one), "{one}: {other}");
+            }
+        }
+        assert_eq!(who_is("Nora Theo Ada", &["Nora"]), Some("Nora"), "nobody knows better");
+        for all in [&["Nora", "Theo", "Ada"][..], &["Nora", "Ada Gil"]] {
+            assert_eq!(who_is("Nora Theo Ada", all), None, "{all:?}");
+        }
+    }
+
+    #[test]
+    fn of_two_who_share_a_name_it_is_whoever_is_called_just_so() {
+        let all = ["Nora", "Nora Blum", "Theo Lind", "Theo Park"];
+        for (chat, who) in [
+            ("nora", Some("Nora")),
+            ("Nora Blum", Some("Nora Blum")),
+            ("Theo Park", Some("Theo Park")),
+            ("Theo Park (work)", Some("Theo Park")),
+            ("Theo", None),
+        ] {
+            assert_eq!(who_is(chat, &all), who, "{chat}");
+        }
+        for (said, of) in [
+            ("not to Nora", &["Nora"][..]),
+            ("not to Nora Blum", &["Nora Blum"]),
+            ("a Theo Lind no", &["Theo Lind"]),
+            ("a Theo no", &["Theo Lind", "Theo Park"]),
+            ("ni a Theo Lind ni a Theo Park", &["Theo Lind", "Theo Park"]),
+            ("menos a Park", &["Theo Park"]),
+            ("go on", &[]),
+        ] {
+            let who = all.iter().filter(|who| speaks_of(said, who, &all));
+            assert_eq!(who.copied().collect::<Vec<_>>(), of, "{said}");
         }
     }
 
