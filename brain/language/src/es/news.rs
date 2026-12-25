@@ -45,7 +45,7 @@ const VERSIONS: &[Version] = &[
             always("Lo que enseña puede estar en español o en inglés"),
             always("Tu lista se queda en pequeño en la esquina"),
             always("«Sí», «no» y «para» valen en 14 idiomas"),
-            needs("Recuerda que uso Safari", "Desde entonces lo tiene en cuenta", "Con lo que deba saber"),
+            needs("Recuerda que uso Safari", "Y lo tendrá en cuenta", "Con lo que deba saber"),
             needs("Activa el wifi", "Pulsa el interruptor, si está apagado", "Donde lo haya"),
         ],
         better: &[
