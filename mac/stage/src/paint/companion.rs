@@ -155,8 +155,8 @@ impl Companion {
     /// Where a click is not for what is behind it: what can be pressed, and the card of a payment
     /// that asks, on which it does nothing.
     pub fn catches(&self) -> impl Iterator<Item = Rect> {
-        let asks = self.pay_card.buttons().next().is_some();
-        [self.pressed(), self.card().filter(|_| asks)].into_iter().flatten()
+        let card = self.card().filter(|_| self.pay_card.asks());
+        [self.pressed(), card].into_iter().flatten()
     }
 
     /// Its buttons, and where they are.
@@ -320,6 +320,22 @@ mod tests {
             Some(card),
             "it is there, and Dardo clicks through it"
         );
+    }
+
+    #[test]
+    fn what_else_it_asks_while_it_pays_is_answered_below_the_card() {
+        let mut world = World::new();
+        world.stage.ask_to_pay(coffee(), "Pay?".into(), WORDS, world.at(0));
+        world.show(0);
+        world.stage.pays(world.at(1000));
+        world.show(1000);
+        world.stage.ask("Type the code", Duration::from_secs(9), world.at(3000));
+        world.show(3000);
+        world.show(3500);
+        assert_eq!(world.buttons(), [Button::No, Button::Yes]);
+        let (card, words) = (world.companion.card().unwrap(), world.companion.pressed().unwrap());
+        assert_eq!(words.y - card.bottom(), 16.0);
+        assert_eq!(world.companion.catches().collect::<Vec<_>>(), [words]);
     }
 
     #[test]

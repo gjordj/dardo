@@ -60,6 +60,8 @@ pub(crate) struct PayCard {
     below: Retained<CALayer>,
     /// From their yes on nothing of it is in the way of Dardo's own click.
     asks: bool,
+    /// Whether what is said below it can be pressed: also what else it asks, while it pays.
+    takes: bool,
 }
 
 struct Card {
@@ -96,6 +98,7 @@ impl PayCard {
             capsule,
             below,
             asks: false,
+            takes: false,
         }
     }
 
@@ -110,6 +113,7 @@ impl PayCard {
         now: Instant,
     ) -> Option<Instant> {
         self.asks = paying.is_some_and(Paying::asks);
+        self.takes = says.is_some_and(|says| self.asks || !matches!(says, Says::Payment(..)));
         let Some(paying) = paying else {
             if let Some(old) = self.card.take() {
                 old.layer.removeFromSuperlayer();
@@ -167,8 +171,13 @@ impl PayCard {
         })
     }
 
+    /// Whether a payment waits there for their yes, or for its time.
+    pub fn asks(&self) -> bool {
+        self.asks
+    }
+
     pub fn buttons(&self) -> impl Iterator<Item = (Button, Rect)> {
-        self.capsule.buttons().filter(|_| self.asks)
+        self.capsule.buttons().filter(|_| self.takes)
     }
 
     pub fn hover(&self, on: Option<Button>) {
