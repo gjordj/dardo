@@ -550,7 +550,11 @@ const SENDS: &str = "click 10 10\ntype \"I live by the station now.\"\npress ret
 /// Typed, so each is a job of its own, and what they type `then` comes when Nora has hers.
 /// `next`: whose chat opens after that.
 async fn typed(then: &[&str], next: &str, replies: &[&str]) -> (World, Rc<ScriptedModel>) {
-    let first = [TO_THREE, SENDS, "tick 1\nshow 3000\nshow 3000"];
+    typed_after(&[TO_THREE, SENDS, "tick 1\nshow 3000\nshow 3000"], then, next, replies).await
+}
+
+/// The same. `first`: what the model writes until she has it.
+async fn typed_after(first: &[&str], then: &[&str], next: &str, replies: &[&str]) -> (World, Rc<ScriptedModel>) {
     let terms = json!({"mode": "drive", "confirmations": false, "capabilities": ["ax.focus", "countdown"]});
     let world = World::with(terms, ScriptedModel::new([""; 0]), judged_by_words());
     let model = ScriptedModel::new(first.iter().chain(replies).copied());
@@ -609,6 +613,34 @@ async fn whoever_is_to_get_none_gets_none_after_a_stop() {
             told.starts_with("2 of 3 messages sent, 1 skipped: Theo.")
                 || told.starts_with("2 de 3 mensajes enviados, 1 saltado: Theo."),
             "{then:?}: {told}"
+        );
+    }
+}
+
+/// The messages are the second step of three, and nobody is left of them.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn a_procedure_goes_on_without_its_messages() {
+    let steps = "plan \"1. Count the till\" \"2. Write to the three\" \"3. Lock the door\"\npress tab";
+    let messages = format!("tick 1\n{TO_THREE}");
+    let first = [steps, &messages, SENDS, "tick 1\nshow 3000\nshow 3000"];
+    for then in [
+        "go on, but not to Theo and not to Ada",
+        "sigue, pero ni a Theo ni a Ada",
+    ] {
+        let replies = ["plan", "tick 2\npress tab", "tick 3\nDONE"];
+        let (world, model) = typed_after(&first, &["stop", then], "Theo", &replies).await;
+        let all = model.prompt(model.turns() - 2);
+        assert!(
+            all.contains("Next: \"2. Write to the three\"") && all.contains("2. Theo: the new house (skipped"),
+            "{then}: {all}"
+        );
+        assert_eq!(world.app.values("confirm.request", "summary"), [ASKS], "{then}");
+        assert_eq!(went_out(&world), 1, "{then}");
+        let told = world.app.values("say", "text").pop().unwrap();
+        assert!(
+            told.starts_with("3 of 3 steps done. 1 of 3 messages sent, 2 skipped: Theo and Ada.")
+                || told.starts_with("3 de 3 pasos hechos. 1 de 3 mensajes enviados, 2 saltados: Theo y Ada."),
+            "{then}: {told}"
         );
     }
 }

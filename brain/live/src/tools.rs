@@ -343,7 +343,7 @@ impl Tools {
                 (!which.is_empty()).then(|| format!("off the list: {}. {SAY_WHY}", which.join(", ")))
             }
             (true, _) => Some(plan.progress(true)),
-            (false, Some(_)) => Some(format!("{}\n{LOOK_FIRST}. {}", plan.whole(), self.how_to_do())),
+            (false, Some(_)) => Some(self.all_of_it()),
             (false, None) => Some(format!("{}. {}", plan.progress(true), self.how_to_do())),
         })
     }
@@ -562,11 +562,13 @@ impl Tools {
         }
         self.begins_with(list.map_or_else(|| self.plan.take(), |list| list.plan));
         self.show_plan();
-        Ok(format!(
-            "{}\n{LOOK_FIRST}. {}",
-            self.plan.borrow().whole(),
-            self.how_to_do()
-        ))
+        Ok(self.all_of_it())
+    }
+
+    /// What is at hand, for a model that may not have seen it.
+    fn all_of_it(&self) -> String {
+        let (whole, messages) = (self.plan.borrow().whole(), plan::messages(&self.over.borrow()));
+        format!("{whole}{messages}\n{LOOK_FIRST}. {}", self.how_to_do())
     }
 
     /// For the model.
@@ -661,6 +663,15 @@ impl Tools {
     /// rest of that one after it: here it reads how.
     pub fn broken_off(&self) -> Option<String> {
         let BrokenOff { asked, plan, .. } = self.past.list()?;
+        if plan.is_over() {
+            // They have just taken the last one off it.
+            self.past.take_list();
+            return Some(format!(
+                "A list of theirs was broken off, and now nobody is left on it:{}\nThey had asked: {asked:?}. If \
+                 these words are about that, say so in a few words. Else leave it.",
+                plan.with_ends()
+            ));
+        }
         Some(format!(
             "A list of theirs was broken off: {}. They had asked: {asked:?}. If these words go on with it, your whole \
              reply is the one word plan, without any parts: you get all of it, and how each step ended. If this \
@@ -1430,6 +1441,44 @@ mod tests {
         assert_eq!(world.desk.lists.borrow()[1..], [["Nora", "Ada"]]);
         let told = told.unwrap().unwrap();
         assert!(told.starts_with("2 of 3 are over. Next: \"3. Ada"), "{told}");
+    }
+
+    /// Nora has hers, everything stops, and then they say that nobody else gets one.
+    #[tokio::test(start_paused = true)]
+    async fn the_model_knows_when_nobody_is_left_on_a_broken_off_list() {
+        for is_a_step in [false, true] {
+            let (world, past) = (World::new(), Past::default());
+            let tools = world.tools(unbounded_channel().0).goes_on_from(past.clone());
+            if is_a_step {
+                write(&tools, &SHOP).unwrap();
+                tools.end(None, End::Done).unwrap();
+            }
+            asked_about(&world, &tools, &TO_THREE, "yes").await.unwrap();
+            tools.end(None, End::Done).unwrap();
+            drop(tools);
+            let tools = world.tools(unbounded_channel().0).goes_on_from(past);
+            tools.hears("go on, but not to Theo and not to Ada");
+            let note = tools.broken_off().unwrap();
+            let ends = "\n1. Nora: her talk (done)\n2. Theo: his photo (skipped: they want none to go there)\n3. Ada: \
+                        her post (skipped: they want none to go there)\n";
+            if !is_a_step {
+                assert!(
+                    note.contains("now nobody is left on it") && note.contains(ends),
+                    "{note}"
+                );
+                assert!(tools.broken_off().is_none(), "it knows that by now");
+                assert!(!tools.is_to_go_on("go on"));
+                continue;
+            }
+            // The rest of the procedure is still to do, and it takes that up without a question.
+            assert!(note.contains("1 of 4 are over. Next: \"2. Count the till\""), "{note}");
+            let all = tools.plan(&[]).await.unwrap().unwrap();
+            assert!(
+                all.contains("A step that is about them is done") && all.contains(ends),
+                "{all}"
+            );
+            assert_eq!(world.desk.lists.borrow().len(), 1);
+        }
     }
 
     /// "Only to Nora", "stop", "go on": with that they can mean the others, or something else.

@@ -505,6 +505,12 @@ impl Plan {
     /// For a model that has not seen it, or has forgotten it: all of it, and how
     /// it stands.
     pub fn whole(&self) -> String {
+        let agreed = if self.is_agreed { ", and these may go out" } else { "" };
+        format!("{}. All of it{agreed}:{}", self.progress(true), self.with_ends())
+    }
+
+    /// Each step on a line of its own, and how it ended.
+    pub fn with_ends(&self) -> String {
         let ended = |end: &Option<End>| match end {
             None => String::new(),
             Some(End::Done) => " (done)".into(),
@@ -513,9 +519,7 @@ impl Plan {
             Some(End::Failed(tried)) => format!(" (did not work: {tried})"),
         };
         let step = |step: &Step| format!("\n{}{}", step.says, ended(&step.end));
-        let steps: String = self.steps.iter().map(step).collect();
-        let agreed = if self.is_agreed { ", and these may go out" } else { "" };
-        format!("{}. All of it{agreed}:{steps}", self.progress(true))
+        self.steps.iter().map(step).collect()
     }
 
     /// For the user: how many are done, were skipped or did not work. Once nobody goes on with
@@ -592,6 +596,19 @@ pub fn count(lists: &[Plan], tongue: Tongue) -> Option<String> {
     let counts = together(lists).into_iter().map(|list| list.count(tongue, true));
     let counts: Vec<String> = counts.collect();
     (!counts.is_empty()).then(|| counts.join(" "))
+}
+
+/// For the model: the messages on these lists, which are over. They can have been one step of what
+/// is at hand now, and nobody has ticked that one.
+pub fn messages(over: &[Plan]) -> String {
+    let sent = over.iter().filter(|list| list.is_agreed);
+    let all: String = sent.map(Plan::with_ends).collect();
+    match all.is_empty() {
+        true => all,
+        false => {
+            format!("\nThese messages are over, and nobody gets another one. A step that is about them is done:{all}")
+        }
+    }
 }
 
 /// How they go on with a list that was broken off.
