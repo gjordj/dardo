@@ -1508,6 +1508,73 @@ async fn a_verdict_says_that_it_pays() {
     }
 }
 
+/// The page takes its time, or that was only the first step. Nobody can tell, so they hear of
+/// it, also when they let it pay by itself.
+#[tokio::test]
+async fn after_something_that_pays_the_next_one_waits_for_a_yes() {
+    let (pay, order) = (button("Pagar 41,20 €"), button("Place order"));
+    for asks in WAYS {
+        for (words, pressed, on, heard) in [
+            ("compra el café", None, &pay, "announced: Pago 41,20 €"),
+            (
+                "compra el café",
+                Some("Comprar ya"),
+                &pay,
+                "asked: Ya he pulsado «Comprar ya» y no sé si se ha pagado. ¿Pago 41,20 €? Di «sí, paga»",
+            ),
+            (
+                "compra el café",
+                Some(""),
+                &pay,
+                "asked: Ya he pulsado algo y no sé si se ha pagado. ¿Pago 41,20 €? Di «sí, paga»",
+            ),
+            (
+                "buy the coffee",
+                Some("Buy now"),
+                &order,
+                "asked: I have pressed “Buy now” already, and I can't tell whether it was paid. Place the order? Say \
+                 “yes, pay”",
+            ),
+        ] {
+            let mut desk = desk();
+            desk.settings.asks = asks;
+            desk.settings.may.pays = true;
+            let pressed = pressed.map(str::to_owned);
+            let asked_for = AskedFor::in_words(words).with_a_payment(pressed);
+            desk.user.asked_for.replace(asked_for);
+            judged(&desk.gate(), "", "click 5 5", Some(on)).await;
+            assert_eq!(desk.heard()[1..], [heard], "{asks:?}");
+        }
+    }
+    let desk = desk();
+    let after_a_payment = |words: &str| AskedFor::in_words(words).with_a_payment(Some("Pagar".into()));
+    desk.user.asked_for.replace(after_a_payment("compra el café"));
+    judged(&desk.gate(), "", "click 5 5", Some(&pay)).await;
+    let again = "Para pagar, di «sí, paga». Ya he pulsado «Pagar» y no sé si se ha pagado. ¿Pago 41,20 €?";
+    assert_eq!(desk.user.again.take().as_deref(), Some(again));
+    desk.heard();
+    desk.user.asked_for.replace(after_a_payment("ordena las notas"));
+    judged(&desk.gate(), "", "click 5 5", Some(&button("Eliminar"))).await;
+    assert_eq!(desk.asked(), ["¿Lo borro?"], "that is no money");
+}
+
+/// After the first one the page may have gone on because it is paid.
+#[tokio::test]
+async fn nobody_says_that_nothing_was_paid_when_something_was_pressed_before() {
+    let desk = desk();
+    for (pressed, gone) in [(None, true), (Some("Pagar".to_owned()), false)] {
+        let asked_for = AskedFor::in_words("paga la factura").with_a_payment(pressed);
+        desk.user.asked_for.replace(asked_for);
+        desk.user.says.replace(Some(Reply::Gone));
+        let verdict = judged(&desk.gate_alone(), "", "click 5 5", Some(&button("Pagar"))).await;
+        assert_eq!(
+            (verdict.action, verdict.gone, verdict.unasked),
+            (Action::Deny, gone, !gone),
+            "{verdict:?}"
+        );
+    }
+}
+
 /// They say "sí", and hear once more what to say.
 #[tokio::test]
 async fn a_question_about_money_says_what_to_say_the_second_time_too() {

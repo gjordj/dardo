@@ -96,6 +96,9 @@ pub struct AskedFor {
     is_on_their_list: Option<bool>,
     /// That list goes on, and somebody else on it gets the next one by their yes.
     has_a_next: bool,
+    /// What was pressed to pay for it already, by its name, when nobody knows what came of
+    /// that. It can have none.
+    pressed: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -290,6 +293,13 @@ impl AskedFor {
         self
     }
 
+    /// `pressed`: the name of what was pressed to pay for this, when nobody knows what came of
+    /// it. Then nothing pays until they say so, whatever they had asked for.
+    pub fn with_a_payment(mut self, pressed: Option<String>) -> AskedFor {
+        self.pressed = pressed;
+        self
+    }
+
     /// `words`: what they said last, each time on a line of its own. It may be
     /// more than what they ask for now: "Slack" is of any language.
     pub fn in_the_tongue_of(mut self, words: &str) -> AskedFor {
@@ -326,9 +336,14 @@ impl AskedFor {
         self.is_theirs.then_some(&self.wants.effects)
     }
 
-    /// They spoke of money that has to go out.
+    /// They spoke of money that has to go out, and it cannot have gone out yet.
     pub(crate) fn pays(&self) -> bool {
-        self.effects().is_some_and(|wants| wants.contains(&Effect::Pays))
+        self.pressed.is_none() && self.effects().is_some_and(|wants| wants.contains(&Effect::Pays))
+    }
+
+    /// See [`with_a_payment`](Self::with_a_payment).
+    pub(crate) fn pressed(&self) -> Option<&str> {
+        self.pressed.as_deref()
     }
 
     /// The request is for something that costs, whoever wrote it. That is no yes to it.

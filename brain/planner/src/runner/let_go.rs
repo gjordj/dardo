@@ -52,6 +52,7 @@ impl Runner {
             ax_only: false,
             sends: false,
             is_a_message: false,
+            pays: false,
             own: false,
             on: None,
         };

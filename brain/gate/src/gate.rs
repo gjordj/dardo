@@ -39,6 +39,9 @@ const NOBODY_CAN_SAY: &str = "nobody can say what it presses";
 /// and after that what it writes is what they want: who chose to have no questions gets none.
 const SAID_NO: &str = "not without a second look: they said no to something, or to wait. If that was about this, leave it, \
                        and ask nothing. If this is what they want now, write the line again, and it runs";
+/// It waited for their yes to pay, and it was not the first one.
+const GONE_ON: &str = "it is no longer there, and you had pressed something to pay before it: look at the page whether \
+                       that was paid";
 
 /// Where a line lands, as far as the planner can tell before it runs.
 #[derive(Debug, Clone, Default)]
@@ -325,6 +328,8 @@ impl Gate {
                     (Action::Deny, " (the user said something else)")
                 }
                 (Reply::Nothing, _) => (Action::Deny, " (nobody answered)"),
+                // The page has gone on, and nobody can say that they paid nothing.
+                (Reply::Gone, _) if self.user.asked_for().pressed().is_some() => return verdict.unasked(GONE_ON),
                 (Reply::Gone, _) => {
                     verdict.gone = true;
                     (Action::Deny, " (it is no longer there)")
@@ -642,6 +647,10 @@ impl Gate {
         };
         let words = line.in_words();
         let words = if by_itself { words } else { tongue.ask(&words) };
+        let words = match asked.pressed().filter(|_| costs) {
+            Some(pressed) => format!("{} {words}", question::may_be_paid(pressed, tongue)),
+            None => words,
+        };
         let says = |phrase: Phrase| {
             let words = question::with_what_pays(phrase, tongue).replace("{}", &words);
             match asked.program() {

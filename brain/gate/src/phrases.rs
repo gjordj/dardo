@@ -71,6 +71,13 @@ pub(crate) const PAY_FIRST: Phrase = ["{} Say {pays}", "{} Di {pays}"];
 pub(crate) const PAY_AGAIN: Phrase = ["To pay, say {pays}. {}", "Para pagar, di {pays}. {}"];
 /// The same, when nobody can tell what they said.
 pub(crate) const TO_PAY: Phrase = ["To pay, say {pays}", "Para pagar, di {pays}"];
+/// `{}` was pressed for it, and the page has not said so.
+pub(crate) const MAY_BE_PAID: Phrase = [
+    "I have pressed {} already, and I can't tell whether it was paid.",
+    "Ya he pulsado {} y no sé si se ha pagado.",
+];
+/// It has no name.
+pub(crate) const SOMETHING: Phrase = ["something", "algo"];
 /// It went before they answered.
 pub(crate) const NOTHING_PAID: Phrase = [
     "I paid nothing: the payment is no longer on the screen.",

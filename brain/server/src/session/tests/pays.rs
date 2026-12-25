@@ -158,6 +158,43 @@ async fn another_amount_is_another_question() {
     }
 }
 
+/// The page takes its time, and the model wants to press it again. It looks first, and then
+/// they are asked, also when they let it pay by itself.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn nobody_pays_twice_because_a_page_is_slow() {
+    let presses = "click 10 10\n";
+    for pays in [false, true] {
+        let replies = [presses, presses, presses, "done \"pagado\"\n"];
+        let world = till(json!({ "pays": pays }), "Pagar 41,20 €", replies);
+        world.types("paga la factura", false).await;
+        assert_eq!(world.waits().unwrap().1, pays);
+        clicks_yes(&world).await;
+        sleep(HOUR).await;
+        assert_eq!(world.app.lines(), ["click 10 10"], "{pays}");
+        let asks = "Ya he pulsado «Pagar 41,20 €» y no sé si se ha pagado. ¿Pago 41,20 €? Di «sí, paga»";
+        assert_eq!(world.waits(), Some((asks.into(), false)), "{pays}");
+        // It was paid, and the page says so now.
+        world.app.gone.set(true);
+        world.app.there.take();
+        sleep(Duration::from_secs(20)).await;
+        assert_eq!(world.app.lines(), PAID, "{pays}");
+        assert!(world.app.heard("error").is_empty(), "nobody says that nothing was paid");
+    }
+}
+
+/// The app says that it was not pressed.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn what_was_not_pressed_is_no_first_payment() {
+    let world = till(json!({"pays": true}), "Pagar 41,20 €", ["click 10 10\n", PAYS]);
+    world.app.fails.borrow_mut().push_back("stale_target");
+    world.types("paga la factura", false).await;
+    clicks_yes(&world).await;
+    sleep(Duration::from_secs(2)).await;
+    assert_eq!(world.waits(), Some(("Pago 41,20 €".into(), true)));
+    clicks_yes(&world).await;
+    assert_eq!(world.app.lines(), ["click 10 10", PAID[0], PAID[1]]);
+}
+
 /// It says how long the seats are kept, and that is no other price.
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn a_clock_that_runs_changes_nothing() {

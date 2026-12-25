@@ -112,7 +112,8 @@ impl Runner {
         };
         let checked = (&mut step.check).await;
         let checked = self.checked_now(cmd, checked, &step.planned, frame).await;
-        let checked = match checked.and_then(|checked| self.for_whom_it_knows(cmd, checked)) {
+        let checked = checked.and_then(|checked| self.for_whom_it_knows(cmd, checked));
+        let checked = match checked.and_then(|checked| self.pays_once(cmd, checked)) {
             Ok(checked) => checked,
             Err(refusal) => return Err(undone(Miss::Refused(refusal))),
         };
@@ -156,6 +157,7 @@ impl Runner {
                 ax_only: verdict.fast,
                 sends: verdict.sends,
                 is_a_message: verdict.is_a_message(),
+                pays: verdict.pays,
                 own: verdict.own,
                 on: verdict.target.as_deref(),
             };
@@ -320,6 +322,15 @@ impl Runner {
         match hands.unseen_chat_of().filter(|_| is_for_a_chat || may_be_for_one) {
             Some(who) => Err(refusal::for_whoever_is_there(&cmd.written, &who)),
             None => Ok(checked),
+        }
+    }
+
+    /// A page that takes its time looks as if nobody had pressed its button.
+    fn pays_once(&self, cmd: &Command, checked: Verdict) -> Result<Verdict, Refusal> {
+        let was_pressed = |on: &Element| self.parts.hands.may_be_paid_by(on);
+        match checked.target.as_deref().is_some_and(was_pressed) {
+            true => Err(refusal::may_be_paid(&cmd.written)),
+            false => Ok(checked),
         }
     }
 

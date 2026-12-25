@@ -191,6 +191,20 @@ pub fn may_be_there(line: &str, who: &str) -> Refusal {
     }
 }
 
+/// Nobody pays twice.
+pub fn may_be_paid(line: &str) -> Refusal {
+    let what = "you have pressed this already, and it may be paid";
+    let then = "look at the page, and wait as long as it is busy. If it shows that nothing was paid, write the line \
+                again: it waits for their yes";
+    Refusal {
+        why: format!("refused: {what}: {then}"),
+        advice: Some(format!(
+            "{line} refused, and nothing was pressed: {what}. Before you go on, {then}."
+        )),
+        ends_turn: true,
+    }
+}
+
 /// They asked for less than that, and hear nothing of it.
 pub fn unasked(line: &str, why: &str) -> Refusal {
     Refusal {
