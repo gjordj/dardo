@@ -18,7 +18,7 @@ use dardo_planner::{AppNotes, Ids, Journal};
 use dardo_protocol::brain::Unread;
 use dardo_protocol::media::decode;
 use futures_util::FutureExt;
-use futures_util::future::LocalBoxFuture;
+use futures_util::future::{LocalBoxFuture, ready};
 use futures_util::stream::LocalBoxStream;
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -58,6 +58,8 @@ pub struct FakeServices {
     /// The specs it was asked for.
     pub asked: RefCell<Vec<String>>,
     pub tokens: watch::Sender<Tokens>,
+    /// So often somebody wanted to know how much of the plan is used. Nobody answers.
+    pub asks_limits: Cell<usize>,
     /// It is off until a test wants one.
     pub record: Rc<Record>,
     _data: TempDir,
@@ -76,6 +78,7 @@ impl FakeServices {
             finder: RefCell::default(),
             asked: RefCell::default(),
             tokens: watch::Sender::default(),
+            asks_limits: Cell::default(),
             record: Rc::new(Record::in_folder(data.path())),
             _data: data,
         }
@@ -138,6 +141,11 @@ impl Services for FakeServices {
 
     fn tokens(&self) -> watch::Receiver<Tokens> {
         self.tokens.subscribe()
+    }
+
+    fn ask_limits(&self) -> LocalBoxFuture<'_, ()> {
+        self.asks_limits.set(self.asks_limits.get() + 1);
+        Box::pin(ready(()))
     }
 }
 

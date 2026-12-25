@@ -12,6 +12,7 @@ pub mod first_steps;
 pub mod keys;
 pub mod learn;
 pub mod light;
+pub mod limits;
 pub mod list;
 pub mod menu;
 pub mod menu_box;
@@ -37,6 +38,7 @@ pub struct Texts {
     pub keys: keys::Texts,
     pub learn: learn::Texts,
     pub light: light::Texts,
+    pub limits: limits::Texts,
     pub list: list::Texts,
     pub menu: menu::Texts,
     pub menu_box: menu_box::Texts,

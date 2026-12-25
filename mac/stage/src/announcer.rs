@@ -70,8 +70,10 @@ impl Announcer {
     pub fn read(&mut self, scene: &Scene, now: Instant) -> Option<Announcement> {
         let state = scene.moods.at(now);
         // Before it hears they would talk to nobody. Nothing is said of that,
-        // and that there is no internet is said in full.
-        let is_quiet = matches!(state.mood, Mood::Waking | Mood::Offline | Mood::StillOffline);
+        // and that there is no internet is said in full. In a conversation it thinks after
+        // every sentence, also after those that are for somebody else in the room.
+        let is_quiet = matches!(state.mood, Mood::Waking | Mood::Offline | Mood::StillOffline)
+            || state.mood == Mood::Thinking && scene.moods.stops().is_none();
         let mood = Some(state.mood).filter(|_| !is_quiet).or(self.mood);
         let before = std::mem::replace(&mut self.mood, mood);
         let wants = wants(scene);
@@ -507,6 +509,24 @@ mod tests {
         assert_eq!(world.said(14_600), at_once(told), "with how to stop it");
         assert_eq!(buttons(&world, 14_600), told);
         assert_eq!(world.said(20_000), None, "once");
+    }
+
+    #[test]
+    fn it_does_not_say_that_the_model_thinks_about_what_they_said() {
+        let mut world = World::new();
+        world.stage.microphone(true, world.at(0));
+        assert_eq!(world.said(0), calmly("Dardo is listening"));
+        world.stage.thinks(true, world.at(5000));
+        assert_eq!(world.said(5000), None, "they may talk to somebody in the room");
+        world.stage.label(Label::Working, world.at(8000));
+        world.stage.thinks(false, world.at(8000));
+        assert_eq!(world.said(8000), calmly("Dardo is working"));
+        world.stage.label(Label::Listening, world.at(11_000));
+        world.stage.thinks(true, world.at(11_000));
+        assert_eq!(world.said(11_000), None, "there is more to do");
+        assert_eq!(buttons(&world.scene.borrow(), world.at(11_000)), "Dardo, Thinking");
+        world.stage.thinks(false, world.at(14_000));
+        assert_eq!(world.said(14_000), calmly("Dardo is listening"));
     }
 
     #[test]

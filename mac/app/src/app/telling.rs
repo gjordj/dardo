@@ -36,10 +36,11 @@ impl App {
         let only = self.open.as_ref().and_then(|open| open.plan.only_app.clone());
         let stage = &mut self.show.stage;
         match news {
-            Told::Label(label) => {
+            Told::Label { label, thinks } => {
                 self.live.works();
-                self.view.doing = Some(label);
+                (self.view.doing, self.view.thinks) = (Some(label), thinks);
                 stage.label(label, now());
+                stage.thinks(thinks, now());
             }
             Told::Task(task) => self.follow_task(task),
             Told::ToDo(plan) => {
@@ -172,6 +173,7 @@ impl App {
                 }
             }
             Told::Tokens(tokens) => self.view.tokens = Some((tokens, since_1970())),
+            Told::Limits(limits) => self.limits = Some(limits),
             Told::Ended => self.lost_brain().await,
         }
     }
@@ -391,7 +393,7 @@ impl App {
     }
 }
 
-fn since_1970() -> f64 {
+pub(super) fn since_1970() -> f64 {
     let since_1970 = SystemTime::now().duration_since(UNIX_EPOCH);
     since_1970.unwrap_or_default().as_secs_f64()
 }

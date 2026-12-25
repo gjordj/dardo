@@ -29,6 +29,7 @@ mod targets;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
 mod theirs;
+mod thinking;
 mod tools;
 mod user;
 mod waiting;

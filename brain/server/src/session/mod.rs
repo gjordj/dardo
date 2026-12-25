@@ -12,6 +12,7 @@ mod floor;
 mod hands;
 mod instant;
 mod jobs;
+mod limits;
 mod live;
 mod memory;
 mod paying;
@@ -52,7 +53,7 @@ use dardo_protocol::brain::{
 use dardo_protocol::media::{self, MediaKind};
 use dardo_protocol::{Mode, NackScope, Origin, SessionCreated, ev};
 use dardo_speech::{clean_transcript, early_enabled, is_cancel, is_stop};
-use futures_util::future::join5;
+use futures_util::future::{join3, join4};
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
 use self::board::Ending;
@@ -172,7 +173,9 @@ impl Session {
             }
         };
         let ready = self.planning.get_ready();
-        join5(fulfil, place.board.follow(), ready, count, place.tells_what_was_read()).await;
+        let limits = limits::tell(place, || self.is_at_work());
+        let tells = join3(count, limits, place.tells_what_was_read());
+        join4(fulfil, place.board.follow(), ready, tells).await;
         pending().await
     }
 
@@ -362,11 +365,15 @@ impl Session {
         trace.unless_begun(self.planning.begin(wanted).await)
     }
 
+    fn is_at_work(&self) -> bool {
+        self.place.floor.is_busy() || self.live.is_at_work()
+    }
+
     /// What somebody can mean who says or types something now.
     fn about(&self) -> About {
         About {
             question: self.place.client.question(),
-            was_busy: self.place.floor.is_busy() || self.live.is_at_work(),
+            was_busy: self.is_at_work(),
             ..About::default()
         }
     }

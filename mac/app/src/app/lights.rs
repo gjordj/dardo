@@ -49,8 +49,11 @@ impl App {
         }
         // At rest only who wants it all the time sees it.
         let is_there = self.view.settings.companion;
+        // Who has muted it does not see that.
+        let thinks = self.view.thinks && self.live.is_on() && self.hears();
         match self.view.doing {
             Some(Label::Thinking) => Some(Light::Thinks),
+            _ if thinks => Some(Light::Thinks),
             _ => (is_there && self.live.is_on() && !self.is_at_work()).then_some(Light::Hears),
         }
     }

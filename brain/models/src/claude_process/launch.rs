@@ -5,10 +5,10 @@ use std::io;
 use std::process::Stdio;
 use std::time::Duration;
 
-use dardo_kernel::ModelError;
 use dardo_kernel::config::{CLAUDE, Env};
-use tokio::io::BufReader;
+use dardo_kernel::{Config, LimitsNow, ModelError};
 
+use super::output::lines;
 use super::{ClaudeProcess, State};
 use crate::program::{Program, Programs};
 
@@ -45,6 +45,8 @@ pub struct ClaudeCode {
     programs: Programs,
     /// `DARDO_CLAUDE_BIN`, an absolute path.
     chosen: Option<String>,
+    /// What it says of the user's plan goes there.
+    limits: LimitsNow,
 }
 
 impl ClaudeCode {
@@ -52,6 +54,15 @@ impl ClaudeCode {
         ClaudeCode {
             programs: Programs::new(env),
             chosen: env.get("DARDO_CLAUDE_BIN").map(str::to_owned),
+            limits: LimitsNow::default(),
+        }
+    }
+
+    /// The one that thinks for the brain with these settings.
+    pub fn of(config: &Config) -> ClaudeCode {
+        ClaudeCode {
+            limits: config.limits.clone(),
+            ..ClaudeCode::new(&config.env)
         }
     }
 
@@ -76,11 +87,17 @@ impl ClaudeCode {
         args.extend(["--model", model]);
         args.extend(effort.into_iter().flat_map(|effort| ["--effort", effort]));
         args.extend(["--system-prompt", system]);
-        spawn(&self.find()?, &args).map_err(|e| ModelError::other(format!("could not start Claude Code: {e}")))
+        spawn(&self.find()?, &args, self.limits.clone())
+            .map_err(|e| ModelError::other(format!("could not start Claude Code: {e}")))
+    }
+
+    /// One for what the program itself can say. It is told of no model.
+    pub(super) fn start_for_questions(&self) -> Option<ClaudeProcess> {
+        spawn(&self.find().ok()?, &LOCKED_DOWN, self.limits.clone()).ok()
     }
 }
 
-fn spawn(program: &Program, args: &[&str]) -> io::Result<ClaudeProcess> {
+fn spawn(program: &Program, args: &[&str], limits: LimitsNow) -> io::Result<ClaudeProcess> {
     let folder = tempfile::Builder::new().prefix("dardo-claude-").tempdir()?;
     let errors = tempfile::tempfile()?;
     let mut child = program
@@ -96,8 +113,7 @@ fn spawn(program: &Program, args: &[&str]) -> io::Result<ClaudeProcess> {
         child,
         input,
         unsent: VecDeque::new(),
-        output: BufReader::new(output),
-        line: vec![],
+        output: lines(output, limits),
         errors,
         state: State::Idle,
         turns: 0,

@@ -163,6 +163,7 @@ impl Desk for LiveDesk {
                 self.place.client.talks_on();
                 wire.tell(ev::LIVE_TRANSCRIPT, &said(Speaker::Agent, &words, complete));
             }
+            News::Thinks(thinks) => wire.thinks(thinks),
             News::Through => {
                 self.asked.is_over();
                 wire.tell(ev::LIVE_TRANSCRIPT, &said(Speaker::Agent, "", true));

@@ -35,7 +35,8 @@ pub(crate) struct Figure {
 }
 
 impl Figure {
-    pub fn new(canvas: Canvas, mood: Mood) -> Figure {
+    /// `ran`: so long the light runs already that runs through it in this mood.
+    pub fn new(canvas: Canvas, mood: Mood, ran: Duration) -> Figure {
         let layer = canvas.group();
         cover(&layer, Rect::at(MIDDLE).grown(ROOM));
         layer.setPosition(point(Point::default()));
@@ -47,7 +48,7 @@ impl Figure {
             layer.addSublayer(light);
         }
         layer.addSublayer(&figure);
-        for part in body(canvas, mood) {
+        for part in body(canvas, mood, ran) {
             figure.addSublayer(&part);
         }
         if matches!(mood, Mood::Idle | Mood::Paused | Mood::StillOffline) {
@@ -79,7 +80,7 @@ fn halo(canvas: Canvas, mood: Mood) -> [Retained<CAGradientLayer>; 2] {
     })
 }
 
-fn body(canvas: Canvas, mood: Mood) -> Vec<Retained<CALayer>> {
+fn body(canvas: Canvas, mood: Mood, ran: Duration) -> Vec<Retained<CALayer>> {
     let (dart, needle) = (dart(), needle());
     let look = canvas.look;
     let light = look.light(mood);
@@ -91,8 +92,8 @@ fn body(canvas: Canvas, mood: Mood) -> Vec<Retained<CALayer>> {
     let glass = canvas.group();
     glass.setFrame(rect(SQUARE));
     glass.addSublayer(&along(&light));
-    if matches!(mood, Mood::Thinking | Mood::Working) {
-        glass.addSublayer(&beam(canvas, runs(RUNS)));
+    if mood.has_light() {
+        glass.addSublayer(&beam(canvas, Loop { ran, ..runs(RUNS) }));
     }
     cut(&glass, &canvas.fill(&dart, WHITE));
 
@@ -186,7 +187,7 @@ mod tests {
             scale: 2.0,
             still_at: None,
         };
-        let large = |mood| Figure::new(canvas, mood).layer.affineTransform().a;
+        let large = |mood| Figure::new(canvas, mood, Duration::ZERO).layer.affineTransform().a;
         assert!(large(Mood::Idle) < large(Mood::Waking));
         assert_eq!(large(Mood::Waking), large(Mood::Listening));
         let bright = |mood| canvas.look.halo(mood).map(|ink| ink.a);

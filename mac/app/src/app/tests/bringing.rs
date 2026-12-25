@@ -1,5 +1,7 @@
 //! Whoever has no Claude Code gets it from the app, and signs in.
 
+use dardo_protocol::brain::Limits;
+
 use super::*;
 use crate::claude::{Claude, Missing};
 
@@ -139,6 +141,20 @@ async fn nobody_works_for_whoever_is_signed_out() {
     world.has(None);
     sleep(Duration::from_secs(11)).await;
     assert_eq!((world.view().problem, world.brain().sessions()), (None, 2));
+}
+
+/// It would be the number of another account.
+#[tokio::test(flavor = "local")]
+async fn what_was_used_of_a_plan_is_forgotten_once_they_have_signed_in() {
+    let world = without(Missing::SignIn).await;
+    let limits = world.brains.started().last().unwrap().limits.clone();
+    let known = limits.follow();
+    limits.say(Limits { at: 1.0, all: vec![] });
+    assert!(known.borrow().is_some());
+    world.wish(Wish::Claude).await;
+    world.has(None);
+    world.ends(Ok(())).await;
+    assert_eq!(*known.borrow(), None);
 }
 
 #[tokio::test(flavor = "local")]

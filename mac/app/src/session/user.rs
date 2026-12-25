@@ -96,6 +96,7 @@ impl Session {
             sends: Some(plan.sends),
             pays: Some(plan.pays),
             signs_in: Some(plan.signs_in),
+            limits: Some(plan.limits),
             ..SessionUpdate::default()
         });
         self.works_in(plan.mode);

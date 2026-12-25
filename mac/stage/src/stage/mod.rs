@@ -90,6 +90,12 @@ impl Stage {
         });
     }
 
+    /// Whether the model thinks about what they said in the conversation, while nothing acts. It
+    /// looks as when a job thinks, but there is nothing to stop: what they touch is theirs.
+    pub fn thinks(&mut self, thinks: bool, now: Instant) {
+        self.change(|scene| scene.moods.thinks(thinks, now));
+    }
+
     /// The parts of what the user asked for, all of them each time.
     pub fn plan(&mut self, plan: &PlanUpdated, now: Instant) {
         let steps = plan.steps.iter().enumerate().map(|(place, says)| ToDo {
