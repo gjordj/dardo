@@ -6,6 +6,7 @@
 pub mod apps;
 pub mod buttons;
 pub mod called;
+pub mod closed;
 mod command;
 mod cutter;
 pub mod drawing;

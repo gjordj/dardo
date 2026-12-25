@@ -39,7 +39,7 @@ impl Typing {
         let app = typing(desk, scope).or(is_ours_in_front.then_some(us))?;
         // Its last window has closed, and macOS leaves the app in front.
         let nothing = || (is_ours_in_front && app == us).then(no_window);
-        let (mut focus, bundle) = (focus(&desk.elements(app)).or_else(nothing)?, bundle_of(&**desk, app));
+        let (mut focus, bundle) = (focus(&**desk, app).or_else(nothing)?, bundle_of(&**desk, app));
         let is_over_another = matches!(scope, Scope::Screen { front: Some(front) } if front != app);
         let is_of_the_system = bundle.as_deref().is_some_and(|id| id.starts_with(OF_THE_SYSTEM));
         // An open menu of the menu bar, such as Sound, keeps every key to

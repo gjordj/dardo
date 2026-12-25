@@ -253,7 +253,7 @@ impl<C: Camera, L: Looker> Watcher<C, L> {
         match self.aim.follow(now)? {
             Aimed::At(target) => {
                 self.unread = unread;
-                return Ok(Some(target));
+                return Ok(Some(*target));
             }
             Aimed::Later => return Ok(None),
             Aimed::Soon => self.next = now + SOON,
@@ -263,8 +263,8 @@ impl<C: Camera, L: Looker> Watcher<C, L> {
         Ok(None)
     }
 
-    /// The password fields to hide in a picture that was `taken` then. `None`:
-    /// it cannot leave.
+    /// What to hide in a picture that was `taken` then: password fields and their
+    /// like, and apps as a whole. `None`: it cannot leave.
     fn secrets_in(&mut self, target: &Target, taken: Instant, now: Instant) -> Result<Option<Vec<Rect>>, End> {
         let scope = match target.app {
             Some(app) => Scope::App(app.pid),
@@ -273,7 +273,7 @@ impl<C: Camera, L: Looker> Watcher<C, L> {
             },
         };
         match self.secrets.verdict(scope, taken, now, &mut self.looker) {
-            Ok(secrets) => Ok(Some(secrets)),
+            Ok(secrets) => Ok(Some(secrets.into_iter().chain(target.closed.iter().copied()).collect())),
             Err(why) => self.hold_back(why, now).map(|()| None),
         }
     }

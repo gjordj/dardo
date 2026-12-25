@@ -13,6 +13,7 @@ use super::Row;
 use super::context::{NAME, cut, dialog_around, dialog_text, is_dialog, layer_of, own_name};
 use super::open::open_containers;
 use crate::budget::Budget;
+use crate::closed::is_a_closed_page;
 use crate::secrets::as_it_was;
 
 /// What an element has from what it is in.
@@ -33,6 +34,7 @@ struct Step {
     of: Option<usize>,
     /// It opened over the app, and this is its own turn.
     is_open: bool,
+    is_in_a_page: bool,
 }
 
 /// At most so many of the elements in these windows of an app, and of what is
@@ -70,6 +72,7 @@ pub(super) fn walk_through(
         around: nothing.clone(),
         of: None,
         is_open: false,
+        is_in_a_page: false,
     });
     let opened = open.iter().zip(0..).map(|((open, around), window)| Step {
         element: open.clone(),
@@ -77,6 +80,7 @@ pub(super) fn walk_through(
         around: Rc::new(around.clone()),
         of: None,
         is_open: true,
+        is_in_a_page: false,
     });
     // The last one is next.
     let mut left: Vec<Step> = opened.chain(windows).collect();
@@ -90,6 +94,7 @@ pub(super) fn walk_through(
         around,
         of,
         is_open,
+        is_in_a_page,
     }) = left.pop()
     {
         if rows.len() == most || !budget.take() {
@@ -105,7 +110,8 @@ pub(super) fn walk_through(
         let facts = as_it_was(&element, facts);
         // In an open menu there is each one it could open, and it is nowhere.
         let is_closed = facts.role == "AXMenu" && around.layer == Some("menu") && !facts.area.is_some_and(shows);
-        if facts.is_secret() || is_closed {
+        let is_page = facts.role == "AXWebArea";
+        if facts.is_secret() || is_closed || is_page && !is_in_a_page && is_a_closed_page(&element) {
             continue;
         }
         let around = match layer_of(&facts) {
@@ -135,6 +141,7 @@ pub(super) fn walk_through(
                 around: inside.clone(),
                 of,
                 is_open: false,
+                is_in_a_page: is_in_a_page || is_page,
             }));
         }
         if let Some(info) = info {
@@ -167,9 +174,11 @@ fn without_cards(mut rows: Vec<Row>, places: &[Inside]) -> Vec<Row> {
     };
     for (row, _) in rows.iter_mut().zip(places).filter(beside) {
         let chosen = row.info.value.take();
-        row.info.hidden = Some(state(chosen.as_deref()));
+        let state = state(chosen.as_deref());
+        row.info.hidden = Some(state);
         // Some lists are called what is chosen in them.
-        row.info.title.take_if(|title| Some(&*title) == chosen.as_ref());
+        let tells = |title: &mut String| state == Hidden::Filled && Some(&*title) == chosen.as_ref();
+        row.info.title.take_if(tells);
         row.info.first_text = None;
         row.facts.found = Some(Secret::Card);
     }

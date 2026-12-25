@@ -26,7 +26,7 @@ pub(crate) use ask::WEB_AREA;
 pub(crate) use focus::Focus;
 pub use focus::Scope;
 pub use mac::typing;
-pub(crate) use mac::{Accessibility, as_it_was, undo_a_crash};
+pub(crate) use mac::{Accessibility, as_it_was, is_on_a_closed_page, undo_a_crash};
 pub(crate) use page::Page;
 
 use crate::budget::Budget;

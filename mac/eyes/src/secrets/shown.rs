@@ -5,9 +5,10 @@
 use std::mem::take;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
+use dardo_lines::secrets::Secret;
 use dardo_system::{Facts, Handle, Rect, Unanswered};
 
-use super::ask::{area, ask};
+use super::ask::{WEB_AREA, area, ask};
 use super::names::Names;
 
 /// More than all pages that somebody has open.
@@ -42,6 +43,17 @@ impl Field {
             is_open,
             is_there: true,
         }
+    }
+
+    /// A page that Dardo does not look into. It is as long as all that is on it: what it is in shows how much of it
+    /// is to see.
+    pub fn whole(page: Handle, facts: Facts) -> Field {
+        let around = page.element("AXParent").unwrap_or_else(|| page.clone());
+        Field::new(page, around, facts.hiding(Secret::Password), true)
+    }
+
+    fn is_page(&self) -> bool {
+        self.facts.role == WEB_AREA
     }
 
     fn is_open_in(&self, app: i32) -> bool {
@@ -153,6 +165,19 @@ impl Shown {
         self.fields().iter().any(|field| field.is_open_in(app))
     }
 
+    /// Whether it is on a page that Dardo does not look into. Nothing is asked of an app that shows none.
+    pub fn is_on_a_closed_page(&self, element: &Handle) -> bool {
+        let app = element.pid();
+        let pages: Vec<Handle> = self
+            .fields()
+            .iter()
+            .filter(|field| field.is_page() && field.is_open_in(app))
+            .map(|field| field.page.clone())
+            .collect();
+        let is_one = |around: &Handle| pages.iter().any(|page| page.is(&**around));
+        !pages.is_empty() && element.clone().outwards().any(|(around, _)| is_one(&around))
+    }
+
     /// Those of that app whose page is gone. A page in a tab behind is not.
     pub fn forget_the_gone(&self, app: i32) {
         let pages: Vec<Handle> = self
@@ -177,7 +202,6 @@ impl Shown {
 mod tests {
     use std::sync::Arc;
 
-    use dardo_lines::secrets::Secret;
     use dardo_system::testing::FakeElement;
 
     use super::*;

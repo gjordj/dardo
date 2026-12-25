@@ -66,6 +66,39 @@ fn keys_that_are_held_count_and_a_page_says_which_field_has_them() {
 }
 
 #[test]
+fn nothing_is_copied_out_of_an_app_for_passwords_nor_from_a_page_for_them() {
+    const KEEPER: i32 = 700;
+    let drive = everywhere(Mode::Drive);
+    let drag = Action::Drag {
+        from: INSIDE,
+        to: OUTSIDE,
+    };
+    let copy = item("Copy Password");
+    let mut keeper = world();
+    keeper.desk.open_app(KEEPER, "Keeper", "com.bitwarden.desktop");
+    let place = Rect::new(100.0, 100.0, 400.0, 300.0);
+    keeper.desk.open_window(9, KEEPER, place);
+    let app = app_with(&[menu("Keeper", &[]), menu("Edit", &[copy.clone(), item("Find")])]);
+    let app = app.with("AXFocusedUIElement", Attribute::Element(field()));
+    keeper.desk.describe(KEEPER, app);
+    let page = FakeElement::new("AXWebArea").placed(place);
+    let address = Attribute::Text("https://passwords.google.com/".into());
+    let mut on_a_page = world();
+    on_a_page.show(&[page.with("AXURL", address)]);
+    for action in [press(&["cmd", "c"]), press(&["cmd", "shift", "c"])] {
+        for world in [&mut keeper, &mut on_a_page] {
+            assert_eq!(world.act(action.clone(), &drive), Err("bad_command"), "{action:?}");
+            assert!(world.sent.sent().is_empty());
+        }
+    }
+    assert_eq!(keeper.act(drag, &drive), Err("bad_command"));
+    let mut choose = |way: &str| code(keeper.run(Order::Choose(way.into()), &drive)).map(drop);
+    assert_eq!(choose("Edit > Copy Password"), Err("bad_command"));
+    assert_eq!(choose("Edit > Find"), Ok(()));
+    assert!(copy.done().is_empty());
+}
+
+#[test]
 fn no_command_of_a_menu_copies_what_a_field_hides() {
     let (mut world, copy, paste) = (world(), item("Copiar"), item("Pegar"));
     let search = item("Usar la selección para buscar");

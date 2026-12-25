@@ -147,6 +147,11 @@ pub(crate) fn as_it_was(element: &Handle, facts: Facts) -> Facts {
     SHOWN.as_it_was(element, facts)
 }
 
+/// Whether it is on a page that Dardo does not look into.
+pub(crate) fn is_on_a_closed_page(element: &Handle) -> bool {
+    SHOWN.is_on_a_closed_page(element)
+}
+
 struct MacKeys(Arc<dyn Desk>);
 
 /// The app that gets what is typed, as far as anybody can tell. It asks

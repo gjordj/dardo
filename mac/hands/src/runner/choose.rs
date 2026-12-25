@@ -26,7 +26,7 @@ impl Runner {
         if command.is_disabled {
             return Err(Refusal::new(NotDone::ElementDisabled));
         }
-        if stays::is_copy(&command.title, command.keys.as_deref()) && stays::hides_what_is_selected(&root) {
+        if self.is_kept(&command.title, command.keys.as_deref(), app.pid) {
             return Err(stays::refusal());
         }
         let done = Done::since(Instant::now());

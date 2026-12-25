@@ -9,6 +9,7 @@ use dardo_system::{Facts, Handle, Rect};
 use super::ask::{WEB_AREA, area, ask, elements, kind};
 use super::shown::{Field, Shown};
 use crate::budget::Budget;
+use crate::closed::is_a_closed_page;
 
 pub(super) const ELEMENTS: usize = 1500;
 
@@ -18,6 +19,7 @@ struct Siblings {
     window: usize,
     /// The nearest page around them, or else that window.
     page: Handle,
+    is_in_a_page: bool,
     elements: Vec<Handle>,
 }
 
@@ -43,6 +45,7 @@ pub(super) fn scan(app: &Handle, mut budget: Budget, shown: &Shown) -> Vec<Rect>
         .map(|(window, element)| Siblings {
             window,
             page: element.clone(),
+            is_in_a_page: false,
             elements: vec![element],
         })
         .collect();
@@ -50,6 +53,7 @@ pub(super) fn scan(app: &Handle, mut budget: Budget, shown: &Shown) -> Vec<Rect>
     'all: while let Some(Siblings {
         window,
         page,
+        is_in_a_page,
         elements: siblings,
     }) = left.pop()
     {
@@ -66,6 +70,11 @@ pub(super) fn scan(app: &Handle, mut budget: Budget, shown: &Shown) -> Vec<Rect>
                 ..kind(role.or(Ok(None)), subrole.or(Ok(None))).unwrap_or_default()
             };
             let is_page = kind.role == WEB_AREA;
+            // The pages in a page are of the same place, or of no matter.
+            if is_page && !is_in_a_page && is_a_closed_page(&element) {
+                found.push(Field::whole(element, kind));
+                continue;
+            }
             let page = if is_page { element.clone() } else { page.clone() };
             // What it is called is asked of the few that can hide something, and of a list only beside a card.
             let (place, has_dots) = (kind.area, kind.has_dots());
@@ -89,7 +98,12 @@ pub(super) fn scan(app: &Handle, mut budget: Budget, shown: &Shown) -> Vec<Rect>
                 });
             }
             let elements = elements(children).ok().flatten().unwrap_or_default();
-            let inside = Siblings { window, page, elements };
+            let inside = Siblings {
+                window,
+                page,
+                is_in_a_page: is_in_a_page || is_page,
+                elements,
+            };
             if is_page {
                 pages.push(inside)
             } else {
@@ -267,6 +281,28 @@ mod tests {
         fields.sort_by(|a, b| a.x.total_cmp(&b.x));
         assert_eq!(fields, [1.0, 2.0, 3.0, 4.0].map(place));
         assert!(!elsewhere.was_asked("AXTitle"), "there is no card in its window");
+    }
+
+    #[test]
+    fn a_page_for_passwords_is_black_as_a_whole_until_another_is_in_its_place() {
+        const VIEW: Rect = Rect::new(0.0, 100.0, 800.0, 500.0);
+        let at = |address: &str| Attribute::Text(address.into());
+        let shown = Shown::new();
+        let site = FakeElement::new("AXButton").placed(place(1.0));
+        // As long as all that is on it.
+        let page = web(slice::from_ref(&site)).placed(Rect::new(0.0, -900.0, 800.0, 4000.0));
+        let page = page.with("AXURL", at("chrome://password-manager/passwords"));
+        let view = FakeElement::new("AXScrollArea")
+            .placed(VIEW)
+            .around(slice::from_ref(&page));
+        let app = app(&[FakeElement::new("AXWindow").around(&[view, plain(9.0)])]);
+        assert_eq!(look_at(&app, &shown), [VIEW]);
+        assert_eq!(site.reads(), 0);
+        let (on_it, beside): (Handle, Handle) = (site, plain(9.0));
+        assert!(shown.is_on_a_closed_page(&on_it) && !shown.is_on_a_closed_page(&beside));
+        let _ = page.with("AXURL", at("chrome://settings/privacy"));
+        assert!(look_at(&app, &shown).is_empty());
+        assert!(!shown.is_on_a_closed_page(&on_it));
     }
 
     #[test]

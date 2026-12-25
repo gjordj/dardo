@@ -1,13 +1,14 @@
 //! What a click at a place would press. Nobody lists the elements of a whole
 //! screen, and the brain asks the user before it presses "Delete".
 
-use dardo_protocol::brain::AxElement;
+use dardo_protocol::brain::{AxElement, Hidden};
 use dardo_system::{Desk, Facts, Handle, Mapping, Point};
 
 use super::context::{NAME, cut, dialog_around, is_panel, name, own_name};
 use super::walk::{Around, describe, is_only_named};
 use super::{bundle_of, icons, is_ours};
-use crate::secrets::{Scope, as_it_was};
+use crate::closed::closed;
+use crate::secrets::{Scope, as_it_was, is_on_a_closed_page};
 
 /// How far up from the one that takes the click the group that names it is.
 const NAMES: usize = 12;
@@ -23,7 +24,17 @@ const FRAME: [&str; 4] = [
 /// written in it. `None`: there is none, or nothing says what it is.
 pub fn under(desk: &dyn Desk, scope: Scope, place: Point, picture: Mapping) -> Option<AxElement> {
     let app = app_there(desk, scope, place)?;
+    if let Some(closed) = closed(desk, app) {
+        return Some(closed);
+    }
     let there = desk.elements(app).under(place);
+    if there.as_ref().is_some_and(is_on_a_closed_page) {
+        return Some(AxElement {
+            app: bundle_of(desk, app),
+            hidden: Some(Hidden::Filled),
+            ..with_role("AXWebArea")
+        });
+    }
     let clicked = there.clone().and_then(|there| there.clicked());
     let clicked = clicked.map(|(element, facts)| {
         let facts = as_it_was(&element, facts);
@@ -122,7 +133,6 @@ mod tests {
     use std::sync::Arc;
 
     use dardo_lines::itself;
-    use dardo_protocol::brain::Hidden;
     use dardo_system::testing::{FakeDesk, FakeElement};
     use dardo_system::{Attribute, Display, Rect};
 

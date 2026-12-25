@@ -208,19 +208,20 @@ impl Filter {
                 };
                 Ok(Filter { filter, hides_us: true })
             }
-            Subject::Screen { but_show } => {
-                let us: Vec<_> = app(process::id() as i32).into_iter().collect();
-                let (all_but, shown) = (NSArray::from_retained_slice(&us), these(but_show));
+            Subject::Screen { but_show, closed } => {
+                let us = app(process::id() as i32);
+                let hides_us = us.is_some();
+                // One that is not listed would be to see.
+                let closed: Option<Vec<_>> = closed.iter().map(|pid| app(*pid)).collect();
+                let left_out: Vec<_> = closed.ok_or(Refused::Failed)?.into_iter().chain(us).collect();
+                let (all_but, shown) = (NSArray::from_retained_slice(&left_out), these(but_show));
                 // SAFETY: as above.
                 let filter = unsafe {
                     SCContentFilter::initWithDisplay_excludingApplications_exceptingWindows(
                         new, &display, &all_but, &shown,
                     )
                 };
-                Ok(Filter {
-                    filter,
-                    hides_us: !us.is_empty(),
-                })
+                Ok(Filter { filter, hides_us })
             }
         }
     }

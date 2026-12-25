@@ -22,8 +22,12 @@ pub(crate) struct View {
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum Subject {
-    /// All there is but Dardo's own windows, except these of them.
-    Screen { but_show: BTreeSet<u32> },
+    /// All there is but Dardo's own windows, except these of them, and but the
+    /// apps that it does not look into.
+    Screen {
+        but_show: BTreeSet<u32>,
+        closed: BTreeSet<i32>,
+    },
     /// The windows of that process but these, and nothing else.
     App { pid: i32, but: BTreeSet<u32> },
 }
@@ -31,7 +35,10 @@ pub(crate) enum Subject {
 impl View {
     pub fn of_screen(display: Display, but_show: BTreeSet<u32>, longest: u32) -> View {
         View {
-            of: Subject::Screen { but_show },
+            of: Subject::Screen {
+                but_show,
+                closed: BTreeSet::new(),
+            },
             display,
             mapping: capture_mapping(display, display.area, longest),
         }
@@ -48,6 +55,14 @@ impl View {
             display,
             mapping: capture_mapping(display, area, longest),
         })
+    }
+
+    /// These apps stay out of a picture of the screen.
+    pub fn but_apps(mut self, these: BTreeSet<i32>) -> View {
+        if let Subject::Screen { closed, .. } = &mut self.of {
+            *closed = these;
+        }
+        self
     }
 
     /// These windows of the app stay out of the picture.

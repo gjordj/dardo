@@ -79,6 +79,20 @@ impl Rect {
         (right > x && bottom > y).then(|| Rect::new(x, y, right - x, bottom - y))
     }
 
+    /// What the other one leaves of it: above, below, and on both sides.
+    pub fn without(self, other: Rect) -> Vec<Rect> {
+        let Some(taken) = self.common(other) else {
+            return vec![self];
+        };
+        let parts = [
+            Rect::new(self.x, self.y, self.w, taken.y - self.y),
+            Rect::new(self.x, taken.bottom(), self.w, self.bottom() - taken.bottom()),
+            Rect::new(self.x, taken.y, taken.x - self.x, taken.h),
+            Rect::new(taken.right(), taken.y, self.right() - taken.right(), taken.h),
+        ];
+        parts.into_iter().filter(|part| part.w > 0.0 && part.h > 0.0).collect()
+    }
+
     /// The smallest one that holds both.
     pub fn with(self, other: Rect) -> Rect {
         let (x, y) = (self.x.min(other.x), self.y.min(other.y));
