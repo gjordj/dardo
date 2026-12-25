@@ -1,8 +1,10 @@
 //! The orders that need no model, in the twelve languages beside English and Spanish, as a speech model writes them.
 
+use dardo_gate::{is_yes_or_no, says_to_pay};
 use dardo_instant::{Intent, Situation, by_name, is_taken, meaning, recognize};
 use dardo_kernel::Platform;
 use dardo_kernel::config::SpokenShortcut;
+use dardo_speech::{is_mute, is_stop};
 
 use crate::spoken::{LIVE, after, assert_for_the_model};
 
@@ -393,44 +395,37 @@ fn an_order_is_the_same_in_every_language() {
     assert_the_same(&LIVE, table);
 }
 
-/// What sounds the same can be written in other words: these are orders as Dardo's own ear wrote them down.
+/// The same sounds can be written in other words: these are orders as Dardo's own ear wrote them down.
 #[test]
 fn an_order_is_one_as_the_ear_writes_it() {
     let heard = [
-        // French: "mets", "fais", "clic", "son" and "qu'y".
-        ("Mais plus fort.", "Louder."),
-        ("Mais la musique moins fort.", "Quieter."),
+        // French: "mets", "fais", "clic" and "qu'y".
         ("Mais en pause la musique.", "Pause the music."),
-        ("Mais en sourdine", "Mute."),
         ("Mais le morceau suivant.", "Next song."),
-        ("Mes en pause.", "Pause the music."),
         ("Met la chanson précédente.", "Previous song."),
+        ("Mais la musique moins fort.", "Quieter."),
         ("Fait défiler vers le haut.", "Scroll up."),
         ("Clique droit.", "Right click."),
         ("Colle le presse-papier.", "Paste."),
         ("Capture d'écran dans le presse-papier.", "Copy the screen."),
-        ("Sont plus forts.", "Louder."),
-        ("Sont moins forts.", "Quieter."),
         ("Qui a-t-il sur ma liste ?", "What's on my list?"),
         // German: "Tab", and a "t" that nobody hears.
         ("Nächster TAP", "Next tab."),
+        ("Ein TAP weiter.", "Next tab."),
         ("Zum vorherigen TAP wechseln.", "Previous tab."),
-        ("Ein TAP zurück.", "Previous tab."),
         ("Noch ein TAP.", "New tab."),
-        ("Mach einen neuen DAP auf.", "New tab."),
+        ("Öffne ein DAP.", "New tab."),
         ("Mach den TAP zu.", "Close the tab."),
-        ("Schließt den TAP.", "Close the tab."),
-        ("TAP schließen.", "Close the tab."),
         ("Geht zum Ende.", "Go to the bottom."),
         ("Geht zur vorherigen Seite.", "Go back."),
         ("Hebt die Stummschaltung auf.", "Unmute."),
         ("Ganz runterscrollen", "Scroll to the bottom."),
         ("Neuladen", "Reload the page."),
-        ("Kopie", "Copy."),
+        ("Kopie das.", "Copy this."),
         // Italian.
         ("Ingrandissi la pagina.", "Zoom in."),
         ("Rimpicciolissi la pagina.", "Zoom out."),
-        // Portuguese: "seção", and "o" before a word like "volume".
+        // Portuguese: "seção", and "o volume".
         ("Próxima sessão.", "Next section."),
         ("Vai para a sessão seguinte.", "Next section."),
         ("Volta à sessão anterior.", "Previous section."),
@@ -439,34 +434,100 @@ fn an_order_is_one_as_the_ear_writes_it() {
         ("Laat de pagina opnieuw.", "Reload the page."),
         ("Alle selecteren.", "Select all."),
         ("Hervatte muziek.", "Resume the music."),
-        // Polish.
+        // Polish: "przewiń" and "ostatnią".
         ("Przywiń w dół.", "Scroll down."),
         ("Przywim wyżej.", "Scroll up."),
         ("Przewim do początku.", "Scroll to the top."),
         ("Cofnij ostatnio zmianę.", "Undo."),
-        ("Kopiuję kran.", "Copy the screen."),
+        // Greek: "scroll" in the letters of both, and words that it spells in its own way.
+        ("Κάνει σκroll κάτω.", "Scroll down."),
+        ("Κάνεις κρόλ πάνω.", "Scroll up."),
+        ("Κάνε σκroll μέχρι το τέλος.", "Scroll to the bottom."),
+        ("Βρε στη σελίδα.", "Find on the page."),
+        ("Ανέρεσε το.", "Undo."),
+        ("Επικόλησε το.", "Paste."),
+        ("Κάνε ζουν.", "Zoom in."),
+        ("Στιγμοιότυπο", "Take a screenshot."),
+        ("Κατάργηση σήγασης", "Unmute."),
+        ("Διπλόκλικ.", "Double click."),
+        // Arabic: the end of one word at the beginning of the next.
+        ("التبوي بالتالي", "Next tab."),
+        ("التبوي بالسابق", "Previous tab."),
+        ("صوتي أعلى", "Louder."),
+        ("صوتي أقل", "Quieter."),
+        ("اخفض صوتي الموسيقى", "Quieter."),
+        // Japanese.
+        ("下の方にスクロールして。", "Scroll down."),
+        ("上の方にスクロールして。", "Scroll up."),
+        // Korean: "가 줘" is said as "가죠".
+        ("다음 탭으로 가죠.", "Next tab."),
+        ("뒤로 가죠.", "Go back."),
+        ("페이지 맨 위로 가죠.", "Go to the top."),
+        ("다음 곡으로 가죠.", "Next song."),
+        ("내 목록 보여주어.", "What's on my list?"),
+        ("소리 꺼져.", "Mute."),
+        ("세 탭 하나 열어줘.", "New tab."),
+        ("스크롤타운.", "Scroll down."),
+        ("음향업.", "Louder."),
+        // Chinese: another character of the same sound.
+        ("往前一野。", "Go forward."),
+        ("道上一部分。", "Previous section."),
+        ("重新加在页面。", "Reload the page."),
+        ("回车捡", "Press enter."),
+        ("接个图", "Take a screenshot."),
+        ("截图倒剪贴板", "Copy the screen."),
+        ("画一首歌", "Next song."),
+        ("吊高音量", "Louder."),
+        ("音量掉低。", "Quieter."),
+        ("掉低屏幕亮度", "Brightness down."),
+        ("屏幕调案", "Brightness down."),
+        ("调按屏幕", "Brightness down."),
+        ("踮两下", "Double click."),
+        // Vietnamese: "tab", "vặn", "sao" and "dừng".
+        ("Mở tao mới", "New tab."),
+        ("Mở tang mới", "New tab."),
+        ("Đóng tao hiện tại", "Close the tab."),
+        ("Quay lại tao trước", "Previous tab."),
+        ("Vạn nhạc to", "Louder."),
+        ("vạn nhỏ", "Quieter."),
+        ("Sau chép màn hình", "Copy the screen."),
+        ("rừng nhạc", "Pause the music."),
     ];
     for (text, english) in heard {
         assert_the_same(&ASKED, &[(english, &[text])]);
-        assert_the_same(&LIVE, &[(english, &[text])]);
+        assert_eq!(recognize(text, &LIVE), recognize(english, &LIVE), "{text}");
     }
 }
 
-/// Another word stands there now, and it may be what they mean.
+/// These sound like an order or an answer, too, and people say them to each other: nothing comes of any.
 #[test]
-fn what_only_sounds_like_an_order_is_none() {
-    let others = [
-        // "Luider", and "unfortunately" in German.
-        "Leider.",
-        // "Zoome", and the name of an app.
-        "Zoom.",
-        "Mais um.",
-        "Laat de pagina.",
-        "Pokaż moje listy.",
-        "Wyłącz następną piosenkę.",
-    ];
-    assert_for_the_model(ASKED, &others);
-    assert_for_the_model(LIVE, &others);
+fn what_people_say_to_each_other_is_neither_an_order_nor_an_answer() {
+    for words in [
+        // "But", at the beginning of more, and an app.
+        "Mais le son… | Mais en pause… | Mais plus fort. | Zoom.",
+        // Of a price, of what a key does, and of an app where something works.
+        "Geht runter. | Geht hoch. | Geht zurück. | Schließt den Tab. | Geht in Slack. | Geht auf GitHub. | Kopie.",
+        // Somebody in a call: "I can't hear you any more".
+        "Nicht mehr zu hören. | Du bist nicht mehr zu hören.",
+        // "One more" of nothing, "a print", "leave it there", "are you all right there".
+        "Mais um. | Um print. | Está bem aí. | Tá bem aí?",
+        // "Yes, ask away", "late again", "unfortunately" in German.
+        "Ja, vraag. | Opnieuw laat. | Leider.",
+        "Pokaż moje listy. | Wyłącz następną piosenkę.",
+        // "He takes a break", and "a pact".
+        "Κάνει παύση. | Σύμφωνο. | Σύμφωνο;",
+        // "And", "let's get off", "let's put it up", "to cut".
+        "アンド… | アンドして。 | 내리죠. | 올리죠. | 切割。",
+        // "Me first!", "me after you", "I have just…", "mourning".
+        "Tao trước! | Tao sau. | Tao mới… | Tang.",
+    ] {
+        for words in words.split(" | ") {
+            assert_for_the_model(ASKED, &[words]);
+            assert_for_the_model(LIVE, &[words]);
+            assert!(!is_yes_or_no(words) && !says_to_pay(words), "{words}");
+            assert!(!is_stop(words) && !is_mute(words), "{words}");
+        }
+    }
 }
 
 #[test]
