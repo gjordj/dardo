@@ -13,7 +13,7 @@ use dardo_kernel::online::Online;
 use dardo_kernel::phrases::Phrases;
 use dardo_kernel::speech::Samples;
 use dardo_kernel::{Conversation, Job, ModelError, Recognizer, SpeechError};
-use dardo_speech::{ends_with_para_dardo, is_cancel, is_murmur, is_mute, is_stop};
+use dardo_speech::{ends_with_para_dardo, is_cancel, is_murmur, is_mute, is_stop, may_be_for_dardo};
 use dardo_text::tongue::Tongue;
 use tokio::sync::SetOnce;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
@@ -35,9 +35,14 @@ use crate::user::{Request, User};
 /// takes to be sure that they have finished.
 const SOON: Duration = Duration::from_millis(80);
 
-/// What the model is told of "para Dardo" when that is no order to stop.
-const FOR_WHOM: &str = "\"Para Dardo\" is Spanish for \"for Dardo\": it says who their request is for. It can also \
-                        mean that they want everything stopped. If that is what they want, write stop.";
+/// What the model is told of a "para Dardo" at the end of a request. Told that it can mean
+/// "stop" as well, it stopped in 5 of 17 tries, and did nothing of what they had asked for.
+const FOR_WHOM: &str = "\"Para Dardo\" is Spanish for \"for Dardo\": it says who their request is for, so do the \
+                        request. It means \"stop, Dardo\" only when they take the request back in other words \
+                        too, such as \"no\" or \"espera\": then write stop.";
+/// The same when it is all that they say, to a question of the model.
+const FOR_WHOM_OR_STOP: &str = "\"Para Dardo\" is Spanish for \"for Dardo\": it says who their request is for. It can \
+                                also mean that they want everything stopped. If that is what they want, write stop.";
 
 /// What a conversation is made of.
 pub struct Parts {
@@ -413,7 +418,8 @@ impl Talk {
             self.mind.tongue.hears(words);
             history.hears(words, self.mind.tongue);
             if ends_with_para_dardo(said) {
-                history.note(FOR_WHOM);
+                let is_all = may_be_for_dardo(words);
+                history.note(if is_all { FOR_WHOM_OR_STOP } else { FOR_WHOM });
             }
             if let Some((said, means)) = self.user.shortcut() {
                 // To a question of the model it may be the answer.
