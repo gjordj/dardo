@@ -3,6 +3,8 @@
 use dardo_protocol::NotDone;
 use dardo_text::text::{lower, split, strip};
 
+use crate::called::plain;
+
 /// Where a Return runs what is written: the bundle id of each, and the names it goes by.
 const TERMINALS: [(&str, &[&str]); 8] = [
     ("co.zeit.hyper", &["hyper"]),
@@ -14,6 +16,45 @@ const TERMINALS: [(&str, &[&str]); 8] = [
     ("net.kovidgoyal.kitty", &["kitty"]),
     ("org.alacritty", &["alacritty"]),
 ];
+
+/// How names in Latin letters are written in Japanese, Korean, Greek and Arabic, `|` between the ways.
+const IN_OTHER_LETTERS: [(&str, &str); 20] = [
+    ("Chrome", "クローム|크롬|κρομ|كروم"),
+    ("Discord", "ディスコード|디스코드|ντίσκορντ|ديسكورد"),
+    ("Excel", "エクセル|엑셀|έξελ|إكسل|إكسيل"),
+    ("Figma", "フィグマ|피그마|فيجما|فيغما"),
+    ("Finder", "ファインダー|파인더|فايندر"),
+    ("Firefox", "ファイアフォックス|파이어폭스|φάιρφοξ|فايرفوكس"),
+    ("Google Chrome", "グーグルクローム|구글 크롬|جوجل كروم|غوغل كروم"),
+    ("Notion", "ノーション|노션|نوشن"),
+    ("Outlook", "アウトルック|아웃룩|άουτλουκ|أوتلوك"),
+    ("Photoshop", "フォトショップ|フォトショ|포토샵|φότοσοπ|فوتوشوب"),
+    (
+        "PowerPoint",
+        "パワーポイント|パワポ|파워포인트|πάουερ πόιντ|باوربوينت|بوربوينت",
+    ),
+    ("Safari", "サファリ|사파리|σαφάρι|سافاري|سفاري"),
+    ("Slack", "スラック|슬랙|σλακ|سلاك|سلك"),
+    ("Spotify", "スポティファイ|스포티파이|σπότιφαϊ|سبوتيفاي"),
+    ("Teams", "チームズ|팀즈|τιμς|تيمز"),
+    (
+        "Telegram",
+        "テレグラム|텔레그램|τέλεγκραμ|تيليجرام|تيليغرام|تليجرام|تليغرام|تلجرام|تلغرام",
+    ),
+    ("WhatsApp", "ワッツアップ|왓츠앱|γουάτσαπ|ουάτσαπ|βάτσαπ|واتساب"),
+    ("Word", "ワード|워드|γουόρντ|وورد"),
+    ("YouTube", "ユーチューブ|유튜브|γιουτιούμπ|يوتيوب"),
+    ("Zoom", "ズーム|줌|ζουμ|زووم|زوم"),
+];
+
+/// The name as the computer shows it: "サファリ" is Safari. `None`: it is not one of those above.
+pub fn in_latin_letters(name: &str) -> Option<&'static str> {
+    let name = plain(name);
+    let is_it = |ways: &str| ways.split('|').any(|way| plain(way) == name);
+    IN_OTHER_LETTERS
+        .iter()
+        .find_map(|(app, ways)| is_it(ways).then_some(*app))
+}
 
 pub fn is_terminal(bundle: &str) -> bool {
     let bundle = lower(bundle);
@@ -83,6 +124,28 @@ mod tests {
         // The beginning of a name is another app.
         for name in ["", "T", "Ghost", "Terminal Pro"] {
             assert!(!is_terminal(name) && !is_terminal_by_name(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_name_is_the_same_in_the_letters_of_others() {
+        for (app, ways) in IN_OTHER_LETTERS {
+            for way in ways.split('|') {
+                assert_eq!(in_latin_letters(way), Some(app), "{way}");
+            }
+        }
+        for (said, app) in [
+            ("Σαφαρι", "Safari"),
+            ("اكسل", "Excel"),
+            ("واتس آب", "WhatsApp"),
+            ("パワー・ポイント", "PowerPoint"),
+            ("구글크롬", "Google Chrome"),
+        ] {
+            assert_eq!(in_latin_letters(said), Some(app), "{said}");
+        }
+        for name in ["", "Safari", "メモ", "サファリパーク", "메모", "الملاحظات", "Σημειώσεις"]
+        {
+            assert_eq!(in_latin_letters(name), None, "{name}");
         }
     }
 

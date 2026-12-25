@@ -61,6 +61,7 @@ impl dardo_app::Brains for Brains {
         let describe = |model: &dardo_speech::SpeechModel| SpeechModel {
             spec: model.spec.into(),
             is_here: store.has(model),
+            hears: model.hears().collect(),
         };
         MODELS.iter().map(describe).collect()
     }

@@ -31,7 +31,7 @@ mod tests {
             (Some("es"), &[], SPANISH),
             (None, &["es-MX"], SPANISH),
             // The first of theirs that somebody has written.
-            (None, &["ca-ES", "es-ES", "en-GB"], SPANISH),
+            (None, &["ca-ES", "en-GB"], SPANISH),
             (None, &["fr-FR", "en-US", "es-ES"], ENGLISH),
             // Nobody has written any of theirs.
             (None, &["fr-FR"], ENGLISH),

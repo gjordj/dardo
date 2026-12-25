@@ -49,7 +49,7 @@ impl Lesson {
         let new = self.new;
         let tongue = place.tongue().then(self.tongue);
         let own = &place.config.shortcuts;
-        if is_taken(&new.says) {
+        if is_taken(&new.says, tongue) {
             return Ordered::Failed(format!("{}.", why_taken(&new.says, tongue)));
         }
         let before = named(&new.says, &own.list()).cloned();
@@ -115,11 +115,11 @@ fn change_it(before: &SpokenShortcut, tongue: Tongue) -> String {
     ])
 }
 
-/// A model writes it for them. `asked`: in their own words, and the shortcut may
-/// not ask for more than that. The error is for the model.
-pub fn add(own: &SpokenShortcuts, says: &str, means: &str, asked: &AskedFor) -> Result<(), String> {
+/// A model writes it for them, who speak this `tongue`. `asked`: in their own words,
+/// and the shortcut may not ask for more than that. The error is for the model.
+pub fn add(own: &SpokenShortcuts, says: &str, means: &str, asked: &AskedFor, tongue: Tongue) -> Result<(), String> {
     let new = shortcut(says, means).ok_or("it takes one to four words, and what they stand for")?;
-    if is_taken(says) {
+    if is_taken(says, tongue) {
         return Err(why_taken(says, Tongue::English));
     }
     if let Some(before) = named(says, &own.list()).filter(|before| before.means != new.means) {

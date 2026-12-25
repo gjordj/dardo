@@ -9,6 +9,10 @@
 //! word. So a word is only here when it means the same wherever it is one, and a test holds
 //! all of them against each other. A yes that is not sure is left out: then they are asked
 //! once more, which costs nothing.
+//!
+//! Some are in no dictionary: the ears write the same sounds in other words, "听" for "停" and
+//! "zometeen" for "zo meteen". What stops may be a little too much. A yes, money and what
+//! shuts the ears may not: "ja, vraag" for "ja, graag" is "yes, ask away", and stays out.
 
 use crate::Language;
 
@@ -19,7 +23,7 @@ use crate::Language;
 pub struct ToSay {
     pub yes: &'static str,
     pub no: &'static str,
-    /// To what goes by itself, in the quotes of the sentence that it stands in.
+    /// To what goes by itself, in the quotes of the sentence that it stands in. A stop will do: it ends that as well.
     pub cancel: &'static str,
     /// To money. In quotes as well.
     pub pays: &'static str,
@@ -96,8 +100,8 @@ pub static ANSWERS: [Answers; 12] = [
         to_say: ToSay {
             yes: "Oui",
             no: "Non",
-            cancel: "“annule”",
-            pays: "“oui, payez”",
+            cancel: "“annuler”",
+            pays: "“oui, effectue le paiement”",
         },
         needs_marks: false,
         runs_on: false,
@@ -111,7 +115,7 @@ pub static ANSWERS: [Answers; 12] = [
         yes: "oui|ouais|mais oui|bien sûr|bien sûr que oui|d'accord|c'est ça|exactement|exact|correct|tout à fait|\
               absolument|certainement|entendu|volontiers|avec plaisir|je confirme|confirme|j'accepte|accepte|\
               fais-le|faites-le|fais ça|faites ça|ça marche|ça me va|vas-y|allez-y",
-        go_on: "continue|continuez|poursuis|poursuivez",
+        go_on: "continue|continuez|poursuis|poursuit|poursuivez",
         no: "non|mais non|pas encore|pas maintenant|pas tout de suite|pas du tout|surtout pas|jamais|bien sûr que non|\
              attends|attendez|attends un peu|une seconde|une minute|un instant|un moment|plus tard|laisse|laisse ça|\
              oublie|oublie ça|ne fais pas ça|ne le fais pas|ne fais rien|n'envoie pas|n'envoie rien|ne l'envoie pas",
@@ -128,7 +132,7 @@ pub static ANSWERS: [Answers; 12] = [
         to_say: ToSay {
             yes: "Ja",
             no: "Nein",
-            cancel: "“abbrechen”",
+            cancel: "“stopp”",
             pays: "“ja, bezahlen”",
         },
         needs_marks: false,
@@ -136,7 +140,7 @@ pub static ANSWERS: [Answers; 12] = [
         says_ja: true,
         stop: "stopp|halt|halt an|anhalten|aufhören|hör auf|hör auf damit|schluss|schluss jetzt|schluss damit|genug|\
                es reicht|das reicht|vergiss es",
-        cancel: "abbrechen|brich ab|brich das ab|abbruch",
+        cancel: "abbrechen|brich ab|brich das ab|bricht das ab|abbruch",
         mute: "schalt dich stumm|schalte dich stumm|mikrofon aus|mikro aus|mikrofon ausschalten|\
                schalt das mikrofon aus|schalte das mikrofon aus|schalt das mikro aus|schalte das mikro aus|\
                mach das mikrofon aus|mach das mikro aus|hör nicht zu|hör mir nicht zu|hör nicht mehr zu|\
@@ -201,7 +205,7 @@ pub static ANSWERS: [Answers; 12] = [
             yes: "Sim",
             no: "Não",
             cancel: "“cancela”",
-            pays: "“sim, paga”",
+            pays: "“sim, confirma o pagamento”",
         },
         needs_marks: false,
         runs_on: false,
@@ -227,7 +231,7 @@ pub static ANSWERS: [Answers; 12] = [
         before: "bom|bem|então|olha|e|agora",
         // "Já" would let a Spanish laugh through: "Ja, ja, claro." So would "este": "Ok, este…"
         fillers: "agora mesmo|tudo bem",
-        pays: "paga|pague|pagar|compra|compre|faz o pagamento|faça o pagamento|confirma o pagamento|\
+        pays: "paga|pague|pagar|compra|compre|comprar|faz o pagamento|faça o pagamento|confirma o pagamento|\
                confirme o pagamento|confirma a compra|confirme a compra",
     },
     Answers {
@@ -241,19 +245,20 @@ pub static ANSWERS: [Answers; 12] = [
         needs_marks: false,
         runs_on: false,
         says_ja: true,
-        stop: "stop maar|stop ermee|stop daarmee|stoppen|hou op|houd op|hou daarmee op|ophouden|genoeg|halt|laat maar|\
-               laat maar zitten|vergeet het|vergeet het maar",
-        cancel: "annuleer|annuleren|annuleer dat|annuleer het",
-        mute: "demp de microfoon|microfoon uit|microfoon uitzetten|zet de microfoon uit|zet je microfoon uit|\
-               stop met luisteren|niet luisteren|niet meer luisteren|luister niet|luister niet meer",
+        stop: "stop maar|stop ermee|stop daarmee|stoppen|hou op|houd op|hou daarmee op|ophouden|op houden|genoeg|halt|\
+               laat maar|laat maar zitten|vergeet het|vergeet het maar",
+        cancel: "annuleer|annuleren|annuleer dat|annuleer het|anuliert",
+        mute: "demp de microfoon|dempte microfoon|microfoon uit|microphone uit|microfoon uitzetten|\
+               zet de microfoon uit|zet je microfoon uit|stop met luisteren|niet luisteren|niet meer luisteren|\
+               luister niet|luister niet meer",
         yes: "ja graag|ja alsjeblieft|ja alstublieft|ja bedankt|ja dank je|ja hoor|jawel|jazeker|jep|zeker|\
               zeker weten|natuurlijk|tuurlijk|oké|akkoord|is goed|dat is goed|graag|heel graag|doe maar|doe het|\
               doe dat|doe het maar|doe dat maar|ga je gang|klopt|dat klopt|precies|inderdaad|juist|correct|dat mag|\
               ik bevestig",
         go_on: "ga door|ga verder|ga maar door|ga maar verder|doorgaan|verder",
-        no: "nee|neen|nee hoor|niet|nog niet|niet nu|nu niet|niet doen|doe het niet|doe dat niet|doe maar niet|\
+        no: "nee|neen|nee hoor|nehor|niet|nog niet|niet nu|nu niet|niet doen|doe het niet|doe dat niet|doe maar niet|\
              liever niet|beter niet|natuurlijk niet|zeker niet|nooit|wacht|wacht even|wacht eens|moment|momentje|\
-             een moment|een momentje|een seconde|een minuut|een ogenblik|straks|zo meteen|niet versturen|\
+             een moment|een momentje|een seconde|een minuut|een ogenblik|straks|zo meteen|zometeen|niet versturen|\
              niet verzenden|stuur het niet",
         thanks: "bedankt|dank je|dank je wel|dankjewel|dank u|dank u wel|mooi|perfect|geweldig|super|goed|heel goed|\
                  prima|fijn|geen probleem",
@@ -269,14 +274,14 @@ pub static ANSWERS: [Answers; 12] = [
         to_say: ToSay {
             yes: "Tak",
             no: "Nie",
-            cancel: "“anuluj”",
+            cancel: "“anulować”",
             pays: "“tak, zapłać to”",
         },
         needs_marks: false,
         runs_on: false,
         says_ja: false,
         stop: "stój|zatrzymaj|zatrzymaj się|zatrzymaj to|przestań|dość|dosyć|wystarczy|starczy|nieważne|daj spokój",
-        cancel: "anuluj|anuluj to|anulować",
+        cancel: "anuluj|anuluj to|anuluito|anulować",
         mute: "wycisz się|wycisz mikrofon|wyłącz mikrofon|przestań słuchać|przestań mnie słuchać|nie słuchaj|\
                nie słuchaj mnie",
         // "No" alone is a yes here and a no nearly everywhere: it stays a no.
@@ -284,9 +289,9 @@ pub static ANSWERS: [Answers; 12] = [
               oczywiście że tak|dobrze|no dobrze|dobra|no dobra|zgoda|zgadza się|w porządku|okej|zrób to|śmiało|\
               potwierdzam|akceptuję|dokładnie|dokładnie tak",
         go_on: "kontynuuj|dalej|idź dalej",
-        no: "nie|jeszcze nie|nie teraz|teraz nie|lepiej nie|raczej nie|na pewno nie|oczywiście że nie|nigdy|nie rób tego|\
-             czekaj|poczekaj|zaczekaj|poczekaj chwilę|chwila|chwilę|chwilkę|chwileczkę|moment|momencik|sekunda|\
-             sekundę|później|potem|zostaw|zostaw to|nie wysyłaj|nie wysyłaj tego",
+        no: "nie|jeszcze nie|nie teraz|teraz nie|lepiej nie|raczej nie|na pewno nie|oczywiście że nie|nigdy|\
+             nie rób tego|czekaj|poczekaj|zaczekaj|poczekaj chwilę|chwila|chwilę|chwilkę|chwileczkę|moment|momencik|\
+             sekunda|sekundę|później|potem|zostaw|zostaw to|nie wysyłaj|nie wysyłaj tego",
         thanks: "dzięki|wielkie dzięki|dziękuję|dziękuję bardzo|bardzo dziękuję|świetnie|super|idealnie|doskonale|\
                  fajnie|brawo|bardzo dobrze|nie ma problemu|nie ma sprawy",
         please: "proszę|proszę bardzo|poproszę",
@@ -305,7 +310,8 @@ pub static ANSWERS: [Answers; 12] = [
         needs_marks: false,
         runs_on: false,
         says_ja: false,
-        stop: "σταμάτα|σταμάτα το|σταμάτησε|σταματήστε|στοπ|φτάνει|αρκετά|άστο|άσ' το|άσε το|ξέχνα το|ξέχασέ το",
+        stop: "σταμάτα|στα μάτια|σταμάτα το|σταμάτησε|σταματήστε|στοπ|φτάνει|αρκετά|άστο|άσ' το|ας το|άσε το|ξέχνα το|\
+               ξέχασέ το",
         cancel: "ακύρωση|ακύρωσε|ακύρωσέ το|άκυρο",
         mute: "κλείσε το μικρόφωνο|απενεργοποίησε το μικρόφωνο|σίγαση μικροφώνου|σταμάτα να ακούς|\
                σταμάτα να με ακούς|μην ακούς|μη με ακούς|μην με ακούς",
@@ -334,9 +340,10 @@ pub static ANSWERS: [Answers; 12] = [
         needs_marks: false,
         runs_on: false,
         says_ja: false,
-        stop: "توقف|توقفي|وقف|قف|أوقف|أوقف ذلك|كفى|يكفي|ستوب|انس الأمر",
+        stop: "توقف|توقفي|وقف|قف|أوقف|أوقف ذلك|كفى|يكفي|ستوب|انس الأمر|انسى الأمر",
         cancel: "إلغاء|ألغ|ألغي|ألغه|ألغ ذلك",
-        mute: "اكتم الميكروفون|أغلق الميكروفون|أطفئ الميكروفون|أوقف الميكروفون|توقف عن الاستماع|لا تستمع|لا تستمع إلي",
+        mute: "اكتم الميكروفون|أغلق الميكروفون|أطفئ الميكروفون|أطفأ الميكروفون|أوقف الميكروفون|توقف عن الاستماع|\
+               لا تستمع|لا تستمع إلي",
         // "ماشي" is a yes in Egypt and a no in Morocco, and "أجل" is also "put it off".
         yes: "نعم|أيوه|أيوة|أكيد|طبعا|بالطبع|بالتأكيد|موافق|موافقة|أوافق|حسنا|صحيح|بالضبط|افعل ذلك|تفضل|تفضلي|أوكي",
         go_on: "استمر|استمري|أكمل|أكملي|تابع|تابعي|واصل",
@@ -370,10 +377,10 @@ pub static ANSWERS: [Answers; 12] = [
               それでいいです|賛成|賛成です|はい いいよ|うん いいよ",
         // "Please do" is how many say yes to a question. Behind a request it approves nothing.
         go_on: "続けて|続けてください|続行|続行して|続行してください|進めて|進めてください|お願いします",
-        no: "いいえ|いえ|いや|いやだ|いやです|嫌だ|嫌です|だめ|だめだ|だめです|ダメ|ダメです|駄目|駄目です|まだ|\
-             まだです|まだだめ|今はまだ|今はだめ|待って|待ってください|ちょっと待って|ちょっと待ってください|しないで|\
-             しないでください|やらないで|やらないでください|違う|違います|後で|あとで|後にして|いらない|いりません|\
-             送らないで|送らないでください|送信しないで|送信しないでください|いや いいよ|いや いいです|\
+        no: "いいえ|いえ|いや|いやだ|いやです|嫌だ|嫌です|だめ|だめだ|だめです|ダメ|ダメだ|ダメです|駄目|駄目です|まだ|\
+             まだです|まだだめ|今はまだ|今はだめ|今はダメ|待って|待ってください|ちょっと待って|ちょっと待ってください|\
+             しないで|しないでください|やらないで|やらないでください|違う|違います|後で|あとで|後にして|いらない|\
+             いりません|送らないで|送らないでください|送信しないで|送信しないでください|いや いいよ|いや いいです|\
              いいえ 大丈夫です|いえ 大丈夫です|いいえ 結構です|いえ 結構です|もう結構です",
         // "うん" is how a hum is written down.
         thanks: "ありがとう|ありがとうございます|どうもありがとう|どうもありがとうございます|どうも|いいね|すごい|\
@@ -391,14 +398,14 @@ pub static ANSWERS: [Answers; 12] = [
         to_say: ToSay {
             yes: "네",
             no: "아니요",
-            cancel: "“취소”",
-            pays: "“네, 결제해 줘”",
+            cancel: "“취소해 주세요”",
+            pays: "“네, 결제해 주세요”",
         },
         needs_marks: false,
         runs_on: true,
         says_ja: false,
-        stop: "멈춰|멈춰 줘|멈춰요|멈춰 주세요|멈추세요|그만|이제 그만|그만해|그만해 줘|그만해 주세요|그만하세요|그만둬|\
-               정지|중지|중지해|중지해 줘|중단|중단해|중단해 줘|스톱|스탑",
+        stop: "멈춰|멈추어|멈춰 줘|멈춰요|멈춰 주세요|멈추세요|그만|이제 그만|그만해|그만해 줘|그만해 주세요|\
+               그만하세요|그만둬|그만 더|정지|중지|중지해|중지해 줘|중단|중단해|중단해 줘|스톱|스탑",
         cancel: "취소|취소해|취소해 줘|취소해 주세요|취소하세요",
         mute: "마이크 꺼|마이크 꺼 줘|마이크 꺼 주세요|마이크 음소거|마이크 음소거해 줘|듣지 마|듣지 마세요|그만 들어",
         // "그럼" alone is "then", too.
@@ -408,7 +415,7 @@ pub static ANSWERS: [Answers; 12] = [
         go_on: "계속|계속해|계속해 줘|계속해 주세요|계속하세요|진행해|진행해 줘|진행해 주세요|진행하세요",
         no: "아니|아니요|아니오|아뇨|아니야|아니에요|아닙니다|안 돼|안 돼요|안 됩니다|하지 마|하지 마세요|아직|\
              아직 아니야|아직 아니에요|아직 안 돼|아직 안 돼요|나중에|이따가|잠깐|잠깐만|잠깐만요|잠시만|잠시만요|\
-             기다려|기다려 줘|기다려 주세요|싫어|싫어요|필요 없어|필요 없어요|보내지 마|보내지 마세요|아니 괜찮아|\
+             기다려|기다려 줘|기다려 주세요|싫어|싫어요|실어|필요 없어|필요 없어요|보내지 마|보내지 마세요|아니 괜찮아|\
              아니 괜찮아요|아니요 괜찮아요|아니요 괜찮습니다",
         thanks: "고마워|고마워요|고맙습니다|감사합니다|감사해요|잘했어|잘했어요|최고|최고야|완벽해|완벽해요|문제없어|\
                  문제없어요|음|흠",
@@ -425,15 +432,16 @@ pub static ANSWERS: [Answers; 12] = [
             yes: "好的",
             no: "不要",
             cancel: "“取消”",
-            pays: "“好的，付款”",
+            pays: "“好的，确认付款”",
         },
         needs_marks: false,
         runs_on: true,
         says_ja: false,
-        stop: "停|停止|停下|停下来|停下來|停一下|快停|请停止|請停止|别动|別動|住手|够了|夠了|算了|算了吧",
-        cancel: "取消|取消吧|请取消|請取消",
-        mute: "关闭麦克风|關閉麥克風|关掉麦克风|關掉麥克風|把麦克风关掉|把麥克風關掉|关麦|關麥|麦克风静音|麥克風靜音|\
-               别听了|別聽了|不要听了|不要聽了",
+        stop: "停|听|聽|停止|停下|停下来|停下來|听下来|聽下來|停一下|听一下|聽一下|快停|请停止|請停止|别动|別動|别懂|\
+               別懂|住手|够了|夠了|算了|算了吧",
+        cancel: "取消|取消吧|请取消|請取消|轻取消|輕取消",
+        mute: "关闭麦克风|關閉麥克風|关掉麦克风|關掉麥克風|关调麦克风|關調麥克風|把麦克风关掉|把麥克風關掉|关麦|關麥|\
+               麦克风静音|麥克風靜音|麦克风景音|麥克風景音|别听了|別聽了|不要听了|不要聽了",
         yes: "是|是的|是啊|对|對|对的|對的|对啊|對啊|好|好的|好啊|好呀|好吧|行|行啊|可以|可以的|当然|當然|当然可以|\
               當然可以|没错|沒錯|确定|確定|确认|確認|同意|我同意|正确|正確|做吧",
         go_on: "继续|繼續|继续吧|繼續吧|请继续|請繼續",
@@ -464,8 +472,8 @@ pub static ANSWERS: [Answers; 12] = [
         says_ja: false,
         stop: "dừng|dừng lại|dừng lại đi|dừng ngay|ngừng|ngừng lại|ngừng lại đi|thôi|thôi đi|đủ rồi|bỏ đi",
         cancel: "hủy|huỷ|hủy bỏ|huỷ bỏ|hủy đi|huỷ đi",
-        mute: "tắt mic|tắt mic đi|tắt micro|tắt micro đi|tắt micrô|tắt micrô đi|đừng nghe|đừng nghe nữa|\
-               đừng nghe tôi nữa|ngừng nghe",
+        mute: "tắt mic|tắt mít|tắt mic đi|tắt micro|tắt micro đi|các micro đi|tắt micrô|tắt micrô đi|đừng nghe|\
+               đừng nghe nữa|đừng nghe tôi nữa|ngừng nghe",
         yes: "có|vâng|đúng|đúng rồi|đúng vậy|phải|phải rồi|được|được chứ|đồng ý|tôi đồng ý|chắc chắn|chắc chắn rồi|\
               tất nhiên|tất nhiên rồi|dĩ nhiên|dĩ nhiên rồi|làm đi|cứ làm đi|xác nhận|chính xác",
         go_on: "tiếp tục|tiếp tục đi|cứ tiếp tục|cứ tiếp tục đi|tiếp đi",

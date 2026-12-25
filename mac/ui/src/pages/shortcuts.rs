@@ -6,6 +6,7 @@ use dardo_instant::{already_means, is_taken, named, put, sentence, why_taken, wr
 use dardo_kernel::config::SpokenShortcut;
 use dardo_language::window::Texts;
 use dardo_language::{Language, texts};
+use dardo_text::tongue::Tongue;
 
 use super::capital;
 use crate::own::{Draft, Own};
@@ -25,15 +26,16 @@ pub fn page(view: &View, own: &Own) -> Page {
         };
     };
     let there = all.clone();
+    let tongue = view.tongue;
     let new = field(&draft.text, texts.shortcut_like, typed, move |own| {
-        match read(&own.shortcut, &there) {
+        match read(&own.shortcut, &there, tongue) {
             Ok(new) => keep(new, own),
             Err(_) => own.shortcut.is_entered = true,
         }
     });
     let mut rows = vec![bare(new.named(texts.add_a_shortcut)).loose()];
     if draft.is_entered {
-        let wrong = read(draft, all).err();
+        let wrong = read(draft, all, tongue).err();
         rows.extend(wrong.map(|wrong| what_is_wrong(wrong, view.shown_in)));
     }
     // Nobody has to teach it these.
@@ -71,9 +73,9 @@ enum Wrong {
     There(SpokenShortcut, SpokenShortcut),
 }
 
-fn read(draft: &Draft, all: &[SpokenShortcut]) -> Result<SpokenShortcut, Wrong> {
+fn read(draft: &Draft, all: &[SpokenShortcut], tongue: Tongue) -> Result<SpokenShortcut, Wrong> {
     let new = written(&draft.text).ok_or(Wrong::Unclear)?;
-    if is_taken(&new.says) {
+    if is_taken(&new.says, tongue) {
         return Err(Wrong::Taken(new.says));
     }
     let is_other = |there: &&SpokenShortcut| there.means != new.means && draft.of.as_ref() != Some(&there.says);
@@ -239,6 +241,18 @@ mod tests {
             seen.does(|page, own| page.write(ADD, "cuando", own));
             assert_eq!(seen.wrong(), None);
         }
+    }
+
+    #[test]
+    fn an_order_in_a_language_that_they_do_not_speak_can_be_one() {
+        let mut seen = Seen::with(&[]);
+        seen.view.tongue = Tongue::Other(Language::German);
+        seen.enters("Cuando diga lauter, abre Gmail");
+        let taken = "“Lauter” already does something else, so pick another word";
+        assert_eq!(seen.wrong().unwrap(), taken);
+        seen.view.tongue = Tongue::Spanish;
+        seen.does(|page, own| page.enter(ADD, own));
+        assert_eq!(seen.rows(), ["“Lauter” Abre Gmail"]);
     }
 
     #[test]

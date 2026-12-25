@@ -361,7 +361,7 @@ impl Desk for LiveDesk {
         self.is_for_them()?;
         let own = &self.place.config.shortcuts;
         match means {
-            Some(means) => shortcuts::add(own, says, means, &self.asked.cause().asked),
+            Some(means) => shortcuts::add(own, says, means, &self.asked.cause().asked, self.place.tongue()),
             None => shortcuts::remove(own, says),
         }
     }

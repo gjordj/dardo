@@ -78,9 +78,13 @@ impl Language {
         }
     }
 
-    /// Of "es", "es-ES" or "es_ES.UTF-8".
+    /// Of "es", "es-ES" or "es_ES.UTF-8". Dardo hears no Catalan, Basque or Galician, and
+    /// whoever speaks one of these speaks Spanish as well.
     pub fn of(code: &str) -> Option<Language> {
-        let code = code.split(['-', '_', '.']).next()?;
+        let code = match code.split(['-', '_', '.']).next()? {
+            "ca" | "eu" | "gl" => "es",
+            code => code,
+        };
         let mut all = Language::ALL.into_iter();
         all.find(|language| language.code().eq_ignore_ascii_case(code))
     }
@@ -108,7 +112,8 @@ mod tests {
             ("es-ES", Some(Language::Spanish)),
             ("en_US.UTF-8", Some(Language::English)),
             ("zh-Hant-TW", Some(Language::Chinese)),
-            ("ca-ES", None),
+            ("ca-ES", Some(Language::Spanish)),
+            ("sv-SE", None),
             ("", None),
         ] {
             assert_eq!(Language::of(code), language, "{code}");

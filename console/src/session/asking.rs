@@ -11,6 +11,8 @@ use std::time::{Duration, Instant};
 use dardo_gate::{Question, Reply, to_pay};
 use dardo_protocol::brain::{ConfirmReply, InputTextAppend};
 use dardo_protocol::{ConfirmRequest, Mode, ev};
+use dardo_text::answers::ToSay;
+use dardo_text::text::lower;
 
 use super::Client;
 use crate::safety::{EVENT_TAG, UserEvent, UserEventKind};
@@ -163,15 +165,20 @@ impl Client {
         } = self.asked.as_ref()?;
         let now = types.unwrap_or_else(|| self.link.now());
         let left = until.saturating_duration_since(now).as_secs_f64().ceil();
+        let [yes, no] = self.what_to_type();
         let line = match turn {
             // Esc twice does it too, but not on every system.
             Turn::Answer if question.by_itself => self.tongue.pick([
-                format!("{summary} in {left} s. Type no to stop it."),
-                format!("{summary} en {left} s. Escribe no para pararlo."),
+                format!("{summary} in {left} s. Type {no} to stop it."),
+                format!("{summary} en {left} s. Escribe {no} para pararlo."),
             ]),
             // The question says itself which words pay.
-            Turn::Answer if question.pays => format!("{summary} {}", self.tongue.pick(["or no:", "o no:"])),
-            Turn::Answer => format!("{summary} {}", self.tongue.pick(["yes or no:", "sí o no:"])),
+            Turn::Answer if question.pays => self
+                .tongue
+                .pick([format!("{summary} or {no}:"), format!("{summary} o {no}:")]),
+            Turn::Answer => self
+                .tongue
+                .pick([format!("{summary} {yes} or {no}:"), format!("{summary} {yes} o {no}:")]),
             Turn::GoBack => self.tongue.pick([
                 format!("Click the window that it works in. It goes on in {left} s."),
                 format!("Haz clic en la ventana en la que trabaja. Sigue en {left} s."),
@@ -182,6 +189,12 @@ impl Client {
             name: question.name.clone(),
             line,
         })
+    }
+
+    /// A yes and a no, in words of theirs.
+    fn what_to_type(&self) -> [String; 2] {
+        let ToSay { yes, no, .. } = self.tongue.to_say();
+        [yes, no].map(|word| lower(word))
     }
 
     /// What they typed while a question stands.
@@ -212,9 +225,12 @@ impl Client {
                 // Their time begins again, for another try.
                 self.turns(Turn::Answer, lasts);
                 if !question.by_itself {
+                    let [yes, no] = self.what_to_type();
                     let which = match question.pays {
                         true => to_pay(self.tongue),
-                        false => self.tongue.pick(["Type yes or no.", "Escribe sí o no."]).into(),
+                        false => self
+                            .tongue
+                            .pick([format!("Type {yes} or {no}."), format!("Escribe {yes} o {no}.")]),
                     };
                     self.words.push(which);
                 }
