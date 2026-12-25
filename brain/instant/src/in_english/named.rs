@@ -2,6 +2,7 @@
 //! is for `phrase.rs` and for the computer.
 
 use std::cmp::Reverse;
+use std::collections::HashSet;
 
 use dardo_lines::itself::NAME;
 use dardo_text::answers::Answers;
@@ -14,7 +15,7 @@ use crate::pattern::ways;
 const COMMAS: [char; 3] = [',', '،', '、'];
 
 /// A word, or a letter where words run on.
-pub struct Word {
+struct Word {
     letters: String,
     /// Where it stands in the text.
     from: usize,
@@ -27,6 +28,8 @@ pub struct Word {
 /// and the longest are first.
 pub struct Named {
     runs_on: bool,
+    /// The longest word of each way. A sentence without any of them is no such order.
+    verbs: HashSet<String>,
     /// They change nothing.
     softly: Vec<String>,
     before: Vec<String>,
@@ -46,21 +49,20 @@ struct Way {
     order: &'static str,
 }
 
-/// `letters`: how a word is written with those that count.
-pub fn words(text: &str, runs_on: bool, letters: impl Fn(&str) -> String) -> Vec<Word> {
+fn words(text: &str, writing: &Writing) -> Vec<Word> {
     let mut words = vec![];
     let mut end = 0;
     while let Some(skipped) = text[end..].find(char::is_alphanumeric) {
         let from = end + skipped;
         let gap = &text[end..from];
         let rest = &text[from..];
-        let len = match runs_on {
+        let len = match writing.runs_on {
             true => rest.chars().next().map_or(0, char::len_utf8),
             false => rest.find(|c: char| !c.is_alphanumeric()).unwrap_or(rest.len()),
         };
         end = from + len;
         words.push(Word {
-            letters: letters(&text[from..end]),
+            letters: writing.letters(&text[from..end]),
             from,
             to: end,
             is_apart: !gap.is_empty() && gap.chars().all(|c| c.is_whitespace() || COMMAS.contains(&c)),
@@ -88,7 +90,7 @@ fn before<'w>(said: &'w [Word], words: &str) -> Option<&'w [Word]> {
 impl Named {
     pub fn new(row: &Row, answers: &Answers, writing: &Writing) -> Named {
         let plain = |text: &str| -> String {
-            let words = words(text, writing.runs_on, |word| writing.letters(word));
+            let words = words(text, writing);
             words.into_iter().map(|word| word.letters).collect::<Vec<_>>().join(" ")
         };
         let cell = |cell: &str| -> Vec<String> { cell.split('|').map(plain).collect() };
@@ -109,8 +111,13 @@ impl Named {
         }
         // "Ouvre l'app Notes" is more than "ouvre" and a name.
         around_a_name.sort_by_key(|way| Reverse(way.before.len() + way.after.len()));
+        let longest = |way: &Way| {
+            let words = way.before.split(' ').chain(way.after.split(' '));
+            words.max_by_key(|word| word.len()).map(String::from)
+        };
         Named {
             runs_on: writing.runs_on,
+            verbs: around_a_name.iter().filter_map(longest).collect(),
             softly: longest_first([all(row.softly), cell(answers.please)].concat().into_iter()),
             before: longest_first(cell(&[answers.before, BEFORE].join("|")).into_iter()),
             name: cell(NAME),
@@ -122,9 +129,15 @@ impl Named {
         }
     }
 
-    /// The sentence in English. `None`: it is no such order in this language. `said`: the words of the text.
-    pub fn read(&self, text: &str, said: &[Word]) -> Option<String> {
-        let (mut said, mut around) = self.without_the_end(said);
+    /// Whether there may be an order in a sentence with this word.
+    pub fn has(&self, word: &str) -> bool {
+        self.verbs.contains(word)
+    }
+
+    /// The sentence in English. `None`: it is no such order in this language.
+    pub fn read(&self, text: &str, writing: &Writing) -> Option<String> {
+        let words = words(text, writing);
+        let (mut said, mut around) = self.without_the_end(&words);
         let (way, name) = loop {
             let fits = |way| Some((way, Way::name(way, said)?));
             if let Some(found) = self.ways.iter().find_map(fits) {

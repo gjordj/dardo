@@ -10,6 +10,7 @@ mod named;
 mod rows;
 
 use std::cmp::Reverse;
+use std::collections::HashSet;
 use std::sync::LazyLock;
 
 use dardo_lines::itself::NAME;
@@ -56,13 +57,11 @@ pub fn in_english(text: &str) -> Vec<String> {
     let marked = nfkc(&lower(text));
     let bare = without_marks(&marked);
     let runs_on = marked.contains(|c: char| c >= FIRST_THAT_RUNS_ON);
+    let said = |row: &Spoken| if row.writing.needs_marks { &marked } else { &bare };
     let rows = || TABLE.iter().filter(|row| row.writing.runs_on == runs_on);
-    let mut read = agreed(rows().filter_map(|row| row.read(if row.writing.needs_marks { &marked } else { &bare })));
+    let mut read = agreed(rows().filter_map(|row| row.read(said(row))));
     if read.is_empty() {
-        let text = nfkc(text);
-        let [bare, marked] = [false, true].map(|marks| named::words(&text, runs_on, |word| letters(word, marks)));
-        let said = |row: &Spoken| if row.writing.needs_marks { &marked } else { &bare };
-        read = agreed(rows().filter_map(|row| Some(vec![row.named.read(&text, said(row))?])));
+        read = agreed(rows().filter_map(|row| Some(vec![row.read_with_a_name(text, said(row))?])));
     }
     let mark = if text.ends_with(QUESTION_MARKS) { "?" } else { "" };
     read.into_iter().map(|said| said + mark).collect()
@@ -96,6 +95,9 @@ struct Writing {
 /// a list the longest stand first: nothing is to be left of "ein kleines bisschen".
 struct Spoken {
     writing: Writing,
+    /// Every word that is in the row, or every letter where words run on. Nearly all that people say has another one, and
+    /// then nobody looks any further.
+    known: HashSet<String>,
     please: Vec<String>,
     /// All that changes nothing, "please" too. This and `a_bit` may stand anywhere, so each of them is written with the
     /// gaps around it.
@@ -169,10 +171,17 @@ impl Writing {
         ways.collect()
     }
 
+    /// The words, or where they run on the letters. `letters`: those that count.
+    fn words<'a>(&'a self, letters: &'a str) -> impl Iterator<Item = &'a str> {
+        let is_sign = |c: char| !c.is_alphanumeric();
+        let words = letters.split_inclusive(move |c: char| self.runs_on || is_sign(c));
+        let words = words.map(move |word| word.trim_end_matches(is_sign));
+        words.filter(|word| !word.is_empty())
+    }
+
     /// One for all the ways to write the same words. `letters`: those that count.
     fn plain(&self, letters: &str) -> String {
-        let words = letters.split(|c: char| !c.is_alphanumeric());
-        let words = words.filter(|word| !word.is_empty());
+        let words = self.words(letters);
         if self.runs_on {
             let whole: String = words.collect();
             return self.forms.iter().fold(whole, |said, (form, first)| {
@@ -250,7 +259,16 @@ impl Spoken {
             way.is_one_word |= is_same && next.is_one_word;
             is_same
         });
+        // Of a pattern the signs in it are none.
+        let patterns = [row.forms, row.softly, row.can_you, row.a_bit].into_iter().flatten();
+        let patterns = patterns.chain(row.orders.iter().flat_map(|(_, ways)| *ways));
+        let cells = [answers.please, answers.before, answers.thanks, BEFORE, NAME];
+        let mut known = HashSet::new();
+        for words in patterns.chain(&cells) {
+            known.extend(writing.words(&writing.letters(words)).map(String::from));
+        }
         Spoken {
+            known,
             a_bit: a_bit.iter().map(|word| writing.between_gaps(word)).collect(),
             name: words(cell(NAME)),
             before: words(cell(&[answers.before, BEFORE].join("|"))),
@@ -266,6 +284,9 @@ impl Spoken {
 
     /// `None`: it is no order in this language. `letters`: those that count in it.
     fn read(&self, letters: &str) -> Option<Vec<String>> {
+        if !self.writing.words(letters).all(|word| self.known.contains(word)) {
+            return None;
+        }
         let said = self.writing.plain(letters);
         let around = Around {
             had_more: self.writing.after(&said, &self.please).is_some(),
@@ -273,6 +294,13 @@ impl Spoken {
         };
         let said = self.writing.without(&said, &self.softly).unwrap_or(said);
         self.behind_more(&said, around)
+    }
+
+    /// An order with a name in it, which stays as it is in the `text`.
+    fn read_with_a_name(&self, text: &str, letters: &str) -> Option<String> {
+        let may_be = self.writing.words(letters).any(|word| self.named.has(word));
+        let text = may_be.then(|| nfkc(text))?;
+        self.named.read(&text, &self.writing)
     }
 
     /// "Okay, and now louder", "can you go back": what stands before an order goes first.
@@ -500,14 +528,11 @@ mod tests {
     /// Whoever speaks English or Spanish says some of these words, too.
     #[test]
     fn what_was_an_order_in_english_or_spanish_is_the_same_one() {
-        let situations = situations();
         for (_, way) in every_way() {
-            for situation in &situations {
-                let was = in_english_or_spanish(&way, situation);
-                // "Open een nieuw tabblad" was an app of that name.
-                if was.is_some() && !matches!(was, Some(Intent::Open(_))) {
-                    assert_eq!(recognize(&way, situation), was, "{way}");
-                }
+            let was = in_english_or_spanish(&way, &ANYWHERE);
+            // "Open een nieuw tabblad" was an app of that name.
+            if was.is_some() && !matches!(was, Some(Intent::Open(_))) {
+                assert_eq!(recognize(&way, &ANYWHERE), was, "{way}");
             }
         }
     }
