@@ -1,7 +1,7 @@
 //! The orders that need no model, in the twelve languages beside English and Spanish, as a speech model writes them.
 
 use dardo_gate::{is_yes_or_no, says_to_pay};
-use dardo_instant::{Intent, Last, Situation, by_name, is_taken, meaning, recognize};
+use dardo_instant::{Intent, Last, Situation, by_name, is_taken, meaning, recognize, tab_alone};
 use dardo_kernel::Platform;
 use dardo_kernel::config::SpokenShortcut;
 use dardo_speech::{is_mute, is_stop};
@@ -553,8 +553,14 @@ fn a_question_is_an_order_when_it_is_for_dardo() {
         "你能把音量调低吗？",
         "Bạn có thể giảm âm lượng được không?",
     ];
-    assert_the_same(&ASKED, &[("Can you turn the volume down?", quieter)]);
-    assert_for_the_model(LIVE, quieter);
+    let third: &[&str] = &["Kannst du zum dritten Tab gehen?", "Puoi andare alla scheda tre?"];
+    for asked in [
+        ("Can you turn the volume down?", quieter),
+        ("Can you go to the third tab?", third),
+    ] {
+        assert_the_same(&ASKED, &[asked]);
+        assert_for_the_model(LIVE, asked.1);
+    }
     assert_the_same(
         &LIVE,
         &[(
@@ -634,8 +640,317 @@ fn what_goes_on_is_about_what_was_done_last() {
     assert_the_same(&after("press control+tab"), &[("Next.", next)]);
     let previous: &[&str] = &["Le précédent.", "Zurück.", "Indietro.", "Terug.", "上一个", "Trước đó."];
     assert_the_same(&after("press nexttrack"), &[("Previous.", previous)]);
+    let go_on: &[(&str, &[&str])] = &[
+        (
+            "Next.",
+            &[
+                "Va au suivant.",
+                "Geh zum nächsten.",
+                "Vai al prossimo.",
+                "Vai para a próxima.",
+                "Ga naar de volgende.",
+                "Idź do następnej.",
+                "Πήγαινε στο επόμενο.",
+                "انتقل إلى التالي",
+                "次に行って。",
+                "다음으로 가 줘.",
+                "跳到下一个。",
+                "Chuyển sang cái tiếp theo.",
+            ],
+        ),
+        (
+            "Previous.",
+            &[
+                "Reviens au précédent.",
+                "Zurück zum vorherigen.",
+                "Torna al precedente.",
+                "Volta para a anterior.",
+                "Ga terug naar de vorige.",
+                "Wróć do poprzedniej.",
+                "Γύρνα στο προηγούμενο.",
+                "ارجع إلى السابق",
+                "前のに戻って。",
+                "이전 걸로 돌아가 줘.",
+                "回到上一个。",
+                "Quay lại cái trước.",
+            ],
+        ),
+    ];
+    assert_the_same(&after("press control+tab"), go_on);
+    for (_, texts) in go_on {
+        assert_for_the_model(LIVE, texts);
+    }
     // After nothing they go to the page before.
     assert_the_same(&LIVE, &[("Go back.", &["Zurück.", "Indietro.", "Terug."])]);
+}
+
+/// They have the terminal in front, whose tabs are called by their number.
+const IN_THE_TERMINAL: Situation = Situation {
+    app: Some("Terminal"),
+    ..LIVE
+};
+
+#[test]
+fn a_tab_goes_by_its_number_in_every_language() {
+    let table: &[(&str, &[&str])] = &[
+        (
+            "Go to tab 3.",
+            &[
+                "Va à l’onglet 3.",
+                "Passe au troisième onglet.",
+                "Onglet numéro trois.",
+                "Va au 3e onglet.",
+                "Geh zum Tab drei.",
+                "Wechsle zum dritten Tab.",
+                "Geh zum 3. Tab.",
+                "Vai alla scheda tre.",
+                "Vai alla terza scheda.",
+                "Apri la scheda 3.",
+                "Vai para a aba três.",
+                "Muda para a terceira guia.",
+                "Aba três.",
+                "Ga naar tabblad drie.",
+                "Ga naar het derde tabblad.",
+                "Przejdź do karty trzy.",
+                "Idź do trzeciej karty.",
+                "Przełącz się na trzecią kartę.",
+                "Πήγαινε στην καρτέλα τρία.",
+                "Πήγαινε στην τρίτη καρτέλα.",
+                "انتقل إلى علامة التبويب الثالثة.",
+                "اذهب إلى التبويب 3",
+                "علامة التبويب ٣",
+                "3番目のタブに行って。",
+                "タブ3に切り替えて。",
+                "3つ目のタブを開いて",
+                "3번 탭으로 가 줘.",
+                "세 번째 탭으로 이동.",
+                "切换到第三个标签页。",
+                "打开标签3",
+                "切換到第三個分頁",
+                "Chuyển sang tab số ba.",
+                "Mở tab 3.",
+            ],
+        ),
+        (
+            "Go to tab 1.",
+            &[
+                "Va au premier onglet.",
+                "Onglet un.",
+                "Geh zum ersten Tab.",
+                "Tab eins.",
+                "Vai alla prima scheda.",
+                "Scheda uno.",
+                "Vai para a primeira aba.",
+                "Aba um.",
+                "Ga naar het eerste tabblad.",
+                "Tabblad één.",
+                "Idź do pierwszej karty.",
+                "Karta jeden.",
+                "Πήγαινε στην πρώτη καρτέλα.",
+                "Καρτέλα ένα.",
+                "انتقل إلى علامة التبويب الأولى.",
+                "最初のタブに行って。",
+                "첫 번째 탭으로 가 줘.",
+                "切换到第一个标签页。",
+                "Chuyển sang tab đầu tiên.",
+            ],
+        ),
+        (
+            "The last tab.",
+            &[
+                "Va au dernier onglet.",
+                "Dernier onglet.",
+                "Geh zum letzten Tab.",
+                "Vai all’ultima scheda.",
+                "Vai para a última aba.",
+                "Ga naar het laatste tabblad.",
+                "Przejdź do ostatniej karty.",
+                "Τελευταία καρτέλα.",
+                "انتقل إلى علامة التبويب الأخيرة.",
+                "最後のタブに行って。",
+                "마지막 탭으로 가 줘.",
+                "跳到最后一个标签页。",
+                "Chuyển sang tab cuối.",
+            ],
+        ),
+    ];
+    for situation in [LIVE, IN_THE_TERMINAL] {
+        assert_the_same(&situation, table);
+    }
+}
+
+#[test]
+fn in_a_terminal_a_number_is_enough_in_every_language() {
+    let table: &[(&str, &[&str])] = &[
+        (
+            "Go to number 3.",
+            &[
+                "Va à la trois.",
+                "Va à la troisième.",
+                "Geh zur drei.",
+                "Geh auf die drei.",
+                "Geh zum dritten.",
+                "Vai alla tre.",
+                "Vai alla terza.",
+                "Vai para a três.",
+                "Vai para a terceira.",
+                "Ga naar drie.",
+                "Ga naar de derde.",
+                "Idź do trójki.",
+                "Idź do trzeciej.",
+                "Πήγαινε στο τρία.",
+                "Πήγαινε στην τρίτη.",
+                "انتقل إلى الثالثة",
+                "اذهب إلى رقم ثلاثة",
+                "3番に行って。",
+                "3번으로 가 줘.",
+                "세 번째로 가 줘.",
+                "跳到第三个。",
+                "去三号",
+                "Chuyển sang số ba.",
+            ],
+        ),
+        (
+            "Go to the last one.",
+            &[
+                "Va au dernier.",
+                "Geh zum letzten.",
+                "Vai all’ultima.",
+                "Vai para a última.",
+                "Ga naar de laatste.",
+                "Idź do ostatniej.",
+                "Πήγαινε στην τελευταία.",
+                "انتقل إلى الأخيرة",
+                "最後のに行って",
+                "마지막 걸로 가 줘.",
+                "跳到最后一个。",
+                "Chuyển sang cái cuối cùng.",
+            ],
+        ),
+    ];
+    assert_the_same(&IN_THE_TERMINAL, table);
+    // Elsewhere it may be one of a list.
+    for (_, texts) in table {
+        assert_for_the_model(LIVE, texts);
+    }
+}
+
+#[test]
+fn a_number_alone_is_a_tab_of_the_terminal_in_every_language() {
+    let alone: &[&str] = &[
+        "Trois.",
+        "Numéro trois.",
+        "Drei.",
+        "Okay, drei.",
+        "Nummer drei.",
+        "Numero tre.",
+        "Três.",
+        "Drie.",
+        "Trzy.",
+        "Τρία.",
+        "ثلاثة",
+        "٣",
+        "3番",
+        "三。",
+        "3번.",
+        "Số ba.",
+    ];
+    assert_the_same(&LIVE, &[("Three.", alone)]);
+    for text in alone {
+        assert_eq!(tab_alone(text), Some(3), "{text}");
+    }
+    let off = Situation { numbers: false, ..LIVE };
+    assert_for_the_model(off, alone);
+}
+
+#[test]
+fn a_number_that_may_say_something_else_is_no_tab() {
+    let said = [
+        // An article, a new one, "you are", a father, a chin, this one.
+        "Un…",
+        "Neuf.",
+        "Sei.",
+        "Due.",
+        "Um…",
+        "Vai para uma…",
+        "Een…",
+        "Ga naar een…",
+        "Jeden.",
+        "Ένα…",
+        "واحد",
+        "Ba.",
+        "Tiên.",
+        "이.",
+        "이번.",
+        // An hour or a day.
+        "À trois heures.",
+        "Va à la une.",
+        "Um drei.",
+        "Stell auf drei.",
+        "Alle tre.",
+        "Vai alle tre.",
+        "Às três.",
+        "Passa para as três.",
+        "Om drie uur.",
+        "Idź na trzecią.",
+        "O trzeciej.",
+        "Στις τρεις.",
+        "Πήγαινε στις τρεις.",
+        "الساعة الثالثة",
+        "3時に行って",
+        "세 시.",
+        "去三点",
+        "Thứ ba.",
+        // How many, how often, or who won.
+        "Trois onglets.",
+        "Encore trois.",
+        "Drei Tabs.",
+        "Drei Tabs weiter.",
+        "Noch drei.",
+        "Dritter!",
+        "Tre schede.",
+        "Três abas.",
+        "Mais duas.",
+        "Drie tabbladen.",
+        "Nog drie.",
+        "Trzy karty.",
+        "Piątka!",
+        "Τρεις καρτέλες.",
+        "ثلاث علامات تبويب",
+        "3つ",
+        "세 번",
+        "再来三次",
+        "Ba tab.",
+        // One of something else.
+        "Va à trois rues d’ici.",
+        "Va au dernier moment.",
+        "Reviens dans 5.",
+        "Geh in den dritten Stock.",
+        "L’ultima.",
+        "De laatste.",
+        "最後",
+        "第三个",
+        // Something is said of it, or done to it.
+        "Tab drei ist kaputt.",
+        "L’onglet trois est vide.",
+        "Ferme l’onglet trois.",
+        "Schließ Tab drei.",
+        "Chiudi la scheda tre.",
+        "Fecha a aba três.",
+        "Sluit tabblad drie.",
+        "Zamknij kartę trzy.",
+        "Κλείσε την καρτέλα τρία.",
+        "أغلق علامة التبويب الثالثة",
+        "タブ3を閉じて。",
+        "3번 탭 닫아 줘.",
+        "关闭标签3",
+        "Đóng tab ba.",
+        // There are not that many.
+        "Tab 41.",
+        "Va à l’onglet 0.",
+    ];
+    assert_for_the_model(IN_THE_TERMINAL, &said);
+    assert_for_the_model(LIVE, &said);
 }
 
 #[test]

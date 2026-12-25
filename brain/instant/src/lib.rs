@@ -1,7 +1,8 @@
 //! Phrases that need no model, in English and in Spanish: "Abre Slack.",
 //! "Siguiente canción", "turn it down a bit", "nueva pestaña", "scroll down two
-//! pages", "open example.com". And those that count nothing, as "open Slack" and
-//! "turn it down a bit", in the other twelve languages that Dardo hears as well.
+//! pages", "open example.com". Those that count nothing but tabs, as "open Slack",
+//! "turn it down a bit" and "go to the third tab", in the other twelve languages
+//! that Dardo hears as well.
 //!
 //! [`recognize`] reads what the user typed or said, and [`Intent::lines`] makes
 //! command lines of it. They go through the safety gate and the mode of the

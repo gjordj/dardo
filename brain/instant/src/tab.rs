@@ -218,7 +218,12 @@ pub fn numbered_there(words: &[&str], app: Option<&str>) -> Option<Intent> {
         _ => words,
     };
     let (nth, before) = words.split_last()?;
-    let number = counted(nth).map(Nth::At).filter(|_| fits_any(&by_number, before));
+    // "Go to seis" was said in another language, where it can be the time.
+    let is_spanish = NUMBERS.iter().any(|way| way.split('|').next() == Some(*nth));
+    let is_meant = !(is_spanish && matches!(before, ["go" | "switch" | "jump" | "change", ..]));
+    let number = counted(nth)
+        .map(Nth::At)
+        .filter(|_| is_meant && fits_any(&by_number, before));
     let nth = number.or_else(|| placed(nth).filter(|_| fits_any(&by_place, before)))?;
     app.is_some_and(is_terminal_by_name).then(|| in_the_terminal(nth))
 }

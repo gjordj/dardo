@@ -157,6 +157,10 @@ impl Named {
             return None;
         }
         let name = &text[name.first()?.from..name.last()?.to];
+        // "Reviens dans 5".
+        if !name.contains(char::is_alphabetic) {
+            return None;
+        }
         let name = in_latin_letters(name).unwrap_or(name);
         Some(around.told(&way.order.replace('_', name)))
     }
