@@ -48,7 +48,8 @@ Dardo began as [Freefall by Walid Boulanouar](https://github.com/walidboulanouar
 <tr><td>“Tell Ana that Thursday at two works”</td><td>Finds her mail and answers it</td></tr>
 <tr><td rowspan="2">🔎 <b>Find</b></td><td>“When is lunch with Marta?”</td><td>Looks in your calendar and tells you</td></tr>
 <tr><td>“Show me where the clock is”</td><td>Points at it, and clicks nothing</td></tr>
-<tr><td>📋 <b>Long jobs</b></td><td>“Find a train, put it in my calendar and tell Marta”</td><td>Does one after the other, and crosses them off a list</td></tr>
+<tr><td rowspan="2">📋 <b>Long jobs</b></td><td>“Find a train, put it in my calendar and tell Marta”</td><td>Does one after the other, and crosses them off a list</td></tr>
+<tr><td>“Do what this page says”</td><td>Reads all of its steps first, and crosses each off once it has seen that it worked</td></tr>
 <tr><td rowspan="2">📌 <b>Keep</b></td><td>“Put milk on my list”</td><td>Writes it down. Your list stays small in a corner of the screen</td></tr>
 <tr><td>“Remember that I use Safari”</td><td>Goes by that from then on</td></tr>
 <tr><td>💳 <b>Pay</b></td><td>“Pay the water bill”</td><td>Goes there, tells you what it costs, and waits for your “yes, pay”</td></tr>
@@ -70,7 +71,7 @@ This is what you get.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/en/list-dark.webp"><img src="assets/readme/en/list-light.webp" alt="Ask for three things. It does all three." width="830"></picture>
 
-They come up as a list and get crossed off. Say another one while it works, and it joins them.
+They come up as a list and get crossed off. Say another one while it works, and it joins them. Stop it, and “go on” takes up where it was.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/en/write-dark.webp"><img src="assets/readme/en/write-light.webp" alt="You talk. It types." width="410"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/en/mouse-dark.webp"><img src="assets/readme/en/mouse-light.webp" alt="It works. You keep your mouse." width="410"></picture>
 
@@ -357,6 +358,7 @@ Text on a screen can fool an agent that reads it. Do not leave Dardo alone with 
 - It does what you ask for without asking back.
 - What you did not mention, it announces, and waits three seconds. Say “cancel”, click that word, or press Esc.
 - **Money** waits for your “yes, pay”, for as long as you need to find your card.
+- **Messages to three people or more** wait for one yes for all of them, unless you named each of them yourself. “Not to Theo” counts whenever you say it.
 - Three switches say what it may do without asking: **Send messages** is on, **Pay** and **Type passwords** are off.
 - It stops when you touch the mouse or the keyboard, unless it works behind your windows.
 - At the end it looks at the screen again. If it cannot see that it worked, it says so.

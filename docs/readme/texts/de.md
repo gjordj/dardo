@@ -142,6 +142,12 @@ Lange Aufgaben
 ## say.long.1.does
 Macht eins nach dem anderen und hakt es auf einer Liste ab
 
+## say.long.2
+„Mach, was auf dieser Seite steht“
+
+## say.long.2.does
+Liest zuerst alle Schritte und hakt jeden ab, sobald er sieht, dass es geklappt hat
+
 ## say.keep
 Merken
 
@@ -230,7 +236,7 @@ Reisen
 Fotos
 
 ## list.text
-Sie erscheinen als Liste und werden abgehakt. Sag noch etwas, während Dardo arbeitet, und es kommt dazu.
+Sie erscheinen als Liste und werden abgehakt. Sag noch etwas, während Dardo arbeitet, und es kommt dazu. Stoppst du ihn, genügt „weiter“, und er macht da weiter, wo er war.
 
 ## write.title
 Du redest.<br>Dardo tippt.
@@ -802,6 +808,7 @@ Text auf einem Bildschirm kann einen Agenten täuschen, der ihn liest. Lass Dard
 - Worum du ihn bittest, das tut er, ohne nachzufragen.
 - Was du nicht erwähnt hast, kündigt er an und wartet drei Sekunden. Sag „stopp“, klick auf dieses Wort oder drück Esc.
 - **Geld** wartet auf dein „ja, bezahlen“, so lange, wie du brauchst, um deine Karte zu finden.
+- **Nachrichten an drei oder mehr Leute** warten auf ein einziges Ja für alle.
 - Drei Schalter sagen, was er ungefragt darf: **Send messages** (Nachrichten senden) ist an, **Pay** und **Type passwords** (Passwörter tippen) sind aus.
 - Er hält an, wenn du Maus oder Tastatur anfasst, außer er arbeitet hinter deinen Fenstern.
 - Am Ende schaut er noch einmal auf den Bildschirm. Wenn er nicht sehen kann, dass es geklappt hat, sagt er das auch.

@@ -142,6 +142,12 @@ Tâches longues
 ## say.long.1.does
 Fait les choses l’une après l’autre, et les raye d’une liste
 
+## say.long.2
+« Fais ce que dit cette page »
+
+## say.long.2.does
+Lit d’abord toutes les étapes, et raye chacune dès qu’il a vu que ça a marché
+
 ## say.keep
 Retenir
 
@@ -230,7 +236,7 @@ Déplacements
 Photos
 
 ## list.text
-Elles apparaissent dans une liste, où elles sont rayées une à une. Demandez-en une autre pendant qu’il travaille, et elle s’ajoute aux autres.
+Elles apparaissent dans une liste, où elles sont rayées une à une. Demandez-en une autre pendant qu’il travaille, et elle s’ajoute aux autres. Si vous l’arrêtez, dites « continue », et il reprend là où il en était.
 
 ## write.title
 Vous parlez.<br>Il écrit.
@@ -802,6 +808,7 @@ Un texte à l’écran peut tromper l’agent qui le lit. Ne laissez pas Dardo s
 - Il fait ce que vous demandez, sans demander confirmation.
 - Ce que vous n’avez pas mentionné, il l’annonce, et il attend trois secondes. Dites « annuler », cliquez sur ce mot ou appuyez sur Esc.
 - **L’argent** attend votre « oui, effectue le paiement », tout le temps qu’il vous faut pour trouver votre carte.
+- **Les messages à trois personnes ou plus** attendent votre oui, un seul pour tous.
 - Trois interrupteurs disent ce qu’il peut faire sans demander : **Send messages** (envoyer des messages) est activé, **Pay** et **Type passwords** (taper des mots de passe) sont désactivés.
 - Il s’arrête quand vous touchez la souris ou le clavier, sauf s’il travaille derrière vos fenêtres.
 - À la fin, il regarde à nouveau l’écran. S’il ne voit pas que ça a marché, il le dit.

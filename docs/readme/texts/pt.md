@@ -142,6 +142,12 @@ Tarefas longas
 ## say.long.1.does
 Faz uma coisa depois da outra e vai riscando da lista
 
+## say.long.2
+“Faz o que está escrito nesta página”
+
+## say.long.2.does
+Lê todos os passos primeiro e risca cada um depois de ver que deu certo
+
 ## say.keep
 Guardar
 
@@ -230,7 +236,7 @@ Viagens
 Fotos
 
 ## list.text
-Elas aparecem em uma lista e vão sendo riscadas. Diga mais uma enquanto ele trabalha, e ela se junta às outras.
+Elas aparecem em uma lista e vão sendo riscadas. Diga mais uma enquanto ele trabalha, e ela se junta às outras. Se você parar o Dardo, é só dizer “continua” que ele retoma de onde estava.
 
 ## write.title
 Você fala.<br>Ele digita.
@@ -802,6 +808,7 @@ Um texto na tela pode enganar o agente que o lê. Não deixe o Dardo sozinho com
 - Ele faz o que você pede sem pedir confirmação.
 - O que você não mencionou, ele anuncia, e espera três segundos. Diga “cancela”, clique nessa palavra ou aperte Esc.
 - **O dinheiro** espera o seu “sim, confirma o pagamento”, pelo tempo que você precisar para achar o cartão.
+- **Mensagens para três pessoas ou mais** esperam um único sim, que vale para todas.
 - Três interruptores dizem o que ele pode fazer sem perguntar: **Send messages** (enviar mensagens) está ligado, **Pay** e **Type passwords** (digitar senhas) estão desligados.
 - Ele para quando você toca no mouse ou no teclado, a não ser que esteja trabalhando atrás das suas janelas.
 - No fim ele olha a tela de novo. Se não consegue ver que deu certo, ele avisa.

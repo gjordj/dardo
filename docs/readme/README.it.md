@@ -48,7 +48,8 @@ Dardo è nato da [Freefall, di Walid Boulanouar](https://github.com/walidboulano
 <tr><td>«Di’ ad Ana che giovedì alle due va bene»</td><td>Trova la sua mail e risponde</td></tr>
 <tr><td rowspan="2">🔎 <b>Trovare</b></td><td>«Quand’è il pranzo con Marta?»</td><td>Guarda nel tuo calendario e te lo dice</td></tr>
 <tr><td>«Mostrami dov’è l’orologio»</td><td>Te lo indica, senza cliccare su nulla</td></tr>
-<tr><td>📋 <b>Lavori lunghi</b></td><td>«Trova un treno, mettilo nel mio calendario e avvisa Marta»</td><td>Fa le cose una dopo l’altra, e le spunta da una lista</td></tr>
+<tr><td rowspan="2">📋 <b>Lavori lunghi</b></td><td>«Trova un treno, mettilo nel mio calendario e avvisa Marta»</td><td>Fa le cose una dopo l’altra, e le spunta da una lista</td></tr>
+<tr><td>«Fai quello che dice questa pagina»</td><td>Legge prima tutti i passi, e spunta ognuno quando ha visto che ha funzionato</td></tr>
 <tr><td rowspan="2">📌 <b>Ricordare</b></td><td>«Metti il latte nella mia lista»</td><td>Lo annota. La tua lista resta in piccolo in un angolo dello schermo</td></tr>
 <tr><td>«Ricordati che uso Safari»</td><td>Da lì in poi ne tiene conto</td></tr>
 <tr><td>💳 <b>Pagare</b></td><td>«Paga la bolletta dell’acqua»</td><td>Ci va, ti dice quanto costa e aspetta il tuo «sì, paga»</td></tr>
@@ -70,7 +71,7 @@ Ecco che cosa ti porti a casa.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/it/list-dark.webp"><img src="../../assets/readme/it/list-light.webp" alt="Chiedigli tre cose. Le fa tutte e tre." width="830"></picture>
 
-Compaiono in una lista e vengono spuntate una a una. Chiedigliene un’altra mentre lavora, e si aggiunge alle altre.
+Compaiono in una lista e vengono spuntate una a una. Chiedigliene un’altra mentre lavora, e si aggiunge alle altre. Se lo fermi, di’ «continua», e riprende da dove era rimasto.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/it/write-dark.webp"><img src="../../assets/readme/it/write-light.webp" alt="Tu parli. Lui scrive." width="410"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/it/mouse-dark.webp"><img src="../../assets/readme/it/mouse-light.webp" alt="Lui lavora. Il mouse resta tuo." width="410"></picture>
 
@@ -357,6 +358,7 @@ Un testo sullo schermo può ingannare un agente che lo legge. Non lasciare Dardo
 - Quello che gli chiedi lo fa, senza chiederti conferma.
 - Quello che non hai nominato lo annuncia, e aspetta tre secondi. Di’ «annulla», clicca su quella parola o premi Esc.
 - **I soldi** aspettano il tuo «sì, paga», tutto il tempo che ti serve per trovare la carta.
+- **I messaggi a tre persone o più** aspettano il tuo sì, uno solo per tutti.
 - Tre interruttori dicono che cosa può fare senza chiedere: **Send messages** (invia messaggi) è attivo, **Pay** e **Type passwords** (scrivi password) no.
 - Si ferma quando tocchi il mouse o la tastiera, a meno che non lavori dietro le tue finestre.
 - Alla fine guarda di nuovo lo schermo. Se non vede che ha funzionato, lo dice.

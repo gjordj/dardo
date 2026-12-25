@@ -48,7 +48,8 @@ Dardo est né de [Freefall, de Walid Boulanouar](https://github.com/walidboulano
 <tr><td>« Dis à Ana que jeudi à deux heures, ça me va »</td><td>Retrouve son mail et y répond</td></tr>
 <tr><td rowspan="2">🔎 <b>Trouver</b></td><td>« C’est quand, mon déjeuner avec Marta ? »</td><td>Regarde dans votre calendrier et vous le dit</td></tr>
 <tr><td>« Montre-moi où est l’horloge »</td><td>Vous la montre, sans cliquer sur rien</td></tr>
-<tr><td>📋 <b>Tâches longues</b></td><td>« Trouve un train, mets-le dans mon calendrier et préviens Marta »</td><td>Fait les choses l’une après l’autre, et les raye d’une liste</td></tr>
+<tr><td rowspan="2">📋 <b>Tâches longues</b></td><td>« Trouve un train, mets-le dans mon calendrier et préviens Marta »</td><td>Fait les choses l’une après l’autre, et les raye d’une liste</td></tr>
+<tr><td>« Fais ce que dit cette page »</td><td>Lit d’abord toutes les étapes, et raye chacune dès qu’il a vu que ça a marché</td></tr>
 <tr><td rowspan="2">📌 <b>Retenir</b></td><td>« Mets du lait sur ma liste »</td><td>Le note. Votre liste reste en petit dans un coin de l’écran</td></tr>
 <tr><td>« Retiens que j’utilise Safari »</td><td>En tient compte à partir de là</td></tr>
 <tr><td>💳 <b>Payer</b></td><td>« Paie la facture d’eau »</td><td>S’y rend, vous dit combien ça coûte et attend votre « oui, effectue le paiement »</td></tr>
@@ -70,7 +71,7 @@ Voici ce qui vous attend.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/fr/list-dark.webp"><img src="../../assets/readme/fr/list-light.webp" alt="Demandez trois choses. Il fait les trois." width="830"></picture>
 
-Elles apparaissent dans une liste, où elles sont rayées une à une. Demandez-en une autre pendant qu’il travaille, et elle s’ajoute aux autres.
+Elles apparaissent dans une liste, où elles sont rayées une à une. Demandez-en une autre pendant qu’il travaille, et elle s’ajoute aux autres. Si vous l’arrêtez, dites « continue », et il reprend là où il en était.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/fr/write-dark.webp"><img src="../../assets/readme/fr/write-light.webp" alt="Vous parlez. Il écrit." width="410"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/fr/mouse-dark.webp"><img src="../../assets/readme/fr/mouse-light.webp" alt="Il travaille. La souris reste à vous." width="410"></picture>
 
@@ -357,6 +358,7 @@ Un texte à l’écran peut tromper l’agent qui le lit. Ne laissez pas Dardo s
 - Il fait ce que vous demandez, sans demander confirmation.
 - Ce que vous n’avez pas mentionné, il l’annonce, et il attend trois secondes. Dites « annuler », cliquez sur ce mot ou appuyez sur Esc.
 - **L’argent** attend votre « oui, effectue le paiement », tout le temps qu’il vous faut pour trouver votre carte.
+- **Les messages à trois personnes ou plus** attendent votre oui, un seul pour tous.
 - Trois interrupteurs disent ce qu’il peut faire sans demander : **Send messages** (envoyer des messages) est activé, **Pay** et **Type passwords** (taper des mots de passe) sont désactivés.
 - Il s’arrête quand vous touchez la souris ou le clavier, sauf s’il travaille derrière vos fenêtres.
 - À la fin, il regarde à nouveau l’écran. S’il ne voit pas que ça a marché, il le dit.

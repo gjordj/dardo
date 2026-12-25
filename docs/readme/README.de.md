@@ -48,7 +48,8 @@ Angefangen hat Dardo als [Freefall von Walid Boulanouar](https://github.com/wali
 <tr><td>„Sag Ana, dass Donnerstag um zwei passt“</td><td>Sucht ihre Mail und antwortet darauf</td></tr>
 <tr><td rowspan="2">🔎 <b>Finden</b></td><td>„Wann ist das Mittagessen mit Marta?“</td><td>Schaut in deinen Kalender und sagt es dir</td></tr>
 <tr><td>„Zeig mir, wo die Uhr ist“</td><td>Zeigt darauf und klickt nichts an</td></tr>
-<tr><td>📋 <b>Lange Aufgaben</b></td><td>„Such einen Zug, trag ihn in meinen Kalender ein und sag Marta Bescheid“</td><td>Macht eins nach dem anderen und hakt es auf einer Liste ab</td></tr>
+<tr><td rowspan="2">📋 <b>Lange Aufgaben</b></td><td>„Such einen Zug, trag ihn in meinen Kalender ein und sag Marta Bescheid“</td><td>Macht eins nach dem anderen und hakt es auf einer Liste ab</td></tr>
+<tr><td>„Mach, was auf dieser Seite steht“</td><td>Liest zuerst alle Schritte und hakt jeden ab, sobald er sieht, dass es geklappt hat</td></tr>
 <tr><td rowspan="2">📌 <b>Merken</b></td><td>„Setz Milch auf meine Liste“</td><td>Schreibt es auf. Deine Liste bleibt klein in einer Ecke des Bildschirms</td></tr>
 <tr><td>„Merk dir, dass ich Safari benutze“</td><td>Richtet sich von da an danach</td></tr>
 <tr><td>💳 <b>Bezahlen</b></td><td>„Bezahl die Wasserrechnung“</td><td>Geht hin, sagt dir, was es kostet, und wartet auf dein „ja, bezahlen“</td></tr>
@@ -70,7 +71,7 @@ Das hier bekommst du.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/de/list-dark.webp"><img src="../../assets/readme/de/list-light.webp" alt="Drei Wünsche auf einmal. Dardo erfüllt alle drei." width="830"></picture>
 
-Sie erscheinen als Liste und werden abgehakt. Sag noch etwas, während Dardo arbeitet, und es kommt dazu.
+Sie erscheinen als Liste und werden abgehakt. Sag noch etwas, während Dardo arbeitet, und es kommt dazu. Stoppst du ihn, genügt „weiter“, und er macht da weiter, wo er war.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/de/write-dark.webp"><img src="../../assets/readme/de/write-light.webp" alt="Du redest. Dardo tippt." width="410"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/de/mouse-dark.webp"><img src="../../assets/readme/de/mouse-light.webp" alt="Dardo arbeitet. Du behältst die Maus." width="410"></picture>
 
@@ -357,6 +358,7 @@ Text auf einem Bildschirm kann einen Agenten täuschen, der ihn liest. Lass Dard
 - Worum du ihn bittest, das tut er, ohne nachzufragen.
 - Was du nicht erwähnt hast, kündigt er an und wartet drei Sekunden. Sag „stopp“, klick auf dieses Wort oder drück Esc.
 - **Geld** wartet auf dein „ja, bezahlen“, so lange, wie du brauchst, um deine Karte zu finden.
+- **Nachrichten an drei oder mehr Leute** warten auf ein einziges Ja für alle.
 - Drei Schalter sagen, was er ungefragt darf: **Send messages** (Nachrichten senden) ist an, **Pay** und **Type passwords** (Passwörter tippen) sind aus.
 - Er hält an, wenn du Maus oder Tastatur anfasst, außer er arbeitet hinter deinen Fenstern.
 - Am Ende schaut er noch einmal auf den Bildschirm. Wenn er nicht sehen kann, dass es geklappt hat, sagt er das auch.

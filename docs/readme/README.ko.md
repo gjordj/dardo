@@ -48,7 +48,8 @@ Dardo는 [Walid Boulanouar의 Freefall](https://github.com/walidboulanouar/freef
 <tr><td>“Ana한테 목요일 두 시 괜찮다고 해 줘”</td><td>Ana의 메일을 찾아 답장해요</td></tr>
 <tr><td rowspan="2">🔎 <b>찾기</b></td><td>“Marta랑 점심 약속 언제야?”</td><td>캘린더를 보고 알려 줘요</td></tr>
 <tr><td>“시계가 어디 있는지 보여 줘”</td><td>그곳을 가리켜요. 클릭은 하지 않아요</td></tr>
-<tr><td>📋 <b>긴 작업</b></td><td>“기차편 찾아서 캘린더에 넣고<br>Marta한테 알려 줘”</td><td>하나씩 차례대로 하고, 끝난 건 목록에서 줄을 그어요</td></tr>
+<tr><td rowspan="2">📋 <b>긴 작업</b></td><td>“기차편 찾아서 캘린더에 넣고<br>Marta한테 알려 줘”</td><td>하나씩 차례대로 하고, 끝난 건 목록에서 줄을 그어요</td></tr>
+<tr><td>“이 페이지에 적힌 대로 해 줘”</td><td>먼저 단계를 모두 읽고,<br>제대로 된 걸 확인할 때마다 목록에서 줄을 그어요</td></tr>
 <tr><td rowspan="2">📌 <b>기억</b></td><td>“목록에 우유 적어 줘”</td><td>적어 둬요. 목록은 화면 구석에 작게 떠 있어요</td></tr>
 <tr><td>“내가 Safari를 쓴다는 걸 기억해 줘”</td><td>그때부터는 거기에 맞춰요</td></tr>
 <tr><td>💳 <b>결제</b></td><td>“수도 요금 내 줘”</td><td>납부 페이지로 가서 얼마인지 알려 주고,<br>“네, 결제해 주세요”를 기다려요</td></tr>
@@ -70,7 +71,7 @@ Dardo에는 크레딧이 없어요. 그리고 마우스를 맡기기 전에, 코
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/ko/list-dark.webp"><img src="../../assets/readme/ko/list-light.webp" alt="세 가지를 부탁하면 세 가지를 다 해요." width="830"></picture>
 
-부탁한 일은 목록으로 뜨고, 끝나면 줄이 그어져요. 일하는 동안 하나 더 말하면 그것도 목록에 들어가요.
+부탁한 일은 목록으로 뜨고, 끝나면 줄이 그어져요. 일하는 동안 하나 더 말하면 그것도 목록에 들어가요. 멈췄다가 “계속해 줘”라고 하면 하던 데서부터 이어서 해요.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/ko/write-dark.webp"><img src="../../assets/readme/ko/write-light.webp" alt="말은 내가 하고 글은 Dardo가 써요." width="410"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/ko/mouse-dark.webp"><img src="../../assets/readme/ko/mouse-light.webp" alt="일은 Dardo가 하고 마우스는 내가 써요." width="410"></picture>
 
@@ -357,6 +358,7 @@ Dardo가 연락하는 곳은 이 셋뿐이에요.
 - 부탁한 일은 되묻지 않고 해요.
 - 부탁하지 않은 일은 먼저 알리고 3초를 기다려요. 멈추려면 “취소해 주세요”라고 하거나, 그 말을 클릭하거나, Esc를 누르세요.
 - **돈**은 “네, 결제해 주세요”를 기다려요. 카드를 찾는 동안 얼마든지요.
+- **세 명 이상에게 보내는 메시지**는 “네”를 기다려요. 모두 합쳐 한 번이면 돼요.
 - 묻지 않고 해도 되는 일은 스위치 세 개로 정해요. 처음에는 **Send messages**(메시지 보내기)가 켜져 있고, **Pay**와 **Type passwords**(비밀번호 입력하기)는 꺼져 있어요.
 - 마우스나 키보드를 건드리면 멈춰요. 창 뒤에서 일할 때는 아니에요.
 - 끝나면 화면을 다시 봐요. 제대로 됐는지 확인할 수 없으면 그렇다고 말해요.

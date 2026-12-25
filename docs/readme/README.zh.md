@@ -48,7 +48,8 @@ Dardo 是从 [Walid Boulanouar 的 Freefall](https://github.com/walidboulanouar/
 <tr><td>“告诉 Ana，周四两点可以”</td><td>找到她的邮件，回复她</td></tr>
 <tr><td rowspan="2">🔎 <b>找</b></td><td>“我和 Marta 什么时候吃午饭？”</td><td>翻一下你的日历，告诉你</td></tr>
 <tr><td>“指给我看时钟在哪儿”</td><td>指给你看，什么也不点</td></tr>
-<tr><td>📋 <b>长任务</b></td><td>“找一趟火车，加进日历，再告诉 Marta”</td><td>一件接一件地做，做完一件就从清单上划掉</td></tr>
+<tr><td rowspan="2">📋 <b>长任务</b></td><td>“找一趟火车，加进日历，再告诉 Marta”</td><td>一件接一件地做，做完一件就从清单上划掉</td></tr>
+<tr><td>“照这个页面上写的做”</td><td>先把所有步骤读完，看到一步做成了，才划掉一步</td></tr>
 <tr><td rowspan="2">📌 <b>记</b></td><td>“把牛奶加到我的清单上”</td><td>记下来。清单缩得小小的，待在屏幕一角</td></tr>
 <tr><td>“记住我用的是 Safari”</td><td>以后都照这个来</td></tr>
 <tr><td>💳 <b>付款</b></td><td>“把水费交了”</td><td>打开缴费页面，告诉你多少钱，等你说“好的，确认付款”</td></tr>
@@ -70,7 +71,7 @@ Dardo 没有额度这回事。而且它的每一行代码，你都可以先读�
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/zh/list-dark.webp"><img src="../../assets/readme/zh/list-light.webp" alt="你说三件事 它三件都办" width="830"></picture>
 
-这些事会列成一张清单，做完一件划掉一件。它正忙着，你又想起一件？说一声，就加进去了。
+这些事会列成一张清单，做完一件划掉一件。它正忙着，你又想起一件？说一声，就加进去了。中途叫停了，说“继续”，它就从停下的地方接着做。
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/zh/write-dark.webp"><img src="../../assets/readme/zh/write-light.webp" alt="你动嘴 它打字" width="410"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/zh/mouse-dark.webp"><img src="../../assets/readme/zh/mouse-light.webp" alt="它忙它的 鼠标归你" width="410"></picture>
 
@@ -357,6 +358,7 @@ Dardo 只跟这几家联系，再没有别人：
 - 你开口要的，它直接做，不再多问。
 - 你没提过的，它先说一声，等三秒。说“取消”，点一下那个词，或者按 Esc。
 - **钱**要等你说“好的，确认付款”。你找银行卡要多久，它就等多久。
+- **发给三个人或更多人的消息**要等你一句“好的”，一句管全部。
 - 有三个开关，管的是它可以不问你就做什么：**Send messages**（发消息）开着，**Pay** 和 **Type passwords**（输入密码）关着。
 - 你一碰鼠标或键盘，它就停下，除非它正在你的窗口后面干活。
 - 最后它会再看一遍屏幕。看不出成没成，它就直说。

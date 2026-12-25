@@ -48,7 +48,8 @@ Dardo empezó siendo [Freefall, de Walid Boulanouar](https://github.com/walidbou
 <tr><td>«Dile a Ana que el jueves a las dos me viene bien»</td><td>Busca su correo y le contesta</td></tr>
 <tr><td rowspan="2">🔎 <b>Encontrar</b></td><td>«¿Cuándo como con Marta?»</td><td>Mira en tu calendario y te lo dice</td></tr>
 <tr><td>«Enséñame dónde está el reloj»</td><td>Lo señala, sin hacer clic en nada</td></tr>
-<tr><td>📋 <b>Tareas largas</b></td><td>«Busca un tren, ponlo en mi calendario y avisa a Marta»</td><td>Hace una cosa detrás de otra y las va tachando de una lista</td></tr>
+<tr><td rowspan="2">📋 <b>Tareas largas</b></td><td>«Busca un tren, ponlo en mi calendario y avisa a Marta»</td><td>Hace una cosa detrás de otra y las va tachando de una lista</td></tr>
+<tr><td>«Haz lo que pone en esta página»</td><td>Lee antes todos los pasos, y tacha cada uno cuando ha visto que ha salido bien</td></tr>
 <tr><td rowspan="2">📌 <b>Guardar</b></td><td>«Apunta comprar leche»</td><td>Lo apunta. Tu lista se queda en pequeño en una esquina de la pantalla</td></tr>
 <tr><td>«Recuerda que uso Safari»</td><td>Desde entonces lo tiene en cuenta</td></tr>
 <tr><td>💳 <b>Pagar</b></td><td>«Paga la factura del agua»</td><td>Va allí, te dice lo que cuesta y espera a que digas «sí, paga»</td></tr>
@@ -70,7 +71,7 @@ Esto es lo que te llevas.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/es/list-dark.webp"><img src="../../assets/readme/es/list-light.webp" alt="Pídele tres cosas. Hace las tres." width="830"></picture>
 
-Salen en una lista y se van tachando. Dile otra mientras trabaja y se añade a las demás.
+Salen en una lista y se van tachando. Dile otra mientras trabaja y se añade a las demás. Si lo paras, con «sigue» lo retoma donde estaba.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/es/write-dark.webp"><img src="../../assets/readme/es/write-light.webp" alt="Tú hablas. Él escribe." width="410"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/es/mouse-dark.webp"><img src="../../assets/readme/es/mouse-light.webp" alt="Trabaja. El ratón es tuyo." width="410"></picture>
 
@@ -357,6 +358,7 @@ Un texto en la pantalla puede engañar al agente que lo lee. No dejes a Dardo so
 - Hace lo que le pides sin volver a preguntar.
 - Lo que no has mencionado lo anuncia, y espera tres segundos. Di «cancela», haz clic en esa palabra o pulsa Esc.
 - **El dinero** espera a tu «sí, paga», todo lo que tardes en encontrar la tarjeta.
+- **Los mensajes a tres personas o más** esperan un solo sí para todos, salvo que las hayas nombrado tú a todas. «A Teo no» cuenta en cualquier momento.
 - Tres interruptores dicen qué puede hacer sin preguntarte: **Enviar mensajes** está activado, y **Pagar** y **Escribir contraseñas**, no.
 - Se para si tocas el ratón o el teclado, salvo que trabaje detrás de tus ventanas.
 - Al final vuelve a mirar la pantalla. Si no ve que haya funcionado, lo dice.

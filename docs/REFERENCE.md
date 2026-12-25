@@ -124,6 +124,16 @@ them did. If one is yours, [tell us](https://github.com/manurueda/dardo/issues) 
   then.
 - **A long request** gets a list at the top right of the screen: its parts, crossed off one by one.
   Close it, and the part that it is at is small at the bottom right.
+- **A written procedure**, “do what this page says”, gets a line for each of its steps, up to 40.
+  Dardo reads it to its end first. It crosses a step off once the screen shows that it worked, and at
+  the end you hear how many are done, and which are not and why. When it is broken off, by you or by a
+  limit of Claude, “go on” takes the first open one, for a day.
+- **Messages to three people or more** are a list, too, of up to twelve: who gets one, and the message
+  word for word, or what a long one is about. You see it before anything goes out, and then they go out
+  one after another. When you have named all of them yourself, nobody asks you. When Dardo had to find
+  out who they are, as in a note, one yes is for all of it, or say first what to change: “not to Theo”,
+  “shorter”. You can say that later too, in the middle or after a stop. What is still open after half an
+  hour, or after “only to Nora”, Dardo asks about once more, and says who it is.
 - **Changing your mind.** While it works you can add something, or say “not the milk”, and
   that one is not done. What you add has another colour until its turn comes. A part that
   needs your yes waits for you, until you ask for something else. You can hide the list, and it is
@@ -214,10 +224,12 @@ Under **Before it acts** they say what it does without asking you:
 
 ### Whatever you choose
 
-- These always wait for your yes: money, as said above, a password that you did not ask it to type, what
-  you said not to do, what another program asks for, a text that hides a command, a line for the terminal
-  that is too long to check, a second Dardo, and a change in Dardo itself that you did not name. Apart
-  from money, no answer after a minute is a no. While the screen is locked, nothing goes by itself.
+- These always wait for your yes: money, as said above; messages to three people or more whom you have
+  not all named yourself (one yes is for all of them, and whoever is not on that list gets nothing by
+  it); a password that you did not ask it to type; what you said not to do; what another program asks
+  for; a text that hides a command; a line for the terminal that is too long to check; a second Dardo;
+  and a change in Dardo itself that you did not name. Apart from money, no answer after a minute is a
+  no. While the screen is locked, nothing goes by itself.
 - During the countdown anything you say stops it, except “yes” and “thanks”. After “wait, save it
   first” it saves first. The time stands still while you talk.
 - With **Ask me** all that it announces waits for your yes, and **Pay** and **Type passwords** do not

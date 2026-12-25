@@ -48,7 +48,8 @@ Dardoは[Walid BoulanouarさんのFreefall](https://github.com/walidboulanouar/f
 <tr><td>「木曜の2時で大丈夫だとAnaさんに伝えて」</td><td>Anaさんのメールを探して、返信します</td></tr>
 <tr><td rowspan="2">🔎 <b>探す</b></td><td>「Martaさんとのランチはいつ？」</td><td>カレンダーを見て、答えます</td></tr>
 <tr><td>「時計がどこにあるか教えて」</td><td>その場所を指します。クリックはしません</td></tr>
-<tr><td>📋 <b>長い用事</b></td><td>「電車を探して、カレンダーに入れて、<br>Martaさんに知らせて」</td><td>1つずつ順番に片付けて、<br>リストの済んだものに線を引きます</td></tr>
+<tr><td rowspan="2">📋 <b>長い用事</b></td><td>「電車を探して、カレンダーに入れて、<br>Martaさんに知らせて」</td><td>1つずつ順番に片付けて、<br>リストの済んだものに線を引きます</td></tr>
+<tr><td>「このページに書いてあるとおりにやって」</td><td>先に手順を全部読み、できたのを見届けて、<br>リストに1つずつ線を引きます</td></tr>
 <tr><td rowspan="2">📌 <b>覚える</b></td><td>「リストに牛乳を入れて」</td><td>書き留めます。<br>リストは画面の隅に小さく残ります</td></tr>
 <tr><td>「Safariを使っていると覚えておいて」</td><td>それからは、そのつもりで動きます</td></tr>
 <tr><td>💳 <b>払う</b></td><td>「水道代を払って」</td><td>支払いのページへ行き、金額を伝えて、<br>「はい、払って」を待ちます</td></tr>
@@ -70,7 +71,7 @@ Dardoにクレジットはありません。それに、マウスに近づける
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/ja/list-dark.webp"><img src="../../assets/readme/ja/list-light.webp" alt="3つ頼めば、 3つともやります。" width="830"></picture>
 
-頼んだことはリストに並び、済むと線が引かれます。作業の途中でもう1つ言えば、それもリストに加わります。
+頼んだことはリストに並び、済むと線が引かれます。作業の途中でもう1つ言えば、それもリストに加わります。止めても、「続けて」と言えば、その続きから始めます。
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/ja/write-dark.webp"><img src="../../assets/readme/ja/write-light.webp" alt="話すのはあなた。 打つのはDardo。" width="410"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/ja/mouse-dark.webp"><img src="../../assets/readme/ja/mouse-light.webp" alt="Dardoは作業中。 マウスはあなたの手に。" width="410"></picture>
 
@@ -357,6 +358,7 @@ Dardoがやり取りする相手は、次の3つだけです。
 - 頼まれたことは、聞き返さずにやります。
 - 頼まれていないことは、先に知らせて3秒待ちます。止めたいときは、「キャンセル」と言うか、その言葉をクリックするか、Escを押してください。
 - **お金**は、「はい、払って」と言われるまで待ちます。カードを探している間、いつまででも。
+- **3人以上へのメッセージ**は、全員分まとめて1回の「はい」を待ちます。
 - 聞かずにやってよいことは、3つのスイッチで決まります。最初は、**Send messages**（メッセージを送る）がオン、**Pay**と**Type passwords**（パスワードを打つ）がオフです。
 - マウスやキーボードに触れると、止まります。ウインドウの裏で作業しているときは別です。
 - 終わりにもう一度、画面を見ます。うまくいったことが確かめられなければ、そう言います。

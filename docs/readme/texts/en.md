@@ -142,6 +142,12 @@ Long jobs
 ## say.long.1.does
 Does one after the other, and crosses them off a list
 
+## say.long.2
+“Do what this page says”
+
+## say.long.2.does
+Reads all of its steps first, and crosses each off once it has seen that it worked
+
 ## say.keep
 Keep
 
@@ -230,7 +236,7 @@ Travel
 Photos
 
 ## list.text
-They come up as a list and get crossed off. Say another one while it works, and it joins them.
+They come up as a list and get crossed off. Say another one while it works, and it joins them. Stop it, and “go on” takes up where it was.
 
 ## write.title
 You talk.<br>It types.
@@ -802,6 +808,7 @@ Text on a screen can fool an agent that reads it. Do not leave Dardo alone with 
 - It does what you ask for without asking back.
 - What you did not mention, it announces, and waits three seconds. Say “cancel”, click that word, or press Esc.
 - **Money** waits for your “yes, pay”, for as long as you need to find your card.
+- **Messages to three people or more** wait for one yes for all of them, unless you named each of them yourself. “Not to Theo” counts whenever you say it.
 - Three switches say what it may do without asking: **Send messages** is on, **Pay** and **Type passwords** are off.
 - It stops when you touch the mouse or the keyboard, unless it works behind your windows.
 - At the end it looks at the screen again. If it cannot see that it worked, it says so.

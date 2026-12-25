@@ -142,6 +142,12 @@ Tareas largas
 ## say.long.1.does
 Hace una cosa detrás de otra y las va tachando de una lista
 
+## say.long.2
+«Haz lo que pone en esta página»
+
+## say.long.2.does
+Lee antes todos los pasos, y tacha cada uno cuando ha visto que ha salido bien
+
 ## say.keep
 Guardar
 
@@ -230,7 +236,7 @@ Viajes
 Fotos
 
 ## list.text
-Salen en una lista y se van tachando. Dile otra mientras trabaja y se añade a las demás.
+Salen en una lista y se van tachando. Dile otra mientras trabaja y se añade a las demás. Si lo paras, con «sigue» lo retoma donde estaba.
 
 ## write.title
 Tú hablas.<br>Él escribe.
@@ -802,6 +808,7 @@ Un texto en la pantalla puede engañar al agente que lo lee. No dejes a Dardo so
 - Hace lo que le pides sin volver a preguntar.
 - Lo que no has mencionado lo anuncia, y espera tres segundos. Di «cancela», haz clic en esa palabra o pulsa Esc.
 - **El dinero** espera a tu «sí, paga», todo lo que tardes en encontrar la tarjeta.
+- **Los mensajes a tres personas o más** esperan un solo sí para todos, salvo que las hayas nombrado tú a todas. «A Teo no» cuenta en cualquier momento.
 - Tres interruptores dicen qué puede hacer sin preguntarte: **Enviar mensajes** está activado, y **Pagar** y **Escribir contraseñas**, no.
 - Se para si tocas el ratón o el teclado, salvo que trabaje detrás de tus ventanas.
 - Al final vuelve a mirar la pantalla. Si no ve que haya funcionado, lo dice.

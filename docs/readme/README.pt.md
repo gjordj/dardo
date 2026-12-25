@@ -48,7 +48,8 @@ O Dardo começou como o [Freefall, de Walid Boulanouar](https://github.com/walid
 <tr><td>“Diz para a Ana que quinta às duas dá certo”</td><td>Acha o e-mail dela e responde</td></tr>
 <tr><td rowspan="2">🔎 <b>Achar</b></td><td>“Quando é o almoço com a Marta?”</td><td>Olha no seu calendário e conta para você</td></tr>
 <tr><td>“Mostra onde fica o relógio”</td><td>Aponta para ele e não clica em nada</td></tr>
-<tr><td>📋 <b>Tarefas longas</b></td><td>“Procura um trem, põe no meu calendário e avisa a Marta”</td><td>Faz uma coisa depois da outra e vai riscando da lista</td></tr>
+<tr><td rowspan="2">📋 <b>Tarefas longas</b></td><td>“Procura um trem, põe no meu calendário e avisa a Marta”</td><td>Faz uma coisa depois da outra e vai riscando da lista</td></tr>
+<tr><td>“Faz o que está escrito nesta página”</td><td>Lê todos os passos primeiro e risca cada um depois de ver que deu certo</td></tr>
 <tr><td rowspan="2">📌 <b>Guardar</b></td><td>“Põe leite na minha lista”</td><td>Anota. A sua lista fica pequena em um canto da tela</td></tr>
 <tr><td>“Lembra que eu uso o Safari”</td><td>Daí em diante, leva isso em conta</td></tr>
 <tr><td>💳 <b>Pagar</b></td><td>“Paga a conta de água”</td><td>Vai até lá, diz quanto custa e espera o seu “sim, confirma o pagamento”</td></tr>
@@ -70,7 +71,7 @@ O Dardo não tem créditos. E você pode ler cada linha dele antes de deixar que
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/pt/list-dark.webp"><img src="../../assets/readme/pt/list-light.webp" alt="Peça três coisas. Ele faz as três." width="830"></picture>
 
-Elas aparecem em uma lista e vão sendo riscadas. Diga mais uma enquanto ele trabalha, e ela se junta às outras.
+Elas aparecem em uma lista e vão sendo riscadas. Diga mais uma enquanto ele trabalha, e ela se junta às outras. Se você parar o Dardo, é só dizer “continua” que ele retoma de onde estava.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/pt/write-dark.webp"><img src="../../assets/readme/pt/write-light.webp" alt="Você fala. Ele digita." width="410"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/pt/mouse-dark.webp"><img src="../../assets/readme/pt/mouse-light.webp" alt="Ele trabalha. O mouse é seu." width="410"></picture>
 
@@ -357,6 +358,7 @@ Um texto na tela pode enganar o agente que o lê. Não deixe o Dardo sozinho com
 - Ele faz o que você pede sem pedir confirmação.
 - O que você não mencionou, ele anuncia, e espera três segundos. Diga “cancela”, clique nessa palavra ou aperte Esc.
 - **O dinheiro** espera o seu “sim, confirma o pagamento”, pelo tempo que você precisar para achar o cartão.
+- **Mensagens para três pessoas ou mais** esperam um único sim, que vale para todas.
 - Três interruptores dizem o que ele pode fazer sem perguntar: **Send messages** (enviar mensagens) está ligado, **Pay** e **Type passwords** (digitar senhas) estão desligados.
 - Ele para quando você toca no mouse ou no teclado, a não ser que esteja trabalhando atrás das suas janelas.
 - No fim ele olha a tela de novo. Se não consegue ver que deu certo, ele avisa.
