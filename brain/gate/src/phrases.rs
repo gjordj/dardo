@@ -132,7 +132,8 @@ pub(crate) const BUTTONS: &[Named] = &[
     },
     Named {
         does: Effect::Pays,
-        names: "(?:place|submit|confirm) (?:an |the |my |your )?order|order now|(?:hacer|realizar|tramitar|confirmar) (?:el |un |mi |tu )?pedido",
+        names: "(?:place|submit|confirm|complete) (?:an |the |my |your )?order|order(?: now)?|\
+                (?:hacer|realizar|tramitar|confirmar|finalizar|completar) (?:el |un |mi |tu )?pedido|pedir(?: ahora)?",
         says: ORDER_IT,
         about: PAY,
     },

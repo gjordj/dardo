@@ -45,7 +45,7 @@ const VERSIONS: &[Version] = &[
             always("Lo que enseña puede estar en español o en inglés"),
             always("Tu lista se queda en pequeño en la esquina"),
             always("«Sí», «no» y «para» valen en 14 idiomas"),
-            needs("Recuerda que uso Safari", "Desde entonces lo tiene en cuenta", "Con lo que deba saber"),
+            needs("Recuerda que uso Safari", "Y lo tendrá en cuenta", "Con lo que deba saber"),
             needs("Activa el wifi", "Pulsa el interruptor, si está apagado", "Donde lo haya"),
         ],
         better: &[
@@ -53,6 +53,8 @@ const VERSIONS: &[Version] = &[
             "Enviar, pagar y escribir contraseñas: un interruptor cada uno",
             "Los menús también van por su nombre: «pulsa Exportar»",
             "Encuentra un botón por la primera línea de lo que dice",
+            "«Abre los ajustes de cámara» abre esa página de Privacidad",
+            "Espera a una página lenta antes de decir «no se ha enviado»",
         ],
     },
     Version {
@@ -64,7 +66,7 @@ const VERSIONS: &[Version] = &[
         ],
         better: &[
             "Un clic vale también en una ventana de detrás",
-            "«Para Dardo» dicho de un tirón es «para el programa»",
+            "«Para Dardo», detrás de lo que pides, ya no lo para",
         ],
     },
     Version {

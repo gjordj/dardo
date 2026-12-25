@@ -219,7 +219,7 @@ async fn para_dardo_after_a_request_says_who_it_is_for() {
             call.say().await;
             call.say().await;
             let told = call.model.prompt(1);
-            let answer = format!("[the user said] Para Dardo.\n\n[Dardo note] {FOR_WHOM}");
+            let answer = format!("[the user said] Para Dardo.\n\n[Dardo note] {FOR_WHOM_OR_STOP}");
             assert!(told.starts_with(&answer), "{told}");
             assert_eq!((call.world.desk.stops.get(), call.lines().len()), (0, 1));
         })

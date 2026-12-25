@@ -92,7 +92,7 @@ const GROUPS: &[Group] = &[
             tried("Apunta comprar leche", "En tu lista de pendientes"),
             tried("¿Qué tengo en mi lista?", ""),
             needs("Ya tengo la leche", "La quita de tu lista", "Con la leche en tu lista"),
-            needs("Recuerda que uso Safari", "Desde entonces lo tiene en cuenta", "Con lo que deba saber"),
+            needs("Recuerda que uso Safari", "Y lo tendrá en cuenta", "Con lo que deba saber"),
             tried("¿Qué recuerdas de mí?", "También puede olvidarlo"),
             needs("Cuando diga correo, abre Gmail", "Después, di solo correo", "Con tus palabras"),
             needs("Apréndete Siobhan", "Oye ese nombre, y lo escribe bien", "Con un nombre que uses"),

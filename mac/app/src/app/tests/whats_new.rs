@@ -1,5 +1,9 @@
 //! What a newer version brings, for who was here before it.
 
+use std::process;
+
+use dardo_hands::{Opened, Place};
+use dardo_lines::itself::{BUNDLE, Part};
 use dardo_system::Desk;
 
 use super::orders::over;
@@ -56,6 +60,24 @@ pub(super) async fn pauses(world: &World) {
     pass(world, 5).await;
 }
 
+/// A line that asks for one of these windows of Dardo gets it.
+fn opens_its_windows(world: &World) {
+    let (desk, workspace) = (&world.mac.desk, &world.mac.workspace);
+    let (own, window) = (process::id() as i32, 77);
+    desk.open_app(own, "Dardo", BUNDLE);
+    desk.open_window(window, own, Rect::new(300.0, 200.0, 706.0, 476.0));
+    desk.bring_forward(own);
+    for (name, part) in [("dardo history", Part::History), ("dardo settings", Part::Settings)] {
+        workspace.knows(name, Place::Itself(part));
+    }
+    workspace.opens(Opened {
+        pid: own,
+        name: "Dardo".into(),
+        in_dock: false,
+        window: Some(window),
+    });
+}
+
 /// They pause, and there it is.
 async fn there() -> World {
     let world = World::hearing().await;
@@ -89,6 +111,7 @@ async fn what_they_try_is_crossed_off_and_with_all_of_it_the_card_goes() {
     assert_eq!(tries(&world), all([true, false, false, false, false]));
     world.say("order.ended", pressed(&["click 812 440"], "ok")).await;
     assert_eq!(tries(&world), all([true, true, false, false, false]));
+    opens_its_windows(&world);
     assert!(world.line("open \"Dardo history\"").await);
     assert_eq!(tries(&world), all([true, true, false, false, false]), "another window");
     assert!(world.line("open \"Dardo settings\"").await);

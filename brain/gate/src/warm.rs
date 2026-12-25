@@ -30,6 +30,8 @@ pub fn warm() {
     ] {
         judge(asked, "hello", ["Message", "Delete"]);
     }
+    // What costs is looked at more closely.
+    judge("pay Ana 20 and order me some cookies", "hello", ["Message", "Order"]);
 }
 
 /// What they say to a line that waits for them.
@@ -126,6 +128,7 @@ mod tests {
         ] {
             judge(asked, "llego tarde", ["Mensaje", "Eliminar"]);
         }
+        judge("paga 20 a Ana y pídeme unas galletas", "gracias", ["Mensaje", "Pedir"]);
         for said in ["sí", "はい", "no, espera", "Ja.", "thanks", "abre el correo"] {
             answer(said, false);
             answer(said, true);

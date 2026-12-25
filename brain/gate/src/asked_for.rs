@@ -9,6 +9,7 @@
 //! Only what they said or wrote themselves may be read here: never what a
 //! page, a model or another program says.
 
+use std::borrow::Cow;
 use std::mem::take;
 use std::sync::LazyLock;
 
@@ -22,7 +23,7 @@ use crate::effect::{Effect, Effects};
 use crate::fields::{is_mail, is_search};
 use crate::spoken::{begins, pattern, plain, whole, word};
 use crate::word_tables as tables;
-use crate::words::is_for_a_message;
+use crate::words::{is_for_a_message, names_cookies, pays_elsewhere};
 use crate::yes_or_no::{approves, says_no};
 
 static REQUESTS: LazyLock<Vec<(Effect, Regex)>> = LazyLock::new(|| {
@@ -32,15 +33,26 @@ static REQUESTS: LazyLock<Vec<(Effect, Regex)>> = LazyLock::new(|| {
 static RETURN: LazyLock<Regex> = LazyLock::new(|| word(tables::RETURN));
 static NOT_THAT: LazyLock<Regex> = LazyLock::new(|| word(tables::NOT_THAT));
 static NOTHING_SENT: LazyLock<Regex> = LazyLock::new(|| begins(tables::NOTHING_SENT));
+static NOTHING_PAID: LazyLock<Regex> = LazyLock::new(|| word(tables::NOTHING_PAID));
+static DONT: LazyLock<Regex> = LazyLock::new(|| word(&["{dont}"]));
 static NOTHING_DONE: LazyLock<Regex> = LazyLock::new(|| begins(tables::NOTHING_DONE));
 static THEMSELVES: LazyLock<Regex> = LazyLock::new(|| begins(tables::THEMSELVES));
 static NOTHING_OF_IT: LazyLock<Regex> = LazyLock::new(|| word(tables::NOTHING_OF_IT));
+static MOVES_FILES: LazyLock<Regex> = LazyLock::new(|| word(&[tables::MOVES_FILES]));
 static GIVES: LazyLock<Regex> = LazyLock::new(|| word(tables::GIVES));
 static MONEY: LazyLock<Regex> = LazyLock::new(|| {
     let (signs, money) = (tables::CURRENCY_SIGNS, tables::MONEY.join("|"));
     pattern(&format!(r"[{signs}]|^(?:{money}|{})$", tables::CURRENCIES))
 });
 static NOT_MONEY: LazyLock<Regex> = LazyLock::new(|| word(&[tables::NOT_MONEY]));
+static PAYS_THEM: LazyLock<Regex> = LazyLock::new(|| {
+    let (signs, currencies) = (tables::CURRENCY_SIGNS, tables::CURRENCIES);
+    let sum = format!(r"(?:[{signs}] ?)?\d+(?: ?[{signs}]| (?:{currencies}))?");
+    let pays = tables::PAYS_THEM.join("|").replace("{sum}", &sum);
+    pattern(&format!(r"\b(?:{pays})(?: |$)"))
+});
+/// "Pay it at 5".
+static HOUR: LazyLock<Regex> = LazyLock::new(|| pattern(r" (?:at|a las?) \d"));
 static TAKES_BACK: LazyLock<Regex> = LazyLock::new(|| whole(&format!("(?:{})", tables::TAKES_BACK)));
 static CLAUSE: LazyLock<Regex> = LazyLock::new(|| pattern(r"[.,;:!?¡¿()…]+|\b(?:pero|but|sino|mejor)\b"));
 static TURNS_ON: LazyLock<Regex> = LazyLock::new(|| word(tables::TURNS_ON));
@@ -62,6 +74,10 @@ static WRITTEN_GOES_OUT: LazyLock<Regex> = LazyLock::new(|| word(&[tables::WRITT
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AskedFor {
     wants: Wants,
+    /// The same in words that are no yes of theirs: those of a program, and the ones of a
+    /// language in which nobody here understands more than that it costs. A line may wait
+    /// because of them, and none runs.
+    unsure: Wants,
     /// The task is in the words of the user. If not, they can only say no to it.
     is_theirs: bool,
     /// The program that wants it, by the name it gives itself. They may not even
@@ -118,6 +134,7 @@ impl AskedFor {
         wants.asks_first = asks_first(words);
         AskedFor {
             wants,
+            unsure: Wants::elsewhere(words),
             is_theirs: true,
             said,
             ..AskedFor::default()
@@ -172,12 +189,32 @@ impl AskedFor {
         }
     }
 
+    /// `request`: all that the program wrote. When it wants something that costs, more waits
+    /// for them, and in the tongue that it is written in.
+    pub fn in_its_words(self, request: &str) -> AskedFor {
+        let AskedFor {
+            wants,
+            unsure: mut more,
+            said,
+            tongue,
+            ..
+        } = AskedFor::in_words(request);
+        more.extend(wants);
+        AskedFor {
+            unsure: more,
+            said,
+            tongue,
+            ..self
+        }
+    }
+
     /// They went on, in these words.
     pub fn hears(&mut self, words: &str) {
         let said = plain(words);
         for line in words.lines() {
             self.wants.follow(line);
         }
+        self.unsure.extend(Wants::elsewhere(words));
         self.said = format!("{}\n{said}", self.said);
         self.wants.asks_first |= asks_first(words);
         words.lines().for_each(|line| self.tongue.hears(line));
@@ -186,9 +223,10 @@ impl AskedFor {
     /// They said this while it was done, and not to whoever does it: that can
     /// take back what they asked for, and is no request for more.
     pub fn overhears(&mut self, words: &str) {
-        let (before, said) = (self.wants.clone(), self.said.len());
+        let (before, unsure, said) = (self.wants.clone(), self.unsure.clone(), self.said.len());
         self.hears(words);
         self.said.truncate(said);
+        self.unsure = unsure;
         self.wants.effects.retain(|effect| before.effects.contains(effect));
         self.wants.itself.retain(|change| before.itself.contains(change));
         self.wants.by_return &= before.by_return;
@@ -200,11 +238,13 @@ impl AskedFor {
     pub fn adds(&mut self, more: AskedFor) {
         let AskedFor {
             wants: mut more,
+            unsure,
             is_theirs,
             tongue,
             said,
             ..
         } = more;
+        self.unsure.extend(unsure);
         self.is_theirs &= is_theirs;
         self.tongue = self.tongue.then(tongue);
         self.said = format!("{}\n{said}", self.said);
@@ -269,16 +309,44 @@ impl AskedFor {
         self.effects().is_some_and(|wants| wants.contains(&Effect::Pays))
     }
 
+    /// The request is for something that costs, whoever wrote it. That is no yes to it.
+    pub(crate) fn may_cost(&self) -> bool {
+        self.wants_any(Effect::Pays)
+    }
+
+    /// The same, or they said not to pay, as in "fill the cart, but don't order it". A
+    /// "wait" that names nothing is about no money.
+    pub(crate) fn speaks_of_paying(&self) -> bool {
+        self.may_cost() || self.wants.refused.contains(&Effect::Pays)
+    }
+
+    fn wants_any(&self, effect: Effect) -> bool {
+        [&self.wants, &self.unsure]
+            .iter()
+            .any(|wants| wants.effects.contains(&effect))
+    }
+
+    /// They named cookies, and meant those that somebody eats.
+    pub(crate) fn wants_cookies(&self) -> bool {
+        names_cookies(&self.said)
+    }
+
+    /// "Transfer the file to Ana": it is no money.
+    pub(crate) fn moves_a_file(&self) -> bool {
+        let mut clauses = self.said.lines().flat_map(|line| CLAUSE.split(line));
+        self.is_theirs && !self.speaks_of_paying() && clauses.any(|clause| MOVES_FILES.is_match(clause.trim()))
+    }
+
     /// Whether money may go out by this line. Its button says so, or it sends something in
-    /// a request that pays, and that can be the last word on it. `does` is `None` when
+    /// a request that costs, and that can be the last word on it. `does` is `None` when
     /// nobody knows what it does, `on` when nobody knows what it acts on.
     pub(crate) fn costs(&self, does: Option<&Effects>, on: Option<&Element>) -> bool {
         // "Pay the bill and send Ana the receipt": the receipt costs nothing.
-        let sends_more = self.wants.effects.contains(&Effect::Sends) && !self.wants.gives;
+        let sends_more = self.wants_any(Effect::Sends) && !self.wants.gives && !self.unsure.gives;
         let is_a_message = |on: &Element| is_mail(on) || on.names().into_iter().any(is_for_a_message);
         let is_free = |on: &Element| is_search(on) || sends_more && is_a_message(on);
         let may_pay = |does: &Effects| does.contains(&Effect::Sends) && !on.is_some_and(is_free);
-        does.is_some_and(|does| does.contains(&Effect::Pays)) || self.pays() && does.is_none_or(may_pay)
+        does.is_some_and(|does| does.contains(&Effect::Pays)) || self.may_cost() && does.is_none_or(may_pay)
     }
 
     /// Whether they said this themselves, as the password that it is. It is no sentence, so
@@ -293,7 +361,7 @@ impl AskedFor {
     /// Whether a line that does all this is what they asked for.
     pub(crate) fn covers(&self, does: &Effects, is_return: bool) -> bool {
         // What goes out may be the money.
-        let may_pay = does.contains(&Effect::Pays) || (self.pays() && does.contains(&Effect::Sends));
+        let may_pay = does.contains(&Effect::Pays) || (self.may_cost() && does.contains(&Effect::Sends));
         let wants = &self.wants;
         self.is_theirs && !may_pay && (is_return && wants.by_return || does.is_subset(&wants.effects))
     }
@@ -303,7 +371,7 @@ impl AskedFor {
     /// does what another program wants.
     pub(crate) fn has_their_yes(&self, does: Option<&Effects>) -> bool {
         let only_sends = does.is_some_and(|does| does.iter().eq([&Effect::Sends]));
-        self.is_on_their_list == Some(true) && self.is_theirs && only_sends && !self.pays()
+        self.is_on_their_list == Some(true) && self.is_theirs && only_sends && !self.may_cost()
     }
 
     /// They said yes to a list of messages. No other goes out just because they spoke of
@@ -369,6 +437,14 @@ impl Wants {
             effects: [Sends, Deletes, SignsIn, Leaves, Closes].into(),
             by_return: true,
             text: Text::GoesOut,
+            ..Wants::default()
+        }
+    }
+
+    /// What may cost in one of the languages that a request is not understood in.
+    fn elsewhere(words: &str) -> Wants {
+        Wants {
+            effects: pays_elsewhere(words),
             ..Wants::default()
         }
     }
@@ -450,8 +526,8 @@ impl Wants {
     /// What they said next. A "no" in it is for all of it: "answer her, but
     /// don't send it".
     fn follow(&mut self, said: &str) {
-        // A comma in an amount ends no clause.
-        static DECIMAL: LazyLock<Regex> = LazyLock::new(|| pattern(r"(\d)[.,](\d)"));
+        // What stands in an amount or in an hour ends no clause.
+        static DECIMAL: LazyLock<Regex> = LazyLock::new(|| pattern(r"(\d)[.,:](\d)"));
         let line = &plain(said);
         let line = &*DECIMAL.replace_all(line, "$1$2");
         let mut both = Both::default();
@@ -468,8 +544,12 @@ impl Wants {
             if NOTHING_SENT.is_match(clause) || THEMSELVES.is_match(clause) {
                 both.unwanted.effects.insert(Effect::Sends);
             }
-            let clause = NOTHING_OF_IT.replace_all(clause, " ");
+            let clause = NOTHING_OF_IT.replace_all(clause, "$buys ");
+            let clause = as_sent(&clause);
             let clause = clause.trim();
+            if refuses_to_pay(clause) {
+                both.unwanted.effects.insert(Effect::Pays);
+            }
             if TAKES_BACK.is_match(clause) {
                 let mut taken_back = self.take_wanted();
                 taken_back.extend(take(&mut both.wanted));
@@ -565,8 +645,27 @@ fn is_an_order(clause: &str, at: usize) -> bool {
     ORDER.is_match(order) && !NO_ORDER.is_match(before)
 }
 
-/// Where they say that money has to go out: "send Marta 20 euros", and not
-/// "send Marta the bill of 20 euros".
+/// "Fill the cart, but don't order it yet." What a request begins with stands behind a "don't"
+/// there, where none of them looks for it.
+fn refuses_to_pay(clause: &str) -> bool {
+    let begins_it = |what: &str| {
+        let mut pays = REQUESTS.iter().filter(|(effect, _)| *effect == Effect::Pays);
+        pays.any(|(_, asks)| asks.find(what).is_some_and(|found| found.start() == 0))
+    };
+    let mut refused = DONT.find_iter(clause).map(|dont| clause[dont.end()..].trim_start());
+    NOTHING_PAID.is_match(clause) || refused.any(begins_it)
+}
+
+/// Who transfers a file sends it. Of money it stays what it is.
+fn as_sent(clause: &str) -> Cow<'_, str> {
+    match gives_money(clause) {
+        None => MOVES_FILES.replace_all(clause, "send$files"),
+        Some(_) => clause.into(),
+    }
+}
+
+/// Where they say that money has to go out: "send Marta 20 euros" or "pay Marta 20", and
+/// not "send Marta the bill of 20 euros".
 fn gives_money(clause: &str) -> Option<usize> {
     const NEAR: usize = 8;
     let is_money = |gives: &regex::Match| {
@@ -574,7 +673,11 @@ fn gives_money(clause: &str) -> Option<usize> {
         let mut next = next.take_while(|word| !NOT_MONEY.is_match(word));
         next.any(|word| MONEY.is_match(word))
     };
-    GIVES.find_iter(clause).find(is_money).map(|gives| gives.start())
+    // "Pay bill 12" gives nobody anything, and neither does "pay it at 5".
+    let is_somebody = |pays: &regex::Match| !NOT_MONEY.is_match(pays.as_str()) && !HOUR.is_match(pays.as_str());
+    let gives = GIVES.find_iter(clause).find(is_money);
+    let gives = gives.or_else(|| PAYS_THEM.find_iter(clause).find(is_somebody));
+    gives.map(|gives| gives.start())
 }
 
 /// What a model asks whether it should: "¿Lo envío?", "Do you want me to delete it?".
@@ -707,6 +810,28 @@ mod tests {
             ("paga la factura", Pays),
             ("cómpralo", Pays),
             ("order two of them", Pays),
+            ("let's order a pizza", Pays),
+            ("place the order", Pays),
+            ("tramita el pedido", Pays),
+            ("rent Dune", Pays),
+            ("alquila la película", Pays),
+            ("get me an Uber", Pays),
+            ("call me a cab", Pays),
+            ("pídeme una pizza barbacoa", Pays),
+            ("book me a room", Pays),
+            ("book the 9:30 train to Girona", Pays),
+            ("resérvame una habitación en Lugo", Pays),
+            ("renew my subscription", Pays),
+            ("suscríbeme al plan anual", Pays),
+            ("contrata el plan de datos", Pays),
+            ("check out with my card", Pays),
+            ("make a transfer to Ana", Pays),
+            ("transfer it to Ana", Pays),
+            ("transfer the project budget to Ana", Pays),
+            ("make the payment", Pays),
+            ("haz el pago", Pays),
+            ("confirma la compra", Pays),
+            ("invierte en bolsa", Pays),
         ] {
             assert_eq!(wants(words), [want], "{words}");
         }
@@ -873,6 +998,12 @@ mod tests {
             "can you send my sister's friend Tom 30 bucks",
             "give Tom some cash",
             "top up my card",
+            "transfer 50 to Tom",
+            "transfer Tom 50",
+            "transfiere el dinero a Marta",
+            "pay Tom 20",
+            "paga 20 € a Marta",
+            "págale 20 a mi hermana",
         ] {
             let asked = AskedFor::in_words(words);
             assert!(asked.pays(), "{words}");
@@ -900,6 +1031,167 @@ mod tests {
         }
         assert!(!AskedFor::in_words("no le mandes dinero a Marta").pays());
         assert!(!AskedFor::in_words("envíale 20 euros a Marta\nno, espera").pays());
+    }
+
+    /// The words for it are also words for something else, and a table costs nothing. Whoever
+    /// is asked for a "yes, pay" there learns to say it to anything.
+    #[test]
+    fn what_costs_nothing_is_no_payment() {
+        for words in [
+            "check out this page and send the link",
+            "transfer the file to Ana",
+            "transfer the photos of 2024 to the disk",
+            "transfer version 2 to the client",
+            "transfer the call, please",
+            // They only want it written down.
+            "remind me tomorrow to buy milk",
+            "add a task to pay the rent",
+            "add buy milk to my to-do list",
+            "recuérdame que tengo que pagar la luz",
+            "pon una alarma para comprar el pan",
+            "apunta en la lista comprar pan",
+            "confirm the payment method",
+            "transfiere el archivo a Ana",
+            "order these by date and send them to Ana",
+            "order my mails from newest to oldest",
+            "order the tabs in reverse",
+            "order the list",
+            "invierte los colores de la foto",
+            "sell the idea to Ana",
+            "withdraw my application",
+            "book a table for two",
+            "reserva una mesa en el hotel",
+            "book a meeting room",
+            "book a room for the meeting",
+            "pídeme cita con el médico",
+            "pide permiso a Ana",
+            "subscribe to the channel",
+            "renew the certificate",
+            "find a flat to rent in Lugo",
+            "pay attention to the second paragraph and send it",
+            "get me a pizza recipe",
+            "write that I grab a coffee with Ana on Friday",
+            "call the hotel",
+        ] {
+            let asked = AskedFor::in_words(words);
+            assert!(!asked.pays() && !asked.may_cost(), "{words}");
+        }
+        // To put things in order is one thing, and the other is there all the same.
+        for words in [
+            "order a pizza and sort the list by date",
+            "order flowers by next week",
+            "order a burger from the new place",
+            "order a shirt in a different size",
+            "read the note and pay the bill",
+            "mira la nota y ve a pagar la factura",
+        ] {
+            assert!(AskedFor::in_words(words).pays(), "{words}");
+        }
+    }
+
+    /// Whoever lets it pay what they ask for still says no to that.
+    #[test]
+    fn they_can_say_not_to_buy_in_the_words_for_it() {
+        for words in [
+            "fill the cart, but don't check out",
+            "fill the cart but don't order it yet",
+            "order the pizza, but don't check out",
+            "find a hotel, but don't book it",
+            "transfer it to Ana, but not yet, don't transfer it",
+            "fill the cart without placing the order",
+            "open the shares, but don't sell the shares",
+            "llena la cesta, pero no hagas el pedido",
+            "llena la cesta, pero no lo pidas todavía",
+            "busca un hotel, pero no lo reserves",
+            "mira el plan sin confirmar la compra",
+        ] {
+            let asked = AskedFor::in_words(words);
+            assert!(!asked.pays() && asked.refused().contains(&Pays), "{words}");
+        }
+        // Said of something else it holds back nothing that they want to send.
+        for words in [
+            "send the list, but don't order it by date",
+            "send the mail, but don't upgrade the packages",
+            "send the mail, but don't check out the branch",
+            "send the mail, but don't book a meeting",
+            "envía el correo y no me pidas confirmación",
+            "envía el correo y no pidas permiso",
+            "there is no order yet, so send the mail",
+        ] {
+            let asked = AskedFor::in_words(words);
+            assert!(
+                !asked.refused().contains(&Pays) && !asked.waits_for(Some(&[Sends].into())),
+                "{words}"
+            );
+        }
+    }
+
+    /// "Pay Ana 20 and tell her thanks": the money goes out in a chat, too.
+    #[test]
+    fn a_message_costs_nothing_unless_somebody_is_paid() {
+        let message = element("AXTextField", "Message");
+        for (words, costs) in [
+            ("pay Ana 20 and tell her thanks", true),
+            ("pay 20 € to Ana and tell her thanks", true),
+            ("págale 20 a Ana y dile gracias", true),
+            ("paga a mi hermana 20 y dile gracias", true),
+            ("pay the bill and tell Ana", false),
+            ("pay bill 12 and tell Ana", false),
+            ("paga la factura a las 5 y dile a Ana que ya está", false),
+            ("págala a las 5 y dile a Ana que ya está", false),
+            ("compra el café y dile a Ana que ya está", false),
+        ] {
+            let asked = AskedFor::in_words(words);
+            assert!(asked.pays(), "{words}");
+            assert_eq!(asked.costs(Some(&[Sends].into()), Some(&message)), costs, "{words}");
+        }
+    }
+
+    /// Whoever wrote it, and in whatever language: that makes a line wait, and lets none run.
+    #[test]
+    fn what_costs_does_so_in_words_that_are_no_yes() {
+        let sends = &[Sends].into();
+        let by_a_program = |words: &str| AskedFor::by_a_program("Claude Code").in_its_words(words);
+        for asked in [
+            by_a_program("buy the coffee in the cart"),
+            by_a_program("achète le billet"),
+            AskedFor::in_words("achète-moi ce billet"),
+            AskedFor::in_words("commande-moi une pizza"),
+            AskedFor::in_words("kauf mir das Ticket"),
+            AskedFor::in_words("bestell mir eine Pizza"),
+            AskedFor::in_words("купи мне билет"),
+            AskedFor::in_words("チケットを購入して"),
+        ] {
+            assert!(asked.may_cost() && !asked.pays(), "{asked:?}");
+            assert!(
+                asked.costs(Some(sends), None) && !asked.covers(sends, true),
+                "{asked:?}"
+            );
+        }
+        for asked in [
+            by_a_program("read the mail"),
+            AskedFor::in_words("open Midnight Commander"),
+            AskedFor::in_words("zeig mir die Zahlen vom März"),
+            AskedFor::in_words("ouvre la page"),
+        ] {
+            assert!(!asked.may_cost(), "{asked:?}");
+        }
+        // The receipt is a message, whoever asks for it.
+        let message = element("AXTextArea", "Message");
+        for asked in [
+            by_a_program("pay the bill and send Ana the receipt"),
+            AskedFor::in_words("achète le billet et envoie le reçu à Ana"),
+        ] {
+            assert!(!asked.costs(Some(sends), Some(&message)), "{asked:?}");
+        }
+        // It is of no use to a program that a password stands in its own words.
+        assert!(!by_a_program("the password is tren-azul-7").gave("tren-azul-7"));
+        // What they say to somebody else while it is done is no request.
+        let mut asked = AskedFor::in_words("ouvre la page");
+        asked.overhears("achète du pain");
+        assert!(!asked.may_cost());
+        asked.adds(AskedFor::in_words("achète le billet"));
+        assert!(asked.may_cost());
     }
 
     #[test]

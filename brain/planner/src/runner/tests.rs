@@ -775,6 +775,57 @@ async fn what_they_pay_with_is_looked_at_again_before_it_is_pressed() {
     }
 }
 
+/// "Confirm" has a number in a list, and its app knows it by its name and its place. How
+/// much it sends stands in the dialog around it.
+#[tokio::test(start_paused = true)]
+async fn the_dialog_around_a_number_is_looked_at_again_before_it_pays() {
+    let asks = |dialog: &str| {
+        let button = element("AXButton", "Confirm");
+        Arc::new(Element {
+            dialog: dialog.into(),
+            ..button
+        })
+    };
+    let to_ana = "Send $20 to Ana?";
+    let (first, second) = ("Pay $20 to “Ana”? Say “yes, pay”", "Pay $30 to “Ana”? Say “yes, pay”");
+    for (by_then, ends, asked) in [
+        (Some(to_ana), "(ok)", &[first][..]),
+        (Some("Send $30 to Ana?"), "(ok)", &[first, second]),
+        (Some("Send $20 to Bob?"), "(error: stale_target)", &[first]),
+        (None, "(error: stale_target)", &[first]),
+    ] {
+        let world = World::new(settings());
+        let confirm = AxElement {
+            n: Some(5),
+            role: "AXButton".into(),
+            title: Some("Confirm".into()),
+            dialog: Some(to_ana.into()),
+            w: 80,
+            h: 20,
+            ..AxElement::default()
+        };
+        let table = AxElements {
+            table: "t".into(),
+            frame_seq: 1,
+            frame: [1000, 800],
+            elements: Some(vec![confirm]),
+            truncated: None,
+            unchanged: None,
+        };
+        world.elements.receive(table).unwrap();
+        world.hands.there.replace(Some(asks(to_ana)));
+        world.user.thinks.set(Duration::from_secs(3600));
+        let changes = async {
+            sleep(Duration::from_secs(1800)).await;
+            world.hands.there.replace(by_then.map(asks));
+        };
+        let (log, ()) = join(on(&world, &["press #5"]), changes).await;
+        assert!(log[0].ends_with(ends), "{by_then:?}: {log:?}");
+        assert_eq!(*world.user.asked.borrow(), asked, "{by_then:?}");
+        assert_eq!(world.hands.ran().len(), usize::from(ends == "(ok)"), "{by_then:?}");
+    }
+}
+
 /// On a PC the question takes the keys away, and not every app gives them back to the
 /// field that had them. The text would go nowhere, or into another one.
 #[tokio::test(start_paused = true)]

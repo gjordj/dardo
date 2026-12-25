@@ -4,9 +4,10 @@
 //! No network, instant, and conservative on purpose: the check the gate falls
 //! back to when no decider answers, and its floor under one that does.
 
+use std::cmp::Reverse;
 use std::sync::LazyLock;
 
-use dardo_lines::buttons::{Does, does};
+use dardo_lines::buttons::{Does, does, words_for};
 use dardo_text::pattern::Flags;
 use dardo_text::unicode::without_marks;
 use regex::{Captures, Regex};
@@ -45,6 +46,11 @@ static MONEY: LazyLock<Regex> = LazyLock::new(|| {
     any_of(tables::MONEY, &anywhere, IGNORE_CASE)
 });
 static AGREES: LazyLock<Regex> = LazyLock::new(|| begins_with(&tables::AGREES.join("|")));
+static PAYS_ELSEWHERE: LazyLock<Regex> = LazyLock::new(|| {
+    let whole = [&tables::PAYS_ELSEWHERE[..], &[tables::ORDERS_ELSEWHERE]].concat();
+    any_of(&whole, tables::PAYS_ANYWHERE, IGNORE_CASE)
+});
+static OF_A_PAGE: LazyLock<Regex> = LazyLock::new(|| any_word(&tables::COOKIES_OF_A_PAGE.join("|")));
 
 static ANSWERS: LazyLock<Regex> = LazyLock::new(|| any_of(tables::ANSWERS, tables::ANSWERS_ANYWHERE, IGNORE_CASE));
 static PASSWORDS: LazyLock<Regex> = LazyLock::new(|| compile(dardo_kernel::redact::PASSWORDS, IGNORE_CASE));
@@ -87,7 +93,8 @@ pub(crate) fn effects(text: &str) -> Effects {
 /// What a button does that has just this name, in any language that Dardo hears.
 pub(crate) fn button_does(name: &str) -> Option<Effect> {
     match does(name) {
-        Does::Nothing => None,
+        // What stands around these says it: see `agrees` and `orders`.
+        Does::Nothing | Does::Agrees | Does::Confirms | Does::Orders => None,
         Does::Sends => Some(Effect::Sends),
         Does::Deletes => Some(Effect::Deletes),
         Does::Pays => Some(Effect::Pays),
@@ -100,7 +107,70 @@ pub(crate) fn button_does(name: &str) -> Option<Effect> {
 /// The name of a button that agrees to what is on the page: Confirm, OK.
 pub(crate) fn agrees(name: &str) -> bool {
     let text = as_read(name);
-    in_any_reading(&text, &without_marks(&text), |t| AGREES.is_match(t.trim_start()))
+    let begins = in_any_reading(&text, &without_marks(&text), |t| AGREES.is_match(t.trim_start()));
+    begins || matches!(by_whole_name(name), Does::Agrees | Does::Confirms)
+}
+
+/// The same, and an amount beside it is what goes out: Confirm.
+pub(crate) fn confirms(name: &str) -> bool {
+    by_whole_name(name) == Does::Confirms
+}
+
+/// What a button does whose name is just that, its shortcut and an amount.
+fn by_whole_name(name: &str) -> Does {
+    only_words(name).map_or(Does::Nothing, |name| does(&name))
+}
+
+/// What a button of this name orders: "hd" for "Rent HD $3.99", and nothing for "Order".
+/// `None`: it orders nothing. "Order 1234, $24" shows one that is made.
+pub(crate) fn orders(name: &str) -> Option<String> {
+    static ORDERS: LazyLock<Regex> = LazyLock::new(|| {
+        let mut words: Vec<String> = words_for(Does::Orders).filter_map(only_words).collect();
+        // "Order again" is more than "order".
+        words.sort_by_key(|word| Reverse(word.len()));
+        build(&format!("^(?:{})(?: (.*))?$", words.join("|")))
+    });
+    static NOTHING: LazyLock<Regex> = LazyLock::new(|| build(&format!("^(?:{})", tables::ORDERS_NOTHING)));
+    let name = only_words(name)?;
+    let what = ORDERS.captures(&name)?.get(1).map_or("", |what| what.as_str());
+    (!NOTHING.is_match(what)).then(|| what.to_owned())
+}
+
+/// The [`effects`] of a text where files are moved: "Transfer" sends them. With a word for
+/// money beside it, it is what it always is.
+pub(crate) fn effects_on_files(text: &str) -> Effects {
+    static TRANSFER: LazyLock<Regex> = LazyLock::new(|| any_word(tables::TRANSFER));
+    let text = as_read(text);
+    let rest = TRANSFER.replace_all(&text, " ");
+    match rest == text || has(&MONEY, &rest) {
+        true => effects(&text),
+        false => effects(&rest).into_iter().chain([Effect::Sends]).collect(),
+    }
+}
+
+/// What a request wants that says in another language than English and Spanish that it is for
+/// something that costs. Of the rest only a message is told, which costs nothing.
+pub(crate) fn pays_elsewhere(request: &str) -> Effects {
+    let text = as_read(request);
+    match has(&PAYS_ELSEWHERE, &text) {
+        true => effects(&text)
+            .into_iter()
+            .filter(|effect| *effect == Effect::Sends)
+            .chain([Effect::Pays])
+            .collect(),
+        false => Effects::new(),
+    }
+}
+
+/// The question of a page about the cookies that it keeps: "Accept all cookies".
+pub(crate) fn is_of_a_page(cookies: &str) -> bool {
+    OF_A_PAGE.is_match(&without_marks(&normalize(cookies)))
+}
+
+/// It names cookies that somebody eats, too. `request`: in small letters without accents.
+pub(crate) fn names_cookies(request: &str) -> bool {
+    static COOKIES: LazyLock<Regex> = LazyLock::new(|| any_word(tables::COOKIES));
+    COOKIES.is_match(&OF_A_PAGE.replace_all(request, " "))
 }
 
 pub(crate) fn risky(text: &str) -> bool {
@@ -131,6 +201,10 @@ pub(crate) fn is_page(name: &str) -> bool {
 /// Every amount of money in a text, as it is written there: "$41.20".
 pub(crate) fn amounts(text: &str) -> impl Iterator<Item = &str> {
     AMOUNT.find_iter(text).map(|found| found.as_str())
+}
+
+pub(crate) fn has_an_amount(text: &str) -> bool {
+    AMOUNT.is_match(text)
 }
 
 /// The amount of money in a text. `None`: there is none, or nobody can tell which of
@@ -416,12 +490,90 @@ mod tests {
             "FIRMAR Y ENVIAR",
             "確認",
             "Yes",
+            // The whole name, in the languages that no sentence is read in.
+            "Conferma",
+            "Accetta",
+            "Klaar",
+            "Akceptuję",
+            "Αποδοχή",
+            "완료",
+            "Xong",
         ] {
             assert!(agrees(name), "{name}");
         }
-        for name in ["Continuar", "Next", "Marta", "Unconfirmed", "Oklahoma", "Not ok", ""] {
+        for name in [
+            "Continuar",
+            "Next",
+            "Marta",
+            "Unconfirmed",
+            "Oklahoma",
+            "Not ok",
+            "Fine Art",
+            "Annulla",
+            "",
+        ] {
             assert!(!agrees(name), "{name}");
         }
+    }
+
+    #[test]
+    fn a_button_that_orders_something_says_what() {
+        for (name, what) in [
+            ("Order", Some("")),
+            ("Order €3.50", Some("")),
+            ("Order again", Some("")),
+            ("Order 2 coffees, $7", Some("2 coffees")),
+            ("Rent HD $3.99", Some("hd")),
+            ("Subscribe, $9.99 a month", Some("a month")),
+            ("Upgrade to Pro. $9.99 every month.", Some("to pro every month")),
+            ("Confirmar reserva", Some("")),
+            ("S’abonner 9,99 €", Some("")),
+            ("Wypożycz 15 zł", Some("")),
+            ("レンタル ¥400", Some("")),
+            // One that they made before, and more to look at.
+            ("Order 1234, $24", None),
+            ("Order details", None),
+            ("Orders", None),
+            ("Rent from $3", None),
+            ("Bookmarks", None),
+            ("Send", None),
+        ] {
+            assert_eq!(orders(name).as_deref(), what, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_transfer_of_files_sends_them() {
+        use Effect::{Deletes, Pays, Sends};
+        for (name, does) in [
+            ("Transfer", vec![Sends]),
+            ("Transférer", vec![Sends]),
+            ("Transfer and delete", vec![Sends, Deletes]),
+            ("Transfer money", vec![Pays]),
+            ("Transfer €20", vec![Pays]),
+            ("Buy", vec![Pays]),
+            ("Open", vec![]),
+        ] {
+            assert_eq!(effects_on_files(name).into_iter().collect::<Vec<_>>(), does, "{name}");
+        }
+        assert_eq!(effects("Transfer"), [Pays].into());
+    }
+
+    #[test]
+    fn cookies_are_of_a_page_or_to_eat() {
+        for (text, of_a_page, to_eat) in [
+            ("accept all cookies", true, false),
+            ("aceptar todas las cookies", true, false),
+            ("cookie settings", true, false),
+            ("politica de cookies", true, false),
+            ("6 chocolate cookies", false, true),
+            ("accept the cookies and order me a coffee", true, false),
+            ("acepta las cookies y pideme unas galletas", true, true),
+            ("a coffee", false, false),
+        ] {
+            assert_eq!((is_of_a_page(text), names_cookies(text)), (of_a_page, to_eat), "{text}");
+        }
+        assert!(is_of_a_page("Política de cookies"));
     }
 
     #[test]
