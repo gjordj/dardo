@@ -405,12 +405,20 @@ impl Way {
     fn told(&self, little: bool, around: Around) -> String {
         // "Okay, pause" is said to others, and "okay, a bit louder" is not.
         let had_more = around.had_more && self.is_one_word && !little;
+        // Nor is "okay, go back", but "okay, zurück" is: one word there. "Can you go back" is, too, and in English. What
+        // is to be sent may go behind an "okay".
+        let is_put_as_one = had_more && self.order.contains(' ') && !SENDS.contains(&self.order);
         let order = if little {
             format!("{} a bit", self.order)
         } else {
             self.order.into()
         };
-        Around { had_more, ..around }.told(&order)
+        Around {
+            asks: around.asks || is_put_as_one,
+            had_more: had_more && !is_put_as_one,
+            ..around
+        }
+        .told(&order)
     }
 }
 
@@ -655,6 +663,10 @@ mod tests {
             ("Kannst du bitte die Musik lauter machen?", "can you louder?"),
             ("Dardo, kannst du lauter machen", "dardo can you louder"),
             ("Euh, alors, onglet suivant s'il te plaît", "next tab"),
+            ("Ok, recharge.", "can you reload the page"),
+            ("Ok, recharge la page.", "reload the page"),
+            ("Dardo, ok, recharge.", "dardo can you reload the page"),
+            ("Ok, inviala.", "okay send it"),
             ("音量を下げてくれますか？", "can you quieter?"),
             ("あの、ミュートして", "okay mute"),
             ("음, 볼륨 조금만 줄여 줄래?", "can you quieter a bit?"),

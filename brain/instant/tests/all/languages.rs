@@ -913,6 +913,56 @@ fn what_is_done_already_is_no_order() {
     assert_the_same(&ASKED, &others);
 }
 
+/// Whoever talks to others says it, too, and where one word is the whole order nothing tells who it is for. "Okay, back."
+/// was no order near an open microphone before.
+#[test]
+fn one_word_behind_an_okay_is_for_somebody_else() {
+    let said = [
+        "Okay, zurück.",
+        "Dann zurück.",
+        "Ok, terug.",
+        "E indietro.",
+        "Ok, wstecz.",
+        "Bom, voltar.",
+        "Ok, vernieuw.",
+        "Okay, recharge.",
+        "Ok, odśwież.",
+        "Okay, weiter.",
+        "じゃあ、戻って。",
+        "那返回",
+    ];
+    for last in [LIVE.last, after("scroll 640 400 down").last] {
+        assert_for_the_model(Situation { last, ..LIVE }, &said);
+    }
+    // Where nobody else hears it, it is for Dardo, and so it is with its name or in more words.
+    let asked = [
+        (
+            "Go back.",
+            &["Okay, zurück.", "Dann zurück.", "Ok, terug.", "Ok, wstecz.", "那返回"][..],
+        ),
+        (
+            "Reload the page.",
+            &["Okay, recharge.", "Ok, vernieuw.", "Ok, odśwież."],
+        ),
+    ];
+    assert_the_same(&ASKED, &asked);
+    let named = [
+        (
+            "Go back.",
+            &["Dardo, zurück.", "Okay, Dardo, zurück.", "Okay, geh zurück.", "Zurück."][..],
+        ),
+        ("Reload the page.", &["Ok, Dardo, recharge.", "Ok, recharge la page."]),
+    ];
+    assert_the_same(&LIVE, &named);
+    // A text that waits may be sent so.
+    let waits = Situation {
+        overheard: true,
+        ..after("type \"hello\"")
+    };
+    let sent = recognize("Ok, inviala.", &waits);
+    assert_eq!(sent, Some(Intent::Send { may_go_on: false }));
+}
+
 /// What more may follow waits for the end of the sentence, in ultra fast, too.
 #[test]
 fn what_may_go_on_is_not_sent_at_the_first_pause() {
