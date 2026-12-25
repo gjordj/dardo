@@ -175,8 +175,8 @@ impl Hands for FakeHands {
         self.has_theirs.take().map(str::to_owned)
     }
 
-    fn may_be_paid_by(&self, _: &Element) -> bool {
-        self.may_be_paid.take()
+    fn may_be_paid_by<'a>(&'a self, _: &'a Element) -> LocalBoxFuture<'a, bool> {
+        Box::pin(ready(self.may_be_paid.take()))
     }
 
     fn unseen_chat_of(&self) -> Option<String> {

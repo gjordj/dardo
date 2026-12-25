@@ -325,6 +325,19 @@ impl Asked {
         self.pressed.borrow_mut().pop();
     }
 
+    /// Of a window that shows all of this the model wants to press `button` next. When nothing is
+    /// there that was pressed before, that was a step on the way to it, as "Buy now" is to
+    /// "Place order".
+    pub fn goes_on_to(&self, button: &Element, listed: &[Element]) {
+        let shows = |it: &Element| listed.iter().any(|one| is_still(it, one));
+        let mut pressed = self.pressed.borrow_mut();
+        let mut buttons = pressed.iter().map(|it| it.button.as_ref());
+        let is_behind = buttons.all(|it| it.is_some_and(|it| !is_still(it, button) && !shows(it)));
+        if is_behind && shows(button) {
+            pressed.clear();
+        }
+    }
+
     /// See [`AskedFor::with_a_payment`].
     pub fn may_be_paid(&self) -> Option<String> {
         let pressed = self.pressed.borrow();
@@ -742,6 +755,27 @@ mod tests {
         ] {
             asked.hear(words, true, goes_on);
             assert_eq!(asked.may_be_paid().is_some(), is_known, "{words}");
+        }
+    }
+
+    #[test]
+    fn a_step_on_the_way_is_behind_them_once_its_button_is_gone() {
+        let [buy, order, search] = ["Buy now", "Place order", "Search"].map(|name| element("AXButton", name));
+        for (pressed, next, listed, is_known) in [
+            (Some(&buy), &order, &[&search, &order][..], false),
+            // It is there still, or it is the same one.
+            (Some(&buy), &order, &[&order, &buy], true),
+            (Some(&buy), &buy, &[&search], true),
+            // They have another window in front.
+            (Some(&buy), &order, &[&search], true),
+            // Nobody knows what it was.
+            (None, &order, &[&order], true),
+        ] {
+            let asked = Asked::default();
+            asked.presses_to_pay(pressed);
+            let listed: Vec<Element> = listed.iter().map(|&it| it.clone()).collect();
+            asked.goes_on_to(next, &listed);
+            assert_eq!(asked.may_be_paid().is_some(), is_known, "{pressed:?}, {listed:?}");
         }
     }
 

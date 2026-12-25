@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use dardo_kernel::Frame;
 use dardo_lines::{Command, Element, Point};
-use futures_util::future::LocalBoxFuture;
+use futures_util::future::{LocalBoxFuture, ready};
 
 use crate::clocks::Marks;
 use crate::reaction::Posted;
@@ -109,8 +109,8 @@ pub trait Hands {
 
     /// Whether this was pressed to pay already, and nobody knows what came of it. The model
     /// looks before it presses it again, and is told so once. Without this, it was not.
-    fn may_be_paid_by(&self, _button: &Element) -> bool {
-        false
+    fn may_be_paid_by<'a>(&'a self, _button: &'a Element) -> LocalBoxFuture<'a, bool> {
+        Box::pin(ready(false))
     }
 
     /// Who gets the next message of such a list, when the model has not looked since a line
