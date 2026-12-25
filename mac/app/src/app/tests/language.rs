@@ -78,6 +78,16 @@ async fn nobody_is_told_to_say_what_it_cannot_write_down() {
     );
 }
 
+/// They are written in two languages only, and refuse a shortcut that is an order in the
+/// one that they speak.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn the_windows_know_what_they_speak() {
+    let world = World::live();
+    world.mac.languages.replace(vec!["de-DE".into()]);
+    let view = world.hears().await.view();
+    assert_eq!((view.shown_in, view.tongue), (ENGLISH, Tongue::Other(Language::German)));
+}
+
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn another_language_is_seen_at_once() {
     let world = speaks_spanish().await;

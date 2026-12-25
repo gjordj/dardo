@@ -1,8 +1,12 @@
 //! The orders that need no model, in the twelve languages beside English and Spanish, as a speech model writes them.
 
-use dardo_instant::{Intent, Situation, by_name, is_taken, meaning, recognize};
+use dardo_gate::{is_yes_or_no, says_to_pay};
+use dardo_instant::{Intent, Last, Situation, by_name, is_taken, meaning, recognize};
 use dardo_kernel::Platform;
 use dardo_kernel::config::SpokenShortcut;
+use dardo_speech::{is_mute, is_stop};
+use dardo_text::Language;
+use dardo_text::tongue::Tongue;
 
 use crate::spoken::{LIVE, after, assert_for_the_model};
 
@@ -393,6 +397,148 @@ fn an_order_is_the_same_in_every_language() {
     assert_the_same(&LIVE, table);
 }
 
+/// The same sounds can be written in other words: these are orders as Dardo's own ear wrote them down.
+#[test]
+fn an_order_is_one_as_the_ear_writes_it() {
+    let heard = [
+        // French: "mets", "fais", "clic" and "qu'y".
+        ("Mais en pause la musique.", "Pause the music."),
+        ("Mais le morceau suivant.", "Next song."),
+        ("Met la chanson précédente.", "Previous song."),
+        ("Mais la musique moins fort.", "Quieter."),
+        ("Fait défiler vers le haut.", "Scroll up."),
+        ("Clique droit.", "Right click."),
+        ("Colle le presse-papier.", "Paste."),
+        ("Capture d'écran dans le presse-papier.", "Copy the screen."),
+        ("Qui a-t-il sur ma liste ?", "What's on my list?"),
+        // German: "Tab", and a "t" that nobody hears.
+        ("Nächster TAP", "Next tab."),
+        ("Ein TAP weiter.", "Next tab."),
+        ("Zum vorherigen TAP wechseln.", "Previous tab."),
+        ("Noch ein TAP.", "New tab."),
+        ("Öffne ein DAP.", "New tab."),
+        ("Mach den TAP zu.", "Close the tab."),
+        ("Geht zum Ende.", "Go to the bottom."),
+        ("Geht zur vorherigen Seite.", "Go back."),
+        ("Hebt die Stummschaltung auf.", "Unmute."),
+        ("Ganz runterscrollen", "Scroll to the bottom."),
+        ("Neuladen", "Reload the page."),
+        ("Kopie das.", "Copy this."),
+        // Italian.
+        ("Ingrandissi la pagina.", "Zoom in."),
+        ("Rimpicciolissi la pagina.", "Zoom out."),
+        // Portuguese: "seção", and "o volume".
+        ("Próxima sessão.", "Next section."),
+        ("Vai para a sessão seguinte.", "Next section."),
+        ("Volta à sessão anterior.", "Previous section."),
+        ("Põe um volume mais alto.", "Louder."),
+        // Dutch: "laad", "alles" and "hervat de".
+        ("Laat de pagina opnieuw.", "Reload the page."),
+        ("Alle selecteren.", "Select all."),
+        ("Hervatte muziek.", "Resume the music."),
+        // Polish: "przewiń" and "ostatnią".
+        ("Przywiń w dół.", "Scroll down."),
+        ("Przywim wyżej.", "Scroll up."),
+        ("Przewim do początku.", "Scroll to the top."),
+        ("Cofnij ostatnio zmianę.", "Undo."),
+        // Greek: "scroll" in the letters of both, and words that it spells in its own way.
+        ("Κάνει σκroll κάτω.", "Scroll down."),
+        ("Κάνεις κρόλ πάνω.", "Scroll up."),
+        ("Κάνε σκroll μέχρι το τέλος.", "Scroll to the bottom."),
+        ("Βρε στη σελίδα.", "Find on the page."),
+        ("Ανέρεσε το.", "Undo."),
+        ("Κάνε ζουν.", "Zoom in."),
+        ("Στιγμοιότυπο", "Take a screenshot."),
+        ("Κατάργηση σήγασης", "Unmute."),
+        ("Διπλόκλικ.", "Double click."),
+        // Arabic: the end of one word at the beginning of the next.
+        ("التبوي بالتالي", "Next tab."),
+        ("التبوي بالسابق", "Previous tab."),
+        ("صوتي أعلى", "Louder."),
+        ("صوتي أقل", "Quieter."),
+        ("اخفض صوتي الموسيقى", "Quieter."),
+        // Japanese.
+        ("下の方にスクロールして。", "Scroll down."),
+        ("上の方にスクロールして。", "Scroll up."),
+        // Korean: "가 줘" is said as "가죠".
+        ("다음 탭으로 가죠.", "Next tab."),
+        ("뒤로 가죠.", "Go back."),
+        ("페이지 맨 위로 가죠.", "Go to the top."),
+        ("다음 곡으로 가죠.", "Next song."),
+        ("내 목록 보여주어.", "What's on my list?"),
+        ("소리 꺼져.", "Mute."),
+        ("세 탭 하나 열어줘.", "New tab."),
+        ("스크롤타운.", "Scroll down."),
+        ("음향업.", "Louder."),
+        // Chinese: another character of the same sound.
+        ("往前一野。", "Go forward."),
+        ("道上一部分。", "Previous section."),
+        ("重新加在页面。", "Reload the page."),
+        ("回车捡", "Press enter."),
+        ("接个图", "Take a screenshot."),
+        ("截图倒剪贴板", "Copy the screen."),
+        ("画一首歌", "Next song."),
+        ("吊高音量", "Louder."),
+        ("音量掉低。", "Quieter."),
+        ("掉低屏幕亮度", "Brightness down."),
+        ("屏幕调案", "Brightness down."),
+        ("调按屏幕", "Brightness down."),
+        ("踮两下", "Double click."),
+        // Vietnamese: "tab", "vặn", "sao" and "dừng".
+        ("Mở tao mới", "New tab."),
+        ("Mở tang mới", "New tab."),
+        ("Đóng tao hiện tại", "Close the tab."),
+        ("Quay lại tao trước", "Previous tab."),
+        ("Vạn nhạc to", "Louder."),
+        ("vạn nhỏ", "Quieter."),
+        ("Sau chép màn hình", "Copy the screen."),
+        ("rừng nhạc", "Pause the music."),
+    ];
+    for (text, english) in heard {
+        assert_the_same(&ASKED, &[(english, &[text])]);
+        assert_eq!(recognize(text, &LIVE), recognize(english, &LIVE), "{text}");
+    }
+}
+
+/// These sound like an order or an answer, too, and people say them to each other: nothing comes of any.
+#[test]
+fn what_people_say_to_each_other_is_neither_an_order_nor_an_answer() {
+    // "Geht in Slack" would go there.
+    let (open, apps) = ([String::from("GitHub")], [String::from("Slack")]);
+    let there = [ASKED, LIVE].map(|situation| Situation {
+        open: &open,
+        apps: &apps,
+        ..situation
+    });
+    for words in [
+        // "But", at the beginning of more, and an app.
+        "Mais le son… | Mais en pause… | Mais plus fort. | Zoom.",
+        // Of a price, of what a key does, and of an app where something works.
+        "Geht runter. | Geht hoch. | Geht zurück. | Schließt den Tab. | Geht in Slack. | Geht auf GitHub. | Kopie.",
+        // Somebody in a call: "I can't hear you any more".
+        "Nicht mehr zu hören. | Du bist nicht mehr zu hören.",
+        // "One more" of nothing, "a print", "leave it there", "are you all right there".
+        "Mais um. | Um print. | Está bem aí. | Tá bem aí?",
+        // "Yes, ask away", "late again", "unfortunately" in German.
+        "Ja, vraag. | Opnieuw laat. | Leider.",
+        "Pokaż moje listy. | Wyłącz następną piosenkę.",
+        // "He takes a break", and "a pact".
+        "Κάνει παύση. | Σύμφωνο. | Σύμφωνο;",
+        // "And", "let's get off", "let's put it up", "to cut".
+        "アンド… | アンドして。 | 내리죠. | 올리죠. | 切割。",
+        // "Me first!", "me after you", "I have just…", "mourning".
+        "Tao trước! | Tao sau. | Tao mới… | Tang.",
+    ] {
+        for words in words.split(" | ") {
+            for situation in &there {
+                assert_for_the_model(situation.clone(), &[words]);
+            }
+            assert!(!is_yes_or_no(words) && !says_to_pay(words), "{words}");
+            assert!(!is_stop(words) && !is_mute(words), "{words}");
+        }
+    }
+}
+
 #[test]
 fn a_question_is_an_order_when_it_is_for_dardo() {
     let quieter: &[&str] = &[
@@ -537,6 +683,89 @@ fn right_after_an_order_a_word_is_enough() {
     assert_for_the_model(after("scroll 640 400 down"), &louder);
 }
 
+/// The key is one for pause and play, so with nothing playing the music would begin.
+#[test]
+fn a_break_does_not_start_the_music() {
+    let said = [
+        "En pause.",
+        "Auf Pause.",
+        "In pausa.",
+        "Op pauze.",
+        "Pauze.",
+        "Even pauze.",
+        "Nu pauze.",
+        "Teraz pauza.",
+        "No, pauza.",
+    ];
+    assert_for_the_model(ASKED, &said);
+    let music: &[&str] = &[
+        "Mets en pause.",
+        "Mets la musique en pause.",
+        "Mach die Musik auf Pause.",
+        "Metti in pausa.",
+        "Pauzeer.",
+        "Zet op pauze.",
+        "Wstrzymaj muzykę.",
+    ];
+    assert_the_same(&ASKED, &[("Pause.", music)]);
+}
+
+/// They wonder why a video is silent.
+#[test]
+fn that_there_is_no_sound_does_not_take_it_away() {
+    let said = [
+        "Sem som.",
+        "Bez dźwięku.",
+        "Χωρίς ήχο.",
+        "بدون صوت",
+        "Pas de son.",
+        "Kein Ton.",
+        "Geen geluid.",
+    ];
+    assert_for_the_model(ASKED, &said);
+}
+
+/// Whoever wants it to be quiet says so, and music would begin.
+#[test]
+fn who_wants_dardo_to_pause_hears_no_music() {
+    let said = ["Pause Dardo.", "Pausa Dardo.", "Mets en pause Dardo", "Pauzeer Dardo"];
+    assert_for_the_model(ASKED, &said);
+    let called: &[&str] = &[
+        "Pausa, Dardo.",
+        "Dardo, pausa.",
+        "Mets en pause, Dardo.",
+        "一時停止、Dardo",
+    ];
+    assert_the_same(&ASKED, &[("Pause the music.", called)]);
+}
+
+/// "Baisse le son." "Mais… pas trop." In Portuguese it is "more".
+#[test]
+fn a_but_is_not_more_of_it() {
+    for line in ["scroll 640 400 down", "press volumedown", "press volumeup"] {
+        assert_for_the_model(after(line), &["Mais…", "Mais.", "Mais euh"]);
+    }
+}
+
+/// In some languages it is one word for a card of Dardo and for a tab. With a card in front they mean that one.
+#[test]
+fn a_card_in_front_is_closed_and_not_the_tab_behind_it() {
+    let close: &[&str] = &[
+        "Chiudi la scheda.",
+        "Chiudi questa scheda.",
+        "Zamknij kartę.",
+        "Zamknij tę kartę.",
+        "Đóng thẻ.",
+        "Đóng thẻ này.",
+    ];
+    let with_a_card = Situation {
+        last: Some(Last::stays(LIVE.now - 99.0)),
+        ..LIVE
+    };
+    assert_the_same(&with_a_card, &[("Close it.", close)]);
+    assert_the_same(&LIVE, &[("Close this tab.", close)]);
+}
+
 /// What is closed or sent is gone, so only the plainest words do it.
 #[test]
 fn what_loses_something_is_said_in_the_plainest_words() {
@@ -565,21 +794,26 @@ fn what_loses_something_is_said_in_the_plainest_words() {
     };
     assert_for_the_model(in_notes, close);
     let send_it: &[&str] = &[
-        "Envoie-le.",
+        "Envoie.",
         "Ok, envoie ça.",
+        "Envoie-le maintenant.",
+        "Schick es.",
         "Schick es ab.",
+        "Schick das bitte los.",
         "Und jetzt abschicken.",
         "Invialo.",
         "Envia isso.",
-        "Verstuur het.",
-        "Wyślij to.",
-        "Στείλε το.",
+        "Verstuur.",
+        "Wyślij ją.",
+        "Στείλε το τώρα.",
         "أرسلها.",
         "送信して。",
+        "これ送って。",
         "보내 줘.",
         "发送",
         "把它發出去。",
         "Gửi đi.",
+        "Gửi cái này đi.",
     ];
     for line in ["type \"Hola\"", "press cmd+v"] {
         for text in send_it {
@@ -621,6 +855,256 @@ fn what_loses_something_is_said_in_the_plainest_words() {
     ];
     assert_for_the_model(ASKED, &other);
     assert_for_the_model(after("type \"Hola\""), &other);
+}
+
+/// Nobody gets a message back. "Send me that" is said to somebody else, and where the thing is still to be named the
+/// order is not over: in many languages "it" and "that" are the words for "the".
+#[test]
+fn what_is_for_them_or_not_named_yet_is_not_sent() {
+    let said = [
+        "Schick mir das.",
+        "Bitte schick mir das.",
+        "Schick es mir.",
+        "Schick mir das mal ab.",
+        "Wyślij mi to.",
+        "Wyślij mi ją.",
+        "Manda isso pra mim.",
+        "Manda pra mim.",
+        "Envie isto para mim, por favor.",
+        "这个给我发送",
+        "给我发送这个。",
+        "Gửi cho tôi.",
+        "Gửi cho mình cái này.",
+        "Schick das…",
+        "Schick den…",
+        "Schick die",
+        "Sende das…",
+        "Und schick das…",
+        "Stuur de…",
+        "Stuur het…",
+        "Verstuur het…",
+        "Verstuur dit",
+        "Stuur haar…",
+        "Envoie le…",
+        "Envoie la",
+        "Et maintenant envoie le…",
+        "Invia questo…",
+        "Invia questa",
+        "Envia o…",
+        "Envia a…",
+        "Wyślij to…",
+        "Wyślij tę",
+        "Στείλε το…",
+        "Στείλε αυτό",
+        "أرسل هذا",
+        "发送这个",
+        // In Spanish these begin with whom it is for.
+        "Envía a…",
+        "Manda a…",
+        "Mandar a…",
+    ];
+    for line in ["type \"hello\"", "press cmd+v"] {
+        assert_for_the_model(after(line), &said);
+    }
+    // To anything else, "for me" adds nothing.
+    let others = [
+        ("Quieter.", &["Mach mir das leiser.", "Ścisz mi to."][..]),
+        (
+            "Take a screenshot.",
+            &["Mach mir mal einen Screenshot.", "给我截个图", "Chụp màn hình cho tôi."],
+        ),
+        (
+            "New tab.",
+            &["Öffne mir einen neuen Tab.", "Abre uma nova aba para mim."],
+        ),
+    ];
+    assert_the_same(&LIVE, &others);
+}
+
+/// They think of the word for the thing, and what is in the clipboard would be lost by then.
+#[test]
+fn nothing_is_copied_or_pasted_before_it_is_named() {
+    let said = [
+        "Kopier den…",
+        "Kopiere die…",
+        "Kopier diesen",
+        "Kopieer de…",
+        "Kopieer deze",
+        "Copie le…",
+        "Copia questa…",
+        "Kopiuj tę…",
+        "Αντίγραψε το…",
+        "Colle le…",
+        "Plak de…",
+        "Wklej ten",
+        "Επικόλλησε το…",
+    ];
+    assert_for_the_model(ASKED, &said);
+    let whole = [
+        (
+            "Copy this.",
+            &[
+                "Kopier das.",
+                "Kopiere es.",
+                "Kopieer dit.",
+                "Copie ça.",
+                "Copia questo.",
+                "Kopiuj to.",
+            ][..],
+        ),
+        (
+            "Paste.",
+            &["Das einfügen.", "Plak dit.", "Colle ça.", "Colle-le ici.", "Wklej to."],
+        ),
+        ("Copy the screen.", &["Kopier den Bildschirm.", "Copie l’écran."]),
+    ];
+    assert_the_same(&ASKED, &whole);
+}
+
+/// "I'm closing the tab, OK?" is for whoever sits beside them.
+#[test]
+fn what_they_are_doing_themselves_is_no_order() {
+    let said = [
+        "タブ閉じるね。",
+        "タブ閉じてる",
+        "タブを閉じてるね",
+        "戻るね。",
+        "ページ更新するね。",
+        "コピーしてる",
+        "コピーするね",
+        "ミュートしてる",
+        "今送るね。",
+        "今送信する",
+        "Slackを開くね",
+        "Slack開いてる",
+        "탭 닫아요.",
+        "지금 보내요.",
+        "복사해요.",
+        "뒤로 가요.",
+        "슬랙 열어요.",
+    ];
+    assert_for_the_model(ASKED, &said);
+    assert_for_the_model(after("type \"hello\""), &said);
+    let asked = [
+        (
+            "Close the tab.",
+            &[
+                "タブ閉じてね。",
+                "タブを閉じて下さいね。",
+                "タブを閉じる",
+                "탭 닫아 줘요.",
+                "탭 닫아 주세요.",
+            ][..],
+        ),
+        ("Go back.", &["戻ってね。", "戻る", "뒤로 가 줘."]),
+    ];
+    assert_the_same(&ASKED, &asked);
+}
+
+/// In French "it is done" and "do it" differ in the mark on the last letter. The ear writes it.
+#[test]
+fn what_is_done_already_is_no_order() {
+    let said = [
+        "Collé !",
+        "Copié !",
+        "Copiée.",
+        "Rechargé.",
+        "Fermé l’onglet.",
+        "Coupé le son.",
+        "Baissé le volume.",
+        "Envoyé !",
+        // In Spanish it was they who did it.
+        "Copié.",
+    ];
+    assert_for_the_model(ASKED, &said);
+    assert_for_the_model(after("type \"hello\""), &said);
+    // Other words end in that letter, too, and not everybody writes the mark.
+    let others = [
+        ("Copy.", &["Copie !", "Copier"][..]),
+        ("Paste.", &["Colle !", "Coller"]),
+        (
+            "Turn up the brightness.",
+            &["Augmente la luminosité.", "augmente la luminosite"],
+        ),
+        ("Press enter.", &["Appuie sur entrée.", "appuie sur entree"]),
+        (
+            "Scroll to the bottom.",
+            &["Rola até o fim da página.", "rola ate o fim"],
+        ),
+    ];
+    assert_the_same(&ASKED, &others);
+}
+
+/// Whoever talks to others says it, too, and where one word is the whole order nothing tells who it is for. "Okay, back."
+/// was no order near an open microphone before.
+#[test]
+fn one_word_behind_an_okay_is_for_somebody_else() {
+    let said = [
+        "Okay, zurück.",
+        "Dann zurück.",
+        "Ok, terug.",
+        "E indietro.",
+        "Ok, wstecz.",
+        "Bom, voltar.",
+        "Ok, vernieuw.",
+        "Okay, recharge.",
+        "Ok, odśwież.",
+        "Okay, weiter.",
+        "じゃあ、戻って。",
+        "那返回",
+    ];
+    for last in [LIVE.last, after("scroll 640 400 down").last] {
+        assert_for_the_model(Situation { last, ..LIVE }, &said);
+    }
+    // Where nobody else hears it, it is for Dardo, and so it is with its name or in more words.
+    let asked = [
+        (
+            "Go back.",
+            &["Okay, zurück.", "Dann zurück.", "Ok, terug.", "Ok, wstecz.", "那返回"][..],
+        ),
+        (
+            "Reload the page.",
+            &["Okay, recharge.", "Ok, vernieuw.", "Ok, odśwież."],
+        ),
+    ];
+    assert_the_same(&ASKED, &asked);
+    let named = [
+        (
+            "Go back.",
+            &["Dardo, zurück.", "Okay, Dardo, zurück.", "Okay, geh zurück.", "Zurück."][..],
+        ),
+        ("Reload the page.", &["Ok, Dardo, recharge.", "Ok, recharge la page."]),
+    ];
+    assert_the_same(&LIVE, &named);
+    // A text that waits may be sent so.
+    let sent = recognize("Ok, inviala.", &after("type \"hello\""));
+    assert_eq!(sent, Some(Intent::Send { may_go_on: false }));
+}
+
+/// What more may follow waits for the end of the sentence, in ultra fast, too.
+#[test]
+fn what_may_go_on_is_not_sent_at_the_first_pause() {
+    for (text, may_go_on) in [
+        ("Envoie.", true),
+        ("Envoie ça.", true),
+        ("Envoie ça maintenant.", false),
+        ("Abschicken.", true),
+        ("Schick es ab.", false),
+        ("Inviala.", false),
+        ("Envia isso.", true),
+        ("Envia isso agora.", false),
+        ("Verstuur.", true),
+        ("أرسله", false),
+        ("これ送って。", false),
+        ("이거 보내 줘.", false),
+        ("发送", true),
+        ("发出去", false),
+        ("Gửi cái này.", true),
+        ("Gửi nó ngay.", false),
+    ] {
+        let sent = recognize(text, &after("type \"hello\""));
+        assert_eq!(sent, Some(Intent::Send { may_go_on }), "{text}");
+    }
 }
 
 #[test]
@@ -698,6 +1182,46 @@ fn an_app_opens_by_its_name_in_every_language() {
     ];
     assert_the_same(&ASKED, &[("Can you open Slack?", &asks)]);
     assert_for_the_model(LIVE, &asks);
+}
+
+/// The computer knows Safari by no other name, and the ears write it in the letters of the language.
+#[test]
+fn an_app_is_known_in_the_letters_of_their_language() {
+    let opens: &[(&str, &[&str])] = &[
+        (
+            "Open Safari.",
+            &[
+                "サファリを開いて。",
+                "사파리를 열어 줘.",
+                "Άνοιξε το σαφάρι.",
+                "افتح سافاري",
+            ],
+        ),
+        (
+            "Open Slack.",
+            &[
+                "スラックのアプリを開いて。",
+                "슬랙 앱 좀 열어 주세요.",
+                "افتح تطبيق سلاك من فضلك",
+            ],
+        ),
+        (
+            "Open Zoom.",
+            &["ズームを開いて。", "줌 열어 줘.", "Άνοιξε το Ζουμ.", "افتح زوم"],
+        ),
+        ("Open サファリパーク.", &["サファリパークを開いて。"]),
+    ];
+    assert_the_same(&LIVE, opens);
+    assert_the_same(&ASKED, opens);
+    let apps = [String::from("Slack")];
+    let there = Situation { apps: &apps, ..LIVE };
+    let goes = [
+        "スラックに切り替えて。",
+        "슬랙으로 가 줘.",
+        "Πήγαινε στο σλακ.",
+        "انتقل إلى سلك",
+    ];
+    assert_the_same(&there, &[("Go to Slack.", &goes)]);
 }
 
 #[test]
@@ -919,8 +1443,6 @@ fn a_shortcut_that_somebody_has_stays_theirs() {
         means: "ouvre Notes".into(),
     }];
     assert_eq!(meaning("Copie.", &own).as_deref(), Some("ouvre Notes"));
-    assert!(is_taken("copie") && is_taken("lauter") && is_taken("次のタブ"));
-    assert!(!is_taken("courrier") && !is_taken("Mittagspause"));
     // In the two languages that had orders before, it was none then either.
     let own = [SpokenShortcut {
         says: "pausa".into(),
@@ -928,4 +1450,37 @@ fn a_shortcut_that_somebody_has_stays_theirs() {
     }];
     assert_eq!(meaning("Pausa.", &own), None);
     assert!(matches!(recognize("Pausa.", &LIVE), Some(Intent::Press(_))));
+}
+
+/// Nobody has to keep free what only others say.
+#[test]
+fn a_new_shortcut_may_be_an_order_in_a_language_that_is_not_theirs() {
+    for (says, language) in [
+        ("monte", Language::French),
+        ("encore", Language::French),
+        ("recharge", Language::French),
+        ("copie", Language::French),
+        ("colar", Language::Portuguese),
+        ("lauter", Language::German),
+        ("次のタブ", Language::Japanese),
+    ] {
+        assert!(is_taken(says, Tongue::Other(language)), "{says}");
+        for tongue in [
+            Tongue::Unknown,
+            Tongue::English,
+            Tongue::Spanish,
+            Tongue::OnlySpanish,
+            Tongue::Other(Language::Greek),
+        ] {
+            assert!(!is_taken(says, tongue), "{says}, for {tongue:?}");
+        }
+    }
+    for says in ["courrier", "Mittagspause", "mais"] {
+        assert!(!is_taken(says, Tongue::Other(Language::French)), "{says}");
+    }
+    // These two are heard whatever the computer is in, and so is what stops.
+    for says in ["scroll down", "baja", "stop", "arrête"] {
+        assert!(is_taken(says, Tongue::Other(Language::French)), "{says}");
+        assert!(is_taken(says, Tongue::Spanish), "{says}");
+    }
 }

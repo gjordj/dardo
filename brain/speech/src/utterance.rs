@@ -346,6 +346,9 @@ mod tests {
             "그만해. | 멈춰줘! | 멈춰 주세요. | 제발 그만. | 취소해줘.",
             "停下来。 | 夠了！ | 停，停！ | 算了。 | 取消吧。",
             "Dừng lại. | Thôi! | ĐỦ RỒI | Xin vui lòng dừng lại. | Huỷ bỏ.",
+            // The same sounds, written in other words.
+            "听。 | 听一下。 | 听下来 | 别懂 | 轻取消 | Στα μάτια. | Ας το. | 멈추어. | انسى الأمر | Op houden. | Anuliert.",
+            "Bricht das ab. | Anuluito.",
         ] {
             for stop in stop.split(" | ") {
                 assert!(is_stop(stop) && !is_mute(stop), "{stop}");
@@ -388,10 +391,10 @@ mod tests {
 
     /// They read it aloud from the card.
     #[test]
-    fn what_they_are_told_to_say_cancels_in_every_language() {
+    fn what_they_are_told_to_say_stops_it_in_every_language() {
         for language in Language::ALL {
             let cancel = to_say(language).cancel.trim_matches(['“', '”', '«', '»']);
-            assert!(is_cancel(cancel), "{language:?}: {cancel}");
+            assert!(is_stop(cancel), "{language:?}: {cancel}");
         }
     }
 
@@ -530,6 +533,14 @@ mod tests {
             "마이크 꺼줘.",
             "关掉麦克风。",
             "Tắt micro đi.",
+            // The same sounds, written in other words.
+            "麦克风景音",
+            "关调麦克风",
+            "أطفأ الميكروفون",
+            "Microphone uit.",
+            "Dempte microfoon.",
+            "tắt mít",
+            "các micro đi",
         ] {
             assert!(is_mute(mute) && !is_stop(mute), "{mute}");
         }

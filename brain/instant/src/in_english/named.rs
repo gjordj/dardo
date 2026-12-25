@@ -4,6 +4,7 @@
 use std::cmp::Reverse;
 use std::collections::HashSet;
 
+use dardo_lines::apps::in_latin_letters;
 use dardo_lines::itself::NAME;
 use dardo_text::answers::Answers;
 
@@ -12,7 +13,7 @@ use super::{Around, BEFORE, Writing, longest_first};
 use crate::pattern::ways;
 
 /// Between two words, as a space is.
-const COMMAS: [char; 3] = [',', '،', '、'];
+pub const COMMAS: [char; 3] = [',', '،', '、'];
 
 /// A word, or a letter where words run on.
 struct Word {
@@ -118,7 +119,11 @@ impl Named {
         Named {
             runs_on: writing.runs_on,
             verbs: around_a_name.iter().filter_map(longest).collect(),
-            softly: longest_first([all(row.softly), cell(answers.please)].concat().into_iter()),
+            softly: longest_first(
+                [all(row.softly), all(row.but_to_send), cell(answers.please)]
+                    .concat()
+                    .into_iter(),
+            ),
             before: longest_first(cell(&[answers.before, BEFORE].join("|")).into_iter()),
             name: cell(NAME),
             can_you: longest_first(all(row.can_you).into_iter()),
@@ -152,6 +157,7 @@ impl Named {
             return None;
         }
         let name = &text[name.first()?.from..name.last()?.to];
+        let name = in_latin_letters(name).unwrap_or(name);
         Some(around.told(&way.order.replace('_', name)))
     }
 
