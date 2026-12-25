@@ -1086,9 +1086,9 @@ mod tests {
         let past = broken_off(&world);
         let tools = world.tools(unbounded_channel().0).goes_on_from(past);
         // A limit of the model, and the night after it.
-        sleep(LIST_LASTS - Duration::from_secs(1)).await;
+        sleep(Duration::from_hours(23)).await;
         assert!(tools.broken_off().is_some() && tools.is_to_go_on("sigue"));
-        sleep(Duration::from_secs(2)).await;
+        sleep(Duration::from_hours(2)).await;
         assert!(tools.broken_off().is_none() && write(&tools, &[]).is_err());
         assert!(!tools.is_to_go_on("sigue"));
     }
