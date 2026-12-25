@@ -28,7 +28,7 @@ use self::opening::Opening;
 use self::shown::Shown;
 use crate::backend::Backends;
 use crate::link::{Link, Over};
-use crate::privacy::CaptureScope;
+use crate::privacy::{CaptureScope, TargetBinding};
 use crate::safety::{Decision, InputArbiter, UserEvent, UserEventKind};
 
 /// What the user agreed to.
@@ -82,6 +82,9 @@ pub struct Client {
     seen: Option<Picture>,
     /// The app had no window to show.
     hidden: bool,
+    /// The app with a form that can be read and that nobody may see, when the
+    /// whole screen is shown.
+    form: Option<TargetBinding>,
     /// Lines that wait for their turn.
     queue: VecDeque<WireCommand>,
     /// When the `wait` that is the first of them is over.
@@ -122,6 +125,7 @@ impl Client {
             expects: None,
             seen: None,
             hidden: false,
+            form: None,
             queue: VecDeque::new(),
             wake: None,
             label: Label::Listening,

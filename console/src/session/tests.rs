@@ -382,6 +382,29 @@ fn a_password_field_is_black_before_its_picture_leaves() {
 }
 
 #[test]
+fn of_the_whole_screen_a_form_with_a_card_is_black_as_long_as_it_is_there() {
+    let mut world = world(Mode::Drive, None).at_work();
+    world.fakes.screen.borrow_mut().rgb.fill(255);
+    let [number, date, email] =
+        [("Card number", 100), ("MM/YY", 200), ("Email", 300)].map(|(name, y)| node("field", name, [300, y, 200, 30]));
+    let mut black = |tree: &[&AxNode], focus: &AxNode| {
+        *world.fakes.tree.borrow_mut() = tree.iter().map(|node| (*node).clone()).collect();
+        *world.fakes.focus.borrow_mut() = Some(focus.clone());
+        world.brain.sees();
+        world.client.show_at_once().unwrap();
+        let picture = world.brain.sees().remove(0);
+        let is_black = |y: usize| picture.rgb[(y * picture.width + 400) * 3] < 9;
+        ([115, 215, 315].map(is_black), world.fakes.ax_reads.take().len())
+    };
+    let form = [&number, &date, &email];
+    assert_eq!(black(&form, &email), ([false; 3], 0), "nobody knows of it yet");
+    assert_eq!(black(&form, &number), ([true, true, false], 1));
+    assert_eq!(black(&form, &email), ([true, true, false], 1), "the keys are elsewhere");
+    assert_eq!(black(&[&email], &email), ([false; 3], 1));
+    assert_eq!(black(&[&email], &email), ([false; 3], 0), "it is gone");
+}
+
+#[test]
 fn of_the_whole_screen_no_elements_are_read() {
     let mut world = world(Mode::DryRun, None).at_work();
     *world.fakes.tree.borrow_mut() = form();

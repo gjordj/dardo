@@ -11,7 +11,7 @@ use super::{Client, Terms};
 use crate::backend::Backends;
 use crate::plan::Mapping;
 use crate::privacy::{
-    AxNode, CapturePlan, element_table, owner_at, plan_capture, pressed_at, told_alone, without_passwords,
+    AxNode, CapturePlan, can_be_read, element_table, owner_at, plan_capture, pressed_at, told_alone, without_secrets,
 };
 
 /// How often the brain sees the screen while it works.
@@ -73,7 +73,7 @@ impl Client {
             region: plan.region,
             frame: [width, height],
         };
-        // Before it leaves: where a password is, it is black.
+        // Before it leaves: where a password or a card is, it is black.
         let on_it = self.on_it(&mapping)?;
         let number = self.shown.picture(mapping);
         let details = FrameMeta {
@@ -84,7 +84,7 @@ impl Client {
             windows: plan.windows,
             captured: Some(captured),
         };
-        let shows = without_passwords(&picture, &on_it);
+        let shows = without_secrets(&picture, &on_it);
         self.link.wire.show(number, &shows.to_jpeg(QUALITY));
         self.link.wire.tell(ev::FRAME_META, &details);
         self.seen = Some(picture);
@@ -148,14 +148,23 @@ impl Client {
     }
 
     /// What the system says is on a picture, in its pixels: all of the app that
-    /// it is bound to, and of the whole screen only what has the keys.
+    /// it is bound to, and of the whole screen only what has the keys, and the
+    /// form that it is in when that can hold a card.
     fn on_it(&mut self, picture: &Mapping) -> Result<Vec<AxNode>, String> {
         let ax = &mut self.backends.ax;
-        match self.terms.scope.binding() {
-            Some(target) => ax.tree(target, picture),
-            // An app that refuses to tell is one that does not say.
-            None => Ok(ax.focus(picture).ok().flatten().into_iter().collect()),
+        if let Some(target) = self.terms.scope.binding() {
+            return ax.tree(target, picture);
         }
+        // An app that refuses to tell is one that does not say.
+        let focused = ax.focus(picture).ok().flatten();
+        let of_a_form = focused.as_ref().filter(|focused| can_be_read(focused));
+        self.form = of_a_form.and_then(|focused| focused.owner).or(self.form);
+        let form = self.form.and_then(|app| ax.tree(app, picture).ok());
+        // To read an app takes a moment, so it is over with the form.
+        if form.as_ref().is_some_and(|form| !form.iter().any(can_be_read)) {
+            self.form = None;
+        }
+        Ok(form.into_iter().flatten().chain(focused).collect())
     }
 
     fn listed(&self, on_it: &[AxNode], picture: Mapping) -> Option<(Vec<AxElement>, bool)> {

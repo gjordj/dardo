@@ -9,18 +9,20 @@
 //! app one is ever read; a password field and everything under it is left
 //! out. Of the whole screen no list goes out: only what a click would press
 //! and what has the keys are told, each when the brain asks for it, and
-//! nothing that is written in them.
+//! nothing that is written in them. Of what is in a field of a card, or in one
+//! for a code that was sent, only whether something is there is ever told.
 //!
-//! A password field is black in the pictures as far as it is known: each one of
+//! Such a field is black in the pictures as far as it is known: each one of
 //! the app a session is bound to, and of the whole screen the one that has the
-//! keys. One that its app does not call so nobody can know.
+//! keys and, once that one can be read, the others of its app.
 
 use std::slice;
 
 use dardo_gate::PASSWORD_ROLE;
+use dardo_lines::secrets::{Names, Secret, is_filled};
 use dardo_lines::{Area, MAX_ELEMENTS, Point};
 use dardo_picture::Picture;
-use dardo_protocol::brain::AxElement;
+use dardo_protocol::brain::{AxElement, Hidden};
 
 /// One app instance. A pid alone can be reused; the start time pins it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -223,6 +225,28 @@ pub struct AxNode {
     pub children: Vec<AxNode>,
 }
 
+/// What is in it and for nobody to see. `by_a_card`: it is in a window with the number of one, where "Month" is that of
+/// the card.
+fn hides(node: &AxNode, by_a_card: bool) -> Option<Secret> {
+    let is_list = node.role == "combobox";
+    if node.secure || node.role != "field" && !is_list {
+        return node.secure.then_some(Secret::Password);
+    }
+    let read = [&node.title, &node.label, &node.placeholder].map(|name| name.as_deref().unwrap_or_default());
+    let names = Names::new(read, "", [node.id.as_deref().unwrap_or_default(), ""]);
+    let beside = || (by_a_card && names.may_be_of_a_card(is_list)).then_some(Secret::Card);
+    names.hides().or_else(beside)
+}
+
+fn has_a_card(node: &AxNode) -> bool {
+    hides(node, false) == Some(Secret::Card) || node.children.iter().any(has_a_card)
+}
+
+/// It is, or there is in it, one that hides something and shows it to whoever looks at the screen.
+pub fn can_be_read(node: &AxNode) -> bool {
+    !node.secure && hides(node, false).is_some() || node.children.iter().any(can_be_read)
+}
+
 /// Longest `dialog` text, in characters (as on macOS).
 pub const DIALOG_LIMIT: usize = 200;
 /// Nodes read under a dialog for its text.
@@ -231,7 +255,7 @@ const DIALOG_NODES: usize = 80;
 /// A dialog's title (its name, else its description), then the text nodes
 /// under it, whitespace collapsed, repeats dropped, on one line and capped
 /// at DIALOG_LIMIT characters. A bounded walk that never reads under a
-/// secure field nor into another process's nodes.
+/// field that hides something nor into another process's nodes.
 pub fn dialog_text(d: &AxNode, binding: TargetBinding) -> String {
     let own = d
         .title
@@ -239,6 +263,7 @@ pub fn dialog_text(d: &AxNode, binding: TargetBinding) -> String {
         .filter(|t| !t.trim().is_empty())
         .or(d.label.as_deref());
     let mut parts: Vec<&str> = own.into_iter().collect();
+    let by_a_card = has_a_card(d);
     let mut stack: Vec<&AxNode> = d.children.iter().rev().collect();
     let mut seen = 0;
     while let Some(n) = stack.pop() {
@@ -246,7 +271,7 @@ pub fn dialog_text(d: &AxNode, binding: TargetBinding) -> String {
             break;
         }
         seen += 1;
-        if n.secure || n.owner != Some(binding) {
+        if hides(n, by_a_card).is_some() || n.owner != Some(binding) {
             continue; // and nothing under it
         }
         if n.role == "text"
@@ -284,42 +309,52 @@ fn told(node: &AxNode) -> AxElement {
     }
 }
 
+/// Whether something is in a field of which nobody is told what. `None`: nobody read it.
+fn state(node: &AxNode) -> Option<Hidden> {
+    match is_filled(node.value.as_deref()?) {
+        true => Some(Hidden::Filled),
+        false => Some(Hidden::Empty),
+    }
+}
+
 /// One that nobody lists: where a click goes, or what has the keys. A password
 /// field has the role that the brain knows it by, whatever the system calls it.
 pub fn told_alone(node: &AxNode) -> AxElement {
-    let role = match node.secure {
-        true => PASSWORD_ROLE.into(),
-        false => node.role.clone(),
+    let (role, hidden) = match hides(node, false) {
+        Some(Secret::Password) => (PASSWORD_ROLE.into(), None),
+        Some(Secret::Card | Secret::Code) => (node.role.clone(), state(node)),
+        None => (node.role.clone(), None),
     };
     AxElement {
         role,
+        hidden,
         dialog: node.in_dialog.clone(),
         takes_text: node.takes_text,
         ..told(node)
     }
 }
 
-/// Black around a password field, in pixels, for one that is not quite where the
-/// system says it is.
+/// Black around a field, in pixels, for one that is not quite where the system
+/// says it is.
 const MARGIN: i64 = 2;
 
-/// A picture with every password field black that is among these or in them, of
-/// whatever app: the places are in its pixels.
-pub fn without_passwords(picture: &Picture, nodes: &[AxNode]) -> Picture {
-    fn hide(node: &AxNode, black: &Picture, picture: &mut Picture) {
+/// A picture with every field black that hides something and is among these or in
+/// them, of whatever app: the places are in its pixels.
+pub fn without_secrets(picture: &Picture, nodes: &[AxNode]) -> Picture {
+    fn hide(node: &AxNode, by_a_card: bool, black: &Picture, picture: &mut Picture) {
         let [x, y, w, h] = node.rect;
-        if node.secure && w > 0 && h > 0 {
+        if w > 0 && h > 0 && hides(node, by_a_card).is_some() {
             let around = [x - MARGIN, y - MARGIN, w + 2 * MARGIN, h + 2 * MARGIN];
             picture.paste(black, [0, 0], around);
         }
         for child in &node.children {
-            hide(child, black, picture);
+            hide(child, by_a_card, black, picture);
         }
     }
     let mut picture = picture.clone();
     let black = Picture::black(picture.width, picture.height);
     for node in nodes {
-        hide(node, &black, &mut picture);
+        hide(node, has_a_card(node), &black, &mut picture);
     }
     picture
 }
@@ -332,15 +367,25 @@ const CONTENT: [&str; 2] = ["text", "image"];
 
 /// Build the numbered element table of the bound target: enabled controls,
 /// then disabled ones, then text and images, each in reading order; at most
-/// 150 (`truncated` when more). Nodes of other processes, secure fields and
-/// their subtrees, and nodes whose centre is outside the frame are dropped.
+/// 150 (`truncated` when more). Nodes of other processes, password fields and
+/// their subtrees, and nodes whose centre is outside the frame are dropped. Of
+/// what is of a card, and of a code, there is no value.
 pub fn element_table(roots: &[AxNode], binding: TargetBinding, frame: [u32; 2]) -> (Vec<AxElement>, bool) {
-    type Found<'a> = Vec<(u8, &'a AxNode, Option<String>)>;
+    /// Its place among the kinds, the text of the dialog that it is in, and whether nobody is told what is in it.
+    type Found<'a> = Vec<(u8, &'a AxNode, Option<String>, bool)>;
     let mut found: Found = Vec::new();
     /// `dialog`: the text of the innermost dialog `n` sits in. A dialog with
     /// no text keeps the one around it: the field is never dropped.
-    fn walk<'a>(n: &'a AxNode, binding: TargetBinding, frame: [u32; 2], dialog: Option<&str>, out: &mut Found<'a>) {
-        if n.secure || n.owner != Some(binding) {
+    fn walk<'a>(
+        n: &'a AxNode,
+        by_a_card: bool,
+        binding: TargetBinding,
+        frame: [u32; 2],
+        dialog: Option<&str>,
+        out: &mut Found<'a>,
+    ) {
+        let hidden = hides(n, by_a_card);
+        if hidden == Some(Secret::Password) || n.owner != Some(binding) {
             return; // the whole subtree
         }
         let (cx, cy) = (n.rect[0] + n.rect[2] / 2, n.rect[1] + n.rect[3] / 2);
@@ -353,26 +398,29 @@ pub fn element_table(roots: &[AxNode], binding: TargetBinding, frame: [u32; 2]) 
             None
         };
         if let (Some(g), true) = (group, inside) {
-            out.push((g, n, dialog.map(str::to_string)));
+            out.push((g, n, dialog.map(str::to_string), hidden.is_some()));
         }
         let own = n.dialog.then(|| dialog_text(n, binding)).filter(|t| !t.is_empty());
         let inner = own.as_deref().or(dialog);
-        for c in &n.children {
-            walk(c, binding, frame, inner, out);
+        // What is chosen in a list can be a text in it. What one can choose is no secret.
+        let is_told = |c: &&AxNode| hidden.is_none() || n.role == "combobox" && c.role != "text";
+        for c in n.children.iter().filter(is_told) {
+            walk(c, by_a_card, binding, frame, inner, out);
         }
     }
     for r in roots {
-        walk(r, binding, frame, None, &mut found);
+        walk(r, has_a_card(r), binding, frame, None, &mut found);
     }
-    found.sort_by_key(|(g, n, _)| (*g, n.rect[1], n.rect[0]));
+    found.sort_by_key(|(g, n, ..)| (*g, n.rect[1], n.rect[0]));
     let truncated = found.len() > MAX_ELEMENTS;
     let table = found
         .into_iter()
         .take(MAX_ELEMENTS)
         .enumerate()
-        .map(|(i, (_, n, dialog))| AxElement {
+        .map(|(i, (_, n, dialog, is_hidden))| AxElement {
             n: Some(i as u32 + 1),
-            value: n.value.clone(),
+            value: n.value.clone().filter(|_| !is_hidden),
+            hidden: is_hidden.then(|| state(n)).flatten(),
             dialog,
             ..told(n)
         })
@@ -516,6 +564,85 @@ mod tests {
         }
     }
 
+    fn holding(role: &str, title: &str, value: &str, rect: [i64; 4]) -> AxNode {
+        AxNode {
+            value: Some(value.into()),
+            children: vec![node("text", value, APP, rect)],
+            ..node(role, title, APP, rect)
+        }
+    }
+
+    /// Invented, and what people know of it.
+    fn payment() -> AxNode {
+        AxNode {
+            children: vec![
+                holding("combobox", "Month", "03", [10, 10, 40, 10]),
+                holding("field", "Card number", "4242 4242 4242 4242", [10, 30, 90, 10]),
+                holding("field", "Security code", "", [10, 50, 30, 10]),
+                holding("field", "Password", "hunter2", [10, 70, 90, 10]),
+                holding("field", "Name on card", "Ana Ruiz", [10, 90, 90, 10]),
+            ],
+            ..node("window", "Pay", APP, [0, 0, 200, 200])
+        }
+    }
+
+    #[test]
+    fn of_a_card_only_the_name_is_told_and_whether_something_is_there() {
+        let (table, _) = element_table(&[payment()], APP, [200, 200]);
+        let told = |row: &AxElement| (row.title.clone().unwrap(), row.value.clone(), row.hidden);
+        let of = |title: &str, value: Option<&str>, hidden| (title.to_owned(), value.map(str::to_owned), hidden);
+        let expected = [
+            of("Month", None, Some(Hidden::Filled)),
+            of("Card number", None, Some(Hidden::Filled)),
+            of("Security code", None, Some(Hidden::Empty)),
+            of("Name on card", Some("Ana Ruiz"), None),
+            of("Ana Ruiz", None, None),
+        ];
+        assert_eq!(table.iter().map(told).collect::<Vec<_>>(), expected);
+        let words = dialog_text(&payment(), APP);
+        assert_eq!(words, "Pay Ana Ruiz");
+        // Without a card it is the month of anything.
+        let alone = holding("combobox", "Month", "03", [10, 10, 40, 10]);
+        let (table, _) = element_table(&[alone], APP, [200, 200]);
+        assert_eq!(told(&table[0]), of("Month", Some("03"), None));
+    }
+
+    #[test]
+    fn what_is_of_a_card_is_black_and_the_rest_of_its_form_is_not() {
+        let [width, height] = [200, 200];
+        let white = Picture {
+            width,
+            height,
+            rgb: vec![255; width * height * 3],
+        };
+        let hidden = without_secrets(&white, &[payment()]);
+        let is_black = |y: usize| hidden.rgb[(y * width + 20) * 3] == 0;
+        let rows = [15, 35, 55, 75, 95, 150].map(is_black);
+        assert_eq!(rows, [true, true, true, true, false, false]);
+    }
+
+    #[test]
+    fn what_has_the_keys_says_by_its_name_what_it_is() {
+        let told = |node: AxNode| {
+            let told = told_alone(&node);
+            assert_eq!(told.value, None);
+            (told.role, told.hidden)
+        };
+        let place = [10, 10, 40, 10];
+        for (title, role, hidden) in [
+            ("Password", PASSWORD_ROLE, None),
+            ("Card number", "field", Some(Hidden::Filled)),
+            ("Name", "field", None),
+        ] {
+            assert_eq!(told(holding("field", title, "4242", place)), (role.into(), hidden));
+        }
+        assert_eq!(told(node("field", "Card number", APP, place)), ("field".into(), None));
+        assert_eq!(
+            [payment(), node("field", "Name", APP, place)].map(|node| can_be_read(&node)),
+            [true, false]
+        );
+    }
+
     #[test]
     fn a_password_field_is_black_with_a_margin_wherever_it_is() {
         let [width, height] = [40, 30];
@@ -535,7 +662,7 @@ mod tests {
         };
         // One that is not on the screen says so by a place that is none.
         let nowhere = password(APP, [20, 20, 0, 0]);
-        let hidden = without_passwords(&white, &[nowhere, node("field", "Name", APP, [20, 2, 9, 4]), page]);
+        let hidden = without_secrets(&white, &[nowhere, node("field", "Name", APP, [20, 2, 9, 4]), page]);
         assert_eq!((hidden.width, hidden.height), (width, height));
         for (n, pixel) in hidden.rgb.chunks(3).enumerate() {
             let (x, y) = (n % width, n / width);
