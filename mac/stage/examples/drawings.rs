@@ -479,7 +479,7 @@ mod pictures {
     ];
 
     /// What the agent goes through.
-    const LISTS: [Story; 19] = [
+    const LISTS: [Story; 21] = [
         ("list", 1000, &|world| world.plan(&PARTS, 1, TextSize::Standard)),
         ("list-begins", 1000, &|world| world.plan(&PARTS, 0, TextSize::Standard)),
         ("list-done", 1000, &|world| world.plan(&PARTS, 3, TextSize::Standard)),
@@ -488,6 +488,38 @@ mod pictures {
         }),
         ("list-nine", 1000, &|world| {
             world.plan(&LONG_PARTS, 4, TextSize::Standard)
+        }),
+        // What a note says, step by step, and one that they do not want.
+        ("list-of-seventeen", 1000, &|world| {
+            let steps = [
+                "1. Dark mode",
+                "2. Do not disturb",
+                "3. Stop the music",
+                "4. Sound off",
+                "5. Half as bright",
+                "6. Bluetooth off",
+                "-7. Move the Dock to the left",
+                "8. Hide the Dock",
+                "9. Display off after 5 minutes",
+                "10. Night Shift from sunset to sunrise",
+                "11. Take the music app out of Login Items",
+                "12. New folder “Closing” in Downloads",
+                "13. Note: count the till",
+                "14. Note: take the rubbish out",
+                "15. Archive the newsletter",
+                "16. Tell Theo that the shop is closed",
+                "17. Open the note again",
+            ];
+            world.plan(&steps, 9, TextSize::Standard);
+        }),
+        // They say yes to the words that they see here.
+        ("list-of-messages", 1000, &|world| {
+            let messages = [
+                "Nora: Loved your talk on small shops. Could we talk for ten minutes next week?",
+                "Theo: What a photo! Where did you take it?",
+                "Ada: See you on Friday at eight",
+            ];
+            world.plan(&messages, 0, TextSize::Standard);
         }),
         ("list-large", 1000, &|world| world.plan(&PARTS, 1, TextSize::Large)),
         ("list-largest", 1000, &|world| {
