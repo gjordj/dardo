@@ -25,7 +25,7 @@ mod pictures {
     use dardo_protocol::brain::InkShape;
     use dardo_stage::keys::{Cap, Keys};
     use dardo_stage::testing::{SAY_CANCEL, Shot, press_esc, to_do};
-    use dardo_stage::{Choices, FirstSteps, Landing, Scene, Stage, Stops, Talk, TextSize, Touch, WhatsNew};
+    use dardo_stage::{Asks, Choices, FirstSteps, Landing, Scene, Stage, Stops, Talk, TextSize, Touch, WhatsNew};
     use dardo_system::testing::FakeDesk;
     use dardo_system::{Mapping, Point, Rect};
     use tokio::sync::watch;
@@ -192,7 +192,7 @@ mod pictures {
     type Story<'a> = (&'a str, u64, Tell<'a>);
     type Tell<'a> = &'a dyn Fn(&mut World);
 
-    const COMPANION: [Story; 28] = [
+    const COMPANION: [Story; 29] = [
         ("idle", 0, &|_| {}),
         ("listening", 100, &|world| {
             world.stage.microphone(true, world.start);
@@ -241,6 +241,17 @@ mod pictures {
             world.stage.label(Label::Asking, world.start);
             let about = "Move 214 messages from last year to the bin";
             world.stage.ask(about, Duration::from_secs(5), world.start);
+        }),
+        ("asking-theirs", 1000, &|world| {
+            world.draw(&["circle 300 300 24 @theirs keep"]);
+            world.stage.label(Label::Asking, world.start);
+            let asks = Asks {
+                about: "Marca la casilla «No soy un robot»".into(),
+                no: "Déjalo",
+                yes: "Ya está",
+                is_theirs: true,
+            };
+            world.stage.ask(asks, Duration::from_secs(180), world.start);
         }),
         ("notice", 1000, &|world| {
             world.stage.label(Label::Working, world.start);
