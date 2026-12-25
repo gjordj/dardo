@@ -802,6 +802,24 @@ async fn what_they_say_meanwhile_counts_for_the_rest_of_the_list() {
     }
 }
 
+/// Nora has hers, and nobody has ticked that yet when they take somebody off.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn the_way_to_the_next_chat_is_no_question() {
+    for (words, asks) in [
+        ("don't send it to Ada", 0),
+        ("a Ada no le mandes nada", 0),
+        ("don't send it", 1),
+    ] {
+        let chats = Chats::agreed().await;
+        assert!(chats.sends_to("Nora").await.ends_with("(ok)"));
+        chats.desk.tell(heard(words, true));
+        chats.world.app.says_yes.set(true);
+        let opened = chats.act("click 10 10").await;
+        assert!(opened.contains("(ok"), "{words}: {opened}");
+        assert_eq!(chats.questions().len(), 1 + asks, "{words}: {:?}", chats.questions());
+    }
+}
+
 /// The model has heard it, too, and leaves Theo out. Then Ada is next.
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn a_no_to_one_of_them_is_none_to_the_others() {

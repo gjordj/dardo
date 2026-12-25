@@ -94,6 +94,8 @@ pub struct AskedFor {
     /// They saw a list of messages and said yes to all of it. Whether the one that goes
     /// out next is on it. `None`: there is no such list.
     is_on_their_list: Option<bool>,
+    /// That list goes on, and somebody else on it gets the next one by their yes.
+    has_a_next: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -268,6 +270,12 @@ impl AskedFor {
         self
     }
 
+    /// Whether somebody on that list is next, also when the one before is not ticked yet.
+    pub fn with_a_next(mut self, has_a_next: bool) -> AskedFor {
+        self.has_a_next = has_a_next;
+        self
+    }
+
     /// `words`: what they said last, each time on a line of its own. It may be
     /// more than what they ask for now: "Slack" is of any language.
     pub fn in_the_tongue_of(mut self, words: &str) -> AskedFor {
@@ -411,10 +419,10 @@ impl AskedFor {
         self.is_on_their_list == Some(true) && self.is_for_a_list(does)
     }
 
-    /// Whether a click that nobody can name, with nothing written, only opens the next chat of
-    /// such a list. "Not to Theo" is kept there, and is no reason to ask about that click.
+    /// Whether a click that nobody can name, with nothing written, is the way to the next chat
+    /// of such a list. "Not to Theo" is kept there, and is no reason to ask about that click.
     pub(crate) fn opens_the_next(&self, does: Option<&Effects>) -> bool {
-        self.has_a_list() && self.is_for_a_list(does)
+        self.has_a_next && self.is_for_a_list(does)
     }
 
     fn is_for_a_list(&self, does: Option<&Effects>) -> bool {

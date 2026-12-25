@@ -243,13 +243,21 @@ impl Agreed {
 
     /// Who gets the next one by their yes. `None`: it needs a yes of its own.
     pub fn goes_to(&self) -> Option<&String> {
+        self.next().filter(|who| self.is_due(who))
+    }
+
+    /// Whether somebody on the list gets one by their yes after the one that went out last,
+    /// also when nobody has ticked that yet.
+    pub fn has_a_next(&self) -> bool {
+        self.open.iter().any(|who| self.is_due(who))
+    }
+
+    /// This one has none, and gets it by their yes as far as they have said.
+    fn is_due(&self, who: &String) -> bool {
         let all = self.all();
-        let is_spoken_of = |who: &String| self.since.lines().any(|line| speaks_of(line, who, &all));
-        let is_open = |who: &String| !self.went_to.contains(who) && !is_spoken_of(who);
-        let is_theirs = |who: &&String| self.to.contains(who) && is_open(who);
-        self.next()
-            .filter(is_theirs)
-            .filter(|_| self.others == Others::GoOn && !self.asks_first)
+        let is_spoken_of = self.since.lines().any(|line| speaks_of(line, who, &all));
+        let goes_on = self.others == Others::GoOn && !self.asks_first;
+        goes_on && self.to.contains(who) && !self.went_to.contains(who) && !is_spoken_of
     }
 
     /// Who on the list gets that one: the first who has none, when no field says it. What was
@@ -428,6 +436,27 @@ mod tests {
         assert!(agreed.covers(), "she is on it");
         agreed.stands(vec![]);
         assert_eq!(agreed.is_for("Ada"), None);
+    }
+
+    /// The way to the next chat begins before anybody has ticked the one before.
+    #[test]
+    fn somebody_is_next_as_long_as_the_list_goes_on() {
+        let mut agreed = yes_to(&["Nora", "Theo", "Ada"]);
+        assert!(sends(&mut agreed, None));
+        assert!(!agreed.covers() && agreed.has_a_next(), "she has hers, and he has none");
+        for (words, has_a_next) in [
+            ("a Theo no le mandes nada", true),
+            ("wait", false),
+            ("go on", true),
+            ("only to Nora", false),
+        ] {
+            agreed.hears(words);
+            assert_eq!(agreed.has_a_next(), has_a_next, "{words}");
+        }
+        let mut agreed = yes_to(&["Nora"]);
+        assert!(agreed.has_a_next() && sends(&mut agreed, None));
+        assert!(!agreed.has_a_next(), "she was the last one");
+        assert!(!Agreed::default().has_a_next());
     }
 
     /// In an app whose fields say nothing. He is off the list, and his text still stands there.

@@ -1735,29 +1735,30 @@ async fn the_way_to_the_next_chat_is_no_question_after_not_to_him() {
     let message = Arc::new(element("AXTextArea", "Message"));
     let (opens, send) = (("click 5 5", None), button("Send"));
     let writes = ("type \"llevas el pan\"", Some(&message));
-    let not_to_him = |request: &str| AskedFor::in_words(&format!("{request}\nA Marcos no le mandes nada."));
-    let said = || not_to_him("Escribe a cada uno lo que lleva a la cena.");
-    for asks in WAYS {
-        for (asked_for, lines, last) in [
-            (said().with_a_list(true), vec![opens], "runs"),
-            // The one before has theirs, and the model has not ticked that yet.
-            (said().with_a_list(false), vec![opens], "runs"),
-            (said().with_a_list(false), vec![writes, opens], "asked"),
-            (said().with_a_list(false), vec![("click 5 5", Some(&send))], "asked"),
-            (said().with_a_list(false), vec![("press return", None)], "asked"),
-            // Without a list it can be the one that they do not want.
-            (said(), vec![opens], "asked"),
-            (
-                not_to_him("Envía veinte euros a cada uno.").with_a_list(true),
-                vec![opens],
-                "asked",
-            ),
-        ] {
-            let mut desk = desk();
-            desk.settings.asks = asks;
-            let became = becomes(&desk, asked_for.clone(), &lines).await;
-            assert_eq!(became.last(), Some(&last), "{lines:?}, {asks:?}, {asked_for:?}");
-        }
+    let listed =
+        |request: &str| AskedFor::in_words(&format!("{request}\nA Marcos no le mandes nada.")).with_a_list(false);
+    let to_each = "Escribe a cada uno lo que lleva a la cena.";
+    for (asked_for, lines, asks) in [
+        (listed(to_each).with_a_next(true), vec![opens], false),
+        (listed(to_each).with_a_next(true), vec![writes, opens], true),
+        (
+            listed(to_each).with_a_next(true),
+            vec![("click 5 5", Some(&send))],
+            true,
+        ),
+        (listed(to_each).with_a_next(true), vec![("press return", None)], true),
+        // It can be what they do not want.
+        (listed(to_each), vec![opens], true),
+        (
+            listed("Envía veinte euros a cada uno.").with_a_next(true),
+            vec![opens],
+            true,
+        ),
+    ] {
+        let desk = desk();
+        desk.user.asked_for.replace(asked_for.clone());
+        let asked = questions(&desk, &lines).await;
+        assert_eq!(asked.last(), Some(&asks), "{lines:?}, {asked_for:?}");
     }
 }
 
