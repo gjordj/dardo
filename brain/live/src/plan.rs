@@ -333,7 +333,8 @@ impl Plan {
             }
             if step.number().is_none() && !step.is_added {
                 return Err(format!(
-                    "\"{}\" has no number: write each step with its own, one to a line, and a + before what they added",
+                    "\"{}\" has no number: write each step with its own and a dot behind that, one to a line, and a + \
+                     before what they added",
                     step.says
                 ));
             }
@@ -691,6 +692,23 @@ mod tests {
         assert_eq!(list, plan(&["Look up the total", "Write it to Ana"], 1));
         assert!(tick(&mut list) && !tick(&mut list));
         assert!(list.over() == 2 && list.left().next().is_none());
+    }
+
+    /// These are no steps 10, 12 and 18 of something, with others missing between them.
+    #[test]
+    fn what_they_do_at_a_time_of_the_day_has_no_number() {
+        let mut day = Plan::default();
+        write(&mut day, &["10.30 dentist", "12.15 lunch with Ana", "18.00 train"]).unwrap();
+        assert!(!day.has_numbers() && day.left().count() == 3);
+        // The tenth part of a chapter looks like one, and then the model reads how to write it.
+        let mut chapter = Plan::default();
+        let why = write(&mut chapter, &["1.9 Lock it", "1.10 Go home"]).unwrap_err();
+        assert!(
+            why.starts_with("\"1.10 Go home\" has no number: ") && why.contains(" a dot behind that"),
+            "{why}"
+        );
+        write(&mut chapter, &["1.9 Lock it", "1.10. Go home"]).unwrap();
+        assert_eq!(chapter.left().count(), 2);
     }
 
     /// How it is seen: `+` came later, `/` is skipped and has no reason, `x` is done.

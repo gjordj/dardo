@@ -634,14 +634,22 @@ impl PlanUpdated {
     }
 }
 
+/// What stands behind an amount.
+const UNITS: [&str; 9] = ["g", "kg", "ml", "l", "mm", "cm", "m", "km", "h"];
+
 /// The number of a step and its words: "7. Count the till" is the seventh of its procedure, and "11.3 Lock it" the
-/// third part of the eleventh. `None`: it has no number, as "3 tickets for Ana".
+/// third part of the eleventh. `None`: it has no number, as "3 tickets for Ana", "10.30 dentist" and "2.5 kg of flour".
 pub fn numbered(step: &str) -> Option<(&str, &str)> {
     let (first, words) = step.split_once(char::is_whitespace)?;
-    let number = first.trim_end_matches(['.', ')', ':']);
+    let (number, words) = (first.trim_end_matches(['.', ')', ':']), words.trim());
     let is_short = |part: &str| (1..=2).contains(&part.len()) && part.bytes().all(|c| c.is_ascii_digit());
-    let is_number = number.split('.').all(is_short) && (number.contains('.') || number.len() < first.len());
-    (is_number && !words.trim().is_empty()).then(|| (number, words.trim()))
+    let is_amount = || words.split(' ').next().is_some_and(|word| UNITS.contains(&word));
+    let is_of_a_step = match number.rsplit_once('.') {
+        // Two digits after a dot are the minutes, but in "1.10." a mark comes behind them.
+        Some((_, last)) => first.ends_with(['.', ')']) || last.len() == 1 && !is_amount(),
+        None => number.len() < first.len(),
+    };
+    (is_of_a_step && number.split('.').all(is_short) && !words.is_empty()).then_some((number, words))
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq)]
@@ -840,6 +848,12 @@ mod tests {
             ("12) Lock it", Some(("12", "Lock it"))),
             ("11.3 Lock it", Some(("11.3", "Lock it"))),
             ("11.3.  Lock it ", Some(("11.3", "Lock it"))),
+            ("11.3.2 Lock it", Some(("11.3.2", "Lock it"))),
+            ("1.10. Lock it", Some(("1.10", "Lock it"))),
+            ("10.30 dentist", None),
+            ("18.00: dinner with Ana", None),
+            ("24.12.25 Lock it", None),
+            ("2.5 kg of flour", None),
             ("3 tickets for Ana", None),
             ("10:30 at the station", None),
             ("1.000 stamps", None),
