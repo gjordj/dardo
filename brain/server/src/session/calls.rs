@@ -99,7 +99,7 @@ impl Session {
         }
         let (trace, heard) = self.place.asks(who, &request);
         let wanted = Wanted {
-            asked: Some(AskedFor::by_a_program(who).in_the_tongue_of(&request)),
+            asked: Some(AskedFor::by_a_program(who).in_its_words(&request)),
             trace: trace.clone(),
             ..Wanted::new(request, Origin::Model)
         };

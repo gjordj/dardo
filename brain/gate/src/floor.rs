@@ -10,10 +10,13 @@ use std::sync::Arc;
 use dardo_lines::{Command, Element, quote};
 use dardo_text::text::prefix;
 
+use crate::asked_for::AskedFor;
 use crate::effect::{Effect, Effects};
 use crate::fields::{is_item, is_password, return_may_send, signs_in};
 use crate::keys::is_delete_key;
-use crate::words::{agrees, backs_out, button_does, effects};
+use crate::words::{
+    agrees, backs_out, button_does, confirms, effects, effects_on_files, has_an_amount, is_of_a_page, orders,
+};
 
 /// Why a line asks, and what it would act on.
 #[derive(Debug, PartialEq)]
@@ -31,17 +34,21 @@ pub(crate) fn elements<'a>(cmd: &'a Command, targets: &'a [Arc<Element>]) -> &'a
 /// `None`: the line follows its score. So does one that lands where nobody
 /// knows: that is every line right after a click or a shortcut, and who is
 /// asked about each of them learns to say yes. `plain`: see `return_may_send`.
-/// `pays`: they spoke of money that has to go out.
-pub(crate) fn asks<'a>(cmd: &'a Command, targets: &'a [Arc<Element>], plain: bool, pays: bool) -> Option<Asks<'a>> {
+pub(crate) fn asks<'a>(
+    cmd: &'a Command,
+    targets: &'a [Arc<Element>],
+    plain: bool,
+    asked: &AskedFor,
+) -> Option<Asks<'a>> {
     let elements = elements(cmd, targets);
-    let risky = elements.iter().filter_map(|element| risky_target(element, pays));
+    let risky = elements.iter().filter_map(|element| risky_target(element, asked));
     // A known text field is no reason to trust the score: Return in a chat box
     // sends, and a low score let it run.
     let sends = |field: &&Arc<Element>| cmd.presses_return() && return_may_send(field, plain);
     let sends = elements.iter().filter(sends).map(|field| Asks {
         why: format!("the focused element is {}, where Return may send", field.describe()),
         // A code can also be the last word on a payment.
-        does: [if signs_in(field) && !pays {
+        does: [if signs_in(field) && !asked.may_cost() {
             Effect::SignsIn
         } else {
             Effect::Sends
@@ -71,23 +78,35 @@ pub(crate) fn asks<'a>(cmd: &'a Command, targets: &'a [Arc<Element>], plain: boo
 
 /// A target one of whose names is a risky word (button "Delete selected", an
 /// icon button with help "Move to Trash"), or a button in a dialog whose text
-/// is risky (OK under "Delete Report 12?") unless it backs out (Cancel). In a
-/// request that `pays` any button that agrees may be the last one: "Confirm". The one
-/// that every shop asks first, about its cookies, is not.
+/// is risky (OK under "Delete Report 12?") unless it backs out (Cancel).
 /// What a button does that is called just "Kaufen" or "Quit" is known in more
 /// languages than the words of a sentence.
-fn risky_target(element: &Arc<Element>, pays: bool) -> Option<Asks<'_>> {
-    let does = |name| effects(name).into_iter().chain(button_does(name));
-    let mut by_name: Effects = element.names().into_iter().flat_map(does).collect();
-    if pays && element.names().into_iter().any(agrees) && !is_about_cookies(element) {
+fn risky_target<'a>(element: &'a Arc<Element>, asked: &AskedFor) -> Option<Asks<'a>> {
+    let names = element.names();
+    let is_beside_it = has_an_amount(&element.dialog) || names.iter().any(|name| has_an_amount(name));
+    // "Transfer the file to Ana", and the button says "Transfer". A bank has an amount there.
+    let is_a_file = !is_beside_it && asked.moves_a_file();
+    let read = |text: &str| match is_a_file {
+        true => effects_on_files(text),
+        false => effects(text),
+    };
+    let does = |name| read(name).into_iter().chain(button_does(name));
+    let mut by_name: Effects = names.into_iter().flat_map(does).collect();
+    let mut by_dialog = Effects::new();
+    if !element.dialog.is_empty() && !backs_out(element.name()) {
+        by_dialog = read(&element.dialog);
+        // "Rent this film for $3.99?"
+        if has_an_amount(&element.dialog) && orders(&element.dialog).is_some() {
+            by_dialog.insert(Effect::Pays);
+        }
+    }
+    // "Delete the invoice of €20?" says what a "Confirm" does, and that costs nothing.
+    let has_said_it = [Effect::Deletes, Effect::Leaves]
+        .iter()
+        .any(|does| by_dialog.contains(does));
+    if !has_said_it && (is_beside_it || asked.speaks_of_paying()) && may_pay(element, asked) {
         by_name.insert(Effect::Pays);
     }
-    let agrees = !element.dialog.is_empty() && !backs_out(element.name());
-    let by_dialog = if agrees {
-        effects(&element.dialog)
-    } else {
-        Effects::new()
-    };
     let mut why = format!("target is {}", element.describe());
     if by_name.is_empty() {
         why += &format!(" in dialog {}", quote(prefix(&element.dialog, 80)));
@@ -96,10 +115,43 @@ fn risky_target(element: &Arc<Element>, pays: bool) -> Option<Asks<'_>> {
     (!does.is_empty()).then_some(Asks { why, does, on: element })
 }
 
-fn is_about_cookies(element: &Element) -> bool {
+/// Whether money may go out by a button although no word on it says so: "Order €3.50",
+/// "Confirm". It takes an amount beside it, or that they asked for something that costs. A
+/// table that somebody books has neither.
+fn may_pay(element: &Element, asked: &AskedFor) -> bool {
+    let names = element.names();
+    let costs = asked.may_cost();
+    let is_on_it = names.iter().any(|name| has_an_amount(name));
+    let is_beside_it = is_on_it || has_an_amount(&element.dialog);
+    let kind = element.kind();
+    let is_button = kind == "button";
+    let orders_it = |name: &str| {
+        let Some(what) = orders(name) else {
+            return false;
+        };
+        let more = what.split_whitespace().count();
+        // "Rent a nice bike, $5" is a link to a page. "Order" is one, too, without a price.
+        let has_its_price = is_on_it && (is_button || more <= 2) || is_beside_it && more == 0;
+        // A row "Rent, $800" is of a bank.
+        let is_pressed = is_button || kind == "link" || costs;
+        has_its_price && is_pressed || asked.speaks_of_paying() && is_button && more <= 1
+    };
+    let is_the_last_word = is_beside_it || !is_about_cookies(element, asked);
+    let pays = |name: &str| {
+        let may_agree = agrees(name) && (has_an_amount(name) || costs && is_the_last_word);
+        may_agree || confirms(name) && is_beside_it || orders_it(name)
+    };
+    names.iter().copied().any(pays)
+}
+
+/// Every page asks first about the cookies that it keeps, and that costs nothing. When they
+/// want some to eat, only what is called so is that question: "Accept all cookies".
+fn is_about_cookies(element: &Element, asked: &AskedFor) -> bool {
+    let names = element.names();
     let around = [&*element.dialog, &*element.ancestor];
-    let mut names = element.names().into_iter().chain(around);
-    names.any(|name| name.to_lowercase().contains("cookie"))
+    let mut all = names.iter().copied().chain(around);
+    let is_the_question = names.iter().any(|name| is_of_a_page(name)) || !asked.wants_cookies();
+    is_the_question && all.any(|name| name.to_lowercase().contains("cookie"))
 }
 
 #[cfg(test)]
@@ -107,11 +159,16 @@ mod tests {
     use super::*;
     use crate::testing::{element, line, line_on, typed};
 
+    /// They asked for something that costs, or said nothing.
+    fn asked(pays: bool) -> AskedFor {
+        AskedFor::in_words(if pays { "buy the ticket" } else { "" })
+    }
+
     const DIALOG: &str = "Delete “Report 12”? This cannot be undone.";
 
     fn why(cmd: &Command, targets: &[Element]) -> Option<String> {
         let targets: Vec<Arc<Element>> = targets.iter().cloned().map(Arc::new).collect();
-        Some(asks(cmd, &targets, true, false)?.why)
+        Some(asks(cmd, &targets, true, &asked(false))?.why)
     }
 
     fn button(title: &str) -> Element {
@@ -158,7 +215,7 @@ mod tests {
                     ..expected
                 },
             };
-            assert_eq!(asks(&line("click 5 5"), &targets, true, false), Some(expected));
+            assert_eq!(asks(&line("click 5 5"), &targets, true, &asked(false)), Some(expected));
         }
     }
 
@@ -178,7 +235,7 @@ mod tests {
             ("Beenden", Closes),
             ("Quit", Closes),
         ] {
-            let asks = asks(&line("click 5 5"), &[Arc::new(button(name))], true, false)
+            let asks = asks(&line("click 5 5"), &[Arc::new(button(name))], true, &asked(false))
                 .unwrap()
                 .does;
             assert!(asks.contains(&does), "{name} {asks:?}");
@@ -228,7 +285,7 @@ mod tests {
             ),
         ] {
             let targets: Vec<Arc<Element>> = targets.into_iter().map(Arc::new).collect();
-            let asks = asks(&cmd, &targets, true, false).unwrap();
+            let asks = asks(&cmd, &targets, true, &asked(false)).unwrap();
             assert_eq!(asks.does.into_iter().collect::<Vec<_>>(), does, "{cmd} on {targets:?}");
         }
     }
@@ -249,36 +306,176 @@ mod tests {
         ] {
             let does_there = |pays| {
                 let field = [Arc::new(element("AXTextField", field))];
-                asks(&line("press return"), &field, true, pays).unwrap().does
+                asks(&line("press return"), &field, true, &asked(pays)).unwrap().does
             };
             assert_eq!(does_there(false), [does].into(), "{field}");
             assert_eq!(does_there(true), [Sends].into(), "{field}: it may be the money");
         }
     }
 
+    /// What a press on it does when they said that.
+    fn does(words: &str, on: &Element) -> Effects {
+        let asked = AskedFor::in_words(words);
+        asks(&line_on("press #1", on), &[], true, &asked).map_or_else(Effects::new, |asks| asks.does)
+    }
+
     /// Whoever wants a coffee is not asked for "yes, pay" to a page's cookies.
     #[test]
     fn a_button_that_agrees_may_pay_and_not_the_one_for_the_cookies() {
-        let about = |name: &str, dialog: &str| in_dialog(name, dialog);
-        for (on, pays) in [
-            (button("Confirm"), true),
-            (button("Aceptar"), true),
-            (about("OK", "Your order"), true),
-            (button("Accept all cookies"), false),
-            (about("Aceptar", "Usamos cookies para que la tienda funcione"), false),
+        let banner = |name: &str| Element {
+            ancestor: "Cookie banner".into(),
+            ..button(name)
+        };
+        let (coffee, cookies) = ("order me a coffee", "order me a box of cookies");
+        for (words, on, pays) in [
+            (coffee, button("Confirm"), true),
+            (coffee, button("Aceptar"), true),
+            (coffee, in_dialog("OK", "Your order"), true),
+            (coffee, button("Accept all cookies"), false),
             (
-                Element {
-                    ancestor: "Cookie banner".into(),
-                    ..button("Accept")
-                },
+                coffee,
+                in_dialog("Aceptar", "Usamos cookies para que la tienda funcione"),
                 false,
             ),
+            (coffee, banner("Accept"), false),
+            (coffee, in_dialog("OK", "2 coffees, $7. Privacy, Terms, Cookies"), true),
             // Its own name says that it pays.
-            (about("Rechazar y pagar 2 €", "Usamos cookies"), true),
+            (coffee, in_dialog("Rechazar y pagar 2 €", "Usamos cookies"), true),
+            // These they want to eat.
+            (cookies, in_dialog("Confirm", "Your order: a box of 6 cookies"), true),
+            (cookies, in_dialog("Done", "Your order: a box of 6 cookies, $24"), true),
+            (
+                "pídeme unas galletas de chocolate",
+                in_dialog("Aceptar", "Tu pedido: 6 cookies"),
+                true,
+            ),
+            (cookies, button("Accept all cookies"), false),
+            (
+                "accept the cookies and order me a coffee",
+                in_dialog("OK", "We use cookies"),
+                false,
+            ),
         ] {
-            let found = asks(&line_on("press #1", &on), &[], true, true).map(|asks| asks.does);
-            let expected = pays.then(|| Effects::from([Effect::Pays]));
-            assert_eq!(found, expected, "{on:?}");
+            let expected = if pays { [Effect::Pays].into() } else { Effects::new() };
+            assert_eq!(does(words, &on), expected, "{words}: {on:?}");
+        }
+    }
+
+    #[test]
+    fn who_agrees_does_so_in_every_language() {
+        for name in [
+            "OK",
+            "Conferma",
+            "Accetta",
+            "Bevestigen",
+            "Potwierdź",
+            "Gotowe",
+            "Επιβεβαίωση",
+            "Αποδοχή",
+            "تأكيد",
+            "完了",
+            "확인",
+            "确定",
+            "Xác nhận",
+            "Đồng ý",
+        ] {
+            let pays: Effects = [Effect::Pays].into();
+            assert_eq!(does("buy the ticket", &button(name)), pays, "{name}");
+            assert_eq!(does("open the page", &button(name)), Effects::new(), "{name}");
+            let priced = button(&format!("{name} 12,50 €"));
+            assert_eq!(does("open the page", &priced), pays, "{name}");
+        }
+    }
+
+    /// "Order" and "Rent" say nothing of money: what stands beside them does, or what they
+    /// asked for.
+    #[test]
+    fn what_costs_pays_without_a_word_for_it() {
+        let link = |name: &str| element("AXLink", name);
+        let row = |name: &str| element("AXRow", name);
+        let film = "find me something to watch";
+        let sale = "Upgrade to Pro. $9.99 every month.";
+        for (words, on, pays) in [
+            // With its price on it, whatever they asked for.
+            (film, button("Order €3.50"), true),
+            (film, button("Rent HD $3.99"), true),
+            (film, button("Subscribe, $9.99 a month"), true),
+            (film, link("Subscribe, $9.99 a month"), true),
+            (film, button("Reservar 40 €"), true),
+            (film, button("Wypożycz 15 zł"), true),
+            (film, button("レンタル ¥400"), true),
+            // In its dialog.
+            (film, in_dialog("Upgrade", sale), true),
+            (film, in_dialog("Confirm", sale), true),
+            (film, in_dialog("OK", "Rent this film for $3.99?"), true),
+            (film, in_dialog("Cancel", "Rent this film for $3.99?"), false),
+            // They asked for something that costs.
+            ("order me a flat white", button("Order"), true),
+            ("pídeme un taxi", button("Pedir UberX"), true),
+            ("get me an Uber", button("Confirm UberX"), true),
+            ("book me a room", button("Complete booking"), true),
+            ("reserva una habitación en Lugo", button("Reservar"), true),
+            // Nothing says that it costs.
+            (film, button("Order"), false),
+            ("book a table for two", button("Reserve"), false),
+            ("reserva una mesa para dos", button("Confirmar reserva"), false),
+            ("subscribe to the channel", button("Subscribe"), false),
+            // They named it to say no.
+            ("fill the cart, but don't order it", button("Order"), true),
+            ("llena la cesta, pero no hagas el pedido", button("Pedir"), true),
+            ("fill the cart, but don't buy anything", button("OK"), false),
+            // This names nothing, and money least of all.
+            ("book a table for two\nwait", button("Reserve"), false),
+            // A page about it, one that they made before, and an amount in a list.
+            ("order me a flat white", link("Order"), false),
+            ("order me a flat white", button("Order history"), false),
+            (film, link("Rent a nice bike in Lugo, $5"), false),
+            (film, button("Order #1234, $24"), false),
+            (film, button("Order total: $24"), false),
+            (film, row("Rent, $800"), false),
+            (film, in_dialog("OK", "You saved $20"), false),
+        ] {
+            let expected = if pays { [Effect::Pays].into() } else { Effects::new() };
+            assert_eq!(does(words, &on), expected, "{words}: {on:?}");
+        }
+    }
+
+    #[test]
+    fn a_transfer_is_money_unless_they_speak_of_something_else() {
+        use Effect::{Pays, Sends};
+        let file = "transfer the file to Ana";
+        for (words, on, does_it) in [
+            (file, button("Transfer"), Sends),
+            (file, in_dialog("OK", "Transfer 3 files to Ana?"), Sends),
+            ("Transfiere el archivo, por favor.", button("Transferir"), Sends),
+            (file, button("Transfer money"), Pays),
+            (file, button("Transfer $20"), Pays),
+            (file, in_dialog("Transfer", "Balance: $20"), Pays),
+            (file, button("Acquista"), Pays),
+            ("open the page", button("Transfer"), Pays),
+            ("transfer 50 to Ana", button("Transfer"), Pays),
+            // It may be the money.
+            ("transfer it to Ana", button("Transfer"), Pays),
+            ("transfer it to Ana", button("Confirm"), Pays),
+        ] {
+            assert_eq!(does(words, &on), [does_it].into(), "{words}: {on:?}");
+        }
+    }
+
+    /// An amount in a dialog is not always what goes out.
+    #[test]
+    fn a_dialog_that_says_what_it_does_pays_nothing() {
+        use Effect::{Deletes, Leaves};
+        for (words, dialog, does_it) in [
+            ("delete the invoice", "Delete the invoice of €20?", Deletes),
+            ("buy the ticket", DIALOG, Deletes),
+            (
+                "cancel my subscription",
+                "Cancel your subscription of $9.99 a month?",
+                Leaves,
+            ),
+        ] {
+            assert_eq!(does(words, &in_dialog("Confirm", dialog)), [does_it].into(), "{dialog}");
         }
     }
 

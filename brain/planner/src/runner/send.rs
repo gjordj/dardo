@@ -3,6 +3,7 @@
 
 use std::cell::Cell;
 use std::rc::Rc;
+use std::slice;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -243,17 +244,18 @@ impl Runner {
         verdict: &Verdict,
     ) -> Result<Option<Verdict>, Miss> {
         let Parts { gate, hands, clock, .. } = &self.parts;
-        // One that has a number in a list is compared by the app, which presses no other.
-        // What has neither a place nor goes to the keys is not to be found here either.
-        let is_found_here = !planned.places.is_empty() || !cmd.keys().is_empty() || cmd.typed().is_some();
-        let is_ours_to_look =
-            verdict.pays && cmd.target().is_none() && is_found_here && hands.can_tell(&planned.places);
+        // Of one that has a number in a list the app compares all but the dialog around it.
+        let middle = cmd.element().map(|element| element.area.center());
+        let places = middle.as_ref().map_or(&planned.places[..], slice::from_ref);
+        // What has neither a place nor goes to the keys is not to be found here.
+        let is_found_here = !places.is_empty() || !cmd.keys().is_empty() || cmd.typed().is_some();
+        let is_ours_to_look = verdict.pays && is_found_here && hands.can_tell(places);
         let Some(then) = verdict.target.as_ref().filter(|_| is_ours_to_look) else {
             return Ok(None);
         };
         let latest = clock.now() + TELLS_WITHIN;
         let now = loop {
-            let there = self.there(&planned.places, frame).await;
+            let there = self.there(places, frame).await;
             if let Some(now) = there.into_iter().find(|now| is_still(then, now)) {
                 break now;
             }
@@ -265,12 +267,17 @@ impl Runner {
         if costs_the_same(then, &now) {
             return Ok(None);
         }
+        let mut cmd = cmd.clone();
+        // Its number stands for what was in the list.
+        if let Verb::Use(target, _) = &mut cmd.verb {
+            target.element = now.clone();
+        }
         let landing = Landing {
             targets: vec![now],
             ..Landing::default()
         };
         Ok(Some(
-            gate.assess(cmd, Some(frame), &self.context(), &landing, false).await,
+            gate.assess(&cmd, Some(frame), &self.context(), &landing, false).await,
         ))
     }
 

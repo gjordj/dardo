@@ -235,6 +235,8 @@ impl Line<'_> {
             .position(|names| names.is_match(&name))
             .map(|i| &BUTTONS[i]);
         let button: &Named = match named {
+            // "Transfer" moves files, too.
+            Some(own) if own.does == Effect::Pays && self.may(Effect::Sends) && !self.may(Effect::Pays) => return None,
             // "Send" in a dialog about a payment says too little.
             Some(own) if by_dialog.is_some_and(|other| grave(other) < grave(own.does)) => return None,
             Some(own) => own,
@@ -706,6 +708,8 @@ mod tests {
             ("Pay", "$39.00 and $2.20 of taxes", "Make the payment", "Hago el pago"),
             ("Comprar", "", "Buy it", "Lo compro"),
             ("Place your order", "", "Place the order", "Hago el pedido"),
+            ("Order", "", "Place the order", "Hago el pedido"),
+            ("Order €3.50", "", "Pay €3.50", "Pago €3.50"),
             ("Enviar dinero", "", "Send the money", "Envío el dinero"),
             ("Enviar 20 €", "", "Send 20 €", "Envío 20 €"),
             ("Delete", "", "Delete it", "Lo borro"),
@@ -765,6 +769,7 @@ mod tests {
                 "Pulso «Pay $5 to continue»",
             ),
             ("Sell", "", "Press “Sell”", "Pulso «Sell»"),
+            ("Rent HD $3.99", "", "Press “Rent HD $3.99”", "Pulso «Rent HD $3.99»"),
             ("Payment", "", "Press “Payment”", "Pulso «Payment»"),
             ("Cancel order", "", "Press “Cancel order”", "Pulso «Cancel order»"),
             // More is asked before it does anything.
@@ -791,6 +796,12 @@ mod tests {
         let own = element("AXButton", "Archive");
         let (cmd, held) = (line_on("press #1", &own), Held::default());
         assert_eq!(said(on(&cmd, Some(&own), &NOTHING, &held))[1], "Pulso «Archive»");
+        // It moves money, or a file.
+        let transfer = element("AXButton", "Transfer");
+        for (does, english) in [(Effect::Pays, "Send the money"), (Effect::Sends, "Press “Transfer”")] {
+            let does = [does].into();
+            assert_eq!(said(on(&cmd, Some(&transfer), &does, &held))[0], english);
+        }
     }
 
     #[test]

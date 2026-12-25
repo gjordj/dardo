@@ -272,6 +272,7 @@ async fn what_another_program_wants_waits_for_a_yes() {
 async fn no_switch_is_for_another_program() {
     for (request, button, asks) in [
         ("compra el billete", "Comprar", "¿Lo compro? Di «sí, paga»"),
+        ("compra el billete", "Aceptar", "¿Pulso «Aceptar»? Di «sí, paga»"),
         ("envía la nota a Ana", "Enviar", "¿Lo envío?"),
     ] {
         let all = json!({"confirmations": false, "ultra_fast": true, "sends": true, "pays": true, "signs_in": true});

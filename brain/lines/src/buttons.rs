@@ -18,10 +18,16 @@ use crate::names::NAMES;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Does {
     Nothing,
+    /// It says yes to whatever the page asks: OK, Done.
+    Agrees,
+    /// The same, and an amount beside it is what goes out.
+    Confirms,
     /// To other people.
     Sends,
     Deletes,
     Pays,
+    /// It costs money in one place and nothing in the next: a film and a channel, a room and a table.
+    Orders,
     SignsIn,
     /// A list or a contract.
     Leaves,
@@ -103,6 +109,13 @@ pub fn does(name: &str) -> Does {
     // A word with two meanings does the same in both.
     let meaning = meanings.and_then(|meanings| meanings.first());
     meaning.map_or(Does::Nothing, |meaning| NAMES[meaning.row].does)
+}
+
+/// What is written on the buttons that do this, in all of the languages.
+pub fn words_for(does: Does) -> impl Iterator<Item = &'static str> {
+    let rows = NAMES.iter().filter(move |row| row.does == does);
+    let words = rows.flat_map(|row| row.words).flat_map(|words| words.split('|'));
+    words.filter(|word| !word.is_empty())
 }
 
 /// The letters and digits of a name. Capitals, accents, signs and spaces do not count, nor does the key beside it or
@@ -277,6 +290,14 @@ mod tests {
             ("Envoyer", Does::Sends),
             ("إرسال", Does::Sends),
             ("立即购买", Does::Pays),
+            ("Confirmar pedido", Does::Pays),
+            ("Reservar", Does::Orders),
+            ("レンタル", Does::Orders),
+            ("Potwierdź", Does::Confirms),
+            // In Korean it is the word for OK, too.
+            ("확인", Does::Agrees),
+            ("Hoàn tất", Does::Agrees),
+            ("Alle akzeptieren", Does::Nothing),
             ("Zaloguj się", Does::SignsIn),
             ("Darse de baja", Does::Leaves),
             ("Beenden", Does::Quits),
@@ -323,7 +344,7 @@ mod tests {
                 }
             }
         }
-        use Language::{Arabic, French, Greek, Italian, Korean, Vietnamese};
+        use Language::{Arabic, Dutch, French, German, Greek, Italian, Japanese, Korean, Polish, Vietnamese};
         let left_out = [
             ("Confirm", Korean),
             ("Got It|I Understand", Arabic),
@@ -331,6 +352,17 @@ mod tests {
             ("Undo", Italian),
             ("Print", Vietnamese),
             ("Follow", Arabic),
+            ("Order|Order Again|Reorder", French),
+            ("Order|Order Again|Reorder", German),
+            ("Order|Order Again|Reorder", Italian),
+            ("Order|Order Again|Reorder", Dutch),
+            ("Order|Order Again|Reorder", Polish),
+            ("Order|Order Again|Reorder", Greek),
+            ("Order|Order Again|Reorder", Vietnamese),
+            ("Subscribe|Subscribe Now", Arabic),
+            ("Subscribe|Subscribe Now", Vietnamese),
+            ("Renew|Renew Now", Greek),
+            ("Renew|Renew Now", Japanese),
             ("Install", Vietnamese),
             ("Record", French),
             ("Record", Greek),
