@@ -76,6 +76,23 @@ fn nobody_who_says_nothing_has_said_yes() {
     assert_eq!(answers(&mut world), [false]);
 }
 
+/// The question says only how many messages they are.
+#[test]
+fn who_gets_a_message_is_there_before_they_are_asked() {
+    const TO: [&str; 3] = ["1. Nora: her talk", "2. Theo: his photo", "3. Ada: her boat"];
+    let mut world = world(Mode::Drive, None).at_work();
+    let mut told = |done: usize, waits: bool| {
+        let list = json!({"steps": TO, "done": done, "waits": waits});
+        world.brain.say("plan.updated", list);
+        world.client.pump(Duration::ZERO).unwrap();
+        world.client.words()
+    };
+    assert_eq!(told(0, true), TO);
+    for done in 0..=3 {
+        assert!(told(done, false).is_empty(), "{done} went out, and they have read it");
+    }
+}
+
 /// They get up to look for their card. "Yes" is no payment, as on the Mac.
 #[test]
 fn money_waits_until_they_say_that_it_pays() {

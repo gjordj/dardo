@@ -606,6 +606,12 @@ pub enum StepState<'a> {
 }
 
 impl PlanUpdated {
+    /// The question that comes next can be about all of it, and says only how many parts it has. So the user has to see
+    /// it, also where no other list is shown.
+    pub fn is_asked_about(&self) -> bool {
+        self.waits && self.done == 0
+    }
+
     /// Of the step at this place, from 0.
     pub fn state(&self, place: usize) -> StepState<'_> {
         let is_it = |step: &&StepWhy| step.step == place;
