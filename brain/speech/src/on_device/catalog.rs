@@ -8,6 +8,8 @@
 
 use std::fmt;
 
+use dardo_text::Language;
+
 /// How a model's graphs are run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Family {
@@ -48,7 +50,25 @@ impl SpeechModel {
     pub fn bytes(&self) -> u64 {
         self.files.iter().map(|f| f.bytes).sum()
     }
+
+    /// What it writes down, of the languages that Dardo knows.
+    pub fn hears(&self) -> impl Iterator<Item = Language> {
+        let has_learned = move |language: &Language| match self.family {
+            Family::Cohere => self.languages.contains(&language.code()),
+            Family::Parakeet { .. } => !NOT_OF_EUROPE.contains(language),
+        };
+        Language::ALL.into_iter().filter(has_learned)
+    }
 }
+
+/// No Parakeet has learned these.
+const NOT_OF_EUROPE: [Language; 5] = [
+    Language::Arabic,
+    Language::Japanese,
+    Language::Korean,
+    Language::Chinese,
+    Language::Vietnamese,
+];
 
 const fn file(name: &'static str, bytes: u64, sha256: &'static str) -> ModelFile {
     ModelFile { name, bytes, sha256 }
@@ -180,6 +200,17 @@ mod tests {
             MODELS.iter().map(|m| m.folder).collect::<HashSet<_>>().len(),
             MODELS.len()
         );
+    }
+
+    #[cfg(feature = "engine")]
+    #[test]
+    fn who_was_trained_in_europe_hears_nobody_from_elsewhere() {
+        let hears = |spec: &str| find(spec).unwrap().hears().collect::<Vec<_>>();
+        assert_eq!(hears("cohere:transcribe-2-nano"), Language::ALL);
+        for parakeet in ["parakeet:v3", "parakeet:ultra"].map(hears) {
+            assert_eq!(parakeet.len(), 9);
+            assert_eq!(parakeet.last(), Some(&Language::Greek));
+        }
     }
 
     #[cfg(feature = "engine")]

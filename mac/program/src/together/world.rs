@@ -19,6 +19,7 @@ use dardo_kernel::testing::{Reply, ScriptedModel};
 use dardo_kernel::{Config, Conversation, Job, Model, Recognizer};
 use dardo_protocol::Mode;
 use dardo_protocol::brain::End;
+use dardo_speech::find;
 use dardo_stage::testing::Read;
 use futures_util::future::{LocalBoxFuture, ready};
 use tokio::sync::{Notify, oneshot};
@@ -269,9 +270,11 @@ impl dardo_app::Brains for Equipped {
     }
 
     fn speech_models(&self) -> Vec<SpeechModel> {
+        let ear = find("cohere:transcribe-2-nano").unwrap();
         vec![SpeechModel {
-            spec: "cohere:transcribe-2-nano".into(),
+            spec: ear.spec.into(),
             is_here: true,
+            hears: ear.hears().collect(),
         }]
     }
 

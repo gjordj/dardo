@@ -1,6 +1,7 @@
 //! Which session there is now, or why there can be none.
 
 use dardo_data::Lack;
+use dardo_kernel::Config;
 use dardo_kernel::config::split_spec;
 use dardo_language::{Texts, notices};
 use dardo_protocol::{Label, Mode};
@@ -108,7 +109,7 @@ impl App {
         self.broken = None;
         match news {
             Ok(thinker) => {
-                self.tongue = self.knows_tongue(&thinker.config.stt_language).then(self.tongue);
+                self.tongue = self.knows_tongue(&thinker.config).then(self.tongue);
                 self.thinker = Some(thinker);
                 self.let_programs_ask();
                 self.look_at_models();
@@ -122,12 +123,18 @@ impl App {
         }
     }
 
-    /// Before they say anything. `chosen`: whoever chose the language that they speak
-    /// is answered in it, too.
-    fn knows_tongue(&self, chosen: &str) -> Tongue {
-        match chosen {
+    /// Before they say anything. Whoever chose the language that they speak is answered
+    /// in it, too.
+    fn knows_tongue(&self, config: &Config) -> Tongue {
+        let tongue = match &*config.stt_language {
             "" => Tongue::first_of(&self.ports.mac.languages()),
             chosen => Tongue::first_of(&[chosen.to_owned()]),
+        };
+        let is_deaf_to = |theirs| self.named(config).any(|model| !model.hears.contains(&theirs));
+        match tongue {
+            // They would be told to say what nobody can write down.
+            Tongue::Other(theirs) if is_deaf_to(theirs) => Tongue::Neither,
+            tongue => tongue,
         }
     }
 

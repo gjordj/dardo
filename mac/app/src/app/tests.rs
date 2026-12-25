@@ -389,6 +389,7 @@ fn speech_model(spec: &str, is_here: bool) -> SpeechModel {
     SpeechModel {
         spec: spec.into(),
         is_here,
+        hears: Language::ALL.into(),
     }
 }
 

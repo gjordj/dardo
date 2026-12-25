@@ -58,6 +58,26 @@ async fn an_english_mac_shows_english_and_answers_in_the_language_that_it_hears(
     assert_eq!(says.as_deref(), Some("Muted. Press Control twice to unmute."));
 }
 
+/// They chose a speech model that has never learned theirs.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn nobody_is_told_to_say_what_it_cannot_write_down() {
+    let told = async |hears: &[Language]| {
+        let world = World::live();
+        world.mac.languages.replace(vec!["ja-JP".into(), "en-US".into()]);
+        let mut model = speech_model(EAR, true);
+        model.hears = hears.into();
+        world.brains.speech_models.replace(vec![model]);
+        let world = world.hears().await;
+        announce(&world, "q1").await;
+        world.scene().notice.unwrap().1
+    };
+    assert_eq!(told(&Language::ALL).await, "Say “キャンセル” to cancel");
+    assert_eq!(
+        told(&[Language::English, Language::Greek]).await,
+        "Say “cancel” to cancel"
+    );
+}
+
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn another_language_is_seen_at_once() {
     let world = speaks_spanish().await;
