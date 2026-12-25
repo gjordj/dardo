@@ -548,6 +548,44 @@ mod tests {
         }
     }
 
+    /// They type something else while it is at the list. The model reads that the rest of it
+    /// comes after that, and how.
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn a_list_goes_on_after_what_came_in_between() {
+        let thinks = Reply {
+            before_first: Duration::from_secs(9999),
+            ..Reply::from("DONE")
+        };
+        let replies = [
+            "plan \"1. Lock the door\" \"2. Count the till\"\nskip 1 \"it was so already\"\npress tab".into(),
+            thinks,
+            "It leaves at seven.\nplan".into(),
+            "press space".into(),
+            "tick 2\nDONE".into(),
+        ];
+        let (world, model) = world::<Reply>("drive", replies);
+        for words in ["close the shop as it says there", "when does the train leave?"] {
+            world.session.planning.begin(typed(words)).await.unwrap();
+            sleep(Duration::from_secs(3)).await;
+        }
+        let told = model.prompt(2);
+        for part in [
+            "This request stopped another one of theirs that was at work: \"close the shop as it says there\".",
+            "They had asked: \"close the shop as it says there\".",
+            "If this request stopped it, do what they ask for now first, and then write that word.",
+        ] {
+            assert!(told.contains(part), "{part}: {told}");
+        }
+        assert_eq!(world.app.lines(), ["press tab", "press space"]);
+        assert_eq!(
+            world.app.values("say", "text"),
+            [
+                "It leaves at seven.",
+                "1 of 2 steps done, 1 skipped: 1 (it was so already)."
+            ]
+        );
+    }
+
     /// Claude Code asks for something while their list waits, and has a list for that.
     #[tokio::test(flavor = "local", start_paused = true)]
     async fn another_program_neither_reads_their_list_nor_takes_its_place() {

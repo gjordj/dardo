@@ -583,12 +583,14 @@ impl Tools {
     }
 
     /// What the model has to know of a procedure that was broken off, before it does
-    /// what they say now.
+    /// what they say now. A request that stopped another one is told so, and to do the
+    /// rest of that one after it: here it reads how.
     pub fn broken_off(&self) -> Option<String> {
         let BrokenOff { asked, plan, .. } = self.past.list()?;
         Some(format!(
             "A list of theirs was broken off: {}. They had asked: {asked:?}. If these words go on with it, your whole \
-             reply is the one word plan, without any parts: you get all of it, and how each step ended. Else leave it.",
+             reply is the one word plan, without any parts: you get all of it, and how each step ended. If this \
+             request stopped it, do what they ask for now first, and then write that word. Else leave it.",
             plan.progress(true)
         ))
     }
