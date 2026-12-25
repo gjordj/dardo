@@ -66,6 +66,7 @@ mod several;
 mod shop;
 mod spoken;
 mod still;
+mod sum;
 #[cfg(test)]
 mod testing;
 mod total;

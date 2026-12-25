@@ -1,5 +1,6 @@
 //! The sum that a window shows beside the word "total", for a button that only says "Pay now".
-//! They pay by what they read here, so nothing is guessed: two of them that differ are none.
+//! They pay by what they read here, so nothing is guessed: two of them that differ are none, and
+//! so is one with more to it, as "18 €" with "40" behind it or "$10" with "/month".
 
 use std::sync::LazyLock;
 
@@ -11,8 +12,7 @@ use regex::Regex;
 use crate::linear::build;
 use crate::reading::normalize;
 use crate::still::is_still;
-use crate::word_tables::CURRENCIES;
-use crate::words::{amount, amounts, is_as_much, only_words, without_amounts};
+use crate::words::{amount, amounts, has_an_amount, is_as_much, is_some_money, only_words, without_amounts};
 
 /// What is there only to be read.
 const TEXTS: [&str; 2] = ["AXStaticText", "text"];
@@ -80,25 +80,28 @@ pub(crate) fn total<'a>(listed: &'a [Element], button: &Element) -> Option<&'a s
     // In a list of bills there is one at each of them, and the total is that of all. One somewhere
     // else is that of another window.
     let mut called_so = listed.iter().filter(|it| is_still(button, it));
-    let is_it = called_so.next()?.area.is_where(button.area) && called_so.next().is_none();
-    if !is_it {
+    let it = called_so.next()?;
+    // What stands behind a dialog is not about it. Of one that only one of them knows nobody can
+    // tell what stands in it.
+    let is_it = it.area.is_where(button.area) && it.dialog.is_empty() == button.dialog.is_empty();
+    if !is_it || called_so.next().is_some() {
         return None;
     }
-    let texts: Vec<&Element> = listed.iter().filter(|it| TEXTS.contains(&it.role.as_str())).collect();
+    let is_text = |text: &&Element| TEXTS.contains(&text.role.as_str()) && text.dialog == it.dialog;
+    let texts: Vec<&Element> = listed.iter().filter(is_text).collect();
     let totals = texts.iter().filter(|text| is_a_total(words(text)));
-    let mut sums = totals.flat_map(|&total| sums_of(total, &texts));
-    let first = sums.next()?;
-    sums.all(|other| is_as_much(other, first)).then_some(first)
+    let sums: Option<Vec<_>> = totals.map(|&total| sums_of(total, &texts)).collect();
+    let sums = sums?.concat();
+    let first = *sums.first()?;
+    let is_one = sums.iter().all(|other| is_as_much(other, first));
+    (is_one && is_some_money(first)).then_some(first)
 }
 
 /// All of it is one of the names, with the sum or without it.
-fn is_a_total(text: &str) -> bool {
+pub(crate) fn is_a_total(text: &str) -> bool {
     static NAME: LazyLock<Regex> = LazyLock::new(|| {
         let names = format!("(?:{})(?: (?:{WITH_TAX}))?", Language::ALL.map(names).join("|"));
-        build(&format!(
-            "^{}(?: (?:{CURRENCIES}))?$",
-            without_marks(&normalize(&names))
-        ))
+        build(&format!("^{}(?: (?:eur|usd|gbp))?$", without_marks(&normalize(&names))))
     });
     // A sum that is taken off, or only about right.
     let is_exact = !text.contains(['-', '−', '–', '~', '≈']);
@@ -106,18 +109,34 @@ fn is_a_total(text: &str) -> bool {
 }
 
 /// What it says itself, or what follows it on its line up to the first text that is no sum. An old price beside the new
-/// one is two of them.
-fn sums_of<'a>(total: &'a Element, texts: &[&'a Element]) -> Vec<&'a str> {
+/// one is two of them. `None`: there is one, and it is not all.
+fn sums_of<'a>(total: &'a Element, texts: &[&'a Element]) -> Option<Vec<&'a str>> {
+    let is_all = |text: &Element, sum: &str| {
+        let mut beside = texts.iter().filter(|it| **it != total && touches(text, it));
+        beside.all(|it| is_nothing(words(it), sum) || alone(words(it)).is_some_and(|other| is_as_much(other, sum)))
+    };
     let own: Vec<&str> = amounts(words(total)).collect();
     if !own.is_empty() {
-        return own;
+        return own.iter().all(|sum| is_all(total, sum)).then_some(own);
     }
-    let behind = texts
-        .iter()
-        .filter_map(|&text| Some((far_behind(total, text)?, words(text))));
-    let mut behind: Vec<(i64, &str)> = behind.filter(|(_, words)| !is_nothing(words)).collect();
+    let behind = texts.iter().filter_map(|&text| Some((far_behind(total, text)?, text)));
+    let mut behind: Vec<(i64, &Element)> = behind.collect();
     behind.sort_by_key(|(far, _)| *far);
-    behind.into_iter().map_while(|(_, words)| alone(words)).collect()
+    let texts: Vec<&Element> = behind.into_iter().map(|(_, text)| text).collect();
+    // The head of a column has none.
+    let Some(at) = texts.iter().position(|text| has_an_amount(words(text))) else {
+        return Some(vec![]);
+    };
+    let first = alone(words(texts[at]));
+    if !texts[..at]
+        .iter()
+        .all(|text| is_nothing(words(text), first.unwrap_or_default()))
+    {
+        return Some(vec![]);
+    }
+    first?;
+    let sums = texts[at..].iter().map_while(|&text| Some((text, alone(words(text))?)));
+    sums.map(|(text, sum)| is_all(text, sum).then_some(sum)).collect()
 }
 
 /// So many pixels behind it on its line, the way it is read.
@@ -133,16 +152,40 @@ fn far_behind(total: &Element, text: &Element) -> Option<i64> {
     (is_on_its_line && far >= -1).then_some(far)
 }
 
+/// Nothing is between them, on its line or a little over it, as small cents are.
+fn touches(text: &Element, other: &Element) -> bool {
+    let (here, there) = (text.area, other.area);
+    let is_level = here.y < there.y + there.h && there.y < here.y + here.h;
+    let middle = here.center().0;
+    let far = match () {
+        () if there.x >= middle => there.x - (here.x + here.w),
+        () if there.x + there.w <= middle => here.x - (there.x + there.w),
+        () => return false,
+    };
+    is_level && far < here.h
+}
+
 /// The sum that this text is. `None`: it says more, if only that it is a part or less than nothing.
 fn alone(text: &str) -> Option<&str> {
     let sum = amount(text)?;
-    is_nothing(&text.replace(sum, " ")).then_some(sum)
+    is_nothing(&text.replace(sum, " "), sum).then_some(sum)
 }
 
-/// At most the name of a currency, or what points to a note.
-fn is_nothing(text: &str) -> bool {
-    static NOTHING: LazyLock<Regex> = LazyLock::new(|| build(&format!(r"(?i)^\s*(?:{CURRENCIES})?\s*[*:]?\s*$")));
-    NOTHING.is_match(text)
+/// It adds nothing to the sum: the name of its currency, that the tax is in it, or what points to a note.
+fn is_nothing(text: &str, sum: &str) -> bool {
+    static NOTHING: LazyLock<Regex> = LazyLock::new(|| {
+        let tax = without_marks(&normalize(WITH_TAX));
+        build(&format!(r"^[\s*:().]*(?:(eur)|(usd)|(gbp)|{tax})?[\s*:().]*$"))
+    });
+    // "$25.00" and "CAD" is less than it seems.
+    let is_its_own = |found: regex::Captures| {
+        let signs = ["€", "$", "£"].into_iter().zip(1..);
+        signs
+            .filter(|(_, at)| found.get(*at).is_some())
+            .all(|(sign, _)| sum.contains(sign))
+    };
+    let text = without_marks(&normalize(text));
+    NOTHING.captures(&text).is_some_and(is_its_own)
 }
 
 fn words(text: &Element) -> &str {
@@ -234,6 +277,48 @@ mod tests {
                 None,
             ),
             (&[("Total ahorrado", 500, 160), ("2,00 €", 700, 160)], None),
+            (&[("Total", 500, 160), ("3 x 20 €", 700, 160)], None),
+            (&[("Total", 500, 160), ("0,00 €", 700, 160)], None),
+            // The next text begins right behind it, and it goes on there.
+            (&[("Total", 500, 160), ("18 €", 700, 160), ("40", 781, 160)], None),
+            (&[("Total", 500, 160), ("$18", 700, 160), (".40", 781, 145)], None),
+            (&[("Total: 18 €", 500, 160), ("40", 581, 160)], None),
+            (
+                &[
+                    ("Total", 500, 160),
+                    ("$10", 700, 160),
+                    ("/month, billed yearly", 781, 160),
+                ],
+                None,
+            ),
+            (
+                &[
+                    ("Total", 500, 160),
+                    ("18,40 €", 700, 160),
+                    ("+ gastos de envío", 785, 160),
+                ],
+                None,
+            ),
+            (&[("Total", 500, 160), ("$18.40", 700, 160), ("CAD", 785, 160)], None),
+            // Or it does not.
+            (
+                &[("Total", 500, 160), ("$18.40", 700, 160), ("USD", 785, 160)],
+                Some("$18.40"),
+            ),
+            (
+                &[("Total", 500, 160), ("18,40 €", 700, 160), ("(IVA incluido)", 785, 160)],
+                Some("18,40 €"),
+            ),
+            (
+                &[
+                    ("Total", 500, 160),
+                    ("18,40 €", 700, 160),
+                    ("Envío", 900, 160),
+                    ("desde 3,40 €", 1000, 160),
+                ],
+                Some("18,40 €"),
+            ),
+            (&[("Total: ₹1,29,999", 500, 160)], Some("₹1,29,999")),
             // It is not beside it.
             (&[("Total", 500, 160), ("18,40 €", 700, 190)], None),
             (&[("4,90 €", 100, 160), ("Total", 500, 160)], None),

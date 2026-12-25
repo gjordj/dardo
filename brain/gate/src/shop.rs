@@ -4,6 +4,7 @@
 use std::sync::LazyLock;
 
 use dardo_lines::Element;
+use dardo_lines::buttons::{Does, does};
 use dardo_text::unicode::lower_without_marks;
 use regex::Regex;
 
@@ -11,7 +12,7 @@ use crate::effect::Effect;
 use crate::fields::is_address_bar;
 use crate::linear::{any_word, build};
 use crate::question::NAME_CHARS;
-use crate::words::effects;
+use crate::words::{effects, only_words};
 
 /// They take the money for somebody else, and only their name is in the address.
 #[rustfmt::skip]
@@ -41,15 +42,17 @@ pub(crate) fn shop(listed: &[Element], button: &Element) -> Option<String> {
     Some(texts.flat_map(parts).find(is_spelled).unwrap_or(host).to_owned())
 }
 
-/// It goes to a person, and the page is that of a bank.
-fn is_a_transfer(button: &str) -> bool {
+/// It goes to a person, and the page is that of a bank: a total there is all that they have.
+pub(crate) fn is_a_transfer(button: &str) -> bool {
     static WORDS: LazyLock<Regex> = LazyLock::new(|| {
         any_word("transfer(?:ir)?|transférer|transférez|virement|überweisen|überweisung|wire|bonifico|przelew|przelej")
     });
     let is_one = |word: &&str| button.contains(word);
-    WORDS.is_match(button)
+    let sends = WORDS.is_match(button)
         || effects(button).contains(&Effect::Sends)
-        || ["转账", "轉帳", "送金", "송금"].iter().any(is_one)
+        || ["转账", "轉帳", "送金", "송금"].iter().any(is_one);
+    // "Submit order" sends one.
+    sends && !only_words(button).is_some_and(|name| does(&name) == Does::Pays)
 }
 
 /// `tostado.example` of "https://www.tostado.example/checkout/3". `None`: they are writing something else there.
@@ -143,6 +146,8 @@ mod tests {
             ("Send money", None),
             ("Überweisen", None),
             ("送金する", None),
+            // That is what is sent.
+            ("Submit order", Some("Tostado")),
         ] {
             let listed = [bank.clone(), tab.clone()];
             assert_eq!(

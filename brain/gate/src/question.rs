@@ -23,11 +23,14 @@ use crate::effect::{Effect, Effects};
 use crate::fields::{is_mail, is_password, is_row, is_terminal, keeps_return, reader, takes_text};
 use crate::keys::{Held, is_delete_key, is_focus_key, keys_of};
 use crate::linear::build;
-use crate::payment::{paid_by, pays_somebody};
+use crate::payment::{costs_more_than_a_sum, paid_by};
 use crate::phrases::{self as says, BUTTONS, Named, Phrase};
+use crate::sum::Money;
 use crate::words::{amount, effects, is_for_a_message, only_words, what_goes};
 
 pub(crate) const NAME_CHARS: usize = 40;
+/// Of a name that is about money. They say yes to all of that.
+const MONEY_CHARS: usize = 80;
 const TEXT_CHARS: usize = 70;
 
 /// The gravest first.
@@ -75,6 +78,8 @@ pub(crate) struct Line<'a> {
     pub on: Option<&'a Element>,
     /// What it may do, if anybody knows.
     pub does: Option<&'a Effects>,
+    /// Money may go out by it.
+    pub costs: bool,
     /// The command that it runs, if it is one.
     pub runs: Option<&'a str>,
     /// Before it runs.
@@ -246,35 +251,32 @@ impl Line<'_> {
     /// What a button does whose name says only that. `None`: it says more, or
     /// nobody knows it.
     fn does_by_name(&self, on: &Element) -> Option<String> {
-        static NAMED: LazyLock<Vec<Regex>> = LazyLock::new(|| BUTTONS.iter().map(|it| whole(it.names)).collect());
-        static AGREES: LazyLock<Regex> = LazyLock::new(|| whole(says::AGREES));
         let grave = |does: Effect| GRAVE.iter().position(|it| *it == does);
         let by_dialog = effects(&on.dialog);
         let by_dialog = GRAVE.into_iter().find(|does| by_dialog.contains(does));
 
         let payment = paid_by(on, self.listed);
-        if pays_somebody(on.name()).is_some() {
+        if Money::of(on.name()).who().is_some() {
             return self.pays_them(&payment);
         }
         let name = only_words(on.name())?;
-        let named = NAMED
-            .iter()
-            .position(|names| names.is_match(&name))
-            .map(|i| &BUTTONS[i]);
-        let button: &Named = match named {
+        let button: &Named = match named(&name) {
             // "Transfer" moves files, too.
             Some(own) if own.does == Effect::Pays && self.may(Effect::Sends) && !self.may(Effect::Pays) => return None,
             // "Send" in a dialog about a payment says too little.
             Some(own) if by_dialog.is_some_and(|other| grave(other) < grave(own.does)) => return None,
             Some(own) => own,
             // "OK" does what the dialog says.
-            None if AGREES.is_match(&name) => BUTTONS.iter().find(|it| Some(it.does) == by_dialog)?,
+            None if is_a_yes(&name) => BUTTONS.iter().find(|it| Some(it.does) == by_dialog)?,
             None => return None,
         };
-        if button.does == Effect::Pays
-            && let Some(words) = self.pays_them(&payment)
-        {
-            return Some(words);
+        if button.does == Effect::Pays {
+            if let Some(words) = self.pays_them(&payment) {
+                return Some(words);
+            }
+            if payment.amount.is_none() && costs_more_than_a_sum(on) {
+                return None;
+            }
         }
         let about = match button.does {
             Effect::Deletes => what_goes(&on.dialog).map(|name| self.tongue.quote(&short(name, NAME_CHARS))),
@@ -318,7 +320,8 @@ impl Line<'_> {
     }
 
     fn name(&self, phrase: Phrase, name: &str) -> String {
-        self.fill(phrase, &self.tongue.quote(&short(name, NAME_CHARS)))
+        let most = if self.costs { MONEY_CHARS } else { NAME_CHARS };
+        self.fill(phrase, &self.tongue.quote(&short(name, most)))
     }
 
     fn text(&self, phrase: Phrase, text: &str) -> String {
@@ -337,6 +340,19 @@ impl Line<'_> {
 /// On a PC a chat may be written in a document.
 fn is_written_in(element: &Element) -> bool {
     takes_text(element) || keeps_return(element)
+}
+
+/// What a button does that is called just so, as [`only_words`] writes it.
+pub(crate) fn named(name: &str) -> Option<&'static Named> {
+    static NAMED: LazyLock<Vec<Regex>> = LazyLock::new(|| BUTTONS.iter().map(|it| whole(it.names)).collect());
+    let at = NAMED.iter().position(|names| names.is_match(name))?;
+    Some(&BUTTONS[at])
+}
+
+/// It says yes to what stands beside it, and nothing else.
+pub(crate) fn is_a_yes(name: &str) -> bool {
+    static AGREES: LazyLock<Regex> = LazyLock::new(|| whole(says::AGREES));
+    AGREES.is_match(name)
 }
 
 /// The whole name is one of these, with a yes before it or a "now" behind it.
@@ -368,6 +384,7 @@ mod tests {
             cmd,
             on,
             does: Some(does),
+            costs: false,
             runs: None,
             held,
             platform: Platform::Macos,

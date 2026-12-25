@@ -639,6 +639,7 @@ impl Gate {
             cmd,
             on,
             does,
+            costs,
             runs: runs.as_deref(),
             held: &held,
             platform: self.settings.platform,
