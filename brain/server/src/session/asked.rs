@@ -210,6 +210,11 @@ impl Asked {
         self.agreed.borrow().as_ref().map(Agreed::covers)
     }
 
+    /// Whether somebody else on that list gets one by their yes.
+    pub fn has_a_next(&self) -> bool {
+        self.agreed.borrow().as_ref().is_some_and(Agreed::has_a_next)
+    }
+
     /// A message goes out to somebody. Whether it is one of that list.
     pub fn goes_out(&self) -> bool {
         self.agreed.borrow_mut().as_mut().is_some_and(Agreed::goes_out)

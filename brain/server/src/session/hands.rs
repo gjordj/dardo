@@ -281,7 +281,7 @@ impl Confirm for RunHands {
     fn asked_for(&self) -> AskedFor {
         let asked = self.asked.cause().asked.told_in(self.tongue);
         match self.asked.is_on_their_list() {
-            Some(is_on_it) => asked.with_a_list(is_on_it),
+            Some(is_on_it) => asked.with_a_list(is_on_it).with_a_next(self.asked.has_a_next()),
             None => asked,
         }
     }
