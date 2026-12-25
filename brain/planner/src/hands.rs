@@ -95,8 +95,8 @@ pub trait Hands {
     }
 
     /// Who may have their message already, of a list of them that the user said yes to: it
-    /// is still open there. The model looks before anything else goes out, and is told so
-    /// once. Without this, nobody has.
+    /// is still open there. The model looks before it writes to anybody else, and is told
+    /// so once. Without this, nobody has.
     fn may_have_theirs(&self) -> Option<String> {
         None
     }

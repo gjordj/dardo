@@ -143,7 +143,10 @@ pub fn no_field() -> Refusal {
 
 /// A message to somebody whom the model has not seen there and nobody named.
 pub fn for_a_stranger(line: &str, who: &str) -> Refusal {
-    let what = format!("what has the keys is a message to {}, whom nobody named", quote(who));
+    let what = format!(
+        "what has the keys is a message to {}, and nobody said that this is for them",
+        quote(who)
+    );
     let then = "look which chat is open, and write there only if it is the right one";
     Refusal {
         why: format!("refused: {what}: {then}"),

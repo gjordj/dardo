@@ -290,15 +290,14 @@ impl Runner {
         let hands = &self.parts.hands;
         let writes = cmd.typed().is_some() || cmd.presses_return();
         let who = checked.target.as_deref().filter(|_| writes).and_then(reader);
-        if let Some(who) = who.filter(|who| !hands.knows(who)) {
-            return Err(refusal::for_a_stranger(&cmd.written, who));
+        let is_for_somebody = who.is_some() || checked.sends_to_somebody();
+        if is_for_somebody && let Some(before) = hands.may_have_theirs() {
+            return Err(refusal::may_be_there(&cmd.written, &before));
         }
-        if checked.sends_to_somebody()
-            && let Some(who) = hands.may_have_theirs()
-        {
-            return Err(refusal::may_be_there(&cmd.written, &who));
+        match who.filter(|who| !hands.knows(who)) {
+            Some(who) => Err(refusal::for_a_stranger(&cmd.written, who)),
+            None => Ok(checked),
         }
-        Ok(checked)
     }
 
     /// What has the keys as the user is asked about a line for it, if anybody can

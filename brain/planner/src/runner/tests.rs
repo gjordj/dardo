@@ -314,11 +314,13 @@ async fn a_message_is_not_for_a_stranger() {
 /// It went out, and the list does not say so yet.
 #[tokio::test(start_paused = true)]
 async fn the_model_looks_once_before_anybody_gets_a_message_twice() {
-    for (line, name, sends) in [
+    for (line, name, is_for_somebody) in [
+        ("type \"At seven.\"", "Type a message to Ana", true),
         ("press return", "Type a message to Ana", true),
-        ("type \"At seven.\\n\"", "Type a message to Ana", true),
-        // Nobody gets these.
-        ("type \"At seven.\"", "Type a message to Ana", false),
+        ("press return", "Message", true),
+        // Nobody can tell yet, or nobody gets it.
+        ("type \"At seven.\"", "Message", false),
+        ("type \"Ana\"", "Type to search", false),
         ("press return", "Type to search", false),
     ] {
         let world = World::new(settings());
@@ -334,12 +336,13 @@ async fn the_model_looks_once_before_anybody_gets_a_message_twice() {
         LocalSet::new()
             .run_until(async {
                 let log = act(&[line, "say \"Sent.\""]).await;
-                assert_eq!(log[0].ran(), !sends, "{log:?}");
-                assert_eq!(world.hands.ran().len(), if sends { 0 } else { 2 }, "{line} in {name}");
+                assert_eq!(log[0].ran(), !is_for_somebody, "{log:?}");
+                let ran = if is_for_somebody { 0 } else { 2 };
+                assert_eq!(world.hands.ran().len(), ran, "{line} in {name}");
                 let news = runner.story.take_news().concat();
                 assert_eq!(
                     news.contains("the message to \"Ana\" may be there already"),
-                    sends,
+                    is_for_somebody,
                     "{news}"
                 );
                 assert_eq!(runner.halt.stopped(), None, "it may go on from there");
