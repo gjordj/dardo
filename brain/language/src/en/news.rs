@@ -45,7 +45,7 @@ const VERSIONS: &[Version] = &[
         ],
         better: &[
             "It never pays a second time by itself: it asks you",
-            "A tab by its number: “third tab”, in all 14 languages",
+            "A tab by its number: “tab three”, in all 14 languages",
             "After a search it goes on at once",
         ],
     },
