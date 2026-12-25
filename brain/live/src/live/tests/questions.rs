@@ -200,6 +200,35 @@ async fn money_goes_by_a_yes_that_says_so_and_by_no_other() {
         .await;
 }
 
+/// They leave one of them out first, and see the list without him.
+#[tokio::test(start_paused = true)]
+async fn one_spoken_yes_is_for_a_whole_list_of_messages() {
+    LocalSet::new()
+        .run_until(async {
+            let said = ["di a cada uno que me mudo", "a Theo no", "sí"];
+            let replies = [
+                "messages \"Nora: la casa\" \"Theo: la casa\" \"Ada: la casa\"",
+                "messages \"Nora: la casa\" \"Ada: la casa\"\npress tab",
+                "tick 1\npress down",
+                "tick 2\nDONE Hecho.",
+            ];
+            let call = Call::start(ok(&said), replies).await;
+            for _ in said {
+                assert!(call.lines().is_empty(), "none goes out before their yes");
+                call.say().await;
+            }
+            sleep(Duration::from_secs(9)).await;
+            let desk = &call.world.desk;
+            assert_eq!(desk.lists.take(), [vec!["Nora", "Theo", "Ada"], vec!["Nora", "Ada"]]);
+            assert_eq!(desk.answers.take(), [Says::Yes]);
+            assert_eq!(call.lines(), ["press tab", "press down"]);
+            assert!(call.model.prompt(1).contains("[the user said] a Theo no"));
+            let news = call.news();
+            assert!(news.contains(&says("2 de 2 mensajes enviados. Hecho.")), "{news:?}");
+        })
+        .await;
+}
+
 /// Whatever it is about: they want something else.
 #[tokio::test(start_paused = true)]
 async fn a_word_that_asks_for_something_takes_the_question_back() {

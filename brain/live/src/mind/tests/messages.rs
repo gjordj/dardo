@@ -1,0 +1,202 @@
+//! Several messages, each to somebody else: they see who gets one, and say yes once.
+
+use super::*;
+
+const TO_FOUR: &str = "messages \"Nora: her talk\" \"Theo: his photo\" \"Ada: her post\" \"Zoe: her boat\"";
+const ALL: [&str; 4] = ["Nora", "Theo", "Ada", "Zoe"];
+
+/// They are asked, and say this. Then they are asked again, and say the next.
+async fn they_say(world: &World, answers: &[&str]) {
+    for words in answers {
+        while world.desk.question().is_none() {
+            sleep(Duration::from_millis(10)).await;
+        }
+        world.desk.answer(words, world.desk.question().as_ref());
+    }
+}
+
+/// The people on each list that they were asked about.
+fn asked_about(world: &World) -> Vec<Vec<String>> {
+    world.desk.lists.borrow().clone()
+}
+
+/// One after another: the tick of the last one, and then the next.
+fn one_by_one(first: &str, messages: usize) -> Vec<String> {
+    let next = |n: usize| format!("tick {}\nclick {n} 1", n - 1);
+    let begins = format!("{first}\nclick 1 1");
+    let ends = format!("tick {messages}\nDONE That was it.");
+    [begins]
+        .into_iter()
+        .chain((2..=messages).map(next))
+        .chain([ends])
+        .collect()
+}
+
+fn scripted(replies: &[String]) -> Rc<ScriptedModel> {
+    ScriptedModel::new(replies.iter().map(|reply| &**reply))
+}
+
+#[tokio::test(start_paused = true)]
+async fn they_say_yes_once_and_hear_how_many_went_out() {
+    let world = World::new();
+    let model = scripted(&one_by_one(TO_FOUR, 4));
+    let work = errand(&world, &model, &Past::default());
+    let says_yes = async {
+        while world.desk.question().is_none() {
+            sleep(Duration::from_millis(10)).await;
+        }
+        assert!(world.desk.lines.borrow().is_empty(), "nothing goes out before that");
+        let shown = lists(&world).pop().unwrap();
+        assert!(shown.waits && !shown.is_agreed);
+        assert_eq!(
+            shown.steps[1].says, "2. Theo: his photo",
+            "they see what each of them gets"
+        );
+        they_say(&world, &["sí"]).await;
+    };
+    let (ended, ()) = join(work.run(vec![], "tell each of them how good it was"), says_yes).await;
+    assert_eq!(asked_about(&world), [ALL]);
+    assert_eq!(
+        *world.desk.lines.borrow(),
+        ["click 1 1", "click 2 1", "click 3 1", "click 4 1"]
+    );
+    let words = "4 of 4 messages sent. That was it.";
+    assert!(matches!(&ended, Answer::Given(said) if said == words), "{ended:?}");
+    let shown = lists(&world);
+    assert!(shown[1..].iter().all(|list| list.is_agreed && !list.waits));
+    let told = model.prompt(1);
+    for part in [
+        "\nmessages (0 of 4 are over. Next: \"1. Nora: her talk\". Do them one after another",
+        "They said yes to these and to no others",
+    ] {
+        assert!(told.contains(part), "{part}: {told}");
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn without_a_yes_nothing_of_the_list_is_left() {
+    let world = World::new();
+    let model = scripted(&[format!("{TO_FOUR}\nclick 1 1"), "DONE All right.".into()]);
+    let work = errand(&world, &model, &Past::default());
+    let (ended, ()) = join(
+        work.run(vec![], "tell each of them how good it was"),
+        they_say(&world, &["no"]),
+    )
+    .await;
+    assert!(
+        matches!(&ended, Answer::Given(said) if said == "All right."),
+        "{ended:?}"
+    );
+    assert!(world.desk.lines.borrow().is_empty(), "what was to follow it did not");
+    assert_eq!(lists(&world).last(), Some(&Plan::default()));
+    let told = model.prompt(1);
+    assert!(
+        told.contains("\"Zoe: her boat\" (they did not say yes)\nclick 1 1 (not run"),
+        "{told}"
+    );
+}
+
+/// They see the new list, and are asked with its number. Two are few, and they were asked
+/// about more.
+#[tokio::test(start_paused = true)]
+async fn whom_they_leave_out_is_not_on_the_list_that_they_say_yes_to() {
+    let world = World::new();
+    let of_three = "messages \"Nora: her talk\" \"Theo: his photo\" \"Ada: her post\"";
+    let of_two = "messages \"Nora: her talk\" \"Ada: her post\"";
+    let replies = [vec![of_three.to_owned()], one_by_one(of_two, 2)].concat();
+    let model = scripted(&replies);
+    let (adds, more) = unbounded_channel();
+    let work = Errand {
+        more,
+        ..errand(&world, &model, &Past::default())
+    };
+    let they_talk = async {
+        while world.desk.question().is_none() {
+            sleep(Duration::from_millis(10)).await;
+        }
+        adds.send("not to Theo".to_owned()).unwrap();
+        while asked_about(&world).len() < 2 {
+            sleep(Duration::from_millis(10)).await;
+        }
+        they_say(&world, &["yes"]).await;
+    };
+    let (ended, ()) = join(work.run(vec![], "tell each of them how good it was"), they_talk).await;
+    assert_eq!(asked_about(&world), [vec!["Nora", "Theo", "Ada"], vec!["Nora", "Ada"]]);
+    let words = "2 of 2 messages sent. That was it.";
+    assert!(matches!(&ended, Answer::Given(said) if said == words), "{ended:?}");
+    assert_eq!(world.desk.lines.borrow().len(), 2);
+    let told = model.prompt(1);
+    let held = "\"Ada: her post\" (not run: they added something first)";
+    assert!(told.contains(held) && told.contains("not to Theo"), "{told}");
+}
+
+/// Esc twice, or their hand on the mouse. Their yes was for all of it.
+#[tokio::test(start_paused = true)]
+async fn after_a_stop_it_goes_on_with_the_first_who_has_none() {
+    let (world, past) = (World::new(), Past::default());
+    world.desk.takes.set(Duration::from_secs(1));
+    let model = scripted(&one_by_one(TO_FOUR, 4));
+    let work = errand(&world, &model, &past).run(vec![], "tell each of them how good it was");
+    let until_two_have_theirs = join(they_say(&world, &["yes"]), is_at(&world, 2));
+    tokio::select! {
+        ended = work => panic!("{ended:?}"),
+        _ = until_two_have_theirs => {}
+    }
+    assert!(
+        lists(&world).last().unwrap().agreed().is_empty(),
+        "it is off the screen"
+    );
+    world.desk.lines.take();
+    let model = ScriptedModel::new(["plan", "click 3 1", "tick 3\nclick 4 1", "tick 4\nDONE That was it."]);
+    let ended = errand(&world, &model, &past).run(vec![], "go on").await;
+    let words = "4 of 4 messages sent. That was it.";
+    assert!(matches!(&ended, Answer::Given(said) if said == words), "{ended:?}");
+    assert_eq!(*world.desk.lines.borrow(), ["click 3 1", "click 4 1"]);
+    assert_eq!(asked_about(&world), [ALL], "nobody asks again");
+    for told in [model.prompt(0), model.prompt(1)] {
+        assert!(told.contains("2 of 4 are over. Next: \"3. Ada: her post\""), "{told}");
+    }
+    assert!(model.prompt(1).contains("All of it, and they said yes to it:"));
+}
+
+/// Whoever the model puts on the list later is on none that they said yes to.
+#[tokio::test(start_paused = true)]
+async fn their_yes_is_for_nobody_who_comes_later() {
+    let world = World::new();
+    let of_three = "messages \"Nora: her talk\" \"Theo: his photo\" \"Ada: her post\"";
+    let model = ScriptedModel::new([
+        &*format!("{of_three}\nplan \"4. Zoe: her boat\"\nclick 1 1"),
+        "tick 1\nDONE",
+        "DONE",
+    ]);
+    let work = errand(&world, &model, &Past::default());
+    join(
+        work.run(vec![], "tell each of them how good it was"),
+        they_say(&world, &["yes"]),
+    )
+    .await;
+    let shown = lists(&world);
+    let with_her = shown.iter().find(|list| list.steps.len() == 4).unwrap();
+    assert!(with_her.is_agreed && with_her.steps[3].is_added, "{with_her:?}");
+    assert_eq!(with_her.agreed(), ["Nora", "Theo", "Ada"]);
+}
+
+/// One or two go out as they asked for them.
+#[tokio::test(start_paused = true)]
+async fn two_messages_are_no_list() {
+    let world = World::new();
+    let model = ScriptedModel::new([
+        "messages \"Nora: her talk\" \"Theo: his photo\"",
+        "click 1 1\nclick 2 1\nDONE Both.",
+    ]);
+    let ended = errand(&world, &model, &Past::default())
+        .run(vec![], "tell Nora and Theo how good it was")
+        .await;
+    assert!(matches!(&ended, Answer::Given(said) if said == "Both."), "{ended:?}");
+    assert!(asked_about(&world).is_empty(), "nobody asks");
+    let told = model.prompt(1);
+    assert!(
+        told.contains("\"Theo: his photo\" (that is for three people or more"),
+        "{told}"
+    );
+}

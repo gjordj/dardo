@@ -800,6 +800,70 @@ mod tests {
         );
     }
 
+    fn messages(to: &[&str]) -> Result<Plan, String> {
+        Plan::of_messages(&to.iter().map(|&one| one.into()).collect::<Vec<_>>())
+    }
+
+    #[test]
+    fn each_message_says_who_gets_it() {
+        let list = messages(&[
+            "Nora: her talk",
+            "7. Theo Lind: a photo: the bridge",
+            "",
+            "+Ada: her post",
+        ])
+        .unwrap();
+        let all = [
+            "1. Nora: her talk",
+            "2. Theo Lind: a photo: the bridge",
+            "3. Ada: her post",
+        ];
+        assert_eq!(list, plan(&all, 0));
+        assert_eq!(list.readers(), ["Nora", "Theo Lind", "Ada"]);
+        assert!(list.agreed().is_empty(), "they have not said yes to it");
+        let forty_one: Vec<String> = (0..=MOST).map(|n| format!("n{n}: hello")).collect();
+        for (to, why) in [
+            (
+                messages(&["Nora: her talk", "her post"]),
+                "\"her post\" does not say who gets it: ",
+            ),
+            (
+                messages(&["Nora: her talk", ": her post"]),
+                "\": her post\" does not say who gets it: ",
+            ),
+            // There are two messages for her, or two who are called so.
+            (
+                messages(&["Nora Blum: her talk", "Nora: her post"]),
+                "Nora is on it twice: ",
+            ),
+            (Plan::of_messages(&forty_one), "the list has room for 40: "),
+        ] {
+            let error = to.unwrap_err();
+            assert!(error.starts_with(why), "{error}");
+        }
+    }
+
+    #[test]
+    fn their_yes_is_for_those_who_were_on_the_list_then() {
+        let mut list = Plan {
+            is_agreed: true,
+            ..messages(&["Nora: her talk", "Theo: his photo", "Ada: her post"]).unwrap()
+        };
+        assert!(tick(&mut list));
+        list.end(Some("3"), End::Skipped("you said no".into())).unwrap();
+        write(&mut list, &["2. Bob: his photo", "4. Zoe: her boat"]).unwrap();
+        assert_eq!(list.agreed(), ["Theo"], "nobody comes in for somebody else");
+        assert_eq!(list.steps[3], Step::read("+4. Zoe: her boat"));
+        assert!(list.whole().contains(". All of it, and they said yes to it:\n1. "));
+        assert_eq!(
+            [Tongue::English, Tongue::Spanish].map(|tongue| list.count(tongue).unwrap()),
+            [
+                "1 of 4 messages sent, 1 skipped: Ada (you said no), 2 not sent: Theo and Zoe.",
+                "1 de 4 mensajes enviados, 1 saltado: Ada (you said no), 2 sin enviar: Theo y Zoe.",
+            ]
+        );
+    }
+
     #[test]
     fn a_model_that_has_forgotten_it_is_told_all_of_it() {
         let mut list = procedure(4, 1);

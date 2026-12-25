@@ -1,8 +1,6 @@
 //! A written procedure: they see each of its steps, and what became of it.
 
 use super::*;
-use crate::errand::Errand;
-use crate::history::Past;
 
 /// `1. Lock door 1` and so on.
 fn doors(steps: usize) -> Vec<String> {
@@ -12,37 +10,6 @@ fn doors(steps: usize) -> Vec<String> {
 fn writes(steps: &[String]) -> String {
     let steps: Vec<String> = steps.iter().map(|step| quote(step)).collect();
     format!("plan {}", steps.join(" "))
-}
-
-/// The lists that they saw, one after another.
-fn lists(world: &World) -> Vec<Plan> {
-    let news = world.desk.news.borrow();
-    let list = |news: &News| match news {
-        News::Plan(plan) => Some(plan.clone()),
-        _ => None,
-    };
-    news.iter().filter_map(list).collect()
-}
-
-/// When so many steps of it are over, from the first one.
-async fn is_at(world: &World, over: usize) {
-    while lists(world).last().is_none_or(|list| list.over() < over) {
-        sleep(Duration::from_millis(10)).await;
-    }
-}
-
-/// Typed, and it goes on from what was left open before.
-fn errand(world: &World, model: &Rc<ScriptedModel>, past: &Past) -> Errand {
-    Errand {
-        model: Box::new(model.clone()),
-        finder: world.finder(),
-        online: world.online.clone(),
-        steps: 40,
-        is_new: true,
-        tongue: Tongue::default(),
-        more: unbounded_channel().1,
-        past: past.clone(),
-    }
 }
 
 #[tokio::test(start_paused = true)]

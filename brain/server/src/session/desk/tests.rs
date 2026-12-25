@@ -1,6 +1,8 @@
 //! What a model may do in a session, and what the app hears of it: on the desk
 //! that it gets when Live is on.
 
+mod messages;
+
 use std::mem::take;
 use std::sync::atomic::Ordering;
 use std::time::Duration;

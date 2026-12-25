@@ -635,6 +635,7 @@ impl Turn<'_> {
 mod tests {
     use std::time::Duration;
 
+    use futures_util::future::join;
     use tokio::sync::mpsc::unbounded_channel;
     use tokio::task::LocalSet;
     use tokio::time::sleep;
@@ -941,6 +942,80 @@ mod tests {
         assert_eq!(tools.count(Tongue::English).as_deref(), Some(count));
         tools.begin("what time is it?");
         assert_eq!(tools.count(Tongue::English), None, "that has nothing to do with it");
+    }
+
+    const TO_THREE: [&str; 3] = ["Nora: her talk", "Theo: his photo", "Ada: her post"];
+
+    fn owned(to: &[&str]) -> Vec<String> {
+        to.iter().map(|&one| one.into()).collect()
+    }
+
+    /// They are asked about these, and say that.
+    async fn asked_about(world: &World, tools: &Tools, to: &[&str], says: &str) -> Result<String, String> {
+        let to = owned(to);
+        let answers = async {
+            while world.desk.question().is_none() {
+                sleep(Duration::from_millis(1)).await;
+            }
+            world.desk.answer(says, world.desk.question().as_ref());
+        };
+        join(tools.messages(&to), answers).await.0
+    }
+
+    /// To write to several people is one of its steps.
+    #[tokio::test(start_paused = true)]
+    async fn a_procedure_makes_room_for_a_list_of_messages() {
+        let world = World::new();
+        let tools = world.tools(unbounded_channel().0);
+        write(&tools, &SHOP).unwrap();
+        tools.end(None, End::Done).unwrap();
+        let told = asked_about(&world, &tools, &TO_THREE, "no").await;
+        assert_eq!(told, Err("they did not say yes".into()));
+        assert_eq!(shown(&world), Some((SHOP.join(", "), 1)), "it is at hand again");
+        let told = asked_about(&world, &tools, &TO_THREE, "yes").await.unwrap();
+        assert!(
+            told.starts_with("0 of 3 are over. ") && told.ends_with(COMES_BACK),
+            "{told}"
+        );
+        assert_eq!(tools.plan.borrow().agreed(), ["Nora", "Theo", "Ada"]);
+        assert_eq!(
+            shown(&world).unwrap().0,
+            "1. Nora: her talk, 2. Theo: his photo, 3. Ada: her post"
+        );
+        for _ in TO_THREE {
+            tools.end(None, End::Done).unwrap();
+        }
+        let told = write(&tools, &[]).unwrap().unwrap();
+        assert!(
+            told.starts_with("1 of 4 are over. Next: \"2. Count the till\"") && told.ends_with(ITS_STEPS),
+            "{told}"
+        );
+        assert!(tools.plan.borrow().agreed().is_empty());
+    }
+
+    /// They want others now, and nobody comes back to these.
+    #[tokio::test(start_paused = true)]
+    async fn the_model_knows_who_of_the_list_before_had_no_message() {
+        let world = World::new();
+        let tools = world.tools(unbounded_channel().0);
+        asked_about(&world, &tools, &TO_THREE, "yes").await.unwrap();
+        tools.end(None, End::Done).unwrap();
+        let others = ["Zoe: her boat", "Bob: his car", "Kim: her song"];
+        let told = asked_about(&world, &tools, &others, "yes").await.unwrap();
+        assert!(told.ends_with("these had none yet: Theo, Ada"), "{told}");
+        assert!(tools.past.list().is_none());
+    }
+
+    /// One or two go out as they asked for them, unless they have just made a list shorter.
+    #[tokio::test(start_paused = true)]
+    async fn two_are_asked_about_only_when_they_were_more() {
+        let world = World::new();
+        let tools = world.tools(unbounded_channel().0);
+        let two = &TO_THREE[..2];
+        assert_eq!(tools.messages(&owned(two)).await, Err(TOO_FEW.into()));
+        asked_about(&world, &tools, &TO_THREE, "no").await.unwrap_err();
+        asked_about(&world, &tools, two, "yes").await.unwrap();
+        assert_eq!(tools.messages(&owned(two)).await, Err(TOO_FEW.into()));
     }
 
     /// It would be gone in the middle of its work.
