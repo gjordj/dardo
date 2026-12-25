@@ -37,6 +37,18 @@ fn head(number: &str, when: When) -> String {
 #[rustfmt::skip] // One thing in each line.
 const VERSIONS: &[Version] = &[
     Version {
+        number: "0.4.86",
+        date: on(2026, 12, 25),
+        new: &[
+            needs("Cómpralo", "Una tarjeta: cuánto es y en qué tienda", "En el último botón de una tienda"),
+        ],
+        better: &[
+            "Solo «sí, paga» paga: con un «sí» a secas no pasa nada",
+            "Si el precio cambia mientras espera, vuelve a preguntar",
+            "«Pagado» solo sale cuando la tienda confirma el pedido",
+        ],
+    },
+    Version {
         number: "0.4.85",
         date: on(2026, 12, 25),
         new: &[
