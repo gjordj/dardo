@@ -1,5 +1,7 @@
 //! What waits for the user, on the clock of the test.
 
+use dardo_text::Language;
+
 use super::super::asking::{ANNOUNCED, ANNOUNCED_UNSEEN, COMES_BACK, GO_BACK, SHOWN};
 use super::*;
 use crate::fakes::FAKE_TERMINAL;
@@ -263,6 +265,28 @@ fn they_are_asked_in_the_language_that_they_write() {
     asks(&mut world, false);
     world.client.answer("¿qué?").unwrap();
     assert_eq!(world.client.words(), ["Escribe sí o no."]);
+}
+
+/// They read the question in English, and type what they would say.
+#[test]
+fn whoever_speaks_another_language_reads_what_to_type_in_that_one() {
+    for (by_itself, stands) in [
+        (false, "Send it? oui or non:"),
+        (true, "Send it in 5 s. Type non to stop it."),
+    ] {
+        for (typed, approved) in [("Oui.", true), ("non", false)] {
+            let mut world = world(Mode::Drive, None).at_work();
+            world.client.tongue = Tongue::Other(Language::French);
+            asks(&mut world, by_itself);
+            assert_eq!(line(&world).unwrap(), stands);
+            if !by_itself {
+                world.client.answer("quoi ?").unwrap();
+                assert_eq!(world.client.words(), ["Type oui or non."]);
+            }
+            world.client.answer(typed).unwrap();
+            assert_eq!(answers(&mut world), [approved], "{typed}");
+        }
+    }
 }
 
 #[test]
