@@ -427,6 +427,27 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn what_it_says_of_the_plan_is_not_kept_while_nobody_wants_to_know_it() {
+        let info = json!({"rateLimitType": "seven_day", "status": "rejected", "resetsAt": limits::now() + 3600.0});
+        let event = json!({"type": "rate_limit_event", "rate_limit_info": info});
+        let stub = Stub::claude(&format!("start; say x; stop; [ $n -gt 1 ] || event '{event}'; result"));
+        let config = Config {
+            env: stub.env(),
+            ..Config::default()
+        };
+        let mut process = ClaudeCode::of(&config).start("m", None, "SYS").unwrap();
+        // All of a turn has been read once the next one is answered.
+        for _ in 0..2 {
+            ask(&mut process, "x").await.unwrap();
+        }
+        let heard = config.limits.follow();
+        for _ in 0..2 {
+            ask(&mut process, "x").await.unwrap();
+        }
+        assert_eq!(*heard.borrow(), None);
+    }
+
+    #[tokio::test]
     async fn tools_that_are_on_stop_the_turn() {
         let on =
             |list: &str| format!("event '{{\"type\":\"system\",\"subtype\":\"init\",{list}}}'; say x; stop; result");

@@ -18,6 +18,11 @@ impl LimitsNow {
         self.0.subscribe()
     }
 
+    /// Whether anybody wants to know it.
+    pub fn is_followed(&self) -> bool {
+        self.0.receiver_count() > 0
+    }
+
     pub fn say(&self, limits: Limits) {
         // It fails, and forgets it, when nobody follows.
         let _ = self.0.send(Some(limits));
@@ -30,7 +35,7 @@ impl LimitsNow {
 
     /// Whoever followed them does so no more. Others may.
     pub fn let_go(&self) {
-        if self.0.receiver_count() == 0 {
+        if !self.is_followed() {
             self.forget();
         }
     }
