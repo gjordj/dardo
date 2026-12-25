@@ -158,12 +158,23 @@ impl Element {
         out
     }
 
-    /// `button "Send"`, or `button in "Message actions"` when it has no name.
+    /// Of a list without a name: what is chosen in it tells it from the others.
+    pub fn choice(&self) -> Option<&str> {
+        let is_nameless = self.role == "AXPopUpButton" && self.name().is_empty();
+        Some(prefix(&self.value, MAX_VALUE)).filter(|says| is_nameless && !says.is_empty())
+    }
+
+    /// `button "Send"`, or `button in "Message actions"` when it has no name, or
+    /// `popupbutton = "France" in "Address"`.
     pub fn describe(&self) -> String {
+        let kind = match self.choice() {
+            Some(choice) => format!("{} = {}", self.kind(), quote(choice)),
+            None => self.kind(),
+        };
         match (self.short_name(), self.ancestor.as_str()) {
-            ("", "") => self.kind(),
-            ("", ancestor) => format!("{} in {}", self.kind(), quote(prefix(ancestor, MAX_NAME))),
-            (name, _) => format!("{} {}", self.kind(), quote(name)),
+            ("", "") => kind,
+            ("", ancestor) => format!("{kind} in {}", quote(prefix(ancestor, MAX_NAME))),
+            (name, _) => format!("{kind} {}", quote(name)),
         }
     }
 }
@@ -258,6 +269,30 @@ mod tests {
             ..element("AXLink")
         };
         assert_eq!(long.describe(), format!("link \"{}\"", "é".repeat(80)));
+    }
+
+    /// Nobody can tell two of them apart by "popupbutton in Address".
+    #[test]
+    fn a_list_without_a_name_says_what_is_chosen_in_it() {
+        let list = |title: &str, value: &str, ancestor: &str| Element {
+            title: title.into(),
+            value: value.into(),
+            ancestor: ancestor.into(),
+            ..element("AXPopUpButton")
+        };
+        for (list, told) in [
+            (list("", "France", "Address"), r#"popupbutton = "France" in "Address""#),
+            (list("", "France", ""), r#"popupbutton = "France""#),
+            (list("", "", "Address"), r#"popupbutton in "Address""#),
+            (list("Country", "France", ""), r#"popupbutton "Country""#),
+        ] {
+            assert_eq!(list.describe(), told);
+        }
+        let typed = Element {
+            value: "Ana".into(),
+            ..element("AXTextField")
+        };
+        assert_eq!(typed.describe(), "textfield", "nor what somebody writes");
     }
 
     #[test]

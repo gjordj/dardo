@@ -174,7 +174,7 @@ impl Finder {
 fn option(number: usize, element: &Element) -> String {
     let what = element.describe();
     match prefix(&element.value, VALUE_SHOWN) {
-        "" => format!("{number}. {what}"),
+        value if value.is_empty() || element.choice().is_some() => format!("{number}. {what}"),
         value => format!("{number}. {what} = {}", quote(value)),
     }
 }

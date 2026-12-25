@@ -1173,6 +1173,26 @@ async fn the_brain_hears_that_it_was_open_already() {
     assert_eq!(result.observed.map(Value::Object), Some(observed));
 }
 
+/// A page may write that so that nobody can read it in a picture.
+#[tokio::test(flavor = "local")]
+async fn the_brain_hears_what_a_list_says_after_a_pick() {
+    let mut world = World::new(|_| {});
+    let list = FakeElement::new("AXPopUpButton").of(EDITOR).holding("Choose one");
+    let app = FakeElement::new("AXApplication").of(EDITOR);
+    let app = app.with("AXFocusedUIElement", Attribute::Element(list.clone()));
+    world.desk.describe(EDITOR, app);
+    world.desk.float_window(7, EDITOR, SCREEN);
+    let desk = world.desk.clone();
+    world.sent.after(1, move || {
+        desk.close_window(7);
+        drop(list.clone().holding("France"));
+    });
+    world.line("c_1", "press return");
+    let result = world.result().await;
+    assert_eq!((result.ok, result.error), (true, None));
+    assert_eq!(result.observed.map(Value::Object), Some(json!({"chosen": "France"})));
+}
+
 /// Else it opens it again, and the user does not learn why they do not see it.
 #[tokio::test(flavor = "local")]
 async fn the_brain_hears_that_an_app_stays_behind_in_background() {

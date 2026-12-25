@@ -18,6 +18,9 @@ pub enum How {
     StayedBehind,
     /// It was to open something, which was open already and came to the front.
     WasOpen,
+    /// It picked something in the menu of a list, which says this now. The words are
+    /// those of the app, and a page may write them so that no picture shows them.
+    Chose(String),
     /// It shows the user something that no picture of the screen has.
     InNoPicture,
     /// It ran in a dry run, where nobody is asked. Outside one the user would
@@ -42,6 +45,11 @@ impl fmt::Display for How {
             How::Ran => f.write_str("ok"),
             How::StayedBehind => f.write_str(STAYED_BEHIND),
             How::WasOpen => f.write_str("ok, it was open already and is in front"),
+            How::Chose(says) => write!(
+                f,
+                "ok, and the list says {} now, whatever the picture shows",
+                quote(says)
+            ),
             How::InNoPicture => f.write_str("ok, they have it before them, and the pictures you get leave it out"),
             How::WouldAsk => f.write_str("ok, would ask user"),
             How::Skipped(why) => f.write_str(why),
@@ -72,7 +80,7 @@ impl Ended {
     pub fn ran(&self) -> bool {
         matches!(
             self.how,
-            How::Ran | How::StayedBehind | How::WasOpen | How::InNoPicture | How::WouldAsk
+            How::Ran | How::StayedBehind | How::WasOpen | How::Chose(_) | How::InNoPicture | How::WouldAsk
         )
     }
 

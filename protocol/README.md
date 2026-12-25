@@ -181,6 +181,12 @@ In `drive`, `open` goes to the tab or the window that has the page of a link ope
 or a name that no app has. Then the app says `was_open` in `observed`, so that no
 model waits for something to load, or opens it once more.
 
+A page may write what is chosen in a list so that no picture shows it, black on
+black. When a line has picked something in the menu of a list, an app that can read
+the list says in `chosen` of `observed` what it says then. A browser takes the choice
+over some moments after the menu has closed. The app waits for that, 300 ms at most,
+and never tells what was chosen before. The model hears it as words of the page.
+
 An `open` that is `to_read` has a page that the model looks something up in, and
 that nobody asked to see. In `drive`, an app that knows which tab it opened puts all
 of them into that one, one after another, and closes it on `order.ended`. It leaves

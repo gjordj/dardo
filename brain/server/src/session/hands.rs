@@ -10,10 +10,11 @@ use base64::prelude::BASE64_STANDARD;
 use dardo_gate::{Action, Ask, AskedFor, Confirm, Effects, Reply, Verdict, is_password};
 use dardo_instant::Last;
 use dardo_kernel::{Frame, SessionClock};
-use dardo_lines::{Area, Command, Element, Point, Verb, sent};
+use dardo_lines::{Area, Command, Element, Point, Verb, clean, sent};
 use dardo_planner::{Copied, Hands, Line, LineId, Marks, Posted, Ran, Report, may_bring_another_page, moves_focus};
 use dardo_protocol::brain::{self, CommandResult, InkDraw, InkShape, SafetyEvent, SafetyOutcome};
 use dardo_protocol::{AxPlace, ElementRef, Label, Mode, NotDone, Payment, WireCommand, WireImage, ev};
+use dardo_text::text::prefix;
 use dardo_text::tongue::Tongue;
 use futures_util::future::{LocalBoxFuture, ready};
 
@@ -29,6 +30,8 @@ use super::workplace::acts_on_an_app;
 /// shortcut, in seconds. Until then it says where they were.
 const SETTLES: f64 = 0.04;
 const INSPECT_SHOWS_MS: u64 = 1200;
+/// Of what a list says, in characters.
+const MAX_CHOSEN: usize = 80;
 const CLIPBOARD_NOTICE: &str = "I copied a picture to your clipboard. It replaced what you had copied before.";
 
 pub struct RunHands {
@@ -292,6 +295,7 @@ impl Hands for RunHands {
                     .filter(|_| matches!(cmd.verb, Verb::Open { .. } | Verb::Tab(_)) && self.mode == Mode::Drive),
                 stayed_behind: self.mode == Mode::Background && is_observed(&result, "stayed_behind"),
                 was_open: is_observed(&result, "was_open"),
+                chosen: chosen(&result),
             })
         })
     }
@@ -410,6 +414,12 @@ fn place(cmd: &Command) -> Option<Point> {
 fn opened(result: &CommandResult) -> Option<String> {
     let name = observed(result, "opened_app")?.as_str()?;
     is_app_name(name).then(|| name.to_owned())
+}
+
+/// What a list says now. They are the words of a page.
+fn chosen(result: &CommandResult) -> Option<String> {
+    let says = clean(observed(result, "chosen")?.as_str()?);
+    (!says.is_empty()).then(|| prefix(&says, MAX_CHOSEN).to_owned())
 }
 
 #[cfg(test)]
@@ -755,6 +765,23 @@ mod tests {
         ] {
             let ran = World::new("drive").run(&line("open Notes"), observed).unwrap();
             assert_eq!(ran.was_open, was_open);
+        }
+    }
+
+    #[tokio::test]
+    async fn the_app_says_what_a_list_says_now() {
+        let long = "x".repeat(200);
+        for (observed, chosen) in [
+            (json!({"chosen": "Send press releases"}), Some("Send press releases")),
+            // What a page writes is one line, and not a long one.
+            (json!({"chosen": "Se\u{200b}nd\nnews "}), Some("Send news")),
+            (json!({"chosen": long}), Some(&long[..80])),
+            (json!({"chosen": " \u{200b}"}), None),
+            (json!({"chosen": true}), None),
+            (json!(null), None),
+        ] {
+            let ran = World::new("drive").run(&line("click 40 60"), observed).unwrap();
+            assert_eq!(ran.chosen.as_deref(), chosen);
         }
     }
 

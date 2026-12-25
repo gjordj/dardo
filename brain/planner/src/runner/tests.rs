@@ -87,6 +87,21 @@ async fn a_line_says_that_what_it_opens_was_open_already() {
     );
 }
 
+/// The box looked empty, and it picked again.
+#[tokio::test(start_paused = true)]
+async fn a_line_says_what_the_list_says_after_it() {
+    let world = World::new(settings());
+    world.hands.chosen.set(Some("Send \"news\""));
+    let log = on(&world, &["click 40 60", "click 40 60"]).await;
+    assert_eq!(
+        log,
+        [
+            "click 40 60 (ok, and the list says \"Send \\\"news\\\"\" now, whatever the picture shows)",
+            "click 40 60 (ok)"
+        ]
+    );
+}
+
 /// It looked for the card in its next picture, and showed it once more.
 #[tokio::test(start_paused = true)]
 async fn a_line_says_that_no_picture_has_what_it_shows() {

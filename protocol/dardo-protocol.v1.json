@@ -229,7 +229,7 @@
         "ok": {"type": "boolean"},
         "at": {"type": "number", "description": "Client clock (the session ts clock) when the OS event was posted."},
         "error": {"type": "string", "description": "Why it did not run, for the model: a short code, and what there is to say after a colon."},
-        "observed": {"type": "object", "description": "opened_app: the name of the app that open or tab brought to the front. unread, and true: the line sent what is in the box of a program in a terminal, or hurried what waits there, and nobody knows yet whether it was read. ax.query can ask. stayed_behind, and true: Background is on, and what open or tab is about is not in front. was_open, and true: what open was to open was open already, and is in front now."}
+        "observed": {"type": "object", "description": "opened_app: the name of the app that open or tab brought to the front. unread, and true: the line sent what is in the box of a program in a terminal, or hurried what waits there, and nobody knows yet whether it was read. ax.query can ask. stayed_behind, and true: Background is on, and what open or tab is about is not in front. was_open, and true: what open was to open was open already, and is in front now. chosen: what a list says since the line picked something in its menu, in the words of its app or of a page."}
       },
       "examples": [{"cmd_id": "0002", "ok": false, "at": 2.5, "error": "stale_target"}]
     },
