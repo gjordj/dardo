@@ -158,6 +158,125 @@ mod tests {
         assert!(takes_off("a 小明 no", "小明"), "a short name");
     }
 
+    /// The sentences that take somebody else than `off` from a list with these three.
+    fn wrong<'a>(off: &[&str], words: &[&'a str]) -> Vec<(&'a str, Vec<&'static str>)> {
+        let mut wrong = Vec::new();
+        for words in words {
+            let mut taken = vec!["Theo", "Ada", "Nora"];
+            taken.retain(|who| takes_off(words, who));
+            if taken != off {
+                wrong.push((*words, taken));
+            }
+        }
+        wrong
+    }
+
+    #[test]
+    fn who_gets_one_in_the_same_breath_is_not_taken_off() {
+        let only_theo = [
+            "Sigue con Ada y a Theo no",
+            "Sigue con Ada, y a Theo no",
+            "mándaselo a Ada y a Theo no",
+            "mándaselo a Ada, y a Theo no",
+            "escríbele a Ada y a Theo no",
+            "escríbele a Ada, y a Theo no",
+            "ahora Ada y Theo no",
+            "ahora Ada, y Theo no",
+            "a Ada sí y a Theo no",
+            "go on with Ada, and not Theo",
+            "go on with Ada and not Theo",
+            "send it to Ada and not to Theo",
+            "send it to Ada, and to Theo no",
+            // What a message says ends where they speak of the list again.
+            "diles que llego tarde, y a Theo no",
+            "dile a Ada que llego tarde y a Theo no",
+            "te he dicho que a Theo no",
+        ];
+        assert_eq!(wrong(&["Theo"], &only_theo), []);
+        let both = [
+            "A Theo y a Ada no",
+            "ni a Theo ni a Ada",
+            "sigue, pero a Theo y a Ada no",
+            "a Nora sí, a Theo y a Ada no",
+            "not to Theo or Ada",
+            "skip Ada and Theo",
+        ];
+        assert_eq!(wrong(&["Theo", "Ada"], &both), []);
+    }
+
+    #[test]
+    fn to_go_on_with_somebody_or_to_take_them_off_can_begin_alike() {
+        let nobody = [
+            "Pasa a Ada",
+            "vale, pasa a Ada",
+            "pasa al de Ada",
+            "salta al de Ada",
+            "skip to Ada",
+            "skip ahead to Ada",
+            // Something else than their message.
+            "quita a Theo de la reunión",
+            "cancel Theo's invite",
+            "delete Theo's old mail",
+            "borra el correo de Theo",
+        ];
+        assert_eq!(wrong(&[], &nobody), []);
+        let theo = [
+            "Pasa de Theo",
+            "pasa del de Theo",
+            "salta a Theo",
+            "sáltate a Theo",
+            "sáltate el de Theo",
+            "skip Theo",
+            "skip the one to Theo",
+            "skip Theo this time",
+            "quita a Theo",
+            "quita a Theo de la lista",
+            "quita a Theo please",
+            "borra el de Theo",
+            "take Theo off",
+            "take Theo off the list",
+            "remove Theo from the list",
+            "cancel the one to Theo",
+        ];
+        assert_eq!(wrong(&["Theo"], &theo), []);
+    }
+
+    #[test]
+    fn a_complaint_or_what_a_message_says_takes_nobody_off() {
+        let nobody = [
+            "a Theo no se lo mandaste",
+            "no se lo mandaste a Theo",
+            "no se lo has mandado a Theo",
+            "a Theo no se lo has mandado",
+            "no se lo enviaste a Theo",
+            "you did not write to Theo",
+            "you didn't write to Theo",
+            "you have not sent it to Theo",
+            "Theo no me contesta",
+            "Theo no contesta",
+            "Theo does not answer",
+            "that's not Theo",
+            "it is not Theo",
+            "ese no es Theo",
+            "pon que vamos sin Theo",
+            "diles que vamos sin Theo",
+            "dile a Ada que vamos sin Theo",
+            "say that we are going without Theo",
+            "tell them that we are going without Theo",
+            "dile que ni Theo ni yo vamos",
+        ];
+        assert_eq!(wrong(&[], &nobody), []);
+        // Orders in both languages at once.
+        let theo = [
+            "go on pero a Theo no",
+            "sigue but not to Theo",
+            "don't mandes a Theo",
+            "not a Theo",
+            "a Theo don't send it",
+        ];
+        assert_eq!(wrong(&["Theo"], &theo), []);
+    }
+
     #[test]
     fn to_be_named_beside_a_no_is_not_that() {
         for words in [

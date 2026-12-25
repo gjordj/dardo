@@ -1293,6 +1293,39 @@ mod tests {
         assert!(asked.sends_to(&to));
     }
 
+    /// The same when they say first where to write, and what to each of them.
+    #[test]
+    fn whoever_is_told_something_of_their_own_is_named() {
+        let to: Vec<String> = ["Ana", "Pablo", "Laura"].map(str::to_owned).into();
+        let wrong = |means: bool, words: &[&'static str]| -> Vec<&'static str> {
+            let is_wrong = |words: &&&str| AskedFor::in_words(words).sends_to(&to) != means;
+            words.iter().filter(is_wrong).copied().collect()
+        };
+        let named = [
+            "Escribe en charla, en el navegador, a Ana que llevo el vino, a Pablo que traiga hielo y a Laura que \
+             venga a las nueve",
+            // As it was heard.
+            "Escribe en charla, en el navegador, Ana, que llevo el vino, a Pablo, que traiga hielo, y a Laura, que \
+             beba a las nueve.",
+            "Escribe en charla a Ana que llevo el vino, a Pablo que traiga hielo y a Laura que venga a las nueve",
+            "Escribe por el chat: a Ana: llevo el vino, a Pablo: trae hielo, y a Laura: ven a las nueve",
+            "Write in the chat, to Ana that I bring the wine, to Pablo that he brings ice, and to Laura that it is at nine",
+        ];
+        assert_eq!(wrong(true, &named), [""; 0]);
+        let not_named = [
+            "Escribe en charla, a Ana que llevo el vino, a Pablo que traiga hielo y a Laura que venga, pero pregúntame antes",
+            "Escribe en charla, a Ana que llevo el vino, a Pablo que traiga hielo y a Laura que venga, pero no lo envíes",
+            "Escribe en charla, a Pablo, que Ana, la de siempre, llega tarde, y a Laura, que venga",
+            "Escribe una nota: Ana, que llevo el vino, Pablo, que traiga hielo, y Laura, que venga",
+            "Escribe: Ana, que llevo el vino, Pablo, que traiga hielo, y Laura, que venga",
+            "Dice Ana, que lleva el vino, a Pablo, que traiga hielo, y a Laura, que venga",
+        ];
+        assert_eq!(wrong(false, &not_named), [""; 0]);
+        for words in ["Escríbele Ana que llego tarde", "Dile Ana que ya voy"] {
+            assert!(AskedFor::in_words(words).sends_to(&to[..1]), "{words}");
+        }
+    }
+
     #[test]
     fn whom_they_leave_out_gets_nothing() {
         for words in [
