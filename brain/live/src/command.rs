@@ -564,7 +564,7 @@ mod tests {
             ("forget \"\"", "it needs text in quotes"),
             ("skip 12", "it needs text in quotes"),
             ("plan \"Find it", "it needs text in quotes"),
-            ("messages \"\"", "it needs text in quotes"),
+            ("messages \"Nora: her post", "it needs text in quotes"),
             ("delegate \"tidy the", "unterminated quoted string"),
         ] {
             assert_eq!(Command::read(line), Some(Err(why.into())), "{line}");
