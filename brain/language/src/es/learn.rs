@@ -105,7 +105,7 @@ const GROUPS: &[Group] = &[
             always("Pídele tres cosas o más, y una lista dice por dónde va"),
             always("Lo que pidas mientras tanto espera su turno"),
             needs("Haz lo que pone esta nota", "Paso a paso y hasta el final", "Con una nota de pasos delante"),
-            needs("Escribe a cada uno lo suyo", "Una lista, y como mucho un sí", "Con tres personas o más"),
+            needs("Escribe a cada uno lo suyo", "Un solo sí para todos", "Con tres personas o más"),
             needs("Sigue", "Retoma su lista donde iba", "Después de pararlo"),
             needs("Ordena Descargas en segundo plano", "Te deja el ratón", "Con lo que pidas"),
             needs("Trabaja detrás de mis ventanas", "Desde ahora, el ratón es tuyo", "Cuando necesites el ratón"),

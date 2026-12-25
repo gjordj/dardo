@@ -41,7 +41,7 @@ const VERSIONS: &[Version] = &[
         date: on(2026, 12, 25),
         new: &[
             needs("Haz lo que pone esta nota", "Paso a paso y hasta el final", "Con una nota de pasos delante"),
-            needs("Escribe a cada uno lo suyo", "Una lista, y como mucho un sí", "Con tres personas o más"),
+            needs("Escribe a cada uno lo suyo", "Un solo sí para todos", "Con tres personas o más"),
         ],
         better: &[
             "Después de pararlo, «sigue» retoma su lista donde iba",

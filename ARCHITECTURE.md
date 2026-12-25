@@ -68,6 +68,14 @@ may run, and checks what came of it.
    it makes room for another list, it goes on after that. One that another program had
    is not kept. A line that waits for their yes goes on waiting when the word that was
    heard is no answer.
+   Messages to three people or more are a list, too, and have one yes for all of them. It
+   is good for one message to each, whatever the model writes. Whoever is to get none
+   ("not to Theo") is skipped, after "only to Nora" the others get theirs only when the
+   user says so once more, and nobody gets a second one by that yes. What the user says of
+   it stays with the list, also when it goes on in another conversation. The words for
+   that are tables (`several.rs` in `brain/gate`). Somebody who is named in words that are
+   in none of them is asked about, and what may be about the others holds them back until
+   the model has read it (`agreed.rs` in `brain/server`).
    Without internet it is asked once that is back, with all they said until then.
    A reply that does not begin within two seconds is asked for once more, and after
    six seconds the user reads that Claude is slow: what needs no thinking does not
