@@ -364,7 +364,7 @@ mod tests {
     /// What a yes to a question that waits may also be: "weiter" is "go on", and the next song.
     const GOES_ON: [&str; 3] = ["keep going", "next", "play"];
     /// What is written on buttons, and the orders that say the same.
-    const ON_BUTTONS: [(&str, &[&str]); 16] = [
+    const ON_BUTTONS: [(&str, &[&str]); 18] = [
         ("Continue", &GOES_ON),
         ("Next", &GOES_ON),
         ("Back", &["previous", "go back"]),
@@ -381,6 +381,8 @@ mod tests {
         ("Play", &["play"]),
         ("Pause", &["pause"]),
         ("Mute", &["mute"]),
+        ("Close Tab", &["close the tab"]),
+        ("Send", &["send it", "send"]),
     ];
 
     /// Every way to say an order that is in the table, as somebody writes it.
@@ -398,6 +400,7 @@ mod tests {
             "press nexttrack",
             "press playpause",
             "press volumeup",
+            "type \"hello\"",
         ];
         let lasts = lines.map(|text| Last::of(&line(text), 0.0));
         let lasts = lasts.into_iter().chain([None, Some(Last::stays(0.0))]);
@@ -493,10 +496,9 @@ mod tests {
         }
         for (order, way) in every_way() {
             let answers = is_stop(&way) || is_mute(&way) || is_yes_or_no(&way);
-            assert!(
-                !answers || GOES_ON.contains(&order),
-                "“{way}” is {order}, and an answer"
-            );
+            // "Envíalo" is a yes as well, and a request when nothing waits.
+            let may = GOES_ON.contains(&order) || ["send it", "send"].contains(&order);
+            assert!(!answers || may, "“{way}” is {order}, and an answer");
         }
     }
 

@@ -537,6 +537,91 @@ fn right_after_an_order_a_word_is_enough() {
     assert_for_the_model(after("scroll 640 400 down"), &louder);
 }
 
+/// What is closed or sent is gone, so only the plainest words do it.
+#[test]
+fn what_loses_something_is_said_in_the_plainest_words() {
+    let close: &[&str] = &[
+        "Ferme cet onglet.",
+        "Ferme l’onglet.",
+        "Schließ den Tab.",
+        "Mach diesen Tab zu.",
+        "Chiudi questa scheda.",
+        "Fecha a aba.",
+        "Feche esta guia.",
+        "Sluit dit tabblad.",
+        "Zamknij tę kartę.",
+        "Κλείσε αυτή την καρτέλα.",
+        "أغلق علامة التبويب هذه.",
+        "このタブを閉じて。",
+        "이 탭 닫아 줘.",
+        "关闭这个标签页。",
+        "關閉分頁",
+        "Đóng tab này.",
+    ];
+    assert_the_same(&LIVE, &[("Close this tab.", close)]);
+    let in_notes = Situation {
+        app: Some("Notes"),
+        ..ASKED
+    };
+    assert_for_the_model(in_notes, close);
+    let send_it: &[&str] = &[
+        "Envoie-le.",
+        "Ok, envoie ça.",
+        "Schick es ab.",
+        "Und jetzt abschicken.",
+        "Invialo.",
+        "Envia isso.",
+        "Verstuur het.",
+        "Wyślij to.",
+        "Στείλε το.",
+        "أرسلها.",
+        "送信して。",
+        "보내 줘.",
+        "发送",
+        "把它發出去。",
+        "Gửi đi.",
+    ];
+    for line in ["type \"Hola\"", "press cmd+v"] {
+        for text in send_it {
+            let sent = recognize(text, &after(line));
+            assert!(matches!(sent, Some(Intent::Send { .. })), "{text}");
+        }
+    }
+    assert_for_the_model(LIVE, send_it);
+    assert_for_the_model(after("press cmd+c"), send_it);
+    // They say something else, or no.
+    let other = [
+        "Ferme tous les onglets.",
+        "Ferme l’onglet de la banque.",
+        "Ne ferme pas l’onglet.",
+        "Ferme la fenêtre.",
+        "Schließ alle Tabs.",
+        "Schließ das Fenster.",
+        "Chiudi la finestra.",
+        "Fecha a janela.",
+        "Sluit het venster.",
+        "Zamknij okno.",
+        "Κλείσε το παράθυρο.",
+        "أغلق النافذة.",
+        "ウインドウを閉じて。",
+        "창 닫아 줘.",
+        "关闭窗口",
+        "Đóng cửa sổ.",
+        "N’envoie pas.",
+        "Envoie-le à Anna.",
+        "Schick es nicht.",
+        "Schick es morgen ab.",
+        "Non inviarlo.",
+        "Nie wysyłaj.",
+        "送信しないで。",
+        "보내지 마.",
+        "别发送",
+        "Đừng gửi.",
+    ];
+    assert_for_the_model(ASKED, &other);
+    assert_for_the_model(after("type \"Hola\""), &other);
+}
+
 /// All that English asks of the app in front counts for them, too.
 #[test]
 fn an_order_counts_where_it_does_in_english() {
