@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use dardo_protocol::Label;
-use dardo_protocol::brain::{DrawEvent, PlanUpdated};
+use dardo_protocol::brain::{DrawEvent, PlanUpdated, StepState};
 use dardo_system::Point;
 use tokio::sync::watch;
 
@@ -85,6 +85,7 @@ impl Stage {
         let steps = plan.steps.iter().enumerate().map(|(place, says)| ToDo {
             says: signs(&plain(says)),
             is_added: plan.added.contains(&place),
+            is_undone: matches!(plan.state(place), StepState::Skipped(_) | StepState::Failed(_)),
         });
         let steps: Arc<[ToDo]> = steps.collect();
         let (done, label) = (plan.done.min(steps.len()), self.label);

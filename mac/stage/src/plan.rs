@@ -43,6 +43,8 @@ pub(crate) struct ToDo {
     pub says: String,
     /// They asked for it while the agent was at something else.
     pub is_added: bool,
+    /// Nobody does it, or it did not work.
+    pub is_undone: bool,
 }
 
 impl Plan {
@@ -170,6 +172,8 @@ impl ToDo {
     /// How far it is at that place, when so many are done.
     fn part(&self, place: usize, done: usize) -> Part {
         match place.cmp(&done) {
+            // Only what was done has a tick.
+            _ if self.is_undone => Part::ToCome,
             Ordering::Less => Part::Done,
             Ordering::Equal => Part::Now,
             Ordering::Greater if self.is_added => Part::Added,
@@ -241,11 +245,13 @@ mod tests {
         }
     }
 
-    /// `+`: they asked for that one while the agent was at something else.
+    /// `+`: they asked for that one while the agent was at something else. `-`: nobody
+    /// does it.
     fn steps(steps: &[&str]) -> Arc<[ToDo]> {
         let step = |step: &&str| ToDo {
-            says: step.trim_start_matches('+').into(),
+            says: step.trim_start_matches(['+', '-']).into(),
             is_added: step.starts_with('+'),
+            is_undone: step.starts_with('-'),
         };
         steps.iter().map(step).collect()
     }
@@ -281,6 +287,15 @@ mod tests {
             let seen: Vec<Part> = world.list().steps.iter().map(|step| step.part).collect();
             assert_eq!(seen, parts);
         }
+    }
+
+    #[test]
+    fn what_nobody_did_has_no_tick() {
+        use Part::{Done, Now, ToCome};
+        let mut world = World::new();
+        world.go_on(&["Find it", "-Copy it", "Send it", "-Book it"], 2, 1.0);
+        let seen: Vec<Part> = world.parts().into_iter().map(|(_, part)| part).collect();
+        assert_eq!(seen, [Done, ToCome, Now, ToCome]);
     }
 
     #[test]
