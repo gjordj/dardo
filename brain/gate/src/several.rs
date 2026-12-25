@@ -72,23 +72,38 @@ fn in_one(line: &str) -> String {
 
 /// `line`: in small letters and without marks. `who`: a pattern for their names.
 fn gets_none(line: &str, who: &str) -> bool {
+    static WHAT_IT_SAYS: LazyLock<Regex> = LazyLock::new(|| form(tables::WHAT_IT_SAYS, ""));
+    static BEGINS_WITH_THEM: LazyLock<Regex> = LazyLock::new(|| form(tables::BEGINS_WITH_THEM, ""));
     let named = word(&[who]);
+    if line.contains('?') || !named.is_match(line) {
+        return false;
+    }
+    // Neither what a message is to say nor "that's not Theo" is about who gets one.
+    let line = WHAT_IT_SAYS.replace_all(line, "$asks$next");
+    let line = &form(tables::IS_NOT_THEM, who).replace_all(&line, " ");
     let gets_one = || says(line, tables::GETS_ONE, who) || says(line, tables::ONLY, who);
-    let refused = || says(line, tables::GETS_NONE, who) || CLAUSE.split(line).any(|clause| refuses(clause, &named));
-    !line.contains('?') && !gets_one() && refused()
+    let with_the_next = || {
+        let mut said = said(line, tables::WITH_THE_NEXT, who);
+        said.any(|before| BEGINS_WITH_THEM.is_match(before))
+    };
+    let refused = || {
+        let does_not = form(tables::DOES_NOT, who);
+        CLAUSE.split(line).any(|clause| refuses(clause, &named, &does_not))
+    };
+    !gets_one() && (says(line, tables::GETS_NONE, who) || with_the_next() || refused())
 }
 
 /// Nothing is to be sent, says a clause with this name in it. Behind an "and" they can ask for
-/// something else: "don't send it to Theo and tell Ada to wait".
-fn refuses(clause: &str, named: &Regex) -> bool {
+/// something else: "don't send it to Theo and tell Ada to wait". `does_not`: it tells of them.
+fn refuses(clause: &str, named: &Regex, does_not: &Regex) -> bool {
     static AND: LazyLock<Regex> = LazyLock::new(|| word(&["and|y"]));
     static WHAT_OF_IT: LazyLock<Regex> = LazyLock::new(|| pattern(tables::WHAT_OF_IT));
+    static ONLY_TELLS: LazyLock<Regex> = LazyLock::new(|| word(&[tables::ONLY_TELLS]));
     let parts: Vec<&str> = AND.split(clause).collect();
     let asks = |part: &&str| AskedFor::in_words(part).effects().is_some_and(|asks| !asks.is_empty());
     let is_all_of_it = named.is_match(clause) && !parts.iter().any(asks);
-    let mut refused = parts
-        .iter()
-        .filter(|part| sends_nothing(part) && !WHAT_OF_IT.is_match(part));
+    let is_no_order = |part: &str| WHAT_OF_IT.is_match(part) || ONLY_TELLS.is_match(part) || does_not.is_match(part);
+    let mut refused = parts.iter().filter(|part| sends_nothing(part) && !is_no_order(part));
     refused.any(|part| is_all_of_it || named.is_match(part))
 }
 
@@ -98,11 +113,24 @@ fn sends_nothing(words: &str) -> bool {
 
 /// Whether a line says one of the `forms` of `who`: "skip Theo", and not "don't skip Theo".
 fn says(line: &str, forms: &[&str], who: &str) -> bool {
+    said(line, forms, who).next().is_some()
+}
+
+/// What stands before each of them.
+fn said<'a>(line: &'a str, forms: &[&str], who: &str) -> impl Iterator<Item = &'a str> {
     static NOT_SO: LazyLock<Regex> = LazyLock::new(|| pattern(&format!(r"\b{} $", tables::NOT_SO)));
-    let forms = format!(r"\b(?:{})", forms.join("|"));
+    let forms = form(&format!(r"\b(?:{})", forms.join("|")), who);
+    let starts: Vec<usize> = forms.find_iter(line).map(|said| said.start()).collect();
+    let before = starts.into_iter().map(move |start| &line[..start]);
+    before.filter(|before| !NOT_SO.is_match(before))
+}
+
+/// With what stands for the names in braces.
+fn form(form: &str, who: &str) -> Regex {
     let around = tables::AROUND_A_NAME.iter().copied().chain([("{who}", who)]);
-    let said = pattern(&around.fold(forms, |forms, (name, stands_for)| forms.replace(name, stands_for)));
-    said.find_iter(line).any(|said| !NOT_SO.is_match(&line[..said.start()]))
+    pattern(&around.fold(form.to_owned(), |form, (name, stands_for)| {
+        form.replace(name, stands_for)
+    }))
 }
 
 /// `alone`: words of their own.

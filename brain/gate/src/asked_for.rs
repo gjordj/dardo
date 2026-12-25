@@ -373,8 +373,27 @@ impl AskedFor {
     /// out. In the languages in which nobody here understands that, they did not.
     pub fn sends_to(&self, who: &[String]) -> bool {
         let wants = self.effects().is_some_and(|wants| wants.contains(&Effect::Sends));
-        let is_named = |who: &String| self.gave(who) && !self.leaves_out(who);
-        wants && !self.may_cost() && self.lets_send() && !who.is_empty() && who.iter().all(is_named)
+        let is_named = |who: &String| (wants && self.gave(who) || self.tells(who)) && !self.leaves_out(who);
+        !self.may_cost() && self.lets_send() && !who.is_empty() && who.iter().all(is_named)
+    }
+
+    /// They ask to write, and say what to this one: "escribe en charla, a Ana que llevo el vino, a Pablo
+    /// que …". To whom comes too late there for a request to send.
+    fn tells(&self, who: &str) -> bool {
+        static THERE: LazyLock<Regex> = LazyLock::new(|| {
+            pattern(&format!(
+                "^(?:(?:{}),? )*{}",
+                tables::BEFORE_A_TEXT,
+                tables::WRITES_THERE
+            ))
+        });
+        let who = dictated::words(&plain(who)).collect::<Vec<_>>().join(r"\W+");
+        let is_told = |rest: &str| pattern(&tables::IS_TOLD.replace("{who}", &who)).is_match(rest);
+        let mut there = self
+            .said
+            .lines()
+            .filter_map(|line| Some(&line[THERE.find(line)?.end()..]));
+        self.is_theirs && !who.is_empty() && there.any(is_told)
     }
 
     /// Whether a line that does all this is what they asked for.

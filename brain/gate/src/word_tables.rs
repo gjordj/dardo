@@ -591,17 +591,42 @@ pub(crate) const IN_ANY_NAME: [&str; 13] = [
 pub(crate) const GETS_NONE: &[&str] = &[
     "(?:no|not|never|neither|ni|nor|nunca|jamas|tampoco|sin|without)(?: {to})* {who}\\b",
     "(?:(?:no|not|never|neither|ni|nor|nunca|jamas|tampoco) {to}|sin|without)(?: {to})*{others} {who}\\b",
-    "(?:except|excluding|minus|skip|drop|remove|delete|omit|exclude|cancel|forget(?: about)?|leave out|menos|excepto|\
-     salvo|quita(?:me)?(?:l[oa])?|quitando|olvida(?:te)?|salta(?:te)?|pasa|tacha|borra|elimina|saca|descarta)\
-     {from}(?:{others}{from})? {who}\\b",
+    "(?:except|excluding|minus|menos|excepto|salvo|quitando|saltate){from}(?:{others}{from})? {who}\\b",
+    // "Skip to Theo", "salta al de Theo" and "pasa a Theo" go on with his.
+    "skip(?: (?:over|for|the|ones?|my|also){from})?(?:{others}{from})? {who}\\b",
+    "salta (?:a|(?:el|la|lo) de)(?:{others}{from})? {who}\\b",
+    "pasa del?{from}(?:{others}{from})? {who}{ends}",
+    // All of these are done to other things, too: "quita a Theo de la reunión", "delete Theo's old mail".
+    "(?:drop|remove|delete|omit|exclude|cancel|forget(?: about)?|leave out|quita(?:me)?(?:l[oa])?|olvida(?:te)?|\
+     tacha|borra|elimina|saca|descarta){from}(?:{others}{from})? {who}{off}",
     // "But to Theo" is where it goes.
     "but(?: for)?(?: (?:the ones?|those) (?:to|for|of))?(?: my)? {who}{ends}",
     "(?:everybody|everyone|all|them) but(?: for)?(?: {to})*{others} {who}{ends}",
     "(?:nothing|nada) (?:to|for|al?|para) {who}\\b",
     "(?:take|cross|strike|leave|keep) {who} (?:off|out)\\b",
-    "{who}(?:,? {and}(?: {to})* \\w+(?: \\w+)?)*,?(?: (?:ya|aun|todavia|al final))? \
-     (?:no|neither|either|out|tampoco|fuera|nada){ends}",
+    "{who}{is_out}",
 ];
+/// The same, of all whom they name before their "no": "a Theo y a Ada no".
+pub(crate) const WITH_THE_NEXT: &[&str] = &["{who}(?:,? {and}(?: {to})* \\w+(?: \\w+)?)+{is_out}"];
+/// Right before that: nothing, or words that ask for no message. In "mándaselo a Ada y a Theo no" she
+/// gets hers.
+pub(crate) const BEGINS_WITH_THEM: &str = "(?:^|[.,;:!?¡¿()]|\\b(?:pero|but|sino)) ?\
+     (?:(?:y|and|no|ok|okay|vale|bueno|venga|oye|pues|entonces|mejor|al final|well|so|que) )*(?:{to} )*$";
+/// "That's not Theo": it is another chat, and nobody is off the list by that.
+pub(crate) const IS_NOT_THEM: &str = "(?:'s|\\b(?:is|was|are|were)) not {who}\\b";
+/// What these say is in the message: "diles que vamos sin Theo". It ends where the next thing is asked for:
+/// "…, y a Theo no".
+pub(crate) const WHAT_IT_SAYS: &str = "(?P<asks>\\b(?:\
+     (?:pon|di|digas|cuenta|explica|comenta|contesta|responde|escribe|avisa)(?:les?|sel[oa]s?)?|recuerda(?:les?|sel[oa]s?)|\
+     anade|say|write|add|mention|put|reply|answer|(?:tell|text|remind|let) \\w+)\
+     (?: [^ .,;:!?]+){0,5}? (?:que|that))\
+     (?: .*?)?(?P<next>$|[.;:!?]|,? (?:y|and|pero|but) {begins}| ?, {begins})";
+/// They only say how it was, or what somebody does: "a Theo no se lo mandaste", "you did not write to Theo".
+pub(crate) const ONLY_TELLS: &str = "\\w+(?:aste|iste|asteis|isteis)|(?:has|habeis|ha|han|he|hemos) \\w+[dst]o|\
+     (?:did|have|has|had|does) (?:not|never)|(?:did|have|has|had|does)n't";
+/// So it is when he is the one who does not do it: "Theo no me contesta", and not "a Theo no …".
+pub(crate) const DOES_NOT: &str = "(?:^|\\b(?:y|que|porque|como|si|es|pues|and|because)) ?{who}(?: \\w+)?(?: (?:ya|aun|todavia))? \
+     (?:no|nunca)(?: (?:me|te|nos)(?: l[oa]s?)?)? (?:contesta|responde|escribe|manda|envia|avisa|llama|confirma|comparte)n?\\b";
 /// Right before one of them: they do want one to go there, or no other.
 pub(crate) const NOT_SO: &str = "(?:don't|dont|do not|not|no|never|nobody|no one|no-one|none|anybody|anyone|nadie|\
      ningun[oa]?)(?: (?:to|else|mas))?";
@@ -627,7 +652,24 @@ pub(crate) const NOBODY_ELSE: &str =
 /// In the place of `{who}`.
 pub(crate) const THE_OTHERS: &str = "(?:others|other ones|rest|demas|resto|l[ao]s otr[ao]s)";
 /// What stands for a name in braces in the tables above, whatever is in another one first.
-pub(crate) const AROUND_A_NAME: [(&str, &str); 6] = [
+pub(crate) const AROUND_A_NAME: [(&str, &str); 9] = [
+    // He is off the list by what is done to him, and not something of his. After him nothing comes, or no more
+    // than this.
+    (
+        "{off}",
+        "(?:'s(?: one)?)?(?: (?:from|off|of|out of|de) (?:(?:the|this|that|la|esta|esa) (?:list|lista)|it|there|here|ahi|aqui))?\
+         (?: (?:too|also|as well|tambien|altogether|completely|entirely|del todo|for now|por ahora|de momento|today|hoy|\
+         this time|esta vez|now|ahora|then|entonces))*{ends}",
+    ),
+    (
+        "{is_out}",
+        ",?(?: (?:ya|aun|todavia|al final))? (?:no|neither|either|out|tampoco|fuera|nada){ends}",
+    ),
+    (
+        "{begins}",
+        "(?:(?:also|tambien|then|luego|despues) )?(?:al?|to|for|para|not|no|don't|dont|do not|never|skip|quita|saltate|\
+         salta|olvidate|leave|take|drop|remove|forget|sigue|go on|solo|only|just)\\b",
+    ),
     // More names, up to the "and".
     (
         "{others}",
@@ -787,6 +829,13 @@ pub(crate) const BEFORE_A_TEXT: &str = "please|ok|okay|well|so|just|now|also|onl
      (?:can|could|would|will) you|(?:i want|i need|i'd like) you to|por favor|porfa|vale|bueno|pues|venga|oye|mira|\
      ahora|entonces|tambien|solo|ya|aqui|ahi|no|que|me|puedes?|podrias?|si puedes|vamos a|\
      (?:quiero|queria|necesito|me gustaria|hay|tienes)(?: que)?";
+/// It asks to write to somebody, and says no more than where before it names them: "escribe en charla, en el
+/// navegador, a Ana que …". "Escribe: …" is what to write.
+pub(crate) const WRITES_THERE: &str = "(?:(?:escrib(?:e|es|ir)|manda|envia|di)(?:les?)?|write|send|tell)\
+     (?:(?:,? (?:en|por|in|on|by|via)(?: [^ .,;:]+){1,4}?)+(?:[,:]| (?:al?|to|para|for)\\b)|,| (?:al?|to|para|for)\\b)";
+/// Somebody and what they are to be told, behind that or behind the one before: "a Ana que llevo el vino,
+/// a Pablo que …". The ear drops the "a" before an a: "Ana, que llevo el vino".
+pub(crate) const IS_TOLD: &str = "(?:^|[.,;:]|\\b(?:y|e|and)) ?(?:(?:al?|to|para|for) )?{who}(?:,? (?:que|that)\\b|:)";
 /// Typed, it sends: "teclea intro", "type hello enter".
 pub(crate) const KEYS_THAT_SEND: &str = "(?:.* )?(?:enter|intro)|return";
 /// Who gets one of these is named behind it: "un correo corto para mi jefe".

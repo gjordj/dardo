@@ -14,7 +14,7 @@ use futures_util::future::{LocalBoxFuture, ready};
 
 use crate::{
     Ask, AskedFor, Asks, Confirm, Gate, Landing, Matter, May, Question, Reply, Settings, Verdict, is_an_answer,
-    is_yes_or_no, what_of_the_others,
+    is_yes_or_no, takes_off, what_of_the_others,
 };
 
 /// Judges a text, a Return, a button and an answer that nobody wrote or gave, so
@@ -37,6 +37,8 @@ pub fn warm() {
         judge(asked, "hello", ["Message", "Delete"]);
     }
     what_of_the_others("no, to Ana", &["Ana"]);
+    takes_off("not to Ana", "Ana");
+    AskedFor::in_words("write, to Ana: hello").sends_to(&["Ana".to_owned()]);
     // What costs is looked at more closely.
     judge("pay Ana 20 and order me some cookies", "hello", ["Message", "Order"]);
 }
