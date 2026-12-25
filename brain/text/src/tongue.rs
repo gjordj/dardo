@@ -122,6 +122,15 @@ impl Tongue {
         }
     }
 
+    /// "Nora, Theo and Ada".
+    pub fn and(self, names: &[String]) -> String {
+        match names {
+            [] => String::new(),
+            [name] => name.clone(),
+            [before @ .., last] => format!("{} {} {last}", before.join(", "), self.pick(["and", "y"])),
+        }
+    }
+
     /// What they can say to it, in words of theirs.
     pub fn to_say(self) -> &'static ToSay {
         to_say(match self {

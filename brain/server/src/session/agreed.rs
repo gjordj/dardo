@@ -7,12 +7,19 @@ use std::slice::from_ref;
 use dardo_gate::{AskedFor, Others, Reply, asks_first, lets_go, what_of_the_others};
 use dardo_kernel::job::unless;
 use dardo_live::{Since, speaks_of, who_is};
+use dardo_text::text::len;
+use dardo_text::tongue::Tongue;
 
 use super::floor::Turn;
 use super::workplace::Workplace;
 
 /// Whoever writes to more people than that at once can look like somebody who sells something.
 const MANY: usize = 10;
+/// When so few are left the question says who they are, as long as their names have no more
+/// letters than that together. "Not to Theo" can be said in words that nobody here understands,
+/// and whoever only listens would not know that he is one of them.
+const FEW: usize = 3;
+const LETTERS: usize = 40;
 
 /// What the model is told when nobody has said yes to a list.
 pub const NOT_AGREED: &str = "they did not say yes to that, so send none of them";
@@ -20,14 +27,14 @@ pub const NOT_AGREED: &str = "they did not say yes to that, so send none of them
 pub const NO_ANSWER: &str = "something else came before they said yes or no to that, so send none of them now. If they come \
                          back to it, write the line again";
 
-/// Whether they let so many messages go out, which they see on their list. `turn`: whoever
-/// has it may ask them. `is_left`: they had said yes to those and others. The error is for the
-/// model.
-pub async fn asks(place: &Workplace, turn: &Turn, messages: usize, is_left: bool) -> Result<(), &'static str> {
+/// Whether they let a message go out to each of these, whom they see on their list. `turn`:
+/// whoever has it may ask them. `is_left`: they had said yes to those and others. The error is
+/// for the model.
+pub async fn asks(place: &Workplace, turn: &Turn, to: &[String], is_left: bool) -> Result<(), &'static str> {
     let since = place.clock.now();
     let tongue = place.tongue();
-    let question = tongue.pick(question(messages, is_left));
-    let again = tongue.pick(still_wait(messages)).to_owned();
+    let question = tongue.pick(question(to, is_left));
+    let again = tongue.pick(still_wait(to.len())).to_owned();
     let reply = unless(turn.stopped(), place.client.agrees(question, again)).await;
     turn.trace().waited(place.clock.now() - since);
     match reply {
@@ -37,7 +44,8 @@ pub async fn asks(place: &Workplace, turn: &Turn, messages: usize, is_left: bool
     }
 }
 
-fn question(messages: usize, is_left: bool) -> [String; 2] {
+fn question(to: &[String], is_left: bool) -> [String; 2] {
+    let messages = to.len();
     let [english, spanish] = match (messages, is_left) {
         (1, false) => ["1 message".into(), "Es 1 mensaje".into()],
         (1, true) => ["1 message is left".into(), "Queda 1 mensaje".into()],
@@ -58,7 +66,21 @@ fn question(messages: usize, is_left: bool) -> [String; 2] {
         1 => ["Shall I send it?", "¿Lo envío?"],
         _ => ["Shall I send them?", "¿Los envío?"],
     };
-    [format!("{english}{may}. {send}"), format!("{spanish}{puede}. {envio}")]
+    let letters: usize = to.iter().map(|who| len(who)).sum();
+    let [to_them, a_ellos] = match is_left && messages <= FEW && letters <= LETTERS {
+        true => {
+            let a_cada_uno: Vec<String> = to.iter().map(|who| format!("a {who}")).collect();
+            [
+                format!(", to {}", Tongue::English.and(to)),
+                format!(", {}", Tongue::Spanish.and(&a_cada_uno)),
+            ]
+        }
+        false => Default::default(),
+    };
+    [
+        format!("{english}{to_them}{may}. {send}"),
+        format!("{spanish}{a_ellos}{puede}. {envio}"),
+    ]
 }
 
 /// What they are asked once they say yes after something else was talked of. That can have
@@ -300,6 +322,12 @@ mod tests {
     #[test]
     fn the_question_says_how_many_they_are() {
         for (messages, is_left, english, spanish) in [
+            (
+                4,
+                true,
+                "4 messages are left. Shall I send them?",
+                "Quedan 4 mensajes. ¿Los envío?",
+            ),
             (1, false, "1 message. Shall I send it?", "Es 1 mensaje. ¿Lo envío?"),
             (
                 4,
@@ -321,20 +349,38 @@ mod tests {
                 "Son 12 mensajes, y por escribir casi lo mismo a muchos desconocidos te pueden limitar la cuenta. ¿Los \
                  envío?",
             ),
+        ] {
+            let to: Vec<String> = (1..=messages).map(|n| format!("Nora {n}")).collect();
+            assert_eq!(question(&to, is_left), [english, spanish]);
+        }
+    }
+
+    /// Everybody whom the model has on its list, whatever they said to take somebody off it.
+    #[test]
+    fn it_says_who_is_left_when_they_are_few() {
+        for (who, english, spanish) in [
             (
-                1,
-                true,
-                "1 message is left. Shall I send it?",
-                "Queda 1 mensaje. ¿Lo envío?",
+                &["Ada"][..],
+                "1 message is left, to Ada. Shall I send it?",
+                "Queda 1 mensaje, a Ada. ¿Lo envío?",
             ),
             (
-                3,
-                true,
-                "3 messages are left. Shall I send them?",
-                "Quedan 3 mensajes. ¿Los envío?",
+                &["Theo", "Ada"],
+                "2 messages are left, to Theo and Ada. Shall I send them?",
+                "Quedan 2 mensajes, a Theo y a Ada. ¿Los envío?",
+            ),
+            (
+                &["Nora Blum", "Theo", "Ida"],
+                "3 messages are left, to Nora Blum, Theo and Ida. Shall I send them?",
+                "Quedan 3 mensajes, a Nora Blum, a Theo y a Ida. ¿Los envío?",
+            ),
+            (
+                &["Parents of the third class", "Neighbours of number 12"],
+                "2 messages are left. Shall I send them?",
+                "Quedan 2 mensajes. ¿Los envío?",
             ),
         ] {
-            assert_eq!(question(messages, is_left), [english, spanish]);
+            assert_eq!(question(&to(who), true), [english, spanish]);
         }
     }
 

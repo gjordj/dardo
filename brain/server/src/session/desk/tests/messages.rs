@@ -456,7 +456,10 @@ async fn what_is_left_of_a_list_is_asked_about_once_more() {
         assert!(chats.sends_to(who).await.ends_with("(ok)"), "{who}");
         chats.ticks();
     }
-    assert_eq!(chats.questions(), [ASKS, "2 messages are left. Shall I send them?"]);
+    assert_eq!(
+        chats.questions(),
+        [ASKS, "2 messages are left, to Theo and Ada. Shall I send them?"]
+    );
     assert_eq!(chats.waited(), [3, 2]);
     // They want something else, and the model takes that for the messages.
     let chats = Chats::stopped_after_one(&[], "go on with the report").await;
@@ -483,7 +486,7 @@ async fn whom_they_leave_out_when_it_goes_on_gets_nothing_by_that_yes() {
             false => chats.goes_on().await,
         };
         assert_eq!(agreed, Ok(()), "{then}");
-        let question = "1 message is left. Shall I send it?";
+        let question = "1 message is left, to Ada. Shall I send it?";
         let asked = [&[ASKS][..], &[question][..usize::from(asks)]].concat();
         assert_eq!(chats.questions(), asked, "{then}");
         chats.world.app.says_yes.set(true);
@@ -588,7 +591,7 @@ async fn whoever_is_to_get_none_gets_none_after_a_stop() {
     let again = SENDS.split_once('\n').unwrap().1; // It had to look whether she has hers.
     let goes_on = [SENDS, again, "tick 3\nDONE"];
     let asks_about_her = [&["plan", "show 3000\nshow 3000"][..], &goes_on].concat();
-    let asked = Some("1 message is left. Shall I send it?");
+    let asked = Some("1 message is left, to Ada. Shall I send it?");
     for (then, replies, asked) in [
         (["don't send it to Theo", "stop", "go on"], &goes_on[..], None),
         (["no se lo mandes a Theo", "para", "sigue"], &goes_on, None),

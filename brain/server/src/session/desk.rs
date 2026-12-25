@@ -382,7 +382,7 @@ impl Desk for LiveDesk {
             self.asked.begins_a_list();
             if let Some(turn) = turn {
                 self.tell(News::Plan(messages));
-                agreed::asks(&self.place, &turn, to.len(), is_left).await?;
+                agreed::asks(&self.place, &turn, &to, is_left).await?;
             }
             self.asked.agrees(to, is_left);
             Ok(())

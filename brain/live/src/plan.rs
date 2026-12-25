@@ -717,20 +717,11 @@ impl Named {
     /// "5 (you said no) and 13 (it was so already)". `None`: there are none.
     fn told(&self, tongue: Tongue) -> Option<String> {
         let named = |(why, names): &(String, Vec<String>)| match why.is_empty() {
-            true => and(names, tongue),
-            false => format!("{} ({why})", and(names, tongue)),
+            true => tongue.and(names),
+            false => format!("{} ({why})", tongue.and(names)),
         };
         let all: Vec<String> = self.by_reason.iter().map(named).collect();
-        (!all.is_empty()).then(|| and(&all, tongue))
-    }
-}
-
-/// "12, 13 and 14"
-fn and(names: &[String], tongue: Tongue) -> String {
-    match names {
-        [] => String::new(),
-        [name] => name.clone(),
-        [before @ .., last] => format!("{} {} {last}", before.join(", "), tongue.pick(["and", "y"])),
+        (!all.is_empty()).then(|| tongue.and(&all))
     }
 }
 
