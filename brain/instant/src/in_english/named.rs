@@ -146,15 +146,13 @@ impl Named {
             (said, around) = self.without_one(said, around)?;
         };
         let (name, around) = self.bare(name, way, around);
-        // Where words run on, nobody knows where one begins. "Com" is no word of its own in "example.com".
-        let is_none = match self.runs_on {
-            true => self.is_no_name(name),
-            false => name
-                .chunk_by(|_, next| !next.is_apart)
-                .any(|word| self.is_no_name(word)),
-        };
+        // "Com" is no word of its own in "example.com".
+        let mut words = name.chunk_by(|_, next| !next.is_apart);
+        if words.any(|word| self.is_no_name(word)) {
+            return None;
+        }
         let name = &text[name.first()?.from..name.last()?.to];
-        (!is_none).then(|| around.told(&way.order.replace('_', name)))
+        Some(around.told(&way.order.replace('_', name)))
     }
 
     /// Without all that may stand behind a request.

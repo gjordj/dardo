@@ -403,8 +403,6 @@ fn longest_first(words: impl Iterator<Item = String>) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashSet;
-
     use dardo_gate::is_yes_or_no;
     use dardo_lines::buttons::testing::every_word;
     use dardo_lines::buttons::{Name, plain};

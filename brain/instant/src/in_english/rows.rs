@@ -33,8 +33,8 @@ pub struct Row {
     /// With a name, which goes where `_` is and stays as they said it. So the forms above are not for these, and what
     /// changes nothing at their ends is left out of them.
     pub named: [(&'static str, Ways); 5],
-    /// Words that are in no name, `|` between them, or in Japanese, Korean and Chinese all that is there: "ouvre Notes et
-    /// écris" asks for more. Where one word opens an app and turns on a light, the things to turn on are here, too.
+    /// Words that are in no name of an app or a tab, `|` between them: "ouvre Notes et écris" asks for more, and "Slack neu
+    /// starten" for something else. Where one word opens an app and turns on a light, the things to turn on are here, too.
     pub no_name: &'static str,
 }
 
@@ -171,8 +171,8 @@ pub static ROWS: [Row; 12] = [
             ("go to _ tab", &["va|aller|passe|passer|reviens|retourne à|sur|dans l'onglet _"]),
         ],
         no_name: "et|puis|pour|avec|dans|sur|à|au|en|un|une|le|la|les|ce|cet|cette|ces|ça|cela|ceci|moi|autre|autres|\
-                  nouveau|nouvel|nouvelle|tout|tous|toutes|onglet|fenêtre|porte|musique|ici|je|tu|il|on|nous|vous|ne|\
-                  pas",
+                  nouveau|nouvel|nouvelle|dernier|dernière|tout|tous|toutes|onglet|fenêtre|porte|fichier|dossier|lien|\
+                  document|page|site|message|ici|je|tu|il|on|nous|vous|ne|pas",
     },
     // "Drucke" prints, "mach Pause" sends somebody for a break, and "schalt den Mac aus" is no sound. "Heller" and
     // "dunkler" are also of a colour.
@@ -325,8 +325,9 @@ pub static ROWS: [Row; 12] = [
                 "zum _ tab gehen|wechseln|springen"]),
         ],
         no_name: "und|dann|mit|für|in|im|auf|an|am|von|vom|zu|zum|zur|ein|eine|einen|die|der|das|den|dem|dieser|diese|\
-                  dieses|diesen|es|mir|neue|neuen|neues|neuer|alle|alles|andere|anderen|tab|tür|fenster|licht|musik|\
-                  hier|schon|ich|du|wir|sie|er|man|nicht|kann|muss|will|soll",
+                  dieses|diesen|es|mir|neue|neuen|neues|neuer|alle|alles|andere|anderen|letzte|letzten|neu|erneut|\
+                  wieder|tab|tür|fenster|licht|musik|datei|ordner|link|dokument|seite|webseite|nachricht|hier|schon|\
+                  ich|du|wir|sie|er|man|nicht|kann|muss|will|soll",
     },
     // "Su" is "come on", "sali" is nearly the Spanish for "I went out", and "avanti" alone also answers. "Le schede"
     // are tabs. "Annulla" cancels.
@@ -457,8 +458,9 @@ pub static ROWS: [Row; 12] = [
             ("go to _ tab", &["vai|andare|passa|passare|torna|tornare alla|sulla scheda _",
                 "vai|andare|passa|passare|torna|tornare al|sul pannello _"]),
         ],
-        no_name: "e|ed|poi|per|con|su|in|a|un|uno|una|il|lo|la|i|gli|le|questo|questa|mi|nuovo|nuova|altro|altra|tutto|\
-                  tutti|tutte|scheda|finestra|porta|musica|qui|non|io",
+        no_name: "e|ed|poi|per|con|su|in|a|un|uno|una|il|lo|la|i|gli|le|questo|questa|mi|nuovo|nuova|altro|altra|\
+                  ultimo|ultima|tutto|tutti|tutte|scheda|finestra|porta|musica|file|cartella|link|documento|pagina|\
+                  sito|messaggio|qui|non|io",
     },
     // "Cola" is glue, "volta" alone calls somebody back, "para a música" is also "for the music", and "atualiza" alone
     // may be a file. "Rola" is only here with a direction. "Silencia" alone is for Dardo.
@@ -580,8 +582,9 @@ pub static ROWS: [Row; 12] = [
                 "vai|vá|ir|volta|volte ao|aos _"]),
             ("go to _ tab", &["vai|vá|ir|volta|volte|muda|mude|passa|passe para|pra [a|o] aba|guia|separador _"]),
         ],
-        no_name: "e|depois|para|com|em|no|na|um|uma|o|a|os|as|isso|isto|esse|essa|este|esta|novo|nova|outro|outra|tudo|\
-                  todos|todas|aba|guia|separador|janela|porta|música|aqui|não|eu",
+        no_name: "e|depois|para|com|em|no|na|um|uma|o|a|os|as|isso|isto|esse|essa|este|esta|novo|nova|outro|outra|\
+                  último|última|tudo|todos|todas|aba|guia|separador|janela|porta|arquivo|ficheiro|pasta|link|documento|\
+                  página|site|mensagem|aqui|não|eu",
     },
     // "Harder" is English, so alone it is only here after the sound. "Vooruit" is "come on". "Zoek" alone asks for
     // more.
@@ -703,8 +706,9 @@ pub static ROWS: [Row; 12] = [
             ("go to _", &["ga|gaan|schakel|spring [terug] naar [de|het] _"]),
             ("go to _ tab", &["ga|gaan|schakel|spring [terug] naar [het|de] tabblad|tab _"]),
         ],
-        no_name: "en|dan|daarna|om|met|voor|in|op|een|de|het|dit|dat|deze|die|nieuw|nieuwe|ander|andere|alle|alles|\
-                  tabblad|tab|venster|raam|deur|muziek|hier|ik|je|we|ze|niet|kan|moet|wil",
+        no_name: "en|dan|daarna|om|met|voor|in|op|een|de|het|dit|dat|deze|die|nieuw|nieuwe|ander|andere|laatste|\
+                  opnieuw|alle|alles|tabblad|tab|venster|raam|deur|bestand|map|link|document|pagina|site|website|\
+                  bericht|hier|ik|je|we|ze|niet|kan|moet|wil",
     },
     // "Karty" are also all of them, so they stand apart. "Wróć" calls somebody back, "cofnij" alone undoes in a menu
     // and goes back in a browser, and "co nowego" is a greeting. "Anuluj" cancels.
@@ -813,8 +817,9 @@ pub static ROWS: [Row; 12] = [
             ("go to _ tab", &["przejdź|idź|wróć|przełącz do karty|zakładki _",
                 "przejdź|idź|wróć|przełącz na kartę|zakładkę _", "przełącz się na kartę|zakładkę _"]),
         ],
-        no_name: "i|oraz|potem|z|ze|w|we|na|do|dla|to|ten|tę|tą|tego|nowy|nową|nowe|nowa|inny|inną|inne|wszystko|\
-                  wszystkie|kartę|okno|drzwi|mi|nie|jeszcze",
+        no_name: "i|oraz|potem|z|ze|w|we|na|do|dla|to|ten|tę|tą|tego|nowy|nową|nowe|nowa|inny|inną|inne|ostatni|\
+                  ostatnią|ponownie|znowu|wszystko|wszystkie|kartę|okno|drzwi|plik|folder|link|dokument|stronę|\
+                  wiadomość|mi|nie|jeszcze",
     },
     // "Κατέβασε" also downloads and "ανέβασε" uploads, "εμπρός" answers the phone, "πιο σιγά" is also "slower", and "τι
     // νέα" is a greeting. "Ακύρωση" cancels.
@@ -917,8 +922,8 @@ pub static ROWS: [Row; 12] = [
             ("go to _ tab", &["πήγαινε|πηγαίνετε|γύρνα|γύρισε στη|στην καρτέλα _"]),
         ],
         no_name: "και|μετά|με|για|από|σε|ένα|ένας|έναν|μια|μία|το|τη|την|τον|τα|τις|τους|αυτό|αυτή|αυτήν|νέο|νέα|άλλο|\
-                  άλλη|όλα|όλες|παράθυρο|καρτέλα|πόρτα|φως|φώτα|μουσική|μικρόφωνο|κάμερα|bluetooth|wi-fi|wifi|vpn|εδώ|\
-                  δεν|μην",
+                  άλλη|τελευταίο|τελευταία|όλα|όλες|παράθυρο|καρτέλα|πόρτα|αρχείο|φάκελο|σύνδεσμο|έγγραφο|σελίδα|\
+                  μήνυμα|φως|φώτα|μουσική|μικρόφωνο|κάμερα|bluetooth|wi-fi|wifi|vpn|εδώ|δεν|μην",
     },
     // "تكبير" alone is a cry, "ارجع" alone calls somebody back, "تحديث" alone may be of anything, and "أعلى" is also
     // "at the top". "إلغاء" cancels.
@@ -1012,8 +1017,9 @@ pub static ROWS: [Row; 12] = [
             ("go to _ tab", &["انتقل|انتقلي|اذهب|اذهبي|ارجع|ارجعي|عد|عودي إلى علامة التبويب|تبويب _",
                 "انتقل|انتقلي|اذهب|اذهبي|ارجع|ارجعي|عد|عودي إلى تبويب _"]),
         ],
-        no_name: "ثم|مع|في|من|على|هذا|هذه|ذلك|لي|جديد|جديدة|آخر|أخرى|كل|جميع|نافذة|النافذة|علامة|تبويب|الباب|النور|\
-                  الضوء|بلوتوث|البلوتوث|الواي|واي فاي|الميكروفون|الكاميرا|bluetooth|wi-fi|wifi|vpn|هنا|لا",
+        no_name: "ثم|مع|في|من|على|هذا|هذه|ذلك|لي|جديد|جديدة|آخر|أخرى|كل|جميع|نافذة|النافذة|علامة|تبويب|ملف|الملف|مجلد|\
+                  المجلد|رابط|الرابط|مستند|المستند|صفحة|الصفحة|رسالة|الرسالة|الباب|النور|الضوء|بلوتوث|البلوتوث|الواي|\
+                  واي فاي|الميكروفون|الكاميرا|bluetooth|wi-fi|wifi|vpn|هنا|لا",
     },
     // "取り消し" and "止めて" alone cancel and stop, and "進む" and "上" alone may be of anything.
     Row {
@@ -1091,13 +1097,13 @@ pub static ROWS: [Row; 12] = [
             ("send", &[]),
         ],
         named: [
-            ("open _", &["_ [を] 開い|開け|開く|開ける|ひらい|起動|立ち上げ"]),
+            ("open _", &["_ [を] 開い|開け|開く|開ける|ひらい", "_ を 起動|立ち上げ"]),
             ("open the _", &[]),
             ("open _ app", &["_ [の] アプリ [を] 開い|開け|開く|開ける|ひらい|起動|立ち上げ", "アプリ [の] _ 開い|開け|開く|開ける|起動|立ち上げ"]),
             ("go to _", &["_ に|へ 行っ|移動|切り替え|戻っ"]),
             ("go to _ tab", &["_ [の] タブ に|へ 行っ|移動|切り替え|戻っ", "_ [の] タブ [を] 開い|開け|表示"]),
         ],
-        no_name: "これ|それ|あれ|ここ|そこ|全部|新しいの|別の|ファイル|フォルダ|リンク|ウインドウ|ウィンドウ|ドア|窓",
+        no_name: "これ|それ|あれ|ここ|そこ|全部|新しいの|別の|ゴミ箱|ファイル|フォルダ|リンク|ページ|ウインドウ|ウィンドウ|ドア|窓",
     },
     // "앞으로" alone is "from now on", "돌아가" alone sends somebody home, and "틀어" alone plays anything. "취소" cancels.
     Row {
@@ -1180,7 +1186,7 @@ pub static ROWS: [Row; 12] = [
             ("go to _", &["_ 으로|로 가|가기|이동|전환|돌아가"]),
             ("go to _ tab", &["_ 탭 [으로] 가|가기|이동|전환|돌아가|열어"]),
         ],
-        no_name: "이거|그거|이것|그것|여기|거기|저기|새|새것|전부|모두|파일|폴더|링크|창|창문|문|처음|끝|위|아래|뒤|앞|다음|이전",
+        no_name: "이거|그거|이것|그것|여기|거기|저기|새|새것|다른|다시|재|전부|모두|휴지통|파일|폴더|링크|페이지|창|창문|문|처음|끝|위|아래|뒤|앞|다음|이전",
     },
     // The characters of Taiwan are read as those of the mainland. "滚" alone is rude, "前进" alone calls to somebody,
     // "声音大" only says so, and "取消" cancels.
@@ -1269,8 +1275,8 @@ pub static ROWS: [Row; 12] = [
             ("go to _ tab", &["切换到|切換到|切到|跳到|转到|轉到|回到 _ [的] 标签页|标签|標籤頁|標籤|分页|分頁",
                 "切换到|切換到|切到|跳到|转到|轉到|回到 标签页|标签|標籤頁|標籤|分页|分頁 _"]),
         ],
-        no_name: "这个|那个|這個|那個|它|这|那|這|这里|那里|新的|另一个|另一個|所有|全部|文件|檔案|链接|連結|窗口|視窗|门|門|窗|窗户|窗戶|灯|燈|音乐|音樂|蓝牙|藍牙|麦克风|麥克風|摄像头|\
-                  攝影機|bluetooth|wifi|wi-fi|无线网|无线网络|vpn",
+        no_name: "这个|那个|這個|那個|它|这|那|這|这里|那里|新的|另一个|另一個|所有|全部|文件|檔案|文件夹|資料夾|链接|連結|页面|頁面|窗口|視窗|门|門|窗|窗户|窗戶|灯|燈|音乐|音樂|蓝牙|\
+                  藍牙|麦克风|麥克風|摄像头|攝影機|bluetooth|wifi|wi-fi|无线网|无线网络|vpn",
     },
     // "Quay lại" is also said to somebody, so it is only here for a page. "Thu nhỏ" alone makes a window small. "Thẻ"
     // is a card and a tab. "Hủy" cancels.
@@ -1364,7 +1370,7 @@ pub static ROWS: [Row; 12] = [
             ("go to _", &["chuyển|đi|quay|trở sang|đến|tới|về|lại|qua _"]),
             ("go to _ tab", &["chuyển|đi|quay|trở sang|đến|tới|về|lại|qua tab|thẻ _"]),
         ],
-        no_name: "và|rồi|với|để|cho|một|các|những|này|đó|kia|nó|mới|khác|tất|cả|cửa|đèn|nhạc|bài|tiếng|âm|loa|mic|\
-                  camera|cái|trang|tab|thẻ|bluetooth|wi-fi|wifi|vpn|đây|không|tôi",
+        no_name: "và|rồi|với|để|cho|một|các|những|này|đó|kia|nó|mới|khác|lại|toàn|tất|cả|tệp|thư|cửa|đèn|nhạc|bài|\
+                  tiếng|âm|loa|mic|camera|cái|trang|tab|thẻ|bluetooth|wi-fi|wifi|vpn|đây|không|tôi",
     },
 ];
