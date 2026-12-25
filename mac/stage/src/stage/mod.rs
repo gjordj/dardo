@@ -1,6 +1,7 @@
 //! What happens becomes what there is to show.
 
 mod drawings;
+mod paying;
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
