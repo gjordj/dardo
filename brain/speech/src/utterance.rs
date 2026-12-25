@@ -214,6 +214,9 @@ fn letters(text: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use dardo_text::Language;
+    use dardo_text::answers::to_say;
+
     use super::*;
     use crate::testing::{quiet, recorded, tone};
 
