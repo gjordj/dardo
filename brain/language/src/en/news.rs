@@ -37,6 +37,14 @@ fn head(number: &str, when: When) -> String {
 #[rustfmt::skip] // One thing in each line.
 const VERSIONS: &[Version] = &[
     Version {
+        number: "0.4.84",
+        date: on(2026, 12, 25),
+        new: &[],
+        better: &[
+            "With two Anas it asks which one, also at “At once”",
+        ],
+    },
+    Version {
         number: "0.4.83",
         date: on(2026, 12, 25),
         new: &[
