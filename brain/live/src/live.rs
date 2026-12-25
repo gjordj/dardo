@@ -26,6 +26,7 @@ use crate::history::{Past, SAID};
 use crate::mind::{HELD_BACK, INTERRUPTED, Mind};
 use crate::request::needs_screen;
 use crate::targets::Targets;
+use crate::thinking::{BLINK, Thinking};
 use crate::tools::Tools;
 use crate::user::{Request, User};
 
@@ -85,7 +86,8 @@ impl Live {
         let tools = Tools::new(desk.clone(), Targets::new(parts.finder), news).goes_on_from(parts.past.clone());
         let is_at_work = Rc::<Cell<bool>>::default();
         // As many replies as it takes: the user hears and sees what goes on.
-        let mut mind = Mind::new(parts.model, tools, eyes, parts.online, usize::MAX);
+        let thinking = Thinking::new(desk.clone());
+        let mut mind = Mind::new(parts.model, tools, eyes, parts.online, thinking, usize::MAX);
         mind.tongue = parts.tongue;
         mind.history = parts.past.take();
         let talk = Talk {
@@ -209,6 +211,7 @@ impl Drop for Talk {
         }
         let was_waiting = self.desk.question().is_some() && self.mind.was_acting();
         self.mind.break_off("not run: the conversation ended", was_waiting);
+        self.mind.thinking.ends();
         self.mind.history.settle();
         self.gives_up();
         self.reads_notes();
@@ -450,6 +453,7 @@ impl Talk {
     /// Until it is done, or something breaks it off: then that comes next.
     async fn answer(&mut self, mut task: Task) -> Option<Event> {
         let broken = self.work_on(&mut task).await;
+        self.mind.thinking.ends();
         self.sounds.ears.is_patient = false;
         let sure = task.sure.initialized();
         let talks = matches!(
@@ -487,9 +491,14 @@ impl Talk {
             desk,
             ..
         } = self;
-        let (gives_time, tongue) = (mind.gives_time.clone(), mind.tongue);
-        // It may be set when the last answer was broken off.
+        let (gives_time, thinking, tongue) = (mind.gives_time.clone(), mind.thinking.clone(), mind.tongue);
+        // They may be set when the last answer was broken off.
         gives_time.set(false);
+        thinking.waits(false);
+        if task.sure.initialized() {
+            // Something has ended, or an app asks: nobody talks, and the model is asked at once.
+            thinking.begins(Duration::ZERO);
+        }
         // They began to talk while they had time to look. Nothing goes on until
         // it is known whether that was only a noise.
         let mut holds = false;
@@ -528,10 +537,12 @@ impl Talk {
                     user.finishes(tongue);
                     // It is already when they only answered a question.
                     let _ = task.sure.set(());
+                    thinking.begins(BLINK);
                     true
                 }
                 Event::Heard(Heard::Talking) => {
                     user.talks(true);
+                    thinking.ends();
                     holds = gives_time.get();
                     sounds.ears.is_patient = holds;
                     holds || user.asked.is_some()

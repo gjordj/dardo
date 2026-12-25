@@ -54,6 +54,9 @@ pub enum News {
     /// What the model answers, from the start of its reply. It goes on while
     /// it is not complete.
     Answers { words: String, complete: bool },
+    /// The model thinks about what they said, or no longer does. Its lines run meanwhile, and
+    /// one sees those anyway.
+    Thinks(bool),
     /// The model is through with what they said until now. It may not have been
     /// for it, or only a noise: then nothing else is told.
     Through,

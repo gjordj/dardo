@@ -23,6 +23,11 @@ pub struct Waiting {
 }
 
 impl Waiting {
+    /// It has waited before, and nothing came. What opens after a click is there by then.
+    pub fn is_long(&self) -> bool {
+        self.since.is_some()
+    }
+
     /// Until the screen shows something that the model has not seen, or until it has waited
     /// as long again as it has so far. `None`: it has waited long enough.
     pub async fn goes_on(&mut self, eyes: &Eyes, sight: &Sight) -> Option<Look> {
