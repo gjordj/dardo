@@ -43,7 +43,7 @@ const VERSIONS: &[Version] = &[
             needs("Yes to all", "It asks no more about that request", "When it asks too much"),
         ],
         better: &[
-            "“At once” now asks about money and passwords only",
+            "“At once” no longer stops to ask at each step",
             "“Pay” in what you dictate to Claude is no payment any more",
             "What you think of Claude’s work gets there with no question",
             "It fills in Figma’s number fields without a stop at each",
