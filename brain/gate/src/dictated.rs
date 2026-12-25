@@ -64,7 +64,7 @@ pub(crate) fn words(text: &str) -> impl Iterator<Item = &str> {
 }
 
 /// An order to write, up to what is written.
-static WRITES: LazyLock<Regex> = LazyLock::new(|| begins(tables::BEFORE_A_TEXT, &tables::WRITES));
+pub(crate) static WRITES: LazyLock<Regex> = LazyLock::new(|| begins(tables::BEFORE_A_TEXT, &tables::WRITES));
 
 /// A part that begins with one of the `words`, and with any of `before` before
 /// it.

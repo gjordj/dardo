@@ -3,7 +3,7 @@
 use std::rc::{Rc, Weak};
 
 use dardo_data::End;
-use dardo_gate::{Question, Reply};
+use dardo_gate::{Asks, Question, Reply};
 use dardo_instant::{is_dictation, is_unfinished};
 use dardo_kernel::Model;
 use dardo_kernel::redact::redact;
@@ -154,7 +154,7 @@ impl Desk for LiveDesk {
                 wire.tell(ev::LIVE_TRANSCRIPT, &said(Speaker::User, &words, complete));
             }
             News::Answered(words) => wire.tell(ev::LIVE_TRANSCRIPT, &said(Speaker::User, &words, true)),
-            News::HeldBack => self.asked.answered(&Reply::No),
+            News::HeldBack => self.asked.answered(&Reply::No, self.place.terms.asks()),
             News::Answers { words, complete } => {
                 self.asked.told(&words);
                 self.place.client.talks_on();
@@ -376,8 +376,10 @@ impl Desk for LiveDesk {
             }
             let is_left = before != Before::Unasked;
             // Who has just named each of them for this has said all that they would be asked. One
-            // who had theirs by that can be on it by mistake.
-            let is_said = self.place.terms.may().sends && theirs.sends_to(&to) && !self.asked.had_one(&to);
+            // who had theirs by that can be on it by mistake. And some want no questions at all.
+            let asks_nothing = self.place.terms.asks() == Asks::AtOnce || theirs.asks_nothing();
+            let is_named = || theirs.sends_to(&to) && !self.asked.had_one(&to);
+            let is_said = self.place.terms.may().sends && (asks_nothing || is_named());
             let turn = match is_said {
                 true => None,
                 false => Some(self.turn().ok_or(BUSY)?),

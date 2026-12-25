@@ -36,6 +36,8 @@ impl Confirm for User {
         self.asked.borrow_mut().push(ask);
         Box::pin(async { self.yes.get().into() })
     }
+
+    fn settles(&self, _: &Effects) {}
 }
 
 /// One call. What the file leaves out is as in `Case::default`.

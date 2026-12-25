@@ -212,10 +212,17 @@ impl Client {
         let words = in_full(words);
         match question.reply(words, Some(&question)) {
             // They are in the terminal, and nobody can bring them back.
-            Some(Reply::Yes) if self.terms.mode == Mode::Drive && self.backends.desk.windows().is_none() => {
+            Some(Reply::Yes | Reply::YesToAll(_))
+                if self.terms.mode == Mode::Drive && self.backends.desk.windows().is_none() =>
+            {
                 self.turns(Turn::GoBack, GO_BACK);
             }
             Some(Reply::Yes) => self.settle(true)?,
+            Some(Reply::YesToAll(words)) => {
+                self.settle(true)?;
+                // What is still to come needs them, too.
+                self.write(&words);
+            }
             Some(Reply::Else(words)) => {
                 // The brain stops that line, and the agent reads them.
                 self.leave_the_question();

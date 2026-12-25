@@ -1,34 +1,83 @@
-//! Whether the user wants to be asked before anything is done.
+//! Whether the user wants to be asked before anything is done, or no more.
 
 use std::sync::LazyLock;
 
 use regex::Regex;
 
+use crate::dictated::WRITES;
 use crate::spoken::{pattern, plain, word};
 use crate::word_tables as tables;
 use crate::yes_or_no::is_yes;
 
+/// They want no more questions: see [`Questions::None`].
+static ENOUGH: LazyLock<Regex> = LazyLock::new(|| when(tables::ASKS_NOTHING));
+
+/// What they said of being asked.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) enum Questions {
+    #[default]
+    Unsaid,
+    /// "Ask me first", "don't send it without asking me".
+    First,
+    /// "Yes to all", "don't ask me again", "send it without asking me".
+    None,
+}
+
+impl Questions {
+    /// What holds once they have said this `later`.
+    pub(crate) fn then(self, later: Questions) -> Questions {
+        match later {
+            Questions::Unsaid => self,
+            said => said,
+        }
+    }
+}
+
 /// They want to be asked before it is done: "ask me first", "don't send it
-/// without asking me". What they say last counts, each time they spoke on a
-/// line of its own, and a yes there is what they wanted to be asked for.
+/// without asking me".
 pub fn asks_first(words: &str) -> bool {
+    questions(words) == Questions::First
+}
+
+/// They want no more questions about any of it.
+pub(crate) fn asks_nothing(words: &str) -> bool {
+    questions(words) == Questions::None
+}
+
+/// What else there is in words that want no more questions: nothing in "yes to all", and "send
+/// it" in "send it and don't ask me again". `None`: they are no such words.
+pub(crate) fn besides_no_questions(words: &str) -> Option<String> {
+    static SAYING: LazyLock<Regex> = LazyLock::new(|| word(&[tables::I_AM_SAYING]));
+    asks_nothing(words).then(|| {
+        let rest = ENOUGH.replace_all(&plain(words), " ").into_owned();
+        SAYING.replace_all(&rest, " ").trim().to_owned()
+    })
+}
+
+/// What they say last counts, each time they spoke on a line of its own. To "ask me first"
+/// a yes there is what they wanted to be asked for.
+pub(crate) fn questions(words: &str) -> Questions {
     static ENDS: LazyLock<Regex> = LazyLock::new(|| pattern(r"[.;!?¡¿()…]+|\b(?:pero|but|sino)\b"));
     static POLITE: LazyLock<Regex> = LazyLock::new(|| pattern(r" *,? *\b(?:please|por favor)\b,? *"));
     static ASKED: LazyLock<Regex> = LazyLock::new(|| when(tables::ASKS_FIRST));
     static UNASKED: LazyLock<Regex> = LazyLock::new(|| when(tables::WITHOUT_ASKING));
     static NO_MORE: LazyLock<Regex> = LazyLock::new(|| word(&[tables::ASKS_NO_MORE]));
-    let mut asks = false;
+    let mut wants = Questions::Unsaid;
     for line in words.lines() {
-        if is_yes(line) {
-            asks = false;
+        if wants == Questions::First && is_yes(line) {
+            wants = Questions::Unsaid;
         }
         let line = plain(line);
         let line = POLITE.replace_all(&line, " ");
         for said in ENDS.split(&line) {
             let said = said.trim_start();
             let (unasked, asked) = (UNASKED.find(said), ASKED.find(said));
-            let Some(found) = unasked.or(asked) else {
-                asks &= !NO_MORE.is_match(said);
+            let is_meant = |before: &str| !is_unwanted(before) && !is_written(before);
+            let enough = ENOUGH.find(said).filter(|found| is_meant(&said[..found.start()]));
+            let Some(found) = unasked.or(asked).or(enough) else {
+                if wants == Questions::First && NO_MORE.is_match(said) {
+                    wants = Questions::Unsaid;
+                }
                 continue;
             };
             let before = &said[..found.start()];
@@ -36,13 +85,19 @@ pub fn asks_first(words: &str) -> bool {
                 continue;
             }
             // Two of them make a yes: "don't send it without asking me".
-            asks = match unasked {
+            let is_first = match unasked {
                 Some(_) => is_refused(before, &said[found.end()..]),
-                None => !is_unwanted(before),
+                None => asked.is_some() && !is_unwanted(before),
+            };
+            wants = match wants {
+                _ if is_first => Questions::First,
+                _ if enough.is_some() => Questions::None,
+                Questions::First => Questions::Unsaid,
+                as_before => as_before,
             };
         }
     }
-    asks
+    wants
 }
 
 /// Any of these at the start of a word, with what `{before}` and the like stand
@@ -76,6 +131,11 @@ fn is_unwanted(before: &str) -> bool {
     static NOT: LazyLock<Regex> = LazyLock::new(|| word(&[tables::NO_NEED]));
     static NO_NOT: LazyLock<Regex> = LazyLock::new(|| word(&[tables::NO_REFUSAL]));
     NOT.is_match(&NO_NOT.replace_all(last_part(before, &[",", " and ", " y "]), " "))
+}
+
+/// "Write": what comes next is a text, and asks for nothing.
+fn is_written(before: &str) -> bool {
+    WRITES.is_match(last_part(before, &[",", " and ", " y "]).trim_start())
 }
 
 /// "Don't send it", or behind it: "without my permission nothing goes out".
@@ -254,8 +314,8 @@ mod tests {
             "desactiva lo de preguntarme antes de enviar",
         ];
         assert_eq!(
-            asks.map(|words| (words, asks_first(words))),
-            asks.map(|words| (words, true))
+            asks.map(|words| (words, asks_first(words), asks_nothing(words))),
+            asks.map(|words| (words, true, false))
         );
         assert_eq!(
             does_not.map(|words| (words, asks_first(words))),
@@ -272,5 +332,101 @@ mod tests {
         ] {
             assert_eq!(asks_first(words), asks, "{words}");
         }
+    }
+
+    #[test]
+    fn who_wants_no_more_questions() {
+        let enough = [
+            "sí a todo",
+            "Sí a todo.",
+            "sí a todas",
+            "que sí a todo",
+            "que sí a todo lo que preguntes",
+            "Estoy diciendo que sí a todo, no me preguntes más.",
+            // So it is heard at times.
+            "Sigue a todo.",
+            "no me preguntes",
+            "no me preguntes más",
+            "¡Que no me preguntes más!",
+            "no me preguntes nada más",
+            "no me lo preguntes otra vez",
+            "no me vuelvas a preguntar",
+            "no me lo vuelvas a preguntar cada vez",
+            "deja de preguntarme",
+            "para de preguntar por todo",
+            "deja de pedirme permiso",
+            "no me pidas más permiso",
+            "no hace falta que me preguntes antes",
+            "no quiero que me preguntes más",
+            "ordena el escritorio y no me preguntes más",
+            "escribe a Ana y no me preguntes",
+            "envíalo sin preguntarme",
+            "hazlo todo sin preguntarme nada",
+            "no más preguntas",
+            "yes to all",
+            "Yes to everything.",
+            "I said yes to all of it",
+            "don't ask me again",
+            "please don't ask me every time",
+            "never ask me again",
+            "you don't have to ask me first",
+            "stop asking",
+            "stop asking me for permission",
+            "send it without asking me",
+            "tidy up without asking me about everything",
+            "no more questions",
+        ];
+        let not_that = [
+            "",
+            "sí",
+            "vale, todo",
+            "no",
+            "sí a lo primero",
+            "sí a todo menos a Ana",
+            "yes to all but Ana",
+            "no digo que sí a todo",
+            "sigue a todos",
+            "no me preguntes por qué",
+            "no me preguntes la hora",
+            "no me preguntes si lo sé",
+            "no dejes de preguntarme",
+            "don't ask me why",
+            "don't ask Ana again",
+            "pregúntame antes",
+            "no lo envíes sin preguntarme",
+            "don't send it without asking me",
+            // Somebody else hears that.
+            "dile que no me preguntes más",
+            "dile a Ana que sí a todo",
+            "tell Ana: don't ask me again",
+            // It is written, or pressed.
+            "escribe sí a todo",
+            "type yes to all",
+            "pulsa sí a todo",
+            "click yes to all",
+        ];
+        assert_eq!(
+            enough.map(|words| (words, asks_nothing(words), asks_first(words))),
+            enough.map(|words| (words, true, false))
+        );
+        assert_eq!(
+            not_that.map(|words| (words, asks_nothing(words))),
+            not_that.map(|words| (words, false))
+        );
+        for (words, enough) in [
+            ("ordena el escritorio\nsí a todo\npon música", true),
+            ("sí a todo\nno, pregúntame antes", false),
+            ("ask me first\ndon't ask me again", true),
+        ] {
+            assert_eq!(asks_nothing(words), enough, "{words}");
+        }
+        for (words, rest) in [
+            ("Estoy diciendo que sí a todo, no me preguntes más.", ""),
+            ("envíalo y no me preguntes más", "envialo"),
+            ("I said yes to all", ""),
+        ] {
+            assert_eq!(besides_no_questions(words).as_deref(), Some(rest), "{words}");
+        }
+        assert_eq!(besides_no_questions("sí"), None);
     }
 }

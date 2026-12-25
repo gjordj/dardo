@@ -13,8 +13,8 @@ use futures_util::FutureExt;
 use futures_util::future::{LocalBoxFuture, ready};
 
 use crate::{
-    Ask, AskedFor, Asks, Confirm, Gate, Landing, Matter, May, Question, Reply, Settings, Verdict, is_an_answer,
-    is_yes_or_no, takes_off, what_of_the_others,
+    Ask, AskedFor, Asks, Confirm, Effects, Gate, Landing, Matter, May, Question, Reply, Settings, Verdict,
+    is_an_answer, is_yes_or_no, takes_off, what_of_the_others,
 };
 
 /// Judges a text, a Return, a button and an answer that nobody wrote or gave, so
@@ -28,6 +28,7 @@ pub fn warm() {
         Matter::Messages { talked_since: true },
     ] {
         answer("open the mail", matter);
+        answer("send it and don't ask me again", matter);
     }
     for asked in [
         "ask me first\ndon't send it without asking me\nsend it",
@@ -116,6 +117,8 @@ impl Confirm for Somebody {
     fn ask(&self, _: Ask) -> LocalBoxFuture<'_, Reply> {
         Box::pin(ready(Reply::Nothing))
     }
+
+    fn settles(&self, _: &Effects) {}
 }
 
 #[cfg(test)]
@@ -139,7 +142,15 @@ mod tests {
             judge(asked, "llego tarde", ["Mensaje", "Eliminar"]);
         }
         judge("paga 20 a Ana y pídeme unas galletas", "gracias", ["Mensaje", "Pedir"]);
-        for said in ["sí", "はい", "no, espera", "Ja.", "thanks", "abre el correo"] {
+        for said in [
+            "sí",
+            "はい",
+            "no, espera",
+            "Ja.",
+            "thanks",
+            "abre el correo",
+            "te digo que sí a todo",
+        ] {
             for talked_since in [false, true] {
                 answer(said, Matter::Messages { talked_since });
             }

@@ -4,7 +4,7 @@
 use std::mem::take;
 use std::slice::from_ref;
 
-use dardo_gate::{AskedFor, Effect, Others, Reply, asks_first, says_yes_to, what_of_the_others};
+use dardo_gate::{AskedFor, Effect, Others, asks_first, says_yes_to, what_of_the_others};
 use dardo_kernel::job::unless;
 use dardo_live::{Since, speaks_of, who_is};
 use dardo_text::text::len;
@@ -38,7 +38,7 @@ pub async fn asks(place: &Workplace, turn: &Turn, to: &[String], is_left: bool) 
     let reply = unless(turn.stopped(), place.client.agrees(question, again)).await;
     turn.trace().waited(place.clock.now() - since);
     match reply {
-        Ok(Reply::Yes) => Ok(()),
+        Ok(reply) if reply.is_a_yes() => Ok(()),
         Ok(_) => Err(NOT_AGREED),
         Err(_) => Err(NO_ANSWER),
     }

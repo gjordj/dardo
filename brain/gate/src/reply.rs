@@ -3,6 +3,7 @@
 use dardo_text::tongue::Tongue;
 
 use crate::asked_for::{is_no, only_refuses, says_yes_to};
+use crate::asks_first::besides_no_questions;
 use crate::effect::Effects;
 use crate::rows::says_ja;
 use crate::yes_or_no::{agrees, agrees_to_send, is_neither, lets_go, says_to_pay, says_to_send};
@@ -38,6 +39,8 @@ pub enum Matter {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Reply {
     Yes,
+    /// The same, and they want no questions about the rest of it, in these words: "sí a todo".
+    YesToAll(String),
     No,
     /// Neither of them, but this.
     Else(String),
@@ -45,6 +48,12 @@ pub enum Reply {
     Nothing,
     /// Nothing, and what they were asked about is no longer there.
     Gone,
+}
+
+impl Reply {
+    pub fn is_a_yes(&self) -> bool {
+        matches!(self, Reply::Yes | Reply::YesToAll(_))
+    }
 }
 
 impl From<bool> for Reply {
@@ -67,7 +76,7 @@ pub fn is_an_answer(words: &str) -> bool {
 /// The same, whatever waits. "Envíalo" is a yes as well, and a request when
 /// nothing does.
 pub fn is_yes_or_no(words: &str) -> bool {
-    agrees(words) || is_neither(words) || is_no(words)
+    agrees(words) || is_neither(words) || is_no(words) || is_yes_to_all(words, agrees)
 }
 
 impl Question {
@@ -77,12 +86,15 @@ impl Question {
     /// rest is still no yes. Money goes by none that does not say so: "sí" is
     /// nothing to it.
     pub fn reply(&self, words: &str, seen: Option<&Question>) -> Option<Reply> {
-        // This comes first: "ありがとう、お願いします" is "thank you, please do", and reads as thanks too.
-        if self.is_yes(words) {
-            // What was said while they talked can be what they say it to, or what they were
-            // told just before that.
-            let is_to_this = |seen: &Question| seen.is_same(self) && seen.is_yes(words);
-            seen.is_some_and(is_to_this).then_some(Reply::Yes)
+        // What was said while they talked can be what they say it to, or what they were told
+        // just before that.
+        let is_to_this =
+            |is_yes: fn(&Question, &str) -> bool| seen.is_some_and(|seen| seen.is_same(self) && is_yes(seen, words));
+        // These come first: "ありがとう、お願いします" is "thank you, please do", and reads as thanks too.
+        if self.is_yes_to_all(words) {
+            is_to_this(Question::is_yes_to_all).then(|| Reply::YesToAll(words.to_owned()))
+        } else if self.is_yes(words) {
+            is_to_this(Question::is_yes).then_some(Reply::Yes)
         } else if words.is_empty() || is_neither(words) || self.says_too_little(words) {
             None
         } else if is_no(words) {
@@ -112,22 +124,33 @@ impl Question {
         }
     }
 
-    /// They said yes, and not to what: "sí", "vale". That sends no money, nor messages that
-    /// they were asked about before something else.
+    fn is_yes_to_all(&self, words: &str) -> bool {
+        let has_to_say_more = matches!(self.matter, Matter::Money | Matter::Messages { talked_since: true });
+        !has_to_say_more && is_yes_to_all(words, |rest| says_yes_to(rest, &self.does))
+    }
+
+    /// They said yes, and not to what: "sí", "vale", "sí a todo". That sends no money, nor
+    /// messages that they were asked about before something else.
     pub fn says_too_little(&self, words: &str) -> bool {
+        let is_any_yes = || says_ja(words) || is_yes_to_all(words, lets_go);
         match self.matter {
             Matter::Line | Matter::Messages { talked_since: false } => false,
-            Matter::Money => (lets_go(words) || says_ja(words)) && !says_to_pay(words),
-            Matter::Messages { talked_since: true } => {
-                (agrees_to_send(words) || says_ja(words)) && !says_to_send(words)
-            }
+            Matter::Money => (lets_go(words) || is_any_yes()) && !says_to_pay(words),
+            Matter::Messages { talked_since: true } => (agrees_to_send(words) || is_any_yes()) && !says_to_send(words),
         }
     }
 
     /// All that they said leaves this as it is, or lets it go.
     pub fn stays_or_goes(&self, words: &str) -> bool {
-        self.is_yes(words) || is_neither(words) || self.says_too_little(words)
+        self.is_yes(words) || self.is_yes_to_all(words) || is_neither(words) || self.says_too_little(words)
     }
+}
+
+/// They want no more questions, and what else they said `is_yes`, or nothing: "sí a todo",
+/// "hazlo y no me preguntes más".
+fn is_yes_to_all(words: &str, is_yes: impl Fn(&str) -> bool) -> bool {
+    let is_nothing = |rest: &str| !rest.contains(char::is_alphanumeric);
+    besides_no_questions(words).is_some_and(|rest| is_nothing(&rest) || is_neither(&rest) || is_yes(&rest))
 }
 
 #[cfg(test)]
@@ -176,6 +199,9 @@ mod tests {
         for words in ["sí", "Vale, sigue.", "gracias", "no", "espera", "ok", "go on", "thanks"] {
             assert!(is_yes_or_no(words), "{words}");
         }
+        for words in ["Sí a todo.", "Vale, y no me preguntes más.", "Stop asking me."] {
+            assert!(is_yes_or_no(words), "{words}");
+        }
         for words in [
             "",
             "envíalo",
@@ -185,9 +211,49 @@ mod tests {
             "close",
             "sí, envíalo",
             "correo",
+            "envíalo y no me preguntes más",
         ] {
             assert!(!is_yes_or_no(words), "{words}");
         }
+    }
+
+    #[test]
+    fn a_yes_to_all_is_for_the_rest_of_it_too() {
+        use Effect::{Closes, Sends};
+        let to_all = |words: &str| Some(Reply::YesToAll(words.into()));
+        for (does, words, is_yes) in [
+            (Sends, "Sí a todo.", true),
+            (Sends, "Estoy diciendo que sí a todo, no me preguntes más.", true),
+            (Sends, "Sigue a todo.", true),
+            (Sends, "No me preguntes más.", true),
+            (Sends, "Envíalo y no me preguntes más.", true),
+            (Closes, "Sí, y no me lo vuelvas a preguntar.", true),
+            (Closes, "Yes to all.", true),
+            (Closes, "Yes, and don't ask me again, thanks.", true),
+            // It asks for something else.
+            (Sends, "Bórralo y no me preguntes más.", false),
+            (Closes, "Abre Slack y no me preguntes más.", false),
+            (Sends, "Sí a todo menos a Ana.", false),
+            (Closes, "No me preguntes por qué.", false),
+        ] {
+            for by_itself in [false, true] {
+                let question = |name: &str| Question {
+                    name: name.into(),
+                    by_itself,
+                    does: [does].into(),
+                    ..Question::default()
+                };
+                let (now, before) = (question("ask_2"), question("ask_1"));
+                let other = by_itself.then(|| Reply::Else(words.into()));
+                let is = if is_yes { to_all(words) } else { other };
+                assert_eq!(now.reply(words, Some(&now)), is, "{words}");
+                assert_eq!(now.stays_or_goes(words), is_yes, "{words}");
+                // They began before it was there.
+                assert_eq!(now.reply(words, Some(&before)), is.filter(|_| !is_yes), "{words}");
+            }
+        }
+        assert!(Reply::Yes.is_a_yes() && Reply::YesToAll("sí a todo".into()).is_a_yes());
+        assert!(!Reply::No.is_a_yes() && !Reply::Else("sí, pero mañana".into()).is_a_yes());
     }
 
     #[test]
@@ -327,6 +393,8 @@ mod tests {
             ("sigue", true, None, None),
             ("Sí, envíalo.", true, None, None),
             ("Yes, go ahead.", true, None, None),
+            ("Sí a todo.", true, None, None),
+            ("Yes, and don't ask me again.", true, None, None),
             ("Oui, bezahlen.", false, None, other("Oui, bezahlen.")),
             ("Oui, paie.", false, Some(Reply::Yes), Some(Reply::Yes)),
             ("Ja, bezahl das bitte.", false, Some(Reply::Yes), Some(Reply::Yes)),
@@ -377,6 +445,7 @@ mod tests {
             ("Vale.", Some(Reply::Yes), None),
             ("Sigue.", Some(Reply::Yes), None),
             ("Sí, a todos.", Some(Reply::Yes), None),
+            ("Sí a todo.", Some(Reply::YesToAll("Sí a todo.".into())), None),
             ("Oui, merci.", Some(Reply::Yes), None),
             ("Sí, envíalos.", Some(Reply::Yes), Some(Reply::Yes)),
             ("Send them all.", Some(Reply::Yes), Some(Reply::Yes)),

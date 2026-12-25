@@ -769,6 +769,8 @@ pub(crate) const NOTHING_OF_IT: &[&str] = &[
     "(?:order|purchase|payment) (?:details?|page|history|status|confirmation|summary|e-?mails?|method|terms|\
      info(?:rmation)?|reminders?|receipts?)",
     "(?:don't|dont|do not|never|stop) ask(?:ing)?(?: (?:again|anymore|anything|questions|for))?",
+    "(?:no|nunca) (?:me )?(?:l[oa]s? )?(?:preguntes|vuelvas a preguntar(?:me)?)(?: (?:mas|nada))*",
+    "(?:sin|(?:dej[ae]s?|par[ae]s?) de) (?:preguntar|pedir)(?:me)?(?: (?:permiso|confirmacion))?(?: (?:mas|nada))*",
     "don't forget|why not|why don't you|no (?:te |se te )?olvid(?:es|e|ar)|por que no",
     "(?:tell|ask|answer|write back|write to|let|remind) (?:to )?(?:me|us|you)",
     // They do that themselves, or wonder whether to. With what to say it is for
@@ -1015,7 +1017,24 @@ pub(crate) const WITHOUT_ASKING: &[&str] = &[
     r"(?:sin|hasta) que (?:yo )?(?:no )?(?:te )?(?:l[oa]s? )?{yo}\b",
 ];
 
-/// What the names in braces of these two stand for.
+/// They want no more questions about any of it, and so nothing else comes with it: "don't ask
+/// me why" is no such thing, nor "yes to all of them but Ana". "Sigue a todo" is how "sí a
+/// todo" may be heard.
+pub(crate) const ASKS_NOTHING: &[&str] = &[
+    "(?:don't|dont|do not|never|stop|quit|without|no need to|(?:don't|dont|do not) (?:have|need) to) \
+     ask(?:ing)?(?: me)?{no_more}{end}",
+    "yes to (?:all|everything)(?: of (?:it|them|that|this))?{end}|no more questions{no_more}{end}",
+    "(?:no|nunca|jamas) (?:me )?(?:l[oa]s? )?(?:preguntes|consultes|vuelvas a (?:preguntar|consultar)(?:me)?(?:l[oa]s?)?)\
+     {no_more}{end}",
+    "no (?:hace falta|quiero|necesito) que (?:me )?(?:l[oa]s? )?(?:preguntes|consultes){no_more}{end}",
+    "(?:sin|(?:dej[ae]s?|par[ae]s?) de) (?:preguntar|consultar)(?:me)?(?:l[oa]s?)?{no_more}{end}",
+    "(?:no (?:me )?(?:pidas|vuelvas a pedir(?:me)?)|(?:sin|(?:dej[ae]s?|par[ae]s?) de) pedir(?:me)?) \
+     (?:mas )?{permiso}{no_more}{end}",
+    "(?:si a tod[oa]s?|sigue a todo)(?: (?:ell[oa]s|lo demas|lo que (?:venga|salga|pidas|preguntes)))?{end}",
+    "(?:no mas|basta de|ni una) preguntas?(?: mas)?{end}",
+];
+
+/// What the names in braces of these three stand for.
 pub(crate) const ASKING: &[(&str, &str)] = &[
     (
         "{before}",
@@ -1076,7 +1095,22 @@ pub(crate) const ASKING: &[(&str, &str)] = &[
         "{mirar}",
         "(?:ver|leer|revisar|repasar|mirar|comprobar|aprobar|confirmar|echar(?:l[ea]s?)? un (?:vistazo|ojo))",
     ),
+    (
+        "{no_more}",
+        "(?: (?:again|any ?more|anything|so much|(?:every|each) time|about (?:it|this|that|everything|anything)|\
+         questions|for (?:this|everything|permission|confirmation|approval)|first|beforehand|before|mas|nada|tanto|\
+         cada (?:vez|cosa|paso)|por (?:tod[oa]|eso|esto)|para (?:tod[oa]|eso|esto|nada)|otra vez|de nuevo|antes|\
+         primero|mas veces|todo el rato))*",
+    ),
+    (
+        "{end}",
+        r"(?: ?(?:$|[,.;:!?…)])| (?:y|and|hasta|until|por favor|please)\b)",
+    ),
 ];
+
+/// Around it, when they have to say that twice: "que te estoy diciendo que sí a todo".
+pub(crate) const I_AM_SAYING: &str = "(?:(?:que|ya|te|os|lo|he|estoy|estaba) )*(?:diciendo|dicho|digo|dije)(?: que)?|\
+     (?:i )?(?:already )?(?:said|told you)|(?:i am|i'm) (?:saying|telling you)";
 
 /// They do not want to be asked any more.
 pub(crate) const ASKS_NO_MORE: &str =

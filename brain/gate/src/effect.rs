@@ -19,3 +19,11 @@ pub enum Effect {
 }
 
 pub type Effects = BTreeSet<Effect>;
+
+impl Effect {
+    /// What something may do of which nobody knows more.
+    pub fn all() -> Effects {
+        use Effect::{Closes, Deletes, Itself, Leaves, Pays, Sends, SignsIn};
+        [Sends, Deletes, Pays, SignsIn, Leaves, Closes, Itself].into()
+    }
+}

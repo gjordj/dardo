@@ -106,7 +106,10 @@ impl Terms {
 
     /// How the user hears of what they did not ask for.
     pub fn asks(&self) -> Asks {
-        self.asks.get()
+        match self.asks.get() {
+            Asks::Announces if self.is_ultra_fast() => Asks::AtOnce,
+            asks => asks,
+        }
     }
 
     /// What the user lets it do without asking them.
@@ -255,12 +258,13 @@ mod tests {
 
     #[test]
     fn who_can_count_down_hears_of_what_nobody_asked_for() {
-        for (confirmations, can, asks) in [
-            (false, json!(["countdown"]), Asks::Announces),
-            (false, json!(["ax.query"]), Asks::Never),
-            (true, json!(["countdown"]), Asks::First),
+        for (confirmations, can, ultra_fast, asks) in [
+            (false, json!(["countdown"]), false, Asks::Announces),
+            (false, json!(["countdown"]), true, Asks::AtOnce),
+            (false, json!(["ax.query"]), true, Asks::Never),
+            (true, json!(["countdown"]), true, Asks::First),
         ] {
-            let asked = json!({"confirmations": confirmations, "capabilities": can});
+            let asked = json!({"confirmations": confirmations, "ultra_fast": ultra_fast, "capabilities": can});
             assert_eq!(terms(asked.clone()).asks(), asks, "{asked}");
         }
     }

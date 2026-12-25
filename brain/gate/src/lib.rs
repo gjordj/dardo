@@ -14,9 +14,10 @@
 //! when something is written (`draft`).
 //!
 //! The user says what becomes of a question (`Asks`): it waits for a yes, or they
-//! are only told, and the line runs unless they say no. What they said not to do
-//! waits for a yes either way, and so does what changes something in Dardo itself
-//! (`own`).
+//! are only told, and the line runs unless they say no. "Yes to all" and "don't ask me
+//! again" are for the rest of what they asked for (`asks_first`). What they said not to
+//! do waits for a yes, and of who wants no questions the model looks twice at it instead.
+//! What changes something in Dardo itself always waits (`own`).
 //!
 //! Three switches of theirs come before that (`May`). Money waits for a yes that
 //! says so, "sí, paga" and not "vale" (`says_to_pay`). That has no end but their

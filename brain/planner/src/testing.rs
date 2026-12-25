@@ -7,7 +7,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use dardo_gate::{Ask, AskedFor, Asks, Confirm, Gate, May, Reply, Verdict};
+use dardo_gate::{Ask, AskedFor, Asks, Confirm, Effects, Gate, May, Reply, Verdict};
 use dardo_kernel::config::RiskCheck;
 use dardo_kernel::model::Space;
 use dardo_kernel::online::Online;
@@ -238,6 +238,10 @@ impl Confirm for FakeUser {
         let says = self.says.borrow_mut().pop_front().map(Reply::Else);
         let reply = says.unwrap_or((!self.says_no.get()).into());
         Box::pin(sleep(self.thinks.get()).map(|()| reply))
+    }
+
+    fn settles(&self, does: &Effects) {
+        self.asked_for.borrow_mut().settles(does);
     }
 }
 

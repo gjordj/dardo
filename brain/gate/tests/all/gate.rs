@@ -61,6 +61,10 @@ impl Confirm for User {
         Box::pin(async { self.says.take().unwrap_or(self.yes.get().into()) })
     }
 
+    fn settles(&self, does: &Effects) {
+        self.asked_for.borrow_mut().settles(does);
+    }
+
     fn app(&self) -> Option<String> {
         self.app.map(str::to_owned)
     }
@@ -867,6 +871,106 @@ async fn what_they_said_not_to_do_waits_for_a_yes() {
     }
 }
 
+/// Who wants no questions gets none about a "no" either, which can have been to something
+/// else: the model has read it as well, and looks twice. Money waits all the same, and so does
+/// what they want to be asked about.
+#[tokio::test]
+async fn at_once_the_model_looks_twice_at_what_they_said_not_to_do() {
+    let (send, delete, order) = (button("Send"), button("Delete"), button("Order"));
+    let [sends, deletes, orders] = [&send, &delete, &order].map(|on| ("click 5 5", Some(on)));
+    for (asks, words, lines, becomes_of) in [
+        (
+            Asks::AtOnce,
+            "write to Ana, but don't send it yet",
+            [sends, sends, deletes],
+            ["looks twice", "told", "told"],
+        ),
+        // Each thing that they named.
+        (
+            Asks::AtOnce,
+            "tidy up, but don't delete or send anything",
+            [sends, deletes, sends],
+            ["looks twice", "looks twice", "told"],
+        ),
+        (
+            Asks::AtOnce,
+            "tidy up\nno, wait",
+            [sends, deletes, sends],
+            ["looks twice", "told", "told"],
+        ),
+        (
+            Asks::AtOnce,
+            "fill the cart, but don't order it",
+            [orders, orders, sends],
+            ["asked"; 3],
+        ),
+        (
+            Asks::AtOnce,
+            "write to Ana, but ask me before you send it",
+            [sends, sends, deletes],
+            ["asked"; 3],
+        ),
+        // While they have the time to say no, what they named waits for a yes, and that ends it.
+        (
+            Asks::Announces,
+            "write to Ana, but don't send it yet",
+            [sends, sends, deletes],
+            ["asked", "told", "told"],
+        ),
+        (
+            Asks::Announces,
+            "tidy up\nno, wait",
+            [sends, deletes, sends],
+            ["looks twice", "told", "told"],
+        ),
+        (Asks::First, "tidy up\nno, wait", [sends, deletes, sends], ["asked"; 3]),
+    ] {
+        let mut desk = quiet_desk();
+        desk.settings.asks = asks;
+        let became = becomes(&desk, AskedFor::in_words(words), &lines).await;
+        assert_eq!(became, becomes_of, "{words}: {asks:?}");
+    }
+}
+
+/// "Sí a todo" and "don't ask me again" are for the rest of what they asked for. Of money they
+/// hear all the same, of what they said not to do, of Dardo itself and of whatever another
+/// program wants.
+#[tokio::test]
+async fn yes_to_all_ends_the_questions() {
+    let own = Arc::new(Element {
+        app: itself::BUNDLE.into(),
+        ..element("AXCheckBox", "Pay")
+    });
+    let (delete, pay) = (button("Delete"), button("Pay €3"));
+    let [deletes, pays, changes] = [&delete, &pay, &own].map(|on| ("click 5 5", Some(on)));
+    for asks in WAYS {
+        let mut desk = quiet_desk();
+        desk.settings.asks = asks;
+        let goes = if matches!(asks, Asks::First | Asks::Never) {
+            "runs"
+        } else {
+            "told"
+        };
+        for words in [
+            "ordena el escritorio\nsí a todo",
+            "tidy up, and don't ask me again",
+            "tidy up\nno, wait\nstop asking me",
+        ] {
+            let became = becomes(&desk, AskedFor::in_words(words), &[deletes, pays, changes]).await;
+            assert_eq!(became, [goes, "asked", "asked"], "{words}: {asks:?}");
+        }
+        let refuses = AskedFor::in_words("ordena el escritorio, pero no borres nada\nsí a todo");
+        let is_named = if asks == Asks::Announces || asks == Asks::AtOnce {
+            "looks twice"
+        } else {
+            "asked"
+        };
+        assert_eq!(becomes(&desk, refuses, &[deletes]).await, [is_named], "{asks:?}");
+        let program = AskedFor::by_a_program("Notes").in_its_words("tidy up, and don't ask me again");
+        assert_eq!(becomes(&desk, program, &[deletes]).await, ["asked"], "{asks:?}");
+    }
+}
+
 /// There not every app says what is at a place, and under Wayland none does. In
 /// "send Bob the report" each click went through, one on Delete too.
 #[tokio::test]
@@ -933,13 +1037,14 @@ async fn what_they_say_later_takes_back_and_asks_for_nothing_more() {
         ("no lo envíes todavía", "asked", "announced"),
         ("borra el correo de Luis", "asked", "announced"),
         ("vale, envíalo ya", "announced", "announced"),
-        ("espera", "asked", "asked"),
+        // The model looks twice at the first of them, and then the wait is over.
+        ("espera", "nobody hears of it", "announced"),
     ] {
         desk.user.asked_for.borrow_mut().overhears(later);
         for (text, heard) in [("press cmd+return", sends), ("press cmd+delete", deletes)] {
             let cmd = line(text);
             gate.finalize(&cmd, assess(&gate, &cmd).await).await;
-            let last = desk.heard().pop().unwrap();
+            let last = desk.heard().pop().unwrap_or("nobody hears of it".into());
             assert!(last.starts_with(heard), "{text} after {later:?}: {last}");
         }
     }
@@ -955,7 +1060,7 @@ fn quiet_desk() -> Desk {
 
 /// What becomes of each line, one after the other: it "runs", they are "asked"
 /// or "told", or the text "stays" and nobody hears of it: the model may type it
-/// "without its end".
+/// "without its end". Or it "looks twice" at the line, and nobody else hears of that.
 async fn becomes(desk: &Desk, asked_for: AskedFor, lines: &[(&str, Option<&Arc<Element>>)]) -> Vec<&'static str> {
     desk.user.asked_for.replace(asked_for);
     let gate = desk.gate();
@@ -964,12 +1069,11 @@ async fn becomes(desk: &Desk, asked_for: AskedFor, lines: &[(&str, Option<&Arc<E
         let verdict = judged(&gate, "", text, *target).await;
         let heard = desk.heard();
         all.push(match heard.last() {
-            None if verdict.unasked && verdict.action == Action::Deny => {
-                match verdict.reason.ends_with("type it without the line break at the end") {
-                    true => "without its end",
-                    false => "stays",
-                }
-            }
+            None if verdict.unasked && verdict.action == Action::Deny => match &verdict.reason {
+                why if why.ends_with("type it without the line break at the end") => "without its end",
+                why if why.ends_with("write the line again, and it runs") => "looks twice",
+                _ => "stays",
+            },
             Some(heard) if heard.starts_with("asked") => "asked",
             Some(heard) if heard.starts_with("announced") => "told",
             _ if verdict.action == Action::Allow => "runs",
@@ -1322,8 +1426,17 @@ async fn it_is_told_what_they_said_instead_and_that_nobody_answered() {
     }
 }
 
-/// The three ways to hear of what it does.
-const WAYS: [Asks; 3] = [Asks::First, Asks::Announces, Asks::Never];
+/// The ways to hear of what it does.
+const WAYS: [Asks; 4] = [Asks::First, Asks::Announces, Asks::AtOnce, Asks::Never];
+
+/// What becomes of a line that nobody asked for, and that nothing else is against.
+fn unasked(asks: Asks) -> &'static str {
+    match asks {
+        Asks::First => "asked",
+        Asks::Announces | Asks::AtOnce => "told",
+        Asks::Never => "runs",
+    }
+}
 
 /// "Compra el café": without the switch it waits for a yes that says so, and with it they
 /// have a moment to stop it, whatever they chose for the rest. What they never spoke of
@@ -1592,11 +1705,6 @@ async fn what_sends_waits_for_a_yes_when_it_may_not_send() {
     );
     let tell_ana = || AskedFor::in_words("mándale un mensaje a Ana: llego tarde, y borra la nota");
     let run = || AskedFor::in_words("ejecuta los tests");
-    let unasked = |asks: Asks| match asks {
-        Asks::First => "asked",
-        Asks::Announces => "told",
-        Asks::Never => "runs",
-    };
     for asks in WAYS {
         for (sends, asked_for, line, on, becomes_of) in [
             (true, tell_ana(), "press return", &message, "runs"),
@@ -1637,11 +1745,6 @@ async fn a_yes_to_a_list_of_messages_is_for_each_of_them_and_for_nothing_else() 
     let words = "escribe a cada uno, pero pregúntame antes de enviar nada";
     let listed = |words: &str| AskedFor::in_words(words).with_a_list(true);
     for asks in WAYS {
-        let unasked = match asks {
-            Asks::First => "asked",
-            Asks::Announces => "told",
-            Asks::Never => "runs",
-        };
         for (asked_for, line, on, becomes_of) in [
             (AskedFor::in_words(words), "press return", &message, "asked"),
             (listed(words), "press return", &message, "runs"),
@@ -1655,7 +1758,7 @@ async fn a_yes_to_a_list_of_messages_is_for_each_of_them_and_for_nothing_else() 
                 &send,
                 "asked",
             ),
-            (listed("escribe a cada uno"), "click 5 5", &delete, unasked),
+            (listed("escribe a cada uno"), "click 5 5", &delete, unasked(asks)),
         ] {
             let mut desk = desk();
             desk.settings.asks = asks;
@@ -1700,6 +1803,8 @@ async fn a_message_that_is_not_on_their_list_waits_for_a_yes_of_its_own() {
             ("press return", &search, "runs"),
             ("press return", &terminal, "runs"),
         ] {
+            // Who wants no questions gets none about that either.
+            let with_a_list = if asks == Asks::AtOnce { "runs" } else { with_a_list };
             let asked_for = || AskedFor::in_words("manda un mensaje a cada uno");
             for (asked_for, becomes_of) in [(asked_for(), "runs"), (asked_for().with_a_list(false), with_a_list)] {
                 let mut desk = desk();
@@ -1776,14 +1881,9 @@ async fn a_message_to_a_program_in_a_terminal_is_no_payment() {
         "me gusta la primera, tal vez se paga Claude",
     );
     for asks in WAYS {
-        let unasked = match asks {
-            Asks::First => "asked",
-            Asks::Announces => "told",
-            Asks::Never => "runs",
-        };
         for (words, typed, on, becomes_of) in [
-            (told, "La tarjeta para pagar es la primera.", &terminal, unasked),
-            (misheard, "Me gusta la primera.", &terminal, unasked),
+            (told, "La tarjeta para pagar es la primera.", &terminal, unasked(asks)),
+            (misheard, "Me gusta la primera.", &terminal, unasked(asks)),
             ("paga la factura", "stripe payouts create 20", &terminal, "asked"),
             (
                 "paga la factura",
@@ -1850,6 +1950,13 @@ async fn a_password_is_typed_when_they_gave_it_or_say_yes() {
                 "asked",
             ),
         ] {
+            // Who lets it type them and wants no questions is told, wherever it has it from.
+            let is_told = asks == Asks::AtOnce && signs_in && !words.contains("pregúntame");
+            let becomes_of = if is_told && becomes_of == "asked" {
+                "told"
+            } else {
+                becomes_of
+            };
             let mut desk = desk();
             desk.settings.asks = asks;
             desk.settings.may.signs_in = signs_in;
@@ -1868,7 +1975,8 @@ async fn a_password_is_typed_when_they_gave_it_or_say_yes() {
         let mut asked_for = AskedFor::in_words("abre el informe");
         asked_for.overhears("apunta, es tren-azul-7");
         let became = becomes(&desk, asked_for, &[("type \"tren-azul-7\"", Some(&field))]).await;
-        assert_eq!(became, ["asked"], "{asks:?}");
+        let is = if asks == Asks::AtOnce { "told" } else { "asked" };
+        assert_eq!(became, [is], "{asks:?}");
     }
 }
 
@@ -1883,7 +1991,7 @@ async fn what_another_program_wants_waits_for_a_yes_and_says_who_wants_it() {
         ("press cmd+w", None, "Close the window?"),
         ("press cmd+q", None, "Quit this app?"),
     ];
-    for asks in [Asks::First, Asks::Announces, Asks::Never] {
+    for asks in WAYS {
         for (written, on, question) in &lines {
             for says_yes in [true, false] {
                 let mut desk = desk();
@@ -1966,7 +2074,7 @@ async fn what_changes_dardo_waits_for_a_yes_unless_they_named_it() {
         ("type \"invoice\"", Some(&search)),
         ("scroll 5 5 0 -300", Some(&search)),
     ];
-    for asks in [Asks::First, Asks::Announces, Asks::Never] {
+    for asks in WAYS {
         let mut desk = desk();
         desk.settings.asks = asks;
         desk.user.yes.set(true);

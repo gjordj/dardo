@@ -828,6 +828,58 @@ async fn what_they_say_instead_of_a_yes_holds_the_line_back() {
     }
 }
 
+/// They chose to have no questions. Whatever they say while it works, a "no" that was for
+/// something else too, makes the model look twice at the next line, and nobody asks them.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn at_once_no_word_of_theirs_makes_it_ask_line_by_line() {
+    let at_once = json!({"confirmations": false, "ultra_fast": true, "capabilities": ["countdown", "ax.at"]});
+    for button in ["Send", "Delete", "Log in"] {
+        let mut terms = at_once.clone();
+        terms["mode"] = json!("drive");
+        let (world, live) = world(terms, judged_by_words());
+        world.app.there.replace(Some(named("AXButton", button)));
+        world.app.says_yes.set(true);
+        let desk = desk(&world, &live).await;
+        for (says, goes_on) in [
+            ("change the plan with the steps of that note", false),
+            ("bueno, no, espera, no se lo digas a Ana, hazlo tú", true),
+            ("cinco", true),
+            ("no, wait", true),
+            ("pero tienes que hacerlo con la nota", true),
+        ] {
+            desk.tell(heard(says, goes_on));
+            let turn = desk.take_turn().unwrap();
+            let first = turn.act("click 10 10").await.unwrap();
+            if !first.ran() {
+                assert!(first.to_string().contains("second look"), "{says}: {first}");
+                assert!(turn.act("click 10 10").await.unwrap().ran(), "{says}, {button}");
+            }
+        }
+        let asked = world.app.heard("confirm.request");
+        assert!(asked.iter().all(|asked| asked["by_itself"] == true), "{asked:?}");
+    }
+}
+
+/// "Sí a todo" is for the rest of it, whatever they chose. A new request asks again.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn yes_to_all_is_the_last_answer_to_a_request() {
+    let (world, live) = world(json!({"mode": "drive", "capabilities": ["ax.at"]}), judged_by_words());
+    world.app.there.replace(Some(named("AXButton", "Delete")));
+    let desk = desk(&world, &live).await;
+    desk.tell(heard("tidy up", false));
+    let turn = desk.take_turn().unwrap();
+    for (says, waits) in [(None, false), (Some("show me the calendar"), true)] {
+        says.into_iter().for_each(|says| desk.tell(heard(says, false)));
+        let mut deletes = turn.act("click 10 10");
+        assert!(timeout(Duration::from_secs(9), &mut deletes).await.is_err(), "it waits");
+        desk.answer(if waits { "yes" } else { "Sí a todo." }, desk.question().as_ref());
+        assert!(deletes.await.unwrap().ran());
+        let again = timeout(Duration::from_secs(9), turn.act("click 10 10")).await;
+        assert_eq!(again.is_err(), waits, "{says:?}");
+    }
+    assert_eq!(world.app.heard("confirm.request").len(), 3);
+}
+
 /// The switches of the app hold in each of the three ways: "Ask me", "Count down" and
 /// "At once".
 #[tokio::test(flavor = "local", start_paused = true)]
@@ -932,6 +984,7 @@ async fn a_payment_that_is_gone_is_told_once() {
     assert_eq!(world.app.lines(), [""; 0]);
 }
 
+/// The model looks twice before it wants that again, and then they can stop it once more.
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn a_no_with_the_button_is_kept() {
     let terms = json!({"mode": "drive", "confirmations": false, "capabilities": ["countdown"]});
@@ -939,14 +992,17 @@ async fn a_no_with_the_button_is_kept() {
     let desk = desk(&world, &live).await;
     desk.tell(heard("tidy up", false));
     let turn = desk.take_turn().unwrap();
-    for announced in [true, false] {
+    for times in 1..3 {
         let mut closes = turn.act("press cmd+q");
         assert!(timeout(Duration::from_secs(1), &mut closes).await.is_err());
         let asked = world.app.heard("confirm.request").pop().unwrap();
-        assert_eq!(asked.get("by_itself").is_some(), announced);
+        assert_eq!(asked["by_itself"], true);
         let no = json!({"confirm_id": asked["confirm_id"], "approved": false});
         world.say("confirm.reply", no).await;
         assert!(!closes.await.unwrap().ran());
+        let again = turn.act("press cmd+q").await.unwrap().to_string();
+        assert!(again.contains("second look"), "{again}");
+        assert_eq!(world.app.heard("confirm.request").len(), times);
     }
 }
 

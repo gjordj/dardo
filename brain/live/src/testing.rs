@@ -441,7 +441,7 @@ impl Desk for FakeDesk {
                 sleep(Duration::from_millis(1)).await;
             }
             match self.answers.borrow().last() {
-                Some(Reply::Yes) => Ok(()),
+                Some(reply) if reply.is_a_yes() => Ok(()),
                 _ => Err("they did not say yes".into()),
             }
         })

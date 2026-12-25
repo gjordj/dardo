@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
-use dardo_gate::{Action, Ask, AskedFor, Confirm, Reply, Verdict, is_password};
+use dardo_gate::{Action, Ask, AskedFor, Confirm, Effects, Reply, Verdict, is_password};
 use dardo_instant::Last;
 use dardo_kernel::{Frame, SessionClock};
 use dardo_lines::{Area, Command, Element, Point, Verb, sent};
@@ -327,12 +327,16 @@ impl Confirm for RunHands {
                     reply
                 }
             };
-            self.asked.answered(&reply);
-            if goes_twice && reply == Reply::Yes {
+            self.asked.answered(&reply, self.terms.asks());
+            if goes_twice && reply.is_a_yes() {
                 self.asked.lets_go(line);
             }
             reply
         })
+    }
+
+    fn settles(&self, does: &Effects) {
+        self.asked.settles(does);
     }
 
     fn app(&self) -> Option<String> {

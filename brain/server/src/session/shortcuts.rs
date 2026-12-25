@@ -4,7 +4,7 @@
 use std::rc::Rc;
 
 use dardo_data::End;
-use dardo_gate::{AskedFor, Reply};
+use dardo_gate::AskedFor;
 use dardo_instant::{already_means, is_taken, meaning, named, put, shortcut, taught, why_taken};
 use dardo_kernel::config::{SpokenShortcut, SpokenShortcuts};
 use dardo_kernel::job::unless;
@@ -59,7 +59,7 @@ impl Lesson {
                 return Ordered::Failed(format!("{}.", already_means(&before, tongue)));
             };
             let reply = place.client.confirm(None, change_it(&before, tongue), false);
-            if unless(turn.stopped(), reply).await != Ok(Reply::Yes) {
+            if !unless(turn.stopped(), reply).await.is_ok_and(|reply| reply.is_a_yes()) {
                 return Ordered::Nothing;
             }
         }

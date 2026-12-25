@@ -5,7 +5,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use dardo_gate::{AskedFor, Reply, approves, asks_first, is_yes_or_no, reader, refers_back};
+use dardo_gate::{AskedFor, Asks, Effects, Reply, approves, asks_first, is_yes_or_no, reader, refers_back};
 use dardo_lines::Element;
 use dardo_live::{Since, names_it};
 use dardo_text::text::{len, suffix};
@@ -93,6 +93,8 @@ struct Said {
     goes_on: bool,
     /// What the model had told them by then.
     to: String,
+    /// What they had said against, and it is in the way no longer: see [`AskedFor::settles`].
+    settled: Effects,
 }
 
 #[derive(Default)]
@@ -130,21 +132,36 @@ impl Asked {
     }
 
     /// What they said to a line of it that waited for them. Unless it was a
-    /// yes, nothing goes by itself until they ask for it again.
-    pub fn answered(&self, reply: &Reply) {
+    /// yes, nothing goes by itself until they ask for it again. Who is only told (`asks`)
+    /// has to say no for that: whatever else they say is no reason to ask them line by line.
+    pub fn answered(&self, reply: &Reply, asks: Asks) {
         match reply {
-            Reply::Yes => self.is_clear(),
+            Reply::Yes | Reply::YesToAll(_) => self.is_clear(),
             Reply::Else(words) => self.says_of_the_list(words, &AskedFor::in_words(words)),
             _ => {}
         }
         let words = match reply {
             Reply::Yes | Reply::Nothing | Reply::Gone => return,
             Reply::No => "not yet",
+            Reply::YesToAll(words) => words,
+            Reply::Else(words) if asks.only_tells() => words,
             Reply::Else(words) => &format!("not yet\n{words}"),
         };
         match &self.once {
             Some(cause) => cause.borrow_mut().asked.hears(words),
             None => self.notes(words, true, true),
+        }
+    }
+
+    /// They said yes to what does this, or the model looks twice at it: see
+    /// [`AskedFor::settles`].
+    pub fn settles(&self, does: &Effects) {
+        match &self.once {
+            Some(cause) => cause.borrow_mut().asked.settles(does),
+            None => {
+                let mut said = self.said.borrow_mut();
+                said.iter_mut().for_each(|said| said.settled.extend(does));
+            }
         }
     }
 
@@ -383,6 +400,7 @@ impl Asked {
             complete,
             goes_on: goes_on || refers_back(words),
             to: self.told.borrow().clone(),
+            settled: Effects::new(),
         });
         let too_old = said.iter().rev().scan(0, |length, said| {
             *length += len(&said.words);
@@ -415,10 +433,11 @@ impl Asked {
         }
         let said = self.said.borrow();
         let told = said.last().map_or("", |said| &said.to);
+        let turns = request(&said).iter().map(|said| (&*said.words, &said.settled));
         Cause {
             task: end(&lines(&said)).trim().into(),
             is_theirs: true,
-            asked: AskedFor::in_words(&lines(request(&said)))
+            asked: AskedFor::in_turns(&turns.collect::<Vec<_>>())
                 .to(told)
                 .in_the_tongue_of(&lines(&said)),
             ..Cause::default()
@@ -445,6 +464,7 @@ pub fn end(words: &str) -> &str {
 
 #[cfg(test)]
 mod tests {
+    use dardo_gate::Effect;
     use dardo_lines::testing::element;
 
     use super::*;
@@ -477,13 +497,54 @@ mod tests {
             hears(&once, words);
             assert_eq!(once.is_on_their_list(), Some(covers), "{words}");
             once.overhear(words);
-            once.answered(&Reply::Yes);
+            once.answered(&Reply::Yes, Asks::First);
             assert_eq!(once.is_on_their_list(), Some(covers), "{words}");
             let conversation = Asked::default();
             conversation.hear("tell each of them that I moved", true, false);
             list(&conversation);
             conversation.hear(words, true, true);
             assert_eq!(conversation.is_on_their_list(), Some(covers), "{words}");
+        }
+    }
+
+    /// Who is only told of things has to say no. Whatever else they say to one of them is no
+    /// reason to ask them line by line from there on.
+    #[test]
+    fn only_a_no_holds_back_what_they_are_told_of() {
+        let begins: [fn() -> Rc<Asked>; 2] = [
+            || Asked::once(Cause::request("tidy up".into())),
+            || {
+                let asked = Asked::default();
+                asked.hear("tidy up", true, false);
+                asked.into()
+            },
+        ];
+        let lets_send = |asked: &Asked| asked.cause().asked.lets_send();
+        let to = |words: &str| Reply::Else(words.into());
+        for begin in begins {
+            for (reply, first, told) in [
+                (Reply::Yes, true, true),
+                (Reply::Nothing, true, true),
+                (Reply::No, false, false),
+                (to("cinco"), false, true),
+                (to("and the desk as well"), false, true),
+                (to("no, wait"), false, false),
+            ] {
+                for (asks, goes) in [(Asks::First, first), (Asks::Announces, told), (Asks::AtOnce, told)] {
+                    let asked = begin();
+                    asked.answered(&reply, asks);
+                    assert_eq!(lets_send(&asked), goes, "{reply:?}, {asks:?}");
+                    // One yes, or one more look, and that is over. Until they say it again.
+                    asked.settles(&Effects::from([Effect::Deletes]));
+                    assert!(lets_send(&asked), "{reply:?}, {asks:?}");
+                    asked.answered(&Reply::No, asks);
+                    assert!(!lets_send(&asked), "{reply:?}, {asks:?}");
+                }
+            }
+            let asked = begin();
+            asked.answered(&Reply::No, Asks::First);
+            asked.answered(&Reply::YesToAll("sí a todo".into()), Asks::First);
+            assert!(asked.cause().asked.asks_nothing() && lets_send(&asked));
         }
     }
 

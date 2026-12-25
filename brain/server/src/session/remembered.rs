@@ -6,8 +6,8 @@ mod ways;
 
 use std::sync::LazyLock;
 
+use dardo_gate::AskedFor;
 use dardo_gate::words::imperative;
-use dardo_gate::{AskedFor, Reply};
 use dardo_kernel::Config;
 use dardo_kernel::config::Remembered;
 use dardo_kernel::job::unless;
@@ -196,7 +196,7 @@ pub async fn forget_all(place: &Workplace, turn: &Turn) -> Result<String, String
     }
     let question = place.tongue().pick(ALL_OF_IT).to_owned();
     let reply = place.client.confirm(None, question, false);
-    if unless(turn.stopped(), reply).await != Ok(Reply::Yes) {
+    if !unless(turn.stopped(), reply).await.is_ok_and(|reply| reply.is_a_yes()) {
         return Err("they did not say yes to that, so all of it stays".into());
     }
     own.change(Vec::clear);
