@@ -75,6 +75,11 @@ impl Look {
         self.pick(brand::ADDED)
     }
 
+    /// Of what waits for them.
+    pub fn amber(self) -> Colour {
+        self.pick(brand::AMBER)
+    }
+
     /// Of what did not work.
     pub fn wrong(self) -> Colour {
         self.pick(brand::WRONG)

@@ -29,6 +29,12 @@ pub fn signs(text: &str) -> String {
     set
 }
 
+/// Without the quotes that it stands in, of any language.
+pub(crate) fn bare(words: &str) -> &str {
+    let is_quote = |sign: char| "“”„«»‹›‘’‚「」『』\"".contains(sign);
+    words.trim_matches(|sign| is_quote(sign) || sign.is_whitespace())
+}
+
 /// The marks of bold and italic words are not.
 fn is_seen(sign: &char) -> bool {
     !matches!(sign, '*' | '_')
@@ -42,6 +48,21 @@ fn opens(before: char) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_word_to_say_can_stand_without_its_quotes() {
+        for (quoted, word) in [
+            ("«sí, paga»", "sí, paga"),
+            ("“yes, pay”", "yes, pay"),
+            ("« oui »", "oui"),
+            ("„ja“", "ja"),
+            ("“hủy đi”", "hủy đi"),
+            ("Esc", "Esc"),
+            ("l’addition", "l’addition"),
+        ] {
+            assert_eq!(bare(quoted), word);
+        }
+    }
 
     #[test]
     fn a_text_gets_its_real_signs() {

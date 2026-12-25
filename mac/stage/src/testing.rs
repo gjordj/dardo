@@ -23,7 +23,10 @@ use crate::list::{Kind, List, Part, Step};
 use crate::motion::Motion;
 use crate::notice::Stops;
 use crate::overlay::{Card, Checklist, Single};
+#[cfg(feature = "testing")]
+use crate::paint::Sheet;
 use crate::paint::{self, Around, Canvas, Companion, Drawings, ICON, Rings, at_once, picture, point, rect};
+use crate::payment::Came;
 use crate::scene::Scene;
 use crate::shape::Shape;
 use crate::small::Sight;
@@ -98,6 +101,9 @@ pub struct Read {
     pub asks: Option<String>,
     /// What it does by itself after a while, and how to stop that.
     pub notice: Option<(String, String)>,
+    /// What the card of a payment shows: "asks", "counts", "pays", "paid", "cancelled",
+    /// "failed", or "goes" when nobody can tell. `None`: there is no card.
+    pub payment: Option<&'static str>,
     /// How long the question or the notice waits still.
     pub left: Option<Duration>,
     /// There is a sign that there is no internet.
@@ -145,6 +151,15 @@ impl Scene {
             hint: self.hint.as_ref().map(|hint| hint.text.clone()),
             asks: self.question.as_ref().map(|question| question.asks.about.clone()),
             notice: (self.notice.as_ref()).map(|notice| (notice.about.clone(), notice.stops.how.join(" "))),
+            payment: self.paying(now).map(|paying| match paying.end(now) {
+                Some((Came::Paid, _)) => "paid",
+                Some((Came::Cancelled, _)) => "cancelled",
+                Some((Came::Failed, _)) => "failed",
+                Some((Came::Unknown, _)) => "goes",
+                None if !paying.is_asked(now) => "pays",
+                None if paying.stops.is_some() => "counts",
+                None => "asks",
+            }),
             left: self.wait().and_then(|wait| wait.left(now)),
             is_offline: self.offline().is_some(),
             plan: self.plan.as_ref().and_then(|plan| plan.list(now)).map(|list| {
@@ -206,6 +221,91 @@ pub fn logo(is_dark: bool, scale: f64) -> Vec<u8> {
         still_at: Some(Duration::ZERO),
     };
     at_once(|| picture(&paint::logo(canvas), scale))
+}
+
+/// What is by the companion, in motion: one moment after the other, painted as the screen paints
+/// it. Nothing comes on the screen.
+#[cfg(feature = "testing")]
+pub struct Film {
+    canvas: Canvas,
+    companion: Companion,
+    motion: Motion,
+    pointer: Retained<CALayer>,
+    sheet: Sheet,
+    start: Instant,
+}
+
+#[cfg(feature = "testing")]
+impl Film {
+    /// `size`: of the picture, in points. From its upper left corner all places on the `display`
+    /// count, of which it shows a part. It lies on a wallpaper.
+    pub fn new(size: (f64, f64), display: Rect, scale: f64, looks: FilmLooks, start: Instant) -> Film {
+        let canvas = Canvas {
+            look: Look {
+                is_dark: looks.is_dark,
+                is_strong: looks.is_strong,
+                is_still: looks.is_still,
+                is_opaque: looks.is_opaque,
+                text_size: looks.text_size,
+            },
+            scale,
+            still_at: None,
+        };
+        let (companion, pointer, sheet) = at_once(|| {
+            let companion = Companion::new(canvas, display);
+            let pointer = canvas.pointer();
+            companion.layer.addSublayer(&pointer);
+            let size = Size::new(size.0, size.1);
+            let desk = canvas.desk(size.at(0.0, 0.0), true);
+            // The desk counts from its bottom.
+            let corner = Rect {
+                y: size.h - display.bottom(),
+                ..display
+            };
+            companion.layer.setFrame(rect(corner));
+            desk.addSublayer(&companion.layer);
+            (companion, pointer, Sheet::new(&desk, size, scale))
+        });
+        Film {
+            canvas,
+            companion,
+            motion: Motion::default(),
+            pointer,
+            sheet,
+            start,
+        }
+    }
+
+    /// Behind all of it: a picture file, as large as this.
+    pub fn lies_on(&self, file: &[u8]) {
+        at_once(|| self.sheet.lies_on(file));
+    }
+
+    /// What there is to see by now.
+    pub fn show(&mut self, scene: &Scene, pointer: Point, now: Instant) {
+        self.sheet.passed((now - self.start).as_secs_f64());
+        at_once(|| {
+            self.pointer.setPosition(point(pointer));
+            let body = self.motion.step(scene, pointer, self.canvas.look.is_still, now);
+            self.companion.show(scene, &body, now);
+        });
+    }
+
+    /// The bytes of a PNG.
+    pub fn picture(&self) -> Vec<u8> {
+        self.sheet.picture()
+    }
+}
+
+/// What they have chosen in the settings of their Mac, and how large they want to read.
+#[cfg(feature = "testing")]
+#[derive(Debug, Clone, Copy, Default)]
+pub struct FilmLooks {
+    pub is_dark: bool,
+    pub is_strong: bool,
+    pub is_still: bool,
+    pub is_opaque: bool,
+    pub text_size: TextSize,
 }
 
 /// A picture of what is over a wallpaper, made without a window.

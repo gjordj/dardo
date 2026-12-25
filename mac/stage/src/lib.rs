@@ -32,6 +32,7 @@ mod mood;
 mod motion;
 mod notice;
 mod overlay;
+mod pace;
 mod paint;
 mod payment;
 mod placing;

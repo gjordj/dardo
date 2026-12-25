@@ -7,6 +7,7 @@ use dardo_system::Point;
 use objc2_core_foundation::CFRetained;
 use objc2_core_graphics::CGPath;
 
+use crate::curve::on;
 use crate::paint::{Outline, laid};
 
 /// The square that it is drawn in, from its top left.
@@ -43,6 +44,21 @@ const POINTS: f64 = -135.0;
 
 pub fn dart() -> CFRetained<CGPath> {
     both((TIP.x, TIP.y), &HALF, None)
+}
+
+/// Places all along the dart, close together: from its tip along one half, and then along the
+/// other one.
+pub(crate) fn places() -> Vec<Point> {
+    const PARTS: u32 = 24;
+    let begins = once((TIP.x, TIP.y)).chain(HALF.iter().map(|piece| piece[2]));
+    let pieces = begins.zip(&HALF).map(|(from, &[by, then, to])| [from, by, then, to]);
+    let half = pieces.flat_map(|piece| {
+        let piece = piece.map(|(x, y)| Point::new(x, y));
+        (0..PARTS).map(move |part| on(piece, f64::from(part) / f64::from(PARTS)))
+    });
+    let half: Vec<Point> = half.collect();
+    let image = half.iter().map(|place| Point::new(place.y, place.x));
+    half.iter().copied().chain(image).collect()
 }
 
 pub fn needle() -> CFRetained<CGPath> {
@@ -102,6 +118,21 @@ mod tests {
         ] {
             assert_eq!(holds(&dart, Point::new(x, y)), is_in, "{x},{y}");
             assert_eq!(holds(&dart, Point::new(y, x)), is_in, "{y},{x}");
+        }
+    }
+
+    #[test]
+    fn all_its_places_are_on_its_edge() {
+        let (dart, places) = (dart(), places());
+        for half in places.chunks(places.len() / 2) {
+            for three in half.windows(3) {
+                let [before, place, after] = [three[0], three[1], three[2]];
+                let (x, y) = (after.y - before.y, before.x - after.x);
+                let step = 0.05 / x.hypot(y);
+                // Across the edge: one side of it is in the dart, and the other one is not.
+                let [one, other] = [step, -step].map(|by| holds(&dart, place.moved(x * by, y * by)));
+                assert!(one != other, "{place:?}");
+            }
         }
     }
 

@@ -64,6 +64,8 @@ enum Called {
 pub(crate) struct Body {
     /// Whether it is there.
     pub is_shown: bool,
+    /// Where the pointer is, which it may not follow now.
+    pub pointer: Point,
     pub pose: Pose,
     /// Where it was a moment ago, the newest place first.
     pub trail: Vec<Point>,
@@ -145,6 +147,7 @@ impl Motion {
         self.last_step = changes.filter(|next| *next == now);
         Body {
             is_shown: self.is_shown,
+            pointer,
             pose,
             trail,
             ripple,
