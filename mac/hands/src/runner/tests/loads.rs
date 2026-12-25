@@ -28,7 +28,7 @@ const EACH: [Says; 2] = [Form::says_as_chrome, Form::says_as_safari];
 impl Form {
     fn in_front_of(world: &World) -> Form {
         let around = |role: &str, inside: &[_]| FakeElement::new(role).of(NOTES).around(inside);
-        let field = field().holding("The train is late");
+        let field = long_field().holding("The train is late");
         let page = around("AXWebArea", from_ref(&field));
         let reload = around("AXButton", &[]);
         let address = around("AXGroup", &[FakeElement::new("AXTextField").holding("example.com")]);

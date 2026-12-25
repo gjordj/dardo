@@ -212,7 +212,16 @@ fn scroll(at: Point, reach: Reach) -> Action {
 }
 
 fn field() -> Arc<FakeElement> {
-    let field = FakeElement::new("AXTextField").of(NOTES).holding("");
+    to_write_in("AXTextField")
+}
+
+/// Of many lines, as in a chat.
+fn long_field() -> Arc<FakeElement> {
+    to_write_in("AXTextArea")
+}
+
+fn to_write_in(role: &str) -> Arc<FakeElement> {
+    let field = FakeElement::new(role).of(NOTES).holding("");
     field.placed(Rect::new(140.0, 140.0, 100.0, 20.0)).writing().taking(&[
         "AXFocused",
         "AXSelectedText",
@@ -903,7 +912,7 @@ fn what_is_sent_leaves_its_field() {
         // The button is off.
         (press_send(), "I'm late", Some("I'm late"), Err("still_there")),
     ] {
-        let (mut world, field) = (world(), field().holding(before));
+        let (mut world, field) = (world(), long_field().holding(before));
         world.show(std::slice::from_ref(&field));
         let everywhere = everywhere(Mode::Drive);
         world.act(Action::Hold("shift"), &everywhere).unwrap();
@@ -917,10 +926,36 @@ fn what_is_sent_leaves_its_field() {
     }
 }
 
+/// A search keeps its words and a size its number, and Return begins no new line
+/// there. One for a message is empty once that is out.
+#[test]
+fn a_field_of_one_line_may_keep_what_was_typed() {
+    let type_it = || Order::Act(text("0\n"));
+    for (role, name, order, done) in [
+        ("AXSearchField", "Search", RETURN(), Ok(())),
+        ("AXComboBox", "Ask the timetable", RETURN(), Ok(())),
+        ("AXTextField", "Height", RETURN(), Ok(())),
+        ("AXTextField", "Height", type_it(), Ok(())),
+        ("AXTextField", "", RETURN(), Ok(())),
+        ("AXTextField", "Message", RETURN(), Err("still_there")),
+        ("AXTextField", "Escribe un mensaje", RETURN(), Err("still_there")),
+        ("AXTextField", "Nachricht an Ana", type_it(), Err("still_there")),
+        ("AXTextArea", "Height", RETURN(), Err("still_there")),
+        // A button was to send it.
+        ("AXTextField", "Height", Order::Act(click(INSIDE)), Err("still_there")),
+    ] {
+        let mut world = world();
+        let named = Attribute::Text(name.into());
+        world.show(&[to_write_in(role).holding("120").with("AXDescription", named)]);
+        let sent = sends(&mut world, order, &everywhere(Mode::Drive), (1, || {}));
+        assert_eq!(sent, done, "{role} {name:?}");
+    }
+}
+
 /// Not even what was typed in it, or that this is gone.
 #[test]
 fn a_field_may_take_a_moment_to_say_it() {
-    let (mut world, field, everywhere) = (world(), field().late(3), everywhere(Mode::Drive));
+    let (mut world, field, everywhere) = (world(), long_field().late(3), everywhere(Mode::Drive));
     world.show(std::slice::from_ref(&field));
     says(&field, "Hi").1();
     let stays = sends(&mut world, RETURN(), &everywhere, (1, || {}));
@@ -939,7 +974,7 @@ fn it_is_the_field_of_the_app_that_the_line_is_for() {
         (using(use_of(&button(), Deed::Press)), only_notes(Mode::Background)),
     ] {
         let mut world = world();
-        let (button, field) = (button(), field().holding("Hi"));
+        let (button, field) = (button(), long_field().holding("Hi"));
         world.show(&[button.clone(), field]);
         world.act(click(INSIDE), &scope).unwrap();
         world.desk.say_who_types(Ok(Some(CHAT)));
@@ -956,12 +991,12 @@ fn a_field_that_does_not_say_what_it_holds_counts_as_sent() {
     let secret = || Attribute::Text("AXSecureTextField".into());
     let empty = "\u{feff}\n";
     for (field, mode) in [
-        (field().silent_on("AXValue", Unanswered::NoReply), Mode::Drive),
-        (field().holding("Hi").with("AXSubrole", secret()), Mode::Drive),
-        (field().holding(empty), Mode::Drive),
+        (long_field().silent_on("AXValue", Unanswered::NoReply), Mode::Drive),
+        (long_field().holding("Hi").with("AXSubrole", secret()), Mode::Drive),
+        (long_field().holding(empty), Mode::Drive),
         (button().holding("Hi"), Mode::Drive),
         // Nothing goes out.
-        (self::field().holding("Hi"), Mode::DryRun),
+        (long_field().holding("Hi"), Mode::DryRun),
     ] {
         let mut world = world();
         world.show(&[field]);
@@ -977,7 +1012,7 @@ fn what_is_sent_can_leave_with_its_window() {
     const MAIL: u32 = 3;
     for (closes, done) in [(MAIL, Ok(())), (MAILS, Err("still_there"))] {
         let mut world = world();
-        world.show(&[field().holding("I'm late")]);
+        world.show(&[long_field().holding("I'm late")]);
         world.desk.open_window(MAIL, NOTES, WINDOW);
         let desk = world.desk.clone();
         let then = (1, move || desk.close_window(closes));
@@ -989,7 +1024,7 @@ fn what_is_sent_can_leave_with_its_window() {
 #[test]
 fn a_stop_ends_the_look_at_a_field() {
     let mut world = world();
-    world.show(&[field().holding("Hi")]);
+    world.show(&[long_field().holding("Hi")]);
     let brake = world.brake.clone();
     let last = (2, move || brake.pull());
     let sent = sends(&mut world, RETURN(), &everywhere(Mode::Drive), last);
