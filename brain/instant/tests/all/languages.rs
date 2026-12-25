@@ -502,6 +502,13 @@ fn an_order_is_one_as_the_ear_writes_it() {
 /// These sound like an order or an answer, too, and people say them to each other: nothing comes of any.
 #[test]
 fn what_people_say_to_each_other_is_neither_an_order_nor_an_answer() {
+    // "Geht in Slack" would go there.
+    let (open, apps) = ([String::from("GitHub")], [String::from("Slack")]);
+    let there = [ASKED, LIVE].map(|situation| Situation {
+        open: &open,
+        apps: &apps,
+        ..situation
+    });
     for words in [
         // "But", at the beginning of more, and an app.
         "Mais le son… | Mais en pause… | Mais plus fort. | Zoom.",
@@ -522,8 +529,9 @@ fn what_people_say_to_each_other_is_neither_an_order_nor_an_answer() {
         "Tao trước! | Tao sau. | Tao mới… | Tang.",
     ] {
         for words in words.split(" | ") {
-            assert_for_the_model(ASKED, &[words]);
-            assert_for_the_model(LIVE, &[words]);
+            for situation in &there {
+                assert_for_the_model(situation.clone(), &[words]);
+            }
             assert!(!is_yes_or_no(words) && !says_to_pay(words), "{words}");
             assert!(!is_stop(words) && !is_mute(words), "{words}");
         }
