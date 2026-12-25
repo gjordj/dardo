@@ -118,7 +118,7 @@ jobs:
             part: gate
             crates: >-
               -p dardo-gate -p dardo-text -p dardo-lines -p dardo-kernel -p dardo-protocol -p dardo-picture
-              -p dardo-http -p dardo-language
+              -p dardo-http -p dardo-language -p dardo-readme
           # They need almost the same crates of ours, and here each is built once.
           - system: Linux
             part: brain

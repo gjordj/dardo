@@ -7,9 +7,12 @@ same hour. Two tables were made while the Mac had other work to do, and say so:
 what they compare holds, and their times are a little high.
 
 - [Whole tasks: this program and the one in Python](#whole-tasks)
+- [Whole jobs, spoken](#whole-jobs-spoken)
+- [Small orders, beside Glide](#small-orders-beside-glide)
 - [The last look](#the-last-look)
 - [Which Claude for Live](#which-claude-for-live)
 - [Speech to text](#speech-to-text)
+- [Short orders in other languages](#short-orders-in-other-languages)
 - [Dardo's own time](#dardos-own-time)
 - [Which model for whole tasks](#which-model-for-whole-tasks)
 
@@ -56,8 +59,90 @@ The programs themselves:
 | Memory, with the speech model | 597 MB | 648 MB |
 | Processor in a session of Live | 3 to 5 % | 7 to 8 % |
 
-Claude Code takes 160 to 320 MB beside either. The app takes 32 MB of the disk;
-the original, 0.3.0, takes 324 MB.
+Claude Code takes 160 to 320 MB beside either. The app, 0.4.81, takes 44 MB of the
+disk; the original, 0.3.0, takes 324 MB.
+
+## Whole jobs, spoken
+
+Dardo 0.4.79 on 24 December 2026, with Sonnet 5.6 at low effort through Claude Code.
+A computer voice said each order in English while the screen was filmed, in pages of
+our own that know when they are as they should be: made-up people, a made-up shop,
+nothing really sent and nothing really paid. The time is from the last word to the
+moment when Dardo says that it is done, the median.
+
+| Order | Right | Time |
+|---|---:|---:|
+| "Scroll down.", "Scroll to the bottom.", "Back to the top." | 3 of 3 | 0.4 s |
+| "Tell Ana I'm ten minutes late." | 2 of 2 | 1.5 s |
+| "Where do I change my address here?" | 4 of 4 | 1.5 s |
+| "Put the cheapest one that arrives tomorrow in my cart." | 4 of 4 | 1.7 s |
+| "Solve this sudoku." | 4 of 4 | 9.3 s |
+| "Put the meeting Laura mentions in my calendar." | 4 of 4 | 11.5 s |
+| "Buy the cheapest decaf, one bag, and pay." | 4 of 4 | 12.1 s |
+| "Pay for the coffee that is in my basket." | 4 of 4 | 12.6 s |
+| "Write to the four creators here who talk about AI and have more than five thousand followers. Tell each what you liked in their last post, and ask whether they want to try Dardo." | 4 of 4 | 14.6 s |
+
+- It paid as it does with **Pay** turned on: three seconds, in which "cancel" stops it,
+  and they are in these times. Since 0.4.80 that switch is off until you turn it on, and
+  Dardo waits for your "yes, pay".
+- Two more orders did not come out right, both with two windows side by side: "Find the
+  printer's invoice, put the total in the budget, and tell Ana it's done", and "Fill in
+  the form with what the email says". The first click into the window behind only
+  brought it to the front, so the text after it went elsewhere. Dardo saw it and put it
+  right again in most of them, but not in all. The 0.4.79 that people got has a repair
+  for that click, and the two orders have not been measured again.
+- The same orders in Spanish, once each, all came out right in 0.4 to 17.6 s, without
+  those two.
+
+## Small orders, beside Glide
+
+[Glide](https://github.com/wrong-nebula/glide) is another open source agent for the
+Mac. Dardo 0.4.79 and Glide at its commit 53437b00, built from its source, got the
+same 14 orders on 24 December 2026, on the same Mac, three times each, in turns and
+in another order in each round. Eight were for a web page in Chrome, six for a
+window of a native app. The page and the window belong to the test: they say
+themselves when they are as they should be, so nobody has to believe what a program
+says of itself. The time is from the order to that moment, the median of the tries
+that came out right.
+
+| In a web page | Dardo | Glide |
+|---|---:|---:|
+| "Scroll down" | 3 of 3, 0.64 s | 3 of 3, 0.50 s |
+| "Click Deliveries" | 3 of 3, 1.29 s | 1 of 3, 0.32 s |
+| "Turn on email notifications" | 3 of 3, 1.07 s | 0 of 3 |
+| "Type see you on Thursday at two" | 3 of 3, 0.11 s | 3 of 3, 0.03 s |
+| "Click Add to cart next to the green kettle" | 3 of 3, 1.41 s | 0 of 3 |
+| "Search for climbing" | 3 of 3, 1.30 s | 0 of 3 |
+| "Open Theo's profile" | 3 of 3, 1.27 s | 0 of 3 |
+| "Choose vegetarian" | 3 of 3, 1.07 s | 0 of 3 |
+
+| In a window of the Mac | Dardo | Glide |
+|---|---:|---:|
+| "Scroll down" | 3 of 3, 0.07 s | 3 of 3, under 0.01 s |
+| "Click Save" | 3 of 3, 0.28 s | 3 of 3, 0.03 s |
+| "Turn on email notifications" | 3 of 3, 1.07 s | 0 of 3 |
+| "Type see you on Thursday at two" | 3 of 3, 0.10 s | 3 of 3, 0.01 s |
+| "Choose vegetarian" | 3 of 3, 1.36 s | 1 of 3, 4.69 s |
+| "Click Deliveries" | 3 of 3, 0.28 s | 3 of 3, 0.02 s |
+| **All of them** | **42 of 42** | **20 of 42** |
+
+What to know before you compare them:
+
+- Both got the order as text. Hearing it is not in these times.
+- Glide ran as it comes, with the model that macOS has, in its Drive mode, which asks
+  before risky steps only. It can be given a larger model. Nobody measured that yet.
+- What needs no model is done by Glide in hundredths of a second, sooner than by
+  Dardo, which asks the app once more for the control right before it clicks.
+- "Click Deliveries" in the web page: Glide presses a button through accessibility.
+  Chrome says that this worked, and the page hears nothing of it unless a screen
+  reader has turned on all of Chrome's accessibility. Glide reported it as pressed.
+- What Glide gave to its model mostly ended without the change, or not within 30 s.
+- Eight of these fourteen orders go to Claude in Dardo, and take a second or more for
+  that. The other six need no model.
+- Seven tries of Glide were made again. The test had taken its late answer to one
+  order for the answer to the next. The result did not change.
+- The Mac had other work to do, for both alike: a load of 43 for 16 cores, in the
+  middle. Two questions of macOS stood on the screen all the time, beside the windows.
 
 ## The last look
 
@@ -187,6 +272,41 @@ To time a recording of yours (WAV):
 ```sh
 cargo run --release -p dardo-speech --example transcribe -- cohere:transcribe-2-nano order.wav
 ```
+
+## Short orders in other languages
+
+"Open Safari", "scroll down", "close this tab", yes, no and stop need no model in any
+of the fourteen languages that Dardo hears. English and Spanish were tried with a
+person's voice. The other twelve have only been tried with the voices of macOS, on 25
+December 2026: they said one sentence or two for each pattern of the table, and each
+word for yes, no and stop. Cohere Transcribe Nano wrote that down, and Dardo 0.4.81
+read it.
+
+| | Orders understood at once | Went to Claude | Name written wrong | Answers understood |
+|---|---:|---:|---:|---:|
+| German | 181 of 191 | 8 | 2 | 135 of 140 |
+| Chinese | 103 of 112 | 8 | 1 | 121 of 147 |
+| Italian | 147 of 161 | 14 | 0 | 95 of 95 |
+| Arabic | 94 of 103 | 9 | 0 | 70 of 80 |
+| Greek | 109 of 120 | 10 | 1 | 72 of 75 |
+| French | 140 of 156 | 16 | 0 | 99 of 107 |
+| Japanese | 85 of 95 | 9 | 1 | 125 of 132 |
+| Dutch | 139 of 159 | 16 | 4 | 98 of 110 |
+| Portuguese | 119 of 139 | 17 | 3 | 109 of 118 |
+| Vietnamese | 90 of 106 | 15 | 1 | 84 of 93 |
+| Korean | 77 of 92 | 14 | 1 | 105 of 122 |
+| Polish | 92 of 115 | 21 | 2 | 78 of 85 |
+| **All of them** | **1,376 of 1,549** | **157** | **16** | **1,191 of 1,304** |
+
+- What goes to Claude is not lost. It takes a second longer.
+- "Name written wrong": the speech model wrote "Slick" for Slack, or the like.
+- No order became another one. No "no" and no "stop" was taken for a yes.
+- Then the whole program did 72 of these, with Claude behind it, in a drawn Mac: the
+  next tab, scroll down, open Safari and louder in each language, and a bill to pay,
+  answered once with "yes" and once with "yes, pay". 71 came out right, and a "yes"
+  alone paid nothing in any language. The one that did not is Dutch: the speech model
+  wrote "betaalde", paid, for "betaal de", pay the. Dardo asked what was meant.
+- Of the 48 that are no bill, 44 needed no model.
 
 ## Dardo's own time
 

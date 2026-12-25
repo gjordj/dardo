@@ -208,6 +208,8 @@ pub struct Shot {
     pub scale: f64,
     /// So many points of a long answer are above what shows of it.
     pub scrolled: f64,
+    /// What goes on by itself is as it is that long after it began.
+    pub goes_on: Duration,
     /// Else it is clear, to lay it on another one.
     pub has_desk: bool,
     /// Without the companion one sees the rest better.
@@ -225,7 +227,7 @@ impl Shot {
                 ..Look::default()
             },
             scale: self.scale,
-            still_at: Some(Duration::from_millis(400)),
+            still_at: Some(self.goes_on),
         };
         at_once(|| {
             let desk = canvas.desk(self.area, self.has_desk);

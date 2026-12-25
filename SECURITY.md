@@ -120,4 +120,5 @@ What counts, above all:
   signed by whoever signed the app that is there. That key is not on GitHub:
   whoever gets into the account can publish a release, and no app takes it.
 
-[README.md](README.md) says what leaves the computer and what it asks first.
+[README.md](README.md#privacy) says what leaves the computer and what it asks first, and
+[docs/REFERENCE.md](docs/REFERENCE.md#privacy-in-detail) has all of it.

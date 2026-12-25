@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The pictures of the README</title>
+<link rel="stylesheet" href="kit.css">
+<body>
+<script src="texts.js"></script>
+<script src="kit.js"></script>
+<script src="cards.js"></script>
+<script src="charts.js"></script>
+<script>
+  document.body.innerHTML = CARDS.map((draw) => draw()).join('');
+  document.fonts.ready.then(() => {
+    settle();
+    // What lies below the window is not in the screenshot of pictures.sh.
+    const high = document.documentElement.scrollHeight;
+    if (high > innerHeight) throw new Error(`the window has to be ${high} high`);
+    // Where each picture is, for pictures.sh.
+    const times = devicePixelRatio;
+    for (const one of document.querySelectorAll('[data-picture]')) {
+      const { left, top, width, height } = one.getBoundingClientRect();
+      const [x, y, wide, high] = [left, top, width, height].map((side) => Math.round(side * times));
+      console.log(`picture ${one.dataset.picture} ${wide}x${high}+${x}+${y}`);
+    }
+  });
+</script>

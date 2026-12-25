@@ -1,0 +1,102 @@
+/* The pictures of the README: the letters, the wallpaper, the windows and what Dardo shows. */
+@font-face { font-family: Geist; src: url(../../../mac/stage/fonts/Geist.ttf); font-weight: 100 900; }
+:root {
+  --bg: #fff; --soft: #f3f3f5; --line: #e5e5e9; --ink: #1a1a1e; --dim: #6e6e78; --bar: #ececef; --blue: #0b6beb; --edge: rgb(0 0 0 / .10);
+  --title: #14151c; --pale: #4d5262; --glass: rgb(255 255 255 / .90); --glass-low: rgb(243 244 252 / .82); --rim: rgb(255 255 255 / .95);
+  --said: #14151c; --quiet: #555a68; --answer: #0a2d9e; --amber: #c27400; --button: rgb(20 21 28 / .08);
+}
+.dark {
+  --bg: #1c1c1f; --soft: #2a2a2e; --line: #37373c; --ink: #f5f5f7; --dim: #a5a5ae; --bar: #2c2c30; --blue: #1a78f2; --edge: rgb(255 255 255 / .14);
+  --title: #fff; --pale: #c3c8d8; --glass: rgb(38 40 52 / .88); --glass-low: rgb(13 14 20 / .90); --rim: rgb(255 255 255 / .24);
+  --said: #f5f6fa; --quiet: #a9aebd; --answer: #a9e1ff; --amber: #ffc15c; --button: rgb(255 255 255 / .13);
+}
+/* The letters. The font of the system has kanji that are bolder than its kana. */
+:root { --letters: Geist, -apple-system, system-ui; } :lang(ja) { --letters: Geist, 'Hiragino Sans', system-ui; text-spacing-trim: trim-start; }
+/* How close the letters stand. Those that are as wide as they are high stand close enough by themselves. */
+:root { --close: 1; } :lang(ko) { --close: .5; } :lang(ja), :lang(zh) { --close: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font: 400 24px/1.4 -apple-system, system-ui, sans-serif; background: transparent; -webkit-font-smoothing: antialiased; }
+u, em { font-style: normal; text-decoration: none; }
+
+/* one picture: a large title over a window that the edge cuts off */
+.card { position: relative; width: 960px; height: 700px; border-radius: 36px; overflow: hidden; margin-bottom: 40px; background:
+  radial-gradient(60% 90% at 20% 0%, #1c49d8, rgb(28 73 216 / 0) 70%), radial-gradient(50% 80% at 85% 5%, #5a2ad0, rgb(90 42 208 / 0) 70%),
+  radial-gradient(60% 80% at 15% 105%, #7a2d8f, rgb(122 45 143 / 0) 70%), radial-gradient(60% 80% at 75% 105%, #0a6a8f, rgb(10 106 143 / 0) 70%), #10122a; }
+.light .card { background:
+  radial-gradient(60% 90% at 20% 0%, #a9c4ff, rgb(169 196 255 / 0) 70%), radial-gradient(50% 80% at 85% 5%, #d5c4ff, rgb(213 196 255 / 0) 70%),
+  radial-gradient(60% 80% at 15% 105%, #f6c9ea, rgb(246 201 234 / 0) 70%), radial-gradient(60% 80% at 75% 105%, #b5e6f5, rgb(181 230 245 / 0) 70%), #dfe6fb; }
+.card h2 { position: absolute; left: 40px; right: 40px; top: 0; height: 236px; display: flex; align-items: center; justify-content: center; text-align: center;
+  font: 650 68px/1.06 var(--letters); letter-spacing: calc(-.04em * var(--close)); color: var(--title); white-space: nowrap; }
+:lang(ja) .card h2, :lang(zh) .card h2 { line-height: 1.2; }
+.at { position: absolute; }
+
+/* a window of another app */
+.window { position: absolute; border-radius: 20px; overflow: hidden; background: var(--bg); color: var(--ink); box-shadow: 0 0 0 1px var(--edge), 0 28px 70px rgb(0 0 0 / .42); }
+.light .window { box-shadow: 0 0 0 1px var(--edge), 0 24px 60px rgb(20 24 60 / .26); }
+/* Dardo's own, as large as the title above leaves room for */
+.itself { position: absolute; left: 90px; top: 236px; width: 780px; border-radius: 31px; box-shadow: 0 0 0 1px var(--rim), 0 28px 70px rgb(0 0 0 / .42); }
+.light .itself { box-shadow: 0 0 0 1px var(--rim), 0 24px 60px rgb(20 24 60 / .26); }
+.bar { height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 20px; background: var(--bar); font-size: 20px; font-weight: 600; }
+.bar i { width: 17px; height: 17px; border-radius: 50%; flex: none; }
+.bar b { margin-left: 14px; font-weight: 600; white-space: nowrap; }
+.inside { padding: 26px 34px; }
+.inside h3 { font-size: 31px; line-height: 40px; font-weight: 700; letter-spacing: calc(-.02em * var(--close)); }
+.inside p { font-size: 25px; line-height: 38px; }
+.field { display: flex; align-items: center; gap: 14px; height: 58px; border-bottom: 1px solid var(--line); font-size: 23px; white-space: nowrap; }
+.field span { color: var(--dim); }
+.button { display: inline-flex; align-items: center; justify-content: center; height: 56px; padding: 0 32px; border-radius: 14px; background: var(--blue); color: #fff; font-size: 23px; font-weight: 600; white-space: nowrap; }
+.line { display: flex; justify-content: space-between; align-items: center; height: 66px; border-bottom: 1px solid var(--line); font-size: 25px; white-space: nowrap; }
+.switch { width: 62px; height: 37px; border-radius: 19px; background: var(--dim); opacity: .55; position: relative; }
+.switch::after { content: ''; position: absolute; left: 3px; top: 3px; width: 31px; height: 31px; border-radius: 50%; background: #fff; }
+.switch.on { background: #30c558; opacity: 1; } .switch.on::after { left: 28px; }
+.bubble { width: fit-content; max-width: 78%; padding: 13px 22px; border-radius: 26px; font-size: 24px; line-height: 32px; background: var(--soft); }
+.cells { display: grid; font-size: 23px; }
+.cells div { height: 56px; line-height: 55px; padding: 0 20px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); white-space: nowrap; }
+.cells .number { text-align: right; } .cells .head { font-weight: 600; color: var(--dim); background: var(--soft); } .cells .lit { background: rgb(88 211 255 / .24); }
+.caret { display: inline-block; width: 3px; height: 30px; background: var(--blue); vertical-align: middle; margin-left: 3px; }
+
+/* what Dardo shows, half as large again as on the screen */
+.glass { position: absolute; background: linear-gradient(var(--glass), var(--glass-low)); border: 1.5px solid var(--rim); backdrop-filter: blur(30px); box-shadow: 0 14px 34px rgb(0 0 0 / .32); color: var(--said); font: 500 27px/36px var(--letters); letter-spacing: calc(-.017em * var(--close)); white-space: nowrap; }
+.pill { height: 64px; border-radius: 32px; padding: 0 28px; display: flex; align-items: center; }
+.answer { color: var(--answer); } .answer em { font-weight: 650; color: var(--said); }
+.pill .faint { opacity: .5; }
+.asks { height: 78px; border-radius: 39px; padding: 0 12px 0 30px; display: flex; align-items: center; gap: 12px; border-color: var(--amber); }
+.asks u { height: 54px; border-radius: 27px; padding: 0 26px; display: flex; align-items: center; background: var(--button); font-size: 25px; margin-left: 6px; }
+.asks u.yes { background: var(--amber); color: #fff; margin-left: 0; } .dark .asks u.yes { color: #1a1204; }
+.stops { border-radius: 34px; padding: 20px 30px; }
+.stops p { display: flex; align-items: center; gap: 11px; height: 44px; }
+.stops u { height: 44px; border-radius: 22px; padding: 0 19px; display: flex; align-items: center; color: #fff; font-weight: 600; background: linear-gradient(90deg, #3f56ff, #6a4dff 62%, rgb(120 120 140 / .5) 63%); }
+.list { border-radius: 32px; padding: 22px 32px; }
+.task { display: flex; align-items: center; gap: 17px; height: 54px; color: var(--answer); }
+.task.now { color: var(--said); font-weight: 650; } .task.done { color: var(--quiet); text-decoration: line-through; }
+.task svg, .task i { width: 27px; height: 27px; flex: none; } .task i { border-radius: 50%; border: 2.5px solid var(--quiet); }
+
+/* a chart, on the ground of the page */
+.chart { position: relative; width: 960px; padding: 10px 20px; margin-bottom: 40px; overflow: hidden; color: var(--title); font-family: var(--letters); letter-spacing: calc(-.015em * var(--close)); }
+.chart h4 { font-size: 27px; line-height: 36px; font-weight: 600; margin-bottom: 8px; }
+.chart .value { font-size: 26px; font-weight: 500; margin-left: 14px; white-space: nowrap; }
+.chart .who { font-size: 23px; line-height: 30px; color: var(--pale); margin-top: 8px; }
+.legend { display: flex; align-items: center; gap: 12px; font-size: 25px; color: var(--pale); margin-bottom: 26px; }
+.legend i { width: 22px; height: 22px; border-radius: 6px; } .legend i + i, .legend i:nth-of-type(2) { margin-left: 26px; }
+.pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 30px 40px; }
+.job { margin-bottom: 18px; } .job h4 { font-size: 25px; line-height: 34px; font-weight: 500; margin-bottom: 4px; }
+.race p { display: grid; grid-template-columns: 1fr 226px 226px; align-items: center; height: 46px; font-size: 25px; }
+.race h4 { font-size: 23px; font-weight: 500; color: var(--pale); margin: 22px 0 4px; }
+.race .top { font-weight: 650; font-size: 28px; } .race .end { font-weight: 650; font-size: 28px; height: 60px; margin-top: 14px; border-top: 1px solid var(--line); }
+.tries { display: flex; align-items: center; gap: 9px; }
+.tries i { width: 19px; height: 19px; border-radius: 50%; border: 2.5px solid var(--of); opacity: .75; } .tries i.is { background: var(--of); opacity: 1; }
+.tries b { margin-left: 10px; font-weight: 500; font-size: 23px; color: var(--pale); white-space: nowrap; }
+
+/* two of them stand side by side: narrower, and all in them larger for it */
+.card.half { width: 720px; height: 800px; }
+.card.half h2 { height: 232px; font-size: 66px; left: 30px; right: 30px; }
+
+/* the name over the page: the arrow above, and the letters in the middle */
+.logo { position: relative; width: 640px; height: 330px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; margin-bottom: 40px; color: var(--title); }
+.logo b { font: 600 178px/170px var(--letters); letter-spacing: -.055em; padding-right: .055em; }
+
+/* three steps, on the ground of the page */
+.steps { width: 960px; display: flex; align-items: flex-start; justify-content: space-between; padding: 20px 10px 10px; margin-bottom: 40px; color: var(--title); font-family: var(--letters); text-align: center; letter-spacing: calc(-.02em * var(--close)); }
+.steps div { width: 286px; } .steps i { padding-top: 40px; }
+.steps h4 { font-size: 38px; line-height: 48px; font-weight: 650; margin-top: 16px; }
+.steps p { font-size: 25px; line-height: 34px; margin-top: 8px; color: var(--pale); text-wrap: balance; }
