@@ -256,7 +256,8 @@ impl Eyes {
     pub async fn changes_in(&self, spot: Spot, before: &View) -> Rc<View> {
         let mut last = before.t;
         loop {
-            let now = View::of(&self.newer_than(last).await).await;
+            let newer = self.newer_than(last).await;
+            let now = View::of(&newer).await;
             if before.differs(&now, spot) {
                 return now;
             }
