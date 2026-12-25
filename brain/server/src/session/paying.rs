@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use dardo_gate::Reply;
 use dardo_live::LOOK_AT_IT;
-use dardo_protocol::brain::{Paid, PaymentBegan, PaymentEnded};
+use dardo_protocol::brain::{Paid, PaymentBegan, PaymentEnded, PaymentSeen};
 use dardo_protocol::ev;
 use dardo_text::text::{capital, on_one_line};
 use dardo_text::tongue::Tongue;
@@ -108,6 +108,17 @@ impl Paying {
     pub fn is_seen(&self) {
         if self.stage.get() == Stage::Pressed {
             self.stage.set(Stage::Seen);
+            if let Some(confirm_id) = self.confirm_id.get().cloned() {
+                self.wire.tell(ev::PAYMENT_SEEN, &PaymentSeen { confirm_id });
+            }
+        }
+    }
+
+    /// The model has looked, and says itself what there is to say, as that the bank wants a code
+    /// from them. That is all they hear.
+    pub fn is_told(&self) {
+        if self.stage.get() == Stage::Seen {
+            self.ends(Paid::Unknown, None);
         }
     }
 

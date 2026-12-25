@@ -286,9 +286,10 @@ impl Runner {
             targets: vec![now],
             ..Landing::default()
         };
-        Ok(Some(
-            gate.assess(&cmd, Some(frame), &self.context(), &landing, false).await,
-        ))
+        Ok(Some(Verdict {
+            sum: verdict.sum.clone(),
+            ..gate.assess(&cmd, Some(frame), &self.context(), &landing, false).await
+        }))
     }
 
     /// What is at these places now, or has the keys when there are none.

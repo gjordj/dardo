@@ -312,6 +312,13 @@ impl Asked {
         }
     }
 
+    /// The same, and the model has said to them what there is to say.
+    pub fn is_told(&self) {
+        if let Some(paying) = self.paying.take() {
+            paying.is_told();
+        }
+    }
+
     /// This is pressed now, and money goes out by it.
     pub fn presses_to_pay(&self, button: Option<&Element>) {
         self.pressed.borrow_mut().push(Pressed {

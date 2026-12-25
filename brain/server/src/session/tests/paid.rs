@@ -68,8 +68,13 @@ async fn the_page_says_whether_it_is_paid() {
             "not paid: La tarjeta no tiene saldo",
             &[],
         ),
-        // The page says neither of them.
-        (&[PRESSES, "DONE Lo he pulsado."], UNCLEAR, &["Lo he pulsado."]),
+        // The page says neither of them, and the model tells them what it says.
+        (
+            &[PRESSES, "DONE El banco te pide un código."],
+            "unknown",
+            &["El banco te pide un código."],
+        ),
+        (&[PRESSES, "SILENT"], UNCLEAR, &[]),
         // Nobody has looked yet, and then somebody has.
         (
             &["click 10 10\npaid\nDONE Pagado.", "paid\nDONE Llega el martes."],
@@ -78,7 +83,7 @@ async fn the_page_says_whether_it_is_paid() {
         ),
         (
             &["click 10 10\nDONE Pagado.", "DONE Lo he pulsado."],
-            UNCLEAR,
+            "unknown",
             &["Lo he pulsado."],
         ),
     ] {
@@ -90,6 +95,14 @@ async fn the_page_says_whether_it_is_paid() {
         world.types("sí, paga", false).await;
         sleep(Duration::from_secs(20)).await;
         assert_eq!(payments(&world), ["let go", came], "{replies:?}");
+        let events = world.app.events();
+        let after = |kind: &str| {
+            events
+                .iter()
+                .filter(|it| it.0.starts_with("payment."))
+                .position(|it| it.0 == kind)
+        };
+        assert_eq!((after("payment.seen"), after("payment.ended")), (Some(1), Some(2)));
         assert_eq!(world.app.values("say", "text"), said, "{replies:?}");
         assert_eq!(world.app.lines(), [PRESSES]);
         assert!(model.prompt(1).contains(TELLS), "{}", model.prompt(1));
@@ -150,8 +163,12 @@ async fn each_price_has_its_own_end() {
         shows(&world, "Pagar 43,20 €");
         pays::clicks_yes(&world).await;
         assert_eq!(payments(&world), ["let go", "not paid"]);
+        assert!(world.app.heard("payment.seen").is_empty());
         let asked = world.app.heard("confirm.request");
-        assert_eq!(asked[1]["payment"], json!({"amount": "43,20 €"}));
+        assert_eq!(
+            asked[1]["payment"],
+            json!({"amount": "43,20 €", "what": "Antes 41,20 €"})
+        );
         pays::clicks_yes(&world).await;
         sleep(Duration::from_secs(20)).await;
         assert_eq!(payments(&world), ["let go", "not paid", "let go", "paid"]);
@@ -174,10 +191,16 @@ async fn the_sum_and_the_shop_can_stand_elsewhere_in_the_window() {
     world.app.shows.replace(page("18,40 €"));
     world.types("paga la factura", false).await;
     world.app.shows.replace(page("22,40 €"));
-    for sum in ["18,40 €", "22,40 €"] {
+    for (sum, payment) in [
+        ("18,40 €", json!({"amount": "18,40 €", "to": "Tostado"})),
+        (
+            "22,40 €",
+            json!({"amount": "22,40 €", "to": "Tostado", "what": "Antes 18,40 €"}),
+        ),
+    ] {
         assert_eq!(world.app.lines(), [""; 0]);
         let asked = world.app.heard("confirm.request").pop().unwrap();
-        assert_eq!(asked["payment"], json!({"amount": sum, "to": "Tostado"}));
+        assert_eq!(asked["payment"], payment);
         assert_eq!(asked["summary"], format!("¿Pago {sum} a «Tostado»? Di «sí, paga»"));
         pays::clicks_yes(&world).await;
     }
@@ -255,7 +278,7 @@ async fn they_are_asked_again_when_nobody_sees_the_sum_any_more() {
     world.types("paga la factura", false).await;
     let other = json!({"role": "AXButton", "title": "Guardar", "x": 300, "y": 300, "w": 40, "h": 10});
     world.app.shows.replace(vec![other]);
-    for payment in [json!({"amount": "18,40 €"}), json!({})] {
+    for payment in [json!({"amount": "18,40 €"}), json!({"what": "Antes 18,40 €"})] {
         assert!(world.app.lines().is_empty());
         let asked = world.app.heard("confirm.request").pop().unwrap();
         assert_eq!(asked["payment"], payment);

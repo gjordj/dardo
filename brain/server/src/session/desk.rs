@@ -10,7 +10,7 @@ use dardo_kernel::redact::redact;
 use dardo_lines::apps::is_terminal_by_name;
 use dardo_lines::{Element, Point};
 use dardo_live::{
-    ActingTurn, Adds, Before, Delegated, Desk, Eyes, Finder, News, Note, Order, Ordered, Plan, Since, Step,
+    ActingTurn, Adds, Answer, Before, Delegated, Desk, Eyes, Finder, News, Note, Order, Ordered, Plan, Since, Step,
 };
 use dardo_planner::Ended;
 use dardo_protocol::brain::{InkDraw, InkShape, LiveActivity, LiveTranscript, PlanUpdated, Speaker, StepWhy, Unread};
@@ -215,6 +215,9 @@ impl Desk for LiveDesk {
                 self.asked.sees(keys.as_deref());
             }
             Note::Names(line) => self.asked.writes(line),
+            Note::Answered(Answer::Given(words) | Answer::Asked(words)) if !words.trim().is_empty() => {
+                self.asked.is_told();
+            }
             Note::Answered(_) | Note::Ordered(_) => self.asked.is_over(),
             _ => {}
         }

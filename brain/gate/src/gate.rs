@@ -303,6 +303,7 @@ impl Gate {
     /// The verdict in line order: checked again with the keys held now, asked
     /// to the user when it must be, and remembered when the line runs.
     pub async fn finalize(&self, cmd: &Command, verdict: Verdict) -> Verdict {
+        let mut before = verdict.sum.clone();
         let (mut verdict, asked_for) = self.in_order(cmd, verdict);
         if !verdict.unasked {
             self.user.decided(cmd, &verdict);
@@ -310,7 +311,6 @@ impl Gate {
         let asks = verdict.action == Action::Confirm && self.settings.live;
         if asks {
             let was_refused = self.user.asked_for().refuses(verdict.does.as_ref());
-            let mut before = None;
             let (question, reply) = loop {
                 let question = self.to_ask(cmd, &verdict, before.as_deref()).await;
                 let reply = self.user.ask(question.clone()).await;
@@ -320,6 +320,7 @@ impl Gate {
                 before = question.payment.and_then(|it| it.amount).or(before);
             };
             verdict.pays = question.pays.is_some();
+            verdict.sum = question.payment.and_then(|it| it.amount).or(before);
             let (action, answer) = match (reply, question.by_itself) {
                 (Reply::Yes | Reply::YesToAll(_), false) => (Action::Allow, " (confirmed by user)"),
                 (Reply::No, false) => (Action::Deny, " (not confirmed)"),

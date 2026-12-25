@@ -80,8 +80,9 @@ says `pays` in `session.create`. Then it comes with `by_itself` and `pays`: give
 three seconds, also when they want no countdown. In the same way `sends` as false asks
 before every message, and `signs_in` types a password that they gave.
 
-With `pays` comes `payment`: how much, who gets it and what for, as the page says it.
-What is not in it is not known, so show nothing for it.
+With `pays` comes `payment`: how much, who gets it and what else there is to say, as
+which program wants it. What is not in it is not known, so show nothing for it. Without
+an `amount` show the `summary`: it says all that is known.
 An app that shows what becomes of the money says `payments` in its `capabilities`. For
 each question with `pays` it hears one `payment.ended` with the same `confirm_id`.
 `paid` means that the page says that it has the order. `not paid` comes when they said
@@ -89,8 +90,9 @@ no, when the button was gone or cost something else, and when the page says that
 not work: then `why` has a few words for the user. `unknown` means that the button was
 pressed and nobody can tell what came of it: with a `why` they should read that, and
 without one there is nothing to say. Before all that `payment.began` may come: the money
-may go, and the brain is about to press the button. Say only after `paid` that something
-was paid. That a line went well is no reason to say so.
+may go, and the brain is about to press the button. After `payment.seen` it has a picture
+of the page since then: uncover that page, they may have to do something there. Say only
+after `paid` that something was paid. That a line went well is no reason to say so.
 
 An app that can tell what is under a point or what has the keyboard says so in
 `capabilities` (`ax.at`, `ax.focus`). The brain asks it with `ax.query` before a
