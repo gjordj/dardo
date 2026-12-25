@@ -87,8 +87,8 @@ impl Scene {
         if let Some(notice) = &self.notice {
             return Some(Says::Notice(notice));
         }
-        if let Some((word, since)) = paying.and_then(|paying| paying.says(now)) {
-            return Some(Says::Bubble(Cow::Owned(Bubble::new(word, Voice::Said, None, since))));
+        if let Some(paying) = paying.filter(|paying| paying.says(now).is_some()) {
+            return Some(Says::Payment(paying, None));
         }
         if let Some(bubble) = self.speech(now) {
             return Some(Says::Bubble(Cow::Borrowed(bubble)));

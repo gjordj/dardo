@@ -177,7 +177,7 @@ impl PayCard {
 impl Card {
     fn new(canvas: Canvas, paying: &Paying, area: Rect) -> Card {
         let canvas = canvas.zoomed();
-        let about = (&paying.payment, &*paying.about);
+        let about = (&paying.payment, &*paying.in_short());
         let front = Front::new(
             canvas,
             about,

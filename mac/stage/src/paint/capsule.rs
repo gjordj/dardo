@@ -154,7 +154,7 @@ impl Capsule {
             Says::Bubble(bubble) => (bubble.up, bubble.since),
             Says::Question(question) => (question.wait.since, question.wait.since),
             Says::Notice(notice) => (notice.wait.since, notice.wait.since),
-            Says::Payment(paying, _) => (paying.since, paying.since),
+            Says::Payment(paying, _) => (paying.below_since(now), paying.below_since(now)),
         };
         let same = self.shown.as_ref().filter(|shown| shown.up == up);
         if same.is_some_and(|shown| shown.since == since) {
@@ -170,7 +170,7 @@ impl Capsule {
             Says::Bubble(bubble) => On::Speech(Speech::new(canvas, bubble, before)),
             Says::Question(question) => On::Question(Asking::new(canvas, question, is_left)),
             Says::Notice(notice) => On::Notice(Telling::new(canvas, notice)),
-            Says::Payment(paying, _) => On::Payment(Answers::new(canvas, paying)),
+            Says::Payment(paying, _) => On::Payment(Answers::new(canvas, paying, now)),
         };
         self.zoomed.addSublayer(on.layer());
         // It has not been there before.

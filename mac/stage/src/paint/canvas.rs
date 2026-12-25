@@ -209,7 +209,7 @@ impl Canvas {
 
 /// A word in every style, for the letters that the next ones need.
 pub(crate) fn warm(canvas: Canvas) {
-    for style in Style::ALL {
+    for style in Style::ALL.into_iter().chain([Style::Sum, Style::LongSum]) {
         let words = Words::new(NAME, style, WHITE);
         words.lines(1.0);
         canvas.line(&words, words.line(f64::MAX).at(0.0, 0.0));

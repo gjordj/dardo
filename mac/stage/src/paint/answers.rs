@@ -45,13 +45,35 @@ enum Say {
     Either([Chip; 2]),
     /// What stops it, with the time that is left in it.
     Cancel(Cancel),
+    /// Nothing more: it is what came of it.
+    Nothing,
 }
 
 impl Answers {
-    pub fn new(canvas: Canvas, paying: &Paying) -> Answers {
-        match &paying.stops {
+    pub fn new(canvas: Canvas, paying: &Paying, now: Instant) -> Answers {
+        let asks = match &paying.stops {
             Some(stops) => Answers::cancel(canvas, stops),
             None => Answers::either(canvas, paying),
+        };
+        match paying.says(now) {
+            Some((word, _)) => Answers::word(canvas, word, asks.size),
+            None => asks,
+        }
+    }
+
+    /// In the middle, and as wide as what was there: only the words change.
+    fn word(canvas: Canvas, word: &str, was: Size) -> Answers {
+        let word = Words::new(word, Style::Said, canvas.look.ink());
+        let line = word.line(WIDEST);
+        let size = Size::new(was.w.max(line.w + 2.0 * SIDE), LINE);
+        let layer = canvas.group();
+        layer.setMasksToBounds(true);
+        layer.addSublayer(&canvas.line(&word, line.around(size.at(0.0, 0.0).center())));
+        Answers {
+            layer,
+            size,
+            buttons: Vec::new(),
+            say: Say::Nothing,
         }
     }
 
@@ -149,6 +171,7 @@ impl Answers {
 
     pub fn show(&mut self, paying: &Paying, wait: Option<&Wait>, now: Instant) {
         match &mut self.say {
+            Say::Nothing => {}
             Say::Cancel(cancel) => {
                 if let Some(wait) = wait {
                     cancel.show(wait, now);
@@ -190,10 +213,11 @@ impl Chip {
             None if look.is_dark => (look.ink().faded(0.14), WHITE.faded(0.20), 1.0),
             None => (look.ink().faded(0.09), look.ink().faded(0.12), 1.0),
         };
-        let full = waits.map(|waits| {
+        let full = waits.map(|_| {
             let full = canvas.group();
             full.setFrame(rect(own));
-            full.addSublayer(&canvas.fill(shape(0.0).path(), waits));
+            // As bright as the arrow on the card, on light glass too: dark words are on it.
+            full.addSublayer(&canvas.fill(shape(0.0).path(), Colour::hex(crate::brand::AMBER[1])));
             full.addSublayer(&words(Colour::hex(crate::brand::INK[0])));
             full.setOpacity(0.0);
             full
@@ -296,7 +320,7 @@ mod tests {
             ..WORDS
         };
         for words in [WORDS, long] {
-            let answers = Answers::new(canvas(), &paying(words, None, now));
+            let answers = Answers::new(canvas(), &paying(words, None, now), now);
             let [yes, no] = &answers.buttons[..] else {
                 panic!("two words to say")
             };
@@ -316,7 +340,8 @@ mod tests {
             no: "“إلغاء”",
             ..WORDS
         };
-        let answers = Answers::new(canvas(), &paying(arabic, None, Instant::now()));
+        let now = Instant::now();
+        let answers = Answers::new(canvas(), &paying(arabic, None, now), now);
         let [yes, no] = &answers.buttons[..] else {
             panic!("two words to say")
         };
@@ -329,7 +354,7 @@ mod tests {
         let start = Instant::now();
         let at = |ms: u64| start + Duration::from_millis(ms);
         let mut paying = paying(WORDS, None, start);
-        let mut answers = Answers::new(canvas(), &paying);
+        let mut answers = Answers::new(canvas(), &paying, start);
         paying.pays(at(1000));
         let mut wide = |ms: u64| {
             answers.show(&paying, None, at(ms));
@@ -353,11 +378,21 @@ mod tests {
     #[test]
     fn what_goes_by_itself_has_one_word_that_stops_it() {
         let now = Instant::now();
-        let answers = Answers::new(canvas(), &paying(WORDS, Some(SAY_CANCEL), now));
+        let answers = Answers::new(canvas(), &paying(WORDS, Some(SAY_CANCEL), now), now);
         let [cancel] = &answers.buttons[..] else {
             panic!("one word to say")
         };
         assert_eq!(cancel.button, Button::Cancel);
         assert_eq!(answers.size.h, LINE);
+    }
+
+    #[test]
+    fn the_word_at_the_end_is_in_the_middle_of_the_same_glass() {
+        let start = Instant::now();
+        let mut paying = paying(WORDS, None, start);
+        let before = Answers::new(canvas(), &paying, start);
+        paying.cancelled(start);
+        let after = Answers::new(canvas(), &paying, start + Duration::from_secs(1));
+        assert_eq!((after.size, after.buttons.len()), (before.size, 0));
     }
 }

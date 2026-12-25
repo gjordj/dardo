@@ -142,6 +142,7 @@ mod tests {
     fn word(world: &World, ms: u64) -> Option<String> {
         match world.scene().says(world.at(ms)) {
             Some(Says::Bubble(bubble)) => Some(bubble.text.clone()),
+            Some(Says::Payment(paying, _)) => paying.says(world.at(ms)).map(|(word, _)| word.into()),
             _ => None,
         }
     }

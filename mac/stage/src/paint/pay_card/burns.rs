@@ -8,7 +8,7 @@ use dardo_system::Point;
 use objc2::rc::Retained;
 use objc2_quartz_core::{CAGradientLayer, CALayer, CAShapeLayer};
 
-use super::{AREA, GLEAMS, SIZE, inks};
+use super::{AREA, SIZE, inks};
 use crate::geometry::{Size, moved};
 use crate::layout::ROUND;
 use crate::paint::burning::Burning;
@@ -18,6 +18,9 @@ use crate::theme::WHITE;
 use crate::wait::Wait;
 
 const WIDE: f64 = 2.5;
+/// Its light begins and ends so far from the upper left corner of the card: along the edge it is
+/// violet and then pink, and the arrow keeps the blue.
+const LIGHT: [(f64, f64); 2] = [(-142.0, -100.0), (88.0, 114.0)];
 
 pub(super) struct Burns {
     pub layer: Retained<CALayer>,
@@ -29,8 +32,8 @@ pub(super) struct Burns {
 impl Burns {
     pub fn new(canvas: Canvas) -> Burns {
         let around = AREA.grown(WIDE);
-        let from = ((WIDE + GLEAMS.0 * SIZE.w) / around.w, WIDE / around.h);
-        let light: Retained<CAGradientLayer> = canvas.gradient(around, &inks::cold(canvas.look), from, (1.0, 1.0));
+        let [from, to] = LIGHT.map(|(x, y)| ((WIDE + x) / around.w, (WIDE + y) / around.h));
+        let light: Retained<CAGradientLayer> = canvas.gradient(around, &inks::cold(canvas.look), from, to);
         let lit = canvas.stroke(once_around().path(), WHITE, WIDE);
         cut(&light, &lit);
         let layer = light.into_super();

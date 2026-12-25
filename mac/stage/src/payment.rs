@@ -6,6 +6,7 @@ use dardo_protocol::Payment;
 
 use crate::life::earliest;
 use crate::notice::Stops;
+use crate::signs::bare;
 use crate::stay::Stay;
 
 /// What there is to say to it, and what it says in the end, in their language.
@@ -256,11 +257,29 @@ impl Paying {
         earliest([self.pays_since(), ends]).is_none_or(|over| now < over)
     }
 
+    /// What it is about, for the card that knows neither who gets it nor how much. What there is
+    /// to say to it stands below that already.
+    pub fn in_short(&self) -> String {
+        const ENDS: [char; 9] = ['.', '?', '!', ';', '\u{37e}', '؟', '。', '？', '！'];
+        let says = bare(self.words.yes);
+        let sentences = self.about.split_inclusive(ENDS);
+        let short: String = sentences.filter(|sentence| !sentence.contains(says)).collect();
+        match short.trim() {
+            "" => self.about.clone(),
+            short => short.into(),
+        }
+    }
+
     /// The word for what came of it, below its card, and since when.
     pub fn says(&self, now: Instant) -> Option<(&'static str, Instant)> {
         let end = self.end.as_ref()?;
         let is_said = end.came == Came::Cancelled && now >= end.since && end.stay.over(now).is_none();
         is_said.then_some((self.words.cancelled, end.since))
+    }
+
+    /// Since when what is below its card is there: the words to say, or that word.
+    pub fn below_since(&self, now: Instant) -> Instant {
+        self.says(now).map_or(self.since, |(_, since)| since)
     }
 
     /// What came of it, once one sees that, and since when.

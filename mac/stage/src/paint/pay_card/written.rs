@@ -28,8 +28,10 @@ const OVER: f64 = SIZE.h - 69.0;
 const WIDE: f64 = 192.0;
 /// The room for the largest.
 const LARGE_WIDE: f64 = SIZE.w - LARGE_SIDE - SIDE;
-/// So many lines of a name, and of what it wants to do when neither name nor sum is known.
-const NAME_LINES: usize = 2;
+/// So many lines of a name, where the sum would be, and of what it wants to do when neither name
+/// nor sum is known. Nearly every name is there as a whole: it says who gets the money.
+const NAME_LINES: usize = 3;
+const LARGE_LINES: usize = 2;
 const ALL_LINES: usize = 5;
 
 /// So far the largest line on the card goes to the right.
@@ -104,7 +106,7 @@ fn name(canvas: Canvas, name: &str, ink: Colour) -> (Retained<CALayer>, Ends) {
     if Words::new(name, Style::LongSum, ink).typeset().width() <= LARGE_WIDE {
         return large(canvas, name, ink);
     }
-    let lines = Lines::new(name, Style::Heading, ink, LARGE_WIDE, NAME_LINES);
+    let lines = Lines::new(name, Style::Heading, ink, LARGE_WIDE, LARGE_LINES);
     let Size { w, h } = lines.size;
     let bottom = SIZE.h - ROUND;
     (lines.paint(canvas, lines.size.at(SIDE, bottom - h)), SIDE + w)

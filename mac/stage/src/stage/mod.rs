@@ -794,7 +794,7 @@ mod tests {
             Some(Says::Bubble(bubble)) => Some(bubble.text.clone()),
             Some(Says::Question(question)) => Some(question.asks.about.clone()),
             Some(Says::Notice(notice)) => Some(notice.about.clone()),
-            None => None,
+            Some(Says::Payment(..)) | None => None,
         };
         assert_eq!(words(&world).as_deref(), Some("No connection"));
         world.stage.say("I cannot reach the brain. Is it on?", world.start);
