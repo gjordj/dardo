@@ -161,6 +161,11 @@ impl Stub {
         ])
     }
 
+    /// The line that Claude Code writes when it is asked how much of the plan is used.
+    pub fn answers_for_the_plan(&self, line: &Value) {
+        std::fs::write(self.0.path().join("plan"), format!("{line}\n")).unwrap();
+    }
+
     /// Lets a program go on that said `wait_for NAME`.
     pub fn tell(&self, name: &str) {
         std::fs::write(self.0.path().join(name), "").unwrap();

@@ -90,6 +90,11 @@ impl ClaudeCode {
         spawn(&self.find()?, &args, self.limits.clone())
             .map_err(|e| ModelError::other(format!("could not start Claude Code: {e}")))
     }
+
+    /// One for what the program itself can say. It is told of no model.
+    pub(super) fn start_for_questions(&self) -> Option<ClaudeProcess> {
+        spawn(&self.find().ok()?, &LOCKED_DOWN, self.limits.clone()).ok()
+    }
 }
 
 fn spawn(program: &Program, args: &[&str], limits: LimitsNow) -> io::Result<ClaudeProcess> {

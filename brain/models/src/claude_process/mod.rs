@@ -13,6 +13,7 @@ mod launch;
 mod limits;
 mod output;
 mod setup;
+mod usage;
 
 use std::collections::VecDeque;
 use std::fs::File;
@@ -38,6 +39,7 @@ use events::{Event, exit_error, read};
 pub use kept::KeptClaude;
 pub use launch::ClaudeCode;
 pub(crate) use launch::or_default;
+pub use usage::ask_limits;
 
 /// How long one turn may take before it is given up.
 const TURN_LIMIT: Duration = Duration::from_secs(120);
