@@ -963,6 +963,42 @@ async fn a_yes_to_another_question_lifts_no_refusal() {
     }
 }
 
+/// Each reply of the model begins anew, and still it knows what it has pressed. What they ask
+/// for next pays as before.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn nobody_pays_twice_in_a_conversation() {
+    let terms = json!({"mode": "drive", "pays": true, "capabilities": ["countdown", "ax.at"]});
+    let (world, live) = world(terms, judged_by_words());
+    world.app.there.replace(Some(named("AXButton", "Buy")));
+    let desk = desk(&world, &live).await;
+    let by_itself = ("Buy it", true);
+    let asks = (
+        "I have pressed “Buy” already, and I can't tell whether it was paid. Buy it? Say “yes, pay”",
+        false,
+    );
+    for (says, looks_first, summary) in [
+        (Some("buy the ticket to Rome"), false, by_itself),
+        (None, true, asks),
+        (Some("again"), true, asks),
+        (Some("buy the ticket to Oslo"), false, by_itself),
+    ] {
+        says.into_iter().for_each(|says| desk.tell(heard(says, false)));
+        let turn = desk.take_turn().unwrap();
+        if looks_first {
+            let refused = turn.act("click 10 10").await.unwrap();
+            assert!(refused.to_string().contains("it may be paid"), "{refused}");
+        }
+        let mut buys = turn.act("click 10 10");
+        assert!(timeout(Duration::from_secs(1), &mut buys).await.is_err());
+        let asked = world.app.heard("confirm.request").pop().unwrap();
+        let is = (asked["summary"].as_str().unwrap(), asked.get("by_itself").is_some());
+        assert_eq!(is, summary, "{says:?}");
+        desk.answer("yes, pay", desk.question().as_ref());
+        assert!(buys.await.unwrap().ran());
+    }
+    assert_eq!(world.app.lines().len(), 4);
+}
+
 /// They read it, so the voice says nothing of it.
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn a_payment_that_is_gone_is_told_once() {

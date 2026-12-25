@@ -54,6 +54,18 @@ pub fn nothing_paid(tongue: Tongue) -> &'static str {
     tongue.pick(says::NOTHING_PAID)
 }
 
+/// Before the question about a payment that can be the second one. `pressed`: see
+/// [`AskedFor::with_a_payment`].
+///
+/// [`AskedFor::with_a_payment`]: crate::AskedFor::with_a_payment
+pub(crate) fn may_be_paid(pressed: &str, tongue: Tongue) -> String {
+    let pressed = match pressed {
+        "" => tongue.pick(says::SOMETHING).to_owned(),
+        name => tongue.quote(&short(name, NAME_CHARS)),
+    };
+    tongue.pick(says::MAY_BE_PAID).replace("{}", &pressed)
+}
+
 /// A line in its turn, and what is known about it.
 pub(crate) struct Line<'a> {
     pub cmd: &'a Command,

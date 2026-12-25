@@ -49,6 +49,8 @@ pub struct Line<'a> {
     pub sends: bool,
     /// One message goes out by it, and not all of them have words.
     pub is_a_message: bool,
+    /// They were asked or told that money goes out by it.
+    pub pays: bool,
     /// It acts in a window of Dardo itself, and the gate has checked it for
     /// that.
     pub own: bool,
@@ -103,6 +105,12 @@ pub trait Hands {
     /// so once. Without this, nobody has.
     fn may_have_theirs(&self) -> Option<String> {
         None
+    }
+
+    /// Whether this was pressed to pay already, and nobody knows what came of it. The model
+    /// looks before it presses it again, and is told so once. Without this, it was not.
+    fn may_be_paid_by(&self, _button: &Element) -> bool {
+        false
     }
 
     /// Who gets the next message of such a list, when the model has not looked since a line
