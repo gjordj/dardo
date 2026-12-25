@@ -41,11 +41,11 @@ const LEFT_OVER: &str = ". Hand over what is left of it, unless they no longer w
 /// The same, of any other that is over: its last words were for the user.
 const HAS_READ: &str = " (they have read that: reply SILENT, unless there is more to do for them)";
 /// What it is told of a list of messages that another program wants sent.
-const EACH_ASKS: &str = "another program asks for this, so the user is asked about each message: write them one by one, \
-                         without a list";
+const EACH_ASKS: &str = "another program asks for this, and Dardo asks the user before each message goes out: write and \
+                         send them one by one, without a list, and ask nothing yourself";
 /// The same when they said "ask me first".
-const THEY_ASK: &str = "they want to be asked first, so they are asked about each message: write them one by one, \
-                        without a list";
+const THEY_ASK: &str = "they want to be asked first, and Dardo asks them before each message goes out: write and send \
+                        them one by one, without a list, and ask nothing yourself";
 /// What it is told when another program asks for a change in what is the user's own.
 const ONLY_THEY: &str = "another program asks for this, and only the user changes their words, shortcuts and list, \
                          and what you remember for them";

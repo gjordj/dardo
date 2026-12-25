@@ -34,9 +34,9 @@ const MAX_ASKED: usize = 400;
 /// How a list with numbers is done. The model reads it when it writes one down. With "tick 1" as an
 /// example it began its next reply with that, before it had done anything.
 const ONE_BY_ONE: &str = "Do them one after another, each to its end. Only once the screen shows that one worked, your next reply begins \
-     with tick and its number. One that they do not want, or that was so already: skip 1 \"you said no\". One that \
-     does not work in another way either: failed 1 \"what you tried\", and go on with the next. Dardo tells them the \
-     count at the end, so leave it out";
+     with tick and its number. One that they do not want, or that was so already: skip 1 \"why\", in a few words of \
+     their language. One that does not work in another way either: failed 1 \"what you tried\", and go on with the \
+     next. Dardo tells them the count at the end, so leave it out";
 /// More of that for a procedure.
 const ITS_STEPS: &str = "One with steps of its own is done when all of those are. If the procedure has more steps than \
                          are on the list, read it to its end and write plan with the others first";
