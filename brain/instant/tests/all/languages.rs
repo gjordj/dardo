@@ -1,0 +1,634 @@
+//! The orders that name nothing, in the twelve languages beside English and Spanish, as a speech model writes them.
+
+use dardo_instant::{Intent, Situation, is_taken, meaning, recognize};
+use dardo_kernel::Platform;
+use dardo_kernel::config::SpokenShortcut;
+
+use crate::spoken::{LIVE, after, assert_for_the_model};
+
+/// They turned to Dardo to say it.
+const ASKED: Situation = Situation {
+    overheard: false,
+    ..LIVE
+};
+
+/// Each sentence in English, and what means the same.
+fn assert_the_same(situation: &Situation, table: &[(&str, &[&str])]) {
+    for (english, texts) in table {
+        let order = recognize(english, situation);
+        assert!(order.is_some(), "{english}");
+        for text in *texts {
+            assert_eq!(recognize(text, situation), order, "{text}, as “{english}”");
+        }
+    }
+}
+
+#[test]
+fn an_order_is_the_same_in_every_language() {
+    let table: &[(&str, &[&str])] = &[
+        (
+            "Scroll down.",
+            &[
+                "Défile vers le bas.",
+                "Scroll bitte nach unten.",
+                "Scorri verso il basso.",
+                "Rola para baixo.",
+                "Scrol naar beneden.",
+                "Przewiń w dół.",
+                "Κύλησε προς τα κάτω.",
+                "مرر لأسفل.",
+                "下にスクロールして。",
+                "아래로 스크롤해 줘.",
+                "向下滚动。",
+                "向下捲動",
+                "Cuộn xuống đi.",
+            ],
+        ),
+        (
+            "Scroll up a bit.",
+            &[
+                "Défile un peu vers le haut.",
+                "Scroll ein bisschen nach oben.",
+                "Scorri un po’ verso l’alto.",
+                "Rola um pouco para cima.",
+                "Scrol een beetje naar boven.",
+                "Przewiń trochę w górę.",
+                "Κύλησε λίγο προς τα πάνω.",
+                "مرر قليلا لأعلى.",
+                "もう少し上にスクロールして。",
+                "위로 조금만 스크롤해 주세요.",
+                "往上滑一点。",
+                "Cuộn lên một chút.",
+            ],
+        ),
+        (
+            "Scroll to the bottom.",
+            &[
+                "Défile jusqu’en bas.",
+                "Scroll ganz nach unten.",
+                "Scorri fino in fondo alla pagina.",
+                "Rola até o fim da página.",
+                "Scrol helemaal naar beneden.",
+                "Przewiń na sam dół.",
+                "Κύλησε μέχρι το τέλος της σελίδας.",
+                "مرر إلى نهاية الصفحة.",
+                "一番下までスクロールして。",
+                "맨 아래로 스크롤해 줘.",
+                "滑到最下面。",
+                "Cuộn xuống cuối trang.",
+            ],
+        ),
+        (
+            "Go to the top.",
+            &[
+                "Remonte tout en haut de la page.",
+                "Geh zurück zum Seitenanfang.",
+                "Torna all’inizio della pagina.",
+                "Volta para o topo.",
+                "Ga terug naar het begin van de pagina.",
+                "Wróć na samą górę.",
+                "Πήγαινε στην αρχή της σελίδας.",
+                "انتقل إلى أعلى الصفحة.",
+                "ページの一番上に戻って。",
+                "맨 위로 가 줘.",
+                "回到頂部",
+                "Lên đầu trang.",
+            ],
+        ),
+        (
+            "Go back.",
+            &[
+                "Reviens en arrière.",
+                "Geh zurück.",
+                "Torna alla pagina precedente.",
+                "Voltar.",
+                "Ga terug.",
+                "Wróć do poprzedniej strony.",
+                "Πήγαινε πίσω.",
+                "رجوع",
+                "前のページに戻って。",
+                "뒤로 가기",
+                "返回上一页",
+                "Quay lại trang trước.",
+            ],
+        ),
+        (
+            "Reload the page.",
+            &[
+                "Actualise la page.",
+                "Lade die Seite neu.",
+                "Ricarica la pagina.",
+                "Recarregue a página.",
+                "Vernieuw de pagina.",
+                "Odśwież stronę.",
+                "Ανανέωσε τη σελίδα.",
+                "أعد تحميل الصفحة.",
+                "ページを更新して。",
+                "새로고침해 줘.",
+                "刷新页面",
+                "Tải lại trang.",
+            ],
+        ),
+        (
+            "New tab.",
+            &[
+                "Ouvre un nouvel onglet.",
+                "Öffne einen neuen Tab.",
+                "Apri una nuova scheda.",
+                "Abre uma nova aba.",
+                "Abra uma nova guia.",
+                "Open een nieuw tabblad.",
+                "Otwórz nową kartę.",
+                "Άνοιξε μια νέα καρτέλα.",
+                "افتح علامة تبويب جديدة.",
+                "新しいタブを開いて。",
+                "새 탭 열어 줘.",
+                "打开一个新的标签页。",
+                "開新分頁",
+                "Mở tab mới.",
+            ],
+        ),
+        (
+            "Next tab.",
+            &[
+                "Passe à l’onglet suivant.",
+                "Wechsle zum nächsten Tab.",
+                "Vai alla scheda successiva.",
+                "Próxima aba.",
+                "Separador seguinte.",
+                "Ga naar het volgende tabblad.",
+                "Następna karta.",
+                "Επόμενη καρτέλα.",
+                "علامة التبويب التالية.",
+                "次のタブに切り替えて。",
+                "다음 탭으로 이동.",
+                "下一个标签页。",
+                "Chuyển sang tab tiếp theo.",
+            ],
+        ),
+        (
+            "Previous tab.",
+            &[
+                "Onglet précédent.",
+                "Vorheriger Tab.",
+                "Scheda precedente.",
+                "Volta para a aba anterior.",
+                "Vorig tabblad.",
+                "Poprzednia karta.",
+                "Προηγούμενη καρτέλα.",
+                "ارجع إلى علامة التبويب السابقة.",
+                "前のタブに戻って。",
+                "이전 탭으로 돌아가 줘.",
+                "回到上一个标签页。",
+                "Tab trước.",
+            ],
+        ),
+        (
+            "Louder.",
+            &[
+                "Monte le son.",
+                "Lauter.",
+                "Mach die Musik lauter.",
+                "Volume più alto.",
+                "Aumenta o volume, por favor.",
+                "Zet het geluid harder.",
+                "Głośniej.",
+                "Δυνάμωσέ το.",
+                "ارفع الصوت.",
+                "音量を上げてください。",
+                "소리 키워 줘.",
+                "大声一点。",
+                "Vặn to lên.",
+            ],
+        ),
+        (
+            "Turn it down a bit.",
+            &[
+                "Baisse un peu le son.",
+                "Mach es etwas leiser.",
+                "Abbassa un po’ il volume.",
+                "Abaixa um pouco o som.",
+                "Zet de muziek een beetje zachter.",
+                "Trochę ciszej.",
+                "Χαμήλωσε λίγο τον ήχο.",
+                "اخفض الصوت قليلاً.",
+                "少し音を小さくして。",
+                "볼륨 조금만 줄여 줘.",
+                "把音量调低一点。",
+                "Giảm âm lượng một chút.",
+            ],
+        ),
+        (
+            "Mute.",
+            &[
+                "Coupe le son.",
+                "Ton aus.",
+                "Togli l’audio.",
+                "Tira o som.",
+                "Geluid uit.",
+                "Wycisz dźwięk.",
+                "Κλείσε τον ήχο.",
+                "اكتم الصوت.",
+                "音を消して。",
+                "음소거.",
+                "静音",
+                "Tắt tiếng.",
+            ],
+        ),
+        (
+            "Unmute.",
+            &[
+                "Remets le son.",
+                "Ton wieder an.",
+                "Riattiva l’audio.",
+                "Liga o som.",
+                "Zet het geluid weer aan.",
+                "Włącz dźwięk.",
+                "Άνοιξε τον ήχο.",
+                "شغل الصوت.",
+                "ミュートを解除して。",
+                "음소거 해제해 줘.",
+                "取消静音",
+                "Mở lại tiếng.",
+            ],
+        ),
+        (
+            "Pause the music.",
+            &[
+                "Mets la musique en pause.",
+                "Halte die Musik an.",
+                "Metti in pausa la musica.",
+                "Pausa a música.",
+                "Zet de muziek op pauze.",
+                "Zatrzymaj muzykę.",
+                "Σταμάτα τη μουσική.",
+                "أوقف الموسيقى مؤقتا.",
+                "音楽を一時停止して。",
+                "음악 멈춰 줘.",
+                "暂停音乐",
+                "Tạm dừng nhạc.",
+            ],
+        ),
+        (
+            "Next song.",
+            &[
+                "Chanson suivante.",
+                "Nächstes Lied.",
+                "Prossima canzone.",
+                "Próxima música.",
+                "Volgende nummer.",
+                "Następny utwór.",
+                "Επόμενο τραγούδι.",
+                "الأغنية التالية.",
+                "次の曲にして。",
+                "다음 노래 틀어 줘.",
+                "下一首歌",
+                "Bài hát tiếp theo.",
+            ],
+        ),
+        (
+            "Brightness up.",
+            &[
+                "Augmente la luminosité.",
+                "Mach den Bildschirm heller.",
+                "Aumenta la luminosità dello schermo.",
+                "Aumenta o brilho da tela.",
+                "Maak het scherm helderder.",
+                "Rozjaśnij ekran.",
+                "Κάνε την οθόνη πιο φωτεινή.",
+                "ارفع سطوع الشاشة.",
+                "画面を明るくして。",
+                "화면 밝기 올려 줘.",
+                "把屏幕调亮。",
+                "Tăng độ sáng màn hình.",
+            ],
+        ),
+        (
+            "Copy this.",
+            &[
+                "Copie ça.",
+                "Kopier das.",
+                "Copialo.",
+                "Copia isso.",
+                "Kopieer dit.",
+                "Skopiuj to.",
+                "Αντίγραψέ το.",
+                "انسخ هذا.",
+                "これをコピーして。",
+                "이거 복사해 줘.",
+                "複製這個",
+                "Sao chép cái này.",
+            ],
+        ),
+        (
+            "Paste.",
+            &[
+                "Colle-le ici.",
+                "Füg es hier ein.",
+                "Incolla qui.",
+                "Cola aqui.",
+                "Plak het hier.",
+                "Wklej tutaj.",
+                "Επικόλληση.",
+                "الصق هنا.",
+                "ここに貼り付けて。",
+                "여기에 붙여넣어 줘.",
+                "貼上",
+                "Dán vào đây.",
+            ],
+        ),
+        (
+            "Undo.",
+            &[
+                "Annule la dernière action.",
+                "Mach das rückgängig.",
+                "Annulla l’ultima modifica.",
+                "Desfaz isso.",
+                "Maak dat ongedaan.",
+                "Cofnij ostatnią zmianę.",
+                "Αναίρεση.",
+                "تراجع",
+                "元に戻して。",
+                "실행 취소.",
+                "撤销",
+                "Hoàn tác.",
+            ],
+        ),
+        (
+            "Take a screenshot.",
+            &[
+                "Fais une capture d’écran.",
+                "Mach einen Screenshot.",
+                "Fai uno screenshot.",
+                "Tira um print da tela.",
+                "Maak een schermafbeelding.",
+                "Zrób zrzut ekranu.",
+                "Βγάλε ένα στιγμιότυπο οθόνης.",
+                "التقط لقطة شاشة.",
+                "スクショを撮って。",
+                "화면 캡처해 줘.",
+                "截个图",
+                "Chụp màn hình.",
+            ],
+        ),
+        (
+            "What's on my list?",
+            &[
+                "Qu’est-ce qu’il y a sur ma liste ?",
+                "Was steht auf meiner Liste?",
+                "Cosa c’è sulla mia lista?",
+                "O que tem na minha lista?",
+                "Wat staat er op mijn lijst?",
+                "Co mam na liście?",
+                "Τι έχω στη λίστα μου;",
+                "ماذا يوجد في قائمتي؟",
+                "私のリストに何がありますか？",
+                "내 목록에 뭐가 있어?",
+                "我的清单上有什么？",
+                "Có gì trong danh sách của tôi?",
+            ],
+        ),
+    ];
+    assert_the_same(&ASKED, table);
+    assert_the_same(&LIVE, table);
+}
+
+#[test]
+fn a_question_is_an_order_when_it_is_for_dardo() {
+    let quieter: &[&str] = &[
+        "Tu peux baisser le son ?",
+        "Kannst du bitte die Musik leiser machen?",
+        "Puoi abbassare il volume?",
+        "Você pode baixar o volume?",
+        "Kun je het geluid zachter zetten?",
+        "Możesz ściszyć muzykę?",
+        "音量を下げてくれますか？",
+        "볼륨 줄여 줄래?",
+        "你能把音量调低吗？",
+        "Bạn có thể giảm âm lượng được không?",
+    ];
+    assert_the_same(&ASKED, &[("Can you turn the volume down?", quieter)]);
+    assert_for_the_model(LIVE, quieter);
+    assert_the_same(
+        &LIVE,
+        &[(
+            "Dardo, can you turn the volume down?",
+            &[
+                "Dardo, kannst du die Musik leiser machen?",
+                "Dardo, tu peux baisser le son ?",
+            ],
+        )],
+    );
+    // No other question is one.
+    assert_for_the_model(
+        ASKED,
+        &["Nächster Tab?", "Plus de volume ?", "次のタブ？", "الأغنية التالية؟"],
+    );
+}
+
+#[test]
+fn one_word_behind_another_is_for_anybody() {
+    let words = [
+        "Ok, pausa.",
+        "Also, stummschalten.",
+        "じゃあ、一時停止して。",
+        "Proszę, głośniej.",
+    ];
+    assert_for_the_model(LIVE, &words);
+    for word in words {
+        assert!(recognize(word, &ASKED).is_some(), "{word}");
+    }
+    let alone = [
+        "Pausa.",
+        "Stummschalten.",
+        "一時停止して。",
+        "Głośniej.",
+        "Alors, coupe le son.",
+    ];
+    for word in alone {
+        assert!(recognize(word, &LIVE).is_some(), "{word}");
+    }
+}
+
+/// "Weiter" is "go on" to a question that waits, and nothing at all when nothing went before it.
+#[test]
+fn what_goes_on_is_about_what_was_done_last() {
+    let goes_on = [
+        "Continue.",
+        "Weiter.",
+        "Avanti.",
+        "Continua.",
+        "Ga verder.",
+        "Dalej.",
+        "Συνέχισε.",
+        "استمر.",
+        "続けて。",
+        "계속해 줘.",
+        "继续",
+        "Tiếp tục.",
+    ];
+    assert_for_the_model(LIVE, &goes_on);
+    assert_for_the_model(ASKED, &goes_on);
+    assert_the_same(&after("scroll 640 400 down"), &[("Keep going.", &goes_on)]);
+    let next: &[&str] = &[
+        "Suivante.",
+        "Weiter.",
+        "Avanti.",
+        "Próxima.",
+        "Verder.",
+        "Dalej.",
+        "Το επόμενο.",
+        "التالي",
+        "次へ",
+        "다음",
+        "下一个",
+        "Tiếp theo.",
+    ];
+    assert_the_same(&after("press nexttrack"), &[("Next.", next)]);
+    assert_the_same(&after("press control+tab"), &[("Next.", next)]);
+    let previous: &[&str] = &["Le précédent.", "Zurück.", "Indietro.", "Terug.", "上一个", "Trước đó."];
+    assert_the_same(&after("press nexttrack"), &[("Previous.", previous)]);
+    // After nothing they go to the page before.
+    assert_the_same(&LIVE, &[("Go back.", &["Zurück.", "Indietro.", "Terug."])]);
+}
+
+#[test]
+fn right_after_an_order_a_word_is_enough() {
+    let more: &[&str] = &[
+        "Encore.",
+        "Noch mal.",
+        "Ancora.",
+        "Mais uma vez.",
+        "Nog een keer.",
+        "Jeszcze raz.",
+        "Κι άλλο.",
+        "مرة أخرى",
+        "もう一度",
+        "한 번 더",
+        "再来一次",
+        "Lần nữa.",
+    ];
+    for line in ["scroll 640 400 down", "press volumeup"] {
+        assert_the_same(&after(line), &[("Again.", more)]);
+    }
+    assert_for_the_model(LIVE, more);
+    assert_the_same(
+        &after("press volumeup"),
+        &[
+            (
+                "Más alto.",
+                &[
+                    "Plus fort.",
+                    "Più forte.",
+                    "Mais alto.",
+                    "Nog harder.",
+                    "再大一点",
+                    "To hơn nữa.",
+                ],
+            ),
+            (
+                "Un poco más bajo.",
+                &["Un peu moins fort.", "Un po’ più piano.", "Λίγο πιο σιγά."],
+            ),
+        ],
+    );
+    let louder = ["Plus fort.", "Più forte.", "Mais alto.", "Nog harder.", "Πιο σιγά."];
+    assert_for_the_model(LIVE, &louder);
+    assert_for_the_model(after("scroll 640 400 down"), &louder);
+}
+
+/// All that English asks of the app in front counts for them, too.
+#[test]
+fn an_order_counts_where_it_does_in_english() {
+    let new_tab = [
+        "Neuer Tab.",
+        "Abre uma nova aba.",
+        "Open een nieuw tabblad.",
+        "新しいタブ",
+    ];
+    let in_mail = Situation {
+        app: Some("Mail"),
+        ..ASKED
+    };
+    assert_for_the_model(in_mail, &new_tab);
+    let sound = ["Lauter.", "Coupe le son.", "次の曲"];
+    for platform in [Platform::Linux, Platform::Windows] {
+        assert_for_the_model(Situation { platform, ..ASKED }, &sound);
+    }
+    // "Nach unten" alone may be about anything where there is nothing to read.
+    let in_a_chat = Situation {
+        app: Some("Slack"),
+        ..LIVE
+    };
+    assert_eq!(
+        recognize("Nach unten.", &in_a_chat),
+        recognize("Hacia abajo.", &in_a_chat)
+    );
+    assert_the_same(
+        &LIVE,
+        &[(
+            "Hacia abajo.",
+            &["Nach unten.", "Vers le bas.", "Naar beneden.", "W dół."],
+        )],
+    );
+}
+
+#[test]
+fn a_sentence_that_goes_on_is_for_the_model() {
+    let talk = [
+        "Défile vers le bas et ouvre le premier lien.",
+        "La chanson suivante est la meilleure.",
+        "Der nächste Tab ist kaputt.",
+        "Das war gestern viel lauter.",
+        "La prossima canzone è la mia preferita.",
+        "A próxima música é minha.",
+        "Het volgende nummer is mooi.",
+        "Następna piosenka jest ładna.",
+        "Το επόμενο τραγούδι είναι ωραίο.",
+        "الأغنية التالية جميلة.",
+        "次の曲は何ですか？",
+        "다음 곡은 뭐야?",
+        "下一首歌是什么？",
+        "Bài tiếp theo là gì?",
+        "Schreib „lauter“ in die Notiz.",
+        "« Copier »",
+        // They stop, answer or thank.
+        "Annule.",
+        "Abbrechen.",
+        "Basta.",
+        "Não.",
+        "Proszę.",
+        "やめて。",
+        "그만해 줘.",
+        "谢谢。",
+        // They may mean something else.
+        "Retour.",
+        "Vorwärts.",
+        "Harder.",
+        "Cofnij.",
+        "تكبير",
+        "取消",
+        "Quay lại.",
+    ];
+    assert_for_the_model(LIVE, &talk);
+    assert_for_the_model(ASKED, &talk);
+}
+
+/// A shortcut goes before an order that they can say in another way, as long as it was there first.
+#[test]
+fn a_shortcut_that_somebody_has_stays_theirs() {
+    let own = [SpokenShortcut {
+        says: "copie".into(),
+        means: "ouvre Notes".into(),
+    }];
+    assert_eq!(meaning("Copie.", &own).as_deref(), Some("ouvre Notes"));
+    assert!(is_taken("copie") && is_taken("lauter") && is_taken("次のタブ"));
+    assert!(!is_taken("courrier") && !is_taken("Mittagspause"));
+    // In the two languages that had orders before, it was none then either.
+    let own = [SpokenShortcut {
+        says: "pausa".into(),
+        means: "abre Notas".into(),
+    }];
+    assert_eq!(meaning("Pausa.", &own), None);
+    assert!(matches!(recognize("Pausa.", &LIVE), Some(Intent::Press(_))));
+}

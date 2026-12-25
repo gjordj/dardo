@@ -1,6 +1,7 @@
 //! Phrases that need no model, in English and in Spanish: "Abre Slack.",
 //! "Siguiente canción", "turn it down a bit", "nueva pestaña", "scroll down two
-//! pages", "open example.com".
+//! pages", "open example.com". And those that name nothing and count nothing, as
+//! "turn it down a bit", in the other twelve languages that Dardo hears as well.
 //!
 //! [`recognize`] reads what the user typed or said, and [`Intent::lines`] makes
 //! command lines of it. They go through the safety gate and the mode of the
@@ -24,6 +25,7 @@
 mod cards;
 mod dictation;
 mod first;
+mod in_english;
 mod intent;
 mod last;
 mod link;
@@ -47,6 +49,7 @@ mod words;
 
 pub use dictation::{Dictation, is_unfinished};
 pub use first::first_step;
+pub use in_english::warm;
 pub use intent::{InstantError, Intent};
 pub use last::Last;
 pub use not_done::{did_not_run, in_words};

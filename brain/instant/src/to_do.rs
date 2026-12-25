@@ -28,7 +28,7 @@ mod tests {
     use dardo_text::text::split;
 
     use super::*;
-    use crate::pattern::testing::ways;
+    use crate::pattern::ways;
     use crate::words::as_order;
 
     #[test]
