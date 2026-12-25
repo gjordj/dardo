@@ -373,8 +373,27 @@ impl AskedFor {
     /// out. In the languages in which nobody here understands that, they did not.
     pub fn sends_to(&self, who: &[String]) -> bool {
         let wants = self.effects().is_some_and(|wants| wants.contains(&Effect::Sends));
-        let is_named = |who: &String| self.gave(who) && !self.leaves_out(who);
-        wants && !self.may_cost() && self.lets_send() && !who.is_empty() && who.iter().all(is_named)
+        let is_named = |who: &String| (wants && self.gave(who) || self.tells(who)) && !self.leaves_out(who);
+        !self.may_cost() && self.lets_send() && !who.is_empty() && who.iter().all(is_named)
+    }
+
+    /// They ask to write, and say what to this one: "escribe en charla, a Ana que llevo el vino, a Pablo
+    /// que …". To whom comes too late there for a request to send.
+    fn tells(&self, who: &str) -> bool {
+        static THERE: LazyLock<Regex> = LazyLock::new(|| {
+            pattern(&format!(
+                "^(?:(?:{}),? )*{}",
+                tables::BEFORE_A_TEXT,
+                tables::WRITES_THERE
+            ))
+        });
+        let who = dictated::words(&plain(who)).collect::<Vec<_>>().join(r"\W+");
+        let is_told = |rest: &str| pattern(&tables::IS_TOLD.replace("{who}", &who)).is_match(rest);
+        let mut there = self
+            .said
+            .lines()
+            .filter_map(|line| Some(&line[THERE.find(line)?.end()..]));
+        self.is_theirs && !who.is_empty() && there.any(is_told)
     }
 
     /// Whether a line that does all this is what they asked for.
@@ -1291,6 +1310,39 @@ mod tests {
         assert!(!asked.sends_to(&to));
         asked.hears("and Ada Lind");
         assert!(asked.sends_to(&to));
+    }
+
+    /// The same when they say first where to write, and what to each of them.
+    #[test]
+    fn whoever_is_told_something_of_their_own_is_named() {
+        let to: Vec<String> = ["Ana", "Pablo", "Laura"].map(str::to_owned).into();
+        let wrong = |means: bool, words: &[&'static str]| -> Vec<&'static str> {
+            let is_wrong = |words: &&&str| AskedFor::in_words(words).sends_to(&to) != means;
+            words.iter().filter(is_wrong).copied().collect()
+        };
+        let named = [
+            "Escribe en charla, en el navegador, a Ana que llevo el vino, a Pablo que traiga hielo y a Laura que \
+             venga a las nueve",
+            // As it was heard.
+            "Escribe en charla, en el navegador, Ana, que llevo el vino, a Pablo, que traiga hielo, y a Laura, que \
+             beba a las nueve.",
+            "Escribe en charla a Ana que llevo el vino, a Pablo que traiga hielo y a Laura que venga a las nueve",
+            "Escribe por el chat: a Ana: llevo el vino, a Pablo: trae hielo, y a Laura: ven a las nueve",
+            "Write in the chat, to Ana that I bring the wine, to Pablo that he brings ice, and to Laura that it is at nine",
+        ];
+        assert_eq!(wrong(true, &named), [""; 0]);
+        let not_named = [
+            "Escribe en charla, a Ana que llevo el vino, a Pablo que traiga hielo y a Laura que venga, pero pregúntame antes",
+            "Escribe en charla, a Ana que llevo el vino, a Pablo que traiga hielo y a Laura que venga, pero no lo envíes",
+            "Escribe en charla, a Pablo, que Ana, la de siempre, llega tarde, y a Laura, que venga",
+            "Escribe una nota: Ana, que llevo el vino, Pablo, que traiga hielo, y Laura, que venga",
+            "Escribe: Ana, que llevo el vino, Pablo, que traiga hielo, y Laura, que venga",
+            "Dice Ana, que lleva el vino, a Pablo, que traiga hielo, y a Laura, que venga",
+        ];
+        assert_eq!(wrong(false, &not_named), [""; 0]);
+        for words in ["Escríbele Ana que llego tarde", "Dile Ana que ya voy"] {
+            assert!(AskedFor::in_words(words).sends_to(&to[..1]), "{words}");
+        }
     }
 
     #[test]
