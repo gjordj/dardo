@@ -9,6 +9,7 @@ mod loads;
 mod moves;
 mod reads;
 mod same_tab;
+mod stays;
 mod tab;
 
 use std::collections::VecDeque;
@@ -647,8 +648,8 @@ fn the_menus_are_those_of_the_app_that_gets_the_keys() {
     assert_eq!(sent, ("[", To::System));
     // Nobody looks for what is where it always was.
     let looked = chat.reads();
-    let sent = last(&mut world, &["cmd", "c"], &everywhere(Mode::Drive));
-    assert_eq!((sent, chat.reads()), (("c", To::System), looked));
+    let sent = last(&mut world, &["cmd", "v"], &everywhere(Mode::Drive));
+    assert_eq!((sent, chat.reads()), (("v", To::System), looked));
 }
 
 /// Somebody keeps thousands of bookmarks in a menu.

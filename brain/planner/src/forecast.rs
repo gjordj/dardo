@@ -12,8 +12,8 @@ use std::future::ready;
 use std::iter;
 use std::sync::Arc;
 
-use dardo_gate::keys::{is_delete_key, is_focus_key};
-use dardo_gate::{Landing, is_search, keeps_return, leaves_field_at, takes_text};
+use dardo_gate::keys::{Held, is_delete_key, is_focus_key};
+use dardo_gate::{Landing, Takes, copies, hides, is_search, keeps_return, leaves_field_at, takes, takes_text};
 use dardo_kernel::Platform;
 use dardo_lines::keys::{Key, has_line_break, is_modifier};
 use dardo_lines::{Command, Deed, Element, Elements, Hold, Point, Target, Verb};
@@ -50,6 +50,17 @@ fn or_else(first: Option<Found>, second: Found) -> Found {
     found.boxed_local().shared()
 }
 
+/// What has the `keys`, if that hides what is in it. `by`: and only if this is a command that copies.
+fn hidden(keys: Found, by: Option<Found>) -> Found {
+    let found = async move {
+        if let Some(by) = by {
+            by.await.filter(|by| copies(by))?;
+        }
+        keys.await.filter(|keys| hides(keys))
+    };
+    found.boxed_local().shared()
+}
+
 /// What the app is asked about.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Where {
@@ -59,6 +70,9 @@ pub enum Where {
     Command(String),
     /// What has the keys.
     Keys,
+    /// The same, for a line that takes out what is selected there: whatever they want to be asked, nothing leaves a
+    /// field that hides it.
+    Robbed,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -71,6 +85,8 @@ pub struct Planned {
     pub places: Vec<Point>,
     /// It uses the keys, and a line on its way moves them.
     is_early: bool,
+    /// It takes out what is selected where the keys are.
+    pub takes_out: bool,
 }
 
 impl Planned {
@@ -196,15 +212,19 @@ impl Forecast {
         let held = self.held.clone();
         let listed = |at| Some(elements?.at(at)?.element);
         let mut keys = self.focused(report);
-        let is_early = uses_keys(cmd) && self.report_is_old;
+        let takes_out = self.takes(cmd) == Takes::Something;
+        // The app for the Mac looks itself before it presses such keys.
+        let is_blind = takes_out && self.platform != Platform::Macos;
+        let is_early = (uses_keys(cmd) || is_blind) && self.report_is_old;
         let end = self.presses(cmd);
         let start = cmd.point().filter(|start| end.is_some_and(|end| end != *start));
         let targets = match (end, &cmd.verb) {
             (Some(at), _) => {
                 let on = |at| listed(at).map_or_else(|| ask(Where::Under(at)).shared(), known);
                 // A drag also presses where it starts. That counts in a window of
-                // Dardo, where a switch goes with it.
-                let start = start.map(|start| only(&on(start), Element::is_own));
+                // Dardo, where a switch goes with it, and in a field that hides
+                // what would go with it.
+                let start = start.map(|start| only(&on(start), |on| on.is_own() || hides(on)));
                 iter::once(on(at)).chain(start).collect()
             }
             (None, Verb::Choose(way)) => vec![ask(Where::Command(way.clone())).shared()],
@@ -229,6 +249,8 @@ impl Forecast {
             (None, _) if !cmd.keys().is_empty() => keys.iter().map(|found| only(found, Element::is_own)).collect(),
             (None, _) => vec![],
         };
+        let robbed = self.robbed(cmd, targets.first(), report, ask);
+        let targets = targets.into_iter().chain(robbed).collect::<Vec<_>>();
         self.advance(cmd, &targets, &keys);
         Planned {
             targets,
@@ -236,7 +258,28 @@ impl Forecast {
             held,
             places: end.into_iter().chain(start).collect(),
             is_early,
+            takes_out,
         }
+    }
+
+    fn takes(&self, cmd: &Command) -> Takes {
+        let held: Held = self.held.iter().map(|hold| hold.name()).collect();
+        takes(cmd, &held, self.platform)
+    }
+
+    /// What has the keys, where the line takes out what is selected there, if that is hidden. `on`: what it presses.
+    fn robbed(&self, cmd: &Command, on: Option<&Found>, report: &Report, ask: impl Fn(Where) -> Asked) -> Vec<Found> {
+        let by = match (self.takes(cmd), &cmd.verb) {
+            (Takes::Nothing, _) => return vec![],
+            (Takes::Something, _) => None,
+            (Takes::MayBe, Verb::Use(target, _)) => Some(known(target.element.clone())),
+            (Takes::MayBe, _) => on.cloned(),
+        };
+        let mut keys = self.focused(report);
+        if report.focus.is_none() && !self.report_is_old && self.platform != Platform::Macos {
+            keys.push(ask(Where::Robbed).shared());
+        }
+        keys.into_iter().map(|keys| hidden(keys, by.clone())).collect()
     }
 
     /// Where a line presses or lets go of something: a click, a drop, or the
@@ -509,6 +552,18 @@ mod tests {
     }
 
     #[test]
+    fn a_drag_out_of_a_field_that_hides_it_lands_there_too() {
+        let mut elements = form();
+        elements.rows[1].1 = Arc::new(Element {
+            area: elements.rows[1].1.area,
+            ..element("AXSecureTextField", "Password")
+        });
+        let drag = line_in("drag 10 55 10 10", &elements);
+        let planned = forecast().plan(&drag, Some(&elements), &Report::default(), nothing);
+        assert_eq!(names(&planned), ["To", "Password"]);
+    }
+
+    #[test]
     fn a_drag_presses_where_it_starts_in_a_window_of_dardo_too() {
         let mut elements = form();
         for (is_own, targets) in [(false, &["To"][..]), (true, &["To", "Send"])] {
@@ -518,6 +573,64 @@ mod tests {
             let drag = line_in("drag 10 55 10 10", &elements);
             let planned = forecast().plan(&drag, Some(&elements), &Report::default(), nothing);
             assert_eq!(names(&planned), targets);
+        }
+    }
+
+    #[test]
+    fn a_line_that_takes_something_out_lands_on_the_field_that_hides_it() {
+        let password = focus_on("AXSecureTextField", "Password");
+        let plain = focus_on("AXTextField", "Notes");
+        for (lines, is_it) in [
+            (&["press cmd+c"][..], true),
+            (&["press cmd+x"], true),
+            (&["hold cmd", "press c"], true),
+            (&["choose \"Edit > Copy\""], true),
+            (&["press cmd+a"], false),
+            (&["press cmd+v"], false),
+            (&["choose \"Edit > Paste\""], false),
+            (&["press tab", "press cmd+c"], false),
+        ] {
+            let targets = last_targets(lines, &password);
+            assert_eq!(targets.contains(&"Password".to_owned()), is_it, "{lines:?}");
+            assert!(!last_targets(lines, &plain).contains(&"Notes".to_owned()), "{lines:?}");
+        }
+    }
+
+    #[test]
+    fn a_command_of_a_menu_that_copies_is_known_when_its_app_has_said_what_it_is() {
+        let report = focus_on("AXSecureTextField", "Password");
+        let titles = |role, title| {
+            let there = Arc::new(element(role, title));
+            let ask = |_| ready(Some(there.clone())).boxed_local();
+            names(&forecast().plan(&line("click 900 700"), None, &report, ask))
+        };
+        assert_eq!(titles("AXMenuItem", "Kopieren"), ["Kopieren", "Password"]);
+        assert_eq!(titles("AXMenuItem", "Paste"), ["Paste"]);
+        assert_eq!(titles("AXButton", "Copy"), ["Copy"]);
+    }
+
+    /// The app for the Mac looks itself, right before it presses them.
+    #[test]
+    fn elsewhere_the_app_is_asked_what_a_line_would_take() {
+        let password = element("AXSecureTextField", "Password");
+        for (platform, keys, asks) in [
+            (Platform::Windows, "press ctrl+c", true),
+            (Platform::Linux, "press ctrl+x", true),
+            (Platform::Linux, "press ctrl+v", false),
+            (Platform::Macos, "press cmd+c", false),
+        ] {
+            let mut world = World::new(None, &password);
+            world.forecast = Forecast::new(platform);
+            let targets = world.run(keys);
+            assert_eq!(world.asked(), Vec::from_iter(asks.then_some(Where::Robbed)), "{keys}");
+            assert_eq!(targets, Vec::from_iter(asks.then_some("Password")), "{keys}");
+            // Nobody knows where that click put them, so it is asked in its turn.
+            let is_late = |forecast: &mut Forecast| {
+                forecast.plan(&line("click 900 700"), None, &Report::default(), nothing);
+                let planned = forecast.plan(&line(keys), None, &Report::default(), nothing);
+                planned.takes_out && planned.waits_for_the_keys().now_or_never().unwrap()
+            };
+            assert_eq!(is_late(&mut Forecast::new(platform)), asks, "{keys}");
         }
     }
 

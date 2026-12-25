@@ -220,7 +220,8 @@ impl Runner {
         planned: &Planned,
         frame: &Rc<Frame>,
     ) -> Result<Verdict, Refusal> {
-        let targets = if self.needs_the_keys(cmd) && planned.waits_for_the_keys().await {
+        let needs_the_keys = self.needs_the_keys(cmd) || planned.takes_out;
+        let targets = if needs_the_keys && planned.waits_for_the_keys().await {
             // In a dry run no click gave them to a field.
             let is_text = types_a_text(cmd) && !self.parts.settings.dry_run();
             let Some(focused) = self.focused(is_text).await else {

@@ -131,6 +131,13 @@ pub fn buys(name: &str) -> bool {
     meanings.map(|meaning| meaning.row).any(|row| row == *BUY)
 }
 
+/// "Copy" or "Cut", in any of the languages.
+pub fn copies(name: &str) -> bool {
+    static ROWS: LazyLock<[usize; 2]> = LazyLock::new(|| ["Copy", "Cut"].map(row_of));
+    let meanings = MEANINGS.get(&plain(name)).into_iter().flatten();
+    meanings.map(|meaning| meaning.row).any(|row| ROWS.contains(&row))
+}
+
 /// `word`: an English one of the table.
 fn row_of(word: &str) -> usize {
     MEANINGS[&plain(word)][0].row
@@ -274,6 +281,21 @@ mod tests {
             ("", false, false),
         ] {
             assert_eq!((buys(name), fills_a_basket(name)), (buys_it, fills), "{name}");
+        }
+    }
+
+    #[test]
+    fn what_takes_out_a_selection_is_known_in_every_language() {
+        for (name, is_it) in [
+            ("Copy", true),
+            ("Cortar", true),
+            ("コピー", true),
+            ("Wytnij", true),
+            ("Paste", false),
+            ("Copy Link", false),
+            ("Duplicate", false),
+        ] {
+            assert_eq!(copies(name), is_it, "{name}");
         }
     }
 

@@ -4,6 +4,7 @@ use std::sync::{Arc, LazyLock};
 
 use dardo_lines::apps;
 use dardo_lines::keys::{LINE_BREAKS, has_line_break};
+use dardo_lines::secrets::Names;
 use dardo_lines::{Command, Deed, Element, TEXT_FIELDS, Verb};
 use dardo_text::text::{is_format_char, lower};
 use regex::Regex;
@@ -186,6 +187,17 @@ fn is_page_to_write_in(element: &Element) -> bool {
 
 pub fn is_password(element: &Element) -> bool {
     element.role == PASSWORD_ROLE
+}
+
+/// What is in it is for nobody to see: a password, also one that its page shows.
+pub fn hides(element: &Element) -> bool {
+    let read = [&*element.title, &*element.label, &*element.placeholder];
+    let by_name = || Names::new(read, &element.help, [&element.id, ""]).hides().is_some();
+    let is_for_one = matches!(
+        element.role.as_str(),
+        "AXTextField" | "AXComboBox" | "field" | "combobox"
+    );
+    is_password(element) || is_for_one && by_name()
 }
 
 /// Who gets the message that is written in this, when it says so.
