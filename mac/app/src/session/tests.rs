@@ -663,6 +663,26 @@ async fn a_question_about_money_has_no_end() {
     }
 }
 
+/// They do it with their own mouse, for as long as they need.
+#[tokio::test(flavor = "local")]
+async fn what_only_they_can_do_waits_and_stops_at_nothing_that_they_do() {
+    let mut world = World::new(|settings| settings.mode = Mode::Drive);
+    world.seen().await;
+    world.label(Label::Working);
+    world.line("c_1", "circle 10 20 24 @theirs keep");
+    let ring = told!(world, Told::Shows(showing) => showing);
+    assert!(ring.done.send(Ok(())).is_ok() && world.result().await.ok);
+    world.label(Label::Asking);
+    let theirs = json!({"confirm_id": "ask_1", "summary": "Tick the box", "countdown_s": 180.0, "theirs": true});
+    world.says(ev::CONFIRM_REQUEST, theirs);
+    let asked = told!(world, Told::Asks { about, is_theirs, within, .. } => (about, is_theirs, within));
+    assert_eq!(asked, ("Tick the box".into(), true, None));
+    assert!(!world.busy.get(), "it is their mouse now");
+    // The brain has seen it.
+    world.label(Label::Working);
+    told!(world, Told::Answered => ());
+}
+
 /// Each payment has one end, and only the one whose card is there can have it.
 #[tokio::test(flavor = "local")]
 async fn what_comes_of_a_payment_is_told_once() {

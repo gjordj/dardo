@@ -39,16 +39,10 @@ pub(crate) struct Asking {
 impl Asking {
     pub fn new(canvas: Canvas, question: &Question, is_right: bool) -> Asking {
         let look = canvas.look;
-        let Asks {
-            about,
-            no,
-            yes,
-            is_theirs,
-        } = &question.asks;
+        let Asks { no, yes, .. } = &question.asks;
         let no = Words::new(no, Style::Strong, look.ink());
         let yes = Words::new(yes, Style::Strong, look.surface());
-        let about = if *is_theirs { signs(about) } else { asked(about) };
-        let about = Lines::new(&about, Style::Large, look.ink(), WIDEST, MOST_LINES);
+        let about = Lines::new(&says(&question.asks), Style::Large, look.ink(), WIDEST, MOST_LINES);
         let button = |words: &Words| Size::new((words.line(WIDEST).w + 30.0).max(52.0), HIGH);
         let mut row = Row::new(SIDE, about.size.h + LINE - about.pitch);
         let text = row.put(about.size);
@@ -97,11 +91,15 @@ impl Asking {
     }
 }
 
-/// "Press Send" is what it would do. Behind a question may stand what to say.
-fn asked(about: &str) -> String {
-    let about = signs(about.trim_end_matches('.'));
-    let asks = about.ends_with(['?', '!', '？', '！', '؟']) || about.contains("? ");
-    if asks { about } else { format!("{about}?") }
+/// "Press Send" is what it would do. Behind a question may stand what to say, and what only
+/// they can do is none.
+fn says(asks: &Asks) -> String {
+    let about = signs(asks.about.trim_end_matches('.'));
+    let asks_already = about.ends_with(['?', '!', '？', '！', '؟']) || about.contains("? ");
+    match asks.is_theirs || asks_already {
+        true => about,
+        false => format!("{about}?"),
+    }
 }
 
 #[cfg(test)]
@@ -121,8 +119,13 @@ mod tests {
             ("Say \"Go!\"", "Say “Go!”?"),
             ("送信しますか？", "送信しますか？"),
         ] {
-            assert_eq!(asked(about), asks);
+            assert_eq!(says(&about.into()), asks);
         }
+        let theirs = Asks {
+            is_theirs: true,
+            ..Asks::from("Tick the box \"I'm not a robot\".")
+        };
+        assert_eq!(says(&theirs), "Tick the box “I’m not a robot”");
     }
 
     #[test]

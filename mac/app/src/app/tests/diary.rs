@@ -271,6 +271,8 @@ async fn the_talk_keys_and_what_came_of_a_question_stand_in_it() {
     settle().await;
     ask(true).await;
     world.label("Working").await;
+    let theirs = json!({"confirm_id": "q", "summary": "Tick the box", "countdown_s": 180.0, "theirs": true});
+    world.say("confirm.request", theirs).await;
     assert_eq!(
         world.diary.read(),
         [
@@ -283,6 +285,7 @@ async fn the_talk_keys_and_what_came_of_a_question_stand_in_it() {
             "Says what comes, and waits a moment",
             "They have answered aloud",
             "Works",
+            "Waits until they do that themselves",
         ]
     );
 }

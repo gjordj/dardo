@@ -228,7 +228,7 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn a_box_that_is_still_off_is_waited_for() {
         let (off, on) = (|| Some(vec![robot(false, 50)]), || Some(vec![robot(true, 50)]));
-        let puzzle = |n| vec![area(100 + n, 40, 60)];
+        let puzzle = |n: i64| vec![area(100 + n, 40, 60)];
         let changes = vec![
             (1000, puzzle(0), off()),
             (9000, puzzle(5), None),

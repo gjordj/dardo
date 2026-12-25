@@ -2663,6 +2663,49 @@ async fn ultra_fast_nobody_counts_down() {
     );
 }
 
+/// Nobody else can do it, whatever they chose for the rest: they tick it, say so, or leave it.
+#[tokio::test(flavor = "local")]
+async fn what_only_they_can_do_waits_for_them_also_at_once() {
+    let world = World::ready().await;
+    world.change(|settings| settings.ultra_fast = true).await;
+    let ask = async |id: &str| {
+        let theirs = json!({"confirm_id": id, "summary": "Tick the box", "countdown_s": 180.0, "theirs": true});
+        world.say("confirm.request", theirs).await;
+        let scene = world.scene();
+        assert_eq!(
+            (scene.asks.as_deref(), scene.answers),
+            (Some("Tick the box"), Some(["Leave it", "Done"]))
+        );
+    };
+    ask("ticked").await;
+    after(170.0).await;
+    assert_eq!(
+        (answers(&world), world.scene().left),
+        (vec![], None),
+        "nothing counts down"
+    );
+    world.label("Working").await;
+    assert_eq!(
+        (answers(&world), world.scene().asks),
+        (vec![], None),
+        "the card goes by itself"
+    );
+    for (touch, done) in [(Touch::Yes, true), (Touch::No, false)] {
+        ask("pressed").await;
+        world.touch(touch).await;
+        assert_eq!(
+            (answers(&world), world.scene().asks),
+            (vec![("pressed".into(), done)], None)
+        );
+    }
+    ask("escaped").await;
+    world.escape(None).await;
+    assert_eq!(
+        (answers(&world), world.scene().asks),
+        (vec![("escaped".into(), false)], None)
+    );
+}
+
 /// Whatever they chose for all the rest, they have three seconds to stop it.
 #[tokio::test(flavor = "local")]
 async fn money_always_counts_down() {
