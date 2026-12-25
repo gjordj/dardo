@@ -78,6 +78,10 @@ pub(crate) const MAY_BE_PAID: Phrase = [
 ];
 /// It has no name.
 pub(crate) const SOMETHING: Phrase = ["something", "algo"];
+/// The sum that they said yes to, and it is another one now.
+pub(crate) const BEFORE: Phrase = ["Before: {}", "Antes {}"];
+/// Another program.
+pub(crate) const ASKED_BY: Phrase = ["{} asks for this", "Lo pide {}"];
 /// It went before they answered.
 pub(crate) const NOTHING_PAID: Phrase = [
     "I paid nothing: the payment is no longer on the screen.",

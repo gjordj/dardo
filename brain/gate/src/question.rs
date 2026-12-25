@@ -71,6 +71,21 @@ pub(crate) fn may_be_paid(pressed: &str, tongue: Tongue) -> String {
     tongue.pick(says::MAY_BE_PAID).replace("{}", &pressed)
 }
 
+/// What stands beside the sum on the card of a payment. `before`: the one that they said yes to. Where
+/// there is none the whole question stands there, and that begins with the name of the `program`.
+pub(crate) fn beside_the_sum(
+    sum: Option<&str>,
+    before: Option<&str>,
+    program: Option<&str>,
+    tongue: Tongue,
+) -> Option<String> {
+    let before = before.filter(|before| sum != Some(before)).map(|it| (says::BEFORE, it));
+    let program = program.filter(|_| sum.is_some()).map(|it| (says::ASKED_BY, it));
+    let words = |(phrase, it): (Phrase, &str)| tongue.pick(phrase).replace("{}", it);
+    let words: Vec<String> = before.into_iter().chain(program).map(words).collect();
+    (!words.is_empty()).then(|| words.join(". "))
+}
+
 /// A line in its turn, and what is known about it.
 pub(crate) struct Line<'a> {
     pub cmd: &'a Command,
@@ -775,7 +790,18 @@ mod tests {
             ("Pagar 1.250,00 €", "", "Pay 1.250,00 €", "Pago 1.250,00 €"),
             ("Pay now", "", "Make the payment", "Hago el pago"),
             ("Pay", "Total: $41.20", "Pay $41.20", "Pago $41.20"),
-            ("Pay", "$39.00 and $2.20 of taxes", "Make the payment", "Hago el pago"),
+            (
+                "Pay",
+                "$39.00 and $2.20 of taxes",
+                "Press “Pay” in “$39.00 and $2.20 of taxes”",
+                "Pulso «Pay» en «$39.00 and $2.20 of taxes»",
+            ),
+            (
+                "Pagar 3 plazos de 20 €",
+                "",
+                "Press “Pagar 3 plazos de 20 €”",
+                "Pulso «Pagar 3 plazos de 20 €»",
+            ),
             ("Comprar", "", "Buy it", "Lo compro"),
             ("Place your order", "", "Place the order", "Hago el pedido"),
             ("Order", "", "Place the order", "Hago el pedido"),

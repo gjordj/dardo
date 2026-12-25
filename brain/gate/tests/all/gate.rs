@@ -37,6 +37,8 @@ struct User {
     again: RefCell<Option<String>>,
     /// The same: what they are told that it does.
     does: RefCell<Effects>,
+    /// What stands beside the sum on the card of each payment.
+    beside: RefCell<Vec<Option<String>>>,
     /// What their window shows, each time that somebody looks.
     windows: RefCell<VecDeque<Option<Vec<Element>>>>,
 }
@@ -58,6 +60,7 @@ impl Confirm for User {
     fn ask(&self, ask: Ask) -> LocalBoxFuture<'_, Reply> {
         let how = if ask.by_itself { "announced" } else { "asked" };
         self.heard.borrow_mut().push(format!("{how}: {}", ask.summary));
+        self.beside.borrow_mut().extend(ask.payment.map(|payment| payment.what));
         self.again.replace(ask.pays);
         self.does.replace(ask.does);
         Box::pin(async { self.says.take().unwrap_or(self.yes.get().into()) })
@@ -1617,31 +1620,62 @@ async fn a_question_about_money_says_what_to_say_the_second_time_too() {
     }
 }
 
-/// Its button says only "Pagar". What they said yes to is the sum that they heard, and no other.
+/// Its button says only "Pagar". What they said yes to is the sum that they heard, for that shop, and
+/// no other.
 #[tokio::test]
-async fn a_sum_that_only_the_window_shows_is_looked_for_again_after_the_yes() {
+async fn what_only_the_window_shows_is_looked_for_again_after_the_yes() {
     let text = |words: &str, x: i64| Element {
         value: words.into(),
         area: Area { x, y: 50, w: 40, h: 10 },
         ..element("AXStaticText", "")
     };
     let page = |total: &str| Some(vec![element("AXButton", "Pagar"), text("Total", 0), text(total, 80)]);
+    let at = |host: &str| {
+        let address = Element {
+            value: host.into(),
+            ..element("AXTextField", "Address and search bar")
+        };
+        page("18,40 €").map(|page| [page, vec![address]].concat())
+    };
     let another_window = Some(vec![element("AXButton", "Guardar")]);
     let mut scrolled = page("18,40 €");
     scrolled.iter_mut().flatten().for_each(|it| it.area.y += 300);
     let (less, more, nothing) = ("Pago 18,40 €", "Pago 22,40 €", "Hago el pago");
-    for (windows, asked) in [
-        (vec![page("18,40 €"), page("18,40 €")], vec![less]),
+    let [here, there] = ["Pago 18,40 € a «tostado.example»", "Pago 18,40 € a «zapatos.example»"];
+    let before = Some("Antes 18,40 €");
+    for (windows, asked, beside) in [
+        (vec![page("18,40 €"), page("18,40 €")], vec![less], vec![None]),
         (
             vec![page("18,40 €"), page("22,40 €"), page("22,40 €"), page("22,40 €")],
             vec![less, more],
+            vec![None, before],
         ),
         // Nobody can tell any more what it costs.
-        (vec![page("18,40 €"), None], vec![less, nothing]),
-        (vec![page("18,40 €"), another_window], vec![less, nothing]),
+        (vec![page("18,40 €"), None], vec![less, nothing], vec![None, before]),
+        (
+            vec![page("18,40 €"), another_window],
+            vec![less, nothing],
+            vec![None, before],
+        ),
         // It is not where it was, and whoever goes to press it sees that.
-        (vec![page("18,40 €"), scrolled], vec![less]),
-        (vec![None], vec![nothing]),
+        (vec![page("18,40 €"), scrolled], vec![less], vec![None]),
+        (vec![None], vec![nothing], vec![None]),
+        (
+            vec![at("tostado.example"), at("tostado.example")],
+            vec![here],
+            vec![None],
+        ),
+        // The same sum at another one.
+        (
+            vec![
+                at("tostado.example"),
+                at("zapatos.example"),
+                at("zapatos.example"),
+                at("zapatos.example"),
+            ],
+            vec![here, there],
+            vec![None, None],
+        ),
     ] {
         let desk = desk();
         desk.user.yes.set(true);
@@ -1652,6 +1686,34 @@ async fn a_sum_that_only_the_window_shows_is_looked_for_again_after_the_yes() {
         assert!(desk.user.windows.borrow().is_empty(), "{asked:?}");
         let asked: Vec<String> = asked.iter().map(|it| format!("asked: ¿{it}? Di «sí, paga»")).collect();
         assert_eq!(desk.heard()[1..], asked);
+        let what = desk.user.beside.take();
+        assert_eq!(what.iter().map(Option::as_deref).collect::<Vec<_>>(), beside);
+    }
+}
+
+/// Its card looks like that of a payment of their own, but for this.
+#[tokio::test]
+async fn the_card_of_a_payment_says_which_program_wants_it() {
+    let by_a_program = AskedFor::by_a_program("Claude Code");
+    for (asked_for, name, what) in [
+        (
+            by_a_program.clone().in_the_tongue_of("paga la factura"),
+            "Pagar 18,40 €",
+            Some("Lo pide Claude Code"),
+        ),
+        (
+            by_a_program.in_the_tongue_of("pay the bill"),
+            "Pay $18.40",
+            Some("Claude Code asks for this"),
+        ),
+        // The whole question stands there, and it begins so.
+        (AskedFor::by_a_program("Claude Code"), "Pay now", None),
+        (AskedFor::in_words("paga la factura"), "Pagar 18,40 €", None),
+    ] {
+        let desk = desk();
+        desk.user.asked_for.replace(asked_for);
+        judged(&desk.gate_alone(), "", "click 5 5", Some(&button(name))).await;
+        assert_eq!(desk.user.beside.take(), [what.map(str::to_owned)], "{name}");
     }
 }
 

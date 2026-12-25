@@ -310,12 +310,14 @@ impl Gate {
         let asks = verdict.action == Action::Confirm && self.settings.live;
         if asks {
             let was_refused = self.user.asked_for().refuses(verdict.does.as_ref());
+            let mut before = None;
             let (question, reply) = loop {
-                let question = self.to_ask(cmd, &verdict).await;
+                let question = self.to_ask(cmd, &verdict, before.as_deref()).await;
                 let reply = self.user.ask(question.clone()).await;
                 if !reply.is_a_yes() || self.costs_so_still(&question).await {
                     break (question, reply);
                 }
+                before = question.payment.and_then(|it| it.amount).or(before);
             };
             verdict.pays = question.pays.is_some();
             let (action, answer) = match (reply, question.by_itself) {
@@ -589,36 +591,39 @@ impl Gate {
     }
 
     /// The question, with what the window shows where the button of a payment says too little.
-    async fn to_ask(&self, cmd: &Command, verdict: &Verdict) -> Ask {
-        let ask = self.question(cmd, verdict, &[]);
+    /// `before`: the sum that they said yes to, when it is not sure any more that it is that.
+    async fn to_ask(&self, cmd: &Command, verdict: &Verdict, before: Option<&str>) -> Ask {
+        let ask = self.question(cmd, verdict, &[], before);
         let is_known = |payment: &Payment| payment.amount.is_some() && payment.to.is_some();
         if ask.payment.as_ref().is_none_or(is_known) {
             return ask;
         }
         let listed = self.user.in_front().await.unwrap_or_default();
-        self.question(cmd, verdict, &listed)
+        self.question(cmd, verdict, &listed, before)
     }
 
-    /// A sum that only the window shows can be another one by the time they say yes, and then they
-    /// have to hear of that first. At the button itself somebody looks once more in any case.
+    /// What only the window shows can be another sum by the time they say yes, or another shop, and then
+    /// they have to hear of that first. At the button itself somebody looks once more in any case.
     async fn costs_so_still(&self, ask: &Ask) -> bool {
         let Some((on, then)) = ask.on.as_deref().zip(ask.payment.as_ref()) else {
             return true;
         };
-        if then.amount == paid_by(on, &[]).amount {
+        let is_it = |paid: &Payment| (&paid.amount, &paid.to) == (&then.amount, &then.to);
+        let own = paid_by(on, &[]);
+        if is_it(&own) {
             return true;
         }
-        let Some(listed) = self.user.in_front().await else {
-            return false;
-        };
-        // With another window in front nobody sees what it costs by now, and it can be pressed all
-        // the same: one beside it stays where it was. When the page has moved, it is not.
-        let now = listed.iter().find(|it| is_still(on, it));
-        now.is_some_and(|now| paid_by(now, &listed).amount == then.amount)
+        let listed = self.user.in_front().await.unwrap_or_default();
+        match listed.iter().find(|it| is_still(on, it)) {
+            Some(now) => is_it(&paid_by(now, &listed)),
+            // With another window in front nobody sees what it costs by now, unless it says so
+            // itself. It can be pressed all the same: one beside that window stays where it was.
+            None => then.amount == own.amount,
+        }
     }
 
     /// `listed`: what the window in front shows, when somebody has looked there.
-    fn question(&self, cmd: &Command, verdict: &Verdict, listed: &[Element]) -> Ask {
+    fn question(&self, cmd: &Command, verdict: &Verdict, listed: &[Element], before: Option<&str>) -> Ask {
         let (does, on, asked) = (verdict.does.as_ref(), verdict.target.as_deref(), self.user.asked_for());
         let (held, app) = (self.down(&BTreeSet::new()), self.user.app());
         let costs = self.costs(cmd, &asked, does, on, &held);
@@ -660,6 +665,11 @@ impl Gate {
                 None => words,
             }
         };
+        let payment = || {
+            let paid = on.map(|on| paid_by(on, listed)).unwrap_or_default();
+            let what = question::beside_the_sum(paid.amount.as_deref(), before, asked.program(), tongue);
+            Payment { what, ..paid }
+        };
         let waits_for_money = costs && !by_itself;
         Ask {
             summary: says(if waits_for_money { PAY_FIRST } else { ["{}"; 2] }),
@@ -667,7 +677,7 @@ impl Gate {
             held: self.keyboard.held(),
             by_itself,
             pays: costs.then(|| says(PAY_AGAIN)),
-            payment: costs.then(|| on.map(|on| paid_by(on, listed)).unwrap_or_default()),
+            payment: costs.then(payment),
             does: does.filter(|_| runs.is_none()).cloned().unwrap_or_default(),
             on: verdict.target.clone(),
         }

@@ -1,5 +1,5 @@
-//! The shop that gets the money, as the browser names it: by the host of the page, and spelled as the page spells it.
-//! What a page says of itself is no source for more than the spelling.
+//! The shop that gets the money, as the browser names it: by the host of the page. When that is a name and what
+//! names end in, it is spelled as the page spells it. What a page says of itself is no source for more.
 
 use std::sync::LazyLock;
 
@@ -14,13 +14,27 @@ use crate::linear::{any_word, build};
 use crate::question::NAME_CHARS;
 use crate::words::{effects, only_words};
 
-/// They take the money for somebody else, and only their name is in the address.
+/// They take the money for somebody else, and only their name is in the address: services, and the banks of
+/// those who pay, which ask them once more.
 #[rustfmt::skip]
 const FOR_OTHERS: &[&str] = &[
-    "adyen", "alipay", "authorize", "bizum", "cash", "checkout", "gocardless", "klarna", "mercadopago", "mollie",
-    "paddle", "paypal", "paytrail", "payu", "przelewy24", "razorpay", "redsys", "revolut", "square", "squareup",
-    "stripe", "sumup", "trustly", "worldpay",
+    "2checkout", "adyen", "affirm", "afterpay", "alipay", "aplazame", "arcot", "authorize", "bizum", "braintree",
+    "braintreegateway", "braintreepayments", "cardinalcommerce", "cash", "ceca", "checkout", "clearpay", "fastspring",
+    "gocardless", "gumroad", "klarna", "lemonsqueezy", "mercadopago", "mollie", "monei", "multisafepay", "netcetera",
+    "nexi", "paddle", "paycomet", "paypal", "paytrail", "payu", "przelewy24", "razorpay", "redsys", "sequra", "shop",
+    "sibs", "skrill", "square", "squareup", "stripe", "sumup", "touchtechpayments", "trustly", "wise", "worldline",
+    "worldlinesolutions", "worldpay",
+    // Banks.
+    "abanca", "abnamro", "americanexpress", "bancamarch", "bancosantander", "bancsabadell", "bankia", "bankinter",
+    "bankofamerica", "barclays", "bbva", "bnpparibas", "boursobank", "bunq", "caixabank", "cajamar", "capitalone",
+    "chase", "citi", "citibank", "commerzbank", "creditagricole", "deutschebank", "dkb", "evobanco", "halifax",
+    "hsbc", "ibercaja", "imagin", "ing", "intesasanpaolo", "kutxabank", "labanquepostale", "laboralkutxa",
+    "lloydsbank", "monzo", "n26", "nationwide", "natwest", "openbank", "postbank", "rabobank", "revolut",
+    "ruralvia", "sabadell", "santander", "societegenerale", "sparkasse", "starlingbank", "triodos", "unicaja",
+    "unicajabanco", "unicredit", "usbank", "wellsfargo", "wizink",
 ];
+/// The same, on the ground of somebody who has a shop, too.
+const FOR_OTHERS_AT: [&str; 3] = ["pay.amazon.", "payments.amazon.", "pay.google."];
 
 /// Of a page with a total on it. `None`: it is no page, or nobody can tell who gets the money there.
 pub(crate) fn shop(listed: &[Element], button: &Element) -> Option<String> {
@@ -33,12 +47,12 @@ pub(crate) fn shop(listed: &[Element], button: &Element) -> Option<String> {
     if hosts.next().is_some() || host.len() > NAME_CHARS {
         return None;
     }
-    let name = letters(name_in(host));
-    if FOR_OTHERS.contains(&name.as_str()) {
+    if FOR_OTHERS.contains(&letters(name_in(host)).as_str()) || FOR_OTHERS_AT.iter().any(|at| host.starts_with(at)) {
         return None;
     }
     let texts = listed.iter().flat_map(|it| [it.name(), it.value.as_str()]);
-    let is_spelled = |part: &&str| part.contains(char::is_uppercase) && letters(part) == name;
+    let own = own_name(host);
+    let is_spelled = |part: &&str| part.contains(char::is_uppercase) && own.is_some_and(|name| spells(part, name));
     Some(texts.flat_map(parts).find(is_spelled).unwrap_or(host).to_owned())
 }
 
@@ -62,7 +76,36 @@ fn host(address: &str) -> Option<&str> {
     Some(HOST.captures(address.trim())?.get(1)?.as_str())
 }
 
-/// `tostado` of `orders.tostado.example` and of `tostado.co.uk`.
+/// `tostado` of `orders.tostado.example` and of `tostado.co.uk`. `None`: anybody can have the rest of it, as
+/// `tostado.top` or `anybody.tostado.example`, and it takes all of it to know who that is.
+fn own_name(host: &str) -> Option<&str> {
+    static OWN: LazyLock<Regex> = LazyLock::new(|| {
+        build(
+            r"(?ix)^(?:(?:www|shop|store|checkout|pay|orders)\.)?
+              ([^.]+)
+              \.(?:com|net|org|shop|store|example|(?:(?:co|com|net|org)\.)?\p{L}{2})$",
+        )
+    });
+    Some(OWN.captures(host)?.get(1)?.as_str())
+}
+
+/// "Café del Puerto" is `cafe-del-puerto` and `cafedelpuerto`, and "Tostado" is neither `tos-tado` nor `tostadó`.
+fn spells(called: &str, name: &str) -> bool {
+    let between = if name.contains('-') { "-" } else { "" };
+    let joined = |words: String| {
+        let words: Vec<&str> = words
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|word| !word.is_empty())
+            .collect();
+        words.join(between)
+    };
+    let name = name.to_lowercase();
+    [called.to_lowercase(), lower_without_marks(called)]
+        .map(joined)
+        .contains(&name)
+}
+
+/// The same of any host, as `stripe` of `checkout.stripe.com`.
 fn name_in(host: &str) -> &str {
     let mut labels = host.rsplit('.').skip(1).peekable();
     let is_of_a_country = |label: &&str| ["co", "com", "net", "org"].contains(label);
@@ -112,12 +155,26 @@ mod tests {
                 "Pago · Café del Puerto",
                 Some("Café del Puerto"),
             ),
+            ("shop.cafedelpuerto.com.es", "Café del Puerto", Some("Café del Puerto")),
+            ("tostadó.example", "Tostadó", Some("Tostadó")),
+            ("www.amazon.es/gp/buy", "Amazon", Some("Amazon")),
             // Nothing there is spelled like it.
             ("www.tostado.example", "Checkout", Some("tostado.example")),
             ("tostado.example", "Tostado Coffee Roasters", Some("tostado.example")),
             ("tostad0.example", "Tostado | Checkout", Some("tostad0.example")),
+            ("tos-tado.example", "Tostado", Some("tos-tado.example")),
+            ("tostadó.example", "Tostado", Some("tostadó.example")),
+            // Anybody can have that.
+            ("tostado.top", "Tostado", Some("tostado.top")),
+            ("anybody.github.io", "GitHub", Some("anybody.github.io")),
+            ("sites.google.com/view/coffee", "Google", Some("sites.google.com")),
             // Who gets it there is somebody else.
             ("checkout.stripe.com/c/pay", "Tostado", None),
+            ("pay.shop.app/checkout", "Shop", None),
+            ("payments.amazon.es/checkout", "Amazon", None),
+            ("www.caixabank.es/paga", "CaixaBank", None),
+            ("secure5.arcot.com", "Arcot", None),
+            ("banque.credit-agricole.fr", "Crédit Agricole", None),
             // A long one could end in something that nobody sees.
             (
                 "tostado.example.orders.of.this.week.and.the.next.example",

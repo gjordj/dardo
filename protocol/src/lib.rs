@@ -322,7 +322,7 @@ pub struct Payment {
     /// Who gets it: a shop, a person.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub to: Option<String>,
-    /// What for: "2 bags of coffee".
+    /// What else there is to say of it: "2 bags of coffee", "Before: $18.40".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub what: Option<String>,
 }
