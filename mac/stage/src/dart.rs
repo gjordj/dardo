@@ -123,10 +123,16 @@ mod tests {
 
     #[test]
     fn all_its_places_are_on_its_edge() {
-        let (dart, middle) = (dart(), Point::new(14.0, 14.0));
-        for place in places() {
-            let [in_it, out_of_it] = [-0.02, 0.02].map(|by| place.toward(middle, -by));
-            assert!(holds(&dart, in_it) && !holds(&dart, out_of_it), "{place:?}");
+        let (dart, places) = (dart(), places());
+        for half in places.chunks(places.len() / 2) {
+            for three in half.windows(3) {
+                let [before, place, after] = [three[0], three[1], three[2]];
+                let (x, y) = (after.y - before.y, before.x - after.x);
+                let step = 0.05 / x.hypot(y);
+                // Across the edge: one side of it is in the dart, and the other one is not.
+                let [one, other] = [step, -step].map(|by| holds(&dart, place.moved(x * by, y * by)));
+                assert!(one != other, "{place:?}");
+            }
         }
     }
 
