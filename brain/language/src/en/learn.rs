@@ -104,6 +104,9 @@ const GROUPS: &[Group] = &[
         things: &[
             always("Ask for three things or more, and a list shows how far it is"),
             always("What you ask for meanwhile waits its turn"),
+            needs("Do what this note says", "Step by step, to its end", "With a note of steps in front"),
+            needs("Write to each of these people", "One list, and one yes at most", "With three people or more"),
+            needs("Go on", "Takes up its list where it was", "After you stopped it"),
             needs("Tidy Downloads in the background", "You keep the mouse", "With anything you ask for"),
             needs("Work behind my windows", "From now on, the mouse is yours", "When you need your mouse"),
             always("It closes the pages that it opened to look something up"),

@@ -21,8 +21,8 @@ pub(super) enum Did<'a> {
     Unmuted,
     /// They wanted what went wrong to be reported.
     Reported,
-    /// The arrow is not beside their mouse all the time any more.
-    HidTheArrow,
+    /// Its list has the steps of something written, each with its number.
+    BeganWrittenSteps,
 }
 
 /// One line that pressed something, and that was all of it.

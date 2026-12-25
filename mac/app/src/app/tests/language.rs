@@ -8,9 +8,15 @@ use super::*;
 const ENGLISH: Option<Language> = Some(Language::English);
 const SPANISH: Option<Language> = Some(Language::Spanish);
 
-/// The first thing on the card of what is new.
-fn first_new(world: &World) -> String {
-    world.scene().whats_new.unwrap().remove(0).0
+/// The language of the card of what is new. What they can say stands on it in quotation
+/// marks, and each of the two has its own.
+fn on_the_card(world: &World) -> Option<Language> {
+    let first = world.scene().whats_new.unwrap().remove(0).0;
+    match (first.contains('“'), first.contains('«')) {
+        (true, false) => ENGLISH,
+        (false, true) => SPANISH,
+        _ => panic!("neither of them: {first}"),
+    }
 }
 
 /// Their Mac is in English, and they speak Spanish.
@@ -26,16 +32,10 @@ async fn an_english_mac_shows_english_and_answers_in_the_language_that_it_hears(
     let world = speaks_spanish().await;
     pauses(&world).await;
     assert_eq!(world.view().shown_in, ENGLISH);
-    assert_eq!(
-        first_new(&world),
-        "Hide the arrow beside your mouse: say “open Dardo’s settings”"
-    );
+    assert_eq!(on_the_card(&world), ENGLISH);
     // Nor does it change while they speak.
     words(&world, "user", "Abre las notas de la reunión").await;
-    assert_eq!(
-        first_new(&world),
-        "Hide the arrow beside your mouse: say “open Dardo’s settings”"
-    );
+    assert_eq!(on_the_card(&world), ENGLISH);
 
     announce(&world, "q1").await;
     assert_eq!(world.scene().notice.unwrap().1, "Di «cancela» para cancelar");
@@ -104,17 +104,11 @@ async fn another_language_is_seen_at_once() {
 
     assert_eq!(shows(Some("es")).await, SPANISH);
     assert!(problem().starts_with("macOS solo deja"), "{}", problem());
-    assert_eq!(
-        first_new(&world),
-        "Oculta la flecha junto a tu ratón: di «abre los ajustes de Dardo»"
-    );
+    assert_eq!(on_the_card(&world), SPANISH);
 
     assert_eq!(shows(None).await, ENGLISH, "as their Mac is");
     assert!(problem().starts_with("macOS lets Dardo"));
-    assert_eq!(
-        first_new(&world),
-        "Hide the arrow beside your mouse: say “open Dardo’s settings”"
-    );
+    assert_eq!(on_the_card(&world), ENGLISH);
 }
 
 /// Before the first word that they say.

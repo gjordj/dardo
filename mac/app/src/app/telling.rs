@@ -5,7 +5,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use dardo_eyes::Hold;
 use dardo_hands::{Takeover, Twice};
 use dardo_lines::Verb;
-use dardo_protocol::brain::{LiveTranscript, Speaker};
+use dardo_protocol::brain::{LiveTranscript, Speaker, numbered};
 use dardo_protocol::{ErrorEvent, NackScope, TaskUpdated};
 use dardo_stage::{Touch, plain};
 use futures_util::stream::once;
@@ -42,7 +42,12 @@ impl App {
                 stage.label(label, now());
             }
             Told::Task(task) => self.follow_task(task),
-            Told::ToDo(plan) => stage.plan(&plan, now()),
+            Told::ToDo(plan) => {
+                stage.plan(&plan, now());
+                if plan.steps.iter().any(|step| numbered(step).is_some()) {
+                    self.did(Did::BeganWrittenSteps);
+                }
+            }
             Told::Ran(line) => self.did(Did::Ran(&line.verb)),
             Told::Began(order) => {
                 // What they say themselves they see as they say it.

@@ -12,11 +12,11 @@ use super::*;
 use crate::app::whats_new::ALL_OF_IT;
 
 const SAYS: [&str; 5] = [
-    "Hide the arrow beside your mouse: say “open Dardo’s settings”",
     "Say “press Save”: the button is pressed at once",
     "See all of Dardo in one window: say “open Dardo’s settings”",
     "Say “remember that I like short answers”",
     "Say “press New Window”: no menu opens",
+    "Open a note with steps, and say “do what this note says”",
 ];
 
 type Tries = Option<Vec<(String, bool)>>;
@@ -107,22 +107,27 @@ async fn it_comes_when_they_pause_and_stays_for_as_long_as_it_takes_to_read_it()
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn what_they_try_is_crossed_off_and_with_all_of_it_the_card_goes() {
     let world = there().await;
-    world.change(|settings| settings.companion = false).await;
-    assert_eq!(tries(&world), all([true, false, false, false, false]));
     world.say("order.ended", pressed(&["click 812 440"], "ok")).await;
-    assert_eq!(tries(&world), all([true, true, false, false, false]));
+    assert_eq!(tries(&world), all([true, false, false, false, false]));
     opens_its_windows(&world);
     assert!(world.line("open \"Dardo history\"").await);
-    assert_eq!(tries(&world), all([true, true, false, false, false]), "another window");
+    assert_eq!(tries(&world), all([true, false, false, false, false]), "another window");
     assert!(world.line("open \"Dardo settings\"").await);
-    assert_eq!(tries(&world), all([true, true, true, false, false]));
+    assert_eq!(tries(&world), all([true, true, false, false, false]));
     let remembered = world.brains.started()[0].remembered.clone();
     remembered.change(|all| all.push("I like short answers".into()));
     world.say("say", json!({"text": "I will keep it short."})).await;
-    assert_eq!(tries(&world), all([true, true, true, true, false]));
+    assert_eq!(tries(&world), all([true, true, true, false, false]));
     world
         .say("order.ended", pressed(&["choose \"New Window\""], "ok"))
         .await;
+    for (steps, is_written) in [
+        (["Find a table", "Book it"], false),
+        (["1. Lock the door", "2. Count the till"], true),
+    ] {
+        world.say("plan.updated", json!({"steps": steps, "done": 0})).await;
+        assert_eq!(tries(&world), all([true, true, true, true, is_written]));
+    }
     assert_eq!((tries(&world), known(&world)), (all([true; 5]), 0));
     pass(&world, 6).await;
     assert_eq!((tries(&world), known(&world)), (None, ALL_OF_IT));
@@ -157,8 +162,8 @@ async fn what_they_knew_before_it_came_is_not_on_it() {
     world.say("order.ended", pressed(&["click 812 440"], "ok")).await;
     pass(&world, 20).await;
     pauses(&world).await;
-    let [one, _, three, four, five] = SAYS.map(|says| (says.to_owned(), false));
-    assert_eq!(tries(&world), Some(vec![one, three, four, five]));
+    let [_, two, three, four, five] = SAYS.map(|says| (says.to_owned(), false));
+    assert_eq!(tries(&world), Some(vec![two, three, four, five]));
 
     // They have seen all but the last one.
     let mut world = World::live();
@@ -256,7 +261,7 @@ async fn they_can_ask_for_it() {
     assert!(world.line("open \"Dardo news\"").await);
     assert_eq!(tries(&world), all([false; 5]), "it waits for nothing");
     world.say("order.ended", pressed(&["click 812 440"], "ok")).await;
-    let one_is_tried = all([false, true, false, false, false]);
+    let one_is_tried = all([true, false, false, false, false]);
     assert_eq!(tries(&world), one_is_tried);
     pass(&world, 30).await;
     assert!(world.line("open \"Dardo news\"").await);

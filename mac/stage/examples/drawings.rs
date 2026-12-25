@@ -18,7 +18,7 @@ mod pictures {
     use std::path::Path;
     use std::time::{Duration, Instant};
 
-    use dardo_language::Language;
+    use dardo_language::{Language, texts};
     use dardo_lines::testing::line;
     use dardo_protocol::Label;
     use dardo_protocol::brain::InkShape;
@@ -117,21 +117,23 @@ mod pictures {
         }
 
         /// So much of it they have tried.
-        fn whats_new(&mut self, news: [&str; 6], tried: usize, text_size: TextSize) {
-            self.muted_news(news, tried, None, text_size);
+        fn whats_new(&mut self, shown_in: Language, tried: usize, text_size: TextSize) {
+            self.muted_news(shown_in, tried, None, text_size);
         }
 
         /// `talk`: how they can talk to it, while nobody hears them.
-        fn muted_news(
-            &mut self,
-            [title, tries @ ..]: [&str; 6],
-            tried: usize,
-            talk: Option<[&str; 3]>,
-            text_size: TextSize,
-        ) {
+        fn muted_news(&mut self, shown_in: Language, tried: usize, talk: Option<[&str; 3]>, text_size: TextSize) {
             self.read_in(text_size);
+            let texts = &texts(Some(shown_in)).whats_new;
+            let tries = [
+                texts.press_a_button,
+                texts.one_window,
+                texts.remember,
+                texts.press_in_a_menu,
+                texts.steps_of_a_note,
+            ];
             let new = WhatsNew {
-                title: title.into(),
+                title: texts.title.into(),
                 tries: so_far(&tries, tried),
                 talk: talk.map(|text| Talk {
                     text: text.map(String::from),
@@ -502,19 +504,21 @@ mod pictures {
             world.plan(&PARTS, 1, TextSize::Standard);
             world.draw(&["answer \"The total is **1,240 €**. It is on the second page.\""]);
         }),
-        ("list-new", 1000, &|world| world.whats_new(NEW, 0, TextSize::Standard)),
+        ("list-new", 1000, &|world| {
+            world.whats_new(Language::English, 0, TextSize::Standard)
+        }),
         ("list-new-tried", 1000, &|world| {
-            world.whats_new(NEW, 1, TextSize::Standard)
+            world.whats_new(Language::English, 1, TextSize::Standard)
         }),
         ("list-new-spanish", 1000, &|world| {
-            world.whats_new(NEW_IN_SPANISH, 1, TextSize::Standard)
+            world.whats_new(Language::Spanish, 1, TextSize::Standard)
         }),
         ("list-new-largest", 1000, &|world| {
-            world.whats_new(NEW_IN_SPANISH, 1, TextSize::ExtraLarge)
+            world.whats_new(Language::Spanish, 1, TextSize::ExtraLarge)
         }),
         ("list-new-muted", 1000, &|world| {
             world.muted_news(
-                NEW,
+                Language::English,
                 0,
                 Some(["Press ", "Control twice", " to talk"]),
                 TextSize::Standard,
@@ -661,22 +665,6 @@ mod pictures {
         "Find the invoice of November",
         "Copy the total to the budget",
         "Write it to Ana",
-    ];
-    const NEW: [&str; 6] = [
-        "What’s new",
-        "Hide the arrow beside your mouse: say “open Dardo’s settings”",
-        "Say “press Save”: the button is pressed at once",
-        "See all of Dardo in one window: say “open Dardo’s settings”",
-        "Say “remember that I like short answers”",
-        "Say “press New Window”: no menu opens",
-    ];
-    const NEW_IN_SPANISH: [&str; 6] = [
-        "Novedades",
-        "Oculta la flecha junto a tu ratón: di «abre los ajustes de Dardo»",
-        "Di «pulsa Guardar»: lo pulsa al momento",
-        "Todo Dardo en una ventana: di «abre los ajustes de Dardo»",
-        "Di «recuerda que quiero respuestas cortas»",
-        "Di «pulsa Nueva ventana», sin abrir menús",
     ];
     const FIRST: [&str; 4] = [
         "Say “open Notes”",

@@ -181,8 +181,9 @@ that for a moment, as macOS does only with those that it saves.
   "go on" takes the first open one, for a day.
 - **Messages to three people or more** are a list, too, of up to twelve: who gets one,
   and the message word for word, or what a long one is about. You see it before anything
-  goes out. One yes is for all of it, or say first what to change: "not to Theo". Then
-  they go out one after another.
+  goes out, and then they go out one after another. When you have named all of them
+  yourself, nobody asks you. When Dardo had to find out who they are, as in a note, one
+  yes is for all of it, or say first what to change: "not to Theo".
 - **What you ask for while it is at something** waits there in a colour of its own,
   also when there is no list, until its turn comes. Hide it, and it is still done;
   say "not the court" and it is not.
@@ -302,8 +303,8 @@ how you are signed in. Check that the terms of your plan allow it.
 ## Safety
 
 - What you ask for is done: say "send it", and it is sent, without a question. Messages
-  to three people or more have one question for all of them, and whoever is not on that
-  list gets nothing by your yes.
+  to three people or more whom you have not all named yourself have one question for all
+  of them, and whoever is not on that list gets nothing by your yes.
 - Money is the exception. Dardo asks first, with what it costs and who gets it when
   the button says so, and waits for a yes that says so too: "yes, pay", "pay it", "buy
   it", "go ahead and pay". A "yes" alone pays nothing, for it can be meant for
@@ -329,8 +330,8 @@ how you are signed in. Check that the terms of your plan allow it.
   anything but "yes", and it does not happen. After "wait, save it first" it saves first.
   The time stands still while you talk. **Seconds to cancel** in the settings gives you
   from 1 to 10.
-- Whatever you choose, these wait for your yes: money and a list of messages, as said
-  above, a password that you did not ask it to type, what you said not to do, what
+- Whatever you choose, these wait for your yes: money and such a list of messages, as
+  said above, a password that you did not ask it to type, what you said not to do, what
   another program asks for, a text that hides a command, and a change in Dardo itself
   that you did not name.
   While the screen is locked, nothing goes by itself.

@@ -26,10 +26,6 @@ struct New {
 /// them to [`OLDER`].
 const ALL: [New; 5] = [
     New {
-        says: |texts| texts.whats_new.hide_the_arrow,
-        is_it: |did| did == Did::HidTheArrow,
-    },
-    New {
         says: |texts| texts.whats_new.press_a_button,
         is_it: |did| did == Did::Pressed,
     },
@@ -45,6 +41,10 @@ const ALL: [New; 5] = [
         says: |texts| texts.whats_new.press_in_a_menu,
         is_it: |did| did == Did::PressedInAMenu,
     },
+    New {
+        says: |texts| texts.whats_new.steps_of_a_note,
+        is_it: |did| did == Did::BeganWrittenSteps,
+    },
 ];
 
 fn opened_the_settings(did: Did) -> bool {
@@ -52,7 +52,7 @@ fn opened_the_settings(did: Did) -> bool {
 }
 
 /// So many were new before those.
-const OLDER: usize = 7;
+const OLDER: usize = 8;
 /// Whoever is told how it goes has nothing new to learn.
 pub(super) const ALL_OF_IT: usize = OLDER + ALL.len();
 
