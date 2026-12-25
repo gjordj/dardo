@@ -207,6 +207,13 @@ pub trait Desk {
     /// Of the last messages that they let go out, or of those that they have just asked for.
     fn since_their_yes(&self) -> Since;
 
+    /// What they let go was pressed and pays, and the model has not seen since what came
+    /// of it. Never when no app shows that.
+    fn is_paying(&self) -> bool;
+
+    /// The page says that it has the order, or `why_not`. Both answers are for the model.
+    fn paid(&self, why_not: Option<&str>) -> Result<String, String>;
+
     /// The user wants to say `says` for `means` from now on, or for nothing any
     /// more. The error says why they cannot, for the model.
     fn shortcut(&self, says: &str, means: Option<&str>) -> Result<(), String>;

@@ -66,6 +66,8 @@ const WAIT: &str = "What they say comes next. Reply with exactly: .";
 const NOT_SHOWN: &str = "[Dardo note] What you wrote to the user after that was not shown to them.";
 /// The same, when what it had sent was not read.
 const NOT_TOLD: &str = "What you wrote to them was not shown.";
+/// Why they must not hear yet that something is paid.
+const PAYS_UNSEEN: &str = "Nobody has seen yet what came of that payment.";
 /// Why nothing is open, for the model that says it is.
 const STILL_IN_THE_TERMINAL: &str = "The terminal is still in front after your click. Unless what they want is in it, \
                                      nothing opened: open a file by its path and a page by its link, as in open \
@@ -344,7 +346,7 @@ impl Mind {
     ) -> Result<Answer, ModelError> {
         let (mut acted, mut recheck) = (None, true);
         // What it was told already of what is not done.
-        let (mut owed, mut full) = (usize::MAX, None);
+        let (mut owed, mut full, mut pays) = (usize::MAX, None, false);
         let (mut circles, mut obstacles) = (Circles::default(), Obstacles::default());
         let mut waiting = Waiting::default();
         for step in 0..self.most_steps {
@@ -399,6 +401,11 @@ impl Mind {
                         false => self.of_the_list(UNDONE, UNDONE_STEPS),
                     };
                     Some(format!("{} {then}", still_on_it(&left)))
+                }
+                // Once: an app may keep the screen back.
+                None if !pays && self.pays_unseen() => {
+                    pays = true;
+                    Some(PAYS_UNSEEN.into())
                 }
                 // Once of each.
                 None if through.is_some() && through != full => {
@@ -537,6 +544,11 @@ impl Mind {
         let is_up = || !self.tools.is_in_a_terminal();
         let is_open = self.eyes.is_so_within(act, OPENS_WITHIN, is_up).await;
         (!is_open).then_some(STILL_IN_THE_TERMINAL)
+    }
+
+    /// It tells them something after a line that pays, and has not looked since.
+    fn pays_unseen(&self) -> bool {
+        self.reply.borrow().speaks() && self.tools.is_paying()
     }
 
     /// What an app asks that the model knows nothing of, when the reply ends the

@@ -11,6 +11,7 @@ use dardo_live::{Since, names_it};
 use dardo_text::text::{len, suffix};
 
 use super::agreed::Agreed;
+use super::paying::Paying;
 
 /// Of what the user said, in characters. They see the end of it.
 pub const MAX_WORDS: usize = 400;
@@ -121,6 +122,8 @@ pub struct Asked {
     agreed: RefCell<Option<Agreed>>,
     /// Since the model last saw the screen a line may have brought another chat.
     is_elsewhere: Cell<bool>,
+    /// The payment that they were asked about last, for an app that shows what comes of it.
+    paying: RefCell<Option<Rc<Paying>>>,
 }
 
 impl Asked {
@@ -263,6 +266,23 @@ impl Asked {
     /// The model sees what its lines did.
     pub fn looks(&self) {
         self.is_elsewhere.set(false);
+        if let Some(paying) = self.paying() {
+            paying.is_seen();
+        }
+    }
+
+    /// They are asked about another payment, or about the same one at another price.
+    pub fn pays(&self, paying: Option<Rc<Paying>>) {
+        self.paying.replace(paying);
+    }
+
+    pub fn paying(&self) -> Option<Rc<Paying>> {
+        self.paying.borrow().clone()
+    }
+
+    /// Nobody works for what they asked for any more, nor looks what came of it.
+    pub fn is_over(&self) {
+        self.paying.take();
     }
 
     /// `asked`: what they asked for with these words, which can be those of a model.

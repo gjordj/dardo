@@ -234,6 +234,16 @@ impl Tools {
         self.desk.tell(News::Failed(failure.clone()));
     }
 
+    /// See [`Desk::is_paying`].
+    pub fn is_paying(&self) -> bool {
+        self.desk.is_paying()
+    }
+
+    /// See [`Desk::paid`].
+    pub fn paid(&self, why_not: Option<&str>) -> Result<String, String> {
+        self.desk.paid(why_not)
+    }
+
     /// What the model has to know before it says that something was sent.
     pub async fn unread(&self) -> Option<&'static str> {
         self.desk.unread().await.map(why_unread)

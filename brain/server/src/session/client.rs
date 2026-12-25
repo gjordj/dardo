@@ -18,12 +18,13 @@ use dardo_planner::LineId;
 use dardo_protocol::brain::{
     AxResult, CommandResult, CommandResults, ConfirmReply, DrawEvent, DrawKind, Speaker, Unread,
 };
-use dardo_protocol::{AxPlace, AxQuery, Commands, ConfirmRequest, Label, WireCommand, ev};
+use dardo_protocol::{AxPlace, AxQuery, Commands, ConfirmRequest, Label, Payment, WireCommand, ev};
 use dardo_text::tongue::Tongue;
 use serde_json::Value;
 use tokio::time::{Instant, sleep};
 
 use super::app_asks::AppQuestions;
+use super::paying::Paying;
 use super::reported::{Reported, name};
 use super::sent::Sent;
 use super::waiting::Waiting;
@@ -73,6 +74,16 @@ pub struct Client {
     found: Waiting<AxResult>,
 }
 
+/// Money that goes out by what they are asked.
+#[derive(Default)]
+pub struct Money {
+    /// What they are asked once they said yes, and not that it pays.
+    pub again: String,
+    pub payment: Payment,
+    /// For an app that shows what comes of it.
+    pub paying: Option<Rc<Paying>>,
+}
+
 /// What they are asked.
 struct Asks {
     line: Option<LineId>,
@@ -85,6 +96,8 @@ struct Asks {
     again: Option<String>,
     /// The time that they have, unless it is about money.
     within: Duration,
+    payment: Option<Payment>,
+    paying: Option<Rc<Paying>>,
 }
 
 struct Again {
@@ -275,26 +288,32 @@ impl Client {
             .await
     }
 
-    /// The same. `pays`: money goes out by it, and this is what they are asked once they
-    /// said yes and not that it pays. Such a question waits until they answer, or until
-    /// what it is about is `gone`. `does`: what the line does, if anybody knows.
+    /// The same. A question about `money` waits until they answer, or until what it is
+    /// about is `gone`. `does`: what the line does, if anybody knows.
     pub async fn asks(
         &self,
         line: Option<LineId>,
         summary: String,
         by_itself: bool,
-        pays: Option<String>,
+        money: Option<Money>,
         does: Effects,
         gone: impl Future<Output = ()>,
     ) -> Reply {
+        let matter = money.as_ref().map_or(Matter::Line, |_| Matter::Money);
+        let (again, payment, paying) = match money {
+            Some(Money { again, payment, paying }) => (Some(again), Some(payment), paying),
+            None => (None, None, None),
+        };
         let asks = Asks {
             line,
             summary,
             by_itself,
-            matter: pays.as_ref().map_or(Matter::Line, |_| Matter::Money),
+            matter,
             does,
-            again: pays.filter(|_| !by_itself),
+            again: again.filter(|_| !by_itself),
             within: CONFIRMS_WITHIN,
+            payment,
+            paying,
         };
         self.waits_for(asks, gone).await
     }
@@ -311,6 +330,8 @@ impl Client {
             does: Effects::new(),
             again: Some(again),
             within: PAST_LASTS,
+            payment: None,
+            paying: None,
         };
         self.waits_for(asks, pending()).await
     }
@@ -324,6 +345,8 @@ impl Client {
             does,
             again,
             within,
+            payment,
+            paying,
         } = asks;
         let id = self.next_question("ask");
         let answer = self.confirms.listen(&id);
@@ -339,7 +362,11 @@ impl Client {
             countdown_s: within.as_secs_f64(),
             by_itself: by_itself.then_some(true),
             pays: is_money.then_some(true),
+            payment,
         };
+        if let Some(paying) = &paying {
+            paying.asks(&request.confirm_id);
+        }
         self.wire.tell(ev::CONFIRM_REQUEST, &request);
         self.again.replace(again.map(|summary| Again {
             request: ConfirmRequest { summary, ..request },
@@ -351,8 +378,13 @@ impl Client {
             false => answer.within(within + ANSWERS_LATER).await,
         };
         self.again.take();
+        let reply = reply.unwrap_or(Reply::Nothing);
+        // Before the label, which says of any other question only that it is answered.
+        if let Some(paying) = paying {
+            paying.hears(&reply);
+        }
         self.wire.show(Label::Working);
-        reply.unwrap_or(Reply::Nothing)
+        reply
     }
 
     /// What accessibility lists now, in frame pixels. `None`: no answer in that
@@ -549,6 +581,13 @@ mod tests {
                 return data;
             }
         }
+    }
+
+    fn money(again: &str) -> Option<Money> {
+        Some(Money {
+            again: again.into(),
+            ..Money::default()
+        })
     }
 
     fn line(id: LineId) -> WireCommand {
@@ -764,7 +803,7 @@ mod tests {
         let pay = |by_itself| {
             let (first, again) = ("Pay $5? Say “yes, pay”", "To pay, say “yes, pay”. Pay $5?");
             let does = Effects::new();
-            client.asks(Some(7), first.into(), by_itself, Some(again.into()), does, pending())
+            client.asks(Some(7), first.into(), by_itself, money(again), does, pending())
         };
         let (answer, ()) = join(pay(false), async {
             let first = event_of(&mut app, "confirm.request");
@@ -874,7 +913,7 @@ mod tests {
             (true, true, Reply::Nothing),
             (false, false, Reply::Nothing),
         ] {
-            let pays = pays.then(|| "To pay, say “yes, pay”. Pay $5?".into());
+            let pays = pays.then(|| money("To pay, say “yes, pay”. Pay $5?")).flatten();
             let start = Instant::now();
             let does = Effects::new();
             let asks = client.asks(Some(7), "Pay $5?".into(), by_itself, pays, does, sleep(hour));

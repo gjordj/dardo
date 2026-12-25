@@ -14,6 +14,7 @@ mod instant;
 mod jobs;
 mod live;
 mod memory;
+mod paying;
 mod planning;
 mod refusal;
 mod remembered;
