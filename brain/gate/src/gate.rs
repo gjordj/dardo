@@ -314,7 +314,8 @@ impl Gate {
     /// that wants it, or it is money or a message of which they always hear.
     pub fn asks(&self) -> bool {
         let asked = self.user.asked_for();
-        let always_hears = !self.settings.may.sends || asked.pays() || asked.program().is_some();
+        let hears_of_messages = !self.settings.may.sends || asked.has_a_list();
+        let always_hears = hears_of_messages || asked.pays() || asked.program().is_some();
         self.settings.asks != Asks::Never || always_hears
     }
 
@@ -355,7 +356,8 @@ impl Gate {
             .or_stricter(answers)
             .or_stricter(withdrawn);
         let asked = self.user.asked_for();
-        if verdict.action != Action::Deny && self.stays(cmd, &verdict, &held, &asked) {
+        let has_their_yes = asked.has_their_yes(verdict.does.as_ref());
+        if verdict.action != Action::Deny && !has_their_yes && self.stays(cmd, &verdict, &held, &asked) {
             let why = if cmd.typed().is_some() { TYPE_IT } else { LEAVE_IT };
             return (verdict.unasked(why), false);
         }
@@ -366,12 +368,16 @@ impl Gate {
         };
         let (does, on) = (verdict.does.as_ref(), verdict.target.as_deref());
         if verdict.action == Action::Confirm {
+            // Whatever they said before that, this was the question about it.
+            if asked.has_their_yes(does) {
+                return (verdict.let_through(" (on the list that they said yes to)"), true);
+            }
             if let Some(why) = asked.objects(does) {
                 let reason = format!("{} ({why})", verdict.reason);
                 return (Verdict { reason, ..verdict }, false);
             }
             // Of these they always hear.
-            if asked.costs(does, on) || self.asks_to_send(does, on) {
+            if asked.costs(does, on) || self.asks_to_send(&asked, does, on) {
                 return (verdict, false);
             }
             let is_asked_for = |does: &Effects| match does.contains(&Effect::Itself) {
@@ -419,12 +425,13 @@ impl Gate {
         sends && !is_command && !asks && self.keyboard.keeps_draft(cmd, on, held, asked.text())
     }
 
-    /// They want to be asked before anything goes out. To run a command or to look for
-    /// something sends nothing to anybody.
-    fn asks_to_send(&self, does: Option<&Effects>, on: Option<&Element>) -> bool {
+    /// They want to be asked before anything goes out, or it is none of the messages that
+    /// they said yes to. To run a command or to look for something sends nothing to
+    /// anybody.
+    fn asks_to_send(&self, asked: &AskedFor, does: Option<&Effects>, on: Option<&Element>) -> bool {
         let sends = does.is_some_and(|does| does.contains(&Effect::Sends));
         let is_theirs_alone = || on.is_some_and(is_search) || self.is_command(on) == Some(true);
-        sends && !self.settings.may.sends && !is_theirs_alone()
+        sends && (!self.settings.may.sends || asked.has_a_list()) && !is_theirs_alone()
     }
 
     /// Whether the line is there to send what is written.
@@ -472,7 +479,7 @@ impl Gate {
             true => self.settings.may.pays && asked.pays(),
             false => self.settings.asks == Asks::Announces,
         };
-        let is_kept = self.asks_to_send(does, on) || password(cmd, on).is_some();
+        let is_kept = self.asks_to_send(&asked, does, on) || password(cmd, on).is_some();
         let by_itself = is_told && !is_kept && !verdict.needs_yes && !asked.waits_for(does);
         let tongue = asked.tongue();
         let (held, app) = (self.down(&BTreeSet::new()), self.user.app());

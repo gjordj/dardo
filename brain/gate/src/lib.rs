@@ -6,11 +6,12 @@
 //! from the decider (`risk`), and the targets that ask at any score (`floor`).
 //! In its turn it is checked again with the keys held then and the whole line
 //! typed so far. What the user asked for in their own words then runs
-//! (`asked_for`): "send it" is a yes to what sends. Anything else is a question,
-//! in words that name what is pressed (`question`), and what pays always is. When
+//! (`asked_for`): "send it" is a yes to what sends, and one yes to a list of
+//! messages is for each of them and for no other. Anything else is a question, in
+//! words that name what is pressed (`question`), and what pays always is. When
 //! something cannot be known, it is one, too. Writing into a text field never is,
-//! whatever the field is called: sending it is. So a button like "Reply" asks
-//! only when something is written (`draft`).
+//! whatever the field is called: sending it is. So a button like "Reply" asks only
+//! when something is written (`draft`).
 //!
 //! The user says what becomes of a question (`Asks`): it waits for a yes, or they
 //! are only told, and the line runs unless they say no. What they said not to do

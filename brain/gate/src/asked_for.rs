@@ -75,6 +75,9 @@ pub struct AskedFor {
     tongue: Tongue,
     /// All of it, as [`plain`] words: a password that they gave is in it.
     said: String,
+    /// They saw a list of messages and said yes to all of it. Whether the one that goes
+    /// out next is on it. `None`: there is no such list.
+    is_on_their_list: Option<bool>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -217,6 +220,13 @@ impl AskedFor {
         wants.by_return &= !wants.refused.contains(&Effect::Sends);
     }
 
+    /// They said yes to a list of messages, all at once. `is_on_it`: that goes for the
+    /// one that is sent next.
+    pub fn with_a_list(mut self, is_on_it: bool) -> AskedFor {
+        self.is_on_their_list = Some(is_on_it);
+        self
+    }
+
     /// `words`: what they said last, each time on a line of its own. It may be
     /// more than what they ask for now: "Slack" is of any language.
     pub fn in_the_tongue_of(mut self, words: &str) -> AskedFor {
@@ -287,6 +297,20 @@ impl AskedFor {
         self.is_theirs && !may_pay && (is_return && wants.by_return || does.is_subset(&wants.effects))
     }
 
+    /// Whether a line that does this sends a message that they said yes to with the
+    /// others on its list, and does nothing else. Money always asks by itself, and so
+    /// does what another program wants.
+    pub(crate) fn has_their_yes(&self, does: Option<&Effects>) -> bool {
+        let only_sends = does.is_some_and(|does| does.iter().eq([&Effect::Sends]));
+        self.is_on_their_list == Some(true) && self.is_theirs && only_sends && !self.pays()
+    }
+
+    /// They said yes to a list of messages. No other goes out just because they spoke of
+    /// sending some.
+    pub(crate) fn has_a_list(&self) -> bool {
+        self.is_on_their_list.is_some()
+    }
+
     /// Whether a line that changes this in Dardo itself is what they asked for.
     pub(crate) fn changes(&self, on: &Element) -> bool {
         self.is_direct || self.is_theirs && self.wants.changes(on)
@@ -320,6 +344,11 @@ impl AskedFor {
     /// All that they said not to do, or not yet.
     pub(crate) fn refused(&self) -> Effects {
         self.wants.all_refused()
+    }
+
+    /// Nothing that they said is against sending something just like that.
+    pub fn lets_send(&self) -> bool {
+        self.objects(Some(&[Effect::Sends].into())).is_none()
     }
 
     /// What they said against doing it just like that.

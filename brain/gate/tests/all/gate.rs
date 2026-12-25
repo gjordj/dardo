@@ -1498,6 +1498,88 @@ async fn what_sends_waits_for_a_yes_when_it_may_not_send() {
     }
 }
 
+/// One yes to a list of messages is for all of them, whatever they had said before it, and
+/// for nothing else: no money, nothing that is deleted, and nothing for another program.
+#[tokio::test]
+async fn a_yes_to_a_list_of_messages_is_for_each_of_them_and_for_nothing_else() {
+    let message = Arc::new(element("AXTextArea", "Message"));
+    let (send, delete, pay) = (button("Send"), button("Delete"), button("Pay"));
+    let words = "escribe a cada uno, pero pregúntame antes de enviar nada";
+    let listed = |words: &str| AskedFor::in_words(words).with_a_list(true);
+    for asks in WAYS {
+        let unasked = match asks {
+            Asks::First => "asked",
+            Asks::Announces => "told",
+            Asks::Never => "runs",
+        };
+        for (asked_for, line, on, becomes_of) in [
+            (AskedFor::in_words(words), "press return", &message, "asked"),
+            (listed(words), "press return", &message, "runs"),
+            (listed(words), "click 5 5", &send, "runs"),
+            (listed("escribe a cada uno"), "click 5 5", &pay, "asked"),
+            (listed("envía veinte euros a cada uno"), "click 5 5", &send, "asked"),
+            (
+                AskedFor::by_a_program("Notes").with_a_list(true),
+                "click 5 5",
+                &send,
+                "asked",
+            ),
+            (listed("escribe a cada uno"), "click 5 5", &delete, unasked),
+        ] {
+            let mut desk = desk();
+            desk.settings.asks = asks;
+            desk.settings.may.sends = false;
+            let became = becomes(&desk, asked_for.clone(), &[(line, Some(on))]).await;
+            assert_eq!(became, [becomes_of], "{line} on {on:?}, {asks:?}, {asked_for:?}");
+        }
+    }
+    // It reads like a text to write down, and they said yes to sending it.
+    let words = "escribe algo bonito";
+    for (asked_for, becomes_of) in [(AskedFor::in_words(words), "stays"), (listed(words), "runs")] {
+        let lines = [("type \"Qué foto\"", Some(&message)), ("press return", Some(&message))];
+        assert_eq!(becomes(&quiet_desk(), asked_for, &lines).await, ["runs", becomes_of]);
+    }
+    for (words, lets_send) in [
+        ("escribe a cada uno", true),
+        ("a Theo no", true),
+        ("no lo envíes todavía", false),
+        ("don't send one to Theo", false),
+        ("espera", false),
+        ("pregúntame antes", false),
+    ] {
+        assert_eq!(AskedFor::in_words(words).lets_send(), lets_send, "{words}");
+    }
+}
+
+/// They asked for messages, and said yes to a list of them. This one is not on it.
+#[tokio::test]
+async fn a_message_that_is_not_on_their_list_waits_for_a_yes_of_its_own() {
+    let message = Arc::new(element("AXTextArea", "Message"));
+    let (search, terminal) = (
+        Arc::new(element("AXTextField", "Search")),
+        Arc::new(element("AXTextArea", "Terminal 1, zsh")),
+    );
+    let send = button("Send");
+    for asks in WAYS {
+        for (line, on, with_a_list) in [
+            ("press return", &message, "asked"),
+            ("click 5 5", &send, "asked"),
+            // These go to nobody.
+            ("type \"llego tarde\"", &message, "runs"),
+            ("press return", &search, "runs"),
+            ("press return", &terminal, "runs"),
+        ] {
+            let asked_for = || AskedFor::in_words("manda un mensaje a cada uno");
+            for (asked_for, becomes_of) in [(asked_for(), "runs"), (asked_for().with_a_list(false), with_a_list)] {
+                let mut desk = desk();
+                desk.settings.asks = asks;
+                let became = becomes(&desk, asked_for.clone(), &[(line, Some(on))]).await;
+                assert_eq!(became, [becomes_of], "{line} on {on:?}, {asks:?}, {asked_for:?}");
+            }
+        }
+    }
+}
+
 /// Whoever runs the lines finds out what has the keys only when somebody may hear of it.
 #[test]
 fn they_always_hear_of_money_and_of_messages_when_it_may_not_send() {
@@ -1513,6 +1595,9 @@ fn they_always_hear_of_money_and_of_messages_when_it_may_not_send() {
         desk.settings.may.sends = sends;
         desk.user.asked_for.replace(AskedFor::in_words(words));
         assert_eq!(desk.gate().asks(), hears, "{words}, {asks:?}, may send: {sends}");
+        let with_a_list = AskedFor::in_words(words).with_a_list(true);
+        desk.user.asked_for.replace(with_a_list);
+        assert!(desk.gate().asks(), "it has to know where each goes");
     }
 }
 
