@@ -172,6 +172,13 @@ that for a moment, as macOS does only with those that it saves.
   off one by one. Close it, and the part it is at is small at the bottom right. What
   you add while it works joins the list, and it is not done before all of it is. A
   part that needs your word waits for you, until you ask for something else.
+- **A written procedure**, "do what this page says", gets a line for each of its steps,
+  up to 40. It is read to its end first. A step is crossed off once the screen shows
+  that it worked, and at the end you hear how many are done, and which are not and why.
+  After a stop "go on" takes the first open one, for half an hour.
+- **Messages to three people or more** are a list, too: who gets one, and what it is
+  about. You see it before anything goes out, and say yes once for all of it, or first
+  what to change: "not to Theo". Then they go out one after another.
 - **What you ask for while it is at something** waits there in a colour of its own,
   also when there is no list, until its turn comes. Hide it, and it is still done;
   say "not the court" and it is not.
@@ -290,7 +297,9 @@ how you are signed in. Check that the terms of your plan allow it.
 
 ## Safety
 
-- What you ask for is done: say "send it", and it is sent, without a question.
+- What you ask for is done: say "send it", and it is sent, without a question. Messages
+  to three people or more have one question for all of them, and whoever is not on that
+  list gets nothing by your yes.
 - Money is the exception. Dardo asks first, with what it costs and who gets it when
   the button says so, and waits for a yes that says so too: "yes, pay", "pay it", "buy
   it", "go ahead and pay". A "yes" alone pays nothing, for it can be meant for
@@ -315,9 +324,10 @@ how you are signed in. Check that the terms of your plan allow it.
   click it, press Esc or say anything but "yes", and it does not happen. After "wait,
   save it first" it saves first. The time stands still while you talk. **Seconds to
   cancel** in the settings gives you from 1 to 10.
-- Whatever you choose, these wait for your yes: money, as said above, a password that
-  you did not ask it to type, what you said not to do, what another program asks for,
-  a text that hides a command, and a change in Dardo itself that you did not name.
+- Whatever you choose, these wait for your yes: money and a list of messages, as said
+  above, a password that you did not ask it to type, what you said not to do, what
+  another program asks for, a text that hides a command, and a change in Dardo itself
+  that you did not name.
   While the screen is locked, nothing goes by itself.
 - If you want to be asked instead, say "ask me first", or choose **Ask me** in place of
   **Count down** in the settings. Then **Pay** and **Type passwords** do not count
