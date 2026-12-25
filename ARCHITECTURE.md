@@ -417,6 +417,13 @@ Private:
   encoded, and nothing else is read or pressed. When the app is gone, so is the
   session.
 - A password field is never read, nor anything in it, and black in the pictures.
+  One stays one while its page shows what is in it. Of a field for a card or for a
+  code that was sent, a model hears its name and whether something is in it, and
+  what an app for passwords shows is neither seen nor listed (`secrets.rs`,
+  `closed.rs` in `brain/lines`; `secrets` and `closed.rs` in `mac/eyes`). Nothing is
+  copied out of any of them (`stays.rs` in `brain/gate` and in `mac/hands`). A value
+  that is nowhere else goes through the whole program in a test and may be found
+  nowhere (`marked.rs` in `mac/program`).
   On the Mac, when some program takes a password and nobody says where, there is
   no picture. Escape, another app and another tab work then, too: nobody is
   locked in. On Windows and Linux every field of an app that was chosen is black,
