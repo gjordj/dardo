@@ -182,7 +182,7 @@ async fn nobody_pays_twice_because_a_page_is_slow() {
     }
 }
 
-fn at(title: &str, y: i64) -> Value {
+pub(super) fn at(title: &str, y: i64) -> Value {
     json!({"role": "AXButton", "title": title, "x": 0, "y": y, "w": 100, "h": 20})
 }
 
@@ -214,7 +214,7 @@ async fn the_next_step_of_a_purchase_goes_as_the_first_one_did() {
     }
 }
 
-fn slowly(lines: &str) -> Reply {
+pub(super) fn slowly(lines: &str) -> Reply {
     Reply {
         before_first: Duration::from_secs(5),
         ..Reply::from(lines)

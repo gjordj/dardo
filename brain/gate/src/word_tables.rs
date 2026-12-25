@@ -923,7 +923,7 @@ pub(crate) const REFERS_BACK: &str =
 /// Something of what they asked for before is still to be done.
 pub(crate) const THE_REST: &str = "(?:el|la|lo|los|las) (?:resto|demas|otr[oa]s?|que (?:falta|queda)n?)|\
      the (?:rest|remaining|others?|other ones?|last one|missing one|one (?:that's|that is) (?:left|missing))|\
-     what(?:'s| is) left";
+     what(?:'s| is) left|(?:vuelv[ea]|volver) a \\w+[aei]r(?:l[oa]s?)?|reintent\\w*|una vez mas|retry|once more";
 
 /// Words of a yes.
 pub(crate) const YES: &[&str] = &[

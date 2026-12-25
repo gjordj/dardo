@@ -291,6 +291,38 @@ async fn a_bill_that_is_paid_in_the_end_makes_no_other_wait() {
     );
 }
 
+/// They said yes to the other try, and nobody knows what came of it. The page falls back to where it began.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn what_was_tried_again_waits_for_them_where_it_began() {
+    let again = format!("not paid \"sin saldo\"\n{PRESSES}");
+    let replies = [
+        PRESSES.into(),
+        pays::slowly(&again),
+        pays::slowly(PRESSES),
+        "DONE".into(),
+    ];
+    let can = ["payments", "countdown", "cancel", "ax.query", "ax.at", "ax.kept"];
+    let (world, _) = with_claude(json!({"pays": true, "capabilities": can}), replies);
+    let shows = |button: &str| world.app.shows.replace(vec![pays::at(button, 0)]);
+    shows("Pagar 18,40 €");
+    world.types("compra el café", false).await;
+    for (asks, goes_by_itself, next) in [
+        ("Pago 18,40 €", true, "Reintentar"),
+        ("¿Pulso «Reintentar»? Di «sí, paga»", false, "Pagar 18,40 €"),
+        (
+            "Ya he pulsado «Reintentar» y no sé si se ha pagado. ¿Pago 18,40 €? Di «sí, paga»",
+            false,
+            "",
+        ),
+    ] {
+        assert_eq!(world.waits(), Some((asks.to_owned(), goes_by_itself)));
+        pays::clicks_yes(&world).await;
+        shows(next);
+        sleep(Duration::from_secs(20)).await;
+    }
+    assert_eq!(world.app.lines(), [PRESSES; 3]);
+}
+
 /// The model took a page that was at work for one that says no. While they are asked about the other try that page goes on
 /// to "Thank you for your order".
 #[tokio::test(flavor = "local", start_paused = true)]
