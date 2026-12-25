@@ -13,7 +13,7 @@ use dardo_protocol::brain::{SEEN_AT_ONCE, numbered};
 use dardo_text::text::{len, on_one_line, prefix};
 use dardo_text::tongue::Tongue;
 
-use crate::matching::are_alike;
+use crate::matching::{are_alike, has_all};
 
 /// The card has room for so many.
 const MOST: usize = 40;
@@ -349,16 +349,41 @@ impl Plan {
         Ok(all)
     }
 
+    /// The step that this names: by its number, by its words, or by who gets it.
+    fn named(&self, which: &str) -> Option<usize> {
+        let which = Step::read(which);
+        let is_it = |step: &Step| step.is(&which) || step.number() == Some(which.says.trim_end_matches('.'));
+        let who = which.who().unwrap_or(&which.says);
+        let is_for_them = |step: &Step| self.is_agreed && step.who().is_some_and(|name| has_all(name, who));
+        self.steps.iter().position(is_it).or_else(|| {
+            let steps = self.steps.iter().enumerate();
+            let mut theirs = steps.filter(|(_, step)| is_for_them(step)).map(|(at, _)| at);
+            // Of two who share a name it can be either.
+            theirs.next().filter(|_| theirs.next().is_none())
+        })
+    }
+
+    /// This is a step of a procedure, or somebody who gets a message.
+    pub fn has(&self, which: &str) -> bool {
+        self.has_numbers() && self.named(which).is_some()
+    }
+
     /// That one ended so, and it is the next one when none is named: by its
     /// number, or by its words. False: there is none left. An error is for the
     /// model, and then nothing has changed.
     pub fn end(&mut self, which: Option<&str>, end: End) -> Result<bool, String> {
+        if let (None, End::Skipped(why) | End::Failed(why)) = (which, &end)
+            && let Some(at) = self.named(why)
+        {
+            let name = self.steps[at].name();
+            return Err(format!(
+                "that is {name} of the list, and not why: write {name} first, and then why"
+            ));
+        }
         let next = self.steps.iter().position(|step| step.end.is_none());
         let at = match which {
             Some(which) => {
-                let which = Step::read(which);
-                let is_it = |step: &Step| step.is(&which) || step.number() == Some(which.says.trim_end_matches('.'));
-                let at = self.steps.iter().position(is_it);
+                let at = self.named(which);
                 at.ok_or("that one is not on the list: name it as it stands there")?
             }
             None => match next {
@@ -891,6 +916,40 @@ mod tests {
         assert_eq!(list.steps[4].end, Some(End::Done));
         list.end(Some("Lock door 6"), End::Done).unwrap();
         assert_eq!(list.over(), 6);
+        // Without a number the next one would be skipped, for a reason that is none.
+        for (says, name) in [("Lock door 9", "9"), ("13", "13")] {
+            let why = list.end(None, End::Skipped(says.into())).unwrap_err();
+            assert!(
+                why.starts_with(&format!("that is {name} of the list, and not why: ")),
+                "{why}"
+            );
+        }
+        assert_eq!(list.over(), 6);
+    }
+
+    /// Of a message they are the name of who gets it, or a part of that.
+    #[test]
+    fn a_message_is_named_by_who_gets_it() {
+        let agreed = Plan {
+            is_agreed: true,
+            ..messages(&["Nora Blum: her talk", "Theo: his photo", "Nora Lind: her boat"]).unwrap()
+        };
+        let mut list = agreed.clone();
+        for why in ["Theo: his photo", "theo"] {
+            let why = list.end(None, End::Skipped(why.into())).unwrap_err();
+            assert_eq!(why, "that is 2 of the list, and not why: write 2 first, and then why");
+        }
+        let two = list.end(Some("Nora"), End::Skipped("no chat".into()));
+        assert!(two.unwrap_err().starts_with("that one is not on the list"));
+        assert_eq!(list, agreed);
+        for (which, at) in [("Theo", 1), ("Lind", 2), ("Nora Blum: hello", 0)] {
+            list.end(Some(which), End::Skipped("no chat".into())).unwrap();
+            assert_eq!(list.steps[at].end, Some(End::Skipped("no chat".into())), "{which}");
+        }
+        // What is said of somebody is why.
+        list.clone_from(&agreed);
+        list.end(None, End::Skipped("Nora wants none".into())).unwrap();
+        assert_eq!(list.over(), 1);
     }
 
     #[test]

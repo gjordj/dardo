@@ -601,7 +601,7 @@ impl Mind {
                 answers();
                 tools.note(Note::Writes);
             };
-            read(stream.inspect(writes).boxed_local(), &limits, reply, commands).await
+            read(stream.inspect(writes).boxed_local(), &limits, reply, tools, commands).await
         };
         // What was written by the time the connection is lost runs to its end.
         let is_cut_off = |problem: &ModelError| {

@@ -549,6 +549,12 @@ impl Tools {
         }
     }
 
+    /// A step of theirs is called so, or who gets one of their messages, and the list has
+    /// something left.
+    pub fn is_on_the_list(&self, what: &str) -> bool {
+        !self.left().is_empty() && self.plan.borrow().has(what)
+    }
+
     /// The parts of the list that are still to do.
     pub fn left(&self) -> Vec<String> {
         let plan = self.plan.borrow();

@@ -5,6 +5,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use dardo_kernel::{Frame, ModelError};
+use dardo_lines::quote;
 use dardo_planner::Obstacle;
 use futures_util::StreamExt;
 use futures_util::stream::{LocalBoxStream, iter};
@@ -15,7 +16,8 @@ use crate::command::{Command, Doer, Outcome};
 use crate::eyes::{Act, Eyes};
 use crate::failure::Failure;
 use crate::line::{Line, Lines};
-use crate::tools::AFTER_A_FAILURE;
+use crate::plan::End;
+use crate::tools::{AFTER_A_FAILURE, Tools};
 
 /// Commands of one reply. A long form needs fewer.
 pub const MAX_COMMANDS: usize = 40;
@@ -156,6 +158,7 @@ pub async fn read(
     pieces: LocalBoxStream<'_, Result<String, ModelError>>,
     limits: &Limits<'_>,
     reply: &RefCell<Reply>,
+    tools: &Tools,
     commands: UnboundedSender<Result<Command, String>>,
 ) -> Result<(), Halt> {
     let mut lines = Lines::default();
@@ -196,6 +199,13 @@ pub async fn read(
                 Line::Look => reply.waits = true,
                 Line::Silent => reply.silent = true,
                 Line::Done(words) => reply.done = Some(words),
+                // One of a list of theirs did, and the others go on.
+                Line::Failed(Failure { what, tried }) if tools.is_on_the_list(&what) => {
+                    let tried = tried.join("; ");
+                    let line = format!("failed {} {}", quote(&what), quote(&tried));
+                    reply.commands.push((line, None));
+                    let _ = commands.send(Ok(Command::Ends(Some(what), End::Failed(tried))));
+                }
                 Line::Failed(failure) => reply.failed = Some(failure),
                 Line::Said(words) => {
                     let after = reply.commands.len();

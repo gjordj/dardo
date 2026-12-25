@@ -371,9 +371,13 @@ pub fn share_most(one: &str, other: &str) -> bool {
 /// One of them has all the words of the other: "Pay it" and "Pay it with the blue
 /// card".
 pub fn are_alike(one: &str, other: &str) -> bool {
-    let (one, other) = (words(one), words(other));
-    let has_all = |many: &[String], few: &[String]| !few.is_empty() && few.iter().all(|word| many.contains(word));
-    has_all(&one, &other) || has_all(&other, &one)
+    has_all(one, other) || has_all(other, one)
+}
+
+/// The first one has all the words of the other: "Theo Lind" has those of "Theo".
+pub fn has_all(many: &str, few: &str) -> bool {
+    let (many, few) = (words(many), words(few));
+    !few.is_empty() && few.iter().all(|word| many.contains(word))
 }
 
 /// Top to bottom, then left to right: a few pixels up or down are one row.

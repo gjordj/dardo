@@ -167,6 +167,21 @@ async fn a_message_gets_no_tick_before_something_was_done_for_it() {
     assert!(told.contains("\ntick 1 (not yet: nothing was done for it. "), "{told}");
 }
 
+/// Written without his number, that is what ends the whole request.
+#[tokio::test(start_paused = true)]
+async fn one_that_did_not_work_ends_nothing_of_the_others() {
+    let world = World::new();
+    let mut replies = one_by_one(TO_FOUR, 4);
+    replies[2] = "failed \"Theo\" \"He has no chat.\"\nclick 3 1".into();
+    let model = scripted(&replies);
+    let work = errand(&world, &model, &Past::default());
+    let asked = "tell each of them how good it was";
+    let (ended, ()) = join(work.run(vec![], asked), they_say(&world, &["yes"])).await;
+    let words = "3 of 4 messages sent, 1 did not work: Theo (He has no chat). That was it.";
+    assert!(matches!(&ended, Answer::Given(said) if said == words), "{ended:?}");
+    assert_eq!(world.desk.lines.borrow().len(), 4, "each was tried");
+}
+
 #[tokio::test(start_paused = true)]
 async fn without_a_yes_nothing_of_the_list_is_left() {
     let world = World::new();
