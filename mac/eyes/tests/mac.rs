@@ -236,7 +236,7 @@ mod eyes {
             assert!(hidden[0].center().distance(self.window.password.center()) < 3.0);
             let rows: Vec<_> = listed.rows.iter().map(|row| &row.info).collect();
             let (found, _) = search(&*self.desk, Scope::App(self.window.pid()), shot.mapping, false);
-            let told = format!("{rows:?} {found:?} {:?}", focus(&*self.desk, self.window.pid()));
+            let told = format!("{rows:?} {found:?} {:?}", focus(&self.app, None));
             assert!(told.contains("Ada Lovelace") && !told.contains(SECRET));
 
             let time = median(|| drop(self.table(shot.mapping)));

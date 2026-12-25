@@ -29,9 +29,8 @@ enum Is {
 }
 
 impl Closed {
-    /// The icon of one in the menu bar shows nothing.
     pub fn among(&mut self, windows: &[Window], desk: &dyn Desk, now: Instant) -> BTreeSet<i32> {
-        let with_a_window = || windows.iter().filter(|window| !window.is_icon());
+        let with_a_window = || windows.iter().filter(|window| shows_something(window));
         let apps: BTreeSet<i32> = with_a_window().map(|window| window.pid).collect();
         // Another app can get its number later.
         self.known.retain(|app, _| apps.contains(app));
@@ -56,11 +55,16 @@ impl Closed {
     }
 }
 
+/// Some apps keep a window that nobody can see, and an icon in the menu bar shows nothing.
+fn shows_something(window: &Window) -> bool {
+    window.is_visible() && !window.is_icon()
+}
+
 /// What is to see of the windows of these apps, behind those of others. What Dardo shows over the screen covers nothing.
 pub(crate) fn seen_of(apps: &BTreeSet<i32>, windows: &[Window]) -> Vec<Rect> {
     let covers = |window: &&Window| window.is_ordinary() && window.alpha >= 1.0 && !apps.contains(&window.pid);
     let closed = windows.iter().enumerate();
-    let closed = closed.filter(|(_, window)| apps.contains(&window.pid) && !window.is_icon());
+    let closed = closed.filter(|(_, window)| apps.contains(&window.pid) && shows_something(window));
     let seen = closed.flat_map(|(n, window)| {
         let over = windows[..n].iter().filter(covers);
         over.fold(vec![window.area], |left, over| {
@@ -140,6 +144,11 @@ mod tests {
             alpha: 0.9,
             ..window(NOTES, 0, covers_it_all)
         };
+        let nobody_sees_it = Window {
+            alpha: 0.0,
+            ..window(KEEPER, 0, covers_it_all)
+        };
+        assert!(seen_of(&apps, &[nobody_sees_it]).is_empty());
         let banner = window(NOTES, 25, covers_it_all);
         assert_eq!(seen_of(&apps, &[glass, banner, keeper]), [whole], "one looks through");
         assert!(seen_of(&BTreeSet::new(), &[window(KEEPER, 0, whole)]).is_empty());

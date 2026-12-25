@@ -146,11 +146,11 @@ pub fn search(desk: &dyn Desk, scope: Scope, picture: Mapping, only_front: bool)
 
 /// What Return or Space would press, the dialog around it, and whether a text
 /// goes into it. Never what is written in it, and what it is called only where
-/// Dardo looks.
-pub fn focus(desk: &dyn Desk, app: i32) -> Option<AxFocus> {
-    let focused = desk.elements(app).focused()?;
+/// Dardo looks. `bundle`: that of the app.
+pub fn focus(app: &Handle, bundle: Option<&str>) -> Option<AxFocus> {
+    let focused = app.focused()?;
     let focus = focus_on(&focused)?;
-    match is_closed(desk, app) || is_on_a_closed_page(&focused) {
+    match bundle.is_some_and(is_closed_app) || is_on_a_closed_page(&focused) {
         true => Some(AxFocus {
             title: String::new(),
             context: None,
@@ -920,10 +920,6 @@ mod tests {
         assert!(!format!("{found:?}").contains("hunter2"));
     }
 
-    fn focus_in(app: &Handle) -> Option<AxFocus> {
-        focus_on(&app.focused()?)
-    }
-
     #[test]
     fn the_focus_goes_by_a_name_and_the_dialog_around_it() {
         let told = |focused: &Arc<FakeElement>| {
@@ -931,7 +927,7 @@ mod tests {
             let app: Handle = app.with("AXFocusedUIElement", Attribute::Element(focused.clone()));
             let AxFocus {
                 role, title, context, ..
-            } = focus_in(&app).unwrap();
+            } = focus(&app, None).unwrap();
             (role, title, context)
         };
         let nameless = FakeElement::new("AXButton").holding("never told");
@@ -959,11 +955,11 @@ mod tests {
         assert_eq!(told(&password).0, "AXSecureTextField");
         let card = FakeElement::new("AXTextField").titled("Card number").holding("4242");
         let app: Handle = FakeElement::new("AXApplication").with("AXFocusedUIElement", Attribute::Element(card));
-        let card = focus_in(&app).unwrap();
+        let card = focus(&app, None).unwrap();
         assert_eq!((&*card.role, card.hidden), ("AXTextField", Some(Hidden::Filled)));
         assert!(!format!("{card:?}").contains("4242"));
         let nothing: Handle = FakeElement::new("AXApplication");
-        assert_eq!(focus_in(&nothing), None);
+        assert_eq!(focus(&nothing, None), None);
     }
 
     #[test]
@@ -971,7 +967,7 @@ mod tests {
         let told = |focused: &Arc<FakeElement>| {
             let app = FakeElement::new("AXApplication");
             let app: Handle = app.with("AXFocusedUIElement", Attribute::Element(focused.clone()));
-            focus_in(&app).unwrap().takes_text
+            focus(&app, None).unwrap().takes_text
         };
         let page = || with(FakeElement::new("AXWebArea"), "ChromeAXNodeId", "1");
         let page = || page().around(&[text("News", 0.0)]);
@@ -1009,7 +1005,7 @@ mod tests {
         desk.float_window(3, KEEPER, PANEL);
         assert_eq!(told(&on_screen(&desk)), [("Save", "")]);
         assert_eq!(entry.reads(), 0);
-        let focus = focus(&desk, KEEPER).unwrap();
+        let focus = focus(&desk.elements(KEEPER), Some("com.bitwarden.desktop")).unwrap();
         let expected = ("AXTextField", "", Some(Hidden::Filled));
         assert_eq!((&*focus.role, &*focus.title, focus.hidden), expected);
         let here = under(&desk, Scope::App(KEEPER), PANEL.center(), picture()).unwrap();

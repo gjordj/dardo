@@ -211,9 +211,8 @@ impl Filter {
             Subject::Screen { but_show, closed } => {
                 let us = app(process::id() as i32);
                 let hides_us = us.is_some();
-                // One that is not listed would be to see.
-                let closed: Option<Vec<_>> = closed.iter().map(|pid| app(*pid)).collect();
-                let left_out: Vec<_> = closed.ok_or(Refused::Failed)?.into_iter().chain(us).collect();
+                // Where one is that is not listed, the picture is black all the same.
+                let left_out: Vec<_> = closed.iter().filter_map(|pid| app(*pid)).chain(us).collect();
                 let (all_but, shown) = (NSArray::from_retained_slice(&left_out), these(but_show));
                 // SAFETY: as above.
                 let filter = unsafe {
