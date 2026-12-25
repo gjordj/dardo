@@ -401,7 +401,7 @@ Vos mots
 vont à Claude
 
 ## home.text.below
-Un modèle sur votre Mac la transforme en texte. Claude reçoit les mots, et une image de l’écran quand il en a besoin. Les champs de mot de passe y sont noirs.
+Un modèle sur votre Mac la transforme en texte. Claude reçoit les mots, et une image de l’écran quand il en a besoin. Les champs pour les mots de passe, les cartes et les codes y sont noirs.
 
 ## panel.title
 Le reste tient dans un petit panneau
@@ -797,7 +797,7 @@ Dardo parle à ces trois-là, et à personne d’autre :
 - **GitHub**, une fois par heure et quand vous ouvrez le panneau de Dardo : pour savoir s’il y a une version plus récente.
 - **Hugging Face**, une fois : pour le modèle vocal.
 
-Votre voix reste sur votre Mac. Il n’y a pas de statistiques. Les champs de mot de passe sont noirs dans les images, et ne sont jamais lus. [La référence]({root}docs/REFERENCE.md#privacy-in-detail) (en anglais) dit tout.
+Votre voix reste sur votre Mac. Il n’y a pas de statistiques. Les champs pour les mots de passe, les cartes et les codes sont noirs dans les images, et ne sont jamais lus. [La référence]({root}docs/REFERENCE.md#privacy-in-detail) (en anglais) dit tout.
 
 ## safety.title
 Sécurité
@@ -809,6 +809,7 @@ Un texte à l’écran peut tromper l’agent qui le lit. Ne laissez pas Dardo s
 - Ce que vous n’avez pas mentionné, il l’annonce, et il attend trois secondes. Dites « annuler », cliquez sur ce mot ou appuyez sur Esc.
 - **L’argent** attend votre « oui, effectue le paiement », tout le temps qu’il vous faut pour trouver votre carte.
 - **Les messages à trois personnes ou plus** attendent votre oui, un seul pour tous.
+- **« Je ne suis pas un robot »**, c’est à vous de le cocher. Dardo vous montre la case, vous attend, puis continue.
 - Trois interrupteurs disent ce qu’il peut faire sans demander : **Send messages** (envoyer des messages) est activé, **Pay** et **Type passwords** (taper des mots de passe) sont désactivés.
 - Il s’arrête quand vous touchez la souris ou le clavier, sauf s’il travaille derrière vos fenêtres.
 - À la fin, il regarde à nouveau l’écran. S’il ne voit pas que ça a marché, il le dit.

@@ -91,7 +91,7 @@ Sag „wenn ich Mail sage, öffne meine Mails“. Von da an genügt „Mail“. 
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/de/home-dark.webp"><img src="../../assets/readme/de/home-light.webp" alt="Deine Stimme bleibt auf deinem Mac." width="830"></picture>
 
-Ein Modell auf deinem Mac macht Text daraus. Claude bekommt die Worte und, wenn nötig, ein Bild vom Bildschirm. Passwortfelder sind darin schwarz.
+Ein Modell auf deinem Mac macht Text daraus. Claude bekommt die Worte und, wenn nötig, ein Bild vom Bildschirm. Felder für Passwörter, Karten und Codes sind darin schwarz.
 
 ### Der Rest passt in ein kleines Menü
 
@@ -347,7 +347,7 @@ Dardo redet mit diesen dreien und mit niemandem sonst:
 - **GitHub**, einmal pro Stunde und wenn du das Menü von Dardo öffnest: ob es eine neuere Version gibt.
 - **Hugging Face**, einmal: für die Spracherkennung.
 
-Deine Stimme bleibt auf deinem Mac. Statistiken gibt es keine. Passwortfelder sind in den Bildern schwarz und werden nie gelesen. [In der Referenz](../../docs/REFERENCE.md#privacy-in-detail) (auf Englisch) steht alles.
+Deine Stimme bleibt auf deinem Mac. Statistiken gibt es keine. Felder für Passwörter, Karten und Codes sind in den Bildern schwarz und werden nie gelesen. [In der Referenz](../../docs/REFERENCE.md#privacy-in-detail) (auf Englisch) steht alles.
 
 <a id="safety"></a>
 
@@ -359,6 +359,7 @@ Text auf einem Bildschirm kann einen Agenten täuschen, der ihn liest. Lass Dard
 - Was du nicht erwähnt hast, kündigt er an und wartet drei Sekunden. Sag „stopp“, klick auf dieses Wort oder drück Esc.
 - **Geld** wartet auf dein „ja, bezahlen“, so lange, wie du brauchst, um deine Karte zu finden.
 - **Nachrichten an drei oder mehr Leute** warten auf ein einziges Ja für alle.
+- **„Ich bin kein Roboter“** hakst du selbst an. Dardo zeigt dir das Kästchen, wartet auf dich und macht dann weiter.
 - Drei Schalter sagen, was er ungefragt darf: **Send messages** (Nachrichten senden) ist an, **Pay** und **Type passwords** (Passwörter tippen) sind aus.
 - Er hält an, wenn du Maus oder Tastatur anfasst, außer er arbeitet hinter deinen Fenstern.
 - Am Ende schaut er noch einmal auf den Bildschirm. Wenn er nicht sehen kann, dass es geklappt hat, sagt er das auch.

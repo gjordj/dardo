@@ -401,7 +401,7 @@ Tus palabras
 van a Claude
 
 ## home.text.below
-Un modelo en tu Mac la convierte en texto. A Claude le llegan las palabras, y una imagen de la pantalla cuando la necesita. Los campos de contraseña van tapados en negro.
+Un modelo en tu Mac la convierte en texto. A Claude le llegan las palabras, y una imagen de la pantalla cuando la necesita. Los campos de contraseñas, tarjetas y códigos van tapados en negro.
 
 ## panel.title
 El resto cabe en un panel pequeño
@@ -797,7 +797,7 @@ Dardo habla con estos, y con nadie más:
 - **GitHub**, una vez por hora y cuando abres su panel: si hay una versión nueva.
 - **Hugging Face**, una vez: para el modelo de voz.
 
-Tu voz se queda en tu Mac. No hay estadísticas. Los campos de contraseña van en negro en las imágenes y no se leen nunca. [La referencia]({root}docs/REFERENCE.md#privacy-in-detail) (en inglés) lo cuenta todo.
+Tu voz se queda en tu Mac. No hay estadísticas. Los campos de contraseñas, tarjetas y códigos van en negro en las imágenes y no se leen nunca. [La referencia]({root}docs/REFERENCE.md#privacy-in-detail) (en inglés) lo cuenta todo.
 
 ## safety.title
 Seguridad
@@ -809,6 +809,7 @@ Un texto en la pantalla puede engañar al agente que lo lee. No dejes a Dardo so
 - Lo que no has mencionado lo anuncia, y espera tres segundos. Di «cancela», haz clic en esa palabra o pulsa Esc.
 - **El dinero** espera a tu «sí, paga», todo lo que tardes en encontrar la tarjeta.
 - **Los mensajes a tres personas o más** esperan un solo sí para todos, salvo que las hayas nombrado tú a todas. «A Teo no» cuenta en cualquier momento.
+- **«No soy un robot»** lo marcas tú. Dardo te enseña la casilla, te espera y sigue.
 - Tres interruptores dicen qué puede hacer sin preguntarte: **Enviar mensajes** está activado, y **Pagar** y **Escribir contraseñas**, no.
 - Se para si tocas el ratón o el teclado, salvo que trabaje detrás de tus ventanas.
 - Al final vuelve a mirar la pantalla. Si no ve que haya funcionado, lo dice.

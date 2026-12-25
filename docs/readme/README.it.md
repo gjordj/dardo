@@ -91,7 +91,7 @@ Di’ «quando dico posta, apri la mia posta». Da lì in poi basta «posta». U
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/it/home-dark.webp"><img src="../../assets/readme/it/home-light.webp" alt="La tua voce resta sul tuo Mac." width="830"></picture>
 
-Un modello sul tuo Mac la trasforma in testo. A Claude arrivano le parole, e un’immagine dello schermo quando gli serve. In quell’immagine i campi delle password sono neri.
+Un modello sul tuo Mac la trasforma in testo. A Claude arrivano le parole, e un’immagine dello schermo quando gli serve. In quell’immagine i campi per password, carte e codici sono neri.
 
 ### Il resto sta in un piccolo pannello
 
@@ -347,7 +347,7 @@ Dardo parla con questi tre, e con nessun altro:
 - **GitHub**, una volta all’ora e quando apri il pannello di Dardo: per sapere se c’è una versione più nuova.
 - **Hugging Face**, una volta: per il modello vocale.
 
-La tua voce resta sul tuo Mac. Non ci sono statistiche. I campi delle password sono neri nelle immagini, e non vengono mai letti. [La guida di riferimento](../../docs/REFERENCE.md#privacy-in-detail) (in inglese) dice tutto.
+La tua voce resta sul tuo Mac. Non ci sono statistiche. I campi per password, carte e codici sono neri nelle immagini, e non vengono mai letti. [La guida di riferimento](../../docs/REFERENCE.md#privacy-in-detail) (in inglese) dice tutto.
 
 <a id="safety"></a>
 
@@ -359,6 +359,7 @@ Un testo sullo schermo può ingannare un agente che lo legge. Non lasciare Dardo
 - Quello che non hai nominato lo annuncia, e aspetta tre secondi. Di’ «annulla», clicca su quella parola o premi Esc.
 - **I soldi** aspettano il tuo «sì, paga», tutto il tempo che ti serve per trovare la carta.
 - **I messaggi a tre persone o più** aspettano il tuo sì, uno solo per tutti.
+- **«Non sono un robot»** lo spunti tu. Dardo ti mostra la casella, ti aspetta e poi va avanti.
 - Tre interruttori dicono che cosa può fare senza chiedere: **Send messages** (invia messaggi) è attivo, **Pay** e **Type passwords** (scrivi password) no.
 - Si ferma quando tocchi il mouse o la tastiera, a meno che non lavori dietro le tue finestre.
 - Alla fine guarda di nuovo lo schermo. Se non vede che ha funzionato, lo dice.

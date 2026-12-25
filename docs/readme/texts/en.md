@@ -401,7 +401,7 @@ Your words
 go to Claude
 
 ## home.text.below
-A model on your Mac turns it into text. Claude gets the words, and a picture of the screen when it needs one. Password fields are black in it.
+A model on your Mac turns it into text. Claude gets the words, and a picture of the screen when it needs one. Fields for passwords, cards and codes are black in it.
 
 ## panel.title
 The rest fits in one small panel
@@ -797,7 +797,7 @@ Dardo talks to these, and to nobody else:
 - **GitHub**, once an hour and when you open its panel: whether there is a newer version.
 - **Hugging Face**, once: for the speech model.
 
-Your voice stays on your Mac. There are no statistics. Password fields are black in the pictures and never read. [The reference]({root}docs/REFERENCE.md#privacy-in-detail) has all of it.
+Your voice stays on your Mac. There are no statistics. Fields for passwords, cards and codes are black in the pictures and never read. [The reference]({root}docs/REFERENCE.md#privacy-in-detail) has all of it.
 
 ## safety.title
 Safety
@@ -809,6 +809,7 @@ Text on a screen can fool an agent that reads it. Do not leave Dardo alone with 
 - What you did not mention, it announces, and waits three seconds. Say “cancel”, click that word, or press Esc.
 - **Money** waits for your “yes, pay”, for as long as you need to find your card.
 - **Messages to three people or more** wait for one yes for all of them, unless you named each of them yourself. “Not to Theo” counts whenever you say it.
+- **“I’m not a robot”** is yours to tick. Dardo shows you the box, waits for you, and goes on.
 - Three switches say what it may do without asking: **Send messages** is on, **Pay** and **Type passwords** are off.
 - It stops when you touch the mouse or the keyboard, unless it works behind your windows.
 - At the end it looks at the screen again. If it cannot see that it worked, it says so.
