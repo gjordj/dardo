@@ -219,7 +219,7 @@ async fn what_goes_away_after_the_first_press_can_be_paid() {
         sleep(Duration::from_secs(20)).await;
         assert_eq!(world.app.lines(), [PRESSES]);
         assert_eq!(payments(&world), ["let go", "unknown", "unknown"]);
-        assert!(world.app.heard("error").is_empty());
+        assert_eq!(world.app.values("error", "message"), [""; 0]);
     }
 }
 

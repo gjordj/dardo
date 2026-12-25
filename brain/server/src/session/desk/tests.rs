@@ -465,6 +465,7 @@ async fn nobody_looks_for_a_payment_once_the_answer_is_there() {
     sleep(Duration::from_millis(1)).await;
     assert_eq!(ended(), ["unknown"]);
     assert!(desk.paid(None).is_err(), "it is too late to say so");
+    desk.tell(heard("buy a ticket to Oslo", false));
     pays().await;
     assert_eq!(desk.paid(None), Ok("ok".into()));
     assert!(desk.paid(None).is_err(), "once is enough");
