@@ -8,6 +8,7 @@ use dardo_protocol::Mode;
 
 use super::first_steps::{self, Step};
 use super::how::how;
+use super::limits::used_now;
 use super::mute_keys::{how_to_mute, keys, trouble};
 use super::order::{line_of, line_of_open};
 use super::tokens::used_today;
@@ -24,7 +25,8 @@ pub fn page(view: &View, own: &Own) -> Page {
     let texts = texts(view.shown_in);
     let mut wrong = what_is_wrong(view, texts);
     wrong.extend(trouble(&view.settings, own, &texts.keys).map(sentence));
-    let last = [behind(view, texts)].into_iter().chain(used_today(view, own));
+    let used = used_now(view, own).into_iter().chain(used_today(view, own));
+    let last = [behind(view, texts)].into_iter().chain(used);
     let all = [
         vec![head(view, own, texts)],
         wrong,

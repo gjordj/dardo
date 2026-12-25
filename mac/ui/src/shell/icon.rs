@@ -1,4 +1,4 @@
-//! The dart in the menu bar.
+//! The dart in the menu bar, and at its right how much of the user's plan is used.
 
 use std::cell::Cell;
 
@@ -7,9 +7,10 @@ use dardo_stage::brand::NAME;
 use objc2::rc::Retained;
 use objc2::{MainThreadMarker, sel};
 use objc2_app_kit::{
-    NSAccessibility, NSCellImagePosition, NSEventMask, NSStatusBarButton, NSStatusItem, NSWindowOcclusionState,
+    NSAccessibility, NSButton, NSCellImagePosition, NSEventMask, NSFont, NSFontWeightRegular, NSSquareStatusItemLength,
+    NSStatusBarButton, NSStatusItem, NSVariableStatusItemLength, NSWindowOcclusionState,
 };
-use objc2_foundation::{NSRect, NSString};
+use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
 
 use crate::draw::{Act, Sign, Target, icon};
 use crate::own::Todo;
@@ -17,10 +18,11 @@ use crate::page::button;
 use crate::place::Display;
 
 pub struct Icon {
+    /// They are there for as long as somebody holds them.
+    item: Retained<NSStatusItem>,
+    _target: Retained<Target>,
     button: Retained<NSStatusBarButton>,
     status: Cell<Option<Status>>,
-    /// They are there for as long as somebody holds them.
-    _held: (Retained<NSStatusItem>, Retained<Target>),
 }
 
 impl Icon {
@@ -34,35 +36,78 @@ impl Icon {
             shown.setAction(Some(sel!(act:)));
         }
         shown.sendActionOn(NSEventMask::LeftMouseUp | NSEventMask::RightMouseUp);
-        shown.setImagePosition(NSCellImagePosition::ImageOnly);
+        put_beside(&shown, "");
         Some(Icon {
+            item,
+            _target: target,
             button: shown,
             status: Cell::new(None),
-            _held: (item, target),
         })
     }
 
-    /// `how`: the same in words, for who does not see it.
-    pub fn show(&self, status: Status, how: &str) {
+    /// `how`: the same in words, for who does not see it. `used`: what stands at its
+    /// right, and what that means.
+    pub fn show(&self, status: Status, how: &str, used: Option<&(String, String)>) {
         if self.status.replace(Some(status)) != Some(status) {
             self.button.setImage(Some(&icon(sign(status))));
         }
-        let words = format!("{NAME}, {}", how.to_lowercase());
-        self.button.setAccessibilityLabel(Some(&NSString::from_str(&words)));
+        let (number, means) = used.map_or(("", None), |(number, means)| (&**number, Some(&**means)));
+        if self.button.title().to_string() != number {
+            put_beside(&self.button, number);
+            self.item.setLength(match number {
+                "" => NSSquareStatusItemLength,
+                _ => NSVariableStatusItemLength,
+            });
+        }
+        if self.button.toolTip().map(|tip| tip.to_string()).as_deref() != means {
+            self.button.setToolTip(means.map(NSString::from_str).as_deref());
+        }
+        let how = how.to_lowercase();
+        let words: Vec<&str> = [NAME, &how].into_iter().chain(means).collect();
+        self.button
+            .setAccessibilityLabel(Some(&NSString::from_str(&words.join(", "))));
     }
 
-    /// And the display where the user can see it. `None`: macOS had no room
-    /// for it.
+    /// Of the dart, and the display where the user can see it. `None`: macOS had no
+    /// room for it.
     pub fn place(&self, all: &[Display]) -> Option<(NSRect, Display)> {
         let window = self.button.window()?;
         if !window.occlusionState().contains(NSWindowOcclusionState::Visible) {
             return None;
         }
-        let place = self.button.convertRect_toView(self.button.bounds(), None);
-        let place = window.convertRectToScreen(place);
-        let display = all.iter().find(|display| display.shows(place))?;
-        Some((place, *display))
+        let on_screen = |area| window.convertRectToScreen(self.button.convertRect_toView(area, None));
+        let whole = self.button.bounds();
+        let display = all.iter().find(|display| display.shows(on_screen(whole)))?;
+        let picture = self.button.cell().map(|cell| cell.imageRectForBounds(whole));
+        Some((on_screen(column(whole, picture.unwrap_or(whole))), *display))
     }
+}
+
+/// Nothing stands beside the dart when `number` is empty. It has the letters of the menu
+/// bar, and digits of one width: nothing moves when it goes up.
+pub fn put_beside(button: &NSButton, number: &str) {
+    button.setImagePosition(match number {
+        "" => NSCellImagePosition::ImageOnly,
+        _ => NSCellImagePosition::ImageLeading,
+    });
+    let size = NSFont::menuBarFontOfSize(0.0).pointSize();
+    // SAFETY: a constant of AppKit.
+    let weight = unsafe { NSFontWeightRegular };
+    button.setFont(Some(&NSFont::monospacedDigitSystemFontOfSize_weight(size, weight)));
+    button.setTitle(&NSString::from_str(number));
+}
+
+/// What hangs from the icon hangs from its dart, however wide the rest is. `picture`: where
+/// that is in it.
+fn column(whole: NSRect, picture: NSRect) -> NSRect {
+    let is_in = whole.min().x <= picture.min().x && picture.max().x <= whole.max().x;
+    if !is_in || picture.size.width <= 0.0 {
+        return whole;
+    }
+    NSRect::new(
+        NSPoint::new(picture.min().x, whole.min().y),
+        NSSize::new(picture.size.width, whole.size.height),
+    )
 }
 
 fn sign(status: Status) -> Sign {
@@ -82,6 +127,17 @@ mod tests {
     use dardo_protocol::Label;
 
     use super::*;
+
+    #[test]
+    fn what_hangs_from_it_hangs_from_the_dart() {
+        let area = |x: f64, y: f64, wide: f64, high: f64| NSRect::new(NSPoint::new(x, y), NSSize::new(wide, high));
+        let whole = area(0.0, 0.0, 62.0, 24.0);
+        assert_eq!(column(whole, area(5.0, 3.0, 18.0, 18.0)), area(5.0, 0.0, 18.0, 24.0));
+        // AppKit does not say where it is.
+        for unknown in [NSRect::ZERO, area(50.0, 3.0, 18.0, 18.0), area(-4.0, 3.0, 18.0, 18.0)] {
+            assert_eq!(column(whole, unknown), whole);
+        }
+    }
 
     #[test]
     fn it_says_how_things_are() {

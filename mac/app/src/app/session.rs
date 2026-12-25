@@ -117,6 +117,7 @@ impl App {
     pub(super) async fn thinks(&mut self, news: Result<Thinker, String>) {
         self.leave().await;
         self.broken = None;
+        self.forget_limits();
         match news {
             Ok(thinker) => {
                 self.tongue = self.knows_tongue(&thinker.config).then(self.tongue);
@@ -195,10 +196,18 @@ impl App {
 
     /// Whoever has to think now, or to answer in Live, and cannot.
     pub(super) fn not_ready(&self) -> Option<&Provider> {
-        let config = &self.thinker.as_ref()?.config;
-        let live = self.view.settings.live.then_some(&config.live_provider);
-        let mut used = [&config.provider].into_iter().chain(live);
-        used.find_map(|model| self.is_not_ready(model))
+        let mut models = self.models().into_iter().flatten();
+        models.find_map(|model| self.is_not_ready(model))
+    }
+
+    /// Who thinks, and who answers in Live while that is on.
+    pub(super) fn models(&self) -> [Option<&str>; 2] {
+        let config = self.thinker.as_ref().map(|thinker| &thinker.config);
+        let live = config.filter(|_| self.view.settings.live);
+        [
+            config.map(|config| &*config.provider),
+            live.map(|config| &*config.live_provider),
+        ]
     }
 
     /// Whose model this is, when they cannot be used now.

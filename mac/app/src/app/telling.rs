@@ -164,6 +164,7 @@ impl App {
                 }
             }
             Told::Tokens(tokens) => self.view.tokens = Some((tokens, since_1970())),
+            Told::Limits(limits) => self.limits = Some(limits),
             Told::Ended => self.lost_brain().await,
         }
     }
@@ -383,7 +384,7 @@ impl App {
     }
 }
 
-fn since_1970() -> f64 {
+pub(super) fn since_1970() -> f64 {
     let since_1970 = SystemTime::now().duration_since(UNIX_EPOCH);
     since_1970.unwrap_or_default().as_secs_f64()
 }
