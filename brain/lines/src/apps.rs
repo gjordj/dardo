@@ -17,6 +17,16 @@ const TERMINALS: [(&str, &[&str]); 8] = [
     ("org.alacritty", &["alacritty"]),
 ];
 
+/// The programs in whose windows macOS asks: whether an app may see the screen, use a microphone or read what is on it,
+/// for a password or a finger, and whether to open what was downloaded. Their names are the same in every language.
+const ASKS: [&str; 5] = [
+    "UserNotificationCenter",
+    "universalAccessAuthWarn",
+    "SecurityAgent",
+    "coreautha",
+    "CoreServicesUIAgent",
+];
+
 /// How names in Latin letters are written in Japanese, Korean, Greek and Arabic, `|` between the ways.
 const IN_OTHER_LETTERS: [(&str, &str); 20] = [
     ("Chrome", "クローム|크롬|κρομ|كروم"),
@@ -65,6 +75,11 @@ pub fn is_terminal(bundle: &str) -> bool {
 pub fn is_terminal_by_name(app: &str) -> bool {
     let app = lower(strip(app));
     TERMINALS.iter().any(|(_, names)| names.contains(&&*app))
+}
+
+/// It is there for a question of macOS, and gone once that is answered.
+pub fn asks_for_macos(app: &str) -> bool {
+    ASKS.contains(&app)
 }
 
 /// What the app answers behind [`NotDone::NoTab`], when a terminal has no tab with the

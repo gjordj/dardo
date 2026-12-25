@@ -144,6 +144,7 @@ may run, and checks what came of it.
    A password, a code and the number of a card wait for their word, as nobody may see
    whether all of it is there, or until their field has gone with its page. Nothing
    counts while another app is in front than at the start: they may fetch a code there.
+   Only a question of macOS goes for good once it is answered, and another app follows.
    Once it is over, the pointer alone stops nothing for two seconds, since their hand is
    still on it.
 8. "Do you want to save the changes?" comes up a moment after the line that brought

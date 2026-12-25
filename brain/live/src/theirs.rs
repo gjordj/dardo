@@ -496,6 +496,22 @@ mod tests {
         assert_eq!((came.0, came.1), (Became::Done, 21_200));
     }
 
+    /// Their finger, or the password of an administrator. The dialog goes, and the app behind it
+    /// comes to the front.
+    #[tokio::test(start_paused = true)]
+    async fn a_dialog_of_macos_counts_once_it_has_gone() {
+        let world = World::new();
+        let answers = async {
+            sleep(Duration::from_secs(3)).await;
+            world.desk.front_app.replace(Some("Browser".into()));
+            world.ring.push(marked(world.clock.now(), &[area(60, 20, 90)]));
+        };
+        let (desk, eyes) = (world.desk.clone(), world.eyes());
+        let watching = super::shows(&*desk, &eyes, (AT, "Put your finger on the key"), None);
+        let watching = timeout(Duration::from_secs(3600), watching);
+        assert_eq!(join(watching, answers).await.0.ok(), Some(Became::Changed));
+    }
+
     #[test]
     fn whoever_points_at_its_words_means_the_box() {
         let policy = Element {
