@@ -46,11 +46,12 @@ fn is_command(line: &str) -> bool {
 }
 
 /// `None` for a line without anything in it, such as the fence of a code
-/// block.
+/// block, and for the end of a thought: ": the field is open already". That is
+/// for nobody.
 fn read(line: &str) -> Option<Line> {
     let line = line.trim();
     let bare = line.trim_matches(['`', '*', ' ']);
-    if bare.is_empty() {
+    if bare.is_empty() || bare.starts_with(':') {
         return None;
     }
     if let Some(words) = after(bare, "DONE") {
@@ -138,6 +139,11 @@ mod tests {
             ("Look at the button", vec![said("Look at the button")]),
             ("DONEGAL is a county", vec![said("DONEGAL is a county")]),
             ("```\npress enter\n```", vec![act("press enter")]),
+            // A model that thinks can begin its reply with the end of that.
+            (
+                ": an empty field is already open.\n\npress enter",
+                vec![act("press enter")],
+            ),
             (
                 "open \"Mail\"\ntasks\nOpen it.",
                 vec![
