@@ -16,7 +16,8 @@ const LEAVE_IT: &str = "the page asks there whether a person is at the computer,
                         leave it to them, and look for no way around it";
 /// On a Mac, and then on a PC. A film can be called like that, and so can the link to it.
 const ROLES: [&str; 6] = ["AXButton", "AXCheckBox", "AXStaticText", "button", "checkbox", "text"];
-/// In letters. An article or a message that says such words is longer than what stands beside a box.
+/// In letters. An article or a message that says such words is longer than what stands beside a box. The name of a box can be
+/// as long as it likes: that of hCaptcha says what else one can do there.
 const LONGEST_LABEL: usize = 80;
 /// What stands beside such a box, in the languages that Dardo hears.
 #[rustfmt::skip]
@@ -70,8 +71,9 @@ fn presses(cmd: &Command) -> bool {
 fn asks_for_a_person(on: &Element) -> bool {
     static WORDS: LazyLock<Regex> = LazyLock::new(|| any_word(&any_of(SAYS)));
     static UNSPACED: LazyLock<Regex> = LazyLock::new(|| compile(&any_of(SAYS_UNSPACED), IGNORE_CASE));
+    let is_a_box = ["AXCheckBox", "checkbox"].contains(&on.role.as_str());
     let says = |text: &str| {
-        let is_a_label = text.chars().count() <= LONGEST_LABEL;
+        let is_a_label = is_a_box || text.chars().count() <= LONGEST_LABEL;
         let text = lower_without_marks(text).replace('’', "'");
         is_a_label && (WORDS.is_match(&text) || UNSPACED.is_match(&text))
     };
@@ -99,7 +101,8 @@ mod tests {
             "I'm not a robot",
             "I’m not a robot",
             "Verify you are human",
-            "hCaptcha checkbox with text 'I am human'",
+            "hCaptcha checkbox with text 'I am human'. Select in order to trigger the challenge, or to bypass it if you \
+             have an accessibility cookie.",
             "No soy un robot",
             "Verifique que es un ser humano",
             "Je ne suis pas un robot",

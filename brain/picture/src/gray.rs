@@ -9,6 +9,9 @@ use crate::{Area, BadPicture};
 /// By more levels than a JPEG changes a pixel on its own.
 pub const VISIBLY: u8 = 24;
 
+/// So bright is black at most, by and large. The darkest pages have more light than that.
+const BLACK: usize = 6;
+
 /// Pixels to each side. What changes in one leaves the others of a JPEG as they
 /// were.
 const SQUARE: usize = 16;
@@ -105,13 +108,15 @@ impl Gray {
         brightest.saturating_sub(darkest) > by
     }
 
-    /// Whether nothing in the area is any brighter than what a JPEG makes of black.
+    /// Whether the area was painted black: nothing in it is any brighter than what a JPEG makes of that, and most is not
+    /// bright at all. A dark page is no such area.
     pub fn is_black(&self, area: Area) -> bool {
-        let mut rows = (area.top..area.bottom).map(|y| y * self.width);
-        rows.all(|row| {
-            let levels = &self.levels[row + area.left..row + area.right];
-            levels.iter().all(|level| *level <= VISIBLY)
-        })
+        let rows = (area.top..area.bottom).map(|y| y * self.width);
+        let levels = rows.flat_map(|row| &self.levels[row + area.left..row + area.right]);
+        let (brightest, all) = levels.fold((0, 0), |(most, all), level| {
+            (most.max(*level), all + usize::from(*level))
+        });
+        brightest <= VISIBLY && all <= BLACK * area.width() * area.height()
     }
 
     /// The smallest area with every pixel that differs by more than `by`
@@ -157,6 +162,7 @@ impl Gray {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::Picture;
     use crate::testing::picture;
 
     #[test]
@@ -198,6 +204,26 @@ mod tests {
         for (x, w, has_marks) in [(0, 8, false), (24, 8, false), (8, 16, true)] {
             let area = Area::within(x, 16, w, 8, 64, 48).unwrap();
             assert_eq!(gray.has_marks(area, 24), has_marks, "{x}");
+        }
+    }
+
+    #[test]
+    fn a_dark_page_is_not_black() {
+        for (rgb, is_black) in [
+            ([0, 0, 0], true),
+            // Of GitHub, and of many others.
+            ([13, 17, 23], false),
+            ([18, 18, 18], false),
+            ([10, 10, 10], false),
+            ([255, 255, 255], false),
+        ] {
+            let page = Picture {
+                width: 64,
+                height: 48,
+                rgb: rgb.repeat(64 * 48),
+            };
+            let gray = Gray::from_jpeg(&page.to_jpeg(80)).unwrap();
+            assert_eq!(gray.is_black(gray.whole()), is_black, "{rgb:?}");
         }
     }
 

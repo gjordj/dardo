@@ -360,10 +360,13 @@ impl View {
             return true;
         }
         let lines::Area { x, y, w, h } = spot.area;
-        Area::within(x, y, w, h, width, height).is_some_and(|area| {
+        let changed = Area::within(x, y, w, h, width, height).is_some_and(|area| {
             let pixels = (area.width() * area.height()) as f64;
             ours.changed(theirs, area, VISIBLY) * pixels > spot.but_for as f64
-        })
+        });
+        // Where a hidden field was, a dark page is nearly as dark.
+        let center = spot.area.center();
+        changed || self.hides(center) != other.hides(center)
     }
 }
 
@@ -403,7 +406,7 @@ fn changed_at(before: &Gray, after: &Gray, points: &[Point]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{marked, screen};
+    use crate::testing::{marked, painted, screen};
     use dardo_protocol::brain::FrameMeta;
     use futures_util::future::join;
     use std::future::pending;
@@ -614,6 +617,19 @@ mod tests {
             ring.push(screen(1.0, spot));
             assert_eq!(eyes.moved(&shown, points.to_vec()).await, moved, "{spot:?} {points:?}");
         }
+    }
+
+    /// The page that comes after a password can be as dark as the one before.
+    #[tokio::test]
+    async fn where_a_hidden_field_was_a_dark_page_is_something_else() {
+        let area = |x, y, w, h| lines::Area { x, y, w, h };
+        let (page, field) = ((area(0, 0, 320, 240), 17), (area(60, 50, 100, 20), 0));
+        let before = View::of(&painted(0.0, &[page, field])).await;
+        let after = View::of(&painted(1.0, &[page])).await;
+        let there = (110, 60);
+        assert_eq!((before.hides(there), after.hides(there)), (true, false));
+        let differs = |other: &View| before.differs(other, Spot::around(there, 60));
+        assert_eq!((differs(&before), differs(&after)), (false, true));
     }
 
     #[tokio::test]

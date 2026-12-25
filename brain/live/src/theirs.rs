@@ -9,6 +9,7 @@ use std::time::Duration;
 
 use dardo_gate::{hides, takes_text};
 use dardo_kernel::Frame;
+use dardo_kernel::redact::names_a_secret;
 use dardo_lines::secrets::Names;
 use dardo_lines::{Area, Element, Point};
 use tokio::time::{sleep, timeout};
@@ -107,8 +108,8 @@ pub async fn shows(desk: &dyn Desk, eyes: &Eyes, (at, what): (Point, &str), show
         match now.and_then(is_done) {
             Some(true) => return Became::Done,
             Some(false) => (it, open) = (now.cloned(), seen.clone()),
-            // It waits for their word.
-            None if it.is_none() && is_hidden => {}
+            // It waits for their word: also once the first of two fields is full, for as long as that one is there.
+            None if is_hidden && (it.is_none() || now.is_some()) => {}
             None => {
                 let goes_on = eyes.changes_in(spot, &seen);
                 if timeout(RESTS_FOR_GOOD - RESTS, goes_on).await.is_err() && !is_elsewhere() {
@@ -152,9 +153,9 @@ fn nearest<'a>(them: impl Iterator<Item = &'a Element>, at: Point) -> Option<&'a
     })
 }
 
-/// These words are about a password, a code or a card.
+/// These words are about a password, a code or a card. "Your e-mail and your password" is no name of a field for one.
 fn is_secret(words: &str) -> bool {
-    Names::new([words, "", ""], "", ["", ""]).hides().is_some()
+    names_a_secret(words) || Names::new([words, "", ""], "", ["", ""]).hides().is_some()
 }
 
 /// How far to the side of it that is, and how far above or below: nothing when it is in there.
@@ -376,6 +377,18 @@ mod tests {
         }
     }
 
+    /// The place is in the first field, and their password comes after that.
+    #[tokio::test(start_paused = true)]
+    async fn who_signs_in_is_left_alone_until_both_fields_are_full() {
+        let mail = |written: &str| Some(vec![field("E-mail", written)]);
+        let written = || (3000, vec![area(80, 52, 14)], mail("nora@example.com"));
+        let what = "Type your e-mail and your password";
+        assert_eq!(watched(what, mail(""), vec![written()], vec![]).await.0, Became::Open);
+        let goes_on = (9000, vec![area(20, 20, 90)], Some(vec![]));
+        let came = watched(what, mail(""), vec![written(), goes_on], vec![]).await;
+        assert_eq!((came.0, came.1), (Became::Changed, 14_000));
+    }
+
     #[tokio::test(start_paused = true)]
     async fn a_field_is_open_until_something_stands_in_it() {
         let has_the_keys = || vec![area(60, 50, 12)];
@@ -418,7 +431,9 @@ mod tests {
     async fn a_password_waits_for_their_word_or_until_its_page_goes_on() {
         let wide = |x, y, w, h| Area { x, y, w, h };
         let (hidden, has_the_keys) = ((wide(60, 50, 100, 20), 0), (wide(56, 46, 108, 28), 255));
-        for goes_on in [false, true] {
+        // The next page can be dark, and that is not black.
+        let dark = (wide(0, 0, 300, 200), 17);
+        for goes_on in [None, Some((area(20, 20, 30), 255)), Some(dark)] {
             let world = World::new();
             world.desk.shows([]);
             let shows = |areas: &[(Area, u8)]| world.ring.push(painted(world.clock.now(), areas));
@@ -429,8 +444,8 @@ mod tests {
                 sleep(Duration::from_secs(1)).await;
                 shows(&[has_the_keys, hidden]);
                 sleep(Duration::from_secs(5)).await;
-                if goes_on {
-                    shows(&[(area(20, 20, 30), 255)]);
+                if let Some(page) = goes_on {
+                    shows(&[page]);
                 }
             };
             let (desk, eyes) = (world.desk.clone(), world.eyes());
@@ -440,7 +455,7 @@ mod tests {
                 let became = timeout(Duration::from_secs(3600), watching).await;
                 (became.ok(), start.elapsed().as_secs())
             };
-            let expected = if goes_on {
+            let expected = if goes_on.is_some() {
                 (Some(Became::Changed), 8)
             } else {
                 (None, 3600)
