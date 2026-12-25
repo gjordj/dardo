@@ -24,6 +24,7 @@ use crate::payment::paid_by;
 use crate::phrases::{PAY_AGAIN, PAY_FIRST, Phrase};
 use crate::reply::Reply;
 use crate::rules::Rules;
+use crate::shop::is_the_same_shop;
 use crate::still::is_still;
 use crate::typed_line::is_a_sentence;
 use crate::verdict::{Action, Verdict};
@@ -35,6 +36,9 @@ use crate::{fast_path, floor, own, question, risk};
 const LEAVE_IT: &str = "they asked you to write it, not to send it: leave it in its field, and ask nothing";
 const TYPE_IT: &str = "they asked you to write it, not to send it: type it without the line break at the end";
 const NOBODY_CAN_SAY: &str = "nobody can say what it presses";
+/// So often a payment that they only hear of may cost something else than they heard, and still go by itself. A price that
+/// goes on like that would be let go by whoever looks away.
+const MAY_MOVE: u32 = 1;
 /// The model may have read their words another way than they stand there. It hears this once,
 /// and after that what it writes is what they want: who chose to have no questions gets none.
 const SAID_NO: &str = "not without a second look: they said no to something, or to wait. If that was about this, leave it, \
@@ -303,7 +307,11 @@ impl Gate {
     /// The verdict in line order: checked again with the keys held now, asked
     /// to the user when it must be, and remembered when the line runs.
     pub async fn finalize(&self, cmd: &Command, verdict: Verdict) -> Verdict {
-        let mut before = verdict.sum.clone();
+        let mut then = Then {
+            sum: verdict.sum.clone(),
+            moved: verdict.moved,
+            can_look: true,
+        };
         let (mut verdict, asked_for) = self.in_order(cmd, verdict);
         if !verdict.unasked {
             self.user.decided(cmd, &verdict);
@@ -311,9 +319,8 @@ impl Gate {
         let asks = verdict.action == Action::Confirm && self.settings.live;
         if asks {
             let was_refused = self.user.asked_for().refuses(verdict.does.as_ref());
-            let mut can_look = true;
             let (question, reply) = loop {
-                let question = self.to_ask(cmd, &verdict, before.as_deref(), can_look).await;
+                let question = self.to_ask(cmd, &verdict, &then).await;
                 let reply = self.user.ask(question.clone()).await;
                 let still = match reply.is_a_yes() {
                     true => self.costs_so_still(&question).await,
@@ -322,12 +329,15 @@ impl Gate {
                 if still == Some(true) {
                     break (question, reply);
                 }
-                // A window that is slow would show them the same sum again and again.
-                can_look = still.is_some();
-                before = question.payment.and_then(|it| it.amount).or(before);
+                then = Then {
+                    sum: question.payment.and_then(|it| it.amount).or(then.sum),
+                    moved: then.moved + 1,
+                    can_look: still.is_some(),
+                };
             };
             verdict.pays = question.pays.is_some();
-            verdict.sum = question.payment.and_then(|it| it.amount).or(before);
+            verdict.sum = question.payment.and_then(|it| it.amount).or(then.sum);
+            verdict.moved = then.moved;
             let (action, answer) = match (reply, question.by_itself) {
                 (Reply::Yes | Reply::YesToAll(_), false) => (Action::Allow, " (confirmed by user)"),
                 (Reply::No, false) => (Action::Deny, " (not confirmed)"),
@@ -599,16 +609,14 @@ impl Gate {
     }
 
     /// The question, with what the window shows where the button of a payment says too little.
-    /// `before`: the sum that they said yes to, when it is not sure any more that it is that.
-    /// `can_look`: else nobody saw what it shows when it was time to press.
-    async fn to_ask(&self, cmd: &Command, verdict: &Verdict, before: Option<&str>, can_look: bool) -> Ask {
-        let ask = self.question(cmd, verdict, &[], before);
+    async fn to_ask(&self, cmd: &Command, verdict: &Verdict, then: &Then) -> Ask {
+        let ask = self.question(cmd, verdict, &[], then);
         let is_known = |payment: &Payment| payment.amount.is_some() && payment.to.is_some();
-        if !can_look || ask.payment.as_ref().is_none_or(is_known) {
+        if !then.can_look || ask.payment.as_ref().is_none_or(is_known) {
             return ask;
         }
         let listed = self.user.in_front().await.unwrap_or_default();
-        self.question(cmd, verdict, &listed, before)
+        self.question(cmd, verdict, &listed, then)
     }
 
     /// What only the window shows can be another sum by the time they say yes, or another shop, and then
@@ -618,7 +626,8 @@ impl Gate {
         let Some((on, then)) = ask.on.as_deref().zip(ask.payment.as_ref()) else {
             return Some(true);
         };
-        let is_it = |paid: &Payment| (&paid.amount, &paid.to) == (&then.amount, &then.to);
+        let is_it =
+            |paid: &Payment| paid.amount == then.amount && is_the_same_shop(paid.to.as_deref(), then.to.as_deref());
         let own = paid_by(on, &[]);
         if is_it(&own) {
             return Some(true);
@@ -633,7 +642,7 @@ impl Gate {
     }
 
     /// `listed`: what the window in front shows, when somebody has looked there.
-    fn question(&self, cmd: &Command, verdict: &Verdict, listed: &[Element], before: Option<&str>) -> Ask {
+    fn question(&self, cmd: &Command, verdict: &Verdict, listed: &[Element], then: &Then) -> Ask {
         let (does, on, asked) = (verdict.does.as_ref(), verdict.target.as_deref(), self.user.asked_for());
         let (held, app) = (self.down(&BTreeSet::new()), self.user.app());
         let costs = self.costs(cmd, &asked, does, on, &held);
@@ -646,7 +655,8 @@ impl Gate {
         let signs_in = self.settings.may.signs_in && way == Asks::AtOnce;
         let is_a_password = || !signs_in && password(cmd, on).is_some();
         let is_kept = self.asks_to_send(cmd, &asked, does, on, &held) || is_a_password();
-        let by_itself = is_told && !is_kept && !verdict.needs_yes && !asked.waits_for(does);
+        let keeps_moving = then.moved > MAY_MOVE;
+        let by_itself = is_told && !is_kept && !verdict.needs_yes && !asked.waits_for(does) && !keeps_moving;
         let tongue = asked.tongue();
         let is_command = |line: &String| on.is_some_and(is_terminal) || self.rules.text_rules(line).is_some();
         let runs = self.keyboard.run_by(cmd, &held).filter(is_command);
@@ -677,7 +687,7 @@ impl Gate {
         };
         let payment = || {
             let paid = on.map(|on| paid_by(on, listed)).unwrap_or_default();
-            let what = question::beside_the_sum(paid.amount.as_deref(), before, asked.program(), tongue);
+            let what = question::beside_the_sum(paid.amount.as_deref(), then.sum.as_deref(), asked.program(), tongue);
             Payment { what, ..paid }
         };
         let waits_for_money = costs && !by_itself;
@@ -692,6 +702,17 @@ impl Gate {
             on: verdict.target.clone(),
         }
     }
+}
+
+/// What they said yes to, or let go, when it is not sure any more that it is that.
+struct Then {
+    /// Of a payment, when it was known.
+    sum: Option<String>,
+    /// See [`Verdict::moved`].
+    moved: u32,
+    /// Else nobody saw what the window shows when it was time to press. One that is slow would show them the same sum
+    /// again and again.
+    can_look: bool,
 }
 
 /// What the line types where a password goes.

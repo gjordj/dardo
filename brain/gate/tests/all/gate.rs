@@ -1706,6 +1706,49 @@ async fn what_only_the_window_shows_is_looked_for_again_after_the_yes() {
     assert_eq!(desk.heard()[1..], asked);
 }
 
+/// They have "Pay" turned on. A price that goes up every few seconds would be let go by whoever looks away.
+#[tokio::test]
+async fn what_costs_something_else_again_and_again_waits_for_a_yes() {
+    let page = |total: &str| {
+        let text = |words: &str, x: i64| Element {
+            value: words.into(),
+            area: Area { x, y: 50, w: 40, h: 10 },
+            ..element("AXStaticText", "")
+        };
+        Some(vec![element("AXButton", "Pagar"), text("Total", 0), text(total, 80)])
+    };
+    let mut desk = desk();
+    desk.settings.may.pays = true;
+    desk.user.yes.set(true);
+    // Each question looks, and each yes.
+    let prices = ["18,40 €", "19,40 €", "19,40 €", "20,40 €", "20,40 €", "20,40 €"];
+    desk.user.windows.replace(prices.into_iter().map(page).collect());
+    let gate = desk.gate_for("paga la factura");
+    let verdict = judged(&gate, "", "click 5 5", Some(&button("Pagar"))).await;
+    assert_eq!((verdict.action, verdict.moved), (Action::Allow, 2));
+    assert_eq!(
+        desk.heard()[1..],
+        [
+            "announced: Pago 18,40 €",
+            "announced: Pago 19,40 €",
+            "asked: ¿Pago 20,40 €? Di «sí, paga»"
+        ]
+    );
+    // Whoever goes to press it found another price at the last moment, twice.
+    for (moved, how) in [
+        (0, "announced: Pago 18,40 €"),
+        (1, "announced: Pago 18,40 €"),
+        (2, "asked: ¿Pago 18,40 €? Di «sí, paga»"),
+    ] {
+        let on = button("Pagar 18,40 €");
+        let assessed = gate
+            .assess(&line("click 5 5"), None, "", &landing(Some(&on)), true)
+            .await;
+        gate.finalize(&line("click 5 5"), Verdict { moved, ..assessed }).await;
+        assert_eq!(desk.heard()[1..], [how], "{moved}");
+    }
+}
+
 /// Its card looks like that of a payment of their own, but for this.
 #[tokio::test]
 async fn the_card_of_a_payment_says_which_program_wants_it() {
