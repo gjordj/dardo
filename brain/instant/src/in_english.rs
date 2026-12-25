@@ -2,9 +2,11 @@
 //! same: "mach bitte etwas leiser" is "quieter a bit". `phrase.rs` reads that one. So what makes a sentence an
 //! order (the app in front, what was done last, a microphone that is always open) is said once, for all fourteen.
 //!
-//! The whole sentence has to be in the table. It is held against every row, since nobody knows the language of one
-//! word, and where two rows read it in two ways it is no order: a model reads that, as it reads all that is in none.
+//! The whole sentence has to be in the table, but for the name of an app or a tab (`named.rs`). It is held against every
+//! row, since nobody knows the language of one word, and where two rows read it in two ways it is no order: a model
+//! reads that, as it reads all that is in none.
 
+mod named;
 mod rows;
 
 use std::cmp::Reverse;
@@ -15,6 +17,7 @@ use dardo_text::answers::{ANSWERS, Answers};
 use dardo_text::text::{len, lower, strip};
 use dardo_text::unicode::{nfkc, without_marks};
 
+use self::named::Named;
 use self::rows::{ROWS, Row};
 use crate::pattern::ways;
 
@@ -53,14 +56,32 @@ pub fn in_english(text: &str) -> Vec<String> {
     let marked = nfkc(&lower(text));
     let bare = without_marks(&marked);
     let runs_on = marked.contains(|c: char| c >= FIRST_THAT_RUNS_ON);
-    let rows = TABLE.iter().filter(|row| row.writing.runs_on == runs_on);
-    let mut read = rows.filter_map(|row| row.read(if row.writing.needs_marks { &marked } else { &bare }));
-    let first = read.next().unwrap_or_default();
-    if read.any(|other| other != first) {
-        return vec![];
+    let rows = || TABLE.iter().filter(|row| row.writing.runs_on == runs_on);
+    let mut read = agreed(rows().filter_map(|row| row.read(if row.writing.needs_marks { &marked } else { &bare })));
+    if read.is_empty() {
+        let text = nfkc(text);
+        let [bare, marked] = [false, true].map(|marks| named::words(&text, runs_on, |word| letters(word, marks)));
+        let said = |row: &Spoken| if row.writing.needs_marks { &marked } else { &bare };
+        read = agreed(rows().filter_map(|row| Some(vec![row.named.read(&text, said(row))?])));
     }
     let mark = if text.ends_with(QUESTION_MARKS) { "?" } else { "" };
-    first.into_iter().map(|said| said + mark).collect()
+    read.into_iter().map(|said| said + mark).collect()
+}
+
+/// What each of them reads, if it is the same.
+fn agreed(mut read: impl Iterator<Item = Vec<String>>) -> Vec<String> {
+    let first = read.next().unwrap_or_default();
+    if read.all(|other| other == first) {
+        first
+    } else {
+        vec![]
+    }
+}
+
+/// The letters that count, where marks do or do not.
+fn letters(said: &str, needs_marks: bool) -> String {
+    let marked = nfkc(&lower(said));
+    if needs_marks { marked } else { without_marks(&marked) }
 }
 
 /// How a language is written.
@@ -87,6 +108,7 @@ struct Spoken {
     can_you: Vec<String>,
     /// In the order of the alphabet. For the same words the likeliest order stands first.
     ways: Vec<Way>,
+    named: Named,
 }
 
 /// One way to give an order.
@@ -137,14 +159,8 @@ impl Writing {
         format!("{gap}{words}{gap}")
     }
 
-    /// The letters that count here.
     fn letters(&self, said: &str) -> String {
-        let marked = nfkc(&lower(said));
-        if self.needs_marks {
-            marked
-        } else {
-            without_marks(&marked)
-        }
+        letters(said, self.needs_marks)
     }
 
     /// Every way in these patterns, in the letters that count.
@@ -241,6 +257,7 @@ impl Spoken {
             after: words(cell(&[answers.thanks, NAME].join("|"))),
             can_you: words(writing.ways(row.can_you)),
             ways: all,
+            named: Named::new(row, answers, &writing),
             please,
             softly,
             writing,
@@ -323,18 +340,29 @@ impl Spoken {
 }
 
 impl Way {
-    /// With what makes it a sentence that people say to each other, too: "can you mute", "okay, mute". Not with the
-    /// name of the agent.
     fn told(&self, little: bool, around: Around) -> String {
-        let words = [
-            (around.is_named, NAME),
-            (around.had_more && self.is_one_word && !little, "okay"),
-            (around.asks, "can you"),
-            (true, self.order),
-            (little, "a bit"),
-        ];
-        let words = words.into_iter().filter(|(is_so, _)| *is_so);
-        words.map(|(_, words)| words).collect::<Vec<_>>().join(" ")
+        // "Okay, pause" is said to others, and "okay, a bit louder" is not.
+        let had_more = around.had_more && self.is_one_word && !little;
+        let order = if little {
+            format!("{} a bit", self.order)
+        } else {
+            self.order.into()
+        };
+        Around { had_more, ..around }.told(&order)
+    }
+}
+
+impl Around {
+    /// The order, with what makes it a sentence that people say to each other, too: "can you mute", "okay, mute". Not
+    /// with the name of the agent.
+    fn told(self, order: &str) -> String {
+        let before = [(self.is_named, NAME), (self.had_more, "okay"), (self.asks, "can you")];
+        let before = before.into_iter().filter(|(is_so, _)| *is_so);
+        before
+            .map(|(_, words)| words)
+            .chain([order])
+            .collect::<Vec<_>>()
+            .join(" ")
     }
 }
 
@@ -452,6 +480,20 @@ mod tests {
                 read.iter().any(|read| read == order),
                 "“{way}” is {read:?}, not “{order}”"
             );
+        }
+    }
+
+    #[test]
+    fn a_name_stays_as_they_said_it() {
+        let name = "Final Cut Pro";
+        for row in &ROWS {
+            assert_eq!(row.named.map(|(order, _)| order), ROWS[0].named.map(|(order, _)| order));
+            for (order, patterns) in row.named {
+                for way in patterns.iter().flat_map(|pattern| ways(pattern)) {
+                    let said = way.replace('_', name);
+                    assert_eq!(in_english(&said), [order.replace('_', name)], "{said}");
+                }
+            }
         }
     }
 

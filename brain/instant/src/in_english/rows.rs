@@ -30,6 +30,12 @@ pub struct Row {
     /// that counts only after something: "zurück" is the song before, right after a song. The last three lose something
     /// when they are heard wrong, so for them only the plainest ways are here.
     pub orders: [(&'static str, Ways); 60],
+    /// With a name, which goes where `_` is and stays as they said it. So the forms above are not for these, and what
+    /// changes nothing at their ends is left out of them.
+    pub named: [(&'static str, Ways); 5],
+    /// Words that are in no name, `|` between them, or in Japanese, Korean and Chinese all that is there: "ouvre Notes et
+    /// écris" asks for more. Where one word opens an app and turns on a light, the things to turn on are here, too.
+    pub no_name: &'static str,
 }
 
 #[rustfmt::skip]
@@ -155,6 +161,18 @@ pub static ROWS: [Row; 12] = [
             ("send it", &["[et] [maintenant] envoie le|la|ça|cela|ceci [maintenant]"]),
             ("send", &["[et] [maintenant] envoie [maintenant]"]),
         ],
+        named: [
+            ("open _", &["ouvre|ouvrez|ouvrir [moi] _", "lance|lancez|lancer [moi] _", "démarre|démarrer _"]),
+            ("open the _", &["ouvre|ouvrez|ouvrir [moi] le|la|les|l'|mon|ma|mes _"]),
+            ("open _ app", &["ouvre|ouvrez|ouvrir [moi] [l'] app|appli|application _",
+                "lance|lancez|lancer|démarre|démarrer [moi] [l'] app|appli|application _"]),
+            ("go to _", &["va|aller|passe|passer|reviens|retourne sur|dans [le|la|les|l'] _",
+                "passe|passer|reviens|retourne à [la|l'] _", "passe|passer|reviens|retourne au _"]),
+            ("go to _ tab", &["va|aller|passe|passer|reviens|retourne à|sur|dans l'onglet _"]),
+        ],
+        no_name: "et|puis|pour|avec|dans|sur|à|au|en|un|une|le|la|les|ce|cet|cette|ces|ça|cela|ceci|moi|autre|autres|\
+                  nouveau|nouvel|nouvelle|tout|tous|toutes|onglet|fenêtre|porte|musique|ici|je|tu|il|on|nous|vous|ne|\
+                  pas",
     },
     // "Drucke" prints, "mach Pause" sends somebody for a break, and "schalt den Mac aus" is no sound. "Heller" and
     // "dunkler" are also of a colour.
@@ -293,6 +311,22 @@ pub static ROWS: [Row; 12] = [
                 "[und] es|das abschicken|schick"]),
             ("send", &["[und] abschicken"]),
         ],
+        named: [
+            ("open _", &["öffne|öffnen _", "_ öffnen", "mach|mache _ auf", "_ aufmachen", "starte _", "_ starten"]),
+            ("open the _", &["öffne|öffnen die|den|das|mein|meine|meinen _", "die|den|das _ öffnen",
+                "mach|mache die|den|das _ auf", "die|den|das _ aufmachen"]),
+            ("open _ app", &["öffne|öffnen|starte [die] app|anwendung _", "öffne|öffnen|starte [die] _ app",
+                "öffne|starte das programm _", "[die] app|anwendung _ öffnen|starten", "[die] _ app öffnen|starten",
+                "mach|mache [die] app _ auf", "mach|mache [die] _ app auf"]),
+            ("go to _", &["geh|gehe|wechsel|wechsle|spring [zurück] zu|zum|zur|ins|in|auf [die|den|das|der|dem] _",
+                "zu|zum|zur [der|dem] _ gehen|wechseln|springen"]),
+            ("go to _ tab", &["geh|gehe|wechsel|wechsle|spring [zurück] zum|in|auf [den] tab _",
+                "geh|gehe|wechsel|wechsle|spring [zurück] zum _ tab", "zum tab _ gehen|wechseln|springen",
+                "zum _ tab gehen|wechseln|springen"]),
+        ],
+        no_name: "und|dann|mit|für|in|im|auf|an|am|von|vom|zu|zum|zur|ein|eine|einen|die|der|das|den|dem|dieser|diese|\
+                  dieses|diesen|es|mir|neue|neuen|neues|neuer|alle|alles|andere|anderen|tab|tür|fenster|licht|musik|\
+                  hier|schon|ich|du|wir|sie|er|man|nicht|kann|muss|will|soll",
     },
     // "Su" is "come on", "sali" is nearly the Spanish for "I went out", and "avanti" alone also answers. "Le schede"
     // are tabs. "Annulla" cancels.
@@ -413,6 +447,18 @@ pub static ROWS: [Row; 12] = [
             ("send it", &["[e] [adesso|ora] invialo|inviala|mandalo|mandala [adesso|ora]", "[e] invia questo"]),
             ("send", &["[e] [adesso|ora] invia [adesso|ora]"]),
         ],
+        named: [
+            ("open _", &["apri|aprire|apra|aprimi _", "avvia|avviare|lancia|lanciare _"]),
+            ("open the _", &["apri|aprire|apra|aprimi il|lo|la|l'|i|gli|le _"]),
+            ("open _ app", &["apri|aprire|apra|aprimi|avvia|avviare|lancia|lanciare [l'] app|applicazione _",
+                "apri|aprire|avvia|avviare il programma _"]),
+            ("go to _", &[
+                "vai|andare|passa|passare|torna|tornare a|su|in|al|allo|alla|all'|sul|sullo|sulla|sull'|nel|nello|nella|nell' _"]),
+            ("go to _ tab", &["vai|andare|passa|passare|torna|tornare alla|sulla scheda _",
+                "vai|andare|passa|passare|torna|tornare al|sul pannello _"]),
+        ],
+        no_name: "e|ed|poi|per|con|su|in|a|un|uno|una|il|lo|la|i|gli|le|questo|questa|mi|nuovo|nuova|altro|altra|tutto|\
+                  tutti|tutte|scheda|finestra|porta|musica|qui|non|io",
     },
     // "Cola" is glue, "volta" alone calls somebody back, "para a música" is also "for the music", and "atualiza" alone
     // may be a file. "Rola" is only here with a direction. "Silencia" alone is for Dardo.
@@ -526,6 +572,16 @@ pub static ROWS: [Row; 12] = [
             ("send it", &["[e] [agora] envia isso|isto|o|a [agora]"]),
             ("send", &["[e] [agora] envia [agora]"]),
         ],
+        named: [
+            ("open _", &[]),
+            ("open the _", &["abre|abra|abrir o|os|as|meu|minha _"]),
+            ("open _ app", &["abre|abra|abrir|inicia|inicie|iniciar o|a app|aplicação|aplicativo|programa _"]),
+            ("go to _", &["vai|vá|ir|volta|volte|muda|mude|passa|passe para|pra [o|a|os|as] _",
+                "vai|vá|ir|volta|volte ao|aos _"]),
+            ("go to _ tab", &["vai|vá|ir|volta|volte|muda|mude|passa|passe para|pra [a|o] aba|guia|separador _"]),
+        ],
+        no_name: "e|depois|para|com|em|no|na|um|uma|o|a|os|as|isso|isto|esse|essa|este|esta|novo|nova|outro|outra|tudo|\
+                  todos|todas|aba|guia|separador|janela|porta|música|aqui|não|eu",
     },
     // "Harder" is English, so alone it is only here after the sound. "Vooruit" is "come on". "Zoek" alone asks for
     // more.
@@ -639,6 +695,16 @@ pub static ROWS: [Row; 12] = [
             ("send it", &["[en] verstuur het|dit|hem|haar", "[en] stuur het|dit|hem|haar"]),
             ("send", &["[en] verstuur"]),
         ],
+        named: [
+            ("open _", &["_ openen", "start _ op", "_ opstarten"]),
+            ("open the _", &["open de|het|mijn _", "de|het|mijn _ openen"]),
+            ("open _ app", &["open|start de app|applicatie _", "open|start het programma _", "open|start de _ app",
+                "[de] app _ openen", "de _ app openen"]),
+            ("go to _", &["ga|gaan|schakel|spring [terug] naar [de|het] _"]),
+            ("go to _ tab", &["ga|gaan|schakel|spring [terug] naar [het|de] tabblad|tab _"]),
+        ],
+        no_name: "en|dan|daarna|om|met|voor|in|op|een|de|het|dit|dat|deze|die|nieuw|nieuwe|ander|andere|alle|alles|\
+                  tabblad|tab|venster|raam|deur|muziek|hier|ik|je|we|ze|niet|kan|moet|wil",
     },
     // "Karty" are also all of them, so they stand apart. "Wróć" calls somebody back, "cofnij" alone undoes in a menu
     // and goes back in a browser, and "co nowego" is a greeting. "Anuluj" cancels.
@@ -739,6 +805,16 @@ pub static ROWS: [Row; 12] = [
             ("send it", &["[i] wyślij to|ją|go"]),
             ("send", &["[i] wyślij"]),
         ],
+        named: [
+            ("open _", &["otwórz|otworzyć|uruchom|uruchomić _"]),
+            ("open the _", &[]),
+            ("open _ app", &["otwórz|otworzyć|uruchom|uruchomić aplikację|program _"]),
+            ("go to _", &["przejdź|idź|wróć|przełącz do|na _", "przełącz się na|do _"]),
+            ("go to _ tab", &["przejdź|idź|wróć|przełącz do karty|zakładki _",
+                "przejdź|idź|wróć|przełącz na kartę|zakładkę _", "przełącz się na kartę|zakładkę _"]),
+        ],
+        no_name: "i|oraz|potem|z|ze|w|we|na|do|dla|to|ten|tę|tą|tego|nowy|nową|nowe|nowa|inny|inną|inne|wszystko|\
+                  wszystkie|kartę|okno|drzwi|mi|nie|jeszcze",
     },
     // "Κατέβασε" also downloads and "ανέβασε" uploads, "εμπρός" answers the phone, "πιο σιγά" is also "slower", and "τι
     // νέα" is a greeting. "Ακύρωση" cancels.
@@ -833,6 +909,16 @@ pub static ROWS: [Row; 12] = [
             ("send it", &["[και] στείλε το|αυτό [τώρα]"]),
             ("send", &["[και] στείλε [τώρα]"]),
         ],
+        named: [
+            ("open _", &["άνοιξε|ανοίξτε [μου] _"]),
+            ("open the _", &["άνοιξε|ανοίξτε [μου] το|τη|την|τον|τα|τις|τους _"]),
+            ("open _ app", &["άνοιξε|ανοίξτε [μου] [την] εφαρμογή _"]),
+            ("go to _", &["πήγαινε|πηγαίνετε|γύρνα|γύρισε σε|στο|στη|στην|στον|στα|στις _"]),
+            ("go to _ tab", &["πήγαινε|πηγαίνετε|γύρνα|γύρισε στη|στην καρτέλα _"]),
+        ],
+        no_name: "και|μετά|με|για|από|σε|ένα|ένας|έναν|μια|μία|το|τη|την|τον|τα|τις|τους|αυτό|αυτή|αυτήν|νέο|νέα|άλλο|\
+                  άλλη|όλα|όλες|παράθυρο|καρτέλα|πόρτα|φως|φώτα|μουσική|μικρόφωνο|κάμερα|bluetooth|wi-fi|wifi|vpn|εδώ|\
+                  δεν|μην",
     },
     // "تكبير" alone is a cry, "ارجع" alone calls somebody back, "تحديث" alone may be of anything, and "أعلى" is also
     // "at the top". "إلغاء" cancels.
@@ -918,6 +1004,16 @@ pub static ROWS: [Row; 12] = [
             ("send it", &["أرسله|أرسلها|أرسليه|أرسليها [الآن]", "وأرسله|وأرسلها", "أرسل هذا|هذه [الآن]"]),
             ("send", &["أرسل|وأرسل [الآن]"]),
         ],
+        named: [
+            ("open _", &["افتح|افتحي _"]),
+            ("open the _", &[]),
+            ("open _ app", &["افتح|افتحي|شغل|شغلي تطبيق|برنامج _"]),
+            ("go to _", &["انتقل|انتقلي|اذهب|اذهبي|ارجع|ارجعي|عد|عودي إلى _"]),
+            ("go to _ tab", &["انتقل|انتقلي|اذهب|اذهبي|ارجع|ارجعي|عد|عودي إلى علامة التبويب|تبويب _",
+                "انتقل|انتقلي|اذهب|اذهبي|ارجع|ارجعي|عد|عودي إلى تبويب _"]),
+        ],
+        no_name: "ثم|مع|في|من|على|هذا|هذه|ذلك|لي|جديد|جديدة|آخر|أخرى|كل|جميع|نافذة|النافذة|علامة|تبويب|الباب|النور|\
+                  الضوء|بلوتوث|البلوتوث|الواي|واي فاي|الميكروفون|الكاميرا|bluetooth|wi-fi|wifi|vpn|هنا|لا",
     },
     // "取り消し" and "止めて" alone cancel and stop, and "進む" and "上" alone may be of anything.
     Row {
@@ -994,6 +1090,14 @@ pub static ROWS: [Row; 12] = [
             ("send it", &["[今] [これ|それ] 送って|送信"]),
             ("send", &[]),
         ],
+        named: [
+            ("open _", &["_ [を] 開い|開け|開く|開ける|ひらい|起動|立ち上げ"]),
+            ("open the _", &[]),
+            ("open _ app", &["_ [の] アプリ [を] 開い|開け|開く|開ける|ひらい|起動|立ち上げ", "アプリ [の] _ 開い|開け|開く|開ける|起動|立ち上げ"]),
+            ("go to _", &["_ に|へ 行っ|移動|切り替え|戻っ"]),
+            ("go to _ tab", &["_ [の] タブ に|へ 行っ|移動|切り替え|戻っ", "_ [の] タブ [を] 開い|開け|表示"]),
+        ],
+        no_name: "これ|それ|あれ|ここ|そこ|全部|新しいの|別の|ファイル|フォルダ|リンク|ウインドウ|ウィンドウ|ドア|窓",
     },
     // "앞으로" alone is "from now on", "돌아가" alone sends somebody home, and "틀어" alone plays anything. "취소" cancels.
     Row {
@@ -1069,6 +1173,14 @@ pub static ROWS: [Row; 12] = [
             ("send it", &["[이제|지금] [이거|그거] 보내"]),
             ("send", &[]),
         ],
+        named: [
+            ("open _", &["_ [을|를|좀] 열어|열기|실행|띄워"]),
+            ("open the _", &[]),
+            ("open _ app", &["_ 앱|어플 [을|좀] 열어|열기|실행|켜|띄워"]),
+            ("go to _", &["_ 으로|로 가|가기|이동|전환|돌아가"]),
+            ("go to _ tab", &["_ 탭 [으로] 가|가기|이동|전환|돌아가|열어"]),
+        ],
+        no_name: "이거|그거|이것|그것|여기|거기|저기|새|새것|전부|모두|파일|폴더|링크|창|창문|문|처음|끝|위|아래|뒤|앞|다음|이전",
     },
     // The characters of Taiwan are read as those of the mainland. "滚" alone is rude, "前进" alone calls to somebody,
     // "声音大" only says so, and "取消" cancels.
@@ -1149,6 +1261,16 @@ pub static ROWS: [Row; 12] = [
             ("send it", &["发 出去", "发送 [出去]", "它|这|这个 发 出去", "它|这|这个 发送 [出去]", "发送 它|这个"]),
             ("send", &[]),
         ],
+        named: [
+            ("open _", &["打开|打開|開啟|启动|啟動 [一下] _", "把 _ 打开|打開|開啟"]),
+            ("open the _", &[]),
+            ("open _ app", &["打开|打開|開啟|启动|啟動 _ 应用|應用|应用程序|應用程式|软件|軟體", "打开|打開|開啟|启动|啟動 应用|應用|应用程序|應用程式|软件|軟體 _"]),
+            ("go to _", &["切换到|切換到|切到|跳到|转到|轉到|回到 _"]),
+            ("go to _ tab", &["切换到|切換到|切到|跳到|转到|轉到|回到 _ [的] 标签页|标签|標籤頁|標籤|分页|分頁",
+                "切换到|切換到|切到|跳到|转到|轉到|回到 标签页|标签|標籤頁|標籤|分页|分頁 _"]),
+        ],
+        no_name: "这个|那个|這個|那個|它|这|那|這|这里|那里|新的|另一个|另一個|所有|全部|文件|檔案|链接|連結|窗口|視窗|门|門|窗|窗户|窗戶|灯|燈|音乐|音樂|蓝牙|藍牙|麦克风|麥克風|摄像头|\
+                  攝影機|bluetooth|wifi|wi-fi|无线网|无线网络|vpn",
     },
     // "Quay lại" is also said to somebody, so it is only here for a page. "Thu nhỏ" alone makes a window small. "Thẻ"
     // is a card and a tab. "Hủy" cancels.
@@ -1235,5 +1357,14 @@ pub static ROWS: [Row; 12] = [
             ("send it", &["gửi nó|này [ngay]", "gửi tin nhắn này"]),
             ("send", &["gửi [ngay|luôn]"]),
         ],
+        named: [
+            ("open _", &["mở _ [lên]", "khởi động _"]),
+            ("open the _", &[]),
+            ("open _ app", &["mở ứng dụng _ [lên]", "mở app _ [lên]", "khởi động ứng dụng _"]),
+            ("go to _", &["chuyển|đi|quay|trở sang|đến|tới|về|lại|qua _"]),
+            ("go to _ tab", &["chuyển|đi|quay|trở sang|đến|tới|về|lại|qua tab|thẻ _"]),
+        ],
+        no_name: "và|rồi|với|để|cho|một|các|những|này|đó|kia|nó|mới|khác|tất|cả|cửa|đèn|nhạc|bài|tiếng|âm|loa|mic|\
+                  camera|cái|trang|tab|thẻ|bluetooth|wi-fi|wifi|vpn|đây|không|tôi",
     },
 ];

@@ -1,4 +1,4 @@
-//! The orders that name nothing, in the twelve languages beside English and Spanish, as a speech model writes them.
+//! The orders that need no model, in the twelve languages beside English and Spanish, as a speech model writes them.
 
 use dardo_instant::{Intent, Situation, is_taken, meaning, recognize};
 use dardo_kernel::Platform;
@@ -620,6 +620,163 @@ fn what_loses_something_is_said_in_the_plainest_words() {
     ];
     assert_for_the_model(ASKED, &other);
     assert_for_the_model(after("type \"Hola\""), &other);
+}
+
+#[test]
+fn an_app_opens_by_its_name_in_every_language() {
+    let table: &[(&str, &[&str])] = &[
+        (
+            "Open Slack.",
+            &[
+                "Ouvre Slack.",
+                "Ouvre-moi Slack, s’il te plaît.",
+                "Lance Slack.",
+                "Ouvre l’application Slack.",
+                "Öffne Slack.",
+                "Mach bitte mal Slack auf.",
+                "Slack öffnen",
+                "Öffne die Slack-App.",
+                "Apri Slack.",
+                "Avvia l’app Slack, per favore.",
+                "Abre o Slack.",
+                "Abra o aplicativo Slack, por favor.",
+                "Open de app Slack.",
+                "Slack openen",
+                "Otwórz Slack.",
+                "Uruchom aplikację Slack.",
+                "Άνοιξε το Slack.",
+                "Άνοιξε την εφαρμογή Slack, παρακαλώ.",
+                "افتح Slack",
+                "افتح تطبيق Slack من فضلك",
+                "Slackを開いて。",
+                "Slackのアプリを起動してください。",
+                "Slack 열어 줘.",
+                "Slack 앱 좀 열어 주세요.",
+                "打开Slack。",
+                "请帮我把Slack打开",
+                "開啟 Slack 應用程式",
+                "Mở Slack.",
+                "Mở ứng dụng Slack giúp tôi.",
+            ],
+        ),
+        ("Open メモ.", &["メモを開いて。", "あの、メモアプリを開いてください。"]),
+        ("Open 메모.", &["메모 열어 줘.", "음, 메모를 열어 줘."]),
+        ("Open 备忘录.", &["打开备忘录。", "打开一下备忘录吧"]),
+        ("Open الملاحظات.", &["افتح الملاحظات"]),
+        ("Open Σημειώσεις.", &["Άνοιξε τις Σημειώσεις."]),
+        ("Open Ghi chú.", &["Mở Ghi chú.", "Mở ứng dụng Ghi chú."]),
+        (
+            "Open Réglages Système.",
+            &["Ouvre Réglages Système.", "Ouvre les Réglages Système."],
+        ),
+        (
+            "Open Final Cut Pro.",
+            &["Final Cut Proを開いて。", "Öffne Final Cut Pro."],
+        ),
+        ("Open example.com.", &["Ouvre example.com.", "Öffne example.com."]),
+        ("Open Dardo.", &["Ouvre Dardo.", "Öffne Dardo.", "Mở Dardo."]),
+    ];
+    assert_the_same(&LIVE, table);
+    assert_the_same(&ASKED, table);
+    let asks = [
+        "Kannst du bitte Slack öffnen?",
+        "Tu peux ouvrir Slack ?",
+        "Slack 열어 줄래?",
+        "Mi puoi aprire Slack?",
+    ];
+    assert_the_same(&ASKED, &[("Can you open Slack?", &asks)]);
+    assert_for_the_model(LIVE, &asks);
+}
+
+#[test]
+fn who_goes_to_a_name_goes_to_what_is_there() {
+    let (open, apps) = ([String::from("Facturation 2026")], [String::from("Slack")]);
+    let there = Situation {
+        open: &open,
+        apps: &apps,
+        ..LIVE
+    };
+    let table: &[(&str, &[&str])] = &[
+        (
+            "Go to Slack.",
+            &[
+                "Va sur Slack.",
+                "Wechsle zu Slack.",
+                "Vai su Slack.",
+                "Vai para o Slack.",
+                "Ga naar Slack.",
+                "Przełącz na Slack.",
+                "Πήγαινε στο Slack.",
+                "انتقل إلى Slack",
+                "Slackに切り替えて。",
+                "Slack으로 가 줘.",
+                "切换到Slack",
+                "Chuyển sang Slack.",
+            ],
+        ),
+        (
+            "Go to Facturation.",
+            &["Va sur Facturation.", "Geh zu Facturation.", "Vai a Facturation."],
+        ),
+        (
+            "Go to the Facturation tab.",
+            &[
+                "Passe à l’onglet Facturation.",
+                "Geh zum Tab Facturation.",
+                "Vai alla scheda Facturation.",
+                "Vai para a aba Facturation.",
+                "Ga naar het tabblad Facturation.",
+                "Przejdź do karty Facturation.",
+                "Πήγαινε στην καρτέλα Facturation.",
+                "انتقل إلى علامة التبويب Facturation",
+                "Facturationのタブに切り替えて。",
+                "Facturation 탭으로 가 줘.",
+                "切换到Facturation标签页",
+                "Chuyển sang tab Facturation.",
+            ],
+        ),
+    ];
+    assert_the_same(&there, table);
+    let nowhere = [
+        "Va sur Notion.",
+        "Geh in die Küche.",
+        "Notionに切り替えて。",
+        "切换到Notion",
+    ];
+    assert_for_the_model(there, &nowhere);
+}
+
+/// "Mach das Licht an", and all that names no app.
+#[test]
+fn what_is_no_app_does_not_open() {
+    let other = [
+        "Ouvre la porte.",
+        "Ouvre-le.",
+        "Ouvre Notes et écris bonjour.",
+        "Lance la musique.",
+        "Mach das Fenster auf.",
+        "Mach mal auf.",
+        "Öffne Notizen und schreib hallo.",
+        "Öffne eine Datei.",
+        "Apri la finestra.",
+        "Apri Note e scrivi ciao.",
+        "Abre o Slack e escreve olá.",
+        "Otwórz drzwi.",
+        "Otwórz to.",
+        "Άνοιξε το παράθυρο.",
+        "افتح الباب",
+        "افتح هذا",
+        "これを開いて。",
+        "ドアを開けて。",
+        "문 열어 줘.",
+        "이거 열어 줘.",
+        "打开灯",
+        "打开这个",
+        "Mở cửa.",
+        "Mở nhạc.",
+    ];
+    assert_for_the_model(LIVE, &other);
+    assert_for_the_model(ASKED, &other);
 }
 
 /// All that English asks of the app in front counts for them, too.
