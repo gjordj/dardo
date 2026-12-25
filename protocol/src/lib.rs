@@ -234,6 +234,9 @@ impl Label {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct LabelUpdated {
     pub label: String,
+    /// Nothing acts, and the model thinks about what they said in the conversation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thinks: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub detail: Option<String>,
 }

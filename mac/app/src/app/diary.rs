@@ -89,6 +89,7 @@ impl App {
         };
         let doing = match view.doing {
             None => "No session",
+            Some(Label::Listening) if view.thinks => "Thinks",
             Some(Label::Listening) => "Idle",
             Some(Label::Thinking) => "Thinks",
             Some(Label::Working) => "Works",

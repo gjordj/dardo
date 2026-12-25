@@ -176,6 +176,7 @@ impl Session {
         // The agent has its own pointer there, so the user goes on with
         // theirs.
         let beside_user = matches!(self.worker.mode.get(), Mode::Background | Mode::Guide);
+        // While the model only thinks about what they said, the label rests.
         let acts = matches!(self.label.get(), Label::Thinking | Label::Working) || !self.worker.is_idle();
         !beside_user && !self.stopping.get() && (acts || !self.held().is_empty())
     }
@@ -411,7 +412,10 @@ impl Session {
                 } else if label != Label::Asking {
                     self.void_question(Told::Answered);
                 }
-                Told::Label(label)
+                Told::Label {
+                    label,
+                    thinks: label.is_rest() && news.thinks == Some(true),
+                }
             }
             BrainEvent::Commands(batch) => {
                 if self.app_questions.pause() {

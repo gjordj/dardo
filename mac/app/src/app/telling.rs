@@ -36,10 +36,11 @@ impl App {
         let only = self.open.as_ref().and_then(|open| open.plan.only_app.clone());
         let stage = &mut self.show.stage;
         match news {
-            Told::Label(label) => {
+            Told::Label { label, thinks } => {
                 self.live.works();
-                self.view.doing = Some(label);
+                (self.view.doing, self.view.thinks) = (Some(label), thinks);
                 stage.label(label, now());
+                stage.thinks(thinks, now());
             }
             Told::Task(task) => self.follow_task(task),
             Told::ToDo(plan) => {

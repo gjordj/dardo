@@ -152,6 +152,29 @@ async fn its_lines_run_in_one_turn() {
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]
+async fn the_app_hears_that_the_model_thinks_before_its_lines_and_between_two() {
+    let (world, live) = world(json!({}), config());
+    let desk = desk(&world, &live).await;
+    desk.tell(News::Thinks(true));
+    for line in ["press tab", "press space"] {
+        let turn = desk.take_turn().unwrap();
+        assert!(turn.act(line).await.unwrap().ran());
+    }
+    desk.tell(News::Thinks(false));
+    sleep(Duration::from_millis(1)).await;
+    let [thinks, works, rests] = [
+        json!({"label": "Listening", "thinks": true}),
+        json!({"label": "Working"}),
+        json!({"label": "Listening"}),
+    ];
+    let heard = world.app.heard("computer.label.updated");
+    assert_eq!(
+        heard,
+        [&thinks, &works, &thinks, &works, &thinks, &rests].map(Value::clone)
+    );
+}
+
+#[tokio::test(flavor = "local", start_paused = true)]
 async fn an_order_that_says_it_all_runs_by_itself() {
     let (world, live) = world(json!({"mode": "drive"}), config());
     let desk = desk(&world, &live).await;

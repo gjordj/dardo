@@ -13,7 +13,11 @@ use dardo_system::{Facts, Handle, Mapping, Point, Rect};
 use tokio::sync::oneshot;
 
 pub enum Told {
-    Label(Label),
+    /// `thinks`: nothing acts, and the model thinks about what they said in the conversation.
+    Label {
+        label: Label,
+        thinks: bool,
+    },
     Task(TaskUpdated),
     /// The parts of what the user asked for, and how many are done.
     ToDo(PlanUpdated),

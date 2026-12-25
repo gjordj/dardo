@@ -270,6 +270,12 @@ impl World {
         self.say("computer.label.updated", json!({"label": label})).await;
     }
 
+    /// Whether the model thinks about what they said, while nothing acts.
+    async fn thinks(&self, thinks: bool) {
+        let label = json!({"label": "Listening", "thinks": thinks});
+        self.say("computer.label.updated", label).await;
+    }
+
     async fn task(&self, id: u64, state: &str, title: &str) {
         let task = json!({"task_id": id, "state": state, "title": title, "origin": "user"});
         self.say("task.updated", task).await;

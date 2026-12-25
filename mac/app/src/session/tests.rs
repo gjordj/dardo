@@ -542,8 +542,10 @@ async fn when_the_user_takes_over_everything_lets_go_until_the_brain_has_stopped
     assert!(!world.busy.get());
     world.state(|state| state.held.is_empty()).await;
     world.label(Label::Paused);
-    let asks =
-        told!(world, news @ (Told::Asks { .. } | Told::Label(Label::Paused)) => matches!(news, Told::Asks { .. }));
+    let asks = told!(
+        world,
+        news @ (Told::Asks { .. } | Told::Label { label: Label::Paused, .. }) => matches!(news, Told::Asks { .. })
+    );
     assert!(!asks, "nobody waits for that answer");
     // At rest there is nothing to wait for.
     world.session.stop(NackScope::Escape);
@@ -584,10 +586,10 @@ async fn the_user_can_interrupt_only_what_would_get_in_their_way() {
     ] {
         let mut world = World::new(|settings| settings.mode = mode);
         world.label(Label::Thinking);
-        told!(world, Told::Label(Label::Thinking) => ());
+        told!(world, Told::Label { label: Label::Thinking, .. } => ());
         assert_eq!(world.busy.get(), expected, "{mode:?}");
         world.label(Label::Asking);
-        told!(world, Told::Label(Label::Asking) => ());
+        told!(world, Told::Label { label: Label::Asking, .. } => ());
         assert!(!world.busy.get(), "they answer with the same mouse");
         if mode == Mode::Drive {
             world.line("c_1", "hold shift");
@@ -595,6 +597,23 @@ async fn the_user_can_interrupt_only_what_would_get_in_their_way() {
             assert!(world.busy.get(), "their click would be another one");
         }
     }
+}
+
+/// That is so after each sentence of theirs, and they use their Mac all the while.
+#[tokio::test(flavor = "local")]
+async fn while_the_model_thinks_about_what_they_said_they_interrupt_nothing() {
+    let mut world = World::new(|_| {});
+    let thinks = |label: Label| json!({"label": label.as_str(), "thinks": true});
+    world.says(ev::LABEL_UPDATED, thinks(Label::Listening));
+    let told = told!(world, Told::Label { label, thinks } => (label, thinks));
+    assert_eq!((told, world.busy.get()), ((Label::Listening, true), false));
+    world.label(Label::Working);
+    let told = told!(world, Told::Label { label, thinks } => (label, thinks));
+    assert_eq!((told, world.busy.get()), ((Label::Working, false), true));
+    // What a job thinks about they can interrupt, as ever.
+    world.says(ev::LABEL_UPDATED, thinks(Label::Thinking));
+    let told = told!(world, Told::Label { label, thinks } => (label, thinks));
+    assert_eq!((told, world.busy.get()), ((Label::Thinking, false), true));
 }
 
 #[tokio::test(flavor = "local")]
@@ -678,9 +697,12 @@ async fn what_comes_of_a_payment_is_told_once() {
     told!(world, Told::Pays => ());
     // Of any other question this tells that it is answered.
     world.label(Label::Working);
-    let is_known = |told: &Told| matches!(told, Told::Answered | Told::Label(Label::Working));
+    let is_known = |told: &Told| match told {
+        Told::Label { label, .. } => *label == Label::Working,
+        told => matches!(told, Told::Answered),
+    };
     let next = told!(world, told if is_known(&told) => told);
-    assert!(matches!(next, Told::Label(_)));
+    assert!(matches!(next, Told::Label { .. }));
     world.says(ev::PAYMENT_SEEN, json!({"confirm_id": "ask_1"}));
     told!(world, Told::SeesThePage => ());
     let ends = |id: &str, ended: &str| json!({"confirm_id": id, "ended": ended});
