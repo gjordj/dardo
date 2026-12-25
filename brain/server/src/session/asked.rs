@@ -63,6 +63,27 @@ impl Cause {
     }
 }
 
+/// What they said themselves, word for word, each time on a line of its own.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Theirs {
+    /// Of late.
+    pub all: String,
+    /// What they want now, which ends that.
+    pub now: String,
+    /// What the model asked them, when they said yes to it and nothing else.
+    pub yes_to: String,
+}
+
+impl Theirs {
+    pub fn request(words: &str) -> Theirs {
+        Theirs {
+            all: words.into(),
+            now: words.into(),
+            yes_to: String::new(),
+        }
+    }
+}
+
 struct Said {
     words: String,
     complete: bool,
@@ -213,14 +234,19 @@ impl Asked {
         said.drain(..old);
     }
 
-    /// All that they said of late, word for word. `None`: somebody else put in words
-    /// what this is for.
-    pub fn in_their_words(&self) -> Option<String> {
+    /// `None`: somebody else put in words what this is for.
+    pub fn in_their_words(&self) -> Option<Theirs> {
         let Some(cause) = &self.once else {
-            return Some(lines(&self.said.borrow()));
+            let said = self.said.borrow();
+            let yes = said.last().filter(|said| approves(&said.words));
+            return Some(Theirs {
+                all: lines(&said),
+                now: lines(request(&said)),
+                yes_to: yes.map(|said| said.to.clone()).unwrap_or_default(),
+            });
         };
         let cause = cause.borrow();
-        cause.is_theirs.then(|| cause.task.clone())
+        cause.is_theirs.then(|| Theirs::request(&cause.task))
     }
 
     pub fn cause(&self) -> Cause {
@@ -228,17 +254,22 @@ impl Asked {
             return cause.borrow().clone();
         }
         let said = self.said.borrow();
-        let begins = said.iter().rposition(|said| !said.goes_on).unwrap_or(0);
         let told = said.last().map_or("", |said| &said.to);
         Cause {
             task: end(&lines(&said)).trim().into(),
             is_theirs: true,
-            asked: AskedFor::in_words(&lines(&said[begins..]))
+            asked: AskedFor::in_words(&lines(request(&said)))
                 .to(told)
                 .in_the_tongue_of(&lines(&said)),
             ..Cause::default()
         }
     }
+}
+
+/// The last one, with what they said about it since.
+fn request(said: &[Said]) -> &[Said] {
+    let begins = said.iter().rposition(|said| !said.goes_on);
+    &said[begins.unwrap_or(0)..]
 }
 
 /// Each time they spoke on a line of its own.
@@ -362,14 +393,23 @@ mod tests {
     fn what_a_model_put_in_words_is_not_in_theirs() {
         let asked = Asked::default();
         asked.hear("find the invoice", true, false);
+        asked.hear("read me that page", true, false);
+        asked.hear("only the end", true, true);
+        let said = asked.in_their_words().unwrap();
+        assert_eq!(said.all, "find the invoice\nread me that page\nonly the end");
+        assert_eq!(said.now, "read me that page\nonly the end");
+        assert_eq!(said.yes_to, "");
+        asked.told("Shall I remember that?");
+        asked.hear("yes", true, true);
+        assert_eq!(asked.in_their_words().unwrap().yes_to, "Shall I remember that?");
         asked.hear(&"and the letter ".repeat(MAX_WORDS), true, true);
         let said = asked.in_their_words().unwrap();
         assert!(
-            said.starts_with("and the letter ") && said.len() > MAX_WORDS,
+            said.all.starts_with("and the letter ") && said.now.len() > MAX_WORDS,
             "all of the last"
         );
         let asked = Asked::once(Cause::request("find the invoice".into()));
-        assert_eq!(asked.in_their_words().as_deref(), Some("find the invoice"));
+        assert_eq!(asked.in_their_words(), Some(Theirs::request("find the invoice")));
         asked.adds("and the letter of Ana", AskedFor::in_words("that one too"));
         assert_eq!(asked.in_their_words(), None);
         let job = Cause {

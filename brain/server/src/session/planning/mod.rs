@@ -433,7 +433,7 @@ impl Planning {
         let own = &place.config.remembered;
         let in_their_words = at_work.asked.in_their_words();
         if let Some(words) = in_their_words.filter(|_| place.terms.mode() != Mode::DryRun) {
-            remembered::overhears(own, &words);
+            remembered::overhears(own, &words.now);
         }
         let mut briefing = self.briefing(task, at_work.turn.trace());
         briefing
