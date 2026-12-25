@@ -61,11 +61,9 @@ async fn waits_for_the_screen_when_it_asks_for_the_one_that_it_has() {
     assert_eq!(asked_again(Some(400), 0, "LOOK").await, (550, 2));
     assert_eq!(asked_again(Some(400), 0, "It is not there yet.\nLOOK").await, (550, 2));
     assert_eq!(asked_again(None, 0, "LOOK").await, (1000, 2), "nothing comes");
-    assert_eq!(
-        asked_again(Some(400), 2000, "LOOK").await,
-        (2000, 2),
-        "it came meanwhile"
-    );
+    // It came meanwhile. The two pictures are compared on another thread, and by then
+    // this has looked once.
+    assert_eq!(asked_again(Some(400), 2000, "LOOK").await, (2010, 2));
 }
 
 /// Asks a model that writes LOOK so many times, on a screen that shows something new at
@@ -84,13 +82,16 @@ async fn waited(looks: usize, shows_new: impl IntoIterator<Item = u64>) -> (Answ
     };
     let watches = async {
         let mut asked = vec![];
-        while !is_over.get() {
+        loop {
+            // The last reply can end the work in the same moment.
             if model.turns() > asked.len() {
                 asked.push(start.elapsed().as_secs());
             }
+            if is_over.get() {
+                return asked;
+            }
             sleep(Duration::from_millis(100)).await;
         }
-        asked
     };
     let shows = async {
         for at in shows_new {
