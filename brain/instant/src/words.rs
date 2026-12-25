@@ -13,8 +13,8 @@ const BEFORE: [&str; 10] = [
 ];
 /// They make a question of a request.
 const ASKING: [&str; 6] = ["can you", "could you", "puedes", "podrias", "me puedes", "me podrias"];
-/// What comes after it.
-const AFTER: [&str; 2] = ["thanks", "gracias"];
+/// What comes after it. "Baja, a ver": they want to look.
+const AFTER: [&str; 3] = ["thanks", "gracias", "a ver"];
 
 /// Spanish verbs as an order says them, and the other ways to ask for it.
 const VERBS: [(&str, &[&str]); 42] = [
@@ -247,6 +247,7 @@ mod tests {
             ("Vale. Abre Slack, por favor.", "Abre Slack"),
             ("Oye… ábreme Slack, porfa", "ábreme Slack"),
             ("Abre Slack. Mm-hmm.", "Abre Slack."),
+            ("Baja un poco, a ver.", "Baja un poco"),
             ("Uh, open Slack", "open Slack"),
             ("Hmm, a ver, abre Slack", "abre Slack"),
             ("Oh, open Slack", "open Slack"),

@@ -30,8 +30,19 @@ const LOUDER: &[&str] = &["subelo|subela [mas]", "mas alto|alta|fuerte"];
 const SOFTER: &[&str] = &["bajalo|bajala [mas]", "mas bajo|baja|flojo"];
 /// Of songs, of tabs, and of the parts of a page. Not "otra vez": that may be the
 /// same song.
-const NEXT: &[&str] = &["[the] next [one]", "[la] siguiente"];
-const PREVIOUS: &[&str] = &["[the] previous [one]", "[la] anterior"];
+const NEXT: &[&str] = &[
+    "[the] next [one]",
+    "go|move|skip to the next [one]",
+    "[la] siguiente",
+    "ve [a|al] [la|el] siguiente",
+    "pasa|salta|cambia a|al [la|el] siguiente",
+];
+const PREVIOUS: &[&str] = &[
+    "[the] previous [one]",
+    "go [back] to the previous [one]",
+    "[la] anterior",
+    "ve|vuelve|pasa|cambia a|al [la|el] anterior",
+];
 const PLAY: &[&str] = &["play", "dale al play"];
 /// Of a text that waits to be sent.
 const SEND_IT: &[&str] = &[
@@ -93,9 +104,10 @@ impl Last {
         Some(Last { at, act })
     }
 
-    /// It went down a page.
+    /// It went up a page. After one down "next" is an order as well, and that may be one
+    /// of their own words.
     pub fn scrolled(at: f64) -> Last {
-        let act = Act::Scroll(Reach::Pages(1.0));
+        let act = Act::Scroll(Reach::Pages(-1.0));
         Last { at, act }
     }
 
@@ -161,6 +173,8 @@ impl Last {
                     Reach::NextSection
                 } else if is_by_sections && says(&[PREVIOUS]) {
                     Reach::PreviousSection
+                } else if !little && goes_on_below(by) && says(&[NEXT]) {
+                    by.clone()
                 } else if says(&[DOWN, FURTHER_DOWN]) {
                     Reach::Pages(far)
                 } else if says(&[UP, FURTHER_UP]) {
@@ -235,6 +249,11 @@ fn goes_to_a_tab(keys: &[Key]) -> bool {
 /// The two keys it is one of, when it changes how much there is of something.
 fn level(key: Key) -> Option<[Key; 2]> {
     LEVELS.into_iter().find(|keys| keys.contains(&key))
+}
+
+/// Who went down a page or a piece of one can ask for the next.
+fn goes_on_below(by: &Reach) -> bool {
+    way(by) > 0.0 && *by != Reach::Bottom
 }
 
 /// 1 is down, -1 is up, and 0 is neither.

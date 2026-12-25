@@ -4,12 +4,15 @@
 //! In some fields a Return begins a new line, a button can be off, and a page
 //! can be too busy. Who only posts the key hears nothing of that. In a browser the
 //! field can go with its page, and the next one may take its time.
+//!
+//! After a Return, a field of one line may keep it: a search does, and so does a
+//! size. Only one for a message has to be empty.
 
 use std::time::{Duration, Instant};
 
 use dardo_lines::Deed;
 use dardo_protocol::NotDone;
-use dardo_system::{Desk, Handle};
+use dardo_system::{Desk, Facts, Handle};
 
 use super::Runner;
 use crate::brake::Ticket;
@@ -30,6 +33,8 @@ const LEAVES_WITHIN: Duration = Duration::from_millis(700);
 pub(super) const LOADS_WITHIN: Duration = Duration::from_secs(5);
 /// So many letters tell a text by its start. The field may still change its end.
 const START: usize = 24;
+/// What a field for a message is called, in the languages that Dardo hears.
+const MESSAGE: &str = "message|mensaje|nachricht|messaggi|mensagem|bericht|wiadomo|μήνυμα|رسالة|メッセージ|메시지|消息|信息|訊息|tin nhắn";
 
 struct Draft {
     field: Handle,
@@ -66,6 +71,9 @@ impl Runner {
         let keys = self.keys_of(order, scope)?;
         let app = self.desk.elements(app_of(&*self.desk, keys)?);
         let (field, facts) = self.field_of(&app).filter(|(_, facts)| !facts.is_secret())?;
+        if !clicks(order) && may_keep_it(&facts) {
+            return None;
+        }
         let window = facts
             .area
             .and_then(|area| self.desk.window_of(app.pid(), area.center()));
@@ -90,6 +98,26 @@ impl Runner {
         let window = is_browser.then(|| shown_by(&self.desk.glance(app))).flatten()?;
         Some(AtRest::of(&window, Instant::now() + TELLS_WITHIN))
     }
+}
+
+/// What a button sends is gone, whatever it was written in.
+fn clicks(order: &Order) -> bool {
+    match order {
+        Order::Act(action) => matches!(action, Action::Click { .. }),
+        Order::Use(it) => it.deed == Deed::Press,
+        _ => false,
+    }
+}
+
+/// Of one line, and for no message: what is still there after a Return says nothing.
+fn may_keep_it(field: &Facts) -> bool {
+    let names = [&field.title, &field.label, &field.placeholder, &field.id].map(|name| name.to_lowercase());
+    let is_for_a_message = || {
+        MESSAGE
+            .split('|')
+            .any(|word| names.iter().any(|name| name.contains(word)))
+    };
+    field.role != "AXTextArea" && !is_for_a_message()
 }
 
 /// Whether a text that has been in its field for so long can still leave it.

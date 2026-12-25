@@ -40,7 +40,8 @@ const PLACES: &[(Reach, &[&str])] = &[
     (
         Reach::Bottom,
         &[
-            "baja [abajo] del todo",
+            // The ear writes "el" for "del".
+            "baja [abajo] del|el todo",
             "[scroll|baja|ve] hasta abajo",
             "scroll|baja|ve al final|fondo [de la pagina]",
             "[scroll|baja|ve] hasta el final|fondo [de la pagina]",
@@ -52,7 +53,7 @@ const PLACES: &[(Reach, &[&str])] = &[
     (
         Reach::Top,
         &[
-            "sube [arriba] del todo",
+            "sube [arriba] del|el todo",
             "[scroll|sube|ve|vuelve] hasta arriba",
             "ve|vuelve arriba [del todo]",
             "scroll|sube|ve|vuelve al principio|inicio|comienzo [de la pagina]",

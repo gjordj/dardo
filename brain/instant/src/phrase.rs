@@ -21,7 +21,7 @@ use crate::orders;
 use crate::path::path;
 use crate::report;
 use crate::scroll::{is_to_read, scroll};
-use crate::tab::{number_alone, numbered, place_to_go_to, tab_to_go_to};
+use crate::tab::{number_alone, numbered, numbered_there, place_to_go_to, tab_to_go_to};
 use crate::to_do;
 use crate::words::{
     as_order, split_first, without_a_bit, without_courtesies, without_courtesies_before, without_first, without_last,
@@ -62,8 +62,12 @@ pub fn is_dictation(begins: &str) -> bool {
     dictation::Order::read(&words, asked.asks, true).is_some()
 }
 
-/// The tab of the terminal that is meant by who says nothing but its number.
+/// The tab of the terminal that is meant by who says nothing but its number, in any of the languages.
 pub fn tab_alone(text: &str) -> Option<u8> {
+    number(text).or_else(|| in_english(text).iter().find_map(|said| number(said)))
+}
+
+fn number(text: &str) -> Option<u8> {
     number_alone(without_stutter(without_courtesies(strip(text)).words))
 }
 
@@ -87,7 +91,7 @@ pub fn in_english_or_spanish(text: &str, situation: &Situation) -> Option<Intent
     let last = situation.last.as_ref().filter(|last| last.is_fresh(situation.now));
     // The programs for the other systems show no cards and know no tabs.
     let is_mac = situation.platform == Platform::Macos;
-    if let Some(nth) = tab_alone(text) {
+    if let Some(nth) = number(text) {
         // It may be the rest of a text that waits.
         let is_a_tab = is_mac && situation.numbers && !last.is_some_and(Last::waits);
         return is_a_tab.then_some(Intent::Tab(Tab::OfTheTerminal(Nth::At(nth))));
@@ -155,7 +159,9 @@ pub fn in_english_or_spanish(text: &str, situation: &Situation) -> Option<Intent
     }
     let goes = || {
         let said = split(request);
-        numbered(&words, situation.app)
+        let by_its_number = numbered(&words, situation.app)
+            .or_else(|| numbered_there(&words, situation.app).filter(|_| situation.numbers));
+        by_its_number
             .or_else(|| tab_to_go_to(&words, &said, situation.overheard).map(|name| Intent::Tab(Tab::Named(name))))
             .or_else(|| place_to_go_to(&words, &said, situation))
     };

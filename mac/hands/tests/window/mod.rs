@@ -105,7 +105,7 @@ pub fn show() {
     window.setCollectionBehavior(NSWindowCollectionBehavior::CanJoinAllSpaces);
     let field = NSTextField::textFieldWithString(ns_string!(""), main);
     field.setFrame(NSRect::new(NSPoint::new(20.0, 150.0), NSSize::new(180.0, 24.0)));
-    field.setAccessibilityLabel(Some(ns_string!("Name")));
+    field.setAccessibilityLabel(Some(ns_string!("Message")));
     let colour = NSPopUpButton::initWithFrame_pullsDown(
         NSPopUpButton::alloc(main),
         NSRect::new(NSPoint::new(20.0, 100.0), NSSize::new(180.0, 26.0)),
