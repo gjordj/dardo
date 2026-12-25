@@ -285,14 +285,20 @@ impl Runner {
     }
 
     /// A step that the model took without looking can end in the chat of somebody
-    /// else. What it writes is not for them.
+    /// else. What it writes is not for them, nor for whoever has it already.
     fn for_whom_it_knows(&self, cmd: &Command, checked: Verdict) -> Result<Verdict, Refusal> {
+        let hands = &self.parts.hands;
         let writes = cmd.typed().is_some() || cmd.presses_return();
         let who = checked.target.as_deref().filter(|_| writes).and_then(reader);
-        match who.filter(|who| !self.parts.hands.knows(who)) {
-            Some(who) => Err(refusal::for_a_stranger(&cmd.written, who)),
-            None => Ok(checked),
+        if let Some(who) = who.filter(|who| !hands.knows(who)) {
+            return Err(refusal::for_a_stranger(&cmd.written, who));
         }
+        if checked.sends_to_somebody()
+            && let Some(who) = hands.may_have_theirs()
+        {
+            return Err(refusal::may_be_there(&cmd.written, &who));
+        }
+        Ok(checked)
     }
 
     /// What has the keys as the user is asked about a line for it, if anybody can

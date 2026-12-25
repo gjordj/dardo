@@ -154,6 +154,22 @@ pub fn for_a_stranger(line: &str, who: &str) -> Refusal {
     }
 }
 
+/// Nobody gets a message twice.
+pub fn may_be_there(line: &str, who: &str) -> Refusal {
+    let what = format!(
+        "the message to {} may be there already, and the list does not say so",
+        quote(who)
+    );
+    let then = "look at that chat. If it is there, begin your next reply with its tick. If not, write the line again";
+    Refusal {
+        why: format!("refused: {what}: {then}"),
+        advice: Some(format!(
+            "{line} refused, and nothing was sent: {what}. Before you go on, {then}."
+        )),
+        ends_turn: true,
+    }
+}
+
 /// They asked for less than that, and hear nothing of it.
 pub fn unasked(line: &str, why: &str) -> Refusal {
     Refusal {
