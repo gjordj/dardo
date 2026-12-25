@@ -35,7 +35,9 @@ impl There {
 fn a_number_alone_can_be_for_the_model() {
     let off = Situation { numbers: false, ..LIVE };
     assert_for_the_model(off.clone(), &["Dos.", "3", "la tres", "Number four"]);
-    assert_orders(off, &[("press cmd+2", &["Tab dos.", "Go to tab two."])]);
+    assert_orders(off.clone(), &[("press cmd+2", &["Tab dos.", "Go to tab two."])]);
+    let app = Some("Terminal");
+    assert_for_the_model(Situation { app, ..off }, &["Vete a la dos.", "Go to the fourth."]);
 }
 
 fn there() -> There {
@@ -238,7 +240,6 @@ fn a_tab_is_gone_to_by_its_number() {
             // In a browser that is the last one, whatever its number.
             "Vete al tab nueve.",
             "Vete al tab 12.",
-            "La última pestaña.",
             "Una pestaña.",
             // The end of what they said before.
             "La segunda pestaña.",
@@ -254,6 +255,79 @@ fn a_tab_is_gone_to_by_its_number() {
     }
 }
 
+/// Nobody says "tab" there each time, and the ear leaves out the "a" of "a la".
+#[test]
+fn in_a_terminal_a_number_is_enough() {
+    let table: &[(&str, &[&str])] = &[
+        (
+            "tab 3",
+            &[
+                "Vete a la tres.",
+                "Vete la tres.",
+                "Vete al tres.",
+                "Vale, vete, vete a la tres.",
+                "Vete a la 3.",
+                "Vamos a la número tres.",
+                "Cambia a la tres.",
+                "Pasa a la tres.",
+                "Vuelve a la tres.",
+                "Vete a la tercera.",
+                "Go to three.",
+                "Switch to number three.",
+                "Go back to 3.",
+                "Go to the third.",
+                "Go to the third one.",
+            ],
+        ),
+        ("tab 4", &["Go to the fourth.", "Vete a la cuarta."]),
+        ("tab 1", &["Go to one.", "Vete a la primera."]),
+        (
+            "tab last",
+            &["Vete a la última.", "Vete la última.", "Go to the last one."],
+        ),
+    ];
+    for app in ["Terminal", "Ghostty"] {
+        assert_orders(Situation { app: Some(app), ..LIVE }, table);
+    }
+    // Elsewhere it may be one of a list, or a tab of the terminal.
+    for app in ["Google Chrome", "Notes"] {
+        let app = Some(app);
+        let texts = [
+            "Vete a la tres.",
+            "Vete a la tercera.",
+            "Go to three.",
+            "Go to the fourth.",
+        ];
+        assert_for_the_model(Situation { app, ..LIVE }, &texts);
+    }
+    let app = Some("Terminal");
+    assert_for_the_model(
+        Situation { app, ..LIVE },
+        &[
+            // Of the clock.
+            "Vete a las tres.",
+            "Vamos a la una.",
+            // Something is done to it, or it is part of something.
+            "Cambia la tres.",
+            "Salta la tres.",
+            "Mete la tres.",
+            "Cierra la tres.",
+            "Vete a la tres y dile que pare.",
+            "Vete a la tercera línea.",
+            "Go to three of them.",
+            "Vamos tres.",
+            "Vamos primero.",
+            "Go first.",
+            // It may be the one where they were last.
+            "Vuelve a la última.",
+            "Go back to the last one.",
+            "Go to the one.",
+            "Go to the next one.",
+            "Vete a la 216.",
+        ],
+    );
+}
+
 /// The only place that nobody has to count.
 #[test]
 fn the_last_tab_is_gone_to_as_the_last() {
@@ -263,6 +337,9 @@ fn the_last_tab_is_gone_to_as_the_last() {
         "Vete allá al último tap.",
         "Vale, vete a la última pestaña.",
         "Go to the last tab.",
+        "La última pestaña.",
+        "Último tab.",
+        "The last tab.",
     ];
     for (app, goes) in [
         ("Google Chrome", "press cmd+9"),
@@ -274,7 +351,16 @@ fn the_last_tab_is_gone_to_as_the_last() {
     for (line, goes) in [("press cmd+1", "press cmd+9"), ("tab 1", "tab last")] {
         assert_orders(
             after(line),
-            &[(goes, &["A la última.", "Vete a la última.", "The last one."])],
+            &[(
+                goes,
+                &[
+                    "A la última.",
+                    "Vete a la última.",
+                    "La última.",
+                    "Última.",
+                    "The last one.",
+                ],
+            )],
         );
     }
     let in_notes = Situation {
@@ -287,7 +373,10 @@ fn the_last_tab_is_gone_to_as_the_last() {
         &[
             "Vete al último mensaje.",
             "Cierra la última pestaña.",
+            "Close the last tab.",
+            "The last tab I had open.",
             "Vete a la última.",
+            "La última.",
         ],
     );
 }
@@ -398,13 +487,63 @@ fn after_a_tab_the_next_one_is_a_tab() {
             after(line),
             &[
                 (goes, second),
-                ("press control+tab", &["Siguiente.", "La siguiente.", "The next one."]),
-                ("press control+shift+tab", &["La anterior.", "The previous one."]),
+                (
+                    "press control+tab",
+                    &[
+                        "Siguiente.",
+                        "La siguiente.",
+                        "Vete a la siguiente.",
+                        "Pasa a la siguiente.",
+                        "The next one.",
+                        "Go to the next one.",
+                    ],
+                ),
+                (
+                    "press control+shift+tab",
+                    &[
+                        "La anterior.",
+                        "Vete al anterior.",
+                        "Vuelve a la anterior.",
+                        "The previous one.",
+                        "Go back to the previous one.",
+                    ],
+                ),
             ],
         );
     }
-    assert_for_the_model(after("press cmd+b"), &["A la segunda.", "Siguiente."]);
+    assert_for_the_model(
+        after("press cmd+b"),
+        &["A la segunda.", "Siguiente.", "Vete a la siguiente."],
+    );
     assert_eq!(recognize("A la segunda.", &LIVE), None);
+}
+
+/// Down a page, as far as before.
+#[test]
+fn after_a_piece_of_a_page_the_next_one_is_a_piece() {
+    let next = &[
+        "Siguiente.",
+        "La siguiente.",
+        "Vete a la siguiente.",
+        "The next one.",
+        "Next.",
+    ];
+    for line in ["scroll 640 400 down", "scroll 640 400 down 0.5", "scroll 640 400 0 360"] {
+        assert_orders(after(line), &[(line, next)]);
+    }
+    assert_orders(after("press nexttrack"), &[("press nexttrack", next)]);
+    // Upwards, at the end and at a word that they looked for there is no next piece.
+    for line in [
+        "scroll 640 400 up",
+        "scroll 640 400 bottom",
+        "scroll 640 400 \"Installation\"",
+    ] {
+        assert_for_the_model(after(line), next);
+    }
+    assert_for_the_model(
+        after("scroll 640 400 down"),
+        &["La anterior.", "Siguiente página.", "Abre la siguiente.", "Next week."],
+    );
 }
 
 /// As people say it while they look at a page: in pieces, and twice.
@@ -433,7 +572,7 @@ fn a_bit_more_is_said_in_many_ways() {
             ("scroll 640 400 down 0.33", down),
             (
                 "scroll 640 400 down",
-                &["Vete para abajo.", "Baja, baja.", "Y baja más."],
+                &["Vete para abajo.", "Baja, baja.", "Y baja más.", "Baja, a ver."],
             ),
         ],
     );

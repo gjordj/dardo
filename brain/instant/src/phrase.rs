@@ -21,7 +21,7 @@ use crate::orders;
 use crate::path::path;
 use crate::report;
 use crate::scroll::{is_to_read, scroll};
-use crate::tab::{number_alone, numbered, place_to_go_to, tab_to_go_to};
+use crate::tab::{number_alone, numbered, numbered_there, place_to_go_to, tab_to_go_to};
 use crate::to_do;
 use crate::words::{
     as_order, split_first, without_a_bit, without_courtesies, without_courtesies_before, without_first, without_last,
@@ -155,7 +155,9 @@ pub fn in_english_or_spanish(text: &str, situation: &Situation) -> Option<Intent
     }
     let goes = || {
         let said = split(request);
-        numbered(&words, situation.app)
+        let by_its_number = numbered(&words, situation.app)
+            .or_else(|| numbered_there(&words, situation.app).filter(|_| situation.numbers));
+        by_its_number
             .or_else(|| tab_to_go_to(&words, &said, situation.overheard).map(|name| Intent::Tab(Tab::Named(name))))
             .or_else(|| place_to_go_to(&words, &said, situation))
     };
