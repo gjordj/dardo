@@ -65,6 +65,8 @@ pub(crate) fn judge(cmd: &Command, on: &[Arc<Element>], held: &Held, platform: P
 
 #[cfg(test)]
 mod tests {
+    use std::slice;
+
     use super::*;
     use crate::testing::{element, line, typed};
 
@@ -101,7 +103,7 @@ mod tests {
             for hides in [password(), shown.clone()] {
                 assert!(is_denied(&cmd, &[hides], held, platform), "{text} {held:?}");
             }
-            assert!(!is_denied(&cmd, &[plain.clone()], held, platform), "{text}");
+            assert!(!is_denied(&cmd, slice::from_ref(&plain), held, platform), "{text}");
             assert!(!is_denied(&cmd, &[], held, platform), "{text}");
         }
     }
