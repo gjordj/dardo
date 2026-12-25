@@ -30,7 +30,6 @@ pub struct SpeechModel {
     /// It hears better when it is told the language, one of these. Empty: it
     /// hears which it is.
     pub languages: &'static [&'static str],
-    #[cfg_attr(not(feature = "engine"), expect(dead_code, reason = "nothing runs it"))]
     pub(crate) family: Family,
     pub(crate) folder: &'static str,
     pub(crate) repo: &'static str,
