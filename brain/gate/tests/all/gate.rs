@@ -1450,6 +1450,122 @@ async fn not_all_of_a_request_that_pays_costs_money() {
     }
 }
 
+/// "Order" and "Confirm" say nothing of money, and it goes out all the same. What stands
+/// beside them says so, or what was asked for, whoever wrote that and in whatever language.
+#[tokio::test]
+async fn what_costs_waits_for_a_yes_without_a_word_for_it_on_the_button() {
+    let sale = Arc::new(Element {
+        dialog: "Upgrade to Pro. $9.99 every month.".into(),
+        ..element("AXButton", "Confirm")
+    });
+    let of_a_program = |words: &str| AskedFor::by_a_program("Claude Code").in_its_words(words);
+    let theirs = AskedFor::in_words;
+    for asks in WAYS {
+        for (asked_for, on, question) in [
+            (
+                theirs("order me a flat white"),
+                button("Order"),
+                "Place the order? Say “yes, pay”",
+            ),
+            (
+                theirs("order me a flat white"),
+                button("Order €3.50"),
+                "Pay €3.50? Say “yes, pay”",
+            ),
+            (
+                theirs("rent Dune"),
+                button("Rent HD $3.99"),
+                "Press “Rent HD $3.99”? Say “yes, pay”",
+            ),
+            (
+                theirs("open the page"),
+                button("Subscribe, $9.99 a month"),
+                "Press “Subscribe, $9.99 a month”? Say “yes, pay”",
+            ),
+            (
+                theirs("open the page"),
+                sale.clone(),
+                "Press “Confirm” in “Upgrade to Pro. $9.99 every month.”? Say “yes, pay”",
+            ),
+            (
+                theirs("pídeme una pizza"),
+                button("Confirmar pedido"),
+                "¿Hago el pedido? Di «sí, paga»",
+            ),
+            (
+                theirs("resérvame una habitación en Lugo"),
+                button("Reservar"),
+                "¿Pulso «Reservar»? Di «sí, paga»",
+            ),
+            (
+                theirs("get me an Uber"),
+                button("Confirm UberX"),
+                "Press “Confirm UberX”? Say “yes, pay”",
+            ),
+            (
+                theirs("compra el billete"),
+                button("Conferma"),
+                "¿Pulso «Conferma»? Di «sí, paga»",
+            ),
+            (
+                theirs("achète-moi ce billet"),
+                button("Confirmer"),
+                "Press “Confirmer”? Say “yes, pay”",
+            ),
+            (
+                of_a_program("buy the coffee in the cart"),
+                button("Done"),
+                "Claude Code: Press “Done”? Say “yes, pay”",
+            ),
+        ] {
+            let mut desk = desk();
+            desk.settings.asks = asks;
+            desk.user.asked_for.replace(asked_for);
+            judged(&desk.gate(), "", "click 5 5", Some(&on)).await;
+            assert_eq!(desk.heard()[1..], [format!("asked: {question}")], "{asks:?}");
+        }
+    }
+}
+
+/// Whoever is asked for a "yes, pay" where no money goes out learns to say it to anything.
+#[tokio::test]
+async fn what_costs_nothing_asks_for_no_payment() {
+    let shares = Arc::new(element("AXTextField", "Share with"));
+    for asks in WAYS {
+        for (words, text, on) in [
+            ("book a table for two", "click 5 5", button("Reserve")),
+            ("subscribe to the channel", "click 5 5", button("Subscribe")),
+            ("check out this page", "click 5 5", button("OK")),
+            ("order these by date", "click 5 5", button("Done")),
+            ("transfer the file to Ana", "click 5 5", button("Transfer")),
+            ("transfer the file to Ana", "click 5 5", button("Confirm")),
+            ("check out this page and send the link", "press return", shares.clone()),
+        ] {
+            let mut desk = desk();
+            desk.settings.asks = asks;
+            let became = becomes(&desk, AskedFor::in_words(words), &[(text, Some(&on))]).await;
+            assert_ne!(became, ["asked"], "{words}: {on:?}, {asks:?}");
+        }
+    }
+}
+
+/// "Pay Ana 20 and tell her thanks": some send money in a chat, and the field for what it is
+/// about is a message, too.
+#[tokio::test]
+async fn a_message_to_somebody_who_is_paid_may_be_the_money() {
+    let message = Arc::new(element("AXTextField", "Message"));
+    let mut desk = desk();
+    desk.settings.asks = Asks::Never;
+    for (words, becomes_of) in [
+        ("pay Ana 20 and tell her thanks", "asked"),
+        ("paga 20 € a Ana y dile gracias", "asked"),
+        ("pay the bill and tell Ana thanks", "runs"),
+    ] {
+        let became = becomes(&desk, AskedFor::in_words(words), &[("press return", Some(&message))]).await;
+        assert_eq!(became, [becomes_of], "{words}");
+    }
+}
+
 /// Off means that it always asks before it sends, also what they asked it to send. To run
 /// a command and to look for something sends nothing to anybody.
 #[tokio::test]

@@ -237,7 +237,7 @@ impl Gate {
         let threshold = self.settings.threshold;
         let asks = match case.harmless {
             true => None,
-            false => floor::asks(cmd, &landing.targets, case.plain, case.asked.pays()),
+            false => floor::asks(cmd, &landing.targets, case.plain, case.asked),
         };
         let target = asks.as_ref().map(|asks| asks.on.clone());
         let asks = asks.map(|asks| Verdict::confirm(asks.why).doing(asks.does));
@@ -314,7 +314,7 @@ impl Gate {
     /// that wants it, or it is money or a message of which they always hear.
     pub fn asks(&self) -> bool {
         let asked = self.user.asked_for();
-        let always_hears = !self.settings.may.sends || asked.pays() || asked.program().is_some();
+        let always_hears = !self.settings.may.sends || asked.may_cost() || asked.program().is_some();
         self.settings.asks != Asks::Never || always_hears
     }
 

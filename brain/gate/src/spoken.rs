@@ -11,7 +11,7 @@ use crate::reading::normalize;
 use crate::word_tables as tables;
 
 /// What stands for a name in braces.
-const NAMES: [(&str, &str); 9] = [
+const NAMES: [(&str, &str); 15] = [
     // "envíaselo", "bórralas"
     ("{it}", "(?:me|te|se|nos|os)?(?:l[aoe]s?)?"),
     // The same, but not for who talks: "respóndele", no "respóndeme".
@@ -34,6 +34,29 @@ const NAMES: [(&str, &str); 9] = [
     (
         "{envio}",
         "(?:envio|enviare|mando|mandare|doy|publico|paso|digo|contesto)",
+    ),
+    ("{them_or_me}", "(?:me|us|him|her|them)"),
+    // Any but "and": more is asked for behind it.
+    ("{word}", "(?:[^a ][^ ]*|a(?:[^n ][^ ]*)?|an(?:[^d ][^ ]*)?|and[^ ]+)"),
+    ("{taxi}", "(?:taxi|cab|uber|cabify|lyft|ride)"),
+    // Whoever books or gets one of these pays for it. A table, an appointment and a room to
+    // meet in cost nothing.
+    (
+        "{trip}",
+        "(?:taxis?|cabs?|ubers?|cabify|lyft|rides?|tickets?|flights?|trains?|hotels?|hostels?|rooms?|suites?|cars?|\
+         billetes?|entradas?|vuelos?|tren|hoteles|hostal|habitacion(?:es)?|coches?|viajes?)",
+    ),
+    (
+        "{meal}",
+        "(?:food|breakfast|lunch|dinner|pizzas?|burgers?|sushi|tacos?|sandwich(?:es)?|coffees?|teas?|beers?|latte|\
+         cappuccino|flat white|cookies?|comida|desayuno|almuerzo|cena|hamburguesas?|bocadillos?|kebabs?|cafes?|\
+         cervezas?|galletas?)",
+    ),
+    // Not "a flight status" nor "a pizza recipe".
+    (
+        "{and_so}",
+        "(?:$| (?:to|from|for|in|at|on|with|near|and|now|please|today|tonight|tomorrow|\
+         al?|de|del|desde|hasta|para|en|con|por|y|ahora|hoy|manana))",
     ),
 ];
 

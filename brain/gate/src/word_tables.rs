@@ -85,27 +85,19 @@ pub(crate) const RISKY: &[Risky] = &[
             // Spanish
             "compra|comprar|paga|pagar|transfiere|transferir|pago|realizar pedido|pagando|pagos|comprando",
             // French
-            "achète|acheter|paie|paye|payer|transfère|transférer|virement|paiement|commander|valider la commande",
-            "payez|payant|paiements|achetez|achat",
+            PAYS_ELSEWHERE[0],
+            "transfère|transférer|virement|paiement|paiements|commander|payant|achat",
             // German
-            "kaufe|kaufen|bezahle|bezahlen|zahle|zahlen|überweise|überweisen|zahlung|bestellen",
-            "zahlungspflichtig bestellen|kauft|kauf|bezahlung|zahlungen",
+            PAYS_ELSEWHERE[1],
+            "zahlen|zahlung|zahlungen|bezahlung",
             // Portuguese
-            "compre|pague|transfira|pagamento|finalizar compra|pagando|pagamentos|comprando",
+            PAYS_ELSEWHERE[2],
+            "transfira|pagamento|pagamentos|pagando|comprando",
             // Russian
-            "купи|купить|оплати|оплатить|переведи|перевести|оплата|заказать|оформить заказ|оплаты|оплачиваю",
-            "оплатите|покупка|покупки|купите",
+            PAYS_ELSEWHERE[3],
+            "переведи|перевести|оплата|оплаты|оплачиваю|покупка|покупки",
         ],
-        anywhere: &[
-            // Arabic
-            "اشتر|ادفع|دفع|شراء|حوالة|تحويل الأموال|تحويل الاموال|تحويل المبلغ|تحويل مالي",
-            // Hindi
-            "खरीद|भुगतान|ऑर्डर करें",
-            // Chinese (simplified, traditional), Japanese
-            "购买|付款|支付|转账|下单|購買|轉帳|購入|支払|送金|注文する|注文を確定|注文確定",
-            // Korean
-            "구매|결제|송금|주문하|주문 확정|구입",
-        ],
+        anywhere: PAYS_ANYWHERE,
     },
     Risky {
         effect: Effect::SignsIn,
@@ -155,6 +147,30 @@ pub(crate) const RISKY: &[Risky] = &[
     },
 ];
 
+/// What pays in French, German, Portuguese and Russian. In a request it counts as well, so
+/// only verbs are here, and none that is something else, too: "transférer" moves files,
+/// "zahlen" are numbers, "перевести" translates, and "Commander" is a name in English.
+pub(crate) const PAYS_ELSEWHERE: [&str; 4] = [
+    "achète|acheter|achetez|paie|paye|payer|payez|valider la commande",
+    "kauf|kaufe|kaufen|kauft|bezahle|bezahlen|zahle|überweise|überweisen|bestellen|zahlungspflichtig bestellen",
+    "compre|pague|finalizar compra",
+    "купи|купить|купите|оплати|оплатить|оплатите|заказать|оформить заказ",
+];
+/// The same, anywhere in the text.
+pub(crate) const PAYS_ANYWHERE: &[&str] = &[
+    // Arabic
+    "اشتر|ادفع|دفع|شراء|حوالة|تحويل الأموال|تحويل الاموال|تحويل المبلغ|تحويل مالي",
+    // Hindi
+    "खरीद|भुगतान|ऑर्डर करें",
+    // Chinese (simplified, traditional), Japanese
+    "购买|付款|支付|转账|下单|購買|轉帳|購入|支払|送金|注文する|注文を確定|注文確定",
+    // Korean
+    "구매|결제|송금|주문하|주문 확정|구입",
+];
+/// Only in a request: "commande-moi une pizza", "bestell mir eine".
+pub(crate) const ORDERS_ELSEWHERE: &str = "command(?:e|er|ez)(?:[- ](?:moi|nous))? \
+     (?:un|une|des|deux|trois|la|le|les|ce|cette|ces)|bestell(?:e|t)?";
+
 /// Money moves by these, too, and not only with an amount. Whole words.
 pub(crate) const MOVES_MONEY: &[&str] = &[
     // English, Spanish
@@ -179,10 +195,10 @@ pub(crate) const MONEY_ANYWHERE: &[&str] = &["نقود|أموال|اموال|प
 
 /// They follow an amount. Whole words.
 pub(crate) const CURRENCIES: &str = "euros?|eur|dollars?|usd|bucks|pounds?|gbp|quid|cents?|francs?|chf|btc|eth|\
-     d[oó]lar(?:es)?|libras|pesos?|c[eé]ntimos?|centavos?|reais|pavos|рублей|рубля|руб";
+     d[oó]lar(?:es)?|libras|pesos?|c[eé]ntimos?|centavos?|reais|pavos|рублей|рубля|руб|zł|pln|đ|vnd";
 
 /// They stand before or after one. The inside of a class.
-pub(crate) const CURRENCY_SIGNS: &str = "€$£¥₹₽₩₺₿元円원";
+pub(crate) const CURRENCY_SIGNS: &str = "€$£¥₹₽₩₺₿₫元円원";
 
 /// The name of a button that agrees to what is on the page starts like this.
 /// Where that is about money, it pays: "Confirm". Whole words.
@@ -196,6 +212,22 @@ pub(crate) const AGREES: &[&str] = &[
     // Arabic, Hindi, Chinese, Japanese, Korean
     "تأكيد|تاكيد|موافق|पुष्टि करें|确认|確認|確定|同意|確定する|확인|동의",
 ];
+
+/// Behind the word of a button that orders something, these show an order that is made or
+/// lead to where one is: "Order 1234, $24", "Order details", "Rent from $3".
+pub(crate) const ORDERS_NOTHING: &str =
+    r"\d{3,}|(?:total|history|details?|status|summary|number|date|id|no|from|desde|ab|online)\b";
+
+/// The question of a page about the cookies that it keeps, as a button answers it or a
+/// request speaks of it. In small letters.
+pub(crate) const COOKIES_OF_A_PAGE: &[&str] = &[
+    "(?:accept|allow|agree|reject|decline|refuse|deny|dismiss|close|get rid|acept|permit|rechaz|cierr|cerr|quit)\\w*\
+     (?: [^ ]+){0,2} cookies?",
+    "cookies? (?:banner|notice|pop-?up|settings|policy|preferences|dialog|question|window)",
+    "(?:aviso|ajustes|mensaje|ventana|politica|cartel|pregunta) de (?:las )?cookies",
+];
+/// Those that somebody eats, wherever the two are not told apart.
+pub(crate) const COOKIES: &str = "cookies?|galletas?";
 
 /// A button with one of these words opens the place to write an answer in, and
 /// in some apps it sends what is written there. Never one that also pays, such
@@ -378,9 +410,9 @@ pub(crate) const REQUESTS: &[(Effect, &[&str])] = &[
         &[
             "(?:re)?send(?:ing)?|submit(?:ting)?|repl(?:y|ying)|respond(?:ing)?|publish(?:ing)?|forward(?:ing)?|invite",
             "(?:tell|ask|answer|write back|write to|let|remind) {someone}",
-            "{first}(?:text|message|e-?mail|mail|post|tweet|share|comment)",
+            "{first}(?:text|message|e-?mail|mail|post|tweet|share|comment|transfer)",
             "(?:re)?envi(?:a|as|e|es|ar|ad|amos){it}|mand(?:a|as|e|es|ar|ad|amos){it}",
-            "public(?:a|as|ar|ad){it}|publiqu(?:e|es){it}|compart(?:e|es|ir|id|as?){it}",
+            "public(?:a|as|ar|ad){it}|publiqu(?:e|es){it}|compart(?:e|es|ir|id|as?){it}|transf(?:iere|erir|ieras?){it}",
             "respond(?:e|es|er|ed|as){them}|contest(?:a|as|e|es|ar|ad){them}|coment(?:a|ar){it}|invit(?:a|ar|es){it}",
             "(?:di|decir|digas?){to_them}|(?:escrib(?:e|es|ir)|pregunt(?:a|ar)|avis(?:a|ar)|pid(?:e|es)|pedir){to_them}",
             "(?:recuerda|recordar|confirma|confirmar|agradece|agradecer|pasa|pasar){to_them}",
@@ -402,9 +434,36 @@ pub(crate) const REQUESTS: &[(Effect, &[&str])] = &[
     (
         Effect::Pays,
         &[
-            "pay(?:ing)?|buy(?:ing)?|purchase|{first}order|transfer|check ?out|donate|invest|withdraw|top up|{first}sell",
-            "pag(?:a|ar|ues?){it}|compr(?:a|ar|es?){it}|transf(?:iere|erir|ieras?){it}|{first}vend(?:e|er|as?){it}",
-            "don(?:a|ar|es){it}|inv(?:ierte|ertir|iertas?){it}|recarg(?:a|ar|ues?){it} (?:el )?saldo",
+            "pay(?:ing)?|buy(?:ing)?|purchase|donate|invest|withdraw|top up",
+            "(?:{first}|(?:help me|let me|let's|we|also) )(?:order|rent)(?:ing)?",
+            "pag(?:a|ar|ues?){it}|compr(?:a|ar|es?){it}|alquil(?:a|ar|es?){it}|don(?:a|ar|es){it}",
+            "inv(?:ierte|ertir|iertas?){it} en|recarg(?:a|ar|ues?){it} (?:el )?saldo",
+            "contrat(?:a|ar|es?){it} (?:el|la|un|una|los|las|ese|esa|este|esta)",
+            // To check out a page is to look at it.
+            "{first}check ?out(?:(?: (?:now|please|for me))*$| (?:my|the|this) (?:cart|basket|bag|trolley))",
+            "check ?out with (?:my|apple pay|google pay|paypal|klarna)|(?:go|proceed|continue|on|me) to (?:the )?check ?out",
+            "(?:place|submit|confirm|complete|finish)(?:ing)? (?:the|an|my|this|that|our) (?:order|purchase)",
+            "(?:haz|hacer|tramit(?:a|ar)|confirm(?:a|ar)|complet(?:a|ar)|finaliz(?:a|ar)|realiz(?:a|ar)){it} \
+             (?:el|un|mi|este|ese) pedido",
+            // Who sells gets money. On the stock market the button has a price all the same.
+            "{first}sell(?: {word}){0,4} (?:shares?|stocks?|bitcoins?|btc|eth|crypto|etfs?|funds?)",
+            "{first}vend(?:e|er|as?){it}(?: [^ ]+){0,4} (?:acciones|bitcoins?|btc|eth|cripto(?:monedas)?|etfs?|fondos?)",
+            "(?:make|do) (?:an?|the) (?:bank |wire |money )?transfer|transfer(?: {word}){0,3} (?:savings|balance)",
+            "transf(?:iere|erir|ieras?){it}(?: [^ ]+){0,3} (?:ahorros|saldo)",
+            // A channel or a list costs nothing, and a table neither.
+            "(?:subscribe|upgrade|renew)(?: {word}){0,4} \
+             (?:plan|premium|pro|plus|subscription|membership|trial|month(?:ly)?|year(?:ly)?|annual(?:ly)?)",
+            "(?:suscrib(?:e|ir|as?)|renuev(?:a|e|as)|renovar){it}(?: [^ ]+){0,4} \
+             (?:plan|premium|pro|plus|suscripcion|abono|mes|mensual|ano|anual)",
+            "(?:book|reserve)(?:ing)?(?: {them_or_me})?(?: (?:an?|the|that|this|my|our|two|three|\\d+)(?: [^ ]+){0,2})? \
+             {trip}{and_so}",
+            "reserv(?:a|ar|es?){it}(?: (?:un|una|el|la|los|las|ese|esa|mi|dos|tres|\\d+)(?: [^ ]+){0,2})? {trip}{and_so}",
+            "(?:get|grab|hire)(?: {them_or_me})? (?:an?|some|two|three|\\d+)(?: [^ ]+)? {trip}{and_so}",
+            // "Grab a coffee with Ana" is written in a calendar.
+            "(?:get|grab) {them_or_me} (?:an?|some|two|three|\\d+)(?: [^ ]+)? {meal}{and_so}",
+            "(?:call|hail)(?: {them_or_me})? (?:an?|the) {taxi}|llam(?:a|ar){it}(?: a)? (?:un|el) {taxi}",
+            "(?:pid(?:e|es|as?)|pedir){it}(?: (?:un|una|unos|unas|el|la|los|las|dos|tres|\\d+)(?: [^ ]+)?)? (?:{trip}|{meal})",
+            "(?:cog(?:e|er)|sac(?:a|ar)){it} (?:un|una|dos|tres|\\d+)(?: [^ ]+)? {trip}{and_so}",
         ],
     ),
     (
@@ -470,10 +529,26 @@ pub(crate) const TURNS_OFF: &[&str] = &[
 
 /// It is money that goes out when money comes next: "send Marta 20 euros".
 pub(crate) const GIVES: &[&str] = &[
-    "send(?:ing)?|giv(?:e|ing)|wire|lend|tip",
+    "send(?:ing)?|giv(?:e|ing)|wire|lend|tip|transfer(?:ring)?|transf(?:iere|erir|ieras?){it}|inv(?:ierte|ertir|iertas?){it}",
     "(?:re)?envi(?:a|as|e|es|ar|ad|amos){it}|mand(?:a|as|e|es|ar|ad|amos){it}|haz{it}|hacer{it}|prest(?:a|ar|es?){it}",
     "pas(?:a|ar|es?){to_them}|d(?:a|ar|es?){to_them}|devuelv(?:e|es|as?){it}|devolver{it}|ingres(?:a|ar|es?){it}",
 ];
+
+/// So it is when somebody is paid, and then a number alone is money: "pay Ana 20",
+/// "transfer 50 to Ana". `{sum}` is the number, with its currency when they say it.
+pub(crate) const PAYS_THEM: &[&str] = &[
+    "(?:pay(?:ing)?|transfer(?:ring)?) (?:the )?{sum} (?:to|into|and)",
+    "pay(?:ing)? (?:(?:my|our) )?{someone} {sum}",
+    "transfer(?:ring)? (?:(?:my|our) )?{someone} {sum}(?:$| (?:for|from|and|now|please))",
+    "(?:pag(?:a|ar|ues?)|transf(?:iere|erir|ieras?)){it} (?:los |unos )?{sum} (?:al?|y)",
+    "(?:pag(?:a|ar|ues?)|transf(?:iere|erir|ieras?)){to_them} (?:los |unos )?{sum}",
+    "(?:pag(?:a|ar|ues?)|transf(?:iere|erir|ieras?)){it} al? (?:mi )?{someone}(?: {someone})? {sum}",
+];
+
+/// A bank moves money by it, and everybody else files: in a request.
+pub(crate) const TRANSFERS: &str = "transfer(?:ring)?|transf(?:iere|erir|ieras?){it}";
+/// The same on a button.
+pub(crate) const TRANSFER: &str = "transfer(?:s|ring|ir)?|transfiere|transfère|transférer|transfira";
 
 /// Unless one of these stands between the two: "send her the bill of 20 euros".
 pub(crate) const NOT_MONEY: &str = "that|saying|about|que|diciendo|sobre|clic|click|e-?mail|mail|text|message|link|file|invoice|bill|\
@@ -515,7 +590,7 @@ pub(crate) const NO_ORDER: &str = "no|nunca|jamas|ni|sin|tampoco|siempre|casi|so
 /// "no le digas que llego tarde" only changes the message.
 pub(crate) const NOTHING_SENT: &[&str] = &[
     "(?:don't|dont|do not|never) (?:text|message|e-?mail|mail|write|write to|tell|answer) {someone}{now}",
-    r"(?:don't|dont|do not|never) (?:(?:post|tweet|share|comment)\b|answer$|(?:press|hit|click|push) the button)",
+    r"(?:don't|dont|do not|never) (?:(?:post|tweet|share|comment|transfer)\b|answer$|(?:press|hit|click|push) the button)",
     r"no (?:les?|se l[aoe]s?) {digas}(?: al? \w+)?{now}|no (?:digas|respondas|contestes|comentes) nada\b|no respondas{now}",
     "no (?:lo subas|le des al? |(?:presiones|aprietes) (?:el |la )?(?:enter|intro|boton|tecla))",
 ];
@@ -550,6 +625,24 @@ pub(crate) const NOTHING_OF_IT: &[&str] = &[
     "(?:a|an|the|my|his|her|their|your|our|this|that|last|latest|first|next|new|every|each|any|no) \
      (?:reply|forward|text|message|e-?mail|mail|post|tweet|share|comment)",
     "(?:la|una|mi|tu|su|esta|esa|ultima) compra",
+    // To put things in order, and more that costs nothing.
+    "order(?:ing)?(?: {word}){0,6}? by (?:(?:the|their|its|last|first|due|creation|file) ){0,2}(?:date|names?|title|\
+     subject|author|sender|size|length|type|kind|price|amount|priority|importance|relevance|rating|popularity|status|\
+     category|colou?r|number|time|age|day|week|month|year)",
+    "order(?:ing)?(?: {word}){0,6}? (?:alphabetically|chronologically|numerically|(?:newest|latest|oldest|biggest|\
+     largest|smallest|longest|shortest|highest|lowest|cheapest|most [^ ]+) first)",
+    "order(?:ing)?(?: {word}){0,6}? in (?:an? |the )?(?:alphabetical|chronological|numerical|reverse|ascending|\
+     descending|(?:right|correct|same|different|logical) (?:order|way))",
+    "order(?:ing)?(?: {word}){0,6}? from (?:the )?(?:a|z|newest|oldest|biggest|largest|smallest|longest|shortest|\
+     highest|lowest|cheapest|first|last|new|old|big|small|high|low|most(?: [^ ]+)?|least(?: [^ ]+)?) to",
+    "order(?:ing)? (?:(?:all|the|these|those|my|our) ){1,2}(?:files|folders|photos|pictures|images|tabs|windows|icons|\
+     mails|e-?mails|messages|notes|tasks|reminders|rows|columns|lines|names|numbers|dates|results|pages|slides|layers|\
+     bookmarks|list|playlist|entries|records|paragraphs|sections|chapters|steps)",
+    "pay(?:ing)? (?:[^ ]+ )?(?:attention|heed|a visit)|para alquilar|se alquilan?",
+    r"\w+ to rent(?: (?:in|near|around|for|by|with)\b|$)",
+    "(?:meeting|conference|class|study|board|training|team|chat|waiting) ?rooms?",
+    "rooms? for (?:[^ ]+ ){0,3}(?:meeting|call|workshop|interview|class|course|stand-?up|session|presentation|team)",
+    "withdraw (?:my|our|the|this|that) (?:application|request|offer|consent|complaint|statement|invitation|submission)",
 ];
 
 /// All of a clause: what was said before it does not count any more.

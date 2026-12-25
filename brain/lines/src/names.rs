@@ -10,7 +10,7 @@
 
 use dardo_text::Language;
 
-use crate::buttons::Does::{self, Deletes, Leaves, Nothing, Pays, Quits, Sends, SignsIn};
+use crate::buttons::Does::{self, Agrees, Confirms, Deletes, Leaves, Nothing, Orders, Pays, Quits, Sends, SignsIn};
 
 /// How many languages there are.
 const LANGUAGES: usize = Language::ALL.len();
@@ -30,7 +30,7 @@ const fn row(does: Does, words: [&'static str; LANGUAGES]) -> Row {
 #[rustfmt::skip]
 pub(crate) const NAMES: &[Row] = &[
     // What a dialog asks.
-    row(Nothing, [
+    row(Agrees, [
         "OK|Okay", "Aceptar|OK|Vale", "OK", "OK", "OK", "OK", "OK",
         "OK", "ΟΚ|OK", "موافق|حسنًا", "OK", "확인", "好|好的|确定|確定", "OK",
     ]),
@@ -38,7 +38,7 @@ pub(crate) const NAMES: &[Row] = &[
         "Cancel", "Cancelar", "Annuler", "Abbrechen", "Annulla", "Cancelar", "Annuleer|Annuleren",
         "Anuluj", "Ακύρωση|Άκυρο", "إلغاء", "キャンセル", "취소", "取消", "Hủy",
     ]),
-    row(Nothing, [
+    row(Agrees, [
         "Yes", "Sí", "Oui", "Ja", "Sì", "Sim", "Ja",
         "Tak", "Ναι", "نعم", "はい", "예|네", "是", "Có",
     ]),
@@ -46,7 +46,7 @@ pub(crate) const NAMES: &[Row] = &[
         "No", "No", "Non", "Nein", "No", "Não", "Nee",
         "Nie", "Όχι", "لا", "いいえ", "아니요|아니오", "否", "Không",
     ]),
-    row(Nothing, [
+    row(Agrees, [
         "Accept|I Accept|Agree|I Agree", "Aceptar|Acepto|Estoy de acuerdo", "Accepter|J’accepte",
         "Annehmen|Akzeptieren|Zustimmen", "Accetta|Accetto", "Aceitar|Aceito|Concordar|Concordo",
         "Accepteer|Accepteren|Akkoord",
@@ -88,7 +88,7 @@ pub(crate) const NAMES: &[Row] = &[
         "허용 안 함", "不允许|不允許", "Không cho phép",
     ]),
     // In Korean it is the word for OK.
-    row(Nothing, [
+    row(Confirms, [
         "Confirm", "Confirmar", "Confirmer|Valider", "Bestätigen", "Conferma", "Confirmar", "Bevestig|Bevestigen",
         "Potwierdź", "Επιβεβαίωση", "تأكيد", "確認", "", "确认|確認", "Xác nhận",
     ]),
@@ -116,7 +116,7 @@ pub(crate) const NAMES: &[Row] = &[
         "上一个|上一個", "Trước|Trước đó",
     ]),
     // In Spanish, French and Portuguese the Mac says OK. In Polish and in Japanese "finish" is the word for Quit.
-    row(Nothing, [
+    row(Agrees, [
         "Done|Finish", "Listo|Hecho|Finalizar|Terminar", "Terminé|Terminer", "Fertig|Fertigstellen|Fertig stellen",
         "Fine|Fatto|Termina", "Concluído|Concluir|Finalizar|Terminar|Pronto", "Gereed|Klaar|Voltooi|Voltooien",
         "Gotowe", "Τέλος|Ολοκλήρωση", "تم", "完了", "완료", "完成", "Xong|Hoàn tất",
@@ -369,12 +369,68 @@ pub(crate) const NAMES: &[Row] = &[
         "Thanh toán",
     ]),
     row(Pays, [
-        "Place Order|Order Now|Checkout", "Realizar pedido|Hacer pedido|Tramitar pedido|Finalizar compra|Pedir ahora",
-        "Commander|Passer la commande|Valider la commande", "Jetzt bestellen|Zahlungspflichtig bestellen|Zur Kasse",
-        "Ordina|Ordina ora|Effettua ordine", "Finalizar compra|Finalizar pedido|Fazer pedido",
-        "Bestel|Nu bestellen|Naar de kassa|Afrekenen",
-        "Zamów|Złóż zamówienie|Do kasy", "Παραγγελία|Ολοκλήρωση παραγγελίας", "اطلب الآن|إتمام الطلب|إتمام الشراء",
-        "注文する|注文を確定する|注文を確定", "주문하기|주문 확정", "下单|立即下单|提交订单|结账|結帳", "Đặt hàng",
+        "Place Order|Order Now|Checkout|Confirm Order|Submit Order|Complete Order|Confirm Purchase|Complete Purchase",
+        "Realizar pedido|Hacer pedido|Tramitar pedido|Finalizar compra|Pedir ahora|Confirmar pedido|Finalizar pedido|\
+         Completar pedido|Confirmar compra|Completar compra",
+        "Commander|Passer la commande|Valider la commande|Confirmer la commande|Finaliser la commande|\
+         Confirmer l’achat|Finaliser l’achat",
+        "Jetzt bestellen|Zahlungspflichtig bestellen|Zur Kasse|Bestellen|Bestellung abschicken|Bestellung aufgeben|\
+         Bestellung bestätigen|Kauf abschließen|Kauf bestätigen",
+        "Ordina|Ordina ora|Effettua ordine|Conferma ordine|Completa ordine|Invia ordine|Conferma acquisto|\
+         Completa acquisto",
+        "Finalizar compra|Finalizar pedido|Fazer pedido|Confirmar pedido|Confirmar compra|Concluir compra|\
+         Finalizar encomenda|Confirmar encomenda",
+        "Bestel|Nu bestellen|Naar de kassa|Afrekenen|Bestellen|Bestelling plaatsen|Bestelling bevestigen|\
+         Bestelling afronden",
+        "Zamów|Złóż zamówienie|Do kasy|Potwierdź zamówienie|Zamawiam|Zamawiam i płacę|Kupuję|Kupuję i płacę",
+        "Παραγγελία|Ολοκλήρωση παραγγελίας|Επιβεβαίωση παραγγελίας|Αποστολή παραγγελίας",
+        "اطلب الآن|إتمام الطلب|إتمام الشراء|تأكيد الطلب|تأكيد الشراء",
+        "注文する|注文を確定する|注文を確定|注文確定|購入を確定する|購入を確定", "주문하기|주문 확정",
+        "下单|立即下单|提交订单|结账|結帳|确认订单|確認訂單|提交訂單|确认购买|確認購買",
+        "Đặt hàng|Xác nhận đơn hàng|Hoàn tất đơn hàng|Đặt mua",
+    ]),
+    // What costs money in one place and nothing in the next. Where a language is left out, its word is one of the row
+    // above.
+    row(Orders, [
+        "Order|Order Again|Reorder", "Pedir|Volver a pedir", "", "", "", "Pedir|Encomendar", "",
+        "", "", "اطلب", "注文", "주문", "订购|訂購", "",
+    ]),
+    row(Orders, [
+        "Rent|Rent Now", "Alquilar|Alquilar ahora", "Louer", "Mieten|Leihen|Ausleihen", "Noleggia|Affitta", "Alugar",
+        "Huur|Huren",
+        "Wypożycz|Wynajmij", "Ενοικίαση", "استئجار|استأجر", "レンタル|レンタルする", "대여|대여하기",
+        "租借|租用|租赁|租賃", "Thuê",
+    ]),
+    // In Arabic the word for Buy is in it, and in Vietnamese it is the one for Sign Up.
+    row(Orders, [
+        "Subscribe|Subscribe Now", "Suscribirse|Suscribirme|Suscríbete|Contratar|Contratar ahora",
+        "S’abonner|Je m’abonne", "Abonnieren|Jetzt abonnieren", "Abbonati|Abbonati ora",
+        "Assinar|Assinar agora|Subscrever|Contratar", "Abonneer|Abonneren",
+        "Subskrybuj", "Συνδρομή", "", "購読|購読する", "구독|구독하기", "订阅|訂閱|立即订阅", "",
+    ]),
+    row(Orders, [
+        "Book|Book Now|Reserve|Reserve Now|Confirm Booking|Complete Booking|Confirm Reservation|Complete Reservation",
+        "Reservar|Reservar ahora|Confirmar reserva|Completar reserva|Finalizar reserva",
+        "Réserver|Réserver maintenant|Confirmer la réservation|Finaliser la réservation",
+        "Buchen|Jetzt buchen|Reservieren|Buchung abschließen|Buchung bestätigen|Reservierung bestätigen",
+        "Prenota|Prenota ora|Conferma prenotazione|Completa prenotazione",
+        "Reservar|Reservar agora|Confirmar reserva|Concluir reserva|Finalizar reserva",
+        "Boek|Boek nu|Boeken|Reserveer|Reserveren|Boeking bevestigen|Boeking afronden|Reservering bevestigen",
+        "Zarezerwuj|Rezerwuj|Potwierdź rezerwację|Dokończ rezerwację",
+        "Κράτηση|Επιβεβαίωση κράτησης|Ολοκλήρωση κράτησης", "احجز|احجز الآن|حجز|تأكيد الحجز|إتمام الحجز",
+        "予約|予約する|予約を確定する|予約を確定", "예약|예약하기|예약 확정",
+        "预订|预约|立即预订|确认预订|預訂|預約|確認預訂", "Đặt chỗ|Đặt phòng|Đặt vé|Xác nhận đặt chỗ",
+    ]),
+    row(Orders, [
+        "Upgrade|Upgrade Now", "Mejorar plan|Mejorar el plan", "Mettre à niveau", "Upgraden|Upgrade",
+        "Esegui l’upgrade|Effettua l’upgrade", "Fazer upgrade", "Upgrade|Upgraden",
+        "Ulepsz", "Αναβάθμιση", "ترقية", "アップグレード|アップグレードする", "업그레이드", "升级|立即升级|升級", "Nâng cấp",
+    ]),
+    // In Greek it is the word for Refresh, and in Japanese the one for Update.
+    row(Orders, [
+        "Renew|Renew Now", "Renovar|Renovar ahora", "Renouveler", "Verlängern|Erneuern", "Rinnova|Rinnova ora",
+        "Renovar|Renovar agora", "Verleng|Verlengen",
+        "Odnów|Przedłuż", "", "تجديد", "", "갱신|갱신하기", "续订|续费|續訂|續費", "Gia hạn",
     ]),
     row(Nothing, [
         "Add to Cart|Add to Basket|Add to Bag", "Añadir al carrito|Agregar al carrito|Añadir a la cesta",
