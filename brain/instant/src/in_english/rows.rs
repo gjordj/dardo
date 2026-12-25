@@ -48,8 +48,8 @@ pub struct Row {
 
 #[rustfmt::skip]
 pub static ROWS: [Row; 12] = [
-    // "Annule" cancels. "Retour" is a key, and a ticket in Dutch. "Reviens" is for somebody who has gone. "Ferme-la" is
-    // rude, and "quoi de neuf" a greeting.
+    // "Annule" cancels. "En pause" says it of somebody. "Retour" is a key, and a ticket in Dutch. "Reviens" is for
+    // somebody who has gone. "Ferme-la" is rude, and "quoi de neuf" a greeting.
     Row {
         language: Language::French,
         forms: &[
@@ -135,7 +135,7 @@ pub static ROWS: [Row; 12] = [
             ("screenshot", &["[une] capture d'écran", "fais une [autre] capture [d'écran]", "capture l'écran",
                 "fais un [autre] screenshot"]),
             ("copy the screen", &["copie l'écran", "[fais] [une] capture d'écran dans le presse-papiers"]),
-            ("pause", &["[mets] en pause", "mets pause", "mets|mais|mes|met la musique|chanson|vidéo en pause",
+            ("pause", &["mets en pause", "mets pause", "mets|mais|mes|met la musique|chanson|vidéo en pause",
                 "mets|mais|mes|met en pause la musique|chanson|vidéo", "arrête|coupe la musique",
                 "arrête la chanson|vidéo", "arrête le podcast|morceau", "mets le podcast|morceau en pause"]),
             ("resume the music", &["reprends|remets la musique|chanson|vidéo|lecture", "enlève la pause"]),
@@ -189,7 +189,7 @@ pub static ROWS: [Row; 12] = [
                   nouveau|nouvel|nouvelle|dernier|dernière|tout|tous|toutes|onglet|fenêtre|porte|fichier|dossier|lien|\
                   document|page|site|message|aperçu|ici|je|tu|il|on|nous|vous|ne|pas",
     },
-    // "Drucke" prints, "mach Pause" sends somebody for a break, and "schalt den Mac aus" is no sound. "Heller" and
+    // "Drucke" prints, "mach Pause" and "auf Pause" are for a break, and "schalt den Mac aus" is no sound. "Heller" and
     // "dunkler" are also of a colour.
     Row {
         language: Language::German,
@@ -288,7 +288,7 @@ pub static ROWS: [Row; 12] = [
                 "stopp die musik|wiedergabe|lied|video|podcast [an]",
                 "musik aus|ausschalten|ausmachen|anhalten|stoppen|pausieren",
                 "die musik|wiedergabe|lied|video|podcast anhalten|stoppen|pausieren|ausmachen|ausschalten",
-                "mach die musik|lied|video|podcast auf pause", "auf pause"]),
+                "mach die musik|lied|video|podcast auf pause"]),
             ("resume the music", &["mach|schalt die musik wieder an", "spiel die musik weiter",
                 "[die] musik|wiedergabe fortsetzen", "setz die musik|wiedergabe fort"]),
             ("next song", &["[das] nächstes lied", "spiel das nächste lied", "[geh|geht] zum nächsten lied",
@@ -356,8 +356,8 @@ pub static ROWS: [Row; 12] = [
                   wieder|tab|tap|dap|tür|fenster|licht|musik|datei|ordner|link|dokument|seite|webseite|nachricht|\
                   vorschau|konsole|hier|schon|ich|du|wir|sie|er|man|nicht|kann|muss|will|soll",
     },
-    // "Su" is "come on", "sali" is nearly the Spanish for "I went out", and "avanti" alone also answers. "Le schede"
-    // are tabs. "Annulla" cancels.
+    // "Su" is "come on", "sali" is nearly the Spanish for "I went out", "avanti" alone also answers, and "in pausa" is
+    // who has a break. "Le schede" are tabs. "Annulla" cancels.
     Row {
         language: Language::Italian,
         forms: &[
@@ -439,7 +439,7 @@ pub static ROWS: [Row; 12] = [
                 "[fai] [una] cattura dello schermo", "cattura|catturare lo schermo",
                 "fai una foto dello|allo schermo"]),
             ("copy the screen", &["copia [tutto] lo schermo", "[fai] [uno] screenshot negli appunti"]),
-            ("pause", &["pausa", "in pausa", "metti in pausa [la] [musica|canzone|video|podcast]",
+            ("pause", &["pausa", "metti in pausa [la] [musica|canzone|video|podcast]",
                 "metti la musica|canzone|video|podcast in pausa", "ferma la musica|canzone|video|podcast",
                 "spegni la musica"]),
             ("resume the music", &["riprendi|rimetti la musica|canzone|video|podcast", "riprendi la riproduzione",
@@ -622,7 +622,7 @@ pub static ROWS: [Row; 12] = [
                   página|site|mensagem|pré-visualização|aqui|não|eu",
     },
     // "Harder" is English, so alone it is only here after the sound. "Vooruit" is "come on". "Zoek" alone asks for
-    // more.
+    // more. "Pauze" is a break, too.
     Row {
         language: Language::Dutch,
         forms: &[
@@ -697,9 +697,9 @@ pub static ROWS: [Row; 12] = [
             ("screenshot", &["[een] schermafbeelding [maken]", "maak [nog] [een] schermafbeelding [van het scherm]"]),
             ("copy the screen", &["kopieer het|mijn [hele] scherm", "[het] [hele] scherm kopiëren",
                 "[maak] [een] schermafbeelding naar het klembord"]),
-            ("pause", &["pauze", "pauzeer [de] [muziek|video|podcast|nummer]",
-                "zet [de] [muziek|video|podcast|nummer] op pauze", "op pauze", "zet de muziek uit|stil",
-                "stop de muziek|video|podcast", "[de] muziek uit|pauzeren|stoppen|uitzetten"]),
+            ("pause", &["pauzeer [de] [muziek|video|podcast|nummer]", "zet [de] [muziek|video|podcast|nummer] op pauze",
+                "zet de muziek uit|stil", "stop de muziek|video|podcast",
+                "[de] muziek uit|pauzeren|stoppen|uitzetten"]),
             ("resume the music", &["hervat de muziek|video|podcast", "hervatte muziek", "[de] muziek hervatten",
                 "zet de muziek weer aan", "speel de muziek verder", "ga verder met de muziek|video|podcast"]),
             ("next song", &["[het] volgende nummer", "speel het volgende nummer [af]", "[ga] naar het volgende nummer",
@@ -749,7 +749,7 @@ pub static ROWS: [Row; 12] = [
                   bericht|voorvertoning|hier|ik|je|we|ze|niet|kan|moet|wil",
     },
     // "Karty" are also all of them, so they stand apart. "Wróć" calls somebody back, "cofnij" alone undoes in a menu
-    // and goes back in a browser, and "co nowego" is a greeting. "Anuluj" cancels.
+    // and goes back in a browser, "co nowego" is a greeting, and "pauza" a break, too. "Anuluj" cancels.
     Row {
         language: Language::Polish,
         forms: &[
@@ -822,7 +822,7 @@ pub static ROWS: [Row; 12] = [
             ("screenshot", &["zrzut ekranu", "zrób [jeszcze jeden] zrzut [ekranu]",
                 "zrób screenshot|screenshota|screena", "zrób zdjęcie ekranu"]),
             ("copy the screen", &["kopiuj [cały] ekran", "[zrób] zrzut ekranu do schowka"]),
-            ("pause", &["pauza", "wstrzymaj muzykę|piosenkę|odtwarzanie|film|wideo|podcast", "wyłącz muzykę"]),
+            ("pause", &["wstrzymaj muzykę|piosenkę|odtwarzanie|film|wideo|podcast", "wyłącz muzykę"]),
             ("resume the music", &["wznów muzykę|piosenkę|odtwarzanie|film|wideo|podcast",
                 "włącz znowu|ponownie muzykę", "włącz muzykę znowu|ponownie"]),
             ("next song", &["następna|kolejna piosenka", "włącz następną|kolejną piosenkę",

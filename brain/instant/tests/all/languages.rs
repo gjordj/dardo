@@ -681,6 +681,33 @@ fn right_after_an_order_a_word_is_enough() {
     assert_for_the_model(after("scroll 640 400 down"), &louder);
 }
 
+/// The key is one for pause and play, so with nothing playing the music would begin.
+#[test]
+fn a_break_does_not_start_the_music() {
+    let said = [
+        "En pause.",
+        "Auf Pause.",
+        "In pausa.",
+        "Op pauze.",
+        "Pauze.",
+        "Even pauze.",
+        "Nu pauze.",
+        "Teraz pauza.",
+        "No, pauza.",
+    ];
+    assert_for_the_model(ASKED, &said);
+    let music: &[&str] = &[
+        "Mets en pause.",
+        "Mets la musique en pause.",
+        "Mach die Musik auf Pause.",
+        "Metti in pausa.",
+        "Pauzeer.",
+        "Zet op pauze.",
+        "Wstrzymaj muzykę.",
+    ];
+    assert_the_same(&ASKED, &[("Pause.", music)]);
+}
+
 /// "Baisse le son." "Mais… pas trop." In Portuguese it is "more".
 #[test]
 fn a_but_is_not_more_of_it() {
