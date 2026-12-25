@@ -6,6 +6,7 @@ mod past;
 mod questions;
 mod requests;
 mod stops;
+mod theirs;
 mod waiting;
 
 use dardo_gate::Reply as Says;
