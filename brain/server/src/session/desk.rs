@@ -341,7 +341,7 @@ impl Desk for LiveDesk {
         remembered::told(&self.place.config.remembered, &self.asked.cause().asked)
     }
 
-    fn agrees(&self, to: Vec<String>) -> LocalBoxFuture<'_, Result<(), String>> {
+    fn agrees(&self, to: Vec<String>, _before: bool) -> LocalBoxFuture<'_, Result<(), String>> {
         Box::pin(async move {
             if self.asked.cause().asked.program().is_some() {
                 return Err(EACH_ASKS.into());

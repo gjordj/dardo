@@ -423,7 +423,7 @@ impl Desk for FakeDesk {
     }
 
     /// Like a session, it asks them in a turn of its own.
-    fn agrees(&self, to: Vec<String>) -> LocalBoxFuture<'_, Result<(), String>> {
+    fn agrees(&self, to: Vec<String>, _before: bool) -> LocalBoxFuture<'_, Result<(), String>> {
         Box::pin(async move {
             let _acts = Acts::begin(&self.acting).ok_or("busy")?;
             self.lists.borrow_mut().push(to);

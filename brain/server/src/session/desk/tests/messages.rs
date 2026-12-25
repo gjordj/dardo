@@ -56,7 +56,7 @@ impl Chats {
             sleep(Duration::from_secs(1)).await;
             self.desk.answer(answer, self.desk.question().as_ref());
         };
-        let (agreed, ()) = join(self.desk.agrees(readers), says).await;
+        let (agreed, ()) = join(self.desk.agrees(readers, false), says).await;
         self.list.borrow_mut().is_agreed = agreed.is_ok();
         self.shows(false);
         agreed

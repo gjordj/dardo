@@ -305,7 +305,7 @@ impl Tools {
             ..plan.clone()
         }));
         self.want_another.set(true);
-        self.desk.agrees(readers).await?;
+        self.desk.agrees(readers, false).await?;
         self.want_another.set(false);
         // Nobody comes back to the messages that they wanted before these.
         let forgotten = self.plan.borrow().agreed();
