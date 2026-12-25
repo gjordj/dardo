@@ -18,3 +18,31 @@ pub struct Texts {
     pub minutes: fn(f64) -> String,
     pub hours: fn(f64) -> String,
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::{Language, WRITTEN, texts};
+
+    #[test]
+    fn each_day_of_the_week_has_its_name() {
+        for (language, texts) in WRITTEN {
+            let until = texts.clock.until;
+            let days: Vec<_> = (0..7).map(|day| until(Some(day), "7:00")).collect();
+            for (place, day) in days.iter().enumerate() {
+                assert!(
+                    day.ends_with(" 7:00") && !days[..place].contains(day),
+                    "{language:?}: {day}"
+                );
+            }
+            assert!(until(None, "7:00").len() < days[0].len(), "{language:?}: it is today");
+        }
+    }
+
+    #[test]
+    fn one_o_clock_is_a_single_hour_in_spanish() {
+        let until = texts(Some(Language::Spanish)).clock.until;
+        assert_eq!(until(None, "1:00"), "hasta la 1:00");
+        assert_eq!(until(Some(6), "1:30 p. m."), "hasta el domingo a la 1:30 p. m.");
+        assert_eq!(until(None, "10:00"), "hasta las 10:00");
+    }
+}

@@ -1,10 +1,13 @@
-//! How much of the user's plan with Claude is used: beside the icon in the menu bar, and
-//! in the panel.
+//! How much of the user's plan with Claude is used.
 
 #[derive(Debug)]
 pub struct Texts {
+    /// Beside the icon in the menu bar.
     pub percent: fn(percent: u32) -> String,
-    /// `until`: as [`clock`](crate::clock::Texts::until) says it.
+    /// In the panel, beside the name of Claude. `until`: as
+    /// [`clock`](crate::clock::Texts::until) says it.
+    pub used: fn(percent: u32, until: &str) -> String,
+    /// All of it, for whoever rests the pointer on the number, or hears it.
     pub of_the_week: fn(percent: u32, until: &str) -> String,
     pub of_hours: fn(percent: u32, hours: u32, until: &str) -> String,
 
@@ -16,37 +19,26 @@ pub struct Texts {
 
 #[cfg(test)]
 mod tests {
-    use crate::{Language, texts};
+    use crate::WRITTEN;
 
     #[test]
     fn they_say_of_what_it_is_and_until_when() {
-        let [english, spanish] = [Language::English, Language::Spanish].map(|language| texts(Some(language)));
-        assert_eq!((english.limits.percent)(94), "94%");
-        assert_eq!((spanish.limits.percent)(94), "94 %");
-        let monday = |texts: &crate::Texts, time| (texts.clock.until)(Some(0), time);
-        assert_eq!(
-            (english.limits.of_the_week)(94, &monday(english, "7:00")),
-            "94% of this week, until Monday 7:00"
-        );
-        assert_eq!(
-            (spanish.limits.of_the_week)(94, &monday(spanish, "7:00")),
-            "94 % de esta semana, hasta el lunes a las 7:00"
-        );
-        assert_eq!(
-            (english.limits.of_hours)(61, 5, &(english.clock.until)(None, "6:00 PM")),
-            "61% of these 5 hours, until 6:00 PM"
-        );
-        assert_eq!(
-            (spanish.limits.of_hours)(61, 5, &(spanish.clock.until)(None, "18:00")),
-            "61 % de estas 5 horas, hasta las 18:00"
-        );
-    }
-
-    #[test]
-    fn one_is_a_single_hour_in_spanish() {
-        let until = texts(Some(Language::Spanish)).clock.until;
-        assert_eq!(until(None, "1:00"), "hasta la 1:00");
-        assert_eq!(until(Some(6), "1:30 p. m."), "hasta el domingo a la 1:30 p. m.");
-        assert_eq!(until(None, "10:00"), "hasta las 10:00");
+        for (language, texts) in WRITTEN {
+            let limits = &texts.limits;
+            let percent = (limits.percent)(94);
+            assert!(
+                percent.starts_with("94") && percent.ends_with('%'),
+                "{language:?}: {percent}"
+            );
+            let (week, hours) = ((limits.of_the_week)(94, "UNTIL"), (limits.of_hours)(94, 5, "UNTIL"));
+            for all in [&(limits.used)(94, "UNTIL"), &week, &hours] {
+                assert!(all.contains(&percent) && all.ends_with(" UNTIL"), "{language:?}: {all}");
+            }
+            assert!(week.contains("Claude") && !week.contains('5'), "{language:?}: {week}");
+            assert!(
+                hours.contains("Claude") && hours.contains(" 5 "),
+                "{language:?}: {hours}"
+            );
+        }
     }
 }

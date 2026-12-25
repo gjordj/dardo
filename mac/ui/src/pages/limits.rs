@@ -1,7 +1,9 @@
 //! How much of the user's plan with Claude is used, in words.
 
 use dardo_app::{Used, View};
+use dardo_language::limits::Texts;
 use dardo_language::texts;
+use dardo_protocol::brain::Limit;
 
 use crate::clock::Clock;
 use crate::own::Own;
@@ -14,42 +16,53 @@ const WEEK: u32 = 7 * 24;
 /// something.
 pub fn beside_the_icon(view: &View, clock: impl FnOnce() -> Clock) -> Option<(String, String)> {
     let Used::So(limit) = view.used else { return None };
-    let percent = (texts(view.shown_in).limits.percent)(limit.percent);
-    Some((percent, used(view, &clock())?))
+    let texts = &texts(view.shown_in).limits;
+    Some(((texts.percent)(limit.percent), in_words(&limit, texts, &clock())))
 }
 
-/// In the panel.
+/// In the panel. All of the words have no room there: the pointer has them.
 pub fn used_now(view: &View, own: &Own) -> Option<Row> {
-    Some(line("Claude").noted(used(view, &own.clock)?))
+    let Used::So(limit) = view.used else { return None };
+    let texts = &texts(view.shown_in).limits;
+    let used = (texts.used)(limit.percent, &own.clock.until(limit.until));
+    Some(line("Claude").noted(used).hinted(in_words(&limit, texts, &own.clock)))
 }
 
-/// "94% of this week, until Monday 7:00".
-fn used(view: &View, clock: &Clock) -> Option<String> {
-    let Used::So(limit) = view.used else { return None };
-    let (texts, until) = (&texts(view.shown_in).limits, clock.until(limit.until));
-    Some(match limit.hours {
+/// "Claude usage: 94% of this week, until Monday 7:00".
+fn in_words(limit: &Limit, texts: &Texts, clock: &Clock) -> String {
+    let until = clock.until(limit.until);
+    match limit.hours {
         WEEK => (texts.of_the_week)(limit.percent, &until),
         hours => (texts.of_hours)(limit.percent, hours, &until),
-    })
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use dardo_language::Language;
-    use dardo_protocol::brain::Limit;
 
     use super::*;
     use crate::testing::samples::{NOW, own, ready, used_up};
 
+    /// Beside the icon and for the pointer there, and in the panel and for the pointer
+    /// there.
+    fn shown(view: &View) -> [String; 4] {
+        let mut own = own();
+        own.clock.language = view.shown_in;
+        let (beside, words) = beside_the_icon(view, || own.clock).unwrap();
+        let row = used_now(view, &own).unwrap();
+        assert_eq!(row.words, "Claude");
+        [beside, words, row.note, row.tip]
+    }
+
     #[test]
     fn it_says_which_limit_it_is_and_when_that_begins_anew() {
         // It is Tuesday, 15:04.
-        let (week, own) = (used_up(94), own());
-        let says = "94% of this week, until Monday 7:00";
-        let beside = beside_the_icon(&week, || own.clock);
-        assert_eq!(beside, Some(("94%".into(), says.into())));
-        let row = used_now(&week, &own).unwrap();
-        assert_eq!((&*row.words, &*row.note), ("Claude", says));
+        let words = "Claude usage: 94% of this week, until Monday 7:00";
+        assert_eq!(
+            shown(&used_up(94)),
+            ["94%", words, "94% used, until Monday 7:00", words]
+        );
         let limit = Limit {
             hours: 5,
             percent: 61,
@@ -59,8 +72,8 @@ mod tests {
             used: Used::So(limit),
             ..ready()
         };
-        let note = used_now(&hours, &own).unwrap().note;
-        assert_eq!(note, "61% of these 5 hours, until 17:04");
+        let words = "Claude usage: 61% of these 5 hours, until 17:04";
+        assert_eq!(shown(&hours), ["61%", words, "61% used, until 17:04", words]);
     }
 
     #[test]
@@ -69,12 +82,9 @@ mod tests {
             shown_in: Some(Language::Spanish),
             ..used_up(94)
         };
-        let clock = Clock {
-            language: view.shown_in,
-            ..own().clock
-        };
-        let says = "94 % de esta semana, hasta el lunes a las 7:00";
-        assert_eq!(beside_the_icon(&view, || clock), Some(("94 %".into(), says.into())));
+        let words = "Uso de Claude: 94 % de esta semana, hasta el lunes a las 7:00";
+        let used = "94 % usado, hasta el lunes a las 7:00";
+        assert_eq!(shown(&view), ["94 %", words, used, words]);
     }
 
     #[test]

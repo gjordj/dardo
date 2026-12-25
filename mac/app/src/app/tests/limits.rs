@@ -16,7 +16,7 @@ impl World {
     }
 
     /// What the brain says of it, and the percent that they see then.
-    async fn hears(&self, limits: Value) -> Option<u32> {
+    async fn is_told(&self, limits: Value) -> Option<u32> {
         self.say("limits.now", limits).await;
         self.percent()
     }
@@ -33,13 +33,13 @@ impl World {
 #[tokio::test(flavor = "local")]
 async fn they_see_it_from_when_they_want_to_until_they_do_not() {
     let world = World::ready().await;
-    assert_eq!(world.hears(week(5, 9000.0)).await, None, "nobody wants to see it");
+    assert_eq!(world.is_told(week(5, 9000.0)).await, None, "nobody wants to see it");
     world.shows_limits(true).await;
     let heard = world.brain().heard();
     assert!(matches!(&heard[..], [ClientEvent::SessionUpdate(new)] if new.limits == Some(true)));
     assert_eq!(world.percent(), None, "nothing was kept of before");
-    assert_eq!(world.hears(week(93, 9000.0)).await, Some(93));
-    assert_eq!(world.hears(week(94, 9000.0)).await, Some(94));
+    assert_eq!(world.is_told(week(93, 9000.0)).await, Some(93));
+    assert_eq!(world.is_told(week(94, 9000.0)).await, Some(94));
     world.shows_limits(false).await;
     assert_eq!(world.percent(), None);
     world.shows_limits(true).await;
@@ -50,8 +50,8 @@ async fn they_see_it_from_when_they_want_to_until_they_do_not() {
 async fn none_is_there_of_a_week_that_is_over() {
     let world = World::ready().await;
     world.shows_limits(true).await;
-    assert_eq!(world.hears(week(94, 9000.0)).await, Some(94));
-    assert_eq!(world.hears(week(94, -1.0)).await, None);
+    assert_eq!(world.is_told(week(94, 9000.0)).await, Some(94));
+    assert_eq!(world.is_told(week(94, -1.0)).await, None);
     world.say("limits.now", json!({"at": since_1970(), "all": []})).await;
     assert_eq!(world.view().used, Used::NoPlan);
 }
@@ -61,7 +61,7 @@ async fn none_is_there_of_a_week_that_is_over() {
 async fn another_model_begins_without_a_number() {
     let world = World::ready().await;
     world.shows_limits(true).await;
-    assert_eq!(world.hears(week(94, 9000.0)).await, Some(94));
+    assert_eq!(world.is_told(week(94, 9000.0)).await, Some(94));
     world
         .change(|settings| settings.model = Some("ollama:qwen3-vl:4b".into()))
         .await;

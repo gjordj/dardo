@@ -83,6 +83,13 @@ impl Icon {
     }
 }
 
+/// All that one sees of it.
+#[cfg(any(test, feature = "testing"))]
+pub fn dress(button: &NSButton, status: Status, number: &str) {
+    button.setImage(Some(&icon(sign(status))));
+    put_beside(button, number);
+}
+
 /// Nothing stands beside the dart when `number` is empty. It has the letters of the menu
 /// bar, and digits of one width: nothing moves when it goes up.
 pub fn put_beside(button: &NSButton, number: &str) {
