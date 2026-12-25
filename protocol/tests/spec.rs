@@ -235,6 +235,8 @@ fn brain_payloads_round_trip_with_every_field() {
     check::<PlanUpdated>(&s, "PlanUpdated");
     check::<StepWhy>(&s, "StepWhy");
     check::<Tokens>(&s, "Tokens");
+    check::<Limits>(&s, "Limits");
+    check::<Limit>(&s, "Limit");
     check::<OrderBegan>(&s, "OrderBegan");
     check::<Order>(&s, "Order");
     check::<OrderLine>(&s, "OrderLine");

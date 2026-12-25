@@ -2,12 +2,14 @@
 
 use std::cell::Cell;
 use std::collections::HashSet;
+use std::mem::replace;
 
 use dardo_gate::{Asks, May};
 use dardo_kernel::{Config, Platform};
 use dardo_protocol::Mode;
 use dardo_protocol::brain::{Capture, SessionCreate, SessionUpdate};
 use dardo_text::text::is_printable;
+use tokio::sync::watch;
 
 use super::reported::Reported;
 
@@ -34,6 +36,8 @@ pub struct Terms {
     drive_allowed: bool,
     mode: Cell<Mode>,
     consent: Cell<bool>,
+    /// The user wants to see how much of their plan is used.
+    pub limits: watch::Sender<bool>,
 }
 
 impl Terms {
@@ -65,6 +69,7 @@ impl Terms {
             drive_allowed: ours || config.drive_allowed,
             mode: Cell::new(Mode::DryRun),
             consent: Cell::new(false),
+            limits: watch::Sender::default(),
         };
         terms.consent(asked.drive_consent == Some(true));
         terms.update(SessionUpdate {
@@ -74,6 +79,7 @@ impl Terms {
             sends: asked.sends,
             pays: asked.pays,
             signs_in: asked.signs_in,
+            limits: asked.limits,
         })?;
         Ok(terms)
     }
@@ -101,6 +107,9 @@ impl Terms {
                 .map_or(may.pays, |pays| pays && self.ours && self.can("countdown")),
             signs_in: changed.signs_in.map_or(may.signs_in, |signs_in| signs_in && self.ours),
         });
+        if let Some(limits) = changed.limits {
+            self.limits.send_if_modified(|on| replace(on, limits) != limits);
+        }
         changed.mode.map_or(Ok(()), |mode| self.switch(mode))
     }
 
