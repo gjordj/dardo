@@ -501,6 +501,46 @@ async fn whom_they_leave_out_when_it_goes_on_gets_nothing_by_that_yes() {
     assert!(chats.list.borrow().is_over(), "nobody is left");
 }
 
+/// They named each of them, and change something when Nora has hers. The model writes its list
+/// again.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn nobody_gets_two_because_they_changed_something() {
+    let who = ["Nora", "Theo", "Ada"];
+    for (request, words) in [
+        (
+            "tell Nora, Theo and Ada that I moved",
+            "and say that it is by the station",
+        ),
+        (
+            "diles a Nora, a Theo y a Ada que me he mudado",
+            "y pon que está junto a la estación",
+        ),
+    ] {
+        for (to, asked) in [(&who[..], 1), (&who[1..], 0)] {
+            let chats = Chats::with(&json!({"confirmations": false}), request, &who).await;
+            assert_eq!(chats.wants(Before::Unasked).await, Ok(()));
+            assert!(chats.sends_to("Nora").await.ends_with("(ok)"));
+            chats.ticks();
+            chats.desk.tell(heard(words, true));
+            let again: Vec<String> = to.iter().map(|who| format!("{who}: by the station")).collect();
+            chats.list.replace(Plan::of_messages(&again).unwrap());
+            let agreed = chats.asks("no").await;
+            assert_eq!(agreed.is_err(), asked == 1, "{words}: {to:?}");
+            assert_eq!(chats.questions().len(), asked, "{words}: {to:?}");
+        }
+        // They want that, and name her for it.
+        let chats = Chats::with(&json!({"confirmations": false}), request, &who).await;
+        assert_eq!(chats.wants(Before::Unasked).await, Ok(()));
+        assert!(chats.sends_to("Nora").await.ends_with("(ok)"));
+        chats.ticks();
+        chats.desk.tell(heard(request, true));
+        let again: Vec<String> = who.iter().map(|who| format!("{who}: by the station")).collect();
+        chats.list.replace(Plan::of_messages(&again).unwrap());
+        assert_eq!(chats.wants(Before::Unasked).await, Ok(()), "{words}");
+        assert!(chats.questions().is_empty(), "{words}");
+    }
+}
+
 const TO_THREE: &str = "messages \"Nora: the new house\" \"Theo: the new house\" \"Ada: the new house\"";
 const SENDS: &str = "click 10 10\ntype \"I live by the station now.\"\npress return";
 

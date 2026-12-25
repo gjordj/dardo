@@ -1,6 +1,9 @@
 //! One yes to several messages: the question, and what their yes is good for. It is for one
 //! message to each of the people on the list that they saw, whatever the model writes.
 
+use std::mem::take;
+use std::slice::from_ref;
+
 use dardo_gate::{AskedFor, Reply, asks_first, lets_go};
 use dardo_kernel::job::unless;
 use dardo_live::{Since, speaks_of, who_is};
@@ -83,6 +86,8 @@ pub struct Agreed {
     /// To these one went out, and the list does not say so yet. In the order in which they
     /// went.
     went_to: Vec<String>,
+    /// These got one, by this list or one before it, and nobody has asked for another one.
+    had: Vec<String>,
     /// This one may have theirs already, and the model has to look.
     look_at: Option<String>,
     /// Who gets what is written now, when its field says so.
@@ -112,6 +117,7 @@ impl Agreed {
             open: to.clone(),
             look_at: to.first().filter(|_| is_left).cloned(),
             to,
+            had: take(&mut self.had),
             since: self.since.split_off(self.begins_at),
             ..Agreed::default()
         };
@@ -133,6 +139,21 @@ impl Agreed {
             said: self.since.clone(),
             went_to: self.went_to.clone(),
         }
+    }
+
+    /// One of these has theirs. The model may only have written its list again.
+    pub fn had_one(&self, to: &[String]) -> bool {
+        let is_one_of = |who: &[String], all: &[String]| {
+            let all: Vec<&str> = all.iter().map(String::as_str).collect();
+            who.iter().any(|who| who_is(who, &all).is_some())
+        };
+        // Either list can have more of a name.
+        is_one_of(to, &self.had) || is_one_of(&self.had, to)
+    }
+
+    /// They ask for this now, and whoever is named in it can get another one.
+    pub fn asks_for(&mut self, asked: &AskedFor) {
+        self.had.retain(|who| !asked.sends_to(from_ref(who)));
     }
 
     /// They said since that they want to be asked about each.
@@ -205,7 +226,7 @@ impl Agreed {
     /// Everybody on the list, also whoever has theirs.
     fn all(&self) -> Vec<&str> {
         let mut all: Vec<&str> = vec![];
-        for who in self.to.iter().chain(&self.open) {
+        for who in self.to.iter().chain(&self.open).chain(&self.had) {
             if !all.contains(&who.as_str()) {
                 all.push(who);
             }
@@ -220,6 +241,7 @@ impl Agreed {
             return false;
         };
         self.went_to.push(who.clone());
+        self.had.push(who.clone());
         self.look_at = Some(who);
         true
     }
@@ -227,6 +249,7 @@ impl Agreed {
     /// That one did not go out after all.
     pub fn stays(&mut self) {
         self.went_to.pop();
+        self.had.pop();
         self.look_at = None;
     }
 
@@ -401,6 +424,33 @@ mod tests {
             agreed.stands(to(&["Theo"]));
             assert!(agreed.covers(), "the others get theirs");
         }
+    }
+
+    /// The model writes its list again, and she is on it by mistake, or because they want so.
+    #[test]
+    fn it_knows_who_had_one_before_this_list() {
+        let all = to(&["Nora", "Theo", "Ada"]);
+        let mut agreed = yes_to(&["Nora", "Theo", "Ada"]);
+        assert!(!agreed.had_one(&all));
+        assert!(sends(&mut agreed, Some("Nora")));
+        agreed.stays();
+        assert!(!agreed.had_one(&all), "it had not gone out");
+        assert!(sends(&mut agreed, Some("Nora")));
+        agreed.stands(to(&["Theo", "Ada"]));
+        agreed.begins();
+        assert!(agreed.had_one(&all) && agreed.had_one(&to(&["Nora Blum"])));
+        let mut other = yes_to(&["Nora Blum"]);
+        assert!(sends(&mut other, None) && other.had_one(&all), "that is her, too");
+        assert!(!agreed.had_one(&all[1..]), "these have none");
+        agreed.yes(all[1..].to_vec(), false);
+        assert!(agreed.had_one(&all), "also after another yes");
+        assert_eq!(agreed.is_for("Nora"), Some(false), "and it is her chat that is open");
+        for words in ["tell her that it is by the station", "don't send another one to Nora"] {
+            agreed.asks_for(&AskedFor::in_words(words));
+            assert!(agreed.had_one(&all), "{words}");
+        }
+        agreed.asks_for(&AskedFor::in_words("send another one to Nora"));
+        assert!(!agreed.had_one(&all));
     }
 
     /// It was another conversation, or another request, and he is to get none all the same.

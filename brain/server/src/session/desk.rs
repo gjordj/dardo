@@ -372,8 +372,9 @@ impl Desk for LiveDesk {
                 return Ok(());
             }
             let is_left = before != Before::Unasked;
-            // Who has just named each of them for this has said all that they would be asked.
-            let is_said = self.place.terms.may().sends && theirs.sends_to(&to);
+            // Who has just named each of them for this has said all that they would be asked. One
+            // who had theirs by that can be on it by mistake.
+            let is_said = self.place.terms.may().sends && theirs.sends_to(&to) && !self.asked.had_one(&to);
             let turn = match is_said {
                 true => None,
                 false => Some(self.turn().ok_or(BUSY)?),

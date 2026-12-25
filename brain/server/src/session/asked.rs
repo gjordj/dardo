@@ -133,7 +133,7 @@ impl Asked {
     /// yes, nothing goes by itself until they ask for it again.
     pub fn answered(&self, reply: &Reply) {
         if let Reply::Else(words) = reply {
-            self.says_of_the_list(words);
+            self.says_of_the_list(words, &AskedFor::in_words(words));
         }
         let words = match reply {
             Reply::Yes | Reply::Nothing | Reply::Gone => return,
@@ -150,6 +150,11 @@ impl Asked {
     /// to it or to that list, whatever they had asked for.
     pub fn begins_a_list(&self) {
         self.agreed.borrow_mut().get_or_insert_default().begins();
+    }
+
+    /// See [`Agreed::had_one`].
+    pub fn had_one(&self, to: &[String]) -> bool {
+        self.agreed.borrow().as_ref().is_some_and(|agreed| agreed.had_one(to))
     }
 
     /// They want a message to go out to each of these: see [`Agreed::yes`].
@@ -236,11 +241,12 @@ impl Asked {
         self.is_elsewhere.set(false);
     }
 
-    fn says_of_the_list(&self, words: &str) {
-        self.agreed
-            .borrow_mut()
-            .iter_mut()
-            .for_each(|agreed| agreed.hears(words));
+    /// `asked`: what they asked for with these words, which can be those of a model.
+    fn says_of_the_list(&self, words: &str, asked: &AskedFor) {
+        if let Some(agreed) = self.agreed.borrow_mut().as_mut() {
+            agreed.hears(words);
+            agreed.asks_for(asked);
+        }
     }
 
     /// Something comes of their last request, and they may say yes to that.
@@ -310,7 +316,7 @@ impl Asked {
     /// They said this while one request is carried out, and to somebody else.
     pub fn overhear(&self, words: &str) {
         self.let_go.take();
-        self.says_of_the_list(words);
+        self.says_of_the_list(words, &AskedFor::in_words(words));
         if let Some(cause) = &self.once {
             cause.borrow_mut().asked.overhears(words);
             *self.meanwhile.borrow_mut() += &format!("{words}\n");
@@ -319,7 +325,7 @@ impl Asked {
 
     /// They want `more` of whoever carries that one request out, and `asked` for it.
     pub fn adds(&self, more: &str, asked: AskedFor) {
-        self.says_of_the_list(more);
+        self.says_of_the_list(more, &asked);
         if let Some(cause) = &self.once {
             let mut cause = cause.borrow_mut();
             cause.task = format!("{}\n{more}", cause.task);
@@ -336,7 +342,7 @@ impl Asked {
                 // They want something else now.
                 self.agreed.take();
             }
-            self.says_of_the_list(words);
+            self.says_of_the_list(words, &AskedFor::in_words(words));
         }
         self.notes(words, complete, goes_on);
     }

@@ -43,10 +43,14 @@ const ITS_STEPS: &str = "One with steps of its own is done when all of those are
 /// And for messages.
 const THEIR_MESSAGES: &str = "These may go out, and no others: each word for word as it stands there. Where it only says \
                               what a long one is about, write that one. Write each in one go, send it once, and ask \
-                              nothing before it";
+                              nothing before it. If they change something, write messages again for those who have \
+                              none yet";
 /// So many people are several. Fewer messages go out as they asked for them.
 const SEVERAL: usize = 3;
 const TOO_FEW: &str = "that is for three people or more: write to these without it";
+/// After the names of some on it. They have asked for one thing, and it writes the whole list again.
+const WITHOUT_THEM: &str = "Write the line again without them. If they are to get another one, write the same line \
+                            once more";
 /// They took everybody off it before they saw it.
 const NOBODY: &str = "they said that nothing goes to any of these, so send none of them";
 /// A list was at hand when this one began.
@@ -107,6 +111,8 @@ pub struct Tools {
     /// They were asked about a list of messages, and have not said yes. The next one can
     /// be shorter.
     want_another: Cell<bool>,
+    /// The model knows that these had a message already for what they asked.
+    knows_who_has: RefCell<Vec<String>>,
     /// Something was done on the screen since they said yes to those, or since the last one
     /// of them was over.
     has_acted: Cell<bool>,
@@ -143,6 +149,7 @@ impl Tools {
             is_planned: Cell::default(),
             asked: RefCell::default(),
             want_another: Cell::default(),
+            knows_who_has: RefCell::default(),
             has_acted: Cell::default(),
             list_waits: Cell::default(),
             past: Past::default(),
@@ -345,24 +352,29 @@ impl Tools {
     /// once. The answer is for the model, and so is the error.
     pub async fn messages(&self, to: &[String]) -> Result<String, String> {
         let mut plan = Plan::of_messages(to)?;
-        if plan.steps.len() < SEVERAL && !self.want_another.get() && !self.is_the_rest() {
+        let wait = self.plan.borrow().agreed();
+        let are_left = plan.readers().iter().all(|who| wait.contains(who));
+        if plan.steps.len() < SEVERAL && !self.want_another.get() && !self.is_the_rest() && !are_left {
             return Err(TOO_FEW.into());
         }
         // They can have said "not to Theo" before the model has written this.
         plan.is_agreed = true;
-        plan.hears(&self.desk.since_their_yes());
+        let since = self.desk.since_their_yes();
+        plan.hears(&since);
         if plan.is_over() {
             return Err(NOBODY.into());
         }
         self.want_another.set(true);
+        let readers = plan.readers();
+        self.says_who_has_theirs(&readers, &since.went_to)?;
         let _question = self.asks_for(plan.unsent(), Before::Unasked).await?;
         self.want_another.set(false);
-        // Nobody comes back to the messages that they wanted before these.
-        let forgotten = self.plan.borrow().agreed();
-        if !forgotten.is_empty() {
-            // Those that went out count.
+        let mut forgotten = vec![];
+        if !wait.is_empty() {
+            // Nobody comes back to the messages that they wanted before these.
             let mut before = self.plan.take();
-            before.steps.retain(|step| step.end.is_some());
+            forgotten = before.gives_way(&since.went_to);
+            forgotten.retain(|who| !readers.contains(who));
             self.over.borrow_mut().push(before);
         }
         self.begins_a_list(None);
@@ -375,6 +387,27 @@ impl Tools {
             );
         }
         Ok(told)
+    }
+
+    /// The model may write a whole list again because they changed something, and nobody is to
+    /// get two by that. `went_to`: see [`Since::went_to`]. The error is for the model, once.
+    fn says_who_has_theirs(&self, readers: &[String], went_to: &[String]) -> Result<(), String> {
+        let have_theirs: Vec<String> = {
+            let (at_hand, over) = (self.plan.borrow(), self.over.borrow());
+            let is_for_this = self.is_planned.get() || !at_hand.is_over();
+            let lists = over.iter().chain(Some(&*at_hand).filter(|_| is_for_this));
+            let sent: Vec<&str> = lists.flat_map(Plan::have_theirs).collect();
+            let has_theirs = |who: &&String| sent.contains(&who.as_str()) || went_to.contains(who);
+            readers.iter().filter(has_theirs).cloned().collect()
+        };
+        let known = self.knows_who_has.replace(have_theirs.clone());
+        match have_theirs.iter().all(|who| known.contains(who)) {
+            true => Ok(()),
+            false => Err(format!(
+                "these had theirs already for what they asked: {}. {WITHOUT_THEM}",
+                have_theirs.join(", ")
+            )),
+        }
     }
 
     /// Whether these messages may go out. If they are asked they see them, for as long as the
@@ -886,7 +919,7 @@ mod tests {
     use futures_util::future::join;
     use tokio::sync::mpsc::unbounded_channel;
     use tokio::task::LocalSet;
-    use tokio::time::sleep;
+    use tokio::time::{sleep, timeout};
 
     use super::*;
     use crate::testing::{World, button};
@@ -1264,10 +1297,15 @@ mod tests {
 
     /// They are asked, and say that.
     async fn answers(world: &World, says: &str) {
-        while world.desk.question().is_none() {
-            sleep(Duration::from_millis(1)).await;
+        let asks = async {
+            while world.desk.question().is_none() {
+                sleep(Duration::from_millis(1)).await;
+            }
+        };
+        // Nobody asks when it was refused before that.
+        if timeout(Duration::from_secs(5), asks).await.is_ok() {
+            world.desk.answer(says, world.desk.question().as_ref());
         }
-        world.desk.answer(says, world.desk.question().as_ref());
     }
 
     /// They are asked about these, and say that.
@@ -1471,6 +1509,73 @@ mod tests {
         assert_eq!(count, "4 of 4 messages sent.", "with that of Nora");
     }
 
+    /// They change something, and the model writes all of its list again.
+    #[tokio::test(start_paused = true)]
+    async fn nobody_is_on_the_next_list_who_has_theirs() {
+        for takes_long in [false, true] {
+            let world = World::new();
+            let tools = world.tools(unbounded_channel().0);
+            asked_about(&world, &tools, &TO_THREE, "yes").await.unwrap();
+            tools.end(None, End::Done).unwrap();
+            // That to him went out, and the list does not say so yet.
+            since(&world, "and say that it is by the station", &["Theo"]);
+            tools.begin(if takes_long {
+                "and say that it is by the station"
+            } else {
+                ""
+            });
+            let told = asked_about(&world, &tools, &TO_THREE, "yes").await.unwrap_err();
+            assert!(
+                told.starts_with("these had theirs already for what they asked: Nora, Theo. "),
+                "{told}"
+            );
+            assert_eq!(world.desk.lists.borrow().len(), 1, "nobody is asked about that");
+            let told = asked_about(&world, &tools, &TO_THREE[2..], "yes").await.unwrap();
+            assert!(told.starts_with("0 of 1 are over. Next: \"1. Ada"), "{told}");
+            assert!(!told.contains("had none yet"), "{told}");
+            tools.end(None, End::Done).unwrap();
+            assert_eq!(tools.count(Tongue::English).unwrap(), "3 of 3 messages sent.");
+        }
+    }
+
+    /// "Send each of them the picture, too": the model reads who has a message, and means it.
+    #[tokio::test(start_paused = true)]
+    async fn they_can_get_another_one() {
+        let world = World::new();
+        let tools = world.tools(unbounded_channel().0);
+        asked_about(&world, &tools, &TO_THREE, "yes").await.unwrap();
+        for _ in TO_THREE {
+            tools.end(None, End::Done).unwrap();
+        }
+        let pictures = ["Nora: the picture", "Theo: the picture", "Ada: the picture"];
+        assert!(asked_about(&world, &tools, &pictures, "yes").await.is_err());
+        let told = asked_about(&world, &tools, &pictures, "yes").await.unwrap();
+        assert!(told.starts_with("0 of 3 are over. "), "{told}");
+        // What they ask for later has nothing to do with that.
+        for _ in TO_THREE {
+            tools.end(None, End::Done).unwrap();
+        }
+        tools.begin("tell each of them that dinner is at nine");
+        let dinner = ["Nora: dinner is at nine", "Theo: the same", "Ada: the same"];
+        assert!(asked_about(&world, &tools, &dinner, "yes").await.is_ok());
+    }
+
+    /// Those who have none yet stay on it with other words. It need not be three of them.
+    #[tokio::test(start_paused = true)]
+    async fn the_rest_of_a_list_can_be_written_again() {
+        let world = World::new();
+        let tools = world.tools(unbounded_channel().0);
+        asked_about(&world, &tools, &TO_THREE, "yes").await.unwrap();
+        tools.end(None, End::Done).unwrap();
+        let others = owned(&["Theo: his bike", "Zoe: her boat"]);
+        assert_eq!(tools.messages(&others).await, Err(TOO_FEW.into()));
+        let told = asked_about(&world, &tools, &["Theo: by the station"], "yes")
+            .await
+            .unwrap();
+        assert!(told.starts_with("0 of 1 are over. Next: \"1. Theo"), "{told}");
+        assert!(told.ends_with("these had none yet: Ada"), "{told}");
+    }
+
     /// One or two go out as they asked for them, unless they have just made a list shorter.
     #[tokio::test(start_paused = true)]
     async fn two_are_asked_about_only_when_they_were_more() {
@@ -1480,7 +1585,8 @@ mod tests {
         assert_eq!(tools.messages(&owned(two)).await, Err(TOO_FEW.into()));
         asked_about(&world, &tools, &TO_THREE, "no").await.unwrap_err();
         asked_about(&world, &tools, two, "yes").await.unwrap();
-        assert_eq!(tools.messages(&owned(two)).await, Err(TOO_FEW.into()));
+        let others = owned(&["Zoe: her boat", "Bob: his car"]);
+        assert_eq!(tools.messages(&others).await, Err(TOO_FEW.into()));
     }
 
     /// It would be gone in the middle of its work.

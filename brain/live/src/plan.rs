@@ -202,6 +202,26 @@ impl Plan {
         }
     }
 
+    /// Who has theirs, of a list that they said yes to.
+    pub fn have_theirs(&self) -> impl Iterator<Item = &str> {
+        let steps = if self.is_agreed { &self.steps[..] } else { &[] };
+        let done = steps.iter().filter(|step| step.end == Some(End::Done));
+        done.filter_map(Step::who)
+    }
+
+    /// Others are written to now. What is over of these still counts, also when somebody has
+    /// theirs and no tick yet: see [`Since::went_to`]. Who has none.
+    pub fn gives_way(&mut self, went_to: &[String]) -> Vec<String> {
+        for step in &mut self.steps {
+            if step.who().is_some_and(|who| went_to.iter().any(|had| had == who)) {
+                step.end.get_or_insert(End::Done);
+            }
+        }
+        let have_none = self.agreed();
+        self.steps.retain(|step| step.end.is_some());
+        have_none
+    }
+
     /// Whoever is to get none by the last that they said of them is skipped, unless theirs is
     /// out. Only of messages that they said yes to. Whether that changes the list.
     pub fn hears(&mut self, since: &Since) -> bool {
