@@ -283,7 +283,7 @@ async fn after_a_stop_it_goes_on_with_the_first_who_has_none() {
         assert!(shown[1..].iter().all(|list| list.steps.len() == 4 && list.is_agreed));
         let told = model.prompt(asked);
         for part in [
-            "2 of 4 are over. Next: \"3. Ada: her post\". All of it, and they said yes to it:",
+            "2 of 4 are over. Next: \"3. Ada: her post\". All of it, and these may go out:",
             "look before you do it. Do them one after another",
         ] {
             assert!(told.contains(part), "{part}: {told}");

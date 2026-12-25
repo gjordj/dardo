@@ -453,12 +453,8 @@ impl Plan {
         };
         let step = |step: &Step| format!("\n{}{}", step.says, ended(&step.end));
         let steps: String = self.steps.iter().map(step).collect();
-        let yes = if self.is_agreed {
-            ", and they said yes to it"
-        } else {
-            ""
-        };
-        format!("{}. All of it{yes}:{steps}", self.progress(true))
+        let agreed = if self.is_agreed { ", and these may go out" } else { "" };
+        format!("{}. All of it{agreed}:{steps}", self.progress(true))
     }
 
     /// For the user: how many are done, were skipped or did not work. Once nobody goes on with
@@ -1070,7 +1066,7 @@ mod tests {
         write(&mut list, &["2. Bob: his photo", "4. Zoe: her boat"]).unwrap();
         assert_eq!(list.agreed(), ["Theo"], "nobody comes in for somebody else");
         assert_eq!(list.steps[3], Step::read("+4. Zoe: her boat"));
-        assert!(list.whole().contains(". All of it, and they said yes to it:\n1. "));
+        assert!(list.whole().contains(". All of it, and these may go out:\n1. "));
         assert_eq!(
             [Tongue::English, Tongue::Spanish].map(|tongue| list.count(tongue, true)),
             [
