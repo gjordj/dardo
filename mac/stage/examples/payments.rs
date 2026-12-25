@@ -39,28 +39,32 @@ mod pictures {
     };
     const SECOND: f64 = 60.0;
 
-    /// Where it is painted: how large the picture is, the display that it is a part of, and the
-    /// shop's button.
+    /// Where it is painted: how large the picture is, the display that it is a part of, the shop's
+    /// button, and two places for the pointer. One is so far away that the card lies flat.
     #[derive(Clone, Copy)]
     struct Place {
         size: (f64, f64),
         display: Rect,
         button: Point,
+        near: Point,
+        far: Point,
     }
 
     const WALLPAPER: Place = Place {
         size: (480.0, 400.0),
         display: Rect::new(0.0, 0.0, 2080.0, 400.0),
         button: Point::new(59.0, 50.0),
+        near: Point::new(440.0, 60.0),
+        far: Point::new(1900.0, 100.0),
     };
     /// Its window is in the lower right corner of the display.
     const SHOP: Place = Place {
         size: (578.0, 664.0),
         display: Rect::new(-1200.0, -400.0, 1778.0, 1064.0),
         button: Point::new(458.0, 624.0),
+        near: Point::new(500.0, 262.0),
+        far: Point::new(-1000.0, -300.0),
     };
-    /// So far away that the card lies flat.
-    const FAR: [Point; 2] = [Point::new(1900.0, 100.0), Point::new(-1000.0, -300.0)];
 
     struct World {
         stage: Stage,
@@ -167,9 +171,9 @@ mod pictures {
                 return Ok(());
             }
             let frame = |seconds: f64| (seconds * SECOND).round() as u32;
-            let until = match frames {
+            let until = match &frames {
                 Frames::At(moments) => moments.iter().copied().fold(0.0, f64::max),
-                Frames::Until(until) => until,
+                Frames::Until(until) => *until,
             };
             for (is_dark, look) in [(true, "dark"), (false, "light")] {
                 let start = Instant::now();
@@ -202,29 +206,25 @@ mod pictures {
                     }
                     let shown = world.scene.borrow().clone();
                     film.show(&shown, pointer(way, seconds), now);
-                    let file = match frames {
-                        Frames::Until(_) => format!("{name}-{look}-{n:04}.png"),
-                        Frames::At([_]) => format!("{name}-{look}.png"),
-                        Frames::At(moments) if moments.iter().any(|at| frame(*at) == n) => {
-                            format!("{name}-{seconds:.2}-{look}.png")
-                        }
-                        Frames::At(_) => continue,
+                    let moment = match &frames {
+                        Frames::Until(_) => format!("-{look}-{n:04}"),
+                        Frames::At(moments) if !moments.iter().any(|at| frame(*at) == n) => continue,
+                        Frames::At([_]) => format!("-{look}"),
+                        Frames::At(_) => format!("-{seconds:.2}-{look}"),
                     };
-                    if matches!(frames, Frames::Until(_))
-                        || frame(until) == n
-                        || matches!(frames, Frames::At([_, _, ..]))
-                    {
-                        std::fs::write(self.folder.join(file), film.picture())?;
-                    }
+                    std::fs::write(self.folder.join(format!("{name}{moment}.png")), film.picture())?;
                 }
             }
             Ok(())
         }
 
+        fn place(&self) -> Place {
+            if self.shop.is_some() { SHOP } else { WALLPAPER }
+        }
+
         fn still(&self, name: &str, beats: &[Beat], at: &[f64], looks: FilmLooks) -> std::io::Result<()> {
-            let place = if self.shop.is_some() { SHOP } else { WALLPAPER };
-            let far = FAR[usize::from(self.shop.is_some())];
-            self.shoot(name, place, beats, &[(0.0, far)], Frames::At(at), looks)
+            let place = self.place();
+            self.shoot(name, place, beats, &[(0.0, place.far)], Frames::At(at), looks)
         }
 
         fn stills(&self) -> std::io::Result<()> {
@@ -244,9 +244,15 @@ mod pictures {
             self.still("bank", &[(0.0, &asks), yes, (5.0, &bank)], &[7.0], usual)?;
             self.still("nod", &[(0.0, &asks), (1.2, &nods)], &[1.27, 1.33, 1.7], usual)?;
             self.still("rests", &[(0.0, &asks)], &[31.5], usual)?;
-            let place = if self.shop.is_some() { SHOP } else { WALLPAPER };
-            let near = [(0.0, place.button.toward(Point::new(330.0, 200.0), 1.0))];
-            self.shoot("pointed", place, &[(0.0, &asks)], &near, Frames::At(&[1.5]), usual)?;
+            let near = [(0.0, self.place().near)];
+            self.shoot(
+                "pointed",
+                self.place(),
+                &[(0.0, &asks)],
+                &near,
+                Frames::At(&[1.5]),
+                usual,
+            )?;
             self.odd(usual)?;
             self.settings(usual)
         }
@@ -350,27 +356,28 @@ mod pictures {
                 display: Rect::new(0.0, 0.0, 2240.0, 520.0),
                 ..WALLPAPER
             };
-            let far = [(0.0, FAR[0])];
+            let far = [(0.0, large.far)];
             self.shoot("largest", large, &[(0.0, &asks)], &far, Frames::At(&[1.2]), largest)?;
             // By the lower right corner of a small screen.
             let small = Place {
                 size: (1024.0, 640.0),
                 display: Rect::new(0.0, 0.0, 1024.0, 640.0),
                 button: Point::new(900.0, 560.0),
+                ..WALLPAPER
             };
             let near = [(0.0, Point::new(200.0, 200.0))];
             self.shoot("small-screen", small, &[(0.0, &asks)], &near, Frames::At(&[1.2]), usual)
         }
 
         fn films(&self) -> std::io::Result<()> {
-            let place = if self.shop.is_some() { SHOP } else { WALLPAPER };
+            let place = self.place();
             let works = |world: &mut World, now: Instant| world.stage.label(Label::Working, now);
             // They look at the card, and their pointer goes over it.
             let way = [
                 (1.1, Point::new(170.0, 250.0)),
                 (2.0, Point::new(420.0, 340.0)),
                 (2.9, Point::new(150.0, 470.0)),
-                (3.8, Point::new(330.0, 270.0)),
+                (4.1, place.near),
             ];
             let beats: [Beat; 7] = [
                 (0.0, &works),
@@ -383,7 +390,7 @@ mod pictures {
             ];
             let usual = FilmLooks::default();
             self.shoot("asks", place, &beats, &way, Frames::Until(10.4), usual)?;
-            let rests = [(0.0, Point::new(170.0, 250.0))];
+            let rests = [(0.0, place.near)];
             let beats: [Beat; 6] = [
                 (0.0, &works),
                 (0.4, &counts),
