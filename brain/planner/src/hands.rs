@@ -94,6 +94,13 @@ pub trait Hands {
         true
     }
 
+    /// Who may have their message already, of a list of them that the user said yes to: it
+    /// is still open there. The model looks before it writes to anybody else, and is told
+    /// so once. Without this, nobody has.
+    fn may_have_theirs(&self) -> Option<String> {
+        None
+    }
+
     /// What an app asks that was not there yet on this picture, when the client can
     /// tell.
     fn app_asks(&self, _since: &Frame) -> Option<String> {

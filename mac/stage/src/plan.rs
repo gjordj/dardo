@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 
 use dardo_language::list::Texts;
 use dardo_protocol::Label;
+use dardo_protocol::brain::{SEEN_AT_ONCE, numbered};
 
 use crate::life::Life;
 use crate::list::{DONE, Kind, List, Part, Step, fold};
@@ -19,7 +20,7 @@ const LEFT_OFF: Duration = Duration::from_secs(60);
 /// Fewer parts than that are no list, unless the agent begins with one.
 const LONG: usize = 3;
 /// So many lines fit well, also where each of them is two.
-const MOST: usize = 12;
+const MOST: usize = SEEN_AT_ONCE;
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Plan {
@@ -49,6 +50,8 @@ pub(crate) struct ToDo {
     pub says: String,
     /// They asked for it while the agent was at something else.
     pub is_added: bool,
+    /// How far it is, when it is over and nobody did it.
+    pub undone: Option<Part>,
 }
 
 impl Plan {
@@ -131,8 +134,7 @@ impl Plan {
     pub fn list(&self, now: Instant) -> Option<List<'_>> {
         let seen: Vec<(usize, &ToDo)> = self.seen().collect();
         // Of a long one those around the one that it is at.
-        let (at, _) = self.place();
-        let at = seen.iter().take_while(|(n, _)| *n < at).count();
+        let at = seen.iter().take_while(|(n, _)| *n < self.done).count();
         let (places, more) = fold(seen.len(), MOST, |place| place.abs_diff(at));
         let steps = places.into_iter().map(|place| {
             let (n, step) = seen[place];
@@ -161,22 +163,29 @@ impl Plan {
     /// The step that it is at, while they do not see all of them.
     pub fn small(&self, words: &Texts, now: Instant) -> Option<Small<'_>> {
         let is_seen = self.life(now).is_some();
-        let (at, all) = self.place();
-        let step = self.steps.get(at).filter(|_| !is_seen && self.is_at_work())?;
+        let step = self.steps.get(self.done).filter(|_| !is_seen && self.is_at_work())?;
         Some(Small {
-            says: &step.says,
-            part: step.part(at, self.done),
-            count: Some((words.step)(at + 1, all)),
+            // The count says its number.
+            says: numbered(&step.says).map_or(&step.says, |(_, words)| words),
+            part: step.part(self.done, self.done),
+            count: self.place().map(|(at, all)| (words.step)(at, all)),
             is_going_on: self.is_going_on(),
             opens: Touch::OpenPlan,
         })
     }
 
-    /// At which step it is, from 0, and how many there are. Whoever counts them asks
-    /// here and counts no lines: a card shows only some of a long one. With all of
-    /// them done it is after the last.
-    fn place(&self) -> (usize, usize) {
-        (self.done, self.steps.len())
+    /// The number of the step that it is at, and that of the last one. Whoever counts
+    /// them asks here and counts no lines: a card shows only some of a long one. `None`:
+    /// it is at one that was added on the way, which has no number, or all are over.
+    fn place(&self) -> Option<(usize, usize)> {
+        let number = |place: usize| {
+            let step = self.steps.get(place).filter(|step| !step.is_added)?;
+            // One of a written procedure brings its own: 11 of "11.3".
+            let own = numbered(&step.says).and_then(|(number, _)| number.split('.').next()?.parse().ok());
+            own.or_else(|| Some(self.steps[..=place].iter().filter(|step| !step.is_added).count()))
+        };
+        let last = (0..self.steps.len()).rev().find_map(number)?;
+        Some((number(self.done)?, last))
     }
 
     /// Whether the pointer is on it now.
@@ -224,12 +233,12 @@ impl Plan {
 impl ToDo {
     /// How far it is at that place, when so many are done.
     fn part(&self, place: usize, done: usize) -> Part {
-        match place.cmp(&done) {
+        self.undone.unwrap_or_else(|| match place.cmp(&done) {
             Ordering::Less => Part::Done,
             Ordering::Equal => Part::Now,
             Ordering::Greater if self.is_added => Part::Added,
             Ordering::Greater => Part::ToCome,
-        }
+        })
     }
 }
 
@@ -296,11 +305,17 @@ mod tests {
         }
     }
 
-    /// `+`: they asked for that one while the agent was at something else.
+    /// `+`: they asked for that one while the agent was at something else. `-`: nobody
+    /// does it. `!`: it did not work.
     fn steps(steps: &[&str]) -> Arc<[ToDo]> {
         let step = |step: &&str| ToDo {
-            says: step.trim_start_matches('+').into(),
+            says: step.trim_start_matches(['+', '-', '!']).into(),
             is_added: step.starts_with('+'),
+            undone: match step.chars().next() {
+                Some('-') => Some(Part::Skipped),
+                Some('!') => Some(Part::Failed),
+                _ => None,
+            },
         };
         steps.iter().map(step).collect()
     }
@@ -336,6 +351,55 @@ mod tests {
             let seen: Vec<Part> = world.list().steps.iter().map(|step| step.part).collect();
             assert_eq!(seen, parts);
         }
+    }
+
+    #[test]
+    fn what_nobody_did_has_no_tick() {
+        use Part::{Done, Failed, Now, Skipped, ToCome};
+        let mut world = World::new();
+        world.go_on(&["Find it", "!Copy it", "Send it", "-Book it", "Close it"], 2, 1.0);
+        let seen: Vec<Part> = world.parts().into_iter().map(|(_, part)| part).collect();
+        assert_eq!(seen, [Done, Failed, Now, Skipped, ToCome]);
+        assert_ne!(
+            Skipped.looks().said,
+            Failed.looks().said,
+            "who cannot see it hears which"
+        );
+    }
+
+    /// Small in the corner it says "7 of 17", whatever they add or leave out.
+    #[test]
+    fn each_step_keeps_its_number() {
+        let small = |steps: &[&str], done: usize| {
+            let mut world = World::of(steps);
+            world.done(done, 1.0);
+            world.plan.close();
+            let small = world.plan.small(&dardo_language::texts(None).list, world.at(2.0));
+            small.map(|small| (small.says.to_owned(), small.count))
+        };
+        let shop = [
+            "1. Lock up",
+            "-2. Count the till",
+            "+Water the plants",
+            "3. Lights off",
+            "+Call Ana",
+        ];
+        for (done, says, count) in [
+            (0, "Lock up", Some("1 of 3")),
+            (2, "Water the plants", None),
+            (3, "Lights off", Some("3 of 3")),
+        ] {
+            assert_eq!(
+                small(&shop, done),
+                Some((says.into(), count.map(Into::into))),
+                "{done} are over"
+            );
+        }
+        // They want only that of it, and one of its steps has two of its own.
+        let some = ["5. Lock up", "6.1 Lights off", "6.2 Close the door", "7. Go home"];
+        assert_eq!(small(&some, 2), Some(("Close the door".into(), Some("6 of 7".into()))));
+        let own = ["Find it", "+Ask Ana", "Copy it", "Send it"];
+        assert_eq!(small(&own, 2), Some(("Copy it".into(), Some("2 of 3".into()))));
     }
 
     #[test]

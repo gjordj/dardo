@@ -5,6 +5,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use dardo_kernel::{Frame, ModelError};
+use dardo_planner::Obstacle;
 use futures_util::StreamExt;
 use futures_util::stream::{LocalBoxStream, iter};
 use tokio::sync::SetOnce;
@@ -89,6 +90,12 @@ impl Reply {
         if let Some((_, outcome)) = last {
             *outcome = None;
         }
+    }
+
+    /// Whether what they did on the screen got through, or what was in the way of one.
+    pub fn came(&self) -> Option<Result<(), Obstacle>> {
+        let came = self.commands.iter().filter_map(|(_, outcome)| outcome.as_ref()?.came);
+        came.reduce(|all, one| all.and(one))
     }
 
     /// All of its commands, when it does something with them. To wait is that,

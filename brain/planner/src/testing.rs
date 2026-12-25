@@ -100,6 +100,8 @@ pub struct FakeHands {
     pub app_asks: RefCell<VecDeque<&'static str>>,
     /// Whom the model has not seen, and nobody named.
     pub stranger: Cell<Option<&'static str>>,
+    /// Who may have their message already.
+    pub has_theirs: Cell<Option<&'static str>>,
     /// What it was asked, in order: `run click 1 1`, `withdraw click 1 1`.
     pub calls: RefCell<Vec<String>>,
     /// The lines that had to empty their field.
@@ -161,6 +163,10 @@ impl Hands for FakeHands {
 
     fn knows(&self, reader: &str) -> bool {
         self.stranger.get() != Some(reader)
+    }
+
+    fn may_have_theirs(&self) -> Option<String> {
+        self.has_theirs.take().map(str::to_owned)
     }
 
     fn run<'a>(&'a self, line: Line<'a>) -> LocalBoxFuture<'a, Result<Ran, String>> {
@@ -264,6 +270,7 @@ impl World {
                 asked_keys: Cell::default(),
                 app_asks: RefCell::default(),
                 stranger: Cell::default(),
+                has_theirs: Cell::default(),
                 calls: RefCell::default(),
                 sent: RefCell::default(),
                 own: RefCell::default(),

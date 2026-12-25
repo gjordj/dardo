@@ -5,10 +5,12 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use dardo_gate::{AskedFor, Reply, approves, reader, refers_back};
+use dardo_gate::{AskedFor, Reply, approves, is_yes_or_no, reader, refers_back};
 use dardo_lines::Element;
 use dardo_live::names_it;
 use dardo_text::text::{len, suffix};
+
+use super::agreed::Agreed;
 
 /// Of what the user said, in characters. They see the end of it.
 pub const MAX_WORDS: usize = 400;
@@ -111,6 +113,8 @@ pub struct Asked {
     /// Who gets the messages that are written where the model is, as far as
     /// anybody knows.
     reader: RefCell<Option<String>>,
+    /// Their yes to a list of messages, once they were asked for one.
+    agreed: RefCell<Option<Agreed>>,
 }
 
 impl Asked {
@@ -124,6 +128,9 @@ impl Asked {
     /// What they said to a line of it that waited for them. Unless it was a
     /// yes, nothing goes by itself until they ask for it again.
     pub fn answered(&self, reply: &Reply) {
+        if let Reply::Else(words) = reply {
+            self.says_of_the_list(words);
+        }
         let words = match reply {
             Reply::Yes | Reply::Nothing | Reply::Gone => return,
             Reply::No => "not yet",
@@ -131,8 +138,57 @@ impl Asked {
         };
         match &self.once {
             Some(cause) => cause.borrow_mut().asked.hears(words),
-            None => self.hear(words, true, true),
+            None => self.notes(words, true, true),
         }
+    }
+
+    /// They said yes to messages to these people, all at once. No other goes out without a
+    /// yes of its own from now on. `to`: nobody, for as long as they have not said it.
+    pub fn agrees(&self, to: Vec<String>) {
+        self.agreed.replace(Some(Agreed::to(to)));
+    }
+
+    /// The list of the model, each time that it changes. `open`: who has no message yet, of
+    /// one that they said yes to, and nobody when it is another list.
+    pub fn list(&self, open: Vec<String>) {
+        let mut agreed = self.agreed.borrow_mut();
+        if agreed.is_none() && !open.is_empty() {
+            // It was broken off and goes on, and so does their yes.
+            let mut again = Agreed::default();
+            again.hears(&self.in_their_words().unwrap_or_default().now);
+            agreed.replace(again);
+        }
+        if let Some(agreed) = agreed.as_mut() {
+            agreed.stands(open);
+        }
+    }
+
+    /// Whether they said yes to the message that goes out next, with others on a list.
+    /// `None`: there is no such list.
+    pub fn is_on_their_list(&self) -> Option<bool> {
+        self.agreed.borrow().as_ref().map(Agreed::covers)
+    }
+
+    /// A message goes out to somebody. Whether it is one of that list.
+    pub fn goes_out(&self) -> bool {
+        self.agreed.borrow_mut().as_mut().is_some_and(Agreed::goes_out)
+    }
+
+    /// That one did not after all.
+    pub fn stays(&self) {
+        self.agreed.borrow_mut().iter_mut().for_each(Agreed::stays);
+    }
+
+    /// Who on that list may have theirs already, for the model to look. Once.
+    pub fn may_have_theirs(&self) -> Option<String> {
+        self.agreed.borrow_mut().as_mut()?.may_have_theirs()
+    }
+
+    fn says_of_the_list(&self, words: &str) {
+        self.agreed
+            .borrow_mut()
+            .iter_mut()
+            .for_each(|agreed| agreed.hears(words));
     }
 
     /// Something comes of their last request, and they may say yes to that.
@@ -161,11 +217,21 @@ impl Asked {
         }
     }
 
+    /// Something is written now, and nobody has said for whom.
+    pub fn types(&self) {
+        self.agreed.borrow_mut().iter_mut().for_each(Agreed::writes);
+    }
+
     /// Whether the model may write to them. It was at their chat already, or the
     /// user or one of its lines named them. If not, it hears who that is, and may
-    /// once it has looked.
+    /// once it has looked. Of a list that they said yes to all are named, and what
+    /// is written is for the next one.
     pub fn knows(&self, who: &str) -> bool {
         let before = self.reader.replace(Some(who.into()));
+        let of_the_list = self.agreed.borrow_mut().as_mut().and_then(|agreed| agreed.is_for(who));
+        if let Some(is_known) = of_the_list {
+            return is_known;
+        }
         // One request begins where the user is.
         let was_there = before.map_or(self.once.is_some(), |before| before == who);
         was_there || names_it(&self.cause().task, who) || names_it(&self.wrote.borrow(), who)
@@ -190,6 +256,7 @@ impl Asked {
     /// They said this while one request is carried out, and to somebody else.
     pub fn overhear(&self, words: &str) {
         self.let_go.take();
+        self.says_of_the_list(words);
         if let Some(cause) = &self.once {
             cause.borrow_mut().asked.overhears(words);
         }
@@ -197,6 +264,7 @@ impl Asked {
 
     /// They want `more` of whoever carries that one request out, and `asked` for it.
     pub fn adds(&self, more: &str, asked: AskedFor) {
+        self.says_of_the_list(more);
         if let Some(cause) = &self.once {
             let mut cause = cause.borrow_mut();
             cause.task = format!("{}\n{more}", cause.task);
@@ -207,6 +275,17 @@ impl Asked {
     }
 
     pub fn hear(&self, words: &str, complete: bool, goes_on: bool) {
+        if complete {
+            if !goes_on && !is_yes_or_no(words) {
+                // They want something else now.
+                self.agreed.take();
+            }
+            self.says_of_the_list(words);
+        }
+        self.notes(words, complete, goes_on);
+    }
+
+    fn notes(&self, words: &str, complete: bool, goes_on: bool) {
         self.let_go.take();
         if complete && !goes_on {
             self.wrote.take();

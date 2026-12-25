@@ -7,6 +7,7 @@ use dardo_kernel::Frame;
 
 use super::Planner;
 use crate::circles::{AGAIN, Round};
+use crate::obstacles::{ANOTHER_WAY, Blocked};
 use crate::outcome::Outcome;
 use crate::repeats::Repeat;
 use crate::runner::{Parts, Turned};
@@ -32,6 +33,11 @@ impl Planner {
             return Break(Outcome::Done {
                 summary: Some(if summary.is_empty() { "answered".into() } else { summary }),
             });
+        }
+        match self.obstacles.borrow_mut().turn(turned.came(runner.halt.is_set())) {
+            Blocked::No => {}
+            Blocked::Often => runner.story.tell(ANOTHER_WAY),
+            Blocked::Always(by) => return Break(Outcome::Blocked(by)),
         }
         if let Some(claim) = &turned.done {
             return self.check_done(n, claim, changes, shown).await;

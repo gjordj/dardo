@@ -216,6 +216,7 @@ impl Client {
                 }
             }
             BrainEvent::Say(say) => self.words.push(say.text.clone()),
+            BrainEvent::PlanUpdated(plan) if plan.is_asked_about() => self.words.extend_from_slice(&plan.steps),
             BrainEvent::ConfirmRequest(question) => self.asks(question),
             BrainEvent::AxQuery(query) => self.list(query)?,
             _ => {}

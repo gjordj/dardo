@@ -50,6 +50,13 @@ for it leaves it out.
 What the user asked for while the agent was at something else is `added`: show that it
 waits. A shorter request has no list until then, so those parts are all there is to
 show of it.
+No part leaves the list while the work goes on, up to 40 of them, so each keeps its
+number: the one before its words in a written procedure, else its place among those that
+are not `added`. Those that nobody does are `skipped` and those that did not work are
+`failed`, each with why: show them as neither done nor open. With `waits` the next one
+needs a word of the user. While none is done, that can be a yes to all of them, as to a
+list of messages, and the question says only how many there are: every app shows that
+list, also one that leaves out the others. It has twelve parts at most.
 
 When something that the user asked for did not work, the `error` that ends it has
 a list, `tried`: what the agent did for it, each with what came of it. Show its

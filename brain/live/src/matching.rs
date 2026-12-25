@@ -356,6 +356,14 @@ pub fn names_it(said: &str, name: &str) -> bool {
     words(name).iter().any(|word| said.iter().any(|it| is_like(it, word)))
 }
 
+/// One of them has all the words of the other: "Pay it" and "Pay it with the blue
+/// card".
+pub fn are_alike(one: &str, other: &str) -> bool {
+    let (one, other) = (words(one), words(other));
+    let has_all = |many: &[String], few: &[String]| !few.is_empty() && few.iter().all(|word| many.contains(word));
+    has_all(&one, &other) || has_all(&other, &one)
+}
+
 /// Top to bottom, then left to right: a few pixels up or down are one row.
 pub fn reading_order(element: &Element) -> (i64, i64) {
     (element.area.y.saturating_add(4).div_euclid(8), element.area.x)
@@ -718,6 +726,20 @@ mod tests {
             ("change it", "❤️", false),
         ] {
             assert_eq!(names_it(said, name), names, "{said}: {name}");
+        }
+    }
+
+    #[test]
+    fn the_same_can_be_said_with_more_words() {
+        for (one, other, are) in [
+            ("Pay it", "Pay it with the blue card", true),
+            ("Escribir el total a Ana", "escribir a ana", true),
+            ("Pay Ana", "Pay Ben", false),
+            ("Copy it", "Ask for it", false),
+            ("❤️", "Pay it", false),
+        ] {
+            assert_eq!(are_alike(one, other), are, "{one}: {other}");
+            assert_eq!(are_alike(other, one), are, "{other}: {one}");
         }
     }
 

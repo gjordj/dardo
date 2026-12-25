@@ -475,16 +475,32 @@
     },
     "PlanUpdated": {
       "x-events": ["plan.updated"], "x-direction": "brain-to-client",
-      "description": "What the agent is going to do for a longer request, part by part, and how many of them are done, from the first one. Each one takes the place of the one before. A client shows it as a list while the agent works, and for a few seconds after that.",
+      "description": "What the agent is going to do for a longer request, part by part, and how many of them are over, from the first one. Each one takes the place of the one before, and no part leaves it while the work goes on, so `steps` says how many there are in all. A part is skipped or failed when it is in the list of that name, else done when its place is before `done`, now (or waiting for the user, with `waits`) when that is its place, and to come after it. A client that does not know the two lists shows such parts as done. It shows all of it as a list while the agent works, and for a few seconds after that.",
       "type": "object", "required": ["steps", "done"], "additionalProperties": false,
       "properties": {
-        "steps": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 80}, "maxItems": 9},
+        "steps": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 80}, "maxItems": 40,
+                  "description": "A step of a written procedure has its own number before its words: `7. Count the till`, or `11.3 Lock it` for a part of the eleventh. The number of another part is its place among those that are not `added`, from 1."},
         "done": {"type": "integer", "minimum": 0},
-        "added": {"type": "array", "items": {"type": "integer", "minimum": 0, "maximum": 8}, "minItems": 1, "maxItems": 9, "uniqueItems": true,
-                  "description": "The parts that the user asked for while the agent was at something else, by their place in `steps`, from 0. A client shows that they wait. Left out when there are none."}
+        "added": {"type": "array", "items": {"type": "integer", "minimum": 0, "maximum": 39}, "minItems": 1, "maxItems": 40, "uniqueItems": true,
+                  "description": "The parts that came later, mostly because the user asked for more while the agent was at something else, by their place in `steps`, from 0. They have a mark in place of a number, and the others keep theirs. A client shows that they wait. Left out when there are none."},
+        "skipped": {"type": "array", "items": {"$ref": "#/$defs/StepWhy"}, "minItems": 1, "maxItems": 40,
+                    "description": "The parts that nobody does, and why. It can be one whose turn has not come. Left out when there are none."},
+        "failed": {"type": "array", "items": {"$ref": "#/$defs/StepWhy"}, "minItems": 1, "maxItems": 40,
+                   "description": "The parts that did not work, and what was tried. The agent went on with the others. Left out when there are none."},
+        "waits": {"type": "boolean", "description": "true: the next part waits for a word of the user, who was asked something in words. While a line waits for their yes, confirm.request says so, and not this. Absent or false: it does not."}
       },
       "examples": [{"steps": ["Find the invoice", "Copy the total", "Write it to Ana"], "done": 1},
-                   {"steps": ["Write to Ana", "Book the court"], "done": 0, "added": [1]}]
+                   {"steps": ["Write to Ana", "Book the court"], "done": 0, "added": [1]},
+                   {"steps": ["1. Lock the back door", "2. Count the till", "3. Write the total down", "4. Turn the lights off"], "done": 2,
+                    "skipped": [{"step": 3, "why": "you said no"}], "failed": [{"step": 1, "why": "the drawer does not open"}], "waits": true}]
+    },
+    "StepWhy": {
+      "description": "A part of a list by its place in `steps`, from 0, and a few words for the user. Without why nobody has said it.",
+      "type": "object", "required": ["step"], "additionalProperties": false,
+      "properties": {
+        "step": {"type": "integer", "minimum": 0, "maximum": 39},
+        "why": {"type": "string", "minLength": 1, "maxLength": 80}
+      }
     },
     "ClockReport": {
       "x-events": ["clock.report"], "x-direction": "brain-to-client",

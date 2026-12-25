@@ -57,11 +57,16 @@ may run, and checks what came of it.
    next is a part of it: Claude is asked again, with all the words as one request.
    A longer one has a list of its parts, which is open until all of them are
    crossed off. What the user adds joins it, marked by Claude with a +, and the app
-   shows that it waits. Nothing is done while a part is left: Claude hears which,
-   once, and goes on or asks the user. After a question the list waits for one
-   answer. When what they say next has nothing to do with it, the list goes, and so
-   does a part that they were asked about twice. A line that waits for their yes
-   goes on waiting when the word that was heard is no answer.
+   shows that it waits. No part leaves the list while the work goes on, so each keeps
+   its number: what nobody does any more is skipped, and Claude says why. Nothing is
+   done while a part is left: Claude hears which, once, and goes on or asks the user.
+   After a question the list waits for one answer. When what they say next has nothing
+   to do with it, the list goes, and a part that they were asked about twice is
+   skipped. A written procedure has a line for each of its steps: done and looked at,
+   skipped, or it did not work, and the last two say why. The user hears the count at
+   the end. When it is broken off, "go on" within half an hour takes the first open
+   step. A line that waits for their yes goes on waiting when the word that was heard
+   is no answer.
    Without internet it is asked once that is back, with all they said until then.
    A reply that does not begin within two seconds is asked for once more, and after
    six seconds the user reads that Claude is slow: what needs no thinking does not
@@ -73,12 +78,18 @@ may run, and checks what came of it.
    Other models and other modes are for `planner`. Before each step it shows the
    model the newest picture and a list of what can be pressed in it. When the
    model says `done`, another question with a new picture finds out whether it
-   worked.
+   worked. Here and in Live a model that did not get through three replies in a row
+   hears that it has to take another way. Six end it, and the user reads what was in
+   the way (`obstacles.rs`).
 5. `gate` lets a line pass, announces it, asks the user or refuses it. Nothing
    runs around it. What the user asked for in their own words passes. What else
    sends, deletes or closes is announced, and runs unless they stop it. When a
    field says that its message is for somebody whom nobody named, and Claude has
    not seen that their chat is open, nothing is written there: it looks first.
+   Messages to three people or more are a list, which the user sees and says yes to
+   once. That yes is for one message to each of them, in the order of the list. The
+   session keeps it and not Claude (`agreed.rs` in `brain/server`): any other message
+   waits for a yes of its own, and whoever may have theirs already is looked at first.
 6. The app does it and says what came of it. In Drive, nothing opens twice:
    `open "Figma"` goes to the tab of that name when no app is called so, and a link
    to the page that a browser has open. The model hears that it was there. The next

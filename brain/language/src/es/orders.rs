@@ -58,6 +58,8 @@ pub const TEXTS: Texts = Texts {
         looked_at_your_list: "Miró tu lista",
         made_a_list: |of| format!("Hizo una lista de {of}"),
         crossed_off: "Tachó algo de la lista",
+        skipped_one: "Se saltó algo de la lista",
+        one_did_not_work: "No pudo con algo de la lista",
         told_you: |what| format!("Te dijo algo: {what}"),
         said_done: |what| format!("Dijo que ya estaba: {what}"),
         noted: |what| format!("Tomó nota: {what}"),

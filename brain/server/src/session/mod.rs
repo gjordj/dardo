@@ -1,5 +1,6 @@
 //! One app's session: what the app says, and what comes of it.
 
+mod agreed;
 mod app_asks;
 mod asked;
 mod asker;

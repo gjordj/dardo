@@ -9,13 +9,14 @@ use dardo_kernel::Model;
 use dardo_kernel::redact::redact;
 use dardo_lines::apps::is_terminal_by_name;
 use dardo_lines::{Element, Point};
-use dardo_live::{ActingTurn, Adds, Delegated, Desk, Eyes, Finder, News, Note, Order, Ordered, Plan};
+use dardo_live::{ActingTurn, Adds, Delegated, Desk, Eyes, Finder, News, Note, Order, Ordered, Plan, Step};
 use dardo_planner::Ended;
-use dardo_protocol::brain::{InkDraw, InkShape, LiveActivity, LiveTranscript, PlanUpdated, Speaker, Unread};
+use dardo_protocol::brain::{InkDraw, InkShape, LiveActivity, LiveTranscript, PlanUpdated, Speaker, StepWhy, Unread};
 use dardo_protocol::{Mode, Origin, TaskUpdated, ev};
 use dardo_text::text::squash;
 use futures_util::future::LocalBoxFuture;
 
+use super::agreed;
 use super::asked::{Asked, end};
 use super::board::Board;
 use super::client::LISTS_WITHIN;
@@ -37,6 +38,11 @@ const GAVE_UP: &str = "failed";
 const LEFT_OVER: &str = ". Hand over what is left of it, unless they no longer want it.";
 /// The same, of any other that is over: its last words were for the user.
 const HAS_READ: &str = " (they have read that: reply SILENT, unless there is more to do for them)";
+/// What it is told when nobody has said yes to a list of messages.
+const NOT_AGREED: &str = "they did not say yes to that, so send none of them";
+/// The same of a list that another program wants sent.
+const EACH_ASKS: &str = "another program asks for this, so the user is asked about each message: write them one by one, \
+                         without a list";
 /// What it is told when another program asks for a change in what is the user's own.
 const ONLY_THEY: &str = "another program asks for this, and only the user changes their words, shortcuts and list, \
                          and what you remember for them";
@@ -167,7 +173,10 @@ impl Desk for LiveDesk {
                 self.place.failed(GAVE_UP, failure);
             }
             News::Found(at) => wire.tell(ev::INK_DRAW, &circle(at)),
-            News::Plan(plan) => wire.tell(ev::PLAN_UPDATED, &listed(plan)),
+            News::Plan(plan) => {
+                self.asked.list(plan.agreed());
+                wire.tell(ev::PLAN_UPDATED, &listed(plan));
+            }
             News::Muted => {
                 if let Some(live) = self.live.upgrade() {
                     live.mute();
@@ -332,6 +341,22 @@ impl Desk for LiveDesk {
         remembered::told(&self.place.config.remembered, &self.asked.cause().asked)
     }
 
+    fn agrees(&self, to: Vec<String>) -> LocalBoxFuture<'_, Result<(), String>> {
+        Box::pin(async move {
+            if self.asked.cause().asked.program().is_some() {
+                return Err(EACH_ASKS.into());
+            }
+            let turn = self.turn().ok_or(BUSY)?;
+            // Until they say yes none of them goes out, whatever they had asked for.
+            self.asked.agrees(vec![]);
+            if !agreed::asks(&self.place, &turn, to.len()).await {
+                return Err(NOT_AGREED.into());
+            }
+            self.asked.agrees(to);
+            Ok(())
+        })
+    }
+
     fn shortcut(&self, says: &str, means: Option<&str>) -> Result<(), String> {
         self.is_for_them()?;
         let own = &self.place.config.shortcuts;
@@ -400,13 +425,22 @@ fn said(role: Speaker, words: &str, complete: bool) -> LiveTranscript {
 }
 
 /// As the app gets it.
-fn listed(Plan { steps, done }: Plan) -> PlanUpdated {
-    let places = steps.iter().enumerate().filter(|(_, step)| step.is_added);
-    PlanUpdated {
-        added: places.map(|(place, _)| place).collect(),
-        steps: steps.into_iter().map(|step| step.says).collect(),
-        done,
+fn listed(plan: Plan) -> PlanUpdated {
+    let mut to_do = PlanUpdated {
+        done: plan.over(),
+        waits: plan.waits,
+        ..PlanUpdated::default()
+    };
+    for (step, Step { says, is_added, end }) in plan.steps.into_iter().enumerate() {
+        to_do.steps.push(says);
+        to_do.added.extend(is_added.then_some(step));
+        match end {
+            Some(dardo_live::End::Skipped(why)) => to_do.skipped.push(StepWhy { step, why }),
+            Some(dardo_live::End::Failed(why)) => to_do.failed.push(StepWhy { step, why }),
+            Some(dardo_live::End::Done) | None => {}
+        }
     }
+    to_do
 }
 
 /// Where the model found something.

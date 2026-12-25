@@ -14,6 +14,7 @@ use super::ask::CUT_OFF;
 use super::*;
 use crate::circles::AGAIN;
 use crate::journal::Journal;
+use crate::obstacles::{ANOTHER_WAY, Obstacle};
 use crate::settings::Settings;
 use crate::story::Ended;
 use crate::testing::{World, frame_at, screen, settings};
@@ -468,6 +469,54 @@ async fn a_longer_circle_ends_the_run_too() {
     assert!(run.prompt(4).contains(AGAIN) && run.prompt(4).ends_with("Turn 4. Reply with command lines only."));
 }
 
+/// It clicks somewhere else each time, and this comes of it. Nothing limits its turns.
+async fn clicked(ends: &[Option<&'static str>]) -> Run {
+    let world = World::new(Settings {
+        max_turns: u32::MAX,
+        max_time: Duration::MAX,
+        ..settings()
+    });
+    world.decider.probability.set(0.6);
+    world.hands.fails.borrow_mut().extend(ends);
+    let replies = (1..=ends.len()).map(|n| format!("click {n}0 10\n"));
+    let replies = replies.chain([DONE.to_owned()]).map(|reply| Script::from(&*reply));
+    run(world, replies).await
+}
+
+/// A page that moves under each click: no reply is like the one before.
+#[tokio::test(start_paused = true)]
+async fn a_model_that_does_not_get_through_goes_another_way_or_ends() {
+    const MOVED: Option<&str> = Some("stale_target");
+    let heard = |run: &Run| {
+        let turns = 1..=run.model.turns();
+        turns
+            .filter(|n| run.prompt(*n).contains(ANOTHER_WAY))
+            .collect::<Vec<_>>()
+    };
+    let six = clicked(&[MOVED; 9]).await;
+    assert_eq!(
+        (&six.outcome, six.model.turns()),
+        (&Outcome::Blocked(Obstacle::Moves), 6)
+    );
+    assert_eq!(heard(&six), [4], "once, after the third");
+    let counts_anew = clicked(&[MOVED, MOVED, None, MOVED, MOVED, MOVED, None, MOVED]).await;
+    assert_eq!(counts_anew.outcome, done("it is open"));
+    assert_eq!(heard(&counts_anew), [7]);
+    // An app that is not there: the hint alone leads nowhere.
+    let missing = clicked(&[Some("open_not_found"); 9]).await;
+    assert_eq!(missing.outcome, Outcome::Blocked(Obstacle::IsMissing));
+    // One that only talks to itself writes no command at all.
+    let world = World::new(Settings {
+        max_turns: u32::MAX,
+        ..settings()
+    });
+    let talks = run(world, ["I am sorry, I cannot do that.\n"; 9]).await;
+    assert_eq!(
+        (&talks.outcome, talks.model.turns()),
+        (&Outcome::Blocked(Obstacle::Other), 6)
+    );
+}
+
 #[tokio::test(start_paused = true)]
 async fn turns_and_time_run_out() {
     let short = |settings| {
@@ -597,7 +646,7 @@ async fn a_run_waits_while_the_client_holds_the_screen() {
     let outcome = LocalSet::new().run_until(planner(&world, &model).run()).await;
     assert!(
         outcome
-            .problem()
+            .problem(Tongue::English)
             .unwrap()
             .contains("stopped sending the screen: a password field")
     );
@@ -619,7 +668,7 @@ async fn a_run_says_why_it_never_saw_the_screen() {
         world.hold.report(kept_back.map(Into::into));
         let model = ScriptedModel::new([DONE]);
         let outcome = LocalSet::new().run_until(planner(&world, &model).run()).await;
-        assert!(outcome.problem().unwrap().contains(why), "{outcome:?}");
+        assert!(outcome.problem(Tongue::English).unwrap().contains(why), "{outcome:?}");
         assert_eq!(model.turns(), 0);
     }
 }
@@ -654,5 +703,10 @@ async fn opening_an_app_is_done_only_when_it_is_in_front() {
     });
     world.hands.report.borrow_mut().front_app = Some("Slack".into());
     let run = run(world, ["open \"Notes\"\ndone \"it is open\"\n"]).await;
-    assert!(run.outcome.problem().unwrap().contains("\"Notes\" is not in front"));
+    assert!(
+        run.outcome
+            .problem(Tongue::English)
+            .unwrap()
+            .contains("\"Notes\" is not in front")
+    );
 }

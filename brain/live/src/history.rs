@@ -16,6 +16,8 @@ use dardo_text::text::{len, on_one_line, prefix};
 use dardo_text::tongue::Tongue;
 use tokio::time::Instant;
 
+use crate::plan::BrokenOff;
+
 /// So much of the last messages stays whole, in characters, and always what the
 /// model has not answered to.
 const KEPT: usize = 12_000;
@@ -98,20 +100,46 @@ pub struct History {
 /// Where a conversation leaves what was said and done in it, for the one after
 /// it.
 #[derive(Clone, Default)]
-pub struct Past(Rc<RefCell<Option<(Instant, History)>>>);
+pub struct Past(Rc<Before>);
+
+#[derive(Default)]
+struct Before {
+    talk: RefCell<Option<(Instant, History)>>,
+    /// The last procedure that was not done to its end.
+    list: RefCell<Option<(Instant, BrokenOff)>>,
+}
 
 impl Past {
     pub fn forget(&self) {
-        self.0.take();
+        self.0.talk.take();
+        self.0.list.take();
     }
 
     pub(crate) fn leave(&self, history: History) {
-        self.0.replace(Some((Instant::now(), history)));
+        self.0.talk.replace(Some((Instant::now(), history)));
+    }
+
+    /// In place of the one that was left before.
+    pub(crate) fn leave_list(&self, list: BrokenOff) {
+        self.0.list.replace(Some((Instant::now(), list)));
+    }
+
+    pub(crate) fn list(&self) -> Option<BrokenOff> {
+        let list = self.0.list.borrow();
+        let (_, list) = list.as_ref().filter(|(at, _)| at.elapsed() <= PAST_LASTS)?;
+        Some(list.clone())
+    }
+
+    /// Somebody is at it again, or at another one.
+    pub(crate) fn take_list(&self) -> Option<BrokenOff> {
+        let list = self.list();
+        self.0.list.take();
+        list
     }
 
     /// What there is to go on from.
     pub(crate) fn take(&self) -> History {
-        let left = self.0.take().filter(|(at, _)| at.elapsed() <= PAST_LASTS);
+        let left = self.0.talk.take().filter(|(at, _)| at.elapsed() <= PAST_LASTS);
         let mut history = left.map(|(_, history)| history).unwrap_or_default();
         if !(history.messages.is_empty() && history.said.is_empty()) {
             history.tell(PAUSED);

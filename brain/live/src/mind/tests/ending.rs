@@ -346,6 +346,45 @@ async fn stops_when_it_goes_round_in_circles() {
     assert_eq!([1, 2, 3, 4].map(warned), [false, false, true, true]);
 }
 
+/// It clicks somewhere else each time. `x`: that is greyed out, and `v`: it is not. How
+/// it ended, and before which replies the model heard to take another way.
+async fn tried(ends: &str) -> (Answer, Vec<usize>) {
+    let world = World::new();
+    let how = |end| match end {
+        'x' => How::Failed("element_disabled: \"Continue\" is greyed out".into()),
+        _ => How::Ran,
+    };
+    world
+        .desk
+        .ends
+        .borrow_mut()
+        .extend(ends.chars().map(|end| Ok(how(end))));
+    let replies = (1..=ends.len()).map(|n| format!("click {n}0 10"));
+    let replies = replies.chain(["DONE".to_owned()]).map(|reply| Script::from(&*reply));
+    let model = ScriptedModel::new(replies);
+    let mut mind = mind(&world, &model);
+    mind.most_steps = usize::MAX;
+    mind.history.tell("fill it in");
+    let ended = mind.answer("", None, true, &SetOnce::new_with(Some(()))).await;
+    let heard = |n: &usize| model.prompt(*n).contains(ANOTHER_WAY);
+    (ended, (0..model.turns()).filter(heard).collect())
+}
+
+#[tokio::test(start_paused = true)]
+async fn goes_another_way_when_nothing_gets_through_or_says_what_was_in_the_way() {
+    let (ended, heard) = tried("xxxxxxxx").await;
+    assert_eq!(heard, [3], "once, after the third");
+    let told = |tongue| ended.problem(tongue).unwrap().what;
+    let expected = [
+        "What I have to press stays grey, so I stopped.",
+        "Lo que tengo que pulsar sigue en gris, así que lo dejo.",
+    ];
+    assert_eq!([Tongue::English, Tongue::Spanish].map(told), expected);
+    let (ended, heard) = tried("xxvxxxvxx").await;
+    assert!(matches!(ended, Answer::Given(_)), "{ended:?}");
+    assert_eq!(heard, [6], "it counts anew after one that worked");
+}
+
 #[tokio::test(start_paused = true)]
 async fn stops_after_many_replies_and_many_commands() {
     let world = World::new();

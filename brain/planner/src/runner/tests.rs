@@ -311,6 +311,49 @@ async fn a_message_is_not_for_a_stranger() {
     }
 }
 
+/// It went out, and the list does not say so yet.
+#[tokio::test(start_paused = true)]
+async fn the_model_looks_once_before_anybody_gets_a_message_twice() {
+    for (line, name, is_for_somebody) in [
+        ("type \"At seven.\"", "Type a message to Ana", true),
+        ("press return", "Type a message to Ana", true),
+        ("press return", "Message", true),
+        // Nobody can tell yet, or nobody gets it.
+        ("type \"At seven.\"", "Message", false),
+        ("type \"Ana\"", "Type to search", false),
+        ("press return", "Type to search", false),
+    ] {
+        let world = World::new(settings());
+        world.user.asked_for.replace(AskedFor::in_words("send it"));
+        world.hands.has_theirs.replace(Some("Ana"));
+        world.hands.keys.replace(Some(element("AXTextArea", name).into()));
+        let runner = world.runner();
+        let act = |lines: &[&str]| {
+            let lines: Vec<String> = lines.iter().map(|line| line.to_string()).collect();
+            let runner = runner.clone();
+            async move { runner.act(&lines).await.unwrap() }
+        };
+        LocalSet::new()
+            .run_until(async {
+                let log = act(&[line, "say \"Sent.\""]).await;
+                assert_eq!(log[0].ran(), !is_for_somebody, "{log:?}");
+                let ran = if is_for_somebody { 0 } else { 2 };
+                assert_eq!(world.hands.ran().len(), ran, "{line} in {name}");
+                let news = runner.story.take_news().concat();
+                assert_eq!(
+                    news.contains("the message to \"Ana\" may be there already"),
+                    is_for_somebody,
+                    "{news}"
+                );
+                assert_eq!(runner.halt.stopped(), None, "it may go on from there");
+                let log = act(&[line]).await;
+                assert!(log.last().unwrap().ran(), "it was told once: {log:?}");
+            })
+            .await;
+        assert!(world.user.asked.borrow().is_empty(), "nobody is asked about it");
+    }
+}
+
 #[tokio::test(start_paused = true)]
 async fn the_model_hears_how_to_type_after_all_and_may_write_it_again() {
     let world = World::new(settings());

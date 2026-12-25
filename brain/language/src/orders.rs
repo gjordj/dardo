@@ -76,6 +76,8 @@ pub struct Did {
     pub looked_at_your_list: &'static str,
     pub made_a_list: With,
     pub crossed_off: &'static str,
+    pub skipped_one: &'static str,
+    pub one_did_not_work: &'static str,
     pub told_you: With,
     pub said_done: With,
     pub noted: With,

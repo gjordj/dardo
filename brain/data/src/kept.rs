@@ -14,9 +14,9 @@ use dardo_text::pattern::{Flags, Pattern, group};
 use dardo_text::text::{len, prefix, squash, strip};
 
 /// They say where they do something or to what, by its place or its name.
-const NAMING: [&str; 17] = [
+const NAMING: [&str; 16] = [
     "cancel", "choose", "click", "copy", "double", "drag", "focus", "inspect", "move", "open", "scroll", "show",
-    "stop", "tab", "tasks", "tick", "wait",
+    "stop", "tab", "tasks", "wait",
 ];
 /// Besides those of [`dardo_lines`], in a conversation.
 const SPOKEN: [&str; 7] = [
@@ -163,7 +163,9 @@ fn read(line: &str) -> Line {
         "press" | "hold" | "release" => keys(verb, &rest),
         "open" => Line::Names(format!("open {}", opened(&text(&rest)))),
         // How many parts it has.
-        "plan" => Line::Names(format!("plan {}", QUOTED.split(&rest).len() - 1)),
+        "plan" | "messages" => Line::Names(format!("{verb} {}", QUOTED.split(&rest).len() - 1)),
+        // Which part by its number, and not its words.
+        "tick" | "skip" | "failed" => Line::Names(strip(&QUOTED.replace(&line, |_| String::new())).to_owned()),
         name if NAMING.contains(&name) => Line::Names(names(&line)),
         name if SPOKEN.contains(&name) || is_verb(name) => Line::Says {
             text: text(&rest),
@@ -256,7 +258,13 @@ mod tests {
             ("tasks", "tasks"),
             ("plan \"Write to Ada\" \"+Book the court\"", "plan 2"),
             ("plan hunter2", "plan 0"),
+            ("messages \"Nora: her post\" \"Theo: his photo\"", "messages 2"),
             ("tick", "tick"),
+            ("tick 7", "tick 7"),
+            ("tick \"Write to Ada\"", "tick"),
+            ("skip 12 \"you said no\"", "skip 12"),
+            ("skip \"Write to Ada\" \"you said no\"", "skip"),
+            ("failed 7 \"her number is wrong\"", "failed 7"),
             ("type \"hunter2\"", "type (7 letters)"),
             ("Type “hunter2”", "type (7 letters)"),
             ("write hunter2", "type (7 letters)"),

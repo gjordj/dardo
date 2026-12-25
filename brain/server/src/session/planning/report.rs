@@ -26,7 +26,7 @@ impl Planning {
 
     /// How it ended, for the user and the task list.
     pub(super) fn report(&self, task: u64, outcome: &Outcome, model: &str) -> Ending {
-        let Some(problem) = outcome.problem() else {
+        let Some(problem) = outcome.problem(self.place.tongue()) else {
             let words = outcome.words().unwrap_or(outcome.as_str());
             self.place.board.note(task, words);
             return match outcome {

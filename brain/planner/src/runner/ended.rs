@@ -10,6 +10,7 @@ use super::send::Sent;
 use super::{Runner, Step};
 use crate::forecast::Planned;
 use crate::hands::Ran;
+use crate::obstacles::Obstacle;
 use crate::reaction::Posted;
 use crate::refusal::{self, Refusal};
 use crate::story::{Ended, How};
@@ -61,9 +62,6 @@ pub(super) fn not_seen() -> String {
     )
 }
 
-/// Refusals in a row that the model may work around before the run stops.
-const MAX_RECOVERIES: u32 = 2;
-
 /// Why a line did not run.
 pub(super) enum Miss {
     /// The run or the turn is over.
@@ -105,7 +103,6 @@ impl Runner {
         marks.posted = Some(ran.posted.at);
         if cmd.acts() {
             self.reaction.ran(&cmd, ran.posted, before);
-            self.recoveries.set(0);
             self.turned.borrow_mut().acted = true;
             self.unseen.add(id, marks);
         }
@@ -142,6 +139,9 @@ impl Runner {
         match miss {
             Miss::Stopped => self.ended(cmd, How::Skipped("skipped: interrupted".into())),
             Miss::Refused(Refusal { why, advice, ends_turn }) => {
+                if ends_turn {
+                    self.blocked(&why);
+                }
                 self.ended(cmd, How::Skipped(why));
                 advice.into_iter().for_each(|a| self.story.tell(a));
                 self.turned.borrow_mut().refused |= ends_turn;
@@ -159,11 +159,8 @@ impl Runner {
                 self.ended(cmd, How::Gone);
                 self.give_up();
             }
-            Miss::Outdated(why) => {
-                self.failed(cmd, &why);
-                self.end_turn();
-            }
-            Miss::DidNothing(why) => {
+            Miss::Outdated(why) | Miss::DidNothing(why) => {
+                self.blocked(&why);
                 self.failed(cmd, &why);
                 self.end_turn();
             }
@@ -179,6 +176,11 @@ impl Runner {
                 self.recover(cmd, &why);
             }
         }
+    }
+
+    /// A line did not get through, and the model has to find another way.
+    fn blocked(&self, why: &str) {
+        self.turned.borrow_mut().obstacle = Some(Obstacle::of(why));
     }
 
     fn failed(&self, cmd: &Command, why: &str) {
@@ -211,12 +213,12 @@ impl Runner {
             return; // nothing was acted on
         }
         match refusal::way_around(why, self.parts.settings.mode) {
-            Some(hint) if self.recoveries.get() < MAX_RECOVERIES => {
-                self.recoveries.set(self.recoveries.get() + 1);
+            Some(hint) => {
+                self.blocked(why);
                 self.story.tell(format!("{} did not run: {hint}", cmd.written));
                 self.end_turn();
             }
-            _ => self.give_up(),
+            None => self.give_up(),
         }
     }
 

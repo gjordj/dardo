@@ -4,11 +4,15 @@ mod early;
 mod ending;
 mod internet;
 mod list;
+mod messages;
+mod procedure;
 mod screen;
 
 use super::*;
 use crate::desk::News;
-use crate::plan::plan;
+use crate::errand::Errand;
+use crate::history::Past;
+use crate::plan::{Plan, plan};
 use crate::reply::MAX_COMMANDS;
 use crate::testing::{World, button, marked, view};
 use dardo_kernel::testing::{Reply as Script, ScriptedModel};
@@ -52,6 +56,37 @@ fn says(words: &str) -> News {
 
 fn list(steps: &[&str], done: usize) -> News {
     News::Plan(plan(steps, done))
+}
+
+/// The lists that they saw, one after another.
+fn lists(world: &World) -> Vec<Plan> {
+    let news = world.desk.news.borrow();
+    let list = |news: &News| match news {
+        News::Plan(plan) => Some(plan.clone()),
+        _ => None,
+    };
+    news.iter().filter_map(list).collect()
+}
+
+/// When so many steps of the last one are over, from the first one.
+async fn is_at(world: &World, over: usize) {
+    while lists(world).last().is_none_or(|list| list.over() < over) {
+        sleep(Duration::from_millis(10)).await;
+    }
+}
+
+/// Typed, and it goes on from what was left open before.
+fn errand(world: &World, model: &Rc<ScriptedModel>, past: &Past) -> Errand {
+    Errand {
+        model: Box::new(model.clone()),
+        finder: world.finder(),
+        online: world.online.clone(),
+        steps: 40,
+        is_new: true,
+        tongue: Tongue::default(),
+        more: unbounded_channel().1,
+        past: past.clone(),
+    }
 }
 
 /// Does it on a screen that shows something new 100 ms later, or nothing.

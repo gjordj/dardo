@@ -184,7 +184,14 @@ impl Hands for RunHands {
         self.asked.knows(reader)
     }
 
+    fn may_have_theirs(&self) -> Option<String> {
+        self.asked.may_have_theirs()
+    }
+
     fn begin(&self, cmd: &Command, frame: &Frame) -> LineId {
+        if cmd.typed().is_some() {
+            self.asked.types();
+        }
         let id = self.client.begin_line();
         let acts = cmd.acts() && !matches!(cmd.verb, Verb::Copy(_)) && self.mode != Mode::Guide;
         let (target, frame_seq) = (acts.then(|| place(cmd)).flatten(), frame.seq as u32);
@@ -206,7 +213,7 @@ impl Hands for RunHands {
     }
 
     fn run<'a>(&'a self, line: Line<'a>) -> LocalBoxFuture<'a, Result<Ran, String>> {
-        let (id, cmd) = (line.id, line.cmd);
+        let (id, cmd, sends) = (line.id, line.cmd, line.sends);
         self.show(cmd);
         self.client.wire.show(Label::Working);
         if acts_on_an_app(cmd) {
@@ -216,11 +223,16 @@ impl Hands for RunHands {
         // From now on, in case nobody waits for the answer, and once more when
         // it is here.
         self.note_focus(cmd, id);
+        let is_on_their_list = sends && self.asked.goes_out();
         Box::pin(async move {
             let result = done.await;
             self.note_focus(cmd, id);
-            if !matches!(&result, Err(why) if NotDone::of(why) == Some(NotDone::StaleTarget)) {
+            let not_done = result.as_ref().err().and_then(|why| NotDone::of(why));
+            if not_done != Some(NotDone::StaleTarget) {
                 self.asked.ran();
+            }
+            if is_on_their_list && not_done.is_some() {
+                self.asked.stays();
             }
             let result = result?;
             if let Some(last) = Last::of(cmd, self.clock.now()) {
@@ -260,7 +272,11 @@ impl Hands for RunHands {
 
 impl Confirm for RunHands {
     fn asked_for(&self) -> AskedFor {
-        self.asked.cause().asked.told_in(self.tongue)
+        let asked = self.asked.cause().asked.told_in(self.tongue);
+        match self.asked.is_on_their_list() {
+            Some(is_on_it) => asked.with_a_list(is_on_it),
+            None => asked,
+        }
     }
 
     fn reported_held(&self) -> Option<Vec<String>> {

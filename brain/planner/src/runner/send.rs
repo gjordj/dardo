@@ -292,11 +292,18 @@ impl Runner {
     }
 
     /// A step that the model took without looking can end in the chat of somebody
-    /// else. What it writes is not for them.
+    /// else. What it writes is not for them, nor for whoever has it already. A click
+    /// on what nobody can name only brings a chat, for all that anybody knows.
     fn for_whom_it_knows(&self, cmd: &Command, checked: Verdict) -> Result<Verdict, Refusal> {
+        let hands = &self.parts.hands;
         let writes = cmd.typed().is_some() || cmd.presses_return();
         let who = checked.target.as_deref().filter(|_| writes).and_then(reader);
-        match who.filter(|who| !self.parts.hands.knows(who)) {
+        let is_known = cmd.presses_return() || checked.target.is_some();
+        let is_for_somebody = who.is_some() || is_known && checked.sends_to_somebody();
+        if is_for_somebody && let Some(before) = hands.may_have_theirs() {
+            return Err(refusal::may_be_there(&cmd.written, &before));
+        }
+        match who.filter(|who| !hands.knows(who)) {
             Some(who) => Err(refusal::for_a_stranger(&cmd.written, who)),
             None => Ok(checked),
         }

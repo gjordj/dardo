@@ -83,7 +83,7 @@ impl Live {
         let (desk, eyes) = (parts.finder.desk.clone(), parts.finder.eyes.clone());
         let asked = desk.clone();
         let is_dictation = move |words: &str| asked.is_dictation(words);
-        let tools = Tools::new(desk.clone(), Targets::new(parts.finder), news);
+        let tools = Tools::new(desk.clone(), Targets::new(parts.finder), news).goes_on_from(parts.past.clone());
         let is_at_work = Rc::<Cell<bool>>::default();
         // As many replies as it takes: the user hears and sees what goes on.
         let mut mind = Mind::new(parts.model, tools, eyes, parts.online, usize::MAX);

@@ -80,6 +80,7 @@ impl Planning {
             is_new,
             tongue: place.tongue(),
             more,
+            past: self.memory.past.clone(),
         };
         let work = errand.run(about.into_iter().chain(hints).collect(), &title);
         // A request that interrupts this one must not wait until a model has
@@ -108,6 +109,7 @@ impl Planning {
             Ok(Answer::GaveUp(failure)) => return self.did_not_work(task, &title, &failure),
             Ok(Answer::Unfinished(steps)) => Outcome::OutOfTurns(steps as u32),
             Ok(Answer::Stuck) => Outcome::Stuck(vec![]),
+            Ok(Answer::Blocked(by)) => Outcome::Blocked(by),
             Ok(Answer::Failed(error)) => Outcome::call_failed(&spec, &error, ""),
         };
         self.remember(task, &title, &outcome, "");

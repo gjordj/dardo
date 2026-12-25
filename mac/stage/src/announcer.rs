@@ -162,7 +162,7 @@ fn unsaid_of(list: &List, told: Option<&Listed>) -> Option<String> {
     let told = told.filter(|told| told.is_of(list));
     let new = in_lines(list, |step| match told {
         Some(told) => step.part == Part::Done && !told.is_done(step),
-        None => step.part != Part::Done,
+        None => !step.part.is_over(),
     })?;
     Some(match (told, list.kind) {
         (Some(_), _) => format!("Done: {new}"),

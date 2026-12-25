@@ -125,10 +125,13 @@ pub fn unplaced_press(cmd: &Command) -> Refusal {
     }
 }
 
+/// Why [`no_field`] refuses.
+pub const NO_FIELD: &str = "refused: no field has the keys: click the field first (for a game without fields: press a)";
+
 /// A text for something that takes none: on a page every letter is a shortcut.
 pub fn no_field() -> Refusal {
     Refusal {
-        why: "refused: no field has the keys: click the field first (for a game without fields: press a)".into(),
+        why: NO_FIELD.into(),
         advice: Some(
             "Nothing was typed: no field had the keys, and there every letter is a shortcut. Click the field first, \
              then type. Only a game takes keys without a field: press them one by one there (press a)."
@@ -140,12 +143,31 @@ pub fn no_field() -> Refusal {
 
 /// A message to somebody whom the model has not seen there and nobody named.
 pub fn for_a_stranger(line: &str, who: &str) -> Refusal {
-    let what = format!("what has the keys is a message to {}, whom nobody named", quote(who));
+    let what = format!(
+        "what has the keys is a message to {}, and nobody said that this is for them",
+        quote(who)
+    );
     let then = "look which chat is open, and write there only if it is the right one";
     Refusal {
         why: format!("refused: {what}: {then}"),
         advice: Some(format!(
             "{line} refused, and nothing was written: {what}. Before you go on, {then}."
+        )),
+        ends_turn: true,
+    }
+}
+
+/// Nobody gets a message twice.
+pub fn may_be_there(line: &str, who: &str) -> Refusal {
+    let what = format!(
+        "the message to {} may be there already, and the list does not say so",
+        quote(who)
+    );
+    let then = "look at that chat. If it is there, begin your next reply with its tick. If not, write the line again";
+    Refusal {
+        why: format!("refused: {what}: {then}"),
+        advice: Some(format!(
+            "{line} refused, and nothing was sent: {what}. Before you go on, {then}."
         )),
         ends_turn: true,
     }

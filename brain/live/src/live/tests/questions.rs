@@ -61,7 +61,11 @@ async fn what_they_add_comes_with_what_is_left_of_the_list() {
             let all = format!("[the user said] the blue one, and make it dark\n\n{note}\n\n[");
             assert!(told.starts_with(&all), "{told}");
             let all = plan(&["Open the cards", "Pay it", "+Make it dark", "Tell Ana"], 3);
-            let seen = [News::Plan(all), says("What do I tell her?")];
+            let waits = Plan {
+                waits: true,
+                ..all.clone()
+            };
+            let seen = [News::Plan(all), says("What do I tell her?"), News::Plan(waits)];
             assert!(call.news().ends_with(&seen), "it waits for another word of theirs");
             call.say().await;
             let gone = News::Plan(Plan::default());
@@ -214,6 +218,35 @@ async fn money_goes_by_a_yes_that_says_so_and_by_no_other() {
                 assert_eq!(desk.answers.take(), [Says::Yes], "{lets_it_go}");
                 assert_eq!(call.model.turns(), 1, "nobody else has to understand it");
             }
+        })
+        .await;
+}
+
+/// They leave one of them out first, and see the list without him.
+#[tokio::test(start_paused = true)]
+async fn one_spoken_yes_is_for_a_whole_list_of_messages() {
+    LocalSet::new()
+        .run_until(async {
+            let said = ["di a cada uno que me mudo", "a Theo no", "sí"];
+            let replies = [
+                "messages \"Nora: la casa\" \"Theo: la casa\" \"Ada: la casa\"",
+                "messages \"Nora: la casa\" \"Ada: la casa\"\npress tab",
+                "tick 1\npress down",
+                "tick 2\nDONE Hecho.",
+            ];
+            let call = Call::start(ok(&said), replies).await;
+            for _ in said {
+                assert!(call.lines().is_empty(), "none goes out before their yes");
+                call.say().await;
+            }
+            sleep(Duration::from_secs(9)).await;
+            let desk = &call.world.desk;
+            assert_eq!(desk.lists.take(), [vec!["Nora", "Theo", "Ada"], vec!["Nora", "Ada"]]);
+            assert_eq!(desk.answers.take(), [Says::Yes]);
+            assert_eq!(call.lines(), ["press tab", "press down"]);
+            assert!(call.model.prompt(1).contains("[the user said] a Theo no"));
+            let news = call.news();
+            assert!(news.contains(&says("2 de 2 mensajes enviados. Hecho.")), "{news:?}");
         })
         .await;
 }

@@ -5,6 +5,7 @@ use std::sync::Arc;
 use dardo_lines::{Element, quote};
 
 use crate::effect::{Effect, Effects};
+use crate::fields::{is_search, is_terminal};
 use crate::question::short;
 
 const NAME_CHARS: usize = 60;
@@ -70,6 +71,12 @@ impl Verdict {
     /// It sends something, as far as anybody can tell.
     pub(crate) fn does_send(&self) -> bool {
         self.does.as_ref().is_some_and(|does| does.contains(&Effect::Sends))
+    }
+
+    /// The same, and somebody gets it: nobody does in a search or a terminal.
+    pub fn sends_to_somebody(&self) -> bool {
+        let is_theirs_alone = |on: &Element| is_search(on) || is_terminal(on);
+        self.does_send() && !self.target.as_deref().is_some_and(is_theirs_alone)
     }
 
     fn new(action: Action, reason: impl Into<String>) -> Verdict {

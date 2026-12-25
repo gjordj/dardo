@@ -22,6 +22,10 @@ pub(crate) enum Part {
     ToCome,
     /// The same, and they asked for it while the agent was at something else.
     Added,
+    /// Nobody does it.
+    Skipped,
+    /// Nobody could do it.
+    Failed,
     /// They have put it on their own list just now.
     New,
     /// The user can try it, before the others or after them.
@@ -68,6 +72,11 @@ pub(crate) enum Bold {
 }
 
 impl Part {
+    /// Nobody has to do it any more.
+    pub fn is_over(self) -> bool {
+        matches!(self, Part::Done | Part::Skipped | Part::Failed)
+    }
+
     /// All of them, a line for each: whatever is new looks as it says here.
     pub fn looks(self) -> Looks {
         use Bold::{All, Nothing, Said};
@@ -78,6 +87,8 @@ impl Part {
             Part::Now | Part::Loads => (Dart, Plain, Plain, All, false, Some("in progress")),
             Part::ToCome => (Ring, Pale, Plain, Nothing, false, None),
             Part::Added => (Ring, New, New, Nothing, false, Some("waiting")),
+            Part::Skipped => (Ring, Pale, Pale, Nothing, false, Some("skipped")),
+            Part::Failed => (Ring, Pale, Pale, Nothing, false, Some("did not work")),
             Part::New => (Ring, New, New, Nothing, false, Some("new")),
             Part::ToTry => (Ring, Pale, Plain, Said, false, None),
         };
