@@ -135,7 +135,8 @@ static EDITOR_AREA: LazyLock<Regex> = LazyLock::new(|| begins_with("source edito
 /// A chat or prompt box, where Return sends, or a terminal, where it runs the
 /// line.
 static CHAT_OR_TERMINAL: LazyLock<Regex> = LazyLock::new(|| {
-    let chat = "chat|message|reply|comment|ask|prompt|agent|composer|copilot|assistant|send|question|post|write|input";
+    let chat =
+        "chat|i?message|reply|comment|ask|prompt|agent|composer|copilot|assistant|send|question|post|write|input";
     let others = "mensaje|mensagem|nachricht|escrib|respond|respuesta|pregunta";
     compile(
         &format!("{BEFORE}(?:{chat}|{others}|(?:{TERMINALS}){AFTER})"),
@@ -539,6 +540,7 @@ mod tests {
             ("com.apple.Terminal", area(""), true),
             ("com.googlecode.iterm2", area("shell"), true),
             ("com.apple.MobileSMS", element("AXTextField", "Message"), true),
+            ("com.apple.MobileSMS", area("iMessage"), true),
             ("net.whatsapp.WhatsApp", area("Escribe un mensaje"), true),
             ("com.google.Chrome", area("Write your prompt to Claude"), true),
             ("com.google.Chrome", area("Message Body"), false),
@@ -560,7 +562,7 @@ mod tests {
         let area = |name: &str| element("AXTextArea", name);
         for (app, el, is_one) in [
             ("net.whatsapp.WhatsApp", area("Escribe un mensaje"), true),
-            ("com.apple.MobileSMS", element("AXTextField", "Message"), true),
+            ("com.apple.MobileSMS", area("iMessage"), true),
             ("com.tinyspeck.slackmacgap", area("Message to Theo"), false),
             ("com.apple.Terminal", area("shell"), false),
             ("com.google.Chrome", element("AXTextField", "Search messages"), false),
