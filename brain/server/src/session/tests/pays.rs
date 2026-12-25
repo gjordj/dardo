@@ -3,11 +3,11 @@
 use super::*;
 
 const HOUR: Duration = Duration::from_secs(3600);
-const PAYS: &str = "click 10 10\ndone \"pagado\"\n";
-const PAID: [&str; 2] = ["click 10 10", "done \"pagado\""];
+pub(super) const PAYS: &str = "click 10 10\ndone \"pagado\"\n";
+pub(super) const PAID: [&str; 2] = ["click 10 10", "done \"pagado\""];
 
 /// In front of a button, in an app that can tell whether it is still there.
-fn till<R: Into<Reply>>(terms: Value, button: &str, replies: impl IntoIterator<Item = R>) -> World {
+pub(super) fn till<R: Into<Reply>>(terms: Value, button: &str, replies: impl IntoIterator<Item = R>) -> World {
     let mut all = json!({"mode": "background", "capabilities": ["countdown", "cancel", "ax.at", "ax.kept"]});
     all.as_object_mut().unwrap().extend(terms.as_object().unwrap().clone());
     let world = World::with(all, ScriptedModel::new(replies), judged_by_words());
@@ -15,7 +15,7 @@ fn till<R: Into<Reply>>(terms: Value, button: &str, replies: impl IntoIterator<I
     world
 }
 
-fn shows(world: &World, button: &str) {
+pub(super) fn shows(world: &World, button: &str) {
     world.app.there.replace(Some(named("AXButton", button)));
 }
 
@@ -24,7 +24,7 @@ fn asks(amount: &str) -> Option<(String, bool)> {
 }
 
 /// They click on it, or the app has counted down.
-async fn clicks_yes(world: &World) {
+pub(super) async fn clicks_yes(world: &World) {
     let asked = world.app.heard("confirm.request").pop().unwrap();
     let yes = json!({"confirm_id": asked["confirm_id"], "approved": true});
     world.say("confirm.reply", yes).await;

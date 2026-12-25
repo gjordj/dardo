@@ -1,0 +1,244 @@
+//! What came of a payment, for an app that shows it: once for each, and never that it is
+//! paid because a click went well.
+
+use super::pays::shows;
+use super::*;
+
+const PRESSES: &str = "click 10 10";
+const GONE: &str = "El pago ya no está en la pantalla.";
+const UNCLEAR: &str = "unknown: No sé si se ha pagado.";
+const TELLS: &str = "[Dardo note] That pays.";
+
+/// Claude does what they ask for.
+fn with_claude<R: Into<Reply>>(terms: Value, replies: impl IntoIterator<Item = R>) -> (World, Rc<ScriptedModel>) {
+    let mut all = json!({"mode": "drive", "capabilities": ["payments", "countdown", "cancel", "ax.at", "ax.kept"]});
+    all.as_object_mut().unwrap().extend(terms.as_object().unwrap().clone());
+    let world = World::with(all, ScriptedModel::new([""; 0]), judged_by_words());
+    let model = ScriptedModel::new(replies);
+    world.services.kept.replace(Some(model.clone()));
+    (world, model)
+}
+
+/// They have asked it to pay, in front of the button for it.
+async fn at_the_shop<R: Into<Reply>>(terms: Value, replies: impl IntoIterator<Item = R>) -> (World, Rc<ScriptedModel>) {
+    let (world, model) = with_claude(terms, replies);
+    shows(&world, "Pagar 41,20 €");
+    world.types("paga la factura", false).await;
+    (world, model)
+}
+
+/// In front of the same button behind the windows, where another model does it.
+fn behind<R: Into<Reply>>(replies: impl IntoIterator<Item = R>) -> World {
+    let shows = json!({"capabilities": ["payments", "countdown", "cancel", "ax.at", "ax.kept"]});
+    pays::till(shows, "Pagar 41,20 €", replies)
+}
+
+/// What the app heard of the money that it had just asked for, in order.
+fn payments(world: &World) -> Vec<String> {
+    let (mut asked, mut heard) = (Value::Null, vec![]);
+    for (kind, data) in world.app.events() {
+        let ended = data["ended"].as_str().unwrap_or_default();
+        heard.push(match (&*kind, data["why"].as_str()) {
+            ("confirm.request", _) => {
+                asked = data["confirm_id"].clone();
+                continue;
+            }
+            ("payment.began", _) => "let go".to_owned(),
+            ("payment.ended", None) => ended.to_owned(),
+            ("payment.ended", Some(why)) => format!("{ended}: {why}"),
+            _ => continue,
+        });
+        assert_eq!(data["confirm_id"], asked);
+    }
+    heard
+}
+
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn the_page_says_whether_it_is_paid() {
+    let declined = "not paid \"la tarjeta no tiene saldo\"";
+    for (replies, came, said) in [
+        (
+            &[PRESSES, "paid\nDONE Llega el martes."][..],
+            "paid",
+            &["Llega el martes."][..],
+        ),
+        // They read that on the card.
+        (
+            &[PRESSES, declined, "SILENT"],
+            "not paid: La tarjeta no tiene saldo",
+            &[],
+        ),
+        // The page says neither of them.
+        (&[PRESSES, "DONE Lo he pulsado."], UNCLEAR, &["Lo he pulsado."]),
+        // Nobody has looked yet, and then somebody has.
+        (
+            &["click 10 10\npaid\nDONE Pagado.", "paid\nDONE Llega el martes."],
+            "paid",
+            &["Llega el martes."],
+        ),
+        (
+            &["click 10 10\nDONE Pagado.", "DONE Lo he pulsado."],
+            UNCLEAR,
+            &["Lo he pulsado."],
+        ),
+    ] {
+        let (world, model) = at_the_shop(json!({}), replies.iter().copied()).await;
+        assert_eq!(
+            world.app.heard("confirm.request")[0]["payment"],
+            json!({"amount": "41,20 €"})
+        );
+        world.types("sí, paga", false).await;
+        sleep(Duration::from_secs(20)).await;
+        assert_eq!(payments(&world), ["let go", came], "{replies:?}");
+        assert_eq!(world.app.values("say", "text"), said, "{replies:?}");
+        assert_eq!(world.app.lines(), [PRESSES]);
+        assert!(model.prompt(1).contains(TELLS), "{}", model.prompt(1));
+    }
+}
+
+/// They read on the card what they would read of any failure, and only there.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn what_ends_before_it_is_let_go_pays_nothing() {
+    let gone = format!("not paid: {GONE}");
+    for (says, came) in [
+        (Some("cancela"), "not paid"),
+        (Some("apaga el wifi"), "not paid"),
+        (None, &gone),
+    ] {
+        let (world, _) = at_the_shop(json!({}), [PRESSES, "DONE"]).await;
+        assert!(world.waits().is_some());
+        match says {
+            Some(says) => world.types(says, false).await,
+            None => {
+                world.app.gone.set(true);
+                world.app.there.take();
+                sleep(Duration::from_secs(10)).await;
+            }
+        }
+        assert_eq!((world.waits(), world.app.lines()), (None, vec![]), "{came}");
+        assert_eq!(payments(&world), [came]);
+        assert!(world.app.heard("error").is_empty(), "{came}");
+    }
+}
+
+/// The app looks once more, too, and something else is there.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn what_the_app_did_not_press_is_not_paid() {
+    let (world, model) = at_the_shop(json!({}), [PRESSES, "DONE No está."]).await;
+    world.app.fails.borrow_mut().push_back("stale_target");
+    world.types("sí, paga", false).await;
+    sleep(Duration::from_secs(20)).await;
+    assert_eq!(payments(&world), ["let go", "not paid: No he pulsado el botón."]);
+    assert!(!model.prompt(1).contains(TELLS), "{}", model.prompt(1));
+}
+
+/// Whether it was pressed is not known then, and the page can still say so.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn an_app_that_does_not_answer_says_nothing_of_the_money() {
+    let (world, model) = at_the_shop(json!({}), [PRESSES, "paid\nDONE"]).await;
+    world.app.fails.borrow_mut().push_back("no answer");
+    world.types("sí, paga", false).await;
+    sleep(Duration::from_secs(20)).await;
+    assert_eq!(payments(&world), ["let go", "paid"], "{}", model.prompt(1));
+}
+
+/// It costs more by now, so what they said yes to is over. Also when it goes by itself.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn each_price_has_its_own_end() {
+    for pays in [false, true] {
+        let (world, _) = at_the_shop(json!({ "pays": pays }), [PRESSES, "paid\nDONE"]).await;
+        shows(&world, "Pagar 43,20 €");
+        pays::clicks_yes(&world).await;
+        assert_eq!(payments(&world), ["let go", "not paid"]);
+        let asked = world.app.heard("confirm.request");
+        assert_eq!(asked[1]["payment"], json!({"amount": "43,20 €"}));
+        pays::clicks_yes(&world).await;
+        sleep(Duration::from_secs(20)).await;
+        assert_eq!(payments(&world), ["let go", "not paid", "let go", "paid"]);
+    }
+}
+
+/// The button says only "Pagar", and they put one more in while it asked.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn the_sum_and_the_shop_can_stand_elsewhere_in_the_window() {
+    let lists = json!({"capabilities": ["payments", "countdown", "cancel", "ax.query", "ax.at", "ax.kept"]});
+    let (world, _) = with_claude(lists, [PRESSES, "paid\nDONE"]);
+    let page = |sum: &str| {
+        let text =
+            |words: &str, x: i64| json!({"role": "AXStaticText", "value": words, "x": x, "y": 60, "w": 40, "h": 10});
+        let (total, sum, tab) = (text("Total", 0), text(sum, 80), text("Tostado | Pago", 0));
+        let address = json!({"role": "AXTextField", "title": "Address and search bar", "value": "tostado.example/pago",
+            "x": 0, "y": 80, "w": 40, "h": 10});
+        vec![address, tab, named("AXButton", "Pagar"), total, sum]
+    };
+    world.app.shows.replace(page("18,40 €"));
+    world.types("paga la factura", false).await;
+    world.app.shows.replace(page("22,40 €"));
+    for sum in ["18,40 €", "22,40 €"] {
+        assert_eq!(world.app.lines(), [""; 0]);
+        let asked = world.app.heard("confirm.request").pop().unwrap();
+        assert_eq!(asked["payment"], json!({"amount": sum, "to": "Tostado"}));
+        assert_eq!(asked["summary"], format!("¿Pago {sum} a «Tostado»? Di «sí, paga»"));
+        pays::clicks_yes(&world).await;
+    }
+    sleep(Duration::from_secs(20)).await;
+    assert_eq!(world.app.lines(), [PRESSES]);
+    assert_eq!(payments(&world), ["let go", "not paid", "let go", "paid"]);
+}
+
+/// It may be paid by then, whoever is at work.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn whoever_stops_it_later_hears_that_nobody_knows() {
+    let looks = |says: &str| Reply {
+        before_first: Duration::from_secs(9),
+        ..Reply::from(says)
+    };
+    let (claude, _) = at_the_shop(json!({}), [PRESSES.into(), looks("paid\nDONE")]).await;
+    let another = behind([PRESSES.into(), looks(pays::PAYS)]);
+    another.types("paga la factura", false).await;
+    for world in [claude, another] {
+        world.types("sí, paga", false).await;
+        assert_eq!(
+            (world.app.lines(), payments(&world)),
+            (vec![PRESSES.into()], vec!["let go".into()])
+        );
+        world.types("para", false).await;
+        sleep(Duration::from_secs(20)).await;
+        assert_eq!(payments(&world), ["let go", UNCLEAR]);
+    }
+}
+
+/// Another model does it there, or none does. What they are told in the end is all there is.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn where_nobody_was_asked_to_look_nothing_is_said() {
+    let world = behind([pays::PAYS]);
+    world.types("paga la factura", false).await;
+    world.types("sí, paga", false).await;
+    sleep(Duration::from_secs(20)).await;
+    assert_eq!(world.app.lines(), pays::PAID);
+    assert_eq!(payments(&world), ["let go", "unknown"]);
+
+    let can = ["payments", "countdown", "cancel", "ax.query", "ax.at", "ax.kept"];
+    let world = pays::till(json!({"mode": "drive", "capabilities": can}), "Pagar", [""; 0]);
+    let button = json!({"role": "AXButton", "title": "Pagar", "x": 40, "y": 10, "w": 20, "h": 10});
+    world.app.shows.replace(vec![button]);
+    world.types("Pulsa Pagar", false).await;
+    pays::clicks_yes(&world).await;
+    sleep(Duration::from_secs(20)).await;
+    assert_eq!(world.app.lines().len(), 1);
+    assert_eq!(payments(&world), ["let go", "unknown"]);
+}
+
+/// The others go on as they are: a question, and a line that ran.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn an_app_that_shows_no_payments_hears_nothing_of_them() {
+    let old = json!({"capabilities": ["countdown", "cancel", "ax.at", "ax.kept"]});
+    let (world, model) = at_the_shop(old, ["click 10 10\npaid\nDONE", "DONE Pagado."]).await;
+    world.types("sí, paga", false).await;
+    sleep(Duration::from_secs(20)).await;
+    assert_eq!(world.app.lines(), [PRESSES]);
+    assert_eq!(payments(&world), [""; 0]);
+    let told = model.prompt(1);
+    assert!(!told.contains(TELLS), "{told}");
+    assert!(told.contains("paid (they let no payment go"), "{told}");
+}

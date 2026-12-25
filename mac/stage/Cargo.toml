@@ -24,7 +24,8 @@ objc2-core-foundation.workspace = true
 objc2-core-graphics.workspace = true
 objc2-core-text.workspace = true
 objc2-foundation.workspace = true
-objc2-quartz-core.workspace = true
+# The card of a payment turns over in depth.
+objc2-quartz-core = { workspace = true, features = ["CATransformLayer"] }
 
 [target.'cfg(target_os = "macos")'.dev-dependencies]
 dardo-lines = { workspace = true, features = ["testing"] }

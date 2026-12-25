@@ -813,6 +813,39 @@ impl OrderLine {
     pub const NOTHING_CHANGED: &str = "nothing changed";
 }
 
+/// They let the payment go that this question was about, and the brain is about to
+/// press what pays.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+pub struct PaymentBegan {
+    pub confirm_id: String,
+}
+
+/// What became of the payment that this question was about. It comes once for each
+/// that waited for them, whatever happened.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+pub struct PaymentEnded {
+    pub confirm_id: String,
+    pub ended: Paid,
+    /// Why nothing was paid, or that nobody can tell, in a few words for the user. `None`:
+    /// they said no, or stopped it in time, or nobody was asked to look.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub why: Option<String>,
+}
+
+/// Whether the money went out.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Paid {
+    /// The page says that it has the order. A click that went well is no reason to say
+    /// so.
+    #[serde(rename = "paid")]
+    Yes,
+    #[serde(rename = "not paid")]
+    No,
+    /// It was pressed, and nobody can tell what came of that.
+    #[serde(rename = "unknown")]
+    Unknown,
+}
+
 /// One brain envelope as JSON text: brain frames always carry id, session and ts.
 pub fn encode_brain(kind: &str, id: &str, session: &str, ts: f64, data: &impl Serialize) -> Result<String, String> {
     if !BRAIN_TO_CLIENT.contains(&kind) {

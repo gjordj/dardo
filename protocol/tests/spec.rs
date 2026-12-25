@@ -7,7 +7,7 @@ use dardo_protocol::brain::*;
 use dardo_protocol::media::HEADER_BYTES;
 use dardo_protocol::{
     AxQuery, BRAIN_TO_CLIENT, BrainEvent, CAPABILITIES, CLIENT_TO_BRAIN, Commands, ConfirmRequest, ErrorEvent,
-    LabelUpdated, Mode, Say, SessionCreated, TaskUpdated, WireCommand,
+    LabelUpdated, Mode, Payment, Say, SessionCreated, TaskUpdated, WireCommand,
 };
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -221,6 +221,7 @@ fn brain_payloads_round_trip_with_every_field() {
     check::<Commands>(&s, "Commands");
     check::<WireCommand>(&s, "WireCommand");
     check::<ConfirmRequest>(&s, "ConfirmRequest");
+    check::<Payment>(&s, "Payment");
     check::<Say>(&s, "Say");
     check::<TaskUpdated>(&s, "TaskUpdated");
     check::<ErrorEvent>(&s, "Error");
@@ -237,6 +238,8 @@ fn brain_payloads_round_trip_with_every_field() {
     check::<OrderBegan>(&s, "OrderBegan");
     check::<Order>(&s, "Order");
     check::<OrderLine>(&s, "OrderLine");
+    check::<PaymentBegan>(&s, "PaymentBegan");
+    check::<PaymentEnded>(&s, "PaymentEnded");
 }
 
 #[test]

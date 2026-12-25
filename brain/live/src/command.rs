@@ -21,13 +21,17 @@ use crate::tools::{Tools, Turn};
 const MAX_LINE: usize = 160;
 /// What the text of a terminal is called, when it has a name at all.
 const TEXT_OF_A_TERMINAL: &str = "\"Terminal content area\"";
-/// Why a step of a procedure is not over yet.
-const LOOK_AT_IT: &str = "not yet: nobody has seen whether it worked. Begin your next reply with that line, once the \
+/// Why a step of a procedure is not over yet, and nobody can say that something is paid.
+pub const LOOK_AT_IT: &str = "not yet: nobody has seen whether it worked. Begin your next reply with that line, once the \
                           screen shows it";
 /// And why a message has not gone out yet. What the model wrote after that is mostly what
 /// sends it, so it goes on.
 const NOT_OUT: &str = "not yet: nothing went out to them. Once the screen shows the message in their chat, write tick \
                        with its number";
+/// What the model is told of the line that pays. They see on a card what it says of that.
+const SAY_IF_IT_IS_PAID: &str = "[Dardo note] That pays. As soon as a screenshot shows that the shop has the order, \
+                                 write this line: paid. When it shows that it did not work, write: not paid \"why\", in \
+                                 their language. While it shows neither of them, write neither.";
 const NEEDS_TEXT: &str = "it needs text in quotes";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -63,6 +67,8 @@ pub enum Command {
     /// To several people, each with who gets it first. The user sees all of them, and says
     /// yes to that once.
     Messages(Vec<String>),
+    /// The page says that it has the order that they let it pay, or why it has not.
+    Paid { why_not: Option<String> },
     /// Nothing goes on that works for the user.
     Stop,
 }
@@ -119,6 +125,14 @@ impl Command {
             "plan" if rest.is_empty() => Ok(Command::Plan(vec![])),
             "plan" if rest.starts_with('"') => parts(rest).map(Command::Plan),
             "messages" if rest.starts_with('"') => parts(rest).map(Command::Messages),
+            "paid" if rest.is_empty() => Ok(Command::Paid { why_not: None }),
+            "not" if rest.starts_with("paid \"") => {
+                let why = all_said(rest).join(" ");
+                match why.is_empty() {
+                    true => Err(NEEDS_TEXT.into()),
+                    false => Ok(Command::Paid { why_not: Some(why) }),
+                }
+            }
             "tick" => {
                 let (number, texts) = part(rest)?;
                 Ok(Command::Ends(number.or(texts.into_iter().next()), End::Done))
@@ -354,6 +368,7 @@ impl<'a> Doer<'a> {
                     Err(why) => Err(why),
                 }
             }
+            Command::Paid { why_not } => self.tools.paid(why_not.as_deref()),
             Command::Ends(which, End::Done) if self.tools.is_not_out(which.is_some()) => {
                 return Outcome::new(line, true, NOT_OUT);
             }
@@ -423,7 +438,7 @@ impl<'a> Doer<'a> {
             }
             None => self.eyes.at(Instant::now()).into(),
         });
-        match ended {
+        let mut outcome = match ended {
             Ok(ended) => Outcome {
                 held_back: matches!(ended.how, How::Answered(_)),
                 came: came(&ended),
@@ -433,7 +448,11 @@ impl<'a> Doer<'a> {
                 came: Some(Err(Obstacle::of(&why))),
                 ..Outcome::new(line, false, why)
             },
+        };
+        if self.tools.is_paying() {
+            outcome.told += &format!(" {SAY_IF_IT_IS_PAID}");
         }
+        outcome
     }
 }
 
@@ -544,6 +563,13 @@ mod tests {
                 ends(Some("7"), End::Failed("the page; another page".into())),
             ),
             ("stop", Command::Stop),
+            ("`paid`", Command::Paid { why_not: None }),
+            (
+                "not paid \"The card was declined\"",
+                Command::Paid {
+                    why_not: Some("The card was declined".into()),
+                },
+            ),
         ] {
             assert_eq!(read(line), command, "{line}");
         }
@@ -564,6 +590,9 @@ mod tests {
             "skip the intro",
             "failed to open it",
             "show me the way",
+            "paid the invoice",
+            "not paid yet",
+            "not the one that they paid",
             "¿Lo abro?",
             "ya está abierto",
             "3",
@@ -578,6 +607,7 @@ mod tests {
             ("skip 12", "it needs text in quotes"),
             ("plan \"Find it", "it needs text in quotes"),
             ("messages \"Nora: her post", "it needs text in quotes"),
+            ("not paid \"\"", "it needs text in quotes"),
             ("delegate \"tidy the", "unterminated quoted string"),
         ] {
             assert_eq!(Command::read(line), Some(Err(why.into())), "{line}");
@@ -656,6 +686,31 @@ mod tests {
             [(false, "press tab (busy: another action is running, and stop ends it)")]
         );
         drop(turn);
+    }
+
+    /// The model hears once how to say it, and nobody says it for the model.
+    #[tokio::test(start_paused = true)]
+    async fn the_line_that_pays_asks_what_came_of_it() {
+        let world = World::new();
+        world.desk.pays.set(true);
+        let came = outcomes(&world, &["click 1 2", "paid", "not paid \"The card was declined\""]).await;
+        let note = format!("click 1 2 (ok) {SAY_IF_IT_IS_PAID}");
+        assert_eq!(
+            told(&came),
+            [
+                (true, &*note),
+                (true, "paid (ok)"),
+                (true, "not paid \"The card was declined\" (ok)")
+            ]
+        );
+        let said = world.desk.paid.take();
+        assert_eq!(said, [None, Some("The card was declined".to_owned())]);
+        // It has seen the screen since, and this one pays nothing.
+        world.desk.note(Note::Asks(world.eyes().look().as_ref()));
+        assert_eq!(
+            told(&outcomes(&world, &["click 1 2"]).await),
+            [(true, "click 1 2 (ok)")]
+        );
     }
 
     #[tokio::test(start_paused = true)]

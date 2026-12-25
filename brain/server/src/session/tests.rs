@@ -16,6 +16,7 @@ use super::*;
 
 mod by_name;
 mod calls;
+mod paid;
 mod pays;
 mod record;
 mod remembered;

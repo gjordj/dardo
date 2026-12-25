@@ -77,6 +77,10 @@ pub const TEXTS: Texts = Texts {
     muted: "Muted. Unmute it in the menu of Dardo.",
     muted_with_keys: ["Muted. Press ", " to unmute."],
 
+    paid: "Paid",
+    nothing_goes_out: "Canceled",
+    not_paid: |why| format!("It was not paid. {why}"),
+
     first_see: "First see what is sent",
     still_starting: "Still starting",
 

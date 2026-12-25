@@ -79,6 +79,10 @@ pub const TEXTS: Texts = Texts {
     muted: "En silencio. Actívame en el menú de Dardo.",
     muted_with_keys: ["En silencio. Pulsa ", " para que te oiga."],
 
+    paid: "Pagado",
+    nothing_goes_out: "Cancelado",
+    not_paid: |why| format!("No se ha pagado. {why}"),
+
     first_see: "Primero mira qué se envía",
     still_starting: "Aún estoy arrancando",
 

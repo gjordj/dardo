@@ -1,8 +1,8 @@
 //! What answers them is in the language that they speak: how to stop something is
 //! of no use to them in another one.
 
-use dardo_language::Language;
-use dardo_stage::{Asks, Stops};
+use dardo_language::{Language, Texts, texts};
+use dardo_stage::{Asks, PayWords, Stops};
 use dardo_text::answers::ToSay;
 use dardo_text::tongue::Tongue;
 
@@ -20,6 +20,24 @@ pub fn of_a_reader(language: Option<Language>) -> Tongue {
 pub fn asks(tongue: Tongue, about: String) -> Asks {
     let &ToSay { no, yes, .. } = tongue.to_say();
     Asks { about, no, yes }
+}
+
+/// What there is to say to a payment, and what its card says in the end.
+pub fn pay_words(tongue: Tongue) -> PayWords {
+    let &ToSay { cancel, pays, .. } = tongue.to_say();
+    let notices = &texts_in(tongue).notices;
+    PayWords {
+        say: tongue.pick([["Say", "or"], ["Di", "o"]]),
+        no: cancel,
+        yes: pays,
+        paid: notices.paid,
+        cancelled: notices.nothing_goes_out,
+    }
+}
+
+/// What it says by itself of something that they asked for.
+pub fn texts_in(tongue: Tongue) -> &'static Texts {
+    texts(Some(tongue.pick([Language::English, Language::Spanish])))
 }
 
 /// How to stop what is about to happen. `is_heard`: they can say it.
@@ -50,6 +68,31 @@ mod tests {
         assert_eq!(answers(Tongue::Spanish), ["No", "Sí"]);
         assert_eq!(answers(Tongue::Unknown), ["No", "Yes"]);
         assert_eq!(answers(Tongue::Other(Language::Greek)), ["Όχι", "Ναι"]);
+    }
+
+    #[test]
+    fn a_payment_has_words_of_its_own() {
+        let words = |tongue| {
+            let PayWords {
+                say: [say, or],
+                no,
+                yes,
+                paid,
+                cancelled,
+            } = pay_words(tongue);
+            (format!("{say} {yes} {or} {no}"), [paid, cancelled])
+        };
+        for (tongue, to_say, ends) in [
+            (Tongue::Spanish, "Di «sí, paga» o «cancela»", ["Pagado", "Cancelado"]),
+            (Tongue::Unknown, "Say “yes, pay” or “cancel”", ["Paid", "Canceled"]),
+            (
+                Tongue::Other(Language::German),
+                "Say “ja, bezahlen” or “stopp”",
+                ["Paid", "Canceled"],
+            ),
+        ] {
+            assert_eq!(words(tongue), (to_say.to_owned(), ends));
+        }
     }
 
     #[test]

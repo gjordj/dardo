@@ -29,7 +29,8 @@ use dardo_kernel::job::{off_thread, unless, wait_until};
 use dardo_kernel::wire::Wire;
 use dardo_lines::way::way;
 use dardo_protocol::brain::{
-    AxElement, AxFocus, AxResult, InkDraw, LiveActivity, SafetyEvent, SafetyOutcome, Speaker, Unread,
+    AxElement, AxFocus, AxResult, InkDraw, LiveActivity, PaymentBegan, PaymentEnded, SafetyEvent, SafetyOutcome,
+    Speaker, Unread,
 };
 use dardo_protocol::media::{self, MediaKind};
 use dardo_protocol::{AxPlace, AxQuery, BrainEvent, Label, Mode, TaskUpdated, ev};
@@ -82,6 +83,8 @@ pub struct Session {
     task: RefCell<Option<Value>>,
     /// What the user has to say yes or no to.
     question: RefCell<Option<String>>,
+    /// The payment that they were asked about last: its card is there until it ends.
+    payment: RefCell<Option<String>>,
     typing: RefCell<Option<Typing>>,
     app_questions: AppQuestions,
     sees: Cell<bool>,
@@ -112,6 +115,7 @@ impl Session {
             stopping: Cell::default(),
             task: RefCell::default(),
             question: RefCell::default(),
+            payment: RefCell::default(),
             typing: RefCell::default(),
             sees: Cell::default(),
             queries: RefCell::default(),
@@ -151,6 +155,12 @@ impl Session {
         if self.question.take().is_some() {
             self.tell(why);
         }
+    }
+
+    /// Whether what is there to see is about this payment. They have answered it by now.
+    fn has_card(&self, confirm_id: &str) -> bool {
+        self.question.borrow_mut().take_if(|asked| asked == confirm_id);
+        self.payment.borrow().as_deref() == Some(confirm_id)
     }
 
     fn held(&self) -> Vec<String> {
@@ -419,15 +429,38 @@ impl Session {
                 if self.stopping.get() {
                     return;
                 }
-                self.question.replace(Some(request.confirm_id));
-                let (by_itself, pays) = (request.by_itself == Some(true), request.pays == Some(true));
-                let within = Duration::try_from_secs_f64(request.countdown_s).unwrap_or_default();
-                Told::Asks {
-                    about: request.summary,
-                    by_itself,
-                    pays,
-                    within: (by_itself || !pays).then_some(within),
+                let id = request.confirm_id;
+                let is_again = self.question.replace(Some(id.clone())).is_some_and(|asked| asked == id);
+                let by_itself = request.by_itself == Some(true);
+                let pays = (request.pays == Some(true)).then(|| request.payment.unwrap_or_default());
+                if pays.is_some() {
+                    self.payment.replace(Some(id));
                 }
+                if pays.is_some() && is_again {
+                    Told::SaysTooLittle
+                } else {
+                    let within = Duration::try_from_secs_f64(request.countdown_s).unwrap_or_default();
+                    Told::Asks {
+                        about: request.summary,
+                        by_itself,
+                        within: (by_itself || pays.is_none()).then_some(within),
+                        pays,
+                    }
+                }
+            }
+            BrainEvent::PaymentBegan(PaymentBegan { confirm_id }) => {
+                if !self.has_card(&confirm_id) || self.stopping.get() {
+                    return;
+                }
+                Told::Pays
+            }
+            // Also when they have stopped it: it may be too late for that.
+            BrainEvent::PaymentEnded(PaymentEnded { confirm_id, ended, why }) => {
+                if !self.has_card(&confirm_id) {
+                    return;
+                }
+                self.payment.take();
+                Told::Paid(ended, why)
             }
             BrainEvent::SafetyStarted(check) => {
                 let Some(place) = check.target.zip(self.picture(&check)) else {

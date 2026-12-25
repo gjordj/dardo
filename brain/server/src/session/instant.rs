@@ -180,8 +180,13 @@ impl Instant {
         let came = match self.lines(place).await {
             Ok(Some(lines)) if lines.is_empty() => Ordered::Done(IS_SO.into()),
             Ok(Some(lines)) => {
-                let ended = place.act(Rc::new(turn), Asked::once(self.cause(None)), lines).await;
-                self.came(place, ended.map_err(|refusal| refusal.to_string())).await
+                let asked = Asked::once(self.cause(None));
+                let ended = place.act(Rc::new(turn), asked.clone(), lines).await;
+                let came = self.came(place, ended.map_err(|refusal| refusal.to_string())).await;
+                if let Ordered::Done(_) = came {
+                    asked.is_done();
+                }
+                came
             }
             Ok(None) => Ordered::Unknown {
                 why: self.has_no_place(place),

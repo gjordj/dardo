@@ -73,6 +73,29 @@ async fn never_says_that_it_was_sent_while_it_waits_to_be_read() {
     assert!(world.desk.unread.get().is_some());
 }
 
+/// A click that went well is no reason to say so. The page is.
+#[tokio::test(start_paused = true)]
+async fn never_says_that_it_is_paid_before_it_has_looked() {
+    for first in ["click 1 1\nDONE Pagado.", "click 1 1\nPagado."] {
+        let world = World::new();
+        world.desk.pays.set(true);
+        let model = ScriptedModel::new([first, "paid\nDONE Llega el martes."]);
+        answer(&world, &model, "compra el café", true).await;
+        assert_eq!(*world.desk.news.borrow(), [says("Llega el martes.")], "{first}");
+        assert_eq!(*world.desk.paid.borrow(), [None]);
+        assert_eq!(model.sent.borrow()[1].images, 1);
+        let told = model.prompt(1);
+        assert!(told.contains(&format!("{PAYS_UNSEEN} {NOT_TOLD}")), "{told}");
+    }
+    // Nobody can show it the page, and it says what it can.
+    let world = World::new();
+    world.desk.pays.set(true);
+    world.hold.report(Some("password field focused".into()));
+    let model = ScriptedModel::new(["click 1 1\nDONE Pagado.", "DONE No veo la página."]);
+    answer(&world, &model, "compra el café", true).await;
+    assert_eq!(*world.desk.news.borrow(), [says("No veo la página.")]);
+}
+
 /// That is what stays of a request when the rest of it is forgotten.
 #[tokio::test(start_paused = true)]
 async fn remembers_what_they_were_told_and_nothing_that_was_held_back() {

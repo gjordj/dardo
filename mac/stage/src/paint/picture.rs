@@ -1,21 +1,27 @@
 //! A layer as a picture file, without a window: to look at it, and nothing
 //! of the screen gets into it.
 
+#[cfg(feature = "testing")]
+use dardo_system::Point;
 use dardo_system::Rect;
 use objc2::AnyThread;
 use objc2::rc::Retained;
 use objc2_app_kit::{NSBitmapImageFileType, NSBitmapImageRep};
 use objc2_core_foundation::CGSize;
-use objc2_core_graphics::CGBitmapContextCreateImage;
+use objc2_core_graphics::{CGBitmapContextCreateImage, CGContext};
 use objc2_foundation::NSDictionary;
 use objc2_quartz_core::CALayer;
 
 use super::bitmap::bitmap;
 use super::canvas::Canvas;
+#[cfg(feature = "testing")]
+use super::outline::Outline;
 #[cfg(test)]
 use super::place::rect;
 use crate::colour::Colour;
 use crate::geometry::Size;
+#[cfg(feature = "testing")]
+use crate::theme::{BLACK, WHITE};
 
 impl Canvas {
     /// A wallpaper to lay the others on. It is so soft that it looks the same
@@ -36,6 +42,30 @@ impl Canvas {
     }
 }
 
+#[cfg(feature = "testing")]
+impl Canvas {
+    /// The pointer of a Mac, from its tip on. The real one is only there for who has windows.
+    pub fn pointer(self) -> Retained<CALayer> {
+        const WAY: [(f64, f64); 6] = [
+            (0.0, 17.0),
+            (3.9, 13.3),
+            (6.4, 19.1),
+            (9.2, 17.9),
+            (6.8, 12.2),
+            (12.0, 12.2),
+        ];
+        let start = Outline::new().start(Point::new(0.0, 0.0));
+        let way = WAY
+            .iter()
+            .fold(start, |line, (x, y)| line.line(Point::new(*x, *y)))
+            .close();
+        let pointer = self.group();
+        pointer.addSublayer(&self.stroke(way.path(), WHITE, 2.4));
+        pointer.addSublayer(&self.fill(way.path(), BLACK));
+        pointer
+    }
+}
+
 /// A PNG of all in it, at that many pixels to a point. The layers are only for
 /// this picture.
 pub(crate) fn picture(layer: &CALayer, scale: f64) -> Vec<u8> {
@@ -43,7 +73,12 @@ pub(crate) fn picture(layer: &CALayer, scale: f64) -> Vec<u8> {
     let CGSize { width, height } = layer.bounds().size;
     let context = bitmap(Size::new(width, height), scale);
     layer.renderInContext(&context);
-    let image = CGBitmapContextCreateImage(Some(&context)).expect("no memory for a picture");
+    png(&context)
+}
+
+/// What is painted there, as a file.
+pub(crate) fn png(context: &CGContext) -> Vec<u8> {
+    let image = CGBitmapContextCreateImage(Some(context)).expect("no memory for a picture");
     let image = NSBitmapImageRep::initWithCGImage(NSBitmapImageRep::alloc(), &image);
     // SAFETY: a PNG needs no properties.
     let file = unsafe { image.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new()) };
@@ -93,7 +128,7 @@ pub(crate) fn coloured(layer: &CALayer, size: Size, scale: f64) -> (Vec<[u8; 4]>
 #[cfg(test)]
 pub(crate) fn painted(size: Size, scale: f64, paint: impl FnOnce()) -> Vec<Vec<u8>> {
     use objc2_app_kit::NSGraphicsContext;
-    use objc2_core_graphics::{CGBitmapContextGetBytesPerRow, CGBitmapContextGetData, CGContext};
+    use objc2_core_graphics::{CGBitmapContextGetBytesPerRow, CGBitmapContextGetData};
     let context = bitmap(size, scale);
     NSGraphicsContext::saveGraphicsState_class();
     CGContext::translate_ctm(Some(&context), 0.0, size.h);

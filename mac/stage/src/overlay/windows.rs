@@ -329,8 +329,10 @@ impl Windows {
 
     /// What the pointer is on there, and does not go meanwhile.
     fn waits(&self, scene: &Scene, place: Point, is_on_pill: bool, now: Instant) -> Option<Waits> {
-        if let Some(question) = scene.question.as_ref().filter(|_| is_on_pill) {
-            return Some(Waits::Question(question.wait.since));
+        // Of what goes by itself only a payment waits for the pointer.
+        let is_asked = scene.question.is_some() || scene.asks_to_pay();
+        if let Some(wait) = scene.wait().filter(|_| is_on_pill && is_asked) {
+            return Some(Waits::Question(wait.since));
         }
         let answer = self.answer.area().filter(|(_, area)| area.contains(place));
         if let Some((number, _)) = answer {

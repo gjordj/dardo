@@ -337,6 +337,9 @@ impl Planning {
         self.place.board.end(task, ending);
         self.records(&at_work, ending, stop);
         self.place.forgot();
+        if matches!(ending, Ending::Done | Ending::Asked) {
+            at_work.asked.is_done();
+        }
         drop(at_work);
         // This one needed no model that could go on with it.
         let mut left = self.left.take();
@@ -398,7 +401,7 @@ impl Planning {
         };
         let by_another = (!place.board.is_by_user(task)).then(|| at_work.asked.cause().asked);
         let this_line = Asked::once(instant.cause(by_another));
-        let run = match place.run(at_work.turn.clone(), this_line, Space::Pixels, decider) {
+        let run = match place.run(at_work.turn.clone(), this_line.clone(), Space::Pixels, decider) {
             Ok(run) => run,
             Err(refusal) => return self.gave_up(task, refusal.code(), refusal.to_string()),
         };
@@ -408,6 +411,7 @@ impl Planning {
             (Ok(lines), None) if lines.iter().any(Ended::is_gone) => self.paid_nothing(task, &self.title(task)),
             (ended, None) => match instant.came(place, ended).await {
                 Ordered::Done(line) => {
+                    this_line.is_done();
                     place.board.note(task, &format!("instant: {}", untyped(&line)));
                     Ending::Done
                 }
@@ -420,7 +424,7 @@ impl Planning {
                 Ordered::Nothing => Ending::Done,
                 Ordered::Failed(why) => self.gave_up(task, instant::CODE, why),
                 Ordered::Unknown { why, tried } => {
-                    drop(run);
+                    drop((run, this_line));
                     self.tried.replace(tried.map(|line| (task, line)));
                     let ending = self.hand_on(at_work).await;
                     ending.unwrap_or_else(|| self.gave_up(task, instant::CODE, why))

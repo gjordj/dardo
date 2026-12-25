@@ -13,6 +13,7 @@ use dardo_lines::apps::is_browser;
 use dardo_lines::keys::has_line_break;
 use dardo_lines::way::titles;
 use dardo_lines::{Button, Command, Deed, Element, Hold, Verb, clean};
+use dardo_protocol::Payment;
 use dardo_text::text::prefix;
 use dardo_text::tongue::Tongue;
 use regex::Regex;
@@ -22,10 +23,11 @@ use crate::effect::{Effect, Effects};
 use crate::fields::{is_mail, is_password, is_row, is_terminal, keeps_return, reader, takes_text};
 use crate::keys::{Held, is_delete_key, is_focus_key, keys_of};
 use crate::linear::build;
+use crate::payment::{paid_by, pays_somebody};
 use crate::phrases::{self as says, BUTTONS, Named, Phrase};
-use crate::words::{amount, amount_to, effects, is_for_a_message, only_words, what_goes};
+use crate::words::{amount, effects, is_for_a_message, only_words, what_goes};
 
-const NAME_CHARS: usize = 40;
+pub(crate) const NAME_CHARS: usize = 40;
 const TEXT_CHARS: usize = 70;
 
 /// The gravest first.
@@ -68,6 +70,8 @@ pub(crate) struct Line<'a> {
     pub platform: Platform,
     /// The one it goes to, by the name that it shows.
     pub app: Option<&'a str>,
+    /// What the window in front shows, once somebody has asked for that.
+    pub listed: &'a [Element],
     pub tongue: Tongue,
 }
 
@@ -219,6 +223,11 @@ impl Line<'_> {
         if !on.dialog.is_empty() {
             words += &self.name(says::IN, &on.dialog);
         }
+        // What only the window shows is on their card, and whoever cannot see that hears it.
+        let is_new = |sum: &String| !self.listed.is_empty() && !words.contains(sum);
+        if let Some(sum) = paid_by(on, self.listed).amount.filter(is_new) {
+            words += &self.fill(says::FOR, &sum);
+        }
         words
     }
 
@@ -231,8 +240,9 @@ impl Line<'_> {
         let by_dialog = effects(&on.dialog);
         let by_dialog = GRAVE.into_iter().find(|does| by_dialog.contains(does));
 
-        if let Some(words) = self.pays_somebody(on.name()) {
-            return Some(words);
+        let payment = paid_by(on, self.listed);
+        if pays_somebody(on.name()).is_some() {
+            return self.pays_them(&payment);
         }
         let name = only_words(on.name())?;
         let named = NAMED
@@ -250,13 +260,13 @@ impl Line<'_> {
             None => return None,
         };
         if button.does == Effect::Pays
-            && let Some(words) = self.pays_somebody(&on.dialog)
+            && let Some(words) = self.pays_them(&payment)
         {
             return Some(words);
         }
         let about = match button.does {
             Effect::Deletes => what_goes(&on.dialog).map(|name| self.tongue.quote(&short(name, NAME_CHARS))),
-            Effect::Pays => amount(on.name()).or_else(|| amount(&on.dialog)).map(str::to_owned),
+            Effect::Pays => payment.amount,
             _ => amount(on.name()).map(str::to_owned),
         };
         Some(match about {
@@ -266,11 +276,10 @@ impl Line<'_> {
         })
     }
 
-    /// What it costs and who gets it, when the button or its dialog says both.
-    fn pays_somebody(&self, name: &str) -> Option<String> {
-        let (amount, who) = amount_to(name).filter(|_| effects(name).contains(&Effect::Pays))?;
-        let who = self.tongue.quote(&short(who, NAME_CHARS));
-        Some(self.fill(says::PAY_TO, amount).replace("{who}", &who))
+    /// What it costs and who gets it, when both are known.
+    fn pays_them(&self, Payment { amount, to, .. }: &Payment) -> Option<String> {
+        let who = self.tongue.quote(to.as_deref()?);
+        Some(self.fill(says::PAY_TO, amount.as_deref()?).replace("{who}", &who))
     }
 
     /// Nobody knows what is there, only what they asked for.
@@ -351,6 +360,7 @@ mod tests {
             held,
             platform: Platform::Macos,
             app: None,
+            listed: &[],
             tongue: Tongue::default(),
         }
     }
@@ -521,6 +531,32 @@ mod tests {
                 ..on(&cmd, at, &NOTHING, &held)
             };
             assert_eq!(said(line), [english, spanish], "{keys} in {app:?}");
+        }
+    }
+
+    #[test]
+    fn a_sum_that_only_the_window_shows_is_told_too() {
+        let total = Element {
+            value: "Total: 18,40 €".into(),
+            ..element("AXStaticText", "")
+        };
+        for (name, english, spanish) in [
+            ("Pay now", "Pay 18,40 €", "Pago 18,40 €"),
+            ("Place order", "Pay 18,40 €", "Pago 18,40 €"),
+            (
+                "Zahlungspflichtig bestellen",
+                "Press “Zahlungspflichtig bestellen” for 18,40 €",
+                "Pulso «Zahlungspflichtig bestellen» por 18,40 €",
+            ),
+        ] {
+            let button = element("AXButton", name);
+            let listed = [total.clone(), button.clone()];
+            let (cmd, held) = (line("click 5 5"), Held::default());
+            let line = Line {
+                listed: &listed,
+                ..on(&cmd, Some(&button), &NOTHING, &held)
+            };
+            assert_eq!(said(line), [english, spanish], "{name}");
         }
     }
 

@@ -13,12 +13,13 @@ use dardo_kernel::{Frame, SessionClock};
 use dardo_lines::{Area, Command, Element, Point, Verb, sent};
 use dardo_planner::{Copied, Hands, Line, LineId, Marks, Posted, Ran, Report, may_bring_another_page, moves_focus};
 use dardo_protocol::brain::{self, CommandResult, InkDraw, InkShape, SafetyEvent, SafetyOutcome};
-use dardo_protocol::{AxPlace, ElementRef, Label, Mode, NotDone, WireCommand, WireImage, ev};
+use dardo_protocol::{AxPlace, ElementRef, Label, Mode, NotDone, Payment, WireCommand, WireImage, ev};
 use dardo_text::tongue::Tongue;
 use futures_util::future::{LocalBoxFuture, ready};
 
 use super::asked::Asked;
-use super::client::{Client, TELLS_WITHIN, is_observed, observed};
+use super::client::{Client, Money, TELLS_WITHIN, is_observed, observed};
+use super::paying::Paying;
 use super::reported::name;
 use super::terms::{Terms, is_app_name};
 use super::trace::Trace;
@@ -82,6 +83,14 @@ impl RunHands {
             Some(on) => self.client.leaves(&on, self.at.get()).await,
             None => pending().await,
         }
+    }
+
+    /// They are asked about money. The request holds on to what follows it from then on.
+    fn money(&self, again: String, payment: Payment) -> Money {
+        let is_shown = self.terms.can("payments");
+        let paying = is_shown.then(|| Rc::new(Paying::new(self.client.wire.clone(), self.tongue)));
+        self.asked.pays(paying.clone());
+        Money { again, payment, paying }
     }
 
     fn command(&self, line: Line) -> WireCommand {
@@ -227,6 +236,7 @@ impl Hands for RunHands {
             self.asked.moves_on();
         }
         let done = self.client.run(self.command(line));
+        let pays = self.asked.paying().filter(|paying| paying.is_pressed());
         // From now on, in case nobody waits for the answer, and once more when
         // it is here.
         self.note_focus(cmd, id);
@@ -240,6 +250,12 @@ impl Hands for RunHands {
             }
             if is_on_their_list && not_done.is_some() {
                 self.asked.stays();
+            }
+            // Of anything else that the app says, nobody can tell whether it went out.
+            if let Some(NotDone::StaleTarget | NotDone::ElementDisabled) = not_done
+                && let Some(pays) = pays
+            {
+                pays.is_not_pressed();
             }
             let result = result?;
             if let Some(last) = Last::of(cmd, self.clock.now()) {
@@ -262,6 +278,9 @@ impl Hands for RunHands {
     }
 
     fn withdraw(&self, id: LineId) {
+        if let Some(paying) = self.asked.paying() {
+            paying.is_withdrawn();
+        }
         if self.previewed.get() && self.line.get() == id {
             let withdrawn = SafetyEvent {
                 cmd_id: name(id),
@@ -321,7 +340,9 @@ impl Confirm for RunHands {
                     self.trace.asks(&ask.summary);
                     let gone = self.leaves(ask.on);
                     let (says, does) = (ask.summary, ask.does);
-                    let reply = self.client.asks(Some(id), says, ask.by_itself, ask.pays, does, gone);
+                    let money = ask.pays.zip(ask.payment);
+                    let money = money.map(|(again, payment)| self.money(again, payment));
+                    let reply = self.client.asks(Some(id), says, ask.by_itself, money, does, gone);
                     let reply = reply.await;
                     self.trace.waited(self.clock.now() - since);
                     reply
@@ -333,6 +354,13 @@ impl Confirm for RunHands {
             }
             reply
         })
+    }
+
+    fn in_front(&self) -> LocalBoxFuture<'_, Option<Vec<Element>>> {
+        match self.terms.can("ax.query") {
+            true => Box::pin(self.client.in_front(TELLS_WITHIN)),
+            false => Box::pin(ready(None)),
+        }
     }
 
     fn settles(&self, does: &Effects) {

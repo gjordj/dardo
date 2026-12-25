@@ -1,0 +1,288 @@
+//! The sum that a window shows beside the word "total", for a button that only says "Pay now".
+//! They pay by what they read here, so nothing is guessed: two of them that differ are none.
+
+use std::sync::LazyLock;
+
+use dardo_lines::Element;
+use dardo_text::Language;
+use dardo_text::unicode::without_marks;
+use regex::Regex;
+
+use crate::linear::build;
+use crate::reading::normalize;
+use crate::still::is_still;
+use crate::word_tables::CURRENCIES;
+use crate::words::{amount, amounts, is_as_much, only_words, without_amounts};
+
+/// What is there only to be read.
+const TEXTS: [&str; 2] = ["AXStaticText", "text"];
+
+/// Behind the name of a total that has the tax in it. One without the tax is no total here.
+const WITH_TAX: &str = "\
+    (?:incl|inc|including|inkl|inklusive|inclusief|con|com|avec|mit|z) (?:iva|vat|tax(?:es)?|tva|mwst|ust|btw)|\
+    (?:iva|vat|tax(?:es)?|tva) (?:incl|inc|included|incluido|incluído|inclusa|incluse|comprise)|\
+    (?:impuestos|impostos) incluidos|tasse incluse|ttc|brutto|με φπα|شامل الضريبة|税込|税込み|含税|含稅|vat 포함|부가세 포함";
+
+/// What a shop calls all that goes out, as people write it there, and what is left to pay of it: where both of them
+/// stand and differ, neither is taken. No word is here that some shops use for the goods alone, as the German "Summe".
+fn names(language: Language) -> &'static str {
+    match language {
+        Language::English => {
+            "(?:grand |order |final )?total|total (?:amount|price|cost|due|payable|to pay)|amount (?:due|payable|to pay)|\
+             (?:total |total due |amount due |due |to pay |you pay )(?:today|now)|(?:balance )?due|\
+             (?:left |remaining )?to pay|you pay"
+        }
+        Language::Spanish => {
+            "(?:importe |precio |coste )?total|total (?:del pedido|pedido|de la compra|compra|final|general)|\
+             (?:total |importe |resto )?a pagar(?: hoy| ahora)?|total (?:hoy|ahora)|pendiente de pago"
+        }
+        Language::French => {
+            "(?:montant |prix )?total|total (?:à payer|de la commande|commande|final|général)|\
+             (?:montant |net |reste )?à payer"
+        }
+        Language::German => {
+            "gesamt(?:summe|betrag|preis|kosten)?|total|end(?:betrag|summe|preis)|rechnungsbetrag|zahlbetrag|restbetrag|\
+             (?:noch )?zu zahlen(?:der betrag)?"
+        }
+        Language::Italian => {
+            "(?:importo |prezzo )?totale|totale (?:ordine|dell.ordine|da pagare|complessivo|finale|generale)|\
+             (?:importo )?da pagare"
+        }
+        Language::Portuguese => {
+            "(?:valor |preço |montante )?total|total (?:a pagar|do pedido|da encomenda|da compra|final|geral)|\
+             (?:valor )?a pagar"
+        }
+        Language::Dutch => "(?:eind)?totaal|totaal(?:bedrag|prijs)|eindbedrag|(?:totaal |nog )?te betalen",
+        Language::Polish => {
+            "razem|łącznie|ogółem|(?:razem |łącznie |suma |kwota )?do zapłaty|(?:łączna|całkowita) kwota|\
+             (?:suma|kwota) całkowita"
+        }
+        Language::Greek => {
+            "(?:γενικό |τελικό )?σύνολο|σύνολο (?:παραγγελίας|πληρωμής)|(?:συνολικό|τελικό|πληρωτέο) ποσό|πληρωτέο"
+        }
+        Language::Arabic => {
+            "(?:المجموع|الإجمالي)(?: (?:الكلي|النهائي))?|إجمالي (?:الطلب|المبلغ)|المبلغ (?:الإجمالي|الكلي|المستحق)"
+        }
+        Language::Japanese => {
+            "(?:総|税込)?合計(?:金額)?|総額|(?:ご)?注文合計|お?支払い?(?:合計|総額|金額)|(?:ご)?請求(?:額|金額)"
+        }
+        Language::Korean => "총 ?합계|합계|총액|총 ?금액|(?:최종 |총 ?)?결제 ?금액",
+        Language::Chinese => {
+            "总计|合计|总额|总价|总金额|订单(?:总额|总价|总计)|应付(?:金额|总额)?|实付(?:款|金额)?|\
+             總計|合計|總額|總價|總金額|訂單(?:總額|總價|總計)|應付(?:金額|總額)?|實付(?:款|金額)?"
+        }
+        Language::Vietnamese => "tổng(?: cộng| tiền| số tiền| thanh toán)?|(?:tổng )?số tiền thanh toán",
+    }
+}
+
+/// What goes out by this button, as the window in front shows it. `None`: it does not, or nobody can tell.
+pub(crate) fn total<'a>(listed: &'a [Element], button: &Element) -> Option<&'a str> {
+    // In a list of bills there is one at each of them, and the total is that of all.
+    if listed.iter().filter(|it| is_still(button, it)).count() != 1 {
+        return None;
+    }
+    let texts: Vec<&Element> = listed.iter().filter(|it| TEXTS.contains(&it.role.as_str())).collect();
+    let totals = texts.iter().filter(|text| is_a_total(words(text)));
+    let mut sums = totals.flat_map(|&total| sums_of(total, &texts));
+    let first = sums.next()?;
+    sums.all(|other| is_as_much(other, first)).then_some(first)
+}
+
+/// All of it is one of the names, with the sum or without it.
+fn is_a_total(text: &str) -> bool {
+    static NAME: LazyLock<Regex> = LazyLock::new(|| {
+        let names = format!("(?:{})(?: (?:{WITH_TAX}))?", Language::ALL.map(names).join("|"));
+        build(&format!(
+            "^{}(?: (?:{CURRENCIES}))?$",
+            without_marks(&normalize(&names))
+        ))
+    });
+    // A sum that is taken off, or only about right.
+    let is_exact = !text.contains(['-', '−', '–', '~', '≈']);
+    is_exact && only_words(&without_amounts(text)).is_some_and(|words| NAME.is_match(&words))
+}
+
+/// What it says itself, or what follows it on its line up to the first text that is no sum. An old price beside the new
+/// one is two of them.
+fn sums_of<'a>(total: &'a Element, texts: &[&'a Element]) -> Vec<&'a str> {
+    let own: Vec<&str> = amounts(words(total)).collect();
+    if !own.is_empty() {
+        return own;
+    }
+    let behind = texts
+        .iter()
+        .filter_map(|&text| Some((far_behind(total, text)?, words(text))));
+    let mut behind: Vec<(i64, &str)> = behind.filter(|(_, words)| !is_nothing(words)).collect();
+    behind.sort_by_key(|(far, _)| *far);
+    behind.into_iter().map_while(|(_, words)| alone(words)).collect()
+}
+
+/// So many pixels behind it on its line, the way it is read.
+fn far_behind(total: &Element, text: &Element) -> Option<i64> {
+    let (here, there) = (total.area, text.area);
+    let is_on_its_line = (here.center().1 - there.center().1).abs() * 2 <= here.h.min(there.h);
+    let is_arabic = words(total).chars().any(|c| ('\u{600}'..='\u{6ff}').contains(&c));
+    let far = match is_arabic {
+        true => here.x - (there.x + there.w),
+        false => there.x - (here.x + here.w),
+    };
+    // Where a text ends is cut to a whole pixel.
+    (is_on_its_line && far >= -1).then_some(far)
+}
+
+/// The sum that this text is. `None`: it says more, if only that it is a part or less than nothing.
+fn alone(text: &str) -> Option<&str> {
+    let sum = amount(text)?;
+    is_nothing(&text.replace(sum, " ")).then_some(sum)
+}
+
+/// At most the name of a currency, or what points to a note.
+fn is_nothing(text: &str) -> bool {
+    static NOTHING: LazyLock<Regex> = LazyLock::new(|| build(&format!(r"(?i)^\s*(?:{CURRENCIES})?\s*[*:]?\s*$")));
+    NOTHING.is_match(text)
+}
+
+fn words(text: &Element) -> &str {
+    match text.value.is_empty() {
+        true => text.name(),
+        false => &text.value,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use dardo_lines::Area;
+
+    use super::*;
+    use crate::testing::element;
+
+    /// Texts by where they are, 20 pixels high, and a button.
+    fn shop(button: &str, texts: &[(&str, i64, i64)]) -> Vec<Element> {
+        let texts = texts.iter().map(|(words, x, y)| Element {
+            value: (*words).into(),
+            area: Area {
+                x: *x,
+                y: *y,
+                w: 80,
+                h: 20,
+            },
+            ..element("AXStaticText", "")
+        });
+        texts.chain([element("AXButton", button)]).collect()
+    }
+
+    #[test]
+    fn the_sum_is_the_one_beside_the_word_total() {
+        let shipping = [
+            ("Subtotal", 500, 100),
+            ("15,00 €", 700, 100),
+            ("Envío", 500, 130),
+            ("3,40 €", 700, 130),
+        ];
+        for (texts, sum) in [
+            // As most shops have it.
+            (&[("Total", 500, 160), ("18,40 €", 700, 160)][..], Some("18,40 €")),
+            (&[("Total: 18,40 €", 500, 160)], Some("18,40 €")),
+            (
+                &[("TOTAL (IVA incluido)", 500, 160), ("18,40 €", 700, 162)],
+                Some("18,40 €"),
+            ),
+            (
+                &[("Total", 500, 160), ("EUR", 640, 160), ("€18.40", 700, 160)],
+                Some("€18.40"),
+            ),
+            (&[("Total", 500, 160), ("18,40 € *", 700, 160)], Some("18,40 €")),
+            // It says it twice, once with a space that does not break.
+            (
+                &[
+                    ("Total", 500, 160),
+                    ("18,40 €", 700, 160),
+                    ("Total a pagar: 18,40\u{a0}€", 500, 400),
+                ],
+                Some("18,40 €"),
+            ),
+            // The head of a column.
+            (
+                &[("Total", 700, 20), ("Total", 500, 160), ("18,40 €", 700, 160)],
+                Some("18,40 €"),
+            ),
+            // Nobody can tell which one counts.
+            (
+                &[
+                    ("Total", 500, 160),
+                    ("18,40 €", 700, 160),
+                    ("Total a pagar", 500, 190),
+                    ("8,40 €", 700, 190),
+                ],
+                None,
+            ),
+            (
+                &[("Total", 500, 160), ("24,00 €", 600, 160), ("18,40 €", 700, 160)],
+                None,
+            ),
+            (&[("Total 24,00 € 18,40 €", 500, 160)], None),
+            // It is less than all, more than one of them, or no sum.
+            (&[("Total sin IVA", 500, 160), ("15,21 €", 700, 160)], None),
+            (&[("Total", 500, 160), ("-18,40 €", 700, 160)], None),
+            (&[("Total: -18,40 €", 500, 160)], None),
+            (&[("Total", 500, 160), ("desde 18,40 €", 700, 160)], None),
+            (
+                &[("Total", 500, 160), ("2 artículos", 600, 160), ("18,40 €", 700, 160)],
+                None,
+            ),
+            (&[("Total ahorrado", 500, 160), ("2,00 €", 700, 160)], None),
+            // It is not beside it.
+            (&[("Total", 500, 160), ("18,40 €", 700, 190)], None),
+            (&[("4,90 €", 100, 160), ("Total", 500, 160)], None),
+            (&[], None),
+        ] {
+            let texts = [&shipping[..], texts].concat();
+            let listed = shop("Pagar ahora", &texts);
+            assert_eq!(total(&listed, &element("AXButton", "Pagar ahora")), sum, "{texts:?}");
+        }
+    }
+
+    #[test]
+    fn a_total_has_a_name_in_every_language() {
+        for (language, whole, part) in [
+            (Language::English, "Order total", "Subtotal"),
+            (Language::Spanish, "Importe total", "Total sin IVA"),
+            (Language::French, "Total à payer (TTC)", "Total HT"),
+            (Language::German, "Gesamtsumme inkl. MwSt.", "Zwischensumme"),
+            (Language::Italian, "Totale dell’ordine", "Subtotale"),
+            (Language::Portuguese, "Valor total", "Subtotal"),
+            (Language::Dutch, "Totaal incl. btw", "Subtotaal"),
+            (Language::Polish, "Łącznie do zapłaty", "Suma częściowa"),
+            (Language::Greek, "ΓΕΝΙΚΟ ΣΥΝΟΛΟ", "Υποσύνολο"),
+            (Language::Arabic, "الإجمالي", "المجموع الفرعي"),
+            (Language::Japanese, "ご注文合計（税込）", "小計"),
+            (Language::Korean, "총 결제 금액", "소계"),
+            (Language::Chinese, "应付金额", "小计"),
+            (Language::Vietnamese, "Tổng cộng", "Tạm tính"),
+        ] {
+            let sum = |name: &str| {
+                // In Arabic it stands at the left.
+                let at = if language == Language::Arabic { 300 } else { 700 };
+                let listed = shop("Pay now", &[(name, 500, 160), ("€18.40", at, 160)]);
+                total(&listed, &element("AXButton", "Pay now")).map(str::to_owned)
+            };
+            assert_eq!(sum(whole).as_deref(), Some("€18.40"), "{language:?}");
+            assert_eq!(sum(part), None, "{language:?}");
+        }
+    }
+
+    #[test]
+    fn a_button_that_is_there_twice_pays_a_part_of_it() {
+        let texts = [("Total", 500, 160), ("540,00 €", 700, 160)];
+        let mut listed = shop("Pagar", &texts);
+        let button = element("AXButton", "Pagar");
+        assert_eq!(total(&listed, &button), Some("540,00 €"));
+        assert_eq!(
+            total(&listed, &element("AXButton", "Comprar")),
+            None,
+            "it is in another window"
+        );
+        listed.push(button.clone());
+        assert_eq!(total(&listed, &button), None);
+    }
+}

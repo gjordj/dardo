@@ -178,6 +178,11 @@ pub struct FakeDesk {
     pub first: RefCell<Option<String>>,
     /// The orders that began.
     pub ordered: Rc<RefCell<Vec<String>>>,
+    /// The next line is one that they let pay.
+    pub pays: Cell<bool>,
+    is_paying: Cell<bool>,
+    /// What the model said of that: why it is not paid, or that it is.
+    pub paid: RefCell<Vec<Option<String>>>,
     /// What they said to cancel something, and whether that may have been the
     /// work.
     pub cancels: RefCell<Vec<(String, bool)>>,
@@ -293,6 +298,7 @@ impl Desk for FakeDesk {
     fn note(&self, note: Note<'_>) {
         if let Note::Asks(Some(_)) = note {
             self.app_asks.take();
+            self.is_paying.set(false);
         }
         self.notes.borrow_mut().push(match note {
             Note::Silent(since) => format!("silent for {} ms", since.elapsed().as_millis()),
@@ -451,6 +457,15 @@ impl Desk for FakeDesk {
         self.since.borrow().clone()
     }
 
+    fn is_paying(&self) -> bool {
+        self.is_paying.get()
+    }
+
+    fn paid(&self, why_not: Option<&str>) -> Result<String, String> {
+        self.paid.borrow_mut().push(why_not.map(str::to_owned));
+        Ok("ok".into())
+    }
+
     fn shortcut(&self, says: &str, means: Option<&str>) -> Result<(), String> {
         let means = means.ok_or("they have none")?;
         let new = SpokenShortcut {
@@ -532,6 +547,9 @@ impl ActingTurn for FakeTurn {
             drop(asks);
             if let Some(question) = self.desk.bring_up.borrow_mut().pop_front().flatten() {
                 self.desk.app_asks(question);
+            }
+            if self.desk.pays.take() {
+                self.desk.is_paying.set(true);
             }
             let how = self.desk.ends.borrow_mut().pop_front().unwrap_or(Ok(How::Ran));
             how.map(|how| Ended {

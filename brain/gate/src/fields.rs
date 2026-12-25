@@ -325,7 +325,7 @@ pub fn is_search(element: &Element) -> bool {
 }
 
 /// Return there searches or loads, it does not send.
-fn is_address_bar(element: &Element) -> bool {
+pub(crate) fn is_address_bar(element: &Element) -> bool {
     let is_one_of = |names: &[&str], name| names.contains(&lower(name).as_str());
     let mut names = element.names().into_iter();
     is_one_of(ADDRESS_BAR_IDS, &element.id) || names.any(|name| is_one_of(ADDRESS_BAR_NAMES, name))

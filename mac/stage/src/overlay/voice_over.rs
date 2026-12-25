@@ -80,12 +80,6 @@ impl Pill {
         let group = Element::new(marker, group, None);
         let buttons = buttons.map(|which| {
             let element = Element::new(marker, button, Some((which, press.clone())));
-            element.say(match which {
-                Button::Stop => "Stop",
-                Button::No => "No",
-                Button::Cancel => "Cancel",
-                Button::Yes => "Yes",
-            });
             group.accessibilityAddChildElement(&element);
             (which, element)
         });
@@ -99,6 +93,13 @@ impl Pill {
 
     pub fn has(&self, buttons: impl Iterator<Item = Button>) -> bool {
         buttons.eq(self.buttons.iter().map(|(button, _)| *button))
+    }
+
+    /// What each of its buttons is called.
+    pub fn name(&self, name: impl Fn(Button) -> &'static str) {
+        for (which, element) in &self.buttons {
+            element.say(name(*which));
+        }
     }
 
     /// `main`: the main display.
