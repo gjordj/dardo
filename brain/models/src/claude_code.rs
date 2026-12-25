@@ -6,7 +6,6 @@
 use std::cell::RefCell;
 
 use async_stream::try_stream;
-use dardo_kernel::config::Env;
 use dardo_kernel::{Message, Model, ModelError, Role, Turn};
 use futures_util::stream::LocalBoxStream;
 
@@ -28,12 +27,12 @@ struct Ahead {
 }
 
 impl ClaudeCodeModel {
-    pub fn new(model: &str, env: &Env) -> ClaudeCodeModel {
+    pub fn new(model: &str, claude: ClaudeCode) -> ClaudeCodeModel {
         let model = or_default(model);
         ClaudeCodeModel {
             name: format!("claude-code:{model}"),
             model: model.into(),
-            claude: ClaudeCode::new(env),
+            claude,
             next: RefCell::new(None),
         }
     }
@@ -118,14 +117,14 @@ mod tests {
     #[tokio::test]
     async fn plans_one_step_with_the_screenshot() {
         let stub = Stub::claude(ANSWER);
-        let model = ClaudeCodeModel::new("claude-haiku-5-5", &stub.env());
+        let model = ClaudeCodeModel::new("claude-haiku-5-5", ClaudeCode::new(&stub.env()));
         assert_eq!(model.name(), "claude-code:claude-haiku-5-5");
         assert_eq!(text_of(&model, &[frame(10, 10)]).await, "click 1 1");
         assert!(stub.seen("args").ends_with(&["--system-prompt".into(), "SYS".into()]));
         assert_eq!(stub.messages()[0]["message"]["content"][0]["type"], "image");
         assert_eq!(stub.messages()[0]["message"]["content"][1]["text"], "go");
         assert_eq!(
-            ClaudeCodeModel::new("", &stub.env()).name(),
+            ClaudeCodeModel::new("", ClaudeCode::new(&stub.env())).name(),
             "claude-code:claude-sonnet-5-6"
         );
     }
@@ -133,7 +132,7 @@ mod tests {
     #[tokio::test]
     async fn the_next_step_finds_its_process_started() {
         let stub = Stub::claude("start; say \"$n $$\"; stop; result");
-        let model = ClaudeCodeModel::new("m", &stub.env());
+        let model = ClaudeCodeModel::new("m", ClaudeCode::new(&stub.env()));
         let mut used = vec![];
         for (system, waiting) in [("A", 1), ("A", 2), ("B", 4)] {
             // One process per step, and with "A" it was started before it.
@@ -155,7 +154,7 @@ mod tests {
     #[tokio::test]
     async fn a_dropped_step_stops_its_process() {
         let stub = Stub::claude("start; say 'click 1 1'; exec sleep 60");
-        let model = ClaudeCodeModel::new("m", &stub.env());
+        let model = ClaudeCodeModel::new("m", ClaudeCode::new(&stub.env()));
         let (messages, timing) = ([Message::new(Role::User, "go")], StreamTiming::start());
         let first = model.stream(turn(&messages, &timing)).next().await;
         assert_eq!(first.unwrap().unwrap(), "click 1 1");
@@ -167,7 +166,7 @@ mod tests {
     #[tokio::test]
     async fn a_failed_step_is_not_followed_by_a_start() {
         let stub = Stub::claude("start; exit 1");
-        let model = ClaudeCodeModel::new("m", &stub.env());
+        let model = ClaudeCodeModel::new("m", ClaudeCode::new(&stub.env()));
         assert!(
             step(&model, "A")
                 .await

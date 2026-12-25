@@ -9,6 +9,7 @@ use dardo_text::text::quoted;
 
 use crate::anthropic::Anthropic;
 use crate::claude_code::ClaudeCodeModel;
+use crate::claude_process::ClaudeCode;
 use crate::codex::{self, ChatGpt};
 use crate::computer_use::ComputerUse;
 use crate::fake::Fake;
@@ -57,7 +58,7 @@ pub fn make(spec: &str, config: &Config, http: &Http) -> Result<Rc<dyn Model>, C
     let service = |name: &str| Ok::<_, ConfigError>((config.key_of(name), config.base_url(name)?));
     Ok(match vendor {
         "fake" => Rc::new(Fake::new(model, &config.env)?),
-        "claude-code" => Rc::new(ClaudeCodeModel::new(model, &config.env)),
+        "claude-code" => Rc::new(ClaudeCodeModel::new(model, ClaudeCode::of(config))),
         "chatgpt" | "codex" => {
             let codex = codex::find(&config.env, &config.codex_bin);
             Rc::new(ChatGpt::new(

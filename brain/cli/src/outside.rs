@@ -35,7 +35,7 @@ impl Outside for Installed {
     }
 
     fn claude(&self, config: &Config, model: &str, system: Box<dyn Fn() -> String>) -> Box<dyn Conversation> {
-        let claude = ClaudeCode::new(&config.env);
+        let claude = ClaudeCode::of(config);
         Box::new(KeptClaude::new(claude, model, Some(EFFORT), system, TURNS))
     }
 

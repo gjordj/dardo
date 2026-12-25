@@ -10,6 +10,8 @@
 mod events;
 mod kept;
 mod launch;
+mod limits;
+mod output;
 mod setup;
 
 use std::collections::VecDeque;
@@ -25,8 +27,9 @@ use futures_util::Stream;
 use serde::Serialize;
 use serde_json::{Value, json};
 use tempfile::TempDir;
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
-use tokio::process::{Child, ChildStdin, ChildStdout};
+use tokio::io::AsyncWriteExt;
+use tokio::process::{Child, ChildStdin};
+use tokio::sync::mpsc::UnboundedReceiver;
 use tokio::time::{Instant, timeout, timeout_at};
 
 use crate::anthropic::Content;
@@ -56,12 +59,10 @@ const EXIT_LIMIT: Duration = Duration::from_secs(5);
 pub(crate) struct ClaudeProcess {
     child: Child,
     input: ChildStdin,
-    /// What it was not told yet. Together with `line` it lets a turn go on
-    /// from where its reader left it.
+    /// What it was not told yet: a turn goes on from where its reader left it.
     unsent: VecDeque<u8>,
-    output: BufReader<ChildStdout>,
-    /// The part of a line that was read.
-    line: Vec<u8>,
+    /// The lines that it wrote and nobody has taken yet.
+    output: UnboundedReceiver<Value>,
     /// Its error output: a file, so that it never waits for a reader.
     errors: File,
     state: State,
@@ -246,7 +247,10 @@ impl ClaudeProcess {
         // left for the read.
         let _ = self.input.write_all_buf(&mut self.unsent).await;
         loop {
-            let event = read(&self.read_line().await?, timing)?;
+            let Some(line) = self.output.recv().await else {
+                return Err(self.ended().await);
+            };
+            let event = read(&line, timing)?;
             if self.state == State::Asked {
                 match &event {
                     Event::Other => {}
@@ -265,17 +269,6 @@ impl ClaudeProcess {
             }
             return Ok(event);
         }
-    }
-
-    async fn read_line(&mut self) -> Result<Value, ModelError> {
-        while self.output.read_until(b'\n', &mut self.line).await.is_ok_and(|n| n > 0) {
-            let event = serde_json::from_slice(&self.line);
-            self.line.clear();
-            if let Ok(event) = event {
-                return Ok(event);
-            }
-        }
-        Err(self.ended().await)
     }
 
     /// Why its output ended.
@@ -329,6 +322,7 @@ mod tests {
 
     use super::*;
     use crate::testing::{Stub, counted, frame, stand_still, until};
+    use dardo_kernel::{Config, Limit};
     use futures_util::future::join;
     use futures_util::{StreamExt, TryStreamExt};
     use tokio::time::sleep;
@@ -404,6 +398,30 @@ mod tests {
             }
             assert_eq!(stub.seen("pids").len(), 1);
         }
+    }
+
+    /// It comes when the reply is complete, and nobody has to ask anything more.
+    #[tokio::test]
+    async fn what_it_says_of_the_plan_is_known_at_once() {
+        let until = limits::now() + 3600.0;
+        let info = json!({"unifiedWindows": {"seven_day": {"utilization": 0.94, "resetsAt": until}}});
+        let event = json!({"type": "rate_limit_event", "rate_limit_info": info});
+        let stub = Stub::claude(&format!("start; say x; stop; event '{event}'; result"));
+        let config = Config {
+            env: stub.env(),
+            ..Config::default()
+        };
+        let mut heard = config.limits.follow();
+        let mut process = ClaudeCode::of(&config).start("m", None, "SYS").unwrap();
+        assert_eq!(ask(&mut process, "x").await.unwrap(), "x");
+        heard.changed().await.unwrap();
+        let all = heard.borrow().clone().unwrap().all;
+        let week = Limit {
+            hours: 168,
+            percent: 94,
+            until,
+        };
+        assert_eq!(all, [week]);
     }
 
     #[tokio::test]
