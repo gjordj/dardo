@@ -8,6 +8,9 @@ pub struct Texts {
     pub date: fn(day: i64, month: usize) -> String,
     /// For who reads 15:04 as "3:04 PM". `hour`: from 0 to 23.
     pub twelve_hours: fn(hour: u32, minute: u32) -> String,
+    /// `day`: of the week, from 0, which is Monday. `None`: today. `time`: as the user's
+    /// Mac writes it.
+    pub until: fn(day: Option<usize>, time: &str) -> String,
 
     // How long.
     pub tenths: fn(seconds: f64) -> String,

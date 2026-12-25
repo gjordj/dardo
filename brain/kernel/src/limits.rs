@@ -23,11 +23,9 @@ impl LimitsNow {
         let _ = self.0.send(Some(limits));
     }
 
-    /// Unless somebody follows them still.
+    /// Until somebody says them again.
     pub fn forget(&self) {
-        if self.0.receiver_count() == 0 {
-            self.0.send_replace(None);
-        }
+        self.0.send_replace(None);
     }
 }
 
@@ -60,14 +58,12 @@ mod tests {
         limits.clone().say(week(94));
         assert!(heard.has_changed().unwrap());
         assert_eq!(*heard.borrow_and_update(), Some(week(94)));
-        limits.forget();
         assert_eq!(
             *limits.follow().borrow(),
             Some(week(94)),
             "whoever comes later has it too"
         );
-        drop(heard);
         limits.forget();
-        assert_eq!(*limits.follow().borrow(), None);
+        assert_eq!(*heard.borrow_and_update(), None);
     }
 }

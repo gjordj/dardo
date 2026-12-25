@@ -4,6 +4,16 @@ const MONTHS: [&str; 12] = [
     "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
 
+const DAYS: [&str; 7] = [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+];
+
 pub const TEXTS: Texts = Texts {
     today: "Today",
     yesterday: "Yesterday",
@@ -11,6 +21,10 @@ pub const TEXTS: Texts = Texts {
     twelve_hours: |hour, minute| {
         let half = if hour < 12 { "AM" } else { "PM" };
         format!("{}:{minute:02} {half}", (hour + 11) % 12 + 1)
+    },
+    until: |day, time| match day {
+        Some(day) => format!("until {} {time}", DAYS[day % 7]),
+        None => format!("until {time}"),
     },
 
     tenths: |seconds| format!("{seconds:.1} s"),
