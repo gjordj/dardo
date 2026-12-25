@@ -357,7 +357,7 @@ impl App {
         menus.iter().find(is_it).cloned().into_iter().collect()
     }
 
-    /// All that it shows, or the last one of them at a place.
+    /// All that it shows, or the last one of them at a place, or what is there beside them.
     fn shown_at(&self, place: &Value) -> Vec<Value> {
         let shows = self.shows.borrow();
         let [Some(x), Some(y)] = ["x", "y"].map(|at| place[at].as_i64()) else {
@@ -368,7 +368,9 @@ impl App {
             (start..start + length).contains(&at)
         };
         let is_there = |one: &&Value| holds(&one["x"], &one["w"], x) && holds(&one["y"], &one["h"], y);
-        shows.iter().rfind(is_there).cloned().into_iter().collect()
+        let beside = || self.there.borrow().clone();
+        let there = shows.iter().rfind(is_there).cloned().or_else(beside);
+        there.into_iter().collect()
     }
 
     /// Every event and its data, in order.

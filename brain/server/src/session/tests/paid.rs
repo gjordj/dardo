@@ -239,6 +239,32 @@ async fn once_the_page_has_answered_the_next_one_goes_as_the_first_did() {
     }
 }
 
+/// Two windows are side by side, and the other one is in front when they say yes. What it costs
+/// can have changed behind their back.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn they_are_asked_again_when_nobody_sees_the_sum_any_more() {
+    let lists = json!({"capabilities": ["payments", "countdown", "cancel", "ax.query", "ax.at", "ax.kept"]});
+    let (world, _) = with_claude(lists, [PRESSES, "paid\nDONE"]);
+    let text = |words: &str, x: i64| json!({"role": "AXStaticText", "value": words, "x": x, "y": 60, "w": 40, "h": 10});
+    let button = named("AXButton", "Pagar");
+    world.app.there.replace(Some(button.clone()));
+    world
+        .app
+        .shows
+        .replace(vec![button, text("Total", 0), text("18,40 €", 80)]);
+    world.types("paga la factura", false).await;
+    let other = json!({"role": "AXButton", "title": "Guardar", "x": 300, "y": 300, "w": 40, "h": 10});
+    world.app.shows.replace(vec![other]);
+    for payment in [json!({"amount": "18,40 €"}), json!({})] {
+        assert!(world.app.lines().is_empty());
+        let asked = world.app.heard("confirm.request").pop().unwrap();
+        assert_eq!(asked["payment"], payment);
+        world.types("sí, paga", false).await;
+        sleep(Duration::from_secs(5)).await;
+    }
+    assert_eq!(world.app.lines(), [PRESSES]);
+}
+
 /// It may be paid by then, whoever is at work.
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn whoever_stops_it_later_hears_that_nobody_knows() {

@@ -1627,6 +1627,8 @@ async fn a_sum_that_only_the_window_shows_is_looked_for_again_after_the_yes() {
     };
     let page = |total: &str| Some(vec![element("AXButton", "Pagar"), text("Total", 0), text(total, 80)]);
     let another_window = Some(vec![element("AXButton", "Guardar")]);
+    let mut scrolled = page("18,40 €");
+    scrolled.iter_mut().flatten().for_each(|it| it.area.y += 300);
     let (less, more, nothing) = ("Pago 18,40 €", "Pago 22,40 €", "Hago el pago");
     for (windows, asked) in [
         (vec![page("18,40 €"), page("18,40 €")], vec![less]),
@@ -1636,8 +1638,9 @@ async fn a_sum_that_only_the_window_shows_is_looked_for_again_after_the_yes() {
         ),
         // Nobody can tell any more what it costs.
         (vec![page("18,40 €"), None], vec![less, nothing]),
-        // The button is not there, and whoever goes to press it sees that.
-        (vec![page("18,40 €"), another_window], vec![less]),
+        (vec![page("18,40 €"), another_window], vec![less, nothing]),
+        // It is not where it was, and whoever goes to press it sees that.
+        (vec![page("18,40 €"), scrolled], vec![less]),
         (vec![None], vec![nothing]),
     ] {
         let desk = desk();

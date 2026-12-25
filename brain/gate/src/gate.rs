@@ -611,9 +611,10 @@ impl Gate {
         let Some(listed) = self.user.in_front().await else {
             return false;
         };
-        // Where the button is not, nothing is pressed.
-        let is_there = listed.iter().any(|it| is_still(on, it));
-        !is_there || paid_by(on, &listed).amount == then.amount
+        // With another window in front nobody sees what it costs by now, and it can be pressed all
+        // the same: one beside it stays where it was. When the page has moved, it is not.
+        let now = listed.iter().find(|it| is_still(on, it));
+        now.is_some_and(|now| paid_by(now, &listed).amount == then.amount)
     }
 
     /// `listed`: what the window in front shows, when somebody has looked there.
