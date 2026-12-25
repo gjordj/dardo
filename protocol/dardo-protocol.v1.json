@@ -657,7 +657,7 @@
       "properties": {
         "confirm_id": {"type": "string"},
         "ended": {"enum": ["paid", "not paid", "unknown"]},
-        "why": {"type": "string", "description": "Why nothing was paid, or with unknown that nobody can tell: a sentence of its own for the user, in the language they talk in. Not there: they said no or stopped it, or they are asked again because it costs something else, or it is unknown because nobody has looked at the page since."}
+        "why": {"type": "string", "description": "Why nothing was paid, or with unknown that nobody can tell: a sentence of its own for the user, in the language they talk in. Not there: they said no or stopped it in time, or they are asked again because it costs something else, or it is unknown and nobody was asked to look at the page. When they stop it after it was pressed, it is there."}
       },
       "examples": [
         {"confirm_id": "0006", "ended": "paid"},
