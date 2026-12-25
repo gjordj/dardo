@@ -223,24 +223,26 @@ pub fn logo(is_dark: bool, scale: f64) -> Vec<u8> {
     at_once(|| picture(&paint::logo(canvas), scale))
 }
 
-/// What is by the companion, in motion over a wallpaper: one moment after the other, painted as
-/// the screen paints it. Nothing comes on the screen.
+/// What is by the companion, in motion: one moment after the other, painted as the screen paints
+/// it. Nothing comes on the screen.
 #[cfg(feature = "testing")]
 pub struct Film {
     canvas: Canvas,
     companion: Companion,
     motion: Motion,
+    pointer: Retained<CALayer>,
     sheet: Sheet,
     start: Instant,
 }
 
 #[cfg(feature = "testing")]
 impl Film {
-    /// `size`: of the display, in points. `is_still`: they want no motion.
-    pub fn new(size: (f64, f64), scale: f64, is_dark: bool, looks: FilmLooks, start: Instant) -> Film {
+    /// `size`: of the picture, in points. From its upper left corner all places on the `display`
+    /// count, of which it shows a part. It lies on a wallpaper.
+    pub fn new(size: (f64, f64), display: Rect, scale: f64, looks: FilmLooks, start: Instant) -> Film {
         let canvas = Canvas {
             look: Look {
-                is_dark,
+                is_dark: looks.is_dark,
                 is_strong: looks.is_strong,
                 is_still: looks.is_still,
                 is_opaque: looks.is_opaque,
@@ -249,24 +251,41 @@ impl Film {
             scale,
             still_at: None,
         };
-        let area = Rect::new(0.0, 0.0, size.0, size.1);
-        let desk = at_once(|| canvas.desk(area, true));
-        let companion = at_once(|| Companion::new(canvas, area));
-        desk.addSublayer(&companion.layer);
-        let sheet = Sheet::new(&desk, Size::new(size.0, size.1), scale);
+        let (companion, pointer, sheet) = at_once(|| {
+            let companion = Companion::new(canvas, display);
+            let pointer = canvas.pointer();
+            companion.layer.addSublayer(&pointer);
+            let size = Size::new(size.0, size.1);
+            let desk = canvas.desk(size.at(0.0, 0.0), true);
+            // The desk counts from its bottom.
+            let corner = Rect {
+                y: size.h - display.bottom(),
+                ..display
+            };
+            companion.layer.setFrame(rect(corner));
+            desk.addSublayer(&companion.layer);
+            (companion, pointer, Sheet::new(&desk, size, scale))
+        });
         Film {
             canvas,
             companion,
             motion: Motion::default(),
+            pointer,
             sheet,
             start,
         }
+    }
+
+    /// Behind all of it: a picture file, as large as this.
+    pub fn lies_on(&self, file: &[u8]) {
+        at_once(|| self.sheet.lies_on(file));
     }
 
     /// What there is to see by now.
     pub fn show(&mut self, scene: &Scene, pointer: Point, now: Instant) {
         self.sheet.passed((now - self.start).as_secs_f64());
         at_once(|| {
+            self.pointer.setPosition(point(pointer));
             let body = self.motion.step(scene, pointer, self.canvas.look.is_still, now);
             self.companion.show(scene, &body, now);
         });
@@ -282,6 +301,7 @@ impl Film {
 #[cfg(feature = "testing")]
 #[derive(Debug, Clone, Copy, Default)]
 pub struct FilmLooks {
+    pub is_dark: bool,
     pub is_strong: bool,
     pub is_still: bool,
     pub is_opaque: bool,

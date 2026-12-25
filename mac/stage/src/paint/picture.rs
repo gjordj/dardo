@@ -1,6 +1,8 @@
 //! A layer as a picture file, without a window: to look at it, and nothing
 //! of the screen gets into it.
 
+#[cfg(feature = "testing")]
+use dardo_system::Point;
 use dardo_system::Rect;
 use objc2::AnyThread;
 use objc2::rc::Retained;
@@ -12,10 +14,14 @@ use objc2_quartz_core::CALayer;
 
 use super::bitmap::bitmap;
 use super::canvas::Canvas;
+#[cfg(feature = "testing")]
+use super::outline::Outline;
 #[cfg(test)]
 use super::place::rect;
 use crate::colour::Colour;
 use crate::geometry::Size;
+#[cfg(feature = "testing")]
+use crate::theme::{BLACK, WHITE};
 
 impl Canvas {
     /// A wallpaper to lay the others on. It is so soft that it looks the same
@@ -33,6 +39,30 @@ impl Canvas {
             (1.0, 0.0),
         );
         desk.into_super()
+    }
+}
+
+#[cfg(feature = "testing")]
+impl Canvas {
+    /// The pointer of a Mac, from its tip on. The real one is only there for who has windows.
+    pub fn pointer(self) -> Retained<CALayer> {
+        const WAY: [(f64, f64); 6] = [
+            (0.0, 17.0),
+            (3.9, 13.3),
+            (6.4, 19.1),
+            (9.2, 17.9),
+            (6.8, 12.2),
+            (12.0, 12.2),
+        ];
+        let start = Outline::new().start(Point::new(0.0, 0.0));
+        let way = WAY
+            .iter()
+            .fold(start, |line, (x, y)| line.line(Point::new(*x, *y)))
+            .close();
+        let pointer = self.group();
+        pointer.addSublayer(&self.stroke(way.path(), WHITE, 2.4));
+        pointer.addSublayer(&self.fill(way.path(), BLACK));
+        pointer
     }
 }
 

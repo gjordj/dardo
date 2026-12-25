@@ -9,10 +9,11 @@ use dardo_system::Rect;
 use objc2::encode::{Encode, Encoding, RefEncode};
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
-use objc2::{class, msg_send};
+use objc2::{AnyThread, class, msg_send};
+use objc2_app_kit::NSBitmapImageRep;
 use objc2_core_foundation::CGPoint;
 use objc2_core_graphics::{CGBitmapContextGetBytesPerRow, CGBitmapContextGetData, CGColorSpace, kCGColorSpaceSRGB};
-use objc2_foundation::{NSDictionary, NSString};
+use objc2_foundation::{NSData, NSDictionary, NSString};
 use objc2_quartz_core::{CACurrentMediaTime, CALayer, CAMediaTiming, CATransaction};
 
 use super::bitmap::bitmap;
@@ -54,6 +55,8 @@ unsafe impl Encode for Region {
 /// A sheet that is painted again and again, on a clock of its own.
 pub(crate) struct Sheet {
     root: Retained<CALayer>,
+    /// The lowest of all.
+    under: Retained<CALayer>,
     renderer: Retained<AnyObject>,
     queue: Retained<AnyObject>,
     texture: Retained<AnyObject>,
@@ -71,6 +74,9 @@ impl Sheet {
         root.setAffineTransform(grown(scale));
         // It goes on only when it is told to.
         root.setSpeed(0.0);
+        let under = CALayer::layer();
+        under.setFrame(rect(size.at(0.0, 0.0)));
+        layer.insertSublayer_atIndex(&under, 0);
         root.addSublayer(layer);
         // SAFETY: these are the documented calls of Metal and of a renderer of Core Animation,
         // with what they take. The texture and the queue live as long as this does.
@@ -99,6 +105,7 @@ impl Sheet {
             let _: () = msg_send![&*renderer, setBounds: rect(Rect::new(0.0, 0.0, wide as f64, high as f64))];
             Sheet {
                 root,
+                under,
                 renderer,
                 queue,
                 texture,
@@ -106,6 +113,15 @@ impl Sheet {
                 scale,
             }
         }
+    }
+
+    /// A picture file under all of it.
+    pub fn lies_on(&self, file: &[u8]) {
+        let read = NSBitmapImageRep::initWithData(NSBitmapImageRep::alloc(), &NSData::with_bytes(file));
+        let image = read.and_then(|read| read.CGImage()).expect("this is no picture");
+        let image: &AnyObject = (*image).as_ref();
+        // SAFETY: an image can be the contents of a layer.
+        unsafe { self.under.setContents(Some(image)) };
     }
 
     /// So many seconds have passed: what moves by itself begins from there.
