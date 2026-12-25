@@ -388,7 +388,7 @@ impl Windows {
     /// Whether each step of the pointer matters.
     pub fn follows_pointer(&self, scene: &Scene, now: Instant) -> bool {
         let companion = self.companion.as_ref();
-        self.motion.is_shown && scene.follows_pointer(scene.moods.at(now).mood)
+        self.motion.is_shown && scene.follows_pointer(scene.moods.at(now).mood, now)
             || companion.is_some_and(OnCompanion::has_pill)
             || companion.is_some() && to_read(scene, now).is_some()
             || self.cards().next().is_some()

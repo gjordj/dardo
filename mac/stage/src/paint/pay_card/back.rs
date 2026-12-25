@@ -7,7 +7,7 @@ use objc2::rc::Retained;
 use objc2_quartz_core::{CAGradientLayer, CALayer, CAShapeLayer};
 
 use super::echo::{self, Echo};
-use super::front::{aside, edge, rim, side};
+use super::front::{aside, edge, faint, rim, side};
 use super::{AREA, ARROW, inks, written};
 use crate::curve::along;
 use crate::pace::{MOVES, mix, part};
@@ -44,7 +44,7 @@ impl Back {
         for light in inks::back(canvas) {
             face.addSublayer(&light);
         }
-        face.addSublayer(&echo.layer);
+        face.addSublayer(&faint(canvas, [&echo]));
         face.addSublayer(&tick);
         face.addSublayer(&gleam);
         for words in written::back(canvas, payment, paid) {

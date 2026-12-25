@@ -21,7 +21,7 @@ mod pictures {
 
     use dardo_protocol::{Label, Payment};
     use dardo_stage::testing::{Film, FilmLooks};
-    use dardo_stage::{Choices, PayWords, Scene, Stage, Stops, TextSize};
+    use dardo_stage::{Asks, Choices, PayWords, Scene, Stage, Stops, TextSize};
     use dardo_system::{Point, Rect};
     use tokio::sync::watch;
 
@@ -101,8 +101,14 @@ mod pictures {
         payment(Some("18,40 €"), Some("Tostado"), Some("2 bolsas de café"))
     }
 
-    fn asks_for(world: &mut World, payment: Payment, about: &str, words: PayWords, now: Instant) {
+    /// It goes to the button, and all that it wants now is a word of the user.
+    fn waits(world: &mut World, now: Instant) {
         world.stage.preview(world.button, now);
+        world.stage.label(Label::Asking, now);
+    }
+
+    fn asks_for(world: &mut World, payment: Payment, about: &str, words: PayWords, now: Instant) {
+        waits(world, now);
         world.stage.ask_to_pay(payment, about.into(), words, now);
     }
 
@@ -111,7 +117,7 @@ mod pictures {
     }
 
     fn counts(world: &mut World, now: Instant) {
-        world.stage.preview(world.button, now);
+        waits(world, now);
         let lasts = Duration::from_secs(3);
         world
             .stage
@@ -242,6 +248,15 @@ mod pictures {
             self.still("refused", &[(0.0, &asks), yes, (5.0, &refused)], &[7.0], usual)?;
             let bank = |world: &mut World, now: Instant| world.stage.say("Confírmalo en la app de tu banco", now);
             self.still("bank", &[(0.0, &asks), yes, (5.0, &bank)], &[7.0], usual)?;
+            let code = |world: &mut World, now: Instant| {
+                let asks = Asks {
+                    about: "¿Escribo el código del banco?".into(),
+                    no: "No",
+                    yes: "Sí",
+                };
+                world.stage.ask(asks, Duration::from_secs(9), now);
+            };
+            self.still("code", &[(0.0, &asks), yes, (5.0, &code)], &[7.0], usual)?;
             self.still("nod", &[(0.0, &asks), (1.2, &nods)], &[1.27, 1.33, 1.7], usual)?;
             self.still("rests", &[(0.0, &asks)], &[31.5], usual)?;
             let near = [(0.0, self.place().near)];
@@ -372,6 +387,7 @@ mod pictures {
         fn films(&self) -> std::io::Result<()> {
             let place = self.place();
             let works = |world: &mut World, now: Instant| world.stage.label(Label::Working, now);
+            let rests = |world: &mut World, now: Instant| world.stage.label(Label::Listening, now);
             // They look at the card, and their pointer goes over it.
             let way = [
                 (1.1, Point::new(170.0, 250.0)),
@@ -379,7 +395,7 @@ mod pictures {
                 (2.9, Point::new(150.0, 470.0)),
                 (4.1, place.near),
             ];
-            let beats: [Beat; 7] = [
+            let beats: [Beat; 8] = [
                 (0.0, &works),
                 (0.4, &asks),
                 (2.9, &nods),
@@ -387,21 +403,23 @@ mod pictures {
                 (5.6, &presses),
                 (7.0, &orders),
                 (7.1, &paid),
+                (7.2, &rests),
             ];
             let usual = FilmLooks::default();
-            self.shoot("asks", place, &beats, &way, Frames::Until(10.4), usual)?;
-            let rests = [(0.0, place.near)];
-            let beats: [Beat; 6] = [
+            self.shoot("asks", place, &beats, &way, Frames::Until(11.0), usual)?;
+            let near = [(0.0, place.near)];
+            let beats: [Beat; 7] = [
                 (0.0, &works),
                 (0.4, &counts),
                 (3.4, &pays),
                 (3.6, &presses),
                 (5.2, &orders),
                 (5.3, &paid),
+                (5.4, &rests),
             ];
-            self.shoot("counts", place, &beats, &rests, Frames::Until(8.6), usual)?;
+            self.shoot("counts", place, &beats, &near, Frames::Until(9.2), usual)?;
             let beats: [Beat; 3] = [(0.0, &works), (0.4, &asks), (2.6, &ends)];
-            self.shoot("cancels", place, &beats, &rests, Frames::Until(5.4), usual)
+            self.shoot("cancels", place, &beats, &near, Frames::Until(6.0), usual)
         }
     }
 

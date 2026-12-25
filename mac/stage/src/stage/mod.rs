@@ -429,10 +429,14 @@ impl Stage {
         self.go(Some(to), Does::Wait, Duration::ZERO, now);
     }
 
-    /// It does not.
+    /// It does not. By the card of a payment it stays until that has gone.
     pub fn cancel_preview(&mut self, now: Instant) {
         let is_preview = |trip: &Trip| trip.does == Does::Wait && trip.to.is_some();
-        if self.scene.borrow().trip.as_ref().is_some_and(is_preview) {
+        let goes_back = {
+            let scene = self.scene.borrow();
+            scene.trip.as_ref().is_some_and(is_preview) && scene.paying(now).is_none()
+        };
+        if goes_back {
             self.go(None, Does::Wait, Duration::ZERO, now);
         }
     }
@@ -842,7 +846,10 @@ mod tests {
             world.stage.label(Label::Working, world.start);
             world.notice(0);
             let scene = world.scene();
-            assert!(!scene.follows_pointer(Mood::Idle), "it stands still to be read");
+            assert!(
+                !scene.follows_pointer(Mood::Idle, world.start),
+                "it stands still to be read"
+            );
             assert_eq!(scene.stops(), None, "it says how to stop it");
             world.stage.answered(yes, world.at(3000));
             assert_eq!((world.scene().notice, world.mood(3000)), (None, mood));

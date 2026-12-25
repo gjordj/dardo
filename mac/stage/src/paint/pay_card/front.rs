@@ -39,11 +39,7 @@ impl Front {
         let look = canvas.look;
         let (words, ends) = written::front(canvas, payment, about);
         let [warm, cold] = [inks::warm(look), inks::cold(look)].map(|light| Echo::new(canvas, around, &light));
-        let echo = canvas.group();
-        echo.setFrame(rect(AREA));
-        echo.addSublayer(&warm.layer);
-        echo.addSublayer(&cold.layer);
-        cut(&echo, &fades(canvas, &FAINT, (1.0, 0.0)));
+        let echo = faint(canvas, [&warm, &cold]);
         let aside = canvas.group();
         aside.setFrame(rect(AREA));
         aside.addSublayer(&echo);
@@ -104,6 +100,17 @@ impl Front {
         self.arrow.show(blue, grey, sways);
         self.gleam.setPosition(aside(&self.gleam, pose.gleam));
     }
+}
+
+/// Echoes behind words.
+pub(super) fn faint<'a>(canvas: Canvas, echoes: impl IntoIterator<Item = &'a Echo>) -> Retained<CALayer> {
+    let behind = canvas.group();
+    behind.setFrame(rect(AREA));
+    for echo in echoes {
+        behind.addSublayer(&echo.layer);
+    }
+    cut(&behind, &fades(canvas, &FAINT, (1.0, 0.0)));
+    behind
 }
 
 /// A side of the card, on which all of it ends at its edge.

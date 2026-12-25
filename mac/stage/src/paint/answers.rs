@@ -45,8 +45,8 @@ enum Say {
     Either([Chip; 2]),
     /// What stops it, with the time that is left in it.
     Cancel(Cancel),
-    /// Nothing more: it is what came of it.
-    Nothing,
+    /// Nothing more: what came of it, in a word.
+    Came(Retained<CALayer>),
 }
 
 impl Answers {
@@ -68,12 +68,13 @@ impl Answers {
         let size = Size::new(was.w.max(line.w + 2.0 * SIDE), LINE);
         let layer = canvas.group();
         layer.setMasksToBounds(true);
-        layer.addSublayer(&canvas.line(&word, line.around(size.at(0.0, 0.0).center())));
+        let word = canvas.line(&word, line.around(size.at(0.0, 0.0).center()));
+        layer.addSublayer(&word);
         Answers {
             layer,
             size,
             buttons: Vec::new(),
-            say: Say::Nothing,
+            say: Say::Came(word),
         }
     }
 
@@ -171,7 +172,11 @@ impl Answers {
 
     pub fn show(&mut self, paying: &Paying, wait: Option<&Wait>, now: Instant) {
         match &mut self.say {
-            Say::Nothing => {}
+            // Not before the words to say have gone: it is where they were.
+            Say::Came(word) => {
+                let since = paying.beat(now).off.unwrap_or_default();
+                word.setOpacity(part(since, 0.09, 0.2) as f32);
+            }
             Say::Cancel(cancel) => {
                 if let Some(wait) = wait {
                     cancel.show(wait, now);
@@ -270,6 +275,7 @@ impl Chip {
         });
         self.lit.setHidden(filled == 0.0);
         let size = CGSize::new(self.area.w * filled, self.area.h);
+        self.lit.setCornerRadius(size.width.min(HIGH) / 2.0);
         self.lit.setBounds(CGRect::new(CGPoint::new(0.0, 0.0), size));
     }
 
@@ -394,5 +400,22 @@ mod tests {
         paying.cancelled(start);
         let after = Answers::new(canvas(), &paying, start + Duration::from_secs(1));
         assert_eq!((after.size, after.buttons.len()), (before.size, 0));
+    }
+
+    #[test]
+    fn the_word_at_the_end_comes_once_the_words_to_say_have_gone() {
+        let start = Instant::now();
+        let at = |ms: u64| start + Duration::from_millis(ms);
+        let mut paying = paying(WORDS, None, start);
+        paying.cancelled(start);
+        let mut answers = Answers::new(canvas(), &paying, at(650));
+        let seen = |ms: u64| {
+            answers.show(&paying, None, at(ms));
+            let Say::Came(word) = &answers.say else {
+                panic!("only what came of it")
+            };
+            word.opacity()
+        };
+        assert_eq!([650, 740, 940].map(seen), [0.0, 0.0, 1.0]);
     }
 }
