@@ -74,6 +74,12 @@ pub struct Verdict {
 }
 
 impl Verdict {
+    /// Money may go out by it, as far as anybody can tell.
+    pub fn may_pay(&self) -> bool {
+        let pays = |does: &Effects| does.contains(&Effect::Pays);
+        self.action == Action::Confirm && self.does.as_ref().is_none_or(pays)
+    }
+
     /// It sends something, as far as anybody can tell.
     pub(crate) fn does_send(&self) -> bool {
         self.does.as_ref().is_some_and(|does| does.contains(&Effect::Sends))

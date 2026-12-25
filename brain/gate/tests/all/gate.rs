@@ -1578,6 +1578,8 @@ async fn after_a_payment_another_try_pays() {
                 asked().with_a_payment(Some("Pagar".to_owned())),
                 Some(pressed.to_owned()),
             ),
+            // What was pressed looks like a step on the way by now.
+            ("Reintentar", asked().after_a_payment(true), Some(String::new())),
             ("Volver a la tienda", asked().with_another_try(true), None),
         ] {
             desk.user.asked_for.replace(asked_for);
@@ -1585,6 +1587,18 @@ async fn after_a_payment_another_try_pays() {
             let says = question.map(|before| format!("asked: {before}¿Pulso «{name}»? Di «sí, paga»"));
             assert_eq!(verdict.pays, says.is_some(), "{name}");
             assert_eq!(desk.heard()[1..], Vec::from_iter(says), "{name}, {asks:?}");
+        }
+        // Not every page has a button there, and to write a password a second time pays nothing.
+        for (role, name, pays) in [
+            ("AXStaticText", "Reintentar", true),
+            ("AXLink", "Try again", true),
+            ("AXTextField", "Repetir contraseña", false),
+        ] {
+            desk.user.asked_for.replace(asked().after_a_payment(true));
+            let on = Arc::new(element(role, name));
+            let verdict = judged(&desk.gate(), "", "click 5 5", Some(&on)).await;
+            assert_eq!(verdict.pays, pays, "{role} {name}, {asks:?}");
+            desk.heard();
         }
     }
 }

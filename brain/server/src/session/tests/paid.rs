@@ -271,6 +271,26 @@ async fn once_the_page_has_answered_only_what_was_paid_is_behind_them() {
     }
 }
 
+/// The card was declined for the first bill, and they said yes to the other try. That one is paid, and the next bill goes
+/// as the first one did.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn a_bill_that_is_paid_in_the_end_makes_no_other_wait() {
+    let [again, next] = ["not paid \"sin saldo\"", "paid"].map(|came| format!("{came}\n{PRESSES}"));
+    let replies = [PRESSES, again.as_str(), next.as_str(), "paid\nDONE"];
+    let (world, _) = at_the_shop(json!({"pays": true}), replies).await;
+    for _ in 0..3 {
+        pays::clicks_yes(&world).await;
+        sleep(Duration::from_secs(20)).await;
+    }
+    let asked = world.app.heard("confirm.request");
+    let alone: Vec<bool> = asked.iter().map(|asked| asked["by_itself"] == true).collect();
+    assert_eq!(alone, [true, false, true]);
+    assert_eq!(
+        payments(&world),
+        ["let go", "not paid: Sin saldo", "let go", "paid", "let go", "paid"]
+    );
+}
+
 /// The model took a page that was at work for one that says no. While they are asked about the other try that page goes on
 /// to "Thank you for your order".
 #[tokio::test(flavor = "local", start_paused = true)]

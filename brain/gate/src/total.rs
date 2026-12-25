@@ -37,6 +37,21 @@ const WITH_TAX: &str = "\
     (?:iva|vat|tax(?:es)?|tva) (?:incl|inc|included|incluido|incluído|inclusa|incluse|comprise)|\
     (?:impuestos|impostos) incluidos|tasse incluse|ttc|brutto|με φπα|شامل الضريبة|税込|税込み|含税|含稅|vat 포함|부가세 포함";
 
+/// Behind the name of a total that has the delivery in it. One without it stands above it in many shops, and then nobody
+/// can tell which of the two goes out.
+const WITH_DELIVERY: &str = "\
+    (?:incl|inc|including|with|and) (?:free )?(?:shipping|delivery|postage)(?: (?:costs?|fees?))?|\
+    (?:shipping|delivery|postage) (?:incl|included)|\
+    (?:con|incl|incluidos?) (?:el )?(?:envío|gastos de envío|portes)|(?:envío|gastos de envío|portes) incluidos?|\
+    (?:avec|incl) (?:la )?(?:livraison|frais de (?:port|livraison))|(?:livraison|port) (?:comprise?|inclus|incluse)|\
+    (?:inkl|inklusive|mit) (?:versand(?:kosten)?|lieferung)|\
+    (?:con|incl) (?:la )?(?:spedizione|consegna|spese di spedizione)|(?:spedizione|consegna) (?:inclusa|compresa)|\
+    (?:com|incl) (?:o )?(?:envio|entrega|frete|portes)|(?:envio|entrega|frete|portes) incluíd[oa]s?|\
+    (?:incl|inclusief|met) (?:verzending|verzendkosten|bezorging|bezorgkosten)|\
+    (?:z|wraz z) (?:dostawą|wysyłką|przesyłką)|με (?:τα )?(?:μεταφορικά|αποστολή)|\
+    (?:شامل|مع) (?:الشحن|التوصيل)|送料込み?|배송비 ?포함|含[运運][费費]|\
+    (?:gồm|bao gồm|đã gồm) (?:phí )?(?:vận chuyển|giao hàng|ship)";
+
 /// What a shop calls all that goes out, as people write it there. No word is here that some shops use for the goods
 /// alone, as the German "Summe".
 fn names(language: Language) -> &'static str {
@@ -104,50 +119,65 @@ fn others(language: Language) -> &'static str {
         Language::English => {
             "(?:total |amount |balance )?(?:remaining|outstanding|left)(?: to pay)?|\
              (?:remaining|outstanding|previous|overdue|past due) (?:total|amount|balance)|\
-             deposit(?: due)?(?: today| now)?|down payment|pay today|(?:due|paid|payable) (?:today|now)"
+             deposit(?: due)?(?: today| now)?|down payment|(?:first|1st|initial) (?:payment|instal?lment)|\
+             pay today|(?:due|paid|payable) (?:today|now)"
         }
         Language::Spanish => {
             "(?:importe |total |cantidad |saldo |deuda )?(?:restante|pendiente|anterior)(?: de pago)?|deuda|\
              (?:resto |queda |falta )?por pagar|resto(?: a pagar)?|\
-             depósito|señal|anticipo|(?:pagas|se paga|pago) (?:hoy|ahora)"
+             depósito|señal|anticipo|primer (?:pago|plazo)|primera cuota|(?:pagas|se paga|pago) (?:hoy|ahora)"
         }
         Language::French => {
             "(?:montant |total |solde )?restant(?: dû)?|solde (?:dû|antérieur|précédent)|reste(?: à payer| dû)?|acompte|\
+             premier (?:paiement|versement)|première mensualité|\
              (?:à payer|payable|dû) (?:aujourd.hui|maintenant)"
         }
         Language::German => {
-            "(?:noch )?offen(?:er betrag)?|verbleibend(?:er betrag)?|rest(?:summe|betrag)|anzahlung|\
+            "(?:noch )?offen(?:er betrag)?|verbleibend(?:er betrag)?|rest(?:summe|betrag)|anzahlung|erste (?:rate|zahlung)|\
              noch zu (?:zahlen|bezahlen)(?:der betrag)?|rückstand|\
              (?:heute|jetzt|sofort) (?:zu zahlen|zu bezahlen|zahlbar|fällig)|(?:zahlbar|fällig) (?:heute|jetzt|sofort)"
         }
         Language::Italian => {
             "(?:importo |totale |saldo )?(?:residuo|rimanente|restante|precedente|insoluto)|acconto|caparra|\
+             prima rata|primo pagamento|\
              (?:resta|ancora) da pagare|\
              (?:da pagare|paghi) (?:oggi|ora|adesso|subito)"
         }
         Language::Portuguese => {
             "(?:valor |total |saldo )?(?:restante|em falta|em aberto|anterior|devedor)|sinal|(?:falta|resta) pagar|\
+             primeir[oa] (?:pagamento|parcela|prestação)|\
              paga hoje|(?:a pagar|pagamento) (?:hoje|agora)"
         }
         Language::Dutch => {
             "(?:resterend|openstaand)(?: bedrag)?|restbedrag|aanbetaling|nog te betalen(?: bedrag)?|\
+             eerste (?:betaling|termijn)|\
              (?:vandaag|nu) te betalen|te betalen (?:vandaag|nu)"
         }
         Language::Polish => {
-            "pozostało(?: do zapłaty)?|pozostała kwota|zaliczka|zadatek|\
+            "pozostało(?: do zapłaty)?|pozostała kwota|zaliczka|zadatek|pierwsza (?:rata|płatność)|\
              (?:do zapłaty|płatne) (?:dziś|dzisiaj|teraz)"
         }
-        Language::Greek => "υπόλοιπο(?: πληρωμής)?|προκαταβολή|(?:πληρωτέο|πληρώνετε) (?:σήμερα|τώρα)",
-        Language::Arabic => "(?:المبلغ )?المتبقي|الدفعة المقدمة|العربون|(?:المبلغ )?المستحق (?:اليوم|الآن)",
-        Language::Japanese => {
-            "お?支払い?残額|残額|残金|前払い?金|内金|(?:本日|今回)の?(?:ご)?(?:お?支払い?|請求)(?:額|金額)?"
+        Language::Greek => {
+            "υπόλοιπο(?: πληρωμής)?|προκαταβολή|πρώτη (?:δόση|πληρωμή)|(?:πληρωτέο|πληρώνετε) (?:σήμερα|τώρα)"
         }
-        Language::Korean => "남은 ?금액|잔금|미결제 ?금액|계약금|예약금|(?:오늘|지금) ?결제(?:할)? ?금액",
+        Language::Arabic => {
+            "(?:المبلغ )?المتبقي|الدفعة (?:المقدمة|الأولى)|القسط الأول|العربون|(?:المبلغ )?المستحق (?:اليوم|الآن)"
+        }
+        Language::Japanese => {
+            "お?支払い?残額|残額|残金|前払い?金|内金|頭金|初回(?:の)?(?:お?支払い?)?(?:額|金額)?|\
+             (?:本日|今回)の?(?:ご)?(?:お?支払い?|請求)(?:額|金額)?"
+        }
+        Language::Korean => {
+            "남은 ?금액|잔금|미결제 ?금액|계약금|예약금|첫 ?결제(?: ?금액)?|(?:오늘|지금) ?결제(?:할)? ?금액"
+        }
         Language::Chinese => {
-            "剩余(?:金额)?|待付(?:金额|款)?|还需(?:支付|付款)|定金|订金|尾款|现在应付|(?:今日|今天|本次)(?:应付|支付)(?:金额)?|\
+            "剩余(?:金额)?|待付(?:金额|款)?|还需(?:支付|付款)|定金|订金|尾款|首付款?|首期|现在应付|\
+             (?:今日|今天|本次)(?:应付|支付)(?:金额)?|\
              剩餘(?:金額)?|待付金額|還需(?:支付|付款)|訂金|現在應付|(?:今日|今天|本次)(?:應付|支付)(?:金額)?"
         }
-        Language::Vietnamese => "(?:số tiền )?còn lại|(?:tiền )?đặt cọc|tiền cọc|trả trước|(?:thanh toán|trả) hôm nay",
+        Language::Vietnamese => {
+            "(?:số tiền )?còn lại|(?:tiền )?đặt cọc|tiền cọc|trả trước|(?:thanh toán|trả) (?:hôm nay|lần đầu)"
+        }
     }
 }
 
@@ -242,15 +272,18 @@ fn cents(sum: &str) -> Option<u64> {
 
 /// All of it is one of the names, with the sum or without it.
 pub(crate) fn is_a_total(text: &str) -> bool {
-    static NAME: LazyLock<Regex> = LazyLock::new(|| one_of(names));
+    static NAME: LazyLock<Regex> = LazyLock::new(|| {
+        let more = format!("(?: (?:{WITH_TAX}|{WITH_DELIVERY}))*(?: (?:eur|usd|gbp))?");
+        one_of(names, &more)
+    });
     // A sum that is taken off, or only about right.
     let is_exact = !text.contains(['-', '−', '–', '~', '≈']);
     is_exact && is_called(text, &NAME)
 }
 
-/// The same of what is none, however it is written.
+/// The same of what is none, however it is written, and whatever stands behind its name: "Deposit (20%)".
 pub(crate) fn is_another(text: &str) -> bool {
-    static NAME: LazyLock<Regex> = LazyLock::new(|| one_of(others));
+    static NAME: LazyLock<Regex> = LazyLock::new(|| one_of(others, "(?: .*)?"));
     is_called(text, &NAME)
 }
 
@@ -258,9 +291,10 @@ fn is_called(text: &str, name: &Regex) -> bool {
     only_words(&without_amounts(text)).is_some_and(|words| name.is_match(&words))
 }
 
-fn one_of(names: fn(Language) -> &'static str) -> Regex {
-    let names = format!("(?:{})(?: (?:{WITH_TAX}))?", Language::ALL.map(names).join("|"));
-    build(&format!("^{}(?: (?:eur|usd|gbp))?$", without_marks(&normalize(&names))))
+/// `more`: what can stand behind the name.
+fn one_of(names: fn(Language) -> &'static str, more: &str) -> Regex {
+    let names = format!("^(?:{}){more}$", Language::ALL.map(names).join("|"));
+    build(&without_marks(&normalize(&names)))
 }
 
 /// What it says itself, or what follows it on its line up to the first text that is no sum. An old price beside the new
@@ -432,6 +466,21 @@ mod tests {
                 None,
             ),
             (&[("Total ahorrado", 500, 160), ("2,00 €", 700, 160)], None),
+            // The delivery is in it, and there is another one without it.
+            (&[("Total con envío", 500, 160), ("18,40 €", 700, 160)], Some("18,40 €")),
+            (
+                &[("Total (incl. shipping)", 500, 160), ("€18.40", 700, 160)],
+                Some("€18.40"),
+            ),
+            (
+                &[
+                    ("Total", 500, 160),
+                    ("15,00 €", 700, 160),
+                    ("Total con gastos de envío", 500, 190),
+                    ("18,40 €", 700, 190),
+                ],
+                None,
+            ),
             (&[("Total", 500, 160), ("3 x 20 €", 700, 160)], None),
             (&[("Total", 500, 160), ("0,00 €", 700, 160)], None),
             // The next text begins right behind it, and it goes on there.
@@ -590,7 +639,9 @@ mod tests {
                 ["Số tiền còn lại", "Tiền đặt cọc", "Thanh toán hôm nay"],
             ),
         ] {
-            for name in names {
+            // Something can stand behind it: "Deposit (20%)".
+            let more = names.map(|name| format!("{name} (20 %)"));
+            for name in names.into_iter().chain(more.iter().map(String::as_str)) {
                 let at = if language == Language::Arabic { 300 } else { 700 };
                 let sum = |texts: &[(&str, i64, i64)]| {
                     total(&shop("Pay now", texts), &element("AXButton", "Pay now")).map(str::to_owned)

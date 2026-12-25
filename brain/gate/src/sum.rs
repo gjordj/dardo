@@ -3,15 +3,17 @@
 
 use std::sync::LazyLock;
 
-use dardo_lines::buttons::{Does, buys, does};
+use dardo_lines::buttons::{Does, buys, does, tries_again};
+use dardo_text::unicode::without_marks;
 use regex::Regex;
 
 use crate::effect::Effect;
 use crate::linear::build;
 use crate::phrases::BUY_IT;
 use crate::question::{NAME_CHARS, is_a_yes, named};
+use crate::reading::normalize;
 use crate::total::is_a_total;
-use crate::word_tables::HOW_THEY_PAY;
+use crate::word_tables::{HOW_THEY_PAY, ONCE_MORE, ONCE_MORE_ANYWHERE};
 use crate::words::{amount, effects, has_an_amount, is_some_money, only_words};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -93,9 +95,64 @@ pub fn pays_for(name: &str) -> Option<String> {
     (!is_all && effects(&words).contains(&Effect::Pays)).then_some(words)
 }
 
+/// It does something once more: "Reintentar", "Try again with another card", "Volver a pagar". After one that was pressed to
+/// pay it is another payment, and no step on the way.
+pub fn is_another_try(name: &str) -> bool {
+    static AGAIN: LazyLock<Regex> = LazyLock::new(|| {
+        let words = format!("(?:^| )(?:{ONCE_MORE})(?: |$)|{ONCE_MORE_ANYWHERE}");
+        build(&without_marks(&normalize(&words)))
+    });
+    tries_again(name) || only_words(name).is_some_and(|words| AGAIN.is_match(&words))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_button_can_say_that_it_is_not_the_first_time() {
+        for name in [
+            "Reintentar",
+            "Reintentar pago",
+            "Volver a intentarlo",
+            "Try again with another card",
+            "Try payment again",
+            "Pay again",
+            "Pagar de nuevo",
+            "Volver a pagar 18,40 €",
+            "Repay once more",
+            "Payer à nouveau",
+            "Erneut bezahlen",
+            "Noch einmal bezahlen",
+            "Paga di nuovo",
+            "Pagar outra vez",
+            "Opnieuw betalen",
+            "Zapłać ponownie",
+            "Πληρώστε ξανά",
+            "ادفع مرة أخرى",
+            "もう一度支払う",
+            "다시 결제하기",
+            "重新支付",
+            "再次付款",
+            "Thanh toán lại",
+        ] {
+            assert!(is_another_try(name), "{name}");
+        }
+        for name in [
+            "Pagar 18,40 €",
+            "Realizar pedido",
+            "Volver a la tienda",
+            "Volver",
+            "Zurück zum Shop",
+            "Race against time",
+            "Quay lại",
+            "戻る",
+            "返回",
+            "",
+        ] {
+            assert!(!is_another_try(name), "{name}");
+        }
+    }
 
     #[test]
     fn a_button_can_say_what_it_pays() {

@@ -183,6 +183,20 @@ pub(crate) const MOVES_MONEY: &[&str] = &[
 /// In the name of a button that pays it goes on with how, and not with what for: "Pay with PayPal".
 pub(crate) const HOW_THEY_PAY: &str = "with|by|via|using|con|mediante|avec|par|mit|per|com|met|przez|με|qua|bang";
 
+/// In the name of a button that does something once more: "Pay again", "Volver a pagar". Whole words. "Volver" alone goes
+/// back, and so does the Vietnamese "quay lại".
+pub(crate) const ONCE_MORE: &str = "again|once more|another (?:try|attempt)|\
+     de nuevo|otra vez|una vez más|nuevamente|volver a (?:pagar|comprar|pedir|hacer|realizar|enviar|intentar\\w*)|\
+     à nouveau|de nouveau|encore une fois|une nouvelle fois|erneut|nochmals?|noch einmal|\
+     di nuovo|nuovamente|ancora una volta|un.altra volta|de novo|novamente|outra vez|mais uma vez|\
+     voltar a (?:pagar|comprar|pedir|fazer|enviar|tentar)|opnieuw|nogmaals|nog (?:een keer|eens)|\
+     ponownie|jeszcze raz|ξανά|πάλι|εκ νέου|άλλη μια φορά|مرة (?:أخرى|ثانية)|مجددا|من جديد|\
+     lần nữa|(?:thanh toán|trả tiền|mua|đặt hàng) lại";
+
+/// The same, anywhere in the name: Japanese, Korean, Chinese.
+pub(crate) const ONCE_MORE_ANYWHERE: &str = "もう一[度回]|再度|再び|再(?:支払|決済|注文|購入)|다시|한 ?번 더|\
+     재(?:결제|주문|구매)|再次|重新|再(?:付|买|買|支付)";
+
 /// What goes out when a button with an amount or one of these on it sends or
 /// agrees. Whole words.
 pub(crate) const MONEY: &[&str] = &[
@@ -907,8 +921,9 @@ pub(crate) const REFERS_BACK: &str =
     "tambien|tampoco|lo mismo|otra vez|de nuevo|too|also|as well|the same|again|one more|uno mas|una mas";
 
 /// Something of what they asked for before is still to be done.
-pub(crate) const THE_REST: &str = "(?:el|lo|los|las) (?:resto|demas|otr[oa]s|que (?:falta|queda)n?)|\
-     the (?:rest|remaining|others?|other ones?)|what(?:'s| is) left";
+pub(crate) const THE_REST: &str = "(?:el|la|lo|los|las) (?:resto|demas|otr[oa]s?|que (?:falta|queda)n?)|\
+     the (?:rest|remaining|others?|other ones?|last one|missing one|one (?:that's|that is) (?:left|missing))|\
+     what(?:'s| is) left";
 
 /// Words of a yes.
 pub(crate) const YES: &[&str] = &[

@@ -101,6 +101,8 @@ pub struct AskedFor {
     pressed: Option<String>,
     /// They paid for it once already, as the model has read, and it was refused.
     is_another_try: bool,
+    /// Something was pressed to pay for it already, whatever came of that.
+    is_after_a_payment: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -309,6 +311,13 @@ impl AskedFor {
         self
     }
 
+    /// `is_one`: something was pressed to pay for this, also if it looks like a step on the way to what came after it.
+    /// Where it stands now, "Try again" pays.
+    pub fn after_a_payment(mut self, is_one: bool) -> AskedFor {
+        self.is_after_a_payment = is_one;
+        self
+    }
+
     /// `words`: what they said last, each time on a line of its own. It may be
     /// more than what they ask for now: "Slack" is of any language.
     pub fn in_the_tongue_of(mut self, words: &str) -> AskedFor {
@@ -353,6 +362,11 @@ impl AskedFor {
     /// Something was pressed to pay for it. Nobody knows what came of that, or the model has read that it was refused.
     pub(crate) fn may_be_paid(&self) -> bool {
         self.pressed.is_some() || self.is_another_try
+    }
+
+    /// See [`after_a_payment`](Self::after_a_payment).
+    pub(crate) fn is_after_a_payment(&self) -> bool {
+        self.is_after_a_payment || self.may_be_paid()
     }
 
     /// See [`with_a_payment`](Self::with_a_payment).

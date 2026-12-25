@@ -111,7 +111,8 @@ pub trait Hands {
 
     /// Whether this was pressed to pay already, and nobody knows what came of it. The model
     /// looks before it presses it again, and is told so once. Without this, it was not.
-    fn may_be_paid_by<'a>(&'a self, _button: &'a Element) -> LocalBoxFuture<'a, bool> {
+    /// `pays`: money may go out by it now.
+    fn may_be_paid_by<'a>(&'a self, _button: &'a Element, _pays: bool) -> LocalBoxFuture<'a, bool> {
         Box::pin(ready(false))
     }
 
