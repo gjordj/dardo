@@ -221,7 +221,8 @@ Under **Before it acts** they say what it does without asking you:
 - **Send messages** is on. Turn it off, and it asks each time before it sends something, also when you
   told it to.
 - **Pay** is off. Turn it on, and what you asked it to pay or buy needs no yes. You always have three
-  seconds to say “cancel”, or more if you chose more. Money you never spoke of still waits for “yes, pay”.
+  seconds to say “cancel”, or more if you chose more. Money you never spoke of still waits for “yes, pay”,
+  and so does a second payment when Dardo can't tell whether the first one went through.
 - **Type passwords** is off. Dardo then types one by itself only when you asked it to sign in. Turn it on,
   and it also types one that you gave it in the same request. It never looks one up.
 
