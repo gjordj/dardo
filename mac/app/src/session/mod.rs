@@ -435,7 +435,7 @@ impl Session {
                 }
                 let id = request.confirm_id;
                 let is_again = self.question.replace(Some(id.clone())).is_some_and(|asked| asked == id);
-                let by_itself = request.by_itself == Some(true);
+                let (by_itself, is_theirs) = (request.by_itself == Some(true), request.theirs == Some(true));
                 let pays = (request.pays == Some(true)).then(|| request.payment.unwrap_or_default());
                 if pays.is_some() {
                     self.payment.replace(Some(id));
@@ -444,10 +444,12 @@ impl Session {
                     Told::SaysTooLittle
                 } else {
                     let within = Duration::try_from_secs_f64(request.countdown_s).unwrap_or_default();
+                    let has_no_end = is_theirs || pays.is_some() && !by_itself;
                     Told::Asks {
                         about: request.summary,
                         by_itself,
-                        within: (by_itself || pays.is_none()).then_some(within),
+                        within: (!has_no_end).then_some(within),
+                        is_theirs,
                         pays,
                     }
                 }

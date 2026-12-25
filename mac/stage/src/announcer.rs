@@ -360,9 +360,12 @@ fn payment(paying: &Paying) -> String {
 /// What a button by the companion is called.
 pub(crate) fn name(scene: &Scene, button: Button) -> &'static str {
     let payment = scene.paying.as_ref().filter(|paying| paying.asks());
-    match (button, payment.map(|paying| paying.words)) {
-        (Button::Yes, Some(words)) => bare(words.yes),
-        (Button::No | Button::Cancel, Some(words)) => bare(words.no),
+    let theirs = scene.question.as_ref().map(|question| &question.asks);
+    let theirs = theirs.filter(|asks| asks.is_theirs).map(|asks| [asks.no, asks.yes]);
+    let words = payment.map(|paying| [paying.words.no, paying.words.yes]).or(theirs);
+    match (button, words) {
+        (Button::Yes, Some([_, yes])) => bare(yes),
+        (Button::No | Button::Cancel, Some([no, _])) => bare(no),
         (Button::Stop, _) => "Stop",
         (Button::No, None) => "No",
         (Button::Cancel, None) => "Cancel",
@@ -371,10 +374,10 @@ pub(crate) fn name(scene: &Scene, button: Button) -> &'static str {
 }
 
 /// "Press Send" is what it would do, and "Change it?" a question already, also when what
-/// to say stands behind it.
+/// to say stands behind it. What only they can do is what it says.
 fn about(question: &Question) -> String {
     let about = &question.asks.about;
-    match about.ends_with('?') || about.contains("? ") {
+    match question.asks.is_theirs || about.ends_with('?') || about.contains("? ") {
         true => format!("{NAME}: {about}"),
         false => format!("{NAME} wants to {}", inside(about)),
     }
@@ -403,6 +406,7 @@ mod tests {
     use crate::keys::{Cap, Keys};
     use crate::landing::Landing;
     use crate::payment::tests::{WORDS, coffee};
+    use crate::question::Asks;
     use crate::stage::Stage;
     use crate::testing::{SAY_CANCEL, line, to_do};
     use crate::to_try::{FirstSteps, WhatsNew};
@@ -557,6 +561,22 @@ mod tests {
         assert_eq!(names(&world), ["Yes", "No"]);
         world.stage.ask_to_pay(coffee(), "Pay?".into(), WORDS, world.at(100));
         assert_eq!(names(&world), ["yes, pay", "cancel"]);
+    }
+
+    /// It wants nothing of them.
+    #[test]
+    fn what_only_they_can_do_is_said_as_it_stands_on_its_card() {
+        let mut world = World::new();
+        let theirs = Asks {
+            about: "Marca la casilla".into(),
+            no: "Déjalo",
+            yes: "Ya está",
+            is_theirs: true,
+        };
+        world.stage.ask(theirs, None::<Duration>, world.at(0));
+        assert_eq!(world.said(0), at_once("Dardo: Marca la casilla"));
+        let names = [Button::Yes, Button::No].map(|button| name(&world.scene.borrow(), button));
+        assert_eq!(names, ["Ya está", "Déjalo"]);
     }
 
     #[test]

@@ -380,6 +380,7 @@ mod tests {
                 (row.thanks, [false; 3]),
                 (row.please, [false; 3]),
                 (row.pays, [false; 3]),
+                (row.done, [false; 3]),
             ] {
                 for way in cell.split('|') {
                     let heard = [is_stop(way), is_cancel(way), is_mute(way)];
@@ -395,6 +396,17 @@ mod tests {
         for language in Language::ALL {
             let cancel = to_say(language).cancel.trim_matches(['“', '”', '«', '»']);
             assert!(is_stop(cancel), "{language:?}: {cancel}");
+        }
+    }
+
+    /// It would stop all that they asked for, when only this one thing is over.
+    #[test]
+    fn what_they_say_of_what_only_they_can_do_stops_nothing() {
+        for language in Language::ALL {
+            let words = to_say(language);
+            for says in [words.done, words.leave] {
+                assert!(!is_stop(says) && !is_mute(says), "{language:?}: {says}");
+            }
         }
     }
 

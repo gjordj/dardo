@@ -132,7 +132,16 @@ may run, and checks what came of it.
    open once a window of its own is in front. When it is another one, nothing is
    typed there before the model has seen it. By their path they open folders and no
    files yet: nothing there knows which file would run something.
-7. "Do you want to save the changes?" comes up a moment after the line that brought
+7. What only the user can do is a line, too (`theirs`): the box that asks whether
+   they are a person, a password that they type themselves, a finger on the key.
+   Everything else is done first. Then they see the card with what to do and a ring
+   around the place, and `theirs.rs` in `brain/live` waits: until they say "done", or
+   until the box in that place is on, and for three minutes at most. It looks at the
+   pictures that come anyway and asks the app what stands there only once that place
+   has changed and rests. No model is asked meanwhile, for a puzzle of pictures may
+   have come up and they are at it. Where nobody can tell what stands there, a change
+   that rests for two seconds ends it, and the model looks before anything else runs.
+8. "Do you want to save the changes?" comes up a moment after the line that brought
    it. For two seconds after its last line the app looks whether anybody asks
    something new, beside everything else, and tells it (`app_asks`). If Claude is
    about to say that all is done, it gets a new picture instead, with what is asked.
@@ -189,6 +198,11 @@ When the user says several things, or something happens meanwhile, `live.rs` in
   More than that is a new request, and the line does not run. To money "sí" is
   nothing: it takes "sí, paga" (`says_to_pay` in `brain/gate`). Whoever says less gets
   the question once more with what to say in front, under the same number.
+- To what only they can do, "ya está" and "sí" say that it is done, and "déjalo" that it
+  stays as it is. "Vale, voy" is said before one does it: it goes on waiting. Their mouse
+  and their keys stop nothing meanwhile. While they talk about it nothing runs, for there
+  can be more to it ("ya está, pero no lo envíes"). Whoever says "ya está" within two
+  seconds after it was seen that they had done it says nothing new.
 - Until something came of a request, what they say is a part of it. A "yes" in that
   approves nothing: nobody has asked them yet.
 - After that it goes into the same conversation. What ran stays done, the rest of
@@ -443,6 +457,12 @@ Safe:
 - A program that cannot ask says no, and tells the user. Silence is a yes only to
   what is announced, and any words but a yes stop that. Only an app that can count
   down hears of it.
+- Where a page asks whether a person is there, the person answers. Dardo never ticks such
+  a box, never solves its pictures and never looks for a way around it: it shows it to the
+  user and waits. The gate refuses a line that would press one that goes by its usual words
+  (`person.rs` in `brain/gate`), whatever they asked for and whatever they chose. To wait
+  for them is no question of ours, so it comes also where they want none, and it allows
+  nothing: whether a form goes out is decided by what they asked for.
 - Money is always told, whatever the settings say: it waits for a yes that names it, or
   counts down for three seconds at least when the user lets it pay what they asked for.
   As long as nobody knows what came of the first payment, the next one waits for a yes.

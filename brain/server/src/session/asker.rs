@@ -51,6 +51,12 @@ impl Asker {
             .send_modify(|heard| heard.last = format!("waits for the user's yes: “{question}”"));
     }
 
+    /// Only the user can do that, and it waits for them.
+    pub fn leaves(&self, what: &str) {
+        self.hears
+            .send_modify(|heard| heard.last = format!("waits for the user to do this: “{what}”"));
+    }
+
     /// Nobody works for it any more.
     pub fn over(&self, order: &Entry) {
         self.hears.send_modify(|heard| heard.over = Some(order.clone()));

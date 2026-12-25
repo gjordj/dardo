@@ -28,6 +28,7 @@ mod still;
 mod targets;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
+mod theirs;
 mod thinking;
 mod tools;
 mod user;
@@ -49,4 +50,5 @@ pub use plan::{End, Plan, Step};
 pub use prompt::{Reaches, for_computer, instructions};
 pub use reply::asks;
 pub use targets::Targets;
+pub use theirs::THEIRS_LASTS;
 pub use tools::{AFTER_A_FAILURE, BUSY, Tools};

@@ -42,6 +42,13 @@ The user can also answer out loud: then the label is no longer `Waiting for
 you`, and the question is over. When the user takes over, send
 `computer.input.nack`: the task stops.
 
+With `theirs` it asks nothing: the `summary` says what only the user can do, such as to
+tick the box that asks whether they are a person. Show it as it is, with a way to say that it
+is done (`approved`) and one to leave it. Count nothing for it, and leave their mouse and
+keys alone: they do it themselves. The brain sees by itself that they did, and then the label
+is another. Where the app can draw, it puts a ring around that place first, a drawing with the
+name `theirs`. It goes with the card.
+
 For a request with several parts the brain sends a list of them (`plan.updated`),
 and sends it again each time one more is done or something was added. Show it
 while the agent works, and for a while when it leaves off with a part undone: that

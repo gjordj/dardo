@@ -499,8 +499,8 @@ impl Talk {
             // Something has ended, or an app asks: nobody talks, and the model is asked at once.
             thinking.begins(Duration::ZERO);
         }
-        // They began to talk while they had time to look. Nothing goes on until
-        // it is known whether that was only a noise.
+        // They began to talk while they had time to look, or about what only they can do.
+        // Nothing goes on until it is known whether that was only a noise, or what they say.
         let mut holds = false;
         let order = task.order.take();
         let is_harmless = order.as_ref().is_some_and(|order| order.is_harmless);
@@ -535,6 +535,7 @@ impl Talk {
             let goes_on = match &next {
                 Event::Heard(Heard::Done) => {
                     user.finishes(tongue);
+                    holds = false;
                     // It is already when they only answered a question.
                     let _ = task.sure.set(());
                     thinking.begins(BLINK);
@@ -543,16 +544,25 @@ impl Talk {
                 Event::Heard(Heard::Talking) => {
                     user.talks(true);
                     thinking.ends();
-                    holds = gives_time.get();
-                    sounds.ears.is_patient = holds;
+                    sounds.ears.is_patient = gives_time.get();
+                    holds = gives_time.get() || user.is_at_theirs();
                     holds || user.asked.is_some()
                 }
                 Event::Heard(Heard::Paused(said)) => {
-                    let was_noise = take(&mut holds) && said.as_ref().is_ok_and(|words| is_noise(words));
-                    // A no is for the model, too: it may be about the rest of it.
-                    let line = user.asked.clone();
-                    let lets_it_go = |words: &str| line.as_ref().is_some_and(|line| line.stays_or_goes(words));
-                    user.answers(said, lets_it_go) || was_noise
+                    let was_noise = holds && said.as_ref().is_ok_and(|words| is_noise(words));
+                    holds &= user.is_at_theirs();
+                    let (line, now) = (user.asked.clone(), desk.question());
+                    let is_answer = |words: &str| {
+                        let Some(line) = &line else {
+                            return false;
+                        };
+                        // The work goes on without what they do not want to do themselves. Any
+                        // other no is for the model, too: it may be about the rest of it.
+                        let still_waits = now.as_ref().is_some_and(|now| now.is_same(line));
+                        let stops = is_stop(words) || is_cancel(words) || is_mute(words);
+                        line.stays_or_goes(words) || still_waits && line.leaves_it(words) && !stops
+                    };
+                    user.answers(said, is_answer) || was_noise
                 }
                 Event::Stop | Event::Note(_) | Event::AppAsks(_) => false,
             };

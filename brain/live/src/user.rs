@@ -68,13 +68,20 @@ impl User {
     pub fn talks(&mut self, goes_on: bool) {
         if !replace(&mut self.talking, true) {
             self.waits = true;
-            (self.said, self.means, self.asked) = (Ok(String::new()), None, self.desk.question());
+            let asked = self.desk.question().or_else(|| self.desk.just_done());
+            (self.said, self.means, self.asked) = (Ok(String::new()), None, asked);
             self.stops = false;
             if !goes_on {
                 self.desk.begins();
             }
             self.desk.tell(News::Talking(true));
         }
+    }
+
+    /// They began to talk when something waited that only they can do, or a moment later. There
+    /// can be more to it than that it is done: "ya está, pero no lo envíes".
+    pub fn is_at_theirs(&self) -> bool {
+        self.asked.as_ref().is_some_and(|line| line.matter == Matter::Theirs)
     }
 
     /// It is for the model, and answers no question about a line. `goes_on`: it is
@@ -207,7 +214,7 @@ fn is_a_word_for_nobody(words: &str) -> bool {
 fn may_be_to(line: &Question, words: &str) -> bool {
     match line.matter {
         Matter::Messages { talked_since } => !talked_since && !words.contains('?'),
-        Matter::Line | Matter::Money => !line.by_itself,
+        Matter::Line | Matter::Money | Matter::Theirs => !line.by_itself,
     }
 }
 
@@ -219,11 +226,17 @@ fn not_that(line: &Question, words: &str, tongue: Tongue) -> Option<String> {
         return None;
     }
     let heard = tongue.quote(words.trim_matches(|c: char| !c.is_alphanumeric()));
-    let ToSay { yes, no, .. } = tongue.to_say();
-    let no = lower(no);
-    let which = match is_money {
-        true => to_pay(tongue),
-        false => tongue.pick([format!("{yes} or {no}?"), format!("¿{yes} o {no}?")]),
+    let &ToSay {
+        yes, no, done, leave, ..
+    } = tongue.to_say();
+    let or = |yes: &str, no: &str| {
+        let no = lower(no);
+        tongue.pick([format!("{yes} or {no}?"), format!("¿{yes} o {no}?")])
+    };
+    let which = match line.matter {
+        Matter::Money => to_pay(tongue),
+        Matter::Theirs => or(done, leave),
+        Matter::Line | Matter::Messages { .. } => or(yes, no),
     };
     Some(format!("{} {heard}. {which}", tongue.pick(["I heard", "He oído"])))
 }

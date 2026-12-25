@@ -2288,6 +2288,30 @@ async fn what_changes_dardo_waits_for_a_yes_unless_they_named_it() {
     }
 }
 
+/// "Marca tú la casilla" is no way around it, nor is a yes to everything.
+#[tokio::test]
+async fn a_page_that_asks_for_a_person_gets_no_answer_from_dardo() {
+    let robot = Arc::new(element("AXCheckBox", "No soy un robot"));
+    let send = button("Enviar");
+    let lines = [
+        ("click 5 5", Some(&robot)),
+        ("press space", Some(&robot)),
+        ("click 5 5", Some(&send)),
+    ];
+    for asks in WAYS {
+        let mut desk = desk();
+        desk.settings.asks = asks;
+        desk.user.yes.set(true);
+        for words in [
+            "rellena el formulario y envíalo",
+            "marca la casilla no soy un robot y envíalo\nsí a todo",
+        ] {
+            let became = becomes(&desk, AskedFor::in_words(words), &lines).await;
+            assert_eq!(became, ["stays", "stays", "runs"], "{words}: {asks:?}");
+        }
+    }
+}
+
 /// The app does nothing in its own windows without that.
 #[tokio::test]
 async fn a_verdict_says_whether_it_is_about_a_window_of_dardo() {

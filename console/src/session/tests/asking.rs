@@ -117,6 +117,64 @@ fn money_waits_until_they_say_that_it_pays() {
     }
 }
 
+/// They tick it in the window that it works in. The terminal stays where it is, and the brain
+/// has to see that they have.
+#[test]
+fn what_only_they_can_do_waits_behind_the_window_that_they_do_it_in() {
+    let begin = |mode: Mode| {
+        let mut world = over_the_terminal(mode);
+        world.brain.say("confirm.request", theirs());
+        world.client.pump(Duration::ZERO).unwrap();
+        world
+    };
+    for (typed, approved) in [
+        ("done", true),
+        ("Ya está.", true),
+        ("y", true),
+        ("leave it", false),
+        ("n", false),
+    ] {
+        for mode in [Mode::Background, Mode::Drive] {
+            let mut world = begin(mode);
+            assert_eq!(line(&world).unwrap(), "Tick the box. Then type done, or leave it:");
+            assert!(brought(&world).is_empty(), "nothing covers what they have to do");
+            world.wait(Duration::from_secs(5 * 60));
+            assert!(answers(&mut world).is_empty(), "the brain counts, and not the terminal");
+            for not_yet in ["ok", "hold on", "what?"] {
+                world.client.answer(not_yet).unwrap();
+                assert_eq!(world.client.words(), ["Type done or leave it."], "{not_yet}");
+            }
+            world.client.answer(typed).unwrap();
+            world.client.pump(Duration::ZERO).unwrap();
+            world.wait(SHOWN);
+            assert_eq!(answers(&mut world), [approved], "{typed}");
+        }
+    }
+    let mut world = begin(Mode::Drive);
+    let sees = |world: &mut World| {
+        world.brain.heard();
+        world.wait(Duration::from_secs(3));
+        kinds(&world.brain.heard()).contains(&"picture")
+    };
+    assert!(sees(&mut world), "else nobody knows that they have ticked it");
+    let front = |world: &World, window| {
+        let mut desk = world.fakes.desk.borrow_mut();
+        desk.windows.as_mut().unwrap().front = Some(window);
+    };
+    front(&world, FAKE_TERMINAL);
+    assert!(!sees(&mut world), "they are here to type");
+    front(&world, 7);
+    assert!(sees(&mut world));
+    world.brain.label(Label::Working);
+    world.client.pump(Duration::ZERO).unwrap();
+    assert_eq!(line(&world), None);
+    assert!(brought(&world).is_empty(), "they are there already");
+}
+
+fn theirs() -> serde_json::Value {
+    json!({"confirm_id": "c", "summary": "Tick the box", "countdown_s": 180, "theirs": true})
+}
+
 #[test]
 fn what_is_only_announced_counts_down_and_goes_on() {
     let mut world = asked(Mode::Drive, true);
@@ -318,6 +376,10 @@ fn where_nobody_is_the_answer_is_no() {
         words,
         "not done without your yes, and nobody is here to give it: Send it?"
     );
+    world.brain.say("confirm.request", theirs());
+    world.client.pump(Duration::ZERO).unwrap();
+    assert_eq!(answers(&mut world), [false]);
+    assert_eq!(world.client.words(), ["nobody is here to do it: Tick the box"]);
 }
 
 /// It works in the window of an app, over the terminal that they typed in.

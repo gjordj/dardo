@@ -225,6 +225,15 @@ impl Trace {
         });
     }
 
+    /// Only the user can do that, and it waits for them.
+    pub fn leaves(&self, what: &str) {
+        self.with(|draft, _| {
+            if let Some(asker) = &draft.asker {
+                asker.leaves(what);
+            }
+        });
+    }
+
     /// The user was asked about a line, for so many seconds.
     pub fn waited(&self, time: f64) {
         self.with(|draft, _| draft.came.waited(time));

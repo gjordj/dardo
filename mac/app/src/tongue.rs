@@ -19,7 +19,23 @@ pub fn of_a_reader(language: Option<Language>) -> Tongue {
 /// A question, with the two answers in words of theirs.
 pub fn asks(tongue: Tongue, about: String) -> Asks {
     let &ToSay { no, yes, .. } = tongue.to_say();
-    Asks { about, no, yes }
+    Asks {
+        about,
+        no,
+        yes,
+        is_theirs: false,
+    }
+}
+
+/// What only they can do, with what there is to say to it.
+pub fn theirs(tongue: Tongue, about: String) -> Asks {
+    let &ToSay { done, leave, .. } = tongue.to_say();
+    Asks {
+        about,
+        no: leave,
+        yes: done,
+        is_theirs: true,
+    }
 }
 
 /// What there is to say to a payment, and what its card says in the end.
@@ -68,6 +84,12 @@ mod tests {
         assert_eq!(answers(Tongue::Spanish), ["No", "Sí"]);
         assert_eq!(answers(Tongue::Unknown), ["No", "Yes"]);
         assert_eq!(answers(Tongue::Other(Language::Greek)), ["Όχι", "Ναι"]);
+        let answers = |tongue| {
+            let Asks { no, yes, .. } = theirs(tongue, "Marca la casilla".into());
+            [no, yes]
+        };
+        assert_eq!(answers(Tongue::Spanish), ["Déjalo", "Ya está"]);
+        assert_eq!(answers(Tongue::Unknown), ["Leave it", "Done"]);
     }
 
     #[test]

@@ -16,6 +16,9 @@ pub struct Asks {
     pub about: String,
     pub no: &'static str,
     pub yes: &'static str,
+    /// Only they can do it, such as to tick a box that asks whether they are a person. That asks
+    /// them nothing: the buttons are to leave it, and to say that it is done.
+    pub is_theirs: bool,
 }
 
 /// Whoever says no more than that asks in English.
@@ -25,6 +28,7 @@ impl From<&str> for Asks {
             about: about.to_owned(),
             no: "No",
             yes: "Yes",
+            is_theirs: false,
         }
     }
 }

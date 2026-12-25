@@ -30,6 +30,9 @@ use crate::to_try::{FirstSteps, ToTry, WhatsNew};
 use crate::touch::{Touch, Waits};
 use crate::wait::Wait;
 
+/// The drawing around what only they can do has this name, and goes with its card.
+const AROUND_THEIRS: &str = "theirs";
+
 /// Everything Dardo shows over the screen. Whoever runs the app tells it
 /// what happens; an [`Overlay`](crate::Overlay) paints what follows.
 pub struct Stage {
@@ -415,6 +418,11 @@ impl Stage {
         if !yes {
             self.cancel_preview(now);
         }
+        let is_theirs = |question: &Question| question.asks.is_theirs;
+        if self.scene.borrow().question.as_ref().is_some_and(is_theirs) {
+            self.board.erase(AROUND_THEIRS);
+            self.show_board();
+        }
         // The brain says it too, a moment later.
         self.label = if yes { Label::Working } else { Label::Listening };
         let (label, microphone) = (self.label, self.microphone);
@@ -700,6 +708,34 @@ mod tests {
         );
         world.stage.touched(&Touch::Yes, world.at(hour));
         assert!(!world.stage.waits());
+    }
+
+    /// Nobody needs it once they have done it, or do not want to.
+    #[test]
+    fn the_ring_around_what_only_they_can_do_goes_with_its_card() {
+        let ends: [fn(&mut World); 3] = [
+            |world| drop(world.stage.touched(&Touch::Yes, world.at(9000))),
+            |world| world.stage.answered_aloud(world.at(9000)),
+            |world| world.stage.answered(false, world.at(9000)),
+        ];
+        for (is_theirs, left) in [(true, &["@mine"][..]), (false, &["@mine", "@theirs"])] {
+            for end in ends {
+                let mut world = World::new();
+                world.draw("box 100 100 200 100 @mine keep").unwrap();
+                world.draw("circle 300 200 24 @theirs keep").unwrap();
+                let asks = Asks {
+                    is_theirs,
+                    ..Asks::from("Tick the box")
+                };
+                world.stage.ask(asks, None::<Duration>, world.start);
+                assert_eq!((world.drawn().len(), world.stage.waits()), (2, true));
+                end(&mut world);
+                assert_eq!(
+                    (world.drawn(), world.stage.waits()),
+                    (left.iter().map(ToString::to_string).collect(), false)
+                );
+            }
+        }
     }
 
     #[test]

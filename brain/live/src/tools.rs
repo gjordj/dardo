@@ -2,10 +2,12 @@
 //! something on it, say something and hand over a job.
 
 use std::cell::{Cell, RefCell};
+use std::future::pending;
 use std::mem::replace;
 use std::rc::Rc;
 use std::time::Duration;
 
+use dardo_gate::Reply;
 use dardo_kernel::{Frame, Job};
 use dardo_lines::{Grammar, quote};
 use dardo_planner::{Ended, why_unread};
@@ -16,11 +18,13 @@ use tokio::sync::mpsc::UnboundedSender;
 use tokio::time::Instant;
 
 use crate::desk::{ActingTurn, Adds, Before, Delegated, Desk, News, Note, Order, Since};
+use crate::eyes::Eyes;
 use crate::failure::Failure;
 use crate::history::{LIST_LASTS, Past};
 use crate::matching::{names_it, share_most};
 use crate::plan::{self, BrokenOff, End, Plan, Step};
 use crate::targets::{Targets, has_to_look};
+use crate::theirs::{Became, shows};
 
 /// Of a message in the bubble, in characters.
 const MAX_SAID: usize = 400;
@@ -987,6 +991,29 @@ impl Turn<'_> {
         let placed = placed.inspect_err(|why| self.tools.note(Note::Refused { line, why }))?;
         self.tools.has_acted.set(true);
         self.turn.act(&placed).await
+    }
+
+    /// Only the user can do `what`, and it shows `at` that place when they have. `None`: it does
+    /// so nowhere. An error: there is no such place.
+    pub async fn leaves_to_them(&self, eyes: &Eyes, at: Option<&str>, what: &str) -> Result<Became, String> {
+        let Tools { desk, targets, .. } = self.tools;
+        let at = match at {
+            Some(at) => Some(targets.place_of(at).await?),
+            None => None,
+        };
+        let became = Cell::new(Became::Done);
+        let done = async {
+            match at {
+                Some(at) => became.set(shows(&**desk, eyes, at, targets.shown()).await),
+                None => pending().await,
+            }
+        };
+        let reply = self.turn.leaves_to_them(what, at, Box::pin(done)).await;
+        Ok(match reply {
+            Reply::No => Became::Left,
+            Reply::Yes | Reply::YesToAll(_) => became.get(),
+            Reply::Else(_) | Reply::Nothing | Reply::Gone => Became::Open,
+        })
     }
 }
 

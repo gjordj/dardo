@@ -23,6 +23,8 @@ pub static YES: LazyLock<Rows> = LazyLock::new(|| Rows::of(|row| vec![OK, row.ye
 pub static GOES: LazyLock<Rows> = LazyLock::new(|| Rows::of(|row| vec![OK, row.yes, row.go_on], beside_a_yes));
 /// A yes that money may go by.
 pub static PAYS: LazyLock<Rows> = LazyLock::new(|| Rows::of(|row| vec![row.pays], beside_a_no));
+/// They have done what only they could do.
+pub static DONE: LazyLock<Rows> = LazyLock::new(|| Rows::of(|row| vec![row.done], beside_a_no));
 /// Neither a yes nor a no.
 pub static THANKS: LazyLock<Rows> = LazyLock::new(|| Rows::of(|row| vec![row.thanks], |_| vec![]));
 pub static NO: LazyLock<Rows> = LazyLock::new(|| Rows::of(|row| vec![STOP, row.stop, row.cancel, row.no], beside_a_no));
@@ -77,7 +79,7 @@ fn beside_a_yes(row: &'static Answers) -> Vec<&'static str> {
     [ja(row), vec![row.thanks]].concat()
 }
 
-/// And beside what says itself that money goes out.
+/// And beside what says itself that money goes out, or that something is done.
 fn beside_a_no(row: &'static Answers) -> Vec<&'static str> {
     [ja(row), vec![OK, row.yes, row.go_on, row.thanks]].concat()
 }

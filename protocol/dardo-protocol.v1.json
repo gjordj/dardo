@@ -436,7 +436,7 @@
     },
     "ConfirmRequest": {
       "x-events": ["confirm.request"], "x-direction": "brain-to-client",
-      "description": "summary says what will happen, in the language the user talks in. A client without UI answers from its policy; the default is deny. A timeout is a denial. by_itself, only for clients that announce countdown, and true: the user said that nobody has to ask them. The client shows what is about to happen and how to stop it, waits a few seconds, longer while somebody talks, and then answers yes. pays, and true: money goes out. With by_itself a client gives them three seconds at least, also when its user wants no countdown. Without it, the question waits without an end, whatever countdown_s says: a client that hears nothing answers nothing. Its summary also says what to say, since a yes alone is not enough out loud. The same confirm_id once more is the same question in other words: they said only yes. payment is there whenever pays is.",
+      "description": "summary says what will happen, in the language the user talks in. A client without UI answers from its policy; the default is deny. A timeout is a denial. by_itself, only for clients that announce countdown, and true: the user said that nobody has to ask them. The client shows what is about to happen and how to stop it, waits a few seconds, longer while somebody talks, and then answers yes. pays, and true: money goes out. With by_itself a client gives them three seconds at least, also when its user wants no countdown. Without it, the question waits without an end, whatever countdown_s says: a client that hears nothing answers nothing. Its summary also says what to say, since a yes alone is not enough out loud. The same confirm_id once more is the same question in other words: they said only yes. payment is there whenever pays is. theirs, and true: it asks nothing. summary says what only the user can do, such as to tick the box that asks whether they are a person, and nobody does it for them. The client shows it as it is, with a way to say that it is done (approved) and one to leave it (not approved), until they say so or the label is another: the brain sees by itself that they did it, and gives up after countdown_s.",
       "type": "object", "required": ["confirm_id", "summary", "countdown_s"], "additionalProperties": false,
       "properties": {
         "confirm_id": {"type": "string"},
@@ -445,13 +445,15 @@
         "countdown_s": {"type": "number"},
         "by_itself": {"type": "boolean"},
         "pays": {"type": "boolean"},
-        "payment": {"$ref": "#/$defs/Payment"}
+        "payment": {"$ref": "#/$defs/Payment"},
+        "theirs": {"type": "boolean"}
       },
       "examples": [
         {"confirm_id": "0004", "cmd_id": "0004", "summary": "Send the message?", "countdown_s": 60},
         {"confirm_id": "0005", "cmd_id": "0005", "summary": "Envío el mensaje", "countdown_s": 60, "by_itself": true},
         {"confirm_id": "0006", "cmd_id": "0006", "summary": "Pay $41.20? Say “yes, pay”", "countdown_s": 60, "pays": true, "payment": {"amount": "$41.20"}},
-        {"confirm_id": "0007", "cmd_id": "0007", "summary": "Pago 18,40 € a «Tostado»", "countdown_s": 60, "by_itself": true, "pays": true, "payment": {"amount": "18,40 €", "to": "Tostado"}}
+        {"confirm_id": "0007", "cmd_id": "0007", "summary": "Pago 18,40 € a «Tostado»", "countdown_s": 60, "by_itself": true, "pays": true, "payment": {"amount": "18,40 €", "to": "Tostado"}},
+        {"confirm_id": "0008", "cmd_id": null, "summary": "Tick the box “I'm not a robot”", "countdown_s": 180, "theirs": true}
       ]
     },
     "Payment": {

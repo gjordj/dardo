@@ -13,7 +13,7 @@ use dardo_instant::Last;
 use dardo_kernel::SessionClock;
 use dardo_kernel::job::unless;
 use dardo_lines::Element;
-use dardo_live::{NOT_UNDERSTOOD, PAST_LASTS};
+use dardo_live::{NOT_UNDERSTOOD, PAST_LASTS, THEIRS_LASTS};
 use dardo_planner::LineId;
 use dardo_protocol::brain::{
     AxResult, CommandResult, CommandResults, ConfirmReply, DrawEvent, DrawKind, Speaker, Unread,
@@ -42,6 +42,8 @@ pub const LISTS_WITHIN: Duration = Duration::from_secs(2);
 pub const TELLS_WITHIN: Duration = Duration::from_millis(300);
 /// How often somebody looks whether what they are to pay with is still there.
 const LOOKS_EVERY: Duration = Duration::from_secs(3);
+/// Once it was seen that they have done what only they can, they may begin to say so for so long.
+const SAY_SO_WITHIN: Duration = Duration::from_secs(2);
 
 pub struct Client {
     pub wire: Rc<Wire>,
@@ -67,6 +69,8 @@ pub struct Client {
     does: RefCell<Effects>,
     /// The same question in other words, for who says yes and not to what.
     again: RefCell<Option<Again>>,
+    /// What only they could do, and when it was seen that they had.
+    done: RefCell<Option<(Question, Instant)>>,
     /// For their ears: whether one waited when they began to talk.
     asked: Arc<AtomicBool>,
     /// To a program in a terminal.
@@ -124,6 +128,7 @@ impl Client {
             matter: Cell::default(),
             does: RefCell::default(),
             again: RefCell::default(),
+            done: RefCell::default(),
             asked,
             sent: Sent::default(),
             found: Waiting::default(),
@@ -180,10 +185,18 @@ impl Client {
         })
     }
 
+    /// What only they could do, when it was seen a moment ago that they had: they may be saying
+    /// so just now.
+    pub fn just_done(&self) -> Option<Question> {
+        let done = self.done.borrow();
+        let (question, at) = done.as_ref()?;
+        (at.elapsed() < SAY_SO_WITHIN).then(|| question.clone())
+    }
+
     /// The user begins to talk. What they say can be the answer to a line that
     /// waits for them now, and to no later one.
     pub fn begins(&self) -> Option<Question> {
-        let question = self.question();
+        let question = self.question().or_else(|| self.just_done());
         self.asked.store(question.is_some(), Ordering::Relaxed);
         question
     }
@@ -336,6 +349,33 @@ impl Client {
         self.waits_for(asks, pending()).await
     }
 
+    /// `what` only they can do, and nobody is asked anything. A yes says that they have done it,
+    /// and so does it when `done` ends: then that can be seen.
+    pub async fn leaves_to_them(&self, what: String, done: impl Future<Output = ()>) -> Reply {
+        let done = async {
+            done.await;
+            self.done
+                .replace(self.question().map(|question| (question, Instant::now())));
+        };
+        let asks = Asks {
+            line: None,
+            summary: what,
+            by_itself: false,
+            matter: Matter::Theirs,
+            does: Effects::new(),
+            again: None,
+            within: THEIRS_LASTS,
+            payment: None,
+            paying: None,
+        };
+        match self.waits_for(asks, done).await {
+            Reply::Gone => Reply::Yes,
+            reply => reply,
+        }
+    }
+
+    /// `gone`: what it is about is, and nobody has to answer. Only money and what they do
+    /// themselves can be.
     async fn waits_for(&self, asks: Asks, gone: impl Future<Output = ()>) -> Reply {
         let Asks {
             line,
@@ -363,6 +403,7 @@ impl Client {
             by_itself: by_itself.then_some(true),
             pays: is_money.then_some(true),
             payment,
+            theirs: (matter == Matter::Theirs).then_some(true),
         };
         if let Some(paying) = &paying {
             paying.asks(&request.confirm_id);
@@ -372,10 +413,11 @@ impl Client {
             request: ConfirmRequest { summary, ..request },
             until: Instant::now() + within,
         }));
-        let has_no_end = is_money && !by_itself;
-        let reply = match has_no_end {
-            true => unless(gone, answer.comes()).await.unwrap_or(Some(Reply::Gone)),
-            false => answer.within(within + ANSWERS_LATER).await,
+        let reply = match matter {
+            Matter::Money if !by_itself => unless(gone, answer.comes()).await.unwrap_or(Some(Reply::Gone)),
+            // The app counts nothing of this.
+            Matter::Theirs => unless(gone, answer.within(within)).await.unwrap_or(Some(Reply::Gone)),
+            _ => answer.within(within + ANSWERS_LATER).await,
         };
         self.again.take();
         let reply = reply.unwrap_or(Reply::Nothing);
@@ -901,6 +943,67 @@ mod tests {
                 "{says:?}"
             );
         }
+    }
+
+    /// They tick the box that asks whether they are a person, say so, or leave it.
+    #[tokio::test(start_paused = true)]
+    async fn what_only_they_can_do_waits_until_it_is_done() {
+        const TICK: &str = "Tick the box “I'm not a robot”";
+        let (client, mut app) = client();
+        let seconds = Duration::from_secs;
+        for (says, sees_it_after, reply, waited) in [
+            (Some("ya está"), None, Reply::Yes, 5),
+            (Some("vale, voy"), None, Reply::Nothing, 180),
+            (Some("déjalo"), None, Reply::No, 5),
+            (None, Some(8), Reply::Yes, 8),
+            (None, None, Reply::Nothing, 180),
+        ] {
+            let done = async {
+                match sees_it_after {
+                    Some(time) => sleep(seconds(time)).await,
+                    None => pending().await,
+                }
+            };
+            let start = Instant::now();
+            let (came, ()) = join(client.leaves_to_them(TICK.into(), done), async {
+                assert_eq!(next(&mut app).1["label"], "Waiting for you", "nothing is at work");
+                let asked = next(&mut app).1;
+                assert_eq!((&asked["summary"], &asked["theirs"]), (&json!(TICK), &json!(true)));
+                assert_eq!((asked.get("by_itself"), asked.get("pays")), (None, None));
+                sleep(seconds(5)).await;
+                if let Some(words) = says {
+                    assert!(client.hears(words, client.question().as_ref()), "{words}");
+                }
+            })
+            .await;
+            assert_eq!((came, start.elapsed().as_secs()), (reply, waited), "{says:?}");
+            assert_eq!(client.question(), None);
+            // Whoever begins to say so now says nothing new.
+            let seen = client.begins();
+            assert_eq!(seen.is_some(), sees_it_after.is_some(), "{says:?}");
+            assert_eq!(client.hears("ya está", seen.as_ref()), seen.is_some());
+            assert!(!client.hears("what does it cost?", seen.as_ref()));
+            sleep(SAY_SO_WITHIN).await;
+            assert_eq!(client.begins(), None);
+            assert_eq!(
+                event_of(&mut app, ev::LABEL_UPDATED)["label"],
+                "Working",
+                "the card goes"
+            );
+        }
+        // On the card they press it.
+        let (came, ()) = join(client.leaves_to_them(TICK.into(), pending()), async {
+            let confirm_id = event_of(&mut app, ev::CONFIRM_REQUEST)["confirm_id"]
+                .as_str()
+                .unwrap()
+                .into();
+            client.confirmed(ConfirmReply {
+                confirm_id,
+                approved: true,
+            });
+        })
+        .await;
+        assert_eq!(came, Reply::Yes);
     }
 
     /// It has gone before they came back.

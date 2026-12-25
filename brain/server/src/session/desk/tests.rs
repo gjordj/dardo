@@ -3,10 +3,12 @@
 
 mod messages;
 
+use std::future::pending;
 use std::mem::take;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
+use dardo_gate::Reply as Says;
 use dardo_instant::did_not_run;
 use dardo_kernel::Config;
 use dardo_kernel::testing::{Reply, ScriptedModel};
@@ -851,6 +853,44 @@ async fn a_question_can_be_answered_by_voice() {
     assert!(timeout(Duration::from_secs(9), &mut deletes).await.is_err());
     answers("no");
     assert!(!deletes.await.unwrap().ran());
+}
+
+/// They see where it is, and Dardo does nothing until they have done it.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn what_only_they_can_do_has_a_ring_until_it_is_over() {
+    const RING: &str = "circle 214 498 24 @theirs keep";
+    for (can, lines) in [(json!(["draw"]), &[RING, "erase @theirs"][..]), (json!([]), &[])] {
+        let (world, live) = world(json!({"mode": "drive", "capabilities": can}), judged_by_words());
+        let desk = desk(&world, &live).await;
+        desk.tell(heard("fill in the form and send it", false));
+        let turn = desk.take_turn().unwrap();
+        let ticks = Box::pin(sleep(Duration::from_secs(8)));
+        let mut waits = turn.leaves_to_them("Tick the box", Some((214, 498)), ticks);
+        assert!(timeout(Duration::from_secs(7), &mut waits).await.is_err(), "it waits");
+        assert_eq!(world.app.lines(), lines[..lines.len().min(1)]);
+        let asked = &world.app.heard("confirm.request")[0];
+        assert_eq!(
+            (&asked["summary"], &asked["theirs"]),
+            (&json!("Tick the box"), &json!(true))
+        );
+        assert_eq!(world.app.labels().last().unwrap(), "Waiting for you");
+        assert_eq!(waits.await, Says::Yes);
+        sleep(Duration::from_millis(100)).await;
+        assert_eq!(world.app.lines(), lines);
+        assert_eq!(world.app.labels().last().unwrap(), "Working", "and the card goes");
+        // They stop it, and nothing stays on their screen.
+        let mut waits = turn.leaves_to_them("Tick the box", Some((214, 498)), Box::pin(pending()));
+        assert!(timeout(Duration::from_secs(7), &mut waits).await.is_err());
+        drop(waits);
+        sleep(Duration::from_millis(100)).await;
+        assert_eq!(world.app.lines(), [lines, lines].concat());
+        // Such as a yes on their phone.
+        let mut waits = turn.leaves_to_them("Say yes on your phone", None, Box::pin(pending()));
+        assert!(timeout(Duration::from_secs(7), &mut waits).await.is_err());
+        desk.answer("ya está", desk.question().as_ref());
+        assert_eq!(waits.await, Says::Yes);
+        assert_eq!(world.app.lines().len(), 2 * lines.len(), "it is nowhere on the screen");
+    }
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]

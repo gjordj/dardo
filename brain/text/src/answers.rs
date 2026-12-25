@@ -27,6 +27,10 @@ pub struct ToSay {
     pub cancel: &'static str,
     /// To money. In quotes as well.
     pub pays: &'static str,
+    /// To what only they can do: it is done.
+    pub done: &'static str,
+    /// The same: they do not want to do it. A no, and never a stop of everything else.
+    pub leave: &'static str,
 }
 
 static IN_ENGLISH: ToSay = ToSay {
@@ -34,12 +38,16 @@ static IN_ENGLISH: ToSay = ToSay {
     no: "No",
     cancel: "“cancel”",
     pays: "“yes, pay”",
+    done: "Done",
+    leave: "Leave it",
 };
 static IN_SPANISH: ToSay = ToSay {
     yes: "Sí",
     no: "No",
     cancel: "«cancela»",
     pays: "«sí, paga»",
+    done: "Ya está",
+    leave: "Déjalo",
 };
 
 /// Of whoever speaks this.
@@ -88,6 +96,8 @@ pub struct Answers {
     pub fillers: &'static str,
     /// Money goes out by it, and by nothing else in the row. No name of who or what is here.
     pub pays: &'static str,
+    /// They have done what only they could do. What can be "I will" as well is not here.
+    pub done: &'static str,
 }
 
 /// "Yes" in German and in Dutch, and a laugh in Spanish: "ja, ja, ja". Alone it is a yes only
@@ -102,6 +112,8 @@ pub static ANSWERS: [Answers; 12] = [
             no: "Non",
             cancel: "“annuler”",
             pays: "“oui, effectue le paiement”",
+            done: "C'est fait",
+            leave: "Laisse",
         },
         needs_marks: false,
         runs_on: false,
@@ -126,6 +138,8 @@ pub static ANSWERS: [Answers; 12] = [
         fillers: "tout de suite|c'est bon",
         pays: "paie|paye|payez|payer|paie-le|paye-le|paie ça|paye ça|achète|achète-le|achète ça|fais le paiement|\
                effectue le paiement|confirme le paiement|confirme l'achat|confirme la commande|passe la commande",
+        done: "c'est fait|fait|je l'ai fait|c'est terminé|terminé|j'ai terminé|c'est fini|fini|j'ai fini|c'est coché|\
+               voilà",
     },
     Answers {
         language: Language::German,
@@ -134,6 +148,8 @@ pub static ANSWERS: [Answers; 12] = [
             no: "Nein",
             cancel: "“stopp”",
             pays: "“ja, bezahlen”",
+            done: "Fertig",
+            leave: "Lass es",
         },
         needs_marks: false,
         runs_on: false,
@@ -165,6 +181,8 @@ pub static ANSWERS: [Answers; 12] = [
         pays: "bezahl|bezahle|bezahlen|zahle|bezahl es|bezahl das|bezahle es|bezahle das|zahl es|zahl das|kauf es|\
                kauf das|kaufe es|kaufe das|bestell es|bestell das|mach die zahlung|bestätige die zahlung|\
                bestätige den kauf|bestätige die bestellung",
+        done: "fertig|ist fertig|bin fertig|ich bin fertig|erledigt|ist erledigt|schon erledigt|gemacht|ist gemacht|\
+               hab ich gemacht|ich hab's gemacht|geschafft",
     },
     Answers {
         language: Language::Italian,
@@ -173,6 +191,8 @@ pub static ANSWERS: [Answers; 12] = [
             no: "No",
             cancel: "“annulla”",
             pays: "“sì, paga”",
+            done: "Fatto",
+            leave: "Lascia",
         },
         needs_marks: false,
         runs_on: false,
@@ -189,7 +209,7 @@ pub static ANSWERS: [Answers; 12] = [
         go_on: "continua|prosegui|procedi|vai|vai avanti|avanti",
         no: "no|ma no|non ancora|non ora|non adesso|non subito|certo che no|assolutamente no|meglio di no|aspetta|\
              aspetti|aspetta un attimo|aspetta un momento|un attimo|un momento|un secondo|un minuto|dopo|più tardi|\
-             non farlo|non lo fare|non fare niente|non inviare|non inviarlo|non mandarlo",
+             non farlo|non lo fare|non fare niente|non inviare|non inviarlo|non mandarlo|lascia",
         thanks: "grazie|grazie mille|molte grazie|bene|molto bene|benissimo|ottimo|perfetto|fantastico|bravo|brava|\
                  nessun problema",
         please: "per favore|per piacere|per cortesia|prego",
@@ -198,6 +218,7 @@ pub static ANSWERS: [Answers; 12] = [
         fillers: "subito",
         pays: "paga|pagalo|pagala|paga pure|compra|compralo|comprala|fai il pagamento|conferma il pagamento|\
                procedi con il pagamento|conferma l'acquisto|conferma l'ordine",
+        done: "fatto|è fatto|già fatto|ecco fatto|l'ho fatto|finito|ho finito|terminato|ho terminato",
     },
     Answers {
         language: Language::Portuguese,
@@ -206,6 +227,8 @@ pub static ANSWERS: [Answers; 12] = [
             no: "Não",
             cancel: "“cancela”",
             pays: "“sim, confirma o pagamento”",
+            done: "Feito",
+            leave: "Deixa",
         },
         needs_marks: false,
         runs_on: false,
@@ -233,6 +256,8 @@ pub static ANSWERS: [Answers; 12] = [
         fillers: "agora mesmo|tudo bem",
         pays: "paga|pague|pagar|compra|compre|comprar|faz o pagamento|faça o pagamento|confirma o pagamento|\
                confirme o pagamento|confirma a compra|confirme a compra",
+        done: "feito|está feito|tá feito|já está|já está feito|já fiz|está pronto|já está pronto|terminei|\
+               já terminei|acabei|já acabei",
     },
     Answers {
         language: Language::Dutch,
@@ -241,6 +266,8 @@ pub static ANSWERS: [Answers; 12] = [
             no: "Nee",
             cancel: "“annuleren”",
             pays: "“ja, betaal maar”",
+            done: "Klaar",
+            leave: "Laat het",
         },
         needs_marks: false,
         runs_on: false,
@@ -259,7 +286,7 @@ pub static ANSWERS: [Answers; 12] = [
         no: "nee|neen|nee hoor|nehor|niet|nog niet|niet nu|nu niet|niet doen|doe het niet|doe dat niet|doe maar niet|\
              liever niet|beter niet|natuurlijk niet|zeker niet|nooit|wacht|wacht even|wacht eens|moment|momentje|\
              een moment|een momentje|een seconde|een minuut|een ogenblik|straks|zo meteen|zometeen|niet versturen|\
-             niet verzenden|stuur het niet",
+             niet verzenden|stuur het niet|laat het",
         thanks: "bedankt|dank je|dank je wel|dankjewel|dank u|dank u wel|mooi|perfect|geweldig|super|goed|heel goed|\
                  prima|fijn|geen probleem",
         please: "alsjeblieft|alstublieft",
@@ -268,6 +295,8 @@ pub static ANSWERS: [Answers; 12] = [
         fillers: "meteen",
         pays: "betaal|betaal het|betaal dat|betaal maar|betalen|koop het|koop dat|koop maar|bevestig de betaling|\
                bevestig de aankoop|plaats de bestelling",
+        done: "klaar|is klaar|het is klaar|ik ben klaar|gedaan|is gedaan|het is gedaan|ik heb het gedaan|gebeurd|\
+               het is gebeurd|gelukt|het is gelukt",
     },
     Answers {
         language: Language::Polish,
@@ -276,6 +305,8 @@ pub static ANSWERS: [Answers; 12] = [
             no: "Nie",
             cancel: "“anulować”",
             pays: "“tak, zapłać to”",
+            done: "Gotowe",
+            leave: "Zostaw",
         },
         needs_marks: false,
         runs_on: false,
@@ -298,6 +329,8 @@ pub static ANSWERS: [Answers; 12] = [
         before: "więc|i|a|teraz|już",
         fillers: "od razu",
         pays: "zapłać|zapłać to|zapłać za to|kup|kup to|potwierdź płatność|potwierdź zakup|złóż zamówienie",
+        done: "gotowe|już gotowe|zrobione|już zrobione|zrobiłem|zrobiłam|już zrobiłem|już zrobiłam|skończyłem|\
+               skończyłam",
     },
     Answers {
         language: Language::Greek,
@@ -306,6 +339,8 @@ pub static ANSWERS: [Answers; 12] = [
             no: "Όχι",
             cancel: "“ακύρωση”",
             pays: "“ναι, πλήρωσέ το”",
+            done: "Έτοιμο",
+            leave: "Άσε",
         },
         needs_marks: false,
         runs_on: false,
@@ -328,6 +363,7 @@ pub static ANSWERS: [Answers; 12] = [
         fillers: "αμέσως",
         // "Πλήρωσε" alone is "they paid", too.
         pays: "πλήρωσέ το|αγόρασέ το|κάνε την πληρωμή|κάνε την αγορά|επιβεβαίωσε την πληρωμή|επιβεβαίωσε την αγορά",
+        done: "έτοιμο|είναι έτοιμο|έτοιμος|έτοιμη|το έκανα|τελείωσα|τελείωσε",
     },
     Answers {
         language: Language::Arabic,
@@ -336,6 +372,8 @@ pub static ANSWERS: [Answers; 12] = [
             no: "لا",
             cancel: "“إلغاء”",
             pays: "“نعم، ادفع”",
+            done: "تم",
+            leave: "اتركه",
         },
         needs_marks: false,
         runs_on: false,
@@ -354,6 +392,7 @@ pub static ANSWERS: [Answers; 12] = [
         before: "طيب|إذن|يعني|الآن",
         fillers: "فورا|حالا",
         pays: "ادفع|ادفعه|ادفعها|اشتره|اشترها|أكد الدفع|أكد الشراء|أكد الطلب|قم بالدفع|أتمم الدفع",
+        done: "تم|تم ذلك|انتهيت|لقد انتهيت|فعلت|فعلت ذلك|فعلتها|جاهز",
     },
     Answers {
         language: Language::Japanese,
@@ -362,6 +401,8 @@ pub static ANSWERS: [Answers; 12] = [
             no: "いいえ",
             cancel: "“キャンセル”",
             pays: "“はい、払って”",
+            done: "できました",
+            leave: "やめておく",
         },
         needs_marks: true,
         runs_on: true,
@@ -381,7 +422,7 @@ pub static ANSWERS: [Answers; 12] = [
              まだです|まだだめ|今はまだ|今はだめ|今はダメ|待って|待ってください|ちょっと待って|ちょっと待ってください|\
              しないで|しないでください|やらないで|やらないでください|違う|違います|後で|あとで|後にして|いらない|\
              いりません|送らないで|送らないでください|送信しないで|送信しないでください|いや いいよ|いや いいです|\
-             いいえ 大丈夫です|いえ 大丈夫です|いいえ 結構です|いえ 結構です|もう結構です",
+             いいえ 大丈夫です|いえ 大丈夫です|いいえ 結構です|いえ 結構です|もう結構です|やめておく|やめておきます",
         // "うん" is how a hum is written down.
         thanks: "ありがとう|ありがとうございます|どうもありがとう|どうもありがとうございます|どうも|いいね|すごい|\
                  最高|完璧|完璧です|素晴らしい|問題ない|問題ありません|うん",
@@ -392,6 +433,8 @@ pub static ANSWERS: [Answers; 12] = [
         fillers: "いいです|今すぐ",
         pays: "払って|払ってください|支払って|支払ってください|支払いをして|支払いをしてください|購入して|\
                購入してください|買って|買ってください|注文して|注文してください|決済して|決済してください",
+        done: "できました|できた|もうできました|もうできた|終わりました|終わった|もう終わりました|\
+               もう終わった|完了|完了です|完了しました|済みました|やりました",
     },
     Answers {
         language: Language::Korean,
@@ -400,6 +443,8 @@ pub static ANSWERS: [Answers; 12] = [
             no: "아니요",
             cancel: "“취소해 주세요”",
             pays: "“네, 결제해 주세요”",
+            done: "다 했어요",
+            leave: "그냥 둬요",
         },
         needs_marks: false,
         runs_on: true,
@@ -416,7 +461,7 @@ pub static ANSWERS: [Answers; 12] = [
         no: "아니|아니요|아니오|아뇨|아니야|아니에요|아닙니다|안 돼|안 돼요|안 됩니다|하지 마|하지 마세요|아직|\
              아직 아니야|아직 아니에요|아직 안 돼|아직 안 돼요|나중에|이따가|잠깐|잠깐만|잠깐만요|잠시만|잠시만요|\
              기다려|기다려 줘|기다려 주세요|싫어|싫어요|실어|필요 없어|필요 없어요|보내지 마|보내지 마세요|아니 괜찮아|\
-             아니 괜찮아요|아니요 괜찮아요|아니요 괜찮습니다",
+             아니 괜찮아요|아니요 괜찮아요|아니요 괜찮습니다|그냥 둬|그냥 둬요|그냥 두세요",
         thanks: "고마워|고마워요|고맙습니다|감사합니다|감사해요|잘했어|잘했어요|최고|최고야|완벽해|완벽해요|문제없어|\
                  문제없어요|음|흠",
         please: "부탁해|부탁해요|부탁합니다|부탁드려요|부탁드립니다|제발",
@@ -425,6 +470,7 @@ pub static ANSWERS: [Answers; 12] = [
         fillers: "바로",
         pays: "결제해|결제해 줘|결제해 주세요|결제하세요|지불해|지불해 줘|지불해 주세요|구매해|구매해 줘|\
                구매해 주세요|주문해|주문해 줘|주문해 주세요",
+        done: "다 했어|다 했어요|다 했습니다|했어|했어요|했습니다|완료|완료했어요|완료했습니다|끝났어|끝났어요|끝났습니다",
     },
     Answers {
         language: Language::Chinese,
@@ -433,6 +479,8 @@ pub static ANSWERS: [Answers; 12] = [
             no: "不要",
             cancel: "“取消”",
             pays: "“好的，确认付款”",
+            done: "完成了",
+            leave: "不用了",
         },
         needs_marks: false,
         runs_on: true,
@@ -458,6 +506,7 @@ pub static ANSWERS: [Answers; 12] = [
         fillers: "立刻|立即",
         pays: "付款|付款吧|付钱|付錢|付钱吧|付錢吧|支付|支付吧|购买|購買|买吧|買吧|确认付款|確認付款|确认支付|\
                確認支付|确认购买|確認購買|下单|下單|下单吧|下單吧",
+        done: "完成|完成了|已完成|已经完成|已經完成|好了|已经好了|已經好了|弄好了|做好了|搞定|搞定了",
     },
     Answers {
         language: Language::Vietnamese,
@@ -466,6 +515,8 @@ pub static ANSWERS: [Answers; 12] = [
             no: "Không",
             cancel: "“hủy đi”",
             pays: "“có, thanh toán đi”",
+            done: "Xong rồi",
+            leave: "Bỏ qua",
         },
         needs_marks: true,
         runs_on: false,
@@ -479,7 +530,7 @@ pub static ANSWERS: [Answers; 12] = [
         go_on: "tiếp tục|tiếp tục đi|cứ tiếp tục|cứ tiếp tục đi|tiếp đi",
         no: "không|không phải|không cần|không cần đâu|không được|không muốn|không đâu|không bao giờ|đừng|đừng làm|\
              đừng làm vậy|chưa|chưa được|chưa đâu|khoan|khoan đã|đợi|đợi đã|đợi chút|đợi một chút|chờ|chờ đã|\
-             chờ chút|chờ một chút|để sau|lát nữa|tất nhiên là không|dĩ nhiên là không|đừng gửi",
+             chờ chút|chờ một chút|để sau|lát nữa|tất nhiên là không|dĩ nhiên là không|đừng gửi|bỏ qua|bỏ qua đi",
         // "Ừ" is how a hum is written down, and "dạ" says no more than "I hear you".
         thanks: "cảm ơn|cám ơn|cảm ơn bạn|cám ơn bạn|cảm ơn nhiều|cám ơn nhiều|tốt|tốt lắm|rất tốt|tuyệt|tuyệt vời|\
                  hoàn hảo|không sao|không sao đâu|không có gì|ừ|ừm|dạ",
@@ -489,6 +540,7 @@ pub static ANSWERS: [Answers; 12] = [
         fillers: "được rồi|ngay|ngay bây giờ|đi|luôn",
         pays: "thanh toán|thanh toán đi|cứ thanh toán đi|trả tiền|trả tiền đi|mua đi|mua nó|mua nó đi|\
                xác nhận thanh toán|đặt hàng|đặt hàng đi",
+        done: "xong|xong rồi|đã xong|đã xong rồi|làm xong rồi|tôi làm xong rồi|hoàn thành|đã hoàn thành",
     },
 ];
 
@@ -498,13 +550,14 @@ mod tests {
     use crate::unicode::{lower_without_marks, nfkc};
 
     /// What means the same in a row: a yes to what waits is a yes, and what stops is a no.
-    fn meanings(row: &Answers) -> [(&'static str, Vec<&'static str>); 5] {
+    fn meanings(row: &Answers) -> [(&'static str, Vec<&'static str>); 6] {
         [
             ("yes", vec![row.yes, row.go_on]),
             ("no", vec![row.stop, row.cancel, row.no]),
             ("mute", vec![row.mute]),
             ("thanks", vec![row.thanks]),
             ("pay", vec![row.pays]),
+            ("done", vec![row.done]),
         ]
     }
 

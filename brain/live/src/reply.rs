@@ -246,10 +246,15 @@ pub async fn run(
             // Before the look: a job would go on changing the screen.
             doer.make_room().await;
         }
+        let is_theirs = command.as_ref().is_ok_and(Command::is_theirs);
+        if is_theirs {
+            // They may be quicker than the lines before it.
+            to_recheck = limits.shown.filter(|_| limits.recheck);
+        }
         let points = command.as_ref().map(Command::points).unwrap_or_default();
         if let Some(shown) = to_recheck.filter(|_| !points.is_empty()) {
             // What it opened covers what is in the screenshot.
-            if doer.acted.is_some_and(|act| act.opened) {
+            if is_theirs || doer.acted.is_some_and(|act| act.opened) {
                 doer.looks().await;
             }
             if eyes.moved(shown, points).await {
@@ -265,6 +270,10 @@ pub async fn run(
             Ok(_) if stuck => doer.refused(&line, AFTER_A_FAILURE),
             Ok(command) => doer.run(&line, command).await,
         };
+        if is_theirs {
+            // It was their screen until now.
+            to_recheck = limits.shown;
+        }
         stuck |= !outcome.went_well;
         reply.borrow_mut().commands[n].1 = Some(outcome);
         n += 1;

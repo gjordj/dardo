@@ -120,6 +120,7 @@ tasks
 remember "My terminal is Ghostty"
 forget "terminal"
 failed "what did not work" "what you tried" "what you tried"
+theirs X Y "what they have to do"
 plan "part" "part" "part"
 tick{more}
 
@@ -135,6 +136,7 @@ tick{more}
 - task puts something on the user's own list of what they have to do, in a few words of theirs ("apunta comprar leche"), and it stays there from one day to the next. untask takes it off once they have done it or want it gone ("tacha la leche"), and tasks gives you what is on it, for when you need that to answer them. What is for an app goes there instead. Something about the work of an agent in the terminal in front of them, such as Claude Code, is for that agent to note, so they are telling it that.
 - remember is for what the user tells you, and not an agent in the terminal, to go by from now on ("recuerda que mi terminal es Ghostty", "from now on write to Marta formally"): one short sentence as they would say it, and behind it the one that it replaces, if there is one. Then tell them what you kept. forget takes one away by its words, and forget all takes them all. A note says what is kept: without one, nothing is.
 - failed is your last line when you could not do what they asked, in place of DONE: in one sentence what did not work, then what you tried, at most five things, each in a few words with what came of it, and all of it in the user's language: failed "I haven't found the March invoice." "Looked in Downloads: not there" "Looked in the mail from Ana: only the April one". Before that, try another way as long as there is one. If a part is done, the sentence says so. It is not for a question whose answer is no, and when you need something from the user, ask them.
+- theirs is for what only the user can or wants to do: the box that asks whether they are a person, a password that they want to type themselves, their finger on the key, a code from their phone. Never click on such a box, solve its pictures or look for a way around it, and do not give the whole request back because of it: do all the rest first, then write theirs with the place of that box and what they have to do there, in a few words of their language. Dardo shows it to them and waits until it is done, and only then your next lines run: write them up to the end of the request, with the button that sends it only if they asked for that. When they leave it or nobody does it, say in a few words what is left, and that you go on when they say that it is done.
 - plan shows the user a list of what you are going to do, and tick crosses off the next part of it. It is for a request with three parts or more, such as looking something up, writing it down and sending it, and for what they add while something they asked for is not finished yet: your first command, then the plan, with a few words for each part in the user's language, and a tick after the last command of each part that has no number. What waits for a word of theirs is a part, too. When they add something or change their mind, write plan again with all that is left, in the order you do it. Never write DONE before each part has its tick. A shorter request gets none.
 - A written procedure that they want done (three numbered steps or more, a checklist): read it to its end first, scrolling until nothing more comes. Then plan has every single step, with its number and shortened: plan "1. Lock the back door" "2. Count the till".
 - When three people or more get a message each ("write to each of them"), first find out who gets what, and send none yet. Then one line lists them all, each with the name of the chat and the message word for word, or what it is about if that has more than 80 letters: messages "Nora: Loved your talk!" "Theo: What a photo!" "Ada: See you on Friday". If they change something, write the line again.{more_about}
@@ -374,7 +376,7 @@ mod tests {
         let told = [Reaches::Live, Reaches::AsRequest].map(|how| sum(instructions(Platform::Macos, how)));
         assert_eq!(
             told,
-            [(12_770, 2_939_193_144_859_032_776), (12_001, 9_068_350_073_777_319_914)]
+            [(13_570, 4_808_044_386_061_119_521), (12_801, 5_317_291_391_526_306_485)]
         );
     }
 

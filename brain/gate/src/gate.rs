@@ -29,7 +29,7 @@ use crate::typed_line::is_a_sentence;
 use crate::verdict::{Action, Verdict};
 use crate::words::names_a_password;
 use crate::yes_or_no::says_to_pay;
-use crate::{fast_path, floor, own, question, risk, stays};
+use crate::{fast_path, floor, own, person, question, risk, stays};
 
 /// Why what they dictated is not sent, for the model.
 const LEAVE_IT: &str = "they asked you to write it, not to send it: leave it in its field, and ask nothing";
@@ -251,6 +251,9 @@ impl Gate {
 
     async fn judge(&self, case: risk::Case<'_>, held: &Held, landing: &Landing, fast: bool) -> Verdict {
         let cmd = case.cmd;
+        if let Some(verdict) = person::judge(cmd, case.elements) {
+            return verdict;
+        }
         // Of one with a number in a list, what has the keys is among the targets only.
         let on = [&landing.targets[..], case.elements].concat();
         if let Some(verdict) = stays::judge(cmd, &on, held, self.settings.platform) {
