@@ -46,11 +46,9 @@ async fn waits_for_them(replies: impl IntoIterator<Item = Reply>) -> World {
     world.is_asked().await;
     let read = world.scene.borrow().read(now());
     assert_eq!(read.asks.as_deref(), Some("Marca la casilla"));
-    assert_eq!(
-        (read.answers, read.drawings),
-        (Some(["Déjalo", "Ya está"]), 1),
-        "and a ring"
-    );
+    assert_eq!(read.answers, Some(["Déjalo", "Ya está"]));
+    // The hands draw the ring, and it can come a moment later.
+    world.sees(|read| read.drawings == 1).await;
     world.pass(5.0).await;
     assert!(world.did().is_empty(), "it waits, and does not press the box");
     assert_eq!(world.model.turns(), 1);
