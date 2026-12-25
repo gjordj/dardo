@@ -742,6 +742,11 @@ pub fn only_refuses(words: &str) -> bool {
         })
 }
 
+/// The same, and they name it. A "no" or a "wait" does not.
+pub fn names_what_not(words: &str) -> bool {
+    only_refuses(words) && !AskedFor::in_words(words).wants.refused.is_empty()
+}
+
 /// "And to Juan, too": it is about what they asked for before.
 pub fn refers_back(words: &str) -> bool {
     static BACK: LazyLock<Regex> = LazyLock::new(|| word(&[tables::REFERS_BACK]));
@@ -1421,6 +1426,30 @@ mod tests {
             "escribe el código de verificación 482913",
         ] {
             assert_eq!(*AskedFor::in_words(code).text(), Text::GoesOut, "{code}");
+        }
+    }
+
+    #[test]
+    fn a_no_can_say_to_what() {
+        for words in [
+            "don't send any more",
+            "no mandes más",
+            "a los demás no se lo mandes",
+            "no lo envíes todavía",
+            "but don't close anything",
+        ] {
+            assert!(names_what_not(words), "{words}");
+        }
+        for words in [
+            "no",
+            "wait",
+            "espera",
+            "gracias",
+            "envíalo",
+            "don't send it, call them",
+            "",
+        ] {
+            assert!(!names_what_not(words), "{words}");
         }
     }
 

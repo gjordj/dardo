@@ -251,8 +251,13 @@ impl Asked {
         }
     }
 
+    /// See [`Agreed::is_held_back`].
+    pub fn holds_a_list_back(&self) -> bool {
+        self.agreed.borrow().as_ref().is_some_and(Agreed::is_held_back)
+    }
+
     /// See [`Agreed::is_clear`].
-    fn is_clear(&self) {
+    pub fn is_clear(&self) {
         self.agreed.borrow_mut().iter_mut().for_each(Agreed::is_clear);
     }
 

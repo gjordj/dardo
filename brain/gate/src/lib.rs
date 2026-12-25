@@ -72,7 +72,7 @@ mod word_tables;
 pub mod words;
 mod yes_or_no;
 
-pub use asked_for::{AskedFor, refers_back};
+pub use asked_for::{AskedFor, names_what_not, refers_back};
 pub use asks_first::asks_first;
 pub use effect::Effect;
 pub use fields::{

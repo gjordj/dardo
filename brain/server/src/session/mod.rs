@@ -378,7 +378,15 @@ impl Session {
         if !is_stop(words) {
             let client = &self.place.client;
             client.overhears(words);
-            return client.hears(words, seen) || self.planning.overhears(words);
+            if client.hears(words, seen) {
+                return true;
+            }
+            let is_answer = self.planning.overhears(words);
+            if is_answer {
+                let trace = || self.place.orders(words, by, came.clone());
+                self.planning.hands_on(words, trace);
+            }
+            return is_answer;
         }
         // To a line that waited for them it was a no, and that is all.
         let is_for_an_app = is_cancel(words) && seen.is_none();

@@ -14,7 +14,7 @@ use std::panic::AssertUnwindSafe;
 use std::rc::{Rc, Weak};
 
 use dardo_data::{By, End};
-use dardo_gate::{AskedFor, is_an_answer};
+use dardo_gate::{AskedFor, is_an_answer, names_what_not};
 use dardo_kernel::job::unless;
 use dardo_kernel::model::Space;
 use dardo_kernel::online::{OFFLINE, Online};
@@ -237,16 +237,35 @@ impl Planning {
     /// They want `more` of this task, too, and `asked` for it. `trace`: the order of
     /// theirs that says so. False: it is over, or whoever does it cannot be told.
     pub fn adds(&self, task: u64, more: &str, asked: AskedFor, trace: Trace) -> bool {
-        let mut errand = self.more.borrow_mut();
-        let errand = errand.as_mut().filter(|_| self.place.board.current() == Some(task));
-        let Some(errand) = errand.filter(|errand| errand.words.send(more.into()).is_ok()) else {
-            return false;
-        };
-        if let Some(cause) = self.asked.borrow().upgrade() {
+        let is_told = self.tells(task, more, trace);
+        if is_told && let Some(cause) = self.asked.borrow().upgrade() {
             cause.adds(more, asked);
         }
+        is_told
+    }
+
+    /// Whoever does this task reads these words.
+    fn tells(&self, task: u64, words: &str, trace: Trace) -> bool {
+        let mut errand = self.more.borrow_mut();
+        let errand = errand.as_mut().filter(|_| self.place.board.current() == Some(task));
+        let Some(errand) = errand.filter(|errand| errand.words.send(words.into()).is_ok()) else {
+            return false;
+        };
         errand.along.push(trace);
         true
+    }
+
+    /// After [`Planning::overhears`]. "Don't send any more" asks for nothing, and still whoever
+    /// writes to the people on a list has to know: the next message would only ask them.
+    /// `trace`: see [`Planning::adds`].
+    pub fn hands_on(&self, words: &str, trace: impl FnOnce() -> Trace) {
+        let at_work = self.asked.borrow().upgrade();
+        if let Some(asked) = at_work.filter(|asked| names_what_not(words) && asked.holds_a_list_back())
+            && let Some(task) = self.place.board.current()
+            && self.tells(task, words, trace())
+        {
+            asked.is_clear();
+        }
     }
 
     fn by_a_model(&self) -> Result<Way, Refusal> {

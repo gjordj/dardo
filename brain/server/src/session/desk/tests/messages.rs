@@ -620,6 +620,30 @@ async fn who_wants_to_be_asked_about_each_is_asked_after_a_stop() {
     assert_eq!(questions, [ASKS, "Send the message to “Theo”?"]);
 }
 
+/// That asks for nothing, so it is no request of its own. The model has to hear it all the same.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn they_type_that_the_others_get_none() {
+    let skips = "skip 2 \"you said no\"\nskip 3 \"you said no\"\nDONE";
+    for words in [
+        "don't send any more",
+        "no mandes más",
+        "don't send it to anybody else",
+        "a los demás no se lo mandes",
+    ] {
+        let (world, model) = typed(&[words], "Theo", &[skips]).await;
+        let heard = model.prompt(model.turns() - 1);
+        assert!(heard.contains(words), "{heard}");
+        assert_eq!(went_out(&world), 1, "{words}");
+        assert_eq!(world.app.values("confirm.request", "summary"), [ASKS], "{words}");
+        let told = world.app.values("say", "text").pop().unwrap();
+        assert!(
+            told.starts_with("1 of 3 messages sent, 2 skipped")
+                || told.starts_with("1 de 3 mensajes enviados, 2 saltados"),
+            "{words}: {told}"
+        );
+    }
+}
+
 /// The model writes its list, and has not heard that.
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn whom_they_take_off_before_the_list_is_written_they_are_not_asked_about() {
