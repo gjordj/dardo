@@ -94,8 +94,8 @@ impl OnCompanion {
 
     /// The part of the pill at a place, and all of the pill.
     pub fn at(&self, place: Point) -> Option<(Target, Rect)> {
-        let pills = [self.painter.pressed(), self.painter.card()].into_iter().flatten();
-        let pill = pills.map(|area| area.grown(2.0)).find(|area| area.contains(place))?;
+        let mut pills = self.painter.catches().map(|area| area.grown(2.0));
+        let pill = pills.find(|area| area.contains(place))?;
         let button = self.painter.buttons().find(|(_, area)| area.contains(place));
         Some((Target::Pill(button.map(|(button, _)| button)), pill))
     }

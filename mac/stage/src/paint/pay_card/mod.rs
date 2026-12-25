@@ -76,8 +76,9 @@ struct Card {
     front: Front,
     back: Back,
     burns: Burns,
-    /// To where the pointer is, and when that was.
+    /// To where the pointer is, when that was, and whether it is on its way there.
     leans: ((f64, f64), Option<Instant>),
+    turns_to_it: bool,
 }
 
 impl PayCard {
@@ -129,6 +130,7 @@ impl PayCard {
         }
         let card = self.card.as_mut()?;
         card.show(self.canvas, paying, says, pointer, now);
+        let turns = card.turns_to_it.then_some(now);
 
         let is_still = self.canvas.look.is_still;
         let (up, area) = (paying.beat(now).up, card.area);
@@ -148,7 +150,7 @@ impl PayCard {
         let (display, zoom) = (self.display, self.canvas.zoom());
         let place = |size| moved(layout::below(size, area, display, zoom), 0.0, rises * zoom);
         let next = self.capsule.hang(says, true, place, now);
-        earliest([next, paying.changes(now)])
+        earliest([next, turns, paying.changes(now)])
     }
 
     /// Where the card is, as it lies.
@@ -231,6 +233,7 @@ impl Card {
             back,
             burns,
             leans: ((0.0, 0.0), None),
+            turns_to_it: false,
         }
     }
 
@@ -287,7 +290,11 @@ impl Card {
         } else {
             1.0 - (-FOLLOWS * passed.min(LONGEST_STEP)).exp()
         };
-        let at = (mix(at.0, to.0, way), mix(at.1, to.1, way));
+        let mut at = (mix(at.0, to.0, way), mix(at.1, to.1, way));
+        self.turns_to_it = (at.0 - to.0).hypot(at.1 - to.1) > 0.002;
+        if !self.turns_to_it {
+            at = to;
+        }
         self.leans = (at, Some(now));
         at
     }
@@ -300,4 +307,76 @@ fn toward(pointer: Point, card: Rect) -> (f64, f64) {
     let (x, y) = ((pointer.x - middle.x) / REACH.w, (middle.y - pointer.y) / REACH.h);
     let near = (2.0 - x.abs().max(y.abs())).clamp(0.0, 1.0);
     (x.clamp(-1.0, 1.0) * near, y.clamp(-1.0, 1.0) * near)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use super::*;
+    use crate::payment::tests::{WORDS, coffee};
+    use crate::theme::Look;
+
+    fn canvas(is_still: bool) -> Canvas {
+        Canvas {
+            look: Look {
+                is_still,
+                ..Look::default()
+            },
+            scale: 2.0,
+            still_at: None,
+        }
+    }
+
+    #[test]
+    fn it_leans_to_a_pointer_that_is_near() {
+        let card = Rect::new(100.0, 100.0, 340.0, 214.0);
+        let at = |x: f64, y: f64| toward(card.center().moved(x, y), card);
+        assert_eq!(at(0.0, 0.0), (0.0, 0.0));
+        assert_eq!((at(240.0, 0.0), at(0.0, -165.0)), ((0.5, 0.0), (0.0, 0.5)));
+        assert_eq!(at(-480.0, 0.0), (-1.0, 0.0), "no more than so");
+        assert_eq!(
+            (at(-720.0, 0.0).0, at(1000.0, 90.0).0),
+            (-0.5, 0.0),
+            "flat again far away"
+        );
+    }
+
+    #[test]
+    fn it_paints_until_it_has_turned_to_the_pointer_and_then_rests() {
+        let start = Instant::now();
+        let paying = Paying::new((coffee(), "Pay?".into()), WORDS, None, None, start);
+        for (is_still, turns) in [(false, true), (true, false)] {
+            let mut card = PayCard::new(canvas(is_still), Rect::new(0.0, 0.0, 1200.0, 800.0));
+            let mut show = |x: f64, ms: u64| {
+                let (says, now) = (Says::Payment(&paying, None), start + Duration::from_millis(ms));
+                let (middle, pointer) = (Point::new(300.0, 300.0), Point::new(x, 400.0));
+                card.show(Some(&paying), Some(&says), middle, pointer, now)
+            };
+            // Nobody was at it for a while: its light stands still.
+            for n in 0..90 {
+                show(400.0, 40_000 + 16 * n);
+            }
+            assert_eq!(show(700.0, 42_000).is_some(), turns, "without motion it never leans");
+            for n in 0..90 {
+                show(700.0, 42_016 + 16 * n);
+            }
+            assert_eq!(show(700.0, 44_000), None, "it is there");
+        }
+    }
+
+    #[test]
+    fn another_language_is_on_the_same_place() {
+        let start = Instant::now();
+        let mut card = PayCard::new(canvas(false), Rect::new(0.0, 0.0, 1200.0, 800.0));
+        let first = Paying::new((coffee(), "Pay?".into()), WORDS, None, None, start);
+        card.show(Some(&first), None, Point::new(300.0, 300.0), Point::default(), start);
+        let area = card.area();
+        let later = start + Duration::from_secs(1);
+        let again = Paying::new((coffee(), "¿Pago?".into()), WORDS, None, Some(&first), later);
+        card.show(Some(&again), None, Point::new(700.0, 500.0), Point::default(), later);
+        assert!(area.is_some() && card.area() == area);
+        card.show(None, None, Point::new(700.0, 500.0), Point::default(), later);
+        assert_eq!(card.area(), None);
+    }
 }

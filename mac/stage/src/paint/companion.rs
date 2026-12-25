@@ -147,11 +147,16 @@ impl Companion {
         glass.or(self.stop.area)
     }
 
-    /// The card of a payment while it asks. Nothing happens to who presses it, and nothing to
-    /// what is behind it.
+    /// The card of a payment, as long as there is one.
     pub fn card(&self) -> Option<Rect> {
+        self.pay_card.area()
+    }
+
+    /// Where a click is not for what is behind it: what can be pressed, and the card of a payment
+    /// that asks, on which it does nothing.
+    pub fn catches(&self) -> impl Iterator<Item = Rect> {
         let asks = self.pay_card.buttons().next().is_some();
-        self.pay_card.area().filter(|_| asks)
+        [self.pressed(), self.card().filter(|_| asks)].into_iter().flatten()
     }
 
     /// Its buttons, and where they are.
@@ -306,12 +311,14 @@ mod tests {
         world.show(1000);
         world.show(1500);
         assert_eq!(world.companion.card(), Some(card), "it stays where it came up");
+        assert_eq!(world.companion.catches().collect::<Vec<_>>(), [words, card]);
         world.stage.pays(world.at(1500));
         world.show(1500);
+        assert_eq!((world.buttons(), world.companion.catches().count()), (vec![], 0));
         assert_eq!(
-            (world.buttons(), world.companion.card()),
-            (vec![], None),
-            "Dardo clicks there now"
+            world.companion.card(),
+            Some(card),
+            "it is there, and Dardo clicks through it"
         );
     }
 
