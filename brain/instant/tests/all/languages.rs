@@ -681,6 +681,14 @@ fn right_after_an_order_a_word_is_enough() {
     assert_for_the_model(after("scroll 640 400 down"), &louder);
 }
 
+/// "Baisse le son." "Mais… pas trop." In Portuguese it is "more".
+#[test]
+fn a_but_is_not_more_of_it() {
+    for line in ["scroll 640 400 down", "press volumedown", "press volumeup"] {
+        assert_for_the_model(after(line), &["Mais…", "Mais.", "Mais euh"]);
+    }
+}
+
 /// What is closed or sent is gone, so only the plainest words do it.
 #[test]
 fn what_loses_something_is_said_in_the_plainest_words() {

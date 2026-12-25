@@ -493,7 +493,8 @@ pub static ROWS: [Row; 12] = [
                   sito|messaggio|anteprima|qui|non|io",
     },
     // "Cola" is glue, "volta" alone calls somebody back, "para a música" is also "for the music", and "atualiza" alone
-    // may be a file. "Rola" is only here with a direction. "Silencia" alone is for Dardo.
+    // may be a file. "Mais" alone is "but" to a Frenchman. "Rola" is only here with a direction. "Silencia" alone is
+    // for Dardo.
     Row {
         language: Language::Portuguese,
         forms: &[
@@ -549,7 +550,7 @@ pub static ROWS: [Row; 12] = [
                 "vai para a seção seguinte"]),
             ("previous section", &["[a] seção anterior", "vai|volta|voltar para a seção anterior",
                 "volta|voltar a seção anterior"]),
-            ("again", &["de novo", "novamente", "outra vez", "mais [uma vez]"]),
+            ("again", &["de novo", "novamente", "outra vez", "mais uma vez"]),
             ("another", &["[mais] outra", "mais uma"]),
             ("keep going", &["continua [a rolar|descer]", "continua rolando|descendo"]),
             ("next", &["[a] próxima", "[a] seguinte"]),
