@@ -138,7 +138,7 @@ fn what_only_they_can_do_waits_behind_the_window_that_they_do_it_in() {
             let mut world = begin(mode);
             assert_eq!(line(&world).unwrap(), "Tick the box. Then type done, or leave it:");
             assert!(brought(&world).is_empty(), "nothing covers what they have to do");
-            world.wait(Duration::from_secs(5 * 60));
+            world.wait(Duration::from_secs(5));
             assert!(answers(&mut world).is_empty(), "the brain counts, and not the terminal");
             for not_yet in ["ok", "hold on", "what?"] {
                 world.client.answer(not_yet).unwrap();
@@ -172,7 +172,7 @@ fn what_only_they_can_do_waits_behind_the_window_that_they_do_it_in() {
 }
 
 fn theirs() -> serde_json::Value {
-    json!({"confirm_id": "c", "summary": "Tick the box", "countdown_s": 180, "theirs": true})
+    json!({"confirm_id": "c", "summary": "Tick the box", "countdown_s": 3, "theirs": true})
 }
 
 #[test]
