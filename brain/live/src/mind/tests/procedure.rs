@@ -141,7 +141,7 @@ async fn it_goes_on_from_the_first_open_step() {
             () = is_at(&world, 2), if is_stopped => {}
         }
         world.desk.lines.take();
-        let model = ScriptedModel::new(["plan", "click 3 1", "tick 3\nclick 4 1", "tick 4\nDONE Good night."]);
+        let model = ScriptedModel::new(["click 3 1", "tick 3\nclick 4 1", "tick 4\nDONE Good night."]);
         let ended = errand(&world, &model, &past).run(vec![], "go on").await;
         let count = if is_stopped {
             "4 of 4 steps done."
@@ -155,14 +155,108 @@ async fn it_goes_on_from_the_first_open_step() {
         assert_eq!(*world.desk.lines.borrow(), ["click 3 1", "click 4 1"]);
         let told = model.prompt(0);
         for part in [
-            "2 of 4 are over. Next: \"3. Lock door 3\"",
-            "\"close the shop as it says there\"",
+            "[the user asks] go on",
+            "A list of theirs goes on. They had asked: \"close the shop as it says there\". 2 of 4 are over. Next: \"3. \
+             Lock door 3\".",
+            "\n1. Lock door 1 (done)\n2. Lock door 2 (",
         ] {
             assert!(told.contains(part), "{part}: {told}");
         }
-        assert!(model.prompt(1).contains("\n1. Lock door 1 (done)\n2. Lock door 2 ("));
+        assert!(!told.contains("the one word plan"), "it is at hand: {told}");
         assert!(past.list().is_none(), "nothing is left of it");
     }
+}
+
+/// Claude is at its limit, or the user has to sign in again. They hear how far it got and
+/// what to say, and hours later that is all it takes.
+#[tokio::test(start_paused = true)]
+async fn after_a_limit_they_hear_how_it_goes_on_and_it_does() {
+    let world = World::new();
+    let model = ScriptedModel::new([
+        Script::from(&*format!("{}\nclick 1 1", writes(&doors(3)))),
+        "tick 1\nclick 2 1".into(),
+        ModelError::other("it is at its limit until three").into(),
+        "click 2 1".into(),
+        "tick 2\nclick 3 1".into(),
+        "tick 3\nDONE Good night.".into(),
+    ]);
+    let sure = SetOnce::new_with(Some(()));
+    let said = |words: &str| Request {
+        words: words.into(),
+        goes_on: true,
+        interrupted: None,
+    };
+    let mut mind = mind(&world, &model);
+    mind.most_steps = 40;
+    let asks = said("close the shop as it says there");
+    mind.history.hears(&asks.words, mind.tongue);
+    let failed = mind.carry_out(None, Some(&asks), true, &sure).await;
+    let why = "it is at its limit until three. 1 of 3 steps done. Say “go on” and I go on from there.";
+    assert_eq!(failed, Some(News::Failed(Failure::because(why))));
+    assert_eq!(lists(&world).last(), Some(&Plan::default()));
+    sleep(Duration::from_hours(5)).await;
+    mind.tells_what_is_left("go on");
+    mind.history.hears("go on", mind.tongue);
+    assert_eq!(mind.carry_out(None, Some(&said("go on")), true, &sure).await, None);
+    assert!(model.prompt(3).contains("A list of theirs goes on. ") && model.prompt(3).contains("1 of 3 are over."));
+    let end = says("3 of 3 steps done. Good night.");
+    assert_eq!(world.desk.news.borrow().last(), Some(&end));
+}
+
+/// It has nothing to do with the list that waits for them.
+#[tokio::test(start_paused = true)]
+async fn what_fails_beside_a_list_says_nothing_of_it() {
+    let world = World::new();
+    let model = ScriptedModel::new([
+        Script::from(&*writes(&doors(3))),
+        "Which key?".into(),
+        ModelError::other("it is at its limit until three").into(),
+    ]);
+    let mut mind = mind(&world, &model);
+    let sure = SetOnce::new_with(Some(()));
+    let mut ends = vec![];
+    for words in ["close the shop as it says there", "what time is it?"] {
+        mind.history.hears(words, mind.tongue);
+        let request = Request {
+            words: words.into(),
+            goes_on: true,
+            interrupted: None,
+        };
+        ends.push(mind.carry_out(None, Some(&request), true, &sure).await);
+    }
+    let failed = Failure::because("it is at its limit until three");
+    assert_eq!(ends, [None, Some(News::Failed(failed))]);
+    assert_eq!(mind.tools.left().len(), 3, "it still waits");
+}
+
+/// What they say may be about it, or about something else: the model can tell.
+#[tokio::test(start_paused = true)]
+async fn with_other_words_the_model_takes_it_up() {
+    let (world, past) = (World::new(), Past::default());
+    let model = ScriptedModel::new([
+        &*format!("{}\nclick 1 1", writes(&doors(3))),
+        "tick 1",
+        "Which key?",
+        "DONE It is five.",
+        "plan",
+        "click 2 1",
+        "tick 2\nclick 3 1",
+        "tick 3\nDONE Good night.",
+    ]);
+    for (words, ends) in [
+        ("close the shop as it says there", "Which key?"),
+        ("what time is it?", "It is five."),
+        ("now go on with the shop", "3 of 3 steps done. Good night."),
+    ] {
+        let ended = errand(&world, &model, &past).run(vec![], words).await;
+        assert!(
+            matches!(&ended, Answer::Given(said) | Answer::Asked(said) if said == ends),
+            "{ended:?}"
+        );
+    }
+    let note = "If these words go on with it, your whole reply is the one word plan, without any parts";
+    assert!(model.prompt(3).contains(note) && model.prompt(4).contains(note));
+    assert!(model.prompt(5).contains("\nplan (1 of 3 are over. "));
 }
 
 /// The model wants to end. It hears once what is open, and the user how many are not done.
@@ -209,7 +303,7 @@ async fn a_step_may_ask_more_than_once() {
         "the blue one",
     ] {
         mind.history.tell(words);
-        mind.tells_what_is_left();
+        mind.tells_what_is_left(words);
         mind.answer(words, None, true, &SetOnce::new_with(Some(()))).await;
     }
     assert!(model.prompt(2).contains(ASKED_STEPS), "{}", model.prompt(2));

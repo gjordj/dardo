@@ -11,12 +11,14 @@ use std::mem::{replace, take};
 use std::rc::Rc;
 use std::time::Duration;
 
+use dardo_gate::is_yes_or_no;
 use dardo_kernel::model::{Message, Role};
 use dardo_text::text::{len, on_one_line, prefix};
 use dardo_text::tongue::Tongue;
 use tokio::time::Instant;
 
 use crate::plan::BrokenOff;
+use crate::request::only_goes_on;
 
 /// So much of the last messages stays whole, in characters, and always what the
 /// model has not answered to.
@@ -35,6 +37,9 @@ const BEFORE: &str = "What was said longer ago in this conversation, cut to a li
                       of it again by yourself, but what they say now can be about it.";
 /// What was before counts for so long: after that it is about something else.
 pub const PAST_LASTS: Duration = Duration::from_mins(30);
+/// A list of theirs waits longer: a limit of the model can last for hours, and a night can
+/// come before they go on.
+pub const LIST_LASTS: Duration = Duration::from_hours(24);
 /// What the model is told of the time between two conversations.
 const PAUSED: &str = "[Dardo note] Then the conversation was off for a while. The screen may be another one by now, \
                       and what you had delegated may have ended. What they say next may be about all that or about \
@@ -106,7 +111,15 @@ pub struct Past(Rc<Before>);
 struct Before {
     talk: RefCell<Option<(Instant, History)>>,
     /// The last procedure that was not done to its end.
-    list: RefCell<Option<(Instant, BrokenOff)>>,
+    list: RefCell<Option<Left>>,
+}
+
+/// A list that nobody is at.
+struct Left {
+    list: BrokenOff,
+    since: Instant,
+    /// They have asked for nothing else since then.
+    is_last: bool,
 }
 
 impl Past {
@@ -119,22 +132,42 @@ impl Past {
         self.0.talk.replace(Some((Instant::now(), history)));
     }
 
-    /// In place of the one that was left before.
-    pub(crate) fn leave_list(&self, list: BrokenOff) {
-        self.0.list.replace(Some((Instant::now(), list)));
+    /// In place of the one that was left before. `is_last`: they want nothing else now.
+    pub(crate) fn leave_list(&self, list: BrokenOff, is_last: bool) {
+        let since = Instant::now();
+        self.0.list.replace(Some(Left { list, since, is_last }));
     }
 
     pub(crate) fn list(&self) -> Option<BrokenOff> {
-        let list = self.0.list.borrow();
-        let (_, list) = list.as_ref().filter(|(at, _)| at.elapsed() <= PAST_LASTS)?;
-        Some(list.clone())
+        let left = self.0.list.borrow();
+        let left = left.as_ref().filter(|left| left.since.elapsed() <= LIST_LASTS)?;
+        Some(left.list.clone())
     }
 
-    /// Somebody is at it again, or at another one.
-    pub(crate) fn take_list(&self) -> Option<BrokenOff> {
-        let list = self.list();
+    /// What they are told of a list that was broken off since `then`. `None`: none was.
+    pub fn left_since(&self, then: Instant, tongue: Tongue) -> Option<String> {
+        let is_new = self.0.list.borrow().as_ref().is_some_and(|left| left.since >= then);
+        let list = self.list().filter(|_| is_new)?;
+        Some(list.told(tongue))
+    }
+
+    /// Somebody is at it again.
+    pub(crate) fn take_list(&self) {
         self.0.list.take();
-        list
+    }
+
+    /// They ask for this now, whoever does it.
+    pub fn hears(&self, words: &str) {
+        let is_new = !words.trim().is_empty() && !is_yes_or_no(words);
+        if let Some(left) = self.0.list.borrow_mut().as_mut() {
+            left.is_last &= !is_new;
+        }
+    }
+
+    /// These words can only be about that list: "sigue", and there was nothing else since.
+    pub(crate) fn goes_on_with(&self, words: &str) -> bool {
+        let is_last = self.0.list.borrow().as_ref().is_some_and(|left| left.is_last);
+        is_last && self.list().is_some() && only_goes_on(words)
     }
 
     /// What there is to go on from.

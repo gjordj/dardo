@@ -199,7 +199,12 @@ impl Planning {
             (None, asks) => Way::Errand(self.for_an_errand().ok_or("no model for it")?, asks),
         };
         let task = match wanted.what {
-            What::New { title, origin } => place.board.begin(&title, origin),
+            What::New { title, origin } => {
+                if origin == Origin::User {
+                    self.memory.past.hears(&title);
+                }
+                place.board.begin(&title, origin)
+            }
             What::Again(task) => {
                 place.board.resume(task);
                 task
@@ -380,7 +385,7 @@ impl Planning {
         };
         match run.finish(self.too_late(), run.runner.act(&lines)).await {
             (_, Some(Cut::Stopped)) => Ending::Stopped,
-            (_, Some(Cut::Late)) => self.report(task, &Outcome::OutOfTime, ""),
+            (_, Some(Cut::Late)) => self.report(task, &Outcome::OutOfTime, "", None),
             (Ok(lines), None) if lines.iter().any(Ended::is_gone) => self.paid_nothing(task, &self.title(task)),
             (ended, None) => match instant.came(place, ended).await {
                 Ordered::Done(line) => {
@@ -465,7 +470,7 @@ impl Planning {
         } else {
             self.remember(task, &title, &outcome, &run.runner.last_words());
         }
-        self.report(task, &outcome, model)
+        self.report(task, &outcome, model, None)
     }
 
     /// The user said this, and not to a line that waits for them. Whether that is

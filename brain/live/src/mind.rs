@@ -247,6 +247,7 @@ impl Mind {
                 self.tools.make_room().await;
             }
             self.ordered = true;
+            self.tools.hears(asked);
             let came = order.run.await;
             self.ordered = false;
             self.tools.note(Note::Ordered(&came));
@@ -279,7 +280,12 @@ impl Mind {
     /// Only when the model did not get there.
     async fn fails(&mut self, asked: &str, first: Option<String>, look: bool, sure: &SetOnce<()>) -> Option<News> {
         let answer = self.answer(asked, first, look, sure).await;
-        answer.problem(self.tongue).map(News::Failed)
+        let failure = answer.problem(self.tongue)?;
+        let left = self.tools.breaks_off(self.tongue);
+        Some(News::Failed(match left {
+            Some(left) => failure.with(&left),
+            None => failure,
+        }))
     }
 
     /// Answer what the history has for the model, until there is nothing left
@@ -288,8 +294,14 @@ impl Mind {
     /// with the screen from the start.
     pub async fn answer(&mut self, asked: &str, first: Option<String>, look: bool, sure: &SetOnce<()>) -> Answer {
         self.tools.begin(asked);
+        let goes_on = self.tools.is_to_go_on(asked);
+        if goes_on {
+            // They may say more: "sigue, pero a Theo no".
+            sure.wait().await;
+            self.takes_up_the_last().await;
+        }
         // The model does the rest on what that opens.
-        let look = look || first.is_some();
+        let look = look || first.is_some() || goes_on;
         let answer = match self.steps(first, asked, look, sure).await {
             Ok(answer) => answer,
             Err(problem) => {
@@ -309,6 +321,15 @@ impl Mind {
         answer
     }
 
+    /// The list that was broken off is at hand again, before the model is asked.
+    async fn takes_up_the_last(&mut self) {
+        // That needs no model, and they may be asked.
+        self.ordered = true;
+        let note = self.tools.takes_up_the_last().await;
+        (self.ordered, self.has_begun) = (false, true);
+        note.into_iter().for_each(|note| self.history.note(note));
+    }
+
     async fn steps(
         &mut self,
         mut first: Option<String>,
@@ -316,7 +337,9 @@ impl Mind {
         mut look: bool,
         sure: &SetOnce<()>,
     ) -> Result<Answer, ModelError> {
-        let (mut acted, mut recheck, mut owed) = (None, true, usize::MAX);
+        let (mut acted, mut recheck) = (None, true);
+        // What it was told already of what is not done.
+        let (mut owed, mut full) = (usize::MAX, None);
         let (mut circles, mut obstacles) = (Circles::default(), Obstacles::default());
         for step in 0..self.most_steps {
             if let Some(act) = acted.take() {
@@ -337,7 +360,9 @@ impl Mind {
                 recheck,
                 sure,
             };
-            match self.step(first.take(), limits).await {
+            let came = self.step(first.take(), limits).await;
+            self.tools.was_at_the_list();
+            match came {
                 Ok(last_act) => acted = last_act,
                 Err(Halt::Look(why, last_act)) => {
                     self.close(why);
@@ -357,13 +382,22 @@ impl Mind {
             }
             sure.wait().await;
             let left = self.leaves();
+            let through = self.tools.through_a_full_one().filter(|_| self.ends_the_work());
             let not_yet = match self.not_yet(asked, acted).await {
                 Some(why) => Some(why.into()),
                 // It hears of them again when some of them are done since.
                 None if (1..owed).contains(&left.len()) => {
                     owed = left.len();
-                    let then = self.of_the_list(UNDONE, UNDONE_STEPS);
+                    let then = match self.tools.list_waits() {
+                        true => self.of_the_list(ASKED, ASKED_STEPS),
+                        false => self.of_the_list(UNDONE, UNDONE_STEPS),
+                    };
                     Some(format!("{} {then}", still_on_it(&left)))
+                }
+                // Once of each.
+                None if through.is_some() && through != full => {
+                    full = through;
+                    full.as_ref().map(|list| format!("{}.", list.progress(true)))
                 }
                 None => self.app_asks(asked).map(|asks| {
                     look = true;
@@ -410,7 +444,7 @@ impl Mind {
         let count = self.tools.count(self.tongue);
         if let Some(mut failure) = reply.failed.take() {
             if let Some(count) = count {
-                failure.what = format!("{} {count}", failure.what);
+                failure = failure.with(&count);
             }
             self.history.told_them(&failure.what);
             self.tools.give_up(&failure);
@@ -498,19 +532,25 @@ impl Mind {
     }
 
     /// The parts of its list that nobody has done, when the reply ends the work
-    /// for them. A question leaves them open, and so does an answer that has
-    /// nothing to do with them. Those that wait for an answer are of a request
-    /// before this one.
+    /// for them.
     fn leaves(&self) -> Vec<String> {
+        if self.ends_the_work() {
+            self.tools.left()
+        } else {
+            vec![]
+        }
+    }
+
+    /// The reply ends the work on its list. A question leaves that open, and so does an
+    /// answer that has nothing to do with it. A list that waits for an answer is of a
+    /// request before this one.
+    fn ends_the_work(&self) -> bool {
         let reply = self.reply.borrow();
         let ends = reply.finishes() && reply.speaks() && reply.failed.is_none();
         let waits = reply.done.is_none() && asks(&reply.says());
         let has_begun = self.has_begun || reply.has_begun();
         let is_at_work = self.tools.is_planned() || has_begun && !self.tools.list_waits();
-        match ends && !waits && is_at_work {
-            true => self.tools.left(),
-            false => vec![],
-        }
+        ends && !waits && is_at_work
     }
 
     /// One reply, and its commands. The answer is the last one on the screen.
@@ -594,9 +634,13 @@ impl Mind {
         try_join(reading, running).await.map(|((), acted)| acted)
     }
 
-    /// They said something in the middle of it, and it may be one more part of its
+    /// They said these words in the middle of it, and that may be one more part of its
     /// list. Or they come back to one that was broken off.
-    pub fn tells_what_is_left(&mut self) {
+    pub fn tells_what_is_left(&mut self, words: &str) {
+        if self.tools.is_to_go_on(words) {
+            // It hears more of it once that is so.
+            return;
+        }
         let left = self.tools.left();
         if !left.is_empty() {
             let then = match self.tools.list_waits() {
@@ -655,6 +699,7 @@ impl Mind {
         if was_waiting {
             self.reply.get_mut().takes_back_the_last();
         }
+        self.tools.was_at_the_list();
         self.close(why);
         if take(&mut self.ordered) {
             let what = if was_waiting { why } else { BROKEN_OFF };

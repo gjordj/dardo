@@ -199,6 +199,10 @@ pub struct FakeDesk {
     pub asks: RefCell<Option<Question>>,
     /// Who was on each list of messages that they were asked about.
     pub lists: RefCell<Vec<Vec<String>>>,
+    /// And on each that went on without a question, since they had said yes to it.
+    pub again: RefCell<Vec<Vec<String>>>,
+    /// Their words do not only say to go on, so they are asked about that one, too.
+    pub asks_again: Cell<bool>,
     pub answers: RefCell<Vec<Reply>>,
     acting: Rc<Cell<bool>>,
     /// What was sent waits, for this reason.
@@ -423,9 +427,13 @@ impl Desk for FakeDesk {
     }
 
     /// Like a session, it asks them in a turn of its own.
-    fn agrees(&self, to: Vec<String>, _before: bool) -> LocalBoxFuture<'_, Result<(), String>> {
+    fn agrees(&self, to: Vec<String>, before: bool) -> LocalBoxFuture<'_, Result<(), String>> {
         Box::pin(async move {
             let _acts = Acts::begin(&self.acting).ok_or("busy")?;
+            if before && !self.asks_again.get() {
+                self.again.borrow_mut().push(to);
+                return Ok(());
+            }
             self.lists.borrow_mut().push(to);
             self.ask("messages");
             let _asks = Asks(self);

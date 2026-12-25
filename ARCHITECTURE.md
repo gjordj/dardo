@@ -64,9 +64,9 @@ may run, and checks what came of it.
    to do with it, the list goes, and a part that they were asked about twice is
    skipped. A written procedure has a line for each of its steps: done and looked at,
    skipped, or it did not work, and the last two say why. The user hears the count at
-   the end. When it is broken off, "go on" within half an hour takes the first open
-   step. A line that waits for their yes goes on waiting when the word that was heard
-   is no answer.
+   the end. When it is broken off, "go on" within a day takes the first open step. A
+   line that waits for their yes goes on waiting when the word that was heard is no
+   answer.
    Without internet it is asked once that is back, with all they said until then.
    A reply that does not begin within two seconds is asked for once more, and after
    six seconds the user reads that Claude is slow: what needs no thinking does not

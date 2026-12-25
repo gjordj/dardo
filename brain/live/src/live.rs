@@ -437,7 +437,7 @@ impl Talk {
                 ));
             }
             interrupted.iter().for_each(|note| history.tell(*note));
-            self.mind.tells_what_is_left();
+            self.mind.tells_what_is_left(words);
         }
         Some(Task {
             look: *goes_on || order.is_some() || needs_screen(words),

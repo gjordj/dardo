@@ -20,6 +20,33 @@ async fn a_spoken_stop_stops_everything_without_the_model() {
         .await;
 }
 
+/// The list is at hand again before the model is asked, once they have finished talking.
+#[tokio::test(start_paused = true)]
+async fn go_on_takes_up_the_list_that_they_stopped() {
+    LocalSet::new()
+        .run_until(async {
+            let begins = "plan \"1. Lock the door\" \"2. Count the till\"\npress tab";
+            let said = ok(&["close the shop", "stop", "go on"]);
+            let call = Call::start(said, [begins, "tick 1\npress down", "tick 2\nDONE All set."]).await;
+            call.world.desk.takes.set(Duration::from_secs(9));
+            call.say().await;
+            call.say().await;
+            assert_eq!((call.world.desk.stops.get(), call.model.turns()), (1, 1));
+            call.world.desk.takes.set(Duration::ZERO);
+            call.say().await;
+            call.hear(quiet(9000)).await;
+            let told = call.model.prompt(1);
+            for part in [
+                "[the user said] go on\n",
+                "[Dardo note] A list of theirs goes on. They had asked: \"close the shop\". 0 of 2 are over.",
+            ] {
+                assert!(told.contains(part), "{part}: {told}");
+            }
+            assert_eq!(call.news().last(), Some(&says("2 of 2 steps done. All set.")));
+        })
+        .await;
+}
+
 #[tokio::test(start_paused = true)]
 async fn a_cancel_is_for_what_an_app_asks_too() {
     LocalSet::new()

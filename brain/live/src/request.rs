@@ -8,6 +8,7 @@ use std::collections::HashSet;
 use std::sync::LazyLock;
 
 use dardo_gate::words::imperative;
+use dardo_gate::{approves, is_yes_or_no, lets_go};
 use dardo_text::unicode::lower_without_marks;
 
 /// In this many words "the one on the right" is all there is to say.
@@ -215,9 +216,44 @@ fn words(text: &str) -> Vec<String> {
         .collect()
 }
 
+/// All that they said is to go on with something: "sigue", "vale, sigue". A yes alone and
+/// "envíalo" answer what was asked.
+pub fn only_goes_on(said: &str) -> bool {
+    is_yes_or_no(said) && lets_go(said) && !approves(said)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn to_go_on_is_neither_a_yes_nor_anything_more() {
+        for said in [
+            "sigue",
+            "Vale, sigue.",
+            "sí, continúa",
+            "go on",
+            "ok, keep going",
+            "weiter",
+            "続けて",
+        ] {
+            assert!(only_goes_on(said), "{said}");
+        }
+        for said in [
+            "",
+            "sí",
+            "vale",
+            "ok",
+            "envíalo",
+            "gracias",
+            "no",
+            "para",
+            "sigue con los mensajes",
+            "sigue bajando",
+        ] {
+            assert!(!only_goes_on(said), "{said}");
+        }
+    }
 
     const FOR_THE_SCREEN: &str = "
         abre los ajustes
