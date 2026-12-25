@@ -81,4 +81,4 @@ pub use still::{costs_the_same, is_still};
 pub use typed_line::leaves_field_at;
 pub use verdict::{Action, Verdict};
 pub use warm::warm;
-pub use yes_or_no::{approves, says_to_pay};
+pub use yes_or_no::{approves, lets_go, says_to_pay};
