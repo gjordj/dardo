@@ -207,7 +207,7 @@ fn is_a_word_for_nobody(words: &str) -> bool {
 fn may_be_to(line: &Question, words: &str) -> bool {
     match line.matter {
         Matter::Messages { talked_since } => !talked_since && !words.contains('?'),
-        Matter::Line | Matter::Money => !line.by_itself,
+        Matter::Line | Matter::Money | Matter::Theirs => !line.by_itself,
     }
 }
 
@@ -219,11 +219,17 @@ fn not_that(line: &Question, words: &str, tongue: Tongue) -> Option<String> {
         return None;
     }
     let heard = tongue.quote(words.trim_matches(|c: char| !c.is_alphanumeric()));
-    let ToSay { yes, no, .. } = tongue.to_say();
-    let no = lower(no);
-    let which = match is_money {
-        true => to_pay(tongue),
-        false => tongue.pick([format!("{yes} or {no}?"), format!("¿{yes} o {no}?")]),
+    let &ToSay {
+        yes, no, done, leave, ..
+    } = tongue.to_say();
+    let or = |yes: &str, no: &str| {
+        let no = lower(no);
+        tongue.pick([format!("{yes} or {no}?"), format!("¿{yes} o {no}?")])
+    };
+    let which = match line.matter {
+        Matter::Money => to_pay(tongue),
+        Matter::Theirs => or(done, leave),
+        Matter::Line | Matter::Messages { .. } => or(yes, no),
     };
     Some(format!("{} {heard}. {which}", tongue.pick(["I heard", "He oído"])))
 }

@@ -358,9 +358,12 @@ fn payment(paying: &Paying) -> String {
 /// What a button by the companion is called.
 pub(crate) fn name(scene: &Scene, button: Button) -> &'static str {
     let payment = scene.paying.as_ref().filter(|paying| paying.asks());
-    match (button, payment.map(|paying| paying.words)) {
-        (Button::Yes, Some(words)) => bare(words.yes),
-        (Button::No | Button::Cancel, Some(words)) => bare(words.no),
+    let theirs = scene.question.as_ref().map(|question| &question.asks);
+    let theirs = theirs.filter(|asks| asks.is_theirs).map(|asks| [asks.no, asks.yes]);
+    let words = payment.map(|paying| [paying.words.no, paying.words.yes]).or(theirs);
+    match (button, words) {
+        (Button::Yes, Some([_, yes])) => bare(yes),
+        (Button::No | Button::Cancel, Some([no, _])) => bare(no),
         (Button::Stop, _) => "Stop",
         (Button::No, None) => "No",
         (Button::Cancel, None) => "Cancel",
@@ -369,10 +372,10 @@ pub(crate) fn name(scene: &Scene, button: Button) -> &'static str {
 }
 
 /// "Press Send" is what it would do, and "Change it?" a question already, also when what
-/// to say stands behind it.
+/// to say stands behind it. What only they can do is what it says.
 fn about(question: &Question) -> String {
     let about = &question.asks.about;
-    match about.ends_with('?') || about.contains("? ") {
+    match question.asks.is_theirs || about.ends_with('?') || about.contains("? ") {
         true => format!("{NAME}: {about}"),
         false => format!("{NAME} wants to {}", inside(about)),
     }

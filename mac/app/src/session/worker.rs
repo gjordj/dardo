@@ -9,7 +9,7 @@ use dardo_hands::{Action, Done, Hands, Order, Refusal, Scope, Target, unchanged}
 use dardo_kernel::job::{off_thread, unless};
 use dardo_kernel::wire::Wire;
 use dardo_lines::keys::copies_the_screen;
-use dardo_lines::{Command, Verb};
+use dardo_lines::{Command, Verb, verb_of};
 use dardo_protocol::brain::{CommandResult, CommandResults};
 use dardo_protocol::{Mode, NotDone, WireCommand, ev};
 use serde_json::{Map, json};
@@ -87,10 +87,11 @@ impl Worker {
         self.answer(line, &Err(Refusal::new(NotDone::Interrupted)));
     }
 
-    /// No line is wanted any more, and nothing stays held. The brain waits
-    /// for none of the answers.
+    /// No line is wanted any more, but for one that takes a drawing away, and nothing stays
+    /// held. The brain waits for none of the answers.
     pub fn stop(&self) {
-        self.lines.borrow_mut().clear();
+        let takes_away = |line: &WireCommand| verb_of(&line.line).is_some_and(|verb| verb == "erase");
+        self.lines.borrow_mut().retain(takes_away);
         self.lets_go.set(true);
         self.stopped.notify_waiters();
         self.news.notify_one();

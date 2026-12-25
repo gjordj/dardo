@@ -313,6 +313,10 @@ pub struct ConfirmRequest {
     /// What the page says of that money. It is there whenever `pays` is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub payment: Option<Payment>,
+    /// It is no question: `summary` says what only the user can do, and a yes says that
+    /// they have. The client counts nothing, since the brain says when it is over.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub theirs: Option<bool>,
 }
 
 /// What is known of a payment that they are asked about, as the page says it.

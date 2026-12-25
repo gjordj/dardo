@@ -6,7 +6,7 @@ use crate::asked_for::{is_no, only_refuses, says_yes_to};
 use crate::asks_first::besides_no_questions;
 use crate::effect::Effects;
 use crate::rows::says_ja;
-use crate::yes_or_no::{agrees, agrees_to_send, is_neither, lets_go, says_to_pay, says_to_send};
+use crate::yes_or_no::{agrees, agrees_to_send, is_at_it, is_neither, lets_go, says_done, says_to_pay, says_to_send};
 
 /// A line that waits for the user.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -34,6 +34,9 @@ pub enum Matter {
         /// that.
         talked_since: bool,
     },
+    /// Only they can do this, such as to tick the box that asks whether they are a person. They
+    /// are asked nothing: a yes says that it is done, and lets nothing go.
+    Theirs,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -121,23 +124,35 @@ impl Question {
             Matter::Money => says_to_pay(words),
             Matter::Messages { talked_since: true } => says_to_send(words),
             Matter::Messages { talked_since: false } => agrees_to_send(words) || is_ja(),
+            Matter::Theirs => says_done(words) || !is_at_it(words) && (agrees(words) || is_ja()),
         }
     }
 
     fn is_yes_to_all(&self, words: &str) -> bool {
-        let has_to_say_more = matches!(self.matter, Matter::Money | Matter::Messages { talked_since: true });
-        !has_to_say_more && is_yes_to_all(words, |rest| says_yes_to(rest, &self.does))
+        match self.matter {
+            Matter::Line | Matter::Messages { talked_since: false } => {
+                is_yes_to_all(words, |rest| says_yes_to(rest, &self.does))
+            }
+            Matter::Money | Matter::Messages { talked_since: true } | Matter::Theirs => false,
+        }
     }
 
     /// They said yes, and not to what: "sí", "vale", "sí a todo". That sends no money, nor
-    /// messages that they were asked about before something else.
+    /// messages that they were asked about before something else. Of what only they can do they
+    /// said that they do it now: "vale, voy", "un momento".
     pub fn says_too_little(&self, words: &str) -> bool {
         let is_any_yes = || says_ja(words) || is_yes_to_all(words, lets_go);
         match self.matter {
             Matter::Line | Matter::Messages { talked_since: false } => false,
             Matter::Money => (lets_go(words) || is_any_yes()) && !says_to_pay(words),
             Matter::Messages { talked_since: true } => (agrees_to_send(words) || is_any_yes()) && !says_to_send(words),
+            Matter::Theirs => is_at_it(words) && !says_done(words),
         }
+    }
+
+    /// They do not want to do what only they can. Whoever waits for that goes on without it.
+    pub fn leaves_it(&self, words: &str) -> bool {
+        self.matter == Matter::Theirs && self.reply(words, None) == Some(Reply::No)
     }
 
     /// All that they said leaves this as it is, or lets it go.
@@ -474,28 +489,132 @@ mod tests {
         }
     }
 
+    /// They have ticked the box, are about to, or do not want to. What else they say is for the
+    /// model.
+    #[test]
+    fn what_only_they_can_do_is_done_when_they_say_so() {
+        let question = |name: &str, tongue| Question {
+            name: name.into(),
+            matter: Matter::Theirs,
+            tongue,
+            ..Question::default()
+        };
+        let now = question("ask_2", Tongue::Spanish);
+        for words in [
+            "Ya está.",
+            "Listo.",
+            "Hecho.",
+            "Vale, ya está, gracias.",
+            "Ya está marcada.",
+            "Ya la he marcado.",
+            "He puesto la contraseña.",
+            "Ya lo hice.",
+            "Ahí lo tienes.",
+            "Sí.",
+            "Sí, sigue.",
+            "Done.",
+            "OK, done.",
+            "I did it.",
+            "I've ticked the box.",
+            "It's done, go on.",
+            "Yes.",
+            "C'est fait.",
+            "Oui.",
+            "Fertig!",
+            "Ja, fertig.",
+            "Fatto.",
+            "できました。",
+            "다 했어요.",
+            "好了。",
+            "Xong rồi.",
+        ] {
+            assert_eq!(now.reply(words, Some(&now)), Some(Reply::Yes), "{words}");
+            assert!(now.stays_or_goes(words), "{words}");
+            // They began before it was there.
+            assert_eq!(now.reply(words, None), None, "{words}");
+        }
+        for words in [
+            "Vale.",
+            "OK.",
+            "Vale, voy.",
+            "Ya voy.",
+            "Un momento.",
+            "No, espera.",
+            "Todavía no.",
+            "One moment.",
+            "Not yet.",
+            "Hold on.",
+            "Gracias.",
+            "Mm-hmm.",
+        ] {
+            assert_eq!(now.reply(words, Some(&now)), None, "{words}");
+            assert!(now.stays_or_goes(words), "{words}: it goes on waiting");
+        }
+        for words in [
+            "Déjalo.",
+            "No.",
+            "No, gracias.",
+            "Olvídalo.",
+            "Leave it.",
+            "Never mind.",
+            "Laisse.",
+            "Nein.",
+        ] {
+            assert_eq!(now.reply(words, Some(&now)), Some(Reply::No), "{words}");
+            assert!(now.leaves_it(words) && !Question::default().leaves_it(words), "{words}");
+        }
+        for words in [
+            "¿Ya está?",
+            "¿Dónde está?",
+            "Envíalo.",
+            "Ya está, envíalo.",
+            "Márcala tú.",
+            "Put it in.",
+            "Sí a todo.",
+            "¿Qué hora es?",
+        ] {
+            assert_eq!(now.reply(words, Some(&now)), None, "{words}");
+            assert!(!now.stays_or_goes(words) && !now.leaves_it(words), "{words}");
+        }
+        let german = question("ask_2", Tongue::Other(Language::German));
+        assert_eq!(german.reply("Ja.", Some(&german)), Some(Reply::Yes));
+    }
+
     /// They read it aloud from the card.
     #[test]
     fn what_they_are_told_to_say_does_what_it_says_in_every_language() {
         for language in Language::ALL {
             let tongue = Tongue::first_of(&[language.code().into()]);
-            let &ToSay { yes, no, cancel, pays } = tongue.to_say();
-            let reply = |words: &str, is_money| {
+            let &ToSay {
+                yes,
+                no,
+                cancel,
+                pays,
+                done,
+                leave,
+            } = tongue.to_say();
+            let reply = |words: &str, matter| {
                 let question = Question {
                     name: "ask_4".into(),
-                    matter: if is_money { Matter::Money } else { Matter::Line },
+                    matter,
                     tongue,
                     ..Question::default()
                 };
                 question.reply(words, Some(&question))
             };
-            assert_eq!(reply(yes, false), Some(Reply::Yes), "{language:?}: {yes}");
-            assert_eq!(reply(yes, true), None, "{language:?}: {yes}");
+            assert_eq!(reply(yes, Matter::Line), Some(Reply::Yes), "{language:?}: {yes}");
+            assert_eq!(reply(yes, Matter::Money), None, "{language:?}: {yes}");
             let [cancel, pays] = [cancel, pays].map(|words| words.trim_matches(['“', '”', '«', '»']));
-            assert_eq!(reply(pays, true), Some(Reply::Yes), "{language:?}: {pays}");
-            for (words, is_money) in [(no, false), (no, true), (cancel, false), (cancel, true)] {
-                assert_eq!(reply(words, is_money), Some(Reply::No), "{language:?}: {words}");
+            assert_eq!(reply(pays, Matter::Money), Some(Reply::Yes), "{language:?}: {pays}");
+            for words in [no, cancel] {
+                for matter in [Matter::Line, Matter::Money, Matter::Theirs] {
+                    assert_eq!(reply(words, matter), Some(Reply::No), "{language:?}: {words}");
+                }
             }
+            for words in [yes, done] {
+                assert_eq!(reply(words, Matter::Theirs), Some(Reply::Yes), "{language:?}: {words}");
+            }
+            assert_eq!(reply(leave, Matter::Theirs), Some(Reply::No), "{language:?}: {leave}");
         }
     }
 

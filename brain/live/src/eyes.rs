@@ -252,6 +252,29 @@ impl Eyes {
         .await
     }
 
+    /// The first one after `before` that shows something else there.
+    pub async fn changes_in(&self, spot: Spot, before: &View) -> Rc<View> {
+        let mut last = before.t;
+        loop {
+            let now = View::of(&self.newer_than(last).await).await;
+            if before.differs(&now, spot) {
+                return now;
+            }
+            last = now.t;
+            // A film may play beside it.
+            sleep(A_MOMENT).await;
+        }
+    }
+
+    /// The same, once it has shown that for so long.
+    pub async fn rests_in(&self, spot: Spot, before: &View, rest: Duration) -> Rc<View> {
+        let mut now = self.changes_in(spot, before).await;
+        while let Ok(next) = timeout(rest, self.changes_in(spot, &now)).await {
+            now = next;
+        }
+        now
+    }
+
     /// What is on the screen now, beside the screenshot that was `shown`.
     pub async fn since(&self, shown: &Rc<Frame>) -> Option<Since> {
         let (before, after) = (shown.jpeg.clone(), self.look()?.jpeg.clone());
@@ -278,6 +301,58 @@ impl Eyes {
             _ => true,
         })
         .await
+    }
+}
+
+/// A place on the screen. It shows something else when more than `but_for` of its pixels are
+/// others.
+#[derive(Debug, Clone, Copy)]
+pub struct Spot {
+    pub area: lines::Area,
+    pub but_for: usize,
+}
+
+impl Spot {
+    pub fn around((x, y): Point, but_for: usize) -> Spot {
+        let area = lines::Area {
+            x: x - SPOT,
+            y: y - SPOT,
+            w: 2 * SPOT,
+            h: 2 * SPOT,
+        };
+        Spot { area, but_for }
+    }
+}
+
+/// A screenshot, to compare others with.
+pub struct View {
+    t: f64,
+    /// `None`: nobody can read it.
+    gray: Option<Gray>,
+}
+
+impl View {
+    pub async fn of(frame: &Frame) -> Rc<View> {
+        let (t, jpeg) = (frame.t, frame.jpeg.clone());
+        let gray = off_thread(move || Gray::from_jpeg(&jpeg).ok()).await;
+        Rc::new(View { t, gray })
+    }
+
+    /// Whether the other one shows something else there. Of one that nobody can read that is a
+    /// no.
+    pub fn differs(&self, other: &View, spot: Spot) -> bool {
+        let Some((ours, theirs)) = self.gray.as_ref().zip(other.gray.as_ref()) else {
+            return false;
+        };
+        let (width, height) = (ours.width, ours.height);
+        if (theirs.width, theirs.height) != (width, height) {
+            return true;
+        }
+        let lines::Area { x, y, w, h } = spot.area;
+        Area::within(x, y, w, h, width, height).is_some_and(|area| {
+            let pixels = (area.width() * area.height()) as f64;
+            ours.changed(theirs, area, VISIBLY) * pixels > spot.but_for as f64
+        })
     }
 }
 

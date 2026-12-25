@@ -923,6 +923,28 @@ pub(crate) const THANKS: &str = "(?:many )?thanks|thank you(?: (?:so|very) much)
      (?:that's |very )?(?:great|perfect|good|fine|nice|cool)|(?:muchas |mil )?gracias|vamos|genial|(?:muy )?bien|\
      estupendo|fenomenal|guay|sin problemas?|ningun problema";
 
+/// They have done what only they could do: "ya está", "I've ticked it". "Put it in" is for
+/// whoever hears it, and is not here. A line for each language.
+pub(crate) const DONE: &[&str] = &[
+    "(?:(?:i|i'm|i am|i've|i have|it's|it is|that's|that is|all|just|already) )*\
+     (?:done|did|finished|ready|ticked|checked|clicked|pressed|typed|entered|solved|signed)\
+     (?: (?:it|that|the (?:box|pictures|puzzle|code|password)))?(?: in)?|all set|there you go",
+    "(?:(?:ya|todo|esta|estan|estoy|queda) )*(?:list|hech|marcad|puest|resuelt|firmad|terminad)[oa]s?|\
+     ya (?:esta|estan|estoy)(?: todo)?|ahi (?:l[oa] )?(?:tienes|esta)|\
+     (?:(?:ya|me|l[oa]s?) )*he (?:hecho|marcado|pulsado|puesto|escrito|metido|resuelto|firmado|terminado|acabado)\
+     (?: (?:la (?:casilla|contrasena|clave|huella)|el (?:codigo|dedo)|las (?:imagenes|fotos)))?|\
+     ya (?:l[oa]s? )?(?:hice|marque|puse|meti|escribi|resolvi|firme|termine|acabe)",
+];
+
+/// They are about to do it, or still at it: "vale, voy", "un momento", "not yet". Whoever says
+/// "vale" to "tick the box" has not ticked it.
+pub(crate) const AT_IT: &[&str] = &[
+    "ok|okay|sure(?: thing)?|all right|alright|of course|(?:i'm )?(?:on it|doing it|coming)|i will|i'll do it|wait|\
+     hold on|hang on|(?:one|a|just a) (?:moment|second|minute)|not yet",
+    "vale|okey|venga|claro(?: que si)?|de acuerdo|por supuesto|(?:(?:ya|ahora) )*voy(?: a ello)?|(?:estoy )?en ello|\
+     (?:ahora )?lo hago|espera(?:te)?|un (?:momento|momentito|segundo|minuto)|(?:todavia|aun) no",
+];
+
 /// Words of a no, beside the ones that take a request back.
 pub(crate) const NO: &str = "nope|nah|not|never|don't|dont|hang on|forget it|(?:one|a|just a) (?:moment|second|minute)|\
      nunca|jamas|cancelalo|anulalo|ni hablar|para nada|un (?:momento|segundo)";

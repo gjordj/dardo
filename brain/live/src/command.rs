@@ -2,18 +2,21 @@
 
 use std::cell::Cell;
 use std::fmt::Display;
+use std::sync::LazyLock;
 use std::time::Duration;
 
 use dardo_lines::drawing::only_draws;
 use dardo_lines::{self as lines, Button, Grammar, Point, Verb, all_said, is_verb, said, verb_of};
 use dardo_planner::{Ended, How, Obstacle, line_on};
 use dardo_text::text::prefix;
+use regex::Regex;
 use tokio::time::{Instant, sleep};
 
 use crate::desk::Note;
 use crate::eyes::{Act, DID_NOTHING, Eyes};
 use crate::plan::{End, is_number};
-use crate::targets::{ends, has_to_look};
+use crate::targets::{ends, has_to_look, place};
+use crate::theirs::Became;
 use crate::tools::{Tools, Turn};
 
 /// Of a command, when the model is told what came of it, in characters. It
@@ -44,6 +47,9 @@ pub enum Command {
     Wait(Duration),
     /// Exactly so long, for the user to look at what is there.
     Show(Duration),
+    /// Only the user can do `what`, `at` that place: pixels, `@"its words"` or `@t1`. `None`: it
+    /// is nowhere on the screen.
+    Theirs { at: Option<String>, what: String },
     /// A job that goes on beside the conversation.
     Delegate(String),
     /// The user has to do this, or no longer: it is on a list of their own.
@@ -143,6 +149,7 @@ impl Command {
             // Without a number, all of the request did.
             "failed" => ends_with_why(rest, End::Failed)?,
             "stop" if rest.is_empty() => Ok(Command::Stop),
+            "theirs" => theirs(rest)?,
             "wait" => Ok(wait(line)),
             "show" => Ok(Command::Show(Duration::from_millis(rest.parse().ok()?))),
             // "cancel the order" and "report it to them" are for the user.
@@ -154,18 +161,42 @@ impl Command {
         })
     }
 
-    /// It does something on the screen, and does not only draw over it.
+    /// Something is done on the screen with it, and it does not only draw over that.
     pub fn acts(&self) -> bool {
-        matches!(self, Command::Act(line) if !only_draws(line))
+        match self {
+            Command::Act(line) => !only_draws(line),
+            command => command.is_theirs(),
+        }
     }
 
-    /// Where it clicks, drags or scrolls, when it says so in pixels.
+    /// Only the user can do it.
+    pub fn is_theirs(&self) -> bool {
+        matches!(self, Command::Theirs { .. })
+    }
+
+    /// Where it is about, when it says so in pixels: where it clicks, drags or scrolls.
     pub fn points(&self) -> Vec<Point> {
         match self {
             Command::Act(line) => ends(line),
+            Command::Theirs { at: Some(at), .. } => ends(&place(at)),
             _ => vec![],
         }
     }
+}
+
+/// `214 498 "Tick the box"`. `None`: this is no such line.
+fn theirs(rest: &str) -> Option<Result<Command, String>> {
+    static LINE: LazyLock<Regex> = LazyLock::new(|| {
+        let place = r#"\d+[\s,]+\d+|@"[^"]+"|@'[^']+'|@t\d+"#;
+        Regex::new(&format!(r#"^({place})?[\s,]*(["'].*)?$"#)).expect("the pattern is valid")
+    });
+    let line = LINE.captures(rest)?;
+    let at = line.get(1).map(|at| at.as_str().to_owned());
+    Some(match said(line.get(2).map_or("", |what| what.as_str())) {
+        Ok(what) if what.is_empty() => Err(NEEDS_TEXT.into()),
+        Ok(what) => Ok(Command::Theirs { at, what }),
+        Err(why) => Err(why.to_owned()),
+    })
 }
 
 /// `"part" "part"`
@@ -336,6 +367,7 @@ impl<'a> Doer<'a> {
                 self.gives_time.set(false);
                 Ok("ok".into())
             }
+            Command::Theirs { at, what } => return self.leaves_to_them(line, at.as_deref(), what).await,
             Command::Delegate(job) => {
                 // That takes it.
                 self.turn = None;
@@ -412,12 +444,39 @@ impl<'a> Doer<'a> {
         told.map_or_else(Outcome::quiet, |told| Outcome::new(short, true, told))
     }
 
-    async fn act(&mut self, line: &str) -> Outcome {
+    /// It has it already after the first command that needs it.
+    fn takes_the_turn(&mut self) -> Result<(), String> {
         if self.turn.is_none() {
-            self.turn = match self.tools.take_turn() {
-                Ok(turn) => Some(turn),
-                Err(why) => return self.refused(line, why),
-            };
+            self.turn = Some(self.tools.take_turn()?);
+        }
+        Ok(())
+    }
+
+    /// Nothing else acts until they have done `what`, or do not want to.
+    async fn leaves_to_them(&mut self, line: &str, at: Option<&str>, what: &str) -> Outcome {
+        if let Err(why) = self.takes_the_turn() {
+            return self.refused(line, why);
+        }
+        // What changes from now on is what they do.
+        self.looks().await;
+        let began = self.eyes.at(Instant::now());
+        let turn = self.turn.as_ref().expect("it was taken");
+        let became = turn.leaves_to_them(self.eyes, at, what).await;
+        self.acted = Some(began.into());
+        match became {
+            Ok(became @ (Became::Done | Became::Changed)) => {
+                self.tools.note(Note::Did(line));
+                // Nothing else of the reply runs before somebody has looked what it is.
+                Outcome::new(line, became == Became::Done, became)
+            }
+            Ok(became) => self.refused(line, became),
+            Err(why) => self.refused(line, why),
+        }
+    }
+
+    async fn act(&mut self, line: &str) -> Outcome {
+        if let Err(why) = self.takes_the_turn() {
+            return self.refused(line, why);
         }
         // It may be what the command before this one brings: something else
         // of that name could be there until then, and a menu still moves.
@@ -482,6 +541,10 @@ mod tests {
     fn a_command_is_in_small_letters_and_words_are_not() {
         let learn = |word: &str, on| Command::Learn { word: word.into(), on };
         let ends = |which: Option<&str>, end| Command::Ends(which.map(str::to_owned), end);
+        let theirs = |at: Option<&str>, what: &str| Command::Theirs {
+            at: at.map(str::to_owned),
+            what: what.into(),
+        };
         for (line, command) in [
             ("click 640 212", Command::Act("click 640 212".into())),
             ("- `click 640 212`", Command::Act("click 640 212`".into())),
@@ -493,6 +556,19 @@ mod tests {
             ("wait 800", Command::Wait(Duration::from_millis(800))),
             ("wait a bit", Command::Act("wait a bit".into())),
             ("show 3000", Command::Show(Duration::from_secs(3))),
+            (
+                "theirs 214 498 \"Tick the box «I'm not a robot»\"",
+                theirs(Some("214 498"), "Tick the box «I'm not a robot»"),
+            ),
+            (
+                "theirs @\"I'm not a robot\" \"Tick the box\"",
+                theirs(Some("@\"I'm not a robot\""), "Tick the box"),
+            ),
+            ("`theirs @t1, 'Tick it'`", theirs(Some("@t1"), "Tick it")),
+            (
+                "theirs \"Say yes on your phone\"",
+                theirs(None, "Say yes on your phone"),
+            ),
             ("delegate \"tidy \\\"up\\\"\"", Command::Delegate("tidy \"up\"".into())),
             (
                 "task \"buy milk\"",
@@ -595,6 +671,8 @@ mod tests {
             "skip the intro",
             "failed to open it",
             "show me the way",
+            "theirs is the blue one",
+            "theirs 7 boxes",
             "paid the invoice",
             "not paid yet",
             "not the one that they paid",
@@ -613,6 +691,8 @@ mod tests {
             ("plan \"Find it", "it needs text in quotes"),
             ("messages \"Nora: her post", "it needs text in quotes"),
             ("not paid \"\"", "it needs text in quotes"),
+            ("theirs 214 498", "it needs text in quotes"),
+            ("theirs 214 498 \"Tick the", "unterminated quoted string"),
             ("delegate \"tidy the", "unterminated quoted string"),
         ] {
             assert_eq!(Command::read(line), Some(Err(why.into())), "{line}");
@@ -628,6 +708,9 @@ mod tests {
             ("type \"12 34\"", &[]),
             ("click @\"Apply\"", &[]),
             ("circle 1 2 3", &[]),
+            ("theirs 214 498 \"Tick 1 2\"", &[(214, 498)]),
+            ("theirs @\"I'm not a robot\" \"Tick it\"", &[]),
+            ("theirs \"Say yes on your phone\"", &[]),
             ("tasks", &[]),
         ] {
             assert_eq!(read(line).points(), points, "{line}");

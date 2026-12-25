@@ -102,6 +102,20 @@ impl Targets {
         Ok(line)
     }
 
+    /// Where that is, as a line has it: `214 498`, `@"Send"` or `@t1`.
+    pub async fn place_of(&self, at: &str) -> Result<Point, String> {
+        let line = self.put_in(&place(at)).await?;
+        ends(&line)
+            .first()
+            .copied()
+            .ok_or_else(|| format!("no such place: {at}"))
+    }
+
+    /// The screenshot that the next lines are written with.
+    pub fn shown(&self) -> Option<Rc<Frame>> {
+        self.shown.borrow().clone()
+    }
+
     /// The line sends the pointer where nothing was found.
     fn guesses(&self, line: &str) -> bool {
         let found = self.found.borrow();
@@ -177,6 +191,11 @@ fn opens_a_page(line: &str) -> bool {
     line.is_some_and(|line| matches!(line.verb, Verb::Open { name, .. } if is_link(&name) || is_path(&name)))
 }
 
+/// A line that is nothing but a place.
+pub fn place(at: &str) -> String {
+    format!("move {at}")
+}
+
 /// Where a line sends the pointer, when it says so in pixels: once, or the two ends of a drag.
 pub fn ends(line: &str) -> Vec<Point> {
     let Some(Ok(line)) = Grammar::default().read(line) else {
@@ -223,6 +242,15 @@ mod tests {
         }
         // What was named in a line can be used again.
         assert_eq!(targets.put_in("click @t2").await.as_deref(), Ok("click 1036 568"));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_place_is_told_as_in_any_line() {
+        let targets = targets();
+        assert_eq!(targets.place_of("214, 498").await, Ok((214, 498)));
+        assert_eq!(targets.place_of("@'Go'").await, Ok((1200, 568)));
+        assert_eq!(targets.place_of("@t1").await, Ok((1200, 568)));
+        assert_eq!(targets.place_of("@t7").await, Err("unknown ref t7".into()));
     }
 
     #[tokio::test(start_paused = true)]

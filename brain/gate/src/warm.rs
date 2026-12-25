@@ -26,6 +26,7 @@ pub fn warm() {
         Matter::Money,
         Matter::Messages { talked_since: false },
         Matter::Messages { talked_since: true },
+        Matter::Theirs,
     ] {
         answer("open the mail", matter);
         answer("send it and don't ask me again", matter);
@@ -156,6 +157,7 @@ mod tests {
             }
             answer(said, Matter::Line);
             answer(said, Matter::Money);
+            answer(said, Matter::Theirs);
         }
         assert_eq!(BUILT.get(), built);
     }

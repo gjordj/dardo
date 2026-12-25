@@ -39,10 +39,15 @@ pub(crate) struct Asking {
 impl Asking {
     pub fn new(canvas: Canvas, question: &Question, is_right: bool) -> Asking {
         let look = canvas.look;
-        let Asks { about, no, yes } = &question.asks;
+        let Asks {
+            about,
+            no,
+            yes,
+            is_theirs,
+        } = &question.asks;
         let no = Words::new(no, Style::Strong, look.ink());
         let yes = Words::new(yes, Style::Strong, look.surface());
-        let about = asked(about);
+        let about = if *is_theirs { signs(about) } else { asked(about) };
         let about = Lines::new(&about, Style::Large, look.ink(), WIDEST, MOST_LINES);
         let button = |words: &Words| Size::new((words.line(WIDEST).w + 30.0).max(52.0), HIGH);
         let mut row = Row::new(SIDE, about.size.h + LINE - about.pitch);

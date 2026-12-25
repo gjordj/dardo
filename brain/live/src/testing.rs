@@ -8,10 +8,10 @@ use std::time::Duration;
 
 use dardo_gate::{Matter, Question, Reply};
 use dardo_kernel::config::{Remembered, SpokenShortcut, SpokenShortcuts, ToDo, Words};
-use dardo_kernel::job::wait_until;
+use dardo_kernel::job::{unless, wait_until};
 use dardo_kernel::online::Online;
 use dardo_kernel::{Frame, FrameRing, SessionClock};
-use dardo_lines::{Area, Element};
+use dardo_lines::{Area, Element, Point};
 use dardo_picture::Picture;
 use dardo_planner::{Ended, FrameHold, How, Posted};
 use dardo_protocol::brain::Unread;
@@ -25,6 +25,7 @@ use crate::eyes::Eyes;
 use crate::finder::Finder;
 use crate::plan::Plan;
 use crate::targets::Targets;
+use crate::theirs::THEIRS_LASTS;
 use crate::tools::Tools;
 
 const WIDTH: usize = 320;
@@ -151,6 +152,8 @@ impl Default for World {
 pub struct FakeDesk {
     me: Weak<FakeDesk>,
     elements: RefCell<Option<Vec<Element>>>,
+    /// How many times somebody asked for those.
+    pub asked: Cell<usize>,
     /// What the user saw and heard.
     pub news: RefCell<Vec<News>>,
     /// What it was told for a record.
@@ -202,6 +205,8 @@ pub struct FakeDesk {
     pub elsewhere: RefCell<Option<String>>,
     /// A line waits until the user answers this.
     pub asks: RefCell<Option<Question>>,
+    /// What they were to do themselves, and where.
+    pub theirs: RefCell<Vec<(String, Option<Point>)>>,
     /// Who was on each list of messages that they were asked about.
     pub lists: RefCell<Vec<Vec<String>>>,
     /// And on each that went on without a question, since they had said yes to it.
@@ -312,6 +317,7 @@ impl Desk for FakeDesk {
     }
 
     fn elements(&self) -> LocalBoxFuture<'_, Option<Vec<Element>>> {
+        self.asked.set(self.asked.get() + 1);
         Box::pin(ready(self.elements.borrow().clone()))
     }
 
@@ -558,6 +564,32 @@ impl ActingTurn for FakeTurn {
                 how,
                 posted: self.desk.posted.get(),
             })
+        })
+    }
+
+    /// Like a session, for so long at most.
+    fn leaves_to_them<'a>(
+        &'a self,
+        what: &'a str,
+        at: Option<Point>,
+        done: LocalBoxFuture<'a, ()>,
+    ) -> LocalBoxFuture<'a, Reply> {
+        Box::pin(async move {
+            let desk = &self.desk;
+            desk.theirs.borrow_mut().push((what.into(), at));
+            desk.asks(what, false, Matter::Theirs);
+            let _asks = Asks(desk);
+            let answered = async {
+                while desk.question().is_some() {
+                    sleep(Duration::from_millis(1)).await;
+                }
+                desk.answers.borrow().last().cloned()
+            };
+            match timeout(THEIRS_LASTS, unless(done, answered)).await {
+                Ok(Ok(reply)) => reply.unwrap_or(Reply::Nothing),
+                Ok(Err(())) => Reply::Yes,
+                Err(_) => Reply::Nothing,
+            }
         })
     }
 }

@@ -31,11 +31,13 @@ pub enum Told {
     /// May the agent do this? The session waits for its answer, and the brain
     /// for so long. `by_itself`: it does, unless the user says no. `pays`: money goes
     /// out by it, and the page says this of that. Without `by_itself` it waits until they
-    /// answer, `within` no time.
+    /// answer, `within` no time. So does what `is_theirs`: only they can do that, and the brain
+    /// sees when they have.
     Asks {
         about: String,
         by_itself: bool,
         pays: Option<Payment>,
+        is_theirs: bool,
         within: Option<Duration>,
     },
     /// They said something that is no yes to money, and the question waits still.

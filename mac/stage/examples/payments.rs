@@ -257,6 +257,7 @@ mod pictures {
                     about: "¿Escribo el código del banco?".into(),
                     no: "No",
                     yes: "Sí",
+                    is_theirs: false,
                 };
                 world.stage.ask(asks, Duration::from_secs(9), now);
             };
