@@ -593,7 +593,8 @@ fn went_out(world: &World) -> usize {
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn a_list_of_its_own_next_to_theirs_changes_nothing() {
     let its_own = "plan \"Write to Nora\" \"Write to Theo\" \"Write to Ada\"";
-    let first = [&format!("{TO_THREE}\n{its_own}\n{SENDS}\ntick\nshow 3000")[..]];
+    let all_at_once = format!("{TO_THREE}\n{its_own}\n{SENDS}\ntick\nshow 3000");
+    let first = [&all_at_once[..], "tick\nshow 3000\nshow 3000"];
     let replies = [SENDS, "tick\nskip \"Ada\" \"no chat\"\nDONE"];
     let (world, model) = typed_after(&first, &["thanks"], "Theo", &replies).await;
     let told = model.prompt(1);
