@@ -2673,6 +2673,7 @@ async fn money_always_counts_down() {
         world.say("confirm.request", about).await;
     };
     let shown = || world.scene().notice;
+    let card = || world.scene().payment;
     for (n, ultra_fast) in [true, false].into_iter().enumerate() {
         world
             .change(move |settings| (settings.ultra_fast, settings.countdown) = (ultra_fast, 1))
@@ -2681,22 +2682,32 @@ async fn money_always_counts_down() {
         pays(&id).await;
         assert_eq!(shown(), Some(("Pay $5".into(), "Press Esc to cancel".into())));
         after(2.8).await;
-        assert_eq!(answers(&world), [], "at once: {ultra_fast}");
+        assert_eq!(
+            (answers(&world), card()),
+            (vec![], Some("counts")),
+            "at once: {ultra_fast}"
+        );
         after(0.6).await;
-        assert_eq!((answers(&world), shown()), (vec![(id, true)], None));
+        assert_eq!(
+            (answers(&world), shown(), card()),
+            (vec![(id, true)], None, Some("pays"))
+        );
 
         let id = format!("stops{n}");
         pays(&id).await;
         after(2.5).await;
         world.mac.touch(Takeover::Escape);
         settle().await;
-        assert_eq!((answers(&world), shown()), (vec![(id, false)], None));
+        assert_eq!(
+            (answers(&world), shown(), card()),
+            (vec![(id, false)], None, Some("cancelled"))
+        );
 
         // They said "cancela", and nothing goes on.
         pays("aloud").await;
         world.label("Listening").await;
         after(4.0).await;
-        assert_eq!((answers(&world), shown()), (vec![], None));
+        assert_eq!((answers(&world), shown(), card()), (vec![], None, None));
     }
 }
 
@@ -2708,7 +2719,8 @@ async fn a_yes_that_says_too_little_pays_nothing() {
     let ask = async |about: &str| {
         let question = json!({"confirm_id": "q1", "summary": about, "countdown_s": 60.0, "pays": true});
         world.say("confirm.request", question).await;
-        assert_eq!(world.scene().asks.as_deref(), Some(first));
+        let scene = world.scene();
+        assert_eq!((scene.asks.as_deref(), scene.payment), (Some(first), Some("asks")));
     };
     ask(first).await;
     after(90.0).await;
@@ -2719,23 +2731,49 @@ async fn a_yes_that_says_too_little_pays_nothing() {
     assert_eq!((answers(&world), world.scene().asks), (vec![], None));
 }
 
+/// The brain hears what they say aloud, and the card follows what it tells of that.
+#[tokio::test(flavor = "local")]
+async fn what_they_say_to_a_payment_is_seen_on_its_card() {
+    let world = World::ready().await;
+    let ask = async |id: &str| {
+        let question = json!({"confirm_id": id, "summary": "Pay $5?", "countdown_s": 60.0, "pays": true});
+        world.say("confirm.request", question).await;
+        assert_eq!(world.scene().payment, Some("asks"));
+    };
+    let shown = || (world.scene().asks, world.scene().payment);
+    ask("yes").await;
+    world.say("payment.began", json!({"confirm_id": "yes"})).await;
+    world.label("Working").await;
+    after(1.0).await;
+    assert_eq!(shown(), (None, Some("pays")));
+
+    ask("no").await;
+    world
+        .say("payment.ended", json!({"confirm_id": "no", "ended": "not paid"}))
+        .await;
+    after(0.8).await;
+    assert_eq!(shown(), (None, Some("cancelled")));
+    assert_eq!(answers(&world), [], "nobody has pressed anything");
+}
+
 /// Neither their yes nor the press says that it is paid, and what is not known is not said.
 #[tokio::test(flavor = "local")]
 async fn what_came_of_a_payment_is_what_the_page_says() {
     let world = World::ready().await;
     world.change(|settings| settings.speaks = true).await;
     let unclear = "I can't tell whether it was paid.";
-    for (n, (ended, why, says)) in [
-        ("paid", None, None),
+    for (n, (ended, why, card, says)) in [
+        ("paid", None, Some("paid"), None),
         (
             "not paid",
             Some("The card was declined."),
+            Some("failed"),
             Some("It was not paid. The card was declined."),
         ),
-        ("not paid", None, None),
-        ("unknown", Some(unclear), Some(unclear)),
+        ("not paid", None, None, None),
+        ("unknown", Some(unclear), Some("failed"), Some(unclear)),
         // Nobody has looked, and there is nothing to say.
-        ("unknown", None, None),
+        ("unknown", None, None, None),
     ]
     .into_iter()
     .enumerate()
@@ -2750,14 +2788,21 @@ async fn what_came_of_a_payment_is_what_the_page_says() {
         assert_eq!(answers(&world), [(id.clone(), true)]);
         world.say("payment.began", json!({"confirm_id": id})).await;
         world.label("Working").await;
-        assert_eq!((world.scene().asks, &*world.scene().pill), (None, "Working"));
+        after(1.0).await;
+        let scene = world.scene();
+        assert_eq!(
+            (scene.asks, &*scene.pill, scene.payment),
+            (None, "Working", Some("pays"))
+        );
         world.sound.read.take();
         world
             .say("payment.ended", json!({"confirm_id": id, "ended": ended, "why": why}))
             .await;
-        assert_eq!(world.scene().pill == "Done", ended == "paid", "{ended}");
+        let scene = world.scene();
+        assert_eq!(scene.payment.filter(|card| *card != "goes"), card, "{ended}: {why:?}");
+        assert_eq!(scene.pill == "Done", ended == "paid", "{ended}");
         if let Some(says) = says {
-            assert_eq!(world.scene().pill, says);
+            assert_eq!(scene.pill, says);
         }
         assert_eq!(world.sound.read.take(), Vec::from_iter(says.map(str::to_owned)));
         after(10.0).await;
