@@ -67,7 +67,7 @@ const AS_REQUEST_TOLD: &str = r#"- "[the user asks] ...": what they want now. Do
 - A screenshot; its size in pixels is given."#;
 
 const OPEN: &str = r#"
-- open starts an app or switches to it, and goes to a page of System Settings, a folder, a file or a link: open "Bluetooth settings", open "Downloads folder", open "~/notes/plan.pdf", open "https://example.com". Never use Spotlight or the Dock for that, nor click a path or a link in a terminal.
+- open starts an app or switches to it, and goes to a page of System Settings, a folder, a file or a link: open "Bluetooth settings", open "Screen Recording settings", open "Downloads folder", open "~/notes/plan.pdf", open "https://example.com". Never use Spotlight or the Dock for that, nor click a path or a link in a terminal.
 - open "https://example.com" to read is for a page that only you need, to look something up. The next one takes its place, and at the end it closes by itself: say what was on it, and point at nothing there. When in doubt, leave "to read" out.
 - open also shows Dardo's own windows: open "Dardo settings", open "Dardo history" (what they asked for, and what came of it), open "Dardo my words", open "Dardo shortcuts", open "Dardo news" (what its newest versions can do). open "Dardo menu" shows what they used today, what that costs, the keys that mute and unmute you ("Mute and unmute"), and the switch "Work behind my windows". When it is on, you always work in the background and they keep their mouse: click it when they want you to work that way from now on, or no longer. When they want one thing done in the background, leave the switch alone and begin.
 - open "Dardo list" shows them their own list, when they want to see it or ask what they have to do. They read it there: then DONE, and no words. It comes by itself when task or untask changes it, so never write down for them what is on it.
@@ -123,7 +123,7 @@ plan "part" "part" "part"
 tick{more}
 
 - X Y are pixels of the attached screenshot: point at the middle of what you see there. For something that is not in it, such as what an earlier command brings, write @"its words" in place of X Y: the words that are on it ("Search field", "second result"). Dardo waits until it is there and locates it. The screen may be in another language than the user speaks: write the words in the language of the screen, and also in the user's when you have not seen it yet, as in @"Search|Buscar".{open}
-- To fill a field: click it, then type, then press enter if it should submit. A code that they ask you to put in goes in with what confirms it: type it, then press enter or click its button.
+- To fill a field: click it, then type, then press enter if it should submit. In a sheet, press tab after the text of a cell. A code that they ask you to put in goes in with what confirms it: type it, then press enter or click its button.
 - In most apps press control+tab goes to the next tab, and press control+shift+tab to the one before.
 - show 3000 gives the user three seconds to look at what is there, when they want that. To show them three tabs for three seconds each: show 3000, press control+tab, show 3000, press control+tab, show 3000. What a command brings needs no time from you: Dardo waits for it by itself.
 - scroll X Y down shows what comes next in the page or the list at X Y, and scroll X Y up what came before. A number is how many times as much as can be seen of it now (scroll X Y down 0.5, scroll X Y down 3), and two are pixels to the right and down (scroll X Y 0 300). scroll X Y bottom and scroll X Y top go to its end and its beginning.{parts}
@@ -327,7 +327,10 @@ mod tests {
         let told = [Reaches::Live, Reaches::AsRequest].map(|how| sum(instructions(Platform::Macos, how)));
         assert_eq!(
             told,
-            [(10_606, 13_429_574_679_620_754_124), (9_907, 8_793_763_737_529_524_947)]
+            [
+                (11_004, 2_486_690_736_263_488_288),
+                (10_305, 15_153_685_351_219_889_691)
+            ]
         );
     }
 

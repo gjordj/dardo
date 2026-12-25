@@ -348,7 +348,7 @@ async fn stops_when_it_goes_round_in_circles() {
 
 /// It clicks somewhere else each time. `x`: that is greyed out, and `v`: it is not. How
 /// it ended, and before which replies the model heard to take another way.
-async fn clicked(ends: &str) -> (Answer, Vec<usize>) {
+async fn tried(ends: &str) -> (Answer, Vec<usize>) {
     let world = World::new();
     let how = |end| match end {
         'x' => How::Failed("element_disabled: \"Continue\" is greyed out".into()),
@@ -372,7 +372,7 @@ async fn clicked(ends: &str) -> (Answer, Vec<usize>) {
 
 #[tokio::test(start_paused = true)]
 async fn goes_another_way_when_nothing_gets_through_or_says_what_was_in_the_way() {
-    let (ended, heard) = clicked("xxxxxxxx").await;
+    let (ended, heard) = tried("xxxxxxxx").await;
     assert_eq!(heard, [3], "once, after the third");
     let told = |tongue| ended.problem(tongue).unwrap().what;
     let expected = [
@@ -380,7 +380,7 @@ async fn goes_another_way_when_nothing_gets_through_or_says_what_was_in_the_way(
         "Lo que tengo que pulsar sigue en gris, así que lo dejo.",
     ];
     assert_eq!([Tongue::English, Tongue::Spanish].map(told), expected);
-    let (ended, heard) = clicked("xxvxxxvxx").await;
+    let (ended, heard) = tried("xxvxxxvxx").await;
     assert!(matches!(ended, Answer::Given(_)), "{ended:?}");
     assert_eq!(heard, [6], "it counts anew after one that worked");
 }
