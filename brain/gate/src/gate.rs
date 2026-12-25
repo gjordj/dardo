@@ -374,6 +374,10 @@ impl Gate {
             if asked.has_their_yes(does) {
                 return (verdict.let_through(" (on their list of messages)"), true);
             }
+            let can_send = on.is_some() || !uses_a_button(cmd) || self.keyboard.has_a_draft();
+            if !can_send && asked.opens_the_next(does) {
+                return (verdict.let_through(" (to the next one on their list)"), true);
+            }
             if let Some(why) = asked.objects(does) {
                 let reason = format!("{} ({why})", verdict.reason);
                 return (Verdict { reason, ..verdict }, false);

@@ -1728,6 +1728,39 @@ async fn what_nobody_can_name_is_a_message_once_something_is_written() {
     }
 }
 
+/// They take somebody off their list in the middle. The list keeps that, and the click that
+/// opens the next chat is no question, unless it can send what is written.
+#[tokio::test]
+async fn the_way_to_the_next_chat_is_no_question_after_not_to_him() {
+    let message = Arc::new(element("AXTextArea", "Message"));
+    let (opens, send) = (("click 5 5", None), button("Send"));
+    let writes = ("type \"llevas el pan\"", Some(&message));
+    let not_to_him = |request: &str| AskedFor::in_words(&format!("{request}\nA Marcos no le mandes nada."));
+    let said = || not_to_him("Escribe a cada uno lo que lleva a la cena.");
+    for asks in WAYS {
+        for (asked_for, lines, last) in [
+            (said().with_a_list(true), vec![opens], "runs"),
+            // The one before has theirs, and the model has not ticked that yet.
+            (said().with_a_list(false), vec![opens], "runs"),
+            (said().with_a_list(false), vec![writes, opens], "asked"),
+            (said().with_a_list(false), vec![("click 5 5", Some(&send))], "asked"),
+            (said().with_a_list(false), vec![("press return", None)], "asked"),
+            // Without a list it can be the one that they do not want.
+            (said(), vec![opens], "asked"),
+            (
+                not_to_him("Envía veinte euros a cada uno.").with_a_list(true),
+                vec![opens],
+                "asked",
+            ),
+        ] {
+            let mut desk = desk();
+            desk.settings.asks = asks;
+            let became = becomes(&desk, asked_for.clone(), &lines).await;
+            assert_eq!(became.last(), Some(&last), "{lines:?}, {asks:?}, {asked_for:?}");
+        }
+    }
+}
+
 /// Whoever runs the lines finds out what has the keys only when somebody may hear of it.
 #[test]
 fn they_always_hear_of_money_and_of_messages_when_it_may_not_send() {

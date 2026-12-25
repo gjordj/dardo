@@ -408,8 +408,18 @@ impl AskedFor {
     /// others on its list, and does nothing else. Money always asks by itself, and so
     /// does what another program wants.
     pub(crate) fn has_their_yes(&self, does: Option<&Effects>) -> bool {
+        self.is_on_their_list == Some(true) && self.is_for_a_list(does)
+    }
+
+    /// Whether a click that nobody can name, with nothing written, only opens the next chat of
+    /// such a list. "Not to Theo" is kept there, and is no reason to ask about that click.
+    pub(crate) fn opens_the_next(&self, does: Option<&Effects>) -> bool {
+        self.has_a_list() && self.is_for_a_list(does)
+    }
+
+    fn is_for_a_list(&self, does: Option<&Effects>) -> bool {
         let only_sends = does.is_some_and(|does| does.iter().eq([&Effect::Sends]));
-        self.is_on_their_list == Some(true) && self.is_theirs && only_sends && !self.may_cost()
+        self.is_theirs && only_sends && !self.may_cost()
     }
 
     /// They said yes to a list of messages. No other goes out just because they spoke of

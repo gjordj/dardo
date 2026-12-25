@@ -68,6 +68,11 @@ impl Keyboard {
         self.draft.borrow().goes(cmd, held)
     }
 
+    /// Something is written, and it has not gone out.
+    pub(crate) fn has_a_draft(&self) -> bool {
+        self.draft.borrow().waits
+    }
+
     /// The line that was to send what is written did not.
     pub(crate) fn keep_draft(&self) {
         self.draft.borrow_mut().waits = true;
