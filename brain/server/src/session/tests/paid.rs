@@ -171,5 +171,5 @@ async fn an_app_that_shows_no_payments_hears_nothing_of_them() {
     assert_eq!(payments(&world), [""; 0]);
     let told = model.prompt(1);
     assert!(!told.contains(TELLS), "{told}");
-    assert!(told.contains("paid (error: they let no payment go"), "{told}");
+    assert!(told.contains("paid (they let no payment go"), "{told}");
 }
