@@ -26,7 +26,7 @@ pub fn page(view: &View, own: &Own) -> Page {
         };
     };
     let there = all.clone();
-    let tongue = of_a_reader(view.shown_in);
+    let tongue = view.tongue;
     let new = field(&draft.text, texts.shortcut_like, typed, move |own| {
         match read(&own.shortcut, &there, tongue) {
             Ok(new) => keep(new, own),
@@ -241,6 +241,18 @@ mod tests {
             seen.does(|page, own| page.write(ADD, "cuando", own));
             assert_eq!(seen.wrong(), None);
         }
+    }
+
+    #[test]
+    fn an_order_in_a_language_that_they_do_not_speak_can_be_one() {
+        let mut seen = Seen::with(&[]);
+        seen.view.tongue = Tongue::Other(Language::German);
+        seen.enters("Cuando diga lauter, abre Gmail");
+        let taken = "“Lauter” already does something else, so pick another word";
+        assert_eq!(seen.wrong().unwrap(), taken);
+        seen.view.tongue = Tongue::Spanish;
+        seen.does(|page, own| page.enter(ADD, own));
+        assert_eq!(seen.rows(), ["“Lauter” Abre Gmail"]);
     }
 
     #[test]

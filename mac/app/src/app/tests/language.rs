@@ -58,6 +58,15 @@ async fn an_english_mac_shows_english_and_answers_in_the_language_that_it_hears(
     assert_eq!(says.as_deref(), Some("Muted. Press Control twice to unmute."));
 }
 
+/// They are written in two languages only, and refuse a shortcut that is an order in the one that they speak.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn the_windows_know_what_they_speak() {
+    let world = World::live();
+    world.mac.languages.replace(vec!["de-DE".into()]);
+    let view = world.hears().await.view();
+    assert_eq!((view.shown_in, view.tongue), (ENGLISH, Tongue::Other(Language::German)));
+}
+
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn another_language_is_seen_at_once() {
     let world = speaks_spanish().await;

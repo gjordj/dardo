@@ -31,6 +31,7 @@ impl App {
         (view.problem, view.sharing, view.asks) = (problem, sharing, asks);
         (view.talk, view.live_waits, view.claude) = (talk, live_waits, claude);
         (view.orders, view.goes_on) = (self.orders.all(), self.orders.goes_on());
+        view.tongue = self.tongue;
         self.seen.send_if_modified(|seen| {
             let is_new = *seen != self.view;
             if is_new {
