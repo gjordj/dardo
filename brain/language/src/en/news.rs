@@ -42,7 +42,10 @@ const VERSIONS: &[Version] = &[
         new: &[
             always("Your Claude usage in the menu bar: turn it on in General"),
         ],
-        better: &[],
+        better: &[
+            "The arrow shows when Dardo thinks, also between two steps",
+            "In a form it knows what a list says, even one that looks empty",
+        ],
     },
     Version {
         number: "0.4.86",

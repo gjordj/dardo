@@ -42,7 +42,10 @@ const VERSIONS: &[Version] = &[
         new: &[
             always("Tu uso de Claude en la barra de menús: actívalo en General"),
         ],
-        better: &[],
+        better: &[
+            "La flecha enseña cuándo piensa, también entre dos pasos",
+            "En un formulario lee lo que pone cada lista, aunque no se vea",
+        ],
     },
     Version {
         number: "0.4.86",
