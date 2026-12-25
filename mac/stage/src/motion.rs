@@ -121,7 +121,7 @@ impl Motion {
         let does = scene.moods.does(now).mood;
         let stands = self.speed == (0.0, 0.0) && self.tip.distance(pointer) < NEAR;
         let waits = does == Mood::Thinking && stands;
-        if self.going.is_none() && scene.follows_pointer(mood) && !waits {
+        if self.going.is_none() && scene.follows_pointer(mood, now) && !waits {
             if jumps {
                 self.rest_at(rest);
             } else if self.swing(rest, step) {
@@ -272,6 +272,7 @@ mod tests {
 
     use super::*;
     use crate::choices::Choices;
+    use crate::payment::tests::{WORDS, coffee};
     use crate::stage::Stage;
     use crate::testing::SAY_CANCEL;
 
@@ -374,6 +375,18 @@ mod tests {
             let body = world.run(0..=500);
             assert_eq!((body.pose.tip, body.changes), (REST, None));
         }
+    }
+
+    #[test]
+    fn it_stays_by_the_card_of_a_payment_until_that_has_gone() {
+        let mut world = World::new();
+        world.stage.ask_to_pay(coffee(), "Pay?".into(), WORDS, world.at(0));
+        world.stage.pays(world.at(1000));
+        world.stage.paid(world.at(3000));
+        world.stage.label(Label::Listening, world.at(3000));
+        world.pointer = Point::new(300.0, 100.0);
+        assert_eq!(world.run(0..=5500).pose.tip, REST, "one reads that it is paid");
+        assert_eq!(world.run(5520..=9000).pose.tip, Point::new(324.0, 120.0));
     }
 
     #[test]

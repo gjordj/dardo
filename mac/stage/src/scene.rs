@@ -268,8 +268,9 @@ impl Scene {
 
     /// At work it stays where it acts, a question does not run away from the
     /// pointer that is about to answer it, and a notice stands still to be read.
-    pub(crate) fn follows_pointer(&self, mood: Mood) -> bool {
-        let is_busy = self.wants() || matches!(mood, Mood::Working | Mood::Asking);
+    /// The card of a payment lies where it does until that has gone.
+    pub(crate) fn follows_pointer(&self, mood: Mood, now: Instant) -> bool {
+        let is_busy = self.wants() || self.paying(now).is_some() || matches!(mood, Mood::Working | Mood::Asking);
         self.choices.follows_pointer && !is_busy
     }
 }

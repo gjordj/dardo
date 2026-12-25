@@ -842,7 +842,10 @@ mod tests {
             world.stage.label(Label::Working, world.start);
             world.notice(0);
             let scene = world.scene();
-            assert!(!scene.follows_pointer(Mood::Idle), "it stands still to be read");
+            assert!(
+                !scene.follows_pointer(Mood::Idle, world.start),
+                "it stands still to be read"
+            );
             assert_eq!(scene.stops(), None, "it says how to stop it");
             world.stage.answered(yes, world.at(3000));
             assert_eq!((world.scene().notice, world.mood(3000)), (None, mood));

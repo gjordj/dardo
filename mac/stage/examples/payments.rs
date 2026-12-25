@@ -391,7 +391,7 @@ mod pictures {
                 (7.2, &rests),
             ];
             let usual = FilmLooks::default();
-            self.shoot("asks", place, &beats, &way, Frames::Until(10.4), usual)?;
+            self.shoot("asks", place, &beats, &way, Frames::Until(11.0), usual)?;
             let near = [(0.0, place.near)];
             let beats: [Beat; 7] = [
                 (0.0, &works),
@@ -402,9 +402,9 @@ mod pictures {
                 (5.3, &paid),
                 (5.4, &rests),
             ];
-            self.shoot("counts", place, &beats, &near, Frames::Until(8.6), usual)?;
+            self.shoot("counts", place, &beats, &near, Frames::Until(9.2), usual)?;
             let beats: [Beat; 3] = [(0.0, &works), (0.4, &asks), (2.6, &ends)];
-            self.shoot("cancels", place, &beats, &near, Frames::Until(5.4), usual)
+            self.shoot("cancels", place, &beats, &near, Frames::Until(6.0), usual)
         }
     }
 
