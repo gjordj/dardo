@@ -2,6 +2,7 @@
 //! beside it a sheet that nothing covers.
 
 use std::sync::Mutex;
+use std::sync::atomic::AtomicBool;
 
 use super::tab::{has, window};
 use super::*;
@@ -146,6 +147,41 @@ fn the_app_of_a_window_comes_with_it() {
     assert_eq!(desk.app.done(), ["AXFrontmost = true"]);
     assert_eq!(desk.pressed(), (1, Some(CELL)));
     assert_eq!(desk.world.mac.opened(), [], "that would bring all its windows");
+}
+
+/// While the two apps change places, what Chat has under the sheet lies over it for a
+/// moment. Notes hears that it is in front when that begins, or when it is over.
+#[test]
+fn a_click_waits_until_the_other_app_is_no_longer_over_it() {
+    for hears_late in [false, true] {
+        let mut desk = behind_chat();
+        desk.world.desk.open_window(ANOTHER, CHAT, SHEETS);
+        desk.world.desk.close_window(SHEET);
+        desk.world.desk.open_window(SHEET, NOTES, SHEETS);
+        let app = desk.app.clone().deaf_to(&["AXFrontmost"]);
+        let app = app.with("AXFrontmost", Attribute::Flag(false));
+        let (is_past, clicked) = (Arc::new(AtomicBool::new(false)), Arc::new(OnceLock::new()));
+        let (passes, clicks) = (is_past.clone(), clicked.clone());
+        later(&desk.world, move |desk| {
+            let hears = || drop(app.clone().with("AXFrontmost", Attribute::Flag(true)));
+            desk.bring_forward(NOTES);
+            thread::sleep(2 * LOOK);
+            desk.close_window(ANOTHER);
+            desk.open_window(ANOTHER, CHAT, SHEETS);
+            if !hears_late {
+                hears();
+            }
+            thread::sleep(3 * LOOK);
+            passes.store(true, Ordering::SeqCst);
+            desk.close_window(ANOTHER);
+            hears();
+        });
+        let clicks = move || clicks.set(is_past.load(Ordering::SeqCst)).unwrap();
+        desk.world.sent.after(1, clicks);
+        desk.world.act(click(CELL), &everywhere(Mode::Drive)).unwrap();
+        assert_eq!(clicked.get(), Some(&true), "hears late: {hears_late}");
+        assert_eq!(desk.pressed(), (1, Some(CELL)));
+    }
 }
 
 /// An app that comes to the front can give the keys to the window that had them last.

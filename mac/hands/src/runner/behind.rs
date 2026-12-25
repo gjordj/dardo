@@ -12,7 +12,7 @@ use dardo_system::{Attribute, Handle, Window};
 use super::Runner;
 use super::apps::presses_in_front;
 use super::menu::LAYER;
-use super::send::{FORWARD, is_so_within};
+use super::send::{FORWARD, LOOK, is_so_within};
 use crate::aim::{Look, goes_down};
 use crate::brake::Ticket;
 use crate::find::is_near;
@@ -36,8 +36,12 @@ impl Runner {
             return Ok(());
         };
         let has_the_keys = self.raise(window, front == Some(window.pid), ticket);
-        // An app can have a question as soon as it is in front.
-        if !look.holds(&*self.desk) {
+        if is_over_theirs(look, window, front) {
+            self.wait_for_its_word(window.pid, ticket);
+        }
+        // An app can have a question as soon as it is in front: that one stays.
+        let is_as_it_was = is_so_within(FORWARD, ticket, || look.holds(&*self.desk));
+        if !is_as_it_was && ticket.holds() {
             return Err(Refusal::new(NotDone::StaleTarget));
         }
         if !has_the_keys {
@@ -86,6 +90,17 @@ impl Runner {
         is_so_within(FORWARD, ticket, has_the_keys)
     }
 
+    /// macOS says that an app is in front before the app hears of it. Around that
+    /// moment, 20 ms before to 10 after, the windows of the one that was there can lie
+    /// over its own for up to 35 ms. A look before that says nothing.
+    fn wait_for_its_word(&self, app: i32, ticket: &Ticket) {
+        let app = self.desk.glance(app);
+        let is_waiting = || app.read(&["AXFrontmost"]).pop().flatten().and_then(Attribute::flag) == Some(false);
+        if is_so_within(FORWARD, ticket, || !is_waiting()) {
+            ticket.rest(LOOK);
+        }
+    }
+
     /// The last click went into a window that had not come to the front by then, and
     /// brings it there by itself. What is typed sooner would go to another.
     pub(super) fn follow_the_click(&mut self, order: &Order, scope: &Scope, ticket: &Ticket) {
@@ -119,6 +134,13 @@ fn behind(look: &Look, front: Option<i32>) -> Option<&Window> {
     // What is dragged out of it goes into the one in front.
     let would_cover = hits.last() != hits.first() && places.last().is_some_and(|end| window.area.contains(*end));
     (is_one_to_raise && is_behind && !would_cover && !windows.iter().any(is_menu)).then_some(window)
+}
+
+/// Whether the app in front, another one, has a window under it there.
+fn is_over_theirs(look: &Look, window: &Window, front: Option<i32>) -> bool {
+    let is_there = |other: &Window| look.places.first().is_some_and(|at| other.area.contains(*at));
+    let is_theirs = |other: &Window| Some(other.pid) == front && other.is_visible() && is_there(other);
+    front != Some(window.pid) && look.windows.iter().any(is_theirs)
 }
 
 /// The same window as its app tells of it, and whether that is its main one.

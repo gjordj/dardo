@@ -9,7 +9,7 @@ programs=$(cargo test --locked --tests --no-run --message-format json "$@" 2> /d
   jq -r 'select(.executable != null and .target.kind == ["test"]) | "\(.manifest_path) \(.target.name) \(.executable)"')
 code=0
 # Those of the dialogs end by themselves after 60 and say why.
-for what in mac/program:own_windows:120 mac/hands:{mac:30,tabs:30,cancels:90,scroll:60,settings:30,shortcuts:30} \
+for what in mac/program:own_windows:120 mac/hands:{mac:30,behind:30,tabs:30,cancels:90,scroll:60,settings:30,shortcuts:30} \
   mac/eyes:{mac:150,on_top:30} mac/stage:mac:30 mac/update:mac:30; do
   IFS=: read -r folder test limit <<< "$what"
   start=$SECONDS
