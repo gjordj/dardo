@@ -188,8 +188,16 @@ impl Hands for RunHands {
         self.asked.may_have_theirs()
     }
 
-    fn may_be_paid_by(&self, button: &Element) -> bool {
-        self.asked.may_be_paid_by(button)
+    fn may_be_paid_by<'a>(&'a self, button: &'a Element) -> LocalBoxFuture<'a, bool> {
+        Box::pin(async move {
+            if self.asked.may_be_paid().is_some()
+                && self.terms.can("ax.query")
+                && let Some(listed) = self.client.in_front(TELLS_WITHIN).await
+            {
+                self.asked.goes_on_to(button, &listed);
+            }
+            self.asked.may_be_paid_by(button)
+        })
     }
 
     fn unseen_chat_of(&self) -> Option<String> {

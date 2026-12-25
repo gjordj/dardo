@@ -182,6 +182,32 @@ async fn nobody_pays_twice_because_a_page_is_slow() {
     }
 }
 
+/// "Buy now" was the way to the next page. Where it is there still, nobody can tell.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn the_next_step_of_a_purchase_goes_as_the_first_one_did() {
+    let at = |title: &str, y: i64| json!({"role": "AXButton", "title": title, "x": 0, "y": y, "w": 100, "h": 20});
+    let asks = "Ya he pulsado «Comprar ya» y no sé si se ha pagado. ¿Hago el pedido? Di «sí, paga»";
+    for (page, question) in [
+        (vec![at("Realizar pedido", 0)], ("Hago el pedido", true)),
+        (vec![at("Comprar ya", 40), at("Realizar pedido", 0)], (asks, false)),
+    ] {
+        let looks = Reply {
+            before_first: Duration::from_secs(5),
+            ..Reply::from(PAYS)
+        };
+        let terms = json!({"pays": true, "capabilities": ["countdown", "cancel", "ax.query", "ax.at", "ax.kept"]});
+        let world = till(terms, "", ["click 10 10\n".into(), looks]);
+        world.app.shows.replace(vec![at("Comprar ya", 0)]);
+        world.types("compra el café", false).await;
+        clicks_yes(&world).await;
+        world.app.shows.replace(page);
+        sleep(Duration::from_secs(9)).await;
+        assert_eq!(world.waits(), Some((question.0.to_owned(), question.1)));
+        clicks_yes(&world).await;
+        assert_eq!(world.app.lines(), ["click 10 10", PAID[0], PAID[1]]);
+    }
+}
+
 /// The app says that it was not pressed.
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn what_was_not_pressed_is_no_first_payment() {
