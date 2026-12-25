@@ -40,6 +40,33 @@ pub fn without_cards<'a>(text: &'a str, mark: &str) -> Cow<'a, str> {
     }
 }
 
+/// The text with `mark` in the place of every number with so many digits or more, in one piece or in groups: the code
+/// of a card, or the month and the year until which it is good.
+pub fn without_numbers<'a>(text: &'a str, least: usize, mark: &str) -> Cow<'a, str> {
+    let (mut out, mut done) = (String::new(), 0);
+    let mut groups = groups(text).into_iter().peekable();
+    while let Some(first) = groups.next() {
+        let (mut count, mut end) = (first.digits.len(), first.end);
+        let is_next = |end: usize, group: &Group| {
+            let between = &text[end..group.start];
+            is_between_groups(between) || between.trim() == "/"
+        };
+        while let Some(group) = groups.next_if(|group| is_next(end, group)) {
+            count += group.digits.len();
+            end = group.end;
+        }
+        if count >= least {
+            out += &text[done..first.start];
+            out += mark;
+            done = end;
+        }
+    }
+    match done {
+        0 => Cow::Borrowed(text),
+        _ => Cow::Owned(out + &text[done..]),
+    }
+}
+
 pub fn has_a_card(text: &str) -> bool {
     matches!(without_cards(text, ""), Cow::Owned(_))
 }
@@ -129,6 +156,21 @@ mod tests {
         "6011.1111.1111.1117",
         "30569309025904",
     ];
+
+    #[test]
+    fn numbers_are_taken_out_with_all_their_groups() {
+        for (text, least, clean) in [
+            ("the code is 482 913, thanks", 3, "the code is …, thanks"),
+            ("12/28 and 123", 2, "… and …"),
+            ("12 / 28", 3, "…"),
+            ("at 9 with 14 people", 3, "at 9 with 14 people"),
+            ("el código es ٤٨٢٩١٣", 3, "el código es …"),
+            ("1", 2, "1"),
+            ("", 2, ""),
+        ] {
+            assert_eq!(without_numbers(text, least, "…"), clean, "{text}");
+        }
+    }
 
     #[test]
     fn the_number_of_a_card_is_taken_out_and_the_rest_stays() {

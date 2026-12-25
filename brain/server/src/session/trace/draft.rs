@@ -4,7 +4,7 @@ use std::mem::{replace, take};
 use std::rc::Rc;
 
 use dardo_data::{By, Did, End, Entry, MAX_SAID, Moment, began, counted, without_texts};
-use dardo_kernel::redact::names_a_secret;
+use dardo_kernel::redact::{names_a_secret, without_all_numbers, without_codes};
 use dardo_lines::drawing::Shape;
 use dardo_lines::{Command, Verb};
 use dardo_planner::Ended;
@@ -27,6 +27,8 @@ pub struct Draft {
     pub along: Option<(String, String)>,
     /// They may have said a password.
     pub is_secret: bool,
+    /// Something of it went into a field for a card or for a code.
+    pub has_a_code: bool,
     pub by: By,
     /// The other program that asked. `None`: they did.
     pub asker: Option<Asker>,
@@ -85,6 +87,12 @@ impl Draft {
         }
     }
 
+    pub fn hides_numbers(&mut self) {
+        if !replace(&mut self.has_a_code, true) {
+            self.goes_on();
+        }
+    }
+
     /// Tells the app, unless nobody knows yet what they said.
     pub fn goes_on(&self) {
         if let Some(wire) = self.told.wire.as_ref().filter(|_| !self.said.is_empty()) {
@@ -104,10 +112,10 @@ impl Draft {
 
     /// Theirs, for whoever shows or keeps them.
     fn words(&self) -> String {
-        if self.is_secret {
-            counted(&self.said)
-        } else {
-            self.said.clone()
+        match () {
+            () if self.is_secret => counted(&self.said),
+            () if self.has_a_code => without_all_numbers(&self.said),
+            () => without_codes(&self.said),
         }
     }
 
@@ -174,7 +182,7 @@ impl Draft {
 impl Drop for Draft {
     fn drop(&mut self) {
         // Where somebody signs in is nothing to keep a picture of.
-        if self.is_secret || names_a_secret(&self.said) {
+        if self.is_secret || names_a_secret(&self.said) || self.words() != self.said {
             self.told.shows_nothing();
         }
         let entry = Entry {

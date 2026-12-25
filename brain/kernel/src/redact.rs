@@ -5,9 +5,11 @@
 //! [`redact`] replaces every key the brain knows and the common token shapes
 //! with `[redacted]`, and keeps the rest so the error stays useful.
 
+use std::borrow::Cow;
 use std::collections::BTreeSet;
 use std::sync::{LazyLock, RwLock};
 
+use dardo_text::card::{has_a_card, without_cards, without_numbers};
 use dardo_text::pattern::{IGNORE_CASE, Pattern, group};
 use dardo_text::text;
 use url::Url;
@@ -35,10 +37,14 @@ const PASSWORDS_ELSEWHERE: &[&str] = &[
 ];
 /// And of the other words for what lets somebody in.
 const KEYS: &str = r"api.?key|secret(?!ar)|token|clave|schlüssel|chiave|c[oóò]d(?:igo|ice)|\b(?:pin|otp)\b";
+/// The code on the back of a card, where no word for a code is in its name.
+const CARD_CODES: &str = r"\b(?:cv[vc]2?|csc|kod)\b|prüf(?:nummer|ziffer)|sicherheitscode|beveiligingscode|cryptogramme|[安校][全验驗][码碼]";
 /// A code, when there is a number beside it.
 const CODES: &str = r"\b(?:codes?|mã)\b|رمز|كود|コード|코드|代码|代碼";
 
 const MARK: &str = "[redacted]";
+/// In what somebody said, which they read again.
+const HIDDEN: &str = "•••";
 /// A shorter value is not a key and would scrub ordinary words.
 const MIN_SECRET: usize = 8;
 /// The fewest digits that a card has. With the code of its country a telephone has
@@ -79,12 +85,40 @@ pub fn names_a_secret(text: &str) -> bool {
 /// Whether this names or holds what nobody may keep for the user: a password, a code, a
 /// key, or the number of a card or an account.
 pub fn holds_a_secret(text: &str) -> bool {
-    static A_CODE: LazyLock<Pattern> =
-        LazyLock::new(|| Pattern::new(&format!(r"(?:{CODES}).*\d|\d.*(?:{CODES})"), IGNORE_CASE));
     // Not everybody writes the same digits.
     let is_long = |number: &str| number.chars().filter(|c| c.is_numeric()).count() >= LONG_NUMBER;
     let mut numbers = text.split(|c: char| !(c.is_numeric() || " -.".contains(c)));
-    names_a_secret(text) || A_CODE.is_in(text) || numbers.any(is_long) || redact_provider_text(text) != text
+    let is_of_a_card = || without_codes(text) != text;
+    names_a_secret(text)
+        || has_a_code(text)
+        || is_of_a_card()
+        || numbers.any(is_long)
+        || redact_provider_text(text) != text
+}
+
+/// Whether there is a number beside a word for a code.
+fn has_a_code(text: &str) -> bool {
+    static A_CODE: LazyLock<Pattern> =
+        LazyLock::new(|| Pattern::new(&format!(r"(?:{CODES}).*\d|\d.*(?:{CODES})"), IGNORE_CASE));
+    A_CODE.is_in(text)
+}
+
+/// What somebody said, for whoever keeps or shows it: without the number of a card and what goes with it, and without a
+/// code.
+pub fn without_codes(said: &str) -> String {
+    static OF_A_CARD: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(CARD_CODES, IGNORE_CASE));
+    let least = match () {
+        // Its date has two of them.
+        () if has_a_card(said) || OF_A_CARD.is_in(said) => 2,
+        () if names_a_secret(said) || has_a_code(said) => 3,
+        () => return said.to_owned(),
+    };
+    without_numbers(said, least, HIDDEN).into_owned()
+}
+
+/// The same where something that they said went into a field for a card or for a code.
+pub fn without_all_numbers(said: &str) -> String {
+    without_numbers(said, 2, HIDDEN).into_owned()
 }
 
 /// Every value in the environment that may be a secret: the keys the settings
@@ -170,7 +204,7 @@ static SHAPES: LazyLock<Vec<Shape>> = LazyLock::new(|| {
     ]
 });
 
-/// `text` with known keys, credentials in URLs and token shapes scrubbed.
+/// `text` with known keys, credentials in URLs, token shapes and the numbers of cards scrubbed.
 pub fn redact(text: &str) -> String {
     let mut out = text::prefix(text, MAX_SCAN).to_owned();
     for value in SECRETS.read().unwrap_or_else(|e| e.into_inner()).iter() {
@@ -188,7 +222,10 @@ pub fn redact(text: &str) -> String {
             _ => MARK.into(),
         });
     }
-    out
+    match without_cards(&out, MARK) {
+        Cow::Owned(clean) => clean,
+        Cow::Borrowed(_) => out,
+    }
 }
 
 /// `user:password@` in a URL. The password may hold "/" or "@", so it runs
@@ -288,6 +325,7 @@ mod tests {
             ("xoxb-12345678-abc", "[redacted]"),
             (concat!("eyJ", "hbGciOiJub25lIn0.eyJzdWIiOiJ0In0.c2ln"), "[redacted]"),
             ("https://user:p@ss/w@host:1/x", "https://[redacted]@host:1/x"),
+            ("declined: 4242 4242 4242 4242", "declined: [redacted]"),
             (
                 "HTTP 404 from api.example.com: no such model",
                 "HTTP 404 from api.example.com: no such model",
@@ -304,6 +342,26 @@ mod tests {
             redact("a zq-secret-1-and-more b zq-secret-1 short"),
             "a [redacted] b [redacted] short"
         );
+    }
+
+    #[test]
+    fn what_somebody_said_is_kept_without_the_numbers_of_a_card_and_without_codes() {
+        for (said, kept) in [
+            ("pay with 4242 4242 4242 4242, 12/28, 123", "pay with •••, •••, •••"),
+            ("el cvv es 123 y caduca el 12/28", "el cvv es ••• y caduca el •••"),
+            ("die Prüfnummer ist 321", "die Prüfnummer ist •••"),
+            ("the code they sent me is 482 913", "the code they sent me is •••"),
+            ("输入 482913 作为安全码", "输入 ••• 作为安全码"),
+            ("wake me at 7 with 2 alarms", "wake me at 7 with 2 alarms"),
+            (
+                "write to 202 555 0143 that I am late",
+                "write to 202 555 0143 that I am late",
+            ),
+            ("the train of 14:35 to platform 12", "the train of 14:35 to platform 12"),
+            ("order 100482 is late", "order 100482 is late"),
+        ] {
+            assert_eq!(without_codes(said), kept, "{said}");
+        }
     }
 
     #[test]
@@ -332,6 +390,9 @@ mod tests {
             "我的密碼是 hunter2",
             "驗證碼是4711",
             "بطاقتي ٤١١١ ١١١١ ١١١١ ١١١١",
+            "The cvv of my card is 123",
+            "El CVC es 123",
+            "Die Prüfnummer ist 123",
         ] {
             assert!(holds_a_secret(text), "{text}");
         }

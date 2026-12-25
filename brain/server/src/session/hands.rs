@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
-use dardo_gate::{Action, Ask, AskedFor, Confirm, Effects, Reply, Verdict, is_password};
+use dardo_gate::{Action, Ask, AskedFor, Confirm, Effects, Reply, Verdict, hides, is_password};
 use dardo_instant::Last;
 use dardo_kernel::{Frame, SessionClock};
 use dardo_lines::{Area, Command, Element, Point, Verb, sent};
@@ -331,8 +331,10 @@ impl Confirm for RunHands {
 
     fn decided(&self, cmd: &Command, verdict: &Verdict) {
         let writes = cmd.typed().is_some() || !cmd.keys().is_empty();
-        if writes && verdict.target.as_deref().is_some_and(is_password) {
-            self.trace.hides_words();
+        match verdict.target.as_deref().filter(|_| writes) {
+            Some(target) if is_password(target) => self.trace.hides_words(),
+            Some(target) if hides(target) => self.trace.hides_numbers(),
+            _ => {}
         }
         let finished = SafetyEvent {
             cmd_id: name(self.line.get()),

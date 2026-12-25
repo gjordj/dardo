@@ -170,6 +170,13 @@ impl App {
         }
     }
 
+    /// An order is over, and this is what may be kept of its words.
+    pub(super) fn forget_what_it_hides(&mut self, said: &str) {
+        if self.memory.is_over(said) {
+            self.save_memory();
+        }
+    }
+
     /// All that they told the brain to remember. It has that already.
     pub(super) fn keep(&mut self, all: Option<Vec<String>>) {
         let all = all.filter(|all| self.view.settings.memory && *all != self.memory.kept());
