@@ -669,6 +669,35 @@ async fn what_they_say_meanwhile_counts_for_the_rest_of_the_list() {
     }
 }
 
+/// The model has heard it, too, and leaves Theo out. Then Ada is next.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn a_no_to_one_of_them_is_none_to_the_others() {
+    for (words, asks) in [
+        ("not to Theo", 0),
+        ("don't send it to Theo", 0),
+        ("no se lo mandes a Theo", 0),
+        ("a Theo no", 0),
+        ("only to Nora", 1),
+        ("solo a Nora", 1),
+        ("a los demás no", 1),
+        ("a nadie más", 1),
+        ("nobody else", 1),
+        ("not to the others", 1),
+    ] {
+        let chats = Chats::agreed().await;
+        assert!(chats.sends_to("Nora").await.ends_with("(ok)"));
+        chats.ticks();
+        chats.desk.tell(heard(words, true));
+        chats.looks();
+        let is_out = End::Skipped("you said no".into());
+        assert_eq!(chats.list.borrow_mut().end(None, is_out), Ok(true));
+        chats.shows();
+        chats.world.app.says_yes.set(true);
+        assert!(chats.sends_to("Ada").await.contains("(ok"), "{words}");
+        assert_eq!(chats.questions().len(), 1 + asks, "{words}: {:?}", chats.questions());
+    }
+}
+
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn they_are_asked_in_their_language() {
     let to = ["Nora", "Theo", "Ada"];

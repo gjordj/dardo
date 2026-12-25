@@ -617,6 +617,8 @@ pub(crate) const ONLY: &[&str] = &[
      (?:but|except|other than|besides|que|salvo|menos|excepto|sino|aparte de){from} {who}\\b",
     "{who}(?: (?:and|y))? (?:only|solo|solamente|nada mas|that's (?:it|all)|ya esta){ends}",
 ];
+/// The same, of somebody who has another name on the list, or is not on it.
+pub(crate) const ONLY_SOMEBODY: &str = "(?:only|solely|solo|solamente|unicamente) (?:to|a) {who}";
 /// The same, of whoever they have just named.
 pub(crate) const ONLY_THEM: &str = "(?:only|just|solely|solo|solamente|unicamente) (?:to|for|with|a|para|con) \
      (?:them|him|her|this|that|these|those|ell[oa]s?|es[aeo]s?|est[aeo]s?)";

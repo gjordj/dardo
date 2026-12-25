@@ -7,10 +7,10 @@
 //! says yes to all of them at once.
 
 use std::collections::VecDeque;
-use std::iter::successors;
+use std::iter::{once, successors};
 use std::mem::replace;
 
-use dardo_gate::takes_off;
+use dardo_gate::{Others, takes_off, what_of_the_others};
 use dardo_protocol::brain::{SEEN_AT_ONCE, numbered};
 use dardo_text::text::{len, on_one_line, prefix};
 use dardo_text::tongue::Tongue;
@@ -654,6 +654,18 @@ impl BrokenOff {
             self.over.extend(over);
             (self.asked, self.before) = (asked, before);
         }
+    }
+
+    /// They have said since that the others get none, or it can have been that: "only to Nora",
+    /// "a los demás no". Then nobody knows whether these messages are still to go out.
+    pub fn is_limited(&self) -> bool {
+        let all = successors(Some(self), |list| list.before.as_deref());
+        let agreed = all
+            .flat_map(|list| once(&list.plan).chain(&list.over))
+            .filter(|plan| plan.is_agreed);
+        let names: Vec<&str> = agreed.flat_map(|plan| &plan.steps).filter_map(Step::who).collect();
+        let is_limit = |line| matches!(what_of_the_others(line, &names), Others::MayWait | Others::GetNone);
+        self.since.lines().any(is_limit)
     }
 
     /// For the user: how far all of it got, and how it goes on.

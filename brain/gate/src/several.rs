@@ -56,9 +56,11 @@ pub fn what_of_the_others(words: &str, names: &[&str]) -> Others {
         true => CLAUSE.split(&marked).filter(is_of_all).any(sends_nothing),
         false => sends_nothing(words),
     };
+    let is_only_somebody = || !line.contains('?') && says(&line, &[tables::ONLY_SOMEBODY], r"\w");
+    let may_wait = || ONLY.is_match(&marked) || !is_named(words) && NOT.is_match(&marked) || is_only_somebody();
     match waits {
         true => Others::Wait,
-        false if ONLY.is_match(&marked) || !is_named(words) && NOT.is_match(&marked) => Others::MayWait,
+        false if may_wait() => Others::MayWait,
         false => Others::GoOn,
     }
 }
@@ -262,6 +264,8 @@ mod tests {
                     "エイダだけ",
                     "só para a Ada",
                     "chỉ gửi cho Ada",
+                    "solo a mi madre",
+                    "only to my mother",
                 ],
                 MayWait,
             ),

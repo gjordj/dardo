@@ -4,7 +4,7 @@
 use std::mem::take;
 use std::slice::from_ref;
 
-use dardo_gate::{AskedFor, Reply, asks_first, lets_go};
+use dardo_gate::{AskedFor, Others, Reply, asks_first, lets_go, what_of_the_others};
 use dardo_kernel::job::unless;
 use dardo_live::{Since, speaks_of, who_is};
 
@@ -98,8 +98,8 @@ pub struct Agreed {
     since: String,
     /// Where in that the next list came up.
     begins_at: usize,
-    /// That was a no to all of it, and they have not said to go on.
-    waits: bool,
+    /// What that means for whoever is not named in it.
+    others: Others,
     /// They want to be asked about each.
     asks_first: bool,
 }
@@ -177,8 +177,18 @@ impl Agreed {
     pub fn hears(&mut self, words: &str) {
         self.since = format!("{}\n{words}", self.since);
         self.asks_first |= asks_first(words);
-        // "Wait", and then "go on".
-        self.waits = !lets_go(words) && (self.waits || !AskedFor::in_words(words).lets_send());
+        let means = self.others.max(what_of_the_others(words, &self.all()));
+        // "Wait", and then "go on". After "only to Ada" that says nothing of the others.
+        let goes_on = lets_go(words) && means < Others::GetNone;
+        self.others = if goes_on { Others::GoOn } else { means };
+    }
+
+    /// Whoever writes the messages has heard it, or they said yes to one since. What only could
+    /// have been about the others holds nobody back any more.
+    pub fn is_clear(&mut self) {
+        if self.others == Others::MayWait {
+            self.others = Others::GoOn;
+        }
     }
 
     /// Something is written, and nobody has said for whom.
@@ -209,7 +219,7 @@ impl Agreed {
         let is_theirs = |who: &&String| self.to.contains(who) && is_open(who);
         self.next()
             .filter(is_theirs)
-            .filter(|_| !self.waits && !self.asks_first)
+            .filter(|_| self.others == Others::GoOn && !self.asks_first)
     }
 
     /// Who on the list gets that one: the first who has none, when no field says it.
@@ -508,6 +518,18 @@ mod tests {
         assert!(sends(&mut agreed, Some("Nora Gil")), "nobody spoke of her");
     }
 
+    /// In a language in which nobody here knows what that means, or of something else.
+    #[test]
+    fn what_can_be_about_the_others_holds_them_back_until_somebody_knows() {
+        for (words, is_clear) in [("nur an Ada", true), ("solo a Ada", false), ("espera", false)] {
+            let mut agreed = yes_to(&["Nora", "Theo", "Ada"]);
+            agreed.hears(words);
+            assert!(!agreed.covers(), "{words}");
+            agreed.is_clear();
+            assert_eq!(agreed.covers(), is_clear, "{words}");
+        }
+    }
+
     /// They say no to it, and the one from before goes on.
     #[test]
     fn a_no_to_another_list_leaves_it_as_it_was() {
@@ -524,10 +546,14 @@ mod tests {
         for (words, covers) in [
             (&["qué tal va?"][..], [true, true]),
             (&["a Nora no"], [false, true]),
-            (&["don't send one to Theo"], [false, false]),
+            (&["don't send one to Theo"], [true, false]),
             (&["espera"], [false, false]),
             (&["espera", "gracias"], [false, false]),
             (&["espera", "sigue"], [true, true]),
+            (&["no mandes más", "sigue"], [true, true]),
+            (&["solo a Ada"], [false, false]),
+            (&["only to Nora", "go on"], [false, false]),
+            (&["go on, but not to the others"], [false, false]),
             (&["a Theo no", "vale, sigue"], [true, false]),
             (&["pregúntame antes"], [false, false]),
             (&["pregúntame antes de cada uno", "sigue"], [false, false]),

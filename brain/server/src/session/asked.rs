@@ -132,8 +132,10 @@ impl Asked {
     /// What they said to a line of it that waited for them. Unless it was a
     /// yes, nothing goes by itself until they ask for it again.
     pub fn answered(&self, reply: &Reply) {
-        if let Reply::Else(words) = reply {
-            self.says_of_the_list(words, &AskedFor::in_words(words));
+        match reply {
+            Reply::Yes => self.is_clear(),
+            Reply::Else(words) => self.says_of_the_list(words, &AskedFor::in_words(words)),
+            _ => {}
         }
         let words = match reply {
             Reply::Yes | Reply::Nothing | Reply::Gone => return,
@@ -249,6 +251,11 @@ impl Asked {
         }
     }
 
+    /// See [`Agreed::is_clear`].
+    fn is_clear(&self) {
+        self.agreed.borrow_mut().iter_mut().for_each(Agreed::is_clear);
+    }
+
     /// Something comes of their last request, and they may say yes to that.
     pub fn begins(&self) {
         self.is_new.set(false);
@@ -326,6 +333,7 @@ impl Asked {
     /// They want `more` of whoever carries that one request out, and `asked` for it.
     pub fn adds(&self, more: &str, asked: AskedFor) {
         self.says_of_the_list(more, &asked);
+        self.is_clear();
         if let Some(cause) = &self.once {
             let mut cause = cause.borrow_mut();
             cause.task = format!("{}\n{more}", cause.task);
@@ -343,6 +351,7 @@ impl Asked {
                 self.agreed.take();
             }
             self.says_of_the_list(words, &AskedFor::in_words(words));
+            self.is_clear();
         }
         self.notes(words, complete, goes_on);
     }
@@ -442,6 +451,30 @@ mod tests {
         assert_eq!(asked.cause().task, "write to Ana\nand send it");
         asked.hear("and send it", true, false);
         assert_eq!(asked.cause().task, "write to Ana\nand send it", "once");
+    }
+
+    /// Until the model that writes to them has heard it, or they say yes to one of them.
+    #[test]
+    fn what_can_be_about_the_others_waits_for_somebody_who_knows() {
+        let hears: fn(&Asked, &str) = |asked, words| asked.adds(words, AskedFor::in_words(words));
+        for (words, covers) in [("nur an Ada", true), ("solo a Ada", false)] {
+            let list = |asked: &Asked| asked.agrees(["Nora", "Theo", "Ada"].map(str::to_owned).to_vec(), false);
+            let once = Asked::once(Cause::request("tell each of them that I moved".into()));
+            list(&once);
+            assert_eq!(once.is_on_their_list(), Some(true));
+            once.overhear(words);
+            assert_eq!(once.is_on_their_list(), Some(false), "{words}");
+            hears(&once, words);
+            assert_eq!(once.is_on_their_list(), Some(covers), "{words}");
+            once.overhear(words);
+            once.answered(&Reply::Yes);
+            assert_eq!(once.is_on_their_list(), Some(covers), "{words}");
+            let conversation = Asked::default();
+            conversation.hear("tell each of them that I moved", true, false);
+            list(&conversation);
+            conversation.hear(words, true, true);
+            assert_eq!(conversation.is_on_their_list(), Some(covers), "{words}");
+        }
     }
 
     /// Nor are the words of that one in it: a password can be among them.

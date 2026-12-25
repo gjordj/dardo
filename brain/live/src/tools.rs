@@ -534,11 +534,12 @@ impl Tools {
     /// Then it is at hand before the model hears of it. What that hears of it: when it has to
     /// wait, it stays where it was.
     pub async fn takes_up_the_last(&self) -> Option<String> {
-        let BrokenOff { asked, plan, .. } = self.past.list()?;
-        let before = match self.past.is_fresh() {
+        let list = self.past.list()?;
+        let before = match self.past.is_fresh() && !list.is_limited() {
             true => Before::GoesOn as fn(String) -> Before,
             false => Before::Agreed,
         };
+        let BrokenOff { asked, plan, .. } = list;
         Some(match self.takes_up(before).await {
             Ok(all) => format!("A list of theirs goes on. They had asked: {asked:?}. {all}"),
             Err(why) => format!(
@@ -1429,6 +1430,34 @@ mod tests {
         assert_eq!(world.desk.lists.borrow()[1..], [["Nora", "Ada"]]);
         let told = told.unwrap().unwrap();
         assert!(told.starts_with("2 of 3 are over. Next: \"3. Ada"), "{told}");
+    }
+
+    /// "Only to Nora", "stop", "go on": with that they can mean the others, or something else.
+    #[tokio::test(start_paused = true)]
+    async fn a_list_asks_again_when_the_others_were_to_get_none() {
+        for (said, asks) in [
+            ("only to Nora", true),
+            ("a los demás no", true),
+            ("nur an Nora", true),
+            ("wait", false),
+            ("not to Theo", false),
+        ] {
+            let (world, past) = (World::new(), Past::default());
+            let tools = world.tools(unbounded_channel().0).goes_on_from(past.clone());
+            asked_about(&world, &tools, &TO_THREE, "yes").await.unwrap();
+            tools.end(None, End::Done).unwrap();
+            since(&world, said, &[]);
+            drop(tools);
+            world.desk.since.take();
+            let tools = world.tools(unbounded_channel().0).goes_on_from(past);
+            let told = tools.takes_up_the_last();
+            let told = match asks {
+                true => join(told, answers(&world, "yes")).await.0,
+                false => told.await,
+            };
+            assert!(told.unwrap().starts_with("A list of theirs goes on. "), "{said}");
+            assert_eq!(world.desk.lists.borrow().len(), if asks { 2 } else { 1 }, "{said}");
+        }
     }
 
     /// The messages were one step of it.
