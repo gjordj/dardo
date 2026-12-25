@@ -10,7 +10,7 @@ use std::time::Duration;
 use dardo_instant::did_not_run;
 use dardo_kernel::Config;
 use dardo_kernel::testing::{Reply, ScriptedModel};
-use dardo_live::{Delegated, Failure, News, Note, Ordered, Plan, Step};
+use dardo_live::{Delegated, Failure, LOOK_AT_IT, News, Note, Ordered, Plan, Step};
 use dardo_protocol::Origin;
 use dardo_text::text::len;
 use dardo_text::tongue::Tongue;
@@ -439,6 +439,38 @@ async fn what_an_app_asks_is_for_whoever_ran_the_last_line() {
     desk.begins();
     act("press cmd+w").await;
     assert_eq!(the_app_asks(Some("Save it?")).await, save());
+}
+
+/// The conversation goes on, and what they had asked for is over.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn nobody_looks_for_a_payment_once_the_answer_is_there() {
+    let terms = json!({"mode": "drive", "capabilities": ["payments", "ax.at"]});
+    let (world, live) = world(terms, config());
+    let desk = desk(&world, &live).await;
+    world.app.says_yes.set(true);
+    world.app.there.replace(Some(named("AXButton", "Pay $5")));
+    let ended = || world.app.values("payment.ended", "ended");
+    let pays = async || {
+        desk.begins();
+        let ended = desk.take_turn().unwrap().act("click 10 10").await.unwrap();
+        assert!(ended.ran() && desk.is_paying(), "{ended}");
+        assert_eq!(desk.paid(None), Err(LOOK_AT_IT.into()));
+        world.app.show_screen();
+        let shown = world.place.screen.ring.newest().unwrap();
+        desk.note(Note::Asks(Some(&shown)));
+        assert!(!desk.is_paying());
+    };
+    pays().await;
+    desk.tell(News::Through);
+    sleep(Duration::from_millis(1)).await;
+    assert_eq!(ended(), ["unknown"]);
+    assert!(desk.paid(None).is_err(), "it is too late to say so");
+    pays().await;
+    assert_eq!(desk.paid(None), Ok("ok".into()));
+    assert!(desk.paid(None).is_err(), "once is enough");
+    desk.tell(News::Through);
+    sleep(Duration::from_millis(1)).await;
+    assert_eq!(ended(), ["unknown", "paid"]);
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]

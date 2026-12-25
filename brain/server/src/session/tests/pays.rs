@@ -15,7 +15,7 @@ fn till<R: Into<Reply>>(terms: Value, button: &str, replies: impl IntoIterator<I
     world
 }
 
-fn shows(world: &World, button: &str) {
+pub(super) fn shows(world: &World, button: &str) {
     world.app.there.replace(Some(named("AXButton", button)));
 }
 
@@ -24,7 +24,7 @@ fn asks(amount: &str) -> Option<(String, bool)> {
 }
 
 /// They click on it, or the app has counted down.
-async fn clicks_yes(world: &World) {
+pub(super) async fn clicks_yes(world: &World) {
     let asked = world.app.heard("confirm.request").pop().unwrap();
     let yes = json!({"confirm_id": asked["confirm_id"], "approved": true});
     world.say("confirm.reply", yes).await;
