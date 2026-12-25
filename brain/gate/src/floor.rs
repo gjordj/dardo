@@ -92,9 +92,6 @@ fn risky_target<'a>(element: &'a Arc<Element>, asked: &AskedFor) -> Option<Asks<
     };
     let does = |name| read(name).into_iter().chain(button_does(name));
     let mut by_name: Effects = names.into_iter().flat_map(does).collect();
-    if (is_beside_it || asked.may_cost()) && may_pay(element, asked) {
-        by_name.insert(Effect::Pays);
-    }
     let mut by_dialog = Effects::new();
     if !element.dialog.is_empty() && !backs_out(element.name()) {
         by_dialog = read(&element.dialog);
@@ -102,6 +99,13 @@ fn risky_target<'a>(element: &'a Arc<Element>, asked: &AskedFor) -> Option<Asks<
         if has_an_amount(&element.dialog) && orders(&element.dialog).is_some() {
             by_dialog.insert(Effect::Pays);
         }
+    }
+    // "Delete the invoice of €20?" says what a "Confirm" does, and that costs nothing.
+    let has_said_it = [Effect::Deletes, Effect::Leaves]
+        .iter()
+        .any(|does| by_dialog.contains(does));
+    if !has_said_it && (is_beside_it || asked.speaks_of_paying()) && may_pay(element, asked) {
+        by_name.insert(Effect::Pays);
     }
     let mut why = format!("target is {}", element.describe());
     if by_name.is_empty() {
@@ -130,7 +134,7 @@ fn may_pay(element: &Element, asked: &AskedFor) -> bool {
         let has_its_price = is_on_it && (is_button || more <= 2) || is_beside_it && more == 0;
         // A row "Rent, $800" is of a bank.
         let is_pressed = is_button || kind == "link" || costs;
-        has_its_price && is_pressed || costs && is_button && more <= 1
+        has_its_price && is_pressed || asked.speaks_of_paying() && is_button && more <= 1
     };
     let is_the_last_word = is_beside_it || !is_about_cookies(element, asked);
     let pays = |name: &str| {
@@ -416,6 +420,10 @@ mod tests {
             ("book a table for two", button("Reserve"), false),
             ("reserva una mesa para dos", button("Confirmar reserva"), false),
             ("subscribe to the channel", button("Subscribe"), false),
+            // They named it to say no.
+            ("fill the cart, but don't order it", button("Order"), true),
+            ("llena la cesta, pero no hagas el pedido", button("Pedir"), true),
+            ("fill the cart, but don't buy anything", button("OK"), false),
             // A page about it, one that they made before, and an amount in a list.
             ("order me a flat white", link("Order"), false),
             ("order me a flat white", button("Order history"), false),
@@ -437,15 +445,35 @@ mod tests {
         for (words, on, does_it) in [
             (file, button("Transfer"), Sends),
             (file, in_dialog("OK", "Transfer 3 files to Ana?"), Sends),
-            ("transfiere el archivo a Ana", button("Transferir"), Sends),
+            ("Transfiere el archivo, por favor.", button("Transferir"), Sends),
             (file, button("Transfer money"), Pays),
             (file, button("Transfer $20"), Pays),
             (file, in_dialog("Transfer", "Balance: $20"), Pays),
             (file, button("Acquista"), Pays),
             ("open the page", button("Transfer"), Pays),
             ("transfer 50 to Ana", button("Transfer"), Pays),
+            // It may be the money.
+            ("transfer it to Ana", button("Transfer"), Pays),
+            ("transfer it to Ana", button("Confirm"), Pays),
         ] {
             assert_eq!(does(words, &on), [does_it].into(), "{words}: {on:?}");
+        }
+    }
+
+    /// An amount in a dialog is not always what goes out.
+    #[test]
+    fn a_dialog_that_says_what_it_does_pays_nothing() {
+        use Effect::{Deletes, Leaves};
+        for (words, dialog, does_it) in [
+            ("delete the invoice", "Delete the invoice of €20?", Deletes),
+            ("buy the ticket", DIALOG, Deletes),
+            (
+                "cancel my subscription",
+                "Cancel your subscription of $9.99 a month?",
+                Leaves,
+            ),
+        ] {
+            assert_eq!(does(words, &in_dialog("Confirm", dialog)), [does_it].into(), "{dialog}");
         }
     }
 

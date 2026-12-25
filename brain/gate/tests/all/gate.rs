@@ -1339,6 +1339,12 @@ async fn money_waits_for_a_yes_unless_they_let_it_pay_what_they_ask_for() {
             (true, "compra el café\nespera", waits),
             (false, "buy the coffee", "asked: Pay 41,20 €? Say “yes, pay”"),
             (true, "buy the coffee", "announced: Pay 41,20 €"),
+            (true, "order me the coffee", "announced: Pay 41,20 €"),
+            (
+                true,
+                "order me the coffee, but don't check out yet",
+                "asked: Pay 41,20 €? Say “yes, pay”",
+            ),
         ] {
             let mut desk = desk();
             desk.settings.asks = asks;

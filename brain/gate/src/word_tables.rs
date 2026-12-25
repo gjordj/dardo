@@ -410,9 +410,9 @@ pub(crate) const REQUESTS: &[(Effect, &[&str])] = &[
         &[
             "(?:re)?send(?:ing)?|submit(?:ting)?|repl(?:y|ying)|respond(?:ing)?|publish(?:ing)?|forward(?:ing)?|invite",
             "(?:tell|ask|answer|write back|write to|let|remind) {someone}",
-            "{first}(?:text|message|e-?mail|mail|post|tweet|share|comment|transfer)",
+            "{first}(?:text|message|e-?mail|mail|post|tweet|share|comment)",
             "(?:re)?envi(?:a|as|e|es|ar|ad|amos){it}|mand(?:a|as|e|es|ar|ad|amos){it}",
-            "public(?:a|as|ar|ad){it}|publiqu(?:e|es){it}|compart(?:e|es|ir|id|as?){it}|transf(?:iere|erir|ieras?){it}",
+            "public(?:a|as|ar|ad){it}|publiqu(?:e|es){it}|compart(?:e|es|ir|id|as?){it}",
             "respond(?:e|es|er|ed|as){them}|contest(?:a|as|e|es|ar|ad){them}|coment(?:a|ar){it}|invit(?:a|ar|es){it}",
             "(?:di|decir|digas?){to_them}|(?:escrib(?:e|es|ir)|pregunt(?:a|ar)|avis(?:a|ar)|pid(?:e|es)|pedir){to_them}",
             "(?:recuerda|recordar|confirma|confirmar|agradece|agradecer|pasa|pasar){to_them}",
@@ -434,9 +434,10 @@ pub(crate) const REQUESTS: &[(Effect, &[&str])] = &[
     (
         Effect::Pays,
         &[
-            "pay(?:ing)?|buy(?:ing)?|purchase|donate|invest|withdraw|top up",
+            "pay(?:ing)?|buy(?:ing)?|purchase|transfer(?:ring)?|donate|invest|withdraw|top up",
             "(?:{first}|(?:help me|let me|let's|we|also) )(?:order|rent)(?:ing)?",
-            "pag(?:a|ar|ues?){it}|compr(?:a|ar|es?){it}|alquil(?:a|ar|es?){it}|don(?:a|ar|es){it}",
+            "pag(?:a|ar|ues?){it}|compr(?:a|ar|es?){it}|transf(?:iere|erir|ieras?){it}|don(?:a|ar|es){it}",
+            "alquil(?:a|ar|es?){it}",
             "inv(?:ierte|ertir|iertas?){it} en|recarg(?:a|ar|ues?){it} (?:el )?saldo",
             "contrat(?:a|ar|es?){it} (?:el|la|un|una|los|las|ese|esa|este|esta)",
             // To check out a page is to look at it.
@@ -448,8 +449,6 @@ pub(crate) const REQUESTS: &[(Effect, &[&str])] = &[
             // Who sells gets money. On the stock market the button has a price all the same.
             "{first}sell(?: {word}){0,4} (?:shares?|stocks?|bitcoins?|btc|eth|crypto|etfs?|funds?)",
             "{first}vend(?:e|er|as?){it}(?: [^ ]+){0,4} (?:acciones|bitcoins?|btc|eth|cripto(?:monedas)?|etfs?|fondos?)",
-            "(?:make|do) (?:an?|the) (?:bank |wire |money )?transfer|transfer(?: {word}){0,3} (?:savings|balance)",
-            "transf(?:iere|erir|ieras?){it}(?: [^ ]+){0,3} (?:ahorros|saldo)",
             // A channel or a list costs nothing, and a table neither.
             "(?:subscribe|upgrade|renew)(?: {word}){0,4} \
              (?:plan|premium|pro|plus|subscription|membership|trial|month(?:ly)?|year(?:ly)?|annual(?:ly)?)",
@@ -545,8 +544,10 @@ pub(crate) const PAYS_THEM: &[&str] = &[
     "(?:pag(?:a|ar|ues?)|transf(?:iere|erir|ieras?)){it} al? (?:mi )?{someone}(?: {someone})? {sum}",
 ];
 
-/// A bank moves money by it, and everybody else files: in a request.
-pub(crate) const TRANSFERS: &str = "transfer(?:ring)?|transf(?:iere|erir|ieras?){it}";
+/// A bank moves money by it, and everybody else files. In a request it is money until they
+/// name something else: "transfer the vacation photos to Ana".
+pub(crate) const MOVES_FILES: &str = "(?:transfer(?:ring)?|transf(?:iere|erir|ieras?){it})\
+     (?P<files>(?: {which}){0,3}(?: {word})? {file}{and_so})";
 /// The same on a button.
 pub(crate) const TRANSFER: &str = "transfer(?:s|ring|ir)?|transfiere|transfère|transférer|transfira";
 
@@ -590,9 +591,18 @@ pub(crate) const NO_ORDER: &str = "no|nunca|jamas|ni|sin|tampoco|siempre|casi|so
 /// "no le digas que llego tarde" only changes the message.
 pub(crate) const NOTHING_SENT: &[&str] = &[
     "(?:don't|dont|do not|never) (?:text|message|e-?mail|mail|write|write to|tell|answer) {someone}{now}",
-    r"(?:don't|dont|do not|never) (?:(?:post|tweet|share|comment|transfer)\b|answer$|(?:press|hit|click|push) the button)",
+    r"(?:don't|dont|do not|never) (?:(?:post|tweet|share|comment)\b|answer$|(?:press|hit|click|push) the button)",
     r"no (?:les?|se l[aoe]s?) {digas}(?: al? \w+)?{now}|no (?:digas|respondas|contestes|comentes) nada\b|no respondas{now}",
     "no (?:lo subas|le des al? |(?:presiones|aprietes) (?:el |la )?(?:enter|intro|boton|tecla))",
+];
+/// Nothing is bought, in words that a request has only with what it is for: "fill the cart,
+/// but don't check out". Whole words.
+pub(crate) const NOTHING_PAID: &[&str] = &[
+    "(?:don't|dont|do not|never|without) (?:check(?:ing)? ?out|order(?:ing)?|rent(?:ing)?|book(?:ing)?|\
+     reserv(?:e|ing)|hir(?:e|ing)|sell(?:ing)?|subscrib(?:e|ing)|upgrad(?:e|ing)|renew(?:ing)?)",
+    "no (?:(?:me|te|se|nos) )?(?:l[aoe]s? )?(?:pidas|tramites|reserves|alquiles|contrates|vendas|suscribas|renueves)",
+    "(?:no|sin) (?:hagas|hacer|finalices|finalizar|completes|completar|confirmes|confirmar) \
+     (?:el|la|ningun|ninguna) (?:pedido|compra|reserva)",
 ];
 /// They do it themselves. In "tell Ana I'll send it" that is what she hears.
 pub(crate) const THEMSELVES: &[&str] = &[
@@ -639,6 +649,7 @@ pub(crate) const NOTHING_OF_IT: &[&str] = &[
      mails|e-?mails|messages|notes|tasks|reminders|rows|columns|lines|names|numbers|dates|results|pages|slides|layers|\
      bookmarks|list|playlist|entries|records|paragraphs|sections|chapters|steps)",
     "pay(?:ing)? (?:[^ ]+ )?(?:attention|heed|a visit)|para alquilar|se alquilan?",
+    "transfer (?:page|form|screen|tab|history|list|section|limits?|fees?|speed)",
     r"\w+ to rent(?: (?:in|near|around|for|by|with)\b|$)",
     "(?:meeting|conference|class|study|board|training|team|chat|waiting) ?rooms?",
     "rooms? for (?:[^ ]+ ){0,3}(?:meeting|call|workshop|interview|class|course|stand-?up|session|presentation|team)",
