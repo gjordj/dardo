@@ -27,10 +27,11 @@ system.
 
 It sees all that your main display shows and nothing of another one: move the app
 there, or name it with `--private`. What can be read there is in its pictures, a
-password too. It makes black only what the app calls a password field: with
-`--private` each one of that app, else the one that has the keys. Many pages call it
-so no longer once it shows its letters. What is in a password field is never read out
-of it.
+password too, and so is what an app for passwords shows. It makes black only the
+fields for a password, for a card and for a code that was sent, as the app calls
+them: with `--private` each one of that app, else the one that has the keys, and the
+others of its form when that one is for a card. Many pages call a password field so
+no longer once it shows its letters. What is in any of these fields is told to nobody.
 
 While it works, a click into the classic console selects no text: until such a
 selection ends nobody can write there, and Dardo would stand still. While it waits

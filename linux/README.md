@@ -38,11 +38,12 @@ there, or name it with `--private`. On Wayland your desktop asks you which scree
 it may see, and GNOME has a switch there that is off, "Allow Remote Interaction":
 without it Dardo could only look, so it says so and ends.
 
-In its pictures the password field that has the keys is black, and with `--private`
-each one of that app. Of any other field Linux tells it nothing: a password that you
-have made visible there is seen. An app made with GTK 4 does not say which field is
-for a password, and on Wayland none knows where on the screen it is: count on
-nothing being black there. What is in a password field is never read out of it.
+In its pictures a field for a password, for a card or for a code that was sent is
+black while it has the keys, and with `--private` each one of that app. Of any other
+field Linux tells it nothing: a password that you have made visible there is seen, and
+so is what an app for passwords shows. An app made with GTK 4 does not say which field
+is for a password, and on Wayland none knows where on the screen it is: count on
+nothing being black there. What is in any of these fields is told to nobody.
 
 What you ask for, it does at once. What you did not ask for, such as to send or
 delete something, it announces in the terminal for five seconds: type `no`, type

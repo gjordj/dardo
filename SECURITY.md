@@ -39,9 +39,10 @@ What counts, above all:
   app instead of the screen when that matters. While
   no app says which field has the keyboard, Return runs without a question, and
   it may send what is there.
-- **Which apps keep passwords.** Dardo knows them by a list (`closed.rs` in
+- **Which apps keep passwords.** On a Mac, Dardo knows them by a list (`closed.rs` in
   `brain/lines`): it opens them and does not look into them, and no line copies, cuts
-  or drags out of them. One that is not in the list looks like any other app.
+  or drags out of them. One that is not in the list looks like any other app, and on
+  Windows and Linux all of them do.
 - **The gate.** What is risky is found by rules on the words and by a judge, and
   neither is perfect. A page can hold words that are meant to fool the model.
 - **Your words.** What you asked for runs without a question, unless it costs money
