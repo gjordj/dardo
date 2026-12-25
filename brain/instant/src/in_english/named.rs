@@ -13,7 +13,7 @@ use super::{Around, BEFORE, Writing, longest_first};
 use crate::pattern::ways;
 
 /// Between two words, as a space is.
-const COMMAS: [char; 3] = [',', '،', '、'];
+pub const COMMAS: [char; 3] = [',', '،', '、'];
 
 /// A word, or a letter where words run on.
 struct Word {

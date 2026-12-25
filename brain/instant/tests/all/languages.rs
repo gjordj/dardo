@@ -723,6 +723,20 @@ fn that_there_is_no_sound_does_not_take_it_away() {
     assert_for_the_model(ASKED, &said);
 }
 
+/// Whoever wants it to be quiet says so, and music would begin.
+#[test]
+fn who_wants_dardo_to_pause_hears_no_music() {
+    let said = ["Pause Dardo.", "Pausa Dardo.", "Mets en pause Dardo", "Pauzeer Dardo"];
+    assert_for_the_model(ASKED, &said);
+    let called: &[&str] = &[
+        "Pausa, Dardo.",
+        "Dardo, pausa.",
+        "Mets en pause, Dardo.",
+        "一時停止、Dardo",
+    ];
+    assert_the_same(&ASKED, &[("Pause the music.", called)]);
+}
+
 /// "Baisse le son." "Mais… pas trop." In Portuguese it is "more".
 #[test]
 fn a_but_is_not_more_of_it() {

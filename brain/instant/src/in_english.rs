@@ -19,7 +19,7 @@ use dardo_text::answers::{ANSWERS, Answers};
 use dardo_text::text::{len, lower, strip};
 use dardo_text::unicode::{nfkc, without_marks};
 
-use self::named::Named;
+use self::named::{COMMAS, Named};
 use self::rows::{ROWS, Row};
 use crate::pattern::ways;
 
@@ -84,6 +84,12 @@ fn is_sign(c: char) -> bool {
     !c.is_alphanumeric()
 }
 
+/// "Pause, Dardo" is for the agent, and "pause Dardo" is about it.
+fn calls(letters: &str) -> bool {
+    let before = letters.rfind(NAME).map(|at| letters[..at].trim_end());
+    before.is_some_and(|before| before.ends_with(COMMAS))
+}
+
 /// How a language is written.
 struct Writing {
     needs_marks: bool,
@@ -133,6 +139,8 @@ struct Around {
     /// "Can you", at one of its ends.
     asks: bool,
     is_named: bool,
+    /// The agent's name behind it is there to call the agent.
+    is_called: bool,
     /// "Okay", "please".
     had_more: bool,
     /// "Schick mir das": whoever says it wants to have it.
@@ -312,7 +320,7 @@ impl Spoken {
             a_bit: a_bit.iter().map(|word| writing.between_gaps(word)).collect(),
             name: words(cell(NAME)),
             before: words(cell(&[answers.before, BEFORE].join("|"))),
-            after: words(cell(&[answers.thanks, NAME].join("|"))),
+            after: words(cell(answers.thanks)),
             can_you: words(writing.ways(row.can_you)),
             ways: all,
             named: Named::new(row, answers, &writing),
@@ -335,6 +343,7 @@ impl Spoken {
         let around = Around {
             had_more: self.writing.after(&said, &self.please).is_some(),
             is_for_them: self.writing.without(&said, &self.but_to_send).is_some(),
+            is_called: calls(letters),
             ..Around::default()
         };
         let said = self.writing.without(&said, &self.softly).unwrap_or(said);
@@ -381,9 +390,11 @@ impl Spoken {
     fn before_more(&self, said: &str, around: Around) -> Option<Vec<String>> {
         let less = || {
             let before = |words| self.writing.before(said, words);
+            let name = if around.is_called { before(&self.name) } else { None };
             [
                 (before(&self.can_you), Around { asks: true, ..around }),
                 (before(&self.after), around),
+                (name, around),
             ]
         };
         self.alone(said, around).or_else(|| {
@@ -673,6 +684,10 @@ mod tests {
             ("Bitte lauter", "okay louder"),
             ("Okay, etwas lauter bitte.", "louder a bit"),
             ("Dardo, lauter, danke!", "dardo louder"),
+            ("Pausa, Dardo.", "pause"),
+            ("Lauter, danke, Dardo!", "louder"),
+            ("Lauter, Dardo, bitte.", "louder"),
+            ("Quoi de neuf dans Dardo ?", "what's new?"),
             ("Kannst du bitte die Musik lauter machen?", "can you louder?"),
             ("Dardo, kannst du lauter machen", "dardo can you louder"),
             ("Euh, alors, onglet suivant s'il te plaît", "next tab"),
@@ -692,6 +707,9 @@ mod tests {
             "",
             "?",
             "Dardo",
+            "Pause Dardo.",
+            "Pausa Dardo",
+            "lauter Dardo",
             "bitte",
             "\"lauter\"",
             "„lauter“",
