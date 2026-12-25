@@ -391,10 +391,10 @@ mod tests {
 
     /// They read it aloud from the card.
     #[test]
-    fn what_they_are_told_to_say_cancels_in_every_language() {
+    fn what_they_are_told_to_say_stops_it_in_every_language() {
         for language in Language::ALL {
             let cancel = to_say(language).cancel.trim_matches(['“', '”', '«', '»']);
-            assert!(is_cancel(cancel), "{language:?}: {cancel}");
+            assert!(is_stop(cancel), "{language:?}: {cancel}");
         }
     }
 

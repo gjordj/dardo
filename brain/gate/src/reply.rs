@@ -273,7 +273,7 @@ mod tests {
     fn what_they_are_told_to_say_does_what_it_says_in_every_language() {
         for language in Language::ALL {
             let tongue = Tongue::first_of(&[language.code().into()]);
-            let ToSay { yes, no, pays, .. } = tongue.to_say();
+            let ToSay { yes, no, cancel, pays } = tongue.to_say();
             let reply = |words: &str, pays| {
                 let question = Question {
                     name: "ask_4".into(),
@@ -285,10 +285,10 @@ mod tests {
             };
             assert_eq!(reply(yes, false), Some(Reply::Yes), "{language:?}: {yes}");
             assert_eq!(reply(yes, true), None, "{language:?}: {yes}");
-            let words = pays.trim_matches(['“', '”', '«', '»']);
-            assert_eq!(reply(words, true), Some(Reply::Yes), "{language:?}: {words}");
-            for is_money in [false, true] {
-                assert_eq!(reply(no, is_money), Some(Reply::No), "{language:?}: {no}");
+            let [cancel, pays] = [cancel, pays].map(|words| words.trim_matches(['“', '”', '«', '»']));
+            assert_eq!(reply(pays, true), Some(Reply::Yes), "{language:?}: {pays}");
+            for (words, is_money) in [(no, false), (no, true), (&cancel, false), (&cancel, true)] {
+                assert_eq!(reply(words, is_money), Some(Reply::No), "{language:?}: {words}");
             }
         }
     }

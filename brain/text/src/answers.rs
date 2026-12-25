@@ -23,7 +23,7 @@ use crate::Language;
 pub struct ToSay {
     pub yes: &'static str,
     pub no: &'static str,
-    /// To what goes by itself, in the quotes of the sentence that it stands in.
+    /// To what goes by itself, in the quotes of the sentence that it stands in. A stop will do: it ends that as well.
     pub cancel: &'static str,
     /// To money. In quotes as well.
     pub pays: &'static str,
@@ -101,7 +101,7 @@ pub static ANSWERS: [Answers; 12] = [
             yes: "Oui",
             no: "Non",
             cancel: "“annuler”",
-            pays: "“oui, payez”",
+            pays: "“oui, effectue le paiement”",
         },
         needs_marks: false,
         runs_on: false,
@@ -132,7 +132,7 @@ pub static ANSWERS: [Answers; 12] = [
         to_say: ToSay {
             yes: "Ja",
             no: "Nein",
-            cancel: "“abbrechen”",
+            cancel: "“stopp”",
             pays: "“ja, bezahlen”",
         },
         needs_marks: false,
@@ -205,7 +205,7 @@ pub static ANSWERS: [Answers; 12] = [
             yes: "Sim",
             no: "Não",
             cancel: "“cancela”",
-            pays: "“sim, paga”",
+            pays: "“sim, confirma o pagamento”",
         },
         needs_marks: false,
         runs_on: false,
@@ -398,7 +398,7 @@ pub static ANSWERS: [Answers; 12] = [
         to_say: ToSay {
             yes: "네",
             no: "아니요",
-            cancel: "“취소”",
+            cancel: "“취소해 주세요”",
             pays: "“네, 결제해 주세요”",
         },
         needs_marks: false,
@@ -432,7 +432,7 @@ pub static ANSWERS: [Answers; 12] = [
             yes: "好的",
             no: "不要",
             cancel: "“取消”",
-            pays: "“好的，付款”",
+            pays: "“好的，确认付款”",
         },
         needs_marks: false,
         runs_on: true,
