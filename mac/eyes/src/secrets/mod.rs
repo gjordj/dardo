@@ -11,6 +11,7 @@ mod ask;
 mod focus;
 mod front;
 mod mac;
+mod names;
 mod page;
 mod probe;
 mod scan;

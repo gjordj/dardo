@@ -26,14 +26,15 @@ struct Vague {
     window: usize,
     page: Handle,
     element: Handle,
-    /// `None`: nobody has asked yet what it is called.
-    facts: Option<Facts>,
+    /// Of a list only its kind and where it is: nobody has asked yet what it is called.
+    facts: Facts,
 }
 
 /// Where they are that show dots. Those that can be read go to `shown`, and whoever takes a picture asks there where
 /// they are at that moment. What is there from before counts.
 pub(super) fn scan(app: &Handle, mut budget: Budget, shown: &Shown) -> Vec<Rect> {
     shown.forget_the_gone(app.pid());
+    let mut names = shown.names(app.pid());
     let (mut areas, mut found) = (vec![], vec![]);
     let (mut vague, mut with_a_card): (Vec<Vague>, _) = (vec![], HashSet::new());
     // The last one is next, and that is the one in front.
@@ -58,30 +59,34 @@ pub(super) fn scan(app: &Handle, mut budget: Budget, shown: &Shown) -> Vec<Rect>
                 is_whole = false;
                 break 'all;
             }
-            let names = ["AXRole", "AXSubrole", "AXPosition", "AXSize", "AXChildren"];
-            let [role, subrole, position, size, children] = ask(&element, names);
-            let kind = kind(role.or(Ok(None)), subrole.or(Ok(None))).unwrap_or_default();
+            let all = ["AXRole", "AXSubrole", "AXPosition", "AXSize", "AXChildren"];
+            let [role, subrole, position, size, children] = ask(&element, all);
+            let kind = Facts {
+                area: area(position, size).ok().flatten(),
+                ..kind(role.or(Ok(None)), subrole.or(Ok(None))).unwrap_or_default()
+            };
             let is_page = kind.role == WEB_AREA;
             let page = if is_page { element.clone() } else { page.clone() };
             // What it is called is asked of the few that can hide something, and of a list only beside a card.
-            let facts = (kind.has_dots() || kind.can_hide()).then(|| element.facts()).flatten();
-            let facts = facts.map(|facts| shown.as_it_was(&element, facts));
-            let hides = facts.as_ref().map_or_else(|| kind.hides(), Facts::hides);
-            if hides.is_none() && (kind.is_list() || facts.as_ref().is_some_and(Facts::may_be_of_a_card)) {
+            let (place, has_dots) = (kind.area, kind.has_dots());
+            let is_named = has_dots || kind.can_hide();
+            let facts = is_named.then(|| names.of(&element, &kind)).flatten().unwrap_or(kind);
+            let facts = shown.as_it_was(&element, facts);
+            if let Some(hides) = facts.hides() {
+                areas.extend(place.filter(|_| has_dots));
+                if hides == Secret::Card {
+                    with_a_card.insert(window);
+                }
+                found.push(Field::new(page, element, facts, !has_dots));
+                continue;
+            }
+            if facts.is_list() || facts.may_be_of_a_card() {
                 vague.push(Vague {
                     window,
                     page: page.clone(),
                     element: element.clone(),
                     facts,
                 });
-            } else if let Some(hides) = hides {
-                let is_open = !kind.has_dots();
-                areas.extend(area(position, size).ok().flatten().filter(|_| !is_open));
-                if hides == Secret::Card {
-                    with_a_card.insert(window);
-                }
-                found.extend(facts.map(|facts| Field::new(page, element, facts, is_open)));
-                continue;
             }
             let elements = elements(children).ok().flatten().unwrap_or_default();
             let inside = Siblings { window, page, elements };
@@ -101,10 +106,14 @@ pub(super) fn scan(app: &Handle, mut budget: Budget, shown: &Shown) -> Vec<Rect>
         page, element, facts, ..
     } in vague
     {
-        let facts = facts.or_else(|| element.facts()).filter(Facts::may_be_of_a_card);
+        let facts = match facts.is_list() {
+            true => names.of(&element, &facts),
+            false => Some(facts),
+        };
+        let facts = facts.filter(Facts::may_be_of_a_card);
         found.extend(facts.map(|facts| Field::new(page, element, facts.hiding(Secret::Card), true)));
     }
-    shown.saw(app.pid(), found, is_whole);
+    shown.saw(app.pid(), names, found, is_whole);
     areas
 }
 
