@@ -102,17 +102,19 @@ impl Screen {
         }
     }
 
-    /// Everything accessibility lists there now, if the brain may see it.
-    pub async fn search(&self, scope: Scope) -> Vec<AxElement> {
+    /// Everything accessibility lists there now, or `only_front`, if the brain may
+    /// see it, and whether there may be more than that.
+    pub async fn search(&self, scope: Scope, only_front: bool) -> (Vec<AxElement>, bool) {
+        let nothing = (vec![], true);
         let picture = self.frames.borrow().mapping(None);
         let Some(picture) = picture.filter(|_| self.hides.get().is_none()) else {
-            return vec![];
+            return nothing;
         };
         let desk = self.desk.clone();
-        let found = off_thread(move || search(&*desk, scope, picture)).await;
+        let found = off_thread(move || search(&*desk, scope, picture, only_front)).await;
         match self.hides.get() {
             None => found,
-            Some(_) => vec![],
+            Some(_) => nothing,
         }
     }
 

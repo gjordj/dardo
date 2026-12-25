@@ -8,8 +8,10 @@ use dardo_protocol::Mode;
 use dardo_system::{Facts, Handle, Process};
 
 use super::files::is_in_one;
+use super::ours::is_us;
 use super::send::only_keys;
 use super::{Runner, no_app};
+use crate::aim::Look;
 use crate::brake::Ticket;
 use crate::field::{self, Selection};
 use crate::order::{Action, Done, Refusal, Scope};
@@ -53,15 +55,25 @@ impl Runner {
         match app {
             _ if scope.mode == Mode::DryRun => self.send(&events, Route::all(To::Nowhere), None, ticket),
             None => {
+                // Only a button has to know what is there.
+                let places = if aim::goes_down(&events) {
+                    aim::presses(&events)
+                } else {
+                    vec![]
+                };
+                let look = Look::at(&*self.desk, places);
                 if !is_for_the_mac {
-                    self.check_ours(action, scope, None)?;
+                    self.check_ours(action, scope, || self.acts_in_ours(action, &look))?;
                 }
+                self.bring_up(&events, &look, ticket)?;
                 self.send(&events, Route::all(To::System), None, ticket)
             }
             Some(app) => {
                 let process = self.process_of(app).ok_or_else(no_app)?;
-                aim::check(&*self.desk, &app.name, process.pid, &aim::presses(&events))?;
-                self.check_ours(action, scope, Some(process))?;
+                let look = Look::at(&*self.desk, aim::presses(&events));
+                aim::check(&look, &app.name, process.pid)?;
+                self.check_ours(action, scope, || is_us(process))?;
+                self.bring_up(&events, &look, ticket)?;
                 self.send(&events, only_keys(process), Some(process), ticket)
             }
         }
@@ -94,7 +106,7 @@ impl Runner {
             return self.act_on(answer, action, ticket);
         }
         let process = self.app_behind(app, action.place()).ok_or_else(no_app)?;
-        self.check_ours(action, scope, Some(process))?;
+        self.check_ours(action, scope, || is_us(process))?;
         self.app = Some(process);
         if let Action::Type(text) = action {
             return self.type_behind(text, process, selection, ticket);

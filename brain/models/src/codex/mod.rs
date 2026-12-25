@@ -29,18 +29,13 @@ use self::launch::Launch;
 use self::problem::Asked;
 use self::server::Server;
 use self::turn::{CodexTurn, MAX_LINES, Said, TOOL};
-use crate::program::{CAN_TRUST, Program, Programs};
+use crate::program::{Program, Programs};
 use crate::prompt::{said, system, transcript};
 
 pub const SIGN_IN_HINT: &str = "Run `codex login` in Terminal and choose Sign in with ChatGPT.";
-/// Without Codex, or without a way to tell whose file it is.
-pub const MISSING: &str = if CAN_TRUST {
-    "Dardo could not find a trusted Codex CLI. Install it yourself (see learn.chatgpt.com/docs/codex/cli), run \
-     `codex login`, or set codex_bin / DARDO_CODEX_BIN to its absolute path."
-} else {
-    "Dardo could not find a trusted Codex CLI because file ownership checks are unavailable on this platform. Choose \
-     another provider."
-};
+pub const MISSING: &str = "Dardo could not find a trusted Codex CLI. Install it yourself (see \
+                           learn.chatgpt.com/docs/codex/cli), run `codex login`, or set codex_bin / DARDO_CODEX_BIN to \
+                           its absolute path.";
 
 /// The user's Codex CLI: the path they chose in the settings or in
 /// `DARDO_CODEX_BIN`, otherwise where it is usually installed.

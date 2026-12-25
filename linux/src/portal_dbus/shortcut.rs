@@ -4,7 +4,6 @@ use std::collections::HashMap;
 use std::sync::mpsc::Sender;
 use std::thread;
 
-use zbus::proxy::CacheProperties;
 use zbus::zvariant::{ObjectPath, OwnedObjectPath, OwnedValue, Value};
 
 use super::answers::parse_shortcuts;
@@ -13,8 +12,9 @@ use crate::monitor;
 use crate::portal::{DESTINATION, OBJECT};
 
 /// Bind the stop shortcut through the GlobalShortcuts portal and report its
-/// activations from a thread. Fails when the portal backend lacks it.
-pub fn start_shortcut_monitor(tx: Sender<monitor::Signal>) -> Result<(), String> {
+/// activations from a thread, to the hands too. Fails when the portal backend
+/// lacks it.
+pub fn start_shortcut_monitor(tx: Sender<monitor::Signal>, hands: monitor::Touched) -> Result<(), String> {
     const GS: &str = "org.freedesktop.portal.GlobalShortcuts";
     let mut p = Portal::connect()?;
     // An unsandboxed client must name an app id on the bus before it can bind
@@ -52,17 +52,7 @@ pub fn start_shortcut_monitor(tx: Sender<monitor::Signal>) -> Result<(), String>
     // Only a shortcut the compositor bound to real keys can stop the agent.
     let bound = results.get("shortcuts").map(|v| parse_shortcuts(v)).unwrap_or_default();
     monitor::bound_trigger(&bound).map_err(|err| monitor::bind_error(err, &app_id, &registered))?;
-    let proxy = zbus::blocking::proxy::Builder::<zbus::blocking::Proxy>::new(&p.conn)
-        .destination(DESTINATION)
-        .map_err(e)?
-        .path(OBJECT)
-        .map_err(e)?
-        .interface(GS)
-        .map_err(e)?
-        .cache_properties(CacheProperties::No)
-        .build()
-        .map_err(e)?;
-    let activated = proxy.receive_signal("Activated").map_err(e)?;
+    let activated = p.proxy(OBJECT, GS)?.receive_signal("Activated").map_err(e)?;
     thread::Builder::new()
         .name("dardo-stop-shortcut".into())
         .spawn(move || {
@@ -77,7 +67,7 @@ pub fn start_shortcut_monitor(tx: Sender<monitor::Signal>) -> Result<(), String>
                 if handle != session {
                     continue;
                 }
-                if let Some(ev) = monitor::shortcut_activated(&id)
+                if let Some(ev) = monitor::shortcut_activated(&id, &hands)
                     && tx.send(ev).is_err()
                 {
                     return;

@@ -5,6 +5,7 @@ use std::rc::Rc;
 use std::{env, fs, iter, process};
 
 use dardo_app::TalkKey;
+use dardo_language::texts;
 use dardo_ui::testing::page::*;
 use dardo_ui::testing::{Act, Floor, OffScreen, Own, Sheet};
 use objc2::rc::Retained;
@@ -23,6 +24,7 @@ const FLOOR: Floor = Floor {
     bottom: 10.0,
     edge: 10.0,
     pad: 10.0,
+    between: 14.0,
 };
 
 /// A sheet in a window, and what its controls changed.
@@ -220,11 +222,12 @@ pub fn two_options_may_have_the_same_name(mtm: MainThreadMarker) {
 
 /// With what mutes it: a key twice, or others.
 fn mutes() -> Row {
+    let texts = &texts(None).keys;
     let twice = Item {
         words: "Control twice".into(),
         keys: Some(ToPress {
-            keys: TalkKey::ControlTwice.keys(),
-            short: TalkKey::ControlTwice.to_string(),
+            keys: TalkKey::ControlTwice.keys(&texts.names),
+            short: TalkKey::ControlTwice.shown(texts),
             has_light: true,
         }),
     };
@@ -264,7 +267,8 @@ pub fn a_row_with_keys_is_as_high_as_the_others_and_touches_none(mtm: MainThread
 
 pub fn keys_among_the_words_of_a_row_are_seen_and_heard_where_they_belong(mtm: MainThreadMarker) {
     let row = |keys: &str, then: &str| {
-        let keys = TalkKey::Keys(keys.parse().expect("a shortcut")).keys();
+        let keys = TalkKey::Keys(keys.parse().expect("a shortcut"));
+        let keys = keys.keys(&texts(None).keys.names);
         line("Pressed").keyed(keys, then).noted("0.3 s").marked(Mark::Done)
     };
     let usual = Shown::new(Page::from([line("Typed").noted("0.3 s").marked(Mark::Done)]), mtm);
@@ -412,4 +416,18 @@ pub fn every_control_has_a_name_to_be_spoken(mtm: MainThreadMarker) {
     for name in ["Ask", "Live", "Settings", "Remove the notes for Mail"] {
         shown.named::<NSView>(name);
     }
+}
+
+pub fn a_line_with_nothing_to_press_is_a_text_for_who_hears_it(mtm: MainThreadMarker) {
+    let read = phrase("“Undo”", "").needing("In a text");
+    let tried = phrase("“Open Notes”", "Goes to it").tried("Try it", |own| own.search = "Notes".into());
+    let shown = Shown::new(Page::from([Row::from(read), Row::from(tried)]), mtm);
+    let read = look::saying(shown.sheet.view(), "“Undo”, In a text");
+    let cell = read.downcast_ref::<NSControl>().and_then(|control| control.cell());
+    let cell = cell.expect("it is a button of AppKit");
+    assert!(read.isAccessibilityElement() && !cell.isAccessibilityElement());
+    let tried = shown.named::<NSButton>("“Open Notes”, Goes to it, Try it");
+    // SAFETY: nobody else is told.
+    unsafe { tried.performClick(None) };
+    assert_eq!(shown.own.borrow().search, "Notes");
 }

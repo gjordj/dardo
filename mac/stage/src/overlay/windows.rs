@@ -11,8 +11,9 @@ use super::catcher::{Catcher, Clicked};
 use super::companion::OnCompanion;
 use super::copied::OnCopied;
 use super::cover::Cover;
-use super::list::{OnList, Site};
+use super::list::{ACTS, OnList, Site};
 use super::panel::{Level, Setting, Window};
+use super::small::{Around, OnSmall, Place};
 use super::voice_over::{self, announce};
 use crate::announcer::Announcer;
 use crate::choices::Choices;
@@ -32,12 +33,18 @@ pub(super) struct Windows {
     companion: Option<OnCompanion>,
     rings: Vec<Sheet<Rings>>,
     drawings: Vec<Sheet<Drawings>>,
-    /// In a corner.
+    /// What the agent goes through, in a corner.
     list: OnList,
+    /// What the user has to do, below that.
+    to_do: OnList,
     /// In the middle.
     news: OnList,
     answer: OnAnswer,
     copied: Option<OnCopied>,
+    /// What is small in the corner while its card is not there.
+    small: OnSmall,
+    /// Each display, as the Mac has it now.
+    around: Vec<Around>,
     catcher: Catcher,
     announcer: Announcer,
     /// What the pointer is on.
@@ -69,6 +76,7 @@ impl Windows {
                 marker,
                 own,
                 look: Look::default(),
+                shown_in: Choices::default().shown_in,
                 in_screenshots: Choices::default().in_screenshots,
                 displays: Rc::default(),
                 is_unseen,
@@ -78,9 +86,12 @@ impl Windows {
             rings: Vec::new(),
             drawings: Vec::new(),
             list: OnList::default(),
+            to_do: OnList::default(),
             news: OnList::default(),
             answer: OnAnswer::default(),
             copied: None,
+            small: OnSmall::default(),
+            around: Vec::new(),
             catcher: Catcher::new(hears.click.clone()),
             announcer: Announcer::default(),
             over: None,
@@ -89,14 +100,16 @@ impl Windows {
         }
     }
 
-    /// The Mac may look different now. `displays`: the main one first.
-    pub fn renew(&mut self, look: Look, displays: Vec<Display>) {
+    /// The Mac may look different now. `around`: the main display first.
+    pub fn renew(&mut self, look: Look, around: Vec<Around>) {
         let look = Look {
             text_size: self.setting.look.text_size,
             ..look
         };
-        if self.setting.look != look || *self.setting.displays != *displays {
-            self.setting.displays = displays.into();
+        let displays: Rc<[Display]> = around.iter().map(|around| around.display).collect();
+        self.around = around;
+        if self.setting.look != look || self.setting.displays != displays {
+            self.setting.displays = displays;
             self.wear(look);
         }
     }
@@ -108,9 +121,11 @@ impl Windows {
         self.rings.clear();
         self.drawings.clear();
         self.list.clear();
+        self.to_do.clear();
         self.news.clear();
         self.answer.clear();
         self.copied = None;
+        self.small.clear();
         self.catcher.lie(&self.setting, None);
     }
 
@@ -119,14 +134,16 @@ impl Windows {
         let Choices {
             text_size,
             in_screenshots,
+            shown_in,
             ..
         } = scene.choices;
         let look = Look {
             text_size,
             ..self.setting.look
         };
-        if (self.setting.look, self.setting.in_screenshots) != (look, in_screenshots) {
-            self.setting.in_screenshots = in_screenshots;
+        let there = &mut self.setting;
+        if (there.look, there.in_screenshots, there.shown_in) != (look, in_screenshots, shown_in) {
+            (there.in_screenshots, there.shown_in) = (in_screenshots, shown_in);
             self.wear(look);
         }
         let body = self.motion.step(scene, pointer, self.setting.look.is_still, now);
@@ -146,20 +163,55 @@ impl Windows {
             taken: &taken,
         };
         let news = self.news.show(scene.news(now), &site, now);
-        let changes = earliest([news, self.list.show(scene.list(now), &site, now)]);
-        let list = self.list.area();
-        let taken = |display: Display| Taken {
-            list: list.filter(|list| display.area.contains(list.center())),
-            ..taken(display)
-        };
-        let answer = self.answer.show(scene, setting, touch, taken, now);
+        let list = self.list.show(scene.list(now), &site, now);
+        // One goes below the other: what the user has to do, and then the answer.
+        let steps = [self.list.area()];
+        let below = |display| under(&steps, taken(display), display);
+        let site = Site { taken: &below, ..site };
+        let to_do = self.to_do.show(scene.to_do(now), &site, now);
+        let both = [self.list.area(), self.to_do.area()];
+        let below = |display| under(&both, taken(display), display);
+        let answer = self.answer.show(scene, setting, touch, below, now);
+        let lists = earliest([news, list, to_do]);
         let copied = self.show_copied(scene, body.pose.tip, now);
         let drawings = self.show_drawings(scene, now);
         if let Some(new) = self.announcer.read(scene, now) {
             announce(self.setting.marker, &new);
         }
         let says = self.announcer.changes(scene, now);
-        earliest([body.changes, companion, changes, answer, copied, rings, drawings, says])
+        earliest([body.changes, companion, lists, answer, copied, rings, drawings, says])
+    }
+
+    /// What is small in the corner, on the display where the user is. `pointer`: where
+    /// they have it. `None`: Dardo took it there. Returns when it looks different the
+    /// next time by itself.
+    pub fn show_small(&mut self, scene: &Scene, pointer: Option<Point>, now: Instant) -> Option<Instant> {
+        let displays = &self.setting.displays;
+        let home = pointer.and_then(|place| display_of(place, displays));
+        let home = home.or_else(|| self.small.home());
+        let mut around = self.around.iter();
+        let around = around.find(|around| home.is_none_or(|home| home == around.display));
+        let around = *around?;
+        let small = scene.small(around.sight, now);
+        if small.is_none() && self.small.home().is_none() {
+            return None;
+        }
+        let words = self.companion.iter().flat_map(OnCompanion::areas);
+        // That lies in the same corner for a moment, unless a card is there.
+        let copied = self.copied.as_ref().map(|_| around.display.area);
+        let drawn = taken(&self.drawings, around.display);
+        let acts = scene.trip.as_ref().and_then(|trip| trip.to);
+        let acts = acts.map(|at| Rect::at(at).grown(ACTS));
+        let there = self.cards().chain(words).chain(copied).chain(acts);
+        let taken: Vec<Rect> = there.chain(drawn.words).chain(drawn.shapes).collect();
+        let place = Place {
+            setting: &self.setting,
+            touch: &self.hears.touch,
+            around,
+            pointer,
+            taken: &taken,
+        };
+        self.small.show(small.as_ref(), &place, now)
     }
 
     /// `near`: where the companion is. It comes up on that display.
@@ -170,12 +222,17 @@ impl Windows {
         };
         if !self.copied.as_ref().is_some_and(|shown| shown.is_of(new)) {
             let home = display_of(near, &self.setting.displays)?;
-            let answer = self.answer.area().map(|(_, area)| area);
-            let cards = [self.list.area(), self.news.area(), answer];
-            let cards: Vec<Rect> = cards.into_iter().flatten().collect();
+            let cards: Vec<Rect> = self.cards().collect();
             self.copied = OnCopied::new(&self.setting, new, home, &cards);
         }
         self.copied.as_mut()?.show(new.life, self.setting.look, now)
+    }
+
+    /// Where each of them is.
+    fn cards(&self) -> impl Iterator<Item = Rect> {
+        let answer = self.answer.area().map(|(_, area)| area);
+        let cards = [self.list.area(), self.to_do.area(), self.news.area(), answer];
+        cards.into_iter().flatten()
     }
 
     fn show_companion(&mut self, scene: &Scene, body: &Body, now: Instant) -> Option<Instant> {
@@ -252,6 +309,7 @@ impl Windows {
         }
         self.catcher.lie(&self.setting, on.map(|(_, area)| area));
         self.list.catch(pointer);
+        self.to_do.catch(pointer);
         self.news.catch(pointer);
         let is_on_pill = matches!(on, Some((Target::Pill(_), _)));
         let over = pointer.and_then(|place| self.waits(scene, place, is_on_pill, now));
@@ -263,8 +321,10 @@ impl Windows {
         let look = self.setting.look;
         let answer = self.answer.hover(matches!(over, Some(Waits::Answer(_))), look, now);
         let list = self.list.hover(over == Some(Waits::List), look, now);
+        let to_do = self.to_do.hover(over == Some(Waits::ToDo), look, now);
         let news = self.news.hover(over == Some(Waits::News), look, now);
-        earliest([answer, list, news])
+        let small = self.small.hover(pointer, &self.setting, now);
+        earliest([answer, list, to_do, news, small])
     }
 
     /// What the pointer is on there, and does not go meanwhile.
@@ -279,6 +339,9 @@ impl Windows {
         if self.list.is_held(place) {
             return Some(Waits::List);
         }
+        if self.to_do.is_held(place) {
+            return Some(Waits::ToDo);
+        }
         if self.news.is_held(place) {
             return Some(Waits::News);
         }
@@ -291,8 +354,8 @@ impl Windows {
     pub fn at(&self, place: Point, now: Instant) -> Option<(Target, Rect)> {
         let pill = self.companion.as_ref().and_then(|shown| shown.at(place));
         // A card lies over the drawings, and takes its clicks itself.
-        let is_on_answer = self.answer.area().is_some_and(|(_, area)| area.contains(place));
-        if pill.is_some() || is_on_answer || self.list.is_at(place) || self.news.is_at(place) {
+        let is_on_card = self.cards().any(|card| card.contains(place)) || self.small.is_at(place);
+        if pill.is_some() || is_on_card {
             return pill;
         }
         let drawing = self.drawings.iter().find_map(|sheet| sheet.painter.at(place, now));
@@ -309,15 +372,24 @@ impl Windows {
         }
     }
 
-    /// Whether it matters where the pointer goes.
+    /// Whether it matters when the pointer comes to a place, or leaves it. That is
+    /// all that what is small in the corner has to know.
+    pub fn has_small(&self) -> bool {
+        self.small.home().is_some()
+    }
+
+    /// Whether the pointer has come to that now, or left it.
+    pub fn feels(&self, pointer: Point) -> bool {
+        self.small.feels(pointer, &self.setting.displays)
+    }
+
+    /// Whether each step of the pointer matters.
     pub fn follows_pointer(&self, scene: &Scene, now: Instant) -> bool {
         let companion = self.companion.as_ref();
         self.motion.is_shown && scene.follows_pointer(scene.moods.at(now).mood)
             || companion.is_some_and(OnCompanion::has_pill)
             || companion.is_some() && to_read(scene, now).is_some()
-            || self.answer.area().is_some()
-            || self.list.area().is_some()
-            || self.news.area().is_some()
+            || self.cards().next().is_some()
             || !self.drawings.is_empty()
     }
 
@@ -341,6 +413,20 @@ fn to_read(scene: &Scene, now: Instant) -> Option<Instant> {
         Says::Bubble(bubble) if bubble.is_to_read() => Some(bubble.up),
         _ => None,
     }
+}
+
+/// The same with these lists, of which the last one is the lowest: an answer goes
+/// below that, and over none of them.
+fn under(lists: &[Option<Rect>], mut taken: Taken, display: Display) -> Taken {
+    let there = lists
+        .iter()
+        .flatten()
+        .filter(|list| display.area.contains(list.center()));
+    for list in there {
+        let above = taken.list.replace(*list);
+        taken.words.extend(above);
+    }
+    taken
 }
 
 /// What the agent has drawn on a display.

@@ -26,7 +26,7 @@ fn known(model: &SpeechModel, tags: impl IntoIterator<Item = String>) -> Vec<&'s
     known
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "engine"))]
 mod tests {
     use super::super::catalog::find;
     use super::*;

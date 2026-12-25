@@ -287,6 +287,21 @@ impl ClaudeProcess {
     }
 }
 
+/// Windows keeps a folder for as long as a program works in it, and one that is
+/// told to stop is there for a few milliseconds more.
+#[cfg(windows)]
+impl Drop for ClaudeProcess {
+    fn drop(&mut self) {
+        let _ = self.child.start_kill();
+        for _ in 0..100 {
+            if !matches!(self.child.try_wait(), Ok(None)) {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+}
+
 /// The line that asks for a reply.
 fn message(text: &str, images: &[Rc<Frame>]) -> VecDeque<u8> {
     #[derive(Serialize)]

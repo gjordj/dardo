@@ -4,6 +4,7 @@
 //! reads the same line again. All of them do it with this crate.
 
 pub mod apps;
+pub mod buttons;
 pub mod called;
 mod command;
 mod cutter;
@@ -15,6 +16,7 @@ pub mod itself;
 pub mod keys;
 mod kind;
 pub mod links;
+mod names;
 mod number;
 mod order;
 pub mod paths;
@@ -27,6 +29,7 @@ mod table;
 mod tables;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
+pub mod way;
 
 pub use command::{Button, Command, Deed, Effect, Hold, Nth, Tab, Task, Verb};
 pub use cutter::Cutter;

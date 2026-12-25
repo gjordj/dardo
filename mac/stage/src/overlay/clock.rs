@@ -121,7 +121,7 @@ impl Drop for Clock {
     }
 }
 
-fn id(screen: &NSScreen) -> Option<u32> {
+pub(super) fn id(screen: &NSScreen) -> Option<u32> {
     let number = screen.deviceDescription().objectForKey(ns_string!("NSScreenNumber"))?;
     Some(number.downcast_ref::<NSNumber>()?.unsignedIntValue())
 }

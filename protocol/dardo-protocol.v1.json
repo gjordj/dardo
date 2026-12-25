@@ -23,7 +23,7 @@
   },
   "x-modes": ["dry-run", "background", "drive", "guide"],
   "x-default-mode": "dry-run",
-  "x-capabilities": ["ax.query", "ax.elements", "ax.at", "ax.focus", "ax.app", "cancel", "countdown", "draw", "draw.visible", "orders", "tokens"],
+  "x-capabilities": ["ax.query", "ax.elements", "ax.at", "ax.focus", "ax.app", "ax.kept", "ax.menus", "cancel", "countdown", "draw", "draw.visible", "orders", "tokens"],
   "x-draw": {
     "description": "Drawing on the user's screen: shapes, ink and the written answer card, sent as ordinary computer.commands lines that never post input, in every mode, Guide included. The brain sends the lines below only to clients whose session.create capabilities include draw; without it only point and the four simple lines (circle X Y R, arrow X1 Y1 X2 Y2, highlight X Y W H, clear) go out. draw.visible: the client lets its drawing layer into the frames it sends, so the model sees its own marks. Coordinates are frame pixels; #N is an element of the named table (WireCommand.element) and the drawing follows that element. The Mac app implements all of it. The programs for Windows and Linux do not draw: they do not announce draw, and only acknowledge point and the four simple lines.",
     "lines": [
@@ -138,7 +138,7 @@
 
     "SessionCreate": {
       "x-events": ["session.create"], "x-direction": "client-to-brain",
-      "description": "First event of every session. capture \"screen\" (the default) sends the full display; \"app\" (Private mode) only target_app's windows. Without capture, a client that names target_app is treated as \"app\". confirmations false: nothing waits for a yes, unless money goes out that the user never spoke of, or they want to be asked (deny rules still apply). A client that announces countdown hears of a line that may do what nobody asked for in a confirm.request with by_itself; for any other client the line runs, and only quit and close shortcuts ask. app_notes false: the user's per-app notes are never sent to the model in this session. ultra_fast true: in Live, a direct order that does no harm runs as soon as its words are understood, with no wait to see whether the user goes on. Guide explains and points, never acts.",
+      "description": "First event of every session. capture \"screen\" (the default) sends the full display; \"app\" (Private mode) only target_app's windows. Without capture, a client that names target_app is treated as \"app\". confirmations false: nothing waits for a yes, unless money goes out that the user never spoke of, or they want to be asked (deny rules still apply). A client that announces countdown hears of a line that may do what nobody asked for in a confirm.request with by_itself; for any other client the line runs, and only quit and close shortcuts ask. app_notes false: the user's per-app notes are never sent to the model in this session. ultra_fast true: in Live, a direct order that does no harm runs as soon as its words are understood, with no wait to see whether the user goes on. sends, pays and signs_in: what the brain does without a question once the user has asked for it. sends false: what sends a message waits for a yes, also when they asked for it; absent, it goes. pays true: what pays for something they asked for comes in a confirm.request with by_itself and pays, for a client that announces countdown; absent, all that costs money waits for a yes. signs_in true: a password that they gave in the request is typed. An app of somebody else can only take these away. Guide explains and points, never acts.",
       "type": "object",
       "required": ["mode", "modes"],
       "additionalProperties": false,
@@ -153,9 +153,15 @@
         "confirmations": {"type": "boolean"},
         "platform": {"enum": ["macos", "windows", "linux"], "description": "The keyboard the planner writes for: ctrl shortcuts on windows and linux, cmd on macos. Absent: the brain assumes its own OS."},
         "app_notes": {"type": "boolean"},
-        "ultra_fast": {"type": "boolean"}
+        "ultra_fast": {"type": "boolean"},
+        "sends": {"type": "boolean"},
+        "pays": {"type": "boolean"},
+        "signs_in": {"type": "boolean"}
       },
-      "examples": [{"client": "Dardo.app/0.3", "modes": ["dry-run"], "mode": "dry-run", "capabilities": ["ax.query", "ax.elements"]}]
+      "examples": [
+        {"client": "Dardo.app/0.3", "modes": ["dry-run"], "mode": "dry-run", "capabilities": ["ax.query", "ax.elements"]},
+        {"modes": ["drive"], "mode": "drive", "drive_consent": true, "capabilities": ["countdown"], "confirmations": false, "sends": true, "pays": true, "signs_in": false}
+      ]
     },
     "SessionUpdate": {
       "x-events": ["session.update"], "x-direction": "client-to-brain",
@@ -164,9 +170,12 @@
       "properties": {
         "mode": {"enum": ["dry-run", "background", "drive", "guide"]},
         "confirmations": {"type": "boolean"},
-        "ultra_fast": {"type": "boolean"}
+        "ultra_fast": {"type": "boolean"},
+        "sends": {"type": "boolean"},
+        "pays": {"type": "boolean"},
+        "signs_in": {"type": "boolean"}
       },
-      "examples": [{"mode": "background"}, {"confirmations": true, "ultra_fast": false}]
+      "examples": [{"mode": "background"}, {"confirmations": true, "ultra_fast": false}, {"pays": true}]
     },
     "InputTextAppend": {
       "x-events": ["input.text.append"], "x-direction": "client-to-brain",
@@ -306,6 +315,8 @@
         "layer": {"type": "string", "enum": ["menu", "popover", "sheet", "dialog"], "description": "The open menu, popover, sheet or dialog the element sits in, on top of the app. Listed first."},
         "app": {"type": "string", "description": "The bundle id of the app the element belongs to, when the client knows it: whether Return sends there. The client says `io.github.manurueda.dardo` for its own windows, whatever it is called: there a line acts only for what the user asked for, or after their yes."},
         "takes_text": {"type": "boolean", "description": "Only of what has the keyboard (a query with focus): as in ax_focus."},
+        "keys": {"type": "string", "description": "Only of a command in a closed menu (a query with menus or chooses): the keys that do the same, as a `press` line takes them."},
+        "first_text": {"type": "string", "description": "Of a control that has texts in it: the first one that can be read, when the app tells of each by itself, or the first line of a name in several lines. No text is cut at a comma or a space. People call a row by it that says more below."},
         "x": {"type": "integer"}, "y": {"type": "integer"}, "w": {"type": "integer"}, "h": {"type": "integer"}
       },
       "examples": [{"n": 2, "role": "field", "placeholder": "Search", "enabled": false, "x": 10, "y": 20, "w": 200, "h": 24}]
@@ -316,10 +327,11 @@
       "properties": {
         "query_id": {"type": "string"},
         "elements": {"type": "array", "items": {"$ref": "#/$defs/AXElement"}},
+        "truncated": {"type": "boolean", "description": "True: there is more than this list holds, as when there are too many or the time was up. One in it may not be the only one of its name then, so the brain presses nothing that the user only named."},
         "unread": {"enum": ["sending", "queued", "compacting", "asking"], "description": "What was sent has not been read. sending: the key is on its way, so ask again in a moment. queued: it waits until the program is through with what it is at. compacting: the same, while the program compacts its conversation, which no key hurries. asking: the key answered a question of the program, and that still stands, so ask again in a moment. Absent: it was read, or nobody can say."},
         "read": {"type": "boolean", "description": "With unread absent, and true: the app sees that it was read. Absent: nobody can say, as when its tab is not on the screen."}
       },
-      "examples": [{"query_id": "ax_1", "elements": [{"role": "button", "title": "Search", "x": 700, "y": 130, "w": 68, "h": 28}]}, {"query_id": "ax_4", "elements": [], "unread": "queued"}, {"query_id": "ax_5", "elements": [], "read": true}]
+      "examples": [{"query_id": "ax_1", "elements": [{"role": "button", "title": "Search", "x": 700, "y": 130, "w": 68, "h": 28}]}, {"query_id": "ax_6", "elements": [{"role": "AXMenuItem", "title": "Save", "ancestor": "File", "keys": "cmd+s", "x": 0, "y": 0, "w": 0, "h": 0}]}, {"query_id": "ax_4", "elements": [], "unread": "queued"}, {"query_id": "ax_5", "elements": [], "read": true}, {"query_id": "ax_8", "elements": [], "truncated": true}]
     },
     "AXElements": {
       "x-events": ["ax.elements"], "x-direction": "client-to-brain",
@@ -383,7 +395,7 @@
                   "properties": {"png": {"type": "string", "description": "base64 PNG"}, "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1}}},
         "reach": {"description": "Only with a `scroll X Y DX DY` line that is not about pixels: how far it goes, for a client that can look at what scrolls at X Y. `down` and `up 0.5` are pages: as much as can be seen of it, less a little. `top` and `bottom` are its ends. `next section`, `previous section` and `\"words\"` in quotes bring the heading after or before, or what has these words, to the top. A client that does not know the words, or finds nothing that scrolls, goes by DX DY, which come close.",
                   "type": "string"},
-        "sends": {"description": "The line is there to send what is written in a field: a Return in a chat, a click on Send. A client that can read the field looks whether the text has left it, from right after the line until it has, for 0.7 s at most. While the text is there the line has failed with `still_there`, although the key or the click went out: a Return can begin a new line, and a page can be busy. A field that is gone, or does not say what it holds, is no reason to fail.",
+        "sends": {"description": "The line is there to send what is written in a field: a Return in a chat, a click on Send. A client that can read the field looks whether the text has left it, from right after the line until it has, for 0.7 s at most, or for 5 s while a browser is on its way to another page. While the text is there the line has failed with `still_there`, although the key or the click went out: a Return can begin a new line, and a page can be busy. A field that is gone, or does not say what it holds, is no reason to fail.",
                   "type": "boolean"},
         "own": {"description": "The line presses or types something in a window of the client itself, and the safety gate has checked it for that. A client whose own windows are in the pictures does no line in one of them that has not this: it was checked for what was there before. It refuses it with `stale_target`.",
                 "type": "boolean"},
@@ -415,18 +427,20 @@
     },
     "ConfirmRequest": {
       "x-events": ["confirm.request"], "x-direction": "brain-to-client",
-      "description": "summary says what will happen, in the language the user talks in. A client without UI answers from its policy; the default is deny. A timeout is a denial. by_itself, only for clients that announce countdown, and true: the user said that nobody has to ask them. The client shows what is about to happen and how to stop it, waits a few seconds, longer while somebody talks, and then answers yes.",
+      "description": "summary says what will happen, in the language the user talks in. A client without UI answers from its policy; the default is deny. A timeout is a denial. by_itself, only for clients that announce countdown, and true: the user said that nobody has to ask them. The client shows what is about to happen and how to stop it, waits a few seconds, longer while somebody talks, and then answers yes. pays, and true: money goes out. With by_itself a client gives them three seconds at least, also when its user wants no countdown. Without it, the question waits without an end, whatever countdown_s says: a client that hears nothing answers nothing. Its summary also says what to say, since a yes alone is not enough out loud. The same confirm_id once more is the same question in other words: they said only yes.",
       "type": "object", "required": ["confirm_id", "summary", "countdown_s"], "additionalProperties": false,
       "properties": {
         "confirm_id": {"type": "string"},
         "cmd_id": {"type": ["string", "null"]},
         "summary": {"type": "string"},
         "countdown_s": {"type": "number"},
-        "by_itself": {"type": "boolean"}
+        "by_itself": {"type": "boolean"},
+        "pays": {"type": "boolean"}
       },
       "examples": [
         {"confirm_id": "0004", "cmd_id": "0004", "summary": "Send the message?", "countdown_s": 60},
-        {"confirm_id": "0005", "cmd_id": "0005", "summary": "Envío el mensaje", "countdown_s": 60, "by_itself": true}
+        {"confirm_id": "0005", "cmd_id": "0005", "summary": "Envío el mensaje", "countdown_s": 60, "by_itself": true},
+        {"confirm_id": "0006", "cmd_id": "0006", "summary": "Pay $41.20? Say “yes, pay”", "countdown_s": 60, "pays": true}
       ]
     },
     "InkDraw": {
@@ -548,9 +562,14 @@
                "properties": {"x": {"type": "integer"}, "y": {"type": "integer"}, "frame_seq": {"type": "integer", "minimum": 0}}},
         "focus": {"type": "boolean", "description": "Only for clients that announce ax.focus, and true: answer just the element that has the keys now, with its app, or none. Never what is written in it."},
         "unread": {"type": "boolean", "description": "Only after a line whose observed said unread, and true: answer just whether that was read by now. Never what is written there."},
-        "opens": {"type": "string", "description": "Only for clients that announce ax.app: a name as in an `open` line. Answer just the app that the line would open, a page of its settings not included, as one element with the role AXApplication and its name as the title, or none. Nothing opens."}
+        "opens": {"type": "string", "description": "Only for clients that announce ax.app: a name as in an `open` line. Answer just the app that the line would open, a page of its settings not included, as one element with the role AXApplication and its name as the title, or none. Nothing opens."},
+        "menus": {"type": "boolean", "description": "Only for clients that announce ax.menus, and true: answer just the commands in the menus of the bound app, else of the one in front. No menu opens. Each is an element with the role AXMenuItem, its title, as ancestor the titles of the menus it is in with ` > ` between them, its keys if it has some, and no place. One that cannot be used now is there too, with enabled false: it may be the one they mean. The brain waits 300 ms: when there is no time to read them all, say truncated."},
+        "chooses": {"type": "string", "description": "Only for clients that announce ax.menus: the way to a command as in a `choose` line. Answer just that command, with enabled false when it cannot be used now, or none. No menu opens."},
+        "front": {"type": "boolean", "description": "True: only what is in the window in front and what is open over it, without the windows behind and the icons of the menu bar, so that the answer is there sooner. The brain waits 300 ms. It looks for the only one of a name, so list all of them, or say truncated. A client that does not know this answers with everything, as without it."},
+        "keeps": {"type": "boolean", "description": "Only for clients that announce ax.kept, and true, with at or focus: answer as always, and keep hold of that very element until the next one that says so."},
+        "kept": {"type": "boolean", "description": "Only for clients that announce ax.kept, and true: whether that element still exists, wherever it is by now and whatever covers it. Answer it with its role, or none when it is gone: its page or window has closed or shows something else, or its app has ended. Do not answer while its app is busy and does not say."}
       },
-      "examples": [{"query_id": "ax_1"}, {"query_id": "ax_2", "at": {"x": 640, "y": 360, "frame_seq": 17}}, {"query_id": "ax_3", "focus": true}, {"query_id": "ax_4", "unread": true}, {"query_id": "ax_5", "opens": "Safari"}]
+      "examples": [{"query_id": "ax_1"}, {"query_id": "ax_2", "at": {"x": 640, "y": 360, "frame_seq": 17}}, {"query_id": "ax_3", "focus": true}, {"query_id": "ax_4", "unread": true}, {"query_id": "ax_5", "opens": "Safari"}, {"query_id": "ax_6", "menus": true}, {"query_id": "ax_7", "chooses": "File > Export as PDF…"}, {"query_id": "ax_8", "front": true}, {"query_id": "ax_9", "at": {"x": 640, "y": 360, "frame_seq": 17}, "keeps": true}, {"query_id": "ax_10", "kept": true}]
     },
     "Tokens": {
       "x-events": ["tokens.today"], "x-direction": "brain-to-client",

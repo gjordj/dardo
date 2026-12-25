@@ -54,6 +54,8 @@ pub enum Order {
     HasRead,
     /// A tab or a window, as the user calls it.
     Tab(Tab),
+    /// A command in the menus of the app that the keys would go to, by the way to it: `File > Save`.
+    Choose(String),
     /// What the app in front asks goes away. `any`: also when there is something
     /// to write in it.
     Cancel {

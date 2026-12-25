@@ -39,11 +39,13 @@ impl Burning {
         let is_held = wait.is_held();
         let is_new = self.is_held.replace(is_held) != Some(is_held);
         is_new.then(|| {
-            let (left, in_steps) = (wait.left(now), self.canvas.look.is_still);
+            let in_steps = self.canvas.look.is_still;
+            // One without an end stays whole.
+            let (left, lasts) = wait.left(now).zip(wait.lasts).unwrap_or((STEP, STEP));
             Burn {
-                steps: steps(left, wait.lasts, in_steps),
+                steps: steps(left, lasts, in_steps),
                 left,
-                is_still: is_held || self.canvas.still_at.is_some(),
+                is_still: wait.lasts.is_none() || is_held || self.canvas.still_at.is_some(),
                 in_steps,
             }
         })
@@ -156,6 +158,34 @@ mod tests {
             assert_eq!(show(&wait, 2000), (true, 100.0, 0));
             wait.hold(false, at(9000));
             assert_eq!(show(&wait, 9000), (true, 0.0, 1), "it goes on");
+        }
+    }
+
+    /// Nothing tells of an end that there is not, also when they talk meanwhile.
+    #[test]
+    fn it_stays_whole_when_there_is_no_end() {
+        let start = Instant::now();
+        let at = |s: u64| start + Duration::from_secs(s);
+        for is_still in [false, true] {
+            let look = Look {
+                is_still,
+                ..Look::default()
+            };
+            let canvas = Canvas {
+                look,
+                scale: 2.0,
+                still_at: None,
+            };
+            let layer = canvas.group();
+            let mut burning = Burning::new(canvas);
+            let mut wait = Wait::new(None::<Duration>, start);
+            for (holds, s) in [(false, 0), (true, 3600), (false, 7200)] {
+                wait.hold(holds, at(s));
+                let burn = burning.next(&wait, at(s)).expect("it is told anew");
+                burn.moves(&layer, "bounds.size.width", |lit| 200.0 * lit);
+                let runs = layer.animationKeys().map_or(0, |keys| keys.count());
+                assert_eq!((layer.bounds().size.width, runs), (200.0, 0), "after {s} s");
+            }
         }
     }
 }

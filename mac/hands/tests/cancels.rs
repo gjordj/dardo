@@ -50,7 +50,9 @@ mod ours {
                 bundle: None,
                 path: None,
                 program: None,
-                in_dock: false,
+                // Nobody sees its windows, and one without a place there would be
+                // taken for a helper.
+                in_dock: true,
             })
         }
 

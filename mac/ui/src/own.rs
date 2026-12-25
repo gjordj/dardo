@@ -2,7 +2,8 @@
 
 use std::collections::BTreeSet;
 
-use dardo_app::{Modifier, Settings, Shortcut, TalkKey, View, Wish};
+use dardo_app::{Modifier, Refusal, Settings, Shortcut, TalkKey, View, Wish};
+use dardo_language::ENGLISH;
 use dardo_voice::{Input, login_item};
 
 use crate::clock::Clock;
@@ -22,7 +23,12 @@ pub struct Own {
 
     /// What they look for in the history.
     pub search: String,
-    /// Which of what they asked for they look at there, by when they said it.
+    /// And among all that they can say.
+    pub say: String,
+    /// They see what the versions before the last ones brought, too.
+    pub older: bool,
+    /// Which of what they asked for they look at there, by when they said it. `None`:
+    /// they see all of them.
     pub order: Option<f64>,
     /// It asks them there whether to delete it all.
     pub forgets: bool,
@@ -35,7 +41,7 @@ pub struct Own {
     /// The next keys they press are the ones to talk.
     pub is_recording: bool,
     /// Why the last ones cannot be.
-    pub refusal: Option<String>,
+    pub refusal: Option<Refusal>,
     /// What they have pressed since no modifier was down. `None`: none is.
     pub held: Option<Shortcut>,
 
@@ -94,6 +100,7 @@ impl Default for Own {
                 now: 0.0,
                 offset: |_| 0.0,
                 is_twelve_hours: false,
+                language: None,
             },
             keyboard: Keyboard::default(),
             login: Login {
@@ -102,6 +109,8 @@ impl Default for Own {
             },
             microphones: vec![],
             search: String::new(),
+            say: String::new(),
+            older: false,
             order: None,
             forgets: false,
             new_word: String::new(),
@@ -127,7 +136,9 @@ impl Own {
         self.wish(Wish::Change(Box::new(change)));
     }
 
+    /// The history opens with all of them, and not with the one that they looked at.
     pub fn open(&mut self, window: Window) {
+        self.order = None;
         self.todo.push(Todo::Open(window));
     }
 
@@ -138,7 +149,9 @@ impl Own {
     /// The app says elsewhere too which they are, or why they do not work.
     pub fn look_at_the_talk_keys(&mut self, settings: &Settings) {
         let keys = settings.talk_key();
-        let keys = self.keyboard.trouble(&keys).map_or(Ok(keys), Err);
+        // The reason is for `dardo doctor`: they read it in the box, in their language.
+        let trouble = self.keyboard.trouble(&keys, &ENGLISH.keys);
+        let keys = trouble.map_or(Ok(keys), Err);
         if self.talk_keys.as_ref() != Some(&keys) {
             self.talk_keys = Some(keys.clone());
             self.wish(Wish::TalkKeys(keys));

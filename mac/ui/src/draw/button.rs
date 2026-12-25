@@ -5,15 +5,17 @@ use std::ptr;
 
 use dardo_stage::track;
 use objc2::rc::Retained;
-use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
+use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, Message, define_class, msg_send, sel};
 use objc2_app_kit::{
-    NSAccessibility, NSAccessibilitySwitchSubrole, NSButton, NSButtonType, NSControlStateValueOff,
-    NSControlStateValueOn, NSEvent, NSFocusRingType, NSTextView, NSTrackingAreaOptions, NSView, NSWindow,
+    NSAccessibility, NSAccessibilityStaticTextRole, NSAccessibilitySwitchSubrole, NSButton, NSButtonType,
+    NSControlStateValueOff, NSControlStateValueOn, NSEvent, NSFocusRingType, NSTextView, NSTrackingAreaOptions, NSView,
+    NSWindow,
 };
 use objc2_foundation::{NSEdgeInsets, NSRect, NSSize, ns_string};
 
 use super::faces::{Face, On, State};
 use super::look::Theme;
+use super::phrase;
 use super::target::Target;
 
 pub struct Ivars {
@@ -21,6 +23,8 @@ pub struct Ivars {
     /// AppKit has no words of ours: it would draw them too.
     on: RefCell<On>,
     is_near: Cell<bool>,
+    /// AppKit does not keep whom a button tells.
+    tells: Retained<Target>,
 }
 
 define_class!(
@@ -80,6 +84,15 @@ define_class!(
             self.is_near(false);
         }
 
+        /// Of several of which one holds, Tab stops at that one, and the arrows go to
+        /// the others.
+        #[unsafe(method(canBecomeKeyView))]
+        fn is_on_the_way(&self) -> bool {
+            // SAFETY: with what it was called with.
+            let can: bool = unsafe { msg_send![super(self), canBecomeKeyView] };
+            can && (!self.ivars().face.is_one_of_several() || self.state() == NSControlStateValueOn)
+        }
+
         #[unsafe(method(becomeFirstResponder))]
         fn gets_keyboard(&self) -> bool {
             NSView::setNeedsDisplay(self, true);
@@ -92,6 +105,15 @@ define_class!(
             NSView::setNeedsDisplay(self, true);
             // SAFETY: with what it was called with.
             unsafe { msg_send![super(self), resignFirstResponder] }
+        }
+
+        /// Where a row has a button, only that is pressed.
+        #[unsafe(method(mouseDown:))]
+        fn goes_down(&self, event: &NSEvent) {
+            if self.is_on_what_one_presses(event) {
+                // SAFETY: with what it was called with.
+                let () = unsafe { msg_send![super(self), mouseDown: event] };
+            }
         }
 
         /// The click that brings the window to the front counts too.
@@ -108,12 +130,14 @@ impl Button {
             face,
             on: RefCell::default(),
             is_near: Cell::new(false),
+            tells: target.retain(),
         });
         // SAFETY: `init` of an NSButton.
         let button: Retained<Button> = unsafe { msg_send![super(button), init] };
         // What it does, and what VoiceOver says it is.
         button.setButtonType(match face {
             Face::Switch => NSButtonType::Switch,
+            _ if face.is_one_of_several() => NSButtonType::Radio,
             _ => NSButtonType::MomentaryPushIn,
         });
         if face == Face::Switch {
@@ -123,16 +147,16 @@ impl Button {
         if face == Face::Primary {
             button.setKeyEquivalent(ns_string!("\r"));
         }
-        if face.is_row() {
+        if face.is_row() || matches!(face, Face::Page(_) | Face::Phrase) {
             // What it lies on then says it.
             button.setFocusRingType(NSFocusRingType::None);
         }
         button.setBordered(false);
         button.setTitle(ns_string!(""));
         // SAFETY: the target has that method, and is there for as long as the
-        // button: whoever has the one has the other.
+        // button.
         unsafe {
-            button.setTarget(Some(target));
+            button.setTarget(Some(&button.ivars().tells));
             button.setAction(Some(sel!(act:)));
         }
         watch(&button);
@@ -155,25 +179,50 @@ impl Button {
         }
     }
 
+    /// There is nothing to press in it: it is a text. Of a button VoiceOver finds the
+    /// cell, which is always one to press, so here it finds the view.
+    pub fn is_only_read(&self) {
+        self.setEnabled(false);
+        if let Some(cell) = self.cell() {
+            cell.setAccessibilityElement(false);
+        }
+        self.setAccessibilityElement(true);
+        self.setAccessibilityEnabled(true);
+        // SAFETY: a constant of AppKit.
+        self.setAccessibilityRole(Some(unsafe { NSAccessibilityStaticTextRole }));
+    }
+
     /// It is all of a row, as in a menu.
     fn is_row(&self) -> bool {
         self.ivars().face.is_row()
     }
 
     fn is_lit(&self) -> bool {
+        let is_near = self.ivars().is_near.get();
         match self.menu() {
             Some(_) => has_keyboard(self),
-            None => self.ivars().is_near.get(),
+            None if self.ivars().face == Face::Phrase => is_near || has_keyboard(self),
+            None => is_near,
         }
     }
 
+    fn is_on_what_one_presses(&self, event: &NSEvent) -> bool {
+        let on = self.ivars().on.borrow();
+        let Some(phrase) = &on.phrase else { return true };
+        let place = self.convertPoint_fromView(event.locationInWindow(), None);
+        phrase::button(phrase, self.bounds()).is_some_and(|(_, button)| self.mouse_inRect(place, button))
+    }
+
     /// The keyboard goes on from the row under the pointer, so that no other
-    /// one is lit.
+    /// one is lit. Then it is back where it was at first: at the page in the list that
+    /// they look at, or nowhere.
     fn is_near(&self, is_near: bool) {
         self.ivars().is_near.set(is_near);
         NSView::setNeedsDisplay(self, true);
         if let Some(window) = self.menu() {
-            window.makeFirstResponder(is_near.then_some(self));
+            let first = window.initialFirstResponder();
+            let next: Option<&NSView> = if is_near { Some(self) } else { first.as_deref() };
+            window.makeFirstResponder(next.map(|view| &**view));
         }
     }
 

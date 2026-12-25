@@ -11,6 +11,7 @@ use std::sync::LazyLock;
 use dardo_kernel::Platform;
 use dardo_lines::apps::is_browser;
 use dardo_lines::keys::has_line_break;
+use dardo_lines::way::titles;
 use dardo_lines::{Button, Command, Deed, Element, Hold, Verb, clean};
 use dardo_text::text::prefix;
 use dardo_text::tongue::Tongue;
@@ -19,10 +20,10 @@ use regex::Regex;
 use crate::combos::Combos;
 use crate::effect::{Effect, Effects};
 use crate::fields::{is_mail, is_password, is_row, is_terminal, keeps_return, reader, takes_text};
-use crate::keys::{Held, is_delete_key, is_focus_key};
+use crate::keys::{Held, is_delete_key, is_focus_key, keys_of};
 use crate::linear::build;
 use crate::phrases::{self as says, BUTTONS, Named, Phrase};
-use crate::words::{amount, effects, is_for_a_message, only_words, what_goes};
+use crate::words::{amount, amount_to, effects, is_for_a_message, only_words, what_goes};
 
 const NAME_CHARS: usize = 40;
 const TEXT_CHARS: usize = 70;
@@ -35,6 +36,18 @@ const GRAVE: [Effect; 5] = [
     Effect::SignsIn,
     Effect::Sends,
 ];
+
+/// For whoever has not said yet that the money may go: what to say.
+pub fn to_pay(tongue: Tongue) -> &'static str {
+    tongue.pick(says::TO_PAY)
+}
+
+/// For whoever comes back to a payment that is gone ([`Reply::Gone`]).
+///
+/// [`Reply::Gone`]: crate::Reply::Gone
+pub fn nothing_paid(tongue: Tongue) -> &'static str {
+    tongue.pick(says::NOTHING_PAID)
+}
 
 /// A line in its turn, and what is known about it.
 pub(crate) struct Line<'a> {
@@ -73,23 +86,28 @@ impl Line<'_> {
                 button: Button::Right, ..
             } => self.to_it(says::OPEN_MENU),
             Verb::Click { .. } | Verb::Double(_) | Verb::Use(_, Deed::Press) => self.presses(),
+            // Its app may not say what is there, and the line does.
+            Verb::Choose(way) => match self.on {
+                Some(_) => self.presses(),
+                None => self.name(says::PRESS, titles(way).last().copied().unwrap_or(way)),
+            },
             Verb::Hold(Hold::Mouse(_)) | Verb::Release(_) => self.presses(),
             _ => self.say(says::GO_ON),
         }
     }
 
-    /// The ones that ask mean the same in nearly every app.
+    /// The ones that ask mean the same in nearly every app. A command of a menu does what its keys do.
     fn shortcut(&self) -> Option<String> {
         let means = |keys: BTreeSet<String>| {
             let asks = Combos::of(self.platform).asks(&keys)?;
             Some((keys, asks.does.unwrap_or_default()))
         };
-        let (keys, does) = self.held.chords(self.cmd).find_map(means)?;
+        let of_command = self.on.and_then(|on| keys_of(self.cmd, on));
+        let (keys, does) = self.held.chords(self.cmd).chain(of_command).find_map(means)?;
         Some(match () {
             () if does.contains(&Effect::Closes) => self.closes(&keys),
-            () if does.contains(&Effect::Deletes) => self.deletes(),
+            () if does.contains(&Effect::Deletes) => self.deletes(&keys),
             () if does.contains(&Effect::Sends) => self.sends(),
-            () if keys.contains("l") => self.say(says::LOCK),
             () => self.say(says::OPEN_RUN),
         })
     }
@@ -98,8 +116,6 @@ impl Line<'_> {
         let (has, is_mac) = (|key: &str| keys.contains(key), self.platform == Platform::Macos);
         let is_tab = (has("w") || has("control")) && !has("shift");
         match self.app {
-            _ if is_mac && has("q") && has("shift") => self.say(says::LOG_OUT),
-            _ if is_mac && has("q") && has("control") => self.say(says::LOCK),
             Some(app) if has("q") => self.fill(says::QUIT, &short(app, NAME_CHARS)),
             None if has("q") => self.say(says::QUIT_THIS),
             _ if is_mac && has("option") => self.say(says::CLOSE_WINDOWS),
@@ -108,10 +124,9 @@ impl Line<'_> {
         }
     }
 
-    fn deletes(&self) -> String {
-        let empties = self.app == Some("Finder") && self.held.with_line(self.cmd).contains("shift");
+    fn deletes(&self, keys: &BTreeSet<String>) -> String {
         match self.on {
-            _ if empties => self.say(says::EMPTY_TRASH),
+            _ if self.app == Some("Finder") && keys.contains("shift") => self.say(says::EMPTY_TRASH),
             Some(field) if takes_text(field) => self.say(says::DELETE_TEXT),
             // A list has a name of its own, and what is selected in it another.
             Some(row) if is_row(row) && !row.name().is_empty() => self.name(says::DELETE, row.name()),
@@ -179,7 +194,7 @@ impl Line<'_> {
     /// It is for whatever has the keys.
     fn presses_a_key(&self) -> String {
         match self.on {
-            _ if is_delete_key(self.cmd) => self.deletes(),
+            _ if is_delete_key(self.cmd) => self.deletes(&self.held.with_line(self.cmd)),
             Some(field) if self.cmd.presses_return() && is_written_in(field) => self.sends(),
             _ if is_focus_key(self.cmd) => self.presses(),
             _ => self.say(says::SHORTCUT),
@@ -211,6 +226,9 @@ impl Line<'_> {
         let by_dialog = effects(&on.dialog);
         let by_dialog = GRAVE.into_iter().find(|does| by_dialog.contains(does));
 
+        if let Some(words) = self.pays_somebody(on.name()) {
+            return Some(words);
+        }
         let name = only_words(on.name())?;
         let named = NAMED
             .iter()
@@ -224,6 +242,11 @@ impl Line<'_> {
             None if AGREES.is_match(&name) => BUTTONS.iter().find(|it| Some(it.does) == by_dialog)?,
             None => return None,
         };
+        if button.does == Effect::Pays
+            && let Some(words) = self.pays_somebody(&on.dialog)
+        {
+            return Some(words);
+        }
         let about = match button.does {
             Effect::Deletes => what_goes(&on.dialog).map(|name| self.tongue.quote(&short(name, NAME_CHARS))),
             Effect::Pays => amount(on.name()).or_else(|| amount(&on.dialog)).map(str::to_owned),
@@ -234,6 +257,13 @@ impl Line<'_> {
             None if button.says == says::SEND_IT && is_mail(on) => self.say(says::SEND_MAIL),
             None => self.say(button.says),
         })
+    }
+
+    /// What it costs and who gets it, when the button or its dialog says both.
+    fn pays_somebody(&self, name: &str) -> Option<String> {
+        let (amount, who) = amount_to(name).filter(|_| effects(name).contains(&Effect::Pays))?;
+        let who = self.tongue.quote(&short(who, NAME_CHARS));
+        Some(self.fill(says::PAY_TO, amount).replace("{who}", &who))
     }
 
     /// Nobody knows what is there, only what they asked for.
@@ -395,15 +425,6 @@ mod tests {
             ),
             ("cmd+q", mac, "Safari", None, "Quit Safari", "Cierro Safari"),
             ("cmd+q", mac, "", None, "Quit this app", "Cierro esta app"),
-            ("cmd+shift+q", mac, "Safari", None, "Log you out", "Cierro tu sesión"),
-            (
-                "cmd+control+q",
-                mac,
-                "Safari",
-                None,
-                "Lock the screen",
-                "Bloqueo la pantalla",
-            ),
             (
                 "cmd+delete",
                 mac,
@@ -485,14 +506,6 @@ mod tests {
                 "Open the Run box",
                 "Abro la ventana Ejecutar",
             ),
-            (
-                "win+l",
-                Platform::Windows,
-                "",
-                None,
-                "Lock the screen",
-                "Bloqueo la pantalla",
-            ),
         ] {
             let (cmd, held) = (line(&format!("press {keys}")), Held::default());
             let line = Line {
@@ -501,6 +514,55 @@ mod tests {
                 ..on(&cmd, at, &NOTHING, &held)
             };
             assert_eq!(said(line), [english, spanish], "{keys} in {app:?}");
+        }
+    }
+
+    #[test]
+    fn a_command_of_a_menu_is_told_by_its_keys_or_by_its_name() {
+        let command = |title: &str, keys: &str| Element {
+            keys: keys.into(),
+            ..element("AXMenuItem", title)
+        };
+        let quit = command("Safari beenden", "cmd+q");
+        let bin = command("In den Papierkorb legen", "cmd+backspace");
+        let empty = command("Papierkorb leeren…", "cmd+shift+backspace");
+        for (way, app, at, english, spanish) in [
+            (
+                "Safari > Safari beenden",
+                "Safari",
+                Some(quit),
+                "Quit Safari",
+                "Cierro Safari",
+            ),
+            (
+                "Ablage > In den Papierkorb legen",
+                "Finder",
+                Some(bin),
+                "Delete what is selected",
+                "Borro lo seleccionado",
+            ),
+            (
+                "Finder > Papierkorb leeren…",
+                "Finder",
+                Some(empty),
+                "Empty the trash",
+                "Vacío la papelera",
+            ),
+            (
+                "Ablage > Löschen",
+                "Mail",
+                Some(command("Löschen", "")),
+                "Press “Löschen”",
+                "Pulso «Löschen»",
+            ),
+            ("File > Print…", "Mail", None, "Press “Print…”", "Pulso «Print…»"),
+        ] {
+            let (cmd, held) = (line(&format!("choose \"{way}\"")), Held::default());
+            let line = Line {
+                app: Some(app),
+                ..on(&cmd, at.as_ref(), &NOTHING, &held)
+            };
+            assert_eq!(said(line), [english, spanish], "{way}");
         }
     }
 
@@ -663,7 +725,15 @@ mod tests {
             ("Unsubscribe", "", "Cancel the subscription", "Te doy de baja"),
             // They agree to what the dialog says.
             ("OK", "¿Eliminar “a.pdf”?", "Delete “a.pdf”", "Borro «a.pdf»"),
-            ("Confirm", "Pay €20 to Ana", "Pay €20", "Pago €20"),
+            ("Confirm", "Pay €20 to Ana", "Pay €20 to “Ana”", "Pago €20 a «Ana»"),
+            (
+                "Pagar",
+                "¿Pagar 41,20 € a Café del Puerto?",
+                "Pay 41,20 € to “Café del Puerto”",
+                "Pago 41,20 € a «Café del Puerto»",
+            ),
+            ("Pay $5 to Ana", "", "Pay $5 to “Ana”", "Pago $5 a «Ana»"),
+            ("Send $5 to Ana", "", "Pay $5 to “Ana”", "Pago $5 a «Ana»"),
             ("Continuar", "Send without a subject?", "Send it", "Lo envío"),
         ] {
             let button = Element {
@@ -688,7 +758,12 @@ mod tests {
                 "Press “Eliminar cuenta”",
                 "Pulso «Eliminar cuenta»",
             ),
-            ("Pay $5 to Ana", "", "Press “Pay $5 to Ana”", "Pulso «Pay $5 to Ana»"),
+            (
+                "Pay $5 to continue",
+                "",
+                "Press “Pay $5 to continue”",
+                "Pulso «Pay $5 to continue»",
+            ),
             ("Sell", "", "Press “Sell”", "Pulso «Sell»"),
             ("Payment", "", "Press “Payment”", "Pulso «Payment»"),
             ("Cancel order", "", "Press “Cancel order”", "Pulso «Cancel order»"),

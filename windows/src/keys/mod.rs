@@ -12,18 +12,15 @@
 
 mod drive;
 mod guard;
+mod hands;
 mod records;
 mod typing;
 
 use dardo_console::plan::LINES_PER_NOTCH;
 
-pub use drive::{HeldLayout, drive};
-pub use guard::{MODIFIER_VKS, held_vks, modifier_guard, require_on_target};
-pub use records::{
-    EXTRA_INFO, KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, MOUSEEVENTF_HWHEEL, MOUSEEVENTF_WHEEL,
-    Record, VirtualScreen, let_go_records, records, release_records,
-};
-pub use typing::TypingWatch;
+pub use guard::MODIFIER_VKS;
+pub use hands::{Desktop, Hands};
+pub use records::{EXTRA_INFO, KEYEVENTF_KEYUP, MOUSEEVENTF_HWHEEL, MOUSEEVENTF_WHEEL, Record, VirtualScreen, records};
 
 pub const VK_TAB: u16 = 0x09;
 

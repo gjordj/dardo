@@ -3,6 +3,7 @@
 //! wants at hand.
 
 use dardo_app::{Fix, Settings, Status, Talk, View, Wish};
+use dardo_language::{Texts, texts};
 use dardo_protocol::Mode;
 
 use super::first_steps::{self, Step};
@@ -20,31 +21,32 @@ use crate::shown::Window;
 const LAST: usize = 5;
 
 pub fn page(view: &View, own: &Own) -> Page {
-    let mut wrong = what_is_wrong(view);
-    wrong.extend(trouble(&view.settings, own).map(sentence));
-    let last = [behind(view)].into_iter().chain(used_today(view, own));
+    let texts = texts(view.shown_in);
+    let mut wrong = what_is_wrong(view, texts);
+    wrong.extend(trouble(&view.settings, own, &texts.keys).map(sentence));
+    let last = [behind(view, texts)].into_iter().chain(used_today(view, own));
     let all = [
-        vec![head(view, own)],
+        vec![head(view, own, texts)],
         wrong,
-        apart(last_orders(view, own)),
+        apart(last_orders(view, own, texts)),
         apart(last.collect()),
-        vec![foot(view)],
+        vec![foot(view, texts)],
     ];
     Page(all.into_iter().flatten().collect())
 }
 
 /// How it is, and what mutes it: a tap of the keys does the same as the
 /// switch.
-fn head(view: &View, own: &Own) -> Row {
-    let says = if own.is_recording {
-        "Press the keys".into()
-    } else {
-        how(view)
+fn head(view: &View, own: &Own, texts: &Texts) -> Row {
+    let says = match own.is_recording {
+        true => texts.menu_box.press_the_keys.into(),
+        false => how(view),
     };
     let row = line(says).marked(Mark::Dart(light(view.status()))).loose();
     let live = switch(view.settings.live, |on, own| own.wish(Wish::Live(on)));
-    let row = row.with(keys(&view.settings, own)).with(live.named("Live"));
-    row.hinted(how_to_mute(&view.settings, own))
+    let keys = keys(&view.settings, own, &texts.keys);
+    let row = row.with(keys).with(live.named(texts.menu_box.live));
+    row.hinted(how_to_mute(&view.settings, own, &texts.keys))
 }
 
 fn light(status: Status) -> Light {
@@ -58,14 +60,17 @@ fn light(status: Status) -> Light {
 
 /// One thing at a time, with the button that puts it right if it does not go
 /// on by itself.
-fn what_is_wrong(view: &View) -> Vec<Row> {
+fn what_is_wrong(view: &View, texts: &Texts) -> Vec<Row> {
     if let Some((what_for, step)) = first_steps::next(view) {
-        return vec![missing(what_for, step)];
+        return vec![missing(what_for, step, texts)];
     }
     if let Some(problem) = &view.problem {
         let button = match problem.fix {
-            Fix::OpenSettings => primary("Open System Settings", |own| own.wish(Wish::OpenSystemSettings)),
-            _ => primary("Try again", |own| own.wish(Wish::Again)),
+            Fix::OpenSettings => {
+                let open = texts.first_steps.open_system_settings;
+                primary(open, |own| own.wish(Wish::OpenSystemSettings))
+            }
+            _ => primary(texts.menu_box.try_again, |own| own.wish(Wish::Again)),
         };
         return vec![sentence(&problem.notice.full), bare(button).close()];
     }
@@ -77,30 +82,30 @@ fn what_is_wrong(view: &View) -> Vec<Row> {
     why.map(sentence).into_iter().collect()
 }
 
-fn missing(what_for: &str, step: Step) -> Row {
+fn missing(what_for: &str, step: Step, texts: &Texts) -> Row {
     let row = line(what_for);
     let way_on = match step {
         Step::Wait => return row.marked(Mark::Runs),
         // They agree only to what they can read, and that is there.
-        Step::Agree => primary("Read", |own| own.open(Window::FirstSteps)),
-        _ => primary(step.title(), move |own| step.go(own)),
+        Step::Agree => primary(texts.menu_box.read, |own| own.open(Window::FirstSteps)),
+        _ => primary(step.title(&texts.first_steps), move |own| step.go(own)),
     };
     let name = format!("{}, {what_for}", way_on.name);
     row.with(way_on.named(name))
 }
 
 /// The one that goes on comes first.
-fn last_orders(view: &View, own: &Own) -> Vec<Row> {
-    let goes_on = view.goes_on.iter();
-    let goes_on = goes_on.map(|order| (order.at, line_of_open(order, when(order.at, own))));
+fn last_orders(view: &View, own: &Own, texts: &Texts) -> Vec<Row> {
+    let (goes_on, reads) = (view.goes_on.iter(), view.shown_in);
+    let goes_on = goes_on.map(|order| (order.at, line_of_open(order, when(order.at, own), reads)));
     let over = view.orders.iter();
-    let over = over.map(|order| (order.at, line_of(order, when(order.at, own))));
+    let over = over.map(|order| (order.at, line_of(order, when(order.at, own), reads)));
     let last = goes_on.chain(over).take(LAST);
     let rows: Vec<Row> = last
         .map(|(at, row)| row.opens(move |own| history::open_at(at, own)))
         .collect();
     if rows.is_empty() {
-        return vec![pale("Say “open Notes”")];
+        return vec![pale(texts.menu_box.say_something)];
     }
     rows
 }
@@ -113,9 +118,9 @@ fn when(at: f64, own: &Own) -> String {
     }
 }
 
-fn behind(view: &View) -> Row {
+fn behind(view: &View, texts: &Texts) -> Row {
     let is_behind = view.settings.mode == Mode::Background;
-    line("Work behind my windows").with(switch(is_behind, sets(stay_behind)))
+    line(texts.menu_box.works_behind).with(switch(is_behind, sets(stay_behind)))
 }
 
 /// Otherwise it uses their mouse and keyboard, and they have just said so.
@@ -126,13 +131,15 @@ fn stay_behind(settings: &mut Settings, on: bool) {
 
 /// Nobody has to look in the settings whether they are recorded: it is their
 /// voice, and that of whoever is near them.
-fn foot(view: &View) -> Row {
+fn foot(view: &View, texts: &Texts) -> Row {
+    let texts = &texts.menu_box;
     let row = match view.settings.records_voice && view.hears() {
-        true => label("Recording your voice").marked(Mark::Runs),
+        true => label(texts.records).marked(Mark::Runs),
         false => line(""),
     };
-    let settings = button("Settings", |own| own.open(Window::Settings)).named("Open the settings");
-    let quit = button("Quit", |own| own.todo.push(Todo::Quit));
+    let settings = button(texts.settings, |own| own.open(Window::Settings));
+    let settings = settings.named(texts.open_the_settings);
+    let quit = button(texts.quit, |own| own.todo.push(Todo::Quit));
     row.with(settings).with(quit).loose()
 }
 
@@ -142,6 +149,7 @@ mod tests {
 
     use dardo_app::{Missing, Notice, Problem, Way};
     use dardo_data::Lack;
+    use dardo_language::Language;
     use dardo_protocol::Label;
     use dardo_protocol::brain::{End, OrderBegan, Tokens};
 
@@ -235,6 +243,27 @@ mod tests {
         };
         words.extend(["Tokens today", "1.2M in, 34k out, about $0.99"]);
         assert_eq!(shown(&with(Some((used, NOW)))).words(), words);
+    }
+
+    #[test]
+    fn who_reads_spanish_reads_all_of_it_in_spanish() {
+        let shown_in = Some(Language::Spanish);
+        let mut own = own();
+        own.clock.language = shown_in;
+        let view = |view: View| View { shown_in, ..view };
+        let page_of = |view: &View| page(view, &own);
+        let new = page_of(&view(new()));
+        assert_eq!(
+            new.words(),
+            ["Arrancando", "Di «abre Notas»", "Trabajar detrás de mis ventanas"]
+        );
+        for name in ["Silenciar y volver a oír", "Escuchar", "Abrir los ajustes", "Salir"] {
+            assert!(new.has(name), "{name}");
+        }
+        let asks = page_of(&view(installed()));
+        assert!(asks.has("Leer, Qué se envía"), "{:?}", asks.words());
+        let blind = page_of(&view(blind()));
+        assert!(blind.has("Permitir, Ver tu pantalla"), "{:?}", blind.words());
     }
 
     #[test]

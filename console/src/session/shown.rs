@@ -42,6 +42,10 @@ impl Shown {
         self.pictures.back().map(|(_, mapping)| *mapping)
     }
 
+    pub fn last_number(&self) -> Option<u32> {
+        self.pictures.back().map(|(number, _)| *number)
+    }
+
     pub fn find(&self, number: u32) -> Option<&Mapping> {
         let (_, mapping) = self.pictures.iter().find(|(known, _)| *known == number)?;
         Some(mapping)
@@ -72,8 +76,9 @@ mod tests {
     #[test]
     fn a_line_finds_the_picture_it_was_written_for() {
         let mut shown = Shown::default();
-        assert_eq!((shown.last(), shown.find(1)), (None, None));
+        assert_eq!((shown.last(), shown.last_number(), shown.find(1)), (None, None, None));
         assert_eq!([shown.picture(picture(1)), shown.picture(picture(2))], [1, 2]);
+        assert_eq!(shown.last_number(), Some(2));
         assert_eq!(shown.find(1), Some(&picture(1)));
         assert_eq!(shown.last(), Some(picture(2)));
         for width in 3..=17 {

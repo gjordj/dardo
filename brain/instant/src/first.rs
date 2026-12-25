@@ -210,7 +210,7 @@ const TELLS_THAT: &str = "i|i'm|i'll|i've|i'd|we|we're|we'll|we've|you|you're|he
 
 /// The app that can open at once, or the tab that can come to the front, for a
 /// request that a model has to read. Whether there is one of that name, only the
-/// Mac knows.
+/// computer knows.
 pub fn first_step(text: &str, situation: &Situation) -> Option<Intent> {
     let words = words(text);
     let opens = |at: usize| {

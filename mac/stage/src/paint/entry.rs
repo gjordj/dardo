@@ -22,7 +22,7 @@ use crate::colour::Colour;
 use crate::geometry::{Size, side};
 use crate::lettering::BODY;
 use crate::life::{ease_out, share};
-use crate::list::Part;
+use crate::list::{Bold, Part, Sign, Tone};
 use crate::stress::{quoted, weigh};
 use crate::theme::{Look, WHITE};
 
@@ -131,7 +131,11 @@ impl Entry {
     pub fn show(&mut self, part: Part, was: Option<(Part, Instant)>, now: Instant) -> bool {
         let was = was.filter(|_| !self.canvas.look.is_still);
         let way = was.map_or(1.0, |(_, until)| {
-            let waits = if part == Part::Done { Duration::ZERO } else { NEXT };
+            let waits = if part.looks().is_crossed_off {
+                Duration::ZERO
+            } else {
+                NEXT
+            };
             share(until + waits, TURNS, now)
         });
         let turns = way < 1.0;
@@ -212,7 +216,7 @@ impl Entry {
             let area = words.line(*wide).at(WORDS, n as f64 * BODY.pitch);
             let line = canvas.group();
             line.addSublayer(&canvas.line(&words, self.side(area)));
-            if part == Part::Done {
+            if part.looks().is_crossed_off {
                 line.addSublayer(&self.through(self.side(area)));
             }
             layer.addSublayer(&line);
@@ -233,9 +237,10 @@ impl Entry {
     }
 
     fn sign(&self, part: Part) -> Retained<CALayer> {
-        let (canvas, ink, area) = (self.canvas, ink(self.canvas.look, part), self.side(SIGN));
-        match part {
-            Part::Done => {
+        let (canvas, looks, area) = (self.canvas, part.looks(), self.side(SIGN));
+        let ink = ink(canvas.look, looks.sign_tone);
+        match looks.sign {
+            Sign::Check => {
                 let at = |x: f64, y: f64| Point::new(area.x + x, area.y + y);
                 let check = Outline::new()
                     .start(at(3.0, 8.5))
@@ -243,8 +248,8 @@ impl Entry {
                     .line(at(13.0, 4.5));
                 canvas.stroke(check.path(), ink, 1.75).into_super()
             }
-            Part::Now | Part::Loads => sign(canvas, area, canvas.look.pen(None)),
-            Part::ToCome | Part::Added | Part::ToTry => {
+            Sign::Dart => sign(canvas, area, canvas.look.pen(None)),
+            Sign::Ring => {
                 let ring = Outline::new().oval(area.grown(-1.75));
                 canvas.stroke(ring.path(), ink, 1.5).into_super()
             }
@@ -272,20 +277,21 @@ fn words(canvas: Canvas, text: &str, part: Part, said: &[Range<usize>]) -> Words
     let text = text.trim_end().to_owned();
     let all = 0..text.chars().count();
     let run = Run { text, ..Run::default() };
-    let (ink, bold) = match part {
-        Part::Done | Part::Added => (ink(look, part), &[][..]),
-        Part::Now | Part::Loads => (look.answer(), slice::from_ref(&all)),
-        Part::ToCome => (look.answer(), &[][..]),
-        Part::ToTry => (look.answer(), said),
+    let looks = part.looks();
+    let bold = match looks.bold {
+        Bold::Nothing => &[][..],
+        Bold::All => slice::from_ref(&all),
+        Bold::Said => said,
     };
+    let ink = ink(look, looks.tone);
     Words::marked(&weigh(&[run], 0, bold), Style::Body, ink, look.stressed())
 }
 
-/// Of a sign that is no dart.
-fn ink(look: Look, part: Part) -> Colour {
-    match part {
-        Part::Added => look.added(),
-        _ => look.pale(),
+fn ink(look: Look, tone: Tone) -> Colour {
+    match tone {
+        Tone::Plain => look.answer(),
+        Tone::Pale => look.pale(),
+        Tone::New => look.added(),
     }
 }
 

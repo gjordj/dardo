@@ -3,6 +3,8 @@
 //! a cache request scoped to the target's top-level windows) and hands them
 //! here, so the mapping and the privacy rules are tested on any OS.
 
+pub mod alone;
+
 use dardo_console::backend::Deed;
 use dardo_console::privacy::{AxNode, TargetBinding};
 use dardo_protocol::brain::AxElement;
@@ -51,8 +53,8 @@ pub fn role(control_type: i32) -> &'static str {
     }
 }
 
-/// UIA_*PropertyId values the backend's one cache request holds. The value
-/// (ValuePattern.Value) is deliberately not cached: it is read afterwards for
+/// UIA_*PropertyId values that a cache request of the backend holds. The value
+/// (ValuePattern.Value) is deliberately in none: it is read afterwards for
 /// text fields only, and never for a password field or anything under it.
 pub mod property {
     pub const BOUNDING_RECTANGLE: i32 = 30001;
@@ -64,21 +66,29 @@ pub mod property {
     pub const HELP_TEXT: i32 = 30013;
     pub const IS_PASSWORD: i32 = 30019;
     pub const CLASS_NAME: i32 = 30012;
+    pub const HAS_INVOKE: i32 = 30031;
+    pub const HAS_SELECTION_ITEM: i32 = 30036;
+    pub const HAS_TOGGLE: i32 = 30041;
+    pub const HAS_VALUE: i32 = 30043;
+    /// ValuePattern.IsReadOnly.
+    pub const VALUE_IS_READ_ONLY: i32 = 30046;
     /// WindowPattern.IsModal.
     pub const WINDOW_IS_MODAL: i32 = 30077;
     /// Windows 10 1809 and later; added to the cache request when the
     /// system knows it (an older one refuses the id).
     pub const IS_DIALOG: i32 = 30174;
 
-    pub const CACHED: [i32; 8] = [
-        BOUNDING_RECTANGLE,
-        PROCESS_ID,
-        CONTROL_TYPE,
-        NAME,
-        IS_ENABLED,
-        AUTOMATION_ID,
-        HELP_TEXT,
-        IS_PASSWORD,
+    /// What an element is.
+    pub const KIND: [i32; 5] = [BOUNDING_RECTANGLE, PROCESS_ID, CONTROL_TYPE, IS_ENABLED, IS_PASSWORD];
+    /// What it is called.
+    pub const NAMES: [i32; 3] = [NAME, AUTOMATION_ID, HELP_TEXT];
+    /// What a click there does, for one that is told alone (`uia::alone`).
+    pub const TAKES: [i32; 5] = [
+        HAS_INVOKE,
+        HAS_SELECTION_ITEM,
+        HAS_TOGGLE,
+        HAS_VALUE,
+        VALUE_IS_READ_ONLY,
     ];
 
     /// Cached too, each only when the system accepts it: they tell a dialog
@@ -112,13 +122,15 @@ pub fn clip_value(v: &str) -> String {
     v.chars().take(MAX_VALUE_CHARS).collect()
 }
 
-/// The control patterns an element supports, asked at act time.
+/// The control patterns an element supports, asked at act time. Of one that is
+/// told alone (`alone`) only those that say what a click there does.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Patterns {
     pub invoke: bool,
     pub toggle: bool,
     pub selection_item: bool,
     pub expand_collapse: bool,
+    /// Told alone: it is not read-only, either.
     pub value: bool,
     /// LegacyIAccessiblePattern: classic Win32 controls that offer none of
     /// the patterns above still have a default action.
@@ -156,13 +168,22 @@ fn non_empty(s: &str) -> Option<String> {
     (!s.trim().is_empty()).then(|| s.to_string())
 }
 
+/// In a menu without the key that is written beside it, as nobody says that: "Save"
+/// for "Save\tCtrl+S".
+fn name(e: &UiaElement) -> &str {
+    match e.name.split_once('\t') {
+        Some((name, _)) if e.control_type == control::MENU_ITEM => name,
+        _ => &e.name,
+    }
+}
+
 /// `start_time` answers the start time of a pid (GetProcessTimes), so each
 /// node carries the app instance it belongs to and the console can drop nodes
 /// of any other process.
 pub fn to_ax(e: &UiaElement, start_time: &dyn Fn(u32) -> Option<u64>) -> AxNode {
     AxNode {
         role: role(e.control_type).to_string(),
-        title: non_empty(&e.name),
+        title: non_empty(name(e)),
         label: non_empty(&e.help_text),
         placeholder: None,
         id: non_empty(&e.automation_id),
@@ -175,6 +196,8 @@ pub fn to_ax(e: &UiaElement, start_time: &dyn Fn(u32) -> Option<u64>) -> AxNode 
         }),
         rect: e.rect,
         dialog: !e.is_password && is_dialog(e),
+        in_dialog: None,
+        takes_text: None,
         children: if e.is_password {
             Vec::new()
         } else {
@@ -315,6 +338,23 @@ mod tests {
         assert_eq!(names, vec![("field", "User".to_string()), ("button", "OK".to_string())]);
         assert_eq!(role(control::SPLIT_BUTTON), "button");
         assert_eq!(role(12345), "group");
+    }
+
+    #[test]
+    fn what_is_in_a_menu_goes_by_its_name_alone() {
+        for (control_type, written, title) in [
+            (control::MENU_ITEM, "Save\tCtrl+S", "Save"),
+            (control::MENU_ITEM, "Page Setup...", "Page Setup..."),
+            // There it may be all that a row says.
+            (control::TEXT, "10:42\tTo the coast", "10:42\tTo the coast"),
+        ] {
+            let element = UiaElement {
+                control_type,
+                name: written.into(),
+                ..UiaElement::default()
+            };
+            assert_eq!(to_ax(&element, &|_| None).title.as_deref(), Some(title));
+        }
     }
 
     #[test]
@@ -520,9 +560,15 @@ mod tests {
         assert!(!reads_value(control::BUTTON, false, false));
         assert!(!reads_value(control::DOCUMENT, false, false), "documents can be huge");
         assert_eq!(clip_value(&"x".repeat(500)).len(), MAX_VALUE_CHARS);
+        let cached = [
+            &property::KIND[..],
+            &property::NAMES,
+            &property::TAKES,
+            &property::DIALOG,
+        ];
         assert!(
-            !property::CACHED.contains(&30045) && !property::DIALOG.contains(&30045),
-            "the value is never in the cache request"
+            !cached.concat().contains(&30045),
+            "the value is never in a cache request"
         );
     }
 }

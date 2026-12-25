@@ -3,22 +3,20 @@
 
 use std::time::Duration;
 
+use dardo_language::Texts;
+use dardo_lines::Verb;
+use dardo_lines::itself::{Part, part_of};
 use dardo_stage::{Talk, WhatsNew};
 use dardo_system::Desk;
-use dardo_text::tongue::Tongue;
 
-use super::did::{Did, REPORT_THIS};
+use super::did::Did;
 use super::pause::Pause;
 use super::{App, Errand};
 use crate::show::now;
 
-/// It is a name, and the same in every language.
-const TITLE: &str = "What’s new";
-
 struct New {
-    /// What they can do now, in English and in Spanish. What is in quotes is for
-    /// them to say.
-    says: [&'static str; 2],
+    /// What they can do now.
+    says: fn(&Texts) -> &'static str,
     /// Whether they have tried it, when that came of what they said.
     is_it: fn(Did) -> bool,
 }
@@ -28,41 +26,33 @@ struct New {
 /// them to [`OLDER`].
 const ALL: [New; 5] = [
     New {
-        says: REPORT_THIS,
-        is_it: |did| did == Did::Reported,
-    },
-    New {
-        says: [
-            "Say “what’s new?” to see this again",
-            "Di «¿qué hay de nuevo?» para volver a ver esto",
-        ],
-        is_it: |did| did == Did::AskedWhatIsNew,
-    },
-    New {
-        says: [
-            "Let Claude Code use Dardo: say “open Dardo’s settings”",
-            "Deja que Claude Code use Dardo: di «abre los ajustes de Dardo»",
-        ],
-        is_it: |did| did == Did::LetProgramsAsk,
-    },
-    New {
-        says: [
-            "Say “put milk on my list”, and later “what’s on my list?”",
-            "Di «apunta comprar leche», y luego «¿qué tengo en mi lista?»",
-        ],
-        is_it: |did| did == Did::PutOnTheirList,
-    },
-    New {
-        says: [
-            "Hide the arrow beside your mouse: say “open Dardo’s settings”",
-            "Oculta la flecha junto a tu ratón: di «abre los ajustes de Dardo»",
-        ],
+        says: |texts| texts.whats_new.hide_the_arrow,
         is_it: |did| did == Did::HidTheArrow,
+    },
+    New {
+        says: |texts| texts.whats_new.press_a_button,
+        is_it: |did| did == Did::Pressed,
+    },
+    New {
+        says: |texts| texts.whats_new.one_window,
+        is_it: opened_the_settings,
+    },
+    New {
+        says: |texts| texts.whats_new.remember,
+        is_it: |did| did == Did::ToldItMore,
+    },
+    New {
+        says: |texts| texts.whats_new.press_in_a_menu,
+        is_it: |did| did == Did::PressedInAMenu,
     },
 ];
 
+fn opened_the_settings(did: Did) -> bool {
+    matches!(did, Did::Ran(Verb::Open { name, .. }) if part_of(name) == Some(Part::Settings))
+}
+
 /// So many were new before those.
-const OLDER: usize = 3;
+const OLDER: usize = 7;
 /// Whoever is told how it goes has nothing new to learn.
 pub(super) const ALL_OF_IT: usize = OLDER + ALL.len();
 
@@ -71,8 +61,8 @@ const LOOKS: Duration = Duration::from_secs(1);
 pub(super) struct News {
     /// Each with whether they have tried it.
     tries: Vec<(&'static New, bool)>,
-    /// On the card, from its start to its end. `None`: it waits.
-    tongue: Option<Tongue>,
+    /// On the card. Until then it waits.
+    is_shown: bool,
     pause: Pause,
 }
 
@@ -82,7 +72,7 @@ impl News {
         let new = ALL.get(known.saturating_sub(OLDER)..)?;
         (!new.is_empty()).then(|| News {
             tries: new.iter().map(|new| (new, false)).collect(),
-            tongue: None,
+            is_shown: false,
             pause: Pause::default(),
         })
     }
@@ -94,15 +84,15 @@ impl News {
     }
 
     pub fn is_shown(&self) -> bool {
-        self.tongue.is_some()
+        self.is_shown
     }
 
-    fn on_the_card(&self, tongue: Tongue, talk: Option<Talk>) -> WhatsNew {
+    fn on_the_card(&self, talk: Option<Talk>, texts: &Texts) -> WhatsNew {
         let tries = self.tries.iter();
         WhatsNew {
-            title: TITLE.into(),
+            title: texts.whats_new.title.into(),
             tries: tries
-                .map(|(new, tried)| (tongue.pick(new.says).to_owned(), *tried))
+                .map(|(new, tried)| ((new.says)(texts).to_owned(), *tried))
                 .collect(),
             talk,
         }
@@ -112,10 +102,8 @@ impl News {
 impl App {
     pub(super) fn follow_news(&mut self) {
         self.look_while(self.news.is_some(), Errand::News, LOOKS, App::look_at_news);
-        if let Some(news) = &self.news
-            && let Some(tongue) = news.tongue
-        {
-            let card = news.on_the_card(tongue, self.how_to_talk(tongue));
+        if let Some(news) = self.news.as_ref().filter(|news| news.is_shown()) {
+            let card = news.on_the_card(self.how_to_talk(), self.shown());
             self.show.stage.whats_new(Some(&card), now());
         }
     }
@@ -126,7 +114,6 @@ impl App {
             self.news = News::after(0);
             self.bring_news();
         }
-        self.did(Did::AskedWhatIsNew);
     }
 
     /// They have seen it, and it is not new to them the next time.
@@ -157,7 +144,7 @@ impl App {
     fn bring_news(&mut self) {
         let Some(news) = &mut self.news else { return };
         news.tries.retain(|(_, is_tried)| !is_tried);
-        news.tongue = Some(self.tongue);
+        news.is_shown = true;
         if news.tries.is_empty() {
             self.knows_whats_new();
         }
@@ -172,12 +159,13 @@ impl App {
     }
 
     /// `None`: it hears them, or no keys change that.
-    fn how_to_talk(&self, tongue: Tongue) -> Option<Talk> {
+    fn how_to_talk(&self) -> Option<Talk> {
         let keys = self.talk_keys.as_ref().ok().filter(|_| !self.live.is_on())?;
-        let [before, after] = tongue.pick([["Press ", " to talk"], ["Pulsa ", " para hablar"]]);
+        let shown = self.shown();
+        let [before, after] = shown.whats_new.to_talk;
         Some(Talk {
-            text: [before.into(), keys.to_string(), after.into()],
-            keys: keys.keys(),
+            text: [before.into(), keys.shown(&shown.keys), after.into()],
+            keys: keys.keys(&shown.keys.names),
         })
     }
 }

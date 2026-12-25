@@ -64,7 +64,7 @@ mod on_top {
 
     impl World<'_> {
         fn found(&self) -> Vec<AxElement> {
-            search(self.desk, self.scope, self.picture)
+            search(self.desk, self.scope, self.picture, false).0
         }
 
         fn middle(&self, of: &AxElement) -> Point {

@@ -6,12 +6,20 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
+# A stand-in for the user's Claude Code, for tests of the whole program. The two
+# programs have it by other names: all of them lie in the same folder.
+[[bin]]
+name = "dardo-console-fixture-claude"
+path = "fixtures/claude.rs"
+test = false
+
 [features]
 # A fake brain and other helpers for the tests of the programs.
 testing = ["dep:tempfile", "tokio/test-util"]
 
 [dependencies]
 dardo.workspace = true
+dardo-gate.workspace = true
 dardo-instant.workspace = true
 dardo-kernel.workspace = true
 dardo-lines.workspace = true
@@ -23,7 +31,17 @@ serde_json.workspace = true
 tokio.workspace = true
 tempfile = { workspace = true, optional = true }
 
+# What waits in a terminal, and to throw it away.
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+# The one of `windows/Cargo.toml`, for the same.
+[target.'cfg(windows)'.dependencies.windows]
+version = "=0.62.2"
+features = ["Win32_Foundation", "Win32_System_Console"]
+
 [dev-dependencies]
+dardo-console = { workspace = true, features = ["testing"] }
 dardo-lines = { workspace = true, features = ["testing"] }
 tempfile.workspace = true
 tokio = { workspace = true, features = ["test-util"] }

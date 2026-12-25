@@ -2,8 +2,8 @@
 //! feature). The PipeWire loop runs on its own thread and keeps the newest
 //! frame for whoever looks at it.
 //!
-//! If the compositor takes none of the offered formats, the stream's error
-//! stops capture at once.
+//! If the compositor takes none of the offered formats, or the stream ends
+//! later, that stops capture at once.
 //!
 //! Building this feature requires libpipewire-0.3 and clang.
 
@@ -22,9 +22,10 @@ use pw::spa::pod::Pod;
 use self::dmabuf::read_dmabuf;
 use self::format::{Negotiated, format_pods, is_linear, layout};
 use crate::portal::{
-    FIRST_FRAME_TIMEOUT, Link, RemoteNode, Stream, link_target, publish_frame, stream_failed, wait_for_first_frame,
+    FIRST_FRAME_TIMEOUT, Link, RemoteNode, SHARING_ENDED, link_target, publish_frame, stream_failed,
+    wait_for_first_frame,
 };
-use crate::portal_dbus::{FrameSource, RawFrame};
+use crate::portal_dbus::{FrameSource, PortalSession, RawFrame};
 
 type Latest = Arc<Mutex<Option<Arc<RawFrame>>>>;
 
@@ -43,11 +44,17 @@ const DONT_RECONNECT: &str = "node.dont-reconnect";
 pub struct PipeWireFrames {
     latest: Latest,
     stop: pw::channel::Sender<()>,
+    /// The portal ends the stream with it.
+    session: Rc<PortalSession>,
 }
 
 impl FrameSource for PipeWireFrames {
     fn latest(&self) -> Option<Arc<RawFrame>> {
         self.latest.lock().ok()?.clone()
+    }
+
+    fn ended(&self) -> Option<String> {
+        self.session.ended.get().cloned()
     }
 }
 
@@ -58,8 +65,9 @@ impl Drop for PipeWireFrames {
 }
 
 impl PipeWireFrames {
-    pub fn start(fd: zbus::zvariant::OwnedFd, portal_stream: &Stream) -> Result<PipeWireFrames, String> {
-        let portal_stream = portal_stream.clone();
+    pub fn start(fd: zbus::zvariant::OwnedFd, session: Rc<PortalSession>) -> Result<PipeWireFrames, String> {
+        let portal_stream = session.stream.clone();
+        let ended = session.ended.clone();
         let fd: std::os::fd::OwnedFd = fd.into();
         let latest: Latest = Arc::new(Mutex::new(None));
         let (stop, stop_rx) = pw::channel::channel::<()>();
@@ -126,11 +134,16 @@ impl PipeWireFrames {
                         linear: false,
                     })
                     .state_changed(move |_, _, _, new| {
-                        // Format negotiation failing ("no more input formats")
-                        // ends here; no frame would ever come.
-                        if let pw::stream::StreamState::Error(e) = new {
-                            let _ = failed.send(Err(stream_failed(&e)));
-                        }
+                        let why = match new {
+                            // Format negotiation failing ("no more input
+                            // formats") ends here; no frame would ever come.
+                            pw::stream::StreamState::Error(e) => stream_failed(&e),
+                            pw::stream::StreamState::Unconnected => SHARING_ENDED.into(),
+                            _ => return,
+                        };
+                        let _ = ended.set(why.clone());
+                        // Heard only until the first frame.
+                        let _ = failed.send(Err(why));
                     })
                     .param_changed(|_, n, id, param| {
                         let Some(param) = param else { return };
@@ -214,7 +227,7 @@ impl PipeWireFrames {
             })
             .map_err(|e| format!("pipewire thread: {e}"))?;
         // Construct before waiting so Drop also stops the loop on timeout.
-        let frames = PipeWireFrames { latest, stop };
+        let frames = PipeWireFrames { latest, stop, session };
         wait_for_first_frame(&ready_rx, FIRST_FRAME_TIMEOUT)?;
         Ok(frames)
     }

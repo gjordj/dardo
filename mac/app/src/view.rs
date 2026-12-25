@@ -5,6 +5,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use dardo_data::Lack;
+use dardo_language::Language;
 use dardo_protocol::Label;
 use dardo_protocol::brain::{Order, OrderBegan, Tokens};
 use dardo_update::Update;
@@ -20,6 +21,9 @@ pub struct View {
     /// Of the program.
     pub version: &'static str,
     pub settings: Arc<Settings>,
+    /// What the windows and the cards are written in, whatever they speak.
+    /// `None`: nobody has asked their Mac yet.
+    pub shown_in: Option<Language>,
     /// What the user has to put right before anything can be done.
     pub problem: Option<Problem>,
     /// Who gets what. `None` until it is known.
@@ -189,16 +193,6 @@ pub struct Download {
     pub spec: String,
     /// How much of it is here, from 0 to 1, or why it did not come.
     pub share: Result<f64, String>,
-}
-
-impl Download {
-    /// How far it is, or why it did not come.
-    pub fn words(&self) -> Result<String, &str> {
-        let share = self.share.as_ref();
-        share
-            .map(|share| format!("Loading, {:.0}%", 100.0 * share))
-            .map_err(String::as_str)
-    }
 }
 
 #[cfg(test)]

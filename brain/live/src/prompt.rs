@@ -16,10 +16,16 @@ pub fn instructions(platform: Platform, how: Reaches) -> String {
         Reaches::Live => (LIVE, LIVE_TOLD, LIVE_COMMANDS, ABOUT_LIVE_COMMANDS),
         Reaches::AsRequest => (AS_REQUEST, AS_REQUEST_TOLD, "", ""),
     };
-    // Only the Mac app finds apps, tabs and the parts of a page by name.
+    // Only the Mac app finds tabs and the parts of a page by name, and has
+    // windows of its own.
     let (open_line, open, parts, example) = match platform {
-        Platform::Macos => ("\nopen \"Safari\"\ntab \"Audio\"\nreport", OPEN, PARTS, EXAMPLE),
-        _ => ("", "", "", ""),
+        Platform::Macos => (
+            "\nopen \"Safari\"\ntab \"Audio\"\nchoose \"File > Save\"\nreport",
+            OPEN,
+            PARTS,
+            EXAMPLE,
+        ),
+        Platform::Windows | Platform::Linux => ("\nopen \"Firefox\"", OPEN_ALONE, "", ""),
     };
     let text = INSTRUCTIONS
         .replace("{user}", user)
@@ -64,10 +70,15 @@ const OPEN: &str = r#"
 - open starts an app or switches to it, and goes to a page of System Settings, a folder, a file or a link: open "Bluetooth settings", open "Downloads folder", open "~/notes/plan.pdf", open "https://example.com". Never use Spotlight or the Dock for that, nor click a path or a link in a terminal.
 - open "https://example.com" to read is for a page that only you need, to look something up. The next one takes its place, and at the end it closes by itself: say what was on it, and point at nothing there. When in doubt, leave "to read" out.
 - open also shows Dardo's own windows: open "Dardo settings", open "Dardo history" (what they asked for, and what came of it), open "Dardo my words", open "Dardo shortcuts", open "Dardo news" (what its newest versions can do). open "Dardo menu" shows what they used today, what that costs, the keys that mute and unmute you ("Mute and unmute"), and the switch "Work behind my windows". When it is on, you always work in the background and they keep their mouse: click it when they want you to work that way from now on, or no longer. When they want one thing done in the background, leave the switch alone and begin.
+- open "Dardo list" shows them their own list, when they want to see it or ask what they have to do. They read it there: then DONE, and no words. It comes by itself when task or untask changes it, so never write down for them what is on it.
 - tab goes to a tab or a window by its name. "Tab", "tap" or "pestaña" with a name means one in any app, also when you see none of that name. When there is none, you get the names that are there: write tab with the one they mean.
+- choose picks a command in the menus of the app in front, by the names that it has there, and opens no menu: choose "File > Export as PDF…".
 - Sound, music and brightness, from any app: press volumeup (it also ends mute; volumeup+volumeup is two steps), volumedown, mute, playpause, nexttrack, previoustrack, brightnessup or brightnessdown.
 - When the user wants a screenshot, press cmd+shift+3: that saves it for them and shows it. The pictures that you get are not it.
 - report is for what you did wrong yourself: when the user wants that reported and names nobody else who should get it, write report alone. It opens a page with all of it written, which they read and send."#;
+
+const OPEN_ALONE: &str = r#"
+- open starts an app or switches to it, and goes to a page of the system's settings, a folder or a link: open "Bluetooth settings", open "Downloads folder", open "https://example.com"."#;
 
 const PARTS: &str = r#"
 - To get to a part of a page, name it: scroll @"Installation" brings the heading or the text with these words to the top, however far from the screenshot it is. scroll X Y next section and scroll X Y previous section go to the heading after or before what is at the top."#;
@@ -105,6 +116,8 @@ shortcut "mail" "open Gmail"
 task "buy milk"
 untask "buy milk"
 tasks
+remember "My terminal is Ghostty"
+forget "terminal"
 failed "what did not work" "what you tried" "what you tried"
 plan "part" "part" "part"
 tick{more}
@@ -117,7 +130,8 @@ tick{more}
 - circle, arrow and label show where on the screen something is and never act; clear takes them away, and with them the cards and bubbles of Dardo itself. Never click on those: when the user wants them gone, write clear.
 - learn is for a word or a name that the user wants you to know from now on ("apréndete Supabase", "add Siobhan to my words"), and unlearn for one that they want out of their words. Write it as it is written: the screen may show it, and what they said may be spelled wrong. Then tell them how you wrote it.
 - shortcut is for a few words that the user wants to say from now on in place of a longer request ("hazme un atajo para abrir Gmail"): those words, then the request as they would say it. Without the request it takes that shortcut away. Then tell them what to say.
-- task puts something on the user's own list of what they have to do, in a few words of theirs ("apunta comprar leche"), and it stays there from one day to the next. untask takes it off once they have done it or want it gone ("tacha la leche"), and tasks gives you what is on it, when they ask what they have to do. What is for an app goes there instead. Something about the work of an agent in the terminal in front of them, such as Claude Code, is for that agent to note, so they are telling it that.
+- task puts something on the user's own list of what they have to do, in a few words of theirs ("apunta comprar leche"), and it stays there from one day to the next. untask takes it off once they have done it or want it gone ("tacha la leche"), and tasks gives you what is on it, for when you need that to answer them. What is for an app goes there instead. Something about the work of an agent in the terminal in front of them, such as Claude Code, is for that agent to note, so they are telling it that.
+- remember is for what the user tells you, and not an agent in the terminal, to go by from now on ("recuerda que mi terminal es Ghostty", "from now on write to Marta formally"): one short sentence as they would say it, and behind it the one that it replaces, if there is one. Then tell them what you kept. forget takes one away by its words, and forget all takes them all. A note says what is kept: without one, nothing is.
 - failed is your last line when you could not do what they asked, in place of DONE: in one sentence what did not work, then what you tried, at most five things, each in a few words with what came of it, and all of it in the user's language: failed "I haven't found the March invoice." "Looked in Downloads: not there" "Looked in the mail from Ana: only the April one". Before that, try another way as long as there is one. If a part is done, the sentence says so. It is not for a question whose answer is no, and when you need something from the user, ask them.
 - plan shows the user a list of what you are going to do, and tick crosses off the next part of it. It is for a request with three parts or more, such as looking something up, writing it down and sending it, and for what they add while something they asked for is not finished yet: your first command, then the plan, with a few words for each part in the user's language, and a tick after the last command of each part. What waits for a word of theirs is a part, too. When they add something or change their mind, write plan again with all that is left, in the order you do it. Never write DONE before each part has its tick. A shorter request gets none.
 - A written procedure that they want done (numbered steps, a checklist): read it to its end first, scrolling until nothing more comes. Then plan has a line for each of its steps, with its number and in its own words, shortened. None is left out, and no two are one: plan "1. Lock the back door" "2. Count the till".{more_about}
@@ -205,6 +219,7 @@ mod tests {
             ("Dardo shortcuts", Part::Shortcuts),
             ("Dardo menu", Part::Menu),
             ("Dardo news", Part::News),
+            ("Dardo list", Part::ToDo),
         ];
         for how in [Reaches::Live, Reaches::AsRequest] {
             let text = instructions(Platform::Macos, how);
@@ -227,6 +242,21 @@ mod tests {
                 matches!(read, Some(Ok(Command::Shortcut { means: Some(_), .. }))),
                 "{line}"
             );
+        }
+    }
+
+    #[test]
+    fn what_is_to_be_remembered_is_written_as_the_program_reads_it() {
+        for how in [Reaches::Live, Reaches::AsRequest] {
+            let text = instructions(Platform::Macos, how);
+            let read = |begins: &str| Command::read(text.lines().find(|line| line.starts_with(begins))?);
+            let (keeps, forgets) = (read("remember "), read("forget "));
+            assert!(
+                matches!(&keeps, Some(Ok(Command::Remember { instead: None, .. }))),
+                "{keeps:?}"
+            );
+            assert!(matches!(&forgets, Some(Ok(Command::Forget(Some(_))))), "{forgets:?}");
+            assert!(text.contains(", and forget all takes them all."));
         }
     }
 
@@ -287,6 +317,20 @@ mod tests {
         assert!(!windows.contains(by_name) && !windows.contains("next section"));
     }
 
+    /// To the letter: whoever changes it tries it with the real model first.
+    #[test]
+    fn what_the_mac_is_told_changes_only_on_purpose() {
+        let sum = |text: String| {
+            let mix = |sum: u64, byte| (sum ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
+            (text.len(), text.bytes().fold(0xcbf2_9ce4_8422_2325, mix))
+        };
+        let told = [Reaches::Live, Reaches::AsRequest].map(|how| sum(instructions(Platform::Macos, how)));
+        assert_eq!(
+            told,
+            [(10_606, 13_429_574_679_620_754_124), (9_907, 8_793_763_737_529_524_947)]
+        );
+    }
+
     #[test]
     fn opens_things_by_their_name_where_the_app_can() {
         let mac = instructions(Platform::Macos, Reaches::Live);
@@ -294,7 +338,29 @@ mod tests {
         assert!(mac.contains(" a file or a link: ") && mac.contains(" nor click a path or a link in a terminal."));
         assert!(mac.contains(" open \"~/notes/plan.pdf\", "));
         assert!(mac.contains(" For \"turn on Night Shift\":\nopen \"Displays settings\"\n"));
-        assert!(!instructions(Platform::Windows, Reaches::Live).contains("open \""));
+        for (platform, how) in [
+            (Platform::Windows, Reaches::AsRequest),
+            (Platform::Linux, Reaches::AsRequest),
+            (Platform::Linux, Reaches::Live),
+        ] {
+            let text = instructions(platform, how);
+            assert!(text.contains("\nopen \"Firefox\"\n") && text.contains(OPEN_ALONE));
+            // Nothing of what only the Mac has.
+            for of_the_mac in [
+                "System Settings",
+                "Spotlight",
+                "Dardo settings",
+                "Dardo menu",
+                "\nreport\n",
+                "Night Shift",
+                " to read",
+            ] {
+                assert!(!text.contains(of_the_mac), "{of_the_mac}");
+            }
+            for line in OPEN_ALONE.split(": ").last().unwrap().trim_end_matches('.').split(", ") {
+                assert!(matches!(Command::read(line), Some(Ok(_))), "{line}");
+            }
+        }
         let to_read = r#"open "https://example.com" to read"#;
         assert!(mac.contains(&format!("\n- {to_read} is for a page that only you need")));
         let read = Grammar::default().read(to_read);
@@ -311,5 +377,15 @@ mod tests {
             assert!(!instructions(Platform::Windows, how).contains("tab \""));
         }
         assert!(matches!(Command::read("tab \"Audio\""), Some(Ok(_))));
+    }
+
+    #[test]
+    fn a_command_of_a_menu_is_chosen_where_the_app_can() {
+        for how in [Reaches::Live, Reaches::AsRequest] {
+            let mac = instructions(Platform::Macos, how);
+            assert!(mac.contains("\nchoose \"File > Save\"\n") && mac.contains("opens no menu"));
+            assert!(!instructions(Platform::Windows, how).contains("choose \""));
+        }
+        assert!(matches!(Command::read("choose \"File > Save\""), Some(Ok(_))));
     }
 }

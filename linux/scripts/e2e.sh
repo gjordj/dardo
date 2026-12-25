@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # What tests/xvfb_e2e.rs needs, and then the test: Xvfb, a private session
 # bus, at-spi2-core and two GTK windows (the app it may see, and another app
-# stacked over it). Runs on Linux only. Nothing on a real screen is captured
-# or touched: each run starts its own display.
+# stacked over it). First without a window manager and then with one, which
+# puts frames around the windows and decides who gets the keys. Runs on Linux
+# only. Nothing on a real screen is captured or touched: each run starts its
+# own display.
 #
 # Ubuntu packages:
-#   sudo apt-get install -y xvfb at-spi2-core dbus dbus-x11 python3-gi gir1.2-gtk-3.0
+#   sudo apt-get install -y xvfb openbox x11-xkb-utils at-spi2-core dbus dbus-x11 python3-gi gir1.2-gtk-3.0
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -18,8 +20,13 @@ if [ "$(uname -s)" != "Linux" ]; then
 fi
 
 # Re-run inside a private D-Bus session so nothing reaches the user's bus.
-if [ -z "${DARDO_E2E_INNER:-}" ]; then
-  exec env DARDO_E2E_INNER=1 dbus-run-session -- "$0" "$@"
+if [ -z "${DARDO_E2E_MANAGER:-}" ]; then
+  result=0
+  for manager in none openbox; do
+    printf '\nWindow manager: %s\n' "$manager"
+    DARDO_E2E_MANAGER=$manager dbus-run-session -- "$0" "$@" || result=1
+  done
+  exit "$result"
 fi
 
 mkdir -p "$ROOT/target"
@@ -53,6 +60,17 @@ if ! read -r DISPLAY_NUM <"$SCRATCH/display" || [[ ! "$DISPLAY_NUM" =~ ^[0-9]+$ 
 fi
 printf 'Xvfb ready on display :%s\n' "$DISPLAY_NUM"
 export DISPLAY=":$DISPLAY_NUM"
+
+if [ "$DARDO_E2E_MANAGER" != none ]; then
+  "$DARDO_E2E_MANAGER" >"$SCRATCH/manager.log" 2>&1 &
+  PIDS+=($!)
+  sleep 1
+  if ! kill -0 "$!" 2>/dev/null; then
+    echo "$DARDO_E2E_MANAGER did not start:" >&2
+    cat "$SCRATCH/manager.log" >&2
+    exit 1
+  fi
+fi
 
 # The accessibility bus (at-spi2-core). The registry daemon starts on demand.
 LAUNCHER=""
@@ -95,7 +113,7 @@ e2e() {
   cargo test --locked --manifest-path "$ROOT/Cargo.toml" -p dardo-linux --test xvfb_e2e -- \
     --nocapture --test-threads 1 "$@"
 }
-# Without a window manager, whatever acts on the app puts it on top. So the two
+# Without a window manager, whatever acts on the app puts it on top. So those
 # that look at how the windows lie go first.
 e2e of_one_app the_whole_screen
 e2e --skip of_one_app --skip the_whole_screen

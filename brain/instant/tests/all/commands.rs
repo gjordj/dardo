@@ -270,7 +270,8 @@ fn opens_what_lies_at_a_path() {
             "abre esa ruta",
         ],
     );
-    assert_for_the_model(WINDOWS, &["open ~/notes/plan.pdf"]);
+    // The programs for the other systems open folders by their path, and say so of a file.
+    assert_lines(WINDOWS, &[("open ~/notes/plan.pdf", "open \"~/notes/plan.pdf\"")]);
 }
 
 #[test]
@@ -511,6 +512,7 @@ fn says_why_nothing_happened() {
         ("no_tab: Mail: \"The divorce\"", "no tab or window by that name"),
         ("no_tab: Terminal has 3 tabs", "there are only 3 tabs"),
         ("no_tab: Terminal has 1 tabs", "there is only one tab"),
+        ("no_command: File: \"Save\"", "no menu has that"),
         ("off_target_app: Notes", "this session only acts in its target app"),
         ("stale_target", "the screen changed; try again"),
         ("no_echo: Return was not pressed", "the terminal does not show the text"),

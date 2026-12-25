@@ -48,8 +48,16 @@ const NAMED: &[(&str, u32)] = &[
 
 pub const ESCAPE: u32 = 0xff1b;
 
-/// Modifier keysyms: drive input must not start while the user holds one.
+/// Shift, Ctrl, Alt and Super.
 pub const MODIFIERS: [u32; 8] = [0xffe1, 0xffe2, 0xffe3, 0xffe4, 0xffe9, 0xffea, 0xffeb, 0xffec];
+/// Of these, Alt and Super: what is pressed with them mostly is a shortcut of
+/// the desktop.
+pub const FOR_THE_DESKTOP: [u32; 4] = [0xffe9, 0xffea, 0xffeb, 0xffec];
+
+/// Sound, brightness and music, whatever window is in front.
+pub fn is_media(keysym: u32) -> bool {
+    (0x1008_ff00..=0x1008_ffff).contains(&keysym)
+}
 
 /// A keysym for one character: Latin-1 maps to itself, the rest of Unicode
 /// to 0x0100_0000 + code point (the X convention).

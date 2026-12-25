@@ -18,12 +18,13 @@ mod pictures {
     use std::path::Path;
     use std::time::{Duration, Instant};
 
+    use dardo_language::Language;
     use dardo_lines::testing::line;
     use dardo_protocol::Label;
     use dardo_protocol::brain::InkShape;
     use dardo_stage::keys::{Cap, Keys};
     use dardo_stage::testing::{Shot, press_esc, to_do};
-    use dardo_stage::{Choices, FirstSteps, Landing, Scene, Stage, Stops, Talk, TextSize, WhatsNew};
+    use dardo_stage::{Choices, FirstSteps, Landing, Scene, Stage, Stops, Talk, TextSize, Touch, WhatsNew};
     use dardo_system::testing::FakeDesk;
     use dardo_system::{Mapping, Point, Rect};
     use tokio::sync::watch;
@@ -95,15 +96,35 @@ mod pictures {
             self.stage.plan(&to_do(parts, done), now);
         }
 
+        /// What the user has to do, and since a moment ago.
+        fn theirs(&mut self, before: &[&str], now: &[&str], text_size: TextSize) {
+            self.stage.choose(Choices {
+                text_size,
+                shown_in: Some(Language::Spanish),
+                ..Choices::default()
+            });
+            for (all, later) in [(before, 0), (now, 10)] {
+                let all: Vec<String> = all.iter().map(|&one| one.into()).collect();
+                self.stage.to_do(&all, self.start + Duration::from_millis(later));
+            }
+        }
+
+        /// They have closed the card of the agent's steps.
+        fn closed(&mut self, parts: &[&str], done: usize) {
+            self.stage.label(Label::Working, self.start);
+            self.plan_at(parts, done, 0);
+            self.stage.touched(&Touch::DismissPlan, self.start);
+        }
+
         /// So much of it they have tried.
-        fn whats_new(&mut self, news: [&str; 5], tried: usize, text_size: TextSize) {
+        fn whats_new(&mut self, news: [&str; 6], tried: usize, text_size: TextSize) {
             self.muted_news(news, tried, None, text_size);
         }
 
         /// `talk`: how they can talk to it, while nobody hears them.
         fn muted_news(
             &mut self,
-            [title, tries @ ..]: [&str; 5],
+            [title, tries @ ..]: [&str; 6],
             tried: usize,
             talk: Option<[&str; 3]>,
             text_size: TextSize,
@@ -518,6 +539,82 @@ mod pictures {
             );
         }),
     ];
+    /// What the user has to do, on its card.
+    const THEIRS: [Story; 8] = [
+        ("theirs", 1000, &|world| {
+            world.theirs(&TO_DO, &TO_DO, TextSize::Standard);
+            world.stage.show_to_do(world.start);
+        }),
+        ("theirs-new", 1000, &|world| {
+            world.theirs(&TO_DO[..3], &TO_DO, TextSize::Standard)
+        }),
+        ("theirs-done", 1000, &|world| {
+            world.theirs(&TO_DO, &TO_DO[1..], TextSize::Standard)
+        }),
+        ("theirs-long", 1000, &|world| {
+            world.theirs(&LONG_TO_DO[..11], &LONG_TO_DO, TextSize::Standard)
+        }),
+        ("theirs-largest", 1000, &|world| {
+            world.theirs(&LONG_TO_DO[..11], &LONG_TO_DO, TextSize::ExtraLarge)
+        }),
+        ("theirs-from-right", 1000, &|world| {
+            world.theirs(&["اشتر الحليب"], &["اشتر الحليب", "اتصل بأمي"], TextSize::Standard)
+        }),
+        ("theirs-below-the-steps", 1000, &|world| {
+            world.theirs(&TO_DO[..3], &TO_DO, TextSize::Standard);
+            world.stage.label(Label::Working, world.start);
+            world.plan_at(&PARTS, 1, 0);
+        }),
+        ("theirs-over-an-answer", 1000, &|world| {
+            world.theirs(&TO_DO[..3], &TO_DO, TextSize::Standard);
+            world.draw(&["answer \"Apuntado.\""]);
+        }),
+    ];
+    /// What is small while its card is not there.
+    const SMALL: [Story; 7] = [
+        ("small", 1000, &|world| world.theirs(&TO_DO, &TO_DO, TextSize::Standard)),
+        ("small-one", 1000, &|world| {
+            world.theirs(&TO_DO[..1], &TO_DO[..1], TextSize::Standard)
+        }),
+        ("small-long", 1000, &|world| {
+            world.theirs(&LONG_TO_DO[2..], &LONG_TO_DO[2..], TextSize::Standard)
+        }),
+        ("small-largest", 1000, &|world| {
+            world.theirs(&TO_DO, &TO_DO, TextSize::ExtraLarge)
+        }),
+        ("small-from-right", 1000, &|world| {
+            world.theirs(
+                &["اشتر الحليب", "اتصل بأمي"],
+                &["اشتر الحليب", "اتصل بأمي"],
+                TextSize::Standard,
+            )
+        }),
+        ("small-steps", 1000, &|world| {
+            world.theirs(&TO_DO, &TO_DO, TextSize::Standard);
+            world.closed(&LONG_PARTS, 1);
+        }),
+        ("small-steps-alone", 1000, &|world| world.closed(&LONG_PARTS, 4)),
+    ];
+    const TO_DO: [&str; 4] = [
+        "Comprar leche",
+        "Llamar al dentista",
+        "Mirar la factura",
+        "Reservar la pista",
+    ];
+    const LONG_TO_DO: [&str; 12] = [
+        "Comprar leche",
+        "Llamar al dentista",
+        "Mirar la factura de la luz y preguntar por qué ha subido tanto en noviembre",
+        "Reservar la pista",
+        "Escribir a Ana",
+        "Pagar el seguro",
+        "Cambiar la bombilla",
+        "Llevar el coche al taller",
+        "Regar las plantas",
+        "Recoger el paquete",
+        "Comprar los billetes de tren",
+        "Pedir cita para el DNI",
+    ];
     const COPIED: [Story; 2] = [
         ("copied", 1000, &|world| world.copied()),
         ("copied-list", 1000, &|world| {
@@ -565,19 +662,21 @@ mod pictures {
         "Copy the total to the budget",
         "Write it to Ana",
     ];
-    const NEW: [&str; 5] = [
+    const NEW: [&str; 6] = [
         "What’s new",
-        "Say “when I say mail, open Gmail”, and then just “mail”",
-        "If something fails, say “report this”",
-        "Say “what’s new?” to see this again",
-        "Let Claude Code use Dardo: say “open Dardo’s settings”",
+        "Hide the arrow beside your mouse: say “open Dardo’s settings”",
+        "Say “press Save”: the button is pressed at once",
+        "See all of Dardo in one window: say “open Dardo’s settings”",
+        "Say “remember that I like short answers”",
+        "Say “press New Window”: no menu opens",
     ];
-    const NEW_IN_SPANISH: [&str; 5] = [
-        "What’s new",
-        "Di «cuando diga correo, abre Gmail», y luego solo «correo»",
-        "Si algo falla, di «reporta esto»",
-        "Di «¿qué hay de nuevo?» para volver a ver esto",
-        "Deja que Claude Code use Dardo: di «abre los ajustes de Dardo»",
+    const NEW_IN_SPANISH: [&str; 6] = [
+        "Novedades",
+        "Oculta la flecha junto a tu ratón: di «abre los ajustes de Dardo»",
+        "Di «pulsa Guardar»: el botón se pulsa al momento",
+        "Todo Dardo en una ventana: di «abre los ajustes de Dardo»",
+        "Di «recuerda que me gustan las respuestas cortas»",
+        "Di «pulsa Nueva ventana»: no se abre ningún menú",
     ];
     const FIRST: [&str; 4] = [
         "Say “open Notes”",
@@ -736,7 +835,7 @@ mod pictures {
             let said = |world: &mut World| world.stage.say(text, world.start);
             let asked = |world: &mut World| {
                 world.stage.label(Label::Asking, world.start);
-                world.stage.ask(text, Duration::from_secs(5), world.start);
+                world.stage.ask(*text, Duration::from_secs(5), world.start);
             };
             let ways: [Story; 4] = [
                 ("typed", 900, &typed),
@@ -773,6 +872,13 @@ mod pictures {
             pointed(&LISTS, large),
             read(&WAITS, tall),
             pointed(&WAITS, tall),
+            read(&THEIRS, large),
+            pointed(&THEIRS, large),
+            read(&SMALL, large),
+            Scenes {
+                pointer: Point::new(600.0, 528.0),
+                ..pointed(&SMALL, large)
+            },
             read(&crossed, Rect::new(0.0, 0.0, 440.0, 170.0)),
             Scenes {
                 scrolled: 90.0,

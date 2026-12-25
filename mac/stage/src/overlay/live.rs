@@ -5,7 +5,7 @@ use std::rc::{Rc, Weak};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use dardo_system::{Desk, OwnWindows, spawn_on_main};
+use dardo_system::{Desk, Display, OwnWindows, Rect, spawn_on_main};
 use objc2::MainThreadMarker;
 use objc2::rc::autoreleasepool;
 use objc2_app_kit::{NSEvent, NSView};
@@ -14,6 +14,7 @@ use tokio::sync::watch;
 
 use super::catcher::{Click, open_menu};
 use super::clock::Clock;
+use super::small::Around;
 use super::watching::PointerWatch;
 use super::windows::{Hears, Windows};
 use crate::geometry::place_of;
@@ -21,16 +22,23 @@ use crate::life::earliest;
 use crate::paint::{Button, at_once};
 use crate::press::{Press, Target, menu};
 use crate::scene::Scene;
+use crate::small::Sight;
 use crate::theme::Look;
 use crate::touch::Touch;
 
 /// A display that sleeps has no frames, and a question can still be heard.
 const LATE: Duration = Duration::from_millis(100);
+/// When the Mac tells of a change its windows still move. So long after that they
+/// do not.
+const SETTLES: Duration = Duration::from_secs(1);
 
 /// What the windows are over.
 pub(super) struct Ground {
     pub desk: Arc<dyn Desk>,
     pub look: fn(MainThreadMarker) -> Look,
+    /// The part of a display without the Dock.
+    pub free: fn(MainThreadMarker, &Display) -> Rect,
+    pub is_locked: fn() -> bool,
     /// For a test: they are made, and never shown.
     pub is_unseen: bool,
 }
@@ -48,10 +56,14 @@ pub(super) struct Live {
     last_turn: Cell<Instant>,
     /// Only while it matters where the pointer goes.
     pointer: RefCell<Option<PointerWatch>>,
+    /// Each step of it does.
+    follows_pointer: Cell<bool>,
     /// Dardo itself moved the pointer the last time.
     pub is_posted: Cell<bool>,
     /// The windows may be for a Mac that looked different.
     pub is_stale: Cell<bool>,
+    /// Then they are again.
+    settles: Cell<Option<Instant>>,
     /// What the user pressed and has not let go yet.
     press: RefCell<Option<Press>>,
     is_in_menu: Cell<bool>,
@@ -100,8 +112,10 @@ impl Live {
                 clock: Clock::new(marker, on(me, Live::turn)),
                 last_turn: Cell::new(Instant::now()),
                 pointer: RefCell::default(),
+                follows_pointer: Cell::new(false),
                 is_posted: Cell::new(false),
                 is_stale: Cell::new(true),
+                settles: Cell::new(None),
                 press: RefCell::default(),
                 is_in_menu: Cell::new(false),
             }
@@ -112,6 +126,7 @@ impl Live {
     /// this waits until that is over.
     pub fn look_again(&self) {
         self.is_stale.set(true);
+        self.settles.set(Some(Instant::now() + SETTLES));
         let live = self.me.clone();
         spawn_on_main(self.marker, async move {
             if let Some(live) = live.upgrade() {
@@ -150,29 +165,50 @@ impl Live {
 
     /// Returns when it looks different the next time by itself.
     pub fn paint(&self, now: Instant) -> Option<Instant> {
-        if self.is_stale.get() {
-            let displays = self.ground.desk.displays();
-            // A Mac that sleeps has none. The next time it may have one.
-            self.is_stale.set(displays.is_empty());
+        let has_settled = self.settles.get().is_some_and(|settles| settles <= now);
+        if has_settled {
+            self.settles.set(None);
+        }
+        if self.is_stale.get() || has_settled {
+            let around = self.around();
+            // A Mac that sleeps has no display. The next time it may have one.
+            self.is_stale.set(around.is_empty());
             self.clock.renew();
-            self.windows
-                .borrow_mut()
-                .renew((self.ground.look)(self.marker), displays);
+            self.windows.borrow_mut().renew((self.ground.look)(self.marker), around);
         }
         let pointer = self.ground.desk.pointer();
         let scene = self.scenes.borrow().clone();
         let mut windows = self.windows.borrow_mut();
+        let of_user = Some(pointer).filter(|_| !self.is_posted.get());
         let next = at_once(|| {
             let next = windows.show(&scene, pointer, now);
+            let next = earliest([next, windows.show_small(&scene, of_user, now)]);
             // An open menu keeps what it is about.
             if self.is_in_menu.get() {
                 return next;
             }
-            let of_user = Some(pointer).filter(|_| !self.is_posted.get());
             earliest([next, windows.hover(&scene, of_user, now)])
         });
-        self.watch_pointer(windows.follows_pointer(&scene, now));
-        next
+        self.follows_pointer.set(windows.follows_pointer(&scene, now));
+        self.watch_pointer(self.follows_pointer.get() || windows.has_small());
+        earliest([next, self.settles.get()])
+    }
+
+    /// Each display, as it is now.
+    fn around(&self) -> Vec<Around> {
+        let Ground {
+            desk, free, is_locked, ..
+        } = &self.ground;
+        let is_locked = is_locked();
+        let around = |display: Display| Around {
+            display,
+            free: free(self.marker, &display),
+            sight: Sight {
+                is_locked,
+                is_full_screen: desk.is_full_screen(&display),
+            },
+        };
+        desk.displays().into_iter().map(around).collect()
     }
 
     fn watch_pointer(&self, matters: bool) {
@@ -196,7 +232,7 @@ impl Live {
         if self.is_stale.get() {
             // There was no display. Who moves the pointer has woken it up.
             self.turn();
-        } else {
+        } else if self.follows_pointer.get() || self.windows.borrow().feels(self.ground.desk.pointer()) {
             self.run();
         }
     }

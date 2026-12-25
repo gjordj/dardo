@@ -132,16 +132,13 @@ impl ToTry {
         let parts = self.parts(|_| true);
         let before = self.parts(|at| Some(at) != last);
         let steps = self.tries.iter().zip(parts.iter().zip(before));
-        let steps = steps.map(|((says, _), (part, was))| Step {
-            says,
-            part: *part,
-            was: last.filter(|_| was != *part).map(|last| (was, last)),
+        let steps = steps.map(|((says, _), (part, was))| {
+            let was = last.filter(|_| was != *part).map(|last| (was, last));
+            (says, *part, was)
         });
-        let waits = self.waits.iter().map(|says| Step {
-            says,
-            part: Part::Loads,
-            was: None,
-        });
+        let waits = self.waits.iter().map(|says| (says, Part::Loads, None));
+        let steps = waits.chain(steps).enumerate();
+        let steps = steps.map(|(place, (says, part, was))| Step { place, says, part, was });
         Some(List {
             since: self.since,
             kind: match &self.news {
@@ -151,7 +148,9 @@ impl ToTry {
                 },
                 None => Kind::Steps,
             },
-            steps: waits.chain(steps).collect(),
+            steps: steps.collect(),
+            more: 0,
+            changes: None,
             is_going_on: false,
             life: self.life.filter(|life| !life.is_gone(now))?,
             closes: match self.news {

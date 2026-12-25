@@ -21,7 +21,7 @@ const UNSEEN: &str = "a program without a window has taken the keys, and the app
                       to the front; nothing was typed. Write open with the name of the app, then go on";
 
 /// Whether it presses keys, and they go to whatever is in front.
-fn presses_in_front(order: &Order, scope: &Scope) -> bool {
+pub(super) fn presses_in_front(order: &Order, scope: &Scope) -> bool {
     let Order::Act(action) = order else { return false };
     let presses = matches!(action, Action::Type(_) | Action::Press(_) | Action::Hold(_));
     scope.mode == Mode::Drive && scope.app.is_none() && presses && !is_for_the_mac(action)

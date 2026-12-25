@@ -17,18 +17,29 @@ pub struct Plan {
     pub ask_first: bool,
     /// What they say is done at once, though they may go on.
     pub ultra_fast: bool,
+    /// What they asked for it does without a question: to send a message, to pay,
+    /// to type a password that they gave.
+    pub sends: bool,
+    pub pays: bool,
+    pub signs_in: bool,
     /// The model finds its drawings in the pictures.
     pub drawings_seen: bool,
 }
 
 impl Plan {
     pub fn of(settings: &Settings) -> Plan {
+        // The settings show no switch to pay or to type passwords then, and money goes
+        // nowhere because of one that they do not see.
+        let asks = settings.ask_first;
         Plan {
             mode: settings.mode,
             drive: settings.drive,
             only_app: settings.only_app.clone(),
-            ask_first: settings.ask_first,
+            ask_first: asks,
             ultra_fast: settings.ultra_fast,
+            sends: settings.sends,
+            pays: settings.pays && !asks,
+            signs_in: settings.signs_in && !asks,
             // Nothing of Dardo is in the pictures of one app.
             drawings_seen: settings.drawings_seen && settings.only_app.is_none(),
         }
@@ -49,6 +60,9 @@ impl Plan {
             mode: other.mode,
             ask_first: other.ask_first,
             ultra_fast: other.ultra_fast,
+            sends: other.sends,
+            pays: other.pays,
+            signs_in: other.signs_in,
             ..self.clone()
         };
         changed == *other && !self.mode.posts_nothing() && !other.mode.posts_nothing()
@@ -64,6 +78,8 @@ impl Plan {
             "ax.at",
             "ax.focus",
             "ax.app",
+            "ax.kept",
+            "ax.menus",
             "cancel",
             "countdown",
             "orders",
@@ -86,6 +102,9 @@ impl Plan {
             platform: Some(Platform::Macos),
             app_notes: None,
             ultra_fast: Some(self.ultra_fast),
+            sends: Some(self.sends),
+            pays: Some(self.pays),
+            signs_in: Some(self.signs_in),
         }
     }
 }
@@ -121,6 +140,30 @@ mod tests {
         for what in ["cancel", "orders", "tokens"] {
             assert!(can.contains(&what.to_owned()), "{what}");
         }
+    }
+
+    #[test]
+    fn who_is_asked_before_is_also_asked_for_money_and_passwords() {
+        for (ask_first, alone) in [(false, true), (true, false)] {
+            let settings = Settings {
+                ask_first,
+                sends: false,
+                pays: true,
+                signs_in: true,
+                ..Settings::default()
+            };
+            let greeting = Plan::of(&settings).greeting();
+            assert_eq!(
+                (greeting.sends, greeting.pays, greeting.signs_in),
+                (Some(false), Some(alone), Some(alone))
+            );
+        }
+        let greeting = Plan::of(&Settings::default()).greeting();
+        assert_eq!(
+            (greeting.sends, greeting.pays, greeting.signs_in),
+            (Some(true), Some(false), Some(false)),
+            "as from the start"
+        );
     }
 
     #[test]

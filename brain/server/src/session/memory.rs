@@ -26,9 +26,9 @@ struct Earlier {
 
 #[derive(Default)]
 pub struct Memory {
-    /// What the app keeps about the user: recent tasks, what they like. Empty:
-    /// the user turned memory off or deleted it, and what was before is forgotten
-    /// too.
+    /// What the app keeps about the user: recent tasks, and what an older one noted that
+    /// they prefer. Empty: the user turned memory off or deleted it, and what was before is
+    /// forgotten too.
     about: RefCell<String>,
     tasks: RefCell<Vec<Earlier>>,
     answers: RefCell<Vec<String>>,

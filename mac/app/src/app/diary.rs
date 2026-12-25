@@ -2,6 +2,7 @@
 //! was said, written or shown, only how many letters it had.
 
 use dardo_hands::Takeover;
+use dardo_language::ENGLISH;
 use dardo_protocol::brain::{LiveActivity, LiveTranscript, Speaker};
 use dardo_protocol::{ErrorEvent, Label};
 use dardo_text::text::len;
@@ -75,7 +76,8 @@ impl App {
         (self.noted.is_live, self.noted.lines) = (is_live, lines);
     }
 
-    /// Of a notice only its line: the rest may be the words of a service.
+    /// Of a notice only its line: the rest may be the words of a service. All of it
+    /// is in English, for who makes the app.
     fn lines(&self) -> Lines {
         let view = &self.view;
         let keys = if self.wants.talks { "down" } else { "up" };
@@ -93,8 +95,11 @@ impl App {
             Some(Label::Asking) => "Waits for the user",
             Some(Label::Paused) => "Paused",
         };
-        let problem = view.problem.as_ref().map(|problem| &problem.notice.short);
-        let waits = view.live_waits.as_ref().map(|notice| &notice.short);
+        // What they see of it, and not before they do.
+        let problem = view.problem.as_ref().and_then(|_| self.problem(ENGLISH));
+        let problem = problem.map(|problem| problem.notice.short);
+        let waits = view.live_waits.as_ref().and_then(|_| self.live_waits(ENGLISH));
+        let waits = waits.map(|notice| notice.short);
         let newer = view.update.as_ref().and_then(Update::release);
         let internet = if self.mind.online.is() {
             "There is internet"
@@ -106,7 +111,8 @@ impl App {
             // That it opens is told once it does.
             (!is_open).then(|| "The microphone closes".into()),
             Some(live),
-            self.yields().map(|why| format!("{why}: Live waits")),
+            self.yields()
+                .map(|who| format!("{who} uses the microphone: Live waits")),
             Some(doing.into()),
             Some(internet.into()),
             Some(problem.map_or_else(|| "No problem any more".into(), |why| format!("Problem: {why}"))),

@@ -49,6 +49,12 @@ pub fn under(desk: &dyn Desk, scope: Scope, place: Point, picture: Mapping) -> O
     })
 }
 
+/// The same one by itself, to see later whether it still exists.
+pub fn clicked(desk: &dyn Desk, scope: Scope, place: Point) -> Option<Handle> {
+    let there = desk.elements(app_there(desk, scope, place)?).under(place)?;
+    there.clicked().map(|(element, _)| element)
+}
+
 /// Of a window of Dardo there is an answer wherever it is: the brain asks before
 /// a line does something there, unless that only shows something. Of a switch
 /// it says whether it is on.

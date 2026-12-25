@@ -6,6 +6,7 @@
 
 use std::sync::LazyLock;
 
+use dardo_lines::buttons::{Does, does};
 use dardo_text::pattern::Flags;
 use dardo_text::unicode::without_marks;
 use regex::{Captures, Regex};
@@ -83,6 +84,19 @@ pub(crate) fn effects(text: &str) -> Effects {
     found
 }
 
+/// What a button does that has just this name, in any language that Dardo hears.
+pub(crate) fn button_does(name: &str) -> Option<Effect> {
+    match does(name) {
+        Does::Nothing => None,
+        Does::Sends => Some(Effect::Sends),
+        Does::Deletes => Some(Effect::Deletes),
+        Does::Pays => Some(Effect::Pays),
+        Does::SignsIn => Some(Effect::SignsIn),
+        Does::Leaves => Some(Effect::Leaves),
+        Does::Quits => Some(Effect::Closes),
+    }
+}
+
 /// The name of a button that agrees to what is on the page: Confirm, OK.
 pub(crate) fn agrees(name: &str) -> bool {
     let text = as_read(name);
@@ -114,12 +128,27 @@ pub(crate) fn is_page(name: &str) -> bool {
     PAGES.is_match(&normalize(name))
 }
 
-/// The amount of money in a text, as it is written there: "$41.20". `None`:
-/// there is none, or nobody can tell which of several counts.
+/// Every amount of money in a text, as it is written there: "$41.20".
+pub(crate) fn amounts(text: &str) -> impl Iterator<Item = &str> {
+    AMOUNT.find_iter(text).map(|found| found.as_str())
+}
+
+/// The amount of money in a text. `None`: there is none, or nobody can tell which of
+/// several counts.
 pub(crate) fn amount(text: &str) -> Option<&str> {
-    let mut amounts = AMOUNT.find_iter(text).map(|found| found.as_str());
-    let first = amounts.next()?;
-    amounts.all(|other| other == first).then_some(first)
+    let mut found = amounts(text);
+    let first = found.next()?;
+    found.all(|other| other == first).then_some(first)
+}
+
+/// The amount of money in a text and who gets it: `$5` and `Ana` in "Pay $5 to Ana". Who it
+/// is begins with a capital letter or an @, as nothing in "Pay $5 to continue" does.
+pub(crate) fn amount_to(text: &str) -> Option<(&str, &str)> {
+    static WHO: LazyLock<Regex> = LazyLock::new(|| build(r"^ (?:to|a|al) ([\p{Lu}@][^.:;?!¿\n]*)"));
+    let amount = amount(text)?;
+    let behind = &text[text.rfind(amount)? + amount.len()..];
+    let who = WHO.captures(behind)?.get(1)?.as_str();
+    Some((amount, who.trim_end()))
 }
 
 /// The words of a button in small letters without accents, and without its
@@ -223,11 +252,32 @@ pub(crate) fn backs_out(name: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use dardo_lines::buttons::testing::every_word;
     use dardo_text::text::strip;
     use dardo_text::unicode::is_letter;
 
     use super::*;
     use crate::testing::words as fixture;
+
+    /// Who says "löschen" where the button says "Delete" is judged by that button. So no word of a row may weigh more
+    /// than the row, and nothing weighs more than paying.
+    #[test]
+    fn a_word_does_what_its_row_does() {
+        // "Export" with the word for sending in it, or with the one for emptying a disk, "log out" with the one for
+        // logging in, and "unsubscribe" with the one for a subscription.
+        const MISREAD: [&str; 5] = [
+            "내보내기",
+            "PDF로 내보내기",
+            "Exporter au format PDF",
+            "退出登录",
+            "إلغاء الاشتراك",
+        ];
+        for (word, does) in every_word() {
+            let is_known = does == Does::Pays || answers(word) || MISREAD.contains(&word);
+            let of_row: Effects = button_does(word).into_iter().collect();
+            assert!(is_known || effects(word).is_subset(&of_row), "{word}");
+        }
+    }
 
     #[test]
     fn no_table_loses_a_word() {

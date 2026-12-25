@@ -74,6 +74,8 @@ impl OffScreen {
         other.setTitlebarAppearsTransparent(window.titlebarAppearsTransparent());
         other.setOpaque(window.isOpaque());
         other.setBackgroundColor(Some(&window.backgroundColor()));
+        let close = |window: &NSWindow| window.standardWindowButton(NSWindowButton::CloseButton);
+        let place = close(window).map(|button| button.frame().origin);
         // Whoever looks after a window has its editor.
         other.setDelegate(window.delegate().as_deref());
         for name in [NSWindowButton::MiniaturizeButton, NSWindowButton::ZoomButton] {
@@ -89,6 +91,9 @@ impl OffScreen {
         other.setToolbar(bar.as_deref());
         other.setToolbarStyle(window.toolbarStyle());
         other.setFrame_display(frame, false);
+        if let (Some(button), Some(place)) = (close(&other), place) {
+            button.setFrameOrigin(place);
+        }
         OffScreen {
             window: other,
             scale: Cell::new(2.0),

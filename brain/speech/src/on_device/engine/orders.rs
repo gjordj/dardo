@@ -42,8 +42,8 @@ pub(super) enum Kind {
     /// So does this. But a model learned from what people tell each other, and that
     /// begins with what sounds like it: "con" for "pon", and "has" for "haz".
     Unexpected,
-    /// It lets a line go that waits for them, and may pay for something. So it only
-    /// takes the place of one of these, which nobody would say to that.
+    /// It lets a line go that waits for them. So it only takes the place of one of these,
+    /// which nobody would say to that.
     Yes(&'static [&'static str]),
 }
 
@@ -128,8 +128,13 @@ const ENGLISH: Said = Said {
 const TAKEN_FOR_YES: [&str; 2] = ["stick", "step"];
 
 /// To a line that waits each of these is a yes. And a cough, a knock or half a word is one
-/// of them for a model, though not one that it is sure of (measured).
-pub(super) const OFTEN_A_NOISE: [&str; 9] = ["si", "yeah", "okay", "claro", "yes", "sure", "right", "yep", "vale"];
+/// of them for a model, though not one that it is sure of (measured in English and Spanish).
+#[rustfmt::skip]
+pub(super) const OFTEN_A_NOISE: [&str; 24] = [
+    "si", "yeah", "okay", "claro", "yes", "sure", "right", "yep", "vale",
+    // The shortest yes of the others, without its marks.
+    "oui", "ja", "sim", "tak", "ναι", "نعم", "はい", "ええ", "네", "예", "是", "好", "对", "vang", "co",
+];
 
 /// They say one of these to nobody, and then what they want: "vale, abre WhatsApp".
 pub(super) const SAID_FIRST: [&str; 5] = ["vale", "no", "sí", "oye", "bueno"];

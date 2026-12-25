@@ -6,12 +6,9 @@ use std::collections::BTreeSet;
 use dardo_kernel::Config;
 use dardo_kernel::egress::{gets_words, speech_is_local};
 use dardo_kernel::recipient::recipients;
+use dardo_language::sharing::{Sent, Texts};
 
 use crate::settings::Settings;
-
-/// Also when nobody gets anything else.
-const UPDATES: &str =
-    " About once an hour Dardo asks GitHub for a newer version, and takes only one that its author signed.";
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Sharing {
@@ -73,60 +70,41 @@ impl Sharing {
     }
 
     /// For whoever reads it before they agree, and at any time after that.
-    pub fn sentence(&self, settings: &Settings) -> String {
+    pub fn sentence(&self, settings: &Settings, texts: &Texts) -> String {
+        let of_the_user = self.of_the_user(settings, texts);
         // Nobody asks GitHub before they have agreed.
-        let asks = self.updates && settings.agreed.is_some();
-        let updates = if asks { UPDATES } else { "" };
-        format!("{}{updates}", self.of_the_user(settings))
+        match self.updates && settings.agreed.is_some() {
+            true => format!("{of_the_user} {}", texts.updates),
+            false => of_the_user,
+        }
     }
 
-    fn of_the_user(&self, settings: &Settings) -> String {
+    fn of_the_user(&self, settings: &Settings, texts: &Texts) -> String {
         if self.to.is_empty() {
-            return "Your screen and your voice stay on this Mac.".into();
+            return texts.nobody.into();
         }
-        // What nearly everybody reads, before anything else of the app. So it
-        // has only what goes there, and in few words.
         if self.live && self.voice_stays && self.is_on_their_plan && settings.only_app.is_none() {
-            return "Dardo listens until you mute it. It sends the words it hears and pictures of your screen to \
-                    Claude, on your plan. Your voice stays on this Mac."
-                .into();
+            return (texts.claude_alone)(settings.memory);
         }
-        let when = if self.live {
-            "While Live is on"
-        } else {
-            "When you ask for something"
-        };
-        let mut what: Vec<String> = match &settings.only_app {
-            Some(app) => vec![format!("the windows of {app}"), "the text in them".into()],
-            None => vec!["your screen".into(), "the text in it".into()],
-        };
-        if !self.voice_stays {
-            what.push("your voice".into());
-        }
-        if settings.memory {
-            what.push("what you asked before".into());
-        }
-        let voice = if self.voice_stays {
-            " Your voice stays on this Mac."
-        } else {
-            ""
-        };
-        format!("{when}, Dardo sends {} to {}.{voice}", list(&what), list(&self.to))
-    }
-}
-
-/// "one", "one and two", "one, two and three".
-pub fn list(names: &[String]) -> String {
-    match names {
-        [] => String::new(),
-        [one] => one.clone(),
-        [first @ .., last] => format!("{} and {last}", first.join(", ")),
+        (texts.sends)(&Sent {
+            is_live: self.live,
+            only_app: settings.only_app.as_deref(),
+            has_voice: !self.voice_stays,
+            has_memory: settings.memory,
+            to: &self.to,
+        })
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use dardo_language::{Language, texts};
+
     use super::*;
+
+    fn english() -> &'static Texts {
+        &texts(Some(Language::English)).sharing
+    }
 
     /// The brain of whoever has no key: Claude Code plans, and a model on
     /// this Mac writes down what they say.
@@ -219,7 +197,7 @@ mod tests {
     #[test]
     fn a_few_words_say_what_goes_where() {
         let settings = Settings::default();
-        let sentence = |sharing: &Sharing| sharing.sentence(&settings);
+        let sentence = |sharing: &Sharing| sharing.sentence(&settings, english());
         assert_eq!(
             sentence(&Sharing::default()),
             "Your screen and your voice stay on this Mac."
@@ -234,15 +212,15 @@ mod tests {
             ..Settings::default()
         };
         assert_eq!(
-            updates.sentence(&agreed),
+            updates.sentence(&agreed, english()),
             "Your screen and your voice stay on this Mac. About once an hour Dardo asks GitHub for a newer version, \
              and takes only one that its author signed."
         );
         let sharing = Sharing::of(&claude(), false);
         assert_eq!(
             sentence(&sharing),
-            "When you ask for something, Dardo sends your screen, the text in it and what you asked before to \
-             Anthropic. Your voice stays on this Mac."
+            "When you ask for something, Dardo sends your screen, the text in it, what you told it to remember and \
+             what you asked before to Anthropic. Your voice stays on this Mac."
         );
         let private = Settings {
             only_app: Some("Notes".into()),
@@ -257,7 +235,7 @@ mod tests {
             updates: false,
         };
         assert_eq!(
-            live.sentence(&private),
+            live.sentence(&private, english()),
             "While Live is on, Dardo sends the windows of Notes, the text in them and your voice to Anthropic and \
              OpenAI."
         );
@@ -265,22 +243,37 @@ mod tests {
 
     #[test]
     fn whoever_has_only_claude_reads_it_in_few_words() {
-        let sentence = |config: &Config| Sharing::of(config, true).sentence(&Settings::default());
+        let sentence = |config: &Config| Sharing::of(config, true).sentence(&Settings::default(), english());
         let as_it_comes = Config {
             updates: true,
             ..claude()
         };
         assert_eq!(
             sentence(&as_it_comes),
+            "Dardo listens until you mute it. It sends the words it hears, what you told it to remember and pictures \
+             of your screen to Claude, on your plan. Your voice stays on this Mac."
+        );
+        let forgets = Settings {
+            memory: false,
+            ..Settings::default()
+        };
+        assert_eq!(
+            Sharing::of(&claude(), true).sentence(&forgets, english()),
             "Dardo listens until you mute it. It sends the words it hears and pictures of your screen to Claude, \
              on your plan. Your voice stays on this Mac."
+        );
+        let spanish = &texts(Some(Language::Spanish)).sharing;
+        assert_eq!(
+            Sharing::of(&claude(), true).sentence(&Settings::default(), spanish),
+            "Dardo te escucha hasta que lo silencies. Envía a Claude, con tu plan, las palabras que oye, lo que le has \
+             pedido que recuerde e imágenes de tu pantalla. Tu voz se queda en este Mac."
         );
         let agreed = Settings {
             agreed: Some(["Anthropic".to_owned()].into()),
             ..Settings::default()
         };
-        let later = Sharing::of(&as_it_comes, true).sentence(&agreed);
-        assert_eq!(later, format!("{}{UPDATES}", sentence(&as_it_comes)));
+        let later = Sharing::of(&as_it_comes, true).sentence(&agreed, english());
+        assert_eq!(later, format!("{} {}", sentence(&as_it_comes), english().updates));
         let pays = Config {
             decider: "anthropic:claude-haiku-5".into(),
             ..claude()
@@ -293,6 +286,10 @@ mod tests {
             stt: "openai:gpt-4o-mini-transcribe".into(),
             ..claude()
         };
-        assert!(sentence(&hears).ends_with("your voice and what you asked before to Anthropic and OpenAI."));
+        assert!(
+            sentence(&hears).ends_with(
+                "your voice, what you told it to remember and what you asked before to Anthropic and OpenAI."
+            )
+        );
     }
 }

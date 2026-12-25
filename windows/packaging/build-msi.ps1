@@ -3,8 +3,7 @@
   Build the installer of Dardo for Windows x64.
 
 .DESCRIPTION
-  1. cargo builds the program, with the C runtime linked in and no path of
-     this machine in it. Both are checked.
+  1. build-program.ps1 builds the program.
   2. WiX Toolset 5 (pinned) builds out\Dardo-<version>-x64.msi.
 
   It builds a file. It does not sign, upload or publish anything.
@@ -28,36 +27,12 @@ $Exe = Join-Path $Stage "bin\dardo.exe"
 $Manifest = [IO.File]::ReadAllText((Join-Path $Root "Cargo.toml"))
 if ($Manifest -notmatch '(?m)^version = "(\d+\.\d+\.\d+)"') { throw "no version in Cargo.toml" }
 $Version = $Matches[1]
-$Target = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { Join-Path $Root "target" }
 
 if (Test-Path -LiteralPath $Stage) { Remove-Item -LiteralPath $Stage -Recurse -Force }
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Exe) | Out-Null
 
 Write-Host "1/2 the program"
-# Panic locations name the checkout and the cargo registry, whose path holds
-# the user's name: both are mapped to neutral names. A clean Windows has no
-# Visual C++ runtime, so the C runtime is linked in (crt-static).
-$CargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $HOME ".cargo" }
-$PreviousRustFlags = $env:RUSTFLAGS
-try {
-  $env:RUSTFLAGS = "-C target-feature=+crt-static --remap-path-prefix=$Root=dardo --remap-path-prefix=$CargoHome=cargo"
-  cargo build --locked --release --manifest-path (Join-Path $Root "Cargo.toml") -p dardo-windows --bin dardo-windows
-  if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
-} finally {
-  $env:RUSTFLAGS = $PreviousRustFlags
-}
-Copy-Item -LiteralPath (Join-Path $Target "release\dardo-windows.exe") -Destination $Exe
-
-# A program names the DLLs it imports. A machine that builds has the runtime,
-# so to start the program here would not tell.
-$Runtime = @("vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll")
-if (Select-String -LiteralPath $Exe -SimpleMatch -Pattern $Runtime -List) {
-  throw "the program needs a Visual C++ runtime DLL, which a clean Windows does not have"
-}
-$Paths = @($Root, $CargoHome) | ForEach-Object { $_; $_.Replace('\', '/') }
-if (Select-String -LiteralPath $Exe -SimpleMatch -Pattern $Paths -List) {
-  throw "the program holds paths of this machine"
-}
+& (Join-Path $Here "build-program.ps1") -To $Exe
 
 Write-Host "2/2 the installer (WiX $WixVersion)"
 Copy-Item -LiteralPath (Join-Path $Root "LICENSE") -Destination (Join-Path $Stage "LICENSE.txt")

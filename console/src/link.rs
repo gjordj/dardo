@@ -13,6 +13,8 @@ use tokio::runtime::{Builder, Runtime};
 use tokio::sync::mpsc::UnboundedReceiver;
 use tokio::time::timeout;
 
+use crate::terminal;
+
 /// How long the session has to let go of what it holds when somebody ends
 /// the program.
 const LET_GO: Duration = Duration::from_millis(300);
@@ -111,6 +113,8 @@ fn think(config: Config, app: Connection) -> Result<(), String> {
         Ok(Some(ended)) => ended,
         Ok(None) => {
             thread::sleep(LET_GO);
+            // The thread that has the terminal waits for this one.
+            terminal::give_back();
             dardo::leave(ENDED)
         }
         Err(why) => Err(why.to_string()),

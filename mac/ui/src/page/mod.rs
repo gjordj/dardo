@@ -2,11 +2,17 @@
 //! equal when they look the same.
 
 mod control;
+mod list;
+mod phrase;
+mod sign;
 
 use dardo_stage::keys::Keys;
 
 use crate::own::Own;
 pub use control::*;
+pub use list::{Entry, Group};
+pub use phrase::*;
+pub use sign::Sign;
 
 /// From top to bottom.
 #[derive(Clone, PartialEq, Default)]
@@ -25,6 +31,11 @@ pub struct Row {
     /// The room above it.
     pub gap: Gap,
     pub ground: Ground,
+    /// Before the words, for what they are about.
+    pub sign: Option<Sign>,
+    /// It is about the row above it, and its words stand under those of that one,
+    /// which has a sign.
+    pub is_under: bool,
     pub mark: Option<Mark>,
     pub words: String,
     /// After the words, as they are on the keyboard, and what goes on after them.
@@ -65,6 +76,8 @@ pub enum Ground {
     Plate,
     /// On the window itself.
     Window,
+    /// The same, over the plate that it names.
+    Head,
 }
 
 /// How words look. There are three sizes of them.
@@ -124,6 +137,20 @@ pub fn label(words: impl Into<String>) -> Row {
     }
 }
 
+/// What the plate under it is about.
+pub fn heading(words: impl Into<String>) -> Row {
+    let ground = Ground::Head;
+    Row { ground, ..label(words) }
+}
+
+/// Of a page, on the one line that it has. A control stands at the other end of it.
+pub fn head(words: impl Into<String>) -> Row {
+    Row {
+        style: Style::Title,
+        ..line(words).loose()
+    }
+}
+
 /// Controls with no words before them.
 pub fn bare(control: Control) -> Row {
     line("").with(control)
@@ -178,6 +205,18 @@ impl Row {
 
     pub fn leading(self) -> Row {
         Row { leads: true, ..self }
+    }
+
+    pub fn signed(self, sign: Sign) -> Row {
+        Row {
+            sign: Some(sign),
+            ..self
+        }
+    }
+
+    pub fn under(self) -> Row {
+        let is_under = true;
+        Row { is_under, ..self }
     }
 
     pub fn marked(self, mark: Mark) -> Row {

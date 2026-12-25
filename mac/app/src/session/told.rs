@@ -29,11 +29,13 @@ pub enum Told {
     /// Why a line was refused, for the user alone: it may name another app.
     Blocked(String),
     /// May the agent do this? The session waits for its answer, and the brain
-    /// for so long. `by_itself`: it does, unless the user says no.
+    /// for so long. `by_itself`: it does, unless the user says no. `pays`: money goes
+    /// out by it. Without `by_itself` that waits until they answer, `within` no time.
     Asks {
         about: String,
         by_itself: bool,
-        within: Duration,
+        pays: bool,
+        within: Option<Duration>,
     },
     /// They gave the answer aloud, and the brain has heard it.
     Answered,
@@ -53,6 +55,8 @@ pub enum Told {
     Reports,
     /// They want to know what is new.
     ShowsWhatIsNew,
+    /// And what they have to do.
+    ShowsToDo,
     /// Where the brain looked, and for how long to show it.
     Looked(InkShape, Rect, Duration),
     /// What the brain sees, each time that changes.

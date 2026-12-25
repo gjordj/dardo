@@ -5,8 +5,8 @@ use std::cell::{Cell, RefCell};
 use std::pin::pin;
 use std::rc::Rc;
 
-use dardo_gate::Gate;
 use dardo_gate::acting::{self, Acting};
+use dardo_gate::{Gate, nothing_paid};
 use dardo_instant::Last;
 use dardo_kernel::clock::seconds;
 use dardo_kernel::job::unless;
@@ -39,6 +39,8 @@ use crate::services::{Judge, Services};
 
 /// Why a run ended that somebody stopped.
 pub const INTERRUPTED: &str = "interrupted";
+/// Of the error that says that nothing was paid.
+const GONE: &str = "gone";
 
 pub struct Workplace {
     pub config: Rc<Config>,
@@ -75,6 +77,7 @@ impl Workplace {
         let reacts_within = seconds(config.app_response_timeout_s);
         let shows_orders = terms.can("orders").then(|| wire.clone());
         let tongue = *config.tongue.lock();
+        client.tongue.set(tongue);
         Workplace {
             journal: services.journal(wire.session()),
             traces: Traces::new(
@@ -157,6 +160,12 @@ impl Workplace {
         };
         self.client.wire.tell(ev::ERROR, &error);
         self.client.did(Last::stays(self.clock.now()));
+    }
+
+    /// They were asked to pay, and it is no longer there. They may have been away, so it
+    /// stays until they have read it.
+    pub fn paid_nothing(&self) {
+        self.failed(GONE, Failure::because(nothing_paid(self.tongue())));
     }
 
     /// A line of Live that needs an app is next.
@@ -327,6 +336,7 @@ impl Workplace {
             platform: self.terms.platform,
             live: mode != Mode::DryRun,
             asks: self.terms.asks(),
+            may: self.terms.may(),
             risk_check: config.risk_check,
             fast_path: config.risk_fast_path,
             threshold: config.risk_threshold,

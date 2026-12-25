@@ -1,5 +1,6 @@
 //! What the tests of the adapters share.
 
+#[cfg(unix)]
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 

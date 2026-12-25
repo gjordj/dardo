@@ -12,8 +12,6 @@ pub(crate) const CLOSE_WINDOW: Phrase = ["Close the window", "Cierro la ventana"
 pub(crate) const CLOSE_WINDOWS: Phrase = ["Close all windows", "Cierro todas las ventanas"];
 pub(crate) const QUIT: Phrase = ["Quit {}", "Cierro {}"];
 pub(crate) const QUIT_THIS: Phrase = ["Quit this app", "Cierro esta app"];
-pub(crate) const LOG_OUT: Phrase = ["Log you out", "Cierro tu sesión"];
-pub(crate) const LOCK: Phrase = ["Lock the screen", "Bloqueo la pantalla"];
 
 pub(crate) const DELETE: Phrase = ["Delete {}", "Borro {}"];
 pub(crate) const DELETE_IT: Phrase = ["Delete it", "Lo borro"];
@@ -24,6 +22,8 @@ pub(crate) const REMOVE_IT: Phrase = ["Remove it", "Lo quito"];
 pub(crate) const EMPTY_TRASH: Phrase = ["Empty the trash", "Vacío la papelera"];
 
 pub(crate) const PAY: Phrase = ["Pay {}", "Pago {}"];
+/// `{who}` gets it.
+pub(crate) const PAY_TO: Phrase = ["Pay {} to {who}", "Pago {} a {who}"];
 pub(crate) const PAY_IT: Phrase = ["Make the payment", "Hago el pago"];
 pub(crate) const BUY_IT: Phrase = ["Buy it", "Lo compro"];
 pub(crate) const ORDER_IT: Phrase = ["Place the order", "Hago el pedido"];
@@ -64,6 +64,18 @@ pub(crate) const DROP: Phrase = ["Drop it on {}", "Lo suelto en {}"];
 pub(crate) const TYPE: Phrase = ["Type {}", "Escribo {}"];
 pub(crate) const SHORTCUT: Phrase = ["Use a keyboard shortcut", "Uso un atajo de teclado"];
 pub(crate) const GO_ON: Phrase = ["Go on", "Sigo adelante"];
+
+/// What to say to money. `{}` is the question.
+pub(crate) const PAY_FIRST: Phrase = ["{} Say “yes, pay”", "{} Di «sí, paga»"];
+/// The same, once they said "sí" and no more. It still waits.
+pub(crate) const PAY_AGAIN: Phrase = ["To pay, say “yes, pay”. {}", "Para pagar, di «sí, paga». {}"];
+/// The same, when nobody can tell what they said.
+pub(crate) const TO_PAY: Phrase = ["To pay, say “yes, pay”", "Para pagar, di «sí, paga»"];
+/// It went before they answered.
+pub(crate) const NOTHING_PAID: Phrase = [
+    "I paid nothing: the payment is no longer on the screen.",
+    "No he pagado nada: el pago ya no está en la pantalla.",
+];
 
 /// After another one.
 pub(crate) const IN: Phrase = [" in {}", " en {}"];

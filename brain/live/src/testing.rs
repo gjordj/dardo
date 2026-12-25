@@ -7,7 +7,7 @@ use std::rc::{Rc, Weak};
 use std::time::Duration;
 
 use dardo_gate::{Question, Reply};
-use dardo_kernel::config::{SpokenShortcut, SpokenShortcuts, ToDo, Words};
+use dardo_kernel::config::{Remembered, SpokenShortcut, SpokenShortcuts, ToDo, Words};
 use dardo_kernel::job::wait_until;
 use dardo_kernel::online::Online;
 use dardo_kernel::{Frame, FrameRing, SessionClock};
@@ -15,6 +15,7 @@ use dardo_lines::{Area, Element};
 use dardo_picture::Picture;
 use dardo_planner::{Ended, FrameHold, How, Posted};
 use dardo_protocol::brain::Unread;
+use dardo_text::tongue::Tongue;
 use futures_util::future::{LocalBoxFuture, ready};
 use tokio::sync::Notify;
 use tokio::sync::mpsc::UnboundedSender;
@@ -166,6 +167,9 @@ pub struct FakeDesk {
     pub posted: Cell<Option<Posted>>,
     /// What comes of the next words, which are orders then.
     pub orders: RefCell<VecDeque<Ordered>>,
+    /// The same of words that name a control, and how long it takes to find it.
+    pub names: RefCell<VecDeque<Ordered>>,
+    pub finds_in: Cell<Duration>,
     pub is_harmless: Cell<bool>,
     pub is_ultra_fast: Cell<bool>,
     /// They do nothing on the computer.
@@ -213,6 +217,8 @@ pub struct FakeDesk {
     pub words: Words,
     pub shortcuts: SpokenShortcuts,
     pub to_do: ToDo,
+    /// `None`: they want no memory.
+    pub remembered: Remembered,
 }
 
 impl FakeDesk {
@@ -222,6 +228,18 @@ impl FakeDesk {
 
     pub fn is_acting(&self) -> bool {
         self.acting.get()
+    }
+
+    fn comes_to(&self, words: &str, came: Ordered) -> Order {
+        let (ordered, words) = (self.ordered.clone(), words.to_owned());
+        Order {
+            is_harmless: self.is_harmless.get(),
+            acts: !self.is_lesson.get(),
+            run: Box::pin(async move {
+                ordered.borrow_mut().push(words);
+                came
+            }),
+        }
     }
 
     /// A job stops. A line of the test has to end by itself.
@@ -241,17 +259,20 @@ impl FakeDesk {
     }
 
     pub fn ask(&self, question: &str) {
-        self.asks.replace(Some(Question {
-            name: question.into(),
-            by_itself: false,
-        }));
+        self.asks(question, false, false);
     }
 
     /// The same, but it runs in a moment, unless they say something else.
     pub fn announce(&self, question: &str) {
+        self.asks(question, true, false);
+    }
+
+    pub fn asks(&self, question: &str, by_itself: bool, pays: bool) {
         self.asks.replace(Some(Question {
             name: question.into(),
-            by_itself: true,
+            by_itself,
+            pays,
+            tongue: Tongue::Unknown,
         }));
     }
 }
@@ -293,18 +314,15 @@ impl Desk for FakeDesk {
     }
 
     fn order(&self, words: &str) -> Option<Order> {
-        let (came, ordered, words) = (
-            self.orders.borrow_mut().pop_front()?,
-            self.ordered.clone(),
-            words.to_owned(),
-        );
-        Some(Order {
-            is_harmless: self.is_harmless.get(),
-            acts: !self.is_lesson.get(),
-            run: Box::pin(async move {
-                ordered.borrow_mut().push(words);
-                came
-            }),
+        let came = self.orders.borrow_mut().pop_front()?;
+        Some(self.comes_to(words, came))
+    }
+
+    fn named<'a>(&'a self, words: &'a str) -> LocalBoxFuture<'a, Option<Order>> {
+        Box::pin(async move {
+            let came = self.names.borrow_mut().pop_front()?;
+            sleep(self.finds_in.get()).await;
+            Some(self.comes_to(words, came))
         })
     }
 
@@ -375,6 +393,31 @@ impl Desk for FakeDesk {
 
     fn learn(&self, word: &str, on: bool) -> Result<(), String> {
         self.words.learn(word, on)
+    }
+
+    fn remember(&self, what: &str, instead: Option<&str>) -> Result<String, String> {
+        let kept = self.remembered.change(|all| {
+            all.retain(|one| Some(one.as_str()) != instead);
+            all.push(what.into());
+        });
+        kept.map(|()| "ok".into()).ok_or("they want no memory".into())
+    }
+
+    /// Like a session, it asks them in a turn of its own.
+    fn forget<'a>(&'a self, what: Option<&'a str>) -> LocalBoxFuture<'a, Result<String, String>> {
+        Box::pin(async move {
+            if what.is_none() && self.is_acting() {
+                return Err("busy".into());
+            }
+            let gone = self
+                .remembered
+                .change(|all| all.retain(|one| what.is_some_and(|what| one != what)));
+            gone.map(|()| "ok".into()).ok_or("they want no memory".into())
+        })
+    }
+
+    fn remembered(&self) -> Option<String> {
+        self.remembered.told()
     }
 
     fn shortcut(&self, says: &str, means: Option<&str>) -> Result<(), String> {

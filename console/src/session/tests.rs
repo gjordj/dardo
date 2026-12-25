@@ -1,13 +1,19 @@
+mod asking;
+mod blind;
+mod opening;
+
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use dardo_lines::MAX_ELEMENTS;
+use dardo_protocol::brain::AxElement;
 use serde_json::{Value, json};
 
 use super::looking::{LOOK_AGAIN, PICTURE_EVERY};
 use super::*;
-use crate::backend::{Capture, Deed, Frame, Input};
+use crate::backend::{Accessibility, Capture, Deed, Frame, Input};
 use crate::fakes::{self, FakeCapture, FakeHandles};
-use crate::plan::{Button, PlannedEvent};
+use crate::plan::{Button, Mapping, PlannedEvent};
 use crate::privacy::{AxNode, CapturePlan, TargetBinding, WindowInfo};
 use crate::safety::UserEventKind;
 use crate::testing::FakeBrain;
@@ -47,6 +53,8 @@ fn with(mode: Mode, app: Option<&str>, platform: Platform, change: impl FnOnce(&
         mode,
         scope,
         max_width: 1280,
+        answers: true,
+        asks_first: false,
     };
     World {
         client: Client::new(terms, link, backends, Box::new(move || Ok(theirs.take()))),
@@ -74,6 +82,24 @@ impl World {
 
     fn results(&mut self) -> Vec<String> {
         outcomes(&self.brain.told("computer.command.results"))
+    }
+
+    /// The brain shows what it is at.
+    fn is_at(&mut self, label: Label) {
+        self.brain.label(label);
+        self.client.pump(Duration::ZERO).unwrap();
+    }
+
+    /// So much time goes by, with a look every now and then as the program does.
+    fn wait(&mut self, time: Duration) {
+        let until = self.client.link.now() + time;
+        loop {
+            let left = until.saturating_duration_since(self.client.link.now());
+            self.client.pump(left.min(Duration::from_millis(500))).unwrap();
+            if left.is_zero() {
+                return;
+            }
+        }
     }
 
     fn user_does(&self, kind: UserEventKind, t: f64) {
@@ -151,7 +177,7 @@ fn it_says_first_what_the_user_agreed_to() {
     assert_eq!(screen["platform"], "linux");
     assert_eq!(
         (&screen["target_app"], &screen["capabilities"]),
-        (&Value::Null, &Value::Null)
+        (&Value::Null, &json!(["ax.at", "ax.focus"]))
     );
     assert_eq!(screen["drive_consent"], Value::Null);
 
@@ -162,13 +188,48 @@ fn it_says_first_what_the_user_agreed_to() {
     );
     assert_eq!(app["platform"], "windows");
     assert_eq!(app["target_app"], "Notes");
-    assert_eq!(app["capabilities"], json!(["ax.query", "ax.elements"]));
+    assert_eq!(
+        app["capabilities"],
+        json!(["ax.query", "ax.elements", "ax.at", "countdown"])
+    );
+    let there = greeting(Mode::Background, Some("Notes"), Platform::Linux);
+    assert_eq!(
+        there["capabilities"],
+        json!(["ax.query", "ax.elements", "countdown"]),
+        "no click on a place would reach it"
+    );
 
     let drive = greeting(Mode::Drive, None, Platform::Windows);
     assert_eq!(
         (&drive["mode"], &drive["drive_consent"]),
         (&json!("drive"), &json!(true))
     );
+    assert_eq!(
+        drive["capabilities"],
+        json!(["ax.at", "ax.focus", "ax.app", "countdown"])
+    );
+}
+
+/// What they asked for runs at once, and of the rest they hear before it runs.
+#[test]
+fn nothing_goes_by_itself_where_nobody_could_stop_it() {
+    let asks_first = |mode, answers, wants| {
+        let world = world(mode, Some("Notes"));
+        let terms = Terms {
+            answers,
+            asks_first: wants,
+            ..world.client.terms.clone()
+        };
+        terms.greeting().confirmations
+    };
+    for mode in [Mode::Drive, Mode::Background] {
+        assert_eq!(asks_first(mode, true, false), Some(false));
+        assert_eq!(asks_first(mode, true, true), Some(true));
+        assert_eq!(asks_first(mode, false, false), Some(true));
+    }
+    for mode in [Mode::DryRun, Mode::Guide] {
+        assert_eq!(asks_first(mode, true, false), None);
+    }
 }
 
 #[test]
@@ -219,7 +280,7 @@ fn next_look(world: &mut World) -> (usize, Duration) {
 }
 
 #[test]
-fn after_a_deed_it_looks_often_until_something_changes() {
+fn after_a_deed_it_looks_often_and_shows_each_change() {
     let world = world(Mode::Background, Some("Notes"));
     *world.fakes.tree.borrow_mut() = form();
     let mut world = world.at_work();
@@ -233,12 +294,14 @@ fn after_a_deed_it_looks_often_until_something_changes() {
         assert_eq!(next_look(&mut world), (0, LOOK_AGAIN));
     }
     assert_eq!(world.fakes.ax_reads.borrow().len(), reads, "the app is left in peace");
-    world.fakes.screen.borrow_mut().rgb.fill(9);
-    assert_eq!(next_look(&mut world), (1, PICTURE_EVERY));
+    // First the button is pressed, and then comes what it does.
+    for color in [9, 10] {
+        world.fakes.screen.borrow_mut().rgb.fill(color);
+        assert_eq!(next_look(&mut world), (1, LOOK_AGAIN));
+        assert_eq!(next_look(&mut world), (0, LOOK_AGAIN));
+    }
 
-    // Not for ever, if nothing comes of it.
-    assert_eq!(world.use_element("press #1", 1), "ok");
-    assert_eq!(next_look(&mut world), (0, LOOK_AGAIN));
+    // Not for ever.
     world.client.expects = Some(world.client.link.now());
     assert_eq!(next_look(&mut world), (1, PICTURE_EVERY));
 }
@@ -280,6 +343,44 @@ fn of_an_app_only_its_windows_and_its_elements_are_shown() {
 }
 
 #[test]
+fn a_list_says_when_there_is_more() {
+    let mut world = world(Mode::Drive, Some("Notes")).at_work();
+    for (there, more) in [(MAX_ELEMENTS, Value::Null), (MAX_ELEMENTS + 1, json!(true))] {
+        let note = |n: usize| node("button", &format!("Note {n}"), [300, 100, 80, 30]);
+        *world.fakes.tree.borrow_mut() = (0..there).map(note).collect();
+        world.brain.say("ax.query", json!({"query_id": "q", "front": true}));
+        world.client.pump(Duration::ZERO).unwrap();
+        let told = world.brain.told("ax.result").remove(0);
+        let listed = told["elements"].as_array().unwrap().len();
+        assert_eq!((listed, &told["truncated"]), (MAX_ELEMENTS, &more), "{there}");
+    }
+}
+
+#[test]
+fn a_password_field_is_black_before_its_picture_leaves() {
+    let secret = AxNode {
+        secure: true,
+        ..node("field", "Password", [300, 200, 200, 30])
+    };
+    for app in [Some("Notes"), None] {
+        let mut world = world(Mode::Drive, app);
+        world.fakes.screen.borrow_mut().rgb.fill(255);
+        match app {
+            Some(_) => *world.fakes.tree.borrow_mut() = vec![secret.clone()],
+            // Nobody lists what is on the whole screen, but it says what has the keys.
+            None => *world.fakes.focus.borrow_mut() = Some(secret.clone()),
+        }
+        world.client.ask("go").unwrap();
+        let picture = world.brain.sees().remove(0);
+        let light = |x: usize, y: usize| picture.rgb[(y * picture.width + x) * 3];
+        assert!(light(400, 215) < 9 && light(400, 150) > 246, "{app:?}");
+        // A screen on which nothing changes is still known as one.
+        world.client.expect_a_change();
+        assert_eq!(next_look(&mut world), (0, LOOK_AGAIN), "{app:?}");
+    }
+}
+
+#[test]
 fn of_the_whole_screen_no_elements_are_read() {
     let mut world = world(Mode::DryRun, None).at_work();
     *world.fakes.tree.borrow_mut() = form();
@@ -290,6 +391,139 @@ fn of_the_whole_screen_no_elements_are_read() {
         [json!({"query_id": "q", "elements": []})]
     );
     assert!(world.fakes.ax_reads.borrow().is_empty());
+}
+
+impl World {
+    /// What the brain hears when it asks for one element.
+    fn tells(&mut self, query: Value) -> Value {
+        let mut asks = json!({"query_id": "q"});
+        asks.as_object_mut().unwrap().extend(query.as_object().unwrap().clone());
+        self.brain.say("ax.query", asks);
+        self.client.pump(Duration::ZERO).unwrap();
+        self.brain.told("ax.result").remove(0)["elements"].take()
+    }
+}
+
+/// The place is one of the picture that the line is about.
+#[test]
+fn of_the_whole_screen_it_tells_what_a_click_would_press_and_what_has_the_keys() {
+    let mut world = world(Mode::Drive, None).at_work();
+    let ok = AxNode {
+        in_dialog: Some("Delete Report 12?".into()),
+        value: Some("written there".into()),
+        ..node("button", "OK", [300, 100, 80, 30])
+    };
+    *world.fakes.tree.borrow_mut() = vec![ok];
+    let at = |x, frame_seq| json!({"at": {"x": x, "y": 110, "frame_seq": frame_seq}});
+    let ok =
+        json!([{"role": "button", "title": "OK", "dialog": "Delete Report 12?", "x": 300, "y": 100, "w": 80, "h": 30}]);
+    assert_eq!(world.tells(at(300, 1)), ok);
+    assert_eq!(world.tells(at(379, 1)), ok);
+    for nobody_can_say in [at(299, 1), at(380, 1), at(310, 9), json!({"focus": true})] {
+        assert_eq!(world.tells(nobody_can_say), json!([]));
+    }
+
+    let password = AxNode {
+        secure: true,
+        ..node("field", "Password", [300, 150, 200, 30])
+    };
+    *world.fakes.focus.borrow_mut() = Some(password);
+    let password = json!([{"role": "AXSecureTextField", "title": "Password", "x": 300, "y": 150, "w": 200, "h": 30}]);
+    assert_eq!(world.tells(json!({"focus": true})), password);
+
+    let note = AxNode {
+        takes_text: Some(true),
+        ..node("document", "Note", [300, 150, 200, 30])
+    };
+    *world.fakes.focus.borrow_mut() = Some(note);
+    assert_eq!(world.tells(json!({"focus": true}))[0]["takes_text"], true);
+}
+
+/// In an editor of plain text many lines are written without a question.
+#[test]
+fn an_element_says_which_program_it_is_of() {
+    for app in [None, Some("Notes")] {
+        let world = world(Mode::Drive, app);
+        world.fakes.programs.borrow_mut().insert(APP.pid, "notepad".into());
+        *world.fakes.tree.borrow_mut() = form();
+        *world.fakes.focus.borrow_mut() = form().pop();
+        let mut world = world.at_work();
+        let at = json!({"at": {"x": 340, "y": 115, "frame_seq": 1}});
+        assert_eq!(world.tells(at)[0]["app"], "notepad", "{app:?}");
+        if app.is_none() {
+            assert_eq!(world.tells(json!({"focus": true}))[0]["app"], "notepad");
+        }
+    }
+}
+
+#[test]
+fn an_app_that_refuses_to_tell_of_an_element_ends_nothing() {
+    struct Refuses;
+    impl Accessibility for Refuses {
+        fn tree(&mut self, _: TargetBinding, _: &Mapping) -> Result<Vec<AxNode>, String> {
+            Err("refused".into())
+        }
+        fn act(&mut self, _: TargetBinding, _: &AxElement, _: &Deed) -> Result<(), String> {
+            Err("refused".into())
+        }
+        fn at(&mut self, _: [f64; 2], _: &Mapping) -> Result<Option<AxNode>, String> {
+            Err("refused".into())
+        }
+        fn focus(&mut self, _: &Mapping) -> Result<Option<AxNode>, String> {
+            Err("refused".into())
+        }
+    }
+    let refuses = |backends: &mut Backends| backends.ax = Box::new(Refuses);
+    let mut world = with(Mode::Drive, None, Platform::Linux, refuses).at_work();
+    for query in [json!({"at": {"x": 1, "y": 1, "frame_seq": 1}}), json!({"focus": true})] {
+        assert_eq!(world.tells(query), json!([]));
+    }
+}
+
+/// By the list of the app that they picked. What has the keys may be of another
+/// one.
+#[test]
+fn with_an_app_it_tells_what_a_click_would_press_there_and_nothing_of_any_other() {
+    const OTHER: TargetBinding = TargetBinding { pid: 43, start_time: 8 };
+    let window = |owner, rect| WindowInfo {
+        owner,
+        rect,
+        on_screen: true,
+    };
+    for (mode, covered) in [(Mode::Drive, Value::Null), (Mode::Background, json!("Print"))] {
+        let world = with(mode, Some("Notes"), Platform::Windows, |backends| {
+            backends.capture = Box::new(FakeCapture {
+                owner: Some(APP),
+                windows: vec![
+                    // On the right half of the app.
+                    window(OTHER, [500.0, 50.0, 700.0, 600.0]),
+                    window(APP, [100.0, 100.0, 800.0, 500.0]),
+                ],
+                ..FakeCapture::new()
+            });
+        });
+        *world.fakes.tree.borrow_mut() = vec![
+            node("button", "Save", [300, 100, 80, 30]),
+            node("button", "Print", [800, 100, 80, 30]),
+            AxNode {
+                owner: Some(OTHER),
+                ..node("button", "Send", [300, 300, 80, 30])
+            },
+        ];
+        *world.fakes.focus.borrow_mut() = Some(form().remove(1));
+        let mut world = world.at_work();
+        let at = |x, y, frame_seq| json!({"at": {"x": x, "y": y, "frame_seq": frame_seq}});
+        for (query, title) in [
+            (at(340, 115, 1), json!("Save")),
+            (at(840, 115, 1), covered),
+            (at(340, 315, 1), Value::Null),
+            (at(340, 600, 1), Value::Null),
+            (at(340, 115, 9), Value::Null),
+            (json!({"focus": true}), Value::Null),
+        ] {
+            assert_eq!(world.tells(query.clone())[0]["title"], title, "{mode:?} {query}");
+        }
+    }
 }
 
 /// Its window is closed after it was listed and before it is looked at.
@@ -473,20 +707,18 @@ fn an_element_that_is_another_by_now_is_left_alone() {
 }
 
 #[test]
-fn only_the_app_it_is_about_may_be_opened() {
-    let mut about_one = world(Mode::Background, Some("notepad")).at_work();
-    assert_eq!(about_one.does(&["open \"Mail\""]), ["off_target_app"]);
-    let cannot = "bad_command: this client cannot open apps or folders yet";
-    assert_eq!(about_one.does(&["open \"Notepad.exe\""]), [cannot]);
-    assert_eq!(world(Mode::Drive, None).at_work().does(&["open \"Mail\""]), [cannot]);
-}
-
-#[test]
 fn it_knows_no_tabs_by_their_name() {
     let cannot = "bad_command: this client cannot go to a tab by its name yet";
     for (mode, answer) in [(Mode::Drive, cannot), (Mode::DryRun, "ok")] {
         assert_eq!(world(mode, None).at_work().does(&["tab \"Audio\""]), [answer]);
     }
+}
+
+#[test]
+fn it_reads_no_menus() {
+    let cannot = "bad_command: this client cannot choose a command of a menu yet";
+    let mut world = world(Mode::Drive, None).at_work();
+    assert_eq!(world.does(&["choose \"File > Save\""]), [cannot]);
 }
 
 #[test]
@@ -496,19 +728,6 @@ fn guide_never_acts() {
     assert_eq!(done, ["ok", "ok", "bad_command: guide mode never acts"]);
     assert!(world.posted().is_empty());
     assert_eq!(world.client.words()[0], "point 10 20 \"Save\"");
-}
-
-#[test]
-fn a_question_nobody_can_be_asked_is_answered_no() {
-    let mut world = world(Mode::Background, Some("Notes")).at_work();
-    let question = json!({"confirm_id": "c", "cmd_id": "1", "summary": "Send the message", "countdown_s": 9});
-    world.brain.say("confirm.request", question);
-    world.client.pump(Duration::ZERO).unwrap();
-    assert_eq!(
-        world.brain.told("confirm.reply"),
-        [json!({"confirm_id": "c", "approved": false})]
-    );
-    assert!(world.client.words()[0].ends_with("Send the message"));
 }
 
 #[test]
@@ -586,6 +805,7 @@ fn where_both_use_the_same_keyboard_the_first_escape_already_stops_it() {
     let stops = world.brain.told("computer.input.nack");
     let scopes: Vec<_> = stops.iter().map(|stop| &stop["scope"]).collect();
     assert_eq!(scopes, ["user-input", "escape"]);
+    assert_eq!(world.client.words(), [""; 0], "whoever presses Esc knows why");
 }
 
 #[test]
@@ -620,6 +840,73 @@ fn the_user_takes_over_what_both_use() {
     world.user_does(UserEventKind::MouseDown, 5.0);
     world.client.pump(Duration::ZERO).unwrap();
     assert!(world.brain.told("computer.input.nack").is_empty());
+}
+
+/// The brain sends one line, and the next one once that is done.
+#[test]
+fn from_the_request_to_its_end_a_key_or_a_click_of_theirs_stops_it() {
+    let begins: [fn(&mut World); 4] = [
+        // The brain has not said a word yet.
+        |_| {},
+        |world| world.is_at(Label::Thinking),
+        // One line is done, and the next one is not written yet.
+        |world| {
+            world.is_at(Label::Working);
+            assert_eq!(world.does(&["press a"]), ["ok"]);
+        },
+        |world| {
+            world.is_at(Label::Working);
+            world.fakes.desk.borrow_mut().comes_up = false;
+            assert_eq!(world.does(&["open \"Notes\""]), [""; 0]);
+        },
+    ];
+    for (nth, begin) in begins.into_iter().enumerate() {
+        for kind in [UserEventKind::KeyDown { escape: false }, UserEventKind::MouseDown] {
+            let mut world = world(Mode::Drive, None).at_work();
+            begin(&mut world);
+            world.wait(SEEN_LATE);
+            world.brain.heard();
+            world.user_does(kind, 5.0);
+            // It stops once, whatever else they do.
+            world.user_does(kind, 5.1);
+            world.client.pump(Duration::ZERO).unwrap();
+            let stops = world.brain.told("computer.input.nack");
+            let scopes: Vec<&Value> = stops.iter().map(|stop| &stop["scope"]).collect();
+            assert_eq!(scopes, ["user-input"], "{nth}: {kind:?}");
+            let words = world.client.words();
+            let why = "It stopped because you used the mouse or the keyboard.";
+            assert_eq!(words.iter().filter(|words| *words == why).count(), 1, "{words:?}");
+            // This one was on its way.
+            assert_eq!(world.does(&["press b"]), ["bad_command: stopped by the user"]);
+        }
+    }
+}
+
+#[test]
+fn what_is_not_meant_for_the_agent_does_not_stop_it() {
+    let stops = |label: Option<Label>, after: Duration, kinds: &[UserEventKind]| {
+        let mut world = world(Mode::Drive, None).at_work();
+        if let Some(label) = label {
+            world.is_at(label);
+        }
+        world.wait(after);
+        for (kind, t) in kinds.iter().zip([5.0, 5.05, 5.1]) {
+            world.user_does(*kind, t);
+        }
+        world.client.pump(Duration::ZERO).unwrap();
+        !world.brain.told("computer.input.nack").is_empty()
+    };
+    let key = |escape| UserEventKind::KeyDown { escape };
+    // Nothing is under way that the pointer or the wheel would disturb.
+    assert!(!stops(None, SEEN_LATE, &[UserEventKind::MouseMove; 3]));
+    assert!(!stops(None, SEEN_LATE, &[UserEventKind::Scroll]));
+    // The Return that sent the request may be seen a little later.
+    assert!(!stops(None, Duration::ZERO, &[key(false)]));
+    assert!(stops(None, Duration::ZERO, &[key(true)]));
+    // It is over, or it waits for them.
+    for label in [Label::Listening, Label::Asking] {
+        assert!(!stops(Some(label), SEEN_LATE, &[key(false), UserEventKind::MouseDown]));
+    }
 }
 
 #[test]

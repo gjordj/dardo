@@ -36,19 +36,20 @@ What counts, above all:
   it may send what is there.
 - **The gate.** What is risky is found by rules on the words and by a judge, and
   neither is perfect. A page can hold words that are meant to fool the model.
-- **Your words.** What you asked for runs without a question. That is read from
+- **Your words.** What you asked for runs without a question, unless it costs money
+  or you turned that off for what it sends. That is read from
   what you said or wrote and never from the screen, but it is about the kind of
   thing: after "send it to Ana", a step that sends something else runs too. With
   Live on, whoever the microphone hears can ask for something, but not while you
   are on a call on this Mac.
 - **Its own settings.** Dardo sees its own windows like those of any app and can
-  use them, and a page can hold words that tell it to turn off "Ask me before it
-  sends, deletes or closes" or to delete what was recorded. So nothing in them changes
-  unless you named it yourself, as in "turn off Live in Dardo", or said yes. No
-  switch turns that question off, and the app refuses a line that was not checked for
-  its windows. To open them, to look around, to scroll, to open a task of the history
-  or a menu and to write in a field needs no question. A setting is known by the name
-  that stands beside it: in other words than those, or in another language, you are
+  use them, and a page can hold words that tell it to choose "At once" in place of
+  "Ask me" or to delete what was recorded. So nothing in them changes unless you named
+  it yourself, as in "turn off Live in Dardo", or said yes. No switch turns that
+  question off, and the app refuses a line that was not checked for its windows. To open
+  them, to go from page to page, to look around, to scroll, to open a task of the
+  history or a menu and to write in a field needs no question. A setting is known by the
+  name that stands beside it: in other words than those, or in another language, you are
   asked once.
 - **Whoever talks.** With Live on, everything that the microphone hears goes to
   Claude as words, and a picture of the screen can go along with them or ahead of
@@ -58,13 +59,25 @@ What counts, above all:
   not count. It knows nothing of a call on a phone beside your Mac: mute it for that.
 - **Your silence.** What you did not ask for is on the screen for three seconds, or
   as many as you chose in the settings, and then it happens, unless you say anything
-  but a yes or thanks. With the countdown turned off it happens at once. Who does not
+  but a yes or thanks. With "At once" in its place it just happens. Who does not
   look does not see it, and while the screen is locked nobody can: then it waits
-  for a yes. Money you never spoke of waits for a yes, and so do what
+  for a yes. A password that you did not ask it to type waits for one, and so do what
   another program asks for and a text that hides a command: letters spelled in
-  escape codes, or a line that starts another agent. For everything else there is a
-  switch in the settings, "Ask me before it sends, deletes or closes": use it when
-  you leave the agent alone, or with pages you do not trust.
+  escape codes, or a line that starts another agent. For everything else there is
+  "Ask me" under "Before it acts" in the settings: choose it when you leave the agent
+  alone, or with pages you do not trust.
+- **Your money.** It goes out by a yes that says so, "yes, pay" or "buy it", and never
+  by "yes" or by silence. Whoever says the whole of it near the microphone is believed,
+  and so is a click on **Yes**. The question waits until you answer. After your yes
+  Dardo looks at the button once more, and presses nothing when it is another one or
+  costs something else by then. Of an app that says nothing of its buttons it can only
+  compare the picture. With **Pay** turned on in the settings, what you asked it to pay
+  happens after three seconds, or as many as you chose, unless you say anything but a
+  yes. With "Ask me" that switch does not count. Dardo knows that something costs money
+  by the words of the button and of the question around it, and by what you asked for: a
+  button that hides that it pays, in a request that never spoke of money, looks like any
+  other. What it costs is read from there too, and not from the rest of the page: look at
+  the total yourself.
 - **The names of your tabs.** When you begin to talk, Dardo reads the names of
   the tabs and windows that are open, so that it hears "go to Invoices" right and
   can go there. They stay in the memory of your Mac until the next time. Only when
@@ -79,7 +92,7 @@ What counts, above all:
   model hears that a page was open already, and never an address. No log has one,
   and no file of a browser is read. Links leave the private windows of Chrome
   alone. Those of other browsers cannot be told from the rest.
-- **What you ask, if you want a record.** "Keep what I ask, what came of it and
+- **What you ask, if you want a record.** "Keep what I ask, what came of it and small
   pictures, for 14 days" in the settings is off until you turn it on. Then
   `~/.dardo/record.jsonl` has your words, as they were understood: that is the
   point of it. It also has what other programs asked for, with their names. It never

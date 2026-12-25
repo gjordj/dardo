@@ -1,12 +1,14 @@
 //! X11 (Linux only): one connection, and what it says of windows, monitors,
 //! keys and pixels. What sees, acts and listens has a file of its own.
 //!
-//! Only the end-to-end test runs this: `linux/scripts/e2e.sh`, on a
-//! virtual X server.
+//! Of the tests only the end-to-end one runs this: `linux/scripts/e2e.sh`, on
+//! a virtual X server.
 
 mod capture;
 mod input;
+mod manager;
 mod monitor;
+mod owners;
 
 use std::collections::HashSet;
 
@@ -14,18 +16,31 @@ use dardo_console::privacy::{ProcessProbe, TargetBinding};
 use dardo_picture::Picture;
 use x11rb::connection::Connection;
 use x11rb::protocol::randr::ConnectionExt as _;
+use x11rb::protocol::res::{ClientIdMask, ClientIdSpec, ConnectionExt as _};
+use x11rb::protocol::xinput::{ConnectionExt as _, XIDeviceInfo};
 use x11rb::protocol::xproto::{AtomEnum, ConnectionExt as _, ImageFormat, ImageOrder, MapState, Window};
 use x11rb::rust_connection::RustConnection;
 
 pub use self::capture::X11Capture;
-pub use self::input::XTestInput;
+pub use self::input::Seat;
 pub use self::monitor::start_monitor;
+use crate::hands::keyboard::Keyboard;
+use crate::monitor::is_xtest_device;
 use crate::pixels::{PixelFormat, x11_stride};
 use crate::target::Candidate;
 use crate::windows::X11Window;
 
 fn e<E: std::fmt::Display>(err: E) -> String {
     format!("x11: {err}")
+}
+
+fn atom(conn: &RustConnection, name: &str) -> Result<u32, String> {
+    let atom = conn.intern_atom(false, name.as_bytes()).map_err(e)?;
+    Ok(atom.reply().map_err(e)?.atom)
+}
+
+fn is_of_xtest(device: &XIDeviceInfo) -> bool {
+    is_xtest_device(&String::from_utf8_lossy(&device.name))
 }
 
 struct Atoms {
@@ -36,6 +51,8 @@ struct Atoms {
     wm_state_hidden: u32,
     /// The selection a compositor owns.
     compositor: u32,
+    /// The shadow that an app draws around its window.
+    shadow: u32,
 }
 
 /// One X connection with what every backend needs from it.
@@ -50,16 +67,14 @@ impl X11 {
     pub fn connect() -> Result<X11, String> {
         let (conn, screen) = RustConnection::connect(None).map_err(e)?;
         let root = conn.setup().roots[screen].root;
-        let atom = |name: &[u8]| -> Result<u32, String> {
-            Ok(conn.intern_atom(false, name).map_err(e)?.reply().map_err(e)?.atom)
-        };
         let atoms = Atoms {
-            client_list_stacking: atom(b"_NET_CLIENT_LIST_STACKING")?,
-            client_list: atom(b"_NET_CLIENT_LIST")?,
-            wm_pid: atom(b"_NET_WM_PID")?,
-            wm_state: atom(b"_NET_WM_STATE")?,
-            wm_state_hidden: atom(b"_NET_WM_STATE_HIDDEN")?,
-            compositor: atom(format!("_NET_WM_CM_S{screen}").as_bytes())?,
+            client_list_stacking: atom(&conn, "_NET_CLIENT_LIST_STACKING")?,
+            client_list: atom(&conn, "_NET_CLIENT_LIST")?,
+            wm_pid: atom(&conn, "_NET_WM_PID")?,
+            wm_state: atom(&conn, "_NET_WM_STATE")?,
+            wm_state_hidden: atom(&conn, "_NET_WM_STATE_HIDDEN")?,
+            compositor: atom(&conn, &format!("_NET_WM_CM_S{screen}"))?,
+            shadow: atom(&conn, "_GTK_FRAME_EXTENTS")?,
         };
         Ok(X11 {
             conn,
@@ -67,6 +82,10 @@ impl X11 {
             root,
             atoms,
         })
+    }
+
+    fn atom(&self, name: &str) -> Result<u32, String> {
+        atom(&self.conn, name)
     }
 
     fn prop32(&self, w: Window, prop: u32, kind: impl Into<u32>, max: u32) -> Vec<u32> {
@@ -90,6 +109,24 @@ impl X11 {
         None
     }
 
+    /// Whose a window is. The server knows it; what the window says of itself
+    /// counts for less, since an app in a sandbox (Flatpak) says a number that
+    /// is another program's outside.
+    fn pid(&self, id: Window) -> Option<u32> {
+        let asked = [ClientIdSpec {
+            client: id,
+            mask: ClientIdMask::LOCAL_CLIENT_PID,
+        }];
+        let told = self.conn.res_query_client_ids(&asked).ok().and_then(|c| c.reply().ok());
+        let known = told.and_then(|reply| reply.ids.first()?.value.first().copied());
+        let said = || {
+            self.prop32(id, self.atoms.wm_pid, AtomEnum::CARDINAL, 1)
+                .first()
+                .copied()
+        };
+        known.or_else(said).filter(|pid| *pid != 0)
+    }
+
     fn describe(&self, id: Window) -> Option<X11Window> {
         let attrs = self.conn.get_window_attributes(id).ok()?.reply().ok()?;
         let geo = self.conn.get_geometry(id).ok()?.reply().ok()?;
@@ -106,10 +143,7 @@ impl X11 {
             let o = self.conn.translate_coordinates(id, frame, 0, 0).ok()?.reply().ok()?;
             [o.dst_x as i32, o.dst_y as i32]
         };
-        let pid = self
-            .prop32(id, self.atoms.wm_pid, AtomEnum::CARDINAL, 1)
-            .first()
-            .copied();
+        let pid = self.pid(id);
         let hidden = self
             .prop32(id, self.atoms.wm_state, AtomEnum::ATOM, 64)
             .contains(&self.atoms.wm_state_hidden);
@@ -235,31 +269,32 @@ impl X11 {
         f.read([w.into(), h.into()], stride, &r.data)
     }
 
-    fn keyboard_map(&self) -> Result<(u8, u8, Vec<u32>), String> {
-        let s = self.conn.setup();
-        let (min, max) = (s.min_keycode, s.max_keycode);
-        let r = self
+    /// Every mouse and keyboard, and those of XTest.
+    fn devices(&self) -> Result<Vec<XIDeviceInfo>, String> {
+        let version = self.conn.xinput_xi_query_version(2, 2).map_err(e)?;
+        if version.reply().map_err(e)?.major_version < 2 {
+            return Err("the X server lacks XInput 2".into());
+        }
+        const ALL: u16 = 0;
+        let devices = self.conn.xinput_xi_query_device(ALL).map_err(e)?;
+        Ok(devices.reply().map_err(e)?.infos)
+    }
+
+    /// What the keys of a device type. An error: it has none.
+    fn keyboard(&self, device: &XIDeviceInfo) -> Result<Keyboard, String> {
+        let id = u8::try_from(device.deviceid).map_err(e)?;
+        let (first, last) = (self.conn.setup().min_keycode, self.conn.setup().max_keycode);
+        let keys = self
             .conn
-            .get_keyboard_mapping(min, max - min + 1)
+            .xinput_get_device_key_mapping(id, first, last - first + 1)
             .map_err(e)?
             .reply()
             .map_err(e)?;
-        Ok((min, r.keysyms_per_keycode, r.keysyms))
-    }
-
-    /// Keycodes whose first two columns hold `keysym`, with whether Shift is needed.
-    fn keycodes_for(&self, keysym: u32) -> Result<Vec<(u8, bool)>, String> {
-        let (min, per, syms) = self.keyboard_map()?;
-        let per = per.max(1) as usize;
-        let mut out = Vec::new();
-        for (i, chunk) in syms.chunks(per).enumerate() {
-            if chunk.first() == Some(&keysym) {
-                out.push((min + i as u8, false));
-            } else if chunk.get(1) == Some(&keysym) {
-                out.push((min + i as u8, true));
-            }
-        }
-        Ok(out)
+        Ok(Keyboard {
+            first,
+            width: keys.keysyms_per_keycode.into(),
+            symbols: keys.keysyms,
+        })
     }
 
     /// The pointer position in root coordinates.

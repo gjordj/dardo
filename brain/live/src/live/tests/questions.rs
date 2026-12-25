@@ -151,6 +151,8 @@ async fn a_word_that_is_no_answer_takes_no_question_back() {
             for (heard, told) in [
                 ("Step.", "I heard “Step”. Yes or no?"),
                 ("¿Qué?", "I heard “Qué”. Yes or no?"),
+                // A yes in German and a laugh in Spanish.
+                ("Ja.", "I heard “Ja”. Yes or no?"),
             ] {
                 let call = asked_and_said(&[heard, "yes"], &once).await;
                 assert_eq!(call.news().last(), Some(&says(told)));
@@ -160,6 +162,39 @@ async fn a_word_that_is_no_answer_takes_no_question_back() {
                 call.say().await;
                 assert_eq!(desk.answers.take(), [Says::Yes], "{heard}");
                 assert_eq!(call.news().last(), Some(&says("All set.")));
+            }
+        })
+        .await;
+}
+
+/// The question itself says what to say then. The model hears nothing of it, and the line
+/// goes on waiting.
+#[tokio::test(start_paused = true)]
+async fn money_goes_by_a_yes_that_says_so_and_by_no_other() {
+    LocalSet::new()
+        .run_until(async {
+            for (heard, told, lets_it_go) in [
+                ("Vale.", None, "Sí, paga."),
+                ("Sí.", None, "Adelante con el pago."),
+                ("Sí, envíalo.", None, "Sipaga."),
+                ("Yes.", None, "Go ahead and pay."),
+                ("Step.", Some("I heard “Step”. To pay, say “yes, pay”"), "Yes, pay."),
+            ] {
+                let call = Call::start(ok(&["write to Ana", heard, lets_it_go]), [PRESS, "DONE Paid."]).await;
+                let desk = &call.world.desk;
+                desk.asks("Pay $5? Say “yes, pay”", false, true);
+                call.say().await;
+                call.news();
+                call.say().await;
+                assert_eq!((desk.answers.take(), desk.is_acting()), (vec![], true), "{heard}");
+                let says = call.news().into_iter().filter_map(|news| match news {
+                    News::Says(words) => Some(words),
+                    _ => None,
+                });
+                assert_eq!(says.collect::<Vec<_>>(), Vec::from_iter(told), "{heard}");
+                call.say().await;
+                assert_eq!(desk.answers.take(), [Says::Yes], "{lets_it_go}");
+                assert_eq!(call.model.turns(), 1, "nobody else has to understand it");
             }
         })
         .await;

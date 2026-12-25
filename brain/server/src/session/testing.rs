@@ -255,6 +255,15 @@ pub struct App {
     /// What it says is at every place, and what has the keys. `None`: it does
     /// not answer.
     pub there: RefCell<Option<Value>>,
+    /// What was there at first is no longer, as when its page has closed.
+    pub gone: Cell<bool>,
+    /// What it lists. Then what is at a place is the last of them there.
+    pub shows: RefCell<Vec<Value>>,
+    /// The commands in its closed menus.
+    pub menus: RefCell<Vec<Value>>,
+    /// Which list does not hold all that is there, by the question for it: `front` or
+    /// `menus`.
+    pub cuts: Cell<&'static str>,
     pub focused: RefCell<Option<Value>>,
     /// What has the keys after the next click, when that is something else.
     pub clicked: RefCell<Option<Value>>,
@@ -315,11 +324,19 @@ impl App {
                         let is_there = self.apps.borrow().contains(&name);
                         Some(Vec::from_iter(is_there.then(|| named("AXApplication", name))))
                     }
+                    None if data["kept"] == true => {
+                        let has_it = !self.gone.get();
+                        Some(Vec::from_iter(has_it.then(|| named("AXButton", "Pay"))))
+                    }
                     None if data["focus"] == true => one(&self.focused),
+                    None if data["menus"] == true => Some(self.menus.borrow().clone()),
+                    None if data["chooses"].is_string() => Some(self.command(&data["chooses"])),
+                    None if !self.shows.borrow().is_empty() => Some(self.shown_at(&data["at"])),
                     None => one(&self.there),
                 };
                 if let Some(elements) = elements {
-                    let told = json!({"query_id": data["query_id"], "elements": elements});
+                    let is_cut = (data[self.cuts.get()] == true).then_some(true);
+                    let told = json!({"query_id": data["query_id"], "elements": elements, "truncated": is_cut});
                     self.place.client.listed(serde_json::from_value(told).unwrap());
                 }
             }
@@ -328,6 +345,30 @@ impl App {
                 self.place.client.confirmed(serde_json::from_value(yes).unwrap());
             }
         }
+    }
+
+    /// The one at the end of this way.
+    fn command(&self, way: &Value) -> Vec<Value> {
+        let menus = self.menus.borrow();
+        let is_it = |one: &&Value| {
+            let title = [&one["ancestor"], &one["title"]].map(|it| it.as_str().unwrap());
+            *way == title.join(" > ")
+        };
+        menus.iter().find(is_it).cloned().into_iter().collect()
+    }
+
+    /// All that it shows, or the last one of them at a place.
+    fn shown_at(&self, place: &Value) -> Vec<Value> {
+        let shows = self.shows.borrow();
+        let [Some(x), Some(y)] = ["x", "y"].map(|at| place[at].as_i64()) else {
+            return shows.clone();
+        };
+        let holds = |start: &Value, length: &Value, at: i64| {
+            let (start, length) = (start.as_i64().unwrap(), length.as_i64().unwrap());
+            (start..start + length).contains(&at)
+        };
+        let is_there = |one: &&Value| holds(&one["x"], &one["w"], x) && holds(&one["y"], &one["h"], y);
+        shows.iter().rfind(is_there).cloned().into_iter().collect()
     }
 
     /// Every event and its data, in order.
@@ -472,6 +513,10 @@ impl World {
             takes: Cell::new(Duration::from_millis(5)),
             draws_in: Cell::default(),
             there: RefCell::default(),
+            gone: Cell::default(),
+            shows: RefCell::default(),
+            menus: RefCell::default(),
+            cuts: Cell::default(),
             focused: RefCell::default(),
             clicked: RefCell::default(),
             apps: RefCell::default(),

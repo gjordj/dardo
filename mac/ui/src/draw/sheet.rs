@@ -5,14 +5,14 @@ use std::cell::RefCell;
 use dardo_stage::Scroll;
 use objc2::rc::Retained;
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
-use objc2_app_kit::{NSButton, NSLayoutAttribute, NSStackView, NSUserInterfaceLayoutOrientation, NSView};
-use objc2_foundation::{NSEdgeInsets, NSRect};
+use objc2_app_kit::{NSButton, NSLayoutAttribute, NSStackView, NSTextField, NSUserInterfaceLayoutOrientation, NSView};
+use objc2_foundation::{NSEdgeInsets, NSPoint, NSRect};
 
 use super::button::has_keyboard;
 use super::ground::{EDGE, Laid, lay};
 use super::look::Theme;
-use super::plates::{draw_line, draw_plate};
-use super::row::{Room, RowView};
+use super::plates::{ROUND, draw_line, draw_plate};
+use super::row::{IN, Room, RowView};
 use super::shapes::area;
 use super::target::Act;
 use crate::page::{Page, Row};
@@ -27,6 +27,8 @@ pub struct Floor {
     /// From its sides to the plates, and from there to the words.
     pub edge: f64,
     pub pad: f64,
+    /// From one plate to the next.
+    pub between: f64,
 }
 
 struct Ivars {
@@ -57,11 +59,13 @@ define_class!(
             for plate in &laid.plates {
                 let (first, last) = (frame(plate.start), frame(plate.end - 1));
                 let height = last.max().y - first.min().y + 2.0 * EDGE;
-                draw_plate(area(first.min().x, first.min().y - EDGE, first.size.width, height), is_strong);
+                let plate = area(first.min().x, first.min().y - EDGE, first.size.width, height);
+                draw_plate(plate, ROUND, is_strong);
             }
-            for place in &laid.lined {
+            for (place, is_in) in &laid.lined {
                 let (above, below) = (frame(*place), frame(place + 1));
-                let [from, to] = [above.min().x + floor.pad, above.max().x];
+                let pad = floor.pad + if *is_in { IN } else { 0.0 };
+                let [from, to] = [above.min().x + pad, above.max().x];
                 draw_line(from, to, (above.max().y + below.min().y) / 2.0, is_strong);
             }
         }
@@ -134,7 +138,7 @@ impl Sheet {
         }
         let places: Vec<_> = rows.iter().map(RowView::place).collect();
         let floor = self.floor();
-        let laid = lay(&places);
+        let laid = lay(&places, floor.between);
         self.column.setEdgeInsets(NSEdgeInsets {
             top: floor.top + laid.ends[0],
             left: floor.edge,
@@ -199,9 +203,15 @@ impl Sheet {
         }
     }
 
-    /// It is as high as its page, whatever is next to it.
-    pub fn hug(&self) {
-        let (outside, inside) = (self.scroll.heightAnchor(), self.column.heightAnchor());
-        outside.constraintEqualToAnchor(&inside).setActive(true);
+    /// The first place to write in.
+    pub fn field(&self) -> Option<Retained<NSTextField>> {
+        self.rows.borrow().iter().find_map(RowView::field)
+    }
+
+    /// What is above everything else is seen again.
+    pub fn begin(&self) {
+        let clip = self.scroll.contentView();
+        clip.scrollToPoint(NSPoint::ZERO);
+        self.scroll.reflectScrolledClipView(&clip);
     }
 }

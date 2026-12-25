@@ -22,6 +22,7 @@ mod talking;
 mod telling;
 #[cfg(test)]
 mod tests;
+mod to_do;
 mod unseen;
 mod updating;
 mod welcome;
@@ -32,7 +33,8 @@ use std::io;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use dardo_data::{AppCheck, Lack, Recordings, SOME_APPS_ONLY};
+use dardo_data::{AppCheck, Lack, Recordings};
+use dardo_language::{Failed, Texts};
 use dardo_protocol::NackScope;
 use dardo_stage::{Choices, Stage, Touch};
 use dardo_system::Mapping;
@@ -63,9 +65,9 @@ use crate::wait::{first_of, there};
 use crate::wish::Wish;
 use allowing::Asked;
 use diary::Noted;
-use did::Did;
-use live::Live;
+use live::{Live, Setback};
 use patience::Patience;
+use session::Broken;
 use unseen::Awaited;
 use welcome::Welcome;
 use whats_new::News;
@@ -110,11 +112,12 @@ struct App {
     /// The last picture of the sessions that are over.
     pictured: Option<Mapping>,
     memory: Memory,
-    /// Of what they said or wrote last.
+    /// Of what they said or wrote last: it answers them in it. What it shows by
+    /// itself is in the language of the windows, see [`App::shown`].
     tongue: Tongue,
     wants: Wants,
     /// Why nothing goes on until the user wants something again.
-    broken: Option<Problem>,
+    broken: Option<Broken>,
     /// Why Claude Code did not come when they wanted it, and what was missing of
     /// it then.
     trouble: Option<(Missing, String)>,
@@ -137,7 +140,7 @@ struct App {
     /// Since Esc twice muted it, or unmuted it, nothing else has.
     switched_by_esc: Option<Instant>,
     /// Why Live does not go on. It is tried again.
-    setback: Option<Notice>,
+    setback: Option<Setback>,
     patience: Patience,
     /// What they said last with the talk keys.
     said: Vec<i16>,
@@ -263,6 +266,7 @@ impl App {
         let some_apps_only = checked.is_some_and(|(check, _)| check.some_apps_only);
         let memory = Memory::load(&memory_file(&ports.places));
         let mut tongue = Tongue::first_of(&ports.mac.languages());
+        tongue.hears(&memory.kept().join(" "));
         tongue.hears(&memory.context());
         let (welcomed, known) = (view.settings.welcomed, view.settings.known_news);
         let mut app = App {
@@ -310,6 +314,7 @@ impl App {
             is_due: false,
             is_replaced: false,
         };
+        app.follow_language();
         app.look_at_permissions();
         app.watch_internet();
         app.watch_others();
@@ -402,15 +407,15 @@ impl App {
             words,
             shortcuts,
             to_do,
+            remembered,
         }) = self.mind.learned()
         {
-            if to_do.len() > self.view.settings.to_do.len() {
-                self.did(Did::PutOnTheirList);
-            }
             self.change(|settings| (settings.words, settings.shortcuts, settings.to_do) = (words, shortcuts, to_do));
+            self.keep(remembered);
         }
         *self.mind.tongue.lock() = self.tongue;
-        self.mind.choose(&self.view.settings);
+        let remembered = self.view.settings.memory.then(|| self.memory.kept());
+        self.mind.choose(&self.view.settings, remembered);
         let plan = self.plan();
         let goes_on = self.open.as_mut().zip(plan.as_ref());
         if !goes_on.is_some_and(|(open, plan)| open.follow(plan)) {
@@ -420,7 +425,7 @@ impl App {
             }
         }
         if self.wants_anything()
-            && let Some(problem) = self.blocked()
+            && let Some(problem) = self.blocked(self.shown())
         {
             self.give_up(&problem.notice);
         }
@@ -440,6 +445,7 @@ impl App {
         self.look_at_light();
         self.follow_welcome();
         self.follow_news();
+        self.show.stage.to_do(&self.view.settings.to_do, now());
         self.deliver();
     }
 
@@ -515,33 +521,30 @@ impl App {
     }
 
     /// Whatever goes wrong with a file, the app goes on.
-    fn saved(&mut self, what: &str, done: io::Result<()>) {
+    fn saved(&mut self, failed: Failed, done: io::Result<()>) {
         if let Err(why) = done {
-            let why = dardo_kernel::private::reason(&why);
-            self.notify(&Notice::new(
-                &format!("Could not save {what}"),
-                format!("Dardo could not save {what}: {why}."),
-            ));
+            self.notify(&Notice::failed(failed, &dardo_kernel::private::reason(&why)));
         }
     }
 }
 
-fn missing(lack: Lack) -> Problem {
+fn missing(lack: Lack, texts: &Texts) -> Problem {
     Problem {
-        notice: Notice::new(&format!("Turn on {} for Dardo", lack.name()), lack.fix()),
+        notice: Notice::told(lack.told(&texts.notices)),
         fix: Fix::Allow(lack),
     }
 }
 
 /// It stops nothing: in an app they chose it can still work.
-fn some_apps_only() -> Problem {
+fn some_apps_only(texts: &Texts) -> Problem {
     Problem {
-        notice: Notice::new("Dardo may use only the apps you chose", SOME_APPS_ONLY),
+        notice: Notice::told(texts.notices.some_apps_only),
         fix: Fix::OpenSettings,
     }
 }
 
-fn choices(settings: &Settings) -> Choices {
+fn choices(view: &View) -> Choices {
+    let settings = &view.settings;
     Choices {
         companion: settings.companion,
         follows_pointer: settings.follows_pointer,
@@ -550,6 +553,8 @@ fn choices(settings: &Settings) -> Choices {
         speaks: settings.speaks,
         drawings_seen: settings.drawings_seen,
         in_screenshots: settings.in_screenshots,
+        list_in_corner: settings.list_in_corner,
+        shown_in: view.shown_in,
     }
 }
 

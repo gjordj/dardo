@@ -3,13 +3,13 @@
 //! Background mode never touches the pointer or the keyboard: on Linux it
 //! acts only through AT-SPI on the bound target's elements (`press #N`,
 //! `type #N`, `focus #N`), so coordinate input is refused there. Drive mode
-//! posts system input through XTest (X11) or the RemoteDesktop portal
-//! (Wayland); both use the operations below.
+//! posts system input (`hands`): through XTest on X11, and on Wayland as the
+//! operations below through the RemoteDesktop portal.
 
 use dardo_console::backend::Input;
 use dardo_console::plan::{Button, PlannedEvent};
 use dardo_console::privacy::TargetBinding;
-use dardo_protocol::Mode;
+use dardo_protocol::{Mode, NotDone};
 
 use crate::keysyms;
 
@@ -65,8 +65,7 @@ pub fn ops(events: &[PlannedEvent]) -> Result<Vec<Op>, String> {
                 press: false,
             }),
             PlannedEvent::Unicode { text } => {
-                for c in text.chars() {
-                    let keysym = keysyms::char_keysym(c).ok_or("bad_command: control character in text")?;
+                for keysym in symbols(text)? {
                     out.push(Op::Key { keysym, press: true });
                     out.push(Op::Key { keysym, press: false });
                 }
@@ -75,6 +74,12 @@ pub fn ops(events: &[PlannedEvent]) -> Result<Vec<Op>, String> {
         }
     }
     Ok(out)
+}
+
+/// What the keys that write a text type.
+pub fn symbols(text: &str) -> Result<Vec<u32>, String> {
+    let all: Option<Vec<u32>> = text.replace("\r\n", "\n").chars().map(keysyms::char_keysym).collect();
+    all.ok_or_else(|| NotDone::BadCommand.saying("control character in text"))
 }
 
 pub const BACKGROUND_REFUSAL: &str = "not_in_background: on Linux only elements are used there (press #N, type #N)";
@@ -92,7 +97,6 @@ impl Input for ElementsOnly {
 mod tests {
     use dardo_console::plan::{Mapping, plan};
     use dardo_lines::testing::line;
-    use dardo_protocol::NotDone;
 
     use super::*;
 
@@ -120,7 +124,7 @@ mod tests {
             PlannedEvent::Scroll { dx: 0, dy: -6 },
             PlannedEvent::KeyDown { key: "control" },
             PlannedEvent::KeyUp { key: "control" },
-            PlannedEvent::Unicode { text: "é\n".into() },
+            PlannedEvent::Unicode { text: "é\r\n".into() },
             PlannedEvent::Sleep { ms: 5 },
         ];
         let o = ops(&ev).unwrap();

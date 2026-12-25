@@ -180,21 +180,21 @@ async fn it_says_once_that_no_newer_version_can_come_to_where_it_is() {
 fn who_left_it_among_the_downloads_moves_it() {
     let app = "/private/var/folders/x/T/AppTranslocation/1-2-3/d/Dardo.app";
     let newer = Version::read("1.2.3").unwrap();
-    for (tongue, short, full) in [
+    for (language, short, full) in [
         (
-            Tongue::English,
+            Language::English,
             "Dardo cannot update itself here",
             "Version 1.2.3 is out, and Dardo cannot update itself where it is. Quit it, move it to Applications and \
              open it there.",
         ),
         (
-            Tongue::Spanish,
+            Language::Spanish,
             "Dardo no puede actualizarse aquí",
             "Ha salido la versión 1.2.3, y Dardo no puede actualizarse donde está. Ciérralo, llévalo a Aplicaciones y \
              ábrelo ahí.",
         ),
     ] {
-        let notice = elsewhere(newer, Path::new(app), tongue);
+        let notice = elsewhere(newer, Path::new(app), &texts(Some(language)).notices);
         assert_eq!((&*notice.short, &*notice.full), (short, full));
     }
 }

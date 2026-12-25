@@ -1,11 +1,15 @@
 //! One open capture of Windows.Graphics.Capture, and its pixels off the graphics
 //! card (a D3D11 staging texture).
 
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use dardo_picture::Picture;
-use windows::Graphics::Capture::{Direct3D11CaptureFramePool, GraphicsCaptureItem, GraphicsCaptureSession};
+use windows::Foundation::TypedEventHandler;
+use windows::Graphics::Capture::{
+    Direct3D11CaptureFrame, Direct3D11CaptureFramePool, GraphicsCaptureItem, GraphicsCaptureSession,
+};
 use windows::Graphics::DirectX::Direct3D11::IDirect3DDevice;
 use windows::Graphics::DirectX::DirectXPixelFormat;
 use windows::Graphics::SizeInt32;
@@ -18,7 +22,7 @@ use windows::Win32::Graphics::Direct3D11::{
 };
 use windows::Win32::Graphics::Dxgi::IDXGIDevice;
 use windows::Win32::System::WinRT::Direct3D11::{CreateDirect3D11DeviceFromDXGIDevice, IDirect3DDxgiInterfaceAccess};
-use windows::core::Interface;
+use windows::core::{IInspectable, Interface};
 
 use super::err;
 use crate::frame;
@@ -26,6 +30,9 @@ use crate::frame;
 const FORMAT: DirectXPixelFormat = DirectXPixelFormat::B8G8R8A8UIntNormalized;
 
 const FIRST_FRAME_WAIT: Duration = Duration::from_secs(2);
+
+/// One is read, one waits to be, and Windows writes the next one into the third.
+const BUFFERS: i32 = 3;
 
 pub(super) struct D3d {
     device: ID3D11Device,
@@ -108,11 +115,45 @@ impl D3d {
     }
 }
 
+/// The newest frame that nobody has read yet. Once all buffers are full Windows
+/// sends no more: where something moves, a look would show what was there right
+/// after the look before. So each frame is taken when it comes.
+#[derive(Default)]
+struct Newest(Mutex<Option<Direct3D11CaptureFrame>>);
+
+impl Newest {
+    /// Takes what has come. In one go, or an older one could end up as the newest.
+    fn keep(&self, pool: &Direct3D11CaptureFramePool) {
+        let mut newest = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        while let Ok(next) = pool.TryGetNextFrame() {
+            // A minimized or mid-resize window sends an empty frame, and what it
+            // showed before is still the last that there is to see.
+            let has_pixels = |size: SizeInt32| frame::has_pixels(size.Width, size.Height);
+            let over = match next.ContentSize().is_ok_and(has_pixels) {
+                true => newest.replace(next),
+                false => Some(next),
+            };
+            // Its buffer is free then.
+            if let Some(over) = over {
+                let _ = over.Close();
+            }
+        }
+    }
+
+    fn take(&self, pool: &Direct3D11CaptureFramePool) -> Option<Direct3D11CaptureFrame> {
+        self.keep(pool);
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).take()
+    }
+}
+
 /// One open capture: an item (monitor or window), its frame pool and session,
 /// and the last frame (Windows only sends a frame when something changed).
 pub(super) struct Stream {
     pool: Direct3D11CaptureFramePool,
     session: GraphicsCaptureSession,
+    newest: Arc<Newest>,
+    /// Of the handler that keeps it.
+    arrivals: i64,
     size: SizeInt32,
     last: Option<Picture>,
 }
@@ -120,21 +161,29 @@ pub(super) struct Stream {
 impl Stream {
     pub(super) fn open(d3d: &D3d, item: GraphicsCaptureItem) -> Result<Stream, String> {
         let size = item.Size().map_err(err("item size"))?;
-        let pool =
-            Direct3D11CaptureFramePool::CreateFreeThreaded(&d3d.winrt, FORMAT, 2, size).map_err(err("frame pool"))?;
+        let pool = Direct3D11CaptureFramePool::CreateFreeThreaded(&d3d.winrt, FORMAT, BUFFERS, size)
+            .map_err(err("frame pool"))?;
+        let newest = Arc::<Newest>::default();
+        let keeps = newest.clone();
+        let arrived = TypedEventHandler::<Direct3D11CaptureFramePool, IInspectable>::new(move |pool, _| {
+            keeps.keep(pool.ok()?);
+            Ok(())
+        });
+        let arrivals = pool.FrameArrived(&arrived).map_err(err("frames"))?;
         let session = pool.CreateCaptureSession(&item).map_err(err("session"))?;
         session.StartCapture().map_err(err("start"))?;
         Ok(Stream {
             pool,
             session,
+            newest,
+            arrivals,
             size,
             last: None,
         })
     }
 
-    /// The newest frame: drain what Windows queued, keep the last, read it
-    /// back. Waits for the first frame; later, an unchanged screen reuses the
-    /// previous one.
+    /// What is there now. Waits for the first frame; later, an unchanged screen
+    /// reuses the previous one.
     pub(super) fn latest(&mut self, d3d: &D3d) -> Result<&Picture, String> {
         let deadline = Instant::now()
             + if self.last.is_none() {
@@ -143,35 +192,8 @@ impl Stream {
                 Duration::ZERO
             };
         loop {
-            let mut newest = None;
-            while let Ok(f) = self.pool.TryGetNextFrame() {
-                if let Some(old) = newest.replace(f) {
-                    let _ = old.Close();
-                }
-            }
-            if let Some(f) = newest {
-                let content = f.ContentSize().map_err(err("content size"))?;
-                if !frame::has_pixels(content.Width, content.Height) {
-                    // A minimized or mid-resize window sends an empty frame:
-                    // skip it (Recreate would fail with E_INVALIDARG) and keep
-                    // the last frame, as for an unchanged screen.
-                    let _ = f.Close();
-                } else {
-                    let surface = f.Surface().map_err(err("surface"))?;
-                    let access: IDirect3DDxgiInterfaceAccess = surface.cast().map_err(err("surface access"))?;
-                    // SAFETY: the surface wraps a D3D11 texture on our device.
-                    let texture: ID3D11Texture2D = unsafe { access.GetInterface() }.map_err(err("texture"))?;
-                    let img = d3d.read(&texture, content);
-                    let _ = f.Close();
-                    if content.Width != self.size.Width || content.Height != self.size.Height {
-                        // The window or monitor changed size: new buffers for the next frames.
-                        self.pool
-                            .Recreate(&d3d.winrt, FORMAT, 2, content)
-                            .map_err(err("recreate"))?;
-                        self.size = content;
-                    }
-                    self.last = Some(img?);
-                }
+            if let Some(newest) = self.newest.take(&self.pool) {
+                self.read(d3d, &newest)?;
             }
             if self.last.is_some() || Instant::now() >= deadline {
                 break;
@@ -182,11 +204,34 @@ impl Stream {
             .as_ref()
             .ok_or_else(|| "capture: Windows.Graphics.Capture sent no frame".into())
     }
+
+    fn read(&mut self, d3d: &D3d, frame: &Direct3D11CaptureFrame) -> Result<(), String> {
+        let content = frame.ContentSize().map_err(err("content size"))?;
+        let surface = frame.Surface().map_err(err("surface"))?;
+        let access: IDirect3DDxgiInterfaceAccess = surface.cast().map_err(err("surface access"))?;
+        // SAFETY: the surface wraps a D3D11 texture on our device.
+        let texture: ID3D11Texture2D = unsafe { access.GetInterface() }.map_err(err("texture"))?;
+        let picture = d3d.read(&texture, content);
+        let _ = frame.Close();
+        if content.Width != self.size.Width || content.Height != self.size.Height {
+            // The window or monitor changed size: new buffers for the next frames.
+            self.pool
+                .Recreate(&d3d.winrt, FORMAT, BUFFERS, content)
+                .map_err(err("recreate"))?;
+            self.size = content;
+        }
+        self.last = Some(picture?);
+        Ok(())
+    }
 }
 
 impl Drop for Stream {
     fn drop(&mut self) {
+        let _ = self.pool.RemoveFrameArrived(self.arrivals);
         let _ = self.session.Close();
+        if let Some(unread) = self.newest.take(&self.pool) {
+            let _ = unread.Close();
+        }
         let _ = self.pool.Close();
     }
 }

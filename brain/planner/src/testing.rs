@@ -7,7 +7,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use dardo_gate::{Ask, AskedFor, Asks, Confirm, Gate, Reply, Verdict};
+use dardo_gate::{Ask, AskedFor, Asks, Confirm, Gate, May, Reply, Verdict};
 use dardo_kernel::config::RiskCheck;
 use dardo_kernel::model::Space;
 use dardo_kernel::online::Online;
@@ -90,6 +90,8 @@ pub struct FakeHands {
     pub is_open: Cell<bool>,
     /// What a click anywhere would press.
     pub there: RefCell<Option<Arc<Element>>>,
+    /// The one command in its menus.
+    pub command: RefCell<Option<Arc<Element>>>,
     /// What has the keys, and how often it was asked.
     pub keys: RefCell<Option<Arc<Element>>>,
     pub asked_keys: Cell<usize>,
@@ -139,9 +141,18 @@ impl Hands for FakeHands {
         Box::pin(ready(self.there.borrow().clone()))
     }
 
+    fn command(&self, way: String) -> LocalBoxFuture<'static, Option<Arc<Element>>> {
+        let command = self.command.borrow().clone();
+        Box::pin(ready(command.filter(|command| command.way() == way)))
+    }
+
     fn keys(&self) -> LocalBoxFuture<'static, Option<Arc<Element>>> {
         self.asked_keys.update(|asked| asked + 1);
         Box::pin(ready(self.keys.borrow().clone()))
+    }
+
+    fn can_tell(&self, _: &[Point]) -> bool {
+        true
     }
 
     fn app_asks(&self, _: &Frame) -> Option<String> {
@@ -248,6 +259,7 @@ impl World {
                 stays_behind: Cell::default(),
                 is_open: Cell::default(),
                 there: RefCell::default(),
+                command: RefCell::default(),
                 keys: RefCell::default(),
                 asked_keys: Cell::default(),
                 app_asks: RefCell::default(),
@@ -276,6 +288,7 @@ impl World {
             platform: self.settings.platform,
             live: !self.settings.dry_run(),
             asks: self.asks,
+            may: May::default(),
             risk_check: RiskCheck::Mutating,
             fast_path: true,
             threshold: 0.6,

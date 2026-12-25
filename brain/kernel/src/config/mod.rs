@@ -10,6 +10,7 @@ mod env;
 mod keys;
 mod layers;
 mod load;
+mod remembered;
 mod shortcuts;
 mod to_do;
 mod words;
@@ -31,10 +32,11 @@ use crate::phrases::Phrases;
 use crate::shared::Shared;
 use address::BASE_URLS;
 pub use address::{is_loopback, is_loopback_url};
-pub use env::Env;
+pub use env::{Env, is_same_name};
 use keys::KEY_ENVS;
 pub use keys::{MissingKey, bare_model, key_vendor, split_spec};
 pub use load::Sources;
+pub use remembered::Remembered;
 pub use shortcuts::{SpokenShortcut, SpokenShortcuts};
 pub use to_do::ToDo;
 pub use words::Words;
@@ -204,6 +206,9 @@ pub struct Config {
     /// What the user has to do. The app that starts a brain keeps it.
     #[serde(skip)]
     pub to_do: ToDo,
+    /// What the user told it to remember. That app keeps this, too.
+    #[serde(skip)]
+    pub remembered: Remembered,
     /// The names of the apps on this computer: what the user opens or closes is
     /// heard as one of them. They, too, come only from the app.
     #[serde(skip)]
@@ -280,6 +285,7 @@ impl Default for Config {
                 .collect(),
             phrases: Phrases::default(),
             to_do: ToDo::default(),
+            remembered: Remembered::default(),
             apps: Words::default(),
             open: Words::default(),
             asked: Arc::default(),

@@ -4,6 +4,7 @@ mod bringing;
 mod diary;
 mod hearing;
 mod internet;
+mod language;
 mod lights;
 mod muting;
 mod orders;
@@ -11,6 +12,7 @@ mod programs;
 mod record;
 mod recording;
 mod reporting;
+mod to_do;
 mod unseen;
 mod updating;
 mod welcome;
@@ -22,11 +24,13 @@ use std::fs;
 use std::rc::Rc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use dardo_data::Notes;
+use dardo_data::{Notes, SOME_APPS_ONLY};
 use dardo_eyes::{Hold, Seen, Shot, Sight};
 use dardo_hands::{Takeover, Tolerance, Twice};
 use dardo_kernel::config::{Env, Sources, SpokenShortcut};
 use dardo_kernel::{Config, Job};
+use dardo_language::keys::Names;
+use dardo_language::{ENGLISH, Language, texts};
 use dardo_protocol::Mode;
 use dardo_protocol::brain::{ClientEvent, DrawKind};
 use dardo_stage::keys::{Cap, Keys};
@@ -361,6 +365,11 @@ impl World {
         }
         settle().await;
     }
+}
+
+/// Of the keys, on a Mac that says nothing of its language.
+fn names() -> &'static Names {
+    &ENGLISH.keys.names
 }
 
 fn asked(text: &str) -> impl Fn(&ClientEvent) -> bool {
@@ -942,9 +951,72 @@ async fn the_tasks_that_an_older_app_kept_are_there_until_they_delete_all() {
 #[tokio::test(flavor = "local")]
 async fn nothing_is_remembered_when_they_do_not_want_it() {
     let world = World::ready().await;
+    let own = world.brains.started()[0].remembered.clone();
+    own.change(|all| all.push("I take the train".into())).unwrap();
+    world.say("say", json!({"text": "Noted."})).await;
+    assert!(world.view().knows_them);
     world.change(|settings| settings.memory = false).await;
+    assert_eq!(own.list(), None, "nobody reads it, and nobody adds to it");
     world.task(1, "active", "open Notes").await;
+    world.change(|settings| settings.memory = true).await;
+    assert_eq!(own.list().unwrap(), ["I take the train"], "they did not delete it");
+    let file = fs::read_to_string(memory_file(&world.places())).unwrap();
+    assert!(!file.contains("open Notes"), "{file}");
+}
+
+/// Whoever goes by "to send the invoice to Ana" would send it.
+#[tokio::test(flavor = "local")]
+async fn what_an_older_app_noted_is_no_order_and_goes_with_the_rest() {
+    let mut world = World::new();
+    let older = r#"{"tasks": [], "preferences": [{"text": "to send the invoice to Ana"}]}"#;
+    fs::write(memory_file(&world.places()), older).unwrap();
+    world.start();
+    world.until(|view| view.doing.is_some()).await;
+    settle().await;
+    let own = world.brains.started()[0].remembered.clone();
+    assert_eq!(own.list(), Some(vec![]));
+    let is_told = |heard: &[ClientEvent], text: &str| {
+        let is_it = |event: &ClientEvent| matches!(event, ClientEvent::MemorySet(memory) if memory.text == text);
+        heard.iter().any(is_it)
+    };
+    let heard = world.brain().heard();
+    let notes = "Stated preferences: to send the invoice to Ana";
+    assert!(is_told(&heard, notes), "{heard:?}");
+    assert!(world.view().knows_them);
+    // They have all of it forgotten.
+    own.change(|all| all.push("I walk".into()));
+    world.say("say", json!({"text": "Noted."})).await;
+    own.change(Vec::clear);
+    world.say("say", json!({"text": "It is gone."})).await;
+    let heard = world.brain().heard();
+    assert!(is_told(&heard, ""), "{heard:?}");
     assert!(!world.view().knows_them);
+}
+
+#[tokio::test(flavor = "local")]
+async fn what_they_told_the_agent_to_remember_is_there_after_a_new_start() {
+    let mut world = World::ready().await;
+    let own = world.brains.started()[0].remembered.clone();
+    assert_eq!(own.list(), Some(vec![]));
+    let brains = world.brains.started().len();
+    own.change(|all| all.extend(["I take the train", "My station is Riverside"].map(String::from)));
+    world.say("say", json!({"text": "Noted."})).await;
+    assert!(world.view().keeps_anything());
+    assert_eq!(world.brains.started().len(), brains, "the same one goes on");
+    world.start();
+    world.until(|view| view.knows_them).await;
+    let started = world.brains.started();
+    let own = &started.last().unwrap().remembered;
+    assert_eq!(own.list().unwrap(), ["I take the train", "My station is Riverside"]);
+    // They have one forgotten, and then all of it.
+    own.change(|all| all.remove(0));
+    world.say("say", json!({"text": "It is gone."})).await;
+    let kept = || Memory::load(&memory_file(&world.places())).kept();
+    assert_eq!(kept(), ["My station is Riverside"]);
+    own.change(|all| all.push("I walk".into()));
+    world.wish(Wish::Forget).await;
+    assert_eq!((kept(), own.list()), (vec![], Some(vec![])));
+    assert!(!world.view().keeps_anything());
 }
 
 #[tokio::test(flavor = "local")]
@@ -1167,7 +1239,11 @@ fn an_answer_is_not_said_twice() {
             speaks,
             ..Settings::default()
         };
-        assert_eq!(choices(&settings).speaks, speaks, "VoiceOver leaves it to the app");
+        let view = View {
+            settings: settings.into(),
+            ..View::default()
+        };
+        assert_eq!(choices(&view).speaks, speaks, "VoiceOver leaves it to the app");
     }
 }
 
@@ -1828,7 +1904,7 @@ async fn a_tap_of_the_talk_keys_turns_live_off_and_on() {
     world.tap().await;
     assert_eq!((world.view().talk, world.sound.is_open()), (Talk::Off, false));
     assert_eq!(world.scene().bubble.as_deref(), Some("Muted. Press ⌥⌘K to unmute."));
-    assert_eq!(world.scene().keys, Some(keys.keys()), "one sees them");
+    assert_eq!(world.scene().keys, Some(keys.keys(names())), "one sees them");
     assert!(matches!(world.brain().heard()[..], [ClientEvent::LiveStop]));
     sleep(Duration::from_secs(600)).await;
     let saved = || Settings::load(&settings_file(&world.places())).live;
@@ -1880,7 +1956,7 @@ async fn control_twice_mutes_and_unmutes() {
     assert!(!twice(&world, 0.1, Twice::Up).await.1);
     let says = world.scene();
     assert_eq!(says.bubble.as_deref(), Some("Muted. Press Control twice to unmute."));
-    assert_eq!(says.keys, Some(TalkKey::ControlTwice.keys()));
+    assert_eq!(says.keys, Some(TalkKey::ControlTwice.keys(names())));
     assert_eq!(
         twice(&world, 2.0, Twice::Up).await,
         (Talk::Held, false),
@@ -1912,7 +1988,7 @@ async fn modifiers_alone_mute_and_unmute_when_they_are_the_keys_to_talk() {
     assert!(!world.view().settings.live);
     let says = world.scene();
     assert_eq!(says.bubble.as_deref(), Some("Muted. Press ⌥⇧⌘ to unmute."));
-    assert_eq!(says.keys, Some(keys.keys()));
+    assert_eq!(says.keys, Some(keys.keys(names())));
 
     world.mac.touch(Takeover::Modifiers(Twice::Down));
     settle().await;
@@ -2381,7 +2457,7 @@ async fn they_know_when_it_cannot_see() {
     world.mac.see(Seen::Held(Hold::PageUnknown));
     settle().await;
     let advice = world.scene().bubble.unwrap();
-    assert_eq!(advice, Hold::PageUnknown.advice()[0]);
+    assert_eq!(advice, ENGLISH.unseen.page_unknown);
     world
         .mac
         .access
@@ -2584,6 +2660,61 @@ async fn ultra_fast_nobody_counts_down() {
         (answers(&world), world.scene().asks.as_deref()),
         (vec![], Some("Pay $41.20?"))
     );
+}
+
+/// Whatever they chose for all the rest, they have three seconds to stop it.
+#[tokio::test(flavor = "local")]
+async fn money_always_counts_down() {
+    let world = World::ready().await;
+    let pays = async |id: &str| {
+        let about =
+            json!({"confirm_id": id, "summary": "Pay $5", "countdown_s": 60.0, "by_itself": true, "pays": true});
+        world.say("confirm.request", about).await;
+    };
+    let shown = || world.scene().notice;
+    for (n, ultra_fast) in [true, false].into_iter().enumerate() {
+        world
+            .change(move |settings| (settings.ultra_fast, settings.countdown) = (ultra_fast, 1))
+            .await;
+        let id = format!("goes{n}");
+        pays(&id).await;
+        assert_eq!(shown(), Some(("Pay $5".into(), "Press Esc to cancel".into())));
+        after(2.8).await;
+        assert_eq!(answers(&world), [], "at once: {ultra_fast}");
+        after(0.6).await;
+        assert_eq!((answers(&world), shown()), (vec![(id, true)], None));
+
+        let id = format!("stops{n}");
+        pays(&id).await;
+        after(2.5).await;
+        world.mac.touch(Takeover::Escape);
+        settle().await;
+        assert_eq!((answers(&world), shown()), (vec![(id, false)], None));
+
+        // They said "cancela", and nothing goes on.
+        pays("aloud").await;
+        world.label("Listening").await;
+        after(4.0).await;
+        assert_eq!((answers(&world), shown()), (vec![], None));
+    }
+}
+
+/// The same question in other words, for who said "sí" and no more. It goes on waiting.
+#[tokio::test(flavor = "local")]
+async fn a_question_can_say_what_to_say() {
+    let world = World::ready().await;
+    let ask = async |about: &str| {
+        let question = json!({"confirm_id": "q1", "summary": about, "countdown_s": 60.0, "pays": true});
+        world.say("confirm.request", question).await;
+        assert_eq!(world.scene().asks.as_deref(), Some(about));
+    };
+    ask("¿Pago 41,20 €? Di «sí, paga»").await;
+    after(90.0).await;
+    ask("Para pagar, di «sí, paga». ¿Pago 41,20 €?").await;
+    after(90.0).await;
+    assert_eq!(answers(&world), [], "they have all the time that they need");
+    world.label("Working").await;
+    assert_eq!((answers(&world), world.scene().asks), (vec![], None));
 }
 
 /// Nobody can see it there and stop it.

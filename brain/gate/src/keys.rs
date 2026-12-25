@@ -2,8 +2,8 @@
 
 use std::collections::BTreeSet;
 
-use dardo_lines::keys::{Key, LINE_BREAKS, is_media, is_modifier, key, unside};
-use dardo_lines::{Command, Hold, Verb};
+use dardo_lines::keys::{Key, LINE_BREAKS, combo, is_media, is_modifier, key, unside};
+use dardo_lines::{Command, Element, Hold, Verb};
 use dardo_text::text::{lower, strip};
 
 /// Alone they only move around.
@@ -58,6 +58,12 @@ pub fn is_focus_key(cmd: &Command) -> bool {
 /// elsewhere the mail or the event that is selected.
 pub fn is_delete_key(cmd: &Command) -> bool {
     matches!(cmd.keys(), ["delete" | "forwarddelete"])
+}
+
+/// The keys that do the same as this command of a menu. `None`: it is none, or it has no keys.
+pub(crate) fn keys_of(cmd: &Command, on: &Element) -> Option<BTreeSet<String>> {
+    let keys = combo(&on.keys, false).filter(|_| matches!(cmd.verb, Verb::Choose(_)))?;
+    Some(keys.into_iter().map(|key| unside(key).to_owned()).collect())
 }
 
 /// The keys and buttons down while a line runs, whoever holds them: a line

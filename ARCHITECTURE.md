@@ -30,7 +30,16 @@ may run, and checks what came of it.
    in them.
 2. "Next song", "turn it down a bit" and other words that say it all need no
    model, in English or Spanish: `instant` makes lines of them. "Go to Invoices"
-   is one of them while something is called so. Before that, a shortcut of the
+   is one of them while something is called so. "Press Save" is one in all the
+   languages that Dardo hears, while exactly one control in the window in front is
+   called that, or has the word for it in another language (`press.rs` in `instant`,
+   `named.rs` in `live`, the words in `names.rs` of `lines`). A row that nobody calls
+   by all that it says goes by the first text in it. With none there it is the one
+   command in the closed menus of the app (`menus.rs` in `mac/hands`), and no menu
+   opens. With no such command, with two of a name, or when the app cannot list all
+   that is there in time, it is Claude's. "Turn off Bluetooth" presses the switch of
+   that name, and only when it is on.
+   Before all that, a shortcut of the
    user's own is what it stands for: they said "when I say mail, open Gmail", and
    whoever reads "mail" from then on reads "open Gmail". Only the record keeps the
    word that they said.
@@ -81,7 +90,9 @@ may run, and checks what came of it.
    once nobody works for a request any more it closes. It stays when the user has
    touched the Mac since, or nobody can say which tab it is. What lies at a path
    opens in its app (`open "~/notes/plan.pdf"`), and nothing that would run
-   something (`runs.rs` in `mac/hands`). A line is done when the app shows what it
+   something (`runs.rs` in `mac/hands`). A window without the keys comes to the front
+   before it is clicked (`behind.rs` there): macOS keeps such a click for itself, and
+   what is typed next would go elsewhere. A line is done when the app shows what it
    was for: the app of a file has a window in front, a text is in its field, the
    field is empty after it was sent, the tab is gone after cmd+w, what an app asked
    is gone after a "cancel", a dragged tab is where it was dropped, a picture of the
@@ -89,6 +100,10 @@ may run, and checks what came of it.
    `protocol`), the model looks again, and nobody is told that it is done. What a
    click did, only the screen says, and that of a busy terminal changes all the time:
    when something was to open with it, Claude says so once another app is in front.
+   The programs for a terminal tell less: that a line went out, and that an app is
+   open once a window of its own is in front. When it is another one, nothing is
+   typed there before the model has seen it. By their path they open folders and no
+   files yet: nothing there knows which file would run something.
 7. "Do you want to save the changes?" comes up a moment after the line that brought
    it. For two seconds after its last line the app looks whether anybody asks
    something new, beside everything else, and tells it (`app_asks`). If Claude is
@@ -133,9 +148,17 @@ When the user says several things, or something happens meanwhile, `live.rs` in
 - "Stop" and "cancel" end everything, also the jobs beside the conversation. In
   Spanish "para Dardo" is "for Dardo" as well: after a request of which nothing came
   yet, or a question of Claude, it belongs to that, as long as nothing is at work.
+- Stop, cancel, mute, yes, no and thanks are understood in all the languages that
+  Dardo hears. English and Spanish have patterns (`utterance.rs` in `brain/speech`,
+  `word_tables.rs` in `brain/gate`), and each of the others a row in `answers.rs` of
+  `brain/text`, which both ask as well. Nobody knows the language of a single word,
+  so one is only there when it means the same wherever it is a word. "Ja" does not:
+  it is a laugh in Spanish, and a yes only where the computer has no Spanish.
 - A line that waits takes a yes or a no, if it was there when they began to say it.
   A lone word that is neither leaves a question waiting, and stops a countdown.
-  More than that is a new request, and the line does not run.
+  More than that is a new request, and the line does not run. To money "sí" is
+  nothing: it takes "sí, paga" (`says_to_pay` in `brain/gate`). Whoever says less gets
+  the question once more with what to say in front, under the same number.
 - Until something came of a request, what they say is a part of it. A "yes" in that
   approves nothing: nobody has asked them yet.
 - After that it goes into the same conversation. What ran stays done, the rest of
@@ -150,7 +173,8 @@ its session ends all of that, also in the middle.
 
 Some settings count from the next line on, and what is under way goes on
 (`session.update`, `Plan::can_become` in `mac/app`): where it works, whether it
-asks first, and whether it sends without a countdown. When the user wants their
+asks first, whether it sends without a countdown, and what it may do without asking:
+send, pay and type a password (`May` in `brain/gate`). When the user wants their
 mouse back, it goes on behind their windows at once, in the app where it was. What
 works behind them stays there until it is through: its keys would go to the app
 that they have in front. Any other setting takes another session.
@@ -210,6 +234,36 @@ text cursor, and the sign, the clock and the counter of a program at work.
 changed and changed again a second later. What is new in any other place is another
 screen, and so is a counter after ten seconds.
 
+## What they told it to remember
+
+A model writes `remember "…"` when the user says that something is to hold from now
+on, and `remembered.rs` in `brain/server` keeps it:
+
+- Only when they ask for it, in any language that Dardo answers in (`ways.rs` beside
+  it), or say yes to the question whether to. Else it has to have their "always" or
+  "never" in it, or be a whole sentence that they have just said, and nothing to be
+  done now: "write to Ana that I am late" is for once.
+- Only in their words (`own_words.rs`). A model may write one in another form and add
+  small ones, such as "the", and the names of the apps on this Mac, which are often
+  heard wrong. Any other word came from a page, a mail or another program, and a
+  number, an address, a name and a "never" have to be just as they said them. A secret
+  (`holds_a_secret` in `brain/kernel`) is not kept at all.
+- `forget "…"` needs their word too, or a page could have "never write to my boss"
+  forgotten.
+- What says something else of the same thing is refused until the model names the one
+  that it replaces. So there are never two terminals, and nothing goes unsaid.
+- It is no permission. The gate goes by the settings and by what they ask for now,
+  and never sees any of this.
+- A model reads it in a message (`kept.rs` in `brain/live`), once and again when it
+  has changed. In its instructions, each change would start another process of
+  Claude. Another program that asks for something is told none of it.
+
+`Config::remembered` holds it while the app runs, for every session, and
+`memory.rs` in `mac/app` writes it to a file. `None` in there is a user who wants no
+memory, or a program without one. What an app before 0.4.80 noted by itself stands
+apart in that file. A model reads it with the last tasks, as text that nobody vouches
+for, and goes by none of it.
+
 ## The history, What's new and the reports
 
 - **History.** The brain tells which order begins and how it ended.
@@ -240,16 +294,17 @@ A crate uses only those below it.
 | `live` | Claude Code, kept running, writes the whole way to what the user wants: in Live, and for one request |
 | `data` | The files of the user: notes about apps, logs, the record of what they asked for and what in it did not work, the tokens of today and what they would cost, their voice if they want it recorded |
 | `planner` | A task, from what the user asked to what happened |
-| `instant` | The phrases that need no model, and the shortcuts that the user says for something longer |
+| `instant` | The phrases that need no model, how people ask for a button by its name, and the shortcuts that the user says for something longer |
 | `models` | Who thinks: Claude Code, Codex, services with a key, servers of the user |
 | `decide` | Who judges besides the words of the gate: a model or a service |
 | `speech` | From sound to words, on this computer or with a service |
 | `gate` | Allow, ask or deny a line. One agent acts at a time, and a picture shows only what it may |
 | `http` | The one HTTP client: limits, streams, errors without secrets |
 | `kernel` | What everybody shares: settings, the clock, private files, what must not be shown, what a request costs, and the traits a part asks for |
-| `lines` | The lines a model writes, the names of keys, the list of elements |
+| `lines` | The lines a model writes, the names of keys, what nearly every app writes on its buttons, the list of elements |
 | `picture` | Pictures of a screen: made, cut, compared, encoded |
-| `text` | What is a letter, a space or the same letter, for whatever must be safe, and the language somebody talks in |
+| `text` | What is a letter, a space or the same letter, for whatever must be safe; the languages that Dardo hears, which of them somebody talks in, and how they say stop, yes and no in each |
+| `language` | What Dardo shows and says by itself: a folder for each language, with a file for each place where it is read |
 
 | `mac/` | One job |
 |---|---|
@@ -265,8 +320,8 @@ A crate uses only those below it.
 
 | | One job |
 |---|---|
-| `console` | What the programs for a terminal share: what the user types, their consent, the session, what is private, what is safe |
-| `windows`, `linux` | What only that system has: pictures, elements, mouse and keys |
+| `console` | What the programs for a terminal share: what the user types and is asked, their consent, the session, what opens by its name, what is private, what is safe |
+| `windows`, `linux` | What only that system has: pictures, elements, mouse and keys, its apps and their windows |
 | `protocol` | What an app and the brain say to each other, checked against its [schema](protocol/README.md) |
 
 ## Rules
@@ -285,6 +340,11 @@ If that sentence needs an "and", it is two modules.
 touches the system decides nothing and is thin, because no test sees it.
 
 **Said once.** A rule, a sentence to the user and a name have one place.
+
+**They speak one language and may read another.** What answers them is in the one
+they speak (`Tongue`). What comes by itself, and every window, is in the one they
+chose or else that of their computer (`Language`): `View::shown_in`. Its words are in
+`brain/language`, whole sentences: what has a gap in it is a function.
 
 **Only what is used.** A setting, a branch or an event nobody needs goes.
 
@@ -326,16 +386,26 @@ Private:
   the moment it started. Everything else in a picture is black before it is
   encoded, and nothing else is read or pressed. When the app is gone, so is the
   session.
-- A password field is black and never read, nor anything in it. When some
-  program takes a password and nobody says where, there is no picture. Escape,
-  another app and another tab work then, too: nobody is locked in.
+- A password field is never read, nor anything in it, and black in the pictures.
+  On the Mac, when some program takes a password and nobody says where, there is
+  no picture. Escape, another app and another tab work then, too: nobody is
+  locked in. On Windows and Linux every field of an app that was chosen is black,
+  and of the whole screen the one that has the keys: of any other nobody tells
+  them, nor on Wayland where one is.
 
 Safe:
 
 - A dry run and Guide post nothing, whatever the brain sends: the hands refuse.
-- A question that nobody answers is a no. A program that cannot ask says no, and
-  tells the user. Silence is a yes only to what is announced, and any words but a
-  yes stop that. Only an app that can count down hears of it.
+- A question that nobody answers within a minute is a no. Only one about money waits
+  for as long as they need. It ends with their answer, with something else that they
+  ask for, or when what it would press is gone, and they are told that nothing was
+  paid. After a yes that is looked at once more: nothing is pressed that is another
+  button by then or costs something else.
+- A program that cannot ask says no, and tells the user. Silence is a yes only to
+  what is announced, and any words but a yes stop that. Only an app that can count
+  down hears of it.
+- Money is always told, whatever the settings say: it waits for a yes that names it, or
+  counts down for three seconds at least when the user lets it pay what they asked for.
 - A yes that the speech model is not sure of is none, for a cough sounds like one,
   nor is one that was said before anything was asked. A no counts however badly it
   was heard.
@@ -344,7 +414,9 @@ Safe:
 - Nobody else turns its checks off: what changes something in a window of the app
   itself waits for their yes, unless they named it. The hands refuse a line there
   that the gate has not checked for it.
-- Esc twice stops everything, and whatever the agent held is let go.
+- Esc twice stops everything, and whatever the agent held is let go. On Wayland no
+  program sees the keys of another one: there a shortcut does it that the user
+  confirms, and without one nothing begins that acts.
 - "Cancel" stops everything, too, and then a line of its own says no to what the
   app in front asks. No model is told of that line. It posts an Escape only where
   a question surely takes every key: in a terminal that would stop what runs

@@ -1,0 +1,3 @@
+# What is in the repository is what lies on the disk, on Windows too: files are
+# built into the program, and what they tell the models has no other line ends.
+* -text

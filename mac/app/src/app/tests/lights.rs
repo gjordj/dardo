@@ -101,12 +101,12 @@ async fn muted_and_without_internet_it_says_so_with_its_light() {
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]
-async fn it_speaks_of_its_light_as_they_talk() {
+async fn it_speaks_of_its_light_as_their_mac_does_whatever_they_speak() {
     let world = who_knows(&[Light::Hears]).await;
     let heard = json!({"role": "user", "text": "¿Qué hora es?", "final": true});
     world.say("live.transcript", heard).await;
     world.label("Thinking").await;
-    assert_eq!(says(&world, 1000).await.as_deref(), Some("Esta luz: estoy pensando"));
+    assert_eq!(says(&world, 1000).await.as_deref(), Some("This light: I'm thinking"));
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]

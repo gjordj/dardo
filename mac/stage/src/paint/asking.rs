@@ -16,7 +16,7 @@ use super::words::{Style, Words};
 use crate::geometry::Size;
 use crate::layout::{LINE, Row, SIDE};
 use crate::mood::Mood;
-use crate::question::Question;
+use crate::question::{Asks, Question};
 use crate::signs::signs;
 
 /// The answers take some of the room.
@@ -39,9 +39,10 @@ pub(crate) struct Asking {
 impl Asking {
     pub fn new(canvas: Canvas, question: &Question, is_right: bool) -> Asking {
         let look = canvas.look;
-        let no = Words::new("No", Style::Strong, look.ink());
-        let yes = Words::new("Yes", Style::Strong, look.surface());
-        let about = asked(&question.about);
+        let Asks { about, no, yes } = &question.asks;
+        let no = Words::new(no, Style::Strong, look.ink());
+        let yes = Words::new(yes, Style::Strong, look.surface());
+        let about = asked(about);
         let about = Lines::new(&about, Style::Large, look.ink(), WIDEST, MOST_LINES);
         let button = |words: &Words| Size::new((words.line(WIDEST).w + 30.0).max(52.0), HIGH);
         let mut row = Row::new(SIDE, about.size.h + LINE - about.pitch);
@@ -91,10 +92,10 @@ impl Asking {
     }
 }
 
-/// "Press Send" is what it would do.
+/// "Press Send" is what it would do. Behind a question may stand what to say.
 fn asked(about: &str) -> String {
     let about = signs(about.trim_end_matches('.'));
-    let asks = about.ends_with(['?', '!', '？', '！', '؟']);
+    let asks = about.ends_with(['?', '!', '？', '！', '؟']) || about.contains("? ");
     if asks { about } else { format!("{about}?") }
 }
 
@@ -111,6 +112,7 @@ mod tests {
             ("Press Send", "Press Send?"),
             ("Press Send.", "Press Send?"),
             ("¿Lo envío?", "¿Lo envío?"),
+            ("Pay $5? Say “yes, pay”", "Pay $5? Say “yes, pay”"),
             ("Say \"Go!\"", "Say “Go!”?"),
             ("送信しますか？", "送信しますか？"),
         ] {

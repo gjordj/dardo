@@ -14,12 +14,14 @@ use dardo_text::pattern::{Flags, Pattern, group};
 use dardo_text::text::{len, prefix, squash, strip};
 
 /// They say where they do something or to what, by its place or its name.
-const NAMING: [&str; 15] = [
-    "cancel", "click", "copy", "double", "drag", "focus", "inspect", "move", "open", "scroll", "show", "stop", "tab",
-    "tasks", "wait",
+const NAMING: [&str; 16] = [
+    "cancel", "choose", "click", "copy", "double", "drag", "focus", "inspect", "move", "open", "scroll", "show",
+    "stop", "tab", "tasks", "wait",
 ];
 /// Besides those of [`dardo_lines`], in a conversation.
-const SPOKEN: [&str; 5] = ["delegate", "learn", "shortcut", "unlearn", "untask"];
+const SPOKEN: [&str; 7] = [
+    "delegate", "forget", "learn", "remember", "shortcut", "unlearn", "untask",
+];
 /// In characters. A longer name is a text.
 const MAX_NAME: usize = 60;
 const MAX_LINE: usize = 120;
@@ -250,6 +252,7 @@ mod tests {
             ("open Safari", "open \"Safari\""),
             ("open \"the Music folder\"", "open \"the Music folder\""),
             ("tab \"Inbox\"", "tab \"Inbox\""),
+            ("choose \"File > Save\"", "choose \"File > Save\""),
             ("cancel any", "cancel any"),
             ("wait 800", "wait 800"),
             ("tasks", "tasks"),
@@ -273,6 +276,8 @@ mod tests {
             ("done \"Sent to Ada\"", "done (11 letters)"),
             ("task \"buy milk\"", "task (8 letters)"),
             ("untask \"milk\"", "untask (4 letters)"),
+            ("remember \"My boss is Ada\"", "remember (14 letters)"),
+            ("forget \"boss\"", "forget (4 letters)"),
             ("delegate \"tidy up\"", "delegate (7 letters)"),
             ("learn \"Ada Byron\"", "learn (9 letters)"),
             ("shortcut \"pin\" \"type 4711\"", "shortcut (15 letters)"),

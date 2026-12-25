@@ -74,6 +74,8 @@ pub(super) enum Miss {
     Denied(String),
     /// The user was asked, and said this instead.
     Answered(String),
+    /// The user was asked to pay, and it is no longer there.
+    Gone,
     /// The screen it was written for is gone.
     Outdated(String),
     /// It went out, and nothing came of it for this reason.
@@ -114,7 +116,7 @@ impl Runner {
             How::StayedBehind
         } else if ran.was_open {
             How::WasOpen
-        } else if matches!(&cmd.verb, Verb::Open { name, .. } if part_of(name) == Some(Part::News)) {
+        } else if matches!(&cmd.verb, Verb::Open { name, .. } if part_of(name).is_some_and(Part::is_no_window)) {
             How::InNoPicture
         } else {
             How::Ran
@@ -152,6 +154,10 @@ impl Runner {
                 self.ended(cmd, How::Answered(words));
                 self.story.tell(INSTEAD);
                 self.end_turn();
+            }
+            Miss::Gone => {
+                self.ended(cmd, How::Gone);
+                self.give_up();
             }
             Miss::Outdated(why) => {
                 self.failed(cmd, &why);

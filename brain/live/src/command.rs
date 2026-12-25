@@ -44,6 +44,11 @@ pub enum Command {
     Tasks,
     /// A word is one of the user's own from now on, or not any more.
     Learn { word: String, on: bool },
+    /// The user wants this kept for good. `instead`: in place of the one that has
+    /// these words.
+    Remember { what: String, instead: Option<String> },
+    /// Or no longer: the one that has these words. `None`: nothing of it.
+    Forget(Option<String>),
     /// The user says that for something longer from now on, or not any more.
     Shortcut { says: String, means: Option<String> },
     /// The user sees these parts of what they asked for, as a list. Without any, a
@@ -87,6 +92,14 @@ impl Command {
             "tasks" if rest.is_empty() => Ok(Command::Tasks),
             "learn" => words(|word| Command::Learn { word, on: true }),
             "unlearn" => words(|word| Command::Learn { word, on: false }),
+            "remember" if rest.starts_with('"') => {
+                let mut all = all_said(rest).into_iter();
+                let what = all.next().unwrap_or_default();
+                let instead = all.next();
+                Ok(Command::Remember { what, instead })
+            }
+            "forget" if rest == "all" => Ok(Command::Forget(None)),
+            "forget" if rest.starts_with('"') => words(|what| Command::Forget(Some(what))),
             "shortcut" if rest.starts_with('"') => {
                 let mut all = all_said(rest).into_iter();
                 let says = all.next().unwrap_or_default();
@@ -110,6 +123,8 @@ impl Command {
             "show" => Ok(Command::Show(Duration::from_millis(rest.parse().ok()?))),
             // "cancel the order" and "report it to them" are for the user.
             "cancel" | "report" if read(line).is_none() => return None,
+            // So is "choose the one that you like". What is wrong with a way is for the grammar to say.
+            "choose" if Grammar::default().read(line).is_none() => return None,
             verb if is_verb(verb) => Ok(Command::Act(line.to_owned())),
             _ => return None,
         })
@@ -283,6 +298,14 @@ impl<'a> Doer<'a> {
             Command::Task { what, on } => self.tools.task(what, *on),
             Command::Tasks => self.tools.tasks(),
             Command::Learn { word, on } => self.tools.learn(word, *on).map(|()| "ok".into()),
+            Command::Remember { what, instead } => self.tools.remember(what, instead.as_deref()),
+            Command::Forget(what) => {
+                if what.is_none() {
+                    // Whoever asks them for their yes takes it.
+                    self.turn = None;
+                }
+                self.tools.forget(what.as_deref()).await
+            }
             Command::Shortcut { says, means } => self.tools.shortcut(says, means.as_deref()).map(|()| "ok".into()),
             Command::Plan(steps) => match self.tools.plan(steps) {
                 Ok(told) => return self.did_to_the_list(line, "plan", told),
@@ -392,6 +415,7 @@ mod tests {
             ("doubleclick @\"Mail\"", Command::Act("doubleclick @\"Mail\"".into())),
             ("circle 640 212 30", Command::Act("circle 640 212 30".into())),
             ("cancel", Command::Act("cancel".into())),
+            ("choose \"Save\"", Command::Act("choose \"Save\"".into())),
             ("wait 800", Command::Wait(Duration::from_millis(800))),
             ("wait a bit", Command::Act("wait a bit".into())),
             ("show 3000", Command::Show(Duration::from_secs(3))),
@@ -413,6 +437,22 @@ mod tests {
             ("`tasks`", Command::Tasks),
             ("learn \"Ada Byron\"", learn("Ada Byron", true)),
             ("unlearn \"STAGE\"", learn("STAGE", false)),
+            (
+                "remember \"My terminal is Ghostty\"",
+                Command::Remember {
+                    what: "My terminal is Ghostty".into(),
+                    instead: None,
+                },
+            ),
+            (
+                "remember \"My terminal is iTerm\" \"Ghostty\"",
+                Command::Remember {
+                    what: "My terminal is iTerm".into(),
+                    instead: Some("Ghostty".into()),
+                },
+            ),
+            ("forget \"terminal\"", Command::Forget(Some("terminal".into()))),
+            ("`forget all`", Command::Forget(None)),
             (
                 "shortcut \"mail\" \"open Gmail\"",
                 Command::Shortcut {
@@ -458,8 +498,12 @@ mod tests {
             "Stop",
             "stop the music first",
             "cancel the order first",
+            "choose the one that you like",
             "plan the trip with her",
             "shortcut keys are in the menu",
+            "remember to water the plants",
+            "forget it",
+            "forget",
             "tick the box",
             "tick 7 boxes",
             "skip the intro",
@@ -475,6 +519,7 @@ mod tests {
         for (line, why) in [
             ("delegate", "it needs text in quotes"),
             ("task \"\"", "it needs text in quotes"),
+            ("forget \"\"", "it needs text in quotes"),
             ("skip 12", "it needs text in quotes"),
             ("plan \"Find it", "it needs text in quotes"),
             ("delegate \"tidy the", "unterminated quoted string"),
@@ -661,5 +706,28 @@ mod tests {
                 assert_eq!((world.desk.turns.get(), world.desk.stops.get()), (1, 1));
             })
             .await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn what_they_want_remembered_is_kept_replaced_and_forgotten() {
+        let world = World::new();
+        let bus = "remember \"I take the bus\"";
+        let why = format!("{bus} (they want no memory)");
+        assert_eq!(told(&outcomes(&world, &[bus]).await), [(false, &*why)]);
+        world.desk.remembered.set(Some(vec![]));
+        let lines = [
+            bus,
+            "remember \"I take the train\" \"I take the bus\"",
+            "remember \"I walk home\"",
+            "forget \"I walk home\"",
+        ];
+        let came = outcomes(&world, &lines).await;
+        assert!(came.iter().all(|came| came.went_well), "{came:?}");
+        let left = || world.desk.remembered.list().unwrap();
+        assert_eq!(left(), ["I take the train"]);
+        // They are asked for their yes in a turn of its own.
+        let came = outcomes(&world, &["press tab", "forget all"]).await;
+        assert_eq!(told(&came)[1], (true, "forget all (ok)"));
+        assert_eq!(left(), [""; 0]);
     }
 }

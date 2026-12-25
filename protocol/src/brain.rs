@@ -80,6 +80,16 @@ pub struct SessionCreate {
     /// What they say is done at once, though they may go on.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ultra_fast: Option<bool>,
+    /// What they asked to send is sent without a question. Absent: it is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sends: Option<bool>,
+    /// What they asked to pay is paid without one. Absent: it is not.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pays: Option<bool>,
+    /// A password that they gave is typed without one. Absent: it is not, unless
+    /// they said that they want to sign in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signs_in: Option<bool>,
 }
 
 /// What the user has changed since. What is under way goes on, and what is not
@@ -92,6 +102,12 @@ pub struct SessionUpdate {
     pub confirmations: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ultra_fast: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sends: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pays: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signs_in: Option<bool>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -265,12 +281,22 @@ pub struct AxElement {
     /// of the app ("menu", "popover", "sheet" or "dialog"); listed first.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub layer: Option<String>,
-    /// The bundle id of the app it belongs to, when the client knows it.
+    /// The app it belongs to, when the client knows it: its bundle id, and on
+    /// Windows and Linux the file name of its program, without ".exe".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub app: Option<String>,
-    /// Only of what has the keys: as in `AxFocus`.
+    /// Of what has the keys, or is under a click: as in `AxFocus`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub takes_text: Option<bool>,
+    /// Only of a command in a closed menu: the keys that do the same, as `press`
+    /// takes them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keys: Option<String>,
+    /// Of a control that has texts in it: the first one. A row that says
+    /// "Deliveries" and below that "12 Elm Street" may be called by both, and
+    /// people call it by this one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first_text: Option<String>,
     pub x: i64,
     pub y: i64,
     pub w: i64,
@@ -294,6 +320,9 @@ pub struct AxElements {
 pub struct AxResult {
     pub query_id: String,
     pub elements: Vec<AxElement>,
+    /// There is more than that, so one in it may not be the only one of its name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub truncated: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unread: Option<Unread>,
     /// The app sees that it was read.

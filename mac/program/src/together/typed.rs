@@ -323,6 +323,25 @@ async fn what_they_have_to_do_is_there_the_next_day() {
     assert_eq!(view.orders.len(), 1);
 }
 
+/// The app has it in a file of theirs, which it gives to every brain.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn what_they_want_remembered_is_in_a_file_of_theirs_and_the_next_request_knows_it() {
+    let replies = [
+        "remember \"My terminal is Ghostty\"\nDONE Noted: your terminal is Ghostty.",
+        "DONE Your terminal is Ghostty.",
+    ];
+    let world = world(in_editor(Mode::Drive, CLAUDE_CODE), "New note", replies).await;
+    world.types("Remember that my terminal is Ghostty");
+    let file = world.home.path().join("app/memory.json");
+    let is_kept = || fs::read_to_string(&file).is_ok_and(|kept| kept.contains("\"My terminal is Ghostty\""));
+    world.comes(is_kept).await;
+    world.ends(1).await;
+    world.types("What do you remember of me?");
+    world.ends(2).await;
+    let told = world.model.prompt(1);
+    assert!(told.contains("\n- My terminal is Ghostty\n"), "{told}");
+}
+
 /// Everything stops, and then the button of the app says no.
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn who_says_cancel_sees_the_question_of_an_app_go() {

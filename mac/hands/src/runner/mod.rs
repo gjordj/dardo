@@ -5,7 +5,9 @@ mod act;
 mod again;
 mod answer;
 mod apps;
+mod behind;
 mod cancels;
+mod choose;
 mod closes;
 mod copies;
 mod draft;
@@ -29,7 +31,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use dardo_protocol::{Mode, NotDone};
-use dardo_system::{Desk, Handle, OwnWindows, Process};
+use dardo_system::{Desk, Handle, OwnWindows, Process, Window};
 
 use crate::brake::Ticket;
 use crate::came_up::CameUp;
@@ -70,6 +72,8 @@ pub struct Runner {
     scrolled: Option<Instant>,
     /// When one last brought an app to the front.
     brought: Option<Instant>,
+    /// The window that the last click has to bring there by itself.
+    late: Option<Window>,
     echo: Echo,
     /// What a line sent last to a program in a terminal.
     sent: Option<Sent>,
@@ -94,6 +98,7 @@ impl Runner {
             selection: None,
             scrolled: None,
             brought: None,
+            late: None,
             echo: Echo::default(),
             sent: None,
             came_up: CameUp::default(),
@@ -103,6 +108,7 @@ impl Runner {
     }
 
     pub fn run(&mut self, order: &Order, scope: &Scope, ticket: &Ticket) -> Result<Done, Refusal> {
+        self.follow_the_click(order, scope, ticket);
         if let Err(refused) = self.take_back_the_front(order, scope, ticket) {
             self.let_go();
             return Err(refused);
@@ -126,6 +132,7 @@ impl Runner {
             Order::Read(link) => self.open(link, true, scope, ticket),
             Order::HasRead => self.has_read(scope, ticket),
             Order::Tab(name) => self.tab(name, scope, ticket),
+            Order::Choose(way) => self.choose(way, scope, ticket),
             Order::Cancel { any } => self.cancel(*any, scope, ticket),
             Order::Copy(png) => self.copy(png, scope.mode),
         };
@@ -186,6 +193,7 @@ impl Runner {
     /// Everything goes up where it went down. The names of what did.
     pub fn let_go(&mut self) -> Vec<String> {
         self.selection = None;
+        self.late = None;
         let held = std::mem::take(&mut self.held);
         for event in held.let_go() {
             // The others go up also when one does not.
@@ -217,8 +225,7 @@ fn leaves_the_caret(order: &Order) -> bool {
     match order {
         Order::Act(action) => matches!(action, Action::Type(_) | Action::Move(_) | Action::Scroll { .. }),
         Order::Copy(_) => true,
-        Order::Use(_) | Order::Open(_) | Order::Read(_) | Order::HasRead | Order::Tab(_) | Order::Cancel { .. } => {
-            false
-        }
+        Order::Use(_) | Order::Choose(_) | Order::Cancel { .. } => false,
+        Order::Open(_) | Order::Read(_) | Order::HasRead | Order::Tab(_) => false,
     }
 }

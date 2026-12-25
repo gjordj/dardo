@@ -22,6 +22,8 @@ const ELEMENTS: &str = include_str!("prompts/elements.txt");
 const ELEMENTS_GUIDE: &str = include_str!("prompts/elements_guide.txt");
 const ELEMENTS_DRAW: &str = include_str!("prompts/elements_draw.txt");
 const OPEN_COMMAND: &str = include_str!("prompts/open_command.txt");
+/// Of the programs that find no tabs and copy no pictures.
+const OPEN_COMMAND_ALONE: &str = include_str!("prompts/open_command_alone.txt");
 const PARTS_COMMAND: &str = include_str!("prompts/parts_command.txt");
 const OPEN_MACOS: &str = include_str!("prompts/open_macos.txt");
 const SHORTCUTS_MACOS: &str = include_str!("prompts/shortcuts_macos.txt");
@@ -83,13 +85,15 @@ fn act(settings: &Settings) -> String {
         .replace("{shortcuts}", &shortcuts)
         .replace("{draw_in_app}", DRAW_IN_APP)
         .replace("{draw}", if settings.draw { DRAW } else { "" });
-    match settings.platform {
-        // Only the Mac app finds apps, tabs and the parts of a page by name.
-        Platform::Macos => out
-            .replacen("type \"text\" ", &format!("{PARTS_COMMAND}type \"text\" "), 1)
-            .replacen("wait MS ", &format!("{OPEN_COMMAND}wait MS "), 1),
-        _ => out,
-    }
+    // Only the Mac app finds tabs and the parts of a page by name.
+    let (parts, open) = match settings.platform {
+        Platform::Macos => (PARTS_COMMAND, OPEN_COMMAND),
+        // The others act there in the one app that they were given.
+        _ if is_behind => ("", ""),
+        _ => ("", OPEN_COMMAND_ALONE),
+    };
+    out.replacen("type \"text\" ", &format!("{parts}type \"text\" "), 1)
+        .replacen("wait MS ", &format!("{open}wait MS "), 1)
 }
 
 fn guide(settings: &Settings) -> String {
@@ -286,7 +290,10 @@ mod tests {
                     let shows = |verb: &str| lines.iter().any(|line| line.starts_with(verb));
                     assert!(shows("inspect") && shows("click") != settings.guide(), "{lines:?}");
                     let is_mac = !settings.guide() && platform == Platform::Macos;
-                    assert_eq!((shows("answer"), shows("open"), shows("tab ")), (draw, is_mac, is_mac));
+                    // The others stay in one app behind the user's windows.
+                    let opens = is_mac || mode == Mode::Drive;
+                    assert_eq!((shows("answer"), shows("open"), shows("tab ")), (draw, opens, is_mac));
+                    assert_eq!(shows("choose "), is_mac);
                     for end in ["next section", " to read"] {
                         assert_eq!(lines.iter().any(|line| line.ends_with(end)), is_mac, "{lines:?}");
                     }
@@ -298,6 +305,30 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// To the letter: whoever changes it tries it with the real model first.
+    #[test]
+    fn what_the_mac_is_told_changes_only_on_purpose() {
+        let mut all = String::new();
+        for mode in [Mode::Drive, Mode::Background, Mode::DryRun, Mode::Guide] {
+            for space in [Space::Pixels, Space::Norm1000] {
+                for more in [true, false] {
+                    let settings = Settings {
+                        mode,
+                        space,
+                        platform: Platform::Macos,
+                        draw: more,
+                        draw_visible: more,
+                        ..settings()
+                    };
+                    all += &system(&settings, more);
+                }
+            }
+        }
+        let mix = |sum: u64, byte| (sum ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
+        let sum = all.bytes().fold(0xcbf2_9ce4_8422_2325, mix);
+        assert_eq!((all.len(), sum), (89_216, 14_509_712_258_753_662_376));
     }
 
     #[test]

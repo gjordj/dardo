@@ -6,15 +6,17 @@ use std::collections::BTreeSet;
 use dardo_kernel::Platform;
 use dardo_kernel::config::RiskCheck;
 use dardo_lines::keys::{has_line_break, is_modifier};
-use dardo_lines::{Command, Deed, Hold, Verb};
+use dardo_lines::way::titles;
+use dardo_lines::{Command, Deed, Element, Hold, Verb, quote};
 
 use crate::agent::{Launch, join_continuations, launch};
 use crate::combos::Combos;
 use crate::deny::{deny_text, normalize_for_deny, spells_command, windows_asks, windows_deny_text};
 use crate::effect::Effect;
 use crate::harmless::only_shows;
-use crate::keys::{Held, is_focus_key, is_safe};
+use crate::keys::{Held, is_focus_key, is_safe, keys_of};
 use crate::verdict::{Action, Verdict};
+use crate::words::button_does;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Rules {
@@ -66,9 +68,27 @@ impl Rules {
         // or wherever the Tab went. Else it asks where a Return does (`floor`).
         let returns = has_line_break(text) && (!held.is_empty() || text.contains('\t'));
         let returns = returns.then(|| Verdict::confirm("multiline text presses Return").doing([Effect::Sends]));
-        let chords = held.chords(cmd).filter_map(|keys| self.combos().asks(&keys));
-        let all = self.text_rules(text).into_iter().chain(returns).chain(chords);
+        let combos = self.combos();
+        let chords = held
+            .chords(cmd)
+            .flat_map(|keys| [combos.never(&keys), combos.asks(&keys)]);
+        let all = self.text_rules(text).into_iter().chain(returns).chain(chords.flatten());
         all.reduce(|first, next| first.or_stricter(Some(next)))
+    }
+
+    /// What a command of a menu does is known by its name, which the line has when its app did not say in time what is
+    /// there, and by its keys, however it is called: "Safari beenden" is cmd+q.
+    pub(crate) fn of_command(&self, cmd: &Command, on: Option<&Element>) -> Option<Verdict> {
+        let Verb::Choose(way) = &cmd.verb else { return None };
+        let by_name = titles(way).last().and_then(|title| {
+            let does = button_does(title)?;
+            Some(Verdict::confirm(format!("chooses {}", quote(title))).doing([does]))
+        });
+        let by_keys = on.and_then(|on| self.combos().asks(&keys_of(cmd, on)?));
+        match by_name {
+            Some(verdict) => Some(verdict.or_stricter(by_keys)),
+            None => by_keys,
+        }
     }
 
     /// Why the line, with the keys held now, quits an app or closes a window
@@ -86,10 +106,13 @@ impl Rules {
         if verdict.action != Action::Confirm {
             return verdict;
         }
-        let is_ours = verdict.does.as_ref().is_some_and(|does| does.contains(&Effect::Itself));
+        let does = |what: Effect| verdict.does.as_ref().is_some_and(|does| does.contains(&what));
+        // As the keys for it would.
+        let closes = matches!(cmd.verb, Verb::Choose(_)) && does(Effect::Closes);
+        let is_ours = does(Effect::Itself);
         match self.closes(cmd, held) {
             Some(reason) => Verdict { reason, ..verdict },
-            None if is_ours => verdict,
+            None if is_ours || closes => verdict,
             None => verdict.let_through(" (confirmations off)"),
         }
     }
@@ -102,7 +125,7 @@ impl Rules {
         match &cmd.verb {
             Verb::Click { .. } | Verb::Double(_) | Verb::Drag { .. } => true,
             Verb::Open { name, .. } => !only_shows(name),
-            Verb::Type(_) | Verb::Use(_, Deed::Press | Deed::Type(_)) => true,
+            Verb::Type(_) | Verb::Use(_, Deed::Press | Deed::Type(_)) | Verb::Choose(_) => true,
             // Same risk as a click: a button fires where it is let go.
             Verb::Hold(Hold::Mouse(_)) | Verb::Release(Some(Hold::Mouse(_))) => true,
             Verb::Release(None) => held.mouse(),
@@ -164,23 +187,10 @@ mod tests {
                 "press shift+forwarddelete",
                 "confirm: deletes: forwarddelete+shift",
             ),
-            // Win+R and Win+L ask on Windows only.
-            (
-                Windows,
-                &[],
-                "press rightcmd+r",
-                "confirm: opens Run or locks the PC: cmd+r",
-            ),
-            (
-                Windows,
-                &[],
-                "press cmd+shift+l",
-                "confirm: opens Run or locks the PC: cmd+l+shift",
-            ),
-            (Macos, &[], "press cmd+l", ""),
+            // Win+R asks on Windows only.
+            (Windows, &[], "press rightcmd+r", "confirm: opens Run: cmd+r"),
             (Linux, &[], "press cmd+r", ""),
             // Quitting and closing.
-            (Macos, &[], "press cmd+shift+q", "confirm: quits or closes: cmd+q+shift"),
             (Macos, &[], "press rightcmd+w", "confirm: quits or closes: cmd+w"),
             (Macos, &[], "press control+w", ""),
             (Macos, &[], "press option+f4", ""),
@@ -189,6 +199,41 @@ mod tests {
             (Linux, &[], "press cmd+q", "confirm: quits or closes: cmd+q"),
         ] {
             assert_eq!(says(platform, held, &line(text)), want, "{platform:?} {held:?} {text}");
+        }
+    }
+
+    #[test]
+    fn what_locks_or_logs_out_is_never_typed() {
+        use Platform::{Linux, Macos, Windows};
+        for (platform, held, text) in [
+            (Macos, &[][..], "press control+cmd+q"),
+            (Macos, &["cmd", "shift"], "type \"Q\""),
+            (Macos, &[], "press cmd+option+escape"),
+            (Windows, &[], "press win+l"),
+            (Windows, &["cmd"], "press l"),
+            (Linux, &[], "press super+l"),
+            (Linux, &[], "press ctrl+alt+l"),
+            (Linux, &["control", "option"], "press del"),
+            (Linux, &[], "press ctrl+alt+shift+del"),
+            (Linux, &[], "press ctrl+alt+backspace"),
+            (Linux, &[], "press ctrl+alt+f1"),
+            (Linux, &[], "press ctrl+rightalt+f12"),
+        ] {
+            let why = says(platform, held, &line(text));
+            assert!(
+                why.starts_with("deny: locks the computer, logs out"),
+                "{platform:?} {text}: {why}"
+            );
+        }
+        for (platform, text) in [
+            (Macos, "press cmd+l"),
+            (Windows, "press ctrl+l"),
+            (Windows, "press ctrl+alt+f2"),
+            (Linux, "press ctrl+l"),
+            (Linux, "press alt+f2"),
+            (Linux, "press ctrl+alt+t"),
+        ] {
+            assert_eq!(says(platform, &[], &line(text)), "", "{platform:?} {text}");
         }
     }
 
@@ -273,6 +318,7 @@ mod tests {
             (&[], "say \"send it\"", false),
             (&[], "tab \"Send it\"", false),
             (&[], "cancel any", false),
+            (&[], "choose \"File > Save\"", true),
             (&[], "open \"Notes\"", true),
             (&[], "open \"Bluetooth settings\"", false),
             (&[], "open \"Dardo history\"", false),

@@ -16,12 +16,14 @@ use crate::bubble::{Bubble, Named, Voice};
 use crate::choices::Choices;
 use crate::copied::Copied;
 use crate::keys::Keys;
+use crate::list::Part;
 use crate::mood::{Mood, Moods};
 use crate::notice::{Notice, Stops};
 use crate::plan::{Plan, ToDo};
-use crate::question::Question;
+use crate::question::{Asks, Question};
 use crate::scene::{Does, Scene, Trip};
 use crate::signs::signs;
+use crate::their_list::TheirList;
 use crate::to_try::{FirstSteps, ToTry, WhatsNew};
 use crate::touch::{Touch, Waits};
 use crate::wait::Wait;
@@ -46,6 +48,8 @@ impl Stage {
             bubble: None,
             hint: None,
             plan: None,
+            to_do: None,
+            is_small_hidden: false,
             first_steps: None,
             whats_new: None,
             copied: None,
@@ -85,15 +89,42 @@ impl Stage {
         let steps = plan.steps.iter().enumerate().map(|(place, says)| ToDo {
             says: signs(&plain(says)),
             is_added: plan.added.contains(&place),
-            is_undone: matches!(plan.state(place), StepState::Skipped(_) | StepState::Failed(_)),
+            undone: match plan.state(place) {
+                StepState::Skipped(_) => Some(Part::Skipped),
+                StepState::Failed(_) => Some(Part::Failed),
+                _ => None,
+            },
         });
         let steps: Arc<[ToDo]> = steps.collect();
         let (done, label) = (plan.done.min(steps.len()), self.label);
         self.change(|scene| match &mut scene.plan {
             plan if steps.is_empty() => *plan = None,
             Some(plan) if plan.is_same(done) => plan.go_on(steps, done, now),
-            plan => *plan = Some(Plan::new(steps, done, label, now)),
+            plan => {
+                *plan = Some(Plan::new(steps, done, label, now));
+                scene.is_small_hidden = false;
+            }
         });
+    }
+
+    /// What the user has to do, all of it each time. They see it for a moment when
+    /// something on it is another.
+    pub fn to_do(&mut self, all: &[String], now: Instant) {
+        self.change(|scene| match &mut scene.to_do {
+            Some(there) => {
+                if there.go_on(all, now) {
+                    scene.is_small_hidden = false;
+                }
+            }
+            there => *there = Some(TheirList::new(all, now)),
+        });
+    }
+
+    /// They want to see it. Returns whether anything is on it.
+    pub fn show_to_do(&mut self, now: Instant) -> bool {
+        let mut is_shown = false;
+        self.change(|scene| is_shown = scene.to_do.as_mut().is_some_and(|there| there.show(now)));
+        is_shown
     }
 
     /// What somebody does who has never used it. It goes once they have done all
@@ -264,9 +295,9 @@ impl Stage {
     }
 
     /// May the agent do that? It waits so long for an answer:
-    /// [`Stage::question_left`] says how long still.
-    pub fn ask(&mut self, about: &str, lasts: Duration, now: Instant) {
-        let question = Question::new(about, lasts, now);
+    /// [`Stage::question_left`] says how long still. `None`: until they give one.
+    pub fn ask(&mut self, what: impl Into<Asks>, lasts: impl Into<Option<Duration>>, now: Instant) {
+        let question = Question::new(what, lasts, now);
         self.change(|scene| {
             scene.question = Some(question);
             scene.notice = None;
@@ -302,16 +333,16 @@ impl Stage {
         });
     }
 
-    /// Of a question, or of a notice. `None`: there is neither, or its time
-    /// stands still. That changes with [`Stage::hold`], and for a question with
+    /// Of a question, or of a notice. `None`: there is neither, it has no end, or its
+    /// time stands still. That changes with [`Stage::hold`], and for a question with
     /// [`Touch::Over`], too.
     pub fn question_left(&self, now: Instant) -> Option<Duration> {
         let scene = self.scene.borrow();
         let wait = scene.wait().filter(|wait| !wait.is_held())?;
-        Some(match scene.notice {
+        match scene.notice {
             Some(_) => wait.left_to_talk(now),
             None => wait.left(now),
-        })
+        }
     }
 
     /// What it means when nobody says anything until then: a notice goes, and a
@@ -409,6 +440,22 @@ impl Stage {
                 self.change(Scene::close_first_steps);
                 None
             }
+            Touch::DismissToDo => {
+                self.change(Scene::close_to_do);
+                None
+            }
+            Touch::OpenPlan => {
+                self.change(|scene| scene.open_plan(now));
+                None
+            }
+            Touch::OpenToDo => {
+                self.show_to_do(now);
+                None
+            }
+            Touch::HideSmall => {
+                self.change(|scene| scene.is_small_hidden = true);
+                None
+            }
             Touch::Yes | Touch::No => {
                 self.answered(*touch == Touch::Yes, now);
                 None
@@ -454,7 +501,6 @@ mod tests {
     use super::*;
     use crate::keys::Cap;
     use crate::landing::Landing;
-    use crate::list::Part;
     use crate::mood::Mood;
     use crate::scene::Says;
     use crate::testing::{SAY_CANCEL, line, to_do};
@@ -607,6 +653,19 @@ mod tests {
     }
 
     #[test]
+    fn a_question_without_an_end_waits_until_they_answer() {
+        let mut world = World::new();
+        let hour = 3_600_000;
+        world.stage.ask("Pay $41.20", None::<Duration>, world.start);
+        assert_eq!(
+            (world.stage.question_left(world.at(hour)), world.stage.waits()),
+            (None, true)
+        );
+        world.stage.touched(&Touch::Yes, world.at(hour));
+        assert!(!world.stage.waits());
+    }
+
+    #[test]
     fn a_no_ends_the_waiting() {
         for no in [Some(Touch::No), None] {
             let mut world = World::new();
@@ -706,7 +765,7 @@ mod tests {
         world.stage.error("No connection", world.start);
         let words = |world: &World| match world.scene().says(world.at(3700)) {
             Some(Says::Bubble(bubble)) => Some(bubble.text.clone()),
-            Some(Says::Question(question)) => Some(question.about.clone()),
+            Some(Says::Question(question)) => Some(question.asks.about.clone()),
             Some(Says::Notice(notice)) => Some(notice.about.clone()),
             None => None,
         };

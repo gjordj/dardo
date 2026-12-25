@@ -22,13 +22,92 @@ pub(crate) enum Part {
     ToCome,
     /// The same, and they asked for it while the agent was at something else.
     Added,
+    /// Nobody does it.
+    Skipped,
+    /// Nobody could do it.
+    Failed,
+    /// They have put it on their own list just now.
+    New,
     /// The user can try it, before the others or after them.
     ToTry,
+}
+
+/// How a line looks that is so far.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Looks {
+    pub sign: Sign,
+    /// Of a sign that is no dart.
+    pub sign_tone: Tone,
+    pub tone: Tone,
+    pub bold: Bold,
+    /// A line goes through its words.
+    pub is_crossed_off: bool,
+    /// After its words, to who cannot see it.
+    pub said: Option<&'static str>,
+}
+
+/// Before the words.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Sign {
+    Check,
+    Dart,
+    Ring,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Tone {
+    Plain,
+    Pale,
+    /// Of what they asked for just now.
+    New,
+}
+
+/// What of its words is stressed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Bold {
+    Nothing,
+    All,
+    /// What the user can say of it.
+    Said,
+}
+
+impl Part {
+    /// Nobody has to do it any more.
+    pub fn is_over(self) -> bool {
+        matches!(self, Part::Done | Part::Skipped | Part::Failed)
+    }
+
+    /// All of them, a line for each: whatever is new looks as it says here.
+    pub fn looks(self) -> Looks {
+        use Bold::{All, Nothing, Said};
+        use Sign::{Check, Dart, Ring};
+        use Tone::{New, Pale, Plain};
+        let (sign, sign_tone, tone, bold, is_crossed_off, said) = match self {
+            Part::Done => (Check, Pale, Pale, Nothing, true, Some("done")),
+            Part::Now | Part::Loads => (Dart, Plain, Plain, All, false, Some("in progress")),
+            Part::ToCome => (Ring, Pale, Plain, Nothing, false, None),
+            Part::Added => (Ring, New, New, Nothing, false, Some("waiting")),
+            Part::Skipped => (Ring, Pale, Pale, Nothing, false, Some("skipped")),
+            Part::Failed => (Ring, Pale, Pale, Nothing, false, Some("did not work")),
+            Part::New => (Ring, New, New, Nothing, false, Some("new")),
+            Part::ToTry => (Ring, Pale, Plain, Said, false, None),
+        };
+        Looks {
+            sign,
+            sign_tone,
+            tone,
+            bold,
+            is_crossed_off,
+            said,
+        }
+    }
 }
 
 /// One of them.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Step<'a> {
+    /// In the whole list, from 0. Not all of that is seen.
+    pub place: usize,
     pub says: &'a str,
     pub part: Part,
     /// How far it was before, and until when.
@@ -43,6 +122,8 @@ pub(crate) enum Kind<'a> {
     /// Only what they added to something shorter than a list. That is no card: it
     /// is as narrow as its words.
     Short,
+    /// What the user has to do, as they told it: on a card in a corner that says so.
+    Theirs,
     /// On a card in the middle of the screen.
     News {
         title: &'a str,
@@ -67,6 +148,10 @@ pub(crate) struct List<'a> {
     pub kind: Kind<'a>,
     /// In their order.
     pub steps: Vec<Step<'a>>,
+    /// So many are on it besides those.
+    pub more: usize,
+    /// When its lines are others by themselves.
+    pub changes: Option<Instant>,
     /// The agent acts now, and does not wait for the user.
     pub is_going_on: bool,
     pub life: Life,
@@ -81,5 +166,47 @@ impl List<'_> {
 
     pub fn is_short(&self) -> bool {
         self.kind == Kind::Short
+    }
+}
+
+/// Which lines of a list one sees, in their order, and how many there are besides.
+/// `most`: so many fit well. `far`: how far each is from what matters now. The
+/// nearest ones are seen, and of those that are as near the first ones.
+pub(crate) fn fold(all: usize, most: usize, far: impl Fn(usize) -> usize) -> (Vec<usize>, usize) {
+    let mut places: Vec<usize> = (0..all).collect();
+    // That there is one more would take a line as that one does.
+    if all <= most + 1 {
+        return (places, 0);
+    }
+    places.sort_by_key(|place| far(*place));
+    places.truncate(most);
+    places.sort_unstable();
+    (places, all - most)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_long_list_shows_what_matters_now_and_how_many_there_are_besides() {
+        let first = |all| fold(all, 6, |_| 0);
+        assert_eq!(first(0), (vec![], 0));
+        assert_eq!(first(6), ((0..6).collect(), 0));
+        assert_eq!(first(7), ((0..7).collect(), 0), "\"1 more\" would be as long");
+        assert_eq!(first(8), ((0..6).collect(), 2));
+        // Of 17 steps it is at that one.
+        for (at, seen) in [(0, 0..6), (2, 0..6), (6, 3..9), (16, 11..17), (17, 11..17)] {
+            assert_eq!(
+                fold(17, 6, |place: usize| place.abs_diff(at)),
+                (seen.collect(), 11),
+                "at {at}"
+            );
+        }
+        // The last one is new.
+        assert_eq!(
+            fold(12, 6, |place| usize::from(place != 11)),
+            (vec![0, 1, 2, 3, 4, 11], 6)
+        );
     }
 }

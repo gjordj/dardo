@@ -16,12 +16,34 @@ use crate::config::Config;
 
 /// Parts of the words for a password, anywhere.
 pub const PASSWORDS: &str = "pass|pwd|kennw|wachtw|hasł|hasl|contrase|senha|mot de passe|mdp|parola";
+/// The same for the other languages that Dardo hears, and for a code that somebody is
+/// sent. The gate asks by [`PASSWORDS`] as well, and there each word more is a question
+/// more: it has a table of its own for these.
+const PASSWORDS_ELSEWHERE: &[&str] = &[
+    // Greek, Vietnamese
+    "κωδικ|συνθηματικ",
+    "mật khẩu|mat khau|mã xác|mã bảo mật|mã đăng nhập",
+    // Arabic
+    "كلمة المرور|كلمه المرور|كلمات المرور|كلمة مرور|كلمة السر|كلمه السر|كلمات السر|كلمة سر|باسورد|باسوورد",
+    "الرقم السري|رقمي السري|الرمز السري|رمزي السري|رمز المرور|رمز الدخول|رمز التحقق",
+    // Japanese
+    "パスワード|パスコード|暗証|認証コード|確認コード|合言葉",
+    // Korean: 암호 is a password, 암호화 encryption.
+    "비밀번호|비번|암호(?!화)|패스워드|인증 ?번호|인증 ?코드|핀 ?번호",
+    // Chinese (simplified, traditional)
+    "密码|密碼|验证码|驗證碼|动态码|動態碼",
+];
 /// And of the other words for what lets somebody in.
-const KEYS: &str = r"api.?key|secret|token|clave|schlüssel|chiave|c[oóò]d(?:igo|ice)|\bpin\b";
+const KEYS: &str = r"api.?key|secret(?!ar)|token|clave|schlüssel|chiave|c[oóò]d(?:igo|ice)|\b(?:pin|otp)\b";
+/// A code, when there is a number beside it.
+const CODES: &str = r"\b(?:codes?|mã)\b|رمز|كود|コード|코드|代码|代碼";
 
 const MARK: &str = "[redacted]";
 /// A shorter value is not a key and would scrub ordinary words.
 const MIN_SECRET: usize = 8;
+/// The fewest digits that a card has. With the code of its country a telephone has
+/// fewer.
+const LONG_NUMBER: usize = 13;
 /// Every caller cuts errors to a few hundred characters; a provider's whole
 /// error body is not worth reading.
 const MAX_SCAN: usize = 64 * 1024;
@@ -47,8 +69,22 @@ pub fn remember(values: impl IntoIterator<Item = String>) {
 /// Whether somebody who says this speaks of a password, a key or a code. It
 /// says so too often rather than too rarely.
 pub fn names_a_secret(text: &str) -> bool {
-    static NAMES: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(&format!("{PASSWORDS}|{KEYS}"), IGNORE_CASE));
+    static NAMES: LazyLock<Pattern> = LazyLock::new(|| {
+        let elsewhere = PASSWORDS_ELSEWHERE.join("|");
+        Pattern::new(&format!("{PASSWORDS}|{elsewhere}|{KEYS}"), IGNORE_CASE)
+    });
     NAMES.is_in(text)
+}
+
+/// Whether this names or holds what nobody may keep for the user: a password, a code, a
+/// key, or the number of a card or an account.
+pub fn holds_a_secret(text: &str) -> bool {
+    static A_CODE: LazyLock<Pattern> =
+        LazyLock::new(|| Pattern::new(&format!(r"(?:{CODES}).*\d|\d.*(?:{CODES})"), IGNORE_CASE));
+    // Not everybody writes the same digits.
+    let is_long = |number: &str| number.chars().filter(|c| c.is_numeric()).count() >= LONG_NUMBER;
+    let mut numbers = text.split(|c: char| !(c.is_numeric() || " -.".contains(c)));
+    names_a_secret(text) || A_CODE.is_in(text) || numbers.any(is_long) || redact_provider_text(text) != text
 }
 
 /// Every value in the environment that may be a secret: the keys the settings
@@ -268,6 +304,56 @@ mod tests {
             redact("a zq-secret-1-and-more b zq-secret-1 short"),
             "a [redacted] b [redacted] short"
         );
+    }
+
+    #[test]
+    fn a_code_and_a_card_are_no_more_to_be_kept_than_a_password() {
+        for text in [
+            "my password is hunter2",
+            "la clave del wifi es hunter2",
+            "The code of the door is 4711",
+            "4711 is the door code",
+            "my card is 4111 1111 1111 1111",
+            "Mi cuenta es ES91 2100-0418-4502-0005-1332",
+            &["the build needs ", "abcdef", "ghijkl", "0123456789"].concat(),
+            "it goes with Bearer abc.def-123456",
+            "Ο κωδικός μου είναι hunter2",
+            "Mật khẩu của tôi là hunter2",
+            "Mã cửa là 4711",
+            "كلمة المرور الخاصة بي هي hunter2",
+            "كلمة السر هي hunter2",
+            "رمز الباب هو ٤٧١١",
+            "私のパスワードは hunter2",
+            "暗証番号は4711",
+            "ドアのコードは4711",
+            "내 비밀번호는 hunter2",
+            "와이파이 암호는 hunter2",
+            "记住我的密码是 hunter2",
+            "我的密碼是 hunter2",
+            "驗證碼是4711",
+            "بطاقتي ٤١١١ ١١١١ ١١١١ ١١١١",
+        ] {
+            assert!(holds_a_secret(text), "{text}");
+        }
+        for text in [
+            "My terminal is Ghostty",
+            "My editor is VS Code",
+            "Escribe a Marta de usted",
+            "The invoices are in Documents, 2024 2025 2026",
+            "My room is 12 34 56 78",
+            "The report is at ~/notes/2026/a-long-name-for-a-plan.pdf",
+            "Mi secretaria es Ana",
+            "Το τερματικό μου είναι Ghostty",
+            "Terminal của tôi là Ghostty",
+            "قطاري السريع في الثامنة",
+            "رمز الشركة قطار أزرق",
+            "私のターミナルは Ghostty",
+            "디스크 암호화는 켜 둔다",
+            "私のエディタは VS Code",
+            "我的终端是 Ghostty",
+        ] {
+            assert!(!holds_a_secret(text), "{text}");
+        }
     }
 
     /// Each start of the brain in the app tells it the same ones again.

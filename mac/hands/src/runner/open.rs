@@ -162,11 +162,12 @@ impl Runner {
     }
 
     /// Not every Mac has every page. A title that is no page says nothing: the
-    /// one for the account may be called as the user.
+    /// one for the account may be called as the user. Nor does that of a page
+    /// with this one in it, or the other way round.
     fn shows_another(&self, settings: i32, page: &Page) -> bool {
-        let is_another = |title: String| {
-            let named = self.workspace.find(&format!("{title} settings"));
-            matches!(named, Some(Place::Page(named)) if named != *page)
+        let is_another = |title: String| match self.workspace.find(&format!("{title} settings")) {
+            Some(Place::Page(named)) => named != *page && !named.holds(page) && !page.holds(&named),
+            _ => false,
         };
         !self.shows(settings, page) && self.titles(settings).any(is_another)
     }

@@ -19,6 +19,12 @@ name = "dardo-fixture"
 path = "src/bin/fixture.rs"
 test = false
 
+# A stand-in for the user's Claude Code, for tests of the whole program.
+[[bin]]
+name = "dardo-fixture-claude"
+path = "../console/fixtures/claude.rs"
+test = false
+
 [dependencies]
 dardo-console.workspace = true
 dardo-picture.workspace = true
@@ -27,13 +33,15 @@ dardo-protocol.workspace = true
 [dev-dependencies]
 dardo-console = { workspace = true, features = ["testing"] }
 dardo-lines = { workspace = true, features = ["testing"] }
+tempfile.workspace = true
 
-# Microsoft's own projection of the Windows API, pinned exactly (Cargo.lock
-# holds every transitive crate with its checksum). Only the features used.
-# Checked: 0.62.2, published 2025-10-06 by Microsoft (microsoft/windows-rs),
-# MIT OR Apache-2.0, no build script in `windows` itself.
+# The window of Git Bash, as a test of the whole program has it.
+[target.'cfg(windows)'.dev-dependencies.windows]
+workspace = true
+features = ["Win32_Storage_FileSystem", "Win32_System_Pipes"]
+
 [target.'cfg(windows)'.dependencies.windows]
-version = "=0.62.2"
+workspace = true
 features = [
     "Foundation",
     "Graphics",
@@ -47,7 +55,9 @@ features = [
     "Win32_Graphics_Dxgi",
     "Win32_Graphics_Dxgi_Common",
     "Win32_Graphics_Gdi",
+    "Win32_Security",
     "Win32_System_Com",
+    "Win32_System_Console",
     "Win32_System_LibraryLoader",
     "Win32_System_Ole",
     "Win32_System_RemoteDesktop",
@@ -59,5 +69,6 @@ features = [
     "Win32_UI_Accessibility",
     "Win32_UI_HiDpi",
     "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ]

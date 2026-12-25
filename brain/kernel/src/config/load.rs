@@ -358,8 +358,8 @@ mod tests {
             .to_string()
         };
         assert!(load("/nonexistent/dardo.toml").contains("/nonexistent/dardo.toml"));
-        #[cfg(unix)]
-        assert!(load("/dev/zero").contains("not a regular file"));
+        let folder = std::env::temp_dir();
+        assert!(load(folder.to_str().unwrap()).contains("not a regular file"));
     }
 
     #[test]

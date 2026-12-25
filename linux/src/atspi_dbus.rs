@@ -1,15 +1,20 @@
 //! The AT-SPI bus over zbus (Linux only): the registry's applications, the
-//! pid behind each connection, and per-object Accessible, Component, Text,
-//! Action and EditableText calls. The walk rules live in `atspi`.
+//! pid behind each connection, who got the keys, and per-object Accessible,
+//! Component, Text, Action and EditableText calls. The rules live in `atspi`.
 //!
 //! Only the end-to-end test runs this, against at-spi2-core and a GTK app.
 
-use std::time::Duration;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::{Duration, Instant};
 
+use futures_util::future::{join, join5};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
-use zbus::blocking::Connection;
+use zbus::blocking::{Connection, MessageIterator};
 use zbus::zvariant::{DynamicType, OwnedObjectPath, OwnedValue, Type, Value};
+use zbus::{MatchRule, block_on, message};
 
 use crate::atspi::{NodeInfo, ObjRef, Source, press_action_index, text_length};
 
@@ -21,26 +26,37 @@ const TEXT: &str = "org.a11y.atspi.Text";
 const EDITABLE: &str = "org.a11y.atspi.EditableText";
 const ACTION: &str = "org.a11y.atspi.Action";
 const APPLICATION: &str = "org.a11y.atspi.Application";
+/// What an app answers instead of an element when there is none.
+const NOTHING: &str = "/org/a11y/atspi/null";
 /// ATSPI_COORD_TYPE_SCREEN and ATSPI_COORD_TYPE_WINDOW.
 const COORD_SCREEN: u32 = 0;
 const COORD_WINDOW: u32 = 1;
-/// A busy application must not stall the client.
-const CALL_TIMEOUT: Duration = Duration::from_millis(1500);
 
 fn e<E: std::fmt::Display>(err: E) -> String {
     format!("at-spi: {err}")
 }
 
+fn element((bus, path): (String, OwnedObjectPath)) -> Option<ObjRef> {
+    let path = path.as_str();
+    (path != NOTHING).then(|| ObjRef { bus, path: path.into() })
+}
+
 pub struct DbusSource {
     conn: Connection,
+    /// The process behind each name of the bus. No name is given twice.
+    pids: HashMap<String, u32>,
+    /// The last element that got the keys.
+    keys: Arc<Mutex<Option<ObjRef>>>,
+    /// Until when somebody waits for an answer.
+    end: Option<Instant>,
 }
 
 impl DbusSource {
     /// Connect to the accessibility bus (its address comes from the session
-    /// bus), turning toolkit accessibility on for apps that wait for it.
-    /// Called only for Private mode (an element table of the bound target);
-    /// full-screen sessions never connect, so they never switch it on.
-    pub fn connect() -> Result<DbusSource, String> {
+    /// bus), turning toolkit accessibility on for apps that wait for it. The
+    /// desktop keeps it on afterwards. `patience`: a busy application must not
+    /// stall the client for longer.
+    pub fn connect(patience: Duration) -> Result<DbusSource, String> {
         let session = Connection::session().map_err(e)?;
         // org.a11y.Status.IsEnabled = true: GTK4 and Qt only expose their
         // trees once an assistive technology is announced. Best effort.
@@ -65,10 +81,84 @@ impl DbusSource {
             .map_err(e)?;
         let conn = zbus::blocking::connection::Builder::address(address.as_str())
             .map_err(e)?
-            .method_timeout(CALL_TIMEOUT)
+            .method_timeout(patience)
             .build()
             .map_err(e)?;
-        Ok(DbusSource { conn })
+        Ok(DbusSource {
+            conn,
+            pids: HashMap::new(),
+            keys: Arc::default(),
+            end: None,
+        })
+    }
+
+    /// Hears from now on which element gets the keys.
+    pub fn follow_the_keys(&self) -> Result<(), String> {
+        let rule = MatchRule::builder()
+            .msg_type(message::Type::Signal)
+            .interface("org.a11y.atspi.Event.Object")
+            .map_err(e)?
+            .member("StateChanged")
+            .map_err(e)?
+            .arg(0, "focused")
+            .map_err(e)?
+            .build();
+        let told = MessageIterator::for_match_rule(rule, &self.conn, None).map_err(e)?;
+        // Qt only tells it when somebody has asked for it. The others always do.
+        let asked = &("object:state-changed:focused",);
+        let _: Result<(), String> = self.call(REGISTRY, "/org/a11y/atspi/registry", REGISTRY, "RegisterEvent", asked);
+        let keys = self.keys.clone();
+        let follow = move || {
+            for message in told.flatten() {
+                // What comes after these two is another thing in each toolkit.
+                let said = message.body().deserialize_unchecked::<(String, i32)>();
+                let header = message.header();
+                if let (Ok((_, 1)), Some(bus), Some(path)) = (said, header.sender(), header.path())
+                    && let Ok(mut keys) = keys.lock()
+                {
+                    *keys = Some(ObjRef {
+                        bus: bus.to_string(),
+                        path: path.to_string(),
+                    });
+                }
+            }
+        };
+        let thread = thread::Builder::new().name("dardo-keys".into()).spawn(follow);
+        thread.map(|_| ()).map_err(e)
+    }
+
+    async fn ask<B, R>(&self, dest: &str, path: &str, iface: &str, method: &str, body: &B) -> Result<R, String>
+    where
+        B: Serialize + DynamicType,
+        R: DeserializeOwned + Type,
+    {
+        if self.end.is_some_and(|end| Instant::now() >= end) {
+            return Err(e("nobody waits for it any more"));
+        }
+        let bus = self.conn.inner();
+        let reply = bus.call_method(Some(dest), path, Some(iface), method, body).await;
+        reply.map_err(e)?.body().deserialize::<R>().map_err(e)
+    }
+
+    async fn property<T>(&self, dest: &str, path: &str, iface: &str, name: &str) -> Result<T, String>
+    where
+        T: TryFrom<OwnedValue>,
+        T::Error: std::fmt::Display,
+    {
+        let asked = (iface, name);
+        let value: OwnedValue = self
+            .ask(dest, path, "org.freedesktop.DBus.Properties", "Get", &asked)
+            .await?;
+        T::try_from(value).map_err(e)
+    }
+
+    /// `[x, y, w, h]`. `None`: it has no place.
+    async fn extents(&self, o: &ObjRef, of: u32) -> Option<[i32; 4]> {
+        let asked = (of,);
+        let place = self
+            .ask::<_, (i32, i32, i32, i32)>(&o.bus, &o.path, COMPONENT, "GetExtents", &asked)
+            .await;
+        place.ok().map(|(x, y, w, h)| [x, y, w, h])
     }
 
     fn call<B, R>(&self, dest: &str, path: &str, iface: &str, method: &str, body: &B) -> Result<R, String>
@@ -76,12 +166,7 @@ impl DbusSource {
         B: Serialize + DynamicType,
         R: DeserializeOwned + Type,
     {
-        self.conn
-            .call_method(Some(dest), path, Some(iface), method, body)
-            .map_err(e)?
-            .body()
-            .deserialize::<R>()
-            .map_err(e)
+        block_on(self.ask(dest, path, iface, method, body))
     }
 
     fn prop<T>(&self, dest: &str, path: &str, iface: &str, name: &str) -> Result<T, String>
@@ -89,17 +174,12 @@ impl DbusSource {
         T: TryFrom<OwnedValue>,
         T::Error: std::fmt::Display,
     {
-        let v: OwnedValue = self.call(dest, path, "org.freedesktop.DBus.Properties", "Get", &(iface, name))?;
-        T::try_from(v).map_err(e)
+        block_on(self.property(dest, path, iface, name))
     }
 
     fn below(&self, bus: &str, path: &str) -> Result<Vec<ObjRef>, String> {
         let kids: Vec<(String, OwnedObjectPath)> = self.call(bus, path, ACCESSIBLE, "GetChildren", &())?;
-        let kids = kids.into_iter().map(|(bus, path)| ObjRef {
-            bus,
-            path: path.as_str().to_string(),
-        });
-        Ok(kids.collect())
+        Ok(kids.into_iter().filter_map(element).collect())
     }
 
     /// Application names for `--private`, with each application's pid.
@@ -123,40 +203,71 @@ impl Source for DbusSource {
     }
 
     fn pid(&mut self, bus: &str) -> Option<u32> {
-        self.call(
+        if let Some(pid) = self.pids.get(bus) {
+            return Some(*pid);
+        }
+        let pid = self.call(
             "org.freedesktop.DBus",
             "/org/freedesktop/DBus",
             "org.freedesktop.DBus",
             "GetConnectionUnixProcessID",
             &(bus,),
-        )
-        .ok()
+        );
+        let pid = pid.ok()?;
+        self.pids.insert(bus.into(), pid);
+        Some(pid)
     }
 
+    /// Everything is asked at once: one by one an app would be asked hundreds
+    /// of times for what is around a button.
     fn info(&mut self, o: &ObjRef) -> Result<NodeInfo, String> {
         let (b, p) = (o.bus.as_str(), o.path.as_str());
-        let interfaces: Vec<String> = self.call(b, p, ACCESSIBLE, "GetInterfaces", &())?;
-        let extents = |of: u32| {
-            let place = self.call::<_, (i32, i32, i32, i32)>(b, p, COMPONENT, "GetExtents", &(of,));
-            place.ok().map(|(x, y, w, h)| [x, y, w, h])
-        };
-        let has_place = interfaces.iter().any(|i| i == COMPONENT);
-        let on_screen = has_place.then(|| extents(COORD_SCREEN)).flatten();
-        let is_nowhere = matches!(on_screen, Some([0, 0, ..]));
+        let kind = join5(
+            self.ask::<_, Vec<String>>(b, p, ACCESSIBLE, "GetInterfaces", &()),
+            self.ask::<_, u32>(b, p, ACCESSIBLE, "GetRole", &()),
+            self.ask::<_, String>(b, p, ACCESSIBLE, "GetRoleName", &()),
+            self.ask::<_, Vec<u32>>(b, p, ACCESSIBLE, "GetState", &()),
+            self.extents(o, COORD_SCREEN),
+        );
+        let names = join(
+            self.property::<String>(b, p, ACCESSIBLE, "Name"),
+            self.property::<String>(b, p, ACCESSIBLE, "Description"),
+        );
+        let (kind, (name, description)) = block_on(join(kind, names));
+        let (interfaces, role, role_name, states, extents) = kind;
+        let is_nowhere = matches!(extents, Some([0, 0, ..]));
         Ok(NodeInfo {
-            role: self.call(b, p, ACCESSIBLE, "GetRole", &())?,
-            role_name: self.call(b, p, ACCESSIBLE, "GetRoleName", &())?,
-            name: self.prop(b, p, ACCESSIBLE, "Name").unwrap_or_default(),
-            description: self.prop(b, p, ACCESSIBLE, "Description").unwrap_or_default(),
-            states: self.call(b, p, ACCESSIBLE, "GetState", &())?,
-            interfaces,
-            extents: on_screen,
-            in_window: is_nowhere.then(|| extents(COORD_WINDOW)).flatten(),
+            role: role?,
+            role_name: role_name?,
+            name: name.unwrap_or_default(),
+            description: description.unwrap_or_default(),
+            states: states?,
+            interfaces: interfaces?,
+            extents,
+            in_window: is_nowhere.then(|| block_on(self.extents(o, COORD_WINDOW))).flatten(),
         })
     }
 
     fn children(&mut self, o: &ObjRef) -> Result<Vec<ObjRef>, String> {
         self.below(&o.bus, &o.path)
+    }
+
+    fn parent(&mut self, o: &ObjRef) -> Result<Option<ObjRef>, String> {
+        self.prop(&o.bus, &o.path, ACCESSIBLE, "Parent").map(element)
+    }
+
+    fn at(&mut self, o: &ObjRef, [x, y]: [i32; 2], in_window: bool) -> Option<ObjRef> {
+        let of = if in_window { COORD_WINDOW } else { COORD_SCREEN };
+        let there = self.call(&o.bus, &o.path, COMPONENT, "GetAccessibleAtPoint", &(x, y, of));
+        there.ok().and_then(element)
+    }
+
+    fn last_focused(&mut self) -> Option<ObjRef> {
+        self.keys.lock().ok()?.clone()
+    }
+
+    fn until(&mut self, end: Instant) {
+        self.end = Some(end);
     }
 
     fn text(&mut self, o: &ObjRef, max: i32) -> Option<String> {

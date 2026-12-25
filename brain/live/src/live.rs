@@ -7,13 +7,13 @@ use std::pin::pin;
 use std::rc::Rc;
 use std::time::Duration;
 
-use dardo_gate::stops_nothing;
+use dardo_gate::{Reply, stops_nothing};
 use dardo_kernel::job::unless;
 use dardo_kernel::online::Online;
 use dardo_kernel::phrases::Phrases;
 use dardo_kernel::speech::Samples;
 use dardo_kernel::{Conversation, Job, ModelError, Recognizer, SpeechError};
-use dardo_speech::{is_cancel, is_murmur, is_mute, is_stop, may_be_for_dardo};
+use dardo_speech::{ends_with_para_dardo, is_cancel, is_murmur, is_mute, is_stop};
 use dardo_text::tongue::Tongue;
 use tokio::sync::SetOnce;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
@@ -412,7 +412,7 @@ impl Talk {
             self.mind.tools.serves_the_user(true);
             self.mind.tongue.hears(words);
             history.hears(words, self.mind.tongue);
-            if may_be_for_dardo(said) {
+            if ends_with_para_dardo(said) {
                 history.note(FOR_WHOM);
             }
             if let Some((said, means)) = self.user.shortcut() {
@@ -533,7 +533,12 @@ impl Talk {
                 Event::Heard(Heard::Paused(said)) => {
                     let was_noise = take(&mut holds) && said.as_ref().is_ok_and(|words| is_noise(words));
                     // A no is for the model, too: it may be about the rest of it.
-                    user.answers(said, stops_nothing) || was_noise
+                    let line = user.asked.clone();
+                    let lets_it_go = |words: &str| {
+                        let reply = line.as_ref().and_then(|line| line.reply(words, Some(line)));
+                        stops_nothing(words) || reply == Some(Reply::Yes)
+                    };
+                    user.answers(said, lets_it_go) || was_noise
                 }
                 Event::Stop | Event::Note(_) | Event::AppAsks(_) => false,
             };

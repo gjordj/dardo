@@ -4,7 +4,6 @@
 use std::time::Duration;
 
 use dardo_kernel::egress::gets_words;
-use dardo_kernel::online::OFFLINE;
 use dardo_kernel::{Config, Job};
 use futures_util::StreamExt;
 use futures_util::stream::{once, poll_fn};
@@ -81,8 +80,8 @@ impl App {
         self.errands.cancel(&Errand::Download);
         self.view.speech = self.ports.brains.speech_models();
         let why = done.err().map(|why| match self.mind.online.is() {
-            true => format!("The speech model did not come: {why}. I try again by myself."),
-            false => self.tongue.pick(OFFLINE).into(),
+            true => (self.shown().notices.speech_model_failed)(&why),
+            false => self.offline().into(),
         });
         // It is tried again and again, and the same reason is no news.
         if let Some(why) = why.as_ref().filter(|why| self.why_it_did_not_come() != Some(*why)) {

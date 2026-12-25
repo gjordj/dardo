@@ -5,21 +5,23 @@
 use std::rc::Rc;
 use std::time::Duration;
 
-use dardo_gate::{AskedFor, is_password, sends_with_return, takes_text};
-use dardo_instant::{self as phrases, Intent, Situation, did_not_run, pixel_at, recognize};
+use dardo_gate::{AskedFor, is_password, nothing_paid, sends_with_return, takes_text};
+use dardo_instant::{self as phrases, Intent, Situation, by_name, did_not_run, pixel_at, recognize};
 use dardo_kernel::{Frame, Platform};
 use dardo_lines::apps::how_many_tabs;
 use dardo_lines::called::fit;
 use dardo_lines::paths::is_path;
-use dardo_lines::{Element, Tab, quote};
-use dardo_live::Ordered;
+use dardo_lines::{Element, Tab, Verb, quote};
+use dardo_live::{Ordered, is_named, is_still, one_command, one_named, one_switch};
 use dardo_planner::{Ended, How, WHY_BEHIND, lists_names, told_behind, told_unread, why_unread};
 use dardo_protocol::brain::{Point, Unread};
-use dardo_protocol::{Mode, NotDone};
+use dardo_protocol::{AxPlace, Mode, NotDone};
 use dardo_text::tongue::Tongue;
+use tokio::time::timeout;
 
 use super::asked::{Asked, Cause};
 use super::floor::Turn;
+use super::remembered::theirs;
 use super::workplace::{INTERRUPTED, Workplace};
 
 /// Of an error the app shows as one about such a command.
@@ -28,6 +30,10 @@ pub const CODE: &str = "instant";
 /// How long a text waits to hear what has the keys. A model that looks for its
 /// place takes longer than most apps on a busy computer.
 const SAYS_WITHIN: Duration = Duration::from_secs(2);
+/// How long the app may look for what they named, on the screen and in its closed
+/// menus together, and once more at what lies there. A model waits for that when
+/// there is none.
+const FINDS_WITHIN: Duration = Duration::from_millis(300);
 /// How long a text waits for the screen, if it needs it.
 const COMES_WITHIN: Duration = Duration::from_secs(15);
 
@@ -48,6 +54,16 @@ const HAS_NO_PLACE: [&str; 2] = [
     "click where the text goes, and say it again",
     "haz clic donde va el texto y dilo otra vez",
 ];
+const HAS_NO_BUTTON: [&str; 2] = [
+    "I see no button of that name, or more than one",
+    "no veo ningún botón que se llame así, o hay más de uno",
+];
+const HAS_NO_SWITCH: [&str; 2] = [
+    "I see no switch of that name, or more than one",
+    "no veo ningún interruptor que se llame así, o hay más de uno",
+];
+/// For a model that reads what came of it.
+pub const IS_SO: &str = "nothing to press, the switch stands so already";
 const STOPPED: [&str; 2] = ["stopped", "se ha parado"];
 const DENIED: [&str; 2] = ["blocked by the safety gate", "lo ha parado el filtro de seguridad"];
 const ANSWERED: [&str; 2] = ["you said something else", "has dicho otra cosa"];
@@ -58,19 +74,52 @@ pub struct Instant {
     /// Where the user pointed when they said it.
     pointer: Option<Point>,
     overheard: bool,
+    /// What they named, when somebody has looked for it.
+    named: Option<Named>,
+}
+
+/// What goes by the name that they said.
+#[derive(Clone)]
+enum Named {
+    OnScreen(Box<Element>),
+    /// In a closed menu, by the way to it.
+    InMenu(String),
+    /// A switch that stands as they want it.
+    IsSo,
 }
 
 impl Instant {
     /// `None`: a model has to read it. `overheard`: by a microphone that is
     /// always open.
     pub fn read(title: &str, pointer: Option<Point>, overheard: bool, place: &Workplace) -> Option<Instant> {
-        let intent = in_situation(overheard, place, |situation| recognize(title, situation));
+        let intent = in_situation(overheard, place, |situation| recognize(title, situation))?;
+        Some(Instant {
+            title: title.into(),
+            intent: meant(intent, place)?,
+            pointer,
+            overheard,
+            named: None,
+        })
+    }
+
+    /// "Press Save" or "turn off Bluetooth", when the app can say what is on the
+    /// screen. Only that tells whether there is such a button.
+    pub fn named(title: &str, overheard: bool, place: &Workplace) -> Option<Instant> {
+        let sees = place.terms.can("ax.query") && place.terms.can("ax.at") && place.terms.mode() != Mode::Guide;
+        let intent = if sees { by_name(title, overheard) } else { None };
         intent.map(|intent| Instant {
             title: title.into(),
             intent,
-            pointer,
+            pointer: None,
             overheard,
+            named: None,
         })
+    }
+
+    /// With what they named. `None`: a model has to find it.
+    pub async fn found(self, place: &Workplace) -> Option<Instant> {
+        let named = Some(self.now_there(place).await?);
+        Some(Instant { named, ..self })
     }
 
     /// What an app asks in front of the user, once everything has stopped: they
@@ -83,6 +132,7 @@ impl Instant {
             intent: Intent::Cancel { any: !was_busy },
             pointer: None,
             overheard: false,
+            named: None,
         })
     }
 
@@ -115,6 +165,8 @@ impl Instant {
             (None, Intent::Type(dictation)) if dictation.is_sent => Cause::this_message(),
             (None, Intent::Send { .. }) => Cause::this_message(),
             (None, Intent::Type(_)) => Cause::this_text(),
+            // Their words are not the line: the name may be one in another language.
+            (None, _) if self.goes_by_name() => Cause::request(self.title.clone()),
             (None, _) => Cause::this_line(),
         };
         Cause {
@@ -126,6 +178,7 @@ impl Instant {
     /// Do it in this turn. The answer is what came of it.
     pub async fn run(&self, place: &Rc<Workplace>, turn: Turn) -> Ordered {
         let came = match self.lines(place).await {
+            Ok(Some(lines)) if lines.is_empty() => Ordered::Done(IS_SO.into()),
             Ok(Some(lines)) => {
                 let ended = place.act(Rc::new(turn), Asked::once(self.cause(None)), lines).await;
                 self.came(place, ended.map_err(|refusal| refusal.to_string())).await
@@ -145,7 +198,8 @@ impl Instant {
     }
 
     /// Its lines, for the screen as it is now. `None`: a model has to find
-    /// where a text goes, or how it is sent. The error is for the user.
+    /// where a text goes, how it is sent, or what they named. None at all: it is so
+    /// already. The error is for the user.
     pub async fn lines(&self, place: &Workplace) -> Result<Option<Vec<String>>, String> {
         let is_about_itself = matches!(self.intent, Intent::Clear | Intent::Report);
         if place.terms.mode() == Mode::Guide && !is_about_itself {
@@ -165,9 +219,29 @@ impl Instant {
         }
         let frame = screen.ring.newest();
         let frame = frame.unwrap_or_else(|| Rc::new(Frame::unseen(place.clock.now())));
-        let pointer = self.pointer.as_ref().and_then(|point| pixel_at(point, &frame));
+        let pointer = match self.goes_by_name() {
+            true => match self.now_there(place).await {
+                None => return Ok(None),
+                Some(Named::IsSo) => return Ok(Some(vec![])),
+                Some(Named::InMenu(way)) => return Ok(Some(vec![Verb::Choose(way).to_string()])),
+                Some(Named::OnScreen(control)) => Some(control.area.center()),
+            },
+            false => self.pointer.as_ref().and_then(|point| pixel_at(point, &frame)),
+        };
         let lines = self.intent.lines(&frame, pointer);
         lines.map(Some).map_err(|error| error.told(place.tongue()))
+    }
+
+    /// What they named, if it can be pressed now.
+    async fn now_there(&self, place: &Workplace) -> Option<Named> {
+        let look = async {
+            let named = match &self.named {
+                Some(named) => named.clone(),
+                None => find(&self.intent, place).await?,
+            };
+            named.is_there(place).await.then_some(named)
+        };
+        timeout(FINDS_WITHIN, look).await.ok()?
     }
 
     /// Whether what is typed now lands in a text. Nobody has to see the screen
@@ -216,9 +290,14 @@ impl Instant {
         why
     }
 
-    /// No model could look for the place of the text.
+    /// No model could look for the place of the text, or for what they named.
     pub fn has_no_place(&self, place: &Workplace) -> String {
-        self.did_not_run(place, place.tongue().pick(HAS_NO_PLACE))
+        let why = match self.intent {
+            Intent::Button(_) => HAS_NO_BUTTON,
+            Intent::Switch(..) => HAS_NO_SWITCH,
+            _ => HAS_NO_PLACE,
+        };
+        self.did_not_run(place, place.tongue().pick(why))
     }
 
     fn did_not_run(&self, place: &Workplace, why: &str) -> String {
@@ -244,6 +323,7 @@ impl Instant {
             How::Ran | How::StayedBehind | How::WasOpen | How::InNoPicture | How::WouldAsk => None,
             How::Denied(_) => Some(failed(tongue.pick(DENIED))),
             How::Answered(_) => Some(failed(tongue.pick(ANSWERED))),
+            How::Gone => Some(Ordered::Failed(nothing_paid(tongue).into())),
             How::Skipped(why) => Some(failed(why)),
             How::Failed(why) => Some(match NotDone::of(why) {
                 // Somebody can look what lies there, or whether it came up after all.
@@ -256,6 +336,10 @@ impl Instant {
                 // number can mean no other.
                 Some(NotDone::OpenNotFound | NotDone::NoTab) if how_many_tabs(why).is_none() => {
                     unknown(why, Some(self.did(line)))
+                }
+                // It was there when the app told of it, and nothing was pressed.
+                Some(NotDone::NoCommand | NotDone::ElementDisabled | NotDone::StaleTarget) if self.goes_by_name() => {
+                    unknown(why, None)
                 }
                 // Somebody has to look at what is there now.
                 Some(NotDone::NotClosed | NotDone::AsksFirst) => unknown(why, Some(self.did(line))),
@@ -280,6 +364,10 @@ impl Instant {
         }
         let ran: Vec<String> = lines.iter().map(|line| self.did(line)).collect();
         Ordered::Done(ran.join(", "))
+    }
+
+    fn goes_by_name(&self) -> bool {
+        matches!(self.intent, Intent::Button(_) | Intent::Switch(..))
     }
 
     fn opens_a_path(&self) -> bool {
@@ -311,11 +399,21 @@ pub async fn first_step(words: &str, overheard: bool, place: &Workplace) -> Opti
         return None;
     }
     let step = in_situation(overheard, place, |situation| phrases::first_step(words, situation))?;
+    let step = meant(step, place)?;
     let is_open = |name: &str| place.config.open.list().iter().any(|there| fit(name, there).is_some());
     match step {
         Intent::Open(name) if place.client.has_app(&name).await => Some(format!("open {}", quote(&name))),
         Intent::Tab(Tab::Named(name)) if is_open(&name) => Some(format!("tab {}", quote(&name))),
         _ => None,
+    }
+}
+
+/// "The terminal" is the one that they said is theirs. `None`: a model has to read
+/// which that is.
+fn meant(intent: Intent, place: &Workplace) -> Option<Intent> {
+    match intent {
+        Intent::Open(name) => theirs(name, &place.config).map(Intent::Open),
+        intent => Some(intent),
     }
 }
 
@@ -340,6 +438,49 @@ fn in_situation<T>(overheard: bool, place: &Workplace, read: impl FnOnce(&Situat
         open: &open,
         apps: &apps,
     })
+}
+
+/// The one thing that is called so: a control on the screen, or else a command of
+/// a closed menu, when nothing on the screen has that name.
+async fn find(intent: &Intent, place: &Workplace) -> Option<Named> {
+    // Before the first picture the app lists nothing, and yet there may be one.
+    if !place.screen.is_seen() {
+        return None;
+    }
+    let on_screen = |control: &Element| Named::OnScreen(control.clone().into());
+    let elements = place.client.in_front(FINDS_WITHIN).await?;
+    let names = match intent {
+        Intent::Button(names) => names,
+        Intent::Switch(names, on) => {
+            let switch = one_switch(names, &elements)?;
+            let is_so = switch.is_on() == Some(*on);
+            return Some(if is_so { Named::IsSo } else { on_screen(switch) });
+        }
+        _ => return None,
+    };
+    if let Some(control) = one_named(names, &elements) {
+        return Some(on_screen(control));
+    }
+    if is_named(names, &elements) || !place.terms.can("ax.menus") {
+        return None;
+    }
+    let commands = place.client.commands(FINDS_WITHIN).await?;
+    one_command(names, &commands).map(|command| Named::InMenu(command.way()))
+}
+
+impl Named {
+    /// Whether a click in the middle of it presses it, and nothing that is over it
+    /// or came in its place. A command is looked up again by whoever chooses it.
+    async fn is_there(&self, place: &Workplace) -> bool {
+        let Named::OnScreen(control) = self else { return true };
+        let (x, y) = control.area.center();
+        let Some(frame) = place.screen.ring.newest() else {
+            return false;
+        };
+        let frame_seq = frame.seq as u32;
+        let there = place.client.under(AxPlace { x, y, frame_seq }).await;
+        there.is_some_and(|there| is_still(control, &there))
+    }
 }
 
 /// What has the keys, of an app that can tell.
@@ -1083,6 +1224,7 @@ mod tests {
             ran(vec![How::Ran, How::Failed(why())]),
             ran(vec![How::Denied(why())]),
             ran(vec![How::Answered(why())]),
+            ran(vec![How::Gone]),
             ran(vec![]),
             Err(INTERRUPTED.into()),
         ] {

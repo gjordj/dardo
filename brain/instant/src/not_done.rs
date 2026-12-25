@@ -65,6 +65,7 @@ fn said(code: NotDone) -> [&'static str; 2] {
         ],
         NotDone::Interrupted => ["interrupted", "se ha interrumpido"],
         NotDone::ModeUnavailable => ["that mode is not available", "ese modo no está disponible"],
+        NotDone::NoCommand => ["no menu has that", "ningún menú tiene esa opción"],
         NotDone::NoEcho => ["the terminal does not show the text", "el terminal no muestra el texto"],
         NotDone::NoSuchText => ["nothing there has these words", "no hay nada con esas palabras"],
         NotDone::NoTab => [

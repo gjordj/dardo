@@ -1,0 +1,2 @@
+open "https://example.com" or open "mailto:user@example.com" (draft only, never sends; encode spaces as %20)
+open "Name"               (open an app, a folder or a page of the system's settings, or switch to an app: open "Firefox")

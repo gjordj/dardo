@@ -39,10 +39,12 @@ pub fn delete(path: &Path) -> io::Result<()> {
     }
 }
 
-/// The system's words without the number Rust adds: "Permission denied".
+/// The system's words without the number Rust adds: "Permission denied". Those of
+/// Windows are a whole sentence, and here they are a part of one.
 pub fn reason(error: &io::Error) -> String {
     let text = error.to_string();
-    text.split(" (os error").next().unwrap_or(&text).to_owned()
+    let words = text.split(" (os error").next().unwrap_or(&text);
+    words.trim_end_matches('.').to_owned()
 }
 
 /// A folder that is there keeps the rights its owner gave it.
@@ -108,12 +110,15 @@ mod tests {
 
     #[test]
     fn a_system_error_is_told_in_words() {
-        let words = match cfg!(windows) {
-            true => "The system cannot find the file specified.",
-            false => "No such file or directory",
-        };
-        assert_eq!(reason(&io::Error::from_raw_os_error(2)), words);
-        assert_eq!(reason(&io::Error::other("mine")), "mine");
+        let told = |error: &str| reason(&io::Error::other(error));
+        assert_eq!(
+            told("No such file or directory (os error 2)"),
+            "No such file or directory"
+        );
+        assert_eq!(told("Access is denied. (os error 5)"), "Access is denied");
+        assert_eq!(told("mine"), "mine");
+        let words = reason(&io::Error::from_raw_os_error(2));
+        assert!(!words.is_empty() && !words.contains("os error"), "{words}");
     }
 
     #[test]

@@ -2,9 +2,9 @@
 //! taking it away from the other apps.
 //!
 //! X11: XInput2 raw events on the root window (every key, button and motion,
-//! whatever window has focus). Events from an XTest device are the agent's
-//! own (drive mode posts through XTest), so they carry `EVENT_TAG` and the
-//! arbiter ignores them.
+//! whatever window has focus). In Drive mode Dardo posts through XTest, so what
+//! comes from there is its own: it carries `EVENT_TAG` and the arbiter ignores
+//! it. In any other mode it is a user who sits elsewhere (x11vnc and the like).
 //!
 //! Wayland: a client can not see global keys. The GlobalShortcuts portal
 //! binds a stop shortcut the user confirms in the compositor; any activation
@@ -12,6 +12,8 @@
 //!
 //! The OS side runs on its own thread and sends here through a channel.
 
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, TryRecvError, channel};
 use std::time::Instant;
 
@@ -26,9 +28,38 @@ pub const XI_RAW_BUTTON_PRESS: u16 = 15;
 pub const XI_RAW_BUTTON_RELEASE: u16 = 16;
 pub const XI_RAW_MOTION: u16 = 17;
 
+/// Whether the user pressed or turned something, for the hands: in the middle
+/// of a line nobody reads the channel.
+#[derive(Debug, Clone, Default)]
+pub struct Touched(Arc<AtomicBool>);
+
+impl Touched {
+    pub fn note(&self, event: &UserEvent) {
+        let kind = event.kind;
+        if event.tag != EVENT_TAG
+            && matches!(
+                kind,
+                UserEventKind::KeyDown { .. } | UserEventKind::MouseDown | UserEventKind::Scroll
+            )
+        {
+            self.stop();
+        }
+    }
+
+    /// They pressed the shortcut, or end the program.
+    pub fn stop(&self) {
+        self.0.store(true, Ordering::Relaxed);
+    }
+
+    /// Since this was last asked.
+    pub fn take(&self) -> bool {
+        self.0.swap(false, Ordering::Relaxed)
+    }
+}
+
 /// One raw XI2 event to a user event. `escape` are the keycodes that carry
-/// the Escape keysym; `xtest` the XTest slave device ids.
-pub fn from_raw(evtype: u16, detail: u32, sourceid: u16, escape: &[u32], xtest: &[u16], t: f64) -> Option<UserEvent> {
+/// the Escape keysym; `own` the devices that only Dardo uses.
+pub fn from_raw(evtype: u16, detail: u32, sourceid: u16, escape: &[u32], own: &[u16], t: f64) -> Option<UserEvent> {
     let kind = match evtype {
         XI_RAW_KEY_PRESS => UserEventKind::KeyDown {
             escape: escape.contains(&detail),
@@ -41,7 +72,7 @@ pub fn from_raw(evtype: u16, detail: u32, sourceid: u16, escape: &[u32], xtest: 
         XI_RAW_MOTION => UserEventKind::MouseMove,
         _ => return None,
     };
-    let tag = if xtest.contains(&sourceid) { EVENT_TAG } else { 0 };
+    let tag = if own.contains(&sourceid) { EVENT_TAG } else { 0 };
     Some(UserEvent { kind, tag, t })
 }
 
@@ -52,7 +83,10 @@ pub fn is_xtest_device(name: &str) -> bool {
 
 /// Shortcut id bound through the GlobalShortcuts portal.
 pub const STOP_SHORTCUT_ID: &str = "dardo-stop";
-pub const STOP_SHORTCUT_TRIGGER: &str = "LOGO+Escape";
+/// What Dardo proposes: Super+Backspace. It has to be free. GNOME keeps Super+Escape
+/// and Super+Shift+Escape for itself, and its portal says all the same that they
+/// are bound: they would stop nothing.
+pub const STOP_SHORTCUT_TRIGGER: &str = "LOGO+BackSpace";
 
 /// What the OS side sends to the session.
 #[derive(Debug, Clone, PartialEq)]
@@ -64,8 +98,13 @@ pub enum Signal {
     Stop,
 }
 
-pub fn shortcut_activated(id: &str) -> Option<Signal> {
-    (id == STOP_SHORTCUT_ID).then_some(Signal::Stop)
+/// What the session is told of a shortcut. The hands stop at once.
+pub fn shortcut_activated(id: &str, hands: &Touched) -> Option<Signal> {
+    if id != STOP_SHORTCUT_ID {
+        return None;
+    }
+    hands.stop();
+    Some(Signal::Stop)
 }
 
 /// The stop shortcut only counts when the compositor says which keys trigger
@@ -158,11 +197,20 @@ pub fn user(mode: Mode, monitor: Result<Monitor, String>) -> Result<UserMonitor,
         Ok(mut monitor) => Ok(Box::new(move || monitor.drain())),
         Err(_) if mode.posts_nothing() => Ok(Box::new(|| Ok(vec![]))),
         Err(why) => Err(format!(
-            "{} mode needs a way to stop Dardo (Esc twice on X11, the shortcut you confirm on Wayland), and there \
-             is none: {why}",
-            mode.as_str()
+            "{} mode needs a way to stop Dardo: Esc twice on X11, or on Wayland the shortcut that you confirm, which \
+             GNOME has since version 48. {}",
+            mode.as_str(),
+            instead(&why)
         )),
     }
+}
+
+/// What whoever cannot use this desktop as it is can do.
+pub fn instead(why: &str) -> String {
+    format!(
+        "There is none here. Log in to a session with X11 (Xorg), or watch first with --mode dry-run. What the \
+         desktop says: {why}"
+    )
 }
 
 #[cfg(test)]
@@ -223,6 +271,23 @@ mod tests {
         assert!(!is_xtest_device("AT Translated Set 2 keyboard"));
     }
 
+    #[test]
+    fn a_press_of_the_user_is_known_in_the_middle_of_a_line() {
+        let touched = Touched::default();
+        let hands = touched.clone();
+        for (event, source, is_one) in [
+            (XI_RAW_KEY_PRESS, 3, true),
+            (XI_RAW_BUTTON_PRESS, 3, true),
+            // The agent's own, a finger that goes up, and a nudge.
+            (XI_RAW_KEY_PRESS, 5, false),
+            (XI_RAW_KEY_RELEASE, 3, false),
+            (XI_RAW_MOTION, 3, false),
+        ] {
+            touched.note(&from_raw(event, 38, source, &[], &[5], 0.0).unwrap());
+            assert_eq!((hands.take(), hands.take()), (is_one, false), "{event} of {source}");
+        }
+    }
+
     fn started() -> (Monitor, Sender<Signal>) {
         let mut system = None;
         let monitor = Monitor::start(|sender| {
@@ -246,9 +311,13 @@ mod tests {
         let key = from_raw(XI_RAW_KEY_PRESS, 38, 3, &[9], &[], 0.1).unwrap();
         system.send(Signal::User(key)).unwrap();
         assert_eq!(monitor.drain(), Ok(vec![key]));
-        system.send(shortcut_activated(STOP_SHORTCUT_ID).unwrap()).unwrap();
+        let hands = Touched::default();
+        assert_eq!((shortcut_activated("other", &hands), hands.take()), (None, false));
+        system
+            .send(shortcut_activated(STOP_SHORTCUT_ID, &hands).unwrap())
+            .unwrap();
+        assert!(hands.take(), "they stop in the middle of a line");
         assert!(stops(monitor.drain().unwrap()));
-        assert_eq!(shortcut_activated("other"), None);
         drop(system);
         assert_eq!(
             [monitor.drain(), monitor.drain()],
@@ -265,19 +334,30 @@ mod tests {
         }
         let why = user(Mode::Background, none()).err().unwrap();
         assert!(why.starts_with("background mode needs a way to stop"), "{why}");
-        assert!(why.ends_with(": An app id is required"), "{why}");
+        assert!(
+            why.contains("--mode dry-run") && why.ends_with(": An app id is required"),
+            "{why}"
+        );
         let (monitor, system) = started();
         let mut user = user(Mode::Background, Ok(monitor)).unwrap();
         system.send(Signal::Stop).unwrap();
         assert!(stops(user().unwrap()) && user() == Ok(vec![]));
     }
 
+    /// And whoever reads the guides knows them.
+    #[test]
+    fn the_keys_that_stop_it_are_none_that_a_desktop_keeps_for_itself() {
+        assert!(!STOP_SHORTCUT_TRIGGER.ends_with("Escape"), "{STOP_SHORTCUT_TRIGGER}");
+        let guides = [include_str!("../README.md"), include_str!("../packaging/README.txt")];
+        assert!(guides.iter().all(|guide| guide.contains("Super+Backspace")));
+    }
+
     #[test]
     fn the_stop_shortcut_needs_keys_the_compositor_bound() {
         let s = |id: &str, t: &str| (id.to_string(), t.to_string());
         assert_eq!(
-            bound_trigger(&[s(STOP_SHORTCUT_ID, "Super+Escape")]),
-            Ok("Super+Escape".into())
+            bound_trigger(&[s(STOP_SHORTCUT_ID, "Press <super>BackSpace")]),
+            Ok("Press <super>BackSpace".into())
         );
         assert!(bound_trigger(&[s(STOP_SHORTCUT_ID, "  ")]).is_err());
         assert!(bound_trigger(&[s("other", "Ctrl+Q")]).is_err());

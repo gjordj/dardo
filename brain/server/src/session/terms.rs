@@ -3,7 +3,7 @@
 use std::cell::Cell;
 use std::collections::HashSet;
 
-use dardo_gate::Asks;
+use dardo_gate::{Asks, May};
 use dardo_kernel::{Config, Platform};
 use dardo_protocol::Mode;
 use dardo_protocol::brain::{Capture, SessionCreate, SessionUpdate};
@@ -28,6 +28,7 @@ pub struct Terms {
     /// The settings of the brain want the user to be asked first.
     confirmations: bool,
     ultra_fast: Cell<bool>,
+    may: Cell<May>,
     capabilities: HashSet<String>,
     modes: Vec<Mode>,
     drive_allowed: bool,
@@ -58,6 +59,7 @@ impl Terms {
             asks: Cell::new(Asks::First),
             confirmations: config.confirmations,
             ultra_fast: Cell::new(false),
+            may: Cell::default(),
             capabilities,
             modes: asked.modes,
             drive_allowed: ours || config.drive_allowed,
@@ -69,6 +71,9 @@ impl Terms {
             mode: Some(asked.mode),
             confirmations: Some(asked.confirmations.unwrap_or(config.confirmations)),
             ultra_fast: asked.ultra_fast,
+            sends: asked.sends,
+            pays: asked.pays,
+            signs_in: asked.signs_in,
         })?;
         Ok(terms)
     }
@@ -87,12 +92,26 @@ impl Terms {
         if let Some(ultra_fast) = changed.ultra_fast {
             self.ultra_fast.set(ultra_fast);
         }
+        let may = self.may.get();
+        self.may.set(May {
+            sends: changed.sends.unwrap_or(may.sends),
+            // They have to see it coming, to stop it.
+            pays: changed
+                .pays
+                .map_or(may.pays, |pays| pays && self.ours && self.can("countdown")),
+            signs_in: changed.signs_in.map_or(may.signs_in, |signs_in| signs_in && self.ours),
+        });
         changed.mode.map_or(Ok(()), |mode| self.switch(mode))
     }
 
     /// How the user hears of what they did not ask for.
     pub fn asks(&self) -> Asks {
         self.asks.get()
+    }
+
+    /// What the user lets it do without asking them.
+    pub fn may(&self) -> May {
+        self.may.get()
     }
 
     /// What the user says is done at once, though they may go on.
@@ -207,6 +226,31 @@ mod tests {
         assert!(strict.asks() == Asks::First && !strict.app_notes);
         assert!(!terms(json!({"app_notes": false})).app_notes);
         assert!(terms(json!({"ultra_fast": true})).is_ultra_fast() && !terms(json!({})).is_ultra_fast());
+    }
+
+    /// The three switches: what is not there stays as it is.
+    #[test]
+    fn the_user_lets_it_send_pay_and_type_a_password() {
+        let may = |sends, pays, signs_in| May { sends, pays, signs_in };
+        let as_ever = terms(json!({})).may();
+        assert_eq!(as_ever, may(true, false, false), "an app from before the switches");
+        let all = json!({"sends": false, "pays": true, "signs_in": true, "capabilities": ["countdown"]});
+        let terms = terms(all.clone());
+        assert_eq!(terms.may(), may(false, true, true));
+        for (changed, then) in [
+            (json!({"ultra_fast": true}), may(false, true, true)),
+            (json!({"pays": false}), may(false, false, true)),
+            (json!({"sends": true, "signs_in": false}), may(true, false, false)),
+        ] {
+            terms.update(serde_json::from_value(changed.clone()).unwrap()).unwrap();
+            assert_eq!(terms.may(), then, "{changed}");
+        }
+        // One from outside only makes them stricter.
+        let outside = agree(all, false, &Config::default()).unwrap();
+        assert_eq!(outside.may(), may(false, false, false));
+        // Nobody could stop it.
+        let cannot_count = agree(json!({"pays": true}), true, &Config::default()).unwrap();
+        assert!(!cannot_count.may().pays);
     }
 
     #[test]

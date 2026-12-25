@@ -24,12 +24,6 @@ use crate::given::{keep_to_the_named, name_a_model};
 use crate::live::longer_silence;
 use crate::{Failure, runtime, tell};
 
-const START: &str = if cfg!(target_os = "macos") {
-    "Dardo.app starts one by itself; by hand: dardo serve"
-} else {
-    "start one with: dardo serve"
-};
-
 /// What was found on this computer.
 struct Facts {
     planner: Access,
@@ -49,6 +43,7 @@ pub fn run(args: Doctor, env: Env) -> Result<(), Failure> {
     let mut config = args.settings.load(env)?;
     redact::remember(redact::secrets_in(&config));
     let home = config.env.home();
+    // The others have a program for a terminal, with its brain in it and no ear.
     let app = cfg!(target_os = "macos").then(|| App::look(&home));
     let facts = runtime::run(async {
         let http = Http::new();
@@ -136,7 +131,7 @@ fn report(config: &Config, app: Option<&App>, facts: &Facts) -> Vec<String> {
         vec![format!("dardo {} doctor", env!("CARGO_PKG_VERSION"))],
         app.map(App::lines).unwrap_or_default(),
         picks(config, facts),
-        surroundings(facts),
+        surroundings(app, facts),
         ping(config, facts),
         notes(config, app, facts),
         to_do(config, app, facts),
@@ -156,16 +151,17 @@ fn picks(config: &Config, facts: &Facts) -> Vec<String> {
     ]
 }
 
-fn surroundings(facts: &Facts) -> Vec<String> {
+fn surroundings(app: Option<&App>, facts: &Facts) -> Vec<String> {
     let brain = |port: &u16| match port {
         0 => "inside the Mac app".into(),
         port => format!("on 127.0.0.1:{port}"),
     };
     let brains: Vec<_> = facts.brains.iter().map(brain).collect();
     let mut lines = vec![
-        match &brains[..] {
-            [] => format!("Brain: not running ({START})"),
-            brains => format!("Brain: running {}", brains.join(", ")),
+        match (&brains[..], app) {
+            ([], Some(_)) => "Brain: not running (Dardo.app starts one by itself; by hand: dardo serve)".into(),
+            ([], None) => "Brain: part of this program (for a front end of your own: dardo serve)".into(),
+            (brains, _) => format!("Brain: running {}", brains.join(", ")),
         },
         "Agent CLIs signed in on this computer (their own status command only):".into(),
     ];
@@ -186,8 +182,25 @@ fn ping(config: &Config, facts: &Facts) -> Vec<String> {
     ]
 }
 
+/// Why nobody can talk to it.
+fn voice(config: &Config, facts: &Facts) -> impl Iterator<Item = String> {
+    let jobs = [
+        stopped("speech-to-text", &config.stt, &facts.speech),
+        stopped("Live model", &config.live_provider, &facts.live),
+    ];
+    jobs.into_iter().flatten()
+}
+
+fn stopped(what: &str, spec: &str, access: &Access) -> Option<String> {
+    let problem = access.problem.as_ref()?;
+    Some(format!("The {what} {spec} {problem}"))
+}
+
 /// What is good to know and needs no fix.
 fn notes(config: &Config, app: Option<&App>, facts: &Facts) -> Vec<String> {
+    let voice = voice(config, facts)
+        .filter(|_| app.is_none())
+        .map(|problem| format!("{problem} Only a front end of your own has a use for it: here you write."));
     let app = app
         .and_then(App::model)
         .map(|model| format!("This is about a brain you start in this terminal. Dardo.app uses {model}, and no keys."));
@@ -195,23 +208,16 @@ fn notes(config: &Config, app: Option<&App>, facts: &Facts) -> Vec<String> {
         let spec = &config.decider;
         format!("The safety checker {spec} {problem} Until then Dardo uses the offline 'local' checker or asks you.")
     });
-    let notes = app.into_iter().chain(config.notes.iter().cloned()).chain(checker);
+    let notes = app.into_iter().chain(config.notes.iter().cloned());
+    let notes = notes.chain(checker).chain(voice);
     notes.map(|note| format!("Note: {note}")).collect()
 }
 
 fn to_do(config: &Config, app: Option<&App>, facts: &Facts) -> Vec<String> {
     let mut fixes = app.map(App::fixes).unwrap_or_default();
-    for (what, spec, access) in [
-        ("configured model", &config.provider, &facts.planner),
-        ("speech-to-text", &config.stt, &facts.speech),
-        ("Live model", &config.live_provider, &facts.live),
-    ] {
-        fixes.extend(
-            access
-                .problem
-                .iter()
-                .map(|problem| format!("The {what} {spec} {problem}")),
-        );
+    fixes.extend(stopped("configured model", &config.provider, &facts.planner));
+    if app.is_some() {
+        fixes.extend(voice(config, facts));
     }
     if let Some(Err(_)) = facts.ping {
         let spec = &config.provider;
@@ -228,10 +234,11 @@ fn to_do(config: &Config, app: Option<&App>, facts: &Facts) -> Vec<String> {
     }
     let is_coming = facts.speech.is_coming || facts.live.is_coming;
     let next = match app {
+        None => "Write down what you want done: dardo",
         Some(app) if app.is_here() && is_coming => "The speech model is on its way: once it is here, say “open Notes”.",
         Some(app) if app.is_here() => "Open Dardo.app and say “open Notes”.",
-        _ if !facts.brains.is_empty() => "The brain is running.",
-        _ => "Start the brain with: dardo serve",
+        Some(_) if !facts.brains.is_empty() => "The brain is running.",
+        Some(_) => "Start the brain with: dardo serve",
     };
     vec![format!("All good. {next}")]
 }
@@ -247,7 +254,7 @@ mod tests {
     use dardo_kernel::testing::{Reply, ScriptedModel};
 
     use super::access::testing::{accounts, config};
-    use super::app::testing::app;
+    use super::app::testing::{app, nowhere};
     use super::*;
 
     /// All is well.
@@ -266,9 +273,11 @@ mod tests {
 
     #[test]
     fn a_computer_where_all_is_well() {
-        let words = report(&config(&[]), None, &facts()).join("\n");
+        let words = report(&config(&[]), Some(&nowhere()), &facts()).join("\n");
         let expected = format!(
             "dardo {} doctor
+
+Dardo.app: not found in /Applications or ~/Applications.
 
 What the settings pick:
   Model            claude-code:claude-sonnet-5-6, Claude Code at /bin/x, signed in
@@ -359,7 +368,7 @@ All good. The brain is running.",
             ping: Some(Err("model unavailable".into())),
             ..facts()
         };
-        let report = report(&config(&[]), None, &facts).join("\n");
+        let report = report(&config(&[]), Some(&nowhere()), &facts).join("\n");
         let (_, end) = report.split_once("\n\nPing ").unwrap();
         assert_eq!(
             end,
@@ -374,9 +383,28 @@ To fix (4):
         );
     }
 
+    /// On Windows and Linux.
+    #[test]
+    fn a_terminal_needs_no_voice_and_has_its_brain() {
+        let facts = Facts {
+            speech: Access::stopped("x", "is not downloaded."),
+            brains: vec![],
+            ..facts()
+        };
+        let report = report(&config(&[]), None, &facts).join("\n");
+        assert!(report.contains("\nBrain: part of this program ("), "{report}");
+        let end = "
+
+Note: The speech-to-text cohere:transcribe-2-nano is not downloaded. Only a front end of your own has a use for it: \
+                   here you write.
+
+All good. Write down what you want done: dardo";
+        assert!(report.ends_with(end), "{report}");
+    }
+
     #[test]
     fn the_brain_of_the_app_has_no_address() {
-        let lines = |brains| surroundings(&Facts { brains, ..facts() });
+        let lines = |brains| surroundings(Some(&nowhere()), &Facts { brains, ..facts() });
         assert_eq!(
             lines(vec![0, 8767])[0],
             "Brain: running inside the Mac app, on 127.0.0.1:8767"
@@ -393,7 +421,7 @@ To fix (4):
             decider: Access::stopped("x", "needs OPENAI_API_KEY, which is not set."),
             ..facts()
         };
-        let report = report(&config, None, &facts).join("\n");
+        let report = report(&config, Some(&nowhere()), &facts).join("\n");
         let end = "
 
 Note: it runs here
@@ -464,7 +492,7 @@ All good. The brain is running.";
             (config.provider, config.decider) = ("lmstudio:fixture".into(), "local".into());
             config.stt = "openai:whisper-1".into();
             let facts = look(&config, &Http::new(), accounts(false, false), vec![1], false).await;
-            let report = report(&config, None, &facts).join("\n");
+            let report = report(&config, Some(&nowhere()), &facts).join("\n");
             assert!(report.contains(end), "{report}");
         }
     }
@@ -475,7 +503,7 @@ All good. The brain is running.";
             brains: vec![],
             ..facts()
         };
-        let report = report(&config(&[]), None, &facts).join("\n");
+        let report = report(&config(&[]), Some(&nowhere()), &facts).join("\n");
         assert!(report.contains("\nBrain: not running ("), "{report}");
         assert!(
             report.ends_with("\nAll good. Start the brain with: dardo serve"),

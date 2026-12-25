@@ -6,38 +6,41 @@ use dardo_protocol::NotDone;
 use dardo_system::{App, Process, Window};
 
 use super::Runner;
+use crate::aim::Look;
 use crate::order::{Action, Refusal, Scope};
 
 impl Runner {
     /// The brain asks the user before a line changes something of Dardo. But it looked before the lines in front of
-    /// this one ran, and such a window can have come up since. `behind`: the app that gets the line when nothing comes to
-    /// the front.
-    pub(super) fn check_ours(&self, action: &Action, scope: &Scope, behind: Option<Process>) -> Result<(), Refusal> {
+    /// this one ran, and such a window can have come up since.
+    pub(super) fn check_ours(
+        &self,
+        action: &Action,
+        scope: &Scope,
+        is_ours: impl FnOnce() -> bool,
+    ) -> Result<(), Refusal> {
         let changes_nothing = matches!(
             action,
             Action::Move(_) | Action::Scroll { .. } | Action::Release(_) | Action::ReleaseMouse | Action::ReleaseAll
         );
-        match scope.own || changes_nothing || !self.acts_in_ours(action, behind) {
+        match scope.own || changes_nothing || !is_ours() {
             true => Ok(()),
             false => Err(Refusal::new(NotDone::StaleTarget)),
         }
     }
 
-    fn acts_in_ours(&self, action: &Action, behind: Option<Process>) -> bool {
-        let us = process::id() as i32;
-        if let Some(app) = behind {
-            return app.pid == us;
-        }
-        let place = match action {
-            Action::HoldMouse(_) => Some(self.pointer()),
-            _ => action.place(),
-        };
-        let in_front = |app: App| app.pid == us;
-        match place {
-            Some(place) => self.desk.clicked(place).is_some_and(|window| window.is_ours()),
-            None => self.desk.front().is_some_and(in_front) || self.desk.windows().iter().any(Window::is_our_box),
+    /// On the whole screen a button is for the window that is there, and keys are for the one that has them.
+    pub(super) fn acts_in_ours(&self, action: &Action, look: &Look) -> bool {
+        let is_button = matches!(action, Action::HoldMouse(_)) || action.place().is_some();
+        let in_front = |app: App| app.pid == process::id() as i32;
+        match is_button {
+            true => look.clicked().next().flatten().is_some_and(Window::is_ours),
+            false => self.desk.front().is_some_and(in_front) || self.desk.windows().iter().any(Window::is_our_box),
         }
     }
+}
+
+pub(super) fn is_us(app: Process) -> bool {
+    app.pid == process::id() as i32
 }
 
 #[cfg(test)]

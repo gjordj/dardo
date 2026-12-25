@@ -13,9 +13,18 @@
 //! only when something is written (`draft`).
 //!
 //! The user says what becomes of a question (`Asks`): it waits for a yes, or they
-//! are only told, and the line runs unless they say no. Money that they never
-//! spoke of waits for a yes either way, and so does what they said not to do, and
-//! what changes something in Dardo itself (`own`).
+//! are only told, and the line runs unless they say no. What they said not to do
+//! waits for a yes either way, and so does what changes something in Dardo itself
+//! (`own`).
+//!
+//! Three switches of theirs come before that (`May`). Money waits for a yes that
+//! says so, "sí, paga" and not "vale" (`says_to_pay`). That has no end but their
+//! answer, or what it would press going away (`Reply::Gone`), and whoever presses it
+//! looks first whether it is still that, for that much (`still`). With `pays` they are
+//! only told of what they asked to pay, and money that they never spoke of still waits.
+//! Without `sends` it asks before it sends, also what they asked to send. With `signs_in` it
+//! types a password that they gave it in this request; without, one that they did not
+//! ask it to type waits for a yes.
 //! What they only dictated ("escribe llego tarde") is no question: a line that
 //! sends it is refused, and the model leaves it in its field (`dictated`).
 //!
@@ -45,9 +54,11 @@ mod question;
 mod reading;
 mod reply;
 mod risk;
+mod rows;
 pub mod rules;
 mod scripts;
 mod spoken;
+mod still;
 #[cfg(test)]
 mod testing;
 mod typed_line;
@@ -60,11 +71,13 @@ mod yes_or_no;
 pub use asked_for::{AskedFor, refers_back};
 pub use asks_first::asks_first;
 pub use effect::Effect;
-pub use fields::{is_password, keeps_return, reader, sends_with_return, takes_text};
-pub use gate::{Ask, Asks, Confirm, Gate, Landing, Settings};
+pub use fields::{PASSWORD_ROLE, is_password, keeps_return, reader, sends_with_return, takes_text};
+pub use gate::{Ask, Asks, Confirm, Gate, Landing, May, Settings};
 pub use keyboard::Keyboard;
+pub use question::{nothing_paid, to_pay};
 pub use reply::{Question, Reply, is_an_answer, is_yes_or_no, stops_nothing};
+pub use still::{costs_the_same, is_still};
 pub use typed_line::leaves_field_at;
 pub use verdict::{Action, Verdict};
 pub use warm::warm;
-pub use yes_or_no::approves;
+pub use yes_or_no::{approves, says_to_pay};

@@ -6,8 +6,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use dardo_gate::{Action, Landing, Verdict, reader};
-use dardo_kernel::Frame;
+use dardo_gate::{Action, Landing, Verdict, costs_the_same, is_still, reader, takes_text};
+use dardo_kernel::{Frame, Platform};
 use dardo_lines::apps::is_terminal;
 use dardo_lines::{Command, Element, Place, Point, Verb};
 use dardo_protocol::brain::Unread;
@@ -17,7 +17,7 @@ use tokio::time::sleep;
 
 use super::ended::{came_to_nothing, greyed_out, not_seen};
 use super::{Miss, Parts, Runner, Step};
-use crate::forecast::{Planned, may_take_none, takes_no_text, text_of, types_a_text};
+use crate::forecast::{Planned, may_take_none, takes_no_text, text_of, types_a_text, uses_keys};
 use crate::hands::{Copied, Hands, Line, LineId, Ran};
 use crate::reaction::Before;
 use crate::refusal::{self, Refusal, lets_go};
@@ -29,9 +29,17 @@ use crate::unread::why_unread;
 /// longer.
 const FIELD_COMES_WITHIN: f64 = 1.0;
 const LOOKS_EVERY: Duration = Duration::from_millis(50);
+/// How long an app may take to say that what they pay with is still there, in seconds.
+const TELLS_WITHIN: f64 = 1.0;
 /// How long a page may take to turn a button on after its box was ticked, in
 /// seconds.
 const TURNS_ON_WITHIN: f64 = 0.3;
+/// How long an app may take to give the keys back to what had them, once its window
+/// is in front again, in seconds.
+const KEYS_COME_BACK_WITHIN: f64 = 1.0;
+/// What the model is told when they did not come back.
+const LOST_THE_KEYS: &str = "what had the keys lost them while the user was asked, so nothing was typed or pressed. \
+                             Look first, click where it goes and write it again";
 
 pub(super) struct Sent {
     pub(super) id: LineId,
@@ -94,7 +102,7 @@ impl Runner {
         let held = gate.held();
         // Nothing ran, and it may be written again for what is there now.
         let undone = |miss| {
-            gate.restore_held(held);
+            gate.restore_held(held.clone());
             self.repeats.borrow_mut().forget(cmd);
             miss
         };
@@ -104,14 +112,31 @@ impl Runner {
             Ok(checked) => checked,
             Err(refusal) => return Err(undone(Miss::Refused(refusal))),
         };
+        let keys = self.keys_at_stake(cmd, &checked).await;
         let mut verdict = gate.finalize(cmd, checked).await;
+        if verdict.let_go && !self.are_back(keys).await {
+            return Err(undone(Miss::Outdated(NotDone::StaleTarget.saying(LOST_THE_KEYS))));
+        }
         loop {
             if verdict.action == Action::Deny {
                 return Err(match verdict.instead {
                     Some(words) => undone(Miss::Answered(words)),
                     None if verdict.unasked => undone(Miss::Refused(refusal::unasked(&cmd.written, &verdict.reason))),
+                    None if verdict.gone => undone(Miss::Gone),
                     None => Miss::Denied(verdict.reason),
                 });
+            }
+            match self.at_another_price(cmd, &step.planned, frame, &verdict).await {
+                Ok(None) => {}
+                Ok(Some(checked)) => {
+                    gate.restore_held(held.clone());
+                    if verdict.sends {
+                        gate.is_still_there();
+                    }
+                    verdict = gate.finalize(cmd, checked).await;
+                    continue;
+                }
+                Err(miss) => return Err(undone(miss)),
             }
             let picture = match self.last_look(cmd, frame, &verdict).await {
                 Ok(picture) => picture,
@@ -207,6 +232,48 @@ impl Runner {
         Ok(gate.assess(cmd, Some(frame), &self.context(), &landing, true).await)
     }
 
+    /// They may have looked for their card for an hour, and nothing old is pressed after
+    /// that: it has to be the same button still. When it costs something else by now, they
+    /// have to hear of that first, and this is what the gate says about it.
+    async fn at_another_price(
+        &self,
+        cmd: &Command,
+        planned: &Planned,
+        frame: &Rc<Frame>,
+        verdict: &Verdict,
+    ) -> Result<Option<Verdict>, Miss> {
+        let Parts { gate, hands, clock, .. } = &self.parts;
+        // One that has a number in a list is compared by the app, which presses no other.
+        // What has neither a place nor goes to the keys is not to be found here either.
+        let is_found_here = !planned.places.is_empty() || !cmd.keys().is_empty() || cmd.typed().is_some();
+        let is_ours_to_look =
+            verdict.pays && cmd.target().is_none() && is_found_here && hands.can_tell(&planned.places);
+        let Some(then) = verdict.target.as_ref().filter(|_| is_ours_to_look) else {
+            return Ok(None);
+        };
+        let latest = clock.now() + TELLS_WITHIN;
+        let now = loop {
+            let there = self.there(&planned.places, frame).await;
+            if let Some(now) = there.into_iter().find(|now| is_still(then, now)) {
+                break now;
+            }
+            if clock.now() >= latest {
+                return Err(Miss::Outdated(NotDone::StaleTarget.as_str().into()));
+            }
+            sleep(LOOKS_EVERY).await;
+        };
+        if costs_the_same(then, &now) {
+            return Ok(None);
+        }
+        let landing = Landing {
+            targets: vec![now],
+            ..Landing::default()
+        };
+        Ok(Some(
+            gate.assess(cmd, Some(frame), &self.context(), &landing, false).await,
+        ))
+    }
+
     /// What is at these places now, or has the keys when there are none.
     async fn there(&self, places: &[Point], frame: &Rc<Frame>) -> Vec<Arc<Element>> {
         let hands = &self.parts.hands;
@@ -226,6 +293,32 @@ impl Runner {
             Some(who) => Err(refusal::for_a_stranger(&cmd.written, who)),
             None => Ok(checked),
         }
+    }
+
+    /// What has the keys as the user is asked about a line for it, if anybody can
+    /// say. On a PC the question stands in a terminal, which comes to the front for
+    /// it, and no app has to give the keys back to the field that had them.
+    async fn keys_at_stake(&self, cmd: &Command, checked: &Verdict) -> Option<Arc<Element>> {
+        let Parts { settings, hands, .. } = &self.parts;
+        let in_a_terminal = settings.platform != Platform::Macos && settings.mode == Mode::Drive;
+        if !in_a_terminal || checked.action != Action::Confirm || !uses_keys(cmd) {
+            return None;
+        }
+        hands.keys().await
+    }
+
+    /// What had the keys has them again, or nobody can say.
+    async fn are_back(&self, had: Option<Arc<Element>>) -> bool {
+        let Some(had) = had else { return true };
+        let Parts { hands, clock, .. } = &self.parts;
+        let latest = clock.now() + KEYS_COME_BACK_WITHIN;
+        while !hands.keys().await.is_some_and(|has| is_the_same(&had, &has)) {
+            if clock.now() >= latest {
+                return false;
+            }
+            sleep(LOOKS_EVERY).await;
+        }
+        true
     }
 
     /// What has the keys now. A text also waits for the field that something
@@ -324,13 +417,15 @@ impl Runner {
 
     /// They let the line go for this thing, and its app says that it is there
     /// still, as it was. A count takes longer than a place next to a video looks
-    /// the same.
+    /// the same. Of money it may show another time, and no other amount.
     async fn is_there_still(&self, cmd: &Command, frame: &Rc<Frame>, verdict: &Verdict) -> bool {
         let Some(at) = cmd.point().filter(|at| verdict.let_go && cmd.end_point() == Some(*at)) else {
             return false;
         };
         let there = self.parts.hands.under(at, frame).await;
-        there.is_some() && there == verdict.target
+        there.zip(verdict.target.as_ref()).is_some_and(|(now, then)| {
+            now == *then || verdict.pays && is_still(then, &now) && costs_the_same(then, &now)
+        })
     }
 
     /// `point X Y` on a known element points at the element: the client then
@@ -345,6 +440,17 @@ impl Runner {
             written: cmd.written.clone(),
         })
     }
+}
+
+/// What has the keys is what had them, as far as its app tells. A text that was just
+/// typed there may have changed its name or its place. And of a page that nobody had
+/// asked before, an app may first tell only that it is one.
+fn is_the_same(had: &Element, has: &Element) -> bool {
+    let is_in_it = had.area.contains(has.area.center());
+    let is_there = is_in_it || had.area == has.area || has.area.contains(had.area.center());
+    let is_called_so = !had.name().is_empty() && had.name() == has.name();
+    let is_one = had.role == has.role && (is_there || is_called_so);
+    had.app == has.app && (is_one || is_in_it && !takes_text(had))
 }
 
 /// Where the client shows that a line will act. Taken back if it never does,

@@ -60,6 +60,7 @@ fn a_mistake_in_the_command_is_not_a_failure_of_the_program() {
     assert!(why.starts_with("error: unknown language \"klingon\""), "{why}");
 }
 
+#[cfg(feature = "speech-models")]
 #[test]
 fn it_says_which_speech_models_are_here() {
     let (code, models, _) = ran(&["speech-model"]);
@@ -81,21 +82,49 @@ fn a_taken_port_is_said() {
     assert!(why.contains("is already in use"), "{why}");
 }
 
+const SERVE: [&str; 5] = ["serve", "--port", "0", "--provider", "openai:m"];
+
+fn goes_on(brain: &mut Child) -> bool {
+    std::thread::sleep(Duration::from_millis(50));
+    brain.try_wait().unwrap().is_none()
+}
+
+fn tell(brain: &Child, signal: &str) {
+    let told = Command::new("kill").args([signal, &brain.id().to_string()]).status();
+    assert!(told.unwrap().success());
+}
+
+/// By another program, or with the terminal that it runs in.
 #[test]
 fn a_brain_goes_on_until_it_is_told_to_end() {
+    for signal in ["-TERM", "-HUP"] {
+        let home = tempfile::tempdir().unwrap();
+        let (mut brain, said) = started(&mut dardo(&home, &SERVE));
+        assert!(said.contains("(provider=openai:m decider=local)"), "{said}");
+        assert!(goes_on(&mut brain));
+        tell(&brain, signal);
+        assert_eq!(ended(&mut brain), Some(0), "{signal}");
+        let mut why = String::new();
+        brain.stderr.take().unwrap().read_to_string(&mut why).unwrap();
+        assert_eq!(why, "");
+        let left = home.path().join(".dardo").read_dir().unwrap();
+        assert_eq!(left.count(), 0, "nothing says that a brain is there");
+    }
+}
+
+/// It starts a program as `nohup` does.
+#[test]
+fn a_brain_that_is_to_outlive_its_terminal_goes_on_without_it() {
     let home = tempfile::tempdir().unwrap();
-    let (mut brain, said) = started(&mut dardo(&home, &["serve", "--port", "0", "--provider", "openai:m"]));
-    assert!(said.contains("(provider=openai:m decider=local)"), "{said}");
-    std::thread::sleep(Duration::from_millis(50));
-    assert!(brain.try_wait().unwrap().is_none());
-    let pid = brain.id().to_string();
-    assert!(Command::new("kill").args(["-TERM", &pid]).status().unwrap().success());
+    let deaf = r#"trap "" HUP; exec "$0" "$@""#;
+    let mut command = Command::new("/bin/sh");
+    let command = command.args(["-c", deaf, env!("CARGO_BIN_EXE_dardo")]).args(SERVE);
+    let command = command.env_clear().env("HOME", home.path()).stdin(Stdio::null());
+    let (mut brain, _) = started(command.stdout(Stdio::piped()).stderr(Stdio::null()));
+    tell(&brain, "-HUP");
+    assert!(goes_on(&mut brain));
+    tell(&brain, "-TERM");
     assert_eq!(ended(&mut brain), Some(0));
-    let mut why = String::new();
-    brain.stderr.take().unwrap().read_to_string(&mut why).unwrap();
-    assert_eq!(why, "");
-    let left = home.path().join(".dardo").read_dir().unwrap();
-    assert_eq!(left.count(), 0, "nothing says that a brain is there");
 }
 
 #[test]

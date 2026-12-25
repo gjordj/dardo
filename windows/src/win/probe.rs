@@ -1,4 +1,4 @@
-//! Process identity (OpenProcess plus GetProcessTimes) and the top-level
+//! Process identity (OpenProcess plus GetProcessTimes), its rights, and the top-level
 //! window list (EnumWindows, visible, not cloaked). The decisions are in
 //! [`crate::winlist`]; this only reads the raw values.
 
@@ -7,9 +7,13 @@ use std::ffi::c_void;
 use dardo_console::privacy::{ProcessProbe, WindowInfo};
 use windows::Win32::Foundation::{CloseHandle, FILETIME, HANDLE, HWND, LPARAM, RECT, WAIT_TIMEOUT};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS, DwmGetWindowAttribute};
+use windows::Win32::Security::{
+    GetSidSubAuthority, GetSidSubAuthorityCount, GetTokenInformation, TOKEN_MANDATORY_LABEL, TOKEN_QUERY,
+    TokenIntegrityLevel,
+};
 use windows::Win32::System::Threading::{
-    GetProcessTimes, OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE,
-    QueryFullProcessImageNameW, WaitForSingleObject,
+    GetProcessTimes, OpenProcess, OpenProcessToken, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+    PROCESS_SYNCHRONIZE, QueryFullProcessImageNameW, WaitForSingleObject,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumChildWindows, EnumWindows, GWL_EXSTYLE, GetClassNameW, GetWindowLongPtrW, GetWindowRect, GetWindowTextW,
@@ -17,28 +21,30 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::{BOOL, PWSTR};
 
+use crate::apps;
 use crate::winlist::{self, RawWindow};
 
-struct Process(HANDLE);
+/// Of a process or of its token.
+struct Handle(HANDLE);
 
-impl Drop for Process {
+impl Drop for Handle {
     fn drop(&mut self) {
-        // SAFETY: the handle came from OpenProcess and is closed once.
+        // SAFETY: the handle was opened here and is closed once.
         unsafe {
             let _ = CloseHandle(self.0);
         }
     }
 }
 
-fn open(pid: u32) -> Option<Process> {
+fn open(pid: u32) -> Option<Handle> {
     if pid == 0 {
         return None;
     }
     // SAFETY: query access plus SYNCHRONIZE (to tell a live process from an
-    // exited one); the handle is owned by Process.
+    // exited one); the handle is owned by Handle.
     unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE, false, pid) }
         .ok()
-        .map(Process)
+        .map(Handle)
 }
 
 /// The creation time of a running process (FILETIME ticks), None when the
@@ -79,6 +85,41 @@ pub fn image_path(pid: u32) -> Option<String> {
     // SAFETY: buf holds len u16s; len is updated to the written length.
     unsafe { QueryFullProcessImageNameW(p.0, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut len) }.ok()?;
     Some(String::from_utf16_lossy(&buf[..len as usize]))
+}
+
+/// How much Windows lets a process do: the integrity level of its token. One that
+/// runs as administrator has a higher one. `None`: it is not told.
+fn level(pid: u32) -> Option<u32> {
+    let process = open(pid)?;
+    let mut token = HANDLE::default();
+    // SAFETY: a valid out pointer; the handle is owned by Handle.
+    unsafe { OpenProcessToken(process.0, TOKEN_QUERY, &mut token) }.ok()?;
+    let token = Handle(token);
+    // Room for the label and for the SID that it points to, right behind it.
+    let mut room = [0u64; 16];
+    let mut length = 0;
+    let to = Some(room.as_mut_ptr().cast());
+    // SAFETY: a buffer of that size, and a valid out pointer.
+    unsafe { GetTokenInformation(token.0, TokenIntegrityLevel, to, size_of_val(&room) as u32, &mut length) }.ok()?;
+    // SAFETY: Windows has written a label there. Its SID is in the same buffer, and
+    // the number asked for is its last.
+    unsafe {
+        let label = &*room.as_ptr().cast::<TOKEN_MANDATORY_LABEL>();
+        let last = (*GetSidSubAuthorityCount(label.Label.Sid)).checked_sub(1)?;
+        Some(*GetSidSubAuthority(label.Label.Sid, last.into()))
+    }
+}
+
+/// The program of a process that runs as administrator when this one does not. It
+/// takes no keys and no clicks from here. Windows often tells nobody below it
+/// what level it has: that is an answer, too.
+pub fn above_us(pid: u32) -> Option<String> {
+    let ours = level(std::process::id())?;
+    if pid == 0 || level(pid).is_some_and(|theirs| theirs <= ours) {
+        return None;
+    }
+    let path = image_path(pid);
+    Some(path.as_deref().map_or("that program", apps::program_at).into())
 }
 
 pub fn hwnd(raw: isize) -> HWND {
@@ -210,6 +251,9 @@ impl ProcessProbe for WinProbe {
     fn start_time(&self, pid: u32) -> Option<u64> {
         start_time(pid)
     }
+    fn program(&self, pid: u32) -> Option<String> {
+        Some(apps::program_at(&image_path(pid)?).into())
+    }
 }
 
 #[cfg(test)]
@@ -233,6 +277,23 @@ mod tests {
         // the exited process must answer None anyway.
         assert_eq!(start_time(pid), None);
         assert_eq!(start_time(0), None);
+    }
+
+    #[test]
+    fn a_program_with_more_rights_than_this_one_is_told_by_its_name() {
+        assert_eq!(above_us(std::process::id()), None);
+        let mut child = std::process::Command::new("cmd")
+            .args(["/C", "pause"])
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::null())
+            .spawn()
+            .unwrap();
+        assert_eq!(above_us(child.id()), None, "started by this one");
+        child.kill().unwrap();
+        child.wait().unwrap();
+        // No window, and the kernel of Windows itself.
+        assert_eq!(above_us(0), None);
+        assert!(above_us(4).is_some());
     }
 
     #[test]

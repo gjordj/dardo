@@ -485,7 +485,7 @@ dependencies = [
 
 [[package]]
 name = "dardo"
-version = "0.4.77"
+version = "0.4.79"
 dependencies = [
  "dardo-data",
  "dardo-decide",
@@ -517,6 +517,7 @@ dependencies = [
  "dardo-hands",
  "dardo-instant",
  "dardo-kernel",
+ "dardo-language",
  "dardo-lines",
  "dardo-protocol",
  "dardo-stage",
@@ -538,16 +539,20 @@ name = "dardo-console"
 version = "0.0.0"
 dependencies = [
  "dardo",
+ "dardo-console",
+ "dardo-gate",
  "dardo-instant",
  "dardo-kernel",
  "dardo-lines",
  "dardo-picture",
  "dardo-protocol",
  "dardo-text",
+ "libc",
  "serde",
  "serde_json",
  "tempfile",
  "tokio",
+ "windows",
 ]
 
 [[package]]
@@ -556,6 +561,7 @@ version = "0.0.0"
 dependencies = [
  "dardo-gate",
  "dardo-kernel",
+ "dardo-language",
  "dardo-lines",
  "dardo-planner",
  "dardo-protocol",
@@ -670,6 +676,7 @@ version = "0.0.0"
 dependencies = [
  "dardo-gate",
  "dardo-kernel",
+ "dardo-language",
  "dardo-lines",
  "dardo-protocol",
  "dardo-speech",
@@ -694,6 +701,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "dardo-language"
+version = "0.0.0"
+dependencies = [
+ "dardo-text",
+]
+
+[[package]]
 name = "dardo-lines"
 version = "0.0.0"
 dependencies = [
@@ -704,12 +718,14 @@ dependencies = [
 
 [[package]]
 name = "dardo-linux"
-version = "0.4.77"
+version = "0.4.79"
 dependencies = [
+ "dardo",
  "dardo-console",
  "dardo-lines",
  "dardo-picture",
  "dardo-protocol",
+ "futures-util",
  "pipewire",
  "serde",
  "serde_json",
@@ -738,7 +754,7 @@ dependencies = [
 
 [[package]]
 name = "dardo-mac"
-version = "0.4.77"
+version = "0.4.79"
 dependencies = [
  "dardo",
  "dardo-app",
@@ -783,6 +799,7 @@ dependencies = [
  "tempfile",
  "tokio",
  "url",
+ "windows",
 ]
 
 [[package]]
@@ -894,6 +911,7 @@ name = "dardo-stage"
 version = "0.0.0"
 dependencies = [
  "block2",
+ "dardo-language",
  "dardo-lines",
  "dardo-protocol",
  "dardo-stage",
@@ -947,6 +965,7 @@ dependencies = [
  "dardo-data",
  "dardo-instant",
  "dardo-kernel",
+ "dardo-language",
  "dardo-lines",
  "dardo-protocol",
  "dardo-stage",
@@ -1010,12 +1029,13 @@ dependencies = [
 
 [[package]]
 name = "dardo-windows"
-version = "0.4.77"
+version = "0.4.79"
 dependencies = [
  "dardo-console",
  "dardo-lines",
  "dardo-picture",
  "dardo-protocol",
+ "tempfile",
  "windows",
 ]
 

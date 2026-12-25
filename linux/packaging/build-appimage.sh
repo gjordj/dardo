@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Build Dardo-x86_64.AppImage. Builds only; never uploads or publishes.
+# Build Dardo-x86_64.AppImage out of what build.sh makes. Builds only; never
+# uploads or publishes. No release has it yet.
 #
-#   linux/packaging/build-appimage.sh [--no-pipewire]
+#   linux/packaging/build-appimage.sh
 #
-# On Linux x86_64. Needs: cargo, libpipewire-0.3-dev and clang (unless
-# --no-pipewire), curl, sha256sum. What it downloads is pinned, and checked
-# against its SHA-256 before use.
+# On Linux x86_64. Needs what build.sh needs, curl and sha256sum. What it
+# downloads is pinned, and checked against its SHA-256 before use.
 #
 # Output: target/appimage/Dardo-x86_64.AppImage
 set -euo pipefail
@@ -14,8 +14,7 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 HERE="$ROOT/linux/packaging"
 OUT="$ROOT/target/appimage"
 APPDIR="$OUT/Dardo.AppDir"
-FEATURES=(--features pipewire)
-[ "${1:-}" = "--no-pipewire" ] && FEATURES=()
+MADE="$ROOT/target/package/Dardo-for-Linux"
 
 if [ "$(uname -s)-$(uname -m)" != "Linux-x86_64" ]; then
   echo "build-appimage.sh runs on Linux x86_64 only" >&2
@@ -42,22 +41,12 @@ fetch() { # spec -> prints the local path, once it is what was pinned
 }
 
 echo "1/2 the program"
-# Panic locations name the checkout, the cargo registry and with them the
-# home folder: all are mapped to neutral names. Whichever mapping wins for a
-# path under two of them, no real one stays.
-export RUSTFLAGS="--remap-path-prefix=$HOME=/build-home --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$ROOT=/dardo"
-# Its own target dir: other RUSTFLAGS would build the normal one again.
-export CARGO_TARGET_DIR="$OUT/target"
-cargo build --locked --release --manifest-path "$ROOT/Cargo.toml" -p dardo-linux "${FEATURES[@]}"
-
-rm -rf "${APPDIR:?}"
-install -D -m 0755 "$CARGO_TARGET_DIR/release/dardo-linux" "$APPDIR/usr/bin/dardo"
+"$HERE/build.sh"
+rm -rf -- "${APPDIR:?}"
+mkdir -p "$APPDIR/usr/bin"
+install -m 0755 "$MADE/dardo" "$APPDIR/usr/bin/dardo"
 install -m 0755 "$HERE/AppRun" "$APPDIR/AppRun"
 install -m 0644 "$HERE/ai.dardo.app.desktop" "$HERE/dardo.svg" "$ROOT/LICENSE" "$APPDIR/"
-if grep -rlF --binary-files=text -e "$HOME" -e "$ROOT" "$APPDIR"; then
-  echo "these hold paths of this machine" >&2
-  exit 1
-fi
 
 echo "2/2 the AppImage"
 TOOL_PATH=$(fetch "$TOOL")

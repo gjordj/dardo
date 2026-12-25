@@ -20,7 +20,7 @@ use dardo_kernel::model::Space;
 use dardo_kernel::online::{OFFLINE, Online};
 use dardo_kernel::{Conversation, Decider, egress};
 use dardo_live::Ordered;
-use dardo_planner::{Briefing, Minds, Outcome, Planner, Runner, drawing_news, untyped};
+use dardo_planner::{Briefing, Ended, Minds, Outcome, Planner, Runner, drawing_news, untyped};
 use dardo_protocol::brain::DrawEvent;
 use dardo_protocol::{Label, Mode, Origin};
 use futures_util::FutureExt;
@@ -35,6 +35,7 @@ use super::floor::{Stop, Turn};
 use super::instant::{self, Instant};
 use super::memory::Memory;
 use super::refusal::{BUSY, Refusal, check_key, is_scripted};
+use super::remembered;
 use super::trace::{Came, Trace};
 use super::workplace::{Cut, Workplace};
 use crate::services::Judge;
@@ -185,7 +186,10 @@ impl Planning {
             return Err("empty task".into());
         }
         let instant = match &wanted.what {
-            What::New { title, .. } if wanted.tried.is_none() => Instant::read(title, wanted.pointer, false, place),
+            What::New { title, .. } if wanted.tried.is_none() => {
+                let order = Instant::read(title, wanted.pointer, false, place);
+                order.or_else(|| Instant::named(title, false, place))
+            }
             _ => None,
         };
         let way = match (instant, wanted.asks) {
@@ -356,6 +360,10 @@ impl Planning {
     ) -> Ending {
         let (place, task) = (&self.place, at_work.task);
         let lines = match unless(at_work.turn.stopped(), instant.lines(place)).await {
+            Ok(Ok(Some(lines))) if lines.is_empty() => {
+                place.board.note(task, &format!("instant: {}", instant::IS_SO));
+                return Ending::Done;
+            }
             Ok(Ok(Some(lines))) => lines,
             Ok(Ok(None)) => {
                 let ending = self.hand_on(at_work).await;
@@ -373,6 +381,7 @@ impl Planning {
         match run.finish(self.too_late(), run.runner.act(&lines)).await {
             (_, Some(Cut::Stopped)) => Ending::Stopped,
             (_, Some(Cut::Late)) => self.report(task, &Outcome::OutOfTime, ""),
+            (Ok(lines), None) if lines.iter().any(Ended::is_gone) => self.paid_nothing(task, &self.title(task)),
             (ended, None) => match instant.came(place, ended).await {
                 Ordered::Done(line) => {
                     place.board.note(task, &format!("instant: {}", untyped(&line)));
@@ -421,7 +430,16 @@ impl Planning {
         };
         self.runner.replace(Rc::downgrade(&run.runner));
         let online = minds.online.clone();
-        let planner = Planner::new(run.runner.clone(), minds, self.briefing(task, at_work.turn.trace()));
+        let own = &place.config.remembered;
+        let in_their_words = at_work.asked.in_their_words();
+        if let Some(words) = in_their_words.filter(|_| place.terms.mode() != Mode::DryRun) {
+            remembered::overhears(own, &words.now);
+        }
+        let mut briefing = self.briefing(task, at_work.turn.trace());
+        briefing
+            .hints
+            .extend(remembered::told(own, &at_work.asked.cause().asked));
+        let planner = Planner::new(run.runner.clone(), minds, briefing);
         let says_so = async {
             online.goes().await;
             place.client.wire.say(place.tongue().pick(OFFLINE));
@@ -437,6 +455,10 @@ impl Planning {
             (_, Some(Cut::Late)) => Outcome::OutOfTime,
             (outcome, None) => outcome,
         };
+        // What was to follow it did not run either.
+        if run.runner.lines().iter().any(Ended::is_gone) {
+            return self.paid_nothing(task, &title);
+        }
         if place.terms.mode() == Mode::Guide {
             let shown: Vec<_> = run.runner.lines().iter().map(ToString::to_string).collect();
             self.memory.answered(&title, &shown.join("; "));

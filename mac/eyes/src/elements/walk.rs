@@ -3,6 +3,7 @@
 
 use std::rc::Rc;
 
+use dardo_lines::buttons::plain;
 use dardo_protocol::brain::AxElement;
 use dardo_system::{Attribute, Facts, Handle, Mapping, Point, Rect};
 
@@ -23,14 +24,21 @@ pub(super) struct Around {
 struct Step {
     element: Handle,
     around: Rc<Around>,
+    /// The row of the control that it is in.
+    of: Option<usize>,
     /// It opened over the app, and this is its own turn.
     is_open: bool,
 }
 
-/// At most so many of the elements of an app in the picture, and whether there
-/// may be more.
-pub(super) fn walk(app: &Handle, picture: Mapping, most: usize, budget: Budget) -> (Vec<Row>, bool) {
-    let windows = app.windows();
+/// At most so many of the elements in these windows of an app, and of what is
+/// open over them, and whether there may be more.
+pub(super) fn walk(
+    app: &Handle,
+    windows: Vec<Handle>,
+    picture: Mapping,
+    most: usize,
+    budget: Budget,
+) -> (Vec<Row>, bool) {
     let open = open_containers(app, &windows).into_iter().map(|open| {
         let around = Around {
             dialog: dialog_around(&open, false),
@@ -54,20 +62,23 @@ pub(super) fn walk_through(
     let windows = windows.into_iter().map(|window| Step {
         element: window,
         around: nothing.clone(),
+        of: None,
         is_open: false,
     });
     let opened = open.iter().map(|(open, around)| Step {
         element: open.clone(),
         around: Rc::new(around.clone()),
+        of: None,
         is_open: true,
     });
     // The last one is next.
     let mut left: Vec<Step> = opened.chain(windows).collect();
     left.reverse();
-    let mut rows = Vec::new();
+    let mut rows: Vec<Row> = Vec::new();
     while let Some(Step {
         element,
         around,
+        of,
         is_open,
     }) = left.pop()
     {
@@ -92,17 +103,27 @@ pub(super) fn walk_through(
             }),
             _ => around,
         };
+        let written = || Some(element.value().unwrap_or_default());
+        let info = describe(&facts, written, &around, picture);
+        if let Some((control, text)) = of.zip(info.as_ref().and_then(text_of)) {
+            rows[control].info.first_text.get_or_insert(text);
+        }
+        // The texts of a control that is not listed are those of no other one.
+        let of = match is_usable(&facts) {
+            true => info.is_some().then_some(rows.len()),
+            false => of,
+        };
         if !children.is_empty() && !facts.takes_text() {
             let inside = inside(&element, &facts, &around);
             let children = shown(&element, &facts).unwrap_or(children);
             left.extend(children.into_iter().rev().map(|element| Step {
                 element,
                 around: inside.clone(),
+                of,
                 is_open: false,
             }));
         }
-        let written = || Some(element.value().unwrap_or_default());
-        if let Some(info) = describe(&facts, written, &around, picture) {
+        if let Some(info) = info {
             rows.push(Row { info, element, facts });
         }
     }
@@ -139,6 +160,23 @@ fn inside(container: &Handle, facts: &Facts, around: &Rc<Around>) -> Rc<Around> 
     })
 }
 
+/// To click on or to write in, and not only to read.
+pub(super) fn is_usable(facts: &Facts) -> bool {
+    facts.takes_text() || facts.is_control() || matches!(facts.role.as_str(), "AXCell" | "AXRow")
+}
+
+/// Of a text what it says first.
+fn text_of(info: &AxElement) -> Option<String> {
+    let value = info.value.as_deref().filter(|_| info.role == "AXStaticText")?;
+    first_line(value).map(str::to_string)
+}
+
+/// The first line that says something. One with only a sign is an icon.
+fn first_line(text: &str) -> Option<&str> {
+    let mut lines = text.lines().map(str::trim);
+    lines.find(|line| !plain(line).is_empty())
+}
+
 /// `written`: what is written in it, unless that is nobody's business. `None`:
 /// nothing to use or to read, or not in the picture.
 pub(super) fn describe(
@@ -167,6 +205,8 @@ pub(super) fn describe(
     // what it is.
     let has_a_hint = facts.is_control() && !(facts.help.is_empty() && ancestor.is_empty());
     let some = |text: &str| (!text.is_empty()).then(|| text.to_string());
+    // Each line of a name is a text by itself.
+    let first_text = first_line(own_name(facts)).filter(|line| *line != own_name(facts).trim());
     (is_named || is_known || has_a_hint).then(|| AxElement {
         role: reported_role(facts).to_string(),
         title: some(&facts.title),
@@ -178,6 +218,7 @@ pub(super) fn describe(
         ancestor: some(ancestor),
         dialog: some(&around.dialog),
         layer: around.layer.map(str::to_string),
+        first_text: first_text.map(|line| cut(line, NAME).to_string()),
         enabled: (!facts.enabled).then_some(false),
         x,
         y,

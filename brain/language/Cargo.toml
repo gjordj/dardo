@@ -1,0 +1,10 @@
+[package]
+name = "dardo-language"
+description = "All that Dardo shows and says by itself, a folder for each language"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+dardo-text.workspace = true

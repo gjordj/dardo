@@ -6,7 +6,6 @@ use dardo_instant::did_not_run;
 use dardo_lines::{Command, Deed, Effect, Hold, Verb, received};
 use dardo_protocol::brain::{AxElement, Platform};
 use dardo_protocol::{Mode, NotDone, WireCommand};
-use dardo_text::tongue::Tongue;
 
 use super::Client;
 use crate::plan::plan;
@@ -20,8 +19,12 @@ const FOCUS: &str = "focusing would steal the foreground in Background mode";
 const NO_WINDOW: &str = "no window took it. Is it still open, and the field you mean selected in it?";
 
 impl Client {
-    /// A `wait` is the next line, and it is not over.
+    /// A question stands: what the agent types would answer it. Something opens,
+    /// and keys would go astray. Or a `wait` is the next line, and it is not over.
     pub(super) fn must_wait(&mut self) -> bool {
+        if self.asked.is_some() || self.opening.is_some() {
+            return true;
+        }
         let next = self.queue.front().filter(|_| !self.stopping);
         let Some(Ok(Verb::Wait(ms))) = next.map(|next| self.read(next).map(|line| line.verb)) else {
             return false;
@@ -35,22 +38,23 @@ impl Client {
         waits
     }
 
-    /// What came of it, for the brain. The user hears of it as well.
-    pub(super) fn carry_out(&mut self, order: &WireCommand) -> Result<(), String> {
+    /// What came of it, for the brain. The user hears of it as well. `None`: it
+    /// is not over yet.
+    pub(super) fn carry_out(&mut self, order: &WireCommand) -> Option<Result<(), String>> {
         if self.stopping {
-            return Err(NotDone::BadCommand.saying("stopped by the user"));
+            return Some(Err(NotDone::BadCommand.saying("stopped by the user")));
         }
         let line = match self.read(order) {
             Ok(line) => line,
             Err(why) => {
-                self.words.push(did_not_run(&order.line, &why, Tongue::English));
-                return Err(why);
+                self.words.push(did_not_run(&order.line, &why, self.tongue));
+                return Some(Err(why));
             }
         };
         let done = match line.effect() {
             // The brain does it by itself, and only hears that it had its
             // turn.
-            Effect::None => return Ok(()),
+            Effect::None => return Some(Ok(())),
             Effect::Shows => Ok(()),
             Effect::Acts | Effect::Prepares => {
                 let done = self.act(&line, order);
@@ -60,14 +64,21 @@ impl Client {
                 done
             }
         };
+        if self.opening.is_some() {
+            return None;
+        }
+        self.tell(&line, &done);
+        Some(done)
+    }
+
+    pub(super) fn tell(&mut self, line: &Command, done: &Result<(), String>) {
         self.words.push(match done.as_ref().map_err(String::as_str) {
-            Ok(()) => in_words(&line),
-            Err(why) if why == NotDone::OffTargetWindow.as_str() && !is_about_a_place(&line) => {
-                did_not_run(&in_words(&line), NO_WINDOW, Tongue::English)
+            Ok(()) => in_words(line),
+            Err(why) if why == NotDone::OffTargetWindow.as_str() && !is_about_a_place(line) => {
+                did_not_run(&in_words(line), NO_WINDOW, self.tongue)
             }
-            Err(why) => did_not_run(&in_words(&line), why, Tongue::English),
+            Err(why) => did_not_run(&in_words(line), why, self.tongue),
         });
-        done
     }
 
     fn read(&self, order: &WireCommand) -> Result<Command, String> {
@@ -89,8 +100,9 @@ impl Client {
                 let seen = self.shown.row(named).cloned().ok_or(STALE)?;
                 return self.use_element(deed, &seen);
             }
-            (Verb::Open { name, .. }, _) => return self.open(name),
+            (Verb::Open { name, .. }, _) => return self.open(name, line, order),
             (Verb::Tab(_), _) => return self.cannot("go to a tab by its name"),
+            (Verb::Choose(_), _) => return self.cannot("choose a command of a menu"),
             (Verb::Copy(_), _) => return Err(NotDone::BadCommand.saying("this client cannot copy pictures")),
             (Verb::Release(None), _) => {
                 return match mode {
@@ -99,6 +111,11 @@ impl Client {
                 };
             }
             _ => {}
+        }
+        // It would go to a window that the brain had not seen when it wrote the line.
+        let numbers = order.frame_seq.zip(self.unknown);
+        if numbers.is_some_and(|(number, last)| number <= last) {
+            return Err(STALE.into());
         }
         let picture = order.frame_seq.and_then(|number| self.shown.find(number));
         let events = plan(line, picture, &self.backends.input.held())?;
@@ -109,15 +126,6 @@ impl Client {
             // Some of it may have gone out.
             self.let_go();
         })
-    }
-
-    /// No app is opened yet, and a session about one app would open no other.
-    fn open(&self, name: &str) -> Result<(), String> {
-        let program = |name: &str| name.trim().to_lowercase().trim_end_matches(".exe").to_owned();
-        if self.terms.scope.app().is_some_and(|app| program(app) != program(name)) {
-            return Err(NotDone::OffTargetApp.as_str().into());
-        }
-        self.cannot("open apps or folders")
     }
 
     /// A dry run only tells what it would do.

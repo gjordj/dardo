@@ -193,6 +193,7 @@ fn names_and_sizes_are_those_of_the_spec() {
 fn client_payloads_round_trip_with_every_field() {
     let s = spec();
     check::<SessionCreate>(&s, "SessionCreate");
+    check::<SessionUpdate>(&s, "SessionUpdate");
     check::<InputTextAppend>(&s, "InputTextAppend");
     check::<InputAudioEnd>(&s, "InputAudioEnd");
     check::<Empty>(&s, "Empty");

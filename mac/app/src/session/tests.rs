@@ -336,7 +336,9 @@ async fn the_brain_hears_of_the_session_and_gets_each_picture_before_its_details
     let ClientEvent::SessionCreate(asked) = world.event().await else {
         panic!("the session first")
     };
-    assert_eq!(world.found().await.elements, [], "no picture says yet where they are");
+    let found = world.found().await;
+    let told = (found.elements.len(), found.truncated);
+    assert_eq!(told, (0, Some(true)), "no picture says yet where they are");
     assert_eq!(asked.mode, Mode::Drive);
     world.shows(b"a picture");
     let picture = world.until(|message| match message {
@@ -602,8 +604,8 @@ async fn a_question_waits_for_the_user() {
     let ask = |id: &str| json!({"confirm_id": id, "cmd_id": "c_1", "summary": "Send it", "countdown_s": 60.0});
     world.label(Label::Asking);
     world.says(ev::CONFIRM_REQUEST, ask("ask_1"));
-    let asked = told!(world, Told::Asks { about, by_itself, .. } => (about, by_itself));
-    assert_eq!(asked, ("Send it".into(), false));
+    let asked = told!(world, Told::Asks { about, by_itself, pays, .. } => (about, by_itself, pays));
+    assert_eq!(asked, ("Send it".into(), false, false));
     world.session.answer(true);
     world.session.answer(false);
     let expected = ConfirmReply {
@@ -626,6 +628,25 @@ async fn a_question_waits_for_the_user() {
         event(message).filter(|event| !matches!(event, ClientEvent::ClientState(_) | ClientEvent::CommandResults(_)))
     });
     assert!(matches!(next.await, ClientEvent::MemorySet(_)));
+}
+
+/// Whoever looks for their card needs longer. What goes by itself has its count.
+#[tokio::test(flavor = "local")]
+async fn a_question_about_money_has_no_end() {
+    let mut world = World::new(|_| {});
+    world.seen().await;
+    for (more, seconds) in [
+        (json!({}), Some(60)),
+        (json!({"pays": true}), None),
+        (json!({"pays": true, "by_itself": true}), Some(60)),
+    ] {
+        let mut asked = json!({"confirm_id": "ask_1", "summary": "Pay it", "countdown_s": 60.0});
+        let what = more.as_object().unwrap().clone();
+        asked.as_object_mut().unwrap().extend(what);
+        world.says(ev::CONFIRM_REQUEST, asked);
+        let within = told!(world, Told::Asks { within, .. } => within);
+        assert_eq!(within.map(|within| within.as_secs()), seconds, "{more}");
+    }
 }
 
 #[tokio::test(flavor = "local")]
@@ -716,7 +737,9 @@ async fn while_something_is_hidden_the_brain_knows_why() {
     };
     assert_eq!(state.frames_held.as_deref(), Some(why.reason()));
     world.says(ev::AX_QUERY, json!({"query_id": "ax_1"}));
-    assert_eq!(world.found().await.elements, [], "it would see some of it there");
+    let found = world.found().await;
+    let told = (found.elements.len(), found.truncated);
+    assert_eq!(told, (0, Some(true)), "it would see some of it there");
     assert_eq!(
         told!(world, Told::Sees(sees) if sees != Sees::Screen => sees),
         Sees::Hidden(why)
@@ -825,6 +848,27 @@ async fn the_brain_hears_what_has_the_keys_and_what_accessibility_lists() {
     );
 }
 
+/// Of some of them nobody can say which is the only one of its name.
+#[tokio::test(flavor = "local")]
+async fn the_brain_hears_whether_a_list_holds_all_there_is() {
+    let mut world = World::new(|_| {});
+    let later = || {
+        let later = FakeElement::new("AXButton").titled("Later");
+        later.placed(Rect::new(20.0, 60.0, 40.0, 20.0))
+    };
+    let others: Vec<_> = (0..300).map(|_| later()).collect();
+    let _ = world.describe_editor().around(&others);
+    world.seen().await;
+    for (asks, told) in [
+        (json!({"query_id": "ax_1"}), (300, Some(true))),
+        (json!({"query_id": "ax_1", "front": true}), (301, None)),
+    ] {
+        world.says(ev::AX_QUERY, asks);
+        let found = world.found().await;
+        assert_eq!((found.elements.len(), found.truncated), told);
+    }
+}
+
 #[tokio::test(flavor = "local")]
 async fn the_brain_learns_what_has_the_keys_when_no_picture_leaves_either() {
     let mut world = World::new(|_| {});
@@ -856,6 +900,61 @@ async fn the_brain_learns_what_a_click_would_press() {
     assert_eq!((&*nothing.query_id, nothing.elements.len()), ("ax_2", 0));
 }
 
+/// The brain asks for that while the user looks for their card.
+#[tokio::test(flavor = "local")]
+async fn the_brain_hears_when_a_button_is_gone() {
+    type Happens = fn(&World, &FakeElement);
+    let ends: [(Happens, bool); 4] = [
+        (|_, _| {}, true),
+        // Another app is in front of it.
+        (|world, _| world.desk.open_window(2, CHAT, SCREEN), true),
+        // Its page has closed.
+        (|_, button| button.forget(), false),
+        // Its app has ended.
+        (|world, _| world.desk.quit(EDITOR), false),
+    ];
+    for (n, (happens, is_there)) in ends.into_iter().enumerate() {
+        for has_the_keys in [false, true] {
+            let mut world = World::new(|_| {});
+            let button = world.describe_editor();
+            let mut asks = json!({"query_id": "ax_1", "keeps": true, "at": {"x": 20, "y": 15, "frame_seq": 1}});
+            if has_the_keys {
+                let app = FakeElement::new("AXApplication").of(EDITOR);
+                let app = app.with("AXFocusedUIElement", Attribute::Element(button.clone()));
+                world.desk.describe(EDITOR, app);
+                asks = json!({"query_id": "ax_1", "keeps": true, "focus": true});
+            }
+            world.seen().await;
+            world.says(ev::AX_QUERY, asks);
+            let found = world.found().await.elements;
+            assert_eq!(found[0].title.as_deref(), Some("Save"));
+            happens(&world, &button);
+            world.says(ev::AX_QUERY, json!({"query_id": "ax_2", "kept": true}));
+            let kept = world.found().await;
+            assert_eq!(
+                (&*kept.query_id, kept.elements.len()),
+                ("ax_2", usize::from(is_there)),
+                "{n}, {has_the_keys}"
+            );
+        }
+    }
+}
+
+/// It may be back in a moment, and that is no reason to give up a payment.
+#[tokio::test(flavor = "local")]
+async fn an_app_that_is_busy_does_not_say_that_a_button_is_gone() {
+    let mut world = World::new(|_| {});
+    let button = world.describe_editor();
+    world.seen().await;
+    let at = json!({"x": 20, "y": 15, "frame_seq": 1});
+    world.says(ev::AX_QUERY, json!({"query_id": "ax_1", "keeps": true, "at": at}));
+    assert_eq!(world.found().await.elements.len(), 1);
+    let _ = button.silent_on("AXRole", Unanswered::NoReply);
+    world.says(ev::AX_QUERY, json!({"query_id": "ax_2", "kept": true}));
+    world.says(ev::AX_QUERY, json!({"query_id": "ax_3", "opens": "Nothing"}));
+    assert_eq!(world.found().await.query_id, "ax_3");
+}
+
 #[tokio::test(flavor = "local")]
 async fn the_brain_finds_what_is_open_over_the_app_unless_it_works_in_that_app_alone() {
     let everywhere = (None, vec!["Mute", "Save"], "Mute");
@@ -874,8 +973,10 @@ async fn the_brain_finds_what_is_open_over_the_app_unless_it_works_in_that_app_a
         world.desk.float_window(2, CHAT, area);
         world.seen().await;
         let titles = |found: AxResult| -> Vec<_> { found.elements.into_iter().filter_map(|it| it.title).collect() };
-        world.says(ev::AX_QUERY, json!({"query_id": "ax_1"}));
-        assert_eq!(titles(world.found().await), listed);
+        for asks in [json!({"query_id": "ax_1"}), json!({"query_id": "ax_1", "front": true})] {
+            world.says(ev::AX_QUERY, asks);
+            assert_eq!(titles(world.found().await), listed);
+        }
         let at = json!({"x": 20, "y": 15, "frame_seq": 1});
         world.says(ev::AX_QUERY, json!({"query_id": "ax_2", "at": at}));
         assert_eq!(titles(world.found().await), [pressed]);
@@ -905,6 +1006,57 @@ async fn only_the_user_hears_the_name_of_another_app() {
     let why = world.result().await.error.unwrap();
     assert!(!why.contains("Chat"), "{why}");
     assert_eq!(told!(world, Told::Blocked(note) => note), "Blocked by Chat");
+}
+
+/// Nobody sees them, so it asks before it chooses one.
+#[tokio::test(flavor = "local")]
+async fn the_brain_learns_which_commands_are_in_the_closed_menus() {
+    let mut world = World::new(|_| {});
+    let item = |title: &str| {
+        let item = FakeElement::new("AXMenuItem").of(EDITOR).titled(title);
+        item.doing(&["AXPress"])
+    };
+    let menu = |title: &str, items: &[Arc<FakeElement>]| {
+        let menu = FakeElement::new("AXMenu").of(EDITOR).around(items);
+        item(title).around(&[menu])
+    };
+    let save = item("Save").with("AXMenuItemCmdChar", Attribute::Text("S".into()));
+    let menus = [
+        menu("Apple", &[]),
+        menu("Editor", &[]),
+        menu("File", std::slice::from_ref(&save)),
+    ];
+    let bar = FakeElement::new("AXMenuBar").of(EDITOR).around(&menus);
+    let app = FakeElement::new("AXApplication").of(EDITOR);
+    world
+        .desk
+        .describe(EDITOR, app.with("AXMenuBar", Attribute::Element(bar)));
+    world.seen().await;
+    for asks in [
+        json!({"query_id": "ax_1", "menus": true}),
+        json!({"query_id": "ax_1", "chooses": "File > Save"}),
+    ] {
+        world.says(ev::AX_QUERY, asks);
+        let found = world.found().await;
+        let [command] = &found.elements[..] else {
+            panic!("there is one: {:?}", found.elements)
+        };
+        assert_eq!((&*command.role, command.enabled), ("AXMenuItem", Some(true)));
+        assert_eq!(found.truncated, None, "that is all of them");
+        let told = [&command.ancestor, &command.title, &command.keys].map(|it| it.as_deref().unwrap());
+        assert_eq!(told, ["File", "Save", "cmd+s"]);
+    }
+    world.says(ev::AX_QUERY, json!({"query_id": "ax_2", "chooses": "File > Print"}));
+    assert_eq!(world.found().await.elements, []);
+    world.line("c_1", "choose \"File > Save\"");
+    assert_eq!(world.result().await.error, None);
+    assert_eq!(save.done(), ["AXPress"]);
+    // They may be the names of pages.
+    assert!(world.eyes.send(Seen::Held(Hold::NoBounds)).is_ok());
+    world.state(|state| state.frames_held.is_some()).await;
+    world.says(ev::AX_QUERY, json!({"query_id": "ax_3", "menus": true}));
+    let found = world.found().await;
+    assert_eq!((found.elements.len(), found.truncated), (0, Some(true)));
 }
 
 /// Before it begins with that, while a model reads the rest of a request.

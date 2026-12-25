@@ -18,6 +18,8 @@ mod panel;
 #[cfg(any(test, feature = "testing"))]
 mod pictured;
 mod plate;
+mod single;
+mod small;
 mod voice_over;
 mod watching;
 mod windows;
@@ -25,7 +27,8 @@ mod windows;
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 
-use dardo_system::{Mac, OwnWindows, Rect, spawn_on_main};
+use dardo_language::texts;
+use dardo_system::{Mac, OwnWindows, Rect, is_locked, spawn_on_main};
 use objc2::MainThreadMarker;
 use tokio::sync::mpsc::UnboundedSender;
 use tokio::sync::watch;
@@ -35,8 +38,10 @@ pub(crate) use card::Card;
 pub(crate) use checklist::Checklist;
 use live::{Ground, Live, on};
 pub use panel::{COMPANION, LIST};
+#[cfg(any(test, feature = "testing"))]
+pub(crate) use single::Single;
 pub use watching::track;
-use watching::{LookWatch, look};
+use watching::{LookWatch, free, look};
 
 use crate::drawing::Drawing;
 use crate::paint::{self, Canvas};
@@ -67,6 +72,8 @@ impl Overlay {
         let ground = Ground {
             desk: Arc::new(Mac),
             look,
+            free,
+            is_locked,
             is_unseen: false,
         };
         warm(main);
@@ -98,7 +105,7 @@ pub(crate) fn warm(main: MainThreadMarker) {
     paint::warm(canvas);
     let answer = Drawing::plain(Shape::Answer(None), "One **line** of `code`");
     let display = Rect::new(0.0, 0.0, 1000.0, 1000.0);
-    Card::new(main, canvas, 0, &answer, display, Rc::new(|_| {}));
+    Card::new(main, canvas, texts(None), 0, &answer, display, Rc::new(|_| {}));
 }
 
 /// Paints each new scene.
@@ -124,6 +131,8 @@ impl Overlay {
         let ground = Ground {
             desk,
             look: |_| Look::default(),
+            free: |_, display| display.area,
+            is_locked: || false,
             is_unseen: true,
         };
         Overlay::of(main, Live::new(main, ground, scenes, own, touches, is_posting))

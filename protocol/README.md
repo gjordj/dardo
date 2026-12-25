@@ -68,13 +68,43 @@ screen is locked nobody sees that: then ask as for the others. An app whose user
 wants no countdown answers yes at once, and says `ultra_fast` in `session.create`:
 then an order that does no harm runs as soon as its words are there.
 
+Money is asked about as `pays`. Out loud a yes alone does not pay: the `summary` says
+what does, and when they say only yes the question comes once more in other words,
+with the same `confirm_id`. A `confirm.reply` with `approved` always pays, so send it
+for a click or a key on a button and for nothing less. This question has no end: who
+looks for their card needs more than a minute, so leave `countdown_s` alone and
+answer nothing for them. Who wants it to pay without a question what they asked for
+says `pays` in `session.create`. Then it comes with `by_itself` and `pays`: give them
+three seconds, also when they want no countdown. In the same way `sends` as false asks
+before every message, and `signs_in` types a password that they gave.
+
 An app that can tell what is under a point or what has the keyboard says so in
 `capabilities` (`ax.at`, `ax.focus`). The brain asks it with `ax.query` before a
 click, a Return or a text, and judges the line by what it hears. It types
 nothing where the app says that no text would take it (`takes_text`).
 
+One that can keep hold of an element says `ax.kept`. While a payment waits, the brain
+asks once what is there with `keeps`, and then now and then with `kept` whether that
+very element still exists. It is still there behind another window or in another tab,
+and gone when its page has closed or its app has ended. Then nobody has to answer any
+more.
+
 One that can tell which app a name opens says `ax.app`. The brain asks it when a
 request begins with opening one, and opens it while a model still reads the rest.
+
+When the user names a button, as in "press Save", the brain asks only for the window
+in front (`front`), and it waits no longer than 300 ms. An answer that does not hold
+all of them says `truncated`: a second one of that name may be missing in it, and then
+nothing is pressed by its name. A control whose texts the app tells apart says the
+first of them in `first_text`: a row that nobody calls by all that it says goes by that
+one.
+
+One that reads the menus of an app while they are closed says `ax.menus`. The brain
+asks for their commands when the user names something that is on no button, as in
+"press Export", and sends `choose "File > Export…"` for the only one of that name. One
+that cannot be used now is in the list as well, with `enabled` false: the user may
+mean that one. Before each such line it asks for that command once more, and judges
+the line by its name and its keys. The app presses it and opens no menu.
 
 One that can say no to what an app asks says `cancel`. When the user says that
 word, everything stops, and then comes one more line: `cancel` for a question with
@@ -103,9 +133,9 @@ program asked for comes in the same way, with the name of that program in `who`.
 Show the name with the words: they are not the user's.
 
 A line that `sends` is a Return or a click that sends what is written. An app that
-can read the field looks whether the text has left it, for 0.7 s at most, and
-answers `still_there` when it has not. Then nobody is told that it was sent, and
-the model looks at the screen.
+can read the field looks whether the text has left it, for 0.7 s at most, or for 5 s
+while a browser is on its way to another page. It answers `still_there` when it has
+not. Then nobody is told that it was sent, and the model looks at the screen.
 
 An app whose own windows are in the pictures says `io.github.manurueda.dardo`
 for the `app` of everything in them, and for `frontmost_bundle` while they have the

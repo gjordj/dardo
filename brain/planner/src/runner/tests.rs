@@ -6,6 +6,7 @@ use dardo_kernel::job::unless;
 use dardo_lines::{Element, itself};
 use dardo_protocol::Mode;
 use dardo_protocol::brain::{AxElement, AxElements, Unread};
+use futures_util::future::join;
 use tokio::task::LocalSet;
 use tokio::time::{Instant, sleep};
 
@@ -90,11 +91,13 @@ async fn a_line_says_that_what_it_opens_was_open_already() {
 #[tokio::test(start_paused = true)]
 async fn a_line_says_that_no_picture_has_what_it_shows() {
     let world = World::new(settings());
-    let log = on(&world, &["open \"Dardo news\"", "open \"Dardo history\""]).await;
+    let lines = ["open \"Dardo news\"", "open \"Dardo list\"", "open \"Dardo history\""];
+    let log = on(&world, &lines).await;
     assert_eq!(
         log,
         [
             "open \"Dardo news\" (ok, they have it before them, and the pictures you get leave it out)",
+            "open \"Dardo list\" (ok, they have it before them, and the pictures you get leave it out)",
             "open \"Dardo history\" (ok)"
         ]
     );
@@ -693,6 +696,96 @@ async fn what_they_let_go_runs_where_the_same_thing_is_there_still() {
             .await;
         assert_eq!(log.unwrap()[0].to_string(), format!("{line} {ended}"));
         assert_eq!(world.user.asked.borrow().len(), 1);
+    }
+}
+
+/// They think for an hour, and something else may be there by then.
+#[tokio::test(start_paused = true)]
+async fn what_they_pay_with_is_looked_at_again_before_it_is_pressed() {
+    let (first, second) = ("Pay 41,20 €? Say “yes, pay”", "Pay 43,20 €? Say “yes, pay”");
+    for line in ["click 10 10", "press return"] {
+        for (by_then, ends, asked) in [
+            ("Pagar 41,20 €", "(ok)", &[first][..]),
+            ("Pagar 41,20 € (0:12)", "(ok)", &[first]),
+            ("Pagar 43,20 €", "(ok)", &[first, second]),
+            ("Cancelar", "(error: stale_target)", &[first]),
+            // Nothing is there any more.
+            ("", "(error: stale_target)", &[first]),
+        ] {
+            let world = World::new(settings());
+            let shows = |title: &str| {
+                let there = (!title.is_empty()).then(|| Arc::new(element("AXButton", title)));
+                world.hands.there.replace(there.clone());
+                world.hands.keys.replace(there);
+            };
+            shows("Pagar 41,20 €");
+            world.user.thinks.set(Duration::from_secs(3600));
+            let changes = async {
+                sleep(Duration::from_secs(1800)).await;
+                shows(by_then);
+            };
+            let (log, ()) = join(on(&world, &[line]), changes).await;
+            assert!(log[0].ends_with(ends), "{by_then}: {log:?}");
+            assert_eq!(*world.user.asked.borrow(), asked, "{line}: {by_then}");
+            assert_eq!(world.hands.ran().len(), usize::from(ends == "(ok)"), "{by_then}");
+        }
+    }
+}
+
+/// On a PC the question takes the keys away, and not every app gives them back to the
+/// field that had them. The text would go nowhere, or into another one.
+#[tokio::test(start_paused = true)]
+async fn what_they_let_go_is_typed_only_where_the_keys_were() {
+    let (windows, linux, mac) = (Platform::Windows, Platform::Linux, Platform::Macos);
+    let at = |role: &str, name: &str, y, h| {
+        let area = dardo_lines::Area { x: 10, y, w: 300, h };
+        Some(Arc::new(Element {
+            area,
+            ..element(role, name)
+        }))
+    };
+    let (message, nowhere) = (at("field", "Message", 700, 40), at("field", "", 0, 0));
+    for (platform, had, has, runs) in [
+        (windows, &message, &message, true),
+        // It is higher with a text in it, and no longer says what to write there.
+        (windows, &message, &at("field", "", 660, 80), true),
+        // Something came above it.
+        (windows, &message, &at("field", "Message", 750, 40), true),
+        // Its app says neither its name nor where it is.
+        (linux, &nowhere, &nowhere, true),
+        // It had not looked into its page yet.
+        (windows, &at("document", "Chat", 0, 800), &message, true),
+        // They clicked another one.
+        (windows, &message, &at("field", "Search", 100, 40), false),
+        // Its window keeps them for itself.
+        (windows, &message, &at("window", "Chat", 0, 800), false),
+        (linux, &message, &None, false),
+        // There the question takes them from nobody.
+        (mac, &message, &at("field", "Search", 100, 40), true),
+    ] {
+        let world = World {
+            asks: Asks::Announces,
+            ..World::new(Settings { platform, ..settings() })
+        };
+        world.hands.keys.replace(had.clone());
+        world.user.thinks.set(Duration::from_secs(3));
+        let moves = async {
+            sleep(Duration::from_secs(1)).await;
+            world.hands.keys.replace(has.clone());
+        };
+        let runner = world.runner();
+        let lines = ["type \"One\\nTwo\"".to_owned()];
+        let (log, ()) = LocalSet::new()
+            .run_until(futures_util::future::join(runner.act(&lines), moves))
+            .await;
+        let told = log.unwrap()[0].to_string();
+        assert_eq!(world.user.asked.borrow().len(), 1);
+        assert_eq!(world.hands.ran().len(), usize::from(runs), "{had:?} {has:?}");
+        assert_eq!(
+            told.contains("(error: stale_target: what had the keys lost them"),
+            !runs,
+            "{told}"
+        );
     }
 }
 

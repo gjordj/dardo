@@ -1,5 +1,5 @@
-//! What the user asked for lately and said they prefer, for the model that
-//! plans: short, in a file of the user, and only while they want it.
+//! What the app knows of the user from before: short, in a file of theirs, and only
+//! while they want it.
 
 use std::fs;
 use std::io;
@@ -9,36 +9,10 @@ use dardo_kernel::private;
 use dardo_kernel::redact::names_a_secret;
 use serde::{Deserialize, Serialize};
 
-/// Of each kind.
-const KEPT: usize = 12;
+const TASKS: usize = 12;
 const MAX_CHARS: usize = 200;
-/// Of all of it together.
+/// Of all the tasks and notes together.
 const MAX_CONTEXT: usize = 1500;
-/// What follows is what they want. Who types leaves accents out.
-const REMEMBER: [&str; 8] = [
-    "remember that ",
-    "remember: ",
-    "remember ",
-    "recuerda que ",
-    "acuérdate de que ",
-    "acuérdate de ",
-    "acuerdate de que ",
-    "acuerdate de ",
-];
-const PREFERENCES: [&str; 12] = [
-    "i prefer ",
-    "i always ",
-    "i never ",
-    "i like ",
-    "i use ",
-    "call me ",
-    "always ",
-    "never ",
-    "my name is ",
-    "prefiero ",
-    "a partir de ahora ",
-    "a partir de ahora, ",
-];
 
 /// An older app wrote when, too.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -46,11 +20,20 @@ struct Entry {
     text: String,
 }
 
+/// Of each kind the newest stands first.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Memory {
     tasks: Vec<Entry>,
-    preferences: Vec<Entry>,
+    /// What an older app noted by itself when somebody began with "remember" or "never".
+    /// "To send the invoice to Ana" can be among it, so nobody goes by these: they are
+    /// read as the tasks are, and no new ones come.
+    #[serde(rename = "preferences", skip_serializing_if = "Vec::is_empty")]
+    notes: Vec<Entry>,
+    /// What they told it to remember for good. Under a name that the older app does not
+    /// know: it would put its notes among these.
+    #[serde(rename = "remembered")]
+    kept: Vec<Entry>,
 }
 
 impl Memory {
@@ -62,28 +45,34 @@ impl Memory {
         private::replace(file, &serde_json::to_vec_pretty(self)?)
     }
 
-    /// The user asked for something.
+    /// The user asked for something. What was asked again is the newest again.
     pub fn remember(&mut self, task: &str) {
-        keep(&mut self.tasks, task);
-        if let Some(preference) = preference(task) {
-            keep(&mut self.preferences, preference);
+        let Some(text) = clean(task) else { return };
+        self.tasks
+            .retain(|entry| entry.text.to_lowercase() != text.to_lowercase());
+        self.tasks.insert(0, Entry { text });
+        self.tasks.truncate(TASKS);
+    }
+
+    /// What they told it to remember, the newest last.
+    pub fn kept(&self) -> Vec<String> {
+        self.kept.iter().rev().map(|entry| entry.text.clone()).collect()
+    }
+
+    /// All of that, as the brain has it now. When nothing is left of it, they have
+    /// forgotten what they told the older app as well.
+    pub fn keep(&mut self, all: Vec<String>) {
+        if all.is_empty() {
+            self.notes.clear();
         }
+        self.kept = all.into_iter().rev().map(|text| Entry { text }).collect();
     }
 
-    /// For the model. Empty when there is nothing.
+    /// What they asked for lately, and the notes, for the model that plans. Empty when it
+    /// is nothing.
     pub fn context(&self) -> String {
-        let all = self.lines().join("\n");
-        all.chars().take(MAX_CONTEXT).collect()
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.tasks.is_empty() && self.preferences.is_empty()
-    }
-
-    /// Each kind on its own.
-    fn lines(&self) -> Vec<String> {
         let kinds = [
-            ("Stated preferences: ", &self.preferences),
+            ("Stated preferences: ", &self.notes),
             ("Recent tasks (newest first): ", &self.tasks),
         ];
         let lines = kinds.into_iter().filter(|(_, entries)| !entries.is_empty());
@@ -91,28 +80,12 @@ impl Memory {
             let texts: Vec<&str> = entries.iter().map(|entry| entry.text.as_str()).collect();
             format!("{title}{}", texts.join(" | "))
         });
-        lines.collect()
+        let all = lines.collect::<Vec<_>>().join("\n");
+        all.chars().take(MAX_CONTEXT).collect()
     }
-}
 
-/// What was said again is the newest again.
-fn keep(entries: &mut Vec<Entry>, text: &str) {
-    let Some(text) = clean(text) else { return };
-    entries.retain(|entry| entry.text.to_lowercase() != text.to_lowercase());
-    entries.insert(0, Entry { text });
-    entries.truncate(KEPT);
-}
-
-/// "Remember that I use Arc", "Always answer in French".
-fn preference(said: &str) -> Option<&str> {
-    let said = said.trim();
-    let starts = |with: &str| {
-        said.get(..with.len())
-            .is_some_and(|start| start.eq_ignore_ascii_case(with))
-    };
-    match REMEMBER.iter().find(|with| starts(with)) {
-        Some(with) => Some(&said[with.len()..]),
-        None => PREFERENCES.iter().any(|with| starts(with)).then_some(said),
+    pub fn is_empty(&self) -> bool {
+        self.tasks.is_empty() && self.notes.is_empty() && self.kept.is_empty()
     }
 }
 
@@ -145,51 +118,37 @@ mod tests {
     }
 
     #[test]
-    fn the_model_hears_what_they_prefer_and_asked_for() {
+    fn the_model_hears_what_they_asked_for() {
         assert_eq!(after(&[]).context(), "");
-        assert_eq!(
-            after(&["open Notes"]).context(),
-            "Recent tasks (newest first): open Notes"
-        );
-        let memory = after(&[
-            "open  Notes\n",
-            "Remember that I use Arc",
-            "ALWAYS answer in French",
-            "open notes",
-        ]);
+        let memory = after(&["open  Notes\n", "read the mail", "open notes"]);
         assert_eq!(
             memory.context(),
-            "Stated preferences: ALWAYS answer in French | I use Arc\n\
-             Recent tasks (newest first): open notes | ALWAYS answer in French | Remember that I use Arc"
+            "Recent tasks (newest first): open notes | read the mail"
         );
     }
 
     #[test]
-    fn it_knows_what_they_prefer_in_spanish_too() {
-        for (said, preference) in [
-            ("Prefiero Arc", "Prefiero Arc"),
-            ("Recuerda que uso Arc", "uso Arc"),
-            ("acuérdate de que uso Arc", "uso Arc"),
-            ("Acuérdate de cerrar Arc", "cerrar Arc"),
-            ("acuerdate de cerrar Arc", "cerrar Arc"),
-            ("a partir de ahora usa Arc", "a partir de ahora usa Arc"),
-            ("A partir de ahora, usa Arc.", "A partir de ahora, usa Arc."),
-        ] {
-            let lines = after(&[said]).lines();
-            assert_eq!(lines[0], format!("Stated preferences: {preference}"), "{said}");
-        }
-        for said in ["abre Arc", "recuérdame que llame a Ana"] {
-            assert_eq!(after(&[said]).preferences, [], "{said}");
-        }
+    fn what_they_told_it_to_remember_is_kept_as_it_is() {
+        let mut memory = after(&["open Notes"]);
+        assert_eq!(memory.kept(), [""; 0]);
+        let all = ["I take the train", "My station is Riverside"].map(String::from);
+        memory.keep(all.clone().into());
+        assert_eq!(memory.kept(), all);
+        assert_eq!(memory.context(), "Recent tasks (newest first): open Notes");
+        memory.keep(vec![]);
+        assert_eq!(memory, after(&["open Notes"]));
+        memory = Memory::default();
+        memory.keep(all.into());
+        assert!(!memory.is_empty() && memory.context().is_empty());
     }
 
     #[test]
     fn little_is_kept() {
         let long = "é".repeat(300);
-        let many: Vec<String> = (0..30).map(|n| format!("I like {n} {long}")).collect();
+        let many: Vec<String> = (0..30).map(|n| format!("open {n} {long}")).collect();
         let memory = after(&many.iter().map(String::as_str).collect::<Vec<_>>());
-        assert_eq!((memory.tasks.len(), memory.preferences.len()), (KEPT, KEPT));
-        assert!(memory.tasks[0].text.starts_with("I like 29 "));
+        assert_eq!(memory.tasks.len(), TASKS);
+        assert!(memory.tasks[0].text.starts_with("open 29 "));
         assert_eq!(memory.tasks[0].text.chars().count(), MAX_CHARS);
         assert_eq!(memory.context().chars().count(), MAX_CONTEXT);
     }
@@ -223,17 +182,43 @@ mod tests {
     }
 
     #[test]
-    fn comes_back_also_from_an_older_app() {
+    fn comes_back() {
         let home = tempfile::tempdir().unwrap();
         let file = home.path().join("memory.json");
-        let memory = after(&["I use Arc"]);
+        let mut memory = after(&["open Notes"]);
+        memory.keep(vec!["I use Safari".into(), "I use Arc".into()]);
         memory.save(&file).unwrap();
         assert_eq!(Memory::load(&file), memory);
-        let older =
-            r#"{"version": 1, "tasks": [{"text": "open Notes", "at": "2026-12-20T10:00:00Z"}], "preferences": []}"#;
-        fs::write(&file, older).unwrap();
-        assert_eq!(Memory::load(&file), after(&["open Notes"]));
         fs::write(&file, "{half").unwrap();
         assert_eq!(Memory::load(&file), Memory::default());
+    }
+
+    /// It noted what was to be done as well, and cut off how that began.
+    #[test]
+    fn nobody_goes_by_what_an_older_app_noted() {
+        let home = tempfile::tempdir().unwrap();
+        let file = home.path().join("memory.json");
+        let older = r#"{"version": 1, "tasks": [{"text": "open Notes", "at": "2026-12-20T10:00:00Z"}],
+            "preferences": [{"text": "to send the invoice to Ana", "at": "2026-12-20T10:00:00Z"}, {"text": "I use Arc"}]}"#;
+        fs::write(&file, older).unwrap();
+        let mut memory = Memory::load(&file);
+        assert_eq!(memory.kept(), [""; 0]);
+        let context = "Stated preferences: to send the invoice to Ana | I use Arc\n\
+                       Recent tasks (newest first): open Notes";
+        assert_eq!(memory.context(), context);
+        memory.keep(vec!["I walk".into()]);
+        memory.save(&file).unwrap();
+        assert_eq!(
+            (Memory::load(&file).context().as_str(), &memory),
+            (context, &Memory::load(&file))
+        );
+        // When they go back to it, it does not count this among its notes.
+        let file: serde_json::Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
+        assert!(!file["preferences"].to_string().contains("I walk"), "{file}");
+        // They have all of it forgotten.
+        memory.keep(vec![]);
+        assert_eq!(memory, after(&["open Notes"]));
+        let only_notes: Memory = serde_json::from_str(r#"{"preferences": [{"text": "I use Arc"}]}"#).unwrap();
+        assert!(!only_notes.is_empty() && only_notes.context() == "Stated preferences: I use Arc");
     }
 }

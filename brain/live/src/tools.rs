@@ -15,7 +15,7 @@ use futures_util::FutureExt;
 use tokio::sync::mpsc::UnboundedSender;
 use tokio::time::Instant;
 
-use crate::desk::{ActingTurn, Adds, Delegated, Desk, News, Note};
+use crate::desk::{ActingTurn, Adds, Delegated, Desk, News, Note, Order};
 use crate::failure::Failure;
 use crate::history::{PAST_LASTS, Past};
 use crate::plan::{self, BrokenOff, End, Plan};
@@ -133,6 +133,11 @@ impl Tools {
     /// goes on by itself.
     pub fn serves_the_user(&self, yes: bool) {
         self.is_urgent.set(yes);
+    }
+
+    /// The control that a request names, when that is all of it.
+    pub async fn named(&self, request: &str) -> Option<Order> {
+        self.desk.named(request).await
     }
 
     /// What a request begins with, when that needs no model.
@@ -476,6 +481,21 @@ impl Tools {
     /// One of the user's own words, or none of them any more.
     pub fn learn(&self, word: &str, on: bool) -> Result<(), String> {
         self.desk.learn(word, on)
+    }
+
+    /// The user wants this kept for good, in place of what has these words.
+    pub fn remember(&self, what: &str, instead: Option<&str>) -> Result<String, String> {
+        self.desk.remember(what, instead)
+    }
+
+    /// Or no longer: what has these words, or all of it.
+    pub async fn forget(&self, what: Option<&str>) -> Result<String, String> {
+        self.desk.forget(what).await
+    }
+
+    /// All of that, for the model.
+    pub fn remembered(&self) -> Option<String> {
+        self.desk.remembered()
     }
 
     /// The user wants to say `says` for `means` from now on, or for nothing any

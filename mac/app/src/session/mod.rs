@@ -20,24 +20,25 @@ use std::future::{pending, poll_fn};
 use std::pin::pin;
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use dardo_eyes::{Scope, Seen};
-use dardo_hands::Hands;
+use dardo_eyes::{Scope, Seen, clicked, typing};
+use dardo_hands::{Hands, MenuCommand, command, commands};
 use dardo_kernel::connection::Message;
 use dardo_kernel::job::{off_thread, unless, wait_until};
 use dardo_kernel::wire::Wire;
+use dardo_lines::way::way;
 use dardo_protocol::brain::{
     AxElement, AxFocus, AxResult, InkDraw, LiveActivity, SafetyEvent, SafetyOutcome, Speaker, Unread,
 };
 use dardo_protocol::media::{self, MediaKind};
 use dardo_protocol::{AxPlace, AxQuery, BrainEvent, Label, Mode, TaskUpdated, ev};
-use dardo_system::{Desk, Mapping, Rect};
+use dardo_system::{Attribute, Desk, Handle, Mapping, Rect, Unanswered};
 use futures_util::future::{join, join5};
 use serde_json::Value;
 use tokio::sync::Notify;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
-use tokio::time::sleep;
+use tokio::time::{sleep, timeout};
 
 use self::app_asks::AppQuestions;
 pub use self::plan::Plan;
@@ -50,6 +51,12 @@ use self::worker::Worker;
 
 /// How often the brain hears about the Mac.
 const REPORTS: Duration = Duration::from_millis(500);
+
+/// The brain waits a little longer for what is in all menus of an app.
+const TELLS_MENUS_WITHIN: Duration = Duration::from_millis(250);
+/// An app that nobody has opened a menu of has to make them first. So they are read
+/// on when the brain waits no longer, and the next time they are there.
+const READS_MENUS_WITHIN: Duration = Duration::from_secs(1);
 
 /// What a session works with.
 pub struct Devices {
@@ -81,6 +88,8 @@ pub struct Session {
     /// What it asks of accessibility, the first question first.
     queries: RefCell<VecDeque<AxQuery>>,
     asks: Notify,
+    /// What the user is asked to pay with, to tell when it is gone.
+    kept: RefCell<Option<Handle>>,
 }
 
 impl Session {
@@ -107,6 +116,7 @@ impl Session {
             sees: Cell::default(),
             queries: RefCell::default(),
             asks: Notify::new(),
+            kept: RefCell::default(),
         };
         (session, news)
     }
@@ -202,18 +212,78 @@ impl Session {
                 query_id: query.query_id,
                 ..AxResult::default()
             };
+            if query.kept == Some(true) {
+                // While its app does not say, nobody else does.
+                let Ok(kept) = self.has_it_still().await else { continue };
+                found.elements.extend(kept);
+                self.wire.tell(ev::AX_RESULT, &found);
+                continue;
+            }
+            if query.keeps == Some(true) {
+                self.keep(query.at).await;
+            }
             match (query.unread, query.focus, query.at, query.opens) {
                 (Some(true), ..) => (found.unread, found.read) = self.unread().await.unwrap_or_default(),
                 (_, Some(true), ..) => found.elements.extend(self.focused().await.map(Typing::element)),
                 (_, _, Some(at), _) => found.elements.extend(self.under(at).await),
                 (.., Some(name)) => found.elements.extend(self.worker.finds(name).await.map(app)),
+                _ if query.menus == Some(true) || query.chooses.is_some() => {
+                    let commands = self.in_menus(query.chooses).await;
+                    found.truncated = commands.is_none().then_some(true);
+                    found.elements = commands.unwrap_or_default();
+                }
                 _ => {
                     if let Some(scope) = self.place().sees(&*self.devices.desk) {
-                        found.elements = self.screen.search(scope).await;
+                        let only_front = query.front == Some(true);
+                        let (elements, is_cut) = self.screen.search(scope, only_front).await;
+                        found.elements = elements;
+                        found.truncated = is_cut.then_some(true);
                     }
                 }
             }
             self.wire.tell(ev::AX_RESULT, &found);
+        }
+    }
+
+    /// Keeps hold of what takes a click there, or of what has the keys.
+    async fn keep(&self, at: Option<AxPlace>) {
+        self.kept.take();
+        let desk = self.devices.desk.clone();
+        let found = match at {
+            Some(at) => {
+                let picture = self.screen.frames.borrow().mapping(Some(at.frame_seq));
+                let Some((picture, scope)) = picture.zip(self.place().sees(&*desk)) else {
+                    return;
+                };
+                let place = picture.on_screen(at.x as f64, at.y as f64);
+                off_thread(move || clicked(&*desk, scope, place)).await
+            }
+            None => {
+                let Some(scope) = self.scope() else { return };
+                off_thread(move || desk.elements(typing(&desk, scope)?).focused()).await
+            }
+        };
+        self.kept.replace(found);
+    }
+
+    /// Whether that still exists, wherever it is by now. It is gone with its page, its
+    /// window or its app. The error: its app does not say.
+    async fn has_it_still(&self) -> Result<Option<AxElement>, Unanswered> {
+        let Some(kept) = self.kept.borrow().clone() else {
+            return Ok(None);
+        };
+        let desk = self.devices.desk.clone();
+        let role = off_thread(move || {
+            let runs = desk.process(kept.pid()).is_some();
+            runs.then(|| kept.ask(&["AXRole"]).pop()).flatten()
+        });
+        match role.await {
+            Some(Err(why @ (Unanswered::NoReply | Unanswered::NotAllowed))) => Err(why),
+            Some(Ok(role)) => Ok(role.and_then(Attribute::text).map(|role| AxElement {
+                role,
+                ..AxElement::default()
+            })),
+            _ => Ok(None),
         }
     }
 
@@ -222,6 +292,26 @@ impl Session {
         let place = picture.on_screen(at.x as f64, at.y as f64);
         let scope = self.place().sees(&*self.devices.desk)?;
         self.screen.under(scope, place, picture).await
+    }
+
+    /// The commands of the app that a line would press them in, or only the one at
+    /// the end of this `way`. `None`: there is no time to read them all, or the brain
+    /// may see nothing now.
+    async fn in_menus(&self, way: Option<String>) -> Option<Vec<AxElement>> {
+        let app = match self.scope().filter(|_| self.screen.hides.get().is_none()) {
+            Some(Scope::App(app) | Scope::Screen { front: Some(app) }) => app,
+            _ => return None,
+        };
+        let desk = self.devices.desk.clone();
+        let found = off_thread(move || {
+            let app = desk.glance(app);
+            match way {
+                Some(way) => Some(command(&app, &way).into_iter().collect()),
+                None => commands(&app, Instant::now() + READS_MENUS_WITHIN),
+            }
+        });
+        let found = timeout(TELLS_MENUS_WITHIN, found).await.ok()??;
+        Some(found.into_iter().map(in_a_menu).collect())
     }
 
     /// What has the keys now. Of a password field, too, while it keeps back the
@@ -330,10 +420,13 @@ impl Session {
                     return;
                 }
                 self.question.replace(Some(request.confirm_id));
+                let (by_itself, pays) = (request.by_itself == Some(true), request.pays == Some(true));
+                let within = Duration::try_from_secs_f64(request.countdown_s).unwrap_or_default();
                 Told::Asks {
                     about: request.summary,
-                    by_itself: request.by_itself == Some(true),
-                    within: Duration::try_from_secs_f64(request.countdown_s).unwrap_or_default(),
+                    by_itself,
+                    pays,
+                    within: (by_itself || !pays).then_some(within),
                 }
             }
             BrainEvent::SafetyStarted(check) => {
@@ -431,6 +524,17 @@ fn app(name: String) -> AxElement {
     AxElement {
         role: "AXApplication".into(),
         title: Some(name),
+        ..AxElement::default()
+    }
+}
+
+fn in_a_menu(command: MenuCommand) -> AxElement {
+    AxElement {
+        role: "AXMenuItem".into(),
+        ancestor: Some(way(&command.menus)),
+        title: Some(command.title),
+        keys: command.keys,
+        enabled: Some(!command.is_disabled),
         ..AxElement::default()
     }
 }

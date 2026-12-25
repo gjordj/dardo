@@ -51,10 +51,12 @@ fn or_else(first: Option<Found>, second: Found) -> Found {
 }
 
 /// What the app is asked about.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Where {
     /// What a click there would press.
     Under(Point),
+    /// The command of a closed menu, by the way to it.
+    Command(String),
     /// What has the keys.
     Keys,
 }
@@ -192,15 +194,16 @@ impl Forecast {
         let is_early = uses_keys(cmd) && self.report_is_old;
         let end = self.presses(cmd);
         let start = cmd.point().filter(|start| end.is_some_and(|end| end != *start));
-        let targets = match end {
-            Some(at) => {
+        let targets = match (end, &cmd.verb) {
+            (Some(at), _) => {
                 let on = |at| listed(at).map_or_else(|| ask(Where::Under(at)).shared(), known);
                 // A drag also presses where it starts. That counts in a window of
                 // Dardo, where a switch goes with it.
                 let start = start.map(|start| only(&on(start), Element::is_own));
                 iter::once(on(at)).chain(start).collect()
             }
-            None if uses_keys(cmd) => {
+            (None, Verb::Choose(way)) => vec![ask(Where::Command(way.clone())).shared()],
+            (None, _) if uses_keys(cmd) => {
                 // Once a line is on its way that moves them, the app would say
                 // where they were.
                 if report.focus.is_none() && !self.report_is_old {
@@ -218,8 +221,8 @@ impl Forecast {
                 }
             }
             // An arrow turns up a number there.
-            None if !cmd.keys().is_empty() => keys.iter().map(|found| only(found, Element::is_own)).collect(),
-            None => vec![],
+            (None, _) if !cmd.keys().is_empty() => keys.iter().map(|found| only(found, Element::is_own)).collect(),
+            (None, _) => vec![],
         };
         self.advance(cmd, &targets, &keys);
         Planned {
@@ -315,7 +318,7 @@ pub fn may_take_none(element: &Element) -> bool {
 }
 
 /// It types, or presses whatever has the keys.
-fn uses_keys(cmd: &Command) -> bool {
+pub fn uses_keys(cmd: &Command) -> bool {
     matches!(cmd.verb, Verb::Type(_)) || is_focus_key(cmd) || is_delete_key(cmd)
 }
 
@@ -370,7 +373,8 @@ fn is_edit_menu(keys: &[Key], platform: Platform) -> bool {
 pub fn moves_focus(cmd: &Command, platform: Platform) -> bool {
     match &cmd.verb {
         Verb::Click { .. } | Verb::Double(_) | Verb::Drag { .. } | Verb::Use(..) => true,
-        Verb::Open { .. } | Verb::Tab(_) | Verb::Cancel { .. } | Verb::Type(_) | Verb::Release(None) => true,
+        Verb::Open { .. } | Verb::Tab(_) | Verb::Choose(_) | Verb::Cancel { .. } => true,
+        Verb::Type(_) | Verb::Release(None) => true,
         // Any key but a lone modifier: arrows move through a dialog's buttons,
         // Escape closes a sheet, a letter with Cmd held may open a window.
         Verb::Hold(Hold::Key(key)) | Verb::Release(Some(Hold::Key(key))) => !is_modifier(key),
@@ -556,11 +560,17 @@ mod tests {
     #[test]
     fn the_app_is_asked_what_a_line_presses_that_nobody_knows() {
         let button = element("AXButton", "Reply");
-        let there = Where::Under((900, 700));
+        let there = || Some(Where::Under((900, 700)));
         for (lines, is_listed, asked, targets) in [
-            (&["click 900 700"][..], true, Some(there), &["Reply"][..]),
-            (&["drag 10 55 900 700"], true, Some(there), &["Reply"]),
-            (&["move 900 700", "hold mouse"], true, Some(there), &["Reply"]),
+            (&["click 900 700"][..], true, there(), &["Reply"][..]),
+            (&["drag 10 55 900 700"], true, there(), &["Reply"]),
+            (&["move 900 700", "hold mouse"], true, there(), &["Reply"]),
+            (
+                &["choose \"Message > Reply\""],
+                true,
+                Some(Where::Command("Message > Reply".into())),
+                &["Reply"],
+            ),
             (&["click 10 55"], false, Some(Where::Under((10, 55))), &["Reply"]),
             (&["click 10 55"], true, None, &["Send"]),
             (&["move 900 700"], true, None, &[]),
@@ -573,6 +583,12 @@ mod tests {
             (&["press left"], false, None, &[]),
             // Where they were before the Tab is no answer.
             (&["press tab", "press return"], false, None, &[]),
+            (
+                &["choose \"File > New\"", "type \"ab\""],
+                false,
+                Some(Where::Command("File > New".into())),
+                &[],
+            ),
         ] {
             let (was, names) = asking(lines, is_listed.then(form), &button);
             assert_eq!(was, Vec::from_iter(asked), "{lines:?}");
