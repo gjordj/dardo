@@ -19,7 +19,7 @@ use crate::desk::{ActingTurn, Adds, Before, Delegated, Desk, News, Note, Order, 
 use crate::failure::Failure;
 use crate::history::{LIST_LASTS, Past};
 use crate::matching::{names_it, share_most};
-use crate::plan::{self, BrokenOff, End, Plan};
+use crate::plan::{self, BrokenOff, End, Plan, Step};
 use crate::targets::{Targets, has_to_look};
 
 /// Of a message in the bubble, in characters.
@@ -58,6 +58,10 @@ const AFTER_IT: &str = "After that the list from before goes on";
 /// And now it does. It may have waited for a word of theirs, which can have been about
 /// something else.
 const GOES_ON: &str = "The list from before goes on, unless they want something else now";
+/// What becomes of a list of the model's own, which it wrote beside one of messages.
+const SAID_THERE: &str = "not kept: their list of messages says that already";
+const COMES_AFTER: &str = "it goes on after their messages";
+const ONE_WAITS: &str = "not kept: the list from before goes on after their messages";
 /// What it does about parts that it has left out of its own list.
 const SAY_WHY: &str = "The user sees that nobody does them. Tell them why: skip \"part\" \"why\". If they are still to \
                        do, write plan again with all that is left";
@@ -303,6 +307,9 @@ impl Tools {
         if steps.is_empty() {
             return self.takes_up(Before::Agreed).await.map(Some);
         }
+        if let Some(told) = self.stays_behind_the_messages(&steps)? {
+            return Ok(Some(told.into()));
+        }
         let has_numbers = plan::has_numbers(&steps);
         let is_open = self.is_planned.get() || !self.left().is_empty();
         let at_hand = self.plan.borrow().clone();
@@ -348,6 +355,37 @@ impl Tools {
         })
     }
 
+    /// Messages that they said yes to stay at hand until all of them are over: they see that list,
+    /// and their yes is for it. Next to it the model writes one of its own, with the same in other
+    /// words or with more. What it hears of that one. `None`: it is no such list.
+    fn stays_behind_the_messages(&self, steps: &[Step]) -> Result<Option<&'static str>, String> {
+        let readers = self.plan.borrow().agreed();
+        if readers.is_empty() || !self.plan.borrow().is_another(steps, names_it) {
+            return Ok(None);
+        }
+        if plan::are_about(steps, &readers) {
+            return Ok(Some(SAID_THERE));
+        }
+        if !self.is_planned.get() {
+            // They want something else now.
+            return Ok(None);
+        }
+        let mut before = self.before.borrow_mut();
+        if before.is_some() {
+            return Ok(Some(ONE_WAITS));
+        }
+        let mut plan = Plan::default();
+        plan.go_on_with(steps.to_vec())?;
+        *before = Some(Box::new(BrokenOff {
+            asked: self.wanted.borrow().clone(),
+            plan,
+            since: String::new(),
+            before: None,
+            over: vec![],
+        }));
+        Ok(Some(COMES_AFTER))
+    }
+
     /// They see who gets a message and what each is about, and say yes to all of that at
     /// once. The answer is for the model, and so is the error.
     pub async fn messages(&self, to: &[String]) -> Result<String, String> {
@@ -377,6 +415,7 @@ impl Tools {
             forgotten.retain(|who| !readers.contains(who));
             self.over.borrow_mut().push(before);
         }
+        self.leaves_what_is_said_there(&readers);
         self.begins_a_list(None);
         self.begins_with(plan);
         let mut told = format!("{}. {}", self.plan.borrow().progress(true), self.how_to_do());
@@ -387,6 +426,14 @@ impl Tools {
             );
         }
         Ok(told)
+    }
+
+    /// The model wrote down for itself to whom it writes, before it wrote the messages.
+    fn leaves_what_is_said_there(&self, readers: &[String]) {
+        let mut plan = self.plan.borrow_mut();
+        if !plan.has_numbers() && plan::are_about(plan.left(), readers) {
+            *plan = Plan::default();
+        }
     }
 
     /// The model may write a whole list again because they changed something, and nobody is to
@@ -607,9 +654,13 @@ impl Tools {
     }
 
     /// The next message of a list that they said yes to cannot have gone out: nothing was
-    /// done for it.
-    pub fn is_not_out(&self) -> bool {
-        !self.has_acted.get() && !self.plan.borrow().agreed().is_empty()
+    /// done for it. `is_named`: the model says which one it means. If it does not, that can
+    /// be a part of a list of its own, and then one has to have gone out.
+    pub fn is_not_out(&self, is_named: bool) -> bool {
+        let agreed = self.plan.borrow().agreed();
+        let went_out = |who: &String| self.desk.since_their_yes().went_to.contains(who);
+        let next = agreed.first();
+        next.is_some_and(|next| !self.has_acted.get() || !is_named && !went_out(next))
     }
 
     /// Whether the list is of what the model does now.
@@ -1379,6 +1430,76 @@ mod tests {
             tools.count(Tongue::English).unwrap(),
             "4 of 4 steps done. 5 of 6 messages sent, 1 did not work: Theo (no chat)."
         );
+    }
+
+    /// The real model wrote these two next to each other, and their yes was for a list that nobody
+    /// was at any more.
+    #[tokio::test(start_paused = true)]
+    async fn a_list_of_its_own_takes_no_messages_away() {
+        let (world, past) = (World::new(), Past::default());
+        let tools = world.tools(unbounded_channel().0).goes_on_from(past.clone());
+        let its_own = ["Escribir a Nora", "Escribir a Theo", "Escribir a Ada"];
+        let is_at_hand = |over: usize| {
+            let plan = tools.plan.borrow();
+            assert_eq!((plan.steps.len(), plan.over(), plan.is_agreed), (3, over, true));
+        };
+        // It wrote its own first.
+        list(&tools, &its_own);
+        asked_about(&world, &tools, &TO_THREE, "yes").await.unwrap();
+        is_at_hand(0);
+        assert!(tools.before.borrow().is_none(), "that says the same");
+        world.desk.news.take();
+        assert_eq!(write(&tools, &its_own), Ok(Some(SAID_THERE.into())));
+        assert!(world.desk.news.borrow().is_empty(), "they see no other list");
+        tools.end(None, End::Done).unwrap();
+        is_at_hand(1);
+        // Also when they have said something in between.
+        tools.begin("sí");
+        assert_eq!(write(&tools, &its_own[1..]), Ok(Some(SAID_THERE.into())));
+        is_at_hand(1);
+        tools.end(None, End::Done).unwrap();
+        // There is more to do than to write to them.
+        let all = ["Escribir a los tres", "Reservar la mesa"];
+        assert_eq!(write(&tools, &all), Ok(Some(COMES_AFTER.into())));
+        assert_eq!(write(&tools, &["Pagar la mesa"]), Ok(Some(ONE_WAITS.into())));
+        is_at_hand(2);
+        let told = tools.end(None, End::Done).unwrap().unwrap();
+        assert_eq!(
+            told,
+            format!("3 of 3 are over. {GOES_ON}: 0 of 2 are over. Next: \"Escribir a los tres\"")
+        );
+        assert_eq!(shown(&world), Some((all.join(", "), 0)));
+        // They want something else in the middle of it.
+        asked_about(
+            &world,
+            &tools,
+            &["Zoe: her boat", "Bob: his car", "Kim: her song"],
+            "yes",
+        )
+        .await
+        .unwrap();
+        tools.begin("what is on my calendar?");
+        list(&tools, &["Open it", "Read it"]);
+        assert_eq!(shown(&world), Some(("Open it, Read it".into(), 0)));
+    }
+
+    /// A tick can be for a part of a list of its own, which it has just heard is not kept.
+    #[tokio::test(start_paused = true)]
+    async fn a_message_that_nobody_sent_is_named_to_get_its_tick() {
+        let world = World::new();
+        let tools = world.tools(unbounded_channel().0);
+        asked_about(&world, &tools, &TO_THREE, "yes").await.unwrap();
+        assert!(tools.is_not_out(false) && tools.is_not_out(true), "nothing was done");
+        tools.has_acted.set(true);
+        assert!(
+            tools.is_not_out(false),
+            "that opened the app, for all that anybody knows"
+        );
+        assert!(!tools.is_not_out(true), "the model has seen it in her chat");
+        since(&world, "", &["Nora"]);
+        assert!(!tools.is_not_out(false));
+        since(&world, "", &["Theo"]);
+        assert!(tools.is_not_out(false), "hers is next");
     }
 
     /// They have said this since their yes, to whomever.

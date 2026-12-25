@@ -26,8 +26,8 @@ const LOOK_AT_IT: &str = "not yet: nobody has seen whether it worked. Begin your
                           screen shows it";
 /// And why a message has not gone out yet. What the model wrote after that is mostly what
 /// sends it, so it goes on.
-const NOT_OUT: &str = "not yet: nothing was done for it. It gets its tick once the screen shows the message in their \
-                       chat";
+const NOT_OUT: &str = "not yet: nothing went out to them. Once the screen shows the message in their chat, write tick \
+                       with its number";
 const NEEDS_TEXT: &str = "it needs text in quotes";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -354,7 +354,9 @@ impl<'a> Doer<'a> {
                     Err(why) => Err(why),
                 }
             }
-            Command::Ends(_, End::Done) if self.tools.is_not_out() => return Outcome::new(line, true, NOT_OUT),
+            Command::Ends(which, End::Done) if self.tools.is_not_out(which.is_some()) => {
+                return Outcome::new(line, true, NOT_OUT);
+            }
             Command::Ends(which, end) => {
                 if !matches!(end, End::Skipped(_)) {
                     if self.acted.is_some() && self.tools.is_in_a_procedure() {

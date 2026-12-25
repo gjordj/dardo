@@ -9,7 +9,7 @@
 use std::cmp::Reverse;
 
 use dardo_lines::{Element, TEXT_FIELDS};
-use dardo_text::unicode::lower_without_marks;
+use dardo_text::unicode::{lower_without_marks, without_marks};
 
 /// Of 100. Below this share of its words a name is not what the user means.
 const ENOUGH: usize = 50;
@@ -52,6 +52,9 @@ const OF_A_SURNAME: &[&str] = &[
     "de", "la", "del", "las", "los", "da", "do", "dos", "das", "di", "van", "von", "der", "den", "ten", "ter", "el",
     "al", "bin", "ibn", "le", "du",
 ];
+
+/// Signs that can be part of a name: "Ann-Marie O'Neil", "@nora_blum", "J. Blum".
+const OF_A_NAME: &[char] = &['.', '_', '-', '\'', '’', '@', '\u{2010}', '\u{2011}'];
 
 /// Where a name ends, and how the thing is begins.
 const ENDS: &[char] = &[',', ';', ':', '(', '[', '|', '·', '•', '–', '—', '\n'];
@@ -416,27 +419,45 @@ pub fn who_is<'a>(chat: &str, all: &[&'a str]) -> Option<&'a str> {
 /// One person can be called both: "Nora", and "Nora Blum" or "Nora (work)". She is not "Nora
 /// and Theo", "Nora's birthday", "Nora family" or "Nora 2".
 fn has_more_of(long: &str, short: &str) -> bool {
-    // A remark stands in brackets.
-    let name = long.split(['(', '[']).next().unwrap_or(long);
+    // A remark stands in brackets, and nothing behind it.
+    let (name, remark) = long.split_once(['(', '[']).unwrap_or((long, ""));
+    let goes_on = |remark: &str| remark.split([')', ']']).nth(1).is_some_and(has_words);
     let known = parts(short);
-    let has_a_sign = name.contains([',', '&', '+', '/', ':']) || name.contains(" - ") || name.contains(" – ");
     let has_something = |word: &str| word.ends_with("'s") || word.ends_with("’s");
     let has_capitals = name.contains(char::is_uppercase);
     let more = name.split(|c: char| !c.is_alphanumeric());
     let more: Vec<&str> = more.filter(|word| !word.is_empty()).skip(known.len()).collect();
     let small: Vec<String> = more.iter().map(|word| lower_without_marks(word)).collect();
     let is_known = |words: &[&str], word: &String| words.contains(&word.as_str());
-    let is_of_more = |word: &String| is_known(OF_MORE, word) || word.contains(char::is_numeric);
+    // "And" is a letter in front of the word there.
+    let has_an_and = |word: &String| word.starts_with('و') && word.chars().nth(1).is_some();
+    let is_of_more = |word: &String| is_known(OF_MORE, word) || has_an_and(word) || word.contains(char::is_numeric);
     let is_surname = |(word, small): (&&str, &String)| {
         is_known(OF_A_SURNAME, small) || !has_capitals || !word.starts_with(char::is_lowercase)
     };
     !known.is_empty()
         && parts(name).starts_with(&known)
-        && !has_a_sign
+        && !has_a_sign_between(name)
+        && !goes_on(remark)
         && !name.split_whitespace().any(has_something)
         && more.len() <= 4
         && !small.iter().any(is_of_more)
         && more.iter().zip(&small).all(is_surname)
+}
+
+fn has_words(text: &str) -> bool {
+    text.contains(char::is_alphanumeric)
+}
+
+/// It stands between two names: "Nora & Bob", "Nora ❤️ Bob", "Nora - Bob". Behind the last one it
+/// says nothing: "Nora ❤️". Apps put signs that nobody sees around a name.
+fn has_a_sign_between(name: &str) -> bool {
+    let name = without_marks(name);
+    let is_unseen =
+        |c: char| matches!(c, '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}');
+    let is_of_a_name = |c: char| c.is_alphanumeric() || c.is_whitespace() || OF_A_NAME.contains(&c) || is_unseen(c);
+    let mut signs = name.char_indices().filter(|(_, c)| !is_of_a_name(*c));
+    name.contains(" - ") || signs.any(|(at, _)| has_words(&name[..at]) && has_words(&name[at..]))
 }
 
 /// Whether they speak of this one, and not of somebody else of `all` who has that name, too:
@@ -453,7 +474,7 @@ pub fn speaks_of(said: &str, who: &str, all: &[&str]) -> bool {
 }
 
 /// What a name is made of, in small letters and without marks.
-fn parts(name: &str) -> Vec<String> {
+pub fn parts(name: &str) -> Vec<String> {
     let name = lower_without_marks(name);
     let parts = name.split(|c: char| !c.is_alphanumeric());
     parts.filter(|part| !part.is_empty()).map(str::to_owned).collect()
@@ -874,6 +895,15 @@ mod tests {
             ("Nora", "Nora - parents of class 3", false),
             ("Nora", "Nora 2", false),
             ("Nora", "Nora gimnasio", false),
+            ("Nora", "Nora ❤️", true),
+            ("Nora", "Nora Ann-Marie O’Neil 🌊", true),
+            ("Nora", "\u{200e}Nora\u{200e} Blum", true),
+            ("Nora", "Nora ❤️ Bob", false),
+            ("Nora", "Nora | Bob", false),
+            ("Nora", "Nora · Bob", false),
+            ("Nora", "Nora — Bob", false),
+            ("Nora", "Nora (work) + Bob", false),
+            ("نورا", "نورا وليلى", false),
             ("Nora", "Nora Bob Zoe Gil Ana Lind", false),
             ("小明", "小明 和 小红", false),
             ("❤️", "Ana", false),

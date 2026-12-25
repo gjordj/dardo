@@ -114,6 +114,8 @@ pub struct Agreed {
     look_at: Option<String>,
     /// Who gets what is written now, when its field says so.
     reader: Option<String>,
+    /// Who was next when something was written that has not gone out.
+    written_for: Option<String>,
     /// The model was about to write to this one, who was not next, and heard so.
     told_of: Option<String>,
     /// All that they said since.
@@ -221,6 +223,7 @@ impl Agreed {
     /// Something is written, and nobody has said for whom.
     pub fn writes(&mut self) {
         self.reader = None;
+        self.written_for = self.open.first().cloned();
     }
 
     /// It is for this one. Whether the model may write it: they are next on the list, or it
@@ -249,14 +252,18 @@ impl Agreed {
             .filter(|_| self.others == Others::GoOn && !self.asks_first)
     }
 
-    /// Who on the list gets that one: the first who has none, when no field says it.
+    /// Who on the list gets that one: the first who has none, when no field says it. What was
+    /// written for somebody who is off the list since is for nobody.
     fn next(&self) -> Option<&String> {
         match &self.reader {
             Some(reader) => {
                 let who = who_is(reader, &self.all())?;
                 self.open.iter().find(|open| *open == who)
             }
-            None => self.open.first(),
+            None => {
+                let is_theirs = |who: &&String| self.written_for.as_ref().is_none_or(|other| other == *who);
+                self.open.first().filter(is_theirs)
+            }
         }
     }
 
@@ -280,12 +287,13 @@ impl Agreed {
         self.went_to.push(who.clone());
         self.had.push(who.clone());
         self.look_at = Some(who);
+        self.written_for = None;
         true
     }
 
     /// That one did not go out after all.
     pub fn stays(&mut self) {
-        self.went_to.pop();
+        self.written_for = self.went_to.pop();
         self.had.pop();
         self.look_at = None;
     }
@@ -420,6 +428,27 @@ mod tests {
         assert!(agreed.covers(), "she is on it");
         agreed.stands(vec![]);
         assert_eq!(agreed.is_for("Ada"), None);
+    }
+
+    /// In an app whose fields say nothing. He is off the list, and his text still stands there.
+    #[test]
+    fn what_was_written_for_somebody_who_is_off_the_list_is_for_nobody() {
+        let mut agreed = yes_to(&["Nora", "Theo", "Ada"]);
+        assert!(sends(&mut agreed, None));
+        agreed.stands(to(&["Theo", "Ada"]));
+        assert!(agreed.covers(), "a photo has no text");
+        agreed.writes();
+        assert!(agreed.covers());
+        agreed.stands(to(&["Ada"]));
+        assert!(!agreed.covers() && !agreed.goes_out());
+        assert!(sends(&mut agreed, None), "and that is hers");
+        // It did not go out, and then he is taken off.
+        let mut agreed = yes_to(&["Theo", "Ada"]);
+        assert!(sends(&mut agreed, None));
+        agreed.stays();
+        assert!(agreed.covers(), "once more");
+        agreed.stands(to(&["Ada"]));
+        assert!(!agreed.covers());
     }
 
     #[test]

@@ -169,10 +169,12 @@ impl Past {
         if let Some(left) = left.as_mut().filter(|_| !words.trim().is_empty()) {
             left.is_last &= is_yes_or_no(words);
             left.list.since += &format!("\n{words}");
-            left.list.hears(&Since {
-                said: words.into(),
+            // These may only be the rest of what they said before.
+            let since = Since {
+                said: left.list.since.clone(),
                 went_to: vec![],
-            });
+            };
+            left.list.hears(&since);
         }
     }
 

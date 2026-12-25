@@ -16,7 +16,7 @@ use dardo_text::text::{len, on_one_line, prefix};
 use dardo_text::tongue::Tongue;
 
 use crate::desk::Since;
-use crate::matching::{are_alike, has_all, is_same_name, speaks_of};
+use crate::matching::{are_alike, has_all, is_same_name, names_it, parts, speaks_of};
 
 /// The card has room for so many.
 const MOST: usize = 40;
@@ -24,6 +24,20 @@ const MOST: usize = 40;
 const LONGEST: usize = 80;
 /// Of the words of a message. The model is told 80, and does not count them.
 const MESSAGE: usize = 100;
+
+/// Around a name these say that theirs is to go out after all: "a Theo sí", "to Theo, too". One of
+/// the first has to be there, and nothing but the second ones beside it: a whole request is
+/// about another message, or about something else.
+#[rustfmt::skip]
+const AFTER_ALL: &[&str] = &[
+    "yes", "too", "also", "well", "send",
+    "si", "tambien", "mandaselo", "enviaselo", "mandale", "enviale", "escribele", "escribeselo",
+];
+#[rustfmt::skip]
+const AROUND_IT: &[&str] = &[
+    "ok", "okay", "to", "and", "as", "it", "his", "hers", "theirs", "him", "her", "please", "after", "all", "then",
+    "vale", "a", "al", "y", "el", "la", "de", "lo", "suyo", "por", "favor", "pues", "bueno", "entonces", "final", "venga",
+];
 
 /// What the model reads of the parts that are left.
 pub fn still_on_it(left: &[String]) -> String {
@@ -113,6 +127,44 @@ impl Step {
         self.number()
             .map_or_else(|| format!("\"{}\"", self.says), str::to_owned)
     }
+}
+
+/// What they said last of whether this one of `all` gets a message. `None`: nothing. To name them
+/// says nothing of that: "look for Theo's mail". `is_over`: nobody on the list is without one.
+fn gets_none(who: &str, all: &[&str], said: &str, is_over: bool) -> Option<bool> {
+    let is_of_them = |line: &&str| !line.contains('?') && speaks_of(line, who, all);
+    let mut last: Option<(&str, bool)> = None;
+    for line in said.lines().filter(is_of_them) {
+        let is_off = takes_off(line, who);
+        // They were still talking: "a Theo no", and then "a Theo no le ha llegado".
+        let goes_on = || last.is_some_and(|(before, _)| parts(line).starts_with(&parts(before)));
+        if is_off || goes_on() || !is_over && is_after_all(line, who) {
+            last = Some((line, is_off));
+        }
+    }
+    last.map(|(_, is_off)| is_off)
+}
+
+/// Theirs is to go out, and that is all that they say.
+fn is_after_all(line: &str, who: &str) -> bool {
+    let name = parts(who);
+    let words: Vec<String> = parts(line).into_iter().filter(|word| !name.contains(word)).collect();
+    // "No, a Theo sí."
+    let words = match words.split_first() {
+        Some((first, others)) if first == "no" => others,
+        _ => &words,
+    };
+    let is_one_of = |these: &[&str], word: &String| these.contains(&word.as_str());
+    words.iter().any(|word| is_one_of(AFTER_ALL, word))
+        && words
+            .iter()
+            .all(|word| is_one_of(AFTER_ALL, word) || is_one_of(AROUND_IT, word))
+}
+
+/// Each of these parts is about somebody of those who get a message.
+pub fn are_about<'a>(steps: impl IntoIterator<Item = &'a Step>, readers: &[String]) -> bool {
+    let is_about = |step: &Step| readers.iter().any(|who| names_it(step.words(), who));
+    steps.into_iter().all(is_about)
 }
 
 /// The parts that the model wrote.
@@ -222,7 +274,7 @@ impl Plan {
         have_none
     }
 
-    /// Whoever is to get none by the last that they said of them is skipped, unless theirs is
+    /// Whoever is to get none by the last that they said of that is skipped, unless theirs is
     /// out. Only of messages that they said yes to. Whether that changes the list.
     pub fn hears(&mut self, since: &Since) -> bool {
         if !self.is_agreed {
@@ -230,11 +282,9 @@ impl Plan {
         }
         let before = self.steps.clone();
         let all: Vec<&str> = before.iter().filter_map(Step::who).collect();
-        let gets_none = |who: &str| {
-            let is_of_them = |line: &&str| !line.contains('?') && speaks_of(line, who, &all);
-            let line = since.said.lines().rev().find(is_of_them)?;
-            Some(takes_off(line, who))
-        };
+        // "To Theo, too" is about another message by then.
+        let is_over = self.is_over();
+        let gets_none = |who: &str| gets_none(who, &all, &since.said, is_over);
         // The model has to say why when it is the one that skips.
         let by_them = End::Skipped(String::new());
         for step in &mut self.steps {
@@ -1211,7 +1261,30 @@ mod tests {
             (&["a Theo no", "¿le ha llegado a Theo?"], &["Nora", "Ada"]),
             // They were still talking, or think again.
             (&["a Theo no", "a Theo no le ha llegado"], &["Nora", "Theo", "Ada"]),
+            (&["a Theo no.", "A Theo no le ha llegado."], &["Nora", "Theo", "Ada"]),
             (&["not to Theo", "to Theo, too"], &["Nora", "Theo", "Ada"]),
+            (&["a Theo no", "No, a Theo sí."], &["Nora", "Theo", "Ada"]),
+            (
+                &["a Theo no", "vale, mándaselo también a Theo"],
+                &["Nora", "Theo", "Ada"],
+            ),
+            (
+                &["not to Theo", "okay, send it to Theo as well"],
+                &["Nora", "Theo", "Ada"],
+            ),
+            (&["a Theo sí", "a Theo no"], &["Nora", "Ada"]),
+            // To name him is not to want his after all.
+            (&["a Theo no", "busca el correo de Theo"], &["Nora", "Ada"]),
+            (&["a Theo no", "es que Theo vive conmigo"], &["Nora", "Ada"]),
+            (&["a Theo no", "escríbele a Theo que llego tarde"], &["Nora", "Ada"]),
+            (&["not to Theo", "send Theo the invoice"], &["Nora", "Ada"]),
+            (
+                &[
+                    "don't send it to Theo",
+                    "The user does not want Theo to get the message.",
+                ],
+                &["Nora", "Ada"],
+            ),
             // Of these nobody knows more. The next message asks.
             (&["I told Theo myself"], &["Nora", "Theo", "Ada"]),
         ] {
@@ -1223,6 +1296,16 @@ mod tests {
         let mut list = agreed(&["Nora: her talk", "Theo: his photo", "Ada: her post"]);
         assert!(list.hears(&since(&["a Theo no"])) && list.hears(&since(&["a Theo sí"])));
         assert_eq!(list.agreed(), ["Nora", "Theo", "Ada"]);
+        // By now that is about another message, unless they were still talking.
+        let mut list = agreed(&["Nora: her talk", "Theo: his photo", "Ada: her post"]);
+        assert!(list.hears(&since(&["a Theo no"])) && tick(&mut list) && tick(&mut list));
+        assert!(list.is_over());
+        for later in ["busca el correo de Theo", "mándaselo también a Theo"] {
+            assert!(!list.hears(&since(&["a Theo no", later])), "{later}");
+        }
+        assert!(list.hears(&since(&["a Theo no", "a Theo no le ha llegado"])));
+        assert_eq!(list.agreed(), ["Theo"]);
+        let mut list = agreed(&["Nora: her talk", "Theo: his photo", "Ada: her post"]);
         // His is out, and the list says so as soon as the model has seen it.
         let goes_out = Since {
             went_to: vec!["Theo".into()],

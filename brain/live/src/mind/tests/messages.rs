@@ -167,7 +167,7 @@ async fn a_message_gets_no_tick_before_something_was_done_for_it() {
     assert!(matches!(&ended, Answer::Given(said) if said == words), "{ended:?}");
     assert_eq!(world.desk.lines.borrow().len(), 4, "what stood after it went on");
     let told = model.prompt(2);
-    assert!(told.contains("\ntick 1 (not yet: nothing was done for it. "), "{told}");
+    assert!(told.contains("\ntick 1 (not yet: nothing went out to them. "), "{told}");
 }
 
 /// Written without his number, that is what ends the whole request.

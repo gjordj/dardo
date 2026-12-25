@@ -145,7 +145,10 @@ impl Desk for LiveDesk {
                 let wants = means.as_deref().unwrap_or(&words);
                 self.asked.hear(wants, complete, goes_on);
                 if complete {
-                    self.planning.overhears(wants);
+                    // The conversation may keep it to itself.
+                    if self.planning.overhears(wants) {
+                        self.planning.hands_on(wants, || self.spoken.trace());
+                    }
                     self.place.client.overhears(wants);
                 }
                 wire.tell(ev::LIVE_TRANSCRIPT, &said(Speaker::User, &words, complete));

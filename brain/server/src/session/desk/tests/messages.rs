@@ -589,6 +589,59 @@ fn went_out(world: &World) -> usize {
     world.app.lines().iter().filter(|line| *line == "press return").count()
 }
 
+/// The real model wrote a list of its own next to theirs, and all of it in one reply.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn a_list_of_its_own_next_to_theirs_changes_nothing() {
+    let its_own = "plan \"Write to Nora\" \"Write to Theo\" \"Write to Ada\"";
+    let first = [&format!("{TO_THREE}\n{its_own}\n{SENDS}\ntick\nshow 3000")[..]];
+    let replies = [SENDS, "tick\nskip \"Ada\" \"no chat\"\nDONE"];
+    let (world, model) = typed_after(&first, &["thanks"], "Theo", &replies).await;
+    let told = model.prompt(1);
+    assert!(told.contains("\nplan (not kept: "), "{told}");
+    assert_eq!(world.app.values("confirm.request", "summary"), [ASKS], "{told}");
+    assert_eq!(went_out(&world), 2, "{told}");
+    let told = world.app.values("say", "text").pop().unwrap();
+    assert!(
+        told.starts_with("2 of 3 messages sent, 1 skipped: Ada (no chat)."),
+        "{told}"
+    );
+}
+
+/// A conversation has handed that over, and hears this itself.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn a_job_hears_whom_they_take_off_in_the_conversation() {
+    for words in ["don't send it to Theo", "no se lo mandes a Theo"] {
+        let terms = json!({"mode": "drive", "confirmations": false, "capabilities": ["ax.focus", "countdown"]});
+        let (world, live) = world(terms, judged_by_words());
+        let desk = desk(&world, &live).await;
+        let model = ScriptedModel::new([TO_THREE, SENDS, "tick 1\nshow 3000\nshow 3000", SENDS, "tick 3\nDONE"]);
+        world.services.kept.replace(Some(model.clone()));
+        world.app.says_yes.set(true);
+        let opens = |who: &str| {
+            let chat = named("AXTextArea", &format!("Type a message to {who}"));
+            world.app.clicked.replace(Some(chat));
+        };
+        opens("Nora");
+        desk.tell(heard("tell each of them that I moved", false));
+        let _job = desk.delegate("tell each of them that I moved").unwrap();
+        while model.turns() < 3 {
+            sleep(Duration::from_millis(50)).await;
+        }
+        sleep(Duration::from_millis(500)).await;
+        opens("Ada");
+        desk.tell(heard(words, true));
+        world.app.show_screen();
+        sleep(Duration::from_secs(20)).await;
+        let heard = model.prompt(3);
+        assert!(
+            heard.contains(words) && heard.contains("\"3. Ada: the new house\""),
+            "{heard}"
+        );
+        assert_eq!(went_out(&world), 2, "{words}");
+        assert_eq!(world.app.values("confirm.request", "summary"), [ASKS], "{words}");
+    }
+}
+
 /// Everything stops, and it goes on. That is another job, and it knows of him all the same.
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn whoever_is_to_get_none_gets_none_after_a_stop() {
