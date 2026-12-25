@@ -80,6 +80,24 @@ async fn a_step_is_over_once_the_model_has_seen_that_it_worked() {
     );
 }
 
+/// A model in a hurry crosses each of them off too early. That is in nobody's way.
+#[tokio::test(start_paused = true)]
+async fn a_tick_that_comes_too_early_ends_nothing() {
+    let world = World::new();
+    let works = |n: usize| format!("tick {}\nclick {n} 1\ntick {n}", n - 1);
+    let first = format!("{}\nclick 1 1\ntick 1", writes(&doors(9)));
+    let last = "tick 9\nDONE All of it.".to_owned();
+    let replies: Vec<String> = [first].into_iter().chain((2..=9).map(works)).chain([last]).collect();
+    let model = ScriptedModel::new(replies.iter().map(|reply| &**reply));
+    let work = errand(&world, &model, &Past::default());
+    let ended = work.run(vec![], "close the shop as it says there").await;
+    assert!(
+        matches!(&ended, Answer::Given(words) if words == "9 of 9 steps done. All of it."),
+        "{ended:?}"
+    );
+    assert!((0..model.turns()).all(|n| !model.prompt(n).contains(ANOTHER_WAY)));
+}
+
 /// They leave one step out and add another while it is at work. It does all the others,
 /// and nothing of the list is lost.
 #[tokio::test(start_paused = true)]

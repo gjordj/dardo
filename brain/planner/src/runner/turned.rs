@@ -2,6 +2,7 @@
 
 use dardo_lines::{Command, Verb};
 
+use crate::obstacles::Obstacle;
 use crate::strokes::StrokeLimit;
 
 /// What the lines of a turn did.
@@ -15,6 +16,8 @@ pub struct Turned {
     pub(super) strokes: StrokeLimit,
     /// A line could not run, and the lines after it were written as if it had.
     pub(super) refused: bool,
+    /// What kept that one from getting through.
+    pub(super) obstacle: Option<Obstacle>,
     /// A line that changes something ran.
     pub acted: bool,
     /// Some line was not refused.
@@ -36,6 +39,17 @@ impl Turned {
     /// It only talked: the model needs the user.
     pub fn asks(&self) -> bool {
         self.told && !self.worked
+    }
+
+    /// Whether what it did got through, or what was in the way. `None`: it only looked,
+    /// waited or talked. `was_cut`: something ended it before its lines did.
+    pub fn came(&self, was_cut: bool) -> Option<Result<(), Obstacle>> {
+        match self.obstacle {
+            Some(by) => Some(Err(by)),
+            // It wrote no command, or none that this mode takes.
+            None if !self.ran && !was_cut => Some(Err(Obstacle::Other)),
+            None => self.acted.then_some(Ok(())),
+        }
     }
 
     /// It acted, and none of its lines was left out.

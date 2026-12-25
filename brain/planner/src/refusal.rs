@@ -125,10 +125,13 @@ pub fn unplaced_press(cmd: &Command) -> Refusal {
     }
 }
 
+/// Why [`no_field`] refuses.
+pub const NO_FIELD: &str = "refused: no field has the keys: click the field first (for a game without fields: press a)";
+
 /// A text for something that takes none: on a page every letter is a shortcut.
 pub fn no_field() -> Refusal {
     Refusal {
-        why: "refused: no field has the keys: click the field first (for a game without fields: press a)".into(),
+        why: NO_FIELD.into(),
         advice: Some(
             "Nothing was typed: no field had the keys, and there every letter is a shortcut. Click the field first, \
              then type. Only a game takes keys without a field: press them one by one there (press a)."

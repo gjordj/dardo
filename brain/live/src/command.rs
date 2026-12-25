@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use dardo_lines::drawing::only_draws;
 use dardo_lines::{self as lines, Button, Grammar, Point, Verb, all_said, is_verb, said, verb_of};
-use dardo_planner::{How, line_on};
+use dardo_planner::{Ended, How, Obstacle, line_on};
 use dardo_text::text::prefix;
 use tokio::time::{Instant, sleep};
 
@@ -68,6 +68,9 @@ pub struct Outcome {
     pub told: String,
     /// The user was asked about it, and said something else than yes or no.
     pub held_back: bool,
+    /// Whether what it does on the screen got through, or what was in the way. `None`:
+    /// it changes nothing there, or the user held it back.
+    pub came: Option<Result<(), Obstacle>>,
 }
 
 impl Command {
@@ -191,6 +194,16 @@ fn clicks(line: &lines::Command) -> bool {
     )
 }
 
+/// See [`Outcome::came`].
+fn came(ended: &Ended) -> Option<Result<(), Obstacle>> {
+    match &ended.how {
+        _ if only_draws(&ended.line) => None,
+        How::Answered(_) | How::Gone => None,
+        How::Skipped(why) | How::Denied(why) | How::Failed(why) => Some(Err(Obstacle::of(why))),
+        _ => read(&ended.line).is_some_and(|line| line.acts()).then_some(Ok(())),
+    }
+}
+
 /// It landed on that, and not on a tab or a button, which have a name.
 /// `on`: as [`dardo_planner::Ended`] says it.
 fn is_text_of_a_terminal(on: Option<&str>) -> bool {
@@ -204,6 +217,7 @@ impl Outcome {
             went_well: true,
             told: String::new(),
             held_back: false,
+            came: None,
         }
     }
 
@@ -213,6 +227,7 @@ impl Outcome {
             went_well,
             told: format!("{} ({how})", prefix(line, MAX_LINE)),
             held_back: false,
+            came: None,
         }
     }
 }
@@ -380,9 +395,13 @@ impl<'a> Doer<'a> {
         match ended {
             Ok(ended) => Outcome {
                 held_back: matches!(ended.how, How::Answered(_)),
+                came: came(&ended),
                 ..Outcome::new(&line_on(&ended.line, ended.on.as_deref()), ended.ran(), ended.how)
             },
-            Err(why) => Outcome::new(line, false, why),
+            Err(why) => Outcome {
+                came: Some(Err(Obstacle::of(&why))),
+                ..Outcome::new(line, false, why)
+            },
         }
     }
 }

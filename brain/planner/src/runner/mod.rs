@@ -83,7 +83,6 @@ pub struct Runner {
     unseen: Unseen,
     /// The buttons that lines of this run hold, and where each went down.
     mouse_down: RefCell<BTreeMap<Button, Point>>,
-    recoveries: Cell<u32>,
     /// The last line with a place did not run, because that looked different by
     /// then.
     looked_different: Cell<bool>,
@@ -105,7 +104,6 @@ impl Runner {
             drawings: Drawings::new(parts.settings.draw),
             unseen: Unseen::default(),
             mouse_down: RefCell::default(),
-            recoveries: Cell::default(),
             looked_different: Cell::default(),
             parts,
         }

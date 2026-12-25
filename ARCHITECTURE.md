@@ -63,8 +63,8 @@ may run, and checks what came of it.
    skipped. A written procedure has a line for each of its steps: done and looked at,
    skipped, or it did not work, and the last two say why. The user hears the count at
    the end. When it is broken off, "go on" within half an hour takes the first open
-   step. A line that waits for their yes
-   goes on waiting when the word that was heard is no answer.
+   step. A line that waits for their yes goes on waiting when the word that was heard
+   is no answer.
    Without internet it is asked once that is back, with all they said until then.
    A reply that does not begin within two seconds is asked for once more, and after
    six seconds the user reads that Claude is slow: what needs no thinking does not
@@ -76,7 +76,9 @@ may run, and checks what came of it.
    Other models and other modes are for `planner`. Before each step it shows the
    model the newest picture and a list of what can be pressed in it. When the
    model says `done`, another question with a new picture finds out whether it
-   worked.
+   worked. Here and in Live a model that did not get through three replies in a row
+   hears that it has to take another way. Six end it, and the user reads what was in
+   the way (`obstacles.rs`).
 5. `gate` lets a line pass, announces it, asks the user or refuses it. Nothing
    runs around it. What the user asked for in their own words passes. What else
    sends, deletes or closes is announced, and runs unless they stop it. When a

@@ -17,6 +17,11 @@ const BY_ITSELF: f64 = 0.0005;
 /// For the model, when it is [`Round::Again`].
 pub const AGAIN: &str = "You did exactly the same on the same screen before, and it did not get you there. Do \
                          something different, or say what is blocking you.";
+/// For the user, when it is [`Round::Stuck`].
+pub const STUCK: [&str; 2] = [
+    "I did the same three times and got nowhere, so I stopped.",
+    "He hecho lo mismo tres veces y no he llegado a nada, así que lo dejo.",
+];
 
 /// What a reply is, next to the ones before it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

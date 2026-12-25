@@ -12,7 +12,7 @@ use dardo_kernel::job::unless;
 use dardo_kernel::model::Cause;
 use dardo_kernel::online::{OFFLINE, Online};
 use dardo_kernel::{Conversation, Frame, ModelError, StreamTiming};
-use dardo_planner::{AGAIN, Circles, Round, answer_card};
+use dardo_planner::{AGAIN, ANOTHER_WAY, Blocked, Circles, Obstacle, Obstacles, Round, STUCK, answer_card};
 use dardo_text::text::prefix;
 use dardo_text::tongue::Tongue;
 use futures_util::StreamExt;
@@ -96,10 +96,6 @@ const NO_ANSWER: [&str; 2] = [
     "The model gave no answer to that. Try saying it another way.",
     "El modelo no ha contestado a eso. Prueba a decirlo de otra manera.",
 ];
-const STUCK: [&str; 2] = [
-    "I did the same three times and got nowhere, so I stopped.",
-    "He hecho lo mismo tres veces y no he llegado a nada, así que lo dejo.",
-];
 
 pub struct Mind {
     pub model: Box<dyn Conversation>,
@@ -143,6 +139,8 @@ pub enum Answer {
     Unfinished(usize),
     /// It did the same for the third time, and got nowhere.
     Stuck,
+    /// Reply after reply its commands did not get through, because of this.
+    Blocked(Obstacle),
     Failed(ModelError),
 }
 
@@ -156,6 +154,7 @@ impl Answer {
                 format!("Lo he dejado después de {steps} pasos."),
             ]),
             Answer::Stuck => tongue.pick(STUCK).into(),
+            Answer::Blocked(by) => by.told(tongue).into(),
             Answer::Failed(problem) if problem.cause == Cause::Refused => tongue.pick(NO_ANSWER).into(),
             Answer::Failed(problem) => problem.to_string(),
         };
@@ -318,7 +317,7 @@ impl Mind {
         sure: &SetOnce<()>,
     ) -> Result<Answer, ModelError> {
         let (mut acted, mut recheck, mut owed) = (None, true, usize::MAX);
-        let mut circles = Circles::default();
+        let (mut circles, mut obstacles) = (Circles::default(), Obstacles::default());
         for step in 0..self.most_steps {
             if let Some(act) = acted.take() {
                 self.tools.note(Note::Looked(self.eyes.settled(act).await));
@@ -394,6 +393,11 @@ impl Mind {
                     Round::Again => self.history.note(AGAIN),
                     Round::Stuck => return Ok(Answer::Stuck),
                 }
+            }
+            match obstacles.turn(reply.came()) {
+                Blocked::No => {}
+                Blocked::Often => self.history.note(ANOTHER_WAY),
+                Blocked::Always(by) => return Ok(Answer::Blocked(by)),
             }
             (look, recheck) = (true, true);
         }

@@ -15,12 +15,14 @@ use std::time::Duration;
 use dardo_kernel::job::unless;
 use dardo_kernel::online::Online;
 use dardo_kernel::{Decider, Frame, Model};
+use dardo_text::tongue::Tongue;
 use serde_json::json;
 use tokio::time::Instant;
 
 use self::again::Tried;
 use self::ask::Cut;
 use crate::circles::Circles;
+use crate::obstacles::Obstacles;
 use crate::outcome::Outcome;
 use crate::prompt::AppNotes;
 use crate::runner::{Parts, Runner};
@@ -66,6 +68,7 @@ pub struct Planner {
     briefing: Briefing,
     pub(crate) restless: Restless,
     circles: RefCell<Circles>,
+    obstacles: RefCell<Obstacles>,
     /// The model heard that the screen does not show its task done, and has
     /// not acted since.
     doubted: Cell<bool>,
@@ -79,6 +82,7 @@ impl Planner {
             briefing,
             restless: Restless::default(),
             circles: RefCell::default(),
+            obstacles: RefCell::default(),
             doubted: Cell::default(),
         }
     }
@@ -91,9 +95,10 @@ impl Planner {
             .unwrap_or_else(Outcome::Stopped);
         self.runner.let_go().await;
         self.runner.update_clocks();
-        self.parts()
-            .journal
-            .note("run", json!({"ended": outcome.as_str(), "problem": outcome.problem()}));
+        self.parts().journal.note(
+            "run",
+            json!({"ended": outcome.as_str(), "problem": outcome.problem(Tongue::English)}),
+        );
         outcome
     }
 

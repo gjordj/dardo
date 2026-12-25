@@ -3,6 +3,10 @@
 use dardo_kernel::ModelError;
 use dardo_kernel::model::Cause;
 use dardo_kernel::redact::redact;
+use dardo_text::tongue::Tongue;
+
+use crate::circles::STUCK;
+use crate::obstacles::Obstacle;
 
 /// The longest message an overlay shows.
 const MAX_CHARS: usize = 300;
@@ -30,6 +34,8 @@ pub enum Outcome {
     OutOfTime,
     /// The same actions kept repeating.
     Stuck(Vec<String>),
+    /// No line got through any more, because of this.
+    Blocked(Obstacle),
     /// By the user, or because a line failed or was denied.
     Stopped(String),
     Failed {
@@ -76,7 +82,7 @@ impl Outcome {
             Outcome::Unverified { .. } => "unverified",
             Outcome::OutOfTurns(_) => "max_turns",
             Outcome::OutOfTime => "timeout",
-            Outcome::Stuck(_) => "stuck",
+            Outcome::Stuck(_) | Outcome::Blocked(_) => "stuck",
             Outcome::Stopped(_) => "stopped",
             Outcome::Failed { .. } => "error",
         }
@@ -101,7 +107,7 @@ impl Outcome {
 
     /// What to tell the user about a task that did not end well: one line,
     /// without keys. `None`: it did.
-    pub fn problem(&self) -> Option<String> {
+    pub fn problem(&self, tongue: Tongue) -> Option<String> {
         let because = |text: &str, why: &str| match why {
             "" => text.to_owned(),
             why => format!("{text}: {why}"),
@@ -118,7 +124,8 @@ impl Outcome {
             Outcome::OutOfTurns(n) => format!("Stopped after {n} turns without finishing"),
             Outcome::OutOfTime => "Task exceeded its time limit".into(),
             // The actions can hold what the model typed, so they are not shown.
-            Outcome::Stuck(_) => "Stopped: the same actions kept repeating without progress".into(),
+            Outcome::Stuck(_) => tongue.pick(STUCK).into(),
+            Outcome::Blocked(by) => by.told(tongue).into(),
             Outcome::Stopped(why) => because("Task stopped", why),
             Outcome::Unverified { why, .. } => because("Task ended without verification", why),
         };
@@ -153,23 +160,29 @@ mod tests {
                 "Task ended without verification: no turns left",
             ),
         ] {
-            assert_eq!(outcome.problem().as_deref(), Some(text));
+            assert_eq!(outcome.problem(Tongue::Spanish).as_deref(), Some(text));
         }
-        assert_eq!(Outcome::Done { summary: None }.problem(), None);
+        assert_eq!(Outcome::Done { summary: None }.problem(Tongue::English), None);
         let slow = Outcome::Failed {
             why: "no answer".into(),
             model: Some("ollama:x".into()),
             late: true,
         };
         assert!(slow.is_late() && Outcome::OutOfTime.is_late() && !failed("busy", Some("m")).is_late());
-        assert!(
-            !Outcome::Stuck(vec!["press #7 \"private\"".into()])
-                .problem()
-                .unwrap()
-                .contains("private")
-        );
+        let stuck = [
+            Outcome::Stuck(vec!["press #7 \"private\"".into()]),
+            Outcome::Blocked(Obstacle::IsGrey),
+        ];
+        let told =
+            stuck.map(|outcome| [Tongue::English, Tongue::Spanish].map(|tongue| outcome.problem(tongue).unwrap()));
+        assert_eq!(told[0], STUCK, "and nothing of what it did");
+        assert_eq!(told[1][0], "What I have to press stays grey, so I stopped.");
         assert_eq!(
-            failed(&"é".repeat(500), None).problem().unwrap().chars().count(),
+            failed(&"é".repeat(500), None)
+                .problem(Tongue::English)
+                .unwrap()
+                .chars()
+                .count(),
             MAX_CHARS
         );
     }
