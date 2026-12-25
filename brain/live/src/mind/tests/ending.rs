@@ -346,6 +346,20 @@ async fn stops_when_it_goes_round_in_circles() {
     assert_eq!([1, 2, 3, 4].map(warned), [false, false, true, true]);
 }
 
+/// It has to look at the page before it pays again, and then it writes the same line.
+#[tokio::test(start_paused = true)]
+async fn what_did_not_run_is_no_circle() {
+    let world = World::new();
+    let ends = [How::Ran, How::Skipped("refused: it may be paid".into()), How::Ran];
+    world.desk.ends.borrow_mut().extend(ends.map(Ok));
+    let model = ScriptedModel::new(["click 1 1", "click 1 1", "click 1 1", "DONE"]);
+    let mut mind = mind(&world, &model);
+    mind.most_steps = usize::MAX;
+    mind.history.tell("pay it");
+    let ended = mind.answer("", None, true, &SetOnce::new_with(Some(()))).await;
+    assert!(matches!(ended, Answer::Given(_)), "{ended:?}");
+}
+
 /// It clicks somewhere else each time. `x`: that is greyed out, `n`: the user says no, and
 /// `v`: it goes well. With `+` one goes well, and the next one is greyed out. How it ended,
 /// and before which replies the model heard to take another way.
