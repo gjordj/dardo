@@ -42,6 +42,9 @@ const BEYOND: f64 = 5.0;
 /// The room for the longest text. Where there is less it hangs the other way,
 /// also when it is short: it does not jump when it grows.
 const CAPSULE: Size = Size::new(450.0, 172.0);
+/// From the card of a payment to what is said below it, and the room for that.
+const BELOW_CARD: f64 = 16.0;
+const UNDER_CARD: f64 = 90.0;
 /// How round the card of an answer is, and that of a list.
 pub(crate) const CARD: f64 = 24.0;
 /// How wide both are.
@@ -246,6 +249,32 @@ pub(crate) fn capsule(size: Size, middle: Point, display: Rect, zoom: f64) -> Re
     inside(size.at(middle.x + x, middle.y + y), display.grown(-EDGE))
 }
 
+/// The card of a payment, where the capsule would be. `size`: as large as they want it.
+pub(crate) fn pay_card(size: Size, middle: Point, display: Rect, zoom: f64) -> Rect {
+    let room = display.grown(-EDGE);
+    // Below it is what there is to say, and sometimes why it did not work.
+    let needs = Size::new(size.w, size.h + (BELOW_CARD + UNDER_CARD) * zoom);
+    let away = |at: f64, gap: f64, needs: f64, from: f64, to: f64| {
+        let after = at + gap;
+        let before = at - gap - needs;
+        if after + needs <= to || to - after >= before + needs - from {
+            after
+        } else {
+            before
+        }
+    };
+    let x = away(middle.x, TO_CAPSULE.w, needs.w, room.x, room.right());
+    let y = away(middle.y, TO_CAPSULE.h, needs.h, room.y, room.bottom());
+    let all = inside(needs.at(x, y), room);
+    size.at(all.x, all.y)
+}
+
+/// What there is to say to a payment, and what is said meanwhile: below the middle of its card.
+pub(crate) fn below(size: Size, card: Rect, display: Rect, zoom: f64) -> Rect {
+    let place = size.at(card.center().x - size.w / 2.0, card.bottom() + BELOW_CARD * zoom);
+    inside(place, display.grown(-EDGE))
+}
+
 /// The button that stops the agent: always at the same place by it.
 pub(crate) fn stop(middle: Point, display: Rect, zoom: f64) -> Rect {
     let to = hangs(middle, display, zoom);
@@ -283,6 +312,30 @@ mod tests {
 
     const DISPLAY: Rect = Rect::new(0.0, 0.0, 1512.0, 982.0);
     const WORDS: Size = Size::new(60.0, 22.0);
+
+    #[test]
+    fn the_card_of_a_payment_is_where_the_capsule_would_be_and_inside() {
+        let size = Size::new(340.0, 214.0);
+        let at = |x: f64, y: f64| pay_card(size, Point::new(x, y), DISPLAY, 1.0);
+        assert_eq!(at(400.0, 300.0), Rect::new(411.0, 310.0, 340.0, 214.0));
+        assert_eq!(at(1400.0, 300.0), Rect::new(1049.0, 310.0, 340.0, 214.0), "to the left");
+        assert_eq!(
+            at(400.0, 900.0).bottom(),
+            900.0 - 10.0 - 106.0,
+            "above, with room below it"
+        );
+        let small = Rect::new(0.0, 0.0, 1024.0, 640.0);
+        for zoom in [1.0, 1.25, 1.5] {
+            for (x, y) in [(0.0, 0.0), (500.0, 320.0), (1024.0, 640.0), (700.0, 100.0)] {
+                let card = pay_card(size.times(zoom), Point::new(x, y), small, zoom);
+                let words = below(Size::new(300.0, 44.0).times(zoom), card, small, zoom);
+                let both = card.with(words);
+                assert_eq!(both.common(small), Some(both), "{zoom} at {x},{y}: {card:?} {words:?}");
+                assert!(words.y >= card.bottom() + 16.0 * zoom - 0.01, "{zoom} at {x},{y}");
+                assert!((words.center().x - card.center().x).abs() < 0.01);
+            }
+        }
+    }
 
     #[test]
     fn a_row_puts_things_side_by_side() {

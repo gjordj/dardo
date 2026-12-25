@@ -1,0 +1,363 @@
+//! What there is to say to a payment, below its card. The words to say are what one presses, too.
+
+use std::time::Instant;
+
+use dardo_system::Rect;
+use objc2::rc::Retained;
+use objc2_core_foundation::{CGPoint, CGRect, CGSize};
+use objc2_quartz_core::CALayer;
+
+use super::cancel::Cancel;
+use super::canvas::Canvas;
+use super::outline::Outline;
+use super::place::{point, rect};
+use super::spot::{Button, Spot};
+use super::words::{Style, Words};
+use crate::colour::Colour;
+use crate::geometry::{Size, moved};
+use crate::layout::{LINE, Row, SIDE, WIDEST};
+use crate::notice::Stops;
+use crate::pace::{MOVES, part};
+use crate::payment::{Beat, Paying};
+use crate::signs::bare;
+use crate::theme::WHITE;
+use crate::wait::Wait;
+
+/// Of a word to say: how high it is, and the room at its sides.
+const HIGH: f64 = 30.0;
+const INSIDE: f64 = 13.0;
+/// From one part of the line to the next.
+const APART: f64 = 8.0;
+/// So far a word goes to each side when it nods.
+const NODS: f64 = 6.0;
+
+/// Its places are from its own top left corner.
+pub(crate) struct Answers {
+    /// It ends where the glass does.
+    pub layer: Retained<CALayer>,
+    pub size: Size,
+    pub buttons: Vec<Spot>,
+    say: Say,
+}
+
+enum Say {
+    /// What pays, and what does not.
+    Either([Chip; 2]),
+    /// What stops it, with the time that is left in it.
+    Cancel(Cancel),
+}
+
+impl Answers {
+    pub fn new(canvas: Canvas, paying: &Paying) -> Answers {
+        match &paying.stops {
+            Some(stops) => Answers::cancel(canvas, stops),
+            None => Answers::either(canvas, paying),
+        }
+    }
+
+    fn either(canvas: Canvas, paying: &Paying) -> Answers {
+        let ink = canvas.look.ink();
+        let words = &paying.words;
+        let around = words.say.map(|say| Words::new(say, Style::Said, ink));
+        let said = [words.yes, words.no].map(bare);
+        let wide = |word: &str| {
+            let line = Words::new(word, Style::Said, ink).line(WIDEST);
+            Size::new(canvas.whole(line.w) + 2.0 * INSIDE, HIGH)
+        };
+        let mut row = Row::new(SIDE, LINE);
+        let mut places = Vec::new();
+        for (say, word) in around.iter().zip(said) {
+            let size = say.line(WIDEST);
+            let before = row.put(size);
+            // Some languages need no word there.
+            row.skip(if size.w > 0.0 { APART } else { 0.0 });
+            places.push((before, canvas.sharp(row.put(wide(word)))));
+            row.skip(APART);
+        }
+        row.skip(SIDE - APART);
+        let size = row.size();
+        if Words::new(said[0], Style::Said, ink).typeset().is_from_right() {
+            let over = |area: Rect| moved(area, size.w - area.right() - area.x, 0.0);
+            places = places
+                .iter()
+                .map(|(before, word)| (over(*before), over(*word)))
+                .collect();
+        }
+
+        let layer = canvas.group();
+        layer.setMasksToBounds(true);
+        for (say, (before, _)) in around.iter().zip(&places) {
+            layer.addSublayer(&canvas.line(say, *before));
+        }
+        let [yes, no] = [0, 1].map(|at: usize| places[at].1);
+        let chips = [
+            Chip::new(canvas, said[0], yes, Some(canvas.look.amber())),
+            Chip::new(canvas, said[1], no, None),
+        ];
+        let buttons = vec![
+            Spot::new(canvas, Button::Yes, yes, HIGH / 2.0, ink),
+            Spot::new(canvas, Button::No, no, HIGH / 2.0, ink),
+        ];
+        for (chip, spot) in chips.iter().zip(&buttons) {
+            layer.addSublayer(&chip.layer);
+            layer.addSublayer(&spot.veil);
+        }
+        Answers {
+            layer,
+            size,
+            buttons,
+            say: Say::Either(chips),
+        }
+    }
+
+    fn cancel(canvas: Canvas, stops: &Stops) -> Answers {
+        let ink = canvas.look.ink();
+        let [before, word, after] = stops.how;
+        let stops = Stops {
+            how: [before, bare(word), after],
+            ..stops.clone()
+        };
+        let [before, after] = [before, after].map(|text| Words::new(text, Style::Said, ink));
+        let cancel = Cancel::new(canvas, &stops);
+        let mut row = Row::new(SIDE, LINE);
+        let [on_before, on_cancel, on_after] = [before.line(WIDEST), cancel.size, after.line(WIDEST)].map(|size| {
+            let area = canvas.sharp(row.put(size));
+            row.skip(APART);
+            area
+        });
+        row.skip(SIDE - APART);
+        let layer = canvas.group();
+        layer.setMasksToBounds(true);
+        layer.addSublayer(&canvas.line(&before, on_before));
+        layer.addSublayer(&canvas.line(&after, on_after));
+        cancel.layer.setFrame(rect(on_cancel));
+        layer.addSublayer(&cancel.layer);
+        let spot = cancel.spot(canvas, on_cancel);
+        layer.addSublayer(&spot.veil);
+        Answers {
+            layer,
+            size: row.size(),
+            buttons: vec![spot],
+            say: Say::Cancel(cancel),
+        }
+    }
+
+    pub fn fit(&self, size: Size, round: f64) {
+        self.layer.setFrame(rect(size.at(0.0, 0.0)));
+        self.layer.setCornerRadius(round);
+    }
+
+    pub fn show(&mut self, paying: &Paying, wait: Option<&Wait>, now: Instant) {
+        match &mut self.say {
+            Say::Cancel(cancel) => {
+                if let Some(wait) = wait {
+                    cancel.show(wait, now);
+                }
+            }
+            Say::Either([yes, no]) => {
+                let beat = paying.beat(now);
+                yes.hear(beat.yes);
+                no.hear(beat.no);
+                yes.nod(&beat);
+            }
+        }
+    }
+}
+
+/// A word to say. It fills with light when they say it.
+struct Chip {
+    layer: Retained<CALayer>,
+    area: Rect,
+    /// All of it in the light, as far as that has come.
+    lit: Retained<CALayer>,
+    /// All of it in its own colour, for when it nods.
+    full: Option<Retained<CALayer>>,
+    is_still: bool,
+}
+
+impl Chip {
+    /// `waits`: the colour of the one that is waited for.
+    fn new(canvas: Canvas, word: &str, area: Rect, waits: Option<Colour>) -> Chip {
+        let look = canvas.look;
+        let own = Rect::new(0.0, 0.0, area.w, area.h);
+        let words = |ink| {
+            let words = Words::new(word, Style::Said, ink);
+            canvas.line(&words, words.line(own.w).around(own.center()))
+        };
+        let shape = |inside: f64| Outline::new().rounded(own.grown(-inside), HIGH / 2.0 - inside);
+        let (fill, rim, width) = match waits {
+            Some(waits) => (waits.faded(0.20), waits.faded(0.82), 1.25),
+            None if look.is_dark => (look.ink().faded(0.14), WHITE.faded(0.20), 1.0),
+            None => (look.ink().faded(0.09), look.ink().faded(0.12), 1.0),
+        };
+        let full = waits.map(|waits| {
+            let full = canvas.group();
+            full.setFrame(rect(own));
+            full.addSublayer(&canvas.fill(shape(0.0).path(), waits));
+            full.addSublayer(&words(Colour::hex(crate::brand::INK[0])));
+            full.setOpacity(0.0);
+            full
+        });
+
+        let lit = canvas.group();
+        lit.setAnchorPoint(CGPoint::new(0.0, 0.0));
+        lit.setPosition(CGPoint::new(0.0, 0.0));
+        lit.setMasksToBounds(true);
+        let light = [0x3D5BFF, 0x5D57FF, 0x7C54FF].map(Colour::hex);
+        lit.addSublayer(&canvas.gradient(own, &light, (0.0, 0.5), (1.0, 0.5)));
+        let above = Rect { h: own.h * 0.24, ..own };
+        let shine = [WHITE.faded(0.24), WHITE.faded(0.0)];
+        lit.addSublayer(&canvas.gradient(above, &shine, (0.5, 0.0), (0.5, 1.0)));
+        lit.addSublayer(&words(WHITE));
+        // It is as round as the word that it fills.
+        let round = canvas.group();
+        round.setFrame(rect(own));
+        round.setCornerRadius(HIGH / 2.0);
+        round.setMasksToBounds(true);
+        round.addSublayer(&lit);
+
+        let layer = canvas.group();
+        layer.setFrame(rect(area));
+        layer.addSublayer(&canvas.fill(shape(0.0).path(), fill));
+        layer.addSublayer(&canvas.stroke(shape(width / 2.0).path(), rim, width));
+        layer.addSublayer(&words(look.ink()));
+        for over in full.iter().chain([&round]) {
+            layer.addSublayer(over);
+        }
+        let chip = Chip {
+            layer,
+            area,
+            lit,
+            full,
+            is_still: look.is_still,
+        };
+        chip.hear(None);
+        chip
+    }
+
+    /// `since`: how many seconds ago they said it.
+    fn hear(&self, since: Option<f64>) {
+        let filled = since.map_or(0.0, |since| {
+            if self.is_still {
+                1.0
+            } else {
+                MOVES.at(part(since, 0.0, 0.5))
+            }
+        });
+        self.lit.setHidden(filled == 0.0);
+        let size = CGSize::new(self.area.w * filled, self.area.h);
+        self.lit.setBounds(CGRect::new(CGPoint::new(0.0, 0.0), size));
+    }
+
+    /// Three times to and fro: this is what to say.
+    fn nod(&self, beat: &Beat) {
+        const LASTS: f64 = 0.40;
+        let (aside, full) = beat.nods.map_or((0.0, 0.0), |nods| {
+            let way = part(nods, 0.0, LASTS);
+            let aside = NODS * (3.0 * std::f64::consts::TAU * way).sin();
+            (aside, part(nods, 0.0, 0.06) * (1.0 - part(nods, 0.7, 0.25)))
+        });
+        let aside = if self.is_still { 0.0 } else { aside };
+        self.layer.setPosition(point(moved(self.area, aside, 0.0).center()));
+        if let Some(layer) = &self.full {
+            layer.setOpacity(full as f32);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use super::*;
+    use crate::payment::PayWords;
+    use crate::payment::tests::{WORDS, coffee};
+    use crate::testing::SAY_CANCEL;
+    use crate::theme::Look;
+
+    fn canvas() -> Canvas {
+        Canvas {
+            look: Look::default(),
+            scale: 2.0,
+            still_at: None,
+        }
+    }
+
+    fn paying(words: PayWords, stops: Option<Stops>, now: Instant) -> Paying {
+        Paying::new((coffee(), String::new()), words, stops, None, now)
+    }
+
+    #[test]
+    fn both_words_are_buttons_with_room_around_them() {
+        let now = Instant::now();
+        let long = PayWords {
+            yes: "“oui, effectue le paiement”",
+            no: "“annuler”",
+            ..WORDS
+        };
+        for words in [WORDS, long] {
+            let answers = Answers::new(canvas(), &paying(words, None, now));
+            let [yes, no] = &answers.buttons[..] else {
+                panic!("two words to say")
+            };
+            assert_eq!((yes.button, no.button), (Button::Yes, Button::No));
+            assert_eq!([yes.area.h, no.area.h, yes.area.y], [30.0, 30.0, 7.0]);
+            assert!(yes.area.x > SIDE + 10.0 && no.area.x - yes.area.right() > 2.0 * APART);
+            assert!((answers.size.w - no.area.right() - SIDE).abs() < 0.6);
+            assert!(answers.size.w < 460.0, "{:?}", answers.size);
+        }
+    }
+
+    #[test]
+    fn what_is_read_from_the_right_begins_there() {
+        let arabic = PayWords {
+            say: ["قل", "أو"],
+            yes: "“نعم، ادفع”",
+            no: "“إلغاء”",
+            ..WORDS
+        };
+        let answers = Answers::new(canvas(), &paying(arabic, None, Instant::now()));
+        let [yes, no] = &answers.buttons[..] else {
+            panic!("two words to say")
+        };
+        assert!(yes.area.x > no.area.right() && yes.area.right() < answers.size.w - SIDE);
+        assert!((no.area.x - SIDE).abs() < 0.6);
+    }
+
+    #[test]
+    fn the_word_that_they_say_fills_with_light() {
+        let start = Instant::now();
+        let at = |ms: u64| start + Duration::from_millis(ms);
+        let mut paying = paying(WORDS, None, start);
+        let mut answers = Answers::new(canvas(), &paying);
+        paying.pays(at(1000));
+        let mut wide = |ms: u64| {
+            answers.show(&paying, None, at(ms));
+            let Say::Either(chips) = &answers.say else {
+                panic!("two words to say")
+            };
+            chips.each_ref().map(|chip| {
+                if chip.lit.isHidden() {
+                    0.0
+                } else {
+                    chip.lit.bounds().size.width
+                }
+            })
+        };
+        assert_eq!(wide(1000), [0.0; 2]);
+        let [half, other] = wide(1200);
+        let [all, _] = wide(1500);
+        assert!(half > 0.0 && half < all && other == 0.0, "{half} of {all}");
+    }
+
+    #[test]
+    fn what_goes_by_itself_has_one_word_that_stops_it() {
+        let now = Instant::now();
+        let answers = Answers::new(canvas(), &paying(WORDS, Some(SAY_CANCEL), now));
+        let [cancel] = &answers.buttons[..] else {
+            panic!("one word to say")
+        };
+        assert_eq!(cancel.button, Button::Cancel);
+        assert_eq!(answers.size.h, LINE);
+    }
+}

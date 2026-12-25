@@ -20,6 +20,7 @@ use crate::keys::Keys;
 use crate::list::Part;
 use crate::mood::{Mood, Moods};
 use crate::notice::{Notice, Stops};
+use crate::payment::Paying;
 use crate::plan::{Plan, ToDo};
 use crate::question::{Asks, Question};
 use crate::scene::{Does, Scene, Trip};
@@ -46,6 +47,7 @@ impl Stage {
             moods: Moods::new(now),
             question: None,
             notice: None,
+            paying: None,
             bubble: None,
             hint: None,
             plan: None,
@@ -306,6 +308,7 @@ impl Stage {
     pub fn ask(&mut self, what: impl Into<Asks>, lasts: impl Into<Option<Duration>>, now: Instant) {
         let question = Question::new(what, lasts, now);
         self.change(|scene| {
+            scene.leave_payment(now);
             scene.question = Some(question);
             scene.notice = None;
         });
@@ -320,6 +323,7 @@ impl Stage {
             wait: Wait::new(lasts, now),
         };
         self.change(|scene| {
+            scene.leave_payment(now);
             scene.notice = Some(notice);
             scene.question = None;
         });
@@ -330,8 +334,13 @@ impl Stage {
     pub fn hold(&mut self, talks: bool, now: Instant) {
         self.scene.send_if_modified(|scene| {
             let was_held = scene.wait().is_some_and(Wait::is_held);
+            let mut is_held = talks;
+            if let Some(paying) = &mut scene.paying {
+                paying.talk(talks, now);
+                is_held |= paying.asks() && paying.is_held();
+            }
             if let Some(notice) = &mut scene.notice {
-                notice.wait.hold(talks, now);
+                notice.wait.hold(is_held, now);
             }
             if let Some(question) = &mut scene.question {
                 question.talk(talks, now);
@@ -370,7 +379,17 @@ impl Stage {
     /// notice. It is a no when nobody needs the answer any more. What would have
     /// gone by itself is seen to be stopped.
     pub fn answered(&mut self, yes: bool, now: Instant) {
-        let done = self.scene.borrow().notice.as_ref().map(|notice| notice.stops.done);
+        let done = {
+            let scene = self.scene.borrow();
+            // The card of a payment says it.
+            let notice = scene.notice.as_ref().filter(|_| !scene.asks_to_pay());
+            notice.map(|notice| notice.stops.done)
+        };
+        if yes {
+            self.answer_payment(Paying::pays, now);
+        } else {
+            self.answer_payment(Paying::cancelled, now);
+        }
         self.waits_no_more(yes, now);
         if let Some(done) = done.filter(|_| !yes) {
             self.say(done, now);
@@ -379,6 +398,7 @@ impl Stage {
 
     /// The user, aloud. Whoever heard them tells what comes of it.
     pub fn answered_aloud(&mut self, now: Instant) {
+        self.answer_payment(Paying::was_heard, now);
         self.waits_no_more(false, now);
     }
 

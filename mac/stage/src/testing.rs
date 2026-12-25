@@ -24,6 +24,7 @@ use crate::motion::Motion;
 use crate::notice::Stops;
 use crate::overlay::{Card, Checklist, Single};
 use crate::paint::{self, Around, Canvas, Companion, Drawings, ICON, Rings, at_once, picture, point, rect};
+use crate::payment::Came;
 use crate::scene::Scene;
 use crate::shape::Shape;
 use crate::small::Sight;
@@ -98,6 +99,9 @@ pub struct Read {
     pub asks: Option<String>,
     /// What it does by itself after a while, and how to stop that.
     pub notice: Option<(String, String)>,
+    /// What the card of a payment shows: "asks", "counts", "pays", "paid", "cancelled",
+    /// "failed", or "goes" when nobody can tell. `None`: there is no card.
+    pub payment: Option<&'static str>,
     /// How long the question or the notice waits still.
     pub left: Option<Duration>,
     /// There is a sign that there is no internet.
@@ -145,6 +149,15 @@ impl Scene {
             hint: self.hint.as_ref().map(|hint| hint.text.clone()),
             asks: self.question.as_ref().map(|question| question.asks.about.clone()),
             notice: (self.notice.as_ref()).map(|notice| (notice.about.clone(), notice.stops.how.join(" "))),
+            payment: self.paying(now).map(|paying| match paying.end(now) {
+                Some((Came::Paid, _)) => "paid",
+                Some((Came::Cancelled, _)) => "cancelled",
+                Some((Came::Failed, _)) => "failed",
+                Some((Came::Unknown, _)) => "goes",
+                None if !paying.is_asked(now) => "pays",
+                None if paying.stops.is_some() => "counts",
+                None => "asks",
+            }),
             left: self.wait().and_then(|wait| wait.left(now)),
             is_offline: self.offline().is_some(),
             plan: self.plan.as_ref().and_then(|plan| plan.list(now)).map(|list| {

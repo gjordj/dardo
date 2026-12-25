@@ -15,6 +15,7 @@ use crate::life::Life;
 use crate::list::List;
 use crate::mood::{Mood, Moods};
 use crate::notice::Notice;
+use crate::payment::Paying;
 use crate::plan::Plan;
 use crate::question::Question;
 use crate::small::{Sight, Small};
@@ -36,6 +37,9 @@ pub struct Scene {
     pub(crate) question: Option<Question>,
     /// Never together with a question.
     pub(crate) notice: Option<Notice>,
+    /// The payment that either of them is about, and then what came of it. The last one, also
+    /// when nobody sees it any more.
+    pub(crate) paying: Option<Paying>,
     pub(crate) bubble: Option<Bubble>,
     pub(crate) hint: Option<Bubble>,
     /// The last one, also when nobody sees it any more.
@@ -64,6 +68,8 @@ pub(crate) enum Says<'a> {
     Question(&'a Question),
     /// It does that after a while.
     Notice(&'a Notice),
+    /// What there is to say to a payment. All else of it is on its card.
+    Payment(&'a Paying, Option<&'a Wait>),
     /// Words, also a few about what went wrong.
     Bubble(Cow<'a, Bubble>),
 }
@@ -71,11 +77,18 @@ pub(crate) enum Says<'a> {
 impl Scene {
     /// A question comes first, and an error is often told in full too.
     pub(crate) fn says(&self, now: Instant) -> Option<Says<'_>> {
+        let paying = self.paying(now);
+        if let Some(paying) = paying.filter(|paying| paying.is_asked(now)) {
+            return Some(Says::Payment(paying, self.wait()));
+        }
         if let Some(question) = &self.question {
             return Some(Says::Question(question));
         }
         if let Some(notice) = &self.notice {
             return Some(Says::Notice(notice));
+        }
+        if let Some((word, since)) = paying.and_then(|paying| paying.says(now)) {
+            return Some(Says::Bubble(Cow::Owned(Bubble::new(word, Voice::Said, None, since))));
         }
         if let Some(bubble) = self.speech(now) {
             return Some(Says::Bubble(Cow::Borrowed(bubble)));
@@ -85,6 +98,23 @@ impl Scene {
             return Some(Says::Bubble(Cow::Owned(words)));
         }
         self.hint.as_ref().map(|hint| Says::Bubble(Cow::Borrowed(hint)))
+    }
+
+    /// The payment whose card is there.
+    pub(crate) fn paying(&self, now: Instant) -> Option<&Paying> {
+        self.paying.as_ref().filter(|paying| !paying.is_gone(now))
+    }
+
+    /// Whether what it wants to do is a payment.
+    pub(crate) fn asks_to_pay(&self) -> bool {
+        self.paying.as_ref().is_some_and(Paying::asks)
+    }
+
+    /// Something else comes in its place.
+    pub(crate) fn leave_payment(&mut self, now: Instant) {
+        if let Some(paying) = self.paying.as_mut().filter(|paying| paying.asks()) {
+            paying.leaves(now);
+        }
     }
 
     /// `None`: nobody says anything now.
@@ -135,6 +165,13 @@ impl Scene {
             Some(Waits::Words(up)) => Some(up),
             _ => None,
         };
+        let is_asked = self.wait().is_some_and(|wait| on == Some(Waits::Question(wait.since)));
+        if let Some(paying) = &mut self.paying {
+            paying.point(is_asked || words.is_some(), now);
+            if let Some(notice) = self.notice.as_mut().filter(|_| paying.asks()) {
+                notice.wait.hold(paying.is_held(), now);
+            }
+        }
         if let Some(bubble) = &mut self.bubble {
             bubble.point(words == Some(bubble.up), now);
         }
@@ -226,7 +263,7 @@ impl Scene {
     /// it beside the pointer all the time has it then: nobody else would tell
     /// them.
     pub(crate) fn is_called(&self, now: Instant) -> bool {
-        self.says(now).is_some() || !self.moods.rests(now)
+        self.says(now).is_some() || self.paying(now).is_some() || !self.moods.rests(now)
     }
 
     /// At work it stays where it acts, a question does not run away from the

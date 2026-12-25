@@ -8,6 +8,7 @@ use dardo_system::{Point, Rect};
 use objc2::rc::Retained;
 use objc2_quartz_core::CALayer;
 
+use super::answers::Answers;
 use super::asking::Asking;
 use super::canvas::Canvas;
 use super::glass::{Glass, Pane};
@@ -51,6 +52,7 @@ enum On {
     Speech(Speech),
     Question(Asking),
     Notice(Telling),
+    Payment(Answers),
 }
 
 impl Layered for On {
@@ -59,6 +61,7 @@ impl Layered for On {
             On::Speech(speech) => &speech.layer,
             On::Question(asking) => &asking.layer,
             On::Notice(telling) => &telling.layer,
+            On::Payment(answers) => &answers.layer,
         }
     }
 }
@@ -69,6 +72,7 @@ impl On {
             On::Speech(speech) => speech.fit(size, round),
             On::Question(asking) => asking.fit(size, round),
             On::Notice(telling) => telling.fit(size, round),
+            On::Payment(answers) => answers.fit(size, round),
         }
     }
 
@@ -77,6 +81,7 @@ impl On {
             On::Speech(_) => &[],
             On::Question(asking) => &asking.buttons,
             On::Notice(telling) => &telling.buttons,
+            On::Payment(answers) => &answers.buttons,
         }
     }
 }
@@ -106,6 +111,20 @@ impl Capsule {
     /// By the companion, whose middle is there. Returns when it looks
     /// different the next time by itself.
     pub fn show(&mut self, says: Option<&Says>, middle: Point, display: Rect, now: Instant) -> Option<Instant> {
+        let zoom = self.canvas.zoom();
+        let place = |size| layout::capsule(size, middle, display, zoom);
+        self.hang(says, layout::is_left(middle, display, zoom), place, now)
+    }
+
+    /// The same at a place of its own: `place` says where, for a size. `is_left`: what it comes
+    /// from is at its left.
+    pub fn hang(
+        &mut self,
+        says: Option<&Says>,
+        is_left: bool,
+        place: impl Fn(Size) -> Rect,
+        now: Instant,
+    ) -> Option<Instant> {
         if self.canvas.still_at.is_some() {
             self.presence = Presence::at_once(says.is_some());
         }
@@ -115,7 +134,7 @@ impl Capsule {
         self.layer.setHidden(opacity == 0.0);
         self.layer.setOpacity(opacity as f32);
         if let Some(says) = says {
-            self.put(says, layout::is_left(middle, display, zoom), now);
+            self.put(says, is_left, now);
         } else if opacity == 0.0
             && let Some(old) = self.shown.take()
         {
@@ -124,7 +143,7 @@ impl Capsule {
         }
         let next = says.and_then(|says| self.fill(says, now));
         let size = self.size.times(zoom);
-        self.area = self.canvas.sharp(layout::capsule(size, middle, display, zoom));
+        self.area = self.canvas.sharp(place(size));
         self.layer.setFrame(rect(self.area));
         earliest([next, self.presence.changes(now), self.leaving.sweep(now)])
     }
@@ -135,6 +154,7 @@ impl Capsule {
             Says::Bubble(bubble) => (bubble.up, bubble.since),
             Says::Question(question) => (question.wait.since, question.wait.since),
             Says::Notice(notice) => (notice.wait.since, notice.wait.since),
+            Says::Payment(paying, _) => (paying.since, paying.since),
         };
         let same = self.shown.as_ref().filter(|shown| shown.up == up);
         if same.is_some_and(|shown| shown.since == since) {
@@ -150,6 +170,7 @@ impl Capsule {
             Says::Bubble(bubble) => On::Speech(Speech::new(canvas, bubble, before)),
             Says::Question(question) => On::Question(Asking::new(canvas, question, is_left)),
             Says::Notice(notice) => On::Notice(Telling::new(canvas, notice)),
+            Says::Payment(paying, _) => On::Payment(Answers::new(canvas, paying)),
         };
         self.zoomed.addSublayer(on.layer());
         // It has not been there before.
@@ -182,6 +203,7 @@ impl Capsule {
             }
             (On::Question(asking), _) => (asking.size, None),
             (On::Notice(telling), _) => (telling.size, None),
+            (On::Payment(answers), _) => (answers.size, None),
             _ => return None,
         };
         let size = match self.before {
@@ -202,6 +224,7 @@ impl Capsule {
             (On::Speech(speech), Says::Bubble(bubble)) => speech.show(bubble, come(bubble), now),
             (On::Question(asking), Says::Question(question)) => asking.show(question, now),
             (On::Notice(telling), Says::Notice(notice)) => telling.show(notice, now),
+            (On::Payment(answers), Says::Payment(paying, wait)) => answers.show(paying, *wait, now),
             _ => return None,
         }
         earliest([next, (way < 1.0).then_some(now)])

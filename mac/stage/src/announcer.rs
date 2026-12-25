@@ -8,8 +8,11 @@ use crate::brand::NAME;
 use crate::life::earliest;
 use crate::list::{Kind, List, Part, Step, Talk};
 use crate::mood::{Mood, State};
+use crate::paint::Button;
+use crate::payment::{Came, PayWords, Paying};
 use crate::question::Question;
 use crate::scene::Scene;
+use crate::signs::bare;
 
 /// Between two that can wait. The one between them is not said.
 const APART: Duration = Duration::from_millis(1500);
@@ -29,6 +32,8 @@ pub(crate) struct Announcer {
     listed: [Option<Listed>; 3],
     /// It said that there is no internet since then.
     offline: Option<Instant>,
+    /// It said what came of a payment, by when one saw that.
+    paid: Option<Instant>,
     said: Option<Instant>,
 }
 
@@ -77,6 +82,11 @@ impl Announcer {
             // It waits, and that was said.
             Some(_) => return None,
             // It says more than the mood that comes with it.
+            None if self.unpaid(scene, now).is_some() => {
+                let (since, words) = self.unpaid(scene, now)?;
+                self.paid = Some(since);
+                words
+            }
             None => match self.unsaid(scene, now) {
                 Some((place, answer, said)) if answer.due <= now => {
                     self.heard[place] = Some((answer.up, answer.text.chars().count()));
@@ -116,6 +126,20 @@ impl Announcer {
     /// From then on it can say what can wait.
     fn calm(&self, now: Instant) -> Instant {
         self.said.map_or(now, |said| (said + APART).max(now))
+    }
+
+    /// What came of a payment, when that has not been said. Why it did not work is said as all
+    /// that goes wrong.
+    fn unpaid(&self, scene: &Scene, now: Instant) -> Option<(Instant, String)> {
+        let paying = scene.paying(now)?;
+        let (came, since) = paying.end(now).filter(|(_, since)| self.paid != Some(*since))?;
+        let words = match came {
+            Came::Paid => [Some(paying.words.paid), paying.payment.amount.as_deref()],
+            Came::Cancelled => [Some(paying.words.cancelled), None],
+            Came::Failed | Came::Unknown => return None,
+        };
+        let words: Vec<&str> = words.into_iter().flatten().collect();
+        Some((since, words.join(", ")))
     }
 
     /// That there is no internet, when that has not been said.
@@ -276,7 +300,8 @@ fn answers(scene: &Scene, now: Instant) -> [Option<Answer<'_>>; 2] {
 /// What it wants to do, and when that came up.
 fn wants(scene: &Scene) -> Option<(Instant, String)> {
     let asks = scene.question.as_ref();
-    let asks = asks.map(|question| (question.wait.since, about(question)));
+    let to_say = scene.paying.as_ref().filter(|paying| paying.asks()).map(to_say);
+    let asks = asks.map(|question| (question.wait.since, about(question) + &to_say.unwrap_or_default()));
     asks.or_else(|| {
         let notice = scene.notice.as_ref()?;
         let stops = notice.stops.how.join(" ");
@@ -305,6 +330,28 @@ pub(crate) fn buttons(scene: &Scene, now: Instant) -> String {
     match wants(scene) {
         Some((_, wants)) => wants,
         None => format!("{NAME}, {}", scene.moods.at(now).words),
+    }
+}
+
+/// Behind what a payment is about, when that does not say it already.
+fn to_say(paying: &Paying) -> String {
+    let PayWords { say, yes, no, .. } = paying.words;
+    match paying.about.contains(bare(yes)) {
+        true => String::new(),
+        false => format!(" {} {yes} {} {no}", say[0], say[1]),
+    }
+}
+
+/// What a button by the companion is called.
+pub(crate) fn name(scene: &Scene, button: Button) -> &'static str {
+    let payment = scene.paying.as_ref().filter(|paying| paying.asks());
+    match (button, payment.map(|paying| paying.words)) {
+        (Button::Yes, Some(words)) => bare(words.yes),
+        (Button::No | Button::Cancel, Some(words)) => bare(words.no),
+        (Button::Stop, _) => "Stop",
+        (Button::No, None) => "No",
+        (Button::Cancel, None) => "Cancel",
+        (Button::Yes, None) => "Yes",
     }
 }
 

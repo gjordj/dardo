@@ -1,6 +1,7 @@
 //! What is on the screen, as layers. Here nothing is decided: the layers copy
 //! what the scene, the motion and the layout say.
 
+mod answers;
 mod asking;
 mod bar;
 mod beam;
@@ -29,6 +30,7 @@ mod looping;
 mod outline;
 mod page;
 mod parts;
+mod pay_card;
 #[cfg(any(test, feature = "testing"))]
 mod picture;
 mod pixels;

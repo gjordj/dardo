@@ -55,6 +55,18 @@ pub const SMALL: Letters = Letters {
     pitch: 16.0,
     tracking: 0.0,
 };
+/// Of a sum that they are asked for: it has its line for itself, and nothing over it.
+pub const SUM: Letters = Letters {
+    points: 44.0,
+    pitch: 48.0,
+    tracking: -1.98,
+};
+/// The same when it is a long one.
+pub const LONG_SUM: Letters = Letters {
+    points: 30.0,
+    pitch: 36.0,
+    tracking: -1.05,
+};
 /// Lines of code are read one by one.
 pub const CODE: Letters = Letters { pitch: 18.0, ..SMALL };
 
@@ -297,7 +309,7 @@ mod tests {
 
     use super::*;
 
-    const SIZES: [Letters; 5] = [TITLE, LARGE, BODY, SMALL, CODE];
+    const SIZES: [Letters; 7] = [TITLE, LARGE, BODY, SMALL, CODE, SUM, LONG_SUM];
 
     fn width(text: &str, font: &NSFont) -> f64 {
         written(text, SMALL, font).size().width

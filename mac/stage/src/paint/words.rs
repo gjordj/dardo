@@ -14,10 +14,9 @@ use super::typeset::Typeset;
 use crate::answer::Run;
 use crate::colour::Colour;
 use crate::geometry::Size;
-use crate::lettering::{self, BODY, CODE, HEADING, LARGE, Letters, SMALL, Weight};
+use crate::lettering::{self, BODY, CODE, HEADING, LARGE, LONG_SUM, Letters, SMALL, SUM, Weight};
 use crate::shapes::Ink;
 
-/// All there are.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Style {
     /// What the companion says, to read at a glance.
@@ -33,9 +32,13 @@ pub(crate) enum Style {
     /// Beside a drawing.
     Label,
     Code,
+    /// The largest thing on the card of a payment, and a long one.
+    Sum,
+    LongSum,
 }
 
 impl Style {
+    /// What a text of more than one line can be in.
     pub const ALL: [Style; 7] = [
         Style::Large,
         Style::Said,
@@ -53,6 +56,8 @@ impl Style {
             Style::Body | Style::Strong => BODY,
             Style::Label => SMALL,
             Style::Code => CODE,
+            Style::Sum => SUM,
+            Style::LongSum => LONG_SUM,
         }
     }
 
@@ -60,7 +65,7 @@ impl Style {
         let weight = match self {
             Style::Large | Style::Body => Weight::Regular,
             Style::Said | Style::Strong | Style::Label => Weight::Medium,
-            Style::Heading => Weight::Strong,
+            Style::Heading | Style::Sum | Style::LongSum => Weight::Strong,
             Style::Code => return lettering::code(),
         };
         lettering::font(self.letters(), weight, is_italic)

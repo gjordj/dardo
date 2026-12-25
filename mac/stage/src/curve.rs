@@ -36,6 +36,13 @@ pub(crate) fn smooth(points: &[Point]) -> Vec<[Point; 3]> {
         .collect()
 }
 
+/// A place on a piece of a curve: from where it begins, by its two control points, to its end.
+pub(crate) fn on([from, by, then, to]: [Point; 4], share: f64) -> Point {
+    let [first, middle, last] = [(from, by), (by, then), (then, to)].map(|(from, to)| from.toward(to, share));
+    let [before, after] = [(first, middle), (middle, last)].map(|(from, to)| from.toward(to, share));
+    before.toward(after, share)
+}
+
 pub(crate) fn length(points: &[Point]) -> f64 {
     points.windows(2).map(|pair| pair[0].distance(pair[1])).sum()
 }
@@ -84,6 +91,15 @@ mod tests {
         let straight = smooth(&[p(0.0, 0.0), p(60.0, 0.0)]);
         assert_eq!(straight, [[p(10.0, 0.0), p(50.0, 0.0), p(60.0, 0.0)]]);
         assert!(smooth(&points[..1]).is_empty() && smooth(&[]).is_empty());
+    }
+
+    #[test]
+    fn a_place_on_a_curve_goes_from_its_start_to_its_end() {
+        let curve = [p(0.0, 0.0), p(0.0, 40.0), p(100.0, 40.0), p(100.0, 0.0)];
+        assert_eq!(
+            [0.0, 0.5, 1.0].map(|share| on(curve, share)),
+            [curve[0], p(50.0, 30.0), curve[3]]
+        );
     }
 
     #[test]

@@ -35,6 +35,8 @@ pub(crate) struct Question {
     /// It stands still while the pointer is over it, and while somebody talks:
     /// they may be answering.
     pub wait: Wait,
+    /// From when on it stands there to be read.
+    stands: Instant,
     is_pointed: bool,
     they_talk: bool,
 }
@@ -44,8 +46,17 @@ impl Question {
         Question {
             asks: asks.into(),
             wait: Wait::new(lasts, now),
+            stands: now,
             is_pointed: false,
             they_talk: false,
+        }
+    }
+
+    /// On something that takes so long to come. It waits without an end.
+    pub fn on_its_way(asks: Asks, comes: Duration, now: Instant) -> Question {
+        Question {
+            stands: now + comes,
+            ..Question::new(asks, None, now)
         }
     }
 
@@ -64,7 +75,7 @@ impl Question {
     }
 
     pub fn takes_yes(&self, now: Instant) -> bool {
-        now.saturating_duration_since(self.wait.since) >= SETTLES
+        now.saturating_duration_since(self.stands) >= SETTLES
     }
 }
 
@@ -78,6 +89,15 @@ mod tests {
         let question = Question::new("Press Send", Duration::from_secs(10), start);
         assert!(!question.takes_yes(start + Duration::from_millis(499)));
         assert!(question.takes_yes(start + Duration::from_millis(500)));
+    }
+
+    #[test]
+    fn what_takes_a_while_to_come_takes_a_yes_later() {
+        let start = Instant::now();
+        let at = |ms: u64| start + Duration::from_millis(ms);
+        let question = Question::on_its_way("Pay".into(), Duration::from_millis(260), start);
+        assert!(!question.takes_yes(at(759)) && question.takes_yes(at(760)));
+        assert_eq!(question.wait.left(at(1 << 40)), None, "it has no end");
     }
 
     #[test]
