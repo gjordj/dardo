@@ -50,9 +50,11 @@ for it leaves it out.
 What the user asked for while the agent was at something else is `added`: show that it
 waits. A shorter request has no list until then, so those parts are all there is to
 show of it.
-A written procedure has all of its steps on the list, up to 40, each with its own number
-before its words. Those that nobody does are `skipped` and those that did not work are
-`failed`, each with why: show them as neither done nor open.
+No part leaves the list while the work goes on, up to 40 of them, so each keeps its
+number: the one before its words in a written procedure, else its place among those that
+are not `added`. Those that nobody does are `skipped` and those that did not work are
+`failed`, each with why: show them as neither done nor open. With `waits` the next one
+needs a word of the user.
 
 When something that the user asked for did not work, the `error` that ends it has
 a list, `tried`: what the agent did for it, each with what came of it. Show its

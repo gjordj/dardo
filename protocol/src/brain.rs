@@ -5,6 +5,8 @@
 //! `tests/spec.rs` decodes every example of the spec through
 //! [`ClientEvent::decode`] and checks that no type lacks a field of its schema.
 
+use std::cmp::Ordering;
+
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -525,14 +527,18 @@ pub struct InkDraw {
     pub ttl_ms: u64,
 }
 
-/// What the agent is going to do for a longer request, part by part. Each one takes the place of the one before.
+/// What the agent is going to do for a longer request, part by part. Each one takes the place of the one before, and no
+/// part leaves it while the work goes on.
 #[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq, Eq)]
 pub struct PlanUpdated {
-    /// A step of a written procedure has its number before its words, which [`numbered`] tells apart.
+    /// A step of a written procedure has its number before its words, which [`numbered`] tells apart. Another one has the
+    /// number of its place among those that are not `added`.
     pub steps: Vec<String>,
-    /// So many of them are over, from the first one. They are done, but for those that the lists below have.
+    /// So many of them are over, from the first one, and the agent is at the next one. [`PlanUpdated::state`] tells which
+    /// of them are done.
     pub done: usize,
-    /// Those that the user asked for while the agent was at something else, by their place, from 0.
+    /// Those that came later, mostly because the user asked for more, by their place, from 0. They have no number, and the
+    /// others keep theirs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub added: Vec<usize>,
     /// Those that nobody does, and why. It can be one whose turn has not come.
@@ -541,14 +547,52 @@ pub struct PlanUpdated {
     /// Those that did not work, and what was tried.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub failed: Vec<StepWhy>,
+    /// The next one waits for a word of the user.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub waits: bool,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq, Eq)]
 pub struct StepWhy {
     /// Its place, from 0.
     pub step: usize,
-    /// In a few words for the user.
+    /// In a few words for the user. Empty: nobody has said it.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub why: String,
+}
+
+/// How far a step is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StepState<'a> {
+    ToCome,
+    /// It is the turn of this one.
+    Now,
+    /// The same, and it waits for a word of the user.
+    Waits,
+    Done,
+    /// Nobody does it, for this reason.
+    Skipped(&'a str),
+    /// It did not work, and this was tried.
+    Failed(&'a str),
+}
+
+impl PlanUpdated {
+    /// Of the step at this place, from 0.
+    pub fn state(&self, place: usize) -> StepState<'_> {
+        let is_it = |step: &&StepWhy| step.step == place;
+        if let Some(step) = self.skipped.iter().find(is_it) {
+            return StepState::Skipped(&step.why);
+        }
+        if let Some(step) = self.failed.iter().find(is_it) {
+            return StepState::Failed(&step.why);
+        }
+        match place.cmp(&self.done) {
+            Ordering::Less => StepState::Done,
+            Ordering::Equal if self.waits => StepState::Waits,
+            Ordering::Equal => StepState::Now,
+            Ordering::Greater => StepState::ToCome,
+        }
+    }
 }
 
 /// The number of a step and its words: "7. Count the till" is the seventh of its procedure, and "11.3 Lock it" the
@@ -767,6 +811,37 @@ mod tests {
         ] {
             assert_eq!(numbered(step), read, "{step:?}");
         }
+    }
+
+    #[test]
+    fn a_step_is_done_only_when_nothing_else_is_said_of_it() {
+        let why = |step, why: &str| StepWhy { step, why: why.into() };
+        let mut plan = PlanUpdated {
+            steps: [
+                "1. Lock up",
+                "2. Count the till",
+                "3. Lights off",
+                "4. Water the plants",
+                "5. Go",
+            ]
+            .map(String::from)
+            .into(),
+            done: 2,
+            skipped: vec![why(3, "you said no")],
+            failed: vec![why(1, "the drawer is stuck")],
+            ..PlanUpdated::default()
+        };
+        let states = |plan: &PlanUpdated| {
+            (0..5)
+                .map(|place| format!("{:?}", plan.state(place)))
+                .collect::<Vec<_>>()
+        };
+        let [failed, skipped] = ["Failed(\"the drawer is stuck\")", "Skipped(\"you said no\")"];
+        assert_eq!(states(&plan), ["Done", failed, "Now", skipped, "ToCome"]);
+        plan.waits = true;
+        assert_eq!(states(&plan)[2], "Waits");
+        plan.done = 5;
+        assert_eq!(states(&plan), ["Done", failed, "Done", skipped, "Done"]);
     }
 
     /// Whether a picture is from before a click hangs on it.
