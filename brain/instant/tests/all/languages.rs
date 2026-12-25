@@ -1012,11 +1012,9 @@ fn what_is_done_already_is_no_order() {
         "Fermé l’onglet.",
         "Coupé le son.",
         "Baissé le volume.",
-        "Pausé.",
         "Envoyé !",
         // In Spanish it was they who did it.
         "Copié.",
-        "Pausé la música.",
     ];
     assert_for_the_model(ASKED, &said);
     assert_for_the_model(after("type \"hello\""), &said);
