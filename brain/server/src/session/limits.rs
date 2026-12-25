@@ -5,10 +5,11 @@
 use std::convert::Infallible;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use dardo_kernel::LimitsNow;
 use dardo_kernel::job::unless;
+use dardo_kernel::{Limits, LimitsNow};
 use dardo_protocol::ev;
 use futures_util::future::join;
+use tokio::sync::watch::Receiver;
 use tokio::time::sleep;
 
 use super::wire::Wire;
@@ -34,7 +35,7 @@ pub async fn tell(place: &Workplace, is_at_work: impl Fn() -> bool) -> Infallibl
             let tells = join(follow(limits, &place.client.wire), keep_fresh(place, &is_at_work));
             let _ = unless(wanted.changed(), tells).await;
         } else {
-            limits.forget();
+            limits.let_go();
             let _ = wanted.changed().await;
         }
     }
@@ -56,18 +57,17 @@ async fn follow(limits: &LimitsNow, wire: &Wire) -> Infallible {
 /// Asks at once where nobody has said anything, and only while nobody waits for
 /// something else.
 async fn keep_fresh(place: &Workplace, is_at_work: impl Fn() -> bool) -> Infallible {
-    let known = place.config.limits.follow();
-    let said = || {
-        let known = known.borrow();
-        let limits = known.as_ref().filter(|limits| !limits.all.is_empty());
-        limits.map(|limits| limits.at)
-    };
+    let mut known = place.config.limits.follow();
     let mut asked = None;
     loop {
+        // They have signed in, and what was asked before was about another account.
+        if known.has_changed().unwrap_or(false) && known.borrow_and_update().is_none() {
+            asked = None;
+        }
         let at = since_1970();
-        if is_due(said(), asked, at) && place.config.online.is() && !is_at_work() {
+        if is_due(said(&known), asked, at) && place.config.online.is() && !is_at_work() {
             place.services.ask_limits().await;
-            let in_vain = match said() {
+            let in_vain = match said(&known) {
                 Some(said) if said >= at => 0,
                 _ => asked.map_or(1, |asked: Asked| asked.in_vain + 1),
             };
@@ -75,6 +75,13 @@ async fn keep_fresh(place: &Workplace, is_at_work: impl Fn() -> bool) -> Infalli
         }
         sleep(LOOKS).await;
     }
+}
+
+/// When somebody said it last. That there is no plan can be over with the next sign-in.
+fn said(known: &Receiver<Option<Limits>>) -> Option<f64> {
+    let known = known.borrow();
+    let limits = known.as_ref().filter(|limits| !limits.all.is_empty());
+    limits.map(|limits| limits.at)
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -99,7 +106,7 @@ fn since_1970() -> f64 {
 
 #[cfg(test)]
 mod tests {
-    use dardo_kernel::{Limit, Limits};
+    use dardo_kernel::Limit;
     use serde_json::{Value, json};
 
     use super::*;
@@ -177,6 +184,14 @@ mod tests {
         assert_eq!(asked_after(&world, 5).await, 0, "it does something for them");
         drop(turn);
         assert_eq!(asked_after(&world, 1).await, 1);
+    }
+
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn it_is_asked_again_once_they_have_signed_in() {
+        let world = World::unseen(json!({"limits": true}));
+        assert_eq!(asked_after(&world, 10).await, 1);
+        world.place.config.limits.forget();
+        assert_eq!(asked_after(&world, 1).await, 2);
     }
 
     #[test]

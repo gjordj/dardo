@@ -27,6 +27,13 @@ impl LimitsNow {
     pub fn forget(&self) {
         self.0.send_replace(None);
     }
+
+    /// Whoever followed them does so no more. Others may.
+    pub fn let_go(&self) {
+        if self.0.receiver_count() == 0 {
+            self.forget();
+        }
+    }
 }
 
 impl Default for LimitsNow {
@@ -63,7 +70,13 @@ mod tests {
             Some(week(94)),
             "whoever comes later has it too"
         );
+        limits.let_go();
+        assert_eq!(*heard.borrow(), Some(week(94)), "somebody else follows it");
         limits.forget();
         assert_eq!(*heard.borrow_and_update(), None);
+        limits.say(week(95));
+        drop(heard);
+        limits.let_go();
+        assert_eq!(*limits.follow().borrow(), None);
     }
 }
