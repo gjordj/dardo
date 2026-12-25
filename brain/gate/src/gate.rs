@@ -10,6 +10,7 @@ use dardo_kernel::config::RiskCheck;
 use dardo_kernel::{Decider, Frame, Platform};
 use dardo_lines::apps::is_terminal_by_name;
 use dardo_lines::{Command, Element, Hold, Verb};
+use dardo_protocol::Payment;
 use futures_util::future::LocalBoxFuture;
 
 use crate::asked_for::{AskedFor, Objection};
@@ -19,6 +20,7 @@ use crate::fields::{in_a_quiet_app, is_password, is_search, is_terminal};
 use crate::harmless::is_harmless;
 use crate::keyboard::Keyboard;
 use crate::keys::{Held, MODIFIER_KEYS, reported_name};
+use crate::payment::paid_by;
 use crate::phrases::{PAY_AGAIN, PAY_FIRST, Phrase};
 use crate::reply::Reply;
 use crate::rules::Rules;
@@ -64,6 +66,8 @@ pub struct Ask {
     ///
     /// [`says_to_pay`]: crate::says_to_pay
     pub pays: Option<String>,
+    /// What the page says of that money. It is there whenever `pays` is.
+    pub payment: Option<Payment>,
     /// Nothing when nobody knows it. A command that they read there can do anything.
     pub does: Effects,
     /// What it would press, if anybody knows. Money that waits has no other end than their
@@ -611,6 +615,7 @@ impl Gate {
             held: self.keyboard.held(),
             by_itself,
             pays: costs.then(|| says(PAY_AGAIN)),
+            payment: costs.then(|| on.map(paid_by).unwrap_or_default()),
             does: does.filter(|_| runs.is_none()).cloned().unwrap_or_default(),
             on: verdict.target.clone(),
         }

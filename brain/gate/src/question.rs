@@ -13,6 +13,7 @@ use dardo_lines::apps::is_browser;
 use dardo_lines::keys::has_line_break;
 use dardo_lines::way::titles;
 use dardo_lines::{Button, Command, Deed, Element, Hold, Verb, clean};
+use dardo_protocol::Payment;
 use dardo_text::text::prefix;
 use dardo_text::tongue::Tongue;
 use regex::Regex;
@@ -22,10 +23,11 @@ use crate::effect::{Effect, Effects};
 use crate::fields::{is_mail, is_password, is_row, is_terminal, keeps_return, reader, takes_text};
 use crate::keys::{Held, is_delete_key, is_focus_key, keys_of};
 use crate::linear::build;
+use crate::payment::{paid_by, pays_somebody};
 use crate::phrases::{self as says, BUTTONS, Named, Phrase};
-use crate::words::{amount, amount_to, effects, is_for_a_message, only_words, what_goes};
+use crate::words::{amount, effects, is_for_a_message, only_words, what_goes};
 
-const NAME_CHARS: usize = 40;
+pub(crate) const NAME_CHARS: usize = 40;
 const TEXT_CHARS: usize = 70;
 
 /// The gravest first.
@@ -231,8 +233,9 @@ impl Line<'_> {
         let by_dialog = effects(&on.dialog);
         let by_dialog = GRAVE.into_iter().find(|does| by_dialog.contains(does));
 
-        if let Some(words) = self.pays_somebody(on.name()) {
-            return Some(words);
+        let payment = paid_by(on);
+        if pays_somebody(on.name()).is_some() {
+            return self.pays_them(&payment);
         }
         let name = only_words(on.name())?;
         let named = NAMED
@@ -250,13 +253,13 @@ impl Line<'_> {
             None => return None,
         };
         if button.does == Effect::Pays
-            && let Some(words) = self.pays_somebody(&on.dialog)
+            && let Some(words) = self.pays_them(&payment)
         {
             return Some(words);
         }
         let about = match button.does {
             Effect::Deletes => what_goes(&on.dialog).map(|name| self.tongue.quote(&short(name, NAME_CHARS))),
-            Effect::Pays => amount(on.name()).or_else(|| amount(&on.dialog)).map(str::to_owned),
+            Effect::Pays => payment.amount,
             _ => amount(on.name()).map(str::to_owned),
         };
         Some(match about {
@@ -266,11 +269,10 @@ impl Line<'_> {
         })
     }
 
-    /// What it costs and who gets it, when the button or its dialog says both.
-    fn pays_somebody(&self, name: &str) -> Option<String> {
-        let (amount, who) = amount_to(name).filter(|_| effects(name).contains(&Effect::Pays))?;
-        let who = self.tongue.quote(&short(who, NAME_CHARS));
-        Some(self.fill(says::PAY_TO, amount).replace("{who}", &who))
+    /// What it costs and who gets it, when both are known.
+    fn pays_them(&self, Payment { amount, to, .. }: &Payment) -> Option<String> {
+        let who = self.tongue.quote(to.as_deref()?);
+        Some(self.fill(says::PAY_TO, amount.as_deref()?).replace("{who}", &who))
     }
 
     /// Nobody knows what is there, only what they asked for.

@@ -53,6 +53,7 @@ mod keyboard;
 pub mod keys;
 mod linear;
 mod own;
+mod payment;
 mod phrases;
 mod question;
 mod reading;
