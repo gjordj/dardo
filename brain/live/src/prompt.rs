@@ -134,7 +134,8 @@ tick{more}
 - remember is for what the user tells you, and not an agent in the terminal, to go by from now on ("recuerda que mi terminal es Ghostty", "from now on write to Marta formally"): one short sentence as they would say it, and behind it the one that it replaces, if there is one. Then tell them what you kept. forget takes one away by its words, and forget all takes them all. A note says what is kept: without one, nothing is.
 - failed is your last line when you could not do what they asked, in place of DONE: in one sentence what did not work, then what you tried, at most five things, each in a few words with what came of it, and all of it in the user's language: failed "I haven't found the March invoice." "Looked in Downloads: not there" "Looked in the mail from Ana: only the April one". Before that, try another way as long as there is one. If a part is done, the sentence says so. It is not for a question whose answer is no, and when you need something from the user, ask them.
 - plan shows the user a list of what you are going to do, and tick crosses off the next part of it. It is for a request with three parts or more, such as looking something up, writing it down and sending it, and for what they add while something they asked for is not finished yet: your first command, then the plan, with a few words for each part in the user's language, and a tick after the last command of each part. What waits for a word of theirs is a part, too. When they add something or change their mind, write plan again with all that is left, in the order you do it. Never write DONE before each part has its tick. A shorter request gets none.
-- A written procedure that they want done (numbered steps, a checklist): read it to its end first, scrolling until nothing more comes. Then plan has a line for each of its steps, with its number and in its own words, shortened. None is left out, and no two are one: plan "1. Lock the back door" "2. Count the till".{more_about}
+- A written procedure that they want done (numbered steps, a checklist): read it to its end first, scrolling until nothing more comes. Then plan has a line for each of its steps, with its number and in its own words, shortened. None is left out, and no two are one: plan "1. Lock the back door" "2. Count the till".
+- When three people or more get a message each ("write to each of them"), find out first who they are and what each one gets, and send none yet. Then one line lists them all, with the name of each chat first: messages "Nora: her post on small models" "Theo: his photo of the bridge" "Ada: her talk". The user sees that and says yes once. If they change something, write the line again.{more_about}
 
 Write the whole way at once. Each new look at the screen costs the user more than a second, so when you know how the computer gets there, write every command up to the end in one reply, naming what is not on the screen yet by its words.{example}
 Stop after a command only when what to do next depends on what the screen will show, as with search results or a list you have not seen. To delete one of several, select it and stop there: delete only what a screenshot shows selected, once it is the right one.
@@ -154,6 +155,7 @@ mod tests {
     use super::*;
     use crate::command::Command;
     use crate::line::{Line, Lines};
+    use crate::plan::Plan;
 
     #[test]
     fn names_the_computer_and_its_command_key() {
@@ -206,6 +208,24 @@ mod tests {
                 panic!("{example}");
             };
             assert_eq!(steps, ["1. Lock the back door", "2. Count the till"]);
+        }
+    }
+
+    /// The user sees who gets what before any of it goes out, and says yes once.
+    #[test]
+    fn several_messages_are_listed_as_the_program_reads_them() {
+        for how in [Reaches::Live, Reaches::AsRequest] {
+            let text = instructions(Platform::Macos, how);
+            let (_, about) = text
+                .split_once("\n- When three people or more get a message each ")
+                .unwrap();
+            assert!(about.contains(", find out first who they are and what each one gets, and send none yet."));
+            let example = about.split_once(" name of each chat first: ").unwrap().1;
+            let example = example.split_once(". The user sees that ").unwrap().0;
+            let Some(Ok(Command::Messages(to))) = Command::read(example) else {
+                panic!("{example}");
+            };
+            assert_eq!(Plan::of_messages(&to).unwrap().readers(), ["Nora", "Theo", "Ada"]);
         }
     }
 
@@ -327,10 +347,7 @@ mod tests {
         let told = [Reaches::Live, Reaches::AsRequest].map(|how| sum(instructions(Platform::Macos, how)));
         assert_eq!(
             told,
-            [
-                (11_004, 2_486_690_736_263_488_288),
-                (10_305, 15_153_685_351_219_889_691)
-            ]
+            [(11_390, 743_688_861_889_101_166), (10_691, 7_964_836_339_709_754_565)]
         );
     }
 
