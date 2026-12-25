@@ -101,8 +101,14 @@ mod pictures {
         payment(Some("18,40 €"), Some("Tostado"), Some("2 bolsas de café"))
     }
 
-    fn asks_for(world: &mut World, payment: Payment, about: &str, words: PayWords, now: Instant) {
+    /// It goes to the button, and all that it wants now is a word of the user.
+    fn waits(world: &mut World, now: Instant) {
         world.stage.preview(world.button, now);
+        world.stage.label(Label::Asking, now);
+    }
+
+    fn asks_for(world: &mut World, payment: Payment, about: &str, words: PayWords, now: Instant) {
+        waits(world, now);
         world.stage.ask_to_pay(payment, about.into(), words, now);
     }
 
@@ -111,7 +117,7 @@ mod pictures {
     }
 
     fn counts(world: &mut World, now: Instant) {
-        world.stage.preview(world.button, now);
+        waits(world, now);
         let lasts = Duration::from_secs(3);
         world
             .stage
