@@ -148,8 +148,9 @@ mod tests {
         };
         let layer = canvas.group();
         next.run(&layer, canvas);
-        let run = layer.animationForKey(&NSString::from_str("opacity")).unwrap();
-        assert_eq!(run.timeOffset(), 0.7);
+        // SAFETY: nobody changes it meanwhile.
+        let run = unsafe { layer.animationForKey(&NSString::from_str("opacity")) };
+        assert_eq!(run.unwrap().timeOffset(), 0.7);
     }
 
     #[test]

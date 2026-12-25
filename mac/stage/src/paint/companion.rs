@@ -278,12 +278,13 @@ mod tests {
 
     /// Where the light in this layer began.
     fn run(layer: &CALayer) -> Option<f64> {
-        if let Some(run) = layer.animationForKey(ns_string!("transform.translation.x")) {
-            return Some(run.timeOffset());
-        }
         // SAFETY: nobody changes them meanwhile.
-        let within = unsafe { layer.sublayers() }?;
-        within.iter().find_map(|layer| run(&layer))
+        let (light, within) = unsafe {
+            let light = layer.animationForKey(ns_string!("transform.translation.x"));
+            (light, layer.sublayers())
+        };
+        let within = || within?.iter().find_map(|layer| run(&layer));
+        light.map(|light| light.timeOffset()).or_else(within)
     }
 
     #[test]

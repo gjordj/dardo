@@ -118,10 +118,11 @@ impl Moods {
         }
     }
 
-    /// The same when nothing has just happened. It looks as a job does that thinks.
+    /// The same when nothing has just happened. What it thinks about looks as a job does. Who
+    /// mutes it sees that at once, and what they said before goes on.
     fn steady(&self) -> State {
         let acts = matches!(self.steady.mood, Mood::Thinking | Mood::Working | Mood::Asking);
-        match self.thinks.filter(|_| !acts) {
+        match self.thinks.filter(|_| !acts && !self.is_muted) {
             Some(since) => State::new(Mood::Thinking, Label::Thinking.as_str(), since),
             None => self.steady.clone(),
         }
@@ -314,10 +315,11 @@ mod tests {
         moods.label(Label::Listening, true, at(4000));
         assert_eq!(moods.at(at(4000)).mood, Mood::Listening);
         moods.thinks(true, at(4000));
-        // They mute it, and what they asked for goes on.
         moods.label(Label::Listening, false, at(5000));
-        moods.mute(true);
-        assert_eq!(moods.at(at(5000)).mood, Mood::Thinking);
+        for (is_muted, mood) in [(true, Mood::Idle), (false, Mood::Thinking)] {
+            moods.mute(is_muted);
+            assert_eq!(moods.at(at(5000)).mood, mood, "muted: {is_muted}");
+        }
         moods.offline(Some(OFFLINE), at(6000));
         assert_eq!(moods.at(at(6000)).mood, Mood::Offline);
         moods.offline(None, at(7000));
