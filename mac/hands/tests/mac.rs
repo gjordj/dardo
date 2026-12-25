@@ -78,6 +78,7 @@ mod hands {
         world.what_stays_in_its_field_was_not_sent();
         world.a_pick_is_there_for_the_next_line();
         world.events_reach_the_window_as_they_were_meant();
+        world.a_drag_holds_the_button_all_the_way();
         world.the_wheel_turns_as_far_as_it_was_meant();
         assert_eq!(world.desk.pointer(), pointer, "the pointer never moved");
         assert_eq!(world.desk.front(), in_front, "its app never came to the front");
@@ -173,11 +174,8 @@ mod hands {
         }
 
         fn events_reach_the_window_as_they_were_meant(&mut self) {
-            let Rect { x, y, w, h } = self.area;
-            let (from, to) = (
-                Point::new(x + 40.0, y + h - 40.0),
-                Point::new(x + w - 40.0, y + h - 40.0),
-            );
+            let Rect { x, y, h, .. } = self.area;
+            let at = Point::new(x + 40.0, y + h - 40.0);
             let plus = self.plus;
             let mut expect = |action: Action, events: &[&str]| {
                 self.act(action).unwrap();
@@ -187,30 +185,34 @@ mod hands {
             };
             let (button, count) = (Button::Left, 2);
             let twice = ["move", "down 1 at 40 40", "up 1", "down 2 at 40 40", "up 2"];
-            expect(
-                Action::Click {
-                    at: from,
-                    button,
-                    count,
-                },
-                &twice,
-            );
+            expect(Action::Click { at, button, count }, &twice);
             let (button, count) = (Button::Right, 1);
             expect(
-                Action::Click {
-                    at: from,
-                    button,
-                    count,
-                },
+                Action::Click { at, button, count },
                 &["move", "right down 1 at 40 40", "right up 1"],
             );
-            let mut drag = vec!["move", "down 1 at 40 40"];
-            drag.extend(["drag"; 10]);
-            drag.push("up 1");
-            expect(Action::Drag { from, to }, &drag);
             expect(Action::Press(vec!["shift", "a"]), &["key \"A\" shift"]);
             expect(Action::Press(vec!["cmd", "+"]), &[plus]);
             expect(Action::Press(vec!["escape"]), &["key \"\\u{1b}\" "]);
+        }
+
+        /// In 10 steps, and macOS makes one of those that a busy app has not taken yet.
+        fn a_drag_holds_the_button_all_the_way(&mut self) {
+            let Rect { x, y, w, h } = self.area;
+            let from = Point::new(x + 40.0, y + h - 40.0);
+            let to = Point::new(x + w - 40.0, y + h - 40.0);
+            self.act(Action::Drag { from, to }).unwrap();
+            assert_eq!(self.window.next(), "move");
+            assert_eq!(self.window.next(), "down 1 at 40 40");
+            let mut steps = 0;
+            let last = loop {
+                match self.window.next() {
+                    step if step == "drag" => steps += 1,
+                    last => break last,
+                }
+            };
+            assert_eq!(last, "up 1");
+            assert!((1..=10).contains(&steps), "{steps}");
         }
 
         /// In 8 turns, and macOS makes one of those that a busy app has not taken yet.
