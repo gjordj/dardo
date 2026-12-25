@@ -3,7 +3,7 @@
 
 use dardo_gate::{AskedFor, Reply, asks_first, lets_go};
 use dardo_kernel::job::unless;
-use dardo_live::{are_alike, names_it};
+use dardo_live::{is_same_name, names_it};
 
 use super::floor::Turn;
 use super::workplace::Workplace;
@@ -158,7 +158,7 @@ impl Agreed {
     /// It is for this one. Whether the model may write it: they are next on the list, or it
     /// was told that they are not and has looked since. `None`: nobody is left on the list.
     pub fn is_for(&mut self, who: &str) -> Option<bool> {
-        let is_next = are_alike(self.open.first()?, who);
+        let is_next = is_same_name(self.open.first()?, who);
         let was_told = self.told_of.as_deref() == Some(who);
         self.told_of = (!is_next).then(|| who.into());
         self.reader = Some(who.into());
@@ -167,15 +167,22 @@ impl Agreed {
 
     /// Whether their yes is good for the message that goes out next.
     pub fn covers(&self) -> bool {
+        self.goes_to().is_some()
+    }
+
+    /// Who gets the next one by their yes. `None`: it needs a yes of its own.
+    pub fn goes_to(&self) -> Option<&String> {
         let is_open = |who: &String| !self.went_to.contains(who) && !names_it(&self.since, who);
-        let is_theirs = |who: &String| self.to.contains(who) && is_open(who);
-        !self.waits && !self.asks_first && self.next().is_some_and(is_theirs)
+        let is_theirs = |who: &&String| self.to.contains(who) && is_open(who);
+        self.next()
+            .filter(is_theirs)
+            .filter(|_| !self.waits && !self.asks_first)
     }
 
     /// Who on the list gets that one: the first who has none, when no field says it.
     fn next(&self) -> Option<&String> {
         match &self.reader {
-            Some(reader) => self.open.iter().find(|who| are_alike(who, reader)),
+            Some(reader) => self.open.iter().find(|who| is_same_name(who, reader)),
             None => self.open.first(),
         }
     }
@@ -368,6 +375,17 @@ mod tests {
             agreed.stands(to(&["Theo"]));
             assert!(agreed.covers(), "the others get theirs");
         }
+    }
+
+    #[test]
+    fn a_group_with_their_name_is_somebody_else() {
+        let mut agreed = yes_to(&["Ana", "Cumple Ana"]);
+        assert_eq!(agreed.is_for("Cumple Ana"), Some(false), "Ana is next");
+        assert!(!sends(&mut yes_to(&["Ana"]), Some("Cumple Ana")));
+        assert!(sends(&mut agreed, Some("Ana Gil")));
+        agreed.stands(to(&["Cumple Ana"]));
+        assert_eq!(agreed.goes_to().map(String::as_str), Some("Cumple Ana"));
+        assert!(sends(&mut agreed, Some("Cumple Ana")));
     }
 
     /// They say no to it, and the one from before goes on.

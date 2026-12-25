@@ -115,6 +115,8 @@ pub struct Asked {
     reader: RefCell<Option<String>>,
     /// Their yes to a list of messages, once they were asked for one.
     agreed: RefCell<Option<Agreed>>,
+    /// Since the model last saw the screen a line may have brought another chat.
+    is_elsewhere: Cell<bool>,
 }
 
 impl Asked {
@@ -203,6 +205,24 @@ impl Asked {
         self.agreed.borrow_mut().as_mut()?.may_have_theirs()
     }
 
+    /// Who gets the next one by that yes, when nobody has seen whether it is their chat that
+    /// is open now.
+    pub fn unseen_chat_of(&self) -> Option<String> {
+        let agreed = self.agreed.borrow();
+        let goes_to = agreed.as_ref().filter(|_| self.is_elsewhere.get())?.goes_to();
+        goes_to.cloned()
+    }
+
+    /// A line may bring the chat of somebody else.
+    pub fn moves_on(&self) {
+        self.is_elsewhere.set(true);
+    }
+
+    /// The model sees what its lines did.
+    pub fn looks(&self) {
+        self.is_elsewhere.set(false);
+    }
+
     fn says_of_the_list(&self, words: &str) {
         self.agreed
             .borrow_mut()
@@ -246,6 +266,8 @@ impl Asked {
     /// once it has looked. Of a list that they said yes to all are named, and what
     /// is written is for the next one.
     pub fn knows(&self, who: &str) -> bool {
+        // Its field says whose chat it is.
+        self.is_elsewhere.set(false);
         let before = self.reader.replace(Some(who.into()));
         let of_the_list = self.agreed.borrow_mut().as_mut().and_then(|agreed| agreed.is_for(who));
         if let Some(is_known) = of_the_list {

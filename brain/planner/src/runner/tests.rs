@@ -311,6 +311,34 @@ async fn a_message_is_not_for_a_stranger() {
     }
 }
 
+/// The model has clicked and not looked, and Ana's message is next.
+#[tokio::test(start_paused = true)]
+async fn what_does_not_say_who_gets_it_waits_until_the_model_has_looked() {
+    for (line, name, waits) in [
+        ("type \"At seven.\"", "Write a message", true),
+        ("press return", "Write a message", true),
+        ("press return", "", true),
+        ("type \"At seven.\"", "Type a message to Ana", false),
+        ("press return", "Type a message to Ana", false),
+        ("type \"Ana\"", "Type to search", false),
+        ("press cmd+a", "Write a message", false),
+    ] {
+        let world = World::new(settings());
+        world.user.asked_for.replace(AskedFor::in_words("send it"));
+        world.hands.unseen.replace(Some("Ana"));
+        world.hands.keys.replace(Some(element("AXTextArea", name).into()));
+        let runner = world.runner();
+        let lines = [line, "say \"Sent.\""].map(str::to_owned);
+        let log = LocalSet::new().run_until(runner.act(&lines)).await.unwrap();
+        assert_eq!(log[0].ran(), !waits, "{line} in {name}: {log:?}");
+        assert_eq!(world.hands.ran().len(), if waits { 0 } else { 2 }, "{line} in {name}");
+        let news = runner.story.take_news().concat();
+        assert_eq!(news.contains("this is for \"Ana\""), waits, "{news}");
+        assert_eq!(runner.halt.stopped(), None, "it may go on from there");
+        assert!(world.user.asked.borrow().is_empty(), "nobody is asked about it");
+    }
+}
+
 /// It went out, and the list does not say so yet.
 #[tokio::test(start_paused = true)]
 async fn the_model_looks_once_before_anybody_gets_a_message_twice() {

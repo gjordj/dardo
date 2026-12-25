@@ -13,7 +13,7 @@ use dardo_protocol::brain::{SEEN_AT_ONCE, numbered};
 use dardo_text::text::{len, on_one_line, prefix};
 use dardo_text::tongue::Tongue;
 
-use crate::matching::{are_alike, has_all};
+use crate::matching::{are_alike, has_all, is_same_name};
 
 /// The card has room for so many.
 const MOST: usize = 40;
@@ -141,7 +141,11 @@ impl Plan {
                     prefix(message.words(), LONGEST)
                 )
             })?;
-            if steps.iter().filter_map(Step::who).any(|before| are_alike(before, who)) {
+            if steps
+                .iter()
+                .filter_map(Step::who)
+                .any(|before| is_same_name(before, who))
+            {
                 return Err(format!(
                     "{who} is on it twice: each of them gets one message, and two who share a name need the whole of it"
                 ));

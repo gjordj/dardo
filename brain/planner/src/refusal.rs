@@ -157,6 +157,24 @@ pub fn for_a_stranger(line: &str, who: &str) -> Refusal {
     }
 }
 
+/// The next one of several, and it can be the chat of another.
+pub fn for_whoever_is_there(line: &str, who: &str) -> Refusal {
+    let who = quote(who);
+    let what =
+        format!("this is for {who}, nothing there says who gets it, and nobody has looked since the last click or key");
+    let then = format!(
+        "look who gets it. If that is {who}, write the line again, with no click before it. If not, open the chat of \
+         {who} and look again"
+    );
+    Refusal {
+        why: format!("refused: {what}: {then}"),
+        advice: Some(format!(
+            "{line} refused, and nothing came of it: {what}. Before you go on, {then}."
+        )),
+        ends_turn: true,
+    }
+}
+
 /// Nobody gets a message twice.
 pub fn may_be_there(line: &str, who: &str) -> Refusal {
     let what = format!(

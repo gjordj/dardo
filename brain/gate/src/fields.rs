@@ -271,6 +271,12 @@ pub fn sends_with_return(element: &Element) -> bool {
     is_one && return_may_send(element, true) && !is_mail(element) && !signs_in(element)
 }
 
+/// What is written there goes to somebody, and nothing says to whom: "Write a message".
+pub fn is_for_anybody(field: &Element) -> bool {
+    let is_theirs_alone = is_search(field) || is_terminal(field);
+    sends_with_return(field) && !is_theirs_alone && reader(field).is_none()
+}
+
 /// What is written there is for somebody, and waits to be sent.
 pub(crate) fn takes_answers(element: &Element) -> bool {
     is_mail_body(element) || takes_recipients(element) || return_may_send(element, true)
@@ -306,7 +312,7 @@ pub(crate) fn takes_requests(element: &Element) -> bool {
 }
 
 /// What is written there is looked for. Many a page calls its field for that a text field.
-pub(crate) fn is_search(element: &Element) -> bool {
+pub fn is_search(element: &Element) -> bool {
     static NAMES: LazyLock<Regex> =
         LazyLock::new(|| any_word("search|find|look for|busca(?:r|dor|s)?|encuentra|b[uú]squeda"));
     element.role == "AXSearchField" || element.names().into_iter().any(|name| NAMES.is_match(name))
@@ -546,6 +552,22 @@ mod tests {
             ("com.apple.Notes", area("Note"), false),
         ] {
             assert_eq!(sends_with_return(&of(app, el.clone())), sends, "{app} {el:?}");
+        }
+    }
+
+    #[test]
+    fn a_chat_can_keep_to_itself_who_reads_it() {
+        let area = |name: &str| element("AXTextArea", name);
+        for (app, el, is_one) in [
+            ("net.whatsapp.WhatsApp", area("Escribe un mensaje"), true),
+            ("com.apple.MobileSMS", element("AXTextField", "Message"), true),
+            ("com.tinyspeck.slackmacgap", area("Message to Theo"), false),
+            ("com.apple.Terminal", area("shell"), false),
+            ("com.google.Chrome", element("AXTextField", "Search messages"), false),
+            ("com.google.Chrome", area("Message Body"), false),
+            ("com.apple.Notes", area("Note"), false),
+        ] {
+            assert_eq!(is_for_anybody(&of(app, el.clone())), is_one, "{app} {el:?}");
         }
     }
 

@@ -52,6 +52,8 @@ pub struct Line<'a> {
     /// It acts in a window of Dardo itself, and the gate has checked it for
     /// that.
     pub own: bool,
+    /// What it acts on, if anybody knows.
+    pub on: Option<&'a Element>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -100,6 +102,13 @@ pub trait Hands {
     /// is still open there. The model looks before it writes to anybody else, and is told
     /// so once. Without this, nobody has.
     fn may_have_theirs(&self) -> Option<String> {
+        None
+    }
+
+    /// Who gets the next message of such a list, when the model has not looked since a line
+    /// can have brought another chat. What does not say itself who reads it can be of
+    /// somebody else. Without this, the model has looked.
+    fn unseen_chat_of(&self) -> Option<String> {
         None
     }
 

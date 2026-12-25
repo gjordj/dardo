@@ -11,7 +11,7 @@ use dardo_gate::{Action, Ask, AskedFor, Confirm, Reply, Verdict, is_password};
 use dardo_instant::Last;
 use dardo_kernel::{Frame, SessionClock};
 use dardo_lines::{Area, Command, Element, Point, Verb, sent};
-use dardo_planner::{Copied, Hands, Line, LineId, Marks, Posted, Ran, Report, moves_focus};
+use dardo_planner::{Copied, Hands, Line, LineId, Marks, Posted, Ran, Report, may_bring_another_page, moves_focus};
 use dardo_protocol::brain::{self, CommandResult, InkDraw, InkShape, SafetyEvent, SafetyOutcome};
 use dardo_protocol::{AxPlace, ElementRef, Label, Mode, NotDone, WireCommand, WireImage, ev};
 use dardo_text::tongue::Tongue;
@@ -188,6 +188,10 @@ impl Hands for RunHands {
         self.asked.may_have_theirs()
     }
 
+    fn unseen_chat_of(&self) -> Option<String> {
+        self.asked.unseen_chat_of()
+    }
+
     fn begin(&self, cmd: &Command, frame: &Frame) -> LineId {
         if cmd.typed().is_some() {
             self.asked.types();
@@ -218,6 +222,9 @@ impl Hands for RunHands {
         self.client.wire.show(Label::Working);
         if acts_on_an_app(cmd) {
             self.trace.goes_out();
+        }
+        if may_bring_another_page(cmd, line.on, self.terms.platform) {
+            self.asked.moves_on();
         }
         let done = self.client.run(self.command(line));
         // From now on, in case nobody waits for the answer, and once more when
@@ -422,6 +429,7 @@ mod tests {
                 sends: false,
                 is_a_message: false,
                 own: false,
+                on: None,
             };
             let done = self.hands.run(line);
             let result = json!({"cmd_id": name(id), "ok": true, "at": 4.0, "observed": observed});
@@ -471,6 +479,7 @@ mod tests {
                 sends: false,
                 is_a_message: false,
                 own,
+                on: None,
             };
             assert_eq!(world.hands.command(line).own, own.then_some(true));
         }
@@ -718,6 +727,7 @@ mod tests {
             sends: false,
             is_a_message: false,
             own: false,
+            on: None,
         };
         drop(world.hands.run(line));
         assert!(!focused());

@@ -13,7 +13,7 @@ use std::iter;
 use std::sync::Arc;
 
 use dardo_gate::keys::{is_delete_key, is_focus_key};
-use dardo_gate::{Landing, keeps_return, leaves_field_at, takes_text};
+use dardo_gate::{Landing, is_search, keeps_return, leaves_field_at, takes_text};
 use dardo_kernel::Platform;
 use dardo_lines::keys::{Key, has_line_break, is_modifier};
 use dardo_lines::{Command, Deed, Element, Elements, Hold, Point, Target, Verb};
@@ -381,6 +381,18 @@ pub fn moves_focus(cmd: &Command, platform: Platform) -> bool {
         Verb::Hold(Hold::Mouse(_)) | Verb::Release(Some(Hold::Mouse(_))) => true,
         Verb::Press(keys) => !keys.iter().all(|key| is_modifier(key)) && !is_edit_menu(keys, platform),
         _ => false,
+    }
+}
+
+/// Whether another page can be there after it, or the chat of somebody else. `on`: what it
+/// acts on, if anybody knows. A click into a field stays where that is, and so does plain
+/// text. Only what somebody looks for brings something else.
+pub fn may_bring_another_page(cmd: &Command, on: Option<&Element>, platform: Platform) -> bool {
+    let is_into_a_field = || on.is_some_and(|on| takes_text(on) && !is_search(on));
+    match &cmd.verb {
+        Verb::Click { .. } | Verb::Double(_) | Verb::Use(_, Deed::Press | Deed::Focus) => !is_into_a_field(),
+        _ if cmd.typed().is_some_and(|text| !text.contains(char::is_control)) => false,
+        _ => moves_focus(cmd, platform),
     }
 }
 
@@ -804,6 +816,35 @@ mod tests {
             names(&forecast.plan(&line("press return"), Some(&form), &reported, nothing)),
             ["To", "Delete"]
         );
+    }
+
+    #[test]
+    fn a_click_into_a_field_stays_in_the_chat_that_it_is_in() {
+        let (message, search) = (element("AXTextArea", "Message"), element("AXTextField", "Search"));
+        let (chat, area) = (element("AXRow", "Theo"), element("AXTextArea", ""));
+        for (text, on, may) in [
+            ("click 5 5", Some(&chat), true),
+            ("click 5 5", None, true),
+            ("click 5 5", Some(&message), false),
+            ("double 5 5", Some(&area), false),
+            // The next Return or click opens what it finds.
+            ("click 5 5", Some(&search), true),
+            ("type \"At seven.\"", Some(&message), false),
+            ("type \"At seven.\"", None, false),
+            ("type \"Theo\\n\"", Some(&search), true),
+            ("press return", Some(&search), true),
+            ("press down", None, true),
+            ("press cmd+k", Some(&message), true),
+            ("press cmd+a", Some(&message), false),
+            ("open \"https://example.com\"", None, true),
+            ("tab \"Chats\"", None, true),
+            ("scroll 5 5 0 300", None, false),
+            ("move 5 5", None, false),
+            ("wait 500", None, false),
+        ] {
+            let is = may_bring_another_page(&line(text), on, Platform::Macos);
+            assert_eq!(is, may, "{text} on {on:?}");
+        }
     }
 
     #[test]

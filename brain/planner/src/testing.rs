@@ -102,6 +102,8 @@ pub struct FakeHands {
     pub stranger: Cell<Option<&'static str>>,
     /// Who may have their message already.
     pub has_theirs: Cell<Option<&'static str>>,
+    /// Whose message is next, when nobody has seen that their chat is there.
+    pub unseen: Cell<Option<&'static str>>,
     /// What it was asked, in order: `run click 1 1`, `withdraw click 1 1`.
     pub calls: RefCell<Vec<String>>,
     /// The lines that had to empty their field.
@@ -167,6 +169,10 @@ impl Hands for FakeHands {
 
     fn may_have_theirs(&self) -> Option<String> {
         self.has_theirs.take().map(str::to_owned)
+    }
+
+    fn unseen_chat_of(&self) -> Option<String> {
+        self.unseen.get().map(str::to_owned)
     }
 
     fn run<'a>(&'a self, line: Line<'a>) -> LocalBoxFuture<'a, Result<Ran, String>> {
@@ -271,6 +277,7 @@ impl World {
                 app_asks: RefCell::default(),
                 stranger: Cell::default(),
                 has_theirs: Cell::default(),
+                unseen: Cell::default(),
                 calls: RefCell::default(),
                 sent: RefCell::default(),
                 own: RefCell::default(),

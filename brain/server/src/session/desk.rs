@@ -202,6 +202,7 @@ impl Desk for LiveDesk {
                 let client = &self.place.client;
                 if shown.is_some() {
                     client.app_questions.shown();
+                    self.asked.looks();
                 }
                 let keys = client.reported.report(client.last_line()).focus;
                 self.asked.sees(keys.as_deref());

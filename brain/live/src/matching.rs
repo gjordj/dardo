@@ -374,6 +374,30 @@ pub fn are_alike(one: &str, other: &str) -> bool {
     has_all(one, other) || has_all(other, one)
 }
 
+/// Both are the name of one person or of one chat, and one of them has more of it: "Nora" is
+/// Nora Blum. She is neither the group "Nora and Theo" nor "Nora's birthday" nor "Cumple
+/// Nora".
+pub fn is_same_name(one: &str, other: &str) -> bool {
+    let whole = |name: &str| lower_without_marks(name).trim().to_owned();
+    let (one, other) = (whole(one), whole(other));
+    let parts = |name: &str| -> Vec<String> {
+        let parts = name.split(|c: char| !c.is_alphanumeric());
+        parts.filter(|part| !part.is_empty()).map(str::to_owned).collect()
+    };
+    let (few, many) = (parts(&one), parts(&other));
+    let begins = few.starts_with(&many) || many.starts_with(&few);
+    let has_words = !few.is_empty() && !many.is_empty();
+    one == other || begins && has_words && !is_of_more(&one) && !is_of_more(&other)
+}
+
+/// It is a chat of several people, or of something that one of them has.
+fn is_of_more(name: &str) -> bool {
+    const JOINS: &[&str] = &["and", "y", "e", "et", "und", "en"];
+    let mut words = name.split_whitespace();
+    let has_a_sign = name.contains([',', '&', '+']);
+    has_a_sign || words.any(|word| JOINS.contains(&word) || word.ends_with("'s") || word.ends_with("’s"))
+}
+
 /// The first one has all the words of the other: "Theo Lind" has those of "Theo".
 pub fn has_all(many: &str, few: &str) -> bool {
     let (many, few) = (words(many), words(few));
@@ -756,6 +780,31 @@ mod tests {
         ] {
             assert_eq!(are_alike(one, other), are, "{one}: {other}");
             assert_eq!(are_alike(other, one), are, "{other}: {one}");
+        }
+    }
+
+    #[test]
+    fn a_name_is_of_one_person_and_no_group() {
+        for (one, other, are) in [
+            ("Nora", "Nora Blum", true),
+            ("Inés", "ines gil (trabajo)", true),
+            ("@nora_blum", "Nora Blum", true),
+            ("Sean", "Sean O'Shea", true),
+            ("Nora y Theo", "nora y theo", true),
+            ("❤️", "❤️", true),
+            ("Ana", "Cumple Ana", false),
+            ("Ana", "Cumple de Ana", false),
+            ("Carlo", "Carlos", false),
+            ("Theo Lind", "Theo Park", false),
+            ("Nora", "Nora and Theo", false),
+            ("Nora", "Nora, Theo", false),
+            ("Nora", "Nora & Theo", false),
+            ("Nora", "Nora’s birthday", false),
+            ("❤️", "Ana", false),
+            ("", "Ana", false),
+        ] {
+            assert_eq!(is_same_name(one, other), are, "{one}: {other}");
+            assert_eq!(is_same_name(other, one), are, "{other}: {one}");
         }
     }
 

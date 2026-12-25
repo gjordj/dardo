@@ -53,6 +53,7 @@ impl Runner {
             sends: false,
             is_a_message: false,
             own: false,
+            on: None,
         };
         let ran = hands.run(line).await;
         let worked = ran.is_ok();

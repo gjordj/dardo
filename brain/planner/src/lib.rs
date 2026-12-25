@@ -40,7 +40,7 @@ pub use circles::{AGAIN, Circles, Round, STUCK};
 pub use clocks::Marks;
 pub use drawings::drawing_news;
 pub use elements::ElementStore;
-pub use forecast::{Forecast, moves_focus};
+pub use forecast::{Forecast, may_bring_another_page, moves_focus};
 pub use hands::{Copied, Hands, Line, LineId, Ran, Report};
 pub use hold::FrameHold;
 pub use journal::{Journal, untyped, without_tabs};

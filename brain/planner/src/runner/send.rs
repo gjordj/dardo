@@ -7,7 +7,7 @@ use std::slice;
 use std::sync::Arc;
 use std::time::Duration;
 
-use dardo_gate::{Action, Landing, Verdict, costs_the_same, is_still, reader, takes_text};
+use dardo_gate::{Action, Landing, Verdict, costs_the_same, is_for_anybody, is_still, reader, takes_text};
 use dardo_kernel::{Frame, Platform};
 use dardo_lines::apps::is_terminal;
 use dardo_lines::{Command, Element, Place, Point, Verb};
@@ -154,6 +154,7 @@ impl Runner {
                 sends: verdict.sends,
                 is_a_message: verdict.is_a_message(),
                 own: verdict.own,
+                on: verdict.target.as_deref(),
             };
             match hands.run(line).await {
                 Ok(ran) => {
@@ -297,15 +298,25 @@ impl Runner {
     /// on what nobody can name only brings a chat, for all that anybody knows.
     fn for_whom_it_knows(&self, cmd: &Command, checked: Verdict) -> Result<Verdict, Refusal> {
         let hands = &self.parts.hands;
+        let on = checked.target.as_deref();
         let writes = cmd.typed().is_some() || cmd.presses_return();
-        let who = checked.target.as_deref().filter(|_| writes).and_then(reader);
-        let is_known = cmd.presses_return() || checked.target.is_some();
-        let is_for_somebody = who.is_some() || is_known && checked.sends_to_somebody();
-        if is_for_somebody && let Some(before) = hands.may_have_theirs() {
+        let who = on.filter(|_| writes).and_then(reader);
+        let is_known = cmd.presses_return() || on.is_some();
+        let sends = is_known && checked.sends_to_somebody();
+        if (sends || who.is_some())
+            && let Some(before) = hands.may_have_theirs()
+        {
             return Err(refusal::may_be_there(&cmd.written, &before));
         }
-        match who.filter(|who| !hands.knows(who)) {
-            Some(who) => Err(refusal::for_a_stranger(&cmd.written, who)),
+        if let Some(who) = who {
+            return match hands.knows(who) {
+                true => Ok(checked),
+                false => Err(refusal::for_a_stranger(&cmd.written, who)),
+            };
+        }
+        let is_for_a_chat = sends || cmd.typed().is_some() && on.is_none_or(is_for_anybody);
+        match hands.unseen_chat_of().filter(|_| is_for_a_chat) {
+            Some(who) => Err(refusal::for_whoever_is_there(&cmd.written, &who)),
             None => Ok(checked),
         }
     }

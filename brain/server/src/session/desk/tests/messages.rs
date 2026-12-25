@@ -4,6 +4,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use dardo_gate::AskedFor;
+use dardo_kernel::Frame;
 use dardo_live::{Before, Desk, End};
 use futures_util::future::join;
 
@@ -102,8 +103,15 @@ impl Chats {
         self.desk.tell(News::Plan(self.list.borrow().clone()));
     }
 
+    /// The model sees what its lines did.
+    fn looks(&self) {
+        let shown = Rc::new(Frame::new(*b"a frame", 100, 80, 0.0));
+        self.desk.note(Note::Asks(Some(&shown)));
+    }
+
     /// The screen shows that the next one has theirs.
     fn ticks(&self) {
+        self.looks();
         assert_eq!(self.list.borrow_mut().end(None, End::Done), Ok(true));
         self.shows();
     }
@@ -296,6 +304,34 @@ async fn what_is_for_one_of_them_does_not_go_to_another() {
         chats.ticks();
     }
     assert_eq!(chats.questions(), [ASKS]);
+}
+
+/// In WhatsApp every chat has the same field, and a click for the next one can come to
+/// nothing.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn where_nothing_says_whose_chat_it_is_the_model_looks_before_it_writes() {
+    const TEXT: &str = "type \"I live by the station now.\"";
+    let chats = Chats::agreed().await;
+    for who in ["Nora", "Theo", "Ada"] {
+        chats
+            .world
+            .app
+            .clicked
+            .replace(Some(named("AXTextArea", "Write a message")));
+        assert!(chats.act("click 10 10").await.contains("(ok"), "{who}");
+        for _ in 0..2 {
+            let refused = chats.act(TEXT).await;
+            assert!(refused.contains(&format!("this is for \"{who}\"")), "{refused}");
+        }
+        chats.looks();
+        for line in [TEXT, "press return"] {
+            let done = chats.act(line).await;
+            assert!(done.ends_with("(ok)"), "{who}: {done}");
+        }
+        chats.ticks();
+    }
+    assert_eq!(chats.questions(), [ASKS]);
+    assert_eq!(chats.world.app.lines().len(), 9);
 }
 
 /// The model did not cross her off. It looks first, and if it writes to her all the same
