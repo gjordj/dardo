@@ -53,6 +53,7 @@ const GOES_ON: &str = "The list from before goes on, unless they want something 
 /// What it does about parts that it has left out of its own list.
 const SAY_WHY: &str = "The user sees that nobody does them. Tell them why: skip \"part\" \"why\". If they are still to \
                        do, write plan again with all that is left";
+const NOTHING_LEFT: &str = "there is no list to go on with: write its parts in quotes";
 /// It may have been in the middle of it.
 const LOOK_FIRST: &str = "Part of the next one may be done: look before you do it";
 /// The model would be gone in the middle of its work.
@@ -241,9 +242,15 @@ impl Tools {
             self.over.take();
         }
         if !asked.is_empty() {
+            self.hears(asked);
             self.asks.replace(prefix(asked, MAX_ASKED).to_owned());
             self.shows_that_it_waits(false);
         }
+    }
+
+    /// They ask for this now, also when it needs no model.
+    pub fn hears(&self, asked: &str) {
+        self.past.hears(asked);
     }
 
     /// What the model did for that is over, and its last words may be a question.
@@ -263,10 +270,10 @@ impl Tools {
     /// through goes on, whatever they said since, and a procedure also when it was
     /// broken off: without parts, that one. The answer is for the model, when it has
     /// to know something of it, and so is the error: then nothing has changed.
-    pub fn plan(&self, steps: &[String]) -> Result<Option<String>, String> {
+    pub async fn plan(&self, steps: &[String]) -> Result<Option<String>, String> {
         let steps = plan::read(steps);
         if steps.is_empty() {
-            return self.takes_up().map(Some);
+            return self.takes_up().await.map(Some);
         }
         let has_numbers = plan::has_numbers(&steps);
         let is_open = self.is_planned.get() || !self.left().is_empty();
@@ -285,6 +292,7 @@ impl Tools {
         };
         let makes_way = plan.makes_way_for(&steps);
         let left_out = plan.go_on_with(steps)?;
+        let _question = self.asks_again(before.as_ref()).await?;
         match goes_on {
             true if makes_way => self.keeps_the_count(),
             true => {}
@@ -316,17 +324,11 @@ impl Tools {
     /// once. The answer is for the model, and so is the error.
     pub async fn messages(&self, to: &[String]) -> Result<String, String> {
         let plan = Plan::of_messages(to)?;
-        let readers = plan.readers();
-        if readers.len() < SEVERAL && !self.want_another.get() && !self.is_the_rest() {
+        if plan.readers().len() < SEVERAL && !self.want_another.get() && !self.is_the_rest() {
             return Err(TOO_FEW.into());
         }
-        let _question = Shows(self);
-        self.desk.tell(News::Plan(Plan {
-            waits: true,
-            ..plan.clone()
-        }));
         self.want_another.set(true);
-        self.desk.agrees(readers, false).await?;
+        let _question = self.asks_for(plan.unsent(), false).await?;
         self.want_another.set(false);
         // Nobody comes back to the messages that they wanted before these.
         let forgotten = self.plan.borrow().agreed();
@@ -351,6 +353,31 @@ impl Tools {
             );
         }
         Ok(told)
+    }
+
+    /// Whether these messages may go out. They see them, for as long as the answer is not
+    /// dropped. `before`: they had said yes to them.
+    async fn asks_for(&self, messages: Plan, before: bool) -> Result<Shows<'_>, String> {
+        let shows = Shows(self);
+        let readers = messages.readers();
+        self.desk.tell(News::Plan(messages));
+        self.desk.agrees(readers, before).await?;
+        Ok(shows)
+    }
+
+    /// The same of those that are left on this list, which was broken off. `None`: there are
+    /// none.
+    async fn asks_again(&self, list: Option<&BrokenOff>) -> Result<Option<Shows<'_>>, String> {
+        let mut shows = None;
+        for messages in list.into_iter().flat_map(BrokenOff::messages) {
+            shows = Some(self.asks_for(messages.unsent(), true).await?);
+        }
+        Ok(shows)
+    }
+
+    /// To go on with the list that was broken off, they may have to say yes to its messages.
+    pub fn has_unsent(&self) -> bool {
+        self.past.list().is_some_and(|list| !list.messages().is_empty())
     }
 
     /// Those before them filled a list, so there can be one or two more.
@@ -426,16 +453,35 @@ impl Tools {
         Some(format!("{GOES_ON}: {}", self.plan.borrow().progress(true)))
     }
 
+    /// These words only say to go on, and with the list that was broken off.
+    pub fn is_to_go_on(&self, words: &str) -> bool {
+        self.left().is_empty() && self.past.goes_on_with(words)
+    }
+
+    /// Then it is at hand before the model hears of it. What that hears of it: when it has to
+    /// wait, it stays where it was.
+    pub async fn takes_up_the_last(&self) -> Option<String> {
+        let BrokenOff { asked, plan, .. } = self.past.list()?;
+        Some(match self.takes_up().await {
+            Ok(all) => format!("A list of theirs goes on. They had asked: {asked:?}. {all}"),
+            Err(why) => format!(
+                "A list of theirs was broken off: {}. They had asked: {asked:?}. It does not go on now: {why}",
+                plan.progress(true)
+            ),
+        })
+    }
+
     /// The procedure at hand, or the one that was broken off. The answer is all of
     /// it, for a model that may not have seen it.
-    fn takes_up(&self) -> Result<String, String> {
-        if !self.is_in_a_procedure() {
-            let before = self
-                .past
-                .list()
-                .ok_or("there is no list to go on with: write its parts in quotes")?;
-            self.begins_a_list(Some(&before));
-            self.plan.replace(before.plan);
+    async fn takes_up(&self) -> Result<String, String> {
+        let list = match self.is_in_a_procedure() {
+            true => None,
+            false => Some(self.past.list().ok_or(NOTHING_LEFT)?),
+        };
+        let _question = self.asks_again(list.as_ref()).await?;
+        if let Some(list) = list {
+            self.begins_a_list(Some(&list));
+            self.plan.replace(list.plan);
         }
         self.goes_on_with_the_list();
         self.is_planned.set(true);
@@ -523,8 +569,8 @@ impl Tools {
     pub fn broken_off(&self) -> Option<String> {
         let BrokenOff { asked, plan, .. } = self.past.list()?;
         Some(format!(
-            "A list of theirs was broken off: {}. They had asked: {asked:?}. If these words go on with it, write plan \
-             and nothing after it: you get all of it, and how each step ended. Else leave it.",
+            "A list of theirs was broken off: {}. They had asked: {asked:?}. If these words go on with it, your whole \
+             reply is the one word plan, without any parts: you get all of it, and how each step ended. Else leave it.",
             plan.progress(true)
         ))
     }
@@ -590,13 +636,15 @@ impl Tools {
 
     /// Nobody comes back to a list of the model's own.
     fn leaves_the_procedure(&self) {
+        // It waited for a word of theirs, and they wanted something else.
+        let is_last = self.is_planned.get() || !self.list_waits();
         let list = self.takes_away().and_then(|list| match list.plan.has_numbers() {
             true => Some(list),
             false => list.before,
         });
         if let Some(mut list) = list {
             (list.plan.waits, list.over) = (false, self.over.take());
-            self.past.leave_list(*list);
+            self.past.leave_list(*list, is_last);
         }
     }
 
@@ -791,7 +839,8 @@ mod tests {
     }
 
     fn write(tools: &Tools, steps: &[&str]) -> Result<Option<String>, String> {
-        tools.plan(&steps.iter().map(|&step| step.into()).collect::<Vec<_>>())
+        let steps: Vec<String> = steps.iter().map(|&step| step.into()).collect();
+        tools.plan(&steps).now_or_never().expect("it asks them nothing")
     }
 
     fn list(tools: &Tools, steps: &[&str]) {
@@ -1008,6 +1057,37 @@ mod tests {
         assert!(tools.broken_off().is_none() && write(&tools, &[]).is_err());
     }
 
+    /// "Sigue" can be about that list, or about what they asked for since.
+    #[tokio::test(start_paused = true)]
+    async fn go_on_is_about_a_list_until_they_ask_for_something_else() {
+        let world = World::new();
+        for (said, is_last) in [
+            (&[][..], true),
+            (&["vale", "gracias", ""], true),
+            (&["open Notes"], false),
+            (&["go on with the shop", "vale"], false),
+        ] {
+            let tools = world.tools(unbounded_channel().0).goes_on_from(broken_off(&world));
+            for words in said {
+                tools.begin(words);
+            }
+            assert_eq!(tools.is_to_go_on("Vale, sigue."), is_last, "{said:?}");
+            assert!(!tools.is_to_go_on("sigue con la tienda") && !tools.is_to_go_on("vale"));
+            assert!(tools.broken_off().is_some(), "the model hears of it");
+        }
+        // It had asked about its next step, and they stopped it, or wanted something else.
+        for they_say in [&[][..], &["what time is it?"]] {
+            let tools = world.tools(unbounded_channel().0);
+            write(&tools, &SHOP).unwrap();
+            tools.asks_about_the_list();
+            for words in they_say {
+                tools.begin(words);
+            }
+            tools.end_plan();
+            assert_eq!(tools.is_to_go_on("sigue"), they_say.is_empty());
+        }
+    }
+
     /// Another list came in the middle of it, or when it had asked them something.
     #[tokio::test(start_paused = true)]
     async fn a_procedure_goes_on_after_another_list() {
@@ -1110,10 +1190,11 @@ mod tests {
         );
         tools.end(None, End::Done).unwrap();
         tools.end(Some("2"), End::Failed("no chat".into())).unwrap();
-        // Something ends all of it before the last one.
+        // Something ends all of it before the last one, and then it goes on.
         tools.end_plan();
-        assert!(tools.left().is_empty());
+        assert!(tools.left().is_empty() && tools.has_unsent());
         let told = write(&tools, &[]).unwrap().unwrap();
+        assert_eq!(*world.desk.again.borrow(), [["Ada"]]);
         assert!(
             told.starts_with("2 of 3 are over. ") && told.ends_with(AFTER_IT),
             "{told}"

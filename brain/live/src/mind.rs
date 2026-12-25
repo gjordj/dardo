@@ -247,6 +247,7 @@ impl Mind {
                 self.tools.make_room().await;
             }
             self.ordered = true;
+            self.tools.hears(asked);
             let came = order.run.await;
             self.ordered = false;
             self.tools.note(Note::Ordered(&came));
@@ -288,8 +289,14 @@ impl Mind {
     /// with the screen from the start.
     pub async fn answer(&mut self, asked: &str, first: Option<String>, look: bool, sure: &SetOnce<()>) -> Answer {
         self.tools.begin(asked);
+        let goes_on = self.tools.is_to_go_on(asked);
+        if goes_on {
+            // They may say more: "sigue, pero a Theo no".
+            sure.wait().await;
+            self.takes_up_the_last().await;
+        }
         // The model does the rest on what that opens.
-        let look = look || first.is_some();
+        let look = look || first.is_some() || goes_on;
         let answer = match self.steps(first, asked, look, sure).await {
             Ok(answer) => answer,
             Err(problem) => {
@@ -307,6 +314,15 @@ impl Mind {
         self.tools.shows_whether_it_waits();
         self.tools.note(Note::Answered(&answer));
         answer
+    }
+
+    /// The list that was broken off is at hand again, before the model is asked.
+    async fn takes_up_the_last(&mut self) {
+        // That needs no model, and they may be asked.
+        self.ordered = true;
+        let note = self.tools.takes_up_the_last().await;
+        (self.ordered, self.has_begun) = (false, true);
+        note.into_iter().for_each(|note| self.history.note(note));
     }
 
     async fn steps(
@@ -611,9 +627,13 @@ impl Mind {
         try_join(reading, running).await.map(|((), acted)| acted)
     }
 
-    /// They said something in the middle of it, and it may be one more part of its
+    /// They said these words in the middle of it, and that may be one more part of its
     /// list. Or they come back to one that was broken off.
-    pub fn tells_what_is_left(&mut self) {
+    pub fn tells_what_is_left(&mut self, words: &str) {
+        if self.tools.is_to_go_on(words) {
+            // It hears more of it once that is so.
+            return;
+        }
         let left = self.tools.left();
         if !left.is_empty() {
             let then = match self.tools.list_waits() {

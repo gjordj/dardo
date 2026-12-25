@@ -7,6 +7,7 @@
 //! says yes to all of them at once.
 
 use std::collections::VecDeque;
+use std::iter::successors;
 
 use dardo_protocol::brain::{SEEN_AT_ONCE, numbered};
 use dardo_text::text::on_one_line;
@@ -156,6 +157,16 @@ impl Plan {
     /// The same of a list that they said yes to, and nobody of any other.
     pub fn agreed(&self) -> Vec<String> {
         if self.is_agreed { self.readers() } else { vec![] }
+    }
+
+    /// Only those messages, as they see them when they are asked once more.
+    pub fn unsent(&self) -> Plan {
+        let steps = self.left().filter(|step| !step.is_added).cloned().collect();
+        Plan {
+            steps,
+            waits: true,
+            is_agreed: false,
+        }
     }
 
     /// Its parts are the steps of a procedure.
@@ -503,6 +514,17 @@ pub struct BrokenOff {
     pub before: Option<Box<BrokenOff>>,
     /// Others that were for the same, and are over: they count at the end.
     pub over: Vec<Plan>,
+}
+
+impl BrokenOff {
+    /// The messages that they had said yes to, here or on what goes on after it, when some
+    /// are left.
+    pub fn messages(&self) -> Vec<&Plan> {
+        let all = successors(Some(self), |list| list.before.as_deref());
+        all.map(|list| &list.plan)
+            .filter(|plan| !plan.agreed().is_empty())
+            .collect()
+    }
 }
 
 /// A few words for the user.

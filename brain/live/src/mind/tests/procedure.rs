@@ -141,7 +141,7 @@ async fn it_goes_on_from_the_first_open_step() {
             () = is_at(&world, 2), if is_stopped => {}
         }
         world.desk.lines.take();
-        let model = ScriptedModel::new(["plan", "click 3 1", "tick 3\nclick 4 1", "tick 4\nDONE Good night."]);
+        let model = ScriptedModel::new(["click 3 1", "tick 3\nclick 4 1", "tick 4\nDONE Good night."]);
         let ended = errand(&world, &model, &past).run(vec![], "go on").await;
         let count = if is_stopped {
             "4 of 4 steps done."
@@ -155,14 +155,45 @@ async fn it_goes_on_from_the_first_open_step() {
         assert_eq!(*world.desk.lines.borrow(), ["click 3 1", "click 4 1"]);
         let told = model.prompt(0);
         for part in [
-            "2 of 4 are over. Next: \"3. Lock door 3\"",
-            "\"close the shop as it says there\"",
+            "[the user asks] go on",
+            "A list of theirs goes on. They had asked: \"close the shop as it says there\". 2 of 4 are over. Next: \"3. \
+             Lock door 3\".",
+            "\n1. Lock door 1 (done)\n2. Lock door 2 (",
         ] {
             assert!(told.contains(part), "{part}: {told}");
         }
-        assert!(model.prompt(1).contains("\n1. Lock door 1 (done)\n2. Lock door 2 ("));
+        assert!(!told.contains("the one word plan"), "it is at hand: {told}");
         assert!(past.list().is_none(), "nothing is left of it");
     }
+}
+
+/// What they say may be about it, or about something else: the model can tell.
+#[tokio::test(start_paused = true)]
+async fn with_other_words_the_model_takes_it_up() {
+    let (world, past) = (World::new(), Past::default());
+    let model = ScriptedModel::new([
+        &*format!("{}\nclick 1 1", writes(&doors(3))),
+        "tick 1\nWhich key?",
+        "DONE It is five.",
+        "plan",
+        "click 2 1",
+        "tick 2\nclick 3 1",
+        "tick 3\nDONE Good night.",
+    ]);
+    for (words, ends) in [
+        ("close the shop as it says there", "Which key?"),
+        ("what time is it?", "It is five."),
+        ("now go on with the shop", "3 of 3 steps done. Good night."),
+    ] {
+        let ended = errand(&world, &model, &past).run(vec![], words).await;
+        assert!(
+            matches!(&ended, Answer::Given(said) | Answer::Asked(said) if said == ends),
+            "{ended:?}"
+        );
+    }
+    let note = "If these words go on with it, your whole reply is the one word plan, without any parts";
+    assert!(model.prompt(2).contains(note) && model.prompt(3).contains(note));
+    assert!(model.prompt(4).contains("\nplan (1 of 3 are over. "));
 }
 
 /// The model wants to end. It hears once what is open, and the user how many are not done.
@@ -209,7 +240,7 @@ async fn a_step_may_ask_more_than_once() {
         "the blue one",
     ] {
         mind.history.tell(words);
-        mind.tells_what_is_left();
+        mind.tells_what_is_left(words);
         mind.answer(words, None, true, &SetOnce::new_with(Some(()))).await;
     }
     assert!(model.prompt(2).contains(ASKED_STEPS), "{}", model.prompt(2));

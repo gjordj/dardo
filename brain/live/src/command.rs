@@ -336,10 +336,16 @@ impl<'a> Doer<'a> {
                 self.tools.forget(what.as_deref()).await
             }
             Command::Shortcut { says, means } => self.tools.shortcut(says, means.as_deref()).map(|()| "ok".into()),
-            Command::Plan(steps) => match self.tools.plan(steps) {
-                Ok(told) => return self.did_to_the_list(line, "plan", told),
-                Err(why) => Err(why),
-            },
+            Command::Plan(steps) => {
+                if self.tools.has_unsent() {
+                    // As for messages.
+                    self.turn = None;
+                }
+                match self.tools.plan(steps).await {
+                    Ok(told) => return self.did_to_the_list(line, "plan", told),
+                    Err(why) => Err(why),
+                }
+            }
             Command::Messages(to) => {
                 // Whoever asks them for their yes takes it.
                 self.turn = None;

@@ -503,6 +503,34 @@ mod tests {
         assert!(told.contains(result) && !told.contains("dismissed"), "{told}");
     }
 
+    /// What needs no model came in between, or nothing did.
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn go_on_is_about_the_list_that_was_broken_off_last() {
+        for (between, told) in [
+            (
+                None,
+                "A list of theirs goes on. They had asked: \"close the shop as it says there\". 1 of 2 are",
+            ),
+            (Some("next tab"), "your whole reply is the one word plan"),
+        ] {
+            let begins = "plan \"1. Lock the door\" \"2. Count the till\"\nskip 1 \"it was so already\"\npress tab";
+            let replies = [
+                begins.into(),
+                ModelError::other("no network").into(),
+                "DONE".into(),
+                "DONE".into(),
+            ];
+            let (world, model) = world::<Reply>("drive", replies);
+            ask(&world, typed("close the shop as it says there")).await;
+            for words in between {
+                ask(&world, typed(words)).await;
+            }
+            assert_eq!(model.turns(), 2);
+            ask(&world, typed("go on")).await;
+            assert!(model.prompt(2).contains(told), "{}", model.prompt(2));
+        }
+    }
+
     #[tokio::test(flavor = "local", start_paused = true)]
     async fn a_stop_ends_it_in_the_middle_of_a_line() {
         let (world, _) = world("drive", ["press tab\npress space\nDONE"]);

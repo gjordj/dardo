@@ -199,7 +199,12 @@ impl Planning {
             (None, asks) => Way::Errand(self.for_an_errand().ok_or("no model for it")?, asks),
         };
         let task = match wanted.what {
-            What::New { title, origin } => place.board.begin(&title, origin),
+            What::New { title, origin } => {
+                if origin == Origin::User {
+                    self.memory.past.hears(&title);
+                }
+                place.board.begin(&title, origin)
+            }
             What::Again(task) => {
                 place.board.resume(task);
                 task
