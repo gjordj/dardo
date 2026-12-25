@@ -144,10 +144,11 @@ async fn whoever_is_not_on_the_list_gets_nothing_by_that_yes() {
     let (sends, ()) = join(chats.act("press return"), says_no).await;
     assert!(sends.contains("not confirmed"), "{sends}");
     assert_eq!(chats.questions(), [ASKS, "Send the message to “Bob”?"]);
-    // That was about him. The others have their yes.
-    chats.desk.tell(heard("go on", true));
+    // What is written for him is still there. The next click can send it, for all that
+    // anybody knows, so that asks. The message to her has their yes.
+    chats.world.app.says_yes.set(true);
     assert!(chats.sends_to("Nora").await.ends_with("(ok)"));
-    assert_eq!(chats.questions().len(), 2);
+    assert_eq!(chats.questions()[2..], ["Press something that may send?"]);
 }
 
 /// The click for Theo came to nothing, and the chat of Ada is still open.
