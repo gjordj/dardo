@@ -837,6 +837,46 @@ fn what_is_for_them_or_not_named_yet_is_not_sent() {
     assert_the_same(&LIVE, &others);
 }
 
+/// "I'm closing the tab, OK?" is for whoever sits beside them.
+#[test]
+fn what_they_are_doing_themselves_is_no_order() {
+    let said = [
+        "タブ閉じるね。",
+        "タブ閉じてる",
+        "タブを閉じてるね",
+        "戻るね。",
+        "ページ更新するね。",
+        "コピーしてる",
+        "コピーするね",
+        "ミュートしてる",
+        "今送るね。",
+        "今送信する",
+        "Slackを開くね",
+        "Slack開いてる",
+        "탭 닫아요.",
+        "지금 보내요.",
+        "복사해요.",
+        "뒤로 가요.",
+        "슬랙 열어요.",
+    ];
+    assert_for_the_model(ASKED, &said);
+    assert_for_the_model(after("type \"hello\""), &said);
+    let asked = [
+        (
+            "Close the tab.",
+            &[
+                "タブ閉じてね。",
+                "タブを閉じて下さいね。",
+                "タブを閉じる",
+                "탭 닫아 줘요.",
+                "탭 닫아 주세요.",
+            ][..],
+        ),
+        ("Go back.", &["戻ってね。", "戻る", "뒤로 가 줘."]),
+    ];
+    assert_the_same(&ASKED, &asked);
+}
+
 /// What more may follow waits for the end of the sentence, in ultra fast, too.
 #[test]
 fn what_may_go_on_is_not_sent_at_the_first_pause() {

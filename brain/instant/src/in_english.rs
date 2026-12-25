@@ -580,6 +580,30 @@ mod tests {
         }
     }
 
+    /// "閉じて" asks for it. "閉じてる" and "閉じるね" say what somebody is doing.
+    #[test]
+    fn what_they_are_doing_themselves_is_no_order_in_japanese() {
+        let row = ROWS.iter().find(|row| row.language == Language::Japanese).unwrap();
+        let ways = row
+            .orders
+            .iter()
+            .flat_map(|(_, patterns)| patterns.iter().flat_map(|pattern| ways(pattern)));
+        let forms = row.forms.iter().flat_map(|forms| forms.split('|')).map(String::from);
+        let mut checked = 0;
+        for way in ways.chain(forms) {
+            let theirs: &[&str] = match way.chars().last() {
+                Some('て' | 'で') => &["る", "るね"],
+                Some('る') => &["ね"],
+                _ => &["してる", "するね"],
+            };
+            for said in theirs.iter().map(|end| format!("{way}{end}")) {
+                assert_eq!(in_english(&said), Vec::<String>::new(), "{said}");
+                checked += 1;
+            }
+        }
+        assert!(checked > 1000, "{checked}");
+    }
+
     #[test]
     fn a_word_that_is_on_buttons_means_the_same_here() {
         let mut checked = 0;
