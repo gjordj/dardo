@@ -114,6 +114,14 @@ async fn hears(mind: &mut Mind, words: &str) {
     mind.carry_out(None, request, true, &SetOnce::new_with(Some(()))).await;
 }
 
+/// The first part is done, and the other one needs a word of theirs.
+fn waits() -> News {
+    News::Plan(Plan {
+        waits: true,
+        ..plan(&CARDS, 1)
+    })
+}
+
 /// It has crossed off the first part, and has a question about the other one. Then
 /// they say this, and it replies so. What they see of the last of that, and how often
 /// the model was asked for all of it.
@@ -123,7 +131,7 @@ async fn asked_and_then(replies: &[(&str, &str)]) -> (Vec<News>, usize) {
     let model = ScriptedModel::new([PART_ONE, "With which one?"].into_iter().chain(after));
     let mut mind = mind(&world, &model);
     hears(&mut mind, "pay it, and show me the cards first").await;
-    let seen = [list(&CARDS, 0), list(&CARDS, 1), says("With which one?")];
+    let seen = [list(&CARDS, 0), list(&CARDS, 1), says("With which one?"), waits()];
     assert_eq!(*world.desk.news.borrow(), seen);
     for (said, _) in replies {
         world.desk.news.take();
@@ -159,6 +167,8 @@ async fn the_list_waits_for_one_answer() {
         ),
     ] {
         let (news, turns) = asked_and_then(replies).await;
+        // It waits no longer once they have said something.
+        let seen = [vec![list(&CARDS, 1)], seen].concat();
         assert_eq!(
             (news, turns),
             (seen, replies.len()),

@@ -359,6 +359,7 @@ fn said(role: Speaker, words: &str, complete: bool) -> LiveTranscript {
 fn listed(plan: Plan) -> PlanUpdated {
     let mut to_do = PlanUpdated {
         done: plan.over(),
+        waits: plan.waits,
         ..PlanUpdated::default()
     };
     for (step, Step { says, is_added, end }) in plan.steps.into_iter().enumerate() {

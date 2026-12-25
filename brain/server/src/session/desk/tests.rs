@@ -69,7 +69,11 @@ async fn the_app_shows_the_conversation() {
         ),
     ];
     for steps in [&steps[..2], &steps, &procedure] {
-        desk.tell(News::Plan(Plan { steps: steps.to_vec() }));
+        let waits = steps.len() == 4;
+        desk.tell(News::Plan(Plan {
+            steps: steps.to_vec(),
+            waits,
+        }));
     }
     sleep(Duration::from_millis(1)).await;
     let app = &world.app;
@@ -94,6 +98,7 @@ async fn the_app_shows_the_conversation() {
             "done": 2,
             "skipped": [{"step": 3, "why": "you said no"}],
             "failed": [{"step": 1, "why": "it is stuck"}],
+            "waits": true,
         }),
     ];
     assert_eq!(app.heard("plan.updated"), plans);

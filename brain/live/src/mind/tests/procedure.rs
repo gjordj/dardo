@@ -126,7 +126,7 @@ async fn seventeen_steps_are_done_whatever_they_say_meanwhile() {
     for part in [
         "door twelve, leave it",
         "Still on the list: \"2. Lock door 2\", \"3. ",
-        MORE_STEPS,
+        MORE,
     ] {
         assert!(told.contains(part), "{part}: {told}");
     }
@@ -229,6 +229,12 @@ async fn a_step_may_ask_more_than_once() {
     }
     assert!(model.prompt(2).contains(ASKED_STEPS), "{}", model.prompt(2));
     assert!(lists(&world).iter().all(|list| list.steps.len() == 2));
+    let waits: Vec<bool> = lists(&world).iter().map(|list| list.waits).collect();
+    assert_eq!(
+        waits,
+        [false, true, false, true, false, false, false],
+        "they see whose turn it is"
+    );
     assert_eq!(world.desk.news.borrow().last(), Some(&says("2 of 2 steps done.")));
 }
 

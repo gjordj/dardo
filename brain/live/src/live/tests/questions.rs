@@ -61,7 +61,11 @@ async fn what_they_add_comes_with_what_is_left_of_the_list() {
             let all = format!("[the user said] the blue one, and make it dark\n\n{note}\n\n[");
             assert!(told.starts_with(&all), "{told}");
             let all = plan(&["Open the cards", "Pay it", "+Make it dark", "Tell Ana"], 3);
-            let seen = [News::Plan(all), says("What do I tell her?")];
+            let waits = Plan {
+                waits: true,
+                ..all.clone()
+            };
+            let seen = [News::Plan(all), says("What do I tell her?"), News::Plan(waits)];
             assert!(call.news().ends_with(&seen), "it waits for another word of theirs");
             call.say().await;
             let gone = News::Plan(Plan::default());

@@ -47,17 +47,13 @@ pub const INTERRUPTED: &str = "[Dardo note] Those words interrupted what you wer
                                write a plan now, put a + before each part that they just added: plan \"part\" \
                                \"+part\". If they were not for you, carry on.";
 /// And when parts of its list are left. What they are comes before that.
-pub const MORE: &str =
-    "If these words add something, write plan again with all that is left, and a + before each part that they add.";
+pub const MORE: &str = "The list stays, and you go on with it. What these words take off it, skip: skip \"part\" \"you said \
+                        no\". What they add to it, write alone and with a + before it: plan \"+part\".";
 /// The same, when they had been asked about those parts, and nothing is under way.
 pub const ASKED: &str = "They were asked about that. If these words go on with it, write plan again with all that is \
                          left, and a + before each part that they add. If they are about something else, it is off \
                          the list: do only what they say now, and do not ask about it again.";
-/// The same of a procedure, which stays as it is written.
-pub const MORE_STEPS: &str = "The list stays, and you go on with it. What these words take off it, skip by its number: \
-                              skip 12 \"you said no\". What they add to it, write alone and with a + before it: plan \
-                              \"+part\".";
-/// And when they had been asked about it, and nothing is under way.
+/// The same of a procedure.
 pub const ASKED_STEPS: &str = "They were asked about that. If these words go on with it, go on with its next step, and \
                                skip by its number what they do not want: skip 12 \"you said no\". If they are about \
                                something else, do only that: the list waits until they come back to it.";
@@ -300,6 +296,7 @@ impl Mind {
         if let Answer::Given(words) = &answer {
             self.done = Some(format!("{asked} {words}"));
         }
+        self.tools.shows_whether_it_waits();
         self.tools.note(Note::Answered(&answer));
         answer
     }
@@ -590,7 +587,7 @@ impl Mind {
         if !left.is_empty() {
             let then = match self.tools.list_waits() {
                 true => self.of_the_list(ASKED, ASKED_STEPS),
-                false => self.of_the_list(MORE, MORE_STEPS),
+                false => MORE,
             };
             self.history.note(format!("{} {then}", still_on_it(&left)));
         } else if let Some(before) = self.tools.broken_off() {

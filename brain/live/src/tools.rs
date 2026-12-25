@@ -2,11 +2,12 @@
 //! something on it, say something and hand over a job.
 
 use std::cell::{Cell, RefCell};
+use std::mem::replace;
 use std::rc::Rc;
 use std::time::Duration;
 
 use dardo_kernel::{Frame, Job};
-use dardo_lines::Grammar;
+use dardo_lines::{Grammar, quote};
 use dardo_planner::{Ended, why_unread};
 use dardo_text::text::prefix;
 use dardo_text::tongue::Tongue;
@@ -35,6 +36,9 @@ const STEP_BY_STEP: &str = "Do them one after another, each to its end. When the
      work in another way either: failed 1 \"what you tried\", and go on with the next. One with steps of its own is \
      done when all of those are. If the procedure has more steps than are on the list, read it to its end and write \
      plan with the others first. Dardo tells them the count at the end, so leave it out";
+/// What it does about parts that it has left out of its own list.
+const SAY_WHY: &str = "The user sees that nobody does them. Tell them why: skip \"part\" \"why\". If they are still to \
+                       do, write plan again with all that is left";
 /// It may have been in the middle of it.
 const LOOK_FIRST: &str = "Part of the next one may be done: look before you do it";
 /// The model would be gone in the middle of its work.
@@ -202,6 +206,20 @@ impl Tools {
         self.is_planned.set(false);
         if !asked.is_empty() {
             self.asks.replace(prefix(asked, MAX_ASKED).to_owned());
+            self.shows_that_it_waits(false);
+        }
+    }
+
+    /// What the model did for that is over, and its last words may be a question.
+    pub fn shows_whether_it_waits(&self) {
+        self.shows_that_it_waits(self.list_waits());
+    }
+
+    /// The next part of the list waits for a word of theirs, or no longer.
+    fn shows_that_it_waits(&self, yes: bool) {
+        let did = replace(&mut self.plan.borrow_mut().waits, yes);
+        if did != yes && !self.left().is_empty() {
+            self.desk.tell(News::Plan(self.plan.borrow().clone()));
         }
     }
 
@@ -229,7 +247,7 @@ impl Tools {
             None if goes_on => at_hand,
             None => Plan::default(),
         };
-        plan.go_on_with(steps)?;
+        let left_out = plan.go_on_with(steps)?;
         if !goes_on {
             self.begins_a_list(before.as_ref(), has_numbers);
         }
@@ -238,11 +256,15 @@ impl Tools {
         self.is_planned.set(true);
         self.show_plan();
         let plan = self.plan.borrow();
-        Ok(plan.has_numbers().then(|| match (goes_on, before) {
-            (true, _) => plan.progress(),
-            (false, Some(_)) => format!("{}\n{LOOK_FIRST}. {STEP_BY_STEP}", plan.whole()),
-            (false, None) => format!("{}. {STEP_BY_STEP}", plan.progress()),
-        }))
+        Ok(match (goes_on, before) {
+            _ if !plan.has_numbers() => {
+                let which: Vec<String> = left_out.iter().map(|part| quote(part)).collect();
+                (!which.is_empty()).then(|| format!("off the list: {}. {SAY_WHY}", which.join(", ")))
+            }
+            (true, _) => Some(plan.progress()),
+            (false, Some(_)) => Some(format!("{}\n{LOOK_FIRST}. {STEP_BY_STEP}", plan.whole())),
+            (false, None) => Some(format!("{}. {STEP_BY_STEP}", plan.progress())),
+        })
     }
 
     /// Another one than that at hand. `before`: it was begun then.
@@ -346,8 +368,7 @@ impl Tools {
             return self.end_plan();
         }
         if !before.is_empty() {
-            // Those are fewer than before.
-            let _ = self.plan.borrow_mut().go_on_with(plan::read(&left));
+            self.plan.borrow_mut().leave_out(&before);
             self.show_plan();
         }
         self.asked.replace(left);
@@ -362,6 +383,7 @@ impl Tools {
     /// Somebody is at it again, so it waits for no answer.
     pub fn goes_on_with_the_list(&self) {
         self.list_waits.set(false);
+        self.plan.borrow_mut().waits = false;
     }
 
     /// Nobody goes on with what is left of the list. One that is through goes
@@ -380,7 +402,10 @@ impl Tools {
         if self.is_in_a_procedure() {
             self.past.leave_list(BrokenOff {
                 asked: self.wanted.borrow().clone(),
-                plan: self.plan.borrow().clone(),
+                plan: Plan {
+                    waits: false,
+                    ..self.plan.borrow().clone()
+                },
             });
         }
     }
@@ -570,20 +595,28 @@ mod tests {
         list(&tools, &["find it", "copy it", "send it"]);
         assert_eq!(shown(&world), Some(("find it, copy it, send it".into(), 0)));
         tick(&tools);
-        list(&tools, &["ask for it"]);
-        assert_eq!(shown(&world), Some(("find it, ask for it".into(), 1)));
+        // It takes another way, and says why nobody does the rest.
+        let told = write(&tools, &["ask for it"]).unwrap().unwrap();
+        assert_eq!(told, format!("off the list: \"copy it\", \"send it\". {SAY_WHY}"));
+        assert_eq!(shown(&world), Some(("find it, copy it, send it, ask for it".into(), 3)));
+        let why = || End::Skipped("nobody has it".into());
+        assert_eq!(tools.end(Some("copy it"), why()), Ok(None));
+        assert_eq!(tools.plan.borrow().steps[1].end, Some(why()));
         // They ask for something more in the middle of it.
         tools.begin("");
         assert_eq!(tools.left(), ["ask for it"]);
-        list(&tools, &["ask for it", "send it"]);
-        assert_eq!(shown(&world), Some(("find it, ask for it, send it".into(), 1)));
+        list(&tools, &["+pay it"]);
+        assert_eq!(
+            shown(&world),
+            Some(("find it, copy it, send it, ask for it, pay it".into(), 3))
+        );
         tick(&tools);
         tick(&tools);
-        assert_eq!((shown(&world).unwrap().1, tools.left()), (3, vec![]));
+        assert_eq!((shown(&world).unwrap().1, tools.left()), (5, vec![]));
         list(&tools, &["archive it"]);
         assert_eq!(
             shown(&world),
-            Some(("find it, ask for it, send it, archive it".into(), 3)),
+            Some(("find it, copy it, send it, ask for it, pay it, archive it".into(), 5)),
             "of the same request"
         );
         tick(&tools);
@@ -614,12 +647,46 @@ mod tests {
         tools.begin("");
         list(&tools, &["+book it", "pay it", "send it"]);
         tools.asks_about_the_list();
-        assert_eq!(shown(&world), Some(("find it, book it".into(), 1)));
-        assert!(tools.list_waits());
+        assert_eq!(shown(&world), Some(("find it, book it, pay it, send it".into(), 1)));
+        assert_eq!((tools.left(), tools.list_waits()), (vec!["book it".into()], true));
         tools.begin("");
         list(&tools, &["book it"]);
         tools.asks_about_the_list();
         assert_eq!((shown(&world), tools.list_waits()), (Some((String::new(), 0)), false));
+    }
+
+    /// They see that it is their turn, until they have said something.
+    #[tokio::test(start_paused = true)]
+    async fn a_list_says_that_its_next_part_waits_for_them() {
+        let world = World::new();
+        let tools = world.tools(unbounded_channel().0);
+        let waits = || match world.desk.news.take().as_slice() {
+            [] => None,
+            [News::Plan(plan)] => Some(plan.waits),
+            others => panic!("{others:?}"),
+        };
+        tools.shows_whether_it_waits();
+        assert_eq!(waits(), None, "there is none");
+        list(&tools, &["find it", "pay it"]);
+        tools.shows_whether_it_waits();
+        assert_eq!(waits(), Some(false), "it has asked nothing");
+        tools.asks_about_the_list();
+        tools.shows_whether_it_waits();
+        assert_eq!(waits(), Some(true));
+        // A job has ended, and they have said nothing.
+        tools.begin("");
+        tools.shows_whether_it_waits();
+        assert_eq!(waits(), None);
+        tools.begin("the blue one");
+        assert_eq!(waits(), Some(false));
+        // That was for somebody else.
+        tools.shows_whether_it_waits();
+        assert_eq!(waits(), Some(true));
+        sleep(FORGOTTEN).await;
+        tools.begin("what time is it?");
+        assert_eq!(waits(), None, "nobody speaks of it any more");
+        list(&tools, &["find a train"]);
+        assert_eq!(waits(), Some(false));
     }
 
     #[tokio::test(start_paused = true)]
@@ -710,10 +777,13 @@ mod tests {
                 (tools.left(), tools.broken_off()),
                 (vec![SHOP[2].into(), SHOP[3].into()], None)
             );
-            // Once more, and with what they had asked for in the first place.
+            // Once more, while it waits for them, and with what they had asked for in the first place.
+            tools.asks_about_the_list();
+            tools.shows_whether_it_waits();
             tools.end_plan();
             assert_eq!(shown(&world), Some((String::new(), 0)));
             assert!(tools.broken_off().unwrap().contains("close the shop"));
+            assert!(!past.list().unwrap().plan.waits);
         }
         let past = broken_off(&world);
         let tools = world.tools(unbounded_channel().0).goes_on_from(past);

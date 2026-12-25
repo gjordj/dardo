@@ -46,12 +46,13 @@ may run, and checks what came of it.
    next is a part of it: Claude is asked again, with all the words as one request.
    A longer one has a list of its parts, which is open until all of them are
    crossed off. What the user adds joins it, marked by Claude with a +, and the app
-   shows that it waits. Nothing is done while a part is left: Claude hears which,
-   once, and goes on or asks the user. After a question the list waits for one
-   answer. When what they say next has nothing to do with it, the list goes, and so
-   does a part that they were asked about twice. A written procedure has a line with
-   its number for each of its steps, and none of them goes: it is done and looked at,
-   or skipped, or did not work, and the last two say why. The user hears the count at
+   shows that it waits. No part leaves the list while the work goes on, so each keeps
+   its number: what nobody does any more is skipped, and Claude says why. Nothing is
+   done while a part is left: Claude hears which, once, and goes on or asks the user.
+   After a question the list waits for one answer. When what they say next has nothing
+   to do with it, the list goes, and a part that they were asked about twice is
+   skipped. A written procedure has a line for each of its steps: done and looked at,
+   skipped, or it did not work, and the last two say why. The user hears the count at
    the end. When it is broken off, "go on" within half an hour takes the first open
    step. A line that waits for their yes
    goes on waiting when the word that was heard is no answer.
