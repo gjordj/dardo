@@ -27,6 +27,12 @@ async fn at_the_shop<R: Into<Reply>>(terms: Value, replies: impl IntoIterator<It
     (world, model)
 }
 
+/// In front of the same button behind the windows, where another model does it.
+fn behind<R: Into<Reply>>(replies: impl IntoIterator<Item = R>) -> World {
+    let shows = json!({"capabilities": ["payments", "countdown", "cancel", "ax.at", "ax.kept"]});
+    pays::till(shows, "Pagar 41,20 €", replies)
+}
+
 /// What the app heard of the money that it had just asked for, in order.
 fn payments(world: &World) -> Vec<String> {
     let (mut asked, mut heard) = (Value::Null, vec![]);
@@ -180,30 +186,46 @@ async fn the_sum_and_the_shop_can_stand_elsewhere_in_the_window() {
     assert_eq!(payments(&world), ["let go", "not paid", "let go", "paid"]);
 }
 
-/// It may be paid by then.
+/// It may be paid by then, whoever is at work.
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn whoever_stops_it_later_hears_that_nobody_knows() {
-    let looks = Reply {
+    let looks = |says: &str| Reply {
         before_first: Duration::from_secs(9),
-        ..Reply::from("paid\nDONE")
+        ..Reply::from(says)
     };
-    let (world, _) = at_the_shop(json!({}), [PRESSES.into(), looks]).await;
-    world.types("sí, paga", false).await;
-    assert_eq!(payments(&world), ["let go"]);
-    world.types("para", false).await;
-    sleep(Duration::from_secs(20)).await;
-    assert_eq!(payments(&world), ["let go", UNCLEAR]);
+    let (claude, _) = at_the_shop(json!({}), [PRESSES.into(), looks("paid\nDONE")]).await;
+    let another = behind([PRESSES.into(), looks(pays::PAYS)]);
+    another.types("paga la factura", false).await;
+    for world in [claude, another] {
+        world.types("sí, paga", false).await;
+        assert_eq!(
+            (world.app.lines(), payments(&world)),
+            (vec![PRESSES.into()], vec!["let go".into()])
+        );
+        world.types("para", false).await;
+        sleep(Duration::from_secs(20)).await;
+        assert_eq!(payments(&world), ["let go", UNCLEAR]);
+    }
 }
 
-/// There another model writes, and nobody has asked it to look for that.
+/// Another model does it there, or none does. What they are told in the end is all there is.
 #[tokio::test(flavor = "local", start_paused = true)]
-async fn behind_the_windows_nobody_says_what_came_of_it() {
-    let shows = json!({"capabilities": ["payments", "countdown", "cancel", "ax.at", "ax.kept"]});
-    let world = pays::till(shows, "Pagar 41,20 €", [pays::PAYS]);
+async fn where_nobody_was_asked_to_look_nothing_is_said() {
+    let world = behind([pays::PAYS]);
     world.types("paga la factura", false).await;
     world.types("sí, paga", false).await;
     sleep(Duration::from_secs(20)).await;
     assert_eq!(world.app.lines(), pays::PAID);
+    assert_eq!(payments(&world), ["let go", "unknown"]);
+
+    let can = ["payments", "countdown", "cancel", "ax.query", "ax.at", "ax.kept"];
+    let world = pays::till(json!({"mode": "drive", "capabilities": can}), "Pagar", [""; 0]);
+    let button = json!({"role": "AXButton", "title": "Pagar", "x": 40, "y": 10, "w": 20, "h": 10});
+    world.app.shows.replace(vec![button]);
+    world.types("Pulsa Pagar", false).await;
+    pays::clicks_yes(&world).await;
+    sleep(Duration::from_secs(20)).await;
+    assert_eq!(world.app.lines().len(), 1);
     assert_eq!(payments(&world), ["let go", "unknown"]);
 }
 

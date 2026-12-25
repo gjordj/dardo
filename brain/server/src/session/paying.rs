@@ -20,7 +20,7 @@ const GONE: [&str; 2] = [
 ];
 /// They said yes, and it was not pressed after all.
 const NOT_PRESSED: [&str; 2] = ["I did not press the button.", "No he pulsado el botón."];
-/// The model has seen the page since then, and has not said.
+/// It was pressed, and nobody has said what came of it.
 const UNCLEAR: [&str; 2] = ["I can't tell whether it was paid.", "No sé si se ha pagado."];
 /// Why, in letters. It is a few words, and the page can say anything.
 const WHY: usize = 160;
@@ -106,6 +106,14 @@ impl Paying {
         }
     }
 
+    /// The work has come to its own end, and nobody was asked to look what came of this: what
+    /// is said in the end is all there is.
+    pub fn is_left(&self) {
+        if self.stage.get() == Stage::Pressed {
+            self.ends(Paid::Unknown, None);
+        }
+    }
+
     /// It was pressed, and the model has not seen since what came of it.
     pub fn is_unseen(&self) -> bool {
         self.stage.get() == Stage::Pressed
@@ -137,9 +145,8 @@ impl Paying {
 impl Drop for Paying {
     fn drop(&mut self) {
         match self.stage.get() {
-            Stage::Seen => self.ends(Paid::Unknown, Some(self.tongue.pick(UNCLEAR))),
-            // Nobody was to look, and what the model says in the end is all there is.
-            Stage::Pressed => self.ends(Paid::Unknown, None),
+            // Also when they have stopped it: it was too late for that.
+            Stage::Pressed | Stage::Seen => self.ends(Paid::Unknown, Some(self.tongue.pick(UNCLEAR))),
             Stage::Asked | Stage::LetGo | Stage::Over => self.ends(Paid::No, None),
         }
     }

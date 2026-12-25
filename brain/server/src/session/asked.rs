@@ -285,6 +285,13 @@ impl Asked {
         self.paying.take();
     }
 
+    /// The same: it is done, and nobody was asked to look what came of a payment.
+    pub fn is_done(&self) {
+        if let Some(paying) = self.paying.take() {
+            paying.is_left();
+        }
+    }
+
     /// `asked`: what they asked for with these words, which can be those of a model.
     fn says_of_the_list(&self, words: &str, asked: &AskedFor) {
         if let Some(agreed) = self.agreed.borrow_mut().as_mut() {
