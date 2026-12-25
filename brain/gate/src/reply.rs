@@ -273,7 +273,7 @@ mod tests {
     fn what_they_are_told_to_say_does_what_it_says_in_every_language() {
         for language in Language::ALL {
             let tongue = Tongue::first_of(&[language.code().into()]);
-            let ToSay { yes, no, cancel, pays } = tongue.to_say();
+            let &ToSay { yes, no, cancel, pays } = tongue.to_say();
             let reply = |words: &str, pays| {
                 let question = Question {
                     name: "ask_4".into(),
