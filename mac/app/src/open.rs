@@ -56,7 +56,7 @@ impl Open {
             desk: mac.desk(),
             hands: mac.hands(),
             heed: match guard.clone() {
-                Some(guard) => Box::new(move |is_busy| guard.heed(is_busy)),
+                Some(guard) => Box::new(move |stops| guard.heed(stops)),
                 None => Box::new(|_| {}),
             },
         };

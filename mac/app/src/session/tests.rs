@@ -39,6 +39,7 @@ struct World {
     sent: FakePoster,
     workspace: FakeWorkspace,
     busy: Rc<Cell<bool>>,
+    stops: Rc<Cell<Stops>>,
     work: Job<()>,
 }
 
@@ -76,13 +77,16 @@ impl World {
             Rc::new(Hands::start(make).unwrap())
         };
         let (app, brain) = Connection::pair();
-        let busy = Rc::new(Cell::new(false));
+        let (busy, stops) = (Rc::new(Cell::new(false)), Rc::<Cell<Stops>>::default());
         let devices = Devices {
             desk: desk.clone(),
             hands: hands.clone(),
             heed: Box::new({
-                let busy = busy.clone();
-                move |is_busy| busy.set(is_busy)
+                let (busy, stops) = (busy.clone(), stops.clone());
+                move |now| {
+                    busy.set(now != Stops::Nothing);
+                    stops.set(now);
+                }
             }),
         };
         let (session, told) = Session::open(Plan::of(&settings), app.told, devices);
@@ -102,6 +106,7 @@ impl World {
             sent,
             workspace,
             busy,
+            stops,
             work,
         }
     }
@@ -700,6 +705,33 @@ async fn what_only_they_can_do_waits_and_stops_at_nothing_that_they_do() {
     // The brain has seen it.
     world.label(Label::Working);
     told!(world, Told::Answered => ());
+}
+
+/// Their hand is on its way from the box when it goes on, or from the button of the card.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn for_two_seconds_after_what_only_they_could_do_the_pointer_alone_stops_nothing() {
+    for (is_theirs, then) in [(true, Stops::AllButMotion), (false, Stops::All)] {
+        for they_press in [false, true] {
+            let what = format!("theirs: {is_theirs}, with a button: {they_press}");
+            let mut world = World::new(|_| {});
+            world.label(Label::Asking);
+            let question =
+                json!({"confirm_id": "ask_1", "summary": "Tick the box", "countdown_s": 180.0, "theirs": is_theirs});
+            world.says(ev::CONFIRM_REQUEST, question);
+            told!(world, Told::Asks { .. } => ());
+            assert_eq!(world.stops.get(), Stops::Nothing, "{what}");
+            if they_press {
+                world.session.answer(true);
+            }
+            world.label(Label::Working);
+            told!(world, Told::Label { label: Label::Working, .. } => ());
+            assert_eq!(world.stops.get(), then, "{what}");
+            sleep(Duration::from_millis(1900)).await;
+            assert_eq!(world.stops.get(), then, "{what}");
+            sleep(Duration::from_millis(700)).await;
+            assert_eq!(world.stops.get(), Stops::All, "{what}");
+        }
+    }
 }
 
 /// Each payment has one end, and only the one whose card is there can have it.

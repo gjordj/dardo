@@ -23,7 +23,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use dardo_eyes::{Scope, Seen, clicked, typing};
-use dardo_hands::{Hands, MenuCommand, command, commands};
+use dardo_hands::{Hands, MenuCommand, Stops, command, commands};
 use dardo_kernel::connection::Message;
 use dardo_kernel::job::{off_thread, unless, wait_until};
 use dardo_kernel::wire::Wire;
@@ -59,12 +59,16 @@ const TELLS_MENUS_WITHIN: Duration = Duration::from_millis(250);
 /// on when the brain waits no longer, and the next time they are there.
 const READS_MENUS_WITHIN: Duration = Duration::from_secs(1);
 
+/// For so long after they had to do something themselves their hand is still on the mouse, on its
+/// way from there: that the pointer moves is no stop.
+const THEIR_HAND: Duration = Duration::from_secs(2);
+
 /// What a session works with.
 pub struct Devices {
     pub desk: Arc<dyn Desk>,
     pub hands: Rc<Hands>,
-    /// Told whether the user has something to interrupt now.
-    pub heed: Box<dyn Fn(bool)>,
+    /// Told whether the user has something to interrupt now, and with what.
+    pub heed: Box<dyn Fn(Stops)>,
 }
 
 pub struct Session {
@@ -83,6 +87,10 @@ pub struct Session {
     task: RefCell<Option<Value>>,
     /// What the user has to say yes or no to.
     question: RefCell<Option<String>>,
+    /// That is no yes or no, but something that only they can do.
+    is_theirs: Cell<bool>,
+    /// When the last one of those was over.
+    theirs_ended: Cell<Option<tokio::time::Instant>>,
     /// The payment that they were asked about last: its card is there until it ends.
     payment: RefCell<Option<String>>,
     typing: RefCell<Option<Typing>>,
@@ -115,6 +123,8 @@ impl Session {
             stopping: Cell::default(),
             task: RefCell::default(),
             question: RefCell::default(),
+            is_theirs: Cell::default(),
+            theirs_ended: Cell::default(),
             payment: RefCell::default(),
             typing: RefCell::default(),
             sees: Cell::default(),
@@ -152,9 +162,18 @@ impl Session {
     }
 
     fn void_question(&self, why: Told) {
-        if self.question.take().is_some() {
+        if self.question_ends().is_some() {
             self.tell(why);
         }
+    }
+
+    /// `None`: there is none.
+    fn question_ends(&self) -> Option<String> {
+        let question = self.question.take()?;
+        if self.is_theirs.take() {
+            self.theirs_ended.set(Some(tokio::time::Instant::now()));
+        }
+        Some(question)
     }
 
     /// Whether what is there to see is about this payment. They have answered it by now.
@@ -167,9 +186,19 @@ impl Session {
         self.devices.hands.work().held()
     }
 
-    /// Whether the user stops it by touching the mouse.
+    /// What the user stops it with. This is looked at with all that happens, twice a second at
+    /// least: the reports are a part of that.
     fn heed(&self) {
-        (self.devices.heed)(self.is_busy());
+        let is_their_hand = || {
+            self.theirs_ended
+                .get()
+                .is_some_and(|ended| ended.elapsed() < THEIR_HAND)
+        };
+        (self.devices.heed)(match self.is_busy() {
+            false => Stops::Nothing,
+            true if is_their_hand() => Stops::AllButMotion,
+            true => Stops::All,
+        });
     }
 
     fn is_busy(&self) -> bool {
@@ -436,6 +465,7 @@ impl Session {
                 let id = request.confirm_id;
                 let is_again = self.question.replace(Some(id.clone())).is_some_and(|asked| asked == id);
                 let (by_itself, is_theirs) = (request.by_itself == Some(true), request.theirs == Some(true));
+                self.is_theirs.set(is_theirs);
                 let pays = (request.pays == Some(true)).then(|| request.payment.unwrap_or_default());
                 if pays.is_some() {
                     self.payment.replace(Some(id));

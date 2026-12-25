@@ -10,7 +10,7 @@ use std::thread::{self, JoinHandle};
 use dardo_app::{Guard, Running};
 use dardo_eyes::{Eyes, Options, Seen, Sight};
 use dardo_hands::{
-    Hands, Itself, Layout, MacWorkspace, Quartz, Runner, Stroke, Takeover, Tap, Tell, Tolerance, names_open_now,
+    Hands, Itself, Layout, MacWorkspace, Quartz, Runner, Stops, Stroke, Takeover, Tap, Tell, Tolerance, names_open_now,
 };
 use dardo_kernel::config::Words;
 use dardo_lines::itself::Part;
@@ -204,8 +204,8 @@ impl Drop for Threads {
 struct Listening(Tap);
 
 impl Guard for Listening {
-    fn heed(&self, busy: bool) {
-        self.0.heed(busy);
+    fn heed(&self, stops: Stops) {
+        self.0.heed(stops);
     }
 
     fn tolerate(&self, tolerance: Tolerance) {

@@ -50,7 +50,7 @@ pub use plan::{Event, Input, To};
 pub use poster::{Poster, Quartz};
 pub use question::{Question, asked_by};
 pub use runner::Runner;
-pub use takeover::Tolerance;
+pub use takeover::{Stops, Tolerance};
 pub use tap::{Takeover, Tap};
 pub use twice::Twice;
 pub use unread::Sent;

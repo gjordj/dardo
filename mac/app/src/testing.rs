@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use dardo_eyes::{Seen, Sight};
 use dardo_hands::testing::{FakePoster, FakeWorkspace};
-use dardo_hands::{Hands, Runner, Stroke, Takeover, Tolerance, names_open_now};
+use dardo_hands::{Hands, Runner, Stops, Stroke, Takeover, Tolerance, names_open_now};
 use dardo_kernel::Config;
 use dardo_kernel::config::{Env, Words};
 use dardo_kernel::connection::{Connection, Message};
@@ -101,15 +101,15 @@ pub struct FakeMac {
 
 #[derive(Default)]
 pub struct FakeGuard {
-    pub busy: Cell<bool>,
+    pub stops: Cell<Stops>,
     pub tolerance: Cell<Tolerance>,
     pub talks_with: Cell<Option<u64>>,
     pub leaves: RefCell<Vec<Stroke>>,
 }
 
 impl Guard for FakeGuard {
-    fn heed(&self, busy: bool) {
-        self.busy.set(busy);
+    fn heed(&self, stops: Stops) {
+        self.stops.set(stops);
     }
 
     fn tolerate(&self, tolerance: Tolerance) {
@@ -169,6 +169,13 @@ impl FakeMac {
 
     pub fn touch(&self, takeover: Takeover) {
         self.takeovers.borrow().as_ref().unwrap().send(takeover).unwrap();
+    }
+
+    /// They move the pointer, and that stops it whenever it counts.
+    pub fn moves_the_pointer(&self) {
+        if self.guard.stops.get() == Stops::All {
+            self.touch(Takeover::Interrupt);
+        }
     }
 
     /// Whether there is internet from now on.

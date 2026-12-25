@@ -28,6 +28,27 @@ pub enum Verdict {
     StopAll,
 }
 
+/// What of all that they do stops it now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Stops {
+    /// There is nothing to interrupt.
+    #[default]
+    Nothing,
+    /// All but where the pointer goes: their hand was on the mouse for what only they could do.
+    AllButMotion,
+    All,
+}
+
+impl Stops {
+    pub(crate) fn counts(self, touch: Touch) -> bool {
+        match self {
+            Stops::Nothing => false,
+            Stops::AllButMotion => !matches!(touch, Touch::Motion(_)),
+            Stops::All => true,
+        }
+    }
+}
+
 /// How much the pointer has to move to mean it. Head pointers, joysticks and
 /// eye trackers move a little by themselves.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -165,6 +186,27 @@ mod tests {
             arbiter.observe(Touch::Motion(to), 10.0 + seconds * share, true, tolerance)
         });
         verdicts.last().unwrap()
+    }
+
+    /// They have just ticked a box, and their hand goes away from it.
+    #[test]
+    fn a_hand_that_moves_on_stops_nothing_and_whatever_else_it_does_stops_it() {
+        let motion = |n: u32| Touch::Motion(Point::new(f64::from(10 * n), 0.0));
+        let stops = |stops: Stops, touches: [Touch; 3]| {
+            let mut arbiter = Arbiter::default();
+            let verdicts = touches.into_iter().zip([1.0, 1.1, 1.2]);
+            let verdicts =
+                verdicts.map(|(touch, at)| arbiter.observe(touch, at, stops.counts(touch), Tolerance::Standard));
+            verdicts.last().unwrap()
+        };
+        let moves = [1, 2, 3].map(motion);
+        assert_eq!(stops(Stops::All, moves), Verdict::Interrupt);
+        assert_eq!(stops(Stops::AllButMotion, moves), Verdict::Nothing);
+        for touch in [Touch::Mouse, Touch::Key, Touch::Escape] {
+            let then = [motion(1), motion(2), touch];
+            assert_eq!(stops(Stops::AllButMotion, then), Verdict::Interrupt, "{touch:?}");
+            assert_eq!(stops(Stops::Nothing, then), Verdict::Nothing, "{touch:?}");
+        }
     }
 
     #[test]

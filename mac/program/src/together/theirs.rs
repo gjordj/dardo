@@ -33,7 +33,12 @@ async fn waits_for_them(replies: impl IntoIterator<Item = Reply>) -> World {
     let first = lines(
         0.6,
         0.0,
-        ["theirs 40 20 \"Marca la casilla\"", "press tab", "DONE Enviado."],
+        [
+            "theirs 40 20 \"Marca la casilla\"",
+            "wait 500",
+            "press tab",
+            "DONE Enviado.",
+        ],
     );
     let world = World::new(Settings::default(), "New note", [first].into_iter().chain(replies)).await;
     world.shows_the_box(false);
@@ -59,6 +64,11 @@ async fn it_goes_on_by_itself_once_they_have_ticked_it_or_say_so() {
         match said {
             None => world.shows_the_box(true),
             Some(words) => world.says(words).await,
+        }
+        // Their hand goes on, away from the box.
+        for _ in 0..100 {
+            world.mac.moves_the_pointer();
+            world.pass(0.02).await;
         }
         assert_eq!(world.does().await, ["tab"], "{said:?}");
         world.sees(|read| read.asks.is_none() && read.drawings == 0).await;

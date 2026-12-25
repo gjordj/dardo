@@ -8,7 +8,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use dardo_eyes::{Seen, Sight};
-use dardo_hands::{Hands, Stroke, Takeover, Tolerance};
+use dardo_hands::{Hands, Stops, Stroke, Takeover, Tolerance};
 use dardo_kernel::Config;
 use dardo_kernel::config::{Env, Words};
 use dardo_kernel::connection::Connection;
@@ -156,8 +156,8 @@ pub trait Mac {
 }
 
 pub trait Guard {
-    /// Whether there is something now that they can interrupt.
-    fn heed(&self, busy: bool);
+    /// Whether there is something now that they can interrupt, and with what.
+    fn heed(&self, stops: Stops);
 
     fn tolerate(&self, tolerance: Tolerance);
 
