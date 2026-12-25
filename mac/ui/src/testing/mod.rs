@@ -7,7 +7,7 @@ pub mod samples;
 use dardo_app::{Settings, View, Wish};
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
-use objc2_app_kit::NSButton;
+use objc2_app_kit::{NSButton, NSColor};
 use objc2_foundation::NSSize;
 
 use crate::page::{Control, Kind, Page, Seconds, ToPress};
@@ -25,6 +25,8 @@ pub use picture::OffScreen;
 /// What there is of it in the menu bar, without one, and how large that is.
 pub fn in_the_menu_bar(view: &View, own: &Own, mtm: MainThreadMarker) -> (Retained<NSButton>, NSSize) {
     let button = NSButton::new(mtm);
+    // What stands in the menu bar has the colour of its letters.
+    button.setContentTintColor(Some(&NSColor::labelColor()));
     button.setBordered(false);
     let used = beside_the_icon(view, || own.clock);
     let number = used.as_ref().map_or("", |(number, _)| number);
