@@ -9,6 +9,7 @@
 mod named;
 mod rows;
 
+use std::borrow::Cow;
 use std::cmp::Reverse;
 use std::collections::HashSet;
 use std::sync::LazyLock;
@@ -59,11 +60,11 @@ pub fn in_english(text: &str) -> Vec<String> {
     let marked = nfkc(&lower(text));
     let bare = without_marks(&marked);
     let runs_on = marked.contains(|c: char| c >= FIRST_THAT_RUNS_ON);
-    let said = |row: &Spoken| if row.writing.needs_marks { &marked } else { &bare };
+    let said = |row: &Spoken| row.writing.that_count(&marked, &bare);
     let rows = || TABLE.iter().filter(|row| row.writing.runs_on == runs_on);
-    let mut read = agreed(rows().filter_map(|row| row.read(said(row))));
+    let mut read = agreed(rows().filter_map(|row| row.read(&said(row))));
     if read.is_empty() {
-        read = agreed(rows().filter_map(|row| Some(vec![row.read_with_a_name(text, said(row))?])));
+        read = agreed(rows().filter_map(|row| Some(vec![row.read_with_a_name(text, &said(row))?])));
     }
     let mark = if text.ends_with(QUESTION_MARKS) { "?" } else { "" };
     read.into_iter().map(|said| said + mark).collect()
@@ -79,15 +80,15 @@ fn agreed(mut read: impl Iterator<Item = Vec<String>>) -> Vec<String> {
     }
 }
 
-/// The letters that count, where marks do or do not.
-fn letters(said: &str, needs_marks: bool) -> String {
-    let marked = nfkc(&lower(said));
-    if needs_marks { marked } else { without_marks(&marked) }
+fn is_sign(c: char) -> bool {
+    !c.is_alphanumeric()
 }
 
 /// How a language is written.
 struct Writing {
     needs_marks: bool,
+    /// Where marks do not count but at the end of a word, these do.
+    marked_ends: Vec<String>,
     runs_on: bool,
     /// The forms of a word, each with the one that it is read as. In the order of the alphabet where there are spaces.
     forms: Vec<(String, String)>,
@@ -141,6 +142,7 @@ impl Writing {
     fn new(row: &Row, answers: &Answers) -> Writing {
         let mut writing = Writing {
             needs_marks: answers.needs_marks,
+            marked_ends: row.marked_ends.iter().flat_map(|ends| ways(ends)).collect(),
             runs_on: answers.runs_on,
             forms: vec![],
         };
@@ -168,7 +170,27 @@ impl Writing {
     }
 
     fn letters(&self, said: &str) -> String {
-        letters(said, self.needs_marks)
+        let marked = nfkc(&lower(said));
+        self.that_count(&marked, &without_marks(&marked)).into_owned()
+    }
+
+    /// Of the same words with all their marks and `bare` of them, the letters that count here.
+    fn that_count<'a>(&self, marked: &'a str, bare: &'a str) -> Cow<'a, str> {
+        let ends = &self.marked_ends;
+        if self.needs_marks {
+            return marked.into();
+        }
+        if !ends.iter().any(|end| marked.contains(end.as_str())) {
+            return bare.into();
+        }
+        let words = marked.split_inclusive(is_sign).map(|word| {
+            let letters = word.trim_end_matches(is_sign);
+            match ends.iter().any(|end| letters.ends_with(end.as_str())) {
+                true => word.to_owned(),
+                false => without_marks(word),
+            }
+        });
+        words.collect::<String>().into()
     }
 
     /// Every way in these patterns, in the letters that count.
@@ -179,7 +201,6 @@ impl Writing {
 
     /// The words, or where they run on the letters. `letters`: those that count.
     fn words<'a>(&'a self, letters: &'a str) -> impl Iterator<Item = &'a str> {
-        let is_sign = |c: char| !c.is_alphanumeric();
         let words = letters.split_inclusive(move |c: char| self.runs_on || is_sign(c));
         let words = words.map(move |word| word.trim_end_matches(is_sign));
         words.filter(|word| !word.is_empty())

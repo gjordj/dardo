@@ -877,6 +877,42 @@ fn what_they_are_doing_themselves_is_no_order() {
     assert_the_same(&ASKED, &asked);
 }
 
+/// In French "it is done" and "do it" differ in the mark on the last letter. The ear writes it.
+#[test]
+fn what_is_done_already_is_no_order() {
+    let said = [
+        "Collé !",
+        "Copié !",
+        "Copiée.",
+        "Rechargé.",
+        "Fermé l’onglet.",
+        "Coupé le son.",
+        "Baissé le volume.",
+        "Pausé.",
+        "Envoyé !",
+        // In Spanish it was they who did it.
+        "Copié.",
+        "Pausé la música.",
+    ];
+    assert_for_the_model(ASKED, &said);
+    assert_for_the_model(after("type \"hello\""), &said);
+    // Other words end in that letter, too, and not everybody writes the mark.
+    let others = [
+        ("Copy.", &["Copie !", "Copier"][..]),
+        ("Paste.", &["Colle !", "Coller"]),
+        (
+            "Turn up the brightness.",
+            &["Augmente la luminosité.", "augmente la luminosite"],
+        ),
+        ("Press enter.", &["Appuie sur entrée.", "appuie sur entree"]),
+        (
+            "Scroll to the bottom.",
+            &["Rola até o fim da página.", "rola ate o fim"],
+        ),
+    ];
+    assert_the_same(&ASKED, &others);
+}
+
 /// What more may follow waits for the end of the sentence, in ultra fast, too.
 #[test]
 fn what_may_go_on_is_not_sent_at_the_first_pause() {
