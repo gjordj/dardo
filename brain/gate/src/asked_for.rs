@@ -900,6 +900,13 @@ pub fn refers_back(words: &str) -> bool {
     BACK.is_match(&plain(words))
 }
 
+/// "Paga las que faltan": some of what they asked for before may be done. "Read the rest of it" says that, too, so it is
+/// not enough to let anything go that they want no more.
+pub fn is_for_the_rest(words: &str) -> bool {
+    static REST: LazyLock<Regex> = LazyLock::new(|| word(&[tables::THE_REST]));
+    REST.is_match(&plain(words))
+}
+
 #[cfg(test)]
 mod tests {
     use Effect::{Closes, Deletes, Leaves, Pays, Sends, SignsIn};

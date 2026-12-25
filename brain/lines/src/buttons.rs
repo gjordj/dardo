@@ -114,13 +114,14 @@ pub fn does(name: &str) -> Does {
 /// Whether a button of this name puts one thing into a basket, in any of the languages: also "Add to cart, Ethiopia,
 /// 250 g".
 pub fn fills_a_basket(name: &str) -> bool {
-    static WORDS: LazyLock<Vec<String>> = LazyLock::new(|| {
-        let words = NAMES[row_of("Add to Cart")].words.into_iter();
-        let words = words.flat_map(|words| words.split('|')).map(plain);
-        words.filter(|word| !word.is_empty()).collect()
-    });
-    let name = plain(name);
-    WORDS.iter().any(|words| name.contains(words.as_str()))
+    static WORDS: LazyLock<Vec<String>> = LazyLock::new(|| of_row("Add to Cart"));
+    has_any(&WORDS, name)
+}
+
+/// The same of what did not work: also "Try again with another card".
+pub fn tries_again(name: &str) -> bool {
+    static WORDS: LazyLock<Vec<String>> = LazyLock::new(|| of_row("Retry"));
+    has_any(&WORDS, name)
 }
 
 /// "Buy now", in any of the languages. "Pay" and "Place order" are for all that somebody has chosen, and this can be for
@@ -134,6 +135,19 @@ pub fn buys(name: &str) -> bool {
 /// `word`: an English one of the table.
 fn row_of(word: &str) -> usize {
     MEANINGS[&plain(word)][0].row
+}
+
+/// All that mean the same as that one, as [`plain`] writes them.
+fn of_row(word: &str) -> Vec<String> {
+    let words = NAMES[row_of(word)].words.into_iter();
+    let words = words.flat_map(|words| words.split('|')).map(plain);
+    words.filter(|word| !word.is_empty()).collect()
+}
+
+/// There can be more in the name.
+fn has_any(words: &[String], name: &str) -> bool {
+    let name = plain(name);
+    words.iter().any(|words| name.contains(words.as_str()))
 }
 
 /// What is written on the buttons that do this, in all of the languages.
@@ -274,6 +288,25 @@ mod tests {
             ("", false, false),
         ] {
             assert_eq!((buys(name), fills_a_basket(name)), (buys_it, fills), "{name}");
+        }
+    }
+
+    #[test]
+    fn what_did_not_work_is_tried_again() {
+        for name in [
+            "Try Again",
+            "Retry payment",
+            "Reintentar",
+            "Volver a intentarlo",
+            "Inténtalo otra vez con otra tarjeta",
+            "Erneut versuchen",
+            "もう一度試す",
+            "Spróbuj ponownie",
+        ] {
+            assert!(tries_again(name), "{name}");
+        }
+        for name in ["Cancel", "Volver a la tienda", "Pay now", "Again", ""] {
+            assert!(!tries_again(name), "{name}");
         }
     }
 

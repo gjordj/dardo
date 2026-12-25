@@ -77,7 +77,7 @@ mod word_tables;
 pub mod words;
 mod yes_or_no;
 
-pub use asked_for::{AskedFor, names_what_not, refers_back, says_yes_to};
+pub use asked_for::{AskedFor, is_for_the_rest, names_what_not, refers_back, says_yes_to};
 pub use asks_first::asks_first;
 pub use effect::{Effect, Effects};
 pub use fields::{
@@ -90,6 +90,8 @@ pub use question::{nothing_paid, to_pay};
 pub use reply::{Matter, Question, Reply, is_an_answer, is_yes_or_no};
 pub use several::{Others, takes_off, what_of_the_others};
 pub use still::{costs_the_same, is_still};
+pub use sum::pays_for;
+pub use total::is_worth;
 pub use typed_line::leaves_field_at;
 pub use verdict::{Action, Verdict};
 pub use warm::warm;

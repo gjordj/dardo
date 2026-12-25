@@ -1561,6 +1561,34 @@ async fn after_something_that_pays_the_next_one_waits_for_a_yes() {
     assert_eq!(desk.asked(), ["¿Lo borro?"], "that is no money");
 }
 
+/// The page says that it did not work, and there "Try again" is what pays. The rest of it is as free as ever.
+#[tokio::test]
+async fn after_a_payment_another_try_pays() {
+    let asked = || AskedFor::in_words("paga la factura");
+    let pressed = "Ya he pulsado «Pagar» y no sé si se ha pagado. ";
+    for asks in WAYS {
+        let mut desk = desk();
+        desk.settings.asks = asks;
+        desk.settings.may.pays = true;
+        for (name, asked_for, question) in [
+            ("Reintentar", asked(), None),
+            ("Reintentar", asked().with_another_try(true), Some(String::new())),
+            (
+                "Try again with another card",
+                asked().with_a_payment(Some("Pagar".to_owned())),
+                Some(pressed.to_owned()),
+            ),
+            ("Volver a la tienda", asked().with_another_try(true), None),
+        ] {
+            desk.user.asked_for.replace(asked_for);
+            let verdict = judged(&desk.gate(), "", "click 5 5", Some(&button(name))).await;
+            let says = question.map(|before| format!("asked: {before}¿Pulso «{name}»? Di «sí, paga»"));
+            assert_eq!(verdict.pays, says.is_some(), "{name}");
+            assert_eq!(desk.heard()[1..], Vec::from_iter(says), "{name}, {asks:?}");
+        }
+    }
+}
+
 /// After the first one the page may have gone on because it is paid. The model can have read there that it was refused, and
 /// be wrong about it.
 #[tokio::test]

@@ -180,6 +180,9 @@ pub(crate) const MOVES_MONEY: &[&str] = &[
     "faire un don|vendre|spenden|einzahlen|auszahlen|verkaufen|doar|пожертвовать|продать",
 ];
 
+/// In the name of a button that pays it goes on with how, and not with what for: "Pay with PayPal".
+pub(crate) const HOW_THEY_PAY: &str = "with|by|via|using|con|mediante|avec|par|mit|per|com|met|przez|με|qua|bang";
+
 /// What goes out when a button with an amount or one of these on it sends or
 /// agrees. Whole words.
 pub(crate) const MONEY: &[&str] = &[
@@ -902,6 +905,10 @@ pub(crate) const FOR_ME: &[&str] = &[
 /// It goes on with the request before.
 pub(crate) const REFERS_BACK: &str =
     "tambien|tampoco|lo mismo|otra vez|de nuevo|too|also|as well|the same|again|one more|uno mas|una mas";
+
+/// Something of what they asked for before is still to be done.
+pub(crate) const THE_REST: &str = "(?:el|lo|los|las) (?:resto|demas|otr[oa]s|que (?:falta|queda)n?)|\
+     the (?:rest|remaining|others?|other ones?)|what(?:'s| is) left";
 
 /// Words of a yes.
 pub(crate) const YES: &[&str] = &[

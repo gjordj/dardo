@@ -42,24 +42,22 @@ const WITH_TAX: &str = "\
 fn names(language: Language) -> &'static str {
     match language {
         Language::English => {
-            "(?:grand |order |final )?total|total (?:amount|price|cost|due|payable|to pay)|amount (?:due|payable|to pay)|\
+            "(?:grand |order |final )?total|total (?:amount|price|cost)|(?:total |amount |total amount )(?:due|payable|to pay)|\
              payment amount|amount of (?:the |your )?payment|\
              (?:total |total due |amount due |due |to pay |you pay )(?:today|now)|(?:balance )?due|\
-             (?:left |remaining )?to pay|you pay"
+             to pay|you pay"
         }
         Language::Spanish => {
             "(?:importe |precio |coste )?total|total (?:del pedido|pedido|de la compra|compra|final|general)|\
-             (?:total |importe |cantidad |resto )?a pagar(?: hoy| ahora)?|total (?:hoy|ahora)|pendiente de pago|\
-             importe del pago"
+             (?:total |importe |cantidad )?a pagar(?: hoy| ahora)?|total (?:hoy|ahora)|importe del pago"
         }
         Language::French => {
             "(?:montant |prix )?total|total (?:à payer|de la commande|commande|final|général)|\
-             (?:montant |net |reste )?à payer|montant du paiement"
+             (?:montant |net )?à payer|montant du paiement"
         }
         Language::German => {
-            "gesamt(?:summe|betrag|preis|kosten)?|total|end(?:betrag|summe|preis)|rechnungsbetrag|restbetrag|\
-             zahl(?:ungs)?betrag|\
-             (?:noch )?zu zahlen(?:der betrag)?"
+            "gesamt(?:summe|betrag|preis|kosten)?|total|end(?:betrag|summe|preis)|rechnungsbetrag|\
+             zahl(?:ungs)?betrag|zu zahlen(?:der betrag)?"
         }
         Language::Italian => {
             "(?:importo |prezzo )?totale|totale (?:ordine|dell.ordine|da pagare|complessivo|finale|generale)|\
@@ -70,7 +68,7 @@ fn names(language: Language) -> &'static str {
              (?:valor )?a pagar|valor do pagamento"
         }
         Language::Dutch => {
-            "(?:eind)?totaal|totaal(?:bedrag|prijs)|eindbedrag|(?:totaal |nog )?te betalen(?: bedrag)?|\
+            "(?:eind)?totaal|totaal(?:bedrag|prijs)|eindbedrag|(?:totaal )?te betalen(?: bedrag)?|\
              beta(?:al|lings)bedrag"
         }
         Language::Polish => {
@@ -97,38 +95,42 @@ fn names(language: Language) -> &'static str {
     }
 }
 
-/// What a page calls a part of it: what is left, what is outstanding, a deposit, and what is paid now of more. Nobody can
-/// tell whether that part goes out by this button or all but that part, so none of these is ever the sum: a "remaining
+/// What stands beside a total and is not that: what is left, what is owed, also from before, a deposit, and what is paid
+/// now of more. Nobody can tell which of the two goes out by this button, so none of these is ever the sum: a "remaining
 /// balance" is mostly paid later, and at a bank the Greek "υπόλοιπο" is all that they have. "Pay now" is not here: that
 /// is the button.
-fn parts(language: Language) -> &'static str {
+fn others(language: Language) -> &'static str {
     match language {
         Language::English => {
-            "(?:total |amount |balance )?(?:remaining|outstanding|left)|(?:remaining|outstanding) (?:total|amount|balance)|\
+            "(?:total |amount |balance )?(?:remaining|outstanding|left)(?: to pay)?|\
+             (?:remaining|outstanding|previous|overdue|past due) (?:total|amount|balance)|\
              deposit(?: due)?(?: today| now)?|down payment|pay today|(?:due|paid|payable) (?:today|now)"
         }
         Language::Spanish => {
-            "(?:importe |total |cantidad )?(?:restante|pendiente)|(?:resto |queda |falta )?por pagar|resto|\
+            "(?:importe |total |cantidad |saldo |deuda )?(?:restante|pendiente|anterior)(?: de pago)?|deuda|\
+             (?:resto |queda |falta )?por pagar|resto(?: a pagar)?|\
              depósito|señal|anticipo|(?:pagas|se paga|pago) (?:hoy|ahora)"
         }
         Language::French => {
-            "(?:montant |total |solde )?restant(?: dû)?|solde dû|acompte|\
+            "(?:montant |total |solde )?restant(?: dû)?|solde (?:dû|antérieur|précédent)|reste(?: à payer| dû)?|acompte|\
              (?:à payer|payable|dû) (?:aujourd.hui|maintenant)"
         }
         Language::German => {
-            "(?:noch )?offen(?:er betrag)?|verbleibend(?:er betrag)?|restsumme|anzahlung|\
+            "(?:noch )?offen(?:er betrag)?|verbleibend(?:er betrag)?|rest(?:summe|betrag)|anzahlung|\
+             noch zu (?:zahlen|bezahlen)(?:der betrag)?|rückstand|\
              (?:heute|jetzt|sofort) (?:zu zahlen|zu bezahlen|zahlbar|fällig)|(?:zahlbar|fällig) (?:heute|jetzt|sofort)"
         }
         Language::Italian => {
-            "(?:importo |totale )?(?:residuo|rimanente|restante)|acconto|caparra|\
+            "(?:importo |totale |saldo )?(?:residuo|rimanente|restante|precedente|insoluto)|acconto|caparra|\
+             (?:resta|ancora) da pagare|\
              (?:da pagare|paghi) (?:oggi|ora|adesso|subito)"
         }
         Language::Portuguese => {
-            "(?:valor |total )?(?:restante|em falta|em aberto)|sinal|\
+            "(?:valor |total |saldo )?(?:restante|em falta|em aberto|anterior|devedor)|sinal|(?:falta|resta) pagar|\
              paga hoje|(?:a pagar|pagamento) (?:hoje|agora)"
         }
         Language::Dutch => {
-            "(?:resterend|openstaand)(?: bedrag)?|restbedrag|aanbetaling|\
+            "(?:resterend|openstaand)(?: bedrag)?|restbedrag|aanbetaling|nog te betalen(?: bedrag)?|\
              (?:vandaag|nu) te betalen|te betalen (?:vandaag|nu)"
         }
         Language::Polish => {
@@ -177,15 +179,13 @@ pub(crate) fn total<'a>(listed: &'a [Element], button: &Element) -> Option<&'a s
         .iter()
         .map(|(total, _)| total.area)
         .max_by_key(|area| area.y + area.h)?;
-    (is_all && !has_a_part(&texts, first) && !is_less_by_now(&texts, last, it.area)).then_some(first)
+    (is_all && !has_another(&texts, first) && !is_less_by_now(&texts, last, it.area)).then_some(first)
 }
 
-/// A part of `all` is named, too, and by this button may go out no more than that. One that is more is about something
-/// else, as what a car costs that they break.
-fn has_a_part(texts: &[&Element], all: &str) -> bool {
-    let is_less = |sum: &&str| cents(sum).zip(cents(all)).is_none_or(|(part, all)| part < all);
-    let mut parts = texts.iter().filter(|text| is_a_part(words(text)));
-    parts.any(|part| sums_of(part, texts).is_none_or(|sums| sums.iter().any(is_less)))
+/// Something else than `all` is to be paid, too: a deposit now, or more, with what was owed before.
+fn has_another(texts: &[&Element], all: &str) -> bool {
+    let mut others = texts.iter().filter(|text| is_another(words(text)));
+    others.any(|other| sums_of(other, texts).is_none_or(|sums| sums.iter().any(|sum| !is_worth(sum, all))))
 }
 
 /// Something is taken off between the last total and the button, as a gift card is, and nobody says what is left. What
@@ -203,8 +203,8 @@ fn is_for_one_of_many(listed: &[Element], it: &Element) -> bool {
     let words = |one: &Element| only_words(one.name()).unwrap_or_default();
     let is_beside = |other: &&Element| BUTTONS.contains(&other.role.as_str()) && other.dialog == it.dialog;
     let mut others = listed.iter().filter(is_beside);
-    let is_another = |other: &Element| !is_still(it, other) && only_pays(&words(other));
-    only_buys(&words(it)) && others.any(|other| fills_a_basket(other.name()) || is_another(other))
+    let is_beside_it = |other: &Element| !is_still(it, other) && only_pays(&words(other));
+    only_buys(&words(it)) && others.any(|other| fills_a_basket(other.name()) || is_beside_it(other))
 }
 
 /// Of a bill they can pay another sum than the one that is due, and that stands in a field.
@@ -222,6 +222,11 @@ fn is_typed_otherwise(listed: &[Element], it: &Element, sum: &str) -> bool {
     let has_a_number = |field: &&Element| field.value.contains(char::is_numeric);
     let mut fields = listed.iter().filter(is_a_field).filter(has_a_number).filter(says_a_sum);
     fields.any(|field| cents(&field.value) != cents(sum))
+}
+
+/// The same sum, also when two pages write it in two ways, as "18,40 €" and "€18.40".
+pub fn is_worth(one: &str, other: &str) -> bool {
+    is_as_much(one, other) || cents(one).zip(cents(other)).is_some_and(|(one, other)| one == other)
 }
 
 /// "84.20" is as much as "$84.20", and "100" as much as "100,00 €".
@@ -243,9 +248,9 @@ pub(crate) fn is_a_total(text: &str) -> bool {
     is_exact && is_called(text, &NAME)
 }
 
-/// The same of a part of it, however it is written.
-pub(crate) fn is_a_part(text: &str) -> bool {
-    static NAME: LazyLock<Regex> = LazyLock::new(|| one_of(parts));
+/// The same of what is none, however it is written.
+pub(crate) fn is_another(text: &str) -> bool {
+    static NAME: LazyLock<Regex> = LazyLock::new(|| one_of(others));
     is_called(text, &NAME)
 }
 
@@ -553,27 +558,24 @@ mod tests {
         assert_eq!(total(&shop("Pagar", &texts), &element("AXButton", "Pagar")), None);
     }
 
-    /// A hotel takes a part of it now, or something was paid before. By the same button can go out one of them or the
-    /// other: such a part takes the sum away, and gives none.
+    /// A hotel takes a part of it now, something was paid before, or is owed from before. By the same button can go out one
+    /// of them or the other: that takes the sum away, and gives none.
     #[test]
-    fn a_part_of_the_total_is_never_the_sum() {
+    fn what_is_owed_or_left_is_never_the_sum() {
         for (language, names) in [
             (
                 Language::English,
-                ["Remaining balance", "Deposit due today", "Pay today"],
+                ["Remaining balance", "Deposit due today", "Left to pay"],
             ),
             (
                 Language::Spanish,
-                ["Resto por pagar", "Importe pendiente", "Pagas ahora"],
+                ["Resto a pagar", "Importe pendiente", "Pendiente de pago"],
             ),
-            (Language::French, ["Solde restant dû", "Acompte", "À payer aujourd’hui"]),
-            (Language::German, ["Noch offen", "Anzahlung", "Heute zu zahlen"]),
+            (Language::French, ["Solde restant dû", "Acompte", "Reste à payer"]),
+            (Language::German, ["Restbetrag", "Anzahlung", "Noch zu zahlen"]),
             (Language::Italian, ["Importo residuo", "Caparra", "Da pagare oggi"]),
             (Language::Portuguese, ["Valor em falta", "Sinal", "A pagar hoje"]),
-            (
-                Language::Dutch,
-                ["Resterend bedrag", "Aanbetaling", "Vandaag te betalen"],
-            ),
+            (Language::Dutch, ["Resterend bedrag", "Aanbetaling", "Nog te betalen"]),
             (
                 Language::Polish,
                 ["Pozostało do zapłaty", "Zaliczka", "Do zapłaty dzisiaj"],
@@ -594,18 +596,19 @@ mod tests {
                     total(&shop("Pay now", texts), &element("AXButton", "Pay now")).map(str::to_owned)
                 };
                 let all = [("Total", 500, 160), ("€50.00", 700, 160)];
-                for (part, says) in [
+                for (other, says) in [
                     ("€30.00", None),
-                    // It says the same with another word, or it is about something else: a car that they break.
+                    // This bill, and the one before it.
+                    ("€84.20", None),
+                    // It says the same with another word.
                     ("€50", Some("€50.00")),
-                    ("€1,000.00", Some("€50.00")),
                     // Nobody can tell how much that is.
                     ("from €30.00", None),
                 ] {
-                    let part = [(name, 500, 190), (part, at, 190)];
-                    let texts = [&all[..], &part].concat();
+                    let other = [(name, 500, 190), (other, at, 190)];
+                    let texts = [&all[..], &other].concat();
                     assert_eq!(sum(&texts).as_deref(), says, "{language:?}: {texts:?}");
-                    assert_eq!(sum(&part), None, "{language:?}: {part:?}");
+                    assert_eq!(sum(&other), None, "{language:?}: {other:?}");
                 }
             }
         }

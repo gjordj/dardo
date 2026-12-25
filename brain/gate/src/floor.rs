@@ -7,6 +7,7 @@
 use std::slice;
 use std::sync::Arc;
 
+use dardo_lines::buttons::tries_again;
 use dardo_lines::{Command, Element, quote};
 use dardo_text::text::prefix;
 
@@ -90,6 +91,8 @@ fn risky_target<'a>(element: &'a Arc<Element>, asked: &AskedFor) -> Option<Asks<
         true => effects_on_files(text),
         false => effects(text),
     };
+    // The page says that it did not work, or nothing yet, and there it pays once more.
+    let is_the_next_try = asked.may_be_paid() && names.iter().any(|name| tries_again(name));
     let does = |name| read(name).into_iter().chain(button_does(name));
     let mut by_name: Effects = names.into_iter().flat_map(does).collect();
     let mut by_dialog = Effects::new();
@@ -104,7 +107,8 @@ fn risky_target<'a>(element: &'a Arc<Element>, asked: &AskedFor) -> Option<Asks<
     let has_said_it = [Effect::Deletes, Effect::Leaves]
         .iter()
         .any(|does| by_dialog.contains(does));
-    if !has_said_it && (is_beside_it || asked.speaks_of_paying()) && may_pay(element, asked) {
+    let may_pay = || (is_beside_it || asked.speaks_of_paying()) && may_pay(element, asked);
+    if is_the_next_try || !has_said_it && may_pay() {
         by_name.insert(Effect::Pays);
     }
     let mut why = format!("target is {}", element.describe());
