@@ -2,17 +2,20 @@
 
 use dardo_text::tongue::Tongue;
 
-use crate::asked_for::{is_no, only_refuses};
+use crate::asked_for::{is_no, only_refuses, says_yes_to};
+use crate::effect::Effects;
 use crate::rows::says_ja;
 use crate::yes_or_no::{agrees, agrees_to_send, is_neither, lets_go, says_to_pay, says_to_send};
 
 /// A line that waits for the user.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Question {
     pub name: String,
     /// It runs in a moment, unless they say something else than yes.
     pub by_itself: bool,
     pub matter: Matter,
+    /// Nothing when nobody told what it does.
+    pub does: Effects,
     /// What is known of the languages that they speak.
     pub tongue: Tongue,
 }
@@ -85,7 +88,10 @@ impl Question {
         } else if is_no(words) {
             Some(Reply::No)
         } else {
-            self.by_itself.then(|| Reply::Else(words.to_owned()))
+            // "Envíalo" is to this as well, and it deletes.
+            let asks_for_another = || self.matter == Matter::Line && lets_go(words);
+            let is_to_this = self.by_itself || seen.is_some_and(|seen| seen.is_same(self)) && asks_for_another();
+            is_to_this.then(|| Reply::Else(words.to_owned()))
         }
     }
 
@@ -99,7 +105,7 @@ impl Question {
         let without_spanish = matches!(self.tongue, Tongue::OnlyEnglish | Tongue::Other(_) | Tongue::Neither);
         let is_ja = || without_spanish && says_ja(words);
         match self.matter {
-            Matter::Line => lets_go(words) || is_ja(),
+            Matter::Line => says_yes_to(words, &self.does) || is_ja(),
             Matter::Money => says_to_pay(words),
             Matter::Messages { talked_since: true } => says_to_send(words),
             Matter::Messages { talked_since: false } => agrees_to_send(words) || is_ja(),
@@ -130,6 +136,7 @@ mod tests {
     use dardo_text::answers::ToSay;
 
     use super::*;
+    use crate::effect::Effect;
 
     #[test]
     fn an_answer_asks_for_nothing_else() {
@@ -188,8 +195,7 @@ mod tests {
         let named = |name: &str, by_itself| Question {
             name: name.into(),
             by_itself,
-            matter: Matter::Line,
-            tongue: Tongue::Unknown,
+            ..Question::default()
         };
         let reply = |by_itself, words: &str| {
             let question = named("ask_2", by_itself);
@@ -250,6 +256,53 @@ mod tests {
         }
     }
 
+    /// They were asked whether to send it, and it was sent.
+    #[test]
+    fn a_word_for_something_else_is_no_yes() {
+        use Effect::{Closes, Deletes, Itself, Leaves, Pays, Sends, SignsIn};
+        for (does, words, is_yes) in [
+            (&[Sends][..], "Envíalo.", true),
+            (&[Sends], "Sí, envíalo ya.", true),
+            (&[Sends], "Sigue.", true),
+            (&[Sends], "Pulsa enter.", true),
+            (&[Sends], "Bórralo.", false),
+            (&[Sends], "Sí, bórralo.", false),
+            (&[Sends], "Delete it.", false),
+            (&[Sends], "Ciérralo.", false),
+            (&[SignsIn], "Cancel my order.", false),
+            (&[Deletes], "Sí, bórrala.", true),
+            (&[Deletes], "Envíala.", false),
+            (&[Deletes], "OK, send it please.", false),
+            (&[Closes], "Ciérrala.", true),
+            (&[Closes], "Quítala.", true),
+            (&[Leaves, Closes], "Mándala.", false),
+            // It is asked about all that it does.
+            (&[Sends, Deletes], "Bórralo.", true),
+            (&[Sends], "Envíalo, ciérralo.", true),
+            (&[Sends, Pays], "Bórralo.", false),
+            // Nobody knows what it does.
+            (&[], "Bórralo.", true),
+            (&[Itself], "Bórralo.", true),
+        ] {
+            for by_itself in [false, true] {
+                let question = |name: &str| Question {
+                    name: name.into(),
+                    by_itself,
+                    does: does.iter().copied().collect(),
+                    ..Question::default()
+                };
+                let (now, before) = (question("ask_2"), question("ask_1"));
+                let other = Some(Reply::Else(words.into()));
+                let is = if is_yes { Some(Reply::Yes) } else { other.clone() };
+                assert_eq!(now.reply(words, Some(&now)), is, "{does:?}: {words}");
+                assert_eq!(now.stays_or_goes(words), is_yes, "{does:?}: {words}");
+                // They began before it was there.
+                let is = other.filter(|_| by_itself && !is_yes);
+                assert_eq!(now.reply(words, Some(&before)), is, "{does:?}: {words}");
+            }
+        }
+    }
+
     /// "Vale" pays nothing, and stops no payment that goes by itself.
     #[test]
     fn money_goes_by_a_yes_that_says_so() {
@@ -257,7 +310,7 @@ mod tests {
             name: name.into(),
             by_itself,
             matter: Matter::Money,
-            tongue: Tongue::Unknown,
+            ..Question::default()
         };
         let other = |words: &str| Some(Reply::Else(words.into()));
         for (words, says_too_little, waits, goes) in [
@@ -315,9 +368,8 @@ mod tests {
     fn messages_go_by_a_yes_to_them() {
         let messages = |talked_since| Question {
             name: "ask_2".into(),
-            by_itself: false,
             matter: Matter::Messages { talked_since },
-            tongue: Tongue::Unknown,
+            ..Question::default()
         };
         let (now, later) = (messages(false), messages(true));
         for (words, at_once, after_that) in [
@@ -362,9 +414,9 @@ mod tests {
             let reply = |words: &str, is_money| {
                 let question = Question {
                     name: "ask_4".into(),
-                    by_itself: false,
                     matter: if is_money { Matter::Money } else { Matter::Line },
                     tongue,
+                    ..Question::default()
                 };
                 question.reply(words, Some(&question))
             };
@@ -385,9 +437,8 @@ mod tests {
         let reply = |tongue, words: &str| {
             let question = Question {
                 name: "ask_2".into(),
-                by_itself: false,
-                matter: Matter::Line,
                 tongue,
+                ..Question::default()
             };
             question.reply(words, Some(&question))
         };

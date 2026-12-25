@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use dardo_gate::{Keyboard, Matter, Question, Reply, is_still};
+use dardo_gate::{Effects, Keyboard, Matter, Question, Reply, is_still};
 use dardo_instant::Last;
 use dardo_kernel::SessionClock;
 use dardo_kernel::job::unless;
@@ -62,6 +62,8 @@ pub struct Client {
     /// The line that waits for the user goes by itself.
     announced: Cell<bool>,
     matter: Cell<Matter>,
+    /// What the line that waits would do, if anybody knows.
+    does: RefCell<Effects>,
     /// The same question in other words, for who says yes and not to what.
     again: RefCell<Option<Again>>,
     /// For their ears: whether one waited when they began to talk.
@@ -78,6 +80,7 @@ struct Asks {
     /// The app says yes for them, unless they say something while it counts down.
     by_itself: bool,
     matter: Matter,
+    does: Effects,
     /// What they are asked once they said yes, and not to what.
     again: Option<String>,
     /// The time that they have, unless it is about money.
@@ -106,6 +109,7 @@ impl Client {
             confirms: Waiting::default(),
             announced: Cell::default(),
             matter: Cell::default(),
+            does: RefCell::default(),
             again: RefCell::default(),
             asked,
             sent: Sent::default(),
@@ -158,6 +162,7 @@ impl Client {
             name,
             by_itself: self.announced.get(),
             matter: self.matter.get(),
+            does: self.does.borrow().clone(),
             tongue: self.tongue.get(),
         })
     }
@@ -266,18 +271,20 @@ impl Client {
     /// `by_itself`: the app says yes for them, unless they say something while it
     /// counts down.
     pub async fn confirm(&self, line: Option<LineId>, summary: String, by_itself: bool) -> Reply {
-        self.asks(line, summary, by_itself, None, pending()).await
+        self.asks(line, summary, by_itself, None, Effects::new(), pending())
+            .await
     }
 
     /// The same. `pays`: money goes out by it, and this is what they are asked once they
     /// said yes and not that it pays. Such a question waits until they answer, or until
-    /// what it is about is `gone`.
+    /// what it is about is `gone`. `does`: what the line does, if anybody knows.
     pub async fn asks(
         &self,
         line: Option<LineId>,
         summary: String,
         by_itself: bool,
         pays: Option<String>,
+        does: Effects,
         gone: impl Future<Output = ()>,
     ) -> Reply {
         let asks = Asks {
@@ -285,6 +292,7 @@ impl Client {
             summary,
             by_itself,
             matter: pays.as_ref().map_or(Matter::Line, |_| Matter::Money),
+            does,
             again: pays.filter(|_| !by_itself),
             within: CONFIRMS_WITHIN,
         };
@@ -300,6 +308,7 @@ impl Client {
             summary,
             by_itself: false,
             matter: Matter::Messages { talked_since: false },
+            does: Effects::new(),
             again: Some(again),
             within: PAST_LASTS,
         };
@@ -312,6 +321,7 @@ impl Client {
             summary,
             by_itself,
             matter,
+            does,
             again,
             within,
         } = asks;
@@ -319,6 +329,7 @@ impl Client {
         let answer = self.confirms.listen(&id);
         self.announced.set(by_itself);
         self.matter.set(matter);
+        self.does.replace(does);
         self.wire.show(Label::Asking);
         let is_money = matter == Matter::Money;
         let request = ConfirmRequest {
@@ -752,7 +763,8 @@ mod tests {
         let (client, mut app) = client();
         let pay = |by_itself| {
             let (first, again) = ("Pay $5? Say “yes, pay”", "To pay, say “yes, pay”. Pay $5?");
-            client.asks(Some(7), first.into(), by_itself, Some(again.into()), pending())
+            let does = Effects::new();
+            client.asks(Some(7), first.into(), by_itself, Some(again.into()), does, pending())
         };
         let (answer, ()) = join(pay(false), async {
             let first = event_of(&mut app, "confirm.request");
@@ -864,7 +876,8 @@ mod tests {
         ] {
             let pays = pays.then(|| "To pay, say “yes, pay”. Pay $5?".into());
             let start = Instant::now();
-            let asks = client.asks(Some(7), "Pay $5?".into(), by_itself, pays, sleep(hour));
+            let does = Effects::new();
+            let asks = client.asks(Some(7), "Pay $5?".into(), by_itself, pays, does, sleep(hour));
             assert_eq!(asks.await, reply);
             let waited = if reply == Reply::Gone { hour } else { ANSWERS_WITHIN };
             assert_eq!(start.elapsed(), waited);

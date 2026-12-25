@@ -320,7 +320,8 @@ impl Confirm for RunHands {
                     let (since, id) = (self.clock.now(), self.line.get());
                     self.trace.asks(&ask.summary);
                     let gone = self.leaves(ask.on);
-                    let reply = self.client.asks(Some(id), ask.summary, ask.by_itself, ask.pays, gone);
+                    let (says, does) = (ask.summary, ask.does);
+                    let reply = self.client.asks(Some(id), says, ask.by_itself, ask.pays, does, gone);
                     let reply = reply.await;
                     self.trace.waited(self.clock.now() - since);
                     reply

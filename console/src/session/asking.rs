@@ -102,6 +102,7 @@ impl Client {
                 by_itself,
                 matter: if pays { Matter::Money } else { Matter::Line },
                 tongue: self.tongue,
+                ..Question::default()
             },
             summary: request.summary.clone(),
             behind: self.comes_forward(),

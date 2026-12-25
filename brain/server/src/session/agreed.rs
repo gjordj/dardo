@@ -4,7 +4,7 @@
 use std::mem::take;
 use std::slice::from_ref;
 
-use dardo_gate::{AskedFor, Others, Reply, asks_first, lets_go, what_of_the_others};
+use dardo_gate::{AskedFor, Effect, Others, Reply, asks_first, says_yes_to, what_of_the_others};
 use dardo_kernel::job::unless;
 use dardo_live::{Since, speaks_of, who_is};
 use dardo_text::text::len;
@@ -201,7 +201,7 @@ impl Agreed {
         self.asks_first |= asks_first(words);
         let means = self.others.max(what_of_the_others(words, &self.all()));
         // "Wait", and then "go on". After "only to Ada" that says nothing of the others.
-        let goes_on = lets_go(words) && means < Others::GetNone;
+        let goes_on = says_yes_to(words, &[Effect::Sends].into()) && means < Others::GetNone;
         self.others = if goes_on { Others::GoOn } else { means };
     }
 
@@ -601,6 +601,8 @@ mod tests {
             (&["espera"], [false, false]),
             (&["espera", "gracias"], [false, false]),
             (&["espera", "sigue"], [true, true]),
+            (&["espera", "vale, envíalo"], [true, true]),
+            (&["espera", "bórralos"], [false, false]),
             (&["no mandes más", "sigue"], [true, true]),
             (&["solo a Ada"], [false, false]),
             (&["only to Nora", "go on"], [false, false]),

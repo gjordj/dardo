@@ -24,7 +24,7 @@ use crate::fields::{is_mail, is_search};
 use crate::spoken::{any_name_of, begins, pattern, plain, whole, word};
 use crate::word_tables as tables;
 use crate::words::{is_for_a_message, names_cookies, pays_elsewhere};
-use crate::yes_or_no::{approves, says_no};
+use crate::yes_or_no::{approves, lets_go, says_no};
 
 static REQUESTS: LazyLock<Vec<(Effect, Regex)>> = LazyLock::new(|| {
     let read = |(effect, words): &(Effect, &[&str])| (*effect, word(words));
@@ -721,6 +721,18 @@ fn offers(told: &str) -> Effects {
     all.filter(|(_, words)| asks(words))
         .map(|(effect, _)| *effect)
         .collect()
+}
+
+/// To a line that does this, and waits for them, all that they said is a yes: "sí", and "envíalo"
+/// where it sends. "Bórralo" is none there. `does`: nothing when nobody knows it.
+pub fn says_yes_to(words: &str, does: &Effects) -> bool {
+    use Effect::{Closes, Deletes, Leaves, Pays, Sends, SignsIn};
+    // What goes out, and what goes away. Whoever asks for the one does not mean the other.
+    let (out, away) = ([Sends, Pays, SignsIn], [Deletes, Leaves, Closes]);
+    let is_only = |of: &Effects, these: [Effect; 3]| !of.is_empty() && of.iter().all(|it| these.contains(it));
+    let asks = AskedFor::in_words(words).wants.effects;
+    let is_another = is_only(&asks, away) && is_only(does, out) || is_only(&asks, out) && is_only(does, away);
+    lets_go(words) && !is_another
 }
 
 /// All that they said is a no: "no", "espera", "don't send it yet".

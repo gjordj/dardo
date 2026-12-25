@@ -7,7 +7,9 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use dardo_gate::{Action, Ask, AskedFor, Asks, Confirm, Gate, Keyboard, Landing, May, Reply, Settings, Verdict};
+use dardo_gate::{
+    Action, Ask, AskedFor, Asks, Confirm, Effect, Effects, Gate, Keyboard, Landing, May, Reply, Settings, Verdict,
+};
 use dardo_kernel::config::RiskCheck;
 use dardo_kernel::testing::ScriptedDecider;
 use dardo_kernel::{Decider, Platform};
@@ -33,6 +35,8 @@ struct User {
     heard: RefCell<Vec<String>>,
     /// Of the last question: what they are told when they say only yes to money.
     again: RefCell<Option<String>>,
+    /// The same: what they are told that it does.
+    does: RefCell<Effects>,
 }
 
 impl Confirm for User {
@@ -53,6 +57,7 @@ impl Confirm for User {
         let how = if ask.by_itself { "announced" } else { "asked" };
         self.heard.borrow_mut().push(format!("{how}: {}", ask.summary));
         self.again.replace(ask.pays);
+        self.does.replace(ask.does);
         Box::pin(async { self.says.take().unwrap_or(self.yes.get().into()) })
     }
 
@@ -2006,6 +2011,27 @@ async fn the_question_names_what_the_line_acts_on_whatever_made_it_ask() {
         let assessed = gate.assess(&cmd, None, "", &landing, true).await;
         gate.finalize(&cmd, assessed).await;
         assert_eq!(desk.asked(), [words]);
+    }
+}
+
+/// "Bórralo" is no yes to what sends. Of a command nobody knows what it does.
+#[tokio::test]
+async fn a_question_goes_with_what_the_line_does() {
+    let message = Arc::new(element("AXTextArea", "Mensaje a Ana"));
+    let terminal = Arc::new(element("AXTextArea", "Terminal 1, zsh"));
+    for (lines, on, does) in [
+        (&["press return"][..], &message, &[Effect::Sends][..]),
+        (&["click 5 5"], &button("Eliminar"), &[Effect::Deletes]),
+        (&["type \"rm old.txt\"", "press return"], &terminal, &[]),
+    ] {
+        let desk = desk();
+        desk.user.yes.set(true);
+        let gate = desk.gate();
+        for text in lines {
+            judged(&gate, "", text, Some(on)).await;
+        }
+        assert!(!desk.asked().is_empty(), "{lines:?}");
+        assert!(desk.user.does.borrow().iter().eq(does), "{lines:?}");
     }
 }
 

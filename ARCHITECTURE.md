@@ -175,6 +175,8 @@ When the user says several things, or something happens meanwhile, `live.rs` in
   so one is only there when it means the same wherever it is a word. "Ja" does not:
   it is a laugh in Spanish, and a yes only where the computer has no Spanish.
 - A line that waits takes a yes or a no, if it was there when they began to say it.
+  "Envíalo" is a yes to what sends. "Bórralo" is none there: the line does not run, and
+  the model hears it (`says_yes_to` in `brain/gate`).
   A lone word that is neither leaves a question waiting, and stops a countdown.
   More than that is a new request, and the line does not run. To money "sí" is
   nothing: it takes "sí, paga" (`says_to_pay` in `brain/gate`). Whoever says less gets

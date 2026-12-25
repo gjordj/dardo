@@ -58,6 +58,8 @@ pub struct Ask {
     ///
     /// [`says_to_pay`]: crate::says_to_pay
     pub pays: Option<String>,
+    /// Nothing when nobody knows it. A command that they read there can do anything.
+    pub does: Effects,
     /// What it would press, if anybody knows. Money that waits has no other end than their
     /// answer and this going away.
     pub on: Option<Arc<Element>>,
@@ -521,6 +523,7 @@ impl Gate {
             held: self.keyboard.held(),
             by_itself,
             pays: costs.then(|| says(PAY_AGAIN)),
+            does: does.filter(|_| runs.is_none()).cloned().unwrap_or_default(),
             on: verdict.target.clone(),
         }
     }

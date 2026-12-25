@@ -44,10 +44,9 @@ pub fn warm() {
 /// What they say to a line that waits for them.
 fn answer(words: &str, matter: Matter) {
     let line = Question {
-        name: String::new(),
-        by_itself: false,
         matter,
         tongue: Tongue::Neither,
+        ..Question::default()
     };
     line.reply(words, None);
     is_an_answer(words);

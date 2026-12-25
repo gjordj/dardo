@@ -236,6 +236,25 @@ async fn a_question_hears_a_yes_that_is_said_with_the_keys_held() {
     assert_eq!(world.states(), [ACTIVE, "done"]);
 }
 
+/// It asks whether to do the one, and they want the other. The model hears it.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn a_word_for_something_else_lets_nothing_go() {
+    for (button, words) in [("Send", "Bórralo."), ("Delete", "Envíala.")] {
+        let model = ScriptedModel::new(["click 10 10\n", "done \"ok\"\n"]);
+        let terms = json!({"mode": "background", "capabilities": ["ax.at"]});
+        let world = World::with(terms, model.clone(), judged_by_words());
+        world.app.there.replace(Some(named("AXButton", button)));
+        world.types("ordena el correo", false).await;
+        assert!(world.waits().is_some(), "{button}");
+        world.types(words, false).await;
+        assert_eq!(world.waits(), None, "{button}");
+        assert_eq!(world.app.lines(), ["done \"ok\""], "{button}");
+        let told = model.prompt(1);
+        assert!(told.contains(words), "{told}");
+        assert_eq!(world.states(), [ACTIVE, "done"], "{button}");
+    }
+}
+
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn a_no_that_is_said_with_the_keys_held_is_heard_at_once() {
     let lines = ScriptedModel::new(["press cmd+q\n"]);
