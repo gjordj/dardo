@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use dardo_gate::{AskedFor, Reply, approves, asks_first, is_yes_or_no, reader, refers_back};
 use dardo_lines::Element;
-use dardo_live::names_it;
+use dardo_live::{Since, names_it};
 use dardo_text::text::{len, suffix};
 
 use super::agreed::Agreed;
@@ -99,6 +99,8 @@ struct Said {
 pub struct Asked {
     /// Of one request, with what they said about it since.
     once: Option<RefCell<Cause>>,
+    /// While it was carried out, each time on a line of its own.
+    meanwhile: RefCell<String>,
     /// In a conversation: each time the user spoke, the last time last.
     said: RefCell<Vec<Said>>,
     /// What the model said last.
@@ -155,23 +157,34 @@ impl Asked {
         self.agreed.borrow_mut().get_or_insert_default().yes(to, is_left);
     }
 
-    /// The same of those who are left on a list that goes on as it was.
-    pub fn goes_on_with(&self, to: Vec<String>) {
-        let asks_first = self.asks_first();
-        self.agreed.borrow_mut().get_or_insert_default().goes_on(to, asks_first);
+    /// The same of those who are left on a list that goes on as it was. `since`: see
+    /// [`Since::said`].
+    pub fn goes_on_with(&self, to: Vec<String>, since: &str) {
+        let asks_first = self.asks_first(since);
+        let mut agreed = self.agreed.borrow_mut();
+        agreed.get_or_insert_default().goes_on(to, since, asks_first);
     }
 
-    /// They said of late that they want to be asked first. A yes since then was to one thing.
-    pub fn asks_first(&self) -> bool {
+    /// They said of late, or `since` they said yes to a list, that they want to be asked first.
+    /// A yes since then was to one thing.
+    pub fn asks_first(&self, since: &str) -> bool {
         let of_the_list = self.agreed.borrow().as_ref().is_some_and(Agreed::asks_first);
         let of_late = self.said.borrow().iter().any(|said| asks_first(&said.words));
-        of_the_list || of_late || self.cause().asked.asks_first()
+        of_the_list || of_late || since.lines().any(asks_first) || self.cause().asked.asks_first()
     }
 
-    /// They said of late that nothing is to go to this one.
-    pub fn leaves_out(&self, who: &str) -> bool {
-        let of_late = AskedFor::in_words(&lines(&self.said.borrow()));
-        of_late.leaves_out(who) || self.cause().asked.leaves_out(who)
+    /// See [`dardo_live::Desk::since_their_yes`]. What they had asked for in the first place the
+    /// model has read before it writes its list.
+    pub fn since_their_yes(&self) -> Since {
+        if let Some(agreed) = self.agreed.borrow().as_ref() {
+            return agreed.since();
+        }
+        let said = self.said.borrow();
+        let later = request(&said).get(1..).unwrap_or_default();
+        Since {
+            said: format!("{}{}", self.meanwhile.borrow(), lines(later)),
+            went_to: vec![],
+        }
     }
 
     /// The list of the model, each time that it changes. `open`: who has no message yet, of
@@ -300,6 +313,7 @@ impl Asked {
         self.says_of_the_list(words);
         if let Some(cause) = &self.once {
             cause.borrow_mut().asked.overhears(words);
+            *self.meanwhile.borrow_mut() += &format!("{words}\n");
         }
     }
 
@@ -312,6 +326,7 @@ impl Asked {
             // A model may have put that in words.
             cause.is_theirs = false;
             cause.asked.adds(asked);
+            *self.meanwhile.borrow_mut() += &format!("{more}\n");
         }
     }
 

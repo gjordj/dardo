@@ -21,7 +21,7 @@ use tokio::sync::Notify;
 use tokio::sync::mpsc::UnboundedSender;
 use tokio::time::{sleep, timeout};
 
-use crate::desk::{ActingTurn, Adds, Before, Delegated, Desk, News, Note, Order, Ordered};
+use crate::desk::{ActingTurn, Adds, Before, Delegated, Desk, News, Note, Order, Ordered, Since};
 use crate::eyes::Eyes;
 use crate::finder::Finder;
 use crate::plan::Plan;
@@ -202,6 +202,7 @@ pub struct FakeDesk {
     pub lists: RefCell<Vec<Vec<String>>>,
     /// And on each that went on without a question, since they had said yes to it.
     pub again: RefCell<Vec<Vec<String>>>,
+    pub since: RefCell<Since>,
     pub answers: RefCell<Vec<Reply>>,
     acting: Rc<Cell<bool>>,
     /// What was sent waits, for this reason.
@@ -428,7 +429,7 @@ impl Desk for FakeDesk {
     /// Like a session, it asks them in a turn of its own.
     fn agrees(&self, messages: Plan, before: Before) -> LocalBoxFuture<'_, Result<(), String>> {
         Box::pin(async move {
-            if before == Before::GoesOn {
+            if let Before::GoesOn(_) = before {
                 self.again.borrow_mut().push(messages.readers());
                 return Ok(());
             }
@@ -445,6 +446,10 @@ impl Desk for FakeDesk {
                 _ => Err("they did not say yes".into()),
             }
         })
+    }
+
+    fn since_their_yes(&self) -> Since {
+        self.since.borrow().clone()
     }
 
     fn shortcut(&self, says: &str, means: Option<&str>) -> Result<(), String> {

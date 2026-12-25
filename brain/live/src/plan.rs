@@ -8,12 +8,15 @@
 
 use std::collections::VecDeque;
 use std::iter::successors;
+use std::mem::replace;
 
+use dardo_gate::takes_off;
 use dardo_protocol::brain::{SEEN_AT_ONCE, numbered};
 use dardo_text::text::{len, on_one_line, prefix};
 use dardo_text::tongue::Tongue;
 
-use crate::matching::{are_alike, has_all, is_same_name};
+use crate::desk::Since;
+use crate::matching::{are_alike, has_all, is_same_name, speaks_of};
 
 /// The card has room for so many.
 const MOST: usize = 40;
@@ -199,10 +202,31 @@ impl Plan {
         }
     }
 
-    /// Without the messages to those of whom this is true.
-    pub fn without(mut self, is_out: impl Fn(&str) -> bool) -> Plan {
-        self.steps.retain(|step| !step.who().is_some_and(&is_out));
-        self
+    /// Whoever is to get none by the last that they said of them is skipped, unless theirs is
+    /// out. Only of messages that they said yes to. Whether that changes the list.
+    pub fn hears(&mut self, since: &Since) -> bool {
+        if !self.is_agreed {
+            return false;
+        }
+        let before = self.steps.clone();
+        let all: Vec<&str> = before.iter().filter_map(Step::who).collect();
+        let gets_none = |who: &str| {
+            let is_of_them = |line: &&str| !line.contains('?') && speaks_of(line, who, &all);
+            let line = since.said.lines().rev().find(is_of_them)?;
+            Some(takes_off(line, who))
+        };
+        // The model has to say why when it is the one that skips.
+        let by_them = End::Skipped(String::new());
+        for step in &mut self.steps {
+            let has_none = |who: &&str| !since.went_to.iter().any(|had| had == who);
+            let is_out = step.who().filter(has_none).and_then(gets_none);
+            if is_out == Some(true) && step.end.is_none() {
+                step.end = Some(by_them.clone());
+            } else if is_out == Some(false) && step.end.as_ref() == Some(&by_them) {
+                step.end = None;
+            }
+        }
+        self.steps != before
     }
 
     /// Its parts are the steps of a procedure.
@@ -464,6 +488,7 @@ impl Plan {
         let ended = |end: &Option<End>| match end {
             None => String::new(),
             Some(End::Done) => " (done)".into(),
+            Some(End::Skipped(why)) if why.is_empty() => " (skipped: they want none to go there)".into(),
             Some(End::Skipped(why)) => format!(" (skipped: {why})"),
             Some(End::Failed(tried)) => format!(" (did not work: {tried})"),
         };
@@ -581,6 +606,8 @@ pub struct BrokenOff {
     /// What they had asked for.
     pub asked: String,
     pub plan: Plan,
+    /// What they said since they said yes to its messages, each time on a line of its own.
+    pub since: String,
     /// The one that made room for it, and goes on after it.
     pub before: Option<Box<BrokenOff>>,
     /// Others that were for the same, and are over: they count at the end.
@@ -588,6 +615,27 @@ pub struct BrokenOff {
 }
 
 impl BrokenOff {
+    /// See [`Plan::hears`]. When nobody is left on it, what it was a part of goes on, and it
+    /// counts at the end.
+    pub fn hears(&mut self, since: &Since) {
+        self.before.iter_mut().for_each(|before| before.hears(since));
+        self.plan.hears(since);
+        if self.plan.is_over()
+            && let Some(before) = self.before.take()
+        {
+            let BrokenOff {
+                asked,
+                plan,
+                before,
+                over,
+                ..
+            } = *before;
+            self.over.push(replace(&mut self.plan, plan));
+            self.over.extend(over);
+            (self.asked, self.before) = (asked, before);
+        }
+    }
+
     /// For the user: how far all of it got, and how it goes on.
     pub fn told(&self, tongue: Tongue) -> String {
         let at_hand = successors(Some(self), |list| list.before.as_deref()).map(|list| &list.plan);
@@ -1098,10 +1146,81 @@ mod tests {
         );
     }
 
+    fn agreed(to: &[&str]) -> Plan {
+        Plan {
+            is_agreed: true,
+            ..messages(to).unwrap()
+        }
+    }
+
+    /// They said these, one after another.
+    fn since(said: &[&str]) -> Since {
+        Since {
+            said: said.join("\n"),
+            went_to: vec![],
+        }
+    }
+
+    #[test]
+    fn whoever_is_to_get_none_is_skipped() {
+        for (said, left) in [
+            (&["how is it going?", "thanks"][..], &["Nora", "Theo", "Ada"][..]),
+            (&["not to Theo"], &["Nora", "Ada"]),
+            (&["a Theo no", "vale, sigue"], &["Nora", "Ada"]),
+            (&["ni a Theo ni a Ada"], &["Nora"]),
+            (&["a Theo no", "¿le ha llegado a Theo?"], &["Nora", "Ada"]),
+            // They were still talking, or think again.
+            (&["a Theo no", "a Theo no le ha llegado"], &["Nora", "Theo", "Ada"]),
+            (&["not to Theo", "to Theo, too"], &["Nora", "Theo", "Ada"]),
+            // Of these nobody knows more. The next message asks.
+            (&["I told Theo myself"], &["Nora", "Theo", "Ada"]),
+        ] {
+            let mut list = agreed(&["Nora: her talk", "Theo: his photo", "Ada: her post"]);
+            assert_eq!(list.hears(&since(said)), left.len() < 3, "{said:?}");
+            assert_eq!(list.agreed(), left, "{said:?}");
+            assert!(!list.hears(&since(said)), "it knows that by now: {said:?}");
+        }
+        let mut list = agreed(&["Nora: her talk", "Theo: his photo", "Ada: her post"]);
+        assert!(list.hears(&since(&["a Theo no"])) && list.hears(&since(&["a Theo sí"])));
+        assert_eq!(list.agreed(), ["Nora", "Theo", "Ada"]);
+        // His is out, and the list says so as soon as the model has seen it.
+        let goes_out = Since {
+            went_to: vec!["Theo".into()],
+            ..since(&["not to Theo", "not to Ada"])
+        };
+        assert!(list.hears(&goes_out));
+        assert_eq!(list.agreed(), ["Nora", "Theo"]);
+        // For why he has none the model has its own words, and they stay.
+        list.end(Some("2"), End::Skipped("no chat".into())).unwrap();
+        assert!(!list.hears(&since(&["to Theo, too"])));
+        assert!(
+            list.whole()
+                .ends_with("(skipped: no chat)\n3. Ada: her post (skipped: they want none to go there)")
+        );
+        // To another list they have not said yes.
+        let mut steps = plan(&["1. Theo: his photo"], 0);
+        assert!(!steps.hears(&since(&["not to Theo"])));
+    }
+
+    /// "Nora" is the first name of the other one, too.
+    #[test]
+    fn who_shares_a_name_with_them_gets_theirs() {
+        for (said, left) in [
+            ("sigue, pero a Nora Blum no", &["Nora Gil", "Nora"][..]),
+            ("not to Nora", &["Nora Blum", "Nora Gil"]),
+            ("a Gil no", &["Nora Blum", "Nora"]),
+        ] {
+            let mut list = agreed(&["Nora Blum: her talk", "Nora Gil: her photo", "Nora: her post"]);
+            assert!(list.hears(&since(&[said])));
+            assert_eq!(list.agreed(), left, "{said}");
+        }
+    }
+
     /// `before`: what goes on after it.
     fn broken_off(plan: Plan, before: Option<BrokenOff>) -> BrokenOff {
         BrokenOff {
             asked: String::new(),
+            since: String::new(),
             plan,
             before: before.map(Box::new),
             over: vec![],
@@ -1134,10 +1253,6 @@ mod tests {
     /// Some were for a step of a procedure, which had come in the middle of others.
     #[test]
     fn all_the_messages_that_nobody_has_yet_are_one_list() {
-        let agreed = |to: &[&str]| Plan {
-            is_agreed: true,
-            ..messages(to).unwrap()
-        };
         let mut first = agreed(&["Nora: her talk", "Theo: his photo", "Ada: her post"]);
         tick(&mut first);
         let list = broken_off(procedure(4, 1), Some(broken_off(first, None)));
@@ -1145,8 +1260,29 @@ mod tests {
         let unsent = list.unsent().unwrap();
         assert_eq!(unsent.readers(), ["Zoe", "Theo", "Ada"]);
         assert!(unsent.waits && !unsent.is_agreed);
-        assert_eq!(unsent.without(|who| who == "Theo").readers(), ["Zoe", "Ada"]);
         assert!(broken_off(procedure(4, 1), None).unsent().is_none());
+    }
+
+    /// The messages were its second step.
+    #[test]
+    fn a_procedure_goes_on_when_nobody_of_its_messages_is_left() {
+        let mut to_two = agreed(&["Nora: her talk", "Theo: his photo", "Ada: her post"]);
+        tick(&mut to_two);
+        let steps = BrokenOff {
+            asked: "close the shop".into(),
+            ..broken_off(procedure(3, 1), None)
+        };
+        let mut list = broken_off(to_two, Some(steps));
+        list.hears(&since(&["not to Theo"]));
+        assert_eq!(list.unsent().unwrap().readers(), ["Ada"]);
+        assert!(list.over.is_empty());
+        list.hears(&since(&["not to Ada"]));
+        assert_eq!((list.asked.as_str(), &list.plan), ("close the shop", &procedure(3, 1)));
+        assert!(list.before.is_none() && list.unsent().is_none());
+        assert_eq!(
+            list.told(Tongue::English),
+            "1 of 3 steps done. 1 of 3 messages sent, 2 skipped. Say “go on” and I go on from there."
+        );
     }
 
     #[test]

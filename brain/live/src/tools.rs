@@ -15,7 +15,7 @@ use futures_util::FutureExt;
 use tokio::sync::mpsc::UnboundedSender;
 use tokio::time::Instant;
 
-use crate::desk::{ActingTurn, Adds, Before, Delegated, Desk, News, Note, Order};
+use crate::desk::{ActingTurn, Adds, Before, Delegated, Desk, News, Note, Order, Since};
 use crate::failure::Failure;
 use crate::history::{LIST_LASTS, Past};
 use crate::matching::{names_it, share_most};
@@ -47,6 +47,8 @@ const THEIR_MESSAGES: &str = "These may go out, and no others: each word for wor
 /// So many people are several. Fewer messages go out as they asked for them.
 const SEVERAL: usize = 3;
 const TOO_FEW: &str = "that is for three people or more: write to these without it";
+/// They took everybody off it before they saw it.
+const NOBODY: &str = "they said that nothing goes to any of these, so send none of them";
 /// A list was at hand when this one began.
 const AFTER_IT: &str = "After that the list from before goes on";
 /// And now it does. It may have waited for a word of theirs, which can have been about
@@ -244,15 +246,32 @@ impl Tools {
             self.over.take();
         }
         if !asked.is_empty() {
-            self.hears(asked);
             self.asks.replace(prefix(asked, MAX_ASKED).to_owned());
             self.shows_that_it_waits(false);
         }
     }
 
-    /// They ask for this now, also when it needs no model.
-    pub fn hears(&self, asked: &str) {
-        self.past.hears(asked);
+    /// They say this now, also when it needs no model. Whoever is to get none by that is off
+    /// the lists.
+    pub fn hears(&self, words: &str) {
+        self.past.hears(words);
+        let mut since = self.desk.since_their_yes();
+        since.said += &format!("\n{words}");
+        if self.tells_the_lists(&since) {
+            let is_over = self.plan.borrow().is_over();
+            if !(is_over && self.goes_back().is_some()) {
+                self.show_plan();
+            }
+        }
+    }
+
+    /// Whether that changes the one at hand.
+    fn tells_the_lists(&self, since: &Since) -> bool {
+        self.before
+            .borrow_mut()
+            .iter_mut()
+            .for_each(|before| before.hears(since));
+        self.plan.borrow_mut().hears(since)
     }
 
     /// What the model did for that is over, and its last words may be a question.
@@ -308,9 +327,7 @@ impl Tools {
                 self.begins_a_list(before.as_ref());
             }
         }
-        self.plan.replace(plan);
-        self.goes_on_with_the_list();
-        self.is_planned.set(true);
+        self.begins_with(plan);
         self.show_plan();
         let plan = self.plan.borrow();
         Ok(match (goes_on, before) {
@@ -327,9 +344,15 @@ impl Tools {
     /// They see who gets a message and what each is about, and say yes to all of that at
     /// once. The answer is for the model, and so is the error.
     pub async fn messages(&self, to: &[String]) -> Result<String, String> {
-        let plan = Plan::of_messages(to)?;
-        if plan.readers().len() < SEVERAL && !self.want_another.get() && !self.is_the_rest() {
+        let mut plan = Plan::of_messages(to)?;
+        if plan.steps.len() < SEVERAL && !self.want_another.get() && !self.is_the_rest() {
             return Err(TOO_FEW.into());
+        }
+        // They can have said "not to Theo" before the model has written this.
+        plan.is_agreed = true;
+        plan.hears(&self.desk.since_their_yes());
+        if plan.is_over() {
+            return Err(NOBODY.into());
         }
         self.want_another.set(true);
         let _question = self.asks_for(plan.unsent(), Before::Unasked).await?;
@@ -343,12 +366,7 @@ impl Tools {
             self.over.borrow_mut().push(before);
         }
         self.begins_a_list(None);
-        self.plan.replace(Plan {
-            is_agreed: true,
-            ..plan
-        });
-        self.goes_on_with_the_list();
-        self.is_planned.set(true);
+        self.begins_with(plan);
         let mut told = format!("{}. {}", self.plan.borrow().progress(true), self.how_to_do());
         if !forgotten.is_empty() {
             told += &format!(
@@ -362,6 +380,8 @@ impl Tools {
     /// Whether these messages may go out. If they are asked they see them, for as long as the
     /// answer is not dropped.
     async fn asks_for(&self, messages: Plan, before: Before) -> Result<Shows<'_>, String> {
+        // With their next yes nobody remembers what they said to the last one.
+        self.tells_the_lists(&self.desk.since_their_yes());
         let shows = Shows(self);
         self.desk.agrees(messages, before).await?;
         Ok(shows)
@@ -369,11 +389,25 @@ impl Tools {
 
     /// The same of those that are left on this list, which was broken off. `None`: there are
     /// none.
-    async fn asks_again(&self, list: Option<&BrokenOff>, before: Before) -> Result<Option<Shows<'_>>, String> {
+    async fn asks_again(
+        &self,
+        list: Option<&BrokenOff>,
+        before: fn(String) -> Before,
+    ) -> Result<Option<Shows<'_>>, String> {
+        let since = list.map(|list| list.since.clone()).unwrap_or_default();
         match list.and_then(BrokenOff::unsent) {
-            Some(messages) => self.asks_for(messages, before).await.map(Some),
+            Some(messages) => self.asks_for(messages, before(since)).await.map(Some),
             None => Ok(None),
         }
+    }
+
+    /// This is the list at hand from now on. What they said while they were asked about it
+    /// counts.
+    fn begins_with(&self, plan: Plan) {
+        self.plan.replace(plan);
+        self.tells_the_lists(&self.desk.since_their_yes());
+        self.goes_on_with_the_list();
+        self.is_planned.set(true);
     }
 
     /// To go on with the list that was broken off, they may have to say yes to its messages.
@@ -431,6 +465,7 @@ impl Tools {
                 waits: self.list_waits(),
                 ..self.plan.borrow().clone()
             },
+            since: String::new(),
             before,
             over: vec![],
         }))
@@ -440,7 +475,11 @@ impl Tools {
     /// for the model.
     fn goes_back(&self) -> Option<String> {
         let list = *self.before.take()?;
-        self.keeps_the_count();
+        let through = self.plan.take();
+        if through.has_numbers() {
+            self.over.borrow_mut().push(through);
+        }
+        self.over.borrow_mut().extend(list.over);
         // Nobody can tell whether their last words were about it.
         self.list_waits.set(list.plan.waits);
         self.has_acted.set(true);
@@ -464,7 +503,7 @@ impl Tools {
     pub async fn takes_up_the_last(&self) -> Option<String> {
         let BrokenOff { asked, plan, .. } = self.past.list()?;
         let before = match self.past.is_fresh() {
-            true => Before::GoesOn,
+            true => Before::GoesOn as fn(String) -> Before,
             false => Before::Agreed,
         };
         Some(match self.takes_up(before).await {
@@ -478,18 +517,16 @@ impl Tools {
 
     /// The procedure at hand, or the one that was broken off. The answer is all of
     /// it, for a model that may not have seen it.
-    async fn takes_up(&self, before: Before) -> Result<String, String> {
+    async fn takes_up(&self, before: fn(String) -> Before) -> Result<String, String> {
         let list = match self.is_in_a_procedure() {
             true => None,
             false => Some(self.past.list().ok_or(NOTHING_LEFT)?),
         };
         let _question = self.asks_again(list.as_ref(), before).await?;
-        if let Some(list) = list {
-            self.begins_a_list(Some(&list));
-            self.plan.replace(list.plan);
+        if let Some(list) = &list {
+            self.begins_a_list(Some(list));
         }
-        self.goes_on_with_the_list();
-        self.is_planned.set(true);
+        self.begins_with(list.map_or_else(|| self.plan.take(), |list| list.plan));
         self.show_plan();
         Ok(format!(
             "{}\n{LOOK_FIRST}. {}",
@@ -515,6 +552,8 @@ impl Tools {
     /// and the error are for the model, as those of [`Tools::plan`].
     pub fn end(&self, which: Option<&str>, end: End) -> Result<Option<String>, String> {
         let is_left = self.plan.borrow_mut().end(which, end)?;
+        // Not before that: a tick without a name is for the first that is open.
+        let is_left = self.tells_the_lists(&self.desk.since_their_yes()) || is_left;
         self.has_acted.set(false);
         self.goes_on_with_the_list();
         self.is_planned.set(true);
@@ -646,10 +685,11 @@ impl Tools {
     /// Nobody goes on with what is left of the list. One that is through goes
     /// by itself, and they can come back to a procedure.
     pub fn end_plan(&self) {
+        let is_open = !self.plan.borrow().is_over();
         self.leaves_the_procedure();
         self.list_waits.set(false);
         self.asked.take();
-        if self.plan.borrow().left().next().is_some() {
+        if is_open {
             self.plan.take();
             self.show_plan();
         }
@@ -671,12 +711,17 @@ impl Tools {
     fn leaves_the_procedure(&self) {
         // It waited for a word of theirs, and they wanted something else.
         let is_last = self.is_planned.get() || !self.list_waits();
+        let since = self.desk.since_their_yes();
+        if self.tells_the_lists(&since) {
+            self.keeps_the_count();
+        }
         let list = self.takes_away().and_then(|list| match list.plan.has_numbers() {
             true => Some(list),
             false => list.before,
         });
         if let Some(mut list) = list {
-            (list.plan.waits, list.over) = (false, self.over.take());
+            (list.plan.waits, list.since) = (false, since.said);
+            list.over.extend(self.over.take());
             self.past.leave_list(*list, is_last);
         }
     }
@@ -1129,7 +1174,7 @@ mod tests {
         ] {
             let tools = world.tools(unbounded_channel().0).goes_on_from(broken_off(&world));
             for words in said {
-                tools.begin(words);
+                tools.hears(words);
             }
             assert_eq!(tools.is_to_go_on("Vale, sigue."), is_last, "{said:?}");
             assert!(!tools.is_to_go_on("sigue con la tienda") && !tools.is_to_go_on("vale"));
@@ -1141,6 +1186,7 @@ mod tests {
             write(&tools, &SHOP).unwrap();
             tools.asks_about_the_list();
             for words in they_say {
+                tools.hears(words);
                 tools.begin(words);
             }
             tools.end_plan();
@@ -1283,6 +1329,101 @@ mod tests {
             tools.count(Tongue::English).unwrap(),
             "4 of 4 steps done. 5 of 6 messages sent, 1 did not work: Theo (no chat)."
         );
+    }
+
+    /// They have said this since their yes, to whomever.
+    fn since(world: &World, said: &str, went_to: &[&str]) {
+        world.desk.since.replace(Since {
+            said: said.into(),
+            went_to: owned(went_to),
+        });
+    }
+
+    /// The model need not have heard it: they said so to a job, or before it wrote the list.
+    #[tokio::test(start_paused = true)]
+    async fn whoever_is_to_get_none_is_off_the_list() {
+        let (world, past) = (World::new(), Past::default());
+        let tools = world.tools(unbounded_channel().0).goes_on_from(past.clone());
+        since(&world, "don't send it to Zoe", &[]);
+        let to = [&TO_THREE[..], &["Zoe: her boat"]].concat();
+        let told = asked_about(&world, &tools, &to, "yes").await.unwrap();
+        assert_eq!(world.desk.lists.take(), [["Nora", "Theo", "Ada"]]);
+        assert!(told.starts_with("1 of 4 are over. Next: \"1. Nora"), "{told}");
+        since(&world, "don't send it to Theo", &["Nora"]);
+        let told = tools.end(None, End::Done).unwrap().unwrap();
+        assert_eq!(told, "3 of 4 are over. Next: \"3. Ada: her post\"");
+        // Hers has gone out when everything stops.
+        since(&world, "don't send it to Theo\nnor to Ada", &["Ada"]);
+        drop(tools);
+        let left = || past.list().unwrap();
+        assert_eq!(left().plan.agreed(), ["Ada"], "somebody has to look");
+        assert_eq!(left().since, "don't send it to Theo\nnor to Ada");
+        // Of a list that comes twice nobody is left.
+        since(&world, "not to Nora, not to Theo, not to Ada", &[]);
+        let tools = world.tools(unbounded_channel().0);
+        let told = asked_about(&world, &tools, &TO_THREE, "yes").await;
+        assert_eq!(told, Err(NOBODY.into()));
+        assert!(world.desk.lists.borrow().is_empty(), "nobody asks");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn what_they_say_of_a_list_counts_also_while_nobody_is_at_it() {
+        let (world, past) = (World::new(), Past::default());
+        let tools = world.tools(unbounded_channel().0).goes_on_from(past.clone());
+        asked_about(&world, &tools, &TO_THREE, "yes").await.unwrap();
+        since(&world, "ask me before each one", &[]);
+        drop(tools);
+        world.desk.since.take();
+        let tools = world.tools(unbounded_channel().0).goes_on_from(past.clone());
+        for words in ["gracias", "a Theo no"] {
+            assert!(tools.is_to_go_on("sigue"), "{words}");
+            tools.hears(words);
+        }
+        assert!(!tools.is_to_go_on("sigue"), "that can be about something else by now");
+        assert_eq!(past.list().unwrap().since, "ask me before each one\ngracias\na Theo no");
+        // Meanwhile they take off one more.
+        let answer = async {
+            sleep(Duration::from_millis(1)).await;
+            since(&world, "a Nora tampoco", &[]);
+            answers(&world, "yes").await;
+        };
+        let (told, ()) = join(tools.plan(&[]), answer).await;
+        assert_eq!(world.desk.lists.borrow()[1..], [["Nora", "Ada"]]);
+        let told = told.unwrap().unwrap();
+        assert!(told.starts_with("2 of 3 are over. Next: \"3. Ada"), "{told}");
+    }
+
+    /// The messages were one step of it.
+    #[tokio::test(start_paused = true)]
+    async fn a_procedure_goes_on_when_they_take_everybody_off() {
+        for is_at_it in [true, false] {
+            let (world, past) = (World::new(), Past::default());
+            let tools = world.tools(unbounded_channel().0).goes_on_from(past.clone());
+            write(&tools, &SHOP).unwrap();
+            tools.end(None, End::Done).unwrap();
+            asked_about(&world, &tools, &TO_THREE, "yes").await.unwrap();
+            tools.end(None, End::Done).unwrap();
+            if !is_at_it {
+                since(&world, "ni a Theo ni a Ada", &[]);
+                drop(tools);
+                let told = past.list().unwrap().told(Tongue::English);
+                assert!(
+                    told.starts_with("1 of 4 steps done. 1 of 3 messages sent, 2 skipped. "),
+                    "{told}"
+                );
+                continue;
+            }
+            tools.hears("ni a Theo ni a Ada");
+            tools.begin("ni a Theo ni a Ada");
+            assert_eq!(shown(&world), Some((SHOP.join(", "), 1)));
+            for _ in &SHOP[1..] {
+                tools.end(None, End::Done).unwrap();
+            }
+            assert_eq!(
+                tools.count(Tongue::English).unwrap(),
+                "4 of 4 steps done. 1 of 3 messages sent, 2 skipped: Theo and Ada."
+            );
+        }
     }
 
     /// It is written down in two halves, and counts as one.

@@ -476,6 +476,7 @@ impl Planning {
     /// The user said this, and not to a line that waits for them. Whether that is
     /// all: a task at work has heard it, and it asks for nothing else.
     pub fn overhears(&self, words: &str) -> bool {
+        self.memory.past.hears(words);
         let at_work = self.asked.borrow().upgrade();
         at_work.is_some_and(|asked| {
             asked.overhear(words);

@@ -17,6 +17,7 @@ use dardo_text::text::{len, on_one_line, prefix};
 use dardo_text::tongue::Tongue;
 use tokio::time::Instant;
 
+use crate::desk::Since;
 use crate::plan::BrokenOff;
 use crate::request::only_goes_on;
 
@@ -162,18 +163,23 @@ impl Past {
         self.0.list.take();
     }
 
-    /// They ask for this now, whoever does it.
+    /// They say this now, to whomever.
     pub fn hears(&self, words: &str) {
-        let is_new = !words.trim().is_empty() && !is_yes_or_no(words);
-        if let Some(left) = self.0.list.borrow_mut().as_mut() {
-            left.is_last &= !is_new;
+        let mut left = self.0.list.borrow_mut();
+        if let Some(left) = left.as_mut().filter(|_| !words.trim().is_empty()) {
+            left.is_last &= is_yes_or_no(words);
+            left.list.since += &format!("\n{words}");
+            left.list.hears(&Since {
+                said: words.into(),
+                went_to: vec![],
+            });
         }
     }
 
     /// These words can only be about that list: "sigue", and there was nothing else since.
     pub(crate) fn goes_on_with(&self, words: &str) -> bool {
         let is_last = self.0.list.borrow().as_ref().is_some_and(|left| left.is_last);
-        is_last && self.list().is_some() && only_goes_on(words)
+        is_last && self.list().is_some_and(|list| !list.plan.is_over()) && only_goes_on(words)
     }
 
     /// What there is to go on from.

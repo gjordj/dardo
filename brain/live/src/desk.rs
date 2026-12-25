@@ -96,14 +96,24 @@ pub enum Note<'a> {
 }
 
 /// What the user had said to messages before they are asked about them.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Before {
     /// Nobody has asked them.
     Unasked,
-    /// They had said yes, and the list was broken off. Its next one may have gone out.
-    Agreed,
+    /// They had said yes, and the list was broken off. Its next one may have gone out. With all
+    /// that they said since that yes: see [`Since::said`].
+    Agreed(String),
     /// The same, not long ago, and all that they say now is to go on.
-    GoesOn,
+    GoesOn(String),
+}
+
+/// What came since they let the messages of a list go out.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Since {
+    /// All that they said, to whomever, each time on a line of its own.
+    pub said: String,
+    /// Who has theirs, and the list does not say so yet.
+    pub went_to: Vec<String>,
 }
 
 /// The user's computer and tasks, as far as Live may touch them.
@@ -192,6 +202,9 @@ pub trait Desk {
     /// another list is told. Their yes is for one message to each of these people, and for no
     /// other. The error is for the model.
     fn agrees(&self, messages: Plan, before: Before) -> LocalBoxFuture<'_, Result<(), String>>;
+
+    /// Of the last messages that they let go out, or of those that they have just asked for.
+    fn since_their_yes(&self) -> Since;
 
     /// The user wants to say `says` for `means` from now on, or for nothing any
     /// more. The error says why they cannot, for the model.

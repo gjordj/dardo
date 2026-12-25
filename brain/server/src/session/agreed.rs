@@ -3,7 +3,7 @@
 
 use dardo_gate::{AskedFor, Reply, asks_first, lets_go};
 use dardo_kernel::job::unless;
-use dardo_live::{speaks_of, who_is};
+use dardo_live::{Since, speaks_of, who_is};
 
 use super::floor::Turn;
 use super::workplace::Workplace;
@@ -118,11 +118,21 @@ impl Agreed {
     }
 
     /// These are left of a list that they had said yes to, and it goes on. So does all that
-    /// they said since. `asks_first`: they want to be asked about each.
-    pub fn goes_on(&mut self, to: Vec<String>, asks_first: bool) {
+    /// they said `since`, also to whoever was at it before. `asks_first`: they want to be asked
+    /// about each.
+    pub fn goes_on(&mut self, to: Vec<String>, since: &str, asks_first: bool) {
         self.begins_at = 0;
         self.yes(to, true);
+        self.since = format!("{since}\n{}", self.since);
         self.asks_first = asks_first;
+    }
+
+    /// For whoever has the list.
+    pub fn since(&self) -> Since {
+        Since {
+            said: self.since.clone(),
+            went_to: self.went_to.clone(),
+        }
     }
 
     /// They said since that they want to be asked about each.
@@ -341,7 +351,7 @@ mod tests {
         assert!(!agreed.covers(), "a second one is for them to say");
         // Another list was at hand, or it was broken off and goes on.
         let mut goes_on = Agreed::default();
-        goes_on.goes_on(to(&["Theo", "Ada"]), false);
+        goes_on.goes_on(to(&["Theo", "Ada"]), "", false);
         assert_eq!(goes_on.may_have_theirs().as_deref(), Some("Theo"));
         for mut agreed in [yes_to(&["Theo", "Ada"]), goes_on] {
             agreed.stands(vec![]);
@@ -384,13 +394,31 @@ mod tests {
             agreed.begins();
             agreed.hears(meanwhile);
             match goes_on {
-                true => agreed.goes_on(to(&["Nora", "Theo"]), false),
+                true => agreed.goes_on(to(&["Nora", "Theo"]), "", false),
                 false => agreed.yes(to(&["Nora", "Theo"]), false),
             }
             assert_eq!(agreed.covers(), covers, "{said:?}, {meanwhile:?}, {goes_on}");
             agreed.stands(to(&["Theo"]));
             assert!(agreed.covers(), "the others get theirs");
         }
+    }
+
+    /// It was another conversation, or another request, and he is to get none all the same.
+    #[test]
+    fn what_they_said_before_a_list_was_broken_off_goes_on_with_it() {
+        let mut agreed = Agreed::default();
+        agreed.goes_on(to(&["Theo", "Ada"]), "tell him later\nno se lo mandes a Theo", false);
+        assert!(!agreed.covers(), "he is on it by mistake");
+        agreed.hears("gracias");
+        let since = "tell him later\nno se lo mandes a Theo\n\ngracias";
+        assert_eq!(agreed.since().said, since);
+        agreed.stands(to(&["Ada"]));
+        assert!(agreed.covers() && agreed.goes_out());
+        assert_eq!(agreed.since().went_to, ["Ada"]);
+        agreed.begins();
+        agreed.yes(to(&["Theo", "Ada"]), true);
+        assert_eq!(agreed.since(), Since::default(), "they have thought again");
+        assert!(agreed.covers());
     }
 
     #[test]

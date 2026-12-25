@@ -248,7 +248,6 @@ impl Mind {
                 self.tools.make_room().await;
             }
             self.ordered = true;
-            self.tools.hears(asked);
             let came = order.run.await;
             self.ordered = false;
             self.tools.note(Note::Ordered(&came));

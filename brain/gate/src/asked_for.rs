@@ -359,7 +359,7 @@ impl AskedFor {
     }
 
     /// They name this one, and nothing is to go there: "a Theo no", "everybody but Theo".
-    pub fn leaves_out(&self, who: &str) -> bool {
+    fn leaves_out(&self, who: &str) -> bool {
         let Some(who) = any_name_of(who) else {
             return false;
         };

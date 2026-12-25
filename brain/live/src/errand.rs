@@ -50,6 +50,7 @@ impl Errand {
         mind.tongue.hears(asked);
         about.push(format!("{ASKS} {asked}{}", they_speak(asked, mind.tongue)));
         mind.history.tell(about.join("\n\n"));
+        mind.tools.hears(asked);
         mind.tells_what_is_left(asked);
         let mut first = match self.is_new {
             true => mind.tools.first_step(asked).await,
@@ -74,6 +75,7 @@ impl Errand {
             mind.break_off("not run: they added something first", was_waiting);
             mind.tongue.hears(&words);
             mind.history.tell(format!("{ASKS} {words}"));
+            mind.tools.hears(&words);
             asked = format!("{asked}\n{words}");
             // Nothing was under way while it only waited.
             if !only_waited {

@@ -9,7 +9,9 @@ use dardo_kernel::Model;
 use dardo_kernel::redact::redact;
 use dardo_lines::apps::is_terminal_by_name;
 use dardo_lines::{Element, Point};
-use dardo_live::{ActingTurn, Adds, Before, Delegated, Desk, Eyes, Finder, News, Note, Order, Ordered, Plan, Step};
+use dardo_live::{
+    ActingTurn, Adds, Before, Delegated, Desk, Eyes, Finder, News, Note, Order, Ordered, Plan, Since, Step,
+};
 use dardo_planner::Ended;
 use dardo_protocol::brain::{InkDraw, InkShape, LiveActivity, LiveTranscript, PlanUpdated, Speaker, StepWhy, Unread};
 use dardo_protocol::{Mode, Origin, TaskUpdated, ev};
@@ -44,8 +46,6 @@ const EACH_ASKS: &str = "another program asks for this, so the user is asked abo
 /// The same when they said "ask me first".
 const THEY_ASK: &str = "they want to be asked first, so they are asked about each message: write them one by one, \
                         without a list";
-/// The same of what is left of one, when they want none of that.
-const NOBODY: &str = "they said that nothing goes to any of these, so send none of them";
 /// What it is told when another program asks for a change in what is the user's own.
 const ONLY_THEY: &str = "another program asks for this, and only the user changes their words, shortcuts and list, \
                          and what you remember for them";
@@ -359,23 +359,19 @@ impl Desk for LiveDesk {
             if theirs.program().is_some() {
                 return Err(EACH_ASKS.into());
             }
-            let is_left = before != Before::Unasked;
-            if !is_left && theirs.asks_first() {
-                return Err(THEY_ASK.into());
-            }
-            let messages = match is_left {
-                // "Go on, but not to Theo": he is on it only because he was.
-                true => messages.without(|who| self.asked.leaves_out(who)),
-                false => messages,
-            };
             let to = messages.readers();
-            if to.is_empty() {
-                return Err(NOBODY.into());
-            }
-            if before == Before::GoesOn || is_left && self.asked.asks_first() {
-                self.asked.goes_on_with(to);
+            let goes_on = match &before {
+                Before::Unasked if theirs.asks_first() => return Err(THEY_ASK.into()),
+                Before::Unasked => None,
+                // They are asked about each.
+                Before::Agreed(since) => Some(since).filter(|since| self.asked.asks_first(since)),
+                Before::GoesOn(since) => Some(since),
+            };
+            if let Some(since) = goes_on {
+                self.asked.goes_on_with(to, since);
                 return Ok(());
             }
+            let is_left = before != Before::Unasked;
             // Who has just named each of them for this has said all that they would be asked.
             let is_said = self.place.terms.may().sends && theirs.sends_to(&to);
             let turn = match is_said {
@@ -390,6 +386,10 @@ impl Desk for LiveDesk {
             self.asked.agrees(to, is_left);
             Ok(())
         })
+    }
+
+    fn since_their_yes(&self) -> Since {
+        self.asked.since_their_yes()
     }
 
     fn shortcut(&self, says: &str, means: Option<&str>) -> Result<(), String> {

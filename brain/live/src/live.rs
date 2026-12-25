@@ -436,6 +436,7 @@ impl Talk {
                 ));
             }
             interrupted.iter().for_each(|note| history.tell(*note));
+            self.mind.tools.hears(words);
             self.mind.tells_what_is_left(words);
         }
         Some(Task {
