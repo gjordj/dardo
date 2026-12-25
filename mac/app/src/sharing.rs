@@ -84,7 +84,7 @@ impl Sharing {
             return texts.nobody.into();
         }
         if self.live && self.voice_stays && self.is_on_their_plan && settings.only_app.is_none() {
-            return texts.claude_alone.into();
+            return (texts.claude_alone)(settings.memory);
         }
         (texts.sends)(&Sent {
             is_live: self.live,
@@ -219,8 +219,8 @@ mod tests {
         let sharing = Sharing::of(&claude(), false);
         assert_eq!(
             sentence(&sharing),
-            "When you ask for something, Dardo sends your screen, the text in it and what you asked before to \
-             Anthropic. Your voice stays on this Mac."
+            "When you ask for something, Dardo sends your screen, the text in it, what you told it to remember and \
+             what you asked before to Anthropic. Your voice stays on this Mac."
         );
         let private = Settings {
             only_app: Some("Notes".into()),
@@ -250,8 +250,23 @@ mod tests {
         };
         assert_eq!(
             sentence(&as_it_comes),
+            "Dardo listens until you mute it. It sends the words it hears, what you told it to remember and pictures \
+             of your screen to Claude, on your plan. Your voice stays on this Mac."
+        );
+        let forgets = Settings {
+            memory: false,
+            ..Settings::default()
+        };
+        assert_eq!(
+            Sharing::of(&claude(), true).sentence(&forgets, english()),
             "Dardo listens until you mute it. It sends the words it hears and pictures of your screen to Claude, \
              on your plan. Your voice stays on this Mac."
+        );
+        let spanish = &texts(Some(Language::Spanish)).sharing;
+        assert_eq!(
+            Sharing::of(&claude(), true).sentence(&Settings::default(), spanish),
+            "Dardo te escucha hasta que lo silencies. Envía a Claude, con tu plan, las palabras que oye, lo que le has \
+             pedido que recuerde e imágenes de tu pantalla. Tu voz se queda en este Mac."
         );
         let agreed = Settings {
             agreed: Some(["Anthropic".to_owned()].into()),
@@ -271,6 +286,10 @@ mod tests {
             stt: "openai:gpt-4o-mini-transcribe".into(),
             ..claude()
         };
-        assert!(sentence(&hears).ends_with("your voice and what you asked before to Anthropic and OpenAI."));
+        assert!(
+            sentence(&hears).ends_with(
+                "your voice, what you told it to remember and what you asked before to Anthropic and OpenAI."
+            )
+        );
     }
 }

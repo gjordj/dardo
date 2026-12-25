@@ -183,8 +183,8 @@ mod tests {
             page.words(),
             [
                 "Tell your Mac what to do",
-                "Dardo listens until you mute it. It sends the words it hears and pictures of your screen to \
-                 Claude, on your plan. Your voice stays on this Mac.",
+                "Dardo listens until you mute it. It sends the words it hears, what you told it to remember and \
+                 pictures of your screen to Claude, on your plan. Your voice stays on this Mac.",
                 "Hear you",
                 "Click and type for you",
                 "See your screen",
@@ -206,8 +206,8 @@ mod tests {
             first.words(),
             [
                 "Dile a tu Mac qué hacer",
-                "Dardo te escucha hasta que lo silencies. Envía a Claude, con tu plan, las palabras que oye e \
-                 imágenes de tu pantalla. Tu voz se queda en este Mac.",
+                "Dardo te escucha hasta que lo silencies. Envía a Claude, con tu plan, las palabras que oye, lo que le \
+                 has pedido que recuerde e imágenes de tu pantalla. Tu voz se queda en este Mac.",
                 "Oírte",
                 "Hacer clic y escribir por ti",
                 "Ver tu pantalla",
