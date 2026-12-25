@@ -246,19 +246,28 @@ async fn what_goes_away_after_the_first_press_can_be_paid() {
     }
 }
 
-/// "Paga las dos facturas", or the card was declined: what comes next is a first one again.
+/// "Paga las dos facturas": what comes next is a first one again. When the card was declined it is
+/// another try, and that waits for them. Nobody says there that it may be paid.
 #[tokio::test(flavor = "local", start_paused = true)]
-async fn once_the_page_has_answered_the_next_one_goes_as_the_first_did() {
-    for (came, ended) in [("paid", "paid"), ("not paid \"sin saldo\"", "not paid: Sin saldo")] {
+async fn once_the_page_has_answered_only_what_was_paid_is_behind_them() {
+    for (came, ended, goes) in [
+        ("paid", "paid", true),
+        ("not paid \"sin saldo\"", "not paid: Sin saldo", false),
+    ] {
         let next = format!("{came}\n{PRESSES}");
         let (world, _) = at_the_shop(json!({"pays": true}), [PRESSES, next.as_str(), "paid\nDONE"]).await;
         pays::clicks_yes(&world).await;
-        sleep(Duration::from_secs(5)).await;
+        sleep(Duration::from_secs(20)).await;
+        let asked = world.app.heard("confirm.request");
+        assert_eq!(
+            (&asked[0]["by_itself"], &asked[1]["by_itself"] == true),
+            (&json!(true), goes),
+            "{came}"
+        );
+        assert_eq!(asked[1]["payment"], json!({"amount": "41,20 €"}));
         pays::clicks_yes(&world).await;
         sleep(Duration::from_secs(20)).await;
         assert_eq!(payments(&world), ["let go", ended, "let go", "paid"]);
-        let asked = world.app.heard("confirm.request");
-        assert!(asked.iter().all(|asked| asked["by_itself"] == true), "{asked:?}");
     }
 }
 

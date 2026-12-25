@@ -106,9 +106,16 @@ struct Pressed {
     is_told: bool,
     /// It looks like a step on the way to what came after it. Nobody knows that it was one.
     is_behind: bool,
+    /// Nothing was paid by it, as the model has read on the page.
+    is_refused: bool,
 }
 
 impl Pressed {
+    /// It is the last one, as far as anybody knows, and what came of it is not known.
+    fn may_be_it(&self) -> bool {
+        !self.is_behind && !self.is_refused
+    }
+
     /// This one is called the same, and it is where that one was.
     fn is(&self, button: &Element) -> bool {
         let then = self.button.as_ref();
@@ -327,6 +334,7 @@ impl Asked {
             button: button.cloned(),
             is_told: false,
             is_behind: false,
+            is_refused: false,
         });
     }
 
@@ -341,7 +349,7 @@ impl Asked {
     pub fn goes_on_to(&self, button: &Element, listed: &[Element]) {
         let shows = |it: &Element| listed.iter().any(|one| is_still(it, one));
         let mut pressed = self.pressed.borrow_mut();
-        let mut last = pressed.iter().filter(|it| !it.is_behind).map(|it| it.button.as_ref());
+        let mut last = pressed.iter().filter(|it| it.may_be_it()).map(|it| it.button.as_ref());
         let is_behind = last.all(|it| it.is_some_and(|it| !is_still(it, button) && !shows(it)));
         if is_behind && shows(button) {
             pressed.iter_mut().for_each(|it| it.is_behind = true);
@@ -352,7 +360,7 @@ impl Asked {
     /// The page has gone back to the basket, or they are at it for the second time, and all of it may be paid.
     pub fn comes_back_to(&self, button: &Element) {
         let mut pressed = self.pressed.borrow_mut();
-        let is_it = |it: &Pressed| it.button.as_ref().is_some_and(|it| is_still(it, button));
+        let is_it = |it: &Pressed| !it.is_refused && it.button.as_ref().is_some_and(|it| is_still(it, button));
         if pressed.iter().any(is_it) {
             pressed.iter_mut().for_each(|it| it.is_behind = false);
             // It is the one that they hear of.
@@ -361,21 +369,30 @@ impl Asked {
     }
 
     /// The page has said what came of it.
-    pub fn is_answered(&self) {
-        self.pressed.take();
+    pub fn is_answered(&self, is_paid: bool) {
+        let mut pressed = self.pressed.borrow_mut();
+        match is_paid {
+            true => pressed.clear(),
+            false => pressed.iter_mut().for_each(|it| it.is_refused = true),
+        }
     }
 
     /// See [`AskedFor::with_a_payment`].
     pub fn may_be_paid(&self) -> Option<String> {
         let pressed = self.pressed.borrow();
-        let last = pressed.iter().rfind(|it| !it.is_behind)?;
+        let last = pressed.iter().rfind(|it| it.may_be_it())?;
         Some(last.button.as_ref().map_or("", Element::name).into())
+    }
+
+    /// See [`AskedFor::with_another_try`].
+    pub fn was_refused(&self) -> bool {
+        self.pressed.borrow().iter().any(|it| it.is_refused)
     }
 
     /// Whether this was pressed to pay already, for the model to look. Once.
     pub fn may_be_paid_by(&self, button: &Element) -> bool {
         let mut all = self.pressed.borrow_mut();
-        let Some(pressed) = all.iter_mut().find(|it| !it.is_told && it.is(button)) else {
+        let Some(pressed) = all.iter_mut().find(|it| !it.is_told && !it.is_refused && it.is(button)) else {
             return false;
         };
         pressed.is_told = true;
@@ -831,8 +848,35 @@ mod tests {
             assert_eq!(goes_to(&named(again)).as_deref(), Some("Pagar 18,40 €"), "{again}");
         }
         assert!(asked.may_be_paid_by(&pay), "the model looks at the page first");
-        asked.is_answered();
-        assert_eq!(goes_to(&pay), None, "the page has said what came of it");
+        asked.is_answered(true);
+        assert_eq!(
+            (goes_to(&pay), asked.was_refused()),
+            (None, false),
+            "the page has said what came of it"
+        );
+    }
+
+    /// The model has read that, and it can be wrong. So it is not forgotten, but nothing may be paid by it either.
+    #[test]
+    fn what_was_refused_is_no_payment_and_the_next_one_is_another_try() {
+        let [pay, confirm] = ["Pagar 18,40 €", "Confirmar"].map(|name| element("AXButton", name));
+        let asked = Asked::default();
+        asked.hear("paga la factura", true, false);
+        assert!(!asked.was_refused());
+        asked.presses_to_pay(Some(&pay));
+        asked.is_answered(false);
+        asked.comes_back_to(&pay);
+        assert_eq!((asked.may_be_paid(), asked.may_be_paid_by(&pay)), (None, false));
+        assert!(asked.was_refused());
+        // Of the second one nobody has read anything yet.
+        asked.presses_to_pay(Some(&pay));
+        asked.goes_on_to(&confirm, &[pay.clone(), confirm.clone()]);
+        assert_eq!(asked.may_be_paid().as_deref(), Some("Pagar 18,40 €"));
+        assert!(asked.may_be_paid_by(&pay));
+        asked.goes_on_to(&confirm, slice::from_ref(&confirm));
+        assert_eq!((asked.may_be_paid(), asked.was_refused()), (None, true));
+        asked.hear("lee mi correo", true, false);
+        assert!(!asked.was_refused(), "they want something else");
     }
 
     #[test]
