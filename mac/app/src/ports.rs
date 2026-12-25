@@ -13,6 +13,7 @@ use dardo_kernel::Config;
 use dardo_kernel::config::{Env, Words};
 use dardo_kernel::connection::Connection;
 use dardo_system::Desk;
+use dardo_text::Language;
 use dardo_update::Updates;
 use dardo_voice::{Access, Heard, Permission};
 use futures_util::future::LocalBoxFuture;
@@ -96,6 +97,8 @@ pub struct Provider {
 pub struct SpeechModel {
     pub spec: String,
     pub is_here: bool,
+    /// What it writes down, of the languages that Dardo knows.
+    pub hears: Vec<Language>,
 }
 
 pub trait Mac {

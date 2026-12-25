@@ -8,6 +8,7 @@ use dardo_data::Lack;
 use dardo_language::Language;
 use dardo_protocol::Label;
 use dardo_protocol::brain::{Order, OrderBegan, Tokens};
+use dardo_text::tongue::Tongue;
 use dardo_update::Update;
 
 use crate::claude::{Claude, Missing};
@@ -24,6 +25,8 @@ pub struct View {
     /// What the windows and the cards are written in, whatever they speak.
     /// `None`: nobody has asked their Mac yet.
     pub shown_in: Option<Language>,
+    /// What they speak. An order in it cannot be a shortcut of theirs.
+    pub tongue: Tongue,
     /// What the user has to put right before anything can be done.
     pub problem: Option<Problem>,
     /// Who gets what. `None` until it is known.

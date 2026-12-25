@@ -3,6 +3,7 @@
 
 use dardo_instant::{is_taken, is_unfinished, meaning, named, put, sentence, taught, written};
 use dardo_kernel::config::SpokenShortcut;
+use dardo_text::tongue::Tongue;
 
 fn shortcut(says: &str, means: &str) -> SpokenShortcut {
     SpokenShortcut {
@@ -381,7 +382,7 @@ fn an_order_of_its_own_is_never_a_shortcut() {
         "reporta esto",
         "report this",
     ] {
-        assert!(is_taken(says), "{says}");
+        assert!(is_taken(says, Tongue::Unknown), "{says}");
         assert_eq!(meaning(says, &theirs()), None, "{says}");
     }
     for says in [
@@ -400,7 +401,7 @@ fn an_order_of_its_own_is_never_a_shortcut() {
         "siguiente",
         "next",
     ] {
-        assert!(!is_taken(says), "{says}");
+        assert!(!is_taken(says, Tongue::Unknown), "{says}");
     }
 }
 

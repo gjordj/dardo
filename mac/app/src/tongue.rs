@@ -59,7 +59,7 @@ mod tests {
         assert_eq!(how(Tongue::Spanish, false), "Pulsa Esc para cancelar");
         assert_eq!(how(Tongue::English, true), "Say “cancel” to cancel");
         assert_eq!(how(Tongue::English, false), "Press Esc to cancel");
-        assert_eq!(how(Tongue::Other(Language::French), true), "Say “annule” to cancel");
+        assert_eq!(how(Tongue::Other(Language::French), true), "Say “annuler” to cancel");
         assert_eq!(how(Tongue::Other(Language::French), false), "Press Esc to cancel");
         for tongue in [Tongue::English, Tongue::Spanish] {
             assert_eq!(stops(tongue, true).key, None);

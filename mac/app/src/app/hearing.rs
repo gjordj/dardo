@@ -31,11 +31,17 @@ impl App {
     /// name none, Live takes any, and the first is the best.
     fn missing_speech_model(&self) -> Option<&SpeechModel> {
         let thinker = self.thinker.as_ref().filter(|_| self.agreed(false))?;
-        let (config, models) = (&thinker.config, &self.view.speech);
-        let is_named = |model: &SpeechModel| [&config.stt, &config.local_stt].contains(&&model.spec);
-        let named = models.iter().find(|model| is_named(model) && !model.is_here);
+        let config = &thinker.config;
+        let named = self.named(config).find(|model| !model.is_here);
         let goes_live = self.view.settings.live;
-        named.or_else(|| models.first().filter(|_| goes_live && self.is_deaf_in_live(config)))
+        let any = self.view.speech.first();
+        named.or_else(|| any.filter(|_| goes_live && self.is_deaf_in_live(config)))
+    }
+
+    /// Those that the settings name.
+    pub(super) fn named(&self, config: &Config) -> impl Iterator<Item = &SpeechModel> {
+        let is_named = move |model: &&SpeechModel| [&config.stt, &config.local_stt].contains(&&model.spec);
+        self.view.speech.iter().filter(is_named)
     }
 
     /// Live has nothing that writes down their words, and needs it.

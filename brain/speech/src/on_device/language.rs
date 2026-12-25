@@ -3,6 +3,7 @@
 
 use dardo_kernel::Config;
 use dardo_kernel::config::Env;
+use dardo_text::Language;
 use dardo_text::tongue::Tongue;
 
 use super::catalog::SpeechModel;
@@ -39,8 +40,8 @@ fn of_this_computer() -> impl Iterator<Item = String> {
 fn known(model: &SpeechModel, tags: impl IntoIterator<Item = String>) -> Vec<&'static str> {
     let mut known = vec![];
     for tag in tags {
-        let code = tag.split(['-', '_', '.']).next().unwrap_or("").to_lowercase();
-        let language = model.languages.iter().find(|language| **language == code);
+        let code = Language::of(&tag).map(Language::code);
+        let language = model.languages.iter().find(|language| Some(**language) == code);
         known.extend(language.filter(|language| !known.contains(*language)));
     }
     known
@@ -48,8 +49,6 @@ fn known(model: &SpeechModel, tags: impl IntoIterator<Item = String>) -> Vec<&'s
 
 #[cfg(test)]
 mod told {
-    use dardo_text::Language;
-
     use super::*;
 
     #[test]
@@ -80,6 +79,7 @@ mod tests {
         let of_this_computer = |tags: &[&str]| known(cohere, tags.iter().map(|tag| tag.to_string()));
         assert_eq!(of_this_computer(&["en-US", "es-US"]), ["en", "es"]);
         assert_eq!(of_this_computer(&["ca-ES", "es-ES", "en-GB", "es-MX"]), ["es", "en"]);
+        assert_eq!(of_this_computer(&["eu_ES.UTF-8", "en_US.UTF-8"]), ["es", "en"]);
         assert_eq!(of_this_computer(&["", "sv_SE.UTF-8"]), [""; 0]);
         let any = choose(cohere, "", &Env::default());
         assert!(

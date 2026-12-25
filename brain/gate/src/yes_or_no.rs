@@ -442,6 +442,8 @@ mod tests {
             "아니요. | 아니, 괜찮아요. | 아직 아니야. | 잠깐만요.",
             "不。 | 不用了，谢谢。 | 还没有。 | 等一下。 | 别。",
             "Không. | Không, cảm ơn. | Chưa. | Đợi một chút. | Đừng!",
+            // The same sounds, written in other words.
+            "ダメだ。 | 今はダメ。 | Zometeen. | Nehor. | 실어.",
         ] {
             for words in words.split(" | ") {
                 assert!(says_no(words) && is_no(words), "{words}");
@@ -458,7 +460,8 @@ mod tests {
         for words in [
             "Oui, paie. | Paie-le. | Vas-y, achète. | Confirme le paiement, s’il te plaît.",
             "Ja, bezahl. | Jetzt bezahlen. | Kauf das, danke. | Sì, paga. | Conferma l’acquisto.",
-            "Sim, paga. | Pode pagar. | Faz o pagamento. | Ja, betaal maar. | Koop het. | Tak, zapłać. | Potwierdź płatność.",
+            "Sim, paga. | Sim, comprar. | Pode pagar. | Faz o pagamento. | Ja, betaal maar. | Koop het. | Tak, zapłać.",
+            "Potwierdź płatność.",
             "Ναι, πλήρωσέ το. | نعم، ادفع. | はい、払って。 | 購入してください。 | 네, 결제해 줘. | 결제해주세요.",
             "好的，付款。 | 确认支付。 | 買吧。 | Vâng, thanh toán đi. | Trả tiền.",
         ] {

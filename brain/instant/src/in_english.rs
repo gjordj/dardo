@@ -9,16 +9,18 @@
 mod named;
 mod rows;
 
+use std::borrow::Cow;
 use std::cmp::Reverse;
 use std::collections::HashSet;
 use std::sync::LazyLock;
 
 use dardo_lines::itself::NAME;
+use dardo_text::Language;
 use dardo_text::answers::{ANSWERS, Answers};
 use dardo_text::text::{len, lower, strip};
 use dardo_text::unicode::{nfkc, without_marks};
 
-use self::named::Named;
+use self::named::{COMMAS, Named};
 use self::rows::{ROWS, Row};
 use crate::pattern::ways;
 
@@ -32,6 +34,8 @@ const QUESTION_MARKS: [char; 4] = ['?', '？', '؟', ';'];
 const FIRST_THAT_RUNS_ON: char = '\u{3000}';
 /// They stand before a request in all of them. What each one has beside these is in `answers.rs`.
 const BEFORE: &str = "ok|okay|hey";
+/// The orders by which something goes out to somebody.
+const SENDS: [&str; 2] = ["send it", "send"];
 
 static TABLE: LazyLock<Vec<Spoken>> = LazyLock::new(|| {
     let pairs = ROWS
@@ -50,6 +54,15 @@ pub fn warm() {
 /// The sentences in English, the likeliest first: "zurück" is the song before, and back to the last page. None: it is
 /// no order in the twelve, or not a certain one.
 pub fn in_english(text: &str) -> Vec<String> {
+    read_by(TABLE.iter(), text)
+}
+
+/// The same, for who speaks this one of them.
+pub fn in_english_from(language: Language, text: &str) -> Vec<String> {
+    read_by(TABLE.iter().filter(|row| row.language == language), text)
+}
+
+fn read_by<'t>(rows: impl Iterator<Item = &'t Spoken> + Clone, text: &str) -> Vec<String> {
     let text = strip(text);
     if len(text) > LONGEST || text.contains(NO_ORDER) || text.starts_with(['\'', '‘']) {
         return vec![];
@@ -57,11 +70,11 @@ pub fn in_english(text: &str) -> Vec<String> {
     let marked = nfkc(&lower(text));
     let bare = without_marks(&marked);
     let runs_on = marked.contains(|c: char| c >= FIRST_THAT_RUNS_ON);
-    let said = |row: &Spoken| if row.writing.needs_marks { &marked } else { &bare };
-    let rows = || TABLE.iter().filter(|row| row.writing.runs_on == runs_on);
-    let mut read = agreed(rows().filter_map(|row| row.read(said(row))));
+    let said = |row: &Spoken| row.writing.that_count(&marked, &bare);
+    let rows = rows.filter(|row| row.writing.runs_on == runs_on);
+    let mut read = agreed(rows.clone().filter_map(|row| row.read(&said(row))));
     if read.is_empty() {
-        read = agreed(rows().filter_map(|row| Some(vec![row.read_with_a_name(text, said(row))?])));
+        read = agreed(rows.filter_map(|row| Some(vec![row.read_with_a_name(text, &said(row))?])));
     }
     let mark = if text.ends_with(QUESTION_MARKS) { "?" } else { "" };
     read.into_iter().map(|said| said + mark).collect()
@@ -77,15 +90,21 @@ fn agreed(mut read: impl Iterator<Item = Vec<String>>) -> Vec<String> {
     }
 }
 
-/// The letters that count, where marks do or do not.
-fn letters(said: &str, needs_marks: bool) -> String {
-    let marked = nfkc(&lower(said));
-    if needs_marks { marked } else { without_marks(&marked) }
+fn is_sign(c: char) -> bool {
+    !c.is_alphanumeric()
+}
+
+/// "Pause, Dardo" is for the agent, and "pause Dardo" is about it.
+fn calls(letters: &str) -> bool {
+    let before = letters.rfind(NAME).map(|at| letters[..at].trim_end());
+    before.is_some_and(|before| before.ends_with(COMMAS))
 }
 
 /// How a language is written.
 struct Writing {
     needs_marks: bool,
+    /// Where marks do not count but at the end of a word, these do.
+    marked_ends: Vec<String>,
     runs_on: bool,
     /// The forms of a word, each with the one that it is read as. In the order of the alphabet where there are spaces.
     forms: Vec<(String, String)>,
@@ -94,14 +113,18 @@ struct Writing {
 /// A row, ready to be held against what somebody says. All the words in it are as [`Writing::plain`] writes them, and in
 /// a list the longest stand first: nothing is to be left of "ein kleines bisschen".
 struct Spoken {
+    language: Language,
     writing: Writing,
     /// Every word that is in the row, or every letter where words run on. Nearly all that people say has another one, and
     /// then nobody looks any further.
     known: HashSet<String>,
+    unfinished: HashSet<String>,
     please: Vec<String>,
-    /// All that changes nothing, "please" too. This and `a_bit` may stand anywhere, so each of them is written with the
-    /// gaps around it.
+    /// All that changes nothing, "please" too. This and the next two may stand anywhere, so each of them is written with
+    /// the gaps around it.
     softly: Vec<String>,
+    /// Those of `softly` that change what is to be sent.
+    but_to_send: Vec<String>,
     a_bit: Vec<String>,
     /// Of the agent.
     name: Vec<String>,
@@ -127,14 +150,19 @@ struct Around {
     /// "Can you", at one of its ends.
     asks: bool,
     is_named: bool,
+    /// The agent's name behind it is there to call the agent.
+    is_called: bool,
     /// "Okay", "please".
     had_more: bool,
+    /// "Schick mir das": whoever says it wants to have it.
+    is_for_them: bool,
 }
 
 impl Writing {
     fn new(row: &Row, answers: &Answers) -> Writing {
         let mut writing = Writing {
             needs_marks: answers.needs_marks,
+            marked_ends: row.marked_ends.iter().flat_map(|ends| ways(ends)).collect(),
             runs_on: answers.runs_on,
             forms: vec![],
         };
@@ -162,7 +190,27 @@ impl Writing {
     }
 
     fn letters(&self, said: &str) -> String {
-        letters(said, self.needs_marks)
+        let marked = nfkc(&lower(said));
+        self.that_count(&marked, &without_marks(&marked)).into_owned()
+    }
+
+    /// Of the same words with all their marks and `bare` of them, the letters that count here.
+    fn that_count<'a>(&self, marked: &'a str, bare: &'a str) -> Cow<'a, str> {
+        let ends = &self.marked_ends;
+        if self.needs_marks {
+            return marked.into();
+        }
+        if !ends.iter().any(|end| marked.contains(end.as_str())) {
+            return bare.into();
+        }
+        let words = marked.split_inclusive(is_sign).map(|word| {
+            let letters = word.trim_end_matches(is_sign);
+            match ends.iter().any(|end| letters.ends_with(end.as_str())) {
+                true => word.to_owned(),
+                false => without_marks(word),
+            }
+        });
+        words.collect::<String>().into()
     }
 
     /// Every way in these patterns, in the letters that count.
@@ -173,7 +221,6 @@ impl Writing {
 
     /// The words, or where they run on the letters. `letters`: those that count.
     fn words<'a>(&'a self, letters: &'a str) -> impl Iterator<Item = &'a str> {
-        let is_sign = |c: char| !c.is_alphanumeric();
         let words = letters.split_inclusive(move |c: char| self.runs_on || is_sign(c));
         let words = words.map(move |word| word.trim_end_matches(is_sign));
         words.filter(|word| !word.is_empty())
@@ -236,8 +283,10 @@ impl Spoken {
         let writing = Writing::new(row, answers);
         let cell = |cell: &str| -> Vec<String> { writing.letters(cell).split('|').map(String::from).collect() };
         let please = longest_first(cell(answers.please).iter().map(|way| writing.plain(way)));
-        let softly = [writing.ways(row.softly), please.clone()].concat();
-        let softly = longest_first(softly.iter().map(|way| writing.between_gaps(&writing.plain(way))));
+        let anywhere =
+            |ways: Vec<String>| longest_first(ways.iter().map(|way| writing.between_gaps(&writing.plain(way))));
+        let but_to_send = writing.ways(row.but_to_send);
+        let softly = anywhere([writing.ways(row.softly), but_to_send.clone(), please.clone()].concat());
         let bare = |way: &String| {
             let said = writing.plain(way);
             writing.without(&said, &softly).unwrap_or(said)
@@ -260,7 +309,15 @@ impl Spoken {
             is_same
         });
         // Of a pattern the signs in it are none.
-        let patterns = [row.forms, row.softly, row.can_you, row.a_bit].into_iter().flatten();
+        let patterns = [
+            row.forms,
+            row.softly,
+            row.but_to_send,
+            row.unfinished,
+            row.can_you,
+            row.a_bit,
+        ];
+        let patterns = patterns.into_iter().flatten();
         let patterns = patterns.chain(row.orders.iter().flat_map(|(_, ways)| *ways));
         let cells = [answers.please, answers.before, answers.thanks, BEFORE, NAME];
         let mut known = HashSet::new();
@@ -268,11 +325,14 @@ impl Spoken {
             known.extend(writing.words(&writing.letters(words)).map(String::from));
         }
         Spoken {
+            language: row.language,
             known,
+            unfinished: writing.ways(row.unfinished).into_iter().collect(),
+            but_to_send: anywhere(but_to_send),
             a_bit: a_bit.iter().map(|word| writing.between_gaps(word)).collect(),
             name: words(cell(NAME)),
             before: words(cell(&[answers.before, BEFORE].join("|"))),
-            after: words(cell(&[answers.thanks, NAME].join("|"))),
+            after: words(cell(answers.thanks)),
             can_you: words(writing.ways(row.can_you)),
             ways: all,
             named: Named::new(row, answers, &writing),
@@ -287,9 +347,15 @@ impl Spoken {
         if !self.writing.words(letters).all(|word| self.known.contains(word)) {
             return None;
         }
+        let last = self.writing.words(letters).last();
+        if last.is_some_and(|word| self.unfinished.contains(word)) {
+            return None;
+        }
         let said = self.writing.plain(letters);
         let around = Around {
             had_more: self.writing.after(&said, &self.please).is_some(),
+            is_for_them: self.writing.without(&said, &self.but_to_send).is_some(),
+            is_called: calls(letters),
             ..Around::default()
         };
         let said = self.writing.without(&said, &self.softly).unwrap_or(said);
@@ -336,9 +402,11 @@ impl Spoken {
     fn before_more(&self, said: &str, around: Around) -> Option<Vec<String>> {
         let less = || {
             let before = |words| self.writing.before(said, words);
+            let name = if around.is_called { before(&self.name) } else { None };
             [
                 (before(&self.can_you), Around { asks: true, ..around }),
                 (before(&self.after), around),
+                (name, around),
             ]
         };
         self.alone(said, around).or_else(|| {
@@ -351,8 +419,10 @@ impl Spoken {
     /// An order and nothing else, but how much of it.
     fn alone(&self, said: &str, around: Around) -> Option<Vec<String>> {
         let told = |said: &str, little| -> Option<Vec<String>> {
-            let ways = self.ways_to_say(said);
-            (!ways.is_empty()).then(|| ways.iter().map(|way| way.told(little, around)).collect())
+            let ways = self.ways_to_say(said).iter();
+            let ways = ways.filter(|way| !(around.is_for_them && SENDS.contains(&way.order)));
+            let told: Vec<String> = ways.map(|way| way.told(little, around)).collect();
+            (!told.is_empty()).then_some(told)
         };
         told(said, false).or_else(|| match self.writing.without(said, &self.a_bit)?.as_str() {
             "" => Some(vec!["a bit".into()]),
@@ -371,12 +441,20 @@ impl Way {
     fn told(&self, little: bool, around: Around) -> String {
         // "Okay, pause" is said to others, and "okay, a bit louder" is not.
         let had_more = around.had_more && self.is_one_word && !little;
+        // Nor is "okay, go back", but "okay, zurück" is: one word there. "Can you go back" is, too, and in English. What
+        // is to be sent may go behind an "okay".
+        let is_put_as_one = had_more && self.order.contains(' ') && !SENDS.contains(&self.order);
         let order = if little {
             format!("{} a bit", self.order)
         } else {
             self.order.into()
         };
-        Around { had_more, ..around }.told(&order)
+        Around {
+            asks: around.asks || is_put_as_one,
+            had_more: had_more && !is_put_as_one,
+            ..around
+        }
+        .told(&order)
     }
 }
 
@@ -408,7 +486,6 @@ mod tests {
     use dardo_lines::buttons::{Name, plain};
     use dardo_lines::testing::line;
     use dardo_speech::{is_mute, is_stop};
-    use dardo_text::Language;
 
     use super::*;
     use crate::phrase::{Situation, in_english_or_spanish, recognize};
@@ -435,8 +512,8 @@ mod tests {
         ("Play", &["play"]),
         ("Pause", &["pause"]),
         ("Mute", &["mute"]),
-        ("Close Tab", &["close the tab"]),
-        ("Send", &["send it", "send"]),
+        ("Close Tab", &["close it", "close the tab"]),
+        ("Send", &SENDS),
     ];
 
     /// Every way to say an order that is in the table, as somebody writes it.
@@ -562,9 +639,33 @@ mod tests {
         for (order, way) in every_way() {
             let answers = is_stop(&way) || is_mute(&way) || is_yes_or_no(&way);
             // "Envíalo" is a yes as well, and a request when nothing waits.
-            let may = GOES_ON.contains(&order) || ["send it", "send"].contains(&order);
+            let may = GOES_ON.contains(&order) || SENDS.contains(&order);
             assert!(!answers || may, "“{way}” is {order}, and an answer");
         }
+    }
+
+    /// "閉じて" asks for it. "閉じてる" and "閉じるね" say what somebody is doing.
+    #[test]
+    fn what_they_are_doing_themselves_is_no_order_in_japanese() {
+        let row = ROWS.iter().find(|row| row.language == Language::Japanese).unwrap();
+        let ways = row
+            .orders
+            .iter()
+            .flat_map(|(_, patterns)| patterns.iter().flat_map(|pattern| ways(pattern)));
+        let forms = row.forms.iter().flat_map(|forms| forms.split('|')).map(String::from);
+        let mut checked = 0;
+        for way in ways.chain(forms) {
+            let theirs: &[&str] = match way.chars().last() {
+                Some('て' | 'で') => &["る", "るね"],
+                Some('る') => &["ね"],
+                _ => &["してる", "するね"],
+            };
+            for said in theirs.iter().map(|end| format!("{way}{end}")) {
+                assert_eq!(in_english(&said), Vec::<String>::new(), "{said}");
+                checked += 1;
+            }
+        }
+        assert!(checked > 1000, "{checked}");
     }
 
     #[test]
@@ -594,9 +695,17 @@ mod tests {
             ("Bitte lauter", "okay louder"),
             ("Okay, etwas lauter bitte.", "louder a bit"),
             ("Dardo, lauter, danke!", "dardo louder"),
+            ("Pausa, Dardo.", "pause"),
+            ("Lauter, danke, Dardo!", "louder"),
+            ("Lauter, Dardo, bitte.", "louder"),
+            ("Quoi de neuf dans Dardo ?", "what's new?"),
             ("Kannst du bitte die Musik lauter machen?", "can you louder?"),
             ("Dardo, kannst du lauter machen", "dardo can you louder"),
             ("Euh, alors, onglet suivant s'il te plaît", "next tab"),
+            ("Ok, recharge.", "can you reload the page"),
+            ("Ok, recharge la page.", "reload the page"),
+            ("Dardo, ok, recharge.", "dardo can you reload the page"),
+            ("Ok, inviala.", "okay send it"),
             ("音量を下げてくれますか？", "can you quieter?"),
             ("あの、ミュートして", "okay mute"),
             ("음, 볼륨 조금만 줄여 줄래?", "can you quieter a bit?"),
@@ -609,6 +718,9 @@ mod tests {
             "",
             "?",
             "Dardo",
+            "Pause Dardo.",
+            "Pausa Dardo",
+            "lauter Dardo",
             "bitte",
             "\"lauter\"",
             "„lauter“",

@@ -10,7 +10,7 @@ use dardo_text::text::{capital, strip};
 use dardo_text::tongue::Tongue;
 use dardo_text::unicode::lower_without_marks;
 
-use crate::phrase::{Situation, in_english_or_spanish, recognize};
+use crate::phrase::{Situation, in_english_or_spanish, recognize_in};
 use crate::said::words;
 use crate::words::{without_courtesies, without_stutter};
 use crate::{Intent, Last};
@@ -55,12 +55,16 @@ pub fn put(shortcuts: &mut Vec<SpokenShortcut>, new: SpokenShortcut) {
 }
 
 /// Whether the words do something of their own, or say yes or no. They cannot be
-/// a shortcut, but another "open the mail" can.
-pub fn is_taken(says: &str) -> bool {
-    does_something(says, recognize)
+/// a shortcut, but another "open the mail" can, and so can an order in a language
+/// that is neither English nor Spanish nor the one of their computer.
+pub fn is_taken(says: &str, tongue: Tongue) -> bool {
+    does_something(says, |says, situation| match tongue {
+        Tongue::Other(language) => recognize_in(language, says, situation),
+        _ => in_english_or_spanish(says, situation),
+    })
 }
 
-fn does_something(says: &str, read: fn(&str, &Situation) -> Option<Intent>) -> bool {
+fn does_something(says: &str, read: impl Fn(&str, &Situation) -> Option<Intent>) -> bool {
     let does = |last| {
         let intent = read(says, &Situation { last, ..ANYWHERE });
         intent.is_some_and(|intent| !matches!(intent, Intent::Open(_) | Intent::Tab(Tab::Named(_)) | Intent::Type(_)))

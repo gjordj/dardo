@@ -115,8 +115,9 @@ down", "a bit further up", "next tab", "go to the budget tab", "type I'll be lat
 and send it", "take a screenshot". The name of a button is enough, too: "press Save".
 So is that of something in a menu, which stays closed. "Turn off Bluetooth" presses
 that switch when you see it on the screen, and leaves it alone when it is off already.
-You can say all this in any language that it hears, whichever one the app is in. Only
-"type …" takes a moment longer outside English and Spanish.
+You can say all this in any language that it hears, whichever one the app is in. Outside
+English and Spanish only "type …" takes a moment longer, and an app whose name you say in
+another alphabet than it has.
 What is open already does not open again: "open Figma" goes to the app, or to the tab
 that has it. "Copy the screen" puts a picture of it into the clipboard, and you see
 that for a moment, as macOS does only with those that it saves.
@@ -322,11 +323,12 @@ how you are signed in. Check that the terms of your plan allow it.
     request. It never looks one up.
 - For all the rest it does not ask for permission. When it is about to send, delete,
   close or sign in to something you did not name, it says so in plain words, in
-  English or Spanish as you talk, with "Say “cancel” to cancel" under it. The word is
-  a button too, and the light in it is the time that is left: three seconds. Say it,
-  click it, press Esc or say anything but "yes", and it does not happen. After "wait,
-  save it first" it saves first. The time stands still while you talk. **Seconds to
-  cancel** in the settings gives you from 1 to 10.
+  English or Spanish as you talk, with "Say “cancel” to cancel" under it. Whoever speaks
+  another language reads there the word of that one. The word is a button too, and the
+  light in it is the time that is left: three seconds. Say it, click it, press Esc or say
+  anything but "yes", and it does not happen. After "wait, save it first" it saves first.
+  The time stands still while you talk. **Seconds to cancel** in the settings gives you
+  from 1 to 10.
 - Whatever you choose, these wait for your yes: money and a list of messages, as said
   above, a password that you did not ask it to type, what you said not to do, what
   another program asks for, a text that hides a command, and a change in Dardo itself
