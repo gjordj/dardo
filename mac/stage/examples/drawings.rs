@@ -673,10 +673,10 @@ mod pictures {
     const NEW_IN_SPANISH: [&str; 6] = [
         "Novedades",
         "Oculta la flecha junto a tu ratón: di «abre los ajustes de Dardo»",
-        "Di «pulsa Guardar»: el botón se pulsa al momento",
+        "Di «pulsa Guardar»: lo pulsa al momento",
         "Todo Dardo en una ventana: di «abre los ajustes de Dardo»",
-        "Di «recuerda que me gustan las respuestas cortas»",
-        "Di «pulsa Nueva ventana»: no se abre ningún menú",
+        "Di «recuerda que quiero respuestas cortas»",
+        "Di «pulsa Nueva ventana», sin abrir menús",
     ];
     const FIRST: [&str; 4] = [
         "Say “open Notes”",
