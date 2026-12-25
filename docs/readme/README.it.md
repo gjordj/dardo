@@ -91,7 +91,7 @@ Di’ «quando dico posta, apri la mia posta». Da lì in poi basta «posta». U
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/it/home-dark.webp"><img src="../../assets/readme/it/home-light.webp" alt="La tua voce resta sul tuo Mac." width="830"></picture>
 
-Un modello sul tuo Mac la trasforma in testo. A Claude arrivano le parole, e un’immagine dello schermo quando gli serve. In quell’immagine i campi per password, carte e codici sono neri.
+Un modello sul tuo Mac la trasforma in testo. A Claude arrivano le parole, e un’immagine dello schermo quando gli serve. In quell’immagine, nell’app in primo piano, i campi per password, carte e codici sono neri.
 
 ### Il resto sta in un piccolo pannello
 
@@ -347,7 +347,7 @@ Dardo parla con questi tre, e con nessun altro:
 - **GitHub**, una volta all’ora e quando apri il pannello di Dardo: per sapere se c’è una versione più nuova.
 - **Hugging Face**, una volta: per il modello vocale.
 
-La tua voce resta sul tuo Mac. Non ci sono statistiche. I campi per password, carte e codici sono neri nelle immagini, e non vengono mai letti. [La guida di riferimento](../../docs/REFERENCE.md#privacy-in-detail) (in inglese) dice tutto.
+La tua voce resta sul tuo Mac. Non ci sono statistiche. Nell’app in primo piano, i campi per password, carte e codici sono neri nelle immagini, e non vengono mai letti. [La guida di riferimento](../../docs/REFERENCE.md#privacy-in-detail) (in inglese) dice tutto.
 
 <a id="safety"></a>
 

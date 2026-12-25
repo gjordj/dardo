@@ -91,7 +91,7 @@ Sag „wenn ich Mail sage, öffne meine Mails“. Von da an genügt „Mail“. 
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/de/home-dark.webp"><img src="../../assets/readme/de/home-light.webp" alt="Deine Stimme bleibt auf deinem Mac." width="830"></picture>
 
-Ein Modell auf deinem Mac macht Text daraus. Claude bekommt die Worte und, wenn nötig, ein Bild vom Bildschirm. Felder für Passwörter, Karten und Codes sind darin schwarz.
+Ein Modell auf deinem Mac macht Text daraus. Claude bekommt die Worte und, wenn nötig, ein Bild vom Bildschirm. In der App im Vordergrund sind die Felder für Passwörter, Karten und Codes darin schwarz.
 
 ### Der Rest passt in ein kleines Menü
 
@@ -347,7 +347,7 @@ Dardo redet mit diesen dreien und mit niemandem sonst:
 - **GitHub**, einmal pro Stunde und wenn du das Menü von Dardo öffnest: ob es eine neuere Version gibt.
 - **Hugging Face**, einmal: für die Spracherkennung.
 
-Deine Stimme bleibt auf deinem Mac. Statistiken gibt es keine. Felder für Passwörter, Karten und Codes sind in den Bildern schwarz und werden nie gelesen. [In der Referenz](../../docs/REFERENCE.md#privacy-in-detail) (auf Englisch) steht alles.
+Deine Stimme bleibt auf deinem Mac. Statistiken gibt es keine. In der App im Vordergrund sind die Felder für Passwörter, Karten und Codes in den Bildern schwarz und werden nie gelesen. [In der Referenz](../../docs/REFERENCE.md#privacy-in-detail) (auf Englisch) steht alles.
 
 <a id="safety"></a>
 

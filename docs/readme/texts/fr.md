@@ -401,7 +401,7 @@ Vos mots
 vont à Claude
 
 ## home.text.below
-Un modèle sur votre Mac la transforme en texte. Claude reçoit les mots, et une image de l’écran quand il en a besoin. Les champs pour les mots de passe, les cartes et les codes y sont noirs.
+Un modèle sur votre Mac la transforme en texte. Claude reçoit les mots, et une image de l’écran quand il en a besoin. Dans l’app au premier plan, les champs pour les mots de passe, les cartes et les codes y sont noirs.
 
 ## panel.title
 Le reste tient dans un petit panneau
@@ -797,7 +797,7 @@ Dardo parle à ces trois-là, et à personne d’autre :
 - **GitHub**, une fois par heure et quand vous ouvrez le panneau de Dardo : pour savoir s’il y a une version plus récente.
 - **Hugging Face**, une fois : pour le modèle vocal.
 
-Votre voix reste sur votre Mac. Il n’y a pas de statistiques. Les champs pour les mots de passe, les cartes et les codes sont noirs dans les images, et ne sont jamais lus. [La référence]({root}docs/REFERENCE.md#privacy-in-detail) (en anglais) dit tout.
+Votre voix reste sur votre Mac. Il n’y a pas de statistiques. Dans l’app au premier plan, les champs pour les mots de passe, les cartes et les codes sont noirs dans les images, et ne sont jamais lus. [La référence]({root}docs/REFERENCE.md#privacy-in-detail) (en anglais) dit tout.
 
 ## safety.title
 Sécurité

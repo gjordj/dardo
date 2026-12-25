@@ -91,7 +91,7 @@ Dardo 没有额度这回事。而且它的每一行代码，你都可以先读�
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/zh/home-dark.webp"><img src="../../assets/readme/zh/home-light.webp" alt="你的声音 不出你的 Mac" width="830"></picture>
 
-你 Mac 上的模型把声音转成文字。Claude 拿到的是文字，需要的时候再加一张屏幕截图。截图里，密码、银行卡和验证码的输入框都是黑的。
+你 Mac 上的模型把声音转成文字。Claude 拿到的是文字，需要的时候再加一张屏幕截图。截图里，最前面那个应用的密码、银行卡和验证码输入框都是黑的。
 
 ### 剩下的，一块小面板就装得下
 
@@ -347,7 +347,7 @@ Dardo 只跟这几家联系，再没有别人：
 - **GitHub**，每小时一次，还有你打开它的面板时：看看有没有新版本。
 - **Hugging Face**，只有一次：下载语音模型。
 
-你的声音留在你的 Mac 上。它不做任何统计。截图里，密码、银行卡和验证码的输入框都是黑的，它也从来不读。[参考文档](../../docs/REFERENCE.md#privacy-in-detail)（英文）里全都写了。
+你的声音留在你的 Mac 上。它不做任何统计。截图里，最前面那个应用的密码、银行卡和验证码输入框都是黑的，它也从来不读。[参考文档](../../docs/REFERENCE.md#privacy-in-detail)（英文）里全都写了。
 
 <a id="safety"></a>
 

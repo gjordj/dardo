@@ -401,7 +401,7 @@ Suas palavras
 vão para o Claude
 
 ## home.text.below
-Um modelo no seu Mac transforma a voz em texto. O Claude recebe as palavras e, quando precisa, uma imagem da tela. Nela, os campos de senhas, cartões e códigos ficam pretos.
+Um modelo no seu Mac transforma a voz em texto. O Claude recebe as palavras e, quando precisa, uma imagem da tela. Nela, os campos de senhas, cartões e códigos do app que está na frente ficam pretos.
 
 ## panel.title
 O resto cabe em um painel pequeno
@@ -797,7 +797,7 @@ O Dardo fala com estes três, e com mais ninguém:
 - **GitHub**, uma vez por hora e quando você abre o painel do Dardo: para ver se há uma versão mais nova.
 - **Hugging Face**, uma vez: para o modelo de voz.
 
-A sua voz fica no seu Mac. Não há estatísticas. Os campos de senhas, cartões e códigos ficam pretos nas imagens e nunca são lidos. [A referência]({root}docs/REFERENCE.md#privacy-in-detail) (em inglês) conta tudo.
+A sua voz fica no seu Mac. Não há estatísticas. Os campos de senhas, cartões e códigos do app que está na frente ficam pretos nas imagens e nunca são lidos. [A referência]({root}docs/REFERENCE.md#privacy-in-detail) (em inglês) conta tudo.
 
 ## safety.title
 Segurança

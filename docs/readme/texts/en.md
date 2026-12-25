@@ -401,7 +401,7 @@ Your words
 go to Claude
 
 ## home.text.below
-A model on your Mac turns it into text. Claude gets the words, and a picture of the screen when it needs one. Fields for passwords, cards and codes are black in it.
+A model on your Mac turns it into text. Claude gets the words, and a picture of the screen when it needs one. In the app in front, the fields for passwords, cards and codes are black in it.
 
 ## panel.title
 The rest fits in one small panel
@@ -797,7 +797,7 @@ Dardo talks to these, and to nobody else:
 - **GitHub**, once an hour and when you open its panel: whether there is a newer version.
 - **Hugging Face**, once: for the speech model.
 
-Your voice stays on your Mac. There are no statistics. Fields for passwords, cards and codes are black in the pictures and never read. [The reference]({root}docs/REFERENCE.md#privacy-in-detail) has all of it.
+Your voice stays on your Mac. There are no statistics. In the app in front, the fields for passwords, cards and codes are black in the pictures and never read. [The reference]({root}docs/REFERENCE.md#privacy-in-detail) has all of it.
 
 ## safety.title
 Safety

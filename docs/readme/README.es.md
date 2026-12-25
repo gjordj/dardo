@@ -91,7 +91,7 @@ Dile «cuando diga correo, abre mi correo». Desde entonces basta con «correo»
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/es/home-dark.webp"><img src="../../assets/readme/es/home-light.webp" alt="Tu voz se queda en tu Mac." width="830"></picture>
 
-Un modelo en tu Mac la convierte en texto. A Claude le llegan las palabras, y una imagen de la pantalla cuando la necesita. Los campos de contraseñas, tarjetas y códigos van tapados en negro.
+Un modelo en tu Mac la convierte en texto. A Claude le llegan las palabras, y una imagen de la pantalla cuando la necesita. En la app que tienes delante, los campos de contraseñas, tarjetas y códigos van tapados en negro.
 
 ### El resto cabe en un panel pequeño
 
@@ -347,7 +347,7 @@ Dardo habla con estos, y con nadie más:
 - **GitHub**, una vez por hora y cuando abres su panel: si hay una versión nueva.
 - **Hugging Face**, una vez: para el modelo de voz.
 
-Tu voz se queda en tu Mac. No hay estadísticas. Los campos de contraseñas, tarjetas y códigos van en negro en las imágenes y no se leen nunca. [La referencia](../../docs/REFERENCE.md#privacy-in-detail) (en inglés) lo cuenta todo.
+Tu voz se queda en tu Mac. No hay estadísticas. En la app que tienes delante, los campos de contraseñas, tarjetas y códigos van en negro en las imágenes y no se leen nunca. [La referencia](../../docs/REFERENCE.md#privacy-in-detail) (en inglés) lo cuenta todo.
 
 <a id="safety"></a>
 
