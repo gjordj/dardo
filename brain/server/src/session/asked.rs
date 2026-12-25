@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use dardo_gate::{
     AskedFor, Asks, Effects, Reply, approves, asks_first, is_another_try, is_for_the_rest, is_still, is_worth,
-    is_yes_or_no, pays_for, reader, refers_back,
+    is_yes_or_no, pays_for, reader, refers_back, says_how_it_pays,
 };
 use dardo_lines::Element;
 use dardo_live::{Since, names_it};
@@ -153,10 +153,14 @@ impl Pressed {
         sums.map(|(sum, other)| is_worth(sum, other))
     }
 
-    /// Their names say that they are for two things: "Pagar agua" and "Pagar gas".
+    /// What for, as its name says it: "Pagar agua".
+    fn what(&self) -> Option<String> {
+        pays_for(self.button.as_ref()?.name())
+    }
+
+    /// Their names say that they are for two things.
     fn is_for_another(&self, other: &Pressed) -> bool {
-        let what = |it: &Pressed| pays_for(it.button.as_ref()?.name());
-        what(self).zip(what(other)).is_some_and(|(it, other)| it != other)
+        self.what().zip(other.what()).is_some_and(|(it, other)| it != other)
     }
 
     /// It led to `last`, as "Buy now" does to "Place order". One that cost something else, or was for something else, was
@@ -176,13 +180,17 @@ fn tries_again(button: &Element) -> bool {
 /// pressed, whatever came of that.
 fn tried_again_by<'a>(pressed: &'a [Pressed], next: &Pressed) -> Option<&'a Pressed> {
     let button = next.button.as_ref()?;
-    let is_it = |it: &&Pressed| match (tries_again(button), it.costs_as_much(next)) {
-        (_, Some(false)) => false,
-        (true, _) => true,
-        (false, Some(true)) => it.is_refused() && !it.is_for_another(next),
-        (false, None) => it.is_refused() && it.knows(button),
+    let says_so = tries_again(button);
+    let is_it = |it: &&Pressed| match it.costs_as_much(next) {
+        Some(false) => false,
+        _ if says_so => true,
+        Some(true) => it.is_refused() && !it.is_for_another(next),
+        // "Pagar con PayPal", after a card that was declined.
+        None => it.is_refused() && (it.knows(button) || says_how_it_pays(button.name()) && it.what().is_none()),
     };
-    let it = pressed.iter().filter(is_it).max_by_key(|it| it.nth);
+    // Of two steps at the same price it is the one with that name.
+    let it = pressed.iter().filter(is_it);
+    let it = it.max_by_key(|it| (!says_so && it.knows(button), it.nth));
     it.filter(|it| it.is_refused())
 }
 
@@ -468,9 +476,6 @@ impl Asked {
     /// The page has said what came of the last one that was pressed, and so of each step on the way to it. Of all others
     /// that says nothing: one was refused before, and of another nobody knows anything to this day.
     pub fn is_answered(&self, is_paid: bool) {
-        if is_paid {
-            self.was_open.set(false);
-        }
         let mut pressed = self.pressed.borrow_mut();
         // They may have come back to one before it since.
         let newest = |is_one: fn(&Pressed) -> bool| pressed.iter().filter(|it| is_one(it)).max_by_key(|it| it.nth);
@@ -940,13 +945,13 @@ mod tests {
             asked.hear("lee mi correo", true, false);
             assert!(!asked.can_be_tried_again(), "{came:?}");
         }
-        // PayPal says that it is paid.
+        // The gas is paid by now, and of the water nobody knows anything.
         let asked = Asked::default();
         asked.presses_to_pay(None);
-        asked.hear("usa PayPal", true, false);
+        asked.hear("paga el gas y mira qué ha pasado con el agua", true, false);
         asked.presses_to_pay(None);
         asked.is_answered(true);
-        assert!(!asked.can_be_tried_again());
+        assert!(asked.can_be_tried_again());
     }
 
     /// What may be paid already when the model wants to pay with `button` in a window that shows all of this: see
@@ -1082,17 +1087,19 @@ mod tests {
             // The second round goes as the first one did.
             (&buy, &order, false),
         ] {
-            let asked = Asked::default();
-            presses(&asked, &buy, None);
-            presses(&asked, &order, None);
-            asked.is_answered(false);
-            presses(&asked, tries, None);
-            let known = goes_to(&asked, next, slice::from_ref(next));
-            assert_eq!(
-                known.as_deref(),
-                is_known.then_some(tries.name()),
-                "{tries:?}, {next:?}"
-            );
+            for sum in [None, Some("18,40 €")] {
+                let asked = Asked::default();
+                presses(&asked, &buy, sum);
+                presses(&asked, &order, sum);
+                asked.is_answered(false);
+                presses(&asked, tries, sum);
+                let known = goes_to(&asked, next, slice::from_ref(next));
+                assert_eq!(
+                    known.as_deref(),
+                    is_known.then_some(tries.name()),
+                    "{tries:?}, {next:?}, {sum:?}"
+                );
+            }
         }
     }
 
@@ -1106,7 +1113,10 @@ mod tests {
             ("Pagar", forty, "Pagar", Some("€40.00"), true),
             ("Pagar", forty, "Pagar", None, true),
             ("Pagar con tarjeta", forty, "Pagar con PayPal", forty, true),
-            ("Pagar con tarjeta", None, "Pagar con PayPal", None, false),
+            ("Pagar con tarjeta", None, "Pagar con PayPal", None, true),
+            ("Pagar", forty, "Pagar con PayPal", None, true),
+            ("Pagar agua", None, "Pagar con PayPal", None, false),
+            ("Pagar con tarjeta", None, "Comprar ya", None, false),
             ("Pagar agua", forty, "Pagar gas", forty, false),
             ("Pagar agua", forty, "Volver a pagar", None, true),
             ("Pagar agua", forty, "Volver a pagar", thirty, false),

@@ -97,7 +97,7 @@ pub use reply::{Matter, Question, Reply, is_an_answer, is_yes_or_no};
 pub use several::{Others, takes_off, what_of_the_others};
 pub use stays::{Takes, copies, takes};
 pub use still::{costs_the_same, is_still};
-pub use sum::{is_another_try, pays_for};
+pub use sum::{is_another_try, pays_for, says_how_it_pays};
 pub use total::is_worth;
 pub use typed_line::leaves_field_at;
 pub use verdict::{Action, Verdict};
