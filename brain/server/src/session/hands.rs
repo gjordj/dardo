@@ -203,6 +203,7 @@ impl Hands for RunHands {
 
     fn may_be_paid_by<'a>(&'a self, button: &'a Element) -> LocalBoxFuture<'a, bool> {
         Box::pin(async move {
+            self.asked.comes_back_to(button);
             if self.asked.may_be_paid().is_some()
                 && let Some(listed) = self.in_front().await
             {

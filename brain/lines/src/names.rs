@@ -433,7 +433,7 @@ pub(crate) const NAMES: &[Row] = &[
         "Odnów|Przedłuż", "", "تجديد", "", "갱신|갱신하기", "续订|续费|續訂|續費", "Gia hạn",
     ]),
     row(Nothing, [
-        "Add to Cart|Add to Basket|Add to Bag", "Añadir al carrito|Agregar al carrito|Añadir a la cesta",
+        "Add to Cart|Add to Basket|Add to Bag|Add to Shopping Cart|Add to Shopping Basket", "Añadir al carrito|Agregar al carrito|Añadir a la cesta",
         "Ajouter au panier", "In den Warenkorb|In den Einkaufswagen", "Aggiungi al carrello",
         "Adicionar ao carrinho|Adicionar ao cesto", "In winkelwagen|Toevoegen aan winkelwagen|In winkelmand",
         "Dodaj do koszyka", "Προσθήκη στο καλάθι", "أضف إلى السلة|إضافة إلى السلة", "カートに入れる|カートに追加",

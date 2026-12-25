@@ -311,12 +311,19 @@ impl Gate {
         let asks = verdict.action == Action::Confirm && self.settings.live;
         if asks {
             let was_refused = self.user.asked_for().refuses(verdict.does.as_ref());
+            let mut can_look = true;
             let (question, reply) = loop {
-                let question = self.to_ask(cmd, &verdict, before.as_deref()).await;
+                let question = self.to_ask(cmd, &verdict, before.as_deref(), can_look).await;
                 let reply = self.user.ask(question.clone()).await;
-                if !reply.is_a_yes() || self.costs_so_still(&question).await {
+                let still = match reply.is_a_yes() {
+                    true => self.costs_so_still(&question).await,
+                    false => Some(true),
+                };
+                if still == Some(true) {
                     break (question, reply);
                 }
+                // A window that is slow would show them the same sum again and again.
+                can_look = still.is_some();
                 before = question.payment.and_then(|it| it.amount).or(before);
             };
             verdict.pays = question.pays.is_some();
@@ -593,10 +600,11 @@ impl Gate {
 
     /// The question, with what the window shows where the button of a payment says too little.
     /// `before`: the sum that they said yes to, when it is not sure any more that it is that.
-    async fn to_ask(&self, cmd: &Command, verdict: &Verdict, before: Option<&str>) -> Ask {
+    /// `can_look`: else nobody saw what it shows when it was time to press.
+    async fn to_ask(&self, cmd: &Command, verdict: &Verdict, before: Option<&str>, can_look: bool) -> Ask {
         let ask = self.question(cmd, verdict, &[], before);
         let is_known = |payment: &Payment| payment.amount.is_some() && payment.to.is_some();
-        if ask.payment.as_ref().is_none_or(is_known) {
+        if !can_look || ask.payment.as_ref().is_none_or(is_known) {
             return ask;
         }
         let listed = self.user.in_front().await.unwrap_or_default();
@@ -605,21 +613,22 @@ impl Gate {
 
     /// What only the window shows can be another sum by the time they say yes, or another shop, and then
     /// they have to hear of that first. At the button itself somebody looks once more in any case.
-    async fn costs_so_still(&self, ask: &Ask) -> bool {
+    /// `None`: nobody can see it now.
+    async fn costs_so_still(&self, ask: &Ask) -> Option<bool> {
         let Some((on, then)) = ask.on.as_deref().zip(ask.payment.as_ref()) else {
-            return true;
+            return Some(true);
         };
         let is_it = |paid: &Payment| (&paid.amount, &paid.to) == (&then.amount, &then.to);
         let own = paid_by(on, &[]);
         if is_it(&own) {
-            return true;
+            return Some(true);
         }
         let listed = self.user.in_front().await.unwrap_or_default();
         match listed.iter().find(|it| is_still(on, it)) {
-            Some(now) => is_it(&paid_by(now, &listed)),
+            Some(now) => Some(is_it(&paid_by(now, &listed))),
             // With another window in front nobody sees what it costs by now, unless it says so
             // itself. It can be pressed all the same: one beside that window stays where it was.
-            None => then.amount == own.amount,
+            None => (then.amount == own.amount).then_some(true),
         }
     }
 

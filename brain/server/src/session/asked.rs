@@ -104,6 +104,8 @@ struct Pressed {
     button: Option<Element>,
     /// The model wanted to press it again, and has heard that it may be paid.
     is_told: bool,
+    /// It looks like a step on the way to what came after it. Nobody knows that it was one.
+    is_behind: bool,
 }
 
 impl Pressed {
@@ -324,6 +326,7 @@ impl Asked {
         self.pressed.borrow_mut().push(Pressed {
             button: button.cloned(),
             is_told: false,
+            is_behind: false,
         });
     }
 
@@ -338,10 +341,22 @@ impl Asked {
     pub fn goes_on_to(&self, button: &Element, listed: &[Element]) {
         let shows = |it: &Element| listed.iter().any(|one| is_still(it, one));
         let mut pressed = self.pressed.borrow_mut();
-        let mut buttons = pressed.iter().map(|it| it.button.as_ref());
-        let is_behind = buttons.all(|it| it.is_some_and(|it| !is_still(it, button) && !shows(it)));
+        let mut last = pressed.iter().filter(|it| !it.is_behind).map(|it| it.button.as_ref());
+        let is_behind = last.all(|it| it.is_some_and(|it| !is_still(it, button) && !shows(it)));
         if is_behind && shows(button) {
-            pressed.clear();
+            pressed.iter_mut().for_each(|it| it.is_behind = true);
+        }
+    }
+
+    /// The model wants to use `button` next, and it was pressed to pay before: that was no step on the way to anything.
+    /// The page has gone back to the basket, or they are at it for the second time, and all of it may be paid.
+    pub fn comes_back_to(&self, button: &Element) {
+        let mut pressed = self.pressed.borrow_mut();
+        let is_it = |it: &Pressed| it.button.as_ref().is_some_and(|it| is_still(it, button));
+        if pressed.iter().any(is_it) {
+            pressed.iter_mut().for_each(|it| it.is_behind = false);
+            // It is the one that they hear of.
+            pressed.sort_by_key(is_it);
         }
     }
 
@@ -353,7 +368,7 @@ impl Asked {
     /// See [`AskedFor::with_a_payment`].
     pub fn may_be_paid(&self) -> Option<String> {
         let pressed = self.pressed.borrow();
-        let last = pressed.last()?;
+        let last = pressed.iter().rfind(|it| !it.is_behind)?;
         Some(last.button.as_ref().map_or("", Element::name).into())
     }
 
@@ -569,6 +584,8 @@ pub fn end(words: &str) -> &str {
 
 #[cfg(test)]
 mod tests {
+    use std::slice;
+
     use dardo_gate::Effect;
     use dardo_lines::Area;
     use dardo_lines::testing::element;
@@ -789,6 +806,33 @@ mod tests {
             asked.goes_on_to(next, &listed);
             assert_eq!(asked.may_be_paid().is_some(), is_known, "{pressed:?}, {listed:?}");
         }
+    }
+
+    /// The page fell back to the basket, or says for a while that it is at work, and the model clicks on something else
+    /// there. Nobody has said that it is paid, or that it is not.
+    #[test]
+    fn what_they_come_back_to_was_no_step_on_the_way() {
+        let named = |name: &str| element("AXButton", name);
+        let [pay, shop, buy] = ["Pagar 18,40 €", "Volver a la tienda", "Comprar ya"].map(named);
+        let asked = Asked::default();
+        let goes_to = |button: &Element| {
+            asked.comes_back_to(button);
+            asked.goes_on_to(button, slice::from_ref(button));
+            asked.may_be_paid()
+        };
+        asked.presses_to_pay(Some(&pay));
+        assert_eq!(goes_to(&shop), None);
+        // In a second round "Buy now" comes first, and it wipes out nothing.
+        assert_eq!(goes_to(&buy), None);
+        asked.presses_to_pay(Some(&buy));
+        assert_eq!(goes_to(&shop), None);
+        // By now there are two of them in the basket.
+        for again in ["Pagar 36,80 €", "Pagar 18,40 €"] {
+            assert_eq!(goes_to(&named(again)).as_deref(), Some("Pagar 18,40 €"), "{again}");
+        }
+        assert!(asked.may_be_paid_by(&pay), "the model looks at the page first");
+        asked.is_answered();
+        assert_eq!(goes_to(&pay), None, "the page has said what came of it");
     }
 
     #[test]

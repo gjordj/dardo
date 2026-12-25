@@ -1,10 +1,12 @@
 //! The sum that a window shows beside the word "total", for a button that only says "Pay now".
 //! They pay by what they read here, so nothing is guessed: two of them that differ are none, and
-//! so is one with more to it, as "18 €" with "40" behind it or "$10" with "/month".
+//! so is one with more to it, as "18 €" with "40" behind it or "$10" with "/month". There is none
+//! either where another sum stands in a field, or where the button buys one thing of many.
 
 use std::sync::LazyLock;
 
-use dardo_lines::Element;
+use dardo_lines::buttons::fills_a_basket;
+use dardo_lines::{Element, TEXT_FIELDS};
 use dardo_text::Language;
 use dardo_text::unicode::without_marks;
 use regex::Regex;
@@ -12,10 +14,22 @@ use regex::Regex;
 use crate::linear::build;
 use crate::reading::normalize;
 use crate::still::is_still;
+use crate::sum::{only_buys, only_pays};
 use crate::words::{amount, amounts, has_an_amount, is_as_much, is_some_money, only_words, without_amounts};
 
 /// What is there only to be read.
 const TEXTS: [&str; 2] = ["AXStaticText", "text"];
+
+/// What is there to be pressed.
+const BUTTONS: [&str; 5] = ["AXButton", "AXLink", "AXMenuButton", "button", "link"];
+
+/// One of the values of these is chosen, and not typed.
+const CHOICES: [&str; 1] = ["AXPopUpButton"];
+
+/// In the name of a field for the money that they want to pay, in all of the languages. The Spanish "cantidad" is
+/// not here: in most shops it is how many of a thing they take.
+const SOME_MONEY: &str = "amount|importe|monto|montant|betrag|importo|valor|quantia|bedrag|kwota|ποσό(?:[^\\w]|$)|مبلغ|\
+                          金額|金额|금액|số tiền";
 
 /// Behind the name of a total that has the tax in it. One without the tax is no total here.
 const WITH_TAX: &str = "\
@@ -29,47 +43,55 @@ fn names(language: Language) -> &'static str {
     match language {
         Language::English => {
             "(?:grand |order |final )?total|total (?:amount|price|cost|due|payable|to pay)|amount (?:due|payable|to pay)|\
+             payment amount|amount of (?:the |your )?payment|\
              (?:total |total due |amount due |due |to pay |you pay )(?:today|now)|(?:balance )?due|\
              (?:left |remaining )?to pay|you pay"
         }
         Language::Spanish => {
             "(?:importe |precio |coste )?total|total (?:del pedido|pedido|de la compra|compra|final|general)|\
-             (?:total |importe |resto )?a pagar(?: hoy| ahora)?|total (?:hoy|ahora)|pendiente de pago"
+             (?:total |importe |cantidad |resto )?a pagar(?: hoy| ahora)?|total (?:hoy|ahora)|pendiente de pago|\
+             importe del pago"
         }
         Language::French => {
             "(?:montant |prix )?total|total (?:à payer|de la commande|commande|final|général)|\
-             (?:montant |net |reste )?à payer"
+             (?:montant |net |reste )?à payer|montant du paiement"
         }
         Language::German => {
-            "gesamt(?:summe|betrag|preis|kosten)?|total|end(?:betrag|summe|preis)|rechnungsbetrag|zahlbetrag|restbetrag|\
+            "gesamt(?:summe|betrag|preis|kosten)?|total|end(?:betrag|summe|preis)|rechnungsbetrag|restbetrag|\
+             zahl(?:ungs)?betrag|\
              (?:noch )?zu zahlen(?:der betrag)?"
         }
         Language::Italian => {
             "(?:importo |prezzo )?totale|totale (?:ordine|dell.ordine|da pagare|complessivo|finale|generale)|\
-             (?:importo )?da pagare"
+             (?:importo )?da pagare|importo del pagamento"
         }
         Language::Portuguese => {
             "(?:valor |preço |montante )?total|total (?:a pagar|do pedido|da encomenda|da compra|final|geral)|\
-             (?:valor )?a pagar"
+             (?:valor )?a pagar|valor do pagamento"
         }
-        Language::Dutch => "(?:eind)?totaal|totaal(?:bedrag|prijs)|eindbedrag|(?:totaal |nog )?te betalen",
+        Language::Dutch => {
+            "(?:eind)?totaal|totaal(?:bedrag|prijs)|eindbedrag|(?:totaal |nog )?te betalen(?: bedrag)?|\
+             beta(?:al|lings)bedrag"
+        }
         Language::Polish => {
             "razem|łącznie|ogółem|(?:razem |łącznie |suma |kwota )?do zapłaty|(?:łączna|całkowita) kwota|\
-             (?:suma|kwota) całkowita"
+             (?:suma|kwota) całkowita|kwota płatności"
         }
         Language::Greek => {
-            "(?:γενικό |τελικό )?σύνολο|σύνολο (?:παραγγελίας|πληρωμής)|(?:συνολικό|τελικό|πληρωτέο) ποσό|πληρωτέο"
+            "(?:γενικό |τελικό )?σύνολο|σύνολο (?:παραγγελίας|πληρωμής)|(?:συνολικό|τελικό|πληρωτέο) ποσό|πληρωτέο|\
+             ποσό πληρωμής"
         }
         Language::Arabic => {
-            "(?:المجموع|الإجمالي)(?: (?:الكلي|النهائي))?|إجمالي (?:الطلب|المبلغ)|المبلغ (?:الإجمالي|الكلي|المستحق)"
+            "(?:المجموع|الإجمالي)(?: (?:الكلي|النهائي))?|إجمالي (?:الطلب|المبلغ)|المبلغ (?:الإجمالي|الكلي|المستحق)|\
+             مبلغ الدفعة?"
         }
         Language::Japanese => {
             "(?:総|税込)?合計(?:金額)?|総額|(?:ご)?注文合計|お?支払い?(?:合計|総額|金額)|(?:ご)?請求(?:額|金額)"
         }
         Language::Korean => "총 ?합계|합계|총액|총 ?금액|(?:최종 |총 ?)?결제 ?금액",
         Language::Chinese => {
-            "总计|合计|总额|总价|总金额|订单(?:总额|总价|总计)|应付(?:金额|总额)?|实付(?:款|金额)?|\
-             總計|合計|總額|總價|總金額|訂單(?:總額|總價|總計)|應付(?:金額|總額)?|實付(?:款|金額)?"
+            "总计|合计|总额|总价|总金额|订单(?:总额|总价|总计)|应付(?:金额|总额)?|实付(?:款|金额)?|(?:支付|付款)金额|\
+             總計|合計|總額|總價|總金額|訂單(?:總額|總價|總計)|應付(?:金額|總額)?|實付(?:款|金額)?|(?:支付|付款)金額"
         }
         Language::Vietnamese => "tổng(?: cộng| tiền| số tiền| thanh toán)?|(?:tổng )?số tiền thanh toán",
     }
@@ -84,7 +106,7 @@ pub(crate) fn total<'a>(listed: &'a [Element], button: &Element) -> Option<&'a s
     // What stands behind a dialog is not about it. Of one that only one of them knows nobody can
     // tell what stands in it.
     let is_it = it.area.is_where(button.area) && it.dialog.is_empty() == button.dialog.is_empty();
-    if !is_it || called_so.next().is_some() {
+    if !is_it || called_so.next().is_some() || is_for_one_of_many(listed, it) {
         return None;
     }
     let is_text = |text: &&Element| TEXTS.contains(&text.role.as_str()) && text.dialog == it.dialog;
@@ -94,7 +116,45 @@ pub(crate) fn total<'a>(listed: &'a [Element], button: &Element) -> Option<&'a s
     let sums = sums?.concat();
     let first = *sums.first()?;
     let is_one = sums.iter().all(|other| is_as_much(other, first));
-    (is_one && is_some_money(first)).then_some(first)
+    (is_one && is_some_money(first) && !is_typed_otherwise(listed, it, first)).then_some(first)
+}
+
+/// "Buy now" beside one thing of a shop. The total there is that of others: what is in the basket by now, or what people
+/// buy together.
+fn is_for_one_of_many(listed: &[Element], it: &Element) -> bool {
+    let words = |one: &Element| only_words(one.name()).unwrap_or_default();
+    let is_beside = |other: &&Element| BUTTONS.contains(&other.role.as_str()) && other.dialog == it.dialog;
+    let mut others = listed.iter().filter(is_beside);
+    let is_another = |other: &Element| !is_still(it, other) && only_pays(&words(other));
+    only_buys(&words(it)) && others.any(|other| fills_a_basket(other.name()) || is_another(other))
+}
+
+/// Of a bill they can pay another sum than the one that is due, and that stands in a field.
+fn is_typed_otherwise(listed: &[Element], it: &Element, sum: &str) -> bool {
+    static BARE: LazyLock<Regex> = LazyLock::new(|| build(r"^\s*\d{1,3}(?:[., ]?\d{3})*[.,]\d{2}\s*$"));
+    static MONEY: LazyLock<Regex> = LazyLock::new(|| build(&without_marks(&normalize(SOME_MONEY))));
+    let is_a_field = |one: &&Element| {
+        let role = one.role.as_str();
+        (TEXT_FIELDS.contains(&role) || CHOICES.contains(&role)) && one.dialog == it.dialog
+    };
+    let says_a_sum = |field: &&Element| {
+        let is_for_money = || MONEY.is_match(&without_marks(&normalize(field.name())));
+        alone(&field.value).is_some() || BARE.is_match(&field.value) || is_for_money()
+    };
+    let has_a_number = |field: &&Element| field.value.contains(char::is_numeric);
+    let mut fields = listed.iter().filter(is_a_field).filter(has_a_number).filter(says_a_sum);
+    fields.any(|field| cents(&field.value) != cents(sum))
+}
+
+/// "84.20" is as much as "$84.20", and "100" as much as "100,00 €".
+fn cents(sum: &str) -> Option<u64> {
+    static HAS_CENTS: LazyLock<Regex> = LazyLock::new(|| build(r"[.,]\d\d[^\d]*$"));
+    let digits: String = sum.chars().filter(char::is_ascii_digit).collect();
+    let whole: u64 = digits.parse().ok()?;
+    match HAS_CENTS.is_match(sum) {
+        true => Some(whole),
+        false => whole.checked_mul(100),
+    }
 }
 
 /// All of it is one of the names, with the sum or without it.
@@ -328,6 +388,57 @@ mod tests {
             let listed = shop("Pagar ahora", &texts);
             assert_eq!(total(&listed, &element("AXButton", "Pagar ahora")), sum, "{texts:?}");
         }
+    }
+
+    /// "Other amount" on the page of a bill, or a tip.
+    #[test]
+    fn what_stands_in_a_field_can_be_what_goes_out() {
+        let due = Some("$84.20");
+        for (name, value, sum) in [
+            ("Other amount", "100.00", None),
+            ("Other amount", "100", None),
+            ("Otro importe", "842,00", None),
+            ("Wunschbetrag", "50", None),
+            ("Ποσό", "50", None),
+            ("", "$100.00", None),
+            ("Tip", "3.00", None),
+            ("Amount", "84.20", due),
+            ("Amount", "$84.20", due),
+            // Nothing is typed there, or something else.
+            ("Other amount", "", due),
+            ("Quantity", "2", due),
+            ("Cantidad", "2", due),
+            ("Ποσότητα", "2", due),
+            ("Card number", "4111 1111 1111 1111", due),
+            ("Expires", "12/28", due),
+            ("ZIP code", "94107", due),
+            ("Address and search bar", "power.example/pay?amount=100.00", due),
+        ] {
+            for role in ["AXTextField", "AXPopUpButton"] {
+                let field = Element {
+                    value: value.into(),
+                    ..element(role, name)
+                };
+                let mut listed = shop("Pay now", &[("Amount due", 500, 160), ("$84.20", 700, 160)]);
+                listed.push(field.clone());
+                assert_eq!(total(&listed, &element("AXButton", "Pay now")), sum, "{field:?}");
+                // On the page behind a dialog.
+                let dialog = String::from("Add a card");
+                listed.push(Element { dialog, ..field });
+                listed.swap_remove(3);
+                assert_eq!(total(&listed, &element("AXButton", "Pay now")), due, "{listed:?}");
+            }
+        }
+        // On the page after it, both of them stand there to be read.
+        let texts = [
+            ("Amount due", 500, 160),
+            ("$84.20", 700, 160),
+            ("Payment amount", 500, 190),
+            ("$100.00", 700, 190),
+        ];
+        let sum =
+            |texts| total(&shop("Confirm payment", texts), &element("AXButton", "Confirm payment")).map(str::to_owned);
+        assert_eq!((sum(&texts), sum(&texts[2..]).as_deref()), (None, Some("$100.00")));
     }
 
     #[test]

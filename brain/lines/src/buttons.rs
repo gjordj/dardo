@@ -111,6 +111,31 @@ pub fn does(name: &str) -> Does {
     meaning.map_or(Does::Nothing, |meaning| NAMES[meaning.row].does)
 }
 
+/// Whether a button of this name puts one thing into a basket, in any of the languages: also "Add to cart, Ethiopia,
+/// 250 g".
+pub fn fills_a_basket(name: &str) -> bool {
+    static WORDS: LazyLock<Vec<String>> = LazyLock::new(|| {
+        let words = NAMES[row_of("Add to Cart")].words.into_iter();
+        let words = words.flat_map(|words| words.split('|')).map(plain);
+        words.filter(|word| !word.is_empty()).collect()
+    });
+    let name = plain(name);
+    WORDS.iter().any(|words| name.contains(words.as_str()))
+}
+
+/// "Buy now", in any of the languages. "Pay" and "Place order" are for all that somebody has chosen, and this can be for
+/// the one thing that stands beside it.
+pub fn buys(name: &str) -> bool {
+    static BUY: LazyLock<usize> = LazyLock::new(|| row_of("Buy"));
+    let meanings = MEANINGS.get(&plain(name)).into_iter().flatten();
+    meanings.map(|meaning| meaning.row).any(|row| row == *BUY)
+}
+
+/// `word`: an English one of the table.
+fn row_of(word: &str) -> usize {
+    MEANINGS[&plain(word)][0].row
+}
+
 /// What is written on the buttons that do this, in all of the languages.
 pub fn words_for(does: Does) -> impl Iterator<Item = &'static str> {
     let rows = NAMES.iter().filter(move |row| row.does == does);
@@ -228,6 +253,27 @@ mod tests {
             for other in same {
                 assert_eq!(plain(same[0]), plain(other), "{other}");
             }
+        }
+    }
+
+    #[test]
+    fn what_buys_one_thing_and_what_fills_a_basket() {
+        for (name, buys_it, fills) in [
+            ("Buy Now", true, false),
+            ("Jetzt kaufen", true, false),
+            ("今すぐ買う", true, false),
+            ("Add to Cart", false, true),
+            ("Add to Shopping Cart", false, true),
+            ("Add to cart, Ethiopia, 250 g", false, true),
+            ("Añadir al carrito (2)", false, true),
+            ("カートに入れる", false, true),
+            ("Pay now", false, false),
+            ("Place order", false, false),
+            ("Finalizar compra", false, false),
+            ("Cart", false, false),
+            ("", false, false),
+        ] {
+            assert_eq!((buys(name), fills_a_basket(name)), (buys_it, fills), "{name}");
         }
     }
 

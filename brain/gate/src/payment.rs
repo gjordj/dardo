@@ -157,6 +157,42 @@ mod tests {
         }
     }
 
+    /// Beside one thing of a shop the total can be that of the basket, or of what people buy with it.
+    #[test]
+    fn what_buys_one_thing_takes_no_total_of_others() {
+        let all = Some("36,80 €");
+        for (pressed, others, amount) in [
+            ("Buy Now", &["Add to cart, Ethiopia, 250 g"][..], None),
+            ("Jetzt kaufen", &["In den Einkaufswagen"], None),
+            ("Comprar ya", &["Añadir a la cesta"], None),
+            ("Comprar", &["Finalizar compra"], None),
+            // In Germany the last button of a shop is called so, too.
+            ("Jetzt kaufen", &["Zurück", "Gutschein einlösen"], all),
+            // This one pays all of the basket, whatever else one can put into it.
+            ("Pagar ahora", &["Añadir al carrito", "Finalizar compra"], all),
+        ] {
+            let total = Element {
+                value: "Total: 36,80 €".into(),
+                ..element("AXStaticText", "")
+            };
+            for role in ["AXButton", "AXLink"] {
+                let others = others.iter().map(|name| element(role, name));
+                let listed: Vec<Element> = others.chain([total.clone(), element("AXButton", pressed)]).collect();
+                let paid = paid_by(&element("AXButton", pressed), &listed);
+                assert_eq!(
+                    paid.amount.as_deref(),
+                    amount,
+                    "{pressed} beside {others:?}",
+                    others = &listed
+                );
+            }
+            // That is no button: the page is called so.
+            let heading = element("AXHeading", others[0]);
+            let listed = [heading, total, element("AXButton", pressed)];
+            assert_eq!(paid_by(&listed[2], &listed).amount.as_deref(), all, "{pressed}");
+        }
+    }
+
     /// Its text is cut at some point, and the first price in it is that of one thing.
     #[test]
     fn what_a_dialog_costs_is_the_total_in_it() {

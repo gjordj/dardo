@@ -3,11 +3,12 @@
 
 use std::sync::LazyLock;
 
-use dardo_lines::buttons::{Does, does};
+use dardo_lines::buttons::{Does, buys, does};
 use regex::Regex;
 
 use crate::effect::Effect;
 use crate::linear::build;
+use crate::phrases::BUY_IT;
 use crate::question::{NAME_CHARS, is_a_yes, named};
 use crate::total::is_a_total;
 use crate::words::{amount, has_an_amount, is_some_money, only_words};
@@ -68,6 +69,11 @@ fn who_gets<'a>(sum: &str, text: &'a str) -> Option<&'a str> {
 /// These words only say that it pays, or yes to that: "Yes, pay now", "Send", "OK".
 pub(crate) fn only_agrees(words: &str) -> bool {
     only_pays(words) || is_a_yes(words) || matches!(does(words), Does::Agrees | Does::Sends)
+}
+
+/// They only say that it buys something, and that can be one thing in a shop.
+pub(crate) fn only_buys(words: &str) -> bool {
+    buys(words) || named(words).is_some_and(|it| it.says == BUY_IT)
 }
 
 /// They only say that it pays: "Pay now", "Place order", "Confirm".

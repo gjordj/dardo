@@ -1689,6 +1689,21 @@ async fn what_only_the_window_shows_is_looked_for_again_after_the_yes() {
         let what = desk.user.beside.take();
         assert_eq!(what.iter().map(Option::as_deref).collect::<Vec<_>>(), beside);
     }
+    // It answers in time for the question, and never after the yes. The same one does not come again and again.
+    let desk = desk();
+    desk.user.yes.set(true);
+    let slow = [page("18,40 €"), None, page("18,40 €"), None, page("18,40 €")];
+    desk.user.windows.replace(slow.into());
+    let verdict = judged(
+        &desk.gate_for("abre el informe"),
+        "",
+        "click 5 5",
+        Some(&button("Pagar")),
+    )
+    .await;
+    assert_eq!(verdict.action, Action::Allow);
+    let asked = [less, nothing].map(|it| format!("asked: ¿{it}? Di «sí, paga»"));
+    assert_eq!(desk.heard()[1..], asked);
 }
 
 /// Its card looks like that of a payment of their own, but for this.

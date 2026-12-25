@@ -208,6 +208,40 @@ async fn the_next_step_of_a_purchase_goes_as_the_first_one_did() {
     }
 }
 
+/// The page falls back to the basket and says nothing, and the model leaves it and comes back. That was no step on the way,
+/// so it goes by itself no more.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn what_lies_between_does_not_make_it_forget_a_payment() {
+    let shows = |title: &str| vec![json!({"role": "AXButton", "title": title, "x": 0, "y": 0, "w": 100, "h": 20})];
+    let slowly = |lines: &str| Reply {
+        before_first: Duration::from_secs(5),
+        ..Reply::from(lines)
+    };
+    let press = "click 10 10\n";
+    let terms = json!({"pays": true, "capabilities": ["countdown", "cancel", "ax.query", "ax.at", "ax.kept"]});
+    let replies = [
+        press.into(),
+        slowly(press),
+        slowly(press),
+        slowly(press),
+        slowly("done \"pagado\"\n"),
+    ];
+    let world = till(terms, "", replies);
+    world.app.shows.replace(shows("Pagar 18,40 €"));
+    world.types("compra el café", false).await;
+    assert_eq!(world.waits(), Some(("Pago 18,40 €".into(), true)));
+    clicks_yes(&world).await;
+    world.app.shows.replace(shows("Volver a la tienda"));
+    sleep(Duration::from_secs(7)).await;
+    assert_eq!(world.app.lines(), ["click 10 10"; 2], "nobody asks before that one");
+    // By now there are two bags in the basket.
+    world.app.shows.replace(shows("Pagar 36,80 €"));
+    sleep(HOUR).await;
+    let asks = "Ya he pulsado «Pagar 18,40 €» y no sé si se ha pagado. ¿Pago 36,80 €? Di «sí, paga»";
+    assert_eq!(world.waits(), Some((asks.into(), false)));
+    assert_eq!(world.app.lines(), ["click 10 10"; 2]);
+}
+
 /// The app says that it was not pressed.
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn what_was_not_pressed_is_no_first_payment() {
