@@ -259,6 +259,89 @@ fn a_tab_is_gone_to_by_its_number() {
     }
 }
 
+/// The ear writes "top" and "tap" for the English "tab", too.
+#[test]
+fn a_tab_that_was_heard_as_top_is_gone_to_by_its_number() {
+    let second: &[&str] = &[
+        "Go to top two.",
+        "Go to top 2.",
+        "Go to top number two.",
+        "Go back to top two.",
+        "Okay, switch to top 2, please.",
+        "Go to the second top.",
+        "Switch to the second top.",
+        "Go to tap two.",
+        "Jump to tap number 2.",
+        "Go to the second tap.",
+    ];
+    let last: &[&str] = &["Go to the last top.", "Switch to the last tap."];
+    for (app, goes) in [
+        ("Google Chrome", ["press cmd+2", "press cmd+9"]),
+        ("Terminal", ["tab 2", "tab last"]),
+        ("iTerm2", ["tab 2", "tab last"]),
+    ] {
+        let app = Some(app);
+        assert_orders(Situation { app, ..LIVE }, &[(goes[0], second), (goes[1], last)]);
+        assert_for_the_model(
+            Situation { app, ..LIVE },
+            &[
+                "Top.",
+                "Top two.",
+                "Top 5.",
+                "The top two.",
+                "The second top.",
+                "The last top.",
+                // The best ones, or the one above.
+                "Go to the top two.",
+                "Go to the top 3.",
+                "Go to the top one.",
+                "Switch to the top five.",
+                // It goes on.
+                "Go to top two of them.",
+                "Go to the second top story.",
+                "Go to the top right.",
+                // Something else is done to it.
+                "Show me top 5.",
+                "Close the second top.",
+                "Tap the second top.",
+            ],
+        );
+    }
+    let app = Some("Notes");
+    assert_for_the_model(Situation { app, ..LIVE }, second);
+}
+
+/// Whatever else is written like it.
+#[test]
+fn the_top_of_a_page_is_no_tab() {
+    let to_the_top: &[&str] = &[
+        "Go to top.",
+        "Go to the top.",
+        "Go back to the top.",
+        "Go to the top of the page.",
+        "Jump to the top.",
+        "Back to top.",
+        "Scroll to top.",
+        "Scroll to the top.",
+    ];
+    for app in ["Google Chrome", "Terminal"] {
+        let there = Situation { app: Some(app), ..LIVE };
+        assert_orders(there, &[("scroll 640 400 top", to_the_top)]);
+    }
+    for line in ["press cmd+1", "tab 1"] {
+        assert_orders(after(line), &[("scroll 640 400 top", to_the_top)]);
+    }
+    let list = There::with(&["Top 5 laptops", "Second Top"], &[]);
+    assert_orders(
+        list.now(),
+        &[
+            ("tab \"top 5\"", &["Go to top 5."]),
+            ("tab \"second top\"", &["Go to the second top."]),
+            ("press cmd+4", &["Go to top 4."]),
+        ],
+    );
+}
+
 /// Nobody says "tab" there each time, and the ear leaves out the "a" of "a la".
 #[test]
 fn in_a_terminal_a_number_is_enough() {

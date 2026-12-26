@@ -229,6 +229,23 @@ pub fn numbered(words: &[&str], app: Option<&str>) -> Option<Intent> {
     }
 }
 
+/// "Go to top two", "switch to the second top": a speech model also writes "top" or
+/// "tap" for the English "tab". Only with a verb, and with which one it is: "go to the
+/// top" is a place of the page, "go to the top two" are the best ones, and "top five" is
+/// a list. What is open by that name comes before this.
+pub fn numbered_as_heard(words: &[&str], app: Option<&str>) -> Option<Intent> {
+    let (at, is_meant) = match words {
+        [before @ .., "top" | "tap", _] | [before @ .., "top" | "tap", "number", _] => {
+            (before.len(), fits("go|switch|jump|change [back] to", before))
+        }
+        [before @ .., _, "top" | "tap"] => (words.len() - 1, fits("go|switch|jump|change [back] to [the]", before)),
+        _ => return None,
+    };
+    let mut meant = words.to_vec();
+    meant[at] = "tab";
+    numbered(&meant, app).filter(|_| is_meant)
+}
+
 /// "Vete a la tres", "go to the fourth": enough where the terminal is in front,
 /// whose tabs are called by their number. The ear also writes "vete la tres".
 pub fn numbered_there(words: &[&str], app: Option<&str>) -> Option<Intent> {
