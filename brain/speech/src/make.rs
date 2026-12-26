@@ -20,7 +20,7 @@ const WHISPER_SERVER: &str = "whisper-local";
 
 /// The recognizer that `spec` names, such as `cohere:transcribe-2-nano`. A
 /// service without its key is made all the same: each request says which key
-/// is missing, and nothing is sent.
+/// is missing, and nothing is sent. One on this computer hears as while a key is held.
 pub fn make(spec: &str, config: &Config, http: &Http) -> Result<Rc<dyn Recognizer>, ConfigError> {
     let (vendor, model) = split_spec(spec);
     let vendor = vendor.as_str();
@@ -62,7 +62,7 @@ pub fn make(spec: &str, config: &Config, http: &Http) -> Result<Rc<dyn Recognize
         "off" => Rc::new(Off),
         _ if ON_DEVICE_SPEECH.contains(&vendor) => {
             let model = find(&format!("{vendor}:{model}")).map_err(|e| ConfigError::new(e.to_string()))?;
-            Rc::new(OnDevice::new(model, config))
+            Rc::new(OnDevice::new(model, config).with_a_key_held())
         }
         _ => return Err(ConfigError::new(format!("unknown STT {}", quoted(spec)))),
     })
@@ -77,7 +77,7 @@ pub fn push_to_talk(config: &Config, http: &Http) -> Rc<dyn Recognizer> {
     let config = config.clone();
     Rc::new(Fallback::new(first, move || {
         let model = store.ready(&[&config.local_stt], &config.stt)?;
-        Some(Rc::new(OnDevice::new(model, &config)))
+        Some(Rc::new(OnDevice::new(model, &config).with_a_key_held()))
     }))
 }
 

@@ -500,6 +500,9 @@ Safe:
 - A yes that the speech model is not sure of is none, for a cough sounds like one,
   nor is one that was said before anything was asked. A no counts however badly it
   was heard.
+- In Live a lone "yeah" or "thank you" that the speech model on this computer is not sure
+  of is a noise, unless a line or Claude has just asked them something (`doubt.rs` in
+  `brain/speech`). With the keys held it counts: who holds them means to say something.
 - Only what the user said or wrote counts as asked for: never the words of a
   page, of a model or of another program.
 - Nobody else turns its checks off: what changes something in a window of the app

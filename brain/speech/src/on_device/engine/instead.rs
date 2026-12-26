@@ -15,7 +15,7 @@
 
 use std::rc::Rc;
 
-use super::orders::{Kind, OFTEN_A_NOISE};
+use super::orders::{Kind, OFTEN_A_NOISE, OFTEN_A_SILENCE};
 use super::own_words::{OwnWords, Place};
 use super::steps::{Decode, Step, Steps};
 use super::surest::{Known, Language};
@@ -121,6 +121,16 @@ pub(super) fn an_order_instead_of<D: Decode>(
     }
     let is_a_noise = known.asked && sure < LOST && OFTEN_A_NOISE.contains(&&*known.words.written(text));
     Ok(best.or_else(|| is_a_noise.then(Vec::new)))
+}
+
+/// All that an open microphone heard is a word that the model often writes for a noise, and
+/// it is not sure of it. To a line that waits that is nothing, as above. But whether a model
+/// has asked them something nobody knows here, so whoever knows decides.
+pub(super) fn may_be_nobody(text: &[usize], sure: f32, known: &Known) -> bool {
+    let is_often = |written: &str| OFTEN_A_NOISE.contains(&written) || OFTEN_A_SILENCE.contains(&written);
+    // It stands for something that they want done.
+    let is_theirs = || known.has_order(text, |kind, is_all| kind == Kind::Theirs && is_all);
+    known.is_open && !known.asked && sure < LOST && is_often(&known.words.written(text)) && !is_theirs()
 }
 
 /// Which of those goes on that can still be worth more than `most`.
@@ -579,6 +589,35 @@ mod tests {
         // It is what they said when it can let nothing go. And so is all else, as a "no" is.
         assert_eq!(with_orders([&[], &["stage!"]], &[], 99, next(OKAY, 2.0)).0, [OKAY]);
         assert_eq!(heard(SUPER, 2.0), [SUPER]);
+    }
+
+    /// With an open microphone and nobody talking, "Okay" is written again and again.
+    #[test]
+    fn where_the_model_is_lost_a_lone_word_may_be_nobody() {
+        let next = |text: &'static [usize], sure: f32| {
+            in_spanish(move |after| match (after.len(), text.get(after.len())) {
+                (0, Some(word)) => vec![(*word, sure)],
+                (_, Some(word)) => vec![(*word, 20.0)],
+                _ => vec![(END, 20.0)],
+            })
+        };
+        let nothing = [&[][..], &[]];
+        for (text, sure, in_doubt) in [
+            (&[OKAY][..], 2.0, true),
+            (&[OKAY, DOT], 2.0, true),
+            (&[THANK, YOU, DOT], 2.0, true),
+            (&[OKAY], 6.0, false),
+            (&[THANK, YOU], 6.0, false),
+            // They say more, or something else.
+            (&[OKAY, SUPER], 2.0, false),
+            (&[THANK, YOU, SUPER], 2.0, false),
+            (&[SUPER], 2.0, false),
+        ] {
+            let heard = with_it_open(nothing, next(text, sure));
+            assert_eq!(heard, (text.to_vec(), in_doubt), "{text:?} at {sure}");
+        }
+        let theirs = with_it_open([&[], &["okay="]], next(&[OKAY], 2.0));
+        assert_eq!(theirs, (vec![OKAY], false), "it stands for something");
     }
 
     /// "Encierra eso" has "cierra" in it.

@@ -7,7 +7,7 @@ use super::orders::{Kind, Order};
 use super::own_words::OwnWords;
 use super::pieces::Pieces;
 use super::steps::{Decode, Step};
-use super::surest::{Known, Language};
+use super::surest::{Best, Known, Language};
 use super::vocabulary::Vocabulary;
 
 pub(super) const END: usize = 0;
@@ -27,14 +27,19 @@ pub(super) const PABASE: usize = 13;
 pub(super) const PER: usize = 14;
 pub(super) const OKAY: usize = 16;
 pub(super) const SMALL_OKAY: usize = 17;
+pub(super) const THANK: usize = 18;
+pub(super) const YOU: usize = 19;
 const SHOWN: &str = "<end> 0\n<es> 1\n<en> 2\n▁Abre 3\n▁super 4\n▁base 5\n▁supa 6\nbase 7\n. 8\n▁stage 9\ns 10\n\
                       ▁stay 11\n▁su 12\npabase 13\nper 14\n▁S 15\n▁Okay 16\n▁okay 17\n";
+/// It writes these only where it is told to: they take nothing from the chance of the others.
+const RARE: &str = "▁Thank 18\n▁you 19\n";
 
 /// The model learned to join letters, one after the other: so it has a piece for
 /// each beginning of those, too, first of all for those of whole words. It never
 /// writes one.
 static PIECES: LazyLock<String> = LazyLock::new(|| {
-    let shown: Vec<&str> = SHOWN.lines().filter_map(|line| Some(line.split_once(' ')?.0)).collect();
+    let shown = [SHOWN, RARE].concat();
+    let shown: Vec<&str> = shown.lines().filter_map(|line| Some(line.split_once(' ')?.0)).collect();
     let mut others = BTreeSet::new();
     for piece in &shown {
         for (at, letter) in piece.char_indices() {
@@ -46,7 +51,7 @@ static PIECES: LazyLock<String> = LazyLock::new(|| {
     let lines = (shown.len()..)
         .zip(others)
         .map(|(id, (_, piece))| format!("{piece} {id}\n"));
-    SHOWN.to_owned() + &lines.collect::<String>()
+    [SHOWN, RARE].concat() + &lines.collect::<String>()
 });
 
 /// How well tokens would come next: all others are at 0.
@@ -101,27 +106,34 @@ pub(super) fn with_orders(
     longest: usize,
     next: impl Fn(&[usize]) -> Next,
 ) -> (Vec<usize>, Vec<Vec<usize>>) {
-    heard(orders, words, false, true, longest, next)
+    let (best, reads) = heard(orders, words, (false, false), true, longest, next);
+    (best.tokens, reads)
 }
 
 /// The same while a line waits for their yes.
 pub(super) fn when_asked(orders: [&[&str]; 2], next: impl Fn(&[usize]) -> Next) -> Vec<usize> {
-    heard(orders, &[], true, true, 99, next).0
+    heard(orders, &[], (true, false), true, 99, next).0.tokens
 }
 
 /// The same for a sound with nobody's voice in it.
 pub(super) fn in_a_breath(orders: [&[&str]; 2], next: impl Fn(&[usize]) -> Next) -> Vec<usize> {
-    heard(orders, &[], false, false, 99, next).0
+    heard(orders, &[], (false, false), false, 99, next).0.tokens
+}
+
+/// The same with a microphone that is always open, and whether that is in doubt.
+pub(super) fn with_it_open(orders: [&[&str]; 2], next: impl Fn(&[usize]) -> Next) -> (Vec<usize>, bool) {
+    let best = heard(orders, &[], (false, true), true, 99, next).0;
+    (best.tokens, best.in_doubt)
 }
 
 fn heard(
     [english, spanish]: [&[&str]; 2],
     words: &[&str],
-    asked: bool,
+    (asked, is_open): (bool, bool),
     has_a_voice: bool,
     longest: usize,
     next: impl Fn(&[usize]) -> Next,
-) -> (Vec<usize>, Vec<Vec<usize>>) {
+) -> (Best, Vec<Vec<usize>>) {
     let pieces = Pieces::new(&Vocabulary::from_lines(&PIECES));
     // Here those of several words are about an app, "stage…" begins one, and so
     // does "stage…?", which the model hardly expects. "Stage!" is a yes, and much is
@@ -146,13 +158,14 @@ fn heard(
         words: &OwnWords::new(words, &pieces),
         said_first: &OwnWords::new(&["okay"], &pieces),
         asked,
+        is_open,
         has_a_voice: &|| has_a_voice,
         end: END,
         longest,
     };
     let mut script = Script { next, reads: vec![] };
-    let text = known.best(script.after(vec![]), &mut script).unwrap();
-    (text, script.reads)
+    let best = known.best(script.after(vec![]), &mut script).unwrap();
+    (best, script.reads)
 }
 
 /// How likely it is that a text begins with these tokens, and what was read to

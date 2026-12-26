@@ -1,3 +1,5 @@
+use dardo_speech::in_doubt;
+
 use super::*;
 
 #[tokio::test(start_paused = true)]
@@ -37,6 +39,55 @@ async fn a_murmur_counts_only_when_something_was_asked() {
             );
             call.say().await;
             assert!(call.model.prompt(2).contains("[the user said] Uh-huh."));
+        })
+        .await;
+}
+
+/// With an open microphone and nobody talking, the speech model writes "Yeah" again and
+/// again, and is not sure of it. To a question it may be the answer.
+#[tokio::test(start_paused = true)]
+async fn a_word_in_doubt_counts_only_when_something_was_asked() {
+    LocalSet::new()
+        .run_until(async {
+            let (yeah, thanks) = (in_doubt("Yeah."), in_doubt("Thank you."));
+            let said = ok(&[&yeah, &thanks, "type hello", &thanks, &yeah, "Yeah."]);
+            let replies = [PRESS, "DONE Shall I go on?", "DONE", "DONE"];
+            let call = Call::start(said, replies).await;
+            for _ in [&yeah, &thanks] {
+                call.say().await;
+                assert_eq!(call.model.turns(), 0);
+                assert_eq!(call.news(), [News::Talking(true), News::Talking(false)]);
+            }
+            call.world.desk.takes.set(Duration::from_secs(9));
+            call.say().await;
+            call.say().await;
+            let told = call.model.prompt(1);
+            assert!(
+                told.contains("[Dardo note] A noise interrupted you") && !told.contains("Thank"),
+                "{told}"
+            );
+            call.say().await;
+            assert!(call.model.prompt(2).contains("[the user said] Yeah."));
+            call.say().await;
+            assert_eq!(call.model.turns(), 4, "one that it is sure of always counts");
+        })
+        .await;
+}
+
+/// The ears did not know yet that a line waits.
+#[tokio::test(start_paused = true)]
+async fn a_yes_in_doubt_answers_a_line_as_any_other() {
+    LocalSet::new()
+        .run_until(async {
+            let yes = in_doubt("Yes.");
+            let call = Call::start(ok(&["write to Ana", &yes]), ["press tab\nDONE"]).await;
+            let desk = &call.world.desk;
+            desk.ask("may I press tab?");
+            call.say().await;
+            assert_eq!(desk.answers.take(), []);
+            call.say().await;
+            assert_eq!(desk.answers.take(), [Says::Yes]);
+            assert_eq!(call.model.turns(), 1);
         })
         .await;
 }

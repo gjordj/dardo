@@ -14,7 +14,7 @@
 
 use std::rc::Rc;
 
-use super::instead::an_order_instead_of;
+use super::instead::{an_order_instead_of, may_be_nobody};
 use super::orders::Kind;
 use super::own_words::{OwnWords, Place};
 use super::steps::{Decode, Step, Steps};
@@ -32,6 +32,8 @@ pub(super) struct Known<'a> {
     pub said_first: &'a OwnWords<'a>,
     /// A line waits for their yes.
     pub asked: bool,
+    /// The microphone is always open: nobody holds a key to say something.
+    pub is_open: bool,
     /// Somebody's voice is in the recording. That takes a moment, so it is only asked where
     /// it decides something.
     pub has_a_voice: &'a dyn Fn() -> bool,
@@ -46,6 +48,13 @@ pub(super) struct Language<'a> {
     pub token: usize,
     /// What people say alone in it.
     pub orders: OwnWords<'a>,
+}
+
+/// What is written down in the end.
+pub(super) struct Best {
+    pub tokens: Vec<usize>,
+    /// It may only have been a noise.
+    pub in_doubt: bool,
 }
 
 /// A text that is being written.
@@ -91,9 +100,9 @@ impl Fork {
 }
 
 impl Known<'_> {
-    /// The tokens of the best text. In `begun` the decoder has read all but the
+    /// The best text. In `begun` the decoder has read all but the
     /// language.
-    pub fn best<D: Decode>(&self, begun: Step<D::Past>, decoder: &mut D) -> ort::Result<Vec<usize>> {
+    pub fn best<D: Decode>(&self, begun: Step<D::Past>, decoder: &mut D) -> ort::Result<Best> {
         let mut languages: Vec<&Language> = self.languages.iter().collect();
         // The one it takes it for comes first, so that the others are given up soon.
         languages.sort_by(|a, b| begun.chance(b.token).total_cmp(&begun.chance(a.token)));
@@ -109,11 +118,19 @@ impl Known<'_> {
             let than = best.as_ref().map_or(f32::NEG_INFINITY, |best| best.sure);
             best = self.write(draft, than, 1 + self.longest, &mut steps)?.or(best);
         }
-        let Some(best) = best else { return Ok(vec![]) };
+        let Some(best) = best else {
+            return Ok(Best {
+                tokens: vec![],
+                in_doubt: false,
+            });
+        };
         let text = self.with_their_words(best, &mut steps)?;
         let tokens = &text.tokens[1..];
         let order = an_order_instead_of(tokens, text.sure, self, &begun, &mut steps)?;
-        Ok(order.unwrap_or_else(|| tokens.to_vec()))
+        Ok(Best {
+            in_doubt: order.is_none() && may_be_nobody(tokens, text.sure, self),
+            tokens: order.unwrap_or_else(|| tokens.to_vec()),
+        })
     }
 
     /// There is an order in this text, in whatever language: one that counts, by its kind

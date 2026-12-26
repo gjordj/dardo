@@ -21,6 +21,7 @@ use super::unheard::Unheard;
 use super::vocabulary::Vocabulary;
 use super::voice::has_a_voice;
 use super::{Engine, Hints, LoadError};
+use crate::doubt::in_doubt;
 
 pub(super) struct Cohere {
     format: Format,
@@ -210,11 +211,14 @@ impl Engine for Cohere {
                 words: &OwnWords::new(&hints.words, &self.pieces),
                 said_first: &OwnWords::new(&SAID_FIRST, &self.pieces),
                 asked: hints.asked,
+                is_open: hints.is_open,
                 has_a_voice: &|| has_a_voice(part),
                 end: self.format.eos_token_id,
                 longest: self.format.max_length - prompt.beginning.len() - 1,
             };
-            texts.push(self.words.text(&known.best(begun, &mut writer)?));
+            let best = known.best(begun, &mut writer)?;
+            let text = self.words.text(&best.tokens);
+            texts.push(if best.in_doubt { in_doubt(&text) } else { text });
         }
         texts.retain(|text| !text.is_empty());
         Ok(texts.join(" "))

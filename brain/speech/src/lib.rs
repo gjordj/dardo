@@ -1,6 +1,7 @@
 //! Hearing: from microphone samples to words.
 
 mod audio;
+mod doubt;
 mod early;
 mod fallback;
 mod make;
@@ -17,6 +18,7 @@ mod vad;
 mod wake;
 
 pub use audio::{level, resampled};
+pub use doubt::{doubted, in_doubt};
 pub use early::EarlyTranscriber;
 pub use make::{early_enabled, make, push_to_talk};
 pub use on_device::{HOW_TO_GET_ONE, MODELS, NoSuchModel, OnDevice, SpeechModel, Store, StoreError, find, tongue_of};

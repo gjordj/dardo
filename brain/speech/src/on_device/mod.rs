@@ -37,6 +37,7 @@ pub struct OnDevice {
     apps: Words,
     open: Words,
     asked: Arc<AtomicBool>,
+    is_open: bool,
 }
 
 /// What is known of the user before they talk.
@@ -58,9 +59,12 @@ struct Hints {
     open: Vec<String>,
     /// A line waits for their yes.
     asked: bool,
+    /// The microphone is always open, so what it hears may be nobody.
+    is_open: bool,
 }
 
 impl OnDevice {
+    /// For a microphone that is always open.
     pub fn new(model: &'static SpeechModel, config: &Config) -> OnDevice {
         OnDevice {
             model,
@@ -71,7 +75,13 @@ impl OnDevice {
             apps: config.apps.clone(),
             open: config.open.clone(),
             asked: config.asked.clone(),
+            is_open: true,
         }
+    }
+
+    /// For one that is open while they hold a key: who does that means to say something.
+    pub fn with_a_key_held(self) -> OnDevice {
+        OnDevice { is_open: false, ..self }
     }
 
     fn hints(&self) -> Hints {
@@ -85,6 +95,7 @@ impl OnDevice {
             apps: self.apps.list(),
             open,
             asked: self.asked.load(Ordering::Relaxed),
+            is_open: self.is_open,
         }
     }
 }
@@ -155,6 +166,13 @@ mod tests {
             config.asked.store(asked, Ordering::Relaxed);
             assert_eq!(speech.hints().asked, asked);
         }
+    }
+
+    #[test]
+    fn only_an_open_microphone_may_hear_nobody() {
+        let speech = OnDevice::new(&MODELS[0], &Config::default());
+        assert!(speech.hints().is_open);
+        assert!(!speech.with_a_key_held().hints().is_open);
     }
 
     #[test]
