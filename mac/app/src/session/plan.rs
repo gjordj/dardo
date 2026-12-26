@@ -84,6 +84,7 @@ impl Plan {
             "ax.app",
             "ax.kept",
             "ax.menus",
+            "ax.watch",
             "cancel",
             "countdown",
             "orders",

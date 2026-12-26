@@ -11,6 +11,7 @@ mod tests;
 mod told;
 mod user;
 mod wanted;
+mod watch;
 mod worker;
 
 use std::cell::{Cell, RefCell};
@@ -19,11 +20,11 @@ use std::convert::Infallible;
 use std::future::{pending, poll_fn};
 use std::pin::pin;
 use std::rc::Rc;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use dardo_eyes::{Scope, Seen, clicked, typing};
-use dardo_hands::{Hands, MenuCommand, Stops, command, commands};
+use dardo_hands::{Hands, MenuCommand, Stops, Watched, command, commands};
 use dardo_kernel::connection::Message;
 use dardo_kernel::job::{off_thread, unless, wait_until};
 use dardo_kernel::wire::Wire;
@@ -101,6 +102,8 @@ pub struct Session {
     asks: Notify,
     /// What the user is asked to pay with, to tell when it is gone.
     kept: RefCell<Option<Handle>>,
+    /// The tabs of a terminal that they want to hear of, by the names that the brain gave them.
+    watched: RefCell<Vec<(String, Arc<Mutex<Watched>>)>>,
 }
 
 impl Session {
@@ -131,6 +134,7 @@ impl Session {
             queries: RefCell::default(),
             asks: Notify::new(),
             kept: RefCell::default(),
+            watched: RefCell::default(),
         };
         (session, news)
     }
@@ -248,6 +252,13 @@ impl Session {
     async fn follow_queries(&self) -> Infallible {
         loop {
             let query = wait_until(&self.asks, || self.queries.borrow_mut().pop_front()).await;
+            if let Some(watch) = query.watch {
+                if let Some(found) = self.watch(watch).await {
+                    let query_id = query.query_id;
+                    self.wire.tell(ev::AX_RESULT, &AxResult { query_id, ..found });
+                }
+                continue;
+            }
             let mut found = AxResult {
                 query_id: query.query_id,
                 ..AxResult::default()

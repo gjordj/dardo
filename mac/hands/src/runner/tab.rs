@@ -131,7 +131,7 @@ impl Goal<'_> {
 }
 
 /// Of those that fit equally well it is the one that was used last.
-fn meant<'a>(wanted: &str, open: &'a [Open]) -> Option<(&'a App, Goal<'a>)> {
+pub(super) fn meant<'a>(wanted: &str, open: &'a [Open]) -> Option<(&'a App, Goal<'a>)> {
     let goals = open
         .iter()
         .flat_map(|Open { app, windows }| goals(app, windows).map(move |goal| (app, goal)));
@@ -141,7 +141,7 @@ fn meant<'a>(wanted: &str, open: &'a [Open]) -> Option<(&'a App, Goal<'a>)> {
 }
 
 /// The tab at that place of the front window. A window without a bar has one.
-fn at_place(nth: Nth, terminal: Option<&Open>) -> Result<(&App, Goal<'_>), Refusal> {
+pub(super) fn at_place(nth: Nth, terminal: Option<&Open>) -> Result<(&App, Goal<'_>), Refusal> {
     let none = |why: String| Refusal::saying(NotDone::NoTab, &why);
     let front = terminal.and_then(|Open { app, windows }| Some((app, windows.first()?)));
     let (app, front) = front.ok_or_else(|| none("no terminal has a window".into()))?;
@@ -167,7 +167,7 @@ fn at_place(nth: Nth, terminal: Option<&Open>) -> Result<(&App, Goal<'_>), Refus
 }
 
 /// Nobody has the name. It says what a model can choose from: of every app some.
-fn there_is(open: &[Open]) -> Refusal {
+pub(super) fn there_is(open: &[Open]) -> Refusal {
     let named = open.iter().map(|Open { app, windows }| (&*app.name, names(windows)));
     let named: Vec<_> = named.filter(|(_, names)| !names.is_empty()).take(NAMES).collect();
     let told = |most: usize| named.iter().map(|(_, names)| names.len().min(most)).sum::<usize>();

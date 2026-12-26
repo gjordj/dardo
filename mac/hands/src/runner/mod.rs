@@ -27,6 +27,7 @@ mod stays;
 mod tab;
 #[cfg(test)]
 mod tests;
+mod watch;
 
 use std::process;
 use std::sync::Arc;

@@ -348,6 +348,49 @@ pub struct AxResult {
     /// The app sees that it was read.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub read: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub watched: Option<Watched>,
+    /// Nobody watches what the brain asked for, and this is why.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unwatched: Option<String>,
+}
+
+/// A tab or a window of a terminal that somebody watches, as it is now. Never what
+/// is written there.
+#[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq, Eq)]
+pub struct Watched {
+    /// That of the query, or of an older one that watches the same.
+    pub id: String,
+    /// What it is called now.
+    pub name: String,
+    pub stands: Stands,
+    /// It shows something else than when the brain asked last.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub changed: Option<bool>,
+    /// What is typed now would go there.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub has_keys: Option<bool>,
+    /// The text that the brain asked about is written there, and nothing else is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub holds: Option<bool>,
+}
+
+/// How far a program in a terminal is, by what it shows.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Stands {
+    Working,
+    /// It waits for the next order.
+    Done,
+    /// It asks the user something.
+    Asks,
+    /// Something went wrong, and it does not go on.
+    Failed,
+    /// Nobody can tell from what is there.
+    #[default]
+    Unclear,
+    /// There is no such tab or window any more.
+    Gone,
 }
 
 /// Why a program in a terminal has not read what was sent to it.
@@ -415,6 +458,7 @@ pub enum ClientEvent {
     FrameMeta(FrameMeta),
     LiveStart(LiveStart),
     LiveStop,
+    WatchStop,
     AxResult(AxResult),
     AxElements(AxElements),
     MemorySet(MemorySet),
@@ -453,6 +497,7 @@ impl ClientEvent {
             ev::FRAME_META => ClientEvent::FrameMeta(d(kind, data)?),
             ev::LIVE_START => ClientEvent::LiveStart(d(kind, data)?),
             ev::LIVE_STOP => d::<Empty>(kind, data).map(|_| ClientEvent::LiveStop)?,
+            ev::WATCH_STOP => d::<Empty>(kind, data).map(|_| ClientEvent::WatchStop)?,
             ev::AX_RESULT => ClientEvent::AxResult(d(kind, data)?),
             ev::AX_ELEMENTS => ClientEvent::AxElements(d(kind, data)?),
             ev::MEMORY_SET => ClientEvent::MemorySet(d(kind, data)?),
@@ -480,6 +525,7 @@ impl ClientEvent {
             ClientEvent::FrameMeta(_) => ev::FRAME_META,
             ClientEvent::LiveStart(_) => ev::LIVE_START,
             ClientEvent::LiveStop => ev::LIVE_STOP,
+            ClientEvent::WatchStop => ev::WATCH_STOP,
             ClientEvent::AxResult(_) => ev::AX_RESULT,
             ClientEvent::AxElements(_) => ev::AX_ELEMENTS,
             ClientEvent::MemorySet(_) => ev::MEMORY_SET,

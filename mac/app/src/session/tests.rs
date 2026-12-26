@@ -512,6 +512,70 @@ async fn the_brain_can_ask_whether_a_program_has_read_what_was_sent() {
     }
 }
 
+/// Never what is written there, and nothing once they have ended it.
+#[tokio::test(flavor = "local")]
+async fn the_brain_hears_how_a_tab_of_a_terminal_stands() {
+    let mut world = World::new(|_| {});
+    let text = FakeElement::new("AXTextArea").of(TERMINAL).holding("me@mac ~ %");
+    let shows = FakeElement::new("AXWindow")
+        .of(TERMINAL)
+        .titled("api")
+        .around(std::slice::from_ref(&text));
+    let app = FakeElement::new("AXApplication").of(TERMINAL);
+    let app = app
+        .with("AXMainWindow", Attribute::Element(shows))
+        .with("AXFocusedUIElement", Attribute::Element(text.clone()));
+    world.desk.open_app(TERMINAL, "Terminal", "com.apple.Terminal");
+    world.desk.describe(TERMINAL, app);
+    let watched = |found: AxResult| {
+        found
+            .watched
+            .map(|it| (it.id, it.name, it.stands, it.changed, it.has_keys))
+    };
+    let is = |id: &str, stands, changed| Some((id.to_owned(), "api".to_owned(), stands, changed, Some(true)));
+    world.session.stop_watching();
+    for (watch, shows, came) in [
+        (
+            json!({"id": "w_1", "starts": ""}),
+            "me@mac ~ %",
+            is("w_1", Stands::Done, Some(true)),
+        ),
+        (
+            json!({"id": "w_2", "starts": "tab \"api\""}),
+            "me@mac ~ %",
+            is("w_1", Stands::Done, None),
+        ),
+        (
+            json!({"id": "w_1"}),
+            "Overwrite it? [y/N]",
+            is("w_1", Stands::Asks, Some(true)),
+        ),
+    ] {
+        let _ = text.clone().holding(shows);
+        world.says(ev::AX_QUERY, json!({"query_id": "ax_1", "watch": watch}));
+        let found = world.found().await;
+        assert_eq!(found.query_id, "ax_1");
+        assert_eq!(watched(found), came, "{watch}");
+    }
+    world.session.stop_watching();
+    world.says(
+        ev::AX_QUERY,
+        json!({"query_id": "ax_2", "watch": {"id": "w_1", "ends": true}}),
+    );
+    world.says(
+        ev::AX_QUERY,
+        json!({"query_id": "ax_3", "watch": {"id": "w_3", "starts": "tab 7"}}),
+    );
+    assert_eq!(
+        world.event().await,
+        ClientEvent::WatchStop,
+        "only while something is watched"
+    );
+    let found = world.found().await;
+    assert_eq!((&*found.query_id, found.watched), ("ax_3", None));
+    assert!(found.unwatched.unwrap().starts_with(NotDone::NoTab.as_str()));
+}
+
 #[tokio::test(flavor = "local")]
 async fn when_the_user_takes_over_everything_lets_go_until_the_brain_has_stopped() {
     let mut world = World::new(|_| {});

@@ -18,7 +18,7 @@ use dardo_planner::LineId;
 use dardo_protocol::brain::{
     AxResult, CommandResult, CommandResults, ConfirmReply, DrawEvent, DrawKind, Speaker, Unread,
 };
-use dardo_protocol::{AxPlace, AxQuery, Commands, ConfirmRequest, Label, Payment, WireCommand, ev};
+use dardo_protocol::{AxPlace, AxQuery, Commands, ConfirmRequest, Label, Payment, Watch, WireCommand, ev};
 use dardo_text::tongue::Tongue;
 use serde_json::Value;
 use tokio::time::{Instant, sleep};
@@ -40,6 +40,8 @@ const ANSWERS_LATER: Duration = Duration::from_secs(60);
 pub const LISTS_WITHIN: Duration = Duration::from_secs(2);
 /// Of one element only. A line waits for it.
 pub const TELLS_WITHIN: Duration = Duration::from_millis(300);
+/// Of a tab that is watched. The app may have to show it first, to take hold of it.
+const WATCHES_WITHIN: Duration = Duration::from_secs(4);
 /// How often somebody looks whether what they are to pay with is still there.
 const LOOKS_EVERY: Duration = Duration::from_secs(3);
 /// Once it was seen that they have done what only they can, they may begin to say so for so long.
@@ -546,6 +548,25 @@ impl Client {
         self.sent.is_read_at_last(|| self.what_was_sent()).await;
     }
 
+    /// How a tab of a terminal stands that somebody watches, of an app that can
+    /// `ax.watch`.
+    pub async fn watch(&self, watch: Watch) -> Option<AxResult> {
+        self.ask(watched(watch), WATCHES_WITHIN).await
+    }
+
+    /// The app lets go of it.
+    pub fn watches_no_more(&self, id: &str) {
+        let query = AxQuery {
+            query_id: self.next_question("ax"),
+            ..watched(Watch {
+                id: id.into(),
+                ends: Some(true),
+                ..Watch::default()
+            })
+        };
+        self.wire.tell(ev::AX_QUERY, &query);
+    }
+
     async fn what_was_sent(&self) -> Option<AxResult> {
         let query = AxQuery {
             unread: Some(true),
@@ -575,6 +596,13 @@ impl Client {
     fn next_question(&self, kind: &str) -> String {
         self.questions.set(self.questions.get() + 1);
         format!("{kind}_{}", self.questions.get())
+    }
+}
+
+fn watched(watch: Watch) -> AxQuery {
+    AxQuery {
+        watch: Some(watch),
+        ..AxQuery::default()
     }
 }
 

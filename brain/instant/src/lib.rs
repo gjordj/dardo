@@ -46,6 +46,7 @@ mod shortcut;
 mod tab;
 mod taught;
 mod to_do;
+mod watch;
 mod words;
 
 pub use dictation::{Dictation, is_unfinished};
@@ -59,3 +60,4 @@ pub use pointer::pixel_at;
 pub use press::by_name;
 pub use shortcut::{already_means, is_taken, meaning, named, put, why_taken};
 pub use taught::{sentence, shortcut, taught, written};
+pub use watch::{Watch, watch};

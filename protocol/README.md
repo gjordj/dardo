@@ -112,6 +112,14 @@ very element still exists. It is still there behind another window or in another
 and gone when its page has closed or its app has ended. Then nobody has to answer any
 more.
 
+One that can read the text of a terminal also while its tab is behind others says
+`ax.watch`. When the user wants to hear when what runs in a tab is through, the brain has
+the app take hold of that tab (`watch` in `ax.query`, with `starts`), and then asks every
+few seconds how it stands. The app reads the text, judges it by its end and says one word:
+the text itself never goes to the brain. It says `changed` when it shows something else
+than the last time, for only what has come to rest counts. When the user mutes the app, it
+sends `watch.stop`, and lets go of a tab when the brain says that it `ends`.
+
 One that can tell which app a name opens says `ax.app`. The brain asks it when a
 request begins with opening one, and opens it while a model still reads the rest.
 

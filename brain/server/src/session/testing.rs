@@ -15,7 +15,7 @@ use dardo_kernel::{Config, Conversation, Frame, Job, Model, ModelError, Recogniz
 use dardo_live::Finder;
 use dardo_picture::Picture;
 use dardo_planner::{AppNotes, Ids, Journal};
-use dardo_protocol::brain::Unread;
+use dardo_protocol::brain::{Stands, Unread};
 use dardo_protocol::media::decode;
 use futures_util::FutureExt;
 use futures_util::future::{LocalBoxFuture, ready};
@@ -257,6 +257,8 @@ pub struct App {
     pub stays_unsent: Cell<bool>,
     /// What became of a text that a line sent to a program in a terminal.
     pub unread: Cell<Option<Unread>>,
+    /// The tab of a terminal that somebody watches.
+    pub tab: RefCell<Tab>,
     /// How long a line takes, and then the screen to show what it did.
     pub takes: Cell<Duration>,
     pub draws_in: Cell<Duration>,
@@ -284,6 +286,59 @@ pub struct App {
     /// The user says yes to every question, as soon as they see it.
     pub says_yes: Cell<bool>,
     frames: Cell<u32>,
+}
+
+/// As an app that can `ax.watch` tells of it.
+pub struct Tab {
+    pub name: String,
+    pub stands: Stands,
+    pub changed: Option<bool>,
+    pub has_keys: bool,
+    pub holds: bool,
+    /// An older one that is the same tab.
+    pub id: Option<&'static str>,
+    /// Why it does not watch any.
+    pub unwatched: Option<&'static str>,
+    /// It does not answer.
+    pub is_busy: bool,
+}
+
+impl Default for Tab {
+    fn default() -> Tab {
+        Tab {
+            name: "✳ api".into(),
+            stands: Stands::Working,
+            changed: None,
+            has_keys: true,
+            holds: true,
+            id: None,
+            unwatched: None,
+            is_busy: false,
+        }
+    }
+}
+
+impl Tab {
+    /// `None`: it does not answer that.
+    fn told(&self, query: &Value) -> Option<Value> {
+        let watch = &query["watch"];
+        if self.is_busy || watch["ends"] == true {
+            return None;
+        }
+        let mut told = json!({"query_id": query["query_id"], "elements": []});
+        let starts = watch["starts"].is_string();
+        match self.unwatched.filter(|_| starts) {
+            Some(why) => told["unwatched"] = json!(why),
+            None => {
+                told["watched"] = json!({
+                    "id": self.id.filter(|_| starts).map_or(watch["id"].clone(), |id| json!(id)),
+                    "name": self.name, "stands": self.stands, "changed": self.changed, "has_keys": self.has_keys,
+                    "holds": watch["holds"].is_string().then_some(self.holds),
+                });
+            }
+        }
+        Some(told)
+    }
 }
 
 impl App {
@@ -319,7 +374,11 @@ impl App {
                 sleep(self.draws_in.get()).await;
                 self.show_screen();
             }
-            if kind == "ax.query" && data["unread"] == true {
+            if kind == "ax.query" && data["watch"].is_object() {
+                if let Some(told) = self.tab.borrow().told(&data) {
+                    self.place.client.listed(serde_json::from_value(told).unwrap());
+                }
+            } else if kind == "ax.query" && data["unread"] == true {
                 let unread = self.unread.get();
                 let read = unread.is_none().then_some(true);
                 let told = json!({"query_id": data["query_id"], "elements": [], "unread": unread, "read": read});
@@ -520,6 +579,7 @@ impl World {
             stays_unsent: Cell::default(),
             stays_behind: Cell::default(),
             unread: Cell::default(),
+            tab: RefCell::default(),
             takes: Cell::new(Duration::from_millis(5)),
             draws_in: Cell::default(),
             there: RefCell::default(),

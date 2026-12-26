@@ -3,6 +3,7 @@
 
 use std::time::{Duration, Instant};
 
+use dardo_lines::session::{ANSWER, LINE, PROMPT, asked, boxed, squashed};
 use dardo_protocol::NotDone;
 use dardo_protocol::brain::Unread;
 use dardo_system::{Desk, Handle};
@@ -11,13 +12,6 @@ use crate::keys::flags_of;
 use crate::order::Refusal;
 use crate::plan::{Event, Input};
 
-/// Over the box and under it.
-const LINE: char = '─';
-/// Before what is in the box, and before what was sent.
-const PROMPT: char = '❯';
-const ANSWER: char = '⏺';
-/// What it shows in an empty box while something waits. More may stand after it.
-const EMPTY: &str = "Pressuptoeditqueuedmessages";
 /// There a Return sends what waits.
 const RETURN_HURRIES: &str = "Entertosendthemnow";
 /// Under the last text that waits. One that is long has lost its end there.
@@ -122,26 +116,8 @@ pub fn chooses(event: &Event) -> bool {
     event.flags == 0 && key.len() == 1 && key.bytes().all(|letter| letter.is_ascii_digit())
 }
 
-/// Without white space: a program breaks its lines where its window ends.
 fn shown(field: &Handle) -> Option<String> {
-    Some(field.value()?.split_whitespace().collect())
-}
-
-/// What is written in its box. `None`: there is no box.
-fn boxed(shown: &str) -> Option<&str> {
-    let (above, _) = shown.rsplit_once(LINE)?;
-    let (_, written) = above.trim_end_matches(LINE).rsplit_once(LINE)?;
-    let text = written.strip_prefix(PROMPT)?;
-    Some(if text.starts_with(EMPTY) { "" } else { text })
-}
-
-/// The question that stands in place of its box, with the mark at what is chosen in it.
-fn asked(shown: &str) -> Option<&str> {
-    let (before, chosen) = shown.rsplit_once(PROMPT)?;
-    let (number, _) = chosen.split_once('.')?;
-    let is_number = !number.is_empty() && number.bytes().all(|letter| letter.is_ascii_digit());
-    let start = before.rfind(LINE).map_or(0, |line| line + LINE.len_utf8());
-    is_number.then(|| &shown[start..])
+    Some(squashed(&field.value()?))
 }
 
 /// Whether something waits over its box, and for what.

@@ -23,7 +23,7 @@
   },
   "x-modes": ["dry-run", "background", "drive", "guide"],
   "x-default-mode": "dry-run",
-  "x-capabilities": ["ax.query", "ax.elements", "ax.at", "ax.focus", "ax.app", "ax.kept", "ax.menus", "cancel", "countdown", "draw", "draw.visible", "orders", "payments", "tokens"],
+  "x-capabilities": ["ax.query", "ax.elements", "ax.at", "ax.focus", "ax.app", "ax.kept", "ax.menus", "ax.watch", "cancel", "countdown", "draw", "draw.visible", "orders", "payments", "tokens"],
   "x-draw": {
     "description": "Drawing on the user's screen: shapes, ink and the written answer card, sent as ordinary computer.commands lines that never post input, in every mode, Guide included. The brain sends the lines below only to clients whose session.create capabilities include draw; without it only point and the four simple lines (circle X Y R, arrow X1 Y1 X2 Y2, highlight X Y W H, clear) go out. draw.visible: the client lets its drawing layer into the frames it sends, so the model sees its own marks. Coordinates are frame pixels; #N is an element of the named table (WireCommand.element) and the drawing follows that element. The Mac app implements all of it. The programs for Windows and Linux do not draw: they do not announce draw, and only acknowledge point and the four simple lines.",
     "lines": [
@@ -67,7 +67,7 @@
         "type": {"enum": [
           "session.create", "session.update", "input.text.append", "input.audio.end", "computer.command.results", "computer.input.nack",
           "task.activate", "task.dismiss", "task.finish", "confirm.reply", "client.state", "media.frame.meta",
-          "live.start", "live.stop", "ax.result", "ax.elements", "memory.set", "record.set", "draw.event",
+          "live.start", "live.stop", "watch.stop", "ax.result", "ax.elements", "memory.set", "record.set", "draw.event",
           "session.created", "computer.label.updated", "computer.commands", "computer.safety.started",
           "computer.safety.finished", "confirm.request", "ink.draw", "say", "task.updated", "plan.updated", "clock.report",
           "error", "live.state", "live.transcript", "live.activity", "ax.query", "tokens.today", "limits.now",
@@ -90,7 +90,7 @@
         {"if": {"properties": {"type": {"const": "client.state"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/ClientState"}}}},
         {"if": {"properties": {"type": {"const": "media.frame.meta"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/FrameMeta"}}}},
         {"if": {"properties": {"type": {"const": "live.start"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/LiveStart"}}}},
-        {"if": {"properties": {"type": {"const": "live.stop"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/Empty"}}}},
+        {"if": {"properties": {"type": {"enum": ["live.stop", "watch.stop"]}}}, "then": {"properties": {"data": {"$ref": "#/$defs/Empty"}}}},
         {"if": {"properties": {"type": {"const": "ax.result"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/AXResult"}}}},
         {"if": {"properties": {"type": {"const": "ax.elements"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/AXElements"}}}},
         {"if": {"properties": {"type": {"const": "memory.set"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/MemorySet"}}}},
@@ -125,7 +125,8 @@
       "required": ["type", "id", "session", "ts", "data"]
     },
     "Empty": {
-      "x-events": ["live.stop"], "x-direction": "client-to-brain",
+      "x-events": ["live.stop", "watch.stop"], "x-direction": "client-to-brain",
+      "description": "watch.stop: the user muted the app, and no tab or window of a terminal is watched any more.",
       "type": "object", "additionalProperties": false, "properties": {},
       "examples": [{}]
     },
@@ -337,9 +338,24 @@
         "elements": {"type": "array", "items": {"$ref": "#/$defs/AXElement"}},
         "truncated": {"type": "boolean", "description": "True: there is more than this list holds, as when there are too many or the time was up. One in it may not be the only one of its name then, so the brain presses nothing that the user only named."},
         "unread": {"enum": ["sending", "queued", "compacting", "asking"], "description": "What was sent has not been read. sending: the key is on its way, so ask again in a moment. queued: it waits until the program is through with what it is at. compacting: the same, while the program compacts its conversation, which no key hurries. asking: the key answered a question of the program, and that still stands, so ask again in a moment. Absent: it was read, or nobody can say."},
-        "read": {"type": "boolean", "description": "With unread absent, and true: the app sees that it was read. Absent: nobody can say, as when its tab is not on the screen."}
+        "read": {"type": "boolean", "description": "With unread absent, and true: the app sees that it was read. Absent: nobody can say, as when its tab is not on the screen."},
+        "watched": {"$ref": "#/$defs/Watched"},
+        "unwatched": {"type": "string", "description": "To a watch that starts: the client does not watch it, and this is why, as the error of a tab line."}
       },
-      "examples": [{"query_id": "ax_1", "elements": [{"role": "button", "title": "Search", "x": 700, "y": 130, "w": 68, "h": 28}]}, {"query_id": "ax_6", "elements": [{"role": "AXMenuItem", "title": "Save", "ancestor": "File", "keys": "cmd+s", "x": 0, "y": 0, "w": 0, "h": 0}]}, {"query_id": "ax_4", "elements": [], "unread": "queued"}, {"query_id": "ax_5", "elements": [], "read": true}, {"query_id": "ax_8", "elements": [], "truncated": true}]
+      "examples": [{"query_id": "ax_1", "elements": [{"role": "button", "title": "Search", "x": 700, "y": 130, "w": 68, "h": 28}]}, {"query_id": "ax_6", "elements": [{"role": "AXMenuItem", "title": "Save", "ancestor": "File", "keys": "cmd+s", "x": 0, "y": 0, "w": 0, "h": 0}]}, {"query_id": "ax_4", "elements": [], "unread": "queued"}, {"query_id": "ax_5", "elements": [], "read": true}, {"query_id": "ax_8", "elements": [], "truncated": true}, {"query_id": "ax_11", "elements": [], "watched": {"id": "w_1", "name": "api", "stands": "working", "changed": true}}, {"query_id": "ax_12", "elements": [], "unwatched": "no_tab: Terminal has 2 tabs"}]
+    },
+    "Watched": {
+      "description": "A tab or window of a terminal that the brain watches, as it is now. Never what is written there.",
+      "type": "object", "required": ["id", "name", "stands"], "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "description": "That of the query. To one that starts, that of an older one when it watches the same already."},
+        "name": {"type": "string", "description": "What the tab is called now, or else its window."},
+        "stands": {"enum": ["working", "done", "asks", "failed", "unclear", "gone"], "description": "done: it waits for the next order. asks: it asks the user something, as for a permission. failed: something went wrong, and it does not go on. unclear: nobody can tell from what is there. gone: the tab, its window or its app has closed, or the client can read it no longer."},
+        "changed": {"type": "boolean", "description": "True: it shows something else than at the last query with this id. The brain believes only what has come to rest."},
+        "has_keys": {"type": "boolean", "description": "True: what is typed now goes there."},
+        "holds": {"type": "boolean", "description": "To a query with holds: whether that text, and nothing else, is written where the program takes its next order."}
+      },
+      "examples": [{"id": "w_1", "name": "api", "stands": "done"}, {"id": "w_1", "name": "api", "stands": "done", "changed": true, "has_keys": true, "holds": true}]
     },
     "AXElements": {
       "x-events": ["ax.elements"], "x-direction": "client-to-brain",
@@ -590,9 +606,21 @@
         "chooses": {"type": "string", "description": "Only for clients that announce ax.menus: the way to a command as in a `choose` line. Answer just that command, with enabled false when it cannot be used now, or none. No menu opens."},
         "front": {"type": "boolean", "description": "True: only what is in the window in front and what is open over it, without the windows behind and the icons of the menu bar, so that the answer is there sooner. The brain waits 300 ms. It looks for the only one of a name, so list all of them, or say truncated. A client that does not know this answers with everything, as without it."},
         "keeps": {"type": "boolean", "description": "Only for clients that announce ax.kept, and true, with at or focus: answer as always, and keep hold of that very element until the next one that says so."},
-        "kept": {"type": "boolean", "description": "Only for clients that announce ax.kept, and true: whether that element still exists, wherever it is by now and whatever covers it. Answer it with its role, or none when it is gone: its page or window has closed or shows something else, or its app has ended. Do not answer while its app is busy and does not say."}
+        "kept": {"type": "boolean", "description": "Only for clients that announce ax.kept, and true: whether that element still exists, wherever it is by now and whatever covers it. Answer it with its role, or none when it is gone: its page or window has closed or shows something else, or its app has ended. Do not answer while its app is busy and does not say."},
+        "watch": {"$ref": "#/$defs/Watch"}
       },
-      "examples": [{"query_id": "ax_1"}, {"query_id": "ax_2", "at": {"x": 640, "y": 360, "frame_seq": 17}}, {"query_id": "ax_3", "focus": true}, {"query_id": "ax_4", "unread": true}, {"query_id": "ax_5", "opens": "Safari"}, {"query_id": "ax_6", "menus": true}, {"query_id": "ax_7", "chooses": "File > Export as PDF…"}, {"query_id": "ax_8", "front": true}, {"query_id": "ax_9", "at": {"x": 640, "y": 360, "frame_seq": 17}, "keeps": true}, {"query_id": "ax_10", "kept": true}]
+      "examples": [{"query_id": "ax_1"}, {"query_id": "ax_2", "at": {"x": 640, "y": 360, "frame_seq": 17}}, {"query_id": "ax_3", "focus": true}, {"query_id": "ax_4", "unread": true}, {"query_id": "ax_5", "opens": "Safari"}, {"query_id": "ax_6", "menus": true}, {"query_id": "ax_7", "chooses": "File > Export as PDF…"}, {"query_id": "ax_8", "front": true}, {"query_id": "ax_9", "at": {"x": 640, "y": 360, "frame_seq": 17}, "keeps": true}, {"query_id": "ax_10", "kept": true}, {"query_id": "ax_11", "watch": {"id": "w_1", "starts": "tab 2"}}]
+    },
+    "Watch": {
+      "description": "Only for clients that announce ax.watch: answer just how far the program in that tab or window of a terminal is, in watched. The client reads its text through accessibility, also while it is behind others, and sends none of it. Do not answer while its app is busy and does not say.",
+      "type": "object", "required": ["id"], "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string"},
+        "starts": {"type": "string", "description": "Take hold of it from now on: a tab line, or empty for the tab that is on in the terminal that was used last. A client that cannot read a tab behind others may show it for a moment to take hold of it. When there is none, say unwatched."},
+        "holds": {"type": "string", "description": "Say also whether this text is all that is written where the program takes its next order."},
+        "ends": {"type": "boolean", "description": "True: let go of it. Nobody waits for the answer."}
+      },
+      "examples": [{"id": "w_1", "starts": "tab \"api\""}, {"id": "w_1"}, {"id": "w_1", "holds": "run the tests"}, {"id": "w_1", "ends": true}]
     },
     "Tokens": {
       "x-events": ["tokens.today"], "x-direction": "brain-to-client",

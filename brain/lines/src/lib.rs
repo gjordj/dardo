@@ -26,6 +26,7 @@ mod place;
 mod quotes;
 mod reach;
 pub mod secrets;
+pub mod session;
 pub mod settings;
 mod stream;
 mod table;

@@ -34,6 +34,7 @@ use super::reported::name;
 use super::screen::Screen;
 use super::terms::Terms;
 use super::trace::{Came, Trace, Traced, Traces};
+use super::watching::Watches;
 use super::wire::Wire;
 use crate::services::{Judge, Services};
 
@@ -54,6 +55,8 @@ pub struct Workplace {
     pub journal: Rc<dyn Journal>,
     /// What the user orders here, for the record and for an app that shows it.
     pub traces: Rc<Traces>,
+    /// The tabs of a terminal that they want to hear of.
+    pub watches: Watches,
     /// The user was told why nothing comes to the front in Background.
     pub knows_behind: Cell<bool>,
     forecast: Rc<RefCell<Forecast>>,
@@ -91,6 +94,7 @@ impl Workplace {
             screen,
             board: Board::new(shared.ids.clone(), wire),
             floor: Rc::new(Floor::new(move || resting.rest(Label::Listening))),
+            watches: Watches::default(),
             knows_behind: Cell::default(),
             forecast: Rc::new(RefCell::new(Forecast::new(terms.platform))),
             worked: Cell::default(),

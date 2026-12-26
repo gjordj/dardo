@@ -208,6 +208,9 @@ impl App {
         self.change(move |settings| settings.live = on);
         self.greets = on;
         if !on {
+            if let Some(open) = &self.open {
+                open.session.stop_watching();
+            }
             return self.say_muted(opens);
         }
         self.did(Did::Unmuted);

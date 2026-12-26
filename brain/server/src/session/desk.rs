@@ -34,6 +34,7 @@ use super::reported::name;
 use super::shortcuts::{self, Lesson};
 use super::spoken::Spoken;
 use super::to_do;
+use super::watching;
 use super::working::Working;
 use super::workplace::{Workplace, needs_an_app};
 
@@ -253,6 +254,14 @@ impl Desk for LiveDesk {
                 run: Box::pin(async move { lesson.keep(&place, spoken.trace()).await }),
             });
         }
+        if let Some(order) = watching::Order::read(words, &self.place) {
+            let (place, spoken) = (self.place.clone(), self.spoken.clone());
+            return Some(Order {
+                is_harmless: false,
+                acts: false,
+                run: Box::pin(async move { order.run(&place, &spoken.trace(), None).await }),
+            });
+        }
         Some(self.to_run(Instant::read(words, None, true, &self.place)?))
     }
 
@@ -435,6 +444,7 @@ impl Desk for LiveDesk {
 
     fn stop(&self) -> LocalBoxFuture<'_, ()> {
         self.place.traces.stopped(End::ByVoice, &self.spoken.trace());
+        self.place.watches.stop_all(&self.place);
         Box::pin(self.place.halt("the user said stop"))
     }
 

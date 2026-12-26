@@ -37,6 +37,7 @@ use super::memory::Memory;
 use super::refusal::{BUSY, Refusal, check_key, is_scripted};
 use super::remembered;
 use super::trace::{Came, Trace};
+use super::watching;
 use super::workplace::{Cut, Workplace};
 use crate::services::Judge;
 
@@ -73,6 +74,8 @@ struct More {
 enum Way {
     /// Its words say it.
     Instant(Instant, Option<Rc<dyn Decider>>),
+    /// The same, and nothing is done on the screen for it.
+    Watch(watching::Order),
     /// By a model that writes the whole way at once. It may only go on with what an
     /// app asks since it was done.
     Errand(Box<dyn Conversation>, Option<String>),
@@ -185,18 +188,23 @@ impl Planning {
         if matches!(&wanted.what, What::New { title, .. } if title.trim().is_empty()) {
             return Err("empty task".into());
         }
+        let watch = match &wanted.what {
+            What::New { title, .. } if wanted.tried.is_none() => watching::Order::read(title, place),
+            _ => None,
+        };
         let instant = match &wanted.what {
-            What::New { title, .. } if wanted.tried.is_none() => {
+            What::New { title, .. } if wanted.tried.is_none() && watch.is_none() => {
                 let order = Instant::read(title, wanted.pointer, false, place);
                 order.or_else(|| Instant::named(title, false, place))
             }
             _ => None,
         };
-        let way = match (instant, wanted.asks) {
-            (Some(instant), _) => Way::Instant(instant, place.decider()?),
-            (None, None) => self.by_a_model()?,
+        let way = match (watch, instant, wanted.asks) {
+            (Some(order), ..) => Way::Watch(order),
+            (_, Some(instant), _) => Way::Instant(instant, place.decider()?),
+            (.., None) => self.by_a_model()?,
             // The planner would do all of it again.
-            (None, asks) => Way::Errand(self.for_an_errand().ok_or("no model for it")?, asks),
+            (.., asks) => Way::Errand(self.for_an_errand().ok_or("no model for it")?, asks),
         };
         let task = match wanted.what {
             What::New { title, origin } => {
@@ -323,6 +331,7 @@ impl Planning {
         let work = async {
             match way {
                 Way::Instant(instant, decider) => self.run_lines(&at_work, instant, decider).await,
+                Way::Watch(order) => self.watch(&at_work, order).await,
                 Way::Errand(model, asks) => self.run_errand(&at_work, model, asks).await,
                 Way::Planned(model, minds) => self.carry_out(&at_work, &model, minds).await,
             }
@@ -438,7 +447,17 @@ impl Planning {
         match self.by_a_model().ok()? {
             Way::Errand(model, asks) => Some(self.run_errand(at_work, model, asks).await),
             Way::Planned(model, minds) => Some(self.carry_out(at_work, &model, minds).await),
-            Way::Instant(..) => None,
+            Way::Instant(..) | Way::Watch(_) => None,
+        }
+    }
+
+    /// They want to hear of a tab of the terminal, or no longer. What is watched goes on after this.
+    async fn watch(&self, at_work: &AtWork, order: watching::Order) -> Ending {
+        let (place, task) = (&self.place, at_work.task);
+        let by_another = (!place.board.is_by_user(task)).then(|| at_work.asked.cause().asked);
+        match order.run(place, at_work.turn.trace(), by_another).await {
+            Ordered::Failed(why) => self.gave_up(task, watching::CODE, why),
+            _ => Ending::Done,
         }
     }
 

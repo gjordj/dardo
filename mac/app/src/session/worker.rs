@@ -5,11 +5,11 @@ use std::collections::VecDeque;
 use std::convert::Infallible;
 use std::rc::Rc;
 
-use dardo_hands::{Action, Done, Hands, Order, Refusal, Scope, Target, unchanged};
+use dardo_hands::{Action, Done, Hands, Order, Refusal, Scope, Target, Watched, unchanged};
 use dardo_kernel::job::{off_thread, unless};
 use dardo_kernel::wire::Wire;
 use dardo_lines::keys::copies_the_screen;
-use dardo_lines::{Command, Verb};
+use dardo_lines::{Command, Tab, Verb};
 use dardo_protocol::brain::{CommandResult, CommandResults};
 use dardo_protocol::{Mode, NotDone, WireCommand, ev};
 use serde_json::{Map, json};
@@ -183,6 +183,11 @@ impl Worker {
     /// The app of that name, if this session may open it.
     pub async fn finds(&self, name: String) -> Option<String> {
         self.hands.finds(name, self.scope(self.mode.get())).await
+    }
+
+    /// A tab or a window of a terminal, if this session may see it.
+    pub async fn watch(&self, wanted: Option<Tab>) -> Result<Watched, Refusal> {
+        self.hands.watch(wanted, self.scope(self.mode.get())).await
     }
 
     fn scope(&self, mode: Mode) -> Scope {

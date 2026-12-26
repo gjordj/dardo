@@ -7,7 +7,7 @@ use dardo_protocol::brain::*;
 use dardo_protocol::media::HEADER_BYTES;
 use dardo_protocol::{
     AxQuery, BRAIN_TO_CLIENT, BrainEvent, CAPABILITIES, CLIENT_TO_BRAIN, Commands, ConfirmRequest, ErrorEvent,
-    LabelUpdated, Mode, Payment, Say, SessionCreated, TaskUpdated, WireCommand,
+    LabelUpdated, Mode, Payment, Say, SessionCreated, TaskUpdated, Watch, WireCommand,
 };
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -208,6 +208,7 @@ fn client_payloads_round_trip_with_every_field() {
     check::<AxElement>(&s, "AXElement");
     check::<AxElements>(&s, "AXElements");
     check::<AxResult>(&s, "AXResult");
+    check::<Watched>(&s, "Watched");
     check::<MemorySet>(&s, "MemorySet");
     check::<RecordSet>(&s, "RecordSet");
     check::<DrawEvent>(&s, "DrawEvent");
@@ -232,6 +233,7 @@ fn brain_payloads_round_trip_with_every_field() {
     check::<LiveTranscript>(&s, "LiveTranscript");
     check::<LiveActivity>(&s, "LiveActivity");
     check::<AxQuery>(&s, "AXQuery");
+    check::<Watch>(&s, "Watch");
     check::<PlanUpdated>(&s, "PlanUpdated");
     check::<StepWhy>(&s, "StepWhy");
     check::<Tokens>(&s, "Tokens");

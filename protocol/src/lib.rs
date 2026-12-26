@@ -30,6 +30,7 @@ pub mod ev {
     pub const FRAME_META: &str = "media.frame.meta";
     pub const LIVE_START: &str = "live.start";
     pub const LIVE_STOP: &str = "live.stop";
+    pub const WATCH_STOP: &str = "watch.stop";
     pub const AX_RESULT: &str = "ax.result";
     pub const AX_ELEMENTS: &str = "ax.elements";
     pub const MEMORY_SET: &str = "memory.set";
@@ -66,7 +67,7 @@ pub mod ev {
     pub const PAYMENT_ENDED: &str = "payment.ended";
 }
 
-pub const CLIENT_TO_BRAIN: [&str; 19] = [
+pub const CLIENT_TO_BRAIN: [&str; 20] = [
     ev::SESSION_CREATE,
     ev::SESSION_UPDATE,
     ev::INPUT_TEXT_APPEND,
@@ -81,6 +82,7 @@ pub const CLIENT_TO_BRAIN: [&str; 19] = [
     ev::FRAME_META,
     ev::LIVE_START,
     ev::LIVE_STOP,
+    ev::WATCH_STOP,
     ev::AX_RESULT,
     ev::AX_ELEMENTS,
     ev::MEMORY_SET,
@@ -393,6 +395,25 @@ pub struct AxQuery {
     /// Only whether that is still there.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kept: Option<bool>,
+    /// Only how far a program in a terminal is, for a client that can `ax.watch`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub watch: Option<Watch>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq, Eq)]
+pub struct Watch {
+    pub id: String,
+    /// The client takes hold of this tab or window from now on: a `tab` line, or
+    /// nothing for the one of the terminal in front.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub starts: Option<String>,
+    /// Whether this text, and nothing else, is written where the program takes its next
+    /// order.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub holds: Option<String>,
+    /// Nobody watches it any more.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ends: Option<bool>,
 }
 
 /// In pixels of a frame.

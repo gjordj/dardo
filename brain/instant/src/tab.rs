@@ -245,12 +245,17 @@ pub fn numbered_again(words: &[&str], of_the_terminal: bool) -> Option<Intent> {
     }
 }
 
-fn counted(word: &str) -> Option<u8> {
+/// It says which one in another way than by a name.
+pub fn is_no_name(word: &str) -> bool {
+    fits_any(&NO_NAME, &[word])
+}
+
+pub fn counted(word: &str) -> Option<u8> {
     let nth = word.parse().ok().or_else(|| which(&NUMBERS, word));
     nth.filter(|nth| (1..=MOST).contains(nth))
 }
 
-fn placed(word: &str) -> Option<Nth> {
+pub fn placed(word: &str) -> Option<Nth> {
     let last = fits(LAST, &[word]).then_some(Nth::Last);
     which(&PLACES, word).map(Nth::At).or(last)
 }

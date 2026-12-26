@@ -12,6 +12,7 @@ mod reads;
 mod same_tab;
 mod stays;
 mod tab;
+mod watch;
 
 use std::collections::VecDeque;
 use std::sync::OnceLock;

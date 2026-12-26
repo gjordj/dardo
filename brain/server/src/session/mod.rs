@@ -34,6 +34,7 @@ mod to_do;
 mod tokens;
 mod trace;
 mod waiting;
+mod watching;
 mod wire;
 mod working;
 mod workplace;
@@ -53,7 +54,7 @@ use dardo_protocol::brain::{
 use dardo_protocol::media::{self, MediaKind};
 use dardo_protocol::{Mode, NackScope, Origin, SessionCreated, ev};
 use dardo_speech::{clean_transcript, early_enabled, is_cancel, is_stop};
-use futures_util::future::{join3, join4};
+use futures_util::future::join4;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
 use self::board::Ending;
@@ -174,7 +175,7 @@ impl Session {
         };
         let ready = self.planning.get_ready();
         let limits = limits::tell(place, || self.is_at_work());
-        let tells = join3(count, limits, place.tells_what_was_read());
+        let tells = join4(count, limits, place.tells_what_was_read(), place.watches.follow(place));
         join4(fulfil, place.board.follow(), ready, tells).await;
         pending().await
     }
@@ -263,6 +264,7 @@ impl Session {
                 self.talk.forget();
                 self.wish(Wish::StopLive);
             }
+            ClientEvent::WatchStop => place.watches.stop_all(place),
         }
         Ok(())
     }
@@ -293,7 +295,12 @@ impl Session {
         match wish {
             Wish::Text(text) => return self.answer(text).await,
             Wish::Said(words) => return self.answer_speech(&words).await,
-            Wish::Stop(how) => self.stop(how).await,
+            Wish::Stop(how) => {
+                if how == End::ByEsc {
+                    self.place.watches.stop_all(&self.place);
+                }
+                self.stop(how).await;
+            }
             Wish::Rerun(task) => {
                 let task = self.find(&task)?;
                 if self.place.floor.is_busy() {
@@ -400,6 +407,7 @@ impl Session {
         let is_for_an_app = is_cancel(words) && seen.is_none();
         let cancel = is_for_an_app.then(|| Instant::cancels(words, about.was_busy, &self.place));
         let is_spoken = by == By::Voice;
+        self.place.watches.stop_all(&self.place);
         self.stop(if is_spoken { End::ByVoice } else { End::ByHand }).await;
         if let Some(cancel) = cancel.flatten() {
             self.planning.cancel(cancel, self.place.orders(words, by, came.clone()));

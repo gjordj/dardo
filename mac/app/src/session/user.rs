@@ -65,6 +65,13 @@ impl Session {
         self.wire.tell(ev::LIVE_STOP, &Empty {});
     }
 
+    /// They muted it, and no tab of a terminal is watched for them any more.
+    pub fn stop_watching(&self) {
+        if !self.watched.borrow().is_empty() {
+            self.wire.tell(ev::WATCH_STOP, &Empty {});
+        }
+    }
+
     /// What the brain knows about the user.
     pub fn remember(&self, text: String) {
         self.wire.tell(ev::MEMORY_SET, &MemorySet { text });

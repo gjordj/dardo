@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
+use dardo_lines::Tab;
 use dardo_system::Process;
 use objc2::rc::autoreleasepool;
 use tokio::sync::oneshot;
@@ -14,6 +15,7 @@ use crate::brake::{Brake, Ticket};
 use crate::order::{Done, Order, Refusal, Scope};
 use crate::runner::Runner;
 use crate::unread::Sent;
+use crate::watched::Watched;
 
 /// How long an event of the hands may take to come back as input of the Mac.
 const GRACE: Duration = Duration::from_millis(300);
@@ -105,6 +107,18 @@ impl Hands {
             let _ = told.send(runner.finds(&name, &scope));
         });
         found.await.ok()?
+    }
+
+    /// Takes hold of a tab or a window of a terminal, see [`Runner::watch`].
+    pub async fn watch(&self, wanted: Option<Tab>, scope: Scope) -> Result<Watched, Refusal> {
+        let ticket = self.brake.ticket();
+        let (told, found) = oneshot::channel();
+        self.give(move |runner| {
+            let _ = told.send(runner.watch(wanted.as_ref(), &scope, &ticket));
+        });
+        found
+            .await
+            .unwrap_or_else(|_| Err(Refusal::told("the hands have stopped")))
     }
 
     pub fn brake(&self) -> Brake {
