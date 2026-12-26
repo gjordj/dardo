@@ -288,6 +288,14 @@ pub(crate) fn esc() -> Cap {
 }
 
 impl TalkKey {
+    /// macOS tells no window of these, so only the guard hears them.
+    pub fn need_the_guard(&self) -> bool {
+        match self {
+            TalkKey::ControlTwice => true,
+            TalkKey::Keys(keys) => keys.alone().is_some(),
+        }
+    }
+
     /// In a sentence.
     pub fn shown(&self, texts: &Texts) -> String {
         match self {

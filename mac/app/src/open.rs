@@ -28,6 +28,8 @@ pub struct Open {
     told: UnboundedReceiver<Told>,
     takeovers: UnboundedReceiver<Takeover>,
     guard: Option<Rc<dyn Guard>>,
+    /// Why nobody hears the user take over, if nobody does.
+    pub unguarded: Option<String>,
     mac: Rc<dyn Mac>,
     sight: Sight,
     seen: UnboundedSender<Seen>,
@@ -46,10 +48,10 @@ impl Open {
     /// An error is why nobody would hear the user take over, while the agent
     /// uses their mouse.
     pub fn new(plan: Plan, brain: &dyn Brain, mac: Rc<dyn Mac>, settings: &Settings) -> Result<Open, String> {
-        let (guard, takeovers) = match mac.guard() {
-            Ok((guard, takeovers)) => (Some(guard), takeovers),
+        let (guard, takeovers, unguarded) = match mac.guard() {
+            Ok((guard, takeovers)) => (Some(guard), takeovers, None),
             Err(why) if plan.mode == Mode::Drive => return Err(why),
-            Err(_) => (None, unbounded_channel().1),
+            Err(why) => (None, unbounded_channel().1, Some(why)),
         };
         let (app, other) = Connection::pair();
         let devices = Devices {
@@ -68,6 +70,7 @@ impl Open {
             told,
             takeovers,
             guard,
+            unguarded,
             eyes: Job::spawn(watch(mac.clone(), sight.clone(), seen.clone())),
             brain: Job::spawn(brain.attend(other)),
             _work: Job::spawn({

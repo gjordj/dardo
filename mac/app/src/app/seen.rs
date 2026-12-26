@@ -58,6 +58,13 @@ impl App {
         }
     }
 
+    fn why_no_talk_keys(&self) -> Option<String> {
+        match &self.talk_keys {
+            Ok(keys) => self.unguarded.clone().filter(|_| keys.need_the_guard()),
+            Err(why) => Some(why.clone()),
+        }
+    }
+
     /// For `dardo doctor`, which macOS tells nothing about the app.
     fn write_check(&mut self) {
         let Some(thinker) = &self.thinker else { return };
@@ -67,7 +74,7 @@ impl App {
             lacks: self.view.lacks.clone(),
             some_apps_only: self.some_apps_only,
             no_picture: self.unseen.is_some() && !self.is_blocked(),
-            shortcut_problem: self.talk_keys.as_ref().err().cloned(),
+            shortcut_problem: self.why_no_talk_keys(),
             model: config.provider.clone(),
             missing_key: config.missing_key(&config.provider).and_then(|key| key.variable),
         };

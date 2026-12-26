@@ -56,13 +56,19 @@ impl App {
         self.mind.apps.set(self.ports.mac.apps());
         match Open::new(plan, &**brain, self.ports.mac.clone(), &self.view.settings) {
             Ok(open) => {
+                let is_news = open.unguarded != self.unguarded;
+                self.unguarded.clone_from(&open.unguarded);
                 self.open = Some(open);
+                if let Some(why) = self.unguarded.clone().filter(|_| is_news) {
+                    self.notify(&Broken::CannotBeStopped(why).notice(&self.shown().notices));
+                }
                 self.await_a_picture();
                 self.view.doing = Some(Label::Listening);
                 self.tell_memory();
                 self.tell_record();
             }
             Err(why) => {
+                self.unguarded = Some(why.clone());
                 self.broken = Some(Broken::CannotBeStopped(why));
                 self.brain_failed();
             }

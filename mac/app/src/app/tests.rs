@@ -889,10 +889,35 @@ async fn it_does_not_use_the_mouse_when_nobody_could_stop_it() {
     world.wish(Wish::Ask("open Notes".into())).await;
     assert_eq!(world.brain().sessions(), 0);
     assert!(world.scene().bubble.unwrap().contains("cannot hear the mouse"));
+    let (check, _) = AppCheck::load(&world.env.home()).unwrap();
+    assert!(check.shortcut_problem.is_some(), "the doctor knows it too");
     world.mac.deaf.set(false);
     world.wish(Wish::Ask("open Mail".into())).await;
     let heard = world.brain().heard();
     assert!(heard.iter().any(asked("open Mail")) && !heard.iter().any(asked("open Notes")));
+}
+
+#[tokio::test(flavor = "local")]
+async fn who_keeps_the_mouse_hears_why_the_keys_do_nothing() {
+    let mut world = World::new();
+    world.settings.mode = Mode::Background;
+    world.mac.deaf.set(true);
+    world.start();
+    let view = world.until(|view| view.doing.is_some()).await;
+    assert_eq!(view.problem, None, "it can still work");
+    assert_eq!(world.scene().bubble.as_deref(), Some("cannot hear the mouse"));
+    let problem = || AppCheck::load(&world.env.home()).unwrap().0.shortcut_problem;
+    assert_eq!(
+        problem().as_deref(),
+        Some("cannot hear the mouse"),
+        "the doctor knows it too"
+    );
+
+    let keys = |text: &str| Ok(TalkKey::Keys(text.parse().unwrap()));
+    world.wish(Wish::TalkKeys(keys("option+space"))).await;
+    assert_eq!(problem(), None, "macOS tells the app of these");
+    world.wish(Wish::TalkKeys(keys("option+cmd"))).await;
+    assert!(problem().is_some());
 }
 
 #[tokio::test(flavor = "local")]

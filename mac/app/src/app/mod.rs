@@ -152,6 +152,8 @@ struct App {
     is_unheard: bool,
     /// Which they are, or why they do not work.
     talk_keys: Result<TalkKey, String>,
+    /// Why nobody hears them take over, nor the keys that macOS tells no window of.
+    unguarded: Option<String>,
     /// Whether anything went on at the last two Esc.
     escaped: [bool; 2],
     /// `None`: they know how it goes.
@@ -313,6 +315,7 @@ impl App {
             said: vec![],
             is_unheard: false,
             talk_keys: Ok(TalkKey::ControlTwice),
+            unguarded: None,
             escaped: [false; 2],
             check: None,
             noted: Noted::default(),
