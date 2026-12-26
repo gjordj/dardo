@@ -1,14 +1,13 @@
 //! Whether there is internet: macOS says it, the companion shows it, and every
 //! brain goes by it.
 
-use dardo_kernel::online::{OFFLINE, SURE};
+use dardo_kernel::online::SURE;
 use futures_util::StreamExt;
 use futures_util::stream::poll_fn;
 
 use super::{App, Errand, then};
 use crate::light::Light;
 use crate::show::now;
-use crate::tongue::of_a_reader;
 
 impl App {
     /// For as long as the app runs.
@@ -44,6 +43,6 @@ impl App {
 
     /// The brain answers them with the same words, in the language that they speak.
     pub(super) fn offline(&self) -> &'static str {
-        of_a_reader(self.view.shown_in).pick(OFFLINE)
+        self.shown().meanwhile.offline
     }
 }

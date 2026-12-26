@@ -27,6 +27,8 @@ pub(super) struct Line {
     inside: Retained<CALayer>,
     pub width: f64,
     pub is_from_right: bool,
+    /// At which side of the glass it is: where one begins to read the text.
+    pub stands_right: bool,
     comes: Comes,
     /// Each with the moment when the words over it are there.
     pub bars: Vec<(Bar, Option<Instant>)>,
@@ -109,6 +111,7 @@ impl Line {
             inside,
             width,
             is_from_right,
+            stands_right: words.stand_right(),
             comes,
             bars,
             keys,

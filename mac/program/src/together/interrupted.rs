@@ -4,8 +4,8 @@
 use dardo_app::{Settings, Talk, Wish};
 use dardo_hands::Input;
 use dardo_kernel::ModelError;
-use dardo_kernel::online::OFFLINE;
 use dardo_kernel::testing::Reply;
+use dardo_language::Written;
 use dardo_protocol::Mode;
 use dardo_protocol::brain::End;
 use dardo_update::Update;
@@ -206,9 +206,8 @@ async fn what_they_ask_for_without_internet_is_done_once_it_is_back() {
     let world = World::new(Settings::default(), "New note", [reply]).await;
     world.mac.online(false);
     world.says(NOTE).await;
-    world
-        .comes(|| OFFLINE.iter().any(|says| world.says_to_them(says)))
-        .await;
+    let waits = ["en", "es"].map(|code| Written::of(code).unwrap().texts().meanwhile.offline);
+    world.comes(|| waits.iter().any(|says| world.says_to_them(says))).await;
     world.says("Baja el volumen.").await;
     assert_eq!(world.does().await, ["volumedown", "volumedown"]);
     world.pass(60.0).await;

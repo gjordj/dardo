@@ -4,7 +4,7 @@ mod words;
 
 use std::sync::LazyLock;
 
-use dardo_gate::is_an_answer;
+use dardo_gate::{NOT_CONFIRMED, STOPPED, is_an_answer};
 use dardo_text::pattern::Pattern;
 use dardo_text::text::lower;
 use serde::Serialize;
@@ -25,8 +25,8 @@ const NO_REFUSAL: [&str; 7] = [
     "not run:",
     "interrupted",
     "nothing_to_cancel",
-    "(not confirmed)",
-    "(stopped by the user)",
+    NOT_CONFIRMED,
+    STOPPED,
     "(the user said something else)",
 ];
 

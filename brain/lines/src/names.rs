@@ -311,7 +311,7 @@ pub(crate) const NAMES: &[Row] = &[
     row(Sends, [
         "Post|Publish", "Publicar", "Publier", "Posten|Veröffentlichen", "Pubblica", "Publicar|Postar",
         "Post|Plaatsen|Publiceren",
-        "Opublikuj", "Ανάρτηση|Δημοσίευση", "نشر", "投稿|投稿する|公開", "게시|게시하기", "发布|發佈|發布|張貴", "Đăng",
+        "Opublikuj", "Ανάρτηση|Δημοσίευση", "نشر", "投稿|投稿する|公開", "게시|게시하기", "发布|發佈|發布|張貼", "Đăng",
     ]),
     row(Nothing, [
         "Reply", "Responder|Contestar", "Répondre", "Antworten", "Rispondi", "Responder",

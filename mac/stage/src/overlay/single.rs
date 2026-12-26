@@ -4,7 +4,7 @@
 use std::rc::Rc;
 use std::time::Instant;
 
-use dardo_language::list::Texts;
+use dardo_language::Texts;
 use dardo_system::Point;
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
@@ -51,7 +51,7 @@ pub(crate) struct Single {
 }
 
 impl Single {
-    /// `words`: what its buttons do. `tell` hears what the user does with it.
+    /// `words`: for what its buttons do. `tell` hears what the user does with it.
     pub fn new(
         main: MainThreadMarker,
         canvas: Canvas,
@@ -59,6 +59,12 @@ impl Single {
         words: &Texts,
         tell: Rc<dyn Fn(Touch)>,
     ) -> Single {
+        let Texts {
+            list: words,
+            spoken,
+            writing,
+            ..
+        } = words;
         let large = canvas.zoomed();
         let is_from_right = is_from_right(small.says);
         let mut entry = Entry::new(large, small.says, WIDEST, 1, is_from_right);
@@ -84,9 +90,9 @@ impl Single {
         // All of it is one button, with the one that hides it on that.
         let (opens, hides) = (small.opens.clone(), tell.clone());
         let open = Button::unseen(main, large, size, words.open, move |_| tell(opens.clone()));
-        let says = [Some(said(small.part, small.says)), small.count.clone()];
-        let says = says.into_iter().flatten().collect::<Vec<_>>().join(", ");
-        open.setAccessibilityLabel(Some(&NSString::from_str(&says)));
+        let says = [Some(said(small.part, small.says, spoken)), small.count.clone()];
+        let says: Vec<String> = says.into_iter().flatten().collect();
+        open.setAccessibilityLabel(Some(&NSString::from_str(&writing.commas(&says))));
         open.setFrame(rect(size.at(0.0, 0.0)));
         on.addSubview(&open);
         let hide = Button::new(main, large, CROSS, words.hide, move |_| hides(Touch::HideSmall));

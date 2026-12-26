@@ -29,7 +29,7 @@ fn recordings(view: &View, texts: &Texts) -> Vec<Row> {
     if view.recorded.is_zero() {
         return vec![records];
     }
-    let much = (texts.recorded)(view.recorded.as_secs() / 60);
+    let much = texts.recorded(view.recorded.as_secs() / 60);
     let delete = button(texts.delete, |own| own.wish(Wish::DeleteRecordings)).named(texts.delete_recorded);
     vec![records, label(much).close().under().with(delete)]
 }

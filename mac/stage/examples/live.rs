@@ -75,7 +75,7 @@ mod screen {
         }),
         (3000, |stage, now| {
             stage.label(Label::Asking, now);
-            stage.ask("Press Send", Duration::from_secs(5), now);
+            stage.ask("Press Send?", Duration::from_secs(5), now);
         }),
         (2500, |stage, now| {
             stage.answered(true, now);

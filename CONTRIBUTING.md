@@ -97,6 +97,10 @@ has to be the one of the last release: without it, no app takes anything any mor
 4. Bring an SDK of a vendor. A request is a URL, headers and JSON.
 5. Bring a dependency without an exact version and a reason.
 
+## A language, or a sentence of one
+
+[docs/languages.md](docs/languages.md) says how. It takes no Rust.
+
 ## Another model, judge or speech model
 
 - **Who thinks**: a file in `brain/models/src` that offers `Model`, and its name

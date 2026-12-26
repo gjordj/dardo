@@ -2,6 +2,8 @@
 //! that: Live hears nothing, and goes on by itself afterwards. Who mutes it is
 //! not heard either. What they had asked for goes on in both.
 
+use dardo_language::notices::Texts;
+use dardo_voice::Whom;
 use futures_util::StreamExt;
 use futures_util::stream::{iter, once, poll_fn};
 use tokio::time::{Instant, sleep_until};
@@ -18,14 +20,14 @@ impl App {
             let _for_as_long = &running;
             news.poll_recv(cx)
         });
-        let they_are = |names| then(move |app| app.others.are(names, Instant::now()));
+        let they_are = |them| then(move |app| app.others.are(them, Instant::now()));
         // Nobody would tell of the end of a call then.
         let end = iter([vec![]]).map(they_are);
         self.errands.start(Errand::Others, news.map(they_are).chain(end));
     }
 
     /// Who has the microphone, if that is all that Live waits for.
-    pub(super) fn yields(&self) -> Option<&str> {
+    pub(super) fn yields(&self) -> Option<&Whom> {
         self.others.first().filter(|_| self.can_go_live())
     }
 
@@ -46,7 +48,8 @@ impl App {
         if self.others.first().is_none() || !self.view.settings.live {
             self.knows_who = false;
         } else if let Some(who) = self.yields().filter(|_| !self.knows_who) {
-            let says = (self.shown().notices.hears_after_the_call)(who);
+            let notices = &self.shown().notices;
+            let says = notices.hears_after_the_call(called(who, notices));
             self.knows_who = true;
             // They know when they can speak.
             self.greets = false;
@@ -95,5 +98,33 @@ impl App {
     /// It does something for them, and hears nothing meanwhile.
     pub(super) fn works_unheard(&self) -> bool {
         self.live != Live::Off && self.yields().is_some()
+    }
+}
+
+/// As a sentence calls them.
+pub(super) fn called<'a>(who: &'a Whom, says: &Texts) -> &'a str {
+    match who {
+        Whom::App(name) => name,
+        Whom::SomeApp => says.another_app,
+        Whom::Call => says.a_call,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use dardo_language::ENGLISH;
+
+    use super::*;
+
+    #[test]
+    fn who_has_no_name_is_called_something_too() {
+        let says = &ENGLISH.notices;
+        for (who, line) in [
+            (Whom::App("Zoom".into()), "Zoom uses the microphone"),
+            (Whom::SomeApp, "Another app uses the microphone"),
+            (Whom::Call, "A call uses the microphone"),
+        ] {
+            assert_eq!(says.on_a_call(called(&who, says)), line);
+        }
     }
 }

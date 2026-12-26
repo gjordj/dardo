@@ -1,7 +1,8 @@
 //! What went wrong, for who makes the app: an issue on GitHub that is written
 //! already. They read it there, and send it themselves or not. Everybody can see
-//! it, so nothing of theirs is in it: not what they asked for, nor what was
-//! written into an app, nor what the things are called that were clicked.
+//! it, so what they asked for is not in it, nor what was written into an app, nor
+//! an address, nor a name in quotes, as of what was clicked. Dardo says in its own
+//! words what went wrong, and a name can stand there without quotes.
 
 use std::collections::VecDeque;
 use std::env::consts::ARCH;
@@ -9,39 +10,50 @@ use std::sync::LazyLock;
 
 use dardo_data::without;
 use dardo_kernel::redact::redact;
-use dardo_language::{Language, texts};
+use dardo_language::Written;
 use dardo_lines::verb_of;
 use dardo_protocol::brain::{End, Order, OrderLine};
 use dardo_stage::brand::NAME;
 use dardo_system::{Display, Mapping};
-use dardo_text::pattern::Pattern;
-use dardo_text::text::{prefix, squash};
+use dardo_text::pattern::{Pattern, group};
+use dardo_text::text::{len, prefix, squash};
 use dardo_update::REPOSITORY;
 use url::Url;
 
-use crate::words::{Came, came, did, plain};
+use crate::words::{Came, came, did};
 
 /// Who makes the app reads it.
-const ENGLISH: Option<Language> = Some(Language::English);
+const ENGLISH: Option<Written> = Some(Written::ENGLISH);
 
-/// In characters. GitHub takes no title that is much longer.
-const TITLE: usize = 200;
+/// In characters. It stands in a list with many others.
+const TITLE: usize = 90;
+/// Of all that they were told, which stands below a shorter title. Only the count
+/// of a long list makes it longer, and the address has to stay short.
+const WHOLE: usize = 400;
 /// What was done last says the most, and the address has to stay short.
 const MOST: usize = 20;
 /// Of the texts that were written into apps.
 const LAST: usize = 10;
-/// In the place of a name.
+/// In the place of a name, and of a text that was written.
 const HIDDEN: &str = "\"…\"";
 
 static QUOTED: LazyLock<Pattern> =
     LazyLock::new(|| Pattern::plain(r#""(?:[^"\\]|\\.)*(?:"|$)|“[^”]*(?:”|$)|«[^»]*(?:»|$)|`[^`]*(?:`|$)"#));
+/// What [`without`] puts in the place of a text that was written.
+static COUNT: LazyLock<Pattern> = LazyLock::new(|| Pattern::plain(r"\(\d+ letters?\)"));
 /// Of a page, of somebody's mail, or of a file.
 static ADDRESS: LazyLock<Pattern> =
     LazyLock::new(|| Pattern::plain(r"[^\s]+(?:://|@)[^\s]+|(?<!\w)~?/[^\s:]+|(?:[\w-]+\.)+[A-Za-z]\w+(?:/[^\s]*)?"));
+/// Up to its sign. A dot within a number ends none, and in Chinese and Japanese
+/// there is no space behind it.
+static SENTENCE: LazyLock<Pattern> = LazyLock::new(|| Pattern::plain(r".*?(?:[.!?؟।۔](?= )|[。！？])"));
+/// French has a space before it, too.
+static COLON: LazyLock<Pattern> = LazyLock::new(|| Pattern::plain(" ?[:;] "));
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Report {
-    title: String,
+    /// In the words that they were told.
+    what: String,
     heading: &'static str,
     /// Each thing that was done, with what came of it.
     steps: Vec<String>,
@@ -108,7 +120,7 @@ impl Evidence {
         let order = orders.find(|order| acts(order) || order.ended == End::Failed);
         let app = order.and_then(|order| order.app.clone());
         let done = |order: &Order| order.did.iter().filter_map(step).collect();
-        let (title, heading, steps) = match &self.failure {
+        let (what, heading, steps) = match &self.failure {
             Some((what, tried)) if !tried.is_empty() => (what.clone(), "What I tried", tried.clone()),
             Some((what, _)) => (what.clone(), "What I did", order.map(done).unwrap_or_default()),
             // The words of the user, who saw it.
@@ -117,12 +129,12 @@ impl Evidence {
                 // What it asked them is about their things.
                 let why = order.why.as_ref().filter(|_| order.ended == End::Failed);
                 let why = why.map(|why| self.hide(why));
-                let title = why.unwrap_or_else(|| "It did not do what I asked".into());
-                (title, "What it did", done(order))
+                let what = why.unwrap_or_else(|| "It did not do what I asked".into());
+                (what, "What it did", done(order))
             }
         };
         Some(Report {
-            title: prefix(&title, TITLE).to_owned(),
+            what,
             heading,
             steps,
             app,
@@ -130,8 +142,7 @@ impl Evidence {
     }
 
     fn hide(&self, words: &str) -> String {
-        let words = without(words, self.written.iter().cloned().collect());
-        plain(&hide(&words), &texts(ENGLISH).orders)
+        hide(&without(words, self.written.iter().cloned().collect()))
     }
 }
 
@@ -140,21 +151,23 @@ impl Report {
     /// `seen`: see [`sizes`].
     pub fn page(&self, version: &str, macos: &str, seen: &str) -> String {
         let chip = if ARCH == "aarch64" { "Apple silicon" } else { "Intel" };
+        let title = title(&self.what);
+        let mut lines = match title == self.what {
+            true => vec![],
+            false => vec![prefix(&self.what, WHOLE).to_owned(), String::new()],
+        };
         let first = self.steps.len().saturating_sub(MOST);
         let steps = self.steps[first..].iter().enumerate();
         let steps = steps.map(|(n, step)| format!("{}. {step}", n + 1));
-        let mut lines: Vec<String> = match self.steps.is_empty() {
-            true => vec![],
-            false => [self.heading.to_owned()]
-                .into_iter()
-                .chain(steps)
-                .chain([String::new()])
-                .collect(),
-        };
+        if !self.steps.is_empty() {
+            lines.push(self.heading.to_owned());
+            lines.extend(steps);
+            lines.push(String::new());
+        }
         lines.extend(self.app.as_ref().map(|app| format!("In {app}")));
         let on = format!("macOS {macos}, {chip}");
         lines.extend([format!("{NAME} {version}"), on, seen.to_owned()]);
-        let new = [("title", &*self.title), ("body", &lines.join("\n"))];
+        let new = [("title", &*title), ("body", &lines.join("\n"))];
         let page = Url::parse_with_params(&format!("{REPOSITORY}/issues/new"), new);
         page.expect("the address of the repository is one").into()
     }
@@ -208,10 +221,35 @@ fn step(line: &OrderLine) -> Option<String> {
     })
 }
 
-/// Without the names and the addresses in it.
+/// Without the names in quotes, the texts that were written and the addresses in
+/// it.
 fn hide(words: &str) -> String {
     let words = QUOTED.replace(&squash(&redact(words)), |_| HIDDEN.into());
+    // In between: quotes can be around one, and an address can have one in it.
+    let words = COUNT.replace(&words, |_| HIDDEN.into());
     ADDRESS.replace(&words, |_| HIDDEN.into())
+}
+
+/// All of it where that is short, or else its first sentence, or what that says
+/// before a ":".
+fn title(what: &str) -> String {
+    /// In characters. "Not verified" and "Lo siento." say nothing alone.
+    const SAYS_ENOUGH: usize = 13;
+    if len(what) <= TITLE {
+        return what.into();
+    }
+    let sentence = SENTENCE.at_start(what).map_or(what, |found| group(&found, 0));
+    let can_be_one = |words: &&str| (SAYS_ENOUGH..=TITLE).contains(&len(words));
+    let short = [sentence, COLON.split(sentence)[0]].into_iter().find(can_be_one);
+    short.map_or_else(|| cut(what), str::to_owned)
+}
+
+/// After the last word that leaves room for the "…".
+fn cut(what: &str) -> String {
+    let words = what.match_indices(' ').map(|(end, _)| &what[..end]);
+    let words = words.map(|words| words.trim_end_matches([',', ';', ':', '-', '.']));
+    let last = words.take_while(|words| len(words) < TITLE).last();
+    format!("{}…", last.unwrap_or(prefix(what, TITLE - 1)))
 }
 
 #[cfg(test)]
@@ -340,15 +378,17 @@ mod tests {
     fn nothing_of_the_user_is_in_it() {
         let mut evidence = Evidence::default();
         evidence.writes("see you at eight");
+        // It stands in an address, too.
+        evidence.writes("ana");
         let what = "I wrote see you at eight to \"Ana\" and «Luis», and ana@example.com did not get it.";
         let tried = "Open https://example.com/a?b=1, notes.example.com/x and /Users/ana/Budget.xlsx: gone";
-        evidence.fails(what, &[tried.into()]);
+        evidence.fails(what, &[tried.into(), "Write see you at eight: nothing".into()]);
         let (title, lines) = written(&evidence.report([].into_iter()).unwrap());
+        assert_eq!(title, "I wrote \"…\" to \"…\" and \"…\", and \"…\" did not get it.");
         assert_eq!(
-            title,
-            "I wrote 16 hidden letters to \"…\" and \"…\", and \"…\" did not get it."
+            lines[1..3],
+            ["1. Open \"…\" \"…\" and \"…\": gone", "2. Write \"…\": nothing"]
         );
-        assert_eq!(lines[1], "1. Open \"…\" \"…\" and \"…\": gone");
         // Also of one that failed before the app started.
         let failed = Order {
             why: Some("It is not in \"Budget\"".into()),
@@ -407,12 +447,75 @@ mod tests {
         assert_eq!(title(&evidence), None, "they have deleted it");
     }
 
+    /// Everybody reads it in a list, and has to see there what is wrong.
+    #[test]
+    fn its_title_is_one_short_sentence_and_all_of_it_stands_below() {
+        let mut evidence = Evidence::default();
+        evidence.writes("weather");
+        evidence.writes("calendar");
+        let what = "I couldn't add any plugin: the weather and calendar extensions failed to install, so both \
+                    services still need your sign-in.";
+        evidence.fails(what, &["Open the list: it is empty".into()]);
+        let (title, lines) = written(&evidence.report([].into_iter()).unwrap());
+        assert_eq!(title, "I couldn't add any plugin");
+        let all = "I couldn't add any plugin: the \"…\" and \"…\" extensions failed to install, so both services \
+                   still need your sign-in.";
+        assert_eq!(lines[..4], [all, "", "What I tried", "1. Open the list: it is empty"]);
+    }
+
+    #[test]
+    fn only_a_sentence_that_is_too_long_for_a_title_is_made_shorter() {
+        // Each has five letters, and a space before the next.
+        let trains = |n: usize| vec!["train"; n].join(" ");
+        let japanese = format!("カレンダーを開けませんでした。{}", "もう一度試しました。".repeat(9));
+        for (what, short) in [
+            (
+                "I could not open the note. It was moved to another folder while I was reading it, and nobody knows \
+                 to which one.",
+                "I could not open the note.",
+            ),
+            (&*japanese, "カレンダーを開けませんでした。"),
+            (
+                "I found no train at 17.30 to Vienna; all that the page shows for that day are those of the morning, \
+                 and two at night.",
+                "I found no train at 17.30 to Vienna",
+            ),
+            (
+                "Je n’ai pas trouvé le train : la page des départs ne montre que ceux du matin, et rien pour le soir \
+                 ni pour la nuit.",
+                "Je n’ai pas trouvé le train",
+            ),
+            // Two words before the ":" say nothing.
+            (
+                "Not verified: the note for Nora says that the train leaves at nine in the evening, although her mail \
+                 says at eight.",
+                "Not verified: the note for Nora says that the train leaves at nine in the evening…",
+            ),
+            // Nor does this.
+            (
+                "Lo siento. La página de los trenes no se abre, y en lo que ya había leído de ella no hay ninguno para \
+                 esta tarde.",
+                "Lo siento. La página de los trenes no se abre, y en lo que ya había leído de ella no hay…",
+            ),
+            (&trains(16), &format!("{}…", trains(15))),
+        ] {
+            let (title, lines) = written(&fails(what, &["Look: no"]).report([].into_iter()).unwrap());
+            assert_eq!(title, short);
+            assert_eq!(lines[..3], [what, "", "What I tried"]);
+        }
+        let just_fits = format!("{}.", trains(15));
+        let (title, lines) = written(&fails(&just_fits, &["Look: no"]).report([].into_iter()).unwrap());
+        assert_eq!((title.chars().count(), title), (TITLE, just_fits));
+        assert_eq!(lines[0], "What I tried", "it stands there once");
+    }
+
     #[test]
     fn it_never_gets_too_long_for_an_address() {
         let long = "é".repeat(500);
         let evidence = fails(&long, &[&*long; 5]);
-        let title = written(&evidence.report([].into_iter()).unwrap()).0;
-        assert_eq!(title.chars().count(), TITLE);
+        let (title, lines) = written(&evidence.report([].into_iter()).unwrap());
+        assert_eq!(title, format!("{}…", "é".repeat(TITLE - 1)));
+        assert_eq!(lines[0].chars().count(), WHOLE);
         let lines: Vec<String> = (0..90).map(|n| format!("press f{n}")).collect();
         let did: Vec<(&str, &str)> = lines.iter().map(|line| (&**line, "ok")).collect();
         let lines = written(

@@ -15,6 +15,7 @@ use objc2_foundation::{NSEdgeInsets, NSRect, NSSize, ns_string};
 
 use super::faces::{Face, On, State};
 use super::look::Theme;
+use super::mirror::{draw_as_read, seen};
 use super::phrase;
 use super::target::Target;
 
@@ -45,7 +46,8 @@ define_class!(
                 is_enabled: self.isEnabled(),
                 theme: Theme::of(self),
             };
-            self.ivars().face.draw(self.bounds(), &self.ivars().on.borrow(), state);
+            let Ivars { face, on, .. } = self.ivars();
+            draw_as_read(self, || face.draw(self.bounds(), &on.borrow(), state));
         }
 
         #[unsafe(method(wantsUpdateLayer))]
@@ -210,7 +212,9 @@ impl Button {
         let on = self.ivars().on.borrow();
         let Some(phrase) = &on.phrase else { return true };
         let place = self.convertPoint_fromView(event.locationInWindow(), None);
-        phrase::button(phrase, self.bounds()).is_some_and(|(_, button)| self.mouse_inRect(place, button))
+        let whole = self.bounds();
+        phrase::button(phrase, whole)
+            .is_some_and(|(_, button)| self.mouse_inRect(place, seen(self, whole.size.width, button)))
     }
 
     /// The keyboard goes on from the row under the pointer, so that no other

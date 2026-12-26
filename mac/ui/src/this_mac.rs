@@ -21,7 +21,7 @@ use crate::clock::Clock;
 use crate::dictation;
 use crate::host::{Host, Soon, Told};
 use crate::hotkeys::HotKeys;
-use crate::own::Login;
+use crate::own::{Login, Trouble};
 use crate::place::Display;
 use crate::shortcuts::Key;
 
@@ -76,7 +76,10 @@ impl Host for ThisMac {
     }
 
     fn open_at_login(&self, on: bool) -> Soon<Login> {
-        apart(move || login(login_item::set(on).err()))
+        apart(move || {
+            let refused = login_item::set(on).err();
+            login(refused.map(|why| Trouble { wanted: on, why }))
+        })
     }
 
     fn copy(&self, text: &str) {
@@ -162,7 +165,7 @@ impl Host for ThisMac {
     }
 }
 
-fn login(trouble: Option<String>) -> Login {
+fn login(trouble: Option<Trouble>) -> Login {
     let state = login_item::state();
     Login { state, trouble }
 }

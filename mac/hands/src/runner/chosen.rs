@@ -17,6 +17,8 @@ use crate::order::{Action, Order};
 const FIELDS: usize = 60;
 /// A browser says for a moment what was chosen before.
 const TAKES: Duration = Duration::from_millis(300);
+/// So much more for a page that writes the choice there itself.
+const LONGER: Duration = Duration::from_secs(1);
 
 impl Pick {
     /// Whether a list that says this has got it.
@@ -25,6 +27,12 @@ impl Pick {
             (Some(name), _) => squash(name) == squash(says),
             (None, before) => before.as_ref().is_some_and(|before| before != says),
         }
+    }
+
+    /// Whether it may still come to a list that says this: what it said before. One
+    /// that says nothing may be a button with commands in its menu, and none comes.
+    fn may_come(&self, says: &str) -> bool {
+        !says.trim().is_empty() && self.before.as_deref() == Some(says)
     }
 }
 
@@ -52,7 +60,10 @@ impl Runner {
             return None;
         }
         let says = || list.value().unwrap_or_default();
-        is_so_within(TAKES, ticket, || pick.is_in(&says()));
+        if !is_so_within(TAKES, ticket, || pick.is_in(&says())) {
+            // While it says what it said before, nobody knows yet.
+            is_so_within(LONGER, ticket, || !pick.may_come(&says()));
+        }
         Some(says()).filter(|says| ticket.holds() && !says.trim().is_empty())
     }
 
@@ -90,8 +101,10 @@ fn is_of_a_card(list: &Handle) -> bool {
     facts.hides().is_some() || facts.may_be_of_a_card() && is_beside_one()
 }
 
-/// What a click there is for, when that is a list.
+/// What a click there is for, when that is a list. One for a password is none here: what
+/// it says is never read, not even to know it before a pick.
 fn list(there: Handle) -> Option<(Handle, Facts)> {
-    let is_list = |(_, facts): &(Handle, Facts)| matches!(&*facts.role, "AXPopUpButton" | "AXComboBox");
+    let is_list =
+        |(_, facts): &(Handle, Facts)| matches!(&*facts.role, "AXPopUpButton" | "AXComboBox") && !facts.is_secret();
     there.clicked().filter(is_list)
 }

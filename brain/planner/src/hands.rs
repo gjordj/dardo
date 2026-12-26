@@ -123,6 +123,12 @@ pub trait Hands {
         None
     }
 
+    /// The user is saying something. It ends when it is known what, or that it was nothing, and
+    /// after a while in any case. `None`: they are not. Without this, nobody hears them.
+    fn they_talk(&self) -> Option<LocalBoxFuture<'_, ()>> {
+        None
+    }
+
     /// What an app asks that was not there yet on this picture, when the client can
     /// tell.
     fn app_asks(&self, _since: &Frame) -> Option<String> {

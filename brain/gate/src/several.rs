@@ -7,12 +7,14 @@
 
 use std::sync::LazyLock;
 
-use regex::Regex;
+use dardo_text::courtesies::COURTESIES;
+use regex::{Captures, Regex};
 
 use crate::asked_for::{AskedFor, CLAUSE};
 use crate::effect::Effect;
 use crate::reading::normalize;
-use crate::spoken::{any_name_of, pattern, plain, whole, word};
+use crate::rows::asks_nothing;
+use crate::spoken::{any_name_of, pattern, plain, whole, without_signs, word};
 use crate::word_tables as tables;
 
 /// What becomes of those whom they did not name. The last of these holds most back.
@@ -29,10 +31,53 @@ pub enum Others {
     GetNone,
 }
 
+static BEGINS_WITH_THEM: LazyLock<Regex> = LazyLock::new(|| form(tables::BEGINS_WITH_THEM, ""));
+
 /// They want none to go to this one: "a Theo no", "everybody but Theo", "don't send it to
 /// Theo". Not so: "no veo a Theo", "a Theo no le ha llegado", "¿a Theo no?".
 pub fn takes_off(words: &str, who: &str) -> bool {
     any_name_of(who).is_some_and(|who| gets_none(&in_one(&plain(words)), &who))
+}
+
+/// The same, of somebody on a list with these `names`. Some of them in a row count as one: "a Theo, a
+/// Ada y a Nora no" and "not to Theo, Ada or Nora" are about each of the three.
+pub fn takes_off_the_list(words: &str, who: &str, names: &[&str]) -> bool {
+    takes_off(words, who) || alone(&in_one(&plain(words)), who, names).is_some_and(|line| takes_off(&line, who))
+}
+
+/// The line as if they had named nobody but this one where some of these `names` are in a row. `None`:
+/// this one is in no row of them.
+fn alone(line: &str, who: &str, names: &[&str]) -> Option<String> {
+    static A_NO_BEHIND: LazyLock<Regex> = LazyLock::new(|| pattern(tables::A_NO_BEHIND));
+    let (who, any) = (any_name_of(who)?, any_of(names)?);
+    // "Nora Blum" is one of them.
+    let (named, row) = (word(&[&who]), form(tables::A_ROW, &format!("(?:{any}(?: {any})*)")));
+    let only_one = |row: &Captures| {
+        let row = row.get(0).expect("it is all that was found");
+        let (before, behind) = (&line[..row.start()], &line[row.end()..]);
+        // "Mándaselo a Ada, a Nora y a Theo no": two of them get theirs.
+        let is_of_the_last = A_NO_BEHIND.is_match(behind) && !BEGINS_WITH_THEM.is_match(before);
+        let name = named.find(row.as_str()).filter(|_| !is_of_the_last);
+        name.unwrap_or(row).as_str().to_owned()
+    };
+    let alone = row.replace_all(line, only_one);
+    (alone != line).then(|| alone.into_owned())
+}
+
+/// A pattern for any of these names. `None`: none of them has a word.
+fn any_of(names: &[&str]) -> Option<String> {
+    let names: Vec<String> = names.iter().filter_map(|name| any_name_of(name)).collect();
+    (!names.is_empty()).then(|| format!("(?:{})", names.join("|")))
+}
+
+/// They say no and nothing else: "no", "no, gracias". To the question about one message that is about
+/// whoever would get it. "No, espera" and "not yet" are about all that goes on.
+pub fn is_a_bare_no(words: &str) -> bool {
+    static BARE_NO: LazyLock<Regex> = LazyLock::new(|| {
+        let (no, beside) = (tables::A_NO, [&[tables::THANKS][..], &COURTESIES].concat().join("|"));
+        whole(&format!("(?:(?:{beside}) )*(?:{no})(?: (?:{no}|{beside}))*"))
+    });
+    BARE_NO.is_match(&without_signs(&plain(words)))
 }
 
 /// `names`: everybody on the list, also whoever has theirs.
@@ -42,8 +87,7 @@ pub fn what_of_the_others(words: &str, names: &[&str]) -> Others {
     static ONLY: LazyLock<Regex> = LazyLock::new(|| elsewhere(tables::ONLY_ELSEWHERE));
     static NOT: LazyLock<Regex> = LazyLock::new(|| elsewhere(tables::NOT_ELSEWHERE));
     let (line, marked) = (in_one(&plain(words)), in_one(&normalize(words)));
-    let names: Vec<String> = names.iter().filter_map(|name| any_name_of(name)).collect();
-    let them = (!names.is_empty()).then(|| format!("(?:{})", names.join("|")));
+    let them = any_of(names);
     let is_only_them = || them.as_deref().is_some_and(|them| says(&line, tables::ONLY, them));
     if !line.contains('?') && (FOR_GOOD.is_match(&line) || is_only_them() || gets_none(&line, tables::THE_OTHERS)) {
         return Others::GetNone;
@@ -60,6 +104,8 @@ pub fn what_of_the_others(words: &str, names: &[&str]) -> Others {
     let may_wait = || ONLY.is_match(&marked) || !is_named(words) && NOT.is_match(&marked) || is_only_somebody();
     match waits {
         true => Others::Wait,
+        // The "not" of "frag nicht mehr" holds nobody back.
+        false if asks_nothing(words) => Others::GoOn,
         false if may_wait() => Others::MayWait,
         false => Others::GoOn,
     }
@@ -73,7 +119,6 @@ fn in_one(line: &str) -> String {
 /// `line`: in small letters and without marks. `who`: a pattern for their names.
 fn gets_none(line: &str, who: &str) -> bool {
     static WHAT_IT_SAYS: LazyLock<Regex> = LazyLock::new(|| form(tables::WHAT_IT_SAYS, ""));
-    static BEGINS_WITH_THEM: LazyLock<Regex> = LazyLock::new(|| form(tables::BEGINS_WITH_THEM, ""));
     let named = word(&[who]);
     if line.contains('?') || !named.is_match(line) {
         return false;
@@ -188,15 +233,114 @@ mod tests {
 
     /// The sentences that take somebody else than `off` from a list with these three.
     fn wrong<'a>(off: &[&str], words: &[&'a str]) -> Vec<(&'a str, Vec<&'static str>)> {
+        let names = ["Theo", "Ada", "Nora"];
         let mut wrong = Vec::new();
         for words in words {
-            let mut taken = vec!["Theo", "Ada", "Nora"];
+            let (mut taken, mut of_the_list) = (names.to_vec(), names.to_vec());
             taken.retain(|who| takes_off(words, who));
-            if taken != off {
-                wrong.push((*words, taken));
-            }
+            of_the_list.retain(|who| takes_off_the_list(words, who, &names));
+            wrong.extend(
+                [taken, of_the_list]
+                    .into_iter()
+                    .filter(|it| it != off)
+                    .map(|it| (*words, it)),
+            );
         }
         wrong
+    }
+
+    #[test]
+    fn a_row_of_names_is_one_row() {
+        let mut wrong = Vec::new();
+        let mut hears = |names: &[&'static str], words: &'static str, off: &[&str]| {
+            let mut taken = names.to_vec();
+            taken.retain(|who| takes_off_the_list(words, who, names));
+            wrong.extend((taken != off).then_some((words, taken)));
+        };
+        let names = ["Theo", "Ada", "Nora", "Zoe"];
+        let three = &names[..3];
+        for (words, off) in [
+            ("A Theo, a Ada y a Nora no", three),
+            ("a Theo, Ada y Nora no", three),
+            ("a Theo y a Ada y a Nora no", three),
+            ("a Theo, a Ada y a Nora mejor no", three),
+            ("a Theo, a Ada y a Nora no se lo mandes", three),
+            ("not to Theo, Ada or Nora", three),
+            ("don't send it to Theo, Ada or Nora", three),
+            ("no se lo mandes a Theo, Ada y Nora", three),
+            ("todos menos Theo, Ada y Nora", three),
+            ("everybody but Theo, Ada and Nora", three),
+            ("skip Theo, Ada and Nora", three),
+            ("quita a Theo, a Ada y a Nora", three),
+            ("leave out Theo, Ada and Nora", three),
+            ("leave Theo, Ada, and Nora out", three),
+            ("take Theo and Ada off the list", &names[..2]),
+            ("a Nora sí, a Theo y a Ada no", &names[..2]),
+            ("a Theo no, a Ada y a Nora sí", &names[..1]),
+            ("don't send it to Theo, tell Ada and Nora", &names[..1]),
+            // Somebody gets one, or they talk of something else.
+            ("no, a Theo, a Ada y a Nora", &[]),
+            ("a Theo, a Ada y a Nora también", &[]),
+            ("don't skip Theo, Ada and Nora", &[]),
+            ("nobody but Theo, Ada and Nora", &[]),
+            ("no veo a Theo, a Ada y a Nora", &[]),
+            ("a Theo, a Ada y a Nora no les ha llegado", &[]),
+            ("tell Theo, Ada and Nora not to come", &[]),
+            ("mándaselo a Theo, a Ada y a Zoe", &[]),
+            // The "no" or the "leave out" is for the last one only.
+            ("mándaselo a Ada y a Theo no", &names[..1]),
+            ("send it to Nora and Ada and to Theo no", &names[..1]),
+            ("keep Ada and Nora, and leave out Theo", &names[..1]),
+            // With a comma alone the last name can be whom they talk to.
+            ("a Theo, Ada no", &names[1..2]),
+        ] {
+            hears(&names, words, off);
+        }
+        // They have more of a name, and one is in the name of a group.
+        let names = ["Nora Blum", "Theo Lind", "Cena de Ada", "Zoe"];
+        for (words, off) in [
+            ("not to Nora Blum, Theo Lind or Ada", &names[..3]),
+            ("a Nora, a Lind y a la cena no", &names[..3]),
+            ("a Nora Blum y a Zoe no", &["Nora Blum", "Zoe"]),
+        ] {
+            hears(&names, words, off);
+        }
+        assert!(wrong.is_empty(), "{wrong:?}");
+    }
+
+    #[test]
+    fn a_no_is_all_that_a_bare_no_says() {
+        for words in [
+            "no",
+            "No.",
+            "no, no",
+            "No, gracias.",
+            "no thanks",
+            "nope",
+            "nah",
+            "No, por favor.",
+            "nein",
+            "いいえ",
+        ] {
+            assert!(is_a_bare_no(words), "{words}");
+        }
+        for words in [
+            "",
+            "gracias",
+            "sí",
+            "no, espera",
+            "wait",
+            "espera",
+            "not yet",
+            "todavía no",
+            "ahora no",
+            "de momento no",
+            "no, a Theo no",
+            "no lo envíes",
+            "cancel",
+        ] {
+            assert!(!is_a_bare_no(words), "{words}");
+        }
     }
 
     #[test]
@@ -371,6 +515,8 @@ mod tests {
                     "solo falta Theo",
                     "¿solo a Nora?",
                     "no solo a Nora",
+                    "ja, frag nicht mehr",
+                    "もう確認しないで",
                 ][..],
                 GoOn,
             ),
@@ -409,9 +555,14 @@ mod tests {
             (
                 &[
                     "nur an Ada",
+                    "nicht an Bob, und frag nicht mehr",
                     "seulement à Ada",
                     "tylko do Ady",
                     "不要发给西奥",
+                    "跳过西奥",
+                    "テオは外して",
+                    "테오한테는 보내지 마",
+                    "테오는 빼 줘",
                     "ليس لنورا",
                     "Norze nie",
                     "エイダだけ",

@@ -108,6 +108,8 @@ pub struct FakeHands {
     pub may_be_paid: Cell<bool>,
     /// Whose message is next, when nobody has seen that their chat is there.
     pub unseen: Cell<Option<&'static str>>,
+    /// How long the user goes on saying something.
+    pub they_talk: Cell<Option<Duration>>,
     /// What it was asked, in order: `run click 1 1`, `withdraw click 1 1`.
     pub calls: RefCell<Vec<String>>,
     /// The lines that had to empty their field.
@@ -183,6 +185,10 @@ impl Hands for FakeHands {
 
     fn unseen_chat_of(&self) -> Option<String> {
         self.unseen.get().map(str::to_owned)
+    }
+
+    fn they_talk(&self) -> Option<LocalBoxFuture<'_, ()>> {
+        Some(Box::pin(sleep(self.they_talk.get()?)))
     }
 
     fn run<'a>(&'a self, line: Line<'a>) -> LocalBoxFuture<'a, Result<Ran, String>> {
@@ -296,6 +302,7 @@ impl World {
                 has_theirs: Cell::default(),
                 may_be_paid: Cell::default(),
                 unseen: Cell::default(),
+                they_talk: Cell::default(),
                 calls: RefCell::default(),
                 sent: RefCell::default(),
                 paid: RefCell::default(),

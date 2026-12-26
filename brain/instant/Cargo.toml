@@ -9,13 +9,13 @@ publish.workspace = true
 [dependencies]
 dardo-gate.workspace = true
 dardo-kernel.workspace = true
+dardo-language.workspace = true
 dardo-lines.workspace = true
 dardo-protocol.workspace = true
 dardo-speech.workspace = true
 dardo-text.workspace = true
 
 [dev-dependencies]
-dardo-language.workspace = true
 dardo-lines = { workspace = true, features = ["testing"] }
 serde.workspace = true
 serde_json.workspace = true

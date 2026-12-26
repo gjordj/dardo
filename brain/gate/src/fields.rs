@@ -10,7 +10,9 @@ use dardo_text::text::{is_format_char, lower};
 use regex::Regex;
 
 use crate::linear::{AFTER, BEFORE, IGNORE_CASE, any_word, begins_with, compile};
-use crate::words::{is_for_a_message, sensitive, who_reads};
+use crate::spoken::plain;
+use crate::word_tables as tables;
+use crate::words::{is_for_a_message, may_send_it, sensitive, who_reads};
 
 /// Of a password field: the name of the Mac, on every system.
 pub const PASSWORD_ROLE: &str = "AXSecureTextField";
@@ -46,7 +48,7 @@ const MULTILINE_ROLES: &[&str] = &["AXTextArea", "document"];
 /// fields): Safari's and Firefox's identifiers, the Chromium browsers' name,
 /// and Firefox's placeholder.
 const ADDRESS_BAR_IDS: &[&str] = &["web_browser_address_and_search_field", "urlbar-input"];
-/// Chrome's as its own files have it, in each language that Dardo hears.
+/// Chrome's as its own files have it, in each of its languages, then Firefox's.
 const ADDRESS_BAR_NAMES: &[&str] = &[
     "address and search bar",
     "barra de direcciones y de búsqueda",
@@ -65,6 +67,42 @@ const ADDRESS_BAR_NAMES: &[&str] = &[
     "網址與搜尋列",
     "thanh địa chỉ và tìm kiếm",
     "barra d'adreces i de cerca",
+    "adres- en soekbalk",
+    "የአድራሻ እና ፍለጋ አሞሌ",
+    "лента за адреси и за търсене",
+    "ঠিকানা এবং সার্চ দণ্ড",
+    "adresní a vyhledávací řádek",
+    "adresse og søgelinje",
+    "aadressi- ja otsinguriba",
+    "نوار جستجو و آدرس",
+    "osoite- ja hakupalkki",
+    "address bar at bar sa paghahanap",
+    "સરનામું અને શોધ બાર",
+    "שורת חיפוש וכתובות אתרים",
+    "पता और सर्च बार",
+    "adresna traka i traka za pretraživanje",
+    "cím- és keresősáv",
+    "bilah penelusuran dan alamat",
+    "ವಿಳಾಸ ಹಾಗೂ ಹುಡುಕಾಟ ಪಟ್ಟಿ",
+    "adreso ir paieškos juosta",
+    "adreses un meklēšanas josla",
+    "വിലാസവും തിരയൽ ബാറും",
+    "पत्ता आणि शोध बार",
+    "bar alamat dan carian",
+    "adresse- og søkefelt",
+    "bara de adrese și de căutare",
+    "адресная строка и строка поиска",
+    "panel s adresou a vyhľadávací panel",
+    "naslovna in iskalna vrstica",
+    "трака за адресу и претрагу",
+    "adress- och sökfält",
+    "upau wa anwani na utafutaji",
+    "முகவரி மற்றும் தேடல் பட்டி",
+    "అడ్రస్ మరియు శోధన బార్",
+    "ที่อยู่และแถบค้นหา",
+    "adres ve arama çubuğu",
+    "адресний і пошуковий рядок",
+    "پتہ اور تلاش بار",
     "search or enter address",
 ];
 
@@ -147,8 +185,11 @@ static TO: LazyLock<Regex> = LazyLock::new(|| {
 });
 const MAIL_APP: &str = "com.apple.mail";
 /// The title of what opens on a page to write a mail in.
-static NEW_MAIL: LazyLock<Regex> = LazyLock::new(|| {
-    begins_with("new (?:message|mail|email)|compose|nuevo (?:mensaje|correo)|(?:mensaje|correo) nuevo|redactar")
+static NEW_MAIL: LazyLock<Regex> = LazyLock::new(|| begins_with(tables::NEW_MAIL));
+/// The same of whatever is written for others, as [`plain`] words.
+static NEW_TEXT: LazyLock<Regex> = LazyLock::new(|| {
+    let [titles, runs_on] = [tables::NEW_TEXT, tables::NEW_TEXT_RUNS_ON].map(|titles| plain(&titles.join("|")));
+    compile(&format!(r"\A(?:(?:{titles}){AFTER}|{runs_on})"), IGNORE_CASE)
 });
 /// How a code editor's text area names itself: Xcode's "Source Editor", VS
 /// Code's and Cursor's "Editor content; ...", JetBrains' "Editor for <file>".
@@ -337,6 +378,20 @@ pub(crate) fn is_mail(element: &Element) -> bool {
     is_app || NEW_MAIL.is_match(&element.dialog) || is_mail_body(element) || RECIPIENTS.is_match(element.name())
 }
 
+/// A button in the window in which something is written, and it says that it does something
+/// else than to send that: "Add photos" under "Compose new post". No other word of that window
+/// is a reason to think that it sends.
+pub(crate) fn only_helps_to_write(element: &Element) -> bool {
+    // On a Mac a browser has a role of its own for one that opens a menu, as "Everyone can reply" does.
+    const BUTTONS: &[&str] = &["AXButton", "AXMenuButton", "AXPopUpButton", "button"];
+    let is_button = BUTTONS.contains(&element.role.as_str());
+    // An arrow is no name, and often it is what sends. Nor is an id, which nobody sees.
+    let names = [&element.title, &element.label, &element.placeholder, &element.help];
+    let has_a_name = names.iter().any(|name| name.contains(char::is_alphanumeric));
+    let is_there = || NEW_TEXT.is_match(&plain(&element.dialog));
+    is_button && has_a_name && is_there() && !element.names().into_iter().any(may_send_it)
+}
+
 /// Return runs what is written there.
 pub(crate) fn is_terminal(element: &Element) -> bool {
     static NAMES: LazyLock<Regex> = LazyLock::new(|| any_word(TERMINALS));
@@ -396,6 +451,8 @@ fn reads_like_a_chat(element: &Element) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use dardo_lines::clean;
+
     use super::*;
     use crate::testing::{element, line};
 
@@ -518,6 +575,13 @@ mod tests {
     }
 
     #[test]
+    fn the_names_of_address_bars_are_as_they_are_compared() {
+        for name in ADDRESS_BAR_NAMES {
+            assert_eq!(lower(&clean(name)), *name);
+        }
+    }
+
+    #[test]
     fn return_sends_a_field_that_neither_searches_nor_loads() {
         let placeholder = Element {
             placeholder: "Search or enter address".into(),
@@ -533,6 +597,13 @@ mod tests {
             // Windows and Linux have no search role, and a label is no proof.
             (element("field", "Search"), true),
             (element("AXTextField", "Address and search bar"), false),
+            // A blank behind the Spanish one, and a letter that nobody sees in the Telugu one: both are Chrome's.
+            (element("AXTextField", "Barra de direcciones y de búsqueda "), false),
+            (element("AXTextField", &clean("అడ్రస్\u{200c} మరియు శోధన బార్")), false),
+            (element("AXTextField", "Adresní a vyhledávací řádek"), false),
+            (element("AXTextField", "Γραμμή διευθύνσεων και αναζήτησης"), false),
+            (element("AXTextField", "Adres ve arama çubuğu"), false),
+            (element("AXTextField", "पता और सर्च बार"), false),
             (placeholder, false),
             (id, false),
             (element("AXTextField", "Email address"), true),
@@ -666,6 +737,84 @@ mod tests {
         }
         // What is there is part of what waits to be sent.
         assert!(takes_answers(&of(mail, field("To:"))));
+    }
+
+    /// What reads the titles of mails knows those of mails only.
+    #[test]
+    fn a_window_for_writing_goes_by_how_its_title_begins() {
+        let in_window = |dialog: &str| Element {
+            dialog: dialog.into(),
+            ..element("AXButton", "Emoji")
+        };
+        for (titles, is_for_a_mail) in [
+            (
+                "Compose | New message To Subject | Nuevo mensaje | Correo nuevo | Redactar",
+                true,
+            ),
+            (
+                "New post | Create a new post What’s new? | Create story | Write a review | Edit post | Reply to Ana | \
+                 Quote | Nueva publicación | Crear una publicación | Escribe un comentario | Responder a Ana | Citar",
+                false,
+            ),
+            (
+                "Créer une publication | CRÉER UN POST | Rédiger | Nouvelle réponse | Neuen Post verfassen | \
+                 Beitrag erstellen | Antwort an Ana | Nuovo post | Crea storia | Rispondi a Ana | Nova publicação | \
+                 Criar um novo post | Nieuwe post | Bericht opstellen | Nowy wpis | Utwórz post | Nowa odpowiedź",
+                false,
+            ),
+            (
+                "Σύνταξη | Νέα ανάρτηση | Δημιουργία νέας δημοσίευσης | إنشاء منشور جديد | رسالة جديدة | 新しいポスト | \
+                 新規投稿を作成 | 새 게시물 만들기 | 撰写新帖子 | 新貼文 | Soạn thư | Tạo bài viết | Bài đăng mới",
+                false,
+            ),
+            // Without their accents.
+            ("NUEVA PUBLICACION | Creer un post | Nowa odpowiedz | Συνταξη", false),
+        ] {
+            for title in titles.split(" | ") {
+                assert!(only_helps_to_write(&in_window(title)), "{title}");
+                assert_eq!(is_mail(&in_window(title)), is_for_a_mail, "{title}");
+            }
+        }
+        for title in [
+            "",
+            "Post",
+            "Share",
+            "Share this post",
+            "Send this message to Ana?",
+            "Discard new post?",
+            "Decompose",
+            "Newpost",
+            "News",
+            "Quotes",
+            "¿Publicar?",
+        ] {
+            assert!(!only_helps_to_write(&in_window(title)), "{title}");
+        }
+        for (role, name, only_helps) in [
+            ("AXPopUpButton", "Everyone can reply", true),
+            ("AXMenuButton", "Emoji", true),
+            ("button", "Emoji", true),
+            // No button, or one that does not say what it is.
+            ("AXRow", "Ana", false),
+            ("AXCell", "Ana", false),
+            ("AXLink", "Ana", false),
+            ("AXButton", "", false),
+            ("AXButton", "↑", false),
+        ] {
+            let on = Element {
+                dialog: "Compose new post".into(),
+                ancestor: "Emoji".into(),
+                id: "composer-3".into(),
+                ..element(role, name)
+            };
+            assert_eq!(only_helps_to_write(&on), only_helps, "{on:?}");
+        }
+        // Any of its names can say that it sends.
+        let icon = Element {
+            help: "Post".into(),
+            ..in_window("Compose new post")
+        };
+        assert!(!only_helps_to_write(&icon));
     }
 
     #[test]

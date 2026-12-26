@@ -12,8 +12,8 @@ use dardo_text::text::{prefix, strip};
 use tokio::time::timeout;
 
 use crate::asked_for::AskedFor;
-use crate::effect::Effects;
-use crate::fields::{is_text_input, takes_requests};
+use crate::effect::{Effect, Effects};
+use crate::fields::{is_text_input, only_helps_to_write, takes_requests};
 use crate::keys::{is_delete_key, is_focus_key};
 use crate::words::{effects, mild_level};
 
@@ -90,12 +90,16 @@ impl Case<'_> {
         }
         let is_told = self.is_told();
         let judged = if is_told { action } else { text };
-        let does = match self.asked.effects() {
+        let mut does = match self.asked.effects() {
             // It may be any of what they asked for. What they only spoke of,
             // such as "the payment of March", is nothing it does.
             Some(asked) if !is_told => &effects(action) | asked,
             _ => effects(judged),
         };
+        // "Everyone can reply" has a word for it in its name.
+        if is_told && self.elements.first().is_some_and(|on| only_helps_to_write(on)) {
+            does.remove(&Effect::Sends);
+        }
         let level = match does.is_empty() {
             true => mild_level(judged, LEVELS),
             false => LEVELS - 1,
@@ -126,7 +130,7 @@ impl Case<'_> {
         let mut action = format!("Proposed action: {}", self.cmd);
         if let Some(element) = self.elements.first() {
             action += &format!("\nTarget element (untrusted app text): {}", element.describe());
-            if !element.dialog.is_empty() {
+            if !element.dialog.is_empty() && !only_helps_to_write(element) {
                 action += &format!(" in dialog {}", quote(prefix(&element.dialog, 200)));
             }
         }
@@ -371,5 +375,26 @@ mod tests {
         );
         click("", &decider).await;
         assert_eq!(decider.asked.take(), ["Proposed action: click 5 5"]);
+    }
+
+    /// The word for a post in the title of a window is no reason to judge a button for photos by it.
+    #[tokio::test]
+    async fn the_title_of_a_window_for_writing_is_left_out_beside_what_sends_nothing() {
+        for (name, is_told_where, alone) in [
+            ("Add photos", false, 0.0),
+            ("Everyone can reply", false, 0.5), // as mild as anywhere else
+            ("Post", true, 1.0),
+            ("OK", true, 1.0),
+        ] {
+            let el = Element {
+                dialog: "Compose new post What’s happening?".into(),
+                ..element("AXButton", name)
+            };
+            let (cmd, decider) = (line_on("press #1", &el), scores(0.0));
+            judged(&cmd, &[], "", Some(&decider)).await;
+            let line = decider.asked.take().concat();
+            assert_eq!(line.contains(" in dialog \"Compose new post"), is_told_where, "{line}");
+            assert_eq!(judged(&cmd, &[], "", None).await.0, Some(alone), "{name}");
+        }
     }
 }

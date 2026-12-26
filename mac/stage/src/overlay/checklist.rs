@@ -6,7 +6,7 @@ use std::iter::{once, repeat};
 use std::rc::Rc;
 use std::time::Instant;
 
-use dardo_language::list::Texts;
+use dardo_language::{Texts, spoken};
 use dardo_system::{Point, Rect};
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
@@ -21,7 +21,6 @@ use super::card::{SIDE, TOP};
 use super::pictured::{pictured, windowed};
 use super::plate::Plate;
 use crate::announcer::said;
-use crate::brand::NAME;
 use crate::geometry::{Size, moved, side};
 use crate::layout::{CARD, WIDE, room};
 use crate::lettering::{BODY, HEADING};
@@ -80,9 +79,9 @@ const SHORT_CROSS: f64 = 18.0;
 const APART: f64 = 13.0;
 /// Of a part, at most. It has fewer where they would not all fit on the display.
 const LINES: usize = 2;
-/// Of a step. It can be a message with the name of whoever gets it, and the user says yes to the
-/// words that they see.
-const OF_A_STEP: usize = 3;
+/// Of a step, and of what is new. A step can be a message with the name of whoever gets it, and the
+/// user says yes to the words that they see. What is new can have what to say in two languages.
+const AT_LENGTH: usize = 3;
 
 pub(crate) struct Checklist {
     pub plate: Plate,
@@ -97,7 +96,7 @@ pub(crate) struct Checklist {
 }
 
 impl Checklist {
-    /// For that display. `words`: what is on it besides its lines. `tell` hears what
+    /// For that display. `words`: for what is on it besides its lines. `tell` hears what
     /// the user does with it.
     pub fn new(
         main: MainThreadMarker,
@@ -140,8 +139,8 @@ impl Checklist {
                 .collect()
         };
         let most = match list.kind {
-            Kind::Steps => OF_A_STEP,
-            Kind::Short | Kind::Theirs | Kind::News { .. } => LINES,
+            Kind::Steps | Kind::News { .. } => AT_LENGTH,
+            Kind::Short | Kind::Theirs => LINES,
         };
         let mut entries = set(most);
         for fewer in (1..most).rev() {
@@ -167,8 +166,9 @@ impl Checklist {
         let over = match list.kind {
             Kind::News { title: says, talk } => Some((says, title(large, says, widest, is_from_right, talk.is_none()))),
             Kind::Theirs => {
-                let title = Words::new(words.title, Style::Heading, large.look.stressed());
-                Some((words.title, row(large, &title, widest, is_from_right)))
+                let says = words.list.title;
+                let title = Words::new(says, Style::Heading, large.look.stressed());
+                Some((says, row(large, &title, widest, is_from_right)))
             }
             Kind::Steps | Kind::Short => None,
         };
@@ -184,7 +184,7 @@ impl Checklist {
         });
         let entries: Vec<_> = entries.collect();
         if list.more > 0 {
-            let says = (words.more)(list.more);
+            let says = words.list.more(list.more as u64);
             let pale = Words::new(&says, Style::Body, large.look.pale());
             let (layer, size) = row(large, &pale, widest - WORDS, is_from_right);
             let line = column.put(&layer, size, form.before + WORDS);
@@ -202,18 +202,18 @@ impl Checklist {
         let closes = list.closes.clone();
         let says = match list.kind {
             // Nobody is to think that it is not done then.
-            Kind::Short => format!("Hide it ({NAME} still does it)"),
-            Kind::Theirs => words.close.to_owned(),
-            Kind::Steps | Kind::News { .. } => "Dismiss the list".to_owned(),
+            Kind::Short => words.on_screen.hide_list,
+            Kind::Theirs => words.list.close,
+            Kind::Steps | Kind::News { .. } => words.on_screen.dismiss_list,
         };
-        let close = Button::new(main, large, cross.w, &says, move |_| tell(closes.clone()));
+        let close = Button::new(main, large, cross.w, says, move |_| tell(closes.clone()));
         close.show("xmark");
         close.setFrame(rect(side(cross, wide, is_from_right)));
         on.addSubview(&close);
         let plate = Plate::new(main, canvas, &on, form.round);
-        plate.say(&match list.kind {
-            Kind::Theirs => words.title.to_owned(),
-            _ => format!("{NAME}'s list"),
+        plate.say(match list.kind {
+            Kind::Theirs => words.list.title,
+            _ => words.spoken.list,
         });
         let buttons = Buttons::new(vec![close]);
         let is_news = matches!(list.kind, Kind::News { .. });
@@ -229,14 +229,15 @@ impl Checklist {
         }
     }
 
-    /// How far each part is. Returns when it looks different the next time by
-    /// itself.
-    pub fn show(&mut self, list: &List, now: Instant) -> Option<Instant> {
+    /// How far each part is. `says`: what who cannot see it hears of that. Returns when
+    /// it looks different the next time by itself.
+    pub fn show(&mut self, list: &List, says: &spoken::Texts, now: Instant) -> Option<Instant> {
         let mut turns = false;
         for ((entry, line), step) in self.entries.iter_mut().zip(&list.steps) {
-            let Step { says, part, was, .. } = *step;
+            let Step { part, was, .. } = *step;
             if entry.part() != Some(part) {
-                line.setAccessibilityLabel(Some(&NSString::from_str(&said(part, says))));
+                let heard = said(part, step.says, says);
+                line.setAccessibilityLabel(Some(&NSString::from_str(&heard)));
             }
             turns |= entry.show(part, was, now);
             entry.run(list.is_going_on);

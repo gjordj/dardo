@@ -1,0 +1,1811 @@
+# With “మీరు”.
+
+[language]
+name = "తెలుగు"
+quotes = "“{text}”"
+comma = ", "
+and = "{before} మరియు {last}"
+sentences = "{one} {another}"
+decimal = "."
+date = "{day} {month}"
+date_with_year = "{day} {month} {year}"
+months = ["జనవరి", "ఫిబ్రవరి", "మార్చి", "ఏప్రిల్", "మే", "జూన్", "జులై", "ఆగస్టు", "సెప్టెంబర్", "అక్టోబర్", "నవంబర్", "డిసెంబర్"]
+short_date = "{day} {month}"
+short_months = ["జన", "ఫిబ్ర", "మార్చి", "ఏప్రి", "మే", "జూన్", "జులై", "ఆగ", "సెప్టెం", "అక్టో", "నవం", "డిసెం"]
+time = "{hh}:{minute}"
+time_of_twelve = "{hour}:{minute} {half}"
+halves = ["AM", "PM"]
+
+[language.forms]
+one = "n = 1"
+
+[first_steps]
+# en: Tell your Mac what to do
+title = "ఏం చేయాలో మీ Macకు చెప్పండి"
+
+# en: Think with Claude Code
+think = "ఆలోచించేది Claude Code"
+# en: Hear you
+hear = "మీరు చెప్పేది వినడానికి"
+# en: Click and type for you
+act = "మీ కోసం క్లిక్, టైప్ చేయడానికి"
+# en: See your screen
+see = "మీ స్క్రీన్‌ను చూడటానికి"
+# en: What is sent
+what_is_sent = "Dardo ఏం పంపుతుంది"
+
+# en: Install
+install = "ఇన్‌స్టాల్ చేయండి"
+# en: Install Claude Code
+install_claude = "Claude Codeను ఇన్‌స్టాల్ చేయండి"
+# en: Sign in
+sign_in = "సైన్ ఇన్ చేయండి"
+# en: Allow
+allow = "అనుమతించండి"
+# en: Open System Settings
+open_system_settings = "System Settingsను తెరవండి"
+# en: Restart Dardo
+restart = "Dardo రీస్టార్ట్"
+
+[menu_box]
+# en: Starting
+starting = "స్టార్ట్ అవుతోంది"
+# en: Loading, {percent}%
+loading = "డౌన్‌లోడ్ {percent}%"
+# en: Needs you
+needs_you = "మీ సాయం కావాలి"
+# en: No internet
+offline = "ఇంటర్నెట్ లేదు"
+# en: Muted
+muted = "మ్యూట్‌లో ఉంది"
+# en: Can't hear you
+unheard = "వినిపించడం లేదు"
+# en: Listening
+listening = "వింటోంది"
+# en: Thinking
+thinking = "ఆలోచిస్తోంది"
+# en: Working
+working = "పని చేస్తోంది"
+# en: Waiting for you
+waits_for_you = "మీ జవాబు కావాలి"
+# en: Paused
+paused = "పాజ్‌లో ఉంది"
+
+# en: Live
+live = "నేను చెప్పేది వినాలి"
+# en: Press the keys
+press_the_keys = "కీలు నొక్కండి"
+# en: Try again
+try_again = "మళ్లీ ప్రయత్నించండి"
+# en: Read
+read = "చదవండి"
+# en: Say “open Notes”
+say_something = "“open Notes” అని చెప్పండి"
+# en: Work behind my windows
+works_behind = "నా విండోల వెనుక పని చేయాలి"
+# en: Recording your voice
+records = "వాయిస్ రికార్డ్ అవుతోంది"
+# en: Settings
+settings = "సెట్టింగ్‌లు"
+# en: Open the settings
+open_the_settings = "సెట్టింగ్‌లను తెరవండి"
+# en: Quit
+quit = "క్విట్"
+
+# en: Tokens today
+tokens = "నేటి టోకెన్‌లు"
+# en: {read} in, {written} out
+tokens_used = "{read} చదివి, {written} రాసింది"
+# en: {read} in, {written} out, about {cost}
+tokens_used_and_cost = "{read} చదివి, {written} రాసింది, సుమారు {cost}"
+# en: ${number}
+tokens_cost = "${number}"
+# en: {tokens} of what it read came from the cache.
+tokens_cached = "అది చదివినవాటిలో {tokens} కాష్ (cache) నుండి వచ్చాయి."
+# en: At API prices.
+tokens_price = "API ధరల ప్రకారం."
+# en: At API prices. Your plan covers it.
+tokens_price_on_a_plan = "API ధరల ప్రకారం. ఇది మీ ప్లాన్‌లోనే కవర్ అవుతుంది."
+
+[light]
+# en: Lit: I hear you
+hears = "లైట్ వెలుగుతోంది: మీరు చెప్పేది నాకు వినిపిస్తోంది"
+# en: This light: I'm thinking
+thinks = "ఈ లైట్: నేను ఆలోచిస్తున్నాను"
+# en: Red wifi: no internet. I'll go on when it's back.
+offline = "ఎర్ర Wi-Fi: ఇంటర్నెట్ లేదు. అది తిరిగి రాగానే కొనసాగిస్తాను."
+# en: Dim: I'm muted. Press {drawn_keys} to talk.
+muted = "లైట్ డిమ్‌గా ఉంది: నేను మ్యూట్‌లో ఉన్నాను. మాట్లాడటానికి {drawn_keys} నొక్కండి."
+
+[limits]
+# en: {percent}%
+percent = "{percent}%"
+# en: {percent}% used, {until}
+used = "{percent}% వాడారు, {until}"
+# en: Claude usage: {percent}% of this week, {until}
+of_the_week = "Claude వాడకం: ఈ వారం లిమిట్‌లో {percent}%, {until}"
+# en: Claude usage: {percent}% of this hour, {until}
+of_hours.one = "Claude వాడకం: ఈ గంట లిమిట్‌లో {percent}%, {until}"
+# en: Claude usage: {percent}% of these {count} hours, {until}
+of_hours.other = "Claude వాడకం: ఈ {count} గంటల లిమిట్‌లో {percent}%, {until}"
+# en: Show my Claude usage in the menu bar
+shows = "మెనూ బార్‌లో నా Claude వాడకాన్ని చూపించాలి"
+# en: Only with a Claude plan
+no_plan = "Claude ప్లాన్ ఉంటేనే"
+
+[notices]
+# en: Turn on Screen Recording for Dardo
+screen.short = "Screen Recording: Dardoను ఆన్ చేయండి"
+# en: Dardo cannot see the screen. In System Settings > Privacy & Security > Screen & System Audio Recording, turn on Dardo (not your terminal), then quit and reopen Dardo. Already on? Remove it there with - and add this copy with +.
+screen.full = "Dardo స్క్రీన్‌ను చూడలేకపోతోంది. System Settings > Privacy & Security > Screen & System Audio Recordingలో Dardoను (మీ టెర్మినల్‌ను కాదు) ఆన్ చేయండి. తర్వాత Dardoను క్విట్ చేసి, మళ్లీ తెరవండి. ఇప్పటికే ఆన్‌లో ఉందా? అక్కడ - బటన్‌తో దాన్ని తీసేసి, + బటన్‌తో ఈ కాపీని జోడించండి."
+# en: Turn on Accessibility for Dardo
+accessibility.short = "Accessibility: Dardoను ఆన్ చేయండి"
+# en: Dardo cannot read or use other apps, so no screen is sent and nothing is clicked or typed. In System Settings > Privacy & Security > Accessibility (since macOS 27.3: System & App Protection Override), turn on Dardo (not your terminal). Already on? Remove it there with - and add this copy with +.
+accessibility.full = "Dardo ఇతర యాప్‌లను చదవలేకపోతోంది, ఉపయోగించలేకపోతోంది. కాబట్టి అది స్క్రీన్‌ను పంపదు, దేన్నీ క్లిక్ చేయదు, ఏదీ టైప్ చేయదు. System Settings > Privacy & Security > Accessibilityలో (macOS 27.3 నుండి: System & App Protection Override) Dardoను (మీ టెర్మినల్‌ను కాదు) ఆన్ చేయండి. ఇప్పటికే ఆన్‌లో ఉందా? అక్కడ - బటన్‌తో దాన్ని తీసేసి, + బటన్‌తో ఈ కాపీని జోడించండి."
+# en: Turn on Microphone for Dardo
+microphone.short = "Microphone: Dardoను ఆన్ చేయండి"
+# en: Dardo cannot hear you. In System Settings > Privacy & Security > Microphone, turn on Dardo.
+microphone.full = "మీరు చెప్పేది Dardoకు వినిపించడం లేదు. System Settings > Privacy & Security > Microphoneలో Dardoను ఆన్ చేయండి."
+# en: Dardo may use only the apps you chose
+some_apps_only.short = "Dardoకు మీరు ఎంచుకున్న యాప్‌లలోనే అనుమతి"
+# en: macOS lets Dardo use only the apps you chose, and what it types may get lost. Allow it the whole Mac in System Settings > Privacy & Security > System & App Protection Override, or turn on “Work behind my windows” in the menu to work in one of those apps.
+some_apps_only.full = "మీరు ఎంచుకున్న యాప్‌లను మాత్రమే ఉపయోగించడానికి macOS Dardoను అనుమతిస్తోంది. అది టైప్ చేసేది పోవచ్చు. System Settings > Privacy & Security > System & App Protection Overrideలో మొత్తం Macను ఉపయోగించడానికి దానికి అనుమతి ఇవ్వండి. లేదా ఆ యాప్‌లలో ఒకదానిలో పని చేయడానికి, మెనూలో “నా విండోల వెనుక పని చేయాలి”ని ఆన్ చేయండి."
+# en: Dardo could not stop for you
+cannot_be_stopped = "మీరు ఆపమన్నా Dardo ఆగలేకపోతుంది"
+# en: Your settings file has a mistake
+settings_file = "మీ సెట్టింగ్‌ల ఫైల్‌లో తప్పు ఉంది"
+# en: The model does not start
+model = "AI మోడల్ స్టార్ట్ కావడం లేదు"
+# en: {who} is not ready
+not_ready = "{who} సిద్ధంగా లేదు"
+# en: Dardo cannot see the screen
+sees_nothing = "Dardo స్క్రీన్‌ను చూడలేకపోతోంది"
+# en: Dardo stopped
+stopped = "Dardo ఆగిపోయింది"
+# en: Dardo stopped. It starts again by itself.
+stopped_because.none = "Dardo ఆగిపోయింది. అదే మళ్లీ స్టార్ట్ అవుతుంది."
+# en: Dardo stopped. {why} It starts again by itself.
+stopped_because.other = "Dardo ఆగిపోయింది. {why} అదే మళ్లీ స్టార్ట్ అవుతుంది."
+
+# en: I can't hear you: the lid is closed
+lid.short = "Mac మూసి ఉంది: నాకు వినిపించడం లేదు"
+# en: With the lid closed, this Mac turns its own microphone off. Connect a headset, pick another microphone in Settings, or open the lid.
+lid.full = "మూసి ఉన్నప్పుడు ఈ Mac తన మైక్‌ను ఆఫ్ చేస్తుంది. హెడ్‌సెట్‌ను కనెక్ట్ చేయండి, Dardo సెట్టింగ్‌లలో మరో మైక్‌ను ఎంచుకోండి, లేదా Macను తెరవండి."
+# en: This Mac has no microphone: connect one
+no_microphone.short = "ఈ Macకు మైక్ లేదు: ఒకటి కనెక్ట్ చేయండి"
+# en: This Mac has no microphone. Connect one, or a headset that has one.
+no_microphone.full = "ఈ Macకు మైక్ లేదు. ఒక మైక్‌ను గానీ, మైక్ ఉన్న హెడ్‌సెట్‌ను గానీ కనెక్ట్ చేయండి."
+# en: No microphone audio
+no_sound = "మైక్ నుండి సౌండ్ రావడం లేదు"
+# en: Microphone stopped
+microphone_stopped.short = "మైక్ ఆగిపోయింది"
+# en: The microphone stopped: {why}.
+microphone_stopped.full = "మైక్ ఆగిపోయింది: {why}."
+# en: it is gone
+microphone_is_gone = "అది ఇప్పుడు కనిపించడం లేదు"
+# en: it does not open
+microphone_is_shut = "అది ఆన్ కావడం లేదు"
+# en: no sound comes from it
+microphone_is_silent = "దాని నుండి సౌండ్ రావడం లేదు"
+# en: it gives sound in a format of its own
+microphone_is_strange = "అది తన సొంత ఫార్మాట్‌లో సౌండ్ ఇస్తోంది"
+# en: Live waits for the microphone
+waits_for_microphone.short = "మైక్ కోసం ఎదురుచూస్తోంది"
+# en: The microphone stopped: {why}. Live goes on when it is back.
+waits_for_microphone.full = "మైక్ ఆగిపోయింది: {why}. అది తిరిగి రాగానే Dardo మళ్లీ వింటుంది."
+# en: Live waits for its speech model
+waits_for_speech_model.short = "స్పీచ్ మోడల్ కోసం ఎదురుచూస్తోంది"
+# en: The speech model is on its way. With it this Mac writes down what you say.
+waits_for_speech_model.full = "స్పీచ్ మోడల్ వస్తోంది. మీరు చెప్పేదాన్ని ఈ Mac దానితోనే టెక్స్ట్‌గా మారుస్తుంది."
+# en: The speech model did not come: {why}. I try again by myself.
+speech_model_failed = "స్పీచ్ మోడల్ రాలేదు: {why}. నేనే మళ్లీ ప్రయత్నిస్తాను."
+# en: it needs {gigabytes} GB of free space on the disk
+speech_model_needs_room = "దానికి డిస్క్‌లో {gigabytes} GB ఖాళీ స్థలం కావాలి"
+# en: the connection broke
+speech_model_was_cut_off = "కనెక్షన్ తెగిపోయింది"
+# en: what came was not the model
+speech_model_was_another = "వచ్చింది ఆ మోడల్ కాదు"
+# en: Live stopped
+live_stopped = "Dardo వినడం ఆపేసింది"
+# en: No model runs Live
+nobody_runs_live.short = "మీ మాట వినడానికి AI మోడల్ లేదు"
+# en: Name one as live_provider in ~/.config/dardo/config.toml, or hold the talk keys while you speak.
+nobody_runs_live.full = "~/.config/dardo/config.toml ఫైల్‌లో ఒక మోడల్‌ను live_providerగా పేర్కొనండి, లేదా మాట్లాడే కీలను నొక్కి పట్టుకుని మాట్లాడండి."
+# en: Your voice stays here: Live is off
+keeps_voice = "మీ వాయిస్ ఇక్కడే ఉండాలని వినడం లేదు"
+# en: Live with {live} hears your voice, and you chose {writes_down} so that it stays on this Mac. Name another live_provider or stt in ~/.config/dardo/config.toml.
+keeps_voice_because = "Dardo ఎప్పుడూ వింటూ ఉంటే, {live} మీ వాయిస్‌ను వింటుంది. కానీ మీ వాయిస్ ఈ Macలోనే ఉండాలని మీరు {writes_down} ఎంచుకున్నారు. ~/.config/dardo/config.toml ఫైల్‌లో వేరే live_provider లేదా stt పేర్కొనండి."
+# en: {who} uses the microphone
+on_a_call = "{who} మైక్‌ను ఉపయోగిస్తోంది"
+# en: {who} uses the microphone. I'll listen again after that.
+hears_after_the_call = "{who} మైక్‌ను ఉపయోగిస్తోంది. అది అయ్యాక మళ్లీ వింటాను."
+# en: A call
+a_call = "ఒక కాల్"
+# en: Another app
+another_app = "మరో యాప్"
+
+# en: Listening
+listening = "వింటోంది"
+# en: Muted. Unmute it in the menu of Dardo.
+muted = "మ్యూట్‌లో ఉంది. Dardo మెనూలో అన్‌మ్యూట్ చేయండి."
+# en: Muted. Press {drawn_keys} to unmute.
+muted_with_keys = "మ్యూట్‌లో ఉంది. అన్‌మ్యూట్ చేయడానికి {drawn_keys} నొక్కండి."
+
+# en: First see what is sent
+first_see = "Dardo ఏం పంపుతుందో ముందు చూడండి"
+# en: Still starting
+still_starting = "ఇంకా స్టార్ట్ అవుతోంది"
+
+# en: Could not save your settings
+settings_not_saved.short = "మీ సెట్టింగ్‌లను సేవ్ చేయలేకపోయింది"
+# en: Dardo could not save your settings: {why}.
+settings_not_saved.full = "మీ సెట్టింగ్‌లను Dardo సేవ్ చేయలేకపోయింది: {why}."
+# en: Could not save what it remembers
+memory_not_saved.short = "గుర్తుంచుకున్నది సేవ్ చేయలేకపోయింది"
+# en: Dardo could not save what it remembers: {why}.
+memory_not_saved.full = "తను గుర్తుంచుకున్నదాన్ని Dardo సేవ్ చేయలేకపోయింది: {why}."
+# en: Could not save what you say
+voice_not_saved.short = "మీరు చెప్పేది సేవ్ చేయలేకపోయింది"
+# en: Dardo could not save what you say: {why}.
+voice_not_saved.full = "మీరు చెప్పేదాన్ని Dardo సేవ్ చేయలేకపోయింది: {why}."
+# en: Could not delete the record
+record_not_deleted.short = "హిస్టరీని తొలగించలేకపోయింది"
+# en: Dardo cannot delete the record: {why}.
+record_not_deleted.full = "హిస్టరీని Dardo తొలగించలేకపోయింది: {why}."
+# en: Could not delete what is recorded
+voice_not_deleted.short = "రికార్డింగ్‌లను తొలగించలేకపోయింది"
+# en: Dardo could not delete what is recorded: {why}.
+voice_not_deleted.full = "రికార్డింగ్‌లను Dardo తొలగించలేకపోయింది: {why}."
+# en: Could not delete all
+not_all_deleted = "అన్నింటినీ తొలగించలేకపోయింది"
+# en: Dardo cannot delete its notes: {why}.
+notes_not_deleted = "Dardo తన నోట్స్‌ను తొలగించలేకపోయింది: {why}."
+# en: Dardo cannot delete the diary: {why}.
+diary_not_deleted = "Dardo తన డైరీని తొలగించలేకపోయింది: {why}."
+# en: Dardo cannot delete the old list of tasks: {why}.
+tasks_not_deleted = "పనుల పాత లిస్ట్‌ను Dardo తొలగించలేకపోయింది: {why}."
+
+# en: Report this
+report_it = "దీన్ని రిపోర్ట్ చేయండి"
+
+# en: 🎉 Updated to {version}
+updated = "🎉 {version} వెర్షన్‌కు అప్‌డేట్ అయింది"
+# en: 🎉 Updated to {version}. Still muted: press {drawn_keys} to unmute
+updated_and_muted = "🎉 {version} వెర్షన్‌కు అప్‌డేట్ అయింది. ఇంకా మ్యూట్‌లోనే ఉంది: అన్‌మ్యూట్ చేయడానికి {drawn_keys} నొక్కండి"
+# en: Dardo cannot update itself here
+cannot_update = "Dardo ఇక్కడ అప్‌డేట్ కాలేకపోతోంది"
+# en: Version {version} is out, and Dardo cannot update itself where it is. Quit it, move it to Applications and open it there.
+move_it = "{version} వెర్షన్ వచ్చింది. కానీ ఇప్పుడు ఉన్న చోట Dardo అప్‌డేట్ కాలేకపోతోంది. దాన్ని క్విట్ చేసి, Applications ఫోల్డర్‌లోకి మార్చి, అక్కడి నుండి తెరవండి."
+# en: Version {version} is out, and Dardo cannot update itself where it is. Quit it, copy it to a folder “Applications” in your home folder and open it there.
+move_it_home = "{version} వెర్షన్ వచ్చింది. కానీ ఇప్పుడు ఉన్న చోట Dardo అప్‌డేట్ కాలేకపోతోంది. దాన్ని క్విట్ చేసి, మీ హోమ్ ఫోల్డర్‌లో “Applications” అనే ఫోల్డర్‌లోకి కాపీ చేసి, అక్కడి నుండి తెరవండి."
+
+[claude]
+# en: Claude Code is not here yet
+is_missing = "Claude Code ఇంకా ఇక్కడ లేదు"
+# en: Sign in to Claude Code
+is_signed_out = "Claude Codeలో సైన్ ఇన్ చేయండి"
+# en: Could not add Dardo to Claude Code
+was_not_told = "Claude Codeకు Dardoను జోడించలేకపోయింది"
+
+# en: Dardo thinks with Claude Code, which is not on this Mac yet. It needs a paid Claude plan.
+needs_it = "Dardo ఆలోచించేది Claude Codeతో. అది ఇంకా ఈ Macలో లేదు. దానికి పెయిడ్ Claude ప్లాన్ కావాలి."
+# en: Claude Code comes from Anthropic. When it is here, your browser opens so that you can sign in.
+comes = "Claude Code అనేది Anthropic నుండి వస్తుంది. అది ఇక్కడికి వచ్చాక, మీరు సైన్ ఇన్ చేయడానికి మీ బ్రౌజర్ తెరుచుకుంటుంది."
+# en: Claude Code is not here yet. {why}
+did_not_come = "Claude Code ఇంకా ఇక్కడ లేదు. {why}"
+# en: Dardo thinks with Claude Code. Sign in with your Claude plan.
+needs_an_account = "Dardo ఆలోచించేది Claude Codeతో. మీ Claude ప్లాన్‌తో సైన్ ఇన్ చేయండి."
+# en: {why} Dardo thinks with Claude Code, which needs a paid Claude plan. Sign in again.
+did_not_sign_in = "{why} Dardo ఆలోచించేది Claude Codeతో. దానికి పెయిడ్ Claude ప్లాన్ కావాలి. మళ్లీ సైన్ ఇన్ చేయండి."
+
+# en: Dardo does not find it.
+not_found = "అది Dardoకు కనిపించడం లేదు."
+# en: There is no bash here.
+no_bash = "ఇక్కడ bash లేదు."
+# en: Its installer ended without it.
+ended_without_it = "దాన్ని ఇన్‌స్టాల్ చేయకుండానే దాని ఇన్‌స్టాలర్ ముగిసింది."
+# en: This Mac does not reach claude.ai.
+unreachable = "ఈ Mac claude.aiకి కనెక్ట్ కాలేకపోతోంది."
+# en: It takes too long.
+too_slow = "చాలా సమయం పడుతోంది."
+# en: It does not start: {why}.
+does_not_start = "అది స్టార్ట్ కావడం లేదు: {why}."
+# en: Nobody signed in.
+nobody_signed_in = "ఎవరూ సైన్ ఇన్ చేయలేదు."
+# en: Its installer says: {said}
+installer_says = "దాని ఇన్‌స్టాలర్ చెప్పింది: {said}"
+# en: Its installer does not say why.
+installer_does_not_say = "ఎందుకో దాని ఇన్‌స్టాలర్ చెప్పడం లేదు."
+# en: Claude Code says: {said}
+says = "Claude Code చెప్పింది: {said}"
+# en: Claude Code does not say why.
+does_not_say = "ఎందుకో Claude Code చెప్పడం లేదు."
+
+[unseen]
+# en: macOS lets Dardo see your screen, but no picture of it has come.
+none_came = "మీ స్క్రీన్‌ను చూడటానికి macOS Dardoను అనుమతిస్తోంది, కానీ స్క్రీన్ ఇమేజ్ ఏదీ రాలేదు."
+# en: macOS sends pictures of your screen that Dardo cannot read.
+cannot_be_read = "macOS మీ స్క్రీన్ ఇమేజ్‌లను పంపుతోంది, కానీ Dardo వాటిని చదవలేకపోతోంది."
+# en: What does not need to see it still works, such as opening an app.
+still_works = "స్క్రీన్‌ను చూడాల్సిన అవసరం లేనివి ఇప్పటికీ పని చేస్తాయి, ఉదాహరణకు ఒక యాప్‌ను తెరవడం."
+
+# en: I asked for a picture
+asked = "ఒక ఇమేజ్ అడిగాను"
+# en: I asked for a picture of {picture} of a screen of {screen}
+asked_for = "{screen} స్క్రీన్ నుండి {picture} ఇమేజ్ అడిగాను"
+# en: {asked}: none came in {count} second
+none_in.one = "{asked}: {count} సెకనులో ఏదీ రాలేదు"
+# en: {asked}: none came in {count} seconds
+none_in.other = "{asked}: {count} సెకన్లలో ఏదీ రాలేదు"
+# en: {asked}: what came cannot be read
+came_unreadable = "{asked}: వచ్చినదాన్ని చదవడం కుదరలేదు"
+# en: macOS failed to record the screen, and I asked again
+asked_again = "macOS స్క్రీన్‌ను రికార్డ్ చేయలేకపోయింది, నేను మళ్లీ అడిగాను"
+
+# en: I see your screen now.
+sees_now = "ఇప్పుడు మీ స్క్రీన్ నాకు కనిపిస్తోంది."
+
+# en: macOS could not record the screen. Quit and open Dardo again.
+record_failed = "macOS స్క్రీన్‌ను రికార్డ్ చేయలేకపోయింది. Dardoను క్విట్ చేసి, మళ్లీ తెరవండి."
+# en: The app that Dardo looks at shows no window.
+no_window = "Dardo చూసే యాప్‌లో విండో ఏదీ లేదు."
+# en: The app that Dardo looks at is closed.
+app_ended = "Dardo చూసే యాప్ మూసి ఉంది."
+# en: macOS stopped it: {says}
+record_stopped = "macOS దాన్ని ఆపింది: {says}"
+
+# en: Allow Accessibility to share the screen
+needs_accessibility = "స్క్రీన్ పంపడానికి Accessibility కావాలి"
+# en: Something asks for a password, so Dardo does not look at the screen. Close it to go on, or say “escape”.
+something_asks = "ఏదో పాస్‌వర్డ్ అడుగుతోంది, కాబట్టి Dardo స్క్రీన్‌ను చూడటం లేదు. కొనసాగడానికి దాన్ని మూసివేయండి, లేదా “escape” అని చెప్పండి."
+# en: The app in front is busy, and Dardo waits: a field in it is for nobody to see.
+app_is_busy = "ముందున్న యాప్ బిజీగా ఉంది, కాబట్టి Dardo వేచి ఉంది: ఎవరూ చూడకూడని బాక్స్ ఒకటి అందులో ఉంది."
+# en: Screen paused: a password field is focused
+in_a_password_field = "పాస్‌వర్డ్ బాక్స్: స్క్రీన్ చూడటం లేదు"
+# en: Dardo can't check this page for password fields. Click into the page to continue.
+page_unknown = "కొనసాగాలంటే పేజీలో క్లిక్ చేయండి. అందులో పాస్‌వర్డ్ బాక్స్‌లు ఉన్నాయో లేదో Dardo చూడలేకపోతోంది."
+# en: This page is too large to check for password fields. Click into a field to continue.
+page_too_large = "కొనసాగాలంటే ఒక బాక్స్‌లో క్లిక్ చేయండి. ఈ పేజీ చాలా పెద్దది, అందుకే పాస్‌వర్డ్ బాక్స్‌లు ఉన్నాయో లేదో చూడటం కుదరడం లేదు."
+# en: Dardo can't see this page's content, so it can't check it for password fields.
+page_hidden = "ఈ పేజీలో ఏముందో Dardoకు కనిపించడం లేదు, కాబట్టి పాస్‌వర్డ్ బాక్స్‌లు ఉన్నాయో లేదో కూడా తెలియడం లేదు."
+# en: Dardo could not follow the app to another place and tries again. If that does not help, quit and open Dardo again.
+cannot_follow = "యాప్ మరో చోటికి వెళ్లింది, Dardo దాన్ని ఫాలో కాలేకపోయింది. మళ్లీ ప్రయత్నిస్తోంది. దానితో కుదరకపోతే, Dardoను క్విట్ చేసి మళ్లీ తెరవండి."
+
+[welcome]
+# en: Say “open Notes”
+open = "“open Notes” అని చెప్పండి"
+# en: Say “write a shopping list”
+write = "“write a shopping list” అని చెప్పండి"
+# en: Mute me with Control twice, and twice again
+mute_with_control = "మ్యూట్ చేయడానికి Control రెండుసార్లు, అన్‌మ్యూట్ చేయడానికి మళ్లీ రెండుసార్లు"
+# en: Mute me with {keys}, and once again
+mute = "మ్యూట్ చేయడానికి {keys}, అన్‌మ్యూట్ చేయడానికి మళ్లీ ఒకసారి"
+# en: If something fails, say “report this”
+report = "ఏదైనా సరిగ్గా జరగకపోతే, “report this” అని చెప్పండి"
+
+# en: Getting ready to hear you, {percent}%
+loads = "మీరు చెప్పేది వినడానికి సిద్ధమవుతోంది, {percent}%"
+# en: Dim: I can’t hear you yet
+not_yet = "లైట్ డిమ్‌గా ఉంది: మీరు చెప్పేది నాకు ఇంకా వినిపించడం లేదు"
+# en: Turn on Dardo
+click_here = "Dardoను ఆన్ చేయండి"
+
+# en: I live up here.
+home = "నేను ఇక్కడ పైనే ఉంటాను."
+# en: I live up here. {drawn_keys} mutes me.
+home_with_keys = "నేను ఇక్కడ పైనే ఉంటాను. {drawn_keys} నొక్కితే మ్యూట్ అవుతాను."
+# en: My icon does not show in the menu bar.
+no_home = "మెనూ బార్‌లో నా ఐకాన్ కనిపించడం లేదు."
+# en: My icon does not show in the menu bar. {drawn_keys} opens my menu.
+no_home_with_keys = "మెనూ బార్‌లో నా ఐకాన్ కనిపించడం లేదు. {drawn_keys} నొక్కితే నా మెనూ తెరుచుకుంటుంది."
+
+[whats_new]
+# en: What’s new
+title = "కొత్తగా ఏముంది"
+# en: Say “press Save”: the button is pressed at once
+press_a_button = "“press Save” అని చెప్పండి: Dardo ఆ బటన్‌ను వెంటనే నొక్కుతుంది"
+# en: See all of Dardo in one window: say “open Dardo’s settings”
+one_window = "Dardo మొత్తాన్ని ఒకే విండోలో చూడండి: “open Dardo’s settings” అని చెప్పండి"
+# en: Say “remember that I like short answers”
+remember = "“remember that I like short answers” (నాకు చిన్న జవాబులు ఇష్టమని గుర్తుంచుకో) అని చెప్పండి"
+# en: Say “press New Window”: no menu opens
+press_in_a_menu = "“press New Window” అని చెప్పండి: ఏ మెనూ తెరుచుకోకుండానే అది జరుగుతుంది"
+# en: Open a note with steps, and say “do what this note says”
+steps_of_a_note = "స్టెప్‌లు ఉన్న ఒక నోట్‌ను తెరిచి, “do what this note says” (ఈ నోట్‌లో ఉన్నది చేయి) అని చెప్పండి"
+# en: Press {drawn_keys} to talk
+to_talk = "మాట్లాడటానికి {drawn_keys} నొక్కండి"
+
+[sharing]
+# en: Your screen and your voice stay on this Mac.
+nobody = "మీ స్క్రీన్, మీ వాయిస్ ఈ Macలోనే ఉంటాయి."
+# en: Dardo listens until you mute it. It sends {what} to Claude, on your plan. Your voice stays on this Mac.
+claude_alone = "మీరు మ్యూట్ చేసే వరకు Dardo వింటూనే ఉంటుంది. {what} మీ ప్లాన్‌తో Claudeకు పంపుతుంది. మీ వాయిస్ ఈ Macలోనే ఉంటుంది."
+# en: While Live is on, Dardo sends {what} to {to}.
+while_live = "వింటున్నప్పుడు, {what} Dardo పంపుతుంది. వాటిని అందుకునేది: {to}."
+# en: When you ask for something, Dardo sends {what} to {to}.
+when_asked = "మీరు ఏదైనా అడిగినప్పుడు, {what} Dardo పంపుతుంది. వాటిని అందుకునేది: {to}."
+# en: Your voice stays on this Mac.
+voice_stays = "మీ వాయిస్ ఈ Macలోనే ఉంటుంది."
+# en: About once an hour Dardo asks GitHub for a newer version, and takes only one that its author signed.
+updates = "కొత్త వెర్షన్ ఉందా అని Dardo సుమారు గంటకు ఒకసారి GitHubను అడుగుతుంది. దాన్ని తయారు చేసిన వ్యక్తి సంతకం చేసిన వెర్షన్‌ను మాత్రమే తీసుకుంటుంది."
+
+# en: the words it hears
+words = "అది వినే మాటలను"
+# en: what you told it to remember
+remembered = "మీరు గుర్తుంచుకోమని చెప్పినవాటిని"
+# en: pictures of your screen
+pictures = "మీ స్క్రీన్ ఇమేజ్‌లను"
+# en: the windows of {app}
+windows = "{app} విండోలను"
+# en: the text in them
+text_in_them = "వాటిలో ఉన్న టెక్స్ట్‌ను"
+# en: your screen
+screen = "మీ స్క్రీన్‌ను"
+# en: the text in it
+text_in_it = "దానిలో ఉన్న టెక్స్ట్‌ను"
+# en: your voice
+voice = "మీ వాయిస్‌ను"
+# en: what you asked before
+asked_before = "మీరు ఇంతకు ముందు అడిగినవాటిని"
+
+[window]
+# en: Pages
+pages = "పేజీలు"
+
+# en: Learn
+learn = "తెలుసుకోండి"
+# en: What you can say
+say = "ఏం చెప్పవచ్చు"
+# en: What’s new
+news = "కొత్తగా ఏముంది"
+
+# en: Yours
+yours = "మీవి"
+# en: My words
+my_words = "నా పదాలు"
+# en: Shortcuts
+shortcuts = "షార్ట్‌కట్‌లు"
+# en: History
+history = "హిస్టరీ"
+
+# en: Settings
+settings = "సెట్టింగ్‌లు"
+# en: General
+general = "సాధారణం"
+# en: Before it acts
+before_it_acts = "చేసే ముందు"
+# en: Privacy
+privacy = "ప్రైవసీ"
+
+# en: {version}, up to date
+up_to_date = "{version}, లేటెస్ట్ వెర్షన్"
+# en: {version}, could not check
+not_checked = "{version}, అప్‌డేట్ చెక్ కుదరలేదు"
+# en: Updating to {version}
+updating = "అప్‌డేట్ అవుతోంది: {version}"
+# en: {version} is out, get it
+is_out = "{version} ఉంది, అప్‌డేట్ చేయండి"
+# en: Its home on GitHub
+home = "GitHubలో దాని పేజీ"
+
+# en: Search
+search = "వెతకండి"
+# en: Search what you can say
+search_say = "ఏం చెప్పవచ్చో వెతకండి"
+# en: Search your history
+search_history = "మీ హిస్టరీలో వెతకండి"
+# en: Back
+back = "వెనుకకు"
+
+# en: Microphone
+microphone = "మైక్"
+# en: System default
+system_default = "సిస్టమ్ డిఫాల్ట్"
+# en: One that is not connected
+not_connected = "కనెక్ట్ కాని మైక్"
+# en: Text size of answers
+text_size = "జవాబుల టెక్స్ట్ సైజ్"
+# en: Standard
+standard = "నార్మల్"
+# en: Large
+large = "పెద్దది"
+# en: Extra large
+extra_large = "చాలా పెద్దది"
+# en: Open at login
+at_login = "Macలో లాగిన్ అయినప్పుడు తెరవాలి"
+# en: Could not turn it on: {why}
+at_login_stays_off = "దాన్ని ఆన్ చేయడం కుదరలేదు: {why}"
+# en: Could not turn it off: {why}
+at_login_stays_on = "దాన్ని ఆఫ్ చేయడం కుదరలేదు: {why}"
+# en: Approve it in System Settings > General > Login Items & Extensions
+approve_login = "System Settings > General > Login Items & Extensionsలో అనుమతించండి"
+# en: Let other programs use Dardo
+programs = "ఇతర ప్రోగ్రామ్‌లు Dardoను ఉపయోగించవచ్చు"
+# en: Add
+add = "జోడించండి"
+# en: Add to Claude Code
+add_to_claude = "Claude Codeకు జోడించండి"
+# en: Added
+added = "జోడించారు"
+# en: Show the arrow beside my mouse
+arrow = "నా మౌస్ పక్కన బాణం చూపించాలి"
+# en: Show Dardo in screenshots and recordings
+in_screenshots = "స్క్రీన్‌షాట్‌లు, రికార్డింగ్‌లలో Dardoను చూపించాలి"
+# en: Language
+language = "భాష"
+# en: As this Mac
+as_this_mac = "ఈ Macలో ఉన్నట్టే"
+
+# en: When it sends, deletes or closes
+when_it_acts = "పంపేటప్పుడు, తొలగించేటప్పుడు, మూసేటప్పుడు"
+# en: Count down
+count_down = "కౌంట్‌డౌన్"
+# en: Ask me
+ask_me = "నన్ను అడగాలి"
+# en: At once
+at_once = "వెంటనే చేయాలి"
+# en: Seconds to cancel
+to_cancel = "రద్దు చేయడానికి ఎన్ని సెకన్లు"
+# en: {count} second
+seconds.one = "{count} సెకను"
+# en: {count} seconds
+seconds.other = "{count} సెకన్లు"
+# en: What it does without asking me
+without_asking = "నన్ను అడగకుండా చేసేవి"
+# en: Send messages
+sends = "మెసేజ్‌లు పంపడం"
+# en: Pay
+pays = "డబ్బు చెల్లించడం"
+# en: Only what you asked for, always with 3 seconds to say “cancel”
+how_it_pays = "మీరు అడిగినదానికి మాత్రమే చెల్లిస్తుంది, “cancel” (రద్దు చేయి) అని చెప్పడానికి ఎప్పుడూ 3 సెకన్లు ఇస్తుంది"
+# en: Type passwords
+signs_in = "పాస్‌వర్డ్‌లు టైప్ చేయడం"
+
+# en: Keep what I ask, what came of it and small pictures, for 14 days
+keep = "నేను అడిగినవి, వాటి ఫలితాలు, చిన్న ఇమేజ్‌లు 14 రోజుల పాటు ఉంచాలి"
+# en: Small pictures of the apps and pages that it opened. They stay on this Mac.
+pictures = "Dardo తెరిచిన యాప్‌లు, పేజీల చిన్న ఇమేజ్‌లు. అవి ఈ Macలోనే ఉంటాయి."
+# en: Record my voice, for 7 days
+record = "నా వాయిస్‌ను రికార్డ్ చేసి 7 రోజుల పాటు ఉంచాలి"
+# en: Less than a minute recorded
+recorded.none = "ఒక నిమిషం కంటే తక్కువ రికార్డ్ అయింది"
+# en: {count} minute recorded
+recorded.one = "{count} నిమిషం రికార్డ్ అయింది"
+# en: {count} minutes recorded
+recorded.other = "{count} నిమిషాలు రికార్డ్ అయ్యాయి"
+# en: Delete what is recorded
+delete_recorded = "రికార్డింగ్‌లను తొలగించండి"
+# en: What is sent
+what_is_sent = "Dardo ఏం పంపుతుంది"
+# en: Read
+read = "చదవండి"
+# en: Read what is sent
+read_what_is_sent = "Dardo ఏం పంపుతుందో చదవండి"
+
+# en: Add a word
+add_a_word = "ఒక పదాన్ని జోడించండి"
+# en: Add a shortcut
+add_a_shortcut = "ఒక షార్ట్‌కట్‌ను జోడించండి"
+# en: When I say {says}, {means}
+when_i_say = "నేను {says} అని చెబితే, {means}"
+# en: mail
+like_says = "mail"
+# en: open Gmail
+like_means = "open Gmail"
+# en: Write it like this: {example}
+write_like = "ఇలా రాయండి: {example}"
+# en: “One”, “two”, “three” …
+numbers = "“One”, “two”, “three” …"
+# en: That tab of the terminal
+that_tab = "టెర్మినల్‌లో ఆ ట్యాబ్"
+# en: Change it
+change_it = "మార్చండి"
+# en: Remove {it}
+remove = "తీసివేయండి: {it}"
+
+# en: What you asked for
+you_asked_for = "మీరు అడిగినవి"
+# en: Nothing yet
+nothing_yet = "ఇంకా ఏమీ లేదు"
+# en: Nothing has these words
+none_found = "ఈ పదాలు దేనిలోనూ లేవు"
+# en: Delete all
+delete_all = "అన్నీ తొలగించండి"
+# en: Delete the history, its memory and all recordings?
+deletes_all = "హిస్టరీని, Dardo గుర్తుంచుకున్నవాటిని, అన్ని రికార్డింగ్‌లను తొలగించాలా?"
+# en: Delete
+delete = "తొలగించండి"
+# en: Cancel
+cancel = "రద్దు చేయండి"
+# en: Copy
+copy = "కాపీ చేయండి"
+# en: Show what it would do
+rehearse = "ఏం చేస్తుందో చూపించండి"
+# en: Asked
+was_asked = "అడిగిన సమయం"
+# en: Said
+was_said = "చెప్పిన సమయం"
+# en: Typed
+was_typed = "టైప్ చేసిన సమయం"
+# en: Started again
+went_on = "మళ్లీ మొదలైన సమయం"
+# en: {day} {time}
+when.none = "{day} {time}"
+# en: {day} {time}, in {app}
+when.other = "{day} {time}, {app}"
+# en: Took
+took = "పట్టిన సమయం"
+
+[keys]
+# en: Control twice
+control_twice = "Control రెండుసార్లు"
+# en: Esc twice
+esc_twice = "Esc రెండుసార్లు"
+# en: {key} twice
+twice = "{key} రెండుసార్లు"
+
+# en: Mute and unmute
+mutes = "మ్యూట్, అన్‌మ్యూట్"
+# en: Other keys…
+others = "వేరే కీలు…"
+# en: Press {drawn_keys}
+press = "{drawn_keys} నొక్కండి"
+# en: Cancel
+cancel = "రద్దు చేయండి"
+# en: Press Control twice to mute, and twice again to unmute. To say one thing while muted, keep it down the second time.
+how_with_control = "మ్యూట్ చేయడానికి Controlను రెండుసార్లు నొక్కండి, అన్‌మ్యూట్ చేయడానికి మళ్లీ రెండుసార్లు నొక్కండి. మ్యూట్‌లో ఉన్నప్పుడు ఒక్క మాట చెప్పాలంటే, రెండోసారి నొక్కినప్పుడు దాన్ని వదలకుండా పట్టుకోండి."
+# en: Press {keys} to mute, and once more to unmute. To say one thing while muted, hold them down.
+how = "మ్యూట్ చేయడానికి {keys} నొక్కండి, అన్‌మ్యూట్ చేయడానికి మళ్లీ ఒకసారి నొక్కండి. మ్యూట్‌లో ఉన్నప్పుడు ఒక్క మాట చెప్పాలంటే, వాటిని నొక్కి పట్టుకోండి."
+
+# en: Press another key with them, such as Space or a letter.
+one_alone = "వాటితో పాటు Space లేదా ఏదైనా అక్షరం లాంటి మరో కీని కూడా నొక్కండి."
+# en: Esc is kept for stopping: Esc twice always stops everything.
+stops = "Esc ఉన్నది ఆపడానికే: Escను రెండుసార్లు నొక్కితే ఎప్పుడైనా అన్నీ ఆగిపోతాయి."
+# en: {keys} is already a Dardo shortcut. Each one needs its own keys.
+are_ours = "{keys} ఇప్పటికే ఒక Dardo షార్ట్‌కట్. ఒక్కోదానికి వేర్వేరు కీలు ఉండాలి."
+# en: Add ⌃, ⌥ or ⌘ so normal typing never triggers it.
+would_type = "మామూలుగా టైప్ చేసేటప్పుడు పొరపాటున పని చేయకుండా ఉండటానికి ⌃, ⌥ లేదా ⌘ జోడించండి."
+# en: {keys} is used by macOS for {does}.
+are_of_macos = "{does} macOS {keys} ఉపయోగిస్తుంది."
+# en: macOS starts its own dictation with Control twice. Pick other keys, or turn that off in System Settings > Keyboard.
+dictates = "Controlను రెండుసార్లు నొక్కితే macOS తన సొంత డిక్టేషన్‌ను మొదలుపెడుతుంది. వేరే కీలను ఎంచుకోండి, లేదా System Settings > Keyboardలో దాన్ని ఆఫ్ చేయండి."
+# en: Another app uses {keys}. Pick other keys.
+are_taken = "మరో యాప్ {keys} ఉపయోగిస్తోంది. వేరే కీలను ఎంచుకోండి."
+
+[keys.names]
+# en: Control
+control = "Control"
+# en: Option
+option = "Option"
+# en: Shift
+shift = "Shift"
+# en: Command
+command = "Command"
+# en: Space
+space = "Space"
+# en: Return
+returns = "Return"
+# en: Tab
+tab = "Tab"
+# en: Esc
+esc = "Esc"
+# en: Delete
+delete = "Delete"
+# en: Fwd Delete
+forward_delete = "Fwd Delete"
+# en: Home
+home = "Home"
+# en: End
+end = "End"
+# en: Page Up
+page_up = "Page Up"
+# en: Page Down
+page_down = "Page Down"
+# en: Caps Lock
+caps_lock = "Caps Lock"
+# en: Help
+help = "Help"
+# en: Mute
+mute = "Mute"
+# en: Volume Up
+volume_up = "Volume Up"
+# en: Volume Down
+volume_down = "Volume Down"
+# en: Brightness Up
+brightness_up = "Brightness Up"
+# en: Brightness Down
+brightness_down = "Brightness Down"
+# en: Play/Pause
+play = "Play/Pause"
+# en: Next Track
+next_track = "Next Track"
+# en: Previous Track
+previous_track = "Previous Track"
+# en: Key {number}
+numbered = "కీ {number}"
+
+[keys.used_for]
+# en: Spotlight
+spotlight = "Spotlightను తెరవడానికి"
+# en: switching the keyboard
+switching_the_keyboard = "కీబోర్డ్‌ను మార్చడానికి"
+# en: Finder search
+searching_in_finder = "Finderలో వెతకడానికి"
+# en: Emoji & Symbols
+emoji = "ఎమోజీలు, గుర్తులు పెట్టడానికి"
+# en: the app switcher
+switching_the_app = "యాప్‌ల మధ్య మారడానికి"
+# en: switching windows
+switching_the_window = "విండోల మధ్య మారడానికి"
+# en: Quit
+quitting = "యాప్‌ను క్విట్ చేయడానికి"
+# en: Log Out
+logging_out = "Mac నుండి లాగ్ అవుట్ చేయడానికి"
+# en: Lock Screen
+locking_the_screen = "స్క్రీన్‌ను లాక్ చేయడానికి"
+# en: Close Window
+closing_the_window = "విండోను మూసివేయడానికి"
+# en: Hide
+hiding = "యాప్‌ను దాచడానికి"
+# en: Hide Others
+hiding_the_others = "ఇతర యాప్‌లను దాచడానికి"
+# en: Minimize
+minimizing = "విండోను మినిమైజ్ చేయడానికి"
+# en: Settings in every app
+opening_the_settings = "ఏ యాప్ సెట్టింగ్‌లనైనా తెరవడానికి"
+# en: Full Screen
+filling_the_screen = "ఫుల్ స్క్రీన్‌లో చూపడానికి"
+# en: Copy
+copying = "కాపీ చేయడానికి"
+# en: Paste
+pasting = "పేస్ట్ చేయడానికి"
+# en: Cut
+cutting = "కట్ చేయడానికి"
+# en: Undo
+undoing = "అన్‌డూ చేయడానికి"
+# en: Redo
+redoing = "రీడూ చేయడానికి"
+# en: Select All
+selecting_all = "అన్నీ సెలెక్ట్ చేయడానికి"
+# en: Save
+saving = "సేవ్ చేయడానికి"
+# en: Print
+printing = "ప్రింట్ చేయడానికి"
+# en: New
+making_a_new_one = "కొత్తది మొదలుపెట్టడానికి"
+# en: Open
+opening = "ఒక ఫైల్‌ను తెరవడానికి"
+# en: Find
+finding = "వెతకడానికి"
+# en: New Tab
+opening_a_tab = "కొత్త ట్యాబ్‌ను తెరవడానికి"
+# en: Screenshot
+taking_a_screenshot = "స్క్రీన్‌షాట్ తీయడానికి"
+# en: Help
+helping = "సహాయాన్ని తెరవడానికి"
+# en: Mission Control
+mission_control = "Mission Controlను తెరవడానికి"
+# en: App Exposé
+app_expose = "App Exposéను తెరవడానికి"
+# en: switching Spaces
+switching_the_space = "Spaces మధ్య మారడానికి"
+
+[orders]
+# en: Not understood
+not_understood = "అర్థం కాలేదు"
+# en: Without words
+without_words = "మాటలు లేవు"
+# en: {who}: {said}
+who_said = "{who}: {said}"
+# en: Another program
+another_program = "మరో ప్రోగ్రామ్"
+# en: {count} hidden letter
+hidden.one = "దాచిన {count} అక్షరం"
+# en: {count} hidden letters
+hidden.other = "దాచిన {count} అక్షరాలు"
+
+[orders.ended]
+# en: Done
+done = "అయిపోయింది"
+# en: It answered you
+answered_you = "మీకు జవాబు ఇచ్చింది"
+# en: It answered
+answered = "జవాబు ఇచ్చింది"
+# en: It asked you something
+asked_you = "మిమ్మల్ని ఏదో అడిగింది"
+# en: It asked something
+asked = "ఏదో అడిగింది"
+# en: It was for somebody else
+for_somebody_else = "అది వేరొకరితో అన్న మాట"
+# en: You went on before it was done
+went_on = "అది పూర్తి కాకముందే మీరు వేరేదానికి వెళ్లారు"
+# en: It did not work
+failed = "కుదరలేదు"
+# en: You stopped it with Esc
+by_esc = "మీరు Escతో ఆపారు"
+# en: You stopped it by voice
+by_voice = "మీరు వాయిస్‌తో ఆపారు"
+# en: You stopped it
+by_hand = "మీరు ఆపారు"
+# en: It was stopped
+stopped = "ఆగిపోయింది"
+
+[orders.did]
+# en: Clicked
+clicked.none = "క్లిక్ చేసింది"
+# en: Clicked {it}
+clicked.other = "క్లిక్ చేసింది: {it}"
+# en: Double-clicked
+double_clicked.none = "డబుల్ క్లిక్ చేసింది"
+# en: Double-clicked {it}
+double_clicked.other = "డబుల్ క్లిక్ చేసింది: {it}"
+# en: Went to something
+went_to.none = "ఎక్కడికో వెళ్లింది"
+# en: Went to {it}
+went_to.other = "ఇక్కడికి వెళ్లింది: {it}"
+# en: Typed {text}
+typed.none = "టైప్ చేసింది: {text}"
+# en: Typed {text} in {into}
+typed.other = "{into} అనే చోట టైప్ చేసింది: {text}"
+
+# en: Pressed {drawn_keys}
+pressed.none = "{drawn_keys} నొక్కింది"
+# en: Pressed {drawn_keys} in {into}
+pressed.other = "{into} అనే చోట {drawn_keys} నొక్కింది"
+# en: Held {drawn_keys}
+held = "{drawn_keys} నొక్కి పట్టుకుంది"
+# en: Let go of {drawn_keys}
+let_go = "{drawn_keys} వదిలింది"
+# en: Pressed {keys}
+pressed_hidden.none = "నొక్కింది: {keys}"
+# en: Pressed {keys} in {into}
+pressed_hidden.other = "{into} అనే చోట నొక్కింది: {keys}"
+# en: Held {it}
+held_it = "నొక్కి పట్టుకుంది: {it}"
+# en: Let go of {it}
+let_go_of_it = "వదిలింది: {it}"
+# en: everything
+everything = "అన్నీ"
+# en: the mouse button
+mouse_button = "మౌస్ బటన్"
+
+# en: Went to the last tab of the terminal
+last_tab = "టెర్మినల్‌లో చివరి ట్యాబ్‌కు వెళ్లింది"
+# en: Went to tab {number} of the terminal
+numbered_tab = "టెర్మినల్‌లో ఈ ట్యాబ్‌కు వెళ్లింది: {number}"
+# en: Chose {command}
+chose = "ఎంచుకుంది: {command}"
+# en: Looked at {page}
+looked_at = "చూసింది: {page}"
+# en: Opened {it}
+opened = "తెరిచింది: {it}"
+# en: Cancelled what an app asked
+cancelled = "ఒక యాప్ అడిగినదాన్ని రద్దు చేసింది"
+# en: Dragged
+dragged = "డ్రాగ్ చేసింది"
+# en: Moved the pointer
+moved = "మౌస్ పాయింటర్‌ను కదిలించింది"
+# en: Scrolled
+scrolled = "స్క్రోల్ చేసింది"
+# en: Copied a picture
+copied = "ఒక ఇమేజ్‌ను కాపీ చేసింది"
+# en: Waited
+waited = "ఎదురుచూసింది"
+# en: Looked closer
+looked_closer = "దగ్గరగా చూసింది"
+# en: Gave you time to look
+gave_time = "చూడటానికి మీకు సమయం ఇచ్చింది"
+# en: Stopped what went on
+stopped = "జరుగుతున్నదాన్ని ఆపింది"
+# en: Looked at your list
+looked_at_your_list = "మీ లిస్ట్‌ను చూసింది"
+# en: Made a list of {of}
+made_a_list = "లిస్ట్ తయారు చేసింది, స్టెప్‌లు: {of}"
+# en: Crossed one off the list
+crossed_off = "లిస్ట్‌లో ఒకటి పూర్తి చేసింది"
+# en: Skipped one of the list
+skipped_one = "లిస్ట్‌లో ఒకటి వదిలేసింది"
+# en: Could not do one of the list
+one_did_not_work = "లిస్ట్‌లో ఒకటి చేయలేకపోయింది"
+# en: Told you something: {what}
+told_you = "మీకు చెప్పింది: {what}"
+# en: Said that it was done: {what}
+said_done = "అయిపోయిందని చెప్పింది: {what}"
+# en: Took a note: {what}
+noted = "నోట్ చేసుకుంది: {what}"
+# en: Put it on your list: {what}
+put_on_your_list = "మీ లిస్ట్‌లో పెట్టింది: {what}"
+# en: Took it off your list: {what}
+took_off_your_list = "మీ లిస్ట్ నుండి తీసేసింది: {what}"
+# en: Will remember it: {what}
+remembered = "దీన్ని గుర్తుంచుకుంటుంది: {what}"
+# en: Forgot it: {what}
+forgot_it = "దీన్ని మర్చిపోయింది: {what}"
+# en: Began a task in the background: {what}
+began_a_task = "బ్యాక్‌గ్రౌండ్‌లో ఒక పని మొదలుపెట్టింది: {what}"
+# en: Learned a word: {word}
+learned = "ఒక పదం నేర్చుకుంది: {word}"
+# en: Forgot a word: {word}
+forgot = "ఒక పదం మర్చిపోయింది: {word}"
+# en: Changed your shortcuts
+changed_your_shortcuts = "మీ షార్ట్‌కట్‌లను మార్చింది"
+# en: Answered
+answered = "జవాబు ఇచ్చింది"
+
+# en: Pointed at something
+pointed_at.none = "దేన్నో చూపించింది"
+# en: Pointed at {it}
+pointed_at.other = "చూపించింది: {it}"
+# en: Highlighted something
+highlighted.none = "దేన్నో హైలైట్ చేసింది"
+# en: Highlighted {it}
+highlighted.other = "హైలైట్ చేసింది: {it}"
+# en: Circled something
+circled.none = "దేని చుట్టూనో సర్కిల్ గీసింది"
+# en: Circled {it}
+circled.other = "చుట్టూ సర్కిల్ గీసింది: {it}"
+# en: Wrote something on the screen
+wrote = "స్క్రీన్‌పై ఏదో రాసింది"
+# en: Drew something on the screen
+drew = "స్క్రీన్‌పై ఏదో గీసింది"
+# en: Erased a drawing
+erased = "గీసినవాటిలో ఒకటి చెరిపేసింది"
+# en: Cleared the drawings
+cleared = "గీసినవన్నీ చెరిపేసింది"
+# en: Wrote a report on GitHub, for you to send
+reported = "GitHubలో ఒక రిపోర్ట్ రాసింది, దాన్ని పంపాల్సింది మీరే"
+
+# en: Wrote what is no command: {line}
+no_command = "కమాండ్ కానిదాన్ని రాసింది: {line}"
+
+[orders.why]
+# en: you said no
+you_said_no = "మీరు వద్దన్నారు"
+# en: you stopped it
+you_stopped_it = "మీరు ఆపారు"
+# en: you were asked, and did not answer
+you_did_not_answer = "అడిగితే మీరు జవాబు ఇవ్వలేదు"
+# en: you were asked, and said something else
+you_said_something_else = "అడిగితే మీరు వేరే ఏదో చెప్పారు"
+# en: it may not do that: {why}
+may_not = "అది చేయడానికి దానికి అనుమతి లేదు: {why}"
+
+[list]
+# en: My list
+title = "నా లిస్ట్"
+# en: {count} more
+more.one = "మరో {count}"
+# en: {count} more
+more.other = "మరో {count}"
+# en: {at} of {all}
+step = "{at} / {all}"
+# en: Nothing is on your list
+empty = "మీ లిస్ట్‌లో ఏమీ లేదు"
+
+# en: Show the list
+open = "లిస్ట్‌ను చూపించండి"
+# en: Hide it until something changes
+hide = "ఏదైనా మారే వరకు దాచండి"
+# en: Close the list
+close = "లిస్ట్‌ను మూసివేయండి"
+
+# en: Show my list in the corner
+in_corner = "నా లిస్ట్‌ను మూలలో చూపించాలి"
+
+[clock]
+# en: Today
+today = "ఈ రోజు"
+# en: Yesterday
+yesterday = "నిన్న"
+# en: {number} s
+seconds = "{number} సె."
+# en: {number} min
+minutes = "{number} నిమి."
+# en: {number} h
+hours = "{number} గం."
+
+[clock.until]
+# en: until {time}
+today.other = "{time}కు రీసెట్"
+# en: until Monday {time}
+monday.other = "సోమవారం {time}కు రీసెట్"
+# en: until Tuesday {time}
+tuesday.other = "మంగళవారం {time}కు రీసెట్"
+# en: until Wednesday {time}
+wednesday.other = "బుధవారం {time}కు రీసెట్"
+# en: until Thursday {time}
+thursday.other = "గురువారం {time}కు రీసెట్"
+# en: until Friday {time}
+friday.other = "శుక్రవారం {time}కు రీసెట్"
+# en: until Saturday {time}
+saturday.other = "శనివారం {time}కు రీసెట్"
+# en: until Sunday {time}
+sunday.other = "ఆదివారం {time}కు రీసెట్"
+
+[asks]
+# en: Close this tab
+close_tab = "ఈ ట్యాబ్‌ను మూసివేస్తాను"
+# en: Close the window
+close_window = "విండోను మూసివేస్తాను"
+# en: Close all windows
+close_windows = "అన్ని విండోలను మూసివేస్తాను"
+# en: Quit {app}
+quit = "{app} యాప్‌ను క్విట్ చేస్తాను"
+# en: Quit this app
+quit_this = "ఈ యాప్‌ను క్విట్ చేస్తాను"
+
+# en: Delete {it}
+delete = "{it} తొలగిస్తాను"
+# en: Delete it
+delete_it = "దీన్ని తొలగిస్తాను"
+# en: Delete what is selected
+delete_selected = "సెలెక్ట్ చేసినదాన్ని తొలగిస్తాను"
+# en: Delete the text
+delete_text = "టెక్స్ట్‌ను తొలగిస్తాను"
+# en: Remove {it}
+remove = "{it} తీసివేస్తాను"
+# en: Remove it
+remove_it = "దీన్ని తీసివేస్తాను"
+# en: Empty the trash
+empty_trash = "Trashను ఖాళీ చేస్తాను"
+
+# en: Pay {amount}
+pay = "{amount} చెల్లిస్తాను"
+# en: Pay {amount} to {who}
+pay_to = "{who}కు {amount} చెల్లిస్తాను"
+# en: Make the payment
+pay_it = "డబ్బు చెల్లిస్తాను"
+# en: Buy it
+buy_it = "దీన్ని కొంటాను"
+# en: Place the order
+order_it = "ఆర్డర్ చేస్తాను"
+
+# en: Send {amount}
+send = "{amount} పంపుతాను"
+# en: Send it
+send_it = "దీన్ని పంపుతాను"
+# en: Send the mail
+send_mail = "మెయిల్‌ను పంపుతాను"
+# en: Send the message
+send_message = "మెసేజ్‌ను పంపుతాను"
+# en: Send the message to {who}
+send_message_to = "{who}కు మెసేజ్‌ను పంపుతాను"
+# en: Send the money
+send_money = "డబ్బు పంపుతాను"
+# en: Send what is in {field}
+send_written = "{field} బాక్స్‌లో ఉన్నదాన్ని పంపుతాను"
+# en: Publish it
+publish = "దీన్ని పబ్లిష్ చేస్తాను"
+
+# en: Run {command}
+run = "{command} కమాండ్‌ను రన్ చేస్తాను"
+# en: Run the command
+run_written = "కమాండ్‌ను రన్ చేస్తాను"
+
+# en: Sign in
+sign_in = "సైన్ ఇన్ చేస్తాను"
+# en: Type your password
+type_password = "మీ పాస్‌వర్డ్‌ను టైప్ చేస్తాను"
+# en: End the subscription
+leave = "సబ్‌స్క్రిప్షన్‌ను ముగిస్తాను"
+
+# en: Press {it}
+press = "{it} నొక్కుతాను"
+# en: Press something in {place}
+press_near = "{place} అనే చోట ఒకదాన్ని నొక్కుతాను"
+# en: Confirm what is on the screen
+confirm = "స్క్రీన్‌పై ఉన్నదాన్ని కన్ఫర్మ్ చేస్తాను"
+# en: Press something without a name
+press_unnamed = "పేరు లేని ఒకదాన్ని నొక్కుతాను"
+# en: Press something that may delete
+may_delete = "ఏదైనా తొలగిపోయే అవకాశం ఉన్నదాన్ని నొక్కుతాను"
+# en: Press something that may pay
+may_pay = "డబ్బు చెల్లింపు జరిగే అవకాశం ఉన్నదాన్ని నొక్కుతాను"
+# en: Press something that may send
+may_send = "ఏదైనా పంపే అవకాశం ఉన్నదాన్ని నొక్కుతాను"
+
+# en: Turn on {it}
+turn_on = "{it} ఆన్ చేస్తాను"
+# en: Turn off {it}
+turn_off = "{it} ఆఫ్ చేస్తాను"
+
+# en: Open {it}
+open = "{it} తెరుస్తాను"
+# en: Open the menu of {it}
+open_menu = "{it} మెనూను తెరుస్తాను"
+# en: Open the Run box
+open_run = "Run విండోను తెరుస్తాను"
+# en: Drop it on {it}
+drop = "దీన్ని {it} మీద వదులుతాను"
+# en: Type {text}
+types = "{text} అని టైప్ చేస్తాను"
+# en: Use a keyboard shortcut
+shortcut = "కీబోర్డ్ షార్ట్‌కట్‌ను ఉపయోగిస్తాను"
+# en: Go on
+go_on = "కొనసాగిస్తాను"
+
+# en: {does} in {place}
+in_place = "{place} అనే చోట {does}"
+# en: {does} for {amount}
+for_amount = "{amount}కు {does}"
+# en: {does} and send it
+and_send = "{does}, తర్వాత పంపుతాను"
+# en: {does} in Dardo
+in_dardo = "Dardoలో {does}"
+
+# en: {does}?
+asked = "{does}, సరేనా?"
+# en: {question} Say {pays}
+pay_first = "{question} సరే అయితే {pays} అని చెప్పండి"
+# en: To pay, say {pays}. {question}
+pay_again = "డబ్బు చెల్లించడానికి {pays} అని చెప్పండి. {question}"
+# en: To pay, say {pays}
+to_pay = "డబ్బు చెల్లించడానికి {pays} అని చెప్పండి"
+# en: I paid nothing: the payment is no longer on the screen.
+nothing_paid = "నేను ఏమీ చెల్లించలేదు: ఆ పేమెంట్ ఇప్పుడు స్క్రీన్‌పై లేదు."
+# en: I have pressed {it} already, and I can't tell whether it was paid.
+may_be_paid = "నేను ఇప్పటికే {it} నొక్కాను, కానీ డబ్బు చెల్లింపు జరిగిందో లేదో తెలియడం లేదు."
+# en: I have pressed something already, and I can't tell whether it was paid.
+may_be_paid_unnamed = "నేను ఇప్పటికే ఒకదాన్ని నొక్కాను, కానీ డబ్బు చెల్లింపు జరిగిందో లేదో తెలియడం లేదు."
+
+# en: I heard {heard}. {question}
+heard = "{heard} అని నాకు వినిపించింది. {question}"
+# en: {yes} or {no}?
+yes_or_no = "{yes} లేదా {no}?"
+
+# en: Forget all that you told me to remember?
+forget_all = "మీరు గుర్తుంచుకోమని చెప్పినవన్నీ మర్చిపోవాలా?"
+
+[theirs]
+# en: Done
+done = "చేశాను"
+# en: Leave it
+leave = "వదిలేయండి"
+
+[payment]
+# en: Say {drawn_yes} or {drawn_cancel}
+say = "{drawn_yes} లేదా {drawn_cancel} అని చెప్పండి"
+# en: Before: {amount}
+before = "ఇంతకు ముందు: {amount}"
+# en: {who} asks for this
+asked_by = "దీన్ని అడిగింది {who}"
+# en: Before: {amount}. {who} asks for this
+before_and_asked_by = "ఇంతకు ముందు: {amount}. దీన్ని అడిగింది {who}"
+# en: Paid
+paid = "చెల్లించారు"
+# en: Canceled
+canceled = "రద్దయింది"
+# en: It was not paid. {why}
+not_paid = "డబ్బు చెల్లింపు జరగలేదు. {why}"
+# en: The payment is no longer on the screen.
+is_gone = "ఆ పేమెంట్ ఇప్పుడు స్క్రీన్‌పై లేదు."
+# en: I did not press the button.
+not_pressed = "నేను బటన్‌ను నొక్కలేదు."
+# en: I can't tell whether it was paid.
+paid_or_not = "డబ్బు చెల్లింపు జరిగిందో లేదో తెలియడం లేదు."
+
+[messages]
+# en: {count} message. Shall I send it?
+send.one = "{count} మెసేజ్. పంపాలా?"
+# en: {count} messages. Shall I send them?
+send.other = "{count} మెసేజ్‌లు. పంపాలా?"
+# en: {count} message is left. Shall I send it?
+left.one = "{count} మెసేజ్ మిగిలింది. పంపాలా?"
+# en: {count} messages are left. Shall I send them?
+left.other = "{count} మెసేజ్‌లు మిగిలాయి. పంపాలా?"
+# en: {count} message is left, to {who}. Shall I send it?
+left_to.one = "{who}కు వెళ్లాల్సిన {count} మెసేజ్ మిగిలింది. పంపాలా?"
+# en: {count} messages are left, to {who}. Shall I send them?
+left_to.other = "{who}కు వెళ్లాల్సిన {count} మెసేజ్‌లు మిగిలాయి. పంపాలా?"
+# en: An account can be limited for writing nearly the same to many strangers.
+to_many = "పరిచయం లేని చాలామందికి దాదాపు ఒకే మెసేజ్ పంపితే, అకౌంట్‌పై పరిమితులు పడవచ్చు."
+# en: The message still waits. Shall I send it?
+still_waits = "మెసేజ్ ఇంకా వెళ్లకుండా ఆగి ఉంది. పంపాలా?"
+# en: The messages still wait. Shall I send them?
+still_wait = "మెసేజ్‌లు ఇంకా వెళ్లకుండా ఆగి ఉన్నాయి. పంపాలా?"
+
+[counts]
+# en: {done} of {count} step done
+steps.one = "{count} స్టెప్‌లో {done} పూర్తి"
+# en: {done} of {count} steps done
+steps.other = "{count} స్టెప్‌లలో {done} పూర్తి"
+# en: {done} of {count} message sent
+messages.one = "{count} మెసేజ్‌లో {done} పంపడం పూర్తి"
+# en: {done} of {count} messages sent
+messages.other = "{count} మెసేజ్‌లలో {done} పంపడం పూర్తి"
+
+# en: {count} skipped
+skipped.one = "{count} వదిలేసింది"
+# en: {count} skipped
+skipped.other = "{count} వదిలేసినవి"
+# en: {count} did not work
+failed.one = "{count} కుదరలేదు"
+# en: {count} did not work
+failed.other = "{count} కుదరలేదు"
+# en: {count} not done
+not_done.one = "{count} చేయలేదు"
+# en: {count} not done
+not_done.other = "{count} చేయలేదు"
+# en: {count} not sent
+not_sent.one = "{count} పంపలేదు"
+# en: {count} not sent
+not_sent.other = "{count} పంపలేదు"
+# en: {how_many}: {names}
+which = "{how_many}: {names}"
+# en: {names} ({why})
+because = "{names} ({why})"
+# en: {counts}.
+all = "{counts}."
+# en: Say “go on” and I go on from there.
+go_on = "“go on” అని చెబితే, అక్కడి నుండి కొనసాగిస్తాను."
+
+[not_done]
+# en: {title} did not run: {why}
+did_not_run = "{title} జరగలేదు: {why}"
+
+# en: the field does not take the keys
+field_takes_no_keys = "ఆ బాక్స్‌లో టైప్ కావడం లేదు"
+# en: Claude Code has not reacted to the last answer yet
+no_reaction = "చివరి జవాబుకు Claude Code ఇంకా ఏమీ చేయలేదు"
+# en: the app asks something first
+asks_first = "యాప్ ముందుగా ఏదో అడుగుతోంది"
+# en: it would bring its app to the front
+comes_to_the_front = "అది తన యాప్‌ను ముందుకు తెస్తుంది"
+# en: this app cannot do that
+cannot_do_that = "ఈ యాప్‌తో అది కుదరదు"
+# en: Claude Code is compacting its conversation
+compacting = "Claude Code తన సంభాషణను కుదిస్తోంది"
+# en: the clipboard did not take it
+not_copied = "క్లిప్‌బోర్డ్ దాన్ని తీసుకోలేదు"
+# en: there are too many drawings already
+too_many_drawings = "ఇప్పటికే చాలా డ్రాయింగ్‌లు ఉన్నాయి"
+# en: nothing is drawn over a password
+over_a_password = "పాస్‌వర్డ్‌పై ఏదీ గీయడం ఉండదు"
+# en: it is disabled right now
+disabled = "అది ఇప్పుడు డిజేబుల్ అయి ఉంది"
+# en: Guide mode never acts; switch to Background or Drive to run it
+guide_mode = "Guide మోడ్‌లో ఏ పనీ జరగదు; ఇది చేయడానికి Background లేదా Drive మోడ్‌కు మారండి"
+# en: interrupted
+interrupted = "మధ్యలో ఆగిపోయింది"
+# en: that mode is not available
+no_such_mode = "ఆ మోడ్ అందుబాటులో లేదు"
+# en: no menu has that
+no_such_command = "ఏ మెనూలోనూ అది లేదు"
+# en: the terminal does not show the text
+not_shown = "టెర్మినల్‌లో ఆ టెక్స్ట్ కనిపించడం లేదు"
+# en: nothing there has these words
+no_such_words = "అక్కడ ఈ పదాలు దేనిలోనూ లేవు"
+# en: no tab or window by that name
+no_such_tab = "ఆ పేరుతో ట్యాబ్ గానీ, విండో గానీ లేదు"
+# en: there is only {count} tab
+only_tabs.one = "{count} ట్యాబ్ మాత్రమే ఉంది"
+# en: there are only {count} tabs
+only_tabs.other = "{count} ట్యాబ్‌లు మాత్రమే ఉన్నాయి"
+# en: there is no app to do it in
+no_app = "అది చేయడానికి యాప్ ఏదీ లేదు"
+# en: it is still open
+still_open = "అది ఇంకా తెరిచే ఉంది"
+# en: it does not reach an app in the background
+not_behind = "బ్యాక్‌గ్రౌండ్‌లో ఉన్న యాప్‌లో అది పని చేయదు"
+# en: the tab is not where it was dropped
+not_moved = "వదిలిన చోట ట్యాబ్ లేదు"
+# en: nobody can tell whether the text is there
+not_seen = "టెక్స్ట్ అక్కడ ఉందో లేదో తెలియడం లేదు"
+# en: no app asks anything
+nothing_asks = "ఏ యాప్ కూడా ఏమీ అడగడం లేదు"
+# en: this session only acts in its target app
+another_app = "ఈ సెషన్ దానికి కేటాయించిన యాప్‌లో మాత్రమే పని చేస్తుంది"
+# en: that place is covered, or outside of the app
+covered = "ఆ చోటికి ఏదో అడ్డుగా ఉంది, లేదా అది యాప్ బయట ఉంది"
+# en: only you can do that
+only_you = "అది మీరు మాత్రమే చేయగలరు"
+# en: it did not open
+did_not_open = "అది తెరుచుకోలేదు"
+# en: check the link or mail address
+wrong_address = "లింక్ లేదా మెయిల్ అడ్రస్ చెక్ చేయండి"
+# en: the address is too long
+long_address = "అడ్రస్ చాలా పొడవుగా ఉంది"
+# en: no app, folder or file by that name
+not_found = "ఆ పేరుతో యాప్, ఫోల్డర్, ఫైల్ ఏదీ లేదు"
+# en: only HTTP, HTTPS and mailto drafts are supported
+other_links = "HTTP, HTTPS, mailto లింక్‌లను మాత్రమే తెరవడం కుదురుతుంది"
+# en: it takes too long to open
+slow_to_open = "అది తెరుచుకోవడానికి చాలా సమయం పడుతోంది"
+# en: the field does not show the new text
+not_replaced = "బాక్స్‌లో కొత్త టెక్స్ట్ కనిపించడం లేదు"
+# en: the text in the field cannot be selected
+not_selected = "బాక్స్‌లో ఉన్న టెక్స్ట్‌ను సెలెక్ట్ చేయడం కుదరడం లేదు"
+# en: the screen changed; try again
+screen_changed = "స్క్రీన్ మారింది; మళ్లీ ప్రయత్నించండి"
+# en: the text is still in its field
+still_there = "టెక్స్ట్ ఇంకా దాని బాక్స్‌లోనే ఉంది"
+# en: it did not come to the front
+not_in_front = "అది ముందుకు రాలేదు"
+# en: another app came to the front
+another_app_came = "మరో యాప్ ముందుకు వచ్చింది"
+# en: its app is not in front
+app_not_in_front = "దాని యాప్ ముందు లేదు"
+
+# en: click where the text goes, and say it again
+no_place = "టెక్స్ట్ రావాల్సిన చోట క్లిక్ చేసి, మళ్లీ చెప్పండి"
+# en: I see no button of that name, or more than one
+no_button = "ఆ పేరుతో బటన్ ఏదీ కనిపించడం లేదు, లేదా ఒకటి కంటే ఎక్కువ ఉన్నాయి"
+# en: I see no switch of that name, or more than one
+no_switch = "ఆ పేరుతో స్విచ్ ఏదీ కనిపించడం లేదు, లేదా ఒకటి కంటే ఎక్కువ ఉన్నాయి"
+# en: stopped
+stopped = "ఆగిపోయింది"
+# en: blocked by the safety gate
+denied = "సేఫ్టీ చెక్ దాన్ని ఆపింది"
+# en: you said something else
+answered = "మీరు వేరే ఏదో చెప్పారు"
+
+# en: Point at what to click, then hold the talk keys and say “click”: the pointer is not over the screen Dardo sees.
+no_pointer = "క్లిక్ చేయాల్సినదానిపై పాయింటర్ ఉంచి, మాట్లాడే కీలను నొక్కి పట్టుకుని “click” అని చెప్పండి: Dardo చూసే స్క్రీన్‌పై పాయింటర్ లేదు."
+# en: No picture of the screen came, so I could not do that.
+no_picture = "స్క్రీన్ ఇమేజ్ ఏదీ రాలేదు, కాబట్టి నేను అది చేయలేకపోయాను."
+# en: Nothing was done: the app has stopped sending the screen.
+held = "ఏ పనీ జరగలేదు: యాప్ స్క్రీన్‌ను పంపడం ఆపేసింది."
+# en: You went on elsewhere, so I did not type this.
+went_on = "మీరు వేరే చోటికి వెళ్లారు, కాబట్టి నేను దీన్ని టైప్ చేయలేదు."
+
+[shortcuts]
+# en: Got it. Say **{says}** any time.
+got_it = "అర్థమైంది. ఎప్పుడైనా **{says}** అని చెప్పండి."
+# en: {says} means {means}. Change it?
+change_it = "{says} అంటే {means}. దీన్ని మార్చాలా?"
+# en: {says} already means {means}.
+already_means = "{says} అంటే ఇప్పటికే {means} అని అర్థం."
+# en: {says} already does something else, so pick another word.
+does_something_else = "{says} ఇప్పటికే వేరే పని చేస్తుంది, కాబట్టి మరో పదాన్ని ఎంచుకోండి."
+
+[gave_up]
+# en: I did the same three times and got nowhere, so I stopped.
+same_thing = "ఒకే పనిని మూడుసార్లు చేసినా ఫలితం లేదు, కాబట్టి ఆపేశాను."
+# en: What I want to press keeps moving or is gone, so I stopped.
+moves = "నేను నొక్కాల్సినది కదులుతూనే ఉంది లేదా మాయమైంది, కాబట్టి ఆపేశాను."
+# en: What I have to press stays grey, so I stopped.
+is_grey = "నేను నొక్కాల్సినది బూడిద రంగులోనే ఉంది, కాబట్టి ఆపేశాను."
+# en: I do not find what I need there, so I stopped.
+is_missing = "నాకు కావాల్సినది అక్కడ కనిపించడం లేదు, కాబట్టి ఆపేశాను."
+# en: The text that I write does not get into its field, so I stopped.
+takes_no_text = "నేను రాసేది దాని బాక్స్‌లోకి వెళ్లడం లేదు, కాబట్టి ఆపేశాను."
+# en: The text does not go out of its field, so I stopped.
+stays_there = "టెక్స్ట్ దాని బాక్స్ నుండి బయటకు వెళ్లడం లేదు, కాబట్టి ఆపేశాను."
+# en: What I was waiting for did not come, so I stopped.
+never_comes = "నేను ఎదురుచూసినది రాలేదు, కాబట్టి ఆపేశాను."
+# en: Nothing that I tried there worked, so I stopped.
+nothing_works = "అక్కడ నేను ప్రయత్నించినది ఏదీ పని చేయలేదు, కాబట్టి ఆపేశాను."
+# en: Stopped after {count} step.
+steps.one = "{count} స్టెప్ తర్వాత ఆపేశాను."
+# en: Stopped after {count} steps.
+steps.other = "{count} స్టెప్‌ల తర్వాత ఆపేశాను."
+# en: It took too long, so I stopped.
+too_late = "చాలా సమయం పట్టింది, కాబట్టి ఆపేశాను."
+# en: A step did not work, so I stopped.
+a_step_failed = "ఒక స్టెప్ కుదరలేదు, కాబట్టి ఆపేశాను."
+# en: I no longer see the screen, so I stopped.
+sees_nothing = "ఇప్పుడు నాకు స్క్రీన్ కనిపించడం లేదు, కాబట్టి ఆపేశాను."
+# en: Something broke, so I stopped.
+broke = "ఏదో సమస్య వచ్చింది, కాబట్టి ఆపేశాను."
+# en: I could not confirm that it is done.
+unverified = "అది పూర్తయిందో లేదో నేను కన్ఫర్మ్ చేసుకోలేకపోయాను."
+# en: Not verified: {claim}
+not_verified = "కన్ఫర్మ్ కాలేదు: {claim}"
+
+# en: The model gave no answer to that. Try saying it another way.
+no_answer = "దానికి AI మోడల్ జవాబు ఇవ్వలేదు. మరోలా చెప్పి చూడండి."
+# en: The model failed: {cause}
+model_failed = "AI మోడల్ పని చేయలేదు: {cause}"
+# en: Check your key for this service.
+check_the_key = "ఈ సర్వీస్ కోసం మీ API కీని చెక్ చేయండి."
+# en: Wait a minute, then try again.
+wait_a_minute = "ఒక నిమిషం ఆగి, మళ్లీ ప్రయత్నించండి."
+# en: Try again in a minute.
+try_in_a_minute = "ఒక నిమిషం తర్వాత మళ్లీ ప్రయత్నించండి."
+# en: Check your connection or proxy, then try again.
+check_the_connection = "మీ ఇంటర్నెట్ కనెక్షన్ లేదా proxyని చెక్ చేసి, మళ్లీ ప్రయత్నించండి."
+# en: Try again, or pick another model.
+pick_another_model = "మళ్లీ ప్రయత్నించండి, లేదా మరో AI మోడల్‌ను ఎంచుకోండి."
+# en: The model on this computer is too slow: pick a smaller model.
+slow_model = "ఈ కంప్యూటర్‌లోని AI మోడల్ చాలా నెమ్మదిగా ఉంది: చిన్న మోడల్‌ను ఎంచుకోండి."
+# en: The model on this computer is too slow for this screenshot size: start the Linux client with --max-width 1280 to send smaller screenshots, or pick a smaller model.
+slow_model_on_linux = "ఈ సైజ్ స్క్రీన్‌షాట్‌లకు ఈ కంప్యూటర్‌లోని AI మోడల్ చాలా నెమ్మదిగా ఉంది: చిన్న స్క్రీన్‌షాట్‌లు పంపడానికి Linux క్లయింట్‌ను --max-width 1280 జోడించి స్టార్ట్ చేయండి, లేదా చిన్న మోడల్‌ను ఎంచుకోండి."
+
+[meanwhile]
+# en: I heard you. Claude is slow.
+slow = "మీరు చెప్పింది వినిపించింది. Claude నెమ్మదిగా ఉంది."
+# en: No internet. I'll go on when it's back.
+offline = "ఇంటర్నెట్ లేదు. అది తిరిగి రాగానే కొనసాగిస్తాను."
+# en: Stopped
+stopped = "ఆగిపోయింది"
+# en: Say {drawn_word} to cancel
+say_to_cancel = "రద్దు చేయడానికి {drawn_word} అని చెప్పండి"
+# en: Press {drawn_keys} to cancel
+press_to_cancel = "రద్దు చేయడానికి {drawn_keys} నొక్కండి"
+
+# en: Claude Code is busy: it is in the queue and goes by itself.
+queued = "Claude Code బిజీగా ఉంది: మీ మెసేజ్ క్యూలో ఉంది, దానంతట అదే వెళ్తుంది."
+# en: Claude Code is summarizing the conversation and reads nothing until that is done. Your message goes by itself then, and I tell you.
+compacting = "Claude Code సంభాషణ సారాంశం తయారు చేస్తోంది, అది పూర్తయ్యే వరకు ఏమీ చదవదు. తర్వాత మీ మెసేజ్ దానంతట అదే వెళ్తుంది, అప్పుడు మీకు చెబుతాను."
+# en: It has not gone yet: Claude Code still has it in the box.
+not_gone = "ఇది ఇంకా వెళ్లలేదు: Claude Code బాక్స్‌లోనే ఉంది."
+# en: I have answered, but Claude Code has not reacted yet.
+no_reaction = "నేను జవాబు ఇచ్చాను, కానీ Claude Code ఇంకా ఏమీ చేయలేదు."
+# en: Claude Code has your message now.
+gone = "మీ మెసేజ్ ఇప్పుడు Claude Codeకు చేరింది."
+
+# en: It is open.
+is_open = "అది తెరిచి ఉంది."
+# en: It is open, but behind your windows. To see it, turn “{switch}” off in the menu of Dardo.
+is_open_behind = "అది తెరిచి ఉంది, కానీ మీ విండోల వెనుక. దాన్ని చూడటానికి, Dardo మెనూలో “{switch}”ని ఆఫ్ చేయండి."
+
+# en: I copied a picture to your clipboard. It replaced what you had copied before.
+copied_a_picture = "ఒక ఇమేజ్‌ను మీ క్లిప్‌బోర్డ్‌కు కాపీ చేశాను. మీరు ఇంతకు ముందు కాపీ చేసినది ఇప్పుడు అందులో లేదు."
+
+# en: Nothing failed, so I send nothing.
+nothing_failed = "ఏ సమస్యా రాలేదు, కాబట్టి నేను ఏమీ పంపడం లేదు."
+# en: It’s public. Read it, then press Create.
+read_the_report = "దీన్ని అందరూ చూడగలరు. చదివిన తర్వాత, Create నొక్కండి."
+
+[went_wrong]
+# en: Took too long, so I stopped
+too_slow = "చాలా సమయం పట్టడంతో ఆపేశాను"
+# en: Stuck on the same step, so I stopped
+same_step = "ఒకే స్టెప్ దగ్గర ఇరుక్కోవడంతో ఆపేశాను"
+# en: Ran out of steps before finishing
+many_steps = "పూర్తి కాకముందే స్టెప్‌లు అయిపోయాయి"
+# en: Done, but I could not confirm it
+not_confirmed = "పూర్తయింది, కానీ చెక్ చేయలేకపోయాను"
+# en: That command did not run
+did_not_run = "ఆ కమాండ్ రన్ కాలేదు"
+# en: Another agent is acting
+another_agent = "మరో ఏజెంట్ పని చేస్తోంది"
+# en: I could not begin
+cannot_begin = "నేను మొదలుపెట్టలేకపోయాను"
+# en: I could not hear that
+not_heard = "అది నాకు వినిపించలేదు"
+# en: This model only replays a script
+only_a_script = "ఈ మోడల్ స్క్రిప్ట్‌ను మాత్రమే నడుపుతుంది"
+# en: That did not work
+did_not_work = "అది కుదరలేదు"
+
+[refused]
+# en: Another Dardo agent is acting on this computer. Stop it first (Esc twice, or Stop in the app), then try again.
+another_agent = "ఈ కంప్యూటర్‌లో మరో Dardo ఏజెంట్ పని చేస్తోంది. ముందుగా దాన్ని ఆపి (Esc రెండుసార్లు, లేదా యాప్‌లో “ఆపండి”), మళ్లీ ప్రయత్నించండి."
+# en: Dardo cannot write in your home folder ({why}), so it does nothing. Make it writable, then try again.
+home_is_closed = "Dardo మీ హోమ్ ఫోల్డర్‌లో రాయలేకపోతోంది ({why}), కాబట్టి అది ఏమీ చేయదు. ఆ ఫోల్డర్‌లో రాయడానికి అనుమతి ఇచ్చి, మళ్లీ ప్రయత్నించండి."
+# en: This model only replays a script, and does so in a dry run. Name a real one as provider in ~/.config/dardo/config.toml.
+only_a_script = "ఈ మోడల్ ఒక స్క్రిప్ట్‌ను మాత్రమే నడుపుతుంది, అది కూడా ట్రయల్ రన్‌లోనే. ~/.config/dardo/config.toml ఫైల్‌లో నిజమైన మోడల్‌ను providerగా పేర్కొనండి."
+
+[hearing]
+# en: No speech heard
+nothing = "మాటలేవీ వినిపించలేదు"
+# en: No audio: hold the talk keys
+no_sound = "సౌండ్ లేదు: కీలను నొక్కి పట్టుకోండి"
+# en: Still transcribing, try again
+still_busy = "ఇంకా రాస్తున్నాను, కాసేపాగి చెప్పండి"
+# en: Too long ({seconds} s). Say it in parts.
+too_long = "చాలా పొడవు ({seconds} సె.). భాగాలుగా చెప్పండి."
+# en: I heard you, but could not start it.
+not_started = "వినిపించింది, కానీ మొదలుపెట్టలేకపోయాను."
+# en: No key for the speech service.
+no_key = "స్పీచ్ సర్వీస్‌కు API కీ లేదు."
+# en: The talk keys have no speech model.
+no_model = "మాట్లాడే కీలకు స్పీచ్ మోడల్ లేదు."
+# en: On-device speech failed. Say it again.
+local_failed = "వినడం కుదరలేదు. మళ్లీ చెప్పండి."
+# en: Transcription failed. Say it again.
+failed = "రాయడం కుదరలేదు. మళ్లీ చెప్పండి."
+# en: Transcription failed (HTTP {code}).
+answered = "రాయడం కుదరలేదు (HTTP {code})."
+# en: Speech service timed out. Try again.
+timed_out = "స్పీచ్ సర్వీస్ ఆలస్యం. మళ్లీ చెప్పండి."
+# en: Cannot reach the speech service.
+unreachable = "స్పీచ్ సర్వీస్ అందుబాటులో లేదు."
+# en: Speech service connection failed.
+lost = "స్పీచ్ సర్వీస్ కనెక్షన్ పోయింది."
+
+[terminal]
+# en: {what} in {seconds} s. Type {no} to stop it.
+goes_by_itself = "{seconds} సెకన్లలో {what}. ఆపడానికి {no} అని టైప్ చేయండి."
+# en: {question} or {no}:
+pay_or_no = "{question} లేదా {no}:"
+# en: {question} {yes} or {no}:
+yes_or_no = "{question} {yes} లేదా {no}:"
+# en: {what}. Then type “{yes}”, or “{no}”:
+theirs = "{what}. చేశాక “{yes}” అని, వద్దనుకుంటే “{no}” అని టైప్ చేయండి:"
+# en: Type {yes} or {no}.
+type_yes_or_no = "{yes} లేదా {no} అని టైప్ చేయండి."
+# en: Click the window that it works in. It goes on in {seconds} s.
+go_back = "Dardo పని చేస్తున్న విండోలో క్లిక్ చేయండి. {seconds} సెకన్లలో అది కొనసాగుతుంది."
+# en: not done: the window that it works in did not come back to the front
+did_not_go_back = "పని జరగలేదు: Dardo పని చేస్తున్న విండో మళ్లీ ముందుకు రాలేదు"
+# en: It stopped because you used the mouse or the keyboard.
+took_over = "మీరు మౌస్ లేదా కీబోర్డ్ ఉపయోగించారు కాబట్టి అది ఆగిపోయింది."
+
+[on_screen]
+# en: Dismiss it (Esc)
+dismiss_failure = "మూసివేయండి (Esc)"
+# en: Dismiss the answer (Esc)
+dismiss_answer = "జవాబును మూసివేయండి (Esc)"
+# en: Copy the answer
+copy_answer = "జవాబును కాపీ చేయండి"
+# en: Opens GitHub with what happened written there, for you to read and send
+opens_github = "ఏం జరిగిందో రాసి GitHubను తెరుస్తుంది. దాన్ని చదివి, పంపాల్సింది మీరే"
+# en: Dismiss the list
+dismiss_list = "లిస్ట్‌ను మూసివేయండి"
+# en: Hide it (Dardo still does it)
+hide_list = "దాచండి (Dardo పని కొనసాగిస్తుంది)"
+# en: Erase this drawing
+erase = "ఈ డ్రాయింగ్‌ను చెరిపేయండి"
+# en: Erase drawings in this window
+erase_in_window = "ఈ విండోలోని డ్రాయింగ్‌లను చెరిపేయండి"
+# en: Erase all drawings
+erase_all = "అన్ని డ్రాయింగ్‌లను చెరిపేయండి"
+
+[spoken]
+# en: Dardo: {says}
+dardo = "Dardo: {says}"
+# en: Dardo: {says}. {more}
+dardo_and_more = "Dardo: {says}. {more}"
+# en: Dardo is idle
+idle = "Dardo ఏమీ చేయడం లేదు"
+# en: Stop
+stop = "ఆపండి"
+# en: Cancel
+cancel = "రద్దు చేయండి"
+# en: Yes
+yes = "అవును"
+# en: No
+no = "వద్దు"
+# en: Paid: {amount}
+paid = "చెల్లించారు: {amount}"
+
+# en: What did not work
+failure = "కుదరనిది"
+# en: Dardo's answer
+answer = "Dardo జవాబు"
+# en: Dardo's list
+list = "Dardo లిస్ట్"
+# en: What was on the screen
+picture = "స్క్రీన్‌పై ఉన్నది"
+# en: Dardo note: {says}
+note = "Dardo నోట్: {says}"
+
+# en: To do: {what}
+to_do = "చేయాల్సింది: {what}"
+# en: Done: {what}
+done = "అయిపోయింది: {what}"
+# en: {what}, {how_far}
+line = "{what}, {how_far}"
+# en: done
+is_done = "అయిపోయింది"
+# en: in progress
+goes_on = "జరుగుతోంది"
+# en: waiting
+waits = "ఎదురుచూస్తోంది"
+# en: skipped
+is_skipped = "వదిలేసింది"
+# en: did not work
+did_not_work = "కుదరలేదు"
+# en: new
+is_new = "కొత్తది"
+# en: Done
+marked_done = "అయిపోయింది"
+# en: Goes on
+marked_goes_on = "జరుగుతోంది"
+# en: Not done
+marked_not_done = "చేయలేదు"
+
+[macos]
+# en: It listens until you mute it. Your voice stays on this Mac.
+microphone = "మీరు మ్యూట్ చేసే వరకు వింటుంది. మీ వాయిస్ ఈ Macలోనే ఉంటుంది."
+# en: When your speech setting cannot transcribe a push to talk, Dardo uses Apple's speech recognition on this Mac. Nothing is sent for it.
+speech = "మీరు కీలను నొక్కి పట్టుకుని చెప్పేదాన్ని మీ స్పీచ్ సెట్టింగ్ టెక్స్ట్‌గా మార్చలేకపోతే, Dardo ఈ Macలోని Apple స్పీచ్ రికగ్నిషన్‌ను ఉపయోగిస్తుంది. దాని కోసం ఏదీ పంపదు."
+# en: Dardo looks at your screen so it can see what you ask about and check its own work.
+screen = "మీరు అడిగేదాన్ని చూడటానికి, తన పనిని చెక్ చేసుకోవడానికి Dardo మీ స్క్రీన్‌ను చూస్తుంది."
+# en: Dardo uses Accessibility to press buttons and type in apps for you, and to stop the moment you touch the mouse or keyboard.
+accessibility = "యాప్‌లలో మీ కోసం బటన్‌లు నొక్కడానికి, టైప్ చేయడానికి, మీరు మౌస్ లేదా కీబోర్డ్‌ను తాకగానే ఆగడానికి Dardo Accessibilityని ఉపయోగిస్తుంది."
+
+[menu]
+# en: Settings…
+settings = "సెట్టింగ్‌లు…"
+# en: Quit Dardo
+quit = "Dardoను క్విట్ చేయండి"
+# en: Undo
+undo = "అన్‌డూ చేయండి"
+# en: Redo
+redo = "రీడూ చేయండి"
+# en: Cut
+cut = "కట్ చేయండి"
+# en: Copy
+copy = "కాపీ చేయండి"
+# en: Paste
+paste = "పేస్ట్ చేయండి"
+# en: Select All
+select_all = "అన్నీ సెలెక్ట్ చేయండి"
+# en: Close
+close = "మూసివేయండి"
+
+[news]
+# en: Older
+older = "పాతవి"
+# en: New
+is_new = "కొత్తది"
+# en: Better
+is_better = "మెరుగైంది"
+
+# en: {number}, today
+today = "{number}, ఈ రోజు"
+# en: {number}, yesterday
+yesterday = "{number}, నిన్న"
+# en: {number}, {date}
+dated = "{number}, {date}"
+
+[news."0.5.1"]
+# en: “Not to Ana, Theo or Ada” takes all three off the list
+better.takes_off_three = "“Not to Ana, Theo or Ada” అంటే ముగ్గురూ లిస్ట్ నుంచి పోతారు"
+# en: If it may be paid already, the next try waits for “yes, pay”
+better.may_be_paid_waits = "ఇప్పటికే చెల్లించి ఉండవచ్చంటే, “yes, pay” కోసం ఆగుతుంది"
+# en: Claude sees no card number in a tab that comes back, either
+better.card_in_a_tab = "ట్యాబ్‌కు తిరిగి వచ్చినా కార్డ్ నంబర్ Claudeకు కనిపించదు"
+# en: It doesn’t ask for a password that your browser filled in
+better.browser_filled_it = "బ్రౌజర్ ఇప్పటికే నింపిన పాస్‌వర్డ్‌ను అడగదు"
+# en: It hides passwords and cards on pages in 29 more languages
+better.secrets_elsewhere = "మరో 29 భాషల పేజీల్లో పాస్‌వర్డ్, కార్డ్‌లను దాచిపెడుతుంది"
+# en: A question and its buttons are always in one language
+better.one_language = "ప్రశ్న, దాని బటన్లు ఎప్పుడూ ఒకే భాషలో ఉంటాయి"
+
+[news."0.5.0"]
+# en: Dardo’s windows in 50 languages: choose yours in General
+new.languages.does = "50 భాషల్లో Dardo: “సాధారణం”లో మీ భాషను ఎంచుకోండి"
+# en: “Yes to all” works in all 14 languages that it hears
+better.yes_to_all = "Dardo వినే 14 భాషలన్నింటిలో “Yes to all” పనిచేస్తుంది"
+
+[news."0.4.89"]
+# en: Claude no longer sees cards or passwords in windows behind
+better.no_secrets_behind = "వెనుక విండోలలోనూ కార్డ్ నంబర్లు, పాస్‌వర్డ్‌లు Claudeకు కనిపించవు"
+# en: Your tick at “I’m not a robot” counts in a window behind, too
+better.robot_behind = "“నేను రోబోట్‌ని కాను”: వెనుక విండోలోని టిక్ కూడా Dardoకు కనిపిస్తుంది"
+
+[news."0.4.88"]
+# en: Done
+new.done.says = "Done"
+# en: It goes on from there
+new.done.does = "చేశాను: Dardo అక్కడి నుండి కొనసాగిస్తుంది"
+# en: When it shows you what only you can do
+new.done.first = "మీరే చేయాల్సినదాన్ని Dardo చూపినప్పుడు"
+# en: “I’m not a robot”: you tick it, and Dardo does the rest
+better.not_a_robot = "“నేను రోబోట్‌ని కాను”: మీరు టిక్ చేయండి, మిగతాది Dardo చేస్తుంది"
+# en: In the app you use, Claude no longer sees cards or passwords
+better.sees_no_secrets = "మీరు వాడే యాప్‌లో కార్డ్ నంబర్లు, పాస్‌వర్డ్‌లు ఇక Claudeకు కనిపించవు"
+# en: If a payment fails, the next try waits for your “yes, pay”
+better.next_try_waits = "పేమెంట్ విఫలమైతే, “yes, pay” అన్నాకే మళ్లీ ప్రయత్నిస్తుంది"
+# en: So does a price that changes again and again
+better.moving_price_waits = "ధర పదే పదే మారుతున్నా, మీ “yes, pay” కోసం ఎదురుచూస్తుంది"
+
+[news."0.4.87"]
+# en: Your Claude usage in the menu bar: turn it on in General
+new.claude_usage.does = "మెనూ బార్‌లో మీ Claude వాడకం: “సాధారణం”లో ఆన్ చేయండి"
+# en: The arrow shows when Dardo thinks, also between two steps
+better.arrow_thinks = "Dardo ఆలోచిస్తుంటే బాణం చూపిస్తుంది, రెండు స్టెప్‌ల మధ్య కూడా"
+# en: In a form it knows what a list says, even one that looks empty
+better.reads_lists = "ఫారమ్‌లో లిస్ట్ ఖాళీగా కనిపించినా, అందులో ఏముందో దానికి తెలుసు"
+
+[news."0.4.86"]
+# en: Buy it
+new.buy_it.says = "Buy it"
+# en: A card: how much, and which shop
+new.buy_it.does = "కొనే ముందు ధర, షాప్ పేరు చూపించే కార్డ్"
+# en: At the last button of a shop
+new.buy_it.first = "షాప్‌లో చివరి బటన్ దగ్గర"
+# en: Only “yes, pay” pays: after a “yes” alone the words nod
+better.only_yes_pay = "“yes, pay” అంటేనే చెల్లిస్తుంది: “yes”కు పదాలు కదులుతాయి, అంతే"
+# en: If the price changes while it waits, it asks again
+better.price_changes = "ఎదురుచూసేటప్పుడు ధర మారితే, మళ్లీ అడుగుతుంది"
+# en: “Paid” shows only when the shop confirms the order
+better.shows_paid = "షాప్ ఆర్డర్‌ను కన్ఫర్మ్ చేస్తేనే “చెల్లించారు” అని చూపిస్తుంది"
+
+[news."0.4.85"]
+# en: Go to the third
+new.go_to_third.says = "Go to the third"
+# en: That tab: its number is enough
+new.go_to_third.does = "మూడో ట్యాబ్‌కు: నంబర్ చెబితే చాలు"
+# en: In the terminal
+new.go_to_third.first = "టెర్మినల్‌లో"
+# en: Go to the next one
+new.go_to_next.says = "Go to the next one"
+# en: “Go to the previous one” goes back
+new.go_to_next.does = "“Go to the previous one” అంటే వెనక్కి"
+# en: After going to a tab
+new.go_to_next.first = "ఒక ట్యాబ్‌కు వెళ్లిన తర్వాత"
+# en: It never pays a second time by itself: it asks you
+better.never_pays_again = "దానంతట అదే రెండోసారి చెల్లించదు: మిమ్మల్ని అడుగుతుంది"
+# en: A tab by its number: “tab three”, in all 14 languages
+better.tab_by_number = "నంబర్ చెప్పి ట్యాబ్‌కు వెళ్లవచ్చు: “tab three”, 14 భాషల్లోనూ"
+# en: After a search it goes on at once
+better.after_a_search = "వెతికిన తర్వాత వెంటనే కొనసాగుతుంది"
+
+[news."0.4.84"]
+# en: With two Anas it asks which one, also at “At once”
+better.which_ana = "ఇద్దరు రవిలు ఉంటే ఎవరని అడుగుతుంది, “వెంటనే చేయాలి”లో కూడా"
+
+[news."0.4.83"]
+# en: Yes to all
+new.yes_to_all.says = "Yes to all"
+# en: It asks no more about that request
+new.yes_to_all.does = "అన్నింటికీ సరే: ఇక దాని గురించి అడగదు"
+# en: When it asks too much
+new.yes_to_all.first = "అది మరీ ఎక్కువగా అడిగినప్పుడు"
+# en: “At once” no longer stops to ask at each step
+better.at_once_no = "“వెంటనే చేయాలి”: ప్రతి స్టెప్ దగ్గర అడగడానికి ఇక ఆగదు"
+# en: “Pay” in what you dictate to Claude is no payment any more
+better.pay_dictate_claude = "Claudeకు మీరు చెప్పే మాటల్లోని “pay” ఇక పేమెంట్ కాదు"
+# en: What you think of Claude’s work gets there with no question
+better.what_you_think = "Claude పనిపై మీ అభిప్రాయం, ఏమీ అడగకుండానే దానికి చేరుతుంది"
+# en: It fills in Figma’s number fields without a stop at each
+better.fills_figma_s = "Figmaలో నంబర్ బాక్స్‌లను ఒక్కోదాని దగ్గర ఆగకుండా నింపుతుంది"
+
+[news."0.4.82"]
+# en: Do what this note says
+new.this_note_says.says = "Do what this note says"
+# en: Step by step, to its end
+new.this_note_says.does = "స్టెప్ బై స్టెప్‌గా చివరి వరకు చేస్తుంది"
+# en: With a note of steps in front
+new.this_note_says.first = "స్టెప్‌లు ఉన్న నోట్ తెరిచి ఉన్నప్పుడు"
+# en: Write to each of these people
+new.write_each_these.says = "Write to each of these people"
+# en: One yes for all of them
+new.write_each_these.does = "అందరికీ ఒక్క “yes” చాలు"
+# en: With three people or more
+new.write_each_these.first = "కనీసం ముగ్గురు ఉన్నప్పుడు"
+# en: After a stop, “go on” takes up its list where it was
+better.after_stop_go = "ఆపిన తర్వాత “go on” అంటే, లిస్ట్ ఆగిన చోటి నుండి కొనసాగుతుంది"
+# en: After six tries that fail it stops, and says at what
+better.after_six_tries = "ఆరుసార్లు ప్రయత్నించినా కుదరకపోతే ఆగి, ఎక్కడ ఆగిందో చెబుతుంది"
+# en: Its list has up to 40 steps, and says which it left out
+better.list_up_40 = "దాని లిస్ట్‌లో 40 స్టెప్‌ల వరకు ఉంటాయి, వదిలేసినవి ఏవో చెబుతుంది"
+
+[news."0.4.81"]
+# en: Short orders run at once in all 14 languages
+new.short_orders_run.does = "దానికి అర్థమయ్యే 14 భాషల్లోనూ చిన్న కమాండ్‌లు వెంటనే పని చేస్తాయి"
+# en: “Onglet suivant” and “Nächster Tab” need no Claude
+better.onglet_suivant_nachster = "“Onglet suivant”, “Nächster Tab”లకు Claude అవసరం లేదు"
+# en: “Ouvre Notes” opens the app as soon as you have said it
+better.ouvre_notes_opens = "“Ouvre Notes” అని చెప్పగానే యాప్ తెరుచుకుంటుంది"
+
+[news."0.4.80"]
+# en: All of Dardo is in one window, with a list
+new.all_dardo_window.does = "Dardo అంతా ఒకే విండోలో, ఒక లిస్ట్‌తో ఉంది"
+# en: What you can say, and what is new, each on a page
+new.can_say_new.does = "ఏం చెప్పవచ్చు, కొత్తగా ఏముంది: ఒక్కోదానికి ఒక పేజీ"
+# en: What it shows can be in English or in Spanish
+new.shows_can_english.does = "అది చూపించేవి ఇంగ్లీష్‌లో లేదా స్పానిష్‌లో ఉండవచ్చు"
+# en: Your list stays small in the corner
+new.list_stays_small.does = "మీ లిస్ట్ మూలలో చిన్నగా ఉంటుంది"
+# en: “Yes”, “no” and “stop” work in 14 languages
+new.yes_stop_work.does = "“Yes”, “no”, “stop” 14 భాషల్లో పని చేస్తాయి"
+# en: Remember that I use Safari
+new.remember_use_safari.says = "Remember that I use Safari"
+# en: It goes by that from then on
+new.remember_use_safari.does = "ఇకపై దాని ప్రకారమే చేస్తుంది"
+# en: With what it should know
+new.remember_use_safari.first = "దానికి తెలియాల్సినది చెప్పండి"
+# en: Turn on Wi-Fi
+new.turn_wi_fi.says = "Turn on Wi-Fi"
+# en: Presses the switch, if it is off
+new.turn_wi_fi.does = "Wi-Fi ఆఫ్‌లో ఉంటే, దాని స్విచ్‌ను నొక్కుతుంది"
+# en: Where there is one
+new.turn_wi_fi.first = "ఆ స్విచ్ ఉన్న చోట"
+# en: Before it pays it asks, and only “yes, pay” is a yes
+better.before_pays_asks = "డబ్బు చెల్లించే ముందు అడుగుతుంది, “yes, pay” అంటేనే చెల్లిస్తుంది"
+# en: To send, to pay and to type passwords: a switch for each
+better.send_pay_type = "పంపడానికి, డబ్బు చెల్లించడానికి, పాస్‌వర్డ్‌లకు: ఒక్కోదానికి ఒక స్విచ్"
+# en: Menus go by their name, too: “press Export”
+better.menus_go_their = "మెనూలో ఉన్నవాటిని కూడా పేరుతో నొక్కించవచ్చు: “press Export”"
+# en: A button is found by the first line of what it says
+better.button_found_first = "బటన్‌పై రాసి ఉన్న మొదటి లైన్‌తోనే దాన్ని కనిపెడుతుంది"
+# en: “Open the camera settings” opens that page of Privacy
+better.open_camera_settings = "“Open the camera settings” అంటే Privacyలో ఆ పేజీ తెరుస్తుంది"
+# en: It waits for a slow page before it says “not sent”
+better.waits_slow_page = "“పంపలేదు” అనే ముందు, నెమ్మదిగా ఉన్న పేజీ కోసం ఎదురుచూస్తుంది"

@@ -1,0 +1,1812 @@
+# With “ನೀವು”.
+
+[language]
+name = "ಕನ್ನಡ"
+quotes = "“{text}”"
+comma = ", "
+and = "{before} ಮತ್ತು {last}"
+and_of_three = "{before}, ಮತ್ತು {last}"
+sentences = "{one} {another}"
+decimal = "."
+date = "{day} {month}"
+date_with_year = "{day} {month} {year}"
+months = ["ಜನವರಿ", "ಫೆಬ್ರವರಿ", "ಮಾರ್ಚ್", "ಏಪ್ರಿಲ್", "ಮೇ", "ಜೂನ್", "ಜುಲೈ", "ಆಗಸ್ಟ್", "ಸೆಪ್ಟೆಂಬರ್", "ಅಕ್ಟೋಬರ್", "ನವೆಂಬರ್", "ಡಿಸೆಂಬರ್"]
+short_date = "{day} {month}"
+short_months = ["ಜನ", "ಫೆಬ್ರ", "ಮಾರ್ಚ್", "ಏಪ್ರಿ", "ಮೇ", "ಜೂನ್", "ಜುಲೈ", "ಆಗ", "ಸೆಪ್ಟೆಂ", "ಅಕ್ಟೋ", "ನವೆಂ", "ಡಿಸೆಂ"]
+time = "{hh}:{minute}"
+time_of_twelve = "{hour}:{minute} {half}"
+halves = ["AM", "PM"]
+
+[language.forms]
+one = "n = 0..1"
+
+[first_steps]
+# en: Tell your Mac what to do
+title = "ಏನು ಮಾಡಬೇಕೆಂದು ನಿಮ್ಮ Mac ಗೆ ಹೇಳಿ"
+
+# en: Think with Claude Code
+think = "ಯೋಚಿಸಲು Claude Code"
+# en: Hear you
+hear = "ನೀವು ಹೇಳುವುದನ್ನು ಕೇಳಲು"
+# en: Click and type for you
+act = "ನಿಮಗಾಗಿ ಕ್ಲಿಕ್, ಟೈಪ್ ಮಾಡಲು"
+# en: See your screen
+see = "ಸ್ಕ್ರೀನ್ ನೋಡಲು"
+# en: What is sent
+what_is_sent = "Dardo ಏನನ್ನು ಕಳುಹಿಸುತ್ತದೆ"
+
+# en: Install
+install = "ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ"
+# en: Install Claude Code
+install_claude = "Claude Code ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ"
+# en: Sign in
+sign_in = "ಸೈನ್ ಇನ್ ಮಾಡಿ"
+# en: Allow
+allow = "ಅನುಮತಿಸಿ"
+# en: Open System Settings
+open_system_settings = "System Settings ತೆರೆಯಿರಿ"
+# en: Restart Dardo
+restart = "Dardo ರೀಸ್ಟಾರ್ಟ್ ಮಾಡಿ"
+
+[menu_box]
+# en: Starting
+starting = "ಶುರುವಾಗುತ್ತಿದೆ"
+# en: Loading, {percent}%
+loading = "ಡೌನ್‌ಲೋಡ್ {percent}%"
+# en: Needs you
+needs_you = "ನಿಮ್ಮ ನೆರವು ಬೇಕು"
+# en: No internet
+offline = "ಇಂಟರ್ನೆಟ್ ಇಲ್ಲ"
+# en: Muted
+muted = "ಮ್ಯೂಟ್ ಆಗಿದೆ"
+# en: Can't hear you
+unheard = "ಕೇಳಿಸುತ್ತಿಲ್ಲ"
+# en: Listening
+listening = "ಕೇಳಿಸಿಕೊಳ್ಳುತ್ತಿದೆ"
+# en: Thinking
+thinking = "ಯೋಚಿಸುತ್ತಿದೆ"
+# en: Working
+working = "ಕೆಲಸ ಮಾಡುತ್ತಿದೆ"
+# en: Waiting for you
+waits_for_you = "ನಿಮ್ಮ ಉತ್ತರ ಬೇಕು"
+# en: Paused
+paused = "ವಿರಾಮದಲ್ಲಿದೆ"
+
+# en: Live
+live = "ನಾನು ಹೇಳುವುದನ್ನು ಕೇಳಿಸಿಕೊಳ್ಳಿ"
+# en: Press the keys
+press_the_keys = "ಕೀಗಳನ್ನು ಒತ್ತಿ"
+# en: Try again
+try_again = "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ"
+# en: Read
+read = "ಓದಿ"
+# en: Say “open Notes”
+say_something = "“open Notes” ಎಂದು ಹೇಳಿ"
+# en: Work behind my windows
+works_behind = "ನನ್ನ ವಿಂಡೋಗಳ ಹಿಂದೆ ಕೆಲಸ ಮಾಡಿ"
+# en: Recording your voice
+records = "ಧ್ವನಿ ರೆಕಾರ್ಡ್ ಆಗುತ್ತಿದೆ"
+# en: Settings
+settings = "ಸೆಟ್ಟಿಂಗ್‌ಗಳು"
+# en: Open the settings
+open_the_settings = "ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ"
+# en: Quit
+quit = "ಕ್ವಿಟ್"
+
+# en: Tokens today
+tokens = "ಇಂದಿನ ಟೋಕನ್‌ಗಳು"
+# en: {read} in, {written} out
+tokens_used = "{read} ಓದಿ, {written} ಬರೆದಿದೆ"
+# en: {read} in, {written} out, about {cost}
+tokens_used_and_cost = "{read} ಓದಿ, {written} ಬರೆದಿದೆ, ~{cost}"
+# en: ${number}
+tokens_cost = "${number}"
+# en: {tokens} of what it read came from the cache.
+tokens_cached = "ಅದು ಓದಿದ್ದರಲ್ಲಿ {tokens} cache ನಿಂದ ಬಂದಿದೆ."
+# en: At API prices.
+tokens_price = "API ದರಗಳ ಪ್ರಕಾರ."
+# en: At API prices. Your plan covers it.
+tokens_price_on_a_plan = "API ದರಗಳ ಪ್ರಕಾರ. ಇದು ನಿಮ್ಮ ಪ್ಲಾನ್‌ನಲ್ಲೇ ಸೇರಿದೆ."
+
+[light]
+# en: Lit: I hear you
+hears = "ಲೈಟ್ ಉರಿಯುತ್ತಿದೆ: ನೀವು ಹೇಳುವುದು ನನಗೆ ಕೇಳಿಸುತ್ತಿದೆ"
+# en: This light: I'm thinking
+thinks = "ಈ ಲೈಟ್: ನಾನು ಯೋಚಿಸುತ್ತಿದ್ದೇನೆ"
+# en: Red wifi: no internet. I'll go on when it's back.
+offline = "ಕೆಂಪು Wi-Fi: ಇಂಟರ್ನೆಟ್ ಇಲ್ಲ. ಅದು ಮತ್ತೆ ಬಂದ ತಕ್ಷಣ ಮುಂದುವರಿಸುತ್ತೇನೆ."
+# en: Dim: I'm muted. Press {drawn_keys} to talk.
+muted = "ಲೈಟ್ ಡಿಮ್ ಆಗಿದೆ: ನಾನು ಮ್ಯೂಟ್ ಆಗಿದ್ದೇನೆ. ಮಾತನಾಡಲು {drawn_keys} ಒತ್ತಿ."
+
+[limits]
+# en: {percent}%
+percent = "{percent}%"
+# en: {percent}% used, {until}
+used = "{percent}% ಬಳಸಲಾಗಿದೆ, {until}"
+# en: Claude usage: {percent}% of this week, {until}
+of_the_week = "Claude ಬಳಕೆ: ಈ ವಾರದ ಮಿತಿಯಲ್ಲಿ {percent}%, {until}"
+# en: Claude usage: {percent}% of this hour, {until}
+of_hours.one = "Claude ಬಳಕೆ: ಈ ಗಂಟೆಯ ಮಿತಿಯಲ್ಲಿ {percent}%, {until}"
+# en: Claude usage: {percent}% of these {count} hours, {until}
+of_hours.other = "Claude ಬಳಕೆ: ಈ {count} ಗಂಟೆಗಳ ಮಿತಿಯಲ್ಲಿ {percent}%, {until}"
+# en: Show my Claude usage in the menu bar
+shows = "ನನ್ನ Claude ಬಳಕೆಯನ್ನು ಮೆನು ಬಾರ್‌ನಲ್ಲಿ ತೋರಿಸಿ"
+# en: Only with a Claude plan
+no_plan = "Claude ಪ್ಲಾನ್ ಇದ್ದರೆ ಮಾತ್ರ"
+
+[notices]
+# en: Turn on Screen Recording for Dardo
+screen.short = "Screen Recording: Dardo ಆನ್ ಮಾಡಿ"
+# en: Dardo cannot see the screen. In System Settings > Privacy & Security > Screen & System Audio Recording, turn on Dardo (not your terminal), then quit and reopen Dardo. Already on? Remove it there with - and add this copy with +.
+screen.full = "Dardo ಗೆ ಸ್ಕ್ರೀನ್ ಕಾಣಿಸುತ್ತಿಲ್ಲ. System Settings > Privacy & Security > Screen & System Audio Recording ನಲ್ಲಿ Dardo ಅನ್ನು (ನಿಮ್ಮ ಟರ್ಮಿನಲ್ ಅನ್ನು ಅಲ್ಲ) ಆನ್ ಮಾಡಿ. ನಂತರ Dardo ಕ್ವಿಟ್ ಮಾಡಿ, ಮತ್ತೆ ತೆರೆಯಿರಿ. ಈಗಾಗಲೇ ಆನ್ ಆಗಿದೆಯೇ? ಅಲ್ಲಿ - ಬಟನ್ ಒತ್ತಿ ಅದನ್ನು ತೆಗೆದುಹಾಕಿ, + ಬಟನ್ ಒತ್ತಿ ಈ ಪ್ರತಿಯನ್ನು ಸೇರಿಸಿ."
+# en: Turn on Accessibility for Dardo
+accessibility.short = "Accessibility: Dardo ಆನ್ ಮಾಡಿ"
+# en: Dardo cannot read or use other apps, so no screen is sent and nothing is clicked or typed. In System Settings > Privacy & Security > Accessibility (since macOS 27.3: System & App Protection Override), turn on Dardo (not your terminal). Already on? Remove it there with - and add this copy with +.
+accessibility.full = "Dardo ಗೆ ಬೇರೆ ಆ್ಯಪ್‌ಗಳನ್ನು ಓದಲು ಅಥವಾ ಬಳಸಲು ಆಗುತ್ತಿಲ್ಲ. ಹಾಗಾಗಿ ಅದು ಸ್ಕ್ರೀನ್ ಅನ್ನು ಕಳುಹಿಸುವುದಿಲ್ಲ, ಏನನ್ನೂ ಕ್ಲಿಕ್ ಅಥವಾ ಟೈಪ್ ಮಾಡುವುದಿಲ್ಲ. System Settings > Privacy & Security > Accessibility ನಲ್ಲಿ (macOS 27.3 ರಿಂದ: System & App Protection Override) Dardo ಅನ್ನು (ನಿಮ್ಮ ಟರ್ಮಿನಲ್ ಅನ್ನು ಅಲ್ಲ) ಆನ್ ಮಾಡಿ. ಈಗಾಗಲೇ ಆನ್ ಆಗಿದೆಯೇ? ಅಲ್ಲಿ - ಬಟನ್ ಒತ್ತಿ ಅದನ್ನು ತೆಗೆದುಹಾಕಿ, + ಬಟನ್ ಒತ್ತಿ ಈ ಪ್ರತಿಯನ್ನು ಸೇರಿಸಿ."
+# en: Turn on Microphone for Dardo
+microphone.short = "Microphone: Dardo ಆನ್ ಮಾಡಿ"
+# en: Dardo cannot hear you. In System Settings > Privacy & Security > Microphone, turn on Dardo.
+microphone.full = "ನೀವು ಹೇಳುವುದು Dardo ಗೆ ಕೇಳಿಸುತ್ತಿಲ್ಲ. System Settings > Privacy & Security > Microphone ನಲ್ಲಿ Dardo ಅನ್ನು ಆನ್ ಮಾಡಿ."
+# en: Dardo may use only the apps you chose
+some_apps_only.short = "Dardo ಗೆ ಅನುಮತಿ ಕೆಲವು ಆ್ಯಪ್‌ಗಳಲ್ಲಿ ಮಾತ್ರ"
+# en: macOS lets Dardo use only the apps you chose, and what it types may get lost. Allow it the whole Mac in System Settings > Privacy & Security > System & App Protection Override, or turn on “Work behind my windows” in the menu to work in one of those apps.
+some_apps_only.full = "ನೀವು ಆರಿಸಿದ ಆ್ಯಪ್‌ಗಳನ್ನು ಮಾತ್ರ ಬಳಸಲು macOS Dardo ಗೆ ಅನುಮತಿ ನೀಡಿದೆ. ಅದು ಟೈಪ್ ಮಾಡುವುದು ಕಳೆದುಹೋಗಬಹುದು. System Settings > Privacy & Security > System & App Protection Override ನಲ್ಲಿ ಇಡೀ Mac ಬಳಸಲು ಅದಕ್ಕೆ ಅನುಮತಿ ನೀಡಿ. ಅಥವಾ ಆ ಆ್ಯಪ್‌ಗಳಲ್ಲಿ ಒಂದರಲ್ಲಿ ಕೆಲಸ ಮಾಡಲು, ಮೆನುವಿನಲ್ಲಿ “ನನ್ನ ವಿಂಡೋಗಳ ಹಿಂದೆ ಕೆಲಸ ಮಾಡಿ” ಎಂಬುದನ್ನು ಆನ್ ಮಾಡಿ."
+# en: Dardo could not stop for you
+cannot_be_stopped = "ನೀವು ಹೇಳಿದರೂ Dardo ಗೆ ನಿಲ್ಲಲಾಗುವುದಿಲ್ಲ"
+# en: Your settings file has a mistake
+settings_file = "ನಿಮ್ಮ ಸೆಟ್ಟಿಂಗ್‌ಗಳ ಫೈಲ್‌ನಲ್ಲಿ ತಪ್ಪಿದೆ"
+# en: The model does not start
+model = "AI ಮಾಡೆಲ್ ಶುರುವಾಗುತ್ತಿಲ್ಲ"
+# en: {who} is not ready
+not_ready = "{who} ಸಿದ್ಧವಾಗಿಲ್ಲ"
+# en: Dardo cannot see the screen
+sees_nothing = "Dardo ಗೆ ಸ್ಕ್ರೀನ್ ಕಾಣಿಸುತ್ತಿಲ್ಲ"
+# en: Dardo stopped
+stopped = "Dardo ನಿಂತುಹೋಗಿದೆ"
+# en: Dardo stopped. It starts again by itself.
+stopped_because.none = "Dardo ನಿಂತುಹೋಗಿದೆ. ಅದು ತಾನಾಗಿಯೇ ಮತ್ತೆ ಶುರುವಾಗುತ್ತದೆ."
+# en: Dardo stopped. {why} It starts again by itself.
+stopped_because.other = "Dardo ನಿಂತುಹೋಗಿದೆ. {why} ಅದು ತಾನಾಗಿಯೇ ಮತ್ತೆ ಶುರುವಾಗುತ್ತದೆ."
+
+# en: I can't hear you: the lid is closed
+lid.short = "Mac ಮುಚ್ಚಿದೆ: ನನಗೆ ಕೇಳಿಸುತ್ತಿಲ್ಲ"
+# en: With the lid closed, this Mac turns its own microphone off. Connect a headset, pick another microphone in Settings, or open the lid.
+lid.full = "ಮುಚ್ಚಿರುವಾಗ ಈ Mac ತನ್ನ ಮೈಕ್ ಅನ್ನು ಆಫ್ ಮಾಡುತ್ತದೆ. ಹೆಡ್‌ಸೆಟ್ ಕನೆಕ್ಟ್ ಮಾಡಿ, Dardo ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಬೇರೆ ಮೈಕ್ ಆರಿಸಿ, ಅಥವಾ Mac ಅನ್ನು ತೆರೆಯಿರಿ."
+# en: This Mac has no microphone: connect one
+no_microphone.short = "ಈ Mac ನಲ್ಲಿ ಮೈಕ್ ಇಲ್ಲ: ಒಂದು ಕನೆಕ್ಟ್ ಮಾಡಿ"
+# en: This Mac has no microphone. Connect one, or a headset that has one.
+no_microphone.full = "ಈ Mac ನಲ್ಲಿ ಮೈಕ್ ಇಲ್ಲ. ಒಂದು ಮೈಕ್ ಅಥವಾ ಮೈಕ್ ಇರುವ ಹೆಡ್‌ಸೆಟ್ ಕನೆಕ್ಟ್ ಮಾಡಿ."
+# en: No microphone audio
+no_sound = "ಮೈಕ್‌ನಿಂದ ಸೌಂಡ್ ಬರುತ್ತಿಲ್ಲ"
+# en: Microphone stopped
+microphone_stopped.short = "ಮೈಕ್ ನಿಂತುಹೋಗಿದೆ"
+# en: The microphone stopped: {why}.
+microphone_stopped.full = "ಮೈಕ್ ನಿಂತುಹೋಗಿದೆ: {why}."
+# en: it is gone
+microphone_is_gone = "ಅದು ಈಗ ಕಾಣಿಸುತ್ತಿಲ್ಲ"
+# en: it does not open
+microphone_is_shut = "ಅದು ಆನ್ ಆಗುತ್ತಿಲ್ಲ"
+# en: no sound comes from it
+microphone_is_silent = "ಅದರಿಂದ ಸೌಂಡ್ ಬರುತ್ತಿಲ್ಲ"
+# en: it gives sound in a format of its own
+microphone_is_strange = "ಅದು ತನ್ನದೇ ಫಾರ್ಮ್ಯಾಟ್‌ನಲ್ಲಿ ಸೌಂಡ್ ಕೊಡುತ್ತಿದೆ"
+# en: Live waits for the microphone
+waits_for_microphone.short = "ಮೈಕ್‌ಗಾಗಿ ಕಾಯುತ್ತಿದೆ"
+# en: The microphone stopped: {why}. Live goes on when it is back.
+waits_for_microphone.full = "ಮೈಕ್ ನಿಂತುಹೋಗಿದೆ: {why}. ಅದು ಮತ್ತೆ ಬಂದ ತಕ್ಷಣ Dardo ಕೇಳಿಸಿಕೊಳ್ಳುವುದನ್ನು ಮುಂದುವರಿಸುತ್ತದೆ."
+# en: Live waits for its speech model
+waits_for_speech_model.short = "ಸ್ಪೀಚ್ ಮಾಡೆಲ್‌ಗಾಗಿ ಕಾಯುತ್ತಿದೆ"
+# en: The speech model is on its way. With it this Mac writes down what you say.
+waits_for_speech_model.full = "ಸ್ಪೀಚ್ ಮಾಡೆಲ್ ಬರುತ್ತಿದೆ. ನೀವು ಹೇಳುವುದನ್ನು ಈ Mac ಅದರಿಂದಲೇ ಟೆಕ್ಸ್ಟ್ ಆಗಿ ಬದಲಾಯಿಸುತ್ತದೆ."
+# en: The speech model did not come: {why}. I try again by myself.
+speech_model_failed = "ಸ್ಪೀಚ್ ಮಾಡೆಲ್ ಬರಲಿಲ್ಲ: {why}. ನಾನೇ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತೇನೆ."
+# en: it needs {gigabytes} GB of free space on the disk
+speech_model_needs_room = "ಅದಕ್ಕೆ ಡಿಸ್ಕ್‌ನಲ್ಲಿ {gigabytes} GB ಖಾಲಿ ಜಾಗ ಬೇಕು"
+# en: the connection broke
+speech_model_was_cut_off = "ಕನೆಕ್ಷನ್ ಕಡಿದುಹೋಯಿತು"
+# en: what came was not the model
+speech_model_was_another = "ಬಂದಿದ್ದು ಆ ಮಾಡೆಲ್ ಅಲ್ಲ"
+# en: Live stopped
+live_stopped = "Dardo ಕೇಳಿಸಿಕೊಳ್ಳುವುದನ್ನು ನಿಲ್ಲಿಸಿದೆ"
+# en: No model runs Live
+nobody_runs_live.short = "ನಿಮ್ಮ ಧ್ವನಿ ಕೇಳಲು AI ಮಾಡೆಲ್ ಇಲ್ಲ"
+# en: Name one as live_provider in ~/.config/dardo/config.toml, or hold the talk keys while you speak.
+nobody_runs_live.full = "~/.config/dardo/config.toml ಫೈಲ್‌ನಲ್ಲಿ ಒಂದು ಮಾಡೆಲ್ ಅನ್ನು live_provider ಎಂದು ಬರೆಯಿರಿ, ಅಥವಾ ಮಾತನಾಡುವ ಕೀಗಳನ್ನು ಒತ್ತಿ ಹಿಡಿದು ಮಾತನಾಡಿ."
+# en: Your voice stays here: Live is off
+keeps_voice = "ಧ್ವನಿ ಇಲ್ಲೇ ಇರಲೆಂದು ಕೇಳಿಸಿಕೊಳ್ಳುತ್ತಿಲ್ಲ"
+# en: Live with {live} hears your voice, and you chose {writes_down} so that it stays on this Mac. Name another live_provider or stt in ~/.config/dardo/config.toml.
+keeps_voice_because = "Dardo ಯಾವಾಗಲೂ ಕೇಳಿಸಿಕೊಳ್ಳುತ್ತಿದ್ದರೆ, {live} ನಿಮ್ಮ ಧ್ವನಿಯನ್ನು ಕೇಳುತ್ತದೆ. ಆದರೆ ನಿಮ್ಮ ಧ್ವನಿ ಈ Mac ನಲ್ಲೇ ಇರಲೆಂದು ನೀವು {writes_down} ಆರಿಸಿದ್ದೀರಿ. ~/.config/dardo/config.toml ಫೈಲ್‌ನಲ್ಲಿ ಬೇರೆ live_provider ಅಥವಾ stt ಬರೆಯಿರಿ."
+# en: {who} uses the microphone
+on_a_call = "{who} ಮೈಕ್ ಬಳಸುತ್ತಿದೆ"
+# en: {who} uses the microphone. I'll listen again after that.
+hears_after_the_call = "{who} ಮೈಕ್ ಬಳಸುತ್ತಿದೆ. ಅದು ಮುಗಿದ ಮೇಲೆ ಮತ್ತೆ ಕೇಳಿಸಿಕೊಳ್ಳುತ್ತೇನೆ."
+# en: A call
+a_call = "ಒಂದು ಕರೆ"
+# en: Another app
+another_app = "ಬೇರೊಂದು ಆ್ಯಪ್"
+
+# en: Listening
+listening = "ಕೇಳಿಸಿಕೊಳ್ಳುತ್ತಿದೆ"
+# en: Muted. Unmute it in the menu of Dardo.
+muted = "ಮ್ಯೂಟ್ ಆಗಿದೆ. Dardo ಮೆನುವಿನಲ್ಲಿ ಅನ್‌ಮ್ಯೂಟ್ ಮಾಡಿ."
+# en: Muted. Press {drawn_keys} to unmute.
+muted_with_keys = "ಮ್ಯೂಟ್ ಆಗಿದೆ. ಅನ್‌ಮ್ಯೂಟ್ ಮಾಡಲು {drawn_keys} ಒತ್ತಿ."
+
+# en: First see what is sent
+first_see = "Dardo ಏನನ್ನು ಕಳುಹಿಸುತ್ತದೆ, ಮೊದಲು ನೋಡಿ"
+# en: Still starting
+still_starting = "ಇನ್ನೂ ಶುರುವಾಗುತ್ತಿದೆ"
+
+# en: Could not save your settings
+settings_not_saved.short = "ನಿಮ್ಮ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಸೇವ್ ಮಾಡಲಾಗಲಿಲ್ಲ"
+# en: Dardo could not save your settings: {why}.
+settings_not_saved.full = "ನಿಮ್ಮ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಸೇವ್ ಮಾಡಲು Dardo ಗೆ ಆಗಲಿಲ್ಲ: {why}."
+# en: Could not save what it remembers
+memory_not_saved.short = "ನೆನಪಿಟ್ಟಿದ್ದನ್ನು ಸೇವ್ ಮಾಡಲಾಗಲಿಲ್ಲ"
+# en: Dardo could not save what it remembers: {why}.
+memory_not_saved.full = "ತಾನು ನೆನಪಿಟ್ಟಿದ್ದನ್ನು ಸೇವ್ ಮಾಡಲು Dardo ಗೆ ಆಗಲಿಲ್ಲ: {why}."
+# en: Could not save what you say
+voice_not_saved.short = "ನೀವು ಹೇಳುವುದನ್ನು ಸೇವ್ ಮಾಡಲಾಗಲಿಲ್ಲ"
+# en: Dardo could not save what you say: {why}.
+voice_not_saved.full = "ನೀವು ಹೇಳುವುದನ್ನು ಸೇವ್ ಮಾಡಲು Dardo ಗೆ ಆಗಲಿಲ್ಲ: {why}."
+# en: Could not delete the record
+record_not_deleted.short = "ಇತಿಹಾಸವನ್ನು ಅಳಿಸಲಾಗಲಿಲ್ಲ"
+# en: Dardo cannot delete the record: {why}.
+record_not_deleted.full = "ಇತಿಹಾಸವನ್ನು ಅಳಿಸಲು Dardo ಗೆ ಆಗಲಿಲ್ಲ: {why}."
+# en: Could not delete what is recorded
+voice_not_deleted.short = "ರೆಕಾರ್ಡಿಂಗ್‌ಗಳನ್ನು ಅಳಿಸಲಾಗಲಿಲ್ಲ"
+# en: Dardo could not delete what is recorded: {why}.
+voice_not_deleted.full = "ರೆಕಾರ್ಡಿಂಗ್‌ಗಳನ್ನು ಅಳಿಸಲು Dardo ಗೆ ಆಗಲಿಲ್ಲ: {why}."
+# en: Could not delete all
+not_all_deleted = "ಎಲ್ಲವನ್ನೂ ಅಳಿಸಲಾಗಲಿಲ್ಲ"
+# en: Dardo cannot delete its notes: {why}.
+notes_not_deleted = "ತನ್ನ ನೋಟ್ಸ್ ಅಳಿಸಲು Dardo ಗೆ ಆಗಲಿಲ್ಲ: {why}."
+# en: Dardo cannot delete the diary: {why}.
+diary_not_deleted = "ತನ್ನ ಡೈರಿಯನ್ನು ಅಳಿಸಲು Dardo ಗೆ ಆಗಲಿಲ್ಲ: {why}."
+# en: Dardo cannot delete the old list of tasks: {why}.
+tasks_not_deleted = "ಕೆಲಸಗಳ ಹಳೆಯ ಪಟ್ಟಿಯನ್ನು ಅಳಿಸಲು Dardo ಗೆ ಆಗಲಿಲ್ಲ: {why}."
+
+# en: Report this
+report_it = "ಇದನ್ನು ರಿಪೋರ್ಟ್ ಮಾಡಿ"
+
+# en: 🎉 Updated to {version}
+updated = "🎉 {version} ಆವೃತ್ತಿಗೆ ಅಪ್‌ಡೇಟ್ ಆಗಿದೆ"
+# en: 🎉 Updated to {version}. Still muted: press {drawn_keys} to unmute
+updated_and_muted = "🎉 {version} ಆವೃತ್ತಿಗೆ ಅಪ್‌ಡೇಟ್ ಆಗಿದೆ. ಇನ್ನೂ ಮ್ಯೂಟ್ ಆಗಿಯೇ ಇದೆ: ಅನ್‌ಮ್ಯೂಟ್ ಮಾಡಲು {drawn_keys} ಒತ್ತಿ"
+# en: Dardo cannot update itself here
+cannot_update = "ಇಲ್ಲಿ Dardo ಅಪ್‌ಡೇಟ್ ಆಗಲು ಸಾಧ್ಯವಿಲ್ಲ"
+# en: Version {version} is out, and Dardo cannot update itself where it is. Quit it, move it to Applications and open it there.
+move_it = "{version} ಆವೃತ್ತಿ ಬಂದಿದೆ. ಆದರೆ ಈಗ ಇರುವ ಜಾಗದಲ್ಲಿ Dardo ಅಪ್‌ಡೇಟ್ ಆಗಲು ಸಾಧ್ಯವಿಲ್ಲ. ಅದನ್ನು ಕ್ವಿಟ್ ಮಾಡಿ, Applications ಫೋಲ್ಡರ್‌ಗೆ ಸರಿಸಿ, ಅಲ್ಲಿಂದ ತೆರೆಯಿರಿ."
+# en: Version {version} is out, and Dardo cannot update itself where it is. Quit it, copy it to a folder “Applications” in your home folder and open it there.
+move_it_home = "{version} ಆವೃತ್ತಿ ಬಂದಿದೆ. ಆದರೆ ಈಗ ಇರುವ ಜಾಗದಲ್ಲಿ Dardo ಅಪ್‌ಡೇಟ್ ಆಗಲು ಸಾಧ್ಯವಿಲ್ಲ. ಅದನ್ನು ಕ್ವಿಟ್ ಮಾಡಿ, ನಿಮ್ಮ ಹೋಮ್ ಫೋಲ್ಡರ್‌ನಲ್ಲಿ “Applications” ಎಂಬ ಫೋಲ್ಡರ್‌ಗೆ ಕಾಪಿ ಮಾಡಿ, ಅಲ್ಲಿಂದ ತೆರೆಯಿರಿ."
+
+[claude]
+# en: Claude Code is not here yet
+is_missing = "Claude Code ಇನ್ನೂ ಇಲ್ಲಿ ಇಲ್ಲ"
+# en: Sign in to Claude Code
+is_signed_out = "Claude Code ಗೆ ಸೈನ್ ಇನ್ ಮಾಡಿ"
+# en: Could not add Dardo to Claude Code
+was_not_told = "Claude Code ಗೆ Dardo ಸೇರಿಸಲಾಗಲಿಲ್ಲ"
+
+# en: Dardo thinks with Claude Code, which is not on this Mac yet. It needs a paid Claude plan.
+needs_it = "Dardo ಯೋಚಿಸುವುದು Claude Code ಮೂಲಕ. ಅದು ಇನ್ನೂ ಈ Mac ನಲ್ಲಿ ಇಲ್ಲ. ಅದಕ್ಕೆ ಪೇಯ್ಡ್ Claude ಪ್ಲಾನ್ ಬೇಕು."
+# en: Claude Code comes from Anthropic. When it is here, your browser opens so that you can sign in.
+comes = "Claude Code ಬರುವುದು Anthropic ನಿಂದ. ಅದು ಇಲ್ಲಿಗೆ ಬಂದ ಮೇಲೆ, ನೀವು ಸೈನ್ ಇನ್ ಮಾಡಲು ನಿಮ್ಮ ಬ್ರೌಸರ್ ತೆರೆಯುತ್ತದೆ."
+# en: Claude Code is not here yet. {why}
+did_not_come = "Claude Code ಇನ್ನೂ ಇಲ್ಲಿ ಇಲ್ಲ. {why}"
+# en: Dardo thinks with Claude Code. Sign in with your Claude plan.
+needs_an_account = "Dardo ಯೋಚಿಸುವುದು Claude Code ಮೂಲಕ. ನಿಮ್ಮ Claude ಪ್ಲಾನ್‌ನೊಂದಿಗೆ ಸೈನ್ ಇನ್ ಮಾಡಿ."
+# en: {why} Dardo thinks with Claude Code, which needs a paid Claude plan. Sign in again.
+did_not_sign_in = "{why} Dardo ಯೋಚಿಸುವುದು Claude Code ಮೂಲಕ. ಅದಕ್ಕೆ ಪೇಯ್ಡ್ Claude ಪ್ಲಾನ್ ಬೇಕು. ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ."
+
+# en: Dardo does not find it.
+not_found = "ಅದು Dardo ಗೆ ಸಿಗುತ್ತಿಲ್ಲ."
+# en: There is no bash here.
+no_bash = "ಇಲ್ಲಿ bash ಇಲ್ಲ."
+# en: Its installer ended without it.
+ended_without_it = "ಅದನ್ನು ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡದೆಯೇ ಅದರ ಇನ್‌ಸ್ಟಾಲರ್ ಮುಗಿದಿದೆ."
+# en: This Mac does not reach claude.ai.
+unreachable = "ಈ Mac ಗೆ claude.ai ಸಂಪರ್ಕಿಸಲು ಆಗುತ್ತಿಲ್ಲ."
+# en: It takes too long.
+too_slow = "ತುಂಬಾ ಸಮಯ ತೆಗೆದುಕೊಳ್ಳುತ್ತಿದೆ."
+# en: It does not start: {why}.
+does_not_start = "ಅದು ಶುರುವಾಗುತ್ತಿಲ್ಲ: {why}."
+# en: Nobody signed in.
+nobody_signed_in = "ಯಾರೂ ಸೈನ್ ಇನ್ ಮಾಡಿಲ್ಲ."
+# en: Its installer says: {said}
+installer_says = "ಅದರ ಇನ್‌ಸ್ಟಾಲರ್ ಹೇಳುವುದು: {said}"
+# en: Its installer does not say why.
+installer_does_not_say = "ಏಕೆ ಎಂದು ಅದರ ಇನ್‌ಸ್ಟಾಲರ್ ಹೇಳುತ್ತಿಲ್ಲ."
+# en: Claude Code says: {said}
+says = "Claude Code ಹೇಳುವುದು: {said}"
+# en: Claude Code does not say why.
+does_not_say = "ಏಕೆ ಎಂದು Claude Code ಹೇಳುತ್ತಿಲ್ಲ."
+
+[unseen]
+# en: macOS lets Dardo see your screen, but no picture of it has come.
+none_came = "ನಿಮ್ಮ ಸ್ಕ್ರೀನ್ ನೋಡಲು macOS Dardo ಗೆ ಅನುಮತಿ ನೀಡಿದೆ, ಆದರೆ ಸ್ಕ್ರೀನ್‌ನ ಯಾವ ಚಿತ್ರವೂ ಬಂದಿಲ್ಲ."
+# en: macOS sends pictures of your screen that Dardo cannot read.
+cannot_be_read = "macOS ನಿಮ್ಮ ಸ್ಕ್ರೀನ್‌ನ ಚಿತ್ರಗಳನ್ನು ಕಳುಹಿಸುತ್ತಿದೆ, ಆದರೆ ಅವುಗಳನ್ನು ಓದಲು Dardo ಗೆ ಆಗುತ್ತಿಲ್ಲ."
+# en: What does not need to see it still works, such as opening an app.
+still_works = "ಸ್ಕ್ರೀನ್ ನೋಡುವ ಅಗತ್ಯವಿಲ್ಲದ ಕೆಲಸಗಳು ಈಗಲೂ ಆಗುತ್ತವೆ, ಉದಾಹರಣೆಗೆ ಒಂದು ಆ್ಯಪ್ ತೆರೆಯುವುದು."
+
+# en: I asked for a picture
+asked = "ನಾನು ಒಂದು ಚಿತ್ರ ಕೇಳಿದೆ"
+# en: I asked for a picture of {picture} of a screen of {screen}
+asked_for = "{screen} ಅಳತೆಯ ಸ್ಕ್ರೀನ್‌ನ ಚಿತ್ರವನ್ನು {picture} ಅಳತೆಯಲ್ಲಿ ಕೇಳಿದೆ"
+# en: {asked}: none came in {count} second
+none_in.one = "{asked}: {count} ಸೆಕೆಂಡಿನಲ್ಲಿ ಯಾವುದೂ ಬರಲಿಲ್ಲ"
+# en: {asked}: none came in {count} seconds
+none_in.other = "{asked}: {count} ಸೆಕೆಂಡುಗಳಲ್ಲಿ ಯಾವುದೂ ಬರಲಿಲ್ಲ"
+# en: {asked}: what came cannot be read
+came_unreadable = "{asked}: ಬಂದಿದ್ದನ್ನು ಓದಲು ಆಗಲಿಲ್ಲ"
+# en: macOS failed to record the screen, and I asked again
+asked_again = "macOS ಗೆ ಸ್ಕ್ರೀನ್ ರೆಕಾರ್ಡ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ, ನಾನು ಮತ್ತೆ ಕೇಳಿದೆ"
+
+# en: I see your screen now.
+sees_now = "ಈಗ ನಿಮ್ಮ ಸ್ಕ್ರೀನ್ ನನಗೆ ಕಾಣಿಸುತ್ತಿದೆ."
+
+# en: macOS could not record the screen. Quit and open Dardo again.
+record_failed = "macOS ಗೆ ಸ್ಕ್ರೀನ್ ರೆಕಾರ್ಡ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ. Dardo ಕ್ವಿಟ್ ಮಾಡಿ, ಮತ್ತೆ ತೆರೆಯಿರಿ."
+# en: The app that Dardo looks at shows no window.
+no_window = "Dardo ನೋಡುವ ಆ್ಯಪ್‌ನಲ್ಲಿ ಯಾವ ವಿಂಡೋ ಕೂಡ ಇಲ್ಲ."
+# en: The app that Dardo looks at is closed.
+app_ended = "Dardo ನೋಡುವ ಆ್ಯಪ್ ಮುಚ್ಚಿದೆ."
+# en: macOS stopped it: {says}
+record_stopped = "macOS ಅದನ್ನು ನಿಲ್ಲಿಸಿತು: {says}"
+
+# en: Allow Accessibility to share the screen
+needs_accessibility = "ಸ್ಕ್ರೀನ್ ಕಳುಹಿಸಲು Accessibility ಬೇಕು"
+# en: Something asks for a password, so Dardo does not look at the screen. Close it to go on, or say “escape”.
+something_asks = "ಪಾಸ್‌ವರ್ಡ್ ಕೇಳುವ ಏನೋ ತೆರೆದಿದೆ, ಹಾಗಾಗಿ Dardo ಸ್ಕ್ರೀನ್ ನೋಡುತ್ತಿಲ್ಲ. ಮುಂದುವರಿಯಲು ಅದನ್ನು ಮುಚ್ಚಿ, ಅಥವಾ “escape” ಎಂದು ಹೇಳಿ."
+# en: The app in front is busy, and Dardo waits: a field in it is for nobody to see.
+app_is_busy = "ಮುಂದಿರುವ ಆ್ಯಪ್ ಬ್ಯುಸಿಯಾಗಿದೆ, ಹಾಗಾಗಿ Dardo ಕಾಯುತ್ತಿದೆ: ಯಾರೂ ನೋಡಬಾರದ ಒಂದು ಬಾಕ್ಸ್ ಅದರಲ್ಲಿದೆ."
+# en: Screen paused: a password field is focused
+in_a_password_field = "ಪಾಸ್‌ವರ್ಡ್ ಬಾಕ್ಸ್: ಸ್ಕ್ರೀನ್ ನೋಡುತ್ತಿಲ್ಲ"
+# en: Dardo can't check this page for password fields. Click into the page to continue.
+page_unknown = "ಮುಂದುವರಿಯಲು ಪುಟದಲ್ಲಿ ಕ್ಲಿಕ್ ಮಾಡಿ. ಅದರಲ್ಲಿ ಪಾಸ್‌ವರ್ಡ್ ಬಾಕ್ಸ್‌ಗಳಿವೆಯೇ ಎಂದು ನೋಡಲು Dardo ಗೆ ಆಗುತ್ತಿಲ್ಲ."
+# en: This page is too large to check for password fields. Click into a field to continue.
+page_too_large = "ಮುಂದುವರಿಯಲು ಒಂದು ಬಾಕ್ಸ್ ಕ್ಲಿಕ್ ಮಾಡಿ. ಈ ಪುಟ ತುಂಬಾ ದೊಡ್ಡದು, ಹಾಗಾಗಿ ಪಾಸ್‌ವರ್ಡ್ ಬಾಕ್ಸ್‌ಗಳಿವೆಯೇ ಎಂದು ನೋಡಲು ಆಗುತ್ತಿಲ್ಲ."
+# en: Dardo can't see this page's content, so it can't check it for password fields.
+page_hidden = "ಈ ಪುಟದಲ್ಲಿ ಏನಿದೆ ಎಂದು ಕಾಣಿಸುತ್ತಿಲ್ಲ, ಹಾಗಾಗಿ ಪಾಸ್‌ವರ್ಡ್ ಬಾಕ್ಸ್‌ಗಳಿವೆಯೇ ಎಂದು ನೋಡಲು Dardo ಗೆ ಆಗುತ್ತಿಲ್ಲ."
+# en: Dardo could not follow the app to another place and tries again. If that does not help, quit and open Dardo again.
+cannot_follow = "ಆ್ಯಪ್ ಹಿಂಬಾಲಿಸಲು Dardo ಗೆ ಆಗಲಿಲ್ಲ: ಅದು ಬೇರೆ ಜಾಗಕ್ಕೆ ಹೋಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತಿದೆ. ಅದರಿಂದ ಸರಿಹೋಗದಿದ್ದರೆ, Dardo ಕ್ವಿಟ್ ಮಾಡಿ ಮತ್ತೆ ತೆರೆಯಿರಿ."
+
+[welcome]
+# en: Say “open Notes”
+open = "“open Notes” ಎಂದು ಹೇಳಿ"
+# en: Say “write a shopping list”
+write = "“write a shopping list” ಎಂದು ಹೇಳಿ"
+# en: Mute me with Control twice, and twice again
+mute_with_control = "ಮ್ಯೂಟ್ ಮಾಡಲು Control ಎರಡು ಬಾರಿ, ಅನ್‌ಮ್ಯೂಟ್ ಮಾಡಲು ಮತ್ತೆ ಎರಡು ಬಾರಿ"
+# en: Mute me with {keys}, and once again
+mute = "ಮ್ಯೂಟ್ ಮಾಡಲು {keys}, ಅನ್‌ಮ್ಯೂಟ್ ಮಾಡಲು ಮತ್ತೊಮ್ಮೆ"
+# en: If something fails, say “report this”
+report = "ಏನಾದರೂ ಸರಿಯಾಗಿ ಆಗದಿದ್ದರೆ, “report this” ಎಂದು ಹೇಳಿ"
+
+# en: Getting ready to hear you, {percent}%
+loads = "ನೀವು ಹೇಳುವುದನ್ನು ಕೇಳಲು ಸಿದ್ಧವಾಗುತ್ತಿದೆ, {percent}%"
+# en: Dim: I can’t hear you yet
+not_yet = "ಲೈಟ್ ಡಿಮ್ ಆಗಿದೆ: ನೀವು ಹೇಳುವುದು ನನಗೆ ಇನ್ನೂ ಕೇಳಿಸುತ್ತಿಲ್ಲ"
+# en: Turn on Dardo
+click_here = "Dardo ಆನ್ ಮಾಡಿ"
+
+# en: I live up here.
+home = "ನಾನು ಇಲ್ಲೇ ಮೇಲೆ ಇರುತ್ತೇನೆ."
+# en: I live up here. {drawn_keys} mutes me.
+home_with_keys = "ನಾನು ಇಲ್ಲೇ ಮೇಲೆ ಇರುತ್ತೇನೆ. {drawn_keys} ಒತ್ತಿದರೆ ಮ್ಯೂಟ್ ಆಗುತ್ತೇನೆ."
+# en: My icon does not show in the menu bar.
+no_home = "ಮೆನು ಬಾರ್‌ನಲ್ಲಿ ನನ್ನ ಐಕಾನ್ ಕಾಣಿಸುತ್ತಿಲ್ಲ."
+# en: My icon does not show in the menu bar. {drawn_keys} opens my menu.
+no_home_with_keys = "ಮೆನು ಬಾರ್‌ನಲ್ಲಿ ನನ್ನ ಐಕಾನ್ ಕಾಣಿಸುತ್ತಿಲ್ಲ. {drawn_keys} ಒತ್ತಿದರೆ ನನ್ನ ಮೆನು ತೆರೆಯುತ್ತದೆ."
+
+[whats_new]
+# en: What’s new
+title = "ಹೊಸತೇನಿದೆ"
+# en: Say “press Save”: the button is pressed at once
+press_a_button = "“press Save” ಎಂದು ಹೇಳಿ: Dardo ಆ ಬಟನ್ ಅನ್ನು ತಕ್ಷಣ ಒತ್ತುತ್ತದೆ"
+# en: See all of Dardo in one window: say “open Dardo’s settings”
+one_window = "ಇಡೀ Dardo ಅನ್ನು ಒಂದೇ ವಿಂಡೋದಲ್ಲಿ ನೋಡಿ: “open Dardo’s settings” ಎಂದು ಹೇಳಿ"
+# en: Say “remember that I like short answers”
+remember = "“remember that I like short answers” (ನನಗೆ ಚಿಕ್ಕ ಉತ್ತರಗಳು ಇಷ್ಟ ಎಂದು ನೆನಪಿಡು) ಎಂದು ಹೇಳಿ"
+# en: Say “press New Window”: no menu opens
+press_in_a_menu = "“press New Window” ಎಂದು ಹೇಳಿ: ಯಾವ ಮೆನುವೂ ತೆರೆಯದೆ ಅದು ಆಗುತ್ತದೆ"
+# en: Open a note with steps, and say “do what this note says”
+steps_of_a_note = "ಹಂತಗಳಿರುವ ಒಂದು ನೋಟ್ ತೆರೆದು, “do what this note says” (ಈ ನೋಟ್‌ನಲ್ಲಿ ಇರುವುದನ್ನು ಮಾಡು) ಎಂದು ಹೇಳಿ"
+# en: Press {drawn_keys} to talk
+to_talk = "ಮಾತನಾಡಲು {drawn_keys} ಒತ್ತಿ"
+
+[sharing]
+# en: Your screen and your voice stay on this Mac.
+nobody = "ನಿಮ್ಮ ಸ್ಕ್ರೀನ್ ಮತ್ತು ನಿಮ್ಮ ಧ್ವನಿ ಈ Mac ನಲ್ಲೇ ಇರುತ್ತವೆ."
+# en: Dardo listens until you mute it. It sends {what} to Claude, on your plan. Your voice stays on this Mac.
+claude_alone = "ನೀವು ಮ್ಯೂಟ್ ಮಾಡುವವರೆಗೆ Dardo ಕೇಳಿಸಿಕೊಳ್ಳುತ್ತಲೇ ಇರುತ್ತದೆ. {what} ನಿಮ್ಮ ಪ್ಲಾನ್ ಮೂಲಕ Claude ಗೆ ಕಳುಹಿಸುತ್ತದೆ. ನಿಮ್ಮ ಧ್ವನಿ ಈ Mac ನಲ್ಲೇ ಇರುತ್ತದೆ."
+# en: While Live is on, Dardo sends {what} to {to}.
+while_live = "ಕೇಳಿಸಿಕೊಳ್ಳುತ್ತಿರುವಾಗ, {what} Dardo ಕಳುಹಿಸುತ್ತದೆ. ಅವುಗಳನ್ನು ಪಡೆಯುವುದು: {to}."
+# en: When you ask for something, Dardo sends {what} to {to}.
+when_asked = "ನೀವು ಏನನ್ನಾದರೂ ಕೇಳಿದಾಗ, {what} Dardo ಕಳುಹಿಸುತ್ತದೆ. ಅವುಗಳನ್ನು ಪಡೆಯುವುದು: {to}."
+# en: Your voice stays on this Mac.
+voice_stays = "ನಿಮ್ಮ ಧ್ವನಿ ಈ Mac ನಲ್ಲೇ ಇರುತ್ತದೆ."
+# en: About once an hour Dardo asks GitHub for a newer version, and takes only one that its author signed.
+updates = "ಹೊಸ ಆವೃತ್ತಿ ಇದೆಯೇ ಎಂದು Dardo ಸುಮಾರು ಗಂಟೆಗೊಮ್ಮೆ GitHub ಅನ್ನು ಕೇಳುತ್ತದೆ. ಅದನ್ನು ರಚಿಸಿದವರು ಸಹಿ ಮಾಡಿದ ಆವೃತ್ತಿಯನ್ನು ಮಾತ್ರ ತೆಗೆದುಕೊಳ್ಳುತ್ತದೆ."
+
+# en: the words it hears
+words = "ಅದು ಕೇಳಿಸಿಕೊಳ್ಳುವ ಮಾತುಗಳನ್ನು"
+# en: what you told it to remember
+remembered = "ನೀವು ನೆನಪಿಡಲು ಹೇಳಿದ್ದನ್ನು"
+# en: pictures of your screen
+pictures = "ನಿಮ್ಮ ಸ್ಕ್ರೀನ್‌ನ ಚಿತ್ರಗಳನ್ನು"
+# en: the windows of {app}
+windows = "{app} ವಿಂಡೋಗಳನ್ನು"
+# en: the text in them
+text_in_them = "ಅವುಗಳಲ್ಲಿ ಇರುವ ಟೆಕ್ಸ್ಟ್ ಅನ್ನು"
+# en: your screen
+screen = "ನಿಮ್ಮ ಸ್ಕ್ರೀನ್ ಅನ್ನು"
+# en: the text in it
+text_in_it = "ಅದರಲ್ಲಿ ಇರುವ ಟೆಕ್ಸ್ಟ್ ಅನ್ನು"
+# en: your voice
+voice = "ನಿಮ್ಮ ಧ್ವನಿಯನ್ನು"
+# en: what you asked before
+asked_before = "ನೀವು ಹಿಂದೆ ಕೇಳಿದ್ದನ್ನು"
+
+[window]
+# en: Pages
+pages = "ಪುಟಗಳು"
+
+# en: Learn
+learn = "ತಿಳಿದುಕೊಳ್ಳಿ"
+# en: What you can say
+say = "ಏನು ಹೇಳಬಹುದು"
+# en: What’s new
+news = "ಹೊಸತೇನಿದೆ"
+
+# en: Yours
+yours = "ನಿಮ್ಮದು"
+# en: My words
+my_words = "ನನ್ನ ಪದಗಳು"
+# en: Shortcuts
+shortcuts = "ಶಾರ್ಟ್‌ಕಟ್‌ಗಳು"
+# en: History
+history = "ಇತಿಹಾಸ"
+
+# en: Settings
+settings = "ಸೆಟ್ಟಿಂಗ್‌ಗಳು"
+# en: General
+general = "ಸಾಮಾನ್ಯ"
+# en: Before it acts
+before_it_acts = "ಮಾಡುವ ಮೊದಲು"
+# en: Privacy
+privacy = "ಗೌಪ್ಯತೆ"
+
+# en: {version}, up to date
+up_to_date = "{version}, ಇತ್ತೀಚಿನ ಆವೃತ್ತಿ"
+# en: {version}, could not check
+not_checked = "{version}, ಅಪ್‌ಡೇಟ್ ಚೆಕ್ ಆಗಿಲ್ಲ"
+# en: Updating to {version}
+updating = "ಅಪ್‌ಡೇಟ್ ಆಗುತ್ತಿದೆ: {version}"
+# en: {version} is out, get it
+is_out = "{version} ಬಂದಿದೆ, ಪಡೆಯಿರಿ"
+# en: Its home on GitHub
+home = "GitHub ನಲ್ಲಿ ಅದರ ಪುಟ"
+
+# en: Search
+search = "ಹುಡುಕಿ"
+# en: Search what you can say
+search_say = "ಏನು ಹೇಳಬಹುದು ಎಂದು ಹುಡುಕಿ"
+# en: Search your history
+search_history = "ನಿಮ್ಮ ಇತಿಹಾಸದಲ್ಲಿ ಹುಡುಕಿ"
+# en: Back
+back = "ಹಿಂದೆ"
+
+# en: Microphone
+microphone = "ಮೈಕ್"
+# en: System default
+system_default = "ಸಿಸ್ಟಂ ಡೀಫಾಲ್ಟ್"
+# en: One that is not connected
+not_connected = "ಕನೆಕ್ಟ್ ಆಗಿರದ ಮೈಕ್"
+# en: Text size of answers
+text_size = "ಉತ್ತರಗಳ ಅಕ್ಷರದ ಗಾತ್ರ"
+# en: Standard
+standard = "ಸಾಧಾರಣ"
+# en: Large
+large = "ದೊಡ್ಡದು"
+# en: Extra large
+extra_large = "ತುಂಬಾ ದೊಡ್ಡದು"
+# en: Open at login
+at_login = "Mac ಗೆ ಲಾಗಿನ್ ಆದಾಗ ತೆರೆಯಿರಿ"
+# en: Could not turn it on: {why}
+at_login_stays_off = "ಅದನ್ನು ಆನ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ: {why}"
+# en: Could not turn it off: {why}
+at_login_stays_on = "ಅದನ್ನು ಆಫ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ: {why}"
+# en: Approve it in System Settings > General > Login Items & Extensions
+approve_login = "System Settings > General > Login Items & Extensions ನಲ್ಲಿ ಅನುಮತಿಸಿ"
+# en: Let other programs use Dardo
+programs = "Dardo ಬಳಸಲು ಬೇರೆ ಪ್ರೋಗ್ರಾಂಗಳಿಗೆ ಅನುಮತಿಸಿ"
+# en: Add
+add = "ಸೇರಿಸಿ"
+# en: Add to Claude Code
+add_to_claude = "Claude Code ಗೆ ಸೇರಿಸಿ"
+# en: Added
+added = "ಸೇರಿಸಲಾಗಿದೆ"
+# en: Show the arrow beside my mouse
+arrow = "ನನ್ನ ಮೌಸ್ ಪಕ್ಕದಲ್ಲಿ ಬಾಣವನ್ನು ತೋರಿಸಿ"
+# en: Show Dardo in screenshots and recordings
+in_screenshots = "ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಮತ್ತು ರೆಕಾರ್ಡಿಂಗ್‌ಗಳಲ್ಲಿ Dardo ತೋರಿಸಿ"
+# en: Language
+language = "ಭಾಷೆ"
+# en: As this Mac
+as_this_mac = "ಈ Mac ನಲ್ಲಿ ಇರುವಂತೆ"
+
+# en: When it sends, deletes or closes
+when_it_acts = "ಕಳುಹಿಸುವಾಗ, ಅಳಿಸುವಾಗ, ಮುಚ್ಚುವಾಗ"
+# en: Count down
+count_down = "ಕೌಂಟ್‌ಡೌನ್"
+# en: Ask me
+ask_me = "ನನ್ನನ್ನು ಕೇಳಿ"
+# en: At once
+at_once = "ತಕ್ಷಣ ಮಾಡಿ"
+# en: Seconds to cancel
+to_cancel = "ರದ್ದು ಮಾಡಲು ಎಷ್ಟು ಸೆಕೆಂಡು"
+# en: {count} second
+seconds.one = "{count} ಸೆಕೆಂಡು"
+# en: {count} seconds
+seconds.other = "{count} ಸೆಕೆಂಡು"
+# en: What it does without asking me
+without_asking = "ನನ್ನನ್ನು ಕೇಳದೆ ಮಾಡುವ ಕೆಲಸಗಳು"
+# en: Send messages
+sends = "ಮೆಸೇಜ್ ಕಳುಹಿಸುವುದು"
+# en: Pay
+pays = "ಹಣ ಪಾವತಿಸುವುದು"
+# en: Only what you asked for, always with 3 seconds to say “cancel”
+how_it_pays = "ನೀವು ಕೇಳಿದ್ದಕ್ಕೆ ಮಾತ್ರ ಪಾವತಿಸುತ್ತದೆ, “cancel” (ರದ್ದು ಮಾಡು) ಎಂದು ಹೇಳಲು ಯಾವಾಗಲೂ 3 ಸೆಕೆಂಡು ಕೊಡುತ್ತದೆ"
+# en: Type passwords
+signs_in = "ಪಾಸ್‌ವರ್ಡ್ ಟೈಪ್ ಮಾಡುವುದು"
+
+# en: Keep what I ask, what came of it and small pictures, for 14 days
+keep = "ನಾನು ಕೇಳಿದ್ದನ್ನು, ಅದರ ಫಲಿತಾಂಶವನ್ನು ಮತ್ತು ಚಿಕ್ಕ ಚಿತ್ರಗಳನ್ನು 14 ದಿನ ಇಟ್ಟುಕೊಳ್ಳಿ"
+# en: Small pictures of the apps and pages that it opened. They stay on this Mac.
+pictures = "Dardo ತೆರೆದ ಆ್ಯಪ್‌ಗಳ ಮತ್ತು ಪುಟಗಳ ಚಿಕ್ಕ ಚಿತ್ರಗಳು. ಅವು ಈ Mac ನಲ್ಲೇ ಇರುತ್ತವೆ."
+# en: Record my voice, for 7 days
+record = "ನನ್ನ ಧ್ವನಿಯನ್ನು ರೆಕಾರ್ಡ್ ಮಾಡಿ 7 ದಿನ ಇಟ್ಟುಕೊಳ್ಳಿ"
+# en: Less than a minute recorded
+recorded.none = "ಒಂದು ನಿಮಿಷಕ್ಕಿಂತ ಕಡಿಮೆ ರೆಕಾರ್ಡ್ ಆಗಿದೆ"
+# en: {count} minute recorded
+recorded.one = "{count} ನಿಮಿಷ ರೆಕಾರ್ಡ್ ಆಗಿದೆ"
+# en: {count} minutes recorded
+recorded.other = "{count} ನಿಮಿಷ ರೆಕಾರ್ಡ್ ಆಗಿದೆ"
+# en: Delete what is recorded
+delete_recorded = "ರೆಕಾರ್ಡಿಂಗ್‌ಗಳನ್ನು ಅಳಿಸಿ"
+# en: What is sent
+what_is_sent = "Dardo ಏನನ್ನು ಕಳುಹಿಸುತ್ತದೆ"
+# en: Read
+read = "ಓದಿ"
+# en: Read what is sent
+read_what_is_sent = "Dardo ಏನನ್ನು ಕಳುಹಿಸುತ್ತದೆ ಎಂದು ಓದಿ"
+
+# en: Add a word
+add_a_word = "ಒಂದು ಪದ ಸೇರಿಸಿ"
+# en: Add a shortcut
+add_a_shortcut = "ಒಂದು ಶಾರ್ಟ್‌ಕಟ್ ಸೇರಿಸಿ"
+# en: When I say {says}, {means}
+when_i_say = "ನಾನು {says} ಎಂದು ಹೇಳಿದರೆ, {means}"
+# en: mail
+like_says = "mail"
+# en: open Gmail
+like_means = "open Gmail"
+# en: Write it like this: {example}
+write_like = "ಹೀಗೆ ಬರೆಯಿರಿ: {example}"
+# en: “One”, “two”, “three” …
+numbers = "“One”, “two”, “three” …"
+# en: That tab of the terminal
+that_tab = "ಟರ್ಮಿನಲ್‌ನಲ್ಲಿ ಆ ಟ್ಯಾಬ್"
+# en: Change it
+change_it = "ಬದಲಾಯಿಸಿ"
+# en: Remove {it}
+remove = "ತೆಗೆದುಹಾಕಿ: {it}"
+
+# en: What you asked for
+you_asked_for = "ನೀವು ಕೇಳಿದ್ದು"
+# en: Nothing yet
+nothing_yet = "ಇನ್ನೂ ಏನೂ ಇಲ್ಲ"
+# en: Nothing has these words
+none_found = "ಈ ಪದಗಳು ಯಾವುದರಲ್ಲೂ ಇಲ್ಲ"
+# en: Delete all
+delete_all = "ಎಲ್ಲವನ್ನೂ ಅಳಿಸಿ"
+# en: Delete the history, its memory and all recordings?
+deletes_all = "ಇತಿಹಾಸವನ್ನು, Dardo ನೆನಪಿಟ್ಟಿದ್ದನ್ನು ಮತ್ತು ಎಲ್ಲಾ ರೆಕಾರ್ಡಿಂಗ್‌ಗಳನ್ನು ಅಳಿಸಬೇಕೇ?"
+# en: Delete
+delete = "ಅಳಿಸಿ"
+# en: Cancel
+cancel = "ರದ್ದು ಮಾಡಿ"
+# en: Copy
+copy = "ಕಾಪಿ ಮಾಡಿ"
+# en: Show what it would do
+rehearse = "ಏನು ಮಾಡುತ್ತದೆ ಎಂದು ತೋರಿಸಿ"
+# en: Asked
+was_asked = "ಕೇಳಿದ ಸಮಯ"
+# en: Said
+was_said = "ಹೇಳಿದ ಸಮಯ"
+# en: Typed
+was_typed = "ಟೈಪ್ ಮಾಡಿದ ಸಮಯ"
+# en: Started again
+went_on = "ಮತ್ತೆ ಶುರುವಾದ ಸಮಯ"
+# en: {day} {time}
+when.none = "{day} {time}"
+# en: {day} {time}, in {app}
+when.other = "{day} {time}, {app}"
+# en: Took
+took = "ತೆಗೆದುಕೊಂಡ ಸಮಯ"
+
+[keys]
+# en: Control twice
+control_twice = "Control ಎರಡು ಬಾರಿ"
+# en: Esc twice
+esc_twice = "Esc ಎರಡು ಬಾರಿ"
+# en: {key} twice
+twice = "{key} ಎರಡು ಬಾರಿ"
+
+# en: Mute and unmute
+mutes = "ಮ್ಯೂಟ್ ಮತ್ತು ಅನ್‌ಮ್ಯೂಟ್"
+# en: Other keys…
+others = "ಬೇರೆ ಕೀಗಳು…"
+# en: Press {drawn_keys}
+press = "{drawn_keys} ಒತ್ತಿ"
+# en: Cancel
+cancel = "ರದ್ದು ಮಾಡಿ"
+# en: Press Control twice to mute, and twice again to unmute. To say one thing while muted, keep it down the second time.
+how_with_control = "ಮ್ಯೂಟ್ ಮಾಡಲು Control ಅನ್ನು ಎರಡು ಬಾರಿ ಒತ್ತಿ, ಅನ್‌ಮ್ಯೂಟ್ ಮಾಡಲು ಮತ್ತೆ ಎರಡು ಬಾರಿ ಒತ್ತಿ. ಮ್ಯೂಟ್ ಆಗಿರುವಾಗ ಒಂದೇ ಒಂದು ಮಾತು ಹೇಳಲು, ಎರಡನೇ ಬಾರಿ ಒತ್ತಿದಾಗ ಅದನ್ನು ಬಿಡದೆ ಹಿಡಿದುಕೊಳ್ಳಿ."
+# en: Press {keys} to mute, and once more to unmute. To say one thing while muted, hold them down.
+how = "ಮ್ಯೂಟ್ ಮಾಡಲು {keys} ಒತ್ತಿ, ಅನ್‌ಮ್ಯೂಟ್ ಮಾಡಲು ಮತ್ತೊಮ್ಮೆ ಒತ್ತಿ. ಮ್ಯೂಟ್ ಆಗಿರುವಾಗ ಒಂದೇ ಒಂದು ಮಾತು ಹೇಳಲು, ಅವುಗಳನ್ನು ಒತ್ತಿ ಹಿಡಿದುಕೊಳ್ಳಿ."
+
+# en: Press another key with them, such as Space or a letter.
+one_alone = "ಅವುಗಳ ಜೊತೆಗೆ Space ಅಥವಾ ಒಂದು ಅಕ್ಷರದಂತಹ ಇನ್ನೊಂದು ಕೀಯನ್ನೂ ಒತ್ತಿ."
+# en: Esc is kept for stopping: Esc twice always stops everything.
+stops = "Esc ಇರುವುದು ನಿಲ್ಲಿಸಲು: Esc ಅನ್ನು ಎರಡು ಬಾರಿ ಒತ್ತಿದರೆ ಯಾವಾಗಲೂ ಎಲ್ಲವೂ ನಿಲ್ಲುತ್ತದೆ."
+# en: {keys} is already a Dardo shortcut. Each one needs its own keys.
+are_ours = "{keys} ಈಗಾಗಲೇ ಒಂದು Dardo ಶಾರ್ಟ್‌ಕಟ್. ಪ್ರತಿಯೊಂದಕ್ಕೂ ಬೇರೆ ಬೇರೆ ಕೀಗಳು ಬೇಕು."
+# en: Add ⌃, ⌥ or ⌘ so normal typing never triggers it.
+would_type = "ಎಂದಿನಂತೆ ಟೈಪ್ ಮಾಡುವಾಗ ಅದು ತಪ್ಪಾಗಿ ಶುರುವಾಗದಂತೆ ⌃, ⌥ ಅಥವಾ ⌘ ಸೇರಿಸಿ."
+# en: {keys} is used by macOS for {does}.
+are_of_macos = "{does} macOS {keys} ಬಳಸುತ್ತದೆ."
+# en: macOS starts its own dictation with Control twice. Pick other keys, or turn that off in System Settings > Keyboard.
+dictates = "Control ಅನ್ನು ಎರಡು ಬಾರಿ ಒತ್ತಿದರೆ macOS ತನ್ನದೇ ಡಿಕ್ಟೇಶನ್ ಶುರು ಮಾಡುತ್ತದೆ. ಬೇರೆ ಕೀಗಳನ್ನು ಆರಿಸಿ, ಅಥವಾ System Settings > Keyboard ನಲ್ಲಿ ಅದನ್ನು ಆಫ್ ಮಾಡಿ."
+# en: Another app uses {keys}. Pick other keys.
+are_taken = "ಬೇರೊಂದು ಆ್ಯಪ್ {keys} ಬಳಸುತ್ತಿದೆ. ಬೇರೆ ಕೀಗಳನ್ನು ಆರಿಸಿ."
+
+[keys.names]
+# en: Control
+control = "Control"
+# en: Option
+option = "Option"
+# en: Shift
+shift = "Shift"
+# en: Command
+command = "Command"
+# en: Space
+space = "Space"
+# en: Return
+returns = "Return"
+# en: Tab
+tab = "Tab"
+# en: Esc
+esc = "Esc"
+# en: Delete
+delete = "Delete"
+# en: Fwd Delete
+forward_delete = "Fwd Delete"
+# en: Home
+home = "Home"
+# en: End
+end = "End"
+# en: Page Up
+page_up = "Page Up"
+# en: Page Down
+page_down = "Page Down"
+# en: Caps Lock
+caps_lock = "Caps Lock"
+# en: Help
+help = "Help"
+# en: Mute
+mute = "Mute"
+# en: Volume Up
+volume_up = "Volume Up"
+# en: Volume Down
+volume_down = "Volume Down"
+# en: Brightness Up
+brightness_up = "Brightness Up"
+# en: Brightness Down
+brightness_down = "Brightness Down"
+# en: Play/Pause
+play = "Play/Pause"
+# en: Next Track
+next_track = "Next Track"
+# en: Previous Track
+previous_track = "Previous Track"
+# en: Key {number}
+numbered = "ಕೀ {number}"
+
+[keys.used_for]
+# en: Spotlight
+spotlight = "Spotlight ತೆರೆಯಲು"
+# en: switching the keyboard
+switching_the_keyboard = "ಕೀಬೋರ್ಡ್ ಬದಲಾಯಿಸಲು"
+# en: Finder search
+searching_in_finder = "Finder ನಲ್ಲಿ ಹುಡುಕಲು"
+# en: Emoji & Symbols
+emoji = "ಎಮೋಜಿ ಮತ್ತು ಚಿಹ್ನೆಗಳನ್ನು ಸೇರಿಸಲು"
+# en: the app switcher
+switching_the_app = "ಆ್ಯಪ್‌ಗಳ ನಡುವೆ ಬದಲಾಯಿಸಲು"
+# en: switching windows
+switching_the_window = "ವಿಂಡೋಗಳ ನಡುವೆ ಬದಲಾಯಿಸಲು"
+# en: Quit
+quitting = "ಆ್ಯಪ್ ಕ್ವಿಟ್ ಮಾಡಲು"
+# en: Log Out
+logging_out = "Mac ನಿಂದ ಲಾಗ್ ಔಟ್ ಆಗಲು"
+# en: Lock Screen
+locking_the_screen = "ಸ್ಕ್ರೀನ್ ಲಾಕ್ ಮಾಡಲು"
+# en: Close Window
+closing_the_window = "ವಿಂಡೋ ಮುಚ್ಚಲು"
+# en: Hide
+hiding = "ಆ್ಯಪ್ ಮರೆಮಾಡಲು"
+# en: Hide Others
+hiding_the_others = "ಬೇರೆ ಆ್ಯಪ್‌ಗಳನ್ನು ಮರೆಮಾಡಲು"
+# en: Minimize
+minimizing = "ವಿಂಡೋ ಮಿನಿಮೈಸ್ ಮಾಡಲು"
+# en: Settings in every app
+opening_the_settings = "ಯಾವುದೇ ಆ್ಯಪ್‌ನ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ತೆರೆಯಲು"
+# en: Full Screen
+filling_the_screen = "ಫುಲ್ ಸ್ಕ್ರೀನ್ ಮಾಡಲು"
+# en: Copy
+copying = "ಕಾಪಿ ಮಾಡಲು"
+# en: Paste
+pasting = "ಪೇಸ್ಟ್ ಮಾಡಲು"
+# en: Cut
+cutting = "ಕಟ್ ಮಾಡಲು"
+# en: Undo
+undoing = "ಅನ್‌ಡೂ ಮಾಡಲು"
+# en: Redo
+redoing = "ರೀಡೂ ಮಾಡಲು"
+# en: Select All
+selecting_all = "ಎಲ್ಲವನ್ನೂ ಸೆಲೆಕ್ಟ್ ಮಾಡಲು"
+# en: Save
+saving = "ಸೇವ್ ಮಾಡಲು"
+# en: Print
+printing = "ಪ್ರಿಂಟ್ ಮಾಡಲು"
+# en: New
+making_a_new_one = "ಹೊಸದೊಂದನ್ನು ಶುರು ಮಾಡಲು"
+# en: Open
+opening = "ಒಂದು ಫೈಲ್ ತೆರೆಯಲು"
+# en: Find
+finding = "ಹುಡುಕಲು"
+# en: New Tab
+opening_a_tab = "ಹೊಸ ಟ್ಯಾಬ್ ತೆರೆಯಲು"
+# en: Screenshot
+taking_a_screenshot = "ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ತೆಗೆಯಲು"
+# en: Help
+helping = "ಸಹಾಯವನ್ನು ತೆರೆಯಲು"
+# en: Mission Control
+mission_control = "Mission Control ತೆರೆಯಲು"
+# en: App Exposé
+app_expose = "App Exposé ತೆರೆಯಲು"
+# en: switching Spaces
+switching_the_space = "Spaces ನಡುವೆ ಬದಲಾಯಿಸಲು"
+
+[orders]
+# en: Not understood
+not_understood = "ಅರ್ಥವಾಗಲಿಲ್ಲ"
+# en: Without words
+without_words = "ಮಾತುಗಳಿಲ್ಲ"
+# en: {who}: {said}
+who_said = "{who}: {said}"
+# en: Another program
+another_program = "ಬೇರೊಂದು ಪ್ರೋಗ್ರಾಂ"
+# en: {count} hidden letter
+hidden.one = "ಮರೆಮಾಡಿದ {count} ಅಕ್ಷರ"
+# en: {count} hidden letters
+hidden.other = "ಮರೆಮಾಡಿದ {count} ಅಕ್ಷರಗಳು"
+
+[orders.ended]
+# en: Done
+done = "ಮುಗಿಯಿತು"
+# en: It answered you
+answered_you = "ನಿಮಗೆ ಉತ್ತರ ಕೊಟ್ಟಿತು"
+# en: It answered
+answered = "ಉತ್ತರ ಕೊಟ್ಟಿತು"
+# en: It asked you something
+asked_you = "ನಿಮ್ಮನ್ನು ಏನೋ ಕೇಳಿತು"
+# en: It asked something
+asked = "ಏನೋ ಕೇಳಿತು"
+# en: It was for somebody else
+for_somebody_else = "ಅದು ಬೇರೆಯವರಿಗೆ ಹೇಳಿದ ಮಾತು"
+# en: You went on before it was done
+went_on = "ಅದು ಮುಗಿಯುವ ಮೊದಲೇ ನೀವು ಬೇರೆಯದಕ್ಕೆ ಹೋದಿರಿ"
+# en: It did not work
+failed = "ಕೆಲಸ ಆಗಲಿಲ್ಲ"
+# en: You stopped it with Esc
+by_esc = "ನೀವು Esc ಒತ್ತಿ ನಿಲ್ಲಿಸಿದಿರಿ"
+# en: You stopped it by voice
+by_voice = "ನೀವು ಧ್ವನಿ ಮೂಲಕ ನಿಲ್ಲಿಸಿದಿರಿ"
+# en: You stopped it
+by_hand = "ನೀವು ನಿಲ್ಲಿಸಿದಿರಿ"
+# en: It was stopped
+stopped = "ನಿಲ್ಲಿಸಲಾಯಿತು"
+
+[orders.did]
+# en: Clicked
+clicked.none = "ಕ್ಲಿಕ್ ಮಾಡಿತು"
+# en: Clicked {it}
+clicked.other = "ಕ್ಲಿಕ್ ಮಾಡಿತು: {it}"
+# en: Double-clicked
+double_clicked.none = "ಡಬಲ್ ಕ್ಲಿಕ್ ಮಾಡಿತು"
+# en: Double-clicked {it}
+double_clicked.other = "ಡಬಲ್ ಕ್ಲಿಕ್ ಮಾಡಿತು: {it}"
+# en: Went to something
+went_to.none = "ಎಲ್ಲಿಗೋ ಹೋಯಿತು"
+# en: Went to {it}
+went_to.other = "ಇಲ್ಲಿಗೆ ಹೋಯಿತು: {it}"
+# en: Typed {text}
+typed.none = "ಟೈಪ್ ಮಾಡಿತು: {text}"
+# en: Typed {text} in {into}
+typed.other = "{into} ಎಂಬಲ್ಲಿ ಟೈಪ್ ಮಾಡಿತು: {text}"
+
+# en: Pressed {drawn_keys}
+pressed.none = "{drawn_keys} ಒತ್ತಿತು"
+# en: Pressed {drawn_keys} in {into}
+pressed.other = "{into} ಎಂಬಲ್ಲಿ {drawn_keys} ಒತ್ತಿತು"
+# en: Held {drawn_keys}
+held = "{drawn_keys} ಒತ್ತಿ ಹಿಡಿಯಿತು"
+# en: Let go of {drawn_keys}
+let_go = "{drawn_keys} ಬಿಟ್ಟಿತು"
+# en: Pressed {keys}
+pressed_hidden.none = "ಒತ್ತಿತು: {keys}"
+# en: Pressed {keys} in {into}
+pressed_hidden.other = "{into} ಎಂಬಲ್ಲಿ ಒತ್ತಿತು: {keys}"
+# en: Held {it}
+held_it = "ಒತ್ತಿ ಹಿಡಿಯಿತು: {it}"
+# en: Let go of {it}
+let_go_of_it = "ಬಿಟ್ಟಿತು: {it}"
+# en: everything
+everything = "ಎಲ್ಲವನ್ನೂ"
+# en: the mouse button
+mouse_button = "ಮೌಸ್ ಬಟನ್"
+
+# en: Went to the last tab of the terminal
+last_tab = "ಟರ್ಮಿನಲ್‌ನ ಕೊನೆಯ ಟ್ಯಾಬ್‌ಗೆ ಹೋಯಿತು"
+# en: Went to tab {number} of the terminal
+numbered_tab = "ಟರ್ಮಿನಲ್‌ನ ಈ ಟ್ಯಾಬ್‌ಗೆ ಹೋಯಿತು: {number}"
+# en: Chose {command}
+chose = "ಆರಿಸಿತು: {command}"
+# en: Looked at {page}
+looked_at = "ನೋಡಿತು: {page}"
+# en: Opened {it}
+opened = "ತೆರೆಯಿತು: {it}"
+# en: Cancelled what an app asked
+cancelled = "ಒಂದು ಆ್ಯಪ್ ಕೇಳಿದ್ದನ್ನು ರದ್ದು ಮಾಡಿತು"
+# en: Dragged
+dragged = "ಡ್ರ್ಯಾಗ್ ಮಾಡಿತು"
+# en: Moved the pointer
+moved = "ಮೌಸ್ ಪಾಯಿಂಟರ್ ಅನ್ನು ಸರಿಸಿತು"
+# en: Scrolled
+scrolled = "ಸ್ಕ್ರಾಲ್ ಮಾಡಿತು"
+# en: Copied a picture
+copied = "ಒಂದು ಚಿತ್ರವನ್ನು ಕಾಪಿ ಮಾಡಿತು"
+# en: Waited
+waited = "ಕಾದು ನೋಡಿತು"
+# en: Looked closer
+looked_closer = "ಹತ್ತಿರದಿಂದ ನೋಡಿತು"
+# en: Gave you time to look
+gave_time = "ನೋಡಲು ನಿಮಗೆ ಸಮಯ ಕೊಟ್ಟಿತು"
+# en: Stopped what went on
+stopped = "ನಡೆಯುತ್ತಿದ್ದುದನ್ನು ನಿಲ್ಲಿಸಿತು"
+# en: Looked at your list
+looked_at_your_list = "ನಿಮ್ಮ ಪಟ್ಟಿಯನ್ನು ನೋಡಿತು"
+# en: Made a list of {of}
+made_a_list = "ಪಟ್ಟಿ ಮಾಡಿತು, ಹಂತಗಳು: {of}"
+# en: Crossed one off the list
+crossed_off = "ಪಟ್ಟಿಯಲ್ಲಿ ಒಂದನ್ನು ಮುಗಿಸಿತು"
+# en: Skipped one of the list
+skipped_one = "ಪಟ್ಟಿಯಲ್ಲಿ ಒಂದನ್ನು ಬಿಟ್ಟು ಮುಂದೆ ಹೋಯಿತು"
+# en: Could not do one of the list
+one_did_not_work = "ಪಟ್ಟಿಯಲ್ಲಿ ಒಂದನ್ನು ಮಾಡಲು ಆಗಲಿಲ್ಲ"
+# en: Told you something: {what}
+told_you = "ನಿಮಗೆ ಹೇಳಿತು: {what}"
+# en: Said that it was done: {what}
+said_done = "ಮುಗಿಯಿತು ಎಂದು ಹೇಳಿತು: {what}"
+# en: Took a note: {what}
+noted = "ನೋಟ್ ಮಾಡಿಕೊಂಡಿತು: {what}"
+# en: Put it on your list: {what}
+put_on_your_list = "ನಿಮ್ಮ ಪಟ್ಟಿಗೆ ಸೇರಿಸಿತು: {what}"
+# en: Took it off your list: {what}
+took_off_your_list = "ನಿಮ್ಮ ಪಟ್ಟಿಯಿಂದ ತೆಗೆಯಿತು: {what}"
+# en: Will remember it: {what}
+remembered = "ಇದನ್ನು ನೆನಪಿಡುತ್ತದೆ: {what}"
+# en: Forgot it: {what}
+forgot_it = "ಇದನ್ನು ಮರೆತುಬಿಟ್ಟಿತು: {what}"
+# en: Began a task in the background: {what}
+began_a_task = "ಹಿನ್ನೆಲೆಯಲ್ಲಿ ಒಂದು ಕೆಲಸ ಶುರು ಮಾಡಿತು: {what}"
+# en: Learned a word: {word}
+learned = "ಒಂದು ಪದ ಕಲಿಯಿತು: {word}"
+# en: Forgot a word: {word}
+forgot = "ಒಂದು ಪದ ಮರೆತುಬಿಟ್ಟಿತು: {word}"
+# en: Changed your shortcuts
+changed_your_shortcuts = "ನಿಮ್ಮ ಶಾರ್ಟ್‌ಕಟ್‌ಗಳನ್ನು ಬದಲಾಯಿಸಿತು"
+# en: Answered
+answered = "ಉತ್ತರ ಕೊಟ್ಟಿತು"
+
+# en: Pointed at something
+pointed_at.none = "ಏನನ್ನೋ ತೋರಿಸಿತು"
+# en: Pointed at {it}
+pointed_at.other = "ತೋರಿಸಿತು: {it}"
+# en: Highlighted something
+highlighted.none = "ಏನನ್ನೋ ಹೈಲೈಟ್ ಮಾಡಿತು"
+# en: Highlighted {it}
+highlighted.other = "ಹೈಲೈಟ್ ಮಾಡಿತು: {it}"
+# en: Circled something
+circled.none = "ಯಾವುದಕ್ಕೋ ವೃತ್ತ ಹಾಕಿತು"
+# en: Circled {it}
+circled.other = "ವೃತ್ತ ಹಾಕಿತು: {it}"
+# en: Wrote something on the screen
+wrote = "ಸ್ಕ್ರೀನ್ ಮೇಲೆ ಏನೋ ಬರೆಯಿತು"
+# en: Drew something on the screen
+drew = "ಸ್ಕ್ರೀನ್ ಮೇಲೆ ಏನೋ ಚಿತ್ರ ಬಿಡಿಸಿತು"
+# en: Erased a drawing
+erased = "ಬಿಡಿಸಿದ ಚಿತ್ರಗಳಲ್ಲಿ ಒಂದನ್ನು ಅಳಿಸಿತು"
+# en: Cleared the drawings
+cleared = "ಬಿಡಿಸಿದ ಎಲ್ಲಾ ಚಿತ್ರಗಳನ್ನು ಅಳಿಸಿತು"
+# en: Wrote a report on GitHub, for you to send
+reported = "GitHub ನಲ್ಲಿ ಒಂದು ರಿಪೋರ್ಟ್ ಬರೆಯಿತು, ಅದನ್ನು ಕಳುಹಿಸಬೇಕಾದವರು ನೀವು"
+
+# en: Wrote what is no command: {line}
+no_command = "ಕಮಾಂಡ್ ಅಲ್ಲದ್ದನ್ನು ಬರೆಯಿತು: {line}"
+
+[orders.why]
+# en: you said no
+you_said_no = "ನೀವು ಬೇಡ ಎಂದಿರಿ"
+# en: you stopped it
+you_stopped_it = "ನೀವು ನಿಲ್ಲಿಸಿದಿರಿ"
+# en: you were asked, and did not answer
+you_did_not_answer = "ಕೇಳಿದಾಗ ನೀವು ಉತ್ತರ ಕೊಡಲಿಲ್ಲ"
+# en: you were asked, and said something else
+you_said_something_else = "ಕೇಳಿದಾಗ ನೀವು ಬೇರೇನೋ ಹೇಳಿದಿರಿ"
+# en: it may not do that: {why}
+may_not = "ಅದನ್ನು ಮಾಡಲು ಅದಕ್ಕೆ ಅನುಮತಿ ಇಲ್ಲ: {why}"
+
+[list]
+# en: My list
+title = "ನನ್ನ ಪಟ್ಟಿ"
+# en: {count} more
+more.one = "ಇನ್ನೂ {count}"
+# en: {count} more
+more.other = "ಇನ್ನೂ {count}"
+# en: {at} of {all}
+step = "{at} / {all}"
+# en: Nothing is on your list
+empty = "ನಿಮ್ಮ ಪಟ್ಟಿಯಲ್ಲಿ ಏನೂ ಇಲ್ಲ"
+
+# en: Show the list
+open = "ಪಟ್ಟಿಯನ್ನು ತೋರಿಸಿ"
+# en: Hide it until something changes
+hide = "ಏನಾದರೂ ಬದಲಾಗುವವರೆಗೆ ಮರೆಮಾಡಿ"
+# en: Close the list
+close = "ಪಟ್ಟಿಯನ್ನು ಮುಚ್ಚಿ"
+
+# en: Show my list in the corner
+in_corner = "ನನ್ನ ಪಟ್ಟಿಯನ್ನು ಮೂಲೆಯಲ್ಲಿ ತೋರಿಸಿ"
+
+[clock]
+# en: Today
+today = "ಇಂದು"
+# en: Yesterday
+yesterday = "ನಿನ್ನೆ"
+# en: {number} s
+seconds = "{number} ಸೆಕೆಂ."
+# en: {number} min
+minutes = "{number} ನಿಮಿ."
+# en: {number} h
+hours = "{number} ಗಂ."
+
+[clock.until]
+# en: until {time}
+today.other = "{time} ಕ್ಕೆ ರೀಸೆಟ್"
+# en: until Monday {time}
+monday.other = "ಸೋಮವಾರ {time} ಕ್ಕೆ ರೀಸೆಟ್"
+# en: until Tuesday {time}
+tuesday.other = "ಮಂಗಳವಾರ {time} ಕ್ಕೆ ರೀಸೆಟ್"
+# en: until Wednesday {time}
+wednesday.other = "ಬುಧವಾರ {time} ಕ್ಕೆ ರೀಸೆಟ್"
+# en: until Thursday {time}
+thursday.other = "ಗುರುವಾರ {time} ಕ್ಕೆ ರೀಸೆಟ್"
+# en: until Friday {time}
+friday.other = "ಶುಕ್ರವಾರ {time} ಕ್ಕೆ ರೀಸೆಟ್"
+# en: until Saturday {time}
+saturday.other = "ಶನಿವಾರ {time} ಕ್ಕೆ ರೀಸೆಟ್"
+# en: until Sunday {time}
+sunday.other = "ಭಾನುವಾರ {time} ಕ್ಕೆ ರೀಸೆಟ್"
+
+[asks]
+# en: Close this tab
+close_tab = "ಈ ಟ್ಯಾಬ್ ಮುಚ್ಚುತ್ತೇನೆ"
+# en: Close the window
+close_window = "ವಿಂಡೋ ಮುಚ್ಚುತ್ತೇನೆ"
+# en: Close all windows
+close_windows = "ಎಲ್ಲಾ ವಿಂಡೋಗಳನ್ನು ಮುಚ್ಚುತ್ತೇನೆ"
+# en: Quit {app}
+quit = "{app} ಕ್ವಿಟ್ ಮಾಡುತ್ತೇನೆ"
+# en: Quit this app
+quit_this = "ಈ ಆ್ಯಪ್ ಕ್ವಿಟ್ ಮಾಡುತ್ತೇನೆ"
+
+# en: Delete {it}
+delete = "{it} ಅಳಿಸುತ್ತೇನೆ"
+# en: Delete it
+delete_it = "ಇದನ್ನು ಅಳಿಸುತ್ತೇನೆ"
+# en: Delete what is selected
+delete_selected = "ಸೆಲೆಕ್ಟ್ ಮಾಡಿರುವುದನ್ನು ಅಳಿಸುತ್ತೇನೆ"
+# en: Delete the text
+delete_text = "ಟೆಕ್ಸ್ಟ್ ಅನ್ನು ಅಳಿಸುತ್ತೇನೆ"
+# en: Remove {it}
+remove = "{it} ತೆಗೆದುಹಾಕುತ್ತೇನೆ"
+# en: Remove it
+remove_it = "ಇದನ್ನು ತೆಗೆದುಹಾಕುತ್ತೇನೆ"
+# en: Empty the trash
+empty_trash = "Trash ಖಾಲಿ ಮಾಡುತ್ತೇನೆ"
+
+# en: Pay {amount}
+pay = "{amount} ಪಾವತಿಸುತ್ತೇನೆ"
+# en: Pay {amount} to {who}
+pay_to = "{who} ಗೆ {amount} ಪಾವತಿಸುತ್ತೇನೆ"
+# en: Make the payment
+pay_it = "ಹಣ ಪಾವತಿಸುತ್ತೇನೆ"
+# en: Buy it
+buy_it = "ಇದನ್ನು ಖರೀದಿಸುತ್ತೇನೆ"
+# en: Place the order
+order_it = "ಆರ್ಡರ್ ಮಾಡುತ್ತೇನೆ"
+
+# en: Send {amount}
+send = "{amount} ಕಳುಹಿಸುತ್ತೇನೆ"
+# en: Send it
+send_it = "ಇದನ್ನು ಕಳುಹಿಸುತ್ತೇನೆ"
+# en: Send the mail
+send_mail = "ಇಮೇಲ್ ಕಳುಹಿಸುತ್ತೇನೆ"
+# en: Send the message
+send_message = "ಮೆಸೇಜ್ ಕಳುಹಿಸುತ್ತೇನೆ"
+# en: Send the message to {who}
+send_message_to = "{who} ಗೆ ಮೆಸೇಜ್ ಕಳುಹಿಸುತ್ತೇನೆ"
+# en: Send the money
+send_money = "ಹಣ ಕಳುಹಿಸುತ್ತೇನೆ"
+# en: Send what is in {field}
+send_written = "{field} ಬಾಕ್ಸ್‌ನಲ್ಲಿ ಇರುವುದನ್ನು ಕಳುಹಿಸುತ್ತೇನೆ"
+# en: Publish it
+publish = "ಇದನ್ನು ಪ್ರಕಟಿಸುತ್ತೇನೆ"
+
+# en: Run {command}
+run = "{command} ಕಮಾಂಡ್ ರನ್ ಮಾಡುತ್ತೇನೆ"
+# en: Run the command
+run_written = "ಕಮಾಂಡ್ ರನ್ ಮಾಡುತ್ತೇನೆ"
+
+# en: Sign in
+sign_in = "ಸೈನ್ ಇನ್ ಮಾಡುತ್ತೇನೆ"
+# en: Type your password
+type_password = "ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ಟೈಪ್ ಮಾಡುತ್ತೇನೆ"
+# en: End the subscription
+leave = "ಸಬ್‌ಸ್ಕ್ರಿಪ್ಶನ್ ಕೊನೆಗೊಳಿಸುತ್ತೇನೆ"
+
+# en: Press {it}
+press = "{it} ಒತ್ತುತ್ತೇನೆ"
+# en: Press something in {place}
+press_near = "{place} ಎಂಬಲ್ಲಿ ಒಂದನ್ನು ಒತ್ತುತ್ತೇನೆ"
+# en: Confirm what is on the screen
+confirm = "ಸ್ಕ್ರೀನ್ ಮೇಲೆ ಇರುವುದನ್ನು ಖಚಿತಪಡಿಸುತ್ತೇನೆ"
+# en: Press something without a name
+press_unnamed = "ಹೆಸರಿಲ್ಲದ ಒಂದನ್ನು ಒತ್ತುತ್ತೇನೆ"
+# en: Press something that may delete
+may_delete = "ಏನನ್ನಾದರೂ ಅಳಿಸಬಹುದಾದ ಒಂದನ್ನು ಒತ್ತುತ್ತೇನೆ"
+# en: Press something that may pay
+may_pay = "ಹಣ ಪಾವತಿಸಬಹುದಾದ ಒಂದನ್ನು ಒತ್ತುತ್ತೇನೆ"
+# en: Press something that may send
+may_send = "ಏನನ್ನಾದರೂ ಕಳುಹಿಸಬಹುದಾದ ಒಂದನ್ನು ಒತ್ತುತ್ತೇನೆ"
+
+# en: Turn on {it}
+turn_on = "{it} ಆನ್ ಮಾಡುತ್ತೇನೆ"
+# en: Turn off {it}
+turn_off = "{it} ಆಫ್ ಮಾಡುತ್ತೇನೆ"
+
+# en: Open {it}
+open = "{it} ತೆರೆಯುತ್ತೇನೆ"
+# en: Open the menu of {it}
+open_menu = "{it} ಮೆನು ತೆರೆಯುತ್ತೇನೆ"
+# en: Open the Run box
+open_run = "Run ವಿಂಡೋ ತೆರೆಯುತ್ತೇನೆ"
+# en: Drop it on {it}
+drop = "ಇದನ್ನು {it} ಮೇಲೆ ಬಿಡುತ್ತೇನೆ"
+# en: Type {text}
+types = "{text} ಎಂದು ಟೈಪ್ ಮಾಡುತ್ತೇನೆ"
+# en: Use a keyboard shortcut
+shortcut = "ಕೀಬೋರ್ಡ್ ಶಾರ್ಟ್‌ಕಟ್ ಬಳಸುತ್ತೇನೆ"
+# en: Go on
+go_on = "ಮುಂದುವರಿಸುತ್ತೇನೆ"
+
+# en: {does} in {place}
+in_place = "{place} ಎಂಬಲ್ಲಿ {does}"
+# en: {does} for {amount}
+for_amount = "{amount} ಮೊತ್ತಕ್ಕೆ {does}"
+# en: {does} and send it
+and_send = "{does}, ನಂತರ ಕಳುಹಿಸುತ್ತೇನೆ"
+# en: {does} in Dardo
+in_dardo = "Dardo ನಲ್ಲಿ {does}"
+
+# en: {does}?
+asked = "{does}, ಸರಿಯೇ?"
+# en: {question} Say {pays}
+pay_first = "{question} ಒಪ್ಪಿಗೆ ಇದ್ದರೆ {pays} ಎಂದು ಹೇಳಿ"
+# en: To pay, say {pays}. {question}
+pay_again = "ಪಾವತಿಸಲು {pays} ಎಂದು ಹೇಳಿ. {question}"
+# en: To pay, say {pays}
+to_pay = "ಪಾವತಿಸಲು {pays} ಎಂದು ಹೇಳಿ"
+# en: I paid nothing: the payment is no longer on the screen.
+nothing_paid = "ನಾನು ಏನನ್ನೂ ಪಾವತಿಸಿಲ್ಲ: ಆ ಪಾವತಿ ಈಗ ಸ್ಕ್ರೀನ್ ಮೇಲೆ ಇಲ್ಲ."
+# en: I have pressed {it} already, and I can't tell whether it was paid.
+may_be_paid = "ನಾನು ಈಗಾಗಲೇ {it} ಒತ್ತಿದ್ದೇನೆ, ಆದರೆ ಹಣ ಪಾವತಿಯಾಗಿದೆಯೋ ಇಲ್ಲವೋ ಗೊತ್ತಾಗುತ್ತಿಲ್ಲ."
+# en: I have pressed something already, and I can't tell whether it was paid.
+may_be_paid_unnamed = "ನಾನು ಈಗಾಗಲೇ ಒಂದನ್ನು ಒತ್ತಿದ್ದೇನೆ, ಆದರೆ ಹಣ ಪಾವತಿಯಾಗಿದೆಯೋ ಇಲ್ಲವೋ ಗೊತ್ತಾಗುತ್ತಿಲ್ಲ."
+
+# en: I heard {heard}. {question}
+heard = "{heard} ಎಂದು ನನಗೆ ಕೇಳಿಸಿತು. {question}"
+# en: {yes} or {no}?
+yes_or_no = "{yes} ಅಥವಾ {no}?"
+
+# en: Forget all that you told me to remember?
+forget_all = "ನೀವು ನೆನಪಿಡಲು ಹೇಳಿದ್ದನ್ನೆಲ್ಲಾ ಮರೆತುಬಿಡಲೇ?"
+
+[theirs]
+# en: Done
+done = "ಮಾಡಿದ್ದೇನೆ"
+# en: Leave it
+leave = "ಬಿಟ್ಟುಬಿಡಿ"
+
+[payment]
+# en: Say {drawn_yes} or {drawn_cancel}
+say = "{drawn_yes} ಅಥವಾ {drawn_cancel} ಎಂದು ಹೇಳಿ"
+# en: Before: {amount}
+before = "ಹಿಂದಿನ ಮೊತ್ತ: {amount}"
+# en: {who} asks for this
+asked_by = "ಇದನ್ನು ಕೇಳಿದ್ದು {who}"
+# en: Before: {amount}. {who} asks for this
+before_and_asked_by = "ಹಿಂದಿನ ಮೊತ್ತ: {amount}. ಇದನ್ನು ಕೇಳಿದ್ದು {who}"
+# en: Paid
+paid = "ಪಾವತಿಯಾಗಿದೆ"
+# en: Canceled
+canceled = "ರದ್ದಾಗಿದೆ"
+# en: It was not paid. {why}
+not_paid = "ಹಣ ಪಾವತಿಯಾಗಿಲ್ಲ. {why}"
+# en: The payment is no longer on the screen.
+is_gone = "ಆ ಪಾವತಿ ಈಗ ಸ್ಕ್ರೀನ್ ಮೇಲೆ ಇಲ್ಲ."
+# en: I did not press the button.
+not_pressed = "ನಾನು ಬಟನ್ ಒತ್ತಿಲ್ಲ."
+# en: I can't tell whether it was paid.
+paid_or_not = "ಹಣ ಪಾವತಿಯಾಗಿದೆಯೋ ಇಲ್ಲವೋ ಗೊತ್ತಾಗುತ್ತಿಲ್ಲ."
+
+[messages]
+# en: {count} message. Shall I send it?
+send.one = "{count} ಮೆಸೇಜ್. ಕಳುಹಿಸಲೇ?"
+# en: {count} messages. Shall I send them?
+send.other = "{count} ಮೆಸೇಜ್‌ಗಳು. ಕಳುಹಿಸಲೇ?"
+# en: {count} message is left. Shall I send it?
+left.one = "{count} ಮೆಸೇಜ್ ಉಳಿದಿದೆ. ಕಳುಹಿಸಲೇ?"
+# en: {count} messages are left. Shall I send them?
+left.other = "{count} ಮೆಸೇಜ್‌ಗಳು ಉಳಿದಿವೆ. ಕಳುಹಿಸಲೇ?"
+# en: {count} message is left, to {who}. Shall I send it?
+left_to.one = "{who} ಗೆ ಹೋಗಬೇಕಾದ {count} ಮೆಸೇಜ್ ಉಳಿದಿದೆ. ಕಳುಹಿಸಲೇ?"
+# en: {count} messages are left, to {who}. Shall I send them?
+left_to.other = "{who} ಗೆ ಹೋಗಬೇಕಾದ {count} ಮೆಸೇಜ್‌ಗಳು ಉಳಿದಿವೆ. ಕಳುಹಿಸಲೇ?"
+# en: An account can be limited for writing nearly the same to many strangers.
+to_many = "ಪರಿಚಯವಿಲ್ಲದ ಹಲವರಿಗೆ ಹೆಚ್ಚುಕಡಿಮೆ ಒಂದೇ ಮೆಸೇಜ್ ಕಳುಹಿಸಿದರೆ, ಖಾತೆಗೆ ನಿರ್ಬಂಧ ಬೀಳಬಹುದು."
+# en: The message still waits. Shall I send it?
+still_waits = "ಮೆಸೇಜ್ ಇನ್ನೂ ಹೋಗದೆ ಕಾಯುತ್ತಿದೆ. ಕಳುಹಿಸಲೇ?"
+# en: The messages still wait. Shall I send them?
+still_wait = "ಮೆಸೇಜ್‌ಗಳು ಇನ್ನೂ ಹೋಗದೆ ಕಾಯುತ್ತಿವೆ. ಕಳುಹಿಸಲೇ?"
+
+[counts]
+# en: {done} of {count} step done
+steps.one = "{count} ಹಂತದಲ್ಲಿ {done} ಪೂರ್ಣ"
+# en: {done} of {count} steps done
+steps.other = "{count} ಹಂತಗಳಲ್ಲಿ {done} ಪೂರ್ಣ"
+# en: {done} of {count} message sent
+messages.one = "{count} ಮೆಸೇಜ್‌ನಲ್ಲಿ {done} ಕಳುಹಿಸಲಾಗಿದೆ"
+# en: {done} of {count} messages sent
+messages.other = "{count} ಮೆಸೇಜ್‌ಗಳಲ್ಲಿ {done} ಕಳುಹಿಸಲಾಗಿದೆ"
+
+# en: {count} skipped
+skipped.one = "{count} ಬಿಡಲಾಗಿದೆ"
+# en: {count} skipped
+skipped.other = "{count} ಬಿಡಲಾಗಿದೆ"
+# en: {count} did not work
+failed.one = "{count} ಆಗಲಿಲ್ಲ"
+# en: {count} did not work
+failed.other = "{count} ಆಗಲಿಲ್ಲ"
+# en: {count} not done
+not_done.one = "{count} ಮಾಡಿಲ್ಲ"
+# en: {count} not done
+not_done.other = "{count} ಮಾಡಿಲ್ಲ"
+# en: {count} not sent
+not_sent.one = "{count} ಕಳುಹಿಸಿಲ್ಲ"
+# en: {count} not sent
+not_sent.other = "{count} ಕಳುಹಿಸಿಲ್ಲ"
+# en: {how_many}: {names}
+which = "{how_many}: {names}"
+# en: {names} ({why})
+because = "{names} ({why})"
+# en: {counts}.
+all = "{counts}."
+# en: Say “go on” and I go on from there.
+go_on = "“go on” ಎಂದು ಹೇಳಿದರೆ, ಅಲ್ಲಿಂದ ಮುಂದುವರಿಸುತ್ತೇನೆ."
+
+[not_done]
+# en: {title} did not run: {why}
+did_not_run = "{title} ಆಗಲಿಲ್ಲ: {why}"
+
+# en: the field does not take the keys
+field_takes_no_keys = "ಆ ಬಾಕ್ಸ್‌ನಲ್ಲಿ ಟೈಪ್ ಆಗುತ್ತಿಲ್ಲ"
+# en: Claude Code has not reacted to the last answer yet
+no_reaction = "ಕೊನೆಯ ಉತ್ತರಕ್ಕೆ Claude Code ಇನ್ನೂ ಏನೂ ಮಾಡಿಲ್ಲ"
+# en: the app asks something first
+asks_first = "ಆ್ಯಪ್ ಮೊದಲು ಏನೋ ಕೇಳುತ್ತಿದೆ"
+# en: it would bring its app to the front
+comes_to_the_front = "ಅದು ತನ್ನ ಆ್ಯಪ್ ಅನ್ನು ಮುಂದೆ ತರುತ್ತದೆ"
+# en: this app cannot do that
+cannot_do_that = "ಈ ಆ್ಯಪ್‌ಗೆ ಅದನ್ನು ಮಾಡಲು ಆಗುವುದಿಲ್ಲ"
+# en: Claude Code is compacting its conversation
+compacting = "Claude Code ತನ್ನ ಸಂಭಾಷಣೆಯನ್ನು ಚಿಕ್ಕದು ಮಾಡುತ್ತಿದೆ"
+# en: the clipboard did not take it
+not_copied = "ಕ್ಲಿಪ್‌ಬೋರ್ಡ್ ಅದನ್ನು ತೆಗೆದುಕೊಳ್ಳಲಿಲ್ಲ"
+# en: there are too many drawings already
+too_many_drawings = "ಈಗಾಗಲೇ ತುಂಬಾ ಚಿತ್ರಗಳನ್ನು ಬಿಡಿಸಲಾಗಿದೆ"
+# en: nothing is drawn over a password
+over_a_password = "ಪಾಸ್‌ವರ್ಡ್ ಮೇಲೆ ಏನನ್ನೂ ಬಿಡಿಸುವುದಿಲ್ಲ"
+# en: it is disabled right now
+disabled = "ಅದು ಈಗ ಡಿಸೇಬಲ್ ಆಗಿದೆ"
+# en: Guide mode never acts; switch to Background or Drive to run it
+guide_mode = "Guide ಮೋಡ್‌ನಲ್ಲಿ ಯಾವ ಕೆಲಸವೂ ಆಗುವುದಿಲ್ಲ; ಇದನ್ನು ಮಾಡಲು Background ಅಥವಾ Drive ಮೋಡ್‌ಗೆ ಬದಲಾಯಿಸಿ"
+# en: interrupted
+interrupted = "ಮಧ್ಯದಲ್ಲೇ ನಿಂತಿತು"
+# en: that mode is not available
+no_such_mode = "ಆ ಮೋಡ್ ಲಭ್ಯವಿಲ್ಲ"
+# en: no menu has that
+no_such_command = "ಯಾವ ಮೆನುವಿನಲ್ಲೂ ಅದು ಇಲ್ಲ"
+# en: the terminal does not show the text
+not_shown = "ಟರ್ಮಿನಲ್‌ನಲ್ಲಿ ಆ ಟೆಕ್ಸ್ಟ್ ಕಾಣಿಸುತ್ತಿಲ್ಲ"
+# en: nothing there has these words
+no_such_words = "ಅಲ್ಲಿ ಈ ಪದಗಳು ಯಾವುದರಲ್ಲೂ ಇಲ್ಲ"
+# en: no tab or window by that name
+no_such_tab = "ಆ ಹೆಸರಿನ ಟ್ಯಾಬ್ ಅಥವಾ ವಿಂಡೋ ಇಲ್ಲ"
+# en: there is only {count} tab
+only_tabs.one = "{count} ಟ್ಯಾಬ್ ಮಾತ್ರ ಇದೆ"
+# en: there are only {count} tabs
+only_tabs.other = "{count} ಟ್ಯಾಬ್‌ಗಳು ಮಾತ್ರ ಇವೆ"
+# en: there is no app to do it in
+no_app = "ಅದನ್ನು ಮಾಡಲು ಯಾವ ಆ್ಯಪ್ ಕೂಡ ಇಲ್ಲ"
+# en: it is still open
+still_open = "ಅದು ಇನ್ನೂ ತೆರೆದೇ ಇದೆ"
+# en: it does not reach an app in the background
+not_behind = "ಹಿನ್ನೆಲೆಯಲ್ಲಿ ಇರುವ ಆ್ಯಪ್‌ನಲ್ಲಿ ಅದು ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ"
+# en: the tab is not where it was dropped
+not_moved = "ಬಿಟ್ಟ ಜಾಗದಲ್ಲಿ ಟ್ಯಾಬ್ ಇಲ್ಲ"
+# en: nobody can tell whether the text is there
+not_seen = "ಟೆಕ್ಸ್ಟ್ ಅಲ್ಲಿ ಇದೆಯೋ ಇಲ್ಲವೋ ಗೊತ್ತಾಗುತ್ತಿಲ್ಲ"
+# en: no app asks anything
+nothing_asks = "ಯಾವ ಆ್ಯಪ್ ಕೂಡ ಏನನ್ನೂ ಕೇಳುತ್ತಿಲ್ಲ"
+# en: this session only acts in its target app
+another_app = "ಈ ಸೆಷನ್ ಅದಕ್ಕೆಂದೇ ಇರುವ ಆ್ಯಪ್‌ನಲ್ಲಿ ಮಾತ್ರ ಕೆಲಸ ಮಾಡುತ್ತದೆ"
+# en: that place is covered, or outside of the app
+covered = "ಆ ಜಾಗವನ್ನು ಏನೋ ಮುಚ್ಚಿದೆ, ಅಥವಾ ಅದು ಆ್ಯಪ್‌ನ ಹೊರಗಿದೆ"
+# en: only you can do that
+only_you = "ಅದನ್ನು ನೀವು ಮಾತ್ರ ಮಾಡಲು ಸಾಧ್ಯ"
+# en: it did not open
+did_not_open = "ಅದು ತೆರೆಯಲಿಲ್ಲ"
+# en: check the link or mail address
+wrong_address = "ಲಿಂಕ್ ಅಥವಾ ಇಮೇಲ್ ವಿಳಾಸವನ್ನು ಪರಿಶೀಲಿಸಿ"
+# en: the address is too long
+long_address = "ವಿಳಾಸ ತುಂಬಾ ಉದ್ದವಾಗಿದೆ"
+# en: no app, folder or file by that name
+not_found = "ಆ ಹೆಸರಿನ ಆ್ಯಪ್, ಫೋಲ್ಡರ್ ಅಥವಾ ಫೈಲ್ ಇಲ್ಲ"
+# en: only HTTP, HTTPS and mailto drafts are supported
+other_links = "HTTP, HTTPS ಮತ್ತು mailto ಲಿಂಕ್‌ಗಳನ್ನು ಮಾತ್ರ ತೆರೆಯಲು ಆಗುತ್ತದೆ"
+# en: it takes too long to open
+slow_to_open = "ಅದು ತೆರೆಯಲು ತುಂಬಾ ಸಮಯ ತೆಗೆದುಕೊಳ್ಳುತ್ತಿದೆ"
+# en: the field does not show the new text
+not_replaced = "ಬಾಕ್ಸ್‌ನಲ್ಲಿ ಹೊಸ ಟೆಕ್ಸ್ಟ್ ಕಾಣಿಸುತ್ತಿಲ್ಲ"
+# en: the text in the field cannot be selected
+not_selected = "ಬಾಕ್ಸ್‌ನಲ್ಲಿ ಇರುವ ಟೆಕ್ಸ್ಟ್ ಅನ್ನು ಸೆಲೆಕ್ಟ್ ಮಾಡಲು ಆಗುತ್ತಿಲ್ಲ"
+# en: the screen changed; try again
+screen_changed = "ಸ್ಕ್ರೀನ್ ಬದಲಾಗಿದೆ; ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ"
+# en: the text is still in its field
+still_there = "ಟೆಕ್ಸ್ಟ್ ಇನ್ನೂ ಅದರ ಬಾಕ್ಸ್‌ನಲ್ಲೇ ಇದೆ"
+# en: it did not come to the front
+not_in_front = "ಅದು ಮುಂದೆ ಬರಲಿಲ್ಲ"
+# en: another app came to the front
+another_app_came = "ಬೇರೊಂದು ಆ್ಯಪ್ ಮುಂದೆ ಬಂದಿದೆ"
+# en: its app is not in front
+app_not_in_front = "ಅದರ ಆ್ಯಪ್ ಮುಂದೆ ಇಲ್ಲ"
+
+# en: click where the text goes, and say it again
+no_place = "ಟೆಕ್ಸ್ಟ್ ಬರಬೇಕಾದ ಜಾಗದಲ್ಲಿ ಕ್ಲಿಕ್ ಮಾಡಿ, ಮತ್ತೆ ಹೇಳಿ"
+# en: I see no button of that name, or more than one
+no_button = "ಆ ಹೆಸರಿನ ಬಟನ್ ಕಾಣಿಸುತ್ತಿಲ್ಲ, ಅಥವಾ ಒಂದಕ್ಕಿಂತ ಹೆಚ್ಚು ಇವೆ"
+# en: I see no switch of that name, or more than one
+no_switch = "ಆ ಹೆಸರಿನ ಸ್ವಿಚ್ ಕಾಣಿಸುತ್ತಿಲ್ಲ, ಅಥವಾ ಒಂದಕ್ಕಿಂತ ಹೆಚ್ಚು ಇವೆ"
+# en: stopped
+stopped = "ನಿಲ್ಲಿಸಲಾಯಿತು"
+# en: blocked by the safety gate
+denied = "ಸುರಕ್ಷತಾ ಪರಿಶೀಲನೆ ಅದನ್ನು ತಡೆಯಿತು"
+# en: you said something else
+answered = "ನೀವು ಬೇರೇನೋ ಹೇಳಿದಿರಿ"
+
+# en: Point at what to click, then hold the talk keys and say “click”: the pointer is not over the screen Dardo sees.
+no_pointer = "ಕ್ಲಿಕ್ ಮಾಡಬೇಕಾದದ್ದರ ಮೇಲೆ ಪಾಯಿಂಟರ್ ಇಟ್ಟು, ಮಾತನಾಡುವ ಕೀಗಳನ್ನು ಒತ್ತಿ ಹಿಡಿದು “click” ಎಂದು ಹೇಳಿ: Dardo ನೋಡುವ ಸ್ಕ್ರೀನ್ ಮೇಲೆ ಪಾಯಿಂಟರ್ ಇಲ್ಲ."
+# en: No picture of the screen came, so I could not do that.
+no_picture = "ಸ್ಕ್ರೀನ್‌ನ ಯಾವ ಚಿತ್ರವೂ ಬರಲಿಲ್ಲ, ಹಾಗಾಗಿ ನನಗೆ ಅದನ್ನು ಮಾಡಲು ಆಗಲಿಲ್ಲ."
+# en: Nothing was done: the app has stopped sending the screen.
+held = "ಏನನ್ನೂ ಮಾಡಿಲ್ಲ: ಆ್ಯಪ್ ಸ್ಕ್ರೀನ್ ಕಳುಹಿಸುವುದನ್ನು ನಿಲ್ಲಿಸಿದೆ."
+# en: You went on elsewhere, so I did not type this.
+went_on = "ನೀವು ಬೇರೆ ಕಡೆ ಹೋದಿರಿ, ಹಾಗಾಗಿ ನಾನು ಇದನ್ನು ಟೈಪ್ ಮಾಡಲಿಲ್ಲ."
+
+[shortcuts]
+# en: Got it. Say **{says}** any time.
+got_it = "ಅರ್ಥವಾಯಿತು. ಯಾವಾಗ ಬೇಕಾದರೂ **{says}** ಎಂದು ಹೇಳಿ."
+# en: {says} means {means}. Change it?
+change_it = "{says} ಎಂದರೆ {means}. ಇದನ್ನು ಬದಲಾಯಿಸಲೇ?"
+# en: {says} already means {means}.
+already_means = "{says} ಎಂದರೆ ಈಗಾಗಲೇ {means} ಎಂದು ಅರ್ಥ."
+# en: {says} already does something else, so pick another word.
+does_something_else = "{says} ಈಗಾಗಲೇ ಬೇರೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ, ಹಾಗಾಗಿ ಬೇರೆ ಪದ ಆರಿಸಿ."
+
+[gave_up]
+# en: I did the same three times and got nowhere, so I stopped.
+same_thing = "ಒಂದನ್ನೇ ಮೂರು ಬಾರಿ ಮಾಡಿದರೂ ಪ್ರಯೋಜನವಾಗಲಿಲ್ಲ, ಹಾಗಾಗಿ ನಿಲ್ಲಿಸಿದ್ದೇನೆ."
+# en: What I want to press keeps moving or is gone, so I stopped.
+moves = "ನಾನು ಒತ್ತಬೇಕಾದದ್ದು ಚಲಿಸುತ್ತಲೇ ಇದೆ ಅಥವಾ ಮಾಯವಾಗಿದೆ, ಹಾಗಾಗಿ ನಿಲ್ಲಿಸಿದ್ದೇನೆ."
+# en: What I have to press stays grey, so I stopped.
+is_grey = "ನಾನು ಒತ್ತಬೇಕಾದದ್ದು ಬೂದು ಬಣ್ಣದಲ್ಲೇ ಇದೆ, ಹಾಗಾಗಿ ನಿಲ್ಲಿಸಿದ್ದೇನೆ."
+# en: I do not find what I need there, so I stopped.
+is_missing = "ನನಗೆ ಬೇಕಾದದ್ದು ಅಲ್ಲಿ ಸಿಗುತ್ತಿಲ್ಲ, ಹಾಗಾಗಿ ನಿಲ್ಲಿಸಿದ್ದೇನೆ."
+# en: The text that I write does not get into its field, so I stopped.
+takes_no_text = "ನಾನು ಬರೆಯುವುದು ಅದರ ಬಾಕ್ಸ್ ಒಳಗೆ ಹೋಗುತ್ತಿಲ್ಲ, ಹಾಗಾಗಿ ನಿಲ್ಲಿಸಿದ್ದೇನೆ."
+# en: The text does not go out of its field, so I stopped.
+stays_there = "ಟೆಕ್ಸ್ಟ್ ಅದರ ಬಾಕ್ಸ್‌ನಿಂದ ಹೊರಗೆ ಹೋಗುತ್ತಿಲ್ಲ, ಹಾಗಾಗಿ ನಿಲ್ಲಿಸಿದ್ದೇನೆ."
+# en: What I was waiting for did not come, so I stopped.
+never_comes = "ನಾನು ಕಾಯುತ್ತಿದ್ದುದು ಬರಲಿಲ್ಲ, ಹಾಗಾಗಿ ನಿಲ್ಲಿಸಿದ್ದೇನೆ."
+# en: Nothing that I tried there worked, so I stopped.
+nothing_works = "ಅಲ್ಲಿ ನಾನು ಪ್ರಯತ್ನಿಸಿದ ಯಾವುದೂ ಕೆಲಸ ಮಾಡಲಿಲ್ಲ, ಹಾಗಾಗಿ ನಿಲ್ಲಿಸಿದ್ದೇನೆ."
+# en: Stopped after {count} step.
+steps.one = "{count} ಹಂತದ ನಂತರ ನಿಲ್ಲಿಸಿದ್ದೇನೆ."
+# en: Stopped after {count} steps.
+steps.other = "{count} ಹಂತಗಳ ನಂತರ ನಿಲ್ಲಿಸಿದ್ದೇನೆ."
+# en: It took too long, so I stopped.
+too_late = "ತುಂಬಾ ಸಮಯ ಹಿಡಿಯಿತು, ಹಾಗಾಗಿ ನಿಲ್ಲಿಸಿದ್ದೇನೆ."
+# en: A step did not work, so I stopped.
+a_step_failed = "ಒಂದು ಹಂತ ಸರಿಯಾಗಿ ಆಗಲಿಲ್ಲ, ಹಾಗಾಗಿ ನಿಲ್ಲಿಸಿದ್ದೇನೆ."
+# en: I no longer see the screen, so I stopped.
+sees_nothing = "ಈಗ ನನಗೆ ಸ್ಕ್ರೀನ್ ಕಾಣಿಸುತ್ತಿಲ್ಲ, ಹಾಗಾಗಿ ನಿಲ್ಲಿಸಿದ್ದೇನೆ."
+# en: Something broke, so I stopped.
+broke = "ಏನೋ ತೊಂದರೆಯಾಯಿತು, ಹಾಗಾಗಿ ನಿಲ್ಲಿಸಿದ್ದೇನೆ."
+# en: I could not confirm that it is done.
+unverified = "ಅದು ಮುಗಿದಿದೆಯೇ ಎಂದು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಲು ನನಗೆ ಆಗಲಿಲ್ಲ."
+# en: Not verified: {claim}
+not_verified = "ಖಚಿತವಾಗಿಲ್ಲ: {claim}"
+
+# en: The model gave no answer to that. Try saying it another way.
+no_answer = "ಅದಕ್ಕೆ AI ಮಾಡೆಲ್ ಉತ್ತರ ಕೊಡಲಿಲ್ಲ. ಬೇರೆ ರೀತಿಯಲ್ಲಿ ಹೇಳಿ ನೋಡಿ."
+# en: The model failed: {cause}
+model_failed = "AI ಮಾಡೆಲ್ ಕೆಲಸ ಮಾಡಲಿಲ್ಲ: {cause}"
+# en: Check your key for this service.
+check_the_key = "ಈ ಸೇವೆಗೆ ನೀವು ಕೊಟ್ಟ API ಕೀ ಪರಿಶೀಲಿಸಿ."
+# en: Wait a minute, then try again.
+wait_a_minute = "ಒಂದು ನಿಮಿಷ ಕಾದು, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
+# en: Try again in a minute.
+try_in_a_minute = "ಒಂದು ನಿಮಿಷದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
+# en: Check your connection or proxy, then try again.
+check_the_connection = "ನಿಮ್ಮ ಇಂಟರ್ನೆಟ್ ಕನೆಕ್ಷನ್ ಅಥವಾ proxy ಪರಿಶೀಲಿಸಿ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
+# en: Try again, or pick another model.
+pick_another_model = "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಬೇರೆ AI ಮಾಡೆಲ್ ಆರಿಸಿ."
+# en: The model on this computer is too slow: pick a smaller model.
+slow_model = "ಈ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ ಇರುವ AI ಮಾಡೆಲ್ ತುಂಬಾ ನಿಧಾನ: ಚಿಕ್ಕ ಮಾಡೆಲ್ ಆರಿಸಿ."
+# en: The model on this computer is too slow for this screenshot size: start the Linux client with --max-width 1280 to send smaller screenshots, or pick a smaller model.
+slow_model_on_linux = "ಈ ಗಾತ್ರದ ಸ್ಕ್ರೀನ್‌ಶಾಟ್‌ಗಳಿಗೆ ಈ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ ಇರುವ AI ಮಾಡೆಲ್ ತುಂಬಾ ನಿಧಾನ: ಚಿಕ್ಕ ಸ್ಕ್ರೀನ್‌ಶಾಟ್‌ಗಳನ್ನು ಕಳುಹಿಸಲು Linux ಕ್ಲೈಂಟ್ ಅನ್ನು --max-width 1280 ಸೇರಿಸಿ ಶುರು ಮಾಡಿ, ಅಥವಾ ಚಿಕ್ಕ ಮಾಡೆಲ್ ಆರಿಸಿ."
+
+[meanwhile]
+# en: I heard you. Claude is slow.
+slow = "ನೀವು ಹೇಳಿದ್ದು ಕೇಳಿಸಿತು. Claude ನಿಧಾನವಾಗಿದೆ."
+# en: No internet. I'll go on when it's back.
+offline = "ಇಂಟರ್ನೆಟ್ ಇಲ್ಲ. ಅದು ಮತ್ತೆ ಬಂದ ತಕ್ಷಣ ಮುಂದುವರಿಸುತ್ತೇನೆ."
+# en: Stopped
+stopped = "ನಿಲ್ಲಿಸಲಾಯಿತು"
+# en: Say {drawn_word} to cancel
+say_to_cancel = "ರದ್ದು ಮಾಡಲು {drawn_word} ಎಂದು ಹೇಳಿ"
+# en: Press {drawn_keys} to cancel
+press_to_cancel = "ರದ್ದು ಮಾಡಲು {drawn_keys} ಒತ್ತಿ"
+
+# en: Claude Code is busy: it is in the queue and goes by itself.
+queued = "Claude Code ಬ್ಯುಸಿ ಆಗಿದೆ: ನಿಮ್ಮ ಮೆಸೇಜ್ ಸರದಿಯಲ್ಲಿದೆ, ತಾನಾಗಿಯೇ ಹೋಗುತ್ತದೆ."
+# en: Claude Code is summarizing the conversation and reads nothing until that is done. Your message goes by itself then, and I tell you.
+compacting = "Claude Code ಸಂಭಾಷಣೆಯ ಸಾರಾಂಶ ಮಾಡುತ್ತಿದೆ, ಅದು ಮುಗಿಯುವವರೆಗೆ ಏನನ್ನೂ ಓದುವುದಿಲ್ಲ. ನಂತರ ನಿಮ್ಮ ಮೆಸೇಜ್ ತಾನಾಗಿಯೇ ಹೋಗುತ್ತದೆ, ಆಗ ನಿಮಗೆ ಹೇಳುತ್ತೇನೆ."
+# en: It has not gone yet: Claude Code still has it in the box.
+not_gone = "ಇದು ಇನ್ನೂ ಹೋಗಿಲ್ಲ: Claude Code ಬಾಕ್ಸ್‌ನಲ್ಲೇ ಇದೆ."
+# en: I have answered, but Claude Code has not reacted yet.
+no_reaction = "ನಾನು ಉತ್ತರ ಕೊಟ್ಟಿದ್ದೇನೆ, ಆದರೆ Claude Code ಇನ್ನೂ ಏನೂ ಮಾಡಿಲ್ಲ."
+# en: Claude Code has your message now.
+gone = "ನಿಮ್ಮ ಮೆಸೇಜ್ ಈಗ Claude Code ಗೆ ತಲುಪಿದೆ."
+
+# en: It is open.
+is_open = "ಅದು ತೆರೆದಿದೆ."
+# en: It is open, but behind your windows. To see it, turn “{switch}” off in the menu of Dardo.
+is_open_behind = "ಅದು ತೆರೆದಿದೆ, ಆದರೆ ನಿಮ್ಮ ವಿಂಡೋಗಳ ಹಿಂದೆ. ಅದನ್ನು ನೋಡಲು, Dardo ಮೆನುವಿನಲ್ಲಿ “{switch}” ಎಂಬುದನ್ನು ಆಫ್ ಮಾಡಿ."
+
+# en: I copied a picture to your clipboard. It replaced what you had copied before.
+copied_a_picture = "ಒಂದು ಚಿತ್ರವನ್ನು ನಿಮ್ಮ ಕ್ಲಿಪ್‌ಬೋರ್ಡ್‌ಗೆ ಕಾಪಿ ಮಾಡಿದ್ದೇನೆ. ನೀವು ಮೊದಲು ಕಾಪಿ ಮಾಡಿದ್ದು ಈಗ ಅದರಲ್ಲಿ ಇಲ್ಲ."
+
+# en: Nothing failed, so I send nothing.
+nothing_failed = "ಯಾವ ತೊಂದರೆಯೂ ಆಗಿಲ್ಲ, ಹಾಗಾಗಿ ನಾನು ಏನನ್ನೂ ಕಳುಹಿಸುತ್ತಿಲ್ಲ."
+# en: It’s public. Read it, then press Create.
+read_the_report = "ಇದನ್ನು ಎಲ್ಲರೂ ನೋಡಬಹುದು. ಓದಿದ ಮೇಲೆ, Create ಒತ್ತಿ."
+
+[went_wrong]
+# en: Took too long, so I stopped
+too_slow = "ತುಂಬಾ ತಡವಾಯಿತು, ಹಾಗಾಗಿ ನಿಲ್ಲಿಸಿದ್ದೇನೆ"
+# en: Stuck on the same step, so I stopped
+same_step = "ಒಂದೇ ಹಂತದಲ್ಲಿ ಸಿಲುಕಿ, ನಿಲ್ಲಿಸಿದ್ದೇನೆ"
+# en: Ran out of steps before finishing
+many_steps = "ಮುಗಿಯುವ ಮೊದಲೇ ಹಂತಗಳು ಖಾಲಿಯಾದವು"
+# en: Done, but I could not confirm it
+not_confirmed = "ಮುಗಿದಿದೆ, ಆದರೆ ಖಚಿತಪಡಿಸಲು ಆಗಲಿಲ್ಲ"
+# en: That command did not run
+did_not_run = "ಆ ಕಮಾಂಡ್ ರನ್ ಆಗಲಿಲ್ಲ"
+# en: Another agent is acting
+another_agent = "ಬೇರೊಂದು ಏಜೆಂಟ್ ಕೆಲಸ ಮಾಡುತ್ತಿದೆ"
+# en: I could not begin
+cannot_begin = "ನನಗೆ ಶುರು ಮಾಡಲು ಆಗಲಿಲ್ಲ"
+# en: I could not hear that
+not_heard = "ಅದು ನನಗೆ ಕೇಳಿಸಲಿಲ್ಲ"
+# en: This model only replays a script
+only_a_script = "ಈ ಮಾಡೆಲ್ ಸ್ಕ್ರಿಪ್ಟ್ ಮಾತ್ರ ನಡೆಸುತ್ತದೆ"
+# en: That did not work
+did_not_work = "ಅದು ಆಗಲಿಲ್ಲ"
+
+[refused]
+# en: Another Dardo agent is acting on this computer. Stop it first (Esc twice, or Stop in the app), then try again.
+another_agent = "ಈ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ ಬೇರೊಂದು Dardo ಏಜೆಂಟ್ ಕೆಲಸ ಮಾಡುತ್ತಿದೆ. ಮೊದಲು ಅದನ್ನು ನಿಲ್ಲಿಸಿ (Esc ಎರಡು ಬಾರಿ, ಅಥವಾ ಆ್ಯಪ್‌ನಲ್ಲಿ “ನಿಲ್ಲಿಸಿ”), ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
+# en: Dardo cannot write in your home folder ({why}), so it does nothing. Make it writable, then try again.
+home_is_closed = "ನಿಮ್ಮ ಹೋಮ್ ಫೋಲ್ಡರ್‌ನಲ್ಲಿ ಬರೆಯಲು Dardo ಗೆ ಆಗುತ್ತಿಲ್ಲ ({why}), ಹಾಗಾಗಿ ಅದು ಏನನ್ನೂ ಮಾಡುವುದಿಲ್ಲ. ಆ ಫೋಲ್ಡರ್‌ನಲ್ಲಿ ಬರೆಯಲು ಅನುಮತಿ ನೀಡಿ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
+# en: This model only replays a script, and does so in a dry run. Name a real one as provider in ~/.config/dardo/config.toml.
+only_a_script = "ಈ ಮಾಡೆಲ್ ಒಂದು ಸ್ಕ್ರಿಪ್ಟ್ ಮಾತ್ರ ನಡೆಸುತ್ತದೆ, ಅದೂ ಟ್ರಯಲ್ ರನ್‌ನಲ್ಲಿ ಮಾತ್ರ. ~/.config/dardo/config.toml ಫೈಲ್‌ನಲ್ಲಿ ನಿಜವಾದ ಮಾಡೆಲ್ ಒಂದನ್ನು provider ಎಂದು ಬರೆಯಿರಿ."
+
+[hearing]
+# en: No speech heard
+nothing = "ಯಾವ ಮಾತೂ ಕೇಳಿಸಲಿಲ್ಲ"
+# en: No audio: hold the talk keys
+no_sound = "ಸೌಂಡ್ ಇಲ್ಲ: ಕೀಗಳನ್ನು ಒತ್ತಿ ಹಿಡಿಯಿರಿ"
+# en: Still transcribing, try again
+still_busy = "ಇನ್ನೂ ಬರೆಯುತ್ತಿದ್ದೇನೆ. ಆಮೇಲೆ ಮತ್ತೆ ಹೇಳಿ"
+# en: Too long ({seconds} s). Say it in parts.
+too_long = "ತುಂಬಾ ಉದ್ದ ({seconds} ಸೆಕೆಂ.). ಭಾಗ ಮಾಡಿ ಹೇಳಿ."
+# en: I heard you, but could not start it.
+not_started = "ಕೇಳಿಸಿತು, ಆದರೆ ಶುರು ಮಾಡಲು ಆಗಲಿಲ್ಲ."
+# en: No key for the speech service.
+no_key = "ಸ್ಪೀಚ್ ಸೇವೆಗೆ API ಕೀ ಇಲ್ಲ."
+# en: The talk keys have no speech model.
+no_model = "ಮಾತನಾಡುವ ಕೀಗಳಿಗೆ ಸ್ಪೀಚ್ ಮಾಡೆಲ್ ಇಲ್ಲ."
+# en: On-device speech failed. Say it again.
+local_failed = "ಈ Mac ನಲ್ಲಿ ಬರೆಯಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಹೇಳಿ."
+# en: Transcription failed. Say it again.
+failed = "ಬರೆಯಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಹೇಳಿ."
+# en: Transcription failed (HTTP {code}).
+answered = "ಬರೆಯಲು ಆಗಲಿಲ್ಲ (HTTP {code})."
+# en: Speech service timed out. Try again.
+timed_out = "ಸ್ಪೀಚ್ ಸೇವೆ ತಡವಾಯಿತು. ಮತ್ತೆ ಹೇಳಿ."
+# en: Cannot reach the speech service.
+unreachable = "ಸ್ಪೀಚ್ ಸೇವೆ ಸಂಪರ್ಕಕ್ಕೆ ಸಿಗುತ್ತಿಲ್ಲ."
+# en: Speech service connection failed.
+lost = "ಸ್ಪೀಚ್ ಸೇವೆಯ ಕನೆಕ್ಷನ್ ಕಡಿದುಹೋಯಿತು."
+
+[terminal]
+# en: {what} in {seconds} s. Type {no} to stop it.
+goes_by_itself = "{seconds} ಸೆಕೆಂಡಿನಲ್ಲಿ {what}. ನಿಲ್ಲಿಸಲು {no} ಎಂದು ಟೈಪ್ ಮಾಡಿ."
+# en: {question} or {no}:
+pay_or_no = "{question} ಅಥವಾ {no}:"
+# en: {question} {yes} or {no}:
+yes_or_no = "{question} {yes} ಅಥವಾ {no}:"
+# en: {what}. Then type “{yes}”, or “{no}”:
+theirs = "{what}. ಮಾಡಿದ ಮೇಲೆ “{yes}”, ಬೇಡವಾದರೆ “{no}” ಎಂದು ಟೈಪ್ ಮಾಡಿ:"
+# en: Type {yes} or {no}.
+type_yes_or_no = "{yes} ಅಥವಾ {no} ಎಂದು ಟೈಪ್ ಮಾಡಿ."
+# en: Click the window that it works in. It goes on in {seconds} s.
+go_back = "Dardo ಕೆಲಸ ಮಾಡುತ್ತಿರುವ ವಿಂಡೋ ಮೇಲೆ ಕ್ಲಿಕ್ ಮಾಡಿ. {seconds} ಸೆಕೆಂಡಿನಲ್ಲಿ ಅದು ಮುಂದುವರಿಯುತ್ತದೆ."
+# en: not done: the window that it works in did not come back to the front
+did_not_go_back = "ಮಾಡಿಲ್ಲ: Dardo ಕೆಲಸ ಮಾಡುತ್ತಿದ್ದ ವಿಂಡೋ ಮತ್ತೆ ಮುಂದೆ ಬರಲಿಲ್ಲ"
+# en: It stopped because you used the mouse or the keyboard.
+took_over = "ನೀವು ಮೌಸ್ ಅಥವಾ ಕೀಬೋರ್ಡ್ ಬಳಸಿದ್ದರಿಂದ ಅದು ನಿಂತಿದೆ."
+
+[on_screen]
+# en: Dismiss it (Esc)
+dismiss_failure = "ಮುಚ್ಚಿ (Esc)"
+# en: Dismiss the answer (Esc)
+dismiss_answer = "ಉತ್ತರವನ್ನು ಮುಚ್ಚಿ (Esc)"
+# en: Copy the answer
+copy_answer = "ಉತ್ತರವನ್ನು ಕಾಪಿ ಮಾಡಿ"
+# en: Opens GitHub with what happened written there, for you to read and send
+opens_github = "ಏನಾಯಿತು ಎಂದು ಬರೆದು GitHub ತೆರೆಯುತ್ತದೆ. ಅದನ್ನು ಓದಿ, ಕಳುಹಿಸಬೇಕಾದವರು ನೀವು"
+# en: Dismiss the list
+dismiss_list = "ಪಟ್ಟಿಯನ್ನು ಮುಚ್ಚಿ"
+# en: Hide it (Dardo still does it)
+hide_list = "ಮರೆಮಾಡಿ (Dardo ಕೆಲಸ ಮುಂದುವರಿಸುತ್ತದೆ)"
+# en: Erase this drawing
+erase = "ಬಿಡಿಸಿದ ಈ ಚಿತ್ರವನ್ನು ಅಳಿಸಿ"
+# en: Erase drawings in this window
+erase_in_window = "ಈ ವಿಂಡೋದಲ್ಲಿ ಬಿಡಿಸಿದ ಚಿತ್ರಗಳನ್ನು ಅಳಿಸಿ"
+# en: Erase all drawings
+erase_all = "ಬಿಡಿಸಿದ ಎಲ್ಲಾ ಚಿತ್ರಗಳನ್ನು ಅಳಿಸಿ"
+
+[spoken]
+# en: Dardo: {says}
+dardo = "Dardo: {says}"
+# en: Dardo: {says}. {more}
+dardo_and_more = "Dardo: {says}. {more}"
+# en: Dardo is idle
+idle = "Dardo ಏನೂ ಮಾಡುತ್ತಿಲ್ಲ"
+# en: Stop
+stop = "ನಿಲ್ಲಿಸಿ"
+# en: Cancel
+cancel = "ರದ್ದು ಮಾಡಿ"
+# en: Yes
+yes = "ಹೌದು"
+# en: No
+no = "ಬೇಡ"
+# en: Paid: {amount}
+paid = "ಪಾವತಿಯಾಗಿದೆ: {amount}"
+
+# en: What did not work
+failure = "ಆಗದ ಕೆಲಸ"
+# en: Dardo's answer
+answer = "Dardo ಉತ್ತರ"
+# en: Dardo's list
+list = "Dardo ಪಟ್ಟಿ"
+# en: What was on the screen
+picture = "ಸ್ಕ್ರೀನ್ ಮೇಲೆ ಇದ್ದದ್ದು"
+# en: Dardo note: {says}
+note = "Dardo ನೋಟ್: {says}"
+
+# en: To do: {what}
+to_do = "ಮಾಡಬೇಕಾದದ್ದು: {what}"
+# en: Done: {what}
+done = "ಮುಗಿಯಿತು: {what}"
+# en: {what}, {how_far}
+line = "{what}, {how_far}"
+# en: done
+is_done = "ಮುಗಿಯಿತು"
+# en: in progress
+goes_on = "ನಡೆಯುತ್ತಿದೆ"
+# en: waiting
+waits = "ಕಾಯುತ್ತಿದೆ"
+# en: skipped
+is_skipped = "ಬಿಡಲಾಗಿದೆ"
+# en: did not work
+did_not_work = "ಆಗಲಿಲ್ಲ"
+# en: new
+is_new = "ಹೊಸದು"
+# en: Done
+marked_done = "ಮುಗಿಯಿತು"
+# en: Goes on
+marked_goes_on = "ನಡೆಯುತ್ತಿದೆ"
+# en: Not done
+marked_not_done = "ಮಾಡಿಲ್ಲ"
+
+[macos]
+# en: It listens until you mute it. Your voice stays on this Mac.
+microphone = "ನೀವು ಮ್ಯೂಟ್ ಮಾಡುವವರೆಗೆ ಕೇಳಿಸಿಕೊಳ್ಳುತ್ತದೆ. ನಿಮ್ಮ ಧ್ವನಿ ಈ Mac ನಲ್ಲೇ ಇರುತ್ತದೆ."
+# en: When your speech setting cannot transcribe a push to talk, Dardo uses Apple's speech recognition on this Mac. Nothing is sent for it.
+speech = "ನೀವು ಕೀಗಳನ್ನು ಒತ್ತಿ ಹಿಡಿದು ಹೇಳುವುದನ್ನು ಟೆಕ್ಸ್ಟ್ ಆಗಿ ಬದಲಾಯಿಸಲು ನಿಮ್ಮ ಸ್ಪೀಚ್ ಸೆಟ್ಟಿಂಗ್‌ಗೆ ಆಗದಿದ್ದರೆ, Dardo ಈ Mac ನಲ್ಲಿರುವ Apple ಸ್ಪೀಚ್ ರೆಕಗ್ನಿಶನ್ ಬಳಸುತ್ತದೆ. ಅದಕ್ಕಾಗಿ ಏನನ್ನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ."
+# en: Dardo looks at your screen so it can see what you ask about and check its own work.
+screen = "ನೀವು ಕೇಳುವುದನ್ನು ನೋಡಲು ಮತ್ತು ತನ್ನ ಕೆಲಸವನ್ನು ಪರಿಶೀಲಿಸಲು Dardo ನಿಮ್ಮ ಸ್ಕ್ರೀನ್ ನೋಡುತ್ತದೆ."
+# en: Dardo uses Accessibility to press buttons and type in apps for you, and to stop the moment you touch the mouse or keyboard.
+accessibility = "ಆ್ಯಪ್‌ಗಳಲ್ಲಿ ನಿಮಗಾಗಿ ಬಟನ್ ಒತ್ತಲು, ಟೈಪ್ ಮಾಡಲು, ಮತ್ತು ನೀವು ಮೌಸ್ ಅಥವಾ ಕೀಬೋರ್ಡ್ ಮುಟ್ಟಿದ ತಕ್ಷಣ ನಿಲ್ಲಲು Dardo Accessibility ಬಳಸುತ್ತದೆ."
+
+[menu]
+# en: Settings…
+settings = "ಸೆಟ್ಟಿಂಗ್‌ಗಳು…"
+# en: Quit Dardo
+quit = "Dardo ಕ್ವಿಟ್ ಮಾಡಿ"
+# en: Undo
+undo = "ಅನ್‌ಡೂ ಮಾಡಿ"
+# en: Redo
+redo = "ರೀಡೂ ಮಾಡಿ"
+# en: Cut
+cut = "ಕಟ್ ಮಾಡಿ"
+# en: Copy
+copy = "ಕಾಪಿ ಮಾಡಿ"
+# en: Paste
+paste = "ಪೇಸ್ಟ್ ಮಾಡಿ"
+# en: Select All
+select_all = "ಎಲ್ಲವನ್ನೂ ಸೆಲೆಕ್ಟ್ ಮಾಡಿ"
+# en: Close
+close = "ಮುಚ್ಚಿ"
+
+[news]
+# en: Older
+older = "ಹಳೆಯವು"
+# en: New
+is_new = "ಹೊಸದು"
+# en: Better
+is_better = "ಸುಧಾರಿಸಿದೆ"
+
+# en: {number}, today
+today = "{number}, ಇಂದು"
+# en: {number}, yesterday
+yesterday = "{number}, ನಿನ್ನೆ"
+# en: {number}, {date}
+dated = "{number}, {date}"
+
+[news."0.5.1"]
+# en: “Not to Ana, Theo or Ada” takes all three off the list
+better.takes_off_three = "“Not to Ana, Theo or Ada” ಎಂದರೆ ಮೂವರೂ ಪಟ್ಟಿಯಿಂದ ಹೊರಗೆ"
+# en: If it may be paid already, the next try waits for “yes, pay”
+better.may_be_paid_waits = "ಈಗಾಗಲೇ ಪಾವತಿಯಾಗಿರಬಹುದಾದರೆ, “yes, pay” ಗಾಗಿ ಕಾಯುತ್ತದೆ"
+# en: Claude sees no card number in a tab that comes back, either
+better.card_in_a_tab = "ಟ್ಯಾಬ್‌ಗೆ ಮರಳಿದಾಗಲೂ Claude ಗೆ ಕಾರ್ಡ್ ನಂಬರ್ ಕಾಣುವುದಿಲ್ಲ"
+# en: It doesn’t ask for a password that your browser filled in
+better.browser_filled_it = "ಬ್ರೌಸರ್ ಈಗಾಗಲೇ ತುಂಬಿದ ಪಾಸ್‌ವರ್ಡ್ ಅನ್ನು ಕೇಳುವುದಿಲ್ಲ"
+# en: It hides passwords and cards on pages in 29 more languages
+better.secrets_elsewhere = "ಇನ್ನೂ 29 ಭಾಷೆಗಳ ಪುಟಗಳಲ್ಲಿ ಪಾಸ್‌ವರ್ಡ್, ಕಾರ್ಡ್ ಮರೆಮಾಡುತ್ತದೆ"
+# en: A question and its buttons are always in one language
+better.one_language = "ಪ್ರಶ್ನೆ ಮತ್ತು ಅದರ ಬಟನ್‌ಗಳು ಯಾವಾಗಲೂ ಒಂದೇ ಭಾಷೆಯಲ್ಲಿ"
+
+[news."0.5.0"]
+# en: Dardo’s windows in 50 languages: choose yours in General
+new.languages.does = "Dardo 50 ಭಾಷೆಗಳಲ್ಲಿ: “ಸಾಮಾನ್ಯ” ಪುಟದಲ್ಲಿ ನಿಮ್ಮದನ್ನು ಆರಿಸಿ"
+# en: “Yes to all” works in all 14 languages that it hears
+better.yes_to_all = "Dardo ಕೇಳುವ ಎಲ್ಲಾ 14 ಭಾಷೆಗಳಲ್ಲಿ “Yes to all” ಕೆಲಸ ಮಾಡುತ್ತದೆ"
+
+[news."0.4.89"]
+# en: Claude no longer sees cards or passwords in windows behind
+better.no_secrets_behind = "ಹಿಂದಿರುವ ವಿಂಡೋಗಳ ಕಾರ್ಡ್, ಪಾಸ್‌ವರ್ಡೂ Claude ಗೆ ಕಾಣುವುದಿಲ್ಲ"
+# en: Your tick at “I’m not a robot” counts in a window behind, too
+better.robot_behind = "“ನಾನು ರೋಬಾಟ್ ಅಲ್ಲ”: ಹಿಂದಿರುವ ವಿಂಡೋದ ಟಿಕ್ ಕೂಡ ಸಾಕು"
+
+[news."0.4.88"]
+# en: Done
+new.done.says = "Done"
+# en: It goes on from there
+new.done.does = "ಮಾಡಿದ್ದೇನೆ: Dardo ಅಲ್ಲಿಂದ ಮುಂದುವರಿಸುತ್ತದೆ"
+# en: When it shows you what only you can do
+new.done.first = "ನೀವೇ ಮಾಡಬೇಕಾದದ್ದನ್ನು Dardo ತೋರಿಸಿದಾಗ"
+# en: “I’m not a robot”: you tick it, and Dardo does the rest
+better.not_a_robot = "“ನಾನು ರೋಬಾಟ್ ಅಲ್ಲ”: ನೀವು ಟಿಕ್ ಮಾಡಿ, ಉಳಿದದ್ದು Dardo ಕೆಲಸ"
+# en: In the app you use, Claude no longer sees cards or passwords
+better.sees_no_secrets = "ಬಳಸುವ ಆ್ಯಪ್‌ನಲ್ಲಿ ಕಾರ್ಡ್, ಪಾಸ್‌ವರ್ಡ್ ಇನ್ನು Claude ಗೆ ಕಾಣುವುದಿಲ್ಲ"
+# en: If a payment fails, the next try waits for your “yes, pay”
+better.next_try_waits = "ಪಾವತಿ ವಿಫಲವಾದರೆ, “yes, pay” ಎಂದ ಮೇಲೆಯೇ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತದೆ"
+# en: So does a price that changes again and again
+better.moving_price_waits = "ಬೆಲೆ ಪದೇ ಪದೇ ಬದಲಾದರೂ ನಿಮ್ಮ “yes, pay” ಗಾಗಿ ಕಾಯುತ್ತದೆ"
+
+[news."0.4.87"]
+# en: Your Claude usage in the menu bar: turn it on in General
+new.claude_usage.does = "ಮೆನು ಬಾರ್‌ನಲ್ಲಿ ನಿಮ್ಮ Claude ಬಳಕೆ: “ಸಾಮಾನ್ಯ”ದಲ್ಲಿ ಆನ್ ಮಾಡಿ"
+# en: The arrow shows when Dardo thinks, also between two steps
+better.arrow_thinks = "Dardo ಯೋಚಿಸುವಾಗ ಬಾಣ ತೋರಿಸುತ್ತದೆ, ಎರಡು ಹಂತಗಳ ನಡುವೆಯೂ"
+# en: In a form it knows what a list says, even one that looks empty
+better.reads_lists = "ಫಾರ್ಮ್‌ನ ಪಟ್ಟಿ ಖಾಲಿ ಕಂಡರೂ, ಅದರಲ್ಲಿ ಏನಿದೆ ಎಂದು ಅದಕ್ಕೆ ಗೊತ್ತು"
+
+[news."0.4.86"]
+# en: Buy it
+new.buy_it.says = "Buy it"
+# en: A card: how much, and which shop
+new.buy_it.does = "ಖರೀದಿಸುವ ಮೊದಲು ಬೆಲೆ, ಅಂಗಡಿ ತೋರಿಸುವ ಕಾರ್ಡ್"
+# en: At the last button of a shop
+new.buy_it.first = "ಅಂಗಡಿಯ ಕೊನೆಯ ಬಟನ್ ಬಂದಾಗ"
+# en: Only “yes, pay” pays: after a “yes” alone the words nod
+better.only_yes_pay = "“yes, pay” ಎಂದರೆ ಮಾತ್ರ ಪಾವತಿ: “yes” ಗೆ ಪದಗಳು ಅಲುಗುತ್ತವೆ, ಅಷ್ಟೇ"
+# en: If the price changes while it waits, it asks again
+better.price_changes = "ಕಾಯುತ್ತಿರುವಾಗ ಬೆಲೆ ಬದಲಾದರೆ, ಮತ್ತೆ ಕೇಳುತ್ತದೆ"
+# en: “Paid” shows only when the shop confirms the order
+better.shows_paid = "ಅಂಗಡಿ ಆರ್ಡರ್ ಖಚಿತಪಡಿಸಿದರೆ ಮಾತ್ರ “ಪಾವತಿಯಾಗಿದೆ” ಕಾಣಿಸುತ್ತದೆ"
+
+[news."0.4.85"]
+# en: Go to the third
+new.go_to_third.says = "Go to the third"
+# en: That tab: its number is enough
+new.go_to_third.does = "ಮೂರನೇ ಟ್ಯಾಬ್‌ಗೆ: ನಂಬರ್ ಹೇಳಿದರೆ ಸಾಕು"
+# en: In the terminal
+new.go_to_third.first = "ಟರ್ಮಿನಲ್‌ನಲ್ಲಿ"
+# en: Go to the next one
+new.go_to_next.says = "Go to the next one"
+# en: “Go to the previous one” goes back
+new.go_to_next.does = "“Go to the previous one” ಎಂದರೆ ಹಿಂದಕ್ಕೆ"
+# en: After going to a tab
+new.go_to_next.first = "ಒಂದು ಟ್ಯಾಬ್‌ಗೆ ಹೋದ ಮೇಲೆ"
+# en: It never pays a second time by itself: it asks you
+better.never_pays_again = "ತಾನಾಗಿಯೇ ಎರಡನೇ ಬಾರಿ ಪಾವತಿಸುವುದಿಲ್ಲ: ನಿಮ್ಮನ್ನು ಕೇಳುತ್ತದೆ"
+# en: A tab by its number: “tab three”, in all 14 languages
+better.tab_by_number = "ನಂಬರ್ ಹೇಳಿ ಟ್ಯಾಬ್‌ಗೆ ಹೋಗಬಹುದು: “tab three”, 14 ಭಾಷೆಗಳಲ್ಲೂ"
+# en: After a search it goes on at once
+better.after_a_search = "ಹುಡುಕಿದ ಮೇಲೆ ತಕ್ಷಣ ಮುಂದುವರಿಯುತ್ತದೆ"
+
+[news."0.4.84"]
+# en: With two Anas it asks which one, also at “At once”
+better.which_ana = "ಇಬ್ಬರು ರವಿ ಇದ್ದರೆ ಯಾರು ಎಂದು ಕೇಳುತ್ತದೆ, “ತಕ್ಷಣ ಮಾಡಿ” ಇದ್ದರೂ"
+
+[news."0.4.83"]
+# en: Yes to all
+new.yes_to_all.says = "Yes to all"
+# en: It asks no more about that request
+new.yes_to_all.does = "ಎಲ್ಲದಕ್ಕೂ ಒಪ್ಪಿಗೆ: ಅದರ ಬಗ್ಗೆ ಮತ್ತೆ ಕೇಳುವುದಿಲ್ಲ"
+# en: When it asks too much
+new.yes_to_all.first = "ಅದು ತುಂಬಾ ಕೇಳುತ್ತಿರುವಾಗ"
+# en: “At once” no longer stops to ask at each step
+better.at_once_no = "“ತಕ್ಷಣ ಮಾಡಿ”: ಪ್ರತಿ ಹಂತದಲ್ಲೂ ಕೇಳಲು ಇನ್ನು ನಿಲ್ಲುವುದಿಲ್ಲ"
+# en: “Pay” in what you dictate to Claude is no payment any more
+better.pay_dictate_claude = "Claude ಗೆ ನೀವು ಹೇಳುವ ಮಾತಿನಲ್ಲಿರುವ “pay” ಇನ್ನು ಪಾವತಿಯಲ್ಲ"
+# en: What you think of Claude’s work gets there with no question
+better.what_you_think = "Claude ಕೆಲಸದ ಬಗ್ಗೆ ನಿಮ್ಮ ಅಭಿಪ್ರಾಯ, ಕೇಳದೆಯೇ ಅದಕ್ಕೆ ತಲುಪುತ್ತದೆ"
+# en: It fills in Figma’s number fields without a stop at each
+better.fills_figma_s = "Figma ದ ನಂಬರ್ ಬಾಕ್ಸ್‌ಗಳನ್ನು, ಪ್ರತಿಯೊಂದರಲ್ಲೂ ನಿಲ್ಲದೆ ತುಂಬುತ್ತದೆ"
+
+[news."0.4.82"]
+# en: Do what this note says
+new.this_note_says.says = "Do what this note says"
+# en: Step by step, to its end
+new.this_note_says.does = "ಹಂತ ಹಂತವಾಗಿ, ಕೊನೆಯವರೆಗೂ"
+# en: With a note of steps in front
+new.this_note_says.first = "ಹಂತಗಳಿರುವ ನೋಟ್ ತೆರೆದಿರುವಾಗ"
+# en: Write to each of these people
+new.write_each_these.says = "Write to each of these people"
+# en: One yes for all of them
+new.write_each_these.does = "ಎಲ್ಲರಿಗೂ ಒಂದೇ “yes” ಸಾಕು"
+# en: With three people or more
+new.write_each_these.first = "ಕನಿಷ್ಠ ಮೂರು ಜನ ಇರುವಾಗ"
+# en: After a stop, “go on” takes up its list where it was
+better.after_stop_go = "ನಿಲ್ಲಿಸಿದ ಮೇಲೆ “go on” ಎಂದರೆ, ಪಟ್ಟಿ ನಿಂತಲ್ಲಿಂದ ಮುಂದುವರಿಯುತ್ತದೆ"
+# en: After six tries that fail it stops, and says at what
+better.after_six_tries = "ಆರು ಬಾರಿ ಪ್ರಯತ್ನಿಸಿಯೂ ಆಗದಿದ್ದರೆ ನಿಲ್ಲುತ್ತದೆ, ಎಲ್ಲಿ ಎಂದೂ ಹೇಳುತ್ತದೆ"
+# en: Its list has up to 40 steps, and says which it left out
+better.list_up_40 = "ಪಟ್ಟಿಯಲ್ಲಿ 40 ಹಂತಗಳವರೆಗೆ, ಯಾವುದನ್ನು ಬಿಟ್ಟಿತು ಎಂದೂ ಹೇಳುತ್ತದೆ"
+
+[news."0.4.81"]
+# en: Short orders run at once in all 14 languages
+new.short_orders_run.does = "ಅದಕ್ಕೆ ಗೊತ್ತಿರುವ 14 ಭಾಷೆಗಳಲ್ಲೂ ಚಿಕ್ಕ ಕಮಾಂಡ್ ತಕ್ಷಣ ನಡೆಯುತ್ತದೆ"
+# en: “Onglet suivant” and “Nächster Tab” need no Claude
+better.onglet_suivant_nachster = "“Onglet suivant” ಮತ್ತು “Nächster Tab” ಗೆ Claude ಬೇಕಿಲ್ಲ"
+# en: “Ouvre Notes” opens the app as soon as you have said it
+better.ouvre_notes_opens = "“Ouvre Notes” ಎಂದು ಹೇಳಿದ ತಕ್ಷಣ ಆ್ಯಪ್ ತೆರೆಯುತ್ತದೆ"
+
+[news."0.4.80"]
+# en: All of Dardo is in one window, with a list
+new.all_dardo_window.does = "ಇಡೀ Dardo ಒಂದೇ ವಿಂಡೋದಲ್ಲಿ, ಒಂದು ಪಟ್ಟಿಯೊಂದಿಗೆ ಇದೆ"
+# en: What you can say, and what is new, each on a page
+new.can_say_new.does = "ಏನು ಹೇಳಬಹುದು, ಹೊಸತೇನಿದೆ: ಪ್ರತಿಯೊಂದಕ್ಕೂ ಒಂದು ಪುಟ"
+# en: What it shows can be in English or in Spanish
+new.shows_can_english.does = "ಅದು ತೋರಿಸುವುದು ಇಂಗ್ಲಿಷ್ ಅಥವಾ ಸ್ಪ್ಯಾನಿಷ್‌ನಲ್ಲಿ ಇರಬಹುದು"
+# en: Your list stays small in the corner
+new.list_stays_small.does = "ನಿಮ್ಮ ಪಟ್ಟಿ ಮೂಲೆಯಲ್ಲಿ ಚಿಕ್ಕದಾಗಿ ಇರುತ್ತದೆ"
+# en: “Yes”, “no” and “stop” work in 14 languages
+new.yes_stop_work.does = "“Yes”, “no” ಮತ್ತು “stop” 14 ಭಾಷೆಗಳಲ್ಲಿ ಕೆಲಸ ಮಾಡುತ್ತವೆ"
+# en: Remember that I use Safari
+new.remember_use_safari.says = "Remember that I use Safari"
+# en: It goes by that from then on
+new.remember_use_safari.does = "ಇನ್ನು ಮುಂದೆ ಅದರಂತೆ ಮಾಡುತ್ತದೆ"
+# en: With what it should know
+new.remember_use_safari.first = "ಅದಕ್ಕೆ ಗೊತ್ತಿರಬೇಕಾದದ್ದನ್ನು ಹೇಳಿ"
+# en: Turn on Wi-Fi
+new.turn_wi_fi.says = "Turn on Wi-Fi"
+# en: Presses the switch, if it is off
+new.turn_wi_fi.does = "Wi-Fi ಆಫ್ ಆಗಿದ್ದರೆ, ಅದರ ಸ್ವಿಚ್ ಒತ್ತುತ್ತದೆ"
+# en: Where there is one
+new.turn_wi_fi.first = "ಆ ಸ್ವಿಚ್ ಇರುವಲ್ಲಿ"
+# en: Before it pays it asks, and only “yes, pay” is a yes
+better.before_pays_asks = "ಹಣ ಪಾವತಿಸುವ ಮೊದಲು ಕೇಳುತ್ತದೆ, “yes, pay” ಎಂದರೆ ಮಾತ್ರ ಒಪ್ಪಿಗೆ"
+# en: To send, to pay and to type passwords: a switch for each
+better.send_pay_type = "ಕಳುಹಿಸಲು, ಪಾವತಿಸಲು, ಪಾಸ್‌ವರ್ಡ್ ಟೈಪ್ ಮಾಡಲು: ಬೇರೆ ಬೇರೆ ಸ್ವಿಚ್"
+# en: Menus go by their name, too: “press Export”
+better.menus_go_their = "ಮೆನುವಿನಲ್ಲಿರುವುದನ್ನೂ ಹೆಸರು ಹೇಳಿ ಒತ್ತಿಸಬಹುದು: “press Export”"
+# en: A button is found by the first line of what it says
+better.button_found_first = "ಬಟನ್ ಮೇಲೆ ಬರೆದಿರುವ ಮೊದಲ ಸಾಲಿನಿಂದಲೇ ಅದನ್ನು ಹುಡುಕುತ್ತದೆ"
+# en: “Open the camera settings” opens that page of Privacy
+better.open_camera_settings = "“Open the camera settings”: Privacy ಯಲ್ಲಿ ಆ ಪುಟ ತೆರೆಯುತ್ತದೆ"
+# en: It waits for a slow page before it says “not sent”
+better.waits_slow_page = "“ಕಳುಹಿಸಿಲ್ಲ” ಎಂದು ಹೇಳುವ ಮೊದಲು, ನಿಧಾನವಾದ ಪುಟಕ್ಕೆ ಕಾಯುತ್ತದೆ"

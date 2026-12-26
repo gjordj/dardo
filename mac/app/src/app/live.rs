@@ -7,7 +7,7 @@ use dardo_kernel::egress::{gets_words, is_off, voice_stays_local};
 use dardo_language::{Texts, Told, notices};
 use dardo_protocol::brain::LiveState;
 use dardo_stage::keys::Keys;
-use dardo_voice::{Access, NO_MICROPHONE, Permission};
+use dardo_voice::{Access, Lost, Permission};
 use futures_util::stream::{once, unfold};
 use tokio::time::{Instant, sleep};
 
@@ -160,17 +160,14 @@ enum Need {
 
 /// It says it in the language that the windows have by then.
 pub(super) enum Setback {
-    /// It does not come back by itself: they have to connect one.
-    NoMicrophone,
-    Microphone(String),
+    Microphone(Lost),
     Stopped(String),
 }
 
 impl Setback {
     fn notice(&self, texts: &notices::Texts) -> Notice {
         match self {
-            Setback::NoMicrophone => Notice::told(texts.no_microphone),
-            Setback::Microphone(why) => Notice::failed(texts.waits_for_microphone, why),
+            Setback::Microphone(why) => Notice::unheard(why, texts.waits_for_microphone, texts),
             Setback::Stopped(why) => Notice::new(texts.live_stopped, why),
         }
     }
@@ -179,9 +176,9 @@ impl Setback {
 impl App {
     /// The switch, which stays as they leave it.
     pub(super) fn go_live(&mut self, on: bool) {
-        let texts = &self.shown().keys;
+        let shown = self.shown();
         let opens = self.talk_keys.as_ref().ok();
-        let opens = opens.map(|keys| (keys.shown(texts), keys.keys(&texts.names)));
+        let opens = opens.map(|keys| (keys.shown(&shown.keys), keys.keys(shown)));
         self.switched_by_esc = None;
         self.switch(on, opens);
     }
@@ -263,7 +260,7 @@ impl App {
             Some(Need::Talker) => Some(Notice::told(texts.nobody_runs_live)),
             Some(Need::Voice) => {
                 let config = &self.thinker.as_ref()?.config;
-                let why = (texts.keeps_voice_because)(&config.live_provider, &config.stt);
+                let why = texts.keeps_voice_because(&config.live_provider, &config.stt);
                 Some(Notice::new(texts.keeps_voice, why))
             }
             Some(Need::SpeechModel) => Some(self.no_speech_model(texts)),
@@ -380,12 +377,9 @@ impl App {
         }
     }
 
-    pub(super) fn lost_live_microphone(&mut self, why: &str) {
+    pub(super) fn lost_live_microphone(&mut self, why: Lost) {
         self.end_live();
-        let setback = match why {
-            NO_MICROPHONE => Setback::NoMicrophone,
-            _ => Setback::Microphone(why.into()),
-        };
+        let setback = Setback::Microphone(why);
         // While devices change it is gone for a moment, which is no news.
         if self.try_later(MICROPHONE) == 2 {
             let notice = setback.notice(&self.shown().notices);

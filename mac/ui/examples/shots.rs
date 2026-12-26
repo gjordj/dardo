@@ -3,7 +3,7 @@
 //! that end in "1x" are as on a display with one pixel for each point, and what
 //! stands before "light" or "dark" is the language.
 //!
-//! `cargo run -p dardo-ui --example shots -- <folder>`
+//! `cargo run -p dardo-ui --example shots -- <folder> [en,es]`: in all languages, or in these.
 
 #[cfg(not(target_os = "macos"))]
 fn main() {}
@@ -15,7 +15,7 @@ fn main() {
     use std::sync::Arc;
 
     use dardo_app::{Before, Missing, Settings, Update, View};
-    use dardo_language::WRITTEN;
+    use dardo_language::Written;
     use dardo_protocol::Label;
     use dardo_protocol::brain::Tokens;
     use dardo_ui::testing::host::Display;
@@ -44,15 +44,27 @@ fn main() {
         visible: screen,
         notch: None,
     };
-    // `lit`: so many rows down is the one under the pointer.
-    let shoot_box = |name: &str, view: &View, own: &Own, lit: usize| {
-        let windows = Windows::new(act.clone(), Rc::new(|| {}), mtm);
-        windows.show(Shown::Box.content(view, own), true);
-        let panel = OffScreen::instead_of(windows.menu_box.open(None, display), mtm);
-        (0..lit).for_each(|_| windows.menu_box.step(1));
-        save(format!("box-{name}"), panel);
+    let codes = std::env::args().nth(2);
+    let is_asked = |language: &Written| {
+        let codes = codes.as_deref();
+        codes.is_none_or(|codes| codes.split(',').any(|code| code == language.code()))
     };
-    let own = samples::own();
+    // `lit`: so many rows down is the one under the pointer.
+    let shoot_box = |name: &str, view: &View, own: &mut Own, lit: usize| {
+        for language in Written::all().filter(is_asked) {
+            let view = View {
+                shown_in: Some(language),
+                ..view.clone()
+            };
+            own.clock.language = view.shown_in;
+            let windows = Windows::new(act.clone(), Rc::new(|| {}), mtm);
+            windows.show(Shown::Box.content(&view, own), true);
+            let panel = OffScreen::instead_of(windows.menu_box.open(None, display), mtm);
+            (0..lit).for_each(|_| windows.menu_box.step(1));
+            save(format!("box-{name}-{}", language.code()), panel);
+        }
+    };
+    let mut own = samples::own();
     let mut taken = samples::own();
     taken.keyboard.dictates = true;
     let mut records = samples::own();
@@ -88,35 +100,39 @@ fn main() {
         ..asks.clone()
     };
     let (program, sign_in) = (Some(Missing::Program), Some(Missing::SignIn));
-    for (name, view, own, lit) in [
-        ("listening", listening, &own, 0),
-        ("nothing-yet", nothing_yet, &own, 0),
-        ("muted", samples::muted(), &own, 0),
-        ("on-a-call", samples::on_a_call(), &own, 0),
-        ("broken", samples::broken(), &own, 0),
-        ("loading", samples::loading(), &own, 0),
-        ("no-internet", samples::without_internet(), &own, 0),
-        ("behind", used, &own, 0),
-        ("limits", samples::used_up(94), &own, 0),
-        ("working", samples::working(), &own, 3),
-        ("asks", asks.clone(), &own, 0),
-        ("starting", View::default(), &own, 0),
-        ("records-voice", samples::recorded(), &own, 0),
-        ("keys", samples::ready(), &records, 0),
-        ("keys-refused", samples::ready(), &refused, 0),
-        ("keys-taken", samples::ready(), &taken, 0),
-        ("keys-two", with_keys("cmd+k"), &own, 0),
-        ("keys-three", with_keys("option+cmd+k"), &own, 0),
-        ("keys-most", with_keys("control+option+shift+cmd+space"), &own, 0),
-        ("no-claude", samples::without_claude(program, false), &own, 0),
-        ("signed-out", samples::without_claude(sign_in, false), &own, 0),
-        ("installed", samples::installed(), &own, 0),
-        ("allowing", samples::allowing(), &own, 0),
-        ("refused", samples::refused(), &own, 0),
-        ("blind", samples::blind(), &own, 0),
-        ("stale", samples::stale(), &own, 0),
+    for (name, view, lit) in [
+        ("listening", listening, 0),
+        ("nothing-yet", nothing_yet, 0),
+        ("muted", samples::muted(), 0),
+        ("on-a-call", samples::on_a_call(), 0),
+        ("broken", samples::broken(), 0),
+        ("loading", samples::loading(), 0),
+        ("no-internet", samples::without_internet(), 0),
+        ("behind", used, 0),
+        ("limits", samples::used_up(94), 0),
+        ("working", samples::working(), 3),
+        ("asks", asks.clone(), 0),
+        ("starting", View::default(), 0),
+        ("records-voice", samples::recorded(), 0),
+        ("keys-two", with_keys("cmd+k"), 0),
+        ("keys-three", with_keys("option+cmd+k"), 0),
+        ("keys-most", with_keys("control+option+shift+cmd+space"), 0),
+        ("no-claude", samples::without_claude(program, false), 0),
+        ("signed-out", samples::without_claude(sign_in, false), 0),
+        ("installed", samples::installed(), 0),
+        ("allowing", samples::allowing(), 0),
+        ("refused", samples::refused(), 0),
+        ("blind", samples::blind(), 0),
+        ("stale", samples::stale(), 0),
     ] {
-        shoot_box(name, &view, own, lit);
+        shoot_box(name, &view, &mut own, lit);
+    }
+    for (name, own) in [
+        ("keys", &mut records),
+        ("keys-refused", &mut refused),
+        ("keys-taken", &mut taken),
+    ] {
+        shoot_box(name, &samples::ready(), own, 0);
     }
 
     // The piece of the menu bar.
@@ -138,9 +154,8 @@ fn main() {
         }
         view.subviews().iter().find_map(|view| tried(&view, title))
     }
-    // In every language that there is.
     let shoot = |name: &str, window: Window, view: &View, mut own: Own| {
-        for (language, texts) in WRITTEN {
+        for language in Written::all().filter(is_asked) {
             let view = View {
                 shown_in: Some(language),
                 ..view.clone()
@@ -151,7 +166,7 @@ fn main() {
             windows.show(Shown::Window(window).content(&view, &own), true);
             let window = OffScreen::instead_of(&frame.window, mtm);
             let page = window.window.contentView().expect("a window has one");
-            if let Some(row) = tried(&page, texts.learn.try_it) {
+            if let Some(row) = tried(&page, language.texts().learn.try_it) {
                 // It looks as it does under the pointer.
                 window.window.makeFirstResponder(Some(&row));
             }

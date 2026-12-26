@@ -1,0 +1,1774 @@
+# Polite and short, without “ครับ” or “ค่ะ”.
+
+[language]
+name = "ไทย"
+quotes = "“{text}”"
+comma = " "
+and = "{before} และ {last}"
+sentences = "{one} {another}"
+decimal = "."
+date = "{day} {month}"
+date_with_year = "{day} {month} {year}"
+months = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"]
+short_date = "{day} {month}"
+short_months = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."]
+time = "{hh}:{minute}"
+time_of_twelve = "{hour}:{minute} {half}"
+halves = ["AM", "PM"]
+
+[first_steps]
+# en: Tell your Mac what to do
+title = "บอก Mac ว่าอยากให้ทำอะไร"
+
+# en: Think with Claude Code
+think = "คิดด้วย Claude Code"
+# en: Hear you
+hear = "ฟังเสียงคุณ"
+# en: Click and type for you
+act = "คลิกและพิมพ์แทนคุณ"
+# en: See your screen
+see = "ดูหน้าจอของคุณ"
+# en: What is sent
+what_is_sent = "สิ่งที่ส่งออกไป"
+
+# en: Install
+install = "ติดตั้ง"
+# en: Install Claude Code
+install_claude = "ติดตั้ง Claude Code"
+# en: Sign in
+sign_in = "ลงชื่อเข้า"
+# en: Allow
+allow = "อนุญาต"
+# en: Open System Settings
+open_system_settings = "เปิดการตั้งค่าระบบ"
+# en: Restart Dardo
+restart = "เริ่ม Dardo ใหม่"
+
+[menu_box]
+# en: Starting
+starting = "กำลังเริ่ม"
+# en: Loading, {percent}%
+loading = "กำลังโหลด {percent}%"
+# en: Needs you
+needs_you = "ต้องให้คุณจัดการ"
+# en: No internet
+offline = "ไม่มีอินเทอร์เน็ต"
+# en: Muted
+muted = "ปิดไมค์อยู่"
+# en: Can't hear you
+unheard = "ไม่ได้ยินเสียงคุณ"
+# en: Listening
+listening = "กำลังฟัง"
+# en: Thinking
+thinking = "กำลังคิด"
+# en: Working
+working = "กำลังทำงาน"
+# en: Waiting for you
+waits_for_you = "รอคำตอบจากคุณ"
+# en: Paused
+paused = "หยุดพักอยู่"
+
+# en: Live
+live = "การฟัง"
+# en: Press the keys
+press_the_keys = "กดปุ่มที่ต้องการ"
+# en: Try again
+try_again = "ลองอีกครั้ง"
+# en: Read
+read = "อ่าน"
+# en: Say “open Notes”
+say_something = "ลองพูดว่า “open Notes” (เปิดแอปโน้ต)"
+# en: Work behind my windows
+works_behind = "ทำงานหลังหน้าต่างของฉัน"
+# en: Recording your voice
+records = "กำลังบันทึกเสียงของคุณ"
+# en: Settings
+settings = "การตั้งค่า"
+# en: Open the settings
+open_the_settings = "เปิดการตั้งค่า"
+# en: Quit
+quit = "ออก"
+
+# en: Tokens today
+tokens = "โทเค็นวันนี้"
+# en: {read} in, {written} out
+tokens_used = "อ่าน {read} เขียน {written}"
+# en: {read} in, {written} out, about {cost}
+tokens_used_and_cost = "อ่าน {read} เขียน {written} ประมาณ {cost}"
+# en: ${number}
+tokens_cost = "{number} ดอลลาร์"
+# en: {tokens} of what it read came from the cache.
+tokens_cached = "ในส่วนที่อ่าน {tokens} มาจากแคช"
+# en: At API prices.
+tokens_price = "คิดตามราคา API"
+# en: At API prices. Your plan covers it.
+tokens_price_on_a_plan = "คิดตามราคา API แต่รวมอยู่ในแพ็กเกจของคุณแล้ว"
+
+[light]
+# en: Lit: I hear you
+hears = "ไฟสว่าง: ได้ยินเสียงคุณ"
+# en: This light: I'm thinking
+thinks = "ไฟแบบนี้: กำลังคิด"
+# en: Red wifi: no internet. I'll go on when it's back.
+offline = "สัญลักษณ์ Wi-Fi สีแดง: ไม่มีอินเทอร์เน็ต เมื่อกลับมาใช้ได้จะทำต่อ"
+# en: Dim: I'm muted. Press {drawn_keys} to talk.
+muted = "ไฟหรี่: ปิดไมค์อยู่ กด {drawn_keys} เพื่อพูด"
+
+[limits]
+# en: {percent}%
+percent = "{percent}%"
+# en: {percent}% used, {until}
+used = "ใช้ไป {percent}% {until}"
+# en: Claude usage: {percent}% of this week, {until}
+of_the_week = "การใช้งาน Claude: ใช้ไป {percent}% ของโควตาสัปดาห์นี้ {until}"
+# en: Claude usage: {percent}% of these {count} hours, {until}
+of_hours.other = "การใช้งาน Claude: ใช้ไป {percent}% ของโควตา {count} ชั่วโมงนี้ {until}"
+# en: Show my Claude usage in the menu bar
+shows = "แสดงการใช้งาน Claude ของฉันในแถบเมนู"
+# en: Only with a Claude plan
+no_plan = "ใช้ได้เฉพาะเมื่อมีแพ็กเกจ Claude"
+
+[notices]
+# en: Turn on Screen Recording for Dardo
+screen.short = "เปิดใช้ “การบันทึกหน้าจอ” ให้ Dardo"
+# en: Dardo cannot see the screen. In System Settings > Privacy & Security > Screen & System Audio Recording, turn on Dardo (not your terminal), then quit and reopen Dardo. Already on? Remove it there with - and add this copy with +.
+screen.full = "Dardo มองไม่เห็นหน้าจอ ในการตั้งค่าระบบ > ความเป็นส่วนตัวและความปลอดภัย > การบันทึกหน้าจอและเสียงระบบ ให้เปิดสวิตช์ของ Dardo (ไม่ใช่ของเทอร์มินัล) จากนั้นออกจาก Dardo แล้วเปิดอีกครั้ง ถ้าสวิตช์เปิดอยู่แล้ว ให้กด - เพื่อเอา Dardo ออกจากรายการนั้น แล้วกด + เพื่อเพิ่ม Dardo ตัวนี้"
+# en: Turn on Accessibility for Dardo
+accessibility.short = "เปิดใช้ “การช่วยการเข้าถึง” ให้ Dardo"
+# en: Dardo cannot read or use other apps, so no screen is sent and nothing is clicked or typed. In System Settings > Privacy & Security > Accessibility (since macOS 27.3: System & App Protection Override), turn on Dardo (not your terminal). Already on? Remove it there with - and add this copy with +.
+accessibility.full = "Dardo อ่านหรือใช้แอปอื่นไม่ได้ จึงไม่ส่งหน้าจอ และไม่คลิกหรือพิมพ์อะไรเลย ในการตั้งค่าระบบ > ความเป็นส่วนตัวและความปลอดภัย > การช่วยการเข้าถึง (ตั้งแต่ macOS 27.3: System & App Protection Override) ให้เปิดสวิตช์ของ Dardo (ไม่ใช่ของเทอร์มินัล) ถ้าสวิตช์เปิดอยู่แล้ว ให้กด - เพื่อเอา Dardo ออกจากรายการนั้น แล้วกด + เพื่อเพิ่ม Dardo ตัวนี้"
+# en: Turn on Microphone for Dardo
+microphone.short = "เปิดใช้ “ไมโครโฟน” ให้ Dardo"
+# en: Dardo cannot hear you. In System Settings > Privacy & Security > Microphone, turn on Dardo.
+microphone.full = "Dardo ไม่ได้ยินเสียงคุณ ในการตั้งค่าระบบ > ความเป็นส่วนตัวและความปลอดภัย > ไมโครโฟน ให้เปิดสวิตช์ของ Dardo"
+# en: Dardo may use only the apps you chose
+some_apps_only.short = "Dardo ใช้ได้เฉพาะแอปที่คุณเลือก"
+# en: macOS lets Dardo use only the apps you chose, and what it types may get lost. Allow it the whole Mac in System Settings > Privacy & Security > System & App Protection Override, or turn on “Work behind my windows” in the menu to work in one of those apps.
+some_apps_only.full = "macOS ให้ Dardo ใช้ได้เฉพาะแอปที่คุณเลือก และสิ่งที่ Dardo พิมพ์อาจหายไป ให้อนุญาตทั้ง Mac ในการตั้งค่าระบบ > ความเป็นส่วนตัวและความปลอดภัย > System & App Protection Override หรือเปิดใช้ “ทำงานหลังหน้าต่างของฉัน” ในเมนู เพื่อให้ Dardo ทำงานในแอปใดแอปหนึ่งที่เลือกไว้"
+# en: Dardo could not stop for you
+cannot_be_stopped = "Dardo หยุดตามที่คุณสั่งไม่ได้"
+# en: Your settings file has a mistake
+settings_file = "ไฟล์การตั้งค่าของคุณมีข้อผิดพลาด"
+# en: The model does not start
+model = "โมเดลไม่เริ่มทำงาน"
+# en: {who} is not ready
+not_ready = "{who} ยังไม่พร้อม"
+# en: Dardo cannot see the screen
+sees_nothing = "Dardo มองไม่เห็นหน้าจอ"
+# en: Dardo stopped
+stopped = "Dardo หยุดทำงาน"
+# en: Dardo stopped. It starts again by itself.
+stopped_because.none = "Dardo หยุดทำงาน และจะเริ่มใหม่เอง"
+# en: Dardo stopped. {why} It starts again by itself.
+stopped_because.other = "Dardo หยุดทำงาน {why} Dardo จะเริ่มใหม่เอง"
+
+# en: I can't hear you: the lid is closed
+lid.short = "ไม่ได้ยินเสียงคุณ เพราะปิดฝาอยู่"
+# en: With the lid closed, this Mac turns its own microphone off. Connect a headset, pick another microphone in Settings, or open the lid.
+lid.full = "เมื่อปิดฝา Mac เครื่องนี้จะปิดไมโครโฟนในตัวเครื่อง ให้ต่อชุดหูฟัง เลือกไมโครโฟนอื่นในการตั้งค่า หรือเปิดฝา"
+# en: This Mac has no microphone: connect one
+no_microphone.short = "Mac นี้ไม่มีไมโครโฟน ให้ต่อไมโครโฟน"
+# en: This Mac has no microphone. Connect one, or a headset that has one.
+no_microphone.full = "Mac เครื่องนี้ไม่มีไมโครโฟน ให้ต่อไมโครโฟน หรือชุดหูฟังที่มีไมโครโฟน"
+# en: No microphone audio
+no_sound = "ไม่มีเสียงจากไมโครโฟน"
+# en: Microphone stopped
+microphone_stopped.short = "ไมโครโฟนหยุดทำงาน"
+# en: The microphone stopped: {why}.
+microphone_stopped.full = "ไมโครโฟนหยุดทำงาน: {why}"
+# en: it is gone
+microphone_is_gone = "หาไมโครโฟนไม่เจอแล้ว"
+# en: it does not open
+microphone_is_shut = "เปิดไมโครโฟนไม่ได้"
+# en: no sound comes from it
+microphone_is_silent = "ไม่มีเสียงเข้ามา"
+# en: it gives sound in a format of its own
+microphone_is_strange = "ส่งเสียงมาในรูปแบบเฉพาะของตัวเอง"
+# en: Live waits for the microphone
+waits_for_microphone.short = "กำลังรอให้ไมโครโฟนกลับมา"
+# en: The microphone stopped: {why}. Live goes on when it is back.
+waits_for_microphone.full = "ไมโครโฟนหยุดทำงาน: {why} เมื่อไมโครโฟนกลับมาแล้วจะฟังต่อ"
+# en: Live waits for its speech model
+waits_for_speech_model.short = "กำลังรอโมเดลเสียงพูด"
+# en: The speech model is on its way. With it this Mac writes down what you say.
+waits_for_speech_model.full = "กำลังดาวน์โหลดโมเดลเสียงพูด Mac เครื่องนี้ใช้โมเดลนี้เปลี่ยนสิ่งที่คุณพูดเป็นข้อความ"
+# en: The speech model did not come: {why}. I try again by myself.
+speech_model_failed = "ดาวน์โหลดโมเดลเสียงพูดไม่สำเร็จ: {why} Dardo จะลองใหม่เอง"
+# en: it needs {gigabytes} GB of free space on the disk
+speech_model_needs_room = "ต้องมีพื้นที่ว่างในดิสก์ {gigabytes} GB"
+# en: the connection broke
+speech_model_was_cut_off = "การเชื่อมต่อขาดไป"
+# en: what came was not the model
+speech_model_was_another = "สิ่งที่ได้มาไม่ใช่โมเดลเสียงพูด"
+# en: Live stopped
+live_stopped = "การฟังหยุดแล้ว"
+# en: No model runs Live
+nobody_runs_live.short = "ไม่มีโมเดลสำหรับการฟัง"
+# en: Name one as live_provider in ~/.config/dardo/config.toml, or hold the talk keys while you speak.
+nobody_runs_live.full = "ใส่ชื่อโมเดลที่ live_provider ใน ~/.config/dardo/config.toml หรือกดปุ่มสำหรับพูดค้างไว้ขณะพูด"
+# en: Your voice stays here: Live is off
+keeps_voice = "ปิดการฟังอยู่: เสียงคุณไม่ออกจาก Mac"
+# en: Live with {live} hears your voice, and you chose {writes_down} so that it stays on this Mac. Name another live_provider or stt in ~/.config/dardo/config.toml.
+keeps_voice_because = "ถ้าใช้ {live} ฟัง โมเดลนี้จะได้ยินเสียงของคุณ แต่คุณเลือก {writes_down} ไว้เพื่อให้เสียงไม่ออกไปจาก Mac เครื่องนี้ ใส่ live_provider หรือ stt ตัวอื่นใน ~/.config/dardo/config.toml"
+# en: {who} uses the microphone
+on_a_call = "{who} กำลังใช้ไมโครโฟน"
+# en: {who} uses the microphone. I'll listen again after that.
+hears_after_the_call = "{who} กำลังใช้ไมโครโฟน เมื่อใช้เสร็จแล้ว Dardo จะกลับมาฟังต่อ"
+# en: A call
+a_call = "สายที่คุยอยู่"
+# en: Another app
+another_app = "แอปอื่น"
+
+# en: Listening
+listening = "กำลังฟัง"
+# en: Muted. Unmute it in the menu of Dardo.
+muted = "ปิดไมค์แล้ว เปิดไมค์ได้ในเมนูของ Dardo"
+# en: Muted. Press {drawn_keys} to unmute.
+muted_with_keys = "ปิดไมค์แล้ว กด {drawn_keys} เพื่อเปิดไมค์"
+
+# en: First see what is sent
+first_see = "ดู “สิ่งที่ส่งออกไป” ก่อน"
+# en: Still starting
+still_starting = "ยังเริ่มทำงานไม่เสร็จ"
+
+# en: Could not save your settings
+settings_not_saved.short = "บันทึกการตั้งค่าไม่สำเร็จ"
+# en: Dardo could not save your settings: {why}.
+settings_not_saved.full = "Dardo บันทึกการตั้งค่าของคุณไม่สำเร็จ: {why}"
+# en: Could not save what it remembers
+memory_not_saved.short = "บันทึกสิ่งที่จำไว้ไม่สำเร็จ"
+# en: Dardo could not save what it remembers: {why}.
+memory_not_saved.full = "Dardo บันทึกสิ่งที่จำไว้ไม่สำเร็จ: {why}"
+# en: Could not save what you say
+voice_not_saved.short = "บันทึกเสียงของคุณไม่สำเร็จ"
+# en: Dardo could not save what you say: {why}.
+voice_not_saved.full = "Dardo บันทึกเสียงของคุณไม่สำเร็จ: {why}"
+# en: Could not delete the record
+record_not_deleted.short = "ลบประวัติไม่สำเร็จ"
+# en: Dardo cannot delete the record: {why}.
+record_not_deleted.full = "Dardo ลบประวัติไม่ได้: {why}"
+# en: Could not delete what is recorded
+voice_not_deleted.short = "ลบเสียงที่บันทึกไว้ไม่สำเร็จ"
+# en: Dardo could not delete what is recorded: {why}.
+voice_not_deleted.full = "Dardo ลบเสียงที่บันทึกไว้ไม่สำเร็จ: {why}"
+# en: Could not delete all
+not_all_deleted = "ลบได้ไม่หมด"
+# en: Dardo cannot delete its notes: {why}.
+notes_not_deleted = "Dardo ลบโน้ตของตัวเองไม่ได้: {why}"
+# en: Dardo cannot delete the diary: {why}.
+diary_not_deleted = "Dardo ลบบันทึกประจำวันไม่ได้: {why}"
+# en: Dardo cannot delete the old list of tasks: {why}.
+tasks_not_deleted = "Dardo ลบรายการงานเก่าไม่ได้: {why}"
+
+# en: Report this
+report_it = "แจ้งปัญหานี้"
+
+# en: 🎉 Updated to {version}
+updated = "🎉 อัปเดตเป็น {version} แล้ว"
+# en: 🎉 Updated to {version}. Still muted: press {drawn_keys} to unmute
+updated_and_muted = "🎉 อัปเดตเป็น {version} แล้ว ยังปิดไมค์อยู่ กด {drawn_keys} เพื่อเปิดไมค์"
+# en: Dardo cannot update itself here
+cannot_update = "Dardo อัปเดตตัวเองจากตรงนี้ไม่ได้"
+# en: Version {version} is out, and Dardo cannot update itself where it is. Quit it, move it to Applications and open it there.
+move_it = "เวอร์ชั่น {version} ออกแล้ว แต่ Dardo อัปเดตตัวเองจากที่ที่อยู่ตอนนี้ไม่ได้ ให้ออกจาก Dardo ย้ายไปไว้ในโฟลเดอร์แอปพลิเคชัน แล้วเปิดจากที่นั่น"
+# en: Version {version} is out, and Dardo cannot update itself where it is. Quit it, copy it to a folder “Applications” in your home folder and open it there.
+move_it_home = "เวอร์ชั่น {version} ออกแล้ว แต่ Dardo อัปเดตตัวเองจากที่ที่อยู่ตอนนี้ไม่ได้ ให้ออกจาก Dardo คัดลอกไปไว้ในโฟลเดอร์ “Applications” ที่คุณสร้างในโฟลเดอร์เริ่มต้น แล้วเปิดจากที่นั่น"
+
+[claude]
+# en: Claude Code is not here yet
+is_missing = "ยังไม่มี Claude Code"
+# en: Sign in to Claude Code
+is_signed_out = "ลงชื่อเข้า Claude Code"
+# en: Could not add Dardo to Claude Code
+was_not_told = "เพิ่ม Dardo ใน Claude Code ไม่สำเร็จ"
+
+# en: Dardo thinks with Claude Code, which is not on this Mac yet. It needs a paid Claude plan.
+needs_it = "Dardo คิดด้วย Claude Code ซึ่งยังไม่มีใน Mac เครื่องนี้ และต้องมีแพ็กเกจ Claude แบบเสียเงิน"
+# en: Claude Code comes from Anthropic. When it is here, your browser opens so that you can sign in.
+comes = "กำลังดาวน์โหลด Claude Code จาก Anthropic เมื่อเสร็จแล้ว เบราว์เซอร์จะเปิดขึ้นให้คุณลงชื่อเข้า"
+# en: Claude Code is not here yet. {why}
+did_not_come = "ยังไม่มี Claude Code {why}"
+# en: Dardo thinks with Claude Code. Sign in with your Claude plan.
+needs_an_account = "Dardo คิดด้วย Claude Code ให้ลงชื่อเข้าด้วยบัญชีที่มีแพ็กเกจ Claude"
+# en: {why} Dardo thinks with Claude Code, which needs a paid Claude plan. Sign in again.
+did_not_sign_in = "{why} Dardo คิดด้วย Claude Code ซึ่งต้องมีแพ็กเกจ Claude แบบเสียเงิน ให้ลงชื่อเข้าอีกครั้ง"
+
+# en: Dardo does not find it.
+not_found = "Dardo หาไม่เจอ"
+# en: There is no bash here.
+no_bash = "ที่นี่ไม่มี bash"
+# en: Its installer ended without it.
+ended_without_it = "ตัวติดตั้งทำงานจบแล้ว แต่ไม่พบ Claude Code"
+# en: This Mac does not reach claude.ai.
+unreachable = "Mac เครื่องนี้เชื่อมต่อ claude.ai ไม่ได้"
+# en: It takes too long.
+too_slow = "ใช้เวลานานเกินไป"
+# en: It does not start: {why}.
+does_not_start = "เริ่มทำงานไม่ได้: {why}"
+# en: Nobody signed in.
+nobody_signed_in = "ยังไม่มีใครลงชื่อเข้า"
+# en: Its installer says: {said}
+installer_says = "ตัวติดตั้งแจ้งว่า: {said}"
+# en: Its installer does not say why.
+installer_does_not_say = "ตัวติดตั้งไม่ได้บอกสาเหตุ"
+# en: Claude Code says: {said}
+says = "Claude Code แจ้งว่า: {said}"
+# en: Claude Code does not say why.
+does_not_say = "Claude Code ไม่ได้บอกสาเหตุ"
+
+[unseen]
+# en: macOS lets Dardo see your screen, but no picture of it has come.
+none_came = "macOS อนุญาตให้ Dardo ดูหน้าจอแล้ว แต่ไม่มีภาพหน้าจอส่งมาเลย"
+# en: macOS sends pictures of your screen that Dardo cannot read.
+cannot_be_read = "macOS ส่งภาพหน้าจอมา แต่ Dardo อ่านไม่ได้"
+# en: What does not need to see it still works, such as opening an app.
+still_works = "สิ่งที่ไม่ต้องดูหน้าจอยังทำได้ เช่น เปิดแอป"
+
+# en: I asked for a picture
+asked = "ขอภาพหน้าจอแล้ว"
+# en: I asked for a picture of {picture} of a screen of {screen}
+asked_for = "ขอภาพขนาด {picture} จากหน้าจอขนาด {screen} แล้ว"
+# en: {asked}: none came in {count} seconds
+none_in.other = "{asked}: ไม่มีภาพมาเลยใน {count} วินาที"
+# en: {asked}: what came cannot be read
+came_unreadable = "{asked}: อ่านสิ่งที่ได้มาไม่ได้"
+# en: macOS failed to record the screen, and I asked again
+asked_again = "macOS บันทึกหน้าจอไม่สำเร็จ จึงขอใหม่อีกครั้ง"
+
+# en: I see your screen now.
+sees_now = "ตอนนี้มองเห็นหน้าจอของคุณแล้ว"
+
+# en: macOS could not record the screen. Quit and open Dardo again.
+record_failed = "macOS บันทึกหน้าจอไม่สำเร็จ ให้ออกจาก Dardo แล้วเปิดอีกครั้ง"
+# en: The app that Dardo looks at shows no window.
+no_window = "แอปที่ Dardo กำลังดูไม่มีหน้าต่างแสดงอยู่"
+# en: The app that Dardo looks at is closed.
+app_ended = "แอปที่ Dardo กำลังดูปิดไปแล้ว"
+# en: macOS stopped it: {says}
+record_stopped = "macOS หยุดการบันทึกหน้าจอ: {says}"
+
+# en: Allow Accessibility to share the screen
+needs_accessibility = "อนุญาต “การช่วยการเข้าถึง” เพื่อแชร์หน้าจอ"
+# en: Something asks for a password, so Dardo does not look at the screen. Close it to go on, or say “escape”.
+something_asks = "มีบางอย่างกำลังขอรหัสผ่าน Dardo จึงไม่ดูหน้าจอ ถ้าจะทำต่อ ให้ปิดสิ่งนั้น หรือพูดว่า “escape” (กด Esc)"
+# en: The app in front is busy, and Dardo waits: a field in it is for nobody to see.
+app_is_busy = "แอปที่อยู่ข้างหน้ากำลังไม่ว่าง Dardo จึงรอ เพราะในแอปนั้นมีช่องที่ไม่ควรให้ใครเห็น"
+# en: Screen paused: a password field is focused
+in_a_password_field = "พักการดูหน้าจอ: คุณอยู่ในช่องรหัสผ่าน"
+# en: Dardo can't check this page for password fields. Click into the page to continue.
+page_unknown = "Dardo ตรวจไม่ได้ว่าหน้านี้มีช่องรหัสผ่านหรือไม่ คลิกในหน้านี้เพื่อทำต่อ"
+# en: This page is too large to check for password fields. Click into a field to continue.
+page_too_large = "หน้านี้ใหญ่เกินกว่าจะตรวจหาช่องรหัสผ่านได้ คลิกในช่องใดช่องหนึ่งเพื่อทำต่อ"
+# en: Dardo can't see this page's content, so it can't check it for password fields.
+page_hidden = "Dardo มองไม่เห็นเนื้อหาของหน้านี้ จึงตรวจหาช่องรหัสผ่านไม่ได้"
+# en: Dardo could not follow the app to another place and tries again. If that does not help, quit and open Dardo again.
+cannot_follow = "แอปย้ายไปที่อื่น และ Dardo ตามไปไม่ได้ ตอนนี้กำลังลองใหม่ ถ้ายังไม่ได้ผล ให้ออกจาก Dardo แล้วเปิดใหม่"
+
+[welcome]
+# en: Say “open Notes”
+open = "ลองพูดว่า “open Notes” (เปิดแอปโน้ต)"
+# en: Say “write a shopping list”
+write = "ลองพูดว่า “write a shopping list” (เขียนรายการซื้อของ)"
+# en: Mute me with Control twice, and twice again
+mute_with_control = "กดปุ่ม Control สองครั้งเพื่อปิดไมค์ และอีกสองครั้งเพื่อเปิด"
+# en: Mute me with {keys}, and once again
+mute = "กด {keys} เพื่อปิดไมค์ และกดอีกครั้งเพื่อเปิด"
+# en: If something fails, say “report this”
+report = "ถ้ามีอะไรไม่สำเร็จ ให้พูดว่า “report this” (แจ้งปัญหานี้)"
+
+# en: Getting ready to hear you, {percent}%
+loads = "กำลังเตรียมฟังเสียงคุณ {percent}%"
+# en: Dim: I can’t hear you yet
+not_yet = "ไฟหรี่: ยังไม่ได้ยินเสียงคุณ"
+# en: Turn on Dardo
+click_here = "เปิดสวิตช์ของ Dardo"
+
+# en: I live up here.
+home = "Dardo อยู่ตรงนี้"
+# en: I live up here. {drawn_keys} mutes me.
+home_with_keys = "Dardo อยู่ตรงนี้ กด {drawn_keys} เพื่อปิดไมค์"
+# en: My icon does not show in the menu bar.
+no_home = "ไอคอนของ Dardo ไม่แสดงในแถบเมนู"
+# en: My icon does not show in the menu bar. {drawn_keys} opens my menu.
+no_home_with_keys = "ไอคอนของ Dardo ไม่แสดงในแถบเมนู กด {drawn_keys} เพื่อเปิดเมนู"
+
+[whats_new]
+# en: What’s new
+title = "มีอะไรใหม่"
+# en: Say “press Save”: the button is pressed at once
+press_a_button = "พูดว่า “press Save” (กดปุ่มบันทึก) แล้ว Dardo จะกดปุ่มนั้นทันที"
+# en: See all of Dardo in one window: say “open Dardo’s settings”
+one_window = "ดูทุกอย่างของ Dardo ในหน้าต่างเดียว: พูดว่า “open Dardo’s settings” (เปิดการตั้งค่าของ Dardo)"
+# en: Say “remember that I like short answers”
+remember = "ลองพูดว่า “remember that I like short answers” (จำไว้ว่าฉันชอบคำตอบสั้นๆ)"
+# en: Say “press New Window”: no menu opens
+press_in_a_menu = "พูดว่า “press New Window” (กดหน้าต่างใหม่) แล้ว Dardo จะกดให้โดยไม่เปิดเมนู"
+# en: Open a note with steps, and say “do what this note says”
+steps_of_a_note = "เปิดโน้ตที่มีขั้นตอน แล้วพูดว่า “do what this note says” (ทำตามที่โน้ตนี้บอก)"
+# en: Press {drawn_keys} to talk
+to_talk = "กด {drawn_keys} เพื่อพูด"
+
+[sharing]
+# en: Your screen and your voice stay on this Mac.
+nobody = "หน้าจอและเสียงของคุณไม่ออกไปจาก Mac เครื่องนี้"
+# en: Dardo listens until you mute it. It sends {what} to Claude, on your plan. Your voice stays on this Mac.
+claude_alone = "Dardo ฟังอยู่ตลอดจนกว่าคุณจะปิดไมค์ และส่ง{what}ไปให้ Claude โดยใช้แพ็กเกจของคุณ เสียงของคุณไม่ออกไปจาก Mac เครื่องนี้"
+# en: While Live is on, Dardo sends {what} to {to}.
+while_live = "ขณะที่เปิดการฟังอยู่ Dardo ส่ง{what}ไปให้ {to}"
+# en: When you ask for something, Dardo sends {what} to {to}.
+when_asked = "เมื่อคุณขออะไร Dardo จะส่ง{what}ไปให้ {to}"
+# en: Your voice stays on this Mac.
+voice_stays = "เสียงของคุณไม่ออกไปจาก Mac เครื่องนี้"
+# en: About once an hour Dardo asks GitHub for a newer version, and takes only one that its author signed.
+updates = "ประมาณชั่วโมงละครั้ง Dardo จะถาม GitHub ว่ามีเวอร์ชั่นใหม่กว่าหรือไม่ และรับเฉพาะเวอร์ชั่นที่ผู้สร้างเซ็นรับรองไว้"
+
+# en: the words it hears
+words = "คำพูดที่ได้ยิน"
+# en: what you told it to remember
+remembered = "สิ่งที่คุณบอกให้จำ"
+# en: pictures of your screen
+pictures = "ภาพหน้าจอของคุณ"
+# en: the windows of {app}
+windows = "หน้าต่างของ {app}"
+# en: the text in them
+text_in_them = "ข้อความในหน้าต่างเหล่านั้น"
+# en: your screen
+screen = "หน้าจอของคุณ"
+# en: the text in it
+text_in_it = "ข้อความบนหน้าจอ"
+# en: your voice
+voice = "เสียงของคุณ"
+# en: what you asked before
+asked_before = "สิ่งที่คุณเคยขอ"
+
+[window]
+# en: Pages
+pages = "หน้า"
+
+# en: Learn
+learn = "เรียนรู้"
+# en: What you can say
+say = "สิ่งที่พูดได้"
+# en: What’s new
+news = "มีอะไรใหม่"
+
+# en: Yours
+yours = "ของคุณ"
+# en: My words
+my_words = "คำของฉัน"
+# en: Shortcuts
+shortcuts = "คำสั่งลัด"
+# en: History
+history = "ประวัติ"
+
+# en: Settings
+settings = "การตั้งค่า"
+# en: General
+general = "ทั่วไป"
+# en: Before it acts
+before_it_acts = "ก่อนลงมือทำ"
+# en: Privacy
+privacy = "ความเป็นส่วนตัว"
+
+# en: {version}, up to date
+up_to_date = "{version} ล่าสุดแล้ว"
+# en: {version}, could not check
+not_checked = "{version} ตรวจหาอัปเดตไม่ได้"
+# en: Updating to {version}
+updating = "กำลังอัปเดตเป็น {version}"
+# en: {version} is out, get it
+is_out = "รับเวอร์ชั่นใหม่ {version}"
+# en: Its home on GitHub
+home = "หน้าของ Dardo บน GitHub"
+
+# en: Search
+search = "ค้นหา"
+# en: Search what you can say
+search_say = "ค้นหาสิ่งที่พูดได้"
+# en: Search your history
+search_history = "ค้นหาในประวัติ"
+# en: Back
+back = "ย้อนกลับ"
+
+# en: Microphone
+microphone = "ไมโครโฟน"
+# en: System default
+system_default = "ค่าเริ่มต้นระบบ"
+# en: One that is not connected
+not_connected = "ไมโครโฟนที่ไม่ได้เชื่อมต่อ"
+# en: Text size of answers
+text_size = "ขนาดข้อความของคำตอบ"
+# en: Standard
+standard = "มาตรฐาน"
+# en: Large
+large = "ใหญ่"
+# en: Extra large
+extra_large = "ใหญ่พิเศษ"
+# en: Open at login
+at_login = "เปิดเมื่อเข้าสู่ระบบ"
+# en: Could not turn it on: {why}
+at_login_stays_off = "เปิดใช้ไม่สำเร็จ: {why}"
+# en: Could not turn it off: {why}
+at_login_stays_on = "ปิดใช้ไม่สำเร็จ: {why}"
+# en: Approve it in System Settings > General > Login Items & Extensions
+approve_login = "อนุญาตในการตั้งค่าระบบ > ทั่วไป > รายการเข้าสู่ระบบและส่วนขยาย"
+# en: Let other programs use Dardo
+programs = "ให้โปรแกรมอื่นใช้ Dardo ได้"
+# en: Add
+add = "เพิ่ม"
+# en: Add to Claude Code
+add_to_claude = "เพิ่มใน Claude Code"
+# en: Added
+added = "เพิ่มแล้ว"
+# en: Show the arrow beside my mouse
+arrow = "แสดงลูกศรข้างเมาส์"
+# en: Show Dardo in screenshots and recordings
+in_screenshots = "แสดง Dardo ในภาพถ่ายหน้าจอและการบันทึกหน้าจอ"
+# en: Language
+language = "ภาษา"
+# en: As this Mac
+as_this_mac = "เหมือน Mac เครื่องนี้"
+
+# en: When it sends, deletes or closes
+when_it_acts = "เมื่อจะส่ง ลบ หรือปิด"
+# en: Count down
+count_down = "นับถอยหลัง"
+# en: Ask me
+ask_me = "ถามฉัน"
+# en: At once
+at_once = "ทำทันที"
+# en: Seconds to cancel
+to_cancel = "เวลาสำหรับยกเลิก"
+# en: {count} seconds
+seconds.other = "{count} วินาที"
+# en: What it does without asking me
+without_asking = "สิ่งที่ทำได้โดยไม่ต้องถามฉัน"
+# en: Send messages
+sends = "ส่งข้อความ"
+# en: Pay
+pays = "จ่ายเงิน"
+# en: Only what you asked for, always with 3 seconds to say “cancel”
+how_it_pays = "เฉพาะสิ่งที่คุณขอเท่านั้น และมีเวลา 3 วินาทีทุกครั้งให้พูดว่า “cancel” (ยกเลิก)"
+# en: Type passwords
+signs_in = "พิมพ์รหัสผ่าน"
+
+# en: Keep what I ask, what came of it and small pictures, for 14 days
+keep = "เก็บสิ่งที่ฉันขอ ผลที่ได้ และภาพขนาดเล็กไว้ 14 วัน"
+# en: Small pictures of the apps and pages that it opened. They stay on this Mac.
+pictures = "ภาพขนาดเล็กของแอปและหน้าเว็บที่ Dardo เปิด ภาพเหล่านี้ไม่ออกไปจาก Mac เครื่องนี้"
+# en: Record my voice, for 7 days
+record = "บันทึกเสียงของฉันและเก็บไว้ 7 วัน"
+# en: Less than a minute recorded
+recorded.none = "บันทึกเสียงไว้ไม่ถึงหนึ่งนาที"
+# en: {count} minutes recorded
+recorded.other = "บันทึกเสียงไว้ {count} นาที"
+# en: Delete what is recorded
+delete_recorded = "ลบเสียงที่บันทึกไว้"
+# en: What is sent
+what_is_sent = "สิ่งที่ส่งออกไป"
+# en: Read
+read = "อ่าน"
+# en: Read what is sent
+read_what_is_sent = "อ่านสิ่งที่ส่งออกไป"
+
+# en: Add a word
+add_a_word = "เพิ่มคำ"
+# en: Add a shortcut
+add_a_shortcut = "เพิ่มคำสั่งลัด"
+# en: When I say {says}, {means}
+when_i_say = "เมื่อฉันพูดว่า {says} ให้ {means}"
+# en: mail
+like_says = "mail"
+# en: open Gmail
+like_means = "open Gmail"
+# en: Write it like this: {example}
+write_like = "เขียนแบบนี้: {example}"
+# en: “One”, “two”, “three” …
+numbers = "“One”, “two”, “three” …"
+# en: That tab of the terminal
+that_tab = "แถบหมายเลขนั้นของเทอร์มินัล"
+# en: Change it
+change_it = "เปลี่ยน"
+# en: Remove {it}
+remove = "ลบ {it}"
+
+# en: What you asked for
+you_asked_for = "สิ่งที่คุณขอ"
+# en: Nothing yet
+nothing_yet = "ยังไม่มีอะไร"
+# en: Nothing has these words
+none_found = "ไม่พบรายการที่มีคำเหล่านี้"
+# en: Delete all
+delete_all = "ลบทั้งหมด"
+# en: Delete the history, its memory and all recordings?
+deletes_all = "ลบประวัติ ความจำของ Dardo และเสียงที่บันทึกไว้ทั้งหมดหรือไม่"
+# en: Delete
+delete = "ลบ"
+# en: Cancel
+cancel = "ยกเลิก"
+# en: Copy
+copy = "คัดลอก"
+# en: Show what it would do
+rehearse = "ดูว่า Dardo จะทำอะไร"
+# en: Asked
+was_asked = "ขอเมื่อ"
+# en: Said
+was_said = "พูดเมื่อ"
+# en: Typed
+was_typed = "พิมพ์เมื่อ"
+# en: Started again
+went_on = "เริ่มใหม่เมื่อ"
+# en: {day} {time}
+when.none = "{day} {time}"
+# en: {day} {time}, in {app}
+when.other = "{day} {time} ใน {app}"
+# en: Took
+took = "ใช้เวลา"
+
+[keys]
+# en: Control twice
+control_twice = "Control สองครั้ง"
+# en: Esc twice
+esc_twice = "Esc สองครั้ง"
+# en: {key} twice
+twice = "{key} สองครั้ง"
+
+# en: Mute and unmute
+mutes = "ปิดและเปิดไมค์"
+# en: Other keys…
+others = "ปุ่มอื่น…"
+# en: Press {drawn_keys}
+press = "กด {drawn_keys}"
+# en: Cancel
+cancel = "ยกเลิก"
+# en: Press Control twice to mute, and twice again to unmute. To say one thing while muted, keep it down the second time.
+how_with_control = "กดปุ่ม Control สองครั้งเพื่อปิดไมค์ และอีกสองครั้งเพื่อเปิด ถ้าจะพูดแค่เรื่องเดียวขณะปิดไมค์อยู่ ให้กดครั้งที่สองค้างไว้แล้วพูด"
+# en: Press {keys} to mute, and once more to unmute. To say one thing while muted, hold them down.
+how = "กด {keys} เพื่อปิดไมค์ และกดอีกครั้งเพื่อเปิด ถ้าจะพูดแค่เรื่องเดียวขณะปิดไมค์อยู่ ให้กดค้างไว้แล้วพูด"
+
+# en: Press another key with them, such as Space or a letter.
+one_alone = "กดปุ่มอื่นพร้อมกันด้วย เช่น Space bar หรือตัวอักษร"
+# en: Esc is kept for stopping: Esc twice always stops everything.
+stops = "ปุ่ม Esc มีไว้สำหรับหยุด: กด Esc สองครั้งจะหยุดทุกอย่างเสมอ"
+# en: {keys} is already a Dardo shortcut. Each one needs its own keys.
+are_ours = "Dardo ใช้ {keys} อยู่แล้ว แต่ละอย่างต้องใช้ปุ่มไม่ซ้ำกัน"
+# en: Add ⌃, ⌥ or ⌘ so normal typing never triggers it.
+would_type = "เพิ่ม ⌃, ⌥ หรือ ⌘ เพื่อไม่ให้ปุ่มทำงานเองขณะพิมพ์ตามปกติ"
+# en: {keys} is used by macOS for {does}.
+are_of_macos = "macOS ใช้ {keys} สำหรับ “{does}”"
+# en: macOS starts its own dictation with Control twice. Pick other keys, or turn that off in System Settings > Keyboard.
+dictates = "macOS เริ่มการป้อนตามคำบอกเมื่อกดปุ่ม Control สองครั้ง ให้เลือกปุ่มอื่น หรือปิดปุ่มลัดนั้นในการตั้งค่าระบบ > แป้นพิมพ์"
+# en: Another app uses {keys}. Pick other keys.
+are_taken = "แอปอื่นใช้ {keys} อยู่ ให้เลือกปุ่มอื่น"
+
+[keys.names]
+# en: Control
+control = "Control"
+# en: Option
+option = "Option"
+# en: Shift
+shift = "Shift"
+# en: Command
+command = "Command"
+# en: Space
+space = "Space bar"
+# en: Return
+returns = "Return"
+# en: Tab
+tab = "Tab"
+# en: Esc
+esc = "Esc"
+# en: Delete
+delete = "Delete"
+# en: Fwd Delete
+forward_delete = "ลบไปข้างหน้า"
+# en: Home
+home = "Home"
+# en: End
+end = "End"
+# en: Page Up
+page_up = "Page Up"
+# en: Page Down
+page_down = "Page Down"
+# en: Caps Lock
+caps_lock = "Caps Lock"
+# en: Help
+help = "วิธีใช้"
+# en: Mute
+mute = "ปิดเสียง"
+# en: Volume Up
+volume_up = "เพิ่มเสียง"
+# en: Volume Down
+volume_down = "ลดเสียง"
+# en: Brightness Up
+brightness_up = "เพิ่มความสว่าง"
+# en: Brightness Down
+brightness_down = "ลดความสว่าง"
+# en: Play/Pause
+play = "เล่น/หยุดพัก"
+# en: Next Track
+next_track = "แทร็กถัดไป"
+# en: Previous Track
+previous_track = "แทร็กก่อนหน้า"
+# en: Key {number}
+numbered = "ปุ่ม {number}"
+
+[keys.used_for]
+# en: Spotlight
+spotlight = "Spotlight"
+# en: switching the keyboard
+switching_the_keyboard = "สลับแหล่งป้อนเข้า"
+# en: Finder search
+searching_in_finder = "ค้นหาใน Finder"
+# en: Emoji & Symbols
+emoji = "อิโมจิและสัญลักษณ์"
+# en: the app switcher
+switching_the_app = "สลับแอป"
+# en: switching windows
+switching_the_window = "สลับหน้าต่าง"
+# en: Quit
+quitting = "ออก"
+# en: Log Out
+logging_out = "ออกจากระบบ"
+# en: Lock Screen
+locking_the_screen = "ล็อคหน้าจอ"
+# en: Close Window
+closing_the_window = "ปิดหน้าต่าง"
+# en: Hide
+hiding = "ซ่อน"
+# en: Hide Others
+hiding_the_others = "ซ่อนอื่นๆ"
+# en: Minimize
+minimizing = "ย่อ"
+# en: Settings in every app
+opening_the_settings = "การตั้งค่าของแอป"
+# en: Full Screen
+filling_the_screen = "เต็มหน้าจอ"
+# en: Copy
+copying = "คัดลอก"
+# en: Paste
+pasting = "วาง"
+# en: Cut
+cutting = "ตัด"
+# en: Undo
+undoing = "เลิกทำ"
+# en: Redo
+redoing = "ทำกลับมาใหม่"
+# en: Select All
+selecting_all = "เลือกทั้งหมด"
+# en: Save
+saving = "บันทึก"
+# en: Print
+printing = "พิมพ์"
+# en: New
+making_a_new_one = "ใหม่"
+# en: Open
+opening = "เปิด"
+# en: Find
+finding = "ค้นหา"
+# en: New Tab
+opening_a_tab = "แถบใหม่"
+# en: Screenshot
+taking_a_screenshot = "ถ่ายภาพหน้าจอ"
+# en: Help
+helping = "วิธีใช้"
+# en: Mission Control
+mission_control = "Mission Control"
+# en: App Exposé
+app_expose = "แอป Exposé"
+# en: switching Spaces
+switching_the_space = "สลับ Space"
+
+[orders]
+# en: Not understood
+not_understood = "ฟังไม่ออก"
+# en: Without words
+without_words = "ไม่มีคำพูด"
+# en: {who}: {said}
+who_said = "{who}: {said}"
+# en: Another program
+another_program = "โปรแกรมอื่น"
+# en: {count} hidden letters
+hidden.other = "ตัวอักษรที่ซ่อนไว้ {count} ตัว"
+
+[orders.ended]
+# en: Done
+done = "เสร็จแล้ว"
+# en: It answered you
+answered_you = "ตอบคุณแล้ว"
+# en: It answered
+answered = "ตอบแล้ว"
+# en: It asked you something
+asked_you = "ถามคุณกลับ"
+# en: It asked something
+asked = "ถามกลับ"
+# en: It was for somebody else
+for_somebody_else = "คุณพูดกับคนอื่น"
+# en: You went on before it was done
+went_on = "คุณทำเรื่องอื่นต่อก่อนที่จะเสร็จ"
+# en: It did not work
+failed = "ไม่สำเร็จ"
+# en: You stopped it with Esc
+by_esc = "คุณสั่งหยุดด้วยปุ่ม Esc"
+# en: You stopped it by voice
+by_voice = "คุณสั่งหยุดด้วยเสียง"
+# en: You stopped it
+by_hand = "คุณสั่งหยุด"
+# en: It was stopped
+stopped = "หยุดกลางคัน"
+
+[orders.did]
+# en: Clicked
+clicked.none = "คลิก"
+# en: Clicked {it}
+clicked.other = "คลิก {it}"
+# en: Double-clicked
+double_clicked.none = "คลิกสองครั้ง"
+# en: Double-clicked {it}
+double_clicked.other = "คลิก {it} สองครั้ง"
+# en: Went to something
+went_to.none = "ไปยังจุดหนึ่ง"
+# en: Went to {it}
+went_to.other = "ไปที่ {it}"
+# en: Typed {text}
+typed.none = "พิมพ์ {text}"
+# en: Typed {text} in {into}
+typed.other = "พิมพ์ {text} ใน {into}"
+
+# en: Pressed {drawn_keys}
+pressed.none = "กด {drawn_keys}"
+# en: Pressed {drawn_keys} in {into}
+pressed.other = "กด {drawn_keys} ใน {into}"
+# en: Held {drawn_keys}
+held = "กด {drawn_keys} ค้างไว้"
+# en: Let go of {drawn_keys}
+let_go = "ปล่อย {drawn_keys}"
+# en: Pressed {keys}
+pressed_hidden.none = "กด {keys}"
+# en: Pressed {keys} in {into}
+pressed_hidden.other = "กด {keys} ใน {into}"
+# en: Held {it}
+held_it = "กด {it} ค้างไว้"
+# en: Let go of {it}
+let_go_of_it = "ปล่อย {it}"
+# en: everything
+everything = "ทั้งหมด"
+# en: the mouse button
+mouse_button = "ปุ่มเมาส์"
+
+# en: Went to the last tab of the terminal
+last_tab = "ไปที่แถบสุดท้ายของเทอร์มินัล"
+# en: Went to tab {number} of the terminal
+numbered_tab = "ไปที่แถบที่ {number} ของเทอร์มินัล"
+# en: Chose {command}
+chose = "เลือก {command}"
+# en: Looked at {page}
+looked_at = "ดู {page}"
+# en: Opened {it}
+opened = "เปิด {it}"
+# en: Cancelled what an app asked
+cancelled = "ยกเลิกสิ่งที่แอปถาม"
+# en: Dragged
+dragged = "ลาก"
+# en: Moved the pointer
+moved = "ขยับตัวชี้"
+# en: Scrolled
+scrolled = "เลื่อนหน้าจอ"
+# en: Copied a picture
+copied = "คัดลอกภาพ"
+# en: Waited
+waited = "รอ"
+# en: Looked closer
+looked_closer = "ดูให้ละเอียดขึ้น"
+# en: Gave you time to look
+gave_time = "ให้เวลาคุณดู"
+# en: Stopped what went on
+stopped = "หยุดสิ่งที่กำลังทำอยู่"
+# en: Looked at your list
+looked_at_your_list = "ดูรายการของคุณ"
+# en: Made a list of {of}
+made_a_list = "สร้างรายการที่มี {of} ข้อ"
+# en: Crossed one off the list
+crossed_off = "ขีดฆ่าหนึ่งข้อในรายการ"
+# en: Skipped one of the list
+skipped_one = "ข้ามหนึ่งข้อในรายการ"
+# en: Could not do one of the list
+one_did_not_work = "ทำหนึ่งข้อในรายการไม่สำเร็จ"
+# en: Told you something: {what}
+told_you = "บอกคุณว่า: {what}"
+# en: Said that it was done: {what}
+said_done = "บอกว่าเสร็จแล้ว: {what}"
+# en: Took a note: {what}
+noted = "จดไว้: {what}"
+# en: Put it on your list: {what}
+put_on_your_list = "เพิ่มในรายการของคุณ: {what}"
+# en: Took it off your list: {what}
+took_off_your_list = "เอาออกจากรายการของคุณ: {what}"
+# en: Will remember it: {what}
+remembered = "จะจำไว้: {what}"
+# en: Forgot it: {what}
+forgot_it = "ลืมแล้ว: {what}"
+# en: Began a task in the background: {what}
+began_a_task = "เริ่มงานเบื้องหลัง: {what}"
+# en: Learned a word: {word}
+learned = "เรียนรู้คำใหม่: {word}"
+# en: Forgot a word: {word}
+forgot = "ลืมคำแล้ว: {word}"
+# en: Changed your shortcuts
+changed_your_shortcuts = "เปลี่ยนคำสั่งลัดของคุณ"
+# en: Answered
+answered = "ตอบ"
+
+# en: Pointed at something
+pointed_at.none = "ชี้บางอย่าง"
+# en: Pointed at {it}
+pointed_at.other = "ชี้ไปที่ {it}"
+# en: Highlighted something
+highlighted.none = "ไฮไลท์บางอย่าง"
+# en: Highlighted {it}
+highlighted.other = "ไฮไลท์ {it}"
+# en: Circled something
+circled.none = "วงกลมรอบบางอย่าง"
+# en: Circled {it}
+circled.other = "วงกลมรอบ {it}"
+# en: Wrote something on the screen
+wrote = "เขียนข้อความบนหน้าจอ"
+# en: Drew something on the screen
+drew = "วาดบนหน้าจอ"
+# en: Erased a drawing
+erased = "ลบสิ่งที่วาดไว้หนึ่งอย่าง"
+# en: Cleared the drawings
+cleared = "ลบสิ่งที่วาดไว้ทั้งหมด"
+# en: Wrote a report on GitHub, for you to send
+reported = "เขียนรายงานปัญหาบน GitHub ไว้ให้คุณส่ง"
+
+# en: Wrote what is no command: {line}
+no_command = "เขียนสิ่งที่ไม่ใช่คำสั่ง: {line}"
+
+[orders.why]
+# en: you said no
+you_said_no = "คุณตอบว่าไม่"
+# en: you stopped it
+you_stopped_it = "คุณสั่งหยุด"
+# en: you were asked, and did not answer
+you_did_not_answer = "ถามคุณแล้ว แต่ไม่มีคำตอบ"
+# en: you were asked, and said something else
+you_said_something_else = "ถามคุณแล้ว แต่คุณพูดเรื่องอื่น"
+# en: it may not do that: {why}
+may_not = "ไม่ได้รับอนุญาตให้ทำ: {why}"
+
+[list]
+# en: My list
+title = "รายการของฉัน"
+# en: {count} more
+more.other = "อีก {count} ข้อ"
+# en: {at} of {all}
+step = "{at} จาก {all}"
+# en: Nothing is on your list
+empty = "ไม่มีอะไรในรายการของคุณ"
+
+# en: Show the list
+open = "แสดงรายการ"
+# en: Hide it until something changes
+hide = "ซ่อนไว้จนกว่าจะมีการเปลี่ยนแปลง"
+# en: Close the list
+close = "ปิดรายการ"
+
+# en: Show my list in the corner
+in_corner = "แสดงรายการของฉันที่มุมหน้าจอ"
+
+[clock]
+# en: Today
+today = "วันนี้"
+# en: Yesterday
+yesterday = "เมื่อวานนี้"
+# en: {number} s
+seconds = "{number} วินาที"
+# en: {number} min
+minutes = "{number} นาที"
+# en: {number} h
+hours = "{number} ชั่วโมง"
+
+[clock.until]
+# en: until {time}
+today.other = "เริ่มนับใหม่ {time}"
+# en: until Monday {time}
+monday.other = "เริ่มนับใหม่วันจันทร์ {time}"
+# en: until Tuesday {time}
+tuesday.other = "เริ่มนับใหม่วันอังคาร {time}"
+# en: until Wednesday {time}
+wednesday.other = "เริ่มนับใหม่วันพุธ {time}"
+# en: until Thursday {time}
+thursday.other = "เริ่มนับใหม่วันพฤหัสบดี {time}"
+# en: until Friday {time}
+friday.other = "เริ่มนับใหม่วันศุกร์ {time}"
+# en: until Saturday {time}
+saturday.other = "เริ่มนับใหม่วันเสาร์ {time}"
+# en: until Sunday {time}
+sunday.other = "เริ่มนับใหม่วันอาทิตย์ {time}"
+
+[asks]
+# en: Close this tab
+close_tab = "จะปิดแถบนี้"
+# en: Close the window
+close_window = "จะปิดหน้าต่าง"
+# en: Close all windows
+close_windows = "จะปิดหน้าต่างทั้งหมด"
+# en: Quit {app}
+quit = "จะออกจาก {app}"
+# en: Quit this app
+quit_this = "จะออกจากแอปนี้"
+
+# en: Delete {it}
+delete = "จะลบ {it}"
+# en: Delete it
+delete_it = "จะลบสิ่งนี้"
+# en: Delete what is selected
+delete_selected = "จะลบสิ่งที่เลือกไว้"
+# en: Delete the text
+delete_text = "จะลบข้อความ"
+# en: Remove {it}
+remove = "จะเอา {it} ออก"
+# en: Remove it
+remove_it = "จะเอาสิ่งนี้ออก"
+# en: Empty the trash
+empty_trash = "จะล้างถังขยะ"
+
+# en: Pay {amount}
+pay = "จะจ่าย {amount}"
+# en: Pay {amount} to {who}
+pay_to = "จะจ่าย {amount} ให้ {who}"
+# en: Make the payment
+pay_it = "จะจ่ายเงิน"
+# en: Buy it
+buy_it = "จะซื้อสิ่งนี้"
+# en: Place the order
+order_it = "จะสั่งซื้อ"
+
+# en: Send {amount}
+send = "จะโอนเงิน {amount}"
+# en: Send it
+send_it = "จะส่งสิ่งนี้"
+# en: Send the mail
+send_mail = "จะส่งอีเมล"
+# en: Send the message
+send_message = "จะส่งข้อความ"
+# en: Send the message to {who}
+send_message_to = "จะส่งข้อความถึง {who}"
+# en: Send the money
+send_money = "จะโอนเงิน"
+# en: Send what is in {field}
+send_written = "จะส่งสิ่งที่เขียนในช่อง {field}"
+# en: Publish it
+publish = "จะเผยแพร่สิ่งนี้"
+
+# en: Run {command}
+run = "จะเรียกใช้ {command}"
+# en: Run the command
+run_written = "จะเรียกใช้คำสั่ง"
+
+# en: Sign in
+sign_in = "จะลงชื่อเข้า"
+# en: Type your password
+type_password = "จะพิมพ์รหัสผ่านของคุณ"
+# en: End the subscription
+leave = "จะยกเลิกการสมัครรับ"
+
+# en: Press {it}
+press = "จะกด {it}"
+# en: Press something in {place}
+press_near = "จะกดบางอย่างใน {place}"
+# en: Confirm what is on the screen
+confirm = "จะยืนยันสิ่งที่อยู่บนหน้าจอ"
+# en: Press something without a name
+press_unnamed = "จะกดสิ่งที่ไม่มีชื่อ"
+# en: Press something that may delete
+may_delete = "จะกดสิ่งที่อาจลบบางอย่าง"
+# en: Press something that may pay
+may_pay = "จะกดสิ่งที่อาจเป็นการจ่ายเงิน"
+# en: Press something that may send
+may_send = "จะกดสิ่งที่อาจส่งบางอย่างออกไป"
+
+# en: Turn on {it}
+turn_on = "จะเปิดใช้ {it}"
+# en: Turn off {it}
+turn_off = "จะปิดใช้ {it}"
+
+# en: Open {it}
+open = "จะเปิด {it}"
+# en: Open the menu of {it}
+open_menu = "จะเปิดเมนูของ {it}"
+# en: Open the Run box
+open_run = "จะเปิดหน้าต่าง “เรียกใช้”"
+# en: Drop it on {it}
+drop = "จะวางลงบน {it}"
+# en: Type {text}
+types = "จะพิมพ์ {text}"
+# en: Use a keyboard shortcut
+shortcut = "จะใช้ปุ่มลัดบนแป้นพิมพ์"
+# en: Go on
+go_on = "จะทำต่อ"
+
+# en: {does} in {place}
+in_place = "{does} ใน {place}"
+# en: {does} for {amount}
+for_amount = "{does} เป็นเงิน {amount}"
+# en: {does} and send it
+and_send = "{does} แล้วส่ง"
+# en: {does} in Dardo
+in_dardo = "{does} ใน Dardo"
+
+# en: {does}?
+asked = "{does} ได้ไหม"
+# en: {question} Say {pays}
+pay_first = "{question} ถ้าได้ ให้พูดว่า {pays}"
+# en: To pay, say {pays}. {question}
+pay_again = "ถ้าจะให้จ่าย ให้พูดว่า {pays} {question}"
+# en: To pay, say {pays}
+to_pay = "ถ้าจะให้จ่าย ให้พูดว่า {pays}"
+# en: I paid nothing: the payment is no longer on the screen.
+nothing_paid = "ไม่ได้จ่ายเงิน เพราะหน้าจ่ายเงินไม่อยู่บนหน้าจอแล้ว"
+# en: I have pressed {it} already, and I can't tell whether it was paid.
+may_be_paid = "Dardo กด {it} ไปแล้ว แต่บอกไม่ได้ว่าจ่ายเงินสำเร็จหรือไม่"
+# en: I have pressed something already, and I can't tell whether it was paid.
+may_be_paid_unnamed = "Dardo กดบางอย่างไปแล้ว แต่บอกไม่ได้ว่าจ่ายเงินสำเร็จหรือไม่"
+
+# en: I heard {heard}. {question}
+heard = "ได้ยินว่า {heard} {question}"
+# en: {yes} or {no}?
+yes_or_no = "ตอบว่า {yes} หรือ {no}"
+
+# en: Forget all that you told me to remember?
+forget_all = "ให้ลืมทุกอย่างที่คุณบอกให้จำไว้ไหม"
+
+[theirs]
+# en: Done
+done = "ทำแล้ว"
+# en: Leave it
+leave = "ข้ามไป"
+
+[payment]
+# en: Say {drawn_yes} or {drawn_cancel}
+say = "พูดว่า {drawn_yes} หรือ {drawn_cancel}"
+# en: Before: {amount}
+before = "ยอดเดิม: {amount}"
+# en: {who} asks for this
+asked_by = "{who} ขอให้ทำสิ่งนี้"
+# en: Before: {amount}. {who} asks for this
+before_and_asked_by = "{who} ขอให้ทำสิ่งนี้ ยอดเดิม: {amount}"
+# en: Paid
+paid = "จ่ายเงินแล้ว"
+# en: Canceled
+canceled = "ยกเลิกแล้ว"
+# en: It was not paid. {why}
+not_paid = "ไม่ได้จ่ายเงิน {why}"
+# en: The payment is no longer on the screen.
+is_gone = "หน้าจ่ายเงินไม่อยู่บนหน้าจอแล้ว"
+# en: I did not press the button.
+not_pressed = "Dardo ไม่ได้กดปุ่ม"
+# en: I can't tell whether it was paid.
+paid_or_not = "บอกไม่ได้ว่าจ่ายเงินสำเร็จหรือไม่"
+
+[messages]
+# en: {count} messages. Shall I send them?
+send.other = "มี {count} ข้อความ ให้ส่งเลยไหม"
+# en: {count} messages are left. Shall I send them?
+left.other = "เหลืออีก {count} ข้อความ ให้ส่งเลยไหม"
+# en: {count} messages are left, to {who}. Shall I send them?
+left_to.other = "เหลืออีก {count} ข้อความ ถึง {who} ให้ส่งเลยไหม"
+# en: An account can be limited for writing nearly the same to many strangers.
+to_many = "ถ้าส่งข้อความที่แทบจะเหมือนกันถึงคนแปลกหน้าหลายคน บัญชีอาจถูกจำกัดการใช้งาน"
+# en: The message still waits. Shall I send it?
+still_waits = "ข้อความยังรอส่งอยู่ ให้ส่งเลยไหม"
+# en: The messages still wait. Shall I send them?
+still_wait = "ข้อความเหล่านั้นยังรอส่งอยู่ ให้ส่งเลยไหม"
+
+[counts]
+# en: {done} of {count} steps done
+steps.other = "ทำเสร็จ {done} จาก {count} ขั้นตอน"
+# en: {done} of {count} messages sent
+messages.other = "ส่งแล้ว {done} จาก {count} ข้อความ"
+
+# en: {count} skipped
+skipped.other = "ข้าม {count} รายการ"
+# en: {count} did not work
+failed.other = "ไม่สำเร็จ {count} รายการ"
+# en: {count} not done
+not_done.other = "ยังไม่ได้ทำ {count} รายการ"
+# en: {count} not sent
+not_sent.other = "ยังไม่ได้ส่ง {count} รายการ"
+# en: {how_many}: {names}
+which = "{how_many}: {names}"
+# en: {names} ({why})
+because = "{names} ({why})"
+# en: {counts}.
+all = "{counts}"
+# en: Say “go on” and I go on from there.
+go_on = "พูดว่า “go on” (ทำต่อ) แล้ว Dardo จะทำต่อจากตรงนั้น"
+
+[not_done]
+# en: {title} did not run: {why}
+did_not_run = "ทำ {title} ไม่ได้: {why}"
+
+# en: the field does not take the keys
+field_takes_no_keys = "ช่องนั้นไม่รับการพิมพ์"
+# en: Claude Code has not reacted to the last answer yet
+no_reaction = "Claude Code ยังไม่ตอบสนองต่อคำตอบล่าสุด"
+# en: the app asks something first
+asks_first = "แอปกำลังถามบางอย่างก่อน"
+# en: it would bring its app to the front
+comes_to_the_front = "ถ้าทำ แอปนั้นจะขึ้นมาอยู่ข้างหน้า"
+# en: this app cannot do that
+cannot_do_that = "แอปนี้ทำแบบนั้นไม่ได้"
+# en: Claude Code is compacting its conversation
+compacting = "Claude Code กำลังบีบอัดบทสนทนา"
+# en: the clipboard did not take it
+not_copied = "ใส่ลงในคลิปบอร์ดไม่สำเร็จ"
+# en: there are too many drawings already
+too_many_drawings = "มีรูปวาดบนหน้าจอมากเกินไปแล้ว"
+# en: nothing is drawn over a password
+over_a_password = "ไม่วาดอะไรทับรหัสผ่าน"
+# en: it is disabled right now
+disabled = "ตอนนี้ใช้ไม่ได้"
+# en: Guide mode never acts; switch to Background or Drive to run it
+guide_mode = "โหมด Guide จะไม่ลงมือทำอะไรเลย ถ้าจะให้ทำ ให้เปลี่ยนไปใช้ Background หรือ Drive"
+# en: interrupted
+interrupted = "ถูกขัดจังหวะ"
+# en: that mode is not available
+no_such_mode = "ใช้โหมดนั้นไม่ได้"
+# en: no menu has that
+no_such_command = "ไม่มีคำสั่งนั้นในเมนูไหนเลย"
+# en: the terminal does not show the text
+not_shown = "เทอร์มินัลไม่แสดงข้อความนั้น"
+# en: nothing there has these words
+no_such_words = "ตรงนั้นไม่มีอะไรที่มีคำเหล่านี้"
+# en: no tab or window by that name
+no_such_tab = "ไม่มีแถบหรือหน้าต่างชื่อนั้น"
+# en: there are only {count} tabs
+only_tabs.other = "มีแค่ {count} แถบ"
+# en: there is no app to do it in
+no_app = "ไม่มีแอปที่จะใช้ทำสิ่งนี้"
+# en: it is still open
+still_open = "ยังเปิดอยู่"
+# en: it does not reach an app in the background
+not_behind = "ส่งไปไม่ถึงแอปที่อยู่เบื้องหลัง"
+# en: the tab is not where it was dropped
+not_moved = "แถบไม่ได้อยู่ตรงที่วางลงไป"
+# en: nobody can tell whether the text is there
+not_seen = "บอกไม่ได้ว่าข้อความเข้าไปแล้วหรือยัง"
+# en: no app asks anything
+nothing_asks = "ไม่มีแอปไหนกำลังถามอะไร"
+# en: this session only acts in its target app
+another_app = "เซสชั่นนี้ทำงานในแอปเป้าหมายเท่านั้น"
+# en: that place is covered, or outside of the app
+covered = "ตำแหน่งนั้นถูกบังอยู่ หรืออยู่นอกแอป"
+# en: only you can do that
+only_you = "มีแต่คุณเท่านั้นที่ทำสิ่งนั้นได้"
+# en: it did not open
+did_not_open = "เปิดไม่สำเร็จ"
+# en: check the link or mail address
+wrong_address = "ตรวจสอบลิงก์หรือที่อยู่อีเมล"
+# en: the address is too long
+long_address = "ที่อยู่ยาวเกินไป"
+# en: no app, folder or file by that name
+not_found = "ไม่มีแอป โฟลเดอร์ หรือไฟล์ชื่อนั้น"
+# en: only HTTP, HTTPS and mailto drafts are supported
+other_links = "เปิดได้เฉพาะ HTTP, HTTPS และ mailto (ฉบับร่างอีเมล)"
+# en: it takes too long to open
+slow_to_open = "ใช้เวลาเปิดนานเกินไป"
+# en: the field does not show the new text
+not_replaced = "ช่องนั้นไม่แสดงข้อความใหม่"
+# en: the text in the field cannot be selected
+not_selected = "เลือกข้อความในช่องนั้นไม่ได้"
+# en: the screen changed; try again
+screen_changed = "หน้าจอเปลี่ยนไปแล้ว ลองอีกครั้ง"
+# en: the text is still in its field
+still_there = "ข้อความยังอยู่ในช่องเดิม"
+# en: it did not come to the front
+not_in_front = "ไม่ได้ขึ้นมาอยู่ข้างหน้า"
+# en: another app came to the front
+another_app_came = "มีแอปอื่นขึ้นมาอยู่ข้างหน้า"
+# en: its app is not in front
+app_not_in_front = "แอปนั้นไม่ได้อยู่ข้างหน้า"
+
+# en: click where the text goes, and say it again
+no_place = "คลิกตรงที่จะใส่ข้อความ แล้วพูดอีกครั้ง"
+# en: I see no button of that name, or more than one
+no_button = "ไม่เห็นปุ่มชื่อนั้น หรือมีมากกว่าหนึ่งปุ่ม"
+# en: I see no switch of that name, or more than one
+no_switch = "ไม่เห็นสวิตช์ชื่อนั้น หรือมีมากกว่าหนึ่งสวิตช์"
+# en: stopped
+stopped = "หยุดกลางคัน"
+# en: blocked by the safety gate
+denied = "ระบบป้องกันความปลอดภัยไม่ให้ทำ"
+# en: you said something else
+answered = "คุณพูดเรื่องอื่น"
+
+# en: Point at what to click, then hold the talk keys and say “click”: the pointer is not over the screen Dardo sees.
+no_pointer = "วางตัวชี้บนสิ่งที่จะคลิก แล้วกดปุ่มสำหรับพูดค้างไว้และพูดว่า “click” (คลิก) ตอนนี้ตัวชี้ไม่ได้อยู่บนหน้าจอที่ Dardo เห็น"
+# en: No picture of the screen came, so I could not do that.
+no_picture = "ไม่มีภาพหน้าจอส่งมา จึงทำไม่ได้"
+# en: Nothing was done: the app has stopped sending the screen.
+held = "ไม่ได้ทำอะไร เพราะแอปหยุดส่งหน้าจอมาแล้ว"
+# en: You went on elsewhere, so I did not type this.
+went_on = "คุณไปทำอย่างอื่นต่อแล้ว จึงไม่ได้พิมพ์ข้อความนี้"
+
+[shortcuts]
+# en: Got it. Say **{says}** any time.
+got_it = "จำไว้แล้ว พูดว่า **{says}** ได้ทุกเมื่อ"
+# en: {says} means {means}. Change it?
+change_it = "{says} หมายถึง {means} จะเปลี่ยนไหม"
+# en: {says} already means {means}.
+already_means = "{says} หมายถึง {means} อยู่แล้ว"
+# en: {says} already does something else, so pick another word.
+does_something_else = "{says} ใช้ทำอย่างอื่นอยู่แล้ว ให้เลือกคำอื่น"
+
+[gave_up]
+# en: I did the same three times and got nowhere, so I stopped.
+same_thing = "ทำแบบเดิมสามครั้งแล้วไม่คืบหน้า จึงหยุด"
+# en: What I want to press keeps moving or is gone, so I stopped.
+moves = "สิ่งที่จะกดขยับอยู่ตลอดหรือหายไปแล้ว จึงหยุด"
+# en: What I have to press stays grey, so I stopped.
+is_grey = "สิ่งที่ต้องกดยังเป็นสีเทาอยู่ จึงหยุด"
+# en: I do not find what I need there, so I stopped.
+is_missing = "หาสิ่งที่ต้องใช้ตรงนั้นไม่เจอ จึงหยุด"
+# en: The text that I write does not get into its field, so I stopped.
+takes_no_text = "ข้อความที่เขียนไม่เข้าไปในช่อง จึงหยุด"
+# en: The text does not go out of its field, so I stopped.
+stays_there = "ข้อความค้างอยู่ในช่อง ไม่ถูกส่งออกไป จึงหยุด"
+# en: What I was waiting for did not come, so I stopped.
+never_comes = "สิ่งที่รออยู่ไม่ปรากฏขึ้นมา จึงหยุด"
+# en: Nothing that I tried there worked, so I stopped.
+nothing_works = "ลองทำตรงนั้นหลายอย่างแล้วไม่สำเร็จเลย จึงหยุด"
+# en: Stopped after {count} steps.
+steps.other = "หยุดหลังจากทำไป {count} ขั้นตอน"
+# en: It took too long, so I stopped.
+too_late = "ใช้เวลานานเกินไป จึงหยุด"
+# en: A step did not work, so I stopped.
+a_step_failed = "มีขั้นตอนหนึ่งไม่สำเร็จ จึงหยุด"
+# en: I no longer see the screen, so I stopped.
+sees_nothing = "มองไม่เห็นหน้าจอแล้ว จึงหยุด"
+# en: Something broke, so I stopped.
+broke = "มีบางอย่างผิดพลาด จึงหยุด"
+# en: I could not confirm that it is done.
+unverified = "ยืนยันไม่ได้ว่าทำเสร็จแล้ว"
+# en: Not verified: {claim}
+not_verified = "ยังไม่ได้ยืนยัน: {claim}"
+
+# en: The model gave no answer to that. Try saying it another way.
+no_answer = "โมเดลไม่ได้ให้คำตอบ ลองพูดอีกแบบ"
+# en: The model failed: {cause}
+model_failed = "โมเดลทำงานผิดพลาด: {cause}"
+# en: Check your key for this service.
+check_the_key = "ตรวจสอบคีย์ API ของคุณสำหรับบริการนี้"
+# en: Wait a minute, then try again.
+wait_a_minute = "รอหนึ่งนาที แล้วลองอีกครั้ง"
+# en: Try again in a minute.
+try_in_a_minute = "ลองอีกครั้งในอีกหนึ่งนาที"
+# en: Check your connection or proxy, then try again.
+check_the_connection = "ตรวจสอบการเชื่อมต่อหรือพร็อกซี่ แล้วลองอีกครั้ง"
+# en: Try again, or pick another model.
+pick_another_model = "ลองอีกครั้ง หรือเลือกโมเดลอื่น"
+# en: The model on this computer is too slow: pick a smaller model.
+slow_model = "โมเดลบนคอมพิวเตอร์เครื่องนี้ช้าเกินไป ให้เลือกโมเดลที่เล็กลง"
+# en: The model on this computer is too slow for this screenshot size: start the Linux client with --max-width 1280 to send smaller screenshots, or pick a smaller model.
+slow_model_on_linux = "โมเดลบนคอมพิวเตอร์เครื่องนี้ช้าเกินไปสำหรับภาพหน้าจอขนาดนี้ ให้เริ่มไคลเอ็นต์ Linux ด้วย --max-width 1280 เพื่อส่งภาพหน้าจอที่เล็กลง หรือเลือกโมเดลที่เล็กลง"
+
+[meanwhile]
+# en: I heard you. Claude is slow.
+slow = "ได้ยินแล้ว แต่ Claude ตอบช้า"
+# en: No internet. I'll go on when it's back.
+offline = "ไม่มีอินเทอร์เน็ต เมื่อกลับมาใช้ได้จะทำต่อ"
+# en: Stopped
+stopped = "หยุดแล้ว"
+# en: Say {drawn_word} to cancel
+say_to_cancel = "พูดว่า {drawn_word} เพื่อยกเลิก"
+# en: Press {drawn_keys} to cancel
+press_to_cancel = "กด {drawn_keys} เพื่อยกเลิก"
+
+# en: Claude Code is busy: it is in the queue and goes by itself.
+queued = "Claude Code กำลังยุ่งอยู่ ข้อความของคุณอยู่ในคิวและจะส่งไปเอง"
+# en: Claude Code is summarizing the conversation and reads nothing until that is done. Your message goes by itself then, and I tell you.
+compacting = "Claude Code กำลังสรุปบทสนทนา และจะไม่อ่านอะไรจนกว่าจะเสร็จ จากนั้นข้อความของคุณจะส่งไปเอง แล้ว Dardo จะบอกคุณ"
+# en: It has not gone yet: Claude Code still has it in the box.
+not_gone = "ยังไม่ได้ส่งไป ข้อความยังอยู่ในช่องพิมพ์ของ Claude Code"
+# en: I have answered, but Claude Code has not reacted yet.
+no_reaction = "ตอบไปแล้ว แต่ Claude Code ยังไม่ตอบสนอง"
+# en: Claude Code has your message now.
+gone = "Claude Code ได้รับข้อความของคุณแล้ว"
+
+# en: It is open.
+is_open = "เปิดแล้ว"
+# en: It is open, but behind your windows. To see it, turn “{switch}” off in the menu of Dardo.
+is_open_behind = "เปิดแล้ว แต่อยู่หลังหน้าต่างของคุณ ถ้าอยากเห็น ให้ปิดใช้ “{switch}” ในเมนูของ Dardo"
+
+# en: I copied a picture to your clipboard. It replaced what you had copied before.
+copied_a_picture = "คัดลอกภาพลงในคลิปบอร์ดของคุณแล้ว ภาพนี้แทนที่สิ่งที่คุณคัดลอกไว้ก่อนหน้า"
+
+# en: Nothing failed, so I send nothing.
+nothing_failed = "ไม่มีอะไรผิดพลาด จึงไม่ได้ส่งอะไร"
+# en: It’s public. Read it, then press Create.
+read_the_report = "ใครๆ ก็เห็นได้ อ่านก่อน แล้วกด “Create”"
+
+[went_wrong]
+# en: Took too long, so I stopped
+too_slow = "ใช้เวลานานเกินไป จึงหยุด"
+# en: Stuck on the same step, so I stopped
+same_step = "ติดอยู่ที่ขั้นตอนเดิม จึงหยุด"
+# en: Ran out of steps before finishing
+many_steps = "ขั้นตอนมากเกินไป จึงทำไม่เสร็จ"
+# en: Done, but I could not confirm it
+not_confirmed = "ทำแล้ว แต่ยืนยันผลไม่ได้"
+# en: That command did not run
+did_not_run = "ทำตามคำสั่งนั้นไม่ได้"
+# en: Another agent is acting
+another_agent = "เอเจนต์อื่นกำลังทำงานอยู่"
+# en: I could not begin
+cannot_begin = "เริ่มทำไม่ได้"
+# en: I could not hear that
+not_heard = "ได้ยินไม่ชัด"
+# en: This model only replays a script
+only_a_script = "โมเดลนี้แค่เล่นตามสคริปต์"
+# en: That did not work
+did_not_work = "ไม่สำเร็จ"
+
+[refused]
+# en: Another Dardo agent is acting on this computer. Stop it first (Esc twice, or Stop in the app), then try again.
+another_agent = "เอเจนต์ Dardo อีกตัวกำลังทำงานบนคอมพิวเตอร์เครื่องนี้ ให้หยุดตัวนั้นก่อน (กด Esc สองครั้ง หรือกด “หยุด” ในแอป) แล้วลองอีกครั้ง"
+# en: Dardo cannot write in your home folder ({why}), so it does nothing. Make it writable, then try again.
+home_is_closed = "Dardo เขียนลงในโฟลเดอร์เริ่มต้นของคุณไม่ได้ ({why}) จึงไม่ทำอะไรเลย ให้ตั้งค่าให้เขียนได้ แล้วลองอีกครั้ง"
+# en: This model only replays a script, and does so in a dry run. Name a real one as provider in ~/.config/dardo/config.toml.
+only_a_script = "โมเดลนี้แค่เล่นตามสคริปต์ และทำแบบนั้นในการทดลองรันเท่านั้น ให้ใส่ชื่อโมเดลจริงที่ provider ใน ~/.config/dardo/config.toml"
+
+[hearing]
+# en: No speech heard
+nothing = "ไม่ได้ยินเสียงพูด"
+# en: No audio: hold the talk keys
+no_sound = "ไม่มีเสียง: กดปุ่มสำหรับพูดค้างไว้"
+# en: Still transcribing, try again
+still_busy = "ยังถอดเสียงไม่เสร็จ ลองอีกครั้ง"
+# en: Too long ({seconds} s). Say it in parts.
+too_long = "ยาวไป ({seconds} วินาที) แบ่งพูดทีละช่วง"
+# en: I heard you, but could not start it.
+not_started = "ได้ยินแล้ว แต่เริ่มทำไม่ได้"
+# en: No key for the speech service.
+no_key = "ไม่มีคีย์ API ของบริการเสียงพูด"
+# en: The talk keys have no speech model.
+no_model = "ปุ่มสำหรับพูดไม่มีโมเดลเสียงพูด"
+# en: On-device speech failed. Say it again.
+local_failed = "เครื่องนี้ถอดเสียงไม่ได้ พูดอีกครั้ง"
+# en: Transcription failed. Say it again.
+failed = "ถอดเสียงไม่สำเร็จ พูดอีกครั้ง"
+# en: Transcription failed (HTTP {code}).
+answered = "ถอดเสียงไม่สำเร็จ (HTTP {code})"
+# en: Speech service timed out. Try again.
+timed_out = "บริการเสียงพูดไม่ตอบ ลองอีกครั้ง"
+# en: Cannot reach the speech service.
+unreachable = "เชื่อมต่อบริการเสียงพูดไม่ได้"
+# en: Speech service connection failed.
+lost = "การเชื่อมต่อบริการเสียงพูดขาดไป"
+
+[terminal]
+# en: {what} in {seconds} s. Type {no} to stop it.
+goes_by_itself = "{what} ในอีก {seconds} วินาที พิมพ์ {no} เพื่อหยุด"
+# en: {question} or {no}:
+pay_or_no = "{question} หรือ {no}:"
+# en: {question} {yes} or {no}:
+yes_or_no = "{question} {yes} หรือ {no}:"
+# en: {what}. Then type “{yes}”, or “{no}”:
+theirs = "{what} ทำเสร็จแล้วพิมพ์ “{yes}” ถ้าไม่ทำพิมพ์ “{no}”:"
+# en: Type {yes} or {no}.
+type_yes_or_no = "พิมพ์ {yes} หรือ {no}"
+# en: Click the window that it works in. It goes on in {seconds} s.
+go_back = "คลิกหน้าต่างที่ Dardo ทำงานอยู่ แล้วจะทำต่อในอีก {seconds} วินาที"
+# en: not done: the window that it works in did not come back to the front
+did_not_go_back = "ไม่ได้ทำ: หน้าต่างที่ Dardo ทำงานอยู่ไม่ได้กลับมาอยู่ข้างหน้า"
+# en: It stopped because you used the mouse or the keyboard.
+took_over = "หยุดแล้ว เพราะคุณใช้เมาส์หรือแป้นพิมพ์"
+
+[on_screen]
+# en: Dismiss it (Esc)
+dismiss_failure = "ปิด (Esc)"
+# en: Dismiss the answer (Esc)
+dismiss_answer = "ปิดคำตอบ (Esc)"
+# en: Copy the answer
+copy_answer = "คัดลอกคำตอบ"
+# en: Opens GitHub with what happened written there, for you to read and send
+opens_github = "เปิด GitHub โดยเขียนสิ่งที่เกิดขึ้นไว้ให้แล้ว เพื่อให้คุณอ่านและส่งเอง"
+# en: Dismiss the list
+dismiss_list = "ปิดรายการ"
+# en: Hide it (Dardo still does it)
+hide_list = "ซ่อน (Dardo ยังทำต่อ)"
+# en: Erase this drawing
+erase = "ลบรูปวาดนี้"
+# en: Erase drawings in this window
+erase_in_window = "ลบรูปวาดในหน้าต่างนี้"
+# en: Erase all drawings
+erase_all = "ลบรูปวาดทั้งหมด"
+
+[spoken]
+# en: Dardo: {says}
+dardo = "Dardo: {says}"
+# en: Dardo: {says}. {more}
+dardo_and_more = "Dardo: {says} {more}"
+# en: Dardo is idle
+idle = "Dardo ไม่ได้ทำอะไรอยู่"
+# en: Stop
+stop = "หยุด"
+# en: Cancel
+cancel = "ยกเลิก"
+# en: Yes
+yes = "ใช่"
+# en: No
+no = "ไม่"
+# en: Paid: {amount}
+paid = "จ่ายเงินแล้ว: {amount}"
+
+# en: What did not work
+failure = "สิ่งที่ไม่สำเร็จ"
+# en: Dardo's answer
+answer = "คำตอบของ Dardo"
+# en: Dardo's list
+list = "รายการของ Dardo"
+# en: What was on the screen
+picture = "สิ่งที่อยู่บนหน้าจอ"
+# en: Dardo note: {says}
+note = "โน้ตของ Dardo: {says}"
+
+# en: To do: {what}
+to_do = "ต้องทำ: {what}"
+# en: Done: {what}
+done = "เสร็จแล้ว: {what}"
+# en: {what}, {how_far}
+line = "{what}, {how_far}"
+# en: done
+is_done = "เสร็จแล้ว"
+# en: in progress
+goes_on = "กำลังทำ"
+# en: waiting
+waits = "รออยู่"
+# en: skipped
+is_skipped = "ข้ามไปแล้ว"
+# en: did not work
+did_not_work = "ไม่สำเร็จ"
+# en: new
+is_new = "ใหม่"
+# en: Done
+marked_done = "เสร็จแล้ว"
+# en: Goes on
+marked_goes_on = "กำลังทำ"
+# en: Not done
+marked_not_done = "ยังไม่เสร็จ"
+
+[macos]
+# en: It listens until you mute it. Your voice stays on this Mac.
+microphone = "Dardo ฟังอยู่จนกว่าคุณจะปิดไมค์ เสียงของคุณไม่ออกไปจาก Mac เครื่องนี้"
+# en: When your speech setting cannot transcribe a push to talk, Dardo uses Apple's speech recognition on this Mac. Nothing is sent for it.
+speech = "ถ้าโมเดลเสียงพูดที่ตั้งไว้ถอดคำที่คุณพูดขณะกดปุ่มค้างไว้ไม่ได้ Dardo จะใช้การจำเสียงพูดของ Apple บน Mac เครื่องนี้ โดยไม่มีอะไรถูกส่งออกไป"
+# en: Dardo looks at your screen so it can see what you ask about and check its own work.
+screen = "Dardo ดูหน้าจอของคุณเพื่อเห็นสิ่งที่คุณถามถึงและตรวจงานของตัวเอง"
+# en: Dardo uses Accessibility to press buttons and type in apps for you, and to stop the moment you touch the mouse or keyboard.
+accessibility = "Dardo ใช้การช่วยการเข้าถึงเพื่อกดปุ่มและพิมพ์ในแอปต่างๆ แทนคุณ และเพื่อหยุดทันทีที่คุณแตะเมาส์หรือแป้นพิมพ์"
+
+[menu]
+# en: Settings…
+settings = "การตั้งค่า…"
+# en: Quit Dardo
+quit = "ออกจาก Dardo"
+# en: Undo
+undo = "เลิกทำ"
+# en: Redo
+redo = "ทำกลับมาใหม่"
+# en: Cut
+cut = "ตัด"
+# en: Copy
+copy = "คัดลอก"
+# en: Paste
+paste = "วาง"
+# en: Select All
+select_all = "เลือกทั้งหมด"
+# en: Close
+close = "ปิด"
+
+[news]
+# en: Older
+older = "เวอร์ชั่นก่อนหน้า"
+# en: New
+is_new = "ใหม่"
+# en: Better
+is_better = "ดีขึ้น"
+
+# en: {number}, today
+today = "{number}, วันนี้"
+# en: {number}, yesterday
+yesterday = "{number}, เมื่อวานนี้"
+# en: {number}, {date}
+dated = "{number}, {date}"
+
+[news."0.5.1"]
+# en: “Not to Ana, Theo or Ada” takes all three off the list
+better.takes_off_three = "“Not to Ana, Theo or Ada” ตัดทั้งสามคนออกจากรายการ"
+# en: If it may be paid already, the next try waits for “yes, pay”
+better.may_be_paid_waits = "ถ้าอาจจ่ายเงินไปแล้ว Dardo จะรอ “yes, pay” จากคุณ"
+# en: Claude sees no card number in a tab that comes back, either
+better.card_in_a_tab = "กลับมาที่แถบเดิม Claude ก็ไม่เห็นหมายเลขบัตร"
+# en: It doesn’t ask for a password that your browser filled in
+better.browser_filled_it = "ไม่ถามรหัสผ่านที่เบราว์เซอร์กรอกให้แล้ว"
+# en: It hides passwords and cards on pages in 29 more languages
+better.secrets_elsewhere = "ซ่อนรหัสผ่านและบัตรบนหน้าเว็บเพิ่มอีก 29 ภาษา"
+# en: A question and its buttons are always in one language
+better.one_language = "คำถามกับปุ่มของคำถามเป็นภาษาเดียวกันเสมอ"
+
+[news."0.5.0"]
+# en: Dardo’s windows in 50 languages: choose yours in General
+new.languages.does = "Dardo ใน 50 ภาษา เลือกภาษาของคุณได้ที่หน้า “ทั่วไป”"
+# en: “Yes to all” works in all 14 languages that it hears
+better.yes_to_all = "“Yes to all” ใช้ได้ในทั้ง 14 ภาษาที่ Dardo ฟังออก"
+
+[news."0.4.89"]
+# en: Claude no longer sees cards or passwords in windows behind
+better.no_secrets_behind = "Claude ไม่เห็นบัตรธนาคารและรหัสผ่านในหน้าต่างด้านหลังแล้ว"
+# en: Your tick at “I’m not a robot” counts in a window behind, too
+better.robot_behind = "“ฉันไม่ใช่โปรแกรมอัตโนมัติ”: ติ๊กในหน้าต่างด้านหลังก็นับ"
+
+[news."0.4.88"]
+# en: Done
+new.done.says = "Done"
+# en: It goes on from there
+new.done.does = "เมื่อคุณทำแล้ว Dardo จะทำต่อจากตรงนั้น"
+# en: When it shows you what only you can do
+new.done.first = "เมื่อ Dardo ชี้ให้ดูสิ่งที่คุณต้องทำเอง"
+# en: “I’m not a robot”: you tick it, and Dardo does the rest
+better.not_a_robot = "“ฉันไม่ใช่โปรแกรมอัตโนมัติ”: คุณเป็นคนติ๊ก ที่เหลือ Dardo ทำให้"
+# en: In the app you use, Claude no longer sees cards or passwords
+better.sees_no_secrets = "ในแอปที่คุณใช้อยู่ Claude จะไม่เห็นบัตรธนาคารและรหัสผ่านอีก"
+# en: If a payment fails, the next try waits for your “yes, pay”
+better.next_try_waits = "ถ้าจ่ายเงินไม่สำเร็จ Dardo จะรอ “yes, pay” จากคุณก่อนลองใหม่"
+# en: So does a price that changes again and again
+better.moving_price_waits = "ถ้าราคาเปลี่ยนไปเรื่อยๆ ก็รอ “yes, pay” จากคุณเช่นกัน"
+
+[news."0.4.87"]
+# en: Your Claude usage in the menu bar: turn it on in General
+new.claude_usage.does = "ดูการใช้งาน Claude ได้ในแถบเมนู โดยเปิดที่หน้า “ทั่วไป”"
+# en: The arrow shows when Dardo thinks, also between two steps
+better.arrow_thinks = "ลูกศรแสดงให้รู้เมื่อ Dardo กำลังคิด แม้อยู่ระหว่างสองขั้นตอน"
+# en: In a form it knows what a list says, even one that looks empty
+better.reads_lists = "รู้ว่ารายการแบบเลื่อนลงในแบบฟอร์มเลือกอะไรไว้ แม้ดูเหมือนว่างเปล่า"
+
+[news."0.4.86"]
+# en: Buy it
+new.buy_it.says = "Buy it"
+# en: A card: how much, and which shop
+new.buy_it.does = "แสดงการ์ดบอกราคาและชื่อร้านก่อนซื้อ"
+# en: At the last button of a shop
+new.buy_it.first = "เมื่อถึงปุ่มสุดท้ายของร้าน"
+# en: Only “yes, pay” pays: after a “yes” alone the words nod
+better.only_yes_pay = "จ่ายเมื่อพูด “yes, pay” เท่านั้น ถ้าพูดแค่ “yes” คำบนการ์ดจะขยับเฉยๆ"
+# en: If the price changes while it waits, it asks again
+better.price_changes = "ถ้าราคาเปลี่ยนระหว่างรอคำตอบ จะถามใหม่อีกครั้ง"
+# en: “Paid” shows only when the shop confirms the order
+better.shows_paid = "“จ่ายเงินแล้ว” จะขึ้นเมื่อร้านยืนยันคำสั่งซื้อแล้วเท่านั้น"
+
+[news."0.4.85"]
+# en: Go to the third
+new.go_to_third.says = "Go to the third"
+# en: That tab: its number is enough
+new.go_to_third.does = "ไปที่แถบที่สาม บอกแค่หมายเลขก็พอ"
+# en: In the terminal
+new.go_to_third.first = "ในเทอร์มินัล"
+# en: Go to the next one
+new.go_to_next.says = "Go to the next one"
+# en: “Go to the previous one” goes back
+new.go_to_next.does = "“Go to the previous one” คือย้อนกลับ"
+# en: After going to a tab
+new.go_to_next.first = "หลังจากไปที่แถบหนึ่งแล้ว"
+# en: It never pays a second time by itself: it asks you
+better.never_pays_again = "จะไม่จ่ายเงินซ้ำเองเด็ดขาด แต่จะถามคุณก่อน"
+# en: A tab by its number: “tab three”, in all 14 languages
+better.tab_by_number = "เรียกแถบตามหมายเลข: “tab three” (แถบสาม) ในทั้ง 14 ภาษาที่เข้าใจ"
+# en: After a search it goes on at once
+better.after_a_search = "ค้นหาเสร็จแล้วทำต่อทันที"
+
+[news."0.4.84"]
+# en: With two Anas it asks which one, also at “At once”
+better.which_ana = "ถ้ามีคนชื่อแอนสองคน จะถามว่าคนไหน แม้เลือก “ทำทันที” ไว้"
+
+[news."0.4.83"]
+# en: Yes to all
+new.yes_to_all.says = "Yes to all"
+# en: It asks no more about that request
+new.yes_to_all.does = "ตกลงทั้งหมด จะไม่ถามเรื่องนั้นอีก"
+# en: When it asks too much
+new.yes_to_all.first = "เมื่อ Dardo ถามบ่อยเกินไป"
+# en: “At once” no longer stops to ask at each step
+better.at_once_no = "“ทำทันที” ไม่หยุดถามทุกขั้นตอนอีกต่อไป"
+# en: “Pay” in what you dictate to Claude is no payment any more
+better.pay_dictate_claude = "คำว่า “pay” (จ่าย) ที่คุณพูดให้พิมพ์ถึง Claude ไม่ใช่การจ่ายเงินอีกแล้ว"
+# en: What you think of Claude’s work gets there with no question
+better.what_you_think = "ความเห็นของคุณต่องานของ Claude ส่งไปถึงทันทีโดยไม่ถามก่อน"
+# en: It fills in Figma’s number fields without a stop at each
+better.fills_figma_s = "กรอกช่องตัวเลขใน Figma ได้โดยไม่หยุดทุกช่อง"
+
+[news."0.4.82"]
+# en: Do what this note says
+new.this_note_says.says = "Do what this note says"
+# en: Step by step, to its end
+new.this_note_says.does = "ทำตามที่โน้ตนี้บอก ทีละขั้นตอนจนจบ"
+# en: With a note of steps in front
+new.this_note_says.first = "เปิดโน้ตที่มีขั้นตอนไว้ข้างหน้า"
+# en: Write to each of these people
+new.write_each_these.says = "Write to each of these people"
+# en: One yes for all of them
+new.write_each_these.does = "ตอบ “yes” ครั้งเดียว"
+# en: With three people or more
+new.write_each_these.first = "เมื่อมีสามคนขึ้นไป"
+# en: After a stop, “go on” takes up its list where it was
+better.after_stop_go = "หลังจากหยุด พูดว่า “go on” (ทำต่อ) แล้วจะทำรายการต่อจากจุดเดิม"
+# en: After six tries that fail it stops, and says at what
+better.after_six_tries = "ถ้าลองหกครั้งแล้วไม่สำเร็จจะหยุด และบอกว่าติดตรงไหน"
+# en: Its list has up to 40 steps, and says which it left out
+better.list_up_40 = "รายการมีได้ถึง 40 ขั้นตอน และจะบอกว่าข้ามขั้นตอนไหนไป"
+
+[news."0.4.81"]
+# en: Short orders run at once in all 14 languages
+new.short_orders_run.does = "คำสั่งสั้นๆ ทำงานทันทีในทั้ง 14 ภาษาที่ Dardo เข้าใจ"
+# en: “Onglet suivant” and “Nächster Tab” need no Claude
+better.onglet_suivant_nachster = "“Onglet suivant” และ “Nächster Tab” (แถบถัดไป) ไม่ต้องใช้ Claude"
+# en: “Ouvre Notes” opens the app as soon as you have said it
+better.ouvre_notes_opens = "“Ouvre Notes” (เปิดโน้ต) เปิดแอปทันทีที่พูดจบ"
+
+[news."0.4.80"]
+# en: All of Dardo is in one window, with a list
+new.all_dardo_window.does = "ทุกอย่างของ Dardo อยู่ในหน้าต่างเดียว พร้อมรายการ"
+# en: What you can say, and what is new, each on a page
+new.can_say_new.does = "สิ่งที่พูดได้และสิ่งใหม่ๆ มีหน้าของตัวเองแล้ว"
+# en: What it shows can be in English or in Spanish
+new.shows_can_english.does = "เลือกให้ Dardo แสดงเป็นภาษาอังกฤษหรือภาษาสเปนได้"
+# en: Your list stays small in the corner
+new.list_stays_small.does = "รายการของคุณอยู่ที่มุมหน้าจอในขนาดเล็ก"
+# en: “Yes”, “no” and “stop” work in 14 languages
+new.yes_stop_work.does = "“Yes”, “no” และ “stop” (ใช่ ไม่ หยุด) ใช้ได้ใน 14 ภาษาที่ Dardo เข้าใจ"
+# en: Remember that I use Safari
+new.remember_use_safari.says = "Remember that I use Safari"
+# en: It goes by that from then on
+new.remember_use_safari.does = "จากนั้นจะทำตามนั้นเสมอ"
+# en: With what it should know
+new.remember_use_safari.first = "ใส่สิ่งที่อยากให้จำ"
+# en: Turn on Wi-Fi
+new.turn_wi_fi.says = "Turn on Wi-Fi"
+# en: Presses the switch, if it is off
+new.turn_wi_fi.does = "กดสวิตช์เพื่อเปิด Wi-Fi ถ้าปิดอยู่"
+# en: Where there is one
+new.turn_wi_fi.first = "ในหน้าจอที่มีสวิตช์นี้"
+# en: Before it pays it asks, and only “yes, pay” is a yes
+better.before_pays_asks = "ถามก่อนจ่าย และจ่ายเมื่อคุณพูด “yes, pay” เท่านั้น"
+# en: To send, to pay and to type passwords: a switch for each
+better.send_pay_type = "การส่ง การจ่ายเงิน และการพิมพ์รหัสผ่าน มีสวิตช์แยกกัน"
+# en: Menus go by their name, too: “press Export”
+better.menus_go_their = "เมนูก็เรียกตามชื่อได้: “press Export” (กดส่งออก)"
+# en: A button is found by the first line of what it says
+better.button_found_first = "หาปุ่มจากบรรทัดแรกของข้อความบนปุ่ม"
+# en: “Open the camera settings” opens that page of Privacy
+better.open_camera_settings = "“Open the camera settings” เปิดหน้านั้นให้ทันที"
+# en: It waits for a slow page before it says “not sent”
+better.waits_slow_page = "รอหน้าเว็บที่ช้าก่อนจะบอกว่า “ส่งไม่สำเร็จ”"

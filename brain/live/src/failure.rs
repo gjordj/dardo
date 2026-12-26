@@ -3,6 +3,7 @@
 
 use std::fmt;
 
+use dardo_language::Texts;
 use dardo_text::text::on_one_line;
 
 /// More is no list that one takes in with a look.
@@ -10,6 +11,8 @@ const MOST: usize = 5;
 /// Of the sentence, and of each thing that was tried, in characters.
 const SENTENCE: usize = 300;
 const LONGEST: usize = 120;
+/// Of a sentence, in one script or another.
+const ENDS: [char; 9] = ['.', '!', '?', '…', '。', '！', '？', '؟', '।'];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Failure {
@@ -33,11 +36,11 @@ impl Failure {
     }
 
     /// With another sentence behind the first.
-    pub fn with(mut self, more: &str) -> Failure {
-        if !self.what.ends_with(['.', '!', '?', '…']) {
+    pub fn with(mut self, more: &str, texts: &Texts) -> Failure {
+        if !self.what.ends_with(ENDS) {
             self.what.push('.');
         }
-        self.what += &format!(" {more}");
+        self.what = texts.writing.sentences(&self.what, more);
         self
     }
 
@@ -63,6 +66,8 @@ impl fmt::Display for Failure {
 
 #[cfg(test)]
 mod tests {
+    use dardo_language::ENGLISH;
+
     use super::*;
 
     fn read(texts: &[&str]) -> Option<Failure> {
@@ -85,8 +90,9 @@ mod tests {
         for (first, both) in [
             ("No network", "No network. 1 of 2 is done."),
             ("I could not.", "I could not. 1 of 2 is done."),
+            ("できませんでした。", "できませんでした。 1 of 2 is done."),
         ] {
-            let failure = read(&[first, "Load it"]).unwrap().with("1 of 2 is done.");
+            let failure = read(&[first, "Load it"]).unwrap().with("1 of 2 is done.", ENGLISH);
             assert_eq!((&*failure.what, failure.tried.len()), (both, 1));
         }
     }

@@ -3,6 +3,7 @@
 
 use dardo_stage::keys::{Keys, LARGE};
 use dardo_stage::lettering::{BODY, Weight};
+use dardo_stage::upright;
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2_app_kit::NSAccessibility;
@@ -10,12 +11,12 @@ use objc2_foundation::{NSAttributedString, NSRect, NSSize, NSString};
 
 use super::drawn::Drawn;
 use super::look::{Theme, lit};
+use super::mirror::draw_from;
 use super::pictured::pictured;
 use super::shapes::{area, rim, within};
 use super::words::Setting;
 use crate::page::{Style, ToPress};
 
-const PRESS: &str = "Press";
 /// With a mark for the left before it: where one reads from the right it would
 /// be "2×".
 const TWICE: &str = "\u{200E}×2";
@@ -69,7 +70,7 @@ pub fn draw(press: &ToPress, room: NSRect, theme: Theme) {
     };
     let [from, to] = laid.keys;
     let keys = at(from, to, LARGE.high);
-    LARGE.draw(&press.keys, keys.origin, theme.is_dark, theme.is_strong);
+    draw_all(&press.keys, keys, theme);
     if press.has_light {
         draw_light(keys);
     }
@@ -78,32 +79,50 @@ pub fn draw(press: &ToPress, room: NSRect, theme: Theme) {
     }
 }
 
-/// For one of a list, with "Press" before them. Its middle is that of capitals
-/// beside it.
-pub fn picture(press: &ToPress) -> Retained<NSAttributedString> {
-    let before = words().width(PRESS) + GAP;
+/// For one of a list, with the words that say what to do with them: "Press". Its middle
+/// is that of capitals beside it.
+pub fn picture(press: &ToPress, is_from_right: bool) -> Retained<NSAttributedString> {
+    let [before, after] = press.how.map(str::trim);
+    let beside = |said: &str| {
+        if said.is_empty() {
+            0.0
+        } else {
+            words().width(said) + GAP
+        }
+    };
     let NSSize { width, height } = size(press);
+    let (from, more) = (beside(before), beside(after));
+    let to = from + width;
     let down = (height - BODY.capitals()) / 2.0;
     let press = press.clone();
-    pictured(NSSize::new(before + width, height), down, move |whole| {
+    pictured(NSSize::new(to + more, height), down, move |whole| {
         let theme = Theme::now();
-        words().write(PRESS, whole, theme);
-        let room = area(whole.origin.x + before, whole.origin.y, width, height);
-        draw(&press, room, theme);
+        let room = |left: f64, wide: f64| area(whole.origin.x + left, whole.origin.y, wide, height);
+        draw_from(is_from_right, whole, || {
+            words().write(before, room(0.0, from), theme);
+            draw(&press, room(from, width), theme);
+            if more > 0.0 {
+                words().write(after, room(to + GAP, more - GAP), theme);
+            }
+        });
     })
 }
 
-/// In a row, among its words. One hears their names.
-pub fn among(keys: &Keys, mtm: MainThreadMarker) -> Retained<Drawn> {
+/// In a row, among its words. `heard`: what one hears of them.
+pub fn among(keys: &Keys, heard: &str, mtm: MainThreadMarker) -> Retained<Drawn> {
     let view = Drawn::new(NSSize::new(LARGE.width(keys), LARGE.high), SHADOW, mtm);
     view.setAccessibilityElement(true);
-    view.setAccessibilityLabel(Some(&NSString::from_str(&keys.words())));
+    view.setAccessibilityLabel(Some(&NSString::from_str(heard)));
     let keys = keys.clone();
     view.show(Box::new(move |whole| {
-        let Theme { is_dark, is_strong } = Theme::now();
-        LARGE.draw(&keys, within(whole, SHADOW).origin, is_dark, is_strong);
+        draw_all(&keys, within(whole, SHADOW), Theme::now())
     }));
     view
+}
+
+/// In the order that they have on a keyboard, from whichever side one reads.
+fn draw_all(keys: &Keys, room: NSRect, Theme { is_dark, is_strong }: Theme) {
+    upright(room, || LARGE.draw(keys, room.origin, is_dark, is_strong));
 }
 
 fn draw_light(key: NSRect) {

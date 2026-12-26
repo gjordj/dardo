@@ -2,7 +2,11 @@
 
 use dardo_instant::{Intent, Situation, first_step, recognize, tab_alone};
 use dardo_kernel::Platform;
+use dardo_language::Written;
+use dardo_language::writing::in_quotes;
 use dardo_lines::Tab;
+use dardo_text::Language;
+use dardo_text::tongue::Tongue;
 
 use crate::spoken::{LIVE, after, assert_for_the_model, assert_orders};
 
@@ -464,12 +468,74 @@ fn a_number_alone_is_a_tab_of_the_terminal() {
     assert_for_the_model(windows, &["Uno.", "Two."]);
 }
 
+/// One to nine. What is a number in one language is a word or a pause in another.
+#[test]
+fn a_number_alone_is_read_for_who_speaks_its_language() {
+    let table = [
+        (
+            Language::French,
+            "Un. Deux. Trois. Quatre. Cinq. Six. Sept. Huit. Neuf.",
+        ),
+        (
+            Language::German,
+            "Eins. Zwei. Drei. Vier. Fünf. Sechs. Sieben. Acht. Neun.",
+        ),
+        (
+            Language::Italian,
+            "Uno. Due. Tre. Quattro. Cinque. Sei. Sette. Otto. Nove.",
+        ),
+        (
+            Language::Portuguese,
+            "Um. Dois. Três. Quatro. Cinco. Seis. Sete. Oito. Nove.",
+        ),
+        (Language::Dutch, "Eén. Twee. Drie. Vier. Vijf. Zes. Zeven. Acht. Negen."),
+        (
+            Language::Polish,
+            "Jeden. Dwa. Trzy. Cztery. Pięć. Sześć. Siedem. Osiem. Dziewięć.",
+        ),
+        (
+            Language::Greek,
+            "Ένα. Δύο. Τρία. Τέσσερα. Πέντε. Έξι. Επτά. Οκτώ. Εννέα.",
+        ),
+        (Language::Arabic, "واحد. اثنان. ثلاثة؟ أربعة. خمسة. ستة. ٧ ثمانية. تسعة."),
+        (Language::Japanese, "いち。 二。 三？ 四。 五。 六。 なな。 八。 九。"),
+        (Language::Korean, "하나. 둘. 셋? 넷. 다섯. 여섯. 일곱. 여덟. 아홉."),
+        (Language::Chinese, "一。 两。 三？ 四。 五。 六。 七。 八。 九。"),
+        (Language::Vietnamese, "Một. Hai. Ba? Bốn. Năm. Sáu. Bảy. Tám. Chín."),
+    ];
+    for (language, said) in table {
+        for (nth, one) in (1..).zip(said.split(' ')) {
+            assert_eq!(tab_alone(one, Some(language)), Some(nth), "{language:?}: {one}");
+        }
+    }
+    for said in ["Um.", "Sei.", "Hai.", "Ba.", "Due."] {
+        assert_eq!(tab_alone(said, None), None, "{said}");
+    }
+    let speaks = Some(Language::German);
+    assert_orders(Situation { speaks, ..LIVE }, &[("tab 2", &["Zwei.", "Two.", "2."])]);
+}
+
+/// A window tells them to say these.
+#[test]
+fn the_numbers_that_it_shows_in_a_language_are_read_in_it() {
+    for language in Written::all() {
+        let shown = language.texts().window.numbers;
+        let letters: Vec<char> = shown.chars().collect();
+        let speaks = Tongue::first_of(&[language.code().into()]).other();
+        let numbers = in_quotes(shown).into_iter().map(|part| {
+            let said: String = letters[part.start + 1..part.end - 1].iter().collect();
+            tab_alone(&said, speaks)
+        });
+        assert_eq!(numbers.collect::<Vec<_>>(), [Some(1), Some(2), Some(3)], "{shown}");
+    }
+}
+
 /// They may still be saying what the text needs.
 #[test]
 fn after_a_text_that_waits_a_number_is_for_the_model() {
     assert_for_the_model(after("type \"the code is\""), &["Cuatro.", "Four.", "Y dos."]);
     assert_eq!(
-        ["Cuatro. Mm-hmm.", "Y dos.", "Dos cosas."].map(tab_alone),
+        ["Cuatro. Mm-hmm.", "Y dos.", "Dos cosas."].map(|said| tab_alone(said, None)),
         [Some(4), Some(2), None]
     );
 }

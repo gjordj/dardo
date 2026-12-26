@@ -1,17 +1,29 @@
 //! What the agent does by itself after a while, unless the user says no.
 
+use std::borrow::Cow;
+
 use crate::keys::Cap;
 use crate::wait::Wait;
 
 /// How the user says no to that, in their language.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Stops {
-    /// "Say", “cancel”, "to cancel". The one in the middle is a button too.
-    pub how: [&'static str; 3],
-    /// It is what this key is called: one sees the key, and hears that.
+    /// What stands before the word or the key that does it, and after it: "Say ", " to cancel".
+    pub how: [&'static str; 2],
+    /// “cancel”, or what the key is called. It is a button too.
+    pub by: Cow<'static, str>,
+    /// One sees this key, and hears what it is called.
     pub key: Option<Cap>,
-    /// What they read when they have: "Canceled".
+    /// What they read when they have: "Stopped".
     pub done: &'static str,
+}
+
+impl Stops {
+    /// "Say “cancel” to cancel".
+    pub(crate) fn in_words(&self) -> String {
+        let [before, after] = self.how;
+        format!("{before}{}{after}", self.by)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]

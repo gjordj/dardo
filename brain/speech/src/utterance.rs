@@ -380,6 +380,10 @@ mod tests {
                 (row.thanks, [false; 3]),
                 (row.please, [false; 3]),
                 (row.pays, [false; 3]),
+                // Many of them begin with what stops: "arrête de me demander".
+                (row.yes_to_all, [false; 3]),
+                (row.ask_no_more, [false; 3]),
+                (row.ask_first, [false; 3]),
                 (row.done, [false; 3]),
             ] {
                 for way in cell.split('|') {
@@ -394,7 +398,7 @@ mod tests {
     #[test]
     fn what_they_are_told_to_say_stops_it_in_every_language() {
         for language in Language::ALL {
-            let cancel = to_say(language).cancel.trim_matches(['“', '”', '«', '»']);
+            let cancel = to_say(language).cancel;
             assert!(is_stop(cancel), "{language:?}: {cancel}");
         }
     }

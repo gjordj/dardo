@@ -72,8 +72,14 @@ pub struct Draft {
 /// Whether the app opens when the user logs in.
 pub struct Login {
     pub state: login_item::State,
-    /// Why it is not as they wanted.
-    pub trouble: Option<String>,
+    pub trouble: Option<Trouble>,
+}
+
+/// It is not as they wanted.
+pub struct Trouble {
+    pub wanted: bool,
+    /// What macOS says of it.
+    pub why: String,
 }
 
 pub enum Todo {

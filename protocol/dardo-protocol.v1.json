@@ -326,9 +326,10 @@
         "keys": {"type": "string", "description": "Only of a command in a closed menu (a query with menus or chooses): the keys that do the same, as a `press` line takes them."},
         "first_text": {"type": "string", "description": "Of a control that has texts in it: the first one that can be read, when the app tells of each by itself, or the first line of a name in several lines. No text is cut at a comma or a space. People call a row by it that says more below."},
         "hidden": {"enum": ["filled", "empty"], "description": "Only of a field for the number, the date or the code of a card, or for a code that was sent to the user: whether something is in it. What it is nobody is told, so there is no value then, and the field is black in every frame."},
+        "in_page": {"type": "boolean", "description": "Only of a field that takes a text, when it is inside of a web page: true. A page can call it as a browser calls its address field, so the brain never reads there who gets the money. Absent: it is in no page, or the client cannot tell."},
         "x": {"type": "integer"}, "y": {"type": "integer"}, "w": {"type": "integer"}, "h": {"type": "integer"}
       },
-      "examples": [{"n": 2, "role": "field", "placeholder": "Search", "enabled": false, "x": 10, "y": 20, "w": 200, "h": 24}, {"n": 3, "role": "AXTextField", "label": "Card number", "hidden": "filled", "x": 10, "y": 60, "w": 200, "h": 24}]
+      "examples": [{"n": 2, "role": "field", "placeholder": "Search", "enabled": false, "x": 10, "y": 20, "w": 200, "h": 24}, {"n": 3, "role": "AXTextField", "label": "Card number", "hidden": "filled", "in_page": true, "x": 10, "y": 60, "w": 200, "h": 24}]
     },
     "AXResult": {
       "x-events": ["ax.result"], "x-direction": "client-to-brain",
@@ -452,24 +453,28 @@
     },
     "ConfirmRequest": {
       "x-events": ["confirm.request"], "x-direction": "brain-to-client",
-      "description": "summary says what will happen, in the language the user talks in. A client without UI answers from its policy; the default is deny. A timeout is a denial. by_itself, only for clients that announce countdown, and true: the user said that nobody has to ask them. The client shows what is about to happen and how to stop it, waits a few seconds, longer while somebody talks, and then answers yes. pays, and true: money goes out. With by_itself a client gives them three seconds at least, also when its user wants no countdown. Without it, the question waits without an end, whatever countdown_s says: a client that hears nothing answers nothing. Its summary also says what to say, since a yes alone is not enough out loud. The same confirm_id once more is the same question in other words: they said only yes. payment is there whenever pays is. theirs, and true: it asks nothing. summary says what only the user can do, such as to tick the box that asks whether they are a person, and nobody does it for them. The client shows it as it is, with a way to say that it is done (approved) and one to leave it (not approved), until they say so or the label is another: the brain sees by itself that they did it, and gives up after countdown_s.",
+      "description": "summary says what will happen, in the language the user talks in. language says which one it is written in, such as es or pt-BR: what the client shows beside it, above all the words on its buttons, is in the same one. A client without UI answers from its policy; the default is deny. A timeout is a denial. by_itself, only for clients that announce countdown, and true: the user said that nobody has to ask them. The client shows what is about to happen and how to stop it, waits a few seconds, longer while somebody talks, and then answers yes. pays, and true: money goes out. With by_itself a client gives them three seconds at least, also when its user wants no countdown. Without it, the question waits without an end, whatever countdown_s says: a client that hears nothing answers nothing. Its summary also says what to say, since a yes alone is not enough out loud. The same confirm_id once more is the same question in other words: they said only yes. payment is there whenever pays is. theirs, and true: it asks nothing. summary says what only the user can do, such as to tick the box that asks whether they are a person, and nobody does it for them. The client shows it as it is, with a way to say that it is done (approved) and one to leave it (not approved), until they say so or the label is another: the brain sees by itself that they did it, and gives up after countdown_s. does: what it does that cannot be taken back, left out when nobody knows it. A client that reads an answer in words itself goes by it: one that asks for something else is no yes, such as \"delete them\" to messages that are to be sent. It leaves out a name that it does not know.",
       "type": "object", "required": ["confirm_id", "summary", "countdown_s"], "additionalProperties": false,
       "properties": {
         "confirm_id": {"type": "string"},
         "cmd_id": {"type": ["string", "null"]},
         "summary": {"type": "string"},
+        "language": {"type": "string"},
         "countdown_s": {"type": "number"},
         "by_itself": {"type": "boolean"},
         "pays": {"type": "boolean"},
         "payment": {"$ref": "#/$defs/Payment"},
-        "theirs": {"type": "boolean"}
+        "theirs": {"type": "boolean"},
+        "does": {"type": "array", "items": {"enum": ["sends", "deletes", "pays", "signs in", "leaves", "closes", "itself"]}, "minItems": 1, "uniqueItems": true,
+                 "description": "sends: it also publishes, submits a form or runs what is written in a terminal. signs in: it types a password, or sends one. leaves: a list or a plan. closes: an app, a window or a tab. itself: it changes something in Dardo."}
       },
       "examples": [
-        {"confirm_id": "0004", "cmd_id": "0004", "summary": "Send the message?", "countdown_s": 60},
-        {"confirm_id": "0005", "cmd_id": "0005", "summary": "Envío el mensaje", "countdown_s": 60, "by_itself": true},
+        {"confirm_id": "0004", "cmd_id": "0004", "summary": "Send the message?", "language": "en", "countdown_s": 60},
+        {"confirm_id": "0005", "cmd_id": "0005", "summary": "Envío el mensaje", "language": "es", "countdown_s": 60, "by_itself": true},
         {"confirm_id": "0006", "cmd_id": "0006", "summary": "Pay $41.20? Say “yes, pay”", "countdown_s": 60, "pays": true, "payment": {"amount": "$41.20"}},
         {"confirm_id": "0007", "cmd_id": "0007", "summary": "Pago 18,40 € a «Tostado»", "countdown_s": 60, "by_itself": true, "pays": true, "payment": {"amount": "18,40 €", "to": "Tostado"}},
-        {"confirm_id": "0008", "cmd_id": null, "summary": "Tick the box “I'm not a robot”", "countdown_s": 180, "theirs": true}
+        {"confirm_id": "0008", "cmd_id": null, "summary": "Tick the box “I'm not a robot”", "countdown_s": 180, "theirs": true},
+        {"confirm_id": "0009", "cmd_id": null, "summary": "3 messages. Shall I send them?", "countdown_s": 1800, "does": ["sends"]}
       ]
     },
     "Payment": {
@@ -719,7 +724,7 @@
       "properties": {
         "confirm_id": {"type": "string"},
         "ended": {"enum": ["paid", "not paid", "unknown"]},
-        "why": {"type": "string", "description": "Why nothing was paid, or with unknown that nobody can tell: a sentence of its own for the user, in the language they talk in. Not there: they said no or stopped it in time, or they are asked again because it costs something else, or it is unknown and nobody was asked to look at the page. When they stop it after it was pressed, it is there."}
+        "why": {"type": "string", "description": "Why nothing was paid, or with unknown that nobody can tell: a sentence of its own for the user, in the language of that question. Not there: they said no or stopped it in time, or they are asked again because it costs something else, or it is unknown and nobody was asked to look at the page. When they stop it after it was pressed, it is there."}
       },
       "examples": [
         {"confirm_id": "0006", "ended": "paid"},

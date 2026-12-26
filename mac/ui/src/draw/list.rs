@@ -12,6 +12,7 @@ use objc2_app_kit::{
 };
 use objc2_foundation::{NSInteger, NSObjectProtocol, NSSize, NSString, ns_string};
 
+use super::mirror::{is_from_right, turn};
 use super::row::{Room, RowView};
 use super::target::Act;
 use crate::page::{Page, Row};
@@ -83,8 +84,10 @@ impl Rows {
             width: table.bounds().size.width,
             pad: self.ivars().pad,
         };
-        let view = RowView::new(row, room, &self.ivars().act, self.mtm());
-        Some(view.view().into())
+        let made = RowView::new(row, room, &self.ivars().act, self.mtm());
+        let view = made.view();
+        turn(view, is_from_right(table));
+        Some(view.into())
     }
 }
 

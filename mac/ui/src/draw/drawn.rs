@@ -7,6 +7,8 @@ use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_se
 use objc2_app_kit::{NSAccessibility, NSAccessibilityImageRole, NSView};
 use objc2_foundation::{NSEdgeInsets, NSRect, NSSize};
 
+use super::mirror::draw_as_read;
+
 /// Draws in an area, whose origin is at the top left.
 pub type Draw = Box<dyn Fn(NSRect)>;
 
@@ -33,7 +35,7 @@ define_class!(
 
         #[unsafe(method(drawRect:))]
         fn draw(&self, _: NSRect) {
-            (self.ivars().draw.borrow())(self.bounds());
+            draw_as_read(self, || (self.ivars().draw.borrow())(self.bounds()));
         }
 
         #[unsafe(method(intrinsicContentSize))]

@@ -1,6 +1,7 @@
 //! What to look at, and what whoever looks is told.
 
 use std::collections::BTreeSet;
+use std::fmt;
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -59,9 +60,36 @@ pub enum Seen {
     Held(Hold),
     /// It ended. `again`: trying once more may work.
     Lost {
-        why: String,
+        why: Lost,
         again: bool,
     },
+}
+
+/// Why it does not see any more.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Lost {
+    /// The user does not let Dardo record the screen.
+    NotAllowed,
+    /// macOS did not begin with it, or not with this app or display.
+    Failed,
+    /// The app shows no window.
+    NoWindow,
+    AppEnded,
+    /// macOS stopped it, and what it says of that.
+    Stopped(String),
+}
+
+/// For the diary.
+impl fmt::Display for Lost {
+    fn fmt(&self, to: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Lost::NotAllowed => to.write_str("macOS does not let it"),
+            Lost::Failed => to.write_str("macOS failed to record it"),
+            Lost::NoWindow => to.write_str("the app shows no window"),
+            Lost::AppEnded => to.write_str("the app has ended"),
+            Lost::Stopped(says) => write!(to, "macOS stopped it: {says}"),
+        }
+    }
 }
 
 pub struct Shot {

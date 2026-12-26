@@ -36,7 +36,7 @@ impl Sight {
 mod tests {
     use std::time::{Duration, Instant};
 
-    use dardo_language::Language;
+    use dardo_language::Written;
     use dardo_protocol::Label;
     use tokio::sync::watch;
 
@@ -114,7 +114,7 @@ mod tests {
         type Happens = fn(&mut World);
         // What is on their list, what happens, and what is large and what small then.
         type Case<'a> = (&'a str, &'a [&'a str], Happens, &'a [&'a str], Option<&'a str>);
-        let cases: [Case; 17] = [
+        let cases: [Case; 18] = [
             ("nothing is on it", &[], |_| {}, &[], None),
             ("one thing is", &["Buy milk"], |_| {}, &[], Some("Buy milk")),
             ("four are", &LIST, |_| {}, &[], Some(MILK)),
@@ -235,6 +235,18 @@ mod tests {
                 Some(MILK),
             ),
             (
+                "and the model thinks between two of its steps",
+                &LIST,
+                |world| {
+                    world.plan(1, 3.0);
+                    world.touch(Touch::DismissPlan, 4.0);
+                    world.stage.label(Label::Listening, world.at(5.0));
+                    world.stage.thinks(true, world.at(5.0));
+                },
+                &[],
+                Some("Find the page 2 of 5"),
+            ),
+            (
                 "an app has the whole screen",
                 &LIST,
                 |world| world.sight.is_full_screen = true,
@@ -329,7 +341,7 @@ mod tests {
     fn it_counts_in_the_language_that_they_chose() {
         let mut world = World::with(&[]);
         world.stage.choose(Choices {
-            shown_in: Some(Language::Spanish),
+            shown_in: Written::of("es"),
             ..Choices::default()
         });
         world.plan(1, 1.0);

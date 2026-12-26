@@ -18,13 +18,8 @@ pub(super) struct Names {
 }
 
 impl Names {
-    pub const fn new() -> Names {
-        Names {
-            app: 0,
-            look: 0,
-            before: Vec::new(),
-            now: Vec::new(),
-        }
+    pub fn is_of(&self, app: i32) -> bool {
+        self.app == app
     }
 
     /// For the next look, which is at that app.
@@ -96,7 +91,7 @@ mod tests {
     #[test]
     fn a_long_form_is_asked_once_and_then_a_few_at_a_time() {
         let fields: Vec<_> = (0..60).map(field).collect();
-        let (mut names, first) = look(Names::new(), APP, &fields);
+        let (mut names, first) = look(Names::default(), APP, &fields);
         assert_eq!(first, 60);
         let mut asked = vec![];
         for _ in 0..8 {
@@ -112,7 +107,7 @@ mod tests {
     #[test]
     fn another_one_and_one_that_looks_different_are_asked_at_once() {
         let mut fields: Vec<_> = (0..60).map(field).collect();
-        let (names, _) = look(Names::new(), APP, &fields);
+        let (names, _) = look(Names::default(), APP, &fields);
         let _wider = fields[50].clone().placed(Rect::new(10.0, 1500.0, 300.0, 20.0));
         let _lower = fields[51].clone().placed(Rect::new(10.0, 1700.0, 200.0, 20.0));
         fields.insert(40, field(99));
@@ -123,7 +118,7 @@ mod tests {
     #[test]
     fn a_short_form_is_asked_each_time() {
         let fields: Vec<_> = (0..AGAIN).map(field).collect();
-        let (names, _) = look(Names::new(), APP, &fields);
+        let (names, _) = look(Names::default(), APP, &fields);
         assert_eq!(look(names, APP, &fields).1, AGAIN);
     }
 }

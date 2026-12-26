@@ -5,7 +5,10 @@ use std::ops::Range;
 
 use objc2::AnyThread;
 use objc2::rc::Retained;
-use objc2_app_kit::{NSColor, NSFont, NSForegroundColorAttributeName};
+use objc2_app_kit::{
+    NSColor, NSFont, NSForegroundColorAttributeName, NSMutableParagraphStyle, NSParagraphStyleAttributeName,
+    NSWritingDirection,
+};
 use objc2_core_text::{CTTypesetter, kCTRunDelegateAttributeName};
 use objc2_foundation::{NSAttributedString, NSMutableAttributedString, NSRange, NSString};
 
@@ -95,6 +98,8 @@ pub(crate) struct Words {
     text: Retained<NSMutableAttributedString>,
     /// The first of them.
     pub letters: Letters,
+    /// Whether one reads the text that they are a line of from the right. `None`: they are all of it.
+    of_right: Option<bool>,
     line: OnceCell<Typeset>,
 }
 
@@ -124,8 +129,32 @@ impl Words {
         Words {
             text,
             letters: style.letters(),
+            of_right: None,
             line: OnceCell::new(),
         }
+    }
+
+    /// As a line of a text that one reads from that side, whatever this line begins with. Before
+    /// they are measured.
+    pub fn read(mut self, is_from_right: bool) -> Words {
+        let style = NSMutableParagraphStyle::new();
+        style.setBaseWritingDirection(match is_from_right {
+            true => NSWritingDirection::RightToLeft,
+            false => NSWritingDirection::LeftToRight,
+        });
+        // SAFETY: a style is what this attribute takes, and the range is all of the text.
+        unsafe {
+            let all = NSRange::new(0, self.text.length());
+            self.text
+                .addAttribute_value_range(NSParagraphStyleAttributeName, &style, all)
+        };
+        self.of_right = Some(is_from_right);
+        self
+    }
+
+    /// At which side they stand: a line in English letters alone does so too in a text in Arabic.
+    pub fn stand_right(&self) -> bool {
+        self.of_right.unwrap_or_else(|| self.typeset().is_from_right())
     }
 
     pub fn join(&mut self, more: &Words) {
@@ -133,20 +162,17 @@ impl Words {
         self.line.take();
     }
 
-    /// Another ink for what is in quotes, and for these. Before they are
-    /// measured.
-    pub fn quote(&self, ink: Colour) {
+    /// Another ink for some of their letters. Before they are measured.
+    pub fn tint(&self, letters: Range<usize>, ink: Colour) {
         let text = self.text.string().to_string();
-        let (Some(from), Some(to)) = (text.find('“'), text.rfind('”')) else {
-            return;
-        };
-        let count = |text: &str| text.encode_utf16().count();
-        let quote = NSRange::new(count(&text[..from]), count(&text[from..]) - count(&text[to..]) + 1);
+        let units = |letters: usize| text.chars().take(letters).map(char::len_utf16).sum::<usize>();
+        let (from, to) = (units(letters.start), units(letters.end));
         // SAFETY: a colour is what this attribute takes, and the range is
         // inside of the text.
         unsafe {
+            let part = NSRange::new(from, to.saturating_sub(from));
             self.text
-                .addAttribute_value_range(NSForegroundColorAttributeName, &colour(ink), quote)
+                .addAttribute_value_range(NSForegroundColorAttributeName, &colour(ink), part)
         };
     }
 
@@ -181,7 +207,13 @@ impl Words {
 
     /// All of them on one line.
     pub fn typeset(&self) -> &Typeset {
-        self.line.get_or_init(|| Typeset::new(&self.text))
+        self.line.get_or_init(|| {
+            let line = Typeset::new(&self.text);
+            match self.of_right {
+                Some(false) => line.read_from_the_left(),
+                Some(true) | None => line,
+            }
+        })
     }
 
     /// The same when there is so much room, or as many as fit there and dots.
@@ -215,15 +247,78 @@ impl Words {
         // SAFETY: a typesetter is made of an attributed text.
         let breaks = unsafe { CTTypesetter::with_attributed_string((**self.text).as_ref()) };
         let text = self.text.string();
+        let units: Vec<u16> = text.to_string().encode_utf16().collect();
         let mut lines = Vec::new();
         let mut next = 0;
-        while next < text.length() {
+        while next < units.len() {
             // SAFETY: the place is inside of the text.
             let long = unsafe { breaks.suggest_line_break(next as isize, width) };
-            let line = NSRange::new(next, long.max(1) as usize);
+            let line = NSRange::new(next, of_whole_words(&units[next..], long.max(1) as usize));
             lines.push(text.substringWithRange(line).to_string());
             next += line.length;
         }
         lines
+    }
+}
+
+/// So much of the rest is on a line that could have `long` of it. Korean goes on in the next one
+/// with a whole word, as in the windows of the system. Core Text breaks it like Chinese, anywhere.
+fn of_whole_words(rest: &[u16], long: usize) -> usize {
+    const BLANK: u16 = b' ' as u16;
+    let is_hangul = |unit: &u16| matches!(unit, 0xac00..=0xd7a3);
+    let is_inside = rest.get(long).is_some_and(is_hangul) && rest[long - 1] != BLANK;
+    let blank = rest[..long].iter().rposition(|unit| *unit == BLANK);
+    blank.filter(|_| is_inside).map_or(long, |blank| blank + 1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::theme::WHITE;
+
+    #[test]
+    fn a_quote_stays_with_its_words() {
+        for (text, opens, closes) in [
+            (
+                "Säg ”remember that I like short answers” (kom ihåg att jag gillar korta svar)",
+                '”',
+                '”',
+            ),
+            ("Dardo کی سیٹنگز کے لیے ”open Dardo's settings“ کہیں", '”', '“'),
+            (
+                "Tippe danach „press Save“ oder „press Cancel“: Dardo macht weiter",
+                '„',
+                '“',
+            ),
+        ] {
+            for wide in 120..320 {
+                let lines = Words::new(text, Style::Body, WHITE).lines(f64::from(wide));
+                let is_right = lines.iter().map(|line| line.trim()).all(|line| {
+                    let is_quoted = |sign| line.starts_with(sign) && !line[3..].starts_with(char::is_alphanumeric);
+                    !line.ends_with(&format!(" {opens}")) && line != opens.to_string() && !is_quoted(closes)
+                });
+                assert!(is_right, "{wide}: {lines:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn korean_breaks_between_words_and_chinese_anywhere() {
+        let lines = |text: &str, wide: f64| Words::new(text, Style::Body, WHITE).lines(wide);
+        let korean = "Control 키를 두 번 누르면 음소거, Dardo의 “메모 열어 줘”라고 다시 말하면 해제예요";
+        for wide in 90..320 {
+            let set = lines(korean, f64::from(wide));
+            let (_, all_but_the_last) = set.split_last().unwrap();
+            assert!(
+                all_but_the_last.iter().all(|line| line.ends_with(' ')),
+                "{wide}: {set:?}"
+            );
+            assert_eq!(set.concat(), korean);
+        }
+        assert!(
+            lines("음소거해제예요음소거", 60.0).len() > 1,
+            "a word that is longer than a line"
+        );
+        assert!(lines("记住我喜欢简短的回答", 60.0).len() > 1);
     }
 }

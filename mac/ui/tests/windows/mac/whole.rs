@@ -5,7 +5,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use dardo_app::{Missing, Update, View};
-use dardo_language::WRITTEN;
+use dardo_language::Written;
 use dardo_protocol::Label;
 use dardo_protocol::brain::Tokens;
 use dardo_ui::testing::{Shown, Window, Windows, samples};
@@ -70,7 +70,7 @@ fn ours() -> Vec<Case> {
 
 /// In every language that there is.
 fn in_all_languages(cases: Vec<Case>) -> Vec<Case> {
-    let written = WRITTEN.into_iter().flat_map(|(language, _)| {
+    let written = Written::all().flat_map(|language| {
         let shown_in = Some(language);
         cases.iter().map(move |(window, view)| {
             let view = view.clone();
@@ -114,12 +114,18 @@ fn is_cut(_: &NSWindow, view: &NSView) -> bool {
     if view.toolTip().is_some() && view.downcast_ref::<NSStackView>().is_none() {
         return true;
     }
-    let Some(button) = view.downcast_ref::<NSButton>() else {
-        return false;
-    };
+    let button = view.downcast_ref::<NSButton>();
+    let is_text = view
+        .accessibilityRole()
+        .is_some_and(|role| role.to_string() == "AXStaticText");
+    let [needs, has] = [view.intrinsicContentSize(), view.frame().size];
+    // The next line has to be in sight too.
+    if (is_text || button.is_some()) && needs.height > has.height + 0.5 {
+        return true;
+    }
     // One in a list of many has its own words, of the user or of a Mac.
-    let is_menu = button.downcast_ref::<NSPopUpButton>().is_some();
-    !is_menu && button.intrinsicContentSize().width > button.frame().size.width + 0.5
+    let is_ours = button.is_some_and(|button| button.downcast_ref::<NSPopUpButton>().is_none());
+    is_ours && needs.width > has.width + 0.5
 }
 
 pub fn nothing_is_cut_off(mtm: MainThreadMarker) {

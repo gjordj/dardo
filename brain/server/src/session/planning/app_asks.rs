@@ -10,6 +10,7 @@ use tokio::task::spawn_local;
 use tokio::time::sleep;
 
 use super::{Planning, Wanted};
+use crate::session::asked::Open;
 
 /// The app looks for two seconds after the last line, and tells it at once.
 const COMES_WITHIN: Duration = Duration::from_millis(2500);
@@ -37,6 +38,8 @@ impl Planning {
     fn goes_on(self: &Rc<Self>, task: u64, asks: String) {
         let wanted = Wanted {
             asks: Some(asks),
+            // The session knows what was pressed for it.
+            open: Some(Open::default()),
             ..self.once_more(task)
         };
         // Nobody ordered it, so nobody hears why not.

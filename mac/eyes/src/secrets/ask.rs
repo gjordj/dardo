@@ -76,6 +76,15 @@ pub(super) fn elements(answer: Answer<Attribute>) -> Answer<Vec<Handle>> {
     }
 }
 
+/// Where it is at this moment. `Ok(None)` also when it is gone.
+pub(super) fn place_of(element: &Handle) -> Answer<Rect> {
+    let [position, size] = ask(element, ["AXPosition", "AXSize"]);
+    match area(position, size) {
+        Err(Unanswered::Failed) => Ok(None),
+        place => place,
+    }
+}
+
 /// `Ok(None)` also when it is nowhere, or of no size.
 pub(super) fn area(position: Answer<Attribute>, size: Answer<Attribute>) -> Answer<Rect> {
     let area = match (position?, size?) {

@@ -15,6 +15,7 @@ use dardo_lines::{Area, Element, Point};
 use dardo_picture::Picture;
 use dardo_planner::{Ended, FrameHold, How, Posted};
 use dardo_protocol::brain::Unread;
+use dardo_text::tongue::Tongue;
 use futures_util::future::{LocalBoxFuture, ready};
 use tokio::sync::Notify;
 use tokio::sync::mpsc::UnboundedSender;
@@ -184,6 +185,9 @@ pub struct FakeDesk {
     pub through: Cell<usize>,
     /// Each time that it began to think about it, and that this was over.
     pub thinks: RefCell<Vec<bool>>,
+    /// What they are told things in. Like a session, it hears what they said once that
+    /// is complete.
+    pub tongue: Cell<Tongue>,
     /// How many times something new began.
     pub begins: Cell<usize>,
     /// The lines that got a turn, in order.
@@ -320,6 +324,12 @@ impl FakeDesk {
 
 impl Desk for FakeDesk {
     fn tell(&self, news: News) {
+        if let News::Heard {
+            words, complete: true, ..
+        } = &news
+        {
+            self.tongue.set(self.tongue.get().then(Tongue::of(words)));
+        }
         match news {
             News::Through => self.through.set(self.through.get() + 1),
             News::Thinks(thinks) => self.thinks.borrow_mut().push(thinks),
@@ -355,6 +365,10 @@ impl Desk for FakeDesk {
 
     fn is_ultra_fast(&self) -> bool {
         self.is_ultra_fast.get()
+    }
+
+    fn tongue(&self) -> Tongue {
+        self.tongue.get()
     }
 
     fn order(&self, words: &str) -> Option<Order> {

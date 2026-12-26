@@ -36,7 +36,7 @@ mod verify;
 
 pub use behind::{WHY_BEHIND, told_behind};
 pub use card::answer_card;
-pub use circles::{AGAIN, Circles, Round, STUCK};
+pub use circles::{AGAIN, Circles, Round};
 pub use clocks::Marks;
 pub use drawings::drawing_news;
 pub use elements::ElementStore;
@@ -54,4 +54,4 @@ pub use runner::{Parts, Runner};
 pub use settings::{Settings, scale};
 pub use story::{Ended, How, line_on};
 pub use tasks::{Ids, Status, Task, Tasks};
-pub use unread::{told_read, told_unread, why_unread};
+pub use unread::{told_unread, why_unread};

@@ -5,7 +5,7 @@ use std::cell::Cell;
 
 use objc2::rc::Retained;
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
-use objc2_app_kit::NSView;
+use objc2_app_kit::{NSLayoutConstraint, NSView};
 use objc2_foundation::{NSEdgeInsets, NSRect};
 
 use super::drawn::around;
@@ -97,6 +97,14 @@ impl Well {
         begins.setActive(true);
         let middle = view.centerYAnchor();
         middle.constraintEqualToAnchor(&self.centerYAnchor()).setActive(true);
+    }
+
+    /// One reads what is in it from another side now. AppKit looks at that when a constraint
+    /// begins to hold, and never again.
+    pub fn place(&self) {
+        let all = self.constraints();
+        NSLayoutConstraint::deactivateConstraints(&all);
+        NSLayoutConstraint::activateConstraints(&all);
     }
 
     pub fn light(&self, is_lit: bool) {

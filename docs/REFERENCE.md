@@ -26,7 +26,7 @@ is there.
 | be asked each time before it sends something | Turn off **Send messages** there |
 | let it pay what you ask it to pay | Turn on **Pay** there. You still have three seconds to say “cancel” |
 | let it type a password that you tell it | Turn on **Type passwords** there |
-| have its windows in English or in Spanish | **Language**, under **General**. Until you choose, they are as your Mac is |
+| have its windows in another language | **Language**, under **General**. Until you choose, they are as your Mac is. If it is one of the [fourteen](#in-fourteen-languages), Dardo expects you to speak it, too |
 | see its arrow only when it has something to say | Turn off **Show the arrow beside my mouse** there |
 | leave it out of your screenshots | Turn off **Show Dardo in screenshots and recordings** there |
 | see how much of your Claude plan is used | Turn on **Show my Claude usage in the menu bar** there. The number beside the icon is of the limit that ends first, of the week or of five hours. Rest the pointer on it, and it says which one that is and until when |
@@ -74,6 +74,7 @@ These need no Claude, and run a fifth of a second to half a second after your la
 |---|---|
 | “open Figma” | Opens the app, or goes to it, or to the tab that has it |
 | “go to the budget tab” | Finds that tab in your browser or terminal |
+| “go to the third tab”, “the last tab” | Goes to that one, with your browser or a terminal in front. In a terminal “go to the third” is enough |
 | “scroll down”, “a bit further up” | Scrolls the page in front of you |
 | “press Save” | Presses the button that is called so. What is in a menu works as well, and the menu stays closed: “press Export as PDF” |
 | “turn off Bluetooth” | Presses that switch when you see it on the screen, and leaves it alone when it is off already |
@@ -226,15 +227,19 @@ They are under **Privacy** in the settings. What they keep never leaves your Mac
 
 ### What cannot be known
 
-In the app in front, the fields for a password are black in the pictures and read by nobody, also while a
-page shows what is in them. So are those for the number, the date and the code of a card, and those for a
-code that was sent to you. **What another window shows behind that app can be read:** a card form that you
-left open there is in the picture as you see it, unless you share one app only. Of a password that shows
-as dots there, your model sees the dots.
+The fields for a password are black in the pictures and read by nobody, also while a page shows what is in
+them. So are those for the number, the date and the code of a card, and those for a code that was sent to
+you. That is so in the app in front, and in the windows that you see behind it. In the app in front, a page
+that has just opened with something in such a field can be read for up to half a second.
 
-Apps that keep passwords, such as Passwords, 1Password and Bitwarden, are black wherever they stand, and
-so is the page in front where a browser keeps passwords and cards. Dardo opens them for you, and does not
-look into them.
+**Behind the one in front it takes a moment**, because no picture waits for those windows. One that has
+just come up there can be read for about a second, and a page that scrolls or changes there by itself for
+some seconds. An app that is built with Electron, such as Slack or VS Code, says nothing of its fields
+before it was in front once. Share one app only when that matters.
+
+Apps that keep passwords, such as Passwords, 1Password and Bitwarden, are black wherever they stand, from
+the first picture on. So is the page where a browser keeps passwords and cards, behind the app in front
+after the same moment. Dardo opens them for you, and does not look into them.
 
 It knows a field by what its app or its page calls it. One that is called nothing of the kind looks like
 any other, and so does a number that stands in the text of a page.
@@ -243,7 +248,8 @@ any other, and so does a number that stands in the text of a page.
 
 “Report this” opens a page of GitHub that everybody can read once you send it. It says what was
 tried and what came of it, the app, its version and that of your macOS. What you asked for and what
-was typed is not in it, and names and addresses are left out.
+was typed is not in it, and names in quotes and addresses are left out. Dardo says in its own words
+what went wrong, and a name can stand there: read it before you send it.
 
 ## What waits for your yes
 

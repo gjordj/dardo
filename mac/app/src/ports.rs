@@ -12,10 +12,11 @@ use dardo_hands::{Hands, Stops, Stroke, Takeover, Tolerance};
 use dardo_kernel::Config;
 use dardo_kernel::config::{Env, Words};
 use dardo_kernel::connection::Connection;
+use dardo_language::Texts;
 use dardo_system::Desk;
 use dardo_text::Language;
 use dardo_update::Updates;
-use dardo_voice::{Access, Heard, Permission};
+use dardo_voice::{Access, Heard, Permission, Whom};
 use futures_util::future::LocalBoxFuture;
 use tokio::sync::mpsc::UnboundedReceiver;
 
@@ -43,6 +44,9 @@ pub struct Places {
 /// It goes on for as long as somebody holds this.
 pub type Running = Box<dyn Any>;
 
+/// Why something failed, in the language that they read when they look.
+pub type Why = Box<dyn Fn(&Texts) -> String>;
+
 /// Brains in this program, and what they can think with.
 pub trait Brains {
     /// Its models get ready at once.
@@ -58,18 +62,18 @@ pub trait Brains {
     /// `told`: how much of it is here, from 0 to 1. One that did not come to
     /// its end goes on where it was the next time. An error is why, for the
     /// end of a sentence: "the disk is full".
-    fn download(&self, spec: &str, told: Box<dyn Fn(f64)>) -> LocalBoxFuture<'static, Result<(), String>>;
+    fn download(&self, spec: &str, told: Box<dyn Fn(f64)>) -> LocalBoxFuture<'static, Result<(), Why>>;
 
     /// Has Claude Code come to this Mac. An error is why it did not, in a
     /// sentence.
-    fn install_claude(&self) -> LocalBoxFuture<'static, Result<(), String>>;
+    fn install_claude(&self) -> LocalBoxFuture<'static, Result<(), Why>>;
 
     /// Opens their browser, and waits until they have signed in to it there.
-    fn sign_in_to_claude(&self) -> LocalBoxFuture<'static, Result<(), String>>;
+    fn sign_in_to_claude(&self) -> LocalBoxFuture<'static, Result<(), Why>>;
 
     /// Has Claude Code take this program among its tools, wherever the user works
     /// with it. An error is why it did not, in a sentence.
-    fn add_to_claude(&self) -> LocalBoxFuture<'static, Result<(), String>>;
+    fn add_to_claude(&self) -> LocalBoxFuture<'static, Result<(), Why>>;
 }
 
 pub trait Brain {
@@ -176,7 +180,7 @@ pub trait Sound {
 
     /// The other apps that use a microphone, by the names that the user knows:
     /// at once, and each time that they are others. None is opened for it.
-    fn others(&self) -> (Running, UnboundedReceiver<Vec<String>>);
+    fn others(&self) -> (Running, UnboundedReceiver<Vec<Whom>>);
 
     /// The voice of a model, at 24 kHz.
     fn play(&self, samples: &[i16]);

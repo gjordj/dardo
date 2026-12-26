@@ -5,21 +5,21 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use tokio::sync::mpsc::UnboundedSender;
 
-use crate::seen::Seen;
+use crate::seen::{Lost, Seen};
 
 #[derive(Debug, PartialEq)]
 pub(crate) enum End {
     /// Nobody looks any more.
     Unwatched,
     Lost {
-        why: String,
+        why: Lost,
         again: bool,
     },
 }
 
 impl End {
-    pub fn lost(why: impl Into<String>, again: bool) -> End {
-        End::Lost { why: why.into(), again }
+    pub fn lost(why: Lost, again: bool) -> End {
+        End::Lost { why, again }
     }
 }
 

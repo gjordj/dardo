@@ -25,6 +25,7 @@ use objc2_screen_capture_kit::{
 use crate::audience::End;
 use crate::camera::{Camera, Live, Refused};
 use crate::plan::{Subject, View};
+use crate::seen::Lost;
 use crate::watcher::Event;
 pub(crate) use sample::Buffer;
 pub use start::is_unanswered;
@@ -301,7 +302,7 @@ fn ended(error: &NSError) -> End {
     // Whoever stopped it from the menu bar does not want another one.
     let by_the_user = [SCStreamErrorCode::UserStopped, SCStreamErrorCode::UserDeclined];
     let again = !by_the_user.iter().any(|code| has_code(error, *code));
-    End::lost(format!("capture stopped: {}", error.localizedDescription()), again)
+    End::lost(Lost::Stopped(error.localizedDescription().to_string()), again)
 }
 
 fn refused(error: &NSError) -> Refused {
@@ -411,7 +412,10 @@ mod tests {
             // SAFETY: a name of the system, and no notes.
             let error = unsafe { NSError::errorWithDomain_code_userInfo(SCStreamErrorDomain, code.0, None) };
             match ended(&error) {
-                End::Lost { why, again } if why.starts_with("capture stopped: ") => again,
+                End::Lost {
+                    why: Lost::Stopped(_),
+                    again,
+                } => again,
                 end => panic!("{end:?}"),
             }
         };

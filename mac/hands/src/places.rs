@@ -39,7 +39,8 @@ pub enum Place {
 pub const SETTINGS: &str = "/System/Applications/System Settings.app";
 
 /// What people call them in English and in Spanish, in small letters without
-/// accents, and where each is: under the home folder, or whole.
+/// accents, and where each is: under the home folder, or whole. What the Finder calls
+/// them in the other languages macOS knows itself: see [`Finder`].
 const FOLDERS: [(&[&str], &str); 9] = [
     (&["home"], ""),
     (&["desktop", "escritorio"], "Desktop"),
@@ -60,8 +61,17 @@ pub struct Places {
     /// Where apps are, the first ones first.
     apps: Vec<PathBuf>,
     pages: Pages,
+    finder: Finder,
     /// Of the apps that were asked for them.
     names: RefCell<HashMap<PathBuf, Names>>,
+}
+
+/// How the Finder shows [`FOLDERS`] in the languages of macOS, in small letters.
+struct Finder {
+    /// What it calls one of them, and where that is.
+    names: Vec<(String, &'static str)>,
+    /// Its word for a folder.
+    folder: Vec<String>,
 }
 
 /// What an app is called, in small letters.
@@ -82,12 +92,12 @@ impl Places {
     }
 
     fn new(home: PathBuf, apps: Vec<PathBuf>, pages: Pages) -> Places {
-        let names = RefCell::default();
         Places {
             home,
             apps,
             pages,
-            names,
+            finder: Finder::of_this_mac(),
+            names: RefCell::default(),
         }
     }
 
@@ -111,6 +121,7 @@ impl Places {
         let app = |path: Option<PathBuf>| path.map(Place::App);
         app(self.app_file(name))
             .or_else(|| self.folder_called(&folder_of(name)?))
+            .or_else(|| self.folder_at(self.finder.folder_named(&plain(name))?))
             .or_else(|| app(running(true)))
             .or_else(|| page(self.pages.about(&page_of(name)?)))
             .or_else(|| page(self.page_inside(&page_of(name)?)))
@@ -148,7 +159,12 @@ impl Places {
 
     fn folder_called(&self, name: &str) -> Option<Place> {
         let name = plain(name);
-        let (_, path) = FOLDERS.iter().find(|(names, _)| names.contains(&&*name))?;
+        let ours = FOLDERS.iter().find(|(names, _)| names.contains(&&*name));
+        let path = ours.map(|(_, path)| *path).or_else(|| self.finder.path_of(&name))?;
+        self.folder_at(path)
+    }
+
+    fn folder_at(&self, path: &str) -> Option<Place> {
         let folder = self.home.join(path);
         is_folder(&folder).then_some(Place::Folder(folder))
     }
@@ -220,6 +236,66 @@ impl Places {
 
     fn installed(&self) -> impl Iterator<Item = PathBuf> {
         apps_in(&self.apps)
+    }
+}
+
+impl Finder {
+    fn of_this_mac() -> Finder {
+        const NAMES: &str = "/System/Library/CoreServices/SystemFolderLocalizations";
+        const KINDS: &str = "/System/Library/CoreServices/CoreTypes.bundle";
+        let small = |name: String| plain(&name);
+        autoreleasepool(|_| {
+            let languages = bundle::translations(NAMES.as_ref(), "SystemFolderLocalizations");
+            let of = |path: &'static str| {
+                let key = NSString::from_str(path.trim_start_matches('/'));
+                let names = languages.iter().filter_map(move |names| bundle::text(names, &key));
+                names.map(move |name| (small(name), path)).collect::<Vec<_>>()
+            };
+            let names = FOLDERS.iter().flat_map(|(_, path)| of(path)).collect();
+            let kinds = bundle::translations(KINDS.as_ref(), "InfoPlist");
+            let folder = [ns_string!("folder"), ns_string!("directory")];
+            let folder = folder.map(|word| kinds.iter().filter_map(move |kind| bundle::text(kind, word)));
+            let folder = folder.into_iter().flatten().map(small).collect();
+            Finder { names, folder }
+        })
+    }
+
+    /// Where the folder is that is called so in some language. `name`: see [`plain`].
+    fn path_of(&self, name: &str) -> Option<&'static str> {
+        let is_it = |(called, _): &&(String, &str)| called == name;
+        self.names.iter().find(is_it).map(|(_, path)| *path)
+    }
+
+    /// The same, beside its word for a folder: "la cartella Download", "下载文件夹".
+    fn folder_named(&self, name: &str) -> Option<&'static str> {
+        let is_it = |(called, _): &&(String, &str)| {
+            let Some((before, after)) = name.split_once(called.as_str()) else {
+                return false;
+            };
+            // The name of the folder comes last, or the word for one.
+            match after.trim() {
+                "" => self.says_folder(before),
+                after => before.trim().is_empty() && self.says_folder(after),
+            }
+        };
+        // "Music" is in "Apple Music", too.
+        let named = self.names.iter().filter(is_it);
+        named.max_by_key(|(called, _)| called.len()).map(|(_, path)| *path)
+    }
+
+    /// Whether these words say that it is one and nothing else: "den Ordner", "フォルダー".
+    fn says_folder(&self, words: &str) -> bool {
+        /// The letters of "den".
+        const BESIDE: usize = 3;
+        let letters = |text: &str| text.chars().filter(|letter| letter.is_alphanumeric()).count();
+        self.folder.iter().any(|folder| {
+            let mut stem = folder.chars();
+            // "Τον φάκελο" is said of a "φάκελος".
+            if letters(folder) > 4 {
+                stem.next_back();
+            }
+            words.contains(stem.as_str()) && letters(words) <= letters(folder) + BESIDE
+        })
     }
 }
 
@@ -383,6 +459,30 @@ mod tests {
             ("~/Projects", "Projects"),
         ] {
             assert_eq!(mac.find(name), mac.home(folder), "{name}");
+        }
+        // As the Finder shows them, in every language of macOS.
+        for (name, folder) in [
+            ("le dossier Téléchargements", "Downloads"),
+            ("Téléchargements", "Downloads"),
+            ("den Ordner Downloads", "Downloads"),
+            ("Schreibtisch", "Desktop"),
+            ("la cartella Download", "Downloads"),
+            ("a pasta Descargas", "Downloads"),
+            ("de map Downloads", "Downloads"),
+            ("folder Pobrane rzeczy", "Downloads"),
+            ("τον φάκελο Λήψεις", "Downloads"),
+            ("مجلد التنزيلات", "Downloads"),
+            ("ダウンロードフォルダ", "Downloads"),
+            ("ダウンロードフォルダー", "Downloads"),
+            ("다운로드 폴더", "Downloads"),
+            ("下载文件夹", "Downloads"),
+            ("下載項目檔案夾", "Downloads"),
+            ("thư mục Tải về", "Downloads"),
+        ] {
+            assert_eq!(mac.find(name), mac.home(folder), "{name}");
+        }
+        for name in ["Ordner Musik alt", "Default Folder X", "die alte Musik", "フォルダ"] {
+            assert_eq!(mac.find(name), None, "{name}");
         }
         assert_eq!(mac.find("~"), Some(Place::Folder(mac.folder.path().join("home"))));
         assert_eq!(mac.find("movies"), None, "it is not there");

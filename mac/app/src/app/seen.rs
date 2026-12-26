@@ -5,6 +5,7 @@ use dardo_language::{Texts, shown_in, texts};
 
 use super::App;
 use super::live::Live;
+use super::yielding::called;
 use crate::view::Talk;
 
 impl App {
@@ -44,9 +45,10 @@ impl App {
 
     pub(super) fn talks(&self) -> Talk {
         let hears = self.microphone.as_ref().filter(|microphone| microphone.is_open());
+        let notices = &self.shown().notices;
         match (hears, self.yields(), &self.live) {
             (Some(microphone), ..) if !microphone.is_live() || !self.view.settings.live => Talk::Held,
-            (_, Some(who), _) => Talk::Waits((self.shown().notices.on_a_call)(who)),
+            (_, Some(who), _) => Talk::Waits(notices.on_a_call(called(who, notices))),
             _ if !self.view.settings.live => Talk::Off,
             (_, _, Live::On { with, fps, .. }) => Talk::Live {
                 with: with.clone(),

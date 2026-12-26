@@ -36,8 +36,8 @@ const REQUEST_WITHIN: Duration = Duration::from_secs(5);
 /// Of a request, in bytes.
 const MAX_REQUEST: u64 = 256 << 10;
 const UNAUTHORIZED: &str = "unauthorized";
-const NOT_LET: &str = "The user does not let other programs use Dardo. They can turn on “Let other programs use \
-                       Dardo” in its Settings.";
+/// Without the name of the switch: it is in the language of their windows, and the program would pass on this one.
+const NOT_LET: &str = "The user does not let other programs use Dardo. They can turn that on in its Settings.";
 
 pub use self::system::Door;
 

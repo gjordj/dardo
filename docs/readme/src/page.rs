@@ -1,7 +1,10 @@
 //! Fills the page in. `{{name}}` is a text of the language. `{{picture NAME
 //! WIDTH}}` is a picture in both looks, and the text `NAME.shows`, or else its
 //! title, is what it says to who cannot see it. `{{languages}}` are the links to
-//! the other languages. In a text, `{root}` is the way to the root.
+//! the other languages. In a text, `{root}` is the way to the root, and `{windows}` in how
+//! many languages the windows of Dardo are.
+
+use dardo_language::Written;
 
 use crate::place;
 use crate::texts::Texts;
@@ -21,7 +24,8 @@ pub fn fill(page: &str, language: &str, texts: &Texts, all: &[(&str, Texts)]) ->
         };
         rest = after;
     }
-    Ok((filled + rest).replace("{root}", root))
+    let windows = Written::all().count().to_string();
+    Ok((filled + rest).replace("{root}", root).replace("{windows}", &windows))
 }
 
 fn links(language: &str, all: &[(&str, Texts)], root: &str) -> String {
@@ -74,6 +78,14 @@ mod tests {
         assert_eq!(filled("# {{more}}.", 1).unwrap(), "# [Más](../../docs/more.md).");
         assert_eq!(filled("{{less}}", 0), Err("no text is called less".into()));
         assert_eq!(filled("{{more", 0), Err("a {{ has no end".into()));
+    }
+
+    #[test]
+    fn the_languages_of_the_windows_are_counted() {
+        let english = Texts::read("# English\n\n## windows\nIn {windows} languages").unwrap();
+        let all = [("en", english)];
+        let page = fill("{{windows}}.", "en", &all[0].1, &all).unwrap();
+        assert_eq!(page, format!("In {} languages.", Written::all().count()));
     }
 
     #[test]

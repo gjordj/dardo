@@ -317,6 +317,10 @@ pub struct AxElement {
     /// With it there is no `value`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hidden: Option<Hidden>,
+    /// Of a field that takes a text: a web page has it, and can call it what it
+    /// likes. `None`: none has it, or the client cannot tell.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub in_page: Option<bool>,
     pub x: i64,
     pub y: i64,
     pub w: i64,

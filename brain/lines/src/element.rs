@@ -57,6 +57,8 @@ pub struct Element {
     pub keys: String,
     /// Of a control with texts in it the first one: "Deliveries" of a row that says "12 Elm Street" below that.
     pub first_text: String,
+    /// Of a field that takes a text: a web page has it, and can call it what it likes. Not every app says so.
+    pub is_in_a_page: bool,
     /// In pixels of the picture.
     pub area: Area,
 }
@@ -86,6 +88,7 @@ impl Element {
             takes_text: told.takes_text,
             keys: words(told.keys),
             first_text: words(told.first_text),
+            is_in_a_page: told.in_page == Some(true),
             area: Area {
                 x: told.x,
                 y: told.y,
@@ -136,6 +139,16 @@ impl Element {
     /// It is in a window of Dardo itself.
     pub fn is_own(&self) -> bool {
         self.app == itself::BUNDLE
+    }
+
+    /// Nothing about it has changed. Whether it is in a page only the list of a window says, and nobody who is asked what
+    /// lies at one place.
+    pub fn is_as_it_was(&self, then: &Element) -> bool {
+        let then = Element {
+            is_in_a_page: self.is_in_a_page,
+            ..then.clone()
+        };
+        *self == then
     }
 
     /// Of a switch, when its app says it.
@@ -360,5 +373,37 @@ mod tests {
             assert_eq!(element.is_on(), is_on, "{role} {value:?}");
         }
         assert_eq!(Element::read(AxElement::default()), None, "it has no role");
+    }
+
+    #[test]
+    fn a_field_is_in_a_page_only_when_its_app_says_so() {
+        for (in_page, is_in_a_page) in [(Some(true), true), (Some(false), false), (None, false)] {
+            let told = AxElement {
+                role: "AXTextField".into(),
+                in_page,
+                ..AxElement::default()
+            };
+            assert_eq!(Element::read(told).unwrap().is_in_a_page, is_in_a_page, "{in_page:?}");
+        }
+    }
+
+    /// They said yes to a field of a page, and nothing was done there.
+    #[test]
+    fn it_is_as_it_was_whoever_was_asked() {
+        let at_its_place = Element {
+            role: "AXTextField".into(),
+            label: "Search".into(),
+            ..Element::default()
+        };
+        let in_the_list = Element {
+            is_in_a_page: true,
+            ..at_its_place.clone()
+        };
+        let another = Element {
+            label: "Number".into(),
+            ..at_its_place.clone()
+        };
+        assert!(at_its_place.is_as_it_was(&in_the_list) && in_the_list.is_as_it_was(&at_its_place));
+        assert!(!another.is_as_it_was(&in_the_list) && !another.is_as_it_was(&at_its_place));
     }
 }

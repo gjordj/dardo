@@ -5,6 +5,7 @@ use objc2::rc::Retained;
 use objc2_quartz_core::CALayer;
 
 use super::canvas::Canvas;
+use super::entry::is_from_right;
 use super::place::rect;
 use super::words::{Style, Words};
 use crate::breaking::balanced;
@@ -28,7 +29,9 @@ impl Lines {
         let mut lines = balanced(text, widest, |text, room| words(text).lines(room));
         let rest = lines.split_off(lines.len().min(most.max(1)).saturating_sub(1)).concat();
         lines.push(rest);
-        let lines: Vec<Words> = lines.iter().map(|line| words(line.trim_end())).collect();
+        let is_from_right = is_from_right(text);
+        let set = |line: &String| words(line.trim_end()).read(is_from_right);
+        let lines: Vec<Words> = lines.iter().map(set).collect();
         let wide = lines.iter().map(|line| line.line(widest).w).fold(0.0, f64::max);
         let pitch = style.letters().pitch;
         Lines {
@@ -39,6 +42,10 @@ impl Lines {
         }
     }
 
+    pub fn are_from_right(&self) -> bool {
+        self.lines.iter().any(Words::stand_right)
+    }
+
     /// `area`: the room for it, which can be wider than it is.
     pub fn paint(&self, canvas: Canvas, area: Rect) -> Retained<CALayer> {
         let layer = canvas.group();
@@ -46,11 +53,7 @@ impl Lines {
         for (n, line) in self.lines.iter().enumerate() {
             let size = line.line(self.size.w);
             // What is read from the right begins there.
-            let left = if line.typeset().is_from_right() {
-                area.w - size.w
-            } else {
-                0.0
-            };
+            let left = if line.stand_right() { area.w - size.w } else { 0.0 };
             layer.addSublayer(&canvas.line(line, size.at(left, n as f64 * self.pitch)));
         }
         layer
@@ -75,5 +78,22 @@ mod tests {
         assert_eq!((long.lines.len(), long.size), (3, Size::new(340.0, 72.0)));
         assert!(one.is_whole && two.is_whole && !long.is_whole);
         assert_eq!(set("", 3).size, Size::new(0.0, 24.0));
+    }
+
+    #[test]
+    fn all_of_its_lines_are_read_from_where_the_first_one_is() {
+        let set = |text: &str| Lines::new(text, Style::Large, WHITE, 160.0, 3);
+        let begins = |lines: &Lines, n: usize, with: &str| {
+            let text = lines.lines[n].text().string().to_string();
+            assert!(text.starts_with(with), "{text}");
+        };
+        let hebrew = set("ללחוץ על הכפתור Send בתוך החלון");
+        begins(&hebrew, 1, "Send");
+        assert!(hebrew.lines.iter().all(|line| line.typeset().is_from_right()));
+        assert!(hebrew.are_from_right());
+        let english = set("Press the button “שלח” in the window");
+        begins(&english, 1, "“שלח”");
+        assert!(english.lines.iter().all(|line| !line.typeset().is_from_right()));
+        assert!(!english.are_from_right());
     }
 }

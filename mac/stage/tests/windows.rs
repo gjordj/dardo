@@ -20,7 +20,7 @@ mod windows {
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::time::{Duration, Instant};
 
-    use dardo_language::Language;
+    use dardo_language::Written;
     use dardo_lines::testing::line;
     use dardo_protocol::brain::InkShape;
     use dardo_protocol::{Label, Payment};
@@ -1012,9 +1012,9 @@ mod windows {
     fn the_card_of_a_payment_takes_its_clicks(marker: MainThreadMarker) {
         let mut world = World::new(marker);
         let words = PayWords {
-            say: ["Say", "or"],
-            no: "“cancel”",
-            yes: "“yes, pay”",
+            say: ["Say ", " or ", ""],
+            no: "cancel",
+            yes: "yes, pay",
             paid: "Paid",
             cancelled: "Canceled",
         };
@@ -1388,7 +1388,7 @@ mod windows {
         world.frame(AWAY, 900);
         assert_eq!(words(&world.parts(DRAWINGS)[0]), "Dardo note: Save it first.");
         let buttons = world.parts(COMPANION).remove(0);
-        assert_eq!(words(&buttons), "Dardo, Working");
+        assert_eq!(words(&buttons), "Dardo: Working");
         let stop = parts_of(&*buttons).remove(0);
         assert_eq!(words(&stop), "Stop");
         assert!(stop.accessibilityPerformPress());
@@ -1397,7 +1397,7 @@ mod windows {
         world.stage.ask("Press Send", Duration::from_secs(5), world.start);
         world.frame(AWAY, 910);
         let question = world.parts(COMPANION).remove(0);
-        assert_eq!(words(&question), "Dardo wants to press Send");
+        assert_eq!(words(&question), "Dardo: Press Send");
         world.frame(AWAY, 3_500);
         assert_eq!(world.parts(COMPANION)[0], question, "VoiceOver stays on it");
         let answers = parts_of(&*question);
@@ -2048,7 +2048,7 @@ mod windows {
     fn the_user_closes_what_they_have_to_do(marker: MainThreadMarker) {
         let mut world = World::new(marker);
         world.stage.choose(Choices {
-            shown_in: Some(Language::Spanish),
+            shown_in: Written::of("es"),
             ..Choices::default()
         });
         world.has_to_do(&TO_DO, 0);

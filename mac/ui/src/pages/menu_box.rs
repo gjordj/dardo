@@ -32,7 +32,7 @@ pub fn page(view: &View, own: &Own) -> Page {
         wrong,
         apart(last_orders(view, own, texts)),
         apart(last.collect()),
-        vec![foot(view, texts)],
+        foot(view, texts),
     ];
     Page(all.into_iter().flatten().collect())
 }
@@ -44,9 +44,10 @@ fn head(view: &View, own: &Own, texts: &Texts) -> Row {
         true => texts.menu_box.press_the_keys.into(),
         false => how(view),
     };
-    let row = line(says).marked(Mark::Dart(light(view.status()))).loose();
+    let dart = Mark::Dart(light(view.status()));
+    let row = line(says).marked(dart, texts).loose();
     let live = switch(view.settings.live, |on, own| own.wish(Wish::Live(on)));
-    let keys = keys(&view.settings, own, &texts.keys);
+    let keys = keys(&view.settings, own, texts);
     let row = row.with(keys).with(live.named(texts.menu_box.live));
     row.hinted(how_to_mute(&view.settings, own, &texts.keys))
 }
@@ -87,7 +88,7 @@ fn what_is_wrong(view: &View, texts: &Texts) -> Vec<Row> {
 fn missing(what_for: &str, step: Step, texts: &Texts) -> Row {
     let row = line(what_for);
     let way_on = match step {
-        Step::Wait => return row.marked(Mark::Runs),
+        Step::Wait => return row.marked(Mark::Runs, texts),
         // They agree only to what they can read, and that is there.
         Step::Agree => primary(texts.menu_box.read, |own| own.open(Window::FirstSteps)),
         _ => primary(step.title(&texts.first_steps), move |own| step.go(own)),
@@ -132,17 +133,19 @@ fn stay_behind(settings: &mut Settings, on: bool) {
 }
 
 /// Nobody has to look in the settings whether they are recorded: it is their
-/// voice, and that of whoever is near them.
-fn foot(view: &View, texts: &Texts) -> Row {
-    let texts = &texts.menu_box;
-    let row = match view.settings.records_voice && view.hears() {
-        true => label(texts.records).marked(Mark::Runs),
-        false => line(""),
-    };
+/// voice, and that of whoever is near them. That has a line of its own, for
+/// beside the buttons there is no room for it in most languages.
+fn foot(view: &View, all: &Texts) -> Vec<Row> {
+    let texts = &all.menu_box;
     let settings = button(texts.settings, |own| own.open(Window::Settings));
     let settings = settings.named(texts.open_the_settings);
     let quit = button(texts.quit, |own| own.todo.push(Todo::Quit));
-    row.with(settings).with(quit).loose()
+    let buttons = bare(settings).with(quit).loose();
+    if !view.settings.records_voice || !view.hears() {
+        return vec![buttons];
+    }
+    let records = label(texts.records).marked(Mark::Runs, all).wrapped().loose();
+    vec![records, buttons]
 }
 
 #[cfg(test)]
@@ -151,7 +154,7 @@ mod tests {
 
     use dardo_app::{Missing, Notice, Problem, Way};
     use dardo_data::Lack;
-    use dardo_language::Language;
+    use dardo_language::Written;
     use dardo_protocol::Label;
     use dardo_protocol::brain::{End, OrderBegan, Tokens};
 
@@ -249,7 +252,7 @@ mod tests {
 
     #[test]
     fn who_reads_spanish_reads_all_of_it_in_spanish() {
-        let shown_in = Some(Language::Spanish);
+        let shown_in = Written::of("es");
         let mut own = own();
         own.clock.language = shown_in;
         let view = |view: View| View { shown_in, ..view };
@@ -367,8 +370,8 @@ mod tests {
             ("next tab", "15:03", None),
             ("find a train", "14:54", failed),
             ("read the mail", "Yesterday", failed),
-            ("mute the bell", "14 Dec", None),
-            ("scroll down", "14 Dec", None),
+            ("mute the bell", "Dec 14", None),
+            ("scroll down", "Dec 14", None),
         ];
         let row = |(words, note, mark): (&str, &str, _)| (words.to_owned(), note.to_owned(), mark);
         assert_eq!(read(&view), all.map(row));
@@ -506,14 +509,12 @@ mod tests {
     fn it_says_that_it_records_them_for_as_long_as_it_does() {
         let says = |view: &View, records_voice| {
             let view = samples::with(view.clone(), |settings| settings.records_voice = records_voice);
-            let foot = shown(&view).0.pop().unwrap();
-            (foot.words, foot.mark)
+            let mut runs = shown(&view).0.into_iter().filter(|row| row.mark == Some(Mark::Runs));
+            runs.next().map(|row| row.words)
         };
-        let records = ("Recording your voice".to_owned(), Some(Mark::Runs));
-        assert_eq!(says(&ready(), true), records);
-        let nothing = (String::new(), None);
+        assert_eq!(says(&ready(), true).as_deref(), Some("Recording your voice"));
         for (view, on) in [(ready(), false), (muted(), true), (on_a_call(), true)] {
-            assert_eq!(says(&view, on), nothing, "{:?}", view.talk);
+            assert_eq!(says(&view, on), None, "{:?}", view.talk);
         }
     }
 }

@@ -3,6 +3,7 @@
 
 use std::time::Duration;
 
+use dardo_voice::Whom;
 use tokio::time::Instant;
 
 /// Shorter is no use of one: an app only tries it.
@@ -20,7 +21,7 @@ pub struct Others {
 
 #[derive(Debug)]
 struct User {
-    name: String,
+    who: Whom,
     /// It has one open, or none, since then.
     is_there: bool,
     since: Instant,
@@ -32,20 +33,20 @@ struct User {
 
 impl Others {
     /// These have one open now, and nobody else.
-    pub fn are(&mut self, names: Vec<String>, at: Instant) {
+    pub fn are(&mut self, them: Vec<Whom>, at: Instant) {
         self.look(at);
         // Whoever is there from the start may have been for long.
         let is_first = !std::mem::replace(&mut self.is_known, true);
         for user in &mut self.users {
-            let is_there = names.contains(&user.name);
+            let is_there = them.contains(&user.who);
             if is_there != user.is_there {
                 (user.is_there, user.since) = (is_there, at);
             }
         }
-        for name in names {
-            if !self.users.iter().any(|user| user.name == name) {
+        for who in them {
+            if !self.users.iter().any(|user| user.who == who) {
                 self.users.push(User {
-                    name,
+                    who,
                     is_there: true,
                     since: at,
                     counts: is_first,
@@ -72,9 +73,9 @@ impl Others {
     }
 
     /// Whom what they say is for.
-    pub fn first(&self) -> Option<&str> {
+    pub fn first(&self) -> Option<&Whom> {
         let mut count = self.users.iter().filter(|user| user.counts && !user.is_let);
-        count.next().map(|user| user.name.as_str())
+        count.next().map(|user| &user.who)
     }
 
     /// They want to be heard all the same, until each of these has stopped.
@@ -97,6 +98,10 @@ impl User {
 mod tests {
     use super::*;
 
+    fn app(name: &str) -> Whom {
+        Whom::App(name.into())
+    }
+
     /// Told in milliseconds from a start. Nobody has one open then.
     struct World {
         others: Others,
@@ -116,14 +121,14 @@ mod tests {
         }
 
         fn are(&mut self, ms: u64, names: &[&str]) {
-            let names = names.iter().map(|name| name.to_string()).collect();
-            self.others.are(names, self.at(ms));
+            let them = names.iter().map(|name| app(name)).collect();
+            self.others.are(them, self.at(ms));
         }
 
         /// Empty: none.
         fn first(&mut self, ms: u64) -> String {
             self.others.look(self.at(ms));
-            self.others.first().unwrap_or_default().into()
+            self.others.first().map(Whom::to_string).unwrap_or_default()
         }
 
         /// In so many milliseconds from the start.
@@ -172,9 +177,9 @@ mod tests {
     fn whoever_has_one_from_the_start_counts_at_once() {
         let start = Instant::now();
         let mut others = Others::default();
-        others.are(vec!["Zoom".into()], start);
-        assert_eq!((others.first(), others.next()), (Some("Zoom"), None));
-        others.are(vec!["Zoom".into(), "Dictation".into()], start);
+        others.are(vec![app("Zoom")], start);
+        assert_eq!((others.first(), others.next()), (Some(&app("Zoom")), None));
+        others.are(vec![app("Zoom"), app("Dictation")], start);
         others.let_be();
         assert_eq!(others.first(), None, "only the first time");
     }

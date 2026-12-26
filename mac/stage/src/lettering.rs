@@ -13,9 +13,11 @@ use objc2_app_kit::{
     NSFontFeatureSettingsAttribute, NSFontFeatureTypeIdentifierKey, NSFontVariationAttribute, NSFontWeightMedium,
     NSFontWeightRegular, NSFontWeightSemibold, NSTrackingAttributeName,
 };
-use objc2_core_foundation::{CFData, CFRange, CFString};
-use objc2_core_text::{CTFont, CTFontManagerCreateFontDescriptorFromData};
-use objc2_foundation::{NSArray, NSDictionary, NSMutableAttributedString, NSNumber, NSRange, NSString};
+use objc2_core_foundation::{CFData, CFDictionary, CFNumber, CFRange, CFRetained, CFString};
+use objc2_core_text::{
+    CTFont, CTFontManagerCreateFontDescriptorFromData, kCTFontWeightTrait, kCTLanguageAttributeName,
+};
+use objc2_foundation::{NSArray, NSDictionary, NSMutableAttributedString, NSNumber, NSRange, NSString, ns_string};
 
 /// How letters of one size are set.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -119,9 +121,16 @@ fn is_greek(sign: char) -> bool {
     matches!(sign, '\u{370}'..='\u{3ff}' | '\u{1f00}'..='\u{1fff}')
 }
 
-/// An accent that is a sign of its own, as in the names of files.
-fn is_accent(sign: char) -> bool {
-    matches!(sign, '\u{300}'..='\u{36f}')
+/// The font that the system takes for these beside ours is laid out wrongly in a
+/// window: a part of the letter in "ಪ್ರೋಗ್ರಾಂ" stands where the line begins.
+fn is_kannada(sign: char) -> bool {
+    matches!(sign, '\u{c80}'..='\u{cff}')
+}
+
+/// An accent that is a sign of its own, as in the names of files, and what joins
+/// letters or keeps them apart.
+fn goes_along(sign: char) -> bool {
+    matches!(sign, '\u{300}'..='\u{36f}' | '\u{200c}' | '\u{200d}')
 }
 
 /// What tells one font from the others.
@@ -250,34 +259,72 @@ fn read(file: &'static [u8]) -> Retained<NSFontDescriptor> {
     }
 }
 
-/// What the system takes in place of that font for a letter of Greek that is not
-/// in it: as large, and as strong.
-fn for_greek(font: &NSFont) -> Retained<NSFont> {
+/// A font of AppKit is one of Core Text.
+fn of_core_text(font: &NSFont) -> &CTFont {
+    // SAFETY: it is, and the other way round.
+    unsafe { &*ptr::from_ref(font).cast::<CTFont>() }
+}
+
+/// What the system takes in place of that font for a letter that is not in it: as
+/// large, and as strong.
+fn in_place_of(font: &NSFont, letter: &'static str) -> Retained<NSFont> {
     let first = CFRange { location: 0, length: 1 };
-    // SAFETY: a font of AppKit is one of Core Text, and the other way round. The
-    // place is inside of the text.
+    // SAFETY: the place is inside of the text, and a font of Core Text is one of
+    // AppKit.
     unsafe {
-        let font = &*ptr::from_ref(font).cast::<CTFont>();
-        let font = font.for_string(&CFString::from_static_str("ά"), first);
+        let font = of_core_text(font).for_string(&CFString::from_static_str(letter), first);
         Retained::cast_unchecked(Retained::from(font))
     }
 }
 
+/// Letters that are not in our font, and what they are written in beside it.
+type Other = (fn(char) -> bool, fn(&NSFont) -> Retained<NSFont>);
+const OTHERS: [Other; 2] = [(is_greek, for_greek), (is_kannada, for_kannada)];
+
+fn for_greek(font: &NSFont) -> Retained<NSFont> {
+    in_place_of(font, "ά")
+}
+
+fn for_kannada(font: &NSFont) -> Retained<NSFont> {
+    // SAFETY: the traits of a font have names, and this one is a number.
+    let weight = unsafe {
+        let traits = CFRetained::cast_unchecked::<CFDictionary<CFString, CFNumber>>(of_core_text(font).traits());
+        traits.get(kCTFontWeightTrait).and_then(|weight| weight.as_f64())
+    };
+    let system = NSFont::systemFontOfSize_weight(font.pointSize(), weight.unwrap_or_default());
+    in_place_of(&system, "ಕ")
+}
+
 /// Where such signs are, as `NSString` counts them. Those beside each other are
-/// one place, and an accent stays with its letter.
+/// one place, and what goes along with a letter stays with it.
 fn places(words: &str, is_one: impl Fn(char) -> bool) -> Vec<NSRange> {
     let mut places: Vec<NSRange> = Vec::new();
     let mut at = 0;
     for sign in words.chars() {
         let long = sign.len_utf16();
         match places.last_mut().filter(|last| last.end() == at) {
-            Some(last) if is_one(sign) || is_accent(sign) => last.length += long,
+            Some(last) if is_one(sign) || goes_along(sign) => last.length += long,
             _ if is_one(sign) => places.push(NSRange::new(at, long)),
             _ => {}
         }
         at += long;
     }
     places
+}
+
+/// Whether ” opens in it, as in Swedish, or “ closes, as in German.
+fn turns_its_quotes(words: &str) -> bool {
+    let signs: Vec<char> = words.chars().collect();
+    let is_quote = |at: usize| {
+        let before = at.checked_sub(1).map_or(' ', |before| signs[before]);
+        let is_a_letter_next = signs.get(at + 1).is_some_and(|sign| sign.is_alphanumeric());
+        match signs[at] {
+            '”' => (before.is_whitespace() || before == '(') && is_a_letter_next,
+            '“' => !before.is_whitespace() && !is_a_letter_next,
+            _ => false,
+        }
+    };
+    (0..signs.len()).any(is_quote)
 }
 
 /// A text in that font, and as close as these letters are.
@@ -293,11 +340,20 @@ pub fn written(words: &str, letters: Letters, font: &NSFont) -> Retained<NSMutab
             let system = NSFont::systemFontOfSize_weight(letters.points, NSFontWeightMedium);
             set.addAttribute_value_range(NSFontAttributeName, &system, keys);
         }
-        let greek = places(words, is_greek);
-        if !greek.is_empty() {
-            let system = for_greek(font);
-            for word in greek {
-                set.addAttribute_value_range(NSFontAttributeName, &system, word);
+        // The system breaks a line after each ” and before each “, unless it is told that the text is in
+        // one of these languages.
+        if turns_its_quotes(words) {
+            let name = &*ptr::from_ref(kCTLanguageAttributeName).cast::<NSString>();
+            set.addAttribute_value_range(name, ns_string!("sv"), all);
+        }
+        for (is_one, other) in OTHERS {
+            let places = places(words, is_one);
+            if places.is_empty() {
+                continue;
+            }
+            let other = other(font);
+            for word in places {
+                set.addAttribute_value_range(NSFontAttributeName, &other, word);
             }
         }
     }
@@ -350,10 +406,11 @@ mod tests {
 
     #[test]
     fn signs_of_a_kind_are_found_where_they_stand() {
-        let found = |words: &str| -> Vec<(usize, usize)> {
-            let places = places(words, is_greek);
+        let all = |words: &str, is_one: fn(char) -> bool| -> Vec<(usize, usize)> {
+            let places = places(words, is_one);
             places.iter().map(|place| (place.location, place.length)).collect()
         };
+        let found = |words: &str| all(words, is_greek);
         assert_eq!(found("Nothing"), []);
         assert_eq!(found("ακύρωση"), [(0, 7)]);
         // An emoji is two for the system.
@@ -363,6 +420,49 @@ mod tests {
             [(3, 8)],
             "an accent stays with its letter"
         );
+        let kannada = "👩\u{200d}👧 ಆ್ಯಪ್\u{200c}ಗಳು, ಈಗ";
+        assert_eq!(
+            all(kannada, is_kannada),
+            [(6, 9), (17, 2)],
+            "what keeps letters apart, too"
+        );
+    }
+
+    #[test]
+    fn kannada_is_as_large_and_as_strong_as_ours() {
+        for weight in [Weight::Regular, Weight::Medium, Weight::Strong] {
+            let ours = font(BODY, weight, false);
+            let text = written("Dardo ಬಳಸಿ", BODY, &ours);
+            // SAFETY: the place is inside of the text, and nobody wants the range.
+            let its = unsafe { text.attribute_atIndex_effectiveRange(NSFontAttributeName, 6, ptr::null_mut()) };
+            let its = its.unwrap().downcast::<NSFont>().unwrap();
+            assert_eq!((its.pointSize(), &its), (BODY.points, &for_kannada(&ours)));
+            assert!(its != for_kannada(&font(TITLE, weight, false)));
+        }
+        let wide = |weight| width("ಬಳಸಿ", &font(BODY, weight, false));
+        assert!(wide(Weight::Regular) < wide(Weight::Medium) && wide(Weight::Medium) < wide(Weight::Strong));
+    }
+
+    #[test]
+    fn quotes_are_turned_where_the_sign_that_closes_opens() {
+        for turned in [
+            "Säg ”öppna Anteckningar”",
+            "”open Notes“ کہیں",
+            "(”open Notes”)",
+            "Sag „öffne Notizen“.",
+        ] {
+            assert!(turns_its_quotes(turned), "{turned}");
+        }
+        for usual in [
+            "Say “open Notes”, or (“press Save”)",
+            "“메모 열어 줘”라고",
+            "说“打开备忘录”",
+            "«open Notes»",
+            "14” wide",
+            "",
+        ] {
+            assert!(!turns_its_quotes(usual), "{usual}");
+        }
     }
 
     #[test]

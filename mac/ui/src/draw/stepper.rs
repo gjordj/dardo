@@ -9,8 +9,7 @@ use objc2::runtime::AnyObject;
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
 use objc2_app_kit::{
     NSAccessibility, NSAccessibilityIncrementorRole, NSAccessibilityPostNotification,
-    NSAccessibilityValueChangedNotification, NSBezierPath, NSControl, NSEvent, NSLineCapStyle,
-    NSUserInterfaceLayoutDirection, NSView,
+    NSAccessibilityValueChangedNotification, NSBezierPath, NSControl, NSEvent, NSLineCapStyle, NSView,
 };
 use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
 
@@ -18,6 +17,7 @@ use super::arrows::{Arrow, arrow};
 use super::button::watch_closely;
 use super::faces::{HEIGHT, pill};
 use super::look::{DISABLED, INK, PRESSED, Theme};
+use super::mirror::right;
 use super::shapes::{area, capsule, fill};
 use super::target::Target;
 use super::words::Setting;
@@ -124,7 +124,7 @@ define_class!(
         fn key_goes_down(&self, event: &NSEvent) {
             match arrow(event) {
                 Some(Arrow::Down(by)) => self.step(-by),
-                Some(Arrow::Across(by)) => self.step(by * self.right()),
+                Some(Arrow::Across(by)) => self.step(by * right(self)),
                 // SAFETY: with what it was called with.
                 None => return unsafe { msg_send![super(self), keyDown: event] },
             };
@@ -193,18 +193,10 @@ impl Stepper {
         unsafe { self.sendAction_to(self.action(), self.target().as_deref()) }
     }
 
-    /// What is at the right adds one, unless one reads from there.
-    fn right(&self) -> i8 {
-        match self.userInterfaceLayoutDirection() {
-            NSUserInterfaceLayoutDirection::RightToLeft => -1,
-            _ => 1,
-        }
-    }
-
     /// How many each sign adds, and where it is.
     fn signs(&self) -> [(i8, NSRect); 2] {
         let at = |left: f64| area(left, 0.0, END, HEIGHT);
-        [(-self.right(), at(0.0)), (self.right(), at(SIZE.width - END))]
+        [(-right(self), at(0.0)), (right(self), at(SIZE.width - END))]
     }
 
     /// Its lines go through the middle of a pixel: between two they are not

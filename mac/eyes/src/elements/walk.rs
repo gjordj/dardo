@@ -23,6 +23,8 @@ pub(super) struct Around {
     pub ancestor: String,
     pub dialog: String,
     pub layer: Option<&'static str>,
+    /// It is in something that opened in a web page: the walk began there, and did not come through that page.
+    pub opened_in_a_page: bool,
 }
 
 struct Step {
@@ -34,6 +36,7 @@ struct Step {
     of: Option<usize>,
     /// It opened over the app, and this is its own turn.
     is_open: bool,
+    /// The walk came through a page on its way there.
     is_in_a_page: bool,
 }
 
@@ -46,13 +49,16 @@ pub(super) fn walk(
     most: usize,
     budget: Budget,
 ) -> (Vec<Row>, bool) {
-    let open = open_containers(app, &windows).into_iter().map(|open| {
-        let around = Around {
-            dialog: dialog_around(&open, false),
-            ..Around::default()
-        };
-        (open, around)
-    });
+    let open = open_containers(app, &windows)
+        .into_iter()
+        .map(|(open, opened_in_a_page)| {
+            let around = Around {
+                dialog: dialog_around(&open, false),
+                opened_in_a_page,
+                ..Around::default()
+            };
+            (open, around)
+        });
     walk_through(open.collect(), windows, picture, most, budget)
 }
 
@@ -144,7 +150,10 @@ pub(super) fn walk_through(
                 is_in_a_page: is_in_a_page || is_page,
             }));
         }
-        if let Some(info) = info {
+        if let Some(mut info) = info {
+            // The brain asks it of fields only, and a window has hundreds of other things.
+            let in_page = facts.takes_text() && (is_in_a_page || around.opened_in_a_page);
+            info.in_page = in_page.then_some(true);
             rows.push(Row { info, element, facts });
             places.push(place);
         }
@@ -231,6 +240,7 @@ fn inside(container: &Handle, facts: &Facts, around: &Rc<Around>) -> Rc<Around> 
         ancestor: ancestor.to_string(),
         dialog: dialog.unwrap_or_else(|| around.dialog.clone()),
         layer: around.layer,
+        opened_in_a_page: around.opened_in_a_page,
     })
 }
 

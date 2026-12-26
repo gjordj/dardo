@@ -63,6 +63,8 @@ pub enum Face {
 #[derive(Default)]
 pub struct On {
     pub words: String,
+    /// The width of their row, where they go on in the next line. `None`: they are cut.
+    pub row: Option<f64>,
     /// Before the words.
     pub sign: Option<Sign>,
     /// In place of the words.
@@ -82,6 +84,11 @@ struct Laid {
 }
 
 impl On {
+    /// What its words have of a row that is so wide.
+    fn room(&self, row: f64) -> f64 {
+        self.lay(area(0.0, 0.0, row, HEIGHT)).words.size.width
+    }
+
     fn lay(&self, room: NSRect) -> Laid {
         let mut words = room;
         let mut take = |width: f64, gap: f64| {
@@ -135,6 +142,10 @@ impl Face {
         }
     }
 
+    fn setting_of(self, on: &On) -> Setting {
+        self.setting().wrapped(on.row.is_some())
+    }
+
     /// At both sides of what is on it.
     fn pad(self) -> f64 {
         match self {
@@ -185,19 +196,20 @@ impl Face {
             Face::Way => SIGN + NEAR,
             _ => 0.0,
         };
-        let inside = match &on.keys {
-            Some(keys) => keys::size(keys).width,
-            None => self.setting().width(&on.words),
+        let setting = self.setting_of(on);
+        let inside = match (&on.keys, on.row) {
+            (Some(keys), _) => NSSize::new(keys::size(keys).width, setting.pitch()),
+            (None, Some(row)) => setting.size(&on.words, on.room(row)),
+            (None, None) => NSSize::new(setting.width(&on.words), setting.pitch()),
         };
         let around = 2.0 * (self.pad() - self.over().left);
-        NSSize::new(beside + inside + around, HEIGHT)
+        NSSize::new(beside + inside.width + around, HEIGHT + inside.height - setting.pitch())
     }
 
-    /// Whether the words of a row are cut in so much room.
-    pub fn cuts(self, on: &On, room: f64) -> bool {
-        let words = on.lay(area(0.0, 0.0, room, HEIGHT)).words;
-        self.setting()
-            .text(&on.words, words.size.width, Theme::default())
+    /// Whether its words are cut on a row that is so wide.
+    pub fn cuts(self, on: &On, row: f64) -> bool {
+        self.setting_of(on)
+            .text(&on.words, on.room(row), Theme::default())
             .is_cut()
     }
 
@@ -212,7 +224,7 @@ impl Face {
     }
 
     pub fn draw(self, whole: NSRect, on: &On, state: State) {
-        let setting = self.setting();
+        let setting = self.setting_of(on);
         let write = |words: &str, ink: Shade, room: NSRect| {
             let ink = if state.is_enabled { ink } else { ink.faded(DISABLED) };
             setting.inked(ink).write(words, room, state.theme);

@@ -11,6 +11,7 @@ const ASKED: Situation = Situation {
     now: 100.0,
     last: None,
     overheard: false,
+    speaks: None,
     numbers: true,
     open: &[],
     apps: &[],

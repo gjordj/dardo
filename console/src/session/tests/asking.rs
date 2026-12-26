@@ -1,7 +1,5 @@
 //! What waits for the user, on the clock of the test.
 
-use dardo_text::Language;
-
 use super::super::asking::{ANNOUNCED, ANNOUNCED_UNSEEN, COMES_BACK, GO_BACK, SHOWN};
 use super::*;
 use crate::fakes::FAKE_TERMINAL;
@@ -136,7 +134,7 @@ fn what_only_they_can_do_waits_behind_the_window_that_they_do_it_in() {
     ] {
         for mode in [Mode::Background, Mode::Drive] {
             let mut world = begin(mode);
-            assert_eq!(line(&world).unwrap(), "Tick the box. Then type done, or leave it:");
+            assert_eq!(line(&world).unwrap(), "Tick the box. Then type “done”, or “leave it”:");
             assert!(brought(&world).is_empty(), "nothing covers what they have to do");
             world.wait(Duration::from_secs(5));
             assert!(answers(&mut world).is_empty(), "the brain counts, and not the terminal");
@@ -200,6 +198,80 @@ fn what_is_announced_stops_at_any_other_word() {
     assert_eq!(line(&world), None);
     world.wait(ANNOUNCED);
     assert!(answers(&mut world).is_empty());
+}
+
+/// The brain says what that does, by the names that the protocol has.
+fn asked_about(summary: &str, does: &[&str], by_itself: bool) -> World {
+    let mut world = world(Mode::Drive, None).at_work();
+    let question =
+        json!({"confirm_id": "c", "summary": summary, "countdown_s": 4, "by_itself": by_itself, "does": does});
+    world.brain.say("confirm.request", question);
+    world.client.pump(Duration::ZERO).unwrap();
+    world
+}
+
+/// They saw a wrong one among three messages and wanted them gone, and all three went out.
+#[test]
+fn a_word_for_something_else_is_no_yes() {
+    for (summary, does, others, yeses) in [
+        (
+            "3 messages. Shall I send them?",
+            "sends",
+            ["Bórralos", "Delete them"],
+            &["Envíalos", "Send them", "sí", "y", "vale"][..],
+        ),
+        (
+            "Send the message to Ana?",
+            "sends",
+            ["Bórralo", "Ciérralo"],
+            &["Envíalo", "Send it", "sí", "y", "vale"],
+        ),
+        (
+            "Delete 14 photos?",
+            "deletes",
+            ["Envíalas", "Send them"],
+            &["Bórralas", "Delete them", "sí"],
+        ),
+    ] {
+        for words in others {
+            let mut world = asked_about(summary, &[does], false);
+            world.client.answer(words).unwrap();
+            // In the language of the question, whatever they answer in.
+            assert_eq!(world.client.words(), ["Type yes or no."], "{summary} {words}");
+            assert!(world.brain.heard().is_empty(), "{summary} {words}");
+            let stands = line(&world).unwrap();
+            assert!(stands.starts_with(summary), "it still waits: {stands}");
+            world.client.answer("no").unwrap();
+            assert_eq!(answers(&mut world), [false], "{summary} {words}");
+        }
+        for words in yeses {
+            let mut world = asked_about(summary, &[does], false);
+            world.client.answer(words).unwrap();
+            assert_eq!(answers(&mut world), [true], "{summary} {words}");
+        }
+    }
+    // What is only announced stops, and the agent reads what they want instead.
+    let mut world = asked_about("Send the message to Ana", &["sends"], true);
+    world.client.answer("Bórralo").unwrap();
+    let heard = world.brain.heard();
+    assert_eq!(kinds(&heard), ["input.text.append"]);
+    assert_eq!(heard[0].1, json!({"text": "Bórralo"}));
+    assert_eq!(line(&world), None);
+}
+
+/// An older brain does not say it, and a newer one may have a name for it that nobody knows here.
+#[test]
+fn where_nobody_knows_what_it_does_every_word_that_lets_go_is_a_yes() {
+    for (mut world, is_yes) in [
+        (asked(Mode::Drive, false), true),
+        (asked_about("Do it?", &[], false), true),
+        (asked_about("Do it?", &["prints"], false), true),
+        (asked_about("Do it?", &["prints", "sends"], false), false),
+    ] {
+        world.client.answer("Bórralo").unwrap();
+        assert_eq!(answers(&mut world), vec![true; usize::from(is_yes)]);
+        assert_eq!(line(&world).is_some(), !is_yes);
+    }
 }
 
 /// So does the line that they read, which would otherwise be written over what
@@ -342,25 +414,63 @@ fn they_are_asked_in_the_language_that_they_write() {
     assert_eq!(world.client.words(), ["Escribe sí o no."]);
 }
 
-/// They read the question in English, and type what they would say.
+/// They type what they would say.
 #[test]
 fn whoever_speaks_another_language_reads_what_to_type_in_that_one() {
+    let french = Tongue::chosen("fr", &[]);
+    let says = &french.texts().terminal;
     for (by_itself, stands) in [
-        (false, "Send it? oui or non:"),
-        (true, "Send it in 5 s. Type non to stop it."),
+        (false, says.yes_or_no("non", "Send it?", "oui")),
+        (true, says.goes_by_itself("non", "5", "Send it")),
     ] {
         for (typed, approved) in [("Oui.", true), ("non", false)] {
             let mut world = world(Mode::Drive, None).at_work();
-            world.client.tongue = Tongue::Other(Language::French);
+            world.client.tongue = french;
             asks(&mut world, by_itself);
             assert_eq!(line(&world).unwrap(), stands);
             if !by_itself {
                 world.client.answer("quoi ?").unwrap();
-                assert_eq!(world.client.words(), ["Type oui or non."]);
+                assert_eq!(world.client.words(), [says.type_yes_or_no("non", "oui")]);
             }
             world.client.answer(typed).unwrap();
             assert_eq!(answers(&mut world), [approved], "{typed}");
         }
+    }
+}
+
+/// Another program has asked for it in its own, or they have gone on in another one since.
+#[test]
+fn what_stands_beside_a_question_is_in_the_language_of_that() {
+    let mut world = world(Mode::Drive, None).at_work();
+    let (english, spanish) = ("Send it to Ana", "Envíaselo a Ana");
+    for (writes, language, kind, stands, then) in [
+        (spanish, "en", None, "Safari yes or no:", "Type yes or no."),
+        (english, "es", None, "Safari sí o no:", "Escribe sí o no."),
+        (spanish, "en", Some("pays"), "Safari or no:", "To pay, say “yes, pay”"),
+        (
+            spanish,
+            "en",
+            Some("theirs"),
+            "Safari. Then type “done”, or “leave it”:",
+            "Type done or leave it.",
+        ),
+        // Whatever they type stops that.
+        (
+            english,
+            "es",
+            Some("by_itself"),
+            "Safari en 5 s. Escribe no para pararlo.",
+            "",
+        ),
+    ] {
+        world.client.ask(writes).unwrap();
+        let mut question = json!({"confirm_id": "c", "summary": "Safari", "language": language, "countdown_s": 4});
+        kind.into_iter().for_each(|kind| question[kind] = json!(true));
+        world.brain.say("confirm.request", question);
+        world.client.pump(Duration::ZERO).unwrap();
+        assert_eq!(line(&world).unwrap(), stands);
+        world.client.answer("Safari?").unwrap();
+        assert_eq!(world.client.words().concat(), then);
     }
 }
 

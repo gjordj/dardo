@@ -21,7 +21,7 @@ pub fn page(view: &View, own: &Own) -> Page {
             let gone = gone.clone();
             own.change(move |settings| settings.words.retain(|word| *word != gone));
         });
-        line(word).with(remove.named((texts.remove)(word)))
+        line(word).cut().with(remove.named(texts.remove(word)))
     }));
     Page(rows)
 }

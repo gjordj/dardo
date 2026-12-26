@@ -6,14 +6,13 @@ use dardo_protocol::Payment;
 
 use crate::life::earliest;
 use crate::notice::Stops;
-use crate::signs::bare;
 use crate::stay::Stay;
 
 /// What there is to say to it, and what it says in the end, in their language.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PayWords {
-    /// What stands before the two words to say, and between them: "Say", "or".
-    pub say: [&'static str; 2],
+    /// What stands before the two words to say, between them, and behind them: "Say ", " or ", "".
+    pub say: [&'static str; 3],
     pub no: &'static str,
     /// The only yes that pays: "Yes, pay".
     pub yes: &'static str,
@@ -298,9 +297,8 @@ impl Paying {
     /// What it is about, for the card that knows neither who gets it nor how much. What there is
     /// to say to it stands below that already.
     pub fn in_short(&self) -> String {
-        let says = bare(self.words.yes);
         let sentences = sentences(&self.about).into_iter();
-        let short: String = sentences.filter(|sentence| !sentence.contains(says)).collect();
+        let short: String = sentences.filter(|it| !it.contains(self.words.yes)).collect();
         match short.trim() {
             "" => self.about.clone(),
             short => short.into(),
@@ -367,7 +365,7 @@ impl Paying {
 
 /// A dot in the middle of a number ends none.
 fn sentences(text: &str) -> Vec<String> {
-    const ENDS: [char; 9] = ['.', '?', '!', ';', '\u{37e}', '؟', '。', '？', '！'];
+    const ENDS: [char; 11] = ['.', '?', '!', ';', '\u{37e}', '؟', '۔', '।', '。', '？', '！'];
     let mut sentences: Vec<String> = vec![];
     for part in text.split_inclusive(ENDS) {
         let goes_on = part.starts_with(|c: char| c.is_ascii_digit());
@@ -393,9 +391,9 @@ pub(crate) mod tests {
     }
 
     pub const WORDS: PayWords = PayWords {
-        say: ["Say", "or"],
-        no: "“cancel”",
-        yes: "“yes, pay”",
+        say: ["Say ", " or ", ""],
+        no: "cancel",
+        yes: "yes, pay",
         paid: "Paid",
         cancelled: "Canceled",
     };
@@ -519,6 +517,7 @@ pub(crate) mod tests {
             ("Press “Buy”? Say “yes, pay”", "Press “Buy”?"),
             ("To pay, say “yes, pay”. Press “Buy”?", "Press “Buy”?"),
             ("Pay 1.234,50 €? Say “yes, pay”", "Pay 1.234,50 €?"),
+            ("भुगतान के लिए “yes, pay” कहें। भुगतान करूँ?", "भुगतान करूँ?"),
             ("Say “yes, pay”", "Say “yes, pay”"),
             ("Press “Buy”?", "Press “Buy”?"),
             // As in Thai, where nothing ends a sentence. Half a sum would be another one.

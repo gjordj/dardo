@@ -3,26 +3,60 @@
 
 use dardo_kernel::Config;
 use dardo_kernel::config::Env;
+use dardo_kernel::shared::Shared;
 use dardo_text::Language;
 use dardo_text::tongue::Tongue;
 
 use super::catalog::SpeechModel;
 
-/// The one in the settings, else those of this computer, in the user's own
-/// order. Only what the model knows. Empty: it has to find out by itself.
-pub(super) fn choose(model: &SpeechModel, set: &str, env: &Env) -> Vec<&'static str> {
-    match known(model, chosen(set, env).map(str::to_owned)).first() {
-        Some(one) => vec![one],
-        None => known(model, of_this_computer()),
+/// What the user may be speaking. Only what the model knows.
+pub(super) struct Spoken {
+    model: &'static SpeechModel,
+    /// The one in the settings, else those of this computer, in the user's own
+    /// order. Empty: it has to find out by itself.
+    theirs: Vec<&'static str>,
+    /// What they are told things in. `None`: the one in the settings is the only one.
+    told_in: Option<Shared<Tongue>>,
+}
+
+impl Spoken {
+    pub fn new(model: &'static SpeechModel, config: &Config) -> Spoken {
+        let set = chosen(&config.stt_language, &config.env).map(str::to_owned);
+        match known(model, set).first() {
+            Some(&one) => Spoken::only(model, vec![one]),
+            None => Spoken {
+                told_in: Some(config.tongue.clone()),
+                ..Spoken::only(model, known(model, of_this_computer()))
+            },
+        }
+    }
+
+    pub fn only(model: &'static SpeechModel, theirs: Vec<&'static str>) -> Spoken {
+        Spoken {
+            model,
+            theirs,
+            told_in: None,
+        }
+    }
+
+    /// Whoever chose Spanish on a German computer is told to say "sí, paga". They can choose at any
+    /// time, and what they say next is heard in that one, too.
+    pub fn now(&self) -> Vec<&'static str> {
+        let told_in = self.told_in.as_ref().and_then(|tongue| tongue.lock().speaks());
+        let tags = told_in.map(|language| language.code().to_owned());
+        let mut languages = self.theirs.clone();
+        languages.extend(known(self.model, tags).iter().filter(|one| !self.theirs.contains(one)));
+        languages
     }
 }
 
 /// What the user is told things in, where no app asks their computer for it.
 pub fn tongue_of(config: &Config) -> Tongue {
     let chosen = chosen(&config.stt_language, &config.env);
+    let languages: Vec<String> = of_this_computer().collect();
     match chosen.into_iter().find(|one| !one.is_empty()) {
-        Some(one) => Tongue::first_of(&[one.to_owned()]),
-        None => Tongue::first_of(&of_this_computer().collect::<Vec<_>>()),
+        Some(one) => Tongue::chosen(one, &languages),
+        None => Tongue::first_of(&languages),
     }
 }
 
@@ -61,10 +95,12 @@ mod told {
             };
             tongue_of(&config)
         };
-        assert_eq!(of("fr", "de-DE"), Tongue::Other(Language::French));
-        assert_eq!(of("", "de-DE"), Tongue::Other(Language::German));
-        assert_eq!(of("es", ""), Tongue::OnlySpanish);
-        assert_eq!(of("sv", ""), Tongue::Neither);
+        // How it is written where they live is what their computer says of it.
+        let chosen = |one| Tongue::chosen(one, &of_this_computer().collect::<Vec<_>>());
+        assert_eq!(of("fr", "de-DE"), chosen("fr"));
+        assert_eq!(of("", "de-DE"), chosen("de-DE"));
+        assert_eq!(of("es", ""), chosen("es"));
+        assert_ne!(of("sv", ""), of("fr", ""));
     }
 }
 
@@ -73,30 +109,73 @@ mod tests {
     use super::super::catalog::find;
     use super::*;
 
+    fn cohere() -> &'static SpeechModel {
+        find("cohere:transcribe-2-nano").unwrap()
+    }
+
     #[test]
     fn the_languages_are_the_users() {
-        let cohere = find("cohere:transcribe-2-nano").unwrap();
-        let of_this_computer = |tags: &[&str]| known(cohere, tags.iter().map(|tag| tag.to_string()));
+        let of_this_computer = |tags: &[&str]| known(cohere(), tags.iter().map(|tag| tag.to_string()));
         assert_eq!(of_this_computer(&["en-US", "es-US"]), ["en", "es"]);
         assert_eq!(of_this_computer(&["ca-ES", "es-ES", "en-GB", "es-MX"]), ["es", "en"]);
         assert_eq!(of_this_computer(&["eu_ES.UTF-8", "en_US.UTF-8"]), ["es", "en"]);
         assert_eq!(of_this_computer(&["", "sv_SE.UTF-8"]), [""; 0]);
-        let any = choose(cohere, "", &Env::default());
+        let any = Spoken::new(cohere(), &Config::default()).now();
         assert!(
-            any.iter().all(|language| cohere.languages.contains(language)),
+            any.iter().all(|language| cohere().languages.contains(language)),
             "{any:?}"
         );
     }
 
     #[test]
     fn one_that_is_set_is_the_only_one() {
-        let cohere = find("cohere:transcribe-2-nano").unwrap();
-        let env: Env = [("DARDO_SPEECH_LANGUAGE".into(), "fr-FR".into())].into_iter().collect();
-        assert_eq!(choose(cohere, "", &env), ["fr"]);
-        assert_eq!(choose(cohere, "de", &env), ["de"]);
+        let of = |model, set: &str| {
+            let config = Config {
+                stt_language: set.into(),
+                env: [("DARDO_SPEECH_LANGUAGE".into(), "fr-FR".into())].into_iter().collect(),
+                tongue: Tongue::SPANISH.into(),
+                ..Config::default()
+            };
+            Spoken::new(model, &config).now()
+        };
+        assert_eq!(of(cohere(), ""), ["fr"]);
+        assert_eq!(of(cohere(), "de"), ["de"]);
         // One the model does not know changes nothing.
-        assert_eq!(choose(cohere, "sv", &env), ["fr"]);
+        assert_eq!(of(cohere(), "sv"), ["fr"]);
+        assert_eq!(of(find("parakeet:v3").unwrap(), "de"), [""; 0]);
+    }
+
+    /// The card says "sí, paga" then, and was written down as German or English.
+    #[test]
+    fn who_chose_another_language_to_read_is_heard_in_that_one_too() {
+        let of = |model, computer: &[&str], read: Option<&str>| {
+            let computer: Vec<String> = computer.iter().map(|tag| tag.to_string()).collect();
+            let speech = Spoken {
+                told_in: Some(Tongue::reading(read, &computer).into()),
+                ..Spoken::only(model, known(model, computer))
+            };
+            speech.now()
+        };
+        let german = &["de-DE", "en-DE"][..];
+        for (computer, read, languages) in [
+            (german, Some("es"), &["de", "en", "es"][..]),
+            (german, Some("pt-BR"), &["de", "en", "pt"]),
+            (&["es-ES"], Some("en"), &["es", "en"]),
+            // It would find out by itself, and may take it for any.
+            (&["sv-SE"], Some("es"), &["es"]),
+            // Many read English, and speak what comes first on their computer.
+            (german, Some("en"), &["de", "en"]),
+            (german, Some("de"), &["de", "en"]),
+            (german, None, &["de", "en"]),
+            // Dardo hears no Swedish.
+            (german, Some("sv"), &["de", "en"]),
+            (&["sv-SE"], None, &[]),
+            (&["sv-SE", "en-SE"], Some("sv"), &["en"]),
+            (&[], None, &[]),
+        ] {
+            assert_eq!(of(cohere(), computer, read), languages, "{computer:?}, {read:?}");
+        }
         let hears_it = find("parakeet:v3").unwrap();
-        assert_eq!(choose(hears_it, "de", &env), [""; 0]);
+        assert_eq!(of(hears_it, german, Some("es")), [""; 0]);
     }
 }

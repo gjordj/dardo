@@ -20,7 +20,7 @@ const PARENTS: usize = 4;
 const FRAMES: usize = 4;
 
 pub(super) fn refusal() -> Refusal {
-    Refusal::saying(NotDone::BadCommand, STAYS)
+    Refusal::saying(NotDone::OnlyTheirs, STAYS)
 }
 
 /// A command of a menu that takes out what is selected, by its name or by the keys that do the same.

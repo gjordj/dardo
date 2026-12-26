@@ -22,6 +22,7 @@ pub struct Answer {
     headers: Vec<(String, String)>,
     body: Vec<u8>,
     delay: Duration,
+    breaks_off: bool,
 }
 
 impl Answer {
@@ -31,6 +32,7 @@ impl Answer {
             headers: vec![],
             body: body.into(),
             delay: Duration::ZERO,
+            breaks_off: false,
         }
     }
 
@@ -45,6 +47,12 @@ impl Answer {
 
     pub fn after(mut self, delay: Duration) -> Answer {
         self.delay = delay;
+        self
+    }
+
+    /// The connection is gone before the end of the body.
+    pub fn breaks_off(mut self) -> Answer {
+        self.breaks_off = true;
         self
     }
 }
@@ -130,7 +138,7 @@ fn serve(socket: TcpStream, state: &Mutex<State>) -> Option<()> {
         let mut head = format!(
             "HTTP/1.1 {} Stub\r\ncontent-length: {}\r\n",
             answer.status,
-            answer.body.len()
+            answer.body.len() + usize::from(answer.breaks_off)
         );
         for (name, value) in &answer.headers {
             head.push_str(&format!("{name}: {value}\r\n"));
@@ -138,6 +146,9 @@ fn serve(socket: TcpStream, state: &Mutex<State>) -> Option<()> {
         head.push_str("\r\n");
         let socket = socket.get_mut();
         socket.write_all(&[head.as_bytes(), &answer.body].concat()).ok()?;
+        if answer.breaks_off {
+            return None;
+        }
     }
 }
 

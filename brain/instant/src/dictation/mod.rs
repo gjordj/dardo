@@ -10,6 +10,7 @@ mod signs;
 mod vocabulary;
 
 use dardo_lines::MAX_TYPED;
+use dardo_text::Language;
 use dardo_text::text::{is_printable, is_space, len, lower, strip};
 use dardo_text::unicode::lower_without_marks;
 
@@ -19,9 +20,11 @@ use crate::taught::is_begun;
 use crate::words::{quoted, split_first, without_courtesies_after};
 pub use vocabulary::GOES_ON;
 
-/// Nobody ends so, whatever they ask for: they are looking for the next word.
-pub fn is_unfinished(said: &str) -> bool {
-    signs::is_unfinished(&words(said)) || is_begun(said)
+/// Nobody ends so, whatever they ask for: they are looking for the next word. `speaks`: what they speak beside English
+/// and Spanish.
+pub fn is_unfinished(said: &str, speaks: Option<Language>) -> bool {
+    let in_theirs = speaks.and_then(|language| signs::is_unfinished_in(language, said));
+    in_theirs.unwrap_or_else(|| signs::is_unfinished(&words(said))) || is_begun(said)
 }
 
 /// "Escribe" asks for a text, or for something to be written.

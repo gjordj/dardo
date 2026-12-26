@@ -3,9 +3,9 @@
 
 use crate::kind::named;
 
-/// The word for them in English, Spanish, French, German, Italian and
-/// Portuguese. Everything here is in small letters without accents.
-pub(crate) const SETTINGS: [&str; 10] = [
+/// The word for them in the languages that Dardo hears and that write it apart
+/// from other words. Everything here is in small letters without accents.
+pub(crate) const SETTINGS: [&str; 16] = [
     "settings",
     "preferences",
     "ajustes",
@@ -16,6 +16,12 @@ pub(crate) const SETTINGS: [&str; 10] = [
     "impostazioni",
     "configuracoes",
     "definicoes",
+    "instellingen",
+    "ustawienia",
+    "ρυθμισεις",
+    "اعدادات",
+    "الاعدادات",
+    "설정",
 ];
 
 /// What that page is about: "bluetooth", in small letters without accents.
@@ -32,6 +38,8 @@ mod tests {
     fn a_page_is_named_with_the_word_for_settings() {
         for (name, page) in [
             ("Bluetooth settings", "bluetooth"),
+            ("Ustawienia Bluetooth", "bluetooth"),
+            ("إعدادات Bluetooth", "bluetooth"),
             ("the Wi-Fi page in System Settings", "wi fi"),
             ("System Preferences: Sound", "sound"),
             ("System Settings > Privacy & Security", "privacy security"),

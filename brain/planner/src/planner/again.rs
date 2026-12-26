@@ -1,11 +1,10 @@
-//! After a call to the model that failed: once more, or what the user hears.
+//! After a call to the model that failed: whether to ask it once more.
 
 use dardo_kernel::ModelError;
 use dardo_kernel::clock::seconds;
 use tokio::time::sleep;
 
 use super::Planner;
-use crate::outcome::{MAX_CAUSE, Outcome};
 
 /// The kinds of failure a turn was already planned again for.
 #[derive(Default)]
@@ -39,21 +38,5 @@ impl Planner {
             }
             _ => false,
         }
-    }
-
-    pub(super) fn call_failed(&self, error: &ModelError, tried: &Tried) -> Outcome {
-        let tries = if tried.blip { " after one retry" } else { "" };
-        let mut failed = Outcome::call_failed(self.minds.model.name(), error, tries);
-        if let Outcome::Failed { why, .. } = &mut failed
-            && tried.unreadable
-            && error.unreadable_reply()
-        {
-            let cause: String = error.to_string().chars().take(MAX_CAUSE).collect();
-            *why = format!(
-                "the model server could not read the model's reply twice in a row, so the task stopped ({cause}). Try \
-                 again, or pick another model."
-            );
-        }
-        failed
     }
 }

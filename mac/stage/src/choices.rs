@@ -1,6 +1,6 @@
 //! What the user chose about what is shown.
 
-use dardo_language::Language;
+use dardo_language::Written;
 use serde::{Deserialize, Serialize};
 
 /// How fast the companion glides to what the agent points at.
@@ -67,7 +67,7 @@ pub struct Choices {
     pub list_in_corner: bool,
     /// What is on their list is written there in their words, and all that is around
     /// it in this language. `None`: nobody knows it, and it is English.
-    pub shown_in: Option<Language>,
+    pub shown_in: Option<Written>,
 }
 
 impl Default for Choices {

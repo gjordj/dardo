@@ -15,10 +15,10 @@ use crate::pages::limits::beside_the_icon;
 use crate::shell::icon::dress;
 
 pub use crate::app::App;
-pub use crate::draw::{Act, Floor, List, Sheet};
+pub use crate::draw::{Act, Floor, List, Sheet, turn};
 pub use crate::own::{Draft, Own, Todo};
 pub use crate::run::run_on;
-pub use crate::shown::{Body, Content, Looked, Shown, Window};
+pub use crate::shown::{Body, Content, Looked, Pages, Shown, Window};
 pub use crate::windows::Windows;
 pub use picture::OffScreen;
 

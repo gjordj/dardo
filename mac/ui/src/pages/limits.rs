@@ -17,29 +17,30 @@ const WEEK: u32 = 7 * 24;
 pub fn beside_the_icon(view: &View, clock: impl FnOnce() -> Clock) -> Option<(String, String)> {
     let Used::So(limit) = view.used else { return None };
     let texts = &texts(view.shown_in).limits;
-    Some(((texts.percent)(limit.percent), in_words(&limit, texts, &clock())))
+    let percent = texts.percent(&limit.percent.to_string());
+    Some((percent, in_words(&limit, texts, &clock())))
 }
 
 /// In the panel. All of the words have no room there: the pointer has them.
 pub fn used_now(view: &View, own: &Own) -> Option<Row> {
     let Used::So(limit) = view.used else { return None };
     let texts = &texts(view.shown_in).limits;
-    let used = (texts.used)(limit.percent, &own.clock.until(limit.until));
+    let used = texts.used(&limit.percent.to_string(), &own.clock.until(limit.until));
     Some(line("Claude").noted(used).hinted(in_words(&limit, texts, &own.clock)))
 }
 
-/// "Claude usage: 94% of this week, until Monday 7:00".
+/// "Claude usage: 94% of this week, until Monday 07:00".
 fn in_words(limit: &Limit, texts: &Texts, clock: &Clock) -> String {
-    let until = clock.until(limit.until);
+    let (percent, until) = (limit.percent.to_string(), clock.until(limit.until));
     match limit.hours {
-        WEEK => (texts.of_the_week)(limit.percent, &until),
-        hours => (texts.of_hours)(limit.percent, hours, &until),
+        WEEK => texts.of_the_week(&percent, &until),
+        hours => texts.of_hours(hours.into(), &percent, &until),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use dardo_language::Language;
+    use dardo_language::Written;
 
     use super::*;
     use crate::testing::samples::{NOW, own, ready, used_up};
@@ -58,10 +59,10 @@ mod tests {
     #[test]
     fn it_says_which_limit_it_is_and_when_that_begins_anew() {
         // It is Tuesday, 15:04.
-        let words = "Claude usage: 94% of this week, until Monday 7:00";
+        let words = "Claude usage: 94% of this week, until Monday 07:00";
         assert_eq!(
             shown(&used_up(94)),
-            ["94%", words, "94% used, until Monday 7:00", words]
+            ["94%", words, "94% used, until Monday 07:00", words]
         );
         let limit = Limit {
             hours: 5,
@@ -79,7 +80,7 @@ mod tests {
     #[test]
     fn it_is_in_the_language_of_the_windows() {
         let view = View {
-            shown_in: Some(Language::Spanish),
+            shown_in: Written::of("es"),
             ..used_up(94)
         };
         let words = "Uso de Claude: 94 % de esta semana, hasta el lunes a las 7:00";

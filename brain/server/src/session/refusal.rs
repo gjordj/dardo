@@ -5,6 +5,7 @@ use std::fmt;
 use dardo_gate::acting::ActingError;
 use dardo_kernel::config::{MissingKey, split_spec};
 use dardo_kernel::{Config, Platform};
+use dardo_language::{ENGLISH, Texts};
 pub use dardo_live::BUSY;
 
 use super::terms::Terms;
@@ -31,18 +32,23 @@ impl Refusal {
             Refusal::Bad(_) => "bad_event",
         }
     }
+
+    /// As the user reads it.
+    pub fn told(&self, texts: &Texts) -> String {
+        let says = &texts.refused;
+        match self {
+            Refusal::Scripted => says.only_a_script.to_owned(),
+            Refusal::Acting(ActingError::AnotherAgent) => says.another_agent.to_owned(),
+            Refusal::Acting(ActingError::Unavailable(why)) => says.home_is_closed(why),
+            Refusal::MissingKey(text) | Refusal::Bad(text) => text.clone(),
+        }
+    }
 }
 
+/// For a model and the record.
 impl fmt::Display for Refusal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Refusal::Scripted => f.write_str(
-                "This model only replays a script, and does so in a dry run. Name a real one as provider in \
-                 ~/.config/dardo/config.toml.",
-            ),
-            Refusal::Acting(error) => error.fmt(f),
-            Refusal::MissingKey(text) | Refusal::Bad(text) => f.write_str(text),
-        }
+        f.write_str(&self.told(ENGLISH))
     }
 }
 

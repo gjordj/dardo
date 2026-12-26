@@ -118,7 +118,7 @@ impl Aside {
         let wide = |left: f64| self.width - 2.0 * (EDGE + left);
         let mut down = EDGE + TOP;
         for group in groups {
-            let name = Label::new(Setting::of(Style::Label), wide(PAD), self.mtm);
+            let name = Label::new(Setting::of(Style::Label), 0.0, wide(PAD), self.mtm);
             name.setFrame(area(EDGE + PAD, down, wide(PAD), NAME));
             self.view.addSubview(&name);
             names.push(name);

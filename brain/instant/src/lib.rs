@@ -49,6 +49,8 @@ mod to_do;
 mod watch;
 mod words;
 
+/// For the app, which does not know the gate.
+pub use dardo_gate::who_said_no;
 pub use dictation::{Dictation, is_unfinished};
 pub use first::first_step;
 pub use in_english::warm;
@@ -59,5 +61,5 @@ pub use phrase::{Situation, is_dictation, recognize, tab_alone};
 pub use pointer::pixel_at;
 pub use press::by_name;
 pub use shortcut::{already_means, is_taken, meaning, named, put, why_taken};
-pub use taught::{sentence, shortcut, taught, written};
+pub use taught::{example, sentence, shortcut, taught, written};
 pub use watch::{Watch, watch};

@@ -332,7 +332,7 @@ async fn what_is_missing_anyway_comes_first() {
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn what_it_lost_is_no_news_on_a_call() {
     let world = World::hearing().await;
-    world.sound.tell(Heard::Lost("it was unplugged".into()));
+    world.sound.tell(Heard::Lost(Lost::Gone));
     others_are(&world, &["Zoom"]).await;
     assert!(world.view().live_waits.is_some());
     pass(&world, 60_000).await;

@@ -5,6 +5,7 @@ use std::rc::{Rc, Weak};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use dardo_language::texts;
 use dardo_system::{Desk, Display, OwnWindows, Rect, spawn_on_main};
 use objc2::MainThreadMarker;
 use objc2::rc::autoreleasepool;
@@ -260,7 +261,8 @@ impl Live {
                     return;
                 };
                 self.is_in_menu.set(true);
-                open_menu(self.marker, menu(mark), &self.touch, event, view);
+                let says = &texts(scene.choices.shown_in).on_screen;
+                open_menu(self.marker, menu(mark, says), &self.touch, event, view);
                 self.is_in_menu.set(false);
                 self.run();
             }

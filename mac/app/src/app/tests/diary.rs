@@ -184,7 +184,7 @@ async fn a_microphone_that_fails_and_comes_back_can_be_followed() {
     world.speak(&[1]).await;
     world.sound.tell(Heard::Shut);
     world.speak(&[1]).await;
-    world.sound.tell(Heard::Lost("it was unplugged".into()));
+    world.sound.tell(Heard::Lost(Lost::Gone));
     settle().await;
     sleep(Duration::from_secs(2)).await;
     settle().await;
@@ -197,7 +197,7 @@ async fn a_microphone_that_fails_and_comes_back_can_be_followed() {
             "The microphone gives sound again",
             "Problem: I can't hear you: the lid is closed",
             "The microphone gives sound again",
-            "The microphone fails: it was unplugged",
+            "The microphone fails: it is gone",
             "The microphone closes",
             "Live stops",
             "Problem: Live waits for the microphone",
@@ -214,7 +214,7 @@ async fn it_says_once_that_the_screen_is_not_seen() {
     world.see().await;
     for _ in 0..3 {
         world.mac.see(Seen::Lost {
-            why: "Screen capture failed.".into(),
+            why: dardo_eyes::Lost::Failed,
             again: true,
         });
         sleep(Duration::from_secs(2)).await;
@@ -225,7 +225,7 @@ async fn it_says_once_that_the_screen_is_not_seen() {
     world.see().await;
     let sees = "Sees the screen".to_owned();
     let not = |why: &str| format!("Does not see the screen: {why}");
-    let (lost, held) = (not("Screen capture failed."), not(Hold::PageUnknown.reason()));
+    let (lost, held) = (not("macOS failed to record it"), not(Hold::PageUnknown.reason()));
     assert_eq!(world.diary.read(), [sees.clone(), lost, sees.clone(), held, sees]);
 }
 

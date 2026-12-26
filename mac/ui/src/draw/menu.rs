@@ -12,6 +12,7 @@ use super::button::watch;
 use super::faces::{Face, On, State};
 use super::keys;
 use super::look::Theme;
+use super::mirror::{draw_as_read, is_from_right};
 use super::target::Target;
 use super::words::Setting;
 use crate::page::{Item, Style};
@@ -43,7 +44,7 @@ define_class!(
                 is_enabled: self.isEnabled(),
                 theme: Theme::of(self),
             };
-            self.face().draw(self.bounds(), &self.on(), state);
+            draw_as_read(self, || self.face().draw(self.bounds(), &self.on(), state));
         }
 
         #[unsafe(method(wantsUpdateLayer))]
@@ -126,10 +127,11 @@ impl Menu {
     fn fill(&self, options: &[Item]) {
         self.removeAllItems();
         let Some(items) = self.menu() else { return };
+        items.setUserInterfaceLayoutDirection(self.userInterfaceLayoutDirection());
         for Item { words, keys } in options {
             let item = NSMenuItem::new(self.mtm());
             if let Some(keys) = keys {
-                item.setAttributedTitle(Some(&keys::picture(keys)));
+                item.setAttributedTitle(Some(&keys::picture(keys, is_from_right(self))));
             }
             // After the picture, which would take their place: they are what
             // one hears.
@@ -137,6 +139,14 @@ impl Menu {
             items.addItem(&item);
         }
         options.clone_into(&mut self.ivars().options.borrow_mut());
+    }
+
+    /// One reads it from the other side now.
+    pub fn fill_again(&self) {
+        let options = self.ivars().options.borrow().clone();
+        let chosen = self.indexOfSelectedItem();
+        self.fill(&options);
+        self.selectItemAtIndex(chosen);
     }
 
     fn face(&self) -> Face {

@@ -50,7 +50,7 @@ pub fn under(desk: &dyn Desk, scope: Scope, place: Point, picture: Mapping) -> O
         let around = Around {
             ancestor: name_around(element),
             dialog: dialog_around(element, is_panel(desk, app)),
-            layer: None,
+            ..Around::default()
         };
         describe(facts, || written, &around, picture)
     };

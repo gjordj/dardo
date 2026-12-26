@@ -36,7 +36,7 @@ fn nothing_is_copied_cut_or_dragged_out_of_a_field_that_hides_it() {
             world.show(&[shown()]);
             assert_eq!(
                 world.act(action.clone(), &everywhere(mode)),
-                Err("bad_command"),
+                Err("only_theirs"),
                 "{action:?}"
             );
             assert!(world.sent.sent().is_empty(), "{action:?} {mode:?}");
@@ -44,7 +44,7 @@ fn nothing_is_copied_cut_or_dragged_out_of_a_field_that_hides_it() {
             world.show(&[field()]);
             assert_ne!(
                 world.act(action.clone(), &everywhere(mode)),
-                Err("bad_command"),
+                Err("only_theirs"),
                 "{action:?}"
             );
         }
@@ -60,7 +60,7 @@ fn keys_that_are_held_count_and_a_page_says_which_field_has_them() {
         world.show(&[with_the_keys]);
         world.act(Action::Hold("cmd"), &drive).unwrap();
         assert!(world.act(press(&["a"]), &drive).is_ok(), "what is selected stays there");
-        assert_eq!(world.act(press(&["c"]), &drive), Err("bad_command"));
+        assert_eq!(world.act(press(&["c"]), &drive), Err("only_theirs"));
         assert!(world.runner.held().is_empty());
     }
 }
@@ -87,13 +87,13 @@ fn nothing_is_copied_out_of_an_app_for_passwords_nor_from_a_page_for_them() {
     on_a_page.show(&[page.with("AXURL", address)]);
     for action in [press(&["cmd", "c"]), press(&["cmd", "shift", "c"])] {
         for world in [&mut keeper, &mut on_a_page] {
-            assert_eq!(world.act(action.clone(), &drive), Err("bad_command"), "{action:?}");
+            assert_eq!(world.act(action.clone(), &drive), Err("only_theirs"), "{action:?}");
             assert!(world.sent.sent().is_empty());
         }
     }
-    assert_eq!(keeper.act(drag, &drive), Err("bad_command"));
+    assert_eq!(keeper.act(drag, &drive), Err("only_theirs"));
     let mut choose = |way: &str| code(keeper.run(Order::Choose(way.into()), &drive)).map(drop);
-    assert_eq!(choose("Edit > Copy Password"), Err("bad_command"));
+    assert_eq!(choose("Edit > Copy Password"), Err("only_theirs"));
     assert_eq!(choose("Edit > Find"), Ok(()));
     assert!(copy.done().is_empty());
 }
@@ -108,8 +108,8 @@ fn no_command_of_a_menu_copies_what_a_field_hides() {
     let app = app.with("AXFocusedUIElement", Attribute::Element(shown()));
     world.desk.describe(NOTES, app.clone());
     let mut choose = |way: &str| code(world.run(Order::Choose(way.into()), &everywhere(Mode::Drive))).map(drop);
-    assert_eq!(choose("Edición > Copiar"), Err("bad_command"));
-    assert_eq!(choose("Edición > Usar la selección para buscar"), Err("bad_command"));
+    assert_eq!(choose("Edición > Copiar"), Err("only_theirs"));
+    assert_eq!(choose("Edición > Usar la selección para buscar"), Err("only_theirs"));
     assert_eq!(choose("Edición > Pegar"), Ok(()));
     assert!(copy.done().is_empty() && search.done().is_empty());
     let _ = app.with("AXFocusedUIElement", Attribute::Element(field()));

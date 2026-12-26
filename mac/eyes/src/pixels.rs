@@ -37,6 +37,14 @@ impl Area {
         (self.y..self.y + self.h).contains(&y)
     }
 
+    /// Where it is on the screen.
+    pub fn on_screen(self, picture: Mapping) -> Rect {
+        let (across, down) = scale(picture);
+        let [x, y, w, h] = self.numbers().map(|side| side as f64);
+        let corner = (picture.area.x + x / across, picture.area.y + y / down);
+        Rect::new(corner.0, corner.1, w / across, h / down)
+    }
+
     pub fn numbers(self) -> [i64; 4] {
         [self.x, self.y, self.w, self.h].map(|side| side as i64)
     }

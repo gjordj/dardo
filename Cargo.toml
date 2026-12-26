@@ -13,6 +13,7 @@ members = [
   "linux",
   "brain/text",
   "brain/language",
+  "brain/translate",
   "brain/lines",
   "brain/instant",
   "brain/data",
@@ -43,7 +44,7 @@ members = [
 [workspace.package]
 # Of the programs alone: with a version of its own each crate below them would
 # be built again for every new one.
-version = "0.4.88"
+version = "0.5.1"
 edition = "2024"
 rust-version = "1.92"
 license = "MIT"
@@ -57,6 +58,7 @@ dardo = { path = "brain/cli", default-features = false }
 dardo-gate = { path = "brain/gate" }
 dardo-text = { path = "brain/text" }
 dardo-language = { path = "brain/language" }
+dardo-translate = { path = "brain/translate" }
 dardo-lines = { path = "brain/lines" }
 dardo-kernel = { path = "brain/kernel" }
 dardo-http = { path = "brain/http" }

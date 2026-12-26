@@ -25,9 +25,8 @@ git diff $(git log -1 --format=%h -- docs/readme/texts/fr.md) -- docs/readme/tex
 `pictures/window/` has Dardo's own window, and its own code draws that, on a Mac: `cargo run -p dardo-ui --example shots -- FOLDER`, and
 then `cwebp -q 92 FOLDER/say-en-dark.png -o docs/readme/pictures/window/en-dark.webp`, and so on. Do that when the window has changed.
 
-It has the card that asks before a payment, too, in English and Spanish: `cargo run -p dardo-stage --features testing --example payments -- FOLDER
-readme`, then `cwebp -q 90 FOLDER/pay-en-dark.png -o docs/readme/pictures/window/pay-en-dark.webp`. The other languages show the question
-without its card until theirs are drawn (`PAYS` in `cards.js`).
+It has the card that asks before a payment, too, in every language: `cargo run -p dardo-stage --features testing --example payments -- FOLDER
+readme`, then `cwebp -q 90 FOLDER/pay-en-dark.png -o docs/readme/pictures/window/pay-en-dark.webp`, and so on.
 
 ## Add a language
 
@@ -38,10 +37,10 @@ without its card until theirs are drawn (`PAYS` in `cards.js`).
 
 ## What to keep in mind
 
-- `{root}` in a link is the way to the root of the repository. `<br>` begins a new line, `*word*` in what Dardo says is what matters in it.
+- `{root}` in a link is the way to the root of the repository. `{windows}` is the number of languages that the windows of Dardo are in: the page counts them. `<br>` begins a new line, `*word*` in what Dardo says is what matters in it.
 - `write.sure` says how many letters of `write.heard` are bright: that far Dardo is sure of the words.
 - The pictures make room for long words by themselves. Look at them all the same.
 - Dardo's own letters are Latin. For all others the system has some: `--letters` in `pictures/kit.css` says which, and `--close` how close they stand.
 - What one says to Dardo on the page has to work: “Open Notes” without Claude, and the words for no, stop and paying as `brain/text/src/answers.rs` has them.
-- What stands in Dardo's own windows has the words that they have on a Mac in that language: `brain/language/src` has them. Where Dardo is not written in a language yet, they are in English: **Allow**, **Quit**, **Open at login**.
+- What stands in Dardo's own windows has the words that they have on a Mac in that language: `brain/language/texts` has them. A page has them from there, word for word: **Allow**, **Quit**, **Open at login**.
 - A number comes from [BENCHMARKS.md](../../BENCHMARKS.md), or from the page that `compare.sources` names. Change both together.

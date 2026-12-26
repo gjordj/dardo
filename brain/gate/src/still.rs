@@ -6,7 +6,7 @@ use dardo_lines::Element;
 use regex::Regex;
 
 use crate::linear::build;
-use crate::words::amounts;
+use crate::words::{amounts, before_an_amount};
 
 /// It is the one they were asked about, whatever amount it shows by now.
 pub fn is_still(then: &Element, now: &Element) -> bool {
@@ -20,12 +20,19 @@ pub fn is_still(then: &Element, now: &Element) -> bool {
     then.role == now.role && is_called_so && agree(&then.dialog, &now.dialog) && agree(&then.app, &now.app)
 }
 
-/// It costs what they heard: it and its dialog show the same amounts. Where there is
-/// none, it buys as many of whatever it is. A clock that runs says nothing of that.
+/// It costs what they heard: it and its dialog show the same amounts, and it takes them as
+/// often. Where there is none, it buys as many of whatever it is. A clock that runs says
+/// nothing of that.
 pub fn costs_the_same(then: &Element, now: &Element) -> bool {
     let is_one_dialog =
         then.dialog.is_empty() || now.dialog.is_empty() || numbers(&then.dialog) == numbers(&now.dialog);
-    is_one_dialog && numbers(then.name()) == numbers(now.name())
+    let is_as_often = how_often(then.name()) == how_often(now.name());
+    is_one_dialog && is_as_often && numbers(then.name()) == numbers(now.name())
+}
+
+/// 3 in "Pagar 3 plazos de 20 €". A number behind the amount can be a clock without a colon.
+fn how_often(name: &str) -> Vec<String> {
+    counts(before_an_amount(name))
 }
 
 fn letters(text: &str) -> String {
@@ -33,15 +40,21 @@ fn letters(text: &str) -> String {
     letters.flat_map(char::to_lowercase).collect()
 }
 
+/// The amounts in it, or all of its numbers when it has none.
 fn numbers(text: &str) -> Vec<String> {
-    static CLOCK: LazyLock<Regex> = LazyLock::new(|| build(r"\d+(?::\d+)+"));
-    static NUMBER: LazyLock<Regex> = LazyLock::new(|| build(r"\d+(?:[.,]\d+)*"));
     let money: Vec<String> = amounts(text)
         .map(|amount| amount.split_whitespace().collect())
         .collect();
-    if !money.is_empty() {
-        return money;
+    match money.is_empty() {
+        true => counts(text),
+        false => money,
     }
+}
+
+/// Its numbers without a clock: "4:59", "59 s". Minutes stay, as one can buy those.
+fn counts(text: &str) -> Vec<String> {
+    static CLOCK: LazyLock<Regex> = LazyLock::new(|| build(r"\d+(?::\d+)+|\d+ ?(?:s|sec|seg)\b"));
+    static NUMBER: LazyLock<Regex> = LazyLock::new(|| build(r"\d+(?:[.,]\d+)*"));
     let text = CLOCK.replace_all(text, " ");
     NUMBER
         .find_iter(&text)
@@ -74,6 +87,14 @@ mod tests {
                 true,
                 false,
             ),
+            // How many of them there are stands before the amount. A number behind it can be a clock.
+            ("Pagar 3 plazos de 20 €", "Pagar 4 plazos de 20 €", true, false),
+            ("Pagar 3 plazos de 20 €", "Pagar 3 plazos de 20 €", true, true),
+            ("2 x 20 € (4:59)", "2 x 20 € (1:07)", true, true),
+            ("(4:59) 2 x 20 €", "(1:07) 2 x 20 €", true, true),
+            ("Pagar 41,20 € 59 s", "Pagar 41,20 € 12 s", true, true),
+            ("Pagar (59 s) 41,20 €", "Pagar (12 s) 41,20 €", true, true),
+            ("Comprar 100 min", "Comprar 300 min", true, false),
             ("Pagar 41,20 €", "Cancelar", false, false),
             ("Pagar 41 EUR", "Pagar 41 USD", false, false),
             // A price alone may be the one of something else.
@@ -113,5 +134,8 @@ mod tests {
             assert_eq!(is_still(&then, &now), is_one, "{now:?}");
             assert_eq!(costs_the_same(&then, &now), as_much, "{now:?}");
         }
+        // It can count the seconds, wherever they stand in it.
+        let left = |seconds| ok(&format!("Quedan {seconds} s para pagar 20 €"), shop);
+        assert!(costs_the_same(&left(59), &left(12)));
     }
 }

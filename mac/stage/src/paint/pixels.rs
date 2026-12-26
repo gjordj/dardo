@@ -32,6 +32,11 @@ impl Pixels {
     pub fn down(&self, place: f64) -> f64 {
         nearest(place, self.0.d, self.0.ty)
     }
+
+    /// What is farther to the right is farther to the left on the screen.
+    pub fn are_mirrored(&self) -> bool {
+        self.0.a < 0.0
+    }
 }
 
 fn nearest(place: f64, scale: f64, from: f64) -> f64 {

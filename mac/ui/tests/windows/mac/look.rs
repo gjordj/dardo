@@ -44,8 +44,8 @@ pub fn saying(view: &NSView, words: &str) -> Retained<NSView> {
     said.unwrap_or_else(|| panic!("nothing says {words:?}"))
 }
 
-/// How far to the right in the window it has ink.
-pub fn ends(view: &NSView) -> f64 {
+/// From where to where it has ink, from the left of the window.
+pub fn across(view: &NSView) -> [f64; 2] {
     let area = view.bounds();
     let picture = view.bitmapImageRepForCachingDisplayInRect(area).expect("it has a size");
     view.cacheDisplayInRect_toBitmapImageRep(area, &picture);
@@ -54,9 +54,17 @@ pub fn ends(view: &NSView) -> f64 {
         let colors = (0..lines).filter_map(|line| picture.colorAtX_y(*column, line));
         colors.into_iter().any(|color| color.alphaComponent() > 0.5)
     };
-    let last = (0..columns).rev().find(has_ink).expect("it draws something");
-    let end = NSPoint::new((last + 1) as f64 / columns as f64 * area.size.width, 0.0);
-    view.convertPoint_toView(end, None).x
+    let first = (0..columns).find(has_ink).expect("it draws something");
+    let last = (first..columns).rev().find(has_ink).unwrap_or(first);
+    [first, last + 1].map(|column| {
+        let there = NSPoint::new(column as f64 / columns as f64 * area.size.width, 0.0);
+        view.convertPoint_toView(there, None).x
+    })
+}
+
+/// How far to the right in the window it has ink.
+pub fn ends(view: &NSView) -> f64 {
+    across(view)[1]
 }
 
 /// The most ink that there is in a part of it, from 0 to 1.

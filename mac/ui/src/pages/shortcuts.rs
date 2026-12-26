@@ -1,11 +1,10 @@
 //! What they say in place of something longer: "correo" for "abre Gmail". They
 //! say so out loud, or write the same sentence here.
 
-use dardo_app::{View, of_a_reader};
-use dardo_instant::{already_means, is_taken, named, put, sentence, why_taken, written};
+use dardo_app::View;
+use dardo_instant::{already_means, example, is_taken, meaning, named, put, sentence, why_taken, written};
 use dardo_kernel::config::SpokenShortcut;
-use dardo_language::window::Texts;
-use dardo_language::{Language, texts};
+use dardo_language::{Written, texts};
 use dardo_text::tongue::Tongue;
 
 use super::capital;
@@ -13,8 +12,8 @@ use crate::own::{Draft, Own};
 use crate::page::{Mark, Page, Row, bare, button, field, label, line, sets, switch};
 
 pub fn page(view: &View, own: &Own) -> Page {
-    let quoted = texts(view.shown_in).learn.quoted;
-    let texts = &texts(view.shown_in).window;
+    let all_texts = texts(view.shown_in);
+    let texts = &all_texts.window;
     let (all, draft) = (&view.settings.shortcuts, &own.shortcut);
     let typed = |text: String, own: &mut Own| {
         // Who empties it writes a new one.
@@ -27,7 +26,7 @@ pub fn page(view: &View, own: &Own) -> Page {
     };
     let there = all.clone();
     let tongue = view.tongue;
-    let new = field(&draft.text, texts.shortcut_like, typed, move |own| {
+    let new = field(&draft.text, example(all_texts), typed, move |own| {
         match read(&own.shortcut, &there, tongue) {
             Ok(new) => keep(new, own),
             Err(_) => own.shortcut.is_entered = true,
@@ -36,32 +35,35 @@ pub fn page(view: &View, own: &Own) -> Page {
     let mut rows = vec![bare(new.named(texts.add_a_shortcut)).loose()];
     if draft.is_entered {
         let wrong = read(draft, all, tongue).err();
-        rows.extend(wrong.map(|wrong| what_is_wrong(wrong, view.shown_in)));
+        rows.extend(wrong.map(|wrong| what_is_wrong(wrong, all_texts)));
     }
     // Nobody has to teach it these.
     let numbers = switch(view.settings.numbers, sets(|settings, on| settings.numbers = on));
     rows.push(line(texts.numbers).noted(texts.that_tab).with(numbers));
     // They see the new one come.
-    rows.extend(all.iter().rev().map(|one| row(one, quoted(&capital(&one.says)), texts)));
+    let quoted = |says: &str| all_texts.writing.quoted(&capital(says));
+    rows.extend(all.iter().rev().map(|one| row(one, quoted(&one.says), view.shown_in)));
     Page(rows)
 }
 
 /// A click on it puts its sentence where they can write it another way.
-fn row(one: &SpokenShortcut, says: String, texts: &Texts) -> Row {
+fn row(one: &SpokenShortcut, says: String, shown_in: Option<Written>) -> Row {
+    let all_texts = texts(shown_in);
     let (before, gone) = (one.clone(), one.clone());
     let remove = button("✕", move |own| {
         let gone = gone.clone();
         own.change(move |settings| settings.shortcuts.retain(|one| *one != gone));
     });
-    let remove = remove.named((texts.remove)(&says));
+    let remove = remove.named(all_texts.window.remove(&says));
     let change = move |own: &mut Own| {
         own.shortcut = Draft {
-            text: sentence(&before),
+            text: sentence(&before, all_texts),
             of: Some(before.says.clone()),
             is_entered: false,
         };
     };
-    line(says).noted(capital(&one.means)).opens(change).with(remove)
+    let row = line(says).noted(capital(&one.means)).cut();
+    row.opens(change).with(remove)
 }
 
 /// Why what they wrote is no shortcut yet.
@@ -75,7 +77,9 @@ enum Wrong {
 
 fn read(draft: &Draft, all: &[SpokenShortcut], tongue: Tongue) -> Result<SpokenShortcut, Wrong> {
     let new = written(&draft.text).ok_or(Wrong::Unclear)?;
-    if is_taken(&new.says, tongue) {
+    // One that they have goes on doing what stands here, also where its words are an order by now.
+    let is_theirs = meaning(&new.says, all).is_some();
+    if !is_theirs && is_taken(&new.says, tongue) {
         return Err(Wrong::Taken(new.says));
     }
     let is_other = |there: &&SpokenShortcut| there.means != new.means && draft.of.as_ref() != Some(&there.says);
@@ -85,16 +89,15 @@ fn read(draft: &Draft, all: &[SpokenShortcut], tongue: Tongue) -> Result<SpokenS
     }
 }
 
-fn what_is_wrong(wrong: Wrong, shown_in: Option<Language>) -> Row {
-    let texts = &texts(shown_in).window;
-    let tongue = of_a_reader(shown_in);
-    let row = |why: String| label(why).marked(Mark::Failed).loose();
+fn what_is_wrong(wrong: Wrong, all: &dardo_language::Texts) -> Row {
+    let texts = &all.window;
+    let row = |why: String| label(why).marked(Mark::Failed, all).loose();
     match wrong {
-        Wrong::Unclear => row((texts.write_like)(texts.shortcut_like)),
-        Wrong::Taken(says) => row(why_taken(&says, tongue)),
+        Wrong::Unclear => row(texts.write_like(&example(all))),
+        Wrong::Taken(says) => row(why_taken(&says, all)),
         Wrong::There(there, new) => {
             let change = button(texts.change_it, move |own| keep(new.clone(), own));
-            row(already_means(&there, tongue)).with(change)
+            row(already_means(&there, all)).with(change)
         }
     }
 }
@@ -208,7 +211,7 @@ mod tests {
         seen.does(|page, own| page.write(ADD, "Cuando diga agenda, abre Notas", own));
         assert_eq!(seen.wrong(), None, "not before they press Return");
         seen.does(|page, own| page.enter(ADD, own));
-        assert_eq!(seen.wrong().unwrap(), "“Agenda” already means “abre Calendar”");
+        assert_eq!(seen.wrong().unwrap(), "“Agenda” already means “abre Calendar”.");
         assert_eq!(seen.rows()[1], "“Agenda” Abre Calendar");
         seen.does(|page, own| page.press("Change it", own));
         assert_eq!((&*seen.rows()[1], seen.wrong()), ("“Agenda” Abre Notas", None));
@@ -232,7 +235,7 @@ mod tests {
             ("correo", "Write it like this: When I say “mail”, open Gmail"),
             (
                 "Cuando diga para, abre Gmail",
-                "“Para” already does something else, so pick another word",
+                "“Para” already does something else, so pick another word.",
             ),
         ] {
             seen.enters(text);
@@ -243,14 +246,35 @@ mod tests {
         }
     }
 
+    /// They had "clic" before it was an order. Nobody gets a new one like it.
+    #[test]
+    fn one_whose_words_became_an_order_later_can_still_change() {
+        let taken = |says: &str| format!("“{says}” already does something else, so pick another word.");
+        let mut seen = Seen::with(&[("clic", "press cmd+shift+4")]);
+        seen.does(|page, own| page.open("“Clic”", own));
+        seen.enters("When I say “clic”, open Notes");
+        assert_eq!((seen.rows(), seen.wrong()), (vec!["“Clic” Open Notes".into()], None));
+        // Written anew, as with any other.
+        seen.enters("When I say “clic”, open Mail");
+        assert_eq!(seen.wrong().unwrap(), "“Clic” already means “open Notes”.");
+        seen.does(|page, own| page.press("Change it", own));
+        assert_eq!(seen.rows(), ["“Clic” Open Mail"]);
+        seen.enters("When I say “pincha”, open Mail");
+        assert_eq!(seen.wrong().unwrap(), taken("Pincha"));
+        // This one does nothing here, whoever wrote it into the settings.
+        let mut seen = Seen::with(&[("para", "open Mail")]);
+        seen.enters("When I say “para”, open Notes");
+        assert_eq!(seen.wrong().unwrap(), taken("Para"));
+    }
+
     #[test]
     fn an_order_in_a_language_that_they_do_not_speak_can_be_one() {
         let mut seen = Seen::with(&[]);
-        seen.view.tongue = Tongue::Other(Language::German);
+        seen.view.tongue = Tongue::chosen("de", &[]);
         seen.enters("Cuando diga lauter, abre Gmail");
-        let taken = "“Lauter” already does something else, so pick another word";
+        let taken = "“Lauter” already does something else, so pick another word.";
         assert_eq!(seen.wrong().unwrap(), taken);
-        seen.view.tongue = Tongue::Spanish;
+        seen.view.tongue = Tongue::SPANISH;
         seen.does(|page, own| page.enter(ADD, own));
         assert_eq!(seen.rows(), ["“Lauter” Abre Gmail"]);
     }
@@ -258,12 +282,12 @@ mod tests {
     #[test]
     fn who_reads_spanish_is_told_in_spanish_what_is_wrong() {
         let mut seen = Seen::with(&MINE);
-        seen.view.shown_in = Some(Language::Spanish);
+        seen.view.shown_in = Written::of("es");
         for (text, why) in [
             ("correo", "Escríbelo así: Cuando diga «correo», abre Gmail"),
             (
                 "Cuando diga agenda, abre Notas",
-                "«Agenda» ya significa «abre Calendar»",
+                "«Agenda» ya significa «abre Calendar».",
             ),
         ] {
             seen.own.shortcut = Draft {

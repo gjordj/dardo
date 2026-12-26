@@ -3,6 +3,7 @@
 mod drawings;
 mod paying;
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -39,6 +40,7 @@ pub struct Stage {
     scene: watch::Sender<Scene>,
     board: Board,
     label: Label,
+    thinks: bool,
     microphone: bool,
     rings: u64,
 }
@@ -54,6 +56,7 @@ impl Stage {
             bubble: None,
             hint: None,
             plan: None,
+            closed_plans: BTreeSet::new(),
             to_do: None,
             is_small_hidden: false,
             first_steps: None,
@@ -68,6 +71,7 @@ impl Stage {
             scene,
             board: Board::default(),
             label: Label::Listening,
+            thinks: false,
             microphone: false,
             rings: 0,
         };
@@ -93,7 +97,13 @@ impl Stage {
     /// Whether the model thinks about what they said in the conversation, while nothing acts. It
     /// looks as when a job thinks, but there is nothing to stop: what they touch is theirs.
     pub fn thinks(&mut self, thinks: bool, now: Instant) {
-        self.change(|scene| scene.moods.thinks(thinks, now));
+        self.thinks = thinks;
+        self.change(|scene| {
+            scene.moods.thinks(thinks, now);
+            if let Some(plan) = &mut scene.plan {
+                plan.thinks(thinks, now);
+            }
+        });
     }
 
     /// The parts of what the user asked for, all of them each time.
@@ -108,19 +118,22 @@ impl Stage {
             },
         });
         let steps: Arc<[ToDo]> = steps.collect();
-        let (done, label, is_asked_about) = (plan.done.min(steps.len()), self.label, plan.is_asked_about());
-        self.change(|scene| match &mut scene.plan {
-            plan if steps.is_empty() => *plan = None,
-            Some(plan) if plan.is_same(done) => {
-                plan.go_on(steps, done, now);
-                // They may have closed it when something else was on it.
-                if is_asked_about {
-                    plan.open(now);
+        let (done, is_asked_about) = (plan.done.min(steps.len()), plan.is_asked_about());
+        let (label, thinks) = (self.label, self.thinks);
+        self.change(|scene| {
+            let is_back = scene.makes_room_for(&steps, done);
+            match &mut scene.plan {
+                plan if steps.is_empty() => *plan = None,
+                Some(plan) if plan.is_same(done) => plan.go_on(steps, done, now),
+                plan => {
+                    *plan = Some(Plan::new(steps, done, label, thinks, now));
+                    scene.is_small_hidden = false;
                 }
             }
-            plan => {
-                *plan = Some(Plan::new(steps, done, label, now));
-                scene.is_small_hidden = false;
+            match &mut scene.plan {
+                Some(plan) if is_asked_about => plan.asks(now),
+                Some(plan) if is_back => plan.close(),
+                _ => {}
             }
         });
     }
@@ -1181,6 +1194,156 @@ mod tests {
         };
         world.stage.plan(&messages, world.at(400));
         assert_eq!(list(&world, 90_000).unwrap().0, messages.steps);
+    }
+
+    const SHOP: [&str; 4] = [
+        "1. Lock the back door",
+        "2. Write to all three",
+        "3. Lights off",
+        "4. Go home",
+    ];
+    const MESSAGES: [&str; 3] = ["1. Nora: her talk", "2. Theo: his photo", "3. Ada: her post"];
+    const TRAIN: [&str; 2] = ["Find a train", "Write to Ana"];
+
+    fn asks_about(steps: &[&str]) -> PlanUpdated {
+        PlanUpdated {
+            waits: true,
+            ..to_do(steps, 0)
+        }
+    }
+
+    /// They closed the list of the shop when so many of it were done, and see messages now.
+    fn closed_before_messages(done: usize) -> World {
+        let mut world = World::new();
+        world.stage.label(Label::Working, world.start);
+        world.stage.plan(&to_do(&SHOP, done), world.start);
+        world.stage.touched(&Touch::DismissPlan, world.at(100));
+        world.stage.plan(&asks_about(&MESSAGES), world.at(200));
+        assert_eq!(list(&world, 90_000).unwrap().0, MESSAGES, "they say yes to these");
+        world
+    }
+
+    #[test]
+    fn a_list_that_they_closed_stays_closed_when_messages_came_in_between() {
+        let ways: [fn(&mut World); 3] = [
+            |world| {
+                world.stage.transcript("yes", world.at(300));
+                for done in 0..=3 {
+                    world.stage.plan(&to_do(&MESSAGES, done), world.at(400));
+                }
+            },
+            |world| world.stage.transcript("no", world.at(300)),
+            // They close these too, and then only two of them are to go out.
+            |world| {
+                world.stage.touched(&Touch::DismissPlan, world.at(300));
+                world.stage.plan(&asks_about(&MESSAGES[1..]), world.at(400));
+            },
+        ];
+        for (n, way) in ways.iter().enumerate() {
+            for (before, after, small) in [
+                (1, 1, "Write to all three 2 of 4"),
+                (1, 2, "Lights off 3 of 4"),
+                (0, 0, "Lock the back door 1 of 4"),
+            ] {
+                let mut world = closed_before_messages(before);
+                way(&mut world);
+                world.stage.plan(&to_do(&SHOP, after), world.at(500));
+                let seen = world.scene().read(world.at(600));
+                assert_eq!((seen.plan, seen.small.as_deref()), (None, Some(small)), "{n}: {after}");
+            }
+        }
+    }
+
+    #[test]
+    fn what_is_new_or_asked_about_is_there_after_the_messages() {
+        type Case = (&'static str, fn(&mut World), PlanUpdated);
+        let cases: [Case; 4] = [
+            ("another one", |_| {}, to_do(&TRAIN, 0)),
+            ("they are asked about it", |_| {}, asks_about(&SHOP)),
+            (
+                "they ask for it once more",
+                |world| world.stage.user_begins(),
+                to_do(&SHOP, 0),
+            ),
+            (
+                "the same, after nobody went on with it",
+                |world| world.stage.plan(&to_do(&[], 0), world.at(400)),
+                to_do(&SHOP, 0),
+            ),
+        ];
+        for (why, happens, plan) in cases {
+            let mut world = closed_before_messages(1);
+            world.stage.plan(&to_do(&MESSAGES, 3), world.at(300));
+            happens(&mut world);
+            world.stage.plan(&plan, world.at(500));
+            assert!(list(&world, 90_000).is_some(), "{why}");
+            let next = PlanUpdated {
+                done: 1,
+                waits: false,
+                ..plan
+            };
+            world.stage.plan(&next, world.at(600));
+            assert!(list(&world, 90_000).is_some(), "{why}, and it goes on");
+        }
+    }
+
+    /// Only one that they closed in the middle of it can be back.
+    #[test]
+    fn a_list_that_begins_once_more_is_there() {
+        let ways: [fn(&mut World); 5] = [
+            |world| drop(world.stage.touched(&Touch::DismissPlan, world.at(100))),
+            // Another one came after it, and nobody has finished that.
+            |world| {
+                world.stage.touched(&Touch::DismissPlan, world.at(100));
+                world.stage.plan(&to_do(&TRAIN, 0), world.at(200));
+            },
+            // Before that one there were messages, which are still there.
+            |world| {
+                world.stage.touched(&Touch::DismissPlan, world.at(100));
+                world.stage.plan(&asks_about(&MESSAGES), world.at(200));
+                world.stage.plan(&to_do(&TRAIN, 0), world.at(200));
+            },
+            // All of it is done by then, and another one came after it.
+            |world| {
+                world.stage.touched(&Touch::DismissPlan, world.at(100));
+                world.stage.plan(&to_do(&SHOP, 4), world.at(200));
+                world.stage.plan(&to_do(&TRAIN, 0), world.at(200));
+            },
+            // What did not work took it away, and not they.
+            |world| {
+                let failed = Landing::of_failure(&world.desk, "It is gone.", &[]);
+                world.stage.draw(failed, world.at(100)).unwrap();
+                world.stage.plan(&to_do(&TRAIN, 0), world.at(200));
+            },
+        ];
+        for (n, way) in ways.iter().enumerate() {
+            let mut world = World::new();
+            world.stage.label(Label::Working, world.start);
+            world.stage.plan(&to_do(&SHOP, 1), world.start);
+            way(&mut world);
+            world.stage.user_begins();
+            for done in 0..=1 {
+                world.stage.plan(&to_do(&SHOP, done), world.at(300));
+                assert!(list(&world, 90_000).is_some(), "{n}: {done}");
+            }
+        }
+    }
+
+    /// Between two replies of the model nothing acts, and the arrow has its light all the while.
+    #[test]
+    fn the_light_of_the_list_goes_on_while_the_model_thinks() {
+        let goes_on = |world: &World| world.scene().list(world.at(90_000)).map(|list| list.is_going_on);
+        let mut world = World::new();
+        world.stage.label(Label::Working, world.start);
+        plan(&mut world, 1, 0);
+        world.stage.label(Label::Listening, world.at(1000));
+        world.stage.thinks(true, world.at(1000));
+        assert_eq!(goes_on(&world), Some(true));
+        world.stage.plan(&to_do(&[], 0), world.at(2000));
+        plan(&mut world, 0, 3000);
+        assert_eq!(goes_on(&world), Some(true), "a new one learns that it thinks");
+        world.stage.thinks(false, world.at(4000));
+        assert_eq!(goes_on(&world), None, "it left off more than a minute ago");
     }
 
     fn first_steps(waits: Option<&str>, tried: bool) -> FirstSteps {

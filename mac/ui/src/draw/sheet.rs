@@ -11,6 +11,7 @@ use objc2_foundation::{NSEdgeInsets, NSPoint, NSRect};
 use super::button::has_keyboard;
 use super::ground::{EDGE, Laid, lay};
 use super::look::Theme;
+use super::mirror::draw_as_read;
 use super::plates::{ROUND, draw_line, draw_plate};
 use super::row::{IN, Room, RowView};
 use super::shapes::area;
@@ -62,12 +63,14 @@ define_class!(
                 let plate = area(first.min().x, first.min().y - EDGE, first.size.width, height);
                 draw_plate(plate, ROUND, is_strong);
             }
-            for (place, is_in) in &laid.lined {
-                let (above, below) = (frame(*place), frame(place + 1));
-                let pad = floor.pad + if *is_in { IN } else { 0.0 };
-                let [from, to] = [above.min().x + pad, above.max().x];
-                draw_line(from, to, (above.max().y + below.min().y) / 2.0, is_strong);
-            }
+            draw_as_read(self, || {
+                for (place, is_in) in &laid.lined {
+                    let (above, below) = (frame(*place), frame(place + 1));
+                    let pad = floor.pad + if *is_in { IN } else { 0.0 };
+                    let [from, to] = [above.min().x + pad, above.max().x];
+                    draw_line(from, to, (above.max().y + below.min().y) / 2.0, is_strong);
+                }
+            });
         }
     }
 );
@@ -90,7 +93,9 @@ impl Sheet {
         // SAFETY: `init` of an NSStackView.
         let column: Retained<Column> = unsafe { msg_send![super(column), init] };
         column.setOrientation(NSUserInterfaceLayoutOrientation::Vertical);
-        column.setAlignment(NSLayoutAttribute::Leading);
+        // All rows are as wide. With any other, AppKit forgets what is free beside them where
+        // one reads from the right.
+        column.setAlignment(NSLayoutAttribute::CenterX);
         column.setSpacing(0.0);
         column.setTranslatesAutoresizingMaskIntoConstraints(false);
         let width = column.widthAnchor().constraintEqualToConstant(floor.width);

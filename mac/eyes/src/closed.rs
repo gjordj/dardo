@@ -56,22 +56,25 @@ impl Closed {
 }
 
 /// Some apps keep a window that nobody can see, and an icon in the menu bar shows nothing.
-fn shows_something(window: &Window) -> bool {
+pub(crate) fn shows_something(window: &Window) -> bool {
     window.is_visible() && !window.is_icon()
 }
 
-/// What is to see of the windows of these apps, behind those of others. What Dardo shows over the screen covers nothing.
+/// What is to see of the windows of these apps, behind those of others.
 pub(crate) fn seen_of(apps: &BTreeSet<i32>, windows: &[Window]) -> Vec<Rect> {
-    let covers = |window: &&Window| window.is_ordinary() && window.alpha >= 1.0 && !apps.contains(&window.pid);
     let closed = windows.iter().enumerate();
     let closed = closed.filter(|(_, window)| apps.contains(&window.pid) && shows_something(window));
-    let seen = closed.flat_map(|(n, window)| {
-        let over = windows[..n].iter().filter(covers);
-        over.fold(vec![window.area], |left, over| {
-            left.into_iter().flat_map(|part| part.without(over.area)).collect()
-        })
-    });
-    seen.collect()
+    let over = |n: usize| windows[..n].iter().filter(|window| !apps.contains(&window.pid));
+    closed.flat_map(|(n, window)| left_of(window.area, over(n))).collect()
+}
+
+/// What these windows over it leave to see of a place. What Dardo shows over the screen covers nothing.
+pub(crate) fn left_of<'a>(place: Rect, over: impl IntoIterator<Item = &'a Window>) -> Vec<Rect> {
+    let covers = |window: &&Window| window.is_ordinary() && window.alpha >= 1.0;
+    let over = over.into_iter().filter(covers);
+    over.fold(vec![place], |left, over| {
+        left.into_iter().flat_map(|part| part.without(over.area)).collect()
+    })
 }
 
 pub fn is_closed(desk: &dyn Desk, app: i32) -> bool {

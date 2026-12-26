@@ -120,6 +120,12 @@ impl Runner {
             Ok(checked) => checked,
             Err(refusal) => return Err(undone(Miss::Refused(refusal))),
         };
+        // They can be saying just now that this one gets none: "a Theo no".
+        if let Some(is_known) = hands.they_talk()
+            && gate.sends_by_a_list(cmd, &checked)
+        {
+            is_known.await;
+        }
         let keys = self.keys_at_stake(cmd, &checked).await;
         let mut verdict = gate.finalize(cmd, checked).await;
         if verdict.let_go && !self.are_back(keys).await {
@@ -498,7 +504,7 @@ impl Runner {
         };
         let there = self.parts.hands.under(at, frame).await;
         there.zip(verdict.target.as_ref()).is_some_and(|(now, then)| {
-            now == *then || verdict.pays && is_still(then, &now) && costs_the_same(then, &now)
+            now.is_as_it_was(then) || verdict.pays && is_still(then, &now) && costs_the_same(then, &now)
         })
     }
 

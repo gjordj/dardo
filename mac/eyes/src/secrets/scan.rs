@@ -4,10 +4,11 @@
 use std::collections::HashSet;
 
 use dardo_lines::secrets::Secret;
-use dardo_system::{Facts, Handle, Rect};
+use dardo_system::{Facts, Handle, Rect, Unanswered};
 
 use super::ask::{WEB_AREA, area, ask, elements, kind};
 use super::shown::{Field, Shown};
+use super::tabs::Within;
 use crate::budget::Budget;
 use crate::closed::is_a_closed_page;
 
@@ -17,43 +18,42 @@ pub(super) const ELEMENTS: usize = 1500;
 struct Siblings {
     /// Which window of the app they are in.
     window: usize,
-    /// The nearest page around them, or else that window.
-    page: Handle,
-    is_in_a_page: bool,
+    within: Within,
     elements: Vec<Handle>,
 }
 
 /// "Month", which says too little by itself.
 struct Vague {
     window: usize,
-    page: Handle,
+    within: Within,
     element: Handle,
     /// Of a list only its kind and where it is: nobody has asked yet what it is called.
     facts: Facts,
 }
 
 /// Where they are that show dots. Those that can be read go to `shown`, and whoever takes a picture asks there where
-/// they are at that moment. What is there from before counts.
-pub(super) fn scan(app: &Handle, mut budget: Budget, shown: &Shown) -> Vec<Rect> {
+/// they are at that moment. What is there from before counts. And whether one can be read that no picture knew of.
+pub(super) fn scan(app: &Handle, mut budget: Budget, shown: &Shown) -> (Vec<Rect>, bool) {
     shown.forget_the_gone(app.pid());
     let mut names = shown.names(app.pid());
-    let (mut areas, mut found) = (vec![], vec![]);
+    let (mut areas, mut found, mut looked_into) = (vec![], vec![], vec![]);
     let (mut vague, mut with_a_card): (Vec<Vague>, _) = (vec![], HashSet::new());
+    let windows = app.windows();
+    // One that hangs tells of no window, and they are there all the same.
+    let hangs = || matches!(app.ask(&["AXWindows"]).first(), Some(Err(Unanswered::NoReply)));
+    let mut is_whole = !(windows.is_empty() && hangs());
     // The last one is next, and that is the one in front.
-    let windows = app.windows().into_iter().enumerate().rev();
+    let windows = windows.into_iter().enumerate().rev();
     let mut left: Vec<Siblings> = windows
         .map(|(window, element)| Siblings {
             window,
-            page: element.clone(),
-            is_in_a_page: false,
+            within: Within::window(&element),
             elements: vec![element],
         })
         .collect();
-    let mut is_whole = true;
     'all: while let Some(Siblings {
         window,
-        page,
-        is_in_a_page,
+        within,
         elements: siblings,
     }) = left.pop()
     {
@@ -71,11 +71,16 @@ pub(super) fn scan(app: &Handle, mut budget: Budget, shown: &Shown) -> Vec<Rect>
             };
             let is_page = kind.role == WEB_AREA;
             // The pages in a page are of the same place, or of no matter.
-            if is_page && !is_in_a_page && is_a_closed_page(&element) {
-                found.push(Field::whole(element, kind));
-                continue;
+            if is_page && !within.is_in_a_page() {
+                if is_a_closed_page(&element) {
+                    found.push(Field::whole(within.on(&element), kind));
+                    continue;
+                }
+                looked_into.push(element.clone());
             }
-            let page = if is_page { element.clone() } else { page.clone() };
+            let within = if is_page { within.on(&element) } else { within.clone() };
+            // What does not answer is there all the same.
+            is_whole &= !matches!(children, Err(Unanswered::NoReply));
             // What it is called is asked of the few that can hide something, and of a list only beside a card.
             let (place, has_dots) = (kind.area, kind.has_dots());
             let is_named = has_dots || kind.can_hide();
@@ -86,13 +91,13 @@ pub(super) fn scan(app: &Handle, mut budget: Budget, shown: &Shown) -> Vec<Rect>
                 if hides == Secret::Card {
                     with_a_card.insert(window);
                 }
-                found.push(Field::new(page, element, facts, !has_dots));
+                found.push(Field::new(within, element, facts, !has_dots));
                 continue;
             }
             if facts.is_list() || facts.may_be_of_a_card() {
                 vague.push(Vague {
                     window,
-                    page: page.clone(),
+                    within: within.clone(),
                     element: element.clone(),
                     facts,
                 });
@@ -100,8 +105,7 @@ pub(super) fn scan(app: &Handle, mut budget: Budget, shown: &Shown) -> Vec<Rect>
             let elements = elements(children).ok().flatten().unwrap_or_default();
             let inside = Siblings {
                 window,
-                page,
-                is_in_a_page: is_in_a_page || is_page,
+                within,
                 elements,
             };
             if is_page {
@@ -117,7 +121,7 @@ pub(super) fn scan(app: &Handle, mut budget: Budget, shown: &Shown) -> Vec<Rect>
     }
     vague.retain(|it| with_a_card.contains(&it.window));
     for Vague {
-        page, element, facts, ..
+        within, element, facts, ..
     } in vague
     {
         let facts = match facts.is_list() {
@@ -125,10 +129,13 @@ pub(super) fn scan(app: &Handle, mut budget: Budget, shown: &Shown) -> Vec<Rect>
             false => Some(facts),
         };
         let facts = facts.filter(Facts::may_be_of_a_card);
-        found.extend(facts.map(|facts| Field::new(page, element, facts.hiding(Secret::Card), true)));
+        found.extend(facts.map(|facts| Field::new(within, element, facts.hiding(Secret::Card), true)));
     }
-    shown.saw(app.pid(), names, found, is_whole);
-    areas
+    let is_new = shown.saw(app.pid(), names, found, is_whole);
+    if is_whole {
+        shown.was_in(&looked_into);
+    }
+    (areas, is_new)
 }
 
 #[cfg(test)]
@@ -136,8 +143,8 @@ mod tests {
     use std::slice;
     use std::sync::Arc;
 
+    use dardo_system::Attribute;
     use dardo_system::testing::FakeElement;
-    use dardo_system::{Attribute, Unanswered};
 
     use super::*;
     use crate::budget::testing::never;
@@ -167,8 +174,8 @@ mod tests {
 
     /// Those with dots, and then those that can be read.
     fn look_at(app: &Handle, shown: &Shown) -> Vec<Rect> {
-        let with_dots = scan(app, Budget::new(ELEMENTS, &never), shown);
-        with_dots.into_iter().chain(shown.open(app.pid()).unwrap()).collect()
+        let (with_dots, _) = scan(app, Budget::new(ELEMENTS, &never), shown);
+        with_dots.into_iter().chain(shown.open(app).unwrap()).collect()
     }
 
     #[test]
@@ -209,7 +216,7 @@ mod tests {
         let bar = || group(&(0..50).map(|_| group(&[])).collect::<Vec<_>>());
         let app = app(&[group(&[bar(), page, bar()])]);
         // The window, the three in it, the group in the page and the field.
-        let look = |elements| scan(&app, Budget::new(elements, &never), &Shown::new());
+        let look = |elements| scan(&app, Budget::new(elements, &never), &Shown::new()).0;
         assert_eq!(look(6), [place(1.0)]);
         assert!(look(5).is_empty());
     }
@@ -253,6 +260,30 @@ mod tests {
         assert_eq!(look(&page), [place(1.0)], "another one in its place");
         let _gone = page.silent_on("AXRole", Unanswered::Failed);
         assert!(look(&web(&[plain(1.0)])).is_empty(), "the next page");
+    }
+
+    /// The next picture has it black, and nobody waits for that until the screen changes.
+    #[test]
+    fn one_that_can_be_read_is_new_when_the_last_look_did_not_find_it() {
+        let shown = Shown::new();
+        let look_at = |page: &Arc<FakeElement>, elements| {
+            let app = app(slice::from_ref(page));
+            scan(&app, Budget::new(elements, &never), &shown).1
+        };
+        let (shop, news) = (web(&[plain(1.0).titled("Card number")]), web(&[]));
+        assert!(look_at(&shop, ELEMENTS));
+        assert!(!look_at(&shop, ELEMENTS), "the pictures know it");
+        assert!(!look_at(&news, ELEMENTS));
+        assert!(look_at(&shop, ELEMENTS), "its tab is back");
+        assert!(!look_at(&shop, 1));
+        assert!(look_at(&shop, ELEMENTS), "nobody came to it the last time");
+
+        // One with dots is black where this look found it, and no news when its page shows it.
+        let field = password(2.0);
+        let page = web(slice::from_ref(&field));
+        assert!(!look_at(&page, ELEMENTS));
+        let _ = field.with("AXSubrole", Attribute::Text(String::new()));
+        assert!(!look_at(&page, ELEMENTS));
     }
 
     fn list(name: &str, x: f64) -> Arc<FakeElement> {
@@ -303,6 +334,8 @@ mod tests {
         let (on_it, beside): (Handle, Handle) = (site, plain(9.0));
         assert!(shown.is_on_a_closed_page(&on_it) && !shown.is_on_a_closed_page(&beside));
         let _ = page.with("AXURL", at("chrome://settings/privacy"));
+        scan(&app, Budget::new(4, &never), &shown);
+        assert_eq!(shown.open(&app), Ok(vec![VIEW]), "nobody has looked through all of it");
         assert!(look_at(&app, &shown).is_empty());
         assert!(!shown.is_on_a_closed_page(&on_it));
     }

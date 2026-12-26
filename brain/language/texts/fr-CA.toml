@@ -1,0 +1,98 @@
+# Only what is written or said another way in Canada.
+
+[language]
+name = "Français (Canada)"
+belongs_to = "fr"
+short_months = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juill.", "août", "sept.", "oct.", "nov.", "déc."]
+halves = ["a.m.", "p.m."]
+
+[first_steps]
+# en: Open System Settings
+open_system_settings = "Ouvrir Réglages système"
+
+[menu_box]
+# en: {read} in, {written} out, about {cost}
+tokens_used_and_cost = "{read} lus, {written} écrits, env. {cost}"
+# en: ${number}
+tokens_cost = "{number} $ US"
+
+[notices]
+# en: Dardo cannot see the screen. In System Settings > Privacy & Security > Screen & System Audio Recording, turn on Dardo (not your terminal), then quit and reopen Dardo. Already on? Remove it there with - and add this copy with +.
+screen.full = "Dardo ne peut pas voir l’écran. Dans Réglages système > Confidentialité et sécurité > Enregistrement de l’écran et de l’audio système, activez Dardo (et non votre terminal), puis quittez Dardo et rouvrez-le. Il est déjà activé? Retirez-le de cette liste avec - et ajoutez-y cette copie avec +."
+# en: Dardo cannot read or use other apps, so no screen is sent and nothing is clicked or typed. In System Settings > Privacy & Security > Accessibility (since macOS 27.3: System & App Protection Override), turn on Dardo (not your terminal). Already on? Remove it there with - and add this copy with +.
+accessibility.full = "Dardo ne peut ni lire ni utiliser les autres apps : il n’envoie donc pas l’écran, ne clique pas et ne tape rien. Dans Réglages système > Confidentialité et sécurité > Accessibilité (depuis macOS 27.3 : System & App Protection Override), activez Dardo (et non votre terminal). Il est déjà activé? Retirez-le de cette liste avec - et ajoutez-y cette copie avec +."
+# en: Dardo cannot hear you. In System Settings > Privacy & Security > Microphone, turn on Dardo.
+microphone.full = "Dardo ne peut pas vous entendre. Dans Réglages système > Confidentialité et sécurité > Micro, activez Dardo."
+# en: macOS lets Dardo use only the apps you chose, and what it types may get lost. Allow it the whole Mac in System Settings > Privacy & Security > System & App Protection Override, or turn on “Work behind my windows” in the menu to work in one of those apps.
+some_apps_only.full = "macOS ne laisse Dardo utiliser que les apps que vous avez choisies, et ce qu’il tape peut se perdre. Donnez-lui accès à tout le Mac dans Réglages système > Confidentialité et sécurité > System & App Protection Override, ou activez « Travailler derrière mes fenêtres » dans le menu pour qu’il travaille dans l’une de ces apps."
+
+[welcome]
+# en: Say “write a shopping list”
+write = "Dites « écris une liste d’épicerie »"
+
+[window]
+# en: Approve it in System Settings > General > Login Items & Extensions
+approve_login = "Autorisez-le dans Réglages système > Général > Éléments d’ouverture et extensions"
+
+# en: mail
+like_says = "courriel"
+
+# en: Delete the history, its memory and all recordings?
+deletes_all = "Supprimer l’historique, la mémoire de Dardo et tous les enregistrements?"
+
+[keys]
+# en: macOS starts its own dictation with Control twice. Pick other keys, or turn that off in System Settings > Keyboard.
+dictates = "Avec Contrôle deux fois, macOS lance sa propre dictée. Choisissez d’autres touches, ou désactivez ce raccourci dans Réglages système > Clavier."
+
+[keys.used_for]
+# en: Emoji & Symbols
+emoji = "insérer des émojis et des symboles"
+# en: switching Spaces
+switching_the_space = "changer d’espace"
+
+[asks]
+# en: Send the mail
+send_mail = "J’envoie le courriel"
+
+# en: {does}?
+asked = "{does}?"
+
+# en: {yes} or {no}?
+yes_or_no = "{yes} ou {no}?"
+
+# en: Forget all that you told me to remember?
+forget_all = "J’oublie tout ce que vous m’avez dit de retenir?"
+
+[messages]
+# en: {count} message. Shall I send it?
+send.one = "{count} message. Je l’envoie?"
+# en: {count} messages. Shall I send them?
+send.other = "{count} messages. Je les envoie?"
+# en: {count} message is left. Shall I send it?
+left.one = "Il reste {count} message. Je l’envoie?"
+# en: {count} messages are left. Shall I send them?
+left.other = "Il reste {count} messages. Je les envoie?"
+# en: {count} message is left, to {who}. Shall I send it?
+left_to.one = "Il reste {count} message, pour {who}. Je l’envoie?"
+# en: {count} messages are left, to {who}. Shall I send them?
+left_to.other = "Il reste {count} messages, pour {who}. Je les envoie?"
+# en: The message still waits. Shall I send it?
+still_waits = "Le message attend toujours. Je l’envoie?"
+# en: The messages still wait. Shall I send them?
+still_wait = "Les messages attendent toujours. Je les envoie?"
+
+[not_done]
+# en: Guide mode never acts; switch to Background or Drive to run it
+guide_mode = "le mode Guide n’agit jamais; passez à Background ou à Drive pour le faire"
+# en: check the link or mail address
+wrong_address = "vérifiez le lien ou l’adresse courriel"
+# en: the screen changed; try again
+screen_changed = "l’écran a changé; réessayez"
+
+[shortcuts]
+# en: {says} means {means}. Change it?
+change_it = "{says} veut dire {means}. Je le remplace?"
+
+[gave_up]
+# en: Check your connection or proxy, then try again.
+check_the_connection = "Vérifiez votre connexion ou votre serveur mandataire, puis réessayez."

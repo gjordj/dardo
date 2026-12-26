@@ -40,11 +40,9 @@ const NOT_ASKED: &str = "the user did not ask to remember that: ask them whether
                          \"never\" in it";
 const STAYS: &str = "stays: the user did not say that it is to be forgotten, or no longer so";
 const NO_ROOM: &str = "there is no room for more: ask them what may go";
-
-const ALL_OF_IT: [&str; 2] = [
-    "Forget all that you told me to remember?",
-    "¿Olvido todo lo que me has dicho que recuerde?",
-];
+/// Who wants all of it forgotten means that, too, and only they can delete it.
+const IN_THE_HISTORY: &str = "What they asked for lately is still in the history: open \"Dardo's history\" shows it, \
+                              and a button under it deletes all of it. Tell them.";
 
 /// Before one of these stands what a sentence is about: "mi terminal es".
 const IS: [&str; 6] = ["es", "son", "esta", "estan", "is", "are"];
@@ -192,15 +190,15 @@ pub fn forget(own: &Remembered, words: &str, said: &Theirs) -> Result<String, St
 pub async fn forget_all(place: &Workplace, turn: &Turn) -> Result<String, String> {
     let own = &place.config.remembered;
     if own.list().ok_or(NO_MEMORY)?.is_empty() {
-        return Ok("ok, there was nothing".into());
+        return Ok(format!("ok, there was nothing. {IN_THE_HISTORY}"));
     }
-    let question = place.tongue().pick(ALL_OF_IT).to_owned();
+    let question = place.texts().asks.forget_all.to_owned();
     let reply = place.client.confirm(None, question, false);
     if !unless(turn.stopped(), reply).await.is_ok_and(|reply| reply.is_a_yes()) {
         return Err("they did not say yes to that, so all of it stays".into());
     }
     own.change(Vec::clear);
-    Ok("ok".into())
+    Ok(format!("ok. {IN_THE_HISTORY}"))
 }
 
 /// For a model that works for them. Another program that `asked` would hear from it how

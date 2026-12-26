@@ -3,9 +3,11 @@
 use dardo_gate::is_yes_or_no;
 use dardo_kernel::Platform;
 use dardo_kernel::config::SpokenShortcut;
+use dardo_language::Texts;
 use dardo_lines::Tab;
 use dardo_lines::itself::NAME;
 use dardo_speech::{is_mute, is_stop};
+use dardo_text::Language;
 use dardo_text::text::{capital, strip};
 use dardo_text::tongue::Tongue;
 use dardo_text::unicode::lower_without_marks;
@@ -26,6 +28,7 @@ pub const ANYWHERE: Situation = Situation {
     now: 0.0,
     last: None,
     overheard: false,
+    speaks: None,
     numbers: true,
     open: &[],
     apps: &[],
@@ -36,7 +39,20 @@ pub fn meaning(said: &str, shortcuts: &[SpokenShortcut]) -> Option<String> {
     let one = named(said, shortcuts)?;
     // Whoever wrote the settings by hand can still say "para" and "no". A word that is an order only in another
     // language was theirs before that.
-    (!does_something(said, in_english_or_spanish)).then(|| one.means.clone())
+    let is_an_order = does_something(said, None, |said, situation| {
+        in_english_or_spanish(said, situation).filter(|intent| !came_later(intent))
+    });
+    (!is_an_order).then(|| one.means.clone())
+}
+
+/// Shortcuts are older than these orders. Somebody may have given "clic" or "escape" a meaning before it had one here,
+/// and the page of the shortcuts still shows theirs.
+fn came_later(intent: &Intent) -> bool {
+    match intent {
+        Intent::Click | Intent::DoubleClick | Intent::RightClick => true,
+        Intent::Press(keys) => keys == "escape",
+        _ => false,
+    }
 }
 
 /// The one for these words. Case, accents, marks and courtesies do not count.
@@ -58,15 +74,21 @@ pub fn put(shortcuts: &mut Vec<SpokenShortcut>, new: SpokenShortcut) {
 /// a shortcut, but another "open the mail" can, and so can an order in a language
 /// that is neither English nor Spanish nor the one of their computer.
 pub fn is_taken(says: &str, tongue: Tongue) -> bool {
-    does_something(says, |says, situation| match tongue {
-        Tongue::Other(language) => recognize_in(language, says, situation),
-        _ => in_english_or_spanish(says, situation),
+    let speaks = tongue.other();
+    does_something(says, speaks, |says, situation| match speaks {
+        Some(language) => recognize_in(language, says, situation),
+        None => in_english_or_spanish(says, situation),
     })
 }
 
-fn does_something(says: &str, read: impl Fn(&str, &Situation) -> Option<Intent>) -> bool {
+fn does_something(says: &str, speaks: Option<Language>, read: impl Fn(&str, &Situation) -> Option<Intent>) -> bool {
     let does = |last| {
-        let intent = read(says, &Situation { last, ..ANYWHERE });
+        let there = Situation {
+            last,
+            speaks,
+            ..ANYWHERE
+        };
+        let intent = read(says, &there);
         intent.is_some_and(|intent| !matches!(intent, Intent::Open(_) | Intent::Tab(Tab::Named(_)) | Intent::Type(_)))
     };
     // "Más", "envíalo" and "reporta esto" are about what was done before them.
@@ -88,16 +110,14 @@ fn key(said: &str) -> Option<String> {
 }
 
 /// Why they cannot be one, for the user.
-pub fn why_taken(says: &str, tongue: Tongue) -> String {
-    let says = tongue.quote(&capital(says));
-    tongue.pick([
-        format!("{says} already does something else, so pick another word"),
-        format!("{says} ya hace otra cosa: elige otra palabra"),
-    ])
+pub fn why_taken(says: &str, texts: &Texts) -> String {
+    texts
+        .shortcuts
+        .does_something_else(&texts.writing.quoted(&capital(says)))
 }
 
 /// Why nobody has changed that one, for the user.
-pub fn already_means(there: &SpokenShortcut, tongue: Tongue) -> String {
-    let (says, means) = (tongue.quote(&capital(&there.says)), tongue.quote(&there.means));
-    format!("{says} {} {means}", tongue.pick(["already means", "ya significa"]))
+pub fn already_means(there: &SpokenShortcut, texts: &Texts) -> String {
+    let [says, means] = [&capital(&there.says), &there.means].map(|words| texts.writing.quoted(words));
+    texts.shortcuts.already_means(&means, &says)
 }

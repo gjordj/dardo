@@ -2,6 +2,8 @@
 
 use std::time::Instant;
 
+use dardo_language::on_screen::Texts;
+
 use crate::board::Mark;
 use crate::paint::Button;
 use crate::scene::Scene;
@@ -57,20 +59,22 @@ impl Press {
 }
 
 /// What a right click on a drawing offers.
-pub(crate) fn menu(mark: &Mark) -> Vec<(&'static str, Touch)> {
+pub(crate) fn menu(mark: &Mark, says: &Texts) -> Vec<(&'static str, Touch)> {
     let others = mark
         .is_on_window
-        .then_some(("Erase drawings in this window", Touch::DismissWindow(mark.number)));
-    [("Erase this drawing", Touch::Dismiss(mark.number))]
+        .then_some((says.erase_in_window, Touch::DismissWindow(mark.number)));
+    [(says.erase, Touch::Dismiss(mark.number))]
         .into_iter()
         .chain(others)
-        .chain([("Erase all drawings", Touch::Clear)])
+        .chain([(says.erase_all, Touch::Clear)])
         .collect()
 }
 
 #[cfg(test)]
 mod tests {
     use std::time::Duration;
+
+    use dardo_language::ENGLISH;
 
     use super::*;
     use crate::choices::Choices;
@@ -197,7 +201,7 @@ mod tests {
         let mut mark = (*scene.marks[0]).clone();
         let mut titles = |is_on_window| {
             mark.is_on_window = is_on_window;
-            let items = menu(&mark).into_iter();
+            let items = menu(&mark, &ENGLISH.on_screen).into_iter();
             items.map(|(title, _)| title).collect::<Vec<_>>()
         };
         let all = [

@@ -77,17 +77,17 @@ async fn what_the_app_itself_says_does_not_work_can_be_reported_too() {
         title(&world)
     };
     assert_eq!(reported().await, None, "it is on its way");
-    world.brains.download.take().unwrap().end(Err("HTTP 503".into()));
+    world.brains.download.take().unwrap().end(Err("HTTP 503"));
     settle().await;
     let why = "The speech model did not come: HTTP 503. I try again by myself.";
     assert_eq!(reported().await.as_deref(), Some(why));
     world.mac.see(Seen::Lost {
-        why: "Screen capture failed.".into(),
+        why: dardo_eyes::Lost::Failed,
         again: false,
     });
     settle().await;
     assert_eq!(world.scene().pill, "Dardo cannot see the screen");
-    assert_eq!(reported().await.as_deref(), Some("Screen capture failed."));
+    assert_eq!(reported().await.as_deref(), Some(ENGLISH.unseen.record_failed));
 }
 
 /// The line has no room for it.
@@ -95,7 +95,7 @@ async fn what_the_app_itself_says_does_not_work_can_be_reported_too() {
 async fn a_report_says_why_live_lost_its_microphone() {
     let world = World::hearing().await;
     let unplug = async || {
-        world.sound.tell(Heard::Lost("it was unplugged".into()));
+        world.sound.tell(Heard::Lost(Lost::Gone));
         settle().await;
     };
     unplug().await;
@@ -103,7 +103,7 @@ async fn a_report_says_why_live_lost_its_microphone() {
     unplug().await;
     assert_eq!(world.scene().pill, "Live waits for the microphone");
     assert!(world.line("report").await);
-    let why = "The microphone stopped: it was unplugged. Live goes on when it is back.";
+    let why = "The microphone stopped: it is gone. Live goes on when it is back.";
     assert_eq!(title(&world).as_deref(), Some(why));
 }
 
@@ -201,7 +201,7 @@ async fn what_they_have_deleted_is_in_no_report() {
     let [(title, _)] = &reports(&world)[..] else {
         panic!("one page")
     };
-    assert_eq!(title, "I could not send 16 hidden letters.");
+    assert_eq!(title, "I could not send \"…\".");
 }
 
 /// Their words were written down wrong, or were none at all.
@@ -209,7 +209,8 @@ async fn what_they_have_deleted_is_in_no_report() {
 async fn the_card_is_in_a_language_of_their_mac() {
     for (languages, language, card) in [
         (&["en-US"][..], "", "That did not work"),
-        (&["en-US", "es-US"], "", "Eso no ha funcionado"),
+        (&["en-US", "es-ES"], "", "Eso no ha funcionado"),
+        (&["en-US", "es-US"], "", "Eso no funcionó"),
         (&["en-US"], "es", "Eso no ha funcionado"),
     ] {
         let mut world = World::live();
@@ -224,7 +225,7 @@ async fn the_card_is_in_a_language_of_their_mac() {
             assert_eq!(world.failure().await, card, "{heard}");
         }
         let brain = world.brains.started().pop().unwrap();
-        let next = brain.tongue.lock().pick(["That did not work", "Eso no ha funcionado"]);
+        let next = brain.tongue.lock().texts().went_wrong.did_not_work;
         assert_eq!(next, card, "its next session goes on in it");
     }
 }

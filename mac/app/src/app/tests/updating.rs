@@ -182,19 +182,19 @@ fn who_left_it_among_the_downloads_moves_it() {
     let newer = Version::read("1.2.3").unwrap();
     for (language, short, full) in [
         (
-            Language::English,
+            "en",
             "Dardo cannot update itself here",
             "Version 1.2.3 is out, and Dardo cannot update itself where it is. Quit it, move it to Applications and \
              open it there.",
         ),
         (
-            Language::Spanish,
+            "es",
             "Dardo no puede actualizarse aquí",
             "Ha salido la versión 1.2.3, y Dardo no puede actualizarse donde está. Ciérralo, llévalo a Aplicaciones y \
              ábrelo ahí.",
         ),
     ] {
-        let notice = elsewhere(newer, Path::new(app), &texts(Some(language)).notices);
+        let notice = elsewhere(newer, Path::new(app), &texts(Written::of(language)).notices);
         assert_eq!((&*notice.short, &*notice.full), (short, full));
     }
 }

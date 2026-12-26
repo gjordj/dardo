@@ -21,6 +21,7 @@ use futures_util::FutureExt;
 use futures_util::future::LocalBoxFuture;
 
 pub use catalog::{HOW_TO_GET_ONE, MODELS, NoSuchModel, SpeechModel, find};
+use language::Spoken;
 pub use language::tongue_of;
 use spelling::as_the_user_writes;
 pub use store::{Store, StoreError};
@@ -30,7 +31,7 @@ use titles::said_of;
 pub struct OnDevice {
     model: &'static SpeechModel,
     store: Store,
-    languages: Vec<&'static str>,
+    spoken: Spoken,
     words: Words,
     shortcuts: SpokenShortcuts,
     apps: Words,
@@ -64,7 +65,7 @@ impl OnDevice {
         OnDevice {
             model,
             store: Store::new(&config.env),
-            languages: language::choose(model, &config.stt_language, &config.env),
+            spoken: Spoken::new(model, config),
             words: config.words.clone(),
             shortcuts: config.shortcuts.clone(),
             apps: config.apps.clone(),
@@ -77,7 +78,7 @@ impl OnDevice {
         let open = said_of(&self.open.list());
         let shortcuts = self.shortcuts.list().into_iter().map(|shortcut| shortcut.says);
         Hints {
-            languages: self.languages.clone(),
+            languages: self.spoken.now(),
             words: [&self.words.list()[..], &open].concat(),
             shortcuts: shortcuts.collect(),
             numbers: self.shortcuts.numbers(),
@@ -110,6 +111,7 @@ impl Recognizer for OnDevice {
 #[cfg(all(test, feature = "engine"))]
 mod tests {
     use dardo_kernel::config::{Env, SpokenShortcut};
+    use dardo_text::tongue::Tongue;
 
     use super::*;
     use crate::testing::recorded;
@@ -155,6 +157,17 @@ mod tests {
         }
     }
 
+    #[test]
+    fn a_language_that_they_choose_meanwhile_is_heard_from_then_on() {
+        let config = Config::default();
+        let speech = OnDevice::new(&MODELS[0], &config);
+        let of_this_computer = speech.hints().languages;
+        *config.tongue.lock() = Tongue::chosen("el", &[]);
+        assert!(speech.hints().languages.contains(&"el"));
+        *config.tongue.lock() = Tongue::UNKNOWN;
+        assert_eq!(speech.hints().languages, of_this_computer);
+    }
+
     /// `cargo test -p dardo-speech -- --ignored`
     #[tokio::test]
     #[ignore = "needs a downloaded speech model"]
@@ -174,7 +187,7 @@ mod tests {
             ] {
                 for languages in [vec![language], vec!["fr", "en"]] {
                     let mut speech = OnDevice::new(model, &config);
-                    speech.languages = languages.clone();
+                    speech.spoken = Spoken::only(model, languages.clone());
                     let text = speech.transcribe(recorded(clip).into(), 16_000).await.unwrap();
                     assert_eq!(text, said, "{}, {clip}, in {languages:?}", model.spec);
                 }

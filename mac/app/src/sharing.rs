@@ -6,7 +6,8 @@ use std::collections::BTreeSet;
 use dardo_kernel::Config;
 use dardo_kernel::egress::{gets_words, speech_is_local};
 use dardo_kernel::recipient::recipients;
-use dardo_language::sharing::{Sent, Texts};
+use dardo_language::Texts;
+use dardo_language::sharing::Sent;
 
 use crate::settings::Settings;
 
@@ -74,19 +75,19 @@ impl Sharing {
         let of_the_user = self.of_the_user(settings, texts);
         // Nobody asks GitHub before they have agreed.
         match self.updates && settings.agreed.is_some() {
-            true => format!("{of_the_user} {}", texts.updates),
+            true => texts.writing.sentences(&of_the_user, texts.sharing.updates),
             false => of_the_user,
         }
     }
 
     fn of_the_user(&self, settings: &Settings, texts: &Texts) -> String {
         if self.to.is_empty() {
-            return texts.nobody.into();
+            return texts.sharing.nobody.into();
         }
         if self.live && self.voice_stays && self.is_on_their_plan && settings.only_app.is_none() {
-            return (texts.claude_alone)(settings.memory);
+            return texts.sent_to_claude_alone(settings.memory);
         }
-        (texts.sends)(&Sent {
+        texts.sent(&Sent {
             is_live: self.live,
             only_app: settings.only_app.as_deref(),
             has_voice: !self.voice_stays,
@@ -98,13 +99,9 @@ impl Sharing {
 
 #[cfg(test)]
 mod tests {
-    use dardo_language::{Language, texts};
+    use dardo_language::{ENGLISH, Written};
 
     use super::*;
-
-    fn english() -> &'static Texts {
-        &texts(Some(Language::English)).sharing
-    }
 
     /// The brain of whoever has no key: Claude Code plans, and a model on
     /// this Mac writes down what they say.
@@ -197,7 +194,7 @@ mod tests {
     #[test]
     fn a_few_words_say_what_goes_where() {
         let settings = Settings::default();
-        let sentence = |sharing: &Sharing| sharing.sentence(&settings, english());
+        let sentence = |sharing: &Sharing| sharing.sentence(&settings, ENGLISH);
         assert_eq!(
             sentence(&Sharing::default()),
             "Your screen and your voice stay on this Mac."
@@ -212,7 +209,7 @@ mod tests {
             ..Settings::default()
         };
         assert_eq!(
-            updates.sentence(&agreed, english()),
+            updates.sentence(&agreed, ENGLISH),
             "Your screen and your voice stay on this Mac. About once an hour Dardo asks GitHub for a newer version, \
              and takes only one that its author signed."
         );
@@ -235,7 +232,7 @@ mod tests {
             updates: false,
         };
         assert_eq!(
-            live.sentence(&private, english()),
+            live.sentence(&private, ENGLISH),
             "While Live is on, Dardo sends the windows of Notes, the text in them and your voice to Anthropic and \
              OpenAI."
         );
@@ -243,7 +240,7 @@ mod tests {
 
     #[test]
     fn whoever_has_only_claude_reads_it_in_few_words() {
-        let sentence = |config: &Config| Sharing::of(config, true).sentence(&Settings::default(), english());
+        let sentence = |config: &Config| Sharing::of(config, true).sentence(&Settings::default(), ENGLISH);
         let as_it_comes = Config {
             updates: true,
             ..claude()
@@ -258,11 +255,11 @@ mod tests {
             ..Settings::default()
         };
         assert_eq!(
-            Sharing::of(&claude(), true).sentence(&forgets, english()),
+            Sharing::of(&claude(), true).sentence(&forgets, ENGLISH),
             "Dardo listens until you mute it. It sends the words it hears and pictures of your screen to Claude, \
              on your plan. Your voice stays on this Mac."
         );
-        let spanish = &texts(Some(Language::Spanish)).sharing;
+        let spanish = Written::of("es").unwrap().texts();
         assert_eq!(
             Sharing::of(&claude(), true).sentence(&Settings::default(), spanish),
             "Dardo te escucha hasta que lo silencies. Envía a Claude, con tu plan, las palabras que oye, lo que le has \
@@ -272,8 +269,8 @@ mod tests {
             agreed: Some(["Anthropic".to_owned()].into()),
             ..Settings::default()
         };
-        let later = Sharing::of(&as_it_comes, true).sentence(&agreed, english());
-        assert_eq!(later, format!("{} {}", sentence(&as_it_comes), english().updates));
+        let later = Sharing::of(&as_it_comes, true).sentence(&agreed, ENGLISH);
+        assert_eq!(later, format!("{} {}", sentence(&as_it_comes), ENGLISH.sharing.updates));
         let pays = Config {
             decider: "anthropic:claude-haiku-5".into(),
             ..claude()

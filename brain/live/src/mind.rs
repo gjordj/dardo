@@ -10,9 +10,10 @@ use std::time::Duration;
 
 use dardo_kernel::job::unless;
 use dardo_kernel::model::Cause;
-use dardo_kernel::online::{OFFLINE, Online};
+use dardo_kernel::online::Online;
 use dardo_kernel::{Conversation, Frame, ModelError, StreamTiming};
-use dardo_planner::{AGAIN, ANOTHER_WAY, Blocked, Circles, Obstacle, Obstacles, Round, STUCK, answer_card};
+use dardo_language::Texts;
+use dardo_planner::{AGAIN, ANOTHER_WAY, Blocked, Circles, Obstacle, Obstacles, Round, answer_card};
 use dardo_text::text::prefix;
 use dardo_text::tongue::Tongue;
 use futures_util::StreamExt;
@@ -81,8 +82,6 @@ pub const WAITED: &str = "[Dardo note] You could not be reached until now, so th
                           screen may be another one by now.";
 /// So long nobody wonders whether they were heard.
 const PATIENCE: Duration = Duration::from_secs(6);
-/// What they are told then.
-pub const SLOW: [&str; 2] = ["I heard you. Claude is slow.", "Te he oído. Claude está tardando."];
 /// What it is told of a reply that ended where the connection did.
 const CUT_OFF: &str = "[Dardo note] The connection was lost, and your reply broke off there. What you wrote to the \
                        user in it was not shown to them.";
@@ -95,11 +94,6 @@ const UNDONE_STEPS: &str = "Do each of them to its end. What the screen shows as
                             What the user does not want, or what was so already: skip 5 \"why\". What does not work in \
                             another way either: failed 5 \"what you tried\". Ask the user where you need a word of \
                             theirs. If nobody can go on, end once more.";
-/// What the user is told.
-const NO_ANSWER: [&str; 2] = [
-    "The model gave no answer to that. Try saying it another way.",
-    "El modelo no ha contestado a eso. Prueba a decirlo de otra manera.",
-];
 
 pub struct Mind {
     pub model: Box<dyn Conversation>,
@@ -151,17 +145,14 @@ pub enum Answer {
 
 impl Answer {
     /// For the user, who has not seen yet that it did not end well.
-    pub fn problem(&self, tongue: Tongue) -> Option<Failure> {
+    pub fn problem(&self, texts: &Texts) -> Option<Failure> {
+        let says = &texts.gave_up;
         let why = match self {
             Answer::Given(_) | Answer::Asked(_) | Answer::GaveUp(_) => return None,
-            Answer::Unfinished(steps) => tongue.pick([
-                format!("Stopped after {steps} steps."),
-                format!("Lo he dejado después de {steps} pasos."),
-            ]),
-            Answer::Stuck => tongue.pick(STUCK).into(),
-            Answer::Blocked(by) => by.told(tongue).into(),
-            Answer::Failed(problem) if problem.cause == Cause::Refused => tongue.pick(NO_ANSWER).into(),
-            Answer::Failed(problem) => problem.to_string(),
+            Answer::Unfinished(steps) => says.steps(*steps as u64),
+            Answer::Stuck => says.same_thing.into(),
+            Answer::Blocked(by) => by.told(says).into(),
+            Answer::Failed(problem) => problem.told(texts),
         };
         Some(Failure::because(&why))
     }
@@ -297,10 +288,11 @@ impl Mind {
     /// Only when the model did not get there.
     async fn fails(&mut self, asked: &str, first: Option<String>, look: bool, sure: &SetOnce<()>) -> Option<News> {
         let answer = self.answer(asked, first, look, sure).await;
-        let failure = answer.problem(self.tongue)?;
-        let left = self.tools.breaks_off(self.tongue);
+        let texts = self.tongue.texts();
+        let failure = answer.problem(texts)?;
+        let left = self.tools.breaks_off(texts);
         Some(News::Failed(match left {
-            Some(left) => failure.with(&left),
+            Some(left) => failure.with(&left, texts),
             None => failure,
         }))
     }
@@ -478,10 +470,11 @@ impl Mind {
     /// Nothing comes after this reply. `left`: the parts of its list that nobody
     /// has done. `is_theirs`: it is to something that the user said.
     async fn ends(&mut self, mut reply: Reply, left: &[String], is_theirs: bool) -> Answer {
-        let count = self.tools.count(self.tongue);
+        let texts = self.tongue.texts();
+        let count = self.tools.count(texts);
         if let Some(mut failure) = reply.failed.take() {
             if let Some(count) = count {
-                failure = failure.with(&count);
+                failure = failure.with(&count, texts);
             }
             self.history.told_them(&failure.what);
             self.tools.give_up(&failure);
@@ -495,7 +488,8 @@ impl Mind {
         // It goes on with what they say to that.
         let count = count.filter(|_| !is_question || self.tools.left().is_empty());
         let words = count.into_iter().chain(Some(words).filter(|words| !words.is_empty()));
-        let words = words.collect::<Vec<_>>().join(" ");
+        let words = words.reduce(|count, words| texts.writing.sentences(&count, &words));
+        let words = words.unwrap_or_default();
         // They were asked about the list, and wanted something else. Nobody can tell
         // that when they are asked again, and a procedure waits for it.
         let is_dropped = is_theirs && self.tools.list_waits();
@@ -525,7 +519,7 @@ impl Mind {
         }
         self.has_begun = true;
         if !replace(&mut self.history.waits, true) && is_new {
-            self.tools.say(self.tongue.pick(OFFLINE));
+            self.tools.say(self.tongue.texts().meanwhile.offline);
         }
         // A noise breaks nothing off.
         self.gives_time.set(true);
@@ -656,7 +650,7 @@ impl Mind {
             limits.sure.wait().await;
             sleep(PATIENCE).await;
             if !has_begun.get() {
-                tools.say(self.tongue.pick(SLOW));
+                tools.say(self.tongue.texts().meanwhile.slow);
                 // They can say more, and a noise breaks nothing off.
                 is_late.set(true);
                 gives_time.set(true);

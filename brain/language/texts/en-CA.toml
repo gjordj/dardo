@@ -1,0 +1,13 @@
+# Only what is written or said another way in Canada.
+
+[language]
+name = "English (Canada)"
+belongs_to = "en"
+
+[menu_box]
+# en: ${number}
+tokens_cost = "US${number}"
+
+[payment]
+# en: Canceled
+canceled = "Cancelled"

@@ -27,7 +27,7 @@ async fn ends(world: &World, how: Result<(), &str>) {
     if how.is_ok() {
         world.brains.speech_models.replace(vec![speech_model(EAR, true)]);
     }
-    download.end(how.map_err(String::from));
+    download.end(how);
     settle().await;
 }
 

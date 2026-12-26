@@ -1,0 +1,1812 @@
+# With “ଆପଣ”.
+
+[language]
+name = "ଓଡ଼ିଆ"
+quotes = "“{text}”"
+comma = ", "
+and = "{before} ଓ {last}"
+and_of_three = "{before}, ଓ {last}"
+sentences = "{one} {another}"
+decimal = "."
+date = "{day} {month}"
+date_with_year = "{day} {month} {year}"
+months = ["ଜାନୁଆରୀ", "ଫେବୃଆରୀ", "ମାର୍ଚ୍ଚ", "ଅପ୍ରେଲ", "ମଇ", "ଜୁନ", "ଜୁଲାଇ", "ଅଗଷ୍ଟ", "ସେପ୍ଟେମ୍ବର", "ଅକ୍ଟୋବର", "ନଭେମ୍ବର", "ଡିସେମ୍ବର"]
+short_date = "{day} {month}"
+short_months = ["ଜାନୁଆରୀ", "ଫେବୃଆରୀ", "ମାର୍ଚ୍ଚ", "ଅପ୍ରେଲ", "ମଇ", "ଜୁନ", "ଜୁଲାଇ", "ଅଗଷ୍ଟ", "ସେପ୍ଟେମ୍ବର", "ଅକ୍ଟୋବର", "ନଭେମ୍ବର", "ଡିସେମ୍ବର"]
+time = "{hh}:{minute}"
+time_of_twelve = "{hour}:{minute} {half}"
+halves = ["AM", "PM"]
+
+[language.forms]
+one = "n = 1"
+
+[first_steps]
+# en: Tell your Mac what to do
+title = "ଆପଣଙ୍କ Mac କୁ କୁହନ୍ତୁ କ’ଣ କରିବାକୁ ହେବ"
+
+# en: Think with Claude Code
+think = "Claude Code ସାହାଯ୍ୟରେ ଭାବିବା"
+# en: Hear you
+hear = "ଆପଣଙ୍କ କଥା ଶୁଣିବା"
+# en: Click and type for you
+act = "ଆପଣଙ୍କ ପାଇଁ କ୍ଲିକ୍ ଓ ଟାଇପ୍ କରିବା"
+# en: See your screen
+see = "ଆପଣଙ୍କ ସ୍କ୍ରିନ୍ ଦେଖିବା"
+# en: What is sent
+what_is_sent = "କ’ଣ ପଠାଯାଏ"
+
+# en: Install
+install = "ଇନଷ୍ଟଲ୍ କରନ୍ତୁ"
+# en: Install Claude Code
+install_claude = "Claude Code ଇନଷ୍ଟଲ୍ କରନ୍ତୁ"
+# en: Sign in
+sign_in = "ସାଇନ୍ ଇନ୍ କରନ୍ତୁ"
+# en: Allow
+allow = "ଅନୁମତି ଦିଅନ୍ତୁ"
+# en: Open System Settings
+open_system_settings = "System Settings ଖୋଲନ୍ତୁ"
+# en: Restart Dardo
+restart = "Dardo ରିଷ୍ଟାର୍ଟ କରନ୍ତୁ"
+
+[menu_box]
+# en: Starting
+starting = "ଆରମ୍ଭ ହେଉଛି"
+# en: Loading, {percent}%
+loading = "ଲୋଡ୍ ହେଉଛି, {percent}%"
+# en: Needs you
+needs_you = "ଆପଣଙ୍କ ଦରକାର ଅଛି"
+# en: No internet
+offline = "ଇଣ୍ଟରନେଟ୍ ନାହିଁ"
+# en: Muted
+muted = "ମ୍ୟୁଟ୍ ଅଛି"
+# en: Can't hear you
+unheard = "କଥା ଶୁଭୁନାହିଁ"
+# en: Listening
+listening = "ଶୁଣୁଛି"
+# en: Thinking
+thinking = "ଭାବୁଛି"
+# en: Working
+working = "କାମ କରୁଛି"
+# en: Waiting for you
+waits_for_you = "ଆପଣଙ୍କ ଅପେକ୍ଷାରେ"
+# en: Paused
+paused = "ଅଟକି ରହିଛି"
+
+# en: Live
+live = "ଶୁଣିବା"
+# en: Press the keys
+press_the_keys = "ବଟନ୍ ଦବାନ୍ତୁ"
+# en: Try again
+try_again = "ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ"
+# en: Read
+read = "ପଢ଼ନ୍ତୁ"
+# en: Say “open Notes”
+say_something = "“open Notes” କୁହନ୍ତୁ"
+# en: Work behind my windows
+works_behind = "ମୋ ୱିଣ୍ଡୋ ପଛରେ କାମ କରନ୍ତୁ"
+# en: Recording your voice
+records = "ଆପଣଙ୍କ ସ୍ୱର ରେକର୍ଡ ହେଉଛି"
+# en: Settings
+settings = "ସେଟିଂସ୍"
+# en: Open the settings
+open_the_settings = "ସେଟିଂସ୍ ଖୋଲନ୍ତୁ"
+# en: Quit
+quit = "ବନ୍ଦ କରନ୍ତୁ"
+
+# en: Tokens today
+tokens = "ଆଜିର ଟୋକନ୍"
+# en: {read} in, {written} out
+tokens_used = "{read} ପଢ଼ିଲା, {written} ଲେଖିଲା"
+# en: {read} in, {written} out, about {cost}
+tokens_used_and_cost = "{read} ପଢ଼ିଲା, {written} ଲେଖିଲା, ପ୍ରାୟ {cost}"
+# en: ${number}
+tokens_cost = "${number}"
+# en: {tokens} of what it read came from the cache.
+tokens_cached = "ଏହା ଯାହା ପଢ଼ିଲା, ସେଥିରୁ {tokens} କ୍ୟାଶ୍ ମେମୋରିରୁ ଆସିଛି।"
+# en: At API prices.
+tokens_price = "API ର ଦର ଅନୁସାରେ।"
+# en: At API prices. Your plan covers it.
+tokens_price_on_a_plan = "API ର ଦର ଅନୁସାରେ। ଏହା ଆପଣଙ୍କ ପ୍ଲାନରେ ସାମିଲ ଅଛି।"
+
+[light]
+# en: Lit: I hear you
+hears = "ଉଜ୍ଜ୍ୱଳ ଆଲୋକ: ମୁଁ ଆପଣଙ୍କ କଥା ଶୁଣୁଛି"
+# en: This light: I'm thinking
+thinks = "ଏହି ଆଲୋକ: ମୁଁ ଭାବୁଛି"
+# en: Red wifi: no internet. I'll go on when it's back.
+offline = "ନାଲି ୱାଇ-ଫାଇ: ଇଣ୍ଟରନେଟ୍ ନାହିଁ। ତାହା ଫେରିଲେ ମୁଁ କାମ ଜାରି ରଖିବି।"
+# en: Dim: I'm muted. Press {drawn_keys} to talk.
+muted = "କ୍ଷୀଣ ଆଲୋକ: ମୁଁ ମ୍ୟୁଟ୍ ଅଛି। କଥା ହେବାକୁ {drawn_keys} ଦବାନ୍ତୁ।"
+
+[limits]
+# en: {percent}%
+percent = "{percent}%"
+# en: {percent}% used, {until}
+used = "{percent}% ବ୍ୟବହାର ହୋଇଛି, {until}"
+# en: Claude usage: {percent}% of this week, {until}
+of_the_week = "Claude ର ବ୍ୟବହାର: ଏହି ସପ୍ତାହର ଲିମିଟରୁ {percent}%, {until}"
+# en: Claude usage: {percent}% of this hour, {until}
+of_hours.one = "Claude ର ବ୍ୟବହାର: ଏହି ଘଣ୍ଟାର ଲିମିଟରୁ {percent}%, {until}"
+# en: Claude usage: {percent}% of these {count} hours, {until}
+of_hours.other = "Claude ର ବ୍ୟବହାର: ଏହି {count} ଘଣ୍ଟାର ଲିମିଟରୁ {percent}%, {until}"
+# en: Show my Claude usage in the menu bar
+shows = "ମୁଁ Claude କେତେ ବ୍ୟବହାର କରିଛି ତାହା ମେନୁ ବାରରେ ଦେଖାନ୍ତୁ"
+# en: Only with a Claude plan
+no_plan = "କେବଳ Claude ପ୍ଲାନ୍ ଥିଲେ"
+
+[notices]
+# en: Turn on Screen Recording for Dardo
+screen.short = "Dardo ପାଇଁ Screen Recording ଚାଲୁ କରନ୍ତୁ"
+# en: Dardo cannot see the screen. In System Settings > Privacy & Security > Screen & System Audio Recording, turn on Dardo (not your terminal), then quit and reopen Dardo. Already on? Remove it there with - and add this copy with +.
+screen.full = "Dardo ସ୍କ୍ରିନ୍ ଦେଖିପାରୁନାହିଁ। System Settings > Privacy & Security > Screen & System Audio Recording ରେ Dardo ଚାଲୁ କରନ୍ତୁ (ଆପଣଙ୍କ ଟର୍ମିନାଲ୍ ନୁହେଁ), ତା’ପରେ Dardo ବନ୍ଦ କରି ପୁଣି ଖୋଲନ୍ତୁ। ଆଗରୁ ଚାଲୁ ଅଛି? ସେଠାରେ - ଦବାଇ ତାହାକୁ ହଟାନ୍ତୁ ଏବଂ + ଦବାଇ ଏହି କପି ଯୋଗ କରନ୍ତୁ।"
+# en: Turn on Accessibility for Dardo
+accessibility.short = "Dardo ପାଇଁ Accessibility ଚାଲୁ କରନ୍ତୁ"
+# en: Dardo cannot read or use other apps, so no screen is sent and nothing is clicked or typed. In System Settings > Privacy & Security > Accessibility (since macOS 27.3: System & App Protection Override), turn on Dardo (not your terminal). Already on? Remove it there with - and add this copy with +.
+accessibility.full = "Dardo ଅନ୍ୟ ଆପ୍ ପଢ଼ିପାରୁନାହିଁ କିମ୍ବା ବ୍ୟବହାର କରିପାରୁନାହିଁ, ତେଣୁ ସ୍କ୍ରିନ୍ ପଠାଯାଏ ନାହିଁ ଏବଂ କିଛି କ୍ଲିକ୍ କିମ୍ବା ଟାଇପ୍ ହୁଏ ନାହିଁ। System Settings > Privacy & Security > Accessibility ରେ (macOS 27.3 ଠାରୁ: System & App Protection Override) Dardo ଚାଲୁ କରନ୍ତୁ (ଆପଣଙ୍କ ଟର୍ମିନାଲ୍ ନୁହେଁ)। ଆଗରୁ ଚାଲୁ ଅଛି? ସେଠାରେ - ଦବାଇ ତାହାକୁ ହଟାନ୍ତୁ ଏବଂ + ଦବାଇ ଏହି କପି ଯୋଗ କରନ୍ତୁ।"
+# en: Turn on Microphone for Dardo
+microphone.short = "Dardo ପାଇଁ Microphone ଚାଲୁ କରନ୍ତୁ"
+# en: Dardo cannot hear you. In System Settings > Privacy & Security > Microphone, turn on Dardo.
+microphone.full = "Dardo ଆପଣଙ୍କ କଥା ଶୁଣିପାରୁନାହିଁ। System Settings > Privacy & Security > Microphone ରେ Dardo ଚାଲୁ କରନ୍ତୁ।"
+# en: Dardo may use only the apps you chose
+some_apps_only.short = "Dardo କେବଳ ବାଛିଥିବା ଆପ୍ ବ୍ୟବହାର କରିପାରିବ"
+# en: macOS lets Dardo use only the apps you chose, and what it types may get lost. Allow it the whole Mac in System Settings > Privacy & Security > System & App Protection Override, or turn on “Work behind my windows” in the menu to work in one of those apps.
+some_apps_only.full = "macOS Dardo କୁ କେବଳ ଆପଣ ବାଛିଥିବା ଆପ୍ ବ୍ୟବହାର କରିବାକୁ ଦିଏ, ଏବଂ ଏହା ଯାହା ଟାଇପ୍ କରେ ତାହା ହଜିଯାଇପାରେ। System Settings > Privacy & Security > System & App Protection Override ରେ ଏହାକୁ ପୂରା Mac ପାଇଁ ଅନୁମତି ଦିଅନ୍ତୁ, କିମ୍ବା ସେଗୁଡ଼ିକ ମଧ୍ୟରୁ ଗୋଟିଏ ଆପରେ କାମ କରିବାକୁ ମେନୁରେ “ମୋ ୱିଣ୍ଡୋ ପଛରେ କାମ କରନ୍ତୁ” ଚାଲୁ କରନ୍ତୁ।"
+# en: Dardo could not stop for you
+cannot_be_stopped = "ଆପଣ କହିଲେ ମଧ୍ୟ Dardo ଅଟକିପାରିବ ନାହିଁ"
+# en: Your settings file has a mistake
+settings_file = "ଆପଣଙ୍କ ସେଟିଂସ୍ ଫାଇଲରେ ଭୁଲ ଅଛି"
+# en: The model does not start
+model = "ମଡେଲ୍ ଆରମ୍ଭ ହେଉନାହିଁ"
+# en: {who} is not ready
+not_ready = "{who} ପ୍ରସ୍ତୁତ ନୁହେଁ"
+# en: Dardo cannot see the screen
+sees_nothing = "Dardo ସ୍କ୍ରିନ୍ ଦେଖିପାରୁନାହିଁ"
+# en: Dardo stopped
+stopped = "Dardo ବନ୍ଦ ହୋଇଗଲା"
+# en: Dardo stopped. It starts again by itself.
+stopped_because.none = "Dardo ବନ୍ଦ ହୋଇଗଲା। ଏହା ନିଜେ ପୁଣି ଆରମ୍ଭ ହେବ।"
+# en: Dardo stopped. {why} It starts again by itself.
+stopped_because.other = "Dardo ବନ୍ଦ ହୋଇଗଲା। {why} ଏହା ନିଜେ ପୁଣି ଆରମ୍ଭ ହେବ।"
+
+# en: I can't hear you: the lid is closed
+lid.short = "ଆପଣଙ୍କ କଥା ଶୁଭୁନାହିଁ: ଢାଙ୍କୁଣି ବନ୍ଦ ଅଛି"
+# en: With the lid closed, this Mac turns its own microphone off. Connect a headset, pick another microphone in Settings, or open the lid.
+lid.full = "ଢାଙ୍କୁଣି ବନ୍ଦ ଥିଲେ ଏହି Mac ନିଜ ମାଇକ୍ରୋଫୋନ୍ ବନ୍ଦ କରିଦିଏ। ଗୋଟିଏ ହେଡସେଟ୍ ଲଗାନ୍ତୁ, ସେଟିଂସରେ ଅନ୍ୟ ମାଇକ୍ରୋଫୋନ୍ ବାଛନ୍ତୁ, କିମ୍ବା ଢାଙ୍କୁଣି ଖୋଲନ୍ତୁ।"
+# en: This Mac has no microphone: connect one
+no_microphone.short = "Mac ରେ ମାଇକ୍ରୋଫୋନ୍ ନାହିଁ: ଗୋଟିଏ ଲଗାନ୍ତୁ"
+# en: This Mac has no microphone. Connect one, or a headset that has one.
+no_microphone.full = "ଏହି Mac ରେ ମାଇକ୍ରୋଫୋନ୍ ନାହିଁ। ଗୋଟିଏ ମାଇକ୍ରୋଫୋନ୍ ଲଗାନ୍ତୁ, କିମ୍ବା ମାଇକ୍ରୋଫୋନ୍ ଥିବା ହେଡସେଟ୍।"
+# en: No microphone audio
+no_sound = "ମାଇକ୍ରୋଫୋନରୁ ଶବ୍ଦ ଆସୁନାହିଁ"
+# en: Microphone stopped
+microphone_stopped.short = "ମାଇକ୍ରୋଫୋନ୍ ବନ୍ଦ ହୋଇଗଲା"
+# en: The microphone stopped: {why}.
+microphone_stopped.full = "ମାଇକ୍ରୋଫୋନ୍ ବନ୍ଦ ହୋଇଗଲା: {why}।"
+# en: it is gone
+microphone_is_gone = "ତାହା ଆଉ କନେକ୍ଟ ହୋଇନାହିଁ"
+# en: it does not open
+microphone_is_shut = "ତାହା ଚାଲୁ ହେଉନାହିଁ"
+# en: no sound comes from it
+microphone_is_silent = "ସେଥିରୁ କୌଣସି ଆୱାଜ ଆସୁନାହିଁ"
+# en: it gives sound in a format of its own
+microphone_is_strange = "ତାହାର ଆୱାଜ ଅଲଗା ଫର୍ମାଟରେ ଆସୁଛି"
+# en: Live waits for the microphone
+waits_for_microphone.short = "ମାଇକ୍ରୋଫୋନ୍ ଫେରିବାର ଅପେକ୍ଷାରେ"
+# en: The microphone stopped: {why}. Live goes on when it is back.
+waits_for_microphone.full = "ମାଇକ୍ରୋଫୋନ୍ ବନ୍ଦ ହୋଇଗଲା: {why}। ତାହା ଫେରିଲେ ଶୁଣିବା ପୁଣି ଆରମ୍ଭ ହେବ।"
+# en: Live waits for its speech model
+waits_for_speech_model.short = "ଶୁଣିବା ପାଇଁ ସ୍ପିଚ୍ ମଡେଲର ଅପେକ୍ଷାରେ"
+# en: The speech model is on its way. With it this Mac writes down what you say.
+waits_for_speech_model.full = "ସ୍ପିଚ୍ ମଡେଲ୍ ଡାଉନଲୋଡ୍ ହେଉଛି। ଏହାର ସାହାଯ୍ୟରେ ଏହି Mac ଆପଣଙ୍କ କଥା ଲେଖିନିଏ।"
+# en: The speech model did not come: {why}. I try again by myself.
+speech_model_failed = "ସ୍ପିଚ୍ ମଡେଲ୍ ଡାଉନଲୋଡ୍ ହେଲା ନାହିଁ: {why}। ମୁଁ ନିଜେ ପୁଣି ଚେଷ୍ଟା କରିବି।"
+# en: it needs {gigabytes} GB of free space on the disk
+speech_model_needs_room = "ଡିସ୍କରେ {gigabytes} GB ଖାଲି ଜାଗା ଦରକାର"
+# en: the connection broke
+speech_model_was_cut_off = "କନେକ୍ସନ୍ କଟିଗଲା"
+# en: what came was not the model
+speech_model_was_another = "ଯାହା ଆସିଲା ତାହା ସେହି ମଡେଲ୍ ନୁହେଁ"
+# en: Live stopped
+live_stopped = "ଶୁଣିବା ବନ୍ଦ ହୋଇଗଲା"
+# en: No model runs Live
+nobody_runs_live.short = "ଶୁଣିବା ପାଇଁ କୌଣସି ମଡେଲ୍ ନାହିଁ"
+# en: Name one as live_provider in ~/.config/dardo/config.toml, or hold the talk keys while you speak.
+nobody_runs_live.full = "~/.config/dardo/config.toml ରେ live_provider ଭାବରେ ଗୋଟିଏ ମଡେଲର ନାମ ଲେଖନ୍ତୁ, କିମ୍ବା କହିବା ସମୟରେ କଥା ହେବା ବଟନଗୁଡ଼ିକ ଦବାଇ ରଖନ୍ତୁ।"
+# en: Your voice stays here: Live is off
+keeps_voice = "ଆପଣଙ୍କ ସ୍ୱର ଏଠାରେ ରୁହେ: ଶୁଣିବା ବନ୍ଦ ଅଛି"
+# en: Live with {live} hears your voice, and you chose {writes_down} so that it stays on this Mac. Name another live_provider or stt in ~/.config/dardo/config.toml.
+keeps_voice_because = "ସବୁବେଳେ ଶୁଣିବାକୁ ହେଲେ ଆପଣଙ୍କ ସ୍ୱର {live} ପାଖକୁ ଯିବ, କିନ୍ତୁ ତାହା ଏହି Mac ରେ ରହୁ ବୋଲି ଆପଣ {writes_down} ବାଛିଛନ୍ତି। ~/.config/dardo/config.toml ରେ ଅନ୍ୟ ଗୋଟିଏ live_provider କିମ୍ବା stt ଲେଖନ୍ତୁ।"
+# en: {who} uses the microphone
+on_a_call = "{who} ମାଇକ୍ରୋଫୋନ୍ ବ୍ୟବହାର କରୁଛି"
+# en: {who} uses the microphone. I'll listen again after that.
+hears_after_the_call = "{who} ମାଇକ୍ରୋଫୋନ୍ ବ୍ୟବହାର କରୁଛି। ତା’ପରେ ମୁଁ ପୁଣି ଶୁଣିବି।"
+# en: A call
+a_call = "ଗୋଟିଏ କଲ୍"
+# en: Another app
+another_app = "ଅନ୍ୟ ଗୋଟିଏ ଆପ୍"
+
+# en: Listening
+listening = "ଶୁଣୁଛି"
+# en: Muted. Unmute it in the menu of Dardo.
+muted = "ମ୍ୟୁଟ୍ ଅଛି। Dardo ର ମେନୁରୁ ଅନମ୍ୟୁଟ୍ କରନ୍ତୁ।"
+# en: Muted. Press {drawn_keys} to unmute.
+muted_with_keys = "ମ୍ୟୁଟ୍ ଅଛି। ଅନମ୍ୟୁଟ୍ କରିବାକୁ {drawn_keys} ଦବାନ୍ତୁ।"
+
+# en: First see what is sent
+first_see = "ପ୍ରଥମେ ଦେଖନ୍ତୁ କ’ଣ ପଠାଯାଏ"
+# en: Still starting
+still_starting = "ଏବେ ବି ଆରମ୍ଭ ହେଉଛି"
+
+# en: Could not save your settings
+settings_not_saved.short = "ଆପଣଙ୍କ ସେଟିଂସ୍ ସେଭ୍ ହୋଇପାରିଲା ନାହିଁ"
+# en: Dardo could not save your settings: {why}.
+settings_not_saved.full = "Dardo ଆପଣଙ୍କ ସେଟିଂସ୍ ସେଭ୍ କରିପାରିଲା ନାହିଁ: {why}।"
+# en: Could not save what it remembers
+memory_not_saved.short = "ମନେ ରଖିଥିବା କଥା ସେଭ୍ ହୋଇପାରିଲା ନାହିଁ"
+# en: Dardo could not save what it remembers: {why}.
+memory_not_saved.full = "Dardo ମନେ ରଖିଥିବା କଥା ସେଭ୍ କରିପାରିଲା ନାହିଁ: {why}।"
+# en: Could not save what you say
+voice_not_saved.short = "ଆପଣଙ୍କ ସ୍ୱର ସେଭ୍ ହୋଇପାରିଲା ନାହିଁ"
+# en: Dardo could not save what you say: {why}.
+voice_not_saved.full = "Dardo ଆପଣଙ୍କ ସ୍ୱର ସେଭ୍ କରିପାରିଲା ନାହିଁ: {why}।"
+# en: Could not delete the record
+record_not_deleted.short = "ହିଷ୍ଟ୍ରି ଡିଲିଟ୍ ହୋଇପାରିଲା ନାହିଁ"
+# en: Dardo cannot delete the record: {why}.
+record_not_deleted.full = "Dardo ହିଷ୍ଟ୍ରି ଡିଲିଟ୍ କରିପାରିଲା ନାହିଁ: {why}।"
+# en: Could not delete what is recorded
+voice_not_deleted.short = "ରେକର୍ଡିଂ ଡିଲିଟ୍ ହୋଇପାରିଲା ନାହିଁ"
+# en: Dardo could not delete what is recorded: {why}.
+voice_not_deleted.full = "Dardo ରେକର୍ଡିଂ ଡିଲିଟ୍ କରିପାରିଲା ନାହିଁ: {why}।"
+# en: Could not delete all
+not_all_deleted = "ସବୁକିଛି ଡିଲିଟ୍ ହୋଇପାରିଲା ନାହିଁ"
+# en: Dardo cannot delete its notes: {why}.
+notes_not_deleted = "Dardo ନିଜର ନୋଟ୍ ଡିଲିଟ୍ କରିପାରିଲା ନାହିଁ: {why}।"
+# en: Dardo cannot delete the diary: {why}.
+diary_not_deleted = "Dardo ଡାଏରୀ ଡିଲିଟ୍ କରିପାରିଲା ନାହିଁ: {why}।"
+# en: Dardo cannot delete the old list of tasks: {why}.
+tasks_not_deleted = "Dardo କାମର ପୁରୁଣା ଲିଷ୍ଟ ଡିଲିଟ୍ କରିପାରିଲା ନାହିଁ: {why}।"
+
+# en: Report this
+report_it = "ଏହାକୁ ରିପୋର୍ଟ କରନ୍ତୁ"
+
+# en: 🎉 Updated to {version}
+updated = "🎉 {version} କୁ ଅପଡେଟ୍ ହୋଇଗଲା"
+# en: 🎉 Updated to {version}. Still muted: press {drawn_keys} to unmute
+updated_and_muted = "🎉 {version} କୁ ଅପଡେଟ୍ ହୋଇଗଲା। ଏବେ ବି ମ୍ୟୁଟ୍ ଅଛି: ଅନମ୍ୟୁଟ୍ କରିବାକୁ {drawn_keys} ଦବାନ୍ତୁ"
+# en: Dardo cannot update itself here
+cannot_update = "Dardo ଏଠାରେ ନିଜକୁ ଅପଡେଟ୍ କରିପାରିବ ନାହିଁ"
+# en: Version {version} is out, and Dardo cannot update itself where it is. Quit it, move it to Applications and open it there.
+move_it = "ଭର୍ସନ୍ {version} ଆସିଗଲାଣି, ଏବଂ Dardo ଯେଉଁଠାରେ ଅଛି ସେଠାରେ ନିଜକୁ ଅପଡେଟ୍ କରିପାରିବ ନାହିଁ। ଏହାକୁ ବନ୍ଦ କରନ୍ତୁ, Applications ଫୋଲ୍ଡରକୁ ନେଇଯାଆନ୍ତୁ ଏବଂ ସେଠାରୁ ଖୋଲନ୍ତୁ।"
+# en: Version {version} is out, and Dardo cannot update itself where it is. Quit it, copy it to a folder “Applications” in your home folder and open it there.
+move_it_home = "ଭର୍ସନ୍ {version} ଆସିଗଲାଣି, ଏବଂ Dardo ଯେଉଁଠାରେ ଅଛି ସେଠାରେ ନିଜକୁ ଅପଡେଟ୍ କରିପାରିବ ନାହିଁ। ଏହାକୁ ବନ୍ଦ କରନ୍ତୁ, ଆପଣଙ୍କ ହୋମ୍ ଫୋଲ୍ଡରରେ “Applications” ନାମର ଗୋଟିଏ ଫୋଲ୍ଡରକୁ କପି କରନ୍ତୁ ଏବଂ ସେଠାରୁ ଖୋଲନ୍ତୁ।"
+
+[claude]
+# en: Claude Code is not here yet
+is_missing = "Claude Code ଏପର୍ଯ୍ୟନ୍ତ ଏଠାରେ ନାହିଁ"
+# en: Sign in to Claude Code
+is_signed_out = "Claude Code ରେ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ"
+# en: Could not add Dardo to Claude Code
+was_not_told = "Claude Code ରେ Dardo ଯୋଗ ହେଲା ନାହିଁ"
+
+# en: Dardo thinks with Claude Code, which is not on this Mac yet. It needs a paid Claude plan.
+needs_it = "Dardo ଭାବିବା ପାଇଁ Claude Code ର ସାହାଯ୍ୟ ନିଏ, ଯାହା ଏପର୍ଯ୍ୟନ୍ତ ଏହି Mac ରେ ନାହିଁ। ସେଥିପାଇଁ Claude ର ପେଡ୍ ପ୍ଲାନ୍ ଦରକାର।"
+# en: Claude Code comes from Anthropic. When it is here, your browser opens so that you can sign in.
+comes = "Claude Code କୁ Anthropic ତିଆରି କରେ। ତାହା ଇନଷ୍ଟଲ୍ ହୋଇଗଲେ ଆପଣଙ୍କ ବ୍ରାଉଜର୍ ଖୋଲିବ, ଯେପରି ଆପଣ ସାଇନ୍ ଇନ୍ କରିପାରିବେ।"
+# en: Claude Code is not here yet. {why}
+did_not_come = "Claude Code ଏପର୍ଯ୍ୟନ୍ତ ଏଠାରେ ନାହିଁ। {why}"
+# en: Dardo thinks with Claude Code. Sign in with your Claude plan.
+needs_an_account = "Dardo ଭାବିବା ପାଇଁ Claude Code ର ସାହାଯ୍ୟ ନିଏ। ଆପଣଙ୍କ Claude ପ୍ଲାନ୍ ବ୍ୟବହାର କରି ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।"
+# en: {why} Dardo thinks with Claude Code, which needs a paid Claude plan. Sign in again.
+did_not_sign_in = "{why} Dardo ଭାବିବା ପାଇଁ Claude Code ର ସାହାଯ୍ୟ ନିଏ, ଯାହା ପାଇଁ Claude ର ପେଡ୍ ପ୍ଲାନ୍ ଦରକାର। ପୁଣି ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।"
+
+# en: Dardo does not find it.
+not_found = "Dardo କୁ ତାହା ମିଳୁନାହିଁ।"
+# en: There is no bash here.
+no_bash = "ଏଠାରେ bash ନାହିଁ।"
+# en: Its installer ended without it.
+ended_without_it = "ଏହାର ଇନଷ୍ଟଲର୍ ବନ୍ଦ ହୋଇଗଲା, କିନ୍ତୁ Claude Code ଇନଷ୍ଟଲ୍ ହେଲା ନାହିଁ।"
+# en: This Mac does not reach claude.ai.
+unreachable = "ଏହି Mac claude.ai ପର୍ଯ୍ୟନ୍ତ ପହଞ୍ଚିପାରୁନାହିଁ।"
+# en: It takes too long.
+too_slow = "ଏଥିରେ ବହୁତ ବେଶୀ ସମୟ ଲାଗୁଛି।"
+# en: It does not start: {why}.
+does_not_start = "ଏହା ଆରମ୍ଭ ହେଉନାହିଁ: {why}।"
+# en: Nobody signed in.
+nobody_signed_in = "କେହି ସାଇନ୍ ଇନ୍ କରିନାହାନ୍ତି।"
+# en: Its installer says: {said}
+installer_says = "ଏହାର ଇନଷ୍ଟଲର୍ କହୁଛି: {said}"
+# en: Its installer does not say why.
+installer_does_not_say = "ଏହାର ଇନଷ୍ଟଲର୍ କାରଣ କହୁନାହିଁ।"
+# en: Claude Code says: {said}
+says = "Claude Code କହୁଛି: {said}"
+# en: Claude Code does not say why.
+does_not_say = "Claude Code କାରଣ କହୁନାହିଁ।"
+
+[unseen]
+# en: macOS lets Dardo see your screen, but no picture of it has come.
+none_came = "macOS Dardo କୁ ଆପଣଙ୍କ ସ୍କ୍ରିନ୍ ଦେଖିବାକୁ ଦେଉଛି, କିନ୍ତୁ ସ୍କ୍ରିନର କୌଣସି ଛବି ଆସିନାହିଁ।"
+# en: macOS sends pictures of your screen that Dardo cannot read.
+cannot_be_read = "macOS ଆପଣଙ୍କ ସ୍କ୍ରିନର ଯେଉଁ ଛବି ପଠାଉଛି, ତାହା Dardo ପଢ଼ିପାରୁନାହିଁ।"
+# en: What does not need to see it still works, such as opening an app.
+still_works = "ଯେଉଁ କାମ ପାଇଁ ସ୍କ୍ରିନ୍ ଦେଖିବା ଦରକାର ନାହିଁ, ତାହା ଏବେ ବି ହୁଏ, ଯେପରି କୌଣସି ଆପ୍ ଖୋଲିବା।"
+
+# en: I asked for a picture
+asked = "ମୁଁ ଗୋଟିଏ ଛବି ମାଗିଲି"
+# en: I asked for a picture of {picture} of a screen of {screen}
+asked_for = "ମୁଁ {screen} ସାଇଜର ସ୍କ୍ରିନର {picture} ସାଇଜର ଗୋଟିଏ ଛବି ମାଗିଲି"
+# en: {asked}: none came in {count} second
+none_in.one = "{asked}: {count} ସେକେଣ୍ଡରେ କୌଣସି ଛବି ଆସିଲା ନାହିଁ"
+# en: {asked}: none came in {count} seconds
+none_in.other = "{asked}: {count} ସେକେଣ୍ଡରେ କୌଣସି ଛବି ଆସିଲା ନାହିଁ"
+# en: {asked}: what came cannot be read
+came_unreadable = "{asked}: ଯାହା ଆସିଲା ତାହା ପଢ଼ିହେଉନାହିଁ"
+# en: macOS failed to record the screen, and I asked again
+asked_again = "macOS ସ୍କ୍ରିନ୍ ରେକର୍ଡ କରିପାରିଲା ନାହିଁ, ଏବଂ ମୁଁ ପୁଣି ଛବି ମାଗିଲି"
+
+# en: I see your screen now.
+sees_now = "ଏବେ ମୁଁ ଆପଣଙ୍କ ସ୍କ୍ରିନ୍ ଦେଖିପାରୁଛି।"
+
+# en: macOS could not record the screen. Quit and open Dardo again.
+record_failed = "macOS ସ୍କ୍ରିନ୍ ରେକର୍ଡ କରିପାରିଲା ନାହିଁ। Dardo ବନ୍ଦ କରି ପୁଣି ଖୋଲନ୍ତୁ।"
+# en: The app that Dardo looks at shows no window.
+no_window = "Dardo ଯେଉଁ ଆପ୍ ଦେଖୁଛି, ତାହାର କୌଣସି ୱିଣ୍ଡୋ ଦେଖାଯାଉନାହିଁ।"
+# en: The app that Dardo looks at is closed.
+app_ended = "Dardo ଯେଉଁ ଆପ୍ ଦେଖୁଥିଲା, ତାହା ବନ୍ଦ ଅଛି।"
+# en: macOS stopped it: {says}
+record_stopped = "macOS ଏହାକୁ ଅଟକାଇଦେଲା: {says}"
+
+# en: Allow Accessibility to share the screen
+needs_accessibility = "ସ୍କ୍ରିନ୍ ସେୟାର କରିବାକୁ Accessibility ର ଅନୁମତି ଦିଅନ୍ତୁ"
+# en: Something asks for a password, so Dardo does not look at the screen. Close it to go on, or say “escape”.
+something_asks = "କୌଣସି ଜିନିଷ ପାସୱାର୍ଡ ମାଗୁଛି, ତେଣୁ Dardo ସ୍କ୍ରିନ୍ ଦେଖୁନାହିଁ। ଆଗକୁ ବଢ଼ିବାକୁ ତାହାକୁ ବନ୍ଦ କରନ୍ତୁ, କିମ୍ବା “escape” କୁହନ୍ତୁ।"
+# en: The app in front is busy, and Dardo waits: a field in it is for nobody to see.
+app_is_busy = "ସାମ୍ନାରେ ଥିବା ଆପ୍ ବ୍ୟସ୍ତ ଅଛି, ତେଣୁ Dardo ଅପେକ୍ଷା କରୁଛି: ସେଥିରେ ଏପରି ଏକ ଫିଲ୍ଡ ଅଛି ଯାହା କାହାରି ଦେଖିବା କଥା ନୁହେଁ।"
+# en: Screen paused: a password field is focused
+in_a_password_field = "ସ୍କ୍ରିନ୍ ଦେଖିବା ଅଟକି ରହିଛି: ଆପଣ ପାସୱାର୍ଡ ଫିଲ୍ଡରେ ଅଛନ୍ତି"
+# en: Dardo can't check this page for password fields. Click into the page to continue.
+page_unknown = "ଏହି ପେଜରେ ପାସୱାର୍ଡ ଫିଲ୍ଡ ଅଛି କି ନାହିଁ, Dardo ତାହା ଯାଞ୍ଚ କରିପାରୁନାହିଁ। ଆଗକୁ ବଢ଼ିବାକୁ ପେଜରେ କ୍ଲିକ୍ କରନ୍ତୁ।"
+# en: This page is too large to check for password fields. Click into a field to continue.
+page_too_large = "ଏହି ପେଜ୍ ଏତେ ବଡ଼ ଯେ ଏଥିରେ ପାସୱାର୍ଡ ଫିଲ୍ଡ ଅଛି କି ନାହିଁ ତାହା ଯାଞ୍ଚ କରିହେଉନାହିଁ। ଆଗକୁ ବଢ଼ିବାକୁ କୌଣସି ଫିଲ୍ଡରେ କ୍ଲିକ୍ କରନ୍ତୁ।"
+# en: Dardo can't see this page's content, so it can't check it for password fields.
+page_hidden = "ଏହି ପେଜରେ କ’ଣ ଅଛି ତାହା Dardo ଦେଖିପାରୁନାହିଁ, ତେଣୁ ଏଥିରେ ପାସୱାର୍ଡ ଫିଲ୍ଡ ଅଛି କି ନାହିଁ ତାହା ଯାଞ୍ଚ କରିହେଉନାହିଁ।"
+# en: Dardo could not follow the app to another place and tries again. If that does not help, quit and open Dardo again.
+cannot_follow = "Dardo ଆପ୍ ସହିତ ଅନ୍ୟ ଜାଗାକୁ ଯାଇପାରିଲା ନାହିଁ ଏବଂ ପୁଣି ଚେଷ୍ଟା କରୁଛି। ସେଥିରେ ବି କାମ ନ ହେଲେ Dardo ବନ୍ଦ କରି ପୁଣି ଖୋଲନ୍ତୁ।"
+
+[welcome]
+# en: Say “open Notes”
+open = "Notes ଖୋଲିବାକୁ “open Notes” କୁହନ୍ତୁ"
+# en: Say “write a shopping list”
+write = "କିଣାକିଣିର ଲିଷ୍ଟ ଲେଖିବାକୁ “write a shopping list” କୁହନ୍ତୁ"
+# en: Mute me with Control twice, and twice again
+mute_with_control = "Control ଦୁଇଥର ଦବାଇ ମୋତେ ମ୍ୟୁଟ୍ କରନ୍ତୁ, ପୁଣି ଦୁଇଥର ଦବାଇ ଅନମ୍ୟୁଟ୍ କରନ୍ତୁ"
+# en: Mute me with {keys}, and once again
+mute = "{keys} ଦବାଇ ମୋତେ ମ୍ୟୁଟ୍ କରନ୍ତୁ, ଆଉ ଥରେ ଦବାଇ ଅନମ୍ୟୁଟ୍ କରନ୍ତୁ"
+# en: If something fails, say “report this”
+report = "କିଛି କାମ ନ କଲେ “report this” କୁହନ୍ତୁ"
+
+# en: Getting ready to hear you, {percent}%
+loads = "ଆପଣଙ୍କ କଥା ଶୁଣିବାକୁ ପ୍ରସ୍ତୁତି ଚାଲିଛି, {percent}%"
+# en: Dim: I can’t hear you yet
+not_yet = "କ୍ଷୀଣ ଆଲୋକ: ମୁଁ ଏପର୍ଯ୍ୟନ୍ତ ଆପଣଙ୍କ କଥା ଶୁଣିପାରୁନାହିଁ"
+# en: Turn on Dardo
+click_here = "Dardo ଚାଲୁ କରନ୍ତୁ"
+
+# en: I live up here.
+home = "ମୁଁ ଏଇଠି ଉପରେ ରୁହେ।"
+# en: I live up here. {drawn_keys} mutes me.
+home_with_keys = "ମୁଁ ଏଇଠି ଉପରେ ରୁହେ। {drawn_keys} ଦବାଇଲେ ମୁଁ ମ୍ୟୁଟ୍ ହୋଇଯାଏ।"
+# en: My icon does not show in the menu bar.
+no_home = "ମେନୁ ବାରରେ ମୋ ଆଇକନ୍ ଦେଖାଯାଉନାହିଁ।"
+# en: My icon does not show in the menu bar. {drawn_keys} opens my menu.
+no_home_with_keys = "ମେନୁ ବାରରେ ମୋ ଆଇକନ୍ ଦେଖାଯାଉନାହିଁ। {drawn_keys} ଦବାଇଲେ ମୋ ମେନୁ ଖୋଲେ।"
+
+[whats_new]
+# en: What’s new
+title = "ନୂଆ କ’ଣ ଅଛି"
+# en: Say “press Save”: the button is pressed at once
+press_a_button = "“press Save” କୁହନ୍ତୁ: ବଟନ୍ ତୁରନ୍ତ ଦବିଯାଏ"
+# en: See all of Dardo in one window: say “open Dardo’s settings”
+one_window = "“open Dardo’s settings” କୁହନ୍ତୁ ଏବଂ ପୂରା Dardo ଗୋଟିଏ ୱିଣ୍ଡୋରେ ଦେଖନ୍ତୁ"
+# en: Say “remember that I like short answers”
+remember = "ଛୋଟ ଉତ୍ତର ପାଇଁ “remember that I like short answers” କୁହନ୍ତୁ"
+# en: Say “press New Window”: no menu opens
+press_in_a_menu = "“press New Window” କୁହନ୍ତୁ: ମେନୁ ନ ଖୋଲି କାମ ହୋଇଯାଏ"
+# en: Open a note with steps, and say “do what this note says”
+steps_of_a_note = "ନୋଟରେ ଲେଖା ଷ୍ଟେପ୍ କରାଇବାକୁ ତାହା ଖୋଲି “do what this note says” କୁହନ୍ତୁ"
+# en: Press {drawn_keys} to talk
+to_talk = "କଥା ହେବାକୁ {drawn_keys} ଦବାନ୍ତୁ"
+
+[sharing]
+# en: Your screen and your voice stay on this Mac.
+nobody = "ଆପଣଙ୍କ ସ୍କ୍ରିନ୍ ଓ ଆପଣଙ୍କ ସ୍ୱର ଏହି Mac ରେ ହିଁ ରୁହେ।"
+# en: Dardo listens until you mute it. It sends {what} to Claude, on your plan. Your voice stays on this Mac.
+claude_alone = "ଆପଣ ମ୍ୟୁଟ୍ ନ କରିବା ପର୍ଯ୍ୟନ୍ତ Dardo ଶୁଣୁଥାଏ। ଆପଣଙ୍କ ପ୍ଲାନ୍ ଜରିଆରେ ଏହା Claude କୁ ଏସବୁ ପଠାଏ: {what}। ଆପଣଙ୍କ ସ୍ୱର ଏହି Mac ରେ ହିଁ ରୁହେ।"
+# en: While Live is on, Dardo sends {what} to {to}.
+while_live = "ଶୁଣିବା ସମୟରେ Dardo {to} କୁ ଏସବୁ ପଠାଏ: {what}।"
+# en: When you ask for something, Dardo sends {what} to {to}.
+when_asked = "ଆପଣ କିଛି କରିବାକୁ କହିଲେ Dardo {to} କୁ ଏସବୁ ପଠାଏ: {what}।"
+# en: Your voice stays on this Mac.
+voice_stays = "ଆପଣଙ୍କ ସ୍ୱର ଏହି Mac ରେ ହିଁ ରୁହେ।"
+# en: About once an hour Dardo asks GitHub for a newer version, and takes only one that its author signed.
+updates = "ପ୍ରାୟ ପ୍ରତି ଘଣ୍ଟାରେ Dardo GitHub କୁ ପଚାରେ ନୂଆ ଭର୍ସନ୍ ଆସିଛି କି ନାହିଁ, ଏବଂ କେବଳ ସେହି ଭର୍ସନ୍ ନିଏ ଯେଉଁଥିରେ Dardo ନିର୍ମାତାଙ୍କ ଦସ୍ତଖତ ଥାଏ।"
+
+# en: the words it hears
+words = "ଏହାକୁ ଶୁଭୁଥିବା ଶବ୍ଦ"
+# en: what you told it to remember
+remembered = "ଆପଣ ଏହାକୁ ମନେ ରଖିବାକୁ କହିଥିବା କଥା"
+# en: pictures of your screen
+pictures = "ଆପଣଙ୍କ ସ୍କ୍ରିନର ଛବି"
+# en: the windows of {app}
+windows = "{app} ର ୱିଣ୍ଡୋ"
+# en: the text in them
+text_in_them = "ସେଥିରେ ଥିବା ଲେଖା"
+# en: your screen
+screen = "ଆପଣଙ୍କ ସ୍କ୍ରିନ୍"
+# en: the text in it
+text_in_it = "ତା’ ଉପରେ ଥିବା ଲେଖା"
+# en: your voice
+voice = "ଆପଣଙ୍କ ସ୍ୱର"
+# en: what you asked before
+asked_before = "ଆପଣ ଆଗରୁ କରିବାକୁ କହିଥିବା କଥା"
+
+[window]
+# en: Pages
+pages = "ପେଜ୍"
+
+# en: Learn
+learn = "ଶିଖନ୍ତୁ"
+# en: What you can say
+say = "ଆପଣ କ’ଣ କହିପାରିବେ"
+# en: What’s new
+news = "ନୂଆ କ’ଣ ଅଛି"
+
+# en: Yours
+yours = "ଆପଣଙ୍କର"
+# en: My words
+my_words = "ମୋ ଶବ୍ଦ"
+# en: Shortcuts
+shortcuts = "ସର୍ଟକଟ୍"
+# en: History
+history = "ହିଷ୍ଟ୍ରି"
+
+# en: Settings
+settings = "ସେଟିଂସ୍"
+# en: General
+general = "ସାଧାରଣ"
+# en: Before it acts
+before_it_acts = "କିଛି କରିବା ପୂର୍ବରୁ"
+# en: Privacy
+privacy = "ଗୋପନୀୟତା"
+
+# en: {version}, up to date
+up_to_date = "{version}, ଅପ୍-ଟୁ-ଡେଟ୍"
+# en: {version}, could not check
+not_checked = "{version}, ଅପଡେଟ୍ ଯାଞ୍ଚ ହେଲା ନାହିଁ"
+# en: Updating to {version}
+updating = "{version} କୁ ଅପଡେଟ୍ ହେଉଛି"
+# en: {version} is out, get it
+is_out = "{version} ଆସିଲାଣି, ଡାଉନଲୋଡ୍ କରନ୍ତୁ"
+# en: Its home on GitHub
+home = "GitHub ରେ ଏହାର ପେଜ୍"
+
+# en: Search
+search = "ଖୋଜନ୍ତୁ"
+# en: Search what you can say
+search_say = "ଆପଣ କ’ଣ କହିପାରିବେ ତାହା ଖୋଜନ୍ତୁ"
+# en: Search your history
+search_history = "ଆପଣଙ୍କ ହିଷ୍ଟ୍ରିରେ ଖୋଜନ୍ତୁ"
+# en: Back
+back = "ପଛକୁ ଯାଆନ୍ତୁ"
+
+# en: Microphone
+microphone = "ମାଇକ୍ରୋଫୋନ୍"
+# en: System default
+system_default = "ସିଷ୍ଟମ୍ ଡିଫଲ୍ଟ"
+# en: One that is not connected
+not_connected = "ଯାହା ଏବେ କନେକ୍ଟ ହୋଇନାହିଁ"
+# en: Text size of answers
+text_size = "ଉତ୍ତରର ଲେଖା ସାଇଜ୍"
+# en: Standard
+standard = "ସାଧାରଣ"
+# en: Large
+large = "ବଡ଼"
+# en: Extra large
+extra_large = "ବହୁତ ବଡ଼"
+# en: Open at login
+at_login = "ଲଗ୍ ଇନ୍ କଲେ ଖୋଲନ୍ତୁ"
+# en: Could not turn it on: {why}
+at_login_stays_off = "ଏହାକୁ ଚାଲୁ କରିହେଲା ନାହିଁ: {why}"
+# en: Could not turn it off: {why}
+at_login_stays_on = "ଏହାକୁ ବନ୍ଦ କରିହେଲା ନାହିଁ: {why}"
+# en: Approve it in System Settings > General > Login Items & Extensions
+approve_login = "System Settings > General > Login Items & Extensions ରେ ଏହାକୁ ଅନୁମତି ଦିଅନ୍ତୁ"
+# en: Let other programs use Dardo
+programs = "ଅନ୍ୟ ପ୍ରୋଗ୍ରାମକୁ Dardo ବ୍ୟବହାର କରିବାକୁ ଦିଅନ୍ତୁ"
+# en: Add
+add = "ଯୋଗ କରନ୍ତୁ"
+# en: Add to Claude Code
+add_to_claude = "Claude Code ରେ ଯୋଗ କରନ୍ତୁ"
+# en: Added
+added = "ଯୋଗ ହୋଇଛି"
+# en: Show the arrow beside my mouse
+arrow = "ମୋ ମାଉସ୍ ପାଖରେ ତୀର ଦେଖାନ୍ତୁ"
+# en: Show Dardo in screenshots and recordings
+in_screenshots = "ସ୍କ୍ରିନସଟ୍ ଓ ରେକର୍ଡିଂରେ Dardo ଦେଖାନ୍ତୁ"
+# en: Language
+language = "ଭାଷା"
+# en: As this Mac
+as_this_mac = "ଏହି Mac ର ଭାଷା"
+
+# en: When it sends, deletes or closes
+when_it_acts = "ଯେତେବେଳେ ଏହା କିଛି ପଠାଏ, ଡିଲିଟ୍ କରେ କିମ୍ବା ବନ୍ଦ କରେ"
+# en: Count down
+count_down = "କାଉଣ୍ଟଡାଉନ୍"
+# en: Ask me
+ask_me = "ମୋତେ ପଚାରନ୍ତୁ"
+# en: At once
+at_once = "ତୁରନ୍ତ"
+# en: Seconds to cancel
+to_cancel = "ବାତିଲ କରିବା ସମୟ"
+# en: {count} second
+seconds.one = "{count} ସେକେଣ୍ଡ"
+# en: {count} seconds
+seconds.other = "{count} ସେକେଣ୍ଡ"
+# en: What it does without asking me
+without_asking = "ମୋତେ ନ ପଚାରି ଏହା କ’ଣ କରିବ"
+# en: Send messages
+sends = "ମେସେଜ୍ ପଠାଇବା"
+# en: Pay
+pays = "ପେମେଣ୍ଟ କରିବା"
+# en: Only what you asked for, always with 3 seconds to say “cancel”
+how_it_pays = "କେବଳ ଆପଣ ଯାହା କହିଛନ୍ତି, ଏବଂ “cancel” କହି ଅଟକାଇବା ପାଇଁ ସବୁବେଳେ 3 ସେକେଣ୍ଡ"
+# en: Type passwords
+signs_in = "ପାସୱାର୍ଡ ଟାଇପ୍ କରିବା"
+
+# en: Keep what I ask, what came of it and small pictures, for 14 days
+keep = "ମୁଁ କହିଥିବା କଥା, ତାହାର ଫଳ ଓ ଛୋଟ ଛବି 14 ଦିନ ରଖନ୍ତୁ"
+# en: Small pictures of the apps and pages that it opened. They stay on this Mac.
+pictures = "ଏହା ଖୋଲିଥିବା ଆପ୍ ଓ ପେଜର ଛୋଟ ଛବି। ସେଗୁଡ଼ିକ ଏହି Mac ରେ ହିଁ ରୁହେ।"
+# en: Record my voice, for 7 days
+record = "ମୋ ସ୍ୱର ରେକର୍ଡ କରି 7 ଦିନ ରଖନ୍ତୁ"
+# en: Less than a minute recorded
+recorded.none = "ଏକ ମିନିଟରୁ କମ୍ ରେକର୍ଡ ହୋଇଛି"
+# en: {count} minute recorded
+recorded.one = "{count} ମିନିଟ୍ ରେକର୍ଡ ହୋଇଛି"
+# en: {count} minutes recorded
+recorded.other = "{count} ମିନିଟ୍ ରେକର୍ଡ ହୋଇଛି"
+# en: Delete what is recorded
+delete_recorded = "ରେକର୍ଡିଂ ଡିଲିଟ୍ କରନ୍ତୁ"
+# en: What is sent
+what_is_sent = "କ’ଣ ପଠାଯାଏ"
+# en: Read
+read = "ପଢ଼ନ୍ତୁ"
+# en: Read what is sent
+read_what_is_sent = "କ’ଣ ପଠାଯାଏ ତାହା ପଢ଼ନ୍ତୁ"
+
+# en: Add a word
+add_a_word = "ଗୋଟିଏ ଶବ୍ଦ ଯୋଗ କରନ୍ତୁ"
+# en: Add a shortcut
+add_a_shortcut = "ଗୋଟିଏ ସର୍ଟକଟ୍ ଯୋଗ କରନ୍ତୁ"
+# en: When I say {says}, {means}
+when_i_say = "ମୁଁ {says} କହିଲେ {means}"
+# en: mail
+like_says = "mail"
+# en: open Gmail
+like_means = "open Gmail"
+# en: Write it like this: {example}
+write_like = "ଏହିପରି ଲେଖନ୍ତୁ: {example}"
+# en: “One”, “two”, “three” …
+numbers = "“One”, “two”, “three” …"
+# en: That tab of the terminal
+that_tab = "ଟର୍ମିନାଲର ସେହି ଟାବ୍"
+# en: Change it
+change_it = "ବଦଳାନ୍ତୁ"
+# en: Remove {it}
+remove = "{it} ହଟାନ୍ତୁ"
+
+# en: What you asked for
+you_asked_for = "ଆପଣ ଯାହା କହିଛନ୍ତି"
+# en: Nothing yet
+nothing_yet = "ଏପର୍ଯ୍ୟନ୍ତ କିଛି ନାହିଁ"
+# en: Nothing has these words
+none_found = "ଏହି ଶବ୍ଦ କେଉଁଠି ମିଳିଲା ନାହିଁ"
+# en: Delete all
+delete_all = "ସବୁ ଡିଲିଟ୍ କରନ୍ତୁ"
+# en: Delete the history, its memory and all recordings?
+deletes_all = "ହିଷ୍ଟ୍ରି, ମନେ ରଖିଥିବା କଥା ଓ ସବୁ ରେକର୍ଡିଂ ଡିଲିଟ୍ କରିବେ?"
+# en: Delete
+delete = "ଡିଲିଟ୍ କରନ୍ତୁ"
+# en: Cancel
+cancel = "ବାତିଲ କରନ୍ତୁ"
+# en: Copy
+copy = "କପି କରନ୍ତୁ"
+# en: Show what it would do
+rehearse = "ଏହା କ’ଣ କରିବ ଦେଖାନ୍ତୁ"
+# en: Asked
+was_asked = "କୁହାଯାଇଛି"
+# en: Said
+was_said = "ମୁହଁରେ କହିଛନ୍ତି"
+# en: Typed
+was_typed = "ଟାଇପ୍ କରି କହିଛନ୍ତି"
+# en: Started again
+went_on = "ପୁଣି ଆରମ୍ଭ ହୋଇଛି"
+# en: {day} {time}
+when.none = "{day} {time}"
+# en: {day} {time}, in {app}
+when.other = "{day} {time}, {app} ରେ"
+# en: Took
+took = "ସମୟ ଲାଗିଲା"
+
+[keys]
+# en: Control twice
+control_twice = "Control ଦୁଇଥର"
+# en: Esc twice
+esc_twice = "Esc ଦୁଇଥର"
+# en: {key} twice
+twice = "{key} ଦୁଇଥର"
+
+# en: Mute and unmute
+mutes = "ମ୍ୟୁଟ୍ ଓ ଅନମ୍ୟୁଟ୍ କରନ୍ତୁ"
+# en: Other keys…
+others = "ଅନ୍ୟ ବଟନ୍…"
+# en: Press {drawn_keys}
+press = "{drawn_keys} ଦବାନ୍ତୁ"
+# en: Cancel
+cancel = "ବାତିଲ କରନ୍ତୁ"
+# en: Press Control twice to mute, and twice again to unmute. To say one thing while muted, keep it down the second time.
+how_with_control = "ମ୍ୟୁଟ୍ କରିବାକୁ Control ଦୁଇଥର ଦବାନ୍ତୁ, ଅନମ୍ୟୁଟ୍ କରିବାକୁ ପୁଣି ଦୁଇଥର। ମ୍ୟୁଟ୍ ଥିବା ବେଳେ କେବଳ ଗୋଟିଏ କଥା କହିବାକୁ ହେଲେ ଦ୍ୱିତୀୟ ଥର ତାହାକୁ ଦବାଇ ରଖନ୍ତୁ।"
+# en: Press {keys} to mute, and once more to unmute. To say one thing while muted, hold them down.
+how = "ମ୍ୟୁଟ୍ କରିବାକୁ {keys} ଦବାନ୍ତୁ, ଅନମ୍ୟୁଟ୍ କରିବାକୁ ଆଉ ଥରେ। ମ୍ୟୁଟ୍ ଥିବା ବେଳେ କେବଳ ଗୋଟିଏ କଥା କହିବାକୁ ହେଲେ ସେଗୁଡ଼ିକ ଦବାଇ ରଖନ୍ତୁ।"
+
+# en: Press another key with them, such as Space or a letter.
+one_alone = "ଏହା ସହିତ ଆଉ ଗୋଟିଏ ବଟନ୍ ଦବାନ୍ତୁ, ଯେପରି Space କିମ୍ବା କୌଣସି ଅକ୍ଷର।"
+# en: Esc is kept for stopping: Esc twice always stops everything.
+stops = "Esc ଅଟକାଇବା ପାଇଁ ଅଛି: Esc ଦୁଇଥର ଦବାଇଲେ ସବୁବେଳେ ସବୁକିଛି ଅଟକିଯାଏ।"
+# en: {keys} is already a Dardo shortcut. Each one needs its own keys.
+are_ours = "{keys} ଆଗରୁ Dardo ର ଗୋଟିଏ ସର୍ଟକଟ୍। ପ୍ରତ୍ୟେକ ସର୍ଟକଟର ନିଜର ବଟନ୍ ଦରକାର।"
+# en: Add ⌃, ⌥ or ⌘ so normal typing never triggers it.
+would_type = "⌃, ⌥ କିମ୍ବା ⌘ ଯୋଗ କରନ୍ତୁ, ଯେପରି ସାଧାରଣ ଟାଇପିଂରେ ସର୍ଟକଟ୍ କେବେ ଚାଲୁ ହେବ ନାହିଁ।"
+# en: {keys} is used by macOS for {does}.
+are_of_macos = "{does} macOS {keys} ବ୍ୟବହାର କରେ।"
+# en: macOS starts its own dictation with Control twice. Pick other keys, or turn that off in System Settings > Keyboard.
+dictates = "Control ଦୁଇଥର ଦବାଇଲେ macOS ନିଜର ଡିକ୍ଟେସନ୍ ଆରମ୍ଭ କରେ। ଅନ୍ୟ ବଟନ୍ ବାଛନ୍ତୁ, କିମ୍ବା System Settings > Keyboard ରେ ତାହା ବନ୍ଦ କରନ୍ତୁ।"
+# en: Another app uses {keys}. Pick other keys.
+are_taken = "ଅନ୍ୟ ଗୋଟିଏ ଆପ୍ {keys} ବ୍ୟବହାର କରେ। ଅନ୍ୟ ବଟନ୍ ବାଛନ୍ତୁ।"
+
+[keys.names]
+# en: Control
+control = "Control"
+# en: Option
+option = "Option"
+# en: Shift
+shift = "Shift"
+# en: Command
+command = "Command"
+# en: Space
+space = "Space"
+# en: Return
+returns = "Return"
+# en: Tab
+tab = "Tab"
+# en: Esc
+esc = "Esc"
+# en: Delete
+delete = "Delete"
+# en: Fwd Delete
+forward_delete = "Fwd Delete"
+# en: Home
+home = "Home"
+# en: End
+end = "End"
+# en: Page Up
+page_up = "Page Up"
+# en: Page Down
+page_down = "Page Down"
+# en: Caps Lock
+caps_lock = "Caps Lock"
+# en: Help
+help = "Help"
+# en: Mute
+mute = "ମ୍ୟୁଟ୍"
+# en: Volume Up
+volume_up = "ଭଲ୍ୟୁମ୍ ବଢ଼ାନ୍ତୁ"
+# en: Volume Down
+volume_down = "ଭଲ୍ୟୁମ୍ କମାନ୍ତୁ"
+# en: Brightness Up
+brightness_up = "ବ୍ରାଇଟନେସ୍ ବଢ଼ାନ୍ତୁ"
+# en: Brightness Down
+brightness_down = "ବ୍ରାଇଟନେସ୍ କମାନ୍ତୁ"
+# en: Play/Pause
+play = "ଚଲାନ୍ତୁ/ଅଟକାନ୍ତୁ"
+# en: Next Track
+next_track = "ପରବର୍ତ୍ତୀ ଟ୍ରାକ୍"
+# en: Previous Track
+previous_track = "ପୂର୍ବବର୍ତ୍ତୀ ଟ୍ରାକ୍"
+# en: Key {number}
+numbered = "ବଟନ୍ {number}"
+
+[keys.used_for]
+# en: Spotlight
+spotlight = "Spotlight ଖୋଲିବା ପାଇଁ"
+# en: switching the keyboard
+switching_the_keyboard = "କୀବୋର୍ଡ ବଦଳାଇବା ପାଇଁ"
+# en: Finder search
+searching_in_finder = "Finder ରେ ଖୋଜିବା ପାଇଁ"
+# en: Emoji & Symbols
+emoji = "ଇମୋଜି ଓ ଚିହ୍ନ ଲେଖିବା ପାଇଁ"
+# en: the app switcher
+switching_the_app = "ଆପ୍ ବଦଳାଇବା ପାଇଁ"
+# en: switching windows
+switching_the_window = "ୱିଣ୍ଡୋ ବଦଳାଇବା ପାଇଁ"
+# en: Quit
+quitting = "ଆପ୍ ବନ୍ଦ କରିବା ପାଇଁ"
+# en: Log Out
+logging_out = "ଲଗ୍ ଆଉଟ୍ କରିବା ପାଇଁ"
+# en: Lock Screen
+locking_the_screen = "ସ୍କ୍ରିନ୍ ଲକ୍ କରିବା ପାଇଁ"
+# en: Close Window
+closing_the_window = "ୱିଣ୍ଡୋ ବନ୍ଦ କରିବା ପାଇଁ"
+# en: Hide
+hiding = "ଆପ୍ ଲୁଚାଇବା ପାଇଁ"
+# en: Hide Others
+hiding_the_others = "ଅନ୍ୟ ଆପଗୁଡ଼ିକ ଲୁଚାଇବା ପାଇଁ"
+# en: Minimize
+minimizing = "ୱିଣ୍ଡୋ ମିନିମାଇଜ୍ କରିବା ପାଇଁ"
+# en: Settings in every app
+opening_the_settings = "ପ୍ରତ୍ୟେକ ଆପର ସେଟିଂସ୍ ଖୋଲିବା ପାଇଁ"
+# en: Full Screen
+filling_the_screen = "ଫୁଲ୍ ସ୍କ୍ରିନ୍ କରିବା ପାଇଁ"
+# en: Copy
+copying = "କପି କରିବା ପାଇଁ"
+# en: Paste
+pasting = "ପେଷ୍ଟ କରିବା ପାଇଁ"
+# en: Cut
+cutting = "କଟ୍ କରିବା ପାଇଁ"
+# en: Undo
+undoing = "ଶେଷ ପରିବର୍ତ୍ତନ ଫେରାଇବା ପାଇଁ"
+# en: Redo
+redoing = "ଫେରାଇଥିବା ପରିବର୍ତ୍ତନ ପୁଣି କରିବା ପାଇଁ"
+# en: Select All
+selecting_all = "ସବୁକିଛି ବାଛିବା ପାଇଁ"
+# en: Save
+saving = "ସେଭ୍ କରିବା ପାଇଁ"
+# en: Print
+printing = "ପ୍ରିଣ୍ଟ କରିବା ପାଇଁ"
+# en: New
+making_a_new_one = "କିଛି ନୂଆ ତିଆରି କରିବା ପାଇଁ"
+# en: Open
+opening = "ଫାଇଲ୍ ଖୋଲିବା ପାଇଁ"
+# en: Find
+finding = "ଖୋଜିବା ପାଇଁ"
+# en: New Tab
+opening_a_tab = "ନୂଆ ଟାବ୍ ଖୋଲିବା ପାଇଁ"
+# en: Screenshot
+taking_a_screenshot = "ସ୍କ୍ରିନସଟ୍ ନେବା ପାଇଁ"
+# en: Help
+helping = "ହେଲ୍ପ ଖୋଲିବା ପାଇଁ"
+# en: Mission Control
+mission_control = "Mission Control ଖୋଲିବା ପାଇଁ"
+# en: App Exposé
+app_expose = "App Exposé ଖୋଲିବା ପାଇଁ"
+# en: switching Spaces
+switching_the_space = "Spaces ବଦଳାଇବା ପାଇଁ"
+
+[orders]
+# en: Not understood
+not_understood = "ବୁଝାପଡ଼ିଲା ନାହିଁ"
+# en: Without words
+without_words = "କୌଣସି ଶବ୍ଦ ନାହିଁ"
+# en: {who}: {said}
+who_said = "{who}: {said}"
+# en: Another program
+another_program = "ଅନ୍ୟ ଗୋଟିଏ ପ୍ରୋଗ୍ରାମ୍"
+# en: {count} hidden letter
+hidden.one = "{count}ଟି ଲୁଚାଯାଇଥିବା ଅକ୍ଷର"
+# en: {count} hidden letters
+hidden.other = "{count}ଟି ଲୁଚାଯାଇଥିବା ଅକ୍ଷର"
+
+[orders.ended]
+# en: Done
+done = "ହୋଇଗଲା"
+# en: It answered you
+answered_you = "ଆପଣଙ୍କୁ ଉତ୍ତର ଦେଲା"
+# en: It answered
+answered = "ଉତ୍ତର ଦେଲା"
+# en: It asked you something
+asked_you = "ଆପଣଙ୍କୁ କିଛି ପଚାରିଲା"
+# en: It asked something
+asked = "କିଛି ପଚାରିଲା"
+# en: It was for somebody else
+for_somebody_else = "ତାହା ଅନ୍ୟ କାହା ପାଇଁ ଥିଲା"
+# en: You went on before it was done
+went_on = "କାମ ସରିବା ପୂର୍ବରୁ ଆପଣ ଆଗକୁ ବଢ଼ିଗଲେ"
+# en: It did not work
+failed = "କାମ ହେଲା ନାହିଁ"
+# en: You stopped it with Esc
+by_esc = "ଆପଣ Esc ଦବାଇ ଅଟକାଇଲେ"
+# en: You stopped it by voice
+by_voice = "ଆପଣ କହି ଅଟକାଇଲେ"
+# en: You stopped it
+by_hand = "ଆପଣ ଅଟକାଇଲେ"
+# en: It was stopped
+stopped = "ଅଟକାଇ ଦିଆଗଲା"
+
+[orders.did]
+# en: Clicked
+clicked.none = "କ୍ଲିକ୍ କଲା"
+# en: Clicked {it}
+clicked.other = "{it} ରେ କ୍ଲିକ୍ କଲା"
+# en: Double-clicked
+double_clicked.none = "ଡବଲ୍-କ୍ଲିକ୍ କଲା"
+# en: Double-clicked {it}
+double_clicked.other = "{it} ରେ ଡବଲ୍-କ୍ଲିକ୍ କଲା"
+# en: Went to something
+went_to.none = "କୌଣସି ଜିନିଷକୁ ଗଲା"
+# en: Went to {it}
+went_to.other = "{it} କୁ ଗଲା"
+# en: Typed {text}
+typed.none = "ଟାଇପ୍ କଲା: {text}"
+# en: Typed {text} in {into}
+typed.other = "{into} ରେ ଟାଇପ୍ କଲା: {text}"
+
+# en: Pressed {drawn_keys}
+pressed.none = "{drawn_keys} ଦବାଇଲା"
+# en: Pressed {drawn_keys} in {into}
+pressed.other = "{into} ରେ {drawn_keys} ଦବାଇଲା"
+# en: Held {drawn_keys}
+held = "{drawn_keys} ଦବାଇ ରଖିଲା"
+# en: Let go of {drawn_keys}
+let_go = "{drawn_keys} ଛାଡ଼ିଲା"
+# en: Pressed {keys}
+pressed_hidden.none = "ଦବାଇଲା: {keys}"
+# en: Pressed {keys} in {into}
+pressed_hidden.other = "{into} ରେ ଦବାଇଲା: {keys}"
+# en: Held {it}
+held_it = "{it} ଦବାଇ ରଖିଲା"
+# en: Let go of {it}
+let_go_of_it = "{it} ଛାଡ଼ିଲା"
+# en: everything
+everything = "ସବୁକିଛି"
+# en: the mouse button
+mouse_button = "ମାଉସର ବଟନ୍"
+
+# en: Went to the last tab of the terminal
+last_tab = "ଟର୍ମିନାଲର ଶେଷ ଟାବକୁ ଗଲା"
+# en: Went to tab {number} of the terminal
+numbered_tab = "ଟର୍ମିନାଲର ଟାବ୍ {number} କୁ ଗଲା"
+# en: Chose {command}
+chose = "{command} ବାଛିଲା"
+# en: Looked at {page}
+looked_at = "{page} ଦେଖିଲା"
+# en: Opened {it}
+opened = "{it} ଖୋଲିଲା"
+# en: Cancelled what an app asked
+cancelled = "ଆପ୍ ଯାହା ପଚାରିଲା ତାହା ବାତିଲ କଲା"
+# en: Dragged
+dragged = "ଡ୍ରାଗ୍ କଲା"
+# en: Moved the pointer
+moved = "ପଏଣ୍ଟର୍ ଘୁଞ୍ଚାଇଲା"
+# en: Scrolled
+scrolled = "ସ୍କ୍ରୋଲ୍ କଲା"
+# en: Copied a picture
+copied = "ଗୋଟିଏ ଛବି କପି କଲା"
+# en: Waited
+waited = "ଅପେକ୍ଷା କଲା"
+# en: Looked closer
+looked_closer = "ଆହୁରି ପାଖରୁ ଦେଖିଲା"
+# en: Gave you time to look
+gave_time = "ଆପଣଙ୍କୁ ଦେଖିବାକୁ ସମୟ ଦେଲା"
+# en: Stopped what went on
+stopped = "ଯାହା ଚାଲିଥିଲା ତାହା ଅଟକାଇଲା"
+# en: Looked at your list
+looked_at_your_list = "ଆପଣଙ୍କ ଲିଷ୍ଟ ଦେଖିଲା"
+# en: Made a list of {of}
+made_a_list = "{of}ଟି କାମର ଲିଷ୍ଟ ତିଆରି କଲା"
+# en: Crossed one off the list
+crossed_off = "ଲିଷ୍ଟର ଗୋଟିଏ କାମ ସାରିଲା"
+# en: Skipped one of the list
+skipped_one = "ଲିଷ୍ଟର ଗୋଟିଏ କାମ ଛାଡ଼ିଦେଲା"
+# en: Could not do one of the list
+one_did_not_work = "ଲିଷ୍ଟର ଗୋଟିଏ କାମ କରିପାରିଲା ନାହିଁ"
+# en: Told you something: {what}
+told_you = "ଆପଣଙ୍କୁ କିଛି ଜଣାଇଲା: {what}"
+# en: Said that it was done: {what}
+said_done = "ହୋଇଗଲା ବୋଲି ଜଣାଇଲା: {what}"
+# en: Took a note: {what}
+noted = "ନୋଟ୍ କଲା: {what}"
+# en: Put it on your list: {what}
+put_on_your_list = "ଆପଣଙ୍କ ଲିଷ୍ଟରେ ଯୋଗ କଲା: {what}"
+# en: Took it off your list: {what}
+took_off_your_list = "ଆପଣଙ୍କ ଲିଷ୍ଟରୁ ହଟାଇଲା: {what}"
+# en: Will remember it: {what}
+remembered = "ମନେ ରଖିବ: {what}"
+# en: Forgot it: {what}
+forgot_it = "ଭୁଲିଗଲା: {what}"
+# en: Began a task in the background: {what}
+began_a_task = "ବ୍ୟାକଗ୍ରାଉଣ୍ଡରେ ଗୋଟିଏ କାମ ଆରମ୍ଭ କଲା: {what}"
+# en: Learned a word: {word}
+learned = "ଗୋଟିଏ ଶବ୍ଦ ଶିଖିଲା: {word}"
+# en: Forgot a word: {word}
+forgot = "ଗୋଟିଏ ଶବ୍ଦ ଭୁଲିଗଲା: {word}"
+# en: Changed your shortcuts
+changed_your_shortcuts = "ଆପଣଙ୍କ ସର୍ଟକଟ୍ ବଦଳାଇଲା"
+# en: Answered
+answered = "ଉତ୍ତର ଦେଲା"
+
+# en: Pointed at something
+pointed_at.none = "କୌଣସି ଜିନିଷ ଆଡ଼କୁ ଇସାରା କଲା"
+# en: Pointed at {it}
+pointed_at.other = "{it} ଆଡ଼କୁ ଇସାରା କଲା"
+# en: Highlighted something
+highlighted.none = "କିଛି ହାଇଲାଇଟ୍ କଲା"
+# en: Highlighted {it}
+highlighted.other = "{it} କୁ ହାଇଲାଇଟ୍ କଲା"
+# en: Circled something
+circled.none = "କୌଣସି ଜିନିଷ ଚାରିପଟେ ଗୋଲ ଆଙ୍କିଲା"
+# en: Circled {it}
+circled.other = "{it} ଚାରିପଟେ ଗୋଲ ଆଙ୍କିଲା"
+# en: Wrote something on the screen
+wrote = "ସ୍କ୍ରିନରେ କିଛି ଲେଖିଲା"
+# en: Drew something on the screen
+drew = "ସ୍କ୍ରିନରେ କିଛି ଆଙ୍କିଲା"
+# en: Erased a drawing
+erased = "ଗୋଟିଏ ଡ୍ରଇଂ ଲିଭାଇଲା"
+# en: Cleared the drawings
+cleared = "ସବୁ ଡ୍ରଇଂ ଲିଭାଇଲା"
+# en: Wrote a report on GitHub, for you to send
+reported = "GitHub ରେ ରିପୋର୍ଟ ଲେଖିଲା, ଯାହା ଆପଣଙ୍କୁ ପଠାଇବାକୁ ହେବ"
+
+# en: Wrote what is no command: {line}
+no_command = "କମାଣ୍ଡ ହୋଇନଥିବା କିଛି ଲେଖିଲା: {line}"
+
+[orders.why]
+# en: you said no
+you_said_no = "ଆପଣ ମନା କଲେ"
+# en: you stopped it
+you_stopped_it = "ଆପଣ ଅଟକାଇଲେ"
+# en: you were asked, and did not answer
+you_did_not_answer = "ଆପଣଙ୍କୁ ପଚରାଗଲା, କିନ୍ତୁ ଆପଣ ଉତ୍ତର ଦେଲେ ନାହିଁ"
+# en: you were asked, and said something else
+you_said_something_else = "ଆପଣଙ୍କୁ ପଚରାଗଲା, କିନ୍ତୁ ଆପଣ ଅନ୍ୟ କିଛି କହିଲେ"
+# en: it may not do that: {why}
+may_not = "ଏହାକୁ ତାହା କରିବାର ଅନୁମତି ନାହିଁ: {why}"
+
+[list]
+# en: My list
+title = "ମୋ ଲିଷ୍ଟ"
+# en: {count} more
+more.one = "ଆଉ {count}ଟି"
+# en: {count} more
+more.other = "ଆଉ {count}ଟି"
+# en: {at} of {all}
+step = "{all}ଟି ମଧ୍ୟରୁ {at}"
+# en: Nothing is on your list
+empty = "ଆପଣଙ୍କ ଲିଷ୍ଟରେ କିଛି ନାହିଁ"
+
+# en: Show the list
+open = "ଲିଷ୍ଟ ଦେଖାନ୍ତୁ"
+# en: Hide it until something changes
+hide = "କିଛି ନ ବଦଳିବା ପର୍ଯ୍ୟନ୍ତ ଲିଷ୍ଟ ଲୁଚାନ୍ତୁ"
+# en: Close the list
+close = "ଲିଷ୍ଟ ବନ୍ଦ କରନ୍ତୁ"
+
+# en: Show my list in the corner
+in_corner = "ମୋ ଲିଷ୍ଟ କୋଣରେ ଦେଖାନ୍ତୁ"
+
+[clock]
+# en: Today
+today = "ଆଜି"
+# en: Yesterday
+yesterday = "ଗତକାଲି"
+# en: {number} s
+seconds = "{number} ସେକେଣ୍ଡ"
+# en: {number} min
+minutes = "{number} ମିନିଟ୍"
+# en: {number} h
+hours = "{number} ଘଣ୍ଟା"
+
+[clock.until]
+# en: until {time}
+today.other = "{time} ପର୍ଯ୍ୟନ୍ତ"
+# en: until Monday {time}
+monday.other = "ସୋମବାର {time} ପର୍ଯ୍ୟନ୍ତ"
+# en: until Tuesday {time}
+tuesday.other = "ମଙ୍ଗଳବାର {time} ପର୍ଯ୍ୟନ୍ତ"
+# en: until Wednesday {time}
+wednesday.other = "ବୁଧବାର {time} ପର୍ଯ୍ୟନ୍ତ"
+# en: until Thursday {time}
+thursday.other = "ଗୁରୁବାର {time} ପର୍ଯ୍ୟନ୍ତ"
+# en: until Friday {time}
+friday.other = "ଶୁକ୍ରବାର {time} ପର୍ଯ୍ୟନ୍ତ"
+# en: until Saturday {time}
+saturday.other = "ଶନିବାର {time} ପର୍ଯ୍ୟନ୍ତ"
+# en: until Sunday {time}
+sunday.other = "ରବିବାର {time} ପର୍ଯ୍ୟନ୍ତ"
+
+[asks]
+# en: Close this tab
+close_tab = "ଏହି ଟାବ୍ ବନ୍ଦ କରିବି"
+# en: Close the window
+close_window = "ୱିଣ୍ଡୋ ବନ୍ଦ କରିବି"
+# en: Close all windows
+close_windows = "ସବୁ ୱିଣ୍ଡୋ ବନ୍ଦ କରିବି"
+# en: Quit {app}
+quit = "{app} ବନ୍ଦ କରିବି"
+# en: Quit this app
+quit_this = "ଏହି ଆପ୍ ବନ୍ଦ କରିବି"
+
+# en: Delete {it}
+delete = "{it} ଡିଲିଟ୍ କରିବି"
+# en: Delete it
+delete_it = "ଏହାକୁ ଡିଲିଟ୍ କରିବି"
+# en: Delete what is selected
+delete_selected = "ଯାହା ବଛାଯାଇଛି ତାହା ଡିଲିଟ୍ କରିବି"
+# en: Delete the text
+delete_text = "ଲେଖା ଡିଲିଟ୍ କରିବି"
+# en: Remove {it}
+remove = "{it} ହଟାଇବି"
+# en: Remove it
+remove_it = "ଏହାକୁ ହଟାଇବି"
+# en: Empty the trash
+empty_trash = "ଟ୍ରାସ୍ ଖାଲି କରିବି"
+
+# en: Pay {amount}
+pay = "{amount} ପେମେଣ୍ଟ କରିବି"
+# en: Pay {amount} to {who}
+pay_to = "{who} କୁ {amount} ପେମେଣ୍ଟ କରିବି"
+# en: Make the payment
+pay_it = "ପେମେଣ୍ଟ କରିବି"
+# en: Buy it
+buy_it = "ଏହାକୁ କିଣିବି"
+# en: Place the order
+order_it = "ଅର୍ଡର ଦେବି"
+
+# en: Send {amount}
+send = "{amount} ପଠାଇବି"
+# en: Send it
+send_it = "ଏହାକୁ ପଠାଇବି"
+# en: Send the mail
+send_mail = "ଇମେଲ୍ ପଠାଇବି"
+# en: Send the message
+send_message = "ମେସେଜ୍ ପଠାଇବି"
+# en: Send the message to {who}
+send_message_to = "{who} କୁ ମେସେଜ୍ ପଠାଇବି"
+# en: Send the money
+send_money = "ଟଙ୍କା ପଠାଇବି"
+# en: Send what is in {field}
+send_written = "{field} ରେ ଯାହା ଲେଖାଅଛି ତାହା ପଠାଇବି"
+# en: Publish it
+publish = "ଏହାକୁ ପବ୍ଲିସ୍ କରିବି"
+
+# en: Run {command}
+run = "{command} ଚଲାଇବି"
+# en: Run the command
+run_written = "କମାଣ୍ଡ ଚଲାଇବି"
+
+# en: Sign in
+sign_in = "ସାଇନ୍ ଇନ୍ କରିବି"
+# en: Type your password
+type_password = "ଆପଣଙ୍କ ପାସୱାର୍ଡ ଟାଇପ୍ କରିବି"
+# en: End the subscription
+leave = "ସବସ୍କ୍ରିପସନ୍ ବନ୍ଦ କରିବି"
+
+# en: Press {it}
+press = "{it} ଦବାଇବି"
+# en: Press something in {place}
+press_near = "{place} ରେ କିଛି ଦବାଇବି"
+# en: Confirm what is on the screen
+confirm = "ସ୍କ୍ରିନରେ ଯାହା ଅଛି ତାହା କନଫର୍ମ କରିବି"
+# en: Press something without a name
+press_unnamed = "ଏପରି କିଛି ଦବାଇବି ଯାହାର କୌଣସି ନାମ ନାହିଁ"
+# en: Press something that may delete
+may_delete = "ଏପରି କିଛି ଦବାଇବି ଯାହାଦ୍ୱାରା ହୁଏତ କିଛି ଡିଲିଟ୍ ହେବ"
+# en: Press something that may pay
+may_pay = "ଏପରି କିଛି ଦବାଇବି ଯାହାଦ୍ୱାରା ହୁଏତ ପେମେଣ୍ଟ ହେବ"
+# en: Press something that may send
+may_send = "ଏପରି କିଛି ଦବାଇବି ଯାହାଦ୍ୱାରା ହୁଏତ କିଛି ପଠାଯିବ"
+
+# en: Turn on {it}
+turn_on = "{it} ଚାଲୁ କରିବି"
+# en: Turn off {it}
+turn_off = "{it} ବନ୍ଦ କରିବି"
+
+# en: Open {it}
+open = "{it} ଖୋଲିବି"
+# en: Open the menu of {it}
+open_menu = "{it} ର ମେନୁ ଖୋଲିବି"
+# en: Open the Run box
+open_run = "Run ବକ୍ସ ଖୋଲିବି"
+# en: Drop it on {it}
+drop = "ଏହାକୁ {it} ଉପରେ ଛାଡ଼ିବି"
+# en: Type {text}
+types = "{text} ଟାଇପ୍ କରିବି"
+# en: Use a keyboard shortcut
+shortcut = "କୀବୋର୍ଡ ସର୍ଟକଟ୍ ବ୍ୟବହାର କରିବି"
+# en: Go on
+go_on = "ଆଗକୁ ବଢ଼ିବି"
+
+# en: {does} in {place}
+in_place = "{place} ରେ {does}"
+# en: {does} for {amount}
+for_amount = "{amount} ପାଇଁ {does}"
+# en: {does} and send it
+and_send = "{does} ଏବଂ ପଠାଇବି"
+# en: {does} in Dardo
+in_dardo = "Dardo ରେ {does}"
+
+# en: {does}?
+asked = "{does}?"
+# en: {question} Say {pays}
+pay_first = "{question} {pays} କୁହନ୍ତୁ"
+# en: To pay, say {pays}. {question}
+pay_again = "ପେମେଣ୍ଟ କରିବାକୁ {pays} କୁହନ୍ତୁ। {question}"
+# en: To pay, say {pays}
+to_pay = "ପେମେଣ୍ଟ କରିବାକୁ {pays} କୁହନ୍ତୁ"
+# en: I paid nothing: the payment is no longer on the screen.
+nothing_paid = "ମୁଁ କୌଣସି ପେମେଣ୍ଟ କରିନାହିଁ: ପେମେଣ୍ଟ ଆଉ ସ୍କ୍ରିନରେ ନାହିଁ।"
+# en: I have pressed {it} already, and I can't tell whether it was paid.
+may_be_paid = "ମୁଁ {it} ଆଗରୁ ଦବାଇସାରିଛି, ଏବଂ ପେମେଣ୍ଟ ହେଲା କି ନାହିଁ, ମୋତେ ଜଣାପଡ଼ୁନାହିଁ।"
+# en: I have pressed something already, and I can't tell whether it was paid.
+may_be_paid_unnamed = "ମୁଁ ଆଗରୁ କିଛି ଦବାଇସାରିଛି, ଏବଂ ପେମେଣ୍ଟ ହେଲା କି ନାହିଁ, ମୋତେ ଜଣାପଡ଼ୁନାହିଁ।"
+
+# en: I heard {heard}. {question}
+heard = "ମୋତେ {heard} ଶୁଭିଲା। {question}"
+# en: {yes} or {no}?
+yes_or_no = "{yes} କିମ୍ବା {no}?"
+
+# en: Forget all that you told me to remember?
+forget_all = "ଆପଣ ମନେ ରଖିବାକୁ କହିଥିବା ସବୁ କଥା ଭୁଲିଯିବି?"
+
+[theirs]
+# en: Done
+done = "କରିଦେଲି"
+# en: Leave it
+leave = "ଛାଡ଼ିଦିଅନ୍ତୁ"
+
+[payment]
+# en: Say {drawn_yes} or {drawn_cancel}
+say = "{drawn_yes} କିମ୍ବା {drawn_cancel} କୁହନ୍ତୁ"
+# en: Before: {amount}
+before = "ଆଗରୁ ଥିଲା: {amount}"
+# en: {who} asks for this
+asked_by = "{who} ର ଅନୁରୋଧରେ"
+# en: Before: {amount}. {who} asks for this
+before_and_asked_by = "ଆଗରୁ ଥିଲା: {amount}। {who} ର ଅନୁରୋଧରେ"
+# en: Paid
+paid = "ପେମେଣ୍ଟ ହୋଇଛି"
+# en: Canceled
+canceled = "ବାତିଲ ହେଲା"
+# en: It was not paid. {why}
+not_paid = "ପେମେଣ୍ଟ ହେଲା ନାହିଁ। {why}"
+# en: The payment is no longer on the screen.
+is_gone = "ପେମେଣ୍ଟ ଆଉ ସ୍କ୍ରିନରେ ନାହିଁ।"
+# en: I did not press the button.
+not_pressed = "ମୁଁ ବଟନ୍ ଦବାଇନାହିଁ।"
+# en: I can't tell whether it was paid.
+paid_or_not = "ପେମେଣ୍ଟ ହେଲା କି ନାହିଁ, ମୋତେ ଜଣାପଡ଼ୁନାହିଁ।"
+
+[messages]
+# en: {count} message. Shall I send it?
+send.one = "{count}ଟି ମେସେଜ୍ ଅଛି। ପଠାଇବି?"
+# en: {count} messages. Shall I send them?
+send.other = "{count}ଟି ମେସେଜ୍ ଅଛି। ପଠାଇବି?"
+# en: {count} message is left. Shall I send it?
+left.one = "{count}ଟି ମେସେଜ୍ ବାକି ଅଛି। ପଠାଇବି?"
+# en: {count} messages are left. Shall I send them?
+left.other = "{count}ଟି ମେସେଜ୍ ବାକି ଅଛି। ପଠାଇବି?"
+# en: {count} message is left, to {who}. Shall I send it?
+left_to.one = "{count}ଟି ମେସେଜ୍ ବାକି ଅଛି, {who} ପାଇଁ। ପଠାଇବି?"
+# en: {count} messages are left, to {who}. Shall I send them?
+left_to.other = "{count}ଟି ମେସେଜ୍ ବାକି ଅଛି, {who} ପାଇଁ। ପଠାଇବି?"
+# en: An account can be limited for writing nearly the same to many strangers.
+to_many = "ଅନେକ ଅଜଣା ଲୋକଙ୍କୁ ପ୍ରାୟ ସମାନ ମେସେଜ୍ ପଠାଇଲେ ଆକାଉଣ୍ଟ ଉପରେ କଟକଣା ଲାଗିପାରେ।"
+# en: The message still waits. Shall I send it?
+still_waits = "ମେସେଜ୍ ଏବେ ବି ଅଟକି ରହିଛି। ପଠାଇବି?"
+# en: The messages still wait. Shall I send them?
+still_wait = "ମେସେଜଗୁଡ଼ିକ ଏବେ ବି ଅଟକି ରହିଛି। ପଠାଇବି?"
+
+[counts]
+# en: {done} of {count} step done
+steps.one = "{count}ଟି ଷ୍ଟେପ୍ ମଧ୍ୟରୁ {done}ଟି ସରିଛି"
+# en: {done} of {count} steps done
+steps.other = "{count}ଟି ଷ୍ଟେପ୍ ମଧ୍ୟରୁ {done}ଟି ସରିଛି"
+# en: {done} of {count} message sent
+messages.one = "{count}ଟି ମେସେଜ୍ ମଧ୍ୟରୁ {done}ଟି ପଠାଯାଇଛି"
+# en: {done} of {count} messages sent
+messages.other = "{count}ଟି ମେସେଜ୍ ମଧ୍ୟରୁ {done}ଟି ପଠାଯାଇଛି"
+
+# en: {count} skipped
+skipped.one = "{count}ଟି ଛାଡ଼ି ଦିଆଯାଇଛି"
+# en: {count} skipped
+skipped.other = "{count}ଟି ଛାଡ଼ି ଦିଆଯାଇଛି"
+# en: {count} did not work
+failed.one = "{count}ଟି ହୋଇପାରିଲା ନାହିଁ"
+# en: {count} did not work
+failed.other = "{count}ଟି ହୋଇପାରିଲା ନାହିଁ"
+# en: {count} not done
+not_done.one = "{count}ଟି ବାକି"
+# en: {count} not done
+not_done.other = "{count}ଟି ବାକି"
+# en: {count} not sent
+not_sent.one = "{count}ଟି ପଠାଯାଇନାହିଁ"
+# en: {count} not sent
+not_sent.other = "{count}ଟି ପଠାଯାଇନାହିଁ"
+# en: {how_many}: {names}
+which = "{how_many}: {names}"
+# en: {names} ({why})
+because = "{names} ({why})"
+# en: {counts}.
+all = "{counts}।"
+# en: Say “go on” and I go on from there.
+go_on = "“go on” କୁହନ୍ତୁ, ମୁଁ ସେଇଠୁ ଆଗକୁ ବଢ଼ିବି।"
+
+[not_done]
+# en: {title} did not run: {why}
+did_not_run = "{title} ହୋଇପାରିଲା ନାହିଁ: {why}"
+
+# en: the field does not take the keys
+field_takes_no_keys = "ଏହି ଫିଲ୍ଡରେ ଟାଇପ୍ ହେଉନାହିଁ"
+# en: Claude Code has not reacted to the last answer yet
+no_reaction = "ପୂର୍ବ ଉତ୍ତର ପରେ Claude Code ଏପର୍ଯ୍ୟନ୍ତ କିଛି କରିନାହିଁ"
+# en: the app asks something first
+asks_first = "ଆପ୍ ଆଗେ କିଛି ପଚାରୁଛି"
+# en: it would bring its app to the front
+comes_to_the_front = "ଏହାଦ୍ୱାରା ତାହାର ଆପ୍ ସାମ୍ନାକୁ ଆସିଯାଇଥାନ୍ତା"
+# en: this app cannot do that
+cannot_do_that = "ଏହି ଆପ୍ ତାହା କରିପାରେ ନାହିଁ"
+# en: Claude Code is compacting its conversation
+compacting = "Claude Code ନିଜ କଥାବାର୍ତ୍ତାକୁ ଛୋଟ କରୁଛି"
+# en: the clipboard did not take it
+not_copied = "ଏହା କ୍ଲିପବୋର୍ଡକୁ କପି ହେଲା ନାହିଁ"
+# en: there are too many drawings already
+too_many_drawings = "ଆଗରୁ ବହୁତ ବେଶୀ ଡ୍ରଇଂ ଅଛି"
+# en: nothing is drawn over a password
+over_a_password = "ପାସୱାର୍ଡ ଉପରେ କିଛି ଅଙ୍କାଯାଏ ନାହିଁ"
+# en: it is disabled right now
+disabled = "ଏବେ ଏହାକୁ ବ୍ୟବହାର କରିହେବ ନାହିଁ"
+# en: Guide mode never acts; switch to Background or Drive to run it
+guide_mode = "Guide ମୋଡ୍ ନିଜେ କିଛି କରେ ନାହିଁ; ଏହା କରାଇବାକୁ Background କିମ୍ବା Drive ବାଛନ୍ତୁ"
+# en: interrupted
+interrupted = "ମଝିରେ ଅଟକିଗଲା"
+# en: that mode is not available
+no_such_mode = "ସେହି ମୋଡ୍ ଉପଲବ୍ଧ ନାହିଁ"
+# en: no menu has that
+no_such_command = "ଏହା କୌଣସି ମେନୁରେ ନାହିଁ"
+# en: the terminal does not show the text
+not_shown = "ଟର୍ମିନାଲରେ ସେହି ଲେଖା ଦେଖାଯାଉନାହିଁ"
+# en: nothing there has these words
+no_such_words = "ସେଠାରେ ଏହି ଶବ୍ଦ କେଉଁଠି ବି ନାହିଁ"
+# en: no tab or window by that name
+no_such_tab = "ଏହି ନାମର କୌଣସି ଟାବ୍ କିମ୍ବା ୱିଣ୍ଡୋ ନାହିଁ"
+# en: there is only {count} tab
+only_tabs.one = "କେବଳ {count}ଟି ଟାବ୍ ଅଛି"
+# en: there are only {count} tabs
+only_tabs.other = "କେବଳ {count}ଟି ଟାବ୍ ଅଛି"
+# en: there is no app to do it in
+no_app = "ଏହା କରିବା ପାଇଁ କୌଣସି ଆପ୍ ନାହିଁ"
+# en: it is still open
+still_open = "ଏହା ଏବେ ବି ଖୋଲା ଅଛି"
+# en: it does not reach an app in the background
+not_behind = "ପଛରେ ଥିବା ଆପ୍ ପର୍ଯ୍ୟନ୍ତ ଏହା ପହଞ୍ଚେ ନାହିଁ"
+# en: the tab is not where it was dropped
+not_moved = "ଟାବକୁ ଯେଉଁଠି ଛଡ଼ାଯାଇଥିଲା, ତାହା ସେଠାରେ ନାହିଁ"
+# en: nobody can tell whether the text is there
+not_seen = "ଲେଖା ସେଠାରେ ଅଛି କି ନାହିଁ, ଜଣାପଡ଼ୁନାହିଁ"
+# en: no app asks anything
+nothing_asks = "କୌଣସି ଆପ୍ କିଛି ପଚାରୁନାହିଁ"
+# en: this session only acts in its target app
+another_app = "ଏହି ସେସନ୍ କେବଳ ନିଜ ପାଇଁ ଠିକ୍ ହୋଇଥିବା ଆପରେ କାମ କରେ"
+# en: that place is covered, or outside of the app
+covered = "ସେହି ଜାଗା ଢାଙ୍କି ହୋଇଯାଇଛି, କିମ୍ବା ଆପ୍ ବାହାରେ ଅଛି"
+# en: only you can do that
+only_you = "ଏହା କେବଳ ଆପଣ ହିଁ କରିପାରିବେ"
+# en: it did not open
+did_not_open = "ଏହା ଖୋଲିଲା ନାହିଁ"
+# en: check the link or mail address
+wrong_address = "ଲିଙ୍କ କିମ୍ବା ଇମେଲ୍ ଠିକଣା ଯାଞ୍ଚ କରନ୍ତୁ"
+# en: the address is too long
+long_address = "ଠିକଣାଟି ବହୁତ ଲମ୍ବା"
+# en: no app, folder or file by that name
+not_found = "ଏହି ନାମର କୌଣସି ଆପ୍, ଫୋଲ୍ଡର୍ କିମ୍ବା ଫାଇଲ୍ ନାହିଁ"
+# en: only HTTP, HTTPS and mailto drafts are supported
+other_links = "କେବଳ HTTP, HTTPS ଓ mailto ଲିଙ୍କ ଖୋଲେ"
+# en: it takes too long to open
+slow_to_open = "ଖୋଲିବାକୁ ବହୁତ ବେଶୀ ସମୟ ଲାଗୁଛି"
+# en: the field does not show the new text
+not_replaced = "ଫିଲ୍ଡରେ ନୂଆ ଲେଖା ଦେଖାଯାଉନାହିଁ"
+# en: the text in the field cannot be selected
+not_selected = "ଫିଲ୍ଡର ଲେଖାକୁ ବାଛିହେଉନାହିଁ"
+# en: the screen changed; try again
+screen_changed = "ସ୍କ୍ରିନ୍ ବଦଳିଗଲା; ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ"
+# en: the text is still in its field
+still_there = "ଲେଖା ଏବେ ବି ନିଜ ଫିଲ୍ଡରେ ହିଁ ଅଛି"
+# en: it did not come to the front
+not_in_front = "ଏହା ସାମ୍ନାକୁ ଆସିଲା ନାହିଁ"
+# en: another app came to the front
+another_app_came = "ଅନ୍ୟ ଗୋଟିଏ ଆପ୍ ସାମ୍ନାକୁ ଆସିଗଲା"
+# en: its app is not in front
+app_not_in_front = "ତାହାର ଆପ୍ ସାମ୍ନାରେ ନାହିଁ"
+
+# en: click where the text goes, and say it again
+no_place = "ଯେଉଁଠି ଲେଖା ରହିବ, ସେଠାରେ କ୍ଲିକ୍ କରି ପୁଣି କୁହନ୍ତୁ"
+# en: I see no button of that name, or more than one
+no_button = "ମୋତେ ଏହି ନାମର ବଟନ୍ ଦେଖାଯାଉନାହିଁ, କିମ୍ବା ଏପରି ଗୋଟିଏରୁ ଅଧିକ ଅଛି"
+# en: I see no switch of that name, or more than one
+no_switch = "ମୋତେ ଏହି ନାମର ସୁଇଚ୍ ଦେଖାଯାଉନାହିଁ, କିମ୍ବା ଏପରି ଗୋଟିଏରୁ ଅଧିକ ଅଛି"
+# en: stopped
+stopped = "ଅଟକାଇ ଦିଆଗଲା"
+# en: blocked by the safety gate
+denied = "ସୁରକ୍ଷା ଯାଞ୍ଚ ଏହାକୁ ଅଟକାଇଦେଲା"
+# en: you said something else
+answered = "ଆପଣ ଅନ୍ୟ କିଛି କହିଲେ"
+
+# en: Point at what to click, then hold the talk keys and say “click”: the pointer is not over the screen Dardo sees.
+no_pointer = "ଯେଉଁଥିରେ କ୍ଲିକ୍ କରିବାର ଅଛି, ତା’ ଉପରେ ପଏଣ୍ଟର୍ ରଖନ୍ତୁ, ତା’ପରେ କଥା ହେବା ବଟନଗୁଡ଼ିକ ଦବାଇ ରଖି “click” କୁହନ୍ତୁ: Dardo ଦେଖୁଥିବା ସ୍କ୍ରିନରେ ପଏଣ୍ଟର୍ ନାହିଁ।"
+# en: No picture of the screen came, so I could not do that.
+no_picture = "ସ୍କ୍ରିନର କୌଣସି ଛବି ଆସିଲା ନାହିଁ, ତେଣୁ ମୁଁ ଏହା କରିପାରିଲି ନାହିଁ।"
+# en: Nothing was done: the app has stopped sending the screen.
+held = "କିଛି କରାଯାଇନାହିଁ: ଆପ୍ ସ୍କ୍ରିନ୍ ପଠାଇବା ବନ୍ଦ କରିଦେଇଛି।"
+# en: You went on elsewhere, so I did not type this.
+went_on = "ଆପଣ ଅନ୍ୟ ଆଡ଼େ ଚାଲିଗଲେ, ତେଣୁ ମୁଁ ଏହା ଟାଇପ୍ କଲି ନାହିଁ।"
+
+[shortcuts]
+# en: Got it. Say **{says}** any time.
+got_it = "ବୁଝିଗଲି। ଯେବେ ଚାହିଁବେ **{says}** କୁହନ୍ତୁ।"
+# en: {says} means {means}. Change it?
+change_it = "{says} ମାନେ {means}। ଏହାକୁ ବଦଳାଇବି?"
+# en: {says} already means {means}.
+already_means = "{says} ମାନେ ଆଗରୁ ହିଁ {means}।"
+# en: {says} already does something else, so pick another word.
+does_something_else = "{says} କହିଲେ ଆଗରୁ ହିଁ ଅନ୍ୟ କିଛି ହୁଏ, ତେଣୁ ଅନ୍ୟ ଗୋଟିଏ ଶବ୍ଦ ବାଛନ୍ତୁ।"
+
+[gave_up]
+# en: I did the same three times and got nowhere, so I stopped.
+same_thing = "ମୁଁ ସମାନ କାମ ତିନିଥର କଲି, କିନ୍ତୁ କିଛି ଫଳ ମିଳିଲା ନାହିଁ, ତେଣୁ ଅଟକିଗଲି।"
+# en: What I want to press keeps moving or is gone, so I stopped.
+moves = "ମୋତେ ଯାହା ଦବାଇବାକୁ ହେବ ତାହା ବାରମ୍ବାର ଘୁଞ୍ଚୁଛି କିମ୍ବା ଆଉ ନାହିଁ, ତେଣୁ ଅଟକିଗଲି।"
+# en: What I have to press stays grey, so I stopped.
+is_grey = "ମୋତେ ଯାହା ଦବାଇବାକୁ ହେବ ତାହା ଧୂସର ହୋଇ ରହିଛି, ତେଣୁ ଅଟକିଗଲି।"
+# en: I do not find what I need there, so I stopped.
+is_missing = "ମୋର ଯାହା ଦରକାର ତାହା ସେଠାରେ ମିଳୁନାହିଁ, ତେଣୁ ଅଟକିଗଲି।"
+# en: The text that I write does not get into its field, so I stopped.
+takes_no_text = "ମୁଁ ଯାହା ଲେଖୁଛି ତାହା ଫିଲ୍ଡକୁ ଯାଉନାହିଁ, ତେଣୁ ଅଟକିଗଲି।"
+# en: The text does not go out of its field, so I stopped.
+stays_there = "ଲେଖା ନିଜ ଫିଲ୍ଡରୁ ଆଗକୁ ଯାଉନାହିଁ, ତେଣୁ ଅଟକିଗଲି।"
+# en: What I was waiting for did not come, so I stopped.
+never_comes = "ମୁଁ ଯାହାର ଅପେକ୍ଷା କରୁଥିଲି ତାହା ଆସିଲା ନାହିଁ, ତେଣୁ ଅଟକିଗଲି।"
+# en: Nothing that I tried there worked, so I stopped.
+nothing_works = "ସେଠାରେ ମୁଁ ଯାହା ଯାହା ଚେଷ୍ଟା କଲି, କିଛି କାମ ଦେଲା ନାହିଁ, ତେଣୁ ଅଟକିଗଲି।"
+# en: Stopped after {count} step.
+steps.one = "{count}ଟି ଷ୍ଟେପ୍ ପରେ ଅଟକିଗଲି।"
+# en: Stopped after {count} steps.
+steps.other = "{count}ଟି ଷ୍ଟେପ୍ ପରେ ଅଟକିଗଲି।"
+# en: It took too long, so I stopped.
+too_late = "ବହୁତ ବେଶୀ ସମୟ ଲାଗୁଥିଲା, ତେଣୁ ଅଟକିଗଲି।"
+# en: A step did not work, so I stopped.
+a_step_failed = "ଗୋଟିଏ ଷ୍ଟେପ୍ ହୋଇପାରିଲା ନାହିଁ, ତେଣୁ ଅଟକିଗଲି।"
+# en: I no longer see the screen, so I stopped.
+sees_nothing = "ମୁଁ ଆଉ ସ୍କ୍ରିନ୍ ଦେଖିପାରୁନାହିଁ, ତେଣୁ ଅଟକିଗଲି।"
+# en: Something broke, so I stopped.
+broke = "କିଛି ଗଡ଼ବଡ଼ ହେଲା, ତେଣୁ ଅଟକିଗଲି।"
+# en: I could not confirm that it is done.
+unverified = "ଏହା ହୋଇଗଲା କି ନାହିଁ, ମୁଁ ନିଶ୍ଚିତ ହୋଇପାରିଲି ନାହିଁ।"
+# en: Not verified: {claim}
+not_verified = "ନିଶ୍ଚିତ ହୋଇପାରିଲା ନାହିଁ: {claim}"
+
+# en: The model gave no answer to that. Try saying it another way.
+no_answer = "ମଡେଲ୍ ଏହାର କୌଣସି ଉତ୍ତର ଦେଲା ନାହିଁ। ସେହି କଥା ଅନ୍ୟ ଭାବରେ କହି ଦେଖନ୍ତୁ।"
+# en: The model failed: {cause}
+model_failed = "ମଡେଲରେ ଗଡ଼ବଡ଼ ହେଲା: {cause}"
+# en: Check your key for this service.
+check_the_key = "ଏହି ସର୍ଭିସ୍ ପାଇଁ ଆପଣଙ୍କ API key ଯାଞ୍ଚ କରନ୍ତୁ।"
+# en: Wait a minute, then try again.
+wait_a_minute = "ଏକ ମିନିଟ୍ ଅପେକ୍ଷା କରନ୍ତୁ, ତା’ପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
+# en: Try again in a minute.
+try_in_a_minute = "ଏକ ମିନିଟ୍ ପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
+# en: Check your connection or proxy, then try again.
+check_the_connection = "ଆପଣଙ୍କ କନେକ୍ସନ୍ କିମ୍ବା ପ୍ରକ୍ସି ଯାଞ୍ଚ କରନ୍ତୁ, ତା’ପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
+# en: Try again, or pick another model.
+pick_another_model = "ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ, କିମ୍ବା ଅନ୍ୟ ମଡେଲ୍ ବାଛନ୍ତୁ।"
+# en: The model on this computer is too slow: pick a smaller model.
+slow_model = "ଏହି କମ୍ପ୍ୟୁଟରର ମଡେଲ୍ ବହୁତ ଧୀର: ଗୋଟିଏ ଛୋଟ ମଡେଲ୍ ବାଛନ୍ତୁ।"
+# en: The model on this computer is too slow for this screenshot size: start the Linux client with --max-width 1280 to send smaller screenshots, or pick a smaller model.
+slow_model_on_linux = "ଏହି ସାଇଜର ସ୍କ୍ରିନସଟ୍ ପାଇଁ ଏହି କମ୍ପ୍ୟୁଟରର ମଡେଲ୍ ବହୁତ ଧୀର: ଛୋଟ ସ୍କ୍ରିନସଟ୍ ପଠାଇବାକୁ Linux କ୍ଲାଏଣ୍ଟକୁ --max-width 1280 ସହିତ ଆରମ୍ଭ କରନ୍ତୁ, କିମ୍ବା ଗୋଟିଏ ଛୋଟ ମଡେଲ୍ ବାଛନ୍ତୁ।"
+
+[meanwhile]
+# en: I heard you. Claude is slow.
+slow = "ମୁଁ ଆପଣଙ୍କ କଥା ଶୁଣିଲି। Claude କୁ ସମୟ ଲାଗୁଛି।"
+# en: No internet. I'll go on when it's back.
+offline = "ଇଣ୍ଟରନେଟ୍ ନାହିଁ। ତାହା ଫେରିଲେ ମୁଁ କାମ ଜାରି ରଖିବି।"
+# en: Stopped
+stopped = "ଅଟକିଗଲା"
+# en: Say {drawn_word} to cancel
+say_to_cancel = "ବାତିଲ କରିବାକୁ {drawn_word} କୁହନ୍ତୁ"
+# en: Press {drawn_keys} to cancel
+press_to_cancel = "ବାତିଲ କରିବାକୁ {drawn_keys} ଦବାନ୍ତୁ"
+
+# en: Claude Code is busy: it is in the queue and goes by itself.
+queued = "Claude Code ବ୍ୟସ୍ତ ଅଛି: ଆପଣଙ୍କ ମେସେଜ୍ ଲାଇନରେ ଅଛି ଏବଂ ଆପେ ଆପେ ଚାଲିଯିବ।"
+# en: Claude Code is summarizing the conversation and reads nothing until that is done. Your message goes by itself then, and I tell you.
+compacting = "Claude Code କଥାବାର୍ତ୍ତାର ସାରାଂଶ ତିଆରି କରୁଛି ଏବଂ ତାହା ନ ସରିବା ପର୍ଯ୍ୟନ୍ତ କିଛି ପଢ଼େ ନାହିଁ। ତା’ପରେ ଆପଣଙ୍କ ମେସେଜ୍ ଆପେ ଆପେ ଚାଲିଯିବ, ଏବଂ ମୁଁ ଆପଣଙ୍କୁ ଜଣାଇବି।"
+# en: It has not gone yet: Claude Code still has it in the box.
+not_gone = "ଏହା ଏପର୍ଯ୍ୟନ୍ତ ଯାଇନାହିଁ: ଏବେ ବି Claude Code ର ଟେକ୍ସଟ୍ ଫିଲ୍ଡରେ ଅଛି।"
+# en: I have answered, but Claude Code has not reacted yet.
+no_reaction = "ମୁଁ ଉତ୍ତର ଦେଇଛି, କିନ୍ତୁ Claude Code ଏପର୍ଯ୍ୟନ୍ତ କିଛି କରିନାହିଁ।"
+# en: Claude Code has your message now.
+gone = "Claude Code କୁ ଆପଣଙ୍କ ମେସେଜ୍ ମିଳିଗଲା।"
+
+# en: It is open.
+is_open = "ଏହା ଖୋଲିଗଲା।"
+# en: It is open, but behind your windows. To see it, turn “{switch}” off in the menu of Dardo.
+is_open_behind = "ଏହା ଖୋଲିଗଲା, କିନ୍ତୁ ଆପଣଙ୍କ ୱିଣ୍ଡୋ ପଛରେ ଅଛି। ଏହାକୁ ଦେଖିବା ପାଇଁ Dardo ର ମେନୁରେ “{switch}” ବନ୍ଦ କରନ୍ତୁ।"
+
+# en: I copied a picture to your clipboard. It replaced what you had copied before.
+copied_a_picture = "ମୁଁ ଆପଣଙ୍କ କ୍ଲିପବୋର୍ଡକୁ ଗୋଟିଏ ଛବି କପି କଲି। ଆପଣ ଆଗରୁ ଯାହା କପି କରିଥିଲେ, ତା’ ଜାଗାରେ ଏବେ ଏହି ଛବି ଅଛି।"
+
+# en: Nothing failed, so I send nothing.
+nothing_failed = "କିଛି ଗଡ଼ବଡ଼ ହୋଇନାହିଁ, ତେଣୁ ମୁଁ କିଛି ପଠାଉନାହିଁ।"
+# en: It’s public. Read it, then press Create.
+read_the_report = "ଏହା ସମସ୍ତଙ୍କୁ ଦେଖାଯିବ। ଆଗେ ପଢ଼ନ୍ତୁ, ତା’ପରେ Create ଦବାନ୍ତୁ।"
+
+[went_wrong]
+# en: Took too long, so I stopped
+too_slow = "ବହୁତ ସମୟ ଲାଗୁଥିଲା, ତେଣୁ ଅଟକିଗଲି"
+# en: Stuck on the same step, so I stopped
+same_step = "ଗୋଟିଏ ଷ୍ଟେପରେ ଫସିଗଲି, ତେଣୁ ଅଟକିଗଲି"
+# en: Ran out of steps before finishing
+many_steps = "କାମ ସରିବା ଆଗରୁ ଷ୍ଟେପ୍ ସରିଗଲା"
+# en: Done, but I could not confirm it
+not_confirmed = "ହୋଇଗଲା, କିନ୍ତୁ ନିଶ୍ଚିତ ହୋଇପାରିଲି ନାହିଁ"
+# en: That command did not run
+did_not_run = "ସେହି କମାଣ୍ଡ ଚାଲିଲା ନାହିଁ"
+# en: Another agent is acting
+another_agent = "ଅନ୍ୟ ଗୋଟିଏ ଏଜେଣ୍ଟ କାମ କରୁଛି"
+# en: I could not begin
+cannot_begin = "ମୁଁ ଆରମ୍ଭ କରିପାରିଲି ନାହିଁ"
+# en: I could not hear that
+not_heard = "ମୁଁ ସେହି କଥା ଶୁଣିପାରିଲି ନାହିଁ"
+# en: This model only replays a script
+only_a_script = "ଏହି ମଡେଲ୍ କେବଳ ଗୋଟିଏ ସ୍କ୍ରିପ୍ଟ ଚଲାଏ"
+# en: That did not work
+did_not_work = "ଏହି କାମ ହେଲା ନାହିଁ"
+
+[refused]
+# en: Another Dardo agent is acting on this computer. Stop it first (Esc twice, or Stop in the app), then try again.
+another_agent = "ଏହି କମ୍ପ୍ୟୁଟରରେ Dardo ର ଅନ୍ୟ ଗୋଟିଏ ଏଜେଣ୍ଟ କାମ କରୁଛି। ଆଗେ ତାହାକୁ ଅଟକାନ୍ତୁ (Esc ଦୁଇଥର, କିମ୍ବା ଆପରେ “ଅଟକାନ୍ତୁ”), ତା’ପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
+# en: Dardo cannot write in your home folder ({why}), so it does nothing. Make it writable, then try again.
+home_is_closed = "Dardo ଆପଣଙ୍କ ହୋମ୍ ଫୋଲ୍ଡରରେ ଲେଖିପାରୁନାହିଁ ({why}), ତେଣୁ ଏହା କିଛି କରେ ନାହିଁ। ସେଠାରେ ଲେଖିବାର ଅନୁମତି ଦିଅନ୍ତୁ, ତା’ପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
+# en: This model only replays a script, and does so in a dry run. Name a real one as provider in ~/.config/dardo/config.toml.
+only_a_script = "ଏହି ମଡେଲ୍ କେବଳ ଗୋଟିଏ ସ୍କ୍ରିପ୍ଟ ଦୋହରାଏ, ତାହା ବି କେବଳ ଡ୍ରାଏ ରନରେ। ~/.config/dardo/config.toml ରେ provider ଭାବରେ ଗୋଟିଏ ପ୍ରକୃତ ମଡେଲର ନାମ ଲେଖନ୍ତୁ।"
+
+[hearing]
+# en: No speech heard
+nothing = "କିଛି ଶୁଭିଲା ନାହିଁ"
+# en: No audio: hold the talk keys
+no_sound = "ଆୱାଜ ଆସିଲା ନାହିଁ: ବଟନ୍ ଦବାଇ ରଖନ୍ତୁ"
+# en: Still transcribing, try again
+still_busy = "ଆଗର କଥା ଲେଖୁଛି, ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ"
+# en: Too long ({seconds} s). Say it in parts.
+too_long = "ବହୁତ ଲମ୍ବା ({seconds} ସେ.)। ଭାଗ କରି କୁହନ୍ତୁ।"
+# en: I heard you, but could not start it.
+not_started = "ଶୁଣିଲି, କିନ୍ତୁ ଆରମ୍ଭ କରିପାରିଲି ନାହିଁ।"
+# en: No key for the speech service.
+no_key = "ସ୍ପିଚ୍ ସର୍ଭିସର API key ନାହିଁ।"
+# en: The talk keys have no speech model.
+no_model = "ଏହି ବଟନଗୁଡ଼ିକ ପାଇଁ ସ୍ପିଚ୍ ମଡେଲ୍ ନାହିଁ।"
+# en: On-device speech failed. Say it again.
+local_failed = "ଏହି Mac ରେ ଶୁଣିହେଲା ନାହିଁ। ପୁଣି କୁହନ୍ତୁ।"
+# en: Transcription failed. Say it again.
+failed = "କଥା ଲେଖିହେଲା ନାହିଁ। ପୁଣି କୁହନ୍ତୁ।"
+# en: Transcription failed (HTTP {code}).
+answered = "କଥା ଲେଖିହେଲା ନାହିଁ (HTTP {code})।"
+# en: Speech service timed out. Try again.
+timed_out = "ସ୍ପିଚ୍ ସର୍ଭିସରେ ଡେରି ହେଲା। ପୁଣି କୁହନ୍ତୁ।"
+# en: Cannot reach the speech service.
+unreachable = "ସ୍ପିଚ୍ ସର୍ଭିସ୍ ପାଖରେ ପହଞ୍ଚିହେଉନାହିଁ।"
+# en: Speech service connection failed.
+lost = "ସ୍ପିଚ୍ ସର୍ଭିସର କନେକ୍ସନ୍ କଟିଗଲା।"
+
+[terminal]
+# en: {what} in {seconds} s. Type {no} to stop it.
+goes_by_itself = "{seconds} ସେକେଣ୍ଡ ପରେ {what}। ଅଟକାଇବାକୁ {no} ଟାଇପ୍ କରନ୍ତୁ।"
+# en: {question} or {no}:
+pay_or_no = "{question} କିମ୍ବା {no}:"
+# en: {question} {yes} or {no}:
+yes_or_no = "{question} {yes} କିମ୍ବା {no}:"
+# en: {what}. Then type “{yes}”, or “{no}”:
+theirs = "{what}। ତା’ପରେ “{yes}” (କରିଦେଲି) ଟାଇପ୍ କରନ୍ତୁ, କିମ୍ବା “{no}” (ଛାଡ଼ିଦିଅନ୍ତୁ):"
+# en: Type {yes} or {no}.
+type_yes_or_no = "{yes} କିମ୍ବା {no} ଟାଇପ୍ କରନ୍ତୁ।"
+# en: Click the window that it works in. It goes on in {seconds} s.
+go_back = "Dardo ଯେଉଁ ୱିଣ୍ଡୋରେ କାମ କରେ, ସେଥିରେ କ୍ଲିକ୍ କରନ୍ତୁ। {seconds} ସେକେଣ୍ଡ ପରେ ଏହା ଆଗକୁ ବଢ଼ିବ।"
+# en: not done: the window that it works in did not come back to the front
+did_not_go_back = "ହେଲା ନାହିଁ: Dardo ଯେଉଁ ୱିଣ୍ଡୋରେ କାମ କରେ, ତାହା ପୁଣି ସାମ୍ନାକୁ ଆସିଲା ନାହିଁ"
+# en: It stopped because you used the mouse or the keyboard.
+took_over = "ଆପଣ ମାଉସ୍ କିମ୍ବା କୀବୋର୍ଡ ବ୍ୟବହାର କରିବାରୁ ଏହା ଅଟକିଗଲା।"
+
+[on_screen]
+# en: Dismiss it (Esc)
+dismiss_failure = "ହଟାନ୍ତୁ (Esc)"
+# en: Dismiss the answer (Esc)
+dismiss_answer = "ଉତ୍ତର ହଟାନ୍ତୁ (Esc)"
+# en: Copy the answer
+copy_answer = "ଉତ୍ତର କପି କରନ୍ତୁ"
+# en: Opens GitHub with what happened written there, for you to read and send
+opens_github = "GitHub ଖୋଲେ; କ’ଣ ହେଲା ତାହା ସେଠାରେ ଲେଖାଥାଏ, ଯେପରି ଆପଣ ପଢ଼ି ପଠାଇପାରିବେ"
+# en: Dismiss the list
+dismiss_list = "ଲିଷ୍ଟ ହଟାନ୍ତୁ"
+# en: Hide it (Dardo still does it)
+hide_list = "ଲୁଚାନ୍ତୁ (Dardo ତଥାପି କାମ ଜାରି ରଖିବ)"
+# en: Erase this drawing
+erase = "ଏହି ଡ୍ରଇଂ ଲିଭାନ୍ତୁ"
+# en: Erase drawings in this window
+erase_in_window = "ଏହି ୱିଣ୍ଡୋର ଡ୍ରଇଂ ଲିଭାନ୍ତୁ"
+# en: Erase all drawings
+erase_all = "ସବୁ ଡ୍ରଇଂ ଲିଭାନ୍ତୁ"
+
+[spoken]
+# en: Dardo: {says}
+dardo = "Dardo: {says}"
+# en: Dardo: {says}. {more}
+dardo_and_more = "Dardo: {says}। {more}"
+# en: Dardo is idle
+idle = "Dardo ଏବେ କିଛି କରୁନାହିଁ"
+# en: Stop
+stop = "ଅଟକାନ୍ତୁ"
+# en: Cancel
+cancel = "ବାତିଲ କରନ୍ତୁ"
+# en: Yes
+yes = "ହଁ"
+# en: No
+no = "ନା"
+# en: Paid: {amount}
+paid = "ପେମେଣ୍ଟ ହୋଇଛି: {amount}"
+
+# en: What did not work
+failure = "ଯେଉଁ କାମ ହେଲା ନାହିଁ"
+# en: Dardo's answer
+answer = "Dardo ର ଉତ୍ତର"
+# en: Dardo's list
+list = "Dardo ର ଲିଷ୍ଟ"
+# en: What was on the screen
+picture = "ସ୍କ୍ରିନରେ ଯାହା ଥିଲା"
+# en: Dardo note: {says}
+note = "Dardo ର ନୋଟ୍: {says}"
+
+# en: To do: {what}
+to_do = "କରିବାକୁ ଅଛି: {what}"
+# en: Done: {what}
+done = "ହୋଇଗଲା: {what}"
+# en: {what}, {how_far}
+line = "{what}, {how_far}"
+# en: done
+is_done = "ହୋଇଗଲା"
+# en: in progress
+goes_on = "ଚାଲିଛି"
+# en: waiting
+waits = "ଅପେକ୍ଷାରେ"
+# en: skipped
+is_skipped = "ଛାଡ଼ି ଦିଆଗଲା"
+# en: did not work
+did_not_work = "ହୋଇପାରିଲା ନାହିଁ"
+# en: new
+is_new = "ନୂଆ"
+# en: Done
+marked_done = "ହୋଇଗଲା"
+# en: Goes on
+marked_goes_on = "ଚାଲିଛି"
+# en: Not done
+marked_not_done = "ହୋଇନାହିଁ"
+
+[macos]
+# en: It listens until you mute it. Your voice stays on this Mac.
+microphone = "ଆପଣ ମ୍ୟୁଟ୍ ନ କରିବା ପର୍ଯ୍ୟନ୍ତ ଏହା ଶୁଣେ। ଆପଣଙ୍କ ସ୍ୱର ଏହି Mac ରେ ହିଁ ରୁହେ।"
+# en: When your speech setting cannot transcribe a push to talk, Dardo uses Apple's speech recognition on this Mac. Nothing is sent for it.
+speech = "ଆପଣ ବଟନ୍ ଦବାଇ ଯାହା କୁହନ୍ତି, ତାହା ଆପଣ ବାଛିଥିବା ସ୍ପିଚ୍ ମଡେଲ୍ ଲେଖି ନ ପାରିଲେ, Dardo ଏହି Mac ରେ ହିଁ Apple ର ସ୍ପିଚ୍ ରେକଗ୍ନିସନ୍ ବ୍ୟବହାର କରେ। ସେଥିପାଇଁ କିଛି ପଠାଯାଏ ନାହିଁ।"
+# en: Dardo looks at your screen so it can see what you ask about and check its own work.
+screen = "ଆପଣ କେଉଁ ବିଷୟରେ ପଚାରୁଛନ୍ତି ତାହା ଦେଖିବାକୁ ଏବଂ ନିଜ କାମ ଯାଞ୍ଚ କରିବାକୁ Dardo ଆପଣଙ୍କ ସ୍କ୍ରିନ୍ ଦେଖେ।"
+# en: Dardo uses Accessibility to press buttons and type in apps for you, and to stop the moment you touch the mouse or keyboard.
+accessibility = "Dardo Accessibility ର ସାହାଯ୍ୟରେ ଆପରେ ଆପଣଙ୍କ ପାଇଁ ବଟନ୍ ଦବାଏ ଓ ଟାଇପ୍ କରେ, ଏବଂ ଆପଣ ମାଉସ୍ କିମ୍ବା କୀବୋର୍ଡ ଛୁଇଁବା ମାତ୍ରେ ଅଟକିଯାଏ।"
+
+[menu]
+# en: Settings…
+settings = "ସେଟିଂସ୍…"
+# en: Quit Dardo
+quit = "Dardo ବନ୍ଦ କରନ୍ତୁ"
+# en: Undo
+undo = "ଅନଡୁ କରନ୍ତୁ"
+# en: Redo
+redo = "ରିଡୁ କରନ୍ତୁ"
+# en: Cut
+cut = "କଟ୍ କରନ୍ତୁ"
+# en: Copy
+copy = "କପି କରନ୍ତୁ"
+# en: Paste
+paste = "ପେଷ୍ଟ କରନ୍ତୁ"
+# en: Select All
+select_all = "ସବୁ ବାଛନ୍ତୁ"
+# en: Close
+close = "ବନ୍ଦ କରନ୍ତୁ"
+
+[news]
+# en: Older
+older = "ପୁରୁଣା ଭର୍ସନ୍"
+# en: New
+is_new = "ନୂଆ"
+# en: Better
+is_better = "ଆହୁରି ଭଲ"
+
+# en: {number}, today
+today = "{number}, ଆଜି"
+# en: {number}, yesterday
+yesterday = "{number}, ଗତକାଲି"
+# en: {number}, {date}
+dated = "{number}, {date}"
+
+[news."0.5.1"]
+# en: “Not to Ana, Theo or Ada” takes all three off the list
+better.takes_off_three = "“Not to Ana, Theo or Ada” କହିଲେ ତିନିଜଣ ଲିଷ୍ଟରୁ ବାହାରିଯାଆନ୍ତି"
+# en: If it may be paid already, the next try waits for “yes, pay”
+better.may_be_paid_waits = "ପେମେଣ୍ଟ ହୁଏତ ହୋଇସାରିଥିଲେ, ଆପଣଙ୍କ “yes, pay” ପାଇଁ ଅପେକ୍ଷା କରେ"
+# en: Claude sees no card number in a tab that comes back, either
+better.card_in_a_tab = "ଟାବ୍‌କୁ ଫେରିଲେ ମଧ୍ୟ Claude କୁ କାର୍ଡ ନମ୍ବର ଦେଖାଯାଏ ନାହିଁ"
+# en: It doesn’t ask for a password that your browser filled in
+better.browser_filled_it = "ବ୍ରାଉଜର୍ ଭରିସାରିଥିବା ପାସୱାର୍ଡ ଆଉ ମାଗେ ନାହିଁ"
+# en: It hides passwords and cards on pages in 29 more languages
+better.secrets_elsewhere = "ଆଉ 29ଟି ଭାଷାର ପେଜରେ ପାସୱାର୍ଡ ଓ କାର୍ଡ ଲୁଚାଏ"
+# en: A question and its buttons are always in one language
+better.one_language = "ପ୍ରଶ୍ନ ଓ ତାହାର ବଟନ୍ ସବୁବେଳେ ଗୋଟିଏ ଭାଷାରେ ଥାଏ"
+
+[news."0.5.0"]
+# en: Dardo’s windows in 50 languages: choose yours in General
+new.languages.does = "Dardo 50 ଭାଷାରେ: “ସାଧାରଣ” ପେଜରେ ନିଜ ଭାଷା ବାଛନ୍ତୁ"
+# en: “Yes to all” works in all 14 languages that it hears
+better.yes_to_all = "Dardo ଶୁଣୁଥିବା ସବୁ 14 ଭାଷାରେ “Yes to all” କାମ କରେ"
+
+[news."0.4.89"]
+# en: Claude no longer sees cards or passwords in windows behind
+better.no_secrets_behind = "ପଛରେ ଥିବା ୱିଣ୍ଡୋରେ ମଧ୍ୟ Claude କୁ ବ୍ୟାଙ୍କ କାର୍ଡ ଓ ପାସୱାର୍ଡ ଦେଖାଯାଏ ନାହିଁ"
+# en: Your tick at “I’m not a robot” counts in a window behind, too
+better.robot_behind = "“ମୁଁ ଏକ ରୋବଟ୍ ନୁହେଁ”: ପଛ ୱିଣ୍ଡୋର ଟିକ୍ ମଧ୍ୟ Dardo କୁ ଦେଖାଯାଏ"
+
+[news."0.4.88"]
+# en: Done
+new.done.says = "Done"
+# en: It goes on from there
+new.done.does = "କରିଦେଲି: ଏହା ସେଇଠୁ ଆଗକୁ ବଢ଼େ"
+# en: When it shows you what only you can do
+new.done.first = "କେବଳ ଆପଣ କରିପାରିବେ ଏପରି କିଛି ଏହା ଦେଖାଇଲେ"
+# en: “I’m not a robot”: you tick it, and Dardo does the rest
+better.not_a_robot = "“ମୁଁ ଏକ ରୋବଟ୍ ନୁହେଁ”: ଟିକ୍ ଆପଣ କରନ୍ତି, ବାକି ସବୁ Dardo କରେ"
+# en: In the app you use, Claude no longer sees cards or passwords
+better.sees_no_secrets = "ସାମ୍ନାରେ ଥିବା ଆପରେ Claude କୁ ଆଉ ବ୍ୟାଙ୍କ କାର୍ଡ ଓ ପାସୱାର୍ଡ ଦେଖାଯାଏ ନାହିଁ"
+# en: If a payment fails, the next try waits for your “yes, pay”
+better.next_try_waits = "ପେମେଣ୍ଟ ନ ହେଲେ ପରବର୍ତ୍ତୀ ଚେଷ୍ଟା ଆପଣଙ୍କ “yes, pay” ପାଇଁ ଅପେକ୍ଷା କରେ"
+# en: So does a price that changes again and again
+better.moving_price_waits = "ଦାମ୍ ବାରମ୍ବାର ବଦଳିଲେ ମଧ୍ୟ ଏହା ସେହିପରି ଅପେକ୍ଷା କରେ"
+
+[news."0.4.87"]
+# en: Your Claude usage in the menu bar: turn it on in General
+new.claude_usage.does = "ଆପଣଙ୍କ Claude ବ୍ୟବହାର ମେନୁ ବାରରେ: “ସାଧାରଣ” ପେଜରେ ଚାଲୁ କରନ୍ତୁ"
+# en: The arrow shows when Dardo thinks, also between two steps
+better.arrow_thinks = "Dardo କେତେବେଳେ ଭାବୁଛି ତାହା ତୀର ଦେଖାଏ, ଦୁଇଟି ଷ୍ଟେପ୍ ମଝିରେ ମଧ୍ୟ"
+# en: In a form it knows what a list says, even one that looks empty
+better.reads_lists = "ଫର୍ମର ଲିଷ୍ଟରେ କ’ଣ ବଛାଯାଇଛି ତାହା ଏହା ଜାଣେ, ଲିଷ୍ଟ ଖାଲି ଦେଖାଗଲେ ମଧ୍ୟ"
+
+[news."0.4.86"]
+# en: Buy it
+new.buy_it.says = "Buy it"
+# en: A card: how much, and which shop
+new.buy_it.does = "କିଣିବା ପୂର୍ବରୁ ସ୍କ୍ରିନରେ କାର୍ଡ: କେତେ ଦେବାକୁ ହେବ, କେଉଁ ଦୋକାନରେ"
+# en: At the last button of a shop
+new.buy_it.first = "ଅନଲାଇନ୍ ଦୋକାନର ଶେଷ ବଟନରେ"
+# en: Only “yes, pay” pays: after a “yes” alone the words nod
+better.only_yes_pay = "ପେମେଣ୍ଟ କେବଳ “yes, pay” ରେ ହୁଏ: ଖାଲି “yes” ରେ କାର୍ଡର ଶବ୍ଦ ଟିକେ ହଲେ"
+# en: If the price changes while it waits, it asks again
+better.price_changes = "ଅପେକ୍ଷା ସମୟରେ ଦାମ୍ ବଦଳିଲେ ପୁଣି ପଚାରେ"
+# en: “Paid” shows only when the shop confirms the order
+better.shows_paid = "ଦୋକାନ ଅର୍ଡର କନଫର୍ମ କଲେ ହିଁ “ପେମେଣ୍ଟ ହୋଇଛି” ଦେଖାଯାଏ"
+
+[news."0.4.85"]
+# en: Go to the third
+new.go_to_third.says = "Go to the third"
+# en: That tab: its number is enough
+new.go_to_third.does = "ତୃତୀୟ ଟାବକୁ ଯାଏ: କେବଳ ନମ୍ବର ଯଥେଷ୍ଟ"
+# en: In the terminal
+new.go_to_third.first = "ଟର୍ମିନାଲରେ"
+# en: Go to the next one
+new.go_to_next.says = "Go to the next one"
+# en: “Go to the previous one” goes back
+new.go_to_next.does = "ପଛକୁ ଯିବାକୁ “Go to the previous one”"
+# en: After going to a tab
+new.go_to_next.first = "କୌଣସି ଟାବକୁ ଯିବା ପରେ"
+# en: It never pays a second time by itself: it asks you
+better.never_pays_again = "ନିଜ ତରଫରୁ କେବେ ଦ୍ୱିତୀୟ ଥର ପେମେଣ୍ଟ କରେ ନାହିଁ: ଆପଣଙ୍କୁ ପଚାରେ"
+# en: A tab by its number: “tab three”, in all 14 languages
+better.tab_by_number = "ନମ୍ବରରେ ଟାବ୍: “tab three”, ଏହା ବୁଝୁଥିବା 14ଟି ଭାଷାରେ"
+# en: After a search it goes on at once
+better.after_a_search = "ଖୋଜିବା ପରେ ତୁରନ୍ତ ଆଗକୁ ବଢ଼େ"
+
+[news."0.4.84"]
+# en: With two Anas it asks which one, also at “At once”
+better.which_ana = "ରାଜେଶ ନାମର ଦୁଇ ଜଣ ଥିଲେ କେଉଁ ଜଣ ବୋଲି ପଚାରେ, “ତୁରନ୍ତ” ରେ ମଧ୍ୟ"
+
+[news."0.4.83"]
+# en: Yes to all
+new.yes_to_all.says = "Yes to all"
+# en: It asks no more about that request
+new.yes_to_all.does = "ସବୁ ପ୍ରଶ୍ନରେ ହଁ: ସେହି କାମ ବିଷୟରେ ଆଉ ପଚାରେ ନାହିଁ"
+# en: When it asks too much
+new.yes_to_all.first = "ଏହା ବହୁତ ବେଶୀ ପଚାରିଲେ"
+# en: “At once” no longer stops to ask at each step
+better.at_once_no = "“ତୁରନ୍ତ” ରେ ଆଉ ପ୍ରତି ଷ୍ଟେପରେ ପଚାରିବାକୁ ଅଟକେ ନାହିଁ"
+# en: “Pay” in what you dictate to Claude is no payment any more
+better.pay_dictate_claude = "Claude ପାଇଁ କହି ଲେଖାଇବା କଥାରେ “pay” କୁ ଆଉ ପେମେଣ୍ଟ ଧରାଯାଏ ନାହିଁ"
+# en: What you think of Claude’s work gets there with no question
+better.what_you_think = "Claude ର କାମ ବିଷୟରେ ଆପଣଙ୍କ ମତ ବିନା ପ୍ରଶ୍ନରେ ତା’ ପାଖକୁ ଯାଏ"
+# en: It fills in Figma’s number fields without a stop at each
+better.fills_figma_s = "Figma ର ନମ୍ବର ଫିଲ୍ଡଗୁଡ଼ିକ ପ୍ରତ୍ୟେକରେ ନ ଅଟକି ପୂରଣ କରେ"
+
+[news."0.4.82"]
+# en: Do what this note says
+new.this_note_says.says = "Do what this note says"
+# en: Step by step, to its end
+new.this_note_says.does = "ଗୋଟିଏ ପରେ ଗୋଟିଏ ଷ୍ଟେପ୍, ଶେଷ ପର୍ଯ୍ୟନ୍ତ"
+# en: With a note of steps in front
+new.this_note_says.first = "ଷ୍ଟେପ୍ ଥିବା ନୋଟ୍ ସାମ୍ନାରେ ଥିଲେ"
+# en: Write to each of these people
+new.write_each_these.says = "Write to each of these people"
+# en: One yes for all of them
+new.write_each_these.does = "ସମସ୍ତଙ୍କ ପାଇଁ ଥରେ ମାତ୍ର “yes” କହିବା"
+# en: With three people or more
+new.write_each_these.first = "ତିନି କିମ୍ବା ଅଧିକ ଜଣ ଥିଲେ"
+# en: After a stop, “go on” takes up its list where it was
+better.after_stop_go = "ଅଟକିବା ପରେ “go on” କହିଲେ ଲିଷ୍ଟ ସେଇଠୁ ଆଗକୁ ଚାଲେ"
+# en: After six tries that fail it stops, and says at what
+better.after_six_tries = "ଛଅଟି ଚେଷ୍ଟା ବିଫଳ ହେଲେ ଅଟକେ ଏବଂ କେଉଁଠି ଅଟକିଲା ତାହା କହେ"
+# en: Its list has up to 40 steps, and says which it left out
+better.list_up_40 = "ଏହାର ଲିଷ୍ଟରେ 40 ପର୍ଯ୍ୟନ୍ତ ଷ୍ଟେପ୍ ଥାଏ, ଏବଂ ଛାଡ଼ିଥିବା ଷ୍ଟେପ୍ ବି କହେ"
+
+[news."0.4.81"]
+# en: Short orders run at once in all 14 languages
+new.short_orders_run.does = "ଏହା ବୁଝୁଥିବା 14ଟି ଭାଷାରେ ଛୋଟ କମାଣ୍ଡ ତୁରନ୍ତ ଚାଲେ"
+# en: “Onglet suivant” and “Nächster Tab” need no Claude
+better.onglet_suivant_nachster = "“Onglet suivant” ଓ “Nächster Tab” ପାଇଁ Claude ଦରକାର ନାହିଁ"
+# en: “Ouvre Notes” opens the app as soon as you have said it
+better.ouvre_notes_opens = "“Ouvre Notes” କହିବା ମାତ୍ରେ ଆପ୍ ଖୋଲିଯାଏ"
+
+[news."0.4.80"]
+# en: All of Dardo is in one window, with a list
+new.all_dardo_window.does = "ପୂରା Dardo ଗୋଟିଏ ୱିଣ୍ଡୋରେ, ପେଜର ଲିଷ୍ଟ ସହିତ"
+# en: What you can say, and what is new, each on a page
+new.can_say_new.does = "ଆପଣ କ’ଣ କହିପାରିବେ ଓ ନୂଆ କ’ଣ ଅଛି, ଦୁଇଟିର ଅଲଗା ପେଜ୍"
+# en: What it shows can be in English or in Spanish
+new.shows_can_english.does = "ଏହା ଯାହା ଦେଖାଏ ତାହା ଇଂରାଜୀ କିମ୍ବା ସ୍ପାନିସରେ ହୋଇପାରେ"
+# en: Your list stays small in the corner
+new.list_stays_small.does = "ଆପଣଙ୍କ ଲିଷ୍ଟ କୋଣରେ ଛୋଟ ହୋଇ ରୁହେ"
+# en: “Yes”, “no” and “stop” work in 14 languages
+new.yes_stop_work.does = "ଏହା ବୁଝୁଥିବା 14ଟି ଭାଷାରେ “Yes”, “no” ଓ “stop” ଚାଲେ"
+# en: Remember that I use Safari
+new.remember_use_safari.says = "Remember that I use Safari"
+# en: It goes by that from then on
+new.remember_use_safari.does = "ତା’ପରଠାରୁ ଏହା ସେହି ଅନୁସାରେ ଚାଲେ"
+# en: With what it should know
+new.remember_use_safari.first = "ଏହା ଯାହା ଜାଣିବା ଦରକାର, ତାହା କୁହନ୍ତୁ"
+# en: Turn on Wi-Fi
+new.turn_wi_fi.says = "Turn on Wi-Fi"
+# en: Presses the switch, if it is off
+new.turn_wi_fi.does = "ସୁଇଚ୍ ବନ୍ଦ ଥିଲେ ତାହା ଦବାଏ"
+# en: Where there is one
+new.turn_wi_fi.first = "ଯେଉଁଠି ଏପରି ସୁଇଚ୍ ଅଛି"
+# en: Before it pays it asks, and only “yes, pay” is a yes
+better.before_pays_asks = "ପେମେଣ୍ଟ ପୂର୍ବରୁ ପଚାରେ, ଏବଂ କେବଳ “yes, pay” କୁ ହଁ ଧରେ"
+# en: To send, to pay and to type passwords: a switch for each
+better.send_pay_type = "ପଠାଇବା, ପେମେଣ୍ଟ କରିବା ଓ ପାସୱାର୍ଡ ଟାଇପ୍ କରିବାର ଅଲଗା ସୁଇଚ୍"
+# en: Menus go by their name, too: “press Export”
+better.menus_go_their = "ମେନୁ ମଧ୍ୟ ନାମରେ ଚାଲେ: “press Export”"
+# en: A button is found by the first line of what it says
+better.button_found_first = "ବଟନରେ ଲେଖା ପ୍ରଥମ ଲାଇନରୁ ହିଁ ବଟନ୍ ମିଳିଯାଏ"
+# en: “Open the camera settings” opens that page of Privacy
+better.open_camera_settings = "“Open the camera settings” କହିଲେ Privacy ର ସେହି ପେଜ୍ ଖୋଲେ"
+# en: It waits for a slow page before it says “not sent”
+better.waits_slow_page = "“ପଠାଯାଇନାହିଁ” କହିବା ପୂର୍ବରୁ ଧୀର ପେଜ୍ ପାଇଁ ଅପେକ୍ଷା କରେ"

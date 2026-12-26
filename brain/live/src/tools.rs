@@ -9,10 +9,10 @@ use std::time::Duration;
 
 use dardo_gate::Reply;
 use dardo_kernel::{Frame, Job};
+use dardo_language::Texts;
 use dardo_lines::{Grammar, quote};
-use dardo_planner::{Ended, why_unread};
+use dardo_planner::{Ended, How, why_unread};
 use dardo_text::text::prefix;
-use dardo_text::tongue::Tongue;
 use futures_util::FutureExt;
 use tokio::sync::mpsc::UnboundedSender;
 use tokio::time::Instant;
@@ -57,6 +57,10 @@ const WITHOUT_THEM: &str = "Write the line again without them. If they are to ge
                             once more";
 /// They took everybody off it before they saw it.
 const NOBODY: &str = "they said that nothing goes to any of these, so send none of them";
+/// It wrote a tick alone.
+const WHOSE: &str = "nothing there said who got that one: write tick and its number";
+/// They said no when they were asked about one message. A skip would be for the next one by now.
+const OFF_ALREADY: &str = "Whoever gets none by that is off the list already";
 /// A list was at hand when this one began.
 const AFTER_IT: &str = "After that the list from before goes on";
 /// And now it does. It may have waited for a word of theirs, which can have been about
@@ -394,6 +398,7 @@ impl Tools {
             asked: self.wanted.borrow().clone(),
             plan,
             since: String::new(),
+            went_to: vec![],
             before: None,
             over: vec![],
         }));
@@ -405,7 +410,10 @@ impl Tools {
     pub async fn messages(&self, to: &[String]) -> Result<String, String> {
         let mut plan = Plan::of_messages(to)?;
         let wait = self.plan.borrow().agreed();
-        let are_left = plan.readers().iter().all(|who| wait.contains(who));
+        // What they type is a request of its own, also when it only changes those from before.
+        let past = self.past.fresh_list();
+        let waits = |who: &String| wait.contains(who) || past.as_ref().is_some_and(|past| past.waits_for(who));
+        let are_left = plan.readers().iter().all(waits);
         if plan.steps.len() < SEVERAL && !self.want_another.get() && !self.is_the_rest() && !are_left {
             return Err(TOO_FEW.into());
         }
@@ -418,7 +426,7 @@ impl Tools {
         }
         self.want_another.set(true);
         let readers = plan.readers();
-        self.says_who_has_theirs(&readers, &since.went_to)?;
+        self.says_who_gets_none(&readers, &since.went_to, past.as_ref())?;
         let _question = self.asks_for(plan.unsent(), Before::Unasked).await?;
         self.want_another.set(false);
         let mut forgotten = vec![];
@@ -428,6 +436,9 @@ impl Tools {
             forgotten = before.gives_way(&since.went_to);
             forgotten.retain(|who| !readers.contains(who));
             self.over.borrow_mut().push(before);
+        }
+        if past.is_some() {
+            forgotten.extend(self.past.gives_way_to(&readers));
         }
         self.leaves_what_is_said_there(&readers);
         self.begins_a_list(None);
@@ -450,25 +461,39 @@ impl Tools {
         }
     }
 
-    /// The model may write a whole list again because they changed something, and nobody is to
-    /// get two by that. `went_to`: see [`Since::went_to`]. The error is for the model, once.
-    fn says_who_has_theirs(&self, readers: &[String], went_to: &[String]) -> Result<(), String> {
-        let have_theirs: Vec<String> = {
+    /// The model may write a whole list again because they changed something, and by that nobody is
+    /// to get two, nor one whom they have taken off. `went_to`: see [`Since::went_to`]. `past`: the
+    /// list that was broken off a moment ago. The error is for the model, once.
+    fn says_who_gets_none(
+        &self,
+        readers: &[String],
+        went_to: &[String],
+        past: Option<&BrokenOff>,
+    ) -> Result<(), String> {
+        let (have_theirs, are_off): (Vec<String>, Vec<String>) = {
             let (at_hand, over) = (self.plan.borrow(), self.over.borrow());
             let is_for_this = self.is_planned.get() || !at_hand.is_over();
             let lists = over.iter().chain(Some(&*at_hand).filter(|_| is_for_this));
             let sent: Vec<&str> = lists.flat_map(Plan::have_theirs).collect();
-            let has_theirs = |who: &&String| sent.contains(&who.as_str()) || went_to.contains(who);
-            readers.iter().filter(has_theirs).cloned().collect()
+            let by_the_past = |who: &str| past.is_some_and(|past| past.has_theirs(who));
+            let has_theirs = |who: &&String| sent.contains(&who.as_str()) || went_to.contains(who) || by_the_past(who);
+            let is_off = |who: &&String| past.is_some_and(|past| past.is_off(who));
+            let (have_theirs, others): (Vec<&String>, Vec<&String>) = readers.iter().partition(has_theirs);
+            let are_off = others.into_iter().filter(is_off).cloned();
+            (have_theirs.into_iter().cloned().collect(), are_off.collect())
         };
-        let known = self.knows_who_has.replace(have_theirs.clone());
-        match have_theirs.iter().all(|who| known.contains(who)) {
-            true => Ok(()),
-            false => Err(format!(
-                "these had theirs already for what they asked: {}. {WITHOUT_THEM}",
-                have_theirs.join(", ")
-            )),
+        let all = [&have_theirs[..], &are_off].concat();
+        let known = self.knows_who_has.replace(all.clone());
+        if all.iter().all(|who| known.contains(who)) {
+            return Ok(());
         }
+        let told = [
+            ("these had theirs already for what they asked", have_theirs),
+            ("the user took these off the list", are_off),
+        ];
+        let told = told.iter().filter(|(_, who)| !who.is_empty());
+        let told: Vec<String> = told.map(|(why, who)| format!("{why}: {}", who.join(", "))).collect();
+        Err(format!("{}. {WITHOUT_THEM}", told.join("; ")))
     }
 
     /// Whether these messages may go out. If they are asked they see them, for as long as the
@@ -560,6 +585,7 @@ impl Tools {
                 ..self.plan.borrow().clone()
             },
             since: String::new(),
+            went_to: vec![],
             before,
             over: vec![],
         }))
@@ -648,6 +674,9 @@ impl Tools {
     /// A part of the list ended so: the next one, when none is named. The answer
     /// and the error are for the model, as those of [`Tools::plan`].
     pub fn end(&self, which: Option<&str>, end: End) -> Result<Option<String>, String> {
+        if which.is_none() && end == End::Done && self.nobody_knows_whose() {
+            return Err(WHOSE.into());
+        }
         let is_left = self.plan.borrow_mut().end(which, end)?;
         // Not before that: a tick without a name is for the first that is open.
         let is_left = self.tells_the_lists(&self.desk.since_their_yes()) || is_left;
@@ -657,6 +686,11 @@ impl Tools {
         if is_left {
             self.show_plan();
         }
+        Ok(self.how_far())
+    }
+
+    /// How far the list is, for the model. When it is through, the one from before is there again.
+    fn how_far(&self) -> Option<String> {
         let (is_over, told) = {
             let plan = self.plan.borrow();
             let is_last = self.before.borrow().is_none();
@@ -664,7 +698,7 @@ impl Tools {
         };
         let goes_on = if is_over { self.goes_back() } else { None };
         let told: Vec<String> = told.into_iter().chain(goes_on).collect();
-        Ok((!told.is_empty()).then(|| told.join(". ")))
+        (!told.is_empty()).then(|| told.join(". "))
     }
 
     /// The next message of a list that they said yes to cannot have gone out: nothing was
@@ -674,7 +708,25 @@ impl Tools {
         let agreed = self.plan.borrow().agreed();
         let went_out = |who: &String| self.desk.since_their_yes().went_to.contains(who);
         let next = agreed.first();
-        next.is_some_and(|next| !self.has_acted.get() || !is_named && !went_out(next))
+        next.is_some_and(|next| !(went_out(next) || is_named && self.has_acted.get()))
+    }
+
+    /// A message went out where nothing said who gets it. It counts as that of the next one on
+    /// their list, and the model may have left that one out.
+    fn nobody_knows_whose(&self) -> bool {
+        let agreed = self.plan.borrow().agreed();
+        let next = agreed.first();
+        next.is_some_and(|next| self.desk.since_their_yes().unnamed.contains(next))
+    }
+
+    /// They said no to a line. If that was one of their messages, whom it was for is off the list
+    /// by that, and they see it. `None`: nobody is. Else what the model has to know.
+    fn takes_off_by_a_no(&self) -> Option<String> {
+        if !self.tells_the_lists(&self.desk.since_their_yes()) {
+            return None;
+        }
+        self.show_plan();
+        Some(format!("{OFF_ALREADY}: {}", self.how_far()?))
     }
 
     /// Whether the list is of what the model does now.
@@ -747,13 +799,13 @@ impl Tools {
 
     /// How the procedure and the messages of this request ended, for the user. `None`:
     /// there were none.
-    pub fn count(&self, tongue: Tongue) -> Option<String> {
+    pub fn count(&self, texts: &Texts) -> Option<String> {
         let mut lists = self.over.borrow().clone();
         // One that waits for them is of a request before this one.
         if self.is_planned.get() && !self.list_waits() {
             lists.push(self.plan.borrow().clone());
         }
-        plan::count(&lists, tongue)
+        plan::count(&lists, texts)
     }
 
     /// The request ends with a question. What is left of the list waits for what they
@@ -807,14 +859,14 @@ impl Tools {
 
     /// The work ended before a list of theirs did. What they are told of it, for they can come
     /// back to it. `None`: it was at none.
-    pub fn breaks_off(&self, tongue: Tongue) -> Option<String> {
+    pub fn breaks_off(&self, texts: &Texts) -> Option<String> {
         let is_theirs = self.is_in_a_procedure() || self.before.borrow().is_some();
         if !(self.is_planned.get() && is_theirs) {
             return None;
         }
         let now = Instant::now();
         self.end_plan();
-        self.past.left_since(now, tongue)
+        self.past.left_since(now, texts)
     }
 
     /// Nobody comes back to a list of the model's own.
@@ -830,7 +882,7 @@ impl Tools {
             false => list.before,
         });
         if let Some(mut list) = list {
-            (list.plan.waits, list.since) = (false, since.said);
+            (list.plan.waits, list.since, list.went_to) = (false, since.said, since.went_to);
             list.over.extend(self.over.take());
             self.past.leave_list(*list, is_last);
         }
@@ -990,7 +1042,13 @@ impl Turn<'_> {
         };
         let placed = placed.inspect_err(|why| self.tools.note(Note::Refused { line, why }))?;
         self.tools.has_acted.set(true);
-        self.turn.act(&placed).await
+        let mut ended = self.turn.act(&placed).await?;
+        if let How::Denied(why) = &mut ended.how
+            && let Some(told) = self.tools.takes_off_by_a_no()
+        {
+            *why += &format!(". {told}");
+        }
+        Ok(ended)
     }
 
     /// Only the user can do `what`, and it shows `at` that place when they have. `None`: it does
@@ -1021,12 +1079,14 @@ impl Turn<'_> {
 mod tests {
     use std::time::Duration;
 
+    use dardo_language::ENGLISH;
     use futures_util::future::join;
     use tokio::sync::mpsc::unbounded_channel;
     use tokio::task::LocalSet;
     use tokio::time::{sleep, timeout};
 
     use super::*;
+    use crate::history::PAST_LASTS;
     use crate::testing::{World, button};
 
     #[tokio::test(start_paused = true)]
@@ -1359,7 +1419,7 @@ mod tests {
             assert_eq!(told.starts_with("2 of 2 are over. The list"), is_one, "{told}");
             assert_eq!(shown(&world), Some((SHOP.join(", "), 1)));
             assert_eq!((tools.left().len(), tools.list_waits()), (3, asks > 0));
-            let count = tools.count(Tongue::English).unwrap();
+            let count = tools.count(ENGLISH).unwrap();
             let is_new = count == "2 of 2 steps done.";
             assert_eq!(is_new, asks > 0, "that waits is of a request before this one: {count}");
         }
@@ -1389,9 +1449,9 @@ mod tests {
             tools.end(Some(which), End::Done).unwrap();
         }
         let count = "4 of 5 steps done, 1 skipped: 3 (you said no).";
-        assert_eq!(tools.count(Tongue::English).as_deref(), Some(count));
+        assert_eq!(tools.count(ENGLISH).as_deref(), Some(count));
         tools.begin("what time is it?");
-        assert_eq!(tools.count(Tongue::English), None, "that has nothing to do with it");
+        assert_eq!(tools.count(ENGLISH), None, "that has nothing to do with it");
     }
 
     const TO_THREE: [&str; 3] = ["Nora: her talk", "Theo: his photo", "Ada: her post"];
@@ -1469,7 +1529,7 @@ mod tests {
             tools.end(None, End::Done).unwrap();
         }
         assert_eq!(
-            tools.count(Tongue::English).unwrap(),
+            tools.count(ENGLISH).unwrap(),
             "4 of 4 steps done. 5 of 6 messages sent, 1 did not work: Theo (no chat)."
         );
     }
@@ -1549,6 +1609,7 @@ mod tests {
         world.desk.since.replace(Since {
             said: said.into(),
             went_to: owned(went_to),
+            ..Since::default()
         });
     }
 
@@ -1685,7 +1746,7 @@ mod tests {
             if !is_at_it {
                 since(&world, "ni a Theo ni a Ada", &[]);
                 drop(tools);
-                let told = past.list().unwrap().told(Tongue::English);
+                let told = past.list().unwrap().told(ENGLISH);
                 assert!(
                     told.starts_with("1 of 4 steps done. 1 of 3 messages sent, 2 skipped. "),
                     "{told}"
@@ -1699,7 +1760,7 @@ mod tests {
                 tools.end(None, End::Done).unwrap();
             }
             assert_eq!(
-                tools.count(Tongue::English).unwrap(),
+                tools.count(ENGLISH).unwrap(),
                 "4 of 4 steps done. 1 of 3 messages sent, 2 skipped: Theo and Ada."
             );
         }
@@ -1727,9 +1788,9 @@ mod tests {
             );
             assert_eq!(tools.through_a_full_one().is_some(), n == 40);
         }
-        assert_eq!(tools.count(Tongue::English).unwrap(), "45 of 45 steps done.");
+        assert_eq!(tools.count(ENGLISH).unwrap(), "45 of 45 steps done.");
         tools.begin("what time is it?");
-        assert_eq!(tools.count(Tongue::English), None);
+        assert_eq!(tools.count(ENGLISH), None);
     }
 
     /// They want others now, and nobody comes back to these.
@@ -1746,7 +1807,7 @@ mod tests {
         for _ in others {
             tools.end(None, End::Done).unwrap();
         }
-        let count = tools.count(Tongue::English).unwrap();
+        let count = tools.count(ENGLISH).unwrap();
         assert_eq!(count, "4 of 4 messages sent.", "with that of Nora");
     }
 
@@ -1775,8 +1836,162 @@ mod tests {
             assert!(told.starts_with("0 of 1 are over. Next: \"1. Ada"), "{told}");
             assert!(!told.contains("had none yet"), "{told}");
             tools.end(None, End::Done).unwrap();
-            assert_eq!(tools.count(Tongue::English).unwrap(), "3 of 3 messages sent.");
+            assert_eq!(tools.count(ENGLISH).unwrap(), "3 of 3 messages sent.");
         }
+    }
+
+    /// Nora has hers when they type something, and that is a request of its own. `is_ticked`: the
+    /// list says so. What is left, and the tools of whoever does what they typed.
+    async fn typed_after_nora(is_ticked: bool) -> (World, Past, Tools) {
+        let (world, past) = (World::new(), Past::default());
+        let tools = world.tools(unbounded_channel().0).goes_on_from(past.clone());
+        asked_about(&world, &tools, &TO_THREE, "yes").await.unwrap();
+        if is_ticked {
+            tools.end(None, End::Done).unwrap();
+        } else {
+            since(&world, "", &["Nora"]);
+        }
+        drop(tools);
+        world.desk.since.take();
+        world.desk.lists.take();
+        let tools = world.tools(unbounded_channel().0).goes_on_from(past.clone());
+        (world, past, tools)
+    }
+
+    /// "Not to Theo", and then "better in English": he gets none by that.
+    #[tokio::test(start_paused = true)]
+    async fn whom_they_took_off_stays_off_when_they_type_a_change() {
+        let (world, past, tools) = typed_after_nora(true).await;
+        tools.hears("don't send it to Theo");
+        assert_eq!(past.list().unwrap().plan.agreed(), ["Ada"]);
+        let told = asked_about(&world, &tools, &TO_THREE, "yes").await.unwrap_err();
+        let who = "these had theirs already for what they asked: Nora; the user took these off the list: Theo. ";
+        assert!(told.starts_with(who), "{told}");
+        assert!(world.desk.lists.borrow().is_empty(), "nobody is asked about that");
+        // It has looked, and he is to get this one.
+        asked_about(&world, &tools, &TO_THREE, "yes").await.unwrap();
+        assert_eq!(world.desk.lists.take(), [["Nora", "Theo", "Ada"]]);
+    }
+
+    /// "Better in English": the model writes all of the list again.
+    #[tokio::test(start_paused = true)]
+    async fn nobody_gets_two_because_they_typed_a_change() {
+        for is_ticked in [true, false] {
+            let (world, past, tools) = typed_after_nora(is_ticked).await;
+            let told = asked_about(&world, &tools, &TO_THREE, "yes").await.unwrap_err();
+            let hers = "these had theirs already for what they asked: Nora. ";
+            assert!(told.starts_with(hers), "{told}");
+            assert!(world.desk.lists.borrow().is_empty(), "nobody is asked about that");
+            assert_eq!(past.list().unwrap().plan.agreed().len(), if is_ticked { 2 } else { 3 });
+            // It has looked, and she is to get this one, too.
+            let told = asked_about(&world, &tools, &TO_THREE, "yes").await.unwrap();
+            assert!(
+                told.starts_with("0 of 3 are over. ") && !told.contains("had none yet"),
+                "{told}"
+            );
+            assert_eq!(world.desk.lists.take(), [["Nora", "Theo", "Ada"]]);
+            assert!(past.list().is_none(), "nobody goes on with the one before");
+            // The two who have none are enough for a list.
+            let (world, past, tools) = typed_after_nora(is_ticked).await;
+            let told = asked_about(&world, &tools, &TO_THREE[1..], "yes").await.unwrap();
+            assert!(told.starts_with("0 of 2 are over. "), "{told}");
+            assert_eq!(world.desk.lists.take(), [["Theo", "Ada"]]);
+            assert!(past.list().is_none());
+            // This model knows more of his name.
+            let (world, _, tools) = typed_after_nora(is_ticked).await;
+            let told = asked_about(&world, &tools, &["Theo Lind: by the station"], "yes").await;
+            let told = told.unwrap();
+            let gone = "The list before this one is gone, and these had none yet: Ada";
+            assert!(told.ends_with(gone), "{told}");
+        }
+    }
+
+    /// They want something else, and can come back to it.
+    #[tokio::test(start_paused = true)]
+    async fn a_list_for_others_leaves_the_one_that_was_broken_off() {
+        let others = ["Zoe: her boat", "Bob: his car", "Kai: his song"];
+        let (world, past, tools) = typed_after_nora(true).await;
+        assert_eq!(tools.messages(&owned(&others[..2])).await, Err(TOO_FEW.into()));
+        let told = asked_about(&world, &tools, &others, "yes").await.unwrap();
+        assert!(!told.contains("had none yet"), "{told}");
+        assert_eq!(past.list().unwrap().plan.agreed(), ["Theo", "Ada"]);
+        // After so long it is no change of that any more.
+        let (world, _, tools) = typed_after_nora(true).await;
+        sleep(PAST_LASTS + Duration::from_secs(1)).await;
+        assert!(asked_about(&world, &tools, &TO_THREE, "yes").await.is_ok());
+        // Steps are no messages, whomever they name.
+        let past = Past::default();
+        let tools = world.tools(unbounded_channel().0).goes_on_from(past.clone());
+        write(&tools, &["1. Write to Nora", "2. Write to Theo"]).unwrap();
+        tools.end(None, End::Done).unwrap();
+        drop(tools);
+        let tools = world.tools(unbounded_channel().0).goes_on_from(past.clone());
+        assert!(asked_about(&world, &tools, &TO_THREE, "yes").await.is_ok());
+        assert!(past.list().is_some());
+    }
+
+    /// Every chat of that app has the same field. The model left Theo out in its head, wrote to
+    /// Ada, and that counts as his.
+    #[tokio::test(start_paused = true)]
+    async fn a_tick_says_whose_it_is_where_no_field_did() {
+        let world = World::new();
+        let tools = world.tools(unbounded_channel().0);
+        asked_about(&world, &tools, &TO_THREE, "yes").await.unwrap();
+        tools.end(None, End::Done).unwrap();
+        let went_to = |who: &str| {
+            world.desk.since.replace(Since {
+                went_to: owned(&[who]),
+                unnamed: owned(&[who]),
+                ..Since::default()
+            });
+        };
+        went_to("Theo");
+        assert_eq!(tools.end(None, End::Done), Err(WHOSE.into()));
+        assert_eq!(tools.plan.borrow().agreed(), ["Theo", "Ada"], "nobody is crossed off");
+        let told = tools.end(Some("3"), End::Done).unwrap_err();
+        assert!(told.contains("2 comes first"), "{told}");
+        tools.end(Some("2"), End::Skipped("no chat".into())).unwrap();
+        // The session knows by that whose it was.
+        went_to("Ada");
+        assert!(
+            !tools.is_not_out(true),
+            "nothing was done since, and hers went out before"
+        );
+        tools.end(Some("3"), End::Done).unwrap();
+        let count = tools.count(ENGLISH).unwrap();
+        assert_eq!(count, "2 of 3 messages sent, 1 skipped: Theo (no chat).");
+        // Nobody reads a step of its own.
+        let tools = world.tools(unbounded_channel().0);
+        list(&tools, &["find it", "send it"]);
+        tick(&tools);
+    }
+
+    /// "Send the message to “Theo”?" "No." The session puts that as "not to him".
+    #[tokio::test(start_paused = true)]
+    async fn a_no_to_the_message_for_somebody_skips_them_at_once() {
+        let world = World::new();
+        let tools = world.tools(unbounded_channel().0);
+        asked_about(&world, &tools, &TO_THREE, "yes").await.unwrap();
+        tools.end(None, End::Done).unwrap();
+        world.desk.news.take();
+        let is_denied = async || {
+            let no = How::Denied("not confirmed".into());
+            world.desk.ends.borrow_mut().push_back(Ok(no));
+            let ended = tools.take_turn().unwrap().act("press return").await;
+            ended.unwrap().to_string()
+        };
+        let told = is_denied().await;
+        assert!(!told.contains(OFF_ALREADY), "it was about something else: {told}");
+        assert!(world.desk.news.borrow().is_empty());
+        since(&world, &plan::not_to("Theo"), &[]);
+        let told = is_denied().await;
+        let next = format!("{OFF_ALREADY}: 2 of 3 are over. Next: \"3. Ada: her post\"");
+        assert!(told.contains(&next), "{told}");
+        assert_eq!(shown(&world).unwrap().1, 2, "they see it");
+        // They think again.
+        since(&world, &format!("{}\na Theo sí", plan::not_to("Theo")), &[]);
+        tools.hears("gracias");
+        assert_eq!(tools.plan.borrow().agreed(), ["Theo", "Ada"]);
     }
 
     /// "Send each of them the picture, too": the model reads who has a message, and means it.

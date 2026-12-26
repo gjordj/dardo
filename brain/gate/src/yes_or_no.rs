@@ -3,7 +3,7 @@
 use std::sync::LazyLock;
 
 use dardo_text::courtesies::{COURTESIES, HESITATIONS, MURMURS, OPENINGS};
-use regex::Regex;
+use regex::{Match, Regex};
 
 use crate::rows::{self, Rows};
 use crate::spoken::{plain, whole, without_signs, word};
@@ -50,11 +50,11 @@ pub fn says_to_pay(words: &str) -> bool {
 }
 
 /// All that they said is a yes that several messages may go by, whatever else was talked of
-/// before it: "sí, envíalos", "send them all". "Sí" is none.
+/// before it: "sí, envíalos", "send them all", "oui, envoie-les". "Sí" is none.
 pub fn says_to_send(words: &str) -> bool {
     static SENDS: LazyLock<Answer> = LazyLock::new(|| {
         let with_it = [&tables::GOES_ON, &tables::THANKS, &tables::ALL_OF_THEM];
-        Answer::of(tables::SENDS_THEM, tables::YES.iter().chain(with_it), None)
+        Answer::of(tables::SENDS_THEM, tables::YES.iter().chain(with_it), &rows::SENDS)
     });
     !plain(words).contains('?') && SENDS.is(words)
 }
@@ -66,7 +66,7 @@ pub fn agrees_to_send(words: &str) -> bool {
         let words = tables::YES.iter().chain([&tables::GOES_ON]).chain(tables::SENDS_THEM);
         Answer::of(words, [&tables::THANKS, &tables::ALL_OF_THEM], &rows::GOES)
     });
-    AGREES.is(words)
+    AGREES.is(words) || rows::says_to_send(words)
 }
 
 /// All that they said is that they have done what only they could do: "ya está", "vale,
@@ -93,10 +93,25 @@ pub fn is_neither(words: &str) -> bool {
     NEITHER.is(words)
 }
 
+static THANKS: LazyLock<Regex> = LazyLock::new(|| word(&[tables::THANKS]));
+
 /// All that they said is "yes" or "yes, thanks", whatever it is about.
 pub fn approves(words: &str) -> bool {
-    static APPROVES: LazyLock<Answer> = LazyLock::new(|| Answer::of(tables::YES, [&tables::THANKS], &rows::YES));
+    static APPROVES: LazyLock<Answer> = LazyLock::new(|| {
+        // Their first yes is looked at for thanks, and nobody is to wait for that.
+        LazyLock::force(&THANKS);
+        LazyLock::force(&rows::WITH_THANKS);
+        Answer::of(tables::YES, [&tables::THANKS], &rows::YES)
+    });
     APPROVES.is(words)
+}
+
+/// The same, and thanks or praise are in it: "vale, gracias", "OK, great". There are none in "está bien".
+pub fn approves_with_thanks(words: &str) -> bool {
+    let line = without_signs(&plain(words));
+    // What is left without them is still a yes, and "está" is none.
+    let is_beside_a_yes = |thanks: Match| approves(&[&line[..thanks.start()], &line[thanks.end()..]].concat());
+    approves(words) && (rows::WITH_THANKS.has(&line, words) || THANKS.find_iter(&line).any(is_beside_a_yes))
 }
 
 /// "No", "not yet", and to what it is said.
@@ -106,6 +121,16 @@ pub fn says_no(words: &str) -> bool {
         Answer::of([&tables::TAKES_BACK, &tables::NO], also, &rows::NO)
     });
     NO.is(words)
+}
+
+/// All that they said is "escape" or "esc, please". It is a no to a line that waits for them, and where none does it is
+/// the key: so `says_no` knows nothing of it.
+pub fn says_escape(words: &str) -> bool {
+    static ESCAPE: LazyLock<Answer> = LazyLock::new(|| {
+        let others = [&tables::TAKES_BACK, &tables::WITH_ESCAPE];
+        Answer::of([&tables::ESCAPE], others, &rows::ESCAPE)
+    });
+    ESCAPE.is(words)
 }
 
 /// What answers a question when nothing else is said with it.
@@ -360,6 +385,23 @@ mod tests {
             "OK, send all of them.",
             "Sure, send it to everyone.",
             "Please send the messages now.",
+            // A language each.
+            "Oui, envoie-les.",
+            "Envoie les tous, merci !",
+            "Ja, schick sie ab.",
+            "Ok, abschicken bitte.",
+            "Sì, inviali.",
+            "Manda pure, grazie.",
+            "Sim, pode enviar.",
+            "Ja, verstuur ze allemaal.",
+            "Stuur maar.",
+            "Tak, wyślij je.",
+            "Ναι, στείλ’ τα όλα.",
+            "نعم، أرسلها كلها.",
+            "はい、全部送ってください。",
+            "네, 다 보내 줘.",
+            "好的，都发吧。",
+            "Vâng, gửi đi.",
         ] {
             assert!(says_to_send(words) && agrees_to_send(words), "{words}");
         }
@@ -407,11 +449,27 @@ mod tests {
             "Yes, but not to Theo.",
             "Don't send them.",
             "Delete them.",
+            "Envoie-les à Nora.",
+            "Non, ne les envoie pas.",
+            "Schick mir das.",
+            "Ja, schick sie nicht.",
+            "Schick sie an Theo.",
+            "Inviali a Nora.",
+            "Não envie.",
+            "Wyślij je do Theo.",
+            "不要发送。",
+            "送らないで。",
+            "Đừng gửi.",
         ] {
             assert!(!says_to_send(words) && !agrees_to_send(words), "{words}");
         }
         // They ask.
         assert!(!says_to_send("¿Los envía?") && !says_to_send("Send them?"));
+        assert!(!says_to_send("Envoie-les ?") && !agrees_to_send("送って？"));
+        // Alone these ask for something, and they are no yes to whatever waits.
+        for words in ["Envoie-le.", "Schick sie ab.", "Wyślij je.", "送って。"] {
+            assert!(!agrees(words) && !approves(words) && !says_to_pay(words), "{words}");
+        }
     }
 
     #[test]
@@ -489,6 +547,9 @@ mod tests {
                 (row.no, [false, false, false, true, false]),
                 (row.stop, [false, false, false, true, false]),
                 (row.cancel, [false, false, false, true, false]),
+                (row.yes_to_all, [false; 5]),
+                (row.ask_no_more, [false; 5]),
+                (row.ask_first, [false; 5]),
             ] {
                 for way in cell.split('|') {
                     assert_eq!(is(way), means, "{:?}: {way}", row.language);
@@ -497,6 +558,16 @@ mod tests {
             for way in row.pays.split('|') {
                 // "Paga" alone is a request in Spanish as well, and that lets a line go.
                 assert_eq!(is(way)[1..], [false, false, false, true], "{:?}: {way}", row.language);
+                assert!(!agrees_to_send(way), "{:?}: {way}", row.language);
+            }
+            for way in row.sends.split('|') {
+                // So is "manda", and none of these is a yes but to what sends.
+                assert_eq!(is(way)[1..], [false; 4], "{:?}: {way}", row.language);
+                assert!(
+                    !agrees(way) && says_to_send(way) && agrees_to_send(way),
+                    "{:?}: {way}",
+                    row.language
+                );
             }
             for way in row.please.split('|').chain(row.fillers.split('|')) {
                 let [goes, is_yes, _, _, pays] = is(way);
@@ -537,6 +608,55 @@ mod tests {
                     "{words}"
                 );
             }
+        }
+    }
+
+    #[test]
+    fn thanks_are_in_a_yes_or_they_are_not() {
+        for words in [
+            "Vale, gracias.",
+            "Sí, muchas gracias.",
+            "Vale, perfecto, muy bien.",
+            "OK, thanks!",
+            "Sounds good to me, thank you very much.",
+            "Great, yes.",
+            "Oui, merci.",
+            "Klar, danke.",
+            "Va bene, grazie.",
+            "はい、ありがとうございます。",
+            "好的谢谢",
+            "嗯，好的，谢谢。",
+            "Vâng, cảm ơn.",
+        ] {
+            assert!(approves_with_thanks(words), "{words}");
+        }
+        for words in [
+            "Vale.",
+            "Vale, está bien.",
+            "Me parece bien.",
+            "Sounds good to me.",
+            "Oui, bien sûr.",
+            "Va bene.",
+            "はい、お願いします。",
+            // They hum, and thank nobody.
+            "うん、やって。",
+            "음, 네.",
+            "흠, 좋아요.",
+            "嗯，好的。",
+            "嗯嗯，可以。",
+            "Dạ, được.",
+            "Ừ, đúng rồi.",
+        ] {
+            assert!(approves(words) && !approves_with_thanks(words), "{words}");
+        }
+        // It is no yes at all.
+        for words in [
+            "Gracias.",
+            "Great, thanks.",
+            "No, gracias.",
+            "Vale, gracias, y borra la nota.",
+        ] {
+            assert!(!approves_with_thanks(words), "{words}");
         }
     }
 

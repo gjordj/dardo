@@ -1,0 +1,1811 @@
+# As macOS does: “kattintson”.
+
+[language]
+name = "Magyar"
+quotes = "„{text}”"
+comma = ", "
+and = "{before} és {last}"
+sentences = "{one} {another}"
+decimal = ","
+date = "{month} {day}."
+date_with_year = "{year}. {month} {day}."
+months = ["január", "február", "március", "április", "május", "június", "július", "augusztus", "szeptember", "október", "november", "december"]
+short_date = "{month} {day}."
+short_months = ["jan.", "febr.", "márc.", "ápr.", "máj.", "jún.", "júl.", "aug.", "szept.", "okt.", "nov.", "dec."]
+time = "{hour}:{minute}"
+time_of_twelve = "{half} {hour}:{minute}"
+halves = ["de.", "du."]
+
+[language.forms]
+one = "n = 1"
+
+[first_steps]
+# en: Tell your Mac what to do
+title = "Mondja meg a Macjének, mit tegyen"
+
+# en: Think with Claude Code
+think = "Claude Code-dal dolgozik"
+# en: Hear you
+hear = "Hallja Önt"
+# en: Click and type for you
+act = "Kattint és gépel Ön helyett"
+# en: See your screen
+see = "Látja a képernyőjét"
+# en: What is sent
+what_is_sent = "Amit a Dardo elküld"
+
+# en: Install
+install = "Telepítés"
+# en: Install Claude Code
+install_claude = "A Claude Code telepítése"
+# en: Sign in
+sign_in = "Bejelentkezés"
+# en: Allow
+allow = "Engedélyezés"
+# en: Open System Settings
+open_system_settings = "Rendszerbeállítások megnyitása"
+# en: Restart Dardo
+restart = "A Dardo újraindítása"
+
+[menu_box]
+# en: Starting
+starting = "Indul"
+# en: Loading, {percent}%
+loading = "Letöltés, {percent}%"
+# en: Needs you
+needs_you = "Segítség kell"
+# en: No internet
+offline = "Nincs internet"
+# en: Muted
+muted = "Némítva"
+# en: Can't hear you
+unheard = "Nem hallja Önt"
+# en: Listening
+listening = "Figyel"
+# en: Thinking
+thinking = "Gondolkodik"
+# en: Working
+working = "Dolgozik"
+# en: Waiting for you
+waits_for_you = "Önre vár"
+# en: Paused
+paused = "Szünetel"
+
+# en: Live
+live = "Figyelés"
+# en: Press the keys
+press_the_keys = "Nyomja le most"
+# en: Try again
+try_again = "Újrapróbálkozás"
+# en: Read
+read = "Elolvasás"
+# en: Say “open Notes”
+say_something = "Mondja: „open Notes” (megnyitja a Jegyzeteket)"
+# en: Work behind my windows
+works_behind = "Munka az ablakaim mögött"
+# en: Recording your voice
+records = "Rögzíti a hangját"
+# en: Settings
+settings = "Beállítások"
+# en: Open the settings
+open_the_settings = "A beállítások megnyitása"
+# en: Quit
+quit = "Kilépés"
+
+# en: Tokens today
+tokens = "Mai tokenek"
+# en: {read} in, {written} out
+tokens_used = "{read} olvasva, {written} írva"
+# en: {read} in, {written} out, about {cost}
+tokens_used_and_cost = "{read} olvasva, {written} írva, kb. {cost}"
+# en: ${number}
+tokens_cost = "{number} $"
+# en: {tokens} of what it read came from the cache.
+tokens_cached = "Az olvasottakból {tokens} a gyorsítótárból jött."
+# en: At API prices.
+tokens_price = "API-árakon."
+# en: At API prices. Your plan covers it.
+tokens_price_on_a_plan = "API-árakon. Az előfizetése fedezi."
+
+[light]
+# en: Lit: I hear you
+hears = "Világít: hallom Önt"
+# en: This light: I'm thinking
+thinks = "Ez a fény: gondolkodom"
+# en: Red wifi: no internet. I'll go on when it's back.
+offline = "Piros Wi-Fi: nincs internet. Ha visszajön, folytatom."
+# en: Dim: I'm muted. Press {drawn_keys} to talk.
+muted = "Halvány: a mikrofon némítva van. Ha beszélni szeretne, nyomja meg: {drawn_keys}."
+
+[limits]
+# en: {percent}%
+percent = "{percent}%"
+# en: {percent}% used, {until}
+used = "{percent}% felhasználva, {until}"
+# en: Claude usage: {percent}% of this week, {until}
+of_the_week = "Claude-használat (heti keret): {percent}%, {until}"
+# en: Claude usage: {percent}% of this hour, {until}
+of_hours.one = "Claude-használat (egyórás keret): {percent}%, {until}"
+# en: Claude usage: {percent}% of these {count} hours, {until}
+of_hours.other = "Claude-használat ({count} órás keret): {percent}%, {until}"
+# en: Show my Claude usage in the menu bar
+shows = "A Claude-használatom megjelenítése a menüsoron"
+# en: Only with a Claude plan
+no_plan = "Csak Claude-előfizetéssel"
+
+[notices]
+# en: Turn on Screen Recording for Dardo
+screen.short = "Engedély kell: Képernyőfelvétel"
+# en: Dardo cannot see the screen. In System Settings > Privacy & Security > Screen & System Audio Recording, turn on Dardo (not your terminal), then quit and reopen Dardo. Already on? Remove it there with - and add this copy with +.
+screen.full = "A Dardo nem látja a képernyőt. Kapcsolja be a Dardót (ne a terminált) itt: Rendszerbeállítások > Adatvédelem és biztonság > Képernyő- és rendszerhangfelvétel. Utána lépjen ki a Dardóból, és nyissa meg újra. Már be van kapcsolva? Távolítsa el ott a - gombbal, és adja hozzá ezt a példányt a + gombbal."
+# en: Turn on Accessibility for Dardo
+accessibility.short = "Engedély kell: Kisegítő lehetőségek"
+# en: Dardo cannot read or use other apps, so no screen is sent and nothing is clicked or typed. In System Settings > Privacy & Security > Accessibility (since macOS 27.3: System & App Protection Override), turn on Dardo (not your terminal). Already on? Remove it there with - and add this copy with +.
+accessibility.full = "A Dardo nem tudja olvasni és használni a többi appot, ezért nem küld képernyőt, nem kattint és nem gépel. Kapcsolja be a Dardót (ne a terminált) itt: Rendszerbeállítások > Adatvédelem és biztonság > Kisegítő lehetőségek (a macOS 27.3-tól: System & App Protection Override). Már be van kapcsolva? Távolítsa el ott a - gombbal, és adja hozzá ezt a példányt a + gombbal."
+# en: Turn on Microphone for Dardo
+microphone.short = "Engedély kell: Mikrofon"
+# en: Dardo cannot hear you. In System Settings > Privacy & Security > Microphone, turn on Dardo.
+microphone.full = "A Dardo nem hallja Önt. Kapcsolja be a Dardót itt: Rendszerbeállítások > Adatvédelem és biztonság > Mikrofon."
+# en: Dardo may use only the apps you chose
+some_apps_only.short = "A Dardo csak a választott appokat éri el"
+# en: macOS lets Dardo use only the apps you chose, and what it types may get lost. Allow it the whole Mac in System Settings > Privacy & Security > System & App Protection Override, or turn on “Work behind my windows” in the menu to work in one of those apps.
+some_apps_only.full = "A macOS csak azokat az appokat engedi használni a Dardónak, amelyeket Ön kiválasztott, és amit a Dardo gépel, elveszhet. Engedélyezze neki az egész Macet itt: Rendszerbeállítások > Adatvédelem és biztonság > System & App Protection Override. Vagy kapcsolja be a menüben ezt: „Munka az ablakaim mögött”, hogy ezek egyikében dolgozzon."
+# en: Dardo could not stop for you
+cannot_be_stopped = "Ön nem tudná leállítani a Dardót"
+# en: Your settings file has a mistake
+settings_file = "Hiba van a beállításfájlban"
+# en: The model does not start
+model = "A modell nem indul el"
+# en: {who} is not ready
+not_ready = "Még nem áll készen: {who}"
+# en: Dardo cannot see the screen
+sees_nothing = "A Dardo nem látja a képernyőt"
+# en: Dardo stopped
+stopped = "A Dardo leállt"
+# en: Dardo stopped. It starts again by itself.
+stopped_because.none = "A Dardo leállt. Magától újraindul."
+# en: Dardo stopped. {why} It starts again by itself.
+stopped_because.other = "A Dardo leállt. {why} Magától újraindul."
+
+# en: I can't hear you: the lid is closed
+lid.short = "Nem hallom Önt: a fedél le van csukva"
+# en: With the lid closed, this Mac turns its own microphone off. Connect a headset, pick another microphone in Settings, or open the lid.
+lid.full = "Ha a fedél le van csukva, ez a Mac kikapcsolja a saját mikrofonját. Csatlakoztasson headsetet, válasszon másik mikrofont a Dardo beállításaiban, vagy nyissa fel a fedelet."
+# en: This Mac has no microphone: connect one
+no_microphone.short = "Nincs mikrofon: csatlakoztasson egyet"
+# en: This Mac has no microphone. Connect one, or a headset that has one.
+no_microphone.full = "Ennek a Macnek nincs mikrofonja. Csatlakoztasson egyet, vagy egy mikrofonos headsetet."
+# en: No microphone audio
+no_sound = "Nem jön hang a mikrofonból"
+# en: Microphone stopped
+microphone_stopped.short = "A mikrofon leállt"
+# en: The microphone stopped: {why}.
+microphone_stopped.full = "A mikrofon leállt: {why}."
+# en: it is gone
+microphone_is_gone = "már nincs csatlakoztatva"
+# en: it does not open
+microphone_is_shut = "nem kapcsolódik be"
+# en: no sound comes from it
+microphone_is_silent = "nem jön belőle hang"
+# en: it gives sound in a format of its own
+microphone_is_strange = "szokatlan formátumban adja a hangot"
+# en: Live waits for the microphone
+waits_for_microphone.short = "A mikrofonra várok"
+# en: The microphone stopped: {why}. Live goes on when it is back.
+waits_for_microphone.full = "A mikrofon leállt: {why}. Ha újra működik, megint figyelek."
+# en: Live waits for its speech model
+waits_for_speech_model.short = "A beszédfelismerő modellre várok"
+# en: The speech model is on its way. With it this Mac writes down what you say.
+waits_for_speech_model.full = "Most töltődik le a beszédfelismerő modell. Ezzel írja le ez a Mac, amit Ön mond."
+# en: The speech model did not come: {why}. I try again by myself.
+speech_model_failed = "Nem sikerült letölteni a beszédfelismerő modellt: {why}. Magamtól újra megpróbálom."
+# en: it needs {gigabytes} GB of free space on the disk
+speech_model_needs_room = "{gigabytes} GB szabad hely kell a lemezen"
+# en: the connection broke
+speech_model_was_cut_off = "megszakadt a kapcsolat"
+# en: what came was not the model
+speech_model_was_another = "valami más érkezett helyette"
+# en: Live stopped
+live_stopped = "Már nem figyelek"
+# en: No model runs Live
+nobody_runs_live.short = "Nincs modell a figyeléshez"
+# en: Name one as live_provider in ~/.config/dardo/config.toml, or hold the talk keys while you speak.
+nobody_runs_live.full = "Adjon meg egyet live_provider néven itt: ~/.config/dardo/config.toml, vagy beszéd közben tartsa lenyomva a beszédhez beállított billentyűket."
+# en: Your voice stays here: Live is off
+keeps_voice = "A hangja itt marad, ezért nem figyelek"
+# en: Live with {live} hears your voice, and you chose {writes_down} so that it stays on this Mac. Name another live_provider or stt in ~/.config/dardo/config.toml.
+keeps_voice_because = "A figyeléshez ez a modell kapná meg az Ön hangját: {live}. Ön viszont ezt választotta, hogy a hangja ezen a Macen maradjon: {writes_down}. Adjon meg másik live_provider vagy stt értéket itt: ~/.config/dardo/config.toml."
+# en: {who} uses the microphone
+on_a_call = "Foglalt a mikrofon: {who}"
+# en: {who} uses the microphone. I'll listen again after that.
+hears_after_the_call = "Foglalt a mikrofon: {who}. Utána megint figyelek."
+# en: A call
+a_call = "egy hívás"
+# en: Another app
+another_app = "egy másik app"
+
+# en: Listening
+listening = "Figyelek"
+# en: Muted. Unmute it in the menu of Dardo.
+muted = "A mikrofon némítva van. A Dardo menüjében oldhatja fel."
+# en: Muted. Press {drawn_keys} to unmute.
+muted_with_keys = "A mikrofon némítva van. A feloldáshoz nyomja meg: {drawn_keys}."
+
+# en: First see what is sent
+first_see = "Előbb nézze meg, mit küld el a Dardo"
+# en: Still starting
+still_starting = "Még tart az indítás"
+
+# en: Could not save your settings
+settings_not_saved.short = "Nem sikerült menteni a beállításokat"
+# en: Dardo could not save your settings: {why}.
+settings_not_saved.full = "A Dardo nem tudta menteni az Ön beállításait: {why}."
+# en: Could not save what it remembers
+memory_not_saved.short = "Nem sikerült menteni a Dardo memóriáját"
+# en: Dardo could not save what it remembers: {why}.
+memory_not_saved.full = "A Dardo nem tudta menteni, amire emlékszik: {why}."
+# en: Could not save what you say
+voice_not_saved.short = "Nem sikerült rögzíteni a hangját"
+# en: Dardo could not save what you say: {why}.
+voice_not_saved.full = "A Dardo nem tudta rögzíteni az Ön hangját: {why}."
+# en: Could not delete the record
+record_not_deleted.short = "Nem sikerült törölni az előzményeket"
+# en: Dardo cannot delete the record: {why}.
+record_not_deleted.full = "A Dardo nem tudta törölni az előzményeket: {why}."
+# en: Could not delete what is recorded
+voice_not_deleted.short = "Nem sikerült törölni a hangfelvételeket"
+# en: Dardo could not delete what is recorded: {why}.
+voice_not_deleted.full = "A Dardo nem tudta törölni a hangfelvételeket: {why}."
+# en: Could not delete all
+not_all_deleted = "Nem sikerült mindent törölni"
+# en: Dardo cannot delete its notes: {why}.
+notes_not_deleted = "A Dardo nem tudta törölni a saját jegyzeteit: {why}."
+# en: Dardo cannot delete the diary: {why}.
+diary_not_deleted = "A Dardo nem tudta törölni a naplót: {why}."
+# en: Dardo cannot delete the old list of tasks: {why}.
+tasks_not_deleted = "A Dardo nem tudta törölni a régi feladatlistát: {why}."
+
+# en: Report this
+report_it = "Hiba jelentése"
+
+# en: 🎉 Updated to {version}
+updated = "🎉 Frissítve erre: {version}"
+# en: 🎉 Updated to {version}. Still muted: press {drawn_keys} to unmute
+updated_and_muted = "🎉 Frissítve erre: {version}. A mikrofon még némítva van. A feloldáshoz nyomja meg: {drawn_keys}"
+# en: Dardo cannot update itself here
+cannot_update = "A Dardo itt nem tudja frissíteni magát"
+# en: Version {version} is out, and Dardo cannot update itself where it is. Quit it, move it to Applications and open it there.
+move_it = "Megjelent az új verzió ({version}), de a Dardo ott, ahol most van, nem tudja frissíteni magát. Lépjen ki belőle, helyezze át az Alkalmazások mappába, és nyissa meg onnan."
+# en: Version {version} is out, and Dardo cannot update itself where it is. Quit it, copy it to a folder “Applications” in your home folder and open it there.
+move_it_home = "Megjelent az új verzió ({version}), de a Dardo ott, ahol most van, nem tudja frissíteni magát. Lépjen ki belőle, másolja a saját mappáján belül egy „Applications” nevű mappába, és nyissa meg onnan."
+
+[claude]
+# en: Claude Code is not here yet
+is_missing = "A Claude Code még nincs ezen a Macen"
+# en: Sign in to Claude Code
+is_signed_out = "Jelentkezzen be a Claude Code-ba"
+# en: Could not add Dardo to Claude Code
+was_not_told = "A Dardo nem került be a Claude Code-ba"
+
+# en: Dardo thinks with Claude Code, which is not on this Mac yet. It needs a paid Claude plan.
+needs_it = "A Dardo a Claude Code segítségével gondolkodik, az pedig még nincs ezen a Macen. Fizetős Claude-előfizetés kell hozzá."
+# en: Claude Code comes from Anthropic. When it is here, your browser opens so that you can sign in.
+comes = "A Claude Code letöltése folyik, az Anthropic adja ki. Ha megérkezett, megnyílik a böngésző, hogy bejelentkezhessen."
+# en: Claude Code is not here yet. {why}
+did_not_come = "A Claude Code még nincs ezen a Macen. {why}"
+# en: Dardo thinks with Claude Code. Sign in with your Claude plan.
+needs_an_account = "A Dardo a Claude Code segítségével gondolkodik. Jelentkezzen be azzal a fiókkal, amelyhez a Claude-előfizetése tartozik."
+# en: {why} Dardo thinks with Claude Code, which needs a paid Claude plan. Sign in again.
+did_not_sign_in = "{why} A Dardo a Claude Code segítségével gondolkodik, ahhoz pedig fizetős Claude-előfizetés kell. Jelentkezzen be újra."
+
+# en: Dardo does not find it.
+not_found = "A Dardo nem találja."
+# en: There is no bash here.
+no_bash = "Itt nincs bash."
+# en: Its installer ended without it.
+ended_without_it = "A telepítő lefutott, de nem telepítette."
+# en: This Mac does not reach claude.ai.
+unreachable = "Ez a Mac nem éri el a claude.ai oldalt."
+# en: It takes too long.
+too_slow = "Túl sokáig tart."
+# en: It does not start: {why}.
+does_not_start = "Nem indul el: {why}."
+# en: Nobody signed in.
+nobody_signed_in = "Senki sem jelentkezett be."
+# en: Its installer says: {said}
+installer_says = "A telepítő ezt írja: {said}"
+# en: Its installer does not say why.
+installer_does_not_say = "A telepítő nem írja meg, miért."
+# en: Claude Code says: {said}
+says = "A Claude Code ezt írja: {said}"
+# en: Claude Code does not say why.
+does_not_say = "A Claude Code nem írja meg, miért."
+
+[unseen]
+# en: macOS lets Dardo see your screen, but no picture of it has come.
+none_came = "A macOS engedi, hogy a Dardo lássa a képernyőjét, de egyetlen kép sem érkezett róla."
+# en: macOS sends pictures of your screen that Dardo cannot read.
+cannot_be_read = "A macOS olyan képeket küld a képernyőjéről, amelyeket a Dardo nem tud beolvasni."
+# en: What does not need to see it still works, such as opening an app.
+still_works = "Amihez nem kell látni a képernyőt, az továbbra is működik, például az appok megnyitása."
+
+# en: I asked for a picture
+asked = "Kértem egy képet"
+# en: I asked for a picture of {picture} of a screen of {screen}
+asked_for = "Kértem egy {picture} méretű képet egy {screen} méretű képernyőről"
+# en: {asked}: none came in {count} second
+none_in.one = "{asked}: {count} másodperc alatt egy sem jött"
+# en: {asked}: none came in {count} seconds
+none_in.other = "{asked}: {count} másodperc alatt egy sem jött"
+# en: {asked}: what came cannot be read
+came_unreadable = "{asked}: ami jött, nem olvasható"
+# en: macOS failed to record the screen, and I asked again
+asked_again = "A macOS nem tudta felvenni a képernyőt, ezért újra kértem"
+
+# en: I see your screen now.
+sees_now = "Már látom a képernyőjét."
+
+# en: macOS could not record the screen. Quit and open Dardo again.
+record_failed = "A macOS nem tudta rögzíteni a képernyőt. Lépjen ki a Dardóból, és nyissa meg újra."
+# en: The app that Dardo looks at shows no window.
+no_window = "Az app, amelyet a Dardo néz, egyetlen ablakot sem mutat."
+# en: The app that Dardo looks at is closed.
+app_ended = "Az app, amelyet a Dardo néz, be van zárva."
+# en: macOS stopped it: {says}
+record_stopped = "A macOS leállította a képernyő rögzítését: {says}"
+
+# en: Allow Accessibility to share the screen
+needs_accessibility = "Hogy lássam a képernyőt, engedélyezze ezt: Kisegítő lehetőségek"
+# en: Something asks for a password, so Dardo does not look at the screen. Close it to go on, or say “escape”.
+something_asks = "Valami jelszót kér, ezért a Dardo nem nézi a képernyőt. A folytatáshoz zárja be, vagy mondja: „escape”."
+# en: The app in front is busy, and Dardo waits: a field in it is for nobody to see.
+app_is_busy = "Az előtérben lévő app elfoglalt, ezért a Dardo vár: van benne egy mező, amelyet senkinek sem szabad látnia."
+# en: Screen paused: a password field is focused
+in_a_password_field = "A képernyő szünetel: a kurzor egy jelszómezőben áll"
+# en: Dardo can't check this page for password fields. Click into the page to continue.
+page_unknown = "A Dardo nem tudja ellenőrizni, van-e jelszómező ezen az oldalon. A folytatáshoz kattintson az oldalra."
+# en: This page is too large to check for password fields. Click into a field to continue.
+page_too_large = "Ez az oldal túl nagy ahhoz, hogy ellenőrizni lehessen, van-e rajta jelszómező. A folytatáshoz kattintson egy mezőbe."
+# en: Dardo can't see this page's content, so it can't check it for password fields.
+page_hidden = "A Dardo nem látja ennek az oldalnak a tartalmát, ezért nem tudja ellenőrizni, van-e rajta jelszómező."
+# en: Dardo could not follow the app to another place and tries again. If that does not help, quit and open Dardo again.
+cannot_follow = "A Dardo nem tudta követni az appot egy másik helyre, és újra próbálja. Ha ez nem segít, lépjen ki a Dardóból, és nyissa meg újra."
+
+[welcome]
+# en: Say “open Notes”
+open = "Mondja: „open Notes” (megnyitja a Jegyzeteket)"
+# en: Say “write a shopping list”
+write = "Mondja: „write a shopping list” (bevásárlólistát ír)"
+# en: Mute me with Control twice, and twice again
+mute_with_control = "A mikrofon némításához nyomja meg kétszer a Controlt, a feloldáshoz megint kétszer"
+# en: Mute me with {keys}, and once again
+mute = "A mikrofon némításához nyomja meg: {keys}, a feloldáshoz pedig még egyszer"
+# en: If something fails, say “report this”
+report = "Ha valami nem sikerül, mondja: „report this” (hibajelentést ír)"
+
+# en: Getting ready to hear you, {percent}%
+loads = "Készülök, hogy halljam Önt, {percent}%"
+# en: Dim: I can’t hear you yet
+not_yet = "Halvány: még nem hallom Önt"
+# en: Turn on Dardo
+click_here = "Kapcsolja be a Dardót"
+
+# en: I live up here.
+home = "Itt fent lakom."
+# en: I live up here. {drawn_keys} mutes me.
+home_with_keys = "Itt fent lakom. A mikrofon némítása: {drawn_keys}."
+# en: My icon does not show in the menu bar.
+no_home = "Az ikonom nem látszik a menüsoron."
+# en: My icon does not show in the menu bar. {drawn_keys} opens my menu.
+no_home_with_keys = "Az ikonom nem látszik a menüsoron. Ezzel nyithatja meg a menümet: {drawn_keys}."
+
+[whats_new]
+# en: What’s new
+title = "Újdonságok"
+# en: Say “press Save”: the button is pressed at once
+press_a_button = "Mondja: „press Save”, és a Dardo azonnal megnyomja a gombot"
+# en: See all of Dardo in one window: say “open Dardo’s settings”
+one_window = "Az egész Dardo egy ablakban. Mondja: „open Dardo’s settings” (megnyitja a Dardo beállításait)"
+# en: Say “remember that I like short answers”
+remember = "Mondja: „remember that I like short answers” (megjegyzi, hogy a rövid válaszokat szereti)"
+# en: Say “press New Window”: no menu opens
+press_in_a_menu = "Mondja: „press New Window”, és közben nem nyílik meg menü"
+# en: Open a note with steps, and say “do what this note says”
+steps_of_a_note = "Nyisson meg egy lépéseket leíró jegyzetet, és mondja: „do what this note says” (megcsinálja)"
+# en: Press {drawn_keys} to talk
+to_talk = "Ha beszélni szeretne, nyomja meg: {drawn_keys}"
+
+[sharing]
+# en: Your screen and your voice stay on this Mac.
+nobody = "Az Ön képernyője és hangja ezen a Macen marad."
+# en: Dardo listens until you mute it. It sends {what} to Claude, on your plan. Your voice stays on this Mac.
+claude_alone = "A Dardo addig figyel, amíg Ön el nem némítja a mikrofont. Az Ön előfizetésével ezeket küldi el a Claude-nak: {what}. Az Ön hangja ezen a Macen marad."
+# en: While Live is on, Dardo sends {what} to {to}.
+while_live = "Amíg a Dardo figyel, ezeket küldi el: {what}. Címzett: {to}."
+# en: When you ask for something, Dardo sends {what} to {to}.
+when_asked = "Amikor Ön kér valamit, a Dardo ezeket küldi el: {what}. Címzett: {to}."
+# en: Your voice stays on this Mac.
+voice_stays = "Az Ön hangja ezen a Macen marad."
+# en: About once an hour Dardo asks GitHub for a newer version, and takes only one that its author signed.
+updates = "A Dardo körülbelül óránként megkérdezi a GitHubot, van-e újabb verzió, és csak olyat fogad el, amelyet a szerzője aláírt."
+
+# en: the words it hears
+words = "a meghallott szavak"
+# en: what you told it to remember
+remembered = "az Ön kérésére megjegyzett dolgok"
+# en: pictures of your screen
+pictures = "képek az Ön képernyőjéről"
+# en: the windows of {app}
+windows = "az app ablakai ({app})"
+# en: the text in them
+text_in_them = "a bennük lévő szöveg"
+# en: your screen
+screen = "az Ön képernyője"
+# en: the text in it
+text_in_it = "a rajta lévő szöveg"
+# en: your voice
+voice = "az Ön hangja"
+# en: what you asked before
+asked_before = "az Ön korábbi kérései"
+
+[window]
+# en: Pages
+pages = "Oldalak"
+
+# en: Learn
+learn = "Tudnivalók"
+# en: What you can say
+say = "Amit mondhat"
+# en: What’s new
+news = "Újdonságok"
+
+# en: Yours
+yours = "Saját"
+# en: My words
+my_words = "Saját szavak"
+# en: Shortcuts
+shortcuts = "Gyorsparancsok"
+# en: History
+history = "Előzmények"
+
+# en: Settings
+settings = "Beállítások"
+# en: General
+general = "Általános"
+# en: Before it acts
+before_it_acts = "Mielőtt cselekszik"
+# en: Privacy
+privacy = "Adatvédelem"
+
+# en: {version}, up to date
+up_to_date = "{version}, naprakész"
+# en: {version}, could not check
+not_checked = "{version}, nem ellenőrizve"
+# en: Updating to {version}
+updating = "Frissítés erre: {version}"
+# en: {version} is out, get it
+is_out = "Megjelent: {version}, frissítés"
+# en: Its home on GitHub
+home = "A Dardo oldala a GitHubon"
+
+# en: Search
+search = "Keresés"
+# en: Search what you can say
+search_say = "Keresés abban, amit mondhat"
+# en: Search your history
+search_history = "Keresés az előzményekben"
+# en: Back
+back = "Vissza"
+
+# en: Microphone
+microphone = "Mikrofon"
+# en: System default
+system_default = "A rendszer szerinti"
+# en: One that is not connected
+not_connected = "Most nincs csatlakoztatva"
+# en: Text size of answers
+text_size = "A válaszok szövegmérete"
+# en: Standard
+standard = "Normál"
+# en: Large
+large = "Nagy"
+# en: Extra large
+extra_large = "Extra nagy"
+# en: Open at login
+at_login = "Megnyitás bejelentkezéskor"
+# en: Could not turn it on: {why}
+at_login_stays_off = "Nem sikerült bekapcsolni: {why}"
+# en: Could not turn it off: {why}
+at_login_stays_on = "Nem sikerült kikapcsolni: {why}"
+# en: Approve it in System Settings > General > Login Items & Extensions
+approve_login = "Engedélyezze itt: Rendszerbeállítások > Általános > Indítóelemek és bővítmények"
+# en: Let other programs use Dardo
+programs = "Más programok is használhatják a Dardót"
+# en: Add
+add = "Hozzáadás"
+# en: Add to Claude Code
+add_to_claude = "Hozzáadás a Claude Code-hoz"
+# en: Added
+added = "Hozzáadva"
+# en: Show the arrow beside my mouse
+arrow = "A Dardo nyilának megjelenítése az egérmutató mellett"
+# en: Show Dardo in screenshots and recordings
+in_screenshots = "A Dardo látszik a képernyőfotókon és felvételeken"
+# en: Language
+language = "Nyelv"
+# en: As this Mac
+as_this_mac = "Mint ezen a Macen"
+
+# en: When it sends, deletes or closes
+when_it_acts = "Ha küld, töröl vagy bezár"
+# en: Count down
+count_down = "Visszaszámol"
+# en: Ask me
+ask_me = "Rákérdez"
+# en: At once
+at_once = "Azonnal"
+# en: Seconds to cancel
+to_cancel = "Idő a megszakításra"
+# en: {count} second
+seconds.one = "{count} másodperc"
+# en: {count} seconds
+seconds.other = "{count} másodperc"
+# en: What it does without asking me
+without_asking = "Amit rákérdezés nélkül megtesz"
+# en: Send messages
+sends = "Üzenetek küldése"
+# en: Pay
+pays = "Fizetés"
+# en: Only what you asked for, always with 3 seconds to say “cancel”
+how_it_pays = "Csak azért, amit Ön kért, és mindig van 3 másodperc, hogy ezt mondja: „cancel” (megszakítás)"
+# en: Type passwords
+signs_in = "Jelszavak beírása"
+
+# en: Keep what I ask, what came of it and small pictures, for 14 days
+keep = "A kéréseim, az eredményük és kis képek megőrzése 14 napig"
+# en: Small pictures of the apps and pages that it opened. They stay on this Mac.
+pictures = "Kis képek a Dardo által megnyitott appokról és oldalakról. Ezen a Macen maradnak."
+# en: Record my voice, for 7 days
+record = "A hangom rögzítése és megőrzése 7 napig"
+# en: Less than a minute recorded
+recorded.none = "Egy percnél rövidebb felvétel"
+# en: {count} minute recorded
+recorded.one = "{count} percnyi felvétel"
+# en: {count} minutes recorded
+recorded.other = "{count} percnyi felvétel"
+# en: Delete what is recorded
+delete_recorded = "A hangfelvételek törlése"
+# en: What is sent
+what_is_sent = "Amit a Dardo elküld"
+# en: Read
+read = "Elolvasás"
+# en: Read what is sent
+read_what_is_sent = "Elolvasás: amit a Dardo elküld"
+
+# en: Add a word
+add_a_word = "Szó hozzáadása"
+# en: Add a shortcut
+add_a_shortcut = "Gyorsparancs hozzáadása"
+# en: When I say {says}, {means}
+when_i_say = "Ha azt mondom, hogy {says}, {means}"
+# en: mail
+like_says = "mail"
+# en: open Gmail
+like_means = "open Gmail"
+# en: Write it like this: {example}
+write_like = "Írja így: {example}"
+# en: “One”, “two”, “three” …
+numbers = "„One”, „two”, „three”…"
+# en: That tab of the terminal
+that_tab = "A terminál annyiadik lapja"
+# en: Change it
+change_it = "Módosítás"
+# en: Remove {it}
+remove = "Eltávolítás: {it}"
+
+# en: What you asked for
+you_asked_for = "Amit kért"
+# en: Nothing yet
+nothing_yet = "Még nincs semmi"
+# en: Nothing has these words
+none_found = "Nincs találat ezekre a szavakra"
+# en: Delete all
+delete_all = "Összes törlése"
+# en: Delete the history, its memory and all recordings?
+deletes_all = "Törli az előzményeket, a Dardo memóriáját és az összes felvételt?"
+# en: Delete
+delete = "Törlés"
+# en: Cancel
+cancel = "Mégsem"
+# en: Copy
+copy = "Másolás"
+# en: Show what it would do
+rehearse = "Mutassa meg, mit tenne"
+# en: Asked
+was_asked = "Kérve"
+# en: Said
+was_said = "Szóban"
+# en: Typed
+was_typed = "Írásban"
+# en: Started again
+went_on = "Folytatódott"
+# en: {day} {time}
+when.none = "{day} {time}"
+# en: {day} {time}, in {app}
+when.other = "{day} {time}, {app}"
+# en: Took
+took = "Időtartam"
+
+[keys]
+# en: Control twice
+control_twice = "Control kétszer"
+# en: Esc twice
+esc_twice = "Esc kétszer"
+# en: {key} twice
+twice = "{key} kétszer"
+
+# en: Mute and unmute
+mutes = "A mikrofon némítása és feloldása"
+# en: Other keys…
+others = "Más billentyűk…"
+# en: Press {drawn_keys}
+press = "{drawn_keys} megnyomása"
+# en: Cancel
+cancel = "Mégsem"
+# en: Press Control twice to mute, and twice again to unmute. To say one thing while muted, keep it down the second time.
+how_with_control = "A mikrofon némításához nyomja meg kétszer a Controlt, a feloldáshoz megint kétszer. Ha némítás közben mondana valamit, másodszorra tartsa lenyomva."
+# en: Press {keys} to mute, and once more to unmute. To say one thing while muted, hold them down.
+how = "A mikrofon némításához nyomja meg: {keys}, a feloldáshoz pedig még egyszer. Ha némítás közben mondana valamit, tartsa lenyomva ezeket."
+
+# en: Press another key with them, such as Space or a letter.
+one_alone = "Nyomjon meg velük együtt még egy billentyűt, például a Szóközt vagy egy betűt."
+# en: Esc is kept for stopping: Esc twice always stops everything.
+stops = "Az Esc a leállításra van fenntartva: az Esc kétszer mindig mindent leállít."
+# en: {keys} is already a Dardo shortcut. Each one needs its own keys.
+are_ours = "Ezt a Dardo már használja: {keys}. Mindegyik művelethez külön billentyűk kellenek."
+# en: Add ⌃, ⌥ or ⌘ so normal typing never triggers it.
+would_type = "Tegyen hozzá még egyet ezek közül: ⌃, ⌥, ⌘, hogy közönséges gépeléskor ne lépjen működésbe."
+# en: {keys} is used by macOS for {does}.
+are_of_macos = "Ezt a macOS használja: {keys} ({does})."
+# en: macOS starts its own dictation with Control twice. Pick other keys, or turn that off in System Settings > Keyboard.
+dictates = "A Control kétszeri megnyomására a macOS a saját diktálását indítja el. Válasszon más billentyűket, vagy kapcsolja ki ezt itt: Rendszerbeállítások > Billentyűzet."
+# en: Another app uses {keys}. Pick other keys.
+are_taken = "Ezt egy másik app használja: {keys}. Válasszon más billentyűket."
+
+[keys.names]
+# en: Control
+control = "Control"
+# en: Option
+option = "Option"
+# en: Shift
+shift = "Shift"
+# en: Command
+command = "Command"
+# en: Space
+space = "Szóköz"
+# en: Return
+returns = "Return"
+# en: Tab
+tab = "Tab"
+# en: Esc
+esc = "Esc"
+# en: Delete
+delete = "Delete"
+# en: Fwd Delete
+forward_delete = "Törlés előre"
+# en: Home
+home = "Home"
+# en: End
+end = "End"
+# en: Page Up
+page_up = "Page Up"
+# en: Page Down
+page_down = "Page Down"
+# en: Caps Lock
+caps_lock = "Caps Lock"
+# en: Help
+help = "Súgó"
+# en: Mute
+mute = "Némítás"
+# en: Volume Up
+volume_up = "Hangerő növelése"
+# en: Volume Down
+volume_down = "Hangerő csökkentése"
+# en: Brightness Up
+brightness_up = "Fényerő növelése"
+# en: Brightness Down
+brightness_down = "Fényerő csökkentése"
+# en: Play/Pause
+play = "Lejátszás/Szünet"
+# en: Next Track
+next_track = "Következő sáv"
+# en: Previous Track
+previous_track = "Előző sáv"
+# en: Key {number}
+numbered = "{number}. billentyű"
+
+[keys.used_for]
+# en: Spotlight
+spotlight = "a Spotlight megnyitása"
+# en: switching the keyboard
+switching_the_keyboard = "billentyűzetkiosztás váltása"
+# en: Finder search
+searching_in_finder = "keresés a Finderben"
+# en: Emoji & Symbols
+emoji = "emojik és szimbólumok"
+# en: the app switcher
+switching_the_app = "váltás másik appra"
+# en: switching windows
+switching_the_window = "váltás másik ablakra"
+# en: Quit
+quitting = "kilépés az appból"
+# en: Log Out
+logging_out = "kijelentkezés"
+# en: Lock Screen
+locking_the_screen = "a képernyő zárolása"
+# en: Close Window
+closing_the_window = "ablak bezárása"
+# en: Hide
+hiding = "app elrejtése"
+# en: Hide Others
+hiding_the_others = "a többi app elrejtése"
+# en: Minimize
+minimizing = "ablak lekicsinyítése a Dockba"
+# en: Settings in every app
+opening_the_settings = "a beállítások megnyitása minden appban"
+# en: Full Screen
+filling_the_screen = "teljes képernyő"
+# en: Copy
+copying = "másolás"
+# en: Paste
+pasting = "beillesztés"
+# en: Cut
+cutting = "kivágás"
+# en: Undo
+undoing = "visszavonás"
+# en: Redo
+redoing = "ismétlés"
+# en: Select All
+selecting_all = "összes kijelölése"
+# en: Save
+saving = "mentés"
+# en: Print
+printing = "nyomtatás"
+# en: New
+making_a_new_one = "új létrehozása"
+# en: Open
+opening = "megnyitás"
+# en: Find
+finding = "keresés"
+# en: New Tab
+opening_a_tab = "új lap"
+# en: Screenshot
+taking_a_screenshot = "képernyőfotó"
+# en: Help
+helping = "súgó"
+# en: Mission Control
+mission_control = "Mission Control"
+# en: App Exposé
+app_expose = "App Exposé"
+# en: switching Spaces
+switching_the_space = "váltás a Spaces-íróasztalok között"
+
+[orders]
+# en: Not understood
+not_understood = "Nem érthető"
+# en: Without words
+without_words = "Szavak nélkül"
+# en: {who}: {said}
+who_said = "{who}: {said}"
+# en: Another program
+another_program = "Egy másik program"
+# en: {count} hidden letter
+hidden.one = "{count} rejtett karakter"
+# en: {count} hidden letters
+hidden.other = "{count} rejtett karakter"
+
+[orders.ended]
+# en: Done
+done = "Kész"
+# en: It answered you
+answered_you = "Válaszolt Önnek"
+# en: It answered
+answered = "Válaszolt"
+# en: It asked you something
+asked_you = "Kérdezett Öntől valamit"
+# en: It asked something
+asked = "Kérdezett valamit"
+# en: It was for somebody else
+for_somebody_else = "Ez másnak szólt"
+# en: You went on before it was done
+went_on = "Ön folytatta, mielőtt a Dardo végzett"
+# en: It did not work
+failed = "Nem sikerült"
+# en: You stopped it with Esc
+by_esc = "Ön leállította az Esc billentyűvel"
+# en: You stopped it by voice
+by_voice = "Ön szóban leállította"
+# en: You stopped it
+by_hand = "Ön leállította"
+# en: It was stopped
+stopped = "Leállítva"
+
+[orders.did]
+# en: Clicked
+clicked.none = "Kattintott"
+# en: Clicked {it}
+clicked.other = "Erre kattintott: {it}"
+# en: Double-clicked
+double_clicked.none = "Duplán kattintott"
+# en: Double-clicked {it}
+double_clicked.other = "Erre kattintott duplán: {it}"
+# en: Went to something
+went_to.none = "Átlépett valahová"
+# en: Went to {it}
+went_to.other = "Ide lépett át: {it}"
+# en: Typed {text}
+typed.none = "Beírta: {text}"
+# en: Typed {text} in {into}
+typed.other = "Beírta: {text} ({into})"
+
+# en: Pressed {drawn_keys}
+pressed.none = "Megnyomta: {drawn_keys}"
+# en: Pressed {drawn_keys} in {into}
+pressed.other = "Megnyomta: {drawn_keys} ({into})"
+# en: Held {drawn_keys}
+held = "Lenyomva tartotta: {drawn_keys}"
+# en: Let go of {drawn_keys}
+let_go = "Elengedte: {drawn_keys}"
+# en: Pressed {keys}
+pressed_hidden.none = "Megnyomta: {keys}"
+# en: Pressed {keys} in {into}
+pressed_hidden.other = "Megnyomta: {keys} ({into})"
+# en: Held {it}
+held_it = "Lenyomva tartotta: {it}"
+# en: Let go of {it}
+let_go_of_it = "Elengedte: {it}"
+# en: everything
+everything = "minden"
+# en: the mouse button
+mouse_button = "az egér gombja"
+
+# en: Went to the last tab of the terminal
+last_tab = "Átlépett a terminál utolsó lapjára"
+# en: Went to tab {number} of the terminal
+numbered_tab = "Átlépett a terminál {number}. lapjára"
+# en: Chose {command}
+chose = "Ezt választotta: {command}"
+# en: Looked at {page}
+looked_at = "Megnézte: {page}"
+# en: Opened {it}
+opened = "Megnyitotta: {it}"
+# en: Cancelled what an app asked
+cancelled = "Elutasította, amit egy app kért"
+# en: Dragged
+dragged = "Húzott valamit az egérrel"
+# en: Moved the pointer
+moved = "Elmozdította a mutatót"
+# en: Scrolled
+scrolled = "Görgetett"
+# en: Copied a picture
+copied = "Másolt egy képet"
+# en: Waited
+waited = "Várt"
+# en: Looked closer
+looked_closer = "Közelebbről is megnézte a képernyőt"
+# en: Gave you time to look
+gave_time = "Időt adott, hogy Ön megnézze"
+# en: Stopped what went on
+stopped = "Leállította, ami folyamatban volt"
+# en: Looked at your list
+looked_at_your_list = "Megnézte az Ön listáját"
+# en: Made a list of {of}
+made_a_list = "Listát készített, tételek száma: {of}"
+# en: Crossed one off the list
+crossed_off = "Kihúzott egy tételt a listáról"
+# en: Skipped one of the list
+skipped_one = "Kihagyott egy tételt a listáról"
+# en: Could not do one of the list
+one_did_not_work = "A lista egyik tétele nem sikerült"
+# en: Told you something: {what}
+told_you = "Szólt Önnek: {what}"
+# en: Said that it was done: {what}
+said_done = "Szólt, hogy kész: {what}"
+# en: Took a note: {what}
+noted = "Feljegyezte: {what}"
+# en: Put it on your list: {what}
+put_on_your_list = "Felírta az Ön listájára: {what}"
+# en: Took it off your list: {what}
+took_off_your_list = "Levette az Ön listájáról: {what}"
+# en: Will remember it: {what}
+remembered = "Megjegyezte: {what}"
+# en: Forgot it: {what}
+forgot_it = "Elfelejtette: {what}"
+# en: Began a task in the background: {what}
+began_a_task = "Feladatot kezdett a háttérben: {what}"
+# en: Learned a word: {word}
+learned = "Megtanult egy szót: {word}"
+# en: Forgot a word: {word}
+forgot = "Elfelejtett egy szót: {word}"
+# en: Changed your shortcuts
+changed_your_shortcuts = "Módosította az Ön gyorsparancsait"
+# en: Answered
+answered = "Válaszolt"
+
+# en: Pointed at something
+pointed_at.none = "Rámutatott valamire"
+# en: Pointed at {it}
+pointed_at.other = "Rámutatott erre: {it}"
+# en: Highlighted something
+highlighted.none = "Kiemelt valamit"
+# en: Highlighted {it}
+highlighted.other = "Kiemelte: {it}"
+# en: Circled something
+circled.none = "Bekarikázott valamit"
+# en: Circled {it}
+circled.other = "Bekarikázta: {it}"
+# en: Wrote something on the screen
+wrote = "Írt valamit a képernyőre"
+# en: Drew something on the screen
+drew = "Rajzolt valamit a képernyőre"
+# en: Erased a drawing
+erased = "Letörölt egy rajzot"
+# en: Cleared the drawings
+cleared = "Letörölte a rajzokat"
+# en: Wrote a report on GitHub, for you to send
+reported = "Hibajelentést írt a GitHubon, Ön küldheti el"
+
+# en: Wrote what is no command: {line}
+no_command = "Ez nem parancs: {line}"
+
+[orders.why]
+# en: you said no
+you_said_no = "Ön nemet mondott"
+# en: you stopped it
+you_stopped_it = "Ön leállította"
+# en: you were asked, and did not answer
+you_did_not_answer = "a kérdésre Ön nem válaszolt"
+# en: you were asked, and said something else
+you_said_something_else = "a kérdésre Ön mást mondott"
+# en: it may not do that: {why}
+may_not = "a Dardo ezt nem teheti meg: {why}"
+
+[list]
+# en: My list
+title = "Saját lista"
+# en: {count} more
+more.one = "Még {count}"
+# en: {count} more
+more.other = "Még {count}"
+# en: {at} of {all}
+step = "{at}/{all}"
+# en: Nothing is on your list
+empty = "Az Ön listája üres"
+
+# en: Show the list
+open = "A lista megjelenítése"
+# en: Hide it until something changes
+hide = "Elrejtés, amíg nem változik valami"
+# en: Close the list
+close = "A lista bezárása"
+
+# en: Show my list in the corner
+in_corner = "A saját listám megjelenítése a sarokban"
+
+[clock]
+# en: Today
+today = "Ma"
+# en: Yesterday
+yesterday = "Tegnap"
+# en: {number} s
+seconds = "{number} mp"
+# en: {number} min
+minutes = "{number} perc"
+# en: {number} h
+hours = "{number} óra"
+
+[clock.until]
+# en: until {time}
+today.other = "{time}-ig"
+# en: until Monday {time}
+monday.other = "hétfő {time}-ig"
+# en: until Tuesday {time}
+tuesday.other = "kedd {time}-ig"
+# en: until Wednesday {time}
+wednesday.other = "szerda {time}-ig"
+# en: until Thursday {time}
+thursday.other = "csütörtök {time}-ig"
+# en: until Friday {time}
+friday.other = "péntek {time}-ig"
+# en: until Saturday {time}
+saturday.other = "szombat {time}-ig"
+# en: until Sunday {time}
+sunday.other = "vasárnap {time}-ig"
+
+[asks]
+# en: Close this tab
+close_tab = "Bezárom ezt a lapot"
+# en: Close the window
+close_window = "Bezárom az ablakot"
+# en: Close all windows
+close_windows = "Bezárom az összes ablakot"
+# en: Quit {app}
+quit = "Kilépek ebből: {app}"
+# en: Quit this app
+quit_this = "Kilépek ebből az appból"
+
+# en: Delete {it}
+delete = "Törlöm ezt: {it}"
+# en: Delete it
+delete_it = "Törlöm"
+# en: Delete what is selected
+delete_selected = "Törlöm, ami ki van jelölve"
+# en: Delete the text
+delete_text = "Törlöm a szöveget"
+# en: Remove {it}
+remove = "Eltávolítom ezt: {it}"
+# en: Remove it
+remove_it = "Eltávolítom"
+# en: Empty the trash
+empty_trash = "Kiürítem a Kukát"
+
+# en: Pay {amount}
+pay = "Fizetek ennyit: {amount}"
+# en: Pay {amount} to {who}
+pay_to = "Fizetek ennyit: {amount}, címzett: {who}"
+# en: Make the payment
+pay_it = "Kifizetem"
+# en: Buy it
+buy_it = "Megveszem"
+# en: Place the order
+order_it = "Leadom a rendelést"
+
+# en: Send {amount}
+send = "Elküldök ennyit: {amount}"
+# en: Send it
+send_it = "Elküldöm"
+# en: Send the mail
+send_mail = "Elküldöm az e-mailt"
+# en: Send the message
+send_message = "Elküldöm az üzenetet"
+# en: Send the message to {who}
+send_message_to = "Elküldöm az üzenetet ide: {who}"
+# en: Send the money
+send_money = "Elküldöm a pénzt"
+# en: Send what is in {field}
+send_written = "Elküldöm, ami ebben a mezőben van: {field}"
+# en: Publish it
+publish = "Közzéteszem"
+
+# en: Run {command}
+run = "Lefuttatom ezt: {command}"
+# en: Run the command
+run_written = "Lefuttatom a parancsot"
+
+# en: Sign in
+sign_in = "Bejelentkezem"
+# en: Type your password
+type_password = "Beírom a jelszavát"
+# en: End the subscription
+leave = "Lemondom az előfizetést"
+
+# en: Press {it}
+press = "Megnyomom ezt: {it}"
+# en: Press something in {place}
+press_near = "Megnyomok valamit ezen a részen: {place}"
+# en: Confirm what is on the screen
+confirm = "Megerősítem, ami a képernyőn van"
+# en: Press something without a name
+press_unnamed = "Megnyomok valamit, aminek nincs neve"
+# en: Press something that may delete
+may_delete = "Megnyomok valamit, ami törléssel járhat"
+# en: Press something that may pay
+may_pay = "Megnyomok valamit, ami fizetéssel járhat"
+# en: Press something that may send
+may_send = "Megnyomok valamit, ami küldéssel járhat"
+
+# en: Turn on {it}
+turn_on = "Bekapcsolom ezt: {it}"
+# en: Turn off {it}
+turn_off = "Kikapcsolom ezt: {it}"
+
+# en: Open {it}
+open = "Megnyitom ezt: {it}"
+# en: Open the menu of {it}
+open_menu = "Megnyitom ennek a menüjét: {it}"
+# en: Open the Run box
+open_run = "Megnyitom a Futtatás ablakot"
+# en: Drop it on {it}
+drop = "Ráhúzom erre: {it}"
+# en: Type {text}
+types = "Beírom ezt: {text}"
+# en: Use a keyboard shortcut
+shortcut = "Billentyűparancsot használok"
+# en: Go on
+go_on = "Folytatom"
+
+# en: {does} in {place}
+in_place = "{does} ({place})"
+# en: {does} for {amount}
+for_amount = "{does}, összeg: {amount}"
+# en: {does} and send it
+and_send = "{does}, és elküldöm"
+# en: {does} in Dardo
+in_dardo = "{does} (Dardo)"
+
+# en: {does}?
+asked = "{does}?"
+# en: {question} Say {pays}
+pay_first = "{question} Mondja: {pays}"
+# en: To pay, say {pays}. {question}
+pay_again = "A fizetéshez mondja: {pays}. {question}"
+# en: To pay, say {pays}
+to_pay = "A fizetéshez mondja: {pays}"
+# en: I paid nothing: the payment is no longer on the screen.
+nothing_paid = "Nem fizettem ki semmit: a fizetés már nincs a képernyőn."
+# en: I have pressed {it} already, and I can't tell whether it was paid.
+may_be_paid = "Ezt már megnyomtam: {it}, és nem tudom, hogy megtörtént-e a fizetés."
+# en: I have pressed something already, and I can't tell whether it was paid.
+may_be_paid_unnamed = "Valamit már megnyomtam, és nem tudom, hogy megtörtént-e a fizetés."
+
+# en: I heard {heard}. {question}
+heard = "Ezt hallottam: {heard}. {question}"
+# en: {yes} or {no}?
+yes_or_no = "„{yes}” vagy „{no}”?"
+
+# en: Forget all that you told me to remember?
+forget_all = "Elfelejtsek mindent, amit az Ön kérésére megjegyeztem?"
+
+[theirs]
+# en: Done
+done = "Kész"
+# en: Leave it
+leave = "Kihagyom"
+
+[payment]
+# en: Say {drawn_yes} or {drawn_cancel}
+say = "Mondja: {drawn_yes} vagy {drawn_cancel}"
+# en: Before: {amount}
+before = "Korábban: {amount}"
+# en: {who} asks for this
+asked_by = "{who} kéri ezt"
+# en: Before: {amount}. {who} asks for this
+before_and_asked_by = "Korábban: {amount}. {who} kéri ezt"
+# en: Paid
+paid = "Fizetve"
+# en: Canceled
+canceled = "Megszakítva"
+# en: It was not paid. {why}
+not_paid = "A fizetés nem történt meg. {why}"
+# en: The payment is no longer on the screen.
+is_gone = "A fizetés már nincs a képernyőn."
+# en: I did not press the button.
+not_pressed = "Nem nyomtam meg a gombot."
+# en: I can't tell whether it was paid.
+paid_or_not = "Nem tudom, hogy megtörtént-e a fizetés."
+
+[messages]
+# en: {count} message. Shall I send it?
+send.one = "{count} üzenet. Elküldjem?"
+# en: {count} messages. Shall I send them?
+send.other = "{count} üzenet. Elküldjem őket?"
+# en: {count} message is left. Shall I send it?
+left.one = "{count} üzenet maradt. Elküldjem?"
+# en: {count} messages are left. Shall I send them?
+left.other = "{count} üzenet maradt. Elküldjem őket?"
+# en: {count} message is left, to {who}. Shall I send it?
+left_to.one = "{count} üzenet maradt, címzett: {who}. Elküldjem?"
+# en: {count} messages are left, to {who}. Shall I send them?
+left_to.other = "{count} üzenet maradt, címzettek: {who}. Elküldjem őket?"
+# en: An account can be limited for writing nearly the same to many strangers.
+to_many = "Ha sok idegennek szinte ugyanazt írja, korlátozhatják a fiókját."
+# en: The message still waits. Shall I send it?
+still_waits = "Az üzenet még vár. Elküldjem?"
+# en: The messages still wait. Shall I send them?
+still_wait = "Az üzenetek még várnak. Elküldjem őket?"
+
+[counts]
+# en: {done} of {count} step done
+steps.one = "{count} lépésből {done} kész"
+# en: {done} of {count} steps done
+steps.other = "{count} lépésből {done} kész"
+# en: {done} of {count} message sent
+messages.one = "{count} üzenetből {done} elküldve"
+# en: {done} of {count} messages sent
+messages.other = "{count} üzenetből {done} elküldve"
+
+# en: {count} skipped
+skipped.one = "{count} kihagyva"
+# en: {count} skipped
+skipped.other = "{count} kihagyva"
+# en: {count} did not work
+failed.one = "{count} nem sikerült"
+# en: {count} did not work
+failed.other = "{count} nem sikerült"
+# en: {count} not done
+not_done.one = "{count} nincs kész"
+# en: {count} not done
+not_done.other = "{count} nincs kész"
+# en: {count} not sent
+not_sent.one = "{count} nincs elküldve"
+# en: {count} not sent
+not_sent.other = "{count} nincs elküldve"
+# en: {how_many}: {names}
+which = "{how_many}: {names}"
+# en: {names} ({why})
+because = "{names} ({why})"
+# en: {counts}.
+all = "{counts}."
+# en: Say “go on” and I go on from there.
+go_on = "Mondja: „go on” (folytatás), és onnan folytatom."
+
+[not_done]
+# en: {title} did not run: {why}
+did_not_run = "{title} nem sikerült: {why}"
+
+# en: the field does not take the keys
+field_takes_no_keys = "a mező nem reagál a billentyűkre"
+# en: Claude Code has not reacted to the last answer yet
+no_reaction = "a Claude Code még nem reagált az utolsó válaszra"
+# en: the app asks something first
+asks_first = "az app előbb kérdez valamit"
+# en: it would bring its app to the front
+comes_to_the_front = "ettől az app előtérbe kerülne"
+# en: this app cannot do that
+cannot_do_that = "ez az app ezt nem tudja"
+# en: Claude Code is compacting its conversation
+compacting = "a Claude Code épp tömöríti a beszélgetést"
+# en: the clipboard did not take it
+not_copied = "nem került a vágólapra"
+# en: there are too many drawings already
+too_many_drawings = "már túl sok a rajz"
+# en: nothing is drawn over a password
+over_a_password = "jelszó fölé nem kerül rajz"
+# en: it is disabled right now
+disabled = "most nem elérhető"
+# en: Guide mode never acts; switch to Background or Drive to run it
+guide_mode = "Guide módban a Dardo semmit sem tesz; ha ezt el kell végeznie, váltson Background vagy Drive módra"
+# en: interrupted
+interrupted = "megszakítva"
+# en: that mode is not available
+no_such_mode = "ez a mód nem elérhető"
+# en: no menu has that
+no_such_command = "egyik menüben sincs ilyen"
+# en: the terminal does not show the text
+not_shown = "a terminál nem mutatja a szöveget"
+# en: nothing there has these words
+no_such_words = "ott nincs semmi ezekkel a szavakkal"
+# en: no tab or window by that name
+no_such_tab = "nincs ilyen nevű lap vagy ablak"
+# en: there is only {count} tab
+only_tabs.one = "csak {count} lap van"
+# en: there are only {count} tabs
+only_tabs.other = "csak {count} lap van"
+# en: there is no app to do it in
+no_app = "nincs app, amelyben ezt meg lehetne tenni"
+# en: it is still open
+still_open = "még mindig nyitva van"
+# en: it does not reach an app in the background
+not_behind = "ez nem jut el a háttérben lévő apphoz"
+# en: the tab is not where it was dropped
+not_moved = "a lap nincs ott, ahová húzni kellett"
+# en: nobody can tell whether the text is there
+not_seen = "nem lehet tudni, ott van-e a szöveg"
+# en: no app asks anything
+nothing_asks = "egyik app sem kérdez semmit"
+# en: this session only acts in its target app
+another_app = "ebben a munkamenetben a Dardo csak a kiválasztott appban dolgozik"
+# en: that place is covered, or outside of the app
+covered = "azt a helyet eltakarja valami, vagy az appon kívül van"
+# en: only you can do that
+only_you = "ezt csak Ön teheti meg"
+# en: it did not open
+did_not_open = "nem nyílt meg"
+# en: check the link or mail address
+wrong_address = "ellenőrizze a linket vagy az e-mail-címet"
+# en: the address is too long
+long_address = "a cím túl hosszú"
+# en: no app, folder or file by that name
+not_found = "nincs ilyen nevű app, mappa vagy fájl"
+# en: only HTTP, HTTPS and mailto drafts are supported
+other_links = "csak HTTP- és HTTPS-linkek meg mailto-piszkozatok nyithatók meg"
+# en: it takes too long to open
+slow_to_open = "túl sokáig tart, míg megnyílik"
+# en: the field does not show the new text
+not_replaced = "az új szöveg nem jelent meg a mezőben"
+# en: the text in the field cannot be selected
+not_selected = "a mezőben lévő szöveget nem lehet kijelölni"
+# en: the screen changed; try again
+screen_changed = "megváltozott a képernyő; próbálja újra"
+# en: the text is still in its field
+still_there = "a szöveg még mindig a mezőben van"
+# en: it did not come to the front
+not_in_front = "nem került előtérbe"
+# en: another app came to the front
+another_app_came = "egy másik app került előtérbe"
+# en: its app is not in front
+app_not_in_front = "a szükséges app nincs előtérben"
+
+# en: click where the text goes, and say it again
+no_place = "kattintson oda, ahová a szöveg kerüljön, és mondja újra"
+# en: I see no button of that name, or more than one
+no_button = "nem látok ilyen nevű gombot, vagy több is van"
+# en: I see no switch of that name, or more than one
+no_switch = "nem látok ilyen nevű kapcsolót, vagy több is van"
+# en: stopped
+stopped = "leállítva"
+# en: blocked by the safety gate
+denied = "a biztonsági ellenőrzés letiltotta"
+# en: you said something else
+answered = "Ön mást mondott"
+
+# en: Point at what to click, then hold the talk keys and say “click”: the pointer is not over the screen Dardo sees.
+no_pointer = "Vigye a mutatót arra, amire kattintani kell, tartsa lenyomva a beszédhez beállított billentyűket, és mondja: „click” (kattintás). A mutató most nem azon a képernyőn van, amelyet a Dardo lát."
+# en: No picture of the screen came, so I could not do that.
+no_picture = "Nem érkezett kép a képernyőről, ezért ezt nem tudtam megtenni."
+# en: Nothing was done: the app has stopped sending the screen.
+held = "Nem történt semmi: az app már nem küldi a képernyőt."
+# en: You went on elsewhere, so I did not type this.
+went_on = "Ön máshol folytatta, ezért ezt nem írtam be."
+
+[shortcuts]
+# en: Got it. Say **{says}** any time.
+got_it = "Rendben. Bármikor mondhatja: **{says}**."
+# en: {says} means {means}. Change it?
+change_it = "{says} jelentése: {means}. Módosítsam?"
+# en: {says} already means {means}.
+already_means = "{says} már ezt jelenti: {means}."
+# en: {says} already does something else, so pick another word.
+does_something_else = "{says} már mást csinál, ezért válasszon másik szót."
+
+[gave_up]
+# en: I did the same three times and got nowhere, so I stopped.
+same_thing = "Háromszor próbáltam ugyanazt, eredmény nélkül, ezért abbahagytam."
+# en: What I want to press keeps moving or is gone, so I stopped.
+moves = "Amit meg akarok nyomni, folyton elmozdul vagy eltűnt, ezért abbahagytam."
+# en: What I have to press stays grey, so I stopped.
+is_grey = "Amit meg kell nyomnom, szürke marad, ezért abbahagytam."
+# en: I do not find what I need there, so I stopped.
+is_missing = "Nem találom ott, amire szükségem van, ezért abbahagytam."
+# en: The text that I write does not get into its field, so I stopped.
+takes_no_text = "A szöveg, amit írok, nem kerül be a mezőbe, ezért abbahagytam."
+# en: The text does not go out of its field, so I stopped.
+stays_there = "A szöveg a mezőben marad, ezért abbahagytam."
+# en: What I was waiting for did not come, so I stopped.
+never_comes = "Nem jött meg, amire vártam, ezért abbahagytam."
+# en: Nothing that I tried there worked, so I stopped.
+nothing_works = "Ott semmi sem működött, amit próbáltam, ezért abbahagytam."
+# en: Stopped after {count} step.
+steps.one = "{count} lépés után abbahagytam."
+# en: Stopped after {count} steps.
+steps.other = "{count} lépés után abbahagytam."
+# en: It took too long, so I stopped.
+too_late = "Túl sokáig tartott, ezért abbahagytam."
+# en: A step did not work, so I stopped.
+a_step_failed = "Egy lépés nem sikerült, ezért abbahagytam."
+# en: I no longer see the screen, so I stopped.
+sees_nothing = "Már nem látom a képernyőt, ezért abbahagytam."
+# en: Something broke, so I stopped.
+broke = "Valami elromlott, ezért abbahagytam."
+# en: I could not confirm that it is done.
+unverified = "Nem tudtam megbizonyosodni róla, hogy kész."
+# en: Not verified: {claim}
+not_verified = "Nincs ellenőrizve: {claim}"
+
+# en: The model gave no answer to that. Try saying it another way.
+no_answer = "A modell erre nem válaszolt. Próbálja másképp mondani."
+# en: The model failed: {cause}
+model_failed = "Hiba történt a modellnél: {cause}"
+# en: Check your key for this service.
+check_the_key = "Ellenőrizze a szolgáltatás kulcsát."
+# en: Wait a minute, then try again.
+wait_a_minute = "Várjon egy percet, aztán próbálja újra."
+# en: Try again in a minute.
+try_in_a_minute = "Próbálja újra egy perc múlva."
+# en: Check your connection or proxy, then try again.
+check_the_connection = "Ellenőrizze a kapcsolatot vagy a proxyt, aztán próbálja újra."
+# en: Try again, or pick another model.
+pick_another_model = "Próbálja újra, vagy válasszon másik modellt."
+# en: The model on this computer is too slow: pick a smaller model.
+slow_model = "A modell ezen a számítógépen túl lassú: válasszon kisebb modellt."
+# en: The model on this computer is too slow for this screenshot size: start the Linux client with --max-width 1280 to send smaller screenshots, or pick a smaller model.
+slow_model_on_linux = "A modell ezen a számítógépen túl lassú ekkora képernyőfotókhoz: indítsa a Linux-klienst a --max-width 1280 beállítással, hogy kisebb képernyőfotókat küldjön, vagy válasszon kisebb modellt."
+
+[meanwhile]
+# en: I heard you. Claude is slow.
+slow = "Hallottam Önt. A Claude lassan válaszol."
+# en: No internet. I'll go on when it's back.
+offline = "Nincs internet. Ha visszajön, folytatom."
+# en: Stopped
+stopped = "Leállítva"
+# en: Say {drawn_word} to cancel
+say_to_cancel = "A megszakításhoz mondja: {drawn_word}"
+# en: Press {drawn_keys} to cancel
+press_to_cancel = "A megszakításhoz nyomja meg: {drawn_keys}"
+
+# en: Claude Code is busy: it is in the queue and goes by itself.
+queued = "A Claude Code dolgozik: az üzenet sorban áll, és magától elmegy."
+# en: Claude Code is summarizing the conversation and reads nothing until that is done. Your message goes by itself then, and I tell you.
+compacting = "A Claude Code épp összefoglalja a beszélgetést, és amíg nem végez, semmit sem olvas. Az Ön üzenete utána magától elmegy, és szólok."
+# en: It has not gone yet: Claude Code still has it in the box.
+not_gone = "Még nem ment el: a szöveg még a Claude Code beviteli mezőjében van."
+# en: I have answered, but Claude Code has not reacted yet.
+no_reaction = "Válaszoltam, de a Claude Code még nem reagált."
+# en: Claude Code has your message now.
+gone = "A Claude Code megkapta az üzenetét."
+
+# en: It is open.
+is_open = "Megnyitva."
+# en: It is open, but behind your windows. To see it, turn “{switch}” off in the menu of Dardo.
+is_open_behind = "Megnyitva, de az ablakai mögött. Ha látni szeretné, kapcsolja ki a Dardo menüjében: „{switch}”."
+
+# en: I copied a picture to your clipboard. It replaced what you had copied before.
+copied_a_picture = "Egy képet másoltam a vágólapjára. Ez került annak a helyére, amit korábban másolt."
+
+# en: Nothing failed, so I send nothing.
+nothing_failed = "Nem volt hiba, ezért nem küldök semmit."
+# en: It’s public. Read it, then press Create.
+read_the_report = "Mindenki láthatja. Olvassa el, aztán nyomja meg: Create."
+
+[went_wrong]
+# en: Took too long, so I stopped
+too_slow = "Túl sokáig tartott, abbahagytam"
+# en: Stuck on the same step, so I stopped
+same_step = "Elakadtam egy lépésnél, abbahagytam"
+# en: Ran out of steps before finishing
+many_steps = "Elfogytak a lépések, mielőtt végeztem"
+# en: Done, but I could not confirm it
+not_confirmed = "Kész, de nem tudtam ellenőrizni"
+# en: That command did not run
+did_not_run = "A parancs nem futott le"
+# en: Another agent is acting
+another_agent = "Most egy másik ügynök dolgozik"
+# en: I could not begin
+cannot_begin = "Nem tudtam elkezdeni"
+# en: I could not hear that
+not_heard = "Ezt nem hallottam jól"
+# en: This model only replays a script
+only_a_script = "Ez a modell csak szkriptet játszik le"
+# en: That did not work
+did_not_work = "Ez nem sikerült"
+
+[refused]
+# en: Another Dardo agent is acting on this computer. Stop it first (Esc twice, or Stop in the app), then try again.
+another_agent = "Ezen a számítógépen már dolgozik egy másik Dardo-ügynök. Előbb állítsa le (Esc kétszer, vagy „Leállítás” az appban), aztán próbálja újra."
+# en: Dardo cannot write in your home folder ({why}), so it does nothing. Make it writable, then try again.
+home_is_closed = "A Dardo nem tud írni az Ön saját mappájába ({why}), ezért semmit sem tesz. Tegye írhatóvá, aztán próbálja újra."
+# en: This model only replays a script, and does so in a dry run. Name a real one as provider in ~/.config/dardo/config.toml.
+only_a_script = "Ez a modell csak szkriptet játszik le, azt is csak próbafutásban. Adjon meg egy valódi modellt provider néven itt: ~/.config/dardo/config.toml."
+
+[hearing]
+# en: No speech heard
+nothing = "Nem hallottam beszédet"
+# en: No audio: hold the talk keys
+no_sound = "Nincs hang: tartsa nyomva a billentyűket"
+# en: Still transcribing, try again
+still_busy = "Még írom az előzőt, próbálja újra"
+# en: Too long ({seconds} s). Say it in parts.
+too_long = "Túl hosszú ({seconds} mp). Mondja részekben."
+# en: I heard you, but could not start it.
+not_started = "Hallottam, de nem tudtam elindítani."
+# en: No key for the speech service.
+no_key = "Nincs kulcs a beszédfelismeréshez."
+# en: The talk keys have no speech model.
+no_model = "A billentyűknek nincs beszédmodellje."
+# en: On-device speech failed. Say it again.
+local_failed = "Helyi felismerési hiba. Mondja újra."
+# en: Transcription failed. Say it again.
+failed = "Nem sikerült felismerni. Mondja újra."
+# en: Transcription failed (HTTP {code}).
+answered = "Nem sikerült felismerni (HTTP {code})."
+# en: Speech service timed out. Try again.
+timed_out = "A felismerő nem válaszolt. Mondja újra."
+# en: Cannot reach the speech service.
+unreachable = "A beszédfelismerő nem érhető el."
+# en: Speech service connection failed.
+lost = "Megszakadt a kapcsolat a felismerővel."
+
+[terminal]
+# en: {what} in {seconds} s. Type {no} to stop it.
+goes_by_itself = "{what} {seconds} mp múlva. A leállításhoz írja be: „{no}”."
+# en: {question} or {no}:
+pay_or_no = "{question} vagy „{no}”:"
+# en: {question} {yes} or {no}:
+yes_or_no = "{question} „{yes}” vagy „{no}”:"
+# en: {what}. Then type “{yes}”, or “{no}”:
+theirs = "{what}. Utána írja be, hogy „{yes}” vagy „{no}”:"
+# en: Type {yes} or {no}.
+type_yes_or_no = "Írja be: „{yes}” vagy „{no}”."
+# en: Click the window that it works in. It goes on in {seconds} s.
+go_back = "Kattintson arra az ablakra, amelyben a Dardo dolgozik. {seconds} mp múlva folytatja."
+# en: not done: the window that it works in did not come back to the front
+did_not_go_back = "nincs kész: az ablak, amelyben a Dardo dolgozik, nem került vissza az előtérbe"
+# en: It stopped because you used the mouse or the keyboard.
+took_over = "A Dardo leállt, mert Ön az egeret vagy a billentyűzetet használta."
+
+[on_screen]
+# en: Dismiss it (Esc)
+dismiss_failure = "Bezárás (Esc)"
+# en: Dismiss the answer (Esc)
+dismiss_answer = "A válasz bezárása (Esc)"
+# en: Copy the answer
+copy_answer = "A válasz másolása"
+# en: Opens GitHub with what happened written there, for you to read and send
+opens_github = "Megnyitja a GitHubot, ahol már le van írva, mi történt: olvassa el, és küldje el"
+# en: Dismiss the list
+dismiss_list = "A lista bezárása"
+# en: Hide it (Dardo still does it)
+hide_list = "Elrejtés (a Dardo tovább dolgozik)"
+# en: Erase this drawing
+erase = "A rajz letörlése"
+# en: Erase drawings in this window
+erase_in_window = "Az ablakban lévő rajzok letörlése"
+# en: Erase all drawings
+erase_all = "Az összes rajz letörlése"
+
+[spoken]
+# en: Dardo: {says}
+dardo = "Dardo: {says}"
+# en: Dardo: {says}. {more}
+dardo_and_more = "Dardo: {says}. {more}"
+# en: Dardo is idle
+idle = "A Dardo nem csinál semmit"
+# en: Stop
+stop = "Leállítás"
+# en: Cancel
+cancel = "Mégsem"
+# en: Yes
+yes = "Igen"
+# en: No
+no = "Nem"
+# en: Paid: {amount}
+paid = "Fizetve: {amount}"
+
+# en: What did not work
+failure = "Ami nem sikerült"
+# en: Dardo's answer
+answer = "A Dardo válasza"
+# en: Dardo's list
+list = "A Dardo listája"
+# en: What was on the screen
+picture = "Ami a képernyőn volt"
+# en: Dardo note: {says}
+note = "A Dardo felirata: {says}"
+
+# en: To do: {what}
+to_do = "Teendő: {what}"
+# en: Done: {what}
+done = "Kész: {what}"
+# en: {what}, {how_far}
+line = "{what}, {how_far}"
+# en: done
+is_done = "kész"
+# en: in progress
+goes_on = "folyamatban"
+# en: waiting
+waits = "várakozik"
+# en: skipped
+is_skipped = "kihagyva"
+# en: did not work
+did_not_work = "nem sikerült"
+# en: new
+is_new = "új"
+# en: Done
+marked_done = "Kész"
+# en: Goes on
+marked_goes_on = "Folyamatban"
+# en: Not done
+marked_not_done = "Nincs kész"
+
+[macos]
+# en: It listens until you mute it. Your voice stays on this Mac.
+microphone = "A Dardo addig figyel, amíg Ön el nem némítja. Az Ön hangja ezen a Macen marad."
+# en: When your speech setting cannot transcribe a push to talk, Dardo uses Apple's speech recognition on this Mac. Nothing is sent for it.
+speech = "Ha az Ön által választott modell nem tudja leírni, amit lenyomott billentyűkkel mond, a Dardo az Apple beszédfelismerését használja ezen a Macen. Ehhez semmit sem küld el."
+# en: Dardo looks at your screen so it can see what you ask about and check its own work.
+screen = "A Dardo azért nézi az Ön képernyőjét, hogy lássa, miről kérdez, és hogy ellenőrizze a saját munkáját."
+# en: Dardo uses Accessibility to press buttons and type in apps for you, and to stop the moment you touch the mouse or keyboard.
+accessibility = "A Dardo a Kisegítő lehetőségekkel nyomja meg a gombokat és gépel az appokban Ön helyett, és azonnal leáll, amint Ön az egérhez vagy a billentyűzethez ér."
+
+[menu]
+# en: Settings…
+settings = "Beállítások…"
+# en: Quit Dardo
+quit = "Kilépés a Dardóból"
+# en: Undo
+undo = "Visszavonás"
+# en: Redo
+redo = "Ismétlés"
+# en: Cut
+cut = "Kivágás"
+# en: Copy
+copy = "Másolás"
+# en: Paste
+paste = "Beillesztés"
+# en: Select All
+select_all = "Összes kijelölése"
+# en: Close
+close = "Bezárás"
+
+[news]
+# en: Older
+older = "Régebbiek"
+# en: New
+is_new = "Új"
+# en: Better
+is_better = "Jobb lett"
+
+# en: {number}, today
+today = "{number}, ma"
+# en: {number}, yesterday
+yesterday = "{number}, tegnap"
+# en: {number}, {date}
+dated = "{number}, {date}"
+
+[news."0.5.1"]
+# en: “Not to Ana, Theo or Ada” takes all three off the list
+better.takes_off_three = "A „Not to Ana, Theo or Ada” mindhármukat leveszi a listáról"
+# en: If it may be paid already, the next try waits for “yes, pay”
+better.may_be_paid_waits = "Ha a fizetés talán már megtörtént, a „yes, pay”-re vár"
+# en: Claude sees no card number in a tab that comes back, either
+better.card_in_a_tab = "Ha visszatér egy lapra, a Claude ott sem lát kártyaszámot"
+# en: It doesn’t ask for a password that your browser filled in
+better.browser_filled_it = "Nem kéri a jelszót, ha a böngésző már beírta"
+# en: It hides passwords and cards on pages in 29 more languages
+better.secrets_elsewhere = "Még 29 nyelven takarja el az oldalakon a jelszót és a kártyát"
+# en: A question and its buttons are always in one language
+better.one_language = "A kérdés és a gombjai mindig ugyanazon a nyelven vannak"
+
+[news."0.5.0"]
+# en: Dardo’s windows in 50 languages: choose yours in General
+new.languages.does = "A Dardo 50 nyelven: válassza ki a sajátját az Általános oldalon"
+# en: “Yes to all” works in all 14 languages that it hears
+better.yes_to_all = "A „Yes to all” mind a 14 nyelven működik, amelyet a Dardo hall"
+
+[news."0.4.89"]
+# en: Claude no longer sees cards or passwords in windows behind
+better.no_secrets_behind = "A hátsó ablakokban sem lát a Claude bankkártyát és jelszót"
+# en: Your tick at “I’m not a robot” counts in a window behind, too
+better.robot_behind = "„Nem vagyok robot”: a pipa a hátsó ablakban is számít"
+
+[news."0.4.88"]
+# en: Done
+new.done.says = "Done"
+# en: It goes on from there
+new.done.does = "A Dardo onnan folytatja"
+# en: When it shows you what only you can do
+new.done.first = "Amikor a Dardo olyat mutat, amit csak Ön tehet meg"
+# en: “I’m not a robot”: you tick it, and Dardo does the rest
+better.not_a_robot = "„Nem vagyok robot”: ezt Ön pipálja ki, a többit a Dardo intézi"
+# en: In the app you use, Claude no longer sees cards or passwords
+better.sees_no_secrets = "Az aktív appban a Claude már nem lát bankkártyát és jelszót"
+# en: If a payment fails, the next try waits for your “yes, pay”
+better.next_try_waits = "Ha egy fizetés nem sikerül, az újabb próba a „yes, pay”-re vár"
+# en: So does a price that changes again and again
+better.moving_price_waits = "A Dardo akkor is vár, ha az ár újra meg újra megváltozik"
+
+[news."0.4.87"]
+# en: Your Claude usage in the menu bar: turn it on in General
+new.claude_usage.does = "Claude-használat a menüsoron: kapcsoló az Általános oldalon"
+# en: The arrow shows when Dardo thinks, also between two steps
+better.arrow_thinks = "A nyíl mutatja, mikor gondolkodik a Dardo, két lépés között is"
+# en: In a form it knows what a list says, even one that looks empty
+better.reads_lists = "Az űrlapok üresnek látszó legördülő listáit is elolvassa"
+
+[news."0.4.86"]
+# en: Buy it
+new.buy_it.says = "Buy it"
+# en: A card: how much, and which shop
+new.buy_it.does = "Kis ablakban mutatja az összeget és a boltot"
+# en: At the last button of a shop
+new.buy_it.first = "Egy webáruház utolsó gombjánál"
+# en: Only “yes, pay” pays: after a “yes” alone the words nod
+better.only_yes_pay = "Csak a „yes, pay” fizet: a puszta „yes”-re csak a szöveg mozdul"
+# en: If the price changes while it waits, it asks again
+better.price_changes = "Ha várakozás közben változik az ár, újra megkérdezi"
+# en: “Paid” shows only when the shop confirms the order
+better.shows_paid = "A „Fizetve” csak a bolt visszaigazolása után jelenik meg"
+
+[news."0.4.85"]
+# en: Go to the third
+new.go_to_third.says = "Go to the third"
+# en: That tab: its number is enough
+new.go_to_third.does = "Arra a lapra lép: elég a száma"
+# en: In the terminal
+new.go_to_third.first = "A terminálban"
+# en: Go to the next one
+new.go_to_next.says = "Go to the next one"
+# en: “Go to the previous one” goes back
+new.go_to_next.does = "A „Go to the previous one” visszalép"
+# en: After going to a tab
+new.go_to_next.first = "Miután egy lapra lépett"
+# en: It never pays a second time by itself: it asks you
+better.never_pays_again = "Magától sosem fizet másodszor: megkérdezi Önt"
+# en: A tab by its number: “tab three”, in all 14 languages
+better.tab_by_number = "Lap a száma alapján: „tab three”, mind a 14 nyelven, amelyet ért"
+# en: After a search it goes on at once
+better.after_a_search = "Keresés után rögtön folytatja"
+
+[news."0.4.84"]
+# en: With two Anas it asks which one, also at “At once”
+better.which_ana = "Ha két Anna van, megkérdezi, melyik az, „Azonnal” módban is"
+
+[news."0.4.83"]
+# en: Yes to all
+new.yes_to_all.says = "Yes to all"
+# en: It asks no more about that request
+new.yes_to_all.does = "Arról a kérésről nem kérdez többet"
+# en: When it asks too much
+new.yes_to_all.first = "Ha túl sokat kérdez"
+# en: “At once” no longer stops to ask at each step
+better.at_once_no = "Az „Azonnal” már nem áll meg minden lépésnél kérdezni"
+# en: “Pay” in what you dictate to Claude is no payment any more
+better.pay_dictate_claude = "A Claude-nak diktált szövegben a „pay” már nem fizetés"
+# en: What you think of Claude’s work gets there with no question
+better.what_you_think = "Amit Ön Claude munkájáról gondol, kérdés nélkül eljut hozzá"
+# en: It fills in Figma’s number fields without a stop at each
+better.fills_figma_s = "A Figma számmezőit megállás nélkül tölti ki"
+
+[news."0.4.82"]
+# en: Do what this note says
+new.this_note_says.says = "Do what this note says"
+# en: Step by step, to its end
+new.this_note_says.does = "Végigcsinálja a jegyzet lépéseit"
+# en: With a note of steps in front
+new.this_note_says.first = "Nyitott jegyzet kell, lépésekkel"
+# en: Write to each of these people
+new.write_each_these.says = "Write to each of these people"
+# en: One yes for all of them
+new.write_each_these.does = "Egyetlen „yes” mindenkire"
+# en: With three people or more
+new.write_each_these.first = "Három vagy több embernek"
+# en: After a stop, “go on” takes up its list where it was
+better.after_stop_go = "Leállítás után a „go on” ott folytatja a listát, ahol tartott"
+# en: After six tries that fail it stops, and says at what
+better.after_six_tries = "Hat sikertelen próba után leáll, és megmondja, minél"
+# en: Its list has up to 40 steps, and says which it left out
+better.list_up_40 = "A Dardo listája akár 40 lépéses, és megmondja, mit hagyott ki"
+
+[news."0.4.81"]
+# en: Short orders run at once in all 14 languages
+new.short_orders_run.does = "A rövid kéréseket mind a 14 nyelven azonnal teljesíti"
+# en: “Onglet suivant” and “Nächster Tab” need no Claude
+better.onglet_suivant_nachster = "Az „Onglet suivant” és a „Nächster Tab” Claude nélkül is megy"
+# en: “Ouvre Notes” opens the app as soon as you have said it
+better.ouvre_notes_opens = "Az „Ouvre Notes” megnyitja az appot, amint kimondta"
+
+[news."0.4.80"]
+# en: All of Dardo is in one window, with a list
+new.all_dardo_window.does = "Az egész Dardo egy ablakban, az oldalak listájával"
+# en: What you can say, and what is new, each on a page
+new.can_say_new.does = "Amit mondhat, és ami új: mindkettő külön oldalon"
+# en: What it shows can be in English or in Spanish
+new.shows_can_english.does = "A Dardo szövegei angol vagy spanyol nyelvűek lehetnek"
+# en: Your list stays small in the corner
+new.list_stays_small.does = "Az Ön listája kicsiben a sarokban marad"
+# en: “Yes”, “no” and “stop” work in 14 languages
+new.yes_stop_work.does = "A „yes”, a „no” és a „stop” 14 nyelven működik"
+# en: Remember that I use Safari
+new.remember_use_safari.says = "Remember that I use Safari"
+# en: It goes by that from then on
+new.remember_use_safari.does = "Onnantól ehhez tartja magát"
+# en: With what it should know
+new.remember_use_safari.first = "Mondja el, mit jegyezzen meg"
+# en: Turn on Wi-Fi
+new.turn_wi_fi.says = "Turn on Wi-Fi"
+# en: Presses the switch, if it is off
+new.turn_wi_fi.does = "Bekapcsolja a Wi-Fit, ha ki van kapcsolva"
+# en: Where there is one
+new.turn_wi_fi.first = "Ahol van rá kapcsoló"
+# en: Before it pays it asks, and only “yes, pay” is a yes
+better.before_pays_asks = "Fizetés előtt kérdez, és csak a „yes, pay” számít igennek"
+# en: To send, to pay and to type passwords: a switch for each
+better.send_pay_type = "Küldés, fizetés, jelszavak: mindegyiknek külön kapcsoló"
+# en: Menus go by their name, too: “press Export”
+better.menus_go_their = "A menüpontokat is névvel nyomja meg: „press Export”"
+# en: A button is found by the first line of what it says
+better.button_found_first = "A gombot a szövegének első sora alapján találja meg"
+# en: “Open the camera settings” opens that page of Privacy
+better.open_camera_settings = "Az „Open the camera settings” a kamera beállításait nyitja meg"
+# en: It waits for a slow page before it says “not sent”
+better.waits_slow_page = "Kivárja a lassú oldalt, csak utána mondja: „nem ment el”"

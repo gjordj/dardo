@@ -4,7 +4,7 @@
 
 use std::time::Duration;
 
-use dardo_eyes::{Hold, Options};
+use dardo_eyes::{Hold, Lost, Options};
 use dardo_language::ENGLISH;
 use dardo_language::unseen::Texts;
 use tokio::time::Instant;
@@ -102,7 +102,8 @@ impl App {
 
     /// On the card of what did not work.
     fn tell_unseen(&mut self, came: Came, has_failed: bool) {
-        let shown = &self.shown().unseen;
+        let texts = self.shown();
+        let shown = &texts.unseen;
         let asked = |texts| asked_for(self.open.as_ref(), came, texts);
         // The diary is for who makes the app.
         let english = asked(&ENGLISH.unseen);
@@ -113,7 +114,7 @@ impl App {
             Came::None { .. } => shown.none_came,
             Came::Unreadable => shown.cannot_be_read,
         };
-        let what = format!("{why} {}", shown.still_works);
+        let what = texts.writing.sentences(why, shown.still_works);
         self.evidence.fails(&what, &tried);
         self.reads(&what);
         self.show.failed(what.clone(), tried);
@@ -147,12 +148,12 @@ fn asked_for(open: Option<&Open>, came: Came, texts: &Texts) -> String {
     let asked = open.and_then(Open::display).map(|display| {
         let (picture, screen) = (Options::default().picture_of(display), display.area);
         let picture = format!("{} x {}", picture.width, picture.height);
-        (texts.asked_for)(&picture, &format!("{} x {}", screen.w, screen.h))
+        texts.asked_for(&picture, &format!("{} x {}", screen.w, screen.h))
     });
     let asked = asked.as_deref().unwrap_or(texts.asked);
     match came {
-        Came::None { seconds } => (texts.none_in)(asked, seconds),
-        Came::Unreadable => (texts.came_unreadable)(asked),
+        Came::None { seconds } => texts.none_in(seconds, asked),
+        Came::Unreadable => texts.came_unreadable(asked),
     }
 }
 
@@ -161,6 +162,7 @@ pub(super) fn advice(hold: Hold, texts: &Texts) -> &'static str {
     match hold {
         Hold::NoAccess => texts.needs_accessibility,
         Hold::FocusUnknown => texts.something_asks,
+        Hold::AppIsBusy => texts.app_is_busy,
         Hold::NoBounds => texts.in_a_password_field,
         Hold::PageUnknown => texts.page_unknown,
         Hold::PageTooLarge => texts.page_too_large,
@@ -170,19 +172,32 @@ pub(super) fn advice(hold: Hold, texts: &Texts) -> &'static str {
     }
 }
 
+/// Below "Dardo cannot see the screen".
+pub(super) fn lost(why: &Lost, texts: &dardo_language::Texts) -> String {
+    let says = &texts.unseen;
+    match why {
+        Lost::NotAllowed => texts.notices.screen.full.to_owned(),
+        Lost::Failed => says.record_failed.to_owned(),
+        Lost::NoWindow => says.no_window.to_owned(),
+        Lost::AppEnded => says.app_ended.to_owned(),
+        Lost::Stopped(why) => says.record_stopped(why),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::HashSet;
 
-    use dardo_language::{Language, WRITTEN, texts};
+    use dardo_language::Written;
 
     use super::*;
 
     #[test]
     fn they_hear_of_a_password_field_only_when_there_is_one() {
-        const ALL: [Hold; 8] = [
+        const ALL: [Hold; 9] = [
             Hold::NoAccess,
             Hold::FocusUnknown,
+            Hold::AppIsBusy,
             Hold::NoBounds,
             Hold::PageUnknown,
             Hold::PageTooLarge,
@@ -190,16 +205,20 @@ mod tests {
             Hold::CannotFollow,
             Hold::Unreadable,
         ];
-        for (_, texts) in WRITTEN {
-            let says = ALL.map(|hold| advice(hold, &texts.unseen));
+        for language in Written::all() {
+            let says = ALL.map(|hold| advice(hold, &language.texts().unseen));
             assert_eq!(HashSet::from(says).len(), ALL.len(), "{says:?}");
         }
-        let (english, spanish) = (&ENGLISH.unseen, &texts(Some(Language::Spanish)).unseen);
+        let (english, spanish) = (&ENGLISH.unseen, &Written::of("es").unwrap().texts().unseen);
         for hold in ALL {
             let is_there = hold == Hold::NoBounds;
             assert_eq!(advice(hold, english).contains("a password field"), is_there);
             assert_eq!(advice(hold, spanish).contains("un campo de contraseña"), is_there);
         }
+        // Nothing asks for one while a page is busy, and to close it would be the wrong thing.
+        let busy = advice(Hold::AppIsBusy, english);
+        assert!(!busy.contains("password") && !busy.contains("Close"));
+        assert!(!advice(Hold::AppIsBusy, spanish).contains("contraseña"));
         assert!(advice(Hold::PageUnknown, english).contains("Click into the page"));
         assert!(advice(Hold::CannotFollow, english).ends_with("quit and open Dardo again."));
         let hidden = advice(Hold::PageHidden, english);

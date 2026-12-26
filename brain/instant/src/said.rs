@@ -58,7 +58,7 @@ pub fn words(said: &str) -> Vec<Word<'_>> {
         let marks = &word[word.rfind(bare).map_or(0, |at| at + bare.len())..];
         let ends = match () {
             () if marks.contains(['.', '…', '!', '?']) => Ends::Sentence,
-            () if marks.contains([',', ';', ':']) => Ends::Part,
+            () if marks.contains([',', ';', ':', '،', '，', '、', '：']) => Ends::Part,
             () => Ends::Nothing,
         };
         words.push(Word {

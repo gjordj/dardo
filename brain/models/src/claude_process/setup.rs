@@ -7,6 +7,7 @@ use std::path::Path;
 use std::process::Output;
 use std::time::Duration;
 
+use dardo_language::claude;
 use dardo_text::text::prefix;
 
 use super::ClaudeCode;
@@ -19,71 +20,95 @@ const LIMIT: Duration = Duration::from_secs(30 * 60);
 const ADDS_WITHIN: Duration = Duration::from_secs(60);
 const LINE: usize = 200;
 
+/// Why it is not here, nobody is signed in to it, or it has not taken this program.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SetupError {
+    NotFound,
+    NoBash,
+    /// Its installer had nothing to say against it, and it is not here.
+    EndedWithoutIt,
+    Unreachable,
+    TooSlow,
+    /// What the system says of that.
+    DoesNotStart(String),
+    NobodySignedIn,
+    /// The last line of its installer, if there was any.
+    Installer(Option<String>),
+    /// The last line of its own, if there was any.
+    Claude(Option<String>),
+}
+
+impl SetupError {
+    /// In a sentence.
+    pub fn told(&self, says: &claude::Texts) -> String {
+        match self {
+            SetupError::NotFound => says.not_found.into(),
+            SetupError::NoBash => says.no_bash.into(),
+            SetupError::EndedWithoutIt => says.ended_without_it.into(),
+            SetupError::Unreachable => says.unreachable.into(),
+            SetupError::TooSlow => says.too_slow.into(),
+            SetupError::DoesNotStart(why) => says.does_not_start(why),
+            SetupError::NobodySignedIn => says.nobody_signed_in.into(),
+            SetupError::Installer(Some(line)) => says.installer_says(prefix(line, LINE)),
+            SetupError::Installer(None) => says.installer_does_not_say.into(),
+            SetupError::Claude(Some(line)) => says.says(prefix(line, LINE)),
+            SetupError::Claude(None) => says.does_not_say.into(),
+        }
+    }
+
+    /// It did not come to its end. Only one that runs can be slow.
+    fn of(why: &io::Error) -> SetupError {
+        match why.kind() {
+            io::ErrorKind::TimedOut => SetupError::TooSlow,
+            _ => SetupError::DoesNotStart(why.to_string()),
+        }
+    }
+}
+
 impl ClaudeCode {
-    /// An error is why it is not here, in a sentence.
-    pub async fn install(&self) -> Result<(), String> {
+    pub async fn install(&self) -> Result<(), SetupError> {
         self.install_from(INSTALLER).await
     }
 
-    async fn install_from(&self, installer: &str) -> Result<(), String> {
+    async fn install_from(&self, installer: &str) -> Result<(), SetupError> {
         // Without "pipefail" nobody would hear of a download that failed.
         let get = format!("set -o pipefail; curl -fsSL {installer} | bash");
-        let done = match self.shell() {
-            Some(bash) => bash.run(&["-c", &get], LIMIT).await,
-            None => return Err("There is no bash here.".into()),
-        };
-        let done = done.map_err(|e| not_done("It", &e))?;
-        if !done.status.success() {
-            return Err(why(&done));
+        let bash = self.shell().ok_or(SetupError::NoBash)?;
+        let done = bash.run(&["-c", &get], LIMIT).await;
+        let done = done.map_err(|e| SetupError::of(&e))?;
+        match last_line(&done) {
+            _ if done.status.success() => self.find().map(drop).map_err(|_| SetupError::EndedWithoutIt),
+            Some(line) if line.starts_with("curl: ") => Err(SetupError::Unreachable),
+            line => Err(SetupError::Installer(line)),
         }
-        self.find()
-            .map(drop)
-            .map_err(|_| "Its installer ended without it.".into())
     }
 
     /// Their browser opens, and this waits until they are done there.
-    pub async fn sign_in(&self) -> Result<(), String> {
-        let claude = self.find().map_err(|why| why.to_string())?;
+    pub async fn sign_in(&self) -> Result<(), SetupError> {
+        let claude = self.find().map_err(|_| SetupError::NotFound)?;
         let is_done = match claude.run(&["auth", "login"], LIMIT).await {
             Ok(done) => done.status.success(),
             // They never came to the end of it.
             Err(e) if e.kind() == io::ErrorKind::TimedOut => false,
-            Err(e) => return Err(not_done("Claude Code", &e)),
+            Err(e) => return Err(SetupError::of(&e)),
         };
         // What it says can have their address in it.
-        is_done.then_some(()).ok_or("Nobody signed in.".into())
+        is_done.then_some(()).ok_or(SetupError::NobodySignedIn)
     }
 
     /// From then on it starts `program` wherever the user works with it, and can ask
     /// for something there.
-    pub async fn add(&self, program: &Path) -> Result<(), String> {
-        let claude = self.find().map_err(|why| why.to_string())?;
+    pub async fn add(&self, program: &Path) -> Result<(), SetupError> {
+        let claude = self.find().map_err(|_| SetupError::NotFound)?;
         let program = program.to_string_lossy();
         let add = ["mcp", "add", "--scope", "user", "dardo", "--", &program, "mcp"];
         let done = claude.run(&add, ADDS_WITHIN).await;
-        let done = done.map_err(|e| not_done("Claude Code", &e))?;
+        let done = done.map_err(|e| SetupError::of(&e))?;
         match last_line(&done) {
             _ if done.status.success() => Ok(()),
             Some(line) if line.contains("already exists") => Ok(()),
-            Some(line) => Err(format!("Claude Code says: {}", prefix(&line, LINE))),
-            None => Err("Claude Code does not say why.".into()),
+            line => Err(SetupError::Claude(line)),
         }
-    }
-}
-
-/// It did not come to its end. Only one that runs can be slow.
-fn not_done(who: &str, why: &io::Error) -> String {
-    match why.kind() {
-        io::ErrorKind::TimedOut => format!("{who} takes too long."),
-        _ => format!("{who} does not start: {why}."),
-    }
-}
-
-fn why(done: &Output) -> String {
-    match last_line(done) {
-        Some(line) if line.starts_with("curl: ") => "This Mac does not reach claude.ai.".into(),
-        Some(line) => format!("Its installer says: {}", prefix(&line, LINE)),
-        None => "Its installer does not say why.".into(),
     }
 }
 
@@ -98,6 +123,7 @@ fn last_line(done: &Output) -> Option<String> {
 mod tests {
     use std::path::Path;
 
+    use dardo_language::ENGLISH;
     use tempfile::TempDir;
 
     use super::*;
@@ -135,23 +161,43 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn why_it_does_not_come_is_a_sentence() {
+    async fn why_it_does_not_come_is_known() {
         let (home, claude) = nobody();
+        let says = |line: &str| SetupError::Installer(Some(line.into()));
         for (body, why) in [
             (
                 "echo 'Setting up'; echo 'Download failed' >&2; echo >&2; exit 1",
-                "Its installer says: Download failed",
+                says("Download failed"),
             ),
-            ("echo 'No room'; exit 1", "Its installer says: No room"),
-            ("exit 1", "Its installer does not say why."),
-            ("true", "Its installer ended without it."),
+            ("echo 'No room'; exit 1", says("No room")),
+            ("exit 1", SetupError::Installer(None)),
+            ("true", SetupError::EndedWithoutIt),
         ] {
             let done = claude.install_from(&installer(home.path(), body)).await;
-            assert_eq!(done, Err(why.into()), "{body}");
+            assert_eq!(done, Err(why), "{body}");
         }
         let nowhere = format!("file://{}/nowhere", home.path().display());
-        let done = claude.install_from(&nowhere).await;
-        assert_eq!(done, Err("This Mac does not reach claude.ai.".into()));
+        assert_eq!(claude.install_from(&nowhere).await, Err(SetupError::Unreachable));
+    }
+
+    #[test]
+    fn each_reason_is_a_sentence() {
+        let line = "x".repeat(300);
+        let long = format!("Claude Code says: {}", &line[..LINE]);
+        for (why, told) in [
+            (SetupError::NobodySignedIn, "Nobody signed in."),
+            (
+                SetupError::DoesNotStart("no such file".into()),
+                "It does not start: no such file.",
+            ),
+            (
+                SetupError::Installer(Some("No room".into())),
+                "Its installer says: No room",
+            ),
+            (SetupError::Claude(Some(line)), &long),
+        ] {
+            assert_eq!(why.told(&ENGLISH.claude), told);
+        }
     }
 
     #[tokio::test]
@@ -187,24 +233,22 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn one_that_it_has_already_is_as_good_and_all_else_is_a_sentence() {
+    async fn one_that_it_has_already_is_as_good() {
+        let says = |line: Option<&str>| SetupError::Claude(line.map(str::to_owned));
         for (body, answer) in [
             (
                 "echo 'MCP server dardo already exists in user config' >&2; exit 1",
                 Ok(()),
             ),
-            (
-                "echo 'error: no room' >&2; exit 1",
-                Err("Claude Code says: error: no room"),
-            ),
-            ("exit 1", Err("Claude Code does not say why.")),
+            ("echo 'error: no room' >&2; exit 1", Err(says(Some("error: no room")))),
+            ("exit 1", Err(says(None))),
         ] {
             let (_home, claude) = somebody(body);
             let done = claude.add(Path::new("/dardo")).await;
-            assert_eq!(done, answer.map_err(str::to_owned), "{body}");
+            assert_eq!(done, answer, "{body}");
         }
         let (_home, claude) = nobody();
-        assert!(claude.add(Path::new("/dardo")).await.is_err());
+        assert_eq!(claude.add(Path::new("/dardo")).await, Err(SetupError::NotFound));
     }
 
     #[tokio::test(start_paused = true)]
@@ -215,22 +259,18 @@ mod tests {
         let bin = home.path().join(".local/bin/claude");
         let env = env(&[("HOME", "/nowhere"), ("DARDO_CLAUDE_BIN", bin.to_str().unwrap())]);
         let homeless = ClaudeCode::new(&env);
-        assert_eq!(slow.sign_in().await, Err("Nobody signed in.".into()));
-        let unable = "Claude Code does not start: No such file or directory (os error 2).";
-        assert_eq!(homeless.sign_in().await, Err(unable.into()));
-        for (claude, why) in [
-            (slow, "takes too long."),
-            (homeless, "does not start: No such file or directory (os error 2)."),
-        ] {
-            assert_eq!(claude.install_from(&installer).await, Err(format!("It {why}")));
-            let added = claude.add(Path::new("/dardo")).await;
-            assert_eq!(added, Err(format!("Claude Code {why}")));
+        let unable = SetupError::DoesNotStart("No such file or directory (os error 2)".into());
+        assert_eq!(slow.sign_in().await, Err(SetupError::NobodySignedIn));
+        assert_eq!(homeless.sign_in().await, Err(unable.clone()));
+        for (claude, why) in [(slow, SetupError::TooSlow), (homeless, unable)] {
+            assert_eq!(claude.install_from(&installer).await, Err(why.clone()));
+            assert_eq!(claude.add(Path::new("/dardo")).await, Err(why));
         }
     }
 
     #[tokio::test]
     async fn what_it_says_of_them_stays_there() {
         let (_home, claude) = somebody("echo 'ana@example.com has no plan'; exit 1");
-        assert_eq!(claude.sign_in().await, Err("Nobody signed in.".into()));
+        assert_eq!(claude.sign_in().await, Err(SetupError::NobodySignedIn));
     }
 }

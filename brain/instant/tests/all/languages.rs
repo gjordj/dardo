@@ -864,7 +864,7 @@ fn a_number_alone_is_a_tab_of_the_terminal_in_every_language() {
     ];
     assert_the_same(&LIVE, &[("Three.", alone)]);
     for text in alone {
-        assert_eq!(tab_alone(text), Some(3), "{text}");
+        assert_eq!(tab_alone(text, None), Some(3), "{text}");
     }
     let off = Situation { numbers: false, ..LIVE };
     assert_for_the_model(off, alone);
@@ -1826,23 +1826,23 @@ fn a_new_shortcut_may_be_an_order_in_a_language_that_is_not_theirs() {
         ("lauter", Language::German),
         ("次のタブ", Language::Japanese),
     ] {
-        assert!(is_taken(says, Tongue::Other(language)), "{says}");
+        assert!(is_taken(says, Tongue::chosen(language.code(), &[])), "{says}");
         for tongue in [
-            Tongue::Unknown,
-            Tongue::English,
-            Tongue::Spanish,
-            Tongue::OnlySpanish,
-            Tongue::Other(Language::Greek),
+            Tongue::UNKNOWN,
+            Tongue::ENGLISH,
+            Tongue::SPANISH,
+            Tongue::ONLY_SPANISH,
+            Tongue::chosen("el", &[]),
         ] {
             assert!(!is_taken(says, tongue), "{says}, for {tongue:?}");
         }
     }
     for says in ["courrier", "Mittagspause", "mais"] {
-        assert!(!is_taken(says, Tongue::Other(Language::French)), "{says}");
+        assert!(!is_taken(says, Tongue::chosen("fr", &[])), "{says}");
     }
     // These two are heard whatever the computer is in, and so is what stops.
     for says in ["scroll down", "baja", "stop", "arrête"] {
-        assert!(is_taken(says, Tongue::Other(Language::French)), "{says}");
-        assert!(is_taken(says, Tongue::Spanish), "{says}");
+        assert!(is_taken(says, Tongue::chosen("fr", &[])), "{says}");
+        assert!(is_taken(says, Tongue::SPANISH), "{says}");
     }
 }

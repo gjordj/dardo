@@ -4,7 +4,8 @@ use dardo_lines::apps::{is_browser, is_terminal_by_name};
 use dardo_lines::called::{Fit, fit};
 use dardo_lines::itself::{NAME, part_of};
 use dardo_lines::{Nth, Tab};
-use dardo_text::text::{len, split};
+use dardo_text::Language;
+use dardo_text::text::{len, lower, split};
 use dardo_text::unicode::{is_letter, lower_without_marks};
 
 use crate::Intent;
@@ -80,11 +81,35 @@ const PLACES: [&str; 9] = [
     "octavo|octava|eighth",
     "noveno|novena|ninth",
 ];
+/// One to nine, as those who speak the others that Dardo hears say them. Only for them: "um" is one in Portuguese, and in
+/// English a pause. What is a number to everybody, "drei" or "numero tre", is read by `in_english`. Left out is what is
+/// also a sigh or a small word, such as the Korean "이" and the Japanese "に".
+#[rustfmt::skip]
+const NUMBERS_OF: [(Language, [&str; 9]); 12] = [
+    (Language::French, ["un|une", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf"]),
+    (Language::German, ["eins", "zwei|zwo", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun"]),
+    (Language::Italian, ["uno|una", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove"]),
+    (Language::Portuguese, ["um|uma", "dois|duas", "três", "quatro", "cinco", "seis", "sete", "oito", "nove"]),
+    (Language::Dutch, ["een|één|eén", "twee", "drie", "vier", "vijf", "zes", "zeven", "acht", "negen"]),
+    (Language::Polish, ["jeden|jedna|jedno", "dwa|dwie", "trzy", "cztery", "pięć", "sześć", "siedem", "osiem",
+        "dziewięć"]),
+    (Language::Greek, ["ένα|μία|μια", "δύο|δυο", "τρία|τρεις", "τέσσερα|τέσσερις", "πέντε", "έξι", "επτά|εφτά",
+        "οκτώ|οχτώ", "εννέα|εννιά"]),
+    (Language::Arabic, ["واحد|واحدة|١", "اثنان|اثنين|إثنان|إثنين|٢", "ثلاثة|ثلاث|٣", "أربعة|أربع|اربعة|٤", "خمسة|خمس|٥",
+        "ستة|ست|٦", "سبعة|سبع|٧", "ثمانية|ثماني|ثمان|٨", "تسعة|تسع|٩"]),
+    (Language::Japanese, ["一|いち", "二", "三|さん", "四|よん", "五", "六|ろく", "七|なな", "八|はち", "九|きゅう"]),
+    (Language::Korean, ["하나", "둘", "셋", "넷", "다섯", "여섯", "일곱", "여덟", "아홉"]),
+    (Language::Chinese, ["一", "二|两|兩", "三", "四", "五", "六", "七", "八", "九"]),
+    (Language::Vietnamese, ["một", "hai", "ba", "bốn", "năm", "sáu", "bảy|bẩy", "tám", "chín"]),
+];
 /// More tabs than that nobody counts.
 const MOST: u8 = 40;
 /// In a browser the key for the ninth goes to the last one.
 const WITH_A_KEY: u8 = 8;
 const LAST: &str = "ultimo|ultima|last";
+
+/// Of a sentence, in all the languages that Dardo hears.
+const ENDS: [char; 8] = ['.', '!', '?', ';', '؟', '。', '！', '？'];
 
 /// Most often a part of the page or of the app in front.
 const SELDOM_MEANT: [&str; 8] = [
@@ -156,13 +181,18 @@ pub fn place_to_go_to(words: &[&str], said: &[&str], situation: &Situation) -> O
 
 /// "Dos", "la tres", "number four": each tab of the terminal has its number,
 /// whatever is in front. Said in passing it is heard as a question: "¿Tres?".
-pub fn number_alone(said: &str) -> Option<u8> {
-    let said = said.trim_start_matches('¿').trim_end_matches(['.', '!', '?']);
+/// `speaks`: what they speak beside English and Spanish.
+pub fn number_alone(said: &str, speaks: Option<Language>) -> Option<u8> {
+    let said = said.trim_start_matches('¿').trim_end_matches(ENDS);
     let low = lower_without_marks(said);
     let words = split(&low);
     let (number, before) = words.split_last()?;
     let ways = ["[el|la|al] [numero]", "a la [numero]", "[the] [number]"];
-    counted(number).filter(|_| fits_any(&ways, before))
+    let in_theirs = || {
+        let (_, numbers) = NUMBERS_OF.iter().find(|(language, _)| Some(*language) == speaks)?;
+        which(numbers, &lower(said))
+    };
+    counted(number).filter(|_| fits_any(&ways, before)).or_else(in_theirs)
 }
 
 /// "Vete al tap dos", "go to the second tab", "the last tab": of the window in

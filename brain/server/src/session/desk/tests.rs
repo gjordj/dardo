@@ -12,6 +12,7 @@ use dardo_gate::Reply as Says;
 use dardo_instant::did_not_run;
 use dardo_kernel::Config;
 use dardo_kernel::testing::{Reply, ScriptedModel};
+use dardo_language::ENGLISH;
 use dardo_live::{Delegated, Failure, LOOK_AT_IT, News, Note, Ordered, Plan, Step};
 use dardo_protocol::Origin;
 use dardo_text::text::len;
@@ -193,7 +194,7 @@ async fn an_order_that_says_it_all_runs_by_itself() {
     let tab = desk.order("Tap de Audio.").unwrap();
     assert!(tab.is_harmless);
     let unknown = Ordered::Unknown {
-        why: did_not_run("Tap de Audio.", why, Tongue::English),
+        why: did_not_run("Tap de Audio.", why, ENGLISH),
         tried: Some(format!("tab \"Audio\" (error: {why})")),
     };
     assert_eq!(tab.run.await, unknown);
@@ -203,6 +204,21 @@ async fn an_order_that_says_it_all_runs_by_itself() {
     let _turn = desk.take_turn().unwrap();
     let busy = desk.order("next song").unwrap().run.await;
     assert_eq!(busy, Ordered::Failed(BUSY.into()));
+}
+
+/// In German "an" ends a whole order, and in English a name comes after it.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn what_goes_on_is_told_by_the_language_that_they_speak() {
+    for (tongue, whole, half) in [
+        (Tongue::chosen("de", &[]), "Mach das Licht an.", "Schreib Ana und"),
+        (Tongue::ENGLISH, "Schreib Ana und", "Mach das Licht an."),
+    ] {
+        let config = config();
+        *config.tongue.lock() = tongue;
+        let (world, live) = world(json!({}), config);
+        let desk = desk(&world, &live).await;
+        assert!(desk.is_unfinished(half) && !desk.is_unfinished(whole), "{tongue:?}");
+    }
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]
@@ -339,11 +355,7 @@ async fn what_it_said_goes_when_they_say_so() {
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn what_somebody_dictates_is_typed_only_where_a_text_has_the_keys() {
     let nowhere = || Ordered::Unknown {
-        why: did_not_run(
-            "Escribe hola.",
-            "click where the text goes, and say it again",
-            Tongue::English,
-        ),
+        why: did_not_run("Escribe hola.", "click where the text goes, and say it again", ENGLISH),
         tried: None,
     };
     for (focused, ended) in [
@@ -802,8 +814,8 @@ async fn they_are_asked_in_their_language_and_about_the_app_in_front() {
 #[tokio::test(flavor = "local", start_paused = true)]
 async fn who_reads_only_one_language_is_asked_in_that_one() {
     for (tongue, asks) in [
-        (Tongue::OnlyEnglish, "Close this tab?"),
-        (Tongue::OnlySpanish, "¿Cierro esta pestaña?"),
+        (Tongue::ONLY_ENGLISH, "Close this tab?"),
+        (Tongue::ONLY_SPANISH, "¿Cierro esta pestaña?"),
     ] {
         let config = judged_by_words();
         *config.tongue.lock() = tongue;
@@ -822,6 +834,41 @@ async fn who_reads_only_one_language_is_asked_in_that_one() {
             assert_eq!(asked.last().unwrap(), asks, "{says}");
         }
     }
+}
+
+/// In the settings, while the session goes on. The app writes what it knows again and again, and
+/// that takes nothing back of what they say since.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn they_are_asked_in_the_language_that_they_choose_meanwhile() {
+    let config = judged_by_words();
+    let app_says = config.tongue.clone();
+    let (world, live) = world(json!({"mode": "drive"}), config);
+    world.app.says_yes.set(true);
+    let browser = json!({"held": [], "pointer": {"x": 0, "y": 0}, "frontmost_app": "Safari"});
+    world.say("client.state", browser).await;
+    let desk = desk(&world, &live).await;
+    let chosen = |code: &str| Tongue::reading(Some(code), &["en-US".into()]);
+    let (german, spanish) = (chosen("de"), chosen("es"));
+    let texts = &german.texts().asks;
+    for (says, chosen, asks) in [
+        ("What is the weather in Rome?", Tongue::ENGLISH, "Close this tab?"),
+        ("", german, &*texts.asked(texts.close_tab)),
+        // They asked for it in English, but before they chose this.
+        ("", spanish, "¿Cierro esta pestaña?"),
+        ("Look for a flight to Rome.", spanish, "Close this tab?"),
+        ("", spanish, "Close this tab?"),
+        ("Busca un hotel en Roma.", spanish, "¿Cierro esta pestaña?"),
+    ] {
+        if !says.is_empty() {
+            desk.tell(heard(says, false));
+        }
+        *app_says.lock() = chosen;
+        let asked = desk.take_turn().unwrap().act("press cmd+w").await.unwrap();
+        assert!(asked.ran(), "{says}: {asked}");
+        let asked = world.app.values("confirm.request", "summary");
+        assert_eq!(asked.last().unwrap(), asks, "{chosen:?}: {says}");
+    }
+    assert_eq!(world.services.call.ended.get(), 0, "the conversation is the same");
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]

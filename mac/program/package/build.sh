@@ -5,7 +5,7 @@
 #   PROFILE how cargo builds it: release, or quick, which takes seconds after a
 #           change and makes a larger app
 #   PROGRAM one that is built already, from these files: the app is made around it
-#           and signed, and cargo builds nothing
+#           and signed, and cargo builds only what reads the languages
 #   SIGN    how macOS knows it. It ties what you allow an app (your screen,
 #           your keyboard, your microphone) to its signature.
 #     adhoc    the default: with each build you have to allow it again
@@ -42,6 +42,8 @@ plutil -replace CFBundleShortVersionString -string "$version" "$app/Contents/Inf
 commit="$(git describe --always --dirty --abbrev=40 --exclude='*' 2>/dev/null || echo unknown)"
 plutil -insert DardoCommit -string "$commit" "$app/Contents/Info.plist"
 printf 'APPL????' > "$app/Contents/PkgInfo"
+# Why Dardo wants the microphone, the screen… in each language: macOS shows that.
+cargo run --quiet --locked -p dardo-translate -- macos "$app/Contents/Resources"
 # Every home at GitHub has the same name, and the engine for speech was built in
 # one of them. It names its own folder there, and that is nobody's.
 named="$(LC_ALL=C grep -a -o -E "$HOME[A-Za-z0-9_./+-]*" "$app/Contents/MacOS/Dardo" |

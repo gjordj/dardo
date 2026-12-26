@@ -7,9 +7,9 @@ use dardo_lines::buttons::{Does, buys, does, tries_again};
 use dardo_text::unicode::without_marks;
 use regex::Regex;
 
+use crate::buttons::Kind;
 use crate::effect::Effect;
 use crate::linear::build;
-use crate::phrases::BUY_IT;
 use crate::question::{NAME_CHARS, is_a_yes, named};
 use crate::reading::normalize;
 use crate::total::is_a_total;
@@ -76,7 +76,7 @@ pub(crate) fn only_agrees(words: &str) -> bool {
 
 /// They only say that it buys something, and that can be one thing in a shop.
 pub(crate) fn only_buys(words: &str) -> bool {
-    buys(words) || named(words).is_some_and(|it| it.says == BUY_IT)
+    buys(words) || named(words).is_some_and(|it| it.is == Kind::Buy)
 }
 
 /// They only say that it pays: "Pay now", "Place order", "Confirm".

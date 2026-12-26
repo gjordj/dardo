@@ -18,13 +18,14 @@ use dardo_text::tongue::Tongue;
 use regex::Regex;
 
 use crate::asks_first::{Questions, asks_nothing, questions};
-use crate::dictated::{self, Text};
+use crate::dictated::{self, THERE, Text};
 use crate::effect::{Effect, Effects};
 use crate::fields::{is_mail, is_search};
+use crate::rows;
 use crate::spoken::{any_name_of, begins, pattern, plain, whole, word};
 use crate::word_tables as tables;
 use crate::words::{is_for_a_message, names_cookies, pays_elsewhere};
-use crate::yes_or_no::{approves, lets_go, says_no};
+use crate::yes_or_no::{agrees, approves, approves_with_thanks, lets_go, says_no};
 
 static REQUESTS: LazyLock<Vec<(Effect, Regex)>> = LazyLock::new(|| {
     let read = |(effect, words): &(Effect, &[&str])| (*effect, word(words));
@@ -74,6 +75,8 @@ static WRITTEN_GOES_OUT: LazyLock<Regex> = LazyLock::new(|| word(&[tables::WRITT
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AskedFor {
     wants: Wants,
+    /// What they said last is a yes with thanks, and this is what they wanted without it.
+    before_thanks: Option<Wants>,
     /// The same in words that are no yes of theirs: those of a program, and the ones of a
     /// language in which nobody here understands more than that it costs. A line may wait
     /// because of them, and none runs.
@@ -96,6 +99,9 @@ pub struct AskedFor {
     is_on_their_list: Option<bool>,
     /// That list goes on, and somebody else on it gets the next one by their yes.
     has_a_next: bool,
+    /// The one that goes out next is on it, and what they said since is against that yes. The
+    /// model has not looked at it a second time.
+    is_held_back: bool,
     /// What was pressed to pay for it already, by its name, when nobody knows what came of
     /// that. It can have none.
     pressed: Option<String>,
@@ -144,8 +150,10 @@ impl AskedFor {
         let words: Vec<&str> = turns.iter().map(|(words, _)| *words).collect();
         let words = &*words.join("\n");
         let said = plain(words);
+        let mut before_thanks = None;
         // "Yes" says it all, and what it is about is on the screen.
         if words.lines().last().is_some_and(approves) {
+            before_thanks = wants.before_thanks(words);
             wants.extend(Wants::all());
             wants.lifted = take(&mut wants.refused);
             wants.stopped.clear();
@@ -154,6 +162,7 @@ impl AskedFor {
         wants.questions = questions(words);
         AskedFor {
             wants,
+            before_thanks,
             unsure: Wants::elsewhere(words),
             is_theirs: true,
             said,
@@ -163,9 +172,15 @@ impl AskedFor {
     }
 
     /// `told`: what the model said right before the last thing they said. A yes to
-    /// "Shall I add a title?" leaves "don't send it yet" as it was.
+    /// "Shall I add a title?" leaves "don't send it yet" as it was. "Vale, gracias" to "Está
+    /// escrito" leaves all of it so: nobody had asked them anything.
     pub fn to(mut self, told: &str) -> AskedFor {
-        if !told.is_empty() {
+        if !told.is_empty()
+            && !asks_them(told)
+            && let Some(before) = self.before_thanks.take()
+        {
+            self.wants = before;
+        } else if !told.is_empty() {
             let (wants, offers) = (&mut self.wants, offers(told));
             wants.lifted.retain(|effect| !offers.contains(effect));
             wants.effects.retain(|effect| !wants.lifted.contains(effect));
@@ -294,6 +309,13 @@ impl AskedFor {
     /// Whether somebody on that list is next, also when the one before is not ticked yet.
     pub fn with_a_next(mut self, has_a_next: bool) -> AskedFor {
         self.has_a_next = has_a_next;
+        self
+    }
+
+    /// Whether they spoke since of whoever on that list gets the next one, or of all the others:
+    /// "solo a Nora", "I told Theo myself".
+    pub fn held_back(mut self, is_held_back: bool) -> AskedFor {
+        self.is_held_back = is_held_back;
         self
     }
 
@@ -445,13 +467,6 @@ impl AskedFor {
     /// They ask to write, and say what to this one: "escribe en charla, a Ana que llevo el vino, a Pablo
     /// que …". To whom comes too late there for a request to send.
     fn tells(&self, who: &str) -> bool {
-        static THERE: LazyLock<Regex> = LazyLock::new(|| {
-            pattern(&format!(
-                "^(?:(?:{}),? )*{}",
-                tables::BEFORE_A_TEXT,
-                tables::WRITES_THERE
-            ))
-        });
         let who = dictated::words(&plain(who)).collect::<Vec<_>>().join(r"\W+");
         let is_told = |rest: &str| pattern(&tables::IS_TOLD.replace("{who}", &who)).is_match(rest);
         let mut there = self
@@ -480,6 +495,12 @@ impl AskedFor {
     /// of such a list. "Not to Theo" is kept there, and is no reason to ask about that click.
     pub(crate) fn opens_the_next(&self, does: Option<&Effects>) -> bool {
         self.has_a_next && self.is_for_a_list(does)
+    }
+
+    /// Whether a line that does this sends a message of such a list that a word of theirs holds
+    /// back.
+    pub(crate) fn holds_back(&self, does: Option<&Effects>) -> bool {
+        self.is_held_back && self.is_for_a_list(does)
     }
 
     fn is_for_a_list(&self, does: Option<&Effects>) -> bool {
@@ -576,6 +597,7 @@ impl AskedFor {
     /// time: what they had said against that is in its way no longer, and a "wait" that named
     /// nothing is over. Only what they said of money stays.
     pub fn settles(&mut self, does: &Effects) {
+        self.is_held_back &= !self.is_for_a_list(Some(does));
         self.wants.settles(does);
     }
 }
@@ -611,6 +633,18 @@ impl Wants {
             text: Text::GoesOut,
             ..Wants::default()
         }
+    }
+
+    /// These, when the last line of their `words` is a yes with thanks: "vale, gracias". What it
+    /// names itself is in them already.
+    fn before_thanks(&self, words: &str) -> Option<Wants> {
+        let lines: Vec<&str> = words.lines().collect();
+        let (_, before) = lines.split_last().filter(|(last, _)| approves_with_thanks(last))?;
+        Some(Wants {
+            // A yes ends "ask me first", and this is to be none.
+            questions: questions(&before.join("\n")),
+            ..self.clone()
+        })
     }
 
     /// What may cost in one of the languages that a request is not understood in.
@@ -872,6 +906,13 @@ fn offers(told: &str) -> Effects {
         .collect()
 }
 
+/// They are asked something in it, in whatever language. A Greek asks with a semicolon, and the
+/// word before it can be of any other: "Να στείλω το email;".
+fn asks_them(told: &str) -> bool {
+    let is_greek = |c: char| ('\u{370}'..='\u{3ff}').contains(&c);
+    told.contains(['?', '？', '؟', '\u{37e}']) || told.contains(';') && told.contains(is_greek)
+}
+
 /// To a line that does this, and waits for them, all that they said is a yes: "sí", and "envíalo"
 /// where it sends. "Bórralo" is none there. `does`: nothing when nobody knows it.
 pub fn says_yes_to(words: &str, does: &Effects) -> bool {
@@ -881,7 +922,10 @@ pub fn says_yes_to(words: &str, does: &Effects) -> bool {
     let is_only = |of: &Effects, these: [Effect; 3]| !of.is_empty() && of.iter().all(|it| these.contains(it));
     let asks = AskedFor::in_words(words).wants.effects;
     let is_another = is_only(&asks, away) && is_only(does, out) || is_only(&asks, out) && is_only(does, away);
-    lets_go(words) && !is_another
+    // "Oui, envoie-le" lets go what sends and nothing else, least of all money.
+    let only_goes_out = does.contains(&Sends) && !does.iter().any(|it| away.contains(it) || *it == Pays);
+    // "Tira" is "go on" as well as "throw it away": what is a yes to anything is one here.
+    agrees(words) || lets_go(words) && !is_another || only_goes_out && rows::says_to_send(words)
 }
 
 /// All that they said is a no: "no", "espera", "don't send it yet".
@@ -1865,6 +1909,61 @@ mod tests {
         // They name it themselves.
         let asked = AskedFor::in_words("no lo envíes todavía\nsí, envíalo").to("¿Le pongo un asunto?");
         assert!(asked.covers(&[Sends].into(), true) && !asked.waits_for(Some(&[Sends].into())));
+    }
+
+    /// "Vale, gracias" to "Está escrito, y sin enviar" was a yes to all that a model wrote next.
+    #[test]
+    fn thanks_for_what_they_were_only_told_let_nothing_go() {
+        for (told, says, lets_go) in [
+            ("Está escrito, y sin enviar.", "Vale, gracias.", false),
+            ("There are 12 mails from Ana.", "OK, thanks!", false),
+            ("It is written; not sent.", "Great, ok.", false),
+            ("Ist geschrieben.", "Ok, danke.", false),
+            ("書きました。", "はい、ありがとうございます。", false),
+            ("Το έγραψα στην Ana.", "Ναι, ευχαριστώ.", false),
+            // To a question it is a yes, in whatever language that is.
+            ("Shall I send it?", "Yes, thank you.", true),
+            ("¿Lo envío?", "Vale, gracias.", true),
+            ("送りますか？", "はい、ありがとう。", true),
+            ("هل أرسلها؟", "نعم، شكرا.", true),
+            ("Να το στείλω;", "Ναι, ευχαριστώ.", true),
+            ("Να στείλω το email;", "Ναι, ευχαριστώ.", true),
+            ("Να το στείλω στην Ana;", "Ναι, ευχαριστώ.", true),
+            ("Να πατήσω «Αποστολή»;", "Ναι, ευχαριστώ.", true),
+            // And so it is without thanks, or when nobody knows what they were told.
+            ("I'm going to delete the three.", "OK.", true),
+            ("Voy a borrar los tres.", "Vale, está bien.", true),
+            ("Je supprime les trois.", "Oui, bien sûr.", true),
+            ("", "Vale, gracias.", true),
+        ] {
+            let asked = AskedFor::in_words(says).to(told);
+            for effect in [Sends, Deletes, SignsIn, Leaves, Closes] {
+                let does = [effect].into();
+                assert_eq!(asked.covers(&does, false), lets_go, "{told} {says} {effect:?}");
+                assert_eq!(
+                    asked.covers(&does, true),
+                    lets_go,
+                    "{told} {says} {effect:?}, by Return"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn thanks_leave_what_they_had_said_before_as_it_was() {
+        let then_thanks = |words: &str| AskedFor::in_words(&format!("{words}\nVale, gracias.")).to("Está escrito.");
+        let (sends, deletes) = ([Sends].into(), [Deletes].into());
+        let wants = then_thanks("borra los tres");
+        assert!(wants.covers(&deletes, false) && !wants.covers(&sends, true));
+        let refused = then_thanks("escribe a Ana que llego tarde, pero no lo envíes");
+        assert!(refused.waits_for(Some(&sends)) && !refused.covers(&deletes, false));
+        let held_back = then_thanks("borra los tres\nno, espera");
+        assert!(held_back.waits_for(Some(&deletes)) && held_back.waits_for(Some(&sends)));
+        assert!(then_thanks("escribe a Ana, pero pregúntame antes de enviarlo").asks_first());
+        assert!(matches!(then_thanks("escribe llego tarde").text(), Text::Stays(_)));
+        // It says itself what goes.
+        let names_it = AskedFor::in_words("no lo envíes\nvale, dale a enviar, gracias").to("Está escrito.");
+        assert!(names_it.covers(&sends, false) && !names_it.covers(&deletes, false));
     }
 
     #[test]

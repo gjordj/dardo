@@ -58,12 +58,6 @@ pub type UserMonitor = Box<dyn FnMut() -> Result<Vec<UserEvent>, String>>;
 /// Return of that.
 const SEEN_LATE: Duration = Duration::from_millis(500);
 
-/// Many only meant to look at another window meanwhile.
-const TOOK_OVER: [&str; 2] = [
-    "It stopped because you used the mouse or the keyboard.",
-    "Se ha parado porque has usado el ratón o el teclado.",
-];
-
 /// Why the session ends then.
 pub const UNSEEN: &str = "Dardo would not notice any more if you stopped it, so it ends here. Start it again.";
 
@@ -277,9 +271,9 @@ impl Client {
             match decision {
                 Decision::Ignore => {}
                 Decision::Interrupt => {
-                    // Whoever presses Esc knows.
+                    // Whoever presses Esc knows. Many only meant to look at another window.
                     if event.kind != (UserEventKind::KeyDown { escape: true }) {
-                        self.words.push(self.tongue.pick(TOOK_OVER).into());
+                        self.words.push(self.tongue.texts().terminal.took_over.into());
                     }
                     self.stop(NackScope::UserInput);
                 }

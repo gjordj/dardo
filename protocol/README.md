@@ -35,9 +35,16 @@ same lines, and only shows them.
 
 When it asks something (`confirm.request`), show its `summary` as it is: it says
 what will happen, or is a whole question, in the language the user talks in. It
-begins with the name of the program that wants it, when that is not the user. Then
+begins with the name of the program that wants it, when that is not the user.
+`language` says which one it is written in, such as `es` or `pt-BR`: all that you show
+beside it, above all the words on your buttons, is in the same one. With `theirs` a model
+wrote the `summary`, and the brain does not know for sure which one it took. Then
 answer `confirm.reply`: a no when they said nothing for `countdown_s` seconds,
 which stand still while they talk.
+What the line does that cannot be taken back is in `does`, when anybody knows it: it
+`sends`, `deletes`, `pays`, `signs in`, `leaves` a list or a plan, `closes`, or changes
+Dardo `itself`. An app that reads their answer in words goes by that: one that asks for
+something else ("delete them", to messages that are to be sent) is no yes.
 The user can also answer out loud: then the label is no longer `Waiting for
 you`, and the question is over. When the user takes over, send
 `computer.input.nack`: the task stops.
@@ -90,6 +97,9 @@ before every message, and `signs_in` types a password that they gave.
 With `pays` comes `payment`: how much, who gets it and what else there is to say, as
 which program wants it. What is not in it is not known, so show nothing for it. Without
 an `amount` show the `summary`: it says all that is known.
+Who gets it may stand only in the address field of the browser, and a page can call a
+field of its own as the browser calls that one. An app that can tell says `in_page` of
+each field to write in that is inside of a web page, and the brain takes no name from it.
 An app that shows what becomes of the money says `payments` in its `capabilities`. For
 each question with `pays` it hears one `payment.ended` with the same `confirm_id`.
 `paid` means that the page says that it has the order. `not paid` comes when they said
@@ -206,8 +216,9 @@ model waits for something to load, or opens it once more.
 A page may write what is chosen in a list so that no picture shows it, black on
 black. When a line has picked something in the menu of a list, an app that can read
 the list says in `chosen` of `observed` what it says then. A browser takes the choice
-over some moments after the menu has closed. The app waits for that, 300 ms at most,
-and never tells what was chosen before. The model hears it as words of the page.
+over some moments after the menu has closed. The app waits for that, 300 ms, and one
+second more while the list still says what was chosen before. The model hears it as
+words of the page.
 
 An `open` that is `to_read` has a page that the model looks something up in, and
 that nobody asked to see. In `drive`, an app that knows which tab it opened puts all

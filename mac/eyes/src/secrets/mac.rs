@@ -14,7 +14,7 @@ use super::focus::{self, Focus, Keys, Scope};
 use super::probe::Probe;
 use super::shown::Shown;
 use super::trees::{self, Trees};
-use super::{Errand, Found, Look, Looker, front, page, scan};
+use super::{Errand, Found, Look, Looker, behind, busy, front, page, scan};
 use crate::budget::{Budget, after};
 use crate::hold::Hold;
 
@@ -22,7 +22,7 @@ use crate::hold::Hold;
 /// asked with the next picture again, and one that always needs longer than
 /// this would hold them all: on a busy Mac a tenth of a second was too short.
 const WAIT: Duration = Duration::from_millis(500);
-/// How long one answer of an app may take.
+/// How long one answer of an app may take. `BUSY` in `tabs.rs` has to be less.
 const PATIENCE: Duration = Duration::from_millis(400);
 /// How long an app is looked through for its password fields.
 const LOOK: Duration = Duration::from_millis(300);
@@ -60,10 +60,7 @@ impl Accessibility {
             if let Focus::HiddenPage(app) = focus {
                 show(app, true);
             }
-            match scope.app().map_or(Ok(vec![]), |app| SHOWN.open(app)) {
-                Ok(open) => (focus, open),
-                Err(why) => (Focus::Unsure(why.into()), vec![]),
-            }
+            busy::with_open(focus, scope, &keys, &SHOWN)
         };
         Accessibility {
             keys: Probe::new(find),
@@ -93,12 +90,7 @@ impl Looker for Accessibility {
             };
         }
         let (answer, took) = self.keys.time(scope, WAIT);
-        let late = || {
-            // Of one that can be read nobody knows where it is by now.
-            let has_open = scope.app().is_some_and(|app| SHOWN.has_open(app));
-            let are_secret = has_open || self.desk.types_in_secret();
-            (focus::unsaid(Hold::FocusUnknown, are_secret), vec![])
-        };
+        let late = || busy::late(scope, &SHOWN, self.desk.types_in_secret());
         let (focus, open) = answer.unwrap_or_else(late);
         Look { focus, open, took }
     }
@@ -107,11 +99,11 @@ impl Looker for Accessibility {
         let priority = match errand {
             // No picture leaves before its answer, and the user waits for one.
             Errand::Check(_) => DispatchQoS::UserInitiated,
-            Errand::Scan(_) => DispatchQoS::Utility,
+            Errand::Scan { .. } => DispatchQoS::Utility,
         };
         let (desk, found) = (self.desk.clone(), self.found.clone());
         let queue = DispatchQueue::global_queue(GlobalQueueIdentifier::QualityOfService(priority));
-        queue.exec_async(move || autoreleasepool(|_| found(run(errand, &*desk))));
+        queue.exec_async(move || autoreleasepool(|_| run(errand, &*desk, &*found)));
     }
 }
 
@@ -127,17 +119,27 @@ pub(crate) fn undo_a_crash(note: &Path, desk: &dyn Desk) {
     trees::undo_a_crash(note, desk, quick);
 }
 
-fn run(errand: Errand, desk: &dyn Desk) -> Found {
-    let is_late = after(LOOK);
+fn run(errand: Errand, desk: &dyn Desk, found: &dyn Fn(Found)) {
     match errand {
-        Errand::Scan(app) => {
-            let root = quick(app);
-            trees().show(&root, false, desk, Instant::now());
-            Found::Fields(app, scan::scan(&root, Budget::new(scan::ELEMENTS, &is_late), &SHOWN))
+        Errand::Scan { front, behind } => {
+            let look = |app: &Handle| scan::scan(app, Budget::new(scan::ELEMENTS, &after(LOOK)), &SHOWN);
+            if let Some(app) = front.map(quick) {
+                trees().show(&app, false, desk, Instant::now());
+                let (with_dots, is_new) = look(&app);
+                found(Found::Fields {
+                    app: app.pid(),
+                    with_dots,
+                    is_new,
+                });
+            }
+            // Nothing is switched on in these: it costs such an app memory and work all the time, and a form in one is rare.
+            for app in behind {
+                found(behind::look(&quick(app), desk, &SHOWN, |app| look(app).0));
+            }
         }
         Errand::Check(page) => {
-            let found = page::check(&page, Budget::new(page::ELEMENTS, &is_late));
-            Found::InPage(page, found)
+            let is_clean = page::check(&page, Budget::new(page::ELEMENTS, &after(LOOK)));
+            found(Found::InPage(page, is_clean));
         }
     }
 }

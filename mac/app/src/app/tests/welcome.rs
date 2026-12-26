@@ -128,7 +128,7 @@ async fn what_it_says_there_is_so() {
         (control, false, "I live up here."),
     ] {
         let world = is_through().await;
-        let seen = keys.as_ref().ok().filter(|_| live).map(|keys| keys.keys(names()));
+        let seen = keys.as_ref().ok().filter(|_| live).map(|keys| keys.keys(ENGLISH));
         world.wish(Wish::TalkKeys(keys)).await;
         world.change(move |settings| settings.live = live).await;
         world.wish(Wish::Icon(Some(ICON))).await;
@@ -162,8 +162,7 @@ async fn who_cannot_see_its_icon_learns_which_keys_open_its_menu() {
         pass(&world, 2).await;
         world.wish(Wish::Icon(None)).await;
         assert_eq!(says(&world).as_deref(), Some(says_so));
-        let names = &texts(world.view().shown_in).keys.names;
-        let opens = Keys::Together(Shortcut::open().caps(names));
+        let opens = Keys::Together(Shortcut::open().caps(texts(world.view().shown_in)));
         assert_eq!((world.scene().keys, world.scene().goes_to), (Some(opens), None));
         assert!(is_welcome(&world), "that is said once");
     }
@@ -217,7 +216,7 @@ async fn what_it_waits_for_is_above_that() {
     assert_eq!(waits(&world).as_deref(), Some("Getting ready to hear you, 62%"));
 
     world.internet(false).await;
-    download.end(Err("no server answered".into()));
+    download.end(Err("no server answered"));
     settle().await;
     assert_eq!(
         waits(&world).as_deref(),

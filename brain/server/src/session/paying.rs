@@ -13,15 +13,6 @@ use dardo_text::tongue::Tongue;
 
 use super::wire::Wire;
 
-// Why it is not paid.
-const GONE: [&str; 2] = [
-    "The payment is no longer on the screen.",
-    "El pago ya no está en la pantalla.",
-];
-/// They said yes, and it was not pressed after all.
-const NOT_PRESSED: [&str; 2] = ["I did not press the button.", "No he pulsado el botón."];
-/// It was pressed, and nobody has said what came of it.
-const UNCLEAR: [&str; 2] = ["I can't tell whether it was paid.", "No sé si se ha pagado."];
 /// Why, in letters. It is a few words, and the page can say anything.
 const WHY: usize = 160;
 /// What the model is told that says what came of a payment.
@@ -43,29 +34,30 @@ enum Stage {
 /// When nobody holds it any more, nobody will ever say what came of it.
 pub struct Paying {
     wire: Rc<Wire>,
-    /// What they are told things in.
-    tongue: Tongue,
     /// Something was pressed to pay before it. Nobody knows what came of that, or the model has read that it was refused,
     /// and can be wrong about it.
     is_next: bool,
     /// Of the question about it, once they are asked.
     confirm_id: OnceCell<String>,
+    /// What that is told in. What came of it stands on the same card.
+    told_in: Cell<Tongue>,
     stage: Cell<Stage>,
 }
 
 impl Paying {
-    pub fn new(wire: Rc<Wire>, tongue: Tongue, is_next: bool) -> Paying {
+    pub fn new(wire: Rc<Wire>, is_next: bool) -> Paying {
         Paying {
             wire,
-            tongue,
             is_next,
             confirm_id: OnceCell::new(),
+            told_in: Cell::default(),
             stage: Cell::new(Stage::Asked),
         }
     }
 
-    pub fn asks(&self, confirm_id: &str) {
+    pub fn asks(&self, confirm_id: &str, told_in: Tongue) {
         self.confirm_id.get_or_init(|| confirm_id.into());
+        self.told_in.set(told_in);
     }
 
     /// What they say to that question.
@@ -79,7 +71,7 @@ impl Paying {
             }
             // The page may have gone on because it is paid.
             Reply::Gone if self.is_next => self.ends(Paid::Unknown, None),
-            Reply::Gone => self.ends(Paid::No, Some(self.tongue.pick(GONE))),
+            Reply::Gone => self.ends(Paid::No, Some(self.told_in.get().texts().payment.is_gone)),
             Reply::No | Reply::Else(_) | Reply::Nothing => self.ends(Paid::No, None),
         }
     }
@@ -102,7 +94,7 @@ impl Paying {
 
     /// The app did not press it, and says so.
     pub fn is_not_pressed(&self) {
-        self.ends(Paid::No, Some(self.tongue.pick(NOT_PRESSED)));
+        self.ends(Paid::No, Some(self.told_in.get().texts().payment.not_pressed));
     }
 
     /// The model sees the screen.
@@ -170,7 +162,9 @@ impl Drop for Paying {
     fn drop(&mut self) {
         match self.stage.get() {
             // Also when they have stopped it: it was too late for that.
-            Stage::Pressed | Stage::Seen => self.ends(Paid::Unknown, Some(self.tongue.pick(UNCLEAR))),
+            Stage::Pressed | Stage::Seen => {
+                self.ends(Paid::Unknown, Some(self.told_in.get().texts().payment.paid_or_not))
+            }
             Stage::Asked | Stage::LetGo | Stage::Over => self.ends(Paid::No, None),
         }
     }

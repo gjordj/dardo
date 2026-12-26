@@ -1,5 +1,6 @@
 //! Taking a request apart, word by word.
 
+use dardo_language::writing::marks;
 use dardo_lines::itself::NAME;
 use dardo_text::courtesies::{COURTESIES, HESITATIONS, MURMURS, OPENINGS};
 use dardo_text::text::{is_space, lower, lstrip, rstrip, strip};
@@ -65,7 +66,6 @@ const VERBS: [(&str, &[&str]); 42] = [
 const A_BIT: [&str; 2] = ["[a] little|tiny|wee|bit [bit]", "un poco|poquito|pelin"];
 
 const ARTICLES: [&str; 8] = ["a", "an", "the", "my", "some", "this", "that", "new"];
-pub const QUOTES: [(char, char); 6] = [('"', '"'), ('\'', '\''), ('“', '”'), ('“', '“'), ('‘', '’'), ('«', '»')];
 /// What joins two wishes, or says more about one.
 const JOINING: [&str; 19] = [
     "and", "then", "in", "into", "on", "onto", "to", "with", "for", "from", "at", "about", "after", "before", "until",
@@ -212,10 +212,15 @@ fn is_one_of(word: &str, words: &[&str]) -> bool {
     words.iter().any(|w| w.eq_ignore_ascii_case(word))
 }
 
+/// What opens quotes and what closes them: in some language, on a keyboard, and as people write them.
+pub fn quotes() -> impl Iterator<Item = [char; 2]> {
+    marks().chain([['"', '"'], ['\'', '\''], ['“', '“'], ['‘', '’']])
+}
+
 /// What stands in quotation marks, when nothing stands outside them.
 pub fn quoted(text: &str) -> Option<&str> {
-    let within = |&(open, close): &(char, char)| strip(text).strip_prefix(open)?.strip_suffix(close);
-    QUOTES.iter().find_map(within)
+    let within = |[open, close]: [char; 2]| strip(text).strip_prefix(open)?.strip_suffix(close);
+    quotes().find_map(within)
 }
 
 /// More than a name or a text to type: "a reply to Anna", "Notes and Mail".
@@ -317,7 +322,9 @@ mod tests {
             ("\"", None),
             ("\"hi", None),
             ("hi \"there\"", None),
-            ("„hi“", None),
+            ("„hi“", Some("hi")),
+            ("「hi」", Some("hi")),
+            ("„hi»", None),
         ] {
             assert_eq!(quoted(text), inside, "{text}");
         }

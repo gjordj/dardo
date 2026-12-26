@@ -9,17 +9,17 @@ use objc2_quartz_core::CALayer;
 
 use super::cancel::Cancel;
 use super::canvas::Canvas;
+use super::entry::is_from_right;
 use super::outline::Outline;
 use super::place::{point, rect};
 use super::spot::{Button, Spot};
 use super::words::{Style, Words};
 use crate::colour::Colour;
-use crate::geometry::{Size, moved};
+use crate::geometry::{Size, moved, side};
 use crate::layout::{LINE, Row, SIDE, WIDEST};
 use crate::notice::Stops;
 use crate::pace::{MOVES, part};
 use crate::payment::{Beat, Paying};
-use crate::signs::bare;
 use crate::theme::WHITE;
 use crate::wait::Wait;
 
@@ -52,7 +52,7 @@ enum Say {
 impl Answers {
     pub fn new(canvas: Canvas, paying: &Paying, now: Instant) -> Answers {
         let asks = match &paying.stops {
-            Some(stops) => Answers::cancel(canvas, stops),
+            Some(stops) => Answers::cancel(canvas, stops, paying.words.no),
             None => Answers::either(canvas, paying),
         };
         match paying.says(now) {
@@ -81,38 +81,23 @@ impl Answers {
     fn either(canvas: Canvas, paying: &Paying) -> Answers {
         let ink = canvas.look.ink();
         let words = &paying.words;
-        let around = words.say.map(|say| Words::new(say, Style::Said, ink));
-        let said = [words.yes, words.no].map(bare);
-        let wide = |word: &str| {
+        let is_from_right = is_from_right(&words.say.concat());
+        let say = |text: &str| Words::new(text.trim(), Style::Said, ink).read(is_from_right);
+        let [before, between, after] = words.say.map(say);
+        let said = [words.yes, words.no];
+        let [yes, no] = said.map(|word| {
             let line = Words::new(word, Style::Said, ink).line(WIDEST);
             Size::new(canvas.whole(line.w) + 2.0 * INSIDE, HIGH)
-        };
-        let mut row = Row::new(SIDE, LINE);
-        let mut places = Vec::new();
-        for (say, word) in around.iter().zip(said) {
-            let size = say.line(WIDEST);
-            let before = row.put(size);
-            // Some languages need no word there.
-            row.skip(if size.w > 0.0 { APART } else { 0.0 });
-            places.push((before, canvas.sharp(row.put(wide(word)))));
-            row.skip(APART);
-        }
-        row.skip(SIDE - APART);
-        let size = row.size();
-        if Words::new(said[0], Style::Said, ink).typeset().is_from_right() {
-            let over = |area: Rect| moved(area, size.w - area.right() - area.x, 0.0);
-            places = places
-                .iter()
-                .map(|(before, word)| (over(*before), over(*word)))
-                .collect();
-        }
+        });
+        let [on_before, on_between, on_after] = [&before, &between, &after].map(|words| words.line(WIDEST));
+        let parts = [on_before, yes, on_between, no, on_after];
+        let (size, [on_before, yes, on_between, no, on_after]) = in_a_row(canvas, parts, is_from_right);
 
         let layer = canvas.group();
         layer.setMasksToBounds(true);
-        for (say, (before, _)) in around.iter().zip(&places) {
-            layer.addSublayer(&canvas.line(say, *before));
+        for (words, area) in [(&before, on_before), (&between, on_between), (&after, on_after)] {
+            layer.addSublayer(&canvas.line(words, area));
         }
-        let [yes, no] = [0, 1].map(|at: usize| places[at].1);
         let chips = [
             Chip::new(canvas, said[0], yes, Some(canvas.look.amber())),
             Chip::new(canvas, said[1], no, None),
@@ -133,22 +118,22 @@ impl Answers {
         }
     }
 
-    fn cancel(canvas: Canvas, stops: &Stops) -> Answers {
+    /// `no`: the word that stops it, where that is no key.
+    fn cancel(canvas: Canvas, stops: &Stops, no: &'static str) -> Answers {
         let ink = canvas.look.ink();
-        let [before, word, after] = stops.how;
-        let stops = Stops {
-            how: [before, bare(word), after],
-            ..stops.clone()
-        };
-        let [before, after] = [before, after].map(|text| Words::new(text, Style::Said, ink));
-        let cancel = Cancel::new(canvas, &stops);
-        let mut row = Row::new(SIDE, LINE);
-        let [on_before, on_cancel, on_after] = [before.line(WIDEST), cancel.size, after.line(WIDEST)].map(|size| {
-            let area = canvas.sharp(row.put(size));
-            row.skip(APART);
-            area
-        });
-        row.skip(SIDE - APART);
+        let is_from_right = is_from_right(&stops.how.concat());
+        let [before, after] = stops
+            .how
+            .map(|text| Words::new(text.trim(), Style::Said, ink).read(is_from_right));
+        let cancel = Cancel::new(
+            canvas,
+            &Stops {
+                by: no.into(),
+                ..stops.clone()
+            },
+        );
+        let parts = [before.line(WIDEST), cancel.size, after.line(WIDEST)];
+        let (size, [on_before, on_cancel, on_after]) = in_a_row(canvas, parts, is_from_right);
         let layer = canvas.group();
         layer.setMasksToBounds(true);
         layer.addSublayer(&canvas.line(&before, on_before));
@@ -159,7 +144,7 @@ impl Answers {
         layer.addSublayer(&spot.veil);
         Answers {
             layer,
-            size: row.size(),
+            size,
             buttons: vec![spot],
             say: Say::Cancel(cancel),
         }
@@ -190,6 +175,20 @@ impl Answers {
             }
         }
     }
+}
+
+/// How large the line is, and where in it its parts stand, one after the other as they are read. Some languages need no
+/// words in one of the places.
+fn in_a_row<const N: usize>(canvas: Canvas, parts: [Size; N], is_from_right: bool) -> (Size, [Rect; N]) {
+    let mut row = Row::new(SIDE, LINE);
+    let places = parts.map(|size| {
+        let area = row.put(size);
+        row.skip(if size.w > 0.0 { APART } else { 0.0 });
+        area
+    });
+    row.skip(SIDE - APART);
+    let size = row.size();
+    (size, places.map(|area| canvas.sharp(side(area, size.w, is_from_right))))
 }
 
 /// A word to say. It fills with light when they say it.
@@ -360,8 +359,8 @@ mod tests {
     fn both_words_are_buttons_with_room_around_them() {
         let now = Instant::now();
         let long = PayWords {
-            yes: "“oui, effectue le paiement”",
-            no: "“annuler”",
+            yes: "oui, effectue le paiement",
+            no: "annuler",
             ..WORDS
         };
         for words in [WORDS, long] {
@@ -380,18 +379,42 @@ mod tests {
     #[test]
     fn what_is_read_from_the_right_begins_there() {
         let arabic = PayWords {
-            say: ["قل", "أو"],
-            yes: "“نعم، ادفع”",
-            no: "“إلغاء”",
+            say: ["قل ", " أو ", ""],
+            yes: "نعم، ادفع",
+            no: "إلغاء",
+            ..WORDS
+        };
+        // Nobody hears Hebrew, so what one says is in English.
+        let hebrew = PayWords {
+            say: ["אמרו ", " או ", ""],
             ..WORDS
         };
         let now = Instant::now();
-        let answers = Answers::new(canvas(), &paying(arabic, None, now), now);
+        for words in [arabic, hebrew] {
+            let answers = Answers::new(canvas(), &paying(words, None, now), now);
+            let [yes, no] = &answers.buttons[..] else {
+                panic!("two words to say")
+            };
+            assert!(yes.area.x > no.area.right() && yes.area.right() < answers.size.w - SIDE);
+            assert!((no.area.x - SIDE).abs() < 0.6);
+        }
+    }
+
+    #[test]
+    fn some_languages_say_it_behind_the_words() {
+        let japanese = PayWords {
+            say: ["", "か", "と言ってください"],
+            yes: "はい、払って",
+            no: "キャンセル",
+            ..WORDS
+        };
+        let now = Instant::now();
+        let answers = Answers::new(canvas(), &paying(japanese, None, now), now);
         let [yes, no] = &answers.buttons[..] else {
             panic!("two words to say")
         };
-        assert!(yes.area.x > no.area.right() && yes.area.right() < answers.size.w - SIDE);
-        assert!((no.area.x - SIDE).abs() < 0.6);
+        assert!((yes.area.x - SIDE).abs() < 0.6, "no gap where nothing stands");
+        assert!(answers.size.w - no.area.right() > SIDE + 80.0);
     }
 
     #[test]

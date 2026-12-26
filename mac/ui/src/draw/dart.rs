@@ -1,6 +1,6 @@
 //! The dart, in its light.
 
-use dardo_stage::dart;
+use dardo_stage::{dart, upright};
 use objc2::rc::Retained;
 use objc2_app_kit::{NSAffineTransformNSAppKitAdditions, NSBezierPath};
 use objc2_foundation::{NSAffineTransform, NSRect};
@@ -18,19 +18,21 @@ const BESIDE: (f64, f64) = (0.55, -0.3);
 const ROUND: f64 = 0.65;
 const NO_INTERNET: (&str, f64) = ("wifi.slash", 0.35);
 
-/// In the middle of an area, so large.
+/// In the middle of an area, so large. It points up to the left from whichever side one reads.
 pub fn draw(area: NSRect, side: f64, light: Light) {
     let place = square(area, side);
     let [dart, needle] = [dart::dart(), dart::needle()].map(|path| NSBezierPath::bezierPathWithCGPath(&path));
-    lit(
-        &placed(&dart, place, dart::SIDE),
-        &placed(&needle, place, dart::SIDE),
-        light,
-        0.3 * side,
-    );
-    if light == Light::Offline {
-        no_internet(place, side);
-    }
+    upright(place, || {
+        lit(
+            &placed(&dart, place, dart::SIDE),
+            &placed(&needle, place, dart::SIDE),
+            light,
+            0.3 * side,
+        );
+        if light == Light::Offline {
+            no_internet(place, side);
+        }
+    });
 }
 
 /// As the companion has it over the screen.

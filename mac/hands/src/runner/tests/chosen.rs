@@ -8,6 +8,8 @@ const BESIDE: Rect = Rect::new(300.0, 110.0, 100.0, 20.0);
 const LATE: Duration = Duration::from_millis(40);
 /// And how long it has to say the new one.
 const PATIENCE: Duration = Duration::from_millis(300);
+/// So much more while it says the old one.
+const LONGER: Duration = Duration::from_secs(1);
 
 fn list(says: &str) -> Arc<FakeElement> {
     FakeElement::new("AXPopUpButton").of(NOTES).placed(LIST).holding(says)
@@ -33,11 +35,22 @@ fn world_with(elements: &[Arc<FakeElement>]) -> World {
 impl World {
     /// The menu closes after the pick, and a moment later the list says this.
     fn picks(&mut self, pick: Order, list: &Arc<FakeElement>, says: &'static str) -> Option<String> {
+        self.picks_late(pick, list, says, LATE)
+    }
+
+    /// The same, and the list says it so long after the menu has closed.
+    fn picks_late(
+        &mut self,
+        pick: Order,
+        list: &Arc<FakeElement>,
+        says: &'static str,
+        late: Duration,
+    ) -> Option<String> {
         let list = list.clone();
         let closing = later(self, move |desk| {
             desk.close_window(MENU);
             thread::spawn(move || {
-                thread::sleep(LATE);
+                thread::sleep(late);
                 drop(list.holding(says));
             });
         });
@@ -73,16 +86,59 @@ fn the_wait_for_the_list_makes_no_picture_too_old() {
     assert!(done.at < closed + PATIENCE, "{:?}", done.at - closed);
 }
 
-/// A page may write it in its own way, or not take the choice at all.
+/// A page may write the choice there itself, and take its time.
+#[test]
+fn nobody_knows_yet_while_a_list_says_what_it_said_before() {
+    for (pick, before, says, late) in [
+        (Order::Act(click(INSIDE)), "Spain", "France", 800),
+        // Nobody says what that one is called.
+        (keys(&["return"]), "M", "L", 1100),
+    ] {
+        let list = list(before);
+        let mut world = world_with(std::slice::from_ref(&list));
+        let chosen = world.picks_late(pick, &list, says, Duration::from_millis(late));
+        assert_eq!(chosen.as_deref(), Some(says));
+    }
+}
+
+/// A page may write it in its own way, or not take the choice at all. Until the end
+/// the second one looks like one that takes its time.
 #[test]
 fn what_a_list_says_after_a_while_is_told_as_it_is() {
-    for says in ["FR", "Spain"] {
+    let whole = PATIENCE + LONGER;
+    for (says, takes) in [("FR", PATIENCE..whole), ("Spain", whole..Duration::MAX)] {
         let list = list("Spain");
         let mut world = world_with(std::slice::from_ref(&list));
         let start = Instant::now();
         let chosen = world.picks(Order::Act(click(INSIDE)), &list, says);
+        let took = start.elapsed();
         assert_eq!(chosen.as_deref(), Some(says));
-        assert!(start.elapsed() >= PATIENCE);
+        assert!(takes.contains(&took), "{says} after {took:?}");
+    }
+}
+
+/// As a button with commands in its menu: there is no choice that could come.
+#[test]
+fn a_list_that_says_nothing_is_not_waited_for_longer() {
+    let list = list("");
+    let mut world = world_with(std::slice::from_ref(&list));
+    let start = Instant::now();
+    let chosen = world.picks(Order::Act(click(INSIDE)), &list, "");
+    let took = start.elapsed();
+    assert_eq!(chosen, None);
+    assert!(took < LONGER, "{took:?}");
+}
+
+/// What a list says is read before each pick, and a password never is.
+#[test]
+fn a_list_for_a_password_is_not_read() {
+    for (name, is_read) in [("Password", false), ("Country", true)] {
+        let list = FakeElement::new("AXComboBox").of(NOTES).placed(LIST).titled(name);
+        let list = list.holding("Spain");
+        let mut world = world_with(std::slice::from_ref(&list));
+        let chosen = world.picks(Order::Act(click(INSIDE)), &list, "France");
+        assert_eq!(chosen.is_some(), is_read, "{name}");
+        assert_eq!(list.was_asked("AXValue"), is_read, "{name}");
     }
 }
 

@@ -1,10 +1,11 @@
 //! Paints what Dardo shows into picture files, to look at it. Nothing
 //! comes on the screen and nothing of the screen is in them.
 //!
-//! `cargo run -p dardo-stage --features testing --example drawings -- <folder> [clear | readme]`
+//! `cargo run -p dardo-stage --features testing --example drawings -- <folder> [clear | readme | de,ja]`
 //!
 //! `clear`: they lie on nothing, to lay them on a wallpaper. `readme`: only
-//! those that the pictures of the README are made of, on nothing too.
+//! those that the pictures of the README are made of, on nothing too. Codes of
+//! languages: only what Dardo itself says, in each of these.
 
 #[cfg(not(target_os = "macos"))]
 fn main() {}
@@ -19,7 +20,7 @@ mod pictures {
     use std::path::Path;
     use std::time::{Duration, Instant};
 
-    use dardo_language::{Language, texts};
+    use dardo_language::Written;
     use dardo_lines::testing::line;
     use dardo_protocol::Label;
     use dardo_protocol::brain::InkShape;
@@ -28,6 +29,7 @@ mod pictures {
     use dardo_stage::{Asks, Choices, FirstSteps, Landing, Scene, Stage, Stops, Talk, TextSize, Touch, WhatsNew};
     use dardo_system::testing::FakeDesk;
     use dardo_system::{Mapping, Point, Rect};
+    use dardo_text::tongue::Tongue;
     use tokio::sync::watch;
 
     struct World {
@@ -35,6 +37,10 @@ mod pictures {
         scene: watch::Receiver<Scene>,
         desk: FakeDesk,
         start: Instant,
+    }
+
+    fn spanish() -> Written {
+        Written::of("es").expect("it is there")
     }
 
     fn control() -> Cap {
@@ -55,9 +61,10 @@ mod pictures {
     impl World {
         fn notice(&mut self, about: &str) {
             let stops = Stops {
-                how: ["Di", "«cancela»", "para cancelar"],
+                how: ["Di ", " para cancelar"],
+                by: "«cancela»".into(),
                 key: None,
-                done: "Cancelado",
+                done: "Parado",
             };
             self.stage.notice(about, stops, Duration::from_secs(3), self.start);
         }
@@ -101,7 +108,7 @@ mod pictures {
         fn theirs(&mut self, before: &[&str], now: &[&str], text_size: TextSize) {
             self.stage.choose(Choices {
                 text_size,
-                shown_in: Some(Language::Spanish),
+                shown_in: Written::of("es"),
                 ..Choices::default()
             });
             for (all, later) in [(before, 0), (now, 10)] {
@@ -118,14 +125,14 @@ mod pictures {
         }
 
         /// So much of it they have tried.
-        fn whats_new(&mut self, shown_in: Language, tried: usize, text_size: TextSize) {
+        fn whats_new(&mut self, shown_in: Written, tried: usize, text_size: TextSize) {
             self.muted_news(shown_in, tried, None, text_size);
         }
 
         /// `talk`: how they can talk to it, while nobody hears them.
-        fn muted_news(&mut self, shown_in: Language, tried: usize, talk: Option<[&str; 3]>, text_size: TextSize) {
+        fn muted_news(&mut self, shown_in: Written, tried: usize, talk: Option<[&str; 3]>, text_size: TextSize) {
             self.read_in(text_size);
-            let texts = &texts(Some(shown_in)).whats_new;
+            let texts = &shown_in.texts().whats_new;
             let tries = [
                 texts.press_a_button,
                 texts.one_window,
@@ -235,11 +242,11 @@ mod pictures {
         }),
         ("asking", 1300, &|world| {
             world.stage.label(Label::Asking, world.start);
-            world.stage.ask("Press Send", Duration::from_secs(5), world.start);
+            world.stage.ask("Press Send?", Duration::from_secs(5), world.start);
         }),
         ("asking-long", 200, &|world| {
             world.stage.label(Label::Asking, world.start);
-            let about = "Move 214 messages from last year to the bin";
+            let about = "Move 214 messages from last year to the bin?";
             world.stage.ask(about, Duration::from_secs(5), world.start);
         }),
         ("asking-theirs", 1000, &|world| {
@@ -549,20 +556,20 @@ mod pictures {
             world.draw(&["answer \"The total is **1,240 €**. It is on the second page.\""]);
         }),
         ("list-new", 1000, &|world| {
-            world.whats_new(Language::English, 0, TextSize::Standard)
+            world.whats_new(Written::ENGLISH, 0, TextSize::Standard)
         }),
         ("list-new-tried", 1000, &|world| {
-            world.whats_new(Language::English, 1, TextSize::Standard)
+            world.whats_new(Written::ENGLISH, 1, TextSize::Standard)
         }),
         ("list-new-spanish", 1000, &|world| {
-            world.whats_new(Language::Spanish, 1, TextSize::Standard)
+            world.whats_new(spanish(), 1, TextSize::Standard)
         }),
         ("list-new-largest", 1000, &|world| {
-            world.whats_new(Language::Spanish, 1, TextSize::ExtraLarge)
+            world.whats_new(spanish(), 1, TextSize::ExtraLarge)
         }),
         ("list-new-muted", 1000, &|world| {
             world.muted_news(
-                Language::English,
+                Written::ENGLISH,
                 0,
                 Some(["Press ", "Control twice", " to talk"]),
                 TextSize::Standard,
@@ -866,10 +873,188 @@ mod pictures {
         scrolled: f64,
         /// Without the companion one sees the drawings better.
         companion: bool,
+        shown_in: Option<Written>,
+    }
+
+    /// Cards, which have buttons only while the pointer is on them.
+    const READ: Point = Point::new(8.0, 470.0);
+    const POINTED: Point = Point::new(300.0, 60.0);
+    const LARGE_AREA: Rect = Rect::new(0.0, 0.0, 640.0, 560.0);
+
+    /// What Dardo itself says beside the pointer and on its cards.
+    fn paint_in(language: Written, folder: &Path) -> std::io::Result<()> {
+        let (texts, to_say) = (language.texts(), Tongue::chosen(language.code(), &[]).to_say());
+        let (asks, says, first) = (&texts.asks, &texts.meanwhile, &texts.welcome);
+        let quoted = |words| texts.writing.quoted(words);
+        let asked = |world: &mut World, about: String| {
+            let (no, yes) = (to_say.no, to_say.yes);
+            world.stage.label(Label::Asking, world.start);
+            let asks = Asks {
+                about,
+                no,
+                yes,
+                is_theirs: false,
+            };
+            world.stage.ask(asks, Duration::from_secs(5), world.start);
+        };
+        let sends = |world: &mut World, stops: Stops| {
+            let (about, lasts) = (asks.send_message_to("Ana"), Duration::from_secs(3));
+            world.stage.notice(&about, stops, lasts, world.start);
+        };
+        let twice = || Keys::Twice(control());
+        let beside: [Story; 14] = [
+            ("asks", 1300, &|world| {
+                asked(world, asks.asked(&asks.send_message_to("Ana")))
+            }),
+            ("asks-to-pay", 1300, &|world| {
+                let question = asks.asked(&asks.pay_to("41.20 €", "Ana"));
+                asked(world, asks.pay_first(&quoted(to_say.pays), &question));
+            }),
+            ("asks-theirs", 1000, &|world| {
+                // The model writes what they have to do.
+                let asks = Asks {
+                    about: quoted("I'm not a robot"),
+                    no: texts.theirs.leave,
+                    yes: texts.theirs.done,
+                    is_theirs: true,
+                };
+                world.stage.label(Label::Asking, world.start);
+                world.stage.ask(asks, Duration::from_secs(180), world.start);
+            }),
+            ("notice", 1000, &|world| {
+                let stops = Stops {
+                    how: says.say_to_cancel,
+                    by: quoted(to_say.cancel).into(),
+                    key: None,
+                    done: says.stopped,
+                };
+                sends(world, stops);
+            }),
+            ("notice-unheard", 1000, &|world| {
+                let stops = Stops {
+                    how: says.press_to_cancel,
+                    done: says.stopped,
+                    ..press_esc()
+                };
+                sends(world, stops);
+            }),
+            ("muted", 1000, &|world| {
+                let [before, after] = texts.notices.muted_with_keys;
+                world.stage.mute(true);
+                let text = [before, texts.keys.control_twice, after];
+                world.stage.say_keys(text, twice(), world.start);
+            }),
+            ("muted-still", 1000, &|world| {
+                let [before, after] = texts.notices.updated_and_muted("1.2.3");
+                world.stage.mute(true);
+                let text = [&*before, texts.keys.control_twice, &after];
+                world.stage.say_keys(text, twice(), world.start);
+            }),
+            ("where-it-lives", 1000, &|world| {
+                let [before, after] = first.home_with_keys;
+                world.stage.point(Point::new(480.0, 24.0), world.start);
+                let text = [before, texts.keys.control_twice, after];
+                world.stage.say_keys(text, twice(), world.start);
+            }),
+            ("offline", 1000, &|world| {
+                world.stage.offline(Some(says.offline), world.start)
+            }),
+            ("error", 1000, &|world| {
+                world.stage.error(texts.went_wrong.same_step, world.start)
+            }),
+            ("error-access", 1000, &|world| {
+                world.stage.error(texts.notices.screen.short, world.start)
+            }),
+            ("says", 4000, &|world| {
+                world.stage.say(texts.not_done.no_pointer, world.start)
+            }),
+            ("says-what-it-heard", 2000, &|world| {
+                let which = asks.yes_or_no(to_say.no, to_say.yes);
+                world.stage.say(&asks.heard(&quoted("ok"), &which), world.start);
+            }),
+            ("hint", 1000, &|world| {
+                world.stage.hint(Some(first.click_here), world.start)
+            }),
+        ];
+        let list = [asks.empty_trash, asks.send_mail, asks.delete_selected, asks.buy_it];
+        let theirs = |world: &mut World| world.stage.to_do(&list.map(String::from), world.start);
+        let cards: [Story; 7] = [
+            ("new", 1000, &|world| {
+                let new = &texts.whats_new;
+                let tries = [
+                    new.press_a_button,
+                    new.one_window,
+                    new.remember,
+                    new.press_in_a_menu,
+                    new.steps_of_a_note,
+                ];
+                let [before, after] = new.to_talk;
+                let card = WhatsNew {
+                    title: new.title.into(),
+                    tries: so_far(&tries, 1),
+                    talk: Some(Talk {
+                        text: [before, texts.keys.control_twice, after].map(String::from),
+                        keys: twice(),
+                    }),
+                };
+                world.stage.whats_new(Some(&card), world.start);
+            }),
+            ("first", 1000, &|world| {
+                let tries = [first.open, first.write, first.mute_with_control, first.report];
+                let card = FirstSteps {
+                    waits: Some(first.loads("62")),
+                    tries: so_far(&tries, 1),
+                };
+                world.stage.first_steps(Some(&card), world.start);
+            }),
+            ("failed", 1000, &|world| {
+                world.failed(asks.nothing_paid, &[texts.went_wrong.many_steps, says.copied_a_picture]);
+            }),
+            ("list", 1000, &|world| {
+                theirs(world);
+                world.stage.show_to_do(world.start);
+            }),
+            ("steps", 1000, &|world| {
+                world.stage.label(Label::Working, world.start);
+                world.plan_at(&[&list[..], &["+Ana"]].concat(), 1, 0);
+            }),
+            ("small", 1000, &theirs),
+            ("small-steps", 1000, &|world| {
+                theirs(world);
+                world.closed(&list, 1);
+            }),
+        ];
+        let ending = format!("-{}", language.code());
+        let beside = Scenes {
+            stories: &beside,
+            ending: &ending,
+            shown_in: Some(language),
+            ..Scenes::told(&[])
+        };
+        let ending = format!("-{}-pointed", language.code());
+        let cards = |pointer, ending| Scenes {
+            stories: &cards,
+            ending,
+            area: LARGE_AREA,
+            pointer,
+            companion: false,
+            ..beside
+        };
+        for scenes in [cards(READ, beside.ending), cards(POINTED, &ending), beside] {
+            for story in scenes.stories {
+                scenes.paint(folder, story)?;
+            }
+        }
+        Ok(())
     }
 
     pub fn paint() -> std::io::Result<()> {
         let folder = std::env::args().nth(1).expect("the folder for the pictures");
+        let which = std::env::args().nth(2);
+        if let Some(codes) = which.filter(|which| !["clear", "readme"].contains(&which.as_str())) {
+            let mut asked = Written::all().filter(|language| codes.split(',').any(|code| code == language.code()));
+            return asked.try_for_each(|language| paint_in(language, Path::new(&folder)));
+        }
         let typing = |world: &mut World| world.stage.typing(TYPED, world.start);
         let names = FRAMES.map(|later| format!("typing-{later:03}"));
         let frames: Vec<Story> = FRAMES
@@ -887,21 +1072,12 @@ mod pictures {
             .zip(&names)
             .map(|(later, name)| (&**name, 1000 + *later, &crossing as Tell))
             .collect();
+        let told = Scenes::told;
         let drawn = |stories, area| Scenes {
-            stories,
-            ending: "",
             area,
             pointer: Point::new(24.0, 50.0),
-            scrolled: 0.0,
             companion: false,
-        };
-        let told = |stories| Scenes {
-            stories,
-            ending: "",
-            area: Rect::new(0.0, 0.0, 540.0, 232.0),
-            pointer: Point::new(10.0, 10.0),
-            scrolled: 0.0,
-            companion: true,
+            ..told(stories)
         };
         let whole = |stories| Scenes {
             area: Rect::new(0.0, 0.0, 960.0, 600.0),
@@ -913,15 +1089,14 @@ mod pictures {
             return film(Path::new(&folder));
         }
         let tall = Rect::new(0.0, 0.0, AREA.w, TALL);
-        let large = Rect::new(0.0, 0.0, 640.0, 560.0);
-        // Cards, which have buttons only while the pointer is on them.
+        let large = LARGE_AREA;
         let read = |stories, area| Scenes {
-            pointer: Point::new(8.0, 470.0),
+            pointer: READ,
             ..drawn(stories, area)
         };
         let pointed = |stories, area| Scenes {
             ending: "-pointed",
-            pointer: Point::new(300.0, 60.0),
+            pointer: POINTED,
             ..drawn(stories, area)
         };
         for (n, text) in LETTERS.iter().enumerate() {
@@ -1044,10 +1219,27 @@ mod pictures {
         Ok(())
     }
 
-    impl Scenes<'_> {
+    impl<'a> Scenes<'a> {
+        /// Beside the companion.
+        fn told(stories: &'a [Story<'a>]) -> Scenes<'a> {
+            Scenes {
+                stories,
+                ending: "",
+                area: Rect::new(0.0, 0.0, 540.0, 232.0),
+                pointer: Point::new(10.0, 10.0),
+                scrolled: 0.0,
+                companion: true,
+                shown_in: None,
+            }
+        }
+
         fn paint(&self, folder: &Path, (name, later, tell): &Story) -> std::io::Result<()> {
             let start = Instant::now();
-            let (stage, scene) = Stage::new(Choices::default(), start);
+            let choices = Choices {
+                shown_in: self.shown_in,
+                ..Choices::default()
+            };
+            let (stage, scene) = Stage::new(choices, start);
             let mut world = World {
                 stage,
                 scene,
@@ -1071,7 +1263,7 @@ mod pictures {
                         scale,
                         scrolled: self.scrolled,
                         goes_on: Duration::from_millis(400),
-                        has_desk: std::env::args().nth(2).is_none(),
+                        has_desk: !matches!(std::env::args().nth(2).as_deref(), Some("clear" | "readme")),
                         has_companion: self.companion,
                     };
                     let picture = shot.paint(&world.scene.borrow(), start + Duration::from_millis(*later));

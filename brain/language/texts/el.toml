@@ -1,0 +1,1827 @@
+# With the plural, as macOS does: “κάντε κλικ”.
+
+[language]
+name = "Ελληνικά"
+quotes = "«{text}»"
+comma = ", "
+and = "{before} και {last}"
+sentences = "{one} {another}"
+decimal = ","
+date = "{day} {month}"
+date_with_year = "{day} {month} {year}"
+months = ["Ιανουαρίου", "Φεβρουαρίου", "Μαρτίου", "Απριλίου", "Μαΐου", "Ιουνίου", "Ιουλίου", "Αυγούστου", "Σεπτεμβρίου", "Οκτωβρίου", "Νοεμβρίου", "Δεκεμβρίου"]
+short_date = "{day} {month}"
+short_months = ["Ιαν", "Φεβ", "Μαρ", "Απρ", "Μαΐ", "Ιουν", "Ιουλ", "Αυγ", "Σεπ", "Οκτ", "Νοε", "Δεκ"]
+time = "{hh}:{minute}"
+time_of_twelve = "{hour}:{minute} {half}"
+halves = ["πμ", "μμ"]
+
+[language.forms]
+one = "n = 1"
+
+[first_steps]
+# en: Tell your Mac what to do
+title = "Πείτε στο Mac σας τι να κάνει"
+
+# en: Think with Claude Code
+think = "Σκέφτεται με Claude Code"
+# en: Hear you
+hear = "Σας ακούει"
+# en: Click and type for you
+act = "Κάνει κλικ και γράφει"
+# en: See your screen
+see = "Βλέπει την οθόνη"
+# en: What is sent
+what_is_sent = "Τι στέλνεται"
+
+# en: Install
+install = "Εγκατάσταση"
+# en: Install Claude Code
+install_claude = "Εγκατάσταση του Claude Code"
+# en: Sign in
+sign_in = "Σύνδεση"
+# en: Allow
+allow = "Να επιτραπεί"
+# en: Open System Settings
+open_system_settings = "Άνοιγμα των Ρυθμίσεων συστήματος"
+# en: Restart Dardo
+restart = "Επανεκκίνηση Dardo"
+
+[menu_box]
+# en: Starting
+starting = "Ξεκινά"
+# en: Loading, {percent}%
+loading = "Φόρτωση, {percent}%"
+# en: Needs you
+needs_you = "Σας χρειάζεται"
+# en: No internet
+offline = "Χωρίς διαδίκτυο"
+# en: Muted
+muted = "Δεν ακούει"
+# en: Can't hear you
+unheard = "Δεν ακούγεστε"
+# en: Listening
+listening = "Ακούει"
+# en: Thinking
+thinking = "Σκέφτεται"
+# en: Working
+working = "Δουλεύει"
+# en: Waiting for you
+waits_for_you = "Σας περιμένει"
+# en: Paused
+paused = "Σε παύση"
+
+# en: Live
+live = "Ακρόαση"
+# en: Press the keys
+press_the_keys = "Πατήστε πλήκτρα"
+# en: Try again
+try_again = "Νέα δοκιμή"
+# en: Read
+read = "Ανάγνωση"
+# en: Say “open Notes”
+say_something = "Πείτε «άνοιξε τις Σημειώσεις»"
+# en: Work behind my windows
+works_behind = "Δουλεύει πίσω από τα παράθυρά μου"
+# en: Recording your voice
+records = "Ηχογραφεί τη φωνή σας"
+# en: Settings
+settings = "Ρυθμίσεις"
+# en: Open the settings
+open_the_settings = "Άνοιγμα των ρυθμίσεων"
+# en: Quit
+quit = "Τερματισμός"
+
+# en: Tokens today
+tokens = "Tokens σήμερα"
+# en: {read} in, {written} out
+tokens_used = "Διάβασε {read}, έγραψε {written}"
+# en: {read} in, {written} out, about {cost}
+tokens_used_and_cost = "Διάβασε {read}, έγραψε {written}, ~{cost}"
+# en: ${number}
+tokens_cost = "{number} $"
+# en: {tokens} of what it read came from the cache.
+tokens_cached = "Από όσα διάβασε, {tokens} ήρθαν από τη μνήμη cache."
+# en: At API prices.
+tokens_price = "Σε τιμές API."
+# en: At API prices. Your plan covers it.
+tokens_price_on_a_plan = "Σε τιμές API. Τα καλύπτει η συνδρομή σας."
+
+[light]
+# en: Lit: I hear you
+hears = "Αναμμένο: σας ακούω"
+# en: This light: I'm thinking
+thinks = "Αυτό το φως: σκέφτομαι"
+# en: Red wifi: no internet. I'll go on when it's back.
+offline = "Κόκκινο Wi-Fi: δεν υπάρχει διαδίκτυο. Θα συνεχίσω μόλις επανέλθει."
+# en: Dim: I'm muted. Press {drawn_keys} to talk.
+muted = "Αχνό: δεν ακούω. Πατήστε {drawn_keys} για να μιλήσετε."
+
+[limits]
+# en: {percent}%
+percent = "{percent}%"
+# en: {percent}% used, {until}
+used = "Χρήση {percent}%, {until}"
+# en: Claude usage: {percent}% of this week, {until}
+of_the_week = "Χρήση του Claude: {percent}% του ορίου για αυτή την εβδομάδα, {until}"
+# en: Claude usage: {percent}% of this hour, {until}
+of_hours.one = "Χρήση του Claude: {percent}% του ορίου για αυτή την ώρα, {until}"
+# en: Claude usage: {percent}% of these {count} hours, {until}
+of_hours.other = "Χρήση του Claude: {percent}% του ορίου για αυτές τις {count} ώρες, {until}"
+# en: Show my Claude usage in the menu bar
+shows = "Εμφάνιση της χρήσης του Claude στη γραμμή μενού"
+# en: Only with a Claude plan
+no_plan = "Μόνο με συνδρομή στο Claude"
+
+[notices]
+# en: Turn on Screen Recording for Dardo
+screen.short = "Επιτρέψτε στο Dardo την Εγγραφή οθόνης"
+# en: Dardo cannot see the screen. In System Settings > Privacy & Security > Screen & System Audio Recording, turn on Dardo (not your terminal), then quit and reopen Dardo. Already on? Remove it there with - and add this copy with +.
+screen.full = "Το Dardo δεν μπορεί να δει την οθόνη. Στις Ρυθμίσεις συστήματος > Απόρρητο και ασφάλεια > Εγγραφή οθόνης και ήχου συστήματος, ενεργοποιήστε το Dardo (όχι το τερματικό σας). Μετά τερματίστε το Dardo και ανοίξτε το ξανά. Είναι ήδη ενεργό; Αφαιρέστε το από εκεί με το - και προσθέστε αυτό το αντίγραφο με το +."
+# en: Turn on Accessibility for Dardo
+accessibility.short = "Επιτρέψτε στο Dardo την Προσβασιμότητα"
+# en: Dardo cannot read or use other apps, so no screen is sent and nothing is clicked or typed. In System Settings > Privacy & Security > Accessibility (since macOS 27.3: System & App Protection Override), turn on Dardo (not your terminal). Already on? Remove it there with - and add this copy with +.
+accessibility.full = "Το Dardo δεν μπορεί να διαβάσει ούτε να χρησιμοποιήσει άλλες εφαρμογές, οπότε δεν στέλνει την οθόνη, δεν κάνει κλικ και δεν πληκτρολογεί. Στις Ρυθμίσεις συστήματος > Απόρρητο και ασφάλεια > Προσβασιμότητα (από το macOS 27.3: System & App Protection Override), ενεργοποιήστε το Dardo (όχι το τερματικό σας). Είναι ήδη ενεργό; Αφαιρέστε το από εκεί με το - και προσθέστε αυτό το αντίγραφο με το +."
+# en: Turn on Microphone for Dardo
+microphone.short = "Επιτρέψτε στο Dardo το Μικρόφωνο"
+# en: Dardo cannot hear you. In System Settings > Privacy & Security > Microphone, turn on Dardo.
+microphone.full = "Το Dardo δεν μπορεί να σας ακούσει. Στις Ρυθμίσεις συστήματος > Απόρρητο και ασφάλεια > Μικρόφωνο, ενεργοποιήστε το Dardo."
+# en: Dardo may use only the apps you chose
+some_apps_only.short = "Επιτρέψατε μόνο ορισμένες εφαρμογές"
+# en: macOS lets Dardo use only the apps you chose, and what it types may get lost. Allow it the whole Mac in System Settings > Privacy & Security > System & App Protection Override, or turn on “Work behind my windows” in the menu to work in one of those apps.
+some_apps_only.full = "Το macOS αφήνει το Dardo να χρησιμοποιεί μόνο τις εφαρμογές που επιλέξατε, και όσα πληκτρολογεί μπορεί να χαθούν. Επιτρέψτε του όλο το Mac στις Ρυθμίσεις συστήματος > Απόρρητο και ασφάλεια > System & App Protection Override, ή ενεργοποιήστε το «Δουλεύει πίσω από τα παράθυρά μου» στο μενού, για να δουλεύει σε μία από αυτές τις εφαρμογές."
+# en: Dardo could not stop for you
+cannot_be_stopped = "Το Dardo δεν θα σταματά όταν το ζητάτε"
+# en: Your settings file has a mistake
+settings_file = "Το αρχείο ρυθμίσεών σας έχει ένα λάθος"
+# en: The model does not start
+model = "Το μοντέλο δεν ξεκινά"
+# en: {who} is not ready
+not_ready = "Το {who} δεν είναι έτοιμο"
+# en: Dardo cannot see the screen
+sees_nothing = "Το Dardo δεν μπορεί να δει την οθόνη"
+# en: Dardo stopped
+stopped = "Το Dardo σταμάτησε"
+# en: Dardo stopped. It starts again by itself.
+stopped_because.none = "Το Dardo σταμάτησε. Ξεκινά ξανά μόνο του."
+# en: Dardo stopped. {why} It starts again by itself.
+stopped_because.other = "Το Dardo σταμάτησε. {why} Ξεκινά ξανά μόνο του."
+
+# en: I can't hear you: the lid is closed
+lid.short = "Δεν σας ακούω: το καπάκι είναι κλειστό"
+# en: With the lid closed, this Mac turns its own microphone off. Connect a headset, pick another microphone in Settings, or open the lid.
+lid.full = "Με κλειστό το καπάκι, αυτό το Mac κλείνει το μικρόφωνό του. Συνδέστε ακουστικά με μικρόφωνο, επιλέξτε άλλο μικρόφωνο στις Ρυθμίσεις ή ανοίξτε το καπάκι."
+# en: This Mac has no microphone: connect one
+no_microphone.short = "Το Mac δεν έχει μικρόφωνο: συνδέστε ένα"
+# en: This Mac has no microphone. Connect one, or a headset that has one.
+no_microphone.full = "Αυτό το Mac δεν έχει μικρόφωνο. Συνδέστε ένα, ή ακουστικά που έχουν μικρόφωνο."
+# en: No microphone audio
+no_sound = "Δεν έρχεται ήχος από το μικρόφωνο"
+# en: Microphone stopped
+microphone_stopped.short = "Το μικρόφωνο σταμάτησε"
+# en: The microphone stopped: {why}.
+microphone_stopped.full = "Το μικρόφωνο σταμάτησε: {why}."
+# en: it is gone
+microphone_is_gone = "δεν υπάρχει πια"
+# en: it does not open
+microphone_is_shut = "δεν ανοίγει"
+# en: no sound comes from it
+microphone_is_silent = "δεν δίνει ήχο"
+# en: it gives sound in a format of its own
+microphone_is_strange = "δίνει τον ήχο σε δική του μορφή"
+# en: Live waits for the microphone
+waits_for_microphone.short = "Η ακρόαση περιμένει το μικρόφωνο"
+# en: The microphone stopped: {why}. Live goes on when it is back.
+waits_for_microphone.full = "Το μικρόφωνο σταμάτησε: {why}. Η ακρόαση συνεχίζεται μόλις επανέλθει."
+# en: Live waits for its speech model
+waits_for_speech_model.short = "Η ακρόαση περιμένει το μοντέλο ομιλίας"
+# en: The speech model is on its way. With it this Mac writes down what you say.
+waits_for_speech_model.full = "Το μοντέλο ομιλίας κατεβαίνει. Με αυτό, το Mac σας γράφει όσα λέτε."
+# en: The speech model did not come: {why}. I try again by myself.
+speech_model_failed = "Το μοντέλο ομιλίας δεν κατέβηκε: {why}. Θα ξαναδοκιμάσω μόνο μου."
+# en: it needs {gigabytes} GB of free space on the disk
+speech_model_needs_room = "χρειάζεται {gigabytes} GB ελεύθερου χώρου στον δίσκο"
+# en: the connection broke
+speech_model_was_cut_off = "κόπηκε η σύνδεση"
+# en: what came was not the model
+speech_model_was_another = "αυτό που ήρθε δεν ήταν το μοντέλο"
+# en: Live stopped
+live_stopped = "Η ακρόαση σταμάτησε"
+# en: No model runs Live
+nobody_runs_live.short = "Κανένα μοντέλο για την ακρόαση"
+# en: Name one as live_provider in ~/.config/dardo/config.toml, or hold the talk keys while you speak.
+nobody_runs_live.full = "Ορίστε ένα ως live_provider στο ~/.config/dardo/config.toml, ή κρατήστε πατημένα τα πλήκτρα ομιλίας όσο μιλάτε."
+# en: Your voice stays here: Live is off
+keeps_voice = "Η φωνή σας μένει εδώ, άρα δεν ακούω"
+# en: Live with {live} hears your voice, and you chose {writes_down} so that it stays on this Mac. Name another live_provider or stt in ~/.config/dardo/config.toml.
+keeps_voice_because = "Στην ακρόαση με το {live}, τη φωνή σας την ακούει εκείνο, ενώ επιλέξατε το {writes_down} για να μένει σε αυτό το Mac. Ορίστε άλλο live_provider ή stt στο ~/.config/dardo/config.toml."
+# en: {who} uses the microphone
+on_a_call = "Το μικρόφωνο χρησιμοποιείται από: {who}"
+# en: {who} uses the microphone. I'll listen again after that.
+hears_after_the_call = "Το μικρόφωνο χρησιμοποιείται από: {who}. Μετά θα σας ακούω ξανά."
+# en: A call
+a_call = "μια κλήση"
+# en: Another app
+another_app = "μια άλλη εφαρμογή"
+
+# en: Listening
+listening = "Σας ακούω"
+# en: Muted. Unmute it in the menu of Dardo.
+muted = "Δεν ακούω. Ξεκινήστε την ακρόαση από το μενού του Dardo."
+# en: Muted. Press {drawn_keys} to unmute.
+muted_with_keys = "Δεν ακούω. Πατήστε {drawn_keys} για να ακούω ξανά."
+
+# en: First see what is sent
+first_see = "Δείτε πρώτα τι στέλνεται"
+# en: Still starting
+still_starting = "Ξεκινά ακόμη"
+
+# en: Could not save your settings
+settings_not_saved.short = "Οι ρυθμίσεις σας δεν αποθηκεύτηκαν"
+# en: Dardo could not save your settings: {why}.
+settings_not_saved.full = "Το Dardo δεν μπόρεσε να αποθηκεύσει τις ρυθμίσεις σας: {why}."
+# en: Could not save what it remembers
+memory_not_saved.short = "Δεν αποθηκεύτηκαν όσα θυμάται το Dardo"
+# en: Dardo could not save what it remembers: {why}.
+memory_not_saved.full = "Το Dardo δεν μπόρεσε να αποθηκεύσει όσα θυμάται: {why}."
+# en: Could not save what you say
+voice_not_saved.short = "Η ηχογράφησή σας δεν αποθηκεύτηκε"
+# en: Dardo could not save what you say: {why}.
+voice_not_saved.full = "Το Dardo δεν μπόρεσε να αποθηκεύσει την ηχογράφησή σας: {why}."
+# en: Could not delete the record
+record_not_deleted.short = "Το ιστορικό δεν διαγράφηκε"
+# en: Dardo cannot delete the record: {why}.
+record_not_deleted.full = "Το Dardo δεν μπορεί να διαγράψει το ιστορικό: {why}."
+# en: Could not delete what is recorded
+voice_not_deleted.short = "Οι ηχογραφήσεις δεν διαγράφηκαν"
+# en: Dardo could not delete what is recorded: {why}.
+voice_not_deleted.full = "Το Dardo δεν μπόρεσε να διαγράψει τις ηχογραφήσεις: {why}."
+# en: Could not delete all
+not_all_deleted = "Δεν διαγράφηκαν όλα"
+# en: Dardo cannot delete its notes: {why}.
+notes_not_deleted = "Το Dardo δεν μπορεί να διαγράψει τις σημειώσεις του: {why}."
+# en: Dardo cannot delete the diary: {why}.
+diary_not_deleted = "Το Dardo δεν μπορεί να διαγράψει το ημερολόγιό του: {why}."
+# en: Dardo cannot delete the old list of tasks: {why}.
+tasks_not_deleted = "Το Dardo δεν μπορεί να διαγράψει την παλιά λίστα εργασιών: {why}."
+
+# en: Report this
+report_it = "Αναφορά προβλήματος"
+
+# en: 🎉 Updated to {version}
+updated = "🎉 Ενημερώθηκε στην έκδοση {version}"
+# en: 🎉 Updated to {version}. Still muted: press {drawn_keys} to unmute
+updated_and_muted = "🎉 Ενημερώθηκε στην έκδοση {version}. Εξακολουθώ να μην ακούω: πατήστε {drawn_keys} για να ακούω ξανά"
+# en: Dardo cannot update itself here
+cannot_update = "Το Dardo δεν μπορεί να ενημερωθεί εδώ"
+# en: Version {version} is out, and Dardo cannot update itself where it is. Quit it, move it to Applications and open it there.
+move_it = "Βγήκε η έκδοση {version}, και το Dardo δεν μπορεί να ενημερωθεί εκεί που είναι. Τερματίστε το, μετακινήστε το στις Εφαρμογές και ανοίξτε το από εκεί."
+# en: Version {version} is out, and Dardo cannot update itself where it is. Quit it, copy it to a folder “Applications” in your home folder and open it there.
+move_it_home = "Βγήκε η έκδοση {version}, και το Dardo δεν μπορεί να ενημερωθεί εκεί που είναι. Τερματίστε το, αντιγράψτε το σε έναν φάκελο «Applications» στον φάκελο αφετηρίας σας και ανοίξτε το από εκεί."
+
+[claude]
+# en: Claude Code is not here yet
+is_missing = "Το Claude Code δεν είναι ακόμη εδώ"
+# en: Sign in to Claude Code
+is_signed_out = "Συνδεθείτε στο Claude Code"
+# en: Could not add Dardo to Claude Code
+was_not_told = "Το Dardo δεν προστέθηκε στο Claude Code"
+
+# en: Dardo thinks with Claude Code, which is not on this Mac yet. It needs a paid Claude plan.
+needs_it = "Το Dardo σκέφτεται με το Claude Code, που δεν είναι ακόμη σε αυτό το Mac. Χρειάζεται συνδρομή επί πληρωμή στο Claude."
+# en: Claude Code comes from Anthropic. When it is here, your browser opens so that you can sign in.
+comes = "Το Claude Code είναι της Anthropic. Μόλις εγκατασταθεί, θα ανοίξει το πρόγραμμα περιήγησής σας για να συνδεθείτε."
+# en: Claude Code is not here yet. {why}
+did_not_come = "Το Claude Code δεν είναι ακόμη εδώ. {why}"
+# en: Dardo thinks with Claude Code. Sign in with your Claude plan.
+needs_an_account = "Το Dardo σκέφτεται με το Claude Code. Συνδεθείτε με τη συνδρομή σας στο Claude."
+# en: {why} Dardo thinks with Claude Code, which needs a paid Claude plan. Sign in again.
+did_not_sign_in = "{why} Το Dardo σκέφτεται με το Claude Code, που χρειάζεται συνδρομή επί πληρωμή στο Claude. Συνδεθείτε ξανά."
+
+# en: Dardo does not find it.
+not_found = "Το Dardo δεν το βρίσκει."
+# en: There is no bash here.
+no_bash = "Δεν υπάρχει bash εδώ."
+# en: Its installer ended without it.
+ended_without_it = "Το πρόγραμμα εγκατάστασης τελείωσε χωρίς να το εγκαταστήσει."
+# en: This Mac does not reach claude.ai.
+unreachable = "Αυτό το Mac δεν μπορεί να συνδεθεί με το claude.ai."
+# en: It takes too long.
+too_slow = "Αργεί πολύ."
+# en: It does not start: {why}.
+does_not_start = "Δεν ξεκινά: {why}."
+# en: Nobody signed in.
+nobody_signed_in = "Δεν συνδέθηκε κανείς."
+# en: Its installer says: {said}
+installer_says = "Το πρόγραμμα εγκατάστασης λέει: {said}"
+# en: Its installer does not say why.
+installer_does_not_say = "Το πρόγραμμα εγκατάστασης δεν λέει γιατί."
+# en: Claude Code says: {said}
+says = "Το Claude Code λέει: {said}"
+# en: Claude Code does not say why.
+does_not_say = "Το Claude Code δεν λέει γιατί."
+
+[unseen]
+# en: macOS lets Dardo see your screen, but no picture of it has come.
+none_came = "Το macOS αφήνει το Dardo να βλέπει την οθόνη σας, αλλά δεν έχει έρθει καμία εικόνα της."
+# en: macOS sends pictures of your screen that Dardo cannot read.
+cannot_be_read = "Το macOS στέλνει εικόνες της οθόνης σας που το Dardo δεν μπορεί να διαβάσει."
+# en: What does not need to see it still works, such as opening an app.
+still_works = "Ό,τι δεν χρειάζεται να βλέπει την οθόνη λειτουργεί κανονικά, όπως το άνοιγμα μιας εφαρμογής."
+
+# en: I asked for a picture
+asked = "Ζήτησα μια εικόνα"
+# en: I asked for a picture of {picture} of a screen of {screen}
+asked_for = "Ζήτησα μια εικόνα {picture} από μια οθόνη {screen}"
+# en: {asked}: none came in {count} second
+none_in.one = "{asked}: δεν ήρθε καμία σε {count} δευτερόλεπτο"
+# en: {asked}: none came in {count} seconds
+none_in.other = "{asked}: δεν ήρθε καμία σε {count} δευτερόλεπτα"
+# en: {asked}: what came cannot be read
+came_unreadable = "{asked}: αυτή που ήρθε δεν διαβάζεται"
+# en: macOS failed to record the screen, and I asked again
+asked_again = "Το macOS δεν μπόρεσε να εγγράψει την οθόνη, και το ζήτησα ξανά"
+
+# en: I see your screen now.
+sees_now = "Τώρα βλέπω την οθόνη σας."
+
+# en: macOS could not record the screen. Quit and open Dardo again.
+record_failed = "Το macOS δεν μπόρεσε να εγγράψει την οθόνη. Τερματίστε το Dardo και ανοίξτε το ξανά."
+# en: The app that Dardo looks at shows no window.
+no_window = "Η εφαρμογή όπου κοιτάζει το Dardo δεν δείχνει κανένα παράθυρο."
+# en: The app that Dardo looks at is closed.
+app_ended = "Η εφαρμογή όπου κοιτάζει το Dardo είναι κλειστή."
+# en: macOS stopped it: {says}
+record_stopped = "Το macOS το σταμάτησε: {says}"
+
+# en: Allow Accessibility to share the screen
+needs_accessibility = "Επιτρέψτε την Προσβασιμότητα για να μοιραστείτε την οθόνη"
+# en: Something asks for a password, so Dardo does not look at the screen. Close it to go on, or say “escape”.
+something_asks = "Κάτι ζητά συνθηματικό, οπότε το Dardo δεν κοιτάζει την οθόνη. Κλείστε το για να συνεχίσετε, ή πείτε «πάτα Escape»."
+# en: The app in front is busy, and Dardo waits: a field in it is for nobody to see.
+app_is_busy = "Η εφαρμογή που βρίσκεται μπροστά είναι απασχολημένη και το Dardo περιμένει: έχει ένα πεδίο που δεν πρέπει να δει κανείς."
+# en: Screen paused: a password field is focused
+in_a_password_field = "Η οθόνη είναι σε παύση: βρίσκεστε σε πεδίο συνθηματικού"
+# en: Dardo can't check this page for password fields. Click into the page to continue.
+page_unknown = "Το Dardo δεν μπορεί να ελέγξει αν αυτή η σελίδα έχει πεδία συνθηματικού. Κάντε κλικ μέσα στη σελίδα για να συνεχίσετε."
+# en: This page is too large to check for password fields. Click into a field to continue.
+page_too_large = "Αυτή η σελίδα είναι πολύ μεγάλη για να ελεγχθεί αν έχει πεδία συνθηματικού. Κάντε κλικ σε ένα πεδίο για να συνεχίσετε."
+# en: Dardo can't see this page's content, so it can't check it for password fields.
+page_hidden = "Το Dardo δεν βλέπει το περιεχόμενο αυτής της σελίδας, οπότε δεν μπορεί να ελέγξει αν έχει πεδία συνθηματικού."
+# en: Dardo could not follow the app to another place and tries again. If that does not help, quit and open Dardo again.
+cannot_follow = "Το Dardo δεν μπόρεσε να ακολουθήσει την εφαρμογή αλλού και ξαναδοκιμάζει. Αν αυτό δεν βοηθήσει, τερματίστε το Dardo και ανοίξτε το ξανά."
+
+[welcome]
+# en: Say “open Notes”
+open = "Πείτε «άνοιξε τις Σημειώσεις»"
+# en: Say “write a shopping list”
+write = "Πείτε «γράψε μια λίστα για τα ψώνια»"
+# en: Mute me with Control twice, and twice again
+mute_with_control = "Πατήστε Control δύο φορές για να μην ακούω, και άλλες δύο για να ακούω"
+# en: Mute me with {keys}, and once again
+mute = "Πατήστε {keys} για να μην ακούω, και άλλη μία φορά για να ακούω"
+# en: If something fails, say “report this”
+report = "Αν κάτι δεν πετύχει, πείτε «ανάφερέ το»"
+
+# en: Getting ready to hear you, {percent}%
+loads = "Ετοιμάζομαι να σας ακούσω, {percent}%"
+# en: Dim: I can’t hear you yet
+not_yet = "Αχνό: δεν σας ακούω ακόμη"
+# en: Turn on Dardo
+click_here = "Ενεργοποιήστε το Dardo"
+
+# en: I live up here.
+home = "Μένω εδώ πάνω."
+# en: I live up here. {drawn_keys} mutes me.
+home_with_keys = "Μένω εδώ πάνω. Πατήστε {drawn_keys} για να μην ακούω."
+# en: My icon does not show in the menu bar.
+no_home = "Το εικονίδιό μου δεν φαίνεται στη γραμμή μενού."
+# en: My icon does not show in the menu bar. {drawn_keys} opens my menu.
+no_home_with_keys = "Το εικονίδιό μου δεν φαίνεται στη γραμμή μενού. Πατήστε {drawn_keys} για να ανοίξει το μενού μου."
+
+[whats_new]
+# en: What’s new
+title = "Τι νέο υπάρχει"
+# en: Say “press Save”: the button is pressed at once
+press_a_button = "Πείτε «πάτα Αποθήκευση»: το κουμπί πατιέται αμέσως"
+# en: See all of Dardo in one window: say “open Dardo’s settings”
+one_window = "Δείτε όλο το Dardo σε ένα παράθυρο: πείτε «άνοιξε τις ρυθμίσεις του Dardo»"
+# en: Say “remember that I like short answers”
+remember = "Πείτε «θυμήσου ότι μου αρέσουν οι σύντομες απαντήσεις»"
+# en: Say “press New Window”: no menu opens
+press_in_a_menu = "Πείτε «πάτα Νέο παράθυρο»: δεν ανοίγει κανένα μενού"
+# en: Open a note with steps, and say “do what this note says”
+steps_of_a_note = "Ανοίξτε μια σημείωση με βήματα και πείτε «κάνε ό,τι λέει αυτή η σημείωση»"
+# en: Press {drawn_keys} to talk
+to_talk = "Πατήστε {drawn_keys} για να μιλήσετε"
+
+[sharing]
+# en: Your screen and your voice stay on this Mac.
+nobody = "Η οθόνη και η φωνή σας μένουν σε αυτό το Mac."
+# en: Dardo listens until you mute it. It sends {what} to Claude, on your plan. Your voice stays on this Mac.
+claude_alone = "Το Dardo ακούει συνέχεια, μέχρι να σταματήσετε την ακρόαση. Στέλνει στο Claude, με τη συνδρομή σας, {what}. Η φωνή σας μένει σε αυτό το Mac."
+# en: While Live is on, Dardo sends {what} to {to}.
+while_live = "Όσο η ακρόαση είναι ενεργή, το Dardo στέλνει στην {to} {what}."
+# en: When you ask for something, Dardo sends {what} to {to}.
+when_asked = "Όταν ζητάτε κάτι, το Dardo στέλνει στην {to} {what}."
+# en: Your voice stays on this Mac.
+voice_stays = "Η φωνή σας μένει σε αυτό το Mac."
+# en: About once an hour Dardo asks GitHub for a newer version, and takes only one that its author signed.
+updates = "Περίπου μία φορά την ώρα, το Dardo ρωτά το GitHub αν υπάρχει νεότερη έκδοση, και δέχεται μόνο όποια έχει υπογράψει ο δημιουργός του."
+
+# en: the words it hears
+words = "τις λέξεις που ακούει"
+# en: what you told it to remember
+remembered = "όσα του ζητήσατε να θυμάται"
+# en: pictures of your screen
+pictures = "εικόνες της οθόνης σας"
+# en: the windows of {app}
+windows = "τα παράθυρα της εφαρμογής {app}"
+# en: the text in them
+text_in_them = "το κείμενο μέσα σε αυτά"
+# en: your screen
+screen = "την οθόνη σας"
+# en: the text in it
+text_in_it = "το κείμενο μέσα σε αυτήν"
+# en: your voice
+voice = "τη φωνή σας"
+# en: what you asked before
+asked_before = "όσα ζητήσατε πριν"
+
+[window]
+# en: Pages
+pages = "Σελίδες"
+
+# en: Learn
+learn = "Μάθετε"
+# en: What you can say
+say = "Τι μπορείτε να πείτε"
+# en: What’s new
+news = "Τι νέο υπάρχει"
+
+# en: Yours
+yours = "Δικά σας"
+# en: My words
+my_words = "Οι λέξεις μου"
+# en: Shortcuts
+shortcuts = "Συντομεύσεις"
+# en: History
+history = "Ιστορικό"
+
+# en: Settings
+settings = "Ρυθμίσεις"
+# en: General
+general = "Γενικά"
+# en: Before it acts
+before_it_acts = "Πριν κάνει κάτι"
+# en: Privacy
+privacy = "Απόρρητο"
+
+# en: {version}, up to date
+up_to_date = "{version}, ενημερωμένο"
+# en: {version}, could not check
+not_checked = "{version}, δεν έγινε έλεγχος"
+# en: Updating to {version}
+updating = "Ενημέρωση στην {version}"
+# en: {version} is out, get it
+is_out = "Βγήκε η {version}, πάρτε την"
+# en: Its home on GitHub
+home = "Η σελίδα του στο GitHub"
+
+# en: Search
+search = "Αναζήτηση"
+# en: Search what you can say
+search_say = "Αναζήτηση σε όσα μπορείτε να πείτε"
+# en: Search your history
+search_history = "Αναζήτηση στο ιστορικό σας"
+# en: Back
+back = "Πίσω"
+
+# en: Microphone
+microphone = "Μικρόφωνο"
+# en: System default
+system_default = "Προεπιλογή συστήματος"
+# en: One that is not connected
+not_connected = "Ένα που δεν είναι συνδεδεμένο"
+# en: Text size of answers
+text_size = "Μέγεθος κειμένου στις απαντήσεις"
+# en: Standard
+standard = "Τυπικό"
+# en: Large
+large = "Μεγάλο"
+# en: Extra large
+extra_large = "Πολύ μεγάλο"
+# en: Open at login
+at_login = "Άνοιγμα κατά την είσοδο"
+# en: Could not turn it on: {why}
+at_login_stays_off = "Δεν ενεργοποιήθηκε: {why}"
+# en: Could not turn it off: {why}
+at_login_stays_on = "Δεν απενεργοποιήθηκε: {why}"
+# en: Approve it in System Settings > General > Login Items & Extensions
+approve_login = "Εγκρίνετέ το στις Ρυθμίσεις συστήματος > Γενικά > Στοιχεία εισόδου και επεκτάσεις"
+# en: Let other programs use Dardo
+programs = "Χρήση του Dardo από άλλα προγράμματα"
+# en: Add
+add = "Προσθήκη"
+# en: Add to Claude Code
+add_to_claude = "Προσθήκη στο Claude Code"
+# en: Added
+added = "Προστέθηκε"
+# en: Show the arrow beside my mouse
+arrow = "Εμφάνιση του βέλους δίπλα στο ποντίκι μου"
+# en: Show Dardo in screenshots and recordings
+in_screenshots = "Εμφάνιση του Dardo σε στιγμιότυπα και εγγραφές"
+# en: Language
+language = "Γλώσσα"
+# en: As this Mac
+as_this_mac = "Όπως αυτό το Mac"
+
+# en: When it sends, deletes or closes
+when_it_acts = "Όταν στέλνει, διαγράφει ή κλείνει κάτι"
+# en: Count down
+count_down = "Με αναμονή"
+# en: Ask me
+ask_me = "Να με ρωτά"
+# en: At once
+at_once = "Αμέσως"
+# en: Seconds to cancel
+to_cancel = "Δευτερόλεπτα για ακύρωση"
+# en: {count} second
+seconds.one = "{count} δευτερόλεπτο"
+# en: {count} seconds
+seconds.other = "{count} δευτερόλεπτα"
+# en: What it does without asking me
+without_asking = "Τι κάνει χωρίς να με ρωτά"
+# en: Send messages
+sends = "Να στέλνει μηνύματα"
+# en: Pay
+pays = "Να πληρώνει"
+# en: Only what you asked for, always with 3 seconds to say “cancel”
+how_it_pays = "Μόνο όσα ζητήσατε, πάντα με 3 δευτερόλεπτα για να πείτε «ακύρωση»"
+# en: Type passwords
+signs_in = "Να πληκτρολογεί συνθηματικά"
+
+# en: Keep what I ask, what came of it and small pictures, for 14 days
+keep = "Να κρατά για 14 ημέρες όσα ζητώ, τι έγινε με αυτά και μικρές εικόνες"
+# en: Small pictures of the apps and pages that it opened. They stay on this Mac.
+pictures = "Μικρές εικόνες από τις εφαρμογές και τις σελίδες που άνοιξε. Μένουν σε αυτό το Mac."
+# en: Record my voice, for 7 days
+record = "Να ηχογραφεί τη φωνή μου και να την κρατά 7 ημέρες"
+# en: Less than a minute recorded
+recorded.none = "Λιγότερο από ένα λεπτό ηχογράφησης"
+# en: {count} minute recorded
+recorded.one = "{count} λεπτό ηχογράφησης"
+# en: {count} minutes recorded
+recorded.other = "{count} λεπτά ηχογράφησης"
+# en: Delete what is recorded
+delete_recorded = "Διαγραφή των ηχογραφήσεων"
+# en: What is sent
+what_is_sent = "Τι στέλνεται"
+# en: Read
+read = "Ανάγνωση"
+# en: Read what is sent
+read_what_is_sent = "Διαβάστε τι στέλνεται"
+
+# en: Add a word
+add_a_word = "Προσθήκη λέξης"
+# en: Add a shortcut
+add_a_shortcut = "Προσθήκη συντόμευσης"
+# en: When I say {says}, {means}
+when_i_say = "Όταν λέω {says}, {means}"
+# en: mail
+like_says = "μέιλ"
+# en: open Gmail
+like_means = "άνοιξε το Gmail"
+# en: Write it like this: {example}
+write_like = "Γράψτε την έτσι: {example}"
+# en: “One”, “two”, “three” …
+numbers = "«Ένα», «δύο», «τρία» …"
+# en: That tab of the terminal
+that_tab = "Η αντίστοιχη καρτέλα του τερματικού"
+# en: Change it
+change_it = "Αλλαγή"
+# en: Remove {it}
+remove = "Αφαίρεση: {it}"
+
+# en: What you asked for
+you_asked_for = "Τι ζητήσατε"
+# en: Nothing yet
+nothing_yet = "Τίποτα ακόμη"
+# en: Nothing has these words
+none_found = "Δεν βρέθηκε τίποτα με αυτές τις λέξεις"
+# en: Delete all
+delete_all = "Διαγραφή όλων"
+# en: Delete the history, its memory and all recordings?
+deletes_all = "Να διαγραφούν το ιστορικό, όσα θυμάται το Dardo και όλες οι ηχογραφήσεις;"
+# en: Delete
+delete = "Διαγραφή"
+# en: Cancel
+cancel = "Ακύρωση"
+# en: Copy
+copy = "Αντιγραφή"
+# en: Show what it would do
+rehearse = "Να δείξει τι θα έκανε"
+# en: Asked
+was_asked = "Ζητήθηκε"
+# en: Said
+was_said = "Ειπώθηκε"
+# en: Typed
+was_typed = "Γράφτηκε"
+# en: Started again
+went_on = "Ξεκίνησε ξανά"
+# en: {day} {time}
+when.none = "{day} {time}"
+# en: {day} {time}, in {app}
+when.other = "{day} {time}, στην εφαρμογή {app}"
+# en: Took
+took = "Διάρκεια"
+
+[keys]
+# en: Control twice
+control_twice = "Control δύο φορές"
+# en: Esc twice
+esc_twice = "Esc δύο φορές"
+# en: {key} twice
+twice = "{key} δύο φορές"
+
+# en: Mute and unmute
+mutes = "Διακοπή και έναρξη ακρόασης"
+# en: Other keys…
+others = "Άλλα πλήκτρα…"
+# en: Press {drawn_keys}
+press = "Πατήστε {drawn_keys}"
+# en: Cancel
+cancel = "Ακύρωση"
+# en: Press Control twice to mute, and twice again to unmute. To say one thing while muted, keep it down the second time.
+how_with_control = "Πατήστε Control δύο φορές για να μην ακούει, και άλλες δύο για να ακούει. Για να πείτε μόνο ένα πράγμα όσο δεν ακούει, κρατήστε το πατημένο τη δεύτερη φορά."
+# en: Press {keys} to mute, and once more to unmute. To say one thing while muted, hold them down.
+how = "Πατήστε {keys} για να μην ακούει, και άλλη μία φορά για να ακούει. Για να πείτε μόνο ένα πράγμα όσο δεν ακούει, κρατήστε τα πατημένα."
+
+# en: Press another key with them, such as Space or a letter.
+one_alone = "Πατήστε μαζί τους και ένα άλλο πλήκτρο, όπως το Διάστημα ή ένα γράμμα."
+# en: Esc is kept for stopping: Esc twice always stops everything.
+stops = "Το Esc είναι για διακοπή: αν το πατήσετε δύο φορές, σταματούν πάντα όλα."
+# en: {keys} is already a Dardo shortcut. Each one needs its own keys.
+are_ours = "Το {keys} είναι ήδη συντόμευση του Dardo. Η καθεμία χρειάζεται δικά της πλήκτρα."
+# en: Add ⌃, ⌥ or ⌘ so normal typing never triggers it.
+would_type = "Προσθέστε ⌃, ⌥ ή ⌘, για να μην ενεργοποιείται όταν απλώς πληκτρολογείτε."
+# en: {keys} is used by macOS for {does}.
+are_of_macos = "Το macOS χρησιμοποιεί το {keys} για {does}."
+# en: macOS starts its own dictation with Control twice. Pick other keys, or turn that off in System Settings > Keyboard.
+dictates = "Το macOS ξεκινά τη δική του υπαγόρευση με Control δύο φορές. Επιλέξτε άλλα πλήκτρα, ή απενεργοποιήστε την στις Ρυθμίσεις συστήματος > Πληκτρολόγιο."
+# en: Another app uses {keys}. Pick other keys.
+are_taken = "Μια άλλη εφαρμογή χρησιμοποιεί το {keys}. Επιλέξτε άλλα πλήκτρα."
+
+[keys.names]
+# en: Control
+control = "Control"
+# en: Option
+option = "Option"
+# en: Shift
+shift = "Shift"
+# en: Command
+command = "Command"
+# en: Space
+space = "Διάστημα"
+# en: Return
+returns = "Return"
+# en: Tab
+tab = "Tab"
+# en: Esc
+esc = "Esc"
+# en: Delete
+delete = "Delete"
+# en: Fwd Delete
+forward_delete = "Διαγραφή προς τα μπροστά"
+# en: Home
+home = "Home"
+# en: End
+end = "End"
+# en: Page Up
+page_up = "Page Up"
+# en: Page Down
+page_down = "Page Down"
+# en: Caps Lock
+caps_lock = "Caps Lock"
+# en: Help
+help = "Help"
+# en: Mute
+mute = "Σίγαση"
+# en: Volume Up
+volume_up = "Αύξηση έντασης ήχου"
+# en: Volume Down
+volume_down = "Μείωση έντασης ήχου"
+# en: Brightness Up
+brightness_up = "Αύξηση φωτεινότητας"
+# en: Brightness Down
+brightness_down = "Μείωση φωτεινότητας"
+# en: Play/Pause
+play = "Αναπαραγωγή/Παύση"
+# en: Next Track
+next_track = "Επόμενο κομμάτι"
+# en: Previous Track
+previous_track = "Προηγούμενο κομμάτι"
+# en: Key {number}
+numbered = "Πλήκτρο {number}"
+
+[keys.used_for]
+# en: Spotlight
+spotlight = "το Spotlight"
+# en: switching the keyboard
+switching_the_keyboard = "αλλαγή πληκτρολογίου"
+# en: Finder search
+searching_in_finder = "αναζήτηση στο Finder"
+# en: Emoji & Symbols
+emoji = "Emoji και σύμβολα"
+# en: the app switcher
+switching_the_app = "εναλλαγή εφαρμογών"
+# en: switching windows
+switching_the_window = "εναλλαγή παραθύρων"
+# en: Quit
+quitting = "τερματισμό της εφαρμογής"
+# en: Log Out
+logging_out = "έξοδο από τον λογαριασμό"
+# en: Lock Screen
+locking_the_screen = "κλείδωμα της οθόνης"
+# en: Close Window
+closing_the_window = "κλείσιμο του παραθύρου"
+# en: Hide
+hiding = "απόκρυψη της εφαρμογής"
+# en: Hide Others
+hiding_the_others = "απόκρυψη των άλλων εφαρμογών"
+# en: Minimize
+minimizing = "ελαχιστοποίηση του παραθύρου"
+# en: Settings in every app
+opening_the_settings = "τις ρυθμίσεις κάθε εφαρμογής"
+# en: Full Screen
+filling_the_screen = "πλήρη οθόνη"
+# en: Copy
+copying = "αντιγραφή"
+# en: Paste
+pasting = "επικόλληση"
+# en: Cut
+cutting = "αποκοπή"
+# en: Undo
+undoing = "αναίρεση"
+# en: Redo
+redoing = "επανάληψη"
+# en: Select All
+selecting_all = "επιλογή όλων"
+# en: Save
+saving = "αποθήκευση"
+# en: Print
+printing = "εκτύπωση"
+# en: New
+making_a_new_one = "δημιουργία νέου στοιχείου"
+# en: Open
+opening = "άνοιγμα αρχείου"
+# en: Find
+finding = "εύρεση"
+# en: New Tab
+opening_a_tab = "νέα καρτέλα"
+# en: Screenshot
+taking_a_screenshot = "στιγμιότυπο οθόνης"
+# en: Help
+helping = "βοήθεια"
+# en: Mission Control
+mission_control = "το Mission Control"
+# en: App Exposé
+app_expose = "το Exposé εφαρμογών"
+# en: switching Spaces
+switching_the_space = "εναλλαγή χώρων (Spaces)"
+
+[orders]
+# en: Not understood
+not_understood = "Δεν το κατάλαβε"
+# en: Without words
+without_words = "Χωρίς λόγια"
+# en: {who}: {said}
+who_said = "{who}: {said}"
+# en: Another program
+another_program = "Ένα άλλο πρόγραμμα"
+# en: {count} hidden letter
+hidden.one = "{count} κρυφό γράμμα"
+# en: {count} hidden letters
+hidden.other = "{count} κρυφά γράμματα"
+
+[orders.ended]
+# en: Done
+done = "Έγινε"
+# en: It answered you
+answered_you = "Σας απάντησε"
+# en: It answered
+answered = "Απάντησε"
+# en: It asked you something
+asked_you = "Σας ρώτησε κάτι"
+# en: It asked something
+asked = "Ρώτησε κάτι"
+# en: It was for somebody else
+for_somebody_else = "Ήταν για κάποιον άλλον"
+# en: You went on before it was done
+went_on = "Συνεχίσατε με κάτι άλλο πριν τελειώσει"
+# en: It did not work
+failed = "Δεν πέτυχε"
+# en: You stopped it with Esc
+by_esc = "Το σταματήσατε με Esc"
+# en: You stopped it by voice
+by_voice = "Το σταματήσατε με τη φωνή σας"
+# en: You stopped it
+by_hand = "Το σταματήσατε"
+# en: It was stopped
+stopped = "Διακόπηκε"
+
+[orders.did]
+# en: Clicked
+clicked.none = "Έκανε κλικ"
+# en: Clicked {it}
+clicked.other = "Έκανε κλικ στο {it}"
+# en: Double-clicked
+double_clicked.none = "Έκανε διπλό κλικ"
+# en: Double-clicked {it}
+double_clicked.other = "Έκανε διπλό κλικ στο {it}"
+# en: Went to something
+went_to.none = "Πήγε κάπου"
+# en: Went to {it}
+went_to.other = "Πήγε στο {it}"
+# en: Typed {text}
+typed.none = "Πληκτρολόγησε {text}"
+# en: Typed {text} in {into}
+typed.other = "Πληκτρολόγησε {text} στο {into}"
+
+# en: Pressed {drawn_keys}
+pressed.none = "Πάτησε {drawn_keys}"
+# en: Pressed {drawn_keys} in {into}
+pressed.other = "Πάτησε {drawn_keys} στο {into}"
+# en: Held {drawn_keys}
+held = "Κράτησε πατημένο το {drawn_keys}"
+# en: Let go of {drawn_keys}
+let_go = "Άφησε το {drawn_keys}"
+# en: Pressed {keys}
+pressed_hidden.none = "Πάτησε {keys}"
+# en: Pressed {keys} in {into}
+pressed_hidden.other = "Πάτησε {keys} στο {into}"
+# en: Held {it}
+held_it = "Κράτησε πατημένο {it}"
+# en: Let go of {it}
+let_go_of_it = "Άφησε {it}"
+# en: everything
+everything = "όλα"
+# en: the mouse button
+mouse_button = "το κουμπί του ποντικιού"
+
+# en: Went to the last tab of the terminal
+last_tab = "Πήγε στην τελευταία καρτέλα του τερματικού"
+# en: Went to tab {number} of the terminal
+numbered_tab = "Πήγε στην καρτέλα {number} του τερματικού"
+# en: Chose {command}
+chose = "Επέλεξε {command}"
+# en: Looked at {page}
+looked_at = "Κοίταξε {page}"
+# en: Opened {it}
+opened = "Άνοιξε {it}"
+# en: Cancelled what an app asked
+cancelled = "Ακύρωσε αυτό που ρωτούσε μια εφαρμογή"
+# en: Dragged
+dragged = "Έσυρε κάτι"
+# en: Moved the pointer
+moved = "Μετακίνησε τον δείκτη"
+# en: Scrolled
+scrolled = "Έκανε κύλιση"
+# en: Copied a picture
+copied = "Αντέγραψε μια εικόνα"
+# en: Waited
+waited = "Περίμενε"
+# en: Looked closer
+looked_closer = "Κοίταξε από πιο κοντά"
+# en: Gave you time to look
+gave_time = "Σας έδωσε χρόνο να κοιτάξετε"
+# en: Stopped what went on
+stopped = "Σταμάτησε αυτό που γινόταν"
+# en: Looked at your list
+looked_at_your_list = "Κοίταξε τη λίστα σας"
+# en: Made a list of {of}
+made_a_list = "Έφτιαξε μια λίστα με {of}"
+# en: Crossed one off the list
+crossed_off = "Έσβησε από τη λίστα κάτι που έγινε"
+# en: Skipped one of the list
+skipped_one = "Παρέλειψε κάτι από τη λίστα"
+# en: Could not do one of the list
+one_did_not_work = "Δεν κατάφερε κάτι από τη λίστα"
+# en: Told you something: {what}
+told_you = "Σας είπε κάτι: {what}"
+# en: Said that it was done: {what}
+said_done = "Είπε ότι τελείωσε: {what}"
+# en: Took a note: {what}
+noted = "Κράτησε σημείωση: {what}"
+# en: Put it on your list: {what}
+put_on_your_list = "Το έβαλε στη λίστα σας: {what}"
+# en: Took it off your list: {what}
+took_off_your_list = "Το έβγαλε από τη λίστα σας: {what}"
+# en: Will remember it: {what}
+remembered = "Θα το θυμάται: {what}"
+# en: Forgot it: {what}
+forgot_it = "Το ξέχασε: {what}"
+# en: Began a task in the background: {what}
+began_a_task = "Ξεκίνησε μια εργασία στο παρασκήνιο: {what}"
+# en: Learned a word: {word}
+learned = "Έμαθε μια λέξη: {word}"
+# en: Forgot a word: {word}
+forgot = "Ξέχασε μια λέξη: {word}"
+# en: Changed your shortcuts
+changed_your_shortcuts = "Άλλαξε τις συντομεύσεις σας"
+# en: Answered
+answered = "Απάντησε"
+
+# en: Pointed at something
+pointed_at.none = "Έδειξε κάτι"
+# en: Pointed at {it}
+pointed_at.other = "Έδειξε το {it}"
+# en: Highlighted something
+highlighted.none = "Επισήμανε κάτι"
+# en: Highlighted {it}
+highlighted.other = "Επισήμανε το {it}"
+# en: Circled something
+circled.none = "Κύκλωσε κάτι"
+# en: Circled {it}
+circled.other = "Κύκλωσε το {it}"
+# en: Wrote something on the screen
+wrote = "Έγραψε κάτι στην οθόνη"
+# en: Drew something on the screen
+drew = "Σχεδίασε κάτι στην οθόνη"
+# en: Erased a drawing
+erased = "Έσβησε ένα σχέδιο"
+# en: Cleared the drawings
+cleared = "Έσβησε τα σχέδια"
+# en: Wrote a report on GitHub, for you to send
+reported = "Έγραψε μια αναφορά στο GitHub, για να τη στείλετε εσείς"
+
+# en: Wrote what is no command: {line}
+no_command = "Έγραψε κάτι που δεν είναι εντολή: {line}"
+
+[orders.why]
+# en: you said no
+you_said_no = "είπατε όχι"
+# en: you stopped it
+you_stopped_it = "το σταματήσατε"
+# en: you were asked, and did not answer
+you_did_not_answer = "σας ρώτησε και δεν απαντήσατε"
+# en: you were asked, and said something else
+you_said_something_else = "σας ρώτησε και είπατε κάτι άλλο"
+# en: it may not do that: {why}
+may_not = "δεν επιτρέπεται να το κάνει: {why}"
+
+[list]
+# en: My list
+title = "Η λίστα μου"
+# en: {count} more
+more.one = "{count} ακόμη"
+# en: {count} more
+more.other = "{count} ακόμη"
+# en: {at} of {all}
+step = "{at} από {all}"
+# en: Nothing is on your list
+empty = "Η λίστα σας είναι άδεια"
+
+# en: Show the list
+open = "Εμφάνιση της λίστας"
+# en: Hide it until something changes
+hide = "Απόκρυψη μέχρι να αλλάξει κάτι"
+# en: Close the list
+close = "Κλείσιμο της λίστας"
+
+# en: Show my list in the corner
+in_corner = "Εμφάνιση της λίστας μου στη γωνία"
+
+[clock]
+# en: Today
+today = "Σήμερα"
+# en: Yesterday
+yesterday = "Χθες"
+# en: {number} s
+seconds = "{number} δευτ."
+# en: {number} min
+minutes = "{number} λ."
+# en: {number} h
+hours = "{number} ώ."
+
+[clock.until]
+# en: until {time}
+today.one = "έως τη {time}"
+# en: until {time}
+today.other = "έως τις {time}"
+# en: until Monday {time}
+monday.one = "έως τη Δευτέρα στη {time}"
+# en: until Monday {time}
+monday.other = "έως τη Δευτέρα στις {time}"
+# en: until Tuesday {time}
+tuesday.one = "έως την Τρίτη στη {time}"
+# en: until Tuesday {time}
+tuesday.other = "έως την Τρίτη στις {time}"
+# en: until Wednesday {time}
+wednesday.one = "έως την Τετάρτη στη {time}"
+# en: until Wednesday {time}
+wednesday.other = "έως την Τετάρτη στις {time}"
+# en: until Thursday {time}
+thursday.one = "έως την Πέμπτη στη {time}"
+# en: until Thursday {time}
+thursday.other = "έως την Πέμπτη στις {time}"
+# en: until Friday {time}
+friday.one = "έως την Παρασκευή στη {time}"
+# en: until Friday {time}
+friday.other = "έως την Παρασκευή στις {time}"
+# en: until Saturday {time}
+saturday.one = "έως το Σάββατο στη {time}"
+# en: until Saturday {time}
+saturday.other = "έως το Σάββατο στις {time}"
+# en: until Sunday {time}
+sunday.one = "έως την Κυριακή στη {time}"
+# en: until Sunday {time}
+sunday.other = "έως την Κυριακή στις {time}"
+
+[asks]
+# en: Close this tab
+close_tab = "Κλείνω αυτή την καρτέλα"
+# en: Close the window
+close_window = "Κλείνω το παράθυρο"
+# en: Close all windows
+close_windows = "Κλείνω όλα τα παράθυρα"
+# en: Quit {app}
+quit = "Τερματίζω την εφαρμογή {app}"
+# en: Quit this app
+quit_this = "Τερματίζω αυτή την εφαρμογή"
+
+# en: Delete {it}
+delete = "Διαγράφω το {it}"
+# en: Delete it
+delete_it = "Το διαγράφω"
+# en: Delete what is selected
+delete_selected = "Διαγράφω ό,τι είναι επιλεγμένο"
+# en: Delete the text
+delete_text = "Διαγράφω το κείμενο"
+# en: Remove {it}
+remove = "Αφαιρώ το {it}"
+# en: Remove it
+remove_it = "Το αφαιρώ"
+# en: Empty the trash
+empty_trash = "Αδειάζω τον Κάδο"
+
+# en: Pay {amount}
+pay = "Πληρώνω {amount}"
+# en: Pay {amount} to {who}
+pay_to = "Πληρώνω {amount} προς {who}"
+# en: Make the payment
+pay_it = "Κάνω την πληρωμή"
+# en: Buy it
+buy_it = "Το αγοράζω"
+# en: Place the order
+order_it = "Κάνω την παραγγελία"
+
+# en: Send {amount}
+send = "Στέλνω {amount}"
+# en: Send it
+send_it = "Το στέλνω"
+# en: Send the mail
+send_mail = "Στέλνω το email"
+# en: Send the message
+send_message = "Στέλνω το μήνυμα"
+# en: Send the message to {who}
+send_message_to = "Στέλνω το μήνυμα προς {who}"
+# en: Send the money
+send_money = "Στέλνω τα χρήματα"
+# en: Send what is in {field}
+send_written = "Στέλνω ό,τι γράφει στο {field}"
+# en: Publish it
+publish = "Το δημοσιεύω"
+
+# en: Run {command}
+run = "Εκτελώ το {command}"
+# en: Run the command
+run_written = "Εκτελώ την εντολή"
+
+# en: Sign in
+sign_in = "Συνδέομαι στον λογαριασμό σας"
+# en: Type your password
+type_password = "Πληκτρολογώ το συνθηματικό σας"
+# en: End the subscription
+leave = "Τερματίζω τη συνδρομή"
+
+# en: Press {it}
+press = "Πατώ το {it}"
+# en: Press something in {place}
+press_near = "Πατώ κάτι στο {place}"
+# en: Confirm what is on the screen
+confirm = "Επιβεβαιώνω αυτό που δείχνει η οθόνη"
+# en: Press something without a name
+press_unnamed = "Πατώ κάτι που δεν έχει όνομα"
+# en: Press something that may delete
+may_delete = "Πατώ κάτι που ίσως κάνει διαγραφή"
+# en: Press something that may pay
+may_pay = "Πατώ κάτι που ίσως κάνει πληρωμή"
+# en: Press something that may send
+may_send = "Πατώ κάτι που ίσως κάνει αποστολή"
+
+# en: Turn on {it}
+turn_on = "Ενεργοποιώ το {it}"
+# en: Turn off {it}
+turn_off = "Απενεργοποιώ το {it}"
+
+# en: Open {it}
+open = "Ανοίγω το {it}"
+# en: Open the menu of {it}
+open_menu = "Ανοίγω το μενού του {it}"
+# en: Open the Run box
+open_run = "Ανοίγω το παράθυρο «Εκτέλεση»"
+# en: Drop it on {it}
+drop = "Το αφήνω πάνω στο {it}"
+# en: Type {text}
+types = "Πληκτρολογώ {text}"
+# en: Use a keyboard shortcut
+shortcut = "Χρησιμοποιώ μια συντόμευση πληκτρολογίου"
+# en: Go on
+go_on = "Συνεχίζω"
+
+# en: {does} in {place}
+in_place = "{does} στο {place}"
+# en: {does} for {amount}
+for_amount = "{does} για {amount}"
+# en: {does} and send it
+and_send = "{does} και το στέλνω"
+# en: {does} in Dardo
+in_dardo = "{does} στο Dardo"
+
+# en: {does}?
+asked = "{does};"
+# en: {question} Say {pays}
+pay_first = "{question} Πείτε {pays}"
+# en: To pay, say {pays}. {question}
+pay_again = "Για να πληρώσω, πείτε {pays}. {question}"
+# en: To pay, say {pays}
+to_pay = "Για να πληρώσω, πείτε {pays}"
+# en: I paid nothing: the payment is no longer on the screen.
+nothing_paid = "Δεν πλήρωσα τίποτα: η πληρωμή δεν φαίνεται πια στην οθόνη."
+# en: I have pressed {it} already, and I can't tell whether it was paid.
+may_be_paid = "Πάτησα ήδη το {it} και δεν ξέρω αν έγινε η πληρωμή."
+# en: I have pressed something already, and I can't tell whether it was paid.
+may_be_paid_unnamed = "Πάτησα ήδη κάτι και δεν ξέρω αν έγινε η πληρωμή."
+
+# en: I heard {heard}. {question}
+heard = "Άκουσα {heard}. {question}"
+# en: {yes} or {no}?
+yes_or_no = "{yes} ή {no};"
+
+# en: Forget all that you told me to remember?
+forget_all = "Να ξεχάσω όλα όσα μου ζητήσατε να θυμάμαι;"
+
+[theirs]
+# en: Done
+done = "Έτοιμο"
+# en: Leave it
+leave = "Άσε"
+
+[payment]
+# en: Say {drawn_yes} or {drawn_cancel}
+say = "Πείτε {drawn_yes} ή {drawn_cancel}"
+# en: Before: {amount}
+before = "Πριν: {amount}"
+# en: {who} asks for this
+asked_by = "Το ζητά το {who}"
+# en: Before: {amount}. {who} asks for this
+before_and_asked_by = "Πριν: {amount}. Το ζητά το {who}"
+# en: Paid
+paid = "Πληρώθηκε"
+# en: Canceled
+canceled = "Ακυρώθηκε"
+# en: It was not paid. {why}
+not_paid = "Δεν πληρώθηκε. {why}"
+# en: The payment is no longer on the screen.
+is_gone = "Η πληρωμή δεν φαίνεται πια στην οθόνη."
+# en: I did not press the button.
+not_pressed = "Δεν πάτησα το κουμπί."
+# en: I can't tell whether it was paid.
+paid_or_not = "Δεν ξέρω αν έγινε η πληρωμή."
+
+[messages]
+# en: {count} message. Shall I send it?
+send.one = "{count} μήνυμα. Να το στείλω;"
+# en: {count} messages. Shall I send them?
+send.other = "{count} μηνύματα. Να τα στείλω;"
+# en: {count} message is left. Shall I send it?
+left.one = "Μένει {count} μήνυμα. Να το στείλω;"
+# en: {count} messages are left. Shall I send them?
+left.other = "Μένουν {count} μηνύματα. Να τα στείλω;"
+# en: {count} message is left, to {who}. Shall I send it?
+left_to.one = "Μένει {count} μήνυμα, προς: {who}. Να το στείλω;"
+# en: {count} messages are left, to {who}. Shall I send them?
+left_to.other = "Μένουν {count} μηνύματα, προς: {who}. Να τα στείλω;"
+# en: An account can be limited for writing nearly the same to many strangers.
+to_many = "Ένας λογαριασμός μπορεί να περιοριστεί, αν γράψει σχεδόν τα ίδια σε πολλούς αγνώστους."
+# en: The message still waits. Shall I send it?
+still_waits = "Το μήνυμα περιμένει ακόμη. Να το στείλω;"
+# en: The messages still wait. Shall I send them?
+still_wait = "Τα μηνύματα περιμένουν ακόμη. Να τα στείλω;"
+
+[counts]
+# en: {done} of {count} step done
+steps.one = "{done} από {count} βήμα ολοκληρωμένο"
+# en: {done} of {count} steps done
+steps.other = "{done} από {count} βήματα ολοκληρωμένα"
+# en: {done} of {count} message sent
+messages.one = "{done} από {count} μήνυμα σταλμένο"
+# en: {done} of {count} messages sent
+messages.other = "{done} από {count} μηνύματα σταλμένα"
+
+# en: {count} skipped
+skipped.one = "{count} παραλείφθηκε"
+# en: {count} skipped
+skipped.other = "{count} παραλείφθηκαν"
+# en: {count} did not work
+failed.one = "{count} δεν πέτυχε"
+# en: {count} did not work
+failed.other = "{count} δεν πέτυχαν"
+# en: {count} not done
+not_done.one = "{count} δεν έγινε"
+# en: {count} not done
+not_done.other = "{count} δεν έγιναν"
+# en: {count} not sent
+not_sent.one = "{count} δεν στάλθηκε"
+# en: {count} not sent
+not_sent.other = "{count} δεν στάλθηκαν"
+# en: {how_many}: {names}
+which = "{how_many}: {names}"
+# en: {names} ({why})
+because = "{names} ({why})"
+# en: {counts}.
+all = "{counts}."
+# en: Say “go on” and I go on from there.
+go_on = "Πείτε «συνέχισε» και συνεχίζω από εκεί."
+
+[not_done]
+# en: {title} did not run: {why}
+did_not_run = "Το {title} δεν έγινε: {why}"
+
+# en: the field does not take the keys
+field_takes_no_keys = "το πεδίο δεν δέχεται πληκτρολόγηση"
+# en: Claude Code has not reacted to the last answer yet
+no_reaction = "το Claude Code δεν έχει αντιδράσει ακόμη στην τελευταία απάντηση"
+# en: the app asks something first
+asks_first = "η εφαρμογή ρωτά πρώτα κάτι"
+# en: it would bring its app to the front
+comes_to_the_front = "θα έφερνε την εφαρμογή του μπροστά"
+# en: this app cannot do that
+cannot_do_that = "αυτή η εφαρμογή δεν μπορεί να το κάνει"
+# en: Claude Code is compacting its conversation
+compacting = "το Claude Code συμπτύσσει τη συνομιλία του"
+# en: the clipboard did not take it
+not_copied = "το πρόχειρο δεν το δέχτηκε"
+# en: there are too many drawings already
+too_many_drawings = "υπάρχουν ήδη πάρα πολλά σχέδια"
+# en: nothing is drawn over a password
+over_a_password = "τίποτα δεν σχεδιάζεται πάνω από συνθηματικό"
+# en: it is disabled right now
+disabled = "είναι απενεργοποιημένο αυτή τη στιγμή"
+# en: Guide mode never acts; switch to Background or Drive to run it
+guide_mode = "στη λειτουργία Guide δεν γίνεται ποτέ τίποτα, αλλάξτε σε Background ή Drive για να γίνει"
+# en: interrupted
+interrupted = "διακόπηκε"
+# en: that mode is not available
+no_such_mode = "αυτή η λειτουργία δεν είναι διαθέσιμη"
+# en: no menu has that
+no_such_command = "δεν υπάρχει σε κανένα μενού"
+# en: the terminal does not show the text
+not_shown = "το τερματικό δεν δείχνει το κείμενο"
+# en: nothing there has these words
+no_such_words = "τίποτα εκεί δεν έχει αυτές τις λέξεις"
+# en: no tab or window by that name
+no_such_tab = "δεν υπάρχει καρτέλα ή παράθυρο με αυτό το όνομα"
+# en: there is only {count} tab
+only_tabs.one = "υπάρχει μόνο {count} καρτέλα"
+# en: there are only {count} tabs
+only_tabs.other = "υπάρχουν μόνο {count} καρτέλες"
+# en: there is no app to do it in
+no_app = "δεν υπάρχει εφαρμογή όπου να γίνει αυτό"
+# en: it is still open
+still_open = "είναι ακόμη ανοιχτό"
+# en: it does not reach an app in the background
+not_behind = "δεν φτάνει σε εφαρμογή στο παρασκήνιο"
+# en: the tab is not where it was dropped
+not_moved = "η καρτέλα δεν είναι εκεί που αφέθηκε"
+# en: nobody can tell whether the text is there
+not_seen = "είναι άγνωστο αν το κείμενο είναι εκεί"
+# en: no app asks anything
+nothing_asks = "καμία εφαρμογή δεν ρωτά κάτι"
+# en: this session only acts in its target app
+another_app = "αυτή η συνεδρία δουλεύει μόνο στη δική της εφαρμογή"
+# en: that place is covered, or outside of the app
+covered = "αυτό το σημείο είναι καλυμμένο ή έξω από την εφαρμογή"
+# en: only you can do that
+only_you = "αυτό μπορείτε να το κάνετε μόνο εσείς"
+# en: it did not open
+did_not_open = "δεν άνοιξε"
+# en: check the link or mail address
+wrong_address = "ελέγξτε τον σύνδεσμο ή τη διεύθυνση email"
+# en: the address is too long
+long_address = "η διεύθυνση είναι πολύ μεγάλη"
+# en: no app, folder or file by that name
+not_found = "δεν υπάρχει εφαρμογή, φάκελος ή αρχείο με αυτό το όνομα"
+# en: only HTTP, HTTPS and mailto drafts are supported
+other_links = "υποστηρίζονται μόνο HTTP, HTTPS και πρόχειρα mailto"
+# en: it takes too long to open
+slow_to_open = "αργεί πολύ να ανοίξει"
+# en: the field does not show the new text
+not_replaced = "το πεδίο δεν δείχνει το νέο κείμενο"
+# en: the text in the field cannot be selected
+not_selected = "το κείμενο στο πεδίο δεν μπορεί να επιλεγεί"
+# en: the screen changed; try again
+screen_changed = "η οθόνη άλλαξε, δοκιμάστε ξανά"
+# en: the text is still in its field
+still_there = "το κείμενο είναι ακόμη στο πεδίο του"
+# en: it did not come to the front
+not_in_front = "δεν ήρθε μπροστά"
+# en: another app came to the front
+another_app_came = "ήρθε μπροστά άλλη εφαρμογή"
+# en: its app is not in front
+app_not_in_front = "η εφαρμογή του δεν είναι μπροστά"
+
+# en: click where the text goes, and say it again
+no_place = "κάντε κλικ εκεί που θέλετε το κείμενο και πείτε το ξανά"
+# en: I see no button of that name, or more than one
+no_button = "δεν βλέπω κουμπί με αυτό το όνομα, ή βλέπω περισσότερα από ένα"
+# en: I see no switch of that name, or more than one
+no_switch = "δεν βλέπω διακόπτη με αυτό το όνομα, ή βλέπω περισσότερους από έναν"
+# en: stopped
+stopped = "σταμάτησε"
+# en: blocked by the safety gate
+denied = "το σταμάτησε ο έλεγχος ασφαλείας"
+# en: you said something else
+answered = "είπατε κάτι άλλο"
+
+# en: Point at what to click, then hold the talk keys and say “click”: the pointer is not over the screen Dardo sees.
+no_pointer = "Βάλτε τον δείκτη εκεί που θέλετε το κλικ, κρατήστε πατημένα τα πλήκτρα ομιλίας και πείτε «κλικ»: ο δείκτης δεν είναι πάνω στην οθόνη που βλέπει το Dardo."
+# en: No picture of the screen came, so I could not do that.
+no_picture = "Δεν ήρθε καμία εικόνα της οθόνης, οπότε δεν μπόρεσα να το κάνω."
+# en: Nothing was done: the app has stopped sending the screen.
+held = "Δεν έγινε τίποτα: η εφαρμογή σταμάτησε να στέλνει την οθόνη."
+# en: You went on elsewhere, so I did not type this.
+went_on = "Συνεχίσατε αλλού, οπότε δεν το πληκτρολόγησα."
+
+[shortcuts]
+# en: Got it. Say **{says}** any time.
+got_it = "Έγινε. Πείτε **{says}** όποτε θέλετε."
+# en: {says} means {means}. Change it?
+change_it = "Το {says} σημαίνει {means}. Να το αλλάξω;"
+# en: {says} already means {means}.
+already_means = "Το {says} σημαίνει ήδη {means}."
+# en: {says} already does something else, so pick another word.
+does_something_else = "Το {says} κάνει ήδη κάτι άλλο, οπότε επιλέξτε άλλη λέξη."
+
+[gave_up]
+# en: I did the same three times and got nowhere, so I stopped.
+same_thing = "Έκανα το ίδιο τρεις φορές χωρίς αποτέλεσμα, οπότε σταμάτησα."
+# en: What I want to press keeps moving or is gone, so I stopped.
+moves = "Αυτό που θέλω να πατήσω όλο μετακινείται ή χάθηκε, οπότε σταμάτησα."
+# en: What I have to press stays grey, so I stopped.
+is_grey = "Αυτό που πρέπει να πατήσω παραμένει γκρίζο, οπότε σταμάτησα."
+# en: I do not find what I need there, so I stopped.
+is_missing = "Δεν βρίσκω εκεί αυτό που χρειάζομαι, οπότε σταμάτησα."
+# en: The text that I write does not get into its field, so I stopped.
+takes_no_text = "Το κείμενο που γράφω δεν μπαίνει στο πεδίο του, οπότε σταμάτησα."
+# en: The text does not go out of its field, so I stopped.
+stays_there = "Το κείμενο δεν φεύγει από το πεδίο του, οπότε σταμάτησα."
+# en: What I was waiting for did not come, so I stopped.
+never_comes = "Αυτό που περίμενα δεν ήρθε, οπότε σταμάτησα."
+# en: Nothing that I tried there worked, so I stopped.
+nothing_works = "Τίποτα από όσα δοκίμασα εκεί δεν πέτυχε, οπότε σταμάτησα."
+# en: Stopped after {count} step.
+steps.one = "Σταμάτησα μετά από {count} βήμα."
+# en: Stopped after {count} steps.
+steps.other = "Σταμάτησα μετά από {count} βήματα."
+# en: It took too long, so I stopped.
+too_late = "Αργούσε πολύ, οπότε σταμάτησα."
+# en: A step did not work, so I stopped.
+a_step_failed = "Ένα βήμα δεν πέτυχε, οπότε σταμάτησα."
+# en: I no longer see the screen, so I stopped.
+sees_nothing = "Δεν βλέπω πια την οθόνη, οπότε σταμάτησα."
+# en: Something broke, so I stopped.
+broke = "Κάτι χάλασε, οπότε σταμάτησα."
+# en: I could not confirm that it is done.
+unverified = "Δεν μπόρεσα να επιβεβαιώσω ότι έγινε."
+# en: Not verified: {claim}
+not_verified = "Δεν επιβεβαιώθηκε: {claim}"
+
+# en: The model gave no answer to that. Try saying it another way.
+no_answer = "Το μοντέλο δεν απάντησε σε αυτό. Δοκιμάστε να το πείτε αλλιώς."
+# en: The model failed: {cause}
+model_failed = "Το μοντέλο απέτυχε: {cause}"
+# en: Check your key for this service.
+check_the_key = "Ελέγξτε το κλειδί σας για αυτή την υπηρεσία."
+# en: Wait a minute, then try again.
+wait_a_minute = "Περιμένετε ένα λεπτό και δοκιμάστε ξανά."
+# en: Try again in a minute.
+try_in_a_minute = "Δοκιμάστε ξανά σε ένα λεπτό."
+# en: Check your connection or proxy, then try again.
+check_the_connection = "Ελέγξτε τη σύνδεσή σας ή τον proxy και δοκιμάστε ξανά."
+# en: Try again, or pick another model.
+pick_another_model = "Δοκιμάστε ξανά ή επιλέξτε άλλο μοντέλο."
+# en: The model on this computer is too slow: pick a smaller model.
+slow_model = "Το μοντέλο σε αυτόν τον υπολογιστή είναι πολύ αργό: επιλέξτε ένα μικρότερο."
+# en: The model on this computer is too slow for this screenshot size: start the Linux client with --max-width 1280 to send smaller screenshots, or pick a smaller model.
+slow_model_on_linux = "Το μοντέλο σε αυτόν τον υπολογιστή είναι πολύ αργό για στιγμιότυπα αυτού του μεγέθους: ξεκινήστε το πρόγραμμα για Linux με --max-width 1280 για να στέλνει μικρότερα, ή επιλέξτε ένα μικρότερο μοντέλο."
+
+[meanwhile]
+# en: I heard you. Claude is slow.
+slow = "Σας άκουσα. Το Claude αργεί."
+# en: No internet. I'll go on when it's back.
+offline = "Δεν υπάρχει διαδίκτυο. Θα συνεχίσω μόλις επανέλθει."
+# en: Stopped
+stopped = "Σταμάτησε"
+# en: Say {drawn_word} to cancel
+say_to_cancel = "Πείτε {drawn_word} για να μη γίνει"
+# en: Press {drawn_keys} to cancel
+press_to_cancel = "Πατήστε {drawn_keys} για να μη γίνει"
+
+# en: Claude Code is busy: it is in the queue and goes by itself.
+queued = "Το Claude Code είναι απασχολημένο: το μήνυμα είναι στην ουρά και θα σταλεί μόνο του."
+# en: Claude Code is summarizing the conversation and reads nothing until that is done. Your message goes by itself then, and I tell you.
+compacting = "Το Claude Code συνοψίζει τη συνομιλία και δεν διαβάζει τίποτα μέχρι να τελειώσει. Τότε το μήνυμά σας θα σταλεί μόνο του, και θα σας το πω."
+# en: It has not gone yet: Claude Code still has it in the box.
+not_gone = "Δεν έχει σταλεί ακόμη: είναι ακόμη στο πλαίσιο κειμένου του Claude Code."
+# en: I have answered, but Claude Code has not reacted yet.
+no_reaction = "Απάντησα, αλλά το Claude Code δεν έχει αντιδράσει ακόμη."
+# en: Claude Code has your message now.
+gone = "Το Claude Code έχει τώρα το μήνυμά σας."
+
+# en: It is open.
+is_open = "Η εφαρμογή είναι ανοιχτή."
+# en: It is open, but behind your windows. To see it, turn “{switch}” off in the menu of Dardo.
+is_open_behind = "Η εφαρμογή είναι ανοιχτή, αλλά πίσω από τα παράθυρά σας. Για να τη δείτε, απενεργοποιήστε το «{switch}» στο μενού του Dardo."
+
+# en: I copied a picture to your clipboard. It replaced what you had copied before.
+copied_a_picture = "Αντέγραψα μια εικόνα στο πρόχειρό σας. Πήρε τη θέση αυτού που είχατε αντιγράψει πριν."
+
+# en: Nothing failed, so I send nothing.
+nothing_failed = "Τίποτα δεν απέτυχε, οπότε δεν στέλνω τίποτα."
+# en: It’s public. Read it, then press Create.
+read_the_report = "Η αναφορά είναι δημόσια. Διαβάστε την και μετά πατήστε Create."
+
+[went_wrong]
+# en: Took too long, so I stopped
+too_slow = "Αργούσε πολύ, οπότε σταμάτησα"
+# en: Stuck on the same step, so I stopped
+same_step = "Κόλλησα στο ίδιο βήμα, άρα σταμάτησα"
+# en: Ran out of steps before finishing
+many_steps = "Τα βήματα τελείωσαν πριν τελειώσω"
+# en: Done, but I could not confirm it
+not_confirmed = "Έγινε, αλλά δεν μπόρεσα να το ελέγξω"
+# en: That command did not run
+did_not_run = "Αυτή η εντολή δεν εκτελέστηκε"
+# en: Another agent is acting
+another_agent = "Δουλεύει ήδη ένα άλλο Dardo"
+# en: I could not begin
+cannot_begin = "Δεν μπόρεσα να ξεκινήσω"
+# en: I could not hear that
+not_heard = "Δεν μπόρεσα να το ακούσω"
+# en: This model only replays a script
+only_a_script = "Το μοντέλο αναπαράγει μόνο ένα σενάριο"
+# en: That did not work
+did_not_work = "Αυτό δεν πέτυχε"
+
+[refused]
+# en: Another Dardo agent is acting on this computer. Stop it first (Esc twice, or Stop in the app), then try again.
+another_agent = "Ένα άλλο Dardo δουλεύει ήδη σε αυτόν τον υπολογιστή. Σταματήστε το πρώτα (Esc δύο φορές, ή Διακοπή στην εφαρμογή) και δοκιμάστε ξανά."
+# en: Dardo cannot write in your home folder ({why}), so it does nothing. Make it writable, then try again.
+home_is_closed = "Το Dardo δεν μπορεί να γράψει στον φάκελο αφετηρίας σας ({why}), οπότε δεν κάνει τίποτα. Επιτρέψτε την εγγραφή σε αυτόν και δοκιμάστε ξανά."
+# en: This model only replays a script, and does so in a dry run. Name a real one as provider in ~/.config/dardo/config.toml.
+only_a_script = "Αυτό το μοντέλο αναπαράγει μόνο ένα σενάριο, και μόνο σε δοκιμαστική εκτέλεση. Ορίστε ένα πραγματικό ως provider στο ~/.config/dardo/config.toml."
+
+[hearing]
+# en: No speech heard
+nothing = "Δεν ακούστηκε ομιλία"
+# en: No audio: hold the talk keys
+no_sound = "Χωρίς ήχο: κρατήστε τα πλήκτρα ομιλίας"
+# en: Still transcribing, try again
+still_busy = "Γράφω ακόμη όσα είπατε, δοκιμάστε ξανά"
+# en: Too long ({seconds} s). Say it in parts.
+too_long = "Πολύ μεγάλο ({seconds} δ.). Πείτε το σε μέρη."
+# en: I heard you, but could not start it.
+not_started = "Άκουσα, αλλά δεν μπόρεσα να ξεκινήσω."
+# en: No key for the speech service.
+no_key = "Λείπει το κλειδί της υπηρεσίας ομιλίας."
+# en: The talk keys have no speech model.
+no_model = "Τα πλήκτρα ομιλίας δεν έχουν μοντέλο."
+# en: On-device speech failed. Say it again.
+local_failed = "Το Mac δεν το κατάλαβε. Πείτε το ξανά."
+# en: Transcription failed. Say it again.
+failed = "Η μεταγραφή απέτυχε. Πείτε το ξανά."
+# en: Transcription failed (HTTP {code}).
+answered = "Η μεταγραφή απέτυχε (HTTP {code})."
+# en: Speech service timed out. Try again.
+timed_out = "Η υπηρεσία ομιλίας αργεί. Πείτε το ξανά."
+# en: Cannot reach the speech service.
+unreachable = "Δεν βρίσκω την υπηρεσία ομιλίας."
+# en: Speech service connection failed.
+lost = "Έπεσε η σύνδεση της υπηρεσίας ομιλίας."
+
+[terminal]
+# en: {what} in {seconds} s. Type {no} to stop it.
+goes_by_itself = "{what} σε {seconds} δευτ. Πληκτρολογήστε {no} για να μη γίνει."
+# en: {question} or {no}:
+pay_or_no = "{question} ή {no}:"
+# en: {question} {yes} or {no}:
+yes_or_no = "{question} {yes} ή {no}:"
+# en: {what}. Then type “{yes}”, or “{no}”:
+theirs = "{what}. Μετά πληκτρολογήστε «{yes}» ή «{no}»:"
+# en: Type {yes} or {no}.
+type_yes_or_no = "Πληκτρολογήστε {yes} ή {no}."
+# en: Click the window that it works in. It goes on in {seconds} s.
+go_back = "Κάντε κλικ στο παράθυρο όπου δουλεύει. Συνεχίζει σε {seconds} δευτ."
+# en: not done: the window that it works in did not come back to the front
+did_not_go_back = "δεν έγινε: το παράθυρο όπου δουλεύει δεν ήρθε ξανά μπροστά"
+# en: It stopped because you used the mouse or the keyboard.
+took_over = "Σταμάτησε, επειδή χρησιμοποιήσατε το ποντίκι ή το πληκτρολόγιο."
+
+[on_screen]
+# en: Dismiss it (Esc)
+dismiss_failure = "Κλείσιμο (Esc)"
+# en: Dismiss the answer (Esc)
+dismiss_answer = "Κλείσιμο της απάντησης (Esc)"
+# en: Copy the answer
+copy_answer = "Αντιγραφή της απάντησης"
+# en: Opens GitHub with what happened written there, for you to read and send
+opens_github = "Ανοίγει το GitHub με γραμμένο εκεί ό,τι έγινε, για να το διαβάσετε και να το στείλετε"
+# en: Dismiss the list
+dismiss_list = "Κλείσιμο της λίστας"
+# en: Hide it (Dardo still does it)
+hide_list = "Απόκρυψη (το Dardo συνεχίζει)"
+# en: Erase this drawing
+erase = "Σβήσιμο αυτού του σχεδίου"
+# en: Erase drawings in this window
+erase_in_window = "Σβήσιμο των σχεδίων σε αυτό το παράθυρο"
+# en: Erase all drawings
+erase_all = "Σβήσιμο όλων των σχεδίων"
+
+[spoken]
+# en: Dardo: {says}
+dardo = "Dardo: {says}"
+# en: Dardo: {says}. {more}
+dardo_and_more = "Dardo: {says}. {more}"
+# en: Dardo is idle
+idle = "Το Dardo δεν κάνει τίποτα τώρα"
+# en: Stop
+stop = "Διακοπή"
+# en: Cancel
+cancel = "Ακύρωση"
+# en: Yes
+yes = "Ναι"
+# en: No
+no = "Όχι"
+# en: Paid: {amount}
+paid = "Πληρώθηκε: {amount}"
+
+# en: What did not work
+failure = "Τι δεν πέτυχε"
+# en: Dardo's answer
+answer = "Απάντηση του Dardo"
+# en: Dardo's list
+list = "Λίστα του Dardo"
+# en: What was on the screen
+picture = "Τι έδειχνε η οθόνη"
+# en: Dardo note: {says}
+note = "Σημείωση του Dardo: {says}"
+
+# en: To do: {what}
+to_do = "Εκκρεμεί: {what}"
+# en: Done: {what}
+done = "Έγινε: {what}"
+# en: {what}, {how_far}
+line = "{what}, {how_far}"
+# en: done
+is_done = "έγινε"
+# en: in progress
+goes_on = "σε εξέλιξη"
+# en: waiting
+waits = "σε αναμονή"
+# en: skipped
+is_skipped = "παραλείφθηκε"
+# en: did not work
+did_not_work = "δεν πέτυχε"
+# en: new
+is_new = "νέο"
+# en: Done
+marked_done = "Έγινε"
+# en: Goes on
+marked_goes_on = "Σε εξέλιξη"
+# en: Not done
+marked_not_done = "Δεν έγινε"
+
+[macos]
+# en: It listens until you mute it. Your voice stays on this Mac.
+microphone = "Ακούει μέχρι να σταματήσετε την ακρόαση. Η φωνή σας μένει σε αυτό το Mac."
+# en: When your speech setting cannot transcribe a push to talk, Dardo uses Apple's speech recognition on this Mac. Nothing is sent for it.
+speech = "Όταν το μοντέλο ομιλίας που επιλέξατε δεν μπορεί να γράψει όσα λέτε, το Dardo χρησιμοποιεί την αναγνώριση ομιλίας της Apple σε αυτό το Mac. Δεν στέλνεται τίποτα γι’ αυτό."
+# en: Dardo looks at your screen so it can see what you ask about and check its own work.
+screen = "Το Dardo κοιτάζει την οθόνη σας για να βλέπει αυτό για το οποίο ρωτάτε και να ελέγχει τη δουλειά του."
+# en: Dardo uses Accessibility to press buttons and type in apps for you, and to stop the moment you touch the mouse or keyboard.
+accessibility = "Το Dardo χρησιμοποιεί την Προσβασιμότητα για να πατά κουμπιά και να πληκτρολογεί για εσάς, και για να σταματά μόλις αγγίξετε το ποντίκι ή το πληκτρολόγιο."
+
+[menu]
+# en: Settings…
+settings = "Ρυθμίσεις…"
+# en: Quit Dardo
+quit = "Τερματισμός Dardo"
+# en: Undo
+undo = "Αναίρεση"
+# en: Redo
+redo = "Επανάληψη"
+# en: Cut
+cut = "Αποκοπή"
+# en: Copy
+copy = "Αντιγραφή"
+# en: Paste
+paste = "Επικόλληση"
+# en: Select All
+select_all = "Επιλογή όλων"
+# en: Close
+close = "Κλείσιμο"
+
+[news]
+# en: Older
+older = "Παλαιότερα"
+# en: New
+is_new = "Νέο"
+# en: Better
+is_better = "Καλύτερο"
+
+# en: {number}, today
+today = "{number}, σήμερα"
+# en: {number}, yesterday
+yesterday = "{number}, χθες"
+# en: {number}, {date}
+dated = "{number}, {date}"
+
+[news."0.5.1"]
+# en: “Not to Ana, Theo or Ada” takes all three off the list
+better.takes_off_three = "«Όχι σε Άννα, Θέο και Άντα» τους βγάζει όλους από τη λίστα"
+# en: If it may be paid already, the next try waits for “yes, pay”
+better.may_be_paid_waits = "Αν ίσως πληρώθηκε ήδη, περιμένει το «ναι, πλήρωσέ το»"
+# en: Claude sees no card number in a tab that comes back, either
+better.card_in_a_tab = "Αν γυρίσετε σε καρτέλα, το Claude δεν βλέπει αριθμό κάρτας"
+# en: It doesn’t ask for a password that your browser filled in
+better.browser_filled_it = "Δεν ζητά κωδικό που συμπλήρωσε το πρόγραμμα περιήγησης"
+# en: It hides passwords and cards on pages in 29 more languages
+better.secrets_elsewhere = "Κρύβει κωδικούς και κάρτες σε σελίδες 29 ακόμη γλωσσών"
+# en: A question and its buttons are always in one language
+better.one_language = "Ερώτηση και κουμπιά είναι πάντα στην ίδια γλώσσα"
+
+[news."0.5.0"]
+# en: Dardo’s windows in 50 languages: choose yours in General
+new.languages.does = "Το Dardo σε 50 γλώσσες: διαλέξτε τη δική σας στα «Γενικά»"
+# en: “Yes to all” works in all 14 languages that it hears
+better.yes_to_all = "Το «Ναι σε όλα» ισχύει στις 14 γλώσσες που ακούει το Dardo"
+
+[news."0.4.89"]
+# en: Claude no longer sees cards or passwords in windows behind
+better.no_secrets_behind = "Ούτε στα πίσω παράθυρα βλέπει το Claude κάρτες ή κωδικούς"
+# en: Your tick at “I’m not a robot” counts in a window behind, too
+better.robot_behind = "«Δεν είμαι ρομπότ»: η επιλογή μετρά και σε πίσω παράθυρο"
+
+[news."0.4.88"]
+# en: Done
+new.done.says = "Έτοιμο"
+# en: It goes on from there
+new.done.does = "Συνεχίζει από εκεί"
+# en: When it shows you what only you can do
+new.done.first = "Όταν σας δείχνει κάτι που πρέπει να κάνετε εσείς"
+# en: “I’m not a robot”: you tick it, and Dardo does the rest
+better.not_a_robot = "«Δεν είμαι ρομπότ»: το επιλέγετε εσείς, τα υπόλοιπα το Dardo"
+# en: In the app you use, Claude no longer sees cards or passwords
+better.sees_no_secrets = "Στην ενεργή εφαρμογή το Claude δε βλέπει κάρτες ή κωδικούς"
+# en: If a payment fails, the next try waits for your “yes, pay”
+better.next_try_waits = "Αν αποτύχει η πληρωμή, περιμένει πάλι το «ναι, πλήρωσέ το»"
+# en: So does a price that changes again and again
+better.moving_price_waits = "Περιμένει κι όταν η τιμή αλλάζει ξανά και ξανά"
+
+[news."0.4.87"]
+# en: Your Claude usage in the menu bar: turn it on in General
+new.claude_usage.does = "Χρήση του Claude στη γραμμή μενού: διακόπτης στα «Γενικά»"
+# en: The arrow shows when Dardo thinks, also between two steps
+better.arrow_thinks = "Το βέλος δείχνει πότε σκέφτεται, και ανάμεσα σε δύο βήματα"
+# en: In a form it knows what a list says, even one that looks empty
+better.reads_lists = "Σε φόρμες ξέρει τι έχει επιλεγεί σε λίστα, κι ας μοιάζει άδεια"
+
+[news."0.4.86"]
+# en: Buy it
+new.buy_it.says = "Αγόρασέ το"
+# en: A card: how much, and which shop
+new.buy_it.does = "Παράθυρο με το ποσό και το κατάστημα"
+# en: At the last button of a shop
+new.buy_it.first = "Στο τελευταίο κουμπί ενός καταστήματος"
+# en: Only “yes, pay” pays: after a “yes” alone the words nod
+better.only_yes_pay = "Πληρώνει μόνο με «ναι, πλήρωσέ το», όχι με σκέτο «ναι»"
+# en: If the price changes while it waits, it asks again
+better.price_changes = "Αν αλλάξει η τιμή όσο περιμένει, ρωτά ξανά"
+# en: “Paid” shows only when the shop confirms the order
+better.shows_paid = "Γράφει «Πληρώθηκε» μόνο αφού επιβεβαιώσει το κατάστημα"
+
+[news."0.4.85"]
+# en: Go to the third
+new.go_to_third.says = "Πήγαινε στην τρίτη"
+# en: That tab: its number is enough
+new.go_to_third.does = "Αρκεί ο αριθμός της καρτέλας"
+# en: In the terminal
+new.go_to_third.first = "Στο τερματικό"
+# en: Go to the next one
+new.go_to_next.says = "Πήγαινε στην επόμενη"
+# en: “Go to the previous one” goes back
+new.go_to_next.does = "Το «προηγούμενη» πάει πίσω"
+# en: After going to a tab
+new.go_to_next.first = "Αφού πάτε σε μια καρτέλα"
+# en: It never pays a second time by itself: it asks you
+better.never_pays_again = "Δεν πληρώνει ποτέ δεύτερη φορά μόνο του: σας ρωτά"
+# en: A tab by its number: “tab three”, in all 14 languages
+better.tab_by_number = "Καρτέλες με αριθμό: «καρτέλα τρία», και στις 14 γλώσσες"
+# en: After a search it goes on at once
+better.after_a_search = "Μετά από μια αναζήτηση συνεχίζει αμέσως"
+
+[news."0.4.84"]
+# en: With two Anas it asks which one, also at “At once”
+better.which_ana = "Αν υπάρχουν δύο Άννες, ρωτά ποια, ακόμη και με το «Αμέσως»"
+
+[news."0.4.83"]
+# en: Yes to all
+new.yes_to_all.says = "Ναι σε όλα"
+# en: It asks no more about that request
+new.yes_to_all.does = "Δεν ρωτά άλλο για αυτό που ζητήσατε"
+# en: When it asks too much
+new.yes_to_all.first = "Όταν ρωτά συνέχεια"
+# en: “At once” no longer stops to ask at each step
+better.at_once_no = "Με το «Αμέσως» δεν ρωτά πια σε κάθε βήμα"
+# en: “Pay” in what you dictate to Claude is no payment any more
+better.pay_dictate_claude = "«Πλήρωσε» σε κείμενο για το Claude δεν είναι πια πληρωμή"
+# en: What you think of Claude’s work gets there with no question
+better.what_you_think = "Λέει στο Claude πώς βρίσκετε τη δουλειά του χωρίς να ρωτά"
+# en: It fills in Figma’s number fields without a stop at each
+better.fills_figma_s = "Γεμίζει αριθμητικά πεδία στο Figma χωρίς στάση στο καθένα"
+
+[news."0.4.82"]
+# en: Do what this note says
+new.this_note_says.says = "Κάνε ό,τι λέει αυτή η σημείωση"
+# en: Step by step, to its end
+new.this_note_says.does = "Βήμα βήμα, ως το τέλος"
+# en: With a note of steps in front
+new.this_note_says.first = "Με σημείωση με βήματα"
+# en: Write to each of these people
+new.write_each_these.says = "Γράψε στον καθένα από αυτούς"
+# en: One yes for all of them
+new.write_each_these.does = "Ένα «ναι» για όλους"
+# en: With three people or more
+new.write_each_these.first = "Από τρία άτομα και πάνω"
+# en: After a stop, “go on” takes up its list where it was
+better.after_stop_go = "Με το «συνέχισε» πιάνει τη λίστα του από εκεί που έμεινε"
+# en: After six tries that fail it stops, and says at what
+better.after_six_tries = "Μετά από έξι αποτυχίες σταματά και λέει πού κόλλησε"
+# en: Its list has up to 40 steps, and says which it left out
+better.list_up_40 = "Η λίστα του έχει έως 40 βήματα, και λέει ποια άφησε έξω"
+
+[news."0.4.81"]
+# en: Short orders run at once in all 14 languages
+new.short_orders_run.does = "Οι σύντομες εντολές εκτελούνται αμέσως και στις 14 γλώσσες"
+# en: “Onglet suivant” and “Nächster Tab” need no Claude
+better.onglet_suivant_nachster = "«Onglet suivant» και «Nächster Tab» χωρίς το Claude"
+# en: “Ouvre Notes” opens the app as soon as you have said it
+better.ouvre_notes_opens = "Το «Ouvre Notes» ανοίγει την εφαρμογή μόλις το πείτε"
+
+[news."0.4.80"]
+# en: All of Dardo is in one window, with a list
+new.all_dardo_window.does = "Όλο το Dardo είναι σε ένα παράθυρο, με μια λίστα"
+# en: What you can say, and what is new, each on a page
+new.can_say_new.does = "Δύο σελίδες: τι μπορείτε να πείτε και τι νέο υπάρχει"
+# en: What it shows can be in English or in Spanish
+new.shows_can_english.does = "Όσα δείχνει μπορούν να είναι στα αγγλικά ή στα ισπανικά"
+# en: Your list stays small in the corner
+new.list_stays_small.does = "Η λίστα σας μένει μικρή στη γωνία"
+# en: “Yes”, “no” and “stop” work in 14 languages
+new.yes_stop_work.does = "Τα «ναι», «όχι» και «σταμάτα» λειτουργούν σε 14 γλώσσες"
+# en: Remember that I use Safari
+new.remember_use_safari.says = "Θυμήσου ότι χρησιμοποιώ Safari"
+# en: It goes by that from then on
+new.remember_use_safari.does = "Έκτοτε το έχει υπόψη"
+# en: With what it should know
+new.remember_use_safari.first = "Με ό,τι θέλετε"
+# en: Turn on Wi-Fi
+new.turn_wi_fi.says = "Ενεργοποίησε το Wi-Fi"
+# en: Presses the switch, if it is off
+new.turn_wi_fi.does = "Μόνο αν είναι κλειστό"
+# en: Where there is one
+new.turn_wi_fi.first = "Όπου υπάρχει διακόπτης"
+# en: Before it pays it asks, and only “yes, pay” is a yes
+better.before_pays_asks = "Πριν πληρώσει ρωτά: μόνο με «ναι, πλήρωσέ το» πληρώνει"
+# en: To send, to pay and to type passwords: a switch for each
+better.send_pay_type = "Αποστολή, πληρωμές, συνθηματικά: διακόπτης για το καθένα"
+# en: Menus go by their name, too: “press Export”
+better.menus_go_their = "Και οι εντολές των μενού με το όνομά τους: «πάτα Εξαγωγή»"
+# en: A button is found by the first line of what it says
+better.button_found_first = "Βρίσκει ένα κουμπί από την πρώτη γραμμή του κειμένου του"
+# en: “Open the camera settings” opens that page of Privacy
+better.open_camera_settings = "«Άνοιξε τις ρυθμίσεις της κάμερας»: πάει κατευθείαν εκεί"
+# en: It waits for a slow page before it says “not sent”
+better.waits_slow_page = "Περιμένει μια αργή σελίδα πριν πει «δεν στάλθηκε»"

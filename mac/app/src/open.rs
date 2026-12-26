@@ -185,6 +185,7 @@ async fn watch(mac: Rc<dyn Mac>, sight: Sight, seen: UnboundedSender<Seen>) {
 
 #[cfg(test)]
 mod tests {
+    use dardo_eyes::Lost;
     use dardo_protocol::NackScope;
     use dardo_protocol::brain::ClientEvent;
     use dardo_system::Point;
@@ -210,7 +211,7 @@ mod tests {
 
     fn lost(again: bool) -> Seen {
         Seen::Lost {
-            why: "it is asleep".into(),
+            why: Lost::Failed,
             again,
         }
     }

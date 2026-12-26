@@ -25,6 +25,7 @@ pub fn is_on() -> bool {
     turned_on(&MainApp)
 }
 
+/// An error is what macOS says of it.
 pub fn set(on: bool) -> Result<(), String> {
     turn(&MainApp, on)
 }
@@ -70,12 +71,8 @@ fn turned_on(item: &impl Item) -> bool {
 
 fn turn(item: &impl Item, on: bool) -> Result<(), String> {
     match (turned_on(item), on) {
-        (false, true) => item
-            .register()
-            .map_err(|why| format!("could not turn on opening at login: {why}")),
-        (true, false) => item
-            .unregister()
-            .map_err(|why| format!("could not turn off opening at login: {why}")),
+        (false, true) => item.register(),
+        (true, false) => item.unregister(),
         _ => Ok(()),
     }
 }
@@ -148,9 +145,8 @@ mod tests {
     #[test]
     fn a_refusal_says_why() {
         let refused = Err("not permitted");
-        let on = turn(&Fake::new(State::Unavailable, refused), true);
-        assert_eq!(on, Err("could not turn on opening at login: not permitted".into()));
-        let off = turn(&Fake::new(State::On, refused), false);
-        assert_eq!(off, Err("could not turn off opening at login: not permitted".into()));
+        for (state, on) in [(State::Unavailable, true), (State::On, false)] {
+            assert_eq!(turn(&Fake::new(state, refused), on), Err("not permitted".into()));
+        }
     }
 }

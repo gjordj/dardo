@@ -26,7 +26,7 @@ fn starting(view: &View) -> String {
     let texts = &texts(view.shown_in).menu_box;
     let download = view.download.as_ref();
     match download.and_then(|download| download.share.as_ref().ok()) {
-        Some(share) => (texts.loading)(100.0 * share),
+        Some(share) => texts.loading(&format!("{:.0}", 100.0 * share)),
         None if view.live_waits.is_some() => texts.unheard.into(),
         None => texts.starting.into(),
     }
@@ -35,7 +35,7 @@ fn starting(view: &View) -> String {
 #[cfg(test)]
 mod tests {
     use dardo_app::{Download, Notice};
-    use dardo_language::Language;
+    use dardo_language::Written;
     use dardo_protocol::Label;
 
     use super::*;
@@ -61,7 +61,7 @@ mod tests {
     #[test]
     fn it_is_in_the_language_that_they_read() {
         let mut view = with(Talk::LiveStarts);
-        view.shown_in = Some(Language::Spanish);
+        view.shown_in = Written::of("es");
         assert_eq!(how(&view), "Arrancando");
         let (spec, share) = (String::new(), Ok(0.624));
         view.download = Some(Download { spec, share });

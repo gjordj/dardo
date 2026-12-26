@@ -18,7 +18,7 @@ pub fn page(view: &View, own: &Own) -> Page {
         rows.extend(things.into_iter().map(|thing| Row::from(line_of(thing, view))));
     }
     if rows.is_empty() {
-        rows.push(label(texts.none).loose());
+        rows.push(label(texts.none_found).loose());
     }
     Page(rows)
 }
@@ -28,7 +28,7 @@ pub(super) fn line_of(thing: &'static Thing, view: &View) -> Phrase {
     let all = texts(view.shown_in);
     let texts = &all.learn;
     let says = match (thing.how, view.settings.talk_key()) {
-        (How::Tried | How::Needs(_), _) => (texts.quoted)(thing.says),
+        (How::Tried | How::Needs(_), _) => thing.quoted(&all.writing),
         (How::Mutes, TalkKey::Keys(theirs)) => theirs.shown(&all.keys.names),
         _ => thing.says.to_owned(),
     };
@@ -43,13 +43,13 @@ pub(super) fn line_of(thing: &'static Thing, view: &View) -> Phrase {
 #[cfg(test)]
 pub(super) mod tests {
     use dardo_app::Shortcut;
-    use dardo_language::{Language, WRITTEN};
+    use dardo_language::Written;
 
     use super::*;
     use crate::page::{Kind, Near};
     use crate::testing::samples;
 
-    pub fn in_language(language: Language) -> View {
+    pub fn in_language(language: Written) -> View {
         View {
             shown_in: Some(language),
             ..View::default()
@@ -65,21 +65,25 @@ pub(super) mod tests {
         lines.collect()
     }
 
-    fn found(search: &str, language: Language) -> Vec<String> {
+    pub fn in_spanish() -> View {
+        in_language(Written::of("es").unwrap())
+    }
+
+    fn found(search: &str, view: &View) -> Vec<String> {
         let own = Own {
             say: search.into(),
             ..Own::default()
         };
-        let page = page(&in_language(language), &own);
+        let page = page(view, &own);
         let says = lines(&page).into_iter().map(|line| line.says.clone());
         says.collect()
     }
 
     #[test]
     fn all_that_one_can_say_is_there_in_groups() {
-        for (language, texts) in WRITTEN {
+        for language in Written::all() {
             let page = page(&in_language(language), &Own::default());
-            let groups = texts.learn.groups;
+            let groups = language.texts().learn.groups;
             let titles: Vec<_> = groups.iter().map(|group| group.title).collect();
             assert_eq!(page.words(), titles);
             let things: usize = groups.iter().map(|group| group.things.len()).sum();
@@ -91,23 +95,25 @@ pub(super) mod tests {
     #[test]
     fn a_search_finds_words_in_either_language_and_without_their_accents() {
         let nothing: [&str; 0] = [];
-        assert_eq!(found("PESTAÑA siguiente", Language::Spanish), ["«Siguiente pestaña»"]);
-        assert_eq!(found("pestana siguiente", Language::English), ["“Next tab”"]);
-        assert_eq!(found("next tab", Language::Spanish), ["«Siguiente pestaña»"]);
-        assert_eq!(found("a trombone", Language::English), nothing);
+        let (english, spanish) = (in_language(Written::ENGLISH), in_spanish());
+        assert_eq!(found("PESTAÑA siguiente", &spanish), ["«Siguiente pestaña»"]);
+        assert_eq!(found("pestana siguiente", &english), ["“Next tab”"]);
+        assert_eq!(found("next tab", &spanish), ["«Siguiente pestaña»"]);
+        assert_eq!(found("a trombone", &english), nothing);
         let own = Own {
             say: "a trombone".into(),
             ..Own::default()
         };
-        let none = page(&in_language(Language::Spanish), &own);
+        let none = page(&spanish, &own);
         assert_eq!(none.words(), ["No hay nada con esas palabras"]);
     }
 
     #[test]
     fn what_can_be_tried_is_asked_for_in_these_words() {
-        for (language, texts) in WRITTEN {
-            let page = page(&in_language(language), &Own::default());
-            let mut asked = vec![];
+        for language in Written::all() {
+            let (page, texts) = (page(&in_language(language), &Own::default()), language.texts());
+            let things = texts.learn.groups.iter().flat_map(|group| group.things);
+            let mut tried = things.filter(|thing| thing.how == How::Tried);
             for line in lines(&page) {
                 let Near::Button(title, press) = &line.near else {
                     continue;
@@ -119,12 +125,13 @@ pub(super) mod tests {
                 let [Wish::Ask(words)] = &wishes[..] else {
                     panic!("{} asks for nothing", line.says);
                 };
-                assert_eq!(line.says, (texts.learn.quoted)(words));
-                asked.push(words.clone());
+                let thing = tried.next().unwrap();
+                assert_eq!(
+                    (words.as_str(), &line.says),
+                    (thing.says, &thing.quoted(&texts.writing))
+                );
             }
-            let things = texts.learn.groups.iter().flat_map(|group| group.things);
-            let tried = things.filter(|thing| thing.how == How::Tried);
-            assert_eq!(asked, tried.map(|thing| thing.says).collect::<Vec<_>>());
+            assert_eq!(tried.next(), None);
         }
     }
 
@@ -135,7 +142,7 @@ pub(super) mod tests {
             let first = lines(&page).into_iter().find(|line| line.says.contains("Control"));
             first.map(|line| line.says.clone())
         };
-        let view = in_language(Language::Spanish);
+        let view = in_spanish();
         assert_eq!(says(&view).as_deref(), Some("Control dos veces"));
         let keys: Shortcut = "control+option+m".parse().unwrap();
         let theirs = samples::with(view, |settings| settings.talk = Some(keys));

@@ -9,6 +9,7 @@ use dardo_kernel::config::{Env, Remembered, SpokenShortcut, SpokenShortcuts, ToD
 use dardo_kernel::online::Online;
 use dardo_kernel::phrases::Phrases;
 use dardo_kernel::shared::Shared;
+use dardo_language::Written;
 use dardo_text::tongue::Tongue;
 
 use crate::choice::Choice;
@@ -34,6 +35,8 @@ pub struct Mind {
     remembered: Remembered,
     /// What the user is told things in now.
     pub tongue: Shared<Tongue>,
+    /// And what the windows are in.
+    pub shown: Shared<Option<Written>>,
     /// What they were at the last choice.
     chosen: Learned,
     /// Nothing is left to do for this choice.
@@ -72,6 +75,7 @@ impl Mind {
             to_do: ToDo::default(),
             remembered: Remembered::default(),
             tongue: Shared::default(),
+            shown: Shared::default(),
             chosen: Learned::default(),
             is_done: false,
         }
@@ -140,6 +144,7 @@ impl Mind {
         config.open = self.open.clone();
         config.online = self.online.clone();
         config.tongue = self.tongue.clone();
+        config.shown = self.shown.clone();
         let config = Rc::new(config);
         Ok(Thinker {
             brain: self.brains.start(config.clone()),

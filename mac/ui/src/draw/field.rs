@@ -4,10 +4,16 @@ use dardo_stage::{letters_as_they_are, spoken};
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2::{MainThreadMarker, MainThreadOnly, define_class, msg_send};
-use objc2_app_kit::{NSAccessibility, NSColor, NSFocusRingType, NSTextField, NSTextFieldDelegate, NSTextView, NSView};
-use objc2_foundation::{NSAttributedString, NSNotification, NSPoint, NSRange, NSRect, NSSize, NSString};
+use objc2_app_kit::{
+    NSAccessibility, NSColor, NSFocusRingType, NSMutableParagraphStyle, NSParagraphStyleAttributeName, NSTextAlignment,
+    NSTextField, NSTextFieldDelegate, NSTextView, NSView,
+};
+use objc2_foundation::{
+    NSAttributedString, NSMutableAttributedString, NSNotification, NSPoint, NSRange, NSRect, NSSize, NSString,
+};
 
 use super::look::{INK, PALE, Theme, lit};
+use super::mirror::is_from_right;
 use super::pictured::pictured;
 use super::well::Well;
 use super::words::Setting;
@@ -108,7 +114,34 @@ pub fn make(tells: &ProtocolObject<dyn NSTextFieldDelegate>, mtm: MainThreadMark
     field.setFont(Some(&font));
     // SAFETY: whoever has the field has whom it tells, too.
     unsafe { field.setDelegate(Some(tells)) };
+    begin(&field);
     field.into_super()
+}
+
+/// What is in it begins where one begins to read. AppKit asks for that by itself: what one
+/// writes goes by the field, and its hint by what that says of itself.
+pub fn begin(field: &NSTextField) {
+    field.setAlignment(side(field));
+    if let Some(hint) = field.placeholderAttributedString() {
+        field.setPlaceholderAttributedString(Some(&at_its_side(&hint, field)));
+    }
+}
+
+fn side(field: &NSTextField) -> NSTextAlignment {
+    match is_from_right(field) {
+        true => NSTextAlignment::Right,
+        false => NSTextAlignment::Natural,
+    }
+}
+
+fn at_its_side(hint: &NSAttributedString, field: &NSTextField) -> Retained<NSAttributedString> {
+    let style = NSMutableParagraphStyle::new();
+    style.setAlignment(side(field));
+    let all = NSMutableAttributedString::new();
+    all.appendAttributedString(hint);
+    // SAFETY: the value is what this name asks for, and the range is all of the text.
+    unsafe { all.addAttribute_value_range(NSParagraphStyleAttributeName, &style, NSRange::new(0, all.length())) };
+    all.into_super()
 }
 
 /// `hint`: there while it is empty.
@@ -119,7 +152,7 @@ pub fn show(field: &NSTextField, text: &str, hint: &str) {
             goes_on(field);
         }
     }
-    field.setPlaceholderAttributedString(Some(&drawn(hint)));
+    field.setPlaceholderAttributedString(Some(&at_its_side(&drawn(hint), field)));
     field.setAccessibilityPlaceholderValue(Some(&NSString::from_str(&spoken(hint))));
 }
 

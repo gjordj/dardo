@@ -225,8 +225,9 @@ recordings through both, one after the other, on a Mac with other work to do:
 | Parakeet v3 | 44 ms (96) | 69 ms (171) | 1,115 MB | 1,323 MB |
 
 **Two languages.** Cohere's model has to be told which language it hears. Dardo
-lets it write in each language of your Mac and keeps the text it is surest of. Wrong
-words when it is told one, when it finds out by itself, and with both:
+lets it write in each language of your Mac, and in that of its windows if you chose
+another, and keeps the text it is surest of. Wrong words when it is told one, when it
+finds out by itself, and with both:
 
 | | Spanish | English | By itself | Both |
 |---|---:|---:|---:|---:|

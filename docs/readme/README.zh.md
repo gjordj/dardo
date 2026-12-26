@@ -16,6 +16,7 @@
   <a href="#install"><img src="https://img.shields.io/badge/notarized-by%20Apple-555" alt="已通过 Apple 公证"></a>
   <a href="../../ARCHITECTURE.md"><img src="https://img.shields.io/badge/written%20in-Rust-555" alt="用 Rust 编写"></a>
   <a href="../../LICENSE"><img src="https://img.shields.io/github/license/manurueda/dardo?label=licence&color=555" alt="MIT 许可证"></a>
+  <a href="https://www.opensourcealternatives.to"><img src="https://www.opensourcealternatives.to/badge-osa.svg" alt="As seen on Open Source Alternatives" height="20"></a>
 </p>
 
 <p align="center">
@@ -77,7 +78,7 @@ Dardo 没有额度这回事。而且它的每一行代码，你都可以先读�
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/zh/write-dark.webp"><img src="../../assets/readme/zh/write-light.webp" alt="你动嘴 它打字" width="410"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/zh/mouse-dark.webp"><img src="../../assets/readme/zh/mouse-light.webp" alt="它忙它的 鼠标归你" width="410"></picture>
 
-哪个应用都行，光标在哪儿就打在哪儿。然后说一声“发出去”。<br>打开 **Work behind my windows**（在我的窗口后面干活），接着忙你的就好。
+哪个应用都行，光标在哪儿就打在哪儿。然后说一声“发出去”。<br>打开**在我的窗口后面干活**，接着忙你的就好。
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/zh/cancel-dark.webp"><img src="../../assets/readme/zh/cancel-light.webp" alt="给你三秒 改主意还来得及" width="830"></picture>
 
@@ -85,7 +86,7 @@ Dardo 没有额度这回事。而且它的每一行代码，你都可以先读�
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/zh/pay-dark.webp"><img src="../../assets/readme/zh/pay-light.webp" alt="你没说要花的 它一分都不花" width="830"></picture>
 
-它告诉你多少钱、付给谁，然后等着。只有“好的，确认付款”才会付钱，因为光一句“好的”，可能是说给屋里别人听的。嫌它多问这一句？在设置里打开 **Pay**（付款），你让它买的东西，三秒后就直接付了。要是看不出上一笔付没付成，它会先问你，再重新付。
+它告诉你多少钱、付给谁，然后等着。只有“好的，确认付款”才会付钱，因为光一句“好的”，可能是说给屋里别人听的。嫌它多问这一句？在设置里打开**付款**，你让它买的东西，三秒后就直接付了。要是看不出上一笔付没付成，它会先问你，再重新付。
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/zh/word-dark.webp"><img src="../../assets/readme/zh/word-light.webp" alt="一个词就够了" width="410"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/zh/where-dark.webp"><img src="../../assets/readme/zh/where-light.webp" alt="找不到？ 它指给你看" width="410"></picture>
 
@@ -103,7 +104,7 @@ Dardo 没有额度这回事。而且它的每一行代码，你都可以先读�
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/zh/window-dark.webp"><img src="../../assets/readme/zh/window-light.webp" alt="它的窗口，停在“你可以说什么”这一页：左边是页面列表，右边是可以说的话，每句都写着有什么用，还有一个试用按钮" width="830"></picture>
 
-点面板里的 **Settings**（设置）就能打开它。你可以说的话都在里面，很多句旁边还有按钮，点一下就能试。你教它的词、你的快捷口令、每个新版本带来了什么，还有你让它做过的每一件事，一步一步，也都在里面。
+点面板里的**设置**就能打开它。你可以说的话都在里面，很多句旁边还有按钮，点一下就能试。你教它的词、你的快捷口令、每个新版本带来了什么，还有你让它做过的每一件事，一步一步，也都在里面。
 
 </div>
 
@@ -162,7 +163,7 @@ Dardo 没有额度这回事。而且它的每一行代码，你都可以先读�
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/zh/jobs-dark.webp"><img src="../../assets/readme/zh/jobs-light.webp" alt="做完一整件事要多久：从你说完最后一个字，到 Dardo 说做好了。往下翻：0.4 秒。告诉 Ana 我晚十分钟到：1.5 秒。这里哪儿能改地址：1.5 秒。明天能到的里面，挑最便宜的放进购物车：1.7 秒。把这道数独解了：9.3 秒。把 Laura 说的那个会加到我的日历里：11.5 秒。买最便宜的低因咖啡，一袋，把钱付了：12.1 秒。给这里聊 AI 的四位博主发私信：14.6 秒" width="830"></picture></p>
 
-从你说完最后一个字，到它说做好了为止。付款那次，**Pay** 是打开的：你还能说“取消”的那三秒，也算在里面。四条私信也算在里面，每一条都聊到了那个人发过的东西。这些话是电脑合成的声音用英语说的，页面是我们自己做的，所以没有人收到私信，也没有花出去一分钱。
+从你说完最后一个字，到它说做好了为止。付款那次，**付款**是打开的：你还能说“取消”的那三秒，也算在里面。四条私信也算在里面，每一条都聊到了那个人发过的东西。这些话是电脑合成的声音用英语说的，页面是我们自己做的，所以没有人收到私信，也没有花出去一分钱。
 
 ### 跟别家的比呢？
 
@@ -185,10 +186,10 @@ Dardo 没有额度这回事。而且它的每一行代码，你都可以先读�
 ## 接下来怎么做
 
 1. [下载 Dardo](https://github.com/manurueda/dardo/releases/latest/download/Dardo-for-Mac.zip)，把它拖进“应用程序”。
-2. 打开它，点 **Allow**（允许）。macOS 会问你，它能不能听你说话、替你点击和打字、看你的屏幕。
+2. 打开它，点**允许**。macOS 会问你，它能不能听你说话、替你点击和打字、看你的屏幕。
 3. 等它的耳朵到货：一个 481 MB 的语音模型。然后说“打开备忘录”。
 
-不喜欢的话，在面板里点 **Quit**（退出），再把 Dardo 拖进废纸篓。[终端里的一行命令](#remove-it)会把剩下的也删掉。
+不喜欢的话，在面板里点**退出**，再把 Dardo 拖进废纸篓。[终端里的一行命令](#remove-it)会把剩下的也删掉。
 
 Manu
 
@@ -268,8 +269,8 @@ When it is ready, the user says "open Notes", and Notes opens.
 
 ### 卸载
 
-1. 如果你在它的设置里打开过 **Open at login**（登录时打开），先关掉。
-2. 在面板里点 **Quit**，再把 Dardo 从“应用程序”拖进废纸篓。
+1. 如果你在它的设置里打开过**登录时打开**，先关掉。
+2. 在面板里点**退出**，再把 Dardo 从“应用程序”拖进废纸篓。
 3. macOS 的“系统设置 > 隐私与安全”里还留着它的名字，在麦克风、点击和打字、屏幕这几个列表里。在那里移除它，或者关掉。
 4. 用下面这一行，删掉它留下的东西。第一个文件夹里是它的设置、它的记忆和语音模型；第二个是使用记录，你让它留过才有；第三个是你写在 `config.toml` 里的内容。
 
@@ -325,17 +326,17 @@ Ollama 的开源模型里，Dardo 优先用 `qwen3-vl:4b-instruct`。还没有�
 
 **它比 Claude Code 里的 computer use（操作电脑）好吗？** 它是专为语音操作做的，在浏览器和终端里也能点击、打字。处理文件和代码，Claude Code 更好。还没有人拿两边掐表比过。
 
-**我能打字给它吗？** 在应用里不行。在 Claude Code 里可以：先在设置里打开 **Let other programs use Dardo**（让其他程序使用 Dardo），再写“让 Dardo 打开预算表，告诉我总额”。
+**我能打字给它吗？** 在应用里不行。在 Claude Code 里可以：先在设置里打开**让其他程序使用 Dardo**，再写“让 Dardo 打开预算表，告诉我总额”。
 
 **说话的时候要按住一个键吗？** 用 Claude 就不用：它一直听着，直到你关掉麦克风。
 
 **屋里每个人说话，它都听吗？** 都听。它分不出哪个声音是你的。别人说话的时候，关掉麦克风：按两下 Control。手上的事它会做完，你半小时之内回来，它还记得刚才跟你说到哪儿了。
 
-**它听得懂哪些语言？** 十四种：中文、英语、西班牙语、法语、德语、意大利语、葡萄牙语、荷兰语、波兰语、希腊语、阿拉伯语、越南语、日语和韩语。短指令，还有“好的”“不要”“停”，用哪种语言说都不需要 Claude。我整天用英语和西班牙语跟它说话。另外十二种，包括中文，它只听过[电脑合成的声音](../../BENCHMARKS.md#short-orders-in-other-languages)（英文页面），所以请告诉我，它听你说话听得怎么样。它的窗口只有英文和西班牙文：跟着你的 Mac 走，中文的 Mac 上就是英文，也可以在设置里选。
+**它听得懂哪些语言？** 十四种：中文、英语、西班牙语、法语、德语、意大利语、葡萄牙语、荷兰语、波兰语、希腊语、阿拉伯语、越南语、日语和韩语。短指令，还有“好的”“不要”“停”，用哪种语言说都不需要 Claude。我整天用英语和西班牙语跟它说话。另外十二种，包括中文，它只听过[电脑合成的声音](../../BENCHMARKS.md#short-orders-in-other-languages)（英文页面），所以请告诉我，它听你说话听得怎么样。它的窗口有 50 种语言：跟着你的 Mac 走，也可以在设置里选。
 
 **它会记得我吗？** 你让它记的，它才记：“记住我的终端是 Ghostty”。问它“关于我，你都记得什么？”，它会全部告诉你；说“全部忘掉”，就都没了。这些写在你 Mac 上的一个文件里，Claude 会连同你说的话一起读。记住了不等于批准了：付款还是要等你开口。
 
-**为什么有第二个箭头跟着我的指针？** 那就是 Dardo。看它的光，就知道它听不听得见你。想让它有话说的时候才出来，就在设置里关掉 **Show the arrow beside my mouse**（在鼠标旁边显示箭头）。
+**为什么有第二个箭头跟着我的指针？** 那就是 Dardo。看它的光，就知道它听不听得见你。想让它有话说的时候才出来，就在设置里关掉**在鼠标旁边显示箭头**。
 
 **有 Windows 或 Linux 版吗？** 两个都有了第一个预览版，在终端里用：你打字，语音还没有。放到自己的电脑上用起来怎么样，还没有人告诉过我们。[你可以来当第一个](../../docs/preview.md)（英文）。
 
@@ -360,9 +361,9 @@ Dardo 只跟这几家联系，再没有别人：
 - 你开口要的，它直接做，不再多问。
 - 你没提过的，它先说一声，等三秒。说“取消”，点一下那个词，或者按 Esc。
 - **钱**要等你说“好的，确认付款”。你找银行卡要多久，它就等多久。
-- **发给三个人或更多人的消息**要等你一句“好的”，一句管全部。
-- **“我不是机器人”** 由你来勾选。Dardo 会把那个框指给你看，等你勾好再接着做。
-- 有三个开关，管的是它可以不问你就做什么：**Send messages**（发消息）开着，**Pay** 和 **Type passwords**（输入密码）关着。
+- **发给三个人或更多人的消息**要等你一句“好的”，一句管全部；收信人全是你自己点名的，就不用等。“不要发给 Theo”什么时候说都算数。
+- “**我不是机器人**”由你来勾选。Dardo 会把那个框指给你看，等你勾好再接着做。
+- 有三个开关，管的是它可以不问你就做什么：**发消息**开着，**付款**和**输入密码**关着。
 - 你一碰鼠标或键盘，它就停下，除非它正在你的窗口后面干活。
 - 最后它会再看一遍屏幕。看不出成没成，它就直说。
 - 它从不锁定 Mac，不替你退出登录，也不强制退出应用。

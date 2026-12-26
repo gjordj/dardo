@@ -1,7 +1,6 @@
 //! Times in words, for whoever looks at them now.
 
-use dardo_language::clock::Texts;
-use dardo_language::{Language, texts};
+use dardo_language::{Texts, Written, texts};
 
 const DAY: f64 = 86_400.0;
 
@@ -15,7 +14,7 @@ pub struct Clock {
     /// The user reads 3 in the afternoon as "3:00 PM".
     pub is_twelve_hours: bool,
     /// And the words around it in this one.
-    pub language: Option<Language>,
+    pub language: Option<Written>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -41,8 +40,8 @@ impl Clock {
 
     pub fn day_name(&self, then: f64) -> String {
         match self.day(then) {
-            Day::Today => self.texts().today.into(),
-            Day::Yesterday => self.texts().yesterday.into(),
+            Day::Today => self.texts().clock.today.into(),
+            Day::Yesterday => self.texts().clock.yesterday.into(),
             Day::Earlier => self.date_name(then),
         }
     }
@@ -50,43 +49,45 @@ impl Clock {
     /// For whoever reads it on another day.
     pub fn date_name(&self, then: f64) -> String {
         let (day, month) = day_and_month(self.date(then));
-        (self.texts().date)(day, month)
+        self.texts().writing.short_date(day, month)
     }
 
     pub fn time(&self, then: f64) -> String {
-        let minutes = (self.here(then).rem_euclid(DAY) / 60.0) as u32;
-        let (hour, minute) = (minutes / 60, minutes % 60);
-        match self.is_twelve_hours {
-            true => (self.texts().twelve_hours)(hour, minute),
-            false => format!("{hour}:{minute:02}"),
-        }
+        let [hour, minute] = self.hour_and_minute(then);
+        self.texts().writing.time(hour, minute, self.is_twelve_hours)
     }
 
-    /// "until Monday 7:00". Of today it is only the hour.
+    /// "until Monday 07:00". Of today it is only the hour.
     pub fn until(&self, then: f64) -> String {
         let date = self.date(then);
         // The first day of 1970 was a Thursday.
         let day = (date != self.today()).then(|| (date + 3).rem_euclid(7) as usize);
-        (self.texts().until)(day, &self.time(then))
+        self.texts()
+            .until(day, self.hour_and_minute(then), self.is_twelve_hours)
     }
 
     /// How long something was.
     pub fn took(&self, seconds: f64) -> String {
-        let texts = self.texts();
+        let Texts { writing, clock, .. } = self.texts();
         // What rounds up to the next unit is said in it.
         if seconds < 9.95 {
-            (texts.tenths)(seconds)
+            clock.seconds(&writing.number(seconds, 1))
         } else if seconds < 59.5 {
-            (texts.seconds)(seconds)
+            clock.seconds(&writing.number(seconds, 0))
         } else if seconds < 3570.0 {
-            (texts.minutes)(seconds / 60.0)
+            clock.minutes(&writing.number(seconds / 60.0, 0))
         } else {
-            (texts.hours)(seconds / 3600.0)
+            clock.hours(&writing.number(seconds / 3600.0, 0))
         }
     }
 
     fn texts(&self) -> &'static Texts {
-        &texts(self.language).clock
+        texts(self.language)
+    }
+
+    fn hour_and_minute(&self, then: f64) -> [u32; 2] {
+        let minutes = (self.here(then).rem_euclid(DAY) / 60.0) as u32;
+        [minutes / 60, minutes % 60]
     }
 
     fn here(&self, then: f64) -> f64 {
@@ -130,7 +131,7 @@ mod tests {
 
     fn in_spanish(clock: Clock) -> Clock {
         Clock {
-            language: Some(Language::Spanish),
+            language: Written::of("es"),
             ..clock
         }
     }
@@ -144,7 +145,7 @@ mod tests {
         assert_eq!(clock.day(midnight - 1.0), Day::Yesterday);
         assert_eq!(clock.day(midnight - DAY - 1.0), Day::Earlier);
         assert_eq!(clock.day_name(midnight - 1.0), "Yesterday");
-        assert_eq!(clock.day_name(midnight - DAY - 1.0), "20 Dec");
+        assert_eq!(clock.day_name(midnight - DAY - 1.0), "Dec 20");
         let clock = in_spanish(clock);
         assert_eq!(clock.day_name(NOW), "Hoy");
         assert_eq!(clock.day_name(midnight - 1.0), "Ayer");
@@ -170,7 +171,7 @@ mod tests {
         assert_eq!(new_york.time(NOW), "10:04 AM");
         assert_eq!(in_spanish(new_york).time(NOW), "10:04 a. m.");
         assert_eq!(new_york.time(1_782_057_600.0), "12:00 PM");
-        assert_eq!(new_york.day_name(1_782_057_600.0), "21 Jun");
+        assert_eq!(new_york.day_name(1_782_057_600.0), "Jun 21");
     }
 
     #[test]
@@ -180,9 +181,9 @@ mod tests {
         // It is Tuesday, and midnight is in 7 hours and 56 minutes.
         let midnight = NOW + 8.0 * HOUR - 4.0 * 60.0;
         assert_eq!(clock.until(midnight - 60.0), "until 23:59");
-        assert_eq!(clock.until(midnight), "until Wednesday 0:00");
+        assert_eq!(clock.until(midnight), "until Wednesday 00:00");
         let monday = midnight + 5.0 * DAY + 7.0 * HOUR;
-        assert_eq!(clock.until(monday), "until Monday 7:00");
+        assert_eq!(clock.until(monday), "until Monday 07:00");
         assert_eq!(in_spanish(clock).until(monday), "hasta el lunes a las 7:00");
         let new_york = Clock {
             offset: |_| -5.0 * HOUR,
@@ -219,7 +220,7 @@ mod tests {
             (20_088, 31, "Dec"),
         ] {
             let name = madrid().date_name(date as f64 * DAY);
-            assert_eq!(name, format!("{day} {month}"));
+            assert_eq!(name, format!("{month} {day}"));
         }
     }
 }

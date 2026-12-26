@@ -2,6 +2,7 @@
 //! thread of its own: a device takes its time to open, and the thread that the
 //! Mac calls with the sound only leaves it in a ring.
 
+use std::fmt;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::{self, Thread};
@@ -34,7 +35,33 @@ pub enum Heard {
     /// comes when it is open again, or from another device.
     Shut,
     /// It does not hear any more, and why.
-    Lost(String),
+    Lost(Lost),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Lost {
+    /// This Mac has none, such as a Mac mini.
+    NoMicrophone,
+    Gone,
+    /// It does not open, and what the Mac says of that.
+    Shut(String),
+    /// It gives sound in a format of its own.
+    Strange,
+    /// No sound comes from it.
+    Silent,
+}
+
+/// For the diary.
+impl fmt::Display for Lost {
+    fn fmt(&self, to: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Lost::NoMicrophone => to.write_str("there is none"),
+            Lost::Gone => to.write_str("it is gone"),
+            Lost::Shut(why) => write!(to, "it does not open: {why}"),
+            Lost::Strange => to.write_str("it gives sound in a format of its own"),
+            Lost::Silent => to.write_str("no sound comes from it"),
+        }
+    }
 }
 
 /// Open for as long as this lives. macOS shows its orange dot meanwhile.
@@ -70,7 +97,7 @@ pub trait Inputs: Send + 'static {
 
     /// Rings the bell when there is enough sound in the ring, and when
     /// something changed.
-    fn open(&self, input: Option<&str>, bell: &Bell) -> Result<Line<Self::Device>, String>;
+    fn open(&self, input: Option<&str>, bell: &Bell) -> Result<Line<Self::Device>, Lost>;
 
     /// Whether `open` would give the same again.
     fn is_current(&self, device: &Self::Device, input: Option<&str>) -> bool;
@@ -148,7 +175,7 @@ fn listen<I: Inputs>(inputs: I, input: Option<&str>, patience: Duration) -> (Mic
             signals,
         }),
         Err(why) => {
-            let _ = told.send(Heard::Lost(why.to_string()));
+            let _ = told.send(Heard::Lost(Lost::Shut(why.to_string())));
             None
         }
     };
@@ -179,7 +206,7 @@ impl<I: Inputs> Listener<I> {
     }
 
     /// Until it is closed, or there is nothing left to open.
-    fn listen(&mut self, patience: Duration) -> Result<(), String> {
+    fn listen(&mut self, patience: Duration) -> Result<(), Lost> {
         let mut line = self.inputs.open(self.input.as_deref(), &self.bell)?;
         self.begin(&line, Link::new(line.rate));
         loop {
@@ -217,7 +244,7 @@ impl<I: Inputs> Listener<I> {
         self.link.is_over() && self.inputs.is_wireless(&line.device)
     }
 
-    fn open_again(&self, patience: Duration) -> Result<Line<I::Device>, String> {
+    fn open_again(&self, patience: Duration) -> Result<Line<I::Device>, Lost> {
         let since = Instant::now();
         loop {
             let line = self.inputs.open(self.input.as_deref(), &self.bell);
@@ -291,7 +318,7 @@ mod tests {
 
     use super::*;
 
-    type There = Result<(&'static str, u32), &'static str>;
+    type There = Result<(&'static str, u32), Lost>;
 
     /// Microphones that hear what a test says.
     #[derive(Clone)]
@@ -341,7 +368,7 @@ mod tests {
         }
 
         fn now(&self) -> There {
-            *self.now.lock().unwrap_or_else(PoisonError::into_inner)
+            self.now.lock().unwrap_or_else(PoisonError::into_inner).clone()
         }
 
         fn becomes(&self, now: There) {
@@ -352,12 +379,10 @@ mod tests {
     impl Inputs for Fake {
         type Device = Device;
 
-        fn open(&self, _: Option<&str>, bell: &Bell) -> Result<Line<Device>, String> {
-            let now = self.now();
-            let Ok(is) = now else {
+        fn open(&self, _: Option<&str>, bell: &Bell) -> Result<Line<Device>, Lost> {
+            let is = self.now().inspect_err(|_| {
                 let _ = self.events.send(Event::Refused);
-                return Err(now.unwrap_err().into());
-            };
+            })?;
             let ring = Arc::new(Ring::new(is.1 as usize));
             let _ = self.events.send(Event::Opened(Test {
                 name: is.0,
@@ -402,7 +427,7 @@ mod tests {
     }
 
     /// How long each piece of sound is, until there is no more or it is lost.
-    fn rest(heard: &mut UnboundedReceiver<Heard>) -> (Vec<usize>, Option<String>) {
+    fn rest(heard: &mut UnboundedReceiver<Heard>) -> (Vec<usize>, Option<Lost>) {
         let mut lengths = Vec::new();
         while let Some(heard) = heard.blocking_recv() {
             match heard {
@@ -613,9 +638,9 @@ mod tests {
 
     #[test]
     fn without_a_microphone_it_says_so_at_once() {
-        let (fake, _events) = Fake::new(Err("there is no microphone"));
+        let (fake, _events) = Fake::new(Err(Lost::NoMicrophone));
         let (_microphone, mut heard) = listen(fake, None, PATIENCE);
-        assert_eq!(rest(&mut heard), (vec![], Some("there is no microphone".into())));
+        assert_eq!(rest(&mut heard), (vec![], Some(Lost::NoMicrophone)));
         assert_eq!(heard.blocking_recv(), None);
     }
 
@@ -624,7 +649,7 @@ mod tests {
         let (fake, events) = Fake::new(Ok(("desk", 48_000)));
         let (_microphone, _heard) = listen(fake.clone(), None, Duration::from_secs(600));
         let desk = opened(&events);
-        fake.becomes(Err("there is no microphone"));
+        fake.becomes(Err(Lost::NoMicrophone));
         desk.bell.changed();
         assert!(is_closed(&events, "desk"));
         assert!(matches!(events.recv(), Ok(Event::Refused)));
@@ -639,9 +664,9 @@ mod tests {
         let (_microphone, mut heard) = listen(fake.clone(), None, Duration::ZERO);
         let desk = opened(&events);
         desk.ring.write([0.1; 4_800]);
-        fake.becomes(Err("it does not open"));
+        fake.becomes(Err(Lost::Strange));
         desk.bell.changed();
-        assert_eq!(rest(&mut heard), (vec![960, 960, 480], Some("it does not open".into())));
+        assert_eq!(rest(&mut heard), (vec![960, 960, 480], Some(Lost::Strange)));
         assert_eq!(heard.blocking_recv(), None);
     }
 

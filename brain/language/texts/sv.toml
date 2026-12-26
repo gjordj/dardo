@@ -1,0 +1,1811 @@
+# As to a friend, with “du”.
+
+[language]
+name = "Svenska"
+quotes = "”{text}”"
+comma = ", "
+and = "{before} och {last}"
+sentences = "{one} {another}"
+decimal = ","
+date = "{day} {month}"
+date_with_year = "{day} {month} {year}"
+months = ["januari", "februari", "mars", "april", "maj", "juni", "juli", "augusti", "september", "oktober", "november", "december"]
+short_date = "{day} {month}"
+short_months = ["jan.", "feb.", "mars", "apr.", "maj", "juni", "juli", "aug.", "sep.", "okt.", "nov.", "dec."]
+time = "{hh}:{minute}"
+time_of_twelve = "{hour}:{minute} {half}"
+halves = ["fm", "em"]
+
+[language.forms]
+one = "n = 1"
+
+[first_steps]
+# en: Tell your Mac what to do
+title = "Säg åt din Mac vad den ska göra"
+
+# en: Think with Claude Code
+think = "Tänka med Claude Code"
+# en: Hear you
+hear = "Höra dig"
+# en: Click and type for you
+act = "Klicka och skriva åt dig"
+# en: See your screen
+see = "Se din skärm"
+# en: What is sent
+what_is_sent = "Vad som skickas"
+
+# en: Install
+install = "Installera"
+# en: Install Claude Code
+install_claude = "Installera Claude Code"
+# en: Sign in
+sign_in = "Logga in"
+# en: Allow
+allow = "Tillåt"
+# en: Open System Settings
+open_system_settings = "Öppna Systeminställningar"
+# en: Restart Dardo
+restart = "Starta om Dardo"
+
+[menu_box]
+# en: Starting
+starting = "Startar"
+# en: Loading, {percent}%
+loading = "Läser in, {percent} %"
+# en: Needs you
+needs_you = "Behöver dig"
+# en: No internet
+offline = "Inget internet"
+# en: Muted
+muted = "Mikrofonen är av"
+# en: Can't hear you
+unheard = "Hör dig inte"
+# en: Listening
+listening = "Lyssnar"
+# en: Thinking
+thinking = "Tänker"
+# en: Working
+working = "Arbetar"
+# en: Waiting for you
+waits_for_you = "Väntar på dig"
+# en: Paused
+paused = "Pausad"
+
+# en: Live
+live = "Lyssna"
+# en: Press the keys
+press_the_keys = "Tryck på tangenterna"
+# en: Try again
+try_again = "Försök igen"
+# en: Read
+read = "Läs"
+# en: Say “open Notes”
+say_something = "Säg ”open Notes” (öppna Anteckningar)"
+# en: Work behind my windows
+works_behind = "Arbeta bakom mina fönster"
+# en: Recording your voice
+records = "Spelar in din röst"
+# en: Settings
+settings = "Inställningar"
+# en: Open the settings
+open_the_settings = "Öppna inställningarna"
+# en: Quit
+quit = "Avsluta"
+
+# en: Tokens today
+tokens = "Tokens idag"
+# en: {read} in, {written} out
+tokens_used = "{read} in, {written} ut"
+# en: {read} in, {written} out, about {cost}
+tokens_used_and_cost = "{read} in, {written} ut, cirka {cost}"
+# en: ${number}
+tokens_cost = "{number} $"
+# en: {tokens} of what it read came from the cache.
+tokens_cached = "{tokens} av det lästa kom från cachen."
+# en: At API prices.
+tokens_price = "Till API-priser."
+# en: At API prices. Your plan covers it.
+tokens_price_on_a_plan = "Till API-priser. Det ingår i ditt abonnemang."
+
+[light]
+# en: Lit: I hear you
+hears = "Ljuset är tänt: jag hör dig"
+# en: This light: I'm thinking
+thinks = "Det här ljuset: jag tänker"
+# en: Red wifi: no internet. I'll go on when it's back.
+offline = "Röd wifi-symbol: inget internet. Jag fortsätter när det är tillbaka."
+# en: Dim: I'm muted. Press {drawn_keys} to talk.
+muted = "Dämpat ljus: min mikrofon är av. Tryck på {drawn_keys} för att prata."
+
+[limits]
+# en: {percent}%
+percent = "{percent} %"
+# en: {percent}% used, {until}
+used = "{percent} % använt, {until}"
+# en: Claude usage: {percent}% of this week, {until}
+of_the_week = "Claude-användning: {percent} % av veckogränsen, {until}"
+# en: Claude usage: {percent}% of this hour, {until}
+of_hours.one = "Claude-användning: {percent} % av gränsen för den här timmen, {until}"
+# en: Claude usage: {percent}% of these {count} hours, {until}
+of_hours.other = "Claude-användning: {percent} % av gränsen för de här {count} timmarna, {until}"
+# en: Show my Claude usage in the menu bar
+shows = "Visa min Claude-användning i menyraden"
+# en: Only with a Claude plan
+no_plan = "Bara med ett Claude-abonnemang"
+
+[notices]
+# en: Turn on Screen Recording for Dardo
+screen.short = "Slå på Skärminspelning för Dardo"
+# en: Dardo cannot see the screen. In System Settings > Privacy & Security > Screen & System Audio Recording, turn on Dardo (not your terminal), then quit and reopen Dardo. Already on? Remove it there with - and add this copy with +.
+screen.full = "Dardo kan inte se skärmen. Slå på Dardo (inte din terminal) i Systeminställningar > Integritet och säkerhet > Skärm- och systemljudsinspelning. Avsluta sedan Dardo och öppna den igen. Är den redan på? Ta bort den där med - och lägg till den här kopian med +."
+# en: Turn on Accessibility for Dardo
+accessibility.short = "Slå på Hjälpmedel för Dardo"
+# en: Dardo cannot read or use other apps, so no screen is sent and nothing is clicked or typed. In System Settings > Privacy & Security > Accessibility (since macOS 27.3: System & App Protection Override), turn on Dardo (not your terminal). Already on? Remove it there with - and add this copy with +.
+accessibility.full = "Dardo kan inte läsa eller använda andra appar. Därför skickas inte din skärm, och ingenting klickas eller skrivs. Slå på Dardo (inte din terminal) i Systeminställningar > Integritet och säkerhet > Hjälpmedel (från macOS 27.3: System & App Protection Override). Är den redan på? Ta bort den där med - och lägg till den här kopian med +."
+# en: Turn on Microphone for Dardo
+microphone.short = "Slå på Mikrofon för Dardo"
+# en: Dardo cannot hear you. In System Settings > Privacy & Security > Microphone, turn on Dardo.
+microphone.full = "Dardo kan inte höra dig. Slå på Dardo i Systeminställningar > Integritet och säkerhet > Mikrofon."
+# en: Dardo may use only the apps you chose
+some_apps_only.short = "Dardo får bara använda valda appar"
+# en: macOS lets Dardo use only the apps you chose, and what it types may get lost. Allow it the whole Mac in System Settings > Privacy & Security > System & App Protection Override, or turn on “Work behind my windows” in the menu to work in one of those apps.
+some_apps_only.full = "macOS låter Dardo bara använda de appar du har valt, och det den skriver kan gå förlorat. Ge den tillgång till hela Macen i Systeminställningar > Integritet och säkerhet > System & App Protection Override. Eller slå på ”Arbeta bakom mina fönster” i menyn, så arbetar den i en av de apparna."
+# en: Dardo could not stop for you
+cannot_be_stopped = "Du skulle inte kunna stoppa Dardo"
+# en: Your settings file has a mistake
+settings_file = "Det är något fel i din inställningsfil"
+# en: The model does not start
+model = "Modellen startar inte"
+# en: {who} is not ready
+not_ready = "{who} är inte redo"
+# en: Dardo cannot see the screen
+sees_nothing = "Dardo kan inte se skärmen"
+# en: Dardo stopped
+stopped = "Dardo har stannat"
+# en: Dardo stopped. It starts again by itself.
+stopped_because.none = "Dardo har stannat. Den startar om av sig själv."
+# en: Dardo stopped. {why} It starts again by itself.
+stopped_because.other = "Dardo har stannat. {why} Den startar om av sig själv."
+
+# en: I can't hear you: the lid is closed
+lid.short = "Jag kan inte höra dig: locket är stängt"
+# en: With the lid closed, this Mac turns its own microphone off. Connect a headset, pick another microphone in Settings, or open the lid.
+lid.full = "När locket är stängt slår den här Macen av sin egen mikrofon. Anslut ett headset, välj en annan mikrofon i Inställningar eller öppna locket."
+# en: This Mac has no microphone: connect one
+no_microphone.short = "Din Mac har ingen mikrofon: anslut en"
+# en: This Mac has no microphone. Connect one, or a headset that has one.
+no_microphone.full = "Den här Macen har ingen mikrofon. Anslut en, eller ett headset med mikrofon."
+# en: No microphone audio
+no_sound = "Det kommer inget ljud från mikrofonen"
+# en: Microphone stopped
+microphone_stopped.short = "Mikrofonen har slutat fungera"
+# en: The microphone stopped: {why}.
+microphone_stopped.full = "Mikrofonen har slutat fungera: {why}."
+# en: it is gone
+microphone_is_gone = "den är borta"
+# en: it does not open
+microphone_is_shut = "den går inte att slå på"
+# en: no sound comes from it
+microphone_is_silent = "det kommer inget ljud från den"
+# en: it gives sound in a format of its own
+microphone_is_strange = "den ger ljud i ett eget format"
+# en: Live waits for the microphone
+waits_for_microphone.short = "Jag väntar på mikrofonen"
+# en: The microphone stopped: {why}. Live goes on when it is back.
+waits_for_microphone.full = "Mikrofonen har slutat fungera: {why}. Jag lyssnar vidare när den är tillbaka."
+# en: Live waits for its speech model
+waits_for_speech_model.short = "Jag väntar på taligenkänningen"
+# en: The speech model is on its way. With it this Mac writes down what you say.
+waits_for_speech_model.full = "Taligenkänningen är på väg. Med den skriver den här Macen ner vad du säger."
+# en: The speech model did not come: {why}. I try again by myself.
+speech_model_failed = "Taligenkänningen kom inte fram: {why}. Jag försöker igen av mig själv."
+# en: it needs {gigabytes} GB of free space on the disk
+speech_model_needs_room = "den behöver {gigabytes} GB ledigt utrymme på disken"
+# en: the connection broke
+speech_model_was_cut_off = "anslutningen bröts"
+# en: what came was not the model
+speech_model_was_another = "det som kom var något annat"
+# en: Live stopped
+live_stopped = "Jag lyssnar inte längre"
+# en: No model runs Live
+nobody_runs_live.short = "Ingen modell lyssnar på dig"
+# en: Name one as live_provider in ~/.config/dardo/config.toml, or hold the talk keys while you speak.
+nobody_runs_live.full = "Ange en som live_provider i ~/.config/dardo/config.toml, eller håll ner taltangenterna medan du pratar."
+# en: Your voice stays here: Live is off
+keeps_voice = "Lyssnar inte: din röst stannar här"
+# en: Live with {live} hears your voice, and you chose {writes_down} so that it stays on this Mac. Name another live_provider or stt in ~/.config/dardo/config.toml.
+keeps_voice_because = "Om Dardo lyssnade skulle {live} höra din röst, men du har valt {writes_down} så att den stannar på den här Macen. Ange en annan live_provider eller stt i ~/.config/dardo/config.toml."
+# en: {who} uses the microphone
+on_a_call = "{who} använder mikrofonen"
+# en: {who} uses the microphone. I'll listen again after that.
+hears_after_the_call = "{who} använder mikrofonen. Efter det lyssnar jag igen."
+# en: A call
+a_call = "Ett samtal"
+# en: Another app
+another_app = "En annan app"
+
+# en: Listening
+listening = "Jag lyssnar"
+# en: Muted. Unmute it in the menu of Dardo.
+muted = "Mikrofonen är av. Slå på den igen i Dardos meny."
+# en: Muted. Press {drawn_keys} to unmute.
+muted_with_keys = "Mikrofonen är av. Tryck på {drawn_keys} för att slå på den igen."
+
+# en: First see what is sent
+first_see = "Läs först vad som skickas"
+# en: Still starting
+still_starting = "Jag håller fortfarande på att starta"
+
+# en: Could not save your settings
+settings_not_saved.short = "Dina inställningar sparades inte"
+# en: Dardo could not save your settings: {why}.
+settings_not_saved.full = "Dardo kunde inte spara dina inställningar: {why}."
+# en: Could not save what it remembers
+memory_not_saved.short = "Dardos minne sparades inte"
+# en: Dardo could not save what it remembers: {why}.
+memory_not_saved.full = "Dardo kunde inte spara det den kommer ihåg: {why}."
+# en: Could not save what you say
+voice_not_saved.short = "Det du säger sparades inte"
+# en: Dardo could not save what you say: {why}.
+voice_not_saved.full = "Dardo kunde inte spara det du säger: {why}."
+# en: Could not delete the record
+record_not_deleted.short = "Historiken raderades inte"
+# en: Dardo cannot delete the record: {why}.
+record_not_deleted.full = "Dardo kan inte radera historiken: {why}."
+# en: Could not delete what is recorded
+voice_not_deleted.short = "Inspelningarna raderades inte"
+# en: Dardo could not delete what is recorded: {why}.
+voice_not_deleted.full = "Dardo kunde inte radera inspelningarna: {why}."
+# en: Could not delete all
+not_all_deleted = "Allt kunde inte raderas"
+# en: Dardo cannot delete its notes: {why}.
+notes_not_deleted = "Dardo kan inte radera sina anteckningar: {why}."
+# en: Dardo cannot delete the diary: {why}.
+diary_not_deleted = "Dardo kan inte radera sin dagbok: {why}."
+# en: Dardo cannot delete the old list of tasks: {why}.
+tasks_not_deleted = "Dardo kan inte radera den gamla uppgiftslistan: {why}."
+
+# en: Report this
+report_it = "Rapportera det här"
+
+# en: 🎉 Updated to {version}
+updated = "🎉 Uppdaterad till {version}"
+# en: 🎉 Updated to {version}. Still muted: press {drawn_keys} to unmute
+updated_and_muted = "🎉 Uppdaterad till {version}. Mikrofonen är fortfarande av: tryck på {drawn_keys} för att slå på den"
+# en: Dardo cannot update itself here
+cannot_update = "Dardo kan inte uppdatera sig själv här"
+# en: Version {version} is out, and Dardo cannot update itself where it is. Quit it, move it to Applications and open it there.
+move_it = "Version {version} har kommit, men Dardo kan inte uppdatera sig själv där den ligger. Avsluta den, flytta den till mappen Appar och öppna den där."
+# en: Version {version} is out, and Dardo cannot update itself where it is. Quit it, copy it to a folder “Applications” in your home folder and open it there.
+move_it_home = "Version {version} har kommit, men Dardo kan inte uppdatera sig själv där den ligger. Avsluta den, kopiera den till en mapp som heter ”Applications” i din hemmapp och öppna den där."
+
+[claude]
+# en: Claude Code is not here yet
+is_missing = "Claude Code finns inte här än"
+# en: Sign in to Claude Code
+is_signed_out = "Logga in på Claude Code"
+# en: Could not add Dardo to Claude Code
+was_not_told = "Dardo lades inte till i Claude Code"
+
+# en: Dardo thinks with Claude Code, which is not on this Mac yet. It needs a paid Claude plan.
+needs_it = "Dardo tänker med Claude Code, som inte finns på den här Macen än. Det kräver ett betalt Claude-abonnemang."
+# en: Claude Code comes from Anthropic. When it is here, your browser opens so that you can sign in.
+comes = "Claude Code kommer från Anthropic. Så snart det är här öppnas din webbläsare så att du kan logga in."
+# en: Claude Code is not here yet. {why}
+did_not_come = "Claude Code finns inte här än. {why}"
+# en: Dardo thinks with Claude Code. Sign in with your Claude plan.
+needs_an_account = "Dardo tänker med Claude Code. Logga in med ditt Claude-abonnemang."
+# en: {why} Dardo thinks with Claude Code, which needs a paid Claude plan. Sign in again.
+did_not_sign_in = "{why} Dardo tänker med Claude Code, och det kräver ett betalt Claude-abonnemang. Logga in igen."
+
+# en: Dardo does not find it.
+not_found = "Dardo hittar det inte."
+# en: There is no bash here.
+no_bash = "Det finns ingen bash här."
+# en: Its installer ended without it.
+ended_without_it = "Installationen avslutades utan Claude Code."
+# en: This Mac does not reach claude.ai.
+unreachable = "Den här Macen når inte claude.ai."
+# en: It takes too long.
+too_slow = "Det tar för lång tid."
+# en: It does not start: {why}.
+does_not_start = "Det startar inte: {why}."
+# en: Nobody signed in.
+nobody_signed_in = "Ingen har loggat in."
+# en: Its installer says: {said}
+installer_says = "Installationsprogrammet säger: {said}"
+# en: Its installer does not say why.
+installer_does_not_say = "Installationsprogrammet säger inte varför."
+# en: Claude Code says: {said}
+says = "Claude Code säger: {said}"
+# en: Claude Code does not say why.
+does_not_say = "Claude Code säger inte varför."
+
+[unseen]
+# en: macOS lets Dardo see your screen, but no picture of it has come.
+none_came = "macOS låter Dardo se din skärm, men det har inte kommit någon bild av den."
+# en: macOS sends pictures of your screen that Dardo cannot read.
+cannot_be_read = "macOS skickar bilder av din skärm som Dardo inte kan läsa."
+# en: What does not need to see it still works, such as opening an app.
+still_works = "Det som går utan bild fungerar fortfarande, till exempel att öppna en app."
+
+# en: I asked for a picture
+asked = "Jag bad om en bild"
+# en: I asked for a picture of {picture} of a screen of {screen}
+asked_for = "Jag bad om en bild på {picture} av en skärm på {screen}"
+# en: {asked}: none came in {count} second
+none_in.one = "{asked}: ingen kom på {count} sekund"
+# en: {asked}: none came in {count} seconds
+none_in.other = "{asked}: ingen kom på {count} sekunder"
+# en: {asked}: what came cannot be read
+came_unreadable = "{asked}: det som kom går inte att läsa"
+# en: macOS failed to record the screen, and I asked again
+asked_again = "macOS kunde inte spela in skärmen, och jag har bett om det igen"
+
+# en: I see your screen now.
+sees_now = "Nu ser jag din skärm."
+
+# en: macOS could not record the screen. Quit and open Dardo again.
+record_failed = "macOS kunde inte spela in skärmen. Avsluta Dardo och öppna den igen."
+# en: The app that Dardo looks at shows no window.
+no_window = "Appen som Dardo tittar på visar inget fönster."
+# en: The app that Dardo looks at is closed.
+app_ended = "Appen som Dardo tittar på är stängd."
+# en: macOS stopped it: {says}
+record_stopped = "macOS stoppade skärminspelningen: {says}"
+
+# en: Allow Accessibility to share the screen
+needs_accessibility = "Tillåt Hjälpmedel för att dela skärmen"
+# en: Something asks for a password, so Dardo does not look at the screen. Close it to go on, or say “escape”.
+something_asks = "Något ber om ett lösenord, så Dardo tittar inte på skärmen. Stäng det för att fortsätta, eller säg ”escape”."
+# en: The app in front is busy, and Dardo waits: a field in it is for nobody to see.
+app_is_busy = "Appen längst fram är upptagen och Dardo väntar: den har ett fält som ingen ska se."
+# en: Screen paused: a password field is focused
+in_a_password_field = "Dardo tittar bort: du är i ett lösenordsfält"
+# en: Dardo can't check this page for password fields. Click into the page to continue.
+page_unknown = "Dardo kan inte kontrollera om den här sidan har lösenordsfält. Klicka på sidan för att fortsätta."
+# en: This page is too large to check for password fields. Click into a field to continue.
+page_too_large = "Den här sidan är för stor för att Dardo ska kunna leta efter lösenordsfält. Klicka i ett fält för att fortsätta."
+# en: Dardo can't see this page's content, so it can't check it for password fields.
+page_hidden = "Dardo kan inte se innehållet på den här sidan och kan därför inte kontrollera om den har lösenordsfält."
+# en: Dardo could not follow the app to another place and tries again. If that does not help, quit and open Dardo again.
+cannot_follow = "Dardo kunde inte följa med appen till en annan plats och försöker igen. Om det inte hjälper avslutar du Dardo och öppnar den igen."
+
+[welcome]
+# en: Say “open Notes”
+open = "Säg ”open Notes” (öppna Anteckningar)"
+# en: Say “write a shopping list”
+write = "Säg ”write a shopping list” (skriv en inköpslista)"
+# en: Mute me with Control twice, and twice again
+mute_with_control = "Kontroll två gånger slår av och på min mikrofon"
+# en: Mute me with {keys}, and once again
+mute = "{keys} slår av och på min mikrofon"
+# en: If something fails, say “report this”
+report = "Om något inte fungerar, säg ”report this” (rapportera det här)"
+
+# en: Getting ready to hear you, {percent}%
+loads = "Snart kan jag höra dig, {percent} %"
+# en: Dim: I can’t hear you yet
+not_yet = "Dämpat ljus: jag kan inte höra dig än"
+# en: Turn on Dardo
+click_here = "Slå på Dardo"
+
+# en: I live up here.
+home = "Jag bor här uppe."
+# en: I live up here. {drawn_keys} mutes me.
+home_with_keys = "Jag bor här uppe. {drawn_keys} slår av min mikrofon."
+# en: My icon does not show in the menu bar.
+no_home = "Min symbol syns inte i menyraden."
+# en: My icon does not show in the menu bar. {drawn_keys} opens my menu.
+no_home_with_keys = "Min symbol syns inte i menyraden. {drawn_keys} öppnar min meny."
+
+[whats_new]
+# en: What’s new
+title = "Nyheter"
+# en: Say “press Save”: the button is pressed at once
+press_a_button = "Säg ”press Save” (tryck på Spara): knappen trycks ner direkt"
+# en: See all of Dardo in one window: say “open Dardo’s settings”
+one_window = "Hela Dardo i ett fönster: säg ”open Dardo’s settings” (öppna Dardos inställningar)"
+# en: Say “remember that I like short answers”
+remember = "Säg ”remember that I like short answers” (kom ihåg att jag gillar korta svar)"
+# en: Say “press New Window”: no menu opens
+press_in_a_menu = "Säg ”press New Window” (tryck på Nytt fönster): ingen meny öppnas"
+# en: Open a note with steps, and say “do what this note says”
+steps_of_a_note = "Öppna en anteckning med steg och säg ”do what this note says” (gör det som står där)"
+# en: Press {drawn_keys} to talk
+to_talk = "Tryck på {drawn_keys} för att prata"
+
+[sharing]
+# en: Your screen and your voice stay on this Mac.
+nobody = "Din skärm och din röst stannar på den här Macen."
+# en: Dardo listens until you mute it. It sends {what} to Claude, on your plan. Your voice stays on this Mac.
+claude_alone = "Dardo lyssnar tills du slår av dess mikrofon. Den skickar {what} till Claude via ditt abonnemang. Din röst stannar på den här Macen."
+# en: While Live is on, Dardo sends {what} to {to}.
+while_live = "Så länge Dardo lyssnar skickar den det här till {to}: {what}."
+# en: When you ask for something, Dardo sends {what} to {to}.
+when_asked = "När du ber Dardo om något skickar den det här till {to}: {what}."
+# en: Your voice stays on this Mac.
+voice_stays = "Din röst stannar på den här Macen."
+# en: About once an hour Dardo asks GitHub for a newer version, and takes only one that its author signed.
+updates = "Ungefär en gång i timmen frågar Dardo GitHub om det finns en nyare version, och den tar bara emot en som dess utvecklare har signerat."
+
+# en: the words it hears
+words = "orden den hör"
+# en: what you told it to remember
+remembered = "allt du har bett den komma ihåg"
+# en: pictures of your screen
+pictures = "bilder av din skärm"
+# en: the windows of {app}
+windows = "fönstren i {app}"
+# en: the text in them
+text_in_them = "texten i dem"
+# en: your screen
+screen = "din skärm"
+# en: the text in it
+text_in_it = "texten på den"
+# en: your voice
+voice = "din röst"
+# en: what you asked before
+asked_before = "det du har bett om tidigare"
+
+[window]
+# en: Pages
+pages = "Sidor"
+
+# en: Learn
+learn = "Lär känna Dardo"
+# en: What you can say
+say = "Vad du kan säga"
+# en: What’s new
+news = "Nyheter"
+
+# en: Yours
+yours = "Ditt eget"
+# en: My words
+my_words = "Mina ord"
+# en: Shortcuts
+shortcuts = "Genvägar"
+# en: History
+history = "Historik"
+
+# en: Settings
+settings = "Inställningar"
+# en: General
+general = "Allmänt"
+# en: Before it acts
+before_it_acts = "Innan den gör något"
+# en: Privacy
+privacy = "Integritet"
+
+# en: {version}, up to date
+up_to_date = "{version}, den senaste"
+# en: {version}, could not check
+not_checked = "{version}, kunde inte kolla"
+# en: Updating to {version}
+updating = "Uppdaterar till {version}"
+# en: {version} is out, get it
+is_out = "{version} finns, hämta den"
+# en: Its home on GitHub
+home = "Dardos sida på GitHub"
+
+# en: Search
+search = "Sök"
+# en: Search what you can say
+search_say = "Sök bland det du kan säga"
+# en: Search your history
+search_history = "Sök i historiken"
+# en: Back
+back = "Tillbaka"
+
+# en: Microphone
+microphone = "Mikrofon"
+# en: System default
+system_default = "Systemförval"
+# en: One that is not connected
+not_connected = "En som inte är ansluten"
+# en: Text size of answers
+text_size = "Textstorlek i svar"
+# en: Standard
+standard = "Standard"
+# en: Large
+large = "Stor"
+# en: Extra large
+extra_large = "Extra stor"
+# en: Open at login
+at_login = "Öppna vid inloggning"
+# en: Could not turn it on: {why}
+at_login_stays_off = "Det gick inte att slå på: {why}"
+# en: Could not turn it off: {why}
+at_login_stays_on = "Det gick inte att slå av: {why}"
+# en: Approve it in System Settings > General > Login Items & Extensions
+approve_login = "Godkänn det i Systeminställningar > Allmänt > Startobjekt och tillägg"
+# en: Let other programs use Dardo
+programs = "Låt andra program använda Dardo"
+# en: Add
+add = "Lägg till"
+# en: Add to Claude Code
+add_to_claude = "Lägg till i Claude Code"
+# en: Added
+added = "Tillagt"
+# en: Show the arrow beside my mouse
+arrow = "Visa pilen bredvid min mus"
+# en: Show Dardo in screenshots and recordings
+in_screenshots = "Visa Dardo i skärmavbilder och inspelningar"
+# en: Language
+language = "Språk"
+# en: As this Mac
+as_this_mac = "Som den här Macen"
+
+# en: When it sends, deletes or closes
+when_it_acts = "När den skickar, raderar eller stänger något"
+# en: Count down
+count_down = "Räkna ner"
+# en: Ask me
+ask_me = "Fråga mig"
+# en: At once
+at_once = "Direkt"
+# en: Seconds to cancel
+to_cancel = "Sekunder för att avbryta"
+# en: {count} second
+seconds.one = "{count} sekund"
+# en: {count} seconds
+seconds.other = "{count} sekunder"
+# en: What it does without asking me
+without_asking = "Vad den gör utan att fråga mig"
+# en: Send messages
+sends = "Skicka meddelanden"
+# en: Pay
+pays = "Betala"
+# en: Only what you asked for, always with 3 seconds to say “cancel”
+how_it_pays = "Bara det du har bett om, och alltid med 3 sekunder för att säga ”cancel” (avbryt)"
+# en: Type passwords
+signs_in = "Skriva lösenord"
+
+# en: Keep what I ask, what came of it and small pictures, for 14 days
+keep = "Spara det jag ber om, resultatet och små bilder i 14 dagar"
+# en: Small pictures of the apps and pages that it opened. They stay on this Mac.
+pictures = "Små bilder av de appar och sidor den har öppnat. De stannar på den här Macen."
+# en: Record my voice, for 7 days
+record = "Spela in min röst och spara den i 7 dagar"
+# en: Less than a minute recorded
+recorded.none = "Mindre än en minut inspelad"
+# en: {count} minute recorded
+recorded.one = "{count} minut inspelad"
+# en: {count} minutes recorded
+recorded.other = "{count} minuter inspelade"
+# en: Delete what is recorded
+delete_recorded = "Radera inspelningarna"
+# en: What is sent
+what_is_sent = "Vad som skickas"
+# en: Read
+read = "Läs"
+# en: Read what is sent
+read_what_is_sent = "Läs vad som skickas"
+
+# en: Add a word
+add_a_word = "Lägg till ett ord"
+# en: Add a shortcut
+add_a_shortcut = "Lägg till en genväg"
+# en: When I say {says}, {means}
+when_i_say = "När jag säger {says}, {means}"
+# en: mail
+like_says = "mail"
+# en: open Gmail
+like_means = "open Gmail"
+# en: Write it like this: {example}
+write_like = "Skriv så här: {example}"
+# en: “One”, “two”, “three” …
+numbers = "”One”, ”two”, ”three” …"
+# en: That tab of the terminal
+that_tab = "Den fliken i terminalen"
+# en: Change it
+change_it = "Ändra"
+# en: Remove {it}
+remove = "Ta bort {it}"
+
+# en: What you asked for
+you_asked_for = "Det du har bett om"
+# en: Nothing yet
+nothing_yet = "Inget än"
+# en: Nothing has these words
+none_found = "Inget med de orden"
+# en: Delete all
+delete_all = "Radera allt"
+# en: Delete the history, its memory and all recordings?
+deletes_all = "Radera historiken, Dardos minne och alla inspelningar?"
+# en: Delete
+delete = "Radera"
+# en: Cancel
+cancel = "Avbryt"
+# en: Copy
+copy = "Kopiera"
+# en: Show what it would do
+rehearse = "Visa vad den skulle göra"
+# en: Asked
+was_asked = "Begärt"
+# en: Said
+was_said = "Sagt"
+# en: Typed
+was_typed = "Skrivet"
+# en: Started again
+went_on = "Återupptaget"
+# en: {day} {time}
+when.none = "{day} {time}"
+# en: {day} {time}, in {app}
+when.other = "{day} {time}, i {app}"
+# en: Took
+took = "Det tog"
+
+[keys]
+# en: Control twice
+control_twice = "Kontroll två gånger"
+# en: Esc twice
+esc_twice = "Esc två gånger"
+# en: {key} twice
+twice = "{key} två gånger"
+
+# en: Mute and unmute
+mutes = "Slå av och på mikrofonen"
+# en: Other keys…
+others = "Andra tangenter…"
+# en: Press {drawn_keys}
+press = "Tryck på {drawn_keys}"
+# en: Cancel
+cancel = "Avbryt"
+# en: Press Control twice to mute, and twice again to unmute. To say one thing while muted, keep it down the second time.
+how_with_control = "Tryck på Kontroll två gånger för att slå av mikrofonen, och två gånger till för att slå på den igen. Om du bara vill säga en sak medan den är av håller du ner tangenten andra gången."
+# en: Press {keys} to mute, and once more to unmute. To say one thing while muted, hold them down.
+how = "Tryck på {keys} för att slå av mikrofonen, och en gång till för att slå på den igen. Om du bara vill säga en sak medan den är av håller du ner tangenterna."
+
+# en: Press another key with them, such as Space or a letter.
+one_alone = "Tryck på en tangent till samtidigt, till exempel mellanslag eller en bokstav."
+# en: Esc is kept for stopping: Esc twice always stops everything.
+stops = "Esc är till för att stoppa: Esc två gånger stoppar alltid allt."
+# en: {keys} is already a Dardo shortcut. Each one needs its own keys.
+are_ours = "Dardo använder redan {keys} till något annat. Varje funktion behöver sina egna tangenter."
+# en: Add ⌃, ⌥ or ⌘ so normal typing never triggers it.
+would_type = "Ta med ⌃, ⌥ eller ⌘, så att du aldrig utlöser det av misstag när du skriver."
+# en: {keys} is used by macOS for {does}.
+are_of_macos = "macOS använder {keys} för att {does}."
+# en: macOS starts its own dictation with Control twice. Pick other keys, or turn that off in System Settings > Keyboard.
+dictates = "macOS startar sin egen diktering med Kontroll två gånger. Välj andra tangenter, eller slå av det i Systeminställningar > Tangentbord."
+# en: Another app uses {keys}. Pick other keys.
+are_taken = "En annan app använder {keys}. Välj andra tangenter."
+
+[keys.names]
+# en: Control
+control = "Kontroll"
+# en: Option
+option = "Alternativ"
+# en: Shift
+shift = "Skift"
+# en: Command
+command = "Kommando"
+# en: Space
+space = "Mellanslag"
+# en: Return
+returns = "Retur"
+# en: Tab
+tab = "Tabb"
+# en: Esc
+esc = "Esc"
+# en: Delete
+delete = "Backsteg"
+# en: Fwd Delete
+forward_delete = "Borttagning framåt"
+# en: Home
+home = "Home"
+# en: End
+end = "End"
+# en: Page Up
+page_up = "Page Up"
+# en: Page Down
+page_down = "Page Down"
+# en: Caps Lock
+caps_lock = "Skiftlås"
+# en: Help
+help = "Hjälp"
+# en: Mute
+mute = "Ljud av"
+# en: Volume Up
+volume_up = "Höj volymen"
+# en: Volume Down
+volume_down = "Sänk volymen"
+# en: Brightness Up
+brightness_up = "Öka ljusstyrkan"
+# en: Brightness Down
+brightness_down = "Minska ljusstyrkan"
+# en: Play/Pause
+play = "Spela upp/pausa"
+# en: Next Track
+next_track = "Nästa spår"
+# en: Previous Track
+previous_track = "Föregående spår"
+# en: Key {number}
+numbered = "Tangent {number}"
+
+[keys.used_for]
+# en: Spotlight
+spotlight = "öppna Spotlight"
+# en: switching the keyboard
+switching_the_keyboard = "byta tangentbord"
+# en: Finder search
+searching_in_finder = "söka i Finder"
+# en: Emoji & Symbols
+emoji = "infoga emojier och symboler"
+# en: the app switcher
+switching_the_app = "byta app"
+# en: switching windows
+switching_the_window = "byta fönster"
+# en: Quit
+quitting = "avsluta appen"
+# en: Log Out
+logging_out = "logga ut dig"
+# en: Lock Screen
+locking_the_screen = "låsa skärmen"
+# en: Close Window
+closing_the_window = "stänga fönstret"
+# en: Hide
+hiding = "gömma appen"
+# en: Hide Others
+hiding_the_others = "gömma de andra apparna"
+# en: Minimize
+minimizing = "minimera fönstret"
+# en: Settings in every app
+opening_the_settings = "öppna inställningarna i alla appar"
+# en: Full Screen
+filling_the_screen = "visa fönstret i helskärm"
+# en: Copy
+copying = "kopiera"
+# en: Paste
+pasting = "klistra in"
+# en: Cut
+cutting = "klippa ut"
+# en: Undo
+undoing = "ångra"
+# en: Redo
+redoing = "göra om"
+# en: Select All
+selecting_all = "markera allt"
+# en: Save
+saving = "spara"
+# en: Print
+printing = "skriva ut"
+# en: New
+making_a_new_one = "skapa något nytt"
+# en: Open
+opening = "öppna något"
+# en: Find
+finding = "söka"
+# en: New Tab
+opening_a_tab = "öppna en ny flik"
+# en: Screenshot
+taking_a_screenshot = "ta en skärmavbild"
+# en: Help
+helping = "öppna hjälpen"
+# en: Mission Control
+mission_control = "öppna Mission Control"
+# en: App Exposé
+app_expose = "öppna App-Exposé"
+# en: switching Spaces
+switching_the_space = "byta Spaces-skrivbord"
+
+[orders]
+# en: Not understood
+not_understood = "Uppfattades inte"
+# en: Without words
+without_words = "Utan ord"
+# en: {who}: {said}
+who_said = "{who}: {said}"
+# en: Another program
+another_program = "Ett annat program"
+# en: {count} hidden letter
+hidden.one = "{count} dolt tecken"
+# en: {count} hidden letters
+hidden.other = "{count} dolda tecken"
+
+[orders.ended]
+# en: Done
+done = "Klart"
+# en: It answered you
+answered_you = "Den svarade dig"
+# en: It answered
+answered = "Den svarade"
+# en: It asked you something
+asked_you = "Den frågade dig något"
+# en: It asked something
+asked = "Den frågade något"
+# en: It was for somebody else
+for_somebody_else = "Det var till någon annan"
+# en: You went on before it was done
+went_on = "Du gick vidare innan den var klar"
+# en: It did not work
+failed = "Det gick inte"
+# en: You stopped it with Esc
+by_esc = "Du stoppade den med Esc"
+# en: You stopped it by voice
+by_voice = "Du stoppade den med rösten"
+# en: You stopped it
+by_hand = "Du stoppade den"
+# en: It was stopped
+stopped = "Den stoppades"
+
+[orders.did]
+# en: Clicked
+clicked.none = "Klickade"
+# en: Clicked {it}
+clicked.other = "Klickade på {it}"
+# en: Double-clicked
+double_clicked.none = "Dubbelklickade"
+# en: Double-clicked {it}
+double_clicked.other = "Dubbelklickade på {it}"
+# en: Went to something
+went_to.none = "Gick till något"
+# en: Went to {it}
+went_to.other = "Gick till {it}"
+# en: Typed {text}
+typed.none = "Skrev {text}"
+# en: Typed {text} in {into}
+typed.other = "Skrev {text} i {into}"
+
+# en: Pressed {drawn_keys}
+pressed.none = "Tryckte på {drawn_keys}"
+# en: Pressed {drawn_keys} in {into}
+pressed.other = "Tryckte på {drawn_keys} i {into}"
+# en: Held {drawn_keys}
+held = "Höll ner {drawn_keys}"
+# en: Let go of {drawn_keys}
+let_go = "Släppte {drawn_keys}"
+# en: Pressed {keys}
+pressed_hidden.none = "Tryckte på {keys}"
+# en: Pressed {keys} in {into}
+pressed_hidden.other = "Tryckte på {keys} i {into}"
+# en: Held {it}
+held_it = "Höll ner {it}"
+# en: Let go of {it}
+let_go_of_it = "Släppte {it}"
+# en: everything
+everything = "allt"
+# en: the mouse button
+mouse_button = "musknappen"
+
+# en: Went to the last tab of the terminal
+last_tab = "Gick till den sista fliken i terminalen"
+# en: Went to tab {number} of the terminal
+numbered_tab = "Gick till flik {number} i terminalen"
+# en: Chose {command}
+chose = "Valde {command}"
+# en: Looked at {page}
+looked_at = "Tittade på {page}"
+# en: Opened {it}
+opened = "Öppnade {it}"
+# en: Cancelled what an app asked
+cancelled = "Avbröt det som en app frågade om"
+# en: Dragged
+dragged = "Drog något"
+# en: Moved the pointer
+moved = "Flyttade pekaren"
+# en: Scrolled
+scrolled = "Rullade"
+# en: Copied a picture
+copied = "Kopierade en bild"
+# en: Waited
+waited = "Väntade"
+# en: Looked closer
+looked_closer = "Tittade närmare"
+# en: Gave you time to look
+gave_time = "Gav dig tid att titta"
+# en: Stopped what went on
+stopped = "Stoppade det som pågick"
+# en: Looked at your list
+looked_at_your_list = "Tittade på din lista"
+# en: Made a list of {of}
+made_a_list = "Gjorde en lista med {of} punkter"
+# en: Crossed one off the list
+crossed_off = "Bockade av en punkt på listan"
+# en: Skipped one of the list
+skipped_one = "Hoppade över en punkt på listan"
+# en: Could not do one of the list
+one_did_not_work = "Klarade inte en punkt på listan"
+# en: Told you something: {what}
+told_you = "Berättade något för dig: {what}"
+# en: Said that it was done: {what}
+said_done = "Sa att det var klart: {what}"
+# en: Took a note: {what}
+noted = "Antecknade: {what}"
+# en: Put it on your list: {what}
+put_on_your_list = "Satte upp på din lista: {what}"
+# en: Took it off your list: {what}
+took_off_your_list = "Tog bort från din lista: {what}"
+# en: Will remember it: {what}
+remembered = "Lade på minnet: {what}"
+# en: Forgot it: {what}
+forgot_it = "Glömde: {what}"
+# en: Began a task in the background: {what}
+began_a_task = "Började en uppgift i bakgrunden: {what}"
+# en: Learned a word: {word}
+learned = "Lärde sig ett ord: {word}"
+# en: Forgot a word: {word}
+forgot = "Glömde ett ord: {word}"
+# en: Changed your shortcuts
+changed_your_shortcuts = "Ändrade dina genvägar"
+# en: Answered
+answered = "Svarade"
+
+# en: Pointed at something
+pointed_at.none = "Pekade på något"
+# en: Pointed at {it}
+pointed_at.other = "Pekade på {it}"
+# en: Highlighted something
+highlighted.none = "Markerade något"
+# en: Highlighted {it}
+highlighted.other = "Markerade {it}"
+# en: Circled something
+circled.none = "Ringade in något"
+# en: Circled {it}
+circled.other = "Ringade in {it}"
+# en: Wrote something on the screen
+wrote = "Skrev något på skärmen"
+# en: Drew something on the screen
+drew = "Ritade något på skärmen"
+# en: Erased a drawing
+erased = "Suddade ut en teckning"
+# en: Cleared the drawings
+cleared = "Suddade ut teckningarna"
+# en: Wrote a report on GitHub, for you to send
+reported = "Skrev en rapport på GitHub som du kan skicka"
+
+# en: Wrote what is no command: {line}
+no_command = "Skrev något som inte är ett kommando: {line}"
+
+[orders.why]
+# en: you said no
+you_said_no = "du sa nej"
+# en: you stopped it
+you_stopped_it = "du stoppade den"
+# en: you were asked, and did not answer
+you_did_not_answer = "du fick en fråga och svarade inte"
+# en: you were asked, and said something else
+you_said_something_else = "du fick en fråga och sa något annat"
+# en: it may not do that: {why}
+may_not = "det får den inte göra: {why}"
+
+[list]
+# en: My list
+title = "Min lista"
+# en: {count} more
+more.one = "{count} till"
+# en: {count} more
+more.other = "{count} till"
+# en: {at} of {all}
+step = "{at} av {all}"
+# en: Nothing is on your list
+empty = "Det finns inget på din lista"
+
+# en: Show the list
+open = "Visa listan"
+# en: Hide it until something changes
+hide = "Göm den tills något ändras"
+# en: Close the list
+close = "Stäng listan"
+
+# en: Show my list in the corner
+in_corner = "Visa min lista i hörnet"
+
+[clock]
+# en: Today
+today = "Idag"
+# en: Yesterday
+yesterday = "Igår"
+# en: {number} s
+seconds = "{number} s"
+# en: {number} min
+minutes = "{number} min"
+# en: {number} h
+hours = "{number} tim"
+
+[clock.until]
+# en: until {time}
+today.other = "till kl. {time}"
+# en: until Monday {time}
+monday.other = "till måndag kl. {time}"
+# en: until Tuesday {time}
+tuesday.other = "till tisdag kl. {time}"
+# en: until Wednesday {time}
+wednesday.other = "till onsdag kl. {time}"
+# en: until Thursday {time}
+thursday.other = "till torsdag kl. {time}"
+# en: until Friday {time}
+friday.other = "till fredag kl. {time}"
+# en: until Saturday {time}
+saturday.other = "till lördag kl. {time}"
+# en: until Sunday {time}
+sunday.other = "till söndag kl. {time}"
+
+[asks]
+# en: Close this tab
+close_tab = "Stänga den här fliken"
+# en: Close the window
+close_window = "Stänga fönstret"
+# en: Close all windows
+close_windows = "Stänga alla fönster"
+# en: Quit {app}
+quit = "Avsluta {app}"
+# en: Quit this app
+quit_this = "Avsluta den här appen"
+
+# en: Delete {it}
+delete = "Radera {it}"
+# en: Delete it
+delete_it = "Radera det"
+# en: Delete what is selected
+delete_selected = "Radera det markerade"
+# en: Delete the text
+delete_text = "Radera texten"
+# en: Remove {it}
+remove = "Ta bort {it}"
+# en: Remove it
+remove_it = "Ta bort det"
+# en: Empty the trash
+empty_trash = "Tömma papperskorgen"
+
+# en: Pay {amount}
+pay = "Betala {amount}"
+# en: Pay {amount} to {who}
+pay_to = "Betala {amount} till {who}"
+# en: Make the payment
+pay_it = "Genomföra betalningen"
+# en: Buy it
+buy_it = "Köpa det"
+# en: Place the order
+order_it = "Lägga beställningen"
+
+# en: Send {amount}
+send = "Skicka {amount}"
+# en: Send it
+send_it = "Skicka det"
+# en: Send the mail
+send_mail = "Skicka mejlet"
+# en: Send the message
+send_message = "Skicka meddelandet"
+# en: Send the message to {who}
+send_message_to = "Skicka meddelandet till {who}"
+# en: Send the money
+send_money = "Skicka pengarna"
+# en: Send what is in {field}
+send_written = "Skicka det som står i {field}"
+# en: Publish it
+publish = "Publicera det"
+
+# en: Run {command}
+run = "Köra {command}"
+# en: Run the command
+run_written = "Köra kommandot"
+
+# en: Sign in
+sign_in = "Logga in"
+# en: Type your password
+type_password = "Skriva ditt lösenord"
+# en: End the subscription
+leave = "Säga upp abonnemanget"
+
+# en: Press {it}
+press = "Trycka på {it}"
+# en: Press something in {place}
+press_near = "Trycka på något i {place}"
+# en: Confirm what is on the screen
+confirm = "Bekräfta det som visas på skärmen"
+# en: Press something without a name
+press_unnamed = "Trycka på något utan namn"
+# en: Press something that may delete
+may_delete = "Trycka på något som kanske raderar något"
+# en: Press something that may pay
+may_pay = "Trycka på något som kanske betalar något"
+# en: Press something that may send
+may_send = "Trycka på något som kanske skickar något"
+
+# en: Turn on {it}
+turn_on = "Slå på {it}"
+# en: Turn off {it}
+turn_off = "Slå av {it}"
+
+# en: Open {it}
+open = "Öppna {it}"
+# en: Open the menu of {it}
+open_menu = "Öppna menyn för {it}"
+# en: Open the Run box
+open_run = "Öppna rutan ”Kör”"
+# en: Drop it on {it}
+drop = "Släppa det på {it}"
+# en: Type {text}
+types = "Skriva {text}"
+# en: Use a keyboard shortcut
+shortcut = "Använda ett kortkommando"
+# en: Go on
+go_on = "Fortsätta"
+
+# en: {does} in {place}
+in_place = "{does} i {place}"
+# en: {does} for {amount}
+for_amount = "{does} för {amount}"
+# en: {does} and send it
+and_send = "{does} och skicka det"
+# en: {does} in Dardo
+in_dardo = "{does} i Dardo"
+
+# en: {does}?
+asked = "{does}?"
+# en: {question} Say {pays}
+pay_first = "{question} Säg {pays}"
+# en: To pay, say {pays}. {question}
+pay_again = "Säg {pays} för att betala. {question}"
+# en: To pay, say {pays}
+to_pay = "Säg {pays} för att betala"
+# en: I paid nothing: the payment is no longer on the screen.
+nothing_paid = "Jag har inte betalat något: betalningen finns inte kvar på skärmen."
+# en: I have pressed {it} already, and I can't tell whether it was paid.
+may_be_paid = "Jag har redan tryckt på {it} och vet inte om det är betalt."
+# en: I have pressed something already, and I can't tell whether it was paid.
+may_be_paid_unnamed = "Jag har redan tryckt på något och vet inte om det är betalt."
+
+# en: I heard {heard}. {question}
+heard = "Jag hörde {heard}. {question}"
+# en: {yes} or {no}?
+yes_or_no = "”{yes}” eller ”{no}”?"
+
+# en: Forget all that you told me to remember?
+forget_all = "Ska jag glömma allt du har bett mig komma ihåg?"
+
+[theirs]
+# en: Done
+done = "Klar"
+# en: Leave it
+leave = "Låt det vara"
+
+[payment]
+# en: Say {drawn_yes} or {drawn_cancel}
+say = "Säg {drawn_yes} eller {drawn_cancel}"
+# en: Before: {amount}
+before = "Förut: {amount}"
+# en: {who} asks for this
+asked_by = "{who} ber om detta"
+# en: Before: {amount}. {who} asks for this
+before_and_asked_by = "Förut: {amount}. {who} ber om detta"
+# en: Paid
+paid = "Betalt"
+# en: Canceled
+canceled = "Avbrutet"
+# en: It was not paid. {why}
+not_paid = "Det blev inte betalt. {why}"
+# en: The payment is no longer on the screen.
+is_gone = "Betalningen finns inte kvar på skärmen."
+# en: I did not press the button.
+not_pressed = "Jag tryckte inte på knappen."
+# en: I can't tell whether it was paid.
+paid_or_not = "Jag vet inte om det är betalt."
+
+[messages]
+# en: {count} message. Shall I send it?
+send.one = "{count} meddelande. Ska jag skicka det?"
+# en: {count} messages. Shall I send them?
+send.other = "{count} meddelanden. Ska jag skicka dem?"
+# en: {count} message is left. Shall I send it?
+left.one = "{count} meddelande är kvar. Ska jag skicka det?"
+# en: {count} messages are left. Shall I send them?
+left.other = "{count} meddelanden är kvar. Ska jag skicka dem?"
+# en: {count} message is left, to {who}. Shall I send it?
+left_to.one = "{count} meddelande till {who} är kvar. Ska jag skicka det?"
+# en: {count} messages are left, to {who}. Shall I send them?
+left_to.other = "{count} meddelanden till {who} är kvar. Ska jag skicka dem?"
+# en: An account can be limited for writing nearly the same to many strangers.
+to_many = "Om du skriver nästan samma sak till många okända kan ditt konto begränsas."
+# en: The message still waits. Shall I send it?
+still_waits = "Meddelandet väntar fortfarande. Ska jag skicka det?"
+# en: The messages still wait. Shall I send them?
+still_wait = "Meddelandena väntar fortfarande. Ska jag skicka dem?"
+
+[counts]
+# en: {done} of {count} step done
+steps.one = "{done} av {count} steg klart"
+# en: {done} of {count} steps done
+steps.other = "{done} av {count} steg klara"
+# en: {done} of {count} message sent
+messages.one = "{done} av {count} meddelande skickat"
+# en: {done} of {count} messages sent
+messages.other = "{done} av {count} meddelanden skickade"
+
+# en: {count} skipped
+skipped.one = "{count} överhoppat"
+# en: {count} skipped
+skipped.other = "{count} överhoppade"
+# en: {count} did not work
+failed.one = "{count} gick inte"
+# en: {count} did not work
+failed.other = "{count} gick inte"
+# en: {count} not done
+not_done.one = "{count} inte gjort"
+# en: {count} not done
+not_done.other = "{count} inte gjorda"
+# en: {count} not sent
+not_sent.one = "{count} inte skickat"
+# en: {count} not sent
+not_sent.other = "{count} inte skickade"
+# en: {how_many}: {names}
+which = "{how_many}: {names}"
+# en: {names} ({why})
+because = "{names} ({why})"
+# en: {counts}.
+all = "{counts}."
+# en: Say “go on” and I go on from there.
+go_on = "Säg ”go on” (fortsätt), så fortsätter jag därifrån."
+
+[not_done]
+# en: {title} did not run: {why}
+did_not_run = "{title} utfördes inte: {why}"
+
+# en: the field does not take the keys
+field_takes_no_keys = "fältet tar inte emot det som skrivs"
+# en: Claude Code has not reacted to the last answer yet
+no_reaction = "Claude Code har inte reagerat på det senaste svaret än"
+# en: the app asks something first
+asks_first = "appen frågar något först"
+# en: it would bring its app to the front
+comes_to_the_front = "då skulle appen hamna längst fram"
+# en: this app cannot do that
+cannot_do_that = "den här appen kan inte göra det"
+# en: Claude Code is compacting its conversation
+compacting = "Claude Code håller på att sammanfatta sin konversation"
+# en: the clipboard did not take it
+not_copied = "urklipp tog inte emot det"
+# en: there are too many drawings already
+too_many_drawings = "det finns redan för många teckningar"
+# en: nothing is drawn over a password
+over_a_password = "inget ritas ovanpå ett lösenord"
+# en: it is disabled right now
+disabled = "det går inte att använda just nu"
+# en: Guide mode never acts; switch to Background or Drive to run it
+guide_mode = "i läget Guide gör Dardo aldrig något; byt till Background eller Drive för att få det gjort"
+# en: interrupted
+interrupted = "avbrutet"
+# en: that mode is not available
+no_such_mode = "det läget är inte tillgängligt"
+# en: no menu has that
+no_such_command = "det finns inte i någon meny"
+# en: the terminal does not show the text
+not_shown = "terminalen visar inte texten"
+# en: nothing there has these words
+no_such_words = "det finns inget med de orden där"
+# en: no tab or window by that name
+no_such_tab = "ingen flik och inget fönster heter så"
+# en: there is only {count} tab
+only_tabs.one = "det finns bara {count} flik"
+# en: there are only {count} tabs
+only_tabs.other = "det finns bara {count} flikar"
+# en: there is no app to do it in
+no_app = "det finns ingen app att göra det i"
+# en: it is still open
+still_open = "det är fortfarande öppet"
+# en: it does not reach an app in the background
+not_behind = "det når inte fram till en app i bakgrunden"
+# en: the tab is not where it was dropped
+not_moved = "fliken är inte där den släpptes"
+# en: nobody can tell whether the text is there
+not_seen = "det går inte att se om texten är där"
+# en: no app asks anything
+nothing_asks = "ingen app frågar något"
+# en: this session only acts in its target app
+another_app = "den här sessionen arbetar bara i den valda appen"
+# en: that place is covered, or outside of the app
+covered = "den platsen är täckt eller ligger utanför appen"
+# en: only you can do that
+only_you = "det kan bara du göra"
+# en: it did not open
+did_not_open = "det öppnades inte"
+# en: check the link or mail address
+wrong_address = "kontrollera länken eller mejladressen"
+# en: the address is too long
+long_address = "adressen är för lång"
+# en: no app, folder or file by that name
+not_found = "ingen app, mapp eller fil heter så"
+# en: only HTTP, HTTPS and mailto drafts are supported
+other_links = "bara länkar med HTTP och HTTPS och mejlutkast med mailto fungerar"
+# en: it takes too long to open
+slow_to_open = "det tar för lång tid att öppna"
+# en: the field does not show the new text
+not_replaced = "fältet visar inte den nya texten"
+# en: the text in the field cannot be selected
+not_selected = "texten i fältet går inte att markera"
+# en: the screen changed; try again
+screen_changed = "skärmen ändrades; försök igen"
+# en: the text is still in its field
+still_there = "texten står kvar i fältet"
+# en: it did not come to the front
+not_in_front = "det hamnade inte längst fram"
+# en: another app came to the front
+another_app_came = "en annan app hamnade längst fram"
+# en: its app is not in front
+app_not_in_front = "appen som det gäller är inte längst fram"
+
+# en: click where the text goes, and say it again
+no_place = "klicka där texten ska stå och säg det igen"
+# en: I see no button of that name, or more than one
+no_button = "jag ser ingen knapp som heter så, eller fler än en"
+# en: I see no switch of that name, or more than one
+no_switch = "jag ser inget reglage som heter så, eller fler än ett"
+# en: stopped
+stopped = "stoppat"
+# en: blocked by the safety gate
+denied = "blockerat av säkerhetsspärren"
+# en: you said something else
+answered = "du sa något annat"
+
+# en: Point at what to click, then hold the talk keys and say “click”: the pointer is not over the screen Dardo sees.
+no_pointer = "Peka på det som ska klickas på, håll sedan ner taltangenterna och säg ”click” (klicka): pekaren är inte på den skärm som Dardo ser."
+# en: No picture of the screen came, so I could not do that.
+no_picture = "Det kom ingen bild av skärmen, så det kunde jag inte göra."
+# en: Nothing was done: the app has stopped sending the screen.
+held = "Inget gjordes: appen har slutat skicka skärmen."
+# en: You went on elsewhere, so I did not type this.
+went_on = "Du gick vidare någon annanstans, så det här skrev jag inte."
+
+[shortcuts]
+# en: Got it. Say **{says}** any time.
+got_it = "Uppfattat. Säg **{says}** när du vill."
+# en: {says} means {means}. Change it?
+change_it = "{says} betyder {means}. Vill du ändra det?"
+# en: {says} already means {means}.
+already_means = "{says} betyder redan {means}."
+# en: {says} already does something else, so pick another word.
+does_something_else = "{says} gör redan något annat, så välj ett annat ord."
+
+[gave_up]
+# en: I did the same three times and got nowhere, so I stopped.
+same_thing = "Jag gjorde samma sak tre gånger och kom ingenvart, så jag slutade."
+# en: What I want to press keeps moving or is gone, so I stopped.
+moves = "Det jag vill trycka på flyttar sig hela tiden eller är borta, så jag slutade."
+# en: What I have to press stays grey, so I stopped.
+is_grey = "Det jag måste trycka på förblir grått, så jag slutade."
+# en: I do not find what I need there, so I stopped.
+is_missing = "Jag hittar inte det jag behöver där, så jag slutade."
+# en: The text that I write does not get into its field, so I stopped.
+takes_no_text = "Texten som jag skriver kommer inte in i fältet, så jag slutade."
+# en: The text does not go out of its field, so I stopped.
+stays_there = "Texten står kvar i fältet, så jag slutade."
+# en: What I was waiting for did not come, so I stopped.
+never_comes = "Det jag väntade på kom inte, så jag slutade."
+# en: Nothing that I tried there worked, so I stopped.
+nothing_works = "Inget av det jag försökte där fungerade, så jag slutade."
+# en: Stopped after {count} step.
+steps.one = "Slutade efter {count} steg."
+# en: Stopped after {count} steps.
+steps.other = "Slutade efter {count} steg."
+# en: It took too long, so I stopped.
+too_late = "Det tog för lång tid, så jag slutade."
+# en: A step did not work, so I stopped.
+a_step_failed = "Ett steg gick inte, så jag slutade."
+# en: I no longer see the screen, so I stopped.
+sees_nothing = "Jag ser inte skärmen längre, så jag slutade."
+# en: Something broke, so I stopped.
+broke = "Något gick fel, så jag slutade."
+# en: I could not confirm that it is done.
+unverified = "Jag kunde inte bekräfta att det är klart."
+# en: Not verified: {claim}
+not_verified = "Inte bekräftat: {claim}"
+
+# en: The model gave no answer to that. Try saying it another way.
+no_answer = "Modellen svarade inte på det. Försök säga det på ett annat sätt."
+# en: The model failed: {cause}
+model_failed = "Något gick fel med modellen: {cause}"
+# en: Check your key for this service.
+check_the_key = "Kontrollera din nyckel för den här tjänsten."
+# en: Wait a minute, then try again.
+wait_a_minute = "Vänta en minut och försök sedan igen."
+# en: Try again in a minute.
+try_in_a_minute = "Försök igen om en minut."
+# en: Check your connection or proxy, then try again.
+check_the_connection = "Kontrollera din anslutning eller proxy och försök sedan igen."
+# en: Try again, or pick another model.
+pick_another_model = "Försök igen, eller välj en annan modell."
+# en: The model on this computer is too slow: pick a smaller model.
+slow_model = "Modellen på den här datorn är för långsam: välj en mindre modell."
+# en: The model on this computer is too slow for this screenshot size: start the Linux client with --max-width 1280 to send smaller screenshots, or pick a smaller model.
+slow_model_on_linux = "Modellen på den här datorn är för långsam för så stora skärmavbilder: starta Linux-klienten med --max-width 1280 för att skicka mindre skärmavbilder, eller välj en mindre modell."
+
+[meanwhile]
+# en: I heard you. Claude is slow.
+slow = "Jag hörde dig. Claude är långsam."
+# en: No internet. I'll go on when it's back.
+offline = "Inget internet. Jag fortsätter när det är tillbaka."
+# en: Stopped
+stopped = "Stoppat"
+# en: Say {drawn_word} to cancel
+say_to_cancel = "Säg {drawn_word} för att avbryta"
+# en: Press {drawn_keys} to cancel
+press_to_cancel = "Tryck på {drawn_keys} för att avbryta"
+
+# en: Claude Code is busy: it is in the queue and goes by itself.
+queued = "Claude Code är upptaget: ditt meddelande ligger i kön och skickas av sig självt."
+# en: Claude Code is summarizing the conversation and reads nothing until that is done. Your message goes by itself then, and I tell you.
+compacting = "Claude Code håller på att sammanfatta konversationen och läser inget förrän det är klart. Då skickas ditt meddelande av sig självt, och jag säger till."
+# en: It has not gone yet: Claude Code still has it in the box.
+not_gone = "Ditt meddelande är inte skickat än: det står kvar i skrivfältet i Claude Code."
+# en: I have answered, but Claude Code has not reacted yet.
+no_reaction = "Jag har svarat, men Claude Code har inte reagerat än."
+# en: Claude Code has your message now.
+gone = "Claude Code har ditt meddelande nu."
+
+# en: It is open.
+is_open = "Appen är öppen."
+# en: It is open, but behind your windows. To see it, turn “{switch}” off in the menu of Dardo.
+is_open_behind = "Appen är öppen, men bakom dina fönster. Slå av ”{switch}” i Dardos meny för att se den."
+
+# en: I copied a picture to your clipboard. It replaced what you had copied before.
+copied_a_picture = "Jag kopierade en bild till urklipp. Den ersatte det du hade kopierat tidigare."
+
+# en: Nothing failed, so I send nothing.
+nothing_failed = "Inget gick fel, så jag skickar inget."
+# en: It’s public. Read it, then press Create.
+read_the_report = "Rapporten är offentlig. Läs den och tryck sedan på Create."
+
+[went_wrong]
+# en: Took too long, so I stopped
+too_slow = "Det tog för lång tid, så jag slutade"
+# en: Stuck on the same step, so I stopped
+same_step = "Jag kom inte vidare och slutade"
+# en: Ran out of steps before finishing
+many_steps = "För många steg, och ännu inte klart"
+# en: Done, but I could not confirm it
+not_confirmed = "Klart, men jag kunde inte bekräfta det"
+# en: That command did not run
+did_not_run = "Det kommandot utfördes inte"
+# en: Another agent is acting
+another_agent = "En annan agent är igång"
+# en: I could not begin
+cannot_begin = "Jag kunde inte börja"
+# en: I could not hear that
+not_heard = "Det kunde jag inte höra"
+# en: This model only replays a script
+only_a_script = "Modellen spelar bara upp ett skript"
+# en: That did not work
+did_not_work = "Det gick inte"
+
+[refused]
+# en: Another Dardo agent is acting on this computer. Stop it first (Esc twice, or Stop in the app), then try again.
+another_agent = "En annan Dardo-agent är igång på den här datorn. Stoppa den först (Esc två gånger eller Stoppa i appen) och försök sedan igen."
+# en: Dardo cannot write in your home folder ({why}), so it does nothing. Make it writable, then try again.
+home_is_closed = "Dardo kan inte skriva i din hemmapp ({why}) och gör därför ingenting. Se till att den kan skriva där och försök sedan igen."
+# en: This model only replays a script, and does so in a dry run. Name a real one as provider in ~/.config/dardo/config.toml.
+only_a_script = "Den här modellen spelar bara upp ett skript, och bara vid en testkörning. Ange en riktig modell som provider i ~/.config/dardo/config.toml."
+
+[hearing]
+# en: No speech heard
+nothing = "Jag hörde ingenting"
+# en: No audio: hold the talk keys
+no_sound = "Inget ljud: håll ner taltangenterna"
+# en: Still transcribing, try again
+still_busy = "Skriver fortfarande, försök snart igen"
+# en: Too long ({seconds} s). Say it in parts.
+too_long = "För långt ({seconds} s). Dela upp det."
+# en: I heard you, but could not start it.
+not_started = "Jag hörde dig men kunde inte börja."
+# en: No key for the speech service.
+no_key = "Ingen nyckel till taltjänsten."
+# en: The talk keys have no speech model.
+no_model = "Taltangenterna saknar taligenkänning."
+# en: On-device speech failed. Say it again.
+local_failed = "Din Mac uppfattade det inte. Säg om det."
+# en: Transcription failed. Say it again.
+failed = "Det uppfattades inte. Säg om det."
+# en: Transcription failed (HTTP {code}).
+answered = "Fel i taltjänsten (HTTP {code})."
+# en: Speech service timed out. Try again.
+timed_out = "Taltjänsten svarade inte. Försök igen."
+# en: Cannot reach the speech service.
+unreachable = "Taltjänsten går inte att nå."
+# en: Speech service connection failed.
+lost = "Anslutningen till taltjänsten bröts."
+
+[terminal]
+# en: {what} in {seconds} s. Type {no} to stop it.
+goes_by_itself = "{what} om {seconds} s. Skriv ”{no}” för att stoppa det."
+# en: {question} or {no}:
+pay_or_no = "{question} eller ”{no}”:"
+# en: {question} {yes} or {no}:
+yes_or_no = "{question} ”{yes}” eller ”{no}”:"
+# en: {what}. Then type “{yes}”, or “{no}”:
+theirs = "{what}. Skriv sedan ”{yes}” eller ”{no}”:"
+# en: Type {yes} or {no}.
+type_yes_or_no = "Skriv ”{yes}” eller ”{no}”."
+# en: Click the window that it works in. It goes on in {seconds} s.
+go_back = "Klicka på fönstret som den arbetar i. Den fortsätter om {seconds} s."
+# en: not done: the window that it works in did not come back to the front
+did_not_go_back = "inte gjort: fönstret som den arbetar i hamnade inte längst fram igen"
+# en: It stopped because you used the mouse or the keyboard.
+took_over = "Den stannade eftersom du använde musen eller tangentbordet."
+
+[on_screen]
+# en: Dismiss it (Esc)
+dismiss_failure = "Stäng (Esc)"
+# en: Dismiss the answer (Esc)
+dismiss_answer = "Stäng svaret (Esc)"
+# en: Copy the answer
+copy_answer = "Kopiera svaret"
+# en: Opens GitHub with what happened written there, for you to read and send
+opens_github = "Öppnar GitHub, där det som hände redan är nedskrivet så att du kan läsa och skicka det"
+# en: Dismiss the list
+dismiss_list = "Stäng listan"
+# en: Hide it (Dardo still does it)
+hide_list = "Göm den (Dardo arbetar vidare)"
+# en: Erase this drawing
+erase = "Sudda ut den här teckningen"
+# en: Erase drawings in this window
+erase_in_window = "Sudda ut teckningarna i det här fönstret"
+# en: Erase all drawings
+erase_all = "Sudda ut alla teckningar"
+
+[spoken]
+# en: Dardo: {says}
+dardo = "Dardo: {says}"
+# en: Dardo: {says}. {more}
+dardo_and_more = "Dardo: {says}. {more}"
+# en: Dardo is idle
+idle = "Dardo gör inget just nu"
+# en: Stop
+stop = "Stoppa"
+# en: Cancel
+cancel = "Avbryt"
+# en: Yes
+yes = "Ja"
+# en: No
+no = "Nej"
+# en: Paid: {amount}
+paid = "Betalt: {amount}"
+
+# en: What did not work
+failure = "Det som inte gick"
+# en: Dardo's answer
+answer = "Dardos svar"
+# en: Dardo's list
+list = "Dardos lista"
+# en: What was on the screen
+picture = "Det som fanns på skärmen"
+# en: Dardo note: {says}
+note = "Anteckning från Dardo: {says}"
+
+# en: To do: {what}
+to_do = "Att göra: {what}"
+# en: Done: {what}
+done = "Klart: {what}"
+# en: {what}, {how_far}
+line = "{what}, {how_far}"
+# en: done
+is_done = "klart"
+# en: in progress
+goes_on = "pågår"
+# en: waiting
+waits = "väntar"
+# en: skipped
+is_skipped = "överhoppat"
+# en: did not work
+did_not_work = "gick inte"
+# en: new
+is_new = "nytt"
+# en: Done
+marked_done = "Klart"
+# en: Goes on
+marked_goes_on = "Pågår"
+# en: Not done
+marked_not_done = "Inte gjort"
+
+[macos]
+# en: It listens until you mute it. Your voice stays on this Mac.
+microphone = "Den lyssnar tills du slår av dess mikrofon. Din röst stannar på den här Macen."
+# en: When your speech setting cannot transcribe a push to talk, Dardo uses Apple's speech recognition on this Mac. Nothing is sent for it.
+speech = "När den valda taligenkänningen inte kan skriva ner det du säger medan du håller ner taltangenterna använder Dardo Apples taligenkänning på den här Macen. Inget skickas för det."
+# en: Dardo looks at your screen so it can see what you ask about and check its own work.
+screen = "Dardo tittar på din skärm för att se det du frågar om och kontrollera sitt eget arbete."
+# en: Dardo uses Accessibility to press buttons and type in apps for you, and to stop the moment you touch the mouse or keyboard.
+accessibility = "Dardo använder Hjälpmedel för att trycka på knappar och skriva i appar åt dig, och för att stanna så snart du rör musen eller tangentbordet."
+
+[menu]
+# en: Settings…
+settings = "Inställningar…"
+# en: Quit Dardo
+quit = "Avsluta Dardo"
+# en: Undo
+undo = "Ångra"
+# en: Redo
+redo = "Gör om"
+# en: Cut
+cut = "Klipp ut"
+# en: Copy
+copy = "Kopiera"
+# en: Paste
+paste = "Klistra in"
+# en: Select All
+select_all = "Markera allt"
+# en: Close
+close = "Stäng"
+
+[news]
+# en: Older
+older = "Äldre"
+# en: New
+is_new = "Nytt"
+# en: Better
+is_better = "Bättre"
+
+# en: {number}, today
+today = "{number}, idag"
+# en: {number}, yesterday
+yesterday = "{number}, igår"
+# en: {number}, {date}
+dated = "{number}, {date}"
+
+[news."0.5.1"]
+# en: “Not to Ana, Theo or Ada” takes all three off the list
+better.takes_off_three = "”Not to Ana, Theo or Ada” tar bort alla tre från listan"
+# en: If it may be paid already, the next try waits for “yes, pay”
+better.may_be_paid_waits = "Är det kanske redan betalt väntar den på ditt ”yes, pay”"
+# en: Claude sees no card number in a tab that comes back, either
+better.card_in_a_tab = "Går du tillbaka till en flik ser Claude inte kortnumret"
+# en: It doesn’t ask for a password that your browser filled in
+better.browser_filled_it = "Frågar inte efter ett lösenord som webbläsaren fyllt i"
+# en: It hides passwords and cards on pages in 29 more languages
+better.secrets_elsewhere = "Döljer lösenord och kort på sidor på 29 språk till"
+# en: A question and its buttons are always in one language
+better.one_language = "En fråga och dess knappar är alltid på samma språk"
+
+[news."0.5.0"]
+# en: Dardo’s windows in 50 languages: choose yours in General
+new.languages.does = "Dardo på 50 språk: välj ditt i ”Allmänt”"
+# en: “Yes to all” works in all 14 languages that it hears
+better.yes_to_all = "”Yes to all” fungerar på alla 14 språk som Dardo hör"
+
+[news."0.4.89"]
+# en: Claude no longer sees cards or passwords in windows behind
+better.no_secrets_behind = "I fönster bakom ser Claude inte heller bankkort eller lösenord"
+# en: Your tick at “I’m not a robot” counts in a window behind, too
+better.robot_behind = "”Jag är inte en robot”: krysset räknas även i ett fönster bakom"
+
+[news."0.4.88"]
+# en: Done
+new.done.says = "Done"
+# en: It goes on from there
+new.done.does = "Den fortsätter därifrån"
+# en: When it shows you what only you can do
+new.done.first = "När den visar dig något som bara du kan göra"
+# en: “I’m not a robot”: you tick it, and Dardo does the rest
+better.not_a_robot = "”Jag är inte en robot”: du kryssar i rutan och Dardo gör resten"
+# en: In the app you use, Claude no longer sees cards or passwords
+better.sees_no_secrets = "I din aktiva app ser Claude inte längre bankkort eller lösenord"
+# en: If a payment fails, the next try waits for your “yes, pay”
+better.next_try_waits = "Misslyckas en betalning väntar nästa försök på ditt ”yes, pay”"
+# en: So does a price that changes again and again
+better.moving_price_waits = "Den väntar också om priset ändras gång på gång"
+
+[news."0.4.87"]
+# en: Your Claude usage in the menu bar: turn it on in General
+new.claude_usage.does = "Din Claude-användning i menyraden: slå på den i ”Allmänt”"
+# en: The arrow shows when Dardo thinks, also between two steps
+better.arrow_thinks = "Pilen visar när Dardo tänker, även mellan två steg"
+# en: In a form it knows what a list says, even one that looks empty
+better.reads_lists = "I formulär läser den även rullgardinslistor som ser tomma ut"
+
+[news."0.4.86"]
+# en: Buy it
+new.buy_it.says = "Buy it"
+# en: A card: how much, and which shop
+new.buy_it.does = "En liten ruta på skärmen med belopp och butik"
+# en: At the last button of a shop
+new.buy_it.first = "Vid den sista knappen i en nätbutik"
+# en: Only “yes, pay” pays: after a “yes” alone the words nod
+better.only_yes_pay = "Bara ”yes, pay” betalar: vid ett ensamt ”yes” vippar bara texten"
+# en: If the price changes while it waits, it asks again
+better.price_changes = "Om priset ändras medan den väntar frågar den igen"
+# en: “Paid” shows only when the shop confirms the order
+better.shows_paid = "”Betalt” visas först när butiken bekräftar beställningen"
+
+[news."0.4.85"]
+# en: Go to the third
+new.go_to_third.says = "Go to the third"
+# en: That tab: its number is enough
+new.go_to_third.does = "Går till den fliken: numret räcker"
+# en: In the terminal
+new.go_to_third.first = "I terminalen"
+# en: Go to the next one
+new.go_to_next.says = "Go to the next one"
+# en: “Go to the previous one” goes back
+new.go_to_next.does = "”Go to the previous one” går tillbaka"
+# en: After going to a tab
+new.go_to_next.first = "När du har bytt flik"
+# en: It never pays a second time by itself: it asks you
+better.never_pays_again = "Den betalar aldrig en andra gång på egen hand: den frågar dig"
+# en: A tab by its number: “tab three”, in all 14 languages
+better.tab_by_number = "Välj flik med nummer: ”tab three”, på de 14 språk den förstår"
+# en: After a search it goes on at once
+better.after_a_search = "Efter en sökning fortsätter den genast"
+
+[news."0.4.84"]
+# en: With two Anas it asks which one, also at “At once”
+better.which_ana = "Om två heter Anna frågar den vem du menar, även med ”Direkt”"
+
+[news."0.4.83"]
+# en: Yes to all
+new.yes_to_all.says = "Yes to all"
+# en: It asks no more about that request
+new.yes_to_all.does = "Den frågar inte mer om den uppgiften"
+# en: When it asks too much
+new.yes_to_all.first = "När den frågar för mycket"
+# en: “At once” no longer stops to ask at each step
+better.at_once_no = "”Direkt” stannar inte längre för att fråga vid varje steg"
+# en: “Pay” in what you dictate to Claude is no payment any more
+better.pay_dictate_claude = "”Pay” i det du dikterar till Claude är inte längre en betalning"
+# en: What you think of Claude’s work gets there with no question
+better.what_you_think = "Det du tycker om Claudes arbete når fram utan att den frågar"
+# en: It fills in Figma’s number fields without a stop at each
+better.fills_figma_s = "Den fyller i sifferfält i Figma utan att stanna vid vart och ett"
+
+[news."0.4.82"]
+# en: Do what this note says
+new.this_note_says.says = "Do what this note says"
+# en: Step by step, to its end
+new.this_note_says.does = "Allt som står där, steg för steg"
+# en: With a note of steps in front
+new.this_note_says.first = "Ha en anteckning med steg öppen"
+# en: Write to each of these people
+new.write_each_these.says = "Write to each of these people"
+# en: One yes for all of them
+new.write_each_these.does = "Ett enda ”yes” för alla"
+# en: With three people or more
+new.write_each_these.first = "Med tre personer eller fler"
+# en: After a stop, “go on” takes up its list where it was
+better.after_stop_go = "Efter ett stopp fortsätter ”go on” listan där den var"
+# en: After six tries that fail it stops, and says at what
+better.after_six_tries = "Efter sex misslyckade försök stannar den och säger var"
+# en: Its list has up to 40 steps, and says which it left out
+better.list_up_40 = "Dess lista har upp till 40 steg och säger vilka som saknas"
+
+[news."0.4.81"]
+# en: Short orders run at once in all 14 languages
+new.short_orders_run.does = "Korta kommandon körs direkt på de 14 språk den förstår"
+# en: “Onglet suivant” and “Nächster Tab” need no Claude
+better.onglet_suivant_nachster = "”Onglet suivant” och ”Nächster Tab” klarar sig utan Claude"
+# en: “Ouvre Notes” opens the app as soon as you have said it
+better.ouvre_notes_opens = "”Ouvre Notes” öppnar appen så snart du har sagt det"
+
+[news."0.4.80"]
+# en: All of Dardo is in one window, with a list
+new.all_dardo_window.does = "Hela Dardo finns i ett fönster med en lista"
+# en: What you can say, and what is new, each on a page
+new.can_say_new.does = "Vad du kan säga och vad som är nytt, på var sin sida"
+# en: What it shows can be in English or in Spanish
+new.shows_can_english.does = "Det den visar kan vara på engelska eller spanska"
+# en: Your list stays small in the corner
+new.list_stays_small.does = "Din lista ligger kvar i hörnet i litet format"
+# en: “Yes”, “no” and “stop” work in 14 languages
+new.yes_stop_work.does = "”Yes”, ”no” och ”stop” fungerar på 14 språk"
+# en: Remember that I use Safari
+new.remember_use_safari.says = "Remember that I use Safari"
+# en: It goes by that from then on
+new.remember_use_safari.does = "Den rättar sig efter det sedan"
+# en: With what it should know
+new.remember_use_safari.first = "Med det den ska veta"
+# en: Turn on Wi-Fi
+new.turn_wi_fi.says = "Turn on Wi-Fi"
+# en: Presses the switch, if it is off
+new.turn_wi_fi.does = "Trycker på reglaget om det är av"
+# en: Where there is one
+new.turn_wi_fi.first = "Där det finns ett reglage"
+# en: Before it pays it asks, and only “yes, pay” is a yes
+better.before_pays_asks = "Den frågar innan den betalar, och bara ”yes, pay” är ett ja"
+# en: To send, to pay and to type passwords: a switch for each
+better.send_pay_type = "Skicka, betala och skriva lösenord: ett reglage för varje"
+# en: Menus go by their name, too: “press Export”
+better.menus_go_their = "Menyalternativ kan också väljas med namn: ”press Export”"
+# en: A button is found by the first line of what it says
+better.button_found_first = "Den känner igen en knapp på första raden i dess text"
+# en: “Open the camera settings” opens that page of Privacy
+better.open_camera_settings = "”Open the camera settings” öppnar Integritet > Kamera"
+# en: It waits for a slow page before it says “not sent”
+better.waits_slow_page = "Den väntar på en långsam sida innan den säger ”inte skickat”"

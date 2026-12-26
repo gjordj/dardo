@@ -1,6 +1,6 @@
 //! The internet goes and comes back.
 
-use dardo_kernel::online::OFFLINE;
+use dardo_language::ENGLISH;
 
 use super::*;
 
@@ -24,7 +24,10 @@ async fn it_shows_once_that_is_sure_and_goes_at_once() {
     after(&world, 1900).await;
     assert_eq!(shows(&world), (false, false));
     after(&world, 200).await;
-    assert_eq!((shows(&world), &*world.scene().pill), ((true, true), OFFLINE[0]));
+    assert_eq!(
+        (shows(&world), &*world.scene().pill),
+        ((true, true), ENGLISH.meanwhile.offline)
+    );
     world.internet(false).await;
     after(&world, 60_000).await;
     assert_eq!(shows(&world), (true, true));
@@ -74,9 +77,9 @@ async fn what_goes_on_without_internet_shows_as_ever() {
     world.internet(false).await;
     after(&world, 2100).await;
     for (label, status, pill) in [
-        ("Thinking", Status::Offline, OFFLINE[0]),
+        ("Thinking", Status::Offline, ENGLISH.meanwhile.offline),
         ("Working", Status::Working, "Working"),
-        ("Listening", Status::Offline, OFFLINE[0]),
+        ("Listening", Status::Offline, ENGLISH.meanwhile.offline),
     ] {
         world.label(label).await;
         assert_eq!((world.view().status(), &*world.scene().pill), (status, pill));

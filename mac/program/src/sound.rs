@@ -3,7 +3,7 @@
 use std::cell::{OnceCell, RefCell};
 
 use dardo_app::Running;
-use dardo_voice::{Heard, Microphone, Others, Player, Reader};
+use dardo_voice::{Heard, Microphone, Others, Player, Reader, Whom};
 use futures_util::FutureExt;
 use futures_util::future::LocalBoxFuture;
 use tokio::sync::mpsc::UnboundedReceiver;
@@ -27,9 +27,9 @@ impl dardo_app::Sound for Sound {
         (Box::new(microphone), heard)
     }
 
-    fn others(&self) -> (Running, UnboundedReceiver<Vec<String>>) {
-        let (others, names) = Others::watch();
-        (Box::new(others), names)
+    fn others(&self) -> (Running, UnboundedReceiver<Vec<Whom>>) {
+        let (others, them) = Others::watch();
+        (Box::new(others), them)
     }
 
     fn play(&self, samples: &[i16]) {

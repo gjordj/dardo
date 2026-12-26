@@ -5,7 +5,7 @@ use std::rc::Rc;
 use std::{env, fs, iter, process};
 
 use dardo_app::TalkKey;
-use dardo_language::texts;
+use dardo_language::ENGLISH;
 use dardo_ui::testing::page::*;
 use dardo_ui::testing::{Act, Floor, OffScreen, Own, Sheet};
 use objc2::rc::Retained;
@@ -18,7 +18,7 @@ use objc2_foundation::{NSPoint, NSRange, NSRect, NSSize, NSString, ns_string};
 
 use super::look;
 
-const FLOOR: Floor = Floor {
+pub const FLOOR: Floor = Floor {
     width: 360.0,
     top: 10.0,
     bottom: 10.0,
@@ -222,11 +222,12 @@ pub fn two_options_may_have_the_same_name(mtm: MainThreadMarker) {
 
 /// With what mutes it: a key twice, or others.
 fn mutes() -> Row {
-    let texts = &texts(None).keys;
+    let texts = &ENGLISH.keys;
     let twice = Item {
         words: "Control twice".into(),
         keys: Some(ToPress {
-            keys: TalkKey::ControlTwice.keys(&texts.names),
+            keys: TalkKey::ControlTwice.keys(ENGLISH),
+            how: texts.press,
             short: TalkKey::ControlTwice.shown(texts),
             has_light: true,
         }),
@@ -268,10 +269,12 @@ pub fn a_row_with_keys_is_as_high_as_the_others_and_touches_none(mtm: MainThread
 pub fn keys_among_the_words_of_a_row_are_seen_and_heard_where_they_belong(mtm: MainThreadMarker) {
     let row = |keys: &str, then: &str| {
         let keys = TalkKey::Keys(keys.parse().expect("a shortcut"));
-        let keys = keys.keys(&texts(None).keys.names);
-        line("Pressed").keyed(keys, then).noted("0.3 s").marked(Mark::Done)
+        let keys = keys.keys(ENGLISH);
+        let row = line("Pressed").keyed(keys, then, ENGLISH);
+        row.noted("0.3 s").marked(Mark::Done, ENGLISH)
     };
-    let usual = Shown::new(Page::from([line("Typed").noted("0.3 s").marked(Mark::Done)]), mtm);
+    let typed = line("Typed").noted("0.3 s").marked(Mark::Done, ENGLISH);
+    let usual = Shown::new(Page::from([typed]), mtm);
     let shown = Shown::new(Page::from([row("shift+cmd+t", "in Notes")]), mtm);
     assert_eq!(shown.sheet.height(), usual.sheet.height());
     let sides = |view: &NSView| {
@@ -317,7 +320,7 @@ pub fn a_picture_is_small_and_upright_and_a_lost_one_takes_no_room(mtm: MainThre
         let rows = [Some(line("Opened Notes")), between, Some(line("Typed"))];
         Shown::new(Page(rows.into_iter().flatten().collect()), mtm)
     };
-    let with_it = || shown(Some(picture(file.to_string_lossy())));
+    let with_it = || shown(Some(picture(file.to_string_lossy(), ENGLISH)));
     let without = shown(None).sheet.height();
     assert_eq!(with_it().sheet.height(), without, "there is no such file");
     for (pixels, points) in [
@@ -342,7 +345,7 @@ pub fn a_picture_is_small_and_upright_and_a_lost_one_takes_no_room(mtm: MainThre
 
 pub fn a_row_that_is_one_button_has_all_that_others_have(mtm: MainThreadMarker) {
     let long = "Find the cheapest train to Valencia on Friday morning, before eleven";
-    let row = |words: &str| line(words).noted("15:04").marked(Mark::Failed);
+    let row = |words: &str| line(words).noted("15:04").marked(Mark::Failed, ENGLISH).cut();
     let usual = Shown::new(Page::from([row(long), row("Mail")]), mtm);
     let page = Page::from([row(long).opens(|_| {}), row("Mail").opens(|_| {})]);
     let shown = Shown::new(page, mtm);
@@ -360,10 +363,36 @@ pub fn a_row_that_is_one_button_has_all_that_others_have(mtm: MainThreadMarker) 
         look::ink(&button, before_the_time)
     };
     assert!(sign("Mail, Not done, 15:04") > 0.5);
+    let without = line("Mail").noted("15:04").cut().opens(|_| {});
+    shown.sheet.show(Page::from([without]), true);
+    assert_eq!(sign("Mail, 15:04"), 0.0);
+}
+
+/// In another language the same words can be half as long again.
+pub fn what_has_no_room_on_a_line_goes_on_in_the_next_one(mtm: MainThreadMarker) {
+    let long = "What it does without asking me, on this Mac and on all the others";
+    let live = |words: &str| line(words).with(switch(false, |_, _| {}).named("Live"));
+    let news = |words: &str| label(words).loose().opens(|_| {});
+    let used = |words: &str| line(words).noted("888k in and 888k out, for 88 dollars");
+    let usual = Shown::new(Page::from([live("Live"), news("1.2.3"), used("Tokens")]), mtm);
+    let shown = Shown::new(Page::from([live(long), news(long), used(long)]), mtm);
+    let [body, small] = [21.0, 16.0];
+    let more = shown.sheet.height() - usual.sheet.height();
+    assert_eq!(more, body + small + 2.0 * body, "a line, one of small letters, and two");
+    // The switch is where it is in every row, and beside the middle of the words.
+    let place = |view: &NSView| view.convertRect_toView(view.bounds(), None);
+    let [words, switch] = [
+        place(&look::saying(shown.sheet.view(), long)),
+        place(&shown.named::<NSButton>("Live")),
+    ];
+    assert_eq!(switch.max().x, FLOOR.width - FLOOR.edge - FLOOR.pad);
+    assert!(words.max().x < switch.min().x);
+    assert!((words.mid().y - switch.mid().y).abs() <= 0.5, "{words:?} {switch:?}");
+    // One goes from a short one to a long one, and back.
     shown
         .sheet
-        .show(Page::from([line("Mail").noted("15:04").opens(|_| {})]), true);
-    assert_eq!(sign("Mail, 15:04"), 0.0);
+        .show(Page::from([live("Live"), news("1.2.3"), used("Tokens")]), true);
+    assert_eq!(shown.sheet.height(), usual.sheet.height());
 }
 
 pub fn there_is_more_under_the_pointer_and_for_who_hears_it(mtm: MainThreadMarker) {

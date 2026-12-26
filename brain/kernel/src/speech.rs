@@ -3,6 +3,7 @@
 use std::fmt;
 use std::sync::Arc;
 
+use dardo_language::hearing;
 use futures_util::future::{LocalBoxFuture, ready};
 
 /// Why a recording was not transcribed.
@@ -22,7 +23,7 @@ pub enum SpeechError {
     /// Push to talk is off: the planner runs on this computer and no speech
     /// model on it is picked, so the voice goes nowhere.
     Off,
-    /// The model on this computer cannot run; the message is for the user.
+    /// The model on this computer cannot run.
     Local(String),
     Status(u16),
     TimedOut,
@@ -45,6 +46,21 @@ impl SpeechError {
             SpeechError::Unreachable => "no server answered".into(),
             SpeechError::Network => "network error".into(),
             SpeechError::Other(_) => "the service failed".into(),
+        }
+    }
+
+    /// For the user, in a line that fits over the screen. All of it is in the log.
+    pub fn told(&self, says: &hearing::Texts) -> String {
+        match self {
+            SpeechError::MissingKey { .. } => says.no_key.into(),
+            SpeechError::TooLong { seconds, .. } => says.too_long(&seconds.ceil().to_string()),
+            SpeechError::Off => says.no_model.into(),
+            SpeechError::Local(_) => says.local_failed.into(),
+            SpeechError::Status(code) => says.answered(&code.to_string()),
+            SpeechError::TimedOut => says.timed_out.into(),
+            SpeechError::Unreachable => says.unreachable.into(),
+            SpeechError::Network => says.lost.into(),
+            SpeechError::Other(_) => says.failed.into(),
         }
     }
 }
@@ -95,4 +111,41 @@ pub trait Recognizer {
 
     /// The words in `samples`; empty when there are none.
     fn transcribe(&self, samples: Samples, rate: u32) -> LocalBoxFuture<'_, Result<String, SpeechError>>;
+}
+
+#[cfg(test)]
+mod tests {
+    use dardo_language::ENGLISH;
+
+    use super::*;
+
+    /// The app shows one short line over the screen, and the log has the rest.
+    #[test]
+    fn they_read_one_short_line() {
+        let missing = SpeechError::MissingKey {
+            service: "Groq".into(),
+            env: "GROQ_API_KEY".into(),
+        };
+        let long = SpeechError::TooLong {
+            service: "DeepSeek".into(),
+            seconds: 130.2,
+            limit: 120.0,
+        };
+        for (error, told) in [
+            (missing, "No key for the speech service."),
+            (long, "Too long (131 s). Say it in parts."),
+            (SpeechError::Off, "The talk keys have no speech model."),
+            (
+                SpeechError::Local("onnx".into()),
+                "On-device speech failed. Say it again.",
+            ),
+            (SpeechError::Status(503), "Transcription failed (HTTP 503)."),
+            (SpeechError::TimedOut, "Speech service timed out. Try again."),
+            (SpeechError::Unreachable, "Cannot reach the speech service."),
+            (SpeechError::Network, "Speech service connection failed."),
+            (SpeechError::Other("?".into()), "Transcription failed. Say it again."),
+        ] {
+            assert_eq!(error.told(&ENGLISH.hearing), told);
+        }
+    }
 }

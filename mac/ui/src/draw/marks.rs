@@ -31,21 +31,11 @@ pub fn make(mark: Mark, begins: bool, mtm: MainThreadMarker) -> Retained<Drawn> 
     }
 }
 
-/// What one hears of it. The words beside a dart say what that says.
-pub fn spoken(mark: Mark) -> &'static str {
-    match mark {
-        Mark::Runs => "Goes on",
-        Mark::Done => "Done",
-        Mark::Failed => "Not done",
-        Mark::Dart(_) => "",
-    }
-}
-
-pub fn show(view: &Drawn, mark: Mark) {
+/// `heard`: what one hears of it. Nothing, and one does not come to it.
+pub fn show(view: &Drawn, mark: Mark, heard: &str) {
     view.show(Box::new(move |area| draw(mark, area)));
-    let says = spoken(mark);
-    view.setAccessibilityElement(!says.is_empty());
-    view.setAccessibilityLabel(Some(&NSString::from_str(says)));
+    view.setAccessibilityElement(!heard.is_empty());
+    view.setAccessibilityLabel(Some(&NSString::from_str(heard)));
 }
 
 /// In the middle of an area.

@@ -10,7 +10,7 @@ use dardo_hands::Tolerance;
 use dardo_instant::{put, shortcut as spoken_shortcut};
 use dardo_kernel::config::SpokenShortcut;
 use dardo_kernel::private;
-use dardo_language::Language;
+use dardo_language::Written;
 use dardo_protocol::Mode;
 use dardo_stage::{Speed, TextSize};
 use serde::{Deserialize, Serialize};
@@ -245,7 +245,7 @@ impl Settings {
         for text in [&mut self.only_app, &mut self.model, &mut self.speech] {
             blank(text);
         }
-        self.shown_in.take_if(|code| Language::of(code).is_none());
+        self.shown_in.take_if(|code| Written::of(code).is_none());
         // Whoever writes one again writes it another way.
         let mut known = BTreeSet::new();
         let words = self.words.iter().rev();

@@ -21,19 +21,16 @@ const itself = () => `<img class="itself" src="window/${['en', 'es'].includes(la
 
 /** What it asks before it pays, as its own code draws it: the example `payments` of mac/stage, `readme`. All of it is as
  * large as the arrow of these pictures, and its arrow points at the button. */
-const PAYS = ['en', 'es'], TIMES = 1.36;
+const TIMES = 1.36;
 const pays = () => `<div class="at" data-to="pay"><img style="position:absolute;left:${-54 * TIMES + 34}px;top:${-46 * TIMES + 16}px;width:${480 * TIMES}px" src="window/pay-${language}-${look}.webp"></div>`;
 const ink = `<div style="display:flex;gap:30px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--line)">${bottle}<div><h3>${t('shop.ink')}</h3><p style="color:var(--dim)">${t('shop.again')}</p></div></div>`;
-const shop = () => PAYS.includes(language)
-  ? app(t('shop.name'), [90, 236, 780, 760], `<div class="inside" style="padding-top:16px">${ink}
-    <div class="line" style="border:0;align-items:center"><span class="button" data-id="pay" style="margin:0">${t('shop.pay')}</span><span>${t('shop.total')} <b style="font-size:29px;margin-left:16px">${t('shop.price')}</b></span></div></div>`) + pays()
-  : app(t('shop.name'), [130, 236, 700, 540], `<div class="inside" style="padding-top:16px">${ink}
-    <div class="line" style="border:0"><span>${t('shop.total')}</span><b style="font-size:29px">${t('shop.price')}</b></div><span class="button" data-id="pay" style="margin-top:0">${t('shop.pay')}</span></div>`) + dardo('pay', null, asks(t('pay.asks')), { state: 'waits' });
+const shop = () => app(t('shop.name'), [90, 236, 780, 760], `<div class="inside" style="padding-top:16px">${ink}
+    <div class="line" style="border:0;align-items:center"><span class="button" data-id="pay" style="margin:0">${t('shop.pay')}</span><span>${t('shop.total')} <b style="font-size:29px;margin-left:16px">${t('shop.price')}</b></span></div></div>`) + pays();
 
 const CARDS = [
   () => card('list', budget() + list(470, 470, [['done', t('list.one')], ['now', t('list.two')], ['', t('list.three')]]) + dardo('printing')),
 
-  () => card('pay', shop(), PAYS.includes(language) ? 'tall' : ''),
+  () => card('pay', shop(), 'tall'),
 
   () => card('mouse', app(t('form.name'), [150, 236, 540, 300], `<div class="inside"><div class="field"><span>${t('form.who')}</span>Laura Vidal</div><div class="field"><span>${t('form.people')}</span>12<span class="caret"></span></div></div>`)
     + dardo(300, 392, says(t('mouse.says')), { alone: true }) + app(t('notes.name'), [36, 548, 520, 300], `<div class="inside"><h3>${t('notes.title')}</h3><p style="margin-top:10px">${t('notes.text')}<span class="caret" style="background:#e0a200"></span></p></div>`) + pointer(452, 726), 'half'),
@@ -56,7 +53,7 @@ const CARDS = [
   () => card('window', itself()),
 ];
 
-const logo = () => `<section class="logo" data-picture="logo">${svg(150, 150, '1.6 1.6 26.6 26.6', `<defs><linearGradient id="logo" x1="2.8" y1="2.8" x2="23.8" y2="23.8" gradientUnits="userSpaceOnUse">${LIGHTS.listens.map((colour, i) => `<stop offset="${i / 4}" stop-color="${colour}"/>`).join('')}</linearGradient></defs><path d="${BODY}" fill="url(#logo)"/><path d="${NEEDLE}" fill="${look === 'dark' ? '#0d1117' : '#fff'}"/>`)}<b>Dardo</b></section>`;
+const logo = () => `<section class="logo" data-picture="logo">${svg(150, 150, '1.6 1.6 26.6 26.6', `<defs><linearGradient id="logo" x1="2.8" y1="2.8" x2="23.8" y2="23.8" gradientUnits="userSpaceOnUse">${LIGHT.map((colour, i) => `<stop offset="${i / 4}" stop-color="${colour}"/>`).join('')}</linearGradient></defs><path d="${BODY}" fill="url(#logo)"/><path d="${NEEDLE}" fill="${look === 'dark' ? '#0d1117' : '#fff'}"/>`)}<b>Dardo</b></section>`;
 CARDS.unshift(logo);
 
 /* How it works, on the ground of the page: three signs, and what each of them means. */

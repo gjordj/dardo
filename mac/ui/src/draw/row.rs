@@ -69,23 +69,21 @@ impl RowView {
             ControlView::new(control.clone(), alone.or(room), act, mtm)
         });
         let controls: Vec<ControlView> = controls.collect();
-        let words = said(&row, inside - beside(&row, &controls), act, mtm);
-        let note = Label::note(inside, mtm);
+        let place = place_of(&row);
+        // On a button it is drawn with the words.
+        let mark = row.mark.filter(|_| row.press.is_none());
+        let mark = mark.map(|mark| marks::make(mark, place == MarkPlace::Begins, mtm));
+        let words = said(&row, inside, act, mtm);
+        let note = Label::note(!row.is_cut, inside, mtm);
         if let Some(sign) = row.sign {
             let sign = signed(sign, mtm);
             line.addArrangedSubview(&sign);
             line.setCustomSpacing_afterView(IN - SIGN, &sign);
         }
-        let place = place_of(&row);
-        // On a button it is drawn with the words.
-        let mark = row.mark.filter(|_| row.press.is_none());
-        let mark = mark.map(|mark| marks::make(mark, place == MarkPlace::Begins, mtm));
         let marked = |here: MarkPlace| {
             if let Some(mark) = mark.as_ref().filter(|_| place == here) {
                 line.addArrangedSubview(mark);
-                if !matches!(row.mark, Some(Mark::Dart(_))) {
-                    line.setCustomSpacing_afterView(marks::NEAR, mark);
-                }
+                line.setCustomSpacing_afterView(beside_the_mark(&row), mark);
             }
         };
         marked(MarkPlace::Begins);
@@ -94,14 +92,14 @@ impl RowView {
             resist(words.view(), 250.0);
             line.addArrangedSubview(words.view());
         }
-        let then = row.keys.as_ref().map(|keys| {
+        let then = row.keys.as_ref().map(|(keys, heard)| {
             // What is after them has the room that is left, and is cut first.
             hug(words.view(), 251.0);
             resist(words.view(), 750.0);
-            let then = Label::new(setting(&row), inside, mtm);
+            let then = Label::new(setting(&row), air(&row), inside, mtm);
             hug(&then, 1.0);
             resist(&then, 250.0);
-            let keys = keys::among(keys, mtm);
+            let keys = keys::among(keys, heard, mtm);
             hug(&keys, 251.0);
             line.addArrangedSubview(&keys);
             line.addArrangedSubview(&then);
@@ -110,7 +108,7 @@ impl RowView {
             then
         });
         if let Some(path) = &row.picture {
-            let picture = photo(path, mtm);
+            let picture = photo(path, row.heard, mtm);
             let height = picture
                 .as_ref()
                 .map_or(0.0, |picture| picture.intrinsicContentSize().height);
@@ -158,14 +156,15 @@ impl RowView {
     }
 
     pub fn update(&mut self, row: Row, is_news: bool) {
+        for (view, control) in self.controls.iter_mut().zip(&row.controls) {
+            view.update(control.clone(), is_news);
+        }
+        // After them: the words have what they leave.
         if row != self.row {
             self.set(&row);
         }
         if let (Said::Button(_, target), Some(press)) = (&self.words, &row.press) {
             target.does(pressed(press.clone()));
-        }
-        for (view, control) in self.controls.iter_mut().zip(&row.controls) {
-            view.update(control.clone(), is_news);
         }
         self.row = row;
     }
@@ -194,25 +193,47 @@ impl RowView {
         };
         self.note.say(note);
         self.note.setHidden(note.is_empty());
-        if let (Some(view), Some(mark)) = (&self.mark, row.mark) {
-            marks::show(view, mark);
+        if let (Said::Words(words), false) = (&self.words, row.is_cut) {
+            let [wide, note] = shared(self.room(row), [words.width(), self.note.width()]);
+            words.fit(wide);
+            self.note.fit(note);
         }
+        if let (Some(view), Some(mark)) = (&self.mark, row.mark) {
+            marks::show(view, mark, row.heard);
+        }
+    }
+
+    /// What the mark and the controls leave of the line, in whole points: with a hair less
+    /// than they were measured for, its words would need a line more.
+    fn room(&self, row: &Row) -> f64 {
+        let mark = self.mark.as_ref();
+        let mark = mark.map(|mark| mark.intrinsicContentSize().width + beside_the_mark(row));
+        let controls = self.controls.iter().map(|control| control.width() + GAP);
+        (self.inside - controls.chain(mark).sum::<f64>()).floor()
     }
 
     /// All that there is to say of a row that is one button.
     fn put_on(&self, button: &Button, row: &Row) {
-        let Row { words, mark, note, .. } = row;
+        let Row {
+            words,
+            mark,
+            heard,
+            note,
+            ..
+        } = row;
+        let room = self.room(row);
         let on = On {
             words: words.clone(),
+            row: (!row.is_cut).then_some(room),
             mark: *mark,
             note: note.clone(),
             ..On::default()
         };
         // What is cut can be read whole under the pointer.
-        let all = face(row.style).cuts(&on, self.inside);
+        let all = face(row.style).cuts(&on, room);
         let all = all.then(|| NSString::from_str(&spoken(words)));
         button.setToolTip(all.as_deref());
-        let heard = [words.as_str(), mark.map_or("", marks::spoken), note];
+        let heard = [words.as_str(), heard, note.as_str()];
         let heard = heard.into_iter().filter(|part| !part.is_empty());
         let heard = spoken(&heard.collect::<Vec<_>>().join(", "));
         button.setAccessibilityLabel(Some(&NSString::from_str(&heard)));
@@ -224,7 +245,8 @@ impl RowView {
         let shape = |row: &Row| {
             let is_whole = row.press.is_some();
             (
-                (row.ground, row.style, row.wraps, row.gap == Gap::None, row.leads),
+                (row.ground, row.style, row.gap == Gap::None),
+                (row.wraps, row.is_cut, row.leads),
                 (row.sign, row.is_under),
                 // Which one it is changes nothing, but for the room of a dart.
                 row.mark.filter(|_| !is_whole).map(|mark| matches!(mark, Mark::Dart(_))),
@@ -310,11 +332,36 @@ fn is_head(row: &Row) -> bool {
     row.style == Style::Title && !row.controls.is_empty()
 }
 
-/// What the controls of a row take of the room for a sentence. Of anything else they
-/// cut what is too long.
-fn beside(row: &Row, controls: &[ControlView]) -> f64 {
-    let controls = controls.iter().filter(|_| row.wraps && !row.words.is_empty());
-    controls.map(|control| control.view.fittingSize().width + GAP).sum()
+/// From the mark to what stands beside it.
+fn beside_the_mark(row: &Row) -> f64 {
+    match (row.mark, place_of(row)) {
+        (Some(Mark::Dart(_)), _) | (_, MarkPlace::Ends) => GAP,
+        _ => marks::NEAR,
+    }
+}
+
+/// What of a line its words have, and what its note. What is short stays on it, and the
+/// other goes on in the next one.
+fn shared(room: f64, [words, note]: [f64; 2]) -> [f64; 2] {
+    if note == 0.0 {
+        return [room, 0.0];
+    }
+    let room = room - GAP;
+    let half = (room / 2.0).floor();
+    [words.min((room - note).max(half)), note.min((room - words).max(half))]
+}
+
+/// It is said of the row above it, or of the plate below, and only as high as its words.
+fn is_small(row: &Row) -> bool {
+    row.style == Style::Label && (row.gap == Gap::None || row.ground == Ground::Head)
+}
+
+/// Over the words of a row and under them. More than one line has as much as one.
+fn air(row: &Row) -> f64 {
+    match row.wraps || is_small(row) {
+        true => 0.0,
+        false => (HEIGHT - setting(row).pitch()) / 2.0,
+    }
 }
 
 fn signed(sign: Sign, mtm: MainThreadMarker) -> Retained<Drawn> {
@@ -353,21 +400,17 @@ fn line(row: &Row, room: Room, mtm: MainThreadMarker) -> Retained<NSStackView> {
         bottom: lift,
         right: if is_way_on(row) || is_head(row) { 0.0 } else { room.pad },
     });
-    // What is said of the row above it, or of the plate below, is only as high as its
-    // words, or its picture.
-    let is_small = row.style == Style::Label && (row.gap == Gap::None || row.ground == Ground::Head);
     let is_phrase = |control: &Control| matches!(control.kind, Kind::Phrase(_));
-    if !row.wraps && !is_small && !row.controls.iter().any(is_phrase) && row.picture.is_none() {
+    if !row.wraps && !is_small(row) && !row.controls.iter().any(is_phrase) && row.picture.is_none() {
         let height = line.heightAnchor().constraintGreaterThanOrEqualToConstant(HEIGHT);
         height.setActive(true);
     }
     line
 }
 
-/// `room`: for a sentence, which has it for itself.
 fn said(row: &Row, room: f64, act: &Act, mtm: MainThreadMarker) -> Said {
     let Some(press) = row.press.clone() else {
-        return Said::Words(Label::new(setting(row), room, mtm));
+        return Said::Words(Label::new(setting(row), air(row), room, mtm));
     };
     let target = Target::new(pressed(press), act.clone(), mtm);
     Said::Button(Button::new(face(row.style), &target, mtm), target)
@@ -375,7 +418,7 @@ fn said(row: &Row, room: f64, act: &Act, mtm: MainThreadMarker) -> Said {
 
 /// The words beside the dart say how it is, and weigh more than the rest.
 fn setting(row: &Row) -> Setting {
-    let setting = Setting::of(row.style).wrapped(row.wraps);
+    let setting = Setting::of(row.style).wrapped(!row.is_cut);
     match row.mark {
         Some(Mark::Dart(_)) => setting.weighing(Weight::Medium),
         _ => setting,
@@ -390,4 +433,23 @@ fn face(style: Style) -> Face {
 fn pressed(press: Do<()>) -> Kind {
     let (title, look) = (String::new(), Look::Plain);
     Kind::Button { title, look, press }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_is_short_stays_on_its_line_beside_what_is_long() {
+        // The words of a row and its note, with 10 between them.
+        for (needs, have) in [
+            ([90.0, 0.0], [210.0, 0.0]),
+            ([90.0, 70.0], [90.0, 70.0]),
+            ([300.0, 40.0], [160.0, 40.0]),
+            ([30.0, 400.0], [30.0, 170.0]),
+            ([300.0, 400.0], [100.0, 100.0]),
+        ] {
+            assert_eq!(shared(210.0, needs), have, "{needs:?}");
+        }
+    }
 }

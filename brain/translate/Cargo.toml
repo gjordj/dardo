@@ -1,0 +1,10 @@
+[package]
+name = "dardo-translate"
+description = "Reads the texts of each language from its file, and says what one of them lacks. It is in no program"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dev-dependencies]
+toml.workspace = true

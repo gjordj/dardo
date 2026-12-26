@@ -94,9 +94,8 @@ impl Screen {
 
     fn runs_errands(&mut self, now: Instant) {
         let errands = self.errands.take();
-        for errand in errands {
-            let found = Event::Found(run(errand, &*self.desk), now);
-            let _ = self.watcher.take(found, now);
+        for found in errands.into_iter().flat_map(|errand| run(errand, &*self.desk)) {
+            let _ = self.watcher.take(Event::Found(found, now), now);
         }
     }
 }

@@ -1,5 +1,6 @@
 //! The signs, drawn with a line that is as thick in all of them.
 
+use dardo_stage::upright;
 use objc2::rc::Retained;
 use objc2_app_kit::{NSAffineTransformNSAppKitAdditions, NSBezierPath, NSLineCapStyle, NSLineJoinStyle};
 use objc2_foundation::{NSAffineTransform, NSPoint, NSRect};
@@ -14,6 +15,15 @@ const LINE: f64 = 1.4;
 
 /// In the middle of an area, so large.
 pub fn draw(sign: Sign, whole: NSRect, side: f64, ink: Shade) {
+    let draw = || draw_lines(sign, whole, side, ink);
+    match sign {
+        // Its lines begin where one begins to read.
+        Sign::List => draw(),
+        _ => upright(whole, draw),
+    }
+}
+
+fn draw_lines(sign: Sign, whole: NSRect, side: f64, ink: Shade) {
     let middle = whole.mid();
     let place = NSAffineTransform::transform();
     place.translateXBy_yBy(middle.x - side / 2.0, middle.y - side / 2.0);

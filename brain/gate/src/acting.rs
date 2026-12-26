@@ -10,7 +10,6 @@
 //! at once, and two sessions of one brain exclude each other like two processes
 //! do.
 
-use std::fmt;
 use std::fs::{File, TryLockError};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -38,24 +37,6 @@ pub enum ActingError {
     /// nobody can tell whether another run acts.
     Unavailable(String),
 }
-
-impl fmt::Display for ActingError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            ActingError::AnotherAgent => f.write_str(
-                "Another Dardo agent is acting on this computer. Stop it first (Esc twice, or Stop in the app), \
-                 then try again.",
-            ),
-            ActingError::Unavailable(why) => write!(
-                f,
-                "Dardo cannot create its acting lock ({why}), so it will not act. Check that your home folder is \
-                 writable, then try again."
-            ),
-        }
-    }
-}
-
-impl std::error::Error for ActingError {}
 
 /// Take the lock for a run that acts, or say at once why not. `home` is the
 /// user's home folder, never a folder a command line can choose.
@@ -87,13 +68,7 @@ mod tests {
     fn a_second_holder_is_refused_until_the_first_lets_go() {
         let home = tempfile::tempdir().unwrap();
         let first = lock(home.path()).unwrap();
-        let refused = lock(home.path()).unwrap_err();
-        assert_eq!(refused, ActingError::AnotherAgent);
-        assert!(
-            refused
-                .to_string()
-                .contains("Another Dardo agent is acting on this computer")
-        );
+        assert_eq!(lock(home.path()).unwrap_err(), ActingError::AnotherAgent);
         drop(first);
         assert!(lock(home.path()).is_ok(), "free again");
     }
@@ -143,10 +118,9 @@ mod tests {
     fn a_home_nobody_can_write_to_refuses_and_says_so() {
         let home = tempfile::tempdir().unwrap();
         fs::write(home.path().join(".dardo"), "a file where the folder would go").unwrap();
-        let refused = lock(home.path()).unwrap_err();
-        assert!(matches!(refused, ActingError::Unavailable(_)), "{refused:?}");
-        let words = refused.to_string();
-        assert!(words.contains("cannot create its acting lock (") && words.contains("home folder is writable"));
-        assert!(!words.contains("os error"), "{words}");
+        let ActingError::Unavailable(why) = lock(home.path()).unwrap_err() else {
+            panic!("nobody else acts")
+        };
+        assert!(!why.is_empty() && !why.contains("os error"), "{why}");
     }
 }

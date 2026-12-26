@@ -18,7 +18,7 @@ use dardo_system::MENU_BOX;
 
 use super::frame::{Watcher, asks_nothing};
 use super::{Moved, one_page, press};
-use crate::draw::{Act, Floor, Glass, Sheet, pane};
+use crate::draw::{Act, Floor, Glass, Sheet, is_from_right, pane};
 use crate::page::Page;
 use crate::place::Display;
 
@@ -99,7 +99,11 @@ impl MenuBox {
     /// Where it opens. Nobody sees it yet, and none of its rows is lit.
     pub fn place(&self, under: Option<NSRect>, display: Display) {
         self.display.set(Some(display));
-        self.be_at(display.under_the_menu_bar(under, self.size(display), DART));
+        let from_left = match is_from_right(self.sheet.view()) {
+            true => FLOOR.width - DART,
+            false => DART,
+        };
+        self.be_at(display.under_the_menu_bar(under, self.size(display), from_left));
         self.panel.makeFirstResponder(None);
     }
 

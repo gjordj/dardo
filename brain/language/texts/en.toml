@@ -1,0 +1,2094 @@
+# All that Dardo shows and says by itself, in English. Every other language has a file like this one beside it.
+# docs/languages.md says how to correct one, and how to add a language.
+#
+# This one is also the list of all texts there are: another language has the same names, in the same order. The notes
+# are for whoever translates them. A text is on one line, however long it is. What is in braces is filled in, and stays
+# as it is. "{drawn_keys}" are keys, which are drawn there.
+
+[language]
+# As those who speak it call it.
+name = "English"
+# Between the marks for words that somebody can say, and for names.
+quotes = "“{text}”"
+# "one, two and three": what is between all of them but the last two, and what is before the last one.
+comma = ", "
+and = "{before} and {last}"
+# Two sentences, one after the other.
+sentences = "{one} {another}"
+# Before what is less than one: "0.4 s".
+decimal = "."
+# A day of this year, and of another. The months are in the form that they have there.
+date = "{month} {day}"
+date_with_year = "{month} {day}, {year}"
+months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+# The same in little room.
+short_date = "{month} {day}"
+short_months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+# For who reads 15:04 so, and for who reads it as 3:04 PM. "{hour}" can have one digit, and "{hh}" has two of them.
+time = "{hh}:{minute}"
+time_of_twelve = "{hour}:{minute} {half}"
+halves = ["AM", "PM"]
+
+# Which form a word has after a number, as Unicode says it (cldr.unicode.org, "Plural Rules"). "n" is the number, and
+# "other" is for all that no rule names.
+[language.forms]
+one = "n = 1"
+
+# So many letters there is room for, where there is no second line. A "*" stands for any name. A Chinese, Japanese or
+# Korean letter takes the room of two.
+[room]
+"claude.is_missing" = 40
+"claude.is_signed_out" = 40
+"claude.was_not_told" = 40
+"notices.*.short" = 40
+"notices.cannot_be_stopped" = 40
+"notices.settings_file" = 40
+"notices.model" = 40
+"notices.sees_nothing" = 40
+"notices.stopped" = 40
+"notices.no_sound" = 40
+"notices.live_stopped" = 40
+"notices.keeps_voice" = 40
+"notices.first_see" = 40
+"notices.still_starting" = 40
+"notices.not_all_deleted" = 40
+"notices.cannot_update" = 40
+"went_wrong.*" = 40
+"hearing.*" = 40
+
+# The page with what there is to do before the first task. The box under the icon has a line of it too, for as long as
+# something is missing.
+[first_steps]
+title = "Tell your Mac what to do"
+
+# What there is to do, a line for each.
+think = "Think with Claude Code"
+hear = "Hear you"
+act = "Click and type for you"
+see = "See your screen"
+# The title over all that leaves this Mac.
+what_is_sent = "What is sent"
+
+# On the buttons, so they are short.
+install = "Install"
+# The same where it stands alone.
+install_claude = "Install Claude Code"
+sign_in = "Sign in"
+allow = "Allow"
+# As macOS calls its own settings.
+open_system_settings = "Open System Settings"
+restart = "Restart Dardo"
+
+# The box that opens under the icon in the menu bar.
+[menu_box]
+# How things are, in a word or two.
+starting = "Starting"
+# So much of its speech model is here.
+loading = "Loading, {percent}%"
+needs_you = "Needs you"
+offline = "No internet"
+muted = "Muted"
+# They want to be heard, and Dardo does not hear them.
+unheard = "Can't hear you"
+listening = "Listening"
+thinking = "Thinking"
+working = "Working"
+waits_for_you = "Waiting for you"
+paused = "Paused"
+
+# What the switch at its top is called, for who does not see it: on, Dardo listens.
+live = "Live"
+# While they choose other keys.
+press_the_keys = "Press the keys"
+try_again = "Try again"
+# On a button: it opens what they have to read before they agree to it.
+read = "Read"
+# Where they have asked for nothing yet. What is in quotes is for them to say.
+say_something = "Say “open Notes”"
+# A switch: Dardo leaves them their mouse.
+works_behind = "Work behind my windows"
+records = "Recording your voice"
+settings = "Settings"
+open_the_settings = "Open the settings"
+quit = "Quit"
+
+# How much the models have read and written today: "1.2M", "34k". "cost" is such as "$0.99".
+tokens = "Tokens today"
+tokens_used = "{read} in, {written} out"
+tokens_used_and_cost = "{read} in, {written} out, about {cost}"
+# The same "cost", in dollars of the United States.
+tokens_cost = "${number}"
+# A line for each, under the pointer.
+tokens_cached = "{tokens} of what it read came from the cache."
+tokens_price = "At API prices."
+tokens_price_on_a_plan = "At API prices. Your plan covers it."
+
+# What the light of the companion, the small arrow beside the mouse, means. It is said beside it the first time.
+[light]
+hears = "Lit: I hear you"
+thinks = "This light: I'm thinking"
+offline = "Red wifi: no internet. I'll go on when it's back."
+muted = "Dim: I'm muted. Press {drawn_keys} to talk."
+
+# How much is used of what their plan with Claude lets them use in a week, or in some hours. "until" is one of
+# [clock.until]: "until Monday 7:00 AM".
+[limits]
+# Beside the icon in the menu bar, where there is very little room.
+percent = "{percent}%"
+# In the box, at the right of the word "Claude".
+used = "{percent}% used, {until}"
+# All of it, under the pointer.
+of_the_week = "Claude usage: {percent}% of this week, {until}"
+of_hours.one = "Claude usage: {percent}% of this hour, {until}"
+of_hours.other = "Claude usage: {percent}% of these {count} hours, {until}"
+# A switch in the settings, and what stands below it when there is no number.
+shows = "Show my Claude usage in the menu bar"
+no_plan = "Only with a Claude plan"
+
+# What Dardo tells of itself beside the companion, and in the box: what is missing, what did not work, what goes on.
+# "short" is one line beside the companion, and "full" is all of it for who wants to read it.
+[notices]
+# What they have to put right. The settings of macOS are called as macOS calls them in this language.
+screen.short = "Turn on Screen Recording for Dardo"
+screen.full = "Dardo cannot see the screen. In System Settings > Privacy & Security > Screen & System Audio Recording, turn on Dardo (not your terminal), then quit and reopen Dardo. Already on? Remove it there with - and add this copy with +."
+accessibility.short = "Turn on Accessibility for Dardo"
+accessibility.full = "Dardo cannot read or use other apps, so no screen is sent and nothing is clicked or typed. In System Settings > Privacy & Security > Accessibility (since macOS 27.3: System & App Protection Override), turn on Dardo (not your terminal). Already on? Remove it there with - and add this copy with +."
+microphone.short = "Turn on Microphone for Dardo"
+microphone.full = "Dardo cannot hear you. In System Settings > Privacy & Security > Microphone, turn on Dardo."
+some_apps_only.short = "Dardo may use only the apps you chose"
+some_apps_only.full = "macOS lets Dardo use only the apps you chose, and what it types may get lost. Allow it the whole Mac in System Settings > Privacy & Security > System & App Protection Override, or turn on “Work behind my windows” in the menu to work in one of those apps."
+# One line each. A reason stands under them.
+cannot_be_stopped = "Dardo could not stop for you"
+settings_file = "Your settings file has a mistake"
+model = "The model does not start"
+# "who" is a model or a service, such as Claude Code.
+not_ready = "{who} is not ready"
+sees_nothing = "Dardo cannot see the screen"
+stopped = "Dardo stopped"
+# The reason is a sentence of its own.
+stopped_because.none = "Dardo stopped. It starts again by itself."
+stopped_because.other = "Dardo stopped. {why} It starts again by itself."
+
+# Dardo does not hear them.
+lid.short = "I can't hear you: the lid is closed"
+lid.full = "With the lid closed, this Mac turns its own microphone off. Connect a headset, pick another microphone in Settings, or open the lid."
+no_microphone.short = "This Mac has no microphone: connect one"
+no_microphone.full = "This Mac has no microphone. Connect one, or a headset that has one."
+no_sound = "No microphone audio"
+# In these a reason has no full stop at its end.
+microphone_stopped.short = "Microphone stopped"
+microphone_stopped.full = "The microphone stopped: {why}."
+# Why it stopped.
+microphone_is_gone = "it is gone"
+microphone_is_shut = "it does not open"
+microphone_is_silent = "no sound comes from it"
+microphone_is_strange = "it gives sound in a format of its own"
+waits_for_microphone.short = "Live waits for the microphone"
+waits_for_microphone.full = "The microphone stopped: {why}. Live goes on when it is back."
+waits_for_speech_model.short = "Live waits for its speech model"
+waits_for_speech_model.full = "The speech model is on its way. With it this Mac writes down what you say."
+speech_model_failed = "The speech model did not come: {why}. I try again by myself."
+# Why it did not come.
+speech_model_needs_room = "it needs {gigabytes} GB of free space on the disk"
+speech_model_was_cut_off = "the connection broke"
+speech_model_was_another = "what came was not the model"
+live_stopped = "Live stopped"
+nobody_runs_live.short = "No model runs Live"
+nobody_runs_live.full = "Name one as live_provider in ~/.config/dardo/config.toml, or hold the talk keys while you speak."
+keeps_voice = "Your voice stays here: Live is off"
+# "live" would hear what "writes_down" keeps on this Mac. Both are names of models.
+keeps_voice_because = "Live with {live} hears your voice, and you chose {writes_down} so that it stays on this Mac. Name another live_provider or stt in ~/.config/dardo/config.toml."
+# "who" is another app, such as Zoom.
+on_a_call = "{who} uses the microphone"
+hears_after_the_call = "{who} uses the microphone. I'll listen again after that."
+# They stand at "who" in those two when there is no name of an app.
+a_call = "A call"
+another_app = "Another app"
+
+# They mute it.
+listening = "Listening"
+muted = "Muted. Unmute it in the menu of Dardo."
+muted_with_keys = "Muted. Press {drawn_keys} to unmute."
+
+# They ask for something too early.
+first_see = "First see what is sent"
+still_starting = "Still starting"
+
+# Its files. A reason has no full stop at its end.
+settings_not_saved.short = "Could not save your settings"
+settings_not_saved.full = "Dardo could not save your settings: {why}."
+memory_not_saved.short = "Could not save what it remembers"
+memory_not_saved.full = "Dardo could not save what it remembers: {why}."
+voice_not_saved.short = "Could not save what you say"
+voice_not_saved.full = "Dardo could not save what you say: {why}."
+record_not_deleted.short = "Could not delete the record"
+record_not_deleted.full = "Dardo cannot delete the record: {why}."
+voice_not_deleted.short = "Could not delete what is recorded"
+voice_not_deleted.full = "Dardo could not delete what is recorded: {why}."
+not_all_deleted = "Could not delete all"
+notes_not_deleted = "Dardo cannot delete its notes: {why}."
+diary_not_deleted = "Dardo cannot delete the diary: {why}."
+tasks_not_deleted = "Dardo cannot delete the old list of tasks: {why}."
+
+# The button under what did not work: it writes a report that they can send.
+report_it = "Report this"
+
+# A newer version of Dardo.
+updated = "🎉 Updated to {version}"
+updated_and_muted = "🎉 Updated to {version}. Still muted: press {drawn_keys} to unmute"
+cannot_update = "Dardo cannot update itself here"
+# Applications is the folder of macOS, as macOS calls it in this language.
+move_it = "Version {version} is out, and Dardo cannot update itself where it is. Quit it, move it to Applications and open it there."
+# The folder in quotes is one that they make, and it is called so in every language.
+move_it_home = "Version {version} is out, and Dardo cannot update itself where it is. Quit it, copy it to a folder “Applications” in your home folder and open it there."
+
+# Claude Code, the program that Dardo thinks with, is missing.
+[claude]
+# One line each, beside the companion.
+is_missing = "Claude Code is not here yet"
+is_signed_out = "Sign in to Claude Code"
+was_not_told = "Could not add Dardo to Claude Code"
+
+# On the page before the first task. A reason is a sentence of its own.
+needs_it = "Dardo thinks with Claude Code, which is not on this Mac yet. It needs a paid Claude plan."
+comes = "Claude Code comes from Anthropic. When it is here, your browser opens so that you can sign in."
+did_not_come = "Claude Code is not here yet. {why}"
+needs_an_account = "Dardo thinks with Claude Code. Sign in with your Claude plan."
+did_not_sign_in = "{why} Dardo thinks with Claude Code, which needs a paid Claude plan. Sign in again."
+
+# Why it is not here, or nobody signed in: what "why" is above. "it" is Claude Code, or its installer.
+not_found = "Dardo does not find it."
+no_bash = "There is no bash here."
+ended_without_it = "Its installer ended without it."
+unreachable = "This Mac does not reach claude.ai."
+too_slow = "It takes too long."
+does_not_start = "It does not start: {why}."
+nobody_signed_in = "Nobody signed in."
+# "said" is a line of another program, mostly in English.
+installer_says = "Its installer says: {said}"
+installer_does_not_say = "Its installer does not say why."
+says = "Claude Code says: {said}"
+does_not_say = "Claude Code does not say why."
+
+# The card that says why Dardo sees nothing, and what stands beside the companion while it does not look.
+[unseen]
+none_came = "macOS lets Dardo see your screen, but no picture of it has come."
+cannot_be_read = "macOS sends pictures of your screen that Dardo cannot read."
+# A sentence after one of those.
+still_works = "What does not need to see it still works, such as opening an app."
+
+# What was tried, a line for each.
+asked = "I asked for a picture"
+# Both are sizes, such as "800 x 400".
+asked_for = "I asked for a picture of {picture} of a screen of {screen}"
+# "asked" is one of those two lines.
+none_in.one = "{asked}: none came in {count} second"
+none_in.other = "{asked}: none came in {count} seconds"
+came_unreadable = "{asked}: what came cannot be read"
+asked_again = "macOS failed to record the screen, and I asked again"
+
+sees_now = "I see your screen now."
+
+# Why it does not see the screen any more. "Dardo cannot see the screen" stands above it.
+record_failed = "macOS could not record the screen. Quit and open Dardo again."
+no_window = "The app that Dardo looks at shows no window."
+app_ended = "The app that Dardo looks at is closed."
+# "says" is what macOS says of it.
+record_stopped = "macOS stopped it: {says}"
+
+# Why it does not look now, and what helps.
+# Accessibility is called as macOS calls it in its settings.
+needs_accessibility = "Allow Accessibility to share the screen"
+something_asks = "Something asks for a password, so Dardo does not look at the screen. Close it to go on, or say “escape”."
+app_is_busy = "The app in front is busy, and Dardo waits: a field in it is for nobody to see."
+in_a_password_field = "Screen paused: a password field is focused"
+page_unknown = "Dardo can't check this page for password fields. Click into the page to continue."
+page_too_large = "This page is too large to check for password fields. Click into a field to continue."
+page_hidden = "Dardo can't see this page's content, so it can't check it for password fields."
+cannot_follow = "Dardo could not follow the app to another place and tries again. If that does not help, quit and open Dardo again."
+
+# For whoever has never used Dardo: what to do first, and where it lives.
+[welcome]
+# To try, a line for each on a card. What is in quotes is for them to say.
+open = "Say “open Notes”"
+write = "Say “write a shopping list”"
+mute_with_control = "Mute me with Control twice, and twice again"
+mute = "Mute me with {keys}, and once again"
+report = "If something fails, say “report this”"
+
+# Over them: so much of its speech model is here.
+loads = "Getting ready to hear you, {percent}%"
+# Of the light beside the mouse, until then.
+not_yet = "Dim: I can’t hear you yet"
+# By the switch in the settings of macOS that they have to click on.
+click_here = "Turn on Dardo"
+
+# At its icon in the menu bar, at the top of the screen.
+home = "I live up here."
+home_with_keys = "I live up here. {drawn_keys} mutes me."
+# Where nobody sees the icon.
+no_home = "My icon does not show in the menu bar."
+no_home_with_keys = "My icon does not show in the menu bar. {drawn_keys} opens my menu."
+
+# The card with what is new since they were here last, to try. What is in quotes is for them to say.
+[whats_new]
+title = "What’s new"
+press_a_button = "Say “press Save”: the button is pressed at once"
+one_window = "See all of Dardo in one window: say “open Dardo’s settings”"
+remember = "Say “remember that I like short answers”"
+press_in_a_menu = "Say “press New Window”: no menu opens"
+steps_of_a_note = "Open a note with steps, and say “do what this note says”"
+# Under them, where Dardo does not hear them.
+to_talk = "Press {drawn_keys} to talk"
+
+# Who gets what Dardo sees and hears. They agree to these words, so they say all of it.
+[sharing]
+nobody = "Your screen and your voice stay on this Mac."
+# What nearly everybody reads, before anything else of Dardo. "what" is a list of the things below.
+claude_alone = "Dardo listens until you mute it. It sends {what} to Claude, on your plan. Your voice stays on this Mac."
+# "to" is a list of companies, such as "Anthropic and Google".
+while_live = "While Live is on, Dardo sends {what} to {to}."
+when_asked = "When you ask for something, Dardo sends {what} to {to}."
+# A sentence after one of those.
+voice_stays = "Your voice stays on this Mac."
+updates = "About once an hour Dardo asks GitHub for a newer version, and takes only one that its author signed."
+
+# What is sent. These stand in a list in the sentences above, in the form that they need there.
+words = "the words it hears"
+remembered = "what you told it to remember"
+pictures = "pictures of your screen"
+windows = "the windows of {app}"
+text_in_them = "the text in them"
+screen = "your screen"
+text_in_it = "the text in it"
+voice = "your voice"
+asked_before = "what you asked before"
+
+# The window: the list of its pages at the left, and what is on them.
+[window]
+# What VoiceOver calls the list.
+pages = "Pages"
+
+# The names of the pages, in three groups.
+learn = "Learn"
+say = "What you can say"
+news = "What’s new"
+
+yours = "Yours"
+my_words = "My words"
+shortcuts = "Shortcuts"
+history = "History"
+
+settings = "Settings"
+general = "General"
+before_it_acts = "Before it acts"
+privacy = "Privacy"
+
+# Under the list, small.
+up_to_date = "{version}, up to date"
+# Nobody could find out whether there is a newer one.
+not_checked = "{version}, could not check"
+updating = "Updating to {version}"
+# It does not come by itself, and a press gets it.
+is_out = "{version} is out, get it"
+home = "Its home on GitHub"
+
+# In the field at the right of the title, and what VoiceOver calls that.
+search = "Search"
+search_say = "Search what you can say"
+search_history = "Search your history"
+back = "Back"
+
+# The page "General".
+microphone = "Microphone"
+system_default = "System default"
+not_connected = "One that is not connected"
+text_size = "Text size of answers"
+standard = "Standard"
+large = "Large"
+extra_large = "Extra large"
+at_login = "Open at login"
+# Below it, when macOS does not let Dardo. "why" is what macOS says of it.
+at_login_stays_off = "Could not turn it on: {why}"
+at_login_stays_on = "Could not turn it off: {why}"
+# The path is as macOS calls it in its own settings, since macOS 15.
+approve_login = "Approve it in System Settings > General > Login Items & Extensions"
+programs = "Let other programs use Dardo"
+add = "Add"
+add_to_claude = "Add to Claude Code"
+added = "Added"
+arrow = "Show the arrow beside my mouse"
+in_screenshots = "Show Dardo in screenshots and recordings"
+language = "Language"
+as_this_mac = "As this Mac"
+
+# The page "Before it acts".
+when_it_acts = "When it sends, deletes or closes"
+count_down = "Count down"
+ask_me = "Ask me"
+at_once = "At once"
+to_cancel = "Seconds to cancel"
+seconds.one = "{count} second"
+seconds.other = "{count} seconds"
+without_asking = "What it does without asking me"
+sends = "Send messages"
+pays = "Pay"
+how_it_pays = "Only what you asked for, always with 3 seconds to say “cancel”"
+signs_in = "Type passwords"
+
+# The page "Privacy".
+keep = "Keep what I ask, what came of it and small pictures, for 14 days"
+pictures = "Small pictures of the apps and pages that it opened. They stay on this Mac."
+record = "Record my voice, for 7 days"
+# So many minutes of their voice.
+recorded.none = "Less than a minute recorded"
+recorded.one = "{count} minute recorded"
+recorded.other = "{count} minutes recorded"
+delete_recorded = "Delete what is recorded"
+what_is_sent = "What is sent"
+read = "Read"
+read_what_is_sent = "Read what is sent"
+
+# The pages "My words" and "Shortcuts".
+add_a_word = "Add a word"
+add_a_shortcut = "Add a shortcut"
+# How one writes a shortcut there, and how Dardo writes it to change one. {says} is what they will say, in quotes, and
+# {means} the order that it stands for: when I say “mail”, open Gmail. Dardo reads the same sentence, so in every language
+# {means} is the end of it, and the words around {says} fit whatever stands there.
+when_i_say = "When I say {says}, {means}"
+# {says} and {means} in the example that is in the field at first.
+like_says = "mail"
+like_means = "open Gmail"
+write_like = "Write it like this: {example}"
+# "One" and the others go to that tab of the terminal. In the fourteen languages that Dardo hears, as one says them.
+numbers = "“One”, “two”, “three” …"
+that_tab = "That tab of the terminal"
+change_it = "Change it"
+# "it" is a word or a shortcut of theirs.
+remove = "Remove {it}"
+
+# The page "History", and one thing that they asked for.
+you_asked_for = "What you asked for"
+nothing_yet = "Nothing yet"
+none_found = "Nothing has these words"
+delete_all = "Delete all"
+deletes_all = "Delete the history, its memory and all recordings?"
+delete = "Delete"
+cancel = "Cancel"
+copy = "Copy"
+rehearse = "Show what it would do"
+# How they asked for it. The day and the time stand beside it.
+was_asked = "Asked"
+was_said = "Said"
+was_typed = "Typed"
+# It had to wait, and went on by itself.
+went_on = "Started again"
+# "app" is the one that was in front then.
+when.none = "{day} {time}"
+when.other = "{day} {time}, in {app}"
+# How long it took stands beside it.
+took = "Took"
+
+# The keys: how each is called, and why they cannot have some of them.
+[keys]
+# The ones that mute it, unless they chose others.
+control_twice = "Control twice"
+esc_twice = "Esc twice"
+# Any other key, by its name.
+twice = "{key} twice"
+
+# To choose others.
+mutes = "Mute and unmute"
+others = "Other keys…"
+# Before those that they can choose, in the menu where they do.
+press = "Press {drawn_keys}"
+cancel = "Cancel"
+how_with_control = "Press Control twice to mute, and twice again to unmute. To say one thing while muted, keep it down the second time."
+how = "Press {keys} to mute, and once more to unmute. To say one thing while muted, hold them down."
+
+# Why not these.
+one_alone = "Press another key with them, such as Space or a letter."
+stops = "Esc is kept for stopping: Esc twice always stops everything."
+are_ours = "{keys} is already a Dardo shortcut. Each one needs its own keys."
+would_type = "Add ⌃, ⌥ or ⌘ so normal typing never triggers it."
+# "does" is one of the things under "used_for".
+are_of_macos = "{keys} is used by macOS for {does}."
+dictates = "macOS starts its own dictation with Control twice. Pick other keys, or turn that off in System Settings > Keyboard."
+are_taken = "Another app uses {keys}. Pick other keys."
+
+# As they are called on the keyboard of a Mac in this language.
+[keys.names]
+control = "Control"
+option = "Option"
+shift = "Shift"
+command = "Command"
+space = "Space"
+returns = "Return"
+tab = "Tab"
+esc = "Esc"
+delete = "Delete"
+forward_delete = "Fwd Delete"
+home = "Home"
+end = "End"
+page_up = "Page Up"
+page_down = "Page Down"
+caps_lock = "Caps Lock"
+help = "Help"
+mute = "Mute"
+volume_up = "Volume Up"
+volume_down = "Volume Down"
+brightness_up = "Brightness Up"
+brightness_down = "Brightness Down"
+play = "Play/Pause"
+next_track = "Next Track"
+previous_track = "Previous Track"
+# One that has no name on a Mac, by its number.
+numbered = "Key {number}"
+
+# What macOS and nearly every app do with some keys: "⌘Space is used by macOS for Spotlight."
+[keys.used_for]
+spotlight = "Spotlight"
+switching_the_keyboard = "switching the keyboard"
+searching_in_finder = "Finder search"
+emoji = "Emoji & Symbols"
+switching_the_app = "the app switcher"
+switching_the_window = "switching windows"
+quitting = "Quit"
+logging_out = "Log Out"
+locking_the_screen = "Lock Screen"
+closing_the_window = "Close Window"
+hiding = "Hide"
+hiding_the_others = "Hide Others"
+minimizing = "Minimize"
+opening_the_settings = "Settings in every app"
+filling_the_screen = "Full Screen"
+copying = "Copy"
+pasting = "Paste"
+cutting = "Cut"
+undoing = "Undo"
+redoing = "Redo"
+selecting_all = "Select All"
+saving = "Save"
+printing = "Print"
+making_a_new_one = "New"
+opening = "Open"
+finding = "Find"
+opening_a_tab = "New Tab"
+taking_a_screenshot = "Screenshot"
+helping = "Help"
+mission_control = "Mission Control"
+app_expose = "App Exposé"
+switching_the_space = "switching Spaces"
+
+# What they asked for and what came of it, in the box and in the history.
+[orders]
+# What they said.
+not_understood = "Not understood"
+without_words = "Without words"
+# Another program asked for it.
+who_said = "{who}: {said}"
+# Who asked, when that program says no name.
+another_program = "Another program"
+# In place of a text that is not kept.
+hidden.one = "{count} hidden letter"
+hidden.other = "{count} hidden letters"
+
+# How it was over. "It" is Dardo.
+[orders.ended]
+done = "Done"
+answered_you = "It answered you"
+answered = "It answered"
+asked_you = "It asked you something"
+asked = "It asked something"
+for_somebody_else = "It was for somebody else"
+went_on = "You went on before it was done"
+failed = "It did not work"
+by_esc = "You stopped it with Esc"
+by_voice = "You stopped it by voice"
+by_hand = "You stopped it"
+stopped = "It was stopped"
+
+# What Dardo did, a line for each thing.
+[orders.did]
+# "it" is a button, a field, a tab or an app, and nobody may know which.
+clicked.none = "Clicked"
+clicked.other = "Clicked {it}"
+double_clicked.none = "Double-clicked"
+double_clicked.other = "Double-clicked {it}"
+went_to.none = "Went to something"
+went_to.other = "Went to {it}"
+typed.none = "Typed {text}"
+typed.other = "Typed {text} in {into}"
+
+pressed.none = "Pressed {drawn_keys}"
+pressed.other = "Pressed {drawn_keys} in {into}"
+held = "Held {drawn_keys}"
+let_go = "Let go of {drawn_keys}"
+# The same where nobody knows which keys: they are "3 hidden letters" then.
+pressed_hidden.none = "Pressed {keys}"
+pressed_hidden.other = "Pressed {keys} in {into}"
+# "it" is one of the two below, or a key.
+held_it = "Held {it}"
+let_go_of_it = "Let go of {it}"
+everything = "everything"
+mouse_button = "the mouse button"
+
+last_tab = "Went to the last tab of the terminal"
+numbered_tab = "Went to tab {number} of the terminal"
+chose = "Chose {command}"
+looked_at = "Looked at {page}"
+opened = "Opened {it}"
+cancelled = "Cancelled what an app asked"
+dragged = "Dragged"
+moved = "Moved the pointer"
+scrolled = "Scrolled"
+copied = "Copied a picture"
+waited = "Waited"
+looked_closer = "Looked closer"
+gave_time = "Gave you time to look"
+stopped = "Stopped what went on"
+looked_at_your_list = "Looked at your list"
+# "of" is how many things are on it.
+made_a_list = "Made a list of {of}"
+crossed_off = "Crossed one off the list"
+skipped_one = "Skipped one of the list"
+one_did_not_work = "Could not do one of the list"
+told_you = "Told you something: {what}"
+said_done = "Said that it was done: {what}"
+noted = "Took a note: {what}"
+put_on_your_list = "Put it on your list: {what}"
+took_off_your_list = "Took it off your list: {what}"
+remembered = "Will remember it: {what}"
+forgot_it = "Forgot it: {what}"
+began_a_task = "Began a task in the background: {what}"
+learned = "Learned a word: {word}"
+forgot = "Forgot a word: {word}"
+changed_your_shortcuts = "Changed your shortcuts"
+answered = "Answered"
+
+# On the screen.
+pointed_at.none = "Pointed at something"
+pointed_at.other = "Pointed at {it}"
+highlighted.none = "Highlighted something"
+highlighted.other = "Highlighted {it}"
+circled.none = "Circled something"
+circled.other = "Circled {it}"
+wrote = "Wrote something on the screen"
+drew = "Drew something on the screen"
+erased = "Erased a drawing"
+cleared = "Cleared the drawings"
+reported = "Wrote a report on GitHub, for you to send"
+
+no_command = "Wrote what is no command: {line}"
+
+# Why it did not do something, behind what it did. So it begins small.
+[orders.why]
+you_said_no = "you said no"
+you_stopped_it = "you stopped it"
+you_did_not_answer = "you were asked, and did not answer"
+you_said_something_else = "you were asked, and said something else"
+may_not = "it may not do that: {why}"
+
+# The list of what they have to do: on its card, and small in a corner of the screen.
+[list]
+# Over what they told Dardo to keep there.
+title = "My list"
+# Under the lines of a list that has more of them. They are never fewer than two.
+more.one = "{count} more"
+more.other = "{count} more"
+# Which step it is at, of how many.
+step = "{at} of {all}"
+# They ask for it, and nothing is on it.
+empty = "Nothing is on your list"
+
+# What the buttons of the small one do, and the one on the card.
+open = "Show the list"
+hide = "Hide it until something changes"
+close = "Close the list"
+
+# A switch in the settings.
+in_corner = "Show my list in the corner"
+
+# Days, and how long something was.
+[clock]
+today = "Today"
+yesterday = "Yesterday"
+seconds = "{number} s"
+minutes = "{number} min"
+hours = "{number} h"
+
+# The end of [limits]: when what they may use of Claude begins anew. "time" is as their Mac writes it: "07:00",
+# "7:00 AM". The whole of it is one text for each day, so that your language can bend the day as it has to. English has
+# only `other`, since it says the same after every hour. Yours needs only that one too, unless it has another word before
+# one o'clock: then add the form for it, as Spanish does ("hasta la 1:00", "hasta las 2:00").
+[clock.until]
+today.other = "until {time}"
+monday.other = "until Monday {time}"
+tuesday.other = "until Tuesday {time}"
+wednesday.other = "until Wednesday {time}"
+thursday.other = "until Thursday {time}"
+friday.other = "until Friday {time}"
+saturday.other = "until Saturday {time}"
+sunday.other = "until Sunday {time}"
+
+# What Dardo says before it does something, in one plain sentence, as somebody says it who is about to do it. Often it
+# only counts down to it, and this is all that they read. Where it has to wait for their yes, "asked" makes a question
+# of it.
+[asks]
+close_tab = "Close this tab"
+close_window = "Close the window"
+close_windows = "Close all windows"
+quit = "Quit {app}"
+quit_this = "Quit this app"
+
+# In all of these "it" is a name in quotes, as the app on the screen has it.
+delete = "Delete {it}"
+delete_it = "Delete it"
+delete_selected = "Delete what is selected"
+delete_text = "Delete the text"
+remove = "Remove {it}"
+remove_it = "Remove it"
+empty_trash = "Empty the trash"
+
+# "amount" is such as "41.20 €".
+pay = "Pay {amount}"
+pay_to = "Pay {amount} to {who}"
+pay_it = "Make the payment"
+buy_it = "Buy it"
+order_it = "Place the order"
+
+send = "Send {amount}"
+send_it = "Send it"
+send_mail = "Send the mail"
+send_message = "Send the message"
+send_message_to = "Send the message to {who}"
+send_money = "Send the money"
+# What is written in a field, which has a name.
+send_written = "Send what is in {field}"
+publish = "Publish it"
+
+# In a terminal.
+run = "Run {command}"
+run_written = "Run the command"
+
+sign_in = "Sign in"
+type_password = "Type your password"
+leave = "End the subscription"
+
+press = "Press {it}"
+# "place" is a part of the window.
+press_near = "Press something in {place}"
+confirm = "Confirm what is on the screen"
+press_unnamed = "Press something without a name"
+# Nobody knows what is there, only what they asked for.
+may_delete = "Press something that may delete"
+may_pay = "Press something that may pay"
+may_send = "Press something that may send"
+
+# "it" is a switch of Dardo itself.
+turn_on = "Turn on {it}"
+turn_off = "Turn off {it}"
+
+open = "Open {it}"
+open_menu = "Open the menu of {it}"
+# The window "Run" of Windows.
+open_run = "Open the Run box"
+drop = "Drop it on {it}"
+types = "Type {text}"
+shortcut = "Use a keyboard shortcut"
+go_on = "Go on"
+
+# One of those, and more: "Type “hello” in “Search”".
+in_place = "{does} in {place}"
+# So much money: "Press “Order now” for 18.40 €".
+for_amount = "{does} for {amount}"
+and_send = "{does} and send it"
+in_dardo = "{does} in Dardo"
+
+# One of those as a question.
+asked = "{does}?"
+# Money waits until they say the words in "pays", which stand in the quotation marks of the language already.
+# "question" is one of those above.
+pay_first = "{question} Say {pays}"
+# The same, once they said "yes" and no more.
+pay_again = "To pay, say {pays}. {question}"
+# The same, when nobody can tell what they said.
+to_pay = "To pay, say {pays}"
+# It went before they answered.
+nothing_paid = "I paid nothing: the payment is no longer on the screen."
+# "it" was pressed for a payment before, and nobody knows what came of that. The question whether to press it again stands
+# behind this. It says neither that it was paid nor that it was not.
+may_be_paid = "I have pressed {it} already, and I can't tell whether it was paid."
+# The same where the button has no name.
+may_be_paid_unnamed = "I have pressed something already, and I can't tell whether it was paid."
+
+# They said something that is neither a yes nor a no. "question" is "yes_or_no", or "to_pay".
+heard = "I heard {heard}. {question}"
+yes_or_no = "{yes} or {no}?"
+
+forget_all = "Forget all that you told me to remember?"
+
+# Only they can do that: tick “I'm not a robot” on a page, type a password that they want to type themselves, put a finger on
+# the key. Dardo draws a ring around the place, a card says what to do there in the words of the model, and nothing else goes
+# on until they have done it or leave it. These are the two buttons beside those words, each as short as one would say it:
+# whoever reads one aloud presses it.
+[theirs]
+# "I have done it, go on." Not "OK" and not "I'll do it": people say those before they do it.
+done = "Done"
+# "I don't want to do that, go on without it." It leaves no page and no app, and stops nothing else.
+leave = "Leave it"
+
+# A card that comes up over the page of a shop, 340 points wide and 214 high. The name of the shop, a large sum such as
+# "18.40 €" and an arrow are on it, or, where no sum is known, one of the questions above. It is about their money, so
+# each of these says as much as the English one and no more: a "yes" alone pays nothing, and "paid" is only what the shop
+# itself has confirmed.
+[payment]
+# One line below the card. Its gaps are two buttons with the words to say, in this order: "Say “yes, pay” or “cancel”".
+# A language that says something behind them has it there, and nothing has to stand before them.
+say = "Say {drawn_yes} or {drawn_cancel}"
+# Small and beside the arrow, in two lines of 27 letters with what is filled in. They said yes to this sum, and now it is
+# another one, which is the large one.
+before = "Before: {amount}"
+# "who" is another program, such as Claude Code.
+asked_by = "{who} asks for this"
+before_and_asked_by = "Before: {amount}. {who} asks for this"
+# The shop has the order. It is the largest word on the card: up to 11 letters have room, and a longer one is smaller.
+paid = "Paid"
+# They said no: nothing is bought. It stands where the words to say were.
+canceled = "Canceled"
+# "why" is a sentence of its own, such as one of the next two.
+not_paid = "It was not paid. {why}"
+is_gone = "The payment is no longer on the screen."
+not_pressed = "I did not press the button."
+# The button was pressed, and nobody knows what came of it.
+paid_or_not = "I can't tell whether it was paid."
+
+# Before several messages go out. One yes lets all of them go, one to each.
+[messages]
+send.one = "{count} message. Shall I send it?"
+send.other = "{count} messages. Shall I send them?"
+# They had said yes to more, and these have not gone out yet.
+left.one = "{count} message is left. Shall I send it?"
+left.other = "{count} messages are left. Shall I send them?"
+# The same, with the names of who gets them.
+left_to.one = "{count} message is left, to {who}. Shall I send it?"
+left_to.other = "{count} messages are left, to {who}. Shall I send them?"
+# A sentence before one of those, where there are more than ten.
+to_many = "An account can be limited for writing nearly the same to many strangers."
+# They had talked of something else since. That can have been "not to Theo", so nobody says how many there are.
+still_waits = "The message still waits. Shall I send it?"
+still_wait = "The messages still wait. Shall I send them?"
+
+# How far a list of things got: "4 of 17 steps done, 1 skipped: 9 (you said no), 2 not done: 16 and 17."
+[counts]
+steps.one = "{done} of {count} step done"
+steps.other = "{done} of {count} steps done"
+messages.one = "{done} of {count} message sent"
+messages.other = "{done} of {count} messages sent"
+
+# Those that are not done stand behind that, after a comma.
+skipped.one = "{count} skipped"
+skipped.other = "{count} skipped"
+failed.one = "{count} did not work"
+failed.other = "{count} did not work"
+not_done.one = "{count} not done"
+not_done.other = "{count} not done"
+not_sent.one = "{count} not sent"
+not_sent.other = "{count} not sent"
+# Which those are. "how_many" is one of the lines above.
+which = "{how_many}: {names}"
+because = "{names} ({why})"
+# All of it, as one sentence.
+all = "{counts}."
+# Behind it, where nobody goes on with the list by themselves. What is in quotes is for them to say.
+go_on = "Say “go on” and I go on from there."
+
+# Why something that they said was not done. Most of it stands behind a colon, so it begins small and has no full stop.
+[not_done]
+# "title" is what they said, in quotes, and "why" is one of those below.
+did_not_run = "{title} did not run: {why}"
+
+field_takes_no_keys = "the field does not take the keys"
+no_reaction = "Claude Code has not reacted to the last answer yet"
+asks_first = "the app asks something first"
+comes_to_the_front = "it would bring its app to the front"
+cannot_do_that = "this app cannot do that"
+compacting = "Claude Code is compacting its conversation"
+not_copied = "the clipboard did not take it"
+too_many_drawings = "there are too many drawings already"
+over_a_password = "nothing is drawn over a password"
+disabled = "it is disabled right now"
+# Guide, Background and Drive are called so in every language.
+guide_mode = "Guide mode never acts; switch to Background or Drive to run it"
+interrupted = "interrupted"
+no_such_mode = "that mode is not available"
+no_such_command = "no menu has that"
+not_shown = "the terminal does not show the text"
+no_such_words = "nothing there has these words"
+no_such_tab = "no tab or window by that name"
+# They asked for one with a higher number.
+only_tabs.one = "there is only {count} tab"
+only_tabs.other = "there are only {count} tabs"
+no_app = "there is no app to do it in"
+still_open = "it is still open"
+not_behind = "it does not reach an app in the background"
+not_moved = "the tab is not where it was dropped"
+not_seen = "nobody can tell whether the text is there"
+nothing_asks = "no app asks anything"
+another_app = "this session only acts in its target app"
+covered = "that place is covered, or outside of the app"
+# Dardo never does it, whatever they asked for: copy a password out of its field, tick “I'm not a robot”.
+only_you = "only you can do that"
+did_not_open = "it did not open"
+wrong_address = "check the link or mail address"
+long_address = "the address is too long"
+not_found = "no app, folder or file by that name"
+other_links = "only HTTP, HTTPS and mailto drafts are supported"
+slow_to_open = "it takes too long to open"
+not_replaced = "the field does not show the new text"
+not_selected = "the text in the field cannot be selected"
+screen_changed = "the screen changed; try again"
+still_there = "the text is still in its field"
+not_in_front = "it did not come to the front"
+another_app_came = "another app came to the front"
+app_not_in_front = "its app is not in front"
+
+# They named something, or said a text.
+no_place = "click where the text goes, and say it again"
+no_button = "I see no button of that name, or more than one"
+no_switch = "I see no switch of that name, or more than one"
+stopped = "stopped"
+denied = "blocked by the safety gate"
+answered = "you said something else"
+
+# These are sentences of their own.
+no_pointer = "Point at what to click, then hold the talk keys and say “click”: the pointer is not over the screen Dardo sees."
+no_picture = "No picture of the screen came, so I could not do that."
+held = "Nothing was done: the app has stopped sending the screen."
+went_on = "You went on elsewhere, so I did not type this."
+
+# What they taught Dardo to understand: "When I say “mail”, open Gmail." Here "says" is “mail” and "means" is “open
+# Gmail”, in their quotes.
+[shortcuts]
+# What stands between ** is stressed.
+got_it = "Got it. Say **{says}** any time."
+change_it = "{says} means {means}. Change it?"
+already_means = "{says} already means {means}."
+does_something_else = "{says} already does something else, so pick another word."
+
+# Why Dardo did not end what they asked for.
+[gave_up]
+same_thing = "I did the same three times and got nowhere, so I stopped."
+moves = "What I want to press keeps moving or is gone, so I stopped."
+is_grey = "What I have to press stays grey, so I stopped."
+is_missing = "I do not find what I need there, so I stopped."
+takes_no_text = "The text that I write does not get into its field, so I stopped."
+stays_there = "The text does not go out of its field, so I stopped."
+never_comes = "What I was waiting for did not come, so I stopped."
+nothing_works = "Nothing that I tried there worked, so I stopped."
+steps.one = "Stopped after {count} step."
+steps.other = "Stopped after {count} steps."
+too_late = "It took too long, so I stopped."
+a_step_failed = "A step did not work, so I stopped."
+sees_nothing = "I no longer see the screen, so I stopped."
+broke = "Something broke, so I stopped."
+unverified = "I could not confirm that it is done."
+# "claim" is what the model said of it.
+not_verified = "Not verified: {claim}"
+
+no_answer = "The model gave no answer to that. Try saying it another way."
+# "cause" is what the program of the model says, mostly in English.
+model_failed = "The model failed: {cause}"
+# What they can do about it: a sentence before that one.
+check_the_key = "Check your key for this service."
+wait_a_minute = "Wait a minute, then try again."
+try_in_a_minute = "Try again in a minute."
+check_the_connection = "Check your connection or proxy, then try again."
+pick_another_model = "Try again, or pick another model."
+# A sentence behind "too_late" or "model_failed", where the model runs on their computer.
+slow_model = "The model on this computer is too slow: pick a smaller model."
+# The same on Linux. "--max-width 1280" is what they write there.
+slow_model_on_linux = "The model on this computer is too slow for this screenshot size: start the Linux client with --max-width 1280 to send smaller screenshots, or pick a smaller model."
+
+# What Dardo says while it works or waits.
+[meanwhile]
+slow = "I heard you. Claude is slow."
+offline = "No internet. I'll go on when it's back."
+# When they have stopped it, also before it began to do what it was about to do. Not "Canceled": then somebody who
+# wanted to end a subscription, and did not let Dardo do it, reads that the subscription has ended.
+stopped = "Stopped"
+# Behind what is about to happen: what they can say or press so that it does not. That is drawn there.
+say_to_cancel = "Say {drawn_word} to cancel"
+press_to_cancel = "Press {drawn_keys} to cancel"
+
+# What they sent to Claude Code waits there.
+queued = "Claude Code is busy: it is in the queue and goes by itself."
+compacting = "Claude Code is summarizing the conversation and reads nothing until that is done. Your message goes by itself then, and I tell you."
+not_gone = "It has not gone yet: Claude Code still has it in the box."
+no_reaction = "I have answered, but Claude Code has not reacted yet."
+gone = "Claude Code has your message now."
+
+# An app opened, and it is behind their windows. "switch" is the name of the one in the menu ("works_behind"), in the
+# language of their windows, which can be another one than this.
+is_open = "It is open."
+is_open_behind = "It is open, but behind your windows. To see it, turn “{switch}” off in the menu of Dardo."
+
+copied_a_picture = "I copied a picture to your clipboard. It replaced what you had copied before."
+
+# They want to report what did not work. "Create" is a button of GitHub, which is in English.
+nothing_failed = "Nothing failed, so I send nothing."
+read_the_report = "It’s public. Read it, then press Create."
+
+# What went wrong, in one line beside the companion. All of it is in the history.
+[went_wrong]
+too_slow = "Took too long, so I stopped"
+same_step = "Stuck on the same step, so I stopped"
+many_steps = "Ran out of steps before finishing"
+not_confirmed = "Done, but I could not confirm it"
+did_not_run = "That command did not run"
+another_agent = "Another agent is acting"
+cannot_begin = "I could not begin"
+not_heard = "I could not hear that"
+only_a_script = "This model only replays a script"
+did_not_work = "That did not work"
+
+# Why Dardo does nothing at all: the whole of it, under the line for that in [went_wrong].
+[refused]
+another_agent = "Another Dardo agent is acting on this computer. Stop it first (Esc twice, or Stop in the app), then try again."
+home_is_closed = "Dardo cannot write in your home folder ({why}), so it does nothing. Make it writable, then try again."
+only_a_script = "This model only replays a script, and does so in a dry run. Name a real one as provider in ~/.config/dardo/config.toml."
+
+# Why Dardo did not understand what they said while they held the keys, in one line beside the companion.
+[hearing]
+nothing = "No speech heard"
+no_sound = "No audio: hold the talk keys"
+still_busy = "Still transcribing, try again"
+too_long = "Too long ({seconds} s). Say it in parts."
+not_started = "I heard you, but could not start it."
+# A service that writes down what they say, or a model that does that on their computer.
+no_key = "No key for the speech service."
+no_model = "The talk keys have no speech model."
+local_failed = "On-device speech failed. Say it again."
+failed = "Transcription failed. Say it again."
+answered = "Transcription failed (HTTP {code})."
+timed_out = "Speech service timed out. Try again."
+unreachable = "Cannot reach the speech service."
+lost = "Speech service connection failed."
+
+# In a terminal, where somebody works with Dardo by typing. "yes" and "no" are the words that they type.
+[terminal]
+goes_by_itself = "{what} in {seconds} s. Type {no} to stop it."
+# "question" says which words pay.
+pay_or_no = "{question} or {no}:"
+yes_or_no = "{question} {yes} or {no}:"
+# "what" is something that only they can do, such as "Tick the box": they do it, and only then type "yes".
+theirs = "{what}. Then type “{yes}”, or “{no}”:"
+type_yes_or_no = "Type {yes} or {no}."
+go_back = "Click the window that it works in. It goes on in {seconds} s."
+did_not_go_back = "not done: the window that it works in did not come back to the front"
+took_over = "It stopped because you used the mouse or the keyboard."
+
+# What stands on the cards and drawings that are over the screen. VoiceOver reads it, and it stands under the pointer.
+[on_screen]
+dismiss_failure = "Dismiss it (Esc)"
+dismiss_answer = "Dismiss the answer (Esc)"
+copy_answer = "Copy the answer"
+opens_github = "Opens GitHub with what happened written there, for you to read and send"
+dismiss_list = "Dismiss the list"
+hide_list = "Hide it (Dardo still does it)"
+# In the menu of a drawing.
+erase = "Erase this drawing"
+erase_in_window = "Erase drawings in this window"
+erase_all = "Erase all drawings"
+
+# What VoiceOver says of what is only drawn. Nobody sees it.
+[spoken]
+# "says" is how it is, such as "Listening", or what it wants to do.
+dardo = "Dardo: {says}"
+# The same, and how to stop that.
+dardo_and_more = "Dardo: {says}. {more}"
+idle = "Dardo is idle"
+stop = "Stop"
+cancel = "Cancel"
+yes = "Yes"
+no = "No"
+# The shop has the order: "Paid: 18.40 €".
+paid = "Paid: {amount}"
+
+# Cards, by what is on them.
+failure = "What did not work"
+answer = "Dardo's answer"
+list = "Dardo's list"
+picture = "What was on the screen"
+# What Dardo has written on the screen, beside what it is about.
+note = "Dardo note: {says}"
+
+# What is new on a list: a line under the other.
+to_do = "To do: {what}"
+done = "Done: {what}"
+# How far a line of it is: "Lock the door, done".
+line = "{what}, {how_far}"
+is_done = "done"
+goes_on = "in progress"
+waits = "waiting"
+is_skipped = "skipped"
+did_not_work = "did not work"
+is_new = "new"
+# The mark at the left of a line.
+marked_done = "Done"
+marked_goes_on = "Goes on"
+marked_not_done = "Not done"
+
+# What macOS asks them for Dardo, in its own windows. All of it is on one line there, and as short as it can be.
+[macos]
+# Under "“Dardo” would like to access the microphone."
+microphone = "It listens until you mute it. Your voice stays on this Mac."
+speech = "When your speech setting cannot transcribe a push to talk, Dardo uses Apple's speech recognition on this Mac. Nothing is sent for it."
+screen = "Dardo looks at your screen so it can see what you ask about and check its own work."
+accessibility = "Dardo uses Accessibility to press buttons and type in apps for you, and to stop the moment you touch the mouse or keyboard."
+
+# The menu of the program: nobody sees it, and VoiceOver reads it. All of it is as in the other apps of a Mac.
+[menu]
+settings = "Settings…"
+quit = "Quit Dardo"
+undo = "Undo"
+redo = "Redo"
+cut = "Cut"
+copy = "Copy"
+paste = "Paste"
+select_all = "Select All"
+close = "Close"
+
+# What one can say to Dardo, for whoever wants to know all that it can do. In each thing, "says" is what one says for it, "does"
+# is what comes of it, and "first" is what it takes before that. Nobody has to say what has no "says".
+[learn]
+# On a button: it does what the line says.
+try_it = "Try it"
+# In place of all things, when none has the words that they look for.
+none_found = "Nothing has these words"
+
+[learn.talk]
+title = "Talk to it"
+
+just_talk.does = "Just talk: it listens from the start"
+
+on_my_screen.says = "What’s on my screen?"
+on_my_screen.does = "Tells you in a few words"
+on_my_screen.tried = true
+
+and_tomorrow.says = "And tomorrow?"
+and_tomorrow.does = "It knows what you talked about"
+and_tomorrow.first = "After another question"
+
+control_twice.says = "Control twice"
+control_twice.does = "Turns its microphone off, or on again"
+control_twice.mutes = true
+
+one_thing.does = "Hold the keys that mute it to say just one thing"
+
+stop_listening.says = "Stop listening"
+stop_listening.does = "Mutes it, and ends what it is doing"
+stop_listening.first = "Said out loud"
+
+stop.says = "Stop"
+stop.does = "Ends everything, as Esc twice does"
+stop.first = "While it works"
+
+on_a_call.does = "It hears nothing while you are on a call"
+
+languages.does = "It understands 14 languages, and answers in yours"
+
+[learn.apps]
+title = "Apps and tabs"
+
+open_an_app.says = "Open Notes"
+open_an_app.does = "Goes to it if it is open"
+open_an_app.tried = true
+
+open_a_folder.says = "Open the Downloads folder"
+open_a_folder.does = "Or any other folder"
+open_a_folder.tried = true
+
+open_a_page.says = "Open wikipedia.org"
+open_a_page.does = "In its tab, if it is open already"
+open_a_page.tried = true
+
+go_to_a_tab.says = "Go to the Budget tab"
+go_to_a_tab.does = "Whichever app has it"
+go_to_a_tab.first = "When you have it open"
+
+next_tab.says = "Next tab"
+next_tab.does = "“Previous tab” goes back"
+next_tab.first = "In an app with tabs"
+
+new_tab.says = "New tab"
+new_tab.does = "“Close this tab” closes it"
+new_tab.first = "In a browser or the terminal"
+
+close_the_others.says = "Close the other tabs"
+close_the_others.does = "Only this one stays"
+close_the_others.first = "In a browser"
+
+move_a_tab.says = "Move this tab to the end"
+move_a_tab.does = "Drags it, and looks if it is there"
+move_a_tab.first = "In a browser"
+
+other_window.says = "Go to the other window"
+other_window.does = "Of the same app"
+other_window.first = "With two windows of an app"
+
+[learn.page]
+title = "On a page"
+
+scroll.says = "Scroll down"
+scroll.does = "“A bit more”, or “back to the top”"
+scroll.tried = true
+
+go_to_a_part.says = "Go to the part about prices"
+go_to_a_part.does = "“Next section” goes on"
+go_to_a_part.first = "On a page with parts"
+
+go_back.says = "Go back"
+go_back.does = "“Reload” loads the page again"
+go_back.first = "In a browser"
+
+first_link.says = "Click the first link"
+first_link.does = "Or any button, by its name"
+first_link.first = "Where there is one"
+
+again.says = "Again"
+again.does = "Repeats the last scroll, volume or brightness"
+again.first = "Right after it"
+
+[learn.texts]
+# Ana is anybody that they write to.
+title = "Messages and texts"
+
+tell_somebody.says = "Tell Ana I’m late"
+tell_somebody.first = "Where you have a chat with Ana"
+
+dictate.says = "Type I’ll be late"
+dictate.does = "Word for word, up to two minutes"
+dictate.first = "Where you can write"
+
+send_it.says = "Send it"
+send_it.does = "Sends what you dictated, at once"
+send_it.first = "After you dictated something"
+
+add_to_it.says = "Add that I’ll call you"
+add_to_it.does = "Goes after what you wrote"
+add_to_it.first = "Where you wrote something"
+
+write_for_me.says = "Write a shopping list"
+write_for_me.does = "Writes the text for you"
+write_for_me.first = "Where you can write"
+
+undo.says = "Undo"
+undo.does = "“Copy this” and “paste”, too"
+undo.first = "Where you can write"
+
+press_a_key.says = "Press enter"
+press_a_key.does = "Or any other key"
+press_a_key.first = "Where you can write"
+
+[learn.terminal]
+title = "The terminal and Claude Code"
+
+third_tab.says = "Three"
+third_tab.does = "The third tab"
+third_tab.first = "With the terminal open"
+
+last_tab.says = "Go to the last tab"
+last_tab.first = "In the terminal or a browser"
+
+tell_it_yes.says = "Tell it yes"
+tell_it_yes.does = "Answers its question"
+tell_it_yes.first = "When Claude Code asks you"
+
+tell_it_more.says = "Tell it to run the tests"
+tell_it_more.does = "Writes it there, and sends it"
+tell_it_more.first = "With Claude Code in front"
+
+has_your_message.does = "It tells you once Claude Code has your message"
+
+may_ask.does = "Claude Code can ask it for things, if you allow it in General"
+
+[learn.screen]
+title = "Screen and sound"
+
+show_me.says = "Show me where the clock is"
+show_me.does = "Points at it, and clicks nothing"
+show_me.tried = true
+
+take_a_picture.says = "Take a screenshot"
+take_a_picture.does = "Saves a picture of the screen"
+take_a_picture.tried = true
+
+copy_the_screen.says = "Copy the screen"
+copy_the_screen.does = "A picture of it, ready to paste"
+copy_the_screen.tried = true
+
+in_screenshots.does = "Dardo is in your screenshots, until you turn that off in General"
+
+go_through_tabs.says = "Go through my tabs, three seconds each"
+go_through_tabs.first = "With some open"
+
+close_the_cards.says = "Close the cards"
+close_the_cards.does = "Clears what Dardo put on the screen"
+close_the_cards.first = "When there is one"
+
+point_at_a_card.does = "Point at a card: it stays, and you can copy it"
+
+louder.says = "Louder"
+louder.does = "“Quieter”, or “mute the sound”"
+louder.tried = true
+
+pause_the_music.says = "Pause the music"
+pause_the_music.does = "“Next song”, or “previous song”"
+pause_the_music.first = "While it plays"
+
+brightness.says = "More brightness"
+brightness.does = "“Less brightness” dims it"
+brightness.first = "On the screen of the Mac itself"
+
+settings_of_the_mac.says = "Turn on Night Shift"
+settings_of_the_mac.does = "Or any other setting of your Mac"
+settings_of_the_mac.tried = true
+
+[learn.list]
+title = "Your list and your words"
+
+put_on_the_list.says = "Put milk on my list"
+put_on_the_list.does = "On your own to-do list"
+put_on_the_list.tried = true
+
+what_is_on_it.says = "What’s on my list?"
+what_is_on_it.tried = true
+
+take_off_the_list.says = "I have the milk"
+take_off_the_list.does = "Takes it off your list"
+take_off_the_list.first = "With milk on your list"
+
+remember.says = "Remember that I use Safari"
+remember.does = "It goes by that from then on"
+remember.first = "With what it should know"
+
+what_it_remembers.says = "What do you remember about me?"
+what_it_remembers.does = "It can forget any of it, too"
+what_it_remembers.tried = true
+
+shortcut.says = "When I say mail, open Gmail"
+shortcut.does = "After that, just say mail"
+shortcut.first = "With your own words"
+
+learn_a_name.says = "Learn Siobhan"
+learn_a_name.does = "Hears that name, and spells it right"
+learn_a_name.first = "With a name that you use"
+
+other_keys.says = "I want to mute you with Option and Space"
+other_keys.does = "Changes the keys"
+other_keys.first = "With any keys"
+
+[learn.long]
+title = "Longer jobs"
+
+three_things.does = "Ask for three things or more, and a list shows how far it is"
+
+waits_its_turn.does = "What you ask for meanwhile waits its turn"
+
+steps_of_a_note.says = "Do what this note says"
+steps_of_a_note.does = "Step by step, to its end"
+steps_of_a_note.first = "With a note of steps in front"
+
+write_to_each.says = "Write to each of these people"
+write_to_each.does = "One yes for all of them"
+write_to_each.first = "With three people or more"
+
+go_on.says = "Go on"
+go_on.does = "Takes up its list where it was"
+go_on.first = "After you stopped it"
+
+in_the_background.says = "Tidy Downloads in the background"
+in_the_background.does = "You keep the mouse"
+in_the_background.first = "With anything you ask for"
+
+behind_my_windows.says = "Work behind my windows"
+behind_my_windows.does = "From now on, the mouse is yours"
+behind_my_windows.first = "When you need your mouse"
+
+closes_its_pages.does = "It closes the pages that it opened to look something up"
+
+without_internet.does = "Without internet it waits, and goes on when it is back"
+
+report.says = "Report this"
+report.does = "Writes a report, for you to send"
+report.first = "After something failed"
+
+[learn.decide]
+title = "You decide"
+
+waits_first.does = "Before it does what you did not ask for, it waits"
+
+cancel.says = "Cancel"
+cancel.does = "Stops it, and says no to questions"
+cancel.first = "While it works or asks"
+
+yes.says = "Yes"
+yes.does = "“Go on” works, too"
+yes.first = "When it asks you"
+
+yes_to_all.says = "Yes to all"
+yes_to_all.does = "It asks no more about that request"
+yes_to_all.first = "When it asks too much"
+
+yes_pay.says = "Yes, pay"
+yes_pay.does = "For money, a yes alone is not enough"
+yes_pay.first = "When it asks whether to pay"
+
+ask_me_first.says = "Write to Ana, but ask me first"
+ask_me_first.does = "Waits for your yes"
+ask_me_first.first = "With anything you ask for"
+
+touch.does = "Touch the mouse or the keyboard, and it stops"
+
+[learn.dardo]
+title = "Dardo itself"
+
+settings.says = "Open Dardo’s settings"
+settings.tried = true
+
+history.says = "Open Dardo’s history"
+history.does = "Your last 200 requests, step by step"
+history.tried = true
+
+whats_new.says = "What’s new?"
+whats_new.does = "The newest things to try"
+whats_new.tried = true
+
+tokens.says = "How much have you used today?"
+tokens.does = "Tokens, and what they cost"
+tokens.tried = true
+
+hide_the_arrow.says = "Hide the arrow beside my mouse"
+hide_the_arrow.does = "Or change any other setting"
+hide_the_arrow.first = "When it is in your way"
+
+open_its_menu.says = "Shift, Command and Space"
+open_its_menu.does = "Opens its menu, in any app"
+open_its_menu.pressed = true
+
+updates.does = "It keeps itself up to date, while you are not using it"
+
+keeps_requests.does = "It can keep your requests for 14 days, on your Mac"
+
+records.does = "It can record your voice, to find out what it misheard"
+
+voice_over.does = "VoiceOver reads its answers and its buttons"
+
+# What each version of Dardo brought, the newest one first. A new version is a table more, at the top of them:
+# "new" is what one can do since then, written as the things under "learn", and "better" what works since then as it should.
+[news]
+# Under the last versions, it brings those before them.
+older = "Older"
+# What VoiceOver calls the signs before a line that is new, and before one that is better.
+is_new = "New"
+is_better = "Better"
+
+# Over what a version brought: its number, and when it came.
+today = "{number}, today"
+yesterday = "{number}, yesterday"
+dated = "{number}, {date}"
+
+[news."0.5.1"]
+date = 2026-12-26
+# In quotes, what they say to a list of messages that waits for their yes. The three names are only an example.
+better.takes_off_three = "“Not to Ana, Theo or Ada” takes all three off the list"
+# Dardo pressed "Pay", and the page never said what came of it. What is in quotes is as in `next_try_waits` of 0.4.88.
+better.may_be_paid_waits = "If it may be paid already, the next try waits for “yes, pay”"
+# As `sees_no_secrets` of 0.4.88, and now also in a tab of the browser that somebody goes back to.
+better.card_in_a_tab = "Claude sees no card number in a tab that comes back, either"
+# At a page to sign in, where the browser has put it in by itself. Dardo presses the button there.
+better.browser_filled_it = "It doesn’t ask for a password that your browser filled in"
+# As `card_in_a_tab`: Claude does not see them. It is the pages that are in those languages.
+better.secrets_elsewhere = "It hides passwords and cards on pages in 29 more languages"
+better.one_language = "A question and its buttons are always in one language"
+
+[news."0.5.0"]
+date = 2026-12-26
+# The words in its windows and on its cards, not what it hears. "General" is the page of the settings: `general` in [window].
+new.languages.does = "Dardo’s windows in 50 languages: choose yours in General"
+# What they say: `yes_to_all` of 0.4.83. In a language that Dardo doesn't hear they say it in English.
+better.yes_to_all = "“Yes to all” works in all 14 languages that it hears"
+
+[news."0.4.89"]
+date = 2026-12-26
+# As `sees_no_secrets` of 0.4.88, and now also in the windows behind the one that they use.
+better.no_secrets_behind = "Claude no longer sees cards or passwords in windows behind"
+# The page with that box need not be in front when Dardo asks for it. The words in quotes are those of
+# `not_a_robot` of 0.4.88.
+better.robot_behind = "Your tick at “I’m not a robot” counts in a window behind, too"
+
+[news."0.4.88"]
+date = 2026-12-26
+# They tick a box, or type a password themselves, and then say this: `done` in [theirs].
+new.done.says = "Done"
+new.done.does = "It goes on from there"
+new.done.first = "When it shows you what only you can do"
+# In quotes, the words that stand beside such a box on a page.
+better.not_a_robot = "“I’m not a robot”: you tick it, and Dardo does the rest"
+# "Cards" are those that one pays with. An app behind the one that they use is not hidden like that.
+better.sees_no_secrets = "In the app you use, Claude no longer sees cards or passwords"
+better.next_try_waits = "If a payment fails, the next try waits for your “yes, pay”"
+# This stands below the line above it, and waits for the same words.
+better.moving_price_waits = "So does a price that changes again and again"
+
+[news."0.4.87"]
+date = 2026-12-25
+# "General" is the page of the settings: `general` in [window].
+new.claude_usage.does = "Your Claude usage in the menu bar: turn it on in General"
+# The arrow is Dardo's own, beside their mouse.
+better.arrow_thinks = "The arrow shows when Dardo thinks, also between two steps"
+# A list that drops down in a form, as the one of the countries.
+better.reads_lists = "In a form it knows what a list says, even one that looks empty"
+
+[news."0.4.86"]
+date = 2026-12-25
+new.buy_it.says = "Buy it"
+new.buy_it.does = "A card: how much, and which shop"
+new.buy_it.first = "At the last button of a shop"
+# "yes, pay" and "yes" are what they say.
+better.only_yes_pay = "Only “yes, pay” pays: after a “yes” alone the words nod"
+better.price_changes = "If the price changes while it waits, it asks again"
+better.shows_paid = "“Paid” shows only when the shop confirms the order"
+
+[news."0.4.85"]
+date = 2026-12-25
+new.go_to_third.says = "Go to the third"
+new.go_to_third.does = "That tab: its number is enough"
+new.go_to_third.first = "In the terminal"
+new.go_to_next.says = "Go to the next one"
+new.go_to_next.does = "“Go to the previous one” goes back"
+new.go_to_next.first = "After going to a tab"
+better.never_pays_again = "It never pays a second time by itself: it asks you"
+better.tab_by_number = "A tab by its number: “tab three”, in all 14 languages"
+better.after_a_search = "After a search it goes on at once"
+
+[news."0.4.84"]
+date = 2026-12-25
+# Two people of the same name.
+better.which_ana = "With two Anas it asks which one, also at “At once”"
+
+[news."0.4.83"]
+date = 2026-12-25
+new.yes_to_all.says = "Yes to all"
+new.yes_to_all.does = "It asks no more about that request"
+new.yes_to_all.first = "When it asks too much"
+better.at_once_no = "“At once” no longer stops to ask at each step"
+better.pay_dictate_claude = "“Pay” in what you dictate to Claude is no payment any more"
+better.what_you_think = "What you think of Claude’s work gets there with no question"
+better.fills_figma_s = "It fills in Figma’s number fields without a stop at each"
+
+[news."0.4.82"]
+date = 2026-12-25
+new.this_note_says.says = "Do what this note says"
+new.this_note_says.does = "Step by step, to its end"
+new.this_note_says.first = "With a note of steps in front"
+new.write_each_these.says = "Write to each of these people"
+new.write_each_these.does = "One yes for all of them"
+new.write_each_these.first = "With three people or more"
+better.after_stop_go = "After a stop, “go on” takes up its list where it was"
+better.after_six_tries = "After six tries that fail it stops, and says at what"
+better.list_up_40 = "Its list has up to 40 steps, and says which it left out"
+
+[news."0.4.81"]
+date = 2026-12-25
+new.short_orders_run.does = "Short orders run at once in all 14 languages"
+better.onglet_suivant_nachster = "“Onglet suivant” and “Nächster Tab” need no Claude"
+better.ouvre_notes_opens = "“Ouvre Notes” opens the app as soon as you have said it"
+
+[news."0.4.80"]
+date = 2026-12-25
+new.all_dardo_window.does = "All of Dardo is in one window, with a list"
+new.can_say_new.does = "What you can say, and what is new, each on a page"
+new.shows_can_english.does = "What it shows can be in English or in Spanish"
+new.list_stays_small.does = "Your list stays small in the corner"
+new.yes_stop_work.does = "“Yes”, “no” and “stop” work in 14 languages"
+new.remember_use_safari.says = "Remember that I use Safari"
+new.remember_use_safari.does = "It goes by that from then on"
+new.remember_use_safari.first = "With what it should know"
+new.turn_wi_fi.says = "Turn on Wi-Fi"
+new.turn_wi_fi.does = "Presses the switch, if it is off"
+new.turn_wi_fi.first = "Where there is one"
+better.before_pays_asks = "Before it pays it asks, and only “yes, pay” is a yes"
+better.send_pay_type = "To send, to pay and to type passwords: a switch for each"
+better.menus_go_their = "Menus go by their name, too: “press Export”"
+better.button_found_first = "A button is found by the first line of what it says"
+better.open_camera_settings = "“Open the camera settings” opens that page of Privacy"
+better.waits_slow_page = "It waits for a slow page before it says “not sent”"
+
+[news."0.4.79"]
+date = 2026-12-25
+new.press_save.says = "Press Save"
+new.press_save.does = "A button by its name, at once"
+new.press_save.first = "Where there is one"
+new.dardo_windows_linux.does = "Dardo for Windows and Linux: a first preview, without a voice"
+better.click_works_window = "One click works in a window behind another, too"
+better.spanish_para_dardo = "The Spanish “para Dardo” after a request no longer stops it"
+
+[news."0.4.78"]
+date = 2026-12-24
+new.add_while_long.does = "What you add while a long job runs goes to that job"
+new.file_opens_path.does = "A file opens by its path, in its app"
+better.says_something_open = "It says that something is open once it is there"
+better.without_microphone_says = "Without a microphone it says what is missing"
+
+[news."0.4.77"]
+date = 2026-12-24
+new.arrow_beside_mouse.does = "The arrow beside your mouse can go, in General"
+new.alone_can_mute.does = "⌥⇧⌘ alone can mute it"
+new.history_small_pictures.does = "The history has small pictures of what it opened"
+better.remembers_said_forty = "It remembers what you said forty requests ago"
+better.muting_stops_nothing = "Muting stops nothing: it goes on to its end"
+better.after_mute_still = "After a mute it still knows what you talked about"
+better.closes_pages_opened = "It closes the pages that it opened to look something up"
+better.list_goes_once = "Its list goes once you talk of something else"
+better.dardo_screenshots_recordings = "Dardo is in your screenshots and recordings"
+better.history_line_each = "The history has one line for each thing it did"
+better.history_says_asked = "The history says what it asked you"
+better.tells_once_claude = "It tells you once Claude Code has your message"
+better.four_finds_fourth = "“Four” finds the fourth tab while it works, too"
+better.go_dardo_goes = "“Go to Dardo” goes to your tab about Dardo"
+better.can_go_other = "It can go to the other window of an app"
+better.spanish_para_dardo = "The Spanish “para Dardo” can mean “for Dardo”"
+better.yes_please_um = "“Yes, please” and “um, yes” are a yes"
+better.dictate_never_goes = "What you dictate never goes to a program without a window"
+better.report_this_about = "“Report this” is about the last thing that failed"
+better.first_time_says = "The first time, it says what is missing and what to do"
+
+[news."0.4.76"]
+date = 2026-12-24
+better.tell_yes_answers = "“Tell it yes” answers the question of Claude Code"
+better.finds_tab_also = "“One” finds its tab, also with a hint on the screen"
+better.answers_language = "It answers in your language"
+better.gets_through_pages = "It gets through pages that move"
+better.looks_new_version = "It looks for a new version once an hour"
+better.deleting_recordings_deletes = "Deleting the recordings deletes nothing else"
+
+[news."0.4.75"]
+date = 2026-12-24
+better.works_macbook_pro = "It works on MacBook Pro 14 and 16, and on Air 15"
+better.found_repaired_cristyansv = "Found and repaired by cristyansv"
+
+[news."0.4.74"]
+date = 2026-12-24
+better.job_longer_ends = "A job no longer ends half done without telling you"
+better.uses_less_claude = "It uses less of your Claude plan"
+better.claude_code_shows = "Claude Code shows which step waits for your yes"
+
+[news."0.4.73"]
+date = 2026-12-24
+new.put_milk_list.says = "Put milk on my list"
+new.put_milk_list.does = "A list of your own"
+new.put_milk_list.tried = true
+better.want_noted_claude = "What you want noted in Claude Code goes there"
+better.fewer_noises_taken = "Fewer noises are taken for one of your shortcuts"
+
+[news."0.4.72"]
+date = 2026-12-24
+better.own_shortcuts_heard = "Your own shortcuts are heard far more often"
+
+[news."0.4.71"]
+date = 2026-12-24
+better.changing_setting_longer = "Changing a setting no longer ends what it is doing"
+better.sent_behind_windows = "Sent behind your windows, it stays in the same app"
+
+[news."0.4.70"]
+date = 2026-12-24
+better.tells_claude_gives = "It tells you when Claude gives no answer"
+better.background_begins_once = "“In the background” begins at once, without a question"
+
+[news."0.4.69"]
+date = 2026-12-24
+better.choosing_mute_keys = "Choosing the mute keys tells you what is missing"
+better.changing_them_voice = "Changing them by voice asks you only once"
+
+[news."0.4.68"]
+date = 2026-12-24
+better.behind_windows_opens = "Behind your windows it opens and saves files, too"
+
+[news."0.4.67"]
+date = 2026-12-24
+new.claude_code_can.does = "Claude Code can ask Dardo for things, and you decide"
+better.right_after_starts = "Right after it starts, dictated text goes in your field"
+better.longer_misses_slow = "It no longer misses what a slow app asks"
+
+[news."0.4.66"]
+date = 2026-12-24
+better.say_before_muting = "What you say before muting it still gets done"
+better.sees_app_asks = "It sees what an app asks at the last moment"
+better.yes_counts_after = "A “yes” counts only after it has asked something"
+better.while_muted_countdown = "While muted, the countdown shows the Esc key"
+
+[news."0.4.65"]
+date = 2026-12-24
+better.go_app_tab = "“Go to” an app or tab is heard far better"
+better.orders_after_ok = "Orders after “ok” are heard too"
+better.numbers_nine_heard = "Numbers from one to nine are heard better"
+better.if_new_version = "If a new version fails at the start, the old one returns"
+
+[news."0.4.64"]
+date = 2026-12-24
+new.work_behind_windows.says = "Work behind my windows"
+new.work_behind_windows.does = "You can say it now"
+new.work_behind_windows.first = "When you need your mouse"
+better.did_work_told = "What did not work is told in your language"
+better.history_says_each = "The history says what each click was looking for"
+
+[news."0.4.63"]
+date = 2026-12-24
+new.copy_screen.says = "Copy the screen"
+new.copy_screen.does = "And you see the picture"
+new.copy_screen.tried = true
+better.add_ill_late = "“Add that I’ll be late” goes after what you wrote"
+
+[news."0.4.62"]
+date = 2026-12-24
+new.say_mail_open.says = "When I say mail, open Gmail"
+new.say_mail_open.does = "Shortcuts of your own"
+new.say_mail_open.first = "With your own words"
+new.whats_new.says = "What’s new?"
+new.whats_new.does = "Shows what has changed"
+new.whats_new.tried = true
+new.start_get_four.does = "At the start, you get four things to try"
+
+[news."0.4.61"]
+date = 2026-12-24
+new.new_panel_under.does = "A new panel under the icon, with your last five requests"
+better.open_already_open = "What is open already does not open twice"
+better.says_missing_button = "It says what is missing, with a button to fix it"
+
+[news."0.4.60"]
+date = 2026-12-24
+new.report_this.says = "Report this"
+new.report_this.does = "Writes a report, for you to send"
+new.report_this.first = "After something failed"
+better.ask_windows_own = "Ask for its windows in your own words"
+
+[news."0.4.59"]
+date = 2026-12-24
+new.open_dardos_settings.says = "Open Dardo’s settings"
+new.open_dardos_settings.does = "And its other windows"
+new.open_dardos_settings.tried = true
+new.name_settings_changes.does = "Name one of its settings, and it changes it"
+better.can_change_how = "Only you can change how Dardo works"
+
+[news."0.4.58"]
+date = 2026-12-24
+new.cancel_button_too.does = "“Cancel” is a button too, with the time that is left"
+new.light_tells_once.does = "Its light tells you once what it means"
+better.short_si_heard = "A short “sí” is heard"
+
+[news."0.4.57"]
+date = 2026-12-23
+new.see_waits_while.does = "You see what waits while it is busy"
+better.longer_hangs_headphones = "It no longer hangs when your headphones go away"
+better.long_texts_arrive = "Long texts arrive whole in iTerm2, by gjordj"
+better.says_app_stays = "It says when an app stays behind, by gjordj"
+
+[news."0.4.56"]
+date = 2026-12-23
+better.messages_longer_end = "Messages no longer end up in the wrong chat"
+
+[news."0.4.55"]
+date = 2026-12-23
+better.text_really_arrives = "Your text really arrives in busy terminals"
+better.chats_mail_web = "Chats and mail on web pages get their text"
+better.background_text_goes = "In the background, text goes to no other window"
+better.longer_quits_told = "It no longer quits when told to open itself"
+better.all_this_work = "All of this is the work of gjordj"
+
+[news."0.4.54"]
+date = 2026-12-23
+better.mute_notice_shows = "The mute notice shows which key to press"
+better.rests_while_nothing = "It rests while nothing happens"
+
+[news."0.4.53"]
+date = 2026-12-23
+new.requests_several_parts.does = "Requests with several parts always get a list"
+better.part_needs_word = "A part that needs your word waits for you"
+better.cancel_leaves_alone = "“Cancel” leaves alone the mail you are writing"
+
+[news."0.4.52"]
+date = 2026-12-23
+new.tells_claude_slow.does = "It tells you when Claude is slow"
+better.misheard_yes_longer = "A misheard “yes” no longer closes the question"
+
+[news."0.4.51"]
+date = 2026-12-23
+new.cancel.says = "Cancel"
+new.cancel.does = "Says no to what an app asks, too"
+new.cancel.first = "When an app asks something"
+
+[news."0.4.50"]
+date = 2026-12-23
+better.claude_answer_asks = "When Claude does not answer, it asks again"
+
+[news."0.4.49"]
+date = 2026-12-23
+new.hears_nothing_while.does = "It hears nothing while you are on a call"
+
+[news."0.4.48"]
+date = 2026-12-23
+better.pause_longer_splits = "A pause no longer splits what you ask"
+
+[news."0.4.47"]
+date = 2026-12-23
+new.history_every_request.does = "The history has every request, step by step"
+
+[news."0.4.46"]
+date = 2026-12-23
+better.checks_text_there = "It checks that your text is there before sending it"
+
+[news."0.4.45"]
+date = 2026-12-23
+better.keeps_up_services = "It keeps up with the services that you have a key for"
+
+[news."0.4.44"]
+date = 2026-12-23
+better.go_tab_app = "“Go to” a tab or an app happens at once"
+better.terminal_scrolling_closing = "In a terminal, scrolling and closing tabs happen at once"
+
+[news."0.4.43"]
+date = 2026-12-23
+new.choose_ten_seconds.does = "Choose from one to ten seconds to cancel, or none"
+
+[news."0.4.42"]
+date = 2026-12-23
+new.without_internet_arrow.does = "Without internet its arrow is red, and your request waits"
+better.two_tabs_closed = "Two tabs closed in a row are really two"
+better.checks_dragged_tab = "It checks that a dragged tab has moved"
+
+[news."0.4.41"]
+date = 2026-12-23
+new.second_tab.says = "Two"
+new.second_tab.does = "Goes to that tab of your terminal"
+new.second_tab.first = "With the terminal open"
+new.after_update_list.does = "After an update, a list says what is new"
+
+[news."0.4.40"]
+date = 2026-12-23
+better.answers_show_their = "Answers show their buttons only when you point at them"
+
+[news."0.4.39"]
+date = 2026-12-23
+better.move_this_tab = "“Move this tab to the end” moves the right one"
+better.say_goes_app = "What you say goes to your app, even with Settings open"
+
+[news."0.4.38"]
+date = 2026-12-23
+new.menu_says_todays.does = "The menu says what today’s tokens cost, more or less"
+
+[news."0.4.37"]
+date = 2026-12-23
+better.open_airdrop_window = "An open AirDrop window no longer stops it"
+better.spanish_pon_haz = "The Spanish “pon” and “haz” are heard better"
+
+[news."0.4.36"]
+date = 2026-12-23
+better.apps_long_names = "Apps with long names are heard"
+
+[news."0.4.35"]
+date = 2026-12-23
+better.word_sounds_alike = "A word that only sounds alike no longer opens an app"
+
+[news."0.4.34"]
+date = 2026-12-23
+better.part_name_enough = "Part of its name is enough to open an app"
+better.names_apps_heard = "The names of your apps are heard much better"
+
+[news."0.4.33"]
+date = 2026-12-23
+better.knows_names_apps = "It knows the names of the apps you have"
+
+[news."0.4.32"]
+date = 2026-12-23
+better.sees_web_pages = "It sees web pages right after Chrome starts"
+
+[news."0.4.31"]
+date = 2026-12-23
+better.spanish_orders_english = "Spanish orders with English app names are understood"
+better.click_greyed_out = "A click on a greyed-out button no longer counts as done"
+
+[news."0.4.30"]
+date = 2026-12-23
+new.can_keep_14.does = "It can keep 14 days of what you ask"
+new.can_record_voice.does = "It can record your voice for seven days, on your Mac"
+better.click_changed_nothing = "A click that changed nothing no longer counts as done"
+better.says_listens_once = "It says that it listens only once it hears you"
+
+[news."0.4.29"]
+date = 2026-12-23
+new.go_budget_tab.says = "Go to the Budget tab"
+new.go_budget_tab.does = "By its name"
+new.go_budget_tab.first = "When you have it open"
+new.long_requests_show.does = "Long requests show a list that is crossed off"
+new.something_fails_card.does = "When something fails, a card says what it tried"
+
+[news."0.4.28"]
+date = 2026-12-23
+better.first_word_heard = "Your first word is heard from its start"
+better.app_opens_while = "The app opens while Claude is still thinking"
+better.looks_screen = "It looks at the screen you are at"
+
+[news."0.4.27"]
+date = 2026-12-23
+new.says_whether_message.does = "It says whether your message was sent, or waits"
+better.send_sends_once = "“Send it” sends at once"
+
+[news."0.4.26"]
+date = 2026-12-23
+new.ultra_fast_everything.does = "“Ultra fast” does everything without a countdown"
+better.finds_wireless_headphones = "It finds your wireless headphones again after unmuting"
+
+[news."0.4.25"]
+date = 2026-12-22
+new.menu_shows_todays.does = "The menu shows today’s tokens"
+better.dragging_works_busy = "Dragging works in busy apps too"
+
+[news."0.4.24"]
+date = 2026-12-22
+better.long_jobs_limit = "Long jobs have no limit of steps or time"
+
+[news."0.4.23"]
+date = 2026-12-22
+better.notices_sooner_finished = "It notices sooner that you have finished speaking"
+better.longer_says_sent = "It no longer says “sent” when it was not"
+better.nothing_goes_itself = "Nothing goes by itself while the screen is locked"
+
+[news."0.4.22"]
+date = 2026-12-22
+better.messages_busy_terminal = "Messages to a busy terminal are really sent"
+
+[news."0.4.21"]
+date = 2026-12-22
+better.airpods_stay_connected = "Your AirPods stay connected"
+better.ask_now_goes = "What you ask now goes before a long job"
+better.dictated_text_stays = "Dictated text stays put until you say “send it”"
+
+[news."0.4.19"]
+date = 2026-12-22
+new.tells_cannot_hear.does = "It tells you when it cannot hear you"
+
+[news."0.4.18"]
+date = 2026-12-22
+better.go_yes_thanks = "“Go on” is a yes, and “thanks” stops nothing"
+
+[news."0.4.17"]
+date = 2026-12-22
+new.private_diary_mac.does = "A private diary on your Mac of what went wrong"
+
+[news."0.4.16"]
+date = 2026-12-22
+better.last_moment_still = "A “no” at the last moment still counts"
+
+[news."0.4.15"]
+date = 2026-12-22
+better.can_stop_think = "You can stop to think in the middle of a sentence"
+better.whatever_say_stops = "Whatever you say stops the countdown, unless it is a yes"
+
+[news."0.4.14"]
+date = 2026-12-22
+better.dictate_up_two = "Dictate for up to two minutes"
+better.own_words_heard = "Your own words are heard far more often"
+better.voiceover_reads_answers = "VoiceOver reads the answers on cards"
+
+[news."0.4.13"]
+date = 2026-12-22
+new.control_twice_mutes.does = "Control twice mutes it, and twice again unmutes it"
+new.keep_control_down.does = "Keep Control down to say one thing while it is muted"
+better.updates_come_sooner = "Updates come sooner, when you are not talking to it"
+better.simple_orders_take = "Simple orders take about half the time"
+
+[news."0.4.12"]
+date = 2026-12-22
+new.learn_siobhan.says = "Learn Siobhan"
+new.learn_siobhan.does = "Words of your own, such as names"
+new.learn_siobhan.first = "With a name that you use"
+better.dictate_never_lost = "What you dictate is never lost"
+better.voiceover_says_answer = "VoiceOver says the answer beside the pointer"
+
+[news."0.4.11"]
+date = 2026-12-22
+better.opens_without_warning = "It opens without a warning from macOS"
+better.says_plain_words = "It says in plain words what it is about to do"
+
+[news."0.4.10"]
+date = 2026-12-22
+new.goes_through_tabs.does = "It goes through your tabs, some seconds each"
+new.go_part_about.says = "Go to the part about prices"
+new.go_part_about.does = "Any part, by its name"
+new.go_part_about.first = "On a page with parts"
+better.hears_every_language = "It hears every language your Mac is set to"
+
+[news."0.4.9"]
+date = 2026-12-22
+new.larger_letters_answers.does = "Larger letters for its answers, if you like"
+better.ask_something_before = "Ask something before a payment, and it answers and waits"
+
+[news."0.4.8"]
+date = 2026-12-22
+better.listens_once_after = "It listens at once after an update"
+
+[news."0.4.7"]
+date = 2026-12-22
+better.yet_holds_back = "“Not yet” holds back a payment, too"
+better.matters_answer_bold = "What matters in an answer is in bold"
+
+[news."0.4.6"]
+date = 2026-12-22
+new.counts_down_before.does = "It counts down before what you did not ask for"
+new.ask_me_first.says = "Ask me first"
+new.ask_me_first.does = "When you want to decide"
+new.ask_me_first.first = "With anything you ask for"
+better.press_enter_works = "“Press enter” works at once"
+
+[news."0.4.5"]
+date = 2026-12-22
+new.installs_claude_code.does = "It installs Claude Code for you"
+better.broken_download_goes = "A broken download goes on where it stopped"
+
+[news."0.4.4"]
+date = 2026-12-22
+new.hears_nothing_choose.does = "It hears you, with nothing to choose first"
+new.history_can_deleted.does = "The history can be deleted"
+
+[news."0.4.3"]
+date = 2026-12-22
+new.new_menu_new.does = "A new menu and new windows"
+better.open_music_opens = "“Open Music” opens the app, not the folder"
+
+[news."0.4.2"]
+date = 2026-12-22
+new.keeps_itself_up.does = "It keeps itself up to date"
+new.stop_listening.says = "Stop listening"
+new.stop_listening.does = "Turns its microphone off"
+new.stop_listening.first = "Said out loud"
+new.first_start_page.does = "The first start is one page with one button"
+
+[news."0.4.1"]
+date = 2026-12-22
+new.mute_tap.does = "Mute it with one tap"
+new.go_next_part.says = "Go to the next part"
+new.go_next_part.does = "Moves on through a page"
+new.go_next_part.first = "On a page with parts"
+better.never_locks_mac = "It never locks your Mac or forces an app to quit"
+
+[news."0.4.0"]
+date = 2026-12-22
+new.listens_start.does = "It listens from the start"
+new.ask_without_question.does = "It does what you ask without a question"
+new.answer_questions_aloud.does = "Answer its questions aloud"
+new.scroll_down.says = "Scroll down"
+new.scroll_down.does = "At once, as “take a screenshot”"
+new.scroll_down.tried = true
+better.new_look = "A new look"

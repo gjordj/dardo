@@ -9,11 +9,12 @@ use objc2_quartz_core::CALayer;
 
 use super::cancel::{Cancel, HIGH};
 use super::canvas::Canvas;
+use super::entry::is_from_right;
 use super::lines::Lines;
 use super::place::rect;
 use super::spot::Spot;
 use super::words::{Style, Words};
-use crate::geometry::{Size, moved};
+use crate::geometry::{Size, moved, side};
 use crate::layout::{LINE, Row, SIDE, WIDEST};
 use crate::notice::Notice;
 use crate::signs::signs;
@@ -40,19 +41,24 @@ impl Telling {
         let ink = canvas.look.ink();
         let about = signs(notice.about.trim_end_matches('.'));
         let about = Lines::new(&about, Style::Large, ink, WIDEST, MOST_LINES);
-        let [before, _, after] = notice.stops.how;
-        let [before, after] = [before, after].map(|text| Words::new(text, Style::Large, ink));
+        let around = notice.stops.how;
+        let is_from_right = is_from_right(&around.concat());
+        let [before, after] = around.map(|text| Words::new(text.trim(), Style::Large, ink).read(is_from_right));
         let cancel = Cancel::new(canvas, &notice.stops);
 
         let above = canvas.pixel((LINE - about.pitch) / 2.0);
         let top = above + about.size.h + APART;
         let mut row = Row::new(SIDE, HIGH);
         let [on_before, on_cancel, on_after] = [before.line(WIDEST), cancel.size, after.line(WIDEST)].map(|size| {
-            let area = canvas.sharp(moved(row.put(size), 0.0, top));
-            row.skip(BESIDE);
+            let area = moved(row.put(size), 0.0, top);
+            // In some languages nothing stands before it, or after it.
+            row.skip(if size.w > 0.0 { BESIDE } else { 0.0 });
             area
         });
         let wide = about.size.w.max(on_after.right() - SIDE);
+        let size = Size::new(wide.ceil() + 2.0 * SIDE, top + HIGH + BELOW);
+        let place = |area: Rect| canvas.sharp(side(area, size.w, is_from_right));
+        let [on_before, on_cancel, on_after] = [on_before, on_cancel, on_after].map(place);
 
         let layer = canvas.group();
         layer.setMasksToBounds(true);
@@ -65,7 +71,7 @@ impl Telling {
         layer.addSublayer(&spot.veil);
         Telling {
             layer,
-            size: Size::new(wide.ceil() + 2.0 * SIDE, top + HIGH + BELOW),
+            size,
             buttons: [spot],
             cancel,
         }

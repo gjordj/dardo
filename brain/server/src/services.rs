@@ -8,7 +8,6 @@ use dardo_kernel::speech::Samples;
 use dardo_kernel::{Conversation, Decider, Model, Platform, Recognizer, Tokens};
 use dardo_live::{Finder, Live, Past};
 use dardo_planner::{AppNotes, Journal};
-use dardo_text::tongue::Tongue;
 use futures_util::future::LocalBoxFuture;
 use tokio::sync::watch;
 
@@ -57,8 +56,6 @@ pub struct LiveParts {
     pub finder: Finder,
     /// Of the computer the app is on.
     pub platform: Platform,
-    /// What the user is told things in until they say something.
-    pub tongue: Tongue,
     /// The app plays the voice of the model.
     pub speak: bool,
     /// The app of this program asks. Any other one talks only with the models

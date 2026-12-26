@@ -5,9 +5,15 @@
 //! open the wrong one"). That is for the model, and so is what could be either: a
 //! shortcut that nobody wanted takes a word away from them.
 
+use std::ops::Range;
+
 use dardo_kernel::config::SpokenShortcut;
+use dardo_language::writing::as_typed;
+use dardo_language::{Texts, Written};
+use dardo_text::Language;
 use dardo_text::text::strip;
 use dardo_text::tongue::Tongue;
+use dardo_text::unicode::lower_without_marks;
 
 use crate::dictation::GOES_ON;
 use crate::first::is_an_order;
@@ -15,7 +21,7 @@ use crate::pattern::fits_any;
 use crate::phrase::{is_dictation, recognize};
 use crate::said::{Ends, Word, is, is_any, words};
 use crate::shortcut::{ANYWHERE, MOST_WORDS};
-use crate::words::{Bare, QUOTES, quoted, without_courtesies_after, without_courtesies_before};
+use crate::words::{Bare, quoted, quotes, without_courtesies_after, without_courtesies_before};
 
 const FROM_NOW_ON: [&str; 4] = [
     "a partir de ahora",
@@ -41,6 +47,10 @@ const LONGEST: usize = 8;
 const NOT_THESE: &str = "que|qué|algo|alguien|o|that|something|anything|somebody|someone|or";
 /// They will say it once, for what they do now.
 const ONCE: &str = "ya|ahora|listo|lista|esto|eso|now|go|ready|this|it|so";
+/// The same in the other languages that Dardo hears, and only in a sentence of theirs: the Italian for "ready" is the
+/// Spanish for "soon".
+const ONCE_THERE: &str = "maintenant|pret|jetzt|los|fertig|ora|adesso|pronto|agora|nu|klaar|teraz|gotowe|τωρα|ετοιμο|\
+                          الان|جاهز|今|지금|现在|現在|好了|xong";
 /// They go with the verb after them: "cuando digo correo no abre Gmail", "when I
 /// say mail you open Outlook".
 const OF_THE_VERB: &str = "no|not|nunca|never|siempre|always|me|lo|it|you|he|she|they|we|i|solo|only|just|also|tambien|\
@@ -48,29 +58,114 @@ const OF_THE_VERB: &str = "no|not|nunca|never|siempre|always|me|lo|it|you|he|she
 /// But all that they will say can be one of them.
 const ALONE: &str = "para|si|no";
 const AND: &str = "y|e|and";
+/// Between what they say and what it stands for.
+const BESIDE: [char; 10] = [',', '.', ':', ' ', '،', '，', '、', '：', '\u{a0}', '\u{202f}'];
 
 /// The shortcut that they want to have. `None`: they do not ask for one, or not
-/// surely.
-pub fn taught(said: &str) -> Option<SpokenShortcut> {
-    let (says, means) = surely(after_when_i_say(said)?)?;
+/// surely. In a language that is neither English nor Spanish there is one way to
+/// ask: the sentence that the windows show.
+pub fn taught(said: &str, tongue: Tongue) -> Option<SpokenShortcut> {
+    let (says, means) = match after_when_i_say(said) {
+        Some(rest) => surely(rest)?,
+        None => {
+            tongue.other()?;
+            let request = without_courtesies_before(strip(said)).words;
+            let is_sure =
+                |(says, means): &(&str, &str)| may_be_said(&words(says), &[ONCE, ONCE_THERE]) && is_to_do(means);
+            as_shown(request, tongue.texts()).filter(is_sure)?
+        }
+    };
     shortcut(says, means)
 }
 
-/// The same, where nobody writes anything else: whatever comes after the comma is
-/// what it stands for.
+/// The same, where nobody writes anything else, in any language that the windows can
+/// have: whatever comes after the comma is what it stands for.
 pub fn written(text: &str) -> Option<SpokenShortcut> {
-    taught(text).or_else(|| {
-        let (says, means) = up_to_a_mark(after_when_i_say(text)?)?;
-        shortcut(says, means)
+    let text = as_typed(text);
+    let rest = after_when_i_say(&text);
+    let (says, means) = rest
+        .and_then(|rest| surely(rest).or_else(|| up_to_a_mark(rest)))
+        .or_else(|| Written::all().find_map(|language| as_shown(&text, language.texts())))?;
+    shortcut(says, means)
+}
+
+/// The sentence that asks for it, for whoever writes it here again: [`written`] reads
+/// it. `texts`: those of the windows. Who has them in English can speak Spanish to
+/// Dardo, and the other way round: then all of it is in the language of their words.
+pub fn sentence(SpokenShortcut { says, means }: &SpokenShortcut, texts: &Texts) -> String {
+    let mut tongue = Tongue::of(says);
+    tongue.hears(means);
+    let texts = match Language::of(texts.writing.code) {
+        Some(Language::English) if tongue == Tongue::SPANISH => tongue.texts(),
+        Some(Language::Spanish) if tongue == Tongue::ENGLISH => tongue.texts(),
+        _ => texts,
+    };
+    as_typed(&texts.window.when_i_say(means, &texts.writing.quoted(says)))
+}
+
+/// One that shows how to write them.
+pub fn example(texts: &Texts) -> String {
+    let (says, means) = (texts.window.like_says.into(), texts.window.like_means.into());
+    sentence(&SpokenShortcut { says, means }, texts)
+}
+
+/// What they will say and what it stands for, in the sentence of this language.
+fn as_shown<'t>(text: &'t str, texts: &Texts) -> Option<(&'t str, &'t str)> {
+    const SAYS: &str = "\u{1}";
+    const MEANS: &str = "\u{2}";
+    let shown = as_typed(&texts.window.when_i_say(MEANS, SAYS));
+    let (before, after) = shown.split_once(SAYS)?;
+    let between = after.strip_suffix(MEANS)?;
+    let rest = match has_letters(before) {
+        true => {
+            let place = place_of(before, text).filter(|place| !has_letters(&text[..place.start]))?;
+            text[place.end..].trim_start_matches(BESIDE)
+        }
+        false => text,
+    };
+    if !has_letters(between) {
+        return up_to_a_mark(rest);
+    }
+    // In quotes the same words are of what they will say.
+    let quoted = in_quotes(rest).and_then(|(says, _)| Some(rest.find(says)? + says.len()));
+    let from = quoted.unwrap_or(0);
+    let place = place_of(between, &rest[from..])?;
+    let means = rest[from + place.end..].trim_start_matches(BESIDE);
+    Some((&rest[..from + place.start], means))
+}
+
+/// Where these words stand in a text, whatever its accents, capitals and marks. A space
+/// beside them ends a word there, too: "sage" is none of "Passage".
+fn place_of(words: &str, text: &str) -> Option<Range<usize>> {
+    let sought: Vec<char> = letters(words).map(|(_, letter)| letter).collect();
+    let sought = sought.strip_suffix(&[' ']).unwrap_or(&sought);
+    let (places, there): (Vec<usize>, Vec<char>) = letters(text).unzip();
+    let is_apart = |at: Option<usize>| at.and_then(|at| there.get(at)).is_none_or(|letter| *letter == ' ');
+    let is_whole = |from: usize| {
+        (!words.starts_with(' ') || is_apart(from.checked_sub(1)))
+            && (!words.ends_with(' ') || is_apart(from.checked_add(sought.len())))
+    };
+    let from = (0..there.len()).find(|&from| there[from..].starts_with(sought) && is_whole(from))?;
+    let place = |at: usize| places.get(at).copied().unwrap_or(text.len());
+    Some(place(from)..place(from + sought.len()))
+}
+
+/// The letters of a text, small and without accents, and one space for all that is between
+/// two words. Each with the place where it begins.
+fn letters(text: &str) -> impl Iterator<Item = (usize, char)> {
+    let mut last = ' ';
+    text.char_indices().filter_map(move |(at, sign)| {
+        // An accent that stands alone is nothing.
+        let bare = lower_without_marks(&sign.to_string()).chars().next()?;
+        let letter = if bare.is_alphanumeric() { bare } else { ' ' };
+        let is_more = (last, letter) == (' ', ' ');
+        last = letter;
+        (!is_more).then_some((at, letter))
     })
 }
 
-/// The sentence that asks for it.
-pub fn sentence(SpokenShortcut { says, means }: &SpokenShortcut) -> String {
-    let mut tongue = Tongue::of(says);
-    tongue.hears(means);
-    let when_i_say = tongue.pick(["When I say", "Cuando diga"]);
-    format!("{when_i_say} {}, {means}", tongue.quote(says))
+fn has_letters(text: &str) -> bool {
+    text.contains(char::is_alphanumeric)
 }
 
 /// "Cuando diga correo": what it stands for comes next.
@@ -104,7 +199,7 @@ fn after_when_i_say(said: &str) -> Option<&str> {
 /// What they will say, and what it stands for.
 fn surely(rest: &str) -> Option<(&str, &str)> {
     if let Some((says, means)) = in_quotes(rest) {
-        return (may_be_said(&words(says)) && is_to_do(means)).then_some((says, means));
+        return (may_be_said(&words(says), &[ONCE]) && is_to_do(means)).then_some((says, means));
     }
     let words = words(rest);
     let is_between = |at: &usize| may_end(&words, *at) && is_to_do(&rest[words[*at].at..]);
@@ -113,7 +208,7 @@ fn surely(rest: &str) -> Option<(&str, &str)> {
     // "Cuando diga nota copia esto abre Notas": who knows. "Pulsa enter" is one.
     let begins_later = |later: usize| later + 1 < words.len() && is_an_order(&words[later..]);
     let is_clear = is_marked(&words[at - 1]) || !ends.any(begins_later);
-    (is_clear && may_be_said(&words[..at])).then(|| rest.split_at(words[at].at))
+    (is_clear && may_be_said(&words[..at], &[ONCE])).then(|| rest.split_at(words[at].at))
 }
 
 fn up_to_a_mark(rest: &str) -> Option<(&str, &str)> {
@@ -125,10 +220,10 @@ fn up_to_a_mark(rest: &str) -> Option<(&str, &str)> {
 }
 
 fn in_quotes(rest: &str) -> Option<(&str, &str)> {
-    QUOTES.iter().find_map(|&(open, close)| {
-        let (says, means) = rest.strip_prefix(open)?.split_once(close)?;
-        Some((says, means.trim_start_matches([',', '.', ':', ' '])))
-    })
+    let closed = quotes().filter_map(|[open, close]| rest.strip_prefix(open)?.split_once(close));
+    // "“" closes them for a German, and opens the next ones for an American.
+    let (says, means) = closed.min_by_key(|(says, _)| says.len())?;
+    Some((says, means.trim_start_matches(BESIDE)))
 }
 
 fn is_marked(word: &Word) -> bool {
@@ -162,8 +257,9 @@ fn is_to_do(order: &str) -> bool {
     !is_more && (has_all && is_an_order(&words) || recognize(order, &ANYWHERE).is_some())
 }
 
-fn may_be_said(words: &[Word]) -> bool {
-    let is_once = words.len() == 1 && is(&words[0], ONCE);
+/// `once`: what they would say only once, in the languages that their sentence may be in.
+fn may_be_said(words: &[Word], once: &[&str]) -> bool {
+    let is_once = words.len() == 1 && is_any(&words[0], once);
     !is_once && !words.iter().any(|word| is(word, NOT_THESE))
 }
 
@@ -177,7 +273,7 @@ pub fn shortcut(says: &str, means: &str) -> Option<SpokenShortcut> {
         true => means,
         false => without_courtesies_after(means),
     };
-    let means = strip(strip(means).trim_end_matches('.'));
+    let means = strip(strip(means).trim_end_matches(['.', '。']));
     let means = strip(quoted(means).unwrap_or(means));
     let is_short = (1..=MOST_WORDS).contains(&says.len());
     (is_short && !means.is_empty()).then(|| SpokenShortcut {

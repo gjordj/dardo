@@ -47,7 +47,7 @@ impl Client {
         let line = match self.read(order) {
             Ok(line) => line,
             Err(why) => {
-                self.words.push(did_not_run(&order.line, &why, self.tongue));
+                self.words.push(did_not_run(&order.line, &why, self.tongue.texts()));
                 return Some(Err(why));
             }
         };
@@ -75,9 +75,9 @@ impl Client {
         self.words.push(match done.as_ref().map_err(String::as_str) {
             Ok(()) => in_words(line),
             Err(why) if why == NotDone::OffTargetWindow.as_str() && !is_about_a_place(line) => {
-                did_not_run(&in_words(line), NO_WINDOW, self.tongue)
+                did_not_run(&in_words(line), NO_WINDOW, self.tongue.texts())
             }
-            Err(why) => did_not_run(&in_words(line), why, self.tongue),
+            Err(why) => did_not_run(&in_words(line), why, self.tongue.texts()),
         });
     }
 

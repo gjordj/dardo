@@ -1,0 +1,35 @@
+# Only what is written or said another way in Britain.
+
+[language]
+name = "English (UK)"
+belongs_to = "en"
+# Who chose Hindi in Latin letters is not shown the other ones: this is what India reads in Latin letters.
+also = ["en-HK", "en-IE", "en-IN", "en-KE", "en-MT", "en-NG", "en-SG", "en-ZA", "hi-Latn"]
+date = "{day} {month}"
+date_with_year = "{day} {month} {year}"
+short_date = "{day} {month}"
+halves = ["am", "pm"]
+
+[menu_box]
+# en: ${number}
+tokens_cost = "US${number}"
+
+[notices]
+# en: Dardo cannot delete the diary: {why}.
+diary_not_deleted = "Dardo cannot delete its diary: {why}."
+
+[keys.used_for]
+# en: Minimize
+minimizing = "Minimise"
+
+[asks]
+# en: Empty the trash
+empty_trash = "Empty the bin"
+
+[payment]
+# en: Canceled
+canceled = "Cancelled"
+
+[meanwhile]
+# en: Claude Code is summarizing the conversation and reads nothing until that is done. Your message goes by itself then, and I tell you.
+compacting = "Claude Code is summarising the conversation and reads nothing until that is done. Your message goes by itself then, and I tell you."

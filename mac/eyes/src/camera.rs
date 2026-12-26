@@ -5,6 +5,7 @@ use std::time::Instant;
 use crate::audience::End;
 use crate::pixels::Planes;
 use crate::plan::View;
+use crate::seen::Lost;
 
 pub(crate) trait Camera {
     type Pixels: Pixels;
@@ -42,8 +43,8 @@ pub(crate) enum Refused {
 impl From<Refused> for End {
     fn from(why: Refused) -> End {
         match why {
-            Refused::NotAllowed => End::lost("Check Screen Recording permission", false),
-            Refused::Gone | Refused::Failed => End::lost("Screen capture failed. Quit and open Dardo again.", true),
+            Refused::NotAllowed => End::lost(Lost::NotAllowed, false),
+            Refused::Gone | Refused::Failed => End::lost(Lost::Failed, true),
         }
     }
 }

@@ -15,10 +15,10 @@ pub fn foot(view: &View) -> Page {
     let says = match &view.update {
         // Nobody has looked yet.
         None => version.to_owned(),
-        Some(Update::UpToDate) => (texts.up_to_date)(version),
-        Some(Update::Coming(release)) => (texts.updating)(&release.version.to_string()),
-        Some(Update::Out(release)) => (texts.is_out)(&release.version.to_string()),
-        Some(Update::NoAnswer) => (texts.not_checked)(version),
+        Some(Update::UpToDate) => texts.up_to_date(version),
+        Some(Update::Coming(release)) => texts.updating(&release.version.to_string()),
+        Some(Update::Out(release)) => texts.is_out(&release.version.to_string()),
+        Some(Update::NoAnswer) => texts.not_checked(version),
     };
     let (page, tip) = match &view.update {
         Some(Update::Out(release)) => (release.page.to_string(), ""),

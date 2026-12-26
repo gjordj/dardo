@@ -71,6 +71,12 @@ impl ControlView {
         inside.or_else(|| self.view.clone().downcast().ok())
     }
 
+    /// So much of the line it takes. What it draws around that does not count.
+    pub fn width(&self) -> f64 {
+        let around = self.view.alignmentRectInsets();
+        self.view.fittingSize().width - around.left - around.right
+    }
+
     /// It can have the same view.
     pub fn is_like(&self, control: &Control) -> bool {
         self.control.name == control.name && shape(&self.control.kind) == shape(&control.kind)

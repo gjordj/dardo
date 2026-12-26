@@ -2,129 +2,80 @@
 
 use std::borrow::Cow;
 
+use dardo_language::{Texts, not_done};
 use dardo_lines::apps::how_many_tabs;
 use dardo_protocol::NotDone;
 use dardo_text::text::prefix;
-use dardo_text::tongue::Tongue;
 
 const MAX_TITLE: usize = 80;
 const MAX_MESSAGE: usize = 300;
 
 /// Of the line of `title`. `why`: what the app or the safety gate answered,
-/// often a code. `tongue`: the one of the user.
-pub fn did_not_run(title: &str, why: &str, tongue: Tongue) -> String {
-    let title = tongue.quote(prefix(title, MAX_TITLE));
-    let did_not = tongue.pick(["did not run", "no ha funcionado"]);
-    prefix(&format!("{title} {did_not}: {}", in_words(why, tongue)), MAX_MESSAGE).to_owned()
+/// often a code.
+pub fn did_not_run(title: &str, why: &str, texts: &Texts) -> String {
+    let title = texts.writing.quoted(prefix(title, MAX_TITLE));
+    let told = texts.not_done.did_not_run(&title, &in_words(why, texts));
+    prefix(&told, MAX_MESSAGE).to_owned()
 }
 
-/// No code is for the user, nor what comes after it: that is for a model.
-pub fn in_words(why: &str, tongue: Tongue) -> Cow<'_, str> {
-    let Some(code) = NotDone::of(why) else {
+/// No code is for the user, nor what comes after it: that is for a model. Before it can stand that the planner refused or
+/// skipped the line.
+pub fn in_words<'a>(why: &'a str, texts: &Texts) -> Cow<'a, str> {
+    let rest = why.split_once(": ").map_or(why, |(_, rest)| rest);
+    let coded = [why, rest].into_iter().find_map(|why| Some((NotDone::of(why)?, why)));
+    let Some((code, why)) = coded else {
         return spelled_out(why);
     };
     if let Some(all) = how_many_tabs(why) {
-        return tongue
-            .pick(match all {
-                1 => ["there is only one tab".into(), "solo hay una pestaña".into()],
-                all => [format!("there are only {all} tabs"), format!("solo hay {all} pestañas")],
-            })
-            .into();
+        return texts.not_done.only_tabs(all as u64).into();
     }
     let about = why.split_once(':').map_or("", |(_, about)| about.trim());
     if code == NotDone::BadCommand && !about.is_empty() {
         return about.into();
     }
-    tongue.pick(said(code)).into()
+    said(code, &texts.not_done).into()
 }
 
-fn said(code: NotDone) -> [&'static str; 2] {
+fn said(code: NotDone, why: &not_done::Texts) -> &'static str {
     match code {
-        NotDone::AxFocusFailed => ["the field does not take the keys", "ese campo no recibe las teclas"],
-        NotDone::Asking => [
-            "Claude Code has not reacted to the last answer yet",
-            "Claude Code todavía no ha reaccionado a la última respuesta",
-        ],
-        NotDone::AsksFirst => ["the app asks something first", "la app pregunta algo antes"],
-        NotDone::BackgroundFocus => ["it would bring its app to the front", "su app se pondría delante"],
-        NotDone::BadCommand => ["this app cannot do that", "esta app no puede hacer eso"],
-        NotDone::Compacting => [
-            "Claude Code is compacting its conversation",
-            "Claude Code está compactando su conversación",
-        ],
-        NotDone::CopyFailed => ["the clipboard did not take it", "el portapapeles no lo ha cogido"],
-        NotDone::DrawLimit => ["there are too many drawings already", "ya hay demasiados dibujos"],
-        NotDone::DrawSecureField => [
-            "nothing is drawn over a password",
-            "encima de una contraseña no se dibuja nada",
-        ],
-        NotDone::ElementDisabled => ["it is disabled right now", "ahora mismo está desactivado"],
-        NotDone::GuideMode => [
-            "Guide mode never acts; switch to Background or Drive to run it",
-            "en el modo Guide no se hace nada; cambia a Background o a Drive para hacerlo",
-        ],
-        NotDone::Interrupted => ["interrupted", "se ha interrumpido"],
-        NotDone::ModeUnavailable => ["that mode is not available", "ese modo no está disponible"],
-        NotDone::NoCommand => ["no menu has that", "ningún menú tiene esa opción"],
-        NotDone::NoEcho => ["the terminal does not show the text", "el terminal no muestra el texto"],
-        NotDone::NoSuchText => ["nothing there has these words", "no hay nada con esas palabras"],
-        NotDone::NoTab => [
-            "no tab or window by that name",
-            "no hay ninguna pestaña ni ventana con ese nombre",
-        ],
-        NotDone::NoTargetApp => ["there is no app to do it in", "no hay ninguna app en la que hacerlo"],
-        NotDone::NotClosed => ["it is still open", "sigue ahí"],
-        NotDone::NotInBackground => [
-            "it does not reach an app in the background",
-            "no llega a una app que está detrás",
-        ],
-        NotDone::NotMoved => [
-            "the tab is not where it was dropped",
-            "la pestaña no está donde la he soltado",
-        ],
-        NotDone::NotSeen => [
-            "nobody can tell whether the text is there",
-            "no se puede saber si el texto está ahí",
-        ],
-        NotDone::NothingToCancel => ["no app asks anything", "ninguna app pregunta nada"],
-        NotDone::OffTargetApp | NotDone::OffTargetElement => [
-            "this session only acts in its target app",
-            "esta sesión solo trabaja en su app",
-        ],
-        NotDone::OffTargetWindow => [
-            "that place is covered, or outside of the app",
-            "ese sitio está tapado, o fuera de la app",
-        ],
-        NotDone::OpenFailed => ["it did not open", "no se ha abierto"],
-        NotDone::OpenInvalidUrl => [
-            "check the link or mail address",
-            "revisa el enlace o la dirección de correo",
-        ],
-        NotDone::OpenNotFound => [
-            "no app, folder or file by that name",
-            "no hay ninguna app, carpeta ni archivo con ese nombre",
-        ],
-        NotDone::OpenSchemeRefused => [
-            "only HTTP, HTTPS and mailto drafts are supported",
-            "solo se abren enlaces HTTP, HTTPS y mailto",
-        ],
-        NotDone::OpenTimeout => ["it takes too long to open", "tarda demasiado en abrirse"],
-        NotDone::ReplacementUnverified => [
-            "the field does not show the new text",
-            "el campo no muestra el texto nuevo",
-        ],
-        NotDone::SelectionUnverified => [
-            "the text in the field cannot be selected",
-            "el texto del campo no se puede seleccionar",
-        ],
-        NotDone::StaleTarget | NotDone::NoFrameMapping => [
-            "the screen changed; try again",
-            "la pantalla ha cambiado; prueba otra vez",
-        ],
-        NotDone::StillThere => ["the text is still in its field", "el texto sigue en su campo"],
-        NotDone::TabFailed => ["it did not come to the front", "no se ha puesto delante"],
-        NotDone::TargetChanged => ["another app came to the front", "otra app se ha puesto delante"],
-        NotDone::TargetNotFront => ["its app is not in front", "su app no está delante"],
+        NotDone::AxFocusFailed => why.field_takes_no_keys,
+        NotDone::Asking => why.no_reaction,
+        NotDone::AsksFirst => why.asks_first,
+        NotDone::BackgroundFocus => why.comes_to_the_front,
+        NotDone::BadCommand => why.cannot_do_that,
+        NotDone::Compacting => why.compacting,
+        NotDone::CopyFailed => why.not_copied,
+        NotDone::DrawLimit => why.too_many_drawings,
+        NotDone::DrawSecureField => why.over_a_password,
+        NotDone::ElementDisabled => why.disabled,
+        NotDone::GuideMode => why.guide_mode,
+        NotDone::Interrupted => why.interrupted,
+        NotDone::ModeUnavailable => why.no_such_mode,
+        NotDone::NoCommand => why.no_such_command,
+        NotDone::NoEcho => why.not_shown,
+        NotDone::NoSuchText => why.no_such_words,
+        NotDone::NoTab => why.no_such_tab,
+        NotDone::NoTargetApp => why.no_app,
+        NotDone::NotClosed => why.still_open,
+        NotDone::NotInBackground => why.not_behind,
+        NotDone::NotMoved => why.not_moved,
+        NotDone::NotSeen => why.not_seen,
+        NotDone::NothingToCancel => why.nothing_asks,
+        NotDone::OffTargetApp | NotDone::OffTargetElement => why.another_app,
+        NotDone::OffTargetWindow => why.covered,
+        NotDone::OnlyTheirs => why.only_you,
+        NotDone::OpenFailed => why.did_not_open,
+        NotDone::OpenInvalidUrl => why.wrong_address,
+        NotDone::OpenNotFound => why.not_found,
+        NotDone::OpenSchemeRefused => why.other_links,
+        NotDone::OpenTimeout => why.slow_to_open,
+        NotDone::ReplacementUnverified => why.not_replaced,
+        NotDone::SelectionUnverified => why.not_selected,
+        NotDone::StaleTarget | NotDone::NoFrameMapping => why.screen_changed,
+        NotDone::StillThere => why.still_there,
+        NotDone::TabFailed => why.not_in_front,
+        NotDone::TargetChanged => why.another_app_came,
+        NotDone::TargetNotFront => why.app_not_in_front,
     }
 }
 

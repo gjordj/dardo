@@ -59,7 +59,7 @@ pub(crate) fn page(text: &str, canvas: Canvas, inks: Inks) -> Retained<NSMutable
         let is_last = n + 1 == blocks.len();
         let style = NSMutableParagraphStyle::new();
         style.setParagraphSpacing(if is_last { 0.0 } else { GAP });
-        style.setLineBreakStrategy(NSLineBreakStrategy::PushOut);
+        style.setLineBreakStrategy(NSLineBreakStrategy::PushOut | NSLineBreakStrategy::HangulWordPriority);
         let mut words = match block {
             Block::Heading(text) => {
                 style.setParagraphSpacingBefore(if n == 0 { 0.0 } else { BEGINS });

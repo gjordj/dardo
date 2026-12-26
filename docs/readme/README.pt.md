@@ -16,6 +16,7 @@
   <a href="#install"><img src="https://img.shields.io/badge/notarized-by%20Apple-555" alt="Autenticado pela Apple"></a>
   <a href="../../ARCHITECTURE.md"><img src="https://img.shields.io/badge/written%20in-Rust-555" alt="Escrito em Rust"></a>
   <a href="../../LICENSE"><img src="https://img.shields.io/github/license/manurueda/dardo?label=licence&color=555" alt="Licença MIT"></a>
+  <a href="https://www.opensourcealternatives.to"><img src="https://www.opensourcealternatives.to/badge-osa.svg" alt="As seen on Open Source Alternatives" height="20"></a>
 </p>
 
 <p align="center">
@@ -77,7 +78,7 @@ Elas aparecem em uma lista e vão sendo riscadas. Diga mais uma enquanto ele tra
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/pt/write-dark.webp"><img src="../../assets/readme/pt/write-light.webp" alt="Você fala. Ele digita." width="410"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/pt/mouse-dark.webp"><img src="../../assets/readme/pt/mouse-light.webp" alt="Ele trabalha. O mouse é seu." width="410"></picture>
 
-Em qualquer app, onde estiver o seu cursor. Depois diga “envia”.<br>Ligue **Work behind my windows** (trabalhar atrás das minhas janelas) e continue o que estava fazendo.
+Em qualquer app, onde estiver o seu cursor. Depois diga “envia”.<br>Ligue **Trabalhar atrás das minhas janelas** e continue o que estava fazendo.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/pt/cancel-dark.webp"><img src="../../assets/readme/pt/cancel-light.webp" alt="Três segundos para mudar de ideia." width="830"></picture>
 
@@ -85,7 +86,7 @@ Antes de enviar, apagar ou fechar algo que você não pediu, ele avisa. “Cance
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/pt/pay-dark.webp"><img src="../../assets/readme/pt/pay-light.webp" alt="Ele nunca gasta um centavo que você não mencionou." width="830"></picture>
 
-Ele diz quanto custa e quem recebe, e espera. Só “sim, confirma o pagamento” paga, porque um “sim” sozinho pode ser para outra pessoa na sala. Acha que é pergunta demais? Ligue **Pay** (pagar) nos ajustes e, depois de três segundos, ele compra o que você pediu. Se não souber se um pagamento foi concluído, ele pergunta antes de pagar de novo.
+Ele diz quanto custa e quem recebe, e espera. Só “sim, confirma o pagamento” paga, porque um “sim” sozinho pode ser para outra pessoa na sala. Acha que é pergunta demais? Ligue **Pagar** nos ajustes e, depois de três segundos, ele compra o que você pediu. Se não souber se um pagamento foi concluído, ele pergunta antes de pagar de novo.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/pt/word-dark.webp"><img src="../../assets/readme/pt/word-light.webp" alt="Uma palavra basta." width="410"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/pt/where-dark.webp"><img src="../../assets/readme/pt/where-light.webp" alt="Não está achando? Ele aponta." width="410"></picture>
 
@@ -93,7 +94,7 @@ Diga “quando eu disser e-mail, abre o meu e-mail”. Daí em diante, “e-mail
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/pt/home-dark.webp"><img src="../../assets/readme/pt/home-light.webp" alt="Sua voz fica no seu Mac." width="830"></picture>
 
-Um modelo no seu Mac transforma a voz em texto. O Claude recebe as palavras e, quando precisa, uma imagem da tela. Nela, os campos de senhas, cartões e códigos do app que está na frente ficam pretos.
+Um modelo no seu Mac transforma a voz em texto. O Claude recebe as palavras e, quando precisa, uma imagem da tela. Nela, os campos de senha, cartão e código ficam pretos no app que está na frente.
 
 ### O resto cabe em um painel pequeno
 
@@ -103,7 +104,7 @@ Clique na seta da barra de menus. Você vê o que pediu por último, o que deu e
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/pt/window-dark.webp"><img src="../../assets/readme/pt/window-light.webp" alt="A janela dele, aberta no que você pode dizer: à esquerda uma lista de páginas, e à direita as frases, com o que cada uma faz e um botão para testar" width="830"></picture>
 
-Para abrir esta janela, clique em **Settings** (ajustes) no painel. Ali está o que você pode dizer, e muitas das frases têm um botão para testar. Também estão lá as suas palavras, os seus atalhos, o que cada versão nova trouxe e tudo o que você pediu, passo a passo.
+Para abrir esta janela, clique em **Ajustes** no painel. Ali está o que você pode dizer, e muitas das frases têm um botão para testar. Também estão lá as suas palavras, os seus atalhos, o que cada versão nova trouxe e tudo o que você pediu, passo a passo.
 
 </div>
 
@@ -162,7 +163,7 @@ As barras cinza são o código em Python do Freefall com que o Dardo começou, c
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/pt/jobs-dark.webp"><img src="../../assets/readme/pt/jobs-light.webp" alt="Quanto tempo demoram trabalhos inteiros, da última palavra até o Dardo dizer que está feito. Rola para baixo: 0,4 segundo. Avisa a Ana que vou atrasar dez minutos: 1,5. Onde eu mudo o meu endereço aqui: 1,5. Põe no carrinho o mais barato que chega amanhã: 1,7. Resolve este sudoku: 9,3. Põe no meu calendário a reunião que a Laura menciona: 11,5. Compra o café descafeinado mais barato, um pacote, e paga: 12,1. Escreve para os quatro criadores daqui que falam de IA: 14,6" width="830"></picture></p>
 
-Da sua última palavra até ele dizer que está feito. Ele pagou como paga com **Pay** ligado: os três segundos em que você ainda pode dizer “cancela” estão aí dentro. As quatro mensagens também, cada uma sobre o que aquela pessoa tinha publicado. Quem falou foi uma voz de computador, em inglês, e as páginas eram nossas, então ninguém recebeu mensagem e nada foi pago.
+Da sua última palavra até ele dizer que está feito. Ele pagou como paga com **Pagar** ligado: os três segundos em que você ainda pode dizer “cancela” estão aí dentro. As quatro mensagens também, cada uma sobre o que aquela pessoa tinha publicado. Quem falou foi uma voz de computador, em inglês, e as páginas eram nossas, então ninguém recebeu mensagem e nada foi pago.
 
 ### E ao lado de outro?
 
@@ -185,10 +186,10 @@ Os dois receberam os comandos por escrito, em inglês, então o tempo de ouvir n
 ## O que fazer agora
 
 1. [Baixe o Dardo](https://github.com/manurueda/dardo/releases/latest/download/Dardo-for-Mac.zip) e arraste-o para a pasta Aplicativos.
-2. Abra o Dardo e clique em **Allow** (permitir). O macOS pergunta se ele pode ouvir você, clicar e digitar por você e ver a sua tela.
+2. Abra o Dardo e clique em **Permitir**. O macOS pergunta se ele pode ouvir você, clicar e digitar por você e ver a sua tela.
 3. Espere chegarem os ouvidos dele, um modelo de voz de 481 MB. Depois diga “abre o Notas”.
 
-Se você não gostar, clique em **Quit** (encerrar) no painel e arraste o Dardo para o Lixo. [Uma linha no Terminal](#remove-it) apaga o resto.
+Se você não gostar, clique em **Encerrar** no painel e arraste o Dardo para o Lixo. [Uma linha no Terminal](#remove-it) apaga o resto.
 
 Manu
 
@@ -268,8 +269,8 @@ When it is ready, the user says "open Notes", and Notes opens.
 
 ### Remover o Dardo
 
-1. Se você ligou **Open at login** (abrir no início da sessão) nos ajustes dele, desligue.
-2. Clique em **Quit** no painel e arraste o Dardo da pasta Aplicativos para o Lixo.
+1. Se você ligou **Abrir no início da sessão** nos ajustes dele, desligue.
+2. Clique em **Encerrar** no painel e arraste o Dardo da pasta Aplicativos para o Lixo.
 3. O macOS ainda tem o nome dele em Ajustes do Sistema > Privacidade e Segurança, nas listas do microfone, de clicar e digitar e da tela. Tire o Dardo dali ou desligue-o.
 4. Com a linha abaixo, apague o que ele guardou. Na primeira pasta estão os ajustes, a memória e o modelo de voz dele, na segunda o registro, se você guardou um, e na terceira o que você escreveu em `config.toml`.
 
@@ -325,17 +326,17 @@ Dos modelos abertos do Ollama, o Dardo prefere o `qwen3-vl:4b-instruct`. Ningué
 
 **Ele é melhor do que o uso do computador no Claude Code?** Ele foi feito para você falar com ele, e também clica e digita em navegadores e terminais. Para arquivos e código, o Claude Code é melhor. Ninguém cronometrou um contra o outro.
 
-**Posso escrever para ele?** No app, não. No Claude Code, sim: ligue **Let other programs use Dardo** (deixar outros programas usarem o Dardo) nos ajustes e escreva “pede para o Dardo abrir o orçamento e me dizer o total”.
+**Posso escrever para ele?** No app, não. No Claude Code, sim: ligue **Deixar outros programas usarem o Dardo** nos ajustes e escreva “pede para o Dardo abrir o orçamento e me dizer o total”.
 
 **Preciso segurar uma tecla enquanto falo?** Com o Claude, não: ele ouve até você desligar o microfone dele.
 
 **Ele ouve todo mundo na sala?** Sim. Ele não distingue a sua voz de outra. Desligue o microfone dele quando outras pessoas estiverem falando: aperte Control duas vezes. Ele termina o que está fazendo, e se você voltar em até meia hora ele ainda sabe do que vocês estavam falando.
 
-**Quais idiomas ele entende?** Quatorze: português, inglês, espanhol, francês, alemão, italiano, holandês, polonês, grego, árabe, vietnamita, chinês, japonês e coreano. Comandos curtos, “sim”, “não” e “pare” não precisam do Claude em nenhum deles. Eu falo inglês e espanhol com ele o dia todo. Nos outros doze, até agora ele só ouviu [vozes de computador](../../BENCHMARKS.md#short-orders-in-other-languages) (a página é em inglês), então me conte como ele se sai com a sua. As janelas dele existem em inglês e em espanhol. Em um Mac em português elas aparecem em inglês, e nos ajustes você pode mudar isso.
+**Quais idiomas ele entende?** Quatorze: português, inglês, espanhol, francês, alemão, italiano, holandês, polonês, grego, árabe, vietnamita, chinês, japonês e coreano. Comandos curtos, “sim”, “não” e “pare” não precisam do Claude em nenhum deles. Eu falo inglês e espanhol com ele o dia todo. Nos outros doze, até agora ele só ouviu [vozes de computador](../../BENCHMARKS.md#short-orders-in-other-languages) (a página é em inglês), então me conte como ele se sai com a sua. As janelas dele existem em 50 idiomas. Elas aparecem no idioma do seu Mac, e nos ajustes você pode mudar isso.
 
 **Ele se lembra de mim?** Do que você pedir: “lembra que o meu terminal é o Ghostty”. Com “o que você lembra de mim?” ele conta tudo, e “esquece tudo” apaga. Fica em um arquivo no seu Mac, e o Claude o lê junto com o que você diz. Isso não autoriza nada: para pagar, ele continua esperando você.
 
-**Por que uma segunda seta segue o meu ponteiro?** É o Dardo. A luz dela mostra se ele está ouvindo você. Para escondê-la até ele ter algo a dizer, desligue **Show the arrow beside my mouse** (mostrar a seta ao lado do meu mouse) nos ajustes.
+**Por que uma segunda seta segue o meu ponteiro?** É o Dardo. A luz dela mostra se ele está ouvindo você. Para escondê-la até ele ter algo a dizer, desligue **Mostrar a seta ao lado do meu mouse** nos ajustes.
 
 **Existe para Windows ou Linux?** Existe uma primeira prévia para os dois, em um terminal: você digita, e ela ainda não tem voz. Até agora ninguém nos contou como ela se sai no próprio computador. [Você pode ser a primeira pessoa](../../docs/preview.md) (em inglês).
 
@@ -349,7 +350,7 @@ O Dardo fala com estes três, e com mais ninguém:
 - **GitHub**, uma vez por hora e quando você abre o painel do Dardo: para ver se há uma versão mais nova.
 - **Hugging Face**, uma vez: para o modelo de voz.
 
-A sua voz fica no seu Mac. Não há estatísticas. Os campos de senhas, cartões e códigos do app que está na frente ficam pretos nas imagens e nunca são lidos. [A referência](../../docs/REFERENCE.md#privacy-in-detail) (em inglês) conta tudo.
+A sua voz fica no seu Mac. Não há estatísticas. No app que está na frente, os campos de senha, cartão e código ficam pretos nas imagens e nunca são lidos. [A referência](../../docs/REFERENCE.md#privacy-in-detail) (em inglês) conta tudo.
 
 <a id="safety"></a>
 
@@ -360,9 +361,9 @@ Um texto na tela pode enganar o agente que o lê. Não deixe o Dardo sozinho com
 - Ele faz o que você pede sem pedir confirmação.
 - O que você não mencionou, ele anuncia, e espera três segundos. Diga “cancela”, clique nessa palavra ou aperte Esc.
 - **O dinheiro** espera o seu “sim, confirma o pagamento”, pelo tempo que você precisar para achar o cartão.
-- **Mensagens para três pessoas ou mais** esperam um único sim, que vale para todas.
+- **Mensagens para três pessoas ou mais** esperam um único sim, que vale para todas, a não ser que você tenha dito o nome de cada uma. “Para o Theo não” vale a qualquer momento.
 - **“Não sou um robô”** é você quem marca. O Dardo mostra a caixinha, espera por você e continua.
-- Três interruptores dizem o que ele pode fazer sem perguntar: **Send messages** (enviar mensagens) está ligado, **Pay** e **Type passwords** (digitar senhas) estão desligados.
+- Três interruptores dizem o que ele pode fazer sem perguntar: **Enviar mensagens** está ligado, **Pagar** e **Digitar senhas** estão desligados.
 - Ele para quando você toca no mouse ou no teclado, a não ser que esteja trabalhando atrás das suas janelas.
 - No fim ele olha a tela de novo. Se não consegue ver que deu certo, ele avisa.
 - Ele nunca bloqueia o Mac, nunca encerra a sua sessão e nunca força um app a encerrar.

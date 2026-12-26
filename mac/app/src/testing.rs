@@ -15,11 +15,12 @@ use dardo_kernel::Config;
 use dardo_kernel::config::{Env, Words};
 use dardo_kernel::connection::{Connection, Message};
 use dardo_kernel::job::unless;
+use dardo_language::Texts;
 use dardo_protocol::brain::{ClientEvent, Incoming, encode_brain};
 use dardo_protocol::media::{self, MediaKind};
 use dardo_system::testing::FakeDesk;
 use dardo_system::{Desk, Display, OwnWindows, Rect};
-use dardo_voice::{Access, Heard, Permission};
+use dardo_voice::{Access, Heard, Permission, Whom};
 use futures_util::future::{LocalBoxFuture, ready};
 use serde_json::Value;
 use tempfile::TempDir;
@@ -29,7 +30,7 @@ use tokio::task::yield_now;
 use tokio::time::{sleep, timeout};
 
 use crate::claude::Missing;
-use crate::ports::{Brain, Brains, Diary, Guard, Mac, Provider, Running, Sound, SpeechModel};
+use crate::ports::{Brain, Brains, Diary, Guard, Mac, Provider, Running, Sound, SpeechModel, Why};
 
 /// The display where the pointer is, and the one next to it.
 pub const LEFT: u32 = 1;
@@ -412,16 +413,16 @@ pub struct FakeClaude {
     pub wanted: RefCell<Vec<Missing>>,
     /// How many times it was to take the app.
     pub added: Cell<usize>,
-    end: RefCell<Option<oneshot::Sender<Result<(), String>>>>,
+    end: RefCell<Option<oneshot::Sender<Result<(), Why>>>>,
 }
 
 impl FakeClaude {
-    fn want(&self, missing: Missing) -> LocalBoxFuture<'static, Result<(), String>> {
+    fn want(&self, missing: Missing) -> LocalBoxFuture<'static, Result<(), Why>> {
         self.wanted.borrow_mut().push(missing);
         self.work()
     }
 
-    fn work(&self) -> LocalBoxFuture<'static, Result<(), String>> {
+    fn work(&self) -> LocalBoxFuture<'static, Result<(), Why>> {
         let (end, ended) = oneshot::channel();
         self.end.replace(Some(end));
         Box::pin(async move { ended.await.unwrap() })
@@ -430,13 +431,19 @@ impl FakeClaude {
     /// The last of what was wanted.
     pub fn end(&self, how: Result<(), &str>) {
         let end = self.end.take().expect("somebody wants it");
-        end.send(how.map_err(String::from)).unwrap();
+        assert!(end.send(how.map_err(why)).is_ok(), "nobody waits for it");
     }
+}
+
+/// The same in every language.
+fn why(says: &str) -> Why {
+    let says = says.to_owned();
+    Box::new(move |_: &Texts| says.clone())
 }
 
 pub struct FakeDownload {
     tell: Box<dyn Fn(f64)>,
-    end: oneshot::Sender<Result<(), String>>,
+    end: oneshot::Sender<Result<(), Why>>,
 }
 
 impl FakeDownload {
@@ -444,8 +451,8 @@ impl FakeDownload {
         (self.tell)(share);
     }
 
-    pub fn end(self, how: Result<(), String>) {
-        self.end.send(how).unwrap();
+    pub fn end(self, how: Result<(), &str>) {
+        assert!(self.end.send(how.map_err(why)).is_ok(), "nobody waits for it");
     }
 
     pub fn is_given_up(&self) -> bool {
@@ -482,21 +489,21 @@ impl Brains for FakeBrains {
         self.speech_models.borrow().clone()
     }
 
-    fn download(&self, _spec: &str, tell: Box<dyn Fn(f64)>) -> LocalBoxFuture<'static, Result<(), String>> {
+    fn download(&self, _spec: &str, tell: Box<dyn Fn(f64)>) -> LocalBoxFuture<'static, Result<(), Why>> {
         let (end, ended) = oneshot::channel();
         self.download.replace(Some(FakeDownload { tell, end }));
         Box::pin(async move { ended.await.unwrap() })
     }
 
-    fn install_claude(&self) -> LocalBoxFuture<'static, Result<(), String>> {
+    fn install_claude(&self) -> LocalBoxFuture<'static, Result<(), Why>> {
         self.claude.want(Missing::Program)
     }
 
-    fn sign_in_to_claude(&self) -> LocalBoxFuture<'static, Result<(), String>> {
+    fn sign_in_to_claude(&self) -> LocalBoxFuture<'static, Result<(), Why>> {
         self.claude.want(Missing::SignIn)
     }
 
-    fn add_to_claude(&self) -> LocalBoxFuture<'static, Result<(), String>> {
+    fn add_to_claude(&self) -> LocalBoxFuture<'static, Result<(), Why>> {
         self.claude.added.update(|added| added + 1);
         self.claude.work()
     }
@@ -508,7 +515,7 @@ pub struct FakeSound {
     microphone: Rc<RefCell<Option<UnboundedSender<Heard>>>>,
     /// Which microphones were opened.
     pub opened: RefCell<Vec<Option<String>>>,
-    others: RefCell<Vec<String>>,
+    others: RefCell<Vec<Whom>>,
     asks: RefCell<Option<Asks>>,
     pub played: RefCell<Vec<i16>>,
     pub read: RefCell<Vec<String>>,
@@ -521,7 +528,7 @@ pub struct FakeSound {
 
 /// Who wants to know the others, and whether they still do.
 struct Asks {
-    told: UnboundedSender<Vec<String>>,
+    told: UnboundedSender<Vec<Whom>>,
     running: Weak<()>,
 }
 
@@ -551,7 +558,8 @@ impl FakeSound {
 
     /// These apps use a microphone from now on, and no other.
     pub fn others_are(&self, names: &[&str]) {
-        self.others.replace(names.iter().map(|name| name.to_string()).collect());
+        let them = names.iter().map(|name| Whom::App(name.to_string())).collect();
+        self.others.replace(them);
         if let Some(asks) = &*self.asks.borrow() {
             let _ = asks.told.send(self.others.borrow().clone());
         }
@@ -581,7 +589,7 @@ impl Sound for FakeSound {
         (Box::new(FakeMicrophone(place.clone())), heard)
     }
 
-    fn others(&self) -> (Running, UnboundedReceiver<Vec<String>>) {
+    fn others(&self) -> (Running, UnboundedReceiver<Vec<Whom>>) {
         let (told, others) = unbounded_channel();
         told.send(self.others.borrow().clone()).unwrap();
         let running = Rc::new(());

@@ -1,5 +1,6 @@
 //! A window over a whole display. Clicks fall through all of it.
 
+use dardo_language::texts;
 use dardo_system::{Display, Rect};
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
@@ -10,7 +11,6 @@ use objc2_quartz_core::CALayer;
 use super::glass::Panes;
 use super::panel::{Level, Setting, Window};
 use super::voice_over::{tell_of, words};
-use crate::brand::NAME;
 use crate::paint::{Pane, rect};
 
 pub(super) struct Cover {
@@ -57,7 +57,8 @@ impl Cover {
             return;
         }
         self.notes = places.collect();
-        let part = |(_, says, area)| words(setting.marker, &format!("{NAME} note: {says}"), area, setting.main());
+        let spoken = &texts(setting.shown_in).spoken;
+        let part = |(_, says, area)| words(setting.marker, &spoken.note(says), area, setting.main());
         let parts: Vec<_> = notes.map(part).collect();
         self.tell_of(parts.iter().map(|part| &**part));
     }

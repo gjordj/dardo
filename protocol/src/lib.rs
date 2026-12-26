@@ -309,6 +309,10 @@ pub struct ConfirmRequest {
     #[serde(default)]
     pub cmd_id: Option<String>,
     pub summary: String,
+    /// The language that `summary` is written in, such as "es" or "pt-BR". What a client shows
+    /// beside it, above all the words on its buttons, is in the same one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
     pub countdown_s: f64,
     /// Nobody has to say yes: the client does, once the user had the time to
     /// stop it. Only for one that can `countdown`.
@@ -325,6 +329,10 @@ pub struct ConfirmRequest {
     /// they have. The client counts nothing, since the brain says when it is over.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub theirs: Option<bool>,
+    /// What it does that cannot be taken back, when anybody knows: a client that reads their
+    /// answer itself takes none for a yes that asks for something else.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub does: Option<Vec<String>>,
 }
 
 /// What is known of a payment that they are asked about, as the page says it.

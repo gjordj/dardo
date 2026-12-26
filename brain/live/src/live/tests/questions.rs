@@ -1,4 +1,5 @@
 use dardo_gate::Matter;
+use dardo_planner::How;
 
 use super::*;
 
@@ -16,6 +17,55 @@ async fn a_spoken_yes_lets_the_line_run_and_the_work_goes_on() {
                 assert_eq!(call.model.turns(), 1, "the model has nothing to answer");
                 assert_eq!(call.news().last(), Some(&says("All set.")));
             }
+        })
+        .await;
+}
+
+/// It begins like a stop in most languages, and ends nothing but the questions.
+#[tokio::test(start_paused = true)]
+async fn who_wants_no_more_questions_stops_nothing() {
+    LocalSet::new()
+        .run_until(async {
+            for words in [
+                "Stop asking me.",
+                "Hör auf zu fragen.",
+                "Arrête de me demander.",
+                "그만 물어봐.",
+            ] {
+                let call = asked_and_said(&[words], &[speech(400), quiet(700)]).await;
+                let desk = &call.world.desk;
+                assert_eq!(desk.answers.take(), [Says::YesToAll(words.into())], "{words}");
+                assert_eq!((desk.stops.get(), call.model.turns()), (0, 1), "{words}");
+                assert_eq!(call.news().last(), Some(&says("All set.")), "{words}");
+            }
+        })
+        .await;
+}
+
+/// It is for the card that they see, and no key for what is behind it. The model hears the no, as when they press the
+/// button, and not the word.
+#[tokio::test(start_paused = true)]
+async fn escape_is_a_no_to_the_line_and_a_key_where_none_waits() {
+    LocalSet::new()
+        .run_until(async {
+            let call = asked_and_said(&["Escape.", "Escape."], &[]).await;
+            let desk = &call.world.desk;
+            let refused = How::Denied("they said no".into());
+            desk.ends.borrow_mut().push_back(Ok(refused));
+            let key = Ordered::Done("press escape (ok)".into());
+            desk.orders.borrow_mut().push_back(key);
+            call.say().await;
+            sleep(Duration::from_secs(1)).await;
+            assert_eq!(desk.answers.take(), [Says::No]);
+            assert_eq!(desk.orders.borrow().len(), 1, "nobody asks what it does as an order");
+            assert_eq!(desk.ordered.take(), [""; 0]);
+            let told = call.model.prompt(1);
+            assert!(told.contains("press tab (denied: they said no)"), "{told}");
+            assert!(!told.contains("Escape"), "{told}");
+            assert_eq!(call.news().last(), Some(&says("All right.")));
+            call.say().await;
+            assert_eq!(desk.ordered.take(), ["Escape."]);
+            assert_eq!((desk.answers.take(), call.model.turns()), (vec![], 2));
         })
         .await;
 }
@@ -174,17 +224,20 @@ async fn a_word_that_is_no_answer_takes_no_question_back() {
 async fn who_speaks_another_language_is_told_the_words_of_theirs() {
     LocalSet::new()
         .run_until(async {
-            let greek = Tongue::Other(Language::Greek);
-            for (matter, told) in [
-                (Matter::Line, "I heard “Βήμα”. Ναι or όχι?"),
-                (Matter::Money, "I heard “Βήμα”. To pay, say “ναι, πλήρωσέ το”"),
+            let greek = Tongue::chosen("el", &[]);
+            let texts = greek.texts();
+            let to_pay = texts.writing.quoted("ναι, πλήρωσέ το");
+            for (matter, which) in [
+                (Matter::Line, texts.asks.yes_or_no("όχι", "Ναι")),
+                (Matter::Money, texts.asks.to_pay(&to_pay)),
             ] {
+                let told = texts.asks.heard(&texts.writing.quoted("Βήμα"), &which);
                 let heard = ScriptedRecognizer::new(ok(&["Γράψε στην Άννα.", "Βήμα."]));
                 let call = Call::told_in(greek, heard, [PRESS, "DONE All right."]).await;
                 call.world.desk.asks("may I?", false, matter);
                 call.say().await;
                 call.say().await;
-                assert_eq!(call.news().last(), Some(&News::NotThat(told.into())));
+                assert_eq!(call.news().last(), Some(&News::NotThat(told)));
                 assert!(call.world.desk.is_acting(), "it goes on waiting");
             }
         })
@@ -295,6 +348,7 @@ async fn a_word_that_asks_for_something_takes_the_question_back() {
             for (heard, is_order) in [
                 ("Louder.", true),
                 ("200.", false),
+                ("先问我。", false),
                 ("No.", false),
                 ("The other.", false),
             ] {
@@ -420,6 +474,7 @@ async fn a_job_that_was_handed_over_hears_what_they_say_to_its_line() {
         ("yes", Some(Says::Yes), Some(Says::Yes)),
         ("no", Some(Says::No), Some(Says::No)),
         ("no, wait", Some(Says::No), Some(Says::No)),
+        ("escape", Some(Says::No), Some(Says::No)),
         ("go on", Some(Says::Yes), Some(Says::Yes)),
         ("", None, None),
         ("thanks", None, None),
@@ -441,10 +496,15 @@ async fn a_job_that_was_handed_over_hears_what_they_say_to_its_line() {
                         false => desk.ask("may I press enter?"),
                     }
                     call.say().await;
-                    let is_answer = answers.is_some() || ["thanks", "step"].contains(&says);
+                    let is_none = answers.is_none() && ["thanks", "step"].contains(&says);
+                    let is_answer = answers.is_some() || is_none;
                     assert_eq!(desk.answers.take().pop(), answers, "{says}");
-                    let told = call.news().contains(&News::Answered(says.into()));
+                    let news = call.news();
+                    let told = news.contains(&News::Answered(says.into()));
                     assert_eq!(told, is_answer, "{says}: the user reads what was heard");
+                    // "Yes or no?" is for what waits for a yes. Beside a countdown nobody has to answer.
+                    let is_asked_again = news.iter().any(|news| matches!(news, News::NotThat(_)));
+                    assert_eq!(is_asked_again, is_none && !goes_by_itself, "{says}: {news:?}");
                     assert_eq!(desk.stops.get(), usize::from(says == "cancel"), "{says}");
                     let is_for_the_model = says == "save it first" && !is_answer;
                     assert_eq!(call.model.turns(), 1 + usize::from(is_for_the_model), "{says}");
@@ -571,6 +631,38 @@ async fn an_answer_to_the_model_is_none_to_the_line_of_a_job() {
                 assert_eq!(desk.answers.take(), answers, "{says} {by_itself}");
                 let told = call.model.prompt(1);
                 assert!(told.contains(&format!("[the user said] {says}")), "{told}");
+            })
+            .await;
+    }
+}
+
+/// It is for the card that they see, also when a word of theirs stands for it. What the model has asked them goes on
+/// waiting.
+#[tokio::test(start_paused = true)]
+async fn escape_is_for_the_line_of_a_job_when_the_model_has_asked_them_something_too() {
+    for (says, by_itself) in [("escape", false), ("escape", true), ("off with it", false)] {
+        LocalSet::new()
+            .run_until(async {
+                let replies = ["delegate \"write\"\nDONE I am on it. Shall I open the notes?", "DONE"];
+                let call = Call::start(ok(&["write to Ana", says, "yes"]), replies).await;
+                let desk = &call.world.desk;
+                let own = SpokenShortcut {
+                    says: "off with it".into(),
+                    means: "escape".into(),
+                };
+                desk.shortcuts.set(vec![own], true);
+                desk.jobs_take.set(Duration::from_secs(60));
+                call.say().await;
+                desk.asks("may I press enter?", by_itself, Matter::Line);
+                call.say().await;
+                assert_eq!(desk.answers.take(), [Says::No], "{says} {by_itself}");
+                assert_eq!(call.model.turns(), 1, "{says} {by_itself}");
+                call.say().await;
+                let told = call.model.prompt(1);
+                assert!(
+                    told.contains("[the user said] yes") && !told.contains("escape"),
+                    "{told}"
+                );
             })
             .await;
     }

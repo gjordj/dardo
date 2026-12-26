@@ -7,6 +7,7 @@ use dardo_kernel::{Frame, Look};
 use dardo_lines::{Element, Point};
 use dardo_planner::Ended;
 use dardo_protocol::brain::Unread;
+use dardo_text::tongue::Tongue;
 use futures_util::future::LocalBoxFuture;
 use tokio::time::Instant;
 
@@ -117,6 +118,9 @@ pub struct Since {
     pub said: String,
     /// Who has theirs, and the list does not say so yet.
     pub went_to: Vec<String>,
+    /// Those of them whose chat did not say who they are. They were next on the list, and the
+    /// message can have been for another one on it.
+    pub unnamed: Vec<String>,
 }
 
 /// The user's computer and tasks, as far as Live may touch them.
@@ -164,6 +168,10 @@ pub trait Desk {
     /// An order that does no harm runs as soon as its words are understood, and the
     /// model asks them nothing.
     fn is_ultra_fast(&self) -> bool;
+
+    /// What they are told things in now: their words change it, and so does what they
+    /// choose.
+    fn tongue(&self) -> Tongue;
 
     /// Whether a text to write begins with these words. It may be long.
     fn is_dictation(&self, words: &str) -> bool;

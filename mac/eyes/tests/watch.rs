@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use dardo_eyes::{Eyes, Options, Seen, Sight, watch};
+use dardo_eyes::{Eyes, Lost, Options, Seen, Sight, watch};
 use dardo_system::OwnWindows;
 use dardo_system::testing::FakeDesk;
 use tokio::sync::mpsc::UnboundedReceiver;
@@ -28,10 +28,7 @@ fn what_goes_wrong_is_the_last_that_is_told() {
     let Some(Seen::Lost { why, again }) = seen.blocking_recv() else {
         panic!("it cannot be seen")
     };
-    assert_eq!(
-        (&*why, again),
-        ("Screen capture failed. Quit and open Dardo again.", true)
-    );
+    assert_eq!((why, again), (Lost::Failed, true));
     assert!(seen.blocking_recv().is_none());
 }
 

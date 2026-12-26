@@ -39,6 +39,7 @@ use events::{Event, exit_error, read};
 pub use kept::KeptClaude;
 pub use launch::ClaudeCode;
 pub(crate) use launch::or_default;
+pub use setup::SetupError;
 pub use usage::ask_limits;
 
 /// How long one turn may take before it is given up.

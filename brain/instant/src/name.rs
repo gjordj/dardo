@@ -7,16 +7,28 @@ use dardo_lines::settings::page_of;
 use dardo_text::text::{len, lower, split};
 use dardo_text::unicode::lower_without_marks;
 
+use crate::first::is_an_order;
+use crate::said;
 use crate::words::{is_task, is_word, split_first, without_first, without_last};
 
 /// Longer names are for the model.
 const MAX_NAME: usize = 60;
 const MAX_WORDS: usize = 4;
+/// Of a page of the settings: "ajustes de ítems de inicio y extensiones".
+const MAX_WORDS_OF_A_PAGE: usize = 7;
 
 /// What makes a task of a name in Spanish: "Slack y dime…".
 pub const JOINING: [&str; 15] = [
     "y", "e", "en", "con", "para", "por", "que", "a", "al", "desde", "hasta", "sobre", "luego", "si", "como",
 ];
+/// Between the halves of what one page is about: "fecha y hora".
+const AND: [&str; 4] = ["y", "e", "and", "&"];
+/// No page is about a day: "los ajustes de la reunión de ayer".
+const DAYS: [&str; 6] = ["ayer", "hoy", "manana", "yesterday", "today", "tomorrow"];
+/// What people do with a setting, beside the verbs that `is_an_order` knows. They stand apart from those, by which
+/// `first_step` opens an app before a model has read the rest.
+const CHANGES_IT: &str = "allow|adjust|block|disable|enable|increase|reduce|remove|reset|test|try|update|actualiza|\
+                          aumenta|bloquea|configura|deshabilita|elimina|habilita|permite|prueba|reinicia|restablece";
 /// No name begins with one of these.
 const NOT_A_NAME: [&str; 21] = [
     "it", "un", "una", "unos", "unas", "otro", "otra", "otros", "otras", "este", "esta", "ese", "esa", "esto", "eso",
@@ -50,13 +62,17 @@ pub fn name_to_open(said: &str, overheard: bool) -> Option<String> {
     }
     let name = without_kind(whole, has_article);
     let says_what = name != whole || page_of(name).is_some();
+    let is_page = is_one_page(name);
 
     let is_name = name.chars().all(|c| is_word(c) || " .'&+~/-".contains(c));
-    let fits = len(name) <= MAX_NAME && split(name).len() <= MAX_WORDS;
-    let low = lower_without_marks(name);
+    let most = if is_page { MAX_WORDS_OF_A_PAGE } else { MAX_WORDS };
+    let fits = len(name) <= MAX_NAME && split(name).len() <= most;
+    // What joins the halves of a page joins no two orders.
+    let bare = if is_page { without_and(name) } else { name.to_owned() };
+    let low = lower_without_marks(&bare);
     let words = split(&low);
     let is_unclear = !says_what && SELDOM_MEANT.contains(&low.as_str());
-    let is_task = is_task(name)
+    let is_task = is_task(&bare)
         || words.first().is_none_or(|first| NOT_A_NAME.contains(first))
         || words.iter().any(|word| JOINING.contains(word))
         // "Private window", "pestaña de ajustes".
@@ -73,6 +89,34 @@ pub fn name_to_open(said: &str, overheard: bool) -> Option<String> {
         None => name.to_owned(),
     };
     (says_what || !has_article || is_proper || !overheard).then(opened)
+}
+
+/// Whether all of it is one page of the settings, which may be about two things: "fecha y hora". "Ajustes y Correo" are
+/// two places, and in "Slack y busca a Ana" another order begins.
+fn is_one_page(name: &str) -> bool {
+    let low = lower_without_marks(name);
+    let words = split(&low);
+    let halves: Vec<String> = words
+        .split(|word| AND.contains(word))
+        .map(|half| half.join(" "))
+        .collect();
+    // Only one of them has the word for the settings beside it.
+    let is_about_something = |half: &String| page_of(&format!("settings {half}")).is_some();
+    let begins_an_order = |half: &String| {
+        let words = said::words(half);
+        is_an_order(&words) || words.first().is_some_and(|word| said::is(word, CHANGES_IT))
+    };
+    page_of(name).is_some()
+        && halves.iter().all(is_about_something)
+        && !halves[1..].iter().any(begins_an_order)
+        && !words.iter().any(|word| DAYS.contains(word))
+}
+
+/// "Ajustes de fecha hora" of "ajustes de fecha y hora".
+fn without_and(name: &str) -> String {
+    let words = split(name).into_iter();
+    let words = words.filter(|word| !AND.contains(&lower(word).as_str()));
+    words.collect::<Vec<_>>().join(" ")
 }
 
 /// "Downloads" for "Downloads folder" and "carpeta de Downloads".

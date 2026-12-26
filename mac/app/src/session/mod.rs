@@ -488,6 +488,7 @@ impl Session {
                     let has_no_end = is_theirs || pays.is_some() && !by_itself;
                     Told::Asks {
                         about: request.summary,
+                        language: request.language,
                         by_itself,
                         within: (!has_no_end).then_some(within),
                         is_theirs,

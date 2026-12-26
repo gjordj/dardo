@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use dardo_kernel::job::unless;
 use dardo_protocol::media::RATE;
-use dardo_voice::{Alarm, Heard, Samples, Watch};
+use dardo_voice::{Alarm, Heard, Lost, Samples, Watch};
 use tokio::sync::mpsc::UnboundedReceiver;
 use tokio::time::{Instant, sleep_until};
 
@@ -47,7 +47,7 @@ pub enum News {
     /// They let go of the keys. This is what they said.
     Said(Vec<i16>),
     /// It does not hear any more. What they said until then still counts.
-    Lost { why: String, said: Vec<i16> },
+    Lost { why: Lost, said: Vec<i16> },
 }
 
 impl Microphone {
@@ -139,14 +139,14 @@ impl Microphone {
                 Ok(None) => News::Said(self.said.take().unwrap_or_default()),
                 Err(()) => match self.watch.look(now) {
                     Some(Alarm::Silent) => News::Silent,
-                    Some(Alarm::Dead) => self.lost("no sound comes from it".into()),
+                    Some(Alarm::Dead) => self.lost(Lost::Silent),
                     None => continue,
                 },
             };
         }
     }
 
-    fn lost(&mut self, why: String) -> News {
+    fn lost(&mut self, why: Lost) -> News {
         let said = self.said.as_mut().map(std::mem::take).unwrap_or_default();
         News::Lost { why, said }
     }
@@ -186,11 +186,9 @@ mod tests {
         }
     }
 
-    fn lost(why: &str, said: &[i16]) -> News {
-        News::Lost {
-            why: why.into(),
-            said: said.into(),
-        }
+    fn lost(why: Lost, said: &[i16]) -> News {
+        let said = said.into();
+        News::Lost { why, said }
     }
 
     #[tokio::test(start_paused = true)]
@@ -216,7 +214,7 @@ mod tests {
         told.send(sound(&[0])).unwrap();
         assert_eq!(microphone.next().await, news(&[0], true));
         assert_eq!(microphone.next().await, News::Silent);
-        assert_eq!(microphone.next().await, lost("no sound comes from it", &[]));
+        assert_eq!(microphone.next().await, lost(Lost::Silent, &[]));
         assert_eq!(start.elapsed(), Duration::from_secs(2 + 12));
     }
 
@@ -238,7 +236,7 @@ mod tests {
         assert_eq!(microphone.next().await, News::Opened("headset".into()));
         assert!(!microphone.is_shut());
         let start = Instant::now();
-        assert_eq!(microphone.next().await, lost("no sound comes from it", &[]));
+        assert_eq!(microphone.next().await, lost(Lost::Silent, &[]));
         assert_eq!(start.elapsed(), Duration::from_secs(12));
     }
 
@@ -262,17 +260,17 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn a_lost_one_says_why() {
         let (mut microphone, told, _device) = open(true);
-        told.send(Heard::Lost("it was unplugged".into())).unwrap();
-        assert_eq!(microphone.next().await, lost("it was unplugged", &[]));
+        told.send(Heard::Lost(Lost::Gone)).unwrap();
+        assert_eq!(microphone.next().await, lost(Lost::Gone, &[]));
     }
 
     #[tokio::test(start_paused = true)]
     async fn what_they_said_before_it_was_lost_is_not() {
         let (mut microphone, told, _device) = open(false);
         told.send(sound(&[1, 2])).unwrap();
-        told.send(Heard::Lost("it was unplugged".into())).unwrap();
+        told.send(Heard::Lost(Lost::Gone)).unwrap();
         assert_eq!(microphone.next().await, news(&[1, 2], false));
-        assert_eq!(microphone.next().await, lost("it was unplugged", &[1, 2]));
+        assert_eq!(microphone.next().await, lost(Lost::Gone, &[1, 2]));
     }
 
     #[tokio::test(start_paused = true)]

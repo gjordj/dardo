@@ -12,7 +12,7 @@ const SETTLES: Duration = Duration::from_millis(500);
 /// What the agent asks, and what the two buttons say.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Asks {
-    /// What it wants to do: "Press Send".
+    /// Whether it may, with the signs that a question has in its language: "Press Send?".
     pub about: String,
     pub no: &'static str,
     pub yes: &'static str,

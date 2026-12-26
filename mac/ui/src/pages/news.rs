@@ -27,9 +27,10 @@ pub fn page(view: &View, own: &Own) -> Page {
 
 /// First what is new, and then what is better.
 fn card(version: &'static Version, view: &View, clock: &Clock) -> Vec<Row> {
-    let texts = &texts(view.shown_in).news;
+    let all = texts(view.shown_in);
+    let texts = &all.news;
     let when = version.date.seen_from(clock.today());
-    let head = heading((texts.head)(version.number, when));
+    let head = heading(texts.head(&all.writing, version.number, when));
     let new = version.new.iter().map(|thing| line_of(thing, view));
     let new = new.map(|line| line.signed(Sign::Spark, texts.is_new));
     let better = version.better.iter().map(|better| phrase("", *better));
@@ -40,10 +41,10 @@ fn card(version: &'static Version, view: &View, clock: &Clock) -> Vec<Row> {
 #[cfg(test)]
 mod tests {
     use dardo_app::Wish;
+    use dardo_language::Written;
     use dardo_language::news::Date;
-    use dardo_language::{Language, WRITTEN};
 
-    use super::super::say::tests::{in_language, lines};
+    use super::super::say::tests::{in_language, in_spanish, lines};
     use super::*;
     use crate::page::Near;
 
@@ -53,22 +54,22 @@ mod tests {
 
     #[test]
     fn the_last_versions_are_open_and_the_older_ones_come_when_asked_for() {
-        for (language, texts) in WRITTEN {
-            let view = in_language(language);
+        for language in Written::all() {
+            let (view, texts) = (in_language(language), language.texts());
             let mut own = Own::default();
             // Long after them, when each has its year.
             own.clock.now = EVE + 1000.0 * DAY;
-            let numbers = |page: &Page| -> Vec<String> {
-                let heads = page.words().into_iter().filter_map(|head| head.split(',').next());
-                heads.map(str::to_owned).collect()
+            let head = |version: &Version| {
+                let when = version.date.seen_from(own.clock.today());
+                texts.news.head(&texts.writing, version.number, when)
             };
-            let all: Vec<_> = texts.news.versions.iter().map(|version| version.number).collect();
+            let all: Vec<_> = texts.news.versions.iter().map(head).collect();
             let first = page(&view, &own);
             let mut seen = all[..LAST].to_vec();
-            seen.push(texts.news.older);
-            assert_eq!(numbers(&first), seen);
+            seen.push(texts.news.older.into());
+            assert_eq!(first.words(), seen);
             first.open(texts.news.older, &mut own);
-            assert_eq!(numbers(&page(&view, &own)), all);
+            assert_eq!(page(&view, &own).words(), all);
         }
     }
 
@@ -90,7 +91,7 @@ mod tests {
                 offset,
                 ..Own::default().clock
             };
-            let card = card(&CAME, &in_language(Language::Spanish), &clock);
+            let card = card(&CAME, &in_spanish(), &clock);
             card[0].words.clone()
         };
         assert_eq!(head(EVE, |_| 0.0), "0.4.76, hoy");
@@ -104,7 +105,7 @@ mod tests {
             older: true,
             ..Own::default()
         };
-        let page = page(&in_language(Language::English), &own);
+        let page = page(&in_language(Written::ENGLISH), &own);
         let lines = lines(&page);
         let list = lines.iter().find(|line| line.says == "“Put milk on my list”").unwrap();
         assert_eq!(list.sign, Some((Sign::Spark, "New".into())));

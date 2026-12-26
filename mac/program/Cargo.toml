@@ -14,6 +14,7 @@ dardo-eyes.workspace = true
 dardo-hands.workspace = true
 dardo-http.workspace = true
 dardo-kernel.workspace = true
+dardo-language.workspace = true
 dardo-lines.workspace = true
 dardo-models.workspace = true
 dardo-server.workspace = true

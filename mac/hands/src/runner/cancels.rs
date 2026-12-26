@@ -121,11 +121,12 @@ impl Runner {
         if let Some(menu) = &asked.menu {
             return self.is_away(menu);
         }
-        match asked.question.element.ask(&["AXRole"]).pop() {
-            // Its app can keep it for the next time.
-            Some(Ok(Some(_))) => matches!(asked_by(&self.desk.glance(asked.app.pid)), Ok(None)),
-            Some(Err(Unanswered::NoReply | Unanswered::NotAllowed)) => false,
-            _ => true,
+        let role = || asked.question.element.ask(&["AXRole"]).pop();
+        let is_silent = |role| matches!(role, Some(Err(Unanswered::NoReply | Unanswered::NotAllowed)));
+        match role() {
+            // Its app can keep it for the next time. One that has just fallen silent shows none either.
+            Some(Ok(Some(_))) => matches!(asked_by(&self.desk.glance(asked.app.pid)), Ok(None)) && !is_silent(role()),
+            told => !is_silent(told),
         }
     }
 }

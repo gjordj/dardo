@@ -33,7 +33,7 @@ pub(super) struct Pick {
     pub(super) menu: Menu,
     /// What it is called there. `None`: nobody says it.
     pub(super) name: Option<String>,
-    /// Without a name: what the list of that menu said, if it is of one.
+    /// What the list of that menu said, if it is of one.
     pub(super) before: Option<String>,
 }
 
@@ -63,7 +63,7 @@ impl Runner {
         let open = self.menus(pid);
         (!open.is_empty()).then(|| Pick {
             menu: Menu { pid, open },
-            before: name.is_none().then(|| self.list_says(pid)).flatten(),
+            before: self.list_says(pid),
             name,
         })
     }

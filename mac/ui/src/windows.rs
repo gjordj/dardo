@@ -6,10 +6,11 @@ use std::cell::{Cell, OnceCell};
 use dardo_stage::brand::NAME;
 use dardo_system::show_to_others;
 use objc2::MainThreadMarker;
+use objc2_app_kit::NSWindow;
 
-use crate::draw::Act;
+use crate::draw::{Act, turn};
 use crate::shell::{Frame, ManyPages, MenuBox, Moved, OnePage};
-use crate::shown::{Content, Shown, Window};
+use crate::shown::{Content, Pages, Shown, Window};
 
 /// How wide the first steps are.
 const FIRST_STEPS: f64 = 548.0;
@@ -54,12 +55,21 @@ impl Windows {
         all.into_iter().flatten().collect()
     }
 
-    pub fn show(&self, content: Content, is_news: bool) {
-        match content {
-            Content::Box(page) => self.menu_box.show(page, is_news),
-            Content::FirstSteps(page) => self.first_steps().show(page, is_news),
-            Content::Looked(looked) => self.pages().show(looked, is_news),
+    pub fn show(&self, Content { pages, is_from_right }: Content, is_news: bool) {
+        let window: &NSWindow = match &pages {
+            Pages::Box(_) => self.menu_box.window(),
+            Pages::FirstSteps(_) => &self.first_steps().frame.window,
+            Pages::Looked(_) => &self.pages().frame.window,
+        };
+        let all = window.contentView().expect("each is made with its content");
+        // First, for what finds its place meanwhile, and once more for what is new.
+        turn(&all, is_from_right);
+        match pages {
+            Pages::Box(page) => self.menu_box.show(page, is_news),
+            Pages::FirstSteps(page) => self.first_steps().show(page, is_news),
+            Pages::Looked(looked) => self.pages().show(looked, is_news),
         }
+        turn(&all, is_from_right);
     }
 
     /// Whether anybody else has them in a picture of the screen: all that are

@@ -13,7 +13,7 @@ use dardo_text::text::prefix;
 
 use crate::asked_for::AskedFor;
 use crate::effect::{Effect, Effects};
-use crate::fields::{is_item, is_password, return_may_send, signs_in, takes_text};
+use crate::fields::{is_item, is_password, only_helps_to_write, return_may_send, signs_in, takes_text};
 use crate::keys::is_delete_key;
 use crate::words::{
     agrees, backs_out, button_does, confirms, effects, effects_on_files, has_an_amount, is_of_a_page, orders,
@@ -85,7 +85,8 @@ pub(crate) fn asks<'a>(
 
 /// A target one of whose names is a risky word (button "Delete selected", an
 /// icon button with help "Move to Trash"), or a button in a dialog whose text
-/// is risky (OK under "Delete Report 12?") unless it backs out (Cancel).
+/// is risky (OK under "Delete Report 12?") unless it backs out (Cancel). In a
+/// window for writing only the button that says so sends (`only_helps_to_write`).
 /// What a button does that is called just "Kaufen" or "Quit" is known in more
 /// languages than the words of a sentence.
 fn risky_target<'a>(element: &'a Arc<Element>, asked: &AskedFor) -> Option<Asks<'a>> {
@@ -110,6 +111,11 @@ fn risky_target<'a>(element: &'a Arc<Element>, asked: &AskedFor) -> Option<Asks<
         if has_an_amount(&element.dialog) && orders(&element.dialog).is_some() {
             by_dialog.insert(Effect::Pays);
         }
+    }
+    if only_helps_to_write(element) {
+        by_dialog.remove(&Effect::Sends);
+        // "Everyone can reply" has the word itself.
+        by_name.remove(&Effect::Sends);
     }
     // "Delete the invoice of €20?" says what a "Confirm" does, and that costs nothing.
     let has_said_it = [Effect::Deletes, Effect::Leaves]
@@ -494,6 +500,70 @@ mod tests {
             ),
         ] {
             assert_eq!(does(words, &in_dialog("Confirm", dialog)), [does_it].into(), "{dialog}");
+        }
+    }
+
+    /// "Compose new post" has a word that sends in it, and so every button there was one that does.
+    #[test]
+    fn in_a_window_for_writing_only_the_button_that_says_so_sends() {
+        use Effect::{Deletes, Pays, Sends};
+        const POST: &str = "Compose new post What’s happening?";
+        const IN_SPANISH: &str = "Redactar un nuevo post ¿Qué está pasando?";
+        let other = |role: &str, name: &str, dialog: &str| Element {
+            role: role.into(),
+            ..in_dialog(name, dialog)
+        };
+        for (on, does_it) in [
+            (in_dialog("Add photos or video", POST), &[][..]),
+            (in_dialog("Emoji", POST), &[]),
+            (in_dialog("Everyone can reply", POST), &[]),
+            (other("AXPopUpButton", "Everyone can reply", POST), &[]),
+            (in_dialog("Save draft", POST), &[]),
+            (in_dialog("Añadir fotos o vídeo", IN_SPANISH), &[]),
+            (in_dialog("Cualquiera puede responder", IN_SPANISH), &[]),
+            (in_dialog("Emoji", "REDACTAR UN POST"), &[]),
+            (in_dialog("Foto hinzufügen", "Neuen Post verfassen"), &[]),
+            (in_dialog("Dodaj zdjęcie", "Utworz nowy post"), &[]),
+            (in_dialog("写真を追加", "新規投稿を作成"), &[]),
+            (in_dialog("사진 추가", "새 게시물 만들기"), &[]),
+            // These say so.
+            (in_dialog("Post", POST), &[Sends]),
+            (in_dialog("Publicar", IN_SPANISH), &[Sends]),
+            (in_dialog("Send", POST), &[Sends]),
+            (in_dialog("Schedule", POST), &[Sends]),
+            (in_dialog("Save changes", "Edit post"), &[Sends]),
+            (in_dialog("Reply", "Reply to Ana"), &[Sends]),
+            (in_dialog("Leave a reply", "Reply to Ana"), &[Sends]),
+            (in_dialog("Add reply", "Write a reply"), &[Sends]),
+            (in_dialog("Añadir respuesta", IN_SPANISH), &[Sends]),
+            (in_dialog("Share now", POST), &[Sends]),
+            (in_dialog("Compartir ahora", IN_SPANISH), &[Sends]),
+            (in_dialog("Postear", IN_SPANISH), &[Sends]),
+            (in_dialog("Jetzt teilen", "Neuer Post"), &[Sends]),
+            (in_dialog("Rispondi ad Ana", "Nuovo post"), &[Sends]),
+            (in_dialog("シェア", "新規投稿"), &[Sends]),
+            (in_dialog("공유하기", "새 게시물"), &[Sends]),
+            // And these nothing at all, or only that it is done.
+            (in_dialog("", POST), &[Sends]),
+            (in_dialog("OK", POST), &[Sends]),
+            (in_dialog("Continue", POST), &[Sends]),
+            (in_dialog("Yes", POST), &[Sends]),
+            (in_dialog("Done", POST), &[Sends]),
+            (in_dialog("Weiter", "Neuer Post"), &[Sends]),
+            (in_dialog("Save", "Edit post"), &[Sends]),
+            // A click on somebody can send at once.
+            (other("AXRow", "Ana", POST), &[Sends]),
+            (other("AXRow", "Ana", "Share this post"), &[Sends]),
+            // Any other dialog asks something.
+            (in_dialog("OK", "Send this message to Ana?"), &[Sends]),
+            (in_dialog("Do it", "Send this message to Ana?"), &[Sends]),
+            (in_dialog("Add photos", "Send this message to Ana?"), &[Sends]),
+            (in_dialog("Add photos", "Delete this post?"), &[Sends, Deletes]),
+            // Nothing but the sending goes.
+            (in_dialog("Add photos", "New post Delete the draft?"), &[Deletes]),
+            (in_dialog("Boost", "New post Buy more readers"), &[Pays]),
+        ] {
+            assert_eq!(does("", &on), does_it.iter().copied().collect(), "{on:?}");
         }
     }
 

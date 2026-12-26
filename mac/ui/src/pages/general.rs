@@ -2,12 +2,13 @@
 
 use dardo_app::{Settings, Used, View, Wish};
 use dardo_language::window::Texts;
-use dardo_language::{WRITTEN, texts};
+use dardo_language::{Written, texts};
 use dardo_stage::TextSize;
+use dardo_text::unicode::lower_without_marks;
 use dardo_voice::login_item::State;
 
-use super::{apart, capital, with_a_note};
-use crate::own::{Login, Own, Todo};
+use super::{apart, with_a_note};
+use crate::own::{Login, Own, Todo, Trouble};
 use crate::page::{Page, Row, Sign, button, choice, line, sets, switch};
 
 pub fn page(view: &View, own: &Own) -> Page {
@@ -65,8 +66,14 @@ fn at_login(Login { state, trouble }: &Login, texts: &Texts) -> Vec<Row> {
     let opens = switch(*state != State::Off, |on, own| own.todo.push(Todo::OpenAtLogin(on)));
     let is_waiting = *state == State::NeedsApproval;
     let approve = is_waiting.then(|| texts.approve_login.to_owned());
-    let wrong = trouble.as_deref().map(capital).or(approve);
-    with_a_note(line(texts.at_login).signed(Sign::Login).with(opens), wrong)
+    let refused = trouble.as_ref().map(|Trouble { wanted, why }| match wanted {
+        true => texts.at_login_stays_off(why),
+        false => texts.at_login_stays_on(why),
+    });
+    with_a_note(
+        line(texts.at_login).signed(Sign::Login).with(opens),
+        refused.or(approve),
+    )
 }
 
 /// Claude Code is one of them, and hears of Dardo here.
@@ -122,8 +129,12 @@ fn limits(view: &View) -> Vec<Row> {
 
 /// Of the windows and the cards. What it answers is in the language that they speak.
 fn language(settings: &Settings, texts: &Texts) -> Row {
-    let written = WRITTEN.into_iter();
-    let written = written.map(|(language, _)| (Some(language.code().to_owned()), language.name().to_owned()));
+    let mut all: Vec<_> = Written::all().collect();
+    // Čeština stands among those with a C.
+    all.sort_by_cached_key(|language| lower_without_marks(language.name()));
+    let written = all
+        .iter()
+        .map(|language| (Some(language.code().to_owned()), language.name().to_owned()));
     let usual = (None, texts.as_this_mac.to_owned());
     let options: Vec<_> = [usual].into_iter().chain(written).collect();
     let choose = sets(|settings, code| settings.shown_in = code);
@@ -135,7 +146,6 @@ fn language(settings: &Settings, texts: &Texts) -> Row {
 mod tests {
     use std::sync::Arc;
 
-    use dardo_language::Language;
     use dardo_voice::Input;
 
     use super::*;
@@ -232,7 +242,7 @@ mod tests {
 
     #[test]
     fn a_language_has_the_name_that_its_people_give_it() {
-        let options = |shown_in: Option<Language>| {
+        let options = |shown_in: Option<Written>| {
             let settings = Settings {
                 shown_in: shown_in.map(|language| language.code().to_owned()),
                 ..Settings::default()
@@ -248,10 +258,17 @@ mod tests {
             (own(options), chosen.map(str::to_owned))
         };
         let (names, chosen) = options(None);
-        assert_eq!(names, ["As this Mac", "English", "Español"]);
         assert_eq!(chosen.as_deref(), Some("As this Mac"));
-        let (names, chosen) = options(Some(Language::Spanish));
-        assert_eq!(names, ["El de este Mac", "English", "Español"]);
+        assert_eq!(names[0], "As this Mac");
+        assert!(
+            ["English", "Español"]
+                .iter()
+                .all(|own| names.iter().any(|name| name == own))
+        );
+        assert_eq!(names.len(), 1 + Written::all().count());
+        assert!(names[1..].is_sorted_by_key(|name| lower_without_marks(name)));
+        let (names, chosen) = options(Written::of("es"));
+        assert_eq!(names[0], "El de este Mac");
         assert_eq!(chosen.as_deref(), Some("Español"));
     }
 
@@ -339,21 +356,28 @@ mod tests {
         // The user has to approve it in the System Settings, and can take it back here.
         let waits = with(State::NeedsApproval);
         assert!(waits.is_on(LOGIN));
-        assert_eq!(note(&waits), "Approve it in System Settings > General > Login Items");
+        assert_eq!(
+            note(&waits),
+            "Approve it in System Settings > General > Login Items & Extensions"
+        );
         assert!(!with(State::Unavailable).has(LOGIN));
     }
 
     #[test]
     fn it_says_why_macos_did_not_let_it() {
-        let login = Login {
-            state: State::Off,
-            trouble: Some("could not turn on opening at login: not allowed".into()),
-        };
-        let page = shown(&Own {
-            login,
-            ..Own::default()
-        });
-        assert!(!page.is_on(LOGIN));
-        assert_eq!(note(&page), "Could not turn on opening at login: not allowed");
+        for (wanted, state, says) in [
+            (true, State::Off, "Could not turn it on: not allowed"),
+            (false, State::On, "Could not turn it off: not allowed"),
+        ] {
+            let trouble = Some(Trouble {
+                wanted,
+                why: "not allowed".into(),
+            });
+            let page = shown(&Own {
+                login: Login { state, trouble },
+                ..Own::default()
+            });
+            assert_eq!((page.is_on(LOGIN), note(&page)), (!wanted, says));
+        }
     }
 }

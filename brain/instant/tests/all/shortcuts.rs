@@ -1,8 +1,10 @@
 //! Shortcuts of the user's own: how they ask for one, what is none, and which one
 //! they say.
 
-use dardo_instant::{is_taken, is_unfinished, meaning, named, put, sentence, taught, written};
+use dardo_instant::{example, is_taken, is_unfinished, meaning, named, put, sentence, taught, written};
 use dardo_kernel::config::SpokenShortcut;
+use dardo_language::writing::as_typed;
+use dardo_language::{ENGLISH, Written};
 use dardo_text::tongue::Tongue;
 
 fn shortcut(says: &str, means: &str) -> SpokenShortcut {
@@ -17,7 +19,7 @@ fn assert_taught(table: &[(&str, &str, &[&str])]) {
     let mut wrong = vec![];
     for (says, means, texts) in table {
         for text in *texts {
-            let is = taught(text);
+            let is = taught(text, Tongue::UNKNOWN);
             if is.as_ref() != Some(&shortcut(says, means)) {
                 wrong.push(format!("{text}: {is:?}"));
             }
@@ -162,6 +164,16 @@ fn they_say_what_a_word_stands_for() {
             "close everything and turn off the wifi",
             &["When I say I'm leaving, close everything and turn off the wifi."],
         ),
+        // An Italian says it once, when something is ready. Here it is "soon".
+        (
+            "pronto",
+            "abre el correo",
+            &[
+                "Cuando diga pronto, abre el correo.",
+                "Cuando diga pronto abre el correo",
+                "Cuando diga «pronto», abre el correo.",
+            ],
+        ),
         // These are for whoever keeps it to refuse.
         ("para", "cierra Safari", &["Cuando diga para, cierra Safari."]),
         ("sí", "envía el correo", &["Cuando diga sí, envía el correo."]),
@@ -177,6 +189,7 @@ fn what_could_be_something_else_is_for_the_model() {
         "Cuando lo diga Ana, envía el correo.",
         "Cuando diga algo Ana, avísame.",
         "Cuando diga ya, envía el correo.",
+        "Cuando diga ya, abre el correo.",
         "Cuando te diga ahora, pulsa enter.",
         "Cuando te diga ahora pulsa enter",
         "Cuando diga “ya”, envía el correo.",
@@ -225,7 +238,7 @@ fn what_could_be_something_else_is_for_the_model() {
         "Cuando diga nota copia esto abre Notas",
         "",
     ] {
-        assert_eq!(taught(text), None, "{text}");
+        assert_eq!(taught(text, Tongue::UNKNOWN), None, "{text}");
     }
 }
 
@@ -264,8 +277,83 @@ fn a_shortcut_is_written_as_the_sentence_that_asks_for_it() {
             "Cuando diga «ficha», escribe «Calle Mayor 1, Madrid»",
         ),
     ] {
-        assert_eq!(sentence(&one), text);
+        assert_eq!(sentence(&one, ENGLISH), text);
         assert_eq!(written(text), Some(one));
+    }
+}
+
+/// Whoever translates it can put its words in another order, so each language is read as it is
+/// written.
+#[test]
+fn each_language_reads_the_sentence_that_it_shows() {
+    for language in Written::all() {
+        let window = &language.texts().window;
+        let means = as_typed(window.like_means);
+        let like = shortcut(window.like_says, &means);
+        let shown = example(language.texts());
+        assert_eq!(written(&shown), Some(like.clone()), "{}: {shown}", language.code());
+        // Who speaks it reads it aloud, and the word in it is still free.
+        let tongue = Tongue::first_of(&[language.code().into()]);
+        if tongue.other().is_some() {
+            assert!(!is_taken(&like.says, tongue), "{like:?}");
+            assert_eq!(taught(&shown, tongue), Some(like), "{shown}");
+        }
+        // As people type: plain quotes, a plain apostrophe and no capitals.
+        let quoted = as_typed(&language.texts().writing.quoted(window.like_says));
+        let typed = shown.replace(&quoted, &format!("\"{}\"", window.like_says));
+        let plain = |text: &str| text.to_lowercase().replace('’', "'");
+        let like = shortcut(&plain(window.like_says), &plain(&means));
+        assert_eq!(written(&plain(&typed)), Some(like), "{}: {typed}", language.code());
+    }
+}
+
+/// As their ears write it down.
+#[test]
+fn who_speaks_another_language_asks_for_one_in_it() {
+    let taught = |code: &str, said: &str| taught(said, Tongue::chosen(code, &[]));
+    for (code, said, says, means) in [
+        ("fr", "Quand je dis mail, ouvre Gmail.", "mail", "ouvre Gmail"),
+        ("de", "Wenn ich Mail sage, öffne Gmail.", "Mail", "öffne Gmail"),
+        ("it", "Quando dico posta, apri Gmail.", "posta", "apri Gmail"),
+        ("pt", "Quando eu disser e-mail, abra o Gmail.", "e-mail", "abra o Gmail"),
+        ("nl", "Als ik mail zeg, open Gmail.", "mail", "open Gmail"),
+        ("pl", "Gdy powiem poczta, otwórz Gmail.", "poczta", "otwórz Gmail"),
+        ("el", "Όταν λέω μέιλ, άνοιξε το Gmail.", "μέιλ", "άνοιξε το Gmail"),
+        ("ar", "عندما أقول البريد، افتح Gmail.", "البريد", "افتح Gmail"),
+        ("ja", "メールと言ったら、Gmailを開いて。", "メール", "Gmailを開いて"),
+        ("ko", "메일 하고 말하면 Gmail 열어 줘.", "메일", "Gmail 열어 줘"),
+        ("zh", "当我说邮件时，打开Gmail。", "邮件", "打开Gmail"),
+        ("vi", "Khi tôi nói thư, mở Gmail.", "thư", "mở Gmail"),
+        // And in the one that everybody can speak to it.
+        ("de", "When I say mail, open Gmail.", "mail", "open Gmail"),
+    ] {
+        assert_eq!(taught(code, said), Some(shortcut(says, means)), "{said}");
+    }
+    for (code, said) in [
+        ("de", "Öffne Gmail."),
+        ("de", "Wenn ich Mail sage."),
+        // They will say it once, for what they do now.
+        ("de", "Wenn ich jetzt sage, öffne Gmail."),
+        // That is what goes wrong.
+        ("de", "Wenn ich Mail sage, öffnet sich Outlook."),
+        ("fr", "Quand je dis mail, ça ouvre Outlook."),
+        ("en", "Quand je dis mail, ouvre Gmail."),
+    ] {
+        assert_eq!(taught(code, said), None, "{said}");
+    }
+}
+
+/// Nobody has to write it as neatly as Dardo.
+#[test]
+fn a_sentence_is_read_without_its_accents_and_with_its_own_words_in_it() {
+    for (text, says, means) in [
+        ("όταν λεω μέιλ, Gmail", "μέιλ", "Gmail"),
+        ("Wenn ich „sage mal“ sage, öffne Notizen", "sage mal", "öffne Notizen"),
+        ("Wenn ich Passage sage, öffne Karten", "Passage", "öffne Karten"),
+        ("Quand je dis « mail » : ouvre Gmail", "mail", "ouvre Gmail"),
+        ("「メール」と言ったらGmailを開いて", "メール", "Gmailを開いて"),
+    ] {
+        assert_eq!(written(text), Some(shortcut(says, means)), "{text}");
     }
 }
 
@@ -280,7 +368,7 @@ fn half_of_the_sentence_goes_on() {
         "When I say mail",
         "Whenever I say",
     ] {
-        assert!(is_unfinished(half), "{half}");
+        assert!(is_unfinished(half, None), "{half}");
     }
     for whole in [
         "Cuando diga correo, abre Gmail.",
@@ -289,7 +377,7 @@ fn half_of_the_sentence_goes_on() {
         "Correo.",
         "Abre Gmail",
     ] {
-        assert!(!is_unfinished(whole), "{whole}");
+        assert!(!is_unfinished(whole, None), "{whole}");
     }
 }
 
@@ -382,7 +470,7 @@ fn an_order_of_its_own_is_never_a_shortcut() {
         "reporta esto",
         "report this",
     ] {
-        assert!(is_taken(says, Tongue::Unknown), "{says}");
+        assert!(is_taken(says, Tongue::UNKNOWN), "{says}");
         assert_eq!(meaning(says, &theirs()), None, "{says}");
     }
     for says in [
@@ -401,7 +489,36 @@ fn an_order_of_its_own_is_never_a_shortcut() {
         "siguiente",
         "next",
     ] {
-        assert!(!is_taken(says, Tongue::Unknown), "{says}");
+        assert!(!is_taken(says, Tongue::UNKNOWN), "{says}");
+    }
+}
+
+/// Somebody may have given them a meaning before they had one here, and the page goes on showing it.
+#[test]
+fn words_that_became_an_order_later_stay_the_shortcut_that_they_were() {
+    for says in [
+        "clic",
+        "clica",
+        "pincha",
+        "haz clic",
+        "doble clic",
+        "clic derecho",
+        "escape",
+        "esc",
+        "pulsa escape",
+    ] {
+        let theirs = [shortcut(says, "abre Notas")];
+        assert_eq!(meaning(says, &theirs).as_deref(), Some("abre Notas"), "{says}");
+        assert_eq!(meaning(says, &[]), None, "{says}");
+        assert!(is_taken(says, Tongue::UNKNOWN), "{says}: nobody makes a new one of it");
+    }
+    let theirs = [shortcut("clic", "press cmd+shift+4"), shortcut("pincha", "abre Gmail")];
+    for (said, means) in [("Clic.", "press cmd+shift+4"), ("Pincha, por favor.", "abre Gmail")] {
+        assert_eq!(meaning(said, &theirs).as_deref(), Some(means), "{said}");
+    }
+    // These were orders before there was any shortcut.
+    for says in ["para", "sí", "dos", "baja", "pulsa enter"] {
+        assert_eq!(meaning(says, &[shortcut(says, "abre Notas")]), None, "{says}");
     }
 }
 

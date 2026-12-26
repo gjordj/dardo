@@ -20,7 +20,6 @@ use super::buttons::Buttons;
 use super::pictured::{pictured, windowed};
 use super::plate::Plate;
 use crate::answer::plain;
-use crate::brand::NAME;
 use crate::drawing::Drawing;
 use crate::geometry::{Size, larger, moved, side};
 use crate::layout::{CARD, Row, WIDE, places, room};
@@ -81,7 +80,7 @@ impl Card {
         };
         let highest = HIGHEST.min(room(display).h / zoom).floor();
         // What did not work can be reported, under all of it.
-        let report = is_failure.then(|| report(main, canvas, words.notices.report_it, tell.clone()));
+        let report = is_failure.then(|| report(main, canvas, words, tell.clone()));
         let foot = report.as_ref().map_or(0.0, |report| report.size().h + AROUND);
         // What scrolls comes to rest where its letters are sharp: in each size
         // so many points are a whole number of pixels.
@@ -118,13 +117,14 @@ impl Card {
             on.addSubview(report);
         }
 
+        let Texts { on_screen, spoken, .. } = words;
         let (what, closes) = match is_failure {
-            true => ("What did not work".to_owned(), "Dismiss it (Esc)"),
-            false => (format!("{NAME}'s answer"), "Dismiss the answer (Esc)"),
+            true => (spoken.failure, on_screen.dismiss_failure),
+            false => (spoken.answer, on_screen.dismiss_answer),
         };
         let mut buttons = vec![close(main, canvas, closes, number, tell.clone())];
         if !is_failure {
-            buttons.push(copy(main, canvas, &answer.words, tell));
+            buttons.push(copy(main, canvas, on_screen.copy_answer, &answer.words, tell));
         }
         let place = |n: usize| {
             let area = Rect::new(end(canvas, n) - HEIGHT, canvas.pixel(TOP), HEIGHT, HEIGHT);
@@ -136,7 +136,7 @@ impl Card {
         }
 
         let plate = Plate::new(main, whole, &on, CARD);
-        plate.say(&what);
+        plate.say(what);
         Card {
             plate,
             buttons: Buttons::new(buttons),
@@ -292,15 +292,15 @@ fn close(main: MainThreadMarker, canvas: Canvas, says: &str, number: u64, tell: 
 }
 
 /// The button that tells who makes the app.
-fn report(main: MainThreadMarker, canvas: Canvas, says: &str, tell: Rc<dyn Fn(Touch)>) -> Retained<Button> {
-    let does = "Opens GitHub with what happened written there, for you to read and send";
+fn report(main: MainThreadMarker, canvas: Canvas, words: &Texts, tell: Rc<dyn Fn(Touch)>) -> Retained<Button> {
+    let (says, does) = (words.notices.report_it, words.on_screen.opens_github);
     Button::with_word(main, canvas, says, does, move |_| tell(Touch::Report))
 }
 
 /// The button that copies its text.
-fn copy(main: MainThreadMarker, canvas: Canvas, text: &str, tell: Rc<dyn Fn(Touch)>) -> Retained<Button> {
+fn copy(main: MainThreadMarker, canvas: Canvas, says: &str, text: &str, tell: Rc<dyn Fn(Touch)>) -> Retained<Button> {
     let text = plain(text);
-    let copy = Button::new(main, canvas, HEIGHT, "Copy the answer", move |button| {
+    let copy = Button::new(main, canvas, HEIGHT, says, move |button| {
         tell(Touch::Copy(text.clone()));
         button.show("checkmark");
     });

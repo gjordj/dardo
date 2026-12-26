@@ -9,6 +9,7 @@ use std::collections::BTreeSet;
 use std::sync::LazyLock;
 
 use dardo_kernel::Platform;
+use dardo_language::Texts;
 use dardo_lines::apps::is_browser;
 use dardo_lines::keys::has_line_break;
 use dardo_lines::way::titles;
@@ -18,13 +19,13 @@ use dardo_text::text::prefix;
 use dardo_text::tongue::Tongue;
 use regex::Regex;
 
+use crate::buttons::{self, BUTTONS, Kind, Named};
 use crate::combos::Combos;
 use crate::effect::{Effect, Effects};
 use crate::fields::{is_mail, is_password, is_row, is_terminal, keeps_return, reader, takes_text};
 use crate::keys::{Held, is_delete_key, is_focus_key, keys_of};
 use crate::linear::build;
 use crate::payment::{costs_more_than_a_sum, paid_by};
-use crate::phrases::{self as says, BUTTONS, Named, Phrase};
 use crate::sum::Money;
 use crate::words::{amount, effects, is_for_a_message, only_words, what_goes};
 
@@ -44,31 +45,19 @@ const GRAVE: [Effect; 5] = [
 
 /// For whoever has not said yet that the money may go: what to say.
 pub fn to_pay(tongue: Tongue) -> String {
-    with_what_pays(says::TO_PAY, tongue)
-}
-
-/// The words that money goes by, for whoever reads the phrase.
-pub(crate) fn with_what_pays(phrase: Phrase, tongue: Tongue) -> String {
-    tongue.pick(phrase).replace("{pays}", tongue.to_say().pays)
-}
-
-/// For whoever comes back to a payment that is gone ([`Reply::Gone`]).
-///
-/// [`Reply::Gone`]: crate::Reply::Gone
-pub fn nothing_paid(tongue: Tongue) -> &'static str {
-    tongue.pick(says::NOTHING_PAID)
+    let texts = tongue.texts();
+    texts.asks.to_pay(&texts.writing.quoted(tongue.to_say().pays))
 }
 
 /// Before the question about a payment that can be the second one. `pressed`: see
 /// [`AskedFor::with_a_payment`].
 ///
 /// [`AskedFor::with_a_payment`]: crate::AskedFor::with_a_payment
-pub(crate) fn may_be_paid(pressed: &str, tongue: Tongue) -> String {
-    let pressed = match pressed {
-        "" => tongue.pick(says::SOMETHING).to_owned(),
-        name => tongue.quote(&short(name, NAME_CHARS)),
-    };
-    tongue.pick(says::MAY_BE_PAID).replace("{}", &pressed)
+pub(crate) fn may_be_paid(pressed: &str, texts: &Texts) -> String {
+    match pressed {
+        "" => texts.asks.may_be_paid_unnamed.into(),
+        name => texts.asks.may_be_paid(&texts.writing.quoted(&short(name, NAME_CHARS))),
+    }
 }
 
 /// What stands beside the sum on the card of a payment. `before`: the one that they said yes to. Where
@@ -77,13 +66,17 @@ pub(crate) fn beside_the_sum(
     sum: Option<&str>,
     before: Option<&str>,
     program: Option<&str>,
-    tongue: Tongue,
+    texts: &Texts,
 ) -> Option<String> {
-    let before = before.filter(|before| sum != Some(before)).map(|it| (says::BEFORE, it));
-    let program = program.filter(|_| sum.is_some()).map(|it| (says::ASKED_BY, it));
-    let words = |(phrase, it): (Phrase, &str)| tongue.pick(phrase).replace("{}", it);
-    let words: Vec<String> = before.into_iter().chain(program).map(words).collect();
-    (!words.is_empty()).then(|| words.join(". "))
+    let says = &texts.payment;
+    let before = before.filter(|before| sum != Some(before));
+    let program = program.filter(|_| sum.is_some());
+    Some(match (before, program) {
+        (Some(before), Some(program)) => says.before_and_asked_by(before, program),
+        (Some(before), None) => says.before(before),
+        (None, Some(program)) => says.asked_by(program),
+        (None, None) => return None,
+    })
 }
 
 /// A line in its turn, and what is known about it.
@@ -104,36 +97,38 @@ pub(crate) struct Line<'a> {
     pub app: Option<&'a str>,
     /// What the window in front shows, once somebody has asked for that.
     pub listed: &'a [Element],
-    pub tongue: Tongue,
+    /// What they are told it in.
+    pub texts: &'static Texts,
 }
 
 impl Line<'_> {
     pub(crate) fn in_words(&self) -> String {
+        let asks = &self.texts.asks;
         if let Some(words) = self.shortcut() {
             return words;
         }
         if self.may(Effect::Itself) {
-            return self.changes_itself() + &self.say(says::IN_DARDO);
+            return asks.in_dardo(&self.changes_itself());
         }
         if let Some(line) = self.runs.map(clean).filter(|line| !line.trim().is_empty()) {
-            return self.text(says::RUN, line.trim());
+            return asks.run(&self.text(line.trim()));
         }
         match &self.cmd.verb {
             Verb::Type(text) | Verb::Use(_, Deed::Type(text)) => self.types(text),
             Verb::Press(_) | Verb::Hold(Hold::Key(_)) => self.presses_a_key(),
-            Verb::Open { name, .. } => self.name(says::OPEN, name),
-            Verb::Drag { .. } => self.to_it(says::DROP),
+            Verb::Open { name, .. } => asks.open(&self.name(name)),
+            Verb::Drag { .. } => self.to_it(|it| asks.drop(it)),
             Verb::Click {
                 button: Button::Right, ..
-            } => self.to_it(says::OPEN_MENU),
+            } => self.to_it(|it| asks.open_menu(it)),
             Verb::Click { .. } | Verb::Double(_) | Verb::Use(_, Deed::Press) => self.presses(),
             // Its app may not say what is there, and the line does.
             Verb::Choose(way) => match self.on {
                 Some(_) => self.presses(),
-                None => self.name(says::PRESS, titles(way).last().copied().unwrap_or(way)),
+                None => asks.press(&self.name(titles(way).last().copied().unwrap_or(way))),
             },
             Verb::Hold(Hold::Mouse(_)) | Verb::Release(_) => self.presses(),
-            _ => self.say(says::GO_ON),
+            _ => asks.go_on.into(),
         }
     }
 
@@ -149,54 +144,61 @@ impl Line<'_> {
             () if does.contains(&Effect::Closes) => self.closes(&keys),
             () if does.contains(&Effect::Deletes) => self.deletes(&keys),
             () if does.contains(&Effect::Sends) => self.sends(),
-            () => self.say(says::OPEN_RUN),
+            () => self.texts.asks.open_run.into(),
         })
     }
 
     fn closes(&self, keys: &BTreeSet<String>) -> String {
         let (has, is_mac) = (|key: &str| keys.contains(key), self.platform == Platform::Macos);
         let is_tab = (has("w") || has("control")) && !has("shift");
-        match self.app {
-            Some(app) if has("q") => self.fill(says::QUIT, &short(app, NAME_CHARS)),
-            None if has("q") => self.say(says::QUIT_THIS),
-            _ if is_mac && has("option") => self.say(says::CLOSE_WINDOWS),
-            Some(app) if is_tab && is_browser(app) => self.say(says::CLOSE_TAB),
-            _ => self.say(says::CLOSE_WINDOW),
-        }
+        let asks = &self.texts.asks;
+        let closes = match self.app {
+            Some(app) if has("q") => return asks.quit(&short(app, NAME_CHARS)),
+            None if has("q") => asks.quit_this,
+            _ if is_mac && has("option") => asks.close_windows,
+            Some(app) if is_tab && is_browser(app) => asks.close_tab,
+            _ => asks.close_window,
+        };
+        closes.into()
     }
 
     fn deletes(&self, keys: &BTreeSet<String>) -> String {
-        match self.on {
-            _ if self.app == Some("Finder") && keys.contains("shift") => self.say(says::EMPTY_TRASH),
-            Some(field) if takes_text(field) => self.say(says::DELETE_TEXT),
+        let asks = &self.texts.asks;
+        let deletes = match self.on {
+            _ if self.app == Some("Finder") && keys.contains("shift") => asks.empty_trash,
+            Some(field) if takes_text(field) => asks.delete_text,
             // A list has a name of its own, and what is selected in it another.
-            Some(row) if is_row(row) && !row.name().is_empty() => self.name(says::DELETE, row.name()),
-            _ => self.say(says::DELETE_SELECTED),
-        }
+            Some(row) if is_row(row) && !row.name().is_empty() => return asks.delete(&self.name(row.name())),
+            _ => asks.delete_selected,
+        };
+        deletes.into()
     }
 
     /// What is written goes out.
     fn sends(&self) -> String {
+        let asks = &self.texts.asks;
         let Some(field) = self.on.filter(|on| is_written_in(on)) else {
-            return self.say(says::SEND_IT);
+            return asks.send_it.into();
         };
         if let Some(who) = reader(field) {
-            return self.name(says::SEND_MESSAGE_TO, who);
+            return asks.send_message_to(&self.name(who));
         }
-        match field.name() {
-            _ if is_password(field) => self.say(says::SIGN_IN),
-            _ if is_terminal(field) => self.say(says::RUN_WRITTEN),
-            _ if is_mail(field) => self.say(says::SEND_MAIL),
-            name if keeps_return(field) || is_for_a_message(name) => self.say(says::SEND_MESSAGE),
-            "" => self.say(says::SEND_IT),
-            name => self.name(says::SEND_WRITTEN, name),
-        }
+        let sends = match field.name() {
+            _ if is_password(field) => asks.sign_in,
+            _ if is_terminal(field) => asks.run_written,
+            _ if is_mail(field) => asks.send_mail,
+            name if keeps_return(field) || is_for_a_message(name) => asks.send_message,
+            "" => asks.send_it,
+            name => return asks.send_written(&self.name(name)),
+        };
+        sends.into()
     }
 
     fn types(&self, text: &str) -> String {
+        let asks = &self.texts.asks;
         // Whoever looks over their shoulder reads it, too.
         if self.on.is_some_and(is_password) {
-            return self.say(says::TYPE_PASSWORD);
+            return asks.type_password.into();
         }
         let sends = has_line_break(text) && self.may(Effect::Sends);
         let text = clean(text);
@@ -206,30 +208,31 @@ impl Line<'_> {
             "" => return self.presses(),
             _ => {}
         }
-        let mut words = self.text(says::TYPE, &text);
+        let mut words = asks.types(&self.text(&text));
         if let Some(name) = self.on.map(Element::name).filter(|name| !name.is_empty()) {
-            words += &self.name(says::IN, name);
+            words = asks.in_place(&words, &self.name(name));
         }
         if sends {
-            words += &self.say(says::AND_SEND);
+            words = asks.and_send(&words);
         }
         words
     }
 
     /// A switch says how it is now.
     fn changes_itself(&self) -> String {
+        let asks = &self.texts.asks;
         if let Verb::Type(text) = &self.cmd.verb {
             return self.types(text);
         }
         let Some(on) = self.on.filter(|on| !on.name().is_empty()) else {
-            return self.say(says::PRESS_UNNAMED);
+            return asks.press_unnamed.into();
         };
-        let phrase = match on.is_on() {
-            Some(true) => says::TURN_OFF,
-            Some(false) => says::TURN_ON,
-            None => says::PRESS,
-        };
-        self.name(phrase, on.name())
+        let it = self.name(on.name());
+        match on.is_on() {
+            Some(true) => asks.turn_off(&it),
+            Some(false) => asks.turn_on(&it),
+            None => asks.press(&it),
+        }
     }
 
     /// It is for whatever has the keys.
@@ -238,29 +241,31 @@ impl Line<'_> {
             _ if is_delete_key(self.cmd) => self.deletes(&self.held.with_line(self.cmd)),
             Some(field) if self.cmd.presses_return() && is_written_in(field) => self.sends(),
             _ if is_focus_key(self.cmd) => self.presses(),
-            _ => self.say(says::SHORTCUT),
+            _ => self.texts.asks.shortcut.into(),
         }
     }
 
     fn presses(&self) -> String {
+        let asks = &self.texts.asks;
         let Some(on) = self.on else { return self.unnamed() };
         if let Some(words) = self.does_by_name(on) {
             return words;
         }
-        let mut words = match on.name() {
+        let words = match on.name() {
             "" if on.ancestor.is_empty() => self.unnamed(),
-            "" => self.name(says::PRESS_NEAR, &on.ancestor),
-            name => self.name(says::PRESS, name),
+            "" => asks.press_near(&self.name(&on.ancestor)),
+            name => asks.press(&self.name(name)),
         };
-        if !on.dialog.is_empty() {
-            words += &self.name(says::IN, &on.dialog);
-        }
+        let words = match &*on.dialog {
+            "" => words,
+            dialog => asks.in_place(&words, &self.name(dialog)),
+        };
         // What only the window shows is on their card, and whoever cannot see that hears it.
         let is_new = |sum: &String| !self.listed.is_empty() && !words.contains(sum);
-        if let Some(sum) = paid_by(on, self.listed).amount.filter(is_new) {
-            words += &self.fill(says::FOR, &sum);
+        match paid_by(on, self.listed).amount.filter(is_new) {
+            Some(sum) => asks.for_amount(&sum, &words),
+            None => words,
         }
-        words
     }
 
     /// What a button does whose name says only that. `None`: it says more, or
@@ -294,61 +299,57 @@ impl Line<'_> {
             }
         }
         let about = match button.does {
-            Effect::Deletes => what_goes(&on.dialog).map(|name| self.tongue.quote(&short(name, NAME_CHARS))),
+            Effect::Deletes => what_goes(&on.dialog).map(|name| self.texts.writing.quoted(&short(name, NAME_CHARS))),
             Effect::Pays => payment.amount,
             _ => amount(on.name()).map(str::to_owned),
         };
-        Some(match about {
-            Some(about) => self.fill(button.about, &about),
-            None if button.says == says::SEND_IT && is_mail(on) => self.say(says::SEND_MAIL),
-            None => self.say(button.says),
-        })
+        let kind = match button.is {
+            Kind::Send if is_mail(on) => Kind::SendMail,
+            kind => kind,
+        };
+        Some(kind.told(about.as_deref(), &self.texts.asks))
     }
 
     /// What it costs and who gets it, when both are known.
     fn pays_them(&self, Payment { amount, to, .. }: &Payment) -> Option<String> {
-        let who = self.tongue.quote(to.as_deref()?);
-        Some(self.fill(says::PAY_TO, amount.as_deref()?).replace("{who}", &who))
+        let who = self.texts.writing.quoted(to.as_deref()?);
+        Some(self.texts.asks.pay_to(amount.as_deref()?, &who))
     }
 
     /// Nobody knows what is there, only what they asked for.
     fn unnamed(&self) -> String {
-        self.say(match () {
-            () if self.may(Effect::Pays) => says::MAY_PAY,
-            () if self.may(Effect::Deletes) => says::MAY_DELETE,
-            () if self.may(Effect::Sends) && self.cmd.presses_return() => says::SEND_IT,
-            () if self.may(Effect::Sends) => says::MAY_SEND,
-            () if self.cmd.presses_return() => says::CONFIRM,
-            () => says::PRESS_UNNAMED,
-        })
+        let asks = &self.texts.asks;
+        let does = match () {
+            () if self.may(Effect::Pays) => asks.may_pay,
+            () if self.may(Effect::Deletes) => asks.may_delete,
+            () if self.may(Effect::Sends) && self.cmd.presses_return() => asks.send_it,
+            () if self.may(Effect::Sends) => asks.may_send,
+            () if self.cmd.presses_return() => asks.confirm,
+            () => asks.press_unnamed,
+        };
+        does.into()
     }
 
     fn may(&self, effect: Effect) -> bool {
         self.does.is_some_and(|does| does.contains(&effect))
     }
 
-    fn to_it(&self, phrase: Phrase) -> String {
+    /// `does`: what is done to it, by its name.
+    fn to_it(&self, does: impl Fn(&str) -> String) -> String {
         match self.on.map(Element::name) {
-            Some(name) if !name.is_empty() => self.name(phrase, name),
+            Some(name) if !name.is_empty() => does(&self.name(name)),
             _ => self.unnamed(),
         }
     }
 
-    fn name(&self, phrase: Phrase, name: &str) -> String {
+    /// In its quotes, as all that is not in our words.
+    fn name(&self, name: &str) -> String {
         let most = if self.costs { MONEY_CHARS } else { NAME_CHARS };
-        self.fill(phrase, &self.tongue.quote(&short(name, most)))
+        self.texts.writing.quoted(&short(name, most))
     }
 
-    fn text(&self, phrase: Phrase, text: &str) -> String {
-        self.fill(phrase, &self.tongue.quote(&short(text, TEXT_CHARS)))
-    }
-
-    fn fill(&self, phrase: Phrase, what: &str) -> String {
-        self.say(phrase).replace("{}", what)
-    }
-
-    fn say(&self, phrase: Phrase) -> String {
-        self.tongue.pick(phrase).to_owned()
+    fn text(&self, text: &str) -> String {
+        self.texts.writing.quoted(&short(text, TEXT_CHARS))
     }
 }
 
@@ -366,13 +367,13 @@ pub(crate) fn named(name: &str) -> Option<&'static Named> {
 
 /// It says yes to what stands beside it, and nothing else.
 pub(crate) fn is_a_yes(name: &str) -> bool {
-    static AGREES: LazyLock<Regex> = LazyLock::new(|| whole(says::AGREES));
+    static AGREES: LazyLock<Regex> = LazyLock::new(|| whole(buttons::AGREES));
     AGREES.is_match(name)
 }
 
 /// The whole name is one of these, with a yes before it or a "now" behind it.
 fn whole(names: &str) -> Regex {
-    let (yes, now) = (says::BEFORE_IT, says::AFTER_IT);
+    let (yes, now) = (buttons::BEFORE_IT, buttons::AFTER_IT);
     build(&format!("^(?:(?:{yes}) )?(?:{names})(?: (?:{now}))*$"))
 }
 
@@ -391,7 +392,8 @@ mod tests {
 
     /// In English and in Spanish.
     fn said(line: Line) -> [String; 2] {
-        [Tongue::English, Tongue::Spanish].map(|tongue| Line { tongue, ..line }.in_words())
+        let texts = [Tongue::ENGLISH, Tongue::SPANISH].map(Tongue::texts);
+        texts.map(|texts| Line { texts, ..line }.in_words())
     }
 
     fn on<'a>(cmd: &'a Command, on: Option<&'a Element>, does: &'a Effects, held: &'a Held) -> Line<'a> {
@@ -405,7 +407,7 @@ mod tests {
             platform: Platform::Macos,
             app: None,
             listed: &[],
-            tongue: Tongue::default(),
+            texts: Tongue::default().texts(),
         }
     }
 
@@ -822,7 +824,7 @@ mod tests {
             ("Delete", "Delete it?", "Delete it", "Lo borro"),
             ("Vaciar papelera", "", "Empty the trash", "Vacío la papelera"),
             ("Iniciar sesión", "", "Sign in", "Inicio sesión"),
-            ("Unsubscribe", "", "Cancel the subscription", "Te doy de baja"),
+            ("Unsubscribe", "", "End the subscription", "Te doy de baja"),
             // They agree to what the dialog says.
             ("OK", "¿Eliminar “a.pdf”?", "Delete “a.pdf”", "Borro «a.pdf»"),
             ("Confirm", "Pay €20 to Ana", "Pay €20 to “Ana”", "Pago €20 a «Ana»"),

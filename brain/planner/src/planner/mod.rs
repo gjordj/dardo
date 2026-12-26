@@ -15,7 +15,6 @@ use std::time::Duration;
 use dardo_kernel::job::unless;
 use dardo_kernel::online::Online;
 use dardo_kernel::{Decider, Frame, Model};
-use dardo_text::tongue::Tongue;
 use serde_json::json;
 use tokio::time::Instant;
 
@@ -95,10 +94,9 @@ impl Planner {
             .unwrap_or_else(Outcome::Stopped);
         self.runner.let_go().await;
         self.runner.update_clocks();
-        self.parts().journal.note(
-            "run",
-            json!({"ended": outcome.as_str(), "problem": outcome.problem(Tongue::English)}),
-        );
+        self.parts()
+            .journal
+            .note("run", json!({"ended": outcome.as_str(), "why": outcome.why()}));
         outcome
     }
 
@@ -135,7 +133,7 @@ impl Planner {
             self.minds.online.comes().await;
             let frames = match self.frames().await {
                 Ok(frames) => frames,
-                Err(why) => return Break(Outcome::failed(why)),
+                Err(why) => return Break(Outcome::Unseen(why)),
             };
             match self.ask(n, &frames, maybe_done && !tried.any()).await {
                 Ok(true) => break frames.last().cloned(),
@@ -148,7 +146,7 @@ impl Planner {
                 Err(Cut::Failed(_, 0)) if !self.minds.online.is() => {}
                 Err(Cut::Failed(error, lines)) => {
                     if lines > 0 || !self.worth_another_try(&error, &mut tried).await {
-                        return Break(self.call_failed(&error, &tried));
+                        return Break(Outcome::Failed(error));
                     }
                 }
             }

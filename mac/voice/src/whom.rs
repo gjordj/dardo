@@ -1,6 +1,7 @@
 //! Whom they talk to when a program uses a microphone, if it is anybody.
 
 use std::ffi::OsStr;
+use std::fmt;
 use std::path::Path;
 
 /// macOS keeps these open by itself, and nobody talks to anybody then: they
@@ -24,10 +25,29 @@ const PHONES: [&str; 2] = ["CoreSimulator", "XCTestDevices"];
 /// The calls of FaceTime and of the iPhone. They go on without their app.
 const CALLS: [&str; 2] = ["avconferenced", "callservicesd"];
 
-/// By the name that they know. `program`: the file of it. `owner`: that of the
-/// program it works for, which may be the same one. `name`: what an app calls
-/// itself.
-pub fn whom(program: &Path, owner: &Path, name: impl FnOnce(&Path) -> Option<String>) -> Option<String> {
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Whom {
+    /// By the name that they know.
+    App(String),
+    /// Who has no name for them.
+    SomeApp,
+    Call,
+}
+
+/// For the diary.
+impl fmt::Display for Whom {
+    fn fmt(&self, to: &mut fmt::Formatter<'_>) -> fmt::Result {
+        to.write_str(match self {
+            Whom::App(name) => name,
+            Whom::SomeApp => "Another app",
+            Whom::Call => "A call",
+        })
+    }
+}
+
+/// `program`: the file of it. `owner`: that of the program it works for, which may
+/// be the same one. `name`: what an app calls itself.
+pub fn whom(program: &Path, owner: &Path, name: impl FnOnce(&Path) -> Option<String>) -> Option<Whom> {
     let is_one_of = |files: &[&str]| files.iter().any(|file| program.ends_with(file));
     let is_tried = program
         .iter()
@@ -36,14 +56,14 @@ pub fn whom(program: &Path, owner: &Path, name: impl FnOnce(&Path) -> Option<Str
         return None;
     }
     if is_one_of(&CALLS) {
-        return Some("A call".into());
+        return Some(Whom::Call);
     }
     // A helper has an app of its own inside the one that they know.
     let is_app = |path: &&Path| path.extension() == Some(OsStr::new("app"));
     let app = owner.ancestors().filter(is_app).last();
     let file = |app: &Path| Some(app.file_stem()?.to_string_lossy().into_owned());
     let name = app.and_then(|app| name(app).or_else(|| file(app)));
-    Some(name.unwrap_or_else(|| "Another app".into()))
+    Some(name.map_or(Whom::SomeApp, Whom::App))
 }
 
 #[cfg(test)]
@@ -57,7 +77,7 @@ mod tests {
                              com.apple.WebKit.GPU.xpc/Contents/MacOS/com.apple.WebKit.GPU";
 
     /// Zoom is the one whose file has another name.
-    fn whom(program: &str, owner: &str) -> Option<String> {
+    fn whom(program: &str, owner: &str) -> Option<Whom> {
         let name = |app: &Path| app.ends_with("zoom.us.app").then(|| "Zoom".into());
         super::whom(Path::new(program), Path::new(owner), name)
     }
@@ -79,24 +99,24 @@ mod tests {
                 "Terminal",
             ),
         ] {
-            assert_eq!(whom(program, owner).as_deref(), Some(name), "{program}");
+            assert_eq!(whom(program, owner), Some(Whom::App(name.into())), "{program}");
         }
         let zoom = "/Applications/zoom.us.app/Contents/MacOS/zoom.us";
-        assert_eq!(whom(zoom, zoom).as_deref(), Some("Zoom"));
+        assert_eq!(whom(zoom, zoom), Some(Whom::App("Zoom".into())));
     }
 
     #[test]
     fn what_has_no_app_is_a_call_or_another_app() {
-        for (program, name) in [
-            ("/usr/libexec/avconferenced", "A call"),
+        for (program, who) in [
+            ("/usr/libexec/avconferenced", Whom::Call),
             (
                 "/System/Library/PrivateFrameworks/TelephonyUtilities.framework/callservicesd",
-                "A call",
+                Whom::Call,
             ),
-            ("/usr/libexec/replayd", "Another app"),
-            (WEB_PAGES, "Another app"),
+            ("/usr/libexec/replayd", Whom::SomeApp),
+            (WEB_PAGES, Whom::SomeApp),
         ] {
-            assert_eq!(whom(program, program).as_deref(), Some(name), "{program}");
+            assert_eq!(whom(program, program), Some(who), "{program}");
         }
     }
 
@@ -115,7 +135,7 @@ mod tests {
             assert_eq!(whom(program, program), None, "{program}");
         }
         let own = "/Applications/Sound.app/Contents/MacOS/Sound";
-        assert_eq!(whom(own, own).as_deref(), Some("Sound"), "that is an app");
+        assert_eq!(whom(own, own), Some(Whom::App("Sound".into())), "that is an app");
     }
 
     #[test]

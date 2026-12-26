@@ -29,7 +29,8 @@ const LIST: [(Window, &str, f64); 8] = [
 ];
 const SEARCH: &str = "Search your history";
 /// As AppKit writes the arrows, and Esc.
-const RIGHT: &str = "\u{F703}";
+pub const LEFT: &str = "\u{F702}";
+pub const RIGHT: &str = "\u{F703}";
 const DOWN: &str = "\u{F701}";
 const UP: &str = "\u{F700}";
 const ESC: &str = "\u{1B}";
@@ -50,7 +51,7 @@ fn turn(stage: &Stage, page: &str) {
 }
 
 /// From the left and from the top of the window, and how wide and how high.
-fn place(view: &NSView) -> [f64; 4] {
+pub fn place(view: &NSView) -> [f64; 4] {
     let there = view.convertRect_toView(view.bounds(), None);
     let window = view.window().expect("it is in one").frame().size;
     [
@@ -61,7 +62,7 @@ fn place(view: &NSView) -> [f64; 4] {
     ]
 }
 
-fn middle([left, top, wide, high]: [f64; 4]) -> [f64; 2] {
+pub fn middle([left, top, wide, high]: [f64; 4]) -> [f64; 2] {
     [left + wide / 2.0, top + high / 2.0]
 }
 
@@ -78,7 +79,7 @@ fn clicked(window: &NSWindow, [left, top]: [f64; 2]) -> Retained<NSView> {
     all.hitTest(there).expect("somebody gets it")
 }
 
-fn key(writes: &str, held: NSEventModifierFlags) -> Retained<NSEvent> {
+pub fn key(writes: &str, held: NSEventModifierFlags) -> Retained<NSEvent> {
     let code = if writes == ESC { 53 } else { 0 };
     let writes = NSString::from_str(writes);
     let event = NSEvent::keyEventWithType_location_modifierFlags_timestamp_windowNumber_context_characters_charactersIgnoringModifiers_isARepeat_keyCode(

@@ -1,9 +1,9 @@
 //! How a task ended: for the user, for the task list and for the tasks after it.
 
 use dardo_data::End;
-use dardo_gate::nothing_paid;
 use dardo_kernel::redact::redact;
 use dardo_kernel::{Platform, egress};
+use dardo_language::Texts;
 use dardo_live::Failure;
 use dardo_planner::Outcome;
 use dardo_text::text::{len, prefix, squash};
@@ -27,7 +27,8 @@ impl Planning {
     /// How it ended, for the user and the task list. `left`: what they are told of a list that
     /// was broken off with it.
     pub(super) fn report(&self, task: u64, outcome: &Outcome, model: &str, left: Option<String>) -> Ending {
-        let Some(problem) = outcome.problem(self.place.tongue()) else {
+        let texts = self.place.texts();
+        let Some(problem) = outcome.problem(texts) else {
             let words = outcome.words().unwrap_or(outcome.as_str());
             self.place.board.note(task, words);
             return match outcome {
@@ -35,19 +36,20 @@ impl Planning {
                 _ => Ending::Done,
             };
         };
-        let message = match outcome.is_late() {
-            true => with_hint(&problem, self.slow_model_hint(model)),
-            false => problem,
+        let hint = self.slow_model_hint(model).filter(|_| outcome.is_late());
+        let message = match hint {
+            Some(hint) => with_hint(&problem, hint, texts),
+            None => problem,
         };
         let failure = Failure::because(&message);
         let failure = match left {
-            Some(left) => failure.with(&left),
+            Some(left) => failure.with(&left, texts),
             None => failure,
         };
         // Never to be read as a success.
         let note = match outcome {
             Outcome::Unverified { claim, .. } if !claim.is_empty() => {
-                prefix(&format!("Not verified: {}", squash(&redact(claim))), MAX_MESSAGE).to_owned()
+                prefix(&texts.gave_up.not_verified(&squash(&redact(claim))), MAX_MESSAGE).to_owned()
             }
             _ => failure.what.clone(),
         };
@@ -71,7 +73,7 @@ impl Planning {
     pub(super) fn paid_nothing(&self, task: u64, title: &str) -> Ending {
         let place = &self.place;
         place.paid_nothing();
-        self.did_not_work(task, title, &Failure::because(nothing_paid(place.tongue())))
+        self.did_not_work(task, title, &Failure::because(place.texts().asks.nothing_paid))
     }
 
     /// The same, for the record. `stop`: why it had to stop, if it had to.
@@ -101,17 +103,13 @@ impl Planning {
 
     /// What helps when a model on this computer takes too long. A screenshot
     /// is a lot of work for a small one.
-    fn slow_model_hint(&self, model: &str) -> &'static str {
-        if !egress::is_local(egress::Job::Planner, model, &self.place.config) {
-            return "";
-        }
-        match self.place.terms.platform {
-            Platform::Linux => {
-                " The model on this computer is too slow for this screenshot size: start the Linux client with \
-                 --max-width 1280 to send smaller screenshots, or pick a smaller model."
-            }
-            _ => " The model on this computer is too slow: pick a smaller model.",
-        }
+    fn slow_model_hint(&self, model: &str) -> Option<&'static str> {
+        let (place, says) = (&self.place, &self.place.texts().gave_up);
+        let hint = match place.terms.platform {
+            Platform::Linux => says.slow_model_on_linux,
+            _ => says.slow_model,
+        };
+        egress::is_local(egress::Job::Planner, model, &place.config).then_some(hint)
     }
 }
 
@@ -126,8 +124,9 @@ fn result(outcome: &Outcome, said: &str) -> String {
 }
 
 /// The hint is never cut.
-fn with_hint(message: &str, hint: &str) -> String {
-    format!("{}{hint}", prefix(message, MAX_MESSAGE - len(hint)))
+fn with_hint(message: &str, hint: &str, texts: &Texts) -> String {
+    let rest = MAX_MESSAGE.saturating_sub(len(hint) + 1);
+    texts.writing.sentences(prefix(message, rest), hint)
 }
 
 #[cfg(test)]

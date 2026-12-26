@@ -1,6 +1,7 @@
 //! What there is to show, as a value.
 
 use std::borrow::Cow;
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -16,7 +17,7 @@ use crate::list::List;
 use crate::mood::{Mood, Moods};
 use crate::notice::Notice;
 use crate::payment::Paying;
-use crate::plan::Plan;
+use crate::plan::{Plan, ToDo, ends};
 use crate::question::Question;
 use crate::small::{Sight, Small};
 use crate::their_list::TheirList;
@@ -44,6 +45,9 @@ pub struct Scene {
     pub(crate) hint: Option<Bubble>,
     /// The last one, also when nobody sees it any more.
     pub(crate) plan: Option<Plan>,
+    /// The first and the last words of those that they had closed when another one took their
+    /// place.
+    pub(crate) closed_plans: BTreeSet<[String; 2]>,
     /// What the user has to do. `None`: nobody has said it yet.
     pub(crate) to_do: Option<TheirList>,
     /// They do not want to see now what is small in the corner.
@@ -199,6 +203,22 @@ impl Scene {
         if let Some(plan) = &mut self.plan {
             plan.user_begins();
         }
+    }
+
+    /// This list comes now, with so many of it done. One that they have closed is remembered
+    /// when it makes room for another: messages are open for their yes, and that is no wish to
+    /// see the first one again. Returns whether this is such a one, and is back.
+    pub(crate) fn makes_room_for(&mut self, steps: &[ToDo], done: usize) -> bool {
+        let Some(ends) = ends(steps) else {
+            return false;
+        };
+        let there = self.plan.as_ref();
+        // One with nothing done can be what they ask for now, once more. That they see.
+        let goes_on = done > 0 || there.is_some_and(Plan::came_between);
+        let was_closed = self.closed_plans.remove(&ends);
+        let closed = there.filter(|plan| plan.is_put_away()).and_then(Plan::ends);
+        self.closed_plans.extend(closed.filter(|closed| *closed != ends));
+        was_closed && goes_on
     }
 
     pub(crate) fn close_plan(&mut self) {

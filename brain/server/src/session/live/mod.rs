@@ -75,7 +75,6 @@ impl LiveMode {
             let parts = LiveParts {
                 finder: this.finder(&spec),
                 platform: place.terms.platform,
-                tongue: place.tongue(),
                 speak,
                 ours: place.terms.ours,
                 past: this.planning.memory.past.clone(),

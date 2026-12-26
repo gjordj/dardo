@@ -8,6 +8,8 @@ pub enum Hold {
     NoAccess,
     /// Some program takes a password, and an app did not say what has the keys.
     FocusUnknown,
+    /// Nobody types a password. The app has a field that can be read, and did not say in time where that is.
+    AppIsBusy,
     /// A password field has them, and nobody knows where it is.
     NoBounds,
     /// A web page has them and does not say which of its fields.
@@ -28,6 +30,10 @@ impl Hold {
             Hold::NoAccess => "frame held: Accessibility is off, so password fields cannot be hidden",
             Hold::FocusUnknown => {
                 "frame held: something asks for a password and does not say where; escape, open and tab work meanwhile"
+            }
+            Hold::AppIsBusy => {
+                "frame held: the app in front is busy and has a field that nobody may see; it is looked at again as soon \
+                 as it answers"
             }
             Hold::NoBounds => "frame held: focused password field has no bounds",
             Hold::PageUnknown => "frame held: the focused field in a web page could not be checked",
@@ -51,9 +57,10 @@ mod tests {
 
     use super::*;
 
-    const ALL: [Hold; 8] = [
+    const ALL: [Hold; 9] = [
         Hold::NoAccess,
         Hold::FocusUnknown,
+        Hold::AppIsBusy,
         Hold::NoBounds,
         Hold::PageUnknown,
         Hold::PageTooLarge,

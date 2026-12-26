@@ -10,20 +10,14 @@ use dardo_kernel::redact::redact;
 use dardo_kernel::{Job, Recognizer, SpeechError};
 use dardo_protocol::brain::{Point, Speaker};
 use dardo_protocol::media::RATE;
-use dardo_protocol::{ErrorEvent, ev};
 use dardo_speech::{EarlyTranscriber, OnePhrase};
-use dardo_text::text::{len, prefix};
 use tokio::time::Instant;
 
 use super::client::Client;
-use super::wire::Wire;
+use super::unheard::Unheard;
 
 const LONGEST: Duration = Duration::from_secs(120);
 const MAX_SAMPLES: usize = RATE as usize * LONGEST.as_secs() as usize;
-/// The app shows one short line over the screen.
-const OVERLAY: usize = 40;
-/// Of an error the app shows as one about speech.
-pub const CODE: &str = "audio";
 
 pub struct Talk {
     speech: Rc<dyn Recognizer>,
@@ -41,7 +35,7 @@ pub struct Talk {
 }
 
 /// Hears when the user was through, and why nobody could read what they said.
-pub type Unread = Rc<dyn Fn(Instant, &str)>;
+pub type Unread = Rc<dyn Fn(Instant, Unheard)>;
 
 /// What the user can mean by what they said.
 #[derive(Debug, Default)]
@@ -119,25 +113,27 @@ impl Talk {
     /// The user let the keys go. `pointer`: where they pointed then.
     pub fn end(&self, pointer: Option<Point>) {
         let mut recording = self.recording.take();
-        let (wire, ended) = (&self.client.wire, Instant::now());
-        if recording.too_long {
+        let ended = Instant::now();
+        let nobody_heard = |why| {
             self.client.misheard();
-            let why = format!("Over {} s. Say it in parts.", LONGEST.as_secs());
-            (self.unread)(ended, &why);
-            return tell(wire, &why, "Nothing was sent.", false);
+            (self.unread)(ended, why);
+        };
+        if recording.too_long {
+            return nobody_heard(Unheard::Failed(SpeechError::TooLong {
+                service: "push to talk".into(),
+                seconds: LONGEST.as_secs_f64(),
+                limit: LONGEST.as_secs_f64(),
+            }));
         }
         // A second request can end while the first is still transcribed, and a
         // short press ends before the microphone has started.
         let mut transcribing = self.transcribing.borrow_mut();
         if transcribing.as_ref().is_some_and(|job| !job.is_finished()) {
-            const WHY: &str = "Still transcribing, try again";
-            self.client.misheard();
-            (self.unread)(ended, WHY);
-            return wire.error("audio_busy", WHY);
+            self.client.misses_it();
+            return (self.unread)(ended, Unheard::StillBusy);
         }
         if recording.samples.is_empty() {
-            self.client.misheard();
-            return wire.error("audio_empty", "No audio: hold the talk keys");
+            return nobody_heard(Unheard::NoSound);
         }
         let question = recording.asked.take();
         self.about.replace(Some(About {
@@ -146,20 +142,19 @@ impl Talk {
             pointer,
             ended: Some(ended),
         }));
+        self.client.falls_silent();
         let client = self.client.clone();
         let (said, unread) = (self.said.clone(), self.unread.clone());
         *transcribing = Some(Job::spawn(async move {
             match words(recording).await {
                 Ok(words) => said(words),
                 Err(error) => {
-                    // The app may try again with the speech model of the system.
-                    let again = !matches!(error, SpeechError::TooLong { .. });
-                    if !again {
+                    crate::log(&format!("push to talk: {}", redact(&error.to_string())));
+                    let why = Unheard::Failed(error);
+                    if !why.can_be_tried_again() {
                         client.misheard();
                     }
-                    let why = short(&error);
-                    unread(ended, &why);
-                    tell(&client.wire, &why, &error.to_string(), again);
+                    unread(ended, why);
                 }
             }
         }));
@@ -172,7 +167,9 @@ impl Talk {
 
     /// The microphone is for somebody else now.
     pub fn forget(&self) {
-        self.recording.take();
+        if !self.recording.take().samples.is_empty() {
+            self.client.is_understood();
+        }
     }
 
     /// The user stopped everything: also what they said and is not done.
@@ -181,6 +178,7 @@ impl Talk {
         self.about.take();
         if self.transcribing.take().is_some() {
             self.client.wire.talks(Speaker::User, false);
+            self.client.is_understood();
         }
     }
 }
@@ -197,75 +195,36 @@ async fn words(recording: Recording) -> Result<String, SpeechError> {
     }
 }
 
-/// `short` is all the user sees.
-fn tell(wire: &Wire, short: &str, details: &str, again: bool) {
-    crate::log(&format!("push to talk: {short} {}", redact(details)));
-    let error = ErrorEvent {
-        code: CODE.into(),
-        message: short.into(),
-        speech_fallback: again.then_some(true),
-        tried: None,
-    };
-    wire.tell(ev::ERROR, &error);
-}
-
-/// What went wrong, in a line that fits the overlay.
-fn short(error: &SpeechError) -> String {
-    match error {
-        SpeechError::MissingKey { service, .. } => fit([
-            &format!("No key for {service} speech."),
-            "No key for the speech service.",
-        ]),
-        SpeechError::Off => "The talk keys have no speech model.".into(),
-        SpeechError::TooLong { seconds, .. } => format!("Too long ({} s). Say it in parts.", seconds.ceil()),
-        SpeechError::Local(why) => fit([why, "On-device speech failed. Say it again."]),
-        SpeechError::Status(code) => format!("Transcription failed (HTTP {code})."),
-        SpeechError::TimedOut => "Speech service timed out. Try again.".into(),
-        SpeechError::Unreachable => "Cannot reach the speech service.".into(),
-        SpeechError::Network => "Speech service connection failed.".into(),
-        SpeechError::Other(_) => "Transcription failed. Say it again.".into(),
-    }
-}
-
-fn fit<const N: usize>(lines: [&str; N]) -> String {
-    let fits = lines.iter().find(|line| len(line) <= OVERLAY);
-    fits.copied()
-        .unwrap_or_else(|| prefix(lines[N - 1], OVERLAY))
-        .to_owned()
-}
-
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
 
     use dardo_gate::Reply;
     use dardo_kernel::SessionClock;
+    use dardo_kernel::shared::Shared;
     use dardo_kernel::testing::ScriptedRecognizer;
     use dardo_live::NOT_UNDERSTOOD;
     use futures_util::future::join;
-    use serde_json::{Value, json};
-    use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
+    use tokio::sync::mpsc::unbounded_channel;
     use tokio::time::sleep;
 
     use super::*;
-    use crate::session::testing::event;
-    use dardo_kernel::connection::Message;
+    use crate::session::wire::Wire;
 
     struct World {
         talk: Talk,
         client: Rc<Client>,
         said: Rc<RefCell<Vec<String>>>,
         /// Why nobody could read it.
-        unread: Rc<RefCell<Vec<String>>>,
+        unread: Rc<RefCell<Vec<Unheard>>>,
         phrases: Phrases,
-        app: UnboundedReceiver<Message>,
     }
 
     fn world(speech: &Rc<ScriptedRecognizer>, early: bool) -> World {
-        let (out, app) = unbounded_channel();
-        let wire = Rc::new(Wire::new("s".into(), SessionClock::start(), out));
-        let client = Rc::new(Client::new(wire, Arc::default()));
-        let [said, unread] = [(); 2].map(|()| Rc::<RefCell<Vec<String>>>::default());
+        let wire = Wire::new("s".into(), SessionClock::start(), unbounded_channel().0);
+        let client = Rc::new(Client::new(wire.into(), Arc::default(), Shared::default()));
+        let said = Rc::<RefCell<Vec<String>>>::default();
+        let unread = Rc::<RefCell<Vec<Unheard>>>::default();
         let (words, whys) = (said.clone(), unread.clone());
         let phrases = Phrases::default();
         World {
@@ -275,22 +234,12 @@ mod tests {
                 early,
                 client.clone(),
                 Rc::new(move |text| words.borrow_mut().push(text)),
-                Rc::new(move |_, why| whys.borrow_mut().push(why.into())),
+                Rc::new(move |_, why| whys.borrow_mut().push(why)),
             ),
             client,
             said,
             unread,
             phrases,
-            app,
-        }
-    }
-
-    impl World {
-        /// The next one.
-        fn error(&mut self) -> Value {
-            let told = std::iter::from_fn(|| self.app.try_recv().ok()).map(event);
-            let errors = told.filter(|(kind, _)| kind == "error");
-            errors.map(|(_, error)| error).next().unwrap()
         }
     }
 
@@ -360,36 +309,32 @@ mod tests {
     async fn one_recording_at_a_time() {
         let speech = ScriptedRecognizer::saying(["one", "two"]);
         speech.delay.set(Duration::from_secs(2));
-        let mut world = world(&speech, false);
+        let world = world(&speech, false);
         world.talk.end(None);
-        assert_eq!(world.error()["code"], "audio_empty");
+        assert_eq!(world.unread.take(), [Unheard::NoSound]);
         world.talk.hear(&sound(500, true));
         world.talk.end(None);
         world.talk.hear(&sound(500, true));
         world.talk.end(None);
-        assert_eq!(world.error()["code"], "audio_busy");
-        // A short press on the keys was nothing to read.
-        assert_eq!(*world.unread.borrow(), ["Still transcribing, try again"]);
+        assert_eq!(world.unread.take(), [Unheard::StillBusy]);
+        assert!(world.client.they_talk().is_some(), "the first one is still read");
         sleep(Duration::from_secs(9)).await;
         assert_eq!(*world.said.borrow(), ["one"]);
         // What was said meanwhile is not put before the next request.
         world.talk.end(None);
-        assert_eq!(world.error()["code"], "audio_empty");
+        assert_eq!(world.unread.take(), [Unheard::NoSound]);
     }
 
     #[tokio::test(flavor = "local", start_paused = true)]
     async fn a_recording_without_end_is_dropped_whole() {
         let speech = ScriptedRecognizer::saying(["one"]);
-        let mut world = world(&speech, true);
+        let world = world(&speech, true);
         for _ in 0..13 {
             world.talk.hear(&sound(10_000, true));
         }
         world.talk.end(None);
-        assert_eq!(
-            world.error(),
-            json!({"code": "audio", "message": "Over 120 s. Say it in parts."})
-        );
-        assert_eq!(*world.unread.borrow(), ["Over 120 s. Say it in parts."]);
+        let is_too_long = |why: &Unheard| matches!(why, Unheard::Failed(SpeechError::TooLong { .. }));
+        assert!(matches!(&world.unread.take()[..], [why] if is_too_long(why)));
         world.talk.hear(&sound(500, true));
         world.talk.end(None);
         sleep(Duration::from_millis(1)).await;
@@ -431,66 +376,47 @@ mod tests {
     async fn nothing_is_heard_after_a_stop() {
         let speech = ScriptedRecognizer::saying(["one"]);
         speech.delay.set(Duration::from_secs(2));
-        let mut world = world(&speech, false);
+        let world = world(&speech, false);
         world.talk.hear(&sound(500, true));
         world.talk.end(None);
         world.talk.hear(&sound(500, true));
         world.talk.cancel();
         sleep(Duration::from_secs(9)).await;
-        assert!(world.said.borrow().is_empty());
+        assert!(world.said.borrow().is_empty() && world.unread.borrow().is_empty());
         world.talk.end(None);
-        assert_eq!(world.error()["code"], "audio_empty");
+        assert_eq!(world.unread.take(), [Unheard::NoSound]);
+    }
+
+    /// A message that is about to go out waits for what they say, unless nobody will know it.
+    #[tokio::test(flavor = "local", start_paused = true)]
+    async fn they_talk_until_it_is_known_what_they_said() {
+        let speech = ScriptedRecognizer::saying(["one"]);
+        speech.delay.set(Duration::from_secs(2));
+        let world = world(&speech, false);
+        let they_talk = || world.client.they_talk().is_some();
+        assert!(!they_talk());
+        world.talk.hear(&sound(500, true));
+        assert!(they_talk());
+        world.talk.forget();
+        assert!(!they_talk(), "the microphone is for somebody else");
+        world.talk.hear(&sound(500, true));
+        world.talk.end(None);
+        sleep(Duration::from_secs(1)).await;
+        assert!(they_talk(), "it is still written down");
+        world.talk.cancel();
+        assert!(!they_talk());
+        world.talk.end(None);
+        assert!(!they_talk(), "it was a short press");
     }
 
     #[tokio::test(flavor = "local", start_paused = true)]
-    async fn a_failure_fits_the_overlay_and_offers_another_try() {
-        let missing = |service: &str| SpeechError::MissingKey {
-            service: service.into(),
-            env: "KEY".into(),
-        };
-        let long = SpeechError::TooLong {
-            service: "DeepSeek".into(),
-            seconds: 130.2,
-            limit: 120.0,
-        };
-        for (error, message, again) in [
-            (missing("Groq"), "No key for Groq speech.", true),
-            (
-                missing("The Company of Somebody"),
-                "No key for the speech service.",
-                true,
-            ),
-            (SpeechError::Off, "The talk keys have no speech model.", true),
-            (long, "Too long (131 s). Say it in parts.", false),
-            (
-                SpeechError::Local("x".repeat(41)),
-                "On-device speech failed. Say it again.",
-                true,
-            ),
-            (
-                SpeechError::Local("Download it again.".into()),
-                "Download it again.",
-                true,
-            ),
-            (SpeechError::Status(503), "Transcription failed (HTTP 503).", true),
-            (SpeechError::TimedOut, "Speech service timed out. Try again.", true),
-            (SpeechError::Unreachable, "Cannot reach the speech service.", true),
-            (SpeechError::Network, "Speech service connection failed.", true),
-            (
-                SpeechError::Other("?".into()),
-                "Transcription failed. Say it again.",
-                true,
-            ),
-        ] {
-            let mut world = world(&ScriptedRecognizer::new([Err(error)]), false);
-            world.talk.hear(&sound(500, true));
-            world.talk.end(None);
-            sleep(Duration::from_millis(1)).await;
-            let told = world.error();
-            assert_eq!((&told["code"], &told["message"]), (&json!("audio"), &json!(message)));
-            assert_eq!(told["speech_fallback"] == true, again, "{message}");
-            assert_eq!(*world.unread.borrow(), [message]);
-            assert!(len(message) <= OVERLAY && world.said.borrow().is_empty());
-        }
+    async fn a_model_that_fails_says_why() {
+        let failed = SpeechError::Status(503);
+        let world = world(&ScriptedRecognizer::new([Err(failed.clone())]), false);
+        world.talk.hear(&sound(500, true));
+        world.talk.end(None);
+        sleep(Duration::from_millis(1)).await;
+        assert_eq!(world.unread.take(), [Unheard::Failed(failed)]);
+        assert!(world.said.borrow().is_empty());
     }
 }

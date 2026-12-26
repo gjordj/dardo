@@ -12,6 +12,7 @@ pub const LIVE: Situation = Situation {
     now: 100.0,
     last: None,
     overheard: true,
+    speaks: None,
     numbers: true,
     open: &[],
     apps: &[],
@@ -275,6 +276,37 @@ fn return_is_pressed_when_they_say_so() {
     );
     // They may go on: "press enter when it is done".
     assert!(!recognize("Pulsa enter.", &LIVE).unwrap().is_harmless());
+}
+
+/// Dardo asks for it when it may not look at the screen, and a click is only for who turns to it.
+#[test]
+fn of_the_other_keys_only_escape_is_for_an_open_microphone() {
+    assert_orders(
+        LIVE,
+        &[(
+            "press escape",
+            &[
+                "Escape.",
+                "Press escape.",
+                "Hit the escape key.",
+                "Pulsa escape.",
+                "Dale a la tecla escape.",
+            ],
+        )],
+    );
+    assert_for_the_model(
+        LIVE,
+        &[
+            "Escape the room.",
+            "Escapa.",
+            "Se escapa.",
+            "Press tab.",
+            "Clic.",
+            "Haz clic.",
+            "Click.",
+        ],
+    );
+    assert!(!recognize("Escape.", &LIVE).unwrap().is_harmless());
 }
 
 #[test]

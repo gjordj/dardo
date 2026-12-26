@@ -14,21 +14,41 @@ use super::bitmap::bitmap;
 use crate::geometry::Size;
 
 #[derive(Clone)]
-pub(crate) struct Typeset(CFRetained<CTLine>);
+pub(crate) struct Typeset {
+    line: CFRetained<CTLine>,
+    is_from_right: bool,
+}
 
 /// All of them.
 const ALL: CFRange = CFRange { location: 0, length: 0 };
 
 impl Typeset {
     pub fn new(text: &NSAttributedString) -> Typeset {
-        // SAFETY: a line is made of an attributed text.
-        Typeset(unsafe { CTLine::with_attributed_string(text.as_ref()) })
+        // SAFETY: a line is made of an attributed text, and the null pointer is for what is not
+        // wanted.
+        let (line, first) = unsafe {
+            let line = CTLine::with_attributed_string(text.as_ref());
+            let first = line.offset_for_string_index(0, null_mut());
+            (line, first)
+        };
+        Typeset {
+            line,
+            is_from_right: first > 0.0,
+        }
+    }
+
+    /// As a line of a text that is read from the left. It can begin with a word in Hebrew.
+    pub fn read_from_the_left(self) -> Typeset {
+        Typeset {
+            is_from_right: false,
+            ..self
+        }
     }
 
     /// Up to where the next letter would begin.
     pub fn width(&self) -> f64 {
         // SAFETY: the null pointers are for what is not wanted.
-        unsafe { self.0.typographic_bounds(null_mut(), null_mut(), null_mut()) }
+        unsafe { self.line.typographic_bounds(null_mut(), null_mut(), null_mut()) }
     }
 
     /// How far it goes with so many of its letters, as `NSString` counts them.
@@ -66,20 +86,26 @@ impl Typeset {
 
     /// Whether it is read from the right to the left.
     pub fn is_from_right(&self) -> bool {
-        self.place(0) > 0.0
+        self.is_from_right
     }
 
     /// From its left end to that letter.
     fn place(&self, letter: usize) -> f64 {
         // SAFETY: the null pointer is for what is not wanted.
-        unsafe { self.0.offset_for_string_index(letter as isize, null_mut()) }
+        unsafe { self.line.offset_for_string_index(letter as isize, null_mut()) }
     }
 
     /// No longer than that: it ends in the dots when it would be.
     pub fn shortened(&self, width: f64, dots: &Typeset) -> Typeset {
         // SAFETY: both are lines.
-        let short = unsafe { self.0.truncated_line(width, CTLineTruncationType::End, Some(&dots.0)) };
-        short.map_or_else(|| self.clone(), Typeset)
+        let short = unsafe {
+            self.line
+                .truncated_line(width, CTLineTruncationType::End, Some(&dots.line))
+        };
+        Typeset {
+            line: short.unwrap_or_else(|| self.line.clone()),
+            is_from_right: self.is_from_right,
+        }
     }
 
     /// `at`: where it begins, on the line that its letters stand on.
@@ -136,7 +162,7 @@ impl Typeset {
     /// The parts of it that look the same.
     fn runs(&self) -> Vec<CFRetained<CTRun>> {
         // SAFETY: that is what the runs of a line are.
-        let runs = unsafe { CFRetained::cast_unchecked::<CFArray<CTRun>>(self.0.glyph_runs()) };
+        let runs = unsafe { CFRetained::cast_unchecked::<CFArray<CTRun>>(self.line.glyph_runs()) };
         runs.iter().collect()
     }
 }

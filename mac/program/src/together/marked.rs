@@ -2,25 +2,26 @@
 //! are nowhere else go through all of Dardo, and then nobody finds them: in nothing that goes out, and in nothing that is
 //! kept.
 
-use std::fs;
 use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
+use std::{fs, slice};
 
 use dardo_app::testing::FakeMac;
 use dardo_app::{Mac as _, Settings};
 use dardo_eyes::testing::Screen;
+use dardo_eyes::{Seen, Sight};
 use dardo_kernel::Job;
 use dardo_kernel::testing::Reply;
 use dardo_picture::Picture;
 use dardo_protocol::Mode;
-use dardo_system::testing::FakeElement;
-use dardo_system::{Attribute, Point, Rect};
+use dardo_system::testing::{FakeDesk, FakeElement};
+use dardo_system::{Attribute, Display, Point, Rect};
 use tokio::time::sleep;
 
 use super::world::World;
-use super::{EDITOR, SCREEN, now};
+use super::{EDITOR, NOTES, SCREEN, now};
 
 const KEEPER: i32 = 61;
 /// Everybody uses it in tests, and no bank gave it out.
@@ -94,12 +95,17 @@ fn opens_the_form(mac: &FakeMac, [card, password, code]: [&str; 3], with_the_key
     desk.say_who_types(Ok(Some(EDITOR)));
 }
 
-/// What the camera shows, through the eyes that Dardo has on a Mac.
-async fn film(mac: Rc<FakeMac>, marked: &'static [Rect]) {
-    let light = |place: Point| match marked.iter().any(|area| area.contains(place)) {
+/// How bright it is at a place when one of them stands in each of these.
+fn light(marked: &[Rect]) -> impl Fn(Point) -> u8 + Copy {
+    move |place: Point| match marked.iter().any(|area| area.contains(place)) {
         true => MARK,
         false => REST,
-    };
+    }
+}
+
+/// What the camera shows, through the eyes that Dardo has on a Mac.
+async fn film(mac: Rc<FakeMac>, marked: &'static [Rect]) {
+    let light = light(marked);
     let (mut watches, mut eyes) = (0, None);
     loop {
         if let Some(sight) = mac.looks_at() {
@@ -123,6 +129,16 @@ fn shows(jpeg: &[u8]) -> (bool, bool) {
     let picture = Picture::from_jpeg(jpeg).unwrap();
     let has = |least: u8| picture.rgb.iter().any(|light| *light >= least);
     (has(BRIGHT), has(REST / 2))
+}
+
+/// Whether nothing in that part of a picture of the screen is black. A point is a pixel there.
+fn is_whole(jpeg: &[u8], part: Rect) -> bool {
+    let picture = Picture::from_jpeg(jpeg).unwrap();
+    assert_eq!((picture.width, picture.height), (SCREEN.w as usize, SCREEN.h as usize));
+    let part = part.grown(-2.0);
+    let is_in_it = |at: usize| part.contains(Point::new((at % picture.width) as f64, (at / picture.width) as f64));
+    let mut pixels = picture.rgb.chunks_exact(3).enumerate();
+    pixels.all(|(at, pixel)| !is_in_it(at) || pixel[1] >= REST / 2)
 }
 
 /// All that Dardo has written down, with the name of each file.
@@ -209,6 +225,109 @@ async fn what_nobody_may_see_goes_nowhere_and_is_kept_nowhere() {
                 }
             }
         }
+    }
+}
+
+/// A small window lies over a part of the number. The form was in front before, or never.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn a_form_behind_another_app_is_black_and_what_lies_over_it_is_not() {
+    const SMALL: Rect = Rect::new(100.0, 10.0, 120.0, 85.0);
+    const LEFT_TO_SEE: [Rect; 4] = [
+        Rect::new(20.0, 50.0, 80.0, 20.0),
+        Rect::new(20.0, 80.0, 80.0, 20.0),
+        Rect::new(100.0, 95.0, 80.0, 5.0),
+        SENT,
+    ];
+    for was_in_front in [true, false] {
+        let (model, done) = MODELS[0];
+        let world = world(model, false, [done, done]).await;
+        let desk = &world.mac.desk;
+        opens_the_form(&world.mac, [CARD, PASSWORD, CODE], 2);
+        desk.quit(KEEPER);
+        let goes_behind = || {
+            world.brings(NOTES, "Notes", "com.apple.Notes", "AXTextArea");
+            desk.close_window(NOTES as u32);
+            desk.open_window(NOTES as u32, NOTES, SMALL);
+            desk.say_who_types(Ok(Some(NOTES)));
+        };
+        if was_in_front {
+            world.films(Job::spawn(film(world.mac.clone(), &IN_THE_FORM)));
+            world.pass(3.0).await;
+            goes_behind();
+        } else {
+            goes_behind();
+        }
+        world.films(Job::spawn(film(world.mac.clone(), &LEFT_TO_SEE)));
+        world.pass(3.0).await;
+        world.types("Read me my note");
+        world.ends(1).await;
+        let pictures = world.model.pictures.borrow();
+        assert!(!pictures.is_empty());
+        for frame in pictures.iter() {
+            assert_eq!(shows(&frame.jpeg), (false, true), "{was_in_front}");
+            assert!(is_whole(&frame.jpeg, SMALL), "{was_in_front}");
+        }
+    }
+}
+
+/// Somebody looks through a short page to its end. One so long nobody does.
+#[test]
+fn a_form_in_a_tab_that_comes_back_is_black_at_once_and_leaves_nothing_black_over_the_others() {
+    const BROWSER: i32 = 62;
+    let element = |role| FakeElement::new(role).of(BROWSER);
+    let page = |inside: &[Arc<FakeElement>]| element("AXWebArea").placed(SCREEN).around(inside);
+    let texts = |many| {
+        (0..many)
+            .map(|_| element("AXStaticText").placed(SCREEN))
+            .collect::<Vec<_>>()
+    };
+    let form = page(&[element("AXTextField")
+        .titled("Card number")
+        .holding(CARD)
+        .placed(NUMBER)]);
+    let window = element("AXWindow").placed(SCREEN);
+    let app = element("AXApplication").around(slice::from_ref(&window));
+    let desk = Arc::new(FakeDesk::new());
+    desk.have_displays(&[Display {
+        id: 1,
+        area: SCREEN,
+        scale: 1.0,
+    }]);
+    desk.open_app(BROWSER, "Browser", "org.example.browser");
+    desk.open_window(1, BROWSER, SCREEN);
+    desk.describe(
+        BROWSER,
+        app.with("AXWindows", Attribute::Elements(vec![window.clone()])),
+    );
+    desk.say_who_types(Ok(Some(BROWSER)));
+
+    let mut now = Instant::now();
+    let (mut screen, mut seen) = Screen::new(Sight::Screen(None), 400, desk, now);
+    // All the pictures that leave in two seconds with this tab in front.
+    let mut leaves = |tab: &Arc<FakeElement>, marked: &[Rect]| {
+        let _ = window.clone().around(slice::from_ref(tab));
+        for _ in 0..40 {
+            now += Duration::from_millis(50);
+            screen.shows(light(marked), now);
+        }
+        let mut pictures = vec![];
+        while let Ok(news) = seen.try_recv() {
+            if let Seen::Shot(shot) = news {
+                pictures.push(shot.jpeg);
+            }
+        }
+        pictures
+    };
+    leaves(&form, &[NUMBER]);
+    for (what, other) in [("a short page", page(&texts(3))), ("a long one", page(&texts(1600)))] {
+        let between = leaves(&other, &[]);
+        assert!(is_whole(between.last().unwrap(), NUMBER), "{what}");
+        let back = leaves(&form, &[NUMBER]);
+        let shown: Vec<_> = back.iter().map(|jpeg| shows(jpeg)).collect();
+        assert!(
+            !shown.is_empty() && shown.iter().all(|shown| *shown == (false, true)),
+            "after {what}: {shown:?}"
+        );
     }
 }
 

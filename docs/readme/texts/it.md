@@ -293,7 +293,7 @@ Foto grandi, una per pagina. I prezzi alla fine
 In qualsiasi app, dove hai il cursore. Poi di’ «invialo».
 
 ## mouse.text
-Attiva **Work behind my windows** (lavora dietro le mie finestre) e vai avanti con quello che stavi facendo.
+Attiva **Lavora dietro le mie finestre** e vai avanti con quello che stavi facendo.
 
 ## cancel.title
 Tre secondi<br>per cambiare idea.
@@ -343,11 +343,8 @@ Totale
 ## shop.pay
 Paga ora
 
-## pay.asks
-Pay 24,90 €? Say “sì, paga”
-
 ## pay.text
-Ti dice quanto costa e a chi vanno i soldi, e aspetta. Paga solo se dici «sì, paga», perché un «sì» da solo potrebbe essere per qualcun altro nella stanza. Una domanda di troppo? Attiva **Pay** (paga) nelle impostazioni, e l’acquisto che gli hai chiesto parte dopo tre secondi. Se non sa se un pagamento è andato a buon fine, chiede prima di pagare di nuovo.
+Ti dice quanto costa e a chi vanno i soldi, e aspetta. Paga solo se dici «sì, paga», perché un «sì» da solo potrebbe essere per qualcun altro nella stanza. Una domanda di troppo? Attiva **Paga** nelle impostazioni, e l’acquisto che gli hai chiesto parte dopo tre secondi. Se non sa se un pagamento è andato a buon fine, chiede prima di pagare di nuovo.
 
 ## word.title
 Basta una parola.
@@ -416,7 +413,7 @@ Le tue parole
 vanno a Claude
 
 ## home.text.below
-Un modello sul tuo Mac la trasforma in testo. A Claude arrivano le parole, e un’immagine dello schermo quando gli serve. In quell’immagine, nell’app in primo piano, i campi per password, carte e codici sono neri.
+Un modello sul tuo Mac la trasforma in testo. A Claude arrivano le parole, e un’immagine dello schermo quando gli serve. In quell’immagine, i campi per password, carte e codici sono neri nell’app in primo piano.
 
 ## panel.title
 Il resto sta in un piccolo pannello
@@ -434,7 +431,7 @@ Tutto quello che sa fare,<br>pronto da provare.
 La sua finestra, aperta su quello che puoi dirgli: a sinistra un elenco di pagine, a destra le frasi, con quello che fa ognuna e un pulsante per provarla
 
 ## window.text
-Questa finestra si apre con **Settings** (impostazioni), nel pannello. Ci trovi quello che puoi dirgli, spesso con un pulsante per provare. Ci sono anche le tue parole, le tue scorciatoie, le novità di ogni versione e tutto quello che hai chiesto, passo per passo.
+Questa finestra si apre con **Impostazioni**, nel pannello. Ci trovi quello che puoi dirgli, spesso con un pulsante per provare. Ci sono anche le tue parole, le tue scorciatoie, le novità di ogni versione e tutto quello che hai chiesto, passo per passo.
 
 ## compare.title
 Dardo, Skydive e gli altri
@@ -612,7 +609,7 @@ Quanto durano dei lavori interi, dall’ultima parola fino a quando Dardo dice c
 «Scrivi ai quattro creator di questa pagina che parlano di IA…»
 
 ## jobs.text
-Dalla tua ultima parola fino a quando dice che è fatto. Ha pagato come fa quando **Pay** è attivo: i tre secondi in cui puoi ancora dire «annulla» sono compresi. Lo sono anche quattro messaggi, ognuno su quello che aveva pubblicato quella persona. A parlare è stata la voce di un computer, in inglese e su pagine nostre, quindi nessuno ha ricevuto messaggi e nulla è stato pagato.
+Dalla tua ultima parola fino a quando dice che è fatto. Ha pagato come fa quando **Paga** è attivo: i tre secondi in cui puoi ancora dire «annulla» sono compresi. Lo sono anche quattro messaggi, ognuno su quello che aveva pubblicato quella persona. A parlare è stata la voce di un computer, in inglese e su pagine nostre, quindi nessuno ha ricevuto messaggi e nulla è stato pagato.
 
 ## race.title
 E accanto a un altro?
@@ -681,10 +678,10 @@ Che cosa fare adesso
 
 ## get.text
 1. [Scarica Dardo](https://github.com/manurueda/dardo/releases/latest/download/Dardo-for-Mac.zip) e trascinalo in Applicazioni.
-2. Aprilo e clicca su **Allow** (consenti). macOS ti chiede se Dardo può sentirti, cliccare e scrivere al posto tuo, e vedere il tuo schermo.
+2. Aprilo e clicca su **Consenti**. macOS ti chiede se Dardo può sentirti, cliccare e scrivere al posto tuo, e vedere il tuo schermo.
 3. Aspetta che arrivino le sue orecchie, un modello vocale da 481 MB. Poi di’ «apri Note».
 
-Se non ti piace, clicca su **Quit** (esci) nel pannello e trascina Dardo nel Cestino. [Una riga nel Terminale](#remove-it) elimina il resto.
+Se non ti piace, clicca su **Esci** nel pannello e trascina Dardo nel Cestino. [Una riga nel Terminale](#remove-it) elimina il resto.
 
 Manu
 
@@ -716,8 +713,8 @@ Che cosa legge l’agente (in inglese)
 Come si rimuove
 
 ## remove.text
-1. Se nelle sue impostazioni hai attivato **Open at login** (apri al login), disattivalo.
-2. Clicca su **Quit** nel pannello, e trascina Dardo da Applicazioni nel Cestino.
+1. Se nelle sue impostazioni hai attivato **Apri al login**, disattivalo.
+2. Clicca su **Esci** nel pannello, e trascina Dardo da Applicazioni nel Cestino.
 3. macOS ha ancora il suo nome in Impostazioni di Sistema > Privacy e sicurezza, nelle liste per il microfono, per cliccare e scrivere, e per lo schermo. Toglilo da lì, o disattivalo.
 4. Con la riga qui sotto, elimina quello che ha conservato. Nella prima cartella ci sono le sue impostazioni, la sua memoria e il modello vocale, nella seconda il registro, se ne tenevi uno, e nella terza quello che hai scritto in `config.toml`.
 
@@ -788,17 +785,17 @@ Domande
 
 **È meglio di Claude Code quando usa lui il computer?** Dardo è fatto per parlarci, e clicca e scrive anche nei browser e nei terminali. Per i file e il codice è meglio Claude Code. Nessuno li ha cronometrati uno contro l’altro.
 
-**Posso scrivergli?** Nell’app no. In Claude Code sì: attiva **Let other programs use Dardo** (lascia che altri programmi usino Dardo) nelle impostazioni, e poi scrivi «chiedi a Dardo di aprire il budget e di dirmi il totale».
+**Posso scrivergli?** Nell’app no. In Claude Code sì: attiva **Permetti ad altri programmi di usare Dardo** nelle impostazioni, e poi scrivi «chiedi a Dardo di aprire il budget e di dirmi il totale».
 
 **Devo tenere premuto un tasto mentre parlo?** Con Claude no: ascolta finché non gli spegni il microfono.
 
 **Ascolta tutti quelli che sono nella stanza?** Sì. Non distingue la tua voce da un’altra. Spegnigli il microfono quando parlano altri: premi Ctrl due volte. Finisce quello che sta facendo, e se torni entro mezz’ora sa ancora di che cosa stavate parlando.
 
-**Quali lingue capisce?** Quattordici: italiano, inglese, spagnolo, francese, tedesco, portoghese, olandese, polacco, greco, arabo, vietnamita, cinese, giapponese e coreano. I comandi brevi, «sì», «no» e «stop» non hanno bisogno di Claude in nessuna. Io gli parlo in inglese e in spagnolo tutto il giorno. Nelle altre dodici, italiano compreso, ha sentito solo [le voci di un computer]({root}BENCHMARKS.md#short-orders-in-other-languages) (pagina in inglese), quindi dimmi come se la cava con la tua. Le sue finestre sono in inglese o in spagnolo: in inglese su un Mac in italiano, a meno che tu non scelga l’altro nelle impostazioni.
+**Quali lingue capisce?** Quattordici: italiano, inglese, spagnolo, francese, tedesco, portoghese, olandese, polacco, greco, arabo, vietnamita, cinese, giapponese e coreano. I comandi brevi, «sì», «no» e «stop» non hanno bisogno di Claude in nessuna. Io gli parlo in inglese e in spagnolo tutto il giorno. Nelle altre dodici, italiano compreso, ha sentito solo [le voci di un computer]({root}BENCHMARKS.md#short-orders-in-other-languages) (pagina in inglese), quindi dimmi come se la cava con la tua. Le sue finestre sono in {windows} lingue: in quella del tuo Mac, o in quella che scegli nelle impostazioni.
 
 **Si ricorda di me?** Di quello che gli dici di ricordare: «ricordati che il mio terminale è Ghostty». «Che cosa ricordi di me?» ti dice tutto, e «dimentica tutto» lo cancella. Sta in un file sul tuo Mac, e Claude lo legge insieme a quello che dici. Non autorizza niente: per pagare aspetta sempre te.
 
-**Perché una seconda freccia segue il mio puntatore?** È Dardo. La sua luce mostra se ti sente. Per nasconderla finché non ha qualcosa da dire, disattiva **Show the arrow beside my mouse** (mostra la freccia accanto al mio mouse) nelle impostazioni.
+**Perché una seconda freccia segue il mio puntatore?** È Dardo. La sua luce mostra se ti sente. Per nasconderla finché non ha qualcosa da dire, disattiva **Mostra la freccia accanto al mio mouse** nelle impostazioni.
 
 **Ce n’è uno per Windows o Linux?** C’è una prima versione di prova per tutti e due, in un terminale: tu scrivi, e la voce non c’è ancora. Nessuno ci ha ancora raccontato come va sul proprio computer. [Potresti cominciare tu]({root}docs/preview.md) (in inglese).
 
@@ -823,9 +820,9 @@ Un testo sullo schermo può ingannare un agente che lo legge. Non lasciare Dardo
 - Quello che gli chiedi lo fa, senza chiederti conferma.
 - Quello che non hai nominato lo annuncia, e aspetta tre secondi. Di’ «annulla», clicca su quella parola o premi Esc.
 - **I soldi** aspettano il tuo «sì, paga», tutto il tempo che ti serve per trovare la carta.
-- **I messaggi a tre persone o più** aspettano il tuo sì, uno solo per tutti.
+- **I messaggi a tre persone o più** aspettano il tuo sì, uno solo per tutti, a meno che tu non abbia fatto il nome di ognuna. «A Theo no» vale in qualsiasi momento.
 - **«Non sono un robot»** lo spunti tu. Dardo ti mostra la casella, ti aspetta e poi va avanti.
-- Tre interruttori dicono che cosa può fare senza chiedere: **Send messages** (invia messaggi) è attivo, **Pay** e **Type passwords** (scrivi password) no.
+- Tre interruttori dicono che cosa può fare senza chiedere: **Invia messaggi** è attivo, **Paga** e **Scrive le password** no.
 - Si ferma quando tocchi il mouse o la tastiera, a meno che non lavori dietro le tue finestre.
 - Alla fine guarda di nuovo lo schermo. Se non vede che ha funzionato, lo dice.
 - Non blocca mai il Mac, non chiude mai la tua sessione e non forza mai un’app a chiudersi.
@@ -860,12 +857,6 @@ Il 22 dicembre nessuno aveva sentito parlare di Dardo. Questa linea è quello ch
 
 ## stars.shows
 Le stelle di Dardo su GitHub, ora per ora. La linea è a zero per quasi tutto il 23 dicembre, poi sale ripida, ed è a 165 il 25 dicembre
-
-## word.yes
-Sì
-
-## word.no
-No
 
 ## word.cancel
 Say *“annulla”* to cancel

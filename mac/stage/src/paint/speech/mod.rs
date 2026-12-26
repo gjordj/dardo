@@ -3,9 +3,11 @@
 
 mod line;
 
+use std::iter::repeat_n;
 use std::ops::Range;
 use std::time::{Duration, Instant};
 
+use dardo_language::writing::in_quotes;
 use dardo_system::Point;
 use objc2::rc::Retained;
 use objc2_core_foundation::CGPoint;
@@ -13,6 +15,7 @@ use objc2_quartz_core::{CAGradientLayer, CALayer};
 
 use self::line::{Line, Seen};
 use super::canvas::{Canvas, shade};
+use super::entry::is_from_right;
 use super::looping::Loop;
 use super::place::rect;
 use super::words::{Style, Words};
@@ -113,10 +116,15 @@ impl Speech {
         };
         let is_open = bubble.voice == Voice::Typed;
         let is_lit = bubble.voice != Voice::Heard;
+        let to_say = match bubble.voice {
+            Voice::Hints => in_quotes(&shown),
+            _ => Vec::new(),
+        };
         // What is heard or written flows: its last lines are the news.
         let (gone, all) = text.split_at(text.len().saturating_sub(RUN));
         let mut from: usize = gone.iter().map(|line| line.chars().count()).sum();
         let (on, letters) = reached(all.iter().map(String::as_str), at(bubble.known).saturating_sub(from));
+        let sides = sides(&text);
         let words = |(n, line): (usize, &String)| {
             let start = from;
             from += line.chars().count();
@@ -127,9 +135,10 @@ impl Speech {
             } else {
                 line.trim_end()
             };
-            let words = looks.words(line, start, style);
-            if bubble.voice == Voice::Hints {
-                words.quote(canvas.look.ink());
+            let words = looks.words(line, start, style).read(sides[gone.len() + n]);
+            for said in &to_say {
+                let [from, to] = [said.start, said.end].map(|at| at.saturating_sub(start));
+                words.tint(from..to, canvas.look.ink());
             }
             let under = looks.under(line, start, &words).into_iter();
             let under: Vec<_> = under.map(|(part, line)| (line, there[part])).collect();
@@ -218,7 +227,7 @@ impl Speech {
     /// Where a line has its left end on the glass. One that is read from the
     /// right begins at the right side.
     fn left(&self, line: &Line) -> f64 {
-        let left = if line.is_from_right {
+        let left = if line.stands_right {
             self.layer.bounds().size.width - SIDE - line.width
         } else {
             SIDE
@@ -311,6 +320,13 @@ impl Looks {
         let parts = self.parts.iter().enumerate();
         parts.filter(|(_, part)| are_few(part)).filter_map(under).collect()
     }
+}
+
+/// Whether one reads each of these lines from the right: as the first one of its paragraph.
+fn sides(lines: &[String]) -> Vec<bool> {
+    let paragraphs = lines.split_inclusive(|line| line.ends_with('\n'));
+    let sides = paragraphs.flat_map(|lines| repeat_n(is_from_right(&lines[0]), lines.len()));
+    sides.collect()
 }
 
 /// Of an answer in a colour of its own: one sees at a glance who says it.
@@ -858,6 +874,20 @@ mod tests {
         let hebrew = come("שלום", Voice::Typed);
         let caret = caret_of(&hebrew).max().x;
         assert!((caret - (SIDE - AIR)).abs() < 1.0, "at its left end: {caret}");
+    }
+
+    #[test]
+    fn a_line_stands_where_its_paragraph_begins_whatever_the_line_begins_with() {
+        let lines = |all: &[&str]| all.iter().map(|&line| line.to_owned()).collect::<Vec<_>>();
+        let hebrew = lines(&["פתחתי את ", "Mail בשבילך.\n", "Mail ", "is open."]);
+        assert_eq!(sides(&hebrew), [true, true, false, false]);
+        assert!(sides(&[]).is_empty());
+        let words = |line: &str, side: bool| Words::new(line, Style::Large, WHITE).read(side);
+        let mixed = words("Mail בשבילך", true);
+        assert!(mixed.stand_right() && mixed.typeset().is_from_right());
+        let english = words("Mail", true);
+        assert!(english.stand_right() && !english.typeset().is_from_right());
+        assert!(!words("בשבילך is there", false).typeset().is_from_right());
     }
 
     #[test]

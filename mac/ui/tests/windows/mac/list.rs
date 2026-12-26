@@ -4,7 +4,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use dardo_ui::testing::page::*;
-use dardo_ui::testing::{Act, Body, Content, List, OffScreen, Own, Window, samples};
+use dardo_ui::testing::{Act, Body, List, OffScreen, Own, Pages, Window, samples};
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2_app_kit::{NSAccessibility, NSButton, NSTableView};
@@ -101,7 +101,7 @@ pub fn a_list_stays_where_one_scrolled_it(mtm: MainThreadMarker) {
 
 pub fn a_line_of_the_history_fits_wherever_it_stands(mtm: MainThreadMarker) {
     let history = dardo_ui::testing::Shown::Window(Window::History);
-    let Content::Looked(looked) = history.content(&samples::ready(), &samples::own()) else {
+    let Pages::Looked(looked) = history.content(&samples::ready(), &samples::own()).pages else {
         panic!("it is in the window with the list")
     };
     let Body::Long { rows: page, .. } = looked.body else {

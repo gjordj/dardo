@@ -2,6 +2,8 @@
 //! both languages: people mix them. A row that is a list of ways is for
 //! [`fits`](crate::pattern::fits), and one word long where it says nothing.
 
+use dardo_text::Language;
+
 /// People begin a message with one.
 pub const GREETS: &str = "hola|holi|buenas|buenos|buen|hey|ey|hello|hi|dear|querido|querida|estimado|estimada|\
                           estimados|gracias|muchas|muchisimas|mil|vale|ok|okay|okey|sí|yes|yeah|yep|nope|sure|\
@@ -346,6 +348,38 @@ pub const GOES_ON: [&str; 2] = [
     "y|e|o|ni|que|de|a|en|con|para|por|te|nos|os|le|les|se|pero|porque|como|cuando|si|and|or|but|to|of|with|for|\
      because|if",
     "el|la|los|las|un|una|del|al|mi|tu|su|the|an|my|your",
+];
+/// The same for whoever speaks one of these. Without accents, but in Vietnamese, where a word without its marks is
+/// another one. Japanese, Korean and Chinese write no spaces, so there nobody knows the last word.
+///
+/// Some look right and are left out, because whole orders end with them: "an auf aus zu mit vor in ein eine das den" in
+/// German ("mach das Licht an"), "un une avec" in French, "mio che" in Italian, "da um uma meu as" in Portuguese, "het
+/// dat aan uit op in voor mee bij om een" in Dutch, "to moja" in Polish, "με" in Greek and "với" in Vietnamese.
+pub const GOES_ON_IN: [(Language, &str); 9] = [
+    (
+        Language::German,
+        "und|oder|aber|ins|im|am|ans|vom|zum|zur|beim|fur|von|dass|weil|wenn",
+    ),
+    (
+        Language::French,
+        "et|mais|que|a|le|la|les|de|du|des|au|aux|pour|dans|mon|ma|mes|parce",
+    ),
+    (
+        Language::Italian,
+        "e|ed|o|ma|a|i|la|le|lo|gli|il|di|del|della|dei|delle|al|alla|ai|dal|dalla|nel|nella|con|per",
+    ),
+    (
+        Language::Portuguese,
+        "e|ou|a|o|os|de|do|dos|das|ao|em|com|por|para|pelo|pela|que|porque",
+    ),
+    (Language::Dutch, "en|of|de|te|van|met|naar|mijn|omdat|als"),
+    (
+        Language::Polish,
+        "a|i|o|oraz|albo|lub|ale|ze|zeby|w|z|na|do|od|po|dla|przez|przy|bez|bo|jesli",
+    ),
+    (Language::Greek, "και|αλλα|οτι|να|σε|στο|στη|στην|στον|στα|απο|για"),
+    (Language::Arabic, "في|من|الى|على|مع|عن|ان|لان|اذا"),
+    (Language::Vietnamese, "và|của|để|nhưng|các|nếu|hoặc|vì"),
 ];
 /// "Para él", and not "lo vemos él": a speech model writes the article so when
 /// nothing comes after it.

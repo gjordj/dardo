@@ -293,7 +293,7 @@ De grandes photos, une par page. Les prix à la fin
 Dans n’importe quelle app, là où se trouve votre curseur. Dites ensuite « envoie-le ».
 
 ## mouse.text
-Activez **Work behind my windows** (travailler derrière mes fenêtres), et continuez ce que vous faisiez.
+Activez **Travailler derrière mes fenêtres**, et continuez ce que vous faisiez.
 
 ## cancel.title
 Trois secondes<br>pour changer d’avis.
@@ -343,11 +343,8 @@ Total
 ## shop.pay
 Payer
 
-## pay.asks
-Pay 24,90 €? Say “oui, effectue le paiement”
-
 ## pay.text
-Il vous dit combien ça coûte et à qui va l’argent, puis il attend. Il ne paie que si vous dites « oui, effectue le paiement », parce qu’un « oui » tout court pourrait s’adresser à quelqu’un d’autre dans la pièce. Une question de trop ? Activez **Pay** (payer) dans les réglages, et l’achat que vous avez demandé se fait au bout de trois secondes. S’il ne sait pas si un paiement est passé, il vous demande avant de payer une deuxième fois.
+Il vous dit combien ça coûte et à qui va l’argent, puis il attend. Il ne paie que si vous dites « oui, effectue le paiement », parce qu’un « oui » tout court pourrait s’adresser à quelqu’un d’autre dans la pièce. Une question de trop ? Activez **Payer** dans les réglages, et l’achat que vous avez demandé se fait au bout de trois secondes. S’il ne sait pas si un paiement est passé, il vous demande avant de payer une deuxième fois.
 
 ## word.title
 Un mot suffit.
@@ -416,7 +413,7 @@ Vos mots
 vont à Claude
 
 ## home.text.below
-Un modèle sur votre Mac la transforme en texte. Claude reçoit les mots, et une image de l’écran quand il en a besoin. Dans l’app au premier plan, les champs pour les mots de passe, les cartes et les codes y sont noirs.
+Un modèle sur votre Mac la transforme en texte. Claude reçoit les mots, et une image de l’écran quand il en a besoin. Sur cette image, les champs pour les mots de passe, les cartes et les codes sont noirs dans l’app au premier plan.
 
 ## panel.title
 Le reste tient dans un petit panneau
@@ -434,7 +431,7 @@ Tout ce qu’il sait faire,<br>prêt à essayer.
 Sa fenêtre, ouverte sur ce que vous pouvez lui dire : à gauche une liste de pages, à droite les phrases, avec ce que fait chacune et un bouton pour l’essayer
 
 ## window.text
-Cette fenêtre s’ouvre avec **Settings** (réglages), dans le panneau. Vous y trouvez ce que vous pouvez lui dire, souvent avec un bouton pour essayer. Il y a aussi vos mots, vos raccourcis, ce que chaque nouvelle version a apporté et tout ce que vous avez demandé, étape par étape.
+Cette fenêtre s’ouvre avec **Réglages**, dans le panneau. Vous y trouvez ce que vous pouvez lui dire, souvent avec un bouton pour essayer. Il y a aussi vos mots, vos raccourcis, ce que chaque nouvelle version a apporté et tout ce que vous avez demandé, étape par étape.
 
 ## compare.title
 Dardo, Skydive et les autres
@@ -612,7 +609,7 @@ Combien de temps prennent des travaux entiers, de votre dernier mot jusqu’à c
 « Écris aux quatre créateurs de cette page qui parlent d’IA… »
 
 ## jobs.text
-De votre dernier mot jusqu’au moment où il dit que c’est fait. Il a payé comme il le fait quand **Pay** est activé : les trois secondes pendant lesquelles vous pouvez encore dire « annuler » sont comprises. Quatre messages le sont aussi, chacun sur ce que la personne avait publié. C’est une voix d’ordinateur qui a parlé, en anglais et sur des pages à nous : personne n’a donc reçu de message, et rien n’a été payé.
+De votre dernier mot jusqu’au moment où il dit que c’est fait. Il a payé comme il le fait quand **Payer** est activé : les trois secondes pendant lesquelles vous pouvez encore dire « annuler » sont comprises. Quatre messages le sont aussi, chacun sur ce que la personne avait publié. C’est une voix d’ordinateur qui a parlé, en anglais et sur des pages à nous : personne n’a donc reçu de message, et rien n’a été payé.
 
 ## race.title
 Et à côté d’un autre ?
@@ -681,10 +678,10 @@ Ce qu’il vous reste à faire
 
 ## get.text
 1. [Téléchargez Dardo](https://github.com/manurueda/dardo/releases/latest/download/Dardo-for-Mac.zip) et glissez-le dans Applications.
-2. Ouvrez-le et cliquez sur **Allow** (autoriser). macOS vous demande si Dardo peut vous entendre, cliquer et taper à votre place, et voir votre écran.
+2. Ouvrez-le et cliquez sur **Autoriser**. macOS vous demande si Dardo peut vous entendre, cliquer et taper à votre place, et voir votre écran.
 3. Attendez que ses oreilles arrivent, un modèle vocal de 481 Mo. Puis dites « ouvre Notes ».
 
-S’il ne vous plaît pas, cliquez sur **Quit** (quitter) dans le panneau et glissez Dardo dans la corbeille. [Une ligne dans le Terminal](#remove-it) supprime le reste.
+S’il ne vous plaît pas, cliquez sur **Quitter** dans le panneau et glissez Dardo dans la corbeille. [Une ligne dans le Terminal](#remove-it) supprime le reste.
 
 Manu
 
@@ -716,8 +713,8 @@ Ce que lit l’agent (en anglais)
 Désinstallation
 
 ## remove.text
-1. Si vous avez activé **Open at login** (ouvrir avec la session) dans ses réglages, désactivez-le.
-2. Cliquez sur **Quit** dans le panneau, et glissez Dardo du dossier Applications dans la corbeille.
+1. Si vous avez activé **Ouvrir avec la session** dans ses réglages, désactivez-le.
+2. Cliquez sur **Quitter** dans le panneau, et glissez Dardo du dossier Applications dans la corbeille.
 3. macOS garde encore son nom dans Réglages Système > Confidentialité et sécurité, dans les listes pour le micro, pour cliquer et taper, et pour l’écran. Retirez-le de là, ou désactivez-le.
 4. Avec la ligne ci-dessous, supprimez ce qu’il a gardé. Le premier dossier contient ses réglages, sa mémoire et le modèle vocal, le deuxième le journal, si vous en teniez un, et le troisième ce que vous avez écrit dans `config.toml`.
 
@@ -788,17 +785,17 @@ Questions
 
 **Est-ce mieux que Claude Code quand il se sert lui-même de l’ordinateur ?** Dardo est fait pour qu’on lui parle, et il clique et écrit aussi dans les navigateurs et les terminaux. Pour les fichiers et le code, Claude Code est meilleur. Personne n’a chronométré l’un contre l’autre.
 
-**Puis-je lui écrire ?** Pas dans l’app. Dans Claude Code, oui : activez **Let other programs use Dardo** (laisser d’autres programmes utiliser Dardo) dans les réglages, puis écrivez « demande à Dardo d’ouvrir le budget et de me dire le total ».
+**Puis-je lui écrire ?** Pas dans l’app. Dans Claude Code, oui : activez **Laisser d’autres programmes utiliser Dardo** dans les réglages, puis écrivez « demande à Dardo d’ouvrir le budget et de me dire le total ».
 
 **Dois-je maintenir une touche enfoncée pendant que je parle ?** Pas avec Claude : il écoute jusqu’à ce que vous coupiez son micro.
 
 **Est-ce qu’il écoute tout le monde dans la pièce ?** Oui. Il ne distingue pas votre voix d’une autre. Coupez son micro quand d’autres parlent : appuyez deux fois sur Contrôle. Il finit ce qu’il est en train de faire, et si vous revenez dans la demi-heure, il sait encore de quoi vous parliez.
 
-**Quelles langues comprend-il ?** Quatorze : français, anglais, espagnol, allemand, italien, portugais, néerlandais, polonais, grec, arabe, vietnamien, chinois, japonais et coréen. Les ordres courts, « oui », « non » et « stop » se passent de Claude dans toutes. Moi, je lui parle anglais et espagnol toute la journée. Dans les douze autres, français compris, il n’a entendu que [les voix d’un ordinateur]({root}BENCHMARKS.md#short-orders-in-other-languages) (page en anglais), alors dites-moi ce que ça donne avec la vôtre. Ses fenêtres sont en anglais ou en espagnol : en anglais sur un Mac en français, sauf si vous choisissez l’autre dans les réglages.
+**Quelles langues comprend-il ?** Quatorze : français, anglais, espagnol, allemand, italien, portugais, néerlandais, polonais, grec, arabe, vietnamien, chinois, japonais et coréen. Les ordres courts, « oui », « non » et « stop » se passent de Claude dans toutes. Moi, je lui parle anglais et espagnol toute la journée. Dans les douze autres, français compris, il n’a entendu que [les voix d’un ordinateur]({root}BENCHMARKS.md#short-orders-in-other-languages) (page en anglais), alors dites-moi ce que ça donne avec la vôtre. Ses fenêtres existent en {windows} langues : dans celle de votre Mac, ou dans celle que vous choisissez dans les réglages.
 
 **Est-ce qu’il se souvient de moi ?** De ce que vous lui dites de retenir : « retiens que mon terminal est Ghostty ». « Qu’est-ce que tu as retenu sur moi ? » vous dit tout, et « oublie tout » l’efface. C’est dans un fichier sur votre Mac, et Claude le lit avec ce que vous dites. Ça n’autorise rien : pour payer, il vous attend toujours.
 
-**Pourquoi une deuxième flèche suit-elle mon pointeur ?** C’est Dardo. Sa lumière montre s’il vous entend. Pour la cacher tant qu’il n’a rien à dire, désactivez **Show the arrow beside my mouse** (montrer la flèche à côté de ma souris) dans les réglages.
+**Pourquoi une deuxième flèche suit-elle mon pointeur ?** C’est Dardo. Sa lumière montre s’il vous entend. Pour la cacher tant qu’il n’a rien à dire, désactivez **Afficher la flèche à côté de ma souris** dans les réglages.
 
 **Y en a-t-il un pour Windows ou Linux ?** Il y a un premier aperçu des deux, dans un terminal : vous lui écrivez, il n’a pas encore de voix. Personne ne nous a encore dit ce que ça donne sur son propre ordinateur. [À vous d’ouvrir le bal]({root}docs/preview.md) (en anglais).
 
@@ -823,9 +820,9 @@ Un texte à l’écran peut tromper l’agent qui le lit. Ne laissez pas Dardo s
 - Il fait ce que vous demandez, sans demander confirmation.
 - Ce que vous n’avez pas mentionné, il l’annonce, et il attend trois secondes. Dites « annuler », cliquez sur ce mot ou appuyez sur Esc.
 - **L’argent** attend votre « oui, effectue le paiement », tout le temps qu’il vous faut pour trouver votre carte.
-- **Les messages à trois personnes ou plus** attendent votre oui, un seul pour tous.
+- **Les messages à trois personnes ou plus** attendent votre oui, un seul pour tous, sauf si vous avez nommé chaque personne vous-même. « Pas à Theo » compte, à tout moment.
 - **« Je ne suis pas un robot »**, c’est à vous de le cocher. Dardo vous montre la case, vous attend, puis continue.
-- Trois interrupteurs disent ce qu’il peut faire sans demander : **Send messages** (envoyer des messages) est activé, **Pay** et **Type passwords** (taper des mots de passe) sont désactivés.
+- Trois interrupteurs disent ce qu’il peut faire sans demander : **Envoyer des messages** est activé, **Payer** et **Taper des mots de passe** sont désactivés.
 - Il s’arrête quand vous touchez la souris ou le clavier, sauf s’il travaille derrière vos fenêtres.
 - À la fin, il regarde à nouveau l’écran. S’il ne voit pas que ça a marché, il le dit.
 - Il ne verrouille jamais le Mac, ne ferme jamais votre session et ne force jamais une app à quitter.
@@ -860,12 +857,6 @@ Le 22 décembre, personne n’avait entendu parler de Dardo. Cette courbe, c’e
 
 ## stars.shows
 Les étoiles de Dardo sur GitHub, heure par heure. La courbe est à zéro pendant presque tout le 23 décembre, puis elle grimpe en flèche, et elle est à 165 le 25 décembre
-
-## word.yes
-Oui
-
-## word.no
-Non
 
 ## word.cancel
 Say *“annuler”* to cancel

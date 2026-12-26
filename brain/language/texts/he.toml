@@ -1,0 +1,1849 @@
+# So that it is right for a woman and for a man, as macOS does: “יש ללחוץ”.
+
+[language]
+name = "עברית"
+is_from_right = true
+quotes = "״{text}״"
+comma = ", "
+and = "{before} ו-{last}"
+other_and = "{before} ו{last}"
+other_and_before = ["א", "ב", "ג", "ד", "ה", "ו", "ז", "ח", "ט", "י", "כ", "ל", "מ", "נ", "ס", "ע", "פ", "צ", "ק", "ר", "ש", "ת"]
+sentences = "{one} {another}"
+decimal = "."
+date = "{day} ב{month}"
+date_with_year = "{day} ב{month} {year}"
+months = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"]
+short_date = "{day} ב{month}"
+short_months = ["ינו׳", "פבר׳", "מרץ", "אפר׳", "מאי", "יוני", "יולי", "אוג׳", "ספט׳", "אוק׳", "נוב׳", "דצמ׳"]
+time = "{hour}:{minute}"
+time_of_twelve = "{hour}:{minute} {half}"
+halves = ["לפ׳", "אח׳"]
+
+[language.forms]
+one = "n = 1"
+two = "n = 2"
+
+[first_steps]
+# en: Tell your Mac what to do
+title = "אומרים ל-Mac מה לעשות"
+
+# en: Think with Claude Code
+think = "לחשוב בעזרת Claude Code"
+# en: Hear you
+hear = "לשמוע אותך"
+# en: Click and type for you
+act = "ללחוץ ולהקליד במקומך"
+# en: See your screen
+see = "לראות את המסך"
+# en: What is sent
+what_is_sent = "מה נשלח"
+
+# en: Install
+install = "התקנה"
+# en: Install Claude Code
+install_claude = "התקנת Claude Code"
+# en: Sign in
+sign_in = "התחברות"
+# en: Allow
+allow = "אישור"
+# en: Open System Settings
+open_system_settings = "פתיחת ״הגדרות המערכת״"
+# en: Restart Dardo
+restart = "הפעלה מחדש של Dardo"
+
+[menu_box]
+# en: Starting
+starting = "מתחיל לפעול"
+# en: Loading, {percent}%
+loading = "בטעינה, {percent}%"
+# en: Needs you
+needs_you = "צריך אותך"
+# en: No internet
+offline = "אין אינטרנט"
+# en: Muted
+muted = "לא מאזין"
+# en: Can't hear you
+unheard = "לא שומע אותך"
+# en: Listening
+listening = "מאזין"
+# en: Thinking
+thinking = "חושב"
+# en: Working
+working = "עובד"
+# en: Waiting for you
+waits_for_you = "מחכה לך"
+# en: Paused
+paused = "מושהה"
+
+# en: Live
+live = "האזנה"
+# en: Press the keys
+press_the_keys = "יש ללחוץ על המקשים"
+# en: Try again
+try_again = "ניסיון נוסף"
+# en: Read
+read = "קריאה"
+# en: Say “open Notes”
+say_something = "אפשר לומר ״open Notes״ (פתיחת ״פתקים״)"
+# en: Work behind my windows
+works_behind = "עבודה מאחורי החלונות שלי"
+# en: Recording your voice
+records = "הקול שלך מוקלט"
+# en: Settings
+settings = "הגדרות"
+# en: Open the settings
+open_the_settings = "פתיחת ההגדרות"
+# en: Quit
+quit = "סיום"
+
+# en: Tokens today
+tokens = "טוקנים היום"
+# en: {read} in, {written} out
+tokens_used = "קריאה {read}, כתיבה {written}"
+# en: {read} in, {written} out, about {cost}
+tokens_used_and_cost = "קריאה {read}, כתיבה {written}, בערך {cost}"
+# en: ${number}
+tokens_cost = "${number}"
+# en: {tokens} of what it read came from the cache.
+tokens_cached = "מתוך מה שקרא, {tokens} הגיעו מהמטמון."
+# en: At API prices.
+tokens_price = "לפי מחירי API."
+# en: At API prices. Your plan covers it.
+tokens_price_on_a_plan = "לפי מחירי API. המינוי שלך מכסה את זה."
+
+[light]
+# en: Lit: I hear you
+hears = "דולק: אני שומע אותך"
+# en: This light: I'm thinking
+thinks = "האור הזה: אני חושב"
+# en: Red wifi: no internet. I'll go on when it's back.
+offline = "סמל Wi-Fi אדום: אין אינטרנט. אמשיך כשהחיבור יחזור."
+# en: Dim: I'm muted. Press {drawn_keys} to talk.
+muted = "עמום: אני לא מאזין. כדי לדבר יש ללחוץ על {drawn_keys}."
+
+[limits]
+# en: {percent}%
+percent = "{percent}%"
+# en: {percent}% used, {until}
+used = "נוצלו {percent}%, {until}"
+# en: Claude usage: {percent}% of this week, {until}
+of_the_week = "שימוש ב-Claude: {percent}% מהמכסה של השבוע, {until}"
+# en: Claude usage: {percent}% of this hour, {until}
+of_hours.one = "שימוש ב-Claude: {percent}% מהמכסה של השעה הזו, {until}"
+# en: Claude usage: {percent}% of these {count} hours, {until}
+of_hours.two = "שימוש ב-Claude: {percent}% מהמכסה של השעתיים האלה, {until}"
+# en: Claude usage: {percent}% of these {count} hours, {until}
+of_hours.other = "שימוש ב-Claude: {percent}% מהמכסה של {count} השעות האלה, {until}"
+# en: Show my Claude usage in the menu bar
+shows = "הצגת השימוש שלי ב-Claude בשורת התפריטים"
+# en: Only with a Claude plan
+no_plan = "רק עם מינוי Claude"
+
+[notices]
+# en: Turn on Screen Recording for Dardo
+screen.short = "יש להפעיל ״הקלטת מסך״ עבור Dardo"
+# en: Dardo cannot see the screen. In System Settings > Privacy & Security > Screen & System Audio Recording, turn on Dardo (not your terminal), then quit and reopen Dardo. Already on? Remove it there with - and add this copy with +.
+screen.full = "ל-Dardo אין אפשרות לראות את המסך. בהגדרות המערכת > פרטיות ואבטחה > הקלטת המסך ושמע המערכת יש להפעיל את Dardo (ולא את המסוף), ואז לסיים את Dardo ולפתוח אותו מחדש. הוא כבר מופעל? יש להסיר אותו שם בכפתור - ולהוסיף את העותק הזה בכפתור +."
+# en: Turn on Accessibility for Dardo
+accessibility.short = "יש להפעיל ״נגישות״ עבור Dardo"
+# en: Dardo cannot read or use other apps, so no screen is sent and nothing is clicked or typed. In System Settings > Privacy & Security > Accessibility (since macOS 27.3: System & App Protection Override), turn on Dardo (not your terminal). Already on? Remove it there with - and add this copy with +.
+accessibility.full = "ל-Dardo אין אפשרות לקרוא יישומים אחרים או להשתמש בהם, ולכן המסך לא נשלח, ואין לחיצות ואין הקלדה. בהגדרות המערכת > פרטיות ואבטחה > נגישות (החל מ-macOS 27.3: System & App Protection Override) יש להפעיל את Dardo (ולא את המסוף). הוא כבר מופעל? יש להסיר אותו שם בכפתור - ולהוסיף את העותק הזה בכפתור +."
+# en: Turn on Microphone for Dardo
+microphone.short = "יש להפעיל ״מיקרופון״ עבור Dardo"
+# en: Dardo cannot hear you. In System Settings > Privacy & Security > Microphone, turn on Dardo.
+microphone.full = "ל-Dardo אין אפשרות לשמוע אותך. בהגדרות המערכת > פרטיות ואבטחה > מיקרופון יש להפעיל את Dardo."
+# en: Dardo may use only the apps you chose
+some_apps_only.short = "מותרים ל-Dardo רק היישומים שבחרת"
+# en: macOS lets Dardo use only the apps you chose, and what it types may get lost. Allow it the whole Mac in System Settings > Privacy & Security > System & App Protection Override, or turn on “Work behind my windows” in the menu to work in one of those apps.
+some_apps_only.full = "מערכת macOS מאפשרת ל-Dardo להשתמש רק ביישומים שבחרת, ומה שהוא מקליד עלול ללכת לאיבוד. יש לאפשר לו את כל ה-Mac בהגדרות המערכת > פרטיות ואבטחה > System & App Protection Override, או להפעיל בתפריט ״עבודה מאחורי החלונות שלי״ כדי שיעבוד באחד מהיישומים האלה."
+# en: Dardo could not stop for you
+cannot_be_stopped = "גם אם יתבקש, Dardo לא יוכל לעצור"
+# en: Your settings file has a mistake
+settings_file = "יש טעות בקובץ ההגדרות שלך"
+# en: The model does not start
+model = "המודל לא מתחיל לפעול"
+# en: {who} is not ready
+not_ready = "עדיין לא מוכן: {who}"
+# en: Dardo cannot see the screen
+sees_nothing = "ל-Dardo אין אפשרות לראות את המסך"
+# en: Dardo stopped
+stopped = "הפעולה של Dardo נעצרה"
+# en: Dardo stopped. It starts again by itself.
+stopped_because.none = "הפעולה של Dardo נעצרה. הוא יתחיל שוב מעצמו."
+# en: Dardo stopped. {why} It starts again by itself.
+stopped_because.other = "הפעולה של Dardo נעצרה. {why} הוא יתחיל שוב מעצמו."
+
+# en: I can't hear you: the lid is closed
+lid.short = "אני לא שומע אותך: המכסה סגור"
+# en: With the lid closed, this Mac turns its own microphone off. Connect a headset, pick another microphone in Settings, or open the lid.
+lid.full = "כשהמכסה סגור, ה-Mac הזה מכבה את המיקרופון שלו. אפשר לחבר אוזניות עם מיקרופון, לבחור מיקרופון אחר בהגדרות או לפתוח את המכסה."
+# en: This Mac has no microphone: connect one
+no_microphone.short = "אין מיקרופון ב-Mac הזה: יש לחבר אחד"
+# en: This Mac has no microphone. Connect one, or a headset that has one.
+no_microphone.full = "אין מיקרופון ב-Mac הזה. יש לחבר מיקרופון, או אוזניות עם מיקרופון."
+# en: No microphone audio
+no_sound = "לא מגיע קול מהמיקרופון"
+# en: Microphone stopped
+microphone_stopped.short = "המיקרופון הפסיק לפעול"
+# en: The microphone stopped: {why}.
+microphone_stopped.full = "המיקרופון הפסיק לפעול: {why}."
+# en: it is gone
+microphone_is_gone = "הוא כבר לא מחובר"
+# en: it does not open
+microphone_is_shut = "הוא לא נפתח"
+# en: no sound comes from it
+microphone_is_silent = "לא מגיע ממנו קול"
+# en: it gives sound in a format of its own
+microphone_is_strange = "הוא מעביר את הקול בפורמט משלו"
+# en: Live waits for the microphone
+waits_for_microphone.short = "ההאזנה מחכה למיקרופון"
+# en: The microphone stopped: {why}. Live goes on when it is back.
+waits_for_microphone.full = "המיקרופון הפסיק לפעול: {why}. ההאזנה תימשך כשהוא יחזור."
+# en: Live waits for its speech model
+waits_for_speech_model.short = "ההאזנה מחכה למודל הדיבור"
+# en: The speech model is on its way. With it this Mac writes down what you say.
+waits_for_speech_model.full = "מודל הדיבור בהורדה. בעזרתו ה-Mac הזה הופך את הדיבור שלך לטקסט."
+# en: The speech model did not come: {why}. I try again by myself.
+speech_model_failed = "הורדת מודל הדיבור לא הצליחה: {why}. אנסה שוב מעצמי."
+# en: it needs {gigabytes} GB of free space on the disk
+speech_model_needs_room = "נדרשים {gigabytes} ג״ב פנויים בכונן"
+# en: the connection broke
+speech_model_was_cut_off = "החיבור נותק"
+# en: what came was not the model
+speech_model_was_another = "מה שהגיע לא היה המודל"
+# en: Live stopped
+live_stopped = "ההאזנה נעצרה"
+# en: No model runs Live
+nobody_runs_live.short = "אין מודל שמפעיל את ההאזנה"
+# en: Name one as live_provider in ~/.config/dardo/config.toml, or hold the talk keys while you speak.
+nobody_runs_live.full = "יש לציין מודל בשדה live_provider (~/.config/dardo/config.toml), או להחזיק את מקשי הדיבור לחוצים בזמן הדיבור."
+# en: Your voice stays here: Live is off
+keeps_voice = "הקול שלך נשאר כאן: ההאזנה כבויה"
+# en: Live with {live} hears your voice, and you chose {writes_down} so that it stays on this Mac. Name another live_provider or stt in ~/.config/dardo/config.toml.
+keeps_voice_because = "אילו ההאזנה פעלה, {live} היה שומע את הקול שלך, ובחרת ב-{writes_down} כדי שהקול יישאר ב-Mac הזה. יש לציין ערך אחר בשדה live_provider או בשדה stt (~/.config/dardo/config.toml)."
+# en: {who} uses the microphone
+on_a_call = "המיקרופון בשימוש: {who}"
+# en: {who} uses the microphone. I'll listen again after that.
+hears_after_the_call = "המיקרופון בשימוש: {who}. אחר כך אחזור להאזין."
+# en: A call
+a_call = "שיחה"
+# en: Another app
+another_app = "יישום אחר"
+
+# en: Listening
+listening = "אני מאזין"
+# en: Muted. Unmute it in the menu of Dardo.
+muted = "אני לא מאזין. אפשר להפעיל את ההאזנה בתפריט של Dardo."
+# en: Muted. Press {drawn_keys} to unmute.
+muted_with_keys = "אני לא מאזין. כדי להפעיל את ההאזנה יש ללחוץ על {drawn_keys}."
+
+# en: First see what is sent
+first_see = "קודם כול כדאי לראות מה נשלח"
+# en: Still starting
+still_starting = "עדיין מתחיל לפעול"
+
+# en: Could not save your settings
+settings_not_saved.short = "ההגדרות שלך לא נשמרו"
+# en: Dardo could not save your settings: {why}.
+settings_not_saved.full = "ל-Dardo לא הייתה אפשרות לשמור את ההגדרות שלך: {why}."
+# en: Could not save what it remembers
+memory_not_saved.short = "מה ש-Dardo זוכר לא נשמר"
+# en: Dardo could not save what it remembers: {why}.
+memory_not_saved.full = "ל-Dardo לא הייתה אפשרות לשמור את מה שהוא זוכר: {why}."
+# en: Could not save what you say
+voice_not_saved.short = "ההקלטה של הקול שלך לא נשמרה"
+# en: Dardo could not save what you say: {why}.
+voice_not_saved.full = "ל-Dardo לא הייתה אפשרות לשמור את ההקלטה של הקול שלך: {why}."
+# en: Could not delete the record
+record_not_deleted.short = "ההיסטוריה לא נמחקה"
+# en: Dardo cannot delete the record: {why}.
+record_not_deleted.full = "ל-Dardo אין אפשרות למחוק את ההיסטוריה: {why}."
+# en: Could not delete what is recorded
+voice_not_deleted.short = "ההקלטות לא נמחקו"
+# en: Dardo could not delete what is recorded: {why}.
+voice_not_deleted.full = "ל-Dardo לא הייתה אפשרות למחוק את ההקלטות: {why}."
+# en: Could not delete all
+not_all_deleted = "לא הכול נמחק"
+# en: Dardo cannot delete its notes: {why}.
+notes_not_deleted = "ל-Dardo אין אפשרות למחוק את ההערות שלו: {why}."
+# en: Dardo cannot delete the diary: {why}.
+diary_not_deleted = "ל-Dardo אין אפשרות למחוק את היומן שלו: {why}."
+# en: Dardo cannot delete the old list of tasks: {why}.
+tasks_not_deleted = "ל-Dardo אין אפשרות למחוק את רשימת המשימות הישנה: {why}."
+
+# en: Report this
+report_it = "דיווח על זה"
+
+# en: 🎉 Updated to {version}
+updated = "🎉 עודכן לגרסה {version}"
+# en: 🎉 Updated to {version}. Still muted: press {drawn_keys} to unmute
+updated_and_muted = "🎉 עודכן לגרסה {version}. אני עדיין לא מאזין: כדי להפעיל את ההאזנה יש ללחוץ על {drawn_keys}"
+# en: Dardo cannot update itself here
+cannot_update = "ל-Dardo אין אפשרות להתעדכן כאן"
+# en: Version {version} is out, and Dardo cannot update itself where it is. Quit it, move it to Applications and open it there.
+move_it = "יצאה גרסה {version}, ול-Dardo אין אפשרות להתעדכן במקום שבו הוא נמצא. יש לסיים את Dardo, להעביר אותו לתיקיית היישומים ולפתוח אותו משם."
+# en: Version {version} is out, and Dardo cannot update itself where it is. Quit it, copy it to a folder “Applications” in your home folder and open it there.
+move_it_home = "יצאה גרסה {version}, ול-Dardo אין אפשרות להתעדכן במקום שבו הוא נמצא. יש לסיים את Dardo, להעתיק אותו לתיקייה בשם ״Applications״ בתיקיית הבית שלך ולפתוח אותו משם."
+
+[claude]
+# en: Claude Code is not here yet
+is_missing = "עדיין אין כאן Claude Code"
+# en: Sign in to Claude Code
+is_signed_out = "יש להתחבר ל-Claude Code"
+# en: Could not add Dardo to Claude Code
+was_not_told = "הוספת Dardo ל-Claude Code לא הצליחה"
+
+# en: Dardo thinks with Claude Code, which is not on this Mac yet. It needs a paid Claude plan.
+needs_it = "כדי לחשוב, Dardo משתמש ב-Claude Code, שעדיין לא נמצא ב-Mac הזה. דרוש מינוי Claude בתשלום."
+# en: Claude Code comes from Anthropic. When it is here, your browser opens so that you can sign in.
+comes = "התוכנה Claude Code היא של Anthropic. אחרי ההתקנה ייפתח הדפדפן שלך, ושם אפשר להתחבר."
+# en: Claude Code is not here yet. {why}
+did_not_come = "עדיין אין כאן Claude Code. {why}"
+# en: Dardo thinks with Claude Code. Sign in with your Claude plan.
+needs_an_account = "כדי לחשוב, Dardo משתמש ב-Claude Code. יש להתחבר עם מינוי Claude שלך."
+# en: {why} Dardo thinks with Claude Code, which needs a paid Claude plan. Sign in again.
+did_not_sign_in = "{why} כדי לחשוב, Dardo משתמש ב-Claude Code, שדורש מינוי Claude בתשלום. יש להתחבר שוב."
+
+# en: Dardo does not find it.
+not_found = "ל-Dardo אין אפשרות למצוא אותו."
+# en: There is no bash here.
+no_bash = "אין כאן bash."
+# en: Its installer ended without it.
+ended_without_it = "תוכנת ההתקנה הסתיימה בלי להתקין אותו."
+# en: This Mac does not reach claude.ai.
+unreachable = "ל-Mac הזה אין גישה אל claude.ai."
+# en: It takes too long.
+too_slow = "זה לוקח יותר מדי זמן."
+# en: It does not start: {why}.
+does_not_start = "הוא לא מתחיל לפעול: {why}."
+# en: Nobody signed in.
+nobody_signed_in = "אף אחד לא התחבר."
+# en: Its installer says: {said}
+installer_says = "תוכנת ההתקנה אומרת: {said}"
+# en: Its installer does not say why.
+installer_does_not_say = "תוכנת ההתקנה לא אומרת למה."
+# en: Claude Code says: {said}
+says = "הודעה מ-Claude Code: {said}"
+# en: Claude Code does not say why.
+does_not_say = "לא הגיע הסבר מ-Claude Code."
+
+[unseen]
+# en: macOS lets Dardo see your screen, but no picture of it has come.
+none_came = "מערכת macOS מאפשרת ל-Dardo לראות את המסך שלך, אבל לא הגיעה אף תמונה שלו."
+# en: macOS sends pictures of your screen that Dardo cannot read.
+cannot_be_read = "מערכת macOS שולחת תמונות של המסך שלך, ול-Dardo אין אפשרות לקרוא אותן."
+# en: What does not need to see it still works, such as opening an app.
+still_works = "מה שלא דורש לראות את המסך ממשיך לעבוד, למשל פתיחת יישום."
+
+# en: I asked for a picture
+asked = "ביקשתי תמונה"
+# en: I asked for a picture of {picture} of a screen of {screen}
+asked_for = "ביקשתי תמונה בגודל {picture} של מסך בגודל {screen}"
+# en: {asked}: none came in {count} second
+none_in.one = "{asked}: לא הגיעה אף תמונה בתוך שנייה אחת"
+# en: {asked}: none came in {count} seconds
+none_in.two = "{asked}: לא הגיעה אף תמונה בתוך שתי שניות"
+# en: {asked}: none came in {count} seconds
+none_in.other = "{asked}: לא הגיעה אף תמונה בתוך {count} שניות"
+# en: {asked}: what came cannot be read
+came_unreadable = "{asked}: אי אפשר לקרוא את התמונה שהגיעה"
+# en: macOS failed to record the screen, and I asked again
+asked_again = "מערכת macOS לא הצליחה להקליט את המסך, וביקשתי שוב"
+
+# en: I see your screen now.
+sees_now = "עכשיו אני רואה את המסך שלך."
+
+# en: macOS could not record the screen. Quit and open Dardo again.
+record_failed = "מערכת macOS לא הצליחה להקליט את המסך. יש לסיים את Dardo ולפתוח אותו מחדש."
+# en: The app that Dardo looks at shows no window.
+no_window = "היישום ש-Dardo מסתכל עליו לא מציג אף חלון."
+# en: The app that Dardo looks at is closed.
+app_ended = "היישום ש-Dardo מסתכל עליו סגור."
+# en: macOS stopped it: {says}
+record_stopped = "מערכת macOS עצרה את זה: {says}"
+
+# en: Allow Accessibility to share the screen
+needs_accessibility = "כדי לשתף את המסך יש לאשר ״נגישות״"
+# en: Something asks for a password, so Dardo does not look at the screen. Close it to go on, or say “escape”.
+something_asks = "משהו מבקש סיסמה, ולכן Dardo לא מסתכל על המסך. כדי להמשיך יש לסגור אותו, או לומר ״escape״."
+# en: The app in front is busy, and Dardo waits: a field in it is for nobody to see.
+app_is_busy = "היישום שבחזית עסוק, ולכן Dardo ממתין: יש בו שדה שאסור לאיש לראות."
+# en: Screen paused: a password field is focused
+in_a_password_field = "המסך בהשהיה: הסמן נמצא בשדה סיסמה"
+# en: Dardo can't check this page for password fields. Click into the page to continue.
+page_unknown = "ל-Dardo אין אפשרות לבדוק אם יש בעמוד הזה שדות סיסמה. כדי להמשיך יש ללחוץ בתוך העמוד."
+# en: This page is too large to check for password fields. Click into a field to continue.
+page_too_large = "העמוד הזה גדול מכדי לבדוק אם יש בו שדות סיסמה. כדי להמשיך יש ללחוץ בתוך שדה."
+# en: Dardo can't see this page's content, so it can't check it for password fields.
+page_hidden = "התוכן של העמוד הזה לא גלוי ל-Dardo, ולכן אין לו אפשרות לבדוק אם יש בו שדות סיסמה."
+# en: Dardo could not follow the app to another place and tries again. If that does not help, quit and open Dardo again.
+cannot_follow = "ל-Dardo לא הייתה אפשרות לעקוב אחרי היישום למקום אחר, והוא מנסה שוב. אם זה לא עוזר, יש לסיים את Dardo ולפתוח אותו מחדש."
+
+[welcome]
+# en: Say “open Notes”
+open = "אפשר לומר ״open Notes״ (פתיחת ״פתקים״)"
+# en: Say “write a shopping list”
+write = "אפשר לומר ״write a shopping list״ (כתיבת רשימת קניות)"
+# en: Mute me with Control twice, and twice again
+mute_with_control = "שתי לחיצות על Control מכבות את ההאזנה, ועוד שתיים מפעילות אותה"
+# en: Mute me with {keys}, and once again
+mute = "לחיצה על {keys} מכבה את ההאזנה, ועוד לחיצה מפעילה אותה"
+# en: If something fails, say “report this”
+report = "אם משהו לא מצליח, אפשר לומר ״report this״ (דיווח על זה)"
+
+# en: Getting ready to hear you, {percent}%
+loads = "מתכונן לשמוע אותך, {percent}%"
+# en: Dim: I can’t hear you yet
+not_yet = "עמום: אני עוד לא שומע אותך"
+# en: Turn on Dardo
+click_here = "יש להפעיל את Dardo"
+
+# en: I live up here.
+home = "אני גר כאן למעלה."
+# en: I live up here. {drawn_keys} mutes me.
+home_with_keys = "אני גר כאן למעלה. לחיצה על {drawn_keys} מכבה את ההאזנה."
+# en: My icon does not show in the menu bar.
+no_home = "האייקון שלי לא מופיע בשורת התפריטים."
+# en: My icon does not show in the menu bar. {drawn_keys} opens my menu.
+no_home_with_keys = "האייקון שלי לא מופיע בשורת התפריטים. לחיצה על {drawn_keys} פותחת את התפריט שלי."
+
+[whats_new]
+# en: What’s new
+title = "מה חדש"
+# en: Say “press Save”: the button is pressed at once
+press_a_button = "אפשר לומר ״press Save״ (לחיצה על ״שמירה״): הכפתור נלחץ מיד"
+# en: See all of Dardo in one window: say “open Dardo’s settings”
+one_window = "כל Dardo בחלון אחד: אפשר לומר ״open Dardo’s settings״ (פתיחת ההגדרות של Dardo)"
+# en: Say “remember that I like short answers”
+remember = "אפשר לומר ״remember that I like short answers״ (לזכור שתשובות קצרות עדיפות עליי)"
+# en: Say “press New Window”: no menu opens
+press_in_a_menu = "אפשר לומר ״press New Window״ (לחיצה על ״חלון חדש״): שום תפריט לא נפתח"
+# en: Open a note with steps, and say “do what this note says”
+steps_of_a_note = "אפשר לפתוח פתק עם שלבים ולומר ״do what this note says״ (לעשות מה שכתוב בפתק)"
+# en: Press {drawn_keys} to talk
+to_talk = "כדי לדבר יש ללחוץ על {drawn_keys}"
+
+[sharing]
+# en: Your screen and your voice stay on this Mac.
+nobody = "המסך והקול שלך נשארים ב-Mac הזה."
+# en: Dardo listens until you mute it. It sends {what} to Claude, on your plan. Your voice stays on this Mac.
+claude_alone = "כל עוד לא מכבים את ההאזנה, Dardo מאזין כל הזמן. הוא שולח אל Claude, דרך המינוי שלך, {what}. הקול שלך נשאר ב-Mac הזה."
+# en: While Live is on, Dardo sends {what} to {to}.
+while_live = "כל עוד ההאזנה פועלת, Dardo שולח אל {to} {what}."
+# en: When you ask for something, Dardo sends {what} to {to}.
+when_asked = "עם כל בקשה שלך, Dardo שולח אל {to} {what}."
+# en: Your voice stays on this Mac.
+voice_stays = "הקול שלך נשאר ב-Mac הזה."
+# en: About once an hour Dardo asks GitHub for a newer version, and takes only one that its author signed.
+updates = "בערך פעם בשעה, Dardo שואל את GitHub אם יש גרסה חדשה יותר, ומקבל רק גרסה שחתומה בידי מי שפיתח אותו."
+
+# en: the words it hears
+words = "את המילים שהוא שומע"
+# en: what you told it to remember
+remembered = "את מה שביקשת ממנו לזכור"
+# en: pictures of your screen
+pictures = "תמונות של המסך שלך"
+# en: the windows of {app}
+windows = "את החלונות של {app}"
+# en: the text in them
+text_in_them = "את הטקסט שבהם"
+# en: your screen
+screen = "את המסך שלך"
+# en: the text in it
+text_in_it = "את הטקסט שבו"
+# en: your voice
+voice = "את הקול שלך"
+# en: what you asked before
+asked_before = "את מה שביקשת קודם"
+
+[window]
+# en: Pages
+pages = "עמודים"
+
+# en: Learn
+learn = "למידה"
+# en: What you can say
+say = "מה אפשר לומר"
+# en: What’s new
+news = "מה חדש"
+
+# en: Yours
+yours = "שלך"
+# en: My words
+my_words = "המילים שלי"
+# en: Shortcuts
+shortcuts = "קיצורים"
+# en: History
+history = "היסטוריה"
+
+# en: Settings
+settings = "הגדרות"
+# en: General
+general = "כללי"
+# en: Before it acts
+before_it_acts = "לפני ביצוע פעולה"
+# en: Privacy
+privacy = "פרטיות"
+
+# en: {version}, up to date
+up_to_date = "{version}, מעודכן"
+# en: {version}, could not check
+not_checked = "{version}, חיפוש העדכונים נכשל"
+# en: Updating to {version}
+updating = "מתעדכן לגרסה {version}"
+# en: {version} is out, get it
+is_out = "גרסה {version} זמינה להורדה"
+# en: Its home on GitHub
+home = "העמוד שלו ב-GitHub"
+
+# en: Search
+search = "חיפוש"
+# en: Search what you can say
+search_say = "חיפוש במה שאפשר לומר"
+# en: Search your history
+search_history = "חיפוש בהיסטוריה שלך"
+# en: Back
+back = "אחורה"
+
+# en: Microphone
+microphone = "מיקרופון"
+# en: System default
+system_default = "ברירת המחדל של המערכת"
+# en: One that is not connected
+not_connected = "מיקרופון שאינו מחובר"
+# en: Text size of answers
+text_size = "גודל הטקסט בתשובות"
+# en: Standard
+standard = "רגיל"
+# en: Large
+large = "גדול"
+# en: Extra large
+extra_large = "גדול מאוד"
+# en: Open at login
+at_login = "פתיחה בעת ההתחברות"
+# en: Could not turn it on: {why}
+at_login_stays_off = "ההפעלה לא הצליחה: {why}"
+# en: Could not turn it off: {why}
+at_login_stays_on = "הכיבוי לא הצליח: {why}"
+# en: Approve it in System Settings > General > Login Items & Extensions
+approve_login = "יש לאשר בהגדרות המערכת > כללי > פריטי התחברות והרחבות"
+# en: Let other programs use Dardo
+programs = "מתן אפשרות לתוכנות אחרות להשתמש ב-Dardo"
+# en: Add
+add = "הוספה"
+# en: Add to Claude Code
+add_to_claude = "הוספה ל-Claude Code"
+# en: Added
+added = "נוסף"
+# en: Show the arrow beside my mouse
+arrow = "הצגת החץ ליד העכבר שלי"
+# en: Show Dardo in screenshots and recordings
+in_screenshots = "הצגת Dardo בצילומי מסך ובהקלטות"
+# en: Language
+language = "שפה"
+# en: As this Mac
+as_this_mac = "כמו ה-Mac הזה"
+
+# en: When it sends, deletes or closes
+when_it_acts = "בעת שליחה, מחיקה או סגירה"
+# en: Count down
+count_down = "ספירה לאחור"
+# en: Ask me
+ask_me = "לשאול אותי"
+# en: At once
+at_once = "מיד"
+# en: Seconds to cancel
+to_cancel = "שניות לביטול"
+# en: {count} second
+seconds.one = "שנייה אחת"
+# en: {count} seconds
+seconds.two = "שתי שניות"
+# en: {count} seconds
+seconds.other = "{count} שניות"
+# en: What it does without asking me
+without_asking = "מה הוא עושה בלי לשאול אותי"
+# en: Send messages
+sends = "שליחת הודעות"
+# en: Pay
+pays = "תשלום"
+# en: Only what you asked for, always with 3 seconds to say “cancel”
+how_it_pays = "רק מה שביקשת, ותמיד עם 3 שניות לומר ״cancel״ (ביטול)"
+# en: Type passwords
+signs_in = "הקלדת סיסמאות"
+
+# en: Keep what I ask, what came of it and small pictures, for 14 days
+keep = "שמירת הבקשות שלי, התוצאות ותמונות קטנות למשך 14 יום"
+# en: Small pictures of the apps and pages that it opened. They stay on this Mac.
+pictures = "תמונות קטנות של היישומים והעמודים שהוא פתח. הן נשארות ב-Mac הזה."
+# en: Record my voice, for 7 days
+record = "הקלטת הקול שלי ושמירתו למשך 7 ימים"
+# en: Less than a minute recorded
+recorded.none = "הוקלטה פחות מדקה"
+# en: {count} minute recorded
+recorded.one = "הוקלטה דקה אחת"
+# en: {count} minutes recorded
+recorded.two = "הוקלטו שתי דקות"
+# en: {count} minutes recorded
+recorded.other = "הוקלטו {count} דקות"
+# en: Delete what is recorded
+delete_recorded = "מחיקת ההקלטות"
+# en: What is sent
+what_is_sent = "מה נשלח"
+# en: Read
+read = "קריאה"
+# en: Read what is sent
+read_what_is_sent = "לקרוא מה נשלח"
+
+# en: Add a word
+add_a_word = "הוספת מילה"
+# en: Add a shortcut
+add_a_shortcut = "הוספת קיצור"
+# en: When I say {says}, {means}
+when_i_say = "כשאגיד {says}, {means}"
+# en: mail
+like_says = "mail"
+# en: open Gmail
+like_means = "open Gmail"
+# en: Write it like this: {example}
+write_like = "יש לכתוב כך: {example}"
+# en: “One”, “two”, “three” …
+numbers = "״One״, ״two״, ״three״ …"
+# en: That tab of the terminal
+that_tab = "הכרטיסיה במסוף שזה המספר שלה"
+# en: Change it
+change_it = "שינוי"
+# en: Remove {it}
+remove = "הסרת {it}"
+
+# en: What you asked for
+you_asked_for = "מה ביקשת"
+# en: Nothing yet
+nothing_yet = "עדיין אין כלום"
+# en: Nothing has these words
+none_found = "אין שום דבר עם המילים האלה"
+# en: Delete all
+delete_all = "מחיקת הכול"
+# en: Delete the history, its memory and all recordings?
+deletes_all = "למחוק את ההיסטוריה, את כל מה ש-Dardo זוכר ואת כל ההקלטות?"
+# en: Delete
+delete = "מחיקה"
+# en: Cancel
+cancel = "ביטול"
+# en: Copy
+copy = "העתקה"
+# en: Show what it would do
+rehearse = "להראות מה הוא היה עושה, בלי לבצע"
+# en: Asked
+was_asked = "ביקשת"
+# en: Said
+was_said = "אמרת"
+# en: Typed
+was_typed = "הקלדת"
+# en: Started again
+went_on = "התחיל שוב"
+# en: {day} {time}
+when.none = "{day} {time}"
+# en: {day} {time}, in {app}
+when.other = "{day} {time}, ב-{app}"
+# en: Took
+took = "משך"
+
+[keys]
+# en: Control twice
+control_twice = "פעמיים Control"
+# en: Esc twice
+esc_twice = "פעמיים Esc"
+# en: {key} twice
+twice = "פעמיים {key}"
+
+# en: Mute and unmute
+mutes = "כיבוי והפעלה של ההאזנה"
+# en: Other keys…
+others = "מקשים אחרים…"
+# en: Press {drawn_keys}
+press = "יש ללחוץ על {drawn_keys}"
+# en: Cancel
+cancel = "ביטול"
+# en: Press Control twice to mute, and twice again to unmute. To say one thing while muted, keep it down the second time.
+how_with_control = "שתי לחיצות על Control מכבות את ההאזנה, ועוד שתיים מפעילות אותה. כדי לומר דבר אחד כשההאזנה כבויה, יש להחזיק את המקש לחוץ בלחיצה השנייה."
+# en: Press {keys} to mute, and once more to unmute. To say one thing while muted, hold them down.
+how = "לחיצה על {keys} מכבה את ההאזנה, ועוד לחיצה מפעילה אותה. כדי לומר דבר אחד כשההאזנה כבויה, יש להחזיק את המקשים לחוצים."
+
+# en: Press another key with them, such as Space or a letter.
+one_alone = "יש ללחוץ איתם על מקש נוסף, למשל רווח או אות."
+# en: Esc is kept for stopping: Esc twice always stops everything.
+stops = "המקש Esc שמור לעצירה: שתי לחיצות עליו תמיד עוצרות הכול."
+# en: {keys} is already a Dardo shortcut. Each one needs its own keys.
+are_ours = "הצירוף {keys} כבר משמש קיצור של Dardo. כל קיצור צריך מקשים משלו."
+# en: Add ⌃, ⌥ or ⌘ so normal typing never triggers it.
+would_type = "יש להוסיף ⌃, ⌥ או ⌘, כדי שהקלדה רגילה לא תפעיל את הקיצור."
+# en: {keys} is used by macOS for {does}.
+are_of_macos = "הצירוף {keys} משמש ב-macOS עבור {does}."
+# en: macOS starts its own dictation with Control twice. Pick other keys, or turn that off in System Settings > Keyboard.
+dictates = "מערכת macOS מתחילה הכתבה משלה בשתי לחיצות על Control. יש לבחור מקשים אחרים, או לכבות את זה בהגדרות המערכת > מקלדת."
+# en: Another app uses {keys}. Pick other keys.
+are_taken = "יישום אחר משתמש ב-{keys}. יש לבחור מקשים אחרים."
+
+[keys.names]
+# en: Control
+control = "Control"
+# en: Option
+option = "Option"
+# en: Shift
+shift = "Shift"
+# en: Command
+command = "Command"
+# en: Space
+space = "רווח"
+# en: Return
+returns = "Return"
+# en: Tab
+tab = "Tab"
+# en: Esc
+esc = "Esc"
+# en: Delete
+delete = "Delete"
+# en: Fwd Delete
+forward_delete = "מחיקה קדימה"
+# en: Home
+home = "Home"
+# en: End
+end = "End"
+# en: Page Up
+page_up = "Page Up"
+# en: Page Down
+page_down = "Page Down"
+# en: Caps Lock
+caps_lock = "Caps Lock"
+# en: Help
+help = "Help"
+# en: Mute
+mute = "השתקה"
+# en: Volume Up
+volume_up = "הגברת עוצמת הקול"
+# en: Volume Down
+volume_down = "הנמכת עוצמת הקול"
+# en: Brightness Up
+brightness_up = "הגברת הבהירות"
+# en: Brightness Down
+brightness_down = "הנמכת הבהירות"
+# en: Play/Pause
+play = "הפעלה/השהיה"
+# en: Next Track
+next_track = "הרצועה הבאה"
+# en: Previous Track
+previous_track = "הרצועה הקודמת"
+# en: Key {number}
+numbered = "מקש {number}"
+
+[keys.used_for]
+# en: Spotlight
+spotlight = "Spotlight"
+# en: switching the keyboard
+switching_the_keyboard = "החלפת המקלדת"
+# en: Finder search
+searching_in_finder = "חיפוש ב-Finder"
+# en: Emoji & Symbols
+emoji = "אמוג׳י וסמלים"
+# en: the app switcher
+switching_the_app = "מעבר בין יישומים"
+# en: switching windows
+switching_the_window = "מעבר בין חלונות"
+# en: Quit
+quitting = "סיום היישום"
+# en: Log Out
+logging_out = "התנתקות"
+# en: Lock Screen
+locking_the_screen = "נעילת המסך"
+# en: Close Window
+closing_the_window = "סגירת החלון"
+# en: Hide
+hiding = "הסתרת היישום"
+# en: Hide Others
+hiding_the_others = "הסתרת היישומים האחרים"
+# en: Minimize
+minimizing = "מזעור החלון"
+# en: Settings in every app
+opening_the_settings = "ההגדרות של כל יישום"
+# en: Full Screen
+filling_the_screen = "מסך מלא"
+# en: Copy
+copying = "העתקה"
+# en: Paste
+pasting = "הדבקה"
+# en: Cut
+cutting = "גזירה"
+# en: Undo
+undoing = "ביטול הפעולה האחרונה"
+# en: Redo
+redoing = "שחזור הפעולה האחרונה"
+# en: Select All
+selecting_all = "בחירת הכול"
+# en: Save
+saving = "שמירה"
+# en: Print
+printing = "הדפסה"
+# en: New
+making_a_new_one = "יצירת פריט חדש"
+# en: Open
+opening = "פתיחת קובץ"
+# en: Find
+finding = "חיפוש"
+# en: New Tab
+opening_a_tab = "פתיחת כרטיסיה חדשה"
+# en: Screenshot
+taking_a_screenshot = "צילום מסך"
+# en: Help
+helping = "עזרה"
+# en: Mission Control
+mission_control = "Mission Control"
+# en: App Exposé
+app_expose = "App Exposé"
+# en: switching Spaces
+switching_the_space = "מעבר בין Spaces"
+
+[orders]
+# en: Not understood
+not_understood = "לא הובן"
+# en: Without words
+without_words = "בלי מילים"
+# en: {who}: {said}
+who_said = "{who}: {said}"
+# en: Another program
+another_program = "תוכנה אחרת"
+# en: {count} hidden letter
+hidden.one = "אות מוסתרת אחת"
+# en: {count} hidden letters
+hidden.two = "שתי אותיות מוסתרות"
+# en: {count} hidden letters
+hidden.other = "{count} אותיות מוסתרות"
+
+[orders.ended]
+# en: Done
+done = "בוצע"
+# en: It answered you
+answered_you = "ענה לך"
+# en: It answered
+answered = "ענה"
+# en: It asked you something
+asked_you = "שאל אותך משהו"
+# en: It asked something
+asked = "שאל משהו"
+# en: It was for somebody else
+for_somebody_else = "זה היה מיועד למישהו אחר"
+# en: You went on before it was done
+went_on = "עברת למשהו אחר לפני שזה הסתיים"
+# en: It did not work
+failed = "לא הצליח"
+# en: You stopped it with Esc
+by_esc = "עצרת את זה עם Esc"
+# en: You stopped it by voice
+by_voice = "עצרת את זה בקול"
+# en: You stopped it
+by_hand = "עצרת את זה"
+# en: It was stopped
+stopped = "נעצר"
+
+[orders.did]
+# en: Clicked
+clicked.none = "לחיצה"
+# en: Clicked {it}
+clicked.other = "לחיצה על {it}"
+# en: Double-clicked
+double_clicked.none = "לחיצה כפולה"
+# en: Double-clicked {it}
+double_clicked.other = "לחיצה כפולה על {it}"
+# en: Went to something
+went_to.none = "מעבר למשהו"
+# en: Went to {it}
+went_to.other = "מעבר אל {it}"
+# en: Typed {text}
+typed.none = "הקלדת {text}"
+# en: Typed {text} in {into}
+typed.other = "הקלדת {text} ב-{into}"
+
+# en: Pressed {drawn_keys}
+pressed.none = "לחיצה על {drawn_keys}"
+# en: Pressed {drawn_keys} in {into}
+pressed.other = "לחיצה על {drawn_keys} ב-{into}"
+# en: Held {drawn_keys}
+held = "החזקה של {drawn_keys}"
+# en: Let go of {drawn_keys}
+let_go = "שחרור של {drawn_keys}"
+# en: Pressed {keys}
+pressed_hidden.none = "לחיצה על {keys}"
+# en: Pressed {keys} in {into}
+pressed_hidden.other = "לחיצה על {keys} ב-{into}"
+# en: Held {it}
+held_it = "החזקה של {it}"
+# en: Let go of {it}
+let_go_of_it = "שחרור של {it}"
+# en: everything
+everything = "הכול"
+# en: the mouse button
+mouse_button = "כפתור העכבר"
+
+# en: Went to the last tab of the terminal
+last_tab = "מעבר לכרטיסיה האחרונה במסוף"
+# en: Went to tab {number} of the terminal
+numbered_tab = "מעבר לכרטיסיה {number} במסוף"
+# en: Chose {command}
+chose = "בחירה ב-{command}"
+# en: Looked at {page}
+looked_at = "עיון ב-{page}"
+# en: Opened {it}
+opened = "פתיחת {it}"
+# en: Cancelled what an app asked
+cancelled = "ביטול השאלה של יישום"
+# en: Dragged
+dragged = "גרירה"
+# en: Moved the pointer
+moved = "הזזת המצביע"
+# en: Scrolled
+scrolled = "גלילה"
+# en: Copied a picture
+copied = "העתקת תמונה"
+# en: Waited
+waited = "המתנה"
+# en: Looked closer
+looked_closer = "מבט מקרוב"
+# en: Gave you time to look
+gave_time = "המתנה, כדי שיהיה לך זמן להסתכל"
+# en: Stopped what went on
+stopped = "עצירה של מה שהתבצע"
+# en: Looked at your list
+looked_at_your_list = "מבט ברשימה שלך"
+# en: Made a list of {of}
+made_a_list = "הכנת רשימה, מספר השלבים: {of}"
+# en: Crossed one off the list
+crossed_off = "סימון פריט ברשימה כבוצע"
+# en: Skipped one of the list
+skipped_one = "דילוג על פריט ברשימה"
+# en: Could not do one of the list
+one_did_not_work = "פריט ברשימה שלא הצליח"
+# en: Told you something: {what}
+told_you = "הודעה לך: {what}"
+# en: Said that it was done: {what}
+said_done = "הודעה שזה הסתיים: {what}"
+# en: Took a note: {what}
+noted = "רישום הערה: {what}"
+# en: Put it on your list: {what}
+put_on_your_list = "הוספה לרשימה שלך: {what}"
+# en: Took it off your list: {what}
+took_off_your_list = "הסרה מהרשימה שלך: {what}"
+# en: Will remember it: {what}
+remembered = "שמירה בזיכרון: {what}"
+# en: Forgot it: {what}
+forgot_it = "מחיקה מהזיכרון: {what}"
+# en: Began a task in the background: {what}
+began_a_task = "התחלת משימה ברקע: {what}"
+# en: Learned a word: {word}
+learned = "לימוד מילה: {word}"
+# en: Forgot a word: {word}
+forgot = "מחיקת מילה: {word}"
+# en: Changed your shortcuts
+changed_your_shortcuts = "שינוי הקיצורים שלך"
+# en: Answered
+answered = "תשובה"
+
+# en: Pointed at something
+pointed_at.none = "הצבעה על משהו"
+# en: Pointed at {it}
+pointed_at.other = "הצבעה על {it}"
+# en: Highlighted something
+highlighted.none = "הדגשה של משהו"
+# en: Highlighted {it}
+highlighted.other = "הדגשה של {it}"
+# en: Circled something
+circled.none = "סימון משהו בעיגול"
+# en: Circled {it}
+circled.other = "סימון {it} בעיגול"
+# en: Wrote something on the screen
+wrote = "כתיבה על המסך"
+# en: Drew something on the screen
+drew = "ציור על המסך"
+# en: Erased a drawing
+erased = "מחיקת ציור"
+# en: Cleared the drawings
+cleared = "מחיקת הציורים"
+# en: Wrote a report on GitHub, for you to send
+reported = "כתיבת דיווח ב-GitHub, לשליחה על ידך"
+
+# en: Wrote what is no command: {line}
+no_command = "נכתב משהו שאינו פקודה: {line}"
+
+[orders.why]
+# en: you said no
+you_said_no = "ענית שלא"
+# en: you stopped it
+you_stopped_it = "עצרת את זה"
+# en: you were asked, and did not answer
+you_did_not_answer = "נשאלת ולא ענית"
+# en: you were asked, and said something else
+you_said_something_else = "נשאלת ואמרת משהו אחר"
+# en: it may not do that: {why}
+may_not = "אסור לו לעשות את זה: {why}"
+
+[list]
+# en: My list
+title = "הרשימה שלי"
+# en: {count} more
+more.one = "עוד {count}"
+# en: {count} more
+more.two = "עוד {count}"
+# en: {count} more
+more.other = "עוד {count}"
+# en: {at} of {all}
+step = "{at} מתוך {all}"
+# en: Nothing is on your list
+empty = "הרשימה שלך ריקה"
+
+# en: Show the list
+open = "הצגת הרשימה"
+# en: Hide it until something changes
+hide = "הסתרה עד שמשהו ישתנה"
+# en: Close the list
+close = "סגירת הרשימה"
+
+# en: Show my list in the corner
+in_corner = "הצגת הרשימה שלי בפינה"
+
+[clock]
+# en: Today
+today = "היום"
+# en: Yesterday
+yesterday = "אתמול"
+# en: {number} s
+seconds = "{number} שנ׳"
+# en: {number} min
+minutes = "{number} דק׳"
+# en: {number} h
+hours = "{number} שע׳"
+
+[clock.until]
+# en: until {time}
+today.other = "עד {time}"
+# en: until Monday {time}
+monday.other = "עד יום שני ב-{time}"
+# en: until Tuesday {time}
+tuesday.other = "עד יום שלישי ב-{time}"
+# en: until Wednesday {time}
+wednesday.other = "עד יום רביעי ב-{time}"
+# en: until Thursday {time}
+thursday.other = "עד יום חמישי ב-{time}"
+# en: until Friday {time}
+friday.other = "עד יום שישי ב-{time}"
+# en: until Saturday {time}
+saturday.other = "עד יום שבת ב-{time}"
+# en: until Sunday {time}
+sunday.other = "עד יום ראשון ב-{time}"
+
+[asks]
+# en: Close this tab
+close_tab = "סוגר את הכרטיסיה הזו"
+# en: Close the window
+close_window = "סוגר את החלון"
+# en: Close all windows
+close_windows = "סוגר את כל החלונות"
+# en: Quit {app}
+quit = "מסיים את {app}"
+# en: Quit this app
+quit_this = "מסיים את היישום הזה"
+
+# en: Delete {it}
+delete = "מוחק את {it}"
+# en: Delete it
+delete_it = "מוחק את זה"
+# en: Delete what is selected
+delete_selected = "מוחק את מה שנבחר"
+# en: Delete the text
+delete_text = "מוחק את הטקסט"
+# en: Remove {it}
+remove = "מסיר את {it}"
+# en: Remove it
+remove_it = "מסיר את זה"
+# en: Empty the trash
+empty_trash = "מרוקן את פח האשפה"
+
+# en: Pay {amount}
+pay = "משלם {amount}"
+# en: Pay {amount} to {who}
+pay_to = "משלם {amount} ל-{who}"
+# en: Make the payment
+pay_it = "מבצע את התשלום"
+# en: Buy it
+buy_it = "קונה את זה"
+# en: Place the order
+order_it = "מבצע את ההזמנה"
+
+# en: Send {amount}
+send = "שולח {amount}"
+# en: Send it
+send_it = "שולח את זה"
+# en: Send the mail
+send_mail = "שולח את המייל"
+# en: Send the message
+send_message = "שולח את ההודעה"
+# en: Send the message to {who}
+send_message_to = "שולח את ההודעה אל {who}"
+# en: Send the money
+send_money = "שולח את הכסף"
+# en: Send what is in {field}
+send_written = "שולח את מה שכתוב ב-{field}"
+# en: Publish it
+publish = "מפרסם את זה"
+
+# en: Run {command}
+run = "מריץ את {command}"
+# en: Run the command
+run_written = "מריץ את הפקודה"
+
+# en: Sign in
+sign_in = "מתחבר לחשבון שלך"
+# en: Type your password
+type_password = "מקליד את הסיסמה שלך"
+# en: End the subscription
+leave = "מסיים את המינוי"
+
+# en: Press {it}
+press = "לוחץ על {it}"
+# en: Press something in {place}
+press_near = "לוחץ על משהו ב-{place}"
+# en: Confirm what is on the screen
+confirm = "מאשר את מה שמופיע על המסך"
+# en: Press something without a name
+press_unnamed = "לוחץ על משהו שאין לו שם"
+# en: Press something that may delete
+may_delete = "לוחץ על משהו שעלול לגרום למחיקה"
+# en: Press something that may pay
+may_pay = "לוחץ על משהו שעלול לגרום לתשלום"
+# en: Press something that may send
+may_send = "לוחץ על משהו שעלול לגרום לשליחה"
+
+# en: Turn on {it}
+turn_on = "מפעיל את {it}"
+# en: Turn off {it}
+turn_off = "מכבה את {it}"
+
+# en: Open {it}
+open = "פותח את {it}"
+# en: Open the menu of {it}
+open_menu = "פותח את התפריט של {it}"
+# en: Open the Run box
+open_run = "פותח את חלון ״הפעלה״"
+# en: Drop it on {it}
+drop = "משחרר את זה על {it}"
+# en: Type {text}
+types = "מקליד {text}"
+# en: Use a keyboard shortcut
+shortcut = "משתמש בקיצור מקלדת"
+# en: Go on
+go_on = "ממשיך"
+
+# en: {does} in {place}
+in_place = "{does} ב-{place}"
+# en: {does} for {amount}
+for_amount = "{does} בסכום של {amount}"
+# en: {does} and send it
+and_send = "{does} ושולח"
+# en: {does} in Dardo
+in_dardo = "{does} ב-Dardo"
+
+# en: {does}?
+asked = "{does}, בסדר?"
+# en: {question} Say {pays}
+pay_first = "{question} יש לומר {pays} (כן, לשלם)"
+# en: To pay, say {pays}. {question}
+pay_again = "כדי לשלם יש לומר {pays} (כן, לשלם). {question}"
+# en: To pay, say {pays}
+to_pay = "כדי לשלם יש לומר {pays} (כן, לשלם)"
+# en: I paid nothing: the payment is no longer on the screen.
+nothing_paid = "לא שילמתי דבר: התשלום כבר לא מופיע על המסך."
+# en: I have pressed {it} already, and I can't tell whether it was paid.
+may_be_paid = "כבר לחצתי על {it}, ואני לא יודע אם התשלום בוצע."
+# en: I have pressed something already, and I can't tell whether it was paid.
+may_be_paid_unnamed = "כבר לחצתי על משהו, ואני לא יודע אם התשלום בוצע."
+
+# en: I heard {heard}. {question}
+heard = "שמעתי {heard}. {question}"
+# en: {yes} or {no}?
+yes_or_no = "{yes} (כן) או {no} (לא)?"
+
+# en: Forget all that you told me to remember?
+forget_all = "לשכוח את כל מה שביקשת ממני לזכור?"
+
+[theirs]
+# en: Done
+done = "עשיתי"
+# en: Leave it
+leave = "דילוג"
+
+[payment]
+# en: Say {drawn_yes} or {drawn_cancel}
+say = "יש לומר {drawn_yes} (כן, לשלם) או {drawn_cancel} (ביטול)"
+# en: Before: {amount}
+before = "הסכום הקודם: {amount}"
+# en: {who} asks for this
+asked_by = "לבקשת {who}"
+# en: Before: {amount}. {who} asks for this
+before_and_asked_by = "הסכום הקודם: {amount}. לבקשת {who}"
+# en: Paid
+paid = "שולם"
+# en: Canceled
+canceled = "בוטל"
+# en: It was not paid. {why}
+not_paid = "התשלום לא בוצע. {why}"
+# en: The payment is no longer on the screen.
+is_gone = "התשלום כבר לא מופיע על המסך."
+# en: I did not press the button.
+not_pressed = "לא לחצתי על הכפתור."
+# en: I can't tell whether it was paid.
+paid_or_not = "אני לא יודע אם התשלום בוצע."
+
+[messages]
+# en: {count} message. Shall I send it?
+send.one = "הודעה אחת. לשלוח אותה?"
+# en: {count} messages. Shall I send them?
+send.two = "שתי הודעות. לשלוח אותן?"
+# en: {count} messages. Shall I send them?
+send.other = "{count} הודעות. לשלוח אותן?"
+# en: {count} message is left. Shall I send it?
+left.one = "נשארה הודעה אחת. לשלוח אותה?"
+# en: {count} messages are left. Shall I send them?
+left.two = "נשארו שתי הודעות. לשלוח אותן?"
+# en: {count} messages are left. Shall I send them?
+left.other = "נשארו {count} הודעות. לשלוח אותן?"
+# en: {count} message is left, to {who}. Shall I send it?
+left_to.one = "נשארה הודעה אחת, אל {who}. לשלוח אותה?"
+# en: {count} messages are left, to {who}. Shall I send them?
+left_to.two = "נשארו שתי הודעות, אל {who}. לשלוח אותן?"
+# en: {count} messages are left, to {who}. Shall I send them?
+left_to.other = "נשארו {count} הודעות, אל {who}. לשלוח אותן?"
+# en: An account can be limited for writing nearly the same to many strangers.
+to_many = "חשבון שכותב כמעט אותו דבר להרבה אנשים זרים עלול להיות מוגבל."
+# en: The message still waits. Shall I send it?
+still_waits = "ההודעה עדיין מחכה. לשלוח אותה?"
+# en: The messages still wait. Shall I send them?
+still_wait = "ההודעות עדיין מחכות. לשלוח אותן?"
+
+[counts]
+# en: {done} of {count} step done
+steps.one = "בוצע {done} מתוך שלב אחד"
+# en: {done} of {count} steps done
+steps.two = "בוצעו {done} מתוך שני שלבים"
+# en: {done} of {count} steps done
+steps.other = "בוצעו {done} מתוך {count} שלבים"
+# en: {done} of {count} message sent
+messages.one = "נשלחה {done} מתוך הודעה אחת"
+# en: {done} of {count} messages sent
+messages.two = "נשלחו {done} מתוך שתי הודעות"
+# en: {done} of {count} messages sent
+messages.other = "נשלחו {done} מתוך {count} הודעות"
+
+# en: {count} skipped
+skipped.one = "דילוג על {count}"
+# en: {count} skipped
+skipped.two = "דילוג על {count}"
+# en: {count} skipped
+skipped.other = "דילוג על {count}"
+# en: {count} did not work
+failed.one = "{count} לא הצליח"
+# en: {count} did not work
+failed.two = "{count} לא הצליחו"
+# en: {count} did not work
+failed.other = "{count} לא הצליחו"
+# en: {count} not done
+not_done.one = "{count} לא בוצע"
+# en: {count} not done
+not_done.two = "{count} לא בוצעו"
+# en: {count} not done
+not_done.other = "{count} לא בוצעו"
+# en: {count} not sent
+not_sent.one = "{count} לא נשלחה"
+# en: {count} not sent
+not_sent.two = "{count} לא נשלחו"
+# en: {count} not sent
+not_sent.other = "{count} לא נשלחו"
+# en: {how_many}: {names}
+which = "{how_many}: {names}"
+# en: {names} ({why})
+because = "{names} ({why})"
+# en: {counts}.
+all = "{counts}."
+# en: Say “go on” and I go on from there.
+go_on = "אפשר לומר ״go on״ (המשך), ואמשיך משם."
+
+[not_done]
+# en: {title} did not run: {why}
+did_not_run = "הפקודה {title} לא בוצעה: {why}"
+
+# en: the field does not take the keys
+field_takes_no_keys = "השדה לא מקבל הקלדה"
+# en: Claude Code has not reacted to the last answer yet
+no_reaction = "עדיין אין תגובה מ-Claude Code לתשובה האחרונה"
+# en: the app asks something first
+asks_first = "היישום שואל קודם משהו"
+# en: it would bring its app to the front
+comes_to_the_front = "זה היה מביא את היישום שלו לחזית"
+# en: this app cannot do that
+cannot_do_that = "היישום הזה לא יכול לעשות את זה"
+# en: Claude Code is compacting its conversation
+compacting = "מתבצע עכשיו סיכום של השיחה ב-Claude Code"
+# en: the clipboard did not take it
+not_copied = "לוח העריכה לא קיבל את זה"
+# en: there are too many drawings already
+too_many_drawings = "כבר יש יותר מדי ציורים"
+# en: nothing is drawn over a password
+over_a_password = "לא מציירים שום דבר מעל סיסמה"
+# en: it is disabled right now
+disabled = "זה מושבת כרגע"
+# en: Guide mode never acts; switch to Background or Drive to run it
+guide_mode = "במצב Guide אף פעם לא מתבצע דבר; כדי לבצע יש לעבור אל Background או אל Drive"
+# en: interrupted
+interrupted = "זה הופסק באמצע"
+# en: that mode is not available
+no_such_mode = "המצב הזה אינו זמין"
+# en: no menu has that
+no_such_command = "זה לא נמצא באף תפריט"
+# en: the terminal does not show the text
+not_shown = "המסוף לא מציג את הטקסט"
+# en: nothing there has these words
+no_such_words = "אין שם שום דבר עם המילים האלה"
+# en: no tab or window by that name
+no_such_tab = "אין כרטיסיה או חלון בשם הזה"
+# en: there is only {count} tab
+only_tabs.one = "יש רק כרטיסיה אחת"
+# en: there are only {count} tabs
+only_tabs.two = "יש רק שתי כרטיסיות"
+# en: there are only {count} tabs
+only_tabs.other = "יש רק {count} כרטיסיות"
+# en: there is no app to do it in
+no_app = "אין יישום שאפשר לבצע בו את זה"
+# en: it is still open
+still_open = "זה עדיין פתוח"
+# en: it does not reach an app in the background
+not_behind = "זה לא מגיע ליישום ברקע"
+# en: the tab is not where it was dropped
+not_moved = "הכרטיסיה לא נמצאת במקום שבו שוחררה"
+# en: nobody can tell whether the text is there
+not_seen = "אי אפשר לדעת אם הטקסט שם"
+# en: no app asks anything
+nothing_asks = "אף יישום לא שואל שום דבר"
+# en: this session only acts in its target app
+another_app = "הפעילות הזו מוגבלת ליישום שנקבע לה"
+# en: that place is covered, or outside of the app
+covered = "המקום הזה מכוסה או נמצא מחוץ ליישום"
+# en: only you can do that
+only_you = "את זה אפשר לעשות רק בעצמך"
+# en: it did not open
+did_not_open = "זה לא נפתח"
+# en: check the link or mail address
+wrong_address = "יש לבדוק את הקישור או את כתובת המייל"
+# en: the address is too long
+long_address = "הכתובת ארוכה מדי"
+# en: no app, folder or file by that name
+not_found = "אין יישום, תיקייה או קובץ בשם הזה"
+# en: only HTTP, HTTPS and mailto drafts are supported
+other_links = "אפשר לפתוח רק קישורי HTTP ו-HTTPS וטיוטות mailto"
+# en: it takes too long to open
+slow_to_open = "הפתיחה לוקחת יותר מדי זמן"
+# en: the field does not show the new text
+not_replaced = "השדה לא מציג את הטקסט החדש"
+# en: the text in the field cannot be selected
+not_selected = "אי אפשר לבחור את הטקסט שבשדה"
+# en: the screen changed; try again
+screen_changed = "המסך השתנה; כדאי לנסות שוב"
+# en: the text is still in its field
+still_there = "הטקסט עדיין בשדה שלו"
+# en: it did not come to the front
+not_in_front = "הוא לא עבר לחזית"
+# en: another app came to the front
+another_app_came = "יישום אחר עבר לחזית"
+# en: its app is not in front
+app_not_in_front = "היישום שלו לא נמצא בחזית"
+
+# en: click where the text goes, and say it again
+no_place = "יש ללחוץ במקום שבו הטקסט אמור להופיע, ולומר את זה שוב"
+# en: I see no button of that name, or more than one
+no_button = "אני לא רואה כפתור בשם הזה, או שאני רואה יותר מאחד"
+# en: I see no switch of that name, or more than one
+no_switch = "אני לא רואה מתג בשם הזה, או שאני רואה יותר מאחד"
+# en: stopped
+stopped = "זה נעצר"
+# en: blocked by the safety gate
+denied = "בדיקת הבטיחות חסמה את זה"
+# en: you said something else
+answered = "אמרת משהו אחר"
+
+# en: Point at what to click, then hold the talk keys and say “click”: the pointer is not over the screen Dardo sees.
+no_pointer = "יש להצביע על מה שצריך ללחוץ עליו, להחזיק את מקשי הדיבור לחוצים ולומר ״click״ (לחיצה): המצביע לא נמצא מעל המסך ש-Dardo רואה."
+# en: No picture of the screen came, so I could not do that.
+no_picture = "לא הגיעה אף תמונה של המסך, ולכן לא הצלחתי לעשות את זה."
+# en: Nothing was done: the app has stopped sending the screen.
+held = "שום דבר לא בוצע: היישום הפסיק לשלוח את המסך."
+# en: You went on elsewhere, so I did not type this.
+went_on = "עברת למקום אחר, ולכן לא הקלדתי את זה."
+
+[shortcuts]
+# en: Got it. Say **{says}** any time.
+got_it = "הבנתי. אפשר לומר **{says}** בכל זמן."
+# en: {says} means {means}. Change it?
+change_it = "המשמעות של {says} היא {means}. לשנות אותה?"
+# en: {says} already means {means}.
+already_means = "זו כבר המשמעות של {says}: {means}."
+# en: {says} already does something else, so pick another word.
+does_something_else = "המילה {says} כבר עושה משהו אחר, ולכן יש לבחור מילה אחרת."
+
+[gave_up]
+# en: I did the same three times and got nowhere, so I stopped.
+same_thing = "עשיתי את אותו הדבר שלוש פעמים בלי תוצאה, ולכן עצרתי."
+# en: What I want to press keeps moving or is gone, so I stopped.
+moves = "מה שאני רוצה ללחוץ עליו זז כל הזמן או נעלם, ולכן עצרתי."
+# en: What I have to press stays grey, so I stopped.
+is_grey = "מה שאני צריך ללחוץ עליו נשאר אפור, ולכן עצרתי."
+# en: I do not find what I need there, so I stopped.
+is_missing = "אני לא מוצא שם את מה שדרוש לי, ולכן עצרתי."
+# en: The text that I write does not get into its field, so I stopped.
+takes_no_text = "הטקסט שאני כותב לא נכנס לשדה שלו, ולכן עצרתי."
+# en: The text does not go out of its field, so I stopped.
+stays_there = "הטקסט לא יוצא מהשדה שלו, ולכן עצרתי."
+# en: What I was waiting for did not come, so I stopped.
+never_comes = "מה שחיכיתי לו לא הגיע, ולכן עצרתי."
+# en: Nothing that I tried there worked, so I stopped.
+nothing_works = "שום דבר ממה שניסיתי שם לא הצליח, ולכן עצרתי."
+# en: Stopped after {count} step.
+steps.one = "עצרתי אחרי שלב אחד."
+# en: Stopped after {count} steps.
+steps.two = "עצרתי אחרי שני שלבים."
+# en: Stopped after {count} steps.
+steps.other = "עצרתי אחרי {count} שלבים."
+# en: It took too long, so I stopped.
+too_late = "זה לקח יותר מדי זמן, ולכן עצרתי."
+# en: A step did not work, so I stopped.
+a_step_failed = "אחד השלבים לא הצליח, ולכן עצרתי."
+# en: I no longer see the screen, so I stopped.
+sees_nothing = "אני כבר לא רואה את המסך, ולכן עצרתי."
+# en: Something broke, so I stopped.
+broke = "משהו התקלקל, ולכן עצרתי."
+# en: I could not confirm that it is done.
+unverified = "לא הצלחתי לוודא שזה בוצע."
+# en: Not verified: {claim}
+not_verified = "לא אומת: {claim}"
+
+# en: The model gave no answer to that. Try saying it another way.
+no_answer = "המודל לא נתן תשובה לזה. כדאי לנסות לומר את זה אחרת."
+# en: The model failed: {cause}
+model_failed = "המודל נכשל: {cause}"
+# en: Check your key for this service.
+check_the_key = "יש לבדוק את המפתח שלך לשירות הזה."
+# en: Wait a minute, then try again.
+wait_a_minute = "כדאי לחכות דקה ולנסות שוב."
+# en: Try again in a minute.
+try_in_a_minute = "כדאי לנסות שוב בעוד דקה."
+# en: Check your connection or proxy, then try again.
+check_the_connection = "יש לבדוק את החיבור או את הפרוקסי, ואז לנסות שוב."
+# en: Try again, or pick another model.
+pick_another_model = "אפשר לנסות שוב, או לבחור מודל אחר."
+# en: The model on this computer is too slow: pick a smaller model.
+slow_model = "המודל במחשב הזה איטי מדי: כדאי לבחור מודל קטן יותר."
+# en: The model on this computer is too slow for this screenshot size: start the Linux client with --max-width 1280 to send smaller screenshots, or pick a smaller model.
+slow_model_on_linux = "המודל במחשב הזה איטי מדי לצילומי מסך בגודל כזה: אפשר להפעיל את התוכנה ל-Linux (--max-width 1280) כדי לשלוח צילומים קטנים יותר, או לבחור מודל קטן יותר."
+
+[meanwhile]
+# en: I heard you. Claude is slow.
+slow = "שמעתי אותך. התשובה של Claude מתעכבת."
+# en: No internet. I'll go on when it's back.
+offline = "אין אינטרנט. אמשיך כשהחיבור יחזור."
+# en: Stopped
+stopped = "נעצר"
+# en: Say {drawn_word} to cancel
+say_to_cancel = "לביטול יש לומר {drawn_word}"
+# en: Press {drawn_keys} to cancel
+press_to_cancel = "לביטול יש ללחוץ על {drawn_keys}"
+
+# en: Claude Code is busy: it is in the queue and goes by itself.
+queued = "יש ל-Claude Code עבודה כרגע: ההודעה שלך בתור ותישלח מעצמה."
+# en: Claude Code is summarizing the conversation and reads nothing until that is done. Your message goes by itself then, and I tell you.
+compacting = "כרגע מתבצע סיכום של השיחה ב-Claude Code, ועד שהוא יסתיים שום דבר לא נקרא שם. אחר כך ההודעה שלך תישלח מעצמה, ואני אגיד לך."
+# en: It has not gone yet: Claude Code still has it in the box.
+not_gone = "ההודעה עוד לא נשלחה: היא עדיין בתיבת הטקסט של Claude Code."
+# en: I have answered, but Claude Code has not reacted yet.
+no_reaction = "עניתי, אבל עדיין אין תגובה מ-Claude Code."
+# en: Claude Code has your message now.
+gone = "ההודעה שלך הגיעה ל-Claude Code."
+
+# en: It is open.
+is_open = "היישום פתוח."
+# en: It is open, but behind your windows. To see it, turn “{switch}” off in the menu of Dardo.
+is_open_behind = "היישום פתוח, אבל מאחורי החלונות שלך. כדי לראות אותו יש לכבות את ״{switch}״ בתפריט של Dardo."
+
+# en: I copied a picture to your clipboard. It replaced what you had copied before.
+copied_a_picture = "העתקתי תמונה ללוח העריכה שלך. היא החליפה את מה שהעתקת קודם."
+
+# en: Nothing failed, so I send nothing.
+nothing_failed = "שום דבר לא נכשל, ולכן אני לא שולח כלום."
+# en: It’s public. Read it, then press Create.
+read_the_report = "הדיווח גלוי לכולם. יש לקרוא אותו, ואז ללחוץ על Create."
+
+[went_wrong]
+# en: Took too long, so I stopped
+too_slow = "זה לקח יותר מדי זמן, ולכן עצרתי"
+# en: Stuck on the same step, so I stopped
+same_step = "נתקעתי באותו שלב, ולכן עצרתי"
+# en: Ran out of steps before finishing
+many_steps = "השלבים נגמרו לפני שסיימתי"
+# en: Done, but I could not confirm it
+not_confirmed = "זה בוצע, אבל לא הצלחתי לוודא את זה"
+# en: That command did not run
+did_not_run = "הפקודה הזו לא בוצעה"
+# en: Another agent is acting
+another_agent = "עותק אחר של Dardo פועל עכשיו"
+# en: I could not begin
+cannot_begin = "לא הצלחתי להתחיל"
+# en: I could not hear that
+not_heard = "לא הצלחתי לשמוע את זה"
+# en: This model only replays a script
+only_a_script = "המודל הזה רק חוזר על טקסט מוכן"
+# en: That did not work
+did_not_work = "זה לא הצליח"
+
+[refused]
+# en: Another Dardo agent is acting on this computer. Stop it first (Esc twice, or Stop in the app), then try again.
+another_agent = "עותק אחר של Dardo פועל במחשב הזה. יש לעצור אותו קודם (פעמיים Esc, או ״עצירה״ ביישום), ואז לנסות שוב."
+# en: Dardo cannot write in your home folder ({why}), so it does nothing. Make it writable, then try again.
+home_is_closed = "ל-Dardo אין אפשרות לכתוב בתיקיית הבית שלך ({why}), ולכן הוא לא עושה דבר. יש לאפשר כתיבה בתיקייה, ואז לנסות שוב."
+# en: This model only replays a script, and does so in a dry run. Name a real one as provider in ~/.config/dardo/config.toml.
+only_a_script = "המודל הזה רק חוזר על טקסט מוכן, וגם זה רק בהרצת ניסיון. יש לציין מודל אמיתי בשדה provider (~/.config/dardo/config.toml)."
+
+[hearing]
+# en: No speech heard
+nothing = "לא נשמע דיבור"
+# en: No audio: hold the talk keys
+no_sound = "אין קול: יש להחזיק את מקשי הדיבור"
+# en: Still transcribing, try again
+still_busy = "עדיין כותב את הדיבור, כדאי לנסות שוב"
+# en: Too long ({seconds} s). Say it in parts.
+too_long = "ארוך מדי ({seconds} שנ׳). יש לומר בחלקים."
+# en: I heard you, but could not start it.
+not_started = "שמעתי אותך, אבל לא הצלחתי להתחיל."
+# en: No key for the speech service.
+no_key = "אין מפתח לשירות הדיבור."
+# en: The talk keys have no speech model.
+no_model = "אין מודל דיבור למקשי הדיבור."
+# en: On-device speech failed. Say it again.
+local_failed = "ה-Mac לא הבין את הדיבור. יש לומר שוב."
+# en: Transcription failed. Say it again.
+failed = "ההמרה לטקסט נכשלה. יש לומר שוב."
+# en: Transcription failed (HTTP {code}).
+answered = "ההמרה לטקסט נכשלה (HTTP {code})."
+# en: Speech service timed out. Try again.
+timed_out = "שירות הדיבור לא ענה. יש לנסות שוב."
+# en: Cannot reach the speech service.
+unreachable = "אין גישה לשירות הדיבור."
+# en: Speech service connection failed.
+lost = "החיבור לשירות הדיבור נכשל."
+
+[terminal]
+# en: {what} in {seconds} s. Type {no} to stop it.
+goes_by_itself = "{what} בעוד {seconds} שנ׳. כדי לעצור יש להקליד {no} (לא)."
+# en: {question} or {no}:
+pay_or_no = "{question} או {no} (לא):"
+# en: {question} {yes} or {no}:
+yes_or_no = "{question} {yes} (כן) או {no} (לא):"
+# en: {what}. Then type “{yes}”, or “{no}”:
+theirs = "{what}. אחר כך יש להקליד ״{yes}״ (עשיתי), או ״{no}״ (דילוג):"
+# en: Type {yes} or {no}.
+type_yes_or_no = "יש להקליד {yes} (כן) או {no} (לא)."
+# en: Click the window that it works in. It goes on in {seconds} s.
+go_back = "יש ללחוץ על החלון שבו Dardo עובד. הוא ימשיך בעוד {seconds} שנ׳."
+# en: not done: the window that it works in did not come back to the front
+did_not_go_back = "לא בוצע: החלון שבו Dardo עובד לא חזר לחזית"
+# en: It stopped because you used the mouse or the keyboard.
+took_over = "הוא עצר כי השתמשת בעכבר או במקלדת."
+
+[on_screen]
+# en: Dismiss it (Esc)
+dismiss_failure = "סגירה (Esc)"
+# en: Dismiss the answer (Esc)
+dismiss_answer = "סגירת התשובה (Esc)"
+# en: Copy the answer
+copy_answer = "העתקת התשובה"
+# en: Opens GitHub with what happened written there, for you to read and send
+opens_github = "פתיחת GitHub עם תיאור כתוב של מה שקרה, לקריאה ולשליחה"
+# en: Dismiss the list
+dismiss_list = "סגירת הרשימה"
+# en: Hide it (Dardo still does it)
+hide_list = "הסתרה (העבודה של Dardo נמשכת)"
+# en: Erase this drawing
+erase = "מחיקת הציור הזה"
+# en: Erase drawings in this window
+erase_in_window = "מחיקת הציורים בחלון הזה"
+# en: Erase all drawings
+erase_all = "מחיקת כל הציורים"
+
+[spoken]
+# en: Dardo: {says}
+dardo = "Dardo: {says}"
+# en: Dardo: {says}. {more}
+dardo_and_more = "Dardo: {says}. {more}"
+# en: Dardo is idle
+idle = "כרגע Dardo לא עושה דבר"
+# en: Stop
+stop = "עצירה"
+# en: Cancel
+cancel = "ביטול"
+# en: Yes
+yes = "כן"
+# en: No
+no = "לא"
+# en: Paid: {amount}
+paid = "שולם: {amount}"
+
+# en: What did not work
+failure = "מה לא הצליח"
+# en: Dardo's answer
+answer = "התשובה של Dardo"
+# en: Dardo's list
+list = "הרשימה של Dardo"
+# en: What was on the screen
+picture = "מה היה על המסך"
+# en: Dardo note: {says}
+note = "הערה של Dardo: {says}"
+
+# en: To do: {what}
+to_do = "לביצוע: {what}"
+# en: Done: {what}
+done = "בוצע: {what}"
+# en: {what}, {how_far}
+line = "{what}, {how_far}"
+# en: done
+is_done = "בוצע"
+# en: in progress
+goes_on = "בתהליך"
+# en: waiting
+waits = "ממתין"
+# en: skipped
+is_skipped = "בוצע דילוג"
+# en: did not work
+did_not_work = "לא הצליח"
+# en: new
+is_new = "חדש"
+# en: Done
+marked_done = "בוצע"
+# en: Goes on
+marked_goes_on = "בתהליך"
+# en: Not done
+marked_not_done = "לא בוצע"
+
+[macos]
+# en: It listens until you mute it. Your voice stays on this Mac.
+microphone = "הוא מאזין עד שמכבים את ההאזנה. הקול שלך נשאר ב-Mac הזה."
+# en: When your speech setting cannot transcribe a push to talk, Dardo uses Apple's speech recognition on this Mac. Nothing is sent for it.
+speech = "כשמודל הדיבור שבחרת לא יכול להפוך את הדיבור שלך לטקסט, Dardo משתמש בזיהוי הדיבור של Apple ב-Mac הזה. שום דבר לא נשלח לשם כך."
+# en: Dardo looks at your screen so it can see what you ask about and check its own work.
+screen = "כדי לראות על מה שאלת ולבדוק את העבודה שלו, Dardo מסתכל על המסך שלך."
+# en: Dardo uses Accessibility to press buttons and type in apps for you, and to stop the moment you touch the mouse or keyboard.
+accessibility = "בעזרת ״נגישות״, Dardo לוחץ על כפתורים ומקליד ביישומים במקומך, ועוצר ברגע שנוגעים בעכבר או במקלדת."
+
+[menu]
+# en: Settings…
+settings = "הגדרות…"
+# en: Quit Dardo
+quit = "סיום Dardo"
+# en: Undo
+undo = "ביטול הפעולה האחרונה"
+# en: Redo
+redo = "שחזור הפעולה האחרונה"
+# en: Cut
+cut = "גזירה"
+# en: Copy
+copy = "העתקה"
+# en: Paste
+paste = "הדבקה"
+# en: Select All
+select_all = "בחירת הכול"
+# en: Close
+close = "סגירה"
+
+[news]
+# en: Older
+older = "גרסאות קודמות"
+# en: New
+is_new = "חדש"
+# en: Better
+is_better = "משופר"
+
+# en: {number}, today
+today = "{number}, היום"
+# en: {number}, yesterday
+yesterday = "{number}, אתמול"
+# en: {number}, {date}
+dated = "{number}, {date}"
+
+[news."0.5.1"]
+# en: “Not to Ana, Theo or Ada” takes all three off the list
+better.takes_off_three = "״Not to Ana, Theo or Ada״ מוריד את שלושתם מהרשימה"
+# en: If it may be paid already, the next try waits for “yes, pay”
+better.may_be_paid_waits = "אם אולי כבר שולם, הוא מחכה ל״yes, pay״ (כן, לשלם) שלך"
+# en: Claude sees no card number in a tab that comes back, either
+better.card_in_a_tab = "גם בחזרה לכרטיסיה, Claude לא רואה מספר כרטיס אשראי"
+# en: It doesn’t ask for a password that your browser filled in
+better.browser_filled_it = "לא מבקש סיסמה שהדפדפן כבר מילא"
+# en: It hides passwords and cards on pages in 29 more languages
+better.secrets_elsewhere = "מסתיר סיסמאות וכרטיסי אשראי בעמודים בעוד 29 שפות"
+# en: A question and its buttons are always in one language
+better.one_language = "שאלה והכפתורים שלה תמיד באותה שפה"
+
+[news."0.5.0"]
+# en: Dardo’s windows in 50 languages: choose yours in General
+new.languages.does = "50 שפות ב-Dardo: אפשר לבחור את שלך ב״כללי״"
+# en: “Yes to all” works in all 14 languages that it hears
+better.yes_to_all = "״Yes to all״ עובד בכל 14 השפות ש-Dardo שומע"
+
+[news."0.4.89"]
+# en: Claude no longer sees cards or passwords in windows behind
+better.no_secrets_behind = "גם בחלונות שמאחור Claude לא רואה כרטיסי אשראי או סיסמאות"
+# en: Your tick at “I’m not a robot” counts in a window behind, too
+better.robot_behind = "״אני לא רובוט״: הסימון שלך נחשב גם בחלון שמאחור"
+
+[news."0.4.88"]
+# en: Done
+new.done.says = "Done"
+# en: It goes on from there
+new.done.does = "עשיתי: הוא ממשיך משם"
+# en: When it shows you what only you can do
+new.done.first = "כשהוא מראה לך משהו שאפשר לעשות רק בעצמך"
+# en: “I’m not a robot”: you tick it, and Dardo does the rest
+better.not_a_robot = "״אני לא רובוט״: הסימון עליך, ואת כל השאר עושה Dardo"
+# en: In the app you use, Claude no longer sees cards or passwords
+better.sees_no_secrets = "ביישום שבחזית, Claude כבר לא רואה כרטיסי אשראי או סיסמאות"
+# en: If a payment fails, the next try waits for your “yes, pay”
+better.next_try_waits = "אם תשלום נכשל, הניסיון הבא מחכה ל״yes, pay״ (כן, לשלם) שלך"
+# en: So does a price that changes again and again
+better.moving_price_waits = "וגם כשהמחיר משתנה שוב ושוב, הוא מחכה לזה"
+
+[news."0.4.87"]
+# en: Your Claude usage in the menu bar: turn it on in General
+new.claude_usage.does = "השימוש שלך ב-Claude בשורת התפריטים: אפשר להפעיל ב״כללי״"
+# en: The arrow shows when Dardo thinks, also between two steps
+better.arrow_thinks = "החץ מראה מתי Dardo חושב, גם בין שלב לשלב"
+# en: In a form it knows what a list says, even one that looks empty
+better.reads_lists = "בטופס הוא יודע מה נבחר ברשימה נפתחת, גם כשהיא נראית ריקה"
+
+[news."0.4.86"]
+# en: Buy it
+new.buy_it.says = "Buy it"
+# en: A card: how much, and which shop
+new.buy_it.does = "לקנות: על המסך מופיע כרטיס עם הסכום ושם החנות"
+# en: At the last button of a shop
+new.buy_it.first = "ליד הכפתור האחרון בחנות באינטרנט"
+# en: Only “yes, pay” pays: after a “yes” alone the words nod
+better.only_yes_pay = "רק ״yes, pay״ (כן, לשלם) משלם: עם ״yes״ לבד, המילים רק זזות"
+# en: If the price changes while it waits, it asks again
+better.price_changes = "אם המחיר משתנה בזמן ההמתנה, הוא שואל שוב"
+# en: “Paid” shows only when the shop confirms the order
+better.shows_paid = "המילה ״שולם״ מופיעה רק כשהחנות מאשרת את ההזמנה"
+
+[news."0.4.85"]
+# en: Go to the third
+new.go_to_third.says = "Go to the third"
+# en: That tab: its number is enough
+new.go_to_third.does = "מעבר לכרטיסיה השלישית: די במספר שלה"
+# en: In the terminal
+new.go_to_third.first = "במסוף"
+# en: Go to the next one
+new.go_to_next.says = "Go to the next one"
+# en: “Go to the previous one” goes back
+new.go_to_next.does = "כדי לחזור: ״Go to the previous one״"
+# en: After going to a tab
+new.go_to_next.first = "אחרי מעבר לכרטיסיה"
+# en: It never pays a second time by itself: it asks you
+better.never_pays_again = "הוא אף פעם לא משלם פעם שנייה מעצמו: הוא שואל אותך"
+# en: A tab by its number: “tab three”, in all 14 languages
+better.tab_by_number = "כרטיסיה לפי המספר שלה: ״tab three״, בכל 14 השפות"
+# en: After a search it goes on at once
+better.after_a_search = "אחרי חיפוש הוא ממשיך מיד"
+
+[news."0.4.84"]
+# en: With two Anas it asks which one, also at “At once”
+better.which_ana = "כשיש שני אנשים בשם דניאל, הוא שואל מי מהם, גם ב״מיד״"
+
+[news."0.4.83"]
+# en: Yes to all
+new.yes_to_all.says = "Yes to all"
+# en: It asks no more about that request
+new.yes_to_all.does = "כן להכול: הוא לא ישאל יותר על הבקשה הזו"
+# en: When it asks too much
+new.yes_to_all.first = "כשהוא שואל יותר מדי"
+# en: “At once” no longer stops to ask at each step
+better.at_once_no = "ב״מיד״ הוא כבר לא עוצר לשאול בכל שלב"
+# en: “Pay” in what you dictate to Claude is no payment any more
+better.pay_dictate_claude = "המילה ״pay״ (לשלם) בהכתבה ל-Claude כבר לא נחשבת לתשלום"
+# en: What you think of Claude’s work gets there with no question
+better.what_you_think = "הדעה שלך על העבודה של Claude מגיעה אליו בלי שאלות"
+# en: It fills in Figma’s number fields without a stop at each
+better.fills_figma_s = "הוא ממלא את שדות המספרים ב-Figma בלי לעצור בכל אחד"
+
+[news."0.4.82"]
+# en: Do what this note says
+new.this_note_says.says = "Do what this note says"
+# en: Step by step, to its end
+new.this_note_says.does = "לבצע את שלבי הפתק עד הסוף"
+# en: With a note of steps in front
+new.this_note_says.first = "כשפתק עם שלבים פתוח מולך"
+# en: Write to each of these people
+new.write_each_these.says = "Write to each of these people"
+# en: One yes for all of them
+new.write_each_these.does = "מספיק ״yes״ (כן) אחד לכולם"
+# en: With three people or more
+new.write_each_these.first = "עם שלושה אנשים או יותר"
+# en: After a stop, “go on” takes up its list where it was
+better.after_stop_go = "אחרי עצירה, ״go on״ (המשך) מחזיר אותו לאותו מקום ברשימה"
+# en: After six tries that fail it stops, and says at what
+better.after_six_tries = "אחרי שישה ניסיונות כושלים הוא עוצר, ואומר במה נתקע"
+# en: Its list has up to 40 steps, and says which it left out
+better.list_up_40 = "ברשימה שלו יש עד 40 שלבים, והוא אומר מה נשאר בחוץ"
+
+[news."0.4.81"]
+# en: Short orders run at once in all 14 languages
+new.short_orders_run.does = "פקודות קצרות מתבצעות מיד בכל 14 השפות"
+# en: “Onglet suivant” and “Nächster Tab” need no Claude
+better.onglet_suivant_nachster = "הפקודות ״Onglet suivant״ ו״Nächster Tab״ לא זקוקות ל-Claude"
+# en: “Ouvre Notes” opens the app as soon as you have said it
+better.ouvre_notes_opens = "הפקודה ״Ouvre Notes״ פותחת את היישום ברגע שאומרים אותה"
+
+[news."0.4.80"]
+# en: All of Dardo is in one window, with a list
+new.all_dardo_window.does = "כל Dardo בחלון אחד, עם רשימה"
+# en: What you can say, and what is new, each on a page
+new.can_say_new.does = "מה אפשר לומר ומה חדש, כל אחד בעמוד משלו"
+# en: What it shows can be in English or in Spanish
+new.shows_can_english.does = "מה שהוא מציג יכול להיות באנגלית או בספרדית"
+# en: Your list stays small in the corner
+new.list_stays_small.does = "הרשימה שלך נשארת קטנה בפינה"
+# en: “Yes”, “no” and “stop” work in 14 languages
+new.yes_stop_work.does = "המילים ״yes״ (כן), ״no״ (לא) ו״stop״ (עצירה) עובדות ב-14 שפות"
+# en: Remember that I use Safari
+new.remember_use_safari.says = "Remember that I use Safari"
+# en: It goes by that from then on
+new.remember_use_safari.does = "לזכור ולפעול לפי זה מעכשיו"
+# en: With what it should know
+new.remember_use_safari.first = "כשיש משהו שכדאי שיזכור"
+# en: Turn on Wi-Fi
+new.turn_wi_fi.says = "Turn on Wi-Fi"
+# en: Presses the switch, if it is off
+new.turn_wi_fi.does = "להפעיל Wi-Fi: הוא לוחץ על המתג, אם הוא כבוי"
+# en: Where there is one
+new.turn_wi_fi.first = "איפה שיש מתג כזה"
+# en: Before it pays it asks, and only “yes, pay” is a yes
+better.before_pays_asks = "לפני תשלום הוא שואל, ורק ״yes, pay״ (כן, לשלם) נחשב לאישור"
+# en: To send, to pay and to type passwords: a switch for each
+better.send_pay_type = "לשליחה, לתשלום ולהקלדת סיסמאות: מתג לכל אחד"
+# en: Menus go by their name, too: “press Export”
+better.menus_go_their = "גם תפריטים עובדים לפי השם: ״press Export״ (לחיצה על ״ייצוא״)"
+# en: A button is found by the first line of what it says
+better.button_found_first = "כפתור נמצא לפי השורה הראשונה של הטקסט שעליו"
+# en: “Open the camera settings” opens that page of Privacy
+better.open_camera_settings = "עמוד המצלמה ב״פרטיות״ נפתח עם ״Open the camera settings״"
+# en: It waits for a slow page before it says “not sent”
+better.waits_slow_page = "הוא מחכה לעמוד איטי לפני שהוא אומר ״לא נשלח״"

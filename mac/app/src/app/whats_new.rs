@@ -165,7 +165,7 @@ impl App {
         let [before, after] = shown.whats_new.to_talk;
         Some(Talk {
             text: [before.into(), keys.shown(&shown.keys), after.into()],
-            keys: keys.keys(&shown.keys.names),
+            keys: keys.keys(shown),
         })
     }
 }

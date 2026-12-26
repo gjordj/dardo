@@ -111,7 +111,7 @@ async fn waits_longer_each_time_for_what_takes_long() {
     let (_, asked) = waited(12, 1..=60).await;
     assert!(*asked.last().unwrap() >= 20, "a film plays there: {asked:?}");
     let (ended, asked) = waited(99, []).await;
-    let told = ended.problem(Tongue::Spanish).unwrap().what;
+    let told = ended.problem(Tongue::SPANISH.texts()).unwrap().what;
     assert_eq!(told, "Lo que esperaba no ha llegado, así que lo dejo.");
     assert_eq!((asked.len(), asked[8..11].to_vec()), (37, vec![124, 184, 244]));
     assert!((1800..1860).contains(asked.last().unwrap()));

@@ -1,10 +1,12 @@
 //! A line in a window of Dardo itself: there its checks are turned off and
 //! what it has recorded is deleted.
 
-use std::sync::Arc;
+use std::collections::HashSet;
+use std::sync::{Arc, LazyLock};
 
+use dardo_language::Written;
 use dardo_lines::keys::is_modifier;
-use dardo_lines::{Command, Deed, Element, Hold, Verb, itself};
+use dardo_lines::{Command, Deed, Element, Hold, Verb, clean, itself};
 
 use crate::effect::Effect;
 use crate::fields::{is_plain_line, takes_text};
@@ -14,10 +16,20 @@ use crate::verdict::Verdict;
 /// A click on one of these shows a task of the history or a menu, or it is on the
 /// window where nothing is.
 const SHOWS: &[&str] = &["AXCell", "AXMenuBarItem", "AXRow", "AXTable", "AXWindow"];
-/// How the name of a button begins that opens something, and the names of one that
-/// leaves things as they were, in the languages of our windows.
-const OPENS: &[&str] = &["Open ", "Abrir "];
-const LEAVES: &[&str] = &["Cancel", "Cancelar"];
+/// What is on a button that leaves things as they were or opens the settings, in every
+/// language of our windows and as its element is read.
+static HARMLESS: LazyLock<HashSet<String>> = LazyLock::new(|| {
+    let says = |language: Written| {
+        let texts = language.texts();
+        [
+            texts.window.cancel,
+            texts.keys.cancel,
+            texts.menu_box.open_the_settings,
+            texts.first_steps.open_system_settings,
+        ]
+    };
+    Written::all().flat_map(says).map(clean).collect()
+});
 
 /// To look at something and to write in a field is free. All else is for what
 /// they asked for in their own words, or it waits for their yes: a page can tell
@@ -42,12 +54,10 @@ pub(crate) fn judge(cmd: &Command, elements: &[Arc<Element>], held: &Held) -> Op
 
 fn changes(cmd: &Command, on: &Element, held: &Held) -> bool {
     let is_field = takes_text(on);
-    let name = on.name();
-    let is_harmless = LEAVES.contains(&name) || OPENS.iter().any(|opens| name.starts_with(opens));
     let only_shows = is_field
         || on.id == itself::ONLY_SHOWS
-        // "Open my words" is a button, and "Open at login" a switch.
-        || on.role == "AXButton" && is_harmless
+        // A switch of that name changes something.
+        || on.role == "AXButton" && HARMLESS.contains(on.name())
         || SHOWS.contains(&on.role.as_str());
     let is_free = match &cmd.verb {
         // Its menu opens. What they choose there is another line.
@@ -147,7 +157,9 @@ mod tests {
             ),
             (("AXMenuItem", "Large"), &[], &["click 5 5"]),
             (("AXButton", "Delete all"), &[], &["click 5 5"]),
-            (("AXButton", "Open my words"), &["click 5 5"], &["press return"]),
+            (("AXButton", "Open the settings"), &["click 5 5"], &["press return"]),
+            // No window has it.
+            (("AXButton", "Open my words"), &[], &["click 5 5"]),
             (("AXButton", "Abrir los ajustes"), &["click 5 5"], &["press return"]),
             (("AXButton", "Cancel"), &["click 5 5"], &["press return"]),
             (("AXButton", "Cancelar"), &["click 5 5"], &["press return"]),
@@ -169,6 +181,44 @@ mod tests {
             asks(&typed("a\tb"), own("AXTextField", "Search"), &[]),
             "it leaves the field"
         );
+    }
+
+    /// "Abbrechen" was a question, and so were "Cancel" and "Open the settings" in most of the languages.
+    #[test]
+    fn to_leave_things_as_they_are_needs_no_yes_in_any_language_of_the_windows() {
+        let needs_yes = |role: &str, name: &str| asks(&line("click 5 5"), own(role, name), &[]);
+        for name in ["Abbrechen", "Annuler", "キャンセル", "Einstellungen öffnen"] {
+            assert!(!needs_yes("AXButton", name), "{name}");
+            assert!(needs_yes("AXCheckBox", name), "a switch called {name}");
+        }
+        for language in Written::all() {
+            let texts = language.texts();
+            for name in [
+                texts.window.cancel,
+                texts.keys.cancel,
+                texts.menu_box.open_the_settings,
+                texts.first_steps.open_system_settings,
+            ] {
+                // As its element is read: some have a letter in them that nobody sees.
+                assert!(!needs_yes("AXButton", &clean(name)), "{language:?}: {name}");
+            }
+            for name in [
+                texts.window.delete,
+                texts.window.delete_all,
+                texts.window.delete_recorded,
+            ] {
+                assert!(needs_yes("AXButton", &clean(name)), "{language:?}: {name}");
+            }
+        }
+        for name in [
+            "Alles löschen",
+            "Tout supprimer",
+            "Open",
+            "Cancel all",
+            "Cancel my plan",
+        ] {
+            assert!(needs_yes("AXButton", name), "{name}");
+        }
     }
 
     /// Both are one of a few, side by side or in a list.

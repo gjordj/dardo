@@ -3,8 +3,8 @@
 
 use std::sync::LazyLock;
 
-use dardo_lines::Element;
 use dardo_lines::buttons::{Does, does};
+use dardo_lines::{Element, TEXT_FIELDS};
 use dardo_text::unicode::lower_without_marks;
 use regex::Regex;
 
@@ -41,9 +41,12 @@ pub(crate) fn shop(listed: &[Element], button: &Element) -> Option<String> {
     if is_a_transfer(button.name()) {
         return None;
     }
-    let mut hosts = listed.iter().filter(|it| is_address_bar(it)).map(|it| host(&it.value));
+    let mut hosts = listed
+        .iter()
+        .filter(|it| is_of_the_browser(it))
+        .map(|it| host(&it.value));
     let host = hosts.next()??;
-    // Pages have fields, too, and can name them as they like.
+    // Not every app says which fields are those of a page.
     if hosts.next().is_some() || host.len() > NAME_CHARS {
         return None;
     }
@@ -54,6 +57,12 @@ pub(crate) fn shop(listed: &[Element], button: &Element) -> Option<String> {
     let own = own_name(host);
     let is_spelled = |part: &&str| part.contains(char::is_uppercase) && own.is_some_and(|name| spells(part, name));
     Some(texts.flat_map(parts).find(is_spelled).unwrap_or(host).to_owned())
+}
+
+/// The field with the address. A page has fields and lists, too, and can name them as it likes. Only of those that take a
+/// text an app says that they are in a page, so nothing else counts.
+fn is_of_the_browser(it: &Element) -> bool {
+    TEXT_FIELDS.contains(&it.role.as_str()) && !it.is_in_a_page && is_address_bar(it)
 }
 
 /// Whether this is the shop that they heard of. By now its page can spell it in another way, or not at all, and then it is
@@ -178,6 +187,33 @@ mod tests {
                 None,
                 "{name}"
             );
+        }
+    }
+
+    /// In full screen, and where a page was installed as an app, no field of the browser shows.
+    #[test]
+    fn a_field_of_the_page_never_says_who_gets_it() {
+        let there = address("tostado.example");
+        let in_the_page = Element {
+            is_in_a_page: true,
+            ..address("molido.example")
+        };
+        // Of a list its app does not say where it is, and no browser has its address in one.
+        let list = Element {
+            role: "AXPopUpButton".into(),
+            ..address("molido.example")
+        };
+        let button = element("AXButton", "Pagar");
+        for (fields, named) in [
+            (vec![&in_the_page], None),
+            (vec![&list], None),
+            (vec![&in_the_page, &there], Some("tostado.example")),
+            (vec![&there, &in_the_page, &list], Some("tostado.example")),
+            // Both can be of the browser, as far as their app says.
+            (vec![&there, &there, &in_the_page], None),
+        ] {
+            let listed: Vec<Element> = fields.into_iter().chain([&button]).cloned().collect();
+            assert_eq!(shop(&listed, &button).as_deref(), named, "{listed:?}");
         }
     }
 

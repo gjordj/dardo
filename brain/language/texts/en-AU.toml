@@ -1,0 +1,38 @@
+# Only what is written or said another way in Australia.
+
+[language]
+name = "English (Australia)"
+belongs_to = "en"
+also = ["en-NZ"]
+date = "{day} {month}"
+date_with_year = "{day} {month} {year}"
+short_date = "{day} {month}"
+halves = ["am", "pm"]
+
+[menu_box]
+# en: ${number}
+tokens_cost = "US${number}"
+
+[notices]
+# en: Dardo cannot delete the diary: {why}.
+diary_not_deleted = "Dardo cannot delete its diary: {why}."
+
+[keys.used_for]
+# en: Minimize
+minimizing = "Minimise"
+
+[orders.did]
+# en: Learned a word: {word}
+learned = "Learnt a word: {word}"
+
+[asks]
+# en: Empty the trash
+empty_trash = "Empty the bin"
+
+[payment]
+# en: Canceled
+canceled = "Cancelled"
+
+[meanwhile]
+# en: Claude Code is summarizing the conversation and reads nothing until that is done. Your message goes by itself then, and I tell you.
+compacting = "Claude Code is summarising the conversation and reads nothing until that is done. Your message goes by itself then, and I tell you."

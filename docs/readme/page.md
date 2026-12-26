@@ -16,6 +16,7 @@
   <a href="#install"><img src="https://img.shields.io/badge/notarized-by%20Apple-555" alt="{{badge.apple}}"></a>
   <a href="{root}ARCHITECTURE.md"><img src="https://img.shields.io/badge/written%20in-Rust-555" alt="{{badge.rust}}"></a>
   <a href="{root}LICENSE"><img src="https://img.shields.io/github/license/manurueda/dardo?label=licence&color=555" alt="{{badge.licence}}"></a>
+  <a href="https://www.opensourcealternatives.to"><img src="https://www.opensourcealternatives.to/badge-osa.svg" alt="As seen on Open Source Alternatives" height="20"></a>
 </p>
 
 <p align="center">

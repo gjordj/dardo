@@ -5,6 +5,7 @@ use objc2::rc::Retained;
 use objc2_app_kit::{NSBezierPath, NSColor, NSGradient, NSGraphicsContext, NSShadow, NSWindingRule};
 use objc2_foundation::{NSArray, NSPoint, NSRect, NSSize};
 
+use crate::paint::upright;
 use crate::theme::BLACK;
 
 /// What a shape is filled with.
@@ -128,18 +129,21 @@ pub fn glowing(ink: impl Ink, blur: f64, down: f64, draw: impl FnOnce()) {
 pub fn cast(area: NSRect, shape: impl Fn(NSRect) -> Retained<NSBezierPath>, ink: impl Ink, blur: f64, down: f64) {
     let room = within(area, -2.0 * (blur + down));
     // In a picture that is a text, AppKit turns over what is up for a shadow,
-    // but not what is right: so what casts it is at the left, and as low.
+    // but not what is right: so what casts it is at the left, and as low. In a
+    // mirror that would be the wrong side.
     let aside = room.size.width;
     let mut under = area;
     under.origin.x -= aside;
     under.origin.y += down;
-    kept(|| {
-        let around = NSBezierPath::bezierPathWithRect(room);
-        around.appendBezierPath(&shape(area));
-        around.setWindingRule(NSWindingRule::EvenOdd);
-        around.addClip();
-        let to = NSSize::new(aside, 0.0);
-        shadowed(ink, blur, to, || fill(&shape(under), BLACK));
+    upright(room, || {
+        kept(|| {
+            let around = NSBezierPath::bezierPathWithRect(room);
+            around.appendBezierPath(&shape(area));
+            around.setWindingRule(NSWindingRule::EvenOdd);
+            around.addClip();
+            let to = NSSize::new(aside, 0.0);
+            shadowed(ink, blur, to, || fill(&shape(under), BLACK));
+        });
     });
 }
 
@@ -155,7 +159,7 @@ fn shadowed(ink: impl Ink, blur: f64, to: NSSize, draw: impl FnOnce()) {
 }
 
 /// What is drawn next is drawn as before.
-fn kept(draw: impl FnOnce()) {
+pub(crate) fn kept(draw: impl FnOnce()) {
     NSGraphicsContext::saveGraphicsState_class();
     draw();
     NSGraphicsContext::restoreGraphicsState_class();

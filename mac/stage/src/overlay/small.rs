@@ -134,7 +134,7 @@ impl Shown {
     fn new(place: &Place, small: &Small) -> Shown {
         let (setting, Around { display, free, .. }) = (place.setting, place.around);
         let canvas = setting.canvas(display);
-        let words = &texts(setting.shown_in).list;
+        let words = texts(setting.shown_in);
         let single = Single::new(setting.marker, canvas, small, words, place.touch.clone());
         let plate = &single.plate;
         if setting.look.is_glass() {

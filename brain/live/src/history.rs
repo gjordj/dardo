@@ -13,6 +13,7 @@ use std::time::Duration;
 
 use dardo_gate::is_yes_or_no;
 use dardo_kernel::model::{Message, Role};
+use dardo_language::Texts;
 use dardo_text::text::{len, on_one_line, prefix};
 use dardo_text::tongue::Tongue;
 use tokio::time::Instant;
@@ -151,11 +152,27 @@ impl Past {
         left.as_ref().is_some_and(|left| left.since.elapsed() <= PAST_LASTS)
     }
 
+    /// The same list. What they ask for now can be a change of its messages.
+    pub(crate) fn fresh_list(&self) -> Option<BrokenOff> {
+        self.list().filter(|_| self.is_fresh())
+    }
+
+    /// Another list begins, with a message for each of these. See [`BrokenOff::gives_way_to`]: who
+    /// of the others had none yet, when somebody is on both.
+    pub(crate) fn gives_way_to(&self, readers: &[String]) -> Vec<String> {
+        let readers: Vec<&str> = readers.iter().map(String::as_str).collect();
+        let mut left = self.0.list.borrow_mut();
+        let have_none = left.as_mut().and_then(|left| left.list.gives_way_to(&readers));
+        // Nothing is left that anybody could go on with.
+        left.take_if(|left| have_none.is_some() && left.list.plan.is_over());
+        have_none.unwrap_or_default()
+    }
+
     /// What they are told of a list that was broken off since `then`. `None`: none was.
-    pub fn left_since(&self, then: Instant, tongue: Tongue) -> Option<String> {
+    pub fn left_since(&self, then: Instant, texts: &Texts) -> Option<String> {
         let is_new = self.0.list.borrow().as_ref().is_some_and(|left| left.since >= then);
         let list = self.list().filter(|_| is_new)?;
-        Some(list.told(tongue))
+        Some(list.told(texts))
     }
 
     /// Somebody is at it again.
@@ -172,7 +189,7 @@ impl Past {
             // These may only be the rest of what they said before.
             let since = Since {
                 said: left.list.since.clone(),
-                went_to: vec![],
+                ..Since::default()
             };
             left.list.hears(&since);
         }
@@ -357,13 +374,13 @@ mod tests {
     fn after_their_first_words_it_says_what_they_speak_and_once() {
         let mut history = History::default();
         history.note("A file is open.");
-        history.hears("Slack.", Tongue::Spanish);
+        history.hears("Slack.", Tongue::SPANISH);
         assert_eq!(
             history.next_message(false),
             "[Dardo note] A file is open.\n\n[the user said] Slack.\n[they speak Spanish]"
         );
         history.wrote("DONE");
-        history.hears("Safari.", Tongue::Spanish);
+        history.hears("Safari.", Tongue::SPANISH);
         assert_eq!(history.next_message(false), "[the user said] Safari.");
     }
 
@@ -540,7 +557,7 @@ mod tests {
     /// They ask for page after page, and each fills some of what is kept.
     fn turn_pages(history: &mut History, pages: usize) {
         for n in 0..pages {
-            history.hears(&format!("Page {n}."), Tongue::English);
+            history.hears(&format!("Page {n}."), Tongue::ENGLISH);
             history.next_message(false);
             history.wrote(&message(n));
             history.told_them(&format!("Page {n} is open."));
@@ -551,14 +568,14 @@ mod tests {
     #[test]
     fn what_was_said_stays_longer_than_what_was_done() {
         let mut history = History::default();
-        history.hears("Write to the station about my umbrella.", Tongue::English);
+        history.hears("Write to the station about my umbrella.", Tongue::ENGLISH);
         history.next_message(false);
         history.wrote("press cmd+n\ntype \"Dear station\"\nDONE It is in your drafts.\nShall I send it?");
         history.told_them("It is in your drafts.\nShall I send it?");
         history.tell("[what came of your commands]\npress cmd+n (ok)");
         history.note("The screen changed.");
         turn_pages(&mut history, 40);
-        history.hears("Send it now.", Tongue::English);
+        history.hears("Send it now.", Tongue::ENGLISH);
         let told = history.next_message(true);
         let start = format!(
             "{BEFORE}\nThey said: Write to the station about my umbrella.\nYou said: It is in your drafts. Shall I send \
@@ -580,7 +597,7 @@ mod tests {
         let mut history = History::default();
         let words = "and so on ".repeat(LINE);
         for n in 0..100 {
-            history.hears(&format!("{n}: {words}"), Tongue::English);
+            history.hears(&format!("{n}: {words}"), Tongue::ENGLISH);
             history.next_message(false);
             history.wrote(&message(n));
         }

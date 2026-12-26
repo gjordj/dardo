@@ -17,6 +17,7 @@ fn main() -> std::io::Result<()> {
 
 #[cfg(target_os = "macos")]
 mod pictures {
+    use std::borrow::Cow;
     use std::path::PathBuf;
     use std::time::{Duration, Instant};
 
@@ -24,17 +25,19 @@ mod pictures {
     use dardo_stage::testing::{Film, FilmLooks};
     use dardo_stage::{Asks, Choices, PayWords, Scene, Stage, Stops, TextSize};
     use dardo_system::{Point, Rect};
+    use dardo_text::tongue::Tongue;
     use tokio::sync::watch;
 
     const WORDS: PayWords = PayWords {
-        say: ["Di", "o"],
-        no: "«cancela»",
-        yes: "«sí, paga»",
+        say: ["Di ", " o ", ""],
+        no: "cancela",
+        yes: "sí, paga",
         paid: "Pagado",
         cancelled: "Cancelado",
     };
     const STOPS: Stops = Stops {
-        how: ["Di", "«cancela»", "para cancelar"],
+        how: ["Di ", " para cancelar"],
+        by: Cow::Borrowed("«cancela»"),
         key: None,
         done: "Cancelado",
     };
@@ -309,7 +312,7 @@ mod pictures {
                     payment(
                         Some("22,40 €"),
                         Some("Tostado"),
-                        Some("Antes 18,40 €. Lo pide Claude Code"),
+                        Some("Antes 18,40 €. Claude Code lo pide"),
                     ),
                 ),
                 (
@@ -335,9 +338,9 @@ mod pictures {
             }
             let arabic = |world: &mut World, now: Instant| {
                 let words = PayWords {
-                    say: ["قل", "أو"],
-                    no: "“إلغاء”",
-                    yes: "“نعم، ادفع”",
+                    say: ["قل ", " أو ", ""],
+                    no: "إلغاء",
+                    yes: "نعم، ادفع",
                     paid: "تم الدفع",
                     cancelled: "أُلغي",
                 };
@@ -352,9 +355,9 @@ mod pictures {
             self.still("arabic", &way, &[1.2, 6.4], usual)?;
             let german = |world: &mut World, now: Instant| {
                 let words = PayWords {
-                    say: ["Sag", "oder"],
-                    no: "“stopp”",
-                    yes: "“ja, bezahlen”",
+                    say: ["Sag ", " oder ", ""],
+                    no: "stopp",
+                    yes: "ja, bezahlen",
                     paid: "Bezahlt",
                     cancelled: "Abgebrochen",
                 };
@@ -404,23 +407,32 @@ mod pictures {
             self.shoot("small-screen", small, &[(0.0, &asks)], &near, Frames::At(&[1.2]), usual)
         }
 
-        /// The ink of the README, as they buy it there.
+        /// The ink of the README, as they buy it there, in each language that it is in. `name`: what that is called there.
         fn readme(&self) -> std::io::Result<()> {
-            let english = PayWords {
-                say: ["Say", "or"],
-                no: "“cancel”",
-                yes: "“yes, pay”",
-                paid: "Paid",
-                cancelled: "Cancelled",
-            };
-            for (name, amount, shop, words) in [
-                ("pay-en", "€24.90", "Inkwell", english),
-                ("pay-es", "24,90 €", "El Tintero", WORDS),
+            for (name, language, amount, shop) in [
+                ("en", "en", "€24.90", "Inkwell"),
+                ("es", "es", "24,90 €", "El Tintero"),
+                ("fr", "fr", "24,90 €", "L’Encrier"),
+                ("de", "de", "24,90 €", "Tintenfass"),
+                ("it", "it", "24,90 €", "Il Calamaio"),
+                ("pt", "pt-BR", "R$ 24,90", "O Tinteiro"),
+                ("ja", "ja", "€24.90", "インク屋"),
+                ("ko", "ko", "€24.90", "잉크가게"),
+                ("zh", "zh-Hans", "€24.90", "墨水铺"),
             ] {
+                let tongue = Tongue::chosen(language, &[]);
+                let (says, card) = (tongue.to_say(), &tongue.texts().payment);
+                let words = PayWords {
+                    say: card.say,
+                    no: says.cancel,
+                    yes: says.pays,
+                    paid: card.paid,
+                    cancelled: card.canceled,
+                };
                 let asked = |world: &mut World, now: Instant| {
                     asks_for(world, payment(Some(amount), Some(shop), None), "", words, now);
                 };
-                self.still(name, &[(0.0, &asked)], &[1.2], FilmLooks::default())?;
+                self.still(&format!("pay-{name}"), &[(0.0, &asked)], &[1.2], FilmLooks::default())?;
             }
             Ok(())
         }

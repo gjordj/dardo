@@ -10,11 +10,11 @@ async fn what_they_say_without_internet_is_one_request_once_it_is_back() {
             call.hear(quiet(400)).await;
             assert_eq!(call.news().pop(), Some(heard("open the mail", false)), "they may go on");
             call.hear(quiet(200)).await;
-            assert_eq!(call.news().pop(), Some(says(OFFLINE[0])));
+            assert_eq!(call.news().pop(), Some(says(ENGLISH.meanwhile.offline)));
             call.hear(quiet(60_000)).await;
             call.say().await;
             let news = call.news();
-            assert!(!news.contains(&says(OFFLINE[0])), "once is enough");
+            assert!(!news.contains(&says(ENGLISH.meanwhile.offline)), "once is enough");
             let more = News::Heard {
                 words: "and answer Ana".into(),
                 means: None,
@@ -107,7 +107,7 @@ async fn what_needs_no_model_is_done_while_a_request_waits() {
             desk.orders.borrow_mut().extend([done, failed]);
             call.say().await;
             assert_eq!(desk.ordered.take(), ["louder"]);
-            assert!(!call.news().contains(&says(OFFLINE[0])), "it is done");
+            assert!(!call.news().contains(&says(ENGLISH.meanwhile.offline)), "it is done");
             call.say().await;
             assert_eq!(desk.ordered.take(), ["next song"]);
             assert_eq!(call.news().pop(), Some(says("Another app has the keys.")));
@@ -137,7 +137,8 @@ fn late(seconds: u64, reply: &str) -> Reply {
 
 #[tokio::test(start_paused = true)]
 async fn who_waits_long_for_the_model_hears_that_they_were_heard() {
-    for (words, told) in [("open the mail", SLOW[0]), ("abre el correo", SLOW[1])] {
+    for (words, tongue) in [("open the mail", Tongue::ENGLISH), ("abre el correo", Tongue::SPANISH)] {
+        let told = tongue.texts().meanwhile.slow;
         LocalSet::new()
             .run_until(async {
                 let call = Call::start(ok(&[words]), [late(9, "press tab"), late(9, "DONE All set.")]).await;
@@ -169,16 +170,46 @@ async fn who_has_no_spanish_on_their_computer_is_told_nothing_in_it() {
         LocalSet::new()
             .run_until(async {
                 let heard = ScriptedRecognizer::new(ok(&[words]));
-                let call = Call::told_in(Tongue::OnlyEnglish, heard, [late(9, "DONE")]).await;
+                let call = Call::told_in(Tongue::ONLY_ENGLISH, heard, [late(9, "DONE")]).await;
                 call.say().await;
                 call.hear(quiet(5900)).await;
-                assert_eq!(call.news().pop(), Some(says(SLOW[0])), "{words}");
+                assert_eq!(call.news().pop(), Some(says(ENGLISH.meanwhile.slow)), "{words}");
                 call.hear(quiet(4000)).await;
                 let prompt = call.model.prompt(0);
                 assert!(prompt.starts_with(model_reads), "{prompt}");
             })
             .await;
     }
+}
+
+/// In the settings, while the conversation goes on.
+#[tokio::test(start_paused = true)]
+async fn what_they_are_told_next_is_in_the_language_that_they_choose_meanwhile() {
+    LocalSet::new()
+        .run_until(async {
+            let said = ok(&["open the mail", "and the calendar", "Step."]);
+            let call = Call::start(said, [late(9, "DONE Here it is."), late(9, PRESS)]).await;
+            call.say().await;
+            call.hear(quiet(6000)).await;
+            assert_eq!(call.news().pop(), Some(says(ENGLISH.meanwhile.slow)));
+            call.hear(quiet(4000)).await;
+            assert_eq!(call.news().pop(), Some(says("Here it is.")));
+
+            let (desk, german) = (&call.world.desk, Tongue::chosen("de", &[]));
+            let texts = german.texts();
+            desk.tongue.set(german);
+            call.say().await;
+            call.hear(quiet(6000)).await;
+            assert_eq!(call.news().pop(), Some(says(texts.meanwhile.slow)));
+            desk.ask("may I?");
+            call.hear(quiet(4000)).await;
+            assert!(desk.is_acting(), "it waits for a yes");
+            call.say().await;
+            let which = texts.asks.yes_or_no("nein", "Ja");
+            let told = texts.asks.heard(&texts.writing.quoted("Step"), &which);
+            assert_eq!(call.news().last(), Some(&News::NotThat(told)));
+        })
+        .await;
 }
 
 /// It has to start first.
@@ -191,7 +222,7 @@ async fn a_model_that_is_not_there_yet_is_a_slow_one() {
             call.model.starts.set(Some(there));
             call.say().await;
             call.hear(quiet(6000)).await;
-            assert_eq!(call.news().pop(), Some(says(SLOW[0])));
+            assert_eq!(call.news().pop(), Some(says(ENGLISH.meanwhile.slow)));
             call.hear(quiet(3000)).await;
             assert_eq!(call.lines(), ["press tab"]);
         })

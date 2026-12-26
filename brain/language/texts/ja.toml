@@ -1,0 +1,1774 @@
+# With “です” and “ます”.
+
+[language]
+name = "日本語"
+quotes = "「{text}」"
+comma = "、"
+and = "{before}と{last}"
+sentences = "{one}{another}"
+decimal = "."
+date = "{month}月{day}日"
+date_with_year = "{year}年{month}月{day}日"
+months = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
+short_date = "{month}月{day}日"
+short_months = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
+time = "{hour}:{minute}"
+time_of_twelve = "{half}{hour}:{minute}"
+halves = ["午前", "午後"]
+
+[first_steps]
+# en: Tell your Mac what to do
+title = "してほしいことをMacに言ってください"
+
+# en: Think with Claude Code
+think = "Claude Codeで考える"
+# en: Hear you
+hear = "声を聞く"
+# en: Click and type for you
+act = "代わりにクリックや入力をする"
+# en: See your screen
+see = "画面を見る"
+# en: What is sent
+what_is_sent = "送られる内容"
+
+# en: Install
+install = "インストール"
+# en: Install Claude Code
+install_claude = "Claude Codeをインストール"
+# en: Sign in
+sign_in = "サインイン"
+# en: Allow
+allow = "許可"
+# en: Open System Settings
+open_system_settings = "システム設定を開く"
+# en: Restart Dardo
+restart = "Dardoを再起動"
+
+[menu_box]
+# en: Starting
+starting = "起動中"
+# en: Loading, {percent}%
+loading = "読み込み中 {percent}%"
+# en: Needs you
+needs_you = "操作が必要です"
+# en: No internet
+offline = "ネット接続なし"
+# en: Muted
+muted = "ミュート中"
+# en: Can't hear you
+unheard = "声が聞こえません"
+# en: Listening
+listening = "聞いています"
+# en: Thinking
+thinking = "考えています"
+# en: Working
+working = "作業中"
+# en: Waiting for you
+waits_for_you = "返事待ちです"
+# en: Paused
+paused = "一時停止中"
+
+# en: Live
+live = "聞き取り"
+# en: Press the keys
+press_the_keys = "キーを押して"
+# en: Try again
+try_again = "やり直す"
+# en: Read
+read = "読む"
+# en: Say “open Notes”
+say_something = "「メモを開いて」と言ってみてください"
+# en: Work behind my windows
+works_behind = "ウインドウの裏で作業する"
+# en: Recording your voice
+records = "声を録音しています"
+# en: Settings
+settings = "設定"
+# en: Open the settings
+open_the_settings = "設定を開く"
+# en: Quit
+quit = "終了"
+
+# en: Tokens today
+tokens = "今日のトークン"
+# en: {read} in, {written} out
+tokens_used = "入力{read}、出力{written}"
+# en: {read} in, {written} out, about {cost}
+tokens_used_and_cost = "入力{read}、出力{written}、約{cost}"
+# en: ${number}
+tokens_cost = "{number}ドル"
+# en: {tokens} of what it read came from the cache.
+tokens_cached = "入力のうち{tokens}はキャッシュから読み込みました。"
+# en: At API prices.
+tokens_price = "API料金で計算した金額です。"
+# en: At API prices. Your plan covers it.
+tokens_price_on_a_plan = "API料金で計算した金額です。あなたのプランに含まれています。"
+
+[light]
+# en: Lit: I hear you
+hears = "光っているとき：声が聞こえています"
+# en: This light: I'm thinking
+thinks = "この光：考えています"
+# en: Red wifi: no internet. I'll go on when it's back.
+offline = "赤いWi-Fiマーク：インターネットにつながっていません。つながったら続けます。"
+# en: Dim: I'm muted. Press {drawn_keys} to talk.
+muted = "暗いとき：ミュート中です。話すには{drawn_keys}を押してください。"
+
+[limits]
+# en: {percent}%
+percent = "{percent}%"
+# en: {percent}% used, {until}
+used = "{percent}%使用、{until}"
+# en: Claude usage: {percent}% of this week, {until}
+of_the_week = "Claudeの使用量：今週分の{percent}%、{until}"
+# en: Claude usage: {percent}% of these {count} hours, {until}
+of_hours.other = "Claudeの使用量：この{count}時間分の{percent}%、{until}"
+# en: Show my Claude usage in the menu bar
+shows = "Claudeの使用量をメニューバーに出す"
+# en: Only with a Claude plan
+no_plan = "Claudeのプランがあるときだけ表示されます"
+
+[notices]
+# en: Turn on Screen Recording for Dardo
+screen.short = "「画面収録」でDardoをオンに"
+# en: Dardo cannot see the screen. In System Settings > Privacy & Security > Screen & System Audio Recording, turn on Dardo (not your terminal), then quit and reopen Dardo. Already on? Remove it there with - and add this copy with +.
+screen.full = "Dardoには画面が見えません。「システム設定」>「プライバシーとセキュリティ」>「画面収録とシステムオーディオ録音」で、（ターミナルではなく）Dardoをオンにしてから、Dardoを終了して開き直してください。すでにオンのときは、そこで「-」を押してDardoを外し、「+」でこのDardoを追加してください。"
+# en: Turn on Accessibility for Dardo
+accessibility.short = "「アクセシビリティ」でDardoをオンに"
+# en: Dardo cannot read or use other apps, so no screen is sent and nothing is clicked or typed. In System Settings > Privacy & Security > Accessibility (since macOS 27.3: System & App Protection Override), turn on Dardo (not your terminal). Already on? Remove it there with - and add this copy with +.
+accessibility.full = "Dardoはほかのアプリを読むことも操作することもできないので、画面は送られず、クリックも文字入力もしません。「システム設定」>「プライバシーとセキュリティ」>「アクセシビリティ」（macOS 27.3からは「System & App Protection Override」）で、（ターミナルではなく）Dardoをオンにしてください。すでにオンのときは、そこで「-」を押してDardoを外し、「+」でこのDardoを追加してください。"
+# en: Turn on Microphone for Dardo
+microphone.short = "「マイク」でDardoをオンに"
+# en: Dardo cannot hear you. In System Settings > Privacy & Security > Microphone, turn on Dardo.
+microphone.full = "Dardoには声が聞こえません。「システム設定」>「プライバシーとセキュリティ」>「マイク」で、Dardoをオンにしてください。"
+# en: Dardo may use only the apps you chose
+some_apps_only.short = "Dardoが使えるのは選んだアプリだけです"
+# en: macOS lets Dardo use only the apps you chose, and what it types may get lost. Allow it the whole Mac in System Settings > Privacy & Security > System & App Protection Override, or turn on “Work behind my windows” in the menu to work in one of those apps.
+some_apps_only.full = "macOSがDardoに許しているのは、あなたが選んだアプリだけです。Dardoが打った文字が入らないこともあります。「システム設定」>「プライバシーとセキュリティ」>「System & App Protection Override」でMac全体を許可するか、メニューの「ウインドウの裏で作業する」をオンにして、選んだアプリのどれかで作業させてください。"
+# en: Dardo could not stop for you
+cannot_be_stopped = "止めたいときにDardoを止められません"
+# en: Your settings file has a mistake
+settings_file = "設定ファイルに間違いがあります"
+# en: The model does not start
+model = "モデルが起動しません"
+# en: {who} is not ready
+not_ready = "{who}の準備ができていません"
+# en: Dardo cannot see the screen
+sees_nothing = "Dardoには画面が見えません"
+# en: Dardo stopped
+stopped = "Dardoが止まりました"
+# en: Dardo stopped. It starts again by itself.
+stopped_because.none = "Dardoが止まりました。自動でまた起動します。"
+# en: Dardo stopped. {why} It starts again by itself.
+stopped_because.other = "Dardoが止まりました。{why} 自動でまた起動します。"
+
+# en: I can't hear you: the lid is closed
+lid.short = "ふたが閉じていて、声が聞こえません"
+# en: With the lid closed, this Mac turns its own microphone off. Connect a headset, pick another microphone in Settings, or open the lid.
+lid.full = "ふたを閉じると、このMacの内蔵マイクはオフになります。ヘッドセットをつなぐか、設定で別のマイクを選ぶか、ふたを開けてください。"
+# en: This Mac has no microphone: connect one
+no_microphone.short = "マイクがありません。つないでください"
+# en: This Mac has no microphone. Connect one, or a headset that has one.
+no_microphone.full = "このMacにはマイクがありません。マイクか、マイク付きのヘッドセットをつないでください。"
+# en: No microphone audio
+no_sound = "マイクから音が届きません"
+# en: Microphone stopped
+microphone_stopped.short = "マイクが止まりました"
+# en: The microphone stopped: {why}.
+microphone_stopped.full = "マイクが止まりました：{why}。"
+# en: it is gone
+microphone_is_gone = "もうつながっていません"
+# en: it does not open
+microphone_is_shut = "オンになりません"
+# en: no sound comes from it
+microphone_is_silent = "音が届きません"
+# en: it gives sound in a format of its own
+microphone_is_strange = "音が独自の形式で届きます"
+# en: Live waits for the microphone
+waits_for_microphone.short = "マイクが戻るのを待っています"
+# en: The microphone stopped: {why}. Live goes on when it is back.
+waits_for_microphone.full = "マイクが止まりました：{why}。戻ったら、また聞きます。"
+# en: Live waits for its speech model
+waits_for_speech_model.short = "音声モデルを待っています"
+# en: The speech model is on its way. With it this Mac writes down what you say.
+waits_for_speech_model.full = "音声モデルをダウンロードしています。話した言葉は、これを使ってこのMacの中で文字にします。"
+# en: The speech model did not come: {why}. I try again by myself.
+speech_model_failed = "音声モデルをダウンロードできませんでした：{why}。自動でもう一度試します。"
+# en: it needs {gigabytes} GB of free space on the disk
+speech_model_needs_room = "ディスクに{gigabytes}GBの空きが必要です"
+# en: the connection broke
+speech_model_was_cut_off = "接続が切れました"
+# en: what came was not the model
+speech_model_was_another = "届いたものは音声モデルではありませんでした"
+# en: Live stopped
+live_stopped = "聞き取りが止まりました"
+# en: No model runs Live
+nobody_runs_live.short = "聞き取りをするモデルがありません"
+# en: Name one as live_provider in ~/.config/dardo/config.toml, or hold the talk keys while you speak.
+nobody_runs_live.full = "~/.config/dardo/config.tomlのlive_providerにモデルの名前を書くか、話すためのキーを押したまま話してください。"
+# en: Your voice stays here: Live is off
+keeps_voice = "聞き取りはオフ：声はMacから出ません"
+# en: Live with {live} hears your voice, and you chose {writes_down} so that it stays on this Mac. Name another live_provider or stt in ~/.config/dardo/config.toml.
+keeps_voice_because = "{live}の聞き取りは、あなたの声そのものを聞きます。でも、声がこのMacから出ないように{writes_down}が選ばれています。~/.config/dardo/config.tomlで、別のlive_providerかsttを指定してください。"
+# en: {who} uses the microphone
+on_a_call = "{who}がマイクを使っています"
+# en: {who} uses the microphone. I'll listen again after that.
+hears_after_the_call = "{who}がマイクを使っています。終わったら、また聞きます。"
+# en: A call
+a_call = "通話アプリ"
+# en: Another app
+another_app = "別のアプリ"
+
+# en: Listening
+listening = "聞いています"
+# en: Muted. Unmute it in the menu of Dardo.
+muted = "ミュートしました。Dardoのメニューで解除できます。"
+# en: Muted. Press {drawn_keys} to unmute.
+muted_with_keys = "ミュートしました。{drawn_keys}を押すと解除できます。"
+
+# en: First see what is sent
+first_see = "先に、送られる内容を確認してください"
+# en: Still starting
+still_starting = "まだ起動中です"
+
+# en: Could not save your settings
+settings_not_saved.short = "設定を保存できませんでした"
+# en: Dardo could not save your settings: {why}.
+settings_not_saved.full = "Dardoは設定を保存できませんでした：{why}。"
+# en: Could not save what it remembers
+memory_not_saved.short = "記憶を保存できませんでした"
+# en: Dardo could not save what it remembers: {why}.
+memory_not_saved.full = "Dardoは記憶を保存できませんでした：{why}。"
+# en: Could not save what you say
+voice_not_saved.short = "声を保存できませんでした"
+# en: Dardo could not save what you say: {why}.
+voice_not_saved.full = "Dardoはあなたの声を保存できませんでした：{why}。"
+# en: Could not delete the record
+record_not_deleted.short = "履歴を削除できませんでした"
+# en: Dardo cannot delete the record: {why}.
+record_not_deleted.full = "Dardoは履歴を削除できません：{why}。"
+# en: Could not delete what is recorded
+voice_not_deleted.short = "録音を削除できませんでした"
+# en: Dardo could not delete what is recorded: {why}.
+voice_not_deleted.full = "Dardoは録音を削除できませんでした：{why}。"
+# en: Could not delete all
+not_all_deleted = "すべては削除できませんでした"
+# en: Dardo cannot delete its notes: {why}.
+notes_not_deleted = "Dardoは自分のメモを削除できません：{why}。"
+# en: Dardo cannot delete the diary: {why}.
+diary_not_deleted = "Dardoは日誌を削除できません：{why}。"
+# en: Dardo cannot delete the old list of tasks: {why}.
+tasks_not_deleted = "Dardoは古い作業リストを削除できません：{why}。"
+
+# en: Report this
+report_it = "これを報告"
+
+# en: 🎉 Updated to {version}
+updated = "🎉 {version}にアップデートしました"
+# en: 🎉 Updated to {version}. Still muted: press {drawn_keys} to unmute
+updated_and_muted = "🎉 {version}にアップデートしました。まだミュート中です。{drawn_keys}を押すと解除できます"
+# en: Dardo cannot update itself here
+cannot_update = "この場所ではアップデートできません"
+# en: Version {version} is out, and Dardo cannot update itself where it is. Quit it, move it to Applications and open it there.
+move_it = "バージョン{version}が出ていますが、Dardoは今の場所では自分をアップデートできません。Dardoを終了して「アプリケーション」フォルダに移し、そこから開いてください。"
+# en: Version {version} is out, and Dardo cannot update itself where it is. Quit it, copy it to a folder “Applications” in your home folder and open it there.
+move_it_home = "バージョン{version}が出ていますが、Dardoは今の場所では自分をアップデートできません。Dardoを終了し、ホームフォルダの中に作った「Applications」フォルダにコピーして、そこから開いてください。"
+
+[claude]
+# en: Claude Code is not here yet
+is_missing = "Claude Codeがまだありません"
+# en: Sign in to Claude Code
+is_signed_out = "Claude Codeにサインインしてください"
+# en: Could not add Dardo to Claude Code
+was_not_told = "Claude CodeにDardoを追加できませんでした"
+
+# en: Dardo thinks with Claude Code, which is not on this Mac yet. It needs a paid Claude plan.
+needs_it = "DardoはClaude Codeで考えますが、このMacにはまだ入っていません。Claudeの有料プランが必要です。"
+# en: Claude Code comes from Anthropic. When it is here, your browser opens so that you can sign in.
+comes = "Claude CodeをAnthropicからダウンロードしています。終わるとブラウザが開くので、そこでサインインしてください。"
+# en: Claude Code is not here yet. {why}
+did_not_come = "Claude Codeはまだ入っていません。{why}"
+# en: Dardo thinks with Claude Code. Sign in with your Claude plan.
+needs_an_account = "DardoはClaude Codeで考えます。Claudeのプランでサインインしてください。"
+# en: {why} Dardo thinks with Claude Code, which needs a paid Claude plan. Sign in again.
+did_not_sign_in = "{why} DardoはClaude Codeで考えます。それにはClaudeの有料プランが必要です。もう一度サインインしてください。"
+
+# en: Dardo does not find it.
+not_found = "Dardoが探しても見つかりません。"
+# en: There is no bash here.
+no_bash = "ここにはbashがありません。"
+# en: Its installer ended without it.
+ended_without_it = "インストーラは終わりましたが、Claude Codeが見当たりません。"
+# en: This Mac does not reach claude.ai.
+unreachable = "このMacからclaude.aiにつながりません。"
+# en: It takes too long.
+too_slow = "時間がかかりすぎています。"
+# en: It does not start: {why}.
+does_not_start = "起動しません：{why}。"
+# en: Nobody signed in.
+nobody_signed_in = "サインインされていません。"
+# en: Its installer says: {said}
+installer_says = "インストーラのメッセージ：{said}"
+# en: Its installer does not say why.
+installer_does_not_say = "インストーラは理由を示していません。"
+# en: Claude Code says: {said}
+says = "Claude Codeのメッセージ：{said}"
+# en: Claude Code does not say why.
+does_not_say = "Claude Codeは理由を示していません。"
+
+[unseen]
+# en: macOS lets Dardo see your screen, but no picture of it has come.
+none_came = "macOSはDardoが画面を見るのを許可していますが、画面の画像が届いていません。"
+# en: macOS sends pictures of your screen that Dardo cannot read.
+cannot_be_read = "macOSから届く画面の画像を、Dardoが読み取れません。"
+# en: What does not need to see it still works, such as opening an app.
+still_works = "アプリを開くなど、画面を見なくてもできることは今もできます。"
+
+# en: I asked for a picture
+asked = "画像を求めました"
+# en: I asked for a picture of {picture} of a screen of {screen}
+asked_for = "{screen}の画面から{picture}の画像を求めました"
+# en: {asked}: none came in {count} seconds
+none_in.other = "{asked}：{count}秒たっても届きませんでした"
+# en: {asked}: what came cannot be read
+came_unreadable = "{asked}：届いたものが読み取れません"
+# en: macOS failed to record the screen, and I asked again
+asked_again = "macOSが画面を収録できなかったので、もう一度求めました"
+
+# en: I see your screen now.
+sees_now = "画面が見えるようになりました。"
+
+# en: macOS could not record the screen. Quit and open Dardo again.
+record_failed = "macOSが画面を収録できませんでした。Dardoを終了して開き直してください。"
+# en: The app that Dardo looks at shows no window.
+no_window = "Dardoが見ているアプリには、表示中のウインドウがありません。"
+# en: The app that Dardo looks at is closed.
+app_ended = "Dardoが見ているアプリは終了しています。"
+# en: macOS stopped it: {says}
+record_stopped = "macOSが画面の収録を止めました：{says}"
+
+# en: Allow Accessibility to share the screen
+needs_accessibility = "画面を共有するには「アクセシビリティ」を許可してください"
+# en: Something asks for a password, so Dardo does not look at the screen. Close it to go on, or say “escape”.
+something_asks = "何かがパスワードを求めているので、Dardoは画面を見ていません。続けるには、それを閉じるか、「エスケープ」と言ってください。"
+# en: The app in front is busy, and Dardo waits: a field in it is for nobody to see.
+app_is_busy = "前に出ているアプリが処理中なので、Dardoは待っています。だれにも見せてはいけない欄がそこにあります。"
+# en: Screen paused: a password field is focused
+in_a_password_field = "パスワード欄が選ばれているので、画面を見るのを止めています"
+# en: Dardo can't check this page for password fields. Click into the page to continue.
+page_unknown = "このページにパスワード欄があるかどうか、Dardoには確認できません。続けるには、ページの中をクリックしてください。"
+# en: This page is too large to check for password fields. Click into a field to continue.
+page_too_large = "このページは大きすぎて、パスワード欄があるかどうか確認できません。続けるには、どれかの入力欄をクリックしてください。"
+# en: Dardo can't see this page's content, so it can't check it for password fields.
+page_hidden = "Dardoにはこのページの中身が見えないので、パスワード欄があるかどうか確認できません。"
+# en: Dardo could not follow the app to another place and tries again. If that does not help, quit and open Dardo again.
+cannot_follow = "アプリが別の場所に移り、Dardoはついていけませんでした。もう一度試しています。それでもだめなら、Dardoを終了して開き直してください。"
+
+[welcome]
+# en: Say “open Notes”
+open = "「メモを開いて」と言ってみてください"
+# en: Say “write a shopping list”
+write = "「買い物リストを書いて」と言ってみてください"
+# en: Mute me with Control twice, and twice again
+mute_with_control = "Controlキーを2回押すとミュート、もう2回押すと解除です"
+# en: Mute me with {keys}, and once again
+mute = "{keys}を押すとミュート、もう一度押すと解除です"
+# en: If something fails, say “report this”
+report = "うまくいかないときは「これを報告して」と言ってください"
+
+# en: Getting ready to hear you, {percent}%
+loads = "声を聞く準備をしています {percent}%"
+# en: Dim: I can’t hear you yet
+not_yet = "暗いとき：まだ声が聞こえません"
+# en: Turn on Dardo
+click_here = "Dardoをオンにしてください"
+
+# en: I live up here.
+home = "いつもここにいます。"
+# en: I live up here. {drawn_keys} mutes me.
+home_with_keys = "いつもここにいます。{drawn_keys}でミュートできます。"
+# en: My icon does not show in the menu bar.
+no_home = "メニューバーにDardoのアイコンが表示されていません。"
+# en: My icon does not show in the menu bar. {drawn_keys} opens my menu.
+no_home_with_keys = "メニューバーにDardoのアイコンが表示されていません。{drawn_keys}でメニューが開きます。"
+
+[whats_new]
+# en: What’s new
+title = "新機能"
+# en: Say “press Save”: the button is pressed at once
+press_a_button = "「保存を押して」と言えば、そのボタンをすぐに押します"
+# en: See all of Dardo in one window: say “open Dardo’s settings”
+one_window = "Dardoのすべてを1つのウインドウで：「Dardoの設定を開いて」と言ってください"
+# en: Say “remember that I like short answers”
+remember = "「短い答えが好きだと覚えておいて」と言ってみてください"
+# en: Say “press New Window”: no menu opens
+press_in_a_menu = "「新規ウインドウを押して」と言えば、メニューを開かずに押します"
+# en: Open a note with steps, and say “do what this note says”
+steps_of_a_note = "手順を書いたメモを開いて、「このメモに書いてあるとおりにやって」と言ってください"
+# en: Press {drawn_keys} to talk
+to_talk = "話すには{drawn_keys}を押してください"
+
+[sharing]
+# en: Your screen and your voice stay on this Mac.
+nobody = "あなたの画面と声は、このMacから出ません。"
+# en: Dardo listens until you mute it. It sends {what} to Claude, on your plan. Your voice stays on this Mac.
+claude_alone = "Dardoは、ミュートするまで聞いています。{what}を、あなたのプランを使ってClaudeに送ります。あなたの声はこのMacから出ません。"
+# en: While Live is on, Dardo sends {what} to {to}.
+while_live = "聞き取りがオンの間、Dardoは{what}を{to}に送ります。"
+# en: When you ask for something, Dardo sends {what} to {to}.
+when_asked = "何かを頼まれると、Dardoは{what}を{to}に送ります。"
+# en: Your voice stays on this Mac.
+voice_stays = "あなたの声はこのMacから出ません。"
+# en: About once an hour Dardo asks GitHub for a newer version, and takes only one that its author signed.
+updates = "Dardoは1時間に1回ほど、新しいバージョンがないかGitHubにたずね、作者が署名したものだけを受け取ります。"
+
+# en: the words it hears
+words = "聞き取った言葉"
+# en: what you told it to remember
+remembered = "覚えておくように頼まれた内容"
+# en: pictures of your screen
+pictures = "画面の画像"
+# en: the windows of {app}
+windows = "{app}のウインドウ"
+# en: the text in them
+text_in_them = "その中の文字"
+# en: your screen
+screen = "画面"
+# en: the text in it
+text_in_it = "その中の文字"
+# en: your voice
+voice = "あなたの声"
+# en: what you asked before
+asked_before = "前に頼まれた内容"
+
+[window]
+# en: Pages
+pages = "ページ"
+
+# en: Learn
+learn = "使い方"
+# en: What you can say
+say = "言えること"
+# en: What’s new
+news = "新機能"
+
+# en: Yours
+yours = "自分用"
+# en: My words
+my_words = "覚えさせた単語"
+# en: Shortcuts
+shortcuts = "ショートカット"
+# en: History
+history = "履歴"
+
+# en: Settings
+settings = "設定"
+# en: General
+general = "一般"
+# en: Before it acts
+before_it_acts = "実行する前に"
+# en: Privacy
+privacy = "プライバシー"
+
+# en: {version}, up to date
+up_to_date = "{version}（最新）"
+# en: {version}, could not check
+not_checked = "{version}（更新の確認に失敗）"
+# en: Updating to {version}
+updating = "{version}にアップデート中"
+# en: {version} is out, get it
+is_out = "新しい{version}を入手"
+# en: Its home on GitHub
+home = "GitHubにあるDardoのページ"
+
+# en: Search
+search = "検索"
+# en: Search what you can say
+search_say = "言えることを検索"
+# en: Search your history
+search_history = "履歴を検索"
+# en: Back
+back = "戻る"
+
+# en: Microphone
+microphone = "マイク"
+# en: System default
+system_default = "システムデフォルト"
+# en: One that is not connected
+not_connected = "接続されていないマイク"
+# en: Text size of answers
+text_size = "答えの文字サイズ"
+# en: Standard
+standard = "標準"
+# en: Large
+large = "大"
+# en: Extra large
+extra_large = "特大"
+# en: Open at login
+at_login = "ログイン時に開く"
+# en: Could not turn it on: {why}
+at_login_stays_off = "オンにできませんでした：{why}"
+# en: Could not turn it off: {why}
+at_login_stays_on = "オフにできませんでした：{why}"
+# en: Approve it in System Settings > General > Login Items & Extensions
+approve_login = "「システム設定」>「一般」>「ログイン項目と機能拡張」で許可してください"
+# en: Let other programs use Dardo
+programs = "ほかのプログラムからDardoを使う"
+# en: Add
+add = "追加"
+# en: Add to Claude Code
+add_to_claude = "Claude Codeに追加"
+# en: Added
+added = "追加済み"
+# en: Show the arrow beside my mouse
+arrow = "マウスの横に矢印を出す"
+# en: Show Dardo in screenshots and recordings
+in_screenshots = "スクリーンショットと画面収録にDardoを写す"
+# en: Language
+language = "言語"
+# en: As this Mac
+as_this_mac = "このMacと同じ"
+
+# en: When it sends, deletes or closes
+when_it_acts = "送る、消す、閉じるとき"
+# en: Count down
+count_down = "カウントダウン"
+# en: Ask me
+ask_me = "たずねる"
+# en: At once
+at_once = "すぐに実行"
+# en: Seconds to cancel
+to_cancel = "キャンセルできる時間"
+# en: {count} seconds
+seconds.other = "{count}秒"
+# en: What it does without asking me
+without_asking = "たずねずにすること"
+# en: Send messages
+sends = "メッセージを送る"
+# en: Pay
+pays = "支払う"
+# en: Only what you asked for, always with 3 seconds to say “cancel”
+how_it_pays = "頼んだものだけを支払います。必ず3秒あるので、その間に「キャンセル」と言えます"
+# en: Type passwords
+signs_in = "パスワードを入力する"
+
+# en: Keep what I ask, what came of it and small pictures, for 14 days
+keep = "頼んだこと、その結果、小さな画像を14日間残す"
+# en: Small pictures of the apps and pages that it opened. They stay on this Mac.
+pictures = "Dardoが開いたアプリやページの小さな画像です。このMacから出ません。"
+# en: Record my voice, for 7 days
+record = "声を録音して7日間残す"
+# en: Less than a minute recorded
+recorded.none = "録音は1分未満です"
+# en: {count} minutes recorded
+recorded.other = "録音は{count}分です"
+# en: Delete what is recorded
+delete_recorded = "録音を削除"
+# en: What is sent
+what_is_sent = "送られる内容"
+# en: Read
+read = "読む"
+# en: Read what is sent
+read_what_is_sent = "送られる内容を読む"
+
+# en: Add a word
+add_a_word = "単語を追加"
+# en: Add a shortcut
+add_a_shortcut = "ショートカットを追加"
+# en: When I say {says}, {means}
+when_i_say = "{says}と言ったら、{means}"
+# en: mail
+like_says = "メール"
+# en: open Gmail
+like_means = "Gmailを開いて"
+# en: Write it like this: {example}
+write_like = "このように書いてください：{example}"
+# en: “One”, “two”, “three” …
+numbers = "「1」「2」「3」…"
+# en: That tab of the terminal
+that_tab = "ターミナルのその番号のタブ"
+# en: Change it
+change_it = "変更"
+# en: Remove {it}
+remove = "{it}を削除"
+
+# en: What you asked for
+you_asked_for = "頼んだこと"
+# en: Nothing yet
+nothing_yet = "まだ何もありません"
+# en: Nothing has these words
+none_found = "この言葉を含むものはありません"
+# en: Delete all
+delete_all = "すべて削除"
+# en: Delete the history, its memory and all recordings?
+deletes_all = "履歴、Dardoの記憶、すべての録音を削除しますか？"
+# en: Delete
+delete = "削除"
+# en: Cancel
+cancel = "キャンセル"
+# en: Copy
+copy = "コピー"
+# en: Show what it would do
+rehearse = "何をするか見る"
+# en: Asked
+was_asked = "頼まれた日時"
+# en: Said
+was_said = "話した日時"
+# en: Typed
+was_typed = "入力した日時"
+# en: Started again
+went_on = "再開した日時"
+# en: {day} {time}
+when.none = "{day} {time}"
+# en: {day} {time}, in {app}
+when.other = "{day} {time}、{app}"
+# en: Took
+took = "かかった時間"
+
+[keys]
+# en: Control twice
+control_twice = "Controlを2回"
+# en: Esc twice
+esc_twice = "Escを2回"
+# en: {key} twice
+twice = "{key}を2回"
+
+# en: Mute and unmute
+mutes = "ミュートと解除"
+# en: Other keys…
+others = "ほかのキー…"
+# en: Press {drawn_keys}
+press = "{drawn_keys}を押す"
+# en: Cancel
+cancel = "キャンセル"
+# en: Press Control twice to mute, and twice again to unmute. To say one thing while muted, keep it down the second time.
+how_with_control = "Controlキーを2回押すとミュートし、もう2回押すと解除します。ミュートのまま1つだけ頼むには、2回目を押したまま話してください。"
+# en: Press {keys} to mute, and once more to unmute. To say one thing while muted, hold them down.
+how = "{keys}を押すとミュートし、もう一度押すと解除します。ミュートのまま1つだけ頼むには、押したまま話してください。"
+
+# en: Press another key with them, such as Space or a letter.
+one_alone = "スペースや文字など、もう1つ別のキーを一緒に押してください。"
+# en: Esc is kept for stopping: Esc twice always stops everything.
+stops = "Escキーは止めるためのキーです。2回押すと、いつでもすべてが止まります。"
+# en: {keys} is already a Dardo shortcut. Each one needs its own keys.
+are_ours = "{keys}は、もうDardoが使っています。それぞれ別のキーにしてください。"
+# en: Add ⌃, ⌥ or ⌘ so normal typing never triggers it.
+would_type = "ふつうに文字を打つときに動かないよう、⌃、⌥、⌘のどれかを加えてください。"
+# en: {keys} is used by macOS for {does}.
+are_of_macos = "{keys}は、macOSが「{does}」に使っています。"
+# en: macOS starts its own dictation with Control twice. Pick other keys, or turn that off in System Settings > Keyboard.
+dictates = "Controlキーを2回押すと、macOSの音声入力が始まります。ほかのキーを選ぶか、「システム設定」>「キーボード」でそのショートカットをオフにしてください。"
+# en: Another app uses {keys}. Pick other keys.
+are_taken = "{keys}は、別のアプリが使っています。ほかのキーを選んでください。"
+
+[keys.names]
+# en: Control
+control = "Control"
+# en: Option
+option = "Option"
+# en: Shift
+shift = "Shift"
+# en: Command
+command = "Command"
+# en: Space
+space = "スペース"
+# en: Return
+returns = "Return"
+# en: Tab
+tab = "Tab"
+# en: Esc
+esc = "Esc"
+# en: Delete
+delete = "Delete"
+# en: Fwd Delete
+forward_delete = "フォワードデリート"
+# en: Home
+home = "Home"
+# en: End
+end = "End"
+# en: Page Up
+page_up = "Page Up"
+# en: Page Down
+page_down = "Page Down"
+# en: Caps Lock
+caps_lock = "Caps Lock"
+# en: Help
+help = "ヘルプ"
+# en: Mute
+mute = "消音"
+# en: Volume Up
+volume_up = "音量を上げる"
+# en: Volume Down
+volume_down = "音量を下げる"
+# en: Brightness Up
+brightness_up = "輝度を上げる"
+# en: Brightness Down
+brightness_down = "輝度を下げる"
+# en: Play/Pause
+play = "再生/一時停止"
+# en: Next Track
+next_track = "次のトラック"
+# en: Previous Track
+previous_track = "前のトラック"
+# en: Key {number}
+numbered = "キー{number}"
+
+[keys.used_for]
+# en: Spotlight
+spotlight = "Spotlight"
+# en: switching the keyboard
+switching_the_keyboard = "入力ソースの切り替え"
+# en: Finder search
+searching_in_finder = "Finderで検索"
+# en: Emoji & Symbols
+emoji = "絵文字と記号"
+# en: the app switcher
+switching_the_app = "アプリの切り替え"
+# en: switching windows
+switching_the_window = "ウインドウの切り替え"
+# en: Quit
+quitting = "終了"
+# en: Log Out
+logging_out = "ログアウト"
+# en: Lock Screen
+locking_the_screen = "画面をロック"
+# en: Close Window
+closing_the_window = "ウインドウを閉じる"
+# en: Hide
+hiding = "非表示"
+# en: Hide Others
+hiding_the_others = "ほかを非表示"
+# en: Minimize
+minimizing = "しまう"
+# en: Settings in every app
+opening_the_settings = "アプリの設定"
+# en: Full Screen
+filling_the_screen = "フルスクリーン"
+# en: Copy
+copying = "コピー"
+# en: Paste
+pasting = "ペースト"
+# en: Cut
+cutting = "カット"
+# en: Undo
+undoing = "取り消す"
+# en: Redo
+redoing = "やり直す"
+# en: Select All
+selecting_all = "すべてを選択"
+# en: Save
+saving = "保存"
+# en: Print
+printing = "プリント"
+# en: New
+making_a_new_one = "新規"
+# en: Open
+opening = "開く"
+# en: Find
+finding = "検索"
+# en: New Tab
+opening_a_tab = "新規タブ"
+# en: Screenshot
+taking_a_screenshot = "スクリーンショット"
+# en: Help
+helping = "ヘルプ"
+# en: Mission Control
+mission_control = "Mission Control"
+# en: App Exposé
+app_expose = "アプリExposé"
+# en: switching Spaces
+switching_the_space = "操作スペースの切り替え"
+
+[orders]
+# en: Not understood
+not_understood = "聞き取れませんでした"
+# en: Without words
+without_words = "言葉なし"
+# en: {who}: {said}
+who_said = "{who}：{said}"
+# en: Another program
+another_program = "別のプログラム"
+# en: {count} hidden letters
+hidden.other = "非表示の{count}文字"
+
+[orders.ended]
+# en: Done
+done = "完了しました"
+# en: It answered you
+answered_you = "あなたに答えました"
+# en: It answered
+answered = "答えました"
+# en: It asked you something
+asked_you = "あなたにたずねました"
+# en: It asked something
+asked = "たずねました"
+# en: It was for somebody else
+for_somebody_else = "ほかの人への言葉でした"
+# en: You went on before it was done
+went_on = "終わる前に、あなたが次へ進みました"
+# en: It did not work
+failed = "うまくいきませんでした"
+# en: You stopped it with Esc
+by_esc = "あなたがEscキーで止めました"
+# en: You stopped it by voice
+by_voice = "あなたが声で止めました"
+# en: You stopped it
+by_hand = "あなたが止めました"
+# en: It was stopped
+stopped = "途中で止まりました"
+
+[orders.did]
+# en: Clicked
+clicked.none = "クリックしました"
+# en: Clicked {it}
+clicked.other = "{it}をクリックしました"
+# en: Double-clicked
+double_clicked.none = "ダブルクリックしました"
+# en: Double-clicked {it}
+double_clicked.other = "{it}をダブルクリックしました"
+# en: Went to something
+went_to.none = "どこかに移動しました"
+# en: Went to {it}
+went_to.other = "{it}に移動しました"
+# en: Typed {text}
+typed.none = "{text}を入力しました"
+# en: Typed {text} in {into}
+typed.other = "{into}に{text}を入力しました"
+
+# en: Pressed {drawn_keys}
+pressed.none = "{drawn_keys}を押しました"
+# en: Pressed {drawn_keys} in {into}
+pressed.other = "{into}で{drawn_keys}を押しました"
+# en: Held {drawn_keys}
+held = "{drawn_keys}を押し続けました"
+# en: Let go of {drawn_keys}
+let_go = "{drawn_keys}を離しました"
+# en: Pressed {keys}
+pressed_hidden.none = "{keys}を押しました"
+# en: Pressed {keys} in {into}
+pressed_hidden.other = "{into}で{keys}を押しました"
+# en: Held {it}
+held_it = "{it}を押し続けました"
+# en: Let go of {it}
+let_go_of_it = "{it}を離しました"
+# en: everything
+everything = "すべて"
+# en: the mouse button
+mouse_button = "マウスボタン"
+
+# en: Went to the last tab of the terminal
+last_tab = "ターミナルの最後のタブに移動しました"
+# en: Went to tab {number} of the terminal
+numbered_tab = "ターミナルの{number}番目のタブに移動しました"
+# en: Chose {command}
+chose = "{command}を選びました"
+# en: Looked at {page}
+looked_at = "{page}を見ました"
+# en: Opened {it}
+opened = "{it}を開きました"
+# en: Cancelled what an app asked
+cancelled = "アプリの確認をキャンセルしました"
+# en: Dragged
+dragged = "ドラッグしました"
+# en: Moved the pointer
+moved = "ポインタを動かしました"
+# en: Scrolled
+scrolled = "スクロールしました"
+# en: Copied a picture
+copied = "画像をコピーしました"
+# en: Waited
+waited = "待ちました"
+# en: Looked closer
+looked_closer = "細かいところまで見ました"
+# en: Gave you time to look
+gave_time = "見る時間を取りました"
+# en: Stopped what went on
+stopped = "進めていたことを止めました"
+# en: Looked at your list
+looked_at_your_list = "あなたのリストを見ました"
+# en: Made a list of {of}
+made_a_list = "{of}件のリストを作りました"
+# en: Crossed one off the list
+crossed_off = "リストの1件に線を引きました"
+# en: Skipped one of the list
+skipped_one = "リストの1件を飛ばしました"
+# en: Could not do one of the list
+one_did_not_work = "リストの1件ができませんでした"
+# en: Told you something: {what}
+told_you = "あなたに伝えました：{what}"
+# en: Said that it was done: {what}
+said_done = "終わったと伝えました：{what}"
+# en: Took a note: {what}
+noted = "メモしました：{what}"
+# en: Put it on your list: {what}
+put_on_your_list = "あなたのリストに入れました：{what}"
+# en: Took it off your list: {what}
+took_off_your_list = "あなたのリストから外しました：{what}"
+# en: Will remember it: {what}
+remembered = "覚えておきます：{what}"
+# en: Forgot it: {what}
+forgot_it = "忘れました：{what}"
+# en: Began a task in the background: {what}
+began_a_task = "裏で作業を始めました：{what}"
+# en: Learned a word: {word}
+learned = "単語を覚えました：{word}"
+# en: Forgot a word: {word}
+forgot = "単語を忘れました：{word}"
+# en: Changed your shortcuts
+changed_your_shortcuts = "ショートカットを変更しました"
+# en: Answered
+answered = "答えました"
+
+# en: Pointed at something
+pointed_at.none = "何かを指しました"
+# en: Pointed at {it}
+pointed_at.other = "{it}を指しました"
+# en: Highlighted something
+highlighted.none = "何かを目立たせました"
+# en: Highlighted {it}
+highlighted.other = "{it}を目立たせました"
+# en: Circled something
+circled.none = "何かを丸で囲みました"
+# en: Circled {it}
+circled.other = "{it}を丸で囲みました"
+# en: Wrote something on the screen
+wrote = "画面に文字を書きました"
+# en: Drew something on the screen
+drew = "画面に図を描きました"
+# en: Erased a drawing
+erased = "画面に描いたものを1つ消しました"
+# en: Cleared the drawings
+cleared = "画面に描いたものをすべて消しました"
+# en: Wrote a report on GitHub, for you to send
+reported = "GitHubに報告を書きました。送るのはあなたです"
+
+# en: Wrote what is no command: {line}
+no_command = "命令ではないものを書きました：{line}"
+
+[orders.why]
+# en: you said no
+you_said_no = "あなたが「いいえ」と答えました"
+# en: you stopped it
+you_stopped_it = "あなたが止めました"
+# en: you were asked, and did not answer
+you_did_not_answer = "たずねましたが、答えがありませんでした"
+# en: you were asked, and said something else
+you_said_something_else = "たずねましたが、別のことを言われました"
+# en: it may not do that: {why}
+may_not = "それは許可されていません：{why}"
+
+[list]
+# en: My list
+title = "自分のリスト"
+# en: {count} more
+more.other = "ほか{count}件"
+# en: {at} of {all}
+step = "{at}/{all}"
+# en: Nothing is on your list
+empty = "リストには何もありません"
+
+# en: Show the list
+open = "リストを表示"
+# en: Hide it until something changes
+hide = "変化があるまで隠す"
+# en: Close the list
+close = "リストを閉じる"
+
+# en: Show my list in the corner
+in_corner = "画面の隅に自分のリストを出す"
+
+[clock]
+# en: Today
+today = "今日"
+# en: Yesterday
+yesterday = "昨日"
+# en: {number} s
+seconds = "{number}秒"
+# en: {number} min
+minutes = "{number}分"
+# en: {number} h
+hours = "{number}時間"
+
+[clock.until]
+# en: until {time}
+today.other = "{time}にリセット"
+# en: until Monday {time}
+monday.other = "月曜日の{time}にリセット"
+# en: until Tuesday {time}
+tuesday.other = "火曜日の{time}にリセット"
+# en: until Wednesday {time}
+wednesday.other = "水曜日の{time}にリセット"
+# en: until Thursday {time}
+thursday.other = "木曜日の{time}にリセット"
+# en: until Friday {time}
+friday.other = "金曜日の{time}にリセット"
+# en: until Saturday {time}
+saturday.other = "土曜日の{time}にリセット"
+# en: until Sunday {time}
+sunday.other = "日曜日の{time}にリセット"
+
+[asks]
+# en: Close this tab
+close_tab = "このタブを閉じます"
+# en: Close the window
+close_window = "ウインドウを閉じます"
+# en: Close all windows
+close_windows = "すべてのウインドウを閉じます"
+# en: Quit {app}
+quit = "{app}を終了します"
+# en: Quit this app
+quit_this = "このアプリを終了します"
+
+# en: Delete {it}
+delete = "{it}を削除します"
+# en: Delete it
+delete_it = "これを削除します"
+# en: Delete what is selected
+delete_selected = "選択しているものを削除します"
+# en: Delete the text
+delete_text = "テキストを削除します"
+# en: Remove {it}
+remove = "{it}を取り除きます"
+# en: Remove it
+remove_it = "これを取り除きます"
+# en: Empty the trash
+empty_trash = "ゴミ箱を空にします"
+
+# en: Pay {amount}
+pay = "{amount}を支払います"
+# en: Pay {amount} to {who}
+pay_to = "{who}に{amount}を支払います"
+# en: Make the payment
+pay_it = "支払います"
+# en: Buy it
+buy_it = "これを買います"
+# en: Place the order
+order_it = "注文を確定します"
+
+# en: Send {amount}
+send = "{amount}を送金します"
+# en: Send it
+send_it = "これを送信します"
+# en: Send the mail
+send_mail = "メールを送信します"
+# en: Send the message
+send_message = "メッセージを送信します"
+# en: Send the message to {who}
+send_message_to = "{who}にメッセージを送信します"
+# en: Send the money
+send_money = "送金します"
+# en: Send what is in {field}
+send_written = "{field}の内容を送信します"
+# en: Publish it
+publish = "これを公開します"
+
+# en: Run {command}
+run = "{command}を実行します"
+# en: Run the command
+run_written = "コマンドを実行します"
+
+# en: Sign in
+sign_in = "サインインします"
+# en: Type your password
+type_password = "パスワードを入力します"
+# en: End the subscription
+leave = "サブスクリプションを解約します"
+
+# en: Press {it}
+press = "{it}を押します"
+# en: Press something in {place}
+press_near = "{place}にある何かを押します"
+# en: Confirm what is on the screen
+confirm = "画面に出ている内容を確定します"
+# en: Press something without a name
+press_unnamed = "名前のないものを押します"
+# en: Press something that may delete
+may_delete = "何かを削除するかもしれないものを押します"
+# en: Press something that may pay
+may_pay = "支払いになるかもしれないものを押します"
+# en: Press something that may send
+may_send = "何かを送信するかもしれないものを押します"
+
+# en: Turn on {it}
+turn_on = "{it}をオンにします"
+# en: Turn off {it}
+turn_off = "{it}をオフにします"
+
+# en: Open {it}
+open = "{it}を開きます"
+# en: Open the menu of {it}
+open_menu = "{it}のメニューを開きます"
+# en: Open the Run box
+open_run = "「ファイル名を指定して実行」を開きます"
+# en: Drop it on {it}
+drop = "{it}にドロップします"
+# en: Type {text}
+types = "{text}を入力します"
+# en: Use a keyboard shortcut
+shortcut = "キーボードショートカットを使います"
+# en: Go on
+go_on = "続けます"
+
+# en: {does} in {place}
+in_place = "{place}で{does}"
+# en: {does} for {amount}
+for_amount = "{amount}で{does}"
+# en: {does} and send it
+and_send = "{does}。続けて送信します"
+# en: {does} in Dardo
+in_dardo = "Dardoで{does}"
+
+# en: {does}?
+asked = "{does}か？"
+# en: {question} Say {pays}
+pay_first = "{question}支払うには{pays}と言ってください"
+# en: To pay, say {pays}. {question}
+pay_again = "支払うには、{pays}と言ってください。{question}"
+# en: To pay, say {pays}
+to_pay = "支払うには、{pays}と言ってください"
+# en: I paid nothing: the payment is no longer on the screen.
+nothing_paid = "何も支払っていません。支払いの画面がもう出ていないためです。"
+# en: I have pressed {it} already, and I can't tell whether it was paid.
+may_be_paid = "{it}はすでに押しましたが、支払いが済んだかどうかわかりません。"
+# en: I have pressed something already, and I can't tell whether it was paid.
+may_be_paid_unnamed = "すでに何かを押しましたが、支払いが済んだかどうかわかりません。"
+
+# en: I heard {heard}. {question}
+heard = "{heard}と聞こえました。{question}"
+# en: {yes} or {no}?
+yes_or_no = "{yes}ですか、{no}ですか？"
+
+# en: Forget all that you told me to remember?
+forget_all = "覚えておくように頼まれたことを、すべて忘れますか？"
+
+[theirs]
+# en: Done
+done = "できました"
+# en: Leave it
+leave = "やめておく"
+
+[payment]
+# en: Say {drawn_yes} or {drawn_cancel}
+say = "{drawn_yes}か{drawn_cancel}と言ってください"
+# en: Before: {amount}
+before = "前の金額：{amount}"
+# en: {who} asks for this
+asked_by = "{who}からの依頼です"
+# en: Before: {amount}. {who} asks for this
+before_and_asked_by = "前の金額：{amount}。{who}からの依頼です"
+# en: Paid
+paid = "支払い済み"
+# en: Canceled
+canceled = "キャンセルしました"
+# en: It was not paid. {why}
+not_paid = "支払いはされていません。{why}"
+# en: The payment is no longer on the screen.
+is_gone = "支払いの画面がもう出ていません。"
+# en: I did not press the button.
+not_pressed = "ボタンは押していません。"
+# en: I can't tell whether it was paid.
+paid_or_not = "支払いが済んだかどうかわかりません。"
+
+[messages]
+# en: {count} messages. Shall I send them?
+send.other = "メッセージは{count}件です。送信しますか？"
+# en: {count} messages are left. Shall I send them?
+left.other = "メッセージが{count}件残っています。送信しますか？"
+# en: {count} messages are left, to {who}. Shall I send them?
+left_to.other = "{who}へのメッセージが{count}件残っています。送信しますか？"
+# en: An account can be limited for writing nearly the same to many strangers.
+to_many = "面識のない大勢の人にほとんど同じ文を送ると、アカウントが制限されることがあります。"
+# en: The message still waits. Shall I send it?
+still_waits = "メッセージはまだ送信していません。送信しますか？"
+# en: The messages still wait. Shall I send them?
+still_wait = "メッセージはまだ送信していません。送信しますか？"
+
+[counts]
+# en: {done} of {count} steps done
+steps.other = "{count}件の手順のうち{done}件が完了"
+# en: {done} of {count} messages sent
+messages.other = "{count}件のメッセージのうち{done}件を送信"
+
+# en: {count} skipped
+skipped.other = "飛ばしたもの{count}件"
+# en: {count} did not work
+failed.other = "うまくいかなかったもの{count}件"
+# en: {count} not done
+not_done.other = "終わっていないもの{count}件"
+# en: {count} not sent
+not_sent.other = "送信していないもの{count}件"
+# en: {how_many}: {names}
+which = "{how_many}：{names}"
+# en: {names} ({why})
+because = "{names}（{why}）"
+# en: {counts}.
+all = "{counts}。"
+# en: Say “go on” and I go on from there.
+go_on = "「続けて」と言えば、そこから続けます。"
+
+[not_done]
+# en: {title} did not run: {why}
+did_not_run = "{title}はできませんでした：{why}"
+
+# en: the field does not take the keys
+field_takes_no_keys = "入力欄がキー入力を受け付けません"
+# en: Claude Code has not reacted to the last answer yet
+no_reaction = "前の答えに、Claude Codeがまだ反応していません"
+# en: the app asks something first
+asks_first = "アプリが先に何かをたずねています"
+# en: it would bring its app to the front
+comes_to_the_front = "実行すると、そのアプリが前に出てしまいます"
+# en: this app cannot do that
+cannot_do_that = "このアプリではできません"
+# en: Claude Code is compacting its conversation
+compacting = "Claude Codeが会話を圧縮しています"
+# en: the clipboard did not take it
+not_copied = "クリップボードに入りませんでした"
+# en: there are too many drawings already
+too_many_drawings = "画面の描き込みがもう多すぎます"
+# en: nothing is drawn over a password
+over_a_password = "パスワードの上には何も描きません"
+# en: it is disabled right now
+disabled = "今は使えません"
+# en: Guide mode never acts; switch to Background or Drive to run it
+guide_mode = "Guideモードは操作をしません。実行するには、BackgroundかDriveに切り替えてください"
+# en: interrupted
+interrupted = "中断されました"
+# en: that mode is not available
+no_such_mode = "そのモードは使えません"
+# en: no menu has that
+no_such_command = "どのメニューにもありません"
+# en: the terminal does not show the text
+not_shown = "ターミナルにその文字が表示されません"
+# en: nothing there has these words
+no_such_words = "そこには、この言葉を含むものがありません"
+# en: no tab or window by that name
+no_such_tab = "その名前のタブもウインドウもありません"
+# en: there are only {count} tabs
+only_tabs.other = "タブは{count}個しかありません"
+# en: there is no app to do it in
+no_app = "操作するアプリがありません"
+# en: it is still open
+still_open = "まだ開いています"
+# en: it does not reach an app in the background
+not_behind = "裏にあるアプリには届きません"
+# en: the tab is not where it was dropped
+not_moved = "移したはずの場所にタブがありません"
+# en: nobody can tell whether the text is there
+not_seen = "文字が入ったかどうか確認できません"
+# en: no app asks anything
+nothing_asks = "何かをたずねているアプリはありません"
+# en: this session only acts in its target app
+another_app = "このセッションで操作するのは、対象のアプリだけです"
+# en: that place is covered, or outside of the app
+covered = "その場所は隠れているか、アプリの外にあります"
+# en: only you can do that
+only_you = "それはあなたにしかできません"
+# en: it did not open
+did_not_open = "開きませんでした"
+# en: check the link or mail address
+wrong_address = "リンクかメールアドレスを確認してください"
+# en: the address is too long
+long_address = "アドレスが長すぎます"
+# en: no app, folder or file by that name
+not_found = "その名前のアプリもフォルダもファイルもありません"
+# en: only HTTP, HTTPS and mailto drafts are supported
+other_links = "開けるのはHTTP、HTTPS、mailto（メールの下書き）だけです"
+# en: it takes too long to open
+slow_to_open = "開くのに時間がかかりすぎています"
+# en: the field does not show the new text
+not_replaced = "入力欄に新しい文章が表示されていません"
+# en: the text in the field cannot be selected
+not_selected = "入力欄の文字を選択できません"
+# en: the screen changed; try again
+screen_changed = "画面が変わりました。もう一度試してください"
+# en: the text is still in its field
+still_there = "文字が入力欄に残ったままです"
+# en: it did not come to the front
+not_in_front = "前に出てきませんでした"
+# en: another app came to the front
+another_app_came = "別のアプリが前に出てきました"
+# en: its app is not in front
+app_not_in_front = "そのアプリが前に出ていません"
+
+# en: click where the text goes, and say it again
+no_place = "文字を入れたい場所をクリックして、もう一度言ってください"
+# en: I see no button of that name, or more than one
+no_button = "その名前のボタンが見当たらないか、2つ以上あります"
+# en: I see no switch of that name, or more than one
+no_switch = "その名前のスイッチが見当たらないか、2つ以上あります"
+# en: stopped
+stopped = "途中で止まりました"
+# en: blocked by the safety gate
+denied = "安全チェックで止められました"
+# en: you said something else
+answered = "別のことを言われました"
+
+# en: Point at what to click, then hold the talk keys and say “click”: the pointer is not over the screen Dardo sees.
+no_pointer = "クリックしたいものにポインタを合わせ、話すためのキーを押したまま「クリック」と言ってください。今は、Dardoが見ている画面にポインタがありません。"
+# en: No picture of the screen came, so I could not do that.
+no_picture = "画面の画像が届かなかったので、できませんでした。"
+# en: Nothing was done: the app has stopped sending the screen.
+held = "何もしていません。アプリから画面が届かなくなったためです。"
+# en: You went on elsewhere, so I did not type this.
+went_on = "あなたが別のところへ移ったので、これは入力しませんでした。"
+
+[shortcuts]
+# en: Got it. Say **{says}** any time.
+got_it = "覚えました。いつでも**{says}**と言ってください。"
+# en: {says} means {means}. Change it?
+change_it = "{says}は{means}の意味です。変更しますか？"
+# en: {says} already means {means}.
+already_means = "{says}はもう{means}の意味です。"
+# en: {says} already does something else, so pick another word.
+does_something_else = "{says}はもう別のことに使われています。ほかの言葉を選んでください。"
+
+[gave_up]
+# en: I did the same three times and got nowhere, so I stopped.
+same_thing = "同じことを3回しても先に進まなかったので、やめました。"
+# en: What I want to press keeps moving or is gone, so I stopped.
+moves = "押したいものが動き続けているか、なくなったので、やめました。"
+# en: What I have to press stays grey, so I stopped.
+is_grey = "押すはずのものがグレーのままなので、やめました。"
+# en: I do not find what I need there, so I stopped.
+is_missing = "必要なものがそこに見つからないので、やめました。"
+# en: The text that I write does not get into its field, so I stopped.
+takes_no_text = "書いた文章が入力欄に入らないので、やめました。"
+# en: The text does not go out of its field, so I stopped.
+stays_there = "文章が入力欄に残ったまま送られないので、やめました。"
+# en: What I was waiting for did not come, so I stopped.
+never_comes = "待っていたものが出てこなかったので、やめました。"
+# en: Nothing that I tried there worked, so I stopped.
+nothing_works = "そこで試したことがどれもうまくいかなかったので、やめました。"
+# en: Stopped after {count} steps.
+steps.other = "{count}手順まで進めて、やめました。"
+# en: It took too long, so I stopped.
+too_late = "時間がかかりすぎたので、やめました。"
+# en: A step did not work, so I stopped.
+a_step_failed = "うまくいかない手順があったので、やめました。"
+# en: I no longer see the screen, so I stopped.
+sees_nothing = "画面が見えなくなったので、やめました。"
+# en: Something broke, so I stopped.
+broke = "問題が起きたので、やめました。"
+# en: I could not confirm that it is done.
+unverified = "終わったかどうか確認できませんでした。"
+# en: Not verified: {claim}
+not_verified = "未確認：{claim}"
+
+# en: The model gave no answer to that. Try saying it another way.
+no_answer = "モデルから答えがありませんでした。別の言い方で試してください。"
+# en: The model failed: {cause}
+model_failed = "モデルでエラーが起きました：{cause}"
+# en: Check your key for this service.
+check_the_key = "このサービスのAPIキーを確認してください。"
+# en: Wait a minute, then try again.
+wait_a_minute = "1分待ってから、もう一度試してください。"
+# en: Try again in a minute.
+try_in_a_minute = "1分後にもう一度試してください。"
+# en: Check your connection or proxy, then try again.
+check_the_connection = "接続かプロキシを確認してから、もう一度試してください。"
+# en: Try again, or pick another model.
+pick_another_model = "もう一度試すか、別のモデルを選んでください。"
+# en: The model on this computer is too slow: pick a smaller model.
+slow_model = "このコンピュータで動くモデルは遅すぎます。もっと小さいモデルを選んでください。"
+# en: The model on this computer is too slow for this screenshot size: start the Linux client with --max-width 1280 to send smaller screenshots, or pick a smaller model.
+slow_model_on_linux = "このコンピュータで動くモデルは、このサイズのスクリーンショットには遅すぎます。Linuxのクライアントを--max-width 1280付きで起動して小さいスクリーンショットを送るか、もっと小さいモデルを選んでください。"
+
+[meanwhile]
+# en: I heard you. Claude is slow.
+slow = "聞こえました。Claudeの返事が遅れています。"
+# en: No internet. I'll go on when it's back.
+offline = "インターネットにつながっていません。つながったら続けます。"
+# en: Stopped
+stopped = "止めました"
+# en: Say {drawn_word} to cancel
+say_to_cancel = "{drawn_word}と言えばやめます"
+# en: Press {drawn_keys} to cancel
+press_to_cancel = "{drawn_keys}を押せばやめます"
+
+# en: Claude Code is busy: it is in the queue and goes by itself.
+queued = "Claude Codeは作業中です。メッセージは順番を待っていて、自動で届きます。"
+# en: Claude Code is summarizing the conversation and reads nothing until that is done. Your message goes by itself then, and I tell you.
+compacting = "Claude Codeは会話を要約していて、終わるまで何も読みません。終わればメッセージは自動で届き、そのときお知らせします。"
+# en: It has not gone yet: Claude Code still has it in the box.
+not_gone = "まだ送られていません。Claude Codeの入力欄に残っています。"
+# en: I have answered, but Claude Code has not reacted yet.
+no_reaction = "答えましたが、Claude Codeがまだ反応していません。"
+# en: Claude Code has your message now.
+gone = "Claude Codeにメッセージが届きました。"
+
+# en: It is open.
+is_open = "開きました。"
+# en: It is open, but behind your windows. To see it, turn “{switch}” off in the menu of Dardo.
+is_open_behind = "開きましたが、あなたのウインドウの裏にあります。見るには、Dardoのメニューで「{switch}」をオフにしてください。"
+
+# en: I copied a picture to your clipboard. It replaced what you had copied before.
+copied_a_picture = "画像をクリップボードにコピーしました。前にコピーしてあったものは、この画像に置き換わりました。"
+
+# en: Nothing failed, so I send nothing.
+nothing_failed = "うまくいかなかったことはないので、何も送りません。"
+# en: It’s public. Read it, then press Create.
+read_the_report = "公開されます。読んでから「Create」を押してください。"
+
+[went_wrong]
+# en: Took too long, so I stopped
+too_slow = "時間がかかりすぎたので、やめました"
+# en: Stuck on the same step, so I stopped
+same_step = "同じ手順で進まず、やめました"
+# en: Ran out of steps before finishing
+many_steps = "手順が多すぎて、終わりませんでした"
+# en: Done, but I could not confirm it
+not_confirmed = "実行しましたが、確認できていません"
+# en: That command did not run
+did_not_run = "その指示は実行できませんでした"
+# en: Another agent is acting
+another_agent = "別のエージェントが作業中です"
+# en: I could not begin
+cannot_begin = "始められませんでした"
+# en: I could not hear that
+not_heard = "聞き取れませんでした"
+# en: This model only replays a script
+only_a_script = "このモデルは台本を再生するだけです"
+# en: That did not work
+did_not_work = "うまくいきませんでした"
+
+[refused]
+# en: Another Dardo agent is acting on this computer. Stop it first (Esc twice, or Stop in the app), then try again.
+another_agent = "別のDardoエージェントがこのコンピュータで作業しています。先にそちらを止めてから（Escを2回押すか、アプリの「停止」）、もう一度試してください。"
+# en: Dardo cannot write in your home folder ({why}), so it does nothing. Make it writable, then try again.
+home_is_closed = "Dardoはホームフォルダに書き込めないので（{why}）、何もしません。書き込めるようにしてから、もう一度試してください。"
+# en: This model only replays a script, and does so in a dry run. Name a real one as provider in ~/.config/dardo/config.toml.
+only_a_script = "このモデルは、試し実行で台本を再生するだけのものです。~/.config/dardo/config.tomlのproviderに、本物のモデルを指定してください。"
+
+[hearing]
+# en: No speech heard
+nothing = "言葉が聞こえませんでした"
+# en: No audio: hold the talk keys
+no_sound = "音なし：キーを押したまま話してください"
+# en: Still transcribing, try again
+still_busy = "まだ文字にしています。もう一度どうぞ"
+# en: Too long ({seconds} s). Say it in parts.
+too_long = "長すぎます（{seconds}秒）。分けてください"
+# en: I heard you, but could not start it.
+not_started = "聞こえましたが、始められませんでした"
+# en: No key for the speech service.
+no_key = "音声サービスのAPIキーがありません"
+# en: The talk keys have no speech model.
+no_model = "話すためのキーに音声モデルがありません"
+# en: On-device speech failed. Say it again.
+local_failed = "Mac内の音声認識に失敗。もう一度どうぞ"
+# en: Transcription failed. Say it again.
+failed = "文字にできませんでした。もう一度どうぞ"
+# en: Transcription failed (HTTP {code}).
+answered = "文字にできませんでした（HTTP {code}）"
+# en: Speech service timed out. Try again.
+timed_out = "音声サービスが時間切れ。もう一度どうぞ"
+# en: Cannot reach the speech service.
+unreachable = "音声サービスにつながりません"
+# en: Speech service connection failed.
+lost = "音声サービスとの接続が切れました"
+
+[terminal]
+# en: {what} in {seconds} s. Type {no} to stop it.
+goes_by_itself = "{seconds}秒後に{what}。やめるには「{no}」と入力してください。"
+# en: {question} or {no}:
+pay_or_no = "{question}。やめるときは「{no}」："
+# en: {question} {yes} or {no}:
+yes_or_no = "{question}「{yes}」か「{no}」："
+# en: {what}. Then type “{yes}”, or “{no}”:
+theirs = "{what}。終わったら「{yes}」、しないときは「{no}」と入力してください："
+# en: Type {yes} or {no}.
+type_yes_or_no = "「{yes}」か「{no}」と入力してください。"
+# en: Click the window that it works in. It goes on in {seconds} s.
+go_back = "作業中のウインドウをクリックしてください。{seconds}秒後に続けます。"
+# en: not done: the window that it works in did not come back to the front
+did_not_go_back = "実行していません：作業中のウインドウが前に戻りませんでした"
+# en: It stopped because you used the mouse or the keyboard.
+took_over = "マウスかキーボードが使われたので、止まりました。"
+
+[on_screen]
+# en: Dismiss it (Esc)
+dismiss_failure = "閉じる（Esc）"
+# en: Dismiss the answer (Esc)
+dismiss_answer = "答えを閉じる（Esc）"
+# en: Copy the answer
+copy_answer = "答えをコピー"
+# en: Opens GitHub with what happened written there, for you to read and send
+opens_github = "起きたことを書き込んだ状態でGitHubを開きます。読んで送るのはあなたです"
+# en: Dismiss the list
+dismiss_list = "リストを閉じる"
+# en: Hide it (Dardo still does it)
+hide_list = "隠す（Dardoは作業を続けます）"
+# en: Erase this drawing
+erase = "この描き込みを消す"
+# en: Erase drawings in this window
+erase_in_window = "このウインドウの描き込みを消す"
+# en: Erase all drawings
+erase_all = "すべての描き込みを消す"
+
+[spoken]
+# en: Dardo: {says}
+dardo = "Dardo：{says}"
+# en: Dardo: {says}. {more}
+dardo_and_more = "Dardo：{says}。{more}"
+# en: Dardo is idle
+idle = "Dardoは待機中です"
+# en: Stop
+stop = "停止"
+# en: Cancel
+cancel = "キャンセル"
+# en: Yes
+yes = "はい"
+# en: No
+no = "いいえ"
+# en: Paid: {amount}
+paid = "支払い済み：{amount}"
+
+# en: What did not work
+failure = "うまくいかなかったこと"
+# en: Dardo's answer
+answer = "Dardoの答え"
+# en: Dardo's list
+list = "Dardoのリスト"
+# en: What was on the screen
+picture = "画面にあったもの"
+# en: Dardo note: {says}
+note = "Dardoのメモ：{says}"
+
+# en: To do: {what}
+to_do = "やること：{what}"
+# en: Done: {what}
+done = "完了：{what}"
+# en: {what}, {how_far}
+line = "{what}、{how_far}"
+# en: done
+is_done = "完了"
+# en: in progress
+goes_on = "進行中"
+# en: waiting
+waits = "順番待ち"
+# en: skipped
+is_skipped = "飛ばしました"
+# en: did not work
+did_not_work = "うまくいきませんでした"
+# en: new
+is_new = "新規"
+# en: Done
+marked_done = "完了"
+# en: Goes on
+marked_goes_on = "進行中"
+# en: Not done
+marked_not_done = "未完了"
+
+[macos]
+# en: It listens until you mute it. Your voice stays on this Mac.
+microphone = "ミュートするまで聞いています。あなたの声はこのMacから出ません。"
+# en: When your speech setting cannot transcribe a push to talk, Dardo uses Apple's speech recognition on this Mac. Nothing is sent for it.
+speech = "キーを押して話した言葉を、設定した音声モデルで文字にできないとき、DardoはこのMacの中でAppleの音声認識を使います。そのために何かが送られることはありません。"
+# en: Dardo looks at your screen so it can see what you ask about and check its own work.
+screen = "Dardoは、あなたがたずねているものを見て、自分の作業を確かめるために、画面を見ます。"
+# en: Dardo uses Accessibility to press buttons and type in apps for you, and to stop the moment you touch the mouse or keyboard.
+accessibility = "Dardoはアクセシビリティを使って、あなたの代わりにアプリのボタンを押したり文字を入力したりします。あなたがマウスやキーボードに触れると、すぐに止まります。"
+
+[menu]
+# en: Settings…
+settings = "設定…"
+# en: Quit Dardo
+quit = "Dardoを終了"
+# en: Undo
+undo = "取り消す"
+# en: Redo
+redo = "やり直す"
+# en: Cut
+cut = "カット"
+# en: Copy
+copy = "コピー"
+# en: Paste
+paste = "ペースト"
+# en: Select All
+select_all = "すべてを選択"
+# en: Close
+close = "閉じる"
+
+[news]
+# en: Older
+older = "以前のバージョン"
+# en: New
+is_new = "新機能"
+# en: Better
+is_better = "改善"
+
+# en: {number}, today
+today = "{number}、今日"
+# en: {number}, yesterday
+yesterday = "{number}、昨日"
+# en: {number}, {date}
+dated = "{number}、{date}"
+
+[news."0.5.1"]
+# en: “Not to Ana, Theo or Ada” takes all three off the list
+better.takes_off_three = "「アナ、テオ、エイダには送らないで」で3人とも外れます"
+# en: If it may be paid already, the next try waits for “yes, pay”
+better.may_be_paid_waits = "支払い済みかもしれないときは、「はい、払って」を待ちます"
+# en: Claude sees no card number in a tab that comes back, either
+better.card_in_a_tab = "タブに戻ったときも、カード番号はClaudeに見えません"
+# en: It doesn’t ask for a password that your browser filled in
+better.browser_filled_it = "ブラウザが入力済みのパスワードは、もう尋ねません"
+# en: It hides passwords and cards on pages in 29 more languages
+better.secrets_elsewhere = "さらに29の言語のページで、パスワードとカードを隠します"
+# en: A question and its buttons are always in one language
+better.one_language = "質問とそのボタンは、いつも同じ言語で出ます"
+
+[news."0.5.0"]
+# en: Dardo’s windows in 50 languages: choose yours in General
+new.languages.does = "Dardoの表示は50言語。「一般」で選べます"
+# en: “Yes to all” works in all 14 languages that it hears
+better.yes_to_all = "「全部OK」は、Dardoが聞き取れる14言語すべてで使えます"
+
+[news."0.4.89"]
+# en: Claude no longer sees cards or passwords in windows behind
+better.no_secrets_behind = "裏のウインドウのカードやパスワードもClaudeに見えません"
+# en: Your tick at “I’m not a robot” counts in a window behind, too
+better.robot_behind = "「私はロボットではありません」は裏のウインドウでも有効"
+
+[news."0.4.88"]
+# en: Done
+new.done.says = "できました"
+# en: It goes on from there
+new.done.does = "Dardoがそこから続けます"
+# en: When it shows you what only you can do
+new.done.first = "あなたにしかできない操作を示されたときに"
+# en: “I’m not a robot”: you tick it, and Dardo does the rest
+better.not_a_robot = "「私はロボットではありません」はあなたが、残りはDardoが"
+# en: In the app you use, Claude no longer sees cards or passwords
+better.sees_no_secrets = "使用中アプリのカード番号やパスワードはClaudeに見えません"
+# en: If a payment fails, the next try waits for your “yes, pay”
+better.next_try_waits = "支払いに失敗したら、「はい、払って」を待ってやり直します"
+# en: So does a price that changes again and again
+better.moving_price_waits = "金額が何度も変わるときも、「はい、払って」を待ちます"
+
+[news."0.4.87"]
+# en: Your Claude usage in the menu bar: turn it on in General
+new.claude_usage.does = "Claudeの使用量をメニューバーに出せます。「一般」でオンに"
+# en: The arrow shows when Dardo thinks, also between two steps
+better.arrow_thinks = "Dardoが考えている間は矢印でわかります。手順と手順の間でも"
+# en: In a form it knows what a list says, even one that looks empty
+better.reads_lists = "フォームの選択リストは、空に見えても中身を読み取ります"
+
+[news."0.4.86"]
+# en: Buy it
+new.buy_it.says = "これを買って"
+# en: A card: how much, and which shop
+new.buy_it.does = "金額と店がわかるカードが画面に出ます"
+# en: At the last button of a shop
+new.buy_it.first = "注文の最後のボタンがある画面で"
+# en: Only “yes, pay” pays: after a “yes” alone the words nod
+better.only_yes_pay = "払うのは「はい、払って」だけ。「はい」では言葉が揺れます"
+# en: If the price changes while it waits, it asks again
+better.price_changes = "待っている間に金額が変わったら、もう一度たずねます"
+# en: “Paid” shows only when the shop confirms the order
+better.shows_paid = "「支払い済み」は、店が注文を受け付けたときだけ出ます"
+
+[news."0.4.85"]
+# en: Go to the third
+new.go_to_third.says = "3番に行って"
+# en: That tab: its number is enough
+new.go_to_third.does = "番号だけで、そのタブに移ります"
+# en: In the terminal
+new.go_to_third.first = "ターミナルで"
+# en: Go to the next one
+new.go_to_next.says = "次に行って"
+# en: “Go to the previous one” goes back
+new.go_to_next.does = "「前のに戻って」で前のタブに戻ります"
+# en: After going to a tab
+new.go_to_next.first = "タブに移ったあとで"
+# en: It never pays a second time by itself: it asks you
+better.never_pays_again = "勝手に2回払うことはありません。必ずたずねます"
+# en: A tab by its number: “tab three”, in all 14 languages
+better.tab_by_number = "タブを番号で選べます：「タブ3」。14の言語すべてで"
+# en: After a search it goes on at once
+better.after_a_search = "検索のあと、待たずにすぐ続けます"
+
+[news."0.4.84"]
+# en: With two Anas it asks which one, also at “At once”
+better.which_ana = "鈴木さんが2人なら「すぐに実行」でもどちらなのかたずねます"
+
+[news."0.4.83"]
+# en: Yes to all
+new.yes_to_all.says = "全部OK"
+# en: It asks no more about that request
+new.yes_to_all.does = "その指示では、もうたずねません"
+# en: When it asks too much
+new.yes_to_all.first = "何度もたずねられるときに"
+# en: “At once” no longer stops to ask at each step
+better.at_once_no = "「すぐに実行」では、手順ごとにたずねなくなりました"
+# en: “Pay” in what you dictate to Claude is no payment any more
+better.pay_dictate_claude = "Claudeに音声入力した「払って」は、もう支払いになりません"
+# en: What you think of Claude’s work gets there with no question
+better.what_you_think = "Claudeの仕事への感想は、確認なしでそのまま届きます"
+# en: It fills in Figma’s number fields without a stop at each
+better.fills_figma_s = "Figmaの数値欄を、いちいち止まらずに入力します"
+
+[news."0.4.82"]
+# en: Do what this note says
+new.this_note_says.says = "このメモに書いてあるとおりにやって"
+# en: Step by step, to its end
+new.this_note_says.does = "順番に最後まで"
+# en: With a note of steps in front
+new.this_note_says.first = "メモを開いて"
+# en: Write to each of these people
+new.write_each_these.says = "この人たち全員にメッセージを書いて"
+# en: One yes for all of them
+new.write_each_these.does = "「はい」は1回"
+# en: With three people or more
+new.write_each_these.first = "3人以上のとき"
+# en: After a stop, “go on” takes up its list where it was
+better.after_stop_go = "止めたあとに「続けて」と言えば、リストの続きから始めます"
+# en: After six tries that fail it stops, and says at what
+better.after_six_tries = "6回やってだめなら止まり、どこでつまずいたかを伝えます"
+# en: Its list has up to 40 steps, and says which it left out
+better.list_up_40 = "リストは40手順まで。飛ばした手順も伝えます"
+
+[news."0.4.81"]
+# en: Short orders run at once in all 14 languages
+new.short_orders_run.does = "短い指示は、14の言語すべてですぐに動きます"
+# en: “Onglet suivant” and “Nächster Tab” need no Claude
+better.onglet_suivant_nachster = "「次のタブ」も「Onglet suivant」も、Claudeなしで動きます"
+# en: “Ouvre Notes” opens the app as soon as you have said it
+better.ouvre_notes_opens = "「メモを開いて」と言い終えると、すぐにアプリが開きます"
+
+[news."0.4.80"]
+# en: All of Dardo is in one window, with a list
+new.all_dardo_window.does = "Dardoのすべてが、リスト付きの1つのウインドウに入りました"
+# en: What you can say, and what is new, each on a page
+new.can_say_new.does = "言えることと新機能に、それぞれページができました"
+# en: What it shows can be in English or in Spanish
+new.shows_can_english.does = "画面の言葉を、英語かスペイン語にできます"
+# en: Your list stays small in the corner
+new.list_stays_small.does = "自分のリストが画面の隅に小さく残ります"
+# en: “Yes”, “no” and “stop” work in 14 languages
+new.yes_stop_work.does = "「はい」「いいえ」「止めて」が14の言語で通じます"
+# en: Remember that I use Safari
+new.remember_use_safari.says = "Safariを使っていると覚えておいて"
+# en: It goes by that from then on
+new.remember_use_safari.does = "以後そうします"
+# en: With what it should know
+new.remember_use_safari.first = "内容は自由に"
+# en: Turn on Wi-Fi
+new.turn_wi_fi.says = "Wi-Fiをオンにして"
+# en: Presses the switch, if it is off
+new.turn_wi_fi.does = "オフなら、スイッチを押します"
+# en: Where there is one
+new.turn_wi_fi.first = "スイッチのある画面で"
+# en: Before it pays it asks, and only “yes, pay” is a yes
+better.before_pays_asks = "支払う前に確認し、「はい、払って」のときだけ払います"
+# en: To send, to pay and to type passwords: a switch for each
+better.send_pay_type = "送信、支払い、パスワード入力に、1つずつスイッチがあります"
+# en: Menus go by their name, too: “press Export”
+better.menus_go_their = "メニューも名前で選べます：「書き出すを押して」"
+# en: A button is found by the first line of what it says
+better.button_found_first = "ボタンは、書いてある文字の1行目で見つけます"
+# en: “Open the camera settings” opens that page of Privacy
+better.open_camera_settings = "「カメラの設定を開いて」で、そのページがすぐ開きます"
+# en: It waits for a slow page before it says “not sent”
+better.waits_slow_page = "「送れませんでした」と言う前に、遅いページを待ちます"

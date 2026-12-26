@@ -35,6 +35,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use dardo_data::{AppCheck, Lack, Recordings};
+use dardo_eyes::Hold;
 use dardo_language::{Failed, Texts};
 use dardo_protocol::NackScope;
 use dardo_protocol::brain::Limits;
@@ -56,7 +57,7 @@ use crate::notice::Notice;
 use crate::open::{self, Open};
 use crate::orders::Orders;
 use crate::others::Others;
-use crate::ports::{Places, Ports};
+use crate::ports::{Places, Ports, Why};
 use crate::report::Evidence;
 use crate::settings::Settings;
 use crate::shortcut::TalkKey;
@@ -117,12 +118,15 @@ struct App {
     /// Of what they said or wrote last: it answers them in it. What it shows by
     /// itself is in the language of the windows, see [`App::shown`].
     tongue: Tongue,
+    /// Of the last card about money: what comes of that stands on it, whatever they talk in by
+    /// then.
+    payment_tongue: Tongue,
     wants: Wants,
     /// Why nothing goes on until the user wants something again.
     broken: Option<Broken>,
     /// Why Claude Code did not come when they wanted it, and what was missing of
     /// it then.
-    trouble: Option<(Missing, String)>,
+    trouble: Option<(Missing, Why)>,
     /// They wanted to speak and macOS does not let the app hear them.
     deaf: bool,
     /// macOS lets it use the apps that the user chose, and no other.
@@ -131,6 +135,8 @@ struct App {
     awaited: Option<Awaited>,
     /// They were told in these words that none comes, and none has come since.
     unseen: Option<String>,
+    /// Why no picture leaves now.
+    hides: Option<Hold>,
     asked: Option<Asked>,
     live: Live,
     /// They turned it on, and do not know yet whether it hears them.
@@ -271,7 +277,7 @@ impl App {
         let checked = AppCheck::load(&ports.env.home());
         let some_apps_only = checked.is_some_and(|(check, _)| check.some_apps_only);
         let memory = Memory::load(&memory_file(&ports.places));
-        let mut tongue = Tongue::first_of(&ports.mac.languages());
+        let mut tongue = Tongue::reading(view.settings.shown_in.as_deref(), &ports.mac.languages());
         tongue.hears(&memory.kept().join(" "));
         tongue.hears(&memory.context());
         let (welcomed, known) = (view.settings.welcomed, view.settings.known_news);
@@ -287,6 +293,7 @@ impl App {
             welcome: (!welcomed).then(Welcome::default),
             news: welcomed.then(|| News::after(known)).flatten(),
             tongue,
+            payment_tongue: tongue,
             ports,
             wishes,
             seen,
@@ -302,6 +309,7 @@ impl App {
             some_apps_only,
             awaited: None,
             unseen: None,
+            hides: None,
             asked: None,
             live: Live::default(),
             greets: false,
@@ -421,6 +429,7 @@ impl App {
             self.keep(remembered);
         }
         *self.mind.tongue.lock() = self.tongue;
+        *self.mind.shown.lock() = self.view.shown_in;
         let remembered = self.view.settings.memory.then(|| self.memory.kept());
         self.mind.choose(&self.view.settings, remembered);
         let plan = self.plan();
@@ -482,7 +491,7 @@ impl App {
         self.errands.cancel(&Errand::Words);
         self.ports.sound.hush();
         if self.rehearses() {
-            self.view.rehearsal = Some(Rehearsal::Failed("You stopped it.".into()));
+            self.view.rehearsal = Some(Rehearsal::Failed(self.shown().orders.ended.by_hand.into()));
         }
         self.show.stage.cancel_preview(now());
     }

@@ -1,0 +1,1811 @@
+# As to a friend, with “je”.
+
+[language]
+name = "Nederlands"
+quotes = "‘{text}’"
+comma = ", "
+and = "{before} en {last}"
+sentences = "{one} {another}"
+decimal = ","
+date = "{day} {month}"
+date_with_year = "{day} {month} {year}"
+months = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"]
+short_date = "{day} {month}"
+short_months = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"]
+time = "{hh}:{minute}"
+time_of_twelve = "{hour}:{minute} {half}"
+halves = ["AM", "PM"]
+
+[language.forms]
+one = "n = 1"
+
+[first_steps]
+# en: Tell your Mac what to do
+title = "Zeg tegen je Mac wat hij moet doen"
+
+# en: Think with Claude Code
+think = "Denken met Claude Code"
+# en: Hear you
+hear = "Horen wat je zegt"
+# en: Click and type for you
+act = "Voor je klikken en typen"
+# en: See your screen
+see = "Je scherm zien"
+# en: What is sent
+what_is_sent = "Wat er wordt verstuurd"
+
+# en: Install
+install = "Installeer"
+# en: Install Claude Code
+install_claude = "Installeer Claude Code"
+# en: Sign in
+sign_in = "Log in"
+# en: Allow
+allow = "Sta toe"
+# en: Open System Settings
+open_system_settings = "Open Systeeminstellingen"
+# en: Restart Dardo
+restart = "Herstart Dardo"
+
+[menu_box]
+# en: Starting
+starting = "Start op"
+# en: Loading, {percent}%
+loading = "Laadt, {percent}%"
+# en: Needs you
+needs_you = "Heeft je nodig"
+# en: No internet
+offline = "Geen internet"
+# en: Muted
+muted = "Microfoon uit"
+# en: Can't hear you
+unheard = "Hoort je niet"
+# en: Listening
+listening = "Luistert"
+# en: Thinking
+thinking = "Denkt na"
+# en: Working
+working = "Is bezig"
+# en: Waiting for you
+waits_for_you = "Wacht op je"
+# en: Paused
+paused = "Gepauzeerd"
+
+# en: Live
+live = "Luisteren"
+# en: Press the keys
+press_the_keys = "Druk op de toetsen"
+# en: Try again
+try_again = "Probeer opnieuw"
+# en: Read
+read = "Lees"
+# en: Say “open Notes”
+say_something = "Zeg ‘open Notities’"
+# en: Work behind my windows
+works_behind = "Werk achter mijn vensters"
+# en: Recording your voice
+records = "Neemt je stem op"
+# en: Settings
+settings = "Instellingen"
+# en: Open the settings
+open_the_settings = "Open de instellingen"
+# en: Quit
+quit = "Sluit af"
+
+# en: Tokens today
+tokens = "Tokens vandaag"
+# en: {read} in, {written} out
+tokens_used = "{read} in, {written} uit"
+# en: {read} in, {written} out, about {cost}
+tokens_used_and_cost = "{read} in, {written} uit, zo’n {cost}"
+# en: ${number}
+tokens_cost = "$ {number}"
+# en: {tokens} of what it read came from the cache.
+tokens_cached = "{tokens} van de gelezen tokens kwamen uit de cache."
+# en: At API prices.
+tokens_price = "Tegen API-prijzen."
+# en: At API prices. Your plan covers it.
+tokens_price_on_a_plan = "Tegen API-prijzen. Je abonnement dekt het."
+
+[light]
+# en: Lit: I hear you
+hears = "Licht aan: ik hoor je"
+# en: This light: I'm thinking
+thinks = "Dit licht: ik denk na"
+# en: Red wifi: no internet. I'll go on when it's back.
+offline = "Rood wifisymbool: geen internet. Ik ga verder als het terug is."
+# en: Dim: I'm muted. Press {drawn_keys} to talk.
+muted = "Licht gedimd: mijn microfoon staat uit. Druk op {drawn_keys} om te praten."
+
+[limits]
+# en: {percent}%
+percent = "{percent}%"
+# en: {percent}% used, {until}
+used = "{percent}% gebruikt, {until}"
+# en: Claude usage: {percent}% of this week, {until}
+of_the_week = "Claude-gebruik: {percent}% van de weeklimiet, {until}"
+# en: Claude usage: {percent}% of this hour, {until}
+of_hours.one = "Claude-gebruik: {percent}% van de limiet voor dit uur, {until}"
+# en: Claude usage: {percent}% of these {count} hours, {until}
+of_hours.other = "Claude-gebruik: {percent}% van de limiet voor deze {count} uur, {until}"
+# en: Show my Claude usage in the menu bar
+shows = "Toon mijn Claude-gebruik in de menubalk"
+# en: Only with a Claude plan
+no_plan = "Alleen met een Claude-abonnement"
+
+[notices]
+# en: Turn on Screen Recording for Dardo
+screen.short = "Zet Schermopname aan voor Dardo"
+# en: Dardo cannot see the screen. In System Settings > Privacy & Security > Screen & System Audio Recording, turn on Dardo (not your terminal), then quit and reopen Dardo. Already on? Remove it there with - and add this copy with +.
+screen.full = "Dardo kan het scherm niet zien. Zet Dardo (niet je terminal) aan in Systeeminstellingen > Privacy en beveiliging > Scherm- en systeemaudio-opname. Sluit Dardo daarna af en open hem opnieuw. Staat hij al aan? Haal hem daar weg met - en voeg deze kopie toe met +."
+# en: Turn on Accessibility for Dardo
+accessibility.short = "Zet Toegankelijkheid aan voor Dardo"
+# en: Dardo cannot read or use other apps, so no screen is sent and nothing is clicked or typed. In System Settings > Privacy & Security > Accessibility (since macOS 27.3: System & App Protection Override), turn on Dardo (not your terminal). Already on? Remove it there with - and add this copy with +.
+accessibility.full = "Dardo kan andere apps niet lezen of gebruiken. Daarom wordt je scherm niet verstuurd en wordt er niets geklikt of getypt. Zet Dardo (niet je terminal) aan in Systeeminstellingen > Privacy en beveiliging > Toegankelijkheid (vanaf macOS 27.3: System & App Protection Override). Staat hij al aan? Haal hem daar weg met - en voeg deze kopie toe met +."
+# en: Turn on Microphone for Dardo
+microphone.short = "Zet Microfoon aan voor Dardo"
+# en: Dardo cannot hear you. In System Settings > Privacy & Security > Microphone, turn on Dardo.
+microphone.full = "Dardo kan je niet horen. Zet Dardo aan in Systeeminstellingen > Privacy en beveiliging > Microfoon."
+# en: Dardo may use only the apps you chose
+some_apps_only.short = "Dardo mag alleen gekozen apps gebruiken"
+# en: macOS lets Dardo use only the apps you chose, and what it types may get lost. Allow it the whole Mac in System Settings > Privacy & Security > System & App Protection Override, or turn on “Work behind my windows” in the menu to work in one of those apps.
+some_apps_only.full = "Van macOS mag Dardo alleen de apps gebruiken die je hebt gekozen, en wat hij typt kan verloren gaan. Geef hem toegang tot de hele Mac in Systeeminstellingen > Privacy en beveiliging > System & App Protection Override. Of zet in het menu ‘Werk achter mijn vensters’ aan, dan werkt hij in een van die apps."
+# en: Dardo could not stop for you
+cannot_be_stopped = "Je zou Dardo niet kunnen stoppen"
+# en: Your settings file has a mistake
+settings_file = "Fout in je instellingenbestand"
+# en: The model does not start
+model = "Het model start niet"
+# en: {who} is not ready
+not_ready = "{who} is niet klaar voor gebruik"
+# en: Dardo cannot see the screen
+sees_nothing = "Dardo kan het scherm niet zien"
+# en: Dardo stopped
+stopped = "Dardo is gestopt"
+# en: Dardo stopped. It starts again by itself.
+stopped_because.none = "Dardo is gestopt. Hij start vanzelf opnieuw."
+# en: Dardo stopped. {why} It starts again by itself.
+stopped_because.other = "Dardo is gestopt. {why} Hij start vanzelf opnieuw."
+
+# en: I can't hear you: the lid is closed
+lid.short = "Ik hoor je niet: de klep is dicht"
+# en: With the lid closed, this Mac turns its own microphone off. Connect a headset, pick another microphone in Settings, or open the lid.
+lid.full = "Met de klep dicht zet deze Mac zijn eigen microfoon uit. Sluit een headset aan, kies een andere microfoon in Instellingen of doe de klep open."
+# en: This Mac has no microphone: connect one
+no_microphone.short = "Geen microfoon: sluit er een aan"
+# en: This Mac has no microphone. Connect one, or a headset that has one.
+no_microphone.full = "Deze Mac heeft geen microfoon. Sluit er een aan, of een headset met een microfoon."
+# en: No microphone audio
+no_sound = "Geen geluid van de microfoon"
+# en: Microphone stopped
+microphone_stopped.short = "De microfoon is uitgevallen"
+# en: The microphone stopped: {why}.
+microphone_stopped.full = "De microfoon is uitgevallen: {why}."
+# en: it is gone
+microphone_is_gone = "hij is er niet meer"
+# en: it does not open
+microphone_is_shut = "hij gaat niet aan"
+# en: no sound comes from it
+microphone_is_silent = "er komt geen geluid uit"
+# en: it gives sound in a format of its own
+microphone_is_strange = "hij geeft geluid in een eigen formaat"
+# en: Live waits for the microphone
+waits_for_microphone.short = "Ik wacht op de microfoon"
+# en: The microphone stopped: {why}. Live goes on when it is back.
+waits_for_microphone.full = "De microfoon is uitgevallen: {why}. Zodra hij terug is, luister ik verder."
+# en: Live waits for its speech model
+waits_for_speech_model.short = "Ik wacht op de spraakherkenning"
+# en: The speech model is on its way. With it this Mac writes down what you say.
+waits_for_speech_model.full = "De spraakherkenning is onderweg. Daarmee schrijft deze Mac op wat je zegt."
+# en: The speech model did not come: {why}. I try again by myself.
+speech_model_failed = "De spraakherkenning is niet aangekomen: {why}. Ik probeer het vanzelf opnieuw."
+# en: it needs {gigabytes} GB of free space on the disk
+speech_model_needs_room = "er is {gigabytes} GB vrije ruimte op de schijf nodig"
+# en: the connection broke
+speech_model_was_cut_off = "de verbinding viel weg"
+# en: what came was not the model
+speech_model_was_another = "wat er kwam, was iets anders"
+# en: Live stopped
+live_stopped = "Ik luister niet meer"
+# en: No model runs Live
+nobody_runs_live.short = "Geen model luistert naar je"
+# en: Name one as live_provider in ~/.config/dardo/config.toml, or hold the talk keys while you speak.
+nobody_runs_live.full = "Zet er een als live_provider in ~/.config/dardo/config.toml, of houd de spreektoetsen ingedrukt terwijl je praat."
+# en: Your voice stays here: Live is off
+keeps_voice = "Luisteren uit: je stem blijft hier"
+# en: Live with {live} hears your voice, and you chose {writes_down} so that it stays on this Mac. Name another live_provider or stt in ~/.config/dardo/config.toml.
+keeps_voice_because = "Bij het luisteren zou {live} je stem horen, en jij hebt {writes_down} gekozen zodat die op deze Mac blijft. Zet een andere live_provider of stt in ~/.config/dardo/config.toml."
+# en: {who} uses the microphone
+on_a_call = "{who} gebruikt de microfoon"
+# en: {who} uses the microphone. I'll listen again after that.
+hears_after_the_call = "{who} gebruikt de microfoon. Daarna luister ik weer."
+# en: A call
+a_call = "Een gesprek"
+# en: Another app
+another_app = "Een andere app"
+
+# en: Listening
+listening = "Ik luister"
+# en: Muted. Unmute it in the menu of Dardo.
+muted = "Microfoon uit. Zet hem weer aan in het menu van Dardo."
+# en: Muted. Press {drawn_keys} to unmute.
+muted_with_keys = "Microfoon uit. Druk op {drawn_keys} om hem weer aan te zetten."
+
+# en: First see what is sent
+first_see = "Lees eerst wat er wordt verstuurd"
+# en: Still starting
+still_starting = "Ik ben nog aan het opstarten"
+
+# en: Could not save your settings
+settings_not_saved.short = "Je instellingen zijn niet bewaard"
+# en: Dardo could not save your settings: {why}.
+settings_not_saved.full = "Dardo kon je instellingen niet bewaren: {why}."
+# en: Could not save what it remembers
+memory_not_saved.short = "Dardo’s geheugen is niet bewaard"
+# en: Dardo could not save what it remembers: {why}.
+memory_not_saved.full = "Dardo kon niet bewaren wat hij onthoudt: {why}."
+# en: Could not save what you say
+voice_not_saved.short = "Wat je zegt, is niet bewaard"
+# en: Dardo could not save what you say: {why}.
+voice_not_saved.full = "Dardo kon niet bewaren wat je zegt: {why}."
+# en: Could not delete the record
+record_not_deleted.short = "Geschiedenis niet verwijderd"
+# en: Dardo cannot delete the record: {why}.
+record_not_deleted.full = "Dardo kan de geschiedenis niet verwijderen: {why}."
+# en: Could not delete what is recorded
+voice_not_deleted.short = "Opnamen niet verwijderd"
+# en: Dardo could not delete what is recorded: {why}.
+voice_not_deleted.full = "Dardo kon de opnamen niet verwijderen: {why}."
+# en: Could not delete all
+not_all_deleted = "Niet alles is verwijderd"
+# en: Dardo cannot delete its notes: {why}.
+notes_not_deleted = "Dardo kan zijn notities niet verwijderen: {why}."
+# en: Dardo cannot delete the diary: {why}.
+diary_not_deleted = "Dardo kan zijn dagboek niet verwijderen: {why}."
+# en: Dardo cannot delete the old list of tasks: {why}.
+tasks_not_deleted = "Dardo kan de oude takenlijst niet verwijderen: {why}."
+
+# en: Report this
+report_it = "Meld dit"
+
+# en: 🎉 Updated to {version}
+updated = "🎉 Bijgewerkt naar {version}"
+# en: 🎉 Updated to {version}. Still muted: press {drawn_keys} to unmute
+updated_and_muted = "🎉 Bijgewerkt naar {version}. De microfoon staat nog uit: druk op {drawn_keys} om hem aan te zetten"
+# en: Dardo cannot update itself here
+cannot_update = "Dardo kan zichzelf hier niet bijwerken"
+# en: Version {version} is out, and Dardo cannot update itself where it is. Quit it, move it to Applications and open it there.
+move_it = "Versie {version} is er, maar Dardo kan zichzelf niet bijwerken op de plek waar hij nu staat. Sluit hem af, zet hem in de map Apps en open hem daar."
+# en: Version {version} is out, and Dardo cannot update itself where it is. Quit it, copy it to a folder “Applications” in your home folder and open it there.
+move_it_home = "Versie {version} is er, maar Dardo kan zichzelf niet bijwerken op de plek waar hij nu staat. Sluit hem af, kopieer hem naar een map ‘Applications’ in je thuismap en open hem daar."
+
+[claude]
+# en: Claude Code is not here yet
+is_missing = "Claude Code is er nog niet"
+# en: Sign in to Claude Code
+is_signed_out = "Log in bij Claude Code"
+# en: Could not add Dardo to Claude Code
+was_not_told = "Dardo is niet aan Claude Code toegevoegd"
+
+# en: Dardo thinks with Claude Code, which is not on this Mac yet. It needs a paid Claude plan.
+needs_it = "Dardo denkt met Claude Code, en dat staat nog niet op deze Mac. Je hebt er een betaald Claude-abonnement voor nodig."
+# en: Claude Code comes from Anthropic. When it is here, your browser opens so that you can sign in.
+comes = "Claude Code komt van Anthropic. Zodra het er is, gaat je browser open om in te loggen."
+# en: Claude Code is not here yet. {why}
+did_not_come = "Claude Code is er nog niet. {why}"
+# en: Dardo thinks with Claude Code. Sign in with your Claude plan.
+needs_an_account = "Dardo denkt met Claude Code. Log in met je Claude-abonnement."
+# en: {why} Dardo thinks with Claude Code, which needs a paid Claude plan. Sign in again.
+did_not_sign_in = "{why} Dardo denkt met Claude Code, en daar heb je een betaald Claude-abonnement voor nodig. Log opnieuw in."
+
+# en: Dardo does not find it.
+not_found = "Dardo vindt het niet."
+# en: There is no bash here.
+no_bash = "Er is hier geen bash."
+# en: Its installer ended without it.
+ended_without_it = "De installatie is geëindigd zonder Claude Code."
+# en: This Mac does not reach claude.ai.
+unreachable = "Deze Mac kan claude.ai niet bereiken."
+# en: It takes too long.
+too_slow = "Het duurt te lang."
+# en: It does not start: {why}.
+does_not_start = "Het start niet: {why}."
+# en: Nobody signed in.
+nobody_signed_in = "Er heeft niemand ingelogd."
+# en: Its installer says: {said}
+installer_says = "Het installatieprogramma meldt: {said}"
+# en: Its installer does not say why.
+installer_does_not_say = "Het installatieprogramma zegt niet waarom."
+# en: Claude Code says: {said}
+says = "Claude Code meldt: {said}"
+# en: Claude Code does not say why.
+does_not_say = "Claude Code zegt niet waarom."
+
+[unseen]
+# en: macOS lets Dardo see your screen, but no picture of it has come.
+none_came = "Van macOS mag Dardo je scherm zien, maar er is geen beeld van aangekomen."
+# en: macOS sends pictures of your screen that Dardo cannot read.
+cannot_be_read = "macOS stuurt beelden van je scherm die Dardo niet kan lezen."
+# en: What does not need to see it still works, such as opening an app.
+still_works = "Wat zonder beeld kan, werkt nog wel, zoals een app openen."
+
+# en: I asked for a picture
+asked = "Ik heb om een beeld gevraagd"
+# en: I asked for a picture of {picture} of a screen of {screen}
+asked_for = "Ik heb om een beeld van {picture} gevraagd, van een scherm van {screen}"
+# en: {asked}: none came in {count} second
+none_in.one = "{asked}: na {count} seconde was er geen"
+# en: {asked}: none came in {count} seconds
+none_in.other = "{asked}: na {count} seconden was er geen"
+# en: {asked}: what came cannot be read
+came_unreadable = "{asked}: wat er kwam, is niet te lezen"
+# en: macOS failed to record the screen, and I asked again
+asked_again = "macOS kon het scherm niet opnemen, en ik heb het opnieuw gevraagd"
+
+# en: I see your screen now.
+sees_now = "Nu zie ik je scherm."
+
+# en: macOS could not record the screen. Quit and open Dardo again.
+record_failed = "macOS kon het scherm niet opnemen. Sluit Dardo af en open hem weer."
+# en: The app that Dardo looks at shows no window.
+no_window = "De app waar Dardo naar kijkt, toont geen venster."
+# en: The app that Dardo looks at is closed.
+app_ended = "De app waar Dardo naar kijkt, is gesloten."
+# en: macOS stopped it: {says}
+record_stopped = "macOS heeft de schermopname gestopt: {says}"
+
+# en: Allow Accessibility to share the screen
+needs_accessibility = "Sta Toegankelijkheid toe om het scherm te delen"
+# en: Something asks for a password, so Dardo does not look at the screen. Close it to go on, or say “escape”.
+something_asks = "Iets vraagt om een wachtwoord, dus kijkt Dardo niet naar het scherm. Sluit het om verder te gaan, of zeg ‘escape’."
+# en: The app in front is busy, and Dardo waits: a field in it is for nobody to see.
+app_is_busy = "De app vooraan is bezig en Dardo wacht: er zit een veld in dat niemand mag zien."
+# en: Screen paused: a password field is focused
+in_a_password_field = "Dardo kijkt weg: je zit in een wachtwoordveld"
+# en: Dardo can't check this page for password fields. Click into the page to continue.
+page_unknown = "Dardo kan niet controleren of er op deze pagina wachtwoordvelden staan. Klik in de pagina om verder te gaan."
+# en: This page is too large to check for password fields. Click into a field to continue.
+page_too_large = "Deze pagina is te groot om op wachtwoordvelden te controleren. Klik in een veld om verder te gaan."
+# en: Dardo can't see this page's content, so it can't check it for password fields.
+page_hidden = "Dardo kan de inhoud van deze pagina niet zien en kan dus niet controleren of er wachtwoordvelden op staan."
+# en: Dardo could not follow the app to another place and tries again. If that does not help, quit and open Dardo again.
+cannot_follow = "Dardo kon de app niet naar een andere plek volgen en probeert het opnieuw. Helpt dat niet, sluit Dardo dan af en open hem weer."
+
+[welcome]
+# en: Say “open Notes”
+open = "Zeg ‘open Notities’"
+# en: Say “write a shopping list”
+write = "Zeg ‘schrijf een boodschappenlijst’"
+# en: Mute me with Control twice, and twice again
+mute_with_control = "Twee keer Control zet mijn microfoon uit en weer aan"
+# en: Mute me with {keys}, and once again
+mute = "{keys} zet mijn microfoon uit en weer aan"
+# en: If something fails, say “report this”
+report = "Gaat er iets mis, zeg dan ‘meld dit’"
+
+# en: Getting ready to hear you, {percent}%
+loads = "Zo meteen kan ik je horen, {percent}%"
+# en: Dim: I can’t hear you yet
+not_yet = "Licht gedimd: ik hoor je nog niet"
+# en: Turn on Dardo
+click_here = "Zet Dardo aan"
+
+# en: I live up here.
+home = "Ik woon hierboven."
+# en: I live up here. {drawn_keys} mutes me.
+home_with_keys = "Ik woon hierboven. {drawn_keys} zet mijn microfoon uit."
+# en: My icon does not show in the menu bar.
+no_home = "Mijn symbool is niet te zien in de menubalk."
+# en: My icon does not show in the menu bar. {drawn_keys} opens my menu.
+no_home_with_keys = "Mijn symbool is niet te zien in de menubalk. {drawn_keys} opent mijn menu."
+
+[whats_new]
+# en: What’s new
+title = "Wat er nieuw is"
+# en: Say “press Save”: the button is pressed at once
+press_a_button = "Zeg ‘druk op Bewaar’: de knop wordt meteen ingedrukt"
+# en: See all of Dardo in one window: say “open Dardo’s settings”
+one_window = "Heel Dardo in één venster: zeg ‘open de instellingen van Dardo’"
+# en: Say “remember that I like short answers”
+remember = "Zeg ‘onthoud dat ik van korte antwoorden houd’"
+# en: Say “press New Window”: no menu opens
+press_in_a_menu = "Zeg ‘druk op Nieuw venster’: er gaat geen menu open"
+# en: Open a note with steps, and say “do what this note says”
+steps_of_a_note = "Open een notitie met stappen en zeg ‘doe wat er in deze notitie staat’"
+# en: Press {drawn_keys} to talk
+to_talk = "Druk op {drawn_keys} om te praten"
+
+[sharing]
+# en: Your screen and your voice stay on this Mac.
+nobody = "Je scherm en je stem blijven op deze Mac."
+# en: Dardo listens until you mute it. It sends {what} to Claude, on your plan. Your voice stays on this Mac.
+claude_alone = "Dardo luistert tot je zijn microfoon uitzet. Hij stuurt {what} naar Claude, via je abonnement. Je stem blijft op deze Mac."
+# en: While Live is on, Dardo sends {what} to {to}.
+while_live = "Zolang Dardo luistert, stuurt hij {what} naar {to}."
+# en: When you ask for something, Dardo sends {what} to {to}.
+when_asked = "Als je Dardo iets vraagt, stuurt hij {what} naar {to}."
+# en: Your voice stays on this Mac.
+voice_stays = "Je stem blijft op deze Mac."
+# en: About once an hour Dardo asks GitHub for a newer version, and takes only one that its author signed.
+updates = "Ongeveer elk uur vraagt Dardo aan GitHub of er een nieuwere versie is, en hij neemt alleen een versie die door zijn maker is ondertekend."
+
+# en: the words it hears
+words = "de woorden die hij hoort"
+# en: what you told it to remember
+remembered = "alles wat hij voor je moet onthouden"
+# en: pictures of your screen
+pictures = "beelden van je scherm"
+# en: the windows of {app}
+windows = "de vensters van {app}"
+# en: the text in them
+text_in_them = "de tekst daarin"
+# en: your screen
+screen = "je scherm"
+# en: the text in it
+text_in_it = "de tekst daarop"
+# en: your voice
+voice = "je stem"
+# en: what you asked before
+asked_before = "wat je eerder hebt gevraagd"
+
+[window]
+# en: Pages
+pages = "Pagina’s"
+
+# en: Learn
+learn = "Leren kennen"
+# en: What you can say
+say = "Wat je kunt zeggen"
+# en: What’s new
+news = "Wat er nieuw is"
+
+# en: Yours
+yours = "Van jou"
+# en: My words
+my_words = "Mijn woorden"
+# en: Shortcuts
+shortcuts = "Eigen opdrachten"
+# en: History
+history = "Geschiedenis"
+
+# en: Settings
+settings = "Instellingen"
+# en: General
+general = "Algemeen"
+# en: Before it acts
+before_it_acts = "Voordat hij iets doet"
+# en: Privacy
+privacy = "Privacy"
+
+# en: {version}, up to date
+up_to_date = "{version}, de nieuwste"
+# en: {version}, could not check
+not_checked = "{version}, niet gecontroleerd"
+# en: Updating to {version}
+updating = "Bijwerken naar {version}"
+# en: {version} is out, get it
+is_out = "{version} is er, haal hem op"
+# en: Its home on GitHub
+home = "De pagina van Dardo op GitHub"
+
+# en: Search
+search = "Zoek"
+# en: Search what you can say
+search_say = "Zoek wat je kunt zeggen"
+# en: Search your history
+search_history = "Zoek in je geschiedenis"
+# en: Back
+back = "Terug"
+
+# en: Microphone
+microphone = "Microfoon"
+# en: System default
+system_default = "Systeemstandaard"
+# en: One that is not connected
+not_connected = "Een die niet is aangesloten"
+# en: Text size of answers
+text_size = "Tekstgrootte van antwoorden"
+# en: Standard
+standard = "Standaard"
+# en: Large
+large = "Groot"
+# en: Extra large
+extra_large = "Extra groot"
+# en: Open at login
+at_login = "Open bij inloggen"
+# en: Could not turn it on: {why}
+at_login_stays_off = "Aanzetten is niet gelukt: {why}"
+# en: Could not turn it off: {why}
+at_login_stays_on = "Uitzetten is niet gelukt: {why}"
+# en: Approve it in System Settings > General > Login Items & Extensions
+approve_login = "Keur het goed in Systeeminstellingen > Algemeen > Inlogonderdelen en extensies"
+# en: Let other programs use Dardo
+programs = "Andere programma’s mogen Dardo gebruiken"
+# en: Add
+add = "Voeg toe"
+# en: Add to Claude Code
+add_to_claude = "Voeg toe aan Claude Code"
+# en: Added
+added = "Toegevoegd"
+# en: Show the arrow beside my mouse
+arrow = "Toon de pijl naast mijn muis"
+# en: Show Dardo in screenshots and recordings
+in_screenshots = "Toon Dardo in schermafbeeldingen en opnamen"
+# en: Language
+language = "Taal"
+# en: As this Mac
+as_this_mac = "Zoals deze Mac"
+
+# en: When it sends, deletes or closes
+when_it_acts = "Als hij iets verstuurt, verwijdert of sluit"
+# en: Count down
+count_down = "Aftellen"
+# en: Ask me
+ask_me = "Vraag het mij"
+# en: At once
+at_once = "Meteen"
+# en: Seconds to cancel
+to_cancel = "Seconden om te annuleren"
+# en: {count} second
+seconds.one = "{count} seconde"
+# en: {count} seconds
+seconds.other = "{count} seconden"
+# en: What it does without asking me
+without_asking = "Wat hij doet zonder het mij te vragen"
+# en: Send messages
+sends = "Berichten versturen"
+# en: Pay
+pays = "Betalen"
+# en: Only what you asked for, always with 3 seconds to say “cancel”
+how_it_pays = "Alleen wat je hebt gevraagd, altijd met 3 seconden om ‘annuleren’ te zeggen"
+# en: Type passwords
+signs_in = "Wachtwoorden typen"
+
+# en: Keep what I ask, what came of it and small pictures, for 14 days
+keep = "Bewaar 14 dagen lang wat ik vraag, wat ervan komt en kleine afbeeldingen"
+# en: Small pictures of the apps and pages that it opened. They stay on this Mac.
+pictures = "Kleine afbeeldingen van de apps en pagina’s die hij heeft geopend. Ze blijven op deze Mac."
+# en: Record my voice, for 7 days
+record = "Neem mijn stem op en bewaar die 7 dagen"
+# en: Less than a minute recorded
+recorded.none = "Minder dan een minuut opgenomen"
+# en: {count} minute recorded
+recorded.one = "{count} minuut opgenomen"
+# en: {count} minutes recorded
+recorded.other = "{count} minuten opgenomen"
+# en: Delete what is recorded
+delete_recorded = "Verwijder de opnamen"
+# en: What is sent
+what_is_sent = "Wat er wordt verstuurd"
+# en: Read
+read = "Lees"
+# en: Read what is sent
+read_what_is_sent = "Lees wat er wordt verstuurd"
+
+# en: Add a word
+add_a_word = "Voeg een woord toe"
+# en: Add a shortcut
+add_a_shortcut = "Voeg een eigen opdracht toe"
+# en: When I say {says}, {means}
+when_i_say = "Als ik {says} zeg, {means}"
+# en: mail
+like_says = "mail"
+# en: open Gmail
+like_means = "open Gmail"
+# en: Write it like this: {example}
+write_like = "Schrijf het zo: {example}"
+# en: “One”, “two”, “three” …
+numbers = "‘Eén’, ‘twee’, ‘drie’ …"
+# en: That tab of the terminal
+that_tab = "Dat tabblad in de terminal"
+# en: Change it
+change_it = "Wijzig"
+# en: Remove {it}
+remove = "Verwijder {it}"
+
+# en: What you asked for
+you_asked_for = "Wat je hebt gevraagd"
+# en: Nothing yet
+nothing_yet = "Nog niets"
+# en: Nothing has these words
+none_found = "Niets met deze woorden"
+# en: Delete all
+delete_all = "Verwijder alles"
+# en: Delete the history, its memory and all recordings?
+deletes_all = "De geschiedenis, Dardo’s geheugen en alle opnamen verwijderen?"
+# en: Delete
+delete = "Verwijder"
+# en: Cancel
+cancel = "Annuleer"
+# en: Copy
+copy = "Kopieer"
+# en: Show what it would do
+rehearse = "Laat zien wat hij zou doen"
+# en: Asked
+was_asked = "Gevraagd"
+# en: Said
+was_said = "Gezegd"
+# en: Typed
+was_typed = "Getypt"
+# en: Started again
+went_on = "Hervat"
+# en: {day} {time}
+when.none = "{day} {time}"
+# en: {day} {time}, in {app}
+when.other = "{day} {time}, in {app}"
+# en: Took
+took = "Duur"
+
+[keys]
+# en: Control twice
+control_twice = "Twee keer Control"
+# en: Esc twice
+esc_twice = "Twee keer Esc"
+# en: {key} twice
+twice = "Twee keer {key}"
+
+# en: Mute and unmute
+mutes = "Microfoon uit en aan"
+# en: Other keys…
+others = "Andere toetsen…"
+# en: Press {drawn_keys}
+press = "Druk op {drawn_keys}"
+# en: Cancel
+cancel = "Annuleer"
+# en: Press Control twice to mute, and twice again to unmute. To say one thing while muted, keep it down the second time.
+how_with_control = "Druk twee keer op Control om de microfoon uit te zetten, en nog twee keer om hem weer aan te zetten. Staat hij uit en wil je één ding zeggen, houd de toets dan de tweede keer ingedrukt."
+# en: Press {keys} to mute, and once more to unmute. To say one thing while muted, hold them down.
+how = "Druk op {keys} om de microfoon uit te zetten, en nog een keer om hem weer aan te zetten. Staat hij uit en wil je één ding zeggen, houd de toetsen dan ingedrukt."
+
+# en: Press another key with them, such as Space or a letter.
+one_alone = "Druk er nog een andere toets bij, zoals de spatiebalk of een letter."
+# en: Esc is kept for stopping: Esc twice always stops everything.
+stops = "Esc is om te stoppen: twee keer Esc stopt altijd alles."
+# en: {keys} is already a Dardo shortcut. Each one needs its own keys.
+are_ours = "Dardo gebruikt {keys} al voor iets anders. Elke functie heeft zijn eigen toetsen nodig."
+# en: Add ⌃, ⌥ or ⌘ so normal typing never triggers it.
+would_type = "Druk er ook ⌃, ⌥ of ⌘ bij, zodat je het nooit per ongeluk doet terwijl je typt."
+# en: {keys} is used by macOS for {does}.
+are_of_macos = "macOS gebruikt {keys} om {does}."
+# en: macOS starts its own dictation with Control twice. Pick other keys, or turn that off in System Settings > Keyboard.
+dictates = "macOS start met twee keer Control zijn eigen dicteerfunctie. Kies andere toetsen, of zet dat uit in Systeeminstellingen > Toetsenbord."
+# en: Another app uses {keys}. Pick other keys.
+are_taken = "Een andere app gebruikt {keys}. Kies andere toetsen."
+
+[keys.names]
+# en: Control
+control = "Control"
+# en: Option
+option = "Option"
+# en: Shift
+shift = "Shift"
+# en: Command
+command = "Command"
+# en: Space
+space = "Spatie"
+# en: Return
+returns = "Return"
+# en: Tab
+tab = "Tab"
+# en: Esc
+esc = "Esc"
+# en: Delete
+delete = "Delete"
+# en: Fwd Delete
+forward_delete = "Voorwaarts wissen"
+# en: Home
+home = "Home"
+# en: End
+end = "End"
+# en: Page Up
+page_up = "Page Up"
+# en: Page Down
+page_down = "Page Down"
+# en: Caps Lock
+caps_lock = "Caps Lock"
+# en: Help
+help = "Help"
+# en: Mute
+mute = "Geluid uit"
+# en: Volume Up
+volume_up = "Volume omhoog"
+# en: Volume Down
+volume_down = "Volume omlaag"
+# en: Brightness Up
+brightness_up = "Helderheid omhoog"
+# en: Brightness Down
+brightness_down = "Helderheid omlaag"
+# en: Play/Pause
+play = "Afspelen/pauze"
+# en: Next Track
+next_track = "Volgend nummer"
+# en: Previous Track
+previous_track = "Vorig nummer"
+# en: Key {number}
+numbered = "Toets {number}"
+
+[keys.used_for]
+# en: Spotlight
+spotlight = "Spotlight te openen"
+# en: switching the keyboard
+switching_the_keyboard = "van toetsenbord te wisselen"
+# en: Finder search
+searching_in_finder = "in de Finder te zoeken"
+# en: Emoji & Symbols
+emoji = "emoji’s en symbolen in te voegen"
+# en: the app switcher
+switching_the_app = "van app te wisselen"
+# en: switching windows
+switching_the_window = "van venster te wisselen"
+# en: Quit
+quitting = "de app af te sluiten"
+# en: Log Out
+logging_out = "uit te loggen"
+# en: Lock Screen
+locking_the_screen = "het scherm te vergrendelen"
+# en: Close Window
+closing_the_window = "het venster te sluiten"
+# en: Hide
+hiding = "de app te verbergen"
+# en: Hide Others
+hiding_the_others = "de andere apps te verbergen"
+# en: Minimize
+minimizing = "het venster te minimaliseren"
+# en: Settings in every app
+opening_the_settings = "in elke app de instellingen te openen"
+# en: Full Screen
+filling_the_screen = "een venster schermvullend te maken"
+# en: Copy
+copying = "te kopiëren"
+# en: Paste
+pasting = "te plakken"
+# en: Cut
+cutting = "te knippen"
+# en: Undo
+undoing = "iets ongedaan te maken"
+# en: Redo
+redoing = "iets opnieuw te doen"
+# en: Select All
+selecting_all = "alles te selecteren"
+# en: Save
+saving = "te bewaren"
+# en: Print
+printing = "af te drukken"
+# en: New
+making_a_new_one = "iets nieuws te maken"
+# en: Open
+opening = "iets te openen"
+# en: Find
+finding = "te zoeken"
+# en: New Tab
+opening_a_tab = "een nieuw tabblad te openen"
+# en: Screenshot
+taking_a_screenshot = "een schermafbeelding te maken"
+# en: Help
+helping = "de Help te openen"
+# en: Mission Control
+mission_control = "Mission Control te openen"
+# en: App Exposé
+app_expose = "App-Exposé te openen"
+# en: switching Spaces
+switching_the_space = "van Space te wisselen"
+
+[orders]
+# en: Not understood
+not_understood = "Niet begrepen"
+# en: Without words
+without_words = "Zonder woorden"
+# en: {who}: {said}
+who_said = "{who}: {said}"
+# en: Another program
+another_program = "Een ander programma"
+# en: {count} hidden letter
+hidden.one = "{count} verborgen teken"
+# en: {count} hidden letters
+hidden.other = "{count} verborgen tekens"
+
+[orders.ended]
+# en: Done
+done = "Klaar"
+# en: It answered you
+answered_you = "Hij heeft je geantwoord"
+# en: It answered
+answered = "Hij heeft geantwoord"
+# en: It asked you something
+asked_you = "Hij heeft je iets gevraagd"
+# en: It asked something
+asked = "Hij heeft iets gevraagd"
+# en: It was for somebody else
+for_somebody_else = "Het was voor iemand anders"
+# en: You went on before it was done
+went_on = "Je ging verder voordat hij klaar was"
+# en: It did not work
+failed = "Het is niet gelukt"
+# en: You stopped it with Esc
+by_esc = "Je hebt hem met Esc gestopt"
+# en: You stopped it by voice
+by_voice = "Je hebt hem met je stem gestopt"
+# en: You stopped it
+by_hand = "Je hebt hem gestopt"
+# en: It was stopped
+stopped = "Hij werd gestopt"
+
+[orders.did]
+# en: Clicked
+clicked.none = "Geklikt"
+# en: Clicked {it}
+clicked.other = "Geklikt op {it}"
+# en: Double-clicked
+double_clicked.none = "Dubbelgeklikt"
+# en: Double-clicked {it}
+double_clicked.other = "Dubbelgeklikt op {it}"
+# en: Went to something
+went_to.none = "Ergens naartoe gegaan"
+# en: Went to {it}
+went_to.other = "Naar {it} gegaan"
+# en: Typed {text}
+typed.none = "Getypt: {text}"
+# en: Typed {text} in {into}
+typed.other = "In {into} getypt: {text}"
+
+# en: Pressed {drawn_keys}
+pressed.none = "Gedrukt op {drawn_keys}"
+# en: Pressed {drawn_keys} in {into}
+pressed.other = "In {into} gedrukt op {drawn_keys}"
+# en: Held {drawn_keys}
+held = "Ingedrukt gehouden: {drawn_keys}"
+# en: Let go of {drawn_keys}
+let_go = "Losgelaten: {drawn_keys}"
+# en: Pressed {keys}
+pressed_hidden.none = "Gedrukt op {keys}"
+# en: Pressed {keys} in {into}
+pressed_hidden.other = "In {into} gedrukt op {keys}"
+# en: Held {it}
+held_it = "Ingedrukt gehouden: {it}"
+# en: Let go of {it}
+let_go_of_it = "Losgelaten: {it}"
+# en: everything
+everything = "alles"
+# en: the mouse button
+mouse_button = "de muisknop"
+
+# en: Went to the last tab of the terminal
+last_tab = "Naar het laatste tabblad van de terminal gegaan"
+# en: Went to tab {number} of the terminal
+numbered_tab = "Naar tabblad {number} van de terminal gegaan"
+# en: Chose {command}
+chose = "Gekozen: {command}"
+# en: Looked at {page}
+looked_at = "Bekeken: {page}"
+# en: Opened {it}
+opened = "Geopend: {it}"
+# en: Cancelled what an app asked
+cancelled = "De vraag van een app geannuleerd"
+# en: Dragged
+dragged = "Iets gesleept"
+# en: Moved the pointer
+moved = "De aanwijzer verplaatst"
+# en: Scrolled
+scrolled = "Gescrold"
+# en: Copied a picture
+copied = "Een afbeelding gekopieerd"
+# en: Waited
+waited = "Gewacht"
+# en: Looked closer
+looked_closer = "Beter gekeken"
+# en: Gave you time to look
+gave_time = "Je de tijd gegeven om te kijken"
+# en: Stopped what went on
+stopped = "Gestopt wat er bezig was"
+# en: Looked at your list
+looked_at_your_list = "Op je lijst gekeken"
+# en: Made a list of {of}
+made_a_list = "Een lijst met {of} punten gemaakt"
+# en: Crossed one off the list
+crossed_off = "Eén punt van de lijst afgestreept"
+# en: Skipped one of the list
+skipped_one = "Eén punt van de lijst overgeslagen"
+# en: Could not do one of the list
+one_did_not_work = "Eén punt van de lijst niet gelukt"
+# en: Told you something: {what}
+told_you = "Je iets verteld: {what}"
+# en: Said that it was done: {what}
+said_done = "Gezegd dat het klaar is: {what}"
+# en: Took a note: {what}
+noted = "Genoteerd: {what}"
+# en: Put it on your list: {what}
+put_on_your_list = "Op je lijst gezet: {what}"
+# en: Took it off your list: {what}
+took_off_your_list = "Van je lijst gehaald: {what}"
+# en: Will remember it: {what}
+remembered = "Onthouden: {what}"
+# en: Forgot it: {what}
+forgot_it = "Vergeten: {what}"
+# en: Began a task in the background: {what}
+began_a_task = "Een taak op de achtergrond gestart: {what}"
+# en: Learned a word: {word}
+learned = "Een woord geleerd: {word}"
+# en: Forgot a word: {word}
+forgot = "Een woord vergeten: {word}"
+# en: Changed your shortcuts
+changed_your_shortcuts = "Je eigen opdrachten gewijzigd"
+# en: Answered
+answered = "Geantwoord"
+
+# en: Pointed at something
+pointed_at.none = "Iets aangewezen"
+# en: Pointed at {it}
+pointed_at.other = "Aangewezen: {it}"
+# en: Highlighted something
+highlighted.none = "Iets gemarkeerd"
+# en: Highlighted {it}
+highlighted.other = "Gemarkeerd: {it}"
+# en: Circled something
+circled.none = "Iets omcirkeld"
+# en: Circled {it}
+circled.other = "Omcirkeld: {it}"
+# en: Wrote something on the screen
+wrote = "Iets op het scherm geschreven"
+# en: Drew something on the screen
+drew = "Iets op het scherm getekend"
+# en: Erased a drawing
+erased = "Een tekening gewist"
+# en: Cleared the drawings
+cleared = "De tekeningen gewist"
+# en: Wrote a report on GitHub, for you to send
+reported = "Een melding op GitHub klaargezet om te versturen"
+
+# en: Wrote what is no command: {line}
+no_command = "Iets geschreven dat geen opdracht is: {line}"
+
+[orders.why]
+# en: you said no
+you_said_no = "je zei nee"
+# en: you stopped it
+you_stopped_it = "je hebt hem gestopt"
+# en: you were asked, and did not answer
+you_did_not_answer = "er is je iets gevraagd, en je hebt niet geantwoord"
+# en: you were asked, and said something else
+you_said_something_else = "er is je iets gevraagd, en je zei iets anders"
+# en: it may not do that: {why}
+may_not = "dat mag hij niet: {why}"
+
+[list]
+# en: My list
+title = "Mijn lijst"
+# en: {count} more
+more.one = "Nog {count}"
+# en: {count} more
+more.other = "Nog {count}"
+# en: {at} of {all}
+step = "{at} van {all}"
+# en: Nothing is on your list
+empty = "Er staat niets op je lijst"
+
+# en: Show the list
+open = "Toon de lijst"
+# en: Hide it until something changes
+hide = "Verberg tot er iets verandert"
+# en: Close the list
+close = "Sluit de lijst"
+
+# en: Show my list in the corner
+in_corner = "Toon mijn lijst in de hoek"
+
+[clock]
+# en: Today
+today = "Vandaag"
+# en: Yesterday
+yesterday = "Gisteren"
+# en: {number} s
+seconds = "{number} s"
+# en: {number} min
+minutes = "{number} min"
+# en: {number} h
+hours = "{number} u"
+
+[clock.until]
+# en: until {time}
+today.other = "tot {time}"
+# en: until Monday {time}
+monday.other = "tot maandag {time}"
+# en: until Tuesday {time}
+tuesday.other = "tot dinsdag {time}"
+# en: until Wednesday {time}
+wednesday.other = "tot woensdag {time}"
+# en: until Thursday {time}
+thursday.other = "tot donderdag {time}"
+# en: until Friday {time}
+friday.other = "tot vrijdag {time}"
+# en: until Saturday {time}
+saturday.other = "tot zaterdag {time}"
+# en: until Sunday {time}
+sunday.other = "tot zondag {time}"
+
+[asks]
+# en: Close this tab
+close_tab = "Dit tabblad sluiten"
+# en: Close the window
+close_window = "Het venster sluiten"
+# en: Close all windows
+close_windows = "Alle vensters sluiten"
+# en: Quit {app}
+quit = "{app} afsluiten"
+# en: Quit this app
+quit_this = "Deze app afsluiten"
+
+# en: Delete {it}
+delete = "{it} verwijderen"
+# en: Delete it
+delete_it = "Dit verwijderen"
+# en: Delete what is selected
+delete_selected = "De selectie verwijderen"
+# en: Delete the text
+delete_text = "De tekst verwijderen"
+# en: Remove {it}
+remove = "{it} weghalen"
+# en: Remove it
+remove_it = "Dit weghalen"
+# en: Empty the trash
+empty_trash = "De prullenmand legen"
+
+# en: Pay {amount}
+pay = "{amount} betalen"
+# en: Pay {amount} to {who}
+pay_to = "{amount} aan {who} betalen"
+# en: Make the payment
+pay_it = "Betalen"
+# en: Buy it
+buy_it = "Dit kopen"
+# en: Place the order
+order_it = "De bestelling plaatsen"
+
+# en: Send {amount}
+send = "{amount} overmaken"
+# en: Send it
+send_it = "Dit versturen"
+# en: Send the mail
+send_mail = "De e-mail versturen"
+# en: Send the message
+send_message = "Het bericht versturen"
+# en: Send the message to {who}
+send_message_to = "Het bericht naar {who} versturen"
+# en: Send the money
+send_money = "Het geld overmaken"
+# en: Send what is in {field}
+send_written = "Versturen wat er in {field} staat"
+# en: Publish it
+publish = "Dit publiceren"
+
+# en: Run {command}
+run = "{command} uitvoeren"
+# en: Run the command
+run_written = "Het commando uitvoeren"
+
+# en: Sign in
+sign_in = "Inloggen"
+# en: Type your password
+type_password = "Je wachtwoord typen"
+# en: End the subscription
+leave = "Het abonnement opzeggen"
+
+# en: Press {it}
+press = "Op {it} drukken"
+# en: Press something in {place}
+press_near = "Op iets in {place} drukken"
+# en: Confirm what is on the screen
+confirm = "Bevestigen wat er op het scherm staat"
+# en: Press something without a name
+press_unnamed = "Op iets zonder naam drukken"
+# en: Press something that may delete
+may_delete = "Op iets drukken dat misschien iets verwijdert"
+# en: Press something that may pay
+may_pay = "Op iets drukken dat misschien iets betaalt"
+# en: Press something that may send
+may_send = "Op iets drukken dat misschien iets verstuurt"
+
+# en: Turn on {it}
+turn_on = "{it} aanzetten"
+# en: Turn off {it}
+turn_off = "{it} uitzetten"
+
+# en: Open {it}
+open = "{it} openen"
+# en: Open the menu of {it}
+open_menu = "Het menu van {it} openen"
+# en: Open the Run box
+open_run = "Het venster ‘Uitvoeren’ openen"
+# en: Drop it on {it}
+drop = "Op {it} loslaten"
+# en: Type {text}
+types = "{text} typen"
+# en: Use a keyboard shortcut
+shortcut = "Een toetscombinatie gebruiken"
+# en: Go on
+go_on = "Verdergaan"
+
+# en: {does} in {place}
+in_place = "{does} in {place}"
+# en: {does} for {amount}
+for_amount = "{does}, voor {amount}"
+# en: {does} and send it
+and_send = "{does} en versturen"
+# en: {does} in Dardo
+in_dardo = "{does} in Dardo"
+
+# en: {does}?
+asked = "{does}?"
+# en: {question} Say {pays}
+pay_first = "{question} Zeg {pays}"
+# en: To pay, say {pays}. {question}
+pay_again = "Zeg {pays} om te betalen. {question}"
+# en: To pay, say {pays}
+to_pay = "Zeg {pays} om te betalen"
+# en: I paid nothing: the payment is no longer on the screen.
+nothing_paid = "Ik heb niets betaald: de betaling staat niet meer op het scherm."
+# en: I have pressed {it} already, and I can't tell whether it was paid.
+may_be_paid = "Ik heb al op {it} gedrukt en ik weet niet of er is betaald."
+# en: I have pressed something already, and I can't tell whether it was paid.
+may_be_paid_unnamed = "Ik heb al op iets gedrukt en ik weet niet of er is betaald."
+
+# en: I heard {heard}. {question}
+heard = "Ik hoorde {heard}. {question}"
+# en: {yes} or {no}?
+yes_or_no = "{yes} of {no}?"
+
+# en: Forget all that you told me to remember?
+forget_all = "Alles vergeten wat ik voor je moest onthouden?"
+
+[theirs]
+# en: Done
+done = "Klaar"
+# en: Leave it
+leave = "Laat het"
+
+[payment]
+# en: Say {drawn_yes} or {drawn_cancel}
+say = "Zeg {drawn_yes} of {drawn_cancel}"
+# en: Before: {amount}
+before = "Eerder: {amount}"
+# en: {who} asks for this
+asked_by = "{who} vraagt hierom"
+# en: Before: {amount}. {who} asks for this
+before_and_asked_by = "Eerder: {amount}. {who} vraagt hierom"
+# en: Paid
+paid = "Betaald"
+# en: Canceled
+canceled = "Geannuleerd"
+# en: It was not paid. {why}
+not_paid = "Er is niet betaald. {why}"
+# en: The payment is no longer on the screen.
+is_gone = "De betaling staat niet meer op het scherm."
+# en: I did not press the button.
+not_pressed = "Ik heb niet op de knop gedrukt."
+# en: I can't tell whether it was paid.
+paid_or_not = "Ik weet niet of er is betaald."
+
+[messages]
+# en: {count} message. Shall I send it?
+send.one = "{count} bericht. Zal ik het versturen?"
+# en: {count} messages. Shall I send them?
+send.other = "{count} berichten. Zal ik ze versturen?"
+# en: {count} message is left. Shall I send it?
+left.one = "Er is nog {count} bericht over. Zal ik het versturen?"
+# en: {count} messages are left. Shall I send them?
+left.other = "Er zijn nog {count} berichten over. Zal ik ze versturen?"
+# en: {count} message is left, to {who}. Shall I send it?
+left_to.one = "Er is nog {count} bericht voor {who} over. Zal ik het versturen?"
+# en: {count} messages are left, to {who}. Shall I send them?
+left_to.other = "Er zijn nog {count} berichten voor {who} over. Zal ik ze versturen?"
+# en: An account can be limited for writing nearly the same to many strangers.
+to_many = "Stuur je veel onbekenden bijna hetzelfde, dan kan je account worden beperkt."
+# en: The message still waits. Shall I send it?
+still_waits = "Het bericht wacht nog. Zal ik het versturen?"
+# en: The messages still wait. Shall I send them?
+still_wait = "De berichten wachten nog. Zal ik ze versturen?"
+
+[counts]
+# en: {done} of {count} step done
+steps.one = "{done} van {count} stap klaar"
+# en: {done} of {count} steps done
+steps.other = "{done} van de {count} stappen klaar"
+# en: {done} of {count} message sent
+messages.one = "{done} van {count} bericht verstuurd"
+# en: {done} of {count} messages sent
+messages.other = "{done} van de {count} berichten verstuurd"
+
+# en: {count} skipped
+skipped.one = "{count} overgeslagen"
+# en: {count} skipped
+skipped.other = "{count} overgeslagen"
+# en: {count} did not work
+failed.one = "{count} niet gelukt"
+# en: {count} did not work
+failed.other = "{count} niet gelukt"
+# en: {count} not done
+not_done.one = "{count} niet gedaan"
+# en: {count} not done
+not_done.other = "{count} niet gedaan"
+# en: {count} not sent
+not_sent.one = "{count} niet verstuurd"
+# en: {count} not sent
+not_sent.other = "{count} niet verstuurd"
+# en: {how_many}: {names}
+which = "{how_many}: {names}"
+# en: {names} ({why})
+because = "{names} ({why})"
+# en: {counts}.
+all = "{counts}."
+# en: Say “go on” and I go on from there.
+go_on = "Zeg ‘ga verder’, dan ga ik daar verder."
+
+[not_done]
+# en: {title} did not run: {why}
+did_not_run = "{title} is niet gelukt: {why}"
+
+# en: the field does not take the keys
+field_takes_no_keys = "wat er getypt wordt, komt niet in het veld aan"
+# en: Claude Code has not reacted to the last answer yet
+no_reaction = "Claude Code heeft nog niet op het laatste antwoord gereageerd"
+# en: the app asks something first
+asks_first = "de app vraagt eerst iets"
+# en: it would bring its app to the front
+comes_to_the_front = "daarmee zou de app naar voren komen"
+# en: this app cannot do that
+cannot_do_that = "deze app kan dat niet"
+# en: Claude Code is compacting its conversation
+compacting = "Claude Code vat zijn gesprek samen"
+# en: the clipboard did not take it
+not_copied = "het klembord nam het niet aan"
+# en: there are too many drawings already
+too_many_drawings = "er zijn al te veel tekeningen"
+# en: nothing is drawn over a password
+over_a_password = "over een wachtwoord wordt niets getekend"
+# en: it is disabled right now
+disabled = "het is nu uitgeschakeld"
+# en: Guide mode never acts; switch to Background or Drive to run it
+guide_mode = "in de modus Guide doet Dardo nooit iets; schakel daarvoor over naar Background of Drive"
+# en: interrupted
+interrupted = "onderbroken"
+# en: that mode is not available
+no_such_mode = "die modus is niet beschikbaar"
+# en: no menu has that
+no_such_command = "dat staat in geen enkel menu"
+# en: the terminal does not show the text
+not_shown = "de terminal toont de tekst niet"
+# en: nothing there has these words
+no_such_words = "daar staat niets met deze woorden"
+# en: no tab or window by that name
+no_such_tab = "er is geen tabblad of venster met die naam"
+# en: there is only {count} tab
+only_tabs.one = "er is maar {count} tabblad"
+# en: there are only {count} tabs
+only_tabs.other = "er zijn maar {count} tabbladen"
+# en: there is no app to do it in
+no_app = "er is geen app om het in te doen"
+# en: it is still open
+still_open = "het is nog open"
+# en: it does not reach an app in the background
+not_behind = "bij een app op de achtergrond komt dat niet aan"
+# en: the tab is not where it was dropped
+not_moved = "het tabblad staat niet waar het is neergezet"
+# en: nobody can tell whether the text is there
+not_seen = "het is niet te zien of de tekst er staat"
+# en: no app asks anything
+nothing_asks = "geen enkele app vraagt iets"
+# en: this session only acts in its target app
+another_app = "deze sessie werkt alleen in de gekozen app"
+# en: that place is covered, or outside of the app
+covered = "die plek is bedekt of ligt buiten de app"
+# en: only you can do that
+only_you = "dat kun je alleen zelf doen"
+# en: it did not open
+did_not_open = "het ging niet open"
+# en: check the link or mail address
+wrong_address = "controleer de link of het e-mailadres"
+# en: the address is too long
+long_address = "het adres is te lang"
+# en: no app, folder or file by that name
+not_found = "er is geen app, map of bestand met die naam"
+# en: only HTTP, HTTPS and mailto drafts are supported
+other_links = "alleen links met HTTP en HTTPS en e-mailconcepten met mailto werken"
+# en: it takes too long to open
+slow_to_open = "het duurt te lang voordat het opengaat"
+# en: the field does not show the new text
+not_replaced = "het veld toont de nieuwe tekst niet"
+# en: the text in the field cannot be selected
+not_selected = "de tekst in het veld is niet te selecteren"
+# en: the screen changed; try again
+screen_changed = "het scherm is veranderd; probeer het opnieuw"
+# en: the text is still in its field
+still_there = "de tekst staat nog in het veld"
+# en: it did not come to the front
+not_in_front = "het kwam niet naar voren"
+# en: another app came to the front
+another_app_came = "een andere app kwam naar voren"
+# en: its app is not in front
+app_not_in_front = "de bijbehorende app staat niet vooraan"
+
+# en: click where the text goes, and say it again
+no_place = "klik waar de tekst moet komen en zeg het opnieuw"
+# en: I see no button of that name, or more than one
+no_button = "ik zie geen knop met die naam, of meer dan één"
+# en: I see no switch of that name, or more than one
+no_switch = "ik zie geen schakelaar met die naam, of meer dan één"
+# en: stopped
+stopped = "gestopt"
+# en: blocked by the safety gate
+denied = "tegengehouden door de veiligheidscontrole"
+# en: you said something else
+answered = "je zei iets anders"
+
+# en: Point at what to click, then hold the talk keys and say “click”: the pointer is not over the screen Dardo sees.
+no_pointer = "Wijs aan waar geklikt moet worden, houd dan de spreektoetsen ingedrukt en zeg ‘klik’: de aanwijzer staat niet op het scherm dat Dardo ziet."
+# en: No picture of the screen came, so I could not do that.
+no_picture = "Er kwam geen beeld van het scherm, dus dat kon ik niet doen."
+# en: Nothing was done: the app has stopped sending the screen.
+held = "Er is niets gedaan: de app stuurt het scherm niet meer."
+# en: You went on elsewhere, so I did not type this.
+went_on = "Je ging ergens anders verder, dus dit heb ik niet getypt."
+
+[shortcuts]
+# en: Got it. Say **{says}** any time.
+got_it = "Onthouden. Zeg **{says}** wanneer je maar wilt."
+# en: {says} means {means}. Change it?
+change_it = "{says} betekent {means}. Wijzigen?"
+# en: {says} already means {means}.
+already_means = "{says} betekent al {means}."
+# en: {says} already does something else, so pick another word.
+does_something_else = "{says} doet al iets anders, dus kies een ander woord."
+
+[gave_up]
+# en: I did the same three times and got nowhere, so I stopped.
+same_thing = "Ik heb drie keer hetzelfde gedaan en kwam niet verder, dus ik ben gestopt."
+# en: What I want to press keeps moving or is gone, so I stopped.
+moves = "Waar ik op wil drukken, beweegt steeds of is weg, dus ik ben gestopt."
+# en: What I have to press stays grey, so I stopped.
+is_grey = "Waar ik op moet drukken, blijft grijs, dus ik ben gestopt."
+# en: I do not find what I need there, so I stopped.
+is_missing = "Ik vind daar niet wat ik nodig heb, dus ik ben gestopt."
+# en: The text that I write does not get into its field, so I stopped.
+takes_no_text = "De tekst die ik schrijf, komt niet in het veld, dus ik ben gestopt."
+# en: The text does not go out of its field, so I stopped.
+stays_there = "De tekst blijft in het veld staan, dus ik ben gestopt."
+# en: What I was waiting for did not come, so I stopped.
+never_comes = "Waar ik op wachtte, kwam niet, dus ik ben gestopt."
+# en: Nothing that I tried there worked, so I stopped.
+nothing_works = "Niets van wat ik daar probeerde, werkte, dus ik ben gestopt."
+# en: Stopped after {count} step.
+steps.one = "Gestopt na {count} stap."
+# en: Stopped after {count} steps.
+steps.other = "Gestopt na {count} stappen."
+# en: It took too long, so I stopped.
+too_late = "Het duurde te lang, dus ik ben gestopt."
+# en: A step did not work, so I stopped.
+a_step_failed = "Een stap is niet gelukt, dus ik ben gestopt."
+# en: I no longer see the screen, so I stopped.
+sees_nothing = "Ik zie het scherm niet meer, dus ik ben gestopt."
+# en: Something broke, so I stopped.
+broke = "Er ging iets mis, dus ik ben gestopt."
+# en: I could not confirm that it is done.
+unverified = "Ik kon niet bevestigen dat het klaar is."
+# en: Not verified: {claim}
+not_verified = "Niet bevestigd: {claim}"
+
+# en: The model gave no answer to that. Try saying it another way.
+no_answer = "Het model gaf daar geen antwoord op. Probeer het anders te zeggen."
+# en: The model failed: {cause}
+model_failed = "Er ging iets mis met het model: {cause}"
+# en: Check your key for this service.
+check_the_key = "Controleer je sleutel voor deze dienst."
+# en: Wait a minute, then try again.
+wait_a_minute = "Wacht een minuut en probeer het dan opnieuw."
+# en: Try again in a minute.
+try_in_a_minute = "Probeer het over een minuut opnieuw."
+# en: Check your connection or proxy, then try again.
+check_the_connection = "Controleer je verbinding of proxy en probeer het dan opnieuw."
+# en: Try again, or pick another model.
+pick_another_model = "Probeer het opnieuw, of kies een ander model."
+# en: The model on this computer is too slow: pick a smaller model.
+slow_model = "Het model op deze computer is te traag: kies een kleiner model."
+# en: The model on this computer is too slow for this screenshot size: start the Linux client with --max-width 1280 to send smaller screenshots, or pick a smaller model.
+slow_model_on_linux = "Het model op deze computer is te traag voor zulke grote schermafbeeldingen: start de Linux-client met --max-width 1280 om kleinere te sturen, of kies een kleiner model."
+
+[meanwhile]
+# en: I heard you. Claude is slow.
+slow = "Ik heb je gehoord. Claude is traag."
+# en: No internet. I'll go on when it's back.
+offline = "Geen internet. Ik ga verder als het terug is."
+# en: Stopped
+stopped = "Gestopt"
+# en: Say {drawn_word} to cancel
+say_to_cancel = "Zeg {drawn_word} om te stoppen"
+# en: Press {drawn_keys} to cancel
+press_to_cancel = "Druk op {drawn_keys} om te stoppen"
+
+# en: Claude Code is busy: it is in the queue and goes by itself.
+queued = "Claude Code is bezig: je bericht staat in de wachtrij en wordt vanzelf verstuurd."
+# en: Claude Code is summarizing the conversation and reads nothing until that is done. Your message goes by itself then, and I tell you.
+compacting = "Claude Code vat het gesprek samen en leest niets tot dat klaar is. Daarna wordt je bericht vanzelf verstuurd, en dan laat ik het je weten."
+# en: It has not gone yet: Claude Code still has it in the box.
+not_gone = "Je bericht is nog niet verstuurd: het staat nog in het invoerveld van Claude Code."
+# en: I have answered, but Claude Code has not reacted yet.
+no_reaction = "Ik heb geantwoord, maar Claude Code heeft nog niet gereageerd."
+# en: Claude Code has your message now.
+gone = "Claude Code heeft je bericht nu."
+
+# en: It is open.
+is_open = "Het is open."
+# en: It is open, but behind your windows. To see it, turn “{switch}” off in the menu of Dardo.
+is_open_behind = "Het is open, maar achter je vensters. Zet ‘{switch}’ uit in het menu van Dardo om het te zien."
+
+# en: I copied a picture to your clipboard. It replaced what you had copied before.
+copied_a_picture = "Ik heb een afbeelding naar je klembord gekopieerd. Die vervangt wat je eerder had gekopieerd."
+
+# en: Nothing failed, so I send nothing.
+nothing_failed = "Er is niets misgegaan, dus ik verstuur niets."
+# en: It’s public. Read it, then press Create.
+read_the_report = "De melding is openbaar. Lees die door en druk dan op Create."
+
+[went_wrong]
+# en: Took too long, so I stopped
+too_slow = "Duurde te lang, dus ik ben gestopt"
+# en: Stuck on the same step, so I stopped
+same_step = "Ik kwam niet verder en ben gestopt"
+# en: Ran out of steps before finishing
+many_steps = "Te veel stappen, en nog niet klaar"
+# en: Done, but I could not confirm it
+not_confirmed = "Klaar, maar niet bevestigd"
+# en: That command did not run
+did_not_run = "Die opdracht is niet uitgevoerd"
+# en: Another agent is acting
+another_agent = "Er is een andere agent bezig"
+# en: I could not begin
+cannot_begin = "Ik kon niet beginnen"
+# en: I could not hear that
+not_heard = "Dat kon ik niet horen"
+# en: This model only replays a script
+only_a_script = "Dit model speelt alleen een script af"
+# en: That did not work
+did_not_work = "Dat is niet gelukt"
+
+[refused]
+# en: Another Dardo agent is acting on this computer. Stop it first (Esc twice, or Stop in the app), then try again.
+another_agent = "Er is een andere Dardo-agent bezig op deze computer. Stop die eerst (twee keer Esc, of Stop in de app) en probeer het dan opnieuw."
+# en: Dardo cannot write in your home folder ({why}), so it does nothing. Make it writable, then try again.
+home_is_closed = "Dardo kan niet in je thuismap schrijven ({why}) en doet daarom niets. Zorg dat hij daar mag schrijven en probeer het dan opnieuw."
+# en: This model only replays a script, and does so in a dry run. Name a real one as provider in ~/.config/dardo/config.toml.
+only_a_script = "Dit model speelt alleen een script af, en alleen bij het proefdraaien. Zet een echt model als provider in ~/.config/dardo/config.toml."
+
+[hearing]
+# en: No speech heard
+nothing = "Ik heb niets gehoord"
+# en: No audio: hold the talk keys
+no_sound = "Geen geluid: houd de spreektoetsen vast"
+# en: Still transcribing, try again
+still_busy = "Ik schrijf nog, probeer het zo opnieuw"
+# en: Too long ({seconds} s). Say it in parts.
+too_long = "Te lang ({seconds} s). Zeg het in delen."
+# en: I heard you, but could not start it.
+not_started = "Gehoord, maar ik kon niet beginnen."
+# en: No key for the speech service.
+no_key = "Geen sleutel voor de spraakdienst."
+# en: The talk keys have no speech model.
+no_model = "Geen spraakherkenning voor deze toetsen."
+# en: On-device speech failed. Say it again.
+local_failed = "Niet herkend op de Mac. Zeg het opnieuw."
+# en: Transcription failed. Say it again.
+failed = "Niet herkend. Zeg het nog een keer."
+# en: Transcription failed (HTTP {code}).
+answered = "Fout bij de spraakdienst (HTTP {code})."
+# en: Speech service timed out. Try again.
+timed_out = "Spraakdienst te traag. Probeer opnieuw."
+# en: Cannot reach the speech service.
+unreachable = "De spraakdienst is niet bereikbaar."
+# en: Speech service connection failed.
+lost = "Verbinding met spraakdienst verbroken."
+
+[terminal]
+# en: {what} in {seconds} s. Type {no} to stop it.
+goes_by_itself = "{what} over {seconds} s. Typ {no} om het te stoppen."
+# en: {question} or {no}:
+pay_or_no = "{question} of {no}:"
+# en: {question} {yes} or {no}:
+yes_or_no = "{question} {yes} of {no}:"
+# en: {what}. Then type “{yes}”, or “{no}”:
+theirs = "{what}. Typ daarna ‘{yes}’ of ‘{no}’:"
+# en: Type {yes} or {no}.
+type_yes_or_no = "Typ {yes} of {no}."
+# en: Click the window that it works in. It goes on in {seconds} s.
+go_back = "Klik in het venster waarin hij werkt. Over {seconds} s gaat hij verder."
+# en: not done: the window that it works in did not come back to the front
+did_not_go_back = "niet gedaan: het venster waarin hij werkt, kwam niet terug naar voren"
+# en: It stopped because you used the mouse or the keyboard.
+took_over = "Hij is gestopt omdat je de muis of het toetsenbord gebruikte."
+
+[on_screen]
+# en: Dismiss it (Esc)
+dismiss_failure = "Sluit (Esc)"
+# en: Dismiss the answer (Esc)
+dismiss_answer = "Sluit het antwoord (Esc)"
+# en: Copy the answer
+copy_answer = "Kopieer het antwoord"
+# en: Opens GitHub with what happened written there, for you to read and send
+opens_github = "Opent GitHub met een kant-en-klare melding, die je kunt lezen en versturen"
+# en: Dismiss the list
+dismiss_list = "Sluit de lijst"
+# en: Hide it (Dardo still does it)
+hide_list = "Verberg (Dardo gaat gewoon door)"
+# en: Erase this drawing
+erase = "Wis deze tekening"
+# en: Erase drawings in this window
+erase_in_window = "Wis de tekeningen in dit venster"
+# en: Erase all drawings
+erase_all = "Wis alle tekeningen"
+
+[spoken]
+# en: Dardo: {says}
+dardo = "Dardo: {says}"
+# en: Dardo: {says}. {more}
+dardo_and_more = "Dardo: {says}. {more}"
+# en: Dardo is idle
+idle = "Dardo doet nu niets"
+# en: Stop
+stop = "Stop"
+# en: Cancel
+cancel = "Annuleer"
+# en: Yes
+yes = "Ja"
+# en: No
+no = "Nee"
+# en: Paid: {amount}
+paid = "Betaald: {amount}"
+
+# en: What did not work
+failure = "Wat niet is gelukt"
+# en: Dardo's answer
+answer = "Dardo’s antwoord"
+# en: Dardo's list
+list = "Dardo’s lijst"
+# en: What was on the screen
+picture = "Wat er op het scherm stond"
+# en: Dardo note: {says}
+note = "Notitie van Dardo: {says}"
+
+# en: To do: {what}
+to_do = "Te doen: {what}"
+# en: Done: {what}
+done = "Klaar: {what}"
+# en: {what}, {how_far}
+line = "{what}, {how_far}"
+# en: done
+is_done = "klaar"
+# en: in progress
+goes_on = "bezig"
+# en: waiting
+waits = "wacht"
+# en: skipped
+is_skipped = "overgeslagen"
+# en: did not work
+did_not_work = "niet gelukt"
+# en: new
+is_new = "nieuw"
+# en: Done
+marked_done = "Klaar"
+# en: Goes on
+marked_goes_on = "Bezig"
+# en: Not done
+marked_not_done = "Niet gedaan"
+
+[macos]
+# en: It listens until you mute it. Your voice stays on this Mac.
+microphone = "Hij luistert tot je zijn microfoon uitzet. Je stem blijft op deze Mac."
+# en: When your speech setting cannot transcribe a push to talk, Dardo uses Apple's speech recognition on this Mac. Nothing is sent for it.
+speech = "Als de gekozen spraakherkenning niet kan opschrijven wat je met ingedrukte spreektoetsen zegt, gebruikt Dardo die van Apple op deze Mac. Daarvoor wordt niets verstuurd."
+# en: Dardo looks at your screen so it can see what you ask about and check its own work.
+screen = "Dardo kijkt naar je scherm om te zien waar je naar vraagt en om zijn eigen werk te controleren."
+# en: Dardo uses Accessibility to press buttons and type in apps for you, and to stop the moment you touch the mouse or keyboard.
+accessibility = "Dardo gebruikt Toegankelijkheid om voor jou op knoppen te drukken en in apps te typen, en om meteen te stoppen zodra je de muis of het toetsenbord aanraakt."
+
+[menu]
+# en: Settings…
+settings = "Instellingen…"
+# en: Quit Dardo
+quit = "Stop Dardo"
+# en: Undo
+undo = "Herstel"
+# en: Redo
+redo = "Opnieuw"
+# en: Cut
+cut = "Knip"
+# en: Copy
+copy = "Kopieer"
+# en: Paste
+paste = "Plak"
+# en: Select All
+select_all = "Selecteer alles"
+# en: Close
+close = "Sluit"
+
+[news]
+# en: Older
+older = "Ouder"
+# en: New
+is_new = "Nieuw"
+# en: Better
+is_better = "Beter"
+
+# en: {number}, today
+today = "{number}, vandaag"
+# en: {number}, yesterday
+yesterday = "{number}, gisteren"
+# en: {number}, {date}
+dated = "{number}, {date}"
+
+[news."0.5.1"]
+# en: “Not to Ana, Theo or Ada” takes all three off the list
+better.takes_off_three = "‘Niet aan Ana, Theo of Ada’ haalt alle drie van de lijst"
+# en: If it may be paid already, the next try waits for “yes, pay”
+better.may_be_paid_waits = "Misschien al betaald? Dan wacht hij op ‘ja, betaal maar’"
+# en: Claude sees no card number in a tab that comes back, either
+better.card_in_a_tab = "Ook terug op een tabblad ziet Claude geen kaartnummer"
+# en: It doesn’t ask for a password that your browser filled in
+better.browser_filled_it = "Vraagt niet om een wachtwoord dat je browser al invulde"
+# en: It hides passwords and cards on pages in 29 more languages
+better.secrets_elsewhere = "Verbergt wachtwoord en bankpas op pagina’s in nog 29 talen"
+# en: A question and its buttons are always in one language
+better.one_language = "Een vraag en de knoppen erbij zijn altijd in dezelfde taal"
+
+[news."0.5.0"]
+# en: Dardo’s windows in 50 languages: choose yours in General
+new.languages.does = "Dardo in 50 talen: kies de jouwe in ‘Algemeen’"
+# en: “Yes to all” works in all 14 languages that it hears
+better.yes_to_all = "‘Ja op alles’ werkt in alle 14 talen die Dardo hoort"
+
+[news."0.4.89"]
+# en: Claude no longer sees cards or passwords in windows behind
+better.no_secrets_behind = "Andere vensters: Claude ziet bankpas en wachtwoord ook niet"
+# en: Your tick at “I’m not a robot” counts in a window behind, too
+better.robot_behind = "‘Ik ben geen robot’: je vinkje telt ook in een venster erachter"
+
+[news."0.4.88"]
+# en: Done
+new.done.says = "Klaar"
+# en: It goes on from there
+new.done.does = "Hij gaat vanaf daar verder"
+# en: When it shows you what only you can do
+new.done.first = "Als hij je iets laat zien wat alleen jij kunt doen"
+# en: “I’m not a robot”: you tick it, and Dardo does the rest
+better.not_a_robot = "‘Ik ben geen robot’: jij vinkt het aan en Dardo doet de rest"
+# en: In the app you use, Claude no longer sees cards or passwords
+better.sees_no_secrets = "In je actieve app ziet Claude bankpas en wachtwoord niet meer"
+# en: If a payment fails, the next try waits for your “yes, pay”
+better.next_try_waits = "Mislukt een betaling, dan wacht hij opnieuw op ‘ja, betaal maar’"
+# en: So does a price that changes again and again
+better.moving_price_waits = "Hij wacht ook als de prijs steeds weer verandert"
+
+[news."0.4.87"]
+# en: Your Claude usage in the menu bar: turn it on in General
+new.claude_usage.does = "Je Claude-gebruik in de menubalk: zet het aan in ‘Algemeen’"
+# en: The arrow shows when Dardo thinks, also between two steps
+better.arrow_thinks = "De pijl toont wanneer Dardo nadenkt, ook tussen twee stappen"
+# en: In a form it knows what a list says, even one that looks empty
+better.reads_lists = "In formulieren leest hij ook keuzelijsten die leeg lijken"
+
+[news."0.4.86"]
+# en: Buy it
+new.buy_it.says = "Koop dit"
+# en: A card: how much, and which shop
+new.buy_it.does = "Een klein venster met het bedrag en de winkel"
+# en: At the last button of a shop
+new.buy_it.first = "Bij de laatste knop van een webwinkel"
+# en: Only “yes, pay” pays: after a “yes” alone the words nod
+better.only_yes_pay = "Alleen ‘ja, betaal maar’ betaalt: bij een los ‘ja’ wiebelt de tekst"
+# en: If the price changes while it waits, it asks again
+better.price_changes = "Verandert de prijs terwijl Dardo wacht, dan vraagt hij opnieuw"
+# en: “Paid” shows only when the shop confirms the order
+better.shows_paid = "‘Betaald’ staat er pas als de winkel de bestelling bevestigt"
+
+[news."0.4.85"]
+# en: Go to the third
+new.go_to_third.says = "Ga naar de derde"
+# en: That tab: its number is enough
+new.go_to_third.does = "Naar dat tabblad: het nummer is genoeg"
+# en: In the terminal
+new.go_to_third.first = "In de terminal"
+# en: Go to the next one
+new.go_to_next.says = "Ga naar de volgende"
+# en: “Go to the previous one” goes back
+new.go_to_next.does = "‘Ga naar de vorige’ gaat terug"
+# en: After going to a tab
+new.go_to_next.first = "Na het wisselen van tabblad"
+# en: It never pays a second time by itself: it asks you
+better.never_pays_again = "Hij betaalt nooit uit zichzelf een tweede keer: hij vraagt het je"
+# en: A tab by its number: “tab three”, in all 14 languages
+better.tab_by_number = "Tabbladen werken op nummer: ‘tabblad drie’, in alle 14 talen"
+# en: After a search it goes on at once
+better.after_a_search = "Na een zoekopdracht gaat hij meteen verder"
+
+[news."0.4.84"]
+# en: With two Anas it asks which one, also at “At once”
+better.which_ana = "Bij twee Anna’s vraagt hij welke je bedoelt, ook met ‘Meteen’"
+
+[news."0.4.83"]
+# en: Yes to all
+new.yes_to_all.says = "Ja op alles"
+# en: It asks no more about that request
+new.yes_to_all.does = "Vraagt bij die opdracht niets meer"
+# en: When it asks too much
+new.yes_to_all.first = "Als hij te veel vraagt"
+# en: “At once” no longer stops to ask at each step
+better.at_once_no = "Met ‘Meteen’ stopt hij niet meer bij elke stap om iets te vragen"
+# en: “Pay” in what you dictate to Claude is no payment any more
+better.pay_dictate_claude = "‘Betaal’ in wat je Claude dicteert, is geen betaling meer"
+# en: What you think of Claude’s work gets there with no question
+better.what_you_think = "Wat je van Claudes werk vindt, geeft hij door zonder te vragen"
+# en: It fills in Figma’s number fields without a stop at each
+better.fills_figma_s = "Hij vult getalvelden in Figma in zonder bij elk te stoppen"
+
+[news."0.4.82"]
+# en: Do what this note says
+new.this_note_says.says = "Doe wat er in deze notitie staat"
+# en: Step by step, to its end
+new.this_note_says.does = "Alles, stap voor stap"
+# en: With a note of steps in front
+new.this_note_says.first = "Open notitie met stappen"
+# en: Write to each of these people
+new.write_each_these.says = "Stuur elk van deze mensen een bericht"
+# en: One yes for all of them
+new.write_each_these.does = "Eén ja voor alles"
+# en: With three people or more
+new.write_each_these.first = "Vanaf drie mensen"
+# en: After a stop, “go on” takes up its list where it was
+better.after_stop_go = "Na een stop gaat zijn lijst met ‘ga verder’ door waar hij was"
+# en: After six tries that fail it stops, and says at what
+better.after_six_tries = "Na zes mislukte pogingen stopt hij en zegt waar het misging"
+# en: Its list has up to 40 steps, and says which it left out
+better.list_up_40 = "Zijn lijst heeft tot 40 stappen en zegt wat hij oversloeg"
+
+[news."0.4.81"]
+# en: Short orders run at once in all 14 languages
+new.short_orders_run.does = "Korte opdrachten werken meteen in alle 14 talen"
+# en: “Onglet suivant” and “Nächster Tab” need no Claude
+better.onglet_suivant_nachster = "Voor ‘Onglet suivant’ en ‘Nächster Tab’ is Claude niet nodig"
+# en: “Ouvre Notes” opens the app as soon as you have said it
+better.ouvre_notes_opens = "‘Ouvre Notes’ opent de app zodra je het hebt gezegd"
+
+[news."0.4.80"]
+# en: All of Dardo is in one window, with a list
+new.all_dardo_window.does = "Heel Dardo zit in één venster, met een lijst"
+# en: What you can say, and what is new, each on a page
+new.can_say_new.does = "Wat je kunt zeggen en wat er nieuw is, elk op een pagina"
+# en: What it shows can be in English or in Spanish
+new.shows_can_english.does = "Wat hij toont, kan in het Engels of in het Spaans"
+# en: Your list stays small in the corner
+new.list_stays_small.does = "Je lijst blijft klein in de hoek staan"
+# en: “Yes”, “no” and “stop” work in 14 languages
+new.yes_stop_work.does = "‘Ja’, ‘nee’ en ‘stop’ werken in 14 talen"
+# en: Remember that I use Safari
+new.remember_use_safari.says = "Onthoud dat ik Safari gebruik"
+# en: It goes by that from then on
+new.remember_use_safari.does = "Voortaan houdt hij zich eraan"
+# en: With what it should know
+new.remember_use_safari.first = "Met wat hij moet weten"
+# en: Turn on Wi-Fi
+new.turn_wi_fi.says = "Zet de wifi aan"
+# en: Presses the switch, if it is off
+new.turn_wi_fi.does = "Drukt op de schakelaar als die uit staat"
+# en: Where there is one
+new.turn_wi_fi.first = "Waar er een is"
+# en: Before it pays it asks, and only “yes, pay” is a yes
+better.before_pays_asks = "Hij betaalt pas als je op zijn vraag ‘ja, betaal maar’ zegt"
+# en: To send, to pay and to type passwords: a switch for each
+better.send_pay_type = "Versturen, betalen, wachtwoorden typen: elk een schakelaar"
+# en: Menus go by their name, too: “press Export”
+better.menus_go_their = "Ook menu’s werken op naam: ‘druk op Exporteer’"
+# en: A button is found by the first line of what it says
+better.button_found_first = "Hij herkent een knop aan de eerste regel van de tekst erop"
+# en: “Open the camera settings” opens that page of Privacy
+better.open_camera_settings = "‘Open de camera-instellingen’ gaat naar Privacy > Camera"
+# en: It waits for a slow page before it says “not sent”
+better.waits_slow_page = "Hij wacht op een trage pagina voor hij ‘niet verstuurd’ zegt"

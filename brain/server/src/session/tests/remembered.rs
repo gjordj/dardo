@@ -2,6 +2,7 @@
 //! reads, and that nothing which is kept lets anything happen.
 
 use dardo_gate::AskedFor;
+use dardo_lines::itself::{Part, part_of};
 use dardo_live::News;
 use dardo_protocol::Origin;
 
@@ -220,6 +221,29 @@ async fn all_of_it_goes_with_a_yes() {
     let world = world(&[]);
     does(&world, typed(words), &[FORGET]).await;
     assert!(world.app.heard("confirm.request").is_empty());
+}
+
+/// What they asked for lately is no part of it, and they would think that it is gone as well.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn who_wants_all_forgotten_hears_what_is_still_there() {
+    const STILL_THERE: &str = "What they asked for lately is still in the history: open \"Dardo's history\" shows it, \
+                               and a button under it deletes all of it. Tell them.";
+    let forgets = async |kept: &[&str], yes: bool| {
+        let world = world(kept);
+        world.app.says_yes.set(yes);
+        let wanted = typed("Olvida todo lo que sabes de mí");
+        does(&world, wanted, &["forget all", "DONE"]).await.prompt(1)
+    };
+    for (kept, how) in [(&[][..], "ok, there was nothing"), (&["I take the train"], "ok")] {
+        let told = forgets(kept, true).await;
+        assert!(told.contains(&format!("forget all ({how}. {STILL_THERE})")), "{told}");
+    }
+    let told = forgets(&["I take the train"], false).await;
+    assert!(
+        told.contains("all of it stays") && !told.contains("in the history"),
+        "{told}"
+    );
+    assert_eq!(part_of("Dardo's history"), Some(Part::History));
 }
 
 #[tokio::test(flavor = "local", start_paused = true)]

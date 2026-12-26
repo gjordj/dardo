@@ -190,6 +190,17 @@ const ORDERS: &[Order] = &[
             "pool center",
         ],
     ),
+    // Dardo tells people to say it when something asks for a password.
+    anywhere(
+        "escape",
+        "escape",
+        &[
+            "escape|esc",
+            "press|hit [the] escape|esc [key]",
+            "pulsa|presiona|aprieta [el|la] [tecla] escape|esc",
+            "pulsa|dale a|al [la] [tecla] escape|esc",
+        ],
+    ),
     // Of the whole screen. The keys for a part of it wait for the user's hand,
     // so "de esta ventana" is for the model.
     on_a_mac(

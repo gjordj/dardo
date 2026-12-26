@@ -1,13 +1,13 @@
 //! What a phrase asks for, as command lines.
 
 use dardo_kernel::Frame;
+use dardo_language::Texts;
 use dardo_lines::buttons::Name;
 use dardo_lines::itself::{Part, part_of};
 use dardo_lines::keys::{combo, copies_the_screen, is_media, is_screenshot};
 use dardo_lines::links::link_error;
 use dardo_lines::{MAX_OPENED, Point, Reach, Tab, Verb, quote};
 use dardo_text::text::len;
-use dardo_text::tongue::Tongue;
 
 use crate::Dictation;
 use crate::not_done::in_words;
@@ -62,13 +62,15 @@ impl Intent {
     }
 
     /// It is about what the screen shows, so nobody does it while it cannot be
-    /// seen. A text goes where the caret is.
+    /// seen. A text goes where the caret is, and Escape gets the user out of what
+    /// hides it.
     pub fn needs_the_screen(&self) -> bool {
-        self.needs_an_app()
-            && !matches!(
-                self,
-                Intent::Type(_) | Intent::Send { .. } | Intent::Open(_) | Intent::Tab(_)
-            )
+        let goes_unseen = match self {
+            Intent::Press(keys) => keys == "escape",
+            Intent::Type(_) | Intent::Send { .. } | Intent::Open(_) | Intent::Tab(_) => true,
+            _ => false,
+        };
+        self.needs_an_app() && !goes_unseen
     }
 
     /// Whether it does no harm when the user had not finished: "next song" was
@@ -143,25 +145,11 @@ pub enum InstantError {
 }
 
 impl InstantError {
-    /// `tongue`: the one of the user.
-    pub fn told(&self, tongue: Tongue) -> String {
+    pub fn told(&self, texts: &Texts) -> String {
         match self {
-            InstantError::Address(why) => in_words(why, tongue).into(),
-            InstantError::LongAddress => {
-                let [has_more, letters] = tongue.pick([
-                    ["open address exceeds", "characters"],
-                    ["la dirección tiene más de", "caracteres"],
-                ]);
-                format!("{has_more} {MAX_OPENED} {letters}")
-            }
-            InstantError::NoPointer => tongue
-                .pick([
-                    "Point at what to click, then hold the talk keys and say “click”: the pointer is not over the \
-                     screen Dardo sees.",
-                    "Pon el puntero encima, mantén las teclas de hablar y di «clic»: el puntero no está en la \
-                     pantalla que ve Dardo.",
-                ])
-                .into(),
+            InstantError::Address(why) => in_words(why, texts).into(),
+            InstantError::LongAddress => texts.not_done.long_address.into(),
+            InstantError::NoPointer => texts.not_done.no_pointer.into(),
         }
     }
 }

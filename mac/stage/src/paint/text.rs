@@ -14,9 +14,11 @@ use objc2_foundation::{NSMutableAttributedString, NSNotFound, NSPoint, NSRange, 
 
 use super::cap::HIGH;
 use super::capped::{Capped, put_on_a_cap, stand};
+use super::mirror::upright;
 use super::pixels::Pixels;
 use super::typeset::Typeset;
 use crate::lettering::{self, Letters};
+use crate::shapes::area;
 use crate::signs::signs;
 use crate::theme::Look;
 
@@ -77,7 +79,7 @@ impl Text {
         let style = NSMutableParagraphStyle::new();
         style.setMinimumLineHeight(letters.pitch);
         style.setMaximumLineHeight(letters.pitch);
-        style.setLineBreakStrategy(NSLineBreakStrategy::PushOut);
+        style.setLineBreakStrategy(NSLineBreakStrategy::PushOut | NSLineBreakStrategy::HangulWordPriority);
         if Typeset::new(&set).is_from_right() {
             reads_from_the_right(&style);
         }
@@ -131,8 +133,13 @@ impl Text {
     }
 
     pub fn size(&self) -> NSSize {
-        let used = self.lines.usedRectForTextContainer(&self.room).size;
+        let used = self.used().size;
         NSSize::new(used.width, used.height.max(self.pitch))
+    }
+
+    /// Where its lines are in its room.
+    fn used(&self) -> NSRect {
+        self.lines.usedRectForTextContainer(&self.room)
     }
 
     /// What its first letters stand on, from its top.
@@ -148,22 +155,44 @@ impl Text {
         }
     }
 
-    /// In a view that counts from its top. `at`: its top left corner.
+    /// In a view that counts from its top. `at`: the top left corner of its room, and in a
+    /// mirror the right one: there everything begins at that side, a number too.
     pub fn paint(&self, at: NSPoint) {
-        letters_as_they_are();
-        // All of its lines are whole points apart.
-        let top = Pixels::here().down(at.y + self.base) - self.base;
-        let (at, all) = (
-            NSPoint::new(at.x, top),
-            self.lines.glyphRangeForTextContainer(&self.room),
-        );
-        self.lines.drawBackgroundForGlyphRange_atPoint(all, at);
-        self.lines.drawGlyphsForGlyphRange_atPoint(all, at);
+        let further = match Pixels::here().are_mirrored() {
+            true => 0.0,
+            false => self.used().min().x,
+        };
+        self.put(at.x + further, at.y);
     }
 
-    /// Its line in the middle of the height of a room.
+    /// Its lines in the middle of the height of a room.
     pub fn paint_in(&self, room: NSRect) {
-        self.paint(NSPoint::new(room.origin.x, room.mid().y - self.pitch / 2.0));
+        self.paint(NSPoint::new(room.origin.x, self.top_in(room)));
+    }
+
+    /// The same, and the longest of them ends where the room does.
+    pub fn end_in(&self, room: NSRect) {
+        self.put(room.max().x - self.size().width, self.top_in(room));
+    }
+
+    fn top_in(&self, room: NSRect) -> f64 {
+        room.mid().y - self.size().height / 2.0
+    }
+
+    /// `left`: where the longest of its lines begins. Letters are never turned.
+    fn put(&self, left: f64, top: f64) {
+        letters_as_they_are();
+        // All of its lines are whole points apart.
+        let top = Pixels::here().down(top + self.base) - self.base;
+        let NSRect { origin, size } = self.used();
+        let (at, all) = (
+            NSPoint::new(left - origin.x, top),
+            self.lines.glyphRangeForTextContainer(&self.room),
+        );
+        upright(area(left, top, size.width, size.height), || {
+            self.lines.drawBackgroundForGlyphRange_atPoint(all, at);
+            self.lines.drawGlyphsForGlyphRange_atPoint(all, at);
+        });
     }
 }
 
@@ -205,6 +234,7 @@ fn parts(words: &str) -> Vec<(&str, bool)> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::mirror::mirrored;
     use super::super::picture;
     use super::*;
     use crate::geometry::Size;
@@ -286,6 +316,15 @@ mod tests {
         }
     }
 
+    /// AppKit lays out here what Core Text does elsewhere, and not all fonts right.
+    #[test]
+    fn no_part_of_a_kannada_letter_stands_before_its_line() {
+        for words in ["ಪ್ರೋಗ್ರಾಂ", "ಕ್ಟೋಬರ್", "ನ್ನೋ"] {
+            let text = line(words, BODY, 380.0);
+            assert_eq!(text.lines.locationForGlyphAtIndex(0).x, 0.0, "{words}");
+        }
+    }
+
     #[test]
     fn all_lines_are_as_far_apart_whatever_is_in_them() {
         for letters in LETTERS {
@@ -356,6 +395,45 @@ mod tests {
         assert!(left(&lines("مرحبا بالعالم", BODY, 300.0)) > 150.0);
         assert!(left(&line("مرحبا بالعالم", BODY, 300.0)) < 5.0);
         assert!(left(&lines("Open it", BODY, 300.0)) < 5.0);
+    }
+
+    #[test]
+    fn in_a_mirror_a_text_has_the_other_side_and_the_same_letters() {
+        let sheet = room(0.0, 0.0, 400.0, 100.0);
+        let place = room(20.0, 40.0, 300.0, 21.0);
+        let columns = |painted: &[Vec<u8>]| ink((0..800).map(|x| painted.iter().any(|row| row[x] > 90)), 2.0);
+        // Read from the left, from the right, and a number.
+        for words in ["Open it", "مرحبا بالعالم", "1.2.3"] {
+            for text in [line(words, BODY, 300.0), lines(words, BODY, 300.0)] {
+                let usual = painted(&text, place, 2.0);
+                let paint =
+                    |paint: &dyn Fn()| picture::painted(Size::new(400.0, 100.0), 2.0, || mirrored(sheet, paint));
+                let [begins, ends] = [paint(&|| text.paint_in(place)), paint(&|| text.end_in(place))];
+                let [[from, to], [_, right], [left, _]] = [&usual, &begins, &ends].map(|painted| columns(painted));
+                assert!((right - 380.0).abs() <= 3.0, "{words}: {right}");
+                assert!((left - 80.0).abs() <= 3.0, "{words}: {left}");
+                let [is, was] = [columns(&begins), [from, to]].map(|[from, to]| to - from);
+                assert!((is - was).abs() <= 1.0, "{words}: {is} {was}");
+            }
+        }
+        // An "F" has its ink at the left, and so it has in a mirror.
+        let left_half = |painted: &[Vec<u8>]| {
+            let [from, to] = columns(painted).map(|x| (2.0 * x) as usize);
+            let sum = |from: usize, to: usize| -> u32 {
+                painted
+                    .iter()
+                    .flat_map(|row| &row[from..to])
+                    .map(|ink| u32::from(*ink))
+                    .sum()
+            };
+            sum(from, from.midpoint(to)) > sum(from.midpoint(to), to)
+        };
+        let f = line("F", TITLE, 300.0);
+        assert!(left_half(&painted(&f, place, 2.0)));
+        assert!(left_half(&picture::painted(Size::new(400.0, 100.0), 2.0, || mirrored(
+            sheet,
+            || f.paint_in(place)
+        ))));
     }
 
     #[test]

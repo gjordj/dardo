@@ -10,13 +10,13 @@ use std::collections::VecDeque;
 use std::iter::{once, successors};
 use std::mem::replace;
 
-use dardo_gate::{Others, takes_off, what_of_the_others};
+use dardo_gate::{Others, takes_off_the_list, what_of_the_others};
+use dardo_language::Texts;
 use dardo_protocol::brain::{SEEN_AT_ONCE, numbered};
 use dardo_text::text::{len, on_one_line, prefix};
-use dardo_text::tongue::Tongue;
 
 use crate::desk::Since;
-use crate::matching::{are_alike, has_all, is_same_name, names_it, parts, speaks_of};
+use crate::matching::{are_alike, has_all, is_same_name, names_it, parts, speaks_of, who_is};
 
 /// The card has room for so many.
 const MOST: usize = 40;
@@ -129,13 +129,20 @@ impl Step {
     }
 }
 
+/// What they would say so that this one gets none. For whoever knows it without a word of theirs: it
+/// is understood whatever the name is.
+pub fn not_to(who: &str) -> String {
+    format!("not to {who}")
+}
+
 /// What they said last of whether this one of `all` gets a message. `None`: nothing. To name them
 /// says nothing of that: "look for Theo's mail". `is_over`: nobody on the list is without one.
 fn gets_none(who: &str, all: &[&str], said: &str, is_over: bool) -> Option<bool> {
-    let is_of_them = |line: &&str| !line.contains('?') && speaks_of(line, who, all);
+    let not_to_them = not_to(who);
+    let is_of_them = |line: &&str| *line == not_to_them || !line.contains('?') && speaks_of(line, who, all);
     let mut last: Option<(&str, bool)> = None;
     for line in said.lines().filter(is_of_them) {
-        let is_off = takes_off(line, who);
+        let is_off = line == not_to_them || takes_off_the_list(line, who, all);
         // They were still talking: "a Theo no", and then "a Theo no le ha llegado".
         let goes_on = || last.is_some_and(|(before, _)| parts(line).starts_with(&parts(before)));
         if is_off || goes_on() || !is_over && is_after_all(line, who) {
@@ -259,6 +266,14 @@ impl Plan {
         let steps = if self.is_agreed { &self.steps[..] } else { &[] };
         let done = steps.iter().filter(|step| step.end == Some(End::Done));
         done.filter_map(Step::who)
+    }
+
+    /// Who is through without a message, of a list that they said yes to: skipped, or it did not work.
+    pub fn got_none(&self) -> Vec<String> {
+        let steps = if self.is_agreed { &self.steps[..] } else { &[] };
+        let has_none = |step: &&Step| matches!(step.end, Some(End::Skipped(_) | End::Failed(_)));
+        let without = steps.iter().filter(has_none);
+        without.filter_map(Step::who).map(str::to_owned).collect()
     }
 
     /// Others are written to now. What is over of these still counts, also when somebody has
@@ -574,8 +589,8 @@ impl Plan {
 
     /// For the user: how many are done, were skipped or did not work. Once nobody goes on with
     /// it, also which those are and why, and which are open.
-    fn count(&self, tongue: Tongue, is_over: bool) -> String {
-        let (all, mut done) = (self.steps.len(), 0);
+    fn count(&self, texts: &Texts, is_over: bool) -> String {
+        let mut done = 0;
         let (mut skipped, mut failed, mut open) = (Named::default(), Named::default(), Named::default());
         for step in &self.steps {
             let who = step.who().filter(|_| self.is_agreed);
@@ -588,38 +603,24 @@ impl Plan {
                 None => {}
             }
         }
-        let mut says = match self.is_agreed {
-            true => tongue.pick([
-                format!("{done} of {all} messages sent"),
-                format!("{done} de {all} mensajes enviados"),
-            ]),
-            false => tongue.pick([
-                format!("{done} of {all} steps done"),
-                format!("{done} de {all} pasos hechos"),
-            ]),
+        let (says, all, done) = (&texts.counts, self.steps.len() as u64, done.to_string());
+        let (done, are_open) = match self.is_agreed {
+            true => (says.messages(all, &done), says.not_sent(open.count)),
+            false => (says.steps(all, &done), says.not_done(open.count)),
         };
-        let not_done = match self.is_agreed {
-            true => ["not sent", "sin enviar"],
-            false => ["not done", "sin hacer"],
-        };
-        for (named, one, more) in [
-            (skipped, ["skipped", "saltado"], ["skipped", "saltados"]),
-            (
-                failed,
-                ["did not work", "no ha salido"],
-                ["did not work", "no han salido"],
-            ),
-            (open, not_done, not_done),
+        let mut parts = vec![done];
+        for (named, how_many) in [
+            (&skipped, says.skipped(skipped.count)),
+            (&failed, says.failed(failed.count)),
+            (&open, are_open),
         ] {
-            if let Some(which) = named.told(tongue) {
-                let what = tongue.pick(if named.count == 1 { one } else { more });
-                says += &format!(", {} {what}", named.count);
-                if is_over {
-                    says += &format!(": {which}");
-                }
+            match named.told(texts) {
+                Some(which) if is_over => parts.push(says.which(&how_many, &which)),
+                Some(_) => parts.push(how_many),
+                None => {}
             }
         }
-        says + "."
+        says.all(&texts.writing.commas(&parts))
     }
 }
 
@@ -642,10 +643,9 @@ fn together(lists: &[Plan]) -> Vec<Plan> {
 
 /// For the user: how all of these ended, which were for one request. `None`: there is nothing
 /// to count.
-pub fn count(lists: &[Plan], tongue: Tongue) -> Option<String> {
-    let counts = together(lists).into_iter().map(|list| list.count(tongue, true));
-    let counts: Vec<String> = counts.collect();
-    (!counts.is_empty()).then(|| counts.join(" "))
+pub fn count(lists: &[Plan], texts: &Texts) -> Option<String> {
+    let counts = together(lists).into_iter().map(|list| list.count(texts, true));
+    counts.reduce(|all, more| texts.writing.sentences(&all, &more))
 }
 
 /// For the model: the messages on these lists, which are over. They can have been one step of what
@@ -660,9 +660,6 @@ pub fn messages(over: &[Plan]) -> String {
         }
     }
 }
-
-/// How they go on with a list that was broken off.
-const SAY_GO_ON: [&str; 2] = ["Say “go on” and I go on from there.", "Di «sigue» y sigo por ahí."];
 
 /// What a model does when the list that is over had no room for more.
 const IF_MORE: &str = "If there are more, write those now";
@@ -695,6 +692,8 @@ pub struct BrokenOff {
     pub plan: Plan,
     /// What they said since they said yes to its messages, each time on a line of its own.
     pub since: String,
+    /// Who had theirs by then, and it does not say so: see [`Since::went_to`].
+    pub went_to: Vec<String>,
     /// The one that made room for it, and goes on after it.
     pub before: Option<Box<BrokenOff>>,
     /// Others that were for the same, and are over: they count at the end.
@@ -707,6 +706,10 @@ impl BrokenOff {
     pub fn hears(&mut self, since: &Since) {
         self.before.iter_mut().for_each(|before| before.hears(since));
         self.plan.hears(since);
+        self.goes_back();
+    }
+
+    fn goes_back(&mut self) {
         if self.plan.is_over()
             && let Some(before) = self.before.take()
         {
@@ -723,24 +726,88 @@ impl BrokenOff {
         }
     }
 
+    /// The lists of messages that they said yes to, here and on what goes on after it, also those
+    /// that are over.
+    fn messages(&self) -> impl Iterator<Item = &Plan> {
+        let all = successors(Some(self), |list| list.before.as_deref());
+        let lists = all.flat_map(|list| once(&list.plan).chain(&list.over));
+        lists.filter(|plan| plan.is_agreed)
+    }
+
+    /// Everybody on those, each of them once.
+    fn names(&self) -> Vec<&str> {
+        let mut names: Vec<&str> = self
+            .messages()
+            .flat_map(|plan| &plan.steps)
+            .filter_map(Step::who)
+            .collect();
+        names.sort_unstable();
+        names.dedup();
+        names
+    }
+
+    /// This one has theirs by it. Whoever writes another list can know more of the name, or less.
+    pub fn has_theirs(&self, who: &str) -> bool {
+        let is_it = |name: &str| {
+            let had = self.went_to.iter().map(String::as_str);
+            had.chain(self.messages().flat_map(Plan::have_theirs))
+                .any(|had| had == name)
+        };
+        who_is(who, &self.names()).is_some_and(is_it)
+    }
+
+    /// They said yes to a message for this one, and it has not gone out.
+    pub fn waits_for(&self, who: &str) -> bool {
+        let is_it = |name: &str| self.messages().flat_map(Plan::agreed).any(|open| open == name);
+        who_is(who, &self.names()).is_some_and(is_it)
+    }
+
+    /// They have taken this one off these messages themselves.
+    pub fn is_off(&self, who: &str) -> bool {
+        let steps = || self.messages().flat_map(|plan| &plan.steps);
+        // The model says why when it is the one that skips: see [`Plan::hears`].
+        let by_them = |step: &&Step| step.end == Some(End::Skipped(String::new()));
+        let is_it = |name: &str| steps().filter(by_them).filter_map(Step::who).any(|off| off == name);
+        who_is(who, &self.names()).is_some_and(is_it)
+    }
+
+    /// These get a message by another list now. If one of them is on the messages here, nobody goes
+    /// on with those, and what they were a part of stays. Who else had none yet. `None`: nobody is on
+    /// both.
+    pub fn gives_way_to(&mut self, readers: &[&str]) -> Option<Vec<String>> {
+        let is_one = |who: &str| who_is(who, readers).is_some();
+        let is_shared = self.plan.is_agreed && self.plan.steps.iter().filter_map(Step::who).any(is_one);
+        let mut have_none = is_shared.then(|| self.plan.gives_way(&self.went_to));
+        let of_before = self.before.as_mut().and_then(|before| before.gives_way_to(readers));
+        if let Some(more) = of_before {
+            have_none.get_or_insert_default().extend(more);
+        }
+        if let Some(before) = self.before.take_if(|before| before.plan.is_over()) {
+            let BrokenOff { plan, over, .. } = *before;
+            self.over.push(plan);
+            self.over.extend(over);
+        }
+        self.goes_back();
+        have_none.iter_mut().for_each(|all| all.retain(|who| !is_one(who)));
+        have_none
+    }
+
     /// They have said since that the others get none, or it can have been that: "only to Nora",
     /// "a los demás no". Then nobody knows whether these messages are still to go out.
     pub fn is_limited(&self) -> bool {
-        let all = successors(Some(self), |list| list.before.as_deref());
-        let agreed = all
-            .flat_map(|list| once(&list.plan).chain(&list.over))
-            .filter(|plan| plan.is_agreed);
-        let names: Vec<&str> = agreed.flat_map(|plan| &plan.steps).filter_map(Step::who).collect();
+        let names = self.names();
         let is_limit = |line| matches!(what_of_the_others(line, &names), Others::MayWait | Others::GetNone);
         self.since.lines().any(is_limit)
     }
 
     /// For the user: how far all of it got, and how it goes on.
-    pub fn told(&self, tongue: Tongue) -> String {
+    pub fn told(&self, texts: &Texts) -> String {
         let at_hand = successors(Some(self), |list| list.before.as_deref()).map(|list| &list.plan);
         let all: Vec<Plan> = self.over.iter().chain(at_hand).cloned().collect();
-        let counts = together(&all).into_iter().map(|list| list.count(tongue, false) + " ");
-        counts.collect::<String>() + tongue.pick(SAY_GO_ON)
+        let counts = together(&all).into_iter().map(|list| list.count(texts, false));
+        let all = counts.chain([texts.counts.go_on.to_owned()]);
+        all.reduce(|all, more| texts.writing.sentences(&all, &more))
+            .unwrap_or_default()
     }
 
     /// The messages that they had said yes to and nobody has yet, here and on what goes on
@@ -768,7 +835,7 @@ fn said(why: &str) -> Result<String, String> {
 /// stand together.
 #[derive(Default)]
 struct Named {
-    count: usize,
+    count: u64,
     by_reason: Vec<(String, Vec<String>)>,
 }
 
@@ -782,13 +849,16 @@ impl Named {
     }
 
     /// "5 (you said no) and 13 (it was so already)". `None`: there are none.
-    fn told(&self, tongue: Tongue) -> Option<String> {
-        let named = |(why, names): &(String, Vec<String>)| match why.is_empty() {
-            true => tongue.and(names),
-            false => format!("{} ({why})", tongue.and(names)),
+    fn told(&self, texts: &Texts) -> Option<String> {
+        let named = |(why, names): &(String, Vec<String>)| {
+            let names = texts.writing.and(names);
+            match why.is_empty() {
+                true => names,
+                false => texts.counts.because(&names, why),
+            }
         };
         let all: Vec<String> = self.by_reason.iter().map(named).collect();
-        (!all.is_empty()).then(|| tongue.and(&all))
+        (!all.is_empty()).then(|| texts.writing.and(&all))
     }
 }
 
@@ -807,8 +877,16 @@ pub fn plan(steps: &[&str], done: usize) -> Plan {
 
 #[cfg(test)]
 mod tests {
+    use dardo_language::ENGLISH;
+    use dardo_text::tongue::Tongue;
+
     use super::*;
     use crate::matching::{names_it, share_most};
+
+    /// In English and in Spanish.
+    fn both() -> [&'static Texts; 2] {
+        [ENGLISH, Tongue::SPANISH.texts()]
+    }
 
     fn write(list: &mut Plan, steps: &[&str]) -> Result<Vec<String>, String> {
         let steps: Vec<String> = steps.iter().map(|&step| step.into()).collect();
@@ -1128,8 +1206,8 @@ mod tests {
 
     #[test]
     fn the_user_hears_how_many_are_done_and_why_others_are_not() {
-        let count = |list: &Plan| [Tongue::English, Tongue::Spanish].map(|tongue| list.count(tongue, true));
-        assert_eq!(super::count(&[plan(&["Find it", "Send it"], 2)], Tongue::English), None);
+        let count = |list: &Plan| both().map(|texts| list.count(texts, true));
+        assert_eq!(super::count(&[plan(&["Find it", "Send it"], 2)], ENGLISH), None);
         let mut list = procedure(17, 17);
         assert_eq!(count(&list), ["17 of 17 steps done.", "17 de 17 pasos hechos."]);
         for (which, why) in [("5", "you said no"), ("13", "it was so already"), ("6", "you said no")] {
@@ -1228,7 +1306,7 @@ mod tests {
         assert_eq!(list.steps[3], Step::read("+4. Zoe: her boat"));
         assert!(list.whole().contains(". All of it, and these may go out:\n1. "));
         assert_eq!(
-            [Tongue::English, Tongue::Spanish].map(|tongue| list.count(tongue, true)),
+            both().map(|texts| list.count(texts, true)),
             [
                 "1 of 4 messages sent, 1 skipped: Ada (you said no), 2 not sent: Theo and Zoe.",
                 "1 de 4 mensajes enviados, 1 saltado: Ada (you said no), 2 sin enviar: Theo y Zoe.",
@@ -1247,7 +1325,7 @@ mod tests {
     fn since(said: &[&str]) -> Since {
         Since {
             said: said.join("\n"),
-            went_to: vec![],
+            ..Since::default()
         }
     }
 
@@ -1287,6 +1365,9 @@ mod tests {
             ),
             // Of these nobody knows more. The next message asks.
             (&["I told Theo myself"], &["Nora", "Theo", "Ada"]),
+            // In a row they are named as one.
+            (&["skip Nora, Theo and Ada"], &[]),
+            (&["a Nora, a Theo y a Ada no", "a Theo sí"], &["Theo"]),
         ] {
             let mut list = agreed(&["Nora: her talk", "Theo: his photo", "Ada: her post"]);
             assert_eq!(list.hears(&since(said)), left.len() < 3, "{said:?}");
@@ -1325,6 +1406,30 @@ mod tests {
         assert!(!steps.hears(&since(&["not to Theo"])));
     }
 
+    /// They said no to the question about his message. Nobody says such a name in words that are
+    /// understood.
+    #[test]
+    fn not_to_him_takes_him_off_whatever_his_name_is() {
+        for who in [
+            "Theo Lind",
+            "Baptiste",
+            "Los de la uni",
+            "Que no falte nadie",
+            "¿Cenamos?",
+            "❤️",
+        ] {
+            let mut list = agreed(&["Nora: her talk", &format!("{who}: his photo"), "Ada: her post"]);
+            let him = list.agreed().remove(1);
+            assert!(list.hears(&since(&["thanks", &not_to(&him)])), "{who}");
+            assert_eq!(list.agreed(), ["Nora", "Ada"], "{who}");
+        }
+        let mut list = agreed(&["Nora: her talk", "Theo: his photo", "Theo Lind: his boat"]);
+        assert!(list.hears(&since(&[&not_to("Theo")])));
+        assert_eq!(list.agreed(), ["Nora", "Theo Lind"], "that is another one");
+        assert!(list.hears(&since(&[&not_to("Theo"), "a Theo sí"])));
+        assert_eq!(list.agreed(), ["Nora", "Theo", "Theo Lind"]);
+    }
+
     /// "Nora" is the first name of the other one, too.
     #[test]
     fn who_shares_a_name_with_them_gets_theirs() {
@@ -1344,6 +1449,7 @@ mod tests {
         BrokenOff {
             asked: String::new(),
             since: String::new(),
+            went_to: vec![],
             plan,
             before: before.map(Box::new),
             over: vec![],
@@ -1355,7 +1461,7 @@ mod tests {
     fn of_one_that_was_broken_off_they_hear_how_far_it_got() {
         let mut steps = procedure(17, 4);
         steps.end(Some("9"), End::Skipped("you said no".into())).unwrap();
-        let told = |list: &BrokenOff| [Tongue::English, Tongue::Spanish].map(|tongue| list.told(tongue));
+        let told = |list: &BrokenOff| both().map(|texts| list.told(texts));
         let list = broken_off(steps, None);
         let both = [
             "4 of 17 steps done, 1 skipped. Say “go on” and I go on from there.",
@@ -1403,9 +1509,43 @@ mod tests {
         assert_eq!((list.asked.as_str(), &list.plan), ("close the shop", &procedure(3, 1)));
         assert!(list.before.is_none() && list.unsent().is_none());
         assert_eq!(
-            list.told(Tongue::English),
+            list.told(ENGLISH),
             "1 of 3 steps done. 1 of 3 messages sent, 2 skipped. Say “go on” and I go on from there."
         );
+    }
+
+    /// They change something, and another model writes the messages again. It may know more of a
+    /// name.
+    #[test]
+    fn a_list_for_one_of_them_takes_the_place_of_the_messages_and_of_nothing_else() {
+        // They were a step of the procedure, or that came in the middle of them.
+        for is_at_hand in [true, false] {
+            let mut to_two = agreed(&["Nora Blum: her talk", "Theo: his photo", "Ada: her post"]);
+            tick(&mut to_two);
+            let mut list = match is_at_hand {
+                true => broken_off(to_two, Some(broken_off(procedure(3, 1), None))),
+                false => broken_off(procedure(3, 1), Some(broken_off(to_two, None))),
+            };
+            assert!(list.has_theirs("Nora") && list.has_theirs("Nora Blum") && !list.has_theirs("Theo"));
+            assert!(list.waits_for("Ada") && list.waits_for("Theo Lind") && !list.waits_for("Nora"));
+            assert!(!list.has_theirs("Zoe") && !list.waits_for("Zoe"));
+            assert_eq!(list.gives_way_to(&["Zoe", "Bob"]), None);
+            assert_eq!(list.unsent().unwrap().readers(), ["Theo", "Ada"]);
+            assert_eq!(list.gives_way_to(&["Theo Lind", "Zoe"]), Some(vec!["Ada".into()]));
+            assert_eq!((&list.plan, list.unsent()), (&procedure(3, 1), None));
+            assert!(
+                list.before.is_none() && list.has_theirs("Nora"),
+                "hers counts at the end"
+            );
+        }
+        // It went out, and nobody has ticked it.
+        let mut list = BrokenOff {
+            went_to: vec!["Theo".into()],
+            ..broken_off(agreed(&["Nora: her talk", "Theo: his photo", "Ada: her post"]), None)
+        };
+        assert!(list.has_theirs("Theo") && !list.has_theirs("Nora"));
+        assert_eq!(list.gives_way_to(&["Nora"]), Some(vec!["Ada".into()]));
+        assert!(list.plan.is_over());
     }
 
     #[test]

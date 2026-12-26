@@ -1,6 +1,7 @@
 //! Apple's symbols, in a colour of ours.
 
 use block2::RcBlock;
+use dardo_stage::upright;
 use objc2::rc::Retained;
 use objc2_app_kit::{
     NSCompositingOperation, NSFontWeightMedium, NSImage, NSImageSymbolConfiguration, NSRectFillUsingOperation,
@@ -36,5 +37,6 @@ pub fn put(symbol: &Retained<NSImage>, ink: Shade, area: NSRect) {
         NSRectFillUsingOperation(area, NSCompositingOperation::SourceIn);
         true.into()
     });
-    NSImage::imageWithSize_flipped_drawingHandler(size, false, &draw).drawInRect(place);
+    let picture = NSImage::imageWithSize_flipped_drawingHandler(size, false, &draw);
+    upright(place, || picture.drawInRect(place));
 }

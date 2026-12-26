@@ -671,6 +671,9 @@ mod tests {
                 row.before,
                 row.fillers,
                 row.pays,
+                row.yes_to_all,
+                row.ask_no_more,
+                row.ask_first,
             ];
             for way in cells.iter().flat_map(|cell| cell.split('|')) {
                 assert_eq!(in_english(way), Vec::<String>::new(), "“{way}” in {:?}", row.language);
@@ -679,6 +682,12 @@ mod tests {
                 let goes_on = |read: &String| GOES_ON.iter().any(|order| read.ends_with(order));
                 let read = in_english(way);
                 assert!(read.iter().all(goes_on), "“{way}” is {read:?} in {:?}", row.language);
+            }
+            // A yes to what sends, and the order for it when nothing waits.
+            for way in row.sends.split('|') {
+                let sends = |read: &String| SENDS.iter().any(|order| read.ends_with(order));
+                let read = in_english(way);
+                assert!(read.iter().all(sends), "“{way}” is {read:?} in {:?}", row.language);
             }
         }
         for (order, way) in every_way() {

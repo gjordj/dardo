@@ -2,8 +2,8 @@
 //! under each click, or its button stays grey. Each time it can be another line, so
 //! [`Circles`](crate::Circles) sees none.
 
+use dardo_language::gave_up;
 use dardo_protocol::NotDone;
-use dardo_text::tongue::Tongue;
 
 use crate::refusal::NO_FIELD;
 
@@ -80,37 +80,16 @@ impl Obstacle {
     }
 
     /// For the user, when nobody goes on.
-    pub fn told(self, tongue: Tongue) -> &'static str {
-        tongue.pick(match self {
-            Obstacle::Moves => [
-                "What I want to press keeps moving or is gone, so I stopped.",
-                "Lo que quiero pulsar no deja de moverse o ya no está, así que lo dejo.",
-            ],
-            Obstacle::IsGrey => [
-                "What I have to press stays grey, so I stopped.",
-                "Lo que tengo que pulsar sigue en gris, así que lo dejo.",
-            ],
-            Obstacle::IsMissing => [
-                "I do not find what I need there, so I stopped.",
-                "No encuentro ahí lo que necesito, así que lo dejo.",
-            ],
-            Obstacle::TakesNoText => [
-                "The text that I write does not get into its field, so I stopped.",
-                "El texto que escribo no entra en su casilla, así que lo dejo.",
-            ],
-            Obstacle::StaysThere => [
-                "The text does not go out of its field, so I stopped.",
-                "El texto no sale de su casilla, así que lo dejo.",
-            ],
-            Obstacle::NeverComes => [
-                "What I was waiting for did not come, so I stopped.",
-                "Lo que esperaba no ha llegado, así que lo dejo.",
-            ],
-            Obstacle::Other => [
-                "Nothing that I tried there worked, so I stopped.",
-                "Nada de lo que he probado ahí ha funcionado, así que lo dejo.",
-            ],
-        })
+    pub fn told(self, says: &gave_up::Texts) -> &'static str {
+        match self {
+            Obstacle::Moves => says.moves,
+            Obstacle::IsGrey => says.is_grey,
+            Obstacle::IsMissing => says.is_missing,
+            Obstacle::TakesNoText => says.takes_no_text,
+            Obstacle::StaysThere => says.stays_there,
+            Obstacle::NeverComes => says.never_comes,
+            Obstacle::Other => says.nothing_works,
+        }
     }
 }
 
@@ -185,9 +164,8 @@ mod tests {
         assert_eq!(ends(&"+++++++++++v".repeat(4)), [None, None]);
     }
 
-    /// In plain words, and never those of the line: they can be private.
     #[test]
-    fn they_hear_what_was_in_the_way() {
+    fn a_line_says_what_was_in_the_way() {
         for (why, by) in [
             ("stale_target", Obstacle::Moves),
             ("element_disabled: \"Continue\" is greyed out", Obstacle::IsGrey),
@@ -199,8 +177,6 @@ mod tests {
             ("window_went_away: it closed", Obstacle::Other),
         ] {
             assert_eq!(Obstacle::of(why), by, "{why}");
-            let [english, spanish] = [Tongue::English, Tongue::Spanish].map(|tongue| by.told(tongue));
-            assert!(english.ends_with(", so I stopped.") && spanish.ends_with(", así que lo dejo."));
         }
     }
 }

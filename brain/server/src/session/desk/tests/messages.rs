@@ -575,7 +575,19 @@ async fn typed(then: &[&str], next: &str, replies: &[&str]) -> (World, Rc<Script
 
 /// The same. `first`: what the model writes until she has it.
 async fn typed_after(first: &[&str], then: &[&str], next: &str, replies: &[&str]) -> (World, Rc<ScriptedModel>) {
-    let terms = json!({"mode": "drive", "confirmations": false, "capabilities": ["ax.focus", "countdown"]});
+    typed_in(&json!({"confirmations": false}), first, then, next, replies).await
+}
+
+/// The same. `way`: how they hear of things.
+async fn typed_in(
+    way: &Value,
+    first: &[&str],
+    then: &[&str],
+    next: &str,
+    replies: &[&str],
+) -> (World, Rc<ScriptedModel>) {
+    let mut terms = json!({"mode": "drive", "capabilities": ["ax.focus", "countdown"]});
+    terms.as_object_mut().unwrap().extend(way.as_object().unwrap().clone());
     let world = World::with(terms, ScriptedModel::new([""; 0]), judged_by_words());
     let model = ScriptedModel::new(first.iter().chain(replies).copied());
     world.services.kept.replace(Some(model.clone()));
@@ -607,6 +619,33 @@ async fn typed_after(first: &[&str], then: &[&str], next: &str, replies: &[&str]
 /// How many messages went out.
 fn went_out(world: &World) -> usize {
     world.app.lines().iter().filter(|line| *line == "press return").count()
+}
+
+/// A conversation has handed that over, and the model that does it writes these. The app says what
+/// is where it clicks, so a text that is left in a chat sends nothing by that.
+async fn handed_over(replies: &[&str]) -> (World, Rc<dyn Desk>, Rc<ScriptedModel>, Delegated) {
+    let can = ["ax.focus", "ax.at", "countdown"];
+    let terms = json!({"mode": "drive", "confirmations": false, "capabilities": can});
+    let (world, live) = world(terms, judged_by_words());
+    let desk = desk(&world, &live).await;
+    let model = ScriptedModel::new(replies.iter().copied());
+    world.services.kept.replace(Some(model.clone()));
+    world.app.says_yes.set(true);
+    world.app.there.replace(Some(named("AXRow", "Ada")));
+    desk.tell(heard("tell each of them that I moved", false));
+    let job = desk.delegate("tell each of them that I moved").unwrap();
+    (world, desk, model, job)
+}
+
+/// Each click brings the chat of the next one.
+async fn chats_open(world: &World, who: &[&str]) {
+    for who in who {
+        while world.app.clicked.borrow().is_some() {
+            sleep(Duration::from_millis(1)).await;
+        }
+        let chat = named("AXTextArea", &format!("Type a message to {who}"));
+        world.app.clicked.replace(Some(chat));
+    }
 }
 
 /// The real model wrote a list of its own next to theirs, and all of it in one reply.
@@ -660,6 +699,94 @@ async fn a_job_hears_whom_they_take_off_in_the_conversation() {
         );
         assert_eq!(went_out(&world), 2, "{words}");
         assert_eq!(world.app.values("confirm.request", "summary"), [ASKS], "{words}");
+    }
+}
+
+/// These take nobody off by a name, and it would write to the next one without them.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn a_job_hears_what_they_say_of_those_who_have_none() {
+    for (words, hears_it) in [
+        ("solo a Nora", true),
+        ("I told Theo myself", true),
+        ("did Theo call?", false),
+        ("gracias", false),
+    ] {
+        let replies = [TO_THREE, SENDS, "tick 1\nshow 3000\nshow 3000", "DONE"];
+        let (world, desk, model, _job) = handed_over(&replies).await;
+        chats_open(&world, &["Nora"]).await;
+        while model.turns() < 3 {
+            sleep(Duration::from_millis(50)).await;
+        }
+        sleep(Duration::from_millis(500)).await;
+        desk.tell(heard(words, true));
+        sleep(Duration::from_secs(20)).await;
+        let read = model.prompt(3);
+        assert_eq!(read.contains(words), hears_it, "{read}");
+        assert_eq!(went_out(&world), 1, "{words}");
+    }
+}
+
+/// The text for Theo stands in his chat when they begin to say something, and it can be that he
+/// gets none. Then it is only his that does not go out.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn no_message_of_a_list_goes_out_while_they_talk() {
+    let second = Duration::from_secs(1);
+    for (says, with_the_keys, to_theo) in [
+        // They say nothing, and it goes as it always does.
+        (None, false, true),
+        (Some("gracias"), false, true),
+        (Some("gracias"), true, true),
+        (Some("a Theo no"), false, false),
+        (Some("don't send it to Theo"), true, false),
+        // Nobody ever hears what it was.
+        (Some(""), false, true),
+    ] {
+        let next = |n: usize| format!("tick {n}\n{SENDS}");
+        let to_ada = if to_theo { next(2) } else { SENDS.to_owned() };
+        let replies = [TO_THREE, SENDS, &next(1), &to_ada, "tick 3\nDONE"];
+        let (world, desk, _model, _job) = handed_over(&replies).await;
+        let client = &world.place.client;
+        let they = async {
+            while world.app.lines().len() < 5 {
+                sleep(Duration::from_millis(1)).await;
+            }
+            match with_the_keys {
+                true => drop(client.begins()),
+                false if says.is_some() => desk.tell(News::Talking(true)),
+                false => {}
+            }
+            sleep(second * 2).await;
+            let is_out = went_out(&world) > 1;
+            assert_eq!(is_out, says.is_none(), "{says:?}: they are talking");
+            match says {
+                Some("") => {
+                    sleep(second * 19 / 10).await;
+                    assert_eq!(went_out(&world), 1, "four seconds are not over");
+                }
+                Some(words) if with_the_keys => {
+                    client.falls_silent();
+                    let said = json!({"text": words, "spoken": true});
+                    world.say("input.text.append", said).await;
+                }
+                Some(words) => {
+                    desk.tell(News::Talking(false));
+                    desk.tell(heard(words, true));
+                }
+                None => {}
+            }
+            sleep(second).await;
+        };
+        let all = join(they, chats_open(&world, &["Nora", "Theo", "Ada"]));
+        timeout(second * 60, all).await.unwrap();
+        sleep(second * 20).await;
+        let to_one: Vec<&str> = SENDS.lines().collect();
+        let to_him = if to_theo { &to_one[..] } else { &to_one[..2] };
+        assert_eq!(
+            world.app.lines(),
+            [&to_one[..], to_him, &to_one].concat(),
+            "{says:?}, {with_the_keys}"
+        );
+        assert_eq!(world.app.values("confirm.request", "summary"), [ASKS], "{says:?}");
     }
 }
 
@@ -729,6 +856,69 @@ async fn who_wants_to_be_asked_about_each_is_asked_after_a_stop() {
     let (world, _) = typed(&["ask me before each one", "stop", "go on"], "Theo", &replies).await;
     let questions = world.app.values("confirm.request", "summary");
     assert_eq!(questions, [ASKS, "Send the message to “Theo”?"]);
+}
+
+/// They type a change when Nora has hers. That is a request of its own, and its model writes all of
+/// the list again.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn nobody_gets_two_because_they_typed_a_change() {
+    let first = [TO_THREE, SENDS, "tick 1\nshow 3000\nshow 3000"];
+    let to_two = "messages \"Theo: in English\" \"Ada: in English\"";
+    for (way, asks) in [
+        (json!({"confirmations": false}), true),
+        (json!({"confirmations": false, "ultra_fast": true}), false),
+    ] {
+        for words in ["better in English", "And say that it is by the station"] {
+            for (replies, is_told, asked, sent) in [
+                (&[TO_THREE, to_two, SENDS, "DONE"][..], true, 2, 2),
+                (&[to_two, SENDS, "DONE"], false, 2, 2),
+                // It has looked, and she is to get another one.
+                (&[TO_THREE, TO_THREE, "DONE"], true, 3, 1),
+            ] {
+                let (world, model) = typed_in(&way, &first, &[words], "Theo", replies).await;
+                let told = model.prompt(first.len() + 1);
+                let hers = "these had theirs already for what they asked: Nora. ";
+                assert_eq!(told.contains(hers), is_told, "{words}: {told}");
+                let again = format!("{asked} messages. Shall I send them?");
+                let questions = if asks { vec![ASKS.to_owned(), again] } else { vec![] };
+                let was_asked = world.app.values("confirm.request", "summary");
+                assert_eq!(was_asked, questions, "{words}, {way}");
+                assert_eq!(went_out(&world), sent, "{words}, {way}");
+            }
+        }
+    }
+}
+
+/// In some apps every chat has the same field. The model leaves Theo out in its head and writes to
+/// Ada, and as far as anybody knows that is his.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn a_tick_says_whose_message_it_was_where_the_chat_did_not() {
+    const OPENS: &str = "click 10 10";
+    const WRITES: &str = "type \"I live by the station now.\"\npress return";
+    let next = format!("tick 1\n{OPENS}");
+    // The model says of Theo that it leaves him out, or that his chat was not to be found.
+    for (his, count) in [
+        ("skip", "2 of 3 messages sent, 1 skipped: Theo (no chat)."),
+        ("failed", "2 of 3 messages sent, 1 did not work: Theo (no chat)."),
+    ] {
+        let ends = format!("{his} 2 \"no chat\"\ntick 3\nDONE");
+        let terms = json!({"mode": "drive", "confirmations": false, "capabilities": ["ax.focus", "countdown"]});
+        let world = World::with(terms, ScriptedModel::new([""; 0]), judged_by_words());
+        let model = ScriptedModel::new([TO_THREE, OPENS, WRITES, &next, WRITES, "tick", &ends]);
+        world.services.kept.replace(Some(model.clone()));
+        world.app.says_yes.set(true);
+        world.app.clicked.replace(Some(named("AXTextArea", "Write a message")));
+        let words = json!({"text": "tell each of them that I moved"});
+        world.say("input.text.append", words).await;
+        sleep(Duration::from_secs(30)).await;
+        let told = model.prompt(6);
+        let whose = "nothing there said who got that one: write tick and its number";
+        assert!(told.contains(whose), "{told}");
+        assert_eq!(went_out(&world), 2, "{told}");
+        assert_eq!(world.app.values("confirm.request", "summary"), [ASKS], "{told}");
+        let told = world.app.values("say", "text").pop().unwrap();
+        assert!(told.starts_with(count), "{told}");
+    }
 }
 
 /// That asks for nothing, so it is no request of its own. The model has to hear it all the same.
@@ -869,6 +1059,175 @@ async fn a_no_to_one_of_them_is_none_to_the_others() {
         chats.world.app.says_yes.set(true);
         assert!(chats.sends_to("Ada").await.contains("(ok"), "{words}");
         assert_eq!(chats.questions().len(), 1 + asks, "{words}: {:?}", chats.questions());
+    }
+}
+
+/// Nobody asks them about it "At once", so the model has to look whether that one is still to get
+/// it. In the other ways it asks by itself.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn whoever_they_speak_of_is_looked_at_twice_where_nothing_asks() {
+    let to = ["Nora", "Theo", "Ada"];
+    let is_asked_about =
+        |chats: &Chats, who: &str| -> bool { chats.questions().iter().any(|question| question.contains(who)) };
+    for (terms, is_at_once) in [
+        (json!({"confirmations": false, "ultra_fast": true}), true),
+        (
+            json!({"confirmations": false, "ultra_fast": true, "sends": false}),
+            false,
+        ),
+        (json!({"confirmations": false}), false),
+        (json!({"sends": false}), false),
+        (json!({}), false),
+    ] {
+        for (words, spoken_of) in [
+            ("Solo a Nora", &to[1..]),
+            ("I told Theo myself", &to[1..2]),
+            ("Wait with Theo's", &to[1..2]),
+            ("Gracias", &[]),
+        ] {
+            let chats = Chats::with(&terms, "tell each of them that I moved", &to).await;
+            chats.world.app.says_yes.set(true);
+            assert_eq!(chats.wants(Before::Unasked).await, Ok(()), "{terms}");
+            assert!(chats.sends_to("Nora").await.ends_with("(ok)"), "{terms}");
+            chats.ticks();
+            chats.desk.tell(heard(words, true));
+            for who in &to[1..] {
+                let is_held_back = spoken_of.contains(who);
+                let sent = chats.sends_to(who).await;
+                let looks = sent.contains("second look");
+                assert_eq!(looks, is_held_back && is_at_once, "{words}, {terms}: {sent}");
+                if looks {
+                    let sent = chats.act("press return").await;
+                    assert!(sent.ends_with("(ok)"), "{words}: {sent}");
+                }
+                let asks = is_asked_about(&chats, who);
+                assert_eq!(asks, is_held_back && !is_at_once, "{words}, {terms}: {who}");
+                chats.ticks();
+            }
+            assert_eq!(went_out(&chats.world), 3, "{words}, {terms}");
+        }
+    }
+    // "Yes to all" makes that of the default way, for the rest of it.
+    let chats = Chats::agreed().await;
+    assert!(chats.sends_to("Nora").await.ends_with("(ok)"));
+    chats.ticks();
+    chats.desk.tell(heard("Solo a Nora", true));
+    let answers = async {
+        sleep(Duration::from_secs(1)).await;
+        chats.says("Sí a todo.");
+    };
+    let (sent, ()) = join(chats.sends_to("Theo"), answers).await;
+    assert!(sent.contains("(ok"), "{sent}");
+    chats.ticks();
+    let sent = chats.sends_to("Ada").await;
+    assert!(sent.contains("second look"), "{sent}");
+    assert!(chats.act("press return").await.ends_with("(ok)"));
+    assert!(is_asked_about(&chats, "Theo") && !is_asked_about(&chats, "Ada"));
+}
+
+/// His text stands in a chat that does not say whose it is, and he is off the list by now.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn what_was_written_for_one_who_is_off_goes_to_nobody_without_a_look() {
+    let at_once = json!({"confirmations": false, "ultra_fast": true});
+    let words = "tell each of them that I moved";
+    let chats = Chats::with(&at_once, words, &["Theo", "Nora", "Ada"]).await;
+    assert_eq!(chats.wants(Before::Unasked).await, Ok(()));
+    let chat = named("AXTextArea", "Write a message");
+    chats.world.app.clicked.replace(Some(chat));
+    assert!(chats.act("click 10 10").await.contains("(ok"));
+    chats.looks();
+    let wrote = chats.act("type \"I live by the station now.\"").await;
+    assert!(wrote.ends_with("(ok)"), "{wrote}");
+    chats.desk.tell(heard("a Theo no", true));
+    let since = chats.desk.since_their_yes();
+    assert!(chats.list.borrow_mut().hears(&since));
+    chats.shows();
+    let sent = chats.act("press return").await;
+    assert!(sent.contains("second look"), "{sent}");
+    assert_eq!(went_out(&chats.world), 0);
+}
+
+/// Nora has hers, they have spoken of Theo, and his text stands in his chat. The app says what is
+/// where the model clicks, so that is no reason to ask when it goes on from there.
+async fn at_theos_chat() -> Chats {
+    let terms = json!({"confirmations": false, "capabilities": ["ax.focus", "ax.at", "countdown"]});
+    let to = ["Nora", "Theo", "Ada"];
+    let chats = Chats::with(&terms, "tell each of them that I moved", &to).await;
+    chats.world.app.there.replace(Some(named("AXRow", "Ada")));
+    assert_eq!(chats.asks("yes").await, Ok(()));
+    assert!(chats.sends_to("Nora").await.ends_with("(ok)"));
+    chats.ticks();
+    chats.desk.tell(heard("I told Theo myself", true));
+    assert!(chats.writes_to("Theo").await.ends_with("(ok)"));
+    chats
+}
+
+/// "Send the message to “Theo”?" They say no to a job, click on it, or say it to the conversation
+/// that asked, which drops its line as soon as they talk. That is "not to him".
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn a_no_to_the_message_for_one_of_them_takes_that_one_off() {
+    let second = Duration::from_secs(1);
+    for how in ["to a job", "a click", "to whoever talks with them"] {
+        let chats = at_theos_chat().await;
+        let sends = chats.act("press return");
+        if how == "to whoever talks with them" {
+            assert!(timeout(second, sends).await.is_err(), "it asks");
+            chats.desk.tell(News::HeldBack);
+            chats.desk.tell(heard("No.", true));
+            // Nobody waits for that line any more, and it ends by itself.
+            sleep(second).await;
+        } else {
+            let says_no = async {
+                sleep(second).await;
+                if how == "to a job" {
+                    return chats.says("No.");
+                }
+                let asked = chats.world.app.heard("confirm.request").pop().unwrap();
+                let no = json!({"confirm_id": asked["confirm_id"], "approved": false});
+                chats.world.say("confirm.reply", no).await;
+            };
+            let (sends, ()) = join(sends, says_no).await;
+            assert!(sends.contains("not confirmed"), "{how}: {sends}");
+        }
+        let hears = || chats.list.borrow_mut().hears(&chats.desk.since_their_yes());
+        assert!(hears(), "{how}");
+        assert_eq!(chats.list.borrow().got_none(), ["Theo"], "{how}");
+        chats.shows();
+        let again = chats.act("press return").await;
+        assert!(
+            again.contains("(refused: ") && again.contains("\"Theo\""),
+            "{how}: {again}"
+        );
+        assert!(chats.sends_to("Ada").await.ends_with("(ok)"), "{how}");
+        assert_eq!(chats.questions(), [ASKS, "Send the message to “Theo”?"], "{how}");
+        // They think again, and nobody has ticked hers yet.
+        chats.desk.tell(heard("a Theo sí", true));
+        assert!(hears(), "{how}");
+        assert_eq!(chats.list.borrow().agreed(), ["Theo", "Ada"], "{how}");
+    }
+}
+
+/// That is about all that goes on, as far as anybody knows.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn a_no_that_says_more_holds_all_of_them_back() {
+    for words in ["No, espera.", "not yet", "todavía no"] {
+        let chats = at_theos_chat().await;
+        let says_no = async {
+            sleep(Duration::from_secs(1)).await;
+            chats.says(words);
+        };
+        let (sends, ()) = join(chats.act("press return"), says_no).await;
+        assert!(sends.contains("not confirmed"), "{words}: {sends}");
+        let since = chats.desk.since_their_yes();
+        assert!(!chats.list.borrow_mut().hears(&since), "{words}: nobody is off");
+        assert_eq!(chats.list.borrow().agreed(), ["Theo", "Ada"], "{words}");
+        chats.world.app.says_yes.set(true);
+        for who in ["Theo", "Ada"] {
+            let asked = chats.questions().len();
+            assert!(chats.sends_to(who).await.contains("(ok"), "{words}: {who}");
+            assert!(chats.questions().len() > asked, "{words}: {who}");
+            chats.ticks();
+        }
     }
 }
 

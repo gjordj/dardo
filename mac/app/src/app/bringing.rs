@@ -8,6 +8,7 @@ use futures_util::stream::once;
 use super::{App, Errand, then};
 use crate::claude::{Claude, Missing};
 use crate::notice::Notice;
+use crate::ports::Why;
 use crate::view::{Fix, Problem};
 
 impl App {
@@ -38,7 +39,7 @@ impl App {
     }
 
     /// `next`: once it is done.
-    fn wait_for_claude(&mut self, step: LocalBoxFuture<'static, Result<(), String>>, next: fn(&mut App)) {
+    fn wait_for_claude(&mut self, step: LocalBoxFuture<'static, Result<(), Why>>, next: fn(&mut App)) {
         let Some(thinker) = &self.thinker else { return };
         let (brains, config) = (self.ports.brains.clone(), thinker.config.clone());
         self.trouble = None;
@@ -70,7 +71,7 @@ impl App {
         (missing.is_some() || was_missing).then(|| Claude {
             missing,
             comes: missing.is_some() && self.claude_comes(),
-            trouble: trouble.map(|(_, why)| why.clone()),
+            trouble: trouble.map(|(_, why)| why(self.shown())),
         })
     }
 

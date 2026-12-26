@@ -17,8 +17,6 @@ use super::jobs::Job;
 use super::planning::Wanted;
 use super::working::Working;
 
-/// Who asks, when it says no name.
-const SOMEBODY: &str = "Another program";
 /// Of a name, in characters. The user reads it before each request.
 const MAX_NAME: usize = 40;
 const BUSY: &str = "Dardo still does something else. Try again when that is over.";
@@ -65,7 +63,8 @@ impl Session {
         let until = within.and_then(|within| Instant::now().checked_add(Duration::from_secs(within)));
         match call {
             Call::Do { request } => {
-                let who = name(who.as_deref().unwrap_or_default());
+                let who = who.as_deref().and_then(name);
+                let who = who.unwrap_or_else(|| self.place.texts().orders.another_program.to_owned());
                 let job = self.take_on(&who, request, until, news).await?;
                 Ok(self.follow(job, until, news).await)
             }
@@ -178,12 +177,12 @@ async fn before<T>(until: Option<Instant>, work: impl Future<Output = T>) -> Opt
 }
 
 /// What the user reads. Anybody can say any name, so nothing in it looks like the
-/// end of one.
-fn name(said: &str) -> String {
+/// end of one. `None`: it is none.
+fn name(said: &str) -> Option<String> {
     let is_of_a_name = |letter: char| letter.is_alphanumeric() || "-_.()+&'".contains(letter);
     let letters = said
         .chars()
         .map(|letter| if is_of_a_name(letter) { letter } else { ' ' });
     let name = on_one_line(&letters.collect::<String>(), MAX_NAME);
-    if name.is_empty() { SOMEBODY.into() } else { name }
+    (!name.is_empty()).then_some(name)
 }

@@ -11,6 +11,7 @@ const LIVE: Situation = Situation {
     now: 100.0,
     last: None,
     overheard: true,
+    speaks: None,
     numbers: true,
     open: &[],
     apps: &[],
@@ -1102,7 +1103,7 @@ fn nobody_ends_with_a_word_that_needs_another() {
         "Type we need to talk about the, um.",
         "Type I will send you the, ah.",
     ] {
-        assert!(is_unfinished(said), "{said}");
+        assert!(is_unfinished(said, None), "{said}");
         assert_eq!(recognize(said, &LIVE), None, "{said}");
     }
     for said in [
@@ -1120,7 +1121,7 @@ fn nobody_ends_with_a_word_that_needs_another() {
         "",
         "…",
     ] {
-        assert!(!is_unfinished(said), "{said}");
+        assert!(!is_unfinished(said, None), "{said}");
     }
 }
 

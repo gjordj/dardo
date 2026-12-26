@@ -35,7 +35,7 @@ async fn nothing_runs_or_shows_until_the_user_has_finished() {
         assert!(timeout(Duration::from_secs(9), work.as_mut()).await.is_err());
         assert!(world.desk.lines.borrow().is_empty() && world.desk.news.borrow().is_empty());
         sure.set(()).unwrap();
-        let problems = usize::from(work.await.problem(Tongue::English).is_some());
+        let problems = usize::from(work.await.problem(ENGLISH).is_some());
         let (lines, news) = (world.desk.lines.take(), world.desk.news.take());
         assert_eq!(lines.len() + news.len() + problems, 1, "{lines:?} {news:?}");
     }

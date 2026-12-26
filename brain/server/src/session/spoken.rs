@@ -113,7 +113,7 @@ impl Spoken {
                 // With the reason, which they do not read on the card.
                 Answer::Failed(problem) => self.fails(&problem.to_string()),
                 _ => {
-                    let problem = answer.problem(self.place.tongue());
+                    let problem = answer.problem(self.place.texts());
                     self.fails(&problem.map_or("".into(), |problem| problem.to_string()));
                 }
             },

@@ -64,6 +64,11 @@ pub fn rstrip(s: &str) -> &str {
     s.trim_end_matches(is_space)
 }
 
+/// The sentence without the full stop at its end, as it stands alone on a card.
+pub fn without_stop(s: &str) -> &str {
+    rstrip(s).trim_end_matches(['.', '。', '।', '۔'])
+}
+
 /// The words between white space.
 pub fn split(s: &str) -> Vec<&str> {
     s.split(is_space).filter(|part| !part.is_empty()).collect()

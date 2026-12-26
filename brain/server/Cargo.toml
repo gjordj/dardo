@@ -11,6 +11,7 @@ dardo-data.workspace = true
 dardo-gate.workspace = true
 dardo-instant.workspace = true
 dardo-kernel.workspace = true
+dardo-language.workspace = true
 dardo-lines.workspace = true
 dardo-live.workspace = true
 dardo-picture.workspace = true

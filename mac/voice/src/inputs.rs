@@ -14,15 +14,12 @@ use crate::core_audio::{
     DEFAULT_INPUT, DEVICES, FORMAT, ID, INPUT_STREAMS, Listener, NAME, Object, SYSTEM, TRANSPORT, check,
 };
 use crate::lid;
-use crate::microphone::{Bell, Inputs, Line};
+use crate::microphone::{Bell, Inputs, Line, Lost};
 use crate::ring::Ring;
 
 /// The brain gets so many pieces of sound in a second. Waking up more often
 /// is of no use.
 const PIECES: u32 = 25;
-
-/// Why none opens on a Mac that has none, such as a Mac mini.
-pub const NO_MICROPHONE: &str = "there is no microphone";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Input {
@@ -76,13 +73,9 @@ pub struct Device {
 impl Inputs for CoreAudio {
     type Device = Device;
 
-    fn open(&self, input: Option<&str>, bell: &Bell) -> Result<Line<Device>, String> {
-        let device = find(input).ok_or(NO_MICROPHONE)?;
-        let stream = device
-            .list(&INPUT_STREAMS)
-            .first()
-            .copied()
-            .ok_or("the microphone is gone")?;
+    fn open(&self, input: Option<&str>, bell: &Bell) -> Result<Line<Device>, Lost> {
+        let device = find(input).ok_or(Lost::NoMicrophone)?;
+        let stream = device.list(&INPUT_STREAMS).first().copied().ok_or(Lost::Gone)?;
         let changed = || {
             let bell = bell.clone();
             move || bell.changed()
@@ -92,7 +85,7 @@ impl Inputs for CoreAudio {
             Listener::new(SYSTEM, &DEVICES, changed()),
             Listener::new(stream, &FORMAT, changed()),
         ];
-        let rate = rate(stream).ok_or("the microphone gives sound in a format of its own")?;
+        let rate = rate(stream).ok_or(Lost::Strange)?;
         // Room for a second: this thread is never that late.
         let ring = Arc::new(Ring::new(rate as usize));
         let io = Io::start(device, hear(ring.clone(), bell.clone(), (rate / PIECES) as usize))?;
@@ -195,18 +188,18 @@ struct Io {
 }
 
 impl Io {
-    fn start(device: Object, hear: Block) -> Result<Io, String> {
-        const REFUSED: &str = "the microphone does not open";
+    fn start(device: Object, hear: Block) -> Result<Io, Lost> {
+        let check = |status| check(status, "refused").map_err(Lost::Shut);
         let mut id = None;
         // SAFETY: the block may run on any thread, and Core Audio holds it
         // until its id is destroyed.
         let made = unsafe {
             AudioDeviceCreateIOProcIDWithBlock(NonNull::from(&mut id), device.0, None, RcBlock::as_ptr(&hear))
         };
-        check(made, REFUSED)?;
+        check(made)?;
         let io = Io { device, id };
         // SAFETY: the id is of this device.
-        check(unsafe { AudioDeviceStart(device.0, id) }, REFUSED)?;
+        check(unsafe { AudioDeviceStart(device.0, id) })?;
         Ok(io)
     }
 }

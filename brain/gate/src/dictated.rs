@@ -10,7 +10,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 
 use crate::effect::Effect;
-use crate::spoken::{pattern, plain, word};
+use crate::spoken::{pattern, plain, whole, word};
 use crate::word_tables as tables;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -42,7 +42,7 @@ impl Text {
         let own = if WRITES.replace(order[0], "").is_empty() { 2 } else { 1 };
         let behind = order.get(own..).unwrap_or_default();
         let goes = before.iter().chain(behind).any(|part| sends(part)) || behind.iter().any(|part| presses(part));
-        if goes || is_for_somebody(order[0], &order[1..].join(" ")) {
+        if goes || is_for_somebody(order[0], &order[1..].join(" ")) || is_for_somebody_there(line) {
             return Text::GoesOut;
         }
         Text::Stays([before, behind].concat().join(" "))
@@ -65,6 +65,19 @@ pub(crate) fn words(text: &str) -> impl Iterator<Item = &str> {
 
 /// An order to write, up to what is written.
 pub(crate) static WRITES: LazyLock<Regex> = LazyLock::new(|| begins(tables::BEFORE_A_TEXT, &tables::WRITES));
+
+/// All that stands before who gets it: "vale, escribe en el chat, a". In its group what stands before the order. See
+/// `tables::WRITES_THERE`.
+pub(crate) static THERE: LazyLock<Regex> = LazyLock::new(|| {
+    pattern(&format!(
+        "^((?:(?:{}),? )*){}",
+        tables::BEFORE_A_TEXT,
+        tables::WRITES_THERE
+    ))
+});
+
+/// Behind one of these stands what the text says.
+static SAYING: LazyLock<Regex> = LazyLock::new(|| word(&[tables::SAYING]));
 
 /// A part that begins with one of the `words`, and with any of `before` before
 /// it.
@@ -95,7 +108,6 @@ fn is_for_somebody(order: &str, next: &str) -> bool {
     static KEYS: LazyLock<Regex> = LazyLock::new(|| pattern(&format!("^(?:{})$", tables::KEYS_THAT_SEND)));
     static READERS: LazyLock<Regex> = LazyLock::new(|| word(tables::READERS));
     static LETTER: LazyLock<Regex> = LazyLock::new(|| begins("", &tables::LETTERS));
-    static SAYING: LazyLock<Regex> = LazyLock::new(|| word(&[tables::SAYING]));
     static TELLING_THEM: LazyLock<Regex> = LazyLock::new(|| word(&[tables::TELLING_THEM]));
     static TO: LazyLock<[Regex; 2]> = LazyLock::new(|| tables::TO.map(|to| pattern(&format!("^(?:{to}) "))));
     static TO_OR_FOR: LazyLock<[Regex; 2]> =
@@ -103,10 +115,13 @@ fn is_for_somebody(order: &str, next: &str) -> bool {
     let language = usize::from(ENGLISH.is_match(order));
     let text = WRITES.replace(order, "");
     let text = text.trim();
+    // Before any letter: in "a Ana un correo" the "a" is no article.
+    if names_somebody(&TO[language], text) {
+        return true;
+    }
     let Some(letter) = LETTER.find(text) else {
         // What they dictate comes at once.
-        let names = names_somebody(&TO[language], text);
-        return names || KEYS.is_match(text) || READERS.is_match(text) || greets_somebody(text);
+        return KEYS.is_match(text) || READERS.is_match(text) || greets_somebody(text) || writes_somebody(order);
     };
     let about = format!("{} {next}", &text[letter.end()..]);
     let about = SAYING.split(&about).next().unwrap_or_default();
@@ -117,6 +132,59 @@ fn is_for_somebody(order: &str, next: &str) -> bool {
 fn names_somebody(to: &Regex, words: &str) -> bool {
     static NOBODY: LazyLock<Regex> = LazyLock::new(|| begins("", tables::NOBODY));
     to.find_iter(words).any(|to| !NOBODY.is_match(&words[to.end()..]))
+}
+
+/// "Write Ana that I'm late", "write my mum a message": in English nothing has to say "to" there. Not so where they say
+/// "type": "type yes that works". A name of two words is none here, for the second one can be what she does: "write Ana
+/// said that she is late". How it gets to her can stand between, in one word: "write Ana on WhatsApp that I'm late".
+fn writes_somebody(order: &str) -> bool {
+    // Both at once, so that nobody waits for the second one.
+    static WHOM: LazyLock<[Regex; 2]> = LazyLock::new(|| {
+        let (before, letters) = (tables::BEFORE_A_TEXT, tables::LETTERS.join("|"));
+        let subjects = [tables::SUBJECTS, tables::SUBJECTS_AFTER_A_NAME].join("|");
+        let told = format!(r"(?:(?:on|by|via) \w+ )?that (?:{subjects})");
+        let nobody = [tables::NO_READER, &[tables::TO_DO]].concat().join("|");
+        [
+            pattern(&format!(
+                r"^(?:(?:{before}) )*writ(?:e|ing) (?:(?:my|our) )?(\w+) (?:{told}|({letters}))\b"
+            )),
+            whole(&format!("(?:{nobody}|(?:{letters})s?)")),
+        ]
+    });
+    let [whom, nobody] = &*WHOM;
+    whom.captures(order).is_some_and(|found| {
+        // What somebody gets has its article, and "write commit message" has none.
+        let is_theirs = found.get(2).is_none_or(|letter| letter.as_str().contains(' '));
+        is_theirs && !nobody.is_match(&found[1])
+    })
+}
+
+/// They say where to write first, and then who gets it: "escribe en WhatsApp, a Ana que llego tarde". `line`: all of
+/// it, for there a comma ends nothing.
+fn is_for_somebody_there(line: &str) -> bool {
+    static TOLD: LazyLock<[Regex; 2]> = LazyLock::new(|| {
+        let who = r"\w+(?: \w+)?";
+        [
+            pattern(&format!(
+                r"^ ?(?:al? {who}(?:,? que\b|:)|to {who},? that (?:{})\b)",
+                tables::SUBJECTS
+            )),
+            begins("", &[tables::NOBODY, &[tables::NOBODY_THERE, tables::TO_DO]].concat()),
+        ]
+    });
+    let Some(there) = THERE.captures(line) else {
+        return false;
+    };
+    // Its last word is the "a" before her name, unless it ends with a comma.
+    let up_to_her = there[0].trim_end_matches(char::is_alphabetic);
+    // "Escribe en la nota que a Ana…"
+    if SAYING.is_match(&up_to_her[there[1].len()..]) {
+        return false;
+    }
+    let [told, nobody] = &*TOLD;
+    let told = told.find(&line[up_to_her.len()..]);
+    let who = told.and_then(|told| told.as_str().trim_start().split_once(' '));
+    who.is_some_and(|(_, who)| !nobody.is_match(who))
 }
 
 /// "Hola a Ana", and not "hola a todos".
@@ -180,6 +248,60 @@ mod tests {
             "write a reply saying Thursday works for me",
             "write a message to move the meeting to Friday",
             "write a message asking for the invoice",
+            "escribe a mano una nota",
+            "write that dinner is ready",
+            "write down that dinner is ready",
+            "write it in a note",
+            "write some text about the trains",
+            "write my reply",
+            "write below that line",
+            "write also that I bring the wine",
+            "write politely that I can't come",
+            "write myself a note",
+            "write such a letter",
+            "write quite a message",
+            "write agreed that we meet on Monday",
+            "write my speech that I give on Friday",
+            "escribe a máquina una carta",
+            "escribe a través de WhatsApp un mensaje",
+            // It says what the text is, or what it does.
+            "write commit message",
+            "write SQL that joins two tables",
+            "write instructions that a child can follow",
+            "write instructions that my mother can follow",
+            // Only where it stands.
+            "write hello in the text box",
+            "write hello in a note",
+            "write my name in the text field",
+            "write Madrid in the field that says City",
+            // The text itself begins so.
+            "write sorry that I'm late",
+            "write I think that we should go",
+            "write Ana said that she is late",
+            "write does that work for you?",
+            "write buy a birthday card",
+            "type yes that works for me",
+            // It has a place, and no reader.
+            "escribe en la nota que a Ana le gusta el vino",
+            "escribe en la nota que digan a Ana que venga",
+            "escribe en el documento a Ana le gusta el vino",
+            "escribe en el documento a medida que hablo",
+            "escribe en el documento al mismo tiempo que hablo",
+            "escribe en la tabla, a la derecha: cinco",
+            "write in the table to the right that dinner is ready",
+            "escribe en la agenda, a las ocho, que viene Ana",
+            "escribe en la agenda, a no ser que ya esté, que viene Ana",
+            "escribe en el documento para Ana que ya está",
+            "write in the note that Ana is late",
+            "write in the note to do that tomorrow",
+            "write in the comment to fix that before Friday",
+            "write in the comment to fix that today",
+            "write in the ticket to close that when you can",
+            "write in the task to review that page",
+            "write in the note to test that the page is fast",
+            "write in the note to say that we are late",
+            "write in the note to inform Ana that the rent is due",
+            "write in the note to remind Ana that the rent is due",
             // They say so.
             "escribe hola, pero no lo envíes",
             "type hello but don't send it",
@@ -228,6 +350,27 @@ mod tests {
             "write a message asking Ana to come",
             "write him that I agree",
             "write in Ana's chat that I'm late",
+            // Whatever stands between who that is and the text.
+            "escribe a Ana por WhatsApp que llego tarde",
+            "escribe a Ana por correo que llego tarde",
+            "escribe a Ana un mensaje diciendo que llego tarde",
+            "escribe a Ana un correo",
+            "escribe a Ana Ruiz por WhatsApp que llego tarde",
+            "escribe a continuación un mensaje para Ana",
+            "write to Ana on WhatsApp that I'm late",
+            "write Ana a message saying that I'm late",
+            "write Ana that I'm late",
+            "write Ana that dinner is ready",
+            "write my mum that I'm late",
+            "please write our teacher an e-mail saying that Theo is ill",
+            "write Ana on WhatsApp that I'm late",
+            // The place comes first.
+            "escribe en WhatsApp a Ana que llego tarde",
+            "escribe en el chat a Ana que llego tarde",
+            "Escribe en charla, en el navegador, a Ana Ruiz, que llego tarde.",
+            "vale, escribe por WhatsApp a mi madre: llego tarde",
+            "write on WhatsApp to Ana that I'm late",
+            "write in the chat to Ana that I'm late",
             // It is no text of its own.
             "escríbele a Pablo que llego tarde",
             "mándale un mensaje a Ana",

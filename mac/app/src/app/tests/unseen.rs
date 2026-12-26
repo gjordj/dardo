@@ -64,7 +64,7 @@ async fn they_are_told_in_their_language_and_aloud_if_they_want_that() {
     world.start();
     world.until(|view| view.doing.is_some()).await;
     world.mac.see(Seen::Lost {
-        why: "Screen capture failed.".into(),
+        why: dardo_eyes::Lost::Failed,
         again: true,
     });
     pass(&world, 11).await;

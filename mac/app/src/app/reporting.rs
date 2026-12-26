@@ -9,22 +9,15 @@ impl App {
     /// They read all of it on a page of GitHub, and send it there themselves.
     pub(super) fn report(&mut self) {
         self.did(Did::Reported);
+        let says = &self.tongue.texts().meanwhile;
         let Some(report) = self.evidence.report(self.orders.all().iter()) else {
-            let nothing = [
-                "Nothing failed, so I send nothing.",
-                "Nada ha fallado, así que no envío nada.",
-            ];
-            return self.show.stage.say(self.tongue.pick(nothing), now());
+            return self.show.stage.say(says.nothing_failed, now());
         };
         let mac = &self.ports.mac;
         mac.browse(&report.page(self.view.version, &mac.macos(), &self.seen_of_the_screen()));
         // The card has said what is on that page.
         self.show.stage.user_begins();
-        let read_it = [
-            "It’s public. Read it, then press Create.",
-            "Es público. Léelo y pulsa Create.",
-        ];
-        self.show.stage.say(self.tongue.pick(read_it), now());
+        self.show.stage.say(says.read_the_report, now());
     }
 
     /// The screen that they are at, as long as nothing was seen of any.

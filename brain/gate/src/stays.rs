@@ -7,6 +7,7 @@ use dardo_kernel::Platform;
 use dardo_lines::keys::{combo, take_out};
 use dardo_lines::way::titles;
 use dardo_lines::{Button, Command, Deed, Element, Hold, Verb, buttons};
+use dardo_protocol::NotDone;
 
 use crate::fields::hides;
 use crate::keys::Held;
@@ -59,7 +60,7 @@ pub(crate) fn judge(cmd: &Command, on: &[Arc<Element>], held: &Held, platform: P
     };
     is_taken.then(|| Verdict {
         target: Some(Arc::clone(robbed)),
-        ..Verdict::deny(STAYS)
+        ..Verdict::deny(NotDone::OnlyTheirs.saying(STAYS))
     })
 }
 
@@ -75,7 +76,8 @@ mod tests {
     }
 
     fn is_denied(cmd: &Command, on: &[Arc<Element>], held: &[&str], platform: Platform) -> bool {
-        judge(cmd, on, &held.iter().collect(), platform).is_some()
+        let is_theirs = |verdict: Verdict| NotDone::of(&verdict.reason) == Some(NotDone::OnlyTheirs);
+        judge(cmd, on, &held.iter().collect(), platform).is_some_and(is_theirs)
     }
 
     #[test]

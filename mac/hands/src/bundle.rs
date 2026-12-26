@@ -18,8 +18,8 @@ pub fn info(bundle: &Path) -> Option<Table> {
 /// What a file of the bundle says in each language, such as "InfoPlist" for
 /// what it calls itself.
 pub fn translations(bundle: &Path, file: &str) -> Vec<Table> {
-    // A framework has them right in it.
-    let folders = ["Contents/Resources", "Resources"].map(|folder| bundle.join(folder));
+    // A framework has them right in it, and what is no bundle has nothing else.
+    let folders = ["Contents/Resources", "Resources", "."].map(|folder| bundle.join(folder));
     let Some(resources) = folders.into_iter().find(|folder| folder.is_dir()) else {
         return Vec::new();
     };

@@ -13,6 +13,7 @@ testing = []
 [dependencies]
 dardo-gate.workspace = true
 dardo-kernel.workspace = true
+dardo-language.workspace = true
 dardo-lines.workspace = true
 dardo-picture.workspace = true
 dardo-planner.workspace = true

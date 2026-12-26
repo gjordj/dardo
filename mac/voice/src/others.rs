@@ -15,7 +15,7 @@ use objc2_foundation::{NSBundle, NSString, ns_string};
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
 use crate::core_audio::{ANYTHING, INPUTS, Listener, Object, PID, PROGRAMS, Property, SYSTEM, USES_INPUT};
-use crate::whom::whom;
+use crate::whom::{Whom, whom};
 
 /// It looks again after this when it cannot rely on news, then after twice
 /// that, and so on.
@@ -39,31 +39,31 @@ enum News {
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Look {
     /// Whom the user talks to.
-    names: Vec<String>,
+    them: Vec<Whom>,
     /// There will be news when that changes.
     sure: bool,
 }
 
 impl Others {
     /// Whom the user talks to: at once, and each time that they are others.
-    pub fn watch() -> (Others, UnboundedReceiver<Vec<String>>) {
+    pub fn watch() -> (Others, UnboundedReceiver<Vec<Whom>>) {
         Others::watch_as(whom_in)
     }
 
-    /// `name`: what one that uses a microphone is called, if it counts.
-    fn watch_as(name: impl Fn(Object) -> Option<String> + Send + 'static) -> (Others, UnboundedReceiver<Vec<String>>) {
-        let (told, names) = unbounded_channel();
+    /// `who`: one that uses a microphone, if it counts.
+    fn watch_as(who: impl Fn(Object) -> Option<Whom> + Send + 'static) -> (Others, UnboundedReceiver<Vec<Whom>>) {
+        let (told, them) = unbounded_channel();
         let (news, changes) = channel();
         let bell = news.clone();
         let work = move || {
             let _list = listen(SYSTEM, &PROGRAMS, &bell);
             let mut programs = vec![];
-            let look = || autoreleasepool(|_| look(&mut programs, &bell, &name));
+            let look = || autoreleasepool(|_| look(&mut programs, &bell, &who));
             follow(look, |limit| next(&changes, limit), &told);
         };
         // Without a thread nobody tells of them, and everything else works.
         let _ = thread::Builder::new().name("others".into()).spawn(work);
-        (Others { news }, names)
+        (Others { news }, them)
     }
 }
 
@@ -77,14 +77,14 @@ impl Drop for Others {
 fn follow(
     mut look: impl FnMut() -> Look,
     mut news: impl FnMut(Option<Duration>) -> Option<News>,
-    told: &UnboundedSender<Vec<String>>,
+    told: &UnboundedSender<Vec<Whom>>,
 ) {
     let (mut before, mut wait) = (None, SOON);
     loop {
-        let Look { names, sure } = look();
-        if before.as_ref() != Some(&names) {
-            let _ = told.send(names.clone());
-            before = Some(names);
+        let Look { them, sure } = look();
+        if before.as_ref() != Some(&them) {
+            let _ = told.send(them.clone());
+            before = Some(them);
         }
         wait = match news((!sure).then_some(wait)) {
             Some(News::Over) => return,
@@ -103,7 +103,7 @@ fn next(changes: &Receiver<News>, limit: Option<Duration>) -> Option<News> {
     first.into_iter().chain(changes.try_iter()).max()
 }
 
-fn look(programs: &mut Vec<(Object, Listener)>, bell: &Sender<News>, name: impl Fn(Object) -> Option<String>) -> Look {
+fn look(programs: &mut Vec<(Object, Listener)>, bell: &Sender<News>, who: impl Fn(Object) -> Option<Whom>) -> Look {
     let mut look = Look::nobody();
     let there = SYSTEM.list(&PROGRAMS);
     programs.retain(|(program, _)| there.contains(program));
@@ -116,7 +116,7 @@ fn look(programs: &mut Vec<(Object, Listener)>, bell: &Sender<News>, name: impl 
     }
     for (program, _) in programs {
         let uses_one = program.get(&USES_INPUT) == Some(1);
-        look.add(uses_one, !program.list(&INPUTS).is_empty(), || name(*program));
+        look.add(uses_one, !program.list(&INPUTS).is_empty(), || who(*program));
     }
     look
 }
@@ -124,7 +124,7 @@ fn look(programs: &mut Vec<(Object, Listener)>, bell: &Sender<News>, name: impl 
 impl Look {
     fn nobody() -> Self {
         Look {
-            names: vec![],
+            them: vec![],
             sure: true,
         }
     }
@@ -136,15 +136,15 @@ impl Look {
     /// use, and there is none when a program begins to use that of a headset
     /// on which it plays something, nor when the second of two uses ends. In
     /// each of these cases the two do not agree.
-    fn add(&mut self, uses_one: bool, has_one: bool, name: impl FnOnce() -> Option<String>) {
+    fn add(&mut self, uses_one: bool, has_one: bool, who: impl FnOnce() -> Option<Whom>) {
         if (uses_one || has_one)
-            && let Some(name) = name()
+            && let Some(who) = who()
         {
             self.sure &= uses_one == has_one;
             // An app may have several programs.
-            if uses_one && !self.names.contains(&name) {
-                self.names.push(name);
-                self.names.sort();
+            if uses_one && !self.them.contains(&who) {
+                self.them.push(who);
+                self.them.sort();
             }
         }
     }
@@ -158,7 +158,7 @@ fn listen<T: ?Sized>(object: Object, property: &Property<T>, bell: &Sender<News>
 }
 
 /// `None`: it is this app itself, or nobody.
-fn whom_in(program: Object) -> Option<String> {
+fn whom_in(program: Object) -> Option<Whom> {
     let pid = program.get(&PID)?;
     let owner = owner(pid).unwrap_or(pid);
     if [pid, owner].contains(&(process::id() as i32)) {
@@ -212,23 +212,26 @@ mod tests {
 
     #[test]
     fn they_are_told_at_once_and_until_nobody_wants_to_know() {
-        let (others, mut names) = Others::watch();
-        let first = names.blocking_recv().unwrap();
-        assert!(first.iter().all(|name| !name.is_empty()), "{first:?}");
+        let (others, mut them) = Others::watch();
+        let first = them.blocking_recv().unwrap();
+        assert!(first.iter().all(|who| !who.to_string().is_empty()), "{first:?}");
         drop(others);
-        while names.blocking_recv().is_some() {}
+        while them.blocking_recv().is_some() {}
+    }
+
+    fn apps(names: &[&str]) -> Vec<Whom> {
+        names.iter().map(|name| Whom::App(name.to_string())).collect()
     }
 
     /// The looks that it takes, and what comes when it waits after each: how
     /// long it waits, and what it tells.
-    fn follows(looks: &[(&[&str], bool)], news: &[Option<News>]) -> (Vec<Option<Duration>>, Vec<Vec<String>>) {
-        let owned = |names: &[&str]| names.iter().map(|name| name.to_string()).collect();
+    fn follows(looks: &[(&[&str], bool)], news: &[Option<News>]) -> (Vec<Option<Duration>>, Vec<Vec<Whom>>) {
         let (mut looks, mut news, mut waits) = (looks.iter(), news.iter(), vec![]);
-        let (told, mut names) = unbounded_channel();
+        let (told, mut them) = unbounded_channel();
         let look = || {
             let (names, sure) = looks.next().unwrap();
             Look {
-                names: owned(names),
+                them: apps(names),
                 sure: *sure,
             }
         };
@@ -237,7 +240,7 @@ mod tests {
             *news.next().unwrap()
         };
         follow(look, wait, &told);
-        (waits, iter::from_fn(|| names.try_recv().ok()).collect())
+        (waits, iter::from_fn(|| them.try_recv().ok()).collect())
     }
 
     #[test]
@@ -246,7 +249,7 @@ mod tests {
         let looks = [(NOBODY, true), (ZOOM, true), (ZOOM, true), (NOBODY, true)];
         let (waits, told) = follows(&looks, &[changed, changed, changed, over]);
         assert_eq!(waits, [None; 4], "it does not look by itself");
-        assert_eq!(told, [vec![], vec!["Zoom".to_owned()], vec![]]);
+        assert_eq!(told, [vec![], apps(ZOOM), vec![]]);
     }
 
     /// The news of a call comes a moment before it hears.
@@ -257,7 +260,7 @@ mod tests {
         let (waits, told) = follows(&looks, &[changed, None, None, over]);
         let limit = |ms| Some(Duration::from_millis(ms));
         assert_eq!(waits, [None, limit(50), limit(100), None]);
-        assert_eq!(told, [vec![], vec!["Zoom".to_owned()]]);
+        assert_eq!(told, [vec![], apps(ZOOM)]);
 
         // An app that plays something on a headset may do so for hours.
         let mut news = [None; 9];
@@ -268,20 +271,17 @@ mod tests {
 
     #[test]
     fn only_of_the_devices_of_a_program_is_there_news() {
-        for (uses_one, has_one, counts, names, sure) in [
-            (false, false, true, vec![], true),
-            (true, true, true, vec!["Zoom"], true),
-            (false, true, true, vec![], false),
-            (true, false, true, vec!["Zoom"], false),
-            (true, true, false, vec![], true),
-            (false, true, false, vec![], true),
+        for (uses_one, has_one, counts, them, sure) in [
+            (false, false, true, NOBODY, true),
+            (true, true, true, ZOOM, true),
+            (false, true, true, NOBODY, false),
+            (true, false, true, ZOOM, false),
+            (true, true, false, NOBODY, true),
+            (false, true, false, NOBODY, true),
         ] {
             let mut look = Look::nobody();
-            look.add(uses_one, has_one, || counts.then(|| "Zoom".into()));
-            assert_eq!(
-                (look.names, look.sure),
-                (names.iter().map(|name| name.to_string()).collect(), sure)
-            );
+            look.add(uses_one, has_one, || counts.then(|| Whom::App("Zoom".into())));
+            assert_eq!((look.them, look.sure), (apps(them), sure));
         }
     }
 
@@ -289,9 +289,9 @@ mod tests {
     fn an_app_with_several_programs_is_one() {
         let mut look = Look::nobody();
         for name in ["Zoom", "FaceTime", "Zoom"] {
-            look.add(true, true, || Some(name.into()));
+            look.add(true, true, || Some(Whom::App(name.into())));
         }
-        assert_eq!(look.names, ["FaceTime", "Zoom"]);
+        assert_eq!(look.them, apps(&["FaceTime", "Zoom"]));
     }
 
     #[test]
@@ -336,17 +336,17 @@ mod tests {
     }
 
     /// Call somebody, dictate or record meanwhile. It tells the program of
-    /// each, and what the user would read.
+    /// each, and whom that makes.
     #[test]
     #[ignore = "tells for as long as it is let who uses a microphone of this Mac"]
     fn who_uses_one_can_be_followed() {
         let file = |program: Object| Process::program(program.get(&PID)?);
-        let (_others, mut names) = Others::watch_as(move |program| {
+        let (_others, mut them) = Others::watch_as(move |program| {
             let file = file(program).unwrap_or_default();
-            Some(format!("{}: {:?}", file.display(), whom_in(program)))
+            Some(Whom::App(format!("{}: {:?}", file.display(), whom_in(program))))
         });
-        while let Some(names) = names.blocking_recv() {
-            println!("{names:#?}");
+        while let Some(them) = them.blocking_recv() {
+            println!("{them:#?}");
         }
     }
 }

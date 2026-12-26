@@ -232,6 +232,30 @@ fn what_is_still_asked_is_not_cancelled() {
     }
 }
 
+/// It has said once more that it is there, and says nothing when its window is looked at.
+#[test]
+fn an_app_that_falls_silent_has_taken_nothing_away() {
+    let mut world = world();
+    let no = button("Cancel");
+    let question = sheet(slice::from_ref(&no));
+    let app = FakeElement::new("AXApplication").of(NOTES);
+    let window = window("Notes", slice::from_ref(&question));
+    let app = app.with("AXFocusedWindow", Attribute::Element(window));
+    let pressed = no.clone();
+    world.desk.describe(
+        NOTES,
+        app.meanwhile(move || {
+            if !pressed.done().is_empty() {
+                drop(question.clone().silent_on("AXRole", Unanswered::NoReply));
+            }
+        }),
+    );
+    let refused = world
+        .run(Order::Cancel { any: true }, &everywhere(Mode::Drive))
+        .unwrap_err();
+    assert_eq!(refused.error, "not_closed");
+}
+
 #[test]
 fn a_menu_goes_before_the_question_that_it_is_in() {
     for does in [&["AXCancel"][..], &[]] {

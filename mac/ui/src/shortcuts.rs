@@ -39,7 +39,7 @@ impl Keyboard {
     pub fn trouble(&self, key: &TalkKey, texts: &Texts) -> Option<String> {
         match key {
             TalkKey::ControlTwice if self.dictates => Some(texts.dictates.into()),
-            TalkKey::Keys(keys) if self.taken.contains(keys) => Some((texts.are_taken)(&keys.shown(&texts.names))),
+            TalkKey::Keys(keys) if self.taken.contains(keys) => Some(texts.are_taken(&keys.shown(&texts.names))),
             TalkKey::ControlTwice | TalkKey::Keys(_) => None,
         }
     }
@@ -88,7 +88,7 @@ pub fn for_carbon(shortcut: &Shortcut) -> u32 {
 
 #[cfg(test)]
 mod tests {
-    use dardo_language::{Language, texts};
+    use dardo_language::{Written, texts};
 
     use super::*;
 
@@ -109,7 +109,7 @@ mod tests {
         assert_eq!(why.as_deref(), Some(english.dictates));
         let why = keyboard.trouble(&theirs, english);
         assert_eq!(why.as_deref(), Some("Another app uses ⇧⌘Space. Pick other keys."));
-        let why = keyboard.trouble(&theirs, &texts(Some(Language::Spanish)).keys);
+        let why = keyboard.trouble(&theirs, &texts(Written::of("es")).keys);
         assert_eq!(why.as_deref(), Some("Otra app usa ⇧⌘Espacio. Elige otras teclas."));
         let another = TalkKey::Keys("option+cmd+k".parse().unwrap());
         assert_eq!(keyboard.trouble(&another, english), None);

@@ -6,7 +6,7 @@ use std::mem::take;
 use std::rc::Rc;
 use std::time::Duration;
 
-use dardo_gate::Question;
+use dardo_gate::{Question, says_escape};
 use dardo_kernel::job::unless;
 use dardo_kernel::speech::Samples;
 use dardo_live::{Desk, NOT_UNDERSTOOD, News, Targets, Tools, asks};
@@ -271,12 +271,13 @@ impl Talk {
     /// The line that waits hears what the user said, and the model does, too.
     fn answer_a_line(&mut self, words: &str) {
         let waited = self.waited.take();
-        // What the model asked itself comes first, unless the line is its own.
-        let is_for_it = !self.asks || self.calls.work() == Work::Acting;
+        // What the model asked itself comes first, unless the line is its own. "Escape" is for the card that they see.
+        let is_for_it = !self.asks || self.calls.work() == Work::Acting || says_escape(words);
         if is_for_it || self.desk.question().is_some_and(|line| line.by_itself) {
             self.desk.answer(words, waited.as_ref().filter(|_| is_for_it));
         }
-        let leaves_it = |line: Question| line.stays_or_goes(words);
+        // "Escape" is for that line alone, too, but a no to it.
+        let leaves_it = |line: Question| line.stays_or_goes(words) && !says_escape(words);
         if take(&mut self.is_broken_off) && !words.is_empty() && !waited.is_some_and(leaves_it) {
             self.desk.tell(News::HeldBack);
         }
@@ -571,6 +572,7 @@ mod tests {
         let messages = Matter::Messages { talked_since: false };
         for (says, matter, held_back) in [
             ("no", Matter::Line, true),
+            ("escape", Matter::Line, true),
             ("how much is it?", Matter::Line, true),
             ("yes", Matter::Line, false),
             ("OK, go on", Matter::Line, false),
@@ -607,6 +609,7 @@ mod tests {
             ("yes", false, true, None),
             ("no", false, false, None),
             ("no", false, true, Some(Reply::No)),
+            ("escape", false, false, Some(Reply::No)),
             ("yes", true, false, Some(Reply::Yes)),
         ] {
             Scene::play(facts(), false, async |scene| {

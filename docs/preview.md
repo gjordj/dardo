@@ -29,7 +29,7 @@ press Enter, and it does not. A payment waits until you type `yes, pay`.
 Any server that speaks the API of OpenAI will do, at its own address, if its model takes pictures:
 Dardo works from what is on your screen. With a model named like this, Claude Code is not used.
 
-On Windows, in a Command Prompt; after that, start Dardo anew:
+On Windows, in a Command Prompt; then open a new one and start Dardo there:
 
 ```
 setx DARDO_PROVIDER "openai-compatible:MODEL"

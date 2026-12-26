@@ -11,6 +11,7 @@ use dardo_kernel::SpeechError;
 use dardo_kernel::config::Env;
 use dardo_kernel::job::off_thread;
 use dardo_kernel::private::reason;
+use dardo_language::Texts;
 use sha2::{Digest, Sha256};
 
 use super::catalog::{MODELS, ModelFile, SpeechModel, find};
@@ -71,12 +72,18 @@ impl std::error::Error for StoreError {}
 
 impl StoreError {
     /// For the end of a sentence: what went wrong, and nothing to do about it.
-    pub fn reason(&self) -> String {
+    pub fn told(&self, texts: &Texts) -> String {
+        let says = &texts.notices;
         match self {
             StoreError::Folder(e) | StoreError::Save(e) | StoreError::Remove(e) => reason(e),
-            StoreError::Full(bytes) => format!("it needs {} GB of free space on the disk", gigabytes(*bytes)),
-            StoreError::Download(e) => e.reason(),
-            StoreError::Unexpected(_) => "what came was not the model".into(),
+            StoreError::Full(bytes) => {
+                let gigabytes = gigabytes(*bytes);
+                let digits = usize::from(gigabytes.fract() > 0.0);
+                says.speech_model_needs_room(&texts.writing.number(gigabytes, digits))
+            }
+            StoreError::Download(SpeechError::Status(code)) => format!("HTTP {code}"),
+            StoreError::Download(_) => says.speech_model_was_cut_off.into(),
+            StoreError::Unexpected(_) => says.speech_model_was_another.into(),
         }
     }
 }
@@ -384,6 +391,7 @@ mod tests {
     use std::cell::RefCell;
 
     use dardo_http::testing::{Answer, StubServer};
+    use dardo_language::ENGLISH;
     use tempfile::TempDir;
 
     use super::super::catalog::Family;
@@ -672,10 +680,11 @@ mod tests {
                 "it needs 1.2 GB of free space on the disk",
             ),
             (StoreError::Download(SpeechError::Status(503)), "HTTP 503"),
+            (StoreError::Download(SpeechError::TimedOut), "the connection broke"),
             (StoreError::Unexpected("a.onnx"), "what came was not the model"),
             (StoreError::Save(refused), "permission denied"),
         ] {
-            assert_eq!(error.reason(), reason);
+            assert_eq!(error.told(ENGLISH), reason);
         }
     }
 

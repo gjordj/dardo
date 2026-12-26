@@ -72,6 +72,8 @@ codes! {
     OffTargetApp = "off_target_app",
     OffTargetElement = "off_target_element",
     OffTargetWindow = "off_target_window",
+    /// Only the user does that, whatever they asked for: copy a password, tick "I'm not a robot".
+    OnlyTheirs = "only_theirs",
     OpenFailed = "open_failed",
     OpenInvalidUrl = "open_invalid_url",
     OpenNotFound = "open_not_found",

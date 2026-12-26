@@ -1,0 +1,1812 @@
+# As to a friend, with “du”.
+
+[language]
+name = "Deutsch"
+nouns_are_capital = true
+quotes = "„{text}“"
+comma = ", "
+and = "{before} und {last}"
+sentences = "{one} {another}"
+decimal = ","
+date = "{day}. {month}"
+date_with_year = "{day}. {month} {year}"
+months = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]
+short_date = "{day}. {month}"
+short_months = ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."]
+time = "{hh}:{minute}"
+time_of_twelve = "{hour}:{minute} {half}"
+halves = ["AM", "PM"]
+
+[language.forms]
+one = "n = 1"
+
+[first_steps]
+# en: Tell your Mac what to do
+title = "Sag deinem Mac, was er tun soll"
+
+# en: Think with Claude Code
+think = "Mit Claude Code denken"
+# en: Hear you
+hear = "Dich hören"
+# en: Click and type for you
+act = "Für dich klicken und tippen"
+# en: See your screen
+see = "Den Bildschirm sehen"
+# en: What is sent
+what_is_sent = "Was gesendet wird"
+
+# en: Install
+install = "Installieren"
+# en: Install Claude Code
+install_claude = "Claude Code installieren"
+# en: Sign in
+sign_in = "Anmelden"
+# en: Allow
+allow = "Erlauben"
+# en: Open System Settings
+open_system_settings = "Systemeinstellungen öffnen"
+# en: Restart Dardo
+restart = "Dardo neu starten"
+
+[menu_box]
+# en: Starting
+starting = "Startet"
+# en: Loading, {percent}%
+loading = "Lädt, {percent} %"
+# en: Needs you
+needs_you = "Braucht dich"
+# en: No internet
+offline = "Kein Internet"
+# en: Muted
+muted = "Mikrofon aus"
+# en: Can't hear you
+unheard = "Hört dich nicht"
+# en: Listening
+listening = "Hört zu"
+# en: Thinking
+thinking = "Denkt nach"
+# en: Working
+working = "Arbeitet"
+# en: Waiting for you
+waits_for_you = "Wartet auf dich"
+# en: Paused
+paused = "Angehalten"
+
+# en: Live
+live = "Zuhören"
+# en: Press the keys
+press_the_keys = "Drück die Tasten"
+# en: Try again
+try_again = "Erneut versuchen"
+# en: Read
+read = "Lesen"
+# en: Say “open Notes”
+say_something = "Sag „öffne Notizen“"
+# en: Work behind my windows
+works_behind = "Hinter meinen Fenstern arbeiten"
+# en: Recording your voice
+records = "Nimmt deine Stimme auf"
+# en: Settings
+settings = "Einstellungen"
+# en: Open the settings
+open_the_settings = "Einstellungen öffnen"
+# en: Quit
+quit = "Beenden"
+
+# en: Tokens today
+tokens = "Tokens heute"
+# en: {read} in, {written} out
+tokens_used = "{read} rein, {written} raus"
+# en: {read} in, {written} out, about {cost}
+tokens_used_and_cost = "{read} rein, {written} raus, etwa {cost}"
+# en: ${number}
+tokens_cost = "{number} $"
+# en: {tokens} of what it read came from the cache.
+tokens_cached = "{tokens} der gelesenen Tokens kamen aus dem Cache."
+# en: At API prices.
+tokens_price = "Zu API-Preisen."
+# en: At API prices. Your plan covers it.
+tokens_price_on_a_plan = "Zu API-Preisen. Dein Abo deckt das ab."
+
+[light]
+# en: Lit: I hear you
+hears = "Hell: Ich höre dich"
+# en: This light: I'm thinking
+thinks = "Dieses Licht: Ich denke nach"
+# en: Red wifi: no internet. I'll go on when it's back.
+offline = "Rotes WLAN-Symbol: kein Internet. Ich mache weiter, sobald es wieder da ist."
+# en: Dim: I'm muted. Press {drawn_keys} to talk.
+muted = "Dunkel: Mein Mikrofon ist aus. Mit {drawn_keys} kannst du reden."
+
+[limits]
+# en: {percent}%
+percent = "{percent} %"
+# en: {percent}% used, {until}
+used = "{percent} % genutzt, {until}"
+# en: Claude usage: {percent}% of this week, {until}
+of_the_week = "Claude-Nutzung: {percent} % des Wochenlimits, {until}"
+# en: Claude usage: {percent}% of this hour, {until}
+of_hours.one = "Claude-Nutzung: {percent} % des Limits für diese Stunde, {until}"
+# en: Claude usage: {percent}% of these {count} hours, {until}
+of_hours.other = "Claude-Nutzung: {percent} % des {count}-Stunden-Limits, {until}"
+# en: Show my Claude usage in the menu bar
+shows = "Meine Claude-Nutzung in der Menüleiste zeigen"
+# en: Only with a Claude plan
+no_plan = "Nur mit einem Claude-Abo"
+
+[notices]
+# en: Turn on Screen Recording for Dardo
+screen.short = "Erlaube Dardo die Bildschirmaufnahme"
+# en: Dardo cannot see the screen. In System Settings > Privacy & Security > Screen & System Audio Recording, turn on Dardo (not your terminal), then quit and reopen Dardo. Already on? Remove it there with - and add this copy with +.
+screen.full = "Dardo kann den Bildschirm nicht sehen. Schalte Dardo (nicht dein Terminal) ein unter Systemeinstellungen > Datenschutz & Sicherheit > Aufnahme von Bildschirm & Systemaudio. Beende ihn dann und öffne ihn wieder. Schon eingeschaltet? Nimm ihn dort mit - heraus und füge diese Kopie mit + hinzu."
+# en: Turn on Accessibility for Dardo
+accessibility.short = "Erlaube Dardo die Bedienungshilfen"
+# en: Dardo cannot read or use other apps, so no screen is sent and nothing is clicked or typed. In System Settings > Privacy & Security > Accessibility (since macOS 27.3: System & App Protection Override), turn on Dardo (not your terminal). Already on? Remove it there with - and add this copy with +.
+accessibility.full = "Dardo kann andere Apps weder lesen noch bedienen. Deshalb wird dein Bildschirm nicht gesendet, und nichts wird geklickt oder getippt. Schalte Dardo (nicht dein Terminal) ein unter Systemeinstellungen > Datenschutz & Sicherheit > Bedienungshilfen (ab macOS 27.3: System & App Protection Override). Schon eingeschaltet? Nimm ihn dort mit - heraus und füge diese Kopie mit + hinzu."
+# en: Turn on Microphone for Dardo
+microphone.short = "Erlaube Dardo das Mikrofon"
+# en: Dardo cannot hear you. In System Settings > Privacy & Security > Microphone, turn on Dardo.
+microphone.full = "Dardo kann dich nicht hören. Schalte ihn ein unter Systemeinstellungen > Datenschutz & Sicherheit > Mikrofon."
+# en: Dardo may use only the apps you chose
+some_apps_only.short = "Dardo darf nur gewählte Apps benutzen"
+# en: macOS lets Dardo use only the apps you chose, and what it types may get lost. Allow it the whole Mac in System Settings > Privacy & Security > System & App Protection Override, or turn on “Work behind my windows” in the menu to work in one of those apps.
+some_apps_only.full = "macOS lässt Dardo nur die Apps benutzen, die du gewählt hast, und was er tippt, kann verloren gehen. Erlaube ihm den ganzen Mac unter Systemeinstellungen > Datenschutz & Sicherheit > System & App Protection Override. Oder schalte im Menü „Hinter meinen Fenstern arbeiten“ ein, dann arbeitet er in einer dieser Apps."
+# en: Dardo could not stop for you
+cannot_be_stopped = "Du könntest Dardo nicht stoppen"
+# en: Your settings file has a mistake
+settings_file = "Fehler in deiner Einstellungsdatei"
+# en: The model does not start
+model = "Das Modell startet nicht"
+# en: {who} is not ready
+not_ready = "{who} ist nicht bereit"
+# en: Dardo cannot see the screen
+sees_nothing = "Dardo kann den Bildschirm nicht sehen"
+# en: Dardo stopped
+stopped = "Dardo ist stehen geblieben"
+# en: Dardo stopped. It starts again by itself.
+stopped_because.none = "Dardo ist stehen geblieben. Er startet von selbst neu."
+# en: Dardo stopped. {why} It starts again by itself.
+stopped_because.other = "Dardo ist stehen geblieben. {why} Er startet von selbst neu."
+
+# en: I can't hear you: the lid is closed
+lid.short = "Ich höre dich nicht: Der Deckel ist zu"
+# en: With the lid closed, this Mac turns its own microphone off. Connect a headset, pick another microphone in Settings, or open the lid.
+lid.full = "Ist der Deckel zu, schaltet dieser Mac sein eigenes Mikrofon aus. Schließ ein Headset an, wähl in den Einstellungen ein anderes Mikrofon oder klapp den Mac auf."
+# en: This Mac has no microphone: connect one
+no_microphone.short = "Kein Mikrofon am Mac: Schließ eins an"
+# en: This Mac has no microphone. Connect one, or a headset that has one.
+no_microphone.full = "Dieser Mac hat kein Mikrofon. Schließ eins an, oder ein Headset mit Mikrofon."
+# en: No microphone audio
+no_sound = "Vom Mikrofon kommt kein Ton"
+# en: Microphone stopped
+microphone_stopped.short = "Das Mikrofon ist ausgefallen"
+# en: The microphone stopped: {why}.
+microphone_stopped.full = "Das Mikrofon ist ausgefallen: {why}."
+# en: it is gone
+microphone_is_gone = "Es ist nicht mehr da"
+# en: it does not open
+microphone_is_shut = "Es lässt sich nicht einschalten"
+# en: no sound comes from it
+microphone_is_silent = "Es liefert keinen Ton"
+# en: it gives sound in a format of its own
+microphone_is_strange = "Es liefert den Ton in einem eigenen Format"
+# en: Live waits for the microphone
+waits_for_microphone.short = "Ich warte auf das Mikrofon"
+# en: The microphone stopped: {why}. Live goes on when it is back.
+waits_for_microphone.full = "Das Mikrofon ist ausgefallen: {why}. Sobald es wieder da ist, höre ich weiter zu."
+# en: Live waits for its speech model
+waits_for_speech_model.short = "Ich warte auf die Spracherkennung"
+# en: The speech model is on its way. With it this Mac writes down what you say.
+waits_for_speech_model.full = "Die Spracherkennung ist unterwegs. Mit ihr schreibt dieser Mac mit, was du sagst."
+# en: The speech model did not come: {why}. I try again by myself.
+speech_model_failed = "Die Spracherkennung ist nicht angekommen: {why}. Ich versuche es von selbst noch einmal."
+# en: it needs {gigabytes} GB of free space on the disk
+speech_model_needs_room = "Sie braucht {gigabytes} GB freien Platz auf der Festplatte"
+# en: the connection broke
+speech_model_was_cut_off = "Die Verbindung ist abgebrochen"
+# en: what came was not the model
+speech_model_was_another = "Was ankam, war etwas anderes"
+# en: Live stopped
+live_stopped = "Ich höre nicht mehr zu"
+# en: No model runs Live
+nobody_runs_live.short = "Kein Modell hört dir zu"
+# en: Name one as live_provider in ~/.config/dardo/config.toml, or hold the talk keys while you speak.
+nobody_runs_live.full = "Trag eins als live_provider in ~/.config/dardo/config.toml ein, oder halt beim Reden die Sprechtasten gedrückt."
+# en: Your voice stays here: Live is off
+keeps_voice = "Zuhören aus: Deine Stimme bleibt hier"
+# en: Live with {live} hears your voice, and you chose {writes_down} so that it stays on this Mac. Name another live_provider or stt in ~/.config/dardo/config.toml.
+keeps_voice_because = "Beim Zuhören würde {live} deine Stimme hören, aber du hast {writes_down} gewählt, damit sie auf diesem Mac bleibt. Trag in ~/.config/dardo/config.toml einen anderen live_provider oder ein anderes stt ein."
+# en: {who} uses the microphone
+on_a_call = "{who} benutzt das Mikrofon"
+# en: {who} uses the microphone. I'll listen again after that.
+hears_after_the_call = "{who} benutzt das Mikrofon. Danach höre ich wieder zu."
+# en: A call
+a_call = "Ein Anruf"
+# en: Another app
+another_app = "Eine andere App"
+
+# en: Listening
+listening = "Ich höre zu"
+# en: Muted. Unmute it in the menu of Dardo.
+muted = "Mikrofon aus. Im Menü von Dardo machst du es wieder an."
+# en: Muted. Press {drawn_keys} to unmute.
+muted_with_keys = "Mikrofon aus. Mit {drawn_keys} geht es wieder an."
+
+# en: First see what is sent
+first_see = "Lies zuerst, was gesendet wird"
+# en: Still starting
+still_starting = "Ich starte noch"
+
+# en: Could not save your settings
+settings_not_saved.short = "Einstellungen nicht gespeichert"
+# en: Dardo could not save your settings: {why}.
+settings_not_saved.full = "Dardo konnte deine Einstellungen nicht speichern: {why}."
+# en: Could not save what it remembers
+memory_not_saved.short = "Gedächtnis nicht gespeichert"
+# en: Dardo could not save what it remembers: {why}.
+memory_not_saved.full = "Dardo konnte nicht speichern, was er sich merkt: {why}."
+# en: Could not save what you say
+voice_not_saved.short = "Deine Stimme wurde nicht gespeichert"
+# en: Dardo could not save what you say: {why}.
+voice_not_saved.full = "Dardo konnte nicht speichern, was du sagst: {why}."
+# en: Could not delete the record
+record_not_deleted.short = "Verlauf nicht gelöscht"
+# en: Dardo cannot delete the record: {why}.
+record_not_deleted.full = "Dardo kann den Verlauf nicht löschen: {why}."
+# en: Could not delete what is recorded
+voice_not_deleted.short = "Aufnahmen nicht gelöscht"
+# en: Dardo could not delete what is recorded: {why}.
+voice_not_deleted.full = "Dardo konnte die Aufnahmen nicht löschen: {why}."
+# en: Could not delete all
+not_all_deleted = "Nicht alles wurde gelöscht"
+# en: Dardo cannot delete its notes: {why}.
+notes_not_deleted = "Dardo kann seine Notizen nicht löschen: {why}."
+# en: Dardo cannot delete the diary: {why}.
+diary_not_deleted = "Dardo kann sein Tagebuch nicht löschen: {why}."
+# en: Dardo cannot delete the old list of tasks: {why}.
+tasks_not_deleted = "Dardo kann die alte Aufgabenliste nicht löschen: {why}."
+
+# en: Report this
+report_it = "Problem melden"
+
+# en: 🎉 Updated to {version}
+updated = "🎉 Auf {version} aktualisiert"
+# en: 🎉 Updated to {version}. Still muted: press {drawn_keys} to unmute
+updated_and_muted = "🎉 Auf {version} aktualisiert. Das Mikrofon ist noch aus: {drawn_keys} macht es an"
+# en: Dardo cannot update itself here
+cannot_update = "Dardo kann sich hier nicht aktualisieren"
+# en: Version {version} is out, and Dardo cannot update itself where it is. Quit it, move it to Applications and open it there.
+move_it = "Version {version} ist da, aber Dardo kann sich dort, wo er liegt, nicht aktualisieren. Beende ihn, zieh ihn in den Ordner „Programme“ und öffne ihn dort."
+# en: Version {version} is out, and Dardo cannot update itself where it is. Quit it, copy it to a folder “Applications” in your home folder and open it there.
+move_it_home = "Version {version} ist da, aber Dardo kann sich dort, wo er liegt, nicht aktualisieren. Beende ihn, kopier ihn in einen Ordner „Applications“ in deinem Benutzerordner und öffne ihn dort."
+
+[claude]
+# en: Claude Code is not here yet
+is_missing = "Claude Code ist noch nicht da"
+# en: Sign in to Claude Code
+is_signed_out = "Melde dich bei Claude Code an"
+# en: Could not add Dardo to Claude Code
+was_not_told = "Dardo nicht zu Claude Code hinzugefügt"
+
+# en: Dardo thinks with Claude Code, which is not on this Mac yet. It needs a paid Claude plan.
+needs_it = "Dardo denkt mit Claude Code, und das ist noch nicht auf diesem Mac. Dafür brauchst du ein bezahltes Claude-Abo."
+# en: Claude Code comes from Anthropic. When it is here, your browser opens so that you can sign in.
+comes = "Claude Code kommt von Anthropic. Sobald es da ist, öffnet sich dein Browser, damit du dich anmelden kannst."
+# en: Claude Code is not here yet. {why}
+did_not_come = "Claude Code ist noch nicht da. {why}"
+# en: Dardo thinks with Claude Code. Sign in with your Claude plan.
+needs_an_account = "Dardo denkt mit Claude Code. Melde dich mit deinem Claude-Abo an."
+# en: {why} Dardo thinks with Claude Code, which needs a paid Claude plan. Sign in again.
+did_not_sign_in = "{why} Dardo denkt mit Claude Code, und das braucht ein bezahltes Claude-Abo. Melde dich noch einmal an."
+
+# en: Dardo does not find it.
+not_found = "Dardo findet es nicht."
+# en: There is no bash here.
+no_bash = "Hier gibt es kein bash."
+# en: Its installer ended without it.
+ended_without_it = "Die Installation ist zu Ende, aber Claude Code fehlt noch."
+# en: This Mac does not reach claude.ai.
+unreachable = "Dieser Mac erreicht claude.ai nicht."
+# en: It takes too long.
+too_slow = "Es dauert zu lange."
+# en: It does not start: {why}.
+does_not_start = "Es startet nicht: {why}."
+# en: Nobody signed in.
+nobody_signed_in = "Niemand hat sich angemeldet."
+# en: Its installer says: {said}
+installer_says = "Das Installationsprogramm meldet: {said}"
+# en: Its installer does not say why.
+installer_does_not_say = "Das Installationsprogramm sagt nicht, warum."
+# en: Claude Code says: {said}
+says = "Claude Code meldet: {said}"
+# en: Claude Code does not say why.
+does_not_say = "Claude Code sagt nicht, warum."
+
+[unseen]
+# en: macOS lets Dardo see your screen, but no picture of it has come.
+none_came = "macOS lässt Dardo deinen Bildschirm sehen, aber es ist kein Bild davon angekommen."
+# en: macOS sends pictures of your screen that Dardo cannot read.
+cannot_be_read = "macOS schickt Bilder von deinem Bildschirm, die Dardo nicht lesen kann."
+# en: What does not need to see it still works, such as opening an app.
+still_works = "Was ohne Bild geht, klappt weiterhin, zum Beispiel eine App öffnen."
+
+# en: I asked for a picture
+asked = "Ich habe um ein Bild gebeten"
+# en: I asked for a picture of {picture} of a screen of {screen}
+asked_for = "Ich habe um ein Bild mit {picture} gebeten, der Bildschirm hat {screen}"
+# en: {asked}: none came in {count} second
+none_in.one = "{asked}: Nach {count} Sekunde war keins da"
+# en: {asked}: none came in {count} seconds
+none_in.other = "{asked}: Nach {count} Sekunden war keins da"
+# en: {asked}: what came cannot be read
+came_unreadable = "{asked}: Was kam, ist nicht lesbar"
+# en: macOS failed to record the screen, and I asked again
+asked_again = "macOS konnte den Bildschirm nicht aufnehmen, und ich habe noch einmal darum gebeten"
+
+# en: I see your screen now.
+sees_now = "Jetzt sehe ich deinen Bildschirm."
+
+# en: macOS could not record the screen. Quit and open Dardo again.
+record_failed = "macOS konnte den Bildschirm nicht aufnehmen. Beende Dardo und öffne ihn wieder."
+# en: The app that Dardo looks at shows no window.
+no_window = "Die App, auf die Dardo schaut, zeigt kein Fenster."
+# en: The app that Dardo looks at is closed.
+app_ended = "Die App, auf die Dardo schaut, ist geschlossen."
+# en: macOS stopped it: {says}
+record_stopped = "macOS hat die Bildschirmaufnahme gestoppt: {says}"
+
+# en: Allow Accessibility to share the screen
+needs_accessibility = "Erlaube Dardo die Bedienungshilfen, um den Bildschirm zu teilen"
+# en: Something asks for a password, so Dardo does not look at the screen. Close it to go on, or say “escape”.
+something_asks = "Etwas fragt nach einem Passwort, deshalb schaut Dardo nicht auf den Bildschirm. Schließ es, um weiterzumachen, oder sag „Escape“."
+# en: The app in front is busy, and Dardo waits: a field in it is for nobody to see.
+app_is_busy = "Die App vorn ist beschäftigt, und Dardo wartet: Sie hat ein Feld, das niemand sehen soll."
+# en: Screen paused: a password field is focused
+in_a_password_field = "Dardo schaut weg: Du bist in einem Passwortfeld"
+# en: Dardo can't check this page for password fields. Click into the page to continue.
+page_unknown = "Dardo kann diese Seite nicht auf Passwortfelder prüfen. Klick in die Seite, um weiterzumachen."
+# en: This page is too large to check for password fields. Click into a field to continue.
+page_too_large = "Diese Seite ist zu groß, um sie auf Passwortfelder zu prüfen. Klick in ein Feld, um weiterzumachen."
+# en: Dardo can't see this page's content, so it can't check it for password fields.
+page_hidden = "Dardo sieht den Inhalt dieser Seite nicht und kann sie deshalb nicht auf Passwortfelder prüfen."
+# en: Dardo could not follow the app to another place and tries again. If that does not help, quit and open Dardo again.
+cannot_follow = "Dardo konnte der App nicht an einen anderen Ort folgen und versucht es noch einmal. Wenn das nicht hilft, beende Dardo und öffne ihn wieder."
+
+[welcome]
+# en: Say “open Notes”
+open = "Sag „öffne Notizen“"
+# en: Say “write a shopping list”
+write = "Sag „schreib eine Einkaufsliste“"
+# en: Mute me with Control twice, and twice again
+mute_with_control = "Zweimal Control macht mein Mikrofon aus und wieder an"
+# en: Mute me with {keys}, and once again
+mute = "{keys} macht mein Mikrofon aus und wieder an"
+# en: If something fails, say “report this”
+report = "Wenn etwas nicht klappt, sag „melde das Problem“"
+
+# en: Getting ready to hear you, {percent}%
+loads = "Gleich kann ich dich hören, {percent} %"
+# en: Dim: I can’t hear you yet
+not_yet = "Dunkel: Ich höre dich noch nicht"
+# en: Turn on Dardo
+click_here = "Schalte Dardo ein"
+
+# en: I live up here.
+home = "Ich wohne hier oben."
+# en: I live up here. {drawn_keys} mutes me.
+home_with_keys = "Ich wohne hier oben. {drawn_keys} macht mein Mikrofon aus."
+# en: My icon does not show in the menu bar.
+no_home = "Mein Symbol ist in der Menüleiste nicht zu sehen."
+# en: My icon does not show in the menu bar. {drawn_keys} opens my menu.
+no_home_with_keys = "Mein Symbol ist in der Menüleiste nicht zu sehen. {drawn_keys} öffnet mein Menü."
+
+[whats_new]
+# en: What’s new
+title = "Was neu ist"
+# en: Say “press Save”: the button is pressed at once
+press_a_button = "Sag „drück auf Sichern“: Der Knopf wird sofort gedrückt"
+# en: See all of Dardo in one window: say “open Dardo’s settings”
+one_window = "Ganz Dardo in einem Fenster: Sag „öffne die Einstellungen von Dardo“"
+# en: Say “remember that I like short answers”
+remember = "Sag „merk dir, dass ich kurze Antworten mag“"
+# en: Say “press New Window”: no menu opens
+press_in_a_menu = "Sag „drück auf Neues Fenster“: Es geht kein Menü auf"
+# en: Open a note with steps, and say “do what this note says”
+steps_of_a_note = "Öffne eine Notiz mit Schritten und sag „mach, was in dieser Notiz steht“"
+# en: Press {drawn_keys} to talk
+to_talk = "Mit {drawn_keys} kannst du reden"
+
+[sharing]
+# en: Your screen and your voice stay on this Mac.
+nobody = "Dein Bildschirm und deine Stimme bleiben auf diesem Mac."
+# en: Dardo listens until you mute it. It sends {what} to Claude, on your plan. Your voice stays on this Mac.
+claude_alone = "Dardo hört zu, bis du sein Mikrofon ausmachst. Er sendet {what} an Claude, über dein Abo. Deine Stimme bleibt auf diesem Mac."
+# en: While Live is on, Dardo sends {what} to {to}.
+while_live = "Solange Dardo zuhört, sendet er {what} an {to}."
+# en: When you ask for something, Dardo sends {what} to {to}.
+when_asked = "Wenn du Dardo um etwas bittest, sendet er {what} an {to}."
+# en: Your voice stays on this Mac.
+voice_stays = "Deine Stimme bleibt auf diesem Mac."
+# en: About once an hour Dardo asks GitHub for a newer version, and takes only one that its author signed.
+updates = "Etwa einmal pro Stunde fragt Dardo bei GitHub nach einer neueren Version, und er nimmt nur eine, die sein Autor signiert hat."
+
+# en: the words it hears
+words = "jedes gehörte Wort"
+# en: what you told it to remember
+remembered = "alles, was er sich für dich merken soll,"
+# en: pictures of your screen
+pictures = "Bilder von deinem Bildschirm"
+# en: the windows of {app}
+windows = "die Fenster von {app}"
+# en: the text in them
+text_in_them = "den Text darin"
+# en: your screen
+screen = "deinen Bildschirm"
+# en: the text in it
+text_in_it = "den Text darauf"
+# en: your voice
+voice = "deine Stimme"
+# en: what you asked before
+asked_before = "deine früheren Aufträge"
+
+[window]
+# en: Pages
+pages = "Seiten"
+
+# en: Learn
+learn = "Kennenlernen"
+# en: What you can say
+say = "Das kannst du sagen"
+# en: What’s new
+news = "Was neu ist"
+
+# en: Yours
+yours = "Deins"
+# en: My words
+my_words = "Meine Wörter"
+# en: Shortcuts
+shortcuts = "Kürzel"
+# en: History
+history = "Verlauf"
+
+# en: Settings
+settings = "Einstellungen"
+# en: General
+general = "Allgemein"
+# en: Before it acts
+before_it_acts = "Bevor er etwas tut"
+# en: Privacy
+privacy = "Datenschutz"
+
+# en: {version}, up to date
+up_to_date = "{version}, aktuell"
+# en: {version}, could not check
+not_checked = "{version}, nicht geprüft"
+# en: Updating to {version}
+updating = "Wird auf {version} aktualisiert"
+# en: {version} is out, get it
+is_out = "{version} ist da, hol sie dir"
+# en: Its home on GitHub
+home = "Dardos Seite auf GitHub"
+
+# en: Search
+search = "Suchen"
+# en: Search what you can say
+search_say = "Suchen, was du sagen kannst"
+# en: Search your history
+search_history = "Im Verlauf suchen"
+# en: Back
+back = "Zurück"
+
+# en: Microphone
+microphone = "Mikrofon"
+# en: System default
+system_default = "Systemstandard"
+# en: One that is not connected
+not_connected = "Eins, das nicht verbunden ist"
+# en: Text size of answers
+text_size = "Textgröße der Antworten"
+# en: Standard
+standard = "Standard"
+# en: Large
+large = "Groß"
+# en: Extra large
+extra_large = "Sehr groß"
+# en: Open at login
+at_login = "Bei der Anmeldung öffnen"
+# en: Could not turn it on: {why}
+at_login_stays_off = "Ließ sich nicht einschalten: {why}"
+# en: Could not turn it off: {why}
+at_login_stays_on = "Ließ sich nicht ausschalten: {why}"
+# en: Approve it in System Settings > General > Login Items & Extensions
+approve_login = "Erlaube es unter Systemeinstellungen > Allgemein > Anmeldeobjekte & Erweiterungen"
+# en: Let other programs use Dardo
+programs = "Andere Programme dürfen Dardo benutzen"
+# en: Add
+add = "Hinzufügen"
+# en: Add to Claude Code
+add_to_claude = "Zu Claude Code hinzufügen"
+# en: Added
+added = "Hinzugefügt"
+# en: Show the arrow beside my mouse
+arrow = "Den Pfeil neben meiner Maus zeigen"
+# en: Show Dardo in screenshots and recordings
+in_screenshots = "Dardo auf Bildschirmfotos und in Aufnahmen zeigen"
+# en: Language
+language = "Sprache"
+# en: As this Mac
+as_this_mac = "Wie dieser Mac"
+
+# en: When it sends, deletes or closes
+when_it_acts = "Wenn er etwas sendet, löscht oder schließt"
+# en: Count down
+count_down = "Countdown"
+# en: Ask me
+ask_me = "Mich fragen"
+# en: At once
+at_once = "Sofort"
+# en: Seconds to cancel
+to_cancel = "Sekunden zum Abbrechen"
+# en: {count} second
+seconds.one = "{count} Sekunde"
+# en: {count} seconds
+seconds.other = "{count} Sekunden"
+# en: What it does without asking me
+without_asking = "Was er tut, ohne mich zu fragen"
+# en: Send messages
+sends = "Nachrichten senden"
+# en: Pay
+pays = "Bezahlen"
+# en: Only what you asked for, always with 3 seconds to say “cancel”
+how_it_pays = "Nur das, worum du gebeten hast, und immer mit 3 Sekunden Zeit für dein „stopp“"
+# en: Type passwords
+signs_in = "Passwörter tippen"
+
+# en: Keep what I ask, what came of it and small pictures, for 14 days
+keep = "Meine Aufträge, die Ergebnisse und kleine Bilder 14 Tage lang aufheben"
+# en: Small pictures of the apps and pages that it opened. They stay on this Mac.
+pictures = "Kleine Bilder der Apps und Seiten, die er geöffnet hat. Sie bleiben auf diesem Mac."
+# en: Record my voice, for 7 days
+record = "Meine Stimme aufnehmen und 7 Tage lang aufheben"
+# en: Less than a minute recorded
+recorded.none = "Weniger als eine Minute aufgenommen"
+# en: {count} minute recorded
+recorded.one = "{count} Minute aufgenommen"
+# en: {count} minutes recorded
+recorded.other = "{count} Minuten aufgenommen"
+# en: Delete what is recorded
+delete_recorded = "Die Aufnahmen löschen"
+# en: What is sent
+what_is_sent = "Was gesendet wird"
+# en: Read
+read = "Lesen"
+# en: Read what is sent
+read_what_is_sent = "Lesen, was gesendet wird"
+
+# en: Add a word
+add_a_word = "Ein Wort hinzufügen"
+# en: Add a shortcut
+add_a_shortcut = "Ein Kürzel hinzufügen"
+# en: When I say {says}, {means}
+when_i_say = "Wenn ich {says} sage, {means}"
+# en: mail
+like_says = "Mail"
+# en: open Gmail
+like_means = "öffne Gmail"
+# en: Write it like this: {example}
+write_like = "Schreib es so: {example}"
+# en: “One”, “two”, “three” …
+numbers = "„Eins“, „zwei“, „drei“ …"
+# en: That tab of the terminal
+that_tab = "Dieser Tab im Terminal"
+# en: Change it
+change_it = "Ändern"
+# en: Remove {it}
+remove = "{it} entfernen"
+
+# en: What you asked for
+you_asked_for = "Worum du gebeten hast"
+# en: Nothing yet
+nothing_yet = "Noch nichts"
+# en: Nothing has these words
+none_found = "Nichts mit diesen Wörtern"
+# en: Delete all
+delete_all = "Alles löschen"
+# en: Delete the history, its memory and all recordings?
+deletes_all = "Den Verlauf, Dardos Gedächtnis und alle Aufnahmen löschen?"
+# en: Delete
+delete = "Löschen"
+# en: Cancel
+cancel = "Abbrechen"
+# en: Copy
+copy = "Kopieren"
+# en: Show what it would do
+rehearse = "Zeigen, was er tun würde"
+# en: Asked
+was_asked = "Angefragt"
+# en: Said
+was_said = "Gesagt"
+# en: Typed
+was_typed = "Getippt"
+# en: Started again
+went_on = "Fortgesetzt"
+# en: {day} {time}
+when.none = "{day} {time}"
+# en: {day} {time}, in {app}
+when.other = "{day} {time}, in {app}"
+# en: Took
+took = "Dauer"
+
+[keys]
+# en: Control twice
+control_twice = "Zweimal Control"
+# en: Esc twice
+esc_twice = "Zweimal Esc"
+# en: {key} twice
+twice = "Zweimal {key}"
+
+# en: Mute and unmute
+mutes = "Mikrofon aus und an"
+# en: Other keys…
+others = "Andere Tasten …"
+# en: Press {drawn_keys}
+press = "Drück {drawn_keys}"
+# en: Cancel
+cancel = "Abbrechen"
+# en: Press Control twice to mute, and twice again to unmute. To say one thing while muted, keep it down the second time.
+how_with_control = "Zweimal Control macht das Mikrofon aus, noch zweimal wieder an. Wenn es aus ist und du nur eine Sache sagen willst, halt die Taste beim zweiten Mal gedrückt."
+# en: Press {keys} to mute, and once more to unmute. To say one thing while muted, hold them down.
+how = "Drück {keys}, um das Mikrofon auszumachen, und noch einmal, um es wieder anzumachen. Wenn es aus ist und du nur eine Sache sagen willst, halt die Tasten gedrückt."
+
+# en: Press another key with them, such as Space or a letter.
+one_alone = "Drück dazu noch eine andere Taste, zum Beispiel die Leertaste oder einen Buchstaben."
+# en: Esc is kept for stopping: Esc twice always stops everything.
+stops = "Esc ist zum Stoppen da: Zweimal Esc hält immer alles an."
+# en: {keys} is already a Dardo shortcut. Each one needs its own keys.
+are_ours = "Dardo benutzt {keys} schon für etwas anderes. Jede Funktion braucht ihre eigenen Tasten."
+# en: Add ⌃, ⌥ or ⌘ so normal typing never triggers it.
+would_type = "Nimm ⌃, ⌥ oder ⌘ dazu, damit du es beim Tippen nie aus Versehen auslöst."
+# en: {keys} is used by macOS for {does}.
+are_of_macos = "macOS benutzt {keys}, um {does}."
+# en: macOS starts its own dictation with Control twice. Pick other keys, or turn that off in System Settings > Keyboard.
+dictates = "macOS startet mit zweimal Control sein eigenes Diktat. Wähl andere Tasten, oder schalte das aus unter Systemeinstellungen > Tastatur."
+# en: Another app uses {keys}. Pick other keys.
+are_taken = "Eine andere App benutzt {keys}. Wähl andere Tasten."
+
+[keys.names]
+# en: Control
+control = "Control"
+# en: Option
+option = "Option"
+# en: Shift
+shift = "Umschalt"
+# en: Command
+command = "Command"
+# en: Space
+space = "Leertaste"
+# en: Return
+returns = "Zeilenschalter"
+# en: Tab
+tab = "Tabulator"
+# en: Esc
+esc = "Esc"
+# en: Delete
+delete = "Rückschritt"
+# en: Fwd Delete
+forward_delete = "Entfernen (vorwärts)"
+# en: Home
+home = "Anfang"
+# en: End
+end = "Ende"
+# en: Page Up
+page_up = "Seite nach oben"
+# en: Page Down
+page_down = "Seite nach unten"
+# en: Caps Lock
+caps_lock = "Feststelltaste"
+# en: Help
+help = "Hilfe"
+# en: Mute
+mute = "Ton aus"
+# en: Volume Up
+volume_up = "Lauter"
+# en: Volume Down
+volume_down = "Leiser"
+# en: Brightness Up
+brightness_up = "Heller"
+# en: Brightness Down
+brightness_down = "Dunkler"
+# en: Play/Pause
+play = "Start/Pause"
+# en: Next Track
+next_track = "Nächster Titel"
+# en: Previous Track
+previous_track = "Vorheriger Titel"
+# en: Key {number}
+numbered = "Taste {number}"
+
+[keys.used_for]
+# en: Spotlight
+spotlight = "Spotlight zu öffnen"
+# en: switching the keyboard
+switching_the_keyboard = "die Tastatur zu wechseln"
+# en: Finder search
+searching_in_finder = "im Finder zu suchen"
+# en: Emoji & Symbols
+emoji = "Emojis und Symbole einzufügen"
+# en: the app switcher
+switching_the_app = "die App zu wechseln"
+# en: switching windows
+switching_the_window = "das Fenster zu wechseln"
+# en: Quit
+quitting = "die App zu beenden"
+# en: Log Out
+logging_out = "dich abzumelden"
+# en: Lock Screen
+locking_the_screen = "den Bildschirm zu sperren"
+# en: Close Window
+closing_the_window = "das Fenster zu schließen"
+# en: Hide
+hiding = "die App auszublenden"
+# en: Hide Others
+hiding_the_others = "die anderen Apps auszublenden"
+# en: Minimize
+minimizing = "das Fenster im Dock abzulegen"
+# en: Settings in every app
+opening_the_settings = "in jeder App die Einstellungen zu öffnen"
+# en: Full Screen
+filling_the_screen = "zum Vollbild zu wechseln"
+# en: Copy
+copying = "etwas zu kopieren"
+# en: Paste
+pasting = "etwas einzusetzen"
+# en: Cut
+cutting = "etwas auszuschneiden"
+# en: Undo
+undoing = "etwas rückgängig zu machen"
+# en: Redo
+redoing = "etwas zu wiederholen"
+# en: Select All
+selecting_all = "alles auszuwählen"
+# en: Save
+saving = "etwas zu sichern"
+# en: Print
+printing = "etwas zu drucken"
+# en: New
+making_a_new_one = "etwas Neues anzulegen"
+# en: Open
+opening = "etwas zu öffnen"
+# en: Find
+finding = "etwas zu suchen"
+# en: New Tab
+opening_a_tab = "einen neuen Tab zu öffnen"
+# en: Screenshot
+taking_a_screenshot = "ein Bildschirmfoto zu machen"
+# en: Help
+helping = "die Hilfe zu öffnen"
+# en: Mission Control
+mission_control = "Mission Control zu öffnen"
+# en: App Exposé
+app_expose = "App-Exposé zu öffnen"
+# en: switching Spaces
+switching_the_space = "den Space zu wechseln"
+
+[orders]
+# en: Not understood
+not_understood = "Nicht verstanden"
+# en: Without words
+without_words = "Ohne Worte"
+# en: {who}: {said}
+who_said = "{who}: {said}"
+# en: Another program
+another_program = "Ein anderes Programm"
+# en: {count} hidden letter
+hidden.one = "{count} verborgenes Zeichen"
+# en: {count} hidden letters
+hidden.other = "{count} verborgene Zeichen"
+
+[orders.ended]
+# en: Done
+done = "Erledigt"
+# en: It answered you
+answered_you = "Er hat dir geantwortet"
+# en: It answered
+answered = "Er hat geantwortet"
+# en: It asked you something
+asked_you = "Er hat dich etwas gefragt"
+# en: It asked something
+asked = "Er hat etwas gefragt"
+# en: It was for somebody else
+for_somebody_else = "Es war für jemand anderen"
+# en: You went on before it was done
+went_on = "Du hast weitergemacht, bevor er fertig war"
+# en: It did not work
+failed = "Es hat nicht geklappt"
+# en: You stopped it with Esc
+by_esc = "Du hast ihn mit Esc gestoppt"
+# en: You stopped it by voice
+by_voice = "Du hast ihn mit deiner Stimme gestoppt"
+# en: You stopped it
+by_hand = "Du hast ihn gestoppt"
+# en: It was stopped
+stopped = "Er wurde gestoppt"
+
+[orders.did]
+# en: Clicked
+clicked.none = "Geklickt"
+# en: Clicked {it}
+clicked.other = "Auf {it} geklickt"
+# en: Double-clicked
+double_clicked.none = "Doppelt geklickt"
+# en: Double-clicked {it}
+double_clicked.other = "Auf {it} doppelt geklickt"
+# en: Went to something
+went_to.none = "Zu etwas gewechselt"
+# en: Went to {it}
+went_to.other = "Zu {it} gewechselt"
+# en: Typed {text}
+typed.none = "Getippt: {text}"
+# en: Typed {text} in {into}
+typed.other = "In {into} getippt: {text}"
+
+# en: Pressed {drawn_keys}
+pressed.none = "Gedrückt: {drawn_keys}"
+# en: Pressed {drawn_keys} in {into}
+pressed.other = "In {into} gedrückt: {drawn_keys}"
+# en: Held {drawn_keys}
+held = "Gedrückt gehalten: {drawn_keys}"
+# en: Let go of {drawn_keys}
+let_go = "Losgelassen: {drawn_keys}"
+# en: Pressed {keys}
+pressed_hidden.none = "Gedrückt: {keys}"
+# en: Pressed {keys} in {into}
+pressed_hidden.other = "In {into} gedrückt: {keys}"
+# en: Held {it}
+held_it = "Gedrückt gehalten: {it}"
+# en: Let go of {it}
+let_go_of_it = "Losgelassen: {it}"
+# en: everything
+everything = "alles"
+# en: the mouse button
+mouse_button = "die Maustaste"
+
+# en: Went to the last tab of the terminal
+last_tab = "Zum letzten Tab im Terminal gewechselt"
+# en: Went to tab {number} of the terminal
+numbered_tab = "Zu Tab {number} im Terminal gewechselt"
+# en: Chose {command}
+chose = "Gewählt: {command}"
+# en: Looked at {page}
+looked_at = "Angesehen: {page}"
+# en: Opened {it}
+opened = "Geöffnet: {it}"
+# en: Cancelled what an app asked
+cancelled = "Die Frage einer App abgebrochen"
+# en: Dragged
+dragged = "Etwas gezogen"
+# en: Moved the pointer
+moved = "Den Zeiger bewegt"
+# en: Scrolled
+scrolled = "Gescrollt"
+# en: Copied a picture
+copied = "Ein Bild kopiert"
+# en: Waited
+waited = "Gewartet"
+# en: Looked closer
+looked_closer = "Genauer hingeschaut"
+# en: Gave you time to look
+gave_time = "Dir Zeit zum Hinschauen gelassen"
+# en: Stopped what went on
+stopped = "Gestoppt, was gerade lief"
+# en: Looked at your list
+looked_at_your_list = "Auf deine Liste geschaut"
+# en: Made a list of {of}
+made_a_list = "Eine Liste mit {of} Punkten gemacht"
+# en: Crossed one off the list
+crossed_off = "Einen Punkt der Liste abgehakt"
+# en: Skipped one of the list
+skipped_one = "Einen Punkt der Liste übersprungen"
+# en: Could not do one of the list
+one_did_not_work = "Einen Punkt der Liste nicht geschafft"
+# en: Told you something: {what}
+told_you = "Dir etwas gesagt: {what}"
+# en: Said that it was done: {what}
+said_done = "Gesagt, dass es erledigt ist: {what}"
+# en: Took a note: {what}
+noted = "Notiert: {what}"
+# en: Put it on your list: {what}
+put_on_your_list = "Auf deine Liste gesetzt: {what}"
+# en: Took it off your list: {what}
+took_off_your_list = "Von deiner Liste genommen: {what}"
+# en: Will remember it: {what}
+remembered = "Gemerkt: {what}"
+# en: Forgot it: {what}
+forgot_it = "Vergessen: {what}"
+# en: Began a task in the background: {what}
+began_a_task = "Eine Aufgabe im Hintergrund begonnen: {what}"
+# en: Learned a word: {word}
+learned = "Ein Wort gelernt: {word}"
+# en: Forgot a word: {word}
+forgot = "Ein Wort vergessen: {word}"
+# en: Changed your shortcuts
+changed_your_shortcuts = "Deine Kürzel geändert"
+# en: Answered
+answered = "Geantwortet"
+
+# en: Pointed at something
+pointed_at.none = "Auf etwas gezeigt"
+# en: Pointed at {it}
+pointed_at.other = "Auf {it} gezeigt"
+# en: Highlighted something
+highlighted.none = "Etwas hervorgehoben"
+# en: Highlighted {it}
+highlighted.other = "Hervorgehoben: {it}"
+# en: Circled something
+circled.none = "Etwas eingekreist"
+# en: Circled {it}
+circled.other = "Eingekreist: {it}"
+# en: Wrote something on the screen
+wrote = "Etwas auf den Bildschirm geschrieben"
+# en: Drew something on the screen
+drew = "Etwas auf den Bildschirm gezeichnet"
+# en: Erased a drawing
+erased = "Eine Zeichnung gelöscht"
+# en: Cleared the drawings
+cleared = "Die Zeichnungen gelöscht"
+# en: Wrote a report on GitHub, for you to send
+reported = "Einen Bericht auf GitHub zum Abschicken vorbereitet"
+
+# en: Wrote what is no command: {line}
+no_command = "Etwas geschrieben, das kein Befehl ist: {line}"
+
+[orders.why]
+# en: you said no
+you_said_no = "du hast Nein gesagt"
+# en: you stopped it
+you_stopped_it = "du hast ihn gestoppt"
+# en: you were asked, and did not answer
+you_did_not_answer = "du wurdest gefragt und hast nicht geantwortet"
+# en: you were asked, and said something else
+you_said_something_else = "du wurdest gefragt und hast etwas anderes gesagt"
+# en: it may not do that: {why}
+may_not = "das darf er nicht: {why}"
+
+[list]
+# en: My list
+title = "Meine Liste"
+# en: {count} more
+more.one = "{count} weiterer"
+# en: {count} more
+more.other = "{count} weitere"
+# en: {at} of {all}
+step = "{at} von {all}"
+# en: Nothing is on your list
+empty = "Auf deiner Liste steht nichts"
+
+# en: Show the list
+open = "Liste zeigen"
+# en: Hide it until something changes
+hide = "Ausblenden, bis sich etwas ändert"
+# en: Close the list
+close = "Liste schließen"
+
+# en: Show my list in the corner
+in_corner = "Meine Liste in der Ecke zeigen"
+
+[clock]
+# en: Today
+today = "Heute"
+# en: Yesterday
+yesterday = "Gestern"
+# en: {number} s
+seconds = "{number} s"
+# en: {number} min
+minutes = "{number} min"
+# en: {number} h
+hours = "{number} h"
+
+[clock.until]
+# en: until {time}
+today.other = "bis {time}"
+# en: until Monday {time}
+monday.other = "bis Montag {time}"
+# en: until Tuesday {time}
+tuesday.other = "bis Dienstag {time}"
+# en: until Wednesday {time}
+wednesday.other = "bis Mittwoch {time}"
+# en: until Thursday {time}
+thursday.other = "bis Donnerstag {time}"
+# en: until Friday {time}
+friday.other = "bis Freitag {time}"
+# en: until Saturday {time}
+saturday.other = "bis Samstag {time}"
+# en: until Sunday {time}
+sunday.other = "bis Sonntag {time}"
+
+[asks]
+# en: Close this tab
+close_tab = "Diesen Tab schließen"
+# en: Close the window
+close_window = "Das Fenster schließen"
+# en: Close all windows
+close_windows = "Alle Fenster schließen"
+# en: Quit {app}
+quit = "{app} beenden"
+# en: Quit this app
+quit_this = "Diese App beenden"
+
+# en: Delete {it}
+delete = "{it} löschen"
+# en: Delete it
+delete_it = "Das löschen"
+# en: Delete what is selected
+delete_selected = "Die Auswahl löschen"
+# en: Delete the text
+delete_text = "Den Text löschen"
+# en: Remove {it}
+remove = "{it} entfernen"
+# en: Remove it
+remove_it = "Das entfernen"
+# en: Empty the trash
+empty_trash = "Den Papierkorb entleeren"
+
+# en: Pay {amount}
+pay = "{amount} bezahlen"
+# en: Pay {amount} to {who}
+pay_to = "{amount} an {who} bezahlen"
+# en: Make the payment
+pay_it = "Bezahlen"
+# en: Buy it
+buy_it = "Das kaufen"
+# en: Place the order
+order_it = "Die Bestellung abschicken"
+
+# en: Send {amount}
+send = "{amount} senden"
+# en: Send it
+send_it = "Das senden"
+# en: Send the mail
+send_mail = "Die E-Mail senden"
+# en: Send the message
+send_message = "Die Nachricht senden"
+# en: Send the message to {who}
+send_message_to = "Die Nachricht an {who} senden"
+# en: Send the money
+send_money = "Das Geld senden"
+# en: Send what is in {field}
+send_written = "Senden, was in {field} steht"
+# en: Publish it
+publish = "Das veröffentlichen"
+
+# en: Run {command}
+run = "{command} ausführen"
+# en: Run the command
+run_written = "Den Befehl ausführen"
+
+# en: Sign in
+sign_in = "Anmelden"
+# en: Type your password
+type_password = "Dein Passwort tippen"
+# en: End the subscription
+leave = "Das Abo kündigen"
+
+# en: Press {it}
+press = "Auf {it} drücken"
+# en: Press something in {place}
+press_near = "Auf etwas in {place} drücken"
+# en: Confirm what is on the screen
+confirm = "Bestätigen, was auf dem Bildschirm steht"
+# en: Press something without a name
+press_unnamed = "Auf etwas ohne Namen drücken"
+# en: Press something that may delete
+may_delete = "Auf etwas drücken, das vielleicht etwas löscht"
+# en: Press something that may pay
+may_pay = "Auf etwas drücken, das vielleicht etwas bezahlt"
+# en: Press something that may send
+may_send = "Auf etwas drücken, das vielleicht etwas sendet"
+
+# en: Turn on {it}
+turn_on = "{it} einschalten"
+# en: Turn off {it}
+turn_off = "{it} ausschalten"
+
+# en: Open {it}
+open = "{it} öffnen"
+# en: Open the menu of {it}
+open_menu = "Das Menü von {it} öffnen"
+# en: Open the Run box
+open_run = "Das Fenster „Ausführen“ öffnen"
+# en: Drop it on {it}
+drop = "Auf {it} ablegen"
+# en: Type {text}
+types = "{text} tippen"
+# en: Use a keyboard shortcut
+shortcut = "Eine Tastenkombination drücken"
+# en: Go on
+go_on = "Weitermachen"
+
+# en: {does} in {place}
+in_place = "In {place}: {does}"
+# en: {does} for {amount}
+for_amount = "{does}, für {amount}"
+# en: {does} and send it
+and_send = "{does} und senden"
+# en: {does} in Dardo
+in_dardo = "In Dardo: {does}"
+
+# en: {does}?
+asked = "{does}?"
+# en: {question} Say {pays}
+pay_first = "{question} Sag {pays}"
+# en: To pay, say {pays}. {question}
+pay_again = "Zum Bezahlen sag {pays}. {question}"
+# en: To pay, say {pays}
+to_pay = "Zum Bezahlen sag {pays}"
+# en: I paid nothing: the payment is no longer on the screen.
+nothing_paid = "Ich habe nichts bezahlt: Die Zahlung ist nicht mehr auf dem Bildschirm."
+# en: I have pressed {it} already, and I can't tell whether it was paid.
+may_be_paid = "Ich habe schon auf {it} gedrückt und weiß nicht, ob bezahlt wurde."
+# en: I have pressed something already, and I can't tell whether it was paid.
+may_be_paid_unnamed = "Ich habe schon auf etwas gedrückt und weiß nicht, ob bezahlt wurde."
+
+# en: I heard {heard}. {question}
+heard = "Ich habe {heard} gehört. {question}"
+# en: {yes} or {no}?
+yes_or_no = "{yes} oder {no}?"
+
+# en: Forget all that you told me to remember?
+forget_all = "Alles vergessen, was ich mir merken sollte?"
+
+[theirs]
+# en: Done
+done = "Fertig"
+# en: Leave it
+leave = "Lass es"
+
+[payment]
+# en: Say {drawn_yes} or {drawn_cancel}
+say = "Sag {drawn_yes} oder {drawn_cancel}"
+# en: Before: {amount}
+before = "Vorher: {amount}"
+# en: {who} asks for this
+asked_by = "{who} bittet darum"
+# en: Before: {amount}. {who} asks for this
+before_and_asked_by = "Vorher: {amount}. {who} bittet darum"
+# en: Paid
+paid = "Bezahlt"
+# en: Canceled
+canceled = "Abgebrochen"
+# en: It was not paid. {why}
+not_paid = "Es wurde nicht bezahlt. {why}"
+# en: The payment is no longer on the screen.
+is_gone = "Die Zahlung ist nicht mehr auf dem Bildschirm."
+# en: I did not press the button.
+not_pressed = "Ich habe den Knopf nicht gedrückt."
+# en: I can't tell whether it was paid.
+paid_or_not = "Ich weiß nicht, ob bezahlt wurde."
+
+[messages]
+# en: {count} message. Shall I send it?
+send.one = "{count} Nachricht. Soll ich sie senden?"
+# en: {count} messages. Shall I send them?
+send.other = "{count} Nachrichten. Soll ich sie senden?"
+# en: {count} message is left. Shall I send it?
+left.one = "{count} Nachricht ist noch übrig. Soll ich sie senden?"
+# en: {count} messages are left. Shall I send them?
+left.other = "{count} Nachrichten sind noch übrig. Soll ich sie senden?"
+# en: {count} message is left, to {who}. Shall I send it?
+left_to.one = "{count} Nachricht an {who} ist noch übrig. Soll ich sie senden?"
+# en: {count} messages are left, to {who}. Shall I send them?
+left_to.other = "{count} Nachrichten an {who} sind noch übrig. Soll ich sie senden?"
+# en: An account can be limited for writing nearly the same to many strangers.
+to_many = "Wenn du vielen Fremden fast dasselbe schreibst, kann dein Konto eingeschränkt werden."
+# en: The message still waits. Shall I send it?
+still_waits = "Die Nachricht wartet noch. Soll ich sie senden?"
+# en: The messages still wait. Shall I send them?
+still_wait = "Die Nachrichten warten noch. Soll ich sie senden?"
+
+[counts]
+# en: {done} of {count} step done
+steps.one = "{done} von {count} Schritt erledigt"
+# en: {done} of {count} steps done
+steps.other = "{done} von {count} Schritten erledigt"
+# en: {done} of {count} message sent
+messages.one = "{done} von {count} Nachricht gesendet"
+# en: {done} of {count} messages sent
+messages.other = "{done} von {count} Nachrichten gesendet"
+
+# en: {count} skipped
+skipped.one = "{count} übersprungen"
+# en: {count} skipped
+skipped.other = "{count} übersprungen"
+# en: {count} did not work
+failed.one = "{count} hat nicht geklappt"
+# en: {count} did not work
+failed.other = "{count} haben nicht geklappt"
+# en: {count} not done
+not_done.one = "{count} nicht erledigt"
+# en: {count} not done
+not_done.other = "{count} nicht erledigt"
+# en: {count} not sent
+not_sent.one = "{count} nicht gesendet"
+# en: {count} not sent
+not_sent.other = "{count} nicht gesendet"
+# en: {how_many}: {names}
+which = "{how_many}: {names}"
+# en: {names} ({why})
+because = "{names} ({why})"
+# en: {counts}.
+all = "{counts}."
+# en: Say “go on” and I go on from there.
+go_on = "Sag „weiter“, dann mache ich dort weiter."
+
+[not_done]
+# en: {title} did not run: {why}
+did_not_run = "{title} hat nicht geklappt ({why})"
+
+# en: the field does not take the keys
+field_takes_no_keys = "das Getippte kommt in dem Feld nicht an"
+# en: Claude Code has not reacted to the last answer yet
+no_reaction = "Claude Code hat auf die letzte Antwort noch nicht reagiert"
+# en: the app asks something first
+asks_first = "die App fragt erst etwas"
+# en: it would bring its app to the front
+comes_to_the_front = "damit käme die App nach vorn"
+# en: this app cannot do that
+cannot_do_that = "diese App kann das nicht"
+# en: Claude Code is compacting its conversation
+compacting = "Claude Code fasst gerade sein Gespräch zusammen"
+# en: the clipboard did not take it
+not_copied = "die Zwischenablage hat es nicht angenommen"
+# en: there are too many drawings already
+too_many_drawings = "es sind schon zu viele Zeichnungen da"
+# en: nothing is drawn over a password
+over_a_password = "über ein Passwort wird nichts gezeichnet"
+# en: it is disabled right now
+disabled = "es ist gerade deaktiviert"
+# en: Guide mode never acts; switch to Background or Drive to run it
+guide_mode = "im Guide-Modus tut Dardo nie etwas; wechsle dafür zu Background oder Drive"
+# en: interrupted
+interrupted = "unterbrochen"
+# en: that mode is not available
+no_such_mode = "dieser Modus ist nicht verfügbar"
+# en: no menu has that
+no_such_command = "das steht in keinem Menü"
+# en: the terminal does not show the text
+not_shown = "das Terminal zeigt den Text nicht"
+# en: nothing there has these words
+no_such_words = "dort steht nichts mit diesen Wörtern"
+# en: no tab or window by that name
+no_such_tab = "kein Tab und kein Fenster heißt so"
+# en: there is only {count} tab
+only_tabs.one = "es gibt nur {count} Tab"
+# en: there are only {count} tabs
+only_tabs.other = "es gibt nur {count} Tabs"
+# en: there is no app to do it in
+no_app = "es ist keine App da, in der das ginge"
+# en: it is still open
+still_open = "es ist noch offen"
+# en: it does not reach an app in the background
+not_behind = "das kommt bei einer App im Hintergrund nicht an"
+# en: the tab is not where it was dropped
+not_moved = "der Tab ist nicht da, wo er abgelegt wurde"
+# en: nobody can tell whether the text is there
+not_seen = "ob der Text da ist, lässt sich nicht erkennen"
+# en: no app asks anything
+nothing_asks = "keine App fragt etwas"
+# en: this session only acts in its target app
+another_app = "diese Sitzung arbeitet nur in ihrer Ziel-App"
+# en: that place is covered, or outside of the app
+covered = "diese Stelle ist verdeckt oder liegt außerhalb der App"
+# en: only you can do that
+only_you = "das kannst nur du tun"
+# en: it did not open
+did_not_open = "es ist nicht aufgegangen"
+# en: check the link or mail address
+wrong_address = "prüf den Link oder die E-Mail-Adresse"
+# en: the address is too long
+long_address = "die Adresse ist zu lang"
+# en: no app, folder or file by that name
+not_found = "keine App, kein Ordner und keine Datei heißt so"
+# en: only HTTP, HTTPS and mailto drafts are supported
+other_links = "es gehen nur Links mit HTTP und HTTPS und E-Mail-Entwürfe mit mailto"
+# en: it takes too long to open
+slow_to_open = "es dauert zu lange, bis es aufgeht"
+# en: the field does not show the new text
+not_replaced = "das Feld zeigt den neuen Text nicht"
+# en: the text in the field cannot be selected
+not_selected = "der Text im Feld lässt sich nicht auswählen"
+# en: the screen changed; try again
+screen_changed = "der Bildschirm hat sich geändert; versuch es noch einmal"
+# en: the text is still in its field
+still_there = "der Text steht noch in seinem Feld"
+# en: it did not come to the front
+not_in_front = "es ist nicht nach vorn gekommen"
+# en: another app came to the front
+another_app_came = "eine andere App ist nach vorn gekommen"
+# en: its app is not in front
+app_not_in_front = "die App dazu ist nicht vorn"
+
+# en: click where the text goes, and say it again
+no_place = "klick dahin, wo der Text hinsoll, und sag es noch einmal"
+# en: I see no button of that name, or more than one
+no_button = "ich sehe keinen Knopf, der so heißt, oder mehr als einen"
+# en: I see no switch of that name, or more than one
+no_switch = "ich sehe keinen Schalter, der so heißt, oder mehr als einen"
+# en: stopped
+stopped = "gestoppt"
+# en: blocked by the safety gate
+denied = "von der Sicherheitsprüfung blockiert"
+# en: you said something else
+answered = "du hast etwas anderes gesagt"
+
+# en: Point at what to click, then hold the talk keys and say “click”: the pointer is not over the screen Dardo sees.
+no_pointer = "Zeig auf das, was geklickt werden soll, halt dann die Sprechtasten gedrückt und sag „Klick“: Der Zeiger ist nicht auf dem Bildschirm, den Dardo sieht."
+# en: No picture of the screen came, so I could not do that.
+no_picture = "Es kam kein Bild vom Bildschirm, deshalb konnte ich das nicht tun."
+# en: Nothing was done: the app has stopped sending the screen.
+held = "Es wurde nichts getan: Die App schickt den Bildschirm nicht mehr."
+# en: You went on elsewhere, so I did not type this.
+went_on = "Du hast woanders weitergemacht, deshalb habe ich das nicht getippt."
+
+[shortcuts]
+# en: Got it. Say **{says}** any time.
+got_it = "Gemerkt. Du kannst jederzeit **{says}** sagen."
+# en: {says} means {means}. Change it?
+change_it = "{says} bedeutet {means}. Ändern?"
+# en: {says} already means {means}.
+already_means = "{says} bedeutet schon {means}."
+# en: {says} already does something else, so pick another word.
+does_something_else = "{says} tut schon etwas anderes, nimm also ein anderes Wort."
+
+[gave_up]
+# en: I did the same three times and got nowhere, so I stopped.
+same_thing = "Ich habe dreimal dasselbe getan und bin nicht weitergekommen, deshalb habe ich aufgehört."
+# en: What I want to press keeps moving or is gone, so I stopped.
+moves = "Das, worauf ich drücken will, bewegt sich ständig oder ist weg, deshalb habe ich aufgehört."
+# en: What I have to press stays grey, so I stopped.
+is_grey = "Das, worauf ich drücken muss, bleibt grau, deshalb habe ich aufgehört."
+# en: I do not find what I need there, so I stopped.
+is_missing = "Ich finde dort nicht, was ich brauche, deshalb habe ich aufgehört."
+# en: The text that I write does not get into its field, so I stopped.
+takes_no_text = "Der Text, den ich schreibe, kommt nicht in seinem Feld an, deshalb habe ich aufgehört."
+# en: The text does not go out of its field, so I stopped.
+stays_there = "Der Text bleibt in seinem Feld stehen, deshalb habe ich aufgehört."
+# en: What I was waiting for did not come, so I stopped.
+never_comes = "Worauf ich gewartet habe, ist nicht gekommen, deshalb habe ich aufgehört."
+# en: Nothing that I tried there worked, so I stopped.
+nothing_works = "Nichts, was ich dort versucht habe, hat geklappt, deshalb habe ich aufgehört."
+# en: Stopped after {count} step.
+steps.one = "Nach {count} Schritt aufgehört."
+# en: Stopped after {count} steps.
+steps.other = "Nach {count} Schritten aufgehört."
+# en: It took too long, so I stopped.
+too_late = "Es hat zu lange gedauert, deshalb habe ich aufgehört."
+# en: A step did not work, so I stopped.
+a_step_failed = "Ein Schritt hat nicht geklappt, deshalb habe ich aufgehört."
+# en: I no longer see the screen, so I stopped.
+sees_nothing = "Ich sehe den Bildschirm nicht mehr, deshalb habe ich aufgehört."
+# en: Something broke, so I stopped.
+broke = "Etwas ist schiefgegangen, deshalb habe ich aufgehört."
+# en: I could not confirm that it is done.
+unverified = "Ich konnte nicht bestätigen, dass es erledigt ist."
+# en: Not verified: {claim}
+not_verified = "Nicht bestätigt: {claim}"
+
+# en: The model gave no answer to that. Try saying it another way.
+no_answer = "Das Modell hat darauf nicht geantwortet. Versuch, es anders zu sagen."
+# en: The model failed: {cause}
+model_failed = "Beim Modell ist etwas schiefgegangen: {cause}"
+# en: Check your key for this service.
+check_the_key = "Prüf deinen Schlüssel für diesen Dienst."
+# en: Wait a minute, then try again.
+wait_a_minute = "Warte eine Minute und versuch es dann noch einmal."
+# en: Try again in a minute.
+try_in_a_minute = "Versuch es in einer Minute noch einmal."
+# en: Check your connection or proxy, then try again.
+check_the_connection = "Prüf deine Verbindung oder deinen Proxy und versuch es dann noch einmal."
+# en: Try again, or pick another model.
+pick_another_model = "Versuch es noch einmal, oder wähl ein anderes Modell."
+# en: The model on this computer is too slow: pick a smaller model.
+slow_model = "Das Modell auf diesem Computer ist zu langsam: Wähl ein kleineres."
+# en: The model on this computer is too slow for this screenshot size: start the Linux client with --max-width 1280 to send smaller screenshots, or pick a smaller model.
+slow_model_on_linux = "Das Modell auf diesem Computer ist zu langsam für so große Bildschirmfotos: Starte den Linux-Client mit --max-width 1280, damit er kleinere sendet, oder wähl ein kleineres Modell."
+
+[meanwhile]
+# en: I heard you. Claude is slow.
+slow = "Ich habe dich gehört. Claude ist gerade langsam."
+# en: No internet. I'll go on when it's back.
+offline = "Kein Internet. Ich mache weiter, sobald es wieder da ist."
+# en: Stopped
+stopped = "Gestoppt"
+# en: Say {drawn_word} to cancel
+say_to_cancel = "Sag {drawn_word} zum Abbrechen"
+# en: Press {drawn_keys} to cancel
+press_to_cancel = "Drück {drawn_keys} zum Abbrechen"
+
+# en: Claude Code is busy: it is in the queue and goes by itself.
+queued = "Claude Code ist beschäftigt: Deine Nachricht steht in der Warteschlange und geht von selbst raus."
+# en: Claude Code is summarizing the conversation and reads nothing until that is done. Your message goes by itself then, and I tell you.
+compacting = "Claude Code fasst gerade das Gespräch zusammen und liest nichts, bis das fertig ist. Danach geht deine Nachricht von selbst raus, und ich sage dir Bescheid."
+# en: It has not gone yet: Claude Code still has it in the box.
+not_gone = "Deine Nachricht ist noch nicht raus: Sie steht noch im Eingabefeld von Claude Code."
+# en: I have answered, but Claude Code has not reacted yet.
+no_reaction = "Ich habe geantwortet, aber Claude Code hat noch nicht reagiert."
+# en: Claude Code has your message now.
+gone = "Claude Code hat deine Nachricht jetzt."
+
+# en: It is open.
+is_open = "Es ist offen."
+# en: It is open, but behind your windows. To see it, turn “{switch}” off in the menu of Dardo.
+is_open_behind = "Es ist offen, aber hinter deinen Fenstern. Um es zu sehen, schalte im Menü von Dardo „{switch}“ aus."
+
+# en: I copied a picture to your clipboard. It replaced what you had copied before.
+copied_a_picture = "Ich habe ein Bild in deine Zwischenablage kopiert. Es hat ersetzt, was du vorher kopiert hattest."
+
+# en: Nothing failed, so I send nothing.
+nothing_failed = "Es ist nichts schiefgegangen, deshalb sende ich nichts."
+# en: It’s public. Read it, then press Create.
+read_the_report = "Der Bericht ist öffentlich. Lies ihn durch und drück dann auf Create."
+
+[went_wrong]
+# en: Took too long, so I stopped
+too_slow = "Dauerte zu lange, ich habe aufgehört"
+# en: Stuck on the same step, so I stopped
+same_step = "Ich kam nicht weiter und habe aufgehört"
+# en: Ran out of steps before finishing
+many_steps = "Zu viele Schritte, und nicht fertig"
+# en: Done, but I could not confirm it
+not_confirmed = "Erledigt, aber nicht bestätigt"
+# en: That command did not run
+did_not_run = "Der Befehl wurde nicht ausgeführt"
+# en: Another agent is acting
+another_agent = "Ein anderer Agent arbeitet gerade"
+# en: I could not begin
+cannot_begin = "Ich konnte nicht anfangen"
+# en: I could not hear that
+not_heard = "Das konnte ich nicht hören"
+# en: This model only replays a script
+only_a_script = "Dieses Modell spielt nur ein Skript ab"
+# en: That did not work
+did_not_work = "Das hat nicht geklappt"
+
+[refused]
+# en: Another Dardo agent is acting on this computer. Stop it first (Esc twice, or Stop in the app), then try again.
+another_agent = "Ein anderer Dardo-Agent arbeitet gerade auf diesem Computer. Stopp ihn zuerst (zweimal Esc, oder Stoppen in der App) und versuch es dann noch einmal."
+# en: Dardo cannot write in your home folder ({why}), so it does nothing. Make it writable, then try again.
+home_is_closed = "Dardo kann in deinem Benutzerordner nichts speichern ({why}), deshalb tut er nichts. Erlaube dort das Schreiben und versuch es dann noch einmal."
+# en: This model only replays a script, and does so in a dry run. Name a real one as provider in ~/.config/dardo/config.toml.
+only_a_script = "Dieses Modell spielt nur ein Skript ab, und das nur im Probelauf. Trag in ~/.config/dardo/config.toml ein echtes als provider ein."
+
+[hearing]
+# en: No speech heard
+nothing = "Ich habe nichts gehört"
+# en: No audio: hold the talk keys
+no_sound = "Kein Ton: Sprechtasten gedrückt halten"
+# en: Still transcribing, try again
+still_busy = "Ich schreibe noch, gleich noch mal bitte"
+# en: Too long ({seconds} s). Say it in parts.
+too_long = "Zu lang ({seconds} s). Sag es in Teilen."
+# en: I heard you, but could not start it.
+not_started = "Gehört, aber ich konnte nicht anfangen."
+# en: No key for the speech service.
+no_key = "Kein Schlüssel für den Sprachdienst."
+# en: The talk keys have no speech model.
+no_model = "Keine Spracherkennung für diese Tasten."
+# en: On-device speech failed. Say it again.
+local_failed = "Vom Mac nicht erkannt. Sag es noch mal."
+# en: Transcription failed. Say it again.
+failed = "Nicht erkannt. Sag es noch einmal."
+# en: Transcription failed (HTTP {code}).
+answered = "Fehler beim Sprachdienst (HTTP {code})."
+# en: Speech service timed out. Try again.
+timed_out = "Sprachdienst zu langsam. Noch mal bitte."
+# en: Cannot reach the speech service.
+unreachable = "Der Sprachdienst ist nicht erreichbar."
+# en: Speech service connection failed.
+lost = "Verbindung zum Sprachdienst abgebrochen."
+
+[terminal]
+# en: {what} in {seconds} s. Type {no} to stop it.
+goes_by_itself = "Noch {seconds} s: {what}. Tippe {no}, um es zu stoppen."
+# en: {question} or {no}:
+pay_or_no = "{question} oder {no}:"
+# en: {question} {yes} or {no}:
+yes_or_no = "{question} {yes} oder {no}:"
+# en: {what}. Then type “{yes}”, or “{no}”:
+theirs = "{what}. Tippe danach „{yes}“ oder „{no}“:"
+# en: Type {yes} or {no}.
+type_yes_or_no = "Tippe {yes} oder {no}."
+# en: Click the window that it works in. It goes on in {seconds} s.
+go_back = "Klick in das Fenster, in dem er arbeitet. In {seconds} s geht es weiter."
+# en: not done: the window that it works in did not come back to the front
+did_not_go_back = "nicht erledigt: Das Fenster, in dem er arbeitet, ist nicht wieder nach vorn gekommen"
+# en: It stopped because you used the mouse or the keyboard.
+took_over = "Er hat aufgehört, weil du Maus oder Tastatur benutzt hast."
+
+[on_screen]
+# en: Dismiss it (Esc)
+dismiss_failure = "Schließen (Esc)"
+# en: Dismiss the answer (Esc)
+dismiss_answer = "Antwort schließen (Esc)"
+# en: Copy the answer
+copy_answer = "Antwort kopieren"
+# en: Opens GitHub with what happened written there, for you to read and send
+opens_github = "Öffnet GitHub mit einem fertigen Bericht, den du lesen und abschicken kannst"
+# en: Dismiss the list
+dismiss_list = "Liste schließen"
+# en: Hide it (Dardo still does it)
+hide_list = "Ausblenden (Dardo macht trotzdem weiter)"
+# en: Erase this drawing
+erase = "Diese Zeichnung löschen"
+# en: Erase drawings in this window
+erase_in_window = "Zeichnungen in diesem Fenster löschen"
+# en: Erase all drawings
+erase_all = "Alle Zeichnungen löschen"
+
+[spoken]
+# en: Dardo: {says}
+dardo = "Dardo: {says}"
+# en: Dardo: {says}. {more}
+dardo_and_more = "Dardo: {says}. {more}"
+# en: Dardo is idle
+idle = "Dardo tut gerade nichts"
+# en: Stop
+stop = "Stoppen"
+# en: Cancel
+cancel = "Abbrechen"
+# en: Yes
+yes = "Ja"
+# en: No
+no = "Nein"
+# en: Paid: {amount}
+paid = "Bezahlt: {amount}"
+
+# en: What did not work
+failure = "Was nicht geklappt hat"
+# en: Dardo's answer
+answer = "Dardos Antwort"
+# en: Dardo's list
+list = "Dardos Liste"
+# en: What was on the screen
+picture = "Was auf dem Bildschirm war"
+# en: Dardo note: {says}
+note = "Notiz von Dardo: {says}"
+
+# en: To do: {what}
+to_do = "Zu tun: {what}"
+# en: Done: {what}
+done = "Erledigt: {what}"
+# en: {what}, {how_far}
+line = "{what}, {how_far}"
+# en: done
+is_done = "erledigt"
+# en: in progress
+goes_on = "läuft gerade"
+# en: waiting
+waits = "wartet"
+# en: skipped
+is_skipped = "übersprungen"
+# en: did not work
+did_not_work = "hat nicht geklappt"
+# en: new
+is_new = "neu"
+# en: Done
+marked_done = "Erledigt"
+# en: Goes on
+marked_goes_on = "Läuft gerade"
+# en: Not done
+marked_not_done = "Nicht erledigt"
+
+[macos]
+# en: It listens until you mute it. Your voice stays on this Mac.
+microphone = "Er hört zu, bis du sein Mikrofon ausmachst. Deine Stimme bleibt auf diesem Mac."
+# en: When your speech setting cannot transcribe a push to talk, Dardo uses Apple's speech recognition on this Mac. Nothing is sent for it.
+speech = "Wenn die gewählte Spracherkennung nicht mitschreiben kann, was du mit gedrückten Sprechtasten sagst, benutzt Dardo die von Apple auf diesem Mac. Dafür wird nichts gesendet."
+# en: Dardo looks at your screen so it can see what you ask about and check its own work.
+screen = "Dardo schaut auf deinen Bildschirm, um zu sehen, wonach du fragst, und um seine eigene Arbeit zu prüfen."
+# en: Dardo uses Accessibility to press buttons and type in apps for you, and to stop the moment you touch the mouse or keyboard.
+accessibility = "Dardo benutzt die Bedienungshilfen, um für dich in Apps auf Knöpfe zu drücken und zu tippen, und um sofort aufzuhören, wenn du Maus oder Tastatur anfasst."
+
+[menu]
+# en: Settings…
+settings = "Einstellungen …"
+# en: Quit Dardo
+quit = "Dardo beenden"
+# en: Undo
+undo = "Widerrufen"
+# en: Redo
+redo = "Wiederholen"
+# en: Cut
+cut = "Ausschneiden"
+# en: Copy
+copy = "Kopieren"
+# en: Paste
+paste = "Einsetzen"
+# en: Select All
+select_all = "Alles auswählen"
+# en: Close
+close = "Schließen"
+
+[news]
+# en: Older
+older = "Ältere"
+# en: New
+is_new = "Neu"
+# en: Better
+is_better = "Besser"
+
+# en: {number}, today
+today = "{number}, heute"
+# en: {number}, yesterday
+yesterday = "{number}, gestern"
+# en: {number}, {date}
+dated = "{number}, {date}"
+
+[news."0.5.1"]
+# en: “Not to Ana, Theo or Ada” takes all three off the list
+better.takes_off_three = "„Nicht an Ana, Theo oder Ada“ nimmt alle drei von der Liste"
+# en: If it may be paid already, the next try waits for “yes, pay”
+better.may_be_paid_waits = "Vielleicht schon bezahlt? Dann wartet er auf „ja, bezahlen“"
+# en: Claude sees no card number in a tab that comes back, either
+better.card_in_a_tab = "Auch nach einem Tab-Wechsel sieht Claude die Karte nicht"
+# en: It doesn’t ask for a password that your browser filled in
+better.browser_filled_it = "Fragt nicht nach dem Passwort, wenn der Browser es ausfüllt"
+# en: It hides passwords and cards on pages in 29 more languages
+better.secrets_elsewhere = "Verdeckt Passwort und Karte auf Seiten in 29 Sprachen mehr"
+# en: A question and its buttons are always in one language
+better.one_language = "Eine Frage und ihre Knöpfe sind immer in derselben Sprache"
+
+[news."0.5.0"]
+# en: Dardo’s windows in 50 languages: choose yours in General
+new.languages.does = "Dardo in 50 Sprachen: Such dir deine in „Allgemein“ aus"
+# en: “Yes to all” works in all 14 languages that it hears
+better.yes_to_all = "„Ja zu allem“ geht in allen 14 Sprachen, die Dardo hört"
+
+[news."0.4.89"]
+# en: Claude no longer sees cards or passwords in windows behind
+better.no_secrets_behind = "Andere Fenster: Claude sieht Bankkarte und Passwort nicht"
+# en: Your tick at “I’m not a robot” counts in a window behind, too
+better.robot_behind = "„Ich bin kein Roboter“: Dein Haken zählt auch im Hintergrund"
+
+[news."0.4.88"]
+# en: Done
+new.done.says = "Fertig"
+# en: It goes on from there
+new.done.does = "Er macht genau dort weiter"
+# en: When it shows you what only you can do
+new.done.first = "Wenn er dir etwas zeigt, das nur du tun kannst"
+# en: “I’m not a robot”: you tick it, and Dardo does the rest
+better.not_a_robot = "„Ich bin kein Roboter“: Das hakst du an, den Rest macht Dardo"
+# en: In the app you use, Claude no longer sees cards or passwords
+better.sees_no_secrets = "Aktive App: Claude sieht Bankkarte und Passwort nicht mehr"
+# en: If a payment fails, the next try waits for your “yes, pay”
+better.next_try_waits = "Klappt eine Zahlung nicht, wartet er wieder auf „ja, bezahlen“"
+# en: So does a price that changes again and again
+better.moving_price_waits = "Er wartet auch, wenn sich der Preis immer wieder ändert"
+
+[news."0.4.87"]
+# en: Your Claude usage in the menu bar: turn it on in General
+new.claude_usage.does = "Claude-Nutzung in der Menüleiste: in „Allgemein“ einschalten"
+# en: The arrow shows when Dardo thinks, also between two steps
+better.arrow_thinks = "Der Pfeil zeigt, wann Dardo denkt, auch zwischen den Schritten"
+# en: In a form it knows what a list says, even one that looks empty
+better.reads_lists = "In Formularen liest er auch Auswahllisten, die leer aussehen"
+
+[news."0.4.86"]
+# en: Buy it
+new.buy_it.says = "Kauf das"
+# en: A card: how much, and which shop
+new.buy_it.does = "Ein kleines Fenster mit Preis und Shop"
+# en: At the last button of a shop
+new.buy_it.first = "Beim letzten Knopf im Shop"
+# en: Only “yes, pay” pays: after a “yes” alone the words nod
+better.only_yes_pay = "Nur „ja, bezahlen“ bezahlt: Bei „ja“ allein wackelt nur der Text"
+# en: If the price changes while it waits, it asks again
+better.price_changes = "Ändert sich der Preis, während Dardo wartet, fragt er noch mal"
+# en: “Paid” shows only when the shop confirms the order
+better.shows_paid = "„Bezahlt“ steht erst da, wenn der Shop die Bestellung bestätigt"
+
+[news."0.4.85"]
+# en: Go to the third
+new.go_to_third.says = "Geh zum dritten"
+# en: That tab: its number is enough
+new.go_to_third.does = "Geht zu diesem Tab: Die Nummer genügt"
+# en: In the terminal
+new.go_to_third.first = "Im Terminal"
+# en: Go to the next one
+new.go_to_next.says = "Geh zum nächsten"
+# en: “Go to the previous one” goes back
+new.go_to_next.does = "„Geh zum vorherigen“ geht zurück"
+# en: After going to a tab
+new.go_to_next.first = "Nach dem Wechsel zu einem Tab"
+# en: It never pays a second time by itself: it asks you
+better.never_pays_again = "Er bezahlt nie von selbst ein zweites Mal: Er fragt dich"
+# en: A tab by its number: “tab three”, in all 14 languages
+better.tab_by_number = "Tabs hören auf ihre Nummer: „Tab drei“, in allen 14 Sprachen"
+# en: After a search it goes on at once
+better.after_a_search = "Nach einer Suche macht er sofort weiter"
+
+[news."0.4.84"]
+# en: With two Anas it asks which one, also at “At once”
+better.which_ana = "Bei zwei Annas fragt er, welche du meinst, auch mit „Sofort“"
+
+[news."0.4.83"]
+# en: Yes to all
+new.yes_to_all.says = "Ja zu allem"
+# en: It asks no more about that request
+new.yes_to_all.does = "Bei diesem Auftrag fragt er nicht mehr"
+# en: When it asks too much
+new.yes_to_all.first = "Wenn er zu viel fragt"
+# en: “At once” no longer stops to ask at each step
+better.at_once_no = "Mit „Sofort“ fragt er nicht mehr bei jedem Schritt nach"
+# en: “Pay” in what you dictate to Claude is no payment any more
+better.pay_dictate_claude = "Diktierst du Claude ein „bezahl“, ist das keine Zahlung mehr"
+# en: What you think of Claude’s work gets there with no question
+better.what_you_think = "Was du von Claudes Arbeit hältst, kommt ohne Rückfrage an"
+# en: It fills in Figma’s number fields without a stop at each
+better.fills_figma_s = "Er füllt Zahlenfelder in Figma aus, ohne bei jedem anzuhalten"
+
+[news."0.4.82"]
+# en: Do what this note says
+new.this_note_says.says = "Mach, was in dieser Notiz steht"
+# en: Step by step, to its end
+new.this_note_says.does = "Alles, Schritt für Schritt"
+# en: With a note of steps in front
+new.this_note_says.first = "Offene Notiz mit Schritten"
+# en: Write to each of these people
+new.write_each_these.says = "Schreib jedem von diesen Leuten"
+# en: One yes for all of them
+new.write_each_these.does = "Ein einziges Ja für alle"
+# en: With three people or more
+new.write_each_these.first = "Ab drei Personen"
+# en: After a stop, “go on” takes up its list where it was
+better.after_stop_go = "Nach einem Stopp genügt „weiter“, und seine Liste geht weiter"
+# en: After six tries that fail it stops, and says at what
+better.after_six_tries = "Nach sechs Fehlversuchen hört er auf und sagt, wo es hakt"
+# en: Its list has up to 40 steps, and says which it left out
+better.list_up_40 = "Seine Liste fasst bis zu 40 Schritte und sagt, was er ausließ"
+
+[news."0.4.81"]
+# en: Short orders run at once in all 14 languages
+new.short_orders_run.does = "Kurze Aufträge klappen in allen 14 Sprachen sofort"
+# en: “Onglet suivant” and “Nächster Tab” need no Claude
+better.onglet_suivant_nachster = "„Onglet suivant“ und „Nächster Tab“ brauchen Claude nicht"
+# en: “Ouvre Notes” opens the app as soon as you have said it
+better.ouvre_notes_opens = "„Ouvre Notes“ öffnet die App, sobald du es gesagt hast"
+
+[news."0.4.80"]
+# en: All of Dardo is in one window, with a list
+new.all_dardo_window.does = "Ganz Dardo ist in einem Fenster, mit einer Liste"
+# en: What you can say, and what is new, each on a page
+new.can_say_new.does = "Was du sagen kannst und was neu ist, je auf einer Seite"
+# en: What it shows can be in English or in Spanish
+new.shows_can_english.does = "Was er zeigt, gibt es auf Englisch oder Spanisch"
+# en: Your list stays small in the corner
+new.list_stays_small.does = "Deine Liste bleibt klein in der Ecke"
+# en: “Yes”, “no” and “stop” work in 14 languages
+new.yes_stop_work.does = "„Ja“, „nein“ und „stopp“ klappen in 14 Sprachen"
+# en: Remember that I use Safari
+new.remember_use_safari.says = "Merk dir, ich benutze Safari"
+# en: It goes by that from then on
+new.remember_use_safari.does = "Richtet sich von da an danach"
+# en: With what it should know
+new.remember_use_safari.first = "Mit dem, was er wissen soll"
+# en: Turn on Wi-Fi
+new.turn_wi_fi.says = "Schalte das WLAN ein"
+# en: Presses the switch, if it is off
+new.turn_wi_fi.does = "Drückt den Schalter, wenn er aus ist"
+# en: Where there is one
+new.turn_wi_fi.first = "Wo es einen gibt"
+# en: Before it pays it asks, and only “yes, pay” is a yes
+better.before_pays_asks = "Vor dem Bezahlen fragt er, und nur „ja, bezahlen“ ist ein Ja"
+# en: To send, to pay and to type passwords: a switch for each
+better.send_pay_type = "Senden, bezahlen, Passwörter tippen: je ein Schalter"
+# en: Menus go by their name, too: “press Export”
+better.menus_go_their = "Auch Menüs hören auf ihren Namen: „drück auf Exportieren“"
+# en: A button is found by the first line of what it says
+better.button_found_first = "Er findet einen Knopf an der ersten Zeile seiner Aufschrift"
+# en: “Open the camera settings” opens that page of Privacy
+better.open_camera_settings = "„Öffne die Kameraeinstellungen“ führt genau dorthin"
+# en: It waits for a slow page before it says “not sent”
+better.waits_slow_page = "Bei langsamen Seiten wartet er, bevor er „nicht gesendet“ sagt"

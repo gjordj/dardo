@@ -50,7 +50,7 @@ impl Cancel {
     pub fn new(canvas: Canvas, stops: &Stops) -> Cancel {
         match &stops.key {
             Some(key) => Cancel::key(canvas, key),
-            None => Cancel::word(canvas, stops.how[1]),
+            None => Cancel::word(canvas, &stops.by),
         }
     }
 

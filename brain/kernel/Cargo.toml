@@ -11,6 +11,7 @@ publish.workspace = true
 testing = []
 
 [dependencies]
+dardo-language.workspace = true
 dardo-protocol.workspace = true
 dardo-text.workspace = true
 futures-util.workspace = true

@@ -10,6 +10,7 @@ publish.workspace = true
 async-stream.workspace = true
 dardo-http.workspace = true
 dardo-kernel.workspace = true
+dardo-language.workspace = true
 dardo-lines.workspace = true
 dardo-text.workspace = true
 futures-util.workspace = true

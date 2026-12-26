@@ -33,11 +33,12 @@ const GOES_WELL_AFTER: Duration = Duration::from_secs(60);
 /// Where they have to take it. An app that was left among the downloads runs
 /// where nobody may write, and a company may keep /Applications closed.
 pub(super) fn elsewhere(newer: Version, app: &Path, texts: &Texts) -> Notice {
+    let newer = newer.to_string();
     let how = match app.starts_with("/Applications") {
-        true => texts.move_it_home,
-        false => texts.move_it,
+        true => texts.move_it_home(&newer),
+        false => texts.move_it(&newer),
     };
-    Notice::new(texts.cannot_update, how(&newer.to_string()))
+    Notice::new(texts.cannot_update, how)
 }
 
 impl Event {
@@ -67,14 +68,14 @@ impl App {
         let (settings, shown) = (&self.view.settings, self.shown());
         let version = version.to_string();
         if settings.live {
-            let updated = (shown.notices.updated)(&version);
+            let updated = shown.notices.updated(&version);
             return self.show.stage.say(&updated, now());
         }
         // It comes back as they left it, and they may have forgotten how.
         let keys = settings.talk_key();
-        let before = (shown.notices.updated_and_muted)(&version);
-        let text = [&*before, &keys.shown(&shown.keys), shown.notices.to_unmute];
-        self.show.stage.say_keys(text, keys.keys(&shown.keys.names), now());
+        let [before, after] = shown.notices.updated_and_muted(&version);
+        let text = [&*before, &keys.shown(&shown.keys), &after];
+        self.show.stage.say_keys(text, keys.keys(shown), now());
     }
 
     pub(super) fn settles(&mut self) {

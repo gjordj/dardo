@@ -4,11 +4,11 @@
 use std::mem::take;
 use std::slice::from_ref;
 
-use dardo_gate::{AskedFor, Effect, Others, asks_first, says_yes_to, what_of_the_others};
+use dardo_gate::{AskedFor, Effect, Others, asks_first, is_a_bare_no, says_yes_to, what_of_the_others};
 use dardo_kernel::job::unless;
-use dardo_live::{Since, speaks_of, who_is};
+use dardo_language::Texts;
+use dardo_live::{Since, not_to, speaks_of, who_is};
 use dardo_text::text::len;
-use dardo_text::tongue::Tongue;
 
 use super::floor::Turn;
 use super::workplace::Workplace;
@@ -32,9 +32,9 @@ pub const NO_ANSWER: &str = "something else came before they said yes or no to t
 /// for the model.
 pub async fn asks(place: &Workplace, turn: &Turn, to: &[String], is_left: bool) -> Result<(), &'static str> {
     let since = place.clock.now();
-    let tongue = place.tongue();
-    let question = tongue.pick(question(to, is_left));
-    let again = tongue.pick(still_wait(to.len())).to_owned();
+    let texts = place.texts();
+    let question = question(to, is_left, texts);
+    let again = still_wait(to.len(), texts).to_owned();
     let reply = unless(turn.stopped(), place.client.agrees(question, again)).await;
     turn.trace().waited(place.clock.now() - since);
     match reply {
@@ -44,57 +44,27 @@ pub async fn asks(place: &Workplace, turn: &Turn, to: &[String], is_left: bool) 
     }
 }
 
-fn question(to: &[String], is_left: bool) -> [String; 2] {
-    let messages = to.len();
-    let [english, spanish] = match (messages, is_left) {
-        (1, false) => ["1 message".into(), "Es 1 mensaje".into()],
-        (1, true) => ["1 message is left".into(), "Queda 1 mensaje".into()],
-        (_, false) => [format!("{messages} messages"), format!("Son {messages} mensajes")],
-        (_, true) => [
-            format!("{messages} messages are left"),
-            format!("Quedan {messages} mensajes"),
-        ],
-    };
-    let [may, puede] = match messages > MANY {
-        true => [
-            ", and an account can be limited for writing nearly the same to many strangers",
-            ", y por escribir casi lo mismo a muchos desconocidos te pueden limitar la cuenta",
-        ],
-        false => [""; 2],
-    };
-    let [send, envio] = match messages {
-        1 => ["Shall I send it?", "¿Lo envío?"],
-        _ => ["Shall I send them?", "¿Los envío?"],
-    };
+fn question(to: &[String], is_left: bool, texts: &Texts) -> String {
+    let (says, messages) = (&texts.messages, to.len());
     let letters: usize = to.iter().map(|who| len(who)).sum();
-    let [to_them, a_ellos] = match is_left && messages <= FEW && letters <= LETTERS {
-        true => {
-            let a_cada_uno: Vec<String> = to.iter().map(|who| format!("a {who}")).collect();
-            [
-                format!(", to {}", Tongue::English.and(to)),
-                format!(", {}", Tongue::Spanish.and(&a_cada_uno)),
-            ]
-        }
-        false => Default::default(),
+    let count = messages as u64;
+    let asks = match is_left {
+        false => says.send(count),
+        true if messages <= FEW && letters <= LETTERS => says.left_to(count, &texts.writing.and(to)),
+        true => says.left(count),
     };
-    [
-        format!("{english}{to_them}{may}. {send}"),
-        format!("{spanish}{a_ellos}{puede}. {envio}"),
-    ]
+    match messages > MANY {
+        true => texts.writing.sentences(says.to_many, &asks),
+        false => asks,
+    }
 }
 
 /// What they are asked once they say yes after something else was talked of. That can have
 /// been "not to Theo", so it does not say how many there are.
-fn still_wait(messages: usize) -> [&'static str; 2] {
+fn still_wait(messages: usize, texts: &Texts) -> &'static str {
     match messages {
-        1 => [
-            "The message still waits. Shall I send it?",
-            "El mensaje sigue esperando. ¿Lo envío?",
-        ],
-        _ => [
-            "The messages still wait. Shall I send them?",
-            "Los mensajes siguen esperando. ¿Los envío?",
-        ],
+        1 => texts.messages.still_waits,
+        _ => texts.messages.still_wait,
     }
 }
 
@@ -108,6 +78,8 @@ pub struct Agreed {
     /// To these one went out, and the list does not say so yet. In the order in which they
     /// went.
     went_to: Vec<String>,
+    /// Those of them where no field said who reads it: see [`Since::unnamed`].
+    unnamed: Vec<String>,
     /// These got one, by this list or one before it, and nobody has asked for another one.
     had: Vec<String>,
     /// This one may have theirs already, and the model has to look.
@@ -124,6 +96,8 @@ pub struct Agreed {
     begins_at: usize,
     /// What that means for whoever is not named in it.
     others: Others,
+    /// It holds these back, and the model has looked at each of them a second time.
+    looked_twice: Vec<String>,
     /// They want to be asked about each.
     asks_first: bool,
 }
@@ -162,6 +136,7 @@ impl Agreed {
         Since {
             said: self.since.clone(),
             went_to: self.went_to.clone(),
+            unnamed: self.unnamed.clone(),
         }
     }
 
@@ -185,9 +160,27 @@ impl Agreed {
         self.asks_first
     }
 
+    /// These are through without a message, and then the list will `stand` with these open. Where nothing
+    /// said who read a message it counted as that of whoever was next. If that one got none it was for
+    /// somebody else, and for the next one now, as far as anybody knows.
+    pub fn skips(&mut self, got_none: &[String], open: &[String]) {
+        let was_for_another: Vec<String> = self.unnamed.extract_if(.., |who| got_none.contains(who)).collect();
+        for who in was_for_another {
+            let next = open.iter().find(|open| !self.went_to.contains(open));
+            let Some(next) = next else { continue };
+            for got in [&mut self.went_to, &mut self.had] {
+                let last = got.iter_mut().rfind(|got| **got == who);
+                last.into_iter().for_each(|got| got.clone_from(next));
+            }
+            self.unnamed.push(next.clone());
+            self.look_at = Some(next.clone());
+        }
+    }
+
     /// The list as it is now. `open`: who has none yet, and nobody when it is another list.
     pub fn stands(&mut self, open: Vec<String>) {
         self.went_to.retain(|who| open.contains(who));
+        self.unnamed.retain(|who| open.contains(who));
         self.look_at.take_if(|who| !open.contains(who));
         // It was put away in the middle of a message, for all that anybody knows.
         if self.open.is_empty() {
@@ -201,10 +194,47 @@ impl Agreed {
     pub fn hears(&mut self, words: &str) {
         self.since = format!("{}\n{words}", self.since);
         self.asks_first |= asks_first(words);
-        let means = self.others.max(what_of_the_others(words, &self.all()));
+        let all = self.all();
+        let of_the_others = what_of_the_others(words, &all);
+        // Of whom they speak again it has to look at once more.
+        let is_not_of = |who: &&String| of_the_others == Others::GoOn && !speaks_of(words, who, &all);
+        let looked_twice = self.looked_twice.iter().filter(is_not_of).cloned().collect();
+        self.looked_twice = looked_twice;
+        let means = self.others.max(of_the_others);
         // "Wait", and then "go on". After "only to Ada" that says nothing of the others.
         let goes_on = says_yes_to(words, &[Effect::Sends].into()) && means < Others::GetNone;
         self.others = if goes_on { Others::GoOn } else { means };
+    }
+
+    /// They said this `no` to the message that is next. When it says no more than that it is as if
+    /// they had said "not to him" with his name, and the answer is true: the others go on. "No,
+    /// espera" is about all of them. A message for nobody on the list, or for one who has theirs,
+    /// says nothing of the list.
+    pub fn refuses(&mut self, no: &str) -> bool {
+        if !is_a_bare_no(no) {
+            self.hears(no);
+            self.others = self.others.max(Others::Wait);
+            return false;
+        }
+        let next = self.next().filter(|who| !self.went_to.contains(who)).cloned();
+        let Some(who) = next else {
+            return false;
+        };
+        self.since = format!("{}\n{}", self.since, not_to(&who));
+        // The list says so in a moment.
+        self.stands(self.open.iter().filter(|open| **open != who).cloned().collect());
+        // It is still in that chat, also when it has no words, and it is for nobody now.
+        self.written_for = Some(who);
+        true
+    }
+
+    /// Whoever writes the messages has to hear these words, whomever they were said to: the others
+    /// get none by them, or they speak of somebody who has none yet. A question asks for nothing.
+    pub fn is_about_the_rest(&self, words: &str) -> bool {
+        let all = self.all();
+        let has_none = |who: &&String| !self.went_to.contains(who);
+        let is_named = || self.open.iter().filter(has_none).any(|who| speaks_of(words, who, &all));
+        what_of_the_others(words, &all) == Others::GetNone || !words.contains('?') && is_named()
     }
 
     /// Whoever writes the messages has heard it, or they said yes to one since. What only could
@@ -254,10 +284,38 @@ impl Agreed {
 
     /// This one has none, and gets it by their yes as far as they have said.
     fn is_due(&self, who: &String) -> bool {
+        self.is_to_get_one(who) && !self.asks_first && !self.is_in_doubt(who)
+    }
+
+    /// They said yes to one for them, and it has not gone out.
+    fn is_to_get_one(&self, who: &String) -> bool {
+        self.to.contains(who) && !self.went_to.contains(who)
+    }
+
+    /// They have spoken of this one since, or of all whom they did not name.
+    fn is_in_doubt(&self, who: &str) -> bool {
         let all = self.all();
-        let is_spoken_of = self.since.lines().any(|line| speaks_of(line, who, &all));
-        let goes_on = self.others == Others::GoOn && !self.asks_first;
-        goes_on && self.to.contains(who) && !self.went_to.contains(who) && !is_spoken_of
+        self.others != Others::GoOn || self.since.lines().any(|line| speaks_of(line, who, &all))
+    }
+
+    /// Who gets the next message had their yes, and what they said since holds it back. Where they
+    /// are not asked about it the model looks at it a second time.
+    pub fn is_held_back(&self) -> bool {
+        let who = self.stands_there().filter(|who| !self.looked_twice.contains(who));
+        who.is_some_and(|who| self.is_to_get_one(who) && self.is_in_doubt(who))
+    }
+
+    /// It does that now. The one after them gets a look of their own.
+    pub fn is_looked_at(&mut self) {
+        let who = self.stands_there().cloned();
+        self.looked_twice.extend(who);
+    }
+
+    /// Whose message goes out next, also when they have taken them off the list since it was
+    /// written, and no field says whose chat that is.
+    fn stands_there(&self) -> Option<&String> {
+        let is_off = |who: &&String| self.reader.is_none() && !self.open.contains(who);
+        self.next().or_else(|| self.written_for.as_ref().filter(is_off))
     }
 
     /// Who on the list gets that one: the first who has none, when no field says it. What was
@@ -294,6 +352,9 @@ impl Agreed {
         };
         self.went_to.push(who.clone());
         self.had.push(who.clone());
+        if self.reader.is_none() {
+            self.unnamed.push(who.clone());
+        }
         self.look_at = Some(who);
         self.written_for = None;
         true
@@ -302,6 +363,7 @@ impl Agreed {
     /// That one did not go out after all.
     pub fn stays(&mut self) {
         self.written_for = self.went_to.pop();
+        self.unnamed.pop_if(|last| self.written_for.as_ref() == Some(&*last));
         self.had.pop();
         self.look_at = None;
     }
@@ -314,6 +376,9 @@ impl Agreed {
 
 #[cfg(test)]
 mod tests {
+    use dardo_language::ENGLISH;
+    use dardo_text::tongue::Tongue;
+
     use super::*;
 
     fn to(who: &[&str]) -> Vec<String> {
@@ -333,6 +398,11 @@ mod tests {
         agreed.writes();
         let is_known = who.is_none_or(|who| agreed.is_for(who) == Some(true));
         is_known && agreed.covers() && agreed.goes_out()
+    }
+
+    /// In English and in Spanish.
+    fn both(to: &[String], is_left: bool) -> [String; 2] {
+        [ENGLISH, Tongue::SPANISH.texts()].map(|texts| question(to, is_left, texts))
     }
 
     #[test]
@@ -360,14 +430,14 @@ mod tests {
             (
                 12,
                 false,
-                "12 messages, and an account can be limited for writing nearly the same to many strangers. Shall I send \
+                "An account can be limited for writing nearly the same to many strangers. 12 messages. Shall I send \
                  them?",
-                "Son 12 mensajes, y por escribir casi lo mismo a muchos desconocidos te pueden limitar la cuenta. ¿Los \
+                "Por escribir casi lo mismo a muchos desconocidos te pueden limitar la cuenta. Son 12 mensajes. ¿Los \
                  envío?",
             ),
         ] {
             let to: Vec<String> = (1..=messages).map(|n| format!("Nora {n}")).collect();
-            assert_eq!(question(&to, is_left), [english, spanish]);
+            assert_eq!(both(&to, is_left), [english, spanish]);
         }
     }
 
@@ -378,17 +448,17 @@ mod tests {
             (
                 &["Ada"][..],
                 "1 message is left, to Ada. Shall I send it?",
-                "Queda 1 mensaje, a Ada. ¿Lo envío?",
+                "Queda 1 mensaje, para Ada. ¿Lo envío?",
             ),
             (
                 &["Theo", "Ada"],
                 "2 messages are left, to Theo and Ada. Shall I send them?",
-                "Quedan 2 mensajes, a Theo y a Ada. ¿Los envío?",
+                "Quedan 2 mensajes, para Theo y Ada. ¿Los envío?",
             ),
             (
                 &["Nora Blum", "Theo", "Ida"],
                 "3 messages are left, to Nora Blum, Theo and Ida. Shall I send them?",
-                "Quedan 3 mensajes, a Nora Blum, a Theo y a Ida. ¿Los envío?",
+                "Quedan 3 mensajes, para Nora Blum, Theo e Ida. ¿Los envío?",
             ),
             (
                 &["Parents of the third class", "Neighbours of number 12"],
@@ -396,7 +466,7 @@ mod tests {
                 "Quedan 2 mensajes. ¿Los envío?",
             ),
         ] {
-            assert_eq!(question(&to(who), true), [english, spanish]);
+            assert_eq!(both(&to(who), true), [english, spanish]);
         }
     }
 
@@ -478,6 +548,148 @@ mod tests {
         assert!(agreed.covers(), "once more");
         agreed.stands(to(&["Ada"]));
         assert!(!agreed.covers());
+    }
+
+    /// "Send the message to “Theo”?" "No." The others get theirs.
+    #[test]
+    fn a_no_to_the_message_that_is_next_takes_that_one_off() {
+        for says_who in [true, false] {
+            let who = |who| Some(who).filter(|_| says_who);
+            for has_words in [true, false] {
+                let mut agreed = yes_to(&["Nora", "Theo", "Ada"]);
+                assert!(sends(&mut agreed, who("Nora")));
+                assert!(!agreed.refuses("No."), "she has hers");
+                agreed.stands(to(&["Theo", "Ada"]));
+                if has_words {
+                    agreed.writes();
+                    who("Theo")
+                        .into_iter()
+                        .for_each(|who| assert_eq!(agreed.is_for(who), Some(true)));
+                }
+                assert!(agreed.refuses("No."));
+                assert_eq!(agreed.since().said, "\nnot to Theo");
+                assert!(!agreed.covers() && agreed.has_a_next(), "it is still in his chat");
+                assert!(!agreed.refuses("No."), "it is for nobody");
+                assert!(sends(&mut agreed, who("Ada")));
+            }
+        }
+        // Bob is on no list.
+        let mut agreed = yes_to(&["Theo", "Ada"]);
+        assert_eq!(agreed.is_for("Bob"), Some(false));
+        assert!(!agreed.refuses("No."));
+        assert_eq!(agreed.since(), Since::default());
+        // Whatever says more than that can be about all of them, in any language.
+        for words in [
+            "No, espera.",
+            "not yet",
+            "todavía no",
+            "wait",
+            "no lo envíes",
+            "Basta così.",
+        ] {
+            let mut agreed = yes_to(&["Theo", "Ada"]);
+            assert!(!agreed.refuses(words), "{words}");
+            assert!(!agreed.covers() && !agreed.has_a_next(), "{words}");
+            agreed.hears("sigue");
+            assert!(agreed.covers(), "{words}");
+        }
+    }
+
+    /// Where they are not asked about it, the model has to look whether that one is still to get it.
+    #[test]
+    fn whoever_is_held_back_is_looked_at_twice_and_the_next_one_as_well() {
+        for (words, held_back) in [
+            ("solo a Nora", &["Theo", "Ada"][..]),
+            ("a nadie más", &["Theo", "Ada"]),
+            ("espera", &["Theo", "Ada"]),
+            ("I told Theo myself", &["Theo"]),
+            ("Wait with Theo's", &["Theo"]),
+            ("deja a Theo para mañana", &["Theo"]),
+            ("gracias", &[]),
+        ] {
+            let mut agreed = yes_to(&["Nora", "Theo", "Ada"]);
+            assert!(sends(&mut agreed, Some("Nora")));
+            agreed.hears(words);
+            assert!(!agreed.is_held_back(), "{words}: she has hers");
+            agreed.stands(to(&["Theo", "Ada"]));
+            for who in ["Theo", "Ada"] {
+                agreed.is_for(who);
+                assert_eq!(agreed.is_held_back(), held_back.contains(&who), "{words}: {who}");
+                agreed.is_looked_at();
+                assert!(!agreed.is_held_back(), "{words}: {who}");
+                assert!(agreed.goes_out());
+                agreed.stands(to(&["Ada"]));
+            }
+        }
+        // They speak of him again, or of nobody.
+        let mut agreed = yes_to(&["Theo", "Ada"]);
+        agreed.hears("I told Theo myself");
+        agreed.is_looked_at();
+        for (words, is_held_back) in [("gracias", false), ("I will call Theo", true)] {
+            agreed.hears(words);
+            assert_eq!(agreed.is_held_back(), is_held_back, "{words}");
+        }
+        agreed.is_for("Bob");
+        assert!(!agreed.is_held_back(), "he is on no list");
+        // His text stands in a chat that does not say whose it is, and he is off the list by now.
+        let mut agreed = yes_to(&["Theo", "Ada"]);
+        agreed.writes();
+        agreed.hears("a Theo no");
+        agreed.stands(to(&["Ada"]));
+        for is_held_back in [true, false] {
+            assert_eq!(agreed.is_held_back(), is_held_back);
+            agreed.is_looked_at();
+        }
+        agreed.writes();
+        assert!(agreed.covers() && !agreed.is_held_back(), "that is hers");
+    }
+
+    /// Every chat has the same field. The model leaves Theo out in its head, and writes to Ada.
+    #[test]
+    fn what_no_field_named_is_for_the_next_one_when_they_skip_somebody() {
+        let mut agreed = yes_to(&["Nora", "Theo", "Ada"]);
+        assert!(sends(&mut agreed, Some("Nora")));
+        assert!(agreed.since().unnamed.is_empty(), "hers said it");
+        agreed.stands(to(&["Theo", "Ada"]));
+        assert!(sends(&mut agreed, None));
+        assert_eq!(agreed.since().unnamed, ["Theo"]);
+        agreed.stays();
+        assert!(agreed.since().unnamed.is_empty(), "it had not gone out");
+        assert!(sends(&mut agreed, None));
+        agreed.skips(&to(&["Theo"]), &to(&["Ada"]));
+        agreed.stands(to(&["Ada"]));
+        let Since { went_to, unnamed, .. } = agreed.since();
+        assert_eq!((went_to, unnamed), (to(&["Ada"]), to(&["Ada"])));
+        assert!(!agreed.covers(), "she does not get two");
+        assert_eq!(agreed.may_have_theirs().as_deref(), Some("Ada"));
+        assert!(agreed.had_one(&to(&["Ada"])) && !agreed.had_one(&to(&["Theo"])));
+        // Nobody is left who could have it.
+        agreed.skips(&to(&["Theo", "Ada"]), &[]);
+        agreed.stands(vec![]);
+        assert!(agreed.since().went_to.is_empty());
+        // A field that said it was his is right.
+        let mut agreed = yes_to(&["Theo", "Ada"]);
+        assert!(sends(&mut agreed, Some("Theo")));
+        agreed.skips(&to(&["Theo"]), &to(&["Ada"]));
+        agreed.stands(to(&["Ada"]));
+        assert!(agreed.covers(), "and she has none");
+    }
+
+    /// It was said to somebody else, and it asks for nothing.
+    #[test]
+    fn whoever_writes_them_has_to_know_what_is_about_one_who_has_none() {
+        let mut agreed = yes_to(&["Nora", "Theo", "Ada"]);
+        assert!(sends(&mut agreed, Some("Nora")));
+        for (words, is) in [
+            ("solo a Nora", true),
+            ("nobody else", true),
+            ("I told Theo myself", true),
+            ("I told Nora myself", false),
+            ("did Theo call?", false),
+            ("gracias", false),
+        ] {
+            assert_eq!(agreed.is_about_the_rest(words), is, "{words}");
+        }
     }
 
     #[test]

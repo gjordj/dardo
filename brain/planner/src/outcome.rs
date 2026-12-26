@@ -1,18 +1,15 @@
 //! How a run ended, and what the user reads about it.
 
+use dardo_gate::who_said_no;
 use dardo_kernel::ModelError;
 use dardo_kernel::model::Cause;
-use dardo_kernel::redact::redact;
-use dardo_text::tongue::Tongue;
+use dardo_language::Texts;
+use dardo_text::text::{capital, on_one_line};
 
-use crate::circles::STUCK;
 use crate::obstacles::Obstacle;
 
 /// The longest message an overlay shows.
 const MAX_CHARS: usize = 300;
-/// Of what a server answered, and of the name of a model.
-pub(crate) const MAX_CAUSE: usize = 200;
-const MAX_MODEL: usize = 80;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Outcome {
@@ -38,42 +35,13 @@ pub enum Outcome {
     Blocked(Obstacle),
     /// By the user, or because a line failed or was denied.
     Stopped(String),
-    Failed {
-        why: String,
-        /// The model whose call failed; `None` for any other failure.
-        model: Option<String>,
-        /// That model did not answer in time.
-        late: bool,
-    },
+    /// No picture of the screen comes, and why.
+    Unseen(String),
+    /// The model did not answer.
+    Failed(ModelError),
 }
 
 impl Outcome {
-    /// For any reason but the model.
-    pub fn failed(why: impl Into<String>) -> Outcome {
-        Outcome::Failed {
-            why: why.into(),
-            model: None,
-            late: false,
-        }
-    }
-
-    /// The model did not answer. `tries`: said of the call, such as " after
-    /// one retry".
-    pub fn call_failed(model: &str, error: &ModelError, tries: &str) -> Outcome {
-        let why = match error.next_step() {
-            Some(step) => {
-                let cause: String = error.to_string().chars().take(MAX_CAUSE).collect();
-                format!("{step} (the model call failed{tries}: {cause})")
-            }
-            None => error.to_string(),
-        };
-        Outcome::Failed {
-            why,
-            model: Some(model.chars().take(MAX_MODEL).collect()),
-            late: error.cause == Cause::TimedOut,
-        }
-    }
-
     /// For the journal.
     pub fn as_str(&self) -> &'static str {
         match self {
@@ -84,13 +52,26 @@ impl Outcome {
             Outcome::OutOfTime => "timeout",
             Outcome::Stuck(_) | Outcome::Blocked(_) => "stuck",
             Outcome::Stopped(_) => "stopped",
-            Outcome::Failed { .. } => "error",
+            Outcome::Unseen(_) | Outcome::Failed(_) => "error",
+        }
+    }
+
+    /// The same: what the user is not told, where there is more to it.
+    pub fn why(&self) -> Option<String> {
+        match self {
+            Outcome::Unverified { why, .. } | Outcome::Stopped(why) | Outcome::Unseen(why) => Some(why.clone()),
+            Outcome::Failed(error) => Some(error.to_string()),
+            _ => None,
         }
     }
 
     /// The run, or the model, took too long.
     pub fn is_late(&self) -> bool {
-        matches!(self, Outcome::OutOfTime | Outcome::Failed { late: true, .. })
+        match self {
+            Outcome::OutOfTime => true,
+            Outcome::Failed(error) => error.cause == Cause::TimedOut,
+            _ => false,
+        }
     }
 
     /// What came of it, in the words of whoever ended it.
@@ -107,83 +88,102 @@ impl Outcome {
 
     /// What to tell the user about a task that did not end well: one line,
     /// without keys. `None`: it did.
-    pub fn problem(&self, tongue: Tongue) -> Option<String> {
-        let because = |text: &str, why: &str| match why {
-            "" => text.to_owned(),
-            why => format!("{text}: {why}"),
-        };
-        let text = match self {
+    pub fn problem(&self, texts: &Texts) -> Option<String> {
+        let says = &texts.gave_up;
+        let told = match self {
             Outcome::Done { .. } | Outcome::Asked { .. } => return None,
-            Outcome::Failed {
-                why,
-                model: Some(model),
-                ..
-            } => because(&format!("Model call failed ({model})"), why),
-            Outcome::Failed { why, model: None, .. } => because("Task failed", why),
-            Outcome::OutOfTurns(1) => "Stopped after 1 turn without finishing".into(),
-            Outcome::OutOfTurns(n) => format!("Stopped after {n} turns without finishing"),
-            Outcome::OutOfTime => "Task exceeded its time limit".into(),
+            Outcome::Unverified { .. } => says.unverified.into(),
+            Outcome::OutOfTurns(turns) => says.steps((*turns).into()),
+            Outcome::OutOfTime => says.too_late.into(),
             // The actions can hold what the model typed, so they are not shown.
-            Outcome::Stuck(_) => tongue.pick(STUCK).into(),
-            Outcome::Blocked(by) => by.told(tongue).into(),
-            Outcome::Stopped(why) => because("Task stopped", why),
-            Outcome::Unverified { why, .. } => because("Task ended without verification", why),
+            Outcome::Stuck(_) => says.same_thing.into(),
+            Outcome::Blocked(by) => by.told(says).into(),
+            Outcome::Stopped(why) => match who_said_no(why, &texts.orders.why) {
+                Some(who) => texts.counts.all(&capital(who)),
+                None => says.a_step_failed.into(),
+            },
+            Outcome::Unseen(_) => says.sees_nothing.into(),
+            Outcome::Failed(error) => error.told(texts),
         };
-        let line = redact(&text).split_whitespace().collect::<Vec<_>>().join(" ");
-        Some(line.chars().take(MAX_CHARS).collect())
+        Some(on_one_line(&told, MAX_CHARS))
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use dardo_language::{ENGLISH, Written};
+
     use super::*;
 
     #[test]
     fn says_in_plain_words_what_went_wrong() {
-        let failed = |why: &str, model: Option<&str>| Outcome::Failed {
-            why: why.into(),
-            model: model.map(Into::into),
-            late: false,
-        };
         for (outcome, text) in [
-            (failed("the  line\nbroke", None), "Task failed: the line broke"),
-            (failed("busy", Some("openai:x")), "Model call failed (openai:x): busy"),
-            (failed("", None), "Task failed"),
-            (Outcome::OutOfTurns(1), "Stopped after 1 turn without finishing"),
-            (Outcome::OutOfTurns(6), "Stopped after 6 turns without finishing"),
-            (Outcome::Stopped("you said stop".into()), "Task stopped: you said stop"),
+            (
+                Outcome::Failed(ModelError::other("no  such\nmodel")),
+                "The model failed: no such model",
+            ),
+            (Outcome::OutOfTurns(1), "Stopped after 1 step."),
+            (Outcome::OutOfTurns(6), "Stopped after 6 steps."),
+            (Outcome::OutOfTime, "It took too long, so I stopped."),
+            // Nothing of what it did, and no reason that is for a model.
+            (
+                Outcome::Stuck(vec!["press #7 \"private\"".into()]),
+                "I did the same three times and got nowhere, so I stopped.",
+            ),
+            (
+                Outcome::Stopped("command failed or denied".into()),
+                "A step did not work, so I stopped.",
+            ),
+            // They were asked, and know what they said.
+            (Outcome::Stopped("closes: cmd+q (not confirmed)".into()), "You said no."),
+            (
+                Outcome::Stopped("closes: cmd+q (stopped by the user)".into()),
+                "You stopped it.",
+            ),
+            (
+                Outcome::Stopped("closes: cmd+q (nobody answered)".into()),
+                "You were asked, and did not answer.",
+            ),
+            (
+                Outcome::Unseen("a password field".into()),
+                "I no longer see the screen, so I stopped.",
+            ),
             (
                 Outcome::Unverified {
                     claim: "sent it".into(),
                     why: "no turns left".into(),
                 },
-                "Task ended without verification: no turns left",
+                "I could not confirm that it is done.",
+            ),
+            (
+                Outcome::Blocked(Obstacle::IsGrey),
+                "What I have to press stays grey, so I stopped.",
             ),
         ] {
-            assert_eq!(outcome.problem(Tongue::Spanish).as_deref(), Some(text));
+            assert_eq!(outcome.problem(ENGLISH).as_deref(), Some(text));
         }
-        assert_eq!(Outcome::Done { summary: None }.problem(Tongue::English), None);
-        let slow = Outcome::Failed {
-            why: "no answer".into(),
-            model: Some("ollama:x".into()),
-            late: true,
-        };
-        assert!(slow.is_late() && Outcome::OutOfTime.is_late() && !failed("busy", Some("m")).is_late());
-        let stuck = [
-            Outcome::Stuck(vec!["press #7 \"private\"".into()]),
-            Outcome::Blocked(Obstacle::IsGrey),
-        ];
-        let told =
-            stuck.map(|outcome| [Tongue::English, Tongue::Spanish].map(|tongue| outcome.problem(tongue).unwrap()));
-        assert_eq!(told[0], STUCK, "and nothing of what it did");
-        assert_eq!(told[1][0], "What I have to press stays grey, so I stopped.");
-        assert_eq!(
-            failed(&"é".repeat(500), None)
-                .problem(Tongue::English)
-                .unwrap()
-                .chars()
-                .count(),
-            MAX_CHARS
-        );
+        assert_eq!(Outcome::Done { summary: None }.problem(ENGLISH), None);
+    }
+
+    /// Elsewhere it stands behind a colon, and begins small there.
+    #[test]
+    fn who_said_no_reads_it_as_a_sentence_of_their_language() {
+        for (code, told) in [
+            ("es", "Dijiste que no."),
+            ("ja", "あなたが「いいえ」と答えました。"),
+            ("hi", "आपने मना किया।"),
+            ("th", "คุณตอบว่าไม่"),
+        ] {
+            let stopped = Outcome::Stopped("closes: cmd+q (not confirmed)".into());
+            let texts = Written::of(code).unwrap().texts();
+            assert_eq!(stopped.problem(texts).as_deref(), Some(told));
+        }
+    }
+
+    #[test]
+    fn a_model_that_did_not_answer_in_time_is_late() {
+        let failed = |cause| Outcome::Failed(ModelError::new(cause, "no answer"));
+        assert!(failed(Cause::TimedOut).is_late() && Outcome::OutOfTime.is_late());
+        assert!(!failed(Cause::Network).is_late());
     }
 }

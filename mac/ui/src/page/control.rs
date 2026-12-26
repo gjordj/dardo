@@ -5,7 +5,7 @@ use std::ops::RangeInclusive;
 use std::rc::Rc;
 
 use dardo_app::Settings;
-use dardo_language::{Language, texts};
+use dardo_language::{Around, Written, texts};
 use dardo_stage::keys::Keys;
 
 use super::{Phrase, Sign};
@@ -74,6 +74,8 @@ pub struct Item {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ToPress {
     pub keys: Keys,
+    /// The words before them and after them, where they stand alone in a menu.
+    pub how: Around,
     /// As a Mac writes them in its menus, for where there is no room to draw
     /// them.
     pub short: String,
@@ -89,7 +91,7 @@ pub struct Seconds {
     pub now: u8,
     pub most: u8,
     /// Who hears how many they are hears it in this.
-    pub shown_in: Option<Language>,
+    pub shown_in: Option<Written>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -122,12 +124,12 @@ impl Seconds {
 
     /// As one sees them.
     pub fn short(self) -> String {
-        format!("{} s", self.now)
+        texts(self.shown_in).clock.seconds(&self.now.to_string())
     }
 
     /// As one hears them.
     pub fn spoken(self) -> String {
-        (texts(self.shown_in).window.seconds)(self.now)
+        texts(self.shown_in).window.seconds(self.now.into())
     }
 }
 
@@ -242,7 +244,7 @@ fn one_of<T: Clone + 'static>(values: Vec<T>, choose: impl Fn(T, &mut Own) + 'st
 pub fn seconds(
     now: u8,
     ends: RangeInclusive<u8>,
-    shown_in: Option<Language>,
+    shown_in: Option<Written>,
     set: impl Fn(u8, &mut Own) + 'static,
 ) -> Control {
     let (least, most) = ends.into_inner();
@@ -323,7 +325,7 @@ mod tests {
         assert_eq!(way(1), [said("3 s", "3 seconds"), said("4 s", "4 seconds")]);
         assert_eq!(way(-1)[1..], [said("2 s", "2 seconds"), said("1 s", "1 second")]);
         let spanish = Seconds {
-            shown_in: Some(Language::Spanish),
+            shown_in: Written::of("es"),
             ..three
         };
         assert_eq!(spanish.spoken(), "3 segundos");

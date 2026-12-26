@@ -160,10 +160,10 @@ mod tests {
                 "Yesterday",
                 "Mute the notifications",
                 "15:04",
-                "14 Dec",
+                "Dec 14",
                 "Find a train",
                 "15:04",
-                "13 Dec",
+                "Dec 13",
                 "Read the mail",
                 "15:04",
             ]

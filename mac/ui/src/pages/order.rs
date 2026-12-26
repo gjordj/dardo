@@ -4,7 +4,7 @@
 use dardo_app::Wish;
 use dardo_app::words::{self, Came, Keyed};
 use dardo_language::window::Texts;
-use dardo_language::{ENGLISH, Language, texts};
+use dardo_language::{ENGLISH, Written, texts};
 use dardo_protocol::brain::{By, End, Order, OrderBegan, OrderLine};
 
 use super::{apart, capital, with_a_note};
@@ -12,16 +12,21 @@ use crate::clock::Clock;
 use crate::page::{Mark, Page, Row, bare, button, line, picture, sentence};
 
 /// Its line among others. `when`: what they do not say of that yet.
-pub fn line_of(order: &Order, when: String, reads: Option<Language>) -> Row {
+pub fn line_of(order: &Order, when: String, reads: Option<Written>) -> Row {
     // Nothing is to be said of what is done.
     let mark = sign(order).filter(|sign| *sign == Mark::Failed);
-    let row = line(words::asked(order, reads)).noted(when);
-    Row { mark, ..row }
+    let row = line(words::asked(order, reads)).noted(when).cut();
+    with_a_sign(row, mark, reads)
 }
 
 /// The same of one that goes on.
-pub fn line_of_open(order: &OrderBegan, when: String, reads: Option<Language>) -> Row {
-    line(words::asks(order, reads)).noted(when).marked(Mark::Runs)
+pub fn line_of_open(order: &OrderBegan, when: String, reads: Option<Written>) -> Row {
+    let row = line(words::asks(order, reads)).noted(when).cut();
+    with_a_sign(row, Some(Mark::Runs), reads)
+}
+
+fn with_a_sign(row: Row, sign: Option<Mark>, reads: Option<Written>) -> Row {
+    sign.into_iter().fold(row, |row, sign| row.marked(sign, texts(reads)))
 }
 
 /// `None`: it is not done, and nothing went wrong.
@@ -45,10 +50,7 @@ pub fn page_of(order: &Order, clock: &Clock) -> Page {
         button(texts.rehearse, move |own| own.wish(Wish::Rehearse(said.clone())))
     });
     let buttons = again.into_iter().fold(bare(copy), Row::with);
-    let ended = Row {
-        mark: sign(order),
-        ..line(words::ended(order, reads))
-    };
+    let ended = with_a_sign(line(words::ended(order, reads)), sign(order), reads);
     let all = [
         vec![sentence(words::asked(order, reads))],
         with_a_note(ended, words::why(order, reads).as_deref().map(capital)),
@@ -73,7 +75,7 @@ fn began(order: &Order, texts: &Texts) -> &'static str {
 
 fn when(order: &Order, clock: &Clock, texts: &Texts) -> String {
     let [day, time] = [clock.day_name(order.at), clock.time(order.at)];
-    (texts.when)(&day, &time, order.app.as_deref())
+    texts.when(order.app.as_deref(), &day, &time)
 }
 
 /// Each with how long it was after the one before it, and under one that opened
@@ -84,24 +86,25 @@ fn lines(order: &Order, clock: &Clock) -> Vec<Row> {
     let rows = lines.flat_map(|(line, before)| {
         let took = clock.took(seconds(line.after_ms - before));
         let did = one_of_them(line, took, clock.language);
-        [Some(did), line.seen.as_ref().map(picture)].into_iter().flatten()
+        let seen = line.seen.as_ref().map(|path| picture(path, texts(clock.language)));
+        [Some(did), seen].into_iter().flatten()
     });
     apart(rows.collect())
 }
 
 /// Its sign says whether it worked. Why it did not is in what "Copy" gives.
-fn one_of_them(did: &OrderLine, took: String, reads: Option<Language>) -> Row {
+fn one_of_them(did: &OrderLine, took: String, reads: Option<Written>) -> Row {
     let row = match words::keyed(did, reads) {
-        Some(Keyed { did, keys, there }) => line(did).keyed(keys, there),
+        Some(Keyed { did, keys, there }) => line(did).keyed(keys, there, texts(reads)),
         None => line(words::did(did, reads)),
     };
-    let row = row.noted(took);
-    match words::came(did, reads) {
-        Came::Done => row.marked(Mark::Done),
+    let sign = match words::came(did, reads) {
+        Came::Done => Some(Mark::Done),
         // Nobody knows whether that went wrong.
-        Came::NothingChanged => row,
-        Came::NotDone(_) => row.marked(Mark::Failed),
-    }
+        Came::NothingChanged => None,
+        Came::NotDone(_) => Some(Mark::Failed),
+    };
+    with_a_sign(row.noted(took).cut(), sign, reads)
 }
 
 /// For whoever has to find out what went wrong, so it is in English whatever they read:
@@ -157,7 +160,7 @@ mod tests {
                 Some(Mark::Failed) => "x",
                 _ => "",
             };
-            let keys = row.keys.as_ref().map(|keys| format!("[{}]", keys.words()));
+            let keys = row.keys.as_ref().map(|(_, heard)| format!("[{heard}]"));
             let keys = keys.unwrap_or_default();
             let picture = row.picture.as_deref().unwrap_or_default();
             let mut read = vec![&*row.words, &*keys, &*row.then, &*row.note, sign, picture];
@@ -304,7 +307,7 @@ mod tests {
                 ..order("check the box", NOW, End::Done)
             };
             assert!(read(&shown(&order)).contains(&format!("{began} Today 15:04")));
-            assert!(text(&order, &own().clock).contains(&format!("\n{began} on 22 Dec at 15:04\n")));
+            assert!(text(&order, &own().clock).contains(&format!("\n{began} on Dec 22 at 15:04\n")));
         }
     }
 
@@ -331,7 +334,7 @@ mod tests {
     #[test]
     fn it_can_be_copied_into_a_report() {
         let mut own = own();
-        own.clock.language = Some(Language::Spanish);
+        own.clock.language = Written::of("es");
         page_of(&dentist(), &own.clock).press("Copiar", &mut own);
         let [Todo::Copy(text)] = &own.todo[..] else {
             panic!("it is copied")
@@ -341,7 +344,7 @@ mod tests {
             [
                 "Book the dentist",
                 "It did not work: no network",
-                "Said on 22 Dec at 15:03, in Calendar",
+                "Said on Dec 22 at 15:03, in Calendar",
                 "Took 12 s",
                 "0.91 s  open \"Calendar\" (ok)",
                 "1.20 s  click 80 40 for click @\"Month\" on \"Next week\" (ok)",

@@ -644,6 +644,30 @@ mod tests {
         assert_eq!(question("Send"), None);
     }
 
+    /// A page can call its field as the browser calls the one with the address, where the brain reads who gets the
+    /// money. Its dialog is found from what has the keys, and not by a way through the page.
+    #[test]
+    fn a_field_says_that_it_is_in_a_page_also_in_a_dialog_of_that_page() {
+        let field = |y| at(FakeElement::new("AXTextField").titled("Address and search bar"), 0.0, y);
+        let told = |app: &Arc<FakeElement>| {
+            let rows = read(app).rows.into_iter();
+            rows.map(|row| (row.info.y, row.info.in_page)).collect::<Vec<_>>()
+        };
+        // And the same in a part of the browser itself, which is no page.
+        for (around, in_page) in [("AXWebArea", Some(true)), ("AXGroup", None)] {
+            let in_the_dialog = field(80.0);
+            let dialog = opened("AXGroup", &[in_the_dialog.clone(), button("Pay", 0.0, 96.0)]);
+            let dialog = with(dialog, "AXSubrole", "AXApplicationDialog");
+            let form = FakeElement::new("AXGroup").around(&[field(40.0), text("Total", 56.0), dialog]);
+            let page = FakeElement::new(around).around(&[form]);
+            let app = app(&[window(&[field(0.0), page])]);
+            let expected = [(80, in_page), (96, None), (0, None), (40, in_page), (56, None)];
+            assert_eq!(told(&app), expected, "{around}");
+            let app = app.with("AXFocusedUIElement", Attribute::Element(in_the_dialog));
+            assert_eq!(told(&app), expected, "{around}, with the keys in its dialog");
+        }
+    }
+
     #[test]
     fn a_full_table_keeps_what_opened_and_says_that_there_is_more() {
         let rows: Vec<_> = (0..200)

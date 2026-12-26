@@ -16,6 +16,7 @@
   <a href="#install"><img src="https://img.shields.io/badge/notarized-by%20Apple-555" alt="Apple의 공증을 받았어요"></a>
   <a href="../../ARCHITECTURE.md"><img src="https://img.shields.io/badge/written%20in-Rust-555" alt="Rust로 만들었어요"></a>
   <a href="../../LICENSE"><img src="https://img.shields.io/github/license/manurueda/dardo?label=licence&color=555" alt="MIT 라이선스"></a>
+  <a href="https://www.opensourcealternatives.to"><img src="https://www.opensourcealternatives.to/badge-osa.svg" alt="As seen on Open Source Alternatives" height="20"></a>
 </p>
 
 <p align="center">
@@ -77,7 +78,7 @@ Dardo에는 크레딧이 없어요. 그리고 마우스를 맡기기 전에, 코
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/ko/write-dark.webp"><img src="../../assets/readme/ko/write-light.webp" alt="말은 내가 하고 글은 Dardo가 써요." width="410"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/ko/mouse-dark.webp"><img src="../../assets/readme/ko/mouse-light.webp" alt="일은 Dardo가 하고 마우스는 내가 써요." width="410"></picture>
 
-어떤 앱에서든 커서가 있는 곳에 써요. 다 쓰면 “보내 줘”라고 하세요.<br>**Work behind my windows**(내 창 뒤에서 일하기)를 켜고, 하던 일을 계속하세요.
+어떤 앱에서든 커서가 있는 곳에 써요. 다 쓰면 “보내 줘”라고 하세요.<br>**내 창 뒤에서 일하기**를 켜고, 하던 일을 계속하세요.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/ko/cancel-dark.webp"><img src="../../assets/readme/ko/cancel-light.webp" alt="마음 바꿀 시간, 3초 드려요." width="830"></picture>
 
@@ -85,7 +86,7 @@ Dardo에는 크레딧이 없어요. 그리고 마우스를 맡기기 전에, 코
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/ko/pay-dark.webp"><img src="../../assets/readme/ko/pay-light.webp" alt="말하지 않은 돈은 한 푼도 안 써요." width="830"></picture>
 
-얼마인지, 누구에게 가는지 알려 주고 기다려요. “네, 결제해 주세요”라고 해야만 결제해요. “네”만으로는 방에 있는 다른 사람한테 한 대답일 수도 있으니까요. 매번 묻는 게 번거롭다면 설정에서 **Pay**(결제)를 켜세요. 그러면 사 달라고 한 것은 3초 뒤에 결제돼요. 결제가 됐는지 알 수 없으면 다시 결제하기 전에 물어봐요.
+얼마인지, 누구에게 가는지 알려 주고 기다려요. “네, 결제해 주세요”라고 해야만 결제해요. “네”만으로는 방에 있는 다른 사람한테 한 대답일 수도 있으니까요. 매번 묻는 게 번거롭다면 설정에서 **결제하기**를 켜세요. 그러면 사 달라고 한 것은 3초 뒤에 결제돼요. 결제가 됐는지 알 수 없으면 다시 결제하기 전에 물어봐요.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/ko/word-dark.webp"><img src="../../assets/readme/ko/word-light.webp" alt="한마디면 돼요." width="410"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/ko/where-dark.webp"><img src="../../assets/readme/ko/where-light.webp" alt="못 찾겠어요? Dardo가 가리켜요." width="410"></picture>
 
@@ -93,7 +94,7 @@ Dardo에는 크레딧이 없어요. 그리고 마우스를 맡기기 전에, 코
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/ko/home-dark.webp"><img src="../../assets/readme/ko/home-light.webp" alt="내 목소리는 Mac에 남아요." width="830"></picture>
 
-Mac에 있는 모델이 목소리를 글로 바꿔요. Claude에게는 그 글이 가고, 필요할 때는 화면 이미지도 가요. 맨 앞에 있는 앱의 비밀번호, 카드, 인증 코드 칸은 이미지에서 검게 가려져 있어요.
+Mac에 있는 모델이 목소리를 글로 바꿔요. Claude에게는 그 글이 가고, 필요할 때는 화면 이미지도 가요. 맨 앞에 있는 앱의 비밀번호, 카드 정보, 인증 코드 칸은 이미지에서 검게 가려져 있어요.
 
 ### 나머지는 작은 패널 하나에 다 들어가요
 
@@ -103,7 +104,7 @@ Mac에 있는 모델이 목소리를 글로 바꿔요. Claude에게는 그 글�
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/ko/window-dark.webp"><img src="../../assets/readme/ko/window-light.webp" alt="Dardo의 창. 할 수 있는 말을 모은 페이지가 열려 있어요. 왼쪽에는 페이지 목록, 오른쪽에는 할 수 있는 말이 있고, 말마다 무슨 일을 하는지와 해 보는 버튼이 있어요" width="830"></picture>
 
-패널의 **Settings**(설정)를 누르면 열려요. 할 수 있는 말이 거기 다 있고, 바로 해 볼 수 있게 버튼이 달린 것도 많아요. 가르쳐 준 단어와 단축어, 새 버전마다 달라진 점도 거기 있고, 지금까지 부탁한 일은 한 단계씩 되짚어 볼 수 있어요.
+패널의 **설정**을 누르면 열려요. 할 수 있는 말이 거기 다 있고, 바로 해 볼 수 있게 버튼이 달린 것도 많아요. 가르쳐 준 단어와 단축어, 새 버전마다 달라진 점도 거기 있고, 지금까지 부탁한 일은 한 단계씩 되짚어 볼 수 있어요.
 
 </div>
 
@@ -162,7 +163,7 @@ Mac에 있는 모델이 목소리를 글로 바꿔요. Claude에게는 그 글�
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/readme/ko/jobs-dark.webp"><img src="../../assets/readme/ko/jobs-light.webp" alt="일을 통째로 맡겼을 때 걸리는 시간. 말이 끝난 순간부터 Dardo가 다 됐다고 할 때까지. 아래로 스크롤해 줘: 0.4초. Ana한테 10분 늦는다고 전해 줘: 1.5초. 이 페이지에서 주소는 어디서 바꿔: 1.5초. 내일 도착하는 것 중에 제일 싼 걸 장바구니에 담아 줘: 1.7초. 이 스도쿠 풀어 줘: 9.3초. Laura가 말한 회의를 캘린더에 넣어 줘: 11.5초. 제일 싼 디카페인 원두 한 봉지 사고 결제까지 해 줘: 12.1초. 여기서 AI 이야기를 하는 크리에이터 네 명한테 메시지 써 줘: 14.6초" width="830"></picture></p>
 
-말이 끝난 순간부터 Dardo가 다 됐다고 할 때까지 걸린 시간이에요. 결제는 **Pay**를 켰을 때처럼 했으니, 아직 “취소해 주세요”라고 할 수 있는 3초도 여기에 들어 있어요. 메시지 네 통도 들어 있는데, 하나하나 그 사람이 올린 글을 두고 쓴 거예요. 시킨 건 컴퓨터 목소리였고, 말은 영어였고, 페이지는 저희가 만든 거였어요. 그래서 메시지를 받은 사람도 없고, 나간 돈도 없어요.
+말이 끝난 순간부터 Dardo가 다 됐다고 할 때까지 걸린 시간이에요. 결제는 **결제하기**를 켰을 때처럼 했으니, 아직 “취소해 주세요”라고 할 수 있는 3초도 여기에 들어 있어요. 메시지 네 통도 들어 있는데, 하나하나 그 사람이 올린 글을 두고 쓴 거예요. 시킨 건 컴퓨터 목소리였고, 말은 영어였고, 페이지는 저희가 만든 거였어요. 그래서 메시지를 받은 사람도 없고, 나간 돈도 없어요.
 
 ### 다른 에이전트와 나란히 놓으면요?
 
@@ -185,10 +186,10 @@ Mac에 있는 모델이 목소리를 글로 바꿔요. Claude에게는 그 글�
 ## 이제 할 일
 
 1. [Dardo를 다운로드](https://github.com/manurueda/dardo/releases/latest/download/Dardo-for-Mac.zip)해서 응용 프로그램 폴더로 드래그하세요.
-2. 열고 **Allow**(허용)를 클릭하세요. 말을 들어도 되는지, 대신 클릭하고 입력해도 되는지, 화면을 봐도 되는지 macOS가 물어봐요.
+2. 열고 **허용**을 클릭하세요. 말을 들어도 되는지, 대신 클릭하고 입력해도 되는지, 화면을 봐도 되는지 macOS가 물어봐요.
 3. 귀가 도착할 때까지 기다리세요. 481MB짜리 음성 모델이에요. 그다음 “메모 열어 줘”라고 말하세요.
 
-마음에 들지 않으면 패널에서 **Quit**(종료)를 클릭하고 Dardo를 휴지통으로 드래그하세요. 나머지는 [터미널에서 한 줄](#remove-it)이면 지워져요.
+마음에 들지 않으면 패널에서 **종료**를 클릭하고 Dardo를 휴지통으로 드래그하세요. 나머지는 [터미널에서 한 줄](#remove-it)이면 지워져요.
 
 Manu
 
@@ -268,8 +269,8 @@ When it is ready, the user says "open Notes", and Notes opens.
 
 ### 제거하기
 
-1. 설정에서 **Open at login**(로그인할 때 열기)을 켰다면 끄세요.
-2. 패널에서 **Quit**를 클릭하고, 응용 프로그램 폴더의 Dardo를 휴지통으로 드래그하세요.
+1. 설정에서 **로그인할 때 열기**를 켰다면 끄세요.
+2. 패널에서 **종료**를 클릭하고, 응용 프로그램 폴더의 Dardo를 휴지통으로 드래그하세요.
 3. macOS에는 아직 Dardo의 이름이 남아 있어요. 시스템 설정 > 개인정보 보호 및 보안에서 마이크 목록, 클릭과 입력 목록, 화면 목록을 열고, 거기서 빼거나 끄세요.
 4. Dardo가 저장해 둔 것은 아래 한 줄로 지우세요. 첫 번째 폴더에는 설정과 기억과 음성 모델이, 두 번째에는 기록이(남기도록 해 두었다면), 세 번째에는 `config.toml`에 쓴 내용이 들어 있어요.
 
@@ -325,17 +326,17 @@ Ollama의 공개 모델 중에서 Dardo는 `qwen3-vl:4b-instruct`를 먼저 골�
 
 **Claude Code의 컴퓨터 조작 기능보다 나은가요?** Dardo는 말로 시키려고 만들었고, 브라우저와 터미널에서도 클릭하고 입력해요. 파일과 코드라면 Claude Code가 더 나아요. 어느 쪽이 빠른지 재 본 사람은 아직 없어요.
 
-**글로 시킬 수도 있나요?** 앱에서는 안 돼요. Claude Code에서는 돼요. 설정에서 **Let other programs use Dardo**(다른 프로그램이 Dardo를 쓰게 하기)를 켜고, “Dardo한테 예산표를 열어서 합계를 알려 달라고 해 줘”라고 쓰세요.
+**글로 시킬 수도 있나요?** 앱에서는 안 돼요. Claude Code에서는 돼요. 설정에서 **다른 프로그램이 Dardo를 쓰게 하기**를 켜고, “Dardo한테 예산표를 열어서 합계를 알려 달라고 해 줘”라고 쓰세요.
 
 **말하는 동안 키를 누르고 있어야 하나요?** Claude라면 아니에요. 음소거할 때까지 듣고 있어요.
 
 **방에 있는 모든 사람의 말을 듣나요?** 네. 여러분의 목소리와 다른 사람의 목소리를 구별하지 못해요. 다른 사람이 말할 때는 Control 키를 두 번 눌러 음소거하세요. 하던 일은 끝까지 하고, 30분 안에 돌아오면 무슨 이야기를 하고 있었는지도 아직 기억하고 있어요.
 
-**어떤 언어를 알아듣나요?** 열네 개예요. 한국어, 영어, 스페인어, 프랑스어, 독일어, 이탈리아어, 포르투갈어, 네덜란드어, 폴란드어, 그리스어, 아랍어, 베트남어, 중국어, 일본어. 짧은 명령과 “네”, “아니요”, “멈춰”는 어떤 언어로 말해도 Claude가 필요 없어요. 저는 하루 종일 영어와 스페인어로 말을 걸어요. 한국어를 포함한 나머지 열두 개 언어로는 Dardo가 아직 [컴퓨터 목소리](../../BENCHMARKS.md#short-orders-in-other-languages)(영어 페이지)만 들어 봤으니, 여러분의 목소리는 잘 알아듣는지 알려 주세요. 창은 영어나 스페인어로 나와요. 한국어 Mac에서는 영어로 나오고, 설정에서 바꿀 수 있어요.
+**어떤 언어를 알아듣나요?** 열네 개예요. 한국어, 영어, 스페인어, 프랑스어, 독일어, 이탈리아어, 포르투갈어, 네덜란드어, 폴란드어, 그리스어, 아랍어, 베트남어, 중국어, 일본어. 짧은 명령과 “네”, “아니요”, “멈춰”는 어떤 언어로 말해도 Claude가 필요 없어요. 저는 하루 종일 영어와 스페인어로 말을 걸어요. 한국어를 포함한 나머지 열두 개 언어로는 Dardo가 아직 [컴퓨터 목소리](../../BENCHMARKS.md#short-orders-in-other-languages)(영어 페이지)만 들어 봤으니, 여러분의 목소리는 잘 알아듣는지 알려 주세요. 창은 50개 언어로 나와요. Mac과 같은 언어로 나오고, 설정에서 바꿀 수 있어요.
 
 **저를 기억하나요?** 기억해 달라고 한 건 기억해요. “내 터미널은 Ghostty라고 기억해 줘”처럼요. “나에 대해 뭘 기억해?”라고 하면 전부 알려 주고, “다 잊어 줘”라고 하면 지워요. 기억은 Mac에 있는 파일 하나에 들어 있고, Claude는 여러분이 하는 말과 함께 그걸 읽어요. 그렇다고 무언가를 허락하는 건 아니에요. 결제는 여전히 여러분의 대답을 기다려요.
 
-**왜 포인터 옆에 화살표가 하나 더 따라다니나요?** 그게 Dardo예요. 말이 들리는지는 빛을 보면 알 수 있어요. 할 말이 있을 때만 나오게 하려면 설정에서 **Show the arrow beside my mouse**(마우스 옆에 화살표 표시)를 끄세요.
+**왜 포인터 옆에 화살표가 하나 더 따라다니나요?** 그게 Dardo예요. 말이 들리는지는 빛을 보면 알 수 있어요. 할 말이 있을 때만 나오게 하려면 설정에서 **마우스 옆에 화살표 표시**를 끄세요.
 
 **Windows나 Linux용도 있나요?** 둘 다 첫 시험판이 있어요. 터미널에서 돌아가고, 글로 시켜요. 목소리는 아직 없어요. 자기 컴퓨터에서 어땠는지 알려 준 사람이 아직 없으니, [첫 번째가 되어 보세요](../../docs/preview.md)(영어).
 
@@ -349,7 +350,7 @@ Dardo가 연락하는 곳은 이 셋뿐이에요.
 - **GitHub**: 한 시간에 한 번, 그리고 패널을 열 때. 새 버전이 있는지 봐요.
 - **Hugging Face**: 딱 한 번. 음성 모델을 받아 와요.
 
-목소리는 Mac에 남아요. 통계는 모으지 않아요. 맨 앞에 있는 앱의 비밀번호, 카드, 인증 코드 칸은 이미지에서 검게 가려지고, 읽지도 않아요. 전부 [자세한 설명](../../docs/REFERENCE.md#privacy-in-detail)(영어)에 있어요.
+목소리는 Mac에 남아요. 통계는 모으지 않아요. 맨 앞에 있는 앱의 비밀번호, 카드 정보, 인증 코드 칸은 이미지에서 검게 가려지고, 읽지도 않아요. 전부 [자세한 설명](../../docs/REFERENCE.md#privacy-in-detail)(영어)에 있어요.
 
 <a id="safety"></a>
 
@@ -360,9 +361,9 @@ Dardo가 연락하는 곳은 이 셋뿐이에요.
 - 부탁한 일은 되묻지 않고 해요.
 - 부탁하지 않은 일은 먼저 알리고 3초를 기다려요. 멈추려면 “취소해 주세요”라고 하거나, 그 말을 클릭하거나, Esc를 누르세요.
 - **돈**은 “네, 결제해 주세요”를 기다려요. 카드를 찾는 동안 얼마든지요.
-- **세 명 이상에게 보내는 메시지**는 “네”를 기다려요. 모두 합쳐 한 번이면 돼요.
+- **세 명 이상에게 보내는 메시지**는 “네”를 기다려요. 모두 합쳐 한 번이면 돼요. 받는 사람 이름을 모두 직접 말했다면 기다리지 않아요. “Theo에게는 보내지 마세요”는 언제 말해도 통해요.
 - **“로봇이 아닙니다”** 칸은 직접 체크해 주세요. Dardo가 칸을 보여 주고, 기다렸다가 이어서 해요.
-- 묻지 않고 해도 되는 일은 스위치 세 개로 정해요. 처음에는 **Send messages**(메시지 보내기)가 켜져 있고, **Pay**와 **Type passwords**(비밀번호 입력하기)는 꺼져 있어요.
+- 묻지 않고 해도 되는 일은 스위치 세 개로 정해요. 처음에는 **메시지 보내기**가 켜져 있고, **결제하기**와 **비밀번호 입력하기**는 꺼져 있어요.
 - 마우스나 키보드를 건드리면 멈춰요. 창 뒤에서 일할 때는 아니에요.
 - 끝나면 화면을 다시 봐요. 제대로 됐는지 확인할 수 없으면 그렇다고 말해요.
 - Mac을 잠그거나, 로그아웃하거나, 앱을 강제로 종료하는 일은 절대 없어요.

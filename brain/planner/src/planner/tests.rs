@@ -347,10 +347,7 @@ async fn a_busy_model_is_asked_once_more_with_the_same_news() {
     assert!(first.prompt(2).contains("rejected") && first.prompt(3).contains("rejected"));
 
     let second = run(World::new(settings()), [busy(), busy()]).await;
-    let Outcome::Failed { why, model, .. } = second.outcome else {
-        panic!("{:?}", second.outcome)
-    };
-    assert!(why.contains("after one retry") && model.is_some(), "{why}");
+    assert_eq!((second.outcome, second.model.turns()), (Outcome::Failed(busy()), 2));
 }
 
 #[tokio::test(start_paused = true)]
@@ -363,7 +360,7 @@ async fn a_call_that_breaks_after_a_line_ran_is_not_repeated() {
         run(World::new(settings()), [reply, DONE.into()])
     };
     let run = breaks(ModelError::other("refused")).await;
-    assert!(matches!(run.outcome, Outcome::Failed { .. }) && run.model.turns() == 1);
+    assert!(matches!(run.outcome, Outcome::Failed(_)) && run.model.turns() == 1);
     // It goes on from there.
     let run = breaks(ModelError::network("reset")).await;
     assert_eq!((run.outcome.clone(), run.model.turns()), (done("it is open"), 2));
@@ -644,12 +641,8 @@ async fn a_run_waits_while_the_client_holds_the_screen() {
 
     world.hold.report(Some("a password field".into()));
     let outcome = LocalSet::new().run_until(planner(&world, &model).run()).await;
-    assert!(
-        outcome
-            .problem(Tongue::English)
-            .unwrap()
-            .contains("stopped sending the screen: a password field")
-    );
+    let why = "the app stopped sending the screen: a password field";
+    assert_eq!(outcome, Outcome::Unseen(why.into()));
 }
 
 #[tokio::test(start_paused = true)]
@@ -668,7 +661,7 @@ async fn a_run_says_why_it_never_saw_the_screen() {
         world.hold.report(kept_back.map(Into::into));
         let model = ScriptedModel::new([DONE]);
         let outcome = LocalSet::new().run_until(planner(&world, &model).run()).await;
-        assert!(outcome.problem(Tongue::English).unwrap().contains(why), "{outcome:?}");
+        assert_eq!(outcome, Outcome::Unseen(why.into()));
         assert_eq!(model.turns(), 0);
     }
 }
@@ -703,10 +696,5 @@ async fn opening_an_app_is_done_only_when_it_is_in_front() {
     });
     world.hands.report.borrow_mut().front_app = Some("Slack".into());
     let run = run(world, ["open \"Notes\"\ndone \"it is open\"\n"]).await;
-    assert!(
-        run.outcome
-            .problem(Tongue::English)
-            .unwrap()
-            .contains("\"Notes\" is not in front")
-    );
+    assert!(run.outcome.why().unwrap().contains("\"Notes\" is not in front"));
 }

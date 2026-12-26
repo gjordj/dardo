@@ -1,8 +1,8 @@
 //! What a model and the user hear of a text that Claude Code keeps for later.
 //! Who is told that it was sent waits for an answer to it.
 
+use dardo_language::Texts;
 use dardo_protocol::brain::Unread;
-use dardo_text::tongue::Tongue;
 
 const QUEUED: &str = "Claude Code is busy: what was sent waits in its queue and goes by itself when it is through. Tell \
                       them that, never that it was sent. If they ask for it while it waits there, ctrl+x and then \
@@ -18,33 +18,15 @@ const ASKING: &str = "Claude Code has not reacted to the answer yet: its questio
                       and counts as soon as it reacts. Press no other key for it, and do not say that it is answered: \
                       tell them that it has not reacted yet.";
 
-/// For the user, where no model says it.
-pub fn told_unread(unread: Unread, tongue: Tongue) -> &'static str {
-    tongue.pick(match unread {
-        Unread::Queued => [
-            "Claude Code is busy: it is in the queue and goes by itself.",
-            "Claude Code está ocupado: está en la cola y saldrá solo.",
-        ],
-        Unread::Compacting => [
-            "Claude Code is summarizing the conversation and reads nothing until that is done. Your message goes by \
-             itself then, and I tell you.",
-            "Claude Code está resumiendo la conversación y no lee nada hasta que acabe. Tu mensaje saldrá solo \
-             entonces, y te aviso.",
-        ],
-        Unread::Sending => [
-            "It has not gone yet: Claude Code still has it in the box.",
-            "Todavía no ha salido: sigue en la caja de Claude Code.",
-        ],
-        Unread::Asking => [
-            "I have answered, but Claude Code has not reacted yet.",
-            "He contestado, pero Claude Code todavía no reacciona.",
-        ],
-    })
-}
-
-/// For the user, once it is no longer so.
-pub fn told_read(tongue: Tongue) -> &'static str {
-    tongue.pick(["Claude Code has your message now.", "Claude Code ya tiene tu mensaje."])
+/// For the user, where no model says it. Once it is no longer so, `gone` says that.
+pub fn told_unread(unread: Unread, texts: &Texts) -> &'static str {
+    let says = &texts.meanwhile;
+    match unread {
+        Unread::Queued => says.queued,
+        Unread::Compacting => says.compacting,
+        Unread::Sending => says.not_gone,
+        Unread::Asking => says.no_reaction,
+    }
 }
 
 /// For a model.

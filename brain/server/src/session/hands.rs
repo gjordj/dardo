@@ -15,7 +15,6 @@ use dardo_planner::{Copied, Hands, Line, LineId, Marks, Posted, Ran, Report, may
 use dardo_protocol::brain::{self, CommandResult, InkDraw, InkShape, SafetyEvent, SafetyOutcome};
 use dardo_protocol::{AxPlace, ElementRef, Label, Mode, NotDone, Payment, WireCommand, WireImage, ev};
 use dardo_text::text::prefix;
-use dardo_text::tongue::Tongue;
 use futures_util::future::{LocalBoxFuture, ready};
 
 use super::asked::Asked;
@@ -32,7 +31,6 @@ const SETTLES: f64 = 0.04;
 const INSPECT_SHOWS_MS: u64 = 1200;
 /// Of what a list says, in characters.
 const MAX_CHOSEN: usize = 80;
-const CLIPBOARD_NOTICE: &str = "I copied a picture to your clipboard. It replaced what you had copied before.";
 
 pub struct RunHands {
     client: Rc<Client>,
@@ -40,8 +38,6 @@ pub struct RunHands {
     clock: SessionClock,
     asked: Rc<Asked>,
     trace: Trace,
-    /// What the user is told things in.
-    tongue: Tongue,
     mode: Mode,
     /// The line whose turn it is.
     line: Cell<LineId>,
@@ -50,20 +46,15 @@ pub struct RunHands {
     previewed: Cell<bool>,
     /// That place.
     at: Cell<Option<AxPlace>>,
+    /// That line sends a message to somebody, for all that anybody knows.
+    is_a_message: Cell<bool>,
     /// The user knows that the clipboard is no longer theirs.
     told_clipboard: Cell<bool>,
 }
 
 impl RunHands {
     /// For a run in the mode the session is in now, and for what they `asked`.
-    pub fn new(
-        client: Rc<Client>,
-        terms: Rc<Terms>,
-        clock: SessionClock,
-        asked: Rc<Asked>,
-        trace: Trace,
-        tongue: Tongue,
-    ) -> RunHands {
+    pub fn new(client: Rc<Client>, terms: Rc<Terms>, clock: SessionClock, asked: Rc<Asked>, trace: Trace) -> RunHands {
         RunHands {
             mode: terms.mode(),
             client,
@@ -71,11 +62,11 @@ impl RunHands {
             clock,
             asked,
             trace,
-            tongue,
             line: Cell::default(),
             written: RefCell::default(),
             previewed: Cell::default(),
             at: Cell::default(),
+            is_a_message: Cell::default(),
             told_clipboard: Cell::default(),
         }
     }
@@ -93,7 +84,7 @@ impl RunHands {
         let is_next = self.asked.may_be_paid().is_some();
         let may_be_paid = is_next || self.asked.was_refused();
         let is_shown = self.terms.can("payments");
-        let paying = is_shown.then(|| Rc::new(Paying::new(self.client.wire.clone(), self.tongue, may_be_paid)));
+        let paying = is_shown.then(|| Rc::new(Paying::new(self.client.wire.clone(), may_be_paid)));
         self.asked.pays(paying.clone(), payment.amount.clone());
         // With the sum its card would look like the one before. Without it the question stands
         // there, which says that this can be the second time.
@@ -207,11 +198,14 @@ impl Hands for RunHands {
 
     fn may_be_paid_by<'a>(&'a self, button: &'a Element, pays: bool) -> LocalBoxFuture<'a, bool> {
         Box::pin(async move {
-            if !self.asked.was_pressed() {
+            if !self.asked.can_be_tried_again() {
                 return false;
             }
             self.asked.comes_back_to(button);
-            if pays && let Some(listed) = self.in_front().await {
+            if pays
+                && self.asked.was_pressed()
+                && let Some(listed) = self.in_front().await
+            {
                 self.asked.goes_on_to(button, &listed);
             }
             self.asked.may_be_paid_by(button)
@@ -220,6 +214,10 @@ impl Hands for RunHands {
 
     fn unseen_chat_of(&self) -> Option<String> {
         self.asked.unseen_chat_of()
+    }
+
+    fn they_talk(&self) -> Option<LocalBoxFuture<'_, ()>> {
+        Some(Box::pin(self.client.they_talk()?))
     }
 
     fn begin(&self, cmd: &Command, frame: &Frame) -> LineId {
@@ -252,6 +250,10 @@ impl Hands for RunHands {
         self.client.wire.show(Label::Working);
         if acts_on_an_app(cmd) {
             self.trace.goes_out();
+            // Who scrolls only reads on.
+            if !matches!(cmd.verb, Verb::Scroll { .. }) {
+                self.asked.acts();
+            }
         }
         if may_bring_another_page(cmd, line.on, self.terms.platform) {
             self.asked.moves_on();
@@ -286,7 +288,7 @@ impl Hands for RunHands {
                 self.client.did(last);
             }
             if matches!(cmd.verb, Verb::Copy(_)) && self.mode != Mode::DryRun && !self.told_clipboard.replace(true) {
-                self.say(CLIPBOARD_NOTICE);
+                self.say(self.client.tongue.now().texts().meanwhile.copied_a_picture);
             }
             Ok(Ran {
                 posted: Posted {
@@ -323,13 +325,16 @@ impl Hands for RunHands {
 
 impl Confirm for RunHands {
     fn asked_for(&self) -> AskedFor {
-        let asked = self.asked.cause().asked.told_in(self.tongue);
+        let asked = self.asked.cause().asked.told_in(self.client.tongue.for_a_question());
         let asked = asked
             .with_a_payment(self.asked.may_be_paid())
             .with_another_try(self.asked.was_refused())
             .after_a_payment(self.asked.can_be_tried_again());
         match self.asked.is_on_their_list() {
-            Some(is_on_it) => asked.with_a_list(is_on_it).with_a_next(self.asked.has_a_next()),
+            Some(is_on_it) => asked
+                .with_a_list(is_on_it)
+                .with_a_next(self.asked.has_a_next())
+                .held_back(self.asked.is_held_back()),
             None => asked,
         }
     }
@@ -345,6 +350,8 @@ impl Confirm for RunHands {
             Some(target) if hides(target) => self.trace.hides_numbers(),
             _ => {}
         }
+        let sends = cmd.presses_return() || verdict.is_a_message();
+        self.is_a_message.set(sends && verdict.sends_to_somebody());
         let finished = SafetyEvent {
             cmd_id: name(self.line.get()),
             risk: verdict.risk,
@@ -362,24 +369,32 @@ impl Confirm for RunHands {
     fn ask(&self, ask: Ask) -> LocalBoxFuture<'_, Reply> {
         Box::pin(async move {
             let line = format!("{}: {}", self.written.borrow(), ask.summary);
+            let pays = ask.pays.is_some();
+            let is_a_message = self.is_a_message.get() && !pays;
             // Of money they are told each time.
-            let goes_twice = ask.by_itself && ask.pays.is_none();
+            let goes_twice = ask.by_itself && !pays;
             let reply = match self.asked.has_let_go(&line) && goes_twice {
                 true => Reply::Yes,
                 false => {
                     let (since, id) = (self.clock.now(), self.line.get());
                     self.trace.asks(&ask.summary);
                     let gone = self.leaves(ask.on);
-                    let (says, does) = (ask.summary, ask.does);
+                    let (says, does) = ((ask.summary, ask.told_in), ask.does);
                     let money = ask.pays.zip(ask.payment);
                     let money = money.map(|(again, payment)| self.money(again, payment));
+                    self.asked.asks_of_the_next(is_a_message);
                     let reply = self.client.asks(Some(id), says, ask.by_itself, money, does, gone);
                     let reply = reply.await;
+                    self.asked.asks_of_the_next(false);
                     self.trace.waited(self.clock.now() - since);
                     reply
                 }
             };
-            self.asked.answered(&reply, self.terms.asks());
+            // "Send the message to “Theo”?" "No." is "not to Theo".
+            let no = self.client.said_no().filter(|_| is_a_message && reply == Reply::No);
+            if !no.is_some_and(|no| self.asked.refuses_the_next(&no)) {
+                self.asked.answered(&reply, self.terms.asks());
+            }
             if goes_twice && reply.is_a_yes() {
                 self.asked.lets_go(line);
             }
@@ -435,6 +450,7 @@ mod tests {
     use std::time::Duration;
 
     use dardo_kernel::Config;
+    use dardo_language::ENGLISH;
     use dardo_lines::Elements;
     use dardo_lines::testing::{element, line_in};
     use futures_util::FutureExt;
@@ -447,6 +463,7 @@ mod tests {
     use crate::session::testing::event;
     use crate::session::wire::Wire;
     use dardo_kernel::connection::Message;
+    use dardo_kernel::shared::Shared;
 
     struct World {
         hands: RunHands,
@@ -463,7 +480,8 @@ mod tests {
         fn that_can(capabilities: &[&str], mode: &str) -> World {
             let (out, app) = unbounded_channel();
             let clock = SessionClock::start();
-            let client = Rc::new(Client::new(Rc::new(Wire::new("s".into(), clock, out)), Arc::default()));
+            let wire = Wire::new("s".into(), clock, out);
+            let client = Rc::new(Client::new(wire.into(), Arc::default(), Shared::default()));
             let asked = json!({
                 "mode": mode, "modes": ["dry-run", "background", "drive", "guide"], "drive_consent": true,
                 "capabilities": capabilities,
@@ -473,14 +491,7 @@ mod tests {
             let mut frame = Frame::new(*b"a frame", 100, 80, 0.0);
             frame.seq = 5;
             World {
-                hands: RunHands::new(
-                    client.clone(),
-                    Rc::new(terms),
-                    clock,
-                    Rc::default(),
-                    Trace::default(),
-                    Tongue::default(),
-                ),
+                hands: RunHands::new(client.clone(), Rc::new(terms), clock, Rc::default(), Trace::default()),
                 client,
                 app,
                 frame: Rc::new(frame),
@@ -729,7 +740,10 @@ mod tests {
         };
         assert_eq!(
             of("say"),
-            [&json!({"text": "here it is"}), &json!({"text": CLIPBOARD_NOTICE})]
+            [
+                &json!({"text": "here it is"}),
+                &json!({"text": ENGLISH.meanwhile.copied_a_picture})
+            ]
         );
         let looked = json!({"shape": "rect", "x": 1, "y": 2, "w": 30, "h": 40, "ttl_ms": INSPECT_SHOWS_MS});
         assert_eq!(of("ink.draw"), [&looked]);

@@ -1,6 +1,6 @@
 //! Words, set with care: how, and a label that has them.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 use dardo_stage::lettering::{self, Weight};
 use dardo_stage::{Text, spoken};
@@ -10,6 +10,7 @@ use objc2_app_kit::{NSAccessibility, NSAccessibilityStaticTextRole, NSFont, NSVi
 use objc2_foundation::{NSRect, NSSize, NSString};
 
 use super::look::{self, Shade, Theme};
+use super::mirror::draw_as_read;
 use crate::page::Style;
 
 /// How words are set.
@@ -70,7 +71,12 @@ impl Setting {
     pub fn size(self, words: &str, widest: f64) -> NSSize {
         let size = self.text(words, widest, Theme::default()).size();
         // Words that fit to a hair are cut.
-        NSSize::new(size.width.ceil() + 1.0, size.height)
+        NSSize::new((size.width.ceil() + 1.0).min(widest), size.height)
+    }
+
+    /// From one line to the next.
+    pub fn pitch(self) -> f64 {
+        look::letters(self.style).0.pitch
     }
 
     /// On one line.
@@ -78,7 +84,7 @@ impl Setting {
         self.wrapped(false).size(words, f64::from(u16::MAX)).width
     }
 
-    /// On one line, in the middle of the height of the room.
+    /// In the middle of the height of the room.
     pub fn write(self, words: &str, room: NSRect, theme: Theme) {
         self.text(words, room.size.width, theme).paint_in(room);
     }
@@ -86,8 +92,10 @@ impl Setting {
 
 pub struct Said {
     setting: Setting,
+    /// So much is free over them and under them.
+    air: f64,
     /// They are never wider.
-    widest: f64,
+    widest: Cell<f64>,
     /// They stand at the end of a row, and end where it ends.
     is_note: bool,
     words: RefCell<String>,
@@ -109,24 +117,26 @@ define_class!(
 
         #[unsafe(method(drawRect:))]
         fn draw(&self, _: NSRect) {
-            let mut area = self.bounds();
+            let area = self.bounds();
             let text = self.text(area.size.width);
-            if self.ivars().is_note {
+            draw_as_read(self, || match self.ivars().is_note {
                 // Its room is a little wider than the words.
-                area.origin.x += area.size.width - text.size().width;
-            }
-            match self.ivars().setting.wraps {
-                true => text.paint(area.origin),
+                true => text.end_in(area),
                 false => text.paint_in(area),
-            }
+            });
         }
 
         #[unsafe(method(intrinsicContentSize))]
         fn size(&self) -> NSSize {
             let Said {
-                setting, widest, words, ..
+                setting,
+                air,
+                widest,
+                words,
+                ..
             } = self.ivars();
-            setting.size(&words.borrow(), *widest)
+            let NSSize { width, height } = setting.size(&words.borrow(), widest.get());
+            NSSize::new(width, height + 2.0 * air)
         }
 
         #[unsafe(method(setFrameSize:))]
@@ -139,18 +149,19 @@ define_class!(
 );
 
 impl Label {
-    pub fn new(setting: Setting, widest: f64, mtm: MainThreadMarker) -> Retained<Label> {
-        Label::made(setting, widest, false, mtm)
+    pub fn new(setting: Setting, air: f64, widest: f64, mtm: MainThreadMarker) -> Retained<Label> {
+        Label::made(setting, air, widest, false, mtm)
     }
 
-    pub fn note(widest: f64, mtm: MainThreadMarker) -> Retained<Label> {
-        Label::made(Setting::of(Style::Label), widest, true, mtm)
+    pub fn note(wraps: bool, widest: f64, mtm: MainThreadMarker) -> Retained<Label> {
+        Label::made(Setting::of(Style::Label).wrapped(wraps), 0.0, widest, true, mtm)
     }
 
-    fn made(setting: Setting, widest: f64, is_note: bool, mtm: MainThreadMarker) -> Retained<Label> {
+    fn made(setting: Setting, air: f64, widest: f64, is_note: bool, mtm: MainThreadMarker) -> Retained<Label> {
         let label = Label::alloc(mtm).set_ivars(Said {
             setting,
-            widest,
+            air,
+            widest: Cell::new(widest),
             is_note,
             words: RefCell::default(),
         });
@@ -173,6 +184,20 @@ impl Label {
         self.invalidateIntrinsicContentSize();
         self.setNeedsDisplay(true);
         self.tell_the_rest();
+    }
+
+    /// They have so much of the line from now on.
+    pub fn fit(&self, widest: f64) {
+        if self.ivars().widest.replace(widest) != widest {
+            self.invalidateIntrinsicContentSize();
+        }
+    }
+
+    /// On one line. Nothing, where nothing is said.
+    pub fn width(&self) -> f64 {
+        let Said { setting, words, .. } = self.ivars();
+        let words = words.borrow();
+        if words.is_empty() { 0.0 } else { setting.width(&words) }
     }
 
     /// All of what is cut, under the pointer.

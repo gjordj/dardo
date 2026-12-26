@@ -4,12 +4,13 @@ use std::env::current_exe;
 use std::rc::Rc;
 
 use dardo::Outside;
-use dardo_app::{Provider, SpeechModel};
+use dardo_app::{Provider, SpeechModel, Why};
 use dardo_http::Http;
 use dardo_kernel::config::Env;
 use dardo_kernel::connection::Connection;
 use dardo_kernel::{Config, Job};
-use dardo_models::claude_process::ClaudeCode;
+use dardo_language::Texts;
+use dardo_models::claude_process::{ClaudeCode, SetupError};
 use dardo_models::servers::Found;
 use dardo_models::{accounts, servers};
 use dardo_speech::{MODELS, Store, find};
@@ -66,33 +67,43 @@ impl dardo_app::Brains for Brains {
         MODELS.iter().map(describe).collect()
     }
 
-    fn download(&self, spec: &str, told: Box<dyn Fn(f64)>) -> LocalBoxFuture<'static, Result<(), String>> {
+    fn download(&self, spec: &str, told: Box<dyn Fn(f64)>) -> LocalBoxFuture<'static, Result<(), Why>> {
         let (http, store, model) = (self.http.clone(), Store::new(&self.env), find(spec));
         let fetch = async move {
-            let model = model.map_err(|why| why.to_string())?;
-            store.install(model, &http, told).await.map_err(|why| why.reason())
+            let model = model.map_err(|why| in_english(why.to_string()))?;
+            let done = store.install(model, &http, told).await;
+            done.map_err(|why| Box::new(move |texts: &Texts| why.told(texts)) as Why)
         };
         fetch.boxed_local()
     }
 
-    fn install_claude(&self) -> LocalBoxFuture<'static, Result<(), String>> {
+    fn install_claude(&self) -> LocalBoxFuture<'static, Result<(), Why>> {
         let claude = ClaudeCode::new(&self.env);
-        async move { claude.install().await }.boxed_local()
+        async move { claude.install().await.map_err(of_claude) }.boxed_local()
     }
 
-    fn sign_in_to_claude(&self) -> LocalBoxFuture<'static, Result<(), String>> {
+    fn sign_in_to_claude(&self) -> LocalBoxFuture<'static, Result<(), Why>> {
         let claude = ClaudeCode::new(&self.env);
-        async move { claude.sign_in().await }.boxed_local()
+        async move { claude.sign_in().await.map_err(of_claude) }.boxed_local()
     }
 
-    fn add_to_claude(&self) -> LocalBoxFuture<'static, Result<(), String>> {
+    fn add_to_claude(&self) -> LocalBoxFuture<'static, Result<(), Why>> {
         let claude = ClaudeCode::new(&self.env);
         let add = async move {
-            let program = current_exe().map_err(|why| why.to_string())?;
-            claude.add(&program).await
+            let program = current_exe().map_err(|why| in_english(why.to_string()))?;
+            claude.add(&program).await.map_err(of_claude)
         };
         add.boxed_local()
     }
+}
+
+fn of_claude(why: SetupError) -> Why {
+    Box::new(move |texts: &Texts| why.told(&texts.claude))
+}
+
+/// Of the system, or of what cannot be.
+fn in_english(why: String) -> Why {
+    Box::new(move |_: &Texts| why.clone())
 }
 
 async fn ollama(config: &Config, http: &Http) -> Found {
@@ -192,7 +203,7 @@ mod tests {
         until(async || answering(home.path()).await == [NO_PORT]).await;
         let looks = async || ask(home.path(), NO_PORT, json!({"op": "see"}), &|_| {}).await;
         let refusal = looks().await.unwrap_err();
-        assert!(refusal.contains("“Let other programs use Dardo”"), "{refusal}");
+        assert!(refusal.contains("turn that on in its Settings"), "{refusal}");
         brain.let_programs_ask(true);
         assert_eq!(looks().await, Ok(None), "no app is connected");
     }

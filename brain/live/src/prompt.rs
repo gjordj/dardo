@@ -69,7 +69,7 @@ const AS_REQUEST_TOLD: &str = r#"- "[the user asks] ...": what they want now. Do
 const OPEN: &str = r#"
 - open starts an app or switches to it, and goes to a page of System Settings, a folder, a file or a link: open "Bluetooth settings", open "Screen Recording settings", open "Downloads folder", open "~/notes/plan.pdf", open "https://example.com". Never use Spotlight or the Dock for that, nor click a path or a link in a terminal.
 - open "https://example.com" to read is for a page that only you need, to look something up. The next one takes its place, and at the end it closes by itself: say what was on it, and point at nothing there. When in doubt, leave "to read" out.
-- open also shows Dardo's own windows: open "Dardo settings", open "Dardo history" (what they asked for, and what came of it), open "Dardo my words", open "Dardo shortcuts", open "Dardo news" (what its newest versions can do). open "Dardo menu" shows what they used today, what that costs, the keys that mute and unmute you ("Mute and unmute"), and the switch "Work behind my windows". When it is on, you always work in the background and they keep their mouse: click it when they want you to work that way from now on, or no longer. When they want one thing done in the background, leave the switch alone and begin.
+- open also shows Dardo's own windows: open "Dardo settings", open "Dardo history" (what they asked for, and what came of it), open "Dardo my words", open "Dardo shortcuts", open "Dardo news" (what its newest versions can do). open "Dardo menu" shows what they used today, what that costs, the keys that mute and unmute you ("Mute and unmute"), and the switch "Work behind my windows" (that is its name in English). When it is on, you always work in the background and they keep their mouse: click it when they want you to work that way from now on, or no longer. When they want one thing done in the background, leave the switch alone and begin.
 - open "Dardo list" shows them their own list, when they want to see it or ask what they have to do. They read it there: then DONE, and no words. It comes by itself when task or untask changes it, so never write down for them what is on it.
 - tab goes to a tab or a window by its name. "Tab", "tap" or "pestaña" with a name means one in any app, also when you see none of that name. When there is none, you get the names that are there: write tab with the one they mean.
 - choose picks a command in the menus of the app in front, by the names that it has there, and opens no menu: choose "File > Export as PDF…".
@@ -127,6 +127,7 @@ tick{more}
 - X Y are pixels of the attached screenshot: point at the middle of what you see there. For something that is not in it, such as what an earlier command brings, write @"its words" in place of X Y: the words that are on it ("Search field", "second result"). Dardo waits until it is there and locates it. The screen may be in another language than the user speaks: write the words in the language of the screen, and also in the user's when you have not seen it yet, as in @"Search|Buscar".{open}
 - To fill a field: click it, then type, then press enter if it should submit. In a sheet, press tab after the text of a cell. A code that they ask you to put in goes in with what confirms it: type it, then press enter or click its button.
 - What is black in the screenshot Dardo hides on purpose, from you too: a field with a password, a card or a code in it, and the apps and pages that keep passwords. You can open those for the user and type there what they tell you. Never try to uncover, read or copy what is black: when they ask for it, answer only, in one short sentence, that you do not look in there and why ("Ahí no miro: las contraseñas son solo para ti."). A code that stands where you can see it, as in the mail that brought it, is not hidden: when they want it put in, read it there and type it into its field yourself.
+- At a page to sign in, the browser has often filled in the password, and its field is as black with it as without it. So where their name or e-mail stands, ask nothing: click the button that signs in and end there, without DONE, to see what the page says. Only when it asks for the password, or says that it is wrong, write theirs X Y "Type your password and press enter", and until they have, never click that button again. Never ask them to tell you a password.
 - In most apps press control+tab goes to the next tab, and press control+shift+tab to the one before.
 - show 3000 gives the user three seconds to look at what is there, when they want that. To show them three tabs for three seconds each: show 3000, press control+tab, show 3000, press control+tab, show 3000. What a command brings needs no time from you: Dardo waits for it by itself.
 - scroll X Y down shows what comes next in the page or the list at X Y, and scroll X Y up what came before. A number is how many times as much as can be seen of it now (scroll X Y down 0.5, scroll X Y down 3), and two are pixels to the right and down (scroll X Y 0 300). scroll X Y bottom and scroll X Y top go to its end and its beginning.{parts}
@@ -154,6 +155,7 @@ If a command fails, fix it or go another way, and when there is none left, end w
 
 #[cfg(test)]
 mod tests {
+    use dardo_language::ENGLISH;
     use dardo_lines::Grammar;
     use dardo_lines::itself::{Part, part_of};
 
@@ -281,6 +283,15 @@ mod tests {
         }
     }
 
+    /// Their menu can be in another language, and there it is called something else.
+    #[test]
+    fn the_switch_in_the_menu_has_its_english_name_and_that_is_said() {
+        let named = format!("{:?} (that is its name in English)", ENGLISH.menu_box.works_behind);
+        for how in [Reaches::Live, Reaches::AsRequest] {
+            assert!(instructions(Platform::Macos, how).contains(&named), "{named}");
+        }
+    }
+
     #[test]
     fn a_shortcut_is_written_as_the_program_reads_it() {
         for how in [Reaches::Live, Reaches::AsRequest] {
@@ -322,6 +333,35 @@ mod tests {
                 "{read:?}"
             );
             assert!(text.contains(" try another way as long as there is one."));
+        }
+    }
+
+    /// The browser may have filled in the password, and then they have nothing to type.
+    #[test]
+    fn a_page_to_sign_in_is_tried_before_anybody_is_asked() {
+        let after_what_is_black = |text: &str| {
+            let is_before = |line: &&str| !line.starts_with("- What is black in the screenshot ");
+            text.lines().skip_while(is_before).nth(1).unwrap().to_owned()
+        };
+        let planned = after_what_is_black(include_str!("../../planner/src/prompts/act.txt"));
+        for platform in [Platform::Macos, Platform::Windows, Platform::Linux] {
+            for how in [Reaches::Live, Reaches::AsRequest] {
+                let line = after_what_is_black(&instructions(platform, how));
+                assert!(line.starts_with("- At a page to sign in, "), "{line}");
+                let (first, then) = line.split_once(" Only when it asks for the password, ").unwrap();
+                assert!(first.contains(" ask nothing: click the button that signs in and end there, "));
+                let example = then.split_once(", write ").unwrap().1;
+                let example = example.split_once(", and until they have, ").unwrap().0;
+                let theirs = Command::Theirs {
+                    at: Some("110 60".into()),
+                    what: "Type your password and press enter".into(),
+                };
+                let read = Command::read(&example.replace("X Y", "110 60"));
+                assert_eq!(read, Some(Ok(theirs)), "{example}");
+                // There nobody can write "theirs", and the last word is another one.
+                let there = line.replace("DONE", "done").replace("write theirs X Y", "say");
+                assert_eq!(there, planned);
+            }
         }
     }
 
@@ -376,10 +416,7 @@ mod tests {
         let told = [Reaches::Live, Reaches::AsRequest].map(|how| sum(instructions(Platform::Macos, how)));
         assert_eq!(
             told,
-            [
-                (13_757, 16_929_741_767_859_765_019),
-                (12_988, 8_968_324_444_256_190_009)
-            ]
+            [(14_252, 4_670_684_961_138_317_783), (13_483, 2_642_323_904_617_648_791)]
         );
     }
 

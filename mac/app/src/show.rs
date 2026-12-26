@@ -299,7 +299,7 @@ mod tests {
     async fn what_goes_by_itself_goes_unless_they_say_no() {
         let mut world = World::new();
         let notice = |world: &mut World| {
-            let (stops, lasts) = (stops(Tongue::English, true), Duration::from_secs(3));
+            let (stops, lasts) = (stops(Tongue::ENGLISH, true), Duration::from_secs(3));
             world.show.stage.notice("Press Send", stops, lasts, now());
         };
         notice(&mut world);

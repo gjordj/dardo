@@ -13,15 +13,15 @@ use objc2_app_kit::{
 use objc2_foundation::{NSNotification, NSObjectProtocol, NSPoint, NSRect, NSSize, NSString};
 
 use super::Moved;
-use crate::draw::{Glass, editor, pane};
+use crate::draw::{Glass, editor, is_from_right, pane};
 
 pub struct Ivars {
     is_open: Cell<bool>,
     closed: Cell<Option<Instant>>,
     /// It is gone as soon as the user is elsewhere.
     is_fleeting: bool,
-    /// How far in the middle of the button is that closes it, from the left and from the
-    /// top. `None`: where macOS has it.
+    /// How far in the middle of the button is that closes it, from the side where one begins
+    /// to read and from the top. `None`: where macOS has it.
     button: Cell<Option<f64>>,
     moved: Moved,
     editor: OnceCell<Retained<NSTextView>>,
@@ -115,7 +115,12 @@ impl Watcher {
         let Some(bar) = (unsafe { button.superview() }) else {
             return;
         };
-        let there = NSPoint::new(middle, window.frame().size.height - middle);
+        let NSSize { width, height } = window.frame().size;
+        let left = match window.contentView().is_some_and(|all| is_from_right(&all)) {
+            true => width - middle,
+            false => middle,
+        };
+        let there = NSPoint::new(left, height - middle);
         let (there, size) = (bar.convertPoint_fromView(there, None), button.frame().size);
         button.setFrameOrigin(NSPoint::new(there.x - size.width / 2.0, there.y - size.height / 2.0));
     }
@@ -177,11 +182,13 @@ impl Frame {
     pub fn name(&self, title: &str) {
         if self.window.title().to_string() != title {
             self.window.setTitle(&NSString::from_str(title));
-            self.watcher.place_the_button(&self.window);
         }
+        // A title puts it back, and another language can have it at the other side.
+        self.watcher.place_the_button(&self.window);
     }
 
-    /// The middle of the button that closes it is so far from the left and from the top.
+    /// The middle of the button that closes it is so far from where one begins to read, and
+    /// from the top.
     pub fn put_the_button(&self, middle: f64) {
         self.watcher.ivars().button.set(Some(middle));
         self.watcher.place_the_button(&self.window);

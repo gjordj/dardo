@@ -3,6 +3,7 @@ mod corners;
 mod hotkeys;
 mod list;
 mod look;
+mod mirror;
 mod pages;
 mod run;
 mod seconds;
@@ -41,6 +42,7 @@ const TESTS: &[Test] = tests! {
         keys_among_the_words_of_a_row_are_seen_and_heard_where_they_belong
         a_picture_is_small_and_upright_and_a_lost_one_takes_no_room
         a_row_that_is_one_button_has_all_that_others_have
+        what_has_no_room_on_a_line_goes_on_in_the_next_one
         there_is_more_under_the_pointer_and_for_who_hears_it
         more_of_a_row_is_the_help_of_what_one_uses_in_it
         every_note_ends_at_the_edge
@@ -75,6 +77,13 @@ const TESTS: &[Test] = tests! {
         the_button_that_closes_it_stays_on_the_plate_of_the_list
         it_gets_higher_and_no_wider
         a_page_begins_at_its_top_and_a_long_one_stays_where_it_was;
+    mirror:
+        all_of_a_window_stands_as_in_a_mirror
+        the_language_says_from_where_one_reads_and_the_window_stays
+        the_box_opens_with_its_dart_under_the_one_in_the_menu_bar
+        what_is_drawn_is_there_too
+        a_hint_and_what_one_writes_begin_at_the_right
+        the_arrow_to_the_left_goes_on;
     corners:
         the_line_around_the_box_follows_its_corners;
     app:

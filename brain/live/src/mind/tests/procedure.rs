@@ -191,7 +191,8 @@ async fn after_a_limit_they_hear_how_it_goes_on_and_it_does() {
     let asks = said("close the shop as it says there");
     mind.history.hears(&asks.words, mind.tongue);
     let failed = mind.carry_out(None, Some(&asks), true, &sure).await;
-    let why = "it is at its limit until three. 1 of 3 steps done. Say “go on” and I go on from there.";
+    let why =
+        "The model failed: it is at its limit until three. 1 of 3 steps done. Say “go on” and I go on from there.";
     assert_eq!(failed, Some(News::Failed(Failure::because(why))));
     assert_eq!(lists(&world).last(), Some(&Plan::default()));
     sleep(Duration::from_hours(5)).await;
@@ -224,7 +225,7 @@ async fn what_fails_beside_a_list_says_nothing_of_it() {
         };
         ends.push(mind.carry_out(None, Some(&request), true, &sure).await);
     }
-    let failed = Failure::because("it is at its limit until three");
+    let failed = Failure::because("The model failed: it is at its limit until three");
     assert_eq!(ends, [None, Some(News::Failed(failed))]);
     assert_eq!(mind.tools.left().len(), 3, "it still waits");
 }

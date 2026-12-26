@@ -27,10 +27,10 @@ impl Claude {
     /// `None`: there is nothing to say of it any more.
     pub fn sentence(&self, texts: &Texts) -> Option<String> {
         Some(match (self.missing?, &self.trouble) {
-            (Missing::SignIn, Some(why)) => (texts.did_not_sign_in)(why),
+            (Missing::SignIn, Some(why)) => texts.did_not_sign_in(why),
             (Missing::SignIn, None) => texts.needs_an_account.into(),
             (Missing::Program, _) if self.comes => texts.comes.into(),
-            (Missing::Program, Some(why)) => (texts.did_not_come)(why),
+            (Missing::Program, Some(why)) => texts.did_not_come(why),
             (Missing::Program, None) => texts.needs_it.into(),
         })
     }
@@ -38,7 +38,7 @@ impl Claude {
 
 #[cfg(test)]
 mod tests {
-    use dardo_language::{Language, texts};
+    use dardo_language::ENGLISH;
 
     use super::*;
 
@@ -51,7 +51,7 @@ mod tests {
                 comes,
                 trouble,
             }
-            .sentence(&texts(Some(Language::English)).claude)
+            .sentence(&ENGLISH.claude)
             .unwrap_or_default()
         };
         let (program, sign_in) = (Some(Missing::Program), Some(Missing::SignIn));

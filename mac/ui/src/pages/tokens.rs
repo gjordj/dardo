@@ -2,6 +2,7 @@
 //! cost, in one line.
 
 use dardo_app::{Sharing, View};
+use dardo_language::{Texts, texts};
 use dardo_protocol::brain::Tokens;
 
 use crate::clock::Day;
@@ -14,46 +15,56 @@ pub fn used_today(view: &View, own: &Own) -> Option<Row> {
     if tokens.input + tokens.output == 0 || own.clock.day(at) != Day::Today {
         return None;
     }
-    let mut says = format!("{} in, {} out", short(tokens.input), short(tokens.output));
-    let mut more = vec![];
-    if tokens.cached > 0 {
-        more.push(format!("{} of what it read came from the cache.", short(tokens.cached)));
-    }
-    if let Some(cost) = cost(&tokens) {
-        says += &format!(", about {cost}");
-        more.push(match view.sharing.as_ref().is_some_and(Sharing::is_on_their_plan) {
-            true => "At API prices. Your plan covers it.".into(),
-            false => "At API prices.".into(),
-        });
-    }
-    Some(line("Tokens today").noted(says).hinted(more.join("\n")))
+    let texts = texts(view.shown_in);
+    let says = &texts.menu_box;
+    let [read, written, cached] = [tokens.input, tokens.output, tokens.cached].map(|count| short(count, texts));
+    let from_the_cache = (tokens.cached > 0).then(|| says.tokens_cached(&cached));
+    let (used, price) = match cost(&tokens, texts) {
+        None => (says.tokens_used(&read, &written), None),
+        Some(cost) => {
+            let is_on_a_plan = view.sharing.as_ref().is_some_and(Sharing::is_on_their_plan);
+            let price = match is_on_a_plan {
+                true => says.tokens_price_on_a_plan,
+                false => says.tokens_price,
+            };
+            let used = says.tokens_used_and_cost(&cost, &read, &written);
+            (used, Some(price.to_owned()))
+        }
+    };
+    let more: Vec<String> = from_the_cache.into_iter().chain(price).collect();
+    Some(line(says.tokens).noted(used).hinted(more.join("\n")))
 }
 
 /// `None`: less than a cent, or nobody knows what some of it costs.
-fn cost(tokens: &Tokens) -> Option<String> {
+fn cost(tokens: &Tokens, texts: &Texts) -> Option<String> {
     let dollars = tokens.microdollars as f64 / 1e6;
     // What rounds up to ten dollars is said as those are.
     let digits = if dollars < 9.995 { 2 } else { 0 };
     let is_known = tokens.unpriced == 0 && dollars >= 0.01;
-    is_known.then(|| format!("${dollars:.digits$}"))
+    let Texts { menu_box, writing, .. } = texts;
+    is_known.then(|| menu_box.tokens_cost(&writing.number(dollars, digits)))
 }
 
 /// In two digits or three, whatever it is: 940, 4.1k, 12k, 1.2M.
-fn short(count: u64) -> String {
+fn short(count: u64, texts: &Texts) -> String {
     let (count, unit) = match count {
         0..1000 => return count.to_string(),
         // What rounds up to the next unit is said in it.
         1000..999_500 => (count as f64 / 1e3, "k"),
         _ => (count as f64 / 1e6, "M"),
     };
-    let digits = usize::from(count < 9.95);
-    let number = format!("{count:.digits$}");
-    format!("{}{unit}", number.trim_end_matches(".0"))
+    let writing = &texts.writing;
+    let number = writing.number(count, usize::from(count < 9.95));
+    // ".0" or ",0" says nothing.
+    let nothing = writing.number(0.0, 1);
+    let number = number.trim_end_matches(nothing.trim_start_matches('0'));
+    format!("{number}{unit}")
 }
 
 #[cfg(test)]
 mod tests {
     use dardo_kernel::Config;
+    use dardo_language::{ENGLISH, Written};
 
     use super::*;
     use crate::testing::samples::{NOW, own, ready};
@@ -85,6 +96,13 @@ mod tests {
             tip,
             "1.1M of what it read came from the cache.\nAt API prices. Your plan covers it."
         );
+        let spanish = View {
+            shown_in: Written::of("es"),
+            tokens: Some((USED, NOW)),
+            ..ready()
+        };
+        let row = used_today(&spanish, &own()).unwrap();
+        assert_eq!(row.note, "1,2M leídos, 34k escritos, unos 0,99 $");
         // Not every model tells what came from a cache, and not all have a price.
         let plain = Tokens {
             cached: 0,
@@ -132,7 +150,7 @@ mod tests {
             (1_234_567_890, Some("$1235")),
         ] {
             let tokens = Tokens { microdollars, ..USED };
-            assert_eq!(cost(&tokens).as_deref(), says, "{microdollars}");
+            assert_eq!(cost(&tokens, ENGLISH).as_deref(), says, "{microdollars}");
         }
     }
 
@@ -152,7 +170,9 @@ mod tests {
             (20_000_000, "20M"),
             (123_456_789, "123M"),
         ] {
-            assert_eq!(short(count), says);
+            assert_eq!(short(count, ENGLISH), says);
         }
+        let spanish = Written::of("es").unwrap().texts();
+        assert_eq!([1000, 4140].map(|count| short(count, spanish)), ["1k", "4,1k"]);
     }
 }

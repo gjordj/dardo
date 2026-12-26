@@ -201,7 +201,7 @@ async fn ends_with_what_it_tried_when_nothing_worked() {
         "nothing of it is done, and nothing else is said"
     );
     assert_eq!(*world.desk.lines.borrow(), ["click 1 1", "press escape"]);
-    assert_eq!(ended.problem(Tongue::English), None, "they have read it");
+    assert_eq!(ended.problem(ENGLISH), None, "they have read it");
     assert!(matches!(ended, Answer::GaveUp(ended) if ended == failure));
 }
 
@@ -325,11 +325,12 @@ async fn silence_is_not_shown_and_a_problem_is_short() {
     let world = World::new();
     let model = ScriptedModel::new(["SILENT\n(They talk to somebody else.)"]);
     let ended = answer(&world, &model, "and then I told her", false).await;
-    assert!(world.desk.news.borrow().is_empty() && ended.problem(Tongue::English).is_none());
+    assert!(world.desk.news.borrow().is_empty() && ended.problem(ENGLISH).is_none());
     let model = ScriptedModel::new([ModelError::other(format!("no\n  credit{}", ".".repeat(400)))]);
     let ended = answer(&world, &model, "hello", false).await;
-    let problem = ended.problem(Tongue::Spanish).unwrap();
-    assert!(problem.what.starts_with("no credit..") && problem.what.len() == 300);
+    let problem = ended.problem(Tongue::SPANISH.texts()).unwrap();
+    assert!(problem.what.starts_with("El modelo ha fallado: no credit.."));
+    assert!(problem.what.len() < 300, "{}", problem.what);
 }
 
 #[tokio::test(start_paused = true)]
@@ -362,8 +363,8 @@ async fn stops_when_it_goes_round_in_circles() {
     mind.most_steps = usize::MAX;
     mind.history.tell("find it");
     let ended = mind.answer("", None, true, &SetOnce::new_with(Some(()))).await;
-    let told = |tongue| ended.problem(tongue).unwrap().what;
-    assert_eq!([Tongue::English, Tongue::Spanish].map(told), STUCK);
+    let told = ended.problem(ENGLISH).unwrap().what;
+    assert_eq!(told, "I did the same three times and got nowhere, so I stopped.");
     assert_eq!(world.desk.lines.borrow().len(), 5);
     let warned = |n: usize| model.prompt(n).contains(AGAIN);
     assert_eq!([1, 2, 3, 4].map(warned), [false, false, true, true]);
@@ -418,12 +419,8 @@ async fn tried(ends: &str) -> (Answer, Vec<usize>) {
 async fn goes_another_way_when_nothing_gets_through_or_says_what_was_in_the_way() {
     let (ended, heard) = tried("xxxxxxxx").await;
     assert_eq!(heard, [3], "once, after the third");
-    let told = |tongue| ended.problem(tongue).unwrap().what;
-    let expected = [
-        "What I have to press stays grey, so I stopped.",
-        "Lo que tengo que pulsar sigue en gris, así que lo dejo.",
-    ];
-    assert_eq!([Tongue::English, Tongue::Spanish].map(told), expected);
+    let told = ended.problem(Tongue::SPANISH.texts()).unwrap().what;
+    assert_eq!(told, "Lo que tengo que pulsar sigue en gris, así que lo dejo.");
     let (ended, heard) = tried("xxvxxxvxx").await;
     assert!(matches!(ended, Answer::Given(_)), "{ended:?}");
     assert_eq!(heard, [6], "it counts anew after one that worked");
@@ -447,9 +444,8 @@ async fn stops_after_many_replies_and_many_commands() {
     let replies: Vec<String> = (1..20).map(|more| "press tab\n".repeat(MAX_COMMANDS + more)).collect();
     let model = ScriptedModel::new(replies.iter().map(String::as_str));
     let ended = answer(&world, &model, "go on", false).await;
-    let told = |tongue| ended.problem(tongue).unwrap().what;
-    let after_three = ["Stopped after 3 steps.", "Lo he dejado después de 3 pasos."];
-    assert_eq!([Tongue::English, Tongue::Spanish].map(told), after_three);
+    let told = ended.problem(Tongue::SPANISH.texts()).unwrap().what;
+    assert_eq!(told, "Lo he dejado después de 3 pasos.");
     assert_eq!(model.turns(), STEPS);
     assert!(
         model

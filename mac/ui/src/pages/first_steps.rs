@@ -103,33 +103,33 @@ pub fn page(view: &View) -> Page {
     let head = [bare(dart()).leading().loose(), title(texts.title)];
     let claude = view.claude.as_ref();
     let sharing = view.sharing.as_ref();
-    let sent = || Some(sharing?.sentence(&view.settings, &all.sharing));
+    let sent = || Some(sharing?.sentence(&view.settings, all));
     let text = claude.and_then(|claude| claude.sentence(&all.claude)).or_else(sent);
     let text = text.map(|text| sentence(text).loose().close());
-    let needs = NEEDS.map(|lack| need(view, lack, texts));
-    let needs = claude.map(|claude| thinks(claude, texts)).into_iter().chain(needs);
+    let needs = NEEDS.map(|lack| need(view, lack, all));
+    let needs = claude.map(|claude| thinks(claude, all)).into_iter().chain(needs);
     let way_on = way_on(view, texts);
     Page(head.into_iter().chain(text).chain(needs).chain(way_on).collect())
 }
 
-fn thinks(claude: &Claude, texts: &Texts) -> Row {
-    let row = line(texts.think);
+fn thinks(claude: &Claude, all: &dardo_language::Texts) -> Row {
+    let row = line(all.first_steps.think);
     match claude {
-        Claude { missing: None, .. } => row.marked(Mark::Done),
-        Claude { comes: true, .. } => row.marked(Mark::Runs),
-        Claude { trouble: Some(_), .. } => row.marked(Mark::Failed),
+        Claude { missing: None, .. } => row.marked(Mark::Done, all),
+        Claude { comes: true, .. } => row.marked(Mark::Runs, all),
+        Claude { trouble: Some(_), .. } => row.marked(Mark::Failed, all),
         _ => row,
     }
 }
 
-fn need(view: &View, lack: Lack, texts: &Texts) -> Row {
-    let row = line(what_for(lack, texts));
+fn need(view: &View, lack: Lack, all: &dardo_language::Texts) -> Row {
+    let row = line(what_for(lack, &all.first_steps));
     if !view.lacks.contains(&lack) {
-        return row.marked(Mark::Done);
+        return row.marked(Mark::Done, all);
     }
     match view.asked.filter(|(asked, _)| *asked == lack) {
-        Some((_, Way::Asks)) => row.marked(Mark::Runs),
-        Some((_, Way::Settings | Way::Restart)) => row.marked(Mark::Failed),
+        Some((_, Way::Asks)) => row.marked(Mark::Runs, all),
+        Some((_, Way::Settings | Way::Restart)) => row.marked(Mark::Failed, all),
         None => row,
     }
 }
@@ -149,7 +149,7 @@ fn way_on(view: &View, texts: &Texts) -> Option<Row> {
 
 #[cfg(test)]
 mod tests {
-    use dardo_language::Language;
+    use dardo_language::Written;
 
     use super::*;
     use crate::testing::samples::{installed, offline, ready, without_claude};
@@ -198,7 +198,7 @@ mod tests {
     #[test]
     fn who_reads_spanish_agrees_to_it_in_spanish() {
         let view = |view: View| View {
-            shown_in: Some(Language::Spanish),
+            shown_in: Written::of("es"),
             ..view
         };
         let first = page(&view(installed()));

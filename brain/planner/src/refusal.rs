@@ -71,7 +71,7 @@ fn one_app_only(cmd: &Command, settings: &Settings) -> Option<(&'static str, Str
         let how = match platform {
             Platform::Macos => {
                 "To work in another app write open \"App Name\": it stays behind the other windows. Only the user brings \
-                 it to the front, or turns \"Work behind my windows\" off in the menu of Dardo."
+                 it to the front, or turns off, in the menu of Dardo, that it works behind their windows."
             }
             _ => "Work inside the app you are given, or click inside one of its windows.",
         };
@@ -164,7 +164,7 @@ pub fn for_whoever_is_there(line: &str, who: &str) -> Refusal {
         format!("this is for {who}, nothing there says who gets it, and nobody has looked since the last click or key");
     let then = format!(
         "look who gets it. If that is {who}, write the line again, with no click before it. If not, open the chat of \
-         {who} and look again"
+         {who} and look again. If {who} is to get none, write skip with its number and why first"
     );
     Refusal {
         why: format!("refused: {what}: {then}"),

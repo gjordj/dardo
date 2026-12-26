@@ -119,10 +119,10 @@ impl Planning {
             Ok(Answer::Unfinished(steps)) => Outcome::OutOfTurns(steps as u32),
             Ok(Answer::Stuck) => Outcome::Stuck(vec![]),
             Ok(Answer::Blocked(by)) => Outcome::Blocked(by),
-            Ok(Answer::Failed(error)) => Outcome::call_failed(&spec, &error, ""),
+            Ok(Answer::Failed(error)) => Outcome::Failed(error),
         };
         self.remember(task, &title, &outcome, "");
-        let left = is_theirs.then(|| self.memory.past.left_since(began, place.tongue()));
+        let left = is_theirs.then(|| self.memory.past.left_since(began, place.texts()));
         self.report(task, &outcome, &spec, left.flatten())
     }
 }
@@ -164,8 +164,8 @@ mod tests {
     use dardo_gate::AskedFor;
     use dardo_kernel::ModelError;
     use dardo_kernel::config::{Config, SpokenShortcut};
-    use dardo_kernel::online::OFFLINE;
     use dardo_kernel::testing::{Reply, ScriptedModel};
+    use dardo_language::ENGLISH;
     use dardo_planner::why_unread;
     use dardo_protocol::Origin;
     use dardo_protocol::brain::Unread;
@@ -301,7 +301,7 @@ mod tests {
                 (model.turns(), world.app.labels().pop()),
                 (0, Some("Thinking".to_owned()))
             );
-            assert_eq!(world.app.values("say", "text"), [OFFLINE[0]; 3]);
+            assert_eq!(world.app.values("say", "text"), [ENGLISH.meanwhile.offline; 3]);
             world.place.config.online.set(true);
             sleep(Duration::from_secs(1)).await;
             assert_eq!(world.app.lines(), lines);
@@ -636,7 +636,7 @@ mod tests {
             world.services.kept.replace(Some(model));
             ask(&world, typed("close the shop as it says there")).await;
             let why = world.app.values("error", "message").remove(0);
-            assert!(why.starts_with("Task exceeded its time limit"), "{why}");
+            assert!(why.starts_with(ENGLISH.gave_up.too_late), "{why}");
             let how = ". 0 of 2 steps done, 1 skipped. Say “go on” and I go on from there.";
             assert_eq!(
                 (why.ends_with(how), why.contains("steps")),

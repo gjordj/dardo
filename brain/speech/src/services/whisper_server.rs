@@ -87,8 +87,6 @@ impl Recognizer for WhisperServer {
     }
 
     fn transcribe(&self, samples: Samples, rate: u32) -> LocalBoxFuture<'_, Result<String, SpeechError>> {
-        // The app shows these on one line of 40 characters.
-        let failed = |why: String| SpeechError::Local(why);
         async move {
             let samples: Vec<i16> = resampled(&samples, rate, RATE).map(|x| x as i16).collect();
             let fields = openai::fields(&self.model, &self.language);
@@ -97,20 +95,28 @@ impl Recognizer for WhisperServer {
                 .header("content-type", form::TYPE)
                 .timeout(MORE_PATIENCE + patience(&samples, RATE));
             let answer = self.http.send(request.body(form::body(&fields, &samples, RATE))).await;
-            let answer = answer.map_err(|e| match e.problem {
-                // Without its words, which can repeat what was said.
-                Problem::Status { code, .. } => failed(format!("Local Whisper error (HTTP {code}).")),
-                Problem::TimedOut => failed("Local Whisper took too long.".into()),
-                _ => failed("No local Whisper server answers.".into()),
-            })?;
+            let answer = answer.map_err(|e| why(e.problem))?;
             if answer.status().is_redirection() {
-                let code = answer.status().as_u16();
-                return Err(failed(format!("Local Whisper redirected (HTTP {code}).")));
+                return Err(SpeechError::Status(answer.status().as_u16()));
             }
-            let text = json_body(answer).await.ok().as_ref().and_then(form::text);
-            text.ok_or_else(|| failed("Local Whisper answer unreadable.".into()))
+            let text = match json_body(answer).await {
+                Ok(answer) => form::text(&answer),
+                Err(e) if e.problem == Problem::Unusable => None,
+                Err(e) => return Err(why(e.problem)),
+            };
+            text.ok_or_else(|| SpeechError::Other("Local Whisper answer unreadable.".into()))
         }
         .boxed_local()
+    }
+}
+
+/// Without the words of the server, which can repeat what was said. Whatever else goes wrong on this
+/// computer, it does not answer.
+fn why(problem: Problem) -> SpeechError {
+    match problem {
+        Problem::Status { code, .. } => SpeechError::Status(code),
+        Problem::TimedOut => SpeechError::TimedOut,
+        Problem::Unreachable | Problem::Network | Problem::Unusable => SpeechError::Unreachable,
     }
 }
 
@@ -141,6 +147,7 @@ fn on_this_computer(base_url: &str) -> Result<Url, String> {
 #[cfg(test)]
 mod tests {
     use dardo_http::testing::{Answer, StubServer};
+    use dardo_language::ENGLISH;
 
     use super::*;
     use crate::testing::form;
@@ -149,15 +156,10 @@ mod tests {
         WhisperServer::new(&Http::new(), base_url, "", "es").unwrap()
     }
 
-    /// What the user reads when the server answers like this.
-    async fn message(server: &StubServer) -> String {
-        let answer = at(&server.url("/someone/v1?token=t"))
-            .transcribe([0; 1600].into(), 16_000)
-            .await;
-        match answer {
-            Err(SpeechError::Local(message)) => message,
-            other => panic!("{other:?}"),
-        }
+    /// Why nothing was heard when the server answers like this.
+    async fn failure(server: &StubServer) -> SpeechError {
+        let whisper = at(&server.url("/someone/v1?token=t"));
+        whisper.transcribe([0; 1600].into(), 16_000).await.unwrap_err()
     }
 
     #[tokio::test]
@@ -215,26 +217,42 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn says_in_a_few_words_what_went_wrong() {
-        let nobody = message(&StubServer::start([])).await;
-        assert_eq!(nobody, "No local Whisper server answers.");
-        // The line the app shows has room for 40 characters.
-        assert!(nobody.len() <= 40);
+    async fn says_what_went_wrong_and_nothing_that_was_said() {
+        assert_eq!(failure(&StubServer::start([])).await, SpeechError::Unreachable);
 
         let target = StubServer::start([Answer::ok(r#"{"text": "no"}"#)]);
         let to = target.url("/v1/audio/transcriptions");
         let bounce = StubServer::start([Answer::status(307, "").header("location", &to)]);
-        assert_eq!(message(&bounce).await, "Local Whisper redirected (HTTP 307).");
+        assert_eq!(failure(&bounce).await, SpeechError::Status(307));
         assert!(target.requests().is_empty(), "a redirect could carry the voice away");
 
         // Never the server's own words: they can repeat what was said.
         let broken = StubServer::start([Answer::status(503, r#"{"error": "said: my secret"}"#)]);
-        assert_eq!(message(&broken).await, "Local Whisper error (HTTP 503).");
+        assert_eq!(failure(&broken).await, SpeechError::Status(503));
         for body in ["not json", r#"["a list"]"#, r#"{"text": 7}"#] {
-            assert_eq!(
-                message(&StubServer::start([Answer::ok(body)])).await,
-                "Local Whisper answer unreadable."
-            );
+            let unreadable = SpeechError::Other("Local Whisper answer unreadable.".into());
+            assert_eq!(failure(&StubServer::start([Answer::ok(body)])).await, unreadable);
+        }
+        // Nobody can say it better to a server that has gone.
+        let gone = StubServer::start([Answer::ok(r#"{"text": "#).breaks_off()]);
+        assert_eq!(failure(&gone).await, SpeechError::Unreachable);
+    }
+
+    /// No server ran, and they read "On-device speech failed. Say it again."
+    #[test]
+    fn they_read_what_is_wrong_with_their_server() {
+        let status = Problem::Status {
+            code: 500,
+            retry_after: None,
+        };
+        for (problem, told) in [
+            (status, "Transcription failed (HTTP 500)."),
+            (Problem::TimedOut, "Speech service timed out. Try again."),
+            (Problem::Unreachable, "Cannot reach the speech service."),
+            (Problem::Network, "Cannot reach the speech service."),
+            (Problem::Unusable, "Cannot reach the speech service."),
+        ] {
+            assert_eq!(why(problem).told(&ENGLISH.hearing), told, "{problem:?}");
         }
     }
 

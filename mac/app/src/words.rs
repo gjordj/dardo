@@ -4,17 +4,17 @@
 use std::borrow::Cow;
 use std::sync::LazyLock;
 
-use dardo_instant::in_words;
-use dardo_language::orders::{Did, Texts, Why};
-use dardo_language::{Language, texts};
+use dardo_instant::{in_words, who_said_no};
+use dardo_language::orders::{Did, Texts};
+use dardo_language::{Written, texts};
 use dardo_lines::{drawing, verb_of};
+use dardo_protocol::NotDone;
 use dardo_protocol::brain::{End, Order, OrderBegan, OrderLine};
 use dardo_stage::keys::Keys;
 use dardo_text::pattern::{Pattern, group};
 use dardo_text::text::squash;
 
 use crate::shortcut::caps;
-use crate::tongue::of_a_reader;
 
 /// What stands after the verb of a line, without what a model puts around it.
 static REST: LazyLock<Pattern> = LazyLock::new(|| Pattern::plain(r"[^A-Za-z_]*[A-Za-z_]*\s*(.*?)`*$"));
@@ -23,21 +23,13 @@ static LOOKS_FOR: LazyLock<Pattern> = LazyLock::new(|| Pattern::plain(r#"[^@]*@(
 /// It stands in place of a text that can be a secret.
 static COUNT: LazyLock<Pattern> = LazyLock::new(|| Pattern::plain(r"\((\d+) letters?\)"));
 
-type Says = fn(&Why) -> &'static str;
-
-/// How the reason ends when a line was denied, and who said no then.
-const DENIED: [(&str, Says); 3] = [
-    ("(not confirmed)", |why| why.you_said_no),
-    ("(stopped by the user)", |why| why.you_stopped_it),
-    ("(nobody answered)", |why| why.you_did_not_answer),
-];
-
 /// What a line did with keys, for who sees them as they are on the keyboard.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Keyed {
-    pub did: &'static str,
+    /// What stands before them.
+    pub did: String,
     pub keys: Keys,
-    /// What it pressed them in, after them. Empty: nobody knows.
+    /// What stands after them, such as what it pressed them in. It can be empty.
     pub there: String,
 }
 
@@ -51,7 +43,7 @@ pub enum Came {
     NotDone(String),
 }
 
-fn orders(reads: Option<Language>) -> &'static Texts {
+fn orders(reads: Option<Written>) -> &'static Texts {
     &texts(reads).orders
 }
 
@@ -61,13 +53,13 @@ fn said(words: &str, texts: &Texts) -> String {
 }
 
 /// What goes on: with the name of whoever asked, when it was another program.
-pub fn asks(order: &OrderBegan, reads: Option<Language>) -> String {
+pub fn asks(order: &OrderBegan, reads: Option<Written>) -> String {
     let texts = orders(reads);
     of(order.who.as_deref(), said(&order.said, texts), texts)
 }
 
 /// The same of one that is over, also when nobody knows what they said.
-pub fn asked(order: &Order, reads: Option<Language>) -> String {
+pub fn asked(order: &Order, reads: Option<Written>) -> String {
     let texts = orders(reads);
     let said = match said(&order.said, texts) {
         said if !said.is_empty() => said,
@@ -79,7 +71,7 @@ pub fn asked(order: &Order, reads: Option<Language>) -> String {
 
 fn of(who: Option<&str>, said: String, texts: &Texts) -> String {
     match who {
-        Some(who) => (texts.who_said)(who, &said),
+        Some(who) => texts.who_said(&said, who),
         None => said,
     }
 }
@@ -91,7 +83,7 @@ pub fn to_say_again(order: &Order) -> Option<&str> {
     is_there.then_some(said)
 }
 
-pub fn ended(order: &Order, reads: Option<Language>) -> &'static str {
+pub fn ended(order: &Order, reads: Option<Written>) -> &'static str {
     let is_theirs = order.who.is_none();
     let ended = &orders(reads).ended;
     match order.ended {
@@ -111,26 +103,23 @@ pub fn ended(order: &Order, reads: Option<Language>) -> &'static str {
 }
 
 /// `None`: nobody said it.
-pub fn why(order: &Order, reads: Option<Language>) -> Option<String> {
+pub fn why(order: &Order, reads: Option<Written>) -> Option<String> {
     order.why.as_deref().map(|why| plain(why, orders(reads)))
 }
 
 /// `None`: it used none, or it is hidden which. [`did`] says it then.
-pub fn keyed(OrderLine { line, on, .. }: &OrderLine, reads: Option<Language>) -> Option<Keyed> {
+pub fn keyed(OrderLine { line, on, .. }: &OrderLine, reads: Option<Written>) -> Option<Keyed> {
     let texts = orders(reads);
     let (verb, rest) = parts(line);
-    let did = match &*verb {
-        "press" => texts.did.pressed,
-        "hold" => texts.did.held,
-        "release" => texts.did.let_go,
+    let around = match &*verb {
+        "press" => texts.did.pressed(on.as_deref()),
+        "hold" => texts.did.held.map(String::from),
+        "release" => texts.did.let_go.map(String::from),
         _ => return None,
     };
-    let there = on.as_ref().filter(|_| verb == "press");
-    Some(Keyed {
-        did,
-        keys: Keys::Together(caps(rest, &dardo_language::texts(reads).keys.names)?),
-        there: there.map(|on| plain(&(texts.did.there)(on), texts)).unwrap_or_default(),
-    })
+    let [did, there] = around.map(|half| plain(half.trim(), texts));
+    let keys = Keys::Together(caps(rest, dardo_language::texts(reads))?);
+    Some(Keyed { did, keys, there })
 }
 
 /// The verb of a line, and the rest of it.
@@ -139,7 +128,7 @@ fn parts(line: &str) -> (String, &str) {
     (verb_of(line).unwrap_or_default(), rest)
 }
 
-pub fn did(OrderLine { line, wrote, on, .. }: &OrderLine, reads: Option<Language>) -> String {
+pub fn did(OrderLine { line, wrote, on, .. }: &OrderLine, reads: Option<Written>) -> String {
     let texts = orders(reads);
     let did = &texts.did;
     let (verb, rest) = parts(line);
@@ -147,21 +136,21 @@ pub fn did(OrderLine { line, wrote, on, .. }: &OrderLine, reads: Option<Language
     // Of who sees no name of it: what the line looked for.
     let it = || on.or_else(|| looks_for(wrote.as_ref().unwrap_or(line)));
     let told = match &*verb {
-        "click" => (did.clicked)(it()),
-        "double" => (did.double_clicked)(it()),
-        "press" if rest.starts_with(['#', '@']) => (did.clicked)(it()),
-        "press" => (did.pressed_hidden)(rest, on),
-        "hold" => (did.held_it)(held(rest, did)),
-        "release" => (did.let_go_of_it)(held(rest, did)),
-        "type" => (did.typed)(rest, on),
-        "focus" => (did.went_to)(it()),
+        "click" => did.clicked(it()),
+        "double" => did.double_clicked(it()),
+        "press" if rest.starts_with(['#', '@']) => did.clicked(it()),
+        "press" => did.pressed_hidden(on, rest),
+        "hold" => did.held_it(held(rest, did)),
+        "release" => did.let_go_of_it(held(rest, did)),
+        "type" => did.typed(on, rest),
+        "focus" => did.went_to(it()),
         "tab" if rest == "last" => did.last_tab.into(),
-        "tab" if rest.parse::<u8>().is_ok() => (did.numbered_tab)(rest),
-        "tab" => (did.went_to)(Some(rest)),
-        "choose" => (did.chose)(rest),
+        "tab" if rest.parse::<u8>().is_ok() => did.numbered_tab(rest),
+        "tab" => did.went_to(Some(rest)),
+        "choose" => did.chose(rest),
         "open" => match rest.strip_suffix("\" to read") {
-            Some(page) => (did.looked_at)(page.trim_matches('"')),
-            None => (did.opened)(rest.trim_matches('"')),
+            Some(page) => did.looked_at(page.trim_matches('"')),
+            None => did.opened(rest.trim_matches('"')),
         },
         "cancel" => did.cancelled.into(),
         "drag" => did.dragged.into(),
@@ -173,31 +162,31 @@ pub fn did(OrderLine { line, wrote, on, .. }: &OrderLine, reads: Option<Language
         "show" => did.gave_time.into(),
         "stop" => did.stopped.into(),
         "tasks" => did.looked_at_your_list.into(),
-        "plan" | "messages" => (did.made_a_list)(rest),
+        "plan" | "messages" => did.made_a_list(rest),
         "tick" => did.crossed_off.into(),
         "skip" => did.skipped_one.into(),
         "failed" => did.one_did_not_work.into(),
-        "say" => (did.told_you)(rest),
-        "done" => (did.said_done)(rest),
-        "note" => (did.noted)(rest),
-        "task" => (did.put_on_your_list)(rest),
-        "untask" => (did.took_off_your_list)(rest),
-        "remember" => (did.remembered)(rest),
-        "forget" => (did.forgot_it)(rest),
-        "delegate" => (did.began_a_task)(rest),
-        "learn" => (did.learned)(rest),
-        "unlearn" => (did.forgot)(rest),
+        "say" => did.told_you(rest),
+        "done" => did.said_done(rest),
+        "note" => did.noted(rest),
+        "task" => did.put_on_your_list(rest),
+        "untask" => did.took_off_your_list(rest),
+        "remember" => did.remembered(rest),
+        "forget" => did.forgot_it(rest),
+        "delegate" => did.began_a_task(rest),
+        "learn" => did.learned(rest),
+        "unlearn" => did.forgot(rest),
         "shortcut" => did.changed_your_shortcuts.into(),
         "answer" => did.answered.into(),
-        "point" => (did.pointed_at)(on),
-        "box" | "highlight" => (did.highlighted)(on),
-        "circle" | "ellipse" => (did.circled)(on),
+        "point" => did.pointed_at(on),
+        "box" | "highlight" => did.highlighted(on),
+        "circle" | "ellipse" => did.circled(on),
         "label" | "text" | "card" => did.wrote.into(),
         "erase" => did.erased.into(),
         "report" => did.reported.into(),
         "clear" => did.cleared.into(),
         verb if drawing::draws(verb) => did.drew.into(),
-        _ => (did.no_command)(line),
+        _ => did.no_command(line),
     };
     plain(&told, texts)
 }
@@ -214,7 +203,7 @@ fn held<'a>(it: &'a str, did: &Did) -> &'a str {
     }
 }
 
-pub fn came(line: &OrderLine, reads: Option<Language>) -> Came {
+pub fn came(line: &OrderLine, reads: Option<Written>) -> Came {
     match &*line.how {
         OrderLine::OK => Came::Done,
         OrderLine::NOTHING_CHANGED => Came::NothingChanged,
@@ -224,7 +213,7 @@ pub fn came(line: &OrderLine, reads: Option<Language>) -> Came {
 
 /// Why it did not work, beside a line as it was written. `None`: that says it
 /// already.
-pub fn explained(line: &OrderLine, reads: Option<Language>) -> Option<String> {
+pub fn explained(line: &OrderLine, reads: Option<Written>) -> Option<String> {
     match came(line, reads) {
         Came::NotDone(why) => Some(why).filter(|why| !plain(&line.how, orders(reads)).contains(&**why)),
         Came::Done | Came::NothingChanged => None,
@@ -232,16 +221,19 @@ pub fn explained(line: &OrderLine, reads: Option<Language>) -> Option<String> {
 }
 
 /// It is written for a model.
-fn why_not(how: &str, reads: Option<Language>) -> Cow<'_, str> {
-    let texts = &orders(reads).why;
+fn why_not(how: &str, reads: Option<Written>) -> Cow<'_, str> {
+    let says = &orders(reads).why;
     let (kind, why) = how.split_once(": ").unwrap_or_default();
+    // Also the gate and the planner can say it by a code.
+    if kind == "error" || NotDone::of(why).is_some() {
+        return in_words(why, texts(reads));
+    }
     match kind {
-        "error" => in_words(why, of_a_reader(reads)),
-        "denied" => match DENIED.iter().find(|(end, _)| why.ends_with(end)) {
-            Some((_, who)) => who(texts).into(),
-            None => (texts.may_not)(why).into(),
+        "denied" => match who_said_no(why, says) {
+            Some(who) => who.into(),
+            None => says.may_not(why).into(),
         },
-        "not run" if why.starts_with("the user was asked") => texts.you_said_something_else.into(),
+        "not run" if why.starts_with("the user was asked") => says.you_said_something_else.into(),
         "not run" | "skipped" => why.into(),
         _ => how.into(),
     }
@@ -249,7 +241,7 @@ fn why_not(how: &str, reads: Option<Language>) -> Cow<'_, str> {
 
 /// `(7 letters)` is "7 hidden letters".
 pub(crate) fn plain(text: &str, texts: &Texts) -> String {
-    COUNT.replace(text, |count| (texts.hidden)(group(count, 1)))
+    COUNT.replace(text, |count| texts.hidden(group(count, 1).parse().unwrap_or_default()))
 }
 
 #[cfg(test)]
@@ -258,8 +250,11 @@ mod tests {
 
     use super::*;
 
-    const ENGLISH: Option<Language> = Some(Language::English);
-    const SPANISH: Option<Language> = Some(Language::Spanish);
+    const ENGLISH: Option<Written> = Some(Written::ENGLISH);
+
+    fn spanish() -> Option<Written> {
+        Written::of("es")
+    }
 
     fn line(line: &str, on: Option<&str>, how: &str) -> OrderLine {
         OrderLine {
@@ -347,7 +342,7 @@ mod tests {
     fn keys_are_told_as_they_are_on_the_keyboard() {
         let read = |line: &OrderLine| {
             let Keyed { did, keys, there } = keyed(line, ENGLISH)?;
-            Some((did, keys.words(), there))
+            Some((did, keys.words(texts(ENGLISH)), there))
         };
         for (written, on, told) in [
             ("press cmd+shift+t", None, Some(("Pressed", "shift, command and T", ""))),
@@ -371,7 +366,7 @@ mod tests {
             ("release all", None, None),
             ("type (7 letters)", None, None),
         ] {
-            let told = told.map(|(did, keys, there)| (did, keys.to_owned(), there.to_owned()));
+            let told = told.map(|(did, keys, there)| (did.to_owned(), keys.to_owned(), there.to_owned()));
             assert_eq!(read(&line(written, on, "ok")), told, "{written}");
         }
     }
@@ -456,6 +451,8 @@ mod tests {
                 "the one before it did not finish",
             ),
             ("skipped: interrupted", "interrupted"),
+            ("denied: only_theirs: leave it there", "only you can do that"),
+            ("refused: only_theirs: leave it to them", "only you can do that"),
             ("could not find \"Send\" on screen", "could not find \"Send\" on screen"),
         ] {
             let came = came(&line("click 1 2", None, how), ENGLISH);
@@ -546,10 +543,10 @@ mod tests {
             ("point", None, "Señaló algo"),
             ("tab 3", None, "Fue a la pestaña 3 del terminal"),
         ] {
-            assert_eq!(did(&line(written, on, "ok"), SPANISH), told, "{written}");
+            assert_eq!(did(&line(written, on, "ok"), spanish()), told, "{written}");
         }
-        let keyed = keyed(&line("press cmd+space", send, "ok"), SPANISH).unwrap();
-        assert_eq!((keyed.did, &*keyed.there), ("Pulsó", "en \"Enviar\""));
+        let keyed = keyed(&line("press cmd+space", send, "ok"), spanish()).unwrap();
+        assert_eq!((&*keyed.did, &*keyed.there), ("Pulsó", "en \"Enviar\""));
         let Keys::Together(caps) = &keyed.keys else {
             panic!("both at once");
         };
@@ -562,11 +559,11 @@ mod tests {
             ("denied: risk 0.80 (not confirmed)", "dijiste que no"),
             ("error: no_echo", "el terminal no muestra el texto"),
         ] {
-            let came = came(&line("click 1 2", None, how), SPANISH);
+            let came = came(&line("click 1 2", None, how), spanish());
             assert_eq!(came, Came::NotDone(told.into()), "{how}");
         }
         let failed = order("", End::Failed);
-        let read = (asked(&failed, SPANISH), ended(&failed, SPANISH));
+        let read = (asked(&failed, spanish()), ended(&failed, spanish()));
         assert_eq!(read, ("No se entendió".to_owned(), "No funcionó"));
     }
 }

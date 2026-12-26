@@ -14,7 +14,7 @@ use super::place::{laid, rect};
 use super::words::{Style, Words};
 use crate::colour::Colour;
 use crate::dart::{SIDE, mark};
-use crate::geometry::{Size, moved};
+use crate::geometry::{Size, moved, side};
 use crate::layout::{BADGE, Row};
 use crate::signs::signs;
 use crate::theme::{BLACK, Glow, WHITE};
@@ -103,19 +103,23 @@ fn signed(canvas: Canvas, words: &Lines, icon: Option<&str>, colour: Option<Colo
     let mut row = Row::new(around.w, words.pitch);
     let at_sign = moved(row.put(Size::new(lying.sign, lying.sign)), 0.0, around.h);
     row.skip(6.0);
-    let picture = icon.and_then(|icon| {
+    let icon = icon.map(|icon| {
         let area = moved(row.put(Size::new(lying.icon, lying.icon)), 0.0, around.h);
         row.skip(5.0);
-        canvas.symbol(icon, canvas.look.pen(colour)[1], 12.0, area)
+        (icon, area)
     });
     let text = Point::new(row.size().w, around.h);
     let all = Size::new(text.x + words.size.w + around.w + 3.0, words.size.h + 2.0 * around.h);
+    // The sign is where one begins to read.
+    let place = |area: Rect| side(area, all.w, words.are_from_right());
     let part = Part::on_glass(canvas, all, round);
-    part.add(&sign(canvas, at_sign, canvas.look.pen(colour)));
+    let pen = canvas.look.pen(colour);
+    part.add(&sign(canvas, place(at_sign), pen));
+    let picture = icon.and_then(|(icon, area)| canvas.symbol(icon, pen[1], 12.0, place(area)));
     if let Some(picture) = picture {
         part.add(&picture);
     }
-    part.add(&words.paint(canvas, words.size.at(text.x, text.y)));
+    part.add(&words.paint(canvas, place(words.size.at(text.x, text.y))));
     part
 }
 

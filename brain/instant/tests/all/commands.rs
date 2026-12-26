@@ -2,10 +2,10 @@
 
 use dardo_instant::{Dictation, InstantError, Intent, Last, Situation, did_not_run, in_words, pixel_at, recognize};
 use dardo_kernel::{Frame, Platform};
+use dardo_language::{ENGLISH, Written};
 use dardo_lines::testing::line as command;
 use dardo_protocol::NotDone;
 use dardo_protocol::brain::{FrameMeta, Point};
-use dardo_text::tongue::Tongue;
 
 const MAC: Situation = Situation {
     platform: Platform::Macos,
@@ -13,6 +13,7 @@ const MAC: Situation = Situation {
     now: 100.0,
     last: None,
     overheard: false,
+    speaks: None,
     numbers: true,
     open: &[],
     apps: &[],
@@ -31,7 +32,7 @@ fn frame(width: u32, height: u32) -> Frame {
 fn line_in(situation: Situation, text: &str) -> Option<String> {
     let intent = recognize(text, &situation)?;
     let lines = intent.lines(&frame(1280, 800), None);
-    Some(lines.map_or_else(|error| error.told(Tongue::English), |lines| lines.join("\n")))
+    Some(lines.map_or_else(|error| error.told(ENGLISH), |lines| lines.join("\n")))
 }
 
 fn line(text: &str) -> Option<String> {
@@ -142,6 +143,9 @@ fn presses_keys() {
             ("press cmd+t", "press cmd+t"),
             ("press command shift t", "press cmd+shift+t"),
             ("press the return key", "press return"),
+            ("escape", "press escape"),
+            ("press esc", "press escape"),
+            ("Pulsa la tecla escape.", "press escape"),
             ("press\u{a0}cmd+t", "press cmd+t"),
             ("press delete", "press backspace"),
             ("press comma", "press comma"),
@@ -173,6 +177,13 @@ fn clicks_only_where_the_user_points() {
         ("double click", "double 10 20"),
         ("right-click here", "click 10 20 right"),
         ("right \t\u{a0} click", "click 10 20 right"),
+        ("clic", "click 10 20"),
+        ("Haz clic aquí.", "click 10 20"),
+        ("dale click", "click 10 20"),
+        ("pincha aquí", "click 10 20"),
+        ("doble clic", "double 10 20"),
+        ("Haz un doble clic aquí.", "double 10 20"),
+        ("haz clic derecho", "click 10 20 right"),
         ("scroll up", "scroll 10 20 up"),
     ] {
         assert_eq!(pointed(text), [line], "{text:?}");
@@ -180,11 +191,21 @@ fn clicks_only_where_the_user_points() {
     for pointer in [None, Some((640, 20)), Some((10, -1))] {
         let refused = Intent::Click.lines(&frame(640, 400), pointer).unwrap_err();
         assert_eq!(refused, InstantError::NoPointer);
-        let starts = ["Point at what to click", "Pon el puntero encima"];
-        let told = |tongue: Tongue| refused.told(tongue).starts_with(tongue.pick(starts));
-        assert!(told(Tongue::English) && told(Tongue::Spanish));
+        assert!(refused.told(ENGLISH).starts_with("Point at what to click"));
     }
-    assert_for_the_model(MAC, &["click the Send button", "left click", "double"]);
+    assert_for_the_model(
+        MAC,
+        &[
+            "click the Send button",
+            "left click",
+            "double",
+            "haz clic en Enviar",
+            "haz",
+            // They talk about something that they see.
+            "pincha ahí",
+            "Haz un doble clic allí.",
+        ],
+    );
 }
 
 /// To say it stops everything, and whoever does that comes here afterwards.
@@ -321,7 +342,7 @@ fn an_address_it_does_not_open_is_refused_at_once() {
         }
     }
     let long = format!("open example.com/{}", "a".repeat(200));
-    assert_eq!(line(&long).unwrap(), "open address exceeds 200 characters");
+    assert_eq!(line(&long).unwrap(), "the address is too long");
 }
 
 #[test]
@@ -511,7 +532,7 @@ fn says_why_nothing_happened() {
         ("open_not_found", "no app, folder or file by that name"),
         ("no_tab: Mail: \"The divorce\"", "no tab or window by that name"),
         ("no_tab: Terminal has 3 tabs", "there are only 3 tabs"),
-        ("no_tab: Terminal has 1 tabs", "there is only one tab"),
+        ("no_tab: Terminal has 1 tabs", "there is only 1 tab"),
         ("no_command: File: \"Save\"", "no menu has that"),
         ("off_target_app: Notes", "this session only acts in its target app"),
         ("stale_target", "the screen changed; try again"),
@@ -521,23 +542,27 @@ fn says_why_nothing_happened() {
             "Guide mode never acts; switch to Background or Drive to run it",
         ),
         ("bad_command: that key is never sent", "that key is never sent"),
+        ("only_theirs: tell them that they can copy it", "only you can do that"),
+        ("refused: only_theirs: leave it to them", "only you can do that"),
+        ("skipped: interrupted", "interrupted"),
         ("blocked by the safety gate", "blocked by the safety gate"),
         ("set OPENAI_API_KEY", "set OPENAI_API_KEY"),
         // An app of another version.
         ("app_not_ready", "app not ready"),
         ("file_locked: a_b.txt is in use", "file locked: a_b.txt is in use"),
     ] {
-        let told = did_not_run("open Foo", why, Tongue::English);
+        let told = did_not_run("open Foo", why, ENGLISH);
         assert_eq!(told, format!("“open Foo” did not run: {words}"));
     }
-    let told = did_not_run("Abre Foo", "open_not_found", Tongue::Spanish);
+    let spanish = Written::of("es").unwrap().texts();
+    let told = did_not_run("Abre Foo", "open_not_found", spanish);
     assert_eq!(
         told,
         "«Abre Foo» no ha funcionado: no hay ninguna app, carpeta ni archivo con ese nombre"
     );
-    let told = did_not_run("Cuatro", "no_tab: Terminal has 3 tabs", Tongue::Spanish);
+    let told = did_not_run("Cuatro", "no_tab: Terminal has 3 tabs", spanish);
     assert_eq!(told, "«Cuatro» no ha funcionado: solo hay 3 pestañas");
-    let long = did_not_run(&"x".repeat(90), &"y".repeat(400), Tongue::English);
+    let long = did_not_run(&"x".repeat(90), &"y".repeat(400), ENGLISH);
     assert_eq!(long.chars().count(), 300);
     assert!(long.starts_with(&format!("“{}” did", "x".repeat(80))));
 }
@@ -546,11 +571,10 @@ fn says_why_nothing_happened() {
 fn the_user_reads_no_code_of_an_app() {
     for code in NotDone::ALL {
         for why in [code.as_str().to_owned(), code.saying("look again")] {
-            let words = [Tongue::English, Tongue::Spanish].map(|tongue| in_words(&why, tongue));
-            assert!(
-                words.iter().all(|words| !words.is_empty() && !words.contains('_')),
-                "{why}: {words:?}"
-            );
+            for language in Written::all() {
+                let words = in_words(&why, language.texts());
+                assert!(!words.is_empty() && !words.contains('_'), "{why}: {words:?}");
+            }
         }
     }
 }

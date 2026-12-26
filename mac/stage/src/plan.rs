@@ -34,6 +34,8 @@ pub(crate) struct Plan {
     before: Option<(usize, Instant)>,
     /// What the agent does now.
     label: Label,
+    /// The model thinks about what comes next. Between two steps the label rests meanwhile.
+    thinks: bool,
     /// The user has said something since it was shown.
     has_asked: bool,
     /// `None`: there is nothing to see of it.
@@ -42,6 +44,8 @@ pub(crate) struct Plan {
     is_closed: bool,
     /// Something of it did not work, and nobody goes on with it.
     is_given_up: bool,
+    /// They were asked about it: messages, in the middle of something else.
+    was_asked_about: bool,
 }
 
 /// One of the parts.
@@ -55,7 +59,7 @@ pub(crate) struct ToDo {
 }
 
 impl Plan {
-    pub fn new(steps: Arc<[ToDo]>, done: usize, label: Label, now: Instant) -> Plan {
+    pub fn new(steps: Arc<[ToDo]>, done: usize, label: Label, thinks: bool, now: Instant) -> Plan {
         let mut plan = Plan {
             is_short: is_short(&steps),
             steps,
@@ -63,10 +67,12 @@ impl Plan {
             since: now,
             before: None,
             label,
+            thinks,
             has_asked: false,
             life: Some(Life::open(now)),
             is_closed: false,
             is_given_up: false,
+            was_asked_about: false,
         };
         plan.stay(now);
         plan
@@ -75,7 +81,28 @@ impl Plan {
     /// Whether it is still this list when so many are done. A new one begins
     /// with none, and can be what they add to one that is there.
     pub fn is_same(&self, done: usize) -> bool {
-        done > 0 || (self.done == 0 && (!self.has_asked || self.life.is_some()))
+        done > 0 || (self.done == 0 && self.is_at_hand())
+    }
+
+    /// They have said nothing since, or it is still there: what comes with nothing done is
+    /// not what they ask for now.
+    pub fn is_at_hand(&self) -> bool {
+        !self.has_asked || self.life.is_some()
+    }
+
+    /// What was there before it goes on after it: they have said nothing since, or what they said
+    /// is their answer to these messages.
+    pub fn came_between(&self) -> bool {
+        !self.has_asked || self.was_asked_about && !self.is_through()
+    }
+
+    /// They have closed it, and somebody can go on with it after another one.
+    pub fn is_put_away(&self) -> bool {
+        self.is_closed && !self.is_given_up && !self.is_through()
+    }
+
+    pub fn ends(&self) -> Option<[String; 2]> {
+        ends(&self.steps)
     }
 
     /// The agent goes on with it, and it is there again.
@@ -85,6 +112,8 @@ impl Plan {
         }
         // What one has seen of a list stays.
         self.is_short &= is_short(&steps);
+        // Another one can take its place before anything of it is done.
+        self.was_asked_about &= ends(&steps) == self.ends();
         (self.steps, self.done) = (steps, done);
         (self.has_asked, self.is_given_up) = (false, false);
         if !self.is_closed {
@@ -96,6 +125,18 @@ impl Plan {
     pub fn label(&mut self, label: Label, now: Instant) {
         let was_at_work = self.is_at_work();
         self.label = label;
+        self.turn(was_at_work, now);
+    }
+
+    /// Whether the model thinks about what comes next, while nothing acts.
+    pub fn thinks(&mut self, thinks: bool, now: Instant) {
+        let was_at_work = self.is_at_work();
+        self.thinks = thinks;
+        self.turn(was_at_work, now);
+    }
+
+    /// The agent goes on with it now, or leaves off.
+    fn turn(&mut self, was_at_work: bool, now: Instant) {
         if self.is_at_work() == was_at_work {
             return;
         }
@@ -128,6 +169,12 @@ impl Plan {
         self.is_closed = false;
         self.life = self.life(now).or(Some(Life::open(now)));
         self.stay(now);
+    }
+
+    /// They are asked about it now, and may have closed it when something else was on it.
+    pub fn asks(&mut self, now: Instant) {
+        self.was_asked_about = true;
+        self.open(now);
     }
 
     /// `None`: there is nothing to see of it.
@@ -168,7 +215,9 @@ impl Plan {
             // The count says its number.
             says: numbered(&step.says).map_or(&step.says, |(_, words)| words),
             part: step.part(self.done, self.done),
-            count: self.place().map(|(at, all)| (words.step)(at, all)),
+            count: self
+                .place()
+                .map(|(at, all)| words.step(&all.to_string(), &at.to_string())),
             is_going_on: self.is_going_on(),
             opens: Touch::OpenPlan,
         })
@@ -210,7 +259,12 @@ impl Plan {
     }
 
     fn is_at_work(&self) -> bool {
-        !self.is_through() && !self.is_given_up && !self.label.is_rest()
+        !self.is_through() && !self.is_given_up && !self.rests()
+    }
+
+    /// Nothing acts, and nobody thinks about what comes next.
+    fn rests(&self) -> bool {
+        self.label.is_rest() && !self.thinks
     }
 
     /// It does not wait for the user.
@@ -222,7 +276,7 @@ impl Plan {
     fn stay(&mut self, now: Instant) {
         let lasts = match self.is_through() {
             true => Some(DONE),
-            false => self.label.is_rest().then_some(LEFT_OFF),
+            false => self.rests().then_some(LEFT_OFF),
         };
         if let Some(life) = &mut self.life {
             life.stay(lasts, now);
@@ -242,6 +296,12 @@ impl ToDo {
     }
 }
 
+/// The first and the last words of a list. They stay the same however far it is, and tell it from
+/// another one.
+pub(crate) fn ends(steps: &[ToDo]) -> Option<[String; 2]> {
+    Some([steps.first()?, steps.last()?].map(|step| step.says.clone()))
+}
+
 /// They asked for more, and what the agent is at is no list without that.
 fn is_short(steps: &[ToDo]) -> bool {
     let added = steps.iter().filter(|step| step.is_added).count();
@@ -250,6 +310,8 @@ fn is_short(steps: &[ToDo]) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use dardo_language::ENGLISH;
+
     use super::*;
 
     struct World {
@@ -265,7 +327,7 @@ mod tests {
 
         fn of(parts: &[&str]) -> World {
             let start = Instant::now();
-            let plan = Plan::new(steps(parts), 0, Label::Working, start);
+            let plan = Plan::new(steps(parts), 0, Label::Working, false, start);
             World { plan, start }
         }
 
@@ -280,6 +342,10 @@ mod tests {
 
         fn label(&mut self, label: Label, seconds: f64) {
             self.plan.label(label, self.at(seconds));
+        }
+
+        fn thinks(&mut self, thinks: bool, seconds: f64) {
+            self.plan.thinks(thinks, self.at(seconds));
         }
 
         /// As it is while it is there.
@@ -361,8 +427,8 @@ mod tests {
         let seen: Vec<Part> = world.parts().into_iter().map(|(_, part)| part).collect();
         assert_eq!(seen, [Done, Failed, Now, Skipped, ToCome]);
         assert_ne!(
-            Skipped.looks().said,
-            Failed.looks().said,
+            Skipped.heard(&ENGLISH.spoken),
+            Failed.heard(&ENGLISH.spoken),
             "who cannot see it hears which"
         );
     }
@@ -434,6 +500,46 @@ mod tests {
         world.label(Label::Working, 2.0);
         world.done(3, 3.0);
         assert!(!world.list().is_going_on, "all of it is done");
+    }
+
+    /// Between two of its replies nothing acts, and the label rests.
+    #[test]
+    fn it_goes_on_while_the_model_thinks() {
+        let mut world = World::new();
+        world.label(Label::Listening, 1.0);
+        world.thinks(true, 1.0);
+        for (label, goes_on) in [(Label::Listening, true), (Label::Asking, false), (Label::Paused, true)] {
+            world.label(label, 2.0);
+            assert_eq!(world.list().is_going_on, goes_on, "{label:?}");
+            assert_eq!(world.seen(LATER), 1.0, "{label:?}: for as long as that takes");
+        }
+        world.thinks(false, 10.0);
+        assert!(!world.list().is_going_on);
+        assert_eq!(
+            [70.0, 70.4, 70.8].map(|at| world.seen(at)),
+            [1.0, 0.5, 0.0],
+            "it has left off since then"
+        );
+    }
+
+    #[test]
+    fn a_new_one_goes_on_when_the_model_thinks_already() {
+        let mut world = World::new();
+        for (thinks, seen) in [(true, 1.0), (false, 0.0)] {
+            world.plan = Plan::new(steps(&["Find it", "Send it"]), 0, Label::Listening, thinks, world.start);
+            assert_eq!(world.list().is_going_on, thinks);
+            assert_eq!(world.seen(LATER), seen, "it thinks: {thinks}");
+        }
+    }
+
+    #[test]
+    fn what_the_model_thinks_about_after_the_last_part_keeps_nothing_there() {
+        let mut world = World::new();
+        world.done(3, 20.0);
+        world.thinks(true, 21.0);
+        assert!(!world.list().is_going_on, "all of it is done");
+        world.thinks(false, 22.0);
+        assert_eq!([24.0, 24.4, 24.8].map(|at| world.seen(at)), [1.0, 0.5, 0.0]);
     }
 
     #[test]
