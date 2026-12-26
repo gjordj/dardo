@@ -148,6 +148,21 @@ Anaさんのメールを探して、返信します
 ## say.long.2.does
 先に手順を全部読み、できたのを見届けて、<br>リストに1つずつ線を引きます
 
+## say.watch
+見張る
+
+## say.watch.1
+“Tell me when the second tab is done”
+
+## say.watch.1.does
+ターミナルのそのタブを見張り、Claude CodeやCodexが終わったときや、<br>何か聞いてきたときに知らせます。今のところ英語かスペイン語で
+
+## say.watch.2
+“When it finishes, tell it to run the tests”
+
+## say.watch.2.does
+そこに一度だけ入力して、送ります
+
 ## say.keep
 覚える
 

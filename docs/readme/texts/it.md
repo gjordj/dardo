@@ -148,6 +148,21 @@ Fa le cose una dopo l’altra, e le spunta da una lista
 ## say.long.2.does
 Legge prima tutti i passi, e spunta ognuno quando ha visto che ha funzionato
 
+## say.watch
+Sorvegliare
+
+## say.watch.1
+“Tell me when the second tab is done”
+
+## say.watch.1.does
+Tiene d’occhio quella scheda del tuo terminale, e dice quando Claude Code o Codex ha finito o ti chiede qualcosa. Per ora in inglese o in spagnolo
+
+## say.watch.2
+“When it finishes, tell it to run the tests”
+
+## say.watch.2.does
+Lo scrive lì una volta, e lo invia
+
 ## say.keep
 Ricordare
 

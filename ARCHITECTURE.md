@@ -284,6 +284,26 @@ text cursor, and the sign, the clock and the counter of a program at work.
 changed and changed again a second later. What is new in any other place is another
 screen, and so is a counter after ten seconds.
 
+## A tab that is watched
+
+"Tell me when the second tab is done" needs no model, and neither does the wait
+(`watch.rs` in `brain/instant`, `watching.rs` in `brain/server`):
+
+- The app takes hold of the element with the text of that tab (`runner/watch.rs` in
+  `mac/hands`) and reads it there, also while another tab is on. A tab behind another
+  one shows for a moment first: only then its terminal tells of its text.
+- Every five seconds the brain asks how it stands and gets one word, never the text
+  (`ax.watch` in `protocol`). The app keeps a sum of the text to know whether it moves.
+- `session.rs` in `brain/lines` reads that word from the end of the text: the box of
+  Claude Code, the prompt of Codex, or that of a shell. Another program is another shape
+  there. What is still moving is never believed, and what no shape fits is no end.
+- What they said to tell it then goes past the gate like their own "type this and send
+  it". It goes out once, only where that tab has the keys and its program waits for an
+  order, and only when nothing else is written there. An order of another program waits
+  for their yes, as always. A question of the program there is never answered.
+- "Stop", "cancel", Esc twice, a mute and "stop watching" end it. What they ask for otherwise, a
+  call and their own mouse do not. The settings that take another session do.
+
 ## What they told it to remember
 
 A model writes `remember "…"` when the user says that something is to hold from now

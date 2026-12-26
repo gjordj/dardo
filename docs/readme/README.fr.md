@@ -50,6 +50,8 @@ Dardo est né de [Freefall, de Walid Boulanouar](https://github.com/walidboulano
 <tr><td>« Montre-moi où est l’horloge »</td><td>Vous la montre, sans cliquer sur rien</td></tr>
 <tr><td rowspan="2">📋 <b>Tâches longues</b></td><td>« Trouve un train, mets-le dans mon calendrier et préviens Marta »</td><td>Fait les choses l’une après l’autre, et les raye d’une liste</td></tr>
 <tr><td>« Fais ce que dit cette page »</td><td>Lit d’abord toutes les étapes, et raye chacune dès qu’il a vu que ça a marché</td></tr>
+<tr><td rowspan="2">⏳ <b>Surveiller</b></td><td>“Tell me when the second tab is done”</td><td>Surveille cet onglet de votre terminal, et dit quand Claude Code ou Codex a fini ou vous demande quelque chose. En anglais ou en espagnol pour l’instant</td></tr>
+<tr><td>“When it finishes, tell it to run the tests”</td><td>L’écrit là une fois, et l’envoie</td></tr>
 <tr><td rowspan="2">📌 <b>Retenir</b></td><td>« Mets du lait sur ma liste »</td><td>Le note. Votre liste reste en petit dans un coin de l’écran</td></tr>
 <tr><td>« Retiens que j’utilise Safari »</td><td>En tient compte à partir de là</td></tr>
 <tr><td>💳 <b>Payer</b></td><td>« Paie la facture d’eau »</td><td>S’y rend, vous dit combien ça coûte et attend votre « oui, effectue le paiement »</td></tr>

@@ -50,6 +50,8 @@ Dardo 是从 [Walid Boulanouar 的 Freefall](https://github.com/walidboulanouar/
 <tr><td>“指给我看时钟在哪儿”</td><td>指给你看，什么也不点</td></tr>
 <tr><td rowspan="2">📋 <b>长任务</b></td><td>“找一趟火车，加进日历，再告诉 Marta”</td><td>一件接一件地做，做完一件就从清单上划掉</td></tr>
 <tr><td>“照这个页面上写的做”</td><td>先把所有步骤读完，看到一步做成了，才划掉一步</td></tr>
+<tr><td rowspan="2">⏳ <b>盯着</b></td><td>“Tell me when the second tab is done”</td><td>盯着终端里的那个标签页，Claude Code 或 Codex 做完了或有事问你时告诉你。目前只能用英语或西班牙语说</td></tr>
+<tr><td>“When it finishes, tell it to run the tests”</td><td>在那里输入一次，然后发送</td></tr>
 <tr><td rowspan="2">📌 <b>记</b></td><td>“把牛奶加到我的清单上”</td><td>记下来。清单缩得小小的，待在屏幕一角</td></tr>
 <tr><td>“记住我用的是 Safari”</td><td>以后都照这个来</td></tr>
 <tr><td>💳 <b>付款</b></td><td>“把水费交了”</td><td>打开缴费页面，告诉你多少钱，等你说“好的，确认付款”</td></tr>

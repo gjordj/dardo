@@ -50,6 +50,8 @@ Angefangen hat Dardo als [Freefall von Walid Boulanouar](https://github.com/wali
 <tr><td>„Zeig mir, wo die Uhr ist“</td><td>Zeigt darauf und klickt nichts an</td></tr>
 <tr><td rowspan="2">📋 <b>Lange Aufgaben</b></td><td>„Such einen Zug, trag ihn in meinen Kalender ein und sag Marta Bescheid“</td><td>Macht eins nach dem anderen und hakt es auf einer Liste ab</td></tr>
 <tr><td>„Mach, was auf dieser Seite steht“</td><td>Liest zuerst alle Schritte und hakt jeden ab, sobald er sieht, dass es geklappt hat</td></tr>
+<tr><td rowspan="2">⏳ <b>Aufpassen</b></td><td>“Tell me when the second tab is done”</td><td>Behält diesen Tab deines Terminals im Auge und sagt, wenn Claude Code oder Codex fertig ist oder dich etwas fragt. Vorerst auf Englisch oder Spanisch</td></tr>
+<tr><td>“When it finishes, tell it to run the tests”</td><td>Schreibt das einmal dort hinein und schickt es ab</td></tr>
 <tr><td rowspan="2">📌 <b>Merken</b></td><td>„Setz Milch auf meine Liste“</td><td>Schreibt es auf. Deine Liste bleibt klein in einer Ecke des Bildschirms</td></tr>
 <tr><td>„Merk dir, dass ich Safari benutze“</td><td>Richtet sich von da an danach</td></tr>
 <tr><td>💳 <b>Bezahlen</b></td><td>„Bezahl die Wasserrechnung“</td><td>Geht hin, sagt dir, was es kostet, und wartet auf dein „ja, bezahlen“</td></tr>

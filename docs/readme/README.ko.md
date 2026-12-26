@@ -50,6 +50,8 @@ Dardo는 [Walid Boulanouar의 Freefall](https://github.com/walidboulanouar/freef
 <tr><td>“시계가 어디 있는지 보여 줘”</td><td>그곳을 가리켜요. 클릭은 하지 않아요</td></tr>
 <tr><td rowspan="2">📋 <b>긴 작업</b></td><td>“기차편 찾아서 캘린더에 넣고<br>Marta한테 알려 줘”</td><td>하나씩 차례대로 하고, 끝난 건 목록에서 줄을 그어요</td></tr>
 <tr><td>“이 페이지에 적힌 대로 해 줘”</td><td>먼저 단계를 모두 읽고,<br>제대로 된 걸 확인할 때마다 목록에서 줄을 그어요</td></tr>
+<tr><td rowspan="2">⏳ <b>지켜보기</b></td><td>“Tell me when the second tab is done”</td><td>터미널의 그 탭을 지켜보다가 Claude Code나 Codex가 끝나거나<br>뭔가 물어보면 알려 줘요. 지금은 영어나 스페인어로만 돼요</td></tr>
+<tr><td>“When it finishes, tell it to run the tests”</td><td>거기에 한 번 입력하고 보내요</td></tr>
 <tr><td rowspan="2">📌 <b>기억</b></td><td>“목록에 우유 적어 줘”</td><td>적어 둬요. 목록은 화면 구석에 작게 떠 있어요</td></tr>
 <tr><td>“내가 Safari를 쓴다는 걸 기억해 줘”</td><td>그때부터는 거기에 맞춰요</td></tr>
 <tr><td>💳 <b>결제</b></td><td>“수도 요금 내 줘”</td><td>납부 페이지로 가서 얼마인지 알려 주고,<br>“네, 결제해 주세요”를 기다려요</td></tr>

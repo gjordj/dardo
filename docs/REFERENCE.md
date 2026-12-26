@@ -80,19 +80,43 @@ These need no Claude, and run a fifth of a second to half a second after your la
 | “type I'll be late and send it” | Types it where you are, and sends it |
 | “take a screenshot” | Saves one, as macOS does |
 | “copy the screen” | Puts a picture of it in the clipboard, and shows you that for a moment |
+| “tell me when the second tab is done” | [Watches that tab](#watching-a-tab-of-the-terminal) of your terminal, and tells you |
 | “next song”, “louder”, “undo”, “close this tab” | Just that |
 
 For everything else Claude reads your words and, where it matters, looks at your screen.
 Two of the tasks it was tested with: “Go to Account, put Marta Ruiz in the name and press
 Save”, and “Answer Pablo: see you on Thursday at two. And send it”.
 
+### Watching a tab of the terminal
+
+For those who run Claude Code or Codex in the tabs of a terminal, and look at something else
+meanwhile. So far it understands this in English and in Spanish.
+
+- **Say which one.** “Tell me when the second tab is done”, “watch the API tab”, “avísame cuando
+  termine la segunda pestaña”. “Watch this session” is the one in front of you. It can watch several.
+- **It tells you once** when what runs there is done and waits for you, has stopped with an error, or
+  has closed. When it asks you something, as whether it may run a command, you hear that and it goes on
+  watching. The answer is yours: Dardo never gives it. In a plain shell it is done once the prompt is back.
+- **It costs nothing.** Every five seconds it reads the end of the text in that tab, on your Mac. No
+  model is asked, no picture is taken, and your mouse and your keys are yours. It believes only what has
+  not changed for five seconds.
+- **What comes next.** “When it finishes, tell it to run the tests” types “run the tests” there, once,
+  and sends it, as if you had said it there. That tab comes to the front for it, unless **Work behind my
+  windows** is on. It sends nothing after an error or a question, nor when you had begun to write
+  something there: then you hear why.
+- **“What are you watching?”** tells you, and “stop watching” ends all of it. “Stop watching the API
+  tab” ends one. “Stop”, “cancel”, Esc twice, muting it and quitting end all of it, too. A call does
+  not.
+- **A tab behind another one** shows for a moment when it begins, so that Dardo can take hold of its
+  text. A terminal that says nothing of such a tab cannot be watched there, and Dardo tells you so.
+
 ### In fourteen languages
 
 Dardo hears English, Spanish, French, German, Italian, Portuguese, Dutch, Polish, Greek, Arabic,
 Vietnamese, Chinese, Japanese and Korean, and answers in the one that you speak. What is in the
-table needs no Claude in any of them, whichever one the app is in. Only two things take a moment
-longer outside English and Spanish: “type …”, and an app whose name you say in another alphabet
-than it has.
+table needs no Claude in any of them, whichever one the app is in, but for watching a tab. Only two
+things take a moment longer outside English and Spanish: “type …”, and an app whose name you say in
+another alphabet than it has.
 
 English and Spanish were tried with a person's voice, the other twelve so far only with those of a
 computer. [BENCHMARKS.md](../BENCHMARKS.md#short-orders-in-other-languages) says how well each of
@@ -170,6 +194,8 @@ them did. If one is yours, [tell us](https://github.com/manurueda/dardo/issues) 
 
 - To open no page twice, Dardo reads which one each window of your browsers shows, before it opens
   a link. No model gets those addresses, and no log has them.
+- Of a tab of the terminal that it watches for you, it reads the text and keeps none of it. No model
+  gets it.
 - Your Mac judges which steps are risky, unless you name a model for that (`decider`).
 - Settings and memory are files that only you can read, in `~/Library/Application Support/Dardo`.
   The history is in no file, unless you turn on the record below.

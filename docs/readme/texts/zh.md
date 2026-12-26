@@ -148,6 +148,21 @@ Dardo 是从 [Walid Boulanouar 的 Freefall](https://github.com/walidboulanouar/
 ## say.long.2.does
 先把所有步骤读完，看到一步做成了，才划掉一步
 
+## say.watch
+盯着
+
+## say.watch.1
+“Tell me when the second tab is done”
+
+## say.watch.1.does
+盯着终端里的那个标签页，Claude Code 或 Codex 做完了或有事问你时告诉你。目前只能用英语或西班牙语说
+
+## say.watch.2
+“When it finishes, tell it to run the tests”
+
+## say.watch.2.does
+在那里输入一次，然后发送
+
 ## say.keep
 记
 

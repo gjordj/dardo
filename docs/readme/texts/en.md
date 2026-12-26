@@ -148,6 +148,21 @@ Does one after the other, and crosses them off a list
 ## say.long.2.does
 Reads all of its steps first, and crosses each off once it has seen that it worked
 
+## say.watch
+Watch
+
+## say.watch.1
+“Tell me when the second tab is done”
+
+## say.watch.1.does
+Watches that tab of your terminal, and says when Claude Code or Codex is done or asks you something
+
+## say.watch.2
+“When it finishes, tell it to run the tests”
+
+## say.watch.2.does
+Types that there once, and sends it
+
 ## say.keep
 Keep
 

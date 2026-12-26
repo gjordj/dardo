@@ -5,6 +5,7 @@ use serde_json::{Value, json};
 use tokio::time::sleep;
 
 use super::*;
+use crate::session::live::testing as live;
 use crate::session::testing::{World, judged_by_words, named};
 
 const RUNS: &str = "Watch the API tab and tell it to run the tests";
@@ -286,6 +287,26 @@ async fn what_is_no_terminal_is_for_a_model() {
         let world = World::with(terms, ScriptedModel::new([""; 0]), judged_by_words());
         assert!(Order::read("Tell me when the second tab is done", &world.place).is_none());
     }
+}
+
+/// While they talk, whoever acts goes on, and nobody has to take the turn for it.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn they_can_say_it_in_a_conversation() {
+    let terms = json!({"mode": "drive", "capabilities": ["ax.watch"]});
+    let (world, live) = live::world(terms, live::config());
+    let desk = live::desk(&world, &live).await;
+    let turn = world.place.floor.take().unwrap();
+    let order = desk.order("Tell me when the second tab is done.").unwrap();
+    assert!(!order.is_harmless && !order.acts, "they may go on: and tell it to ...");
+    let came = order.run.await;
+    assert!(matches!(came, dardo_live::Ordered::Done(_)), "{came:?}");
+    world.stands(Stands::Asks);
+    sleep(seconds(10)).await;
+    assert_eq!(world.says_after(1), ["“api” asks you something."]);
+    drop(turn);
+    desk.stop().await;
+    sleep(seconds(1)).await;
+    assert_eq!(world.says_after(2), ["I no longer watch “api”."]);
 }
 
 /// What another program wants sent waits for their yes, whatever it is sent to.

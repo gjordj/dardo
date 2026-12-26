@@ -148,6 +148,21 @@ Hace una cosa detrás de otra y las va tachando de una lista
 ## say.long.2.does
 Lee antes todos los pasos, y tacha cada uno cuando ha visto que ha salido bien
 
+## say.watch
+Vigilar
+
+## say.watch.1
+«Avísame cuando termine la segunda pestaña»
+
+## say.watch.1.does
+Vigila esa pestaña de tu terminal, y te dice cuándo Claude Code o Codex ha terminado o te pregunta algo
+
+## say.watch.2
+«Cuando termine, dile que ejecute los tests»
+
+## say.watch.2.does
+Lo escribe ahí una vez y lo envía
+
 ## say.keep
 Guardar
 

@@ -148,6 +148,21 @@ Macht eins nach dem anderen und hakt es auf einer Liste ab
 ## say.long.2.does
 Liest zuerst alle Schritte und hakt jeden ab, sobald er sieht, dass es geklappt hat
 
+## say.watch
+Aufpassen
+
+## say.watch.1
+“Tell me when the second tab is done”
+
+## say.watch.1.does
+Behält diesen Tab deines Terminals im Auge und sagt, wenn Claude Code oder Codex fertig ist oder dich etwas fragt. Vorerst auf Englisch oder Spanisch
+
+## say.watch.2
+“When it finishes, tell it to run the tests”
+
+## say.watch.2.does
+Schreibt das einmal dort hinein und schickt es ab
+
 ## say.keep
 Merken
 

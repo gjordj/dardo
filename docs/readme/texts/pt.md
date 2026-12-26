@@ -148,6 +148,21 @@ Faz uma coisa depois da outra e vai riscando da lista
 ## say.long.2.does
 Lê todos os passos primeiro e risca cada um depois de ver que deu certo
 
+## say.watch
+Vigiar
+
+## say.watch.1
+“Tell me when the second tab is done”
+
+## say.watch.1.does
+Fica de olho nessa aba do seu terminal e diz quando o Claude Code ou o Codex terminou ou pergunta algo. Por enquanto, em inglês ou espanhol
+
+## say.watch.2
+“When it finishes, tell it to run the tests”
+
+## say.watch.2.does
+Escreve isso lá uma vez e envia
+
 ## say.keep
 Guardar
 

@@ -167,10 +167,11 @@ fn which_is_through<'a, 'b>(words: &'b [Word<'a>], request: &str) -> Option<(Opt
     });
     before.or_else(|| {
         let rest = is_through(words)?;
-        let after = (1..=rest.len()).rev();
-        let after = after.filter_map(|to| Some((which(&rest[..to], request)?, &rest[to..])));
-        // "Termine, dile que ...": what comes next is no name.
-        let after = after.filter(|(_, rest)| then(rest, request).is_some()).last();
+        // "Termine la pestaña de Ana, dile que ...": the name ends where the rest makes sense.
+        let after = (1..=rest.len()).find_map(|to| {
+            then(&rest[to..], request)?;
+            Some((which(&rest[..to], request)?, &rest[to..]))
+        });
         Some(after.unwrap_or((None, rest)))
     })
 }

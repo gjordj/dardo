@@ -50,6 +50,8 @@ Dardoは[Walid BoulanouarさんのFreefall](https://github.com/walidboulanouar/f
 <tr><td>「時計がどこにあるか教えて」</td><td>その場所を指します。クリックはしません</td></tr>
 <tr><td rowspan="2">📋 <b>長い用事</b></td><td>「電車を探して、カレンダーに入れて、<br>Martaさんに知らせて」</td><td>1つずつ順番に片付けて、<br>リストの済んだものに線を引きます</td></tr>
 <tr><td>「このページに書いてあるとおりにやって」</td><td>先に手順を全部読み、できたのを見届けて、<br>リストに1つずつ線を引きます</td></tr>
+<tr><td rowspan="2">⏳ <b>見張る</b></td><td>“Tell me when the second tab is done”</td><td>ターミナルのそのタブを見張り、Claude CodeやCodexが終わったときや、<br>何か聞いてきたときに知らせます。今のところ英語かスペイン語で</td></tr>
+<tr><td>“When it finishes, tell it to run the tests”</td><td>そこに一度だけ入力して、送ります</td></tr>
 <tr><td rowspan="2">📌 <b>覚える</b></td><td>「リストに牛乳を入れて」</td><td>書き留めます。<br>リストは画面の隅に小さく残ります</td></tr>
 <tr><td>「Safariを使っていると覚えておいて」</td><td>それからは、そのつもりで動きます</td></tr>
 <tr><td>💳 <b>払う</b></td><td>「水道代を払って」</td><td>支払いのページへ行き、金額を伝えて、<br>「はい、払って」を待ちます</td></tr>

@@ -148,6 +148,21 @@ Fait les choses l’une après l’autre, et les raye d’une liste
 ## say.long.2.does
 Lit d’abord toutes les étapes, et raye chacune dès qu’il a vu que ça a marché
 
+## say.watch
+Surveiller
+
+## say.watch.1
+“Tell me when the second tab is done”
+
+## say.watch.1.does
+Surveille cet onglet de votre terminal, et dit quand Claude Code ou Codex a fini ou vous demande quelque chose. En anglais ou en espagnol pour l’instant
+
+## say.watch.2
+“When it finishes, tell it to run the tests”
+
+## say.watch.2.does
+L’écrit là une fois, et l’envoie
+
 ## say.keep
 Retenir
 

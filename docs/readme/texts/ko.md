@@ -148,6 +148,21 @@ Ana의 메일을 찾아 답장해요
 ## say.long.2.does
 먼저 단계를 모두 읽고,<br>제대로 된 걸 확인할 때마다 목록에서 줄을 그어요
 
+## say.watch
+지켜보기
+
+## say.watch.1
+“Tell me when the second tab is done”
+
+## say.watch.1.does
+터미널의 그 탭을 지켜보다가 Claude Code나 Codex가 끝나거나<br>뭔가 물어보면 알려 줘요. 지금은 영어나 스페인어로만 돼요
+
+## say.watch.2
+“When it finishes, tell it to run the tests”
+
+## say.watch.2.does
+거기에 한 번 입력하고 보내요
+
 ## say.keep
 기억
 
