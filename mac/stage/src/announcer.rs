@@ -510,6 +510,15 @@ mod tests {
     }
 
     #[test]
+    fn it_does_not_say_what_was_left() {
+        let mut world = World::new();
+        world
+            .stage
+            .leaves("and then she said no", "It was for somebody else", world.at(0));
+        assert_eq!((world.said(3000), world.next(3000)), (None, None));
+    }
+
+    #[test]
     fn it_says_all_of_a_payment_and_what_came_of_it() {
         let asks = |world: &mut World, about: &str, ms: u64| {
             world.stage.ask_to_pay(coffee(), about.into(), WORDS, world.at(ms));

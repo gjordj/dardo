@@ -142,6 +142,10 @@ them did. If one is yours, [tell us](https://github.com/manurueda/dardo/issues) 
   that one is not done. What you add has another colour until its turn comes. A part that
   needs your yes waits for you, until you ask for something else. You can hide the list, and it is
   done all the same.
+- **When it leaves something.** What sounds as if you said it to somebody else in the room, Dardo
+  leaves. Under your words you then read “It was for somebody else”, so you see when it heard one
+  wrong. That is for four words or more, and once in a talk: not again before five minutes without
+  one of those.
 - **“Report this”** opens an issue on GitHub about what did not work, already written. You
   read it there, and send it yourself or not.
 

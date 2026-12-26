@@ -66,6 +66,7 @@ impl App {
                 if let Some(did) = press(&order) {
                     self.did(did);
                 }
+                self.leaves(&order);
                 let how = order.ended;
                 self.orders.add(order);
                 if self.orders.are_over(how)

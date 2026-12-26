@@ -8,6 +8,7 @@ mod diary;
 mod did;
 mod hearing;
 mod internet;
+mod left;
 mod lights;
 mod limits;
 mod live;
@@ -167,6 +168,8 @@ struct App {
     /// What `dardo doctor` knows of the app.
     check: Option<AppCheck>,
     noted: Noted,
+    /// When they last said something that it left, since they saw that it does.
+    left: Option<Instant>,
     /// What was said last of their plan with Claude, while they want to see it.
     limits: Option<Limits>,
     /// When somebody last did something, or it did something for them.
@@ -324,6 +327,7 @@ impl App {
             escaped: [false; 2],
             check: None,
             noted: Noted::default(),
+            left: None,
             limits: None,
             stirred: Instant::now(),
             is_due: false,
