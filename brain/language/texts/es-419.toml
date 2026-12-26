@@ -491,6 +491,23 @@ nothing_failed = "Nada falló, así que no envío nada."
 # en: It’s public. Read it, then press Create.
 read_the_report = "Es público. Léelo y presiona Create."
 
+[watching]
+# en: {name} is done.
+is_done = "{name} terminó."
+# en: {name} is done, and I told it what you said.
+told_it = "{name} terminó, y le dije lo que querías."
+# en: {name} is done, but I did not tell it the rest: {why}.
+did_not_tell = "{name} terminó, pero no le dije lo demás: {why}."
+# en: {name} has stopped with an error.
+failed = "{name} se detuvo con un error."
+# en: {name} has closed, or I can't read it any more.
+gone = "{name} se cerró, o ya no puedo leerla."
+
+# en: the terminal did not answer
+no_answer = "la terminal no contestó"
+# en: I could not get to its tab
+not_there = "no pude llegar a su pestaña"
+
 [went_wrong]
 # en: Ran out of steps before finishing
 many_steps = "Demasiados pasos, y no terminé"

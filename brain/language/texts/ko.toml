@@ -1410,6 +1410,38 @@ nothing_failed = "잘못된 것이 없어서 아무것도 보내지 않아요."
 # en: It’s public. Read it, then press Create.
 read_the_report = "누구나 볼 수 있는 글이에요. 읽어 본 다음 “Create” 버튼을 누르세요."
 
+[watching]
+# en: The tab
+unnamed = "이름 없는 탭"
+# en: I'm watching {name}, and tell you when it is done.
+begins = "{name} 탭을 지켜보다가 끝나면 알려 드릴게요."
+# en: I'm watching {names}.
+now = "지금 지켜보는 탭: {names}."
+# en: I'm not watching anything.
+nothing = "지켜보고 있는 것이 없어요."
+# en: I no longer watch {names}.
+no_longer = "이제 지켜보지 않는 탭: {names}."
+
+# en: {name} is done.
+is_done = "{name} 작업이 끝났어요."
+# en: {name} is done, and I told it what you said.
+told_it = "{name} 작업이 끝나서 말씀하신 내용을 전달했어요."
+# en: {name} is done, but I did not tell it the rest: {why}.
+did_not_tell = "{name} 작업은 끝났지만 나머지는 전달하지 않았어요: {why}."
+# en: {name} asks you something.
+asks = "{name}에서 물어보는 것이 있어요."
+# en: {name} has stopped with an error.
+failed = "{name} 작업이 오류로 멈췄어요."
+# en: {name} has closed, or I can't read it any more.
+gone = "{name} 탭이 닫혔거나 더 이상 읽을 수 없어요."
+
+# en: the terminal did not answer
+no_answer = "터미널이 응답하지 않았어요"
+# en: I could not get to its tab
+not_there = "그 탭으로 갈 수 없었어요"
+# en: there was something in its box already, so it is typed there and not sent
+not_alone = "입력 칸에 이미 글이 있어서, 입력만 하고 보내지 않았어요"
+
 [went_wrong]
 # en: Took too long, so I stopped
 too_slow = "너무 오래 걸려서 그만뒀어요"

@@ -1482,6 +1482,38 @@ nothing_failed = "Помилок не було, тому я нічого не н
 # en: It’s public. Read it, then press Create.
 read_the_report = "Звіт побачать усі. Прочитайте його й натисніть Create."
 
+[watching]
+# en: The tab
+unnamed = "вкладка без назви"
+# en: I'm watching {name}, and tell you when it is done.
+begins = "Стежу за вкладкою: {name}. Скажу, коли все буде готово."
+# en: I'm watching {names}.
+now = "Стежу за вкладками: {names}."
+# en: I'm not watching anything.
+nothing = "Я ні за чим не стежу."
+# en: I no longer watch {names}.
+no_longer = "Більше не стежу: {names}."
+
+# en: {name} is done.
+is_done = "Готово: {name}."
+# en: {name} is done, and I told it what you said.
+told_it = "Готово: {name}. Я передав туди те, що ви сказали."
+# en: {name} is done, but I did not tell it the rest: {why}.
+did_not_tell = "Готово: {name}. Але решту я не передав: {why}."
+# en: {name} asks you something.
+asks = "Вас про щось запитують: {name}."
+# en: {name} has stopped with an error.
+failed = "Зупинка через помилку: {name}."
+# en: {name} has closed, or I can't read it any more.
+gone = "Вкладку закрито, або я більше не можу її прочитати: {name}."
+
+# en: the terminal did not answer
+no_answer = "термінал не відповів"
+# en: I could not get to its tab
+not_there = "не вдалося перейти на цю вкладку"
+# en: there was something in its box already, so it is typed there and not sent
+not_alone = "у полі вже щось було, тому текст введено туди, але не надіслано"
+
 [went_wrong]
 # en: Took too long, so I stopped
 too_slow = "Надто довго, тому я зупинився"

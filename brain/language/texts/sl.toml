@@ -1517,6 +1517,38 @@ nothing_failed = "Nič ni šlo narobe, zato ničesar ne pošljem."
 # en: It’s public. Read it, then press Create.
 read_the_report = "To je javno. Preberite in nato pritisnite Create."
 
+[watching]
+# en: The tab
+unnamed = "zavihek brez imena"
+# en: I'm watching {name}, and tell you when it is done.
+begins = "Spremljam {name} in vam povem, ko bo končano."
+# en: I'm watching {names}.
+now = "Spremljam {names}."
+# en: I'm not watching anything.
+nothing = "Ničesar ne spremljam."
+# en: I no longer watch {names}.
+no_longer = "Ne spremljam več: {names}."
+
+# en: {name} is done.
+is_done = "Končano: {name}."
+# en: {name} is done, and I told it what you said.
+told_it = "Končano: {name}. Tja sem sporočil, kar ste rekli."
+# en: {name} is done, but I did not tell it the rest: {why}.
+did_not_tell = "Končano: {name}. Preostalega pa tja nisem sporočil: {why}."
+# en: {name} asks you something.
+asks = "{name} vas nekaj sprašuje."
+# en: {name} has stopped with an error.
+failed = "{name} se je ustavil z napako."
+# en: {name} has closed, or I can't read it any more.
+gone = "{name} se je zaprl ali pa ga ne morem več brati."
+
+# en: the terminal did not answer
+no_answer = "terminal ni odgovoril"
+# en: I could not get to its tab
+not_there = "nisem mogel priti do njegovega zavihka"
+# en: there was something in its box already, so it is typed there and not sent
+not_alone = "v polju je že nekaj pisalo, zato je besedilo tam vpisano, a ni poslano"
+
 [went_wrong]
 # en: Took too long, so I stopped
 too_slow = "Trajalo je predolgo, zato sem nehal"

@@ -1464,6 +1464,38 @@ nothing_failed = "Nada falhou, por isso não envio nada."
 # en: It’s public. Read it, then press Create.
 read_the_report = "É público. Leia-o e depois carregue em Create."
 
+[watching]
+# en: The tab
+unnamed = "Separador sem nome"
+# en: I'm watching {name}, and tell you when it is done.
+begins = "Estou a vigiar {name} e aviso quando terminar."
+# en: I'm watching {names}.
+now = "Estou a vigiar {names}."
+# en: I'm not watching anything.
+nothing = "Não estou a vigiar nada."
+# en: I no longer watch {names}.
+no_longer = "Já não estou a vigiar {names}."
+
+# en: {name} is done.
+is_done = "{name} terminou."
+# en: {name} is done, and I told it what you said.
+told_it = "{name} terminou, e transmiti o que disse."
+# en: {name} is done, but I did not tell it the rest: {why}.
+did_not_tell = "{name} terminou, mas não transmiti o resto: {why}."
+# en: {name} asks you something.
+asks = "{name} tem uma pergunta para si."
+# en: {name} has stopped with an error.
+failed = "{name} parou com um erro."
+# en: {name} has closed, or I can't read it any more.
+gone = "{name} foi fechado, ou já não o consigo ler."
+
+# en: the terminal did not answer
+no_answer = "o terminal não respondeu"
+# en: I could not get to its tab
+not_there = "não consegui chegar ao separador"
+# en: there was something in its box already, so it is typed there and not sent
+not_alone = "já havia algo escrito no campo, por isso o texto está lá e não foi enviado"
+
 [went_wrong]
 # en: Took too long, so I stopped
 too_slow = "Demorou demasiado, por isso parei"

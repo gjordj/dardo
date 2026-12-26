@@ -1447,6 +1447,38 @@ nothing_failed = "Başarısız olan bir şey yok, bu yüzden bir şey göndermiy
 # en: It’s public. Read it, then press Create.
 read_the_report = "Rapor herkese açık. Okuyun, sonra Create düğmesine basın."
 
+[watching]
+# en: The tab
+unnamed = "Adsız sekme"
+# en: I'm watching {name}, and tell you when it is done.
+begins = "Şunu izliyorum: {name}. Bitince size haber veririm."
+# en: I'm watching {names}.
+now = "Şunları izliyorum: {names}."
+# en: I'm not watching anything.
+nothing = "Hiçbir şeyi izlemiyorum."
+# en: I no longer watch {names}.
+no_longer = "Artık izlemiyorum: {names}."
+
+# en: {name} is done.
+is_done = "{name} bitti."
+# en: {name} is done, and I told it what you said.
+told_it = "{name} bitti, söylediğinizi ilettim."
+# en: {name} is done, but I did not tell it the rest: {why}.
+did_not_tell = "{name} bitti ama gerisini iletmedim: {why}."
+# en: {name} asks you something.
+asks = "{name} size bir şey soruyor."
+# en: {name} has stopped with an error.
+failed = "{name} bir hatayla durdu."
+# en: {name} has closed, or I can't read it any more.
+gone = "{name} kapandı ya da artık onu okuyamıyorum."
+
+# en: the terminal did not answer
+no_answer = "terminal yanıt vermedi"
+# en: I could not get to its tab
+not_there = "sekmesine ulaşamadım"
+# en: there was something in its box already, so it is typed there and not sent
+not_alone = "alanda zaten bir şey yazılıydı, bu yüzden metin oraya yazıldı ama gönderilmedi"
+
 [went_wrong]
 # en: Took too long, so I stopped
 too_slow = "Çok uzun sürdü, bu yüzden durdum"

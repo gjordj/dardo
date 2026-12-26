@@ -1447,6 +1447,38 @@ nothing_failed = "Nem volt hiba, ezért nem küldök semmit."
 # en: It’s public. Read it, then press Create.
 read_the_report = "Mindenki láthatja. Olvassa el, aztán nyomja meg: Create."
 
+[watching]
+# en: The tab
+unnamed = "névtelen lap"
+# en: I'm watching {name}, and tell you when it is done.
+begins = "Ezt figyelem: {name}. Szólok, ha kész."
+# en: I'm watching {names}.
+now = "Ezt figyelem: {names}."
+# en: I'm not watching anything.
+nothing = "Semmit sem figyelek."
+# en: I no longer watch {names}.
+no_longer = "Ezt már nem figyelem: {names}."
+
+# en: {name} is done.
+is_done = "Kész van: {name}."
+# en: {name} is done, and I told it what you said.
+told_it = "Kész van: {name}. Átadtam, amit mondott."
+# en: {name} is done, but I did not tell it the rest: {why}.
+did_not_tell = "Kész van: {name}. A többit viszont nem adtam át: {why}."
+# en: {name} asks you something.
+asks = "{name} kérdez Öntől valamit."
+# en: {name} has stopped with an error.
+failed = "{name} hibával leállt."
+# en: {name} has closed, or I can't read it any more.
+gone = "{name} bezárult, vagy már nem tudom olvasni."
+
+# en: the terminal did not answer
+no_answer = "a terminál nem válaszolt"
+# en: I could not get to its tab
+not_there = "nem sikerült eljutnom a lapjára"
+# en: there was something in its box already, so it is typed there and not sent
+not_alone = "már volt valami a mezőben, ezért a szöveg oda van írva, de nincs elküldve"
+
 [went_wrong]
 # en: Took too long, so I stopped
 too_slow = "Túl sokáig tartott, abbahagytam"

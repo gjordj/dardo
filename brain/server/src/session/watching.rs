@@ -11,6 +11,7 @@ use dardo_data::{By, End};
 use dardo_gate::AskedFor;
 use dardo_instant::{Watch as Wanted, did_not_run, in_words, watch};
 use dardo_kernel::job::wait_until;
+use dardo_language::Texts;
 use dardo_lines::apps::is_terminal_by_name;
 use dardo_lines::called::fit;
 use dardo_lines::{Verb, quote};
@@ -18,7 +19,6 @@ use dardo_live::Ordered;
 use dardo_protocol::Watch;
 use dardo_protocol::brain::{Stands, Watched};
 use dardo_text::text::len;
-use dardo_text::tongue::Tongue;
 use tokio::sync::Notify;
 use tokio::time::sleep;
 
@@ -37,8 +37,6 @@ const SHOWS_WITHIN: Duration = Duration::from_secs(2);
 const LOOK: Duration = Duration::from_millis(100);
 /// Of a name, in characters: they hear it.
 const MAX_NAME: usize = 40;
-
-const NO_ANSWER: [&str; 2] = ["the terminal did not answer", "la terminal no ha contestado"];
 
 /// What they want watched, or no longer.
 pub struct Order {
@@ -91,7 +89,7 @@ impl Order {
     /// Whoever acts goes on. `by_another`: who wants it, when the words are not the
     /// user's.
     pub async fn run(self, place: &Workplace, trace: &Trace, by_another: Option<AskedFor>) -> Ordered {
-        let tongue = place.tongue();
+        let texts = place.texts();
         let told = match self.wanted {
             Wanted::Start { which, then } => {
                 let line = which.map(|tab| Verb::Tab(tab).to_string()).unwrap_or_default();
@@ -99,16 +97,16 @@ impl Order {
                 match place.watches.start(place, line, then).await {
                     Ok(name) => {
                         trace.did_itself(&format!("watch {}", quote(&name)));
-                        begun(&name, tongue)
+                        texts.watching.begins(&called(&name, texts))
                     }
-                    Err(why) => return Ordered::Failed(did_not_run(&self.title, &why, tongue)),
+                    Err(why) => return Ordered::Failed(did_not_run(&self.title, &why, texts)),
                 }
             }
             Wanted::Stop(name) => {
                 let ended = place.watches.stop(place, name.as_deref());
-                no_longer(&ended, tongue)
+                no_longer(&ended, texts)
             }
-            Wanted::List => list(&place.watches.names(), tongue),
+            Wanted::List => list(&place.watches.names(), texts),
         };
         trace.tells(&told);
         place.says(told.clone());
@@ -130,7 +128,7 @@ impl Watches {
             ..Watch::default()
         };
         let found = place.client.watch(query).await;
-        let found = found.ok_or_else(|| place.tongue().pick(NO_ANSWER).to_owned())?;
+        let found = found.ok_or_else(|| place.texts().watching.no_answer.to_owned())?;
         let Some(Watched { id, name, .. }) = found.watched else {
             return Err(found.unwatched.unwrap_or_default());
         };
@@ -160,7 +158,7 @@ impl Watches {
     pub fn stop_all(&self, place: &Workplace) {
         let ended = self.stop(place, None);
         if !ended.is_empty() {
-            place.says(no_longer(&ended, place.tongue()));
+            place.says(no_longer(&ended, place.texts()));
         }
     }
 
@@ -204,11 +202,11 @@ impl Watches {
             // Before anything is typed: it is told that once, whatever comes of it.
             (name, is_over.then(|| all.remove(at)))
         };
-        let tongue = place.tongue();
+        let texts = place.texts();
         let then = over.and_then(|one| one.then).filter(|_| now.stands == Stands::Done);
         let told = match then {
-            None => how_it_stands(&name, now.stands, tongue),
-            Some(then) => told_it(&name, goes_on(place, id, then).await, tongue),
+            None => how_it_stands(&name, now.stands, texts),
+            Some(then) => told_it(&name, goes_on(place, id, then).await, texts),
         };
         if now.stands != Stands::Asks {
             place.client.watches_no_more(id);
@@ -239,18 +237,13 @@ impl Watching {
 /// Types it in that tab and sends it, as if they had said so there: past the same gate.
 /// The error is for the user.
 async fn goes_on(place: &Rc<Workplace>, id: &str, Then { text, by_another }: Then) -> Result<(), String> {
-    const NOT_THERE: [&str; 2] = ["I could not get to its tab", "no he podido llegar a su pestaña"];
-    const NOT_ALONE: [&str; 2] = [
-        "there was something in its box already, so it is typed there and not sent",
-        "ya había algo escrito, así que está puesto ahí y sin enviar",
-    ];
-    let tongue = place.tongue();
+    let says = &place.texts().watching;
     let trace = match by_another.as_ref().and_then(AskedFor::program) {
         Some(who) => place.asks(who, &text).0,
         None => place.orders(&text, By::Again, Came::now(place.clock)),
     };
     let turn = place.floor.take_for(trace.clone());
-    let turn = Rc::new(turn.ok_or_else(|| tongue.pick(NOT_THERE).to_owned())?);
+    let turn = Rc::new(turn.ok_or_else(|| says.not_there.to_owned())?);
     let cause = |theirs: Cause| Cause {
         asked: by_another.clone().unwrap_or(theirs.asked),
         blind: true,
@@ -264,7 +257,7 @@ async fn goes_on(place: &Rc<Workplace>, id: &str, Then { text, by_another }: The
         // Another tab can have the same name, and what is there now may be a question.
         let is_there = |now: &Watched| now.has_keys == Some(true) && now.stands == Stands::Done;
         let there = is_so(place, id, None, is_there).await;
-        there.ok_or(tongue.pick(NOT_THERE))?;
+        there.ok_or(says.not_there)?;
         runs(
             place,
             &turn,
@@ -274,7 +267,7 @@ async fn goes_on(place: &Rc<Workplace>, id: &str, Then { text, by_another }: The
         .await?;
         let is_alone = |now: &Watched| now.has_keys == Some(true) && now.holds == Some(true);
         let alone = is_so(place, id, Some(&text), is_alone).await;
-        alone.ok_or(tongue.pick(NOT_ALONE))?;
+        alone.ok_or(says.not_alone)?;
         runs(place, &turn, cause(Cause::this_message()), "press return".into()).await
     };
     let done: Result<(), String> = work.await;
@@ -318,82 +311,54 @@ async fn is_so(place: &Workplace, id: &str, holds: Option<&str>, is_so: impl Fn(
 }
 
 /// The name in quotes, without the sign that a program puts before it.
-fn called(name: &str, tongue: Tongue) -> String {
+fn called(name: &str, texts: &Texts) -> String {
     let bare = name.trim_start_matches(|c: char| !c.is_alphanumeric()).trim_end();
     if bare.is_empty() {
-        return tongue.pick(["The tab", "La pestaña"]).into();
+        return texts.watching.unnamed.into();
     }
     let short = match len(bare) > MAX_NAME {
         true => format!("{}…", bare.chars().take(MAX_NAME - 1).collect::<String>()),
         false => bare.into(),
     };
-    tongue.quote(&short)
+    texts.writing.quoted(&short)
 }
 
-fn all_called(names: &[String], tongue: Tongue) -> String {
-    let names: Vec<String> = names.iter().map(|name| called(name, tongue)).collect();
-    tongue.and(&names)
+fn all_called(names: &[String], texts: &Texts) -> String {
+    let names: Vec<String> = names.iter().map(|name| called(name, texts)).collect();
+    texts.writing.and(&names)
 }
 
-fn begun(name: &str, tongue: Tongue) -> String {
-    let name = called(name, tongue);
-    tongue.pick([
-        format!("I'm watching {name}, and tell you when it is done."),
-        format!("Vigilo {name}, y te aviso cuando termine."),
-    ])
-}
-
-fn no_longer(names: &[String], tongue: Tongue) -> String {
-    if names.is_empty() {
-        return list(names, tongue);
+fn no_longer(names: &[String], texts: &Texts) -> String {
+    match names.is_empty() {
+        true => list(names, texts),
+        false => texts.watching.no_longer(&all_called(names, texts)),
     }
-    let names = all_called(names, tongue);
-    tongue.pick([format!("I no longer watch {names}."), format!("Ya no vigilo {names}.")])
 }
 
-fn list(names: &[String], tongue: Tongue) -> String {
-    if names.is_empty() {
-        return tongue.pick(["I'm not watching anything.", "No vigilo nada."]).into();
+fn list(names: &[String], texts: &Texts) -> String {
+    match names.is_empty() {
+        true => texts.watching.nothing.into(),
+        false => texts.watching.now(&all_called(names, texts)),
     }
-    let names = all_called(names, tongue);
-    tongue.pick([format!("I'm watching {names}."), format!("Vigilo {names}.")])
 }
 
 /// `came`: whether it was sent.
-fn told_it(name: &str, came: Result<(), String>, tongue: Tongue) -> String {
-    let name = called(name, tongue);
-    let why = came.as_ref().err().map(|why| in_words(why, tongue));
-    tongue.pick(match why {
-        None => [
-            format!("{name} is done, and I told it what you said."),
-            format!("{name} ha terminado, y le he dicho lo que querías."),
-        ],
-        Some(why) => [
-            format!("{name} is done, but I did not tell it the rest: {why}."),
-            format!("{name} ha terminado, pero no le he dicho lo demás: {why}."),
-        ],
-    })
+fn told_it(name: &str, came: Result<(), String>, texts: &Texts) -> String {
+    let (name, says) = (called(name, texts), &texts.watching);
+    match came {
+        Ok(()) => says.told_it(&name),
+        Err(why) => says.did_not_tell(&name, &in_words(&why, texts)),
+    }
 }
 
-fn how_it_stands(name: &str, stands: Stands, tongue: Tongue) -> String {
-    let name = called(name, tongue);
-    tongue.pick(match stands {
-        Stands::Asks => [
-            format!("{name} asks you something."),
-            format!("{name} te pregunta algo."),
-        ],
-        Stands::Failed => [
-            format!("{name} has stopped with an error."),
-            format!("{name} se ha parado con un error."),
-        ],
-        Stands::Gone => [
-            format!("{name} has closed, or I can't read it any more."),
-            format!("{name} se ha cerrado, o ya no puedo leerla."),
-        ],
-        Stands::Done | Stands::Working | Stands::Unclear => {
-            [format!("{name} is done."), format!("{name} ha terminado.")]
-        }
-    })
+fn how_it_stands(name: &str, stands: Stands, texts: &Texts) -> String {
+    let (name, says) = (called(name, texts), &texts.watching);
+    match stands {
+        Stands::Asks => says.asks(&name),
+        Stands::Failed => says.failed(&name),
+        Stands::Gone => says.gone(&name),
+        Stands::Done | Stands::Working | Stands::Unclear => says.is_done(&name),
+    }
 }
 
 #[cfg(test)]

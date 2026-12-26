@@ -1039,6 +1039,29 @@ copied_a_picture = "I copied a picture to your clipboard. It replaced what you h
 nothing_failed = "Nothing failed, so I send nothing."
 read_the_report = "It’s public. Read it, then press Create."
 
+# Of a tab of the terminal that they want to hear of, such as one where Claude Code works. "name" is the name of that tab,
+# in quotes, and stands also for the program that runs there. "names" are one or more of them.
+[watching]
+# In place of the name, where a tab has none. It stands in the same sentences, and in a list too.
+unnamed = "The tab"
+begins = "I'm watching {name}, and tell you when it is done."
+now = "I'm watching {names}."
+nothing = "I'm not watching anything."
+no_longer = "I no longer watch {names}."
+
+is_done = "{name} is done."
+# They had asked for something to be typed there once it is done, and it was sent.
+told_it = "{name} is done, and I told it what you said."
+# "why" begins small and has no full stop, as those below and in [not_done].
+did_not_tell = "{name} is done, but I did not tell it the rest: {why}."
+asks = "{name} asks you something."
+failed = "{name} has stopped with an error."
+gone = "{name} has closed, or I can't read it any more."
+
+no_answer = "the terminal did not answer"
+not_there = "I could not get to its tab"
+not_alone = "there was something in its box already, so it is typed there and not sent"
+
 # What went wrong, in one line beside the companion. All of it is in the history.
 [went_wrong]
 too_slow = "Took too long, so I stopped"

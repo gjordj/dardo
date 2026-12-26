@@ -1410,6 +1410,38 @@ nothing_failed = "うまくいかなかったことはないので、何も送�
 # en: It’s public. Read it, then press Create.
 read_the_report = "公開されます。読んでから「Create」を押してください。"
 
+[watching]
+# en: The tab
+unnamed = "名前のないタブ"
+# en: I'm watching {name}, and tell you when it is done.
+begins = "{name}を見ています。終わったらお知らせします。"
+# en: I'm watching {names}.
+now = "{names}を見ています。"
+# en: I'm not watching anything.
+nothing = "何も見ていません。"
+# en: I no longer watch {names}.
+no_longer = "{names}を見るのをやめました。"
+
+# en: {name} is done.
+is_done = "{name}が終わりました。"
+# en: {name} is done, and I told it what you said.
+told_it = "{name}が終わったので、言われたことを伝えました。"
+# en: {name} is done, but I did not tell it the rest: {why}.
+did_not_tell = "{name}は終わりましたが、続きは伝えていません。{why}。"
+# en: {name} asks you something.
+asks = "{name}から質問があります。"
+# en: {name} has stopped with an error.
+failed = "{name}がエラーで止まりました。"
+# en: {name} has closed, or I can't read it any more.
+gone = "{name}は閉じられたか、もう読めなくなりました。"
+
+# en: the terminal did not answer
+no_answer = "ターミナルから返事がありませんでした"
+# en: I could not get to its tab
+not_there = "そのタブに移れませんでした"
+# en: there was something in its box already, so it is typed there and not sent
+not_alone = "入力欄にすでに何か書かれていたので、入力だけして送信していません"
+
 [went_wrong]
 # en: Took too long, so I stopped
 too_slow = "時間がかかりすぎたので、やめました"

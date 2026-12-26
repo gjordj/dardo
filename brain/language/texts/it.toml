@@ -1465,6 +1465,38 @@ nothing_failed = "Nulla è andato storto, quindi non invio nulla."
 # en: It’s public. Read it, then press Create.
 read_the_report = "È pubblico. Leggilo, poi premi Create."
 
+[watching]
+# en: The tab
+unnamed = "Scheda senza nome"
+# en: I'm watching {name}, and tell you when it is done.
+begins = "Tengo d’occhio {name}, e ti avviso quando ha finito."
+# en: I'm watching {names}.
+now = "Tengo d’occhio {names}."
+# en: I'm not watching anything.
+nothing = "Non tengo d’occhio niente."
+# en: I no longer watch {names}.
+no_longer = "Non tengo più d’occhio {names}."
+
+# en: {name} is done.
+is_done = "{name} ha finito."
+# en: {name} is done, and I told it what you said.
+told_it = "{name} ha finito, e ho riferito quello che volevi."
+# en: {name} is done, but I did not tell it the rest: {why}.
+did_not_tell = "{name} ha finito, ma non ho riferito il resto: {why}."
+# en: {name} asks you something.
+asks = "{name} ti chiede qualcosa."
+# en: {name} has stopped with an error.
+failed = "{name} si è fermata con un errore."
+# en: {name} has closed, or I can't read it any more.
+gone = "{name} si è chiusa, o non riesco più a leggerla."
+
+# en: the terminal did not answer
+no_answer = "il terminale non ha risposto"
+# en: I could not get to its tab
+not_there = "non sono riuscito ad arrivare alla sua scheda"
+# en: there was something in its box already, so it is typed there and not sent
+not_alone = "nel campo c’era già qualcosa, quindi il testo è scritto lì e non è stato inviato"
+
 [went_wrong]
 # en: Took too long, so I stopped
 too_slow = "Troppo tempo, quindi mi sono fermato"

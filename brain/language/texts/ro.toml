@@ -1482,6 +1482,38 @@ nothing_failed = "Nu a fost nicio problemă, așa că nu trimit nimic."
 # en: It’s public. Read it, then press Create.
 read_the_report = "Este public. Citiți-l, apoi apăsați Create."
 
+[watching]
+# en: The tab
+unnamed = "Filă fără nume"
+# en: I'm watching {name}, and tell you when it is done.
+begins = "Urmăresc {name} și vă anunț când e gata."
+# en: I'm watching {names}.
+now = "Urmăresc {names}."
+# en: I'm not watching anything.
+nothing = "Nu urmăresc nimic."
+# en: I no longer watch {names}.
+no_longer = "Nu mai urmăresc {names}."
+
+# en: {name} is done.
+is_done = "{name} a terminat."
+# en: {name} is done, and I told it what you said.
+told_it = "{name} a terminat, și am transmis ce ați spus."
+# en: {name} is done, but I did not tell it the rest: {why}.
+did_not_tell = "{name} a terminat, dar nu am transmis restul: {why}."
+# en: {name} asks you something.
+asks = "{name} vă întreabă ceva."
+# en: {name} has stopped with an error.
+failed = "{name} s-a oprit cu o eroare."
+# en: {name} has closed, or I can't read it any more.
+gone = "{name} s-a închis sau nu o mai pot citi."
+
+# en: the terminal did not answer
+no_answer = "terminalul nu a răspuns"
+# en: I could not get to its tab
+not_there = "nu am putut ajunge la fila lui"
+# en: there was something in its box already, so it is typed there and not sent
+not_alone = "în câmp era deja scris ceva, așa că textul este scris acolo, dar nu este trimis"
+
 [went_wrong]
 # en: Took too long, so I stopped
 too_slow = "A durat prea mult, așa că m-am oprit"

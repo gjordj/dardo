@@ -1447,6 +1447,38 @@ nothing_failed = "ఏ సమస్యా రాలేదు, కాబట్ట�
 # en: It’s public. Read it, then press Create.
 read_the_report = "దీన్ని అందరూ చూడగలరు. చదివిన తర్వాత, Create నొక్కండి."
 
+[watching]
+# en: The tab
+unnamed = "పేరు లేని ట్యాబ్"
+# en: I'm watching {name}, and tell you when it is done.
+begins = "నేను {name} గమనిస్తున్నాను, పూర్తయినప్పుడు మీకు చెప్తాను."
+# en: I'm watching {names}.
+now = "నేను {names} గమనిస్తున్నాను."
+# en: I'm not watching anything.
+nothing = "నేను దేన్నీ గమనించడం లేదు."
+# en: I no longer watch {names}.
+no_longer = "నేను ఇక {names} గమనించడం లేదు."
+
+# en: {name} is done.
+is_done = "{name} పూర్తయింది."
+# en: {name} is done, and I told it what you said.
+told_it = "{name} పూర్తయింది, మీరు చెప్పింది అక్కడ తెలియజేశాను."
+# en: {name} is done, but I did not tell it the rest: {why}.
+did_not_tell = "{name} పూర్తయింది, కానీ మిగతాది అక్కడ తెలియజేయలేదు: {why}."
+# en: {name} asks you something.
+asks = "{name} మిమ్మల్ని ఏదో అడుగుతోంది."
+# en: {name} has stopped with an error.
+failed = "{name} ఒక లోపంతో ఆగిపోయింది."
+# en: {name} has closed, or I can't read it any more.
+gone = "{name} మూసివేయబడింది, లేదా నేను దాన్ని ఇక చదవలేకపోతున్నాను."
+
+# en: the terminal did not answer
+no_answer = "టెర్మినల్ జవాబు ఇవ్వలేదు"
+# en: I could not get to its tab
+not_there = "దాని ట్యాబ్‌కు వెళ్లలేకపోయాను"
+# en: there was something in its box already, so it is typed there and not sent
+not_alone = "అక్కడ ముందే ఏదో రాసి ఉంది, కాబట్టి టెక్స్ట్ అక్కడ టైప్ అయింది, కానీ పంపలేదు"
+
 [went_wrong]
 # en: Took too long, so I stopped
 too_slow = "చాలా సమయం పట్టడంతో ఆపేశాను"

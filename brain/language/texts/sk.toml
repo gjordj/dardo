@@ -1482,6 +1482,38 @@ nothing_failed = "Nič nezlyhalo, takže nič neposielam."
 # en: It’s public. Read it, then press Create.
 read_the_report = "Je to verejné. Prečítajte si to a potom stlačte Create."
 
+[watching]
+# en: The tab
+unnamed = "tab bez názvu"
+# en: I'm watching {name}, and tell you when it is done.
+begins = "Sledujem {name} a poviem vám, keď to bude hotové."
+# en: I'm watching {names}.
+now = "Sledujem {names}."
+# en: I'm not watching anything.
+nothing = "Nič nesledujem."
+# en: I no longer watch {names}.
+no_longer = "Už nesledujem {names}."
+
+# en: {name} is done.
+is_done = "Hotovo: {name}."
+# en: {name} is done, and I told it what you said.
+told_it = "Hotovo: {name}. Odovzdal som tam, čo ste chceli."
+# en: {name} is done, but I did not tell it the rest: {why}.
+did_not_tell = "Hotovo: {name}. Zvyšok som tam však neodovzdal: {why}."
+# en: {name} asks you something.
+asks = "{name} sa vás na niečo pýta."
+# en: {name} has stopped with an error.
+failed = "{name} skončil s chybou."
+# en: {name} has closed, or I can't read it any more.
+gone = "{name} sa zavrel alebo ho už nemôžem čítať."
+
+# en: the terminal did not answer
+no_answer = "terminál neodpovedal"
+# en: I could not get to its tab
+not_there = "nepodarilo sa mi dostať na jeho tab"
+# en: there was something in its box already, so it is typed there and not sent
+not_alone = "v poli už niečo bolo, takže text je tam napísaný, ale neodoslaný"
+
 [went_wrong]
 # en: Took too long, so I stopped
 too_slow = "Trvalo to pridlho, prestal som"

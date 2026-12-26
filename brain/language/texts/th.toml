@@ -1410,6 +1410,38 @@ nothing_failed = "ไม่มีอะไรผิดพลาด จึงไ�
 # en: It’s public. Read it, then press Create.
 read_the_report = "ใครๆ ก็เห็นได้ อ่านก่อน แล้วกด “Create”"
 
+[watching]
+# en: The tab
+unnamed = "แถบที่ไม่มีชื่อ"
+# en: I'm watching {name}, and tell you when it is done.
+begins = "กำลังเฝ้าดู {name} อยู่ เสร็จแล้วจะบอกคุณ"
+# en: I'm watching {names}.
+now = "กำลังเฝ้าดู {names}"
+# en: I'm not watching anything.
+nothing = "ไม่ได้เฝ้าดูอะไรอยู่"
+# en: I no longer watch {names}.
+no_longer = "เลิกเฝ้าดู {names} แล้ว"
+
+# en: {name} is done.
+is_done = "{name} เสร็จแล้ว"
+# en: {name} is done, and I told it what you said.
+told_it = "{name} เสร็จแล้ว และส่งสิ่งที่คุณบอกไปให้แล้ว"
+# en: {name} is done, but I did not tell it the rest: {why}.
+did_not_tell = "{name} เสร็จแล้ว แต่ยังไม่ได้ส่งส่วนที่เหลือไปให้: {why}"
+# en: {name} asks you something.
+asks = "{name} มีคำถามถึงคุณ"
+# en: {name} has stopped with an error.
+failed = "{name} หยุดเพราะเกิดข้อผิดพลาด"
+# en: {name} has closed, or I can't read it any more.
+gone = "{name} ปิดไปแล้ว หรืออ่านไม่ได้อีกแล้ว"
+
+# en: the terminal did not answer
+no_answer = "เทอร์มินัลไม่ตอบ"
+# en: I could not get to its tab
+not_there = "ไปที่แถบนั้นไม่ได้"
+# en: there was something in its box already, so it is typed there and not sent
+not_alone = "ในช่องมีข้อความอยู่ก่อนแล้ว จึงพิมพ์ไว้ตรงนั้นแต่ยังไม่ได้ส่ง"
+
 [went_wrong]
 # en: Took too long, so I stopped
 too_slow = "ใช้เวลานานเกินไป จึงหยุด"

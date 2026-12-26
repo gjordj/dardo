@@ -1447,6 +1447,38 @@ nothing_failed = "எதுவும் தவறாக நடக்கவில
 # en: It’s public. Read it, then press Create.
 read_the_report = "இதை எல்லோரும் பார்க்க முடியும். படித்துவிட்டு, Create பட்டனை அழுத்துங்கள்."
 
+[watching]
+# en: The tab
+unnamed = "பெயரில்லாத டேப்"
+# en: I'm watching {name}, and tell you when it is done.
+begins = "நான் {name} கவனிக்கிறேன், முடிந்ததும் உங்களுக்குச் சொல்கிறேன்."
+# en: I'm watching {names}.
+now = "நான் கவனிப்பவை: {names}."
+# en: I'm not watching anything.
+nothing = "நான் எதையும் கவனிக்கவில்லை."
+# en: I no longer watch {names}.
+no_longer = "நான் இனி கவனிக்காதவை: {names}."
+
+# en: {name} is done.
+is_done = "{name} முடிந்தது."
+# en: {name} is done, and I told it what you said.
+told_it = "{name} முடிந்தது, நீங்கள் சொன்னதை அங்கே தெரிவித்துவிட்டேன்."
+# en: {name} is done, but I did not tell it the rest: {why}.
+did_not_tell = "{name} முடிந்தது, ஆனால் மீதியை அங்கே தெரிவிக்கவில்லை: {why}."
+# en: {name} asks you something.
+asks = "{name} உங்களிடம் ஏதோ கேட்கிறது."
+# en: {name} has stopped with an error.
+failed = "{name} ஒரு பிழையால் நின்றுவிட்டது."
+# en: {name} has closed, or I can't read it any more.
+gone = "{name} மூடப்பட்டது, அல்லது என்னால் அதை இனி படிக்க முடியவில்லை."
+
+# en: the terminal did not answer
+no_answer = "டெர்மினல் பதில் தரவில்லை"
+# en: I could not get to its tab
+not_there = "அதன் டேபுக்குச் செல்ல முடியவில்லை"
+# en: there was something in its box already, so it is typed there and not sent
+not_alone = "அங்கே ஏற்கனவே ஏதோ எழுதப்பட்டிருந்தது, அதனால் டெக்ஸ்ட் அங்கே டைப் செய்யப்பட்டது, அனுப்பப்படவில்லை"
+
 [went_wrong]
 # en: Took too long, so I stopped
 too_slow = "அதிக நேரம் ஆனதால் நிறுத்திவிட்டேன்"

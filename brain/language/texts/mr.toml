@@ -1447,6 +1447,38 @@ nothing_failed = "काहीही चुकले नाही, म्हण�
 # en: It’s public. Read it, then press Create.
 read_the_report = "हे सर्वांना दिसेल. आधी वाचा, मग Create दाबा."
 
+[watching]
+# en: The tab
+unnamed = "नाव नसलेला टॅब"
+# en: I'm watching {name}, and tell you when it is done.
+begins = "मी {name} वर लक्ष ठेवतो आहे, पूर्ण झाल्यावर तुम्हाला सांगेन."
+# en: I'm watching {names}.
+now = "मी {names} वर लक्ष ठेवतो आहे."
+# en: I'm not watching anything.
+nothing = "मी कशावरही लक्ष ठेवत नाही."
+# en: I no longer watch {names}.
+no_longer = "मी आता {names} वर लक्ष ठेवत नाही."
+
+# en: {name} is done.
+is_done = "{name} मधले काम पूर्ण झाले आहे."
+# en: {name} is done, and I told it what you said.
+told_it = "{name} मधले काम पूर्ण झाले आहे, आणि तुम्ही जे सांगितले ते मी तिथे कळवले आहे."
+# en: {name} is done, but I did not tell it the rest: {why}.
+did_not_tell = "{name} मधले काम पूर्ण झाले आहे, पण बाकीचे मी तिथे कळवले नाही: {why}."
+# en: {name} asks you something.
+asks = "{name} तुम्हाला काहीतरी विचारत आहे."
+# en: {name} has stopped with an error.
+failed = "{name} मधले काम त्रुटीमुळे थांबले आहे."
+# en: {name} has closed, or I can't read it any more.
+gone = "{name} बंद झाला आहे, किंवा मला तो आता वाचता येत नाही."
+
+# en: the terminal did not answer
+no_answer = "टर्मिनलने उत्तर दिले नाही"
+# en: I could not get to its tab
+not_there = "मला त्याच्या टॅबवर जाता आले नाही"
+# en: there was something in its box already, so it is typed there and not sent
+not_alone = "तिथे आधीच काहीतरी लिहिलेले होते, म्हणून मजकूर तिथे टाइप केला आहे पण पाठवलेला नाही"
+
 [went_wrong]
 # en: Took too long, so I stopped
 too_slow = "खूप वेळ लागत होता, म्हणून थांबलो"

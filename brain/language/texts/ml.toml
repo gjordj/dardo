@@ -1447,6 +1447,38 @@ nothing_failed = "ഒന്നും തെറ്റിയിട്ടില്�
 # en: It’s public. Read it, then press Create.
 read_the_report = "ഇത് എല്ലാവർക്കും കാണാം. വായിച്ചുനോക്കിയ ശേഷം Create അമർത്തൂ."
 
+[watching]
+# en: The tab
+unnamed = "പേരില്ലാത്ത ടാബ്"
+# en: I'm watching {name}, and tell you when it is done.
+begins = "ഞാൻ {name} ശ്രദ്ധിക്കുന്നുണ്ട്, കഴിയുമ്പോൾ നിങ്ങളോട് പറയാം."
+# en: I'm watching {names}.
+now = "ഞാൻ {names} ശ്രദ്ധിക്കുന്നുണ്ട്."
+# en: I'm not watching anything.
+nothing = "ഞാൻ ഒന്നും ശ്രദ്ധിക്കുന്നില്ല."
+# en: I no longer watch {names}.
+no_longer = "ഞാൻ ഇനി {names} ശ്രദ്ധിക്കുന്നില്ല."
+
+# en: {name} is done.
+is_done = "{name} കഴിഞ്ഞു."
+# en: {name} is done, and I told it what you said.
+told_it = "{name} കഴിഞ്ഞു, നിങ്ങൾ പറഞ്ഞത് ഞാൻ അവിടെ അറിയിച്ചു."
+# en: {name} is done, but I did not tell it the rest: {why}.
+did_not_tell = "{name} കഴിഞ്ഞു, പക്ഷേ ബാക്കി ഞാൻ അവിടെ അറിയിച്ചില്ല: {why}."
+# en: {name} asks you something.
+asks = "{name} നിങ്ങളോട് എന്തോ ചോദിക്കുന്നു."
+# en: {name} has stopped with an error.
+failed = "{name} ഒരു പിശക് കാരണം നിന്നു."
+# en: {name} has closed, or I can't read it any more.
+gone = "{name} അടച്ചു, അല്ലെങ്കിൽ എനിക്ക് അത് ഇനി വായിക്കാനാകുന്നില്ല."
+
+# en: the terminal did not answer
+no_answer = "ടെർമിനൽ മറുപടി തന്നില്ല"
+# en: I could not get to its tab
+not_there = "എനിക്ക് അതിന്റെ ടാബിലെത്താനായില്ല"
+# en: there was something in its box already, so it is typed there and not sent
+not_alone = "അവിടെ നേരത്തേ എന്തോ എഴുതിയിരുന്നു, അതിനാൽ ടെക്സ്റ്റ് അവിടെ ടൈപ്പ് ചെയ്തു, അയച്ചിട്ടില്ല"
+
 [went_wrong]
 # en: Took too long, so I stopped
 too_slow = "ഒരുപാട് സമയമെടുത്തു, അതിനാൽ നിർത്തി"

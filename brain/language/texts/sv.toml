@@ -1447,6 +1447,38 @@ nothing_failed = "Inget gick fel, så jag skickar inget."
 # en: It’s public. Read it, then press Create.
 read_the_report = "Rapporten är offentlig. Läs den och tryck sedan på Create."
 
+[watching]
+# en: The tab
+unnamed = "Flik utan namn"
+# en: I'm watching {name}, and tell you when it is done.
+begins = "Jag håller koll på {name} och säger till när den är klar."
+# en: I'm watching {names}.
+now = "Jag håller koll på {names}."
+# en: I'm not watching anything.
+nothing = "Jag håller inte koll på något."
+# en: I no longer watch {names}.
+no_longer = "Jag håller inte längre koll på {names}."
+
+# en: {name} is done.
+is_done = "{name} är klar."
+# en: {name} is done, and I told it what you said.
+told_it = "{name} är klar, och jag har fört fram det du sa."
+# en: {name} is done, but I did not tell it the rest: {why}.
+did_not_tell = "{name} är klar, men jag har inte fört fram resten: {why}."
+# en: {name} asks you something.
+asks = "{name} frågar dig något."
+# en: {name} has stopped with an error.
+failed = "{name} har stannat med ett fel."
+# en: {name} has closed, or I can't read it any more.
+gone = "{name} är stängd, eller så kan jag inte läsa den längre."
+
+# en: the terminal did not answer
+no_answer = "terminalen svarade inte"
+# en: I could not get to its tab
+not_there = "jag kom inte till dess flik"
+# en: there was something in its box already, so it is typed there and not sent
+not_alone = "det stod redan något i fältet, så texten är skriven där och inte skickad"
+
 [went_wrong]
 # en: Took too long, so I stopped
 too_slow = "Det tog för lång tid, så jag slutade"

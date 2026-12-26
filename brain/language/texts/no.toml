@@ -1448,6 +1448,38 @@ nothing_failed = "Ingenting gikk galt, så jeg sender ingenting."
 # en: It’s public. Read it, then press Create.
 read_the_report = "Rapporten er offentlig. Les den, og trykk så på Create."
 
+[watching]
+# en: The tab
+unnamed = "Fane uten navn"
+# en: I'm watching {name}, and tell you when it is done.
+begins = "Jeg følger med på {name} og sier fra når den er ferdig."
+# en: I'm watching {names}.
+now = "Jeg følger med på {names}."
+# en: I'm not watching anything.
+nothing = "Jeg følger ikke med på noe."
+# en: I no longer watch {names}.
+no_longer = "Jeg følger ikke lenger med på {names}."
+
+# en: {name} is done.
+is_done = "{name} er ferdig."
+# en: {name} is done, and I told it what you said.
+told_it = "{name} er ferdig, og jeg har gitt den beskjeden din."
+# en: {name} is done, but I did not tell it the rest: {why}.
+did_not_tell = "{name} er ferdig, men jeg ga den ikke resten: {why}."
+# en: {name} asks you something.
+asks = "{name} spør deg om noe."
+# en: {name} has stopped with an error.
+failed = "{name} har stoppet med en feil."
+# en: {name} has closed, or I can't read it any more.
+gone = "{name} er lukket, eller så kan jeg ikke lese den lenger."
+
+# en: the terminal did not answer
+no_answer = "terminalen svarte ikke"
+# en: I could not get to its tab
+not_there = "jeg kom ikke til fanen"
+# en: there was something in its box already, so it is typed there and not sent
+not_alone = "det sto allerede noe i feltet, så teksten er skrevet der og ikke sendt"
+
 [went_wrong]
 # en: Took too long, so I stopped
 too_slow = "Det tok for lang tid, så jeg stoppet"

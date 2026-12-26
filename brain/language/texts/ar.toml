@@ -1587,6 +1587,38 @@ nothing_failed = "لم يفشل شيء، لذلك لا أرسل شيئًا."
 # en: It’s public. Read it, then press Create.
 read_the_report = "هذا البلاغ علني. اقرأه، ثم اضغط على Create."
 
+[watching]
+# en: The tab
+unnamed = "علامة تبويب بلا اسم"
+# en: I'm watching {name}, and tell you when it is done.
+begins = "أراقب {name}، وسأخبرك عند الانتهاء."
+# en: I'm watching {names}.
+now = "أراقب {names}."
+# en: I'm not watching anything.
+nothing = "لا أراقب شيئًا."
+# en: I no longer watch {names}.
+no_longer = "لم أعد أراقب {names}."
+
+# en: {name} is done.
+is_done = "انتهى العمل في {name}."
+# en: {name} is done, and I told it what you said.
+told_it = "انتهى العمل في {name}، وأرسلتُ إليه ما قلته."
+# en: {name} is done, but I did not tell it the rest: {why}.
+did_not_tell = "انتهى العمل في {name}، لكنني لم أرسل الباقي: {why}."
+# en: {name} asks you something.
+asks = "هناك سؤال لك في {name}."
+# en: {name} has stopped with an error.
+failed = "توقف العمل في {name} بسبب خطأ."
+# en: {name} has closed, or I can't read it any more.
+gone = "أُغلقت {name}، أو لم أعد أستطيع قراءتها."
+
+# en: the terminal did not answer
+no_answer = "الوحدة الطرفية لم تُجب"
+# en: I could not get to its tab
+not_there = "لم أتمكن من الوصول إلى علامة التبويب"
+# en: there was something in its box already, so it is typed there and not sent
+not_alone = "كان في الخانة نص من قبل، لذلك كتبتُه هناك ولم أرسله"
+
 [went_wrong]
 # en: Took too long, so I stopped
 too_slow = "طال الأمر كثيرًا، لذلك توقّفتُ"

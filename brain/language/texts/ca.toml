@@ -1463,6 +1463,38 @@ nothing_failed = "No ha fallat res, així que no envio res."
 # en: It’s public. Read it, then press Create.
 read_the_report = "És públic. Llegeix-lo i després prem Create."
 
+[watching]
+# en: The tab
+unnamed = "Pestanya sense nom"
+# en: I'm watching {name}, and tell you when it is done.
+begins = "Vigilo {name}, i t’aviso quan acabi."
+# en: I'm watching {names}.
+now = "Vigilo {names}."
+# en: I'm not watching anything.
+nothing = "No vigilo res."
+# en: I no longer watch {names}.
+no_longer = "Ja no vigilo {names}."
+
+# en: {name} is done.
+is_done = "{name} ha acabat."
+# en: {name} is done, and I told it what you said.
+told_it = "{name} ha acabat, i li he dit el que volies."
+# en: {name} is done, but I did not tell it the rest: {why}.
+did_not_tell = "{name} ha acabat, però no li he dit la resta: {why}."
+# en: {name} asks you something.
+asks = "{name} et pregunta una cosa."
+# en: {name} has stopped with an error.
+failed = "{name} s’ha aturat amb un error."
+# en: {name} has closed, or I can't read it any more.
+gone = "{name} s’ha tancat, o ja no la puc llegir."
+
+# en: the terminal did not answer
+no_answer = "el terminal no ha contestat"
+# en: I could not get to its tab
+not_there = "no he pogut arribar a la seva pestanya"
+# en: there was something in its box already, so it is typed there and not sent
+not_alone = "ja hi havia alguna cosa escrita, així que el text és allà i sense enviar"
+
 [went_wrong]
 # en: Took too long, so I stopped
 too_slow = "Trigava massa, així que m’he aturat"

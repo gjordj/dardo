@@ -1410,6 +1410,38 @@ nothing_failed = "Không có gì bị lỗi, nên tôi không gửi gì cả."
 # en: It’s public. Read it, then press Create.
 read_the_report = "Nội dung này công khai. Hãy đọc, rồi bấm Create."
 
+[watching]
+# en: The tab
+unnamed = "Tab không tên"
+# en: I'm watching {name}, and tell you when it is done.
+begins = "Tôi đang theo dõi {name} và sẽ báo cho bạn khi xong."
+# en: I'm watching {names}.
+now = "Tôi đang theo dõi {names}."
+# en: I'm not watching anything.
+nothing = "Tôi không theo dõi gì cả."
+# en: I no longer watch {names}.
+no_longer = "Tôi không theo dõi {names} nữa."
+
+# en: {name} is done.
+is_done = "{name} đã xong."
+# en: {name} is done, and I told it what you said.
+told_it = "{name} đã xong, và tôi đã chuyển lời bạn nói."
+# en: {name} is done, but I did not tell it the rest: {why}.
+did_not_tell = "{name} đã xong, nhưng tôi chưa chuyển phần còn lại: {why}."
+# en: {name} asks you something.
+asks = "{name} đang hỏi bạn điều gì đó."
+# en: {name} has stopped with an error.
+failed = "{name} đã dừng vì lỗi."
+# en: {name} has closed, or I can't read it any more.
+gone = "{name} đã đóng, hoặc tôi không đọc được nữa."
+
+# en: the terminal did not answer
+no_answer = "terminal không trả lời"
+# en: I could not get to its tab
+not_there = "tôi không đến được tab đó"
+# en: there was something in its box already, so it is typed there and not sent
+not_alone = "trong ô đã có sẵn chữ, nên nội dung được gõ vào đó mà chưa gửi"
+
 [went_wrong]
 # en: Took too long, so I stopped
 too_slow = "Mất quá lâu nên tôi dừng lại"

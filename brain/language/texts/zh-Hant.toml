@@ -1412,6 +1412,38 @@ nothing_failed = "沒有出什麼問題，所以我什麼都不傳送。"
 # en: It’s public. Read it, then press Create.
 read_the_report = "內容是公開的。先看一遍，再按 Create。"
 
+[watching]
+# en: The tab
+unnamed = "沒有名稱的標籤頁"
+# en: I'm watching {name}, and tell you when it is done.
+begins = "我在留意{name}，完成後告訴你。"
+# en: I'm watching {names}.
+now = "我在留意{names}。"
+# en: I'm not watching anything.
+nothing = "我沒有在留意任何標籤頁。"
+# en: I no longer watch {names}.
+no_longer = "我不再留意{names}了。"
+
+# en: {name} is done.
+is_done = "{name}已經完成。"
+# en: {name} is done, and I told it what you said.
+told_it = "{name}已經完成，我把你說的話轉告給它了。"
+# en: {name} is done, but I did not tell it the rest: {why}.
+did_not_tell = "{name}已經完成，但後面的話我沒有轉告：{why}。"
+# en: {name} asks you something.
+asks = "{name}有事要問你。"
+# en: {name} has stopped with an error.
+failed = "{name}出錯停下來了。"
+# en: {name} has closed, or I can't read it any more.
+gone = "{name}已經關閉，或者我讀不到它了。"
+
+# en: the terminal did not answer
+no_answer = "終端機沒有回應"
+# en: I could not get to its tab
+not_there = "我沒辦法切換到它的標籤頁"
+# en: there was something in its box already, so it is typed there and not sent
+not_alone = "欄位裡已經有內容，所以文字打在那裡了，沒有傳送"
+
 [went_wrong]
 # en: Took too long, so I stopped
 too_slow = "花的時間太長，所以停下來了"

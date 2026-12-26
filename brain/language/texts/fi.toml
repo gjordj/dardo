@@ -1447,6 +1447,38 @@ nothing_failed = "Mikään ei epäonnistunut, joten en lähetä mitään."
 # en: It’s public. Read it, then press Create.
 read_the_report = "Ilmoitus on julkinen. Lue se ja paina sitten Create."
 
+[watching]
+# en: The tab
+unnamed = "Nimetön välilehti"
+# en: I'm watching {name}, and tell you when it is done.
+begins = "Seurannassa on {name}. Kerron, kun se on valmis."
+# en: I'm watching {names}.
+now = "Seurannassa: {names}."
+# en: I'm not watching anything.
+nothing = "En seuraa mitään."
+# en: I no longer watch {names}.
+no_longer = "Ei enää seurannassa: {names}."
+
+# en: {name} is done.
+is_done = "{name} on valmis."
+# en: {name} is done, and I told it what you said.
+told_it = "{name} on valmis, ja välitin sille, mitä sanoit."
+# en: {name} is done, but I did not tell it the rest: {why}.
+did_not_tell = "{name} on valmis, mutta en välittänyt sille loppua: {why}."
+# en: {name} asks you something.
+asks = "{name} kysyy sinulta jotain."
+# en: {name} has stopped with an error.
+failed = "{name} on pysähtynyt virheeseen."
+# en: {name} has closed, or I can't read it any more.
+gone = "{name} on suljettu, tai en voi enää lukea sitä."
+
+# en: the terminal did not answer
+no_answer = "pääte ei vastannut"
+# en: I could not get to its tab
+not_there = "en päässyt sen välilehdelle"
+# en: there was something in its box already, so it is typed there and not sent
+not_alone = "kentässä oli jo jotain, joten teksti on kirjoitettu sinne mutta sitä ei ole lähetetty"
+
 [went_wrong]
 # en: Took too long, so I stopped
 too_slow = "Se kesti liian kauan, joten lopetin"
