@@ -1,6 +1,9 @@
 //! What the user hears of a tab that they want watched, and what is typed there.
 
 use dardo_kernel::testing::ScriptedModel;
+use dardo_language::Written;
+use dardo_language::writing::as_typed;
+use dardo_text::tongue::Tongue;
 use serde_json::{Value, json};
 use tokio::time::sleep;
 
@@ -268,6 +271,63 @@ async fn they_hear_why_a_tab_cannot_be_watched() {
     let told = world.app.values("error", "message");
     assert_eq!(told, ["“Watch tab 5” did not run: there are only 2 tabs"]);
     assert!(!world.is_watched());
+}
+
+/// Whoever reads another language can ask for it in English.
+#[tokio::test(flavor = "local", start_paused = true)]
+async fn they_hear_of_it_in_their_language() {
+    for (tongue, told) in [
+        (
+            Tongue::ONLY_SPANISH,
+            [
+                "Vigilo «api», y te aviso cuando termine.",
+                "«api» ha terminado, y le he dicho lo que querías.",
+            ],
+        ),
+        (
+            Tongue::reading(Some("de"), &[]),
+            [
+                "Ich beobachte „api“ und sage dir Bescheid, wenn es fertig ist.",
+                "„api“ ist fertig, und ich habe dort weitergegeben, was du gesagt hast.",
+            ],
+        ),
+    ] {
+        let config = judged_by_words();
+        let app_says = config.tongue.clone();
+        let terms = json!({"mode": "drive", "capabilities": ["ax.watch", "countdown"]});
+        let world = World::with(terms, ScriptedModel::new([""; 0]), config);
+        world.is_told(RUNS).await;
+        // What they chose in the settings meanwhile counts, too.
+        *app_says.lock() = tongue;
+        world.is_told(RUNS).await;
+        world.stands(Stands::Done);
+        sleep(seconds(60)).await;
+        assert!(
+            told.iter().all(|told| world.says().contains(&(*told).into())),
+            "{:?}",
+            world.says()
+        );
+    }
+}
+
+#[test]
+fn a_name_and_a_reason_are_in_the_sentence_of_every_language() {
+    for texts in Written::all().map(Written::texts) {
+        let told = |text: String| as_typed(&text);
+        for text in [
+            told(texts.watching.begins(&called("✳ api", texts))),
+            told(no_longer(&["api".into()], texts)),
+            told(list(&["api".into(), "web".into()], texts)),
+            told(how_it_stands("api", Stands::Asks, texts)),
+            told(told_it("api", Err("no_tab".into()), texts)),
+        ] {
+            assert!(text.contains(&told(called("api", texts))), "{text}");
+        }
+        let nobody = told(how_it_stands("✳", Stands::Done, texts));
+        assert!(nobody.contains(texts.watching.unnamed), "{nobody}");
+        let why = told(told_it("api", Err("no_tab".into()), texts));
+        assert!(why.contains(texts.not_done.no_such_tab), "{why}");
+    }
 }
 
 /// "It" is a download there, and an app that cannot watch has nothing to do with this.
