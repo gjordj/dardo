@@ -144,8 +144,7 @@ them did. If one is yours, [tell us](https://github.com/manurueda/dardo/issues) 
   done all the same.
 - **When it leaves something.** What sounds as if you said it to somebody else in the room, Dardo
   leaves. Under your words you then read “It was for somebody else”, so you see when it heard one
-  wrong. That is for four words or more, and once in a talk: not again before five minutes without
-  one of those.
+  wrong. That is for four words or more.
 - **“Report this”** opens an issue on GitHub about what did not work, already written. You
   read it there, and send it yourself or not.
 

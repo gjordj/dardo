@@ -38,24 +38,19 @@ async fn what_is_short_or_was_done_is_not_said_to_be_left() {
         assert_eq!(seen(&world).as_deref(), Some(said), "{ended}: their words and no more");
     }
     is_over(&world, SAID, "silent").await;
-    assert_eq!(seen(&world).as_deref(), Some(LEFT), "none of those counts as one");
+    assert_eq!(seen(&world).as_deref(), Some(LEFT));
 }
 
+/// Whoever says it again must not find an app that looks stuck.
 #[tokio::test(flavor = "local")]
-async fn whoever_talks_with_somebody_else_sees_it_once() {
-    const MORE: &str = "and then she said no";
+async fn they_see_it_each_time() {
     let world = World::ready().await;
-    is_over(&world, SAID, "silent").await;
-    assert_eq!(seen(&world).as_deref(), Some(LEFT));
-    // Longer than the pause that it takes, and never so long without a word.
     for _ in 0..3 {
-        after(200.0).await;
-        is_over(&world, MORE, "silent").await;
-        assert_eq!(seen(&world).as_deref(), Some(MORE));
+        is_over(&world, SAID, "silent").await;
+        assert_eq!(seen(&world).as_deref(), Some(LEFT));
+        after(7.0).await;
+        assert_eq!(seen(&world), None);
     }
-    after(301.0).await;
-    is_over(&world, SAID, "silent").await;
-    assert_eq!(seen(&world).as_deref(), Some(LEFT), "that is about something else");
 }
 
 #[tokio::test(flavor = "local")]
@@ -71,5 +66,5 @@ async fn what_it_left_takes_the_place_of_nothing_newer() {
     world.say("order.ended", over(21.0, SAID, "silent")).await;
     assert_eq!(seen(&world).as_deref(), Some("It is Tuesday."), "they read that");
     is_over(&world, SAID, "silent").await;
-    assert_eq!(seen(&world).as_deref(), Some(LEFT), "they have not seen it yet");
+    assert_eq!(seen(&world).as_deref(), Some(LEFT));
 }

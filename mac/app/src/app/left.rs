@@ -1,11 +1,8 @@
 //! That it heard them and does nothing: the model took what they said for talk with somebody
 //! else. When it was not, they see why at once, which is mostly a word that was heard wrong.
 
-use std::time::Duration;
-
 use dardo_protocol::brain::{By, End, Order};
 use dardo_text::text::split;
-use tokio::time::Instant;
 
 use super::App;
 use crate::show::now;
@@ -16,11 +13,6 @@ const WORDS: usize = 4;
 /// So many letters are about one word where nobody writes spaces.
 const LETTERS: usize = 2;
 
-/// So long nothing of that kind was said before they see it again. Whoever talks with somebody
-/// in the room makes shorter pauses, and reads it once however long they talk. And whoever asks
-/// for the same once more has just read it.
-const APART: Duration = Duration::from_secs(5 * 60);
-
 impl App {
     /// It stands under their own words, in the voice of those: it goes with them, and nobody
     /// hears it.
@@ -29,17 +21,14 @@ impl App {
         if order.ended != End::Silent || !is_theirs || !is_a_sentence(&order.said) {
             return;
         }
-        if self.left.is_none_or(|left| left.elapsed() >= APART) {
-            let stage = &self.show.stage;
-            // What they say by now has that place, or what they still read or have to answer.
-            if self.is_unheard || stage.waits() || stage.is_read(now()) {
-                return;
-            }
-            let reads = self.view.shown_in;
-            let (said, ended) = (words::asked(order, reads), words::ended(order, reads));
-            self.show.stage.leaves(&said, ended, now());
+        // What they say by now has that place, or what they still read or have to answer.
+        let stage = &self.show.stage;
+        if self.is_unheard || stage.waits() || stage.is_read(now()) {
+            return;
         }
-        self.left = Some(Instant::now());
+        let reads = self.view.shown_in;
+        let (said, ended) = (words::asked(order, reads), words::ended(order, reads));
+        self.show.stage.leaves(&said, ended, now());
     }
 }
 
